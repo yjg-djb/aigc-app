@@ -7,7 +7,8 @@ import { AppState, nativeEvents } from "./native-test-boundary";
 const transport = vi.hoisted(() => ({ request: vi.fn(), requestWithMetadata: vi.fn(), session: {
   status: "authenticated", operation: null, sessionBinding: "synthetic-session-account-A", traceId: null,
   accountRead: { status: "ready" },
-  account: { accountId: "synthetic-account", profile: { accountStatus: "active", displayName: "Synthetic", bio: null, avatarUrl: null } },
+  account: { accountId: "synthetic-account", profile: { accountStatus: "active", displayName: "Synthetic", bio: null, avatarUrl: null },
+    preferences: { autoSaveCreations: false, publishPublicByDefault: false, personalizedRecommendations: false, analyticsConsent: false, discoverableProfile: false, version: 1, updatedAt: null } },
 } }));
 vi.mock("../src/shared/api/mobileApi", () => ({ mobileApi: transport }));
 vi.mock("../src/shared/config/mobileRuntime", () => ({ mobileApiConfiguration: { status: "configured", baseUrl: "https://synthetic.invalid" } }));

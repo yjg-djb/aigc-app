@@ -43,6 +43,11 @@ function stub(name: string) { return (props: Record<string, unknown>) => {
   harness.props[name] = { ...props, focused: useContext(ScreenFocusContext), draft, setDraft };
   return createElement("div", { "data-screen": name });
 }; }
+// Navigation tests never play video; replace only the native player module.
+vi.mock("expo-video", () => ({
+  useVideoPlayer: () => ({ play() {}, pause() {}, replaceAsync: async () => undefined, addListener: () => ({ remove() {} }), currentTime: 0, duration: 0, status: "idle", playing: false }),
+  VideoView: () => null,
+}));
 vi.mock("react-native", async original => ({
   ...await original<object>(),
   Platform: { get OS() { return harness.os; }, select: <T,>(values: { ios?: T; android?: T; default?: T }) => (harness.os === "ios" ? values.ios : values.android) ?? values.default },

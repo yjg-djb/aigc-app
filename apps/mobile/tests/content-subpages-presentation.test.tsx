@@ -17,14 +17,14 @@ const boundary = vi.hoisted(() => {
 
 // Render actual TSX and controllers with only the native surface and service boundaries replaced.
 vi.mock("react-native", async importOriginal => {
-  const { PanResponder, Animated, PixelRatio } = await importOriginal<typeof import("react-native")>();
+  const { PanResponder, Animated, PixelRatio, AppState } = await importOriginal<typeof import("react-native")>();
   const View = ({ children, onLayout, testID }: { children?: ReactNode; onLayout?: (event: { nativeEvent: { layout: { width: number; height: number } } }) => void; testID?: string }) => {
     useEffect(() => { onLayout?.({ nativeEvent: { layout: { width: 390, height: 760 } } }); }, []);
     return createElement("div", { "data-testid": testID }, children);
   };
   const Pressable = ({ children, onPress, disabled, accessibilityLabel, accessibilityState }: { children?: ReactNode; onPress?: () => void; disabled?: boolean; accessibilityLabel?: string; accessibilityState?: { selected?: boolean; expanded?: boolean } }) => createElement("button", { onClick: onPress, disabled, "aria-label": accessibilityLabel, "aria-pressed": accessibilityState?.selected, "aria-expanded": accessibilityState?.expanded }, children);
   return {
-    View, ScrollView: View, SafeAreaView: View, KeyboardAvoidingView: View, PanResponder, Animated, PixelRatio,
+    View, ScrollView: View, SafeAreaView: View, KeyboardAvoidingView: View, PanResponder, Animated, PixelRatio, AppState,
     Text: ({ children }: { children?: ReactNode }) => createElement("span", null, children), Pressable,
     Image: ({ accessibilityLabel, source }: { accessibilityLabel?: string; source?: { uri?: string } }) => createElement("img", { alt: accessibilityLabel ?? "", src: source?.uri }),
     ActivityIndicator: () => createElement("span", null, "loading"),
@@ -203,12 +203,14 @@ it("preserves a typed search while opening and closing each search input overlay
   expect(boundary.queries.some(query => query.query === "雪服 面料")).toBe(true);
 });
 
-it("keeps unavailable voice and image search honest without recording or attaching a fake result", () => {
+it("opens voice search only behind its microphone disclosure and keeps image search honestly unavailable", () => {
   const view = render(<PublicSearchScreen onBack={back} onOpenContent={openContent} onOpenProduct={openProduct} />);
   fireEvent.click(view.getByRole("button", { name: "语音搜索" }));
   let dialog = within(view.getByRole("dialog"));
-  expect(dialog.getByText("语音搜索暂未开放，请输入关键词。")).toBeDefined();
-  expect(dialog.queryByRole("button", { name: /开始录音|停止录音|完成录音/ })).toBeNull();
+  // Voice search is implemented: nothing is recorded or filled in until the user starts it.
+  expect(dialog.getByText(/仅在你开始时使用麦克风和系统语音识别/u)).toBeDefined();
+  expect(dialog.getByRole("button", { name: "开始说话" })).toBeDefined();
+  expect(dialog.queryByText(/正在聆听|正在识别/u)).toBeNull();
   fireEvent.click(dialog.getAllByRole("button", { name: "关闭搜索方式" })[0]!);
   fireEvent.click(view.getByRole("button", { name: "图片搜索" }));
   dialog = within(view.getByRole("dialog"));
