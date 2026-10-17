@@ -39,3 +39,5 @@ deliverables/mainline-ai-20261017-v2/** -text whitespace=trailing-space,space-be
 deliverables/mainline-ai-20261017-switch-v1/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
 scripts/experience-catalog/*manufacturing* -text whitespace=trailing-space,space-before-tab,cr-at-eol
 deliverables/experience-manufacturing-20261017-v1/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+ops/model-comparison-20261017/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+deliverables/model-comparison-20261017-v1/** -text whitespace=trailing-space,space-before-tab,cr-at-eol

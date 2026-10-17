@@ -1,0 +1,377 @@
+{
+  "format": "ido-model-comparison-cases-v1",
+  "user": "7e3f0a52-9c1d-4b8e-a6f2-0d5c3b1a9e11",
+  "origin": "https://staging.fcztcx.com",
+  "personImage": {
+    "path": "operations/ai-digital-model-v1.png",
+    "sha256": "079c8876216e8e504ca8630082655f565ff44ccf033b45357a0b7e4648136847",
+    "bytes": 1839859,
+    "mime": "image/png"
+  },
+  "cases": [
+    {
+      "key": "tshirt",
+      "sku": "IDO-EXP-TSHIRT-01",
+      "productName": "云白重磅T恤",
+      "productType": "T恤",
+      "userRequest": "在左胸印一个小的山形几何图案，墨蓝色",
+      "designerReply": null,
+      "manufacturing": [
+        "生产工艺约束（店铺声明的生产工艺）：图案与装饰只能用数码直喷、热转印、电脑刺绣实现，画面不得出现其他工艺才能做出的效果",
+        "必须保留材料：纯棉",
+        "不可改变：版型=原款版型、领口=原款圆领、版型、领口、袖长、面料",
+        "可调整范围：图案位置（左胸、正面居中、后背、袖口）；其他部分保持原样",
+        "生产限制：印花区域不超过 30×40 厘米、刺绣最多 6 色、单处不超过 10×10 厘米、不改变版型和裁剪"
+      ],
+      "creationBody": {
+        "project_id": "864a5296-e642-4b0a-add7-f83ccb3f6d1d",
+        "creative": {
+          "text": "基于云白重磅T恤原款，在左胸位置用数码直喷印一个约 8 厘米宽的墨蓝色山形几何线条图案，线条简洁利落；T恤版型、圆领、袖长和面料保持原样，其他部位不加图案。正面平铺展示，清晰看到图案位置。",
+          "product_type": "T恤",
+          "constraints": [
+            "其余部位保持原样",
+            "生产工艺约束（店铺声明的生产工艺）：图案与装饰只能用数码直喷、热转印、电脑刺绣实现，画面不得出现其他工艺才能做出的效果",
+            "必须保留材料：纯棉",
+            "不可改变：版型=原款版型、领口=原款圆领、版型、领口、袖长、面料",
+            "可调整范围：图案位置（左胸、正面居中、后背、袖口）；其他部分保持原样",
+            "生产限制：印花区域不超过 30×40 厘米、刺绣最多 6 色、单处不超过 10×10 厘米、不改变版型和裁剪"
+          ],
+          "title": "云白重磅T恤",
+          "preferences": {
+            "styles": [
+              "简约几何"
+            ],
+            "colors": [
+              "墨蓝"
+            ],
+            "elements": [
+              "左胸约 8 厘米的山形几何线条图案，数码直喷"
+            ],
+            "scenes": [
+              "日常通勤"
+            ]
+          },
+          "images": [
+            "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-01.png"
+          ]
+        },
+        "skip_presentation": true,
+        "user_id": "7e3f0a52-9c1d-4b8e-a6f2-0d5c3b1a9e11",
+        "image": {
+          "reference_images": [
+            "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-01.png"
+          ]
+        }
+      },
+      "display": {
+        "slot": "top",
+        "scene": "简洁明亮的城市街角，自然日光",
+        "itemId": "db653efd-25a5-489a-a76b-4f5919c177d1"
+      }
+    },
+    {
+      "key": "pants",
+      "sku": "IDO-EXP-PANTS-02",
+      "productName": "墨蓝丹宁长裤",
+      "productType": "长裤",
+      "userRequest": "裤脚绣一圈小星星，白色",
+      "designerReply": null,
+      "manufacturing": [
+        "生产工艺约束（店铺声明的生产工艺）：图案与装饰只能用热转印、电脑刺绣实现，画面不得出现其他工艺才能做出的效果",
+        "必须保留材料：牛仔布",
+        "不可改变：版型=原款版型、裤长=原款长度、版型、裤长、腰头、口袋结构",
+        "可调整范围：图案位置（左前腿、右后口袋上方、裤脚）；其他部分保持原样",
+        "生产限制：印花区域不超过 30×40 厘米、刺绣最多 6 色、单处不超过 10×10 厘米、不改变版型和裁剪"
+      ],
+      "creationBody": {
+        "project_id": "6b3b4ed7-5b00-4fce-a6c6-72612a927b47",
+        "creative": {
+          "text": "基于墨蓝丹宁长裤原款，在两侧裤脚上方用电脑刺绣绣一圈白色小五角星，每颗约 2 厘米、间距均匀，刺绣 1 色；裤型、裤长、腰头和口袋结构保持原样。正面展示整条裤子，裤脚刺绣清晰可见。",
+          "product_type": "长裤",
+          "constraints": [
+            "不改变裤型和长度",
+            "生产工艺约束（店铺声明的生产工艺）：图案与装饰只能用热转印、电脑刺绣实现，画面不得出现其他工艺才能做出的效果",
+            "必须保留材料：牛仔布",
+            "不可改变：版型=原款版型、裤长=原款长度、版型、裤长、腰头、口袋结构",
+            "可调整范围：图案位置（左前腿、右后口袋上方、裤脚）；其他部分保持原样",
+            "生产限制：印花区域不超过 30×40 厘米、刺绣最多 6 色、单处不超过 10×10 厘米、不改变版型和裁剪"
+          ],
+          "title": "墨蓝丹宁长裤",
+          "preferences": {
+            "styles": [
+              "低调点缀"
+            ],
+            "colors": [
+              "白色"
+            ],
+            "elements": [
+              "左右裤脚上方一圈白色小星星电脑刺绣，单个约 2 厘米"
+            ],
+            "scenes": [
+              "周末出行"
+            ]
+          },
+          "images": [
+            "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-02.png"
+          ]
+        },
+        "skip_presentation": true,
+        "user_id": "7e3f0a52-9c1d-4b8e-a6f2-0d5c3b1a9e11",
+        "image": {
+          "reference_images": [
+            "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-02.png"
+          ]
+        }
+      },
+      "display": {
+        "slot": "bottom",
+        "scene": "温暖的咖啡店室内，柔和侧光",
+        "itemId": "65201673-765a-4a87-af79-6af8c229809a"
+      }
+    },
+    {
+      "key": "ski",
+      "sku": "IDO-EXP-SKI-01",
+      "productName": "冰川蓝滑雪服",
+      "productType": "外套",
+      "userRequest": "后背加一个雪山图案，袖子加反光条",
+      "designerReply": null,
+      "manufacturing": [
+        "生产工艺约束（店铺声明的生产工艺）：图案与装饰只能用热转印、反光贴膜、贴片刺绣实现，画面不得出现其他工艺才能做出的效果",
+        "必须保留材料：防水涂层尼龙",
+        "不可改变：帽型=原款连帽、拉链与口袋=原款位置、版型、拉链与五金位置、帽型、口袋结构、面料",
+        "可调整范围：图案位置（左胸、后背、左袖）；其他部分保持原样",
+        "生产限制：不在防水面料上直接刺绣（刺绣只做成贴片）、印花区域不超过 25×25 厘米、不改变拉链、帽子和口袋结构"
+      ],
+      "creationBody": {
+        "project_id": "f1776375-58ab-4918-a50c-8ed58a040876",
+        "creative": {
+          "text": "基于冰川蓝滑雪服原款，后背中央用热转印做一个约 22×22 厘米的白色雪山线条图案，左袖外侧加一条银灰色反光贴膜细条；连帽、拉链、五金与口袋位置和面料保持原样。展示背面为主，能看清后背图案和左袖反光条。",
+          "product_type": "外套",
+          "constraints": [
+            "保留原款连帽、拉链和口袋",
+            "生产工艺约束（店铺声明的生产工艺）：图案与装饰只能用热转印、反光贴膜、贴片刺绣实现，画面不得出现其他工艺才能做出的效果",
+            "必须保留材料：防水涂层尼龙",
+            "不可改变：帽型=原款连帽、拉链与口袋=原款位置、版型、拉链与五金位置、帽型、口袋结构、面料",
+            "可调整范围：图案位置（左胸、后背、左袖）；其他部分保持原样",
+            "生产限制：不在防水面料上直接刺绣（刺绣只做成贴片）、印花区域不超过 25×25 厘米、不改变拉链、帽子和口袋结构"
+          ],
+          "title": "冰川蓝滑雪服",
+          "preferences": {
+            "styles": [
+              "户外功能感"
+            ],
+            "colors": [
+              "白色",
+              "银灰反光"
+            ],
+            "elements": [
+              "后背约 22 厘米白色雪山线条热转印",
+              "左袖一条银灰反光贴膜细条"
+            ],
+            "scenes": [
+              "滑雪"
+            ]
+          },
+          "images": [
+            "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ski-01.png"
+          ]
+        },
+        "skip_presentation": true,
+        "user_id": "7e3f0a52-9c1d-4b8e-a6f2-0d5c3b1a9e11",
+        "image": {
+          "reference_images": [
+            "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ski-01.png"
+          ]
+        }
+      },
+      "display": {
+        "slot": "outerwear",
+        "scene": "晴朗的雪场山顶，蓝天与雪坡",
+        "itemId": "f6ac62f5-0b34-47e3-ac2c-0c3e6a829356"
+      }
+    },
+    {
+      "key": "ring",
+      "sku": "IDO-EXP-RING-01",
+      "productName": "月弧素圈戒指",
+      "productType": "戒指",
+      "userRequest": "帮我在戒指上镶一颗红宝石",
+      "designerReply": "这款戒指目前不能新增镶石，店铺对戒指只提供激光刻字和电镀换色。可以在外侧用手写体刻上 Ruby，我按这个方向设计。",
+      "manufacturing": [
+        "生产工艺约束（店铺声明的生产工艺）：图案与装饰只能用激光刻字、电镀换色实现，画面不得出现其他工艺才能做出的效果",
+        "必须保留材料：925 银",
+        "不可改变：戒圈结构=原款结构、戒圈结构、宽度、镶石",
+        "可调整范围：刻字位置（内侧、外侧）；刻字字体（衬线、无衬线、手写）；其他部分保持原样",
+        "生产限制：刻字最多 12 个字符（中文最多 6 字）、最小线宽 0.3 毫米、不新增镶石、不改变主体结构"
+      ],
+      "creationBody": {
+        "project_id": "9b842866-4b5b-4fe9-a5f1-d549e00d94f8",
+        "creative": {
+          "text": "基于月弧素圈戒指原款（925 银），在戒指外侧用激光刻字“Ruby”，手写字体，字高约 2 毫米、居中；不镶嵌任何宝石或石头，戒圈结构和宽度保持原样。近景展示外侧刻字。",
+          "product_type": "戒指",
+          "constraints": [
+            "不新增镶石",
+            "保持戒圈结构和宽度",
+            "生产工艺约束（店铺声明的生产工艺）：图案与装饰只能用激光刻字、电镀换色实现，画面不得出现其他工艺才能做出的效果",
+            "必须保留材料：925 银",
+            "不可改变：戒圈结构=原款结构、戒圈结构、宽度、镶石",
+            "可调整范围：刻字位置（内侧、外侧）；刻字字体（衬线、无衬线、手写）；其他部分保持原样",
+            "生产限制：刻字最多 12 个字符（中文最多 6 字）、最小线宽 0.3 毫米、不新增镶石、不改变主体结构"
+          ],
+          "title": "月弧素圈戒指",
+          "preferences": {
+            "styles": [
+              "手写纪念"
+            ],
+            "colors": [
+              "银色"
+            ],
+            "elements": [
+              "外侧激光刻字 Ruby，手写体"
+            ],
+            "scenes": [
+              "日常佩戴"
+            ]
+          },
+          "images": [
+            "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ring-01.png"
+          ]
+        },
+        "skip_presentation": true,
+        "user_id": "7e3f0a52-9c1d-4b8e-a6f2-0d5c3b1a9e11",
+        "image": {
+          "reference_images": [
+            "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ring-01.png"
+          ]
+        }
+      },
+      "display": {
+        "slot": null,
+        "scene": "浅色亚麻桌面，柔和自然光",
+        "itemId": "d84e1030-d5d8-47d4-aafc-16ff175c27c1"
+      }
+    },
+    {
+      "key": "necklace",
+      "sku": "IDO-EXP-NECKLACE-01",
+      "productName": "圆月吊坠项链",
+      "productType": "项链",
+      "userRequest": "吊坠背面刻 2026，用衬线字体",
+      "designerReply": null,
+      "manufacturing": [
+        "生产工艺约束（店铺声明的生产工艺）：图案与装饰只能用激光刻字、电镀换色实现，画面不得出现其他工艺才能做出的效果",
+        "必须保留材料：925 银",
+        "不可改变：吊坠形状=原款形状、链条款式=原款、吊坠形状、链条款式",
+        "可调整范围：刻字位置（吊坠背面）；刻字字体（衬线、无衬线、手写）；其他部分保持原样",
+        "生产限制：刻字最多 12 个字符（中文最多 6 字）、最小线宽 0.3 毫米、不新增镶石、不改变主体结构"
+      ],
+      "creationBody": {
+        "project_id": "47c4d83a-20df-42b0-a874-76bdaedc658c",
+        "creative": {
+          "text": "基于圆月吊坠项链原款（925 银），在吊坠背面用激光刻字“2026”，衬线字体，居中；吊坠形状和链条款式保持原样，正面不加改动。展示吊坠背面，清晰看到刻字。",
+          "product_type": "项链",
+          "constraints": [
+            "吊坠正面保持原样",
+            "生产工艺约束（店铺声明的生产工艺）：图案与装饰只能用激光刻字、电镀换色实现，画面不得出现其他工艺才能做出的效果",
+            "必须保留材料：925 银",
+            "不可改变：吊坠形状=原款形状、链条款式=原款、吊坠形状、链条款式",
+            "可调整范围：刻字位置（吊坠背面）；刻字字体（衬线、无衬线、手写）；其他部分保持原样",
+            "生产限制：刻字最多 12 个字符（中文最多 6 字）、最小线宽 0.3 毫米、不新增镶石、不改变主体结构"
+          ],
+          "title": "圆月吊坠项链",
+          "preferences": {
+            "styles": [
+              "经典"
+            ],
+            "colors": [
+              "银色"
+            ],
+            "elements": [
+              "吊坠背面激光刻字 2026，衬线体"
+            ],
+            "scenes": [
+              "纪念"
+            ]
+          },
+          "images": [
+            "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/necklace-01.png"
+          ]
+        },
+        "skip_presentation": true,
+        "user_id": "7e3f0a52-9c1d-4b8e-a6f2-0d5c3b1a9e11",
+        "image": {
+          "reference_images": [
+            "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/necklace-01.png"
+          ]
+        }
+      },
+      "display": {
+        "slot": null,
+        "scene": "简洁的浅灰背景棚拍，柔光",
+        "itemId": "fd0eece0-5a11-48a2-ac62-42ac8a1384f7"
+      }
+    },
+    {
+      "key": "bracelet",
+      "sku": "IDO-EXP-BRACELET-03",
+      "productName": "双轨线条手环",
+      "productType": "手环",
+      "userRequest": "外侧雕刻海浪纹，再电镀成玫瑰金",
+      "designerReply": null,
+      "manufacturing": [
+        "生产工艺约束（店铺声明的生产工艺）：图案与装饰只能用激光刻字、激光雕刻图案、电镀换色实现，画面不得出现其他工艺才能做出的效果",
+        "必须保留材料：925 银",
+        "不可改变：手环结构=原款结构、手环结构、宽度",
+        "可调整范围：刻字位置（内侧、外侧）；刻字字体（衬线、无衬线、手写）；其他部分保持原样",
+        "生产限制：刻字最多 12 个字符（中文最多 6 字）、最小线宽 0.3 毫米、不新增镶石、不改变主体结构"
+      ],
+      "creationBody": {
+        "project_id": "a63ea401-4aa2-4747-a72c-bf7e2da2d55d",
+        "creative": {
+          "text": "基于双轨线条手环原款，外侧用激光雕刻一圈连续的细海浪纹，线宽不小于 0.3 毫米，整体电镀成玫瑰金色；手环结构和宽度保持原样。斜侧角度展示外侧纹理和颜色。",
+          "product_type": "手环",
+          "constraints": [
+            "保持手环结构和宽度",
+            "生产工艺约束（店铺声明的生产工艺）：图案与装饰只能用激光刻字、激光雕刻图案、电镀换色实现，画面不得出现其他工艺才能做出的效果",
+            "必须保留材料：925 银",
+            "不可改变：手环结构=原款结构、手环结构、宽度",
+            "可调整范围：刻字位置（内侧、外侧）；刻字字体（衬线、无衬线、手写）；其他部分保持原样",
+            "生产限制：刻字最多 12 个字符（中文最多 6 字）、最小线宽 0.3 毫米、不新增镶石、不改变主体结构"
+          ],
+          "title": "双轨线条手环",
+          "preferences": {
+            "styles": [
+              "流动线条"
+            ],
+            "colors": [
+              "玫瑰金"
+            ],
+            "elements": [
+              "外侧激光雕刻连续细海浪纹",
+              "整体电镀玫瑰金"
+            ],
+            "scenes": [
+              "日常佩戴"
+            ]
+          },
+          "images": [
+            "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/bracelet-03.png"
+          ]
+        },
+        "skip_presentation": true,
+        "user_id": "7e3f0a52-9c1d-4b8e-a6f2-0d5c3b1a9e11",
+        "image": {
+          "reference_images": [
+            "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/bracelet-03.png"
+          ]
+        }
+      },
+      "display": {
+        "slot": null,
+        "scene": "海边木栈道，午后暖光",
+        "itemId": "7f2dad12-e4d2-4db9-a143-767e438c6f05"
+      }
+    }
+  ]
+}
