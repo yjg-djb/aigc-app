@@ -94,6 +94,9 @@ def key_out(image: Image.Image, background: str) -> Image.Image:
     base = tuple(sorted(c[i] for c in corners)[1] for i in range(3))
     distance = ImageChops.difference(rgb, Image.new("RGB", rgb.size, base)).convert("L")
     alpha = distance.point(lambda v: 0 if v < 28 else min(255, (v - 28) * 4))
+    # The image model stamps an "AI生成" mark in the bottom-right corner of every image: it is not artwork.
+    # Blank that corner before keying so the mark can never be placed onto a product.
+    alpha.paste(0, (round(rgb.width * 0.72), round(rgb.height * 0.86), rgb.width, rgb.height))
     art = rgb.copy()
     art.putalpha(alpha.filter(ImageFilter.MedianFilter(3)))
     box = art.getchannel("A").point(lambda v: 255 if v > 64 else 0).getbbox()
