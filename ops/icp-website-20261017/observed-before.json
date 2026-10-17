@@ -1,0 +1,23 @@
+{
+  "date": "2026-10-17",
+  "repositoryBranch": "claude/mainline-unification",
+  "baselineCommit": "5bcd86676fda1242b3746d48eaed82709fc5e3c7",
+  "checkpointBranch": "codex/checkpoint-icp-website-20261017-5bcd8667",
+  "websiteIcpNumberFromUserScreenshot": "粤ICP备2025438621号-1",
+  "activeServerIp": "47.115.73.81",
+  "publicObservations": {
+    "fcztcx.com": {"A": "no answer; SOA dns23.hichina.com", "forcedServerHttp": "200 Welcome to nginx", "forcedServerTls": "hostname mismatch"},
+    "www.fcztcx.com": {"A": "NXDOMAIN", "forcedServerHttp": "200 Welcome to nginx", "forcedServerTls": "hostname mismatch"},
+    "staging.fcztcx.com": {"A": "47.115.73.81", "http": "redirect to HTTPS then 200", "httpsRoot": 200, "httpsIdo": 200}
+  },
+  "observedAliyunDnsRecords": [
+    {"host":"staging", "type":"A", "value":"47.115.73.81", "status":"enabled"},
+    {"host":"@", "type":"A", "value":"47.104.243.240", "status":"paused"},
+    {"host":"www", "type":"A", "value":"47.104.243.240", "status":"paused"},
+    {"host":"www", "type":"A", "value":"47.113.188.178", "status":"paused"}
+  ],
+  "publishedSite": "/srv/ido-website/releases/ido-20261017-6adbab9adf980a9e/site",
+  "publishedIndexSha256": "a170632fd15f078e33b74db9d5e7ba5bdd72a5deba6205b50fd3911aecf680f2",
+  "remoteMutationsByAgent": false,
+  "blocker": "Workbench was reconnected by user, but browser control continued to fail with unattached debugger/timeouts. No direct SSH credentials/config available."
+}
