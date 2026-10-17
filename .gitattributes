@@ -25,3 +25,9 @@ ops/studio-presets/*.py text eol=lf
 ops/studio-presets/*.mjs text eol=lf
 ops/studio-presets/*.json text eol=lf
 ops/management-ux-20261014/overlay/** -text
+
+# IDO website release digests pin the exact reviewed file bytes.
+websites/ido-official/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+ops/ido-website-20261017/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+deliverables/ido-website-20261017/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+deliverables/wechat-application-20261017/** -text whitespace=trailing-space,space-before-tab,cr-at-eol

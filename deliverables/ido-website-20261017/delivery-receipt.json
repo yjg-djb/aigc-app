@@ -1,0 +1,10 @@
+{
+  "file": "install-ido-website-20261017.py",
+  "bytes": 343776,
+  "sha256": "e6958473ecedda1a69eb9000aaca937224f8a43902ef607d215a5096d4768f9a",
+  "releaseId": "ido-20261017-3619793ac6c475c6",
+  "archiveSha256": "c7f33c17c4d7ab0294da39e9a769f3be84424bc13ed5f4abda1fceb1f5c09a24",
+  "installerSourceSha256": "c971a0a9853e8a21afc6f1edc8799df0405ec456280b2ba51230630b7a8eb215",
+  "planSha256": "8295691fafdd2fc6d6cb04fa2dbd6473da298ab5d68d2c6e3800e0d5f66fecca",
+  "deploymentExecuted": false
+}

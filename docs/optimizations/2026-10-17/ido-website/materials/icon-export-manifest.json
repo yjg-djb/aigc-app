@@ -1,0 +1,25 @@
+{
+  "source": "apps/mobile/assets/ido-app-icon-v1.png",
+  "sourceSha256": "1f3b833d76e81e50357948a20cf5671feb1cc9ce32c618fde52fe3020e37b990",
+  "sourceDimensions": [
+    1254,
+    1254
+  ],
+  "operation": "Exact requested dimension exports using Lanczos resampling; no crop, recolor, redrawing, or text changes.",
+  "outputs": [
+    {
+      "file": "ido-wechat-icon-28x28.png",
+      "width": 28,
+      "height": 28,
+      "bytes": 1204,
+      "sha256": "ad1733ffc779a83653b2e4a9d8fe655d156064b2580992217ea0754f30013448"
+    },
+    {
+      "file": "ido-wechat-icon-108x108.png",
+      "width": 108,
+      "height": 108,
+      "bytes": 10960,
+      "sha256": "86d8b6857778da8f0f7af1d01b513d4206e9e4bfe4aa975c79dd3302645e625e"
+    }
+  ]
+}

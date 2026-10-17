@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" role="img" aria-labelledby="title description">
+  <title id="title">IDO造物 · 应用业务流程说明</title>
+  <desc id="description">依照当前应用路由与业务说明整理的创作、展示、定制、订单和售后流程。此图为业务逻辑说明，不是运行截图。微信支付待接入，不代表真实支付验收或正式上线。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M1 1 L6 4 L1 7" fill="none" stroke="#827b90" stroke-width="1.6"/></marker>
+    <style>
+      text { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif; }
+      .ink { fill:#292434; } .muted { fill:#716b7b; } .purple { fill:#7756a0; }
+      .body { font-size:22px; fill:#625a70; } .small { font-size:20px; fill:#716b7b; }
+      .label { font-size:20px; font-weight:700; letter-spacing:2px; }
+      .heading { font-size:34px; font-weight:700; fill:#292434; }
+    </style>
+  </defs>
+  <rect width="1600" height="1000" fill="#f5f2ed"/>
+  <rect x="56" y="52" width="112" height="40" rx="20" fill="#292434"/>
+  <text x="112" y="80" text-anchor="middle" font-size="21" font-weight="700" fill="#fff">IDO造物</text>
+  <text x="188" y="80" class="label muted">应用业务流程说明</text>
+  <text x="1544" y="79" text-anchor="end" font-size="20" class="muted">交互逻辑材料 · 2026.10.17</text>
+  <text x="56" y="176" font-size="57" font-weight="700" class="ink">从一个想法，到一件有自己表达的作品。</text>
+  <text x="59" y="224" font-size="24" class="muted">创作 → 展示 → 商品定制 → 订单 → 售后</text>
+  <g stroke="#e3dce9" fill="#ffffff" stroke-width="1.5">
+    <rect x="56" y="284" width="272" height="340" rx="24"/>
+    <rect x="360" y="284" width="272" height="340" rx="24"/>
+    <rect x="664" y="284" width="272" height="340" rx="24"/>
+    <rect x="968" y="284" width="272" height="340" rx="24"/>
+    <rect x="1272" y="284" width="272" height="340" rx="24"/>
+  </g>
+  <g fill="none" stroke="#827b90" stroke-width="2" marker-end="url(#arrow)">
+    <path d="M336 454 H351"/><path d="M640 454 H655"/><path d="M944 454 H959"/><path d="M1248 454 H1263"/>
+  </g>
+  <g>
+    <circle cx="102" cy="334" r="23" fill="#eee7f4"/><text x="102" y="342" text-anchor="middle" font-size="21" font-weight="700" class="purple">01</text>
+    <text x="80" y="408" class="heading">辅助创作</text>
+    <text x="80" y="456" class="body">表达设计想法</text>
+    <text x="80" y="493" class="body">选择参考与模板</text>
+    <text x="80" y="530" class="body">生成后确认作品</text>
+    <path d="M80 558 H304" stroke="#ece6f0"/>
+    <text x="80" y="591" class="small">保留自己的创作记录</text>
+  </g>
+  <g>
+    <circle cx="406" cy="334" r="23" fill="#eee7f4"/><text x="406" y="342" text-anchor="middle" font-size="21" font-weight="700" class="purple">02</text>
+    <text x="384" y="408" class="heading">作品展示</text>
+    <text x="384" y="456" class="body">查看已确认设计</text>
+    <text x="384" y="493" class="body">浏览展示效果</text>
+    <text x="384" y="530" class="body">继续创作或选购</text>
+    <path d="M384 558 H608" stroke="#ece6f0"/>
+    <text x="384" y="591" class="small">私有保存不等于发布</text>
+  </g>
+  <g>
+    <circle cx="710" cy="334" r="23" fill="#eee7f4"/><text x="710" y="342" text-anchor="middle" font-size="21" font-weight="700" class="purple">03</text>
+    <text x="688" y="408" class="heading">商品定制</text>
+    <text x="688" y="456" class="body">关联可定制商品</text>
+    <text x="688" y="493" class="body">选择规格与数量</text>
+    <text x="688" y="530" class="body">取得当前有效报价</text>
+    <path d="M688 558 H912" stroke="#ece6f0"/>
+    <text x="688" y="591" class="small">金额以确认页面为准</text>
+  </g>
+  <g>
+    <circle cx="1014" cy="334" r="23" fill="#eee7f4"/><text x="1014" y="342" text-anchor="middle" font-size="21" font-weight="700" class="purple">04</text>
+    <text x="992" y="408" class="heading">订单履约</text>
+    <text x="992" y="456" class="body">确认商品与收货信息</text>
+    <text x="992" y="493" class="body">创建订单并核验支付</text>
+    <text x="992" y="530" class="body">查看发货与收货状态</text>
+    <path d="M992 558 H1216" stroke="#ece6f0"/>
+    <text x="992" y="591" class="small">支付状态由服务端确认</text>
+  </g>
+  <g>
+    <circle cx="1318" cy="334" r="23" fill="#eee7f4"/><text x="1318" y="342" text-anchor="middle" font-size="21" font-weight="700" class="purple">05</text>
+    <text x="1296" y="408" class="heading">售后处理</text>
+    <text x="1296" y="456" class="body">符合条件时提交申请</text>
+    <text x="1296" y="493" class="body">补充说明与必要凭证</text>
+    <text x="1296" y="530" class="body">查看审核与处理进度</text>
+    <path d="M1296 558 H1520" stroke="#ece6f0"/>
+    <text x="1296" y="591" class="small">退款按原支付路径处理</text>
+  </g>
+  <rect x="56" y="660" width="1488" height="116" rx="22" fill="#eae3f0"/>
+  <text x="86" y="703" font-size="22" font-weight="700" class="ink">公开展示是用户的主动选择</text>
+  <text x="86" y="742" font-size="22" class="muted">私有作品可留在个人创作记录中；如选择公开发布，需提交内容并经过审核后展示。</text>
+  <rect x="56" y="806" width="1488" height="140" rx="22" fill="#fff8e9" stroke="#eadfc9"/>
+  <circle cx="96" cy="847" r="6" fill="#b38a3e"/>
+  <text x="114" y="855" font-size="23" font-weight="700" fill="#735c30">当前进度：开发及内部测试阶段；微信支付待接入。</text>
+  <text x="86" y="894" font-size="21" fill="#7c6d52">此图依据应用路由与业务文档整理，用于说明交互逻辑；不代表真实付款、退款、双端真机或正式上线验收。</text>
+  <text x="86" y="926" font-size="21" fill="#7c6d52">支付、订单与售后结果以服务端记录和实际版本能力为准。</text>
+  <text x="1544" y="978" text-anchor="end" font-size="17" class="muted">原创矢量流程图 · 非应用运行截图</text>
+</svg>

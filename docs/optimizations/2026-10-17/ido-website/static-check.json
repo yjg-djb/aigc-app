@@ -1,0 +1,96 @@
+{
+  "pages": [
+    {
+      "page": "index.html",
+      "missingLocalTargets": [],
+      "externalLinks": [],
+      "duplicateIDs": [],
+      "images": [
+        {
+          "src": "assets/ido-wechat-icon-108x108.png",
+          "naturalSize": [
+            108,
+            108
+          ],
+          "declaredSize": [
+            42,
+            42
+          ],
+          "altPresent": true,
+          "bytes": 10960
+        },
+        {
+          "src": "assets/01-create-interface-preview.png",
+          "naturalSize": [
+            375,
+            813
+          ],
+          "declaredSize": [
+            375,
+            813
+          ],
+          "altPresent": true,
+          "bytes": 83625
+        },
+        {
+          "src": "assets/02-market-interface-preview.png",
+          "naturalSize": [
+            375,
+            1000
+          ],
+          "declaredSize": [
+            375,
+            1000
+          ],
+          "altPresent": true,
+          "bytes": 107357
+        },
+        {
+          "src": "assets/03-cart-interface-preview.jpg",
+          "naturalSize": [
+            375,
+            812
+          ],
+          "declaredSize": [
+            375,
+            812
+          ],
+          "altPresent": true,
+          "bytes": 19202
+        }
+      ],
+      "publishBlockers": [],
+      "scripts": 0,
+      "forms": 0
+    },
+    {
+      "page": "privacy.html",
+      "missingLocalTargets": [],
+      "externalLinks": [],
+      "duplicateIDs": [],
+      "images": [],
+      "publishBlockers": [],
+      "scripts": 0,
+      "forms": 0
+    }
+  ],
+  "assets": [
+    {
+      "file": "01-create-interface-preview.png",
+      "matchesReviewedMaterial": true
+    },
+    {
+      "file": "02-market-interface-preview.png",
+      "matchesReviewedMaterial": true
+    },
+    {
+      "file": "03-cart-interface-preview.jpg",
+      "matchesReviewedMaterial": true
+    },
+    {
+      "file": "ido-wechat-icon-108x108.png",
+      "matchesReviewedMaterial": true
+    }
+  ],
+  "distBytes": 257509
+}

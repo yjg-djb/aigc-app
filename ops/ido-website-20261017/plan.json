@@ -1,0 +1,26 @@
+{
+  "archiveBytes": 226384,
+  "archiveSha256": "c7f33c17c4d7ab0294da39e9a769f3be84424bc13ed5f4abda1fceb1f5c09a24",
+  "configurationFiles": {
+    "/etc/nginx/sites-available/ido-staging": {
+      "bytes": null,
+      "sha256": "480fee13ed2071a31e8bc5ef364bd656fa740a93d19a885f69bbab15cdc388a1"
+    }
+  },
+  "domain": "staging.fcztcx.com",
+  "enabledLink": "/etc/nginx/sites-enabled/ido-staging",
+  "expectedStatuses": {},
+  "format": "ido-static-deploy-plan-v1",
+  "hostname": "ido-staging-app-01",
+  "manifestSha256": "8462e4fbb1ce9d076b3383294b407240b1c404f4df389fe54fc70befb075bb60",
+  "regressionPaths": [
+    "/",
+    "/manage/",
+    "/auth/",
+    "/mobile-candidate/app-api/api/health/ready"
+  ],
+  "releaseId": "ido-20261017-3619793ac6c475c6",
+  "reviewed": true,
+  "runtimeNginxScopeCheckRequired": true,
+  "sitePath": "/etc/nginx/sites-available/ido-staging"
+}
