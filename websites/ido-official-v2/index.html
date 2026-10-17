@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>IDO造物 · 享你所想</title>
-<meta name="description" content="IDO造物是一款 AI 辅助创作与个性化商品定制应用：发现灵感、用 AI 创作设计、把喜欢的设计定制成实物。">
+<meta name="description" content="认识 IDO造物的五个主模块：首页发现灵感、AI 辅助创作、搭配展示、商品定制与选购，以及个人作品与订单管理。">
 <meta name="theme-color" content="#020619">
 <link rel="icon" type="image/png" href="assets/icon-180.png">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
@@ -15,9 +15,11 @@
   <nav class="nav" aria-label="页面导航">
     <a class="brand" href="./"><img src="assets/icon-180.png" alt="" width="28" height="28">IDO造物</a>
     <div class="nav-links">
-      <a href="#discover">发现</a>
+      <a href="#discover">首页</a>
       <a href="#create">创作</a>
-      <a href="#make">定制</a>
+      <a href="#show">展示</a>
+      <a href="#make">市场</a>
+      <a href="#account">我的</a>
     </div>
   </nav>
   <div class="hero-inner">
@@ -29,30 +31,55 @@
 </header>
 
 <main>
-  <section class="feature" id="discover">
+  <section class="feature" id="discover" aria-labelledby="discover-title">
     <figure class="feature-media media-tall">
       <img src="assets/discover.webp" alt="雪山上滑雪的人，身穿红黑配色滑雪服" width="788" height="1400" loading="lazy">
     </figure>
     <div class="feature-text">
-      <p class="eyebrow">01 · 发现</p>
-      <h2>灵感，从刷到开始</h2>
-      <p>浏览创作者的设计与短视频，找到喜欢的风格。</p>
+      <p class="eyebrow">01 · 首页</p>
+      <h2 id="discover-title">灵感，从刷到开始</h2>
+      <p class="feature-description">在推荐与关注中浏览图文、短视频，发现不同创作者的风格。对喜欢的作品点赞、评论或关注作者，也可以查看作品关联的商品。</p>
+      <ul class="feature-points">
+        <li>推荐与关注内容</li>
+        <li>点赞、评论与关注创作者</li>
+        <li>查看作品关联商品</li>
+      </ul>
     </div>
   </section>
 
-  <section class="feature reverse" id="create">
-    <figure class="feature-media media-pair">
-      <img src="assets/model.webp" alt="模特全身照" width="569" height="1200" loading="lazy">
+  <section class="feature reverse" id="create" aria-labelledby="create-title">
+    <figure class="feature-media media-design">
       <img src="assets/design.webp" alt="象牙白长款大衣设计，蓝色滚边" width="800" height="1200" loading="lazy">
     </figure>
     <div class="feature-text">
       <p class="eyebrow">02 · 创作</p>
-      <h2>说出想法，<br>AI 帮你画出来</h2>
-      <p>用一句话或一张参考图开始，生成属于你的设计，再看看穿在模特身上的样子。</p>
+      <h2 id="create-title">说出想法，<br>一起调整设计</h2>
+      <p class="feature-description">先挑选店铺支持定制的商品模板，再用文字或参考图向 AI 设计师说明想法。围绕细节继续沟通、调整设计，保存并确认自己的作品。</p>
+      <ul class="feature-points">
+        <li>选择店铺与定制模板</li>
+        <li>通过文字或参考图沟通</li>
+        <li>调整、保存与确认作品</li>
+      </ul>
     </div>
   </section>
 
-  <section class="feature" id="make">
+  <section class="feature" id="show" aria-labelledby="show-title">
+    <figure class="feature-media media-model">
+      <img src="assets/model.webp" alt="模特全身照，用于说明搭配展示场景" width="569" height="1200" loading="lazy">
+    </figure>
+    <div class="feature-text">
+      <p class="eyebrow">03 · 展示</p>
+      <h2 id="show-title">换个搭配，<br>看看整体效果</h2>
+      <p class="feature-description">从作品、收藏或购物车中选择搭配，使用系统模特或本人照片，再配合自定义场景生成展示图，看看不同组合的整体效果。</p>
+      <ul class="feature-points">
+        <li>从作品、收藏与购物车选搭</li>
+        <li>使用系统模特或本人照片</li>
+        <li>自定义场景，生成展示图</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="feature reverse" id="make" aria-labelledby="market-title">
     <figure class="feature-media media-grid">
       <img src="assets/p-shell.webp" alt="黑色机能外套" width="600" height="900" loading="lazy">
       <img src="assets/p-bag.webp" alt="弯月形手提包" width="600" height="900" loading="lazy">
@@ -60,9 +87,33 @@
       <img src="assets/p-trousers.webp" alt="砖红色阔腿工装裤" width="720" height="900" loading="lazy">
     </figure>
     <div class="feature-text">
-      <p class="eyebrow">03 · 定制</p>
-      <h2>喜欢，就做成实物</h2>
-      <p>挑选店铺的可定制好物，选好款式下单，订单进度随时可查。</p>
+      <p class="eyebrow">04 · 市场</p>
+      <h2 id="market-title">挑喜欢的，<br>也挑适合自己的</h2>
+      <p class="feature-description">搜索、筛选感兴趣的商品与模板，了解店铺、规格和价格。喜欢的款式可以收藏、加入购物车或下单，也能从支持定制的商品继续创作。</p>
+      <ul class="feature-points">
+        <li>搜索、筛选商品与模板</li>
+        <li>查看店铺、规格与价格</li>
+        <li>收藏、加车、下单或继续定制</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="feature" id="account" aria-labelledby="account-title">
+    <div class="feature-media account-overview" aria-label="我的模块功能概览">
+      <p class="overview-label">个人内容与服务 · 功能概览</p>
+      <div class="overview-group"><h3>创作记录</h3><p>创作作品 <span aria-hidden="true">·</span> 分享作品 <span aria-hidden="true">·</span> 商品收藏</p></div>
+      <div class="overview-group"><h3>日常管理</h3><p>通知 <span aria-hidden="true">·</span> 收货地址</p></div>
+      <div class="overview-group"><h3>订单跟进</h3><p>订单进度 <span aria-hidden="true">·</span> 物流信息 <span aria-hidden="true">·</span> 售后事项</p></div>
+    </div>
+    <div class="feature-text">
+      <p class="eyebrow">05 · 我的</p>
+      <h2 id="account-title">自己的作品，<br>自己的日常</h2>
+      <p class="feature-description">把个人创作、分享作品和商品收藏整理在一起，管理通知与收货地址。选购之后，可以在这里查看订单进度、物流信息和售后事项。</p>
+      <ul class="feature-points">
+        <li>管理创作、分享作品与收藏</li>
+        <li>查看通知，管理收货地址</li>
+        <li>查看订单、物流与售后</li>
+      </ul>
     </div>
   </section>
 
