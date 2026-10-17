@@ -1,0 +1,186 @@
+{
+ "format": "ido-catalog-back-views-v1",
+ "user": "491c387c-ea69-47b1-a30d-4019f9b64cb0",
+ "views": [
+  {
+   "key": "necklace-01-pendant-back",
+   "sku": "IDO-EXP-NECKLACE-01",
+   "productId": "ee8cc234-7e19-5ccb-a1b2-78fd40e08dcd",
+   "name": "圆月吊坠项链",
+   "view": "pendant_back",
+   "reference": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/necklace-01.png",
+   "prompt": "参考图是这条项链的商品照。请生成同一枚吊坠背面的特写商品照：吊坠形状、尺寸比例、金属颜色和抛光质感与参考图完全一致，背面没有任何刻字或花纹，可以看到与参考图相同的链条和吊环。吊坠是一枚圆形金属牌，背面是平整的圆形金属面。近景特写：吊坠位于画面中央、约占画面一半，链条自然延伸出画面；纯色浅灰背景、柔和棚拍光线和金属质感与参考图一致，单件商品。",
+   "negative": "任何新增图案、文字、标志、刺绣、印花，模特，人体，衣架，多件商品，拼图，边框，夸张褶皱，改变颜色或面料"
+  },
+  {
+   "key": "necklace-02-pendant-back",
+   "sku": "IDO-EXP-NECKLACE-02",
+   "productId": "827324f9-1b9d-5407-9e3d-7cc8db1c3ebe",
+   "name": "微光水滴项链",
+   "view": "pendant_back",
+   "reference": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/necklace-02.png",
+   "prompt": "参考图是这条项链的商品照。请生成同一枚吊坠背面的特写商品照：吊坠形状、尺寸比例、金属颜色和抛光质感与参考图完全一致，背面没有任何刻字或花纹，可以看到与参考图相同的链条和吊环。吊坠是一颗实心金属水滴，背面是与正面同样饱满的水滴曲面。近景特写：吊坠位于画面中央、约占画面一半，链条自然延伸出画面；纯色浅灰背景、柔和棚拍光线和金属质感与参考图一致，单件商品。",
+   "negative": "任何新增图案、文字、标志、刺绣、印花，模特，人体，衣架，多件商品，拼图，边框，夸张褶皱，改变颜色或面料"
+  },
+  {
+   "key": "necklace-05-pendant-back",
+   "sku": "IDO-EXP-NECKLACE-05",
+   "productId": "51de1f7c-15a6-564d-9cdb-8bef6bde5faa",
+   "name": "海蓝方石项链",
+   "view": "pendant_back",
+   "reference": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/necklace-05.png",
+   "prompt": "参考图是这条项链的商品照。请生成同一枚吊坠背面的特写商品照：吊坠形状、尺寸比例、金属颜色和抛光质感与参考图完全一致，背面没有任何刻字或花纹，可以看到与参考图相同的链条和吊环。吊坠是镶在金属包边里的方形宝石，背面是包边的平整金属底托，可以看到底托边缘和宝石轮廓，不出现宝石正面的切面。近景特写：吊坠位于画面中央、约占画面一半，链条自然延伸出画面；纯色浅灰背景、柔和棚拍光线和金属质感与参考图一致，单件商品。",
+   "negative": "任何新增图案、文字、标志、刺绣、印花，模特，人体，衣架，多件商品，拼图，边框，夸张褶皱，改变颜色或面料"
+  },
+  {
+   "key": "pants-01-back",
+   "sku": "IDO-EXP-PANTS-01",
+   "productId": "2a7ee49c-469e-5aa0-b5ad-697e20c90774",
+   "name": "砂岩直筒长裤",
+   "view": "back",
+   "reference": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-01.png",
+   "prompt": "参考图是这条长裤正面平铺的商品照。请生成同一条长裤的背面平铺照：颜色、面料、裤型、裤长、裤脚和腰头与参考图完全一致，按这类裤子常见的结构呈现后腰、后口袋和后中缝；背面没有任何图案或标签。构图、拍摄角度、光线、阴影和纯色浅灰背景与参考图完全一致，商品居中、完整、平整，单件商品，像同一次棚拍的另一张照片。",
+   "negative": "任何新增图案、文字、标志、刺绣、印花，模特，人体，衣架，多件商品，拼图，边框，夸张褶皱，改变颜色或面料"
+  },
+  {
+   "key": "pants-02-back",
+   "sku": "IDO-EXP-PANTS-02",
+   "productId": "dd108ddf-4c32-538e-a7ae-739af57d67a2",
+   "name": "墨蓝丹宁长裤",
+   "view": "back",
+   "reference": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-02.png",
+   "prompt": "参考图是这条长裤正面平铺的商品照。请生成同一条长裤的背面平铺照：颜色、面料、裤型、裤长、裤脚和腰头与参考图完全一致，按这类裤子常见的结构呈现后腰、后口袋和后中缝；背面没有任何图案或标签。构图、拍摄角度、光线、阴影和纯色浅灰背景与参考图完全一致，商品居中、完整、平整，单件商品，像同一次棚拍的另一张照片。",
+   "negative": "任何新增图案、文字、标志、刺绣、印花，模特，人体，衣架，多件商品，拼图，边框，夸张褶皱，改变颜色或面料"
+  },
+  {
+   "key": "pants-03-back",
+   "sku": "IDO-EXP-PANTS-03",
+   "productId": "396e3769-5fda-5ff6-8420-8dc2e1212892",
+   "name": "松影工装长裤",
+   "view": "back",
+   "reference": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-03.png",
+   "prompt": "参考图是这条长裤正面平铺的商品照。请生成同一条长裤的背面平铺照：颜色、面料、裤型、裤长、裤脚和腰头与参考图完全一致，按这类裤子常见的结构呈现后腰、后口袋和后中缝；背面没有任何图案或标签。构图、拍摄角度、光线、阴影和纯色浅灰背景与参考图完全一致，商品居中、完整、平整，单件商品，像同一次棚拍的另一张照片。",
+   "negative": "任何新增图案、文字、标志、刺绣、印花，模特，人体，衣架，多件商品，拼图，边框，夸张褶皱，改变颜色或面料"
+  },
+  {
+   "key": "pants-04-back",
+   "sku": "IDO-EXP-PANTS-04",
+   "productId": "494945d5-b4b3-5709-8522-4ff017450eb2",
+   "name": "夜行束脚长裤",
+   "view": "back",
+   "reference": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-04.png",
+   "prompt": "参考图是这条长裤正面平铺的商品照。请生成同一条长裤的背面平铺照：颜色、面料、裤型、裤长、裤脚和腰头与参考图完全一致，按这类裤子常见的结构呈现后腰、后口袋和后中缝；背面没有任何图案或标签。构图、拍摄角度、光线、阴影和纯色浅灰背景与参考图完全一致，商品居中、完整、平整，单件商品，像同一次棚拍的另一张照片。",
+   "negative": "任何新增图案、文字、标志、刺绣、印花，模特，人体，衣架，多件商品，拼图，边框，夸张褶皱，改变颜色或面料"
+  },
+  {
+   "key": "pants-05-back",
+   "sku": "IDO-EXP-PANTS-05",
+   "productId": "1b672130-e8cf-5339-8ad0-ae7ec6ec4cb1",
+   "name": "雾石阔腿长裤",
+   "view": "back",
+   "reference": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/pants-05.png",
+   "prompt": "参考图是这条长裤正面平铺的商品照。请生成同一条长裤的背面平铺照：颜色、面料、裤型、裤长、裤脚和腰头与参考图完全一致，按这类裤子常见的结构呈现后腰、后口袋和后中缝；背面没有任何图案或标签。构图、拍摄角度、光线、阴影和纯色浅灰背景与参考图完全一致，商品居中、完整、平整，单件商品，像同一次棚拍的另一张照片。",
+   "negative": "任何新增图案、文字、标志、刺绣、印花，模特，人体，衣架，多件商品，拼图，边框，夸张褶皱，改变颜色或面料"
+  },
+  {
+   "key": "ski-01-back",
+   "sku": "IDO-EXP-SKI-01",
+   "productId": "7e00767e-5794-5ed7-9906-4db2a8f01fcf",
+   "name": "冰川蓝滑雪服",
+   "view": "back",
+   "reference": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ski-01.png",
+   "prompt": "参考图是这件滑雪服正面平铺的商品照。请生成同一件滑雪服的背面平铺照：颜色、面料光泽、连帽外形、肩部和袖子的拼接线、袖口魔术贴、下摆与参考图完全一致；背面没有图案、标志或反光条。构图、拍摄角度、光线、阴影和纯色浅灰背景与参考图完全一致，商品居中、完整、平整，单件商品，像同一次棚拍的另一张照片。",
+   "negative": "任何新增图案、文字、标志、刺绣、印花，模特，人体，衣架，多件商品，拼图，边框，夸张褶皱，改变颜色或面料"
+  },
+  {
+   "key": "ski-02-back",
+   "sku": "IDO-EXP-SKI-02",
+   "productId": "18633227-409c-5bef-aaa2-c82552262e8e",
+   "name": "雪峰白滑雪服",
+   "view": "back",
+   "reference": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ski-02.png",
+   "prompt": "参考图是这件滑雪服正面平铺的商品照。请生成同一件滑雪服的背面平铺照：颜色、面料光泽、连帽外形、肩部和袖子的拼接线、袖口魔术贴、下摆与参考图完全一致；背面没有图案、标志或反光条。构图、拍摄角度、光线、阴影和纯色浅灰背景与参考图完全一致，商品居中、完整、平整，单件商品，像同一次棚拍的另一张照片。",
+   "negative": "任何新增图案、文字、标志、刺绣、印花，模特，人体，衣架，多件商品，拼图，边框，夸张褶皱，改变颜色或面料"
+  },
+  {
+   "key": "ski-03-back",
+   "sku": "IDO-EXP-SKI-03",
+   "productId": "4316bdc7-09e6-598d-bbe2-7cb47ba61d86",
+   "name": "珊瑚橙滑雪服",
+   "view": "back",
+   "reference": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ski-03.png",
+   "prompt": "参考图是这件滑雪服正面平铺的商品照。请生成同一件滑雪服的背面平铺照：颜色、面料光泽、连帽外形、肩部和袖子的拼接线、袖口魔术贴、下摆与参考图完全一致；背面没有图案、标志或反光条。构图、拍摄角度、光线、阴影和纯色浅灰背景与参考图完全一致，商品居中、完整、平整，单件商品，像同一次棚拍的另一张照片。",
+   "negative": "任何新增图案、文字、标志、刺绣、印花，模特，人体，衣架，多件商品，拼图，边框，夸张褶皱，改变颜色或面料"
+  },
+  {
+   "key": "ski-04-back",
+   "sku": "IDO-EXP-SKI-04",
+   "productId": "ffa56306-6708-5dab-88c4-93800e359574",
+   "name": "极夜黑滑雪服",
+   "view": "back",
+   "reference": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ski-04.png",
+   "prompt": "参考图是这件滑雪服正面平铺的商品照。请生成同一件滑雪服的背面平铺照：颜色、面料光泽、连帽外形、肩部和袖子的拼接线、袖口魔术贴、下摆与参考图完全一致；背面没有图案、标志或反光条。构图、拍摄角度、光线、阴影和纯色浅灰背景与参考图完全一致，商品居中、完整、平整，单件商品，像同一次棚拍的另一张照片。",
+   "negative": "任何新增图案、文字、标志、刺绣、印花，模特，人体，衣架，多件商品，拼图，边框，夸张褶皱，改变颜色或面料"
+  },
+  {
+   "key": "ski-05-back",
+   "sku": "IDO-EXP-SKI-05",
+   "productId": "aac4cda5-0041-5cdf-8f3e-6fbc71a63026",
+   "name": "冷杉绿滑雪服",
+   "view": "back",
+   "reference": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ski-05.png",
+   "prompt": "参考图是这件滑雪服正面平铺的商品照。请生成同一件滑雪服的背面平铺照：颜色、面料光泽、连帽外形、肩部和袖子的拼接线、袖口魔术贴、下摆与参考图完全一致；背面没有图案、标志或反光条。构图、拍摄角度、光线、阴影和纯色浅灰背景与参考图完全一致，商品居中、完整、平整，单件商品，像同一次棚拍的另一张照片。",
+   "negative": "任何新增图案、文字、标志、刺绣、印花，模特，人体，衣架，多件商品，拼图，边框，夸张褶皱，改变颜色或面料"
+  },
+  {
+   "key": "tshirt-01-back",
+   "sku": "IDO-EXP-TSHIRT-01",
+   "productId": "dc4b0125-eb4a-5ae0-8c57-043ac5e978ef",
+   "name": "云白重磅T恤",
+   "view": "back",
+   "reference": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-01.png",
+   "prompt": "参考图是这件T恤正面平铺的商品照。请生成同一件T恤的背面平铺照：颜色、面料纹理、圆领的后领口、肩线、袖长和袖口、下摆与参考图完全一致；背面是干净的纯色，没有任何图案。构图、拍摄角度、光线、阴影和纯色浅灰背景与参考图完全一致，商品居中、完整、平整，单件商品，像同一次棚拍的另一张照片。",
+   "negative": "任何新增图案、文字、标志、刺绣、印花，模特，人体，衣架，多件商品，拼图，边框，夸张褶皱，改变颜色或面料"
+  },
+  {
+   "key": "tshirt-02-back",
+   "sku": "IDO-EXP-TSHIRT-02",
+   "productId": "7cbe778a-ce8a-5baa-b60b-a06e5683cce3",
+   "name": "曜黑落肩T恤",
+   "view": "back",
+   "reference": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-02.png",
+   "prompt": "参考图是这件T恤正面平铺的商品照。请生成同一件T恤的背面平铺照：颜色、面料纹理、圆领的后领口、肩线、袖长和袖口、下摆与参考图完全一致；背面是干净的纯色，没有任何图案。构图、拍摄角度、光线、阴影和纯色浅灰背景与参考图完全一致，商品居中、完整、平整，单件商品，像同一次棚拍的另一张照片。",
+   "negative": "任何新增图案、文字、标志、刺绣、印花，模特，人体，衣架，多件商品，拼图，边框，夸张褶皱，改变颜色或面料"
+  },
+  {
+   "key": "tshirt-03-back",
+   "sku": "IDO-EXP-TSHIRT-03",
+   "productId": "38753713-b477-5647-ad61-f806d13df910",
+   "name": "雾蓝口袋T恤",
+   "view": "back",
+   "reference": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-03.png",
+   "prompt": "参考图是这件T恤正面平铺的商品照。请生成同一件T恤的背面平铺照：颜色、面料纹理、圆领的后领口、肩线、袖长和袖口、下摆与参考图完全一致；背面是干净的纯色，没有任何图案。构图、拍摄角度、光线、阴影和纯色浅灰背景与参考图完全一致，商品居中、完整、平整，单件商品，像同一次棚拍的另一张照片。",
+   "negative": "任何新增图案、文字、标志、刺绣、印花，模特，人体，衣架，多件商品，拼图，边框，夸张褶皱，改变颜色或面料"
+  },
+  {
+   "key": "tshirt-04-back",
+   "sku": "IDO-EXP-TSHIRT-04",
+   "productId": "bfaaa3f6-d444-579d-9644-6b40c09c3bd1",
+   "name": "苔绿宽松T恤",
+   "view": "back",
+   "reference": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-04.png",
+   "prompt": "参考图是这件T恤正面平铺的商品照。请生成同一件T恤的背面平铺照：颜色、面料纹理、圆领的后领口、肩线、袖长和袖口、下摆与参考图完全一致；背面是干净的纯色，没有任何图案。构图、拍摄角度、光线、阴影和纯色浅灰背景与参考图完全一致，商品居中、完整、平整，单件商品，像同一次棚拍的另一张照片。",
+   "negative": "任何新增图案、文字、标志、刺绣、印花，模特，人体，衣架，多件商品，拼图，边框，夸张褶皱，改变颜色或面料"
+  },
+  {
+   "key": "tshirt-05-back",
+   "sku": "IDO-EXP-TSHIRT-05",
+   "productId": "2b8abc9a-6f54-5493-859c-981f78430ba9",
+   "name": "岩灰运动T恤",
+   "view": "back",
+   "reference": "https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/tshirt-05.png",
+   "prompt": "参考图是这件T恤正面平铺的商品照。请生成同一件T恤的背面平铺照：颜色、面料纹理、圆领的后领口、肩线、袖长和袖口、下摆与参考图完全一致；背面是干净的纯色，没有任何图案。构图、拍摄角度、光线、阴影和纯色浅灰背景与参考图完全一致，商品居中、完整、平整，单件商品，像同一次棚拍的另一张照片。",
+   "negative": "任何新增图案、文字、标志、刺绣、印花，模特，人体，衣架，多件商品，拼图，边框，夸张褶皱，改变颜色或面料"
+  }
+ ]
+}
