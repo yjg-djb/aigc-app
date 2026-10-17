@@ -1,0 +1,10 @@
+{
+  "file": "install-ido-website-update-v2.py",
+  "bytes": 454696,
+  "sha256": "9696ac8b8ebb252b7814bf1c9172da46ebfa472ea16932f605cdd27ec790ed60",
+  "releaseId": "ido-20261017-6adbab9adf980a9e",
+  "archiveSha256": "5c818a1465d3c8fedf2d023814f91160f29c7cdd60600756ff65e59eef086af5",
+  "installerSourceSha256": "816f2d4e852d26747db64e0d676e0b3ffa578971d0c6194a0c5925f6a23ae81b",
+  "planSha256": "11dc6f6f4d7d223be141ff73b2cff2e4cc24eff1bed0f9021b9b4397fbef11bd",
+  "deploymentExecuted": false
+}

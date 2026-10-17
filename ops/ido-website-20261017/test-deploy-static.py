@@ -7,6 +7,8 @@ import io
 import json
 import os
 from pathlib import Path
+import re
+import shutil
 import socket
 import stat
 import subprocess
@@ -49,6 +51,8 @@ map $request_uri $ido_candidate_canonical_path { default 0; "~^/mobile-candidate
 map "$ido_candidate_raw_scope:$ido_candidate_canonical_path" $ido_candidate_reject { default 0; "1:0" 1; }
 '''
 
+NEW_INDEX = '<!doctype html><link rel="stylesheet" href="styles.css"><h1>享你所想</h1>'.encode()
+
 
 class DeploymentTests(unittest.TestCase):
     def setUp(self):
@@ -70,7 +74,7 @@ class DeploymentTests(unittest.TestCase):
                      'regressionPaths': ['/', '/manage/', '/auth/', '/mobile-candidate/app-api/api/health/ready'],
                      'expectedStatuses': {'/': 200}, **{key: self.receipt[key] for key in ('releaseId', 'archiveBytes', 'archiveSha256', 'manifestSha256')}}
         self.calls = []; self.fail_nginx_once = False; self.concurrent_failure = False
-        self.extra_nginx_paths = []
+        self.extra_nginx_paths = []; self.healthy_site = ORIGINAL
         self.patchers = [patch.object(deploy, 'STATIC_ROOT', self.work / 'releases'), patch.object(deploy, 'FRAGMENT_ROOT', self.work / 'fragments'), patch.object(deploy, 'STATE_ROOT', self.work / 'state'), patch.object(deploy.subprocess, 'run', self.run_command), patch.object(deploy, 'probe', self.probe)]
         for item in self.patchers: item.start()
         self.addCleanup(lambda: [item.stop() for item in reversed(self.patchers)])
@@ -78,11 +82,12 @@ class DeploymentTests(unittest.TestCase):
     def run_command(self, argv, **options):
         self.calls.append(argv)
         if argv == ['/usr/sbin/nginx', '-T']:
-            names = ['/etc/nginx/nginx.conf', '/etc/nginx/maps.conf', str(ENABLED), '/etc/nginx/candidate.server.conf', *self.extra_nginx_paths]
+            active = [path for path in re.findall(r'include (\S+);', SITE.read_text()) if path.startswith(str(deploy.FRAGMENT_ROOT) + '/')]
+            names = ['/etc/nginx/nginx.conf', '/etc/nginx/maps.conf', str(ENABLED), '/etc/nginx/candidate.server.conf', *active, *self.extra_nginx_paths]
             dump = ''.join('# configuration file ' + name + ':\n' + Path(name).read_text() + '\n' for name in names)
             return subprocess.CompletedProcess(argv, 0, stdout=dump.encode(), stderr=b'')
         self.assertIn(argv, [['/usr/sbin/nginx', '-t'], ['/usr/bin/systemctl', 'reload', 'nginx']])
-        if self.fail_nginx_once and SITE.read_bytes() != ORIGINAL:
+        if self.fail_nginx_once and SITE.read_bytes() != self.healthy_site:
             self.fail_nginx_once = False
             if self.concurrent_failure: SITE.write_bytes(SITE.read_bytes() + b'# concurrent administrator change\n')
             return subprocess.CompletedProcess(argv, 1, stdout=b'', stderr=b'sensitive diagnostic is not printed')
@@ -91,10 +96,34 @@ class DeploymentTests(unittest.TestCase):
     def probe(self, domain, path, limit=10 * 1024 * 1024):
         self.assertEqual(domain, DOMAIN)
         if path == '/ido': return {'status': 308, 'locationSha256': deploy.sha(('https://' + DOMAIN + '/ido/').encode()), 'bodySha256': deploy.sha(b'')}
-        if path.startswith('/ido/'):
-            file = deploy.STATIC_ROOT / self.plan['releaseId'] / 'site' / (path[5:] or 'index.html')
+        if path.startswith('/ido/') and self.active_release():
+            file = deploy.STATIC_ROOT / self.active_release() / 'site' / (path[5:] or 'index.html')
             return {'status': 200 if file.is_file() else 404, 'locationSha256': deploy.sha(b''), 'bodySha256': deploy.sha(file.read_bytes() if file.is_file() else b'Not found\n')}
         return {'status': 200 if path != '/auth/' else 302, 'locationSha256': deploy.sha(b'/login' if path == '/auth/' else b''), 'bodySha256': deploy.sha(b'dynamic')}
+
+    def active_release(self):
+        # Simulates nginx: /ido/ is served from the release whose fragment the site currently includes.
+        match = re.search(r'include ' + re.escape(str(deploy.FRAGMENT_ROOT)) + r'/(ido-20261017-[a-f0-9]{16})\.conf;', SITE.read_text())
+        return match[1] if match else None
+
+    def install_previous_release(self):
+        # The live state: a verified first release whose fragment nginx -T reports under /etc/nginx.
+        fragments = Path('/etc/nginx/ido-website'); shutil.rmtree(fragments, ignore_errors=True)
+        patcher = patch.object(deploy, 'FRAGMENT_ROOT', fragments); patcher.start(); self.addCleanup(patcher.stop)
+        self.addCleanup(shutil.rmtree, fragments, True)
+        self.assertEqual(deploy.install(self.plan, self.archive, deploy.canonical(self.plan))['status'], 'local-tls-verified')
+        self.previous_site = self.healthy_site = SITE.read_bytes()
+        (self.dist / 'index.html').write_bytes(NEW_INDEX)
+        (self.dist / 'site.css').unlink(); (self.dist / 'styles.css').write_bytes(b'h1{color:#8735ff}')
+        receipt = pack.package(self.dist, self.work / 'package-v2')
+        self.update_archive = self.work / 'package-v2' / receipt['archive']
+        self.update_plan = {**self.plan, 'format': deploy.UPDATE_FORMAT, 'previousReleaseId': self.plan['releaseId'],
+                            'configurationFiles': {str(SITE): {'sha256': deploy.sha(self.previous_site)}},
+                            **{key: receipt[key] for key in ('releaseId', 'archiveBytes', 'archiveSha256', 'manifestSha256')}}
+        self.calls.clear()
+
+    def include_line(self, release):
+        return ('    include ' + str(deploy.FRAGMENT_ROOT / (release + '.conf')) + ';\n').encode()
 
     def test_precise_insertion_preserves_utf8_original(self):
         offset = deploy.server_insert(ORIGINAL, DOMAIN)
@@ -245,7 +274,8 @@ class DeploymentTests(unittest.TestCase):
         tree = ast.parse(wrapper)
         payload = next(ast.literal_eval(node.value) for node in tree.body if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name) and node.targets[0].id == 'PAYLOAD')
         for item in payload.values(): self.assertEqual(deploy.sha(base64.b64decode(item['base64'], validate=True)), item['sha256'])
-        self.assertEqual(base64.b64decode(payload['source']['base64']), (folder / 'ops/deploy-static.py').read_bytes())
+        # v4 is the already-executed first install; its engine is pinned by the recorded receipt, not the current source.
+        self.assertEqual(payload['source']['sha256'], json.loads((folder / 'delivery/delivery-receipt-v4.json').read_text())['installerSourceSha256'])
         self.assertEqual(base64.b64decode(payload['plan']['base64']), (folder / 'ops/plan.json').read_bytes())
         final_plan, _ = deploy.load_plan(folder / 'ops/plan.json')
         final_archive = folder / 'release-v1' / (final_plan['releaseId'] + '.tar.gz')
@@ -335,6 +365,102 @@ class DeploymentTests(unittest.TestCase):
             deploy.install(self.plan, self.archive, deploy.canonical(self.plan))
         self.assertTrue(SITE.read_bytes().endswith(b'# concurrent administrator change\n'))
         self.assertNotIn(['/usr/bin/systemctl', 'reload', 'nginx'], self.calls)
+
+    def test_update_preflight_zero_writes_and_previous_website_still_served(self):
+        self.install_previous_release()
+        result = deploy.preflight(self.update_plan, self.update_archive)
+        start, end = result[4]
+        self.assertEqual(self.previous_site[start:end], self.include_line(self.plan['releaseId']))
+        self.assertEqual(SITE.read_bytes(), self.previous_site)
+        self.assertFalse((deploy.STATIC_ROOT / self.update_plan['releaseId']).exists())
+        self.assertFalse((deploy.STATE_ROOT / self.update_plan['releaseId']).exists())
+        self.assertNotIn(['/usr/bin/systemctl', 'reload', 'nginx'], self.calls)
+
+    def test_update_swaps_only_the_include_line_and_rollback_serves_previous(self):
+        self.install_previous_release()
+        result = deploy.install(self.update_plan, self.update_archive, deploy.canonical(self.update_plan))
+        self.assertEqual(result['status'], 'local-tls-verified'); self.assertEqual(result['releaseId'], self.update_plan['releaseId'])
+        after = SITE.read_bytes()
+        self.assertEqual(after.count(str(deploy.FRAGMENT_ROOT).encode() + b'/'), 1)
+        self.assertEqual(after.replace(self.include_line(self.update_plan['releaseId']), self.include_line(self.plan['releaseId'])), self.previous_site)
+        self.assertEqual(self.active_release(), self.update_plan['releaseId'])
+        self.assertEqual(self.probe(DOMAIN, '/ido/')['bodySha256'], deploy.sha(NEW_INDEX))
+        # The previous release stays intact so rollback needs no rebuild.
+        self.assertTrue((deploy.STATIC_ROOT / self.plan['releaseId'] / 'site/index.html').is_file())
+        self.assertEqual((deploy.FRAGMENT_ROOT / (self.plan['releaseId'] + '.conf')).read_bytes(), deploy.fragment(self.plan['releaseId']))
+        result = deploy.rollback(self.update_plan)
+        self.assertEqual(result['status'], 'previous-release-restored'); self.assertEqual(result['servedReleaseId'], self.plan['releaseId'])
+        self.assertEqual(SITE.read_bytes(), self.previous_site); self.assertEqual(self.active_release(), self.plan['releaseId'])
+
+    def test_update_nginx_failure_restores_previous_release(self):
+        self.install_previous_release()
+        self.fail_nginx_once = True
+        with self.assertRaisesRegex(ValueError, 'INSTALL_FAILED_ORIGINAL_CONFIGURATION_RESTORED'):
+            deploy.install(self.update_plan, self.update_archive, deploy.canonical(self.update_plan))
+        self.assertEqual(SITE.read_bytes(), self.previous_site); self.assertEqual(self.active_release(), self.plan['releaseId'])
+        self.assertEqual(self.calls.count(['/usr/bin/systemctl', 'reload', 'nginx']), 1)
+        self.assertTrue((deploy.STATE_ROOT / self.update_plan['releaseId'] / 'failure.json').is_file())
+
+    def test_update_refuses_changed_previous_fragment(self):
+        self.install_previous_release()
+        path = deploy.FRAGMENT_ROOT / (self.plan['releaseId'] + '.conf')
+        path.write_bytes(path.read_bytes() + b'# edited\n')
+        with self.assertRaisesRegex(ValueError, 'PREVIOUS_FRAGMENT_CHANGED'):
+            deploy.preflight(self.update_plan, self.update_archive)
+        self.assertEqual(SITE.read_bytes(), self.previous_site)
+
+    def test_update_still_refuses_another_ido_route(self):
+        self.install_previous_release()
+        Path('/etc/nginx/candidate.server.conf').write_text('location ^~ /ido/legacy/ { return 418; }\n')
+        with self.assertRaisesRegex(ValueError, 'IDO_LOCATION_ALREADY_PRESENT'):
+            deploy.preflight(self.update_plan, self.update_archive)
+
+    def test_update_requires_verified_previous_receipt_for_current_site(self):
+        self.install_previous_release()
+        (deploy.STATE_ROOT / self.plan['releaseId'] / 'receipt.json').unlink()
+        with self.assertRaises(FileNotFoundError):
+            deploy.preflight(self.update_plan, self.update_archive)
+
+    def test_update_refuses_site_pin_or_duplicate_include(self):
+        self.install_previous_release()
+        doubled = self.previous_site.replace(self.include_line(self.plan['releaseId']), self.include_line(self.plan['releaseId']) * 2)
+        with self.assertRaisesRegex(ValueError, 'PREVIOUS_INCLUDE_NOT_UNIQUE'):
+            deploy.server_replace(doubled, DOMAIN, str(deploy.FRAGMENT_ROOT / (self.plan['releaseId'] + '.conf')))
+        SITE.write_bytes(self.previous_site + b'# admin edit\n')
+        with self.assertRaisesRegex(ValueError, 'CURRENT_CONFIGURATION_CHANGED'):
+            deploy.preflight(self.update_plan, self.update_archive)
+
+    def test_first_install_plan_refuses_an_installed_site(self):
+        self.install_previous_release()
+        repeat = {**self.plan, 'configurationFiles': {str(SITE): {'sha256': deploy.sha(self.previous_site)}}}
+        with self.assertRaisesRegex(ValueError, 'IDO_LOCATION_ALREADY_PRESENT'):
+            deploy.preflight(repeat, self.archive)
+
+    def test_update_plan_shape(self):
+        path = self.work / 'plan.json'
+        for plan, code in [({**self.plan, 'format': deploy.UPDATE_FORMAT}, 'PREVIOUS_RELEASE_INVALID'),
+                           ({**self.plan, 'format': deploy.UPDATE_FORMAT, 'previousReleaseId': self.plan['releaseId']}, 'PREVIOUS_RELEASE_INVALID'),
+                           ({**self.plan, 'previousReleaseId': 'ido-20261017-0000000000000000'}, 'PREVIOUS_RELEASE_INVALID')]:
+            with self.subTest(previous=plan.get('previousReleaseId'), format=plan['format']):
+                path.write_bytes(deploy.canonical(plan))
+                with self.assertRaisesRegex(ValueError, code): deploy.load_plan(path)
+
+    def test_final_update_installer_payload_matches_reviewed_sources_and_archive(self):
+        folder = Path(__file__).parent.parent
+        tree = ast.parse((folder / 'delivery/install-ido-website-update-v2.py').read_bytes())
+        payload = next(ast.literal_eval(node.value) for node in tree.body if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name) and node.targets[0].id == 'PAYLOAD')
+        for item in payload.values(): self.assertEqual(deploy.sha(base64.b64decode(item['base64'], validate=True)), item['sha256'])
+        self.assertEqual(base64.b64decode(payload['source']['base64']), (folder / 'ops/deploy-static.py').read_bytes())
+        self.assertEqual(base64.b64decode(payload['plan']['base64']), (folder / 'ops/plan-update-v2.json').read_bytes())
+        plan, _ = deploy.load_plan(folder / 'ops/plan-update-v2.json')
+        live_v1, _ = deploy.load_plan(folder / 'ops/plan.json')
+        self.assertEqual((plan['format'], plan['previousReleaseId']), (deploy.UPDATE_FORMAT, live_v1['releaseId']))
+        # Pinned to the after-state the user's v4 install reported.
+        self.assertEqual(plan['configurationFiles'][plan['sitePath']]['sha256'], '906eddf124d32b65d8d3ecd32f1b48c62063cca466359bbf3cd3035ce226da2f')
+        archive = folder / 'ops/release-v2' / (plan['releaseId'] + '.tar.gz')
+        self.assertEqual(base64.b64decode(payload['archive']['base64']), archive.read_bytes())
+        expected = ['index.html', 'privacy.html', 'styles.css', *('assets/' + name for name in ['design.webp', 'discover.webp', 'icon-180.png', 'ido-logo.webp', 'model.webp', 'p-bag.webp', 'p-lilac.webp', 'p-shell.webp', 'p-trousers.webp'])]
+        self.assertEqual(sorted(deploy.package(archive, plan)[0]['files']), sorted(expected))
 
 
 if __name__ == '__main__':

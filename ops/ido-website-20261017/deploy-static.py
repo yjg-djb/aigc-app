@@ -1,5 +1,7 @@
 """IDO /ido/ deployment engine; the delivered plan pins the current site and release.
 No remote connections are made except local TLS probes to 127.0.0.1:443.
+A deploy plan inserts the first /ido/ include; an update plan swaps the include line of the
+previous verified release for a new release, leaving the previous release files and fragment intact.
 Usage: sudo python3 -I -B deploy-static.py {preflight|install|rollback} plan.json package.tar.gz
 """
 from __future__ import annotations
@@ -31,6 +33,8 @@ MAX_EXPANDED = 48 * 1024 * 1024
 EXTENSIONS = {'.html','.css','.js','.mjs','.json','.txt','.xml','.svg','.png','.jpg','.jpeg','.webp','.avif','.ico','.woff','.woff2','.ttf','.otf'}
 REGRESSIONS = {'/', '/manage/', '/auth/', '/app-api/health', '/mobile-candidate/app-api/api/health/ready'}
 KNOWN_CANDIDATE_HTTP_CONFIG = '/srv/ido-mobile-candidate-v1/nginx/nginx-candidate.http.conf.example'
+DEPLOY_FORMAT, UPDATE_FORMAT = 'ido-static-deploy-plan-v1', 'ido-static-update-plan-v1'
+RELEASE_PATTERN = r'ido-20261017-[a-f0-9]{16}'
 
 
 def require(ok, code):
@@ -200,6 +204,20 @@ def server_insert(raw, domain):
     return len(text[:offset].encode('utf-8'))
 
 
+def server_replace(raw, domain, include_path):
+    # The update owns exactly the one include line the verified previous install wrote.
+    text = raw.decode('utf-8')
+    require(not text.startswith('﻿'), 'NGINX_BOM_REJECTED')
+    target = https_server(parse_nginx(text), domain)
+    no_ido_locations(target['children'])
+    includes = [node for node in target['children'] if node['name'] == 'include' and node['args'] == [include_path]]
+    require(len(includes) == 1 and text.count(str(FRAGMENT_ROOT) + '/') == 1, 'PREVIOUS_INCLUDE_NOT_UNIQUE')
+    start = text.rfind('\n', 0, includes[0]['start']) + 1
+    end = text.find('\n', includes[0]['start']) + 1
+    require(end > 0 and text[start:end] == f'    include {include_path};\n', 'PREVIOUS_INCLUDE_CHANGED')
+    return len(text[:start].encode('utf-8')), len(text[:end].encode('utf-8'))
+
+
 def package(path, plan):
     raw, _ = read_file(path, MAX_ARCHIVE)
     require(len(raw) == plan['archiveBytes'] and sha(raw) == plan['archiveSha256'], 'ARCHIVE_BINDING_CHANGED')
@@ -289,8 +307,10 @@ def scope_constant(variable, maps, stack=()):
     return fallback
 
 
-def current_nginx_scope(plan):
+def current_nginx_scope(plan, owned=None):
     # Never print or save the dump: it may contain unrelated environment-specific values.
+    # `owned` maps the previous release's fragment path to its exact bytes; only that file may hold /ido routes.
+    owned = owned or {}
     result = subprocess.run(['/usr/sbin/nginx', '-T'], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=20, check=False)
     require(result.returncode == 0 and 0 < len(result.stdout) <= 2 * 1024 * 1024, 'NGINX_DUMP_UNAVAILABLE')
     dump = result.stdout.decode('utf-8')
@@ -304,9 +324,11 @@ def current_nginx_scope(plan):
             require(path == Path(name), 'CANDIDATE_HTTP_CONFIG_LINK_REJECTED')
         body, _ = read_file(path, 131072, root_owned=True)
         nodes = parse_nginx(body.decode('utf-8'))
-        no_ido_locations(nodes)
+        if name in owned: require(path == Path(name) and body == owned[name], 'PREVIOUS_FRAGMENT_CHANGED')
+        else: no_ido_locations(nodes)
         files[name] = nodes
         graph[name] = {'resolvedPath': str(path), 'bytes': len(body), 'sha256': sha(body)}
+    require(set(owned) <= set(files), 'PREVIOUS_FRAGMENT_NOT_ACTIVE')
     site_names = [name for name in files if graph[name]['resolvedPath'] == plan['sitePath']]
     require(len(site_names) == 1, 'ACTIVE_SITE_NOT_UNIQUE')
     target = https_server(files[site_names[0]], plan['domain'])
@@ -377,9 +399,13 @@ def eventually(check, deadline, code):
 def load_plan(path):
     raw, _ = read_file(path, 65536)
     value = json.loads(raw)
-    require(value['format'] == 'ido-static-deploy-plan-v1' and value.get('reviewed') is True, 'PLAN_NOT_REVIEWED')
+    require(value['format'] in (DEPLOY_FORMAT, UPDATE_FORMAT) and value.get('reviewed') is True, 'PLAN_NOT_REVIEWED')
     require(re.fullmatch(r'[a-z0-9][a-z0-9.-]{1,252}', value['domain']) is not None, 'DOMAIN_INVALID')
-    require(re.fullmatch(r'ido-20261017-[a-f0-9]{16}', value['releaseId']) is not None, 'RELEASE_INVALID')
+    require(re.fullmatch(RELEASE_PATTERN, value['releaseId']) is not None, 'RELEASE_INVALID')
+    if value['format'] == UPDATE_FORMAT:
+        previous = value.get('previousReleaseId')
+        require(type(previous) is str and re.fullmatch(RELEASE_PATTERN, previous) is not None and previous != value['releaseId'], 'PREVIOUS_RELEASE_INVALID')
+    else: require('previousReleaseId' not in value, 'PREVIOUS_RELEASE_INVALID')
     site = Path(value['sitePath']); enabled = Path(value['enabledLink'])
     require(site.parent == Path('/etc/nginx/sites-available') and enabled.parent == Path('/etc/nginx/sites-enabled'), 'SITE_SCOPE_INVALID')
     require(site.name == enabled.name and re.fullmatch(r'[A-Za-z0-9_-]+', site.name), 'SITE_NAME_INVALID')
@@ -397,7 +423,15 @@ def check_configuration_pins(plan):
         require(type(pin) is dict and set(pin) <= {'bytes', 'sha256'} and pin.get('sha256') == sha(body) and (pin.get('bytes') is None or pin['bytes'] == len(body)), 'CURRENT_CONFIGURATION_CHANGED')
 
 
+def owned_fragments(plan):
+    # The previous release's fragment, which only an update plan may find active.
+    if plan['format'] != UPDATE_FORMAT: return {}
+    return {str(FRAGMENT_ROOT / (plan['previousReleaseId'] + '.conf')): fragment(plan['previousReleaseId'])}
+
+
 def preflight(plan, archive):
+    """Read-only. Returns the replaced byte span: empty at the insertion point for a deploy plan,
+    the previous include line for an update plan."""
     require(os.geteuid() == 0 and os.uname().sysname == 'Linux' and socket.gethostname().split('.')[0] == plan['hostname'], 'WRONG_TARGET')
     trusted_directory(Path(plan['sitePath']).parent)
     enabled = Path(plan['enabledLink'])
@@ -406,12 +440,25 @@ def preflight(plan, archive):
     check_configuration_pins(plan)
     manifest, contents = package(archive, plan)
     original, metadata = read_file(Path(plan['sitePath']), 131072, root_owned=True)
-    offset = server_insert(original, plan['domain'])
+    owned = owned_fragments(plan)
+    if owned:
+        previous = plan['previousReleaseId']
+        (include_path, previous_body), = owned.items()
+        require(read_file(Path(include_path), 65536, root_owned=True)[0] == previous_body, 'PREVIOUS_FRAGMENT_CHANGED')
+        trusted_directory(STATIC_ROOT / previous / 'site')
+        trusted_directory(STATE_ROOT / previous)
+        receipt = json.loads(read_file(STATE_ROOT / previous / 'receipt.json', 4096, root_owned=True)[0])
+        require(receipt.get('status') == 'local-tls-verified' and receipt.get('releaseId') == previous and receipt.get('afterSha256') == sha(original), 'PREVIOUS_INSTALL_RECEIPT_MISMATCH')
+        span = server_replace(original, plan['domain'], include_path)
+    else:
+        offset = server_insert(original, plan['domain'])
+        span = (offset, offset)
     command(['/usr/sbin/nginx', '-t'])
-    graph = current_nginx_scope(plan)
+    graph = current_nginx_scope(plan, owned)
     baseline = regressions(plan)
     require(all(200 <= value['status'] < 500 and (path not in plan.get('expectedStatuses', {}) or value['status'] == plan['expectedStatuses'][path]) for path, value in baseline.items()), 'BASELINE_ROUTE_CHANGED')
-    return manifest, contents, original, metadata, offset, baseline, graph
+    if owned: require(probe(plan['domain'], '/ido/')['status'] == 200, 'PREVIOUS_WEBSITE_NOT_SERVED')
+    return manifest, contents, original, metadata, span, baseline, graph
 
 
 def fragment(release):
@@ -440,7 +487,8 @@ def restore(plan, state, expected_after):
 
 
 def install(plan, archive, plan_raw):
-    manifest, contents, original, metadata, offset, baseline, graph = preflight(plan, archive)
+    manifest, contents, original, metadata, span, baseline, graph = preflight(plan, archive)
+    owned = owned_fragments(plan)
     os.umask(0o022)
     for directory in (STATIC_ROOT, FRAGMENT_ROOT): trusted_directory(directory, create=True)
     trusted_directory(STATE_ROOT, create=True, mode=0o700)
@@ -449,7 +497,7 @@ def install(plan, archive, plan_raw):
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         # Configuration is rechecked after obtaining the lock and before installing any served file.
         check_configuration_pins(plan)
-        require(current_nginx_scope(plan) == graph, 'NGINX_GRAPH_CHANGED_BEFORE_INSTALL')
+        require(current_nginx_scope(plan, owned) == graph, 'NGINX_GRAPH_CHANGED_BEFORE_INSTALL')
         require(read_file(Path(plan['sitePath']), 131072, True)[0] == original, 'CONFIGURATION_CHANGED_BEFORE_INSTALL')
         state, release = STATE_ROOT / plan['releaseId'], STATIC_ROOT / plan['releaseId']
         require(not state.exists() and not release.exists(), 'RELEASE_ALREADY_EXISTS_REVIEW_PREVIOUS_RESULT')
@@ -465,11 +513,11 @@ def install(plan, archive, plan_raw):
         fragment_path = FRAGMENT_ROOT / (plan['releaseId'] + '.conf')
         immutable_write(fragment_path, fragment(plan['releaseId']))
         insertion = f'    include {fragment_path};\n'.encode()
-        after = original[:offset] + insertion + original[offset:]
+        after = original[:span[0]] + insertion + original[span[1]:]
         immutable_write(state / 'after.sha256', sha(after).encode(), 0o600)
         # Immutable records precede the single atomic change to the live configuration.
         check_configuration_pins(plan)
-        require(current_nginx_scope(plan) == graph, 'NGINX_GRAPH_CHANGED_BEFORE_REPLACE')
+        require(current_nginx_scope(plan, owned) == graph, 'NGINX_GRAPH_CHANGED_BEFORE_REPLACE')
         require(read_file(Path(plan['sitePath']), 131072, True)[0] == original, 'CONFIGURATION_CHANGED_BEFORE_REPLACE')
         try:
             atomic_replace(Path(plan['sitePath']), after, metadata)
@@ -492,6 +540,7 @@ def install(plan, archive, plan_raw):
             current, _ = read_file(Path(plan['sitePath']), 131072, root_owned=True)
             if sha(current) != sha(original): restore(plan, state, sha(after))
             eventually(lambda: regressions(plan) == baseline, time.monotonic() + 30, 'ROLLBACK_ROUTE_VERIFICATION_FAILED')
+            if owned: eventually(lambda: probe(plan['domain'], '/ido/')['status'] == 200, time.monotonic() + 30, 'ROLLBACK_PREVIOUS_WEBSITE_NOT_SERVED')
             immutable_write(state / 'failure.json', canonical({'status': 'restored-original-configuration', 'releaseId': plan['releaseId']}), 0o600)
             raise ValueError('INSTALL_FAILED_ORIGINAL_CONFIGURATION_RESTORED') from None
     finally:
@@ -511,6 +560,9 @@ def rollback(plan):
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         restore(plan, state, expected_after)
         eventually(lambda: regressions(plan) == baseline, time.monotonic() + 30, 'ROLLBACK_ROUTE_VERIFICATION_FAILED')
+        if plan['format'] == UPDATE_FORMAT:
+            eventually(lambda: probe(plan['domain'], '/ido/')['status'] == 200, time.monotonic() + 30, 'ROLLBACK_PREVIOUS_WEBSITE_NOT_SERVED')
+            return {'status': 'previous-release-restored', 'releaseId': plan['releaseId'], 'servedReleaseId': plan['previousReleaseId'], 'releaseFilesRetained': True}
         return {'status': 'original-configuration-restored', 'releaseId': plan['releaseId'], 'releaseFilesRetained': True}
     finally: os.close(lock)
 

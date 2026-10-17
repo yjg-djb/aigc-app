@@ -9,15 +9,19 @@ ROOT = Path(__file__).resolve().parent
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--release-dir', type=Path, required=True, help='Directory containing package-receipt.json and the pinned tar.gz')
 parser.add_argument('--output-dir', type=Path, required=True, help='Directory for the single installer and delivery receipt')
+parser.add_argument('--plan-template', default='plan.template.json', help='Reviewed plan template beside this script')
+parser.add_argument('--plan-output', default='plan.json', help='Plan file written beside this script')
+parser.add_argument('--name', default='install-ido-website-20261017-v4', help='Installer basename')
+parser.add_argument('--receipt', default='delivery-receipt-v4.json', help='Delivery receipt filename')
 args = parser.parse_args()
 RELEASE = args.release_dir.resolve(strict=True)
 OUT = args.output_dir.resolve()
 receipt = json.loads((RELEASE / 'package-receipt.json').read_text())
-plan = json.loads((ROOT / 'plan.template.json').read_text())
+plan = json.loads((ROOT / args.plan_template).read_text())
 plan.update({key: receipt[key] for key in ('releaseId', 'archiveBytes', 'archiveSha256', 'manifestSha256')})
 plan['reviewed'] = True
 raw_plan = (json.dumps(plan, ensure_ascii=False, sort_keys=True, indent=2) + '\n').encode()
-(ROOT / 'plan.json').write_bytes(raw_plan)
+(ROOT / args.plan_output).write_bytes(raw_plan)
 source = (ROOT / 'deploy-static.py').read_bytes()
 archive = (RELEASE / receipt['archive']).read_bytes()
 assert len(archive) == receipt['archiveBytes'] and hashlib.sha256(archive).hexdigest() == receipt['archiveSha256']
@@ -27,7 +31,7 @@ for key, raw in [('source', source), ('plan', raw_plan), ('archive', archive)]:
 
 wrapper = '''#!/usr/bin/env python3
 """IDO independent /ido/ website. User-run only; no remote SSH or downloads.
-Usage: python3 -I -B install-ido-website-20261017-v4.py install|preflight|rollback
+Usage: python3 -I -B __NAME__.py install|preflight|rollback
 """
 import argparse
 import base64
@@ -79,12 +83,12 @@ if __name__ == '__main__':
         if isinstance(error, SystemExit) and error.code == 0: raise
         code = str(error) if re.fullmatch(r'[A-Z][A-Z0-9_]{1,100}', str(error)) else type(error).__name__
         print(json.dumps({'status': 'refused-or-failed', 'code': code})); raise SystemExit(1)
-'''.replace('__PAYLOAD__', repr(payload))
+'''.replace('__NAME__', args.name).replace('__PAYLOAD__', repr(payload))
 OUT.mkdir(exist_ok=True)
-target = OUT / 'install-ido-website-20261017-v4.py'
+target = OUT / (args.name + '.py')
 target.write_bytes(wrapper.encode())
 result = {'file': target.name, 'bytes': target.stat().st_size, 'sha256': hashlib.sha256(target.read_bytes()).hexdigest(),
           'releaseId': receipt['releaseId'], 'archiveSha256': receipt['archiveSha256'], 'installerSourceSha256': payload['source']['sha256'],
           'planSha256': payload['plan']['sha256'], 'deploymentExecuted': False}
-(OUT / 'delivery-receipt-v4.json').write_text(json.dumps(result, indent=2) + '\n')
+(OUT / args.receipt).write_bytes((json.dumps(result, indent=2) + '\n').encode())
 print(json.dumps(result))

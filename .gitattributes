@@ -31,3 +31,4 @@ websites/ido-official/** -text whitespace=trailing-space,space-before-tab,cr-at-
 ops/ido-website-20261017/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
 deliverables/ido-website-20261017/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
 deliverables/wechat-application-20261017/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+websites/ido-official-v2/** -text whitespace=trailing-space,space-before-tab,cr-at-eol

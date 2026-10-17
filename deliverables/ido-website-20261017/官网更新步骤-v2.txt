@@ -1,0 +1,21 @@
+# IDO造物官网换成新版（update-v2）。只执行这一份；之前的 v1~v4 安装器都不要再执行。
+# 安装器文件：install-ido-website-update-v2.py（454696 字节）
+# SHA-256：9696ac8b8ebb252b7814bf1c9172da46ebfa472ea16932f605cdd27ec790ed60
+#
+# 它做什么：把 https://staging.fcztcx.com/ido/ 的内容从旧版换成新版，网址不变。
+#   - 只改站点配置里 /ido/ 那一行 include（旧版 → 新版），其他规则一个字节都不动；
+#   - 先核对线上配置和上次安装成功时完全一致，不一致就直接拒绝，什么都不改；
+#   - nginx -t 通过才重载；装好后逐个文件校验新网页，并确认首页、/manage/、/auth/、健康检查结果没变；
+#   - 任何一步失败都会自动换回旧版官网。旧版文件保留在服务器上，不会删除。
+# 不改 APP、API、店铺管理、平台管理、数据库和支付。
+#
+# 第 1 步：把 install-ido-website-update-v2.py 上传到服务器 /home/ecs-user/（和上次 v4 的位置相同）。
+#
+# 第 2 步：执行下面这一条命令（先核对文件摘要，通过后才执行）：
+printf '%s  %s\n' '9696ac8b8ebb252b7814bf1c9172da46ebfa472ea16932f605cdd27ec790ed60' "$HOME/install-ido-website-update-v2.py" | sha256sum -c - && sudo -n python3 -I -B "$HOME/install-ido-website-update-v2.py" install
+#
+# 第 3 步：把最后一行 JSON 截图发我。
+#   成功时是 {"status": "local-tls-verified", "releaseId": "ido-20261017-6adbab9adf980a9e", ... "url": "https://staging.fcztcx.com/ido/" ...}；
+#   失败时是 {"status": "refused-or-failed", "code": "..."}，线上仍是旧版官网，把 code 发我，不要重跑。
+#
+# 需要换回旧版时（一般用不到）：把第 2 步命令最后的 install 改成 rollback。
