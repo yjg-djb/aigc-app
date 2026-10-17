@@ -1,0 +1,85 @@
+{
+  "checkedAtUtc": "2026-10-17T13:40:28.746223+00:00",
+  "results": [
+    {
+      "url": "https://fcztcx.com/",
+      "status": 200,
+      "finalUrl": "https://fcztcx.com/",
+      "sha256": "e28e9fa2bb9eff2961ff1bcaaa36b85df6f2fadbdfe54cc44787442f246308f4",
+      "expectedMatch": true,
+      "icpLinkPresent": true,
+      "fiveModulesPresent": true,
+      "launchBadgeAbsent": true
+    },
+    {
+      "url": "https://fcztcx.com/styles.css",
+      "status": 200,
+      "finalUrl": "https://fcztcx.com/styles.css",
+      "sha256": "936402d0e1de7370b8914cc2ad2c133d3f8463fda2ce671be52d5a4bc94bbaf4",
+      "expectedMatch": true
+    },
+    {
+      "url": "https://fcztcx.com/privacy.html",
+      "status": 200,
+      "finalUrl": "https://fcztcx.com/privacy.html",
+      "sha256": "01af5bbf6792977971dd5429367adfb7615ce4396fd538df10c12c7a9d527ec0",
+      "expectedMatch": true,
+      "icpLinkPresent": true
+    },
+    {
+      "url": "https://www.fcztcx.com/",
+      "status": 200,
+      "finalUrl": "https://www.fcztcx.com/",
+      "sha256": "e28e9fa2bb9eff2961ff1bcaaa36b85df6f2fadbdfe54cc44787442f246308f4",
+      "expectedMatch": true,
+      "icpLinkPresent": true,
+      "fiveModulesPresent": true,
+      "launchBadgeAbsent": true
+    },
+    {
+      "url": "https://www.fcztcx.com/styles.css",
+      "status": 200,
+      "finalUrl": "https://www.fcztcx.com/styles.css",
+      "sha256": "936402d0e1de7370b8914cc2ad2c133d3f8463fda2ce671be52d5a4bc94bbaf4",
+      "expectedMatch": true
+    },
+    {
+      "url": "https://www.fcztcx.com/privacy.html",
+      "status": 200,
+      "finalUrl": "https://www.fcztcx.com/privacy.html",
+      "sha256": "01af5bbf6792977971dd5429367adfb7615ce4396fd538df10c12c7a9d527ec0",
+      "expectedMatch": true,
+      "icpLinkPresent": true
+    },
+    {
+      "url": "https://staging.fcztcx.com/ido/",
+      "status": 200,
+      "finalUrl": "https://staging.fcztcx.com/ido/",
+      "sha256": "e28e9fa2bb9eff2961ff1bcaaa36b85df6f2fadbdfe54cc44787442f246308f4",
+      "expectedMatch": true,
+      "icpLinkPresent": true,
+      "fiveModulesPresent": true,
+      "launchBadgeAbsent": true
+    },
+    {
+      "url": "https://staging.fcztcx.com/ido/styles.css",
+      "status": 200,
+      "finalUrl": "https://staging.fcztcx.com/ido/styles.css",
+      "sha256": "936402d0e1de7370b8914cc2ad2c133d3f8463fda2ce671be52d5a4bc94bbaf4",
+      "expectedMatch": true
+    },
+    {
+      "url": "https://staging.fcztcx.com/ido/privacy.html",
+      "status": 200,
+      "finalUrl": "https://staging.fcztcx.com/ido/privacy.html",
+      "sha256": "01af5bbf6792977971dd5429367adfb7615ce4396fd538df10c12c7a9d527ec0",
+      "expectedMatch": true,
+      "icpLinkPresent": true
+    }
+  ],
+  "status": "deployed-and-publicly-verified",
+  "sourceCommit": "bc5985480eb2dad04a62347c33692cf479460f0e",
+  "execution": "User ran the hash-verified update-website-content.py; screenshot reports status updated and both expected file hashes.",
+  "backupFromUserOutput": "/var/backups/ido-website-content-20261017-izu1sfuc",
+  "verification": "Public GET requests with normal TLS validation and no-cache request. Exact response hashes match the locally inspected desktop and mobile source."
+}
