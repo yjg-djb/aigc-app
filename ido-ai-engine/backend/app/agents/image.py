@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
 from app.agents.base import BaseAgent
 from app.agents.context import AgentContext
+from app.agents.image_composition import compose_design
 from app.agents.image_refinement import (
     original_references,
     refinement_request,
@@ -45,6 +46,9 @@ from app.skills.source_composition import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from app.composition import FontSource
     from app.image_generation.capture import CapturedImage, ImageAssetCapture
 
 IMAGE_AGENT_NAME = "image_agent"
@@ -130,12 +134,16 @@ class ImageAgent(BaseAgent):
         prompt_manager: PromptManager | None = None,
         *,
         asset_capture: ImageAssetCapture | None = None,
+        reference_capture: ImageAssetCapture | None = None,
+        fonts: Mapping[str, FontSource] | None = None,
     ) -> None:
         super().__init__(gateway)
         self._prompt_manager = prompt_manager
         self._prompt = PromptSkill()
         self._quality = QualityEvaluator()
         self._asset_capture = asset_capture
+        self._reference_capture = reference_capture
+        self._fonts = fonts
 
     @property
     def name(self) -> str:
@@ -656,12 +664,30 @@ class ImageAgent(BaseAgent):
                 negative_prompt=prompt.negative_prompt,
                 parameters=prompt.parameters,
             )
-        images = await self._generate(
-            context=context,
-            agent_input=agent_input,
-            prompt=prompt,
-            generation_variant="initial",
-        )
+        composed = None
+        if agent_input.composition is not None:
+            if self._asset_capture is None or self._reference_capture is None:
+                raise ImageAgentConfigurationError(
+                    "composition requires image and reference capture"
+                )
+            composed = await compose_design(
+                context=context, agent_input=agent_input, composition=agent_input.composition,
+                invoke=self.invoke_model, normalize=normalize_image_assets,
+                asset_capture=self._asset_capture, reference_capture=self._reference_capture,
+                **({"fonts": self._fonts} if self._fonts is not None else {}),
+            )
+            images = [composed.asset]
+            # The review compares against the photo the zone lives on (it may be a back view).
+            agent_input = agent_input.model_copy(
+                update={"reference_images": [composed.photo_reference]}
+            )
+        else:
+            images = await self._generate(
+                context=context,
+                agent_input=agent_input,
+                prompt=prompt,
+                generation_variant="initial",
+            )
 
         if len(images) > agent_input.count:
             raise ValueError("image provider returned an invalid asset count")
@@ -725,7 +751,7 @@ class ImageAgent(BaseAgent):
             asset_reviews
             and all(item.visual_review.reviewed for item in asset_reviews)
             and any(not item.visual_review.passed for item in asset_reviews)
-            and auto_refine_count < agent_input.max_auto_refine
+            and auto_refine_count < (0 if composed is not None else agent_input.max_auto_refine)
         ):
             failed_indices = [
                 index for index, item in enumerate(asset_reviews) if not item.visual_review.passed
@@ -776,5 +802,6 @@ class ImageAgent(BaseAgent):
             ),
             auto_refine_count=auto_refine_count,
             asset_reviews=asset_reviews,
+            composition=composed.receipt if composed is not None else None,
         )
         return cast(dict[str, JsonValue], output.model_dump(mode="json"))

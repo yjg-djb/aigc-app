@@ -2,6 +2,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.schemas.composition import CompositionInput
 from app.schemas.creative import CreativeAgentInput
 from app.schemas.image_generation import ImageReference
 from app.schemas.presentation import PresentationOptions
@@ -19,6 +20,7 @@ class ProductionImageOptions(BaseModel):
     width: int = Field(default=1024, ge=256, le=2048)
     height: int = Field(default=1024, ge=256, le=2048)
     reference_images: list[ImageReference] = Field(default_factory=list, max_length=4)
+    composition: CompositionInput | None = None
 
 
 class ProductionPresentationOptions(BaseModel):

@@ -125,6 +125,7 @@ class CreativeRuntimeWorkflow(BaseWorkflow[CreativeWorkflowState]):
             height=options.height,
             max_auto_refine=creative.interaction_policy.max_auto_refine,
             reference_images=options.reference_images,
+            composition=options.composition,
         )
         image_context = context.model_copy(
             update={"input": image_input.model_dump(mode="json", exclude_none=True)},

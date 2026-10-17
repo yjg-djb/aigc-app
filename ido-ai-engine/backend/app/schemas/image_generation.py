@@ -1,11 +1,19 @@
 from datetime import UTC, datetime
 from enum import StrEnum
 from hashlib import sha256
-from typing import Annotated, Self
+from typing import Annotated, Any, Self
 from uuid import UUID, uuid4
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SerializerFunctionWrapHandler,
+    model_serializer,
+    model_validator,
+)
 
+from app.schemas.composition import CompositionInput, CompositionReceipt
 from app.schemas.creative import DesignBrief
 
 MAX_INLINE_IMAGE_REFERENCE_LENGTH = 16_800_000
@@ -101,6 +109,8 @@ class ImageAgentInput(BaseModel):
     height: int = Field(default=1024, ge=256, le=2048)
     max_auto_refine: int = Field(default=1, ge=0, le=2)
     reference_images: list[ImageReference] = Field(default_factory=list, max_length=4)
+    # Composition-based creation: keep the store photo, design only the declared zone.
+    composition: CompositionInput | None = None
 
 
 class ImageAssetReview(BaseModel):
@@ -126,6 +136,15 @@ class ImageAgentOutput(BaseModel):
     visual_review: VisualDesignReview
     auto_refine_count: int = Field(default=0, ge=0, le=2)
     asset_reviews: list[ImageAssetReview] = Field(default_factory=list, max_length=4)
+    composition: CompositionReceipt | None = None
+
+    @model_serializer(mode="wrap")
+    def _omit_absent_composition(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        # Results without composition stay readable by the previous output schema (rollback safety).
+        data: dict[str, Any] = handler(self)
+        if data.get("composition") is None:
+            data.pop("composition", None)
+        return data
 
     @model_validator(mode="after")
     def bind_asset_reviews(self) -> Self:

@@ -54,8 +54,16 @@ def merge(photo: Image.Image, composite: Image.Image, render: Image.Image) -> tu
     a, b = ours.getbbox(), drawn.getbbox()
     extent = max(abs(a[k] - b[k]) for k in range(4)) / max(1, size) if a and b else 1.0
     colour = max(abs(x - y) for x, y in zip(ImageStat.Stat(composite, mask=placed).median, ImageStat.Stat(matched, mask=placed).median))
-    accepted = iou >= 0.45 and 0.6 <= area <= 1.6 and extent <= 0.08 and colour <= 60
-    keep = without_mark(placed.filter(ImageFilter.MaxFilter(5))).filter(ImageFilter.GaussianBlur(1.2))
+    centre = (max(abs((a[0] + a[2]) - (b[0] + b[2])), abs((a[1] + a[3]) - (b[1] + b[3]))) / 2 / max(1, size)
+              if a and b else 1.0)
+    held = iou >= 0.45 and 0.6 <= area <= 1.6 and extent <= 0.08 and colour <= 60
+    # Small motifs: the model keeps the positions but draws them slightly larger. Then take only its texture,
+    # cut to the exact placed outline (store size and position stay exact). A moved or different design is refused.
+    texture = not held and iou >= 0.45 and area <= 2.0 and extent <= 0.2 and centre <= 0.03 and colour <= 60
+    accepted = held or texture
+    grow, blur = (5, 1.2) if held else (3, 0.8)
+    keep = without_mark(placed.filter(ImageFilter.MaxFilter(grow))).filter(ImageFilter.GaussianBlur(blur))
     merged = Image.composite(matched, composite, keep) if accepted else composite
-    return merged, {"accepted": accepted, "strokeIoU": round(iou, 3), "areaRatio": round(area, 2),
-                    "extentDrift": round(extent, 3), "colourShift": round(colour, 1)}
+    return merged, {"accepted": accepted, "mode": "full" if held else "texture" if texture else "refused",
+                    "strokeIoU": round(iou, 3), "areaRatio": round(area, 2), "extentDrift": round(extent, 3),
+                    "centreDrift": round(centre, 3), "colourShift": round(colour, 1)}

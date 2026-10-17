@@ -1,0 +1,348 @@
+"""Image Agent composition branch: real gateway, captures, review, gates; synthetic providers."""
+
+import base64
+import json
+from hashlib import sha256
+from io import BytesIO
+from uuid import uuid4
+
+import httpx
+import pytest
+from PIL import Image, ImageChops, ImageDraw
+
+from app.agents.base import AgentExecutionError
+from app.agents.context import AgentContext
+from app.agents.creative import CreativeAgent
+from app.agents.image import ImageAgent
+from app.image_generation.capture import ImageAssetCapture
+from app.models.gateway import ModelGateway
+from app.models.providers.base import ModelProvider
+from app.models.types import ModelCapability, ModelRequest, ModelResponse
+from app.schemas.creative import CreativeAgentOutput
+from app.schemas.image_generation import ImageAgentInput, ImageAgentOutput
+from app.workflows.creative_workflow import ensure_image_output_deliverable
+
+PHOTO_URL = "https://assets.example/catalog/tee.png"
+
+
+def png(image: Image.Image) -> bytes:
+    out = BytesIO()
+    image.save(out, format="PNG")
+    return out.getvalue()
+
+
+def data_url(image: Image.Image) -> str:
+    return "data:image/png;base64," + base64.b64encode(png(image)).decode("ascii")
+
+
+def decode(url: str) -> Image.Image:
+    return Image.open(BytesIO(base64.b64decode(url.split(",", 1)[1]))).convert("RGB")
+
+
+def tee_photo() -> Image.Image:
+    photo = Image.new("RGB", (800, 800), (219, 219, 221))
+    draw = ImageDraw.Draw(photo)
+    draw.polygon(
+        [
+            (200, 120),
+            (600, 120),
+            (720, 260),
+            (600, 280),
+            (600, 720),
+            (200, 720),
+            (200, 280),
+            (80, 260),
+        ],
+        fill=(236, 234, 228),
+    )
+    return photo
+
+
+def ring_photo() -> Image.Image:
+    photo = Image.new("RGB", (800, 800), (232, 233, 236))
+    draw = ImageDraw.Draw(photo)
+    draw.ellipse([150, 250, 650, 610], fill=(214, 214, 218))
+    draw.ellipse([210, 270, 590, 520], fill=(232, 233, 236))
+    return photo
+
+
+def with_mark(image: Image.Image) -> Image.Image:
+    """Like the real model: an 'AI生成'-style grey label in the bottom-right corner."""
+    w, h = image.size
+    ImageDraw.Draw(image).rectangle(
+        [int(w * 0.80), int(h * 0.90), int(w * 0.95), int(h * 0.96)],
+        outline=(140, 140, 140),
+        width=3,
+    )
+    return image
+
+
+class FakeImages(ModelProvider):
+    def __init__(self, mode: str = "echo") -> None:
+        self.requests: list[ModelRequest] = []
+        self.mode = mode
+
+    @property
+    def provider_id(self) -> str:
+        return "fake-images"
+
+    @property
+    def capabilities(self) -> frozenset[ModelCapability]:
+        return frozenset({ModelCapability.IMAGE})
+
+    async def generate(self, request: ModelRequest) -> ModelResponse:
+        self.requests.append(request)
+        size = (request.parameters["width"], request.parameters["height"])
+        references = request.parameters["reference_images"]
+        if not references:  # Artwork: a navy mountain on white.
+            image = Image.new("RGB", size, (255, 255, 255))
+            ImageDraw.Draw(image).polygon([(200, 760), (512, 260), (824, 760)], fill=(27, 52, 84))
+        elif self.mode == "fail":
+            raise RuntimeError("render unavailable")
+        else:
+            image = decode(references[0])
+            if self.mode == "move":
+                image = ImageChops.offset(image, image.width // 4, 0)
+            if self.mode == "grow":  # Same place, ~18% larger: past full tolerance, texture only.
+                big = image.resize((round(image.width * 1.18), round(image.height * 1.18)))
+                left, top = (big.width - image.width) // 2, (big.height - image.height) // 2
+                image = big.crop((left, top, left + image.width, top + image.height))
+        image = with_mark(image)
+        return ModelResponse(
+            provider=self.provider_id,
+            model="image-test",
+            capability=request.capability,
+            output={"images": [{"url": data_url(image), "width": size[0], "height": size[1]}]},
+        )
+
+
+class PassingVision(ModelProvider):
+    def __init__(self) -> None:
+        self.requests: list[ModelRequest] = []
+
+    @property
+    def provider_id(self) -> str:
+        return "fake-vision"
+
+    @property
+    def capabilities(self) -> frozenset[ModelCapability]:
+        return frozenset({ModelCapability.VISION})
+
+    async def generate(self, request: ModelRequest) -> ModelResponse:
+        self.requests.append(request)
+        return ModelResponse(
+            provider=self.provider_id,
+            model="vision-test",
+            capability=request.capability,
+            output={
+                "reviewed": True,
+                "passed": True,
+                "score": 0.93,
+                "core_intent_preserved": True,
+                "product_structure_valid": True,
+                "aesthetic_coherence": 0.9,
+                "hard_constraints_satisfied": True,
+                "concept_translation_valid": True,
+                "literal_resemblance_score": 0,
+                "manufacturing_plausible": True,
+                "user_intent_score": 0.93,
+                "category_fit_score": 0.93,
+                "missing_requirements": [],
+                "violations": [],
+                "strengths": ["store product unchanged"],
+                "recommendations": [],
+                "rationale": "requested motif visible",
+                "unavailable_reason": None,
+            },
+        )
+
+
+def agent(images: FakeImages, vision: PassingVision, photo: Image.Image) -> ImageAgent:
+    gateway = ModelGateway(
+        {images.provider_id: images, vision.provider_id: vision},
+        {ModelCapability.IMAGE: images.provider_id, ModelCapability.VISION: vision.provider_id},
+    )
+    store = httpx.MockTransport(
+        lambda _: httpx.Response(200, content=png(photo), headers={"content-type": "image/png"})
+    )
+    return ImageAgent(
+        gateway,
+        asset_capture=ImageAssetCapture(["https://assets.example"]),
+        reference_capture=ImageAssetCapture(["https://assets.example"], transport=store),
+    )
+
+
+async def brief(text: str, product_type: str):  # type: ignore[no-untyped-def]
+    result = await CreativeAgent(ModelGateway()).execute(
+        AgentContext(
+            task_id=uuid4(),
+            project_id=uuid4(),
+            user_id=uuid4(),
+            category="creative",
+            input={"text": text, "product_type": product_type},
+        )
+    )
+    return CreativeAgentOutput.model_validate(result.output).design_brief
+
+
+CHEST = {
+    "kind": "area",
+    "option": "左胸",
+    "view": "front",
+    "center_x": 480,
+    "center_y": 330,
+    "max_width_cm": 8,
+    "max_height_cm": 6,
+    "px_per_cm": 14,
+    "processes": ["数码直喷", "电脑刺绣"],
+}
+
+
+def composition(photo: Image.Image, **extra: object) -> dict[str, object]:
+    base: dict[str, object] = {
+        "zone": CHEST,
+        "photo": {"url": PHOTO_URL, "sha256": sha256(png(photo)).hexdigest()},
+        "process": "数码直喷",
+        "artwork": {"prompt": "深海军蓝雪山线条，纯白背景", "background": "white", "width_cm": 8},
+    }
+    base.update(extra)
+    return base
+
+
+async def run(
+    images: FakeImages,
+    vision: PassingVision,
+    photo: Image.Image,
+    spec: dict[str, object],
+    text: str = "左胸印一个雪山图案",
+) -> ImageAgentOutput:
+    design = await brief(text, "T恤")
+    context = AgentContext(
+        task_id=uuid4(),
+        project_id=uuid4(),
+        user_id=uuid4(),
+        category="image",
+        input=ImageAgentInput(design_brief=design, composition=spec).model_dump(mode="json"),
+    )
+    result = await agent(images, vision, photo).execute(context)
+    return ImageAgentOutput.model_validate(result.output)
+
+
+async def test_artwork_is_composed_on_the_unchanged_photo_and_reviewed_as_delivered() -> None:
+    photo, images, vision = tee_photo(), FakeImages(), PassingVision()
+    output = await run(images, vision, photo, composition(photo))
+    ensure_image_output_deliverable(output)  # The existing delivery gate holds unchanged.
+    asset, receipt = output.images[0], output.composition
+    assert (
+        receipt is not None
+        and receipt.render == "not_requested"
+        and receipt.provenance_label is True
+    )
+    assert asset.mime_type == "image/jpeg" and asset.provider == "ido-composition"
+    data = base64.b64decode(asset.url.split(",", 1)[1])
+    assert sha256(data).hexdigest() == asset.content_sha256 and len(data) == asset.byte_length
+    assert [r.parameters["reference_images"] for r in images.requests] == [
+        []
+    ]  # Only the artwork was drawn.
+    assert images.requests[0].metadata["asset_index"] == "0" and len(vision.requests) == 1
+    # The review saw exactly the delivered bytes, against the store photo as reference.
+    reviewed = vision.requests[0].parameters
+    assert reviewed["requirements"]["reference_image_url"].startswith("data:image/png;base64,")
+    delivered = decode(asset.url)
+    box = receipt.changed_box
+    assert box[2] - box[0] <= 8 * 14 + 2
+    outside = delivered.copy()
+    outside.paste((0, 0, 0), box)
+    outside.paste((0, 0, 0), (560, 640, 800, 800))  # provenance label corner
+    original = photo.copy()
+    original.paste((0, 0, 0), box)
+    original.paste((0, 0, 0), (560, 640, 800, 800))
+    difference = ImageChops.difference(outside, original).convert("L")
+    assert difference.getextrema()[1] <= 12  # Only JPEG noise outside the zone and the label.
+    assert len(json.dumps(output.model_dump(mode="json"))) < 1_000_000  # Server result bound.
+
+
+async def test_the_models_corner_mark_never_becomes_part_of_the_design() -> None:
+    photo, images = tee_photo(), FakeImages()
+    output = await run(images, PassingVision(), photo, composition(photo))
+    receipt = output.composition
+    assert receipt is not None and receipt.artwork_png_base64
+    motif = Image.open(BytesIO(base64.b64decode(receipt.artwork_png_base64)))
+    assert motif.width / motif.height == pytest.approx(
+        624 / 500, rel=0.05
+    )  # The triangle only, no corner label.
+
+
+async def test_lettering_needs_no_image_call_and_is_not_labelled_as_generated() -> None:
+    photo, images, vision = ring_photo(), FakeImages(), PassingVision()
+    band = {
+        "kind": "band",
+        "option": "外侧",
+        "side": "outer",
+        "center_x": 400,
+        "center_y": 430,
+        "radius_x": 240,
+        "radius_y": 170,
+        "letter_height_px": 26,
+        "letter_height_mm": 2,
+        "max_arc_degrees": 60,
+        "max_characters": 12,
+        "processes": ["激光刻字"],
+    }
+    spec = {
+        "zone": band,
+        "photo": {"url": PHOTO_URL, "sha256": sha256(png(photo)).hexdigest()},
+        "process": "激光刻字",
+        "lettering": {"text": "Ruby", "font": "builtin-latin"},
+    }
+    output = await run(images, vision, photo, spec, text="戒指外侧刻 Ruby")
+    ensure_image_output_deliverable(output)
+    assert images.requests == [] and len(vision.requests) == 1
+    assert output.composition is not None and output.composition.lettering is not None
+    assert (
+        output.composition.lettering.text == "Ruby" and output.composition.provenance_label is False
+    )
+
+
+@pytest.mark.parametrize(
+    ("mode", "state"),
+    [("echo", "accepted"), ("grow", "accepted"), ("move", "rejected"), ("fail", "failed")],
+)
+async def test_realism_render_is_kept_only_when_the_design_held(mode: str, state: str) -> None:
+    photo, images = tee_photo(), FakeImages(mode)
+    spec = composition(photo, process="电脑刺绣", render={"prompt": "呈现为真实电脑刺绣，图案不变"})
+    output = await run(images, PassingVision(), photo, spec)
+    ensure_image_output_deliverable(
+        output
+    )  # A refused or failed render never blocks the verified composite.
+    assert output.composition is not None and output.composition.render == state
+    if mode == "grow":  # Only texture is taken: the delivered motif keeps the placed size.
+        assert output.composition.render_metrics["texture_only"] is True
+    assert [r.metadata["asset_index"] for r in images.requests] == [
+        "0",
+        "1",
+    ]  # Distinct paid identities.
+    assert images.requests[1].parameters["width"] == images.requests[1].parameters["height"] == 2048
+
+
+async def test_a_changed_store_photo_stops_before_any_paid_call() -> None:
+    photo, images, vision = tee_photo(), FakeImages(), PassingVision()
+    spec = composition(photo)
+    spec["photo"] = {"url": PHOTO_URL, "sha256": "0" * 64}
+    with pytest.raises(AgentExecutionError):
+        await run(images, vision, photo, spec)
+    assert images.requests == [] and vision.requests == []
+
+
+def test_contract_refuses_mismatched_process_and_design_kind() -> None:
+    from pydantic import ValidationError
+
+    from app.schemas.composition import CompositionInput
+
+    photo = tee_photo()
+    with pytest.raises(ValidationError):
+        CompositionInput.model_validate(composition(photo, process="激光刻字"))
+    with pytest.raises(ValidationError):
+        CompositionInput.model_validate(
+            composition(photo, lettering={"text": "A", "font": "builtin-latin"})
+        )

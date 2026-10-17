@@ -36,7 +36,13 @@ def get_task_orchestrator() -> TaskOrchestrator:
     manager.register(IntentRoutingAgent(gateway))
     manager.register(CreativeAgent(gateway, get_creative_profile_service()))
     manager.register(
-        ImageAgent(gateway, get_prompt_manager(), asset_capture=configured_image_capture())
+        ImageAgent(
+            gateway,
+            get_prompt_manager(),
+            asset_capture=configured_image_capture(),
+            # Composition fetches the pinned store photo from the same origins as reference images.
+            reference_capture=ImageAssetCapture(settings.direct_ark_reference_origins),
+        )
     )
     manager.register(
         PresentationAgent(

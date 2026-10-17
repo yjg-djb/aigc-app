@@ -1,0 +1,193 @@
+"""Artwork keying, in-zone render merge, provenance label and bounded encoding. Pillow only."""
+
+from io import BytesIO
+
+from PIL import Image, ImageChops, ImageFilter, ImageStat
+
+from app.composition.render import CompositionError
+
+# The image model stamps an "AI生成" mark in this bottom-right corner of every image it returns.
+MARK_ORIGIN = (0.72, 0.86)
+MAX_DELIVERY_BYTES = 420_000  # Keeps the task result well inside the server's 1 MiB bound.
+
+
+def _corner(size: tuple[int, int]) -> tuple[int, int, int, int]:
+    width, height = size
+    return round(width * MARK_ORIGIN[0]), round(height * MARK_ORIGIN[1]), width, height
+
+
+def key_out(image: Image.Image, background: str) -> Image.Image:
+    """Plain-background artwork to RGBA; the model's corner mark is blanked (never artwork)."""
+    rgb = image.convert("RGB")
+    points = ((4, 4), (rgb.width - 5, 4), (4, rgb.height - 5))
+    corners = [rgb.getpixel(point) for point in points]
+    base = tuple(sorted(int(c[i]) for c in corners)[1] for i in range(3))  # type: ignore[index]
+    if background == "white" and min(base) < 180 or background == "black" and max(base) > 80:
+        raise CompositionError("ARTWORK_BACKGROUND_UNEXPECTED")
+    distance = ImageChops.difference(rgb, Image.new("RGB", rgb.size, base)).convert("L")
+    alpha = distance.point(lambda v: 0 if v < 28 else min(255, (v - 28) * 4))
+    alpha.paste(0, _corner(rgb.size))
+    art = rgb.copy()
+    art.putalpha(alpha.filter(ImageFilter.MedianFilter(3)))
+    box = art.getchannel("A").point(lambda v: 255 if v > 64 else 0).getbbox()
+    if box is None:
+        raise CompositionError("ARTWORK_EMPTY")
+    return art.crop(box)
+
+
+def recolor(art: Image.Image, ink: tuple[int, int, int]) -> Image.Image:
+    out = Image.new("RGBA", art.size, (*ink, 255))
+    out.putalpha(art.getchannel("A"))
+    return out
+
+
+def borrow_mark(model_image: Image.Image) -> Image.Image:
+    """The model's own "AI生成" label from its corner, as RGBA, to label the delivered composite."""
+    rgb = model_image.convert("RGB")
+    corner = rgb.crop(_corner(rgb.size))
+    base = corner.getpixel((2, 2))
+    distance = ImageChops.difference(corner, Image.new("RGB", corner.size, base)).convert("L")
+    alpha = distance.point(lambda v: 0 if v < 10 else min(255, v * 3))
+    box = alpha.getbbox()
+    if box is None:
+        raise CompositionError("PROVENANCE_MARK_MISSING")
+    mark = corner.crop(box).convert("RGBA")
+    mark.putalpha(alpha.crop(box))
+    return mark
+
+
+def apply_mark(
+    image: Image.Image, mark: Image.Image, reference_width: int
+) -> tuple[Image.Image, tuple[int, int, int, int]]:
+    """Place the label bottom-right at the same relative size it had on the model's image."""
+    scale = image.width / reference_width
+    size = (max(1, round(mark.width * scale)), max(1, round(mark.height * scale)))
+    sized = mark.resize(size, Image.Resampling.LANCZOS)
+    margin = max(4, round(image.width * 0.02))
+    x, y = image.width - size[0] - margin, image.height - size[1] - margin
+    out = image.convert("RGB").copy()
+    # Grey label like the model's: legible on light and dark photos.
+    tint = Image.new("RGBA", size, (128, 128, 128, 0))
+    tint.putalpha(sized.getchannel("A").point(lambda a: a * 3 // 5))
+    out.paste(tint, (x, y), tint)
+    return out, (x, y, x + size[0], y + size[1])
+
+
+def encode_within(image: Image.Image, max_bytes: int = MAX_DELIVERY_BYTES) -> bytes:
+    """JPEG at the highest quality (then the largest size) that fits the delivery bound."""
+    current = image.convert("RGB")
+    while True:
+        for quality in (92, 88, 84, 80):
+            out = BytesIO()
+            current.save(out, format="JPEG", quality=quality, optimize=True, subsampling=0)
+            if out.tell() <= max_bytes:
+                return out.getvalue()
+        if current.width <= 768:
+            raise CompositionError("DELIVERY_TOO_LARGE")
+        current = current.resize(
+            (round(current.width * 0.85), round(current.height * 0.85)), Image.Resampling.LANCZOS
+        )
+
+
+def _count(mask: Image.Image) -> int:
+    return sum(mask.histogram()[128:])
+
+
+def _without_mark(mask: Image.Image) -> Image.Image:
+    clean = mask.copy()
+    clean.paste(0, _corner(mask.size))
+    return clean
+
+
+def _tone_match(render: Image.Image, target: Image.Image, mask: Image.Image) -> Image.Image:
+    outside = _without_mark(ImageChops.invert(mask))
+    bands = []
+    for src, dst in zip(render.split(), target.split(), strict=True):
+        a, b = ImageStat.Stat(src, mask=outside), ImageStat.Stat(dst, mask=outside)
+        scale = max(0.6, min(1.6, (b.stddev[0] or 1) / (a.stddev[0] or 1)))
+        shift_a, shift_b = a.mean[0], b.mean[0]
+        bands.append(
+            src.point(
+                lambda v, s=scale, ma=shift_a, mb=shift_b: max(
+                    0, min(255, round((v - ma) * s + mb))
+                )
+            )
+        )
+    return Image.merge("RGB", bands)
+
+
+def _differs(image: Image.Image, photo: Image.Image) -> Image.Image:
+    return ImageChops.difference(image, photo).convert("L").point(lambda v: 255 if v > 24 else 0)
+
+
+def merge_render(
+    photo: Image.Image, composite: Image.Image, render: Image.Image
+) -> tuple[Image.Image, dict[str, float | bool]]:
+    """Same-size crops. Keep only the design from the render, and only if it held.
+
+    What the model drew is what still differs from the store photo after matching the render's
+    tone, judged in a ring wider than we paste, so an enlarged, moved or dropped motif and a re-lit
+    surrounding are caught (overlap, area, extent, centre and colour).
+    """
+    placed = (
+        ImageChops.difference(composite, photo).convert("L").point(lambda v: 255 if v > 18 else 0)
+    )
+    box = placed.getbbox()
+    if box is None:
+        return composite, {"accepted": False}
+    size = max(box[2] - box[0], box[3] - box[1])
+    wide = _without_mark(placed.filter(ImageFilter.MaxFilter(max(3, min(size // 4, 61)) | 1)))
+    matched = _tone_match(render.convert("RGB"), composite, wide)
+    drawn = ImageChops.multiply(_differs(matched, photo), wide)
+    ours = ImageChops.multiply(_differs(composite, photo), wide)
+    iou = _count(ImageChops.multiply(ours, drawn)) / max(1, _count(ImageChops.lighter(ours, drawn)))
+    area = _count(drawn) / max(1, _count(ours))
+    a, b = ours.getbbox(), drawn.getbbox()
+    extent = max(abs(a[k] - b[k]) for k in range(4)) / max(1, size) if a and b else 1.0
+    colour = max(
+        abs(x - y)
+        for x, y in zip(
+            ImageStat.Stat(composite, mask=placed).median,
+            ImageStat.Stat(matched, mask=placed).median,
+            strict=False,
+        )
+    )
+    centre = (
+        max(abs((a[0] + a[2]) - (b[0] + b[2])), abs((a[1] + a[3]) - (b[1] + b[3])))
+        / 2
+        / max(1, size)
+        if a and b
+        else 1.0
+    )
+    held = iou >= 0.45 and 0.6 <= area <= 1.6 and extent <= 0.08 and colour <= 60
+    # Small motifs: the model keeps positions but draws them slightly larger. Then take only its
+    # texture, cut to the exact placed outline. A moved or different design is refused.
+    texture = not held and iou >= 0.45 and area <= 2.0 and extent <= 0.2 and centre <= 0.03
+    texture = texture and colour <= 60
+    accepted = held or texture
+    grow, blur = (5, 1.2) if held else (3, 0.8)
+    keep = _without_mark(placed.filter(ImageFilter.MaxFilter(grow))).filter(
+        ImageFilter.GaussianBlur(blur)
+    )
+    merged = Image.composite(matched, composite, keep) if accepted else composite
+    return merged, {
+        "accepted": accepted,
+        "texture_only": texture,
+        "centre_drift": round(centre, 3),
+        "stroke_iou": round(iou, 3),
+        "area_ratio": round(area, 2),
+        "extent_drift": round(extent, 3),
+        "colour_shift": round(float(colour), 1),
+    }
+
+
+def square_crop(size: tuple[int, int], box: tuple[int, int, int, int]) -> tuple[int, int, int, int]:
+    """A square around the design with context, inside the photo (square sizes are proven)."""
+    width, height = size
+    extent = max(box[2] - box[0], box[3] - box[1])
+    margin = max(48, round(extent * 0.35))
+    side = min(width, height, extent + 2 * margin)
+    cx, cy = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+    left = round(min(max(0, cx - side / 2), width - side))
+    top = round(min(max(0, cy - side / 2), height - side))
+    return left, top, left + side, top + side

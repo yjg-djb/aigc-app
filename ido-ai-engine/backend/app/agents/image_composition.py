@@ -1,0 +1,217 @@
+"""Composition branch of the Image Agent: the store photo is kept; only the zone gets the design.
+
+Order: fetch the pinned store photo -> draw the artwork (or set the lettering) -> compose in the
+zone -> optional in-zone realism render, kept only when the merge check holds -> provenance label
+-> bounded JPEG. The Image Agent then runs its normal design review on exactly these bytes.
+"""
+
+from __future__ import annotations
+
+import base64
+from collections.abc import Awaitable, Callable, Mapping
+from dataclasses import dataclass
+from hashlib import sha256
+from io import BytesIO
+from typing import TYPE_CHECKING
+
+from PIL import Image
+
+from app.agents.context import AgentContext
+from app.composition import (
+    AreaZone,
+    BandZone,
+    CompositionError,
+    FontSource,
+    PlateZone,
+    compose_artwork,
+    engrave_band,
+    engrave_plate,
+)
+from app.composition.finish import (
+    apply_mark,
+    borrow_mark,
+    encode_within,
+    key_out,
+    merge_render,
+    recolor,
+    square_crop,
+)
+from app.models.types import ModelCapability, ModelRequest, ModelResponse
+from app.schemas.composition import CompositionInput, CompositionReceipt
+from app.schemas.image_generation import ImageAgentInput, ImageAsset
+
+if TYPE_CHECKING:
+    from app.image_generation.capture import ImageAssetCapture
+
+ARTWORK_SIZE = 1024
+RENDER_SIZE = 2048
+COMPOSITION_PROVIDER = "ido-composition"
+DEFAULT_FONTS: Mapping[str, FontSource] = {"builtin-latin": FontSource("builtin-latin")}
+
+
+@dataclass(frozen=True)
+class ComposedDesign:
+    asset: ImageAsset
+    receipt: CompositionReceipt
+    photo_reference: str  # The store photo as an inline image, for the design review's reference.
+
+
+def _pixels(data_url: str) -> Image.Image:
+    return Image.open(BytesIO(base64.b64decode(data_url.split(",", 1)[1]))).convert("RGB")
+
+
+def _data_url(image: Image.Image) -> str:
+    out = BytesIO()
+    image.convert("RGB").save(out, format="PNG")
+    return "data:image/png;base64," + base64.b64encode(out.getvalue()).decode("ascii")
+
+
+async def compose_design(
+    *,
+    context: AgentContext,
+    agent_input: ImageAgentInput,
+    composition: CompositionInput,
+    invoke: Callable[[ModelRequest], Awaitable[ModelResponse]],
+    normalize: Callable[[ModelResponse], list[ImageAsset]],
+    asset_capture: ImageAssetCapture,
+    reference_capture: ImageAssetCapture,
+    fonts: Mapping[str, FontSource] = DEFAULT_FONTS,
+) -> ComposedDesign:
+    photo_capture = await reference_capture.capture_remote(
+        composition.photo.url, provider="store-catalog", model="design-zone-photo"
+    )
+    if photo_capture.content_sha256 != composition.photo.sha256:
+        raise CompositionError("STORE_PHOTO_CHANGED")  # Zones were measured on exactly this photo.
+    photo = _pixels(photo_capture.review_image.url)
+    zone = composition.zone
+
+    async def model_image(
+        prompt: str, negative: str, size: int, index: int, reference: str | None
+    ) -> Image.Image:
+        response = await invoke(
+            ModelRequest(
+                capability=ModelCapability.IMAGE,
+                prompt=prompt,
+                provider=agent_input.provider,
+                model=agent_input.model,
+                parameters={
+                    "count": 1,
+                    "width": size,
+                    "height": size,
+                    "negative_prompt": negative,
+                    "reference_images": [reference] if reference else [],
+                },
+                metadata={
+                    "task_id": str(context.task_id),
+                    "user_id": str(context.user_id),
+                    "project_id": str(context.project_id),
+                    "asset_kind": "design",
+                    "asset_index": str(index),
+                    "title": agent_input.design_brief.title,
+                    "product_type": agent_input.design_brief.product_type or "creative product",
+                    "generation_variant": "initial",
+                },
+            )
+        )
+        assets = normalize(response)
+        if len(assets) != 1:
+            raise CompositionError("MODEL_IMAGE_COUNT")
+        captured = await asset_capture.capture(assets[0])
+        return _pixels(captured.review_image.url)
+
+    mark: Image.Image | None = None
+    mark_width = ARTWORK_SIZE
+    artwork_png: str | None = None
+    if composition.artwork is not None:
+        if not isinstance(zone, AreaZone):
+            raise CompositionError("ARTWORK_NEEDS_AREA_ZONE")
+        raw = await model_image(
+            composition.artwork.prompt, composition.artwork.negative_prompt, ARTWORK_SIZE, 0, None
+        )
+        mark, mark_width = borrow_mark(raw), raw.width
+        art = key_out(raw, composition.artwork.background)
+        if composition.artwork.ink is not None:
+            art = recolor(art, composition.artwork.ink)
+        result = compose_artwork(
+            photo, art, zone, composition.process, width_cm=composition.artwork.width_cm
+        )
+        motif = art.copy()
+        motif.thumbnail((768, 768))
+        out = BytesIO()
+        motif.save(out, format="PNG", optimize=True)
+        artwork_png = base64.b64encode(out.getvalue()).decode("ascii")
+    else:
+        lettering = composition.lettering
+        assert lettering is not None  # Guaranteed by CompositionInput.
+        face = fonts.get(lettering.font)
+        if face is None:
+            raise CompositionError("FONT_NOT_AVAILABLE")
+        if isinstance(zone, BandZone):
+            result = engrave_band(photo, lettering.text, face, zone)
+        elif isinstance(zone, PlateZone):
+            result = engrave_plate(photo, lettering.text, face, zone)
+        else:
+            raise CompositionError("LETTERING_NEEDS_BAND_OR_PLATE")
+    final = result.image
+    render_state, metrics = "not_requested", dict[str, float | bool]()
+    if composition.render is not None:
+        crop = square_crop(photo.size, result.changed_box)
+        reference = _data_url(
+            final.crop(crop).resize((RENDER_SIZE, RENDER_SIZE), Image.Resampling.LANCZOS)
+        )
+        try:
+            rendered = await model_image(
+                composition.render.prompt,
+                "新增褶皱，改变面料，改变光线，改变颜色，放大图案，缩小图案，"
+                "移动图案，新增图案，文字，水印，边框",
+                RENDER_SIZE,
+                1,
+                reference,
+            )
+        except CompositionError:
+            raise
+        except (
+            Exception
+        ):  # A failed realism pass never blocks the verified composite; it is never retried.
+            render_state = "failed"
+        else:
+            size = (crop[2] - crop[0], crop[3] - crop[1])
+            merged, metrics = merge_render(
+                photo.crop(crop), final.crop(crop), rendered.resize(size, Image.Resampling.LANCZOS)
+            )
+            render_state = "accepted" if metrics["accepted"] else "rejected"
+            if metrics["accepted"]:
+                final = final.copy()
+                final.paste(merged, crop[:2])
+                if mark is None:  # Model pixels are now in the delivered image: label it.
+                    mark, mark_width = borrow_mark(rendered), rendered.width
+    if mark is not None:
+        final, _label = apply_mark(final, mark, mark_width)
+    data = encode_within(final)
+    image = Image.open(BytesIO(data))
+    asset = ImageAsset(
+        url="data:image/jpeg;base64," + base64.b64encode(data).decode("ascii"),
+        mime_type="image/jpeg",
+        width=image.width,
+        height=image.height,
+        provider=COMPOSITION_PROVIDER,
+        model="composition-v1",
+        content_sha256=sha256(data).hexdigest(),
+        byte_length=len(data),
+    )
+    receipt = CompositionReceipt(
+        option=zone.option,
+        view=zone.view,
+        process=composition.process,
+        photo_sha256=composition.photo.sha256,
+        artwork_prompt=composition.artwork.prompt if composition.artwork else None,
+        artwork_png_base64=artwork_png,
+        lettering=composition.lettering,
+        width_cm=result.width_cm,
+        height_cm=result.height_cm,
+        changed_box=result.changed_box,
+        render=render_state,
+        render_metrics=metrics,
+        provenance_label=mark is not None,
+    )
+    return ComposedDesign(asset, receipt, photo_capture.review_image.url)
