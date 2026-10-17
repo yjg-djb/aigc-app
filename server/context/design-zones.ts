@@ -105,14 +105,18 @@ function strings(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string" && Boolean(item.trim())) : [];
 }
 
-/** Which zone option the user chose: "定制·<label>" for an editable attribute whose options contain zone options. */
+/**
+ * Which zone option the user chose: "定制·<label>" for an editable attribute whose options contain zone
+ * options. A choice of a position the store has not measured yet is honoured by returning null (the
+ * whole-image path), never by moving the design to another zone.
+ */
 function chosenOption(zones: readonly DesignZoneSpec[], attributes: Readonly<Record<string, string>>,
                       editable: readonly ManufacturingAttributeConstraint[], fallbackText: string): string | null {
   const options = new Set(zones.map(zone => zone.option));
   for (const attribute of editable) {
     if (!(attribute.options ?? []).some(option => options.has(option))) continue;
     const value = attributes[CUSTOM_ATTRIBUTE_PREFIX + attribute.label];
-    if (value && options.has(value)) return value;
+    if (value) return options.has(value) ? value : null;
   }
   // No explicit choice: a position the brief names, else the store's first position.
   const named = zones.find(zone => fallbackText.includes(zone.option));
@@ -153,7 +157,7 @@ export function chooseComposition(input: {
   if (!candidates.length) return { fallback: "NO_ZONE_FOR_DESIGN_KIND" };
   const option = chosenOption(candidates, input.attributes, input.editableAttributes, `${motif ?? ""}${input.generationPrompt}`);
   const zone = candidates.find(item => item.option === option);
-  if (!zone) return { fallback: "ZONE_NOT_FOUND" };
+  if (!zone) return { fallback: "POSITION_NOT_MEASURED" };
   const allowed = zone.processes.filter(process => input.allowedProcesses.includes(process));
   const requested = input.attributes[PROCESS_ATTRIBUTE];
   const named = allowed.find(process => input.generationPrompt.includes(process));

@@ -72,6 +72,8 @@ describe("composition decision", () => {
 
   it("falls back to the whole-image path instead of guessing", () => {
     expect(decide({ designElements: ["山峰线条"] })).toEqual({ fallback: "BRIEF_HAS_NO_COMPOSITION" });
+    // The user chose a position the store offers but has not measured: never move the design elsewhere.
+    expect(decide({ designElements: ["图案：山峰"] }, { "定制·图案位置": "袖口" })).toEqual({ fallback: "POSITION_NOT_MEASURED" });
     expect(decide({ personalization: ["刻字：Ruby"] })).toEqual({ fallback: "NO_ZONE_FOR_DESIGN_KIND" });
     expect(chooseComposition({ zones: [], allowedProcesses: [], editableAttributes: [], attributes: {}, brief: {}, generationPrompt: "",
       productType: "T恤" })).toEqual({ fallback: "NO_DESIGN_ZONES" });
