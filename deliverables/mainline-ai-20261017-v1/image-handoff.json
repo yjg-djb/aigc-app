@@ -1,0 +1,27 @@
+{
+  "sourceCommit": "0abcb4d080caada73d4d1b7cf5b146ead52d4dcd",
+  "archive": "mainline-ai-images-20261017-v1.tar.gz",
+  "archiveSha256": "7b7aa4ffec045980616a173f395b731f16bdcabf624b505bf8d0af4a696e5669",
+  "archiveBytes": 93121,
+  "inputsSha256": "00c94f4e164e1d7a59a183a8d7ff26c1932ce43b706fd98ca2943c417e2ea8f9",
+  "unit": "ido-mainline-ai-images-0abcb4d080ca",
+  "receipt": "/var/tmp/ido-mainline-ai-images-0abcb4d080ca/receipt.json",
+  "api": {
+    "parentImage": "sha256:8c93ee43c40f6e4232132019d0616ba4966b98914d859151142a84ed26821f35",
+    "changedServerFiles": 8,
+    "addedServerFiles": 3,
+    "sourceManifestSha256": "64c7bf2c9df45bc37b1a8b6a5ca4934eaee1170d408a5cb17b16c07552841c81"
+  },
+  "agent": {
+    "parentImage": "sha256:cd8589a5942f666f0bae55b1edc0fd29afa779503986d993126f1bd6456c4ab1",
+    "files": [
+      "app/agents/presentation.py",
+      "app/presentation/diagnostics.py",
+      "app/schemas/presentation.py"
+    ]
+  },
+  "serverExecuted": false,
+  "servicesChanged": false,
+  "databaseWrites": 0,
+  "mobileBuilds": 0
+}
