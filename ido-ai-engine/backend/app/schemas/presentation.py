@@ -158,6 +158,26 @@ class PresentationAsset(BaseModel):
     byte_length: int | None = Field(default=None, ge=1, le=8 * 1024 * 1024)
 
 
+# Fixed vocabulary of failed review checks. Diagnostics keep only these codes, never
+# reviewer prose, prompts or image references.
+PresentationFailedCheck = Literal[
+    "review_unavailable",
+    "product_fidelity",
+    "presentation_intent",
+    "scene_compliance",
+    "core_design",
+    "product_structure",
+    "missing_requirements",
+    "violations",
+    "person_identity",
+    "person_count",
+    "person_reference_insufficient",
+    "try_on_outfit",
+]
+# A person photo that cannot evidence the selected person is not repaired by drawing again.
+UNREPAIRABLE_PRESENTATION_CHECKS: frozenset[str] = frozenset({"person_reference_insufficient"})
+
+
 class PresentationAssetReview(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -184,12 +204,16 @@ class PresentationAssetReview(BaseModel):
     unavailable_reason: str | None = Field(default=None, max_length=500)
     auto_refine_count: int = Field(default=0, ge=0, le=2)
     try_on: TryOnVisualReview | None = None
+    failed_checks: list[PresentationFailedCheck] = Field(default_factory=list, max_length=12)
 
     @model_serializer(mode="wrap")
     def omit_legacy_try_on(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
         value: dict[str, Any] = handler(self)
         if self.try_on is None:
             value.pop("try_on", None)
+        # Passing reviews serialize exactly as before; only failures carry the codes.
+        if not self.failed_checks:
+            value.pop("failed_checks", None)
         return value
 
 

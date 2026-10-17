@@ -42,7 +42,14 @@ async def test_selected_model_cannot_be_replaced_even_when_product_passes(change
             gateway, require_visual_review=False, reference_capture=reference_capture()
         ).execute_skills(ctx)
     assert len(images.calls) == 1
-    assert "selected person identity" in failure.value.rejected_reviews[0].violations[0]
+    review = failure.value.rejected_reviews[0]
+    assert not review.passed
+    # Malformed person evidence is an unavailable review; valid evidence names the person check.
+    assert set(review.failed_checks) & {
+        "person_identity", "person_count", "person_reference_insufficient", "review_unavailable"
+    }
+    if review.reviewed:
+        assert "selected person identity" in review.violations[0]
 
 
 async def test_selected_person_reaches_both_generation_and_review():

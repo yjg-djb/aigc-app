@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.agents.presentation import PresentationQualityError
 from app.models.gateway import safe_review_failure_code
-from app.schemas.presentation import PresentationAssetKind
+from app.schemas.presentation import PresentationAssetKind, PresentationFailedCheck
 
 FailureCode = Literal[
     "MODEL_ALLOWANCE_EXHAUSTED",
@@ -57,6 +57,7 @@ class ReviewDiagnostic(BaseModel):
     missing_requirement_count: int = Field(default=0, ge=0, le=30)
     violation_count: int = Field(default=0, ge=0, le=30)
     review_failure_code: str | None = None
+    failed_checks: list[PresentationFailedCheck] = Field(default_factory=list, max_length=12)
 
 
 class PresentationFailureDiagnostic(BaseModel):
@@ -111,6 +112,7 @@ def failure_diagnostic(error: Exception) -> PresentationFailureDiagnostic:
                         "scene_compliance_score",
                         "core_design_preserved",
                         "product_structure_valid",
+                        "failed_checks",
                     }
                 ),
                 "missing_requirement_count": len(review.missing_requirements),

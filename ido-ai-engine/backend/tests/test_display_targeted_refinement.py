@@ -10,9 +10,6 @@ from tests.test_presentation_capture import context, reference_capture
 
 CASES = [
     pytest.param({"same_person": False}, "preserve their face", id="different-person"),
-    pytest.param(
-        {"person_reference_sufficient": False}, "keep their face visible", id="unverifiable-person"
-    ),
     pytest.param({"person_count": 2}, "selected person identity", id="extra-person"),
     pytest.param(
         {"person_consistency_score": 0.4}, "preserve their face", id="person-score"
@@ -24,15 +21,6 @@ CASES = [
         {"presentation_intent_satisfied": False},
         "visibly complete the requested model_display transformation",
         id="presentation-intent",
-    ),
-    pytest.param(
-        {"aesthetic_coherence": 0.4}, "improve presentation coherence", id="aesthetic"
-    ),
-    pytest.param(
-        {"score": 0.4}, "raise the overall presentation review score", id="overall-score"
-    ),
-    pytest.param(
-        {"passed": False}, "complete the requested presentation", id="unspecified-rejection"
     ),
 ]
 
@@ -132,7 +120,7 @@ async def test_persistent_person_failure_never_delivers_or_exceeds_existing_limi
     assert caught.value.failures[0].attempts == max_auto_refine + 1
     review = caught.value.rejected_reviews[0]
     assert review.reviewed and not review.passed
-    assert review.product_fidelity_score == 0.96 and review.score <= 0.69
+    assert review.product_fidelity_score == 0.96 and "person_identity" in review.failed_checks
     for call in images.calls[1:]:
         assert "preserve their face" in correction(call.prompt)
         assert "restore exact product fidelity" not in correction(call.prompt)
@@ -194,3 +182,50 @@ async def test_second_refinement_replaces_resolved_failures_with_current_evidenc
     assert [call.metadata["generation_variant"] for call in images.calls] == [
         "initial", "refine-1", "refine-2"
     ]
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        pytest.param({"aesthetic_coherence": 0.4}, id="aesthetic"),
+        pytest.param({"score": 0.4}, id="overall-score"),
+        pytest.param({"passed": False}, id="unspecified-rejection"),
+    ],
+)
+async def test_advisory_scores_never_spend_a_repair(changes):
+    # Aesthetic and overall scores are advisory; the provider's own passed flag is ignored.
+    gateway, images, vision = build_review_sequence_gateway([])
+    configure_reviews(vision, changes)
+    execution = await PresentationAgent(
+        gateway, reference_capture=reference_capture()
+    ).execute(display_context())
+    output = PresentationAgentOutput.model_validate(execution.output)
+    assert len(images.calls) == len(vision.calls) == 1
+    assert output.reviews[0].passed and "failed_checks" not in output.reviews[0].model_dump()
+
+
+async def test_insufficient_person_photo_fails_without_another_paid_image():
+    # Drawing again cannot create evidence the supplied person photo lacks.
+    gateway, images, vision = build_review_sequence_gateway([])
+    configure_reviews(vision, {"person_reference_sufficient": False}, repeat=True)
+    with pytest.raises(PresentationQualityError) as caught:
+        await PresentationAgent(
+            gateway, reference_capture=reference_capture()
+        ).execute_skills(display_context(max_auto_refine=2))
+    assert len(images.calls) == len(vision.calls) == 1
+    assert caught.value.failures[0].attempts == 1
+    assert "person_reference_insufficient" in caught.value.rejected_reviews[0].failed_checks
+
+
+async def test_failure_diagnostic_keeps_only_check_codes():
+    from app.presentation.diagnostics import failure_diagnostic
+
+    gateway, images, vision = build_review_sequence_gateway([])
+    configure_reviews(vision, {"same_person": False, "scene_compliance_score": 0.2}, repeat=True)
+    with pytest.raises(PresentationQualityError) as caught:
+        await PresentationAgent(
+            gateway, reference_capture=reference_capture()
+        ).execute_skills(display_context(max_auto_refine=0))
+    review = failure_diagnostic(caught.value).reviews[0]
+    assert {"person_identity", "scene_compliance"} <= set(review.failed_checks)
+    assert "selected person" not in review.model_dump_json()

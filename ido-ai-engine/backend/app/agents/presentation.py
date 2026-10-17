@@ -32,6 +32,7 @@ from app.prompts.presentation_policy import PRESENTATION_STAGE_POLICY
 from app.schemas.creative import ProductRiskTier
 from app.schemas.image_generation import ImageAsset
 from app.schemas.presentation import (
+    UNREPAIRABLE_PRESENTATION_CHECKS,
     PresentationAgentInput,
     PresentationAgentOutput,
     PresentationAsset,
@@ -40,6 +41,7 @@ from app.schemas.presentation import (
     PresentationAssetReview,
     PresentationCompletionState,
     PresentationDecisionSummary,
+    PresentationFailedCheck,
     PresentationPrompt,
 )
 from app.schemas.try_on_review import TryOnVisualReview
@@ -515,8 +517,18 @@ class PresentationAgent(BaseAgent):
             missing = [str(value) for value in raw.get("missing_requirements", [])]
             violations = [str(value) for value in raw.get("violations", [])]
             recommendations = [str(value) for value in raw.get("recommendations", [])]
+            failed_checks: list[PresentationFailedCheck] = []
             if selected_person:
                 person_score = float(raw["person_consistency_score"])
+                if raw.get("person_reference_sufficient") is not True:
+                    failed_checks.append("person_reference_insufficient")
+                if type(raw.get("person_count")) is not int or raw.get("person_count") != 1:
+                    failed_checks.append("person_count")
+                if (
+                    raw.get("same_person") is not True
+                    or not min_product_fidelity <= person_score <= 1
+                ):
+                    failed_checks.append("person_identity")
                 if (
                     raw.get("same_person") is not True
                     or raw.get("person_reference_sufficient") is not True
@@ -533,13 +545,14 @@ class PresentationAgent(BaseAgent):
             outfit_review = None
             if agent_input.try_on is not None:
                 outfit_review = TryOnVisualReview.model_validate(raw.get("try_on"))
-                violations.extend(
-                    try_on_violations(
-                        outfit_review,
-                        agent_input.try_on,
-                        min_product_fidelity,
-                    )
+                outfit_violations = try_on_violations(
+                    outfit_review,
+                    agent_input.try_on,
+                    min_product_fidelity,
                 )
+                violations.extend(outfit_violations)
+                if outfit_violations:
+                    failed_checks.append("try_on_outfit")
             if score < min_overall_score:
                 recommendations.append(
                     "Optional polish: overall presentation score "
@@ -568,6 +581,20 @@ class PresentationAgent(BaseAgent):
                 and not missing
                 and not violations
             )
+            if not passed:
+                checks: list[tuple[PresentationFailedCheck, bool]] = [
+                    ("review_unavailable", not reviewed),
+                    ("product_fidelity", product_fidelity < min_product_fidelity),
+                    ("presentation_intent", not presentation_intent),
+                    ("scene_compliance", scene_compliance < self._min_presentation_intent_score),
+                    ("core_design", not core),
+                    ("product_structure", not structure),
+                    ("missing_requirements", bool(missing)),
+                    ("violations", bool(violations) and not failed_checks),
+                ]
+                failed_checks = [name for name, failed in checks if failed] + failed_checks
+            else:
+                failed_checks = []
             return PresentationAssetReview(
                 asset_id=asset.asset_id,
                 kind=asset.kind,
@@ -591,6 +618,7 @@ class PresentationAgent(BaseAgent):
                 ),
                 auto_refine_count=auto_refine_count,
                 try_on=outfit_review,
+                failed_checks=list(dict.fromkeys(failed_checks)),
             )
         except (ModelGatewayError, RuntimeError, TypeError, ValueError) as exc:
             failure = model_failure_details(exc)
@@ -605,6 +633,7 @@ class PresentationAgent(BaseAgent):
                 aesthetic_coherence=0,
                 unavailable_reason=str(failure.get("failure_code") or type(exc).__name__),
                 auto_refine_count=auto_refine_count,
+                failed_checks=["review_unavailable"],
             )
 
     def _refined_prompt(
@@ -641,6 +670,13 @@ class PresentationAgent(BaseAgent):
             *[f"restore from source: {item}" for item in review.missing_requirements],
             *[f"remove or correct: {item}" for item in review.violations],
         ]
+        if {"person_identity", "person_count"}.intersection(review.failed_checks):
+            # The person correction lives in this repair, not only in advisory review text.
+            corrections.append(
+                "use the selected person reference, preserve their face, hair and proportions, "
+                "keep their face visible and show exactly that one person; do not copy a person "
+                "from the product source"
+            )
         if not review.presentation_intent_satisfied:
             corrections.append(f"visibly complete the requested {review.kind.value} transformation")
         if review.scene_compliance_score < self._min_presentation_intent_score:
@@ -755,10 +791,13 @@ class PresentationAgent(BaseAgent):
             )
             # A missing reviewer cannot supply actionable correction. Repeating
             # paid image generation would only lengthen a guaranteed rejection.
+            # Likewise a cause that drawing again cannot fix (an insufficient person
+            # photo) ends here instead of spending another image and review call.
             if (
                 review.passed
                 or not review.reviewed
                 or refine_count >= agent_input.options.max_auto_refine
+                or UNREPAIRABLE_PRESENTATION_CHECKS.intersection(review.failed_checks)
             ):
                 return asset, review
             refine_count += 1
