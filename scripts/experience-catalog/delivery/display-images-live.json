@@ -1,0 +1,6 @@
+{
+  "observedAt": "2026-10-17",
+  "userRunReceipt": {"status": "display-images-verified", "files": 30, "bytes": 4433562, "archiveSha256": "ed8195b4abb521bb7fb9c9c078aaff002bfb189bce42052c8062691bf7256ce1", "configBeforeSha256": "abef41612eed4abd99748ef98d3821ea12eae955fd67ff5b559b14fe65600fb9", "configAfterSha256": "d810cc68fd579c1e8ed77f7d5f5629b8c0681c3e6650d4974023e46cc7500720", "originalsPreserved": true, "mobileDerivativesUnchanged": true},
+  "externalCheck": "verify-display-images.mjs: 30/30 byte-exact; original and mobile derivative unchanged; /, /manage/, store, platform, API health, /ido/ all 200",
+  "mobileBuildGate": "passed; a build still needs its own explicit approval"
+}
