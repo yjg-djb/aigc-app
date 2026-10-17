@@ -1,0 +1,35 @@
+# 诊断第 1 步构建失败的原因。在 ido-staging-app-01 整段执行一次，然后把输出截图发我。
+# 只读：不停止、不切换、不重启任何服务，不写数据库，不调用付费模型。
+# 唯一的动作是用同一份已上传的构建包再构建一次 AI 引擎镜像（只构建，不启用），以便看到构建日志的最后几行。
+sudo -n python3 -I -B - <<'IDO_MAINLINE_AI_DIAG'
+import json,re,subprocess
+from pathlib import Path
+D=['/usr/bin/docker','--host','unix:///var/run/docker.sock']
+ENV={'PATH':'/usr/sbin:/usr/bin:/sbin:/bin','LANG':'C.UTF-8','LC_ALL':'C.UTF-8'}
+AGENT='sha256:cd8589a5942f666f0bae55b1edc0fd29afa779503986d993126f1bd6456c4ab1'
+API='sha256:8c93ee43c40f6e4232132019d0616ba4966b98914d859151142a84ed26821f35'
+CTX=Path('/var/tmp/ido-mainline-ai-images-0abcb4d080ca/context')
+EXPECT={'app/agents/presentation.py':'568c310aeac9c79f200bbe15f693a00bd1587549a865f97ade8bb2e46e054379',
+ 'app/presentation/diagnostics.py':'7990f015abeac7bb4eff05d3934908347f5dca1543ae6d54a85244535800087f',
+ 'app/schemas/presentation.py':'bea45f7ac107d164f15f3df660ff5b77271109b67f767c239102b5bd7cca7d87'}
+def run(args,timeout=900):
+    r=subprocess.run(D+args,env=ENV,capture_output=True,timeout=timeout,text=True)
+    return r.returncode,r.stdout,r.stderr
+out={}
+for name in ('ido-mainline-ai-api-parent','ido-mainline-ai-agent-parent'):
+    code,so,_=run(['image','ls','--no-trunc','--format','{{.Repository}}:{{.Tag}} {{.ID}}',name])
+    out[name]=so.strip().split('\n') if so.strip() else []
+code,so,se=run(['run','--rm','--network=none','--read-only','--cap-drop=ALL','--security-opt=no-new-privileges','--user=1000:1000','--entrypoint=python',AGENT,'-I','-B','-c',
+ 'import hashlib,json;print(json.dumps({n:hashlib.sha256(open("/app/"+n,"rb").read()).hexdigest() for n in '+repr(sorted(EXPECT))+'}))'],timeout=120)
+if code==0:
+    actual=json.loads(so)
+    out['agentParentFiles']={n:{'matches':actual[n]==EXPECT[n],'actual':actual[n][:12]} for n in sorted(EXPECT)}
+else:
+    out['agentParentFiles']={'readFailed':True,'stderr':se.strip().splitlines()[-3:]}
+out['agentContextPresent']=(CTX/'agent'/'Dockerfile').is_file()
+if out['agentContextPresent']:
+    code,so,se=run(['build','--pull=false','--network=none','--no-cache','--progress=plain','-t','ido-mainline-ai-agent-diagnostic:0abcb4d080ca','--file',str(CTX/'agent'/'Dockerfile'),str(CTX/'agent')])
+    lines=[l for l in (se+so).splitlines() if l.strip()]
+    out['agentBuild']={'exitCode':code,'last':lines[-18:]}
+print(json.dumps(out,ensure_ascii=False,indent=1))
+IDO_MAINLINE_AI_DIAG
