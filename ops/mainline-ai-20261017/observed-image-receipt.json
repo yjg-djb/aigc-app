@@ -1,0 +1,19 @@
+{
+  "evidence": "User supplied systemd show and progress.log terminal screenshots 2026-10-17 (v2 package)",
+  "unit": "ido-mainline-ai-images-5a6da0e0ece3",
+  "systemd": {"Result": "success", "ExecMainStatus": 0, "ActiveState": "inactive", "SubState": "dead"},
+  "status": "mainline-ai-images-built-not-deployed",
+  "sourceCommit": "5a6da0e0ece3315c23c8c282b26732a6e5575692",
+  "apiImage": "sha256:29140edc215c535f2a15320700c4fe6f29196d223c8a4166bafd0ed48a3bdb0b",
+  "apiParentImage": "sha256:8c93ee43c40f6e4232132019d0616ba4966b98914d859151142a84ed26821f35",
+  "agentImage": "sha256:ba9864869e301d3b1cc14641df792b4792f806ede6f7f6846564b3712e632b71",
+  "agentParentImage": "sha256:cd8589a5942f666f0bae55b1edc0fd29afa779503986d993126f1bd6456c4ab1",
+  "runtime": {"directory": "/srv/ido-mobile-candidate-v1/mainline-web-20261015-v1", "manifestSha256": "92776750e7c1b2cf47b682e815aa0bf2b065d565cb2660259e46be51247702c8", "templateSha256": "f004cbc855076cdd4ec35f7379a946fab72e182ca59587e6381f6b31b8c4162b", "verifiedFiles": 100},
+  "apiProof": {"status": "mainline-ai-api-source-verified", "serverFiles": 575, "changedServerFiles": 8, "addedServerFiles": 3, "contract": "commerce-checkout-v2", "schemaHead": "0138_designer_order_intents", "manufacturingBoundary": true, "smsAlertsEnabled": false, "agentImageValidation": "disabled", "schemaChanges": 0, "databaseWrites": 0, "paymentCalled": false},
+  "agentProof": {"status": "mainline-ai-agent-source-verified", "files": 3, "modulesLoaded": true, "failedChecksRecorded": true, "insufficientPhotoStopsRepair": true, "paidCalls": 0, "databaseWrites": 0},
+  "imagesBuilt": 2,
+  "servicesChanged": false,
+  "databaseWrites": 0,
+  "mobileBuilds": 0,
+  "previousAttempt": "ido-mainline-ai-images-0abcb4d080ca refused before any image (parent check: live schema file is CRLF); its records stay"
+}
