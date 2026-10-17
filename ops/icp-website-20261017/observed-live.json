@@ -1,0 +1,38 @@
+{
+  "verifiedAt": "2026-10-17T18:05:39+08:00",
+  "status": "restored-and-publicly-verified",
+  "execution": "User added DNS records and ran reviewed repair-fcztcx.sh via Workbench; agent independently verified public network responses.",
+  "scriptSha256": "73e502db6f57cee38a4d533b594002f45bf0642acb3fb2008dcc4bbf3026fac4",
+  "dns": {"fcztcx.com":["47.115.73.81"], "www.fcztcx.com":["47.115.73.81"], "staging.fcztcx.com":["47.115.73.81"]},
+  "tls": {
+    "apexAndWwwTrustAndHostnameVerified": true,
+    "subjectAlternativeNames": ["fcztcx.com", "www.fcztcx.com"],
+    "expiresAt": "2027-01-15T09:05:30Z",
+    "stagingTrustAndHostnameVerified": true,
+    "renewal": "Certbot user execution output says scheduled automatic renewal is configured; script installed lineage-scoped nginx reload hook. Future renewal execution has not yet been observed."
+  },
+  "website": {
+    "httpApex": {"finalUrl":"https://fcztcx.com/", "status":200},
+    "httpsApex": {"finalUrl":"https://fcztcx.com/", "status":200},
+    "httpWww": {"finalUrl":"https://fcztcx.com/", "status":200},
+    "httpsWww": {"finalUrl":"https://www.fcztcx.com/", "status":200},
+    "indexSha256":"a170632fd15f078e33b74db9d5e7ba5bdd72a5deba6205b50fd3911aecf680f2",
+    "matchesOriginalStagingIdoIndex": true,
+    "sameOriginHomepageLinksAndResourcesChecked": ["/", "/assets/design.webp", "/assets/discover.webp", "/assets/icon-180.png", "/assets/ido-logo.webp", "/assets/model.webp", "/assets/p-bag.webp", "/assets/p-lilac.webp", "/assets/p-shell.webp", "/assets/p-trousers.webp", "/privacy.html", "/styles.css"],
+    "allCheckedResourcesStatus": 200
+  },
+  "stagingPublicRoutes": [
+    {"path":"/", "finalStatus":200},
+    {"path":"/ido/", "finalStatus":200},
+    {"path":"/manage/", "finalStatus":200},
+    {"path":"/auth/", "finalPath":"/auth/admin/master/console/", "finalStatus":200},
+    {"path":"/mobile-candidate/app-api/api/health/ready", "finalStatus":200}
+  ],
+  "executionOutput": {
+    "certificateIssued": true,
+    "httpsReady": true,
+    "stagingUnchanged": true,
+    "initialCurl60": "One initial hostname mismatch occurred after reload; later retry passed. Independently reviewed control flow requires complete successful TLS/hash/route validation before HTTPS_READY. Current public TLS checks passed."
+  },
+  "limits": "Public read-only network checks; no authenticated business transaction or future renewal test. No further server mutation performed by agent."
+}

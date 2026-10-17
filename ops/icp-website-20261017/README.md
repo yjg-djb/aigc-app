@@ -2,11 +2,11 @@
 
 ## 当前结论
 
-备案网站域名是 `fcztcx.com`。排查时主域名没有可用 A 记录，`www.fcztcx.com` 无解析；阿里云后台历史记录处于暂停状态，且指向旧服务器。当前服务器 `47.115.73.81` 的主域名 HTTP 命中 nginx 默认页，HTTPS 证书不覆盖主域名。
+备案网站域名是 `fcztcx.com`。排查时主域名没有可用 A 记录，`www.fcztcx.com` 无解析；阿里云后台历史记录处于暂停状态，且指向旧服务器。修复前服务器 `47.115.73.81` 的主域名 HTTP 命中 nginx 默认页，HTTPS 证书不覆盖主域名。
 
 现有官网 `https://staging.fcztcx.com/ido/` 已确认返回 200。本修复直接复用该站的已发布静态文件，为 `fcztcx.com` 和 `www.fcztcx.com` 新增独立 nginx 站点及 HTTPS。
 
-**交付时尚未执行服务器变更，公网问题尚未修复。** 用户已重新连接 Workbench，但本次浏览器控制连续报 Debugger unattached / timeout，需用户执行下列步骤。
+**已恢复：2026-10-17 18:05（北京时间）公网复核通过。** 用户新增两条 DNS 记录并在 Workbench 执行本脚本；主域名及 www 的 HTTP/HTTPS 均到达真实官网，TLS 主机名验证通过，首页 SHA 与原发布版本一致。全部 12 个首页同域链接/资源返回 200，staging 原有五个入口检查正常。证书到期时间为 2027-01-15 09:05:30 UTC。Certbot 执行输出确认已设置自动续期任务，专属 reload 钩子已安装。详见 observed-live.json。以下执行步骤保留作运维记录，本次不需重跑。
 
 ## 执行
 
