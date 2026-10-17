@@ -1,0 +1,4 @@
+# 上传 model-comparison-20261017-v2.py 到 /home/ecs-user/ 后执行。
+# 零费用：核对服务器、运行目录、引擎镜像，并在断网容器里自检测试程序；确认密钥可读后立即清除，不发送、不调用任何模型。
+# 期望输出 status=model-comparison-check-passed。
+sudo -n python3 -I -B -c "import hashlib,sys;raw=open('/home/ecs-user/model-comparison-20261017-v2.py','rb').read();assert hashlib.sha256(raw).hexdigest()=='b20cb3de0b0869b2ff1423424926e056e9ea8b75b3b0f1155c7474dacc73ea29','STOP: upload changed';sys.argv=['model-comparison-20261017-v2.py','check'];exec(compile(raw,'model-comparison-20261017-v2.py','exec'),{'__name__':'__main__','SOURCE':raw})"

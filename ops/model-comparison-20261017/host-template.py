@@ -1,10 +1,10 @@
-"""IDO paid model comparison 2026-10-17 (host side). Upload to /home/ecs-user/ and run as root.
+"""IDO paid model comparison 2026-10-17 v2 (host side; pairs B and C only). Upload to /home/ecs-user/ and run as root.
 
   check    zero cost: verifies host, runtime, images and the embedded harness inside the live agent image
            with no network; proves the key is readable as the service user, then wipes it unsent.
   launch   one shot: starts the paid run as a transient systemd unit; refuses if it ever ran before.
   status   prints the unit state and the last progress lines.
-Paid calls are capped inside the harness (per model pair: 24 images, 30 visual checks). The Ark key is read
+Paid calls are capped inside the harness (per model pair: 24 images, 30 visual checks; 2 pairs). The Ark key is read
 only from the runtime's protected credential, passed once on the container's stdin and never logged.
 Never touches the business database, live tasks, live containers or live configuration; no mobile build.
 """
@@ -29,9 +29,9 @@ RUNTIME_MANIFEST = "645b42082864fbae73ded5fa16f42358b54bcfb1663c002df2cb13bc42c7
 AGENT_IMAGE = "sha256:ba9864869e301d3b1cc14641df792b4792f806ede6f7f6846564b3712e632b71"
 PERSON = "operations/ai-digital-model-v1.png"
 PERSON_SHA = "079c8876216e8e504ca8630082655f565ff44ccf033b45357a0b7e4648136847"
-NAME = "ido-model-comparison-20261017"
+NAME = "ido-model-comparison-20261017-v2"
 PRIVATE = Path("/var/lib/" + NAME)
-RESULT = Path("/home/ecs-user/model-comparison-20261017-results.tar.gz")
+RESULT = Path("/home/ecs-user/model-comparison-20261017-v2-results.tar.gz")
 DOCKER = ["/usr/bin/docker", "--host", "unix:///var/run/docker.sock"]
 KEY_CHARS = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-")
 HARNESS_SHA = "@@HARNESS_SHA@@"

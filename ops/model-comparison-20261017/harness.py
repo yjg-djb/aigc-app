@@ -49,6 +49,7 @@ PAIRS = [
     {"id": "C", "label": "原图模型+新检查", "image": "doubao-seedream-5-0-pro-260628", "vision": "doubao-seed-2-1-lite-260915"},
 ]
 LIMITS = {"image": 24, "vision": 30}  # Per pair; 12 tasks, at most one repair each.
+RUN = ("B", "C")  # v2: pair A completed in v1 (2026-10-17); B and C failed while their new models were not yet enabled.
 TRANSPORT = None  # Only the local dry run injects the engine's synthetic vendor; never set on the server.
 
 
@@ -59,6 +60,7 @@ class CappedJournal:
         self.used = {"image": 0, "vision": 0}
         self.pending: dict[UUID, dict[str, object]] = {}
         self.calls: list[dict[str, object]] = []
+        self.errors: list[dict[str, object]] = []
         self.allowance_id = "model-comparison-20261017"
         self.operations_checksum = None
 
@@ -98,6 +100,19 @@ def services(key: str, pair: dict[str, str], journal: CappedJournal):
     provider = ArkModelProvider(api_key=key, image_model=pair["image"], vision_model=pair["vision"], journal=journal,  # type: ignore[arg-type]
         reference_origins=REFERENCE_ORIGINS, image_origins=IMAGE_ORIGINS, vision_max_output_tokens=4000, policy_version=3,
         timeout_seconds=120, image_timeout_seconds=300, transport=TRANSPORT)
+    original = provider.generate
+
+    async def recorded(request):
+        try:
+            return await original(request)
+        except Exception as exc:  # Fixed codes and HTTP status only; vendor prose never reaches these errors.
+            journal.errors.append({"task": str(request.metadata.get("task_id")), "capability": request.capability.value,
+                "asset_kind": request.metadata.get("asset_kind"), "variant": request.metadata.get("generation_variant"),
+                "error": type(exc).__name__, "code": getattr(exc, "code", None), "httpStatus": getattr(exc, "http_status", None),
+                "message": str(exc)[:160] if type(exc).__name__ in ("ArkProviderError", "ModelAllowanceError") else None})
+            raise
+
+    provider.generate = recorded  # type: ignore[method-assign]
     gateway.register(provider)
     gateway.route(ModelCapability.IMAGE, provider.provider_id)
     gateway.route(ModelCapability.VISION, provider.provider_id)
@@ -150,6 +165,10 @@ def calls_for(journal: CappedJournal, task: str) -> list[dict[str, object]]:
     return [{k: v for k, v in call.items() if k not in ("task",)} for call in journal.calls if call.get("task") == task]
 
 
+def errors_for(journal: CappedJournal, task: str) -> list[dict[str, object]]:
+    return [{k: v for k, v in error.items() if k != "task"} for error in journal.errors if error.get("task") == task]
+
+
 async def creation(orchestrator: TaskOrchestrator, pair: dict[str, str], case: dict, journal: CappedJournal):
     request = CreateCreativeProductionRequest.model_validate(case["creationBody"])
     production = CreativeProductionInput.model_validate(request.model_dump(exclude={"project_id", "user_id"}))
@@ -163,6 +182,11 @@ async def creation(orchestrator: TaskOrchestrator, pair: dict[str, str], case: d
     image = result.get("image_agent") if isinstance(result.get("image_agent"), dict) else {}
     creative = result.get("creative_agent") if isinstance(result.get("creative_agent"), dict) else {}
     record["calls"] = calls_for(journal, str(task.task_id))
+    record["providerErrors"] = errors_for(journal, str(task.task_id))
+    try:
+        record["trace"] = [event.model_dump(mode="json") for event in (await orchestrator.trace(task.task_id)).events]
+    except Exception as exc:
+        record["traceError"] = type(exc).__name__
     record["quality"] = image.get("quality")
     record["visualReview"] = summary_of_review(image.get("visual_review"))
     record["autoRefineCount"] = image.get("auto_refine_count")
@@ -202,6 +226,7 @@ async def display(service: PresentationService, pair: dict[str, str], case: dict
     record: dict[str, object] = {"mode": "try_on_v2" if case["display"]["slot"] else "confirmed_work", "status": done.status.value,
         "seconds": round(time.monotonic() - started, 1), "error": done.error}
     record["calls"] = calls_for(users["journal"], str(task.task_id))
+    record["providerErrors"] = errors_for(users["journal"], str(task.task_id))
     if done.result is not None:
         record["reviews"] = [summary_of_review(review.model_dump(mode="json")) for review in done.result.reviews]
         record["completion"] = done.result.completion_state.value
@@ -234,17 +259,19 @@ async def run_pair(key: str, pair: dict[str, str], cases: list[dict], person: by
         log({"pair": pair["id"], "case": case["key"], "creation": row["creation"].get("status"), "display": row["display"].get("status")})
     journal.close()
     return {"pair": pair, "rows": rows, "calls": journal.used, "unresolved": [c for c in journal.calls if c.get("status") == "unresolved"],
+            "providerErrors": journal.errors,
             "refusedByCap": sum(1 for c in journal.calls if c.get("status") == "refused_cap")}
 
 
 def check(cases: dict) -> int:
     """Zero-cost preflight in the live image: every import, service and request body, no network, no key."""
     for pair in PAIRS:
-        services("check-only-placeholder-key", pair, CappedJournal())
+        if pair["id"] in RUN:
+            services("check-only-placeholder-key", pair, CappedJournal())
     for case in cases["cases"]:
         request = CreateCreativeProductionRequest.model_validate(case["creationBody"])
         CreativeProductionInput.model_validate(request.model_dump(exclude={"project_id", "user_id"}))
-    print(json.dumps({"status": "model-comparison-check-passed", "pairs": [p["id"] for p in PAIRS], "cases": len(cases["cases"]),
+    print(json.dumps({"status": "model-comparison-check-passed", "pairs": [p["id"] for p in PAIRS if p["id"] in RUN], "cases": len(cases["cases"]),
                       "limits": LIMITS, "paidCalls": 0}), flush=True)
     return 0
 
@@ -266,7 +293,7 @@ def main() -> int:
         print(json.dumps({"status": "model-comparison-progress", **event}, ensure_ascii=False), flush=True)
 
     async def everything():
-        return await asyncio.gather(*(run_pair(key, pair, cases["cases"], person, cases["user"], log) for pair in PAIRS))
+        return await asyncio.gather(*(run_pair(key, pair, cases["cases"], person, cases["user"], log) for pair in PAIRS if pair["id"] in RUN))
 
     started = time.time()
     results = asyncio.run(everything())

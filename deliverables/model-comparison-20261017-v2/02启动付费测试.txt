@@ -1,0 +1,4 @@
+# 只在 01 通过后执行一次。会在后台开始补测（B、C 两组模型 × 6 件商品的创作 + 展示）。
+# 每组上限：出图 24 次、检查 30 次；任何调用失败都不重试。不改线上服务、数据库和配置，不构建 APP。
+# 期望输出 status=model-comparison-launched；预计 30–60 分钟。
+sudo -n python3 -I -B -c "import hashlib,sys;raw=open('/home/ecs-user/model-comparison-20261017-v2.py','rb').read();assert hashlib.sha256(raw).hexdigest()=='b20cb3de0b0869b2ff1423424926e056e9ea8b75b3b0f1155c7474dacc73ea29','STOP: upload changed';sys.argv=['model-comparison-20261017-v2.py','launch'];exec(compile(raw,'model-comparison-20261017-v2.py','exec'),{'__name__':'__main__','SOURCE':raw})"

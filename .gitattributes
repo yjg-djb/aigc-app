@@ -41,3 +41,4 @@ scripts/experience-catalog/*manufacturing* -text whitespace=trailing-space,space
 deliverables/experience-manufacturing-20261017-v1/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
 ops/model-comparison-20261017/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
 deliverables/model-comparison-20261017-v1/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+deliverables/model-comparison-20261017-v2/** -text whitespace=trailing-space,space-before-tab,cr-at-eol

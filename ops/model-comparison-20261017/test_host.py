@@ -70,20 +70,20 @@ def main():
     for old, new in (("645b42082864fbae73ded5fa16f42358b54bcfb1663c002df2cb13bc42c76c2e", hashlib.sha256(b'{"fixture":true}').hexdigest()),
                      ("079c8876216e8e504ca8630082655f565ff44ccf033b45357a0b7e4648136847", hashlib.sha256(b"\x89PNG fixture person").hexdigest())):
         assert raw.count(old) == 1; raw = raw.replace(old, new)
-    path = Path("/home/ecs-user/model-comparison-20261017.py"); path.write_text(raw)
+    path = Path("/home/ecs-user/" + P.NAME); path.write_text(raw)
     digest = hashlib.sha256(raw.encode()).hexdigest()
 
     checked = run("check", digest)
     result = json.loads(checked.stdout.strip().splitlines()[-1])
     assert result["status"] == "model-comparison-check-passed" and result["credentialReadable"] is True and result["credentialSent"] is False, checked
-    assert KEY not in checked.stdout + checked.stderr and not Path("/run/ido-model-comparison-20261017-check").exists()
+    assert KEY not in checked.stdout + checked.stderr and not Path("/run/ido-model-comparison-20261017-v2-check").exists()
 
     launched = run("launch", digest)
     assert json.loads(launched.stdout.strip().splitlines()[-1])["status"] == "model-comparison-launched", launched
-    private = Path("/var/lib/ido-model-comparison-20261017")
+    private = Path("/var/lib/ido-model-comparison-20261017-v2")
     assert (private / "run.py").read_text() == raw and oct((private / "run.py").stat().st_mode & 0o777) == "0o400"
     calls = LOG.read_text()
-    assert "systemd-run --unit=ido-model-comparison-20261017" in calls and str(private / "run.py") + " execute" in calls
+    assert "systemd-run --unit=ido-model-comparison-20261017-v2" in calls and str(private / "run.py") + " execute" in calls
 
     # What the transient unit runs.
     executed = subprocess.run(["python3", "-I", "-B", "-u", str(private / "run.py"), "execute"], capture_output=True, text=True, timeout=120)
@@ -91,10 +91,10 @@ def main():
     assert final["status"] == "model-comparison-finished" and final["calls"]["B"] == {"image": 12, "vision": 12}, executed
     assert Path("/tmp/fake-received-key").read_text() == KEY  # Delivered once on stdin.
     assert KEY not in executed.stdout + executed.stderr + LOG.read_text()
-    result_path = Path("/home/ecs-user/model-comparison-20261017-results.tar.gz")
+    result_path = Path("/home/ecs-user/model-comparison-20261017-v2-results.tar.gz")
     assert result_path.stat().st_uid == 1000 and oct(result_path.stat().st_mode & 0o777) == "0o640"
     with tarfile.open(result_path) as archive:
-        assert sorted(archive.getnames()) == ["ido-model-comparison-20261017/A-tshirt-creation.png", "ido-model-comparison-20261017/results.json"]
+        assert sorted(archive.getnames()) == ["ido-model-comparison-20261017-v2/A-tshirt-creation.png", "ido-model-comparison-20261017-v2/results.json"]
 
     again = run("launch", digest)
     assert "ALREADY_RAN_NO_RETRY" in again.stdout and again.returncode != 0  # Never a second paid run.
@@ -110,7 +110,7 @@ def main():
     write("/usr/sbin/runuser", "#!/bin/sh\nprintf '%s' '" + KEY + "'\n")
     relaunched = run("launch", digest)
     assert json.loads(relaunched.stdout.strip().splitlines()[-1])["status"] == "model-comparison-launched", relaunched
-    assert any(p.name.startswith("ido-model-comparison-20261017-unpaid-") for p in Path("/var/lib").iterdir())
+    assert any(p.name.startswith("ido-model-comparison-20261017-v2-unpaid-") for p in Path("/var/lib").iterdir())
     print(json.dumps({"status": "host-rehearsal-passed", "checks": 14}))
 
 
