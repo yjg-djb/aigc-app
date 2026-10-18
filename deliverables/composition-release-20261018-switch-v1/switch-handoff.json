@@ -1,0 +1,20 @@
+{
+  "controllerCommit": "4b0de64bbe0680a024af4b64eb699c41d47df0da",
+  "libraryCommit": "3352139575385f649475a9d8ebe494bf39fb04c1",
+  "archiveSha256": "29e8e52419550574f86d82f873c7e387271bb0a4a7102eab6e2e09b39bf464f1",
+  "archiveBytes": 518231,
+  "scriptSha256": "be213b0e93b2d68cfab402e86b85098d93e4d9f2f5808b1e98c38db8ad64303d",
+  "runtimeManifestSha256": "d58e0706f277b38fdd5b170fb5283f5b30cd9d752444ac44a20263cc58162930",
+  "runtimeTemplateSha256": "e6e3111cfb898c7a4e0b81d652f1ac57853c7c44c584f8a5482120c45d3d1fc7",
+  "servedWebManifestSha256": "b0a3748fd1fc4b8eb92a2103e9af5d91bb24bb4deddd1fff46c33d57ac1d5dcc",
+  "image": "sha256:b8aec4ae4e5cf7b74c5d0e369e6936c7cdadbdaee1b989beb94df1336ce0aed4",
+  "agentImage": "sha256:08656fe13077471d475fbb31a518987682ed40c052b856173cc18c86b7ef3109",
+  "units": {
+    "preflight-composition": "ido-composition-switch-preflight-4b0de64bbe06",
+    "switch-composition-service": "ido-composition-switch-4b0de64bbe06"
+  },
+  "servicesChanged": false,
+  "remoteExecutionPending": true,
+  "mobileBuilds": 0,
+  "paymentTested": false
+}
