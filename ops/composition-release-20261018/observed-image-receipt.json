@@ -1,0 +1,18 @@
+{
+  "evidence": "User supplied systemctl show and progress.log terminal screenshot 2026-10-18",
+  "unit": "ido-composition-images-be287b5ebc3c",
+  "systemd": {"Result": "success", "ExecMainStatus": 0, "ActiveState": "inactive", "SubState": "dead"},
+  "status": "composition-images-built-not-deployed",
+  "sourceCommit": "be287b5ebc3cb6f32a39d543696b9330679c9f4c",
+  "apiImage": "sha256:b8aec4ae4e5cf7b74c5d0e369e6936c7cdadbdaee1b989beb94df1336ce0aed4",
+  "apiParentImage": "sha256:29140edc215c535f2a15320700c4fe6f29196d223c8a4166bafd0ed48a3bdb0b",
+  "agentImage": "sha256:08656fe13077471d475fbb31a518987682ed40c052b856173cc18c86b7ef3109",
+  "agentParentImage": "sha256:ba9864869e301d3b1cc14641df792b4792f806ede6f7f6846564b3712e632b71",
+  "runtime": {"directory": "/srv/ido-mobile-candidate-v1/mainline-ai-20261017-v1", "manifestSha256": "645b42082864fbae73ded5fa16f42358b54bcfb1663c002df2cb13bc42c76c2e", "templateSha256": "4ad4431d413e3a6e2b824447b1cc756c9d662afa9ea5de50d6cb3c59c8e60a96", "verifiedFiles": 100},
+  "apiProof": {"status": "composition-api-source-verified", "serverFiles": 576, "changedServerFiles": 7, "addedServerFiles": 1, "contract": "commerce-checkout-v2", "schemaHead": "0138_designer_order_intents", "manufacturingBoundary": true, "designZones": true, "smsAlertsEnabled": false, "agentImageValidation": "disabled", "schemaChanges": 0, "databaseWrites": 0, "paymentCalled": false},
+  "agentProof": {"status": "composition-agent-source-verified", "files": 11, "modulesLoaded": true, "compositionVerified": true, "photoUnchangedOutsideZone": true, "builtinLettering": true, "paidCalls": 0, "databaseWrites": 0},
+  "imagesBuilt": 2,
+  "servicesChanged": false,
+  "databaseWrites": 0,
+  "mobileBuilds": 0
+}
