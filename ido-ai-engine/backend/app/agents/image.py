@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import re
 from hashlib import sha256
 from typing import TYPE_CHECKING, Any, cast
@@ -670,12 +671,26 @@ class ImageAgent(BaseAgent):
                 raise ImageAgentConfigurationError(
                     "composition requires image and reference capture"
                 )
-            composed = await compose_design(
-                context=context, agent_input=agent_input, composition=agent_input.composition,
-                invoke=self.invoke_model, normalize=normalize_image_assets,
-                asset_capture=self._asset_capture, reference_capture=self._reference_capture,
-                **({"fonts": self._fonts} if self._fonts is not None else {}),
-            )
+            try:
+                composed = await compose_design(
+                    context=context,
+                    agent_input=agent_input,
+                    composition=agent_input.composition,
+                    invoke=self.invoke_model,
+                    normalize=normalize_image_assets,
+                    asset_capture=self._asset_capture,
+                    reference_capture=self._reference_capture,
+                    **({"fonts": self._fonts} if self._fonts is not None else {}),
+                )
+            except Exception as error:
+                # The task record keeps only the exception type; the log names the composition step.
+                logging.getLogger(__name__).warning(
+                    "composition failed task=%s error=%s code=%s",
+                    context.task_id,
+                    type(error).__name__,
+                    getattr(error, "code", None),
+                )
+                raise
             images = [composed.asset]
             # The review compares against the photo the zone lives on (it may be a back view).
             agent_input = agent_input.model_copy(

@@ -8,6 +8,7 @@ zone -> optional in-zone realism render, kept only when the merge check holds ->
 from __future__ import annotations
 
 import base64
+import logging
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from hashlib import sha256
@@ -29,6 +30,7 @@ from app.composition import (
 )
 from app.composition.finish import (
     apply_mark,
+    as_panel,
     borrow_mark,
     encode_within,
     key_out,
@@ -43,7 +45,11 @@ from app.schemas.image_generation import ImageAgentInput, ImageAsset
 if TYPE_CHECKING:
     from app.image_generation.capture import ImageAssetCapture
 
+logger = logging.getLogger(__name__)
 ARTWORK_SIZE = 1024
+# The keyed motif travels in the task result next to the delivered JPEG (<= 420 KB, ~560k chars);
+# the server reads the whole result within 1 MiB. A detailed scene's motif PNG can exceed 800k.
+MOTIF_BUDGET_CHARS = 200_000
 RENDER_SIZE = 2048
 COMPOSITION_PROVIDER = "ido-composition"
 DEFAULT_FONTS: Mapping[str, FontSource] = {"builtin-latin": FontSource("builtin-latin")}
@@ -58,6 +64,25 @@ class ComposedDesign:
 
 def _pixels(data_url: str) -> Image.Image:
     return Image.open(BytesIO(base64.b64decode(data_url.split(",", 1)[1]))).convert("RGB")
+
+
+def _motif_png(art: Image.Image) -> str | None:
+    """The keyed motif as palette PNG, shrunk to the budget (a reference, not the print master)."""
+    motif = art.convert("RGBA")
+    motif.thumbnail((768, 768))
+    while True:
+        out = BytesIO()
+        motif.quantize(colors=256, method=Image.Quantize.FASTOCTREE).save(
+            out, format="PNG", optimize=True
+        )
+        encoded = base64.b64encode(out.getvalue()).decode("ascii")
+        if len(encoded) <= MOTIF_BUDGET_CHARS:
+            return encoded
+        if max(motif.size) <= 160:
+            return None
+        motif = motif.resize(
+            (max(1, round(motif.width * 0.75)), max(1, round(motif.height * 0.75)))
+        )
 
 
 def _data_url(image: Image.Image) -> str:
@@ -129,17 +154,21 @@ async def compose_design(
             composition.artwork.prompt, composition.artwork.negative_prompt, ARTWORK_SIZE, 0, None
         )
         mark, mark_width = borrow_mark(raw), raw.width
-        art = key_out(raw, composition.artwork.background)
-        if composition.artwork.ink is not None:
-            art = recolor(art, composition.artwork.ink)
+        try:
+            art = key_out(raw, composition.artwork.background)
+        except CompositionError as error:
+            if error.code != "ARTWORK_BACKGROUND_UNEXPECTED":
+                raise
+            # The model drew a full scene instead of a motif on plain ground: use it whole.
+            logger.warning("composition artwork_as_panel task=%s", context.task_id)
+            art = as_panel(raw)
+        else:
+            if composition.artwork.ink is not None:
+                art = recolor(art, composition.artwork.ink)
         result = compose_artwork(
             photo, art, zone, composition.process, width_cm=composition.artwork.width_cm
         )
-        motif = art.copy()
-        motif.thumbnail((768, 768))
-        out = BytesIO()
-        motif.save(out, format="PNG", optimize=True)
-        artwork_png = base64.b64encode(out.getvalue()).decode("ascii")
+        artwork_png = _motif_png(art)
     else:
         lettering = composition.lettering
         assert lettering is not None  # Guaranteed by CompositionInput.

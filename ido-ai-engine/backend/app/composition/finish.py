@@ -2,7 +2,7 @@
 
 from io import BytesIO
 
-from PIL import Image, ImageChops, ImageFilter, ImageStat
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageStat
 
 from app.composition.render import CompositionError
 
@@ -33,6 +33,23 @@ def key_out(image: Image.Image, background: str) -> Image.Image:
     if box is None:
         raise CompositionError("ARTWORK_EMPTY")
     return art.crop(box)
+
+
+def as_panel(image: Image.Image) -> Image.Image:
+    """Artwork the model drew edge to edge (a scene, not a motif) becomes the design whole.
+
+    It is placed as a printed panel or an embroidered patch; the bottom strip holding the model's
+    corner label is cut away.
+    """
+    rgb = image.convert("RGB")
+    panel = rgb.crop((0, 0, rgb.width, round(rgb.height * MARK_ORIGIN[1]))).convert("RGBA")
+    radius = max(4, round(min(panel.size) * 0.04))
+    mask = Image.new("L", panel.size, 0)
+    ImageDraw.Draw(mask).rounded_rectangle(
+        (0, 0, panel.width - 1, panel.height - 1), radius=radius, fill=255
+    )
+    panel.putalpha(mask)
+    return panel
 
 
 def recolor(art: Image.Image, ink: tuple[int, int, int]) -> Image.Image:

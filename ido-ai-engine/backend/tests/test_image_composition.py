@@ -340,6 +340,61 @@ async def test_realism_render_is_kept_only_when_the_design_held(mode: str, state
     assert images.requests[1].parameters["width"] == images.requests[1].parameters["height"] == 2048
 
 
+class DetailedArtwork(FakeImages):
+    """What the live model returns for a scene: dense texture, on white or edge to edge."""
+
+    def __init__(self, full_frame: bool) -> None:
+        super().__init__()
+        self.full_frame = full_frame
+
+    async def generate(self, request: ModelRequest) -> ModelResponse:
+        self.requests.append(request)
+        size = (request.parameters["width"], request.parameters["height"])
+        if request.parameters["reference_images"]:
+            image = decode(request.parameters["reference_images"][0])
+        else:
+            noise = Image.effect_noise(size, 70).convert("RGB")
+            if self.full_frame:  # Sky and grass to every edge: no plain ground to key out.
+                image = Image.blend(Image.new("RGB", size, (96, 160, 220)), noise, 0.4)
+                ImageDraw.Draw(image).rectangle(
+                    [0, size[1] // 2, size[0], size[1]], fill=(90, 160, 70)
+                )
+            else:  # A grassy hill full of texture on white, as a "small scene" motif.
+                image = Image.new("RGB", size, (255, 255, 255))
+                hill = Image.new("L", size, 0)
+                ImageDraw.Draw(hill).ellipse([60, 260, size[0] - 60, size[1] - 120], fill=255)
+                image = Image.composite(
+                    Image.blend(Image.new("RGB", size, (110, 170, 80)), noise, 0.35), image, hill
+                )
+        image = with_mark(image)
+        return ModelResponse(
+            provider=self.provider_id,
+            model="image-test",
+            capability=request.capability,
+            output={"images": [{"url": data_url(image), "width": size[0], "height": size[1]}]},
+        )
+
+
+@pytest.mark.parametrize("full_frame", [False, True])
+async def test_a_detailed_or_full_frame_scene_is_still_delivered_within_the_result_bound(
+    full_frame: bool,
+) -> None:
+    photo, images = tee_photo(), DetailedArtwork(full_frame)
+    spec = composition(photo, process="电脑刺绣", render={"prompt": "呈现为真实电脑刺绣，图案不变"})
+    output = await run(images, PassingVision(), photo, spec, text="左胸绣一个草原小景")
+    ensure_image_output_deliverable(output)
+    receipt = output.composition
+    assert receipt is not None and receipt.render in {"accepted", "rejected"}
+    # The motif reference is bounded (a dense scene's PNG broke the receipt limit live, 2026-10-18).
+    assert receipt.artwork_png_base64 is None or len(receipt.artwork_png_base64) <= 200_000
+    assert (
+        len(json.dumps(output.model_dump(mode="json"))) < 1_000_000
+    )  # The server reads at most 1 MiB.
+    if full_frame:  # Used whole as a panel: the delivered box is the panel, not a failure.
+        box = receipt.changed_box
+        assert box[2] - box[0] > 50 and box[3] - box[1] > 50
+
+
 async def test_a_changed_store_photo_stops_before_any_paid_call() -> None:
     photo, images, vision = tee_photo(), FakeImages(), PassingVision()
     spec = composition(photo)
