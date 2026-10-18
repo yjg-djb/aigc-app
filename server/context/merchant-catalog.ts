@@ -1,4 +1,4 @@
-import { designZones } from "./design-zones.ts";
+import { designZones, zoneGeometryIssue } from "./design-zones.ts";
 import { createHash } from "node:crypto";
 
 import type { IdentityPrincipal } from "./account.ts";
@@ -473,9 +473,13 @@ function templateZones(value: unknown,editable: readonly ProductTemplateAttribut
   const options=new Set(editable.flatMap(item=>item.options ?? [])),processes=new Set(uniqueList(processesSource,"可用工艺"));
   const seen=new Set<string>();
   for (const item of value) {
+    const source=item && typeof item==="object" && !Array.isArray(item) ? item as Record<string,unknown> : {};
+    const issue=zoneGeometryIssue(source);
+    if (issue) throw merchantCatalogError(`设计区域「${String(source.option ?? "")}」的 ${issue} 不符合要求，请在区域编辑器里重新调整`,400,"TEMPLATE_DESIGN_ZONES_INVALID");
     const zone=designZones([item])[0];
-    const key=zone ? `${zone.kind}:${zone.option}` : "";
-    if (!zone || !options.has(zone.option) || zone.processes.some(process=>!processes.has(process)) || seen.has(key)) {
+    if (!zone) throw merchantCatalogError(`设计区域「${String(source.option ?? "")}」的照片需来自平台图库并已校验`,400,"TEMPLATE_DESIGN_ZONES_INVALID");
+    const key=`${zone.kind}:${zone.option}`;
+    if (!options.has(zone.option) || zone.processes.some(process=>!processes.has(process)) || seen.has(key)) {
       throw merchantCatalogError("设计区域需使用模板的可选位置与可用工艺，且每个位置只能有一个区域",400,"TEMPLATE_DESIGN_ZONES_INVALID");
     }
     seen.add(key);

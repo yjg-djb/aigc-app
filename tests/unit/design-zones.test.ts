@@ -5,7 +5,7 @@ import { captureCreativeAgentCommand } from "../../server/context/creative-agent
 import { captureAgentPrivateBinding } from "../../server/context/creative-agent-private-result.ts";
 import { captureAgentSubmission, type AgentSubmission } from "../../server/context/creative-agent-submission.ts";
 import type { CreativeAgentTask } from "../../server/context/creative-agent-task.ts";
-import { chooseComposition, designZones } from "../../server/context/design-zones.ts";
+import { chooseComposition, designZones, zoneGeometryIssue } from "../../server/context/design-zones.ts";
 import { compileDesignerGeneration } from "../../server/context/designer-generation.ts";
 import type { DesignerSession } from "../../server/context/designer-session.ts";
 import { manufacturingGuideView, resolveManufacturingConstraints } from "../../server/context/manufacturing-constraints.ts";
@@ -139,6 +139,25 @@ describe("store console template save", () => {
     for (const bad of [[{ ...CHEST, option: "领口" }], [{ ...CHEST, processes: ["热转印"] }], [CHEST, CHEST], [{ ...CHEST, photo: null }]]) {
       expect(() => normalizeProductTemplate(body(bad), product, profile)).toThrow("设计区域");
     }
+    // A store-drawn zone the engine would refuse is refused at save time, with the field named.
+    expect(() => normalizeProductTemplate(body([{ ...CHEST, max_width_cm: 80 }]), product, profile)).toThrow("max_width_cm");
+  });
+
+  it("mirrors the engine's zone contract: no extra fields, the same ranges, integer keep-clear boxes", () => {
+    expect(zoneGeometryIssue(CHEST)).toBeNull();
+    expect(zoneGeometryIssue(BAND)).toBeNull();
+    expect(zoneGeometryIssue({ ...CHEST, avoid: [{ left: 700, top: 415, right: 855, bottom: 590 }], max_colors: 6, rotate_degrees: -10 })).toBeNull();
+    const cases: [Record<string, unknown>, string][] = [
+      [{ ...CHEST, colour: "red" }, "colour"], [{ ...CHEST, view: "side" }, "view"], [{ ...CHEST, px_per_cm: 1 }, "px_per_cm"],
+      [{ ...CHEST, max_height_cm: 0 }, "max_height_cm"], [{ ...CHEST, rotate_degrees: 60 }, "rotate_degrees"],
+      [{ ...CHEST, avoid: [{ left: 1.5, top: 0, right: 9, bottom: 9 }] }, "avoid"], [{ ...CHEST, avoid: [{ left: 9, top: 0, right: 9, bottom: 9 }] }, "avoid"],
+      [{ ...CHEST, max_colors: 13 }, "max_colors"], [{ ...CHEST, center_x: undefined }, "center_x"],
+      [{ ...BAND, side: "top" }, "side"], [{ ...BAND, max_characters: 2.5 }, "max_characters"], [{ ...BAND, letter_height_mm: 0.3 }, "letter_height_mm"],
+      [{ ...BAND, processes: ["激光刻字", "激光刻字"] }, "processes"], [{ ...BAND, view: "pendant_back" }, "view"],
+      [{ kind: "plate", option: "吊坠背面", view: "pendant_back", center_x: 1, center_y: 1, width_px: 4, height_px: 50, letter_height_mm: 2, max_characters: 8, processes: ["激光刻字"] }, "width_px"],
+    ];
+    for (const [zone, field] of cases) expect(zoneGeometryIssue(zone)).toBe(field);
+    expect(designZones([{ ...CHEST, colour: "red" }])).toEqual([]);  // Stored rows are filtered the same way.
   });
 });
 

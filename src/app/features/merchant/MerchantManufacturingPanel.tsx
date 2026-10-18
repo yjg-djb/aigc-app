@@ -5,6 +5,8 @@ import { getManufacturingProfile,getProductTemplate,saveManufacturingProfile,sav
 import type { ManufacturingProfile,ProductTemplateContext } from "./types";
 import { ChipField,EditableRows,FixedRows,type EditableRow,type FixedRow } from "./ManufacturingFields";
 import { MANUFACTURING_PRESETS as presets,type ManufacturingListKey } from "./manufacturingPresets";
+import { DesignZoneEditor } from "./DesignZoneEditor";
+import type { StoredZone } from "./designZones";
 
 const EMPTY_PROFILE={ equipment:[],materials:[],process:[],limitations:[],quality_checks:[],status:"draft" as const };
 type ProfileDraft=Omit<ManufacturingProfile,"id"|"store_id"|"version"|"created_at"|"updated_at">;
@@ -29,6 +31,8 @@ export function MerchantManufacturingPanel({ products,hasMoreProducts,productsBu
   const [forbiddenChanges,setForbiddenChanges]=useState<readonly string[]>([]);
   const [qualityChecks,setQualityChecks]=useState<readonly string[]>([]);
   const [templateStatus,setTemplateStatus]=useState<"draft"|"active">("draft");
+  const [zones,setZones]=useState<readonly StoredZone[]>([]);
+  const [zonesTouched,setZonesTouched]=useState(false);
   const [loading,setLoading]=useState(true);
   const [busy,setBusy]=useState(false);
   const [notice,setNotice]=useState("");
@@ -46,6 +50,7 @@ export function MerchantManufacturingPanel({ products,hasMoreProducts,productsBu
       setAllowedProcesses(current?.manufacturing_rules.allowed_processes || []);setRequiredMaterials(current?.manufacturing_rules.required_materials || []);
       setForbiddenChanges(current?.manufacturing_rules.forbidden_changes || []);setQualityChecks(current?.manufacturing_rules.quality_checks || []);
       setTemplateStatus(current?.status==="active" ? "active" : "draft");
+      setZones(current?.manufacturing_rules.design_zones || []);setZonesTouched(false);
     }).catch(error=>{if(active)setNotice(error instanceof Error ? error.message : "无法读取商品模板");}).finally(()=>{if(active)setLoading(false);});});return()=>{active=false;};
   },[selectedId]);
 
@@ -59,13 +64,20 @@ export function MerchantManufacturingPanel({ products,hasMoreProducts,productsBu
   const saveTemplate=async()=>{
     if (!selectedId) return;setBusy(true);setNotice("");
     const product=products.find(item=>item.id===selectedId);
+    // Zones are sent only after an edit here (an omitted list keeps the stored zones), and only at positions the
+    // template still offers, with processes it still allows.
+    const offered=new Set(editable.flatMap(row=>row.options));
+    const keptZones=zones.filter(zone=>offered.has(zone.option)&&zone.processes.every(process=>allowedProcesses.includes(process)));
     try {
       const result=await saveProductTemplate(selectedId,{
         title:`${product?.name || "商品"}定制模板`,base_model:baseModel,status:templateStatus,
         fixed_attributes:fixed.filter(row=>row.label.trim()).map((row,index)=>({ key:`fixed_${index+1}`,label:row.label.trim(),value:row.value.trim() })),
         editable_attributes:editable.filter(row=>row.label.trim()).map((row,index)=>({ key:`editable_${index+1}`,label:row.label.trim(),options:[...row.options] })),
-        manufacturing_rules:{ allowed_processes:[...allowedProcesses],required_materials:[...requiredMaterials],forbidden_changes:[...forbiddenChanges],quality_checks:[...qualityChecks] },
-      });setTemplate(result);setNotice(result.manufacturingBinding.status==="ready" ? "商品模板已保存，制造绑定检查通过" : "商品模板已保存为草稿");
+        manufacturing_rules:{ allowed_processes:[...allowedProcesses],required_materials:[...requiredMaterials],forbidden_changes:[...forbiddenChanges],quality_checks:[...qualityChecks],
+          ...(zonesTouched||keptZones.length!==zones.length ? { design_zones:keptZones } : {}) },
+      });setTemplate(result);setZones(result.template?.manufacturing_rules.design_zones || keptZones);setZonesTouched(false);
+      const dropped=zones.length-keptZones.length;
+      setNotice((result.manufacturingBinding.status==="ready" ? "商品模板已保存，制造绑定检查通过" : "商品模板已保存为草稿")+(dropped ? `；${dropped} 个设计区域的位置或工艺已不在模板里，已移除` : ""));
     } catch(error) { setNotice(error instanceof Error ? error.message : "商品模板保存失败"); }
     finally { setBusy(false); }
   };
@@ -93,6 +105,9 @@ export function MerchantManufacturingPanel({ products,hasMoreProducts,productsBu
         <ChipField label="必需材料" hint="这件商品必须使用的材料。" value={requiredMaterials} onChange={setRequiredMaterials} restrictTo={profile.materials} restrictHint={fromProfile}/>
         <FixedRows rows={fixed} onChange={setFixed} labels={presets.fixed_labels}/>
         <EditableRows rows={editable} onChange={setEditable} labels={presets.editable_labels}/>
+        <DesignZoneEditor category={products.find(item=>item.id===selectedId)?.category || ""} options={[...new Set(editable.flatMap(row=>row.options))]} allowedProcesses={allowedProcesses}
+          photos={[...new Set([...zones.map(zone=>zone.photo.url),...(()=>{const product=products.find(item=>item.id===selectedId);return [product?.cover_url,...(product?.gallery || [])].filter((url):url is string=>Boolean(url));})()])]}
+          zones={zones} onChange={next=>{setZones(next);setZonesTouched(true);}}/>
         <ChipField label="禁止变更" hint="无论用户怎么要求都不能改的地方。" value={forbiddenChanges} onChange={setForbiddenChanges} presets={presets.forbidden_changes}/>
         <ChipField label="质检要求" hint="这件商品出货前要检查的项目。" value={qualityChecks} onChange={setQualityChecks} presets={[...new Set([...profile.quality_checks,...presets.quality_checks])]}/>
         {template && <div className={`rounded-[13px] px-3 py-2 text-[10px] font-bold ${template.manufacturingBinding.status==="ready" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>{template.manufacturingBinding.status==="ready" ? "制造绑定检查通过" : template.manufacturingBinding.issues.map(item=>item.message).join("；")}</div>}

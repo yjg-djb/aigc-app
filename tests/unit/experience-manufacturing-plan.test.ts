@@ -31,7 +31,7 @@ describe.each(plans.map(plan => [plan.format, plan]))("experience-store manufact
     expect(plan.templates.map((item: { product_id: string }) => item.product_id).sort()).toEqual(catalog.products.map((item: { id: string }) => item.id).sort());
   });
 
-  it.each(plan.templates.map((item: { sku: string }) => [item.sku, item]))("%s passes the store console template rules", (_sku, item) => {
+  it.each(plan.templates.map((item: { sku: string }) => [item.sku, item]) as [string, unknown][])("%s passes the store console template rules", (_sku, item) => {
     const row = item as Record<string, unknown> & { product_id: string; store_id: string };
     const product = managed(row.product_id), profile = profiles.get(row.store_id) ?? null;
     expect(product.store_id).toBe(row.store_id);

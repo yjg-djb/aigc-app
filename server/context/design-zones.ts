@@ -39,7 +39,7 @@ export interface DesignZoneSpec {
 const record = (value: unknown): Record<string, unknown> | null =>
   value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
 const text = (value: unknown, max: number): string | null =>
-  typeof value === "string" && value.trim() && value.trim().length <= max && !/[\u0000-\u001f\u007f]/u.test(value) ? value.trim() : null;
+  typeof value === "string" && value.trim() && value.trim().length <= max && ![...value].some(ch => ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127) ? value.trim() : null;
 
 function photo(value: unknown): DesignZonePhoto | null {
   const source = record(value);
@@ -54,6 +54,57 @@ function photo(value: unknown): DesignZonePhoto | null {
     ...(source.provenance_marked === true ? { provenance_marked: true as const } : {}) });
 }
 
+// Mirrors the engine's zone contract (app/composition/zones.py: extra fields forbidden, same ranges), so a zone a
+// store saves can never be refused by the engine at generation time.
+type Range = readonly [number, number, "open" | "closed"];
+const NUMBERS: Readonly<Record<DesignZoneSpec["kind"], Readonly<Record<string, Range>>>> = {
+  area: { center_x: [0, Infinity, "closed"], center_y: [0, Infinity, "closed"], max_width_cm: [0, 60, "open"], max_height_cm: [0, 60, "open"],
+    px_per_cm: [1, 200, "open"], rotate_degrees: [-45, 45, "closed"] },
+  band: { center_x: [0, Infinity, "closed"], center_y: [0, Infinity, "closed"], radius_x: [4, Infinity, "open"], radius_y: [0, Infinity, "open"],
+    letter_height_px: [4, 200, "open"], letter_height_mm: [0.3, 20, "open"], max_arc_degrees: [5, 160, "open"] },
+  plate: { center_x: [0, Infinity, "closed"], center_y: [0, Infinity, "closed"], width_px: [4, Infinity, "open"], height_px: [4, Infinity, "open"],
+    rotate_degrees: [-90, 90, "closed"], letter_height_mm: [0.3, 20, "open"] },
+};
+const REQUIRED: Readonly<Record<DesignZoneSpec["kind"], readonly string[]>> = {
+  area: ["view", "center_x", "center_y", "max_width_cm", "max_height_cm", "px_per_cm"],
+  band: ["side", "center_x", "center_y", "radius_x", "radius_y", "letter_height_px", "letter_height_mm", "max_arc_degrees", "max_characters"],
+  plate: ["view", "center_x", "center_y", "width_px", "height_px", "letter_height_mm", "max_characters"],
+};
+const VIEWS: Readonly<Record<DesignZoneSpec["kind"], readonly string[]>> = { area: ["front", "back"], band: ["front"], plate: ["front", "pendant_back"] };
+const inRange = (value: unknown, [low, high, kind]: Range) =>
+  typeof value === "number" && Number.isFinite(value) && (kind === "open" ? value > low : value >= low) && value <= high;
+const integer = (value: unknown, low: number, high: number) => Number.isInteger(value) && (value as number) >= low && (value as number) <= high;
+
+function boxes(value: unknown): boolean {
+  return Array.isArray(value) && value.length <= 12 && value.every(item => {
+    const box = record(item);
+    return box !== null && Object.keys(box).every(key => ["left", "top", "right", "bottom"].includes(key))
+      && integer(box.left, 0, 1e6) && integer(box.top, 0, 1e6) && integer(box.right, 1, 1e6) && integer(box.bottom, 1, 1e6)
+      && (box.right as number) > (box.left as number) && (box.bottom as number) > (box.top as number);
+  });
+}
+
+/** Why a zone's geometry would be refused by the engine, or null when it is valid. */
+export function zoneGeometryIssue(source: Readonly<Record<string, unknown>>): string | null {
+  const kind = source.kind as DesignZoneSpec["kind"];
+  if (!NUMBERS[kind]) return "kind";
+  const allowed = new Set(["kind", "option", "processes", "photo", ...REQUIRED[kind], ...Object.keys(NUMBERS[kind]),
+    ...(kind === "area" ? ["avoid", "max_colors"] : []), ...(kind === "band" ? ["view"] : [])]);
+  const extra = Object.keys(source).find(key => !allowed.has(key));
+  if (extra) return extra;
+  const missing = REQUIRED[kind].find(key => source[key] === undefined);
+  if (missing) return missing;
+  for (const [key, range] of Object.entries(NUMBERS[kind])) if (source[key] !== undefined && !inRange(source[key], range)) return key;
+  if (source.view !== undefined && !VIEWS[kind].includes(String(source.view))) return "view";
+  if (kind === "band" && source.side !== "outer" && source.side !== "inner") return "side";
+  if (kind !== "area" && !integer(source.max_characters, 1, 40)) return "max_characters";
+  if (kind === "area" && source.max_colors !== undefined && !integer(source.max_colors, 1, 12)) return "max_colors";
+  if (kind === "area" && source.avoid !== undefined && !boxes(source.avoid)) return "avoid";
+  const processes = Array.isArray(source.processes) ? source.processes : [];
+  if (!processes.length || processes.length > (kind === "area" ? 7 : 2) || new Set(processes).size !== processes.length) return "processes";
+  return null;
+}
+
 /** Store zones from a template; anything malformed is dropped (that position falls back, never guesses). */
 export function designZones(value: unknown): readonly DesignZoneSpec[] {
   if (!Array.isArray(value)) return Object.freeze([]);
@@ -65,7 +116,7 @@ export function designZones(value: unknown): readonly DesignZoneSpec[] {
     const processes = Array.isArray(source.processes) ? source.processes.filter((p): p is string => typeof p === "string") : [];
     if ((kind !== "area" && kind !== "band" && kind !== "plate") || !option || !shot || !processes.length) continue;
     const allowed = kind === "area" ? AREA_PROCESSES : LETTERING_PROCESSES;
-    if (processes.some(p => !allowed.has(p))) continue;
+    if (processes.some(p => !allowed.has(p)) || zoneGeometryIssue(source) !== null) continue;
     const geometry: Record<string, string | number | readonly unknown[]> = {};
     let valid = true;
     for (const [key, raw] of Object.entries(source)) {

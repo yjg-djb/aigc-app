@@ -1,3 +1,4 @@
+import type { StoredZone } from "./designZones";
 export type MerchantStore = {
   id: string;
   name: string;
@@ -102,7 +103,7 @@ export type ProductTemplate = {
   base_model: string;
   fixed_attributes: ProductTemplateAttribute[];
   editable_attributes: ProductTemplateAttribute[];
-  manufacturing_rules: { allowed_processes:string[];required_materials:string[];forbidden_changes:string[];quality_checks:string[] };
+  manufacturing_rules: { allowed_processes:string[];required_materials:string[];forbidden_changes:string[];quality_checks:string[];design_zones?:StoredZone[] };
   status: "draft" | "active" | "archived";
   version: number;
 };
