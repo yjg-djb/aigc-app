@@ -1,0 +1,23 @@
+{
+  "sourceCommit": "17d74072f8370d7dc2d31e0e26979b6e13035d54",
+  "archive": "store-photos-images-20261018-v1.tar.gz",
+  "archiveSha256": "3dcefbd8599d62c390d18a1d3068c55861a4bceba8bcb2feaedf8b149dd02817",
+  "archiveBytes": 77477,
+  "inputsSha256": "08dd680e037e3b9c93ebb12677dacc73ff39ac2cf6a8a62e87e5a37670eb0ae0",
+  "unit": "ido-store-photos-images-17d74072f837",
+  "receipt": "/var/tmp/ido-store-photos-images-17d74072f837/receipt.json",
+  "api": {
+    "parentImage": "sha256:b8aec4ae4e5cf7b74c5d0e369e6936c7cdadbdaee1b989beb94df1336ce0aed4",
+    "changedServerFiles": 8,
+    "addedServerFiles": 1,
+    "sourceManifestSha256": "74805c57b2b5a71d5b34e1b9e72fe66a7a1ee145f3a2507fe3413c8893a606f6"
+  },
+  "agent": {
+    "parentImage": "sha256:08656fe13077471d475fbb31a518987682ed40c052b856173cc18c86b7ef3109",
+    "unchanged": true
+  },
+  "serverExecuted": false,
+  "servicesChanged": false,
+  "databaseWrites": 0,
+  "mobileBuilds": 0
+}

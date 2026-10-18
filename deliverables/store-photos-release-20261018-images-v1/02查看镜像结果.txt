@@ -1,0 +1,2 @@
+sudo -n systemctl show ido-store-photos-images-17d74072f837.service --no-pager --property=ActiveState,SubState,Result,ExecMainStatus
+sudo -n tail -n 8 /var/tmp/ido-store-photos-images-17d74072f837/progress.log
