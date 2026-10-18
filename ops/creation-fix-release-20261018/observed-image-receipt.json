@@ -1,0 +1,13 @@
+{
+  "evidence": "User supplied systemctl show and progress.log terminal screenshot 2026-10-18",
+  "unit": "ido-creation-fix-images-aa70dd364d9d",
+  "systemd": {"Result": "success", "ExecMainStatus": 0, "ActiveState": "inactive", "SubState": "dead"},
+  "status": "creation-fix-images-built-not-deployed",
+  "sourceCommit": "aa70dd364d9d20e9c0b526a8bd6dd933d8986a9f",
+  "agentImage": "sha256:c0314aa8f239e37f900d0458f6c6dee987a48695b4d0a3df8e0893f3a619fad6",
+  "agentParentImage": "sha256:08656fe13077471d475fbb31a518987682ed40c052b856173cc18c86b7ef3109",
+  "apiLiveImage": "sha256:b8aec4ae4e5cf7b74c5d0e369e6936c7cdadbdaee1b989beb94df1336ce0aed4",
+  "runtime": {"directory": "/srv/ido-mobile-candidate-v1/composition-20261018-v1", "manifestSha256": "d58e0706f277b38fdd5b170fb5283f5b30cd9d752444ac44a20263cc58162930", "templateSha256": "e6e3111cfb898c7a4e0b81d652f1ac57853c7c44c584f8a5482120c45d3d1fc7", "verifiedFiles": 100},
+  "agentProof": {"status": "creation-fix-agent-source-verified", "sourceCommit": "aa70dd364d9d20e9c0b526a8bd6dd933d8986a9f", "files": 3, "modulesLoaded": true, "motifWithinBudget": true, "fullFrameAsPanel": true, "photoUnchangedOutsideZone": true, "paidCalls": 0, "databaseWrites": 0},
+  "imagesBuilt": 1, "servicesChanged": false, "databaseWrites": 0, "mobileBuilds": 0, "paidCalls": 0
+}
