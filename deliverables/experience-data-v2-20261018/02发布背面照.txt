@@ -1,0 +1,2 @@
+# 只在 01 通过后执行一次。新增 18 条只读图片路由（不改已有图片和路由），失败自动恢复原配置。期望输出 status=back-views-verified。
+sudo -n python3 -I -B -c "import hashlib,sys;raw=open('/home/ecs-user/install-experience-back-views-v1.py','rb').read();assert hashlib.sha256(raw).hexdigest()=='4ff9caa396ddb64512feea3677cc3e74d66d3820cd17860fde78d6d2abc37514','STOP: upload changed';sys.argv=['install-experience-back-views-v1.py', 'install'];exec(compile(raw,'install-experience-back-views-v1.py','exec'),{'__name__':'__main__'})"

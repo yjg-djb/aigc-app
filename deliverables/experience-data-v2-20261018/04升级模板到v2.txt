@@ -1,0 +1,4 @@
+# 只在 02 成功、03 显示 state=plan-v1 后执行一次。
+# 先在事务里完整演练并回滚，再正式把 28 个模板升级为 v2（49 个设计区域 + 7 处首饰修正）；只写商品模板表，不改商品、价格、库存。
+# 期望输出 status=manufacturing-v2-applied；前后数据保存在 /var/backups/ido-experience-manufacturing-20261018-v2-apply-*/。
+sudo -n python3 -I -B -c "import hashlib,sys;raw=open('/home/ecs-user/update-experience-manufacturing-v2.py','rb').read();assert hashlib.sha256(raw).hexdigest()=='39b4f0807f34b018efbcd90ee209a502082031b62a56ac2cb3ddc85a0c942515','STOP: upload changed';sys.argv=['update-experience-manufacturing-v2.py', '--apply'];exec(compile(raw,'update-experience-manufacturing-v2.py','exec'),{'__name__':'__main__'})"

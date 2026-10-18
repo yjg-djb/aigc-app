@@ -1,0 +1,3 @@
+# 上传 update-experience-manufacturing-v2.py 到 /home/ecs-user/。
+# 只读检查：核对 30 个体验商品模板仍是 10-17 录入的原样（v1）；不写任何数据。期望输出 state=plan-v1。
+sudo -n python3 -I -B -c "import hashlib,sys;raw=open('/home/ecs-user/update-experience-manufacturing-v2.py','rb').read();assert hashlib.sha256(raw).hexdigest()=='39b4f0807f34b018efbcd90ee209a502082031b62a56ac2cb3ddc85a0c942515','STOP: upload changed';sys.argv=['update-experience-manufacturing-v2.py'];exec(compile(raw,'update-experience-manufacturing-v2.py','exec'),{'__name__':'__main__'})"

@@ -1,0 +1,20 @@
+{
+  "installer": {
+    "file": "install-experience-back-views-v1.py",
+    "sha256": "4ff9caa396ddb64512feea3677cc3e74d66d3820cd17860fde78d6d2abc37514",
+    "bytes": 6534370
+  },
+  "updater": {
+    "file": "update-experience-manufacturing-v2.py",
+    "sha256": "39b4f0807f34b018efbcd90ee209a502082031b62a56ac2cb3ddc85a0c942515",
+    "bytes": 136360
+  },
+  "order": [
+    "01背面照预检.txt",
+    "02发布背面照.txt",
+    "03模板只读检查.txt",
+    "04升级模板到v2.txt",
+    "05撤销（仅需要时）.txt"
+  ],
+  "deploymentExecuted": false
+}
