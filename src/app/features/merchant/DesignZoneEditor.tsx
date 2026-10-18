@@ -145,7 +145,7 @@ export function DesignZoneEditor({ category, options, allowedProcesses, photos, 
       <div className="flex flex-wrap gap-2" aria-label="设计区域位置">{options.map(item => {
         const zone = zones.find(other => other.option === item);
         return <button key={item} type="button" onClick={() => choose(item)} aria-pressed={item === option}
-          className={`rounded-[12px] px-3 py-2 text-left text-[11px] font-bold ring-1 ${item === option ? "bg-indigo-50 text-indigo-700 ring-indigo-300" : "bg-white text-slate-700 ring-slate-200"}`}>
+          className={`rounded-[12px] px-3 py-2 text-left text-[11px] font-bold ring-1 ${item === option ? "bg-indigo-50 text-indigo-700 ring-indigo-100" : "bg-white text-slate-700 ring-slate-200"}`}>
           {item}<span className={`block text-[10px] ${zone ? "text-emerald-600" : "text-amber-600"}`}>{zone ? `已设置 · ${KIND_LABEL[zone.kind]}` : "未设置 · 整图生成"}</span></button>;
       })}</div>}
     {option && <div className="space-y-3 rounded-[13px] bg-white p-3 ring-1 ring-slate-200">
@@ -182,7 +182,7 @@ export function DesignZoneEditor({ category, options, allowedProcesses, photos, 
           <button type="button" onClick={() => suggest(loaded, kind, draft.kind === "area" ? draft.view : "front")} className="flex h-9 items-center gap-1 rounded-[12px] bg-white px-3 text-slate-700 ring-1 ring-slate-200"><Wand2 size={13} />重新建议</button>
           <button type="button" onClick={() => setPreview(value => !value)} aria-pressed={preview} className="h-9 rounded-[12px] bg-white px-3 text-slate-700 ring-1 ring-slate-200">{preview ? "隐藏样例" : "显示样例"}</button>
           {draft.kind === "area" && <button type="button" onClick={() => setDraft({ ...draft, avoid: [...draft.avoid, { left: draft.x + draft.w + 10, top: draft.y, right: draft.x + draft.w + 10 + draft.w / 2, bottom: draft.y + draft.h / 2 }].slice(0, 12) })}
-            className="h-9 rounded-[12px] bg-white px-3 text-sky-700 ring-1 ring-sky-200">+ 避让区（口袋、拉链、缝线）</button>}
+            className="h-9 rounded-[12px] bg-white px-3 text-indigo-700 ring-1 ring-indigo-100">+ 避让区（口袋、拉链、缝线）</button>}
           {draft.kind === "area" && draft.avoid.length > 0 && <button type="button" onClick={() => setDraft({ ...draft, avoid: draft.avoid.slice(0, -1) })} className="h-9 rounded-[12px] bg-white px-3 text-slate-700 ring-1 ring-slate-200">撤销最后一个避让区</button>}
         </div>
         <DraftFields draft={draft} setDraft={setDraft} processes={processes} rulerCm={rulerCm} measure={measure} setCm={setCm} />
