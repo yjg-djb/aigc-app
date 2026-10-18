@@ -1,4 +1,5 @@
 import { lazy, Suspense } from "react";
+import { ProductGalleryField } from "../features/merchant/ProductGalleryField";
 import { Archive, ArrowLeft, Boxes, Factory, Image as ImageIcon, Loader2, Package, Pencil, Plus, Upload } from "lucide-react";
 import type { MarketApiProduct, MerchantProductListStatus } from "../features/catalog/types";
 import type { MerchantProductPolicySelection } from "../features/catalog/merchantProductPolicy";
@@ -27,6 +28,7 @@ export interface StoreProductConsoleContext {
   setCategory: (selection: { categoryId: string; categoryName: string }) => void; setPolicy: (selection: MerchantProductPolicySelection) => void;
   onCategoryAuthorityChange: (ready: boolean) => void; commerceRules: CommerceRuleForm; setCommerceRules: (rules: CommerceRuleForm) => void;
   commerceIssue: string | null; publishIssues: string[]; saveProduct: (status: ProductForm["status"]) => Promise<void>; uploadCover: (file?: File) => Promise<void>;
+  uploadGallery: (file?: File) => Promise<void>; setGallery: (gallery: string[]) => void; setCoverFromGallery: (url: string) => void;
   policySelection: MerchantProductPolicySelection; policyOptions: ReturnType<typeof useMerchantPolicyOptions>; variantProduct: MarketApiProduct | null;
 }
 
@@ -134,6 +136,7 @@ export function StoreProductConsoleView({ ctx }: { ctx: StoreProductConsoleConte
             <input type="file" accept="image/jpeg,image/png,image/webp" disabled={ctx.uploading} className="hidden" onChange={event => { void ctx.uploadCover(event.target.files?.[0]); event.currentTarget.value = ""; }} /></label>
           <p className="mt-2 text-[12px] text-slate-500">支持 JPG / PNG / WebP，最大 6 MB。</p>
           <Field label="或粘贴已有图片地址"><input className={input} value={form.coverUrl} onChange={event => ctx.updateForm("coverUrl", event.target.value)} placeholder="https://" /></Field>
+          <div className="mt-3"><ProductGalleryField gallery={form.gallery} coverUrl={form.coverUrl} uploading={ctx.uploading} onUpload={file => void ctx.uploadGallery(file)} onChange={ctx.setGallery} onSetCover={ctx.setCoverFromGallery} /></div>
         </section>
         <section className={card} aria-label="提交商品">
           <h2 className="mb-3 text-[16px] font-semibold text-slate-900">提交检查</h2>

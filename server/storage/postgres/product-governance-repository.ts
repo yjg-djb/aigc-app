@@ -107,6 +107,13 @@ async function assertProduct(tx:QueryExecutor,storeId:string,productId:string,lo
 export function createPostgresProductGovernanceRepository(database:Database, independentAccounts = false):ProductGovernanceRepository {
   return {
     ensurePrincipal(principal){return database.run(tx=>ensureActor(tx,principal));},
+    async isProductPhotoInUse(storeId,photoPath){
+      const row=first(await database.query<Row>(`select exists(select 1 from products p where p.store_id=$1::uuid and (right(coalesce(p.cover_url,''),length($2))=$2
+          or exists(select 1 from jsonb_array_elements_text(case when jsonb_typeof(p.gallery)='array' then p.gallery else '[]'::jsonb end) url where right(url,length($2))=$2)))
+        or exists(select 1 from product_templates t,jsonb_array_elements(case when jsonb_typeof(t.manufacturing_rules->'design_zones')='array' then t.manufacturing_rules->'design_zones' else '[]'::jsonb end) zone
+          where t.store_id=$1::uuid and right(coalesce(zone#>>'{photo,url}',''),length($2))=$2) as used`,[storeId,photoPath]));
+      return row?.used===true;
+    },
     async findActiveStore(accountId){const row=first(await database.query<Row>(`select id,owner_id,name from stores where ${storeAccountPredicate(independentAccounts,"stores.id","stores.owner_id","$1::uuid")} and status='active' limit 1`,[accountId]));return row?{id:String(row.id),owner_id:String(row.owner_id),name:String(row.name)}:null;},
     async findActiveProductCategory(categoryId){const row=first(await database.query<Row>("select id,name from product_categories where id=$1::uuid and status='active' and allows_products=true",[categoryId]));return row?{id:String(row.id),name:String(row.name)}:null;},
     async findMerchantProduct(storeId,productId){const row=first(await database.query<Row>("select * from products where id=$1::uuid and store_id=$2::uuid",[productId,storeId]));return row?product(row):null;},

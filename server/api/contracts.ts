@@ -29,6 +29,7 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"DELETE",path:"/api/account/deletion/:requestId",access:"user",successStatus:200,successShape:"AccountDeletionRequest" },
   { method:"POST",path:"/api/products",access:"merchant",successStatus:201,successShape:"Product" },
   { method:"POST",path:"/api/products/assets",access:"merchant",successStatus:201,successShape:"StoredAsset" },
+  { method:"GET",path:"/api/store-product-photos/:storeId/:photo",access:"public",successStatus:200,successShape:"Image bytes (content-addressed, immutable; only photos a store uses or uploaded in the last 24 h)" },
   { method:"POST",path:"/api/products/import/preflight",access:"merchant",successStatus:200,successShape:"CatalogTaskPreflight" },
   { method:"POST",path:"/api/products/import",access:"merchant",successStatus:202,successShape:"ProductImportTaskResult" },
   { method:"GET",path:"/api/merchant/store",access:"merchant",successStatus:200,successShape:"{ store: Store }" },

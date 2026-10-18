@@ -249,4 +249,17 @@ suite.sequential("product governance PostgreSQL contract",()=>{
     expect((await queue()).some(row=>row.id===created.id)).toBe(false);
   });
 
+  it("treats a platform photo as in use only when this store's product or design zone references it",async()=>{
+    const base="https://staging.fcztcx.com/mobile-candidate/app-api",photo=(n:string)=>`/api/store-product-photos/${storeId}/${n.repeat(64)}.png`;
+    const productIds=["ef600000-0000-4000-8000-000000000001","ef600000-0000-4000-8000-000000000002"];
+    await database.query("insert into products(id,store_id,name,category,base_price,cover_url,gallery,status) values($1::uuid,$2::uuid,'照片商品','配饰',10,$3,$4::jsonb,'draft')",
+      [productIds[0],storeId,base+photo("a"),JSON.stringify([base+photo("b"),"https://example.test/other.png"])]);
+    await database.query("insert into products(id,store_id,name,category,base_price,gallery,status) values($1::uuid,$2::uuid,'图库非数组','配饰',10,'{}'::jsonb,'draft')",[productIds[1],storeId]);
+    await database.query(`insert into product_templates(store_id,product_id,template_key,title,category,base_model,fixed_attributes,editable_attributes,manufacturing_rules,status)
+      values($1::uuid,$2::uuid,$3,'模板','配饰','原款','[]','[]',$4::jsonb,'draft')`,[storeId,productIds[0],`merchant-product:${productIds[0]}`,
+      JSON.stringify({allowed_processes:[],required_materials:[],forbidden_changes:[],quality_checks:[],design_zones:[{option:"背面",photo:{url:base+photo("c")}},{option:"x"}]})]);
+    for(const [name,used] of [["a",true],["b",true],["c",true],["d",false]] as const)expect(await repository.isProductPhotoInUse(storeId,photo(name)),name).toBe(used);
+    expect(await repository.isProductPhotoInUse(policyIds.foreignStore,photo("a"))).toBe(false);  // Another store's reference never counts.
+  });
+
 });

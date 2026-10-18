@@ -1,4 +1,5 @@
 import { lazy,Suspense,useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { GALLERY_LIMIT, ProductGalleryField } from "../features/merchant/ProductGalleryField";
 import {
   Archive,
   Boxes,
@@ -45,6 +46,7 @@ export type ProductForm = {
   status: "draft" | "pending_review";
   price: string;
   coverUrl: string;
+  gallery: string[];
   material: string;
   size: string;
   description: string;
@@ -65,6 +67,7 @@ const EMPTY_FORM: ProductForm = {
   status: "draft",
   price: "",
   coverUrl: "",
+  gallery: [],
   material: "",
   size: "",
   description: "",
@@ -83,6 +86,7 @@ function productToForm(product: MarketApiProduct): ProductForm {
     status: product.status === "pending_review" ? "pending_review" : "draft",
     price: String(product.base_price),
     coverUrl: product.cover_url || "",
+    gallery: [...(product.gallery || [])],
     material: String(product.metadata?.material || ""),
     size: String(product.metadata?.size || ""),
     description: product.description || "",
@@ -200,7 +204,8 @@ export function StoreProductManagerPage({ store, onBack, onChanged, layout = "pa
     resource_type: "product",
     description: form.description.trim() || `${form.name.trim()}，支持继续完善个性化定制。`,
     cover_url: form.coverUrl.trim(),
-    gallery: [],
+    // Kept as edited (previously always sent empty, which dropped the product's other photos on every save).
+    gallery: form.gallery.map(url => url.trim()).filter(Boolean).slice(0, GALLERY_LIMIT),
     base_price: Number(form.price || 0),
     currency: "CNY",
     customizable: form.customizable,
@@ -308,6 +313,26 @@ export function StoreProductManagerPage({ store, onBack, onChanged, layout = "pa
     }
   };
 
+  const uploadGallery = async (file?: File) => {
+    if (!file || uploading) return;
+    if (form.gallery.length >= GALLERY_LIMIT) { setNotice(`最多 ${GALLERY_LIMIT} 张照片`); return; }
+    setUploading(true);
+    setNotice("");
+    try {
+      const uploaded = await uploadProductImage(file);
+      setForm(current => current.gallery.includes(uploaded.url) ? current : { ...current, gallery: [...current.gallery, uploaded.url].slice(0, GALLERY_LIMIT) });
+      setNotice("照片已上传，保存商品后生效");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "图片上传失败");
+    } finally {
+      setUploading(false);
+    }
+  };
+  const setGallery = (gallery: string[]) => setForm(current => ({ ...current, gallery }));
+  // The chosen photo becomes the cover; the previous cover takes its place in the gallery.
+  const setCoverFromGallery = (url: string) => setForm(current => ({ ...current, coverUrl: url,
+    gallery: current.gallery.map(item => item === url ? current.coverUrl : item).filter(Boolean) }));
+
   const refreshAfterImport=useCallback(async()=>{if(!await loadOwnProducts({status:filter}))return false;try{await onChanged();return true;}catch{return false;}},[filter,loadOwnProducts,onChanged]);
 
   if (layout === "console") return <Suspense fallback={<p role="status" className="p-5 text-sm text-slate-500">正在加载商品管理…</p>}><StoreProductConsoleView ctx={{
@@ -317,7 +342,7 @@ export function StoreProductManagerPage({ store, onBack, onChanged, layout = "pa
     startNew, startEdit, startVariants, changeStatus, busy, uploading, notice, setNotice, editing, form, updateForm,
     setCategory: selection => setForm(current => ({ ...current, category: selection.categoryName, categoryId: selection.categoryId })),
     setPolicy: selection => setForm(current => ({ ...current, policyMode: selection.mode, brandId: selection.brandId, licenseId: selection.licenseId })),
-    onCategoryAuthorityChange: handleCategoryAuthorityChange, commerceRules, setCommerceRules, commerceIssue, publishIssues, saveProduct, uploadCover,
+    onCategoryAuthorityChange: handleCategoryAuthorityChange, commerceRules, setCommerceRules, commerceIssue, publishIssues, saveProduct, uploadCover, uploadGallery, setGallery, setCoverFromGallery,
     policySelection, policyOptions, variantProduct,
   }} /></Suspense>;
 
@@ -430,6 +455,7 @@ export function StoreProductManagerPage({ store, onBack, onChanged, layout = "pa
                 <input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading} className="hidden" onChange={event => { void uploadCover(event.target.files?.[0]); event.currentTarget.value = ""; }} />
               </label>
               <input value={form.coverUrl} onChange={event => updateForm("coverUrl", event.target.value)} placeholder="也可以粘贴已有图片 URL" className="mt-2 h-10 w-full rounded-[13px] bg-slate-50 px-3 text-[11px] outline-none ring-1 ring-slate-200" />
+              <div className="mt-3"><ProductGalleryField gallery={form.gallery} coverUrl={form.coverUrl} uploading={uploading} onUpload={file => void uploadGallery(file)} onChange={setGallery} onSetCover={setCoverFromGallery} /></div>
             </section>
 
             <section className="rounded-[22px] bg-white p-4 shadow-sm ring-1 ring-slate-100">

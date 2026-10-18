@@ -89,6 +89,8 @@ export interface ProductVariantGenerationResult {
 export interface ProductGovernanceRepository {
   ensurePrincipal(principal: IdentityPrincipal): Promise<void>;
   findActiveStore(accountId: string): Promise<{ readonly id:string;readonly owner_id:string;readonly name:string }|null>;
+  /** Whether the store uses a platform-hosted photo (URL ending in photoPath) as a cover, in a gallery or in a design zone. */
+  isProductPhotoInUse(storeId: string,photoPath: string): Promise<boolean>;
   findActiveProductCategory(categoryId:string):Promise<{readonly id:string;readonly name:string}|null>;
   findMerchantProduct(storeId: string,productId: string): Promise<MerchantProduct|null>;
   listMerchantProducts(actorId: string,storeId: string,query: MerchantProductListQuery): Promise<MerchantProductPage>;

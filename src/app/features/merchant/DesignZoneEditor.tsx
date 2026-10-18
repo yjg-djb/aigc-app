@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactElement } from "react";
-import { Crop, Loader2, Trash2, Wand2 } from "lucide-react";
+import { Crop, Loader2, Trash2, Upload, Wand2 } from "lucide-react";
 import {
   bandPath, defaultKind, draftIssue, fromStored, scaleSilhouette, silhouette, suggestZone, toStored, zoneProcesses,
   type AreaDraft, type StoredZone, type ZoneBox, type ZoneDraft, type ZoneKind,
 } from "./designZones";
 import { readZonePhoto, type LoadedZonePhoto } from "./zonePhoto";
+import { uploadProductImage } from "../catalog/api";
 
 type Point = { x: number; y: number };
 type Drag = { target: string; start: Point; draft: ZoneDraft; ruler: [Point, Point] };
@@ -31,6 +32,8 @@ export function DesignZoneEditor({ category, options, allowedProcesses, photos, 
   const [rulerCm, setRulerCm] = useState("");
   const [preview, setPreview] = useState(true);
   const [notice, setNotice] = useState("");
+  const [uploaded, setUploaded] = useState<readonly string[]>([]);
+  const choices = [...new Set([...photos, ...uploaded])];
   const drag = useRef<Drag | null>(null);
   const svg = useRef<SVGSVGElement | null>(null);
   const stored = zones.find(zone => zone.option === option);
@@ -64,6 +67,19 @@ export function DesignZoneEditor({ category, options, allowedProcesses, photos, 
       } else suggest(photo, kind, /背/u.test(url) ? "back" : "front");
     } catch (error) { setLoaded(null); setNotice(error instanceof Error ? error.message : "照片读取失败"); }
     finally { setLoading(false); }
+  };
+
+  // A photo for this position (typically the back) uploaded here: hosted by the platform, then pinned by its served bytes.
+  const upload = async (file?: File) => {
+    if (!file || loading) return;
+    setLoading(true); setNotice("");
+    try {
+      const stored = await uploadProductImage(file);
+      setUploaded(current => current.includes(stored.url) ? current : [...current, stored.url]);
+      setLoading(false);
+      await load(stored.url);
+      setNotice("照片已上传。区域随商品模板保存后，这张照片会一直可用");
+    } catch (error) { setNotice(error instanceof Error ? error.message : "照片上传失败"); setLoading(false); }
   };
 
   const choose = (next: string) => {
@@ -151,10 +167,15 @@ export function DesignZoneEditor({ category, options, allowedProcesses, photos, 
     {option && <div className="space-y-3 rounded-[13px] bg-white p-3 ring-1 ring-slate-200">
       <div className="grid gap-2 sm:grid-cols-2">
         <label className="space-y-1 text-[10px] font-bold text-slate-500">照片<select value={photoUrl} onChange={event => event.target.value && void load(event.target.value)} className={field} aria-label="区域照片">
-          <option value="">选择这个位置所在的商品照片</option>{photos.map((url, index) => <option key={url} value={url}>{/背/u.test(url) || /-back\./u.test(url) ? "背面照" : `照片 ${index + 1}`} · {url.split("/").at(-1)}</option>)}</select></label>
+          <option value="">选择这个位置所在的商品照片</option>{choices.map((url, index) => <option key={url} value={url}>{/背/u.test(url) || /-back\./u.test(url) ? "背面照" : `照片 ${index + 1}`} · {url.split("/").at(-1)}</option>)}</select></label>
         <label className="space-y-1 text-[10px] font-bold text-slate-500">区域类型<select value={kind} onChange={event => changeKind(event.target.value as ZoneKind)} className={field} aria-label="区域类型">
           {(Object.keys(KIND_LABEL) as ZoneKind[]).map(item => <option key={item} value={item}>{KIND_LABEL[item]}</option>)}</select></label>
       </div>
+      <label className={`flex h-9 w-fit items-center gap-1 rounded-[12px] px-3 text-[10px] font-bold ring-1 ring-slate-200 ${loading ? "bg-slate-100 text-slate-400" : "cursor-pointer bg-white text-slate-700"}`}>
+        <Upload size={13} aria-hidden="true" />上传这个位置的照片（例如背面照）
+        <input type="file" accept="image/jpeg,image/png,image/webp" disabled={loading} className="hidden" aria-label="上传区域照片"
+          onChange={event => { void upload(event.target.files?.[0]); event.currentTarget.value = ""; }} />
+      </label>
       {!processes.length && <p className="text-[10px] font-bold text-amber-700">这件商品的可用工艺里没有能放进{KIND_LABEL[kind]}的工艺（{kind === "area" ? "印花、刺绣、热转印或反光贴膜" : "激光刻字"}）。</p>}
       {loading && <p role="status" className="flex items-center gap-2 text-[10px] font-bold text-slate-400"><Loader2 size={13} className="animate-spin" />正在读取照片并识别商品轮廓</p>}
       {loaded && draft && <>
