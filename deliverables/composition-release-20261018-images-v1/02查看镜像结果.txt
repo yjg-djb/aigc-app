@@ -1,0 +1,2 @@
+sudo -n systemctl show ido-composition-images-be287b5ebc3c.service --no-pager --property=ActiveState,SubState,Result,ExecMainStatus
+sudo -n tail -n 8 /var/tmp/ido-composition-images-be287b5ebc3c/progress.log

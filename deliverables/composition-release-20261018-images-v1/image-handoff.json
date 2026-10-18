@@ -1,0 +1,35 @@
+{
+  "sourceCommit": "be287b5ebc3cb6f32a39d543696b9330679c9f4c",
+  "archive": "composition-images-20261018-v1.tar.gz",
+  "archiveSha256": "0aefae33f6459bd351087880dbe1b9a5cc64a4d51cb6cf040ffdae23e3b61dad",
+  "archiveBytes": 114189,
+  "inputsSha256": "c84277ce70931fd12b6bcb4cc79f5c146d027b46d4f8ad536544875aa743cd3c",
+  "unit": "ido-composition-images-be287b5ebc3c",
+  "receipt": "/var/tmp/ido-composition-images-be287b5ebc3c/receipt.json",
+  "api": {
+    "parentImage": "sha256:29140edc215c535f2a15320700c4fe6f29196d223c8a4166bafd0ed48a3bdb0b",
+    "changedServerFiles": 7,
+    "addedServerFiles": 1,
+    "sourceManifestSha256": "d7b0c4ecbb9c1423a810682ffcfef3dc9342fba8494aca5388dc86ab1d25a422"
+  },
+  "agent": {
+    "parentImage": "sha256:ba9864869e301d3b1cc14641df792b4792f806ede6f7f6846564b3712e632b71",
+    "files": [
+      "app/agents/image.py",
+      "app/agents/image_composition.py",
+      "app/composition/__init__.py",
+      "app/composition/finish.py",
+      "app/composition/render.py",
+      "app/composition/zones.py",
+      "app/schemas/composition.py",
+      "app/schemas/image_generation.py",
+      "app/schemas/production.py",
+      "app/tasks/dependencies.py",
+      "app/workflows/creative_workflow.py"
+    ]
+  },
+  "serverExecuted": false,
+  "servicesChanged": false,
+  "databaseWrites": 0,
+  "mobileBuilds": 0
+}
