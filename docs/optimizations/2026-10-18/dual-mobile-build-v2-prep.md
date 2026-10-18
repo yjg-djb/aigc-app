@@ -12,3 +12,11 @@
 check-mobile-checkout-readiness（passed，commerce-checkout-v2，只读）、verify-display-images（display-images-ready 30/30）、check-mobile-guardrails、staging build binding、apps/mobile check-config、移动端 typecheck、APP 测试 1360/1360、APP 脚本测试（提交树）941/941、launcher 回归 5/5、两端 launcher --check。
 
 工作区中 Codex 未提交的微信支付服务端改动会让工作区内的一个脚本测试失败；按提交树运行全部通过，构建只用提交树。
+
+## 构建结果（2026-10-18）
+| 平台 | EAS 构建 ID | 版本 | 结果 | 产物 |
+| --- | --- | --- | --- | --- |
+| iOS | 35a8d8d2-ac96-4667-9269-bed45181c74b | buildNumber 24 | FINISHED | https://expo.dev/artifacts/eas/w9ZpxCXkTq4ZgwkLASriEyoGmcQrH-flkUb8oF_MONY.ipa |
+| 安卓 | fae5a5ad-4e67-41d0-ac37-a6369df787d5 | versionCode 16 | FINISHED | https://expo.dev/artifacts/eas/aw_8hpJ315djt20LwsUzNolheWli4K4qTIZUSSWdX8A.apk |
+
+每个平台一个任务，无重试。"Failed to upload fingerprint … EAS_CANDIDATE_UPLOAD_TYPE_DENIED"为上传保护按设计拒绝可选指纹附件，与 10-15 相同。尚未真机验收。
