@@ -1,0 +1,21 @@
+{
+  "controllerCommit": "081286938fd6667df44829ac43f13a9de6602a78",
+  "libraryCommit": "3352139575385f649475a9d8ebe494bf39fb04c1",
+  "archiveSha256": "ffe4787d760d32f17e44c307a3901d83afd61e21647459fbebc2c207742e3eaa",
+  "archiveBytes": 524265,
+  "scriptSha256": "161a6c8a17a6c408375c067e84a122351333d3cf423e5dba08a403c73286547a",
+  "runtimeManifestSha256": "720b790dd72780b526ba57f5f0db95c7b689756d22de50ee66916a57974fde20",
+  "runtimeTemplateSha256": "b3ddfc117ca7c2648d73cfcc290feda8565f86b949438a228e6208ec2f2cbc12",
+  "servedWebManifestSha256": "1bf10ce0fb8f23af07751eb24513c149b3d7c633f29eb472d48c8af6f06687d1",
+  "image": "sha256:418cef803d5f207c1da3f43ca62081379a3b03e5224d6d280b7da63060b2f9e1",
+  "agentImage": "sha256:c0314aa8f239e37f900d0458f6c6dee987a48695b4d0a3df8e0893f3a619fad6",
+  "webSourceCommit": "75bd8b5363382931c40561eaeac2661654f26ac7",
+  "units": {
+    "preflight-photos-fix": "ido-photos-fix-switch-preflight-081286938fd6",
+    "switch-photos-fix-service": "ido-photos-fix-switch-081286938fd6"
+  },
+  "servicesChanged": false,
+  "remoteExecutionPending": true,
+  "mobileBuilds": 0,
+  "paymentTested": false
+}

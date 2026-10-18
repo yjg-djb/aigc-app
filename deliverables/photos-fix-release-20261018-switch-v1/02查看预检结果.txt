@@ -1,0 +1,2 @@
+sudo -n systemctl show ido-photos-fix-switch-preflight-081286938fd6.service --no-pager --property=ActiveState,SubState,Result,ExecMainStatus
+sudo -n tail -n 20 /var/lib/ido-ai-deployment-34bcd68236c945dcaa6c181b1d505867/ido-photos-fix-switch-preflight-081286938fd6/progress.log
