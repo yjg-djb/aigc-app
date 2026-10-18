@@ -1,0 +1,10 @@
+{
+  "evidence": "User supplied terminal screenshots 2026-10-18; external anonymous probes from the workstation",
+  "backViews": {"preflight": "preflight-passed", "install": "back-views-verified", "files": 18, "catalogRowsChanged": 0,
+    "configBeforeSha256": "d810cc68fd579c1e8ed77f7d5f5629b8c0681c3e6650d4974023e46cc7500720", "configAfterSha256": "e30cb176ad4c35a3b0ac6d6a4437d3c9c9d30c4ad6948abcb581077fd46ae9b9",
+    "externalProbe": "ski-01-back, tshirt-05-back, necklace-05-pendant-back served image/jpeg with the committed bytes"},
+  "templates": {"inspect": "plan-v1", "apply": "manufacturing-v2-applied", "rehearsedRollback": true, "templatesChanged": 28, "designZones": 49,
+    "planV2Sha256": "ecc34195f6baf2c22fc9dd0bec36129a82ef249ba3d15c76b2d01bad61f864e5", "profilesChanged": 0, "productsChanged": 0, "pricesChanged": 0, "stockChanged": 0,
+    "externalProbe": "product detail: NECKLACE-03 plating only (原色银/18K 金色/玫瑰金色); RING-03 刻字位置 内侧 only; BRACELET-04 刻字位置 金属扣条; TSHIRT-01 unchanged"},
+  "notVerified": ["store console zone view after login", "paid composition generation", "real-device APP acceptance"]
+}
