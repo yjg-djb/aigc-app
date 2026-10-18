@@ -1,0 +1,22 @@
+{
+  "sourceCommit": "aa70dd364d9d20e9c0b526a8bd6dd933d8986a9f",
+  "archive": "creation-fix-images-20261018-v1.tar.gz",
+  "archiveSha256": "0dd77da82c2335422bf83e8dc99522ca3296541df7cde6008b8c8fb56eaa4a16",
+  "archiveBytes": 21519,
+  "inputsSha256": "a39ce2e01b56bfb77de707e4ec4931b3f3e59af42eec16847c630681044aacce",
+  "unit": "ido-creation-fix-images-aa70dd364d9d",
+  "receipt": "/var/tmp/ido-creation-fix-images-aa70dd364d9d/receipt.json",
+  "agent": {
+    "parentImage": "sha256:08656fe13077471d475fbb31a518987682ed40c052b856173cc18c86b7ef3109",
+    "files": [
+      "app/agents/image.py",
+      "app/agents/image_composition.py",
+      "app/composition/finish.py"
+    ]
+  },
+  "api": "not built here (switch uses the store-photos API image)",
+  "serverExecuted": false,
+  "servicesChanged": false,
+  "databaseWrites": 0,
+  "mobileBuilds": 0
+}
