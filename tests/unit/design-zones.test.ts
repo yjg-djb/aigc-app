@@ -69,6 +69,15 @@ describe("composition decision", () => {
     expect(command.artwork.prompt).toContain("不要画衣服");
   });
 
+  it("asks for the look the process can make: flat for embroidery, the requested style for a print", () => {
+    const prompt = (process: string) => (decide({ designElements: ["图案：大猩猩脸部正面大图，写实高清"], style: "写实" },
+      { "定制·图案位置": "后背", "定制·工艺": process }) as { command: { artwork: { prompt: string } } }).command.artwork.prompt;
+    expect(prompt("数码直喷")).toContain("可以写实");
+    expect(prompt("数码直喷")).not.toMatch(/扁平|平面图案|没有阴影、边框和渐变/u);  // A realistic print was impossible before.
+    expect(prompt("电脑刺绣")).toContain("最多 6 种颜色");
+    for (const process of ["数码直喷", "电脑刺绣"]) expect(prompt(process)).toContain("背景是纯白色，背景上没有投影、边框或任何场景");
+  });
+
   it("uses a dark background for light inks, and the position the brief names without a choice", () => {
     const decision = decide({ designElements: ["图案：白色五角星"], colors: ["白色"] }, {}, "在后背印白色五角星");
     expect(decision).toMatchObject({ command: { zone: { option: "后背" }, artwork: { background: "black" }, process: "数码直喷" } });

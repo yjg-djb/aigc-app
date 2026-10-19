@@ -233,9 +233,13 @@ export function chooseComposition(input: {
   const colors = strings(input.brief.colors), style = typeof input.brief.style === "string" ? input.brief.style.trim() : "";
   const light = LIGHT_INK.test(`${colors.join(" ")} ${motif}`);
   const size = motif!.match(/(\d+(?:\.\d+)?)\s*(?:厘米|cm|CM)/u);
-  const prompt = `只画一个独立的平面图案，不要画衣服、商品、模特或任何场景：${motif}。` +
-    (colors.length ? `配色：${colors.join("、")}。` : "") + (style ? `风格：${style}。` : "") +
-    `扁平矢量插画风格，图案完整居中、四周留白，纯${light ? "黑" : "白"}色背景，没有阴影、边框和渐变。`;
+  // Style follows the process: embroidery needs clean flat colour areas; a print keeps the requested look
+  // (a realistic face stays realistic). Only the plain, frame-free background is fixed, for keying.
+  const look = process === "电脑刺绣" ? "适合电脑刺绣的简洁平面图案：色块清晰、轮廓干净、最多 6 种颜色，没有细小渐变和投影。"
+    : "图案本身细节清晰完整，按要求的风格呈现（可以写实）。";
+  const prompt = `只画一个独立的图案，不要画衣服、商品、模特或任何场景：${motif}。` +
+    (colors.length ? `配色：${colors.join("、")}。` : "") + (style ? `风格：${style}。` : "") + look +
+    `图案完整居中、四周留白，背景是纯${light ? "黑" : "白"}色，背景上没有投影、边框或任何场景。`;
   return { command: Object.freeze({ ...base, artwork: { prompt: prompt.slice(0, 2000), negative_prompt: ARTWORK_NEGATIVE,
     background: light ? "black" as const : "white" as const, ...(size ? { width_cm: Math.min(60, Number(size[1])) } : {}) } }) };
 }
