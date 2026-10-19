@@ -69,7 +69,7 @@ class FakeDocker:
         raise AssertionError(args)
 
 
-class CreationReview2ImageTests(unittest.TestCase):
+class CreationReview3ImageTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.files, cls.api_scope, cls.agent_scope = P.assemble(COMMIT)
@@ -101,6 +101,14 @@ class CreationReview2ImageTests(unittest.TestCase):
         docker = self.files['agent/Dockerfile'].decode()
         # The parent check runs before any engine file is replaced.
         self.assertLess(docker.index('verify-creation-review3-agent.py parent'), docker.index('COPY --chown=1000:1000 payload/app/'))
+
+    def test_runtime_pins_are_the_live_creation_review_runtime(self):
+        # The live runtime is exactly what the previous switch derived and the user observed live (2026-10-19).
+        live = load('review_derive', '../creation-review-release-20261019/derive-runtime.py')
+        observed = json.loads((ROOT / 'ops/creation-review-release-20261019/observed-switch-live.json').read_text(encoding='utf-8'))['runtime']
+        self.assertEqual(B.BEFORE.as_posix(), live.AFTER)
+        self.assertEqual((live.AFTER, B.RUNTIME_MANIFEST, B.RUNTIME_TEMPLATE), (observed['directory'], observed['manifestSha256'], observed['templateSha256']))
+        self.assertEqual((B.API_PARENT, B.AGENT_PARENT), (live.IMAGE, live.AGENT_IMAGE))
 
     def test_builds_engine_then_api_and_writes_a_receipt_without_touching_services(self):
         docker = FakeDocker(self.inputs)

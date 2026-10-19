@@ -13,7 +13,7 @@ API_PARENT = 'sha256:b4a1b4c26643c160d15b0e749a5b0f70f6ec564403fafcf1ec874519cb0
 API_PARENT_SOURCE = '7dab0df3078dc8a586ed74ad4c9cef6a3799471b0a644dbc428378d6ef3656b3'
 AGENT_PARENT = 'sha256:6d45cb63d6735a18530e87d0664a6fddce1289f6a66852080a542772b2b349ba'
 DEPLOYMENT = '34bcd68236c945dcaa6c181b1d505867'
-BEFORE = Path('/srv/ido-mobile-candidate-v1/creation-review-30261019-v1')
+BEFORE = Path('/srv/ido-mobile-candidate-v1/creation-review-20261019-v1')
 RUNTIME_MANIFEST = '46fc24236ba3c175acf49d3158e9a3ef0e13b5a93d24b6783267baeb5e879cce'
 RUNTIME_TEMPLATE = '31cc5947d5f72f36a7eae600f7d2f833ade7e1cba7ff97df8990da6df4fbd087'
 BOOTSTRAP = dict(moduleGraph=True, httpStartup=True, gracefulShutdown=True, profile='isolated-development', externalNetwork=False, database=False, payment=False)
