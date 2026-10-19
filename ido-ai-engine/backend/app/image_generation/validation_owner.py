@@ -10,12 +10,16 @@ from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass
 from hashlib import sha256
 from threading import Lock
+from typing import TypeVar
 
 from app.image_generation.validation import (
     IMAGE_VALIDATION_POLICY,
     MAX_IMAGE_PIXELS,
+    card_thumbnail,
     decoded_dimensions,
 )
+
+T = TypeVar("T")
 
 MAX_VALIDATION_BYTES = 7_000_000
 MAX_VALIDATION_CHUNKS = 4096
@@ -105,26 +109,30 @@ class ImageValidationOwner:
         if loop is not None and not loop.is_closed():
             loop.call_soon_threadsafe(self._notify_idle)
 
-    def _decode(self, data: bytes, content_type: str) -> tuple[int, int]:
+    def _leased(self, job: Callable[[bytes, str], T], data: bytes, content_type: str) -> T:
+        # The lease is released by the decoder thread itself, after the work really ended.
         try:
-            width, height = self._decoder(data, content_type)
-            if (
-                type(width) is not int
-                or type(height) is not int
-                or width < 1
-                or height < 1
-                or width * height > MAX_IMAGE_PIXELS
-            ):
-                raise ValueError("invalid decoded dimensions")
-            return width, height
+            return job(data, content_type)
         finally:
             self._release()
 
+    def _decode(self, data: bytes, content_type: str) -> tuple[int, int]:
+        width, height = self._decoder(data, content_type)
+        if (
+            type(width) is not int
+            or type(height) is not int
+            or width < 1
+            or height < 1
+            or width * height > MAX_IMAGE_PIXELS
+        ):
+            raise ValueError("invalid decoded dimensions")
+        return width, height
+
     async def _await_decode(
         self,
-        future: Future[tuple[int, int]],
+        future: Future[T],
         wait_disconnected: Callable[[], Awaitable[None]],
-    ) -> tuple[int, int]:
+    ) -> T:
         original = asyncio.wrap_future(future)
         # Observe late exceptions after timeout/cancellation without cancelling
         # the real decoder or prematurely releasing its thread-owned lease.
@@ -159,6 +167,53 @@ class ImageValidationOwner:
         disconnected: Callable[[], Awaitable[bool]],
         wait_disconnected: Callable[[], Awaitable[None]],
     ) -> ValidatedImage:
+        digest, (width, height) = await self._run(
+            stream,
+            self._decode,
+            content_type=content_type,
+            byte_length=byte_length,
+            expected_sha256=expected_sha256,
+            disconnected=disconnected,
+            wait_disconnected=wait_disconnected,
+        )
+        return ValidatedImage(digest, byte_length, content_type, width, height)
+
+    async def thumbnail(
+        self,
+        stream: AsyncIterator[bytes],
+        *,
+        content_type: str,
+        byte_length: int,
+        expected_sha256: str,
+        edge: int,
+        disconnected: Callable[[], Awaitable[bool]],
+        wait_disconnected: Callable[[], Awaitable[None]],
+    ) -> tuple[bytes, int, int]:
+        def job(data: bytes, mime: str) -> tuple[bytes, int, int]:
+            return card_thumbnail(data, mime, edge)
+
+        _digest, result = await self._run(
+            stream,
+            job,
+            content_type=content_type,
+            byte_length=byte_length,
+            expected_sha256=expected_sha256,
+            disconnected=disconnected,
+            wait_disconnected=wait_disconnected,
+        )
+        return result
+
+    async def _run(
+        self,
+        stream: AsyncIterator[bytes],
+        work: Callable[[bytes, str], T],
+        *,
+        content_type: str,
+        byte_length: int,
+        expected_sha256: str,
+        disconnected: Callable[[], Awaitable[bool]],
+        wait_disconnected: Callable[[], Awaitable[None]],
+    ) -> tuple[str, T]:
         self._acquire()
         submitted = False
         try:
@@ -190,15 +245,15 @@ class ImageValidationOwner:
             with self._lock:
                 if self._stopping:
                     raise ImageValidationFailure("IMAGE_VALIDATION_STOPPING", 503)
-                future = self._executor.submit(self._decode, captured, content_type)
+                future = self._executor.submit(self._leased, work, captured, content_type)
                 submitted = True
             try:
-                width, height = await self._await_decode(future, wait_disconnected)
+                result = await self._await_decode(future, wait_disconnected)
             except ValueError as exc:
                 raise ImageValidationFailure("IMAGE_VALIDATION_CONTENT_INVALID", 422) from exc
             if await disconnected():
                 raise ImageValidationDisconnected()
-            return ValidatedImage(digest, byte_length, content_type, width, height)
+            return digest, result
         finally:
             if not submitted:
                 self._release()
