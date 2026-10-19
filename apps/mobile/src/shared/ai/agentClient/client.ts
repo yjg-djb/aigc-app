@@ -5,6 +5,7 @@ import { decodeDisplaySource, decodeHistory, decodeHistoryQuery, decodeModels, d
 import { array, boolean, choice, integer, invalid, nullable, record, timestamp, uuid } from "./validation.ts";
 import { decodeTryOnSourceItem, decodeTryOnSourcePage, tryOnSources, type TryOnSource, type TryOnSourceItem } from "./tryOn.ts";
 import { createPersonalPhotoClient } from "./personPhotos.ts";
+import { decodeProgress } from "./progress.ts";
 
 const root = "/api/ai/agent-tasks";
 /** Account ownership comes from the authenticated server, never from parsing a token. */
@@ -91,6 +92,10 @@ export function createAgentAppClient(options: {
       return request(`${root}/${command.agent}`, data => receipt(data, command), signal, { body: command.body, key: command.body.idempotencyKey, status: 202 });
     },
     get,
+    /** Which model step a running task is on; shown in the canvas status line only. */
+    progress(value: TaskReference, signal?: AbortSignal) {
+      const ref = reference(value); return request(`${root}/${ref.id}/progress`, data => decodeProgress(data, ref.id), signal);
+    },
     displaySource(value: TaskReference, signal?: AbortSignal) {
       const ref = reference(value);
       if (ref.agent !== "display") return invalid();

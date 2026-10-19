@@ -6,3 +6,4 @@ export { decodeReference, taskReference, visibleTaskAssets } from "./decoder.ts"
 export { AgentAppClientError } from "./validation.ts";
 export { isAgentPrivateImagePath } from "./images.ts";
 export type * from "./types.ts";
+export type { AgentProgressStage, AgentTaskProgress } from "./progress.ts";

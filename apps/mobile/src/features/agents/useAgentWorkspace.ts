@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx";
 import { createSessionBoundIdempotencyKey } from "../../platform/network/idempotencyKey.ts";
 import { connectAgentAppClient, commandReference, prepareConfirmation, prepareCreative, prepareDisplay, prepareTryOn, taskReference,
-  type AgentDraft, type AgentKind, type AgentTask, type AgentTerms, type ConfirmedDesign, type CreateCommand, type SystemModel, type TaskReference, type TryOnItem } from "../../shared/ai/agentClient/index.ts";
+  type AgentDraft, type AgentKind, type AgentTask, type AgentTaskProgress, type AgentTerms, type ConfirmedDesign, type CreateCommand, type SystemModel, type TaskReference, type TryOnItem } from "../../shared/ai/agentClient/index.ts";
 import { agentWorkspaceCopy as copy } from "../../shared/messages/agentWorkspace.ts";
 
 export type AgentWorkspaceClient = Awaited<ReturnType<typeof connectAgentAppClient>>;
@@ -14,9 +14,11 @@ type State = {
   drafts: readonly AgentDraft[]; draftsAfter: string | null; models: readonly SystemModel[]; modelsAfter: string | null;
   task: AgentTask | null; draft: AgentDraft | null; confirmed: ConfirmedDesign | null;
   submissionUnconfirmed: boolean;
+  /** Canvas only: the running creative task's model step, for the status line. Never authoritative. */
+  progress: AgentTaskProgress | null;
 };
 const initial = (): State => ({ scopeKey: "", owner: null, eventVersion: 0, loading: true, busy: false, error: null, client: null, terms: null,
-  history: [], historyAfter: null, drafts: [], draftsAfter: null, models: [], modelsAfter: null, task: null, draft: null, confirmed: null, submissionUnconfirmed: false });
+  history: [], historyAfter: null, drafts: [], draftsAfter: null, models: [], modelsAfter: null, task: null, draft: null, confirmed: null, submissionUnconfirmed: false, progress: null });
 type Lease = { client: AgentWorkspaceClient | null; active: boolean; busy: boolean; observation: object; eventVersion: number; fence(): void };
 export function agentWorkspaceError(error: unknown, operation: "read" | "write" = "write"): string {
   const raw = error && typeof error === "object" ? error as { code?: unknown; kind?: unknown } : {};
@@ -171,9 +173,19 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
   }
   const readTask = useCallback(() => run(async (client, owner) => {
     if (!selected.current) return;
-    const task = await client.get(selected.current); owner.fence();
+    const reference = selected.current;
+    const task = await client.get(reference); owner.fence();
     if (canvas) { canvasCommand.current = null; uncertainCanvasSubmissions.current.delete(task.id); }
-    update(owner, { task, submissionUnconfirmed: false });
+    // The step label is optional: when the progress view cannot be read the status line keeps the generic text.
+    let progress: AgentTaskProgress | null = null;
+    if (canvas && task.agent === "creative" && task.state === "processing") {
+      try { progress = await client.progress(reference); owner.fence(); }
+      catch (error) {
+        owner.fence();
+        console.warn("agent_progress_unavailable", { code: error && typeof error === "object" && "code" in error ? String(error.code) : "unknown" });
+      }
+    }
+    update(owner, { task, submissionUnconfirmed: false, progress });
   }), [run, canvas, update]);
   const [pollTick, setPollTick] = useState(0);
   const shouldPoll = !!(canvas ? canvasPending(state.task) : pending(state.task));

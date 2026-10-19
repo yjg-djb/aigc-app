@@ -170,7 +170,7 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
   const [readyImage, setReadyImage] = useState<string>();
   const imagePending = !result.error && (result.loading || !!result.preview && readyImage !== result.preview.dataUri);
   const canvasBusy = screenActive && (localPreview ? generating : waitingForGeneration || saveState === "saving" || imagePending);
-  const progressLabel = saveState === "saving" ? aiCopy.savingDesign : imagePending && !waitingForGeneration ? experience.imagePreparing : creationProgressLabel(designer, live.task, live.error);
+  const progressLabel = saveState === "saving" ? aiCopy.savingDesign : imagePending && !waitingForGeneration ? experience.imagePreparing : creationProgressLabel(designer, live.task, live.error, live.progress);
   const heroHeight = layoutPolicy.createHeroHeight;
   const [restCanvas, setRestCanvas] = useState({ width: viewport.width - 16, height: heroHeight });
   const [availableHeight, setAvailableHeight] = useState(viewport.height);
@@ -312,7 +312,7 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
           {visiblePreview ? <CanvasImage busy={canvasBusy} onReady={() => setReadyImage(visiblePreview.dataUri)} onError={result.preview ? result.onImageError : retained.onImageError} accessibilityLabel={aiCopy.design} source={{ uri: visiblePreview.dataUri }} />
             : localPreview ? <CanvasImage busy={canvasBusy} accessibilityLabel={selectedTemplate.title} source={appliedImage ?? views.source} />
             : views.source && typeof views.source === "object" && "uri" in views.source && views.source.uri
-              ? <RemoteImage busy={canvasBusy} canvas uri={views.source.uri} label={selectedTemplate.title} style={StyleSheet.absoluteFill} />
+              ? <RemoteImage busy={canvasBusy} canvas usage="display" uri={views.source.uri} label={selectedTemplate.title} style={StyleSheet.absoluteFill} />
               : <Pressable accessibilityRole="button" onPress={() => setTemplatePickerOpen(true)} style={[StyleSheet.absoluteFill, { alignItems: "center", justifyContent: "center", padding: spacing.lg }]}><Text style={{ ...typography.body, color: colors.muted }}>{selectedTemplate.productId ? selectedTemplate.title : shopTemplates.loading ? shopTemplateCopy.loading : shopTemplates.error ?? shopTemplateCopy.selectFirst}</Text></Pressable>}
           {templateReady ? <CreateViewSwipe width={viewport.width} disabled={canvasBusy || keyboardVisible || toolsExpanded} count={appliedImage ? 1 : views.count} index={views.index} onStep={stepView} /> : null}
           <CanvasProgress active={canvasBusy} label={localPreview ? stageLabel : progressLabel} />
@@ -359,7 +359,7 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
           quotedItem={quotedItem}
           referenceName={referenceName}
           generating={localPreview ? generating : boundary.status === "ready" && !designer.error && !live.error && (designer.busy || designer.session?.status === "queued" || designer.session?.status === "running" || waitingForGeneration)}
-          stageLabel={localPreview ? stageLabel : creationProgressLabel(designer, live.task, live.error)}
+          stageLabel={localPreview ? stageLabel : creationProgressLabel(designer, live.task, live.error, live.progress)}
           generationCredits={localPreview ? undefined : live.task?.billing.credits ?? live.terms?.creative.credits}
           remainingCredits={remainingCredits}
           onEditDesigner={() => setPanel("designer")}

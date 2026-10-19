@@ -7,6 +7,10 @@ export const aiCanvasCopy = {
   generate: "生成", regenerate: "重新生成", resume: "继续生成", retryRead: "重新加载",
   loading: "正在读取作品…", submitting: "正在提交生成…", queued: "正在排队，离开页面后仍会继续",
   processing: "正在生成并检查图片…", delivering: "正在保存生成结果…",
+  // Model step of a running creation (approved wording 2026-10-19); the elapsed time follows.
+  stageArtwork: "正在绘制图案（约 40 秒）", stageRedraw: "正在按检查意见重画图案（约 40 秒）", stagePlace: "正在放到衣服上",
+  stageCheck: "正在检查设计", stageRender: "正在渲染真实质感", stageFinishing: "即将完成",
+  elapsed: (seconds: number) => `已用 ${seconds} 秒`,
   submittingDesign: "正在提交设计要求…", designerQueued: "设计要求已受理，等待处理…",
   organizingDesign: "正在整理设计要求…", admittingGeneration: "正在确认出图任务…",
   confirmingSubmission: "正在核对上次提交，请勿重复生成", refreshingStatus: "正在读取最新任务状态…",

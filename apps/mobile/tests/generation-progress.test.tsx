@@ -68,3 +68,31 @@ it("separates collapsing status from dismissing errors and restores changed stag
   expect(view.getByText(copy.delivering)).toBeDefined();
   expect(view.queryByRole("button", { name: copy.dismissError })).toBeNull();
 });
+
+const stage = (capability: "image" | "vision", assetIndex: number, state: "open" | "completed", generationVariant: "initial" | "refine-1" = "initial") =>
+  ({ capability, assetKind: "design" as const, generationVariant, assetIndex, state });
+const running = (stages: ReturnType<typeof stage>[], elapsedMs = 41_600, runtimeState: "running" | "completed" = "running") =>
+  ({ id: task.id, runtimeState, elapsedMs, stages });
+
+it.each([
+  [[], copy.stageArtwork],
+  [[stage("image", 0, "open")], copy.stageArtwork],
+  [[stage("image", 0, "completed")], copy.stagePlace],
+  [[stage("image", 0, "completed"), stage("vision", 0, "open")], copy.stageCheck],
+  [[stage("image", 0, "completed"), stage("vision", 0, "completed"), stage("image", 0, "open", "refine-1")], copy.stageRedraw],
+  [[stage("image", 0, "completed"), stage("vision", 0, "completed"), stage("image", 1, "open")], copy.stageRender],
+  [[stage("image", 0, "completed"), stage("vision", 0, "completed"), stage("image", 1, "completed"), stage("vision", 1, "open")], copy.stageCheck],
+  [[stage("image", 0, "completed"), stage("vision", 0, "completed"), stage("image", 1, "completed"), stage("vision", 1, "completed")], copy.stageFinishing],
+] as const)("names the model step a running design is on (%#)", (stages, label) => {
+  const processing = { ...task, state: "processing" as const };
+  expect(taskProgressLabel(processing, running([...stages]))).toBe(`${label} · ${copy.elapsed(42)}`);
+  expect(creationProgressLabel(snapshot(), processing, null, running([...stages]))).toBe(`${label} · ${copy.elapsed(42)}`);
+});
+
+it("keeps the generic text without a step view, or with another task's", () => {
+  const processing = { ...task, state: "processing" as const };
+  expect(taskProgressLabel(processing, null)).toBe(copy.processing);
+  expect(taskProgressLabel(processing, { ...running([]), id: designerUuid(9) })).toBe(copy.processing);
+  expect(taskProgressLabel(processing, { id: task.id, runtimeState: null, elapsedMs: null, stages: [] })).toBe(copy.processing);
+  expect(taskProgressLabel(processing, running([], 5_000, "completed"))).toBe(`${copy.stageFinishing} · ${copy.elapsed(5)}`);
+});
