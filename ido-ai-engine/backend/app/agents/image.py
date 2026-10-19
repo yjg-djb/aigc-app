@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
 from app.agents.base import BaseAgent
 from app.agents.context import AgentContext
-from app.agents.image_composition import ComposedDesign, compose_design
+from app.agents.image_composition import ComposedDesign, compose_design, render_design
 from app.agents.image_refinement import (
     original_references,
     refinement_request,
@@ -732,6 +732,8 @@ class ImageAgent(BaseAgent):
                         reference_capture=reference_capture,
                         variant=variant,
                         feedback=feedback,
+                        # The costly realism pass runs only after the flat composite passed review.
+                        render=False,
                         **({"fonts": self._fonts} if self._fonts is not None else {}),
                     )
                 except Exception as error:
@@ -766,8 +768,13 @@ class ImageAgent(BaseAgent):
         captured_candidates: dict[int, CapturedImage] = {}
         asset_prompts = [prompt for _ in images]
 
-        async def review_asset(index: int, variant: str) -> ImageAssetReview:
+        async def review_asset(
+            index: int, variant: str, call_index: int | None = None
+        ) -> ImageAssetReview:
             from app.image_generation.capture import ImageAssetCapture
+
+            # A second review of the same draft (its rendered bytes) is a distinct paid identity.
+            call = index if call_index is None else call_index
 
             asset = images[index]
             review_image = asset
@@ -781,7 +788,7 @@ class ImageAgent(BaseAgent):
                     "review_capture",
                     asset_kind="design",
                     generation_variant=variant,
-                    asset_index=index,
+                    asset_index=call,
                 ):
                     captured = await capture.capture(asset)
                 captured_candidates[index] = captured
@@ -800,7 +807,7 @@ class ImageAgent(BaseAgent):
                 agent_input=agent_input,
                 context=context,
                 generation_variant=variant,
-                asset_index=index,
+                asset_index=call,
             )
             quality = await self._quality.execute(
                 QualityEvaluationInput([asset], agent_input.design_brief, asset_prompts[index]),
@@ -832,6 +839,46 @@ class ImageAgent(BaseAgent):
             images = [composed.asset]
             asset_reviews = [await review_asset(0, "refine-1")]
             auto_refine_count = 1
+        if (
+            composed is not None
+            and composed.pending is not None
+            and agent_input.composition is not None
+            and self._asset_capture is not None
+            and asset_reviews
+            and asset_reviews[0].visual_review.reviewed
+            and asset_reviews[0].visual_review.passed
+        ):
+            # Only a reviewed, passing composite gets the costly realism pass (2026-10-19: rejected
+            # drafts had each paid for a render first). The rendered bytes are reviewed too and
+            # replace the flat ones only when they also pass; a refused render delivers the
+            # passing flat design.
+            draft_variant = asset_reviews[0].generation_variant
+            realism, render_state, render_metrics = await render_design(
+                composed,
+                context=context,
+                agent_input=agent_input,
+                composition=agent_input.composition,
+                invoke=self.invoke_model,
+                normalize=normalize_image_assets,
+                asset_capture=self._asset_capture,
+                variant=draft_variant,
+            )
+            if realism is None:
+                composed = composed.with_render(render_state, render_metrics)
+            else:
+                flat_images, flat_reviews = list(images), list(asset_reviews)
+                flat_captured = dict(captured_candidates)
+                images = [realism.asset]
+                rendered_review = await review_asset(0, draft_variant, call_index=1)
+                if rendered_review.visual_review.reviewed and rendered_review.visual_review.passed:
+                    composed, asset_reviews = realism, [rendered_review]
+                else:
+                    images, asset_reviews = flat_images, flat_reviews
+                    captured_candidates.clear()
+                    captured_candidates.update(flat_captured)
+                    composed = composed.with_render(
+                        "rejected", {**render_metrics, "rendered_review_passed": False}
+                    )
         while (
             asset_reviews
             and all(item.visual_review.reviewed for item in asset_reviews)

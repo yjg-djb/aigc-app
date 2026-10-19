@@ -1,8 +1,9 @@
 """Composition branch of the Image Agent: the store photo is kept; only the zone gets the design.
 
 Order: fetch the pinned store photo -> draw the artwork (or set the lettering) -> compose in the
-zone -> optional in-zone realism render, kept only when the merge check holds -> provenance label
--> bounded JPEG. The Image Agent then runs its normal design review on exactly these bytes.
+zone -> provenance label -> bounded JPEG. The Image Agent reviews exactly these bytes. Only a
+composite that passed is given the optional in-zone realism render (render_design), kept when the
+merge check holds, and the rendered bytes are reviewed again before they replace the flat ones.
 """
 
 from __future__ import annotations
@@ -11,7 +12,7 @@ import asyncio
 import base64
 import logging
 from collections.abc import Awaitable, Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from hashlib import sha256
 from io import BytesIO
 from typing import TYPE_CHECKING
@@ -55,8 +56,27 @@ ARTWORK_SIZE = 1024
 MOTIF_BUDGET_CHARS = 64_000
 MOTIF_PROMPT_CHARS = 1_800
 RENDER_SIZE = 2048
+# The render is pasted back at the crop's own size: a crop up to this side gains nothing from a 2048
+# render, which took 62-91 s against 35-43 s at 1024 (live 2026-10-19).
+RENDER_SMALL_SIZE = 1024
+RENDER_NEGATIVE = (
+    "新增褶皱，改变面料，改变光线，改变颜色，放大图案，缩小图案，"
+    "移动图案，新增图案，文字，水印，边框"
+)
 COMPOSITION_PROVIDER = "ido-composition"
 DEFAULT_FONTS: Mapping[str, FontSource] = {"builtin-latin": FontSource("builtin-latin")}
+
+
+@dataclass(frozen=True)
+class PendingRender:
+    """What a later realism pass needs: the unlabelled composite and where the design changed it."""
+
+    photo: Image.Image
+    composite: Image.Image
+    changed_box: tuple[int, int, int, int]
+    prompt: str
+    mark: Image.Image | None
+    mark_width: int
 
 
 @dataclass(frozen=True)
@@ -64,6 +84,136 @@ class ComposedDesign:
     asset: ImageAsset
     receipt: CompositionReceipt
     photo_reference: str  # The store photo as an inline image, for the design review's reference.
+    pending: PendingRender | None = None  # Set when a requested render has not run yet.
+
+    def with_render(self, state: str, metrics: Mapping[str, float | bool | str]) -> ComposedDesign:
+        """The flat composite is delivered; its receipt says what became of the render."""
+        receipt = self.receipt.model_copy(update={"render": state, "render_metrics": dict(metrics)})
+        return replace(self, receipt=receipt, pending=None)
+
+
+def render_size(crop: tuple[int, int, int, int]) -> int:
+    side = max(crop[2] - crop[0], crop[3] - crop[1])
+    return RENDER_SMALL_SIZE if side <= RENDER_SMALL_SIZE else RENDER_SIZE
+
+
+async def _model_image(
+    *,
+    context: AgentContext,
+    agent_input: ImageAgentInput,
+    invoke: Callable[[ModelRequest], Awaitable[ModelResponse]],
+    normalize: Callable[[ModelResponse], list[ImageAsset]],
+    asset_capture: ImageAssetCapture,
+    variant: str,
+    prompt: str,
+    negative: str,
+    size: int,
+    index: int,
+    reference: str | None,
+) -> Image.Image:
+    response = await invoke(
+        ModelRequest(
+            capability=ModelCapability.IMAGE,
+            prompt=prompt,
+            provider=agent_input.provider,
+            model=agent_input.model,
+            parameters={
+                "count": 1,
+                "width": size,
+                "height": size,
+                "negative_prompt": negative,
+                "reference_images": [reference] if reference else [],
+            },
+            metadata={
+                "task_id": str(context.task_id),
+                "user_id": str(context.user_id),
+                "project_id": str(context.project_id),
+                "asset_kind": "design",
+                "asset_index": str(index),
+                "title": agent_input.design_brief.title,
+                "product_type": agent_input.design_brief.product_type or "creative product",
+                "generation_variant": variant,
+            },
+        )
+    )
+    assets = normalize(response)
+    if len(assets) != 1:
+        raise CompositionError("MODEL_IMAGE_COUNT")
+    captured = await asset_capture.capture(assets[0])
+    return await asyncio.to_thread(_pixels, captured.review_image.url)
+
+
+async def _deliverable(
+    final: Image.Image, mark: Image.Image | None, mark_width: int, composition: CompositionInput
+) -> ImageAsset:
+    if mark is not None and not composition.photo.provenance_marked:
+        final, _label = await asyncio.to_thread(apply_mark, final, mark, mark_width)
+    data = await asyncio.to_thread(encode_within, final)
+    image = Image.open(BytesIO(data))
+    return ImageAsset(
+        url="data:image/jpeg;base64," + base64.b64encode(data).decode("ascii"),
+        mime_type="image/jpeg",
+        width=image.width,
+        height=image.height,
+        provider=COMPOSITION_PROVIDER,
+        model="composition-v1",
+        content_sha256=sha256(data).hexdigest(),
+        byte_length=len(data),
+    )
+
+
+async def render_design(
+    composed: ComposedDesign,
+    *,
+    context: AgentContext,
+    agent_input: ImageAgentInput,
+    composition: CompositionInput,
+    invoke: Callable[[ModelRequest], Awaitable[ModelResponse]],
+    normalize: Callable[[ModelResponse], list[ImageAsset]],
+    asset_capture: ImageAssetCapture,
+    variant: str,
+) -> tuple[ComposedDesign | None, str, dict[str, float | bool | str]]:
+    """The realism pass on a reviewed composite: the rendered design, or None and why not."""
+    pending = composed.pending
+    if pending is None:
+        return None, composed.receipt.render, dict(composed.receipt.render_metrics)
+    crop = square_crop(pending.photo.size, pending.changed_box)
+    size = render_size(crop)
+    reference = await asyncio.to_thread(_render_reference, pending.composite, crop, size)
+    try:
+        rendered = await _model_image(
+            context=context,
+            agent_input=agent_input,
+            invoke=invoke,
+            normalize=normalize,
+            asset_capture=asset_capture,
+            variant=variant,
+            prompt=pending.prompt,
+            negative=RENDER_NEGATIVE,
+            size=size,
+            index=1,
+            reference=reference,
+        )
+    except CompositionError:
+        raise
+    except Exception:  # A failed realism pass never blocks the verified composite; never retried.
+        return None, "failed", {}
+    merged, measured = await asyncio.to_thread(
+        _merge, pending.photo, pending.composite, rendered, crop
+    )
+    metrics: dict[str, float | bool | str] = dict(measured)
+    if not metrics["accepted"]:
+        return None, "rejected", metrics
+    final = pending.composite.copy()
+    final.paste(merged, crop[:2])
+    mark, mark_width = pending.mark, pending.mark_width
+    if mark is None:  # Model pixels are now in the delivered image: label it.
+        mark, mark_width = standard_label(), LABEL_REFERENCE_WIDTH
+    asset = await _deliverable(final, mark, mark_width, composition)
+    receipt = composed.receipt.model_copy(
+        update={"render": "accepted", "render_metrics": metrics, "provenance_label": True}
+    )
+    return replace(composed, asset=asset, receipt=receipt, pending=None), "accepted", metrics
 
 
 def _pixels(data_url: str) -> Image.Image:
@@ -140,8 +290,8 @@ def _place_artwork(
     return result, _motif_png(art)
 
 
-def _render_reference(final: Image.Image, crop: tuple[int, int, int, int]) -> str:
-    return _data_url(final.crop(crop).resize((RENDER_SIZE, RENDER_SIZE), Image.Resampling.LANCZOS))
+def _render_reference(final: Image.Image, crop: tuple[int, int, int, int], size: int) -> str:
+    return _data_url(final.crop(crop).resize((size, size), Image.Resampling.LANCZOS))
 
 
 def _merge(
@@ -165,7 +315,9 @@ async def compose_design(
     fonts: Mapping[str, FontSource] = DEFAULT_FONTS,
     variant: str = "initial",
     feedback: str | None = None,
+    render: bool = True,
 ) -> ComposedDesign:
+    """The flat composite; with render=False a requested realism pass is left to render_design."""
     photo_capture = await reference_capture.capture_remote(
         composition.photo.url, provider="store-catalog", model="design-zone-photo"
     )
@@ -176,52 +328,24 @@ async def compose_design(
     photo = await asyncio.to_thread(_pixels, photo_capture.review_image.url)
     zone = composition.zone
 
-    async def model_image(
-        prompt: str, negative: str, size: int, index: int, reference: str | None
-    ) -> Image.Image:
-        response = await invoke(
-            ModelRequest(
-                capability=ModelCapability.IMAGE,
-                prompt=prompt,
-                provider=agent_input.provider,
-                model=agent_input.model,
-                parameters={
-                    "count": 1,
-                    "width": size,
-                    "height": size,
-                    "negative_prompt": negative,
-                    "reference_images": [reference] if reference else [],
-                },
-                metadata={
-                    "task_id": str(context.task_id),
-                    "user_id": str(context.user_id),
-                    "project_id": str(context.project_id),
-                    "asset_kind": "design",
-                    "asset_index": str(index),
-                    "title": agent_input.design_brief.title,
-                    "product_type": agent_input.design_brief.product_type or "creative product",
-                    "generation_variant": variant,
-                },
-            )
-        )
-        assets = normalize(response)
-        if len(assets) != 1:
-            raise CompositionError("MODEL_IMAGE_COUNT")
-        captured = await asset_capture.capture(assets[0])
-        return await asyncio.to_thread(_pixels, captured.review_image.url)
-
     mark: Image.Image | None = None
     mark_width = ARTWORK_SIZE
     artwork_png: str | None = None
     if composition.artwork is not None:
         if not isinstance(zone, AreaZone):
             raise CompositionError("ARTWORK_NEEDS_AREA_ZONE")
-        raw = await model_image(
-            _motif_prompt(composition.artwork.prompt, agent_input) + (feedback or ""),
-            composition.artwork.negative_prompt,
-            ARTWORK_SIZE,
-            0,
-            None,
+        raw = await _model_image(
+            context=context,
+            agent_input=agent_input,
+            invoke=invoke,
+            normalize=normalize,
+            asset_capture=asset_capture,
+            variant=variant,
+            prompt=_motif_prompt(composition.artwork.prompt, agent_input) + (feedback or ""),
+            negative=composition.artwork.negative_prompt,
+            size=ARTWORK_SIZE,
+            index=0,
+            reference=None,
         )
         mark, mark_width = standard_label(), LABEL_REFERENCE_WIDTH
         result, artwork_png = await asyncio.to_thread(
@@ -239,48 +363,14 @@ async def compose_design(
             result = await asyncio.to_thread(engrave_plate, photo, lettering.text, face, zone)
         else:
             raise CompositionError("LETTERING_NEEDS_BAND_OR_PLATE")
-    final = result.image
-    render_state, metrics = "not_requested", dict[str, float | bool]()
-    if composition.render is not None:
-        crop = square_crop(photo.size, result.changed_box)
-        reference = await asyncio.to_thread(_render_reference, final, crop)
-        try:
-            rendered = await model_image(
-                composition.render.prompt,
-                "新增褶皱，改变面料，改变光线，改变颜色，放大图案，缩小图案，"
-                "移动图案，新增图案，文字，水印，边框",
-                RENDER_SIZE,
-                1,
-                reference,
-            )
-        except CompositionError:
-            raise
-        except (
-            Exception
-        ):  # A failed realism pass never blocks the verified composite; it is never retried.
-            render_state = "failed"
-        else:
-            merged, metrics = await asyncio.to_thread(_merge, photo, final, rendered, crop)
-            render_state = "accepted" if metrics["accepted"] else "rejected"
-            if metrics["accepted"]:
-                final = final.copy()
-                final.paste(merged, crop[:2])
-                if mark is None:  # Model pixels are now in the delivered image: label it.
-                    mark, mark_width = standard_label(), LABEL_REFERENCE_WIDTH
-    if mark is not None and not composition.photo.provenance_marked:
-        final, _label = await asyncio.to_thread(apply_mark, final, mark, mark_width)
-    data = await asyncio.to_thread(encode_within, final)
-    image = Image.open(BytesIO(data))
-    asset = ImageAsset(
-        url="data:image/jpeg;base64," + base64.b64encode(data).decode("ascii"),
-        mime_type="image/jpeg",
-        width=image.width,
-        height=image.height,
-        provider=COMPOSITION_PROVIDER,
-        model="composition-v1",
-        content_sha256=sha256(data).hexdigest(),
-        byte_length=len(data),
+    pending = (
+        PendingRender(
+            photo, result.image, result.changed_box, composition.render.prompt, mark, mark_width
+        )
+        if composition.render is not None
+        else None
     )
+    asset = await _deliverable(result.image, mark, mark_width, composition)
     receipt = CompositionReceipt(
         option=zone.option,
         view=zone.view,
@@ -292,8 +382,21 @@ async def compose_design(
         width_cm=result.width_cm,
         height_cm=result.height_cm,
         changed_box=result.changed_box,
-        render=render_state,
-        render_metrics=metrics,
+        render="not_requested",
+        render_metrics={},
         provenance_label=mark is not None or composition.photo.provenance_marked,
     )
-    return ComposedDesign(asset, receipt, photo_capture.review_image.url)
+    composed = ComposedDesign(asset, receipt, photo_capture.review_image.url, pending)
+    if not render or pending is None:
+        return composed
+    rendered, state, metrics = await render_design(
+        composed,
+        context=context,
+        agent_input=agent_input,
+        composition=composition,
+        invoke=invoke,
+        normalize=normalize,
+        asset_capture=asset_capture,
+        variant=variant,
+    )
+    return rendered if rendered is not None else composed.with_render(state, metrics)

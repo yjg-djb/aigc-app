@@ -349,7 +349,15 @@ async def test_realism_render_is_kept_only_when_the_design_held(mode: str, state
         "0",
         "1",
     ]  # Distinct paid identities.
-    assert images.requests[1].parameters["width"] == images.requests[1].parameters["height"] == 2048
+    # A small zone's crop is pasted back far below 1024 px: no 2048 render.
+    assert images.requests[1].parameters["width"] == images.requests[1].parameters["height"] == 1024
+
+
+def test_the_render_is_sized_to_the_crop_it_is_pasted_back_into() -> None:
+    from app.agents.image_composition import render_size
+
+    assert render_size((0, 0, 800, 600)) == render_size((10, 10, 1034, 1034)) == 1024
+    assert render_size((0, 0, 1500, 1500)) == 2048
 
 
 class DetailedArtwork(FakeImages):
@@ -559,14 +567,41 @@ async def test_a_rejected_placed_motif_is_redrawn_once_with_the_reviews_findings
         images, vision, photo, composition(photo, render={"prompt": "呈现为真实印花"})
     )
     ensure_image_output_deliverable(output)  # The redraw passed: the creation is delivered.
-    assert output.auto_refine_count == 1 and len(vision.requests) == 2
+    assert output.auto_refine_count == 1 and len(vision.requests) == 3
     calls = [(r.metadata["generation_variant"], r.metadata["asset_index"]) for r in images.requests]
-    assert calls == [("initial", "0"), ("initial", "1"), ("refine-1", "0"), ("refine-1", "1")]
+    # The rejected draft never paid for a render (2026-10-19: each rejected draft had).
+    assert calls == [("initial", "0"), ("refine-1", "0"), ("refine-1", "1")]
     assert (
-        "上一稿的问题" in images.requests[2].prompt
-        and "脸部不完整，缺少眼睛" in images.requests[2].prompt
+        "上一稿的问题" in images.requests[1].prompt
+        and "脸部不完整，缺少眼睛" in images.requests[1].prompt
     )
-    assert vision.requests[1].metadata["generation_variant"] == "refine-1"
+    reviews = [
+        (r.metadata["generation_variant"], r.metadata["asset_index"]) for r in vision.requests
+    ]
+    assert reviews == [("initial", "0"), ("refine-1", "0"), ("refine-1", "1")]  # The render too.
+    assert output.composition is not None and output.composition.render == "accepted"
+
+
+async def test_two_rejected_drafts_never_pay_for_a_render() -> None:
+    photo, images, vision = tee_photo(), FakeImages(), SequencedVision(REJECTED, REJECTED)
+    spec = composition(photo, render={"prompt": "呈现为真实印花"})
+    output = await run(images, vision, photo, spec)
+    assert output.visual_review.passed is False
+    assert [r.metadata["asset_index"] for r in images.requests] == ["0", "0"]
+    assert len(vision.requests) == 2
+
+
+async def test_a_render_that_fails_its_own_review_delivers_the_passing_flat_design() -> None:
+    photo, images, vision = tee_photo(), FakeImages(), SequencedVision({}, REJECTED)
+    spec = composition(photo, render={"prompt": "呈现为真实印花"})
+    output = await run(images, vision, photo, spec)
+    ensure_image_output_deliverable(output)  # Never a failed creation for a refused render.
+    receipt = output.composition
+    assert receipt is not None and receipt.render == "rejected"
+    assert receipt.render_metrics["rendered_review_passed"] is False
+    assert output.auto_refine_count == 0 and len(vision.requests) == 2
+    assert output.asset_reviews[0].visual_review.passed is True
+    assert output.asset_reviews[0].content_sha256 == output.images[0].content_sha256
 
 
 async def test_a_second_rejection_ends_without_a_third_drawing() -> None:
