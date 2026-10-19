@@ -1,0 +1,17 @@
+{
+  "evidence": "User supplied preflight, systemctl show and progress.log terminal screenshots 2026-10-19",
+  "preflight": {"unit": "ido-creation-review5-switch-preflight-2c5954abb0cb", "Result": "success", "status": "creation-review5-preflight-passed", "stagedFiles": 101,
+    "filesWritten": 0, "databaseWrites": 0, "servicesChanged": false,
+    "runtimeManifestSha256": "0605e773228b942e32895596789a0410f4121fe518fa060750cc83fb13ad3ffa", "runtimeTemplateSha256": "a908f5d58c1cfefd989bd62951b5a481c05fe2bd9e8d1d8a6ca9bb25fbdb810a"},
+  "switch": {"unit": "ido-creation-review5-switch-2c5954abb0cb", "Result": "success", "ExecMainStatus": 0, "ActiveState": "inactive", "SubState": "dead", "status": "creation-review5-service-live",
+    "phases": ["close-and-check-idle", "backup-and-restore-rehearsal", "stop-and-select", "start-new"],
+    "controllerCommit": "2c5954abb0cb8607c9a50e4d5e69b39ae98af7d4", "imageSourceCommit": "448684018d01f784baf9aa4016a90004d611bc5c",
+    "image": "sha256:1a30e2837b91c0b01c0bf72b2fc3fe28de1af22baa340a2c354b06325f164ece", "previousImage": "sha256:48f7401d25ef57ace06de176e07fa212c1b10a34814c426805ef910c35c8d528",
+    "agentImage": "sha256:783b26992b22feae7db5c073aa3969c65888fca584924ff70bdf7fcfb725cef7", "previousAgentImage": "sha256:dcd5a8530a1e81623de0e7e2c4537236117d7f211d5e6255f5c87e97286e7ff7",
+    "servedWebManifestSha256": "1bf10ce0fb8f23af07751eb24513c149b3d7c633f29eb472d48c8af6f06687d1", "webChanged": false,
+    "retentionTimer": "ido-creation-review5-retention-34bcd68236c945dcaa6c181b1d505867.timer", "admissionOpen": true,
+    "designerPosition": true, "reviewBeforeRender": true, "lightCentredLabel": true, "interruptedTasksFailed": true,
+    "checkoutContract": "commerce-checkout-v2", "schemaChanges": 0, "mobileBuilds": 0, "paymentTested": false},
+  "runtime": {"directory": "/srv/ido-mobile-candidate-v1/creation-review5-20261019-v1", "manifestSha256": "0605e773228b942e32895596789a0410f4121fe518fa060750cc83fb13ad3ffa", "templateSha256": "a908f5d58c1cfefd989bd62951b5a481c05fe2bd9e8d1d8a6ca9bb25fbdb810a"},
+  "notVerified": ["composition generation on a real device after this switch", "authenticated checkout/payment"]
+}
