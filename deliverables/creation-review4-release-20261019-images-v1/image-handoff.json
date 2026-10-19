@@ -1,0 +1,29 @@
+{
+  "sourceCommit": "8154460aabc750d949d02ba5b64d5514fb26305e",
+  "archive": "creation-review4-images-20261019-v1.tar.gz",
+  "archiveSha256": "09dfcf2d08640af6dfbb71cd0fbb9d12f60a415c109ab55d02a3b7e82ef11c91",
+  "archiveBytes": 72507,
+  "inputsSha256": "104a32817b3371364b5712c1fc75161251bf5a593b9b389387699e0cffe78614",
+  "unit": "ido-creation-review4-images-8154460aabc7",
+  "receipt": "/var/tmp/ido-creation-review4-images-8154460aabc7/receipt.json",
+  "api": {
+    "parentImage": "sha256:9d07acf1bd3403b75039b80499e5d386817268e4cdef85d1682a1bc689021ece",
+    "changed": [
+      "server/bootstrap.mjs",
+      "server/candidates/agent-app-host.ts"
+    ],
+    "added": [],
+    "sourceManifestSha256": "6a8902f3b0a24dcae1cc845795ef7a835e1a25444645eaf8d5567b6a3b292ac6"
+  },
+  "agent": {
+    "parentImage": "sha256:778932704149262d2a6bc9fcde57bcd1a312a1ef3e8da9508e1656f8f76aa746",
+    "files": [
+      "app/agents/image_composition.py",
+      "app/composition/render.py"
+    ]
+  },
+  "serverExecuted": false,
+  "servicesChanged": false,
+  "databaseWrites": 0,
+  "mobileBuilds": 0
+}

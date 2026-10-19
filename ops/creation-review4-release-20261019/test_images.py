@@ -72,7 +72,7 @@ class FakeDocker:
         raise AssertionError(args)
 
 
-class CreationReview3ImageTests(unittest.TestCase):
+class CreationReview4ImageTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.files, cls.api_scope, cls.agent_scope = P.assemble(COMMIT)
