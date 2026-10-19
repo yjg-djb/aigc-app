@@ -152,6 +152,25 @@ export function manufacturingGuideView(value: ManufacturingConstraints): Readonl
   });
 }
 
+/**
+ * What each store-measured position can hold, for the designer only: sizes in centimetres or a character count,
+ * never pixels or photos. Kept outside manufacturingGuideView so a store resizing a zone never invalidates the
+ * boundary a turn was made against (2026-10-19: the designer promised "30×40 厘米" on a 28×30 zone).
+ */
+export function compositionLimitsView(value: ManufacturingConstraints): readonly Readonly<Record<string, string | number>>[] {
+  const seen = new Set<string>(), limits: Record<string, string | number>[] = [];
+  for (const zone of value.designZones ?? []) {
+    if (seen.has(zone.option)) continue;
+    seen.add(zone.option);
+    const geometry = zone.geometry;
+    if (zone.kind === "area" && typeof geometry.max_width_cm === "number" && typeof geometry.max_height_cm === "number")
+      limits.push({ position: zone.option, maxWidthCm: geometry.max_width_cm, maxHeightCm: geometry.max_height_cm });
+    else if (zone.kind !== "area" && typeof geometry.max_characters === "number")
+      limits.push({ position: zone.option, maxCharacters: geometry.max_characters });
+  }
+  return Object.freeze(limits.map(item => Object.freeze(item)));
+}
+
 /** Re-validates the snapshot persisted with a designer turn; anything malformed becomes "none". */
 export function restoreManufacturingConstraints(value: unknown): ManufacturingConstraints {
   const source = record(value);

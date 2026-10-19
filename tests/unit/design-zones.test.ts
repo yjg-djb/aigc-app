@@ -8,7 +8,8 @@ import type { CreativeAgentTask } from "../../server/context/creative-agent-task
 import { chooseComposition, designZones, zoneGeometryIssue } from "../../server/context/design-zones.ts";
 import { compileDesignerGeneration } from "../../server/context/designer-generation.ts";
 import type { DesignerSession } from "../../server/context/designer-session.ts";
-import { manufacturingGuideView, resolveManufacturingConstraints } from "../../server/context/manufacturing-constraints.ts";
+import { compositionLimitsView, manufacturingGuideView, resolveManufacturingConstraints } from "../../server/context/manufacturing-constraints.ts";
+import { DESIGNER_GUIDE_INSTRUCTIONS } from "../../server/engines/designer-guide-prompt.ts";
 import { normalizeProductTemplate, type ManagedProduct, type ManufacturingProfile } from "../../server/context/merchant-catalog.ts";
 import { createCreativeAgentArtifactAdapter } from "../../server/integrations/creative-agent-artifact-adapter.ts";
 import { reviewedDesignWire } from "../fixtures/creative-agent-reviewed-design.ts";
@@ -49,6 +50,23 @@ describe("store design zones", () => {
     expect(view.compositionPositions).toEqual(["左胸"]);
     expect(JSON.stringify(view)).not.toContain("center_x");
     expect(resolveManufacturingConstraints(rows([])).designZones).toBeUndefined();  // Unchanged shape without zones.
+  });
+});
+
+describe("what the designer is told about each position", () => {
+  it("gets each measured position's size limit, outside the boundary a turn is compared against", () => {
+    // Live 2026-10-19: the designer promised "30×40 厘米" on a 28×30 zone.
+    const value = resolveManufacturingConstraints(rows([CHEST, BACK, { ...CHEST, max_width_cm: 9 }]));
+    expect(compositionLimitsView(value)).toEqual([{ position: "左胸", maxWidthCm: 8, maxHeightCm: 6 }, { position: "后背", maxWidthCm: 30, maxHeightCm: 40 }]);
+    const resized = resolveManufacturingConstraints(rows([{ ...CHEST, max_width_cm: 10 }, BACK]));
+    expect(manufacturingGuideView(resized)).toEqual(manufacturingGuideView(value));  // A store resizing never stales a turn.
+    expect(JSON.stringify(compositionLimitsView(value))).not.toMatch(/px|center|photo|url/u);
+    expect(compositionLimitsView(resolveManufacturingConstraints(rows([])))).toEqual([]);
+    expect(DESIGNER_GUIDE_INSTRUCTIONS).toContain("compositionLimits");
+  });
+
+  it("declines unlicensed famous characters and offers an original lookalike", () => {
+    expect(DESIGNER_GUIDE_INSTRUCTIONS).toMatch(/受版权或商标保护的知名形象.*licensedCharacters.*未获授权.*原创形象/su);
   });
 });
 
