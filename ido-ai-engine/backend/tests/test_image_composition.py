@@ -17,6 +17,7 @@ from app.agents.context import AgentContext
 from app.agents.creative import CreativeAgent
 from app.agents.image import ImageAgent
 from app.agents.image_composition import _motif_prompt
+from app.composition import CompositionError
 from app.composition.finish import key_out
 from app.image_generation.capture import ImageAssetCapture
 from app.models.gateway import ModelGateway
@@ -529,6 +530,66 @@ def test_white_inside_the_motif_stays_opaque() -> None:
     left, top = 60, 120  # key_out crops to the motif's box.
     assert keyed.getpixel((250 - left, 295 - top))[3] == 255  # The sheep is artwork, not a hole.
     assert keyed.getpixel((2, 2))[3] == 0  # The frame-connected background is gone.
+
+
+class SequencedVision(PassingVision):
+    """Review answers in order: the live reviewer can reject one drawing and accept the redraw."""
+
+    def __init__(self, *outputs: dict[str, object]) -> None:
+        super().__init__()
+        self.outputs = list(outputs)
+
+    async def generate(self, request: ModelRequest) -> ModelResponse:
+        response = await super().generate(request)
+        extra = self.outputs[min(len(self.requests), len(self.outputs)) - 1]
+        return response.model_copy(update={"output": {**response.output, **extra}})
+
+
+REJECTED = {
+    "passed": False,
+    "core_intent_preserved": False,
+    "missing_requirements": ["脸部不完整，缺少眼睛"],
+}
+
+
+async def test_a_rejected_placed_motif_is_redrawn_once_with_the_reviews_findings() -> None:
+    photo, images, vision = tee_photo(), FakeImages(), SequencedVision(REJECTED, {})
+    output = await run(
+        images, vision, photo, composition(photo, render={"prompt": "呈现为真实印花"})
+    )
+    ensure_image_output_deliverable(output)  # The redraw passed: the creation is delivered.
+    assert output.auto_refine_count == 1 and len(vision.requests) == 2
+    calls = [(r.metadata["generation_variant"], r.metadata["asset_index"]) for r in images.requests]
+    assert calls == [("initial", "0"), ("initial", "1"), ("refine-1", "0"), ("refine-1", "1")]
+    assert (
+        "上一稿的问题" in images.requests[2].prompt
+        and "脸部不完整，缺少眼睛" in images.requests[2].prompt
+    )
+    assert vision.requests[1].metadata["generation_variant"] == "refine-1"
+
+
+async def test_a_second_rejection_ends_without_a_third_drawing() -> None:
+    photo, images, vision = tee_photo(), FakeImages(), SequencedVision(REJECTED, REJECTED)
+    output = await run(images, vision, photo, composition(photo))
+    assert output.visual_review.passed is False and output.auto_refine_count == 1
+    assert (
+        len(images.requests) == 2 and len(vision.requests) == 2
+    )  # Artwork twice, no render requested.
+
+
+def test_a_dark_subject_on_its_own_ground_colour_is_not_cut_away() -> None:
+    size = (512, 512)
+    art = Image.new("RGB", size, (12, 12, 12))  # The live failure: a black gorilla drawn on black.
+    fur = Image.effect_noise(size, 40).convert("L").point(lambda v: 12 + v // 8).convert("RGB")
+    face = Image.new("L", size, 0)
+    ImageDraw.Draw(face).ellipse([80, 60, 432, 470], fill=255)
+    art = Image.composite(fur, art, face)
+    ImageDraw.Draw(art).ellipse(
+        [220, 300, 292, 350], fill=(90, 90, 90)
+    )  # Only the muzzle stands out.
+    with pytest.raises(CompositionError) as refused:
+        key_out(art, "black")
+    assert refused.value.code == "ARTWORK_BACKGROUND_NOT_FLAT"
 
 
 async def test_a_changed_store_photo_stops_before_any_paid_call() -> None:

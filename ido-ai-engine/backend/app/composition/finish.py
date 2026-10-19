@@ -8,7 +8,11 @@ from app.composition.render import CompositionError
 
 # The image model stamps an "AI生成" mark in this bottom-right corner of every image it returns.
 MARK_ORIGIN = (0.72, 0.86)
-MAX_DELIVERY_BYTES = 420_000  # Keeps the task result well inside the server's 1 MiB bound.
+MAX_DELIVERY_BYTES = 420_000
+# Of the pixels keyed out, the share at >= 10 levels from the ground colour: a clean white ground
+# measured 0.2%, a black gorilla on black 15% (its fur). Above 6% the subject is being cut away.
+NEAR_BACKGROUND = 10
+MAX_SUBJECT_IN_BACKGROUND = 0.06  # Keeps the task result well inside the server's 1 MiB bound.
 
 
 def _corner(size: tuple[int, int]) -> tuple[int, int, int, int]:
@@ -37,6 +41,12 @@ def key_out(image: Image.Image, background: str) -> Image.Image:
     )
     edge = outside.filter(ImageFilter.MaxFilter(5))  # The anti-aliased rim next to the background.
     alpha = ImageChops.lighter(ramp, ImageChops.invert(edge))
+    # A real background sits within a few levels of its own colour. When much of what would be
+    # removed is near it but clearly not it (dark fur on a black ground, 2026-10-19: the face was
+    # cut away), the subject touches the ground colour: refuse; the caller uses the drawing whole.
+    removed = distance.histogram(mask=outside)
+    if sum(removed) and sum(removed[NEAR_BACKGROUND:]) / sum(removed) > MAX_SUBJECT_IN_BACKGROUND:
+        raise CompositionError("ARTWORK_BACKGROUND_NOT_FLAT")
     alpha.paste(0, _corner(rgb.size))
     art = rgb.copy()
     art.putalpha(alpha.filter(ImageFilter.MedianFilter(3)))

@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
 from app.agents.base import BaseAgent
 from app.agents.context import AgentContext
-from app.agents.image_composition import compose_design
+from app.agents.image_composition import ComposedDesign, compose_design
 from app.agents.image_refinement import (
     original_references,
     refinement_request,
@@ -123,6 +123,12 @@ def normalize_image_assets(response: ModelResponse) -> list[ImageAsset]:
             )
         )
     return assets
+
+
+def _composition_feedback(review: VisualDesignReview) -> str:
+    """What the review found, for the one redraw of a placed motif (never garment instructions)."""
+    findings = "；".join([*review.missing_requirements, *review.violations])[:600]
+    return f"上一稿的问题（这一稿必须改正）：{findings}。" if findings else ""
 
 
 def _composition_review_policy(composition: CompositionInput) -> dict[str, Any]:
@@ -706,26 +712,40 @@ class ImageAgent(BaseAgent):
                 raise ImageAgentConfigurationError(
                     "composition requires image and reference capture"
                 )
-            try:
-                composed = await compose_design(
-                    context=context,
-                    agent_input=agent_input,
-                    composition=agent_input.composition,
-                    invoke=self.invoke_model,
-                    normalize=normalize_image_assets,
-                    asset_capture=self._asset_capture,
-                    reference_capture=self._reference_capture,
-                    **({"fonts": self._fonts} if self._fonts is not None else {}),
-                )
-            except Exception as error:
-                # The task record keeps only the exception type; the log names the composition step.
-                logging.getLogger(__name__).warning(
-                    "composition failed task=%s error=%s code=%s",
-                    context.task_id,
-                    type(error).__name__,
-                    getattr(error, "code", None),
-                )
-                raise
+            composition_input, asset_capture, reference_capture = (
+                agent_input.composition,
+                self._asset_capture,
+                self._reference_capture,
+            )
+
+            async def compose(
+                variant: str = "initial", feedback: str | None = None
+            ) -> ComposedDesign:
+                try:
+                    return await compose_design(
+                        context=context,
+                        agent_input=agent_input,
+                        composition=composition_input,
+                        invoke=self.invoke_model,
+                        normalize=normalize_image_assets,
+                        asset_capture=asset_capture,
+                        reference_capture=reference_capture,
+                        variant=variant,
+                        feedback=feedback,
+                        **({"fonts": self._fonts} if self._fonts is not None else {}),
+                    )
+                except Exception as error:
+                    # The task record keeps only the exception type; the log names the step.
+                    logging.getLogger(__name__).warning(
+                        "composition failed task=%s variant=%s error=%s code=%s",
+                        context.task_id,
+                        variant,
+                        type(error).__name__,
+                        getattr(error, "code", None),
+                    )
+                    raise
+
+            composed = await compose()
             images = [composed.asset]
             # The review compares against the photo the zone lives on (it may be a back view).
             agent_input = agent_input.model_copy(
@@ -797,6 +817,21 @@ class ImageAgent(BaseAgent):
 
         asset_reviews = [await review_asset(index, "initial") for index in range(len(images))]
         auto_refine_count = 0
+        if (
+            composed is not None
+            and agent_input.composition is not None
+            and agent_input.composition.artwork is not None
+            and asset_reviews[0].visual_review.reviewed
+            and not asset_reviews[0].visual_review.passed
+        ):
+            # One targeted redraw: the store photo, zone and render rule stay; the motif is drawn
+            # again with what the review found. One imperfect drawing no longer fails the creation.
+            composed = await compose(
+                "refine-1", _composition_feedback(asset_reviews[0].visual_review)
+            )
+            images = [composed.asset]
+            asset_reviews = [await review_asset(0, "refine-1")]
+            auto_refine_count = 1
         while (
             asset_reviews
             and all(item.visual_review.reviewed for item in asset_reviews)

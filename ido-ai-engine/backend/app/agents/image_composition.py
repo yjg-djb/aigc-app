@@ -121,6 +121,8 @@ async def compose_design(
     asset_capture: ImageAssetCapture,
     reference_capture: ImageAssetCapture,
     fonts: Mapping[str, FontSource] = DEFAULT_FONTS,
+    variant: str = "initial",
+    feedback: str | None = None,
 ) -> ComposedDesign:
     photo_capture = await reference_capture.capture_remote(
         composition.photo.url, provider="store-catalog", model="design-zone-photo"
@@ -154,7 +156,7 @@ async def compose_design(
                     "asset_index": str(index),
                     "title": agent_input.design_brief.title,
                     "product_type": agent_input.design_brief.product_type or "creative product",
-                    "generation_variant": "initial",
+                    "generation_variant": variant,
                 },
             )
         )
@@ -171,7 +173,7 @@ async def compose_design(
         if not isinstance(zone, AreaZone):
             raise CompositionError("ARTWORK_NEEDS_AREA_ZONE")
         raw = await model_image(
-            _motif_prompt(composition.artwork.prompt, agent_input),
+            _motif_prompt(composition.artwork.prompt, agent_input) + (feedback or ""),
             composition.artwork.negative_prompt,
             ARTWORK_SIZE,
             0,
@@ -181,7 +183,7 @@ async def compose_design(
         try:
             art = key_out(raw, composition.artwork.background)
         except CompositionError as error:
-            if error.code != "ARTWORK_BACKGROUND_UNEXPECTED":
+            if error.code not in ("ARTWORK_BACKGROUND_UNEXPECTED", "ARTWORK_BACKGROUND_NOT_FLAT"):
                 raise
             # The model drew a full scene instead of a motif on plain ground: use it whole.
             logger.warning("composition artwork_as_panel task=%s", context.task_id)
