@@ -51,6 +51,7 @@ if TYPE_CHECKING:
 
     from app.composition import FontSource
     from app.image_generation.capture import CapturedImage, ImageAssetCapture
+    from app.schemas.composition import CompositionInput
 
 IMAGE_AGENT_NAME = "image_agent"
 
@@ -122,6 +123,26 @@ def normalize_image_assets(response: ModelResponse) -> list[ImageAsset]:
             )
         )
     return assets
+
+
+def _composition_review_policy(composition: CompositionInput) -> dict[str, Any]:
+    """What a placed design is judged on: the motif, not what the store photo and zone guarantee."""
+    zone = composition.zone
+    return {
+        "composition": {"position": zone.option, "view": zone.view, "process": composition.process},
+        "stage_policy": (
+            "This image is the store's own product photo with ONE design placed inside a measured "
+            f"zone ({zone.option}, {composition.process}). A standalone motif inside that zone is "
+            "exactly the requested form: never report it as an isolated badge, a missing all-over "
+            "design or a missing product-native mechanism. Garment, colour, material, fit, "
+            "construction, placement and physical size are fixed by the store photo and the zone; "
+            "report them only if visibly broken. Judge the motif itself: its subject, number of "
+            "elements, palette and detail against must_have, within what the process can show "
+            "(embroidery is simplified stitched colour areas with few thread colours; a print can "
+            "show fine detail). Fabric texture and light over the motif come from a realism pass "
+            "and are not violations."
+        ),
+    }
 
 
 class ImageAgent(BaseAgent):
@@ -223,11 +244,16 @@ class ImageAgent(BaseAgent):
         fingerprint = brief.identity_fingerprint
         creative_expression = brief.creative_expression_policy
         creative_plan = brief.creative_mechanism_plan
+        # A composition keeps the store's photo and places one motif in a measured zone: product
+        # identity, placement and size hold by construction, and an inventive mechanism or an
+        # abstract translation has no surface to act on (live rejections, 2026-10-18).
+        composition = agent_input.composition
         inventive = bool(
             creative_expression
             and creative_expression.mode.value == "inventive"
             and creative_plan
             and creative_plan.enabled
+            and composition is None
         )
         category_review = (
             capability.professional_contract.review
@@ -266,8 +292,12 @@ class ImageAgent(BaseAgent):
             and interpretation.mode == "high_concept"
             and semantic_mapping
             and semantic_mapping.enabled
+            and composition is None
         )
-        if spec and translation and translation.strategy == "abstract_required":
+        abstract = bool(
+            translation and translation.strategy == "abstract_required" and composition is None
+        )
+        if spec and translation and abstract:
             must_have = _normalize_review_values(
                 [
                     *[
@@ -295,7 +325,9 @@ class ImageAgent(BaseAgent):
                 [*must_not_lose, *creative_plan.design_operations]
             )
         requirements: dict[str, Any] = {
-            "output_stage": "creative_design_source",
+            "output_stage": (
+                "creative_design_source" if composition is None else "placed_design_on_store_photo"
+            ),
             "review_decision_policy": REVIEW_DECISION_POLICY,
             "stage_policy": (
                 "Review this design source image. Category presentation_preferences and "
@@ -350,19 +382,25 @@ class ImageAgent(BaseAgent):
             "selected_direction": (
                 brief.selected_direction.model_dump(mode="json") if brief.selected_direction else {}
             ),
-            "concept_translation": (translation.model_dump(mode="json") if translation else {}),
+            "concept_translation": (
+                translation.model_dump(mode="json") if translation and abstract else {}
+            ),
             "interpretation_policy": (
-                interpretation.model_dump(mode="json") if interpretation else {}
+                interpretation.model_dump(mode="json") if interpretation and high_concept else {}
             ),
             "creative_expression_policy": (
-                creative_expression.model_dump(mode="json") if creative_expression else {}
+                creative_expression.model_dump(mode="json")
+                if creative_expression and composition is None
+                else {}
             ),
             "creative_mechanism_plan": (
-                creative_plan.model_dump(mode="json") if creative_plan else {}
+                creative_plan.model_dump(mode="json") if creative_plan and inventive else {}
             ),
             "concept_graph": concept_graph.model_dump(mode="json") if concept_graph else {},
             "semantic_mapping": (
-                semantic_mapping.model_dump(mode="json") if semantic_mapping else {}
+                semantic_mapping.model_dump(mode="json")
+                if semantic_mapping and high_concept
+                else {}
             ),
             **source_review_context(brief),
             "semantic_evidence_map": (
@@ -373,6 +411,8 @@ class ImageAgent(BaseAgent):
                 if brief.selected_direction
                 else []
             ),
+            # Last, so a placed design's stage policy replaces the source-image one.
+            **(_composition_review_policy(composition) if composition is not None else {}),
         }
         try:
             response = await self.invoke_model(
@@ -414,11 +454,7 @@ class ImageAgent(BaseAgent):
                 scores=(
                     "user_intent_score",
                     "category_fit_score",
-                    *(
-                        ("literal_resemblance_score",)
-                        if translation and translation.strategy == "abstract_required"
-                        else ()
-                    ),
+                    *(("literal_resemblance_score",) if abstract else ()),
                     *(
                         ("product_native_integration_score", "novelty_coherence_score")
                         if inventive
@@ -430,7 +466,10 @@ class ImageAgent(BaseAgent):
             core = raw.get("core_intent_preserved") is True
             structure = raw.get("product_structure_valid") is True
             hard_constraints = raw.get("hard_constraints_satisfied") is True
-            translation_valid = raw.get("concept_translation_valid") is True
+            # A composition shows the motif literally by design; there is no translation to judge.
+            translation_valid = (
+                composition is not None or raw.get("concept_translation_valid") is True
+            )
             literal_resemblance = float(raw.get("literal_resemblance_score", 1))
             manufacturing = raw.get("manufacturing_plausible") is True
             semantic_evidence_visible = (
@@ -458,11 +497,7 @@ class ImageAgent(BaseAgent):
                 and structure
                 and hard_constraints
                 and translation_valid
-                and (
-                    translation is None
-                    or translation.strategy != "abstract_required"
-                    or literal_resemblance <= 0.35
-                )
+                and (not abstract or literal_resemblance <= 0.35)
                 and manufacturing
                 and semantic_evidence_visible
                 and creative_mechanism_visible

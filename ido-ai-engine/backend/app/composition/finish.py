@@ -25,7 +25,18 @@ def key_out(image: Image.Image, background: str) -> Image.Image:
     if background == "white" and min(base) < 180 or background == "black" and max(base) > 80:
         raise CompositionError("ARTWORK_BACKGROUND_UNEXPECTED")
     distance = ImageChops.difference(rgb, Image.new("RGB", rgb.size, base)).convert("L")
-    alpha = distance.point(lambda v: 0 if v < 28 else min(255, (v - 28) * 4))
+    ramp = distance.point(lambda v: 0 if v < 28 else min(255, (v - 28) * 4))
+    # Background is what touches the frame: eye whites, highlights or a white sheep inside the
+    # motif are artwork and stay opaque (keying every near-white pixel cut holes in them).
+    near = distance.point(lambda v: 255 if v < 28 else 0)
+    framed = Image.new("L", (rgb.width + 2, rgb.height + 2), 255)
+    framed.paste(near, (1, 1))
+    ImageDraw.floodfill(framed, (0, 0), 128, thresh=0)
+    outside = framed.crop((1, 1, rgb.width + 1, rgb.height + 1)).point(
+        lambda v: 255 if v == 128 else 0
+    )
+    edge = outside.filter(ImageFilter.MaxFilter(5))  # The anti-aliased rim next to the background.
+    alpha = ImageChops.lighter(ramp, ImageChops.invert(edge))
     alpha.paste(0, _corner(rgb.size))
     art = rgb.copy()
     art.putalpha(alpha.filter(ImageFilter.MedianFilter(3)))

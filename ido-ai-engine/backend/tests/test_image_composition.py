@@ -4,6 +4,8 @@ import base64
 import json
 from hashlib import sha256
 from io import BytesIO
+from types import SimpleNamespace
+from typing import Any, cast
 from uuid import uuid4
 
 import httpx
@@ -14,13 +16,21 @@ from app.agents.base import AgentExecutionError
 from app.agents.context import AgentContext
 from app.agents.creative import CreativeAgent
 from app.agents.image import ImageAgent
+from app.agents.image_composition import _motif_prompt
+from app.composition.finish import key_out
 from app.image_generation.capture import ImageAssetCapture
 from app.models.gateway import ModelGateway
 from app.models.providers.base import ModelProvider
 from app.models.types import ModelCapability, ModelRequest, ModelResponse
-from app.schemas.creative import CreativeAgentOutput
+from app.schemas.creative import (
+    ConceptTranslation,
+    CreativeAgentOutput,
+    CreativeExpressionMode,
+    CreativeExpressionPolicy,
+    CreativeMechanismPlan,
+)
 from app.schemas.image_generation import ImageAgentInput, ImageAgentOutput
-from app.workflows.creative_workflow import ensure_image_output_deliverable
+from app.workflows.creative_workflow import ProductionWorkflowError, ensure_image_output_deliverable
 
 PHOTO_URL = "https://assets.example/catalog/tee.png"
 
@@ -393,6 +403,132 @@ async def test_a_detailed_or_full_frame_scene_is_still_delivered_within_the_resu
     if full_frame:  # Used whole as a panel: the delivered box is the panel, not a failure.
         box = receipt.changed_box
         assert box[2] - box[0] > 50 and box[3] - box[1] > 50
+
+
+class ScriptedVision(PassingVision):
+    """A real-shaped review answer: what the live reviewer returned for a placed motif."""
+
+    def __init__(self, **output: object) -> None:
+        super().__init__()
+        self.output = output
+
+    async def generate(self, request: ModelRequest) -> ModelResponse:
+        response = await super().generate(request)
+        return response.model_copy(update={"output": {**response.output, **self.output}})
+
+
+async def run_design(
+    images: FakeImages,
+    vision: PassingVision,
+    photo: Image.Image,
+    spec: dict[str, object],
+    design: object,
+) -> ImageAgentOutput:
+    context = AgentContext(
+        task_id=uuid4(),
+        project_id=uuid4(),
+        user_id=uuid4(),
+        category="image",
+        input=ImageAgentInput(design_brief=design, composition=spec).model_dump(mode="json"),
+    )
+    result = await agent(images, vision, photo).execute(context)
+    return ImageAgentOutput.model_validate(result.output)
+
+
+async def inventive_abstract_brief():  # type: ignore[no-untyped-def]
+    """The live briefs: inventive mode with a mechanism plan and an abstract translation."""
+    design = await brief("左胸绣一个草原牛羊小景", "T恤")
+    return design.model_copy(
+        update={
+            "creative_expression_policy": CreativeExpressionPolicy(
+                mode=CreativeExpressionMode.INVENTIVE
+            ),
+            "creative_mechanism_plan": CreativeMechanismPlan(
+                enabled=True, product_native_evidence=["结构性设计"]
+            ),
+            "concept_translation": ConceptTranslation(
+                strategy="abstract_required", source_concepts=["牛羊"]
+            ),
+        }
+    )
+
+
+async def test_a_placed_motif_is_not_held_to_inventive_or_abstract_gates() -> None:
+    photo, images = tee_photo(), FakeImages()
+    vision = ScriptedVision(
+        concept_translation_valid=False,
+        creative_mechanism_visible=False,
+        interaction_states_valid=True,
+        product_native_integration_score=0.4,
+        novelty_coherence_score=0.6,
+        literal_resemblance_score=0.5,
+        semantic_evidence_visible=False,
+    )
+    output = await run_design(
+        images, vision, photo, composition(photo), await inventive_abstract_brief()
+    )
+    ensure_image_output_deliverable(output)  # Live, these gates rejected every composition.
+    requirements = vision.requests[0].parameters["requirements"]
+    assert requirements["output_stage"] == "placed_design_on_store_photo"
+    assert requirements["composition"] == {
+        "position": "左胸",
+        "view": "front",
+        "process": "数码直喷",
+    }
+    assert "standalone motif" in requirements["stage_policy"]
+    assert (
+        requirements["creative_mechanism_plan"] == {} and requirements["concept_translation"] == {}
+    )
+
+
+async def test_a_motif_that_misses_the_brief_still_fails_the_review() -> None:
+    photo, images = tee_photo(), FakeImages()
+    vision = ScriptedVision(passed=False, missing_requirements=["图案里只有一头羊，要求 2 至 3 头"])
+    output = await run_design(
+        images, vision, photo, composition(photo), await inventive_abstract_brief()
+    )
+    assert output.visual_review.passed is False
+    with pytest.raises(ProductionWorkflowError):
+        ensure_image_output_deliverable(output)
+
+
+def test_the_artwork_prompt_carries_the_briefs_motif_lines() -> None:
+    must_have = [
+        "T恤",
+        "图案：2至3头简化牛羊，米白与炭灰",
+        "图案: 上方两朵小云",
+        "图案位于左胸",
+        "产品为云白T恤",
+    ]
+    agent_input = cast(
+        Any,
+        SimpleNamespace(
+            design_brief=SimpleNamespace(design_spec=SimpleNamespace(must_have=must_have))
+        ),
+    )
+    prompt = _motif_prompt("只画一个独立的平面图案：草原牛羊小景。", agent_input)
+    assert "2至3头简化牛羊，米白与炭灰" in prompt and "上方两朵小云" in prompt
+    assert (
+        "产品为云白T恤" not in prompt and "图案位于左胸" not in prompt
+    )  # Never ask the model to draw the garment.
+    bare = cast(
+        Any,
+        SimpleNamespace(
+            design_brief=SimpleNamespace(design_spec=SimpleNamespace(must_have=["T恤"]))
+        ),
+    )
+    assert _motif_prompt("只画一个图案。", bare) == "只画一个图案。"
+
+
+def test_white_inside_the_motif_stays_opaque() -> None:
+    art = Image.new("RGB", (512, 512), (255, 255, 255))
+    draw = ImageDraw.Draw(art)
+    draw.ellipse([60, 120, 452, 460], fill=(90, 150, 70))  # A green hill...
+    draw.ellipse([200, 260, 300, 330], fill=(250, 250, 246))  # ...with a white sheep on it.
+    keyed = key_out(art, "white")
+    left, top = 60, 120  # key_out crops to the motif's box.
+    assert keyed.getpixel((250 - left, 295 - top))[3] == 255  # The sheep is artwork, not a hole.
+    assert keyed.getpixel((2, 2))[3] == 0  # The frame-connected background is gone.
 
 
 async def test_a_changed_store_photo_stops_before_any_paid_call() -> None:

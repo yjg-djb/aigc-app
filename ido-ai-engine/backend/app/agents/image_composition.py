@@ -50,6 +50,7 @@ ARTWORK_SIZE = 1024
 # The keyed motif travels in the task result next to the delivered JPEG (<= 420 KB, ~560k chars);
 # the server reads the whole response within 1 MiB and stores no motif: it stays a small thumbnail.
 MOTIF_BUDGET_CHARS = 64_000
+MOTIF_PROMPT_CHARS = 1_800
 RENDER_SIZE = 2048
 COMPOSITION_PROVIDER = "ido-composition"
 DEFAULT_FONTS: Mapping[str, FontSource] = {"builtin-latin": FontSource("builtin-latin")}
@@ -83,6 +84,25 @@ def _motif_png(art: Image.Image) -> str | None:
         motif = motif.resize(
             (max(1, round(motif.width * 0.75)), max(1, round(motif.height * 0.75)))
         )
+
+
+def _motif_prompt(base: str, agent_input: ImageAgentInput) -> str:
+    """The server's motif prompt plus the brief's own 图案 lines (counts, palette, detail).
+
+    The brief is written after the server compiled the composition, and the design review checks
+    the image against it; without these lines the model never saw what it is reviewed for.
+    """
+    brief = agent_input.design_brief
+    items = brief.design_spec.must_have if brief.design_spec else brief.design_elements
+    details = [
+        item.split("：", 1)[-1].split(":", 1)[-1].strip()
+        for item in items
+        if item.startswith(("图案：", "图案:"))
+    ]
+    details = [item for item in details if item]
+    if not details:
+        return base
+    return (base + "画面细节（必须体现）：" + "；".join(details))[:MOTIF_PROMPT_CHARS] + "。"
 
 
 def _data_url(image: Image.Image) -> str:
@@ -151,7 +171,11 @@ async def compose_design(
         if not isinstance(zone, AreaZone):
             raise CompositionError("ARTWORK_NEEDS_AREA_ZONE")
         raw = await model_image(
-            composition.artwork.prompt, composition.artwork.negative_prompt, ARTWORK_SIZE, 0, None
+            _motif_prompt(composition.artwork.prompt, agent_input),
+            composition.artwork.negative_prompt,
+            ARTWORK_SIZE,
+            0,
+            None,
         )
         mark, mark_width = borrow_mark(raw), raw.width
         try:
