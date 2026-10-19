@@ -78,6 +78,13 @@ describe("composition decision", () => {
     for (const process of ["数码直喷", "电脑刺绣"]) expect(prompt(process)).toContain("背景是纯白色，背景上没有投影、边框或任何场景");
   });
 
+  it("draws a dark motif on white even when it has light accents", () => {
+    // Live 2026-10-19: "米白" teeth on a black gorilla chose a black ground, and keying cut the face away.
+    const gorilla = decide({ designElements: ["图案：大猩猩脸部正面，牙齿区域米白提亮"], colors: ["黑色", "深棕色", "灰色"] }, { "定制·图案位置": "后背" });
+    expect(gorilla).toMatchObject({ command: { artwork: { background: "white" } } });
+    expect((gorilla as { command: { artwork: { prompt: string } } }).command.artwork.prompt).toContain("背景是纯白色");
+  });
+
   it("uses a dark background for light inks, and the position the brief names without a choice", () => {
     const decision = decide({ designElements: ["图案：白色五角星"], colors: ["白色"] }, {}, "在后背印白色五角星");
     expect(decision).toMatchObject({ command: { zone: { option: "后背" }, artwork: { background: "black" }, process: "数码直喷" } });

@@ -147,6 +147,8 @@ export interface CompositionCommand {
 export type CompositionDecision = { readonly command: CompositionCommand } | { readonly fallback: string };
 
 const LIGHT_INK = /白|米色|米白|奶油|象牙|银|浅|淡|荧光|亮黄|柠檬/u;
+// A dark subject on a black ground cannot be cut out (2026-10-19: a black gorilla with cream teeth lost its face).
+const DARK_INK = /黑|深|墨|藏青|炭|棕|褐|咖啡|灰|暗/u;
 const ARTWORK_NEGATIVE = "衣服，T恤，裤子，外套，商品，模特，人体，照片，背景场景，阴影，边框，渐变背景，水印，多余文字";
 
 function tagged(items: unknown, tag: string): string | null {
@@ -231,7 +233,7 @@ export function chooseComposition(input: {
     return { command: Object.freeze({ ...base, lettering: { text: lettering!, font: font.id } }) };
   }
   const colors = strings(input.brief.colors), style = typeof input.brief.style === "string" ? input.brief.style.trim() : "";
-  const light = LIGHT_INK.test(`${colors.join(" ")} ${motif}`);
+  const inks = `${colors.join(" ")} ${motif}`, light = LIGHT_INK.test(inks) && !DARK_INK.test(inks);
   const size = motif!.match(/(\d+(?:\.\d+)?)\s*(?:厘米|cm|CM)/u);
   // Style follows the process: embroidery needs clean flat colour areas; a print keeps the requested look
   // (a realistic face stays realistic). Only the plain, frame-free background is fixed, for keying.
