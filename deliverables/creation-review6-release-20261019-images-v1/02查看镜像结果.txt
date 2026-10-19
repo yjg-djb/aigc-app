@@ -1,0 +1,2 @@
+sudo -n systemctl show ido-creation-review6-images-63dac64e4427.service --no-pager --property=ActiveState,SubState,Result,ExecMainStatus
+sudo -n tail -n 8 /var/tmp/ido-creation-review6-images-63dac64e4427/progress.log
