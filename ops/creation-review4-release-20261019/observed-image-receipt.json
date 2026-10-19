@@ -1,0 +1,15 @@
+{
+  "evidence": "User supplied systemctl show and progress.log terminal screenshot 2026-10-19",
+  "unit": "ido-creation-review4-images-8154460aabc7",
+  "systemd": {"Result": "success", "ExecMainStatus": 0, "ActiveState": "inactive", "SubState": "dead"},
+  "status": "creation-review4-images-built-not-deployed",
+  "sourceCommit": "8154460aabc750d949d02ba5b64d5514fb26305e",
+  "apiImage": "sha256:48f7401d25ef57ace06de176e07fa212c1b10a34814c426805ef910c35c8d528",
+  "apiParentImage": "sha256:9d07acf1bd3403b75039b80499e5d386817268e4cdef85d1682a1bc689021ece",
+  "agentImage": "sha256:dcd5a8530a1e81623de0e7e2c4537236117d7f211d5e6255f5c87e97286e7ff7",
+  "agentParentImage": "sha256:778932704149262d2a6bc9fcde57bcd1a312a1ef3e8da9508e1656f8f76aa746",
+  "runtime": {"directory": "/srv/ido-mobile-candidate-v1/creation-review3-20261019-v1", "manifestSha256": "3b2d8f06f1e8ecbe5915e36d77ecb57d05e737e2f2d279ed0ca5af47ad74bed6", "templateSha256": "2ddd47aa9c2f835e5b63c8c7149feb896537e27a76ab2de26994719d25f6e016", "verifiedFiles": 100},
+  "apiProof": {"status": "review4-api-source-verified", "sourceCommit": "8154460aabc750d949d02ba5b64d5514fb26305e", "contract": "commerce-checkout-v2", "bootstrap": {"database": false, "externalNetwork": false, "gracefulShutdown": true, "httpStartup": true, "moduleGraph": true, "payment": false, "profile": "isolated-development"}, "serverFiles": 577, "changedServerFiles": 2, "addedServerFiles": 0, "schemaHead": "0138_designer_order_intents", "manufacturingBoundary": true, "designZones": true, "storePhotos": true, "artworkStyleByProcess": true, "darkMotifOnWhite": true, "aiWorkerNotGating": true, "passCausesLogged": true, "smsAlertsEnabled": false, "agentImageValidation": "disabled", "schemaChanges": 0, "databaseWrites": 0, "paymentCalled": false},
+  "agentProof": {"status": "creation-review4-agent-source-verified", "sourceCommit": "8154460aabc750d949d02ba5b64d5514fb26305e", "files": 2, "modulesLoaded": true, "darkSubjectNotCut": true, "motifRedrawnOnce": true, "standardLabel": true, "distinctThreads": true, "compositionOffLoop": true, "fastThreads": true, "paidCalls": 0, "databaseWrites": 0},
+  "imagesBuilt": 2, "servicesChanged": false, "databaseWrites": 0, "mobileBuilds": 0, "paidCalls": 0
+}
