@@ -1,0 +1,20 @@
+{
+  "controllerCommit": "ead80613592bdb0d31314c6c2e138960811d578d",
+  "libraryCommit": "3352139575385f649475a9d8ebe494bf39fb04c1",
+  "archiveSha256": "0e97139ba71ac19d451c80a3446d27eadef87692eeed0e32bf4b16b83a66e1d2",
+  "archiveBytes": 91382,
+  "scriptSha256": "354129fe0939c5f5a1a2dae6d1e41125f0f70aace085c7c06d7773fde22512c3",
+  "runtimeManifestSha256": "f36a0d71a4dab412b7b134db5e7fbab41dd38788efd628ad340e827f82c50cf9",
+  "runtimeTemplateSha256": "123a439c315c26b51cffaf75cf165fe4a677b7dcd66d303c1523b1af02a58472",
+  "servedWebManifestSha256": "1bf10ce0fb8f23af07751eb24513c149b3d7c633f29eb472d48c8af6f06687d1",
+  "image": "sha256:48f7401d25ef57ace06de176e07fa212c1b10a34814c426805ef910c35c8d528",
+  "agentImage": "sha256:dcd5a8530a1e81623de0e7e2c4537236117d7f211d5e6255f5c87e97286e7ff7",
+  "units": {
+    "preflight-creation-review4": "ido-creation-review4-switch-preflight-ead80613592b",
+    "switch-creation-review4-service": "ido-creation-review4-switch-ead80613592b"
+  },
+  "servicesChanged": false,
+  "remoteExecutionPending": true,
+  "mobileBuilds": 0,
+  "paymentTested": false
+}
