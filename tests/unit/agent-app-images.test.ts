@@ -50,6 +50,11 @@ describe("Agent private image reads", () => {
     const f = fixture(); expect((await f.client.modelImage(model)).dataUri).toBe(preview().dataUri);
     expect(f.calls).toHaveBeenCalledOnce(); expect(f.calls.mock.calls[0]![0]).toBe(model.contentPath);
   });
+  it("reads a model's list card from its card path with the same private-image request", async () => {
+    const f = fixture(); expect((await f.client.modelCard(model)).dataUri).toBe(preview().dataUri);
+    expect(f.calls).toHaveBeenCalledOnce(); expect(f.calls.mock.calls[0]![0]).toBe(`/api/ai/system-models/${modelId}/card`);
+    expect(f.calls.mock.calls[0]![1]).toMatchObject({ method: "GET", auth: "required", responseType: "private-image" });
+  });
   it.each(["queued", "unavailable", "expired", "wrong asset"])("rejects %s before reading image bytes", async reason => {
     const f = fixture(), value = task();
     f.setTask(reason === "queued" ? { ...value, state: "processing", assets: [] }
@@ -131,6 +136,9 @@ describe("Agent private image reads", () => {
       }
     }
     for (const path of ["/api/ai/agent-media/content?access_token=secret", "/api/ai/agent-tasks/history", `/api/ai/system-models/${modelId}/../content`, {}, null]) expect(isAgentPrivateImagePath(path)).toBe(false);
+    // Only a system model has a card path.
+    expect(isAgentPrivateImagePath(`/api/ai/system-models/${modelId}/card`)).toBe(true);
+    for (const path of [task().assets[0]!.contentPath.replace(/\/content$/u, "/card"), `/api/ai/system-models/${modelId}/card?x=1`]) expect(isAgentPrivateImagePath(path)).toBe(false);
   });
 });
 

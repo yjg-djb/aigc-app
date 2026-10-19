@@ -134,6 +134,7 @@ export function createAgentAppClient(options: {
     },
     taskImage(value: TaskReference, assetId: string, signal?: AbortSignal) { return images.task(reference(value), assetId, signal); },
     modelImage: images.model,
+    modelCard: images.modelCard,
     tryOnSources(source: TryOnSource, after?: string, signal?: AbortSignal) {
       const kind = choice(source, tryOnSources), cursor = after === undefined ? undefined : uuid(after);
       return request(`/api/ai/try-on/sources?source=${kind}${cursor ? `&after=${cursor}` : ""}`,

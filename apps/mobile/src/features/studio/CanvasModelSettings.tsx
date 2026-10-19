@@ -69,7 +69,7 @@ export function CanvasModelSettings({ client = null, models, modelId, onSelectMo
 function ModelCard({ model, client, selected, disabled, onPress, large }: { model: SystemModel; client: AgentWorkspaceClient | null; selected: boolean; disabled: boolean; onPress: () => void; large: boolean }) {
   const preset = studioModelPresets.find(item => item.id === model.id && item.title === model.title);
   const thumbnail = preset ? studioModelThumbnails[preset.id] : undefined;
-  const image = useCanvasImage(thumbnail ? null : client, undefined, undefined, thumbnail ? undefined : model);
+  const image = useCanvasImage(thumbnail ? null : client, undefined, undefined, thumbnail ? undefined : model, true);
   return <View style={[styles.modelCard, large && styles.modelLarge]}>
     <Pressable accessibilityRole="button" accessibilityLabel={model.title} accessibilityState={{ selected, disabled }} disabled={disabled} onPress={onPress}>
       <View style={styles.modelImage}>{thumbnail || image.preview ? <Image source={thumbnail ?? { uri: image.preview!.dataUri }} onError={image.onImageError} resizeMode="contain" accessible={false} style={styles.fill} />

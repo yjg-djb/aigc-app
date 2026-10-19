@@ -4,10 +4,10 @@ import { decodeSystemModel } from "./decoder.ts";
 import { assertNotAborted } from "../../../platform/network/assertNotAborted.ts";
 
 const uuidPart = "[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}";
-const imagePath = new RegExp(`^/api/ai/(?:private-results/${uuidPart}/content|display-results/${uuidPart}/assets/${uuidPart}/content|system-models/${uuidPart}/content|try-on/sources/(?:work|favorite|cart)/${uuidPart}/content|try-on/person-photos/${uuidPart}/content)$`, "u");
+const imagePath = new RegExp(`^/api/ai/(?:private-results/${uuidPart}/content|display-results/${uuidPart}/assets/${uuidPart}/content|system-models/${uuidPart}/(?:content|card)|try-on/sources/(?:work|favorite|cart)/${uuidPart}/content|try-on/person-photos/${uuidPart}/content)$`, "u");
 /** For the single platform network boundary. Capability URLs and external URLs are excluded. */
 export function isAgentPrivateImagePath(value: unknown): value is string {
-  return typeof value === "string" && value.length <= 160 && value.endsWith("/content") && imagePath.test(value);
+  return typeof value === "string" && value.length <= 160 && (value.endsWith("/content") || value.endsWith("/card")) && imagePath.test(value);
 }
 
 /** The platform has already bounded the stream and validated its headers and signature. */
@@ -57,6 +57,14 @@ export function createImageReader(dependencies: {
       live(signal); const model = decodeSystemModel(value);
       try {
         const preview = await dependencies.read(model.contentPath, signal); live(signal);
+        return bound(preview);
+      } catch (error) { live(signal); throw error; }
+    },
+    /** The same authorized model image as a small JPEG for list cards (the server may return the original). */
+    async modelCard(value: SystemModel, signal?: AbortSignal) {
+      live(signal); const model = decodeSystemModel(value);
+      try {
+        const preview = await dependencies.read(model.contentPath.replace(/\/content$/u, "/card"), signal); live(signal);
         return bound(preview);
       } catch (error) { live(signal); throw error; }
     },
