@@ -106,14 +106,14 @@ def fix_smoke():
             and hasattr(TaskOrchestrator, 'fail_interrupted') and hasattr(PresentationService, 'fail_interrupted')
             and asyncio.run(InMemoryTaskStore().running_ids('creative', 1)) == [], 'CREATION_REVIEW6_INTERRUPTED')
     import io
-    from app.api.router import api_router
+    from app.api.routes import image_validation as media_routes
     from app.image_generation.validation import CARD_THUMBNAIL_EDGES, card_thumbnail
     portrait = io.BytesIO()
     Image.new('RGB', (1024, 1536), (40, 60, 90)).save(portrait, 'PNG')
     jpeg, width, height = card_thumbnail(portrait.getvalue(), 'image/png', 640)
     require(jpeg[:3] == bytes([0xFF, 0xD8, 0xFF]) and (width, height) == (427, 640) and len(jpeg) < 100_000
             and CARD_THUMBNAIL_EDGES == frozenset({480, 640, 800})
-            and any(getattr(route, 'path', '').endswith('/media/image-thumbnail') for route in api_router.routes), 'CREATION_REVIEW6_CARD_THUMBNAIL')
+            and any(getattr(route, 'path', '') == '/image-thumbnail' for route in media_routes.router.routes), 'CREATION_REVIEW6_CARD_THUMBNAIL')
     return True
 
 
