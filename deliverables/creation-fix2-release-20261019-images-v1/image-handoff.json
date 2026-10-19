@@ -1,0 +1,23 @@
+{
+  "sourceCommit": "d5b1fcc96efec2b1b6ff1e288a2d1f12028cbe78",
+  "archive": "creation-fix2-images-20261019-v1.tar.gz",
+  "archiveSha256": "2d08b95317e216d171bae287ee18d687372c3560ef6ca7774fde45ec817269ee",
+  "archiveBytes": 12892,
+  "inputsSha256": "730366640340b654b42c63b1f5b395725bd447d82d877a5fdb800743c41b36f6",
+  "unit": "ido-creation-fix2-images-d5b1fcc96efe",
+  "receipt": "/var/tmp/ido-creation-fix2-images-d5b1fcc96efe/receipt.json",
+  "agent": {
+    "parentImage": "sha256:c0314aa8f239e37f900d0458f6c6dee987a48695b4d0a3df8e0893f3a619fad6",
+    "files": [
+      "app/agents/image_composition.py",
+      "app/api/routes/production.py",
+      "app/api/routes/tasks.py",
+      "app/schemas/tasks.py"
+    ]
+  },
+  "api": "unchanged (store-photos API image stays live)",
+  "serverExecuted": false,
+  "servicesChanged": false,
+  "databaseWrites": 0,
+  "mobileBuilds": 0
+}
