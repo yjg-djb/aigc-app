@@ -5,10 +5,10 @@ sudo -n python3 -I -B - <<'IDO_CREATION_REVIEW3_IMAGES'
 import hashlib,io,json,os,socket,stat,subprocess,tarfile
 from pathlib import Path,PurePosixPath
 ARCHIVE = '/home/ecs-user/creation-review3-images-20261019-v1.tar.gz'
-ARCHIVE_SHA = '39c36b0cb60825aafc9d2309aeeea989f772b3dff748205ce32e9f3ca51e0cb0'
-ARCHIVE_BYTES = 77033
-UNIT = 'ido-creation-review3-images-e81a4f7de380'
-INPUTS_SHA = 'b98699972e930c9c207aa80f4612a1fe0ee9f9fb6b4e36f0a4dbf53c0785d1fe'
+ARCHIVE_SHA = 'ffa5ec401c18236ddf2864f3a7e680301bbf43124aa286a5d3dc808357b2ae98'
+ARCHIVE_BYTES = 77031
+UNIT = 'ido-creation-review3-images-88494f88228d'
+INPUTS_SHA = 'fdc50a85ec7a04fc2c6c94663ae640c55a0e311e30e5072f2a47e927f81f8dd0'
 
 def require(ok,code):
  if not ok:raise SystemExit(code)

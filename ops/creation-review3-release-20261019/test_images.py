@@ -23,7 +23,10 @@ def load(name, file):
 
 B = load('review3_builder', 'build-images.py')
 P = load('review3_prepare', 'prepare-images.py')
-COMMIT = subprocess.check_output(['git', 'log', '-1', '--format=%H', '--', 'ops/creation-review3-release-20261019/prepare-images.py'], cwd=ROOT).decode().strip()
+# The last commit that changed anything the archive seals (a builder-only fix also re-exports the package).
+SEALED = [f'ops/creation-review3-release-20261019/{name}' for name in
+          ('prepare-images.py', 'build-images.py', 'launch-template.py', 'verify-agent-overlay.py', 'verify-api-image.mjs')]
+COMMIT = subprocess.check_output(['git', 'log', '-1', '--format=%H', '--', *SEALED], cwd=ROOT).decode().strip()
 API_NEW, AGENT_NEW = 'sha256:' + 'a' * 64, 'sha256:' + 'b' * 64
 DELIVERABLE = ROOT / 'deliverables/creation-review3-release-20261019-images-v1'
 
