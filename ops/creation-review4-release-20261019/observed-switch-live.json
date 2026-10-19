@@ -1,0 +1,22 @@
+{
+  "evidence": "User supplied preflight, one-off, launch, systemctl show and progress.log terminal screenshots 2026-10-19",
+  "preflight": {"unit": "ido-creation-review4-switch-preflight-ead80613592b", "Result": "success", "status": "creation-review4-preflight-passed", "stagedFiles": 101,
+    "filesWritten": 0, "databaseWrites": 0, "servicesChanged": false,
+    "runtimeManifestSha256": "f36a0d71a4dab412b7b134db5e7fbab41dd38788efd628ad340e827f82c50cf9", "runtimeTemplateSha256": "123a439c315c26b51cffaf75cf165fe4a677b7dcd66d303c1523b1af02a58472"},
+  "firstAttempt": {"unit": "ido-creation-review4-switch-ead80613592b", "Result": "exit-code", "status": "creation-review4-switch-failed", "code": "MAINLINE_ACTIVE_WORK_PENDING",
+    "note": "Refused in the pre-change check: no gate closed, no service stopped, no switch record written. Blocker: engine task 57b9702e (generation e7269c8b) left running by the 16:27 outage."},
+  "oneOff": {"script": "ops/diagnostics-20261019/interrupt-orphan-task.py", "engineStartedUtc": "2026-10-19T08:58:11", "taskVersion": 3,
+    "settlement": {"job": "failed/AI_AGENT_UNDELIVERED", "credit": "released", "engine": "failed", "jobsActive": 0, "engineActive": 0}},
+  "switch": {"unit": "ido-creation-review4-switch-ead80613592b-r2", "Result": "success", "ExecMainStatus": 0, "ActiveState": "inactive", "SubState": "dead", "status": "creation-review4-service-live",
+    "phases": ["close-and-check-idle", "backup-and-restore-rehearsal", "stop-and-select", "start-new"],
+    "controllerCommit": "ead80613592bdb0d31314c6c2e138960811d578d", "imageSourceCommit": "8154460aabc750d949d02ba5b64d5514fb26305e",
+    "image": "sha256:48f7401d25ef57ace06de176e07fa212c1b10a34814c426805ef910c35c8d528", "previousImage": "sha256:9d07acf1bd3403b75039b80499e5d386817268e4cdef85d1682a1bc689021ece",
+    "agentImage": "sha256:dcd5a8530a1e81623de0e7e2c4537236117d7f211d5e6255f5c87e97286e7ff7", "previousAgentImage": "sha256:778932704149262d2a6bc9fcde57bcd1a312a1ef3e8da9508e1656f8f76aa746",
+    "servedWebManifestSha256": "1bf10ce0fb8f23af07751eb24513c149b3d7c633f29eb472d48c8af6f06687d1", "webChanged": false,
+    "retentionTimer": "ido-creation-review4-retention-34bcd68236c945dcaa6c181b1d505867.timer", "admissionOpen": true,
+    "aiWorkerNotGating": true, "passCausesLogged": true, "compositionOffLoop": true, "fastThreads": true,
+    "checkoutContract": "commerce-checkout-v2", "schemaChanges": 0, "mobileBuilds": 0, "paymentTested": false},
+  "runtime": {"directory": "/srv/ido-mobile-candidate-v1/creation-review4-20261019-v1", "manifestSha256": "f36a0d71a4dab412b7b134db5e7fbab41dd38788efd628ad340e827f82c50cf9", "templateSha256": "123a439c315c26b51cffaf75cf165fe4a677b7dcd66d303c1523b1af02a58472"},
+  "notInThisRelease": ["engine queue-startup interruption of tasks cut off by a restart (commit 523a4d6c4)"],
+  "notVerified": ["composition generation on a real device after this switch", "authenticated checkout/payment"]
+}
