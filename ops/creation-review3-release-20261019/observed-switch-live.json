@@ -1,0 +1,16 @@
+{
+  "evidence": "User supplied preflight, launch, systemctl show and progress.log terminal screenshots 2026-10-19",
+  "preflight": {"status": "creation-review3-preflight-passed", "stagedFiles": 101, "servicesChanged": false,
+    "runtimeManifestSha256": "3b2d8f06f1e8ecbe5915e36d77ecb57d05e737e2f2d279ed0ca5af47ad74bed6", "runtimeTemplateSha256": "2ddd47aa9c2f835e5b63c8c7149feb896537e27a76ab2de26994719d25f6e016"},
+  "switch": {"unit": "ido-creation-review3-switch-1d15b265ce2b", "Result": "success", "ExecMainStatus": 0, "ActiveState": "inactive", "SubState": "dead", "status": "creation-review3-service-live",
+    "phases": ["close-and-check-idle", "backup-and-restore-rehearsal", "stop-and-select", "start-new"],
+    "controllerCommit": "1d15b265ce2b8ab3b0f66fb265cbf0b9114dd029", "imageSourceCommit": "88494f88228dfc1f85c2a1b66a9cf0bc43dea095",
+    "image": "sha256:9d07acf1bd3403b75039b80499e5d386817268e4cdef85d1682a1bc689021ece", "previousImage": "sha256:b4a1b4c26643c160d15b0e749a5b0f70f6ec564403fafcf1ec874519cb0c2e3f",
+    "agentImage": "sha256:778932704149262d2a6bc9fcde57bcd1a312a1ef3e8da9508e1656f8f76aa746", "previousAgentImage": "sha256:6d45cb63d6735a18530e87d0664a6fddce1289f6a66852080a542772b2b349ba",
+    "servedWebManifestSha256": "1bf10ce0fb8f23af07751eb24513c149b3d7c633f29eb472d48c8af6f06687d1", "previousServedWebManifestSha256": "1bf10ce0fb8f23af07751eb24513c149b3d7c633f29eb472d48c8af6f06687d1", "webChanged": false,
+    "retentionTimer": "ido-creation-review3-retention-34bcd68236c945dcaa6c181b1d505867.timer", "admissionOpen": true,
+    "standardLabel": true, "distinctThreads": true, "darkSubjectNotCut": true, "motifRedrawnOnce": true, "darkMotifOnWhite": true, "placedDesignReview": true, "artworkStyleByProcess": true,
+    "checkoutContract": "commerce-checkout-v2", "schemaChanges": 0, "mobileBuilds": 0, "paymentTested": false},
+  "runtime": {"directory": "/srv/ido-mobile-candidate-v1/creation-review3-20261019-v1", "manifestSha256": "3b2d8f06f1e8ecbe5915e36d77ecb57d05e737e2f2d279ed0ca5af47ad74bed6", "templateSha256": "2ddd47aa9c2f835e5b63c8c7149feb896537e27a76ab2de26994719d25f6e016"},
+  "notVerified": ["composition generation with a paid model call on a real device (APP test pending)", "authenticated checkout/payment"]
+}
