@@ -1,0 +1,15 @@
+{
+  "evidence": "User supplied systemctl show and progress.log terminal screenshot 2026-10-19",
+  "unit": "ido-creation-review5-images-448684018d01",
+  "systemd": {"Result": "success", "ExecMainStatus": 0, "ActiveState": "inactive", "SubState": "dead"},
+  "status": "creation-review5-images-built-not-deployed",
+  "sourceCommit": "448684018d01f784baf9aa4016a90004d611bc5c",
+  "apiImage": "sha256:1a30e2837b91c0b01c0bf72b2fc3fe28de1af22baa340a2c354b06325f164ece",
+  "apiParentImage": "sha256:48f7401d25ef57ace06de176e07fa212c1b10a34814c426805ef910c35c8d528",
+  "agentImage": "sha256:783b26992b22feae7db5c073aa3969c65888fca584924ff70bdf7fcfb725cef7",
+  "agentParentImage": "sha256:dcd5a8530a1e81623de0e7e2c4537236117d7f211d5e6255f5c87e97286e7ff7",
+  "runtime": {"directory": "/srv/ido-mobile-candidate-v1/creation-review4-20261019-v1", "manifestSha256": "f36a0d71a4dab412b7b134db5e7fbab41dd38788efd628ad340e827f82c50cf9", "templateSha256": "123a439c315c26b51cffaf75cf165fe4a677b7dcd66d303c1523b1af02a58472", "verifiedFiles": 100},
+  "apiProof": {"status": "review5-api-source-verified", "sourceCommit": "448684018d01f784baf9aa4016a90004d611bc5c", "contract": "commerce-checkout-v2", "bootstrap": {"database": false, "externalNetwork": false, "gracefulShutdown": true, "httpStartup": true, "moduleGraph": true, "payment": false, "profile": "isolated-development"}, "serverFiles": 577, "changedServerFiles": 3, "addedServerFiles": 0, "schemaHead": "0138_designer_order_intents", "manufacturingBoundary": true, "designZones": true, "storePhotos": true, "artworkStyleByProcess": true, "darkMotifOnWhite": true, "aiWorkerNotGating": true, "passCausesLogged": true, "designerPosition": true, "smsAlertsEnabled": false, "agentImageValidation": "disabled", "schemaChanges": 0, "databaseWrites": 0, "paymentCalled": false},
+  "agentProof": {"status": "creation-review5-agent-source-verified", "sourceCommit": "448684018d01f784baf9aa4016a90004d611bc5c", "files": 9, "modulesLoaded": true, "darkSubjectNotCut": true, "motifRedrawnOnce": true, "standardLabel": true, "distinctThreads": true, "compositionOffLoop": true, "fastThreads": true, "interruptedTasksFailed": true, "lightCentredLabel": true, "reviewBeforeRender": true, "paidCalls": 0, "databaseWrites": 0},
+  "imagesBuilt": 2, "servicesChanged": false, "databaseWrites": 0, "mobileBuilds": 0, "paidCalls": 0
+}
