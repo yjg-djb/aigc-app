@@ -29,14 +29,15 @@ from app.composition import (
     engrave_plate,
 )
 from app.composition.finish import (
+    LABEL_REFERENCE_WIDTH,
     apply_mark,
     as_panel,
-    borrow_mark,
     encode_within,
     key_out,
     merge_render,
     recolor,
     square_crop,
+    standard_label,
 )
 from app.models.types import ModelCapability, ModelRequest, ModelResponse
 from app.schemas.composition import CompositionInput, CompositionReceipt
@@ -179,7 +180,7 @@ async def compose_design(
             0,
             None,
         )
-        mark, mark_width = borrow_mark(raw), raw.width
+        mark, mark_width = standard_label(), LABEL_REFERENCE_WIDTH
         try:
             art = key_out(raw, composition.artwork.background)
         except CompositionError as error:
@@ -239,7 +240,7 @@ async def compose_design(
                 final = final.copy()
                 final.paste(merged, crop[:2])
                 if mark is None:  # Model pixels are now in the delivered image: label it.
-                    mark, mark_width = borrow_mark(rendered), rendered.width
+                    mark, mark_width = standard_label(), LABEL_REFERENCE_WIDTH
     if mark is not None and not composition.photo.provenance_marked:
         final, _label = apply_mark(final, mark, mark_width)
     data = encode_within(final)

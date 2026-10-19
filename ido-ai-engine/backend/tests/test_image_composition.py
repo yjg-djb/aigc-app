@@ -18,7 +18,8 @@ from app.agents.creative import CreativeAgent
 from app.agents.image import ImageAgent
 from app.agents.image_composition import _motif_prompt
 from app.composition import CompositionError
-from app.composition.finish import key_out
+from app.composition.finish import key_out, standard_label
+from app.composition.render import _thread_colours
 from app.image_generation.capture import ImageAssetCapture
 from app.models.gateway import ModelGateway
 from app.models.providers.base import ModelProvider
@@ -590,6 +591,54 @@ def test_a_dark_subject_on_its_own_ground_colour_is_not_cut_away() -> None:
     with pytest.raises(CompositionError) as refused:
         key_out(art, "black")
     assert refused.value.code == "ARTWORK_BACKGROUND_NOT_FLAT"
+
+
+class UnmarkedEdgeArtwork(FakeImages):
+    """Live 2026-10-19: no "AI生成" mark, and the motif reaches into the model's mark corner."""
+
+    async def generate(self, request: ModelRequest) -> ModelResponse:
+        self.requests.append(request)
+        size = (request.parameters["width"], request.parameters["height"])
+        image = Image.new("RGB", size, (250, 250, 248))
+        ImageDraw.Draw(image).rectangle([110, 380, 990, 960], fill=(120, 170, 80))
+        return ModelResponse(
+            provider=self.provider_id,
+            model="image-test",
+            capability=request.capability,
+            output={"images": [{"url": data_url(image), "width": size[0], "height": size[1]}]},
+        )
+
+
+async def test_every_delivery_carries_the_standard_label_and_never_a_corner_block() -> None:
+    photo = tee_photo()
+    output = await run(UnmarkedEdgeArtwork(), PassingVision(), photo, composition(photo))
+    delivered = decode(output.images[0].url)
+    assert output.composition is not None and output.composition.provenance_label is True
+    width = round(standard_label().width * delivered.width / 1024)
+    corner = delivered.crop(
+        (delivered.width - width * 2, delivered.height - width, delivered.width, delivered.height)
+    )
+    grey = sum(
+        1
+        for r, g, b in corner.convert("RGB").getdata()
+        if abs(r - g) < 12 and abs(g - b) < 12 and r < 200
+    )
+    assert 0 < grey < width * width // 5  # Label strokes only, not a pasted block of the motif.
+
+
+def test_thread_colours_keep_a_small_distinct_colour() -> None:
+    meadow = Image.new("RGB", (400, 300), (120, 170, 80))
+    draw = ImageDraw.Draw(meadow)
+    for k, shade in enumerate([(150, 190, 90), (100, 150, 70), (170, 200, 110), (130, 180, 95)]):
+        draw.rectangle([0, 60 * k, 400, 60 * k + 40], fill=shade)  # Many greens dominate the area.
+    draw.ellipse([60, 200, 110, 240], fill=(150, 95, 50))  # A small brown cow.
+    draw.ellipse([250, 200, 300, 240], fill=(40, 40, 45))  # A small black cow.
+    art = meadow.convert("RGBA")
+    threads = _thread_colours(art, 6)
+    brown, black = threads.getpixel((85, 220)), threads.getpixel((275, 220))
+    assert sum(abs(a - b) for a, b in zip(brown, (150, 95, 50), strict=True)) < 45
+    assert sum(abs(a - b) for a, b in zip(black, (40, 40, 45), strict=True)) < 45
+    assert len(set(threads.getdata())) <= 6
 
 
 async def test_a_changed_store_photo_stops_before_any_paid_call() -> None:

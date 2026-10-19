@@ -1,18 +1,19 @@
 """Artwork keying, in-zone render merge, provenance label and bounded encoding. Pillow only."""
 
+import base64
 from io import BytesIO
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageStat
 
 from app.composition.render import CompositionError
 
-# The image model stamps an "AI生成" mark in this bottom-right corner of every image it returns.
+# The image model usually stamps an "AI生成" mark in this bottom-right corner; keying blanks it.
 MARK_ORIGIN = (0.72, 0.86)
-MAX_DELIVERY_BYTES = 420_000
+MAX_DELIVERY_BYTES = 420_000  # Keeps the task result well inside the server's 1 MiB bound.
 # Of the pixels keyed out, the share at >= 10 levels from the ground colour: a clean white ground
 # measured 0.2%, a black gorilla on black 15% (its fur). Above 6% the subject is being cut away.
 NEAR_BACKGROUND = 10
-MAX_SUBJECT_IN_BACKGROUND = 0.06  # Keeps the task result well inside the server's 1 MiB bound.
+MAX_SUBJECT_IN_BACKGROUND = 0.06
 
 
 def _corner(size: tuple[int, int]) -> tuple[int, int, int, int]:
@@ -79,19 +80,51 @@ def recolor(art: Image.Image, ink: tuple[int, int, int]) -> Image.Image:
     return out
 
 
-def borrow_mark(model_image: Image.Image) -> Image.Image:
-    """The model's own "AI生成" label from its corner, as RGBA, to label the delivered composite."""
-    rgb = model_image.convert("RGB")
-    corner = rgb.crop(_corner(rgb.size))
-    base = corner.getpixel((2, 2))
-    distance = ImageChops.difference(corner, Image.new("RGB", corner.size, base)).convert("L")
-    alpha = distance.point(lambda v: 0 if v < 10 else min(255, v * 3))
-    box = alpha.getbbox()
-    if box is None:
-        raise CompositionError("PROVENANCE_MARK_MISSING")
-    mark = corner.crop(box).convert("RGBA")
-    mark.putalpha(alpha.crop(box))
-    return mark
+# The image model's own "AI生成" label (alpha only), as stamped on a 1024 px image. Borrowing it
+# from each output was unreliable: the model sometimes stamps none, and a motif reaching into the
+# corner was then pasted as a grey block (2026-10-19). Every composed delivery carries this label.
+STANDARD_LABEL_PNG = (
+    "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"
+    "sGfs3ihS/h9eEpsHL7ImaQAAAABJRU5ErkJggg=="
+)
+LABEL_REFERENCE_WIDTH = 1024
+
+
+def standard_label() -> Image.Image:
+    """The visible "AI生成" label as RGBA, sized for a LABEL_REFERENCE_WIDTH image."""
+    alpha = Image.open(BytesIO(base64.b64decode(STANDARD_LABEL_PNG))).convert("L")
+    label = Image.new("RGBA", alpha.size, (255, 255, 255, 0))
+    label.putalpha(alpha)
+    return label
 
 
 def apply_mark(

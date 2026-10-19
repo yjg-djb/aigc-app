@@ -158,12 +158,86 @@ def _ink(
     return Image.merge("RGBA", (*shaded.split(), alpha.filter(ImageFilter.GaussianBlur(0.35))))
 
 
+HUE_WEIGHT = 4  # Thread choice: a different hue matters more than a lighter or darker shade.
+
+
+def _lab(rgb: list[float]) -> tuple[float, float, float]:
+    """sRGB (0-255) to CIE L*a*b* (D65)."""
+
+    def linear(v: float) -> float:
+        v /= 255
+        return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+
+    def f(v: float) -> float:
+        return v ** (1 / 3) if v > 0.008856 else 7.787 * v + 16 / 116
+
+    r, g, b = (linear(v) for v in rgb)
+    x = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.9505
+    y = 0.2126 * r + 0.7152 * g + 0.0722 * b
+    z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.089
+    return 116 * f(y) - 16, 500 * (f(x) - f(y)), 200 * (f(y) - f(z))
+
+
+def _thread_colours(art: Image.Image, colors: int) -> Image.Image:
+    """The motif in `colors` thread colours that keep every distinct colour it has.
+
+    Area-weighted quantising gave all threads to a meadow's many greens and stitched its small
+    brown and black cows in green (2026-10-19). Start from many colours, fold specks into their
+    nearest colour, then merge only the two most alike as people see them (shades of one hue
+    first, a different hue last) until `colors` remain.
+    """
+    rgb = art.convert("RGB")
+    opaque = art.getchannel("A").point(lambda a: 255 if a > 96 else 0)
+    fine = rgb.quantize(colors=256, method=Image.Quantize.MEDIANCUT)
+    palette, counts = fine.getpalette() or [], fine.histogram(mask=opaque)
+    used = [i for i, n in enumerate(counts[: len(palette) // 3]) if n]
+    centres = [[float(v) for v in palette[i * 3 : i * 3 + 3]] for i in used]
+    weights = [float(counts[i]) for i in used]
+    members = [[i] for i in used]  # Which fine colours each thread stitches.
+    if not centres:
+        return rgb
+
+    def distance(a: int, b: int) -> float:
+        (la, aa, ba), (lb, ab, bb) = _lab(centres[a]), _lab(centres[b])
+        return (la - lb) ** 2 + HUE_WEIGHT * ((aa - ab) ** 2 + (ba - bb) ** 2)
+
+    def merge(a: int, b: int) -> None:  # b > a
+        wa, wb = weights[a], weights[b]
+        centres[a] = [
+            (x * wa + y * wb) / (wa + wb) for x, y in zip(centres[a], centres[b], strict=True)
+        ]
+        weights[a] = wa + wb
+        members[a] += members[b]
+        del centres[b], weights[b], members[b]
+
+    total = sum(weights)
+    while len(centres) > 1 and min(weights) < total * 0.001:  # Specks, not threads.
+        k = weights.index(min(weights))
+        nearest = min((c for c in range(len(centres)) if c != k), key=lambda c: distance(c, k))
+        merge(min(k, nearest), max(k, nearest))
+    while len(centres) > colors:
+        pairs = [(a, b) for a in range(len(centres)) for b in range(a + 1, len(centres))]
+        merge(*min(pairs, key=lambda pair: distance(*pair)))
+    # Each pixel takes the thread its own colour was merged into; re-matching by RGB distance would
+    # undo the perceptual choice (it stitched green hills in tan).
+    table = [round(v) for v in centres[0]] * 256  # Colours only outside the motif: any thread.
+    for centre, indices in zip(centres, members, strict=True):
+        for index in indices:
+            table[index * 3 : index * 3 + 3] = [round(v) for v in centre]
+    fine.putpalette(table)
+    return fine.convert("RGB")
+
+
+def _threaded(art: Image.Image, colors: int) -> Image.Image:
+    threaded = _thread_colours(art, colors).convert("RGBA")
+    threaded.putalpha(art.getchannel("A"))
+    return threaded
+
+
 def _thread(art: Image.Image, light: Image.Image, colors: int) -> Image.Image:
-    """Embroidery: limited thread colours, satin direction and breaks, raised edge."""
+    """Embroidery (threads already chosen): satin direction and breaks, raised edge."""
     alpha = art.getchannel("A").point(lambda a: 255 if a > 96 else 0)
-    flat = (
-        art.convert("RGB").quantize(colors=colors, method=Image.Quantize.MEDIANCUT).convert("RGB")
-    )
+    flat = art.convert("RGB")
     w, h = art.size
     stitches = Image.new("L", (w, h), 112)
     draw = ImageDraw.Draw(stitches)
@@ -221,6 +295,10 @@ def compose_artwork(
             raise CompositionError("ZONE_OVERLAPS_STRUCTURE")
     light, weave, mean = _light(photo, box)
     embroidered = process in EMBROIDERY_PROCESSES
+    if (
+        embroidered
+    ):  # Threads are chosen on the clean motif: the warp blends edges into extra shades.
+        fitted = _threaded(fitted, zone.max_colors)
     fitted = _warp(fitted, light, 1.5 if embroidered else 3.0)
     layer = (
         _thread(fitted, light, zone.max_colors)
@@ -244,14 +322,8 @@ def compose_artwork(
     _verify_untouched(photo, out, changed)
     width, height = fitted.width / zone.px_per_cm, fitted.height / zone.px_per_cm
     print_file = _fit(art, width * PX_PER_CM_AT_PRINT, height * PX_PER_CM_AT_PRINT)
-    if embroidered:
-        alpha = print_file.getchannel("A")
-        print_file = (
-            print_file.convert("RGB")
-            .quantize(colors=zone.max_colors, method=Image.Quantize.MEDIANCUT)
-            .convert("RGBA")
-        )
-        print_file.putalpha(alpha)
+    if embroidered:  # The production file uses the same thread choice as the preview.
+        print_file = _threaded(print_file, zone.max_colors)
     return CompositionResult(
         out,
         changed,
