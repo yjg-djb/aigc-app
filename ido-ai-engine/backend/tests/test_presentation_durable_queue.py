@@ -149,6 +149,14 @@ async def test_shutdown_keeps_inflight_display_running_and_later_restart_does_no
     restarted, provider = display(database)
     assert (await TaskQueueWorker("display-restarted", restarted).run_once()).scanned == 0
     assert await restarted.execute(task.task_id) == current and not provider.calls
+    # A queue start fails it as interrupted (never replays it), so it cannot block the next release.
+    async with run_task_queues([TaskQueueWorker("display", restarted)], shutdown_seconds=0):
+        pass
+    failed = await restarted.get(task.task_id)
+    assert failed.status is PresentationStatus.FAILED and failed.error == "TaskInterruptedByRestart"
+    assert not provider.calls
+    events = await store(database).trace(task.task_id)
+    assert events[-1].event_type == "presentation_failed"
 
 
 async def test_durable_display_http_enqueues_then_queries_original_key(

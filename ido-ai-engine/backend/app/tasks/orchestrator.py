@@ -14,7 +14,12 @@ from app.schemas.tasks import (
     TaskTraceResponse,
 )
 from app.tasks.progress import task_progress
-from app.tasks.store import TaskNotFoundError, TaskStore, TaskVersionConflictError
+from app.tasks.store import (
+    TaskNotFoundError,
+    TaskStore,
+    TaskVersionConflictError,
+    fail_interrupted,
+)
 from app.tasks.submissions import TaskSubmissionKey, TaskSubmissionLookup, submission_for
 from app.workflows.engine import WorkflowEngine
 from app.workflows.progress import reset_progress_callback, set_progress_callback
@@ -75,6 +80,11 @@ class TaskOrchestrator:
 
     async def queued_ids(self, limit: int) -> list[UUID]:
         return await self._store.queued_ids(self._workflow_engine.workflow_name, limit)
+
+    async def fail_interrupted(self, limit: int) -> int:
+        return await fail_interrupted(
+            self._store, self._workflow_engine.workflow_name, "workflow_failed", limit
+        )
 
     async def execute(self, task_id: UUID) -> TaskResponse:
         task = await self.status(task_id)

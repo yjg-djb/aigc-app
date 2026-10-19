@@ -21,9 +21,14 @@ class ControlledExecutor:
         self.release = asyncio.Event()
         self.cancelled = asyncio.Event()
         self.calls: list[UUID] = []
+        self.interrupted: list[int] = []
 
     async def queued_ids(self, limit: int) -> list[UUID]:
         return self.pending[:limit]
+
+    async def fail_interrupted(self, limit: int) -> int:
+        self.interrupted.append(limit)
+        return 0
 
     async def execute(self, task_id: UUID) -> object:
         self.pending.remove(task_id)
@@ -78,6 +83,24 @@ async def test_all_queue_startup_checks_pass_before_any_execution(
         ):
             raise AssertionError("should not start")
     assert not healthy.calls and not broken.calls
+
+
+async def test_startup_fails_tasks_cut_off_by_a_restart_before_any_execution(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    executor = ControlledExecutor(1)
+    returned = [32, 3]
+
+    async def fail_interrupted(limit: int) -> int:
+        assert not executor.calls  # Before anything new runs.
+        executor.interrupted.append(limit)
+        return returned.pop(0)
+
+    executor.fail_interrupted = fail_interrupted  # type: ignore[method-assign]
+    async with run_task_queues([TaskQueueWorker("creative", executor)], shutdown_seconds=0):
+        await asyncio.wait_for(executor.started.wait(), 2)
+    assert executor.interrupted == [32, 32]
+    assert "task_queue_interrupted_failed queue=creative count=35" in caplog.text
 
 
 async def test_one_execution_error_does_not_cancel_sibling_and_logs_no_exception_payload(

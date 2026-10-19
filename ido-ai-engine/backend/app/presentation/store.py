@@ -16,6 +16,7 @@ from app.tasks.store import (
     TaskNotFoundError,
     TaskStore,
     TaskVersionConflictError,
+    fail_interrupted,
 )
 from app.tasks.submissions import TaskSubmission, TaskSubmissionKey
 
@@ -97,6 +98,9 @@ class PresentationTaskStore(ABC):
     async def queued_ids(self, limit: int) -> list[UUID]: ...
 
     @abstractmethod
+    async def fail_interrupted(self, limit: int) -> int: ...
+
+    @abstractmethod
     async def find_submission(self, key: TaskSubmissionKey) -> PresentationSubmissionLookup: ...
 
 
@@ -151,6 +155,11 @@ class RuntimePresentationTaskStore(PresentationTaskStore):
 
     async def queued_ids(self, limit: int) -> list[UUID]:
         return await self._runtime.queued_ids(PRESENTATION_WORKFLOW, limit)
+
+    async def fail_interrupted(self, limit: int) -> int:
+        return await fail_interrupted(
+            self._runtime, PRESENTATION_WORKFLOW, "presentation_failed", limit
+        )
 
     async def find_submission(self, key: TaskSubmissionKey) -> PresentationSubmissionLookup:
         if key.operation != "presentation.create":

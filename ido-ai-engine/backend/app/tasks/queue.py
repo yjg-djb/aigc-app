@@ -12,6 +12,8 @@ logger = logging.getLogger(__name__)
 class QueueExecutor(Protocol):
     async def queued_ids(self, limit: int) -> list[UUID]: ...
 
+    async def fail_interrupted(self, limit: int) -> int: ...
+
     async def execute(self, task_id: UUID) -> object: ...
 
 
@@ -42,6 +44,18 @@ class TaskQueueWorker:
     async def check(self) -> None:
         # Startup checks schema and connectivity before scheduling any model calls.
         await self._executor.queued_ids(1)
+        # Nothing runs in this process yet: a running task was cut off by a restart.
+        # Fail it, never re-run it.
+        interrupted = 0
+        for _ in range(32):
+            failed = await self._executor.fail_interrupted(32)
+            interrupted += failed
+            if failed < 32:
+                break
+        if interrupted:
+            logger.warning(
+                "task_queue_interrupted_failed queue=%s count=%d", self.name, interrupted
+            )
 
     async def run_once(self) -> QueueTick:
         async with self._tick_lock:

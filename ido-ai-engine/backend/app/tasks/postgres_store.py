@@ -35,6 +35,20 @@ class PostgresTaskStore(TaskStore):
             )
             return list(rows.scalars())
 
+    async def running_ids(self, workflow: str, limit: int) -> list[UUID]:
+        if not 1 <= limit <= 32:
+            raise ValueError("queue limit must be between 1 and 32")
+        async with self._sessions() as session:
+            rows = await session.execute(
+                text("""
+                    SELECT id FROM agent_runtime_tasks
+                    WHERE status='running' AND snapshot->>'workflow'=:workflow
+                    ORDER BY snapshot->>'created_at', id LIMIT :limit
+                """),
+                {"workflow": workflow, "limit": limit},
+            )
+            return list(rows.scalars())
+
     async def create(
         self, task: TaskResponse, submission: TaskSubmission | None = None
     ) -> TaskResponse:

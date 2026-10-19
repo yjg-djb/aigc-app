@@ -58,6 +58,9 @@ class PresentationService:
     async def queued_ids(self, limit: int) -> list[UUID]:
         return await self._store.queued_ids(limit)
 
+    async def fail_interrupted(self, limit: int) -> int:
+        return await self._store.fail_interrupted(limit)
+
     async def find_submission(self, key: TaskSubmissionKey) -> PresentationSubmissionLookup:
         return await self._store.find_submission(key)
 

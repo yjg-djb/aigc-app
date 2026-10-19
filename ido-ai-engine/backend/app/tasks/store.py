@@ -1,5 +1,6 @@
 import asyncio
 from abc import ABC, abstractmethod
+from datetime import UTC, datetime
 from uuid import UUID
 
 from app.schemas.task_progress import TaskProgressSnapshot
@@ -50,6 +51,10 @@ class TaskStore(ABC):
         """List bounded queued candidates for exactly one workflow; execution must CAS claim."""
 
     @abstractmethod
+    async def running_ids(self, workflow: str, limit: int) -> list[UUID]:
+        """List bounded running tasks of exactly one workflow (startup interruption only)."""
+
+    @abstractmethod
     async def create(
         self, task: TaskResponse, submission: TaskSubmission | None = None
     ) -> TaskResponse:
@@ -80,6 +85,40 @@ class TaskStore(ABC):
         """Return ordered task trace events."""
 
 
+# The engine runs one task process per deployment, and a switch stops the old engine before
+# starting the new one. At queue startup no task can be running in this process: a `running` task
+# was cut off by a restart. It is failed, never re-run (its paid model call may already have
+# happened); the App API then settles it under its undelivered policy. On 2026-10-19 such a task
+# stayed `running` for hours and blocked a release.
+INTERRUPTED_ERROR = "TaskInterruptedByRestart"
+
+
+async def fail_interrupted(
+    store: TaskStore, workflow: str, event_type: str, limit: int = 32
+) -> int:
+    failed = 0
+    for task_id in await store.running_ids(workflow, limit):
+        task = await store.get(task_id)
+        if task.status is not TaskStatus.RUNNING:
+            continue
+        interrupted = task.model_copy(
+            update={
+                "status": TaskStatus.FAILED,
+                "error": INTERRUPTED_ERROR,
+                "updated_at": datetime.now(UTC),
+            }
+        )
+        event = TaskTraceEvent(
+            event_type=event_type, status=TaskStatus.FAILED, data={"error_type": INTERRUPTED_ERROR}
+        )
+        try:
+            await store.save(interrupted, event)
+        except TaskVersionConflictError:
+            continue
+        failed += 1
+    return failed
+
+
 class InMemoryTaskStore(TaskStore):
     """Process-local Phase 1 store behind a durable-store-compatible interface."""
 
@@ -102,6 +141,16 @@ class InMemoryTaskStore(TaskStore):
                 key=lambda task: (task.created_at, task.task_id),
             )
             return [task.task_id for task in candidates[:limit]]
+
+    async def running_ids(self, workflow: str, limit: int) -> list[UUID]:
+        if not 1 <= limit <= 32:
+            raise ValueError("queue limit must be between 1 and 32")
+        async with self._lock:
+            return [
+                task.task_id
+                for task in sorted(self._tasks.values(), key=lambda t: (t.created_at, t.task_id))
+                if task.workflow == workflow and task.status is TaskStatus.RUNNING
+            ][:limit]
 
     async def create(
         self, task: TaskResponse, submission: TaskSubmission | None = None

@@ -170,6 +170,44 @@ async def test_running_task_survives_restart_without_automatic_reexecution(
     assert len(await store(database).trace(task.task_id)) == 2
 
 
+async def test_queue_startup_fails_a_task_cut_off_by_a_restart_and_never_reruns_it(
+    database: AsyncEngine,
+) -> None:
+    # 2026-10-19: a task left running by a restart stayed running for hours and blocked a release.
+    from app.tasks.queue import run_task_queues
+    from app.tasks.store import INTERRUPTED_ERROR
+
+    runtime = orchestrator(database)
+    task = await runtime.submit(request(), idempotency_key=str(uuid4()))
+    started = asyncio.Event()
+
+    async def interrupted_run(*args: object, **kwargs: object) -> None:
+        started.set()
+        await asyncio.Event().wait()
+
+    runtime._workflow_engine.run = interrupted_run  # type: ignore[method-assign, assignment]
+    running = asyncio.create_task(runtime.execute(task.task_id))
+    await asyncio.wait_for(started.wait(), 5)
+    running.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await running
+    restarted = orchestrator(database)
+    calls: list[object] = []
+
+    async def never(*args: object, **kwargs: object) -> None:
+        calls.append(args)
+
+    restarted._workflow_engine.run = never  # type: ignore[method-assign, assignment]
+    async with run_task_queues([TaskQueueWorker("creative", restarted)], shutdown_seconds=0):
+        pass
+    failed = await store(database).get(task.task_id)
+    assert failed.status is TaskStatus.FAILED and failed.error == INTERRUPTED_ERROR
+    assert failed.task_version == 3 and not calls
+    events = await store(database).trace(task.task_id)
+    assert events[-1].event_type == "workflow_failed"
+    assert events[-1].data == {"error_type": INTERRUPTED_ERROR}
+
+
 async def test_terminal_write_and_trace_rollback_together(database: AsyncEngine) -> None:
     task = await orchestrator(database).submit(request(), idempotency_key=str(uuid4()))
     async with database.begin() as connection:
