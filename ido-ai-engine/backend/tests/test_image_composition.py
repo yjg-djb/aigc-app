@@ -265,10 +265,10 @@ async def test_artwork_is_composed_on_the_unchanged_photo_and_reviewed_as_delive
     assert box[2] - box[0] <= 8 * 14 + 2
     outside = delivered.copy()
     outside.paste((0, 0, 0), box)
-    outside.paste((0, 0, 0), (560, 640, 800, 800))  # provenance label corner
+    outside.paste((0, 0, 0), (320, 720, 480, 800))  # provenance label, bottom centre
     original = photo.copy()
     original.paste((0, 0, 0), box)
-    original.paste((0, 0, 0), (560, 640, 800, 800))
+    original.paste((0, 0, 0), (320, 720, 480, 800))
     difference = ImageChops.difference(outside, original).convert("L")
     assert difference.getextrema()[1] <= 12  # Only JPEG noise outside the zone and the label.
     assert len(json.dumps(output.model_dump(mode="json"))) < 1_000_000  # Server result bound.
@@ -615,15 +615,37 @@ async def test_every_delivery_carries_the_standard_label_and_never_a_corner_bloc
     delivered = decode(output.images[0].url)
     assert output.composition is not None and output.composition.provenance_label is True
     width = round(standard_label().width * delivered.width / 1024)
-    corner = delivered.crop(
-        (delivered.width - width * 2, delivered.height - width, delivered.width, delivered.height)
+    centre = delivered.width // 2
+    band = delivered.crop(
+        (centre - width, delivered.height - width, centre + width, delivered.height)
     )
     grey = sum(
         1
-        for r, g, b in corner.convert("RGB").getdata()
+        for r, g, b in band.convert("RGB").getdata()
         if abs(r - g) < 12 and abs(g - b) < 12 and r < 200
     )
     assert 0 < grey < width * width // 5  # Label strokes only, not a pasted block of the motif.
+
+
+def test_the_label_is_frameless_text_between_the_apps_corner_controls() -> None:
+    from app.composition.finish import LABEL_REFERENCE_WIDTH, apply_mark
+
+    label = standard_label()
+    alpha = label.getchannel("A")
+    # The "AI生成" strokes, not the 162x62 framed box.
+    assert label.height < 40 and label.width < 120
+    # No frame: the label's own border rows and columns are not solid lines.
+    for edge in (
+        [alpha.getpixel((x, 0)) for x in range(label.width)],
+        [alpha.getpixel((0, y)) for y in range(label.height)],
+    ):
+        assert sum(1 for a in edge if a > 60) < len(edge) * 0.6
+    marked, box = apply_mark(
+        Image.new("RGB", (2048, 2048), (230, 230, 232)), label, LABEL_REFERENCE_WIDTH
+    )
+    assert abs((box[0] + box[2]) / 2 - 1024) <= 1  # Bottom centre, clear of both bottom corners.
+    assert box[0] > 2048 * 0.3 and box[2] < 2048 * 0.7 and box[3] <= 2048 * 0.975
+    assert box[3] - box[1] >= round(label.height * 2)  # Same text size as the model's own label.
 
 
 def test_thread_colours_keep_a_small_distinct_colour() -> None:

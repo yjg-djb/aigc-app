@@ -119,27 +119,37 @@ STANDARD_LABEL_PNG = (
 LABEL_REFERENCE_WIDTH = 1024
 
 
+# Inside the source label's rounded frame: only the "AI生成" strokes are kept. The framed grey box
+# looked like a button and sat under the App's corner controls (user, 2026-10-19).
+LABEL_GLYPHS = (6, 6, 156, 56)
+LABEL_STROKE_ALPHA = 24  # Frame anti-aliasing below this is dropped.
+
+
 def standard_label() -> Image.Image:
-    """The visible "AI生成" label as RGBA, sized for a LABEL_REFERENCE_WIDTH image."""
+    """The visible "AI生成" text (no frame) as RGBA, sized for a LABEL_REFERENCE_WIDTH image."""
     alpha = Image.open(BytesIO(base64.b64decode(STANDARD_LABEL_PNG))).convert("L")
-    label = Image.new("RGBA", alpha.size, (255, 255, 255, 0))
-    label.putalpha(alpha)
+    glyphs = alpha.crop(LABEL_GLYPHS).point(lambda a: a if a > LABEL_STROKE_ALPHA else 0)
+    glyphs = glyphs.crop(glyphs.getbbox() or (0, 0, *glyphs.size))
+    label = Image.new("RGBA", glyphs.size, (255, 255, 255, 0))
+    label.putalpha(glyphs)
     return label
 
 
 def apply_mark(
     image: Image.Image, mark: Image.Image, reference_width: int
 ) -> tuple[Image.Image, tuple[int, int, int, int]]:
-    """Place the label bottom-right at the same relative size it had on the model's image."""
+    """Place the label bottom-centre, at the text size it had on the model's image.
+
+    The App draws its own controls in the four corners, so the label sits between them, clear of the
+    bottom edge; light, frameless grey text that stays legible on light and dark photos."""
     scale = image.width / reference_width
     size = (max(1, round(mark.width * scale)), max(1, round(mark.height * scale)))
     sized = mark.resize(size, Image.Resampling.LANCZOS)
-    margin = max(4, round(image.width * 0.02))
-    x, y = image.width - size[0] - margin, image.height - size[1] - margin
+    margin = max(4, round(image.height * 0.03))
+    x, y = (image.width - size[0]) // 2, image.height - size[1] - margin
     out = image.convert("RGB").copy()
-    # Grey label like the model's: legible on light and dark photos.
-    tint = Image.new("RGBA", size, (128, 128, 128, 0))
-    tint.putalpha(sized.getchannel("A").point(lambda a: a * 3 // 5))
+    tint = Image.new("RGBA", size, (104, 104, 108, 0))
+    tint.putalpha(sized.getchannel("A").point(lambda a: a * 11 // 20))
     out.paste(tint, (x, y), tint)
     return out, (x, y, x + size[0], y + size[1])
 
