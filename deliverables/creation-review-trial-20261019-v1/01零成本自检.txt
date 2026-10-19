@@ -1,0 +1,4 @@
+# 上传 creation-review-trial-20261019.py 到 /home/ecs-user/ 后执行。
+# 零费用：核对服务器、运行目录和新引擎镜像，只读取两次失败创作的需求，在断网容器里自检；确认密钥可读后立即清除，不发送、不调用任何模型。
+# 期望输出 status=creation-review-trial-check-passed。
+sudo -n python3 -I -B -c "import hashlib,sys;raw=open('/home/ecs-user/creation-review-trial-20261019.py','rb').read();assert hashlib.sha256(raw).hexdigest()=='e6251d1108718d6a848443fa32e0c7eb3235f9af477f3ff44cf35aee43d0a229','STOP: upload changed';sys.argv=['creation-review-trial-20261019.py','check'];exec(compile(raw,'creation-review-trial-20261019.py','exec'),{'__name__':'__main__','SOURCE':raw})"

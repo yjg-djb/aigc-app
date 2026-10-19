@@ -1,0 +1,3 @@
+# 随时可执行，只读。完成时最后一行是 status=creation-review-trial-finished，
+# 结果文件在 /home/ecs-user/creation-review-trial-20261019-results.tar.gz（只含图片和审核结论，不含密钥），下载后发我。
+sudo -n python3 -I -B -c "import hashlib,sys;raw=open('/home/ecs-user/creation-review-trial-20261019.py','rb').read();assert hashlib.sha256(raw).hexdigest()=='e6251d1108718d6a848443fa32e0c7eb3235f9af477f3ff44cf35aee43d0a229','STOP: upload changed';sys.argv=['creation-review-trial-20261019.py','status'];exec(compile(raw,'creation-review-trial-20261019.py','exec'),{'__name__':'__main__','SOURCE':raw})"

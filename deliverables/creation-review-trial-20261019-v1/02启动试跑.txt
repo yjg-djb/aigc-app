@@ -1,0 +1,4 @@
+# 只在 01 通过后执行一次。用新引擎镜像完整跑两次失败的创作（大猩猩正面数码直喷、草原牛羊左胸刺绣）。
+# 硬性上限 8 次出图、4 次审核（约 2–3 元），不额外重试。线上服务照常运行，不写业务数据库、不改线上配置，不构建 APP。
+# 期望输出 status=creation-review-trial-launched；预计 5–15 分钟。
+sudo -n python3 -I -B -c "import hashlib,sys;raw=open('/home/ecs-user/creation-review-trial-20261019.py','rb').read();assert hashlib.sha256(raw).hexdigest()=='e6251d1108718d6a848443fa32e0c7eb3235f9af477f3ff44cf35aee43d0a229','STOP: upload changed';sys.argv=['creation-review-trial-20261019.py','launch'];exec(compile(raw,'creation-review-trial-20261019.py','exec'),{'__name__':'__main__','SOURCE':raw})"
