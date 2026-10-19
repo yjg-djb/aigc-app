@@ -170,11 +170,12 @@ describe("existing mobile private-image transport compatibility", () => {
   });
   it("decodes real display/model HTTP route responses with the existing bounded media decoder", async () => {
     const expiresAt = future(), read = vi.fn(async () => ({ bytes: png, contentType: "image/png" as const, expiresAt }));
+    const card = vi.fn(async () => ({ bytes: png, contentType: "image/png" as const, expiresAt }));
     const authenticate = vi.fn(async () => ({ accountId }));
     const unused = async () => { throw Error("UNEXPECTED_TASK_WRITE"); };
     const routes = [createAgentAppCandidateRoutes({ authenticate, displayResults: { read }, service: {
       policies: unused, create: unused, get: unused, displaySource: unused, list: unused, history: unused, confirmation: unused, confirm: unused, cancel: unused,
-    } }), createAgentMediaRoutes({ authenticate, media: { read: unused, readModel: read, listModels: unused } })];
+    } }), createAgentMediaRoutes({ authenticate, media: { read: unused, readModel: read, readModelCard: card, listModels: unused } })];
     const server = createServer(async (req, res) => {
       try { for (const route of routes) if (await route({ req, res, url: new URL(req.url!, "http://localhost") })) return;
         res.writeHead(404).end();
@@ -183,13 +184,15 @@ describe("existing mobile private-image transport compatibility", () => {
     await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
     try {
       const address = server.address(); if (!address || typeof address === "string") throw Error("PORT_REQUIRED");
-      for (const path of [task("display").assets[0]!.contentPath, model.contentPath]) {
+      for (const path of [task("display").assets[0]!.contentPath, model.contentPath, model.contentPath.replace(/\/content$/u, "/card")]) {
         const response = await fetch(`http://127.0.0.1:${address.port}${path}`);
         expect(await readPrivateImage(response, new AbortController().signal)).toEqual({ dataUri: preview().dataUri, expiresAt });
       }
       expect(read.mock.calls[0]).toEqual([accountId, id, assetId, expect.any(AbortSignal)]);
       expect(read.mock.calls[1]).toEqual([accountId, modelId, expect.any(AbortSignal)]);
-      expect(authenticate).toHaveBeenCalledTimes(2);
+      // The card is the same authorized model read, only smaller (list cards).
+      expect(card.mock.calls).toEqual([[accountId, modelId, expect.any(AbortSignal)]]);
+      expect(authenticate).toHaveBeenCalledTimes(3);
     } finally { server.closeAllConnections(); await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve())); }
   });
 });

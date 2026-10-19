@@ -24,6 +24,8 @@ export interface AgentMediaRepository {
 export interface AgentMediaAccess {
   read(token: string, signal: AbortSignal): Promise<{ readonly bytes: Uint8Array; readonly contentType: string; readonly expiresAt: string }>;
   readModel(userId: string, modelId: string, signal: AbortSignal): Promise<{ readonly bytes: Uint8Array; readonly contentType: string; readonly expiresAt: string }>;
+  /** The same authorized read, as a small JPEG for list cards (the original when no thumbnailer is configured). */
+  readModelCard(userId: string, modelId: string, signal: AbortSignal): Promise<{ readonly bytes: Uint8Array; readonly contentType: string; readonly expiresAt: string }>;
   listModels(userId: string, after?: string): Promise<readonly { readonly id: string; readonly title: string }[]>;
 }
 

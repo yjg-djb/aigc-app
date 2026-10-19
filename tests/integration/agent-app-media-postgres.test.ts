@@ -127,6 +127,24 @@ describe.skipIf(!url).sequential("Persisted Agent reference capabilities and app
     await expect(repository.saveGrant(digest(randomBytes(32)), { ...grant, expiresAt: new Date(Date.now() + 7200000).toISOString() })).rejects.toThrow();
     await revoke(); await expect(media.read(tokenOf(link), signal())).rejects.toMatchObject({ statusCode: 404 }); expect(read).not.toHaveBeenCalled();
   });
+  it("serves a model card as the same authorized read, thumbnailed once per exact source bytes", async () => {
+    // 2026-10-19: a 1.84 MB system model image kept its App card spinning.
+    const { h, repository, source, approval, approve } = await setup(); await approve();
+    const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 1, 2, 3]), thumbnail = vi.fn(async () => jpeg);
+    const media = createAgentMediaService(repository, h.object.storage, config, { thumbnail });
+    for (let i = 0; i < 2; i++) {
+      const card = await media.readModelCard(h.foreign, approval.id, signal());
+      expect([card.bytes, card.contentType]).toEqual([jpeg, "image/jpeg"]);
+    }
+    expect(thumbnail).toHaveBeenCalledOnce();
+    expect(digest(Buffer.from(thumbnail.mock.calls[0]![0] as Uint8Array))).toBe(source.sha256);
+    // An unavailable thumbnailer still shows the card: the same authorized original.
+    const fallback = createAgentMediaService(repository, h.object.storage, config, { thumbnail: async () => { throw Object.assign(Error("x"), { code: "AI_AGENT_MEDIA_THUMBNAIL_UNAVAILABLE" }); } });
+    expect(digest(Buffer.from((await fallback.readModelCard(h.foreign, approval.id, signal())).bytes))).toBe(source.sha256);
+    // A cached card never outlives the model's approval.
+    await repository.revokeModel(approval.id);
+    await expect(media.readModelCard(h.foreign, approval.id, signal())).rejects.toMatchObject({ statusCode: 404 });
+  });
   it("rejects changed storage bytes and an aborted request", async () => {
     const { h, repository, media, source } = await setup(), link = await media.issuer.issue(source);
     const reader = { storageIdentity: h.object.storage.storageIdentity, read: vi.fn(async () => new Uint8Array(source.byteLength).fill(1)) };

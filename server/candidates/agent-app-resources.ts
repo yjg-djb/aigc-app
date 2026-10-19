@@ -21,6 +21,7 @@ import { createDisplayAgentArtifactAdapter } from "../integrations/display-agent
 import { createAgentRuntimeProgressReader } from "../integrations/agent-runtime-progress.ts";
 import { createCreativeAgentRequest } from "../integrations/creative-agent-http.ts";
 import { createCreativeAgentImageValidator } from "../integrations/creative-agent-image-validator.ts";
+import { createCreativeAgentImageThumbnailer } from "../integrations/creative-agent-image-thumbnailer.ts";
 import type { AgentAppHostConfiguration } from "./agent-app-configuration.ts";
 import { startAgentAppHost, type AgentAppHostResources } from "./agent-app-host.ts";
 import type { Logger } from "../api/observability.ts";
@@ -132,7 +133,8 @@ export function createAgentAppResourceFactory(options: AgentAppResourceFactoryOp
     const access = createPostgresPlatformSupervisionRepository(database);
     const accounts = createPostgresAiGenerationRepository(database, { excludePrivateOwnedJobs: true, excludeDisplayOwnedJobs: true, excludeAgentAppTasks: true });
     const mediaRepository = mediaConfiguration ? createPostgresAgentMediaRepository(database) : undefined;
-    const media = mediaRepository && mediaConfiguration ? createAgentMediaService(mediaRepository, storage, { ...mediaConfiguration, timeoutMs: input.storage.timeoutMs! }) : undefined;
+    const media = mediaRepository && mediaConfiguration ? createAgentMediaService(mediaRepository, storage, { ...mediaConfiguration, timeoutMs: input.storage.timeoutMs! },
+      createCreativeAgentImageThumbnailer({ ...input.creative, timeoutMs: input.timeoutMs, fetcher: transports.agent ?? fetch })) : undefined;
     const companyReview = safetyConfiguration ? createAgentSafetyReviewService(createPostgresSafetyReviewJournal(database,operationsEnabled), createAgentSafetyProvider(safetyConfiguration, transports.review), safetyConfiguration) : undefined;
     const review = companyReview ?? services.review!;
     const companyAssets = companyReview ? createAgentCompanyAssetOperations(database, storage, companyReview) : undefined;

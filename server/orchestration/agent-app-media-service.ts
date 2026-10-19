@@ -1,10 +1,15 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
+import type { CardThumbnailer } from "../integrations/creative-agent-image-thumbnailer.ts";
 import { agentMediaSnapshot, agentMediaTokenHash, type AgentMediaGrant, type AgentMediaRepository, type AgentMediaSource } from "../context/agent-app-media.ts";
 import { privateResultError, privateResultId, type PrivateResultReader, type PrivateResultRecord } from "../context/ai-private-result.ts";
 import { assertPrivateStorageIdentity } from "../context/ai-private-storage-identity.ts";
 import { readAuthorizedAgentMedia } from "./agent-media-read.ts";
 
-export function createAgentMediaService(repository: AgentMediaRepository, reader: PrivateResultReader, configuration: { readonly origin: string; readonly pathPrefix?: string; readonly ttlMs: number; readonly timeoutMs: number }) {
+const CARD_CACHE_ENTRIES = 64;
+export function createAgentMediaService(repository: AgentMediaRepository, reader: PrivateResultReader, configuration: { readonly origin: string; readonly pathPrefix?: string; readonly ttlMs: number; readonly timeoutMs: number },
+  thumbnailer?: CardThumbnailer) {
+  // Card JPEGs keyed by the exact source bytes: a changed or re-approved source never serves an old card.
+  const cards = new Map<string, Uint8Array>();
   const origin = new URL(configuration.origin).origin, ttlMs = configuration.ttlMs, timeoutMs = configuration.timeoutMs;
   const pathPrefix = configuration.pathPrefix ?? "";
   if (configuration.origin !== origin || !origin.startsWith("https://") || !Number.isSafeInteger(ttlMs) || ttlMs < 60000 || ttlMs > 3600000
@@ -29,6 +34,27 @@ export function createAgentMediaService(repository: AgentMediaRepository, reader
       return readAuthorizedAgentMedia(async () => {
         const model = await repository.model(userId, modelId); if (!model) throw privateResultError(); return model.source;
       }, reader, signal, timeoutMs);
+    },
+    /** Authorized exactly as readModel (viewer, approval, source snapshot, expiry); only the bytes shrink. */
+    async readModelCard(userId: string, modelId: string, signal: AbortSignal) {
+      const original = await readAuthorizedAgentMedia(async () => {
+        const model = await repository.model(userId, modelId); if (!model) throw privateResultError(); return model.source;
+      }, reader, signal, timeoutMs);
+      if (!thumbnailer) return original;
+      const key = `${privateResultId(modelId)}:${createHash("sha256").update(original.bytes).digest("hex")}`;
+      let card = cards.get(key);
+      if (!card) {
+        try { card = await thumbnailer.thumbnail(original.bytes, original.contentType, signal); }
+        catch (error) {
+          signal.throwIfAborted();
+          // The card still shows: the original is the same authorized image, only larger.
+          console.warn(JSON.stringify({ event: "agent_model_card_thumbnail_failed", code: error && typeof error === "object" && "code" in error ? String(error.code) : "unknown" }));
+          return original;
+        }
+        cards.set(key, card);
+        while (cards.size > CARD_CACHE_ENTRIES) cards.delete(cards.keys().next().value!);
+      }
+      return { bytes: card, contentType: "image/jpeg", expiresAt: original.expiresAt };
     },
     async read(token: string, signal: AbortSignal) {
       if (!/^[A-Za-z0-9_-]{43}$/u.test(token) || Buffer.from(token, "base64url").toString("base64url") !== token) throw privateResultError();
