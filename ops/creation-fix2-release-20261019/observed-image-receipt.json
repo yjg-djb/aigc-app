@@ -1,0 +1,13 @@
+{
+  "evidence": "User supplied systemctl show and progress.log terminal screenshot 2026-10-19",
+  "unit": "ido-creation-fix2-images-d5b1fcc96efe",
+  "systemd": {"Result": "success", "ExecMainStatus": 0, "ActiveState": "inactive", "SubState": "dead"},
+  "status": "creation-fix2-images-built-not-deployed",
+  "sourceCommit": "d5b1fcc96efec2b1b6ff1e288a2d1f12028cbe78",
+  "agentImage": "sha256:829ef6912f32adf4dfa68110b894b9c7a1694502df2271eb31445231d0bdb4f1",
+  "agentParentImage": "sha256:c0314aa8f239e37f900d0458f6c6dee987a48695b4d0a3df8e0893f3a619fad6",
+  "apiLiveImage": "sha256:418cef803d5f207c1da3f43ca62081379a3b03e5224d6d280b7da63060b2f9e1",
+  "runtime": {"directory": "/srv/ido-mobile-candidate-v1/photos-fix-20261018-v1", "manifestSha256": "720b790dd72780b526ba57f5f0db95c7b689756d22de50ee66916a57974fde20", "templateSha256": "b3ddfc117ca7c2648d73cfcc290feda8565f86b949438a228e6208ec2f2cbc12", "verifiedFiles": 100},
+  "agentProof": {"status": "creation-fix2-agent-source-verified", "sourceCommit": "d5b1fcc96efec2b1b6ff1e288a2d1f12028cbe78", "files": 4, "modulesLoaded": true, "resultsSentOnce": true, "worstCaseWithinServerRead": true, "motifThumbnail": true, "paidCalls": 0, "databaseWrites": 0},
+  "imagesBuilt": 1, "servicesChanged": false, "databaseWrites": 0, "mobileBuilds": 0, "paidCalls": 0
+}
