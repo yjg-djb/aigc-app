@@ -1,0 +1,37 @@
+{
+  "sourceCommit": "448684018d01f784baf9aa4016a90004d611bc5c",
+  "archive": "creation-review5-images-20261019-v1.tar.gz",
+  "archiveSha256": "53456cdaca7e83caf45147296649528f619b3f387b7138649f4a3e86731d0f86",
+  "archiveBytes": 96680,
+  "inputsSha256": "6f992215d96609db4c129b795e75df9d45b5e9a2a92873eb052cd638239389df",
+  "unit": "ido-creation-review5-images-448684018d01",
+  "receipt": "/var/tmp/ido-creation-review5-images-448684018d01/receipt.json",
+  "api": {
+    "parentImage": "sha256:48f7401d25ef57ace06de176e07fa212c1b10a34814c426805ef910c35c8d528",
+    "changed": [
+      "server/context/design-zones.ts",
+      "server/engines/designer-guide-prompt.ts",
+      "server/storage/postgres/designer-session-repository.ts"
+    ],
+    "added": [],
+    "sourceManifestSha256": "ba9d34fb33779f583dcfe0e1672215d32fad8381e7cdf848fa5a4a4295a47405"
+  },
+  "agent": {
+    "parentImage": "sha256:dcd5a8530a1e81623de0e7e2c4537236117d7f211d5e6255f5c87e97286e7ff7",
+    "files": [
+      "app/agents/image.py",
+      "app/agents/image_composition.py",
+      "app/composition/finish.py",
+      "app/presentation/service.py",
+      "app/presentation/store.py",
+      "app/tasks/orchestrator.py",
+      "app/tasks/postgres_store.py",
+      "app/tasks/queue.py",
+      "app/tasks/store.py"
+    ]
+  },
+  "serverExecuted": false,
+  "servicesChanged": false,
+  "databaseWrites": 0,
+  "mobileBuilds": 0
+}
