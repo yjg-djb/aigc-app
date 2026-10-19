@@ -641,6 +641,62 @@ def test_thread_colours_keep_a_small_distinct_colour() -> None:
     assert len(set(threads.getdata())) <= 6
 
 
+async def test_composition_pixel_work_leaves_the_engine_responsive(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # 2026-10-19: embroidery pixel work ran on the event loop, froze the engine's API, the App API
+    # timed out on it and the whole stack was stopped. A slow placement must not stall the loop.
+    import asyncio
+    import time
+
+    from app.agents import image_composition
+
+    real = image_composition.compose_artwork
+
+    def slow(*args: Any, **kwargs: Any) -> Any:
+        time.sleep(0.6)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(image_composition, "compose_artwork", slow)
+    gaps: list[float] = []
+    done = asyncio.Event()
+
+    async def heartbeat() -> None:
+        last = time.perf_counter()
+        while not done.is_set():
+            await asyncio.sleep(0.02)
+            now = time.perf_counter()
+            gaps.append(now - last)
+            last = now
+
+    beat = asyncio.create_task(heartbeat())
+    photo = tee_photo()
+    try:
+        output = await run(
+            FakeImages(), PassingVision(), photo, composition(photo, process="电脑刺绣")
+        )
+    finally:
+        done.set()
+        await beat
+    assert output.composition is not None and output.composition.process == "电脑刺绣"
+    assert gaps and max(gaps) < 0.4
+
+
+def test_thread_choice_is_fast_on_a_detailed_motif() -> None:
+    import random
+    import time
+
+    rng = random.Random(7)
+    art = Image.new("RGB", (700, 700))
+    art.putdata(
+        [(rng.randrange(256), rng.randrange(256), rng.randrange(256)) for _ in range(700 * 700)]
+    )
+    started = time.perf_counter()
+    threads = _thread_colours(art.convert("RGBA"), 6)
+    assert time.perf_counter() - started < 2.0  # Was 6-20 s: Lab recomputed for every pair.
+    assert len(set(threads.getdata())) <= 6
+
+
 async def test_a_changed_store_photo_stops_before_any_paid_call() -> None:
     photo, images, vision = tee_photo(), FakeImages(), PassingVision()
     spec = composition(photo)

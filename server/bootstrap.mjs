@@ -812,14 +812,16 @@ export async function startServer(options = {}) {
           && workerReleaseCompatible !== false
           && alertDeliveryCompatible
           && (!alipay || alipay.workerReady)
-          && (!orderReadiness || orderReadiness.ready)
-          && (!agentReadiness || agentReadiness.ok);
+          && (!orderReadiness || orderReadiness.ready);
+        // The AI worker is reported in details, never gating: a slow or failing AI pass made
+        // readiness 503 and the supervisor stopped the whole stack (login, consoles, orders) on
+        // 2026-10-19. AI submissions already refuse on their own while the worker is not ready.
         return {
           ok,
           status: !postgresHealth || postgresHealth.reachable
             ? schemaCompatible === false ? "schema_version_mismatch"
               : workerReleaseCompatible === false ? "worker_release_mismatch"
-                : !alertDeliveryCompatible ? "alert_delivery_unavailable" : alipay && !alipay.workerReady ? "alipay_worker_unavailable" : orderReadiness && !orderReadiness.ready ? "designer_orders_unavailable" : agentReadiness && !agentReadiness.ok ? "agent_app_unavailable" : "ready"
+                : !alertDeliveryCompatible ? "alert_delivery_unavailable" : alipay && !alipay.workerReady ? "alipay_worker_unavailable" : orderReadiness && !orderReadiness.ready ? "designer_orders_unavailable" : "ready"
             : "database_unavailable",
           details: {
             checkout: commerceService ? COMMERCE_CHECKOUT_CAPABILITIES : null,

@@ -40,6 +40,20 @@ export interface AgentAppHostOptions {
 }
 
 /** Dedicated local candidate host: no imports of the legacy bootstrap/worker, implicit migrations or signal handlers. */
+/** The leaf errors of a failed pass (nested AggregateErrors from lanes), bounded. */
+function passCauses(error: unknown): unknown[] {
+  const leaves: unknown[] = [];
+  const visit = (value: unknown, depth: number) => {
+    if (leaves.length >= 5) return;
+    const nested = value instanceof AggregateError ? value.errors
+      : value && typeof value === "object" && Array.isArray((value as { causes?: unknown }).causes) ? (value as { causes: unknown[] }).causes : null;
+    if (nested && depth < 4) for (const item of nested) visit(item, depth + 1);
+    else if (depth > 0) leaves.push(value);
+  };
+  visit(error, 0);
+  return leaves;
+}
+
 export async function startAgentAppHost(options: AgentAppHostOptions) {
   const environment = Object.freeze({ ...options.environment });
   // Profile selection alone never starts workers: the loader requires a separate
@@ -131,11 +145,14 @@ export async function startAgentAppHost(options: AgentAppHostOptions) {
         const outcomes = await Promise.allSettled([
           Promise.resolve().then(() => runtime.scheduler.runOnce(controller.signal)), Promise.resolve().then(() => generic?.runOnce(controller.signal)),
         ]);
-        if (outcomes.some(result => result.status === "rejected")) throw agentAppError("AI_AGENT_APP_HOST_WORKER_UNAVAILABLE", 503);
+        const rejected = outcomes.flatMap(result => result.status === "rejected" ? [result.reason] : []);
+        if (rejected.length) throw Object.assign(agentAppError("AI_AGENT_APP_HOST_WORKER_UNAVAILABLE", 503), { causes: rejected });
         lastSuccessAt = Date.now(); failed = false;
       } catch (error) {
         failed = true;
-        if (!stopping) logger.warn("agent_app_host_pass_failed", { error: serializeError(error, "AI_AGENT_APP_HOST_WORKER_UNAVAILABLE") });
+        // Name what failed: the wrapper alone left the 2026-10-19 outage without a cause in the log.
+        if (!stopping) logger.warn("agent_app_host_pass_failed", { error: serializeError(error, "AI_AGENT_APP_HOST_WORKER_UNAVAILABLE"),
+          causes: passCauses(error).map(cause => serializeError(cause)) });
       } finally {
         pass = undefined;
         if (!stopping) timer = setTimeout(() => { pass = poll(); }, configuration.pollIntervalMs);

@@ -4,6 +4,7 @@ Invariant: every pixel outside the returned changed box equals the store photo, 
 returning. Size, position, colour count and character count come from the zone, never a model.
 """
 
+import heapq
 import math
 from dataclasses import dataclass
 from io import BytesIO
@@ -190,40 +191,60 @@ def _thread_colours(art: Image.Image, colors: int) -> Image.Image:
     opaque = art.getchannel("A").point(lambda a: 255 if a > 96 else 0)
     fine = rgb.quantize(colors=256, method=Image.Quantize.MEDIANCUT)
     palette, counts = fine.getpalette() or [], fine.histogram(mask=opaque)
-    used = [i for i, n in enumerate(counts[: len(palette) // 3]) if n]
-    centres = [[float(v) for v in palette[i * 3 : i * 3 + 3]] for i in used]
-    weights = [float(counts[i]) for i in used]
-    members = [[i] for i in used]  # Which fine colours each thread stitches.
-    if not centres:
+    # Clusters are keyed by their first fine colour; key order is list order, so every choice (the
+    # lightest speck, the nearest colour, the closest pair) breaks ties as a list scan would.
+    alive = [i for i, n in enumerate(counts[: len(palette) // 3]) if n]
+    centres = {i: [float(v) for v in palette[i * 3 : i * 3 + 3]] for i in alive}
+    weights = {i: float(counts[i]) for i in alive}
+    members = {i: [i] for i in alive}  # Which fine colours each thread stitches.
+    if not alive:
         return rgb
+    # Lab once per colour, not per comparison: recomputing it for every pair of every step took
+    # 6-20 s per motif on the server (2026-10-19).
+    labs = {i: _lab(centres[i]) for i in alive}
 
     def distance(a: int, b: int) -> float:
-        (la, aa, ba), (lb, ab, bb) = _lab(centres[a]), _lab(centres[b])
+        (la, aa, ba), (lb, ab, bb) = labs[a], labs[b]
         return (la - lb) ** 2 + HUE_WEIGHT * ((aa - ab) ** 2 + (ba - bb) ** 2)
 
-    def merge(a: int, b: int) -> None:  # b > a
+    def merge(a: int, b: int) -> None:  # b after a
         wa, wb = weights[a], weights[b]
         centres[a] = [
             (x * wa + y * wb) / (wa + wb) for x, y in zip(centres[a], centres[b], strict=True)
         ]
+        labs[a] = _lab(centres[a])
         weights[a] = wa + wb
         members[a] += members[b]
-        del centres[b], weights[b], members[b]
+        alive.remove(b)
+        del centres[b], weights[b], members[b], labs[b]
 
-    total = sum(weights)
-    while len(centres) > 1 and min(weights) < total * 0.001:  # Specks, not threads.
-        k = weights.index(min(weights))
-        nearest = min((c for c in range(len(centres)) if c != k), key=lambda c: distance(c, k))
+    total = sum(weights.values())
+    while len(alive) > 1 and min(weights.values()) < total * 0.001:  # Specks, not threads.
+        k = min(alive, key=weights.__getitem__)
+        nearest = min((c for c in alive if c != k), key=lambda c: distance(c, k))
         merge(min(k, nearest), max(k, nearest))
-    while len(centres) > colors:
-        pairs = [(a, b) for a in range(len(centres)) for b in range(a + 1, len(centres))]
-        merge(*min(pairs, key=lambda pair: distance(*pair)))
+    # The closest pair, from a heap of pair distances; an entry is stale once either side merged.
+    version = dict.fromkeys(alive, 0)
+    heap = [(distance(a, b), a, b, 0, 0) for x, a in enumerate(alive) for b in alive[x + 1 :]]
+    heapq.heapify(heap)
+    while len(alive) > colors:
+        _, a, b, va, vb = heapq.heappop(heap)
+        if a not in version or b not in version or version[a] != va or version[b] != vb:
+            continue
+        merge(a, b)
+        del version[b]
+        version[a] += 1
+        for c in alive:
+            if c != a:
+                low, high = min(a, c), max(a, c)
+                heapq.heappush(heap, (distance(low, high), low, high, version[low], version[high]))
     # Each pixel takes the thread its own colour was merged into; re-matching by RGB distance would
     # undo the perceptual choice (it stitched green hills in tan).
-    table = [round(v) for v in centres[0]] * 256  # Colours only outside the motif: any thread.
-    for centre, indices in zip(centres, members, strict=True):
-        for index in indices:
-            table[index * 3 : index * 3 + 3] = [round(v) for v in centre]
+    # Colours only outside the motif: any thread.
+    table = [round(v) for v in centres[alive[0]]] * 256
+    for key in alive:
+        for index in members[key]:
+            table[index * 3 : index * 3 + 3] = [round(v) for v in centres[key]]
     fine.putpalette(table)
     return fine.convert("RGB")
 

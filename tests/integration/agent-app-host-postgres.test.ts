@@ -166,10 +166,13 @@ describe.skipIf(!url).sequential("Agent App managed candidate host over real Pos
     hosts.splice(hosts.indexOf(host), 1);
   });
   it("degrades readiness on scheduler failure, keeps recovery access, and resumes after a healthy pass", async () => {
-    const { h, boot } = await setup(); let fail = false;
-    const runOnce = vi.fn(async () => { if (fail) throw Error("synthetic failed worker"); });
+    const { h, boot, logs } = await setup(); let fail = false;
+    const runOnce = vi.fn(async () => { if (fail) throw Object.assign(Error("synthetic failed worker"), { code: "SYNTHETIC_LANE_FAILED" }); });
     const host = await boot({ createGenericWorker: () => ({ runOnce }) }); await ready(host);
     fail = true; await expect.poll(() => host.snapshot().status).toBe("degraded");
+    // The log names the failing lane's error, not only the wrapper (2026-10-19 outage had no cause).
+    expect(logs.warn.mock.calls.some(([event, data]) => event === "agent_app_host_pass_failed"
+      && JSON.stringify((data as { causes?: unknown } | undefined)?.causes ?? []).includes("SYNTHETIC_LANE_FAILED"))).toBe(true);
     const send = request(host, h.userId); expect((await send("/api/health/ready")).status).toBe(503); expect((await send("/api/health")).status).toBe(200);
     expect((await send("/api/ai/agent-tasks/creative", h.createInput())).status).toBe(503);
     const saved = h.createInput();

@@ -7,6 +7,7 @@ zone -> optional in-zone realism render, kept only when the merge check holds ->
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import logging
 from collections.abc import Awaitable, Callable, Mapping
@@ -22,6 +23,7 @@ from app.composition import (
     AreaZone,
     BandZone,
     CompositionError,
+    CompositionResult,
     FontSource,
     PlateZone,
     compose_artwork,
@@ -112,6 +114,45 @@ def _data_url(image: Image.Image) -> str:
     return "data:image/png;base64," + base64.b64encode(out.getvalue()).decode("ascii")
 
 
+def _place_artwork(
+    context: AgentContext,
+    raw: Image.Image,
+    photo: Image.Image,
+    zone: AreaZone,
+    composition: CompositionInput,
+) -> tuple[CompositionResult, str | None]:
+    """Key the drawn motif out of its ground and place it in the zone (CPU only, off the loop)."""
+    assert composition.artwork is not None  # Guaranteed by the caller.
+    try:
+        art = key_out(raw, composition.artwork.background)
+    except CompositionError as error:
+        if error.code not in ("ARTWORK_BACKGROUND_UNEXPECTED", "ARTWORK_BACKGROUND_NOT_FLAT"):
+            raise
+        # The model drew a full scene instead of a motif on plain ground: use it whole.
+        logger.warning("composition artwork_as_panel task=%s", context.task_id)
+        art = as_panel(raw)
+    else:
+        if composition.artwork.ink is not None:
+            art = recolor(art, composition.artwork.ink)
+    result = compose_artwork(
+        photo, art, zone, composition.process, width_cm=composition.artwork.width_cm
+    )
+    return result, _motif_png(art)
+
+
+def _render_reference(final: Image.Image, crop: tuple[int, int, int, int]) -> str:
+    return _data_url(final.crop(crop).resize((RENDER_SIZE, RENDER_SIZE), Image.Resampling.LANCZOS))
+
+
+def _merge(
+    photo: Image.Image, final: Image.Image, rendered: Image.Image, crop: tuple[int, int, int, int]
+) -> tuple[Image.Image, dict[str, float | bool]]:
+    size = (crop[2] - crop[0], crop[3] - crop[1])
+    return merge_render(
+        photo.crop(crop), final.crop(crop), rendered.resize(size, Image.Resampling.LANCZOS)
+    )
+
+
 async def compose_design(
     *,
     context: AgentContext,
@@ -130,7 +171,9 @@ async def compose_design(
     )
     if photo_capture.content_sha256 != composition.photo.sha256:
         raise CompositionError("STORE_PHOTO_CHANGED")  # Zones were measured on exactly this photo.
-    photo = _pixels(photo_capture.review_image.url)
+    # Pixel work runs in a worker thread: on the event loop it froze the engine's API for tens of
+    # seconds (embroidery, 2026-10-19), the App API timed out on it and the whole stack was stopped.
+    photo = await asyncio.to_thread(_pixels, photo_capture.review_image.url)
     zone = composition.zone
 
     async def model_image(
@@ -165,7 +208,7 @@ async def compose_design(
         if len(assets) != 1:
             raise CompositionError("MODEL_IMAGE_COUNT")
         captured = await asset_capture.capture(assets[0])
-        return _pixels(captured.review_image.url)
+        return await asyncio.to_thread(_pixels, captured.review_image.url)
 
     mark: Image.Image | None = None
     mark_width = ARTWORK_SIZE
@@ -181,21 +224,9 @@ async def compose_design(
             None,
         )
         mark, mark_width = standard_label(), LABEL_REFERENCE_WIDTH
-        try:
-            art = key_out(raw, composition.artwork.background)
-        except CompositionError as error:
-            if error.code not in ("ARTWORK_BACKGROUND_UNEXPECTED", "ARTWORK_BACKGROUND_NOT_FLAT"):
-                raise
-            # The model drew a full scene instead of a motif on plain ground: use it whole.
-            logger.warning("composition artwork_as_panel task=%s", context.task_id)
-            art = as_panel(raw)
-        else:
-            if composition.artwork.ink is not None:
-                art = recolor(art, composition.artwork.ink)
-        result = compose_artwork(
-            photo, art, zone, composition.process, width_cm=composition.artwork.width_cm
+        result, artwork_png = await asyncio.to_thread(
+            _place_artwork, context, raw, photo, zone, composition
         )
-        artwork_png = _motif_png(art)
     else:
         lettering = composition.lettering
         assert lettering is not None  # Guaranteed by CompositionInput.
@@ -203,18 +234,16 @@ async def compose_design(
         if face is None:
             raise CompositionError("FONT_NOT_AVAILABLE")
         if isinstance(zone, BandZone):
-            result = engrave_band(photo, lettering.text, face, zone)
+            result = await asyncio.to_thread(engrave_band, photo, lettering.text, face, zone)
         elif isinstance(zone, PlateZone):
-            result = engrave_plate(photo, lettering.text, face, zone)
+            result = await asyncio.to_thread(engrave_plate, photo, lettering.text, face, zone)
         else:
             raise CompositionError("LETTERING_NEEDS_BAND_OR_PLATE")
     final = result.image
     render_state, metrics = "not_requested", dict[str, float | bool]()
     if composition.render is not None:
         crop = square_crop(photo.size, result.changed_box)
-        reference = _data_url(
-            final.crop(crop).resize((RENDER_SIZE, RENDER_SIZE), Image.Resampling.LANCZOS)
-        )
+        reference = await asyncio.to_thread(_render_reference, final, crop)
         try:
             rendered = await model_image(
                 composition.render.prompt,
@@ -231,10 +260,7 @@ async def compose_design(
         ):  # A failed realism pass never blocks the verified composite; it is never retried.
             render_state = "failed"
         else:
-            size = (crop[2] - crop[0], crop[3] - crop[1])
-            merged, metrics = merge_render(
-                photo.crop(crop), final.crop(crop), rendered.resize(size, Image.Resampling.LANCZOS)
-            )
+            merged, metrics = await asyncio.to_thread(_merge, photo, final, rendered, crop)
             render_state = "accepted" if metrics["accepted"] else "rejected"
             if metrics["accepted"]:
                 final = final.copy()
@@ -242,8 +268,8 @@ async def compose_design(
                 if mark is None:  # Model pixels are now in the delivered image: label it.
                     mark, mark_width = standard_label(), LABEL_REFERENCE_WIDTH
     if mark is not None and not composition.photo.provenance_marked:
-        final, _label = apply_mark(final, mark, mark_width)
-    data = encode_within(final)
+        final, _label = await asyncio.to_thread(apply_mark, final, mark, mark_width)
+    data = await asyncio.to_thread(encode_within, final)
     image = Image.open(BytesIO(data))
     asset = ImageAsset(
         url="data:image/jpeg;base64," + base64.b64encode(data).decode("ascii"),
