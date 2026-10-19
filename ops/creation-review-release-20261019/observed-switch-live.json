@@ -1,0 +1,15 @@
+{
+  "evidence": "User supplied systemctl show and progress.log terminal screenshots 2026-10-19",
+  "preflight": {"unit": "ido-creation-review-switch-preflight-467fd8d2d666", "Result": "success", "ExecMainStatus": 0, "status": "creation-review-preflight-passed", "stagedFiles": 101, "filesWritten": 0, "databaseWrites": 0, "servicesChanged": false,
+    "runtimeManifestSha256": "46fc24236ba3c175acf49d3158e9a3ef0e13b5a93d24b6783267baeb5e879cce", "runtimeTemplateSha256": "31cc5947d5f72f36a7eae600f7d2f833ade7e1cba7ff97df8990da6df4fbd087"},
+  "switch": {"unit": "ido-creation-review-switch-467fd8d2d666", "Result": "success", "ExecMainStatus": 0, "status": "creation-review-service-live",
+    "phases": ["close-and-check-idle", "backup-and-restore-rehearsal", "stop-and-select", "start-new"],
+    "controllerCommit": "467fd8d2d6663bdb7a955af1bf118690e6277c5a", "imageSourceCommit": "04fb498a92331d68c56e8f55deee08b8222377f5",
+    "image": "sha256:b4a1b4c26643c160d15b0e749a5b0f70f6ec564403fafcf1ec874519cb0c2e3f", "previousImage": "sha256:418cef803d5f207c1da3f43ca62081379a3b03e5224d6d280b7da63060b2f9e1",
+    "agentImage": "sha256:6d45cb63d6735a18530e87d0664a6fddce1289f6a66852080a542772b2b349ba", "previousAgentImage": "sha256:c0314aa8f239e37f900d0458f6c6dee987a48695b4d0a3df8e0893f3a619fad6",
+    "servedWebManifestSha256": "1bf10ce0fb8f23af07751eb24513c149b3d7c633f29eb472d48c8af6f06687d1", "webChanged": false,
+    "retentionTimer": "ido-creation-review-retention-34bcd68236c945dcaa6c181b1d505867.timer", "admissionOpen": true, "placedDesignReview": true, "artworkStyleByProcess": true,
+    "checkoutContract": "commerce-checkout-v2", "schemaChanges": 0, "mobileBuilds": 0, "paymentTested": false},
+  "runtime": {"directory": "/srv/ido-mobile-candidate-v1/creation-review-20261019-v1", "manifestSha256": "46fc24236ba3c175acf49d3158e9a3ef0e13b5a93d24b6783267baeb5e879cce", "templateSha256": "31cc5947d5f72f36a7eae600f7d2f833ade7e1cba7ff97df8990da6df4fbd087"},
+  "notVerified": ["composition generation with a paid model call (real-device APP test pending)", "store photo upload in the console", "authenticated checkout/payment"]
+}
