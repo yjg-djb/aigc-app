@@ -281,7 +281,8 @@ export function createPostgresDesignerRepository(database: Database, operationsE
         const sameBoundary=live!==null&&canonicalJson(manufacturingGuideView(live))===canonicalJson(materialTurn?.input.manufacturing??null);
         const decision=sameBoundary&&live.designZones?.length&&current.design?chooseComposition({zones:live.designZones,
           allowedProcesses:live.allowedProcesses,editableAttributes:live.editableAttributes,attributes:current.attributes,
-          brief:current.design.brief,generationPrompt:String(current.design.generationPrompt),productType:generationProductType}):null;
+          brief:current.design.brief,generationPrompt:String(current.design.generationPrompt),productType:generationProductType,
+          briefSawAttributes:canonicalJson(materialTurn?.input.attributes??null)===canonicalJson(current.attributes)}):null;
         const composition=decision&&"command" in decision?decision.command:undefined;
         const command=compileDesignerGeneration({...current,template:{...current.template,productType:generationProductType}},input,previous,manufacturing,composition);
         captureCreativeAgentCommand(user,command.input.creative_agent);

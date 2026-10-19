@@ -90,6 +90,22 @@ describe("composition decision", () => {
     expect(decision).toMatchObject({ command: { zone: { option: "后背" }, artwork: { background: "black" }, process: "数码直喷" } });
   });
 
+  it("places the motif where the designer's position line says when it saw the current choices", () => {
+    // Live 2026-10-19: the user asked for "正面居中", the designer agreed, but a stale "左胸" choice placed a
+    // small chest print; the review rejected it twice ("不是要求的正面居中大图").
+    const brief = { designElements: ["图案：九尾狐人物大图", "位置：后背"], colors: ["粉色"] };
+    const stale = { "定制·图案位置": "左胸" };
+    const seen = chooseComposition({ zones: value.designZones!, allowedProcesses: value.allowedProcesses, editableAttributes: value.editableAttributes,
+      attributes: stale, brief, generationPrompt: "", productType: "T恤", briefSawAttributes: true });
+    expect(seen).toMatchObject({ command: { zone: { option: "后背" } } });
+    expect((seen as { command: { artwork: { prompt: string } } }).command.artwork.prompt).not.toContain("后背");  // The motif only.
+    // Choices the designer did not see, or an unmeasured position line, keep the user's own choice.
+    expect(decide(brief, stale)).toMatchObject({ command: { zone: { option: "左胸" } } });
+    expect(chooseComposition({ zones: value.designZones!, allowedProcesses: value.allowedProcesses, editableAttributes: value.editableAttributes,
+      attributes: stale, brief: { ...brief, designElements: ["图案：九尾狐", "位置：袖口"] }, generationPrompt: "", productType: "T恤",
+      briefSawAttributes: true })).toMatchObject({ command: { zone: { option: "左胸" } } });
+  });
+
   it("falls back to the whole-image path instead of guessing", () => {
     expect(decide({ designElements: ["山峰线条"] })).toEqual({ fallback: "BRIEF_HAS_NO_COMPOSITION" });
     // The user chose a position the store offers but has not measured: never move the design elsewhere.

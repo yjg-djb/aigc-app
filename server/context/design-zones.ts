@@ -165,13 +165,18 @@ function strings(value: unknown): string[] {
 }
 
 /**
- * Which zone option the user chose: "定制·<label>" for an editable attribute whose options contain zone
- * options. A choice of a position the store has not measured yet is honoured by returning null (the
- * whole-image path), never by moving the design to another zone.
+ * Which zone option the user chose. The designer's "位置：" line comes first: it reconciles what the user
+ * said in the dialogue with the customization choice the designer saw (2026-10-19: the user asked for
+ * "正面居中", the designer agreed, and a stale "左胸" choice placed a small chest print the review then
+ * rejected twice). Otherwise "定制·<label>" for an editable attribute whose options contain zone options.
+ * A choice of a position the store has not measured yet is honoured by returning null (the whole-image
+ * path), never by moving the design to another zone.
  */
 function chosenOption(zones: readonly DesignZoneSpec[], attributes: Readonly<Record<string, string>>,
-                      editable: readonly ManufacturingAttributeConstraint[], fallbackText: string): string | null {
+                      editable: readonly ManufacturingAttributeConstraint[], fallbackText: string,
+                      designerPosition: string | null): string | null {
   const options = new Set(zones.map(zone => zone.option));
+  if (designerPosition && options.has(designerPosition)) return designerPosition;
   for (const attribute of editable) {
     if (!(attribute.options ?? []).some(option => options.has(option))) continue;
     const value = attributes[CUSTOM_ATTRIBUTE_PREFIX + attribute.label];
@@ -206,6 +211,8 @@ export function chooseComposition(input: {
   readonly brief: Readonly<Record<string, unknown>>;
   readonly generationPrompt: string;
   readonly productType: string;
+  /** True when the customization choices are exactly those the designer saw for this brief. */
+  readonly briefSawAttributes?: boolean;
 }): CompositionDecision {
   if (!input.zones.length) return { fallback: "NO_DESIGN_ZONES" };
   const lettering = tagged(input.brief.personalization, "刻字");
@@ -214,7 +221,8 @@ export function chooseComposition(input: {
   if (!kind) return { fallback: "BRIEF_HAS_NO_COMPOSITION" };
   const candidates = input.zones.filter(zone => (kind === "lettering") === (zone.kind !== "area"));
   if (!candidates.length) return { fallback: "NO_ZONE_FOR_DESIGN_KIND" };
-  const option = chosenOption(candidates, input.attributes, input.editableAttributes, `${motif ?? ""}${input.generationPrompt}`);
+  const position = input.briefSawAttributes ? tagged(input.brief.designElements, "位置") : null;
+  const option = chosenOption(candidates, input.attributes, input.editableAttributes, `${motif ?? ""}${input.generationPrompt}`, position);
   const zone = candidates.find(item => item.option === option);
   if (!zone) return { fallback: "POSITION_NOT_MEASURED" };
   const allowed = zone.processes.filter(process => input.allowedProcesses.includes(process));
