@@ -37,6 +37,19 @@ class TaskResponse(BaseModel):
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
+    def for_client(self) -> "TaskResponse":
+        """The HTTP view: once `result` is set it carries the intermediate results; drop the copy.
+
+        A composed design travels inline (JPEG up to 420 KB plus its motif); sent twice it
+        exceeded the server's 1 MiB task read (2026-10-18). No client reads the context copy.
+        The stored snapshot keeps both for resume and revisions.
+        """
+        if self.context is None or self.result is None or not self.context.intermediate_results:
+            return self
+        return self.model_copy(
+            update={"context": self.context.model_copy(update={"intermediate_results": {}})}
+        )
+
 
 class TaskTraceEvent(BaseModel):
     model_config = ConfigDict(extra="forbid")

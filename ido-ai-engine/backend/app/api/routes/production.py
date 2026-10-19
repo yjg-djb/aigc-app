@@ -55,7 +55,7 @@ async def create_production_task(
         sha256(await http_request.body()).hexdigest(),
     )
     schedule_task(background_tasks, orchestrator, task.task_id)
-    return task
+    return task.for_client()
 
 
 @router.get("/submissions/{idempotency_key}", response_model=TaskSubmissionLookup)
@@ -66,7 +66,7 @@ async def find_production_submission(
     orchestrator: TaskOrchestratorDependency,
 ) -> TaskSubmissionLookup:
     try:
-        return await orchestrator.find_submission(
+        lookup = await orchestrator.find_submission(
             TaskSubmissionKey(
                 user_id=user_id,
                 project_id=project_id,
@@ -74,6 +74,7 @@ async def find_production_submission(
                 idempotency_key=idempotency_key,
             )
         )
+        return lookup.model_copy(update={"task": lookup.task.for_client()})
     except TaskNotFoundError as exc:
         raise HTTPException(404, "Submission not found") from exc
 
@@ -180,4 +181,4 @@ async def revise_production_task(
         sha256(await http_request.body()).hexdigest(),
     )
     schedule_task(background_tasks, orchestrator, task.task_id)
-    return task
+    return task.for_client()

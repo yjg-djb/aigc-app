@@ -28,7 +28,7 @@ async def create_task(
 ) -> TaskResponse:
     task = await submit_task(orchestrator, request, submission_key, "tasks.create")
     schedule_task(background_tasks, orchestrator, task.task_id)
-    return task
+    return task.for_client()
 
 
 @router.get("/{task_id}", response_model=TaskResponse)
@@ -37,7 +37,7 @@ async def get_task(
     orchestrator: TaskOrchestratorDependency,
 ) -> TaskResponse:
     try:
-        return await orchestrator.status(task_id)
+        return (await orchestrator.status(task_id)).for_client()
     except TaskNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Task not found") from exc
 

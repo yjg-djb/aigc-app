@@ -48,8 +48,8 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 ARTWORK_SIZE = 1024
 # The keyed motif travels in the task result next to the delivered JPEG (<= 420 KB, ~560k chars);
-# the server reads the whole result within 1 MiB. A detailed scene's motif PNG can exceed 800k.
-MOTIF_BUDGET_CHARS = 200_000
+# the server reads the whole response within 1 MiB and stores no motif: it stays a small thumbnail.
+MOTIF_BUDGET_CHARS = 64_000
 RENDER_SIZE = 2048
 COMPOSITION_PROVIDER = "ido-composition"
 DEFAULT_FONTS: Mapping[str, FontSource] = {"builtin-latin": FontSource("builtin-latin")}
