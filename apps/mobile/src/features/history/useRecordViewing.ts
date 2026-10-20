@@ -1,0 +1,23 @@
+import { useLayoutEffect } from "react";
+
+import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
+import { useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx";
+import { isMobileApiError } from "../../platform/network/apiError.ts";
+import { resolveCommerceReadSession } from "../../shared/commerce/commerceReadSession.ts";
+import { createViewingHistoryClient, type ViewingHistoryType } from "../../shared/history/viewingHistoryRepository.ts";
+
+/** Records one view per opened detail for a signed-in account. A failed record never blocks the detail page;
+ * it is reported, not retried, because the next visit records again. */
+export function useRecordViewing(type: ViewingHistoryType, id: string | null) {
+  const binding = resolveCommerceReadSession(useMobileSession()).binding;
+  const { active, client, isActive } = useScreenRequestGate(!!binding && !!id);
+  useLayoutEffect(() => {
+    if (!binding || !active || !id) return;
+    let live = true;
+    const history = createViewingHistoryClient(client, binding, () => { if (!live || !isActive()) throw Error("VIEWING_HISTORY_SCREEN_INACTIVE"); });
+    void history.record(type, id).catch(error => {
+      if (live) console.warn("viewing_history_record_failed", isMobileApiError(error) ? error.code : "VIEWING_HISTORY_RECORD_FAILED");
+    });
+    return () => { live = false; };
+  }, [active, binding, client, id, isActive, type]);
+}

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useRecordViewing } from "../history/useRecordViewing.ts";
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { isMobileApiError } from "../../platform/network/apiError.ts";
@@ -25,6 +26,7 @@ type Props = {
 
 export function PublicContentDetailScreen({ contentId, onBack, onContentChange, onOpenProduct, onOpenContent }: Props) {
   const detail = usePublicContentDetail(contentId);
+  useRecordViewing("content", detail.state.status === "content" ? detail.state.data.content.id : null);
   if (detail.state.status === "content") return <ContentDetailContent key={contentId} content={detail.state.data.content} onBack={onBack} onOpenProduct={onOpenProduct} onOpenContent={onOpenContent} onContentChange={(content) => { detail.acceptAuthoritative(content); onContentChange(); }} />;
   return <View style={styles.screen}>
     <DetailHeader backLabel="返回" title="作品详情" onBack={onBack} />

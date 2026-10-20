@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const boundary = vi.hoisted(() => {
   vi.stubGlobal("require", () => 1);
-  return { product: {} as Record<string, unknown>, add: vi.fn(), select: vi.fn(), favorite: vi.fn(), saved: false, favoriteBusy: false, binding: "account-A", cartError: false, conflict: false, existing: false, ready: false, retry: false, auth: false };
+  return { recorded: [] as string[], product: {} as Record<string, unknown>, add: vi.fn(), select: vi.fn(), favorite: vi.fn(), saved: false, favoriteBusy: false, binding: "account-A", cartError: false, conflict: false, existing: false, ready: false, retry: false, auth: false };
 });
 vi.mock("react-native", async () => {
   const original = await vi.importActual<object>("react-native");
@@ -16,6 +16,7 @@ vi.mock("react-native", async () => {
 });
 vi.mock("../src/shared/accessibility/useReducedMotion", () => ({useReducedMotion: () => true}));
 vi.mock("../src/features/market/useProductFavorite", () => ({ useProductFavorite: (_id: string, onOpenAccount: () => void) => ({ saved: boundary.saved, busy: boundary.favoriteBusy, error: null, toggle: boundary.auth ? onOpenAccount : boundary.favorite }) }));
+vi.mock("../src/features/history/useRecordViewing.ts", () => ({ useRecordViewing: (type: string, id: string | null) => { boundary.recorded.push(`${type}:${id}`); } }));
 vi.mock("../src/features/content/PublicEntityDetailScreen", () => ({PublicEntityDetailScreen: ({entity}: {entity: {id: string; title: string}}) => createElement("div", {"data-testid": "store-page"}, `${entity.id}:${entity.title}`)}));
 vi.mock("../src/features/commerce/CartMutationFeedback", () => ({CartMutationFeedbackView: () => null}));
 vi.mock("../src/features/market/usePublicProductDetail", () => ({usePublicProductDetail: () => ({
@@ -128,4 +129,10 @@ it("shows the product's store between information and reviews and opens the same
   fireEvent.click(strip);
   expect(withStore.getByTestId("store-page").textContent).toBe("store-A:雪线户外");
   expect(withStore.getByRole("button", { name: "店铺", exact: true })).toBeDefined();  // The footer action stays.
+});
+
+it("records a view of the loaded product for the account history", () => {
+  boundary.recorded.length = 0;
+  render(<PublicProductDetailScreen productId="product-A" {...callbacks()} />);
+  expect(boundary.recorded).toContain("product:product-A");
 });

@@ -17,6 +17,7 @@ import { productDetailCopy as copy } from "../../shared/messages/productDetail.z
 import { OutlineIcon } from "../../shared/ui/OutlineIcon";
 import { ProductDetailInformation } from "./ProductDetailInformation";
 import { ProductStoreStrip } from "./ProductStoreStrip.tsx";
+import { useRecordViewing } from "../history/useRecordViewing.ts";
 import { PublicProductCartPanel } from "./PublicProductCartPanel.tsx";
 import type { PublicProductDetailPageView, PublicProductReview } from "./publicProductReviewPagination.ts";
 import { usePublicProductDetail } from "./usePublicProductDetail.ts";
@@ -39,6 +40,7 @@ type Props = {
 
 export function PublicProductDetailScreen({ productId, onBack, onOpenAccount, onBuyNow, onCustomize, onOpenProduct }: Props) {
   const detail = usePublicProductDetail(productId);
+  useRecordViewing("product", detail.state.status === "content" ? detail.state.data.detail.product.id : null);
   const title = detail.state.status === "content" ? detail.state.data.detail.product.name : "商品详情";
 
   return (
