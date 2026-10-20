@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 from enum import StrEnum
 from hashlib import sha256
-from typing import Annotated, Any, Self
+from typing import Annotated, Any, Literal, Self
 from uuid import UUID, uuid4
 
 from pydantic import (
@@ -113,8 +113,21 @@ class ImageAgentInput(BaseModel):
     composition: CompositionInput | None = None
 
 
+DeviationNote = Annotated[str, Field(min_length=1, max_length=160)]
+# A deviating result must still be close: below this the review says the request was not met.
+DEVIATION_MIN_INTENT = 0.5
+# Findings about exact text (engraving, lettering) block: that text is a production instruction.
+TEXT_ACCURACY_TERMS = ("刻字", "文字", "字母", "字样", "拼写", "engrav", "letter", "text")
+
+
 class ImageAssetReview(BaseModel):
-    """One asset's review, with separate reference and optional pixel digests."""
+    """One asset's review, with separate reference and optional pixel digests.
+
+    ``delivery`` records the decision for an asset whose review did not pass: it may still be
+    delivered, with the review's own findings as ``deviations``, when nothing blocks it
+    (2026-10-20: an all-or-nothing review left 4 of 7 creations with no result). The review
+    itself is never rewritten to passed.
+    """
 
     model_config = ConfigDict(extra="forbid")
 
@@ -125,6 +138,68 @@ class ImageAssetReview(BaseModel):
     generation_variant: str
     quality: ImageQualityReport
     visual_review: VisualDesignReview
+    delivery: Literal["accepted_with_deviations"] | None = None
+    deviations: list[DeviationNote] = Field(default_factory=list, max_length=3)
+
+    @property
+    def review_passed(self) -> bool:
+        return self.quality.passed and self.visual_review.reviewed and self.visual_review.passed
+
+    @property
+    def blocking_reasons(self) -> list[str]:
+        """What no delivery may carry: unusable, unreviewed, broken, unproducible, far off, text."""
+        visual = self.visual_review
+        findings = " ".join([*visual.missing_requirements, *visual.violations]).casefold()
+        checks = (
+            (self.quality.passed, "quality"),
+            (visual.reviewed, "unreviewed"),
+            (visual.product_structure_valid, "structure"),
+            (visual.manufacturing_plausible, "manufacturing"),
+            (visual.user_intent_score >= DEVIATION_MIN_INTENT, "intent"),
+            (not any(term in findings for term in TEXT_ACCURACY_TERMS), "lettering"),
+        )
+        return [reason for ok, reason in checks if not ok]
+
+    @property
+    def deliverable(self) -> bool:
+        return self.review_passed or (
+            self.delivery == "accepted_with_deviations" and not self.blocking_reasons
+        )
+
+    def rank(self) -> tuple[bool, bool, float, float]:
+        """Candidate order: a passed review, then nothing blocking, then intent, then score."""
+        visual = self.visual_review
+        return (
+            self.review_passed,
+            not self.blocking_reasons,
+            visual.user_intent_score,
+            visual.score,
+        )
+
+    def decided(self) -> "ImageAssetReview":
+        """With its delivery decision: kept when passed or blocked, else accepted as deviating."""
+        if self.review_passed or self.blocking_reasons:
+            return self
+        findings = [*self.visual_review.missing_requirements, *self.visual_review.violations]
+        notes = [item.strip()[:160] for item in dict.fromkeys(findings) if item.strip()][:3]
+        return self.model_copy(update={"delivery": "accepted_with_deviations", "deviations": notes})
+
+    @model_serializer(mode="wrap")
+    def _omit_absent_delivery(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        # Reviews without a deviation decision stay readable by the previous schema (rollback).
+        data: dict[str, Any] = handler(self)
+        if data.get("delivery") is None:
+            data.pop("delivery", None)
+            data.pop("deviations", None)
+        return data
+
+    @model_validator(mode="after")
+    def deviations_only_when_accepted(self) -> Self:
+        if self.delivery is None and self.deviations:
+            raise ValueError("deviations require a deviation delivery decision")
+        if self.delivery is not None and (self.review_passed or self.blocking_reasons):
+            raise ValueError("a deviation delivery needs an unpassed review with nothing blocking")
+        return self
 
 
 class ImageAgentOutput(BaseModel):

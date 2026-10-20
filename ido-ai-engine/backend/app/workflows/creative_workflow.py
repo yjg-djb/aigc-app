@@ -61,11 +61,8 @@ def ensure_image_output_deliverable(result: ImageAgentOutput) -> None:
             "Multiple image assets require individual reviews", "image_reviews_missing"
         )
     for item in result.asset_reviews:
-        if (
-            not item.quality.passed
-            or not item.visual_review.reviewed
-            or not item.visual_review.passed
-        ):
+        # A passed review, or one accepted with its deviations recorded and nothing blocking.
+        if not item.deliverable:
             raise ProductionWorkflowError(
                 "Image asset failed its individual review gate", "image_asset_review_failed"
             )
@@ -73,7 +70,7 @@ def ensure_image_output_deliverable(result: ImageAgentOutput) -> None:
         raise ProductionWorkflowError(
             "Image Agent output was not visually reviewed", "image_visual_review_missing"
         )
-    if not result.visual_review.passed:
+    if not result.visual_review.passed and not result.asset_reviews:
         raise ProductionWorkflowError(
             "Image Agent output failed the visual review gate", "image_visual_review_failed"
         )
@@ -256,12 +253,7 @@ class CreativeRuntimeWorkflow(BaseWorkflow[CreativeWorkflowState]):
                 "quality_passed": result.quality.passed,
                 "visual_reviewed": result.visual_review.reviewed,
                 "visual_passed": result.visual_review.passed,
-                "failed_asset_reviews": sum(
-                    not item.quality.passed
-                    or not item.visual_review.reviewed
-                    or not item.visual_review.passed
-                    for item in result.asset_reviews
-                ),
+                "failed_asset_reviews": sum(not item.deliverable for item in result.asset_reviews),
                 "missing_requirement_count": len(result.visual_review.missing_requirements),
                 "violation_count": len(result.visual_review.violations),
                 "review_failure_code": safe_review_failure_code(

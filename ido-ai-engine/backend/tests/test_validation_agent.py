@@ -1,3 +1,4 @@
+from hashlib import sha256
 from uuid import uuid4
 
 import pytest
@@ -7,7 +8,7 @@ from app.agents.creative import CreativeAgent
 from app.agents.validation import DesignValidationAgent
 from app.models.gateway import ModelGateway
 from app.schemas.creative import CreativeAgentOutput
-from app.schemas.image_generation import ImageAgentOutput
+from app.schemas.image_generation import ImageAgentOutput, ImageAssetReview
 from app.schemas.validation import DesignValidationReport
 
 
@@ -139,3 +140,48 @@ async def test_optional_scores_warn_without_blocking_delivery(
     check = next(check for check in report.checks if check.key == warning_key)
     assert check.passed is False
     assert check.severity == "warning"
+
+
+def with_asset_review(image: ImageAgentOutput, **visual: object) -> ImageAgentOutput:
+    """The output with its one asset review decided the way the Image Agent decides it."""
+    asset = image.images[0]
+    review = ImageAssetReview(
+        asset_id=asset.asset_id,
+        reference_sha256=sha256(asset.url.encode("utf-8")).hexdigest(),
+        generation_variant="initial",
+        quality=image.quality,
+        visual_review=image.visual_review.model_copy(update=visual),
+    ).decided()
+    return image.model_copy(
+        update={"visual_review": review.visual_review, "asset_reviews": [review]}
+    )
+
+
+@pytest.mark.asyncio
+async def test_an_accepted_deviation_warns_but_a_broken_product_blocks() -> None:
+    # 2026-10-20: the user sees the image and decides; the review's findings travel as warnings.
+    near = with_asset_review(
+        image_output(passed=False, core=False, missing=["要求 2 至 3 头羊"]),
+        manufacturing_plausible=True,
+        user_intent_score=0.7,
+    )
+    assert near.asset_reviews[0].delivery == "accepted_with_deviations"
+    report = await validate(near)
+    assert report.passed is True and not report.blockers
+    warned = {check.key for check in report.checks if not check.passed}
+    assert {
+        "visual_review_passed",
+        "visual_core_intent_preserved",
+        "visual_requirements_complete",
+    } <= warned
+    broken = with_asset_review(
+        image_output(passed=False, structure=False, missing=["要求 2 至 3 头羊"]),
+        manufacturing_plausible=True,
+        user_intent_score=0.7,
+    )
+    assert broken.asset_reviews[0].delivery is None
+    report = await validate(broken)
+    assert report.passed is False
+    assert "visual_product_structure_valid" in {
+        check.key for check in report.checks if not check.passed
+    }

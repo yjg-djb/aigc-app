@@ -833,12 +833,18 @@ class ImageAgent(BaseAgent):
         ):
             # One targeted redraw: the store photo, zone and render rule stay; the motif is drawn
             # again with what the review found. One imperfect drawing no longer fails the creation.
+            first = (composed, list(images), list(asset_reviews), dict(captured_candidates))
             composed = await compose(
                 "refine-1", _composition_feedback(asset_reviews[0].visual_review)
             )
             images = [composed.asset]
             asset_reviews = [await review_asset(0, "refine-1")]
             auto_refine_count = 1
+            if not asset_reviews[0].review_passed and first[2][0].rank() > asset_reviews[0].rank():
+                # The redraw came out worse: the better draft is the one delivered.
+                composed, images, asset_reviews = first[0], first[1], first[2]
+                captured_candidates.clear()
+                captured_candidates.update(first[3])
         if (
             composed is not None
             and composed.pending is not None
@@ -896,6 +902,7 @@ class ImageAgent(BaseAgent):
             auto_refine_count += 1
             variant = f"refine-{auto_refine_count}"
             for index in failed_indices:
+                prior_prompt = asset_prompts[index]
                 asset_prompts[index] = self._refined_prompt(
                     asset_prompts[index], asset_reviews[index].visual_review, agent_input
                 )
@@ -911,11 +918,27 @@ class ImageAgent(BaseAgent):
                     raise ModelInvocationError(
                         "Refinement returned an invalid asset count", code="MODEL_RESPONSE_INVALID"
                     )
+                previous = (images[index], asset_reviews[index], captured_candidates.get(index))
                 images[index] = repaired[0]
                 asset_reviews[index] = await review_asset(index, variant)
                 if not asset_reviews[index].visual_review.reviewed:
                     # An unknown check is not a reason to spend another image call.
                     break
+                if (
+                    not asset_reviews[index].review_passed
+                    and previous[1].rank() > asset_reviews[index].rank()
+                ):
+                    # The repair came out worse: keep the better candidate (and its pixels).
+                    images[index], asset_reviews[index] = previous[0], previous[1]
+                    asset_prompts[index] = prior_prompt
+                    if previous[2] is not None:
+                        captured_candidates[index] = previous[2]
+        # A placed design (store photo, measured zone: product, position and size hold by
+        # construction) whose review did not pass but has nothing blocking is delivered with the
+        # review's findings as deviations; the user, who sees it, confirms, refines or regenerates.
+        # A whole-image design keeps the strict gate: there the review guards the product itself.
+        if composed is not None:
+            asset_reviews = [item.decided() for item in asset_reviews]
         # The legacy prompt/visual fields describe the first output. Each other
         # output keeps its own prompt evaluation, review identity and variant.
         prompt = asset_prompts[0] if asset_prompts else prompt

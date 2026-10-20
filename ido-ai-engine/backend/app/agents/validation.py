@@ -82,6 +82,14 @@ class DesignValidationAgent(BaseAgent):
             image = ImageAgentOutput.model_validate(image_raw)
             review = image.visual_review
             visual_not_required = not self._require_visual_review
+            # Every asset delivered, at least one with its review's deviations recorded: the
+            # user, who sees the image, judges the intent; a broken product still blocks.
+            deviations = (
+                bool(image.asset_reviews)
+                and all(item.deliverable for item in image.asset_reviews)
+                and any(item.delivery is not None for item in image.asset_reviews)
+            )
+            intent: Literal["blocker", "warning"] = "warning" if deviations else "blocker"
             checks.extend(
                 [
                     self._check(
@@ -103,6 +111,7 @@ class DesignValidationAgent(BaseAgent):
                         "visual_review_passed",
                         (review.reviewed and review.passed) or visual_not_required,
                         "视觉复核必须明确判定通过",
+                        severity=intent,
                     ),
                     self._check(
                         "visual_score_threshold",
@@ -125,6 +134,7 @@ class DesignValidationAgent(BaseAgent):
                         "visual_core_intent_preserved",
                         review.core_intent_preserved or visual_not_required,
                         "核心创意必须在最终图片中清晰保留",
+                        severity=intent,
                     ),
                     self._check(
                         "visual_product_structure_valid",
@@ -135,11 +145,13 @@ class DesignValidationAgent(BaseAgent):
                         "visual_requirements_complete",
                         not review.missing_requirements or visual_not_required,
                         "最终图片不得遗漏明确设计要求",
+                        severity=intent,
                     ),
                     self._check(
                         "visual_avoid_rules_respected",
                         not review.violations or visual_not_required,
                         "最终图片不得出现明确禁用项",
+                        severity=intent,
                     ),
                 ]
             )

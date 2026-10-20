@@ -491,15 +491,74 @@ async def test_a_placed_motif_is_not_held_to_inventive_or_abstract_gates() -> No
     )
 
 
-async def test_a_motif_that_misses_the_brief_still_fails_the_review() -> None:
+MISSED: dict[str, object] = {
+    "passed": False,
+    "user_intent_score": 0.6,
+    "missing_requirements": ["图案里只有一头羊，要求 2 至 3 头"],
+}
+
+
+async def test_a_motif_that_misses_the_brief_is_delivered_with_its_deviations() -> None:
+    # 2026-10-20: an all-or-nothing review left 4 of 7 creations with no result at all.
     photo, images = tee_photo(), FakeImages()
-    vision = ScriptedVision(passed=False, missing_requirements=["图案里只有一头羊，要求 2 至 3 头"])
     output = await run_design(
-        images, vision, photo, composition(photo), await inventive_abstract_brief()
+        images,
+        ScriptedVision(**MISSED),
+        photo,
+        composition(photo),
+        await inventive_abstract_brief(),
     )
-    assert output.visual_review.passed is False
-    with pytest.raises(ProductionWorkflowError):
+    review = output.asset_reviews[0]
+    assert output.visual_review.passed is False and review.visual_review.passed is False
+    assert review.delivery == "accepted_with_deviations"
+    assert review.deviations == ["图案里只有一头羊，要求 2 至 3 头"]
+    ensure_image_output_deliverable(output)
+    dumped = output.model_dump(mode="json")["asset_reviews"][0]
+    assert dumped["delivery"] == "accepted_with_deviations"
+
+
+async def test_the_better_of_the_draft_and_the_redraw_is_delivered() -> None:
+    for scores, variant in (((0.75, 0.5), "initial"), ((0.5, 0.75), "refine-1")):
+        photo, images = tee_photo(), FakeImages()
+        vision = SequencedVision(
+            {**MISSED, "user_intent_score": scores[0]}, {**MISSED, "user_intent_score": scores[1]}
+        )
+        output = await run_design(
+            images, vision, photo, composition(photo), await inventive_abstract_brief()
+        )
+        assert output.auto_refine_count == 1 and len(vision.requests) == 2
+        assert output.asset_reviews[0].generation_variant == variant
+        assert output.visual_review.user_intent_score == 0.75
         ensure_image_output_deliverable(output)
+
+
+async def test_a_broken_unproducible_or_unusable_design_still_fails() -> None:
+    for flag in ("product_structure_valid", "manufacturing_plausible", "reviewed"):
+        photo, images = tee_photo(), FakeImages()
+        output = await run_design(
+            images,
+            ScriptedVision(**MISSED, **{flag: False}),
+            photo,
+            composition(photo),
+            await inventive_abstract_brief(),
+        )
+        assert output.asset_reviews[0].delivery is None
+        with pytest.raises(ProductionWorkflowError):
+            ensure_image_output_deliverable(output)
+
+
+async def test_a_passed_review_carries_no_deviation_decision() -> None:
+    photo, images = tee_photo(), FakeImages()
+    output = await run_design(
+        images, PassingVision(), photo, composition(photo), await inventive_abstract_brief()
+    )
+    dumped = output.model_dump(mode="json")["asset_reviews"][0]
+    # Readable by the previous schema (extra fields forbidden there): the keys are absent.
+    assert "delivery" not in dumped and "deviations" not in dumped
+    with pytest.raises(ValueError):
+        type(output.asset_reviews[0]).model_validate(
+            {**dumped, "delivery": "accepted_with_deviations", "deviations": ["x"]}
+        )
 
 
 def test_the_artwork_prompt_carries_the_briefs_motif_lines() -> None:
@@ -775,3 +834,23 @@ def test_contract_refuses_mismatched_process_and_design_kind() -> None:
         CompositionInput.model_validate(
             composition(photo, lettering={"text": "A", "font": "builtin-latin"})
         )
+
+
+async def test_a_far_off_or_wrong_text_design_is_not_delivered_as_a_deviation() -> None:
+    # Close means close: an intent score under 0.5, or a finding about exact text, still fails.
+    for change in (
+        {"user_intent_score": 0.3},
+        {"missing_requirements": ["刻字顺序错误：显示 zz&pp，应为 pp&zz"]},
+        {"violations": ["the lettering reads PP instead of pp"]},
+    ):
+        photo, images = tee_photo(), FakeImages()
+        output = await run_design(
+            images,
+            ScriptedVision(**{**MISSED, **change}),
+            photo,
+            composition(photo),
+            await inventive_abstract_brief(),
+        )
+        assert output.asset_reviews[0].delivery is None
+        with pytest.raises(ProductionWorkflowError):
+            ensure_image_output_deliverable(output)
