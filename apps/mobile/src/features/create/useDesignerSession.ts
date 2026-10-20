@@ -48,6 +48,7 @@ export function useDesignerSession(workspace: DesignerDraftWorkspace, enabled: b
     setDraft: (draft: Parameters<typeof current.setDraft>[0]) => { if (owned()) current.setDraft(draft); },
     setAttributes: (attributes: Parameters<typeof current.setAttributes>[0]) => { if (owned()) current.setAttributes(attributes); },
     submit: (...args: Parameters<typeof current.submit>) => active && owned() ? current.submit(...args) : Promise.resolve(),
+    chooseConcept: (...args: Parameters<typeof current.chooseConcept>) => active && owned() ? current.chooseConcept(...args) : Promise.resolve(),
     refresh: async () => {
       if (!active || !owned()) return;
       const ready = workspace.initialized();

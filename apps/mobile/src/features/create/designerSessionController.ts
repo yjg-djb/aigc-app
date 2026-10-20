@@ -63,6 +63,8 @@ export function createDesignerSessionController(binding: string, template: Desig
   const listeners = new Set<() => void>();
   const update = (patch: Partial<DesignerSnapshot>) => { state = { ...state, ...patch }; listeners.forEach(listener => listener()); };
   const key = () => createSessionBoundIdempotencyKey(binding, "ai-design-intent");
+  // One key per offered direction: a retry or a second tap of the same card replays, never pays twice.
+  const conceptKeys = new Map<string, string>();
   const assertOwner = (owner: NonNullable<typeof lease>) => { if (!owner.active || lease !== owner) throw Error("DESIGNER_SCREEN_INACTIVE"); };
   function receive(session: DesignerSession) {
     const intent = session.generationIntent;
@@ -206,6 +208,30 @@ export function createDesignerSessionController(binding: string, template: Desig
     setDraft(draft: string) { update({ draft }); },
     setAttributes(attributes: DesignerAttributes) { dirtyAttributes = true; update({ attributes }); },
     refresh,
+    /** The user picked one of the directions the designer offered; the server held generation for this pick. */
+    chooseConcept(priceVersion: string | undefined, conceptId: string) {
+      return run(async owner => {
+        if (!priceVersion) throw Object.assign(Error("Missing price"), { code: "AI_AGENT_APP_PRICE_CHANGED" });
+        const session = state.session, turnId = session?.messages.filter(message => message.role === "user").at(-1)?.id;
+        if (!session || !turnId || waiting(session) || session.status !== "idle" || session.design?.status !== "ready_to_generate"
+          || session.generationIntent?.id !== turnId || session.generationIntent.state !== "needs_clarification"
+          || !session.design.concepts.some(concept => concept.id === conceptId)) return;
+        const offered = `${session.version}:${conceptId}`;
+        const command: Pending = { kind: "generate", key: conceptKeys.get(offered) ?? key(), version: session.version };
+        conceptKeys.set(offered, command.key);
+        pending = command; update({ uncertain: true, generationTaskId: command.key });
+        let task;
+        try { task = await owner.client.generate(session, { idempotencyKey: command.key, expectedVersion: command.version, expectedPriceVersion: priceVersion, conceptId }); }
+        catch (error) {
+          assertOwner(owner);
+          if (generationRejected(error)) { pending = null; update({ generationTaskId: state.session?.latestGeneration?.id ?? null }); }
+          throw error;
+        }
+        assertOwner(owner);
+        pending = null; update({ generationTaskId: task.id, uncertain: false });
+        await read(owner);
+      });
+    },
     submit(priceVersion: string | undefined, override?: string, referenceMaterialIds?: readonly string[]) {
       const message = (override ?? state.draft).trim(), attributes = state.attributes;
       if (!message) return Promise.resolve();

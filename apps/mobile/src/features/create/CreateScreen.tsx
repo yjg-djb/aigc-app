@@ -16,6 +16,7 @@ import { useCanvasImage } from "../agents/useCanvasImage.ts";
 import { CanvasGenerationStatus } from "../agents/CanvasGenerationStatus.tsx";
 import { aiCanvasCopy as aiCopy } from "../../shared/messages/aiCanvas.ts";
 import { useDesignerSession } from "./useDesignerSession.ts";
+import { offeredDirections } from "./designerDirections.ts";
 import type { ConfirmedDesign } from "../../shared/ai/agentClient/index.ts";
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import { ScreenFocusContext, useScreenActivity } from "../../platform/navigation/ScreenFocus.tsx";
@@ -138,6 +139,7 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
   const [items, setItems] = useState<CreateConversationItem[]>([]);
   const [quotedItem, setQuotedItem] = useState<CreateConversationItem>();
   const [selectedConceptId, setSelectedConceptId] = useState("");
+  const [livePick, setLivePick] = useState("");  // `${messageId}:${conceptId}` of the direction picked from a live offer.
   const [appliedItemId, setAppliedItemId] = useState("");
   const [appliedImage, setAppliedImage] = useState<number>();
   const referenceSelected = true;
@@ -222,8 +224,20 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
     }, 760);
   };
 
+  const offered = localPreview ? null : offeredDirections(designer.session);
   const selectConcept = (concept: CreateConcept) => {
-    if (generating || !localPreview) return;
+    if (!localPreview) {
+      // A live offer: generate the picked direction (the server held generation for this pick).
+      if (session.status !== "authenticated") { onOpenAccount(); return; }
+      if (boundary.status !== "ready") { showNotice(boundary.body); return; }
+      if (canvasFailureHeld(live.task)) { showNotice(aiCopy.failureHeld); live.refresh(); return; }
+      if (!offered || !offered.concepts.some(item => item.id === concept.id)) return;
+      setLivePick(`${offered.messageId}:${concept.id}`);
+      live.dismissError();
+      void designer.chooseConcept(live.terms?.creative.priceVersion, concept.id);
+      return;
+    }
+    if (generating) return;
     const conceptIndex = Math.max(0, createConcepts.findIndex((item) => item.id === concept.id));
     setSelectedConceptId(concept.id);
     setItems((current) => [...current, { id: `choice-${Date.now()}`, role: "user", content: `我选择「${concept.title}」方向，请先做一版视觉草案。` }]);
@@ -350,11 +364,13 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
           designerRole={selectedTemplate.productType.includes("服装") || selectedTemplate.productType.includes("滑雪") ? "服装设计师" : "产品设计师"}
           prompt={prompt}
           items={localPreview ? items : [
-            ...(designer.session?.messages ?? []).map((item): CreateConversationItem => item.role === "user" ? { id: item.id, role: "user", content: item.content } : { id: item.id, role: "assistant", kind: "text", content: item.content }),
+            ...(designer.session?.messages ?? []).map((item): CreateConversationItem => item.role === "user" ? { id: item.id, role: "user", content: item.content }
+              : offered?.messageId === item.id ? { id: item.id, role: "assistant", kind: "concepts", content: item.content, concepts: offered.concepts }
+              : { id: item.id, role: "assistant", kind: "text", content: item.content }),
             ...(designer.outgoingMessage ? [{ ...designer.outgoingMessage, role: "user" as const }] : []),
           ]}
           quickStarts={quickStarts}
-          selectedConceptId={selectedConceptId}
+          selectedConceptId={localPreview ? selectedConceptId : offered && livePick.startsWith(`${offered.messageId}:`) ? livePick.slice(offered.messageId.length + 1) : ""}
           appliedItemId={appliedItemId}
           quotedItem={quotedItem}
           referenceName={referenceName}
