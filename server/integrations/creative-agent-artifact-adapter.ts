@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { captureAgentPrivateBinding,type AgentPrivateArtifactPort } from "../context/creative-agent-private-result.ts";
 import { requireAgentScope } from "../context/creative-agent-submission.ts";
 import { requireJsonTree } from "../context/creative-agent-task.ts";
+import { agentReviewDeliverable } from "../context/agent-review-delivery.ts";
 import { AI_PRIVATE_RESULT_MAX_BYTES,privateResultError,privateResultId,validatePrivateResult } from "../context/ai-private-result.ts";
 
 const invalid=()=>privateResultError("AI_AGENT_ARTIFACT_BINDING_INVALID",502);
@@ -49,8 +50,7 @@ export function createCreativeAgentArtifactAdapter(options:{
     if((url!==null&&!origins.has(url.origin))||(inline!==null&&asset.mime_type!=="image/jpeg")
       ||review.asset_id!==artifactId||review.content_sha256!==asset.content_sha256
       ||review.reference_sha256!==createHash("sha256").update(String(asset.url)).digest("hex")
-      ||object(output.quality).passed!==true||object(review.quality).passed!==true
-      ||object(review.visual_review).reviewed!==true||object(review.visual_review).passed!==true)throw invalid();
+      ||!agentReviewDeliverable(review,output))throw invalid();
     privateResultId(review.review_id);
     const completedAt=task.updatedAt===null?NaN:Date.parse(task.updatedAt);
     if(!Number.isFinite(completedAt)||completedAt>Date.now()||completedAt+retentionMs<=Date.now())throw invalid();

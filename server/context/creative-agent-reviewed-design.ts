@@ -6,6 +6,7 @@ import type { AgentSubmission } from "./creative-agent-submission.ts";
 import { privateResultId } from "./ai-private-result.ts";
 import { displayIdentityDigest } from "./display-agent-command.ts";
 import type { ReviewedDesignSource } from "./confirmed-design.ts";
+import { agentReviewDeliverable } from "./agent-review-delivery.ts";
 
 const invalid=()=>aiGenerationError("创作结果缺少可验证的设计审核数据",409,"AI_AGENT_REVIEWED_DESIGN_UNAVAILABLE");
 function object(value:unknown):Record<string,unknown>{if(!value||typeof value!=="object"||Array.isArray(value))throw invalid();return value as Record<string,unknown>;}
@@ -30,8 +31,8 @@ export function captureReviewedDesignSource(submission:AgentSubmission,task:Crea
   if(!asset||!review||typeof asset.url!=="string"||!asset.url||asset.mime_type!==receipt.contentType
     ||asset.content_sha256!==receipt.sha256||asset.byte_length!==receipt.byteLength||review.content_sha256!==receipt.sha256
     ||review.reference_sha256!==createHash("sha256").update(asset.url).digest("hex"))throw invalid();
-  const quality=object(review.quality),visual=object(review.visual_review);
-  if(object(image.quality).passed!==true||quality.passed!==true||visual.reviewed!==true||visual.passed!==true)throw invalid();
+  // A passed review, or a placed design accepted with its deviations (re-checked here); the user confirms it.
+  if(!agentReviewDeliverable(review,image))throw invalid();
   return Object.freeze({generationId:binding.generationId,userId:binding.userId,projectId:binding.projectId,taskId:binding.taskId,taskVersion:task.taskVersion,
     briefJson:JSON.stringify(brief),identityJson,assetSha256:receipt.sha256,qualityReviewId:privateResultId(review.review_id)});
 }
