@@ -1,0 +1,42 @@
+{
+  "sourceCommit": "72f56d825eb9724bd47c2dcf6f92e37c156c98a2",
+  "archive": "creation-review9-images-20261020-v1.tar.gz",
+  "archiveSha256": "9a0e2f3c62d3ad6a6521627e9014305ae6e602478173ca916692c6d2deac31df",
+  "archiveBytes": 2291324,
+  "inputsSha256": "50a480d3fc03565ac94c9b2b28807feaa5b1aa9c2829079cd97c7a29fff2b77f",
+  "unit": "ido-creation-review9-images-72f56d825eb9",
+  "receipt": "/var/tmp/ido-creation-review9-images-72f56d825eb9/receipt.json",
+  "api": {
+    "parentImage": "sha256:cad089bed4c51a950ade5b29da7e58f1dade4f270436ff465be85ed681779496",
+    "changed": [
+      "server/context/design-zones.ts",
+      "server/engines/designer-guide-prompt.ts"
+    ],
+    "added": [
+      "server/context/design-text.ts"
+    ],
+    "sourceManifestSha256": "93b1f1ca95270501b1373a0deafaaf7c319071a055cd300d82d448f24fc4514a"
+  },
+  "agent": {
+    "parentImage": "sha256:1974298ce10c60e920f8cf1366b0ab34c809edd919472144335d8da2f09248b9",
+    "files": [
+      "app/agents/image_composition.py",
+      "app/composition/__init__.py",
+      "app/composition/fonts/BebasNeue-Regular.ttf",
+      "app/composition/fonts/Inter-opsz-wght.ttf",
+      "app/composition/fonts/OFL-BebasNeue.txt",
+      "app/composition/fonts/OFL-Inter.txt",
+      "app/composition/fonts/OFL-Oswald.txt",
+      "app/composition/fonts/OFL-SmileySans.txt",
+      "app/composition/fonts/Oswald-wght.ttf",
+      "app/composition/fonts/README.md",
+      "app/composition/fonts/SmileySans-Oblique.ttf",
+      "app/composition/render.py",
+      "app/schemas/composition.py"
+    ]
+  },
+  "serverExecuted": false,
+  "servicesChanged": false,
+  "databaseWrites": 0,
+  "mobileBuilds": 0
+}
