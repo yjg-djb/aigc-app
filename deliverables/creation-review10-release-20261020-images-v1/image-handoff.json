@@ -1,0 +1,36 @@
+{
+  "sourceCommit": "185e140a586dbfd07561ea8b4ee8efc74b1aa9fb",
+  "archive": "creation-review10-images-20261020-v1.tar.gz",
+  "archiveSha256": "73fdbcd7ed3b53f52a38bb64d0dc4ed58397796b0fb2dadeb3b63a3c85dacc95",
+  "archiveBytes": 91942,
+  "inputsSha256": "674635ce86d5b6e76de2017259af30b2f3d91009f7eb84203682f8846b98bf36",
+  "unit": "ido-creation-review10-images-185e140a586d",
+  "receipt": "/var/tmp/ido-creation-review10-images-185e140a586d/receipt.json",
+  "api": {
+    "parentImage": "sha256:c17d726d56c7dd9ae7ab580df91bec147cb16769a3569b4c048871b83330fefb",
+    "changed": [
+      "server/api/contracts.ts",
+      "server/bootstrap.mjs",
+      "server/context/design-zones.ts",
+      "server/context/designer-session.ts",
+      "server/engines/designer-guide-prompt.ts",
+      "server/storage/postgres/designer-session-repository.ts"
+    ],
+    "added": [
+      "server/api/routes/viewing-history-routes.ts",
+      "server/context/viewing-history.ts",
+      "server/orchestration/viewing-history-service.ts",
+      "server/storage/postgres/viewing-history-repository.ts",
+      "server/storage/postgres/viewing-history-schema.ts"
+    ],
+    "sourceManifestSha256": "cdc715458571f0a1a03abed4b987bb6bcfdef95794ba20618e76a168f9b18e4d"
+  },
+  "agent": {
+    "parentImage": "sha256:efc51913a7ef432cbbd7a867d324188237f67cbdd72c58b740b0a08384e67d49",
+    "unchanged": true
+  },
+  "serverExecuted": false,
+  "servicesChanged": false,
+  "databaseWrites": 0,
+  "mobileBuilds": 0
+}
