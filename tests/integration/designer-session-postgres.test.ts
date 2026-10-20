@@ -252,8 +252,9 @@ describe.skipIf(!url).sequential("persistent designer dialogue → explicit priv
     const t=await setup(10,true),guide=designerGuide(),credit=await t.h.credit();
     const direction=(id:string,style:string,prompt:string)=>({id,title:style,summary:"适合这个主题",keywords:["对比"],palette:["墨黑"],designMoves:[`风格：${style}`],generationPrompt:prompt});
     t.engine.guide.mockResolvedValueOnce({...guide,concepts:[direction("direction-1","极简线描","极简线描的山脊夹克"),direction("direction-2","复古徽章","复古徽章的山脊夹克")]});
-    const turn={...t.turn("帮我设计得好看点"),generation:{expectedPriceVersion:t.h.policies.creative.priceVersion}};
+    const turn={...t.turn("帮我设计得好看点"),generation:{expectedPriceVersion:t.h.policies.creative.priceVersion,directions:true as const}};
     await t.service().turn(t.h.userId,t.session.id,turn);await t.service().runOnce();
+    expect(t.engine.guide.mock.calls.at(-1)![0]).toMatchObject({directionChoice:true});
     const waiting=await t.service().get(t.h.userId,t.session.id);
     expect(waiting.generationIntent).toEqual({id:turn.idempotencyKey,state:"needs_clarification",taskId:null,failureCode:null});
     expect(waiting.design?.concepts.map(item=>item.id)).toEqual(["direction-1","direction-2"]);
@@ -265,6 +266,18 @@ describe.skipIf(!url).sequential("persistent designer dialogue → explicit priv
     expect(jobs.rows.map(row=>row.id)).toEqual([picked.idempotencyKey]);
     expect(JSON.stringify(jobs.rows[0]!.input)).toContain("复古徽章的山脊夹克");
     expect(JSON.stringify(jobs.rows[0]!.input)).not.toContain("极简线描的山脊夹克");
+  },30000);
+  it("keeps an older APP's turn with several directions generating the first one directly",async()=>{
+    // An APP without direction cards never sends directions:true; it must not be left waiting for a pick it cannot make.
+    const t=await setup(10,true),guide=designerGuide();
+    const direction=(id:string,prompt:string)=>({id,title:id,summary:"适合",keywords:["对比"],palette:["墨黑"],designMoves:["风格：极简线描"],generationPrompt:prompt});
+    t.engine.guide.mockResolvedValueOnce({...guide,concepts:[direction("direction-1","第一个方向"),direction("direction-2","第二个方向")]});
+    const turn={...t.turn("帮我设计得好看点"),generation:{expectedPriceVersion:t.h.policies.creative.priceVersion}};
+    await t.service().turn(t.h.userId,t.session.id,turn);await t.service().runOnce();
+    expect(t.engine.guide.mock.calls.at(-1)![0]).not.toHaveProperty("directionChoice");
+    expect((await t.service().get(t.h.userId,t.session.id)).generationIntent).toMatchObject({state:"admitted",taskId:turn.idempotencyKey});
+    await expect(t.service().turn(t.h.userId,t.session.id,{...t.turn("再改",2),generation:{expectedPriceVersion:"x",directions:false}}))
+      .rejects.toMatchObject({code:"AI_DESIGNER_INPUT_INVALID"});
   },30000);
   it("persists one explicit intent and admits generation without a second client POST",async()=>{
     const t=await setup(10,true),turn={...t.turn(),generation:{expectedPriceVersion:t.h.policies.creative.priceVersion}};

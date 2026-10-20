@@ -81,7 +81,7 @@ it("sends a continuation only with explicit capability and binds its task to the
   const client = createDesignerClient({ requestWithMetadata }, () => {});
   const input = { idempotencyKey: id, expectedVersion: 1, message: "加一条蓝线", attributes: {}, generation: { expectedPriceVersion: "creative-v1" } };
   expect((await client.turn(session, input)).generationIntent?.id).toBe(id);
-  expect(requestWithMetadata.mock.calls[0]![1]).toMatchObject({ replayPolicy: "never", body: { generation: { expectedPriceVersion: "creative-v1" } } });
+  expect(requestWithMetadata.mock.calls[0]![1]).toMatchObject({ replayPolicy: "never", body: { generation: { expectedPriceVersion: "creative-v1", directions: true } } });
   expect(() => client.turn(designerSession(), input)).toThrow();
   for (const generationIntent of [
     { id, state: "admitted", taskId: designerUuid(21), failureCode: null },

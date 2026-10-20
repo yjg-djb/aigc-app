@@ -61,11 +61,13 @@ export function captureDesignerCreate(value: unknown) {
 }
 export function captureDesignerTurn(value: unknown) {
   const body = agentAppObject(value, ["idempotencyKey", "expectedVersion", "message", "attributes", "generation", "referenceMaterialIds"]);
-  const generation = body.generation === undefined ? undefined : agentAppObject(body.generation, ["expectedPriceVersion"]);
+  const generation = body.generation === undefined ? undefined : agentAppObject(body.generation, ["expectedPriceVersion", "directions"]);
+  // An APP that can show direction cards says so; older APPs keep one direction generated directly (2026-10-20).
+  if (generation && generation.directions !== undefined && generation.directions !== true) throw designerError("INPUT_INVALID");
   return { idempotencyKey: privateResultId(body.idempotencyKey), expectedVersion: designerVersion(body.expectedVersion),
     message: designerText(body.message, 5000), attributes: designerAttributes(body.attributes),
     ...(body.referenceMaterialIds === undefined ? {} : { referenceMaterialIds: materialIds(body.referenceMaterialIds) }),
-    ...(generation ? { generation: { expectedPriceVersion: designerText(generation.expectedPriceVersion, 100) } } : {}) };
+    ...(generation ? { generation: { expectedPriceVersion: designerText(generation.expectedPriceVersion, 100), ...(generation.directions === true ? { directions: true as const } : {}) } } : {}) };
 }
 export function captureDesignerGenerate(value: unknown) {
   const body = agentAppObject(value, ["idempotencyKey", "expectedVersion", "expectedPriceVersion", "conceptId"]);

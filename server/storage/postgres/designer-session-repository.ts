@@ -121,7 +121,7 @@ export function createPostgresDesignerRepository(database: Database, operationsE
         const guideInput:AiGuideInput={templateId:row.template.id,title:row.template.title,productType:row.template.productType,
           ...(manufacturing?{manufacturing}:{}),...(compositionLimits.length?{compositionLimits}:{}),...(styleOptions.length?{styleOptions}:{}),
           source:row.template.productId?"verified_product":"local_template",prompt:input.message,
-          ...(input.referenceMaterialIds ? {referenceMaterialIds:input.referenceMaterialIds} : {}),attributes:input.attributes,previousAttributes:row.attributes,
+          ...(input.referenceMaterialIds ? {referenceMaterialIds:input.referenceMaterialIds} : {}),...(input.generation?.directions?{directionChoice:true}:{}),attributes:input.attributes,previousAttributes:row.attributes,
           history:history.filter(turn=>turn.state==="completed"&&turn.result).slice(-5).flatMap(turn=>[
             {role:"user" as const,content:turn.message.slice(0,2000)}, {role:"assistant" as const,content:turn.result!.reply.slice(0,2000)}]),
           ...(row.design?{previousDesign:normalizeAiGuideResult(row.design)}:{})};
@@ -199,7 +199,7 @@ export function createPostgresDesignerRepository(database: Database, operationsE
         if(turn.state!=="completed")return false;
         if(turn.result?.status==="needs_clarification") {await finish("needs_clarification");return true;}
         // Directions offered for the user to choose (2026-10-20): wait for the pick; the APP then generates that direction.
-        if(turn.result?.status==="ready_to_generate"&&Array.isArray(turn.result.concepts)&&turn.result.concepts.length>=2) {await finish("needs_clarification");return true;}
+        if(turn.input?.directionChoice===true&&turn.result?.status==="ready_to_generate"&&Array.isArray(turn.result.concepts)&&turn.result.concepts.length>=2) {await finish("needs_clarification");return true;}
         if(row.version!==intent.expected_version+1) {await finish("rejected","AI_DESIGNER_VERSION_CONFLICT");return true;}
         // Nested admission uses this exact transaction. Either credit reservation,
         // job, designer snapshot and intent receipt all commit, or none do. A

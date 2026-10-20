@@ -38,7 +38,8 @@ export function createDesignerClient(transport: AgentAppTransport, fence: () => 
       const key = uuid(input.idempotencyKey), body = { idempotencyKey: key, expectedVersion: integer(input.expectedVersion),
         ...(input.referenceMaterialIds ? { referenceMaterialIds: input.referenceMaterialIds.map(uuid) } : {}),
         message: text(input.message.trim(), 5000), attributes: decodeDesignerAttributes(input.attributes),
-        ...(input.generation ? { generation: { expectedPriceVersion: priceVersion(input.generation.expectedPriceVersion) } } : {}) };
+        // This APP shows the designer's offered directions as cards, so the server may hold generation for the pick.
+        ...(input.generation ? { generation: { expectedPriceVersion: priceVersion(input.generation.expectedPriceVersion), directions: true } } : {}) };
       return request(`${root}/${uuid(session.id)}/turns`, value => decodeDesignerReceipt(value, templateOf(session), session.id), { body, key, status: 202 });
     },
     generate(session, input) {
