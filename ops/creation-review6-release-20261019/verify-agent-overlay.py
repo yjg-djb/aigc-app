@@ -111,7 +111,8 @@ def fix_smoke():
     portrait = io.BytesIO()
     Image.new('RGB', (1024, 1536), (40, 60, 90)).save(portrait, 'PNG')
     jpeg, width, height = card_thumbnail(portrait.getvalue(), 'image/png', 640)
-    require(jpeg[:3] == bytes([0xFF, 0xD8, 0xFF]) and (width, height) == (427, 640) and len(jpeg) < 100_000
+    # Pillow versions round the short side differently (426 or 427 for 1024x1536 at 640).
+    require(jpeg[:3] == bytes([0xFF, 0xD8, 0xFF]) and height == 640 and width in (426, 427) and len(jpeg) < 100_000
             and CARD_THUMBNAIL_EDGES == frozenset({480, 640, 800})
             and any(getattr(route, 'path', '') == '/image-thumbnail' for route in media_routes.router.routes), 'CREATION_REVIEW6_CARD_THUMBNAIL')
     return True

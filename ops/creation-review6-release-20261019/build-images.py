@@ -48,7 +48,10 @@ def pin(raw):
 
 def command(args, timeout=60):
     result = subprocess.run(args, env=ENV, capture_output=True, timeout=timeout)
-    require(result.returncode == 0, 'MAINLINE_AI_COMMAND_FAILED')
+    if result.returncode != 0:
+        # Name the in-image check that refused (its own closed code), never the raw build output.
+        found = re.findall(rb'(?<![A-Z0-9_])((?:CREATION_REVIEW6|REVIEW|MAINLINE_AI|COMPOSITION|PHOTOS)_[A-Z0-9_]{2,80})', result.stdout + result.stderr)
+        raise ValueError(found[-1].decode() if found else 'MAINLINE_AI_COMMAND_FAILED')
     require(len(result.stdout) <= 4000000, 'MAINLINE_AI_OUTPUT_LIMIT')
     return result.stdout
 
