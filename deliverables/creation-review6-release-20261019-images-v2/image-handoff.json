@@ -1,0 +1,37 @@
+{
+  "sourceCommit": "ba7fa762c718cd2351d264b21b848696e7b47fb5",
+  "archive": "creation-review6-images-20261019-v2.tar.gz",
+  "archiveSha256": "b64ee4ccd76492291bd5cbb7c74e32999948847ac3ee137fe974a22f9a5674b5",
+  "archiveBytes": 76333,
+  "inputsSha256": "26aff97c78939b210d8a3a7ed825f230e01681c508cabacb563ac5a5b4f4e1f7",
+  "unit": "ido-creation-review6-images-ba7fa762c718",
+  "receipt": "/var/tmp/ido-creation-review6-images-ba7fa762c718/receipt.json",
+  "api": {
+    "parentImage": "sha256:1a30e2837b91c0b01c0bf72b2fc3fe28de1af22baa340a2c354b06325f164ece",
+    "changed": [
+      "server/api/routes/agent-app-media-routes.ts",
+      "server/candidates/agent-app-resources.ts",
+      "server/context/agent-app-media.ts",
+      "server/context/manufacturing-constraints.ts",
+      "server/engines/designer-guide-prompt.ts",
+      "server/orchestration/agent-app-media-service.ts",
+      "server/storage/postgres/designer-session-repository.ts"
+    ],
+    "added": [
+      "server/integrations/creative-agent-image-thumbnailer.ts"
+    ],
+    "sourceManifestSha256": "3d97ad5e83c7d5ba5818884fd9aa36c8fc73fcab93add86ea40b6b06b3cff4ae"
+  },
+  "agent": {
+    "parentImage": "sha256:783b26992b22feae7db5c073aa3969c65888fca584924ff70bdf7fcfb725cef7",
+    "files": [
+      "app/api/routes/image_validation.py",
+      "app/image_generation/validation.py",
+      "app/image_generation/validation_owner.py"
+    ]
+  },
+  "serverExecuted": false,
+  "servicesChanged": false,
+  "databaseWrites": 0,
+  "mobileBuilds": 0
+}
