@@ -1,0 +1,16 @@
+{
+  "evidence": "User supplied preflight, systemctl show and progress.log terminal screenshots 2026-10-20",
+  "preflight": {"unit": "ido-creation-review7-switch-preflight-4ee989c46f2c", "Result": "success", "status": "creation-review7-preflight-passed", "stagedFiles": 101,
+    "filesWritten": 0, "databaseWrites": 0, "servicesChanged": false,
+    "runtimeManifestSha256": "46f840cabd07114d6b5a19d6be968b07aedf17135f7d89619f3d44df212e6696", "runtimeTemplateSha256": "47a1449e4d995583462941187f7d3953fd32dad0386187243cbed6e68c774d6b"},
+  "switch": {"unit": "ido-creation-review7-switch-4ee989c46f2c", "Result": "success", "ExecMainStatus": 0, "ActiveState": "inactive", "SubState": "dead", "status": "creation-review7-service-live",
+    "phases": ["close-and-check-idle", "backup-and-restore-rehearsal", "stop-and-select", "start-new"],
+    "controllerCommit": "4ee989c46f2c75a647efe006cc3b4a30f0acf979", "imageSourceCommit": "0c4c099410326c7dd05d133f219be045a01eb4a2",
+    "image": "sha256:68e296c21e42a23283788b30f2ca64a20fe00d1caab2f1f9a8df715b224e4588", "previousImage": "sha256:ccc46d72ebacf0873a21abe622c8558eb0c95b5506cdd06a0c9ca0cec85e0e69",
+    "agentImage": "sha256:68dfff9488708872e66fe300b2338ec19f7d8dc4d9fd70282ddd32ee3cddf021", "previousAgentImage": "sha256:68dfff9488708872e66fe300b2338ec19f7d8dc4d9fd70282ddd32ee3cddf021",
+    "agentChanged": false, "servedWebManifestSha256": "1bf10ce0fb8f23af07751eb24513c149b3d7c633f29eb472d48c8af6f06687d1", "webChanged": false,
+    "retentionTimer": "ido-creation-review7-retention-34bcd68236c945dcaa6c181b1d505867.timer", "admissionOpen": true,
+    "designStyles": true, "checkoutContract": "commerce-checkout-v2", "schemaChanges": 0, "mobileBuilds": 0, "paymentTested": false},
+  "runtime": {"directory": "/srv/ido-mobile-candidate-v1/creation-review7-20261020-v1", "manifestSha256": "46f840cabd07114d6b5a19d6be968b07aedf17135f7d89619f3d44df212e6696", "templateSha256": "47a1449e4d995583462941187f7d3953fd32dad0386187243cbed6e68c774d6b"},
+  "notVerified": ["designer style choice and styled artwork on a real device (scripts/design-eval cases)", "authenticated checkout/payment"]
+}
