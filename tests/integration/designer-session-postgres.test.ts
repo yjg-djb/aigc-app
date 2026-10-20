@@ -247,6 +247,25 @@ describe.skipIf(!url).sequential("persistent designer dialogue → explicit priv
     await expect(t.service().turn(t.h.userId,t.session.id,{...t.turn(),generation:{expectedPriceVersion:t.h.policies.creative.priceVersion}})).rejects.toMatchObject({code:"AI_DESIGNER_GENERATION_FLOW_UNAVAILABLE"});
     expect(await t.h.credit()).toEqual(credit);expect((await t.service().get(t.h.userId,t.session.id)).messages).toHaveLength(0);
   });
+  it("waits for the user's pick when the designer offers directions, then generates the chosen one only",async()=>{
+    // 2026-10-20: a vague request gets 2-3 directions in different styles; nothing is drawn or charged until one is picked.
+    const t=await setup(10,true),guide=designerGuide(),credit=await t.h.credit();
+    const direction=(id:string,style:string,prompt:string)=>({id,title:style,summary:"适合这个主题",keywords:["对比"],palette:["墨黑"],designMoves:[`风格：${style}`],generationPrompt:prompt});
+    t.engine.guide.mockResolvedValueOnce({...guide,concepts:[direction("direction-1","极简线描","极简线描的山脊夹克"),direction("direction-2","复古徽章","复古徽章的山脊夹克")]});
+    const turn={...t.turn("帮我设计得好看点"),generation:{expectedPriceVersion:t.h.policies.creative.priceVersion}};
+    await t.service().turn(t.h.userId,t.session.id,turn);await t.service().runOnce();
+    const waiting=await t.service().get(t.h.userId,t.session.id);
+    expect(waiting.generationIntent).toEqual({id:turn.idempotencyKey,state:"needs_clarification",taskId:null,failureCode:null});
+    expect(waiting.design?.concepts.map(item=>item.id)).toEqual(["direction-1","direction-2"]);
+    expect((await database.query("select id from ai_generation_jobs where user_id=$1::uuid",[t.h.userId])).rows).toHaveLength(0);
+    expect(await t.h.credit()).toEqual(credit);
+    const picked={...t.generate(),conceptId:"direction-2"};
+    await t.service().generate(t.h.userId,t.session.id,picked);
+    const jobs=await database.query<{id:string;input:unknown}>("select id,input from ai_generation_jobs where user_id=$1::uuid",[t.h.userId]);
+    expect(jobs.rows.map(row=>row.id)).toEqual([picked.idempotencyKey]);
+    expect(JSON.stringify(jobs.rows[0]!.input)).toContain("复古徽章的山脊夹克");
+    expect(JSON.stringify(jobs.rows[0]!.input)).not.toContain("极简线描的山脊夹克");
+  },30000);
   it("persists one explicit intent and admits generation without a second client POST",async()=>{
     const t=await setup(10,true),turn={...t.turn(),generation:{expectedPriceVersion:t.h.policies.creative.priceVersion}};
     const receipts=await Promise.all([t.service().turn(t.h.userId,t.session.id,turn),t.service().turn(t.h.userId,t.session.id,turn)]);

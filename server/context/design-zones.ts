@@ -208,6 +208,17 @@ function renderPrompt(process: string, productType: string): { prompt: string } 
     "商品的面料、材质、颜色、褶皱、缝线和光线全部保持原样，不新增任何元素、文字、阴影或纹理。" };
 }
 
+/** The brief a chosen direction is drawn with: its own "风格：" line replaces the brief's (2026-10-20: for a vague
+ * request the designer offers 2-3 directions in different library styles and the user picks one). */
+export function conceptBrief(design: { readonly brief: Readonly<Record<string, unknown>>; readonly concepts: readonly Readonly<Record<string, unknown>>[] },
+                             conceptId?: string): Readonly<Record<string, unknown>> {
+  const concept = conceptId ? design.concepts.find(item => item.id === conceptId) : undefined;
+  const style = concept ? tagged(concept.designMoves, "风格") : null;
+  if (!style) return design.brief;
+  const elements = strings(design.brief.designElements).filter(item => !/^\s*风格\s*[:：]/u.test(item));
+  return Object.freeze({ ...design.brief, designElements: [...elements, `风格：${style}`], style });
+}
+
 export function chooseComposition(input: {
   readonly zones: readonly DesignZoneSpec[];
   readonly allowedProcesses: readonly string[];

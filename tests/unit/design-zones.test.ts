@@ -5,7 +5,7 @@ import { captureCreativeAgentCommand } from "../../server/context/creative-agent
 import { captureAgentPrivateBinding } from "../../server/context/creative-agent-private-result.ts";
 import { captureAgentSubmission, type AgentSubmission } from "../../server/context/creative-agent-submission.ts";
 import type { CreativeAgentTask } from "../../server/context/creative-agent-task.ts";
-import { chooseComposition, designZones, zoneGeometryIssue } from "../../server/context/design-zones.ts";
+import { chooseComposition, conceptBrief, designZones, zoneGeometryIssue } from "../../server/context/design-zones.ts";
 import { compileDesignerGeneration } from "../../server/context/designer-generation.ts";
 import type { DesignerSession } from "../../server/context/designer-session.ts";
 import { compositionLimitsView, manufacturingGuideView, resolveManufacturingConstraints } from "../../server/context/manufacturing-constraints.ts";
@@ -192,6 +192,18 @@ describe("design style library", () => {
     const thread = decide({ designElements: ["图案：一束野花", "风格：水彩晕染"], style: "水彩晕染" }, "电脑刺绣").command.artwork.prompt;
     expect(thread).not.toContain("通透的水彩色层");
     expect(thread).toContain("最多 6 种颜色");
+  });
+
+  it("draws a chosen direction with its own style, and keeps the brief when no direction or style is given", () => {
+    const design = { brief: { designElements: ["图案：一只回头的老虎", "风格：极简线描"], style: "极简线描" },
+      concepts: [{ id: "direction-1", designMoves: ["风格：极简线描"] }, { id: "direction-2", designMoves: ["风格：复古徽章", "粗描边"] }, { id: "direction-3", designMoves: ["粗描边"] }] };
+    expect(conceptBrief(design, "direction-2")).toEqual({ designElements: ["图案：一只回头的老虎", "风格：复古徽章"], style: "复古徽章" });
+    expect(conceptBrief(design, "direction-3")).toBe(design.brief);
+    expect(conceptBrief(design)).toBe(design.brief);
+    const prompt = decide(conceptBrief(design, "direction-2"), "数码直喷").command.artwork.prompt;
+    expect(prompt).toContain("复古徽章设计");
+    expect(prompt).not.toContain("极简单线描插画");
+    expect(DESIGNER_GUIDE_INSTRUCTIONS).toMatch(/2 到 3 个风格明显不同的方向让用户挑.*designMoves 第一项写“风格：”.*系统会等用户选定后再出图/su);
   });
 
   it("stays inside the engine's prompt limits for every style and a long motif", () => {

@@ -14,7 +14,7 @@ import { reserveAiOperation } from "./ai-operations-repository.ts";
 import { verifyAiOperationsSchema } from "./ai-operations-schema.ts";
 import { verifyDesignerGenerationSchema } from "./designer-generation-schema.ts";
 import { requireAgentScope } from "../../context/creative-agent-submission.ts";
-import { canonicalJson, chooseComposition } from "../../context/design-zones.ts";
+import { canonicalJson, chooseComposition, conceptBrief } from "../../context/design-zones.ts";
 import { compositionLimitsView, manufacturingGuideView, restoreManufacturingConstraints } from "../../context/manufacturing-constraints.ts";
 import { designStyleOptions } from "../../context/design-styles.ts";
 import { readManufacturingConstraints } from "./manufacturing-constraints-repository.ts";
@@ -198,6 +198,8 @@ export function createPostgresDesignerRepository(database: Database, operationsE
         if(turn.state==="failed"||turn.state==="outcome_unknown") {await finish("rejected",turn.failure_code??"AI_DESIGNER_RESPONSE_INVALID");return true;}
         if(turn.state!=="completed")return false;
         if(turn.result?.status==="needs_clarification") {await finish("needs_clarification");return true;}
+        // Directions offered for the user to choose (2026-10-20): wait for the pick; the APP then generates that direction.
+        if(turn.result?.status==="ready_to_generate"&&Array.isArray(turn.result.concepts)&&turn.result.concepts.length>=2) {await finish("needs_clarification");return true;}
         if(row.version!==intent.expected_version+1) {await finish("rejected","AI_DESIGNER_VERSION_CONFLICT");return true;}
         // Nested admission uses this exact transaction. Either credit reservation,
         // job, designer snapshot and intent receipt all commit, or none do. A
@@ -283,7 +285,7 @@ export function createPostgresDesignerRepository(database: Database, operationsE
         const sameBoundary=live!==null&&canonicalJson(manufacturingGuideView(live))===canonicalJson(materialTurn?.input.manufacturing??null);
         const decision=sameBoundary&&live.designZones?.length&&current.design?chooseComposition({zones:live.designZones,
           allowedProcesses:live.allowedProcesses,editableAttributes:live.editableAttributes,attributes:current.attributes,
-          brief:current.design.brief,generationPrompt:String(current.design.generationPrompt),productType:generationProductType,
+          brief:conceptBrief(current.design,input.conceptId),generationPrompt:String(current.design.generationPrompt),productType:generationProductType,
           briefSawAttributes:canonicalJson(materialTurn?.input.attributes??null)===canonicalJson(current.attributes)}):null;
         const composition=decision&&"command" in decision?decision.command:undefined;
         const command=compileDesignerGeneration({...current,template:{...current.template,productType:generationProductType}},input,previous,manufacturing,composition);
