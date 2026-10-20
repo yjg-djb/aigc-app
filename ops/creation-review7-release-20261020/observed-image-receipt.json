@@ -1,0 +1,16 @@
+{
+  "evidence": "User supplied systemctl show and progress.log terminal screenshot 2026-10-20",
+  "unit": "ido-creation-review7-images-0c4c09941032",
+  "systemd": {"Result": "success", "ExecMainStatus": 0, "ActiveState": "inactive", "SubState": "dead"},
+  "status": "creation-review7-images-built-not-deployed",
+  "sourceCommit": "0c4c099410326c7dd05d133f219be045a01eb4a2",
+  "apiImage": "sha256:68e296c21e42a23283788b30f2ca64a20fe00d1caab2f1f9a8df715b224e4588",
+  "apiParentImage": "sha256:ccc46d72ebacf0873a21abe622c8558eb0c95b5506cdd06a0c9ca0cec85e0e69",
+  "agentImage": "sha256:68dfff9488708872e66fe300b2338ec19f7d8dc4d9fd70282ddd32ee3cddf021",
+  "agentParentImage": "sha256:68dfff9488708872e66fe300b2338ec19f7d8dc4d9fd70282ddd32ee3cddf021",
+  "agentUnchanged": true,
+  "runtime": {"directory": "/srv/ido-mobile-candidate-v1/creation-review6-20261019-v1", "manifestSha256": "35dbb4c5103b3b658a9b15658ed89cd747d63d9ae0bfcdc2b94a02219665c8b5", "templateSha256": "f09d51259f28ff550e4bb90514f743ed7eb8e10aa9b9e262d23116dfc91ff0d8", "verifiedFiles": 100},
+  "apiProof": {"status": "review7-api-source-verified", "sourceCommit": "0c4c099410326c7dd05d133f219be045a01eb4a2", "contract": "commerce-checkout-v2", "bootstrap": {"database": false, "externalNetwork": false, "gracefulShutdown": true, "httpStartup": true, "moduleGraph": true, "payment": false, "profile": "isolated-development"}, "serverFiles": 579, "changedServerFiles": 3, "addedServerFiles": 1, "schemaHead": "0138_designer_order_intents", "manufacturingBoundary": true, "designZones": true, "storePhotos": true, "artworkStyleByProcess": true, "darkMotifOnWhite": true, "aiWorkerNotGating": true, "passCausesLogged": true, "designerPosition": true, "designerSizeLimits": true, "unlicensedCharactersDeclined": true, "modelCards": true, "designStyles": true, "smsAlertsEnabled": false, "agentImageValidation": "disabled", "schemaChanges": 0, "databaseWrites": 0, "paymentCalled": false},
+  "agentProof": {"status": "creation-review6-agent-source-verified", "sourceCommit": "0f3440f5c7b509fedbe1a8ad6b26cdea4712d14c", "files": 2, "modulesLoaded": true, "darkSubjectNotCut": true, "motifRedrawnOnce": true, "standardLabel": true, "distinctThreads": true, "compositionOffLoop": true, "fastThreads": true, "interruptedTasksFailed": true, "lightCentredLabel": true, "reviewBeforeRender": true, "cardThumbnails": true, "paidCalls": 0, "databaseWrites": 0},
+  "imagesBuilt": 1, "servicesChanged": false, "databaseWrites": 0, "mobileBuilds": 0, "paidCalls": 0
+}
