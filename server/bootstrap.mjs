@@ -78,6 +78,10 @@ import { createPaymentService } from "./orchestration/payment-service.ts";
 import { createPaymentQueryScheduler } from "./orchestration/payment-query-scheduler.ts";
 import { createContentRecommendationRepository } from "./storage/postgres/content-recommendation-repository.ts";
 import { verifyContentRecommendationSchema } from "./storage/postgres/content-recommendation-schema.ts";
+import { verifyViewingHistorySchema } from "./storage/postgres/viewing-history-schema.ts";
+import { createPostgresViewingHistoryRepository } from "./storage/postgres/viewing-history-repository.ts";
+import { createViewingHistoryService } from "./orchestration/viewing-history-service.ts";
+import { createViewingHistoryRoutes } from "./api/routes/viewing-history-routes.ts";
 import { createContentCommunityService } from "./orchestration/content-community-service.ts";
 import { createAfterSalesService } from "./orchestration/after-sales-service.ts";
 import { createRefundCommandScheduler } from "./orchestration/refund-command-scheduler.ts";
@@ -527,6 +531,11 @@ const paymentQueryScheduler = paymentRepository
 const recommendationsEnabled = process.env.CONTENT_RECOMMENDATIONS_ENABLED === "true";
 if (recommendationsEnabled && !postgresRuntime) throw new Error("CONTENT_RECOMMENDATIONS_DATABASE_REQUIRED");
 if (recommendationsEnabled) await verifyContentRecommendationSchema(postgresRuntime.database);
+// Approved UI item C: a side table installed by scripts/viewing-history-schema.mjs, off unless enabled.
+const viewingHistoryEnabled = process.env.VIEWING_HISTORY_ENABLED === "true";
+if (viewingHistoryEnabled && !postgresRuntime) throw new Error("VIEWING_HISTORY_DATABASE_REQUIRED");
+if (viewingHistoryEnabled) await verifyViewingHistorySchema(postgresRuntime.database);
+const viewingHistoryService = viewingHistoryEnabled ? createViewingHistoryService(createPostgresViewingHistoryRepository(postgresRuntime.database)) : null;
 const contentRecommendations = recommendationsEnabled ? createContentRecommendationRepository(postgresRuntime.database) : undefined;
 const contentCommunityService = postgresRuntime && platformGovernanceRepository
   ? createContentCommunityService(createPostgresContentRepository(postgresRuntime.database,{publicationGovernanceEnabled:MANAGEMENT_SUPERVISION_ENABLED}),platformGovernanceRepository,contentRecommendations)
@@ -620,6 +629,7 @@ const dispatchApiRoute = createRouter([
   ...(alipayRuntime ? [alipayRuntime.dispatch] : paymentService ? [createPaymentRoutes({ service:paymentService,authenticate:authenticateIdentity,readJsonBody,send })] : []),
   ...(commerceService ? [createCommerceRoutes({ service:commerceService,authenticate:authenticateIdentity,readJsonBody,send })] : []),
   ...(contentCommunityService ? [createContentCommunityRoutes({ service:contentCommunityService,authenticate:authenticateIdentity,optionalAuthenticate:optionalAuthenticateIdentity,readJsonBody,send })] : []),
+  ...(viewingHistoryService ? [createViewingHistoryRoutes({ service:viewingHistoryService,authenticate:authenticateIdentity,send })] : []),
   ...(afterSalesService ? [createAfterSalesRoutes({service:afterSalesService,authenticate:authenticateIdentity,readJsonBody,send})] : []),
   ...(refundItemAllocationService ? [createRefundItemAllocationRoutes({service:refundItemAllocationService,authenticate:authenticateIdentity,readJsonBody,send})] : []),
   ...(settlementService ? [createSettlementRoutes({service:settlementService,authenticate:authenticateIdentity,readJsonBody,send})] : []),
