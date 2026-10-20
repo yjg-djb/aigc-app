@@ -26,7 +26,7 @@ API_PARENT_PROOF = dict(status='review5-api-source-verified', sourceCommit='4486
 AGENT_PARENT_PROOF = dict(status='creation-review5-agent-source-verified', sourceCommit='448684018d01f784baf9aa4016a90004d611bc5c', files=9, modulesLoaded=True,
     darkSubjectNotCut=True, motifRedrawnOnce=True, standardLabel=True, distinctThreads=True, compositionOffLoop=True, fastThreads=True,
     interruptedTasksFailed=True, lightCentredLabel=True, reviewBeforeRender=True, paidCalls=0, databaseWrites=0)
-AGENT_PROOF_KEYS = dict(status='creation-review6-agent-source-verified', files=3, modulesLoaded=True, darkSubjectNotCut=True, motifRedrawnOnce=True,
+AGENT_PROOF_KEYS = dict(status='creation-review6-agent-source-verified', files=2, modulesLoaded=True, darkSubjectNotCut=True, motifRedrawnOnce=True,
     standardLabel=True, distinctThreads=True, compositionOffLoop=True, fastThreads=True, interruptedTasksFailed=True, lightCentredLabel=True,
     reviewBeforeRender=True, cardThumbnails=True, paidCalls=0, databaseWrites=0)
 CONFIG_KEYS = ('Env', 'Entrypoint', 'Cmd', 'User', 'WorkingDir', 'Healthcheck', 'ExposedPorts', 'Volumes', 'Shell', 'OnBuild', 'StopSignal')

@@ -8,7 +8,7 @@ embroidery keeps distinct thread colours, thread choice is fast, and composition
 (on the loop it froze the engine's API on 2026-10-19 and the whole stack was stopped), a task cut off by a restart is
 failed at queue startup (never re-run), the label is light frameless text at the bottom centre, and only a reviewed,
 passing composite gets the realism render (sized to its crop), and a card thumbnail is a small JPEG of the exact
-checked bytes. No model is called.
+checked bytes (POST /tasks/card-thumbnail). No model is called.
 """
 import asyncio
 import hashlib
@@ -106,7 +106,7 @@ def fix_smoke():
             and hasattr(TaskOrchestrator, 'fail_interrupted') and hasattr(PresentationService, 'fail_interrupted')
             and asyncio.run(InMemoryTaskStore().running_ids('creative', 1)) == [], 'CREATION_REVIEW6_INTERRUPTED')
     import io
-    from app.api.routes import image_validation as media_routes
+    from app.api.routes import tasks as task_routes
     from app.image_generation.validation import CARD_THUMBNAIL_EDGES, card_thumbnail
     portrait = io.BytesIO()
     Image.new('RGB', (1024, 1536), (40, 60, 90)).save(portrait, 'PNG')
@@ -114,12 +114,12 @@ def fix_smoke():
     # Pillow versions round the short side differently (426 or 427 for 1024x1536 at 640).
     require(jpeg[:3] == bytes([0xFF, 0xD8, 0xFF]) and height == 640 and width in (426, 427) and len(jpeg) < 100_000
             and CARD_THUMBNAIL_EDGES == frozenset({480, 640, 800})
-            and any(getattr(route, 'path', '') == '/image-thumbnail' for route in media_routes.router.routes), 'CREATION_REVIEW6_CARD_THUMBNAIL')
+            and any(getattr(route, 'path', '') == '/card-thumbnail' and 'POST' in getattr(route, 'methods', ()) for route in task_routes.router.routes), 'CREATION_REVIEW6_CARD_THUMBNAIL')
     return True
 
 
 def main(mode):
-    require(isinstance(FILES, dict) and len(FILES) == 3 and isinstance(SOURCE_COMMIT, str), 'CREATION_REVIEW6_AGENT_UNSEALED')
+    require(isinstance(FILES, dict) and len(FILES) == 2 and isinstance(SOURCE_COMMIT, str), 'CREATION_REVIEW6_AGENT_UNSEALED')
     require(mode in ('parent', 'successor'), 'CREATION_REVIEW6_AGENT_MODE')
     for name, pins in sorted(FILES.items()):
         require(name.startswith('app/') and '..' not in name, 'CREATION_REVIEW6_AGENT_PATH')

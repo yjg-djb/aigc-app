@@ -157,7 +157,8 @@ try {
   requireValue(mediaRoutes.includes('/(content|card)$/u') && mediaService.includes('async readModelCard(') && mediaService.includes('cards.set(key, card)')
     && resources.includes('createCreativeAgentImageThumbnailer({ ...input.creative'), 'REVIEW_MODEL_CARDS');
   const thumbnailer = await load('server/integrations/creative-agent-image-thumbnailer.ts');
-  requireValue(thumbnailer.CARD_THUMBNAIL_EDGE === 640, 'REVIEW_MODEL_CARD_EDGE');
+  requireValue(thumbnailer.CARD_THUMBNAIL_EDGE === 640
+    && readFileSync(join(root, 'server/integrations/creative-agent-image-thumbnailer.ts'), 'utf8').includes('request("/tasks/card-thumbnail",'), 'REVIEW_MODEL_CARD_EDGE');
   await load('server/orchestration/agent-app-media-service.ts');
   const bootstrap = verifyCheckoutBootstrap(new URL('.', import.meta.url));
   console.log(JSON.stringify({ status: 'review6-api-source-verified', sourceCommit: source.sourceCommit, contract: commerce.COMMERCE_CHECKOUT_CAPABILITIES.contract,

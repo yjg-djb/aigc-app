@@ -25,9 +25,10 @@ API_PARENT_SOURCE = 'ba9d34fb33779f583dcfe0e1672215d32fad8381e7cdf848fa5a4a4295a
 API_PARENT_SERVER_FILES = 577
 AGENT_PARENT = 'sha256:783b26992b22feae7db5c073aa3969c65888fca584924ff70bdf7fcfb725cef7'
 AGENT_PARENT_COMMIT = '448684018d01f784baf9aa4016a90004d611bc5c'
-REPLACED = ('app/api/routes/image_validation.py', 'app/image_generation/validation.py', 'app/image_generation/validation_owner.py')
+# The live engine has no media router (diagnostic 13, 2026-10-20): the card endpoint is in the tasks router, whose live text is 44868401's.
+REPLACED = ('app/api/routes/tasks.py', 'app/image_generation/validation.py')
 ENGINE = 'ido-ai-engine/backend/'
-FILENAME = 'creation-review6-images-20261019-v2.tar.gz'  # v1 failed to build (2026-10-20)
+FILENAME = 'creation-review6-images-20261019-v3.tar.gz'  # v1 and v2 failed to build (2026-10-20)
 
 
 def require(ok, code='REVIEW_EXPORT_REFUSED'):
