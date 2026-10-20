@@ -4,7 +4,6 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 interface PublicCatalogRoutesService {
   listCategories(cursor: string | null,limit: string | null): Promise<unknown>;
   listProducts(cursor: string | null, limit: string | null): Promise<unknown>;
-  storefront(storeId: string, cursor: string | null, limit: string | null): Promise<unknown>;
   productDetail(
     productId: string,
     variantCursor: string | null,
@@ -65,11 +64,6 @@ export function createPublicCatalogRoutes(service: PublicCatalogRoutesService, s
     }
     if (req.method === "GET" && url.pathname === "/api/products") {
       send(res,200,await service.listProducts(url.searchParams.get("cursor"),url.searchParams.get("limit")));
-      return true;
-    }
-    const storefront = url.pathname.match(/^\/api\/stores\/([^/]+)\/storefront$/u);
-    if (req.method === "GET" && storefront) {
-      send(res,200,await service.storefront(decodeURIComponent(storefront[1] || ""),url.searchParams.get("cursor"),url.searchParams.get("limit")));
       return true;
     }
     const detail = url.pathname.match(/^\/api\/products\/([^/]+)\/detail$/u);

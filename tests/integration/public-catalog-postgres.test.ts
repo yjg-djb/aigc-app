@@ -378,26 +378,4 @@ postgresSuite.sequential("public catalog PostgreSQL contract", () => {
     });
     expect(JSON.stringify(plan.rows[0]?.["QUERY PLAN"])).toContain("products_public_idx");
   });
-  it("serves a store page with only that store's visible products and hides a lapsed store", async () => {
-    const seen:string[]=[];
-    let cursor:string|null=null;
-    for (let page=0;page<50;page++) {
-      const result=await service.storefront(ids.store,cursor,"1");
-      expect(result.store).toEqual({ id:ids.store,name:"星环商店",store_type:"brand",description:"星环定制首饰",logo_url:"/brand/star.svg" });
-      for (const item of result.items) { expect(item.store_id).toBe(ids.store); seen.push(item.id); }
-      cursor=result.next_cursor;
-      if (!cursor) break;
-    }
-    expect(seen).toContain(ids.product);
-    expect(new Set(seen).size).toBe(seen.length);
-    const market=(await service.listProducts(null,"50")).items.filter(item=>item.store_id===ids.store).map(item=>item.id);
-    expect(seen).toEqual(market);
-    const lapsed="20000000-0000-4000-8000-000000000077", lapsedProduct="40000000-0000-4000-8000-000000000077";
-    await database.query(`insert into stores (id,owner_id,name,slug,store_type,status,qualification_expires_at)
-      values ($1,null,'资质过期店铺','lapsed-storefront','merchant','active','2020-01-01') on conflict (id) do nothing`,[lapsed]);
-    await database.query(`insert into products (id,store_id,category_id,name,category,description,base_price,status)
-      values ($1,$2,$3,'过期店铺商品','戒指','不应公开',99,'active') on conflict (id) do nothing`,[lapsedProduct,lapsed,ids.category]);
-    await expect(service.storefront(lapsed,null,"20")).rejects.toMatchObject({ statusCode:404,code:"STORE_NOT_FOUND" });
-    await expect(service.storefront("20000000-0000-4000-8000-000000000404",null,"20")).rejects.toMatchObject({ statusCode:404,code:"STORE_NOT_FOUND" });
-  });
 });

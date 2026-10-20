@@ -120,12 +120,6 @@ export interface PublicProductPage {
   readonly nextCursor: string | null;
 }
 
-/** A public store page: the store's card and its products, under the same visibility rules as the market. */
-export interface PublicStorefront extends PublicProductPage {
-  readonly store: { readonly id: string; readonly name: string; readonly store_type: PublicStore["store_type"];
-    readonly description: string | null; readonly logo_url: string | null };
-}
-
 export interface PublicProductReview {
   readonly id: string;
   readonly product_id: string;
@@ -226,8 +220,6 @@ export interface MarketCursor {
 export interface CatalogReadRepository {
   listCategories(cursor: ProductCategoryCursor | null,limit: number): Promise<ProductCategoryPage>;
   listProducts(cursor: ProductCursor | null, limit: number): Promise<PublicProductPage>;
-  /** null when the store is not active or its qualification lapsed (its products are hidden then too). */
-  readStorefront(storeId: string, cursor: ProductCursor | null, limit: number): Promise<PublicStorefront | null>;
   readProductDetailSnapshot(
     productId: string,
     variantCursor: ProductVariantCursor | null,
@@ -251,12 +243,6 @@ const PRODUCT_CATEGORY_CURSOR_SCOPE = createHash("sha256").update("public-produc
 
 export function publicCatalogError(message: string, statusCode: number, code: string): Error {
   return Object.assign(new Error(message), { statusCode,code,expose:true });
-}
-
-export function requirePublicStoreId(value: string): string {
-  const normalized = value.trim().toLowerCase();
-  if (!UUID_PATTERN.test(normalized)) throw publicCatalogError("店铺标识无效", 400, "INVALID_RESOURCE_ID");
-  return normalized;
 }
 
 export function requirePublicProductId(value: string): string {

@@ -268,35 +268,4 @@ describe("public catalog routes", () => {
     expect(headers).toHaveLength(2);
     expect(headers[0]).not.toBe(headers[1]);
   });
-  it("serves one store's page only for an active store, paging its own products", async () => {
-    const storeId="20000000-0000-4000-8000-000000000001", other="20000000-0000-4000-8000-000000000002";
-    const store={ id:storeId,name:"星环商店",store_type:"brand" as const,status:"active" };
-    const own=(index:number)=>({ ...product,id:`40000000-0000-4000-8000-00000000001${index}`,store_id:storeId,stores:store,
-      created_at:`2026-08-0${index}T00:00:00.000Z` });
-    const service=createPublicCatalogService(createMemoryCatalogReadRepository({ products:[own(1),own(2),own(3),
-      { ...product,store_id:other,stores:{ ...store,id:other } },
-      { ...product,id:"40000000-0000-4000-8000-000000000099",store_id:"20000000-0000-4000-8000-000000000003",
-        stores:{ ...store,id:"20000000-0000-4000-8000-000000000003",status:"suspended" } }] }));
-    const first=await service.storefront(storeId.toUpperCase(),null,"2");
-    expect(first.store).toEqual({ id:storeId,name:"星环商店",store_type:"brand",description:null,logo_url:null });
-    expect(first.items.map(item=>item.id)).toEqual([own(3).id,own(2).id]);
-    expect(first.items[0]).not.toHaveProperty("product_variants");
-    const second=await service.storefront(storeId,first.next_cursor,"2");
-    expect(second.items.map(item=>item.id)).toEqual([own(1).id]);
-    expect(second.next_cursor).toBeNull();
-    await expect(service.storefront("20000000-0000-4000-8000-000000000003",null,null)).rejects.toMatchObject({ statusCode:404,code:"STORE_NOT_FOUND" });
-    await expect(service.storefront("20000000-0000-4000-8000-000000000404",null,null)).rejects.toMatchObject({ statusCode:404,code:"STORE_NOT_FOUND" });
-    await expect(service.storefront("not-a-store",null,null)).rejects.toMatchObject({ statusCode:400,code:"INVALID_RESOURCE_ID" });
-    await expect(service.storefront(storeId,null,"51")).rejects.toThrow("商品分页数量");
-  });
-
-  it("routes the public storefront path to the service", async () => {
-    const storefront=vi.fn(async () => ({ store:{ id:"s" },items:[],next_cursor:null }));
-    const route=createPublicCatalogRoutes({ storefront } as never,(res,status,body) => { (res as unknown as { sent:unknown }).sent={ status,body }; });
-    const res={} as { sent?:unknown };
-    await expect(route({ req:{ method:"GET",headers:{} } as never,res:res as never,
-      url:new URL("http://test/api/stores/20000000-0000-4000-8000-000000000001/storefront?limit=10&cursor=c1") })).resolves.toBe(true);
-    expect(storefront).toHaveBeenCalledWith("20000000-0000-4000-8000-000000000001","c1","10");
-    expect(res.sent).toEqual({ status:200,body:{ store:{ id:"s" },items:[],next_cursor:null } });
-  });
 });
