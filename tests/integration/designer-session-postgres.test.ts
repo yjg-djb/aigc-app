@@ -149,6 +149,8 @@ describe.skipIf(!url).sequential("persistent designer dialogue → explicit priv
     await t.service().turn(t.h.userId,created.item.id,{...t.turn("后背印两座山峰"),attributes:{"定制·图案位置":"后背","定制·工艺":"电脑刺绣"}});await t.service().runOnce();
     const designerInput=t.engine.guide.mock.calls.at(-1)![0] as Record<string,unknown>;
     expect(designerInput.manufacturing).toMatchObject({compositionPositions:["左胸","后背"]});
+    // The style library comes with zone products, filtered by the zones' processes (2026-10-20).
+    expect(designerInput.styleOptions).toEqual(expect.arrayContaining([{name:"复古徽章",summary:expect.any(String),processes:["数码直喷","电脑刺绣"]}]));
     expect(JSON.stringify(designerInput)).not.toContain("center_x");  // The designer model never receives zone pixels.
     const first=t.generate();await t.service().generate(t.h.userId,created.item.id,first);
     const job=async(id:string)=>(await database.query<{input:{creative_agent:{image?:{composition?:Record<string,unknown>}}}}>("select input from ai_generation_jobs where id=$1::uuid",[id])).rows[0]!.input;

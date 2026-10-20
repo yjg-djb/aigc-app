@@ -4,9 +4,11 @@
  * and real centimetres, with its processes. The command tells the engine to keep that photo and
  * design only the zone. Nothing here is decided by a model: position, process and font come from
  * the user's customization choices; the motif and the lettering text come from the designer brief
- * ("图案：…", "刻字：…"); every limit comes from the zone. When a composition cannot be made
+ * ("图案：…", "刻字：…"), and a library style it names ("风格：…") is expanded by code from
+ * design-styles.ts; every limit comes from the zone. When a composition cannot be made
  * safely, chooseComposition returns a reason and generation keeps the whole-image path.
  */
+import { DESIGN_QUALITY_LINE, DESIGN_QUALITY_NEGATIVE, designStyle, styleRecipe } from "./design-styles.ts";
 import type { ManufacturingAttributeConstraint } from "./manufacturing-constraints.ts";
 
 export const CUSTOM_ATTRIBUTE_PREFIX = "定制·";
@@ -241,15 +243,20 @@ export function chooseComposition(input: {
     return { command: Object.freeze({ ...base, lettering: { text: lettering!, font: font.id } }) };
   }
   const colors = strings(input.brief.colors), style = typeof input.brief.style === "string" ? input.brief.style.trim() : "";
+  // A library style the designer chose ("风格：…") becomes its tested recipe; any other style stays the user's words.
+  const recipe = (() => { const chosen = designStyle(tagged(input.brief.designElements, "风格")); return chosen ? styleRecipe(chosen, process) : null; })();
+  const palette = recipe?.maxColors ? colors.slice(0, recipe.maxColors) : colors;
   const inks = `${colors.join(" ")} ${motif}`, light = LIGHT_INK.test(inks) && !DARK_INK.test(inks);
   const size = motif!.match(/(\d+(?:\.\d+)?)\s*(?:厘米|cm|CM)/u);
   // Style follows the process: embroidery needs clean flat colour areas; a print keeps the requested look
   // (a realistic face stays realistic). Only the plain, frame-free background is fixed, for keying.
   const look = process === "电脑刺绣" ? "适合电脑刺绣的简洁平面图案：色块清晰、轮廓干净、最多 6 种颜色，没有细小渐变和投影。"
-    : "图案本身细节清晰完整，按要求的风格呈现（可以写实）。";
+    : recipe ? "" : "图案本身细节清晰完整，按要求的风格呈现（可以写实）。";
   const prompt = `只画一个独立的图案，不要画衣服、商品、模特或任何场景：${motif}。` +
-    (colors.length ? `配色：${colors.join("、")}。` : "") + (style ? `风格：${style}。` : "") + look +
+    (palette.length ? `配色：${palette.join("、")}。` : "") + (recipe ? `风格：${recipe.recipe}` : style ? `风格：${style}。` : "") +
+    (recipe?.maxColors ? `全图最多 ${recipe.maxColors} 种颜色。` : "") + look + DESIGN_QUALITY_LINE +
     `图案完整居中、四周留白，背景是纯${light ? "黑" : "白"}色，背景上没有投影、边框或任何场景。`;
-  return { command: Object.freeze({ ...base, artwork: { prompt: prompt.slice(0, 2000), negative_prompt: ARTWORK_NEGATIVE,
+  const negative = [ARTWORK_NEGATIVE, DESIGN_QUALITY_NEGATIVE, recipe?.avoid].filter(Boolean).join("，");
+  return { command: Object.freeze({ ...base, artwork: { prompt: prompt.slice(0, 2000), negative_prompt: negative.slice(0, 1000),
     background: light ? "black" as const : "white" as const, ...(size ? { width_cm: Math.min(60, Number(size[1])) } : {}) } }) };
 }

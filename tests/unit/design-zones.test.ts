@@ -9,6 +9,7 @@ import { chooseComposition, designZones, zoneGeometryIssue } from "../../server/
 import { compileDesignerGeneration } from "../../server/context/designer-generation.ts";
 import type { DesignerSession } from "../../server/context/designer-session.ts";
 import { compositionLimitsView, manufacturingGuideView, resolveManufacturingConstraints } from "../../server/context/manufacturing-constraints.ts";
+import { DESIGN_QUALITY_LINE, DESIGN_STYLES, designStyleOptions } from "../../server/context/design-styles.ts";
 import { DESIGNER_GUIDE_INSTRUCTIONS } from "../../server/engines/designer-guide-prompt.ts";
 import { normalizeProductTemplate, type ManagedProduct, type ManufacturingProfile } from "../../server/context/merchant-catalog.ts";
 import { createCreativeAgentArtifactAdapter } from "../../server/integrations/creative-agent-artifact-adapter.ts";
@@ -142,6 +143,56 @@ describe("composition decision", () => {
     expect(letter("爱你")).toEqual({ fallback: "FONT_LACKS_SCRIPT" });
     expect(letter("Ruby", { "定制·刻字字体": "手写" })).toEqual({ fallback: "FONT_NOT_INSTALLED" });
     expect(letter("A".repeat(13))).toEqual({ fallback: "LETTERING_TOO_LONG" });
+  });
+});
+
+describe("design style library", () => {
+  const value = resolveManufacturingConstraints(rows([CHEST, BACK]));
+  const decide = (brief: Record<string, unknown>, process: string) => chooseComposition({ zones: value.designZones!,
+    allowedProcesses: value.allowedProcesses, editableAttributes: value.editableAttributes,
+    attributes: { "定制·图案位置": "后背", "定制·工艺": process }, brief, generationPrompt: "", productType: "T恤" }) as
+    { command: { artwork: { prompt: string; negative_prompt: string } } };
+
+  it("offers the designer only styles a measured area zone's process can make, outside the compared boundary", () => {
+    const names = (processes: string[]) => designStyleOptions(resolveManufacturingConstraints(rows([{ ...CHEST, processes }], EDITABLE, processes)))
+      .map(option => option.name);
+    expect(names(["数码直喷", "电脑刺绣"])).toEqual(DESIGN_STYLES.map(style => style.name));
+    expect(names(["电脑刺绣"])).toEqual(["极简线描", "复古徽章", "几何拼色", "扁平插画", "新中式"]);  // No watercolour in thread.
+    expect(designStyleOptions(value)[0]).toEqual({ name: "极简线描", summary: expect.any(String), processes: ["数码直喷", "电脑刺绣"] });
+    expect(designStyleOptions(resolveManufacturingConstraints(rows([])))).toEqual([]);
+    expect(designStyleOptions(resolveManufacturingConstraints(rows([BAND], [{ label: "刻字位置", options: ["外侧"] }], ["激光刻字"])))).toEqual([]);
+    expect(manufacturingGuideView(value)).not.toHaveProperty("styleOptions");
+    expect(DESIGNER_GUIDE_INSTRUCTIONS).toMatch(/styleOptions.*“风格：”.*不要把用户的风格改成库里的/su);
+  });
+
+  it("expands a chosen library style into its tested recipe, colour bound and avoid words", () => {
+    const { prompt, negative_prompt } = decide({ designElements: ["图案：一只回头的老虎", "风格：极简线描"], style: "极简线描",
+      colors: ["墨黑", "朱红", "金色"] }, "数码直喷").command.artwork;
+    expect(prompt).toContain("极简单线描插画");
+    expect(prompt).toContain("配色：墨黑、朱红。");  // Two colours at most for this look.
+    expect(prompt).toContain("全图最多 2 种颜色");
+    expect(prompt).toContain(DESIGN_QUALITY_LINE);
+    expect(prompt).not.toContain("可以写实");
+    expect(negative_prompt).toMatch(/剪贴画.*阴影，渐变/u);
+  });
+
+  it("keeps the user's own style words, and a style the chosen process cannot make", () => {
+    const own = decide({ designElements: ["图案：霓虹城市里的猫"], style: "赛博朋克" }, "数码直喷").command.artwork.prompt;
+    expect(own).toContain("风格：赛博朋克。");
+    expect(own).not.toContain("全图最多");
+    const thread = decide({ designElements: ["图案：一束野花", "风格：水彩晕染"], style: "水彩晕染" }, "电脑刺绣").command.artwork.prompt;
+    expect(thread).not.toContain("通透的水彩色层");
+    expect(thread).toContain("最多 6 种颜色");
+  });
+
+  it("stays inside the engine's prompt limits for every style and a long motif", () => {
+    for (const style of DESIGN_STYLES) {
+      const { prompt, negative_prompt } = decide({ designElements: [`图案：${"山".repeat(300)}`, `风格：${style.name}`], style: style.name,
+        colors: ["一", "二", "三", "四", "五", "六"] }, "数码直喷").command.artwork;
+      expect(prompt.length).toBeLessThanOrEqual(2000);
+      expect(prompt).toContain(style.recipe);
+      expect(negative_prompt.length).toBeLessThanOrEqual(1000);
+    }
   });
 });
 

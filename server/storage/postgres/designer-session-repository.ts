@@ -16,6 +16,7 @@ import { verifyDesignerGenerationSchema } from "./designer-generation-schema.ts"
 import { requireAgentScope } from "../../context/creative-agent-submission.ts";
 import { canonicalJson, chooseComposition } from "../../context/design-zones.ts";
 import { compositionLimitsView, manufacturingGuideView, restoreManufacturingConstraints } from "../../context/manufacturing-constraints.ts";
+import { designStyleOptions } from "../../context/design-styles.ts";
 import { readManufacturingConstraints } from "./manufacturing-constraints-repository.ts";
 
 type SessionRow = { id: string; user_id: string; create_fingerprint: string; template: DesignerTemplate; attributes: Record<string,string>;
@@ -116,9 +117,9 @@ export function createPostgresDesignerRepository(database: Database, operationsE
         // Snapshot the product's effective manufacturing constraints with the turn: the designer
         // and the later generation command see exactly the same producible boundary.
         const constraints=await readManufacturingConstraints(tx,row.template.productId);
-        const manufacturing=manufacturingGuideView(constraints),compositionLimits=compositionLimitsView(constraints);
+        const manufacturing=manufacturingGuideView(constraints),compositionLimits=compositionLimitsView(constraints),styleOptions=designStyleOptions(constraints);
         const guideInput:AiGuideInput={templateId:row.template.id,title:row.template.title,productType:row.template.productType,
-          ...(manufacturing?{manufacturing}:{}),...(compositionLimits.length?{compositionLimits}:{}),
+          ...(manufacturing?{manufacturing}:{}),...(compositionLimits.length?{compositionLimits}:{}),...(styleOptions.length?{styleOptions}:{}),
           source:row.template.productId?"verified_product":"local_template",prompt:input.message,
           ...(input.referenceMaterialIds ? {referenceMaterialIds:input.referenceMaterialIds} : {}),attributes:input.attributes,previousAttributes:row.attributes,
           history:history.filter(turn=>turn.state==="completed"&&turn.result).slice(-5).flatMap(turn=>[
