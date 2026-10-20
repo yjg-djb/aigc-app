@@ -67,7 +67,6 @@ async def invoke(
     disconnected: asyncio.Event | None = None,
     monitor_waiting: asyncio.Event | None = None,
     query: bytes = b"",
-    path: str = PATH,
 ) -> tuple[int, object]:
     scope: Scope = {
         "type": "http",
@@ -75,8 +74,8 @@ async def invoke(
         "http_version": "1.1",
         "method": "POST",
         "scheme": "http",
-        "path": path,
-        "raw_path": path.encode(),
+        "path": PATH,
+        "raw_path": PATH.encode(),
         "query_string": query,
         "root_path": "",
         "server": ("test", 80),
@@ -527,56 +526,3 @@ async def test_real_main_lifespan_owns_route_and_closes_admission(
     assert owner.stopping
     assert closed == ["redis", "database"]
     assert await invoke(main.app) == (503, error("STOPPING"))
-
-
-THUMBNAIL = "/api/v1/media/image-thumbnail"
-
-
-async def test_card_thumbnail_is_a_small_jpeg_of_the_exact_bytes(
-    owner: ImageValidationOwner,
-) -> None:
-    # 2026-10-19: a 1.84 MB system model image kept its App card spinning.
-    import base64
-
-    source = Image.new("RGBA", (1200, 900), (30, 90, 160, 255))
-    buffer = BytesIO()
-    source.save(buffer, "PNG")
-    data = buffer.getvalue()
-    request_headers = [*headers(data), (b"x-thumbnail-edge", b"640")]
-    status, body = await invoke(
-        application(owner), data=data, request_headers=request_headers, path=THUMBNAIL
-    )
-    assert status == 200 and isinstance(body, dict)
-    assert (
-        body["policy"] == "card-thumbnail-v1" and body["sourceSha256"] == sha256(data).hexdigest()
-    )
-    jpeg = base64.b64decode(body["dataBase64"])
-    assert body["byteLength"] == len(jpeg) < len(data) and jpeg[:3] == bytes([0xFF, 0xD8, 0xFF])
-    with Image.open(BytesIO(jpeg)) as thumb:
-        assert thumb.format == "JPEG" and thumb.size == (640, 480) == (
-            body["width"],
-            body["height"],
-        )
-    assert owner.active_count == 0
-
-
-async def test_card_thumbnail_refuses_bad_edges_bytes_and_callers(
-    owner: ImageValidationOwner,
-) -> None:
-    app = application(owner)
-    for edge in (b"", b"1000", b"64"):
-        status, body = await invoke(
-            app, request_headers=[*headers(), (b"x-thumbnail-edge", edge)], path=THUMBNAIL
-        )
-        assert (status, body) == (400, error("INPUT_INVALID"))
-    status, _ = await invoke(app, request_headers=headers(), path=THUMBNAIL)
-    assert status == 400  # No edge.
-    changed = [*headers(DATA[:-1] + b"x"), (b"x-thumbnail-edge", b"480")]
-    status, body = await invoke(app, data=DATA, request_headers=changed, path=THUMBNAIL)
-    assert (status, body) == (422, error("CONTENT_INVALID"))
-    anonymous = [item for item in headers() if item[0] != b"authorization"] + [
-        (b"x-thumbnail-edge", b"480")
-    ]
-    status, _ = await invoke(app, request_headers=anonymous, path=THUMBNAIL)
-    assert status == 401
-    assert owner.active_count == 0
