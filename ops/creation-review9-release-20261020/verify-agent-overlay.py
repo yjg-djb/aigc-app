@@ -157,7 +157,7 @@ def fix_smoke():
     text = CompositionInput.model_validate({'zone': zone, 'photo': photo, 'process': '数码直喷',
                                             'text': {'text': '77', 'font': 'inter', 'color': [60, 60, 64], 'effect': 'offset'}})
     require(text.text is not None and 'text' not in CompositionInput.model_validate({'zone': zone, 'photo': photo, 'process': '数码直喷',
-            'artwork': {'prompt': '一座山', 'background': 'white'}}).model_dump(mode='json')
+            'artwork': {'prompt': '一座雪山', 'background': 'white'}}).model_dump(mode='json')
             and 'elif composition.text is not None:' in inspect.getsource(image_composition.compose_design), 'CREATION_REVIEW9_TEXT_CONTRACT')
     return True
 
