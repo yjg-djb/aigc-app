@@ -66,7 +66,7 @@ export function PublicEntityDetailScreen({ entity, onBack, onOpenContent, onOpen
         {readStatus}
         {directory.state.status === "empty" ? <Text style={styles.empty}>{tab === "content" ? copy.noWorks : copy.noProducts}</Text> : null}
         {storeProducts ? <View onLayout={grid.onLayout}>{rowsOf(storeProducts, columns).map((row) => <MarketProductRow key={row[0]!.id} single={columns === 1}>{row.map((item) => <MarketProductCard key={item.id}
-          name={item.title} imageUrl={item.imageUrl} storeName={profile.title} price={item.product ? formatMarketPrice(item.product.basePrice, item.product.currency) : ""}
+          name={item.title} imageUrl={item.imageUrl} storeName={profile.title} showStore={false} price={item.product ? formatMarketPrice(item.product.basePrice, item.product.currency) : ""}
           customizable={item.product?.customizable ?? false} width={grid.cardWidth} onOpen={() => onOpenProduct?.(item.target.resourceId)} />)}</MarketProductRow>)}</View> : null}
         {storeProducts ? null : page?.items.filter((item) => item.type === tab).map((item) => <Pressable key={`${item.type}:${item.id}`} accessibilityRole="button" accessibilityLabel={`查看${item.type === "content" ? "作品" : "商品"}${item.title}`} disabled={item.type === "content" ? !onOpenContent : !onOpenProduct} onPress={() => item.type === "content" ? onOpenContent?.(item.contentId ?? item.target.resourceId) : onOpenProduct?.(item.target.resourceId)} style={({ pressed }) => [styles.result, pressed && styles.pressed]}>
           {item.imageUrl ? <Image accessibilityLabel={`${item.title}图片`} source={{ uri: item.imageUrl }} style={styles.resultImage} /> : <View style={styles.resultPlaceholder}><Text style={styles.meta}>IDO</Text></View>}

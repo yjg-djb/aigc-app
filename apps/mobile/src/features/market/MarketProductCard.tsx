@@ -13,8 +13,9 @@ export function formatMarketPrice(amount: number, currency: string): string {
 }
 
 /** The market's product card, shared with the store page so both grids look the same. */
-export function MarketProductCard({ name, imageUrl, storeName, price, customizable, width, onOpen }: {
-  readonly name: string; readonly imageUrl: string | null; readonly storeName: string | null; readonly price: string;
+/** showStore=false on a store's own page, where every card would repeat the same store name. */
+export function MarketProductCard({ name, imageUrl, storeName, price, customizable, width, onOpen, showStore = true }: {
+  readonly name: string; readonly imageUrl: string | null; readonly storeName: string | null; readonly price: string; readonly showStore?: boolean;
   readonly customizable: boolean; readonly width: number; readonly onOpen: () => void;
 }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={`查看${name}商品详情`} onPress={onOpen} style={({ pressed }) => [styles.productCard,{ width },pressed && styles.pressed]}>
@@ -24,7 +25,7 @@ export function MarketProductCard({ name, imageUrl, storeName, price, customizab
     </View>
     <View style={styles.productFooter}>
       <Text numberOfLines={2} style={styles.productName}>{name}</Text>
-      <View style={styles.productStore}><FigmaIcon name="store-glyph" size={16} color={colors.muted} /><Text numberOfLines={1} style={styles.productStoreName}>{storeName || messages.storeUnavailable}</Text></View>
+      {showStore ? <View style={styles.productStore}><FigmaIcon name="store-glyph" size={16} color={colors.muted} /><Text numberOfLines={1} style={styles.productStoreName}>{storeName || messages.storeUnavailable}</Text></View> : null}
       <View style={styles.productTitleRow}><Text style={styles.productPrice}>{price}</Text><AppIcon name={customizable ? "plus" : "cart"} color={colors.muted} size={14} /></View>
     </View>
   </Pressable>;
