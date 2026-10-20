@@ -1,0 +1,17 @@
+{
+  "evidence": "User supplied preflight, systemctl show and progress.log terminal screenshots 2026-10-20",
+  "preflight": {"unit": "ido-creation-review6-switch-preflight-7e987a1a6d01", "Result": "success", "status": "creation-review6-preflight-passed", "stagedFiles": 101,
+    "filesWritten": 0, "databaseWrites": 0, "servicesChanged": false,
+    "runtimeManifestSha256": "35dbb4c5103b3b658a9b15658ed89cd747d63d9ae0bfcdc2b94a02219665c8b5", "runtimeTemplateSha256": "f09d51259f28ff550e4bb90514f743ed7eb8e10aa9b9e262d23116dfc91ff0d8"},
+  "switch": {"unit": "ido-creation-review6-switch-7e987a1a6d01", "Result": "success", "ExecMainStatus": 0, "ActiveState": "inactive", "SubState": "dead", "status": "creation-review6-service-live",
+    "phases": ["close-and-check-idle", "backup-and-restore-rehearsal", "stop-and-select", "start-new"],
+    "controllerCommit": "7e987a1a6d01ff0342c1741341ffe55d1770cd87", "imageSourceCommit": "0f3440f5c7b509fedbe1a8ad6b26cdea4712d14c",
+    "image": "sha256:ccc46d72ebacf0873a21abe622c8558eb0c95b5506cdd06a0c9ca0cec85e0e69", "previousImage": "sha256:1a30e2837b91c0b01c0bf72b2fc3fe28de1af22baa340a2c354b06325f164ece",
+    "agentImage": "sha256:68dfff9488708872e66fe300b2338ec19f7d8dc4d9fd70282ddd32ee3cddf021", "previousAgentImage": "sha256:783b26992b22feae7db5c073aa3969c65888fca584924ff70bdf7fcfb725cef7",
+    "servedWebManifestSha256": "1bf10ce0fb8f23af07751eb24513c149b3d7c633f29eb472d48c8af6f06687d1", "webChanged": false,
+    "retentionTimer": "ido-creation-review6-retention-34bcd68236c945dcaa6c181b1d505867.timer", "admissionOpen": true,
+    "designerSizeLimits": true, "unlicensedCharactersDeclined": true, "modelCards": true, "cardThumbnails": true,
+    "checkoutContract": "commerce-checkout-v2", "schemaChanges": 0, "mobileBuilds": 0, "paymentTested": false},
+  "runtime": {"directory": "/srv/ido-mobile-candidate-v1/creation-review6-20261019-v1", "manifestSha256": "35dbb4c5103b3b658a9b15658ed89cd747d63d9ae0bfcdc2b94a02219665c8b5", "templateSha256": "f09d51259f28ff550e4bb90514f743ed7eb8e10aa9b9e262d23116dfc91ff0d8"},
+  "notVerified": ["designer size limits and character handling on a real device", "model card thumbnails in an APP build (current APP still loads /content)", "authenticated checkout/payment"]
+}
