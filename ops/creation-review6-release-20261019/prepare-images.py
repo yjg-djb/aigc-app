@@ -27,7 +27,7 @@ AGENT_PARENT = 'sha256:783b26992b22feae7db5c073aa3969c65888fca584924ff70bdf7fcfb
 AGENT_PARENT_COMMIT = '448684018d01f784baf9aa4016a90004d611bc5c'
 REPLACED = ('app/api/routes/image_validation.py', 'app/image_generation/validation.py', 'app/image_generation/validation_owner.py')
 ENGINE = 'ido-ai-engine/backend/'
-FILENAME = 'creation-review6-images-20261019-v1.tar.gz'
+FILENAME = 'creation-review6-images-20261019-v2.tar.gz'  # v1 failed to build (2026-10-20)
 
 
 def require(ok, code='REVIEW_EXPORT_REFUSED'):

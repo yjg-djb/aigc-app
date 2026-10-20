@@ -28,7 +28,7 @@ SEALED = [f'ops/creation-review6-release-20261019/{name}' for name in
           ('prepare-images.py', 'build-images.py', 'launch-template.py', 'verify-agent-overlay.py', 'verify-api-image.mjs')]
 COMMIT = subprocess.check_output(['git', 'log', '-1', '--format=%H', '--', *SEALED], cwd=ROOT).decode().strip()
 API_NEW, AGENT_NEW = 'sha256:' + 'a' * 64, 'sha256:' + 'b' * 64
-DELIVERABLE = ROOT / 'deliverables/creation-review6-release-20261019-images-v1'
+DELIVERABLE = ROOT / 'deliverables/creation-review6-release-20261019-images-v2'
 
 
 class FakeDocker:
