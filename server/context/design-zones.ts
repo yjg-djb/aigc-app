@@ -245,7 +245,6 @@ export function chooseComposition(input: {
   const colors = strings(input.brief.colors), style = typeof input.brief.style === "string" ? input.brief.style.trim() : "";
   // A library style the designer chose ("风格：…") becomes its tested recipe; any other style stays the user's words.
   const recipe = (() => { const chosen = designStyle(tagged(input.brief.designElements, "风格")); return chosen ? styleRecipe(chosen, process) : null; })();
-  const palette = recipe?.maxColors ? colors.slice(0, recipe.maxColors) : colors;
   const inks = `${colors.join(" ")} ${motif}`, light = LIGHT_INK.test(inks) && !DARK_INK.test(inks);
   const size = motif!.match(/(\d+(?:\.\d+)?)\s*(?:厘米|cm|CM)/u);
   // Style follows the process: embroidery needs clean flat colour areas; a print keeps the requested look
@@ -253,8 +252,8 @@ export function chooseComposition(input: {
   const look = process === "电脑刺绣" ? "适合电脑刺绣的简洁平面图案：色块清晰、轮廓干净、最多 6 种颜色，没有细小渐变和投影。"
     : recipe ? "" : "图案本身细节清晰完整，按要求的风格呈现（可以写实）。";
   const prompt = `只画一个独立的图案，不要画衣服、商品、模特或任何场景：${motif}。` +
-    (palette.length ? `配色：${palette.join("、")}。` : "") + (recipe ? `风格：${recipe.recipe}` : style ? `风格：${style}。` : "") +
-    (recipe?.maxColors ? `全图最多 ${recipe.maxColors} 种颜色。` : "") + look + DESIGN_QUALITY_LINE +
+    (colors.length ? `配色：${colors.join("、")}。` : "") + (recipe ? `风格：${recipe.recipe}` : style ? `风格：${style}。` : "") +
+    look + DESIGN_QUALITY_LINE +
     `图案完整居中、四周留白，背景是纯${light ? "黑" : "白"}色，背景上没有投影、边框或任何场景。`;
   const negative = [ARTWORK_NEGATIVE, DESIGN_QUALITY_NEGATIVE, recipe?.avoid].filter(Boolean).join("，");
   return { command: Object.freeze({ ...base, artwork: { prompt: prompt.slice(0, 2000), negative_prompt: negative.slice(0, 1000),

@@ -158,22 +158,31 @@ describe("design style library", () => {
       .map(option => option.name);
     expect(names(["数码直喷", "电脑刺绣"])).toEqual(DESIGN_STYLES.map(style => style.name));
     expect(names(["电脑刺绣"])).toEqual(["极简线描", "复古徽章", "几何拼色", "扁平插画", "新中式"]);  // No watercolour in thread.
-    expect(designStyleOptions(value)[0]).toEqual({ name: "极简线描", summary: expect.any(String), processes: ["数码直喷", "电脑刺绣"] });
+    expect(designStyleOptions(value)[0]).toEqual({ name: "极简线描", summary: expect.any(String), processes: ["数码直喷", "电脑刺绣"], maxColors: 2 });
+    expect(designStyleOptions(value).find(option => option.name === "水彩晕染")).not.toHaveProperty("maxColors");
     expect(designStyleOptions(resolveManufacturingConstraints(rows([])))).toEqual([]);
     expect(designStyleOptions(resolveManufacturingConstraints(rows([BAND], [{ label: "刻字位置", options: ["外侧"] }], ["激光刻字"])))).toEqual([]);
     expect(manufacturingGuideView(value)).not.toHaveProperty("styleOptions");
-    expect(DESIGNER_GUIDE_INSTRUCTIONS).toMatch(/styleOptions.*“风格：”.*不要把用户的风格改成库里的/su);
+    expect(DESIGNER_GUIDE_INSTRUCTIONS).toMatch(/styleOptions.*maxColors.*不能和用户明确要的颜色.*“风格：”.*不要把用户的风格改成库里的/su);
   });
 
-  it("expands a chosen library style into its tested recipe, colour bound and avoid words", () => {
+  it("expands a chosen library style into its tested recipe and avoid words, keeping every colour the brief asks for", () => {
     const { prompt, negative_prompt } = decide({ designElements: ["图案：一只回头的老虎", "风格：极简线描"], style: "极简线描",
       colors: ["墨黑", "朱红", "金色"] }, "数码直喷").command.artwork;
     expect(prompt).toContain("极简单线描插画");
-    expect(prompt).toContain("配色：墨黑、朱红。");  // Two colours at most for this look.
-    expect(prompt).toContain("全图最多 2 种颜色");
+    expect(prompt).toContain("配色：墨黑、朱红、金色。");
+    expect(prompt).not.toContain("全图最多");
     expect(prompt).toContain(DESIGN_QUALITY_LINE);
     expect(prompt).not.toContain("可以写实");
     expect(negative_prompt).toMatch(/剪贴画.*阴影，渐变/u);
+  });
+
+  it("never caps a requested rainbow to the style's usual colour count", () => {
+    // Live 2026-10-20: "全图最多 4 种颜色" with 几何拼色 dropped blue and yellow from a rainbow butterfly; review failed twice.
+    const { prompt } = decide({ designElements: ["图案：一只大蝴蝶，翅膀采用彩虹渐变分色", "风格：几何拼色"], style: "几何拼色",
+      colors: ["曜黑", "彩虹色（红/橙/黄/绿/蓝/紫）"] }, "数码直喷").command.artwork;
+    expect(prompt).toContain("彩虹色（红/橙/黄/绿/蓝/紫）");
+    expect(prompt).not.toMatch(/最多 \d 种颜色/u);
   });
 
   it("keeps the user's own style words, and a style the chosen process cannot make", () => {

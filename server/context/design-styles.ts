@@ -18,7 +18,9 @@ export interface DesignStyle {
   readonly summary: string;
   /** The tested look, appended to the artwork prompt after "风格：". */
   readonly recipe: string;
-  /** Upper bound on colours in the motif; absent when the look needs free colour (watercolour, realism). */
+  /** How many colours the look usually has; absent when it needs free colour (watercolour, realism). The designer reads
+   * it to avoid a few-colour style for a many-colour request. Never a cap on the prompt: the user's own colours always
+   * win (2026-10-20: a 4-colour cap dropped blue and yellow from a requested rainbow and the review failed twice). */
   readonly maxColors?: number;
   /** Extra negative words this look must avoid. */
   readonly avoid?: string;
@@ -76,7 +78,7 @@ function areaProcesses(value: ManufacturingConstraints): Set<string> {
   return usable;
 }
 
-export interface DesignStyleOption { readonly name: string; readonly summary: string; readonly processes: readonly string[] }
+export interface DesignStyleOption { readonly name: string; readonly summary: string; readonly processes: readonly string[]; readonly maxColors?: number }
 
 /** Styles the designer may choose from: only for products with store-measured area zones, and only
  * styles at least one of those zones' processes can make (no watercolour for an embroidery-only zone). */
@@ -85,7 +87,8 @@ export function designStyleOptions(value: ManufacturingConstraints): readonly De
   if (!usable.size) return Object.freeze([]);
   return Object.freeze(DESIGN_STYLES.filter(style => style.processes.some(process => usable.has(process)))
     .map(style => Object.freeze({ name: style.name, summary: style.summary,
-      processes: Object.freeze(style.processes.filter(process => usable.has(process))) })));
+      processes: Object.freeze(style.processes.filter(process => usable.has(process))),
+      ...(style.maxColors ? { maxColors: style.maxColors } : {}) })));
 }
 
 /** The style's recipe for one process, or null when that process cannot make the look. */
