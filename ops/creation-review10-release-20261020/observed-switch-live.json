@@ -1,0 +1,58 @@
+{
+  "evidence": "User supplied preflight and switch systemctl show and progress.log terminal screenshots 2026-10-20",
+  "preflight": {
+    "unit": "ido-creation-review10-switch-preflight-6823496e2f3b",
+    "Result": "success",
+    "status": "creation-review10-preflight-passed",
+    "stagedFiles": 101,
+    "filesWritten": 0,
+    "databaseWrites": 0,
+    "servicesChanged": false,
+    "runtimeManifestSha256": "134da01ef409aa50cb8a3861512f3b7a4c9b0996049d2c4b8cc2a050b70fa6b0",
+    "runtimeTemplateSha256": "bdef42c9662ff672a778abe4946ff25aa9f1a5fe4f30012e078b40da5d8be6e6"
+  },
+  "switch": {
+    "unit": "ido-creation-review10-switch-6823496e2f3b",
+    "Result": "success",
+    "ExecMainStatus": 0,
+    "ActiveState": "inactive",
+    "SubState": "dead",
+    "status": "creation-review10-service-live",
+    "phases": [
+      "close-and-check-idle",
+      "backup-rehearse-and-install-viewing-history",
+      "stop-and-select",
+      "start-new"
+    ],
+    "controllerCommit": "6823496e2f3b1ec1ee3ce0a7c8b4da8cba8c740f",
+    "imageSourceCommit": "185e140a586dbfd07561ea8b4ee8efc74b1aa9fb",
+    "image": "sha256:f75c1fc8c360a8661b52e093ef82c4edba600a71affecf2d532dab037d2a2f37",
+    "previousImage": "sha256:c17d726d56c7dd9ae7ab580df91bec147cb16769a3569b4c048871b83330fefb",
+    "agentImage": "sha256:efc51913a7ef432cbbd7a867d324188237f67cbdd72c58b740b0a08384e67d49",
+    "agentChanged": false,
+    "servedWebManifestSha256": "1bf10ce0fb8f23af07751eb24513c149b3d7c633f29eb472d48c8af6f06687d1",
+    "webChanged": false,
+    "retentionTimer": "ido-creation-review10-retention-34bcd68236c945dcaa6c181b1d505867.timer",
+    "admissionOpen": true,
+    "designDirections": true,
+    "viewingHistory": true,
+    "sideTablesInstalled": [
+      "viewing_history"
+    ],
+    "checkoutContract": "commerce-checkout-v2",
+    "schemaChanges": 0,
+    "mobileBuilds": 0,
+    "paymentTested": false
+  },
+  "runtime": {
+    "directory": "/srv/ido-mobile-candidate-v1/creation-review10-20261020-v1",
+    "manifestSha256": "134da01ef409aa50cb8a3861512f3b7a4c9b0996049d2c4b8cc2a050b70fa6b0",
+    "templateSha256": "bdef42c9662ff672a778abe4946ff25aa9f1a5fe4f30012e078b40da5d8be6e6"
+  },
+  "notVerified": [
+    "direction cards and viewing history in the APP (needs an approved APP build)",
+    "signed-in viewing-history record/list/clear against the live API",
+    "authenticated checkout/payment",
+    "first scheduled 90-day viewing-history prune"
+  ]
+}
