@@ -1,0 +1,29 @@
+{
+  "sourceCommit": "0c4c099410326c7dd05d133f219be045a01eb4a2",
+  "archive": "creation-review7-images-20261020-v1.tar.gz",
+  "archiveSha256": "44521f543421d3b04bdf55db8e13370fce31e0b6232ec7d8150663a945809d11",
+  "archiveBytes": 66010,
+  "inputsSha256": "8f161cc2ef6f617eb0940144c4ff9018e8f378cbc4d645dfdac8d6f162b2077d",
+  "unit": "ido-creation-review7-images-0c4c09941032",
+  "receipt": "/var/tmp/ido-creation-review7-images-0c4c09941032/receipt.json",
+  "api": {
+    "parentImage": "sha256:ccc46d72ebacf0873a21abe622c8558eb0c95b5506cdd06a0c9ca0cec85e0e69",
+    "changed": [
+      "server/context/design-zones.ts",
+      "server/engines/designer-guide-prompt.ts",
+      "server/storage/postgres/designer-session-repository.ts"
+    ],
+    "added": [
+      "server/context/design-styles.ts"
+    ],
+    "sourceManifestSha256": "ac413a2e17e7f8e2e1e5cf2a7a31634c3fb2cf4e50ae85ae53b45df06794d9d4"
+  },
+  "agent": {
+    "parentImage": "sha256:68dfff9488708872e66fe300b2338ec19f7d8dc4d9fd70282ddd32ee3cddf021",
+    "unchanged": true
+  },
+  "serverExecuted": false,
+  "servicesChanged": false,
+  "databaseWrites": 0,
+  "mobileBuilds": 0
+}
