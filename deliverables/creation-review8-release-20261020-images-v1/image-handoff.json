@@ -1,0 +1,36 @@
+{
+  "sourceCommit": "87f0f23f868021d60b9fc25283985646545d7c45",
+  "archive": "creation-review8-images-20261020-v1.tar.gz",
+  "archiveSha256": "8f586f98c8d04cc2ba8a3106b3568c32af3645499d06e27abcedb3bc086516b6",
+  "archiveBytes": 87608,
+  "inputsSha256": "0757b95f2252b4ecede699dd2cad2ddfcc394a296159c54f904dab615125c023",
+  "unit": "ido-creation-review8-images-87f0f23f8680",
+  "receipt": "/var/tmp/ido-creation-review8-images-87f0f23f8680/receipt.json",
+  "api": {
+    "parentImage": "sha256:68e296c21e42a23283788b30f2ca64a20fe00d1caab2f1f9a8df715b224e4588",
+    "changed": [
+      "server/context/creative-agent-reviewed-design.ts",
+      "server/context/design-styles.ts",
+      "server/context/design-zones.ts",
+      "server/engines/designer-guide-prompt.ts",
+      "server/integrations/creative-agent-artifact-adapter.ts"
+    ],
+    "added": [
+      "server/context/agent-review-delivery.ts"
+    ],
+    "sourceManifestSha256": "e1ac95e473246c0d8ad8749dbaf06a77dab8c58ea7ab0871eb8fb9a45f895b24"
+  },
+  "agent": {
+    "parentImage": "sha256:68dfff9488708872e66fe300b2338ec19f7d8dc4d9fd70282ddd32ee3cddf021",
+    "files": [
+      "app/agents/image.py",
+      "app/agents/validation.py",
+      "app/schemas/image_generation.py",
+      "app/workflows/creative_workflow.py"
+    ]
+  },
+  "serverExecuted": false,
+  "servicesChanged": false,
+  "databaseWrites": 0,
+  "mobileBuilds": 0
+}
