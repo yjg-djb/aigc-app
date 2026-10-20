@@ -854,3 +854,60 @@ async def test_a_far_off_or_wrong_text_design_is_not_delivered_as_a_deviation() 
         assert output.asset_reviews[0].delivery is None
         with pytest.raises(ProductionWorkflowError):
             ensure_image_output_deliverable(output)
+
+
+def test_text_is_set_in_a_real_face_and_refuses_a_missing_glyph() -> None:
+    # 2026-10-20: the image model drew two staggered 7s with an 8 among them.
+    from app.agents.image_composition import DEFAULT_FONTS
+    from app.composition import typeset
+
+    plain = typeset("77", DEFAULT_FONTS["inter"], (60, 60, 64))
+    echo = typeset("77", DEFAULT_FONTS["inter"], (60, 60, 64), "offset", (190, 190, 195))
+    outlined = typeset("77", DEFAULT_FONTS["oswald"], (20, 20, 20), "outline", (245, 245, 245))
+    assert plain.mode == "RGBA" and plain.getchannel("A").getbbox() is not None
+    assert echo.width > plain.width and echo.height > plain.height  # The echo sits beside it.
+    assert (190, 190, 195, 255) in {px for px in echo.getdata()}
+    assert outlined.width > 0
+    with pytest.raises(CompositionError) as missing:
+        typeset("一生一世", DEFAULT_FONTS["inter"], (0, 0, 0))
+    assert missing.value.code == "FONT_LACKS_GLYPH"
+    assert typeset("一生一世 IDO", DEFAULT_FONTS["smiley-sans"], (200, 30, 40)).width > 0
+    two = typeset("HAPPY BIRTHDAY", DEFAULT_FONTS["bebas-neue"], (0, 0, 0))
+    one = typeset("HAPPYBIRTHDAY", DEFAULT_FONTS["bebas-neue"], (0, 0, 0))
+    assert two.height > one.height and two.width < one.width  # A long phrase breaks into 2 lines.
+
+
+def test_a_text_design_is_one_of_the_three_kinds_and_only_for_area_zones() -> None:
+    from app.schemas.composition import CompositionInput
+
+    photo = tee_photo()
+    text = {"text": "77", "font": "inter", "color": [60, 60, 64], "effect": "offset"}
+    spec = composition(photo, artwork=None, text=text)
+    value = CompositionInput.model_validate(spec)
+    assert value.text is not None and value.text.text == "77"
+    assert "text" not in CompositionInput.model_validate(composition(photo)).model_dump(mode="json")
+    with pytest.raises(ValueError):
+        CompositionInput.model_validate(composition(photo, text=text))  # Artwork and text.
+    for bad in (
+        {**text, "text": "\x07"},
+        {**text, "color": [300, 0, 0]},
+        {**text, "effect": "glow"},
+    ):
+        with pytest.raises(ValueError):
+            CompositionInput.model_validate(composition(photo, artwork=None, text=bad))
+
+
+async def test_a_text_design_is_typeset_placed_and_reviewed_without_an_image_call() -> None:
+    photo, images, vision = tee_photo(), FakeImages(), PassingVision()
+    text = {"text": "77", "font": "inter", "color": [60, 60, 64], "effect": "offset"}
+    output = await run(
+        images, vision, photo, composition(photo, artwork=None, text=text), "左胸印两个错位的7"
+    )
+    ensure_image_output_deliverable(output)
+    assert images.requests == []  # Exact by construction: no model drew it.
+    assert len(vision.requests) == 1  # Still reviewed.
+    receipt = output.composition
+    assert receipt is not None and receipt.text is not None and receipt.text.text == "77"
+    assert receipt.artwork_prompt is None and receipt.artwork_png_base64
+    assert receipt.provenance_label is False  # No render requested: nothing model-made in it.
+    assert receipt.width_cm is not None and receipt.width_cm <= 8

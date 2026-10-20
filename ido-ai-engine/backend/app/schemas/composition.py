@@ -4,9 +4,17 @@ The server compiles this from the product template (zone, photo, process) and th
 (what to draw, or the lettering). Nothing here is free model output; every limit is store data.
 """
 
-from typing import Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SerializerFunctionWrapHandler,
+    field_validator,
+    model_serializer,
+    model_validator,
+)
 
 from app.composition.zones import DesignZone, Process
 
@@ -44,6 +52,29 @@ class CompositionLettering(BaseModel):
     font: str = Field(min_length=1, max_length=60, pattern=r"^[a-z0-9-]+$")
 
 
+Channel = Annotated[int, Field(ge=0, le=255)]
+
+
+class CompositionText(BaseModel):
+    """Text, numbers or a name for an area zone, set in a licensed face by code (2026-10-20: the
+    image model drew two staggered 7s with an 8 among them). Exact by construction."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    text: str = Field(min_length=1, max_length=24)
+    font: str = Field(min_length=1, max_length=60, pattern=r"^[a-z0-9-]+$")
+    color: tuple[Channel, Channel, Channel]
+    effect: Literal["none", "offset", "outline"] = "none"
+    effect_color: tuple[Channel, Channel, Channel] | None = None
+    width_cm: float | None = Field(default=None, gt=0, le=60)
+
+    @field_validator("text")
+    @classmethod
+    def printable(cls, value: str) -> str:
+        if not value.strip() or any(ord(ch) < 32 or ord(ch) == 127 for ch in value):
+            raise ValueError("text must be printable")
+        return value.strip()
+
+
 class CompositionRender(BaseModel):
     """Optional in-zone realism pass; kept only when the merge check holds."""
 
@@ -58,18 +89,30 @@ class CompositionInput(BaseModel):
     process: Process
     artwork: CompositionArtwork | None = None
     lettering: CompositionLettering | None = None
+    text: CompositionText | None = None
     render: CompositionRender | None = None
+
+    @model_serializer(mode="wrap")
+    def _omit_text(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        # Inputs without text stay readable by the previous schema (rollback).
+        return _omit_absent_text(handler(self))
 
     @model_validator(mode="after")
     def one_design(self) -> "CompositionInput":
-        if (self.artwork is None) == (self.lettering is None):
-            raise ValueError("exactly one of artwork or lettering")
+        if sum(item is not None for item in (self.artwork, self.lettering, self.text)) != 1:
+            raise ValueError("exactly one of artwork, lettering or text")
         if self.process not in self.zone.processes:
             raise ValueError("process not allowed in zone")
         lettering_zone = self.zone.kind in ("band", "plate")
         if lettering_zone != (self.lettering is not None):
             raise ValueError("lettering belongs to band or plate zones")
         return self
+
+
+def _omit_absent_text(data: dict[str, Any]) -> dict[str, Any]:
+    if data.get("text") is None:
+        data.pop("text", None)
+    return data
 
 
 class CompositionReceipt(BaseModel):
@@ -86,9 +129,15 @@ class CompositionReceipt(BaseModel):
         default=None, max_length=600_000
     )  # Keyed motif for print files.
     lettering: CompositionLettering | None = None
+    text: CompositionText | None = None
     width_cm: float | None = None
     height_cm: float | None = None
     changed_box: tuple[int, int, int, int]
     render: Literal["not_requested", "accepted", "rejected", "failed"]
     render_metrics: dict[str, float | bool | str] = Field(default_factory=dict)
     provenance_label: bool
+
+    @model_serializer(mode="wrap")
+    def _omit_text(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        # Receipts without text stay readable by the previous schema (rollback).
+        return _omit_absent_text(handler(self))

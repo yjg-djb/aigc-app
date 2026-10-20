@@ -15,6 +15,7 @@ from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, replace
 from hashlib import sha256
 from io import BytesIO
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from PIL import Image
@@ -30,6 +31,7 @@ from app.composition import (
     compose_artwork,
     engrave_band,
     engrave_plate,
+    typeset,
 )
 from app.composition.finish import (
     LABEL_REFERENCE_WIDTH,
@@ -64,7 +66,15 @@ RENDER_NEGATIVE = (
     "移动图案，新增图案，文字，水印，边框"
 )
 COMPOSITION_PROVIDER = "ido-composition"
-DEFAULT_FONTS: Mapping[str, FontSource] = {"builtin-latin": FontSource("builtin-latin")}
+FONT_DIR = Path(__file__).resolve().parents[1] / "composition" / "fonts"
+# Licensed faces (SIL OFL 1.1, composition/fonts/README.md); only smiley-sans has Chinese.
+DEFAULT_FONTS: Mapping[str, FontSource] = {
+    "builtin-latin": FontSource("builtin-latin"),
+    "inter": FontSource("inter", str(FONT_DIR / "Inter-opsz-wght.ttf"), (32, 800)),
+    "oswald": FontSource("oswald", str(FONT_DIR / "Oswald-wght.ttf"), (700,)),
+    "bebas-neue": FontSource("bebas-neue", str(FONT_DIR / "BebasNeue-Regular.ttf")),
+    "smiley-sans": FontSource("smiley-sans", str(FONT_DIR / "SmileySans-Oblique.ttf")),
+}
 
 
 @dataclass(frozen=True)
@@ -290,6 +300,17 @@ def _place_artwork(
     return result, _motif_png(art)
 
 
+def _place_text(
+    photo: Image.Image, zone: AreaZone, composition: CompositionInput, face: FontSource
+) -> tuple[CompositionResult, str | None]:
+    """Set the brief's exact text in its face and place it like a drawn motif (CPU only)."""
+    spec = composition.text
+    assert spec is not None  # Guaranteed by the caller.
+    art = typeset(spec.text, face, spec.color, spec.effect, spec.effect_color)
+    result = compose_artwork(photo, art, zone, composition.process, width_cm=spec.width_cm)
+    return result, _motif_png(art)
+
+
 def _render_reference(final: Image.Image, crop: tuple[int, int, int, int], size: int) -> str:
     return _data_url(final.crop(crop).resize((size, size), Image.Resampling.LANCZOS))
 
@@ -351,6 +372,16 @@ async def compose_design(
         result, artwork_png = await asyncio.to_thread(
             _place_artwork, context, raw, photo, zone, composition
         )
+    elif composition.text is not None:
+        # Text, numbers and names are set by code in a licensed face: exact, no image call.
+        if not isinstance(zone, AreaZone):
+            raise CompositionError("TEXT_NEEDS_AREA_ZONE")
+        face = fonts.get(composition.text.font)
+        if face is None:
+            raise CompositionError("FONT_NOT_AVAILABLE")
+        if composition.render is not None:  # The realism pass is model output: label it.
+            mark, mark_width = standard_label(), LABEL_REFERENCE_WIDTH
+        result, artwork_png = await asyncio.to_thread(_place_text, photo, zone, composition, face)
     else:
         lettering = composition.lettering
         assert lettering is not None  # Guaranteed by CompositionInput.
@@ -379,6 +410,7 @@ async def compose_design(
         artwork_prompt=composition.artwork.prompt if composition.artwork else None,
         artwork_png_base64=artwork_png,
         lettering=composition.lettering,
+        text=composition.text,
         width_cm=result.width_cm,
         height_cm=result.height_cm,
         changed_box=result.changed_box,

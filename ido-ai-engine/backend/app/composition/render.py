@@ -39,6 +39,8 @@ class FontSource:
 
     name: str
     path: str | None = None
+    # Axis values of a variable face, in the face's axis order (for example optical size, weight).
+    variation: tuple[float, ...] | None = None
 
     def load(self, size: int) -> ImageFont.FreeTypeFont:
         if self.path is None:
@@ -46,7 +48,10 @@ class FontSource:
             if not isinstance(font, ImageFont.FreeTypeFont):
                 raise CompositionError("FONT_UNAVAILABLE")
             return font
-        return ImageFont.truetype(self.path, size=size)
+        font = ImageFont.truetype(self.path, size=size)
+        if self.variation is not None:
+            font.set_variation_by_axes(list(self.variation))
+        return font
 
 
 @dataclass(frozen=True)
@@ -408,6 +413,72 @@ def _missing(font: ImageFont.FreeTypeFont, char: str) -> bool:
         return True
     notdef = _glyph(font, "􏿽")  # Private-use plane: no face maps it, so this is .notdef.
     return (box, pixels) == notdef
+
+
+TEXT_SIZE = 360
+
+
+def _text_lines(text: str) -> str:
+    """One line, or two balanced lines at the space nearest the middle for a long phrase."""
+    if "\n" in text or len(text) < 10 or " " not in text:
+        return text
+    middle = len(text) / 2
+    split = min((i for i, ch in enumerate(text) if ch == " "), key=lambda i: abs(i - middle))
+    return text[:split].rstrip() + "\n" + text[split + 1 :].lstrip()
+
+
+def typeset(
+    text: str,
+    face: FontSource,
+    color: tuple[int, int, int],
+    effect: str = "none",
+    effect_color: tuple[int, int, int] | None = None,
+) -> Image.Image:
+    """Text set in a real face on a transparent ground, cropped tight; the same artwork path
+    then places it. A character the face lacks is refused, never drawn as a box."""
+    font = face.load(TEXT_SIZE)
+    if any(not ch.isspace() and _missing(font, ch) for ch in text):
+        raise CompositionError("FONT_LACKS_GLYPH")
+    lines = _text_lines(text.strip())
+    second = effect_color or tuple(min(255, round(c + (255 - c) * 0.6)) for c in color)
+    stroke = max(6, TEXT_SIZE // 16) if effect == "outline" else 0
+    shift = (round(TEXT_SIZE * 0.07), round(TEXT_SIZE * 0.05)) if effect == "offset" else (0, 0)
+    probe = ImageDraw.Draw(Image.new("L", (1, 1)))
+    spacing = TEXT_SIZE // 6
+    bounds = probe.multiline_textbbox(
+        (0, 0), lines, font=font, spacing=spacing, align="center", stroke_width=stroke
+    )
+    left, top = math.floor(bounds[0]), math.floor(bounds[1])
+    right, bottom = math.ceil(bounds[2]), math.ceil(bounds[3])
+    pad = TEXT_SIZE // 4
+    canvas = Image.new(
+        "RGBA", (right - left + shift[0] + 2 * pad, bottom - top + shift[1] + 2 * pad), (0, 0, 0, 0)
+    )
+    draw = ImageDraw.Draw(canvas)
+    origin = (pad - left, pad - top)
+    if effect == "offset":  # The staggered echo sits behind, lighter (or the brief's colour).
+        draw.multiline_text(
+            (origin[0] + shift[0], origin[1] + shift[1]),
+            lines,
+            font=font,
+            fill=(*second, 255),
+            spacing=spacing,
+            align="center",
+        )
+    draw.multiline_text(
+        origin,
+        lines,
+        font=font,
+        fill=(*color, 255),
+        spacing=spacing,
+        align="center",
+        stroke_width=stroke,
+        stroke_fill=(*second, 255),
+    )
+    box = canvas.getchannel("A").getbbox()
+    if box is None:
+        raise CompositionError("TEXT_EMPTY")
+    return canvas.crop(box)
 
 
 def _letters(text: str, font: ImageFont.FreeTypeFont, max_characters: int) -> Image.Image:

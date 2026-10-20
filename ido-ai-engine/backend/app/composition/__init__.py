@@ -8,6 +8,7 @@ from app.composition.render import (
     engrave_band,
     engrave_plate,
     silhouette,
+    typeset,
 )
 from app.composition.zones import AreaZone, BandZone, Box, DesignZone, PlateZone
 
@@ -24,4 +25,5 @@ __all__ = [
     "engrave_band",
     "engrave_plate",
     "silhouette",
+    "typeset",
 ]
