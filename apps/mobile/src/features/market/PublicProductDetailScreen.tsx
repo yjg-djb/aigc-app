@@ -16,6 +16,7 @@ import { PublicEntityDetailScreen } from "../content/PublicEntityDetailScreen";
 import { productDetailCopy as copy } from "../../shared/messages/productDetail.zh-CN";
 import { OutlineIcon } from "../../shared/ui/OutlineIcon";
 import { ProductDetailInformation } from "./ProductDetailInformation";
+import { ProductStoreStrip } from "./ProductStoreStrip.tsx";
 import { PublicProductCartPanel } from "./PublicProductCartPanel.tsx";
 import type { PublicProductDetailPageView, PublicProductReview } from "./publicProductReviewPagination.ts";
 import { usePublicProductDetail } from "./usePublicProductDetail.ts";
@@ -135,6 +136,7 @@ function ProductDetailContent({
             onPreview={variants.preview} onAll={() => openSpecifications(false)} />
         </ProductDetailOverview>
         <ProductDetailInformation detail={detail} />
+        {product.store ? <ProductStoreStrip name={product.store.name} onOpen={() => setStoreVisible(true)} /> : null}
         <ReviewSectionHeader detail={detail} />
       </>}
       renderItem={({item}) => <ProductReviewRow review={item} />}

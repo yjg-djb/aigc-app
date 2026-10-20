@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ActivityIndicator, BackHandler, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, BackHandler, Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import type { PublicSearchResult } from "../../shared/catalog/publicCatalogTypes.ts";
 import type { PublicContent } from "../../shared/content/publicContentTypes.ts";
@@ -8,6 +8,8 @@ import { AppIcon } from "../../shared/ui/AppIcon.tsx";
 import { ShareSheet } from "../../shared/ui/ShareSheet.tsx";
 import { publicEntityCopy as copy } from "../../shared/messages/publicEntity.ts";
 import { usePublicEntity } from "./usePublicEntity.ts";
+import { useProductGrid } from "../../shared/layout/useProductGrid.ts";
+import { formatMarketPrice, MarketProductCard, MarketProductRow } from "../market/MarketProductCard.tsx";
 
 type PublicEntitySummary = Pick<PublicSearchResult, "type" | "id" | "title" | "subtitle" | "imageUrl" | "badge">;
 export function contentAuthorSummary(author: PublicContent["author"]): PublicEntitySummary {
@@ -29,6 +31,11 @@ export function PublicEntityDetailScreen({ entity, onBack, onOpenContent, onOpen
   const page = directory.state.status === "content" || directory.state.status === "empty" ? directory.state.data : null;
   const profile = page?.profile ?? entity;
   const counts = page?.profile.counts;
+  const viewport = useWindowDimensions();
+  const columns = viewport.fontScale >= 1.6 || viewport.width < 360 ? 1 : 2;
+  const grid = useProductGrid(columns);
+  // A store shows its products in the market grid (2026-10-20); a creator keeps the list.
+  const storeProducts = !creator && tab === "product" ? (page?.items ?? []).filter((item) => item.type === "product") : null;
   useEffect(() => {
     const subscription = BackHandler.addEventListener("hardwareBackPress", () => { if (shareVisible) setShareVisible(false); else onBack(); return true; });
     return () => subscription.remove();
@@ -58,7 +65,10 @@ export function PublicEntityDetailScreen({ entity, onBack, onOpenContent, onOpen
         <Text accessibilityRole="header" style={styles.heading}>{tab === "content" ? "作品" : "商品"}</Text>
         {readStatus}
         {directory.state.status === "empty" ? <Text style={styles.empty}>{tab === "content" ? copy.noWorks : copy.noProducts}</Text> : null}
-        {page?.items.filter((item) => item.type === tab).map((item) => <Pressable key={`${item.type}:${item.id}`} accessibilityRole="button" accessibilityLabel={`查看${item.type === "content" ? "作品" : "商品"}${item.title}`} disabled={item.type === "content" ? !onOpenContent : !onOpenProduct} onPress={() => item.type === "content" ? onOpenContent?.(item.contentId ?? item.target.resourceId) : onOpenProduct?.(item.target.resourceId)} style={({ pressed }) => [styles.result, pressed && styles.pressed]}>
+        {storeProducts ? <View onLayout={grid.onLayout}>{rowsOf(storeProducts, columns).map((row) => <MarketProductRow key={row[0]!.id} single={columns === 1}>{row.map((item) => <MarketProductCard key={item.id}
+          name={item.title} imageUrl={item.imageUrl} storeName={profile.title} price={item.product ? formatMarketPrice(item.product.basePrice, item.product.currency) : ""}
+          customizable={item.product?.customizable ?? false} width={grid.cardWidth} onOpen={() => onOpenProduct?.(item.target.resourceId)} />)}</MarketProductRow>)}</View> : null}
+        {storeProducts ? null : page?.items.filter((item) => item.type === tab).map((item) => <Pressable key={`${item.type}:${item.id}`} accessibilityRole="button" accessibilityLabel={`查看${item.type === "content" ? "作品" : "商品"}${item.title}`} disabled={item.type === "content" ? !onOpenContent : !onOpenProduct} onPress={() => item.type === "content" ? onOpenContent?.(item.contentId ?? item.target.resourceId) : onOpenProduct?.(item.target.resourceId)} style={({ pressed }) => [styles.result, pressed && styles.pressed]}>
           {item.imageUrl ? <Image accessibilityLabel={`${item.title}图片`} source={{ uri: item.imageUrl }} style={styles.resultImage} /> : <View style={styles.resultPlaceholder}><Text style={styles.meta}>IDO</Text></View>}
           <View style={styles.resultCopy}><Text style={styles.heading}>{item.title}</Text>{item.subtitle ? <Text style={styles.meta}>{item.subtitle}</Text> : null}{item.product ? <Text style={styles.heading}>{item.product.currency === "CNY" ? "¥" : `${item.product.currency} `}{item.product.basePrice.toLocaleString("zh-CN")}</Text> : null}</View>
           <AppIcon name="chevron-right" color={colors.muted} size={16} />
@@ -69,6 +79,12 @@ export function PublicEntityDetailScreen({ entity, onBack, onOpenContent, onOpen
     </ScrollView>
     <ShareSheet title={profile.title} visible={shareVisible} onClose={() => setShareVisible(false)} />
   </View>;
+}
+
+function rowsOf<T>(items: readonly T[], columns: number): T[][] {
+  const rows: T[][] = [];
+  for (let index = 0; index < items.length; index += columns) rows.push(items.slice(index, index + columns));
+  return rows;
 }
 
 const styles = StyleSheet.create({

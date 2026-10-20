@@ -16,7 +16,7 @@ vi.mock("react-native", async () => {
 });
 vi.mock("../src/shared/accessibility/useReducedMotion", () => ({useReducedMotion: () => true}));
 vi.mock("../src/features/market/useProductFavorite", () => ({ useProductFavorite: (_id: string, onOpenAccount: () => void) => ({ saved: boundary.saved, busy: boundary.favoriteBusy, error: null, toggle: boundary.auth ? onOpenAccount : boundary.favorite }) }));
-vi.mock("../src/features/content/PublicEntityDetailScreen", () => ({PublicEntityDetailScreen: () => null}));
+vi.mock("../src/features/content/PublicEntityDetailScreen", () => ({PublicEntityDetailScreen: ({entity}: {entity: {id: string; title: string}}) => createElement("div", {"data-testid": "store-page"}, `${entity.id}:${entity.title}`)}));
 vi.mock("../src/features/commerce/CartMutationFeedback", () => ({CartMutationFeedbackView: () => null}));
 vi.mock("../src/features/market/usePublicProductDetail", () => ({usePublicProductDetail: () => ({
   state: {status:"content",data:{detail:{product:boundary.product,variants:{items:[variant],total:1,nextCursor:null,capped:false},reviews:{items:[],total:0,average:0,nextCursor:null,capped:false},commerce:{deliveryDays:{minimum:7,maximum:14},shipping:{method:"标准配送",fee:0},afterSalesSummary:"按订单售后政策",priceUpdatedAt:"2026-09-10T00:00:00Z"}},presentationEvidence:{requestId:"read",traceId:null}}},
@@ -112,4 +112,20 @@ it("shows authoritative information and honest empty reviews without a duplicate
   expect(view.queryByText(/100%|次日达|7天无理由/)).toBeNull();
   fireEvent.click(view.getByRole("button", { name: "立即购买", exact: true }));
   expect(view.getByText("选择规格")).toBeDefined();
+});
+
+it("shows the product's store between information and reviews and opens the same store page as the footer", () => {
+  const view = render(<PublicProductDetailScreen productId="product-A" {...callbacks()} />);
+  expect(view.queryByRole("button", { name: /进店逛逛/u })).toBeNull();  // No store: no strip.
+  cleanup();
+  boundary.product = { ...boundary.product, storeId: "store-A", store: { id: "store-A", name: "雪线户外", storeType: "merchant" } };
+  const withStore = render(<PublicProductDetailScreen productId="product-A" {...callbacks()} />);
+  const strip = withStore.getByRole("button", { name: "进店逛逛：雪线户外" });
+  expect(within(strip).getByText("平台已审核")).toBeDefined();
+  const after = (first: Element, second: Element) => Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
+  expect(after(withStore.getByTestId("product-detail-information"), strip)).toBe(true);
+  expect(after(strip, withStore.getByText("暂无买家评价"))).toBe(true);
+  fireEvent.click(strip);
+  expect(withStore.getByTestId("store-page").textContent).toBe("store-A:雪线户外");
+  expect(withStore.getByRole("button", { name: "店铺", exact: true })).toBeDefined();  // The footer action stays.
 });

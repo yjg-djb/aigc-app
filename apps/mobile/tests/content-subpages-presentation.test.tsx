@@ -115,7 +115,7 @@ it("closes the comments sheet before opening login and preserves a failed draft 
 
 it("opens ID-bound creator and store subpages and preserves search state on back", async () => {
   boundary.searchResults = [result("creator", "creator-A", "创作者甲"), result("store", "store-A", "雪线店铺"), result("product", "product-A", "熔岩雪服")];
-  boundary.entityRows = [result("product", "product-A", "熔岩雪服")];
+  boundary.entityRows = [{ ...result("product", "product-A", "熔岩雪服"), product: { category: "滑雪服", basePrice: 1299, currency: "CNY", customizable: true } }];
   const view = render(<PublicSearchScreen onBack={back} onOpenContent={openContent} onOpenProduct={openProduct} />);
   let input = view.getByRole("textbox", { name: "搜索作品、商品、店铺或创作者" }); fireEvent.change(input, { target: { value: "雪服" } }); fireEvent.keyDown(input, { key: "Enter" });
   fireEvent.click(view.getByRole("button", { name: "查看创作者创作者甲" })); expect(view.getByText("12")).toBeDefined(); expect(view.getByText("3")).toBeDefined(); expect(view.queryByText("—")).toBeNull();
@@ -123,7 +123,10 @@ it("opens ID-bound creator and store subpages and preserves search state on back
   fireEvent.click(view.getByRole("button", { name: "查看店铺雪线店铺" })); expect(view.getByText("店铺介绍")).toBeDefined(); expect(view.getByText("商品")).toBeDefined();
   expect(boundary.entityRequests).toContainEqual({ type: "store", id: "store-A", tab: "product" });
   expect(boundary.queries.some(query => query.query === "雪线店铺")).toBe(false);
-  fireEvent.click(view.getByRole("button", { name: "查看商品熔岩雪服" })); expect(openProduct).toHaveBeenCalledWith("product-A");
+  // The store page uses the market's product card: name, store, price (2026-10-20).
+  const card = view.getByRole("button", { name: "查看熔岩雪服商品详情" });
+  expect(within(card).getByText("雪线店铺")).toBeDefined(); expect(within(card).getByText("¥1299")).toBeDefined();
+  fireEvent.click(card); expect(openProduct).toHaveBeenCalledWith("product-A");
   act(() => { expect(boundary.back?.()).toBe(true); }); expect(view.getByRole("textbox", { name: "搜索作品、商品、店铺或创作者" })).toBeDefined();
 });
 

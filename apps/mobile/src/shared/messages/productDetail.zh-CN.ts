@@ -2,6 +2,7 @@ export const productDetailCopy = {
   back: "返回商品列表", share: "分享商品", store: "店铺", support: "客服", favorite: "收藏", saved: "已收藏", cart: "购物车",
   customize: "定制同款", buy: "立即购买", add: "加入购物车", addShort: "加购", added: "已加入购物车", continuePurchase: "确认",
   information: "商品信息",
+  enterStore: "进店逛逛", storeVerified: "平台已审核",
   category: "品类",
   customization: "定制",
   customizable: "支持个性定制",

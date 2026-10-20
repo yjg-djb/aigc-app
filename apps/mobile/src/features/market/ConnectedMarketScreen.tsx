@@ -1,6 +1,5 @@
 import { Component, useState, type ReactNode } from "react";
 import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
-import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider";
 import { useLoginRedirect } from "../../platform/navigation/LoginRedirect";
@@ -8,7 +7,6 @@ import type { MobileApiError } from "../../platform/network/apiError";
 import type { PublicProductListItem } from "../../shared/catalog/publicCatalogTypes";
 import { zhCN } from "../../shared/messages/zh-CN";
 import { colors, productCards, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
-import { FigmaIcon } from "../../shared/ui/FigmaIcon";
 import { AppIcon } from "../../shared/ui/AppIcon";
 import { SearchGlyph } from "../../shared/ui/Primitives";
 import { buildConnectedMarketRows, type ConnectedMarketRow } from "./connectedMarketRows";
@@ -16,6 +14,7 @@ import type { ConnectedMarketData, MarketCatalogState } from "./useMarketCatalog
 import { selectMarketPresentation, type MarketProductFilter } from "./marketPresentation.ts";
 import { useProductGrid } from "../../shared/layout/useProductGrid";
 import { marketMessages as messages } from "./marketMessages.ts";
+import { formatMarketPrice, MarketProductCard, MarketProductRow } from "./MarketProductCard.tsx";
 
 const copy = zhCN.entries.market;
 type MarketSection = keyof typeof messages.sections;
@@ -165,7 +164,8 @@ function ConnectedMarketRowView({ row, productColumns, cardWidth, onOpenProduct 
   readonly row: ConnectedMarketRow; readonly cardWidth: number; readonly productColumns: 1 | 2; readonly onOpenProduct: (id: string) => void;
 }) {
   if (row.kind !== "product-row") return null;
-  return <View style={[styles.productRow, productColumns === 1 && styles.productRowSingle]}>{row.products.map(product => <ProductCard key={product.id} product={product} width={cardWidth} onOpen={() => onOpenProduct(product.id)} />)}</View>;
+  return <MarketProductRow single={productColumns === 1}>{row.products.map(product => <MarketProductCard key={product.id} name={product.name} imageUrl={product.coverUrl} storeName={product.store?.name ?? null}
+    price={formatMarketPrice(product.basePrice, product.currency)} customizable={product.customizable} width={cardWidth} onOpen={() => onOpenProduct(product.id)} />)}</MarketProductRow>;
 }
 
 function ExperiencePagination({ count, nextCursor, capped, maxLoaded, loading, failure, onLoadMore, onRestart }: {
@@ -249,24 +249,6 @@ function MarketStateCard({ title, body, action, meta, alert = false, busy = fals
   </View>;
 }
 
-function formatProductPrice(product: PublicProductListItem): string {
-  const amount = Number.isInteger(product.basePrice) ? product.basePrice.toFixed(0) : product.basePrice.toFixed(2);
-  return `${product.currency === "CNY" ? "¥" : `${product.currency} `}${amount}`;
-}
-
-function ProductCard({ product,width,onOpen }: { readonly product: PublicProductListItem;readonly width: number;readonly onOpen: () => void }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={`查看${product.name}商品详情`} onPress={onOpen} style={({ pressed }) => [styles.productCard,{ width },pressed && styles.pressed]}>
-    <View style={styles.productImageWrap}>
-      {product.coverUrl ? <RemoteImage uri={product.coverUrl} label={`${product.name}商品图片`} usage="thumbnail" resizeMode="cover" style={styles.productImage} /> : <View style={styles.assetPlaceholder}><Text style={styles.assetPlaceholderText}>IDO</Text></View>}
-
-    </View>
-    <View style={styles.productFooter}>
-      <Text numberOfLines={2} style={styles.productName}>{product.name}</Text>
-      <View style={styles.productStore}><FigmaIcon name="store-glyph" size={16} color={colors.muted} /><Text numberOfLines={1} style={styles.productStoreName}>{product.store?.name || messages.storeUnavailable}</Text></View>
-      <View style={styles.productTitleRow}><Text style={styles.productPrice}>{formatProductPrice(product)}</Text><AppIcon name={product.customizable ? "plus" : "cart"} color={colors.muted} size={14} /></View>
-    </View>
-  </Pressable>;
-}
 
 function failureMeta(error: MobileApiError): string {
   return `错误代码：${error.code}${error.traceId ? ` · Trace ID：${error.traceId}` : ""}`;
@@ -316,23 +298,10 @@ const styles = StyleSheet.create({
   experienceCopy: { position:"absolute",left:14,right:14,bottom:13 },
   experienceTitle: { ...typography.heading,color:colors.inverse,fontWeight:"900" },
   experienceSubtitle: { ...typography.small,color:colors.inverseMuted,marginTop:3 },
-  assetPlaceholder: { flex:1,minHeight:150,backgroundColor:colors.softFill,alignItems:"center",justifyContent:"center" },
-  assetPlaceholderText: { ...typography.heading,color:colors.quiet,fontWeight:"900",letterSpacing:1.5 },
   catalogHeading: { marginTop:spacing.lg,marginBottom:spacing.sm },
-  productRow: { flexDirection:"row",gap:productCards.gap,marginBottom:productCards.gap },
-  productRowSingle: { flexDirection:"column" },
-  productCard: { borderRadius:productCards.radius,overflow:"hidden",backgroundColor:colors.surface },
-  productImageWrap: { aspectRatio:productCards.imageAspectRatio,overflow:"hidden",backgroundColor:colors.softFill },
-  productImage: { width:"100%",height:"100%" },
   productBadges: { position:"absolute",left:9,top:9,right:9,flexDirection:"row",flexWrap:"wrap",gap:4 },
   productBadge: { ...typography.utility,color:colors.secondaryInk,fontWeight:"900",borderRadius:radii.pill,backgroundColor:colors.glass,paddingHorizontal:7,paddingVertical:4 },
   customBadge: { ...typography.utility,color:colors.info,fontWeight:"900",borderRadius:radii.pill,backgroundColor:colors.infoSoft,paddingHorizontal:7,paddingVertical:4 },
-  productFooter: { padding:10 },
-  productTitleRow: { flexDirection:"row",flexWrap:"wrap",alignItems:"center",justifyContent:"space-between",gap:5,marginTop:4 },
-  productName: { ...typography.body,color:colors.ink,fontWeight:"700",flex:1,minWidth:88 },
-  productPrice: { ...typography.heading,color:colors.ink,fontWeight:"700" },
-  productStore: { flexDirection: "row", alignItems: "center", gap: spacing.xxs, marginTop: spacing.xxs },
-  productStoreName: { ...typography.small, color: colors.muted, flex: 1, minWidth: 0 },
   readOnlyAction: { minHeight:touchTargets.minimum,borderRadius:11,backgroundColor:colors.softFill,alignItems:"center",justifyContent:"center",paddingHorizontal:8,marginTop:10 },
   readOnlyActionText: { ...typography.utility,color:colors.secondaryInk,textAlign:"center",fontWeight:"800" },
   loadedScope: { ...typography.small,color:colors.muted,marginTop:spacing.xs },
