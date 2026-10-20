@@ -1,0 +1,53 @@
+{
+  "evidence": "User supplied preflight, systemctl show and progress.log terminal screenshots 2026-10-20",
+  "preflight": {
+    "unit": "ido-creation-review9-switch-preflight-bbeb6d154aeb",
+    "Result": "success",
+    "status": "creation-review9-preflight-passed",
+    "stagedFiles": 101,
+    "filesWritten": 0,
+    "databaseWrites": 0,
+    "servicesChanged": false,
+    "runtimeManifestSha256": "9ac885fff98106d703a1af671b3998e3335a816622f9cf75e87de4e4da56f065",
+    "runtimeTemplateSha256": "0a9288deb1461e64f12a1cfd4c455bfaab7ef7c93a4f9faa20e8f4a2376685db"
+  },
+  "switch": {
+    "unit": "ido-creation-review9-switch-bbeb6d154aeb",
+    "Result": "success",
+    "ExecMainStatus": 0,
+    "ActiveState": "inactive",
+    "SubState": "dead",
+    "status": "creation-review9-service-live",
+    "phases": [
+      "close-and-check-idle",
+      "backup-and-restore-rehearsal",
+      "stop-and-select",
+      "start-new"
+    ],
+    "controllerCommit": "bbeb6d154aeb4ca4c5f2e98e6fdd201d67f2bdc3",
+    "imageSourceCommit": "72f56d825eb9724bd47c2dcf6f92e37c156c98a2",
+    "image": "sha256:c17d726d56c7dd9ae7ab580df91bec147cb16769a3569b4c048871b83330fefb",
+    "previousImage": "sha256:cad089bed4c51a950ade5b29da7e58f1dade4f270436ff465be85ed681779496",
+    "agentImage": "sha256:efc51913a7ef432cbbd7a867d324188237f67cbdd72c58b740b0a08384e67d49",
+    "previousAgentImage": "sha256:1974298ce10c60e920f8cf1366b0ab34c809edd919472144335d8da2f09248b9",
+    "servedWebManifestSha256": "1bf10ce0fb8f23af07751eb24513c149b3d7c633f29eb472d48c8af6f06687d1",
+    "webChanged": false,
+    "retentionTimer": "ido-creation-review9-retention-34bcd68236c945dcaa6c181b1d505867.timer",
+    "admissionOpen": true,
+    "typesetText": true,
+    "deviationDelivery": true,
+    "checkoutContract": "commerce-checkout-v2",
+    "schemaChanges": 0,
+    "mobileBuilds": 0,
+    "paymentTested": false
+  },
+  "runtime": {
+    "directory": "/srv/ido-mobile-candidate-v1/creation-review9-20261020-v1",
+    "manifestSha256": "9ac885fff98106d703a1af671b3998e3335a816622f9cf75e87de4e4da56f065",
+    "templateSha256": "0a9288deb1461e64f12a1cfd4c455bfaab7ef7c93a4f9faa20e8f4a2376685db"
+  },
+  "notVerified": [
+    "typeset text on a real device",
+    "authenticated checkout/payment"
+  ]
+}
