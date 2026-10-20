@@ -28,6 +28,7 @@ import {
   normalizeSearchType,
   publicCatalogError,
   requirePublicProductId,
+  requirePublicStoreId,
 } from "../context/public-catalog.ts";
 
 const FALLBACK_VERSION = {
@@ -126,6 +127,11 @@ export function createPublicCatalogService(
     async listProducts(cursorInput: string | null, limitInput: string | null) {
       const page = await repository.listProducts(decodeProductCursor(cursorInput),normalizeProductLimit(limitInput));
       return { items:page.items,next_cursor:page.nextCursor };
+    },
+    async storefront(storeIdInput: string, cursorInput: string | null, limitInput: string | null) {
+      const page = await repository.readStorefront(requirePublicStoreId(storeIdInput),decodeProductCursor(cursorInput),normalizeProductLimit(limitInput));
+      if (!page) throw publicCatalogError("店铺不存在或暂未营业",404,"STORE_NOT_FOUND");
+      return { store:page.store,items:page.items,next_cursor:page.nextCursor };
     },
     async productDetail(
       productIdInput: string,

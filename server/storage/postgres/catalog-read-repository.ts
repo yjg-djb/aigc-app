@@ -358,6 +358,27 @@ export function createPostgresCatalogReadRepository(database: Database): Catalog
       };
     },
 
+    async readStorefront(storeId: string, cursor: ProductCursor | null, limit: number) {
+      const store = (await database.query<{ id: string; name: string; store_type: "brand" | "creator" | "merchant"; description: string | null; logo_url: string | null }>(
+        `select store.id,store.name,store.store_type,store.description,store.logo_url from stores store
+          where store.id=$1::uuid and store.status='active' and store.qualification_expires_at > now()`,[storeId])).rows[0];
+      if (!store) return null;
+      const parameters: unknown[] = [storeId];
+      const cursorSql = cursor ? "and (product.created_at,product.id) < ($2::timestamptz,$3::uuid)" : "";
+      if (cursor) parameters.push(cursor.at,cursor.id);
+      parameters.push(limit+1);
+      const result = await database.query<ProductListRow>(
+        `${productListSelect} and product.store_id=$1::uuid ${cursorSql} order by product.created_at desc,product.id desc limit $${parameters.length}`,
+        parameters,
+      );
+      const pageRows = result.rows.slice(0,limit), last = pageRows.at(-1);
+      return {
+        store:{ id:store.id,name:store.name,store_type:store.store_type,description:store.description,logo_url:store.logo_url },
+        items:pageRows.map(mapProductListItem),
+        nextCursor:result.rows.length > limit && last ? encodeProductCursor(last.cursor_at ?? last.created_at,last.id) : null,
+      };
+    },
+
     async readProductDetailSnapshot(productId, variantCursor, variantLimit, reviewCursor, reviewLimit) {
       const parameters: unknown[] = [productId,variantLimit,reviewLimit];
       let variantCursorSql = "";

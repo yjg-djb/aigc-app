@@ -81,6 +81,21 @@ export function createMemoryCatalogReadRepository(data: MemoryCatalogReadData): 
         nextCursor:page.length > limit && last ? encodeProductCursor(last.created_at,last.id) : null,
       };
     },
+    async readStorefront(storeId,cursor,limit) {
+      const own = products.filter(item => item.stores?.id === storeId && item.stores.status === "active");
+      const store = own[0]?.stores;
+      if (!store) return null;
+      const page = own
+        .filter(item => !cursor || item.created_at < cursor.at || (item.created_at === cursor.at && item.id < cursor.id))
+        .sort((left,right) => right.created_at.localeCompare(left.created_at) || right.id.localeCompare(left.id))
+        .slice(0,limit+1);
+      const visible = page.slice(0,limit), last = visible.at(-1);
+      return {
+        store:{ id:store.id,name:store.name,store_type:store.store_type,description:null,logo_url:null },
+        items:visible.map(({ product_variants,...item }) => ({ ...item,variant_count:product_variants.length,has_variants:product_variants.length>0 })),
+        nextCursor:page.length > limit && last ? encodeProductCursor(last.created_at,last.id) : null,
+      };
+    },
     async readProductDetailSnapshot(productId, variantCursor, variantLimit, reviewCursor, reviewLimit) {
       const fullProduct = products.find(item => item.id === productId);
       if (!fullProduct) return null;

@@ -17,6 +17,7 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/products",access:"public",successStatus:200,successShape:"{ items: ProductListItem[] (no product_variants; exact variant_count 0-500 and matching has_variants); next_cursor: string | null }" },
   { method:"GET",path:"/api/product-categories?cursor&limit",access:"public",successStatus:200,successShape:"{ items: ProductCategorySchema[]; next_cursor: string|null; has_more: boolean }" },
   { method:"GET",path:"/api/products/:productId/detail",access:"public",successStatus:200,successShape:"ProductCommerceDetail (product has no product_variants; independent strict 1-20 variants/reviews pages with product-bound microsecond keyset cursors; exact variant total; product, variant page, review page and summary share one database snapshot)" },
+  { method:"GET",path:"/api/stores/:storeId/storefront",access:"public",successStatus:200,successShape:"{ store: { id; name; store_type; description; logo_url }; items: ProductListItem[] (that store's market-visible products, same rows and keyset cursor as /api/products); next_cursor: string | null } (404 STORE_NOT_FOUND unless the store is active with current qualification)" },
   { method:"GET",path:"/api/search",access:"public",successStatus:200,successShape:"DiscoverySearchPage" },
   { method:"GET",path:"/api/market/experience",access:"public",successStatus:200,successShape:"PublicMarketExperience" },
   { method:"GET",path:"/api/account",access:"user",successStatus:200,successShape:"AccountCenter" },
