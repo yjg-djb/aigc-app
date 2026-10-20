@@ -11,7 +11,7 @@ const KEYS = "byteLength,contentType,dataBase64,height,policy,sourceSha256,width
 const unavailable = () => privateResultError("AI_AGENT_MEDIA_THUMBNAIL_UNAVAILABLE", 503);
 function record(value: unknown): value is Record<string, unknown> { return value !== null && typeof value === "object" && !Array.isArray(value); }
 
-/** The engine's /media/image-thumbnail over the existing authenticated Agent transport. */
+/** The engine's /tasks/card-thumbnail over the existing authenticated Agent transport. */
 export function createCreativeAgentImageThumbnailer(options: {
   readonly baseUrl: string; readonly token: string; readonly timeoutMs: number; readonly fetcher: typeof fetch;
 }): CardThumbnailer {
@@ -23,7 +23,7 @@ export function createCreativeAgentImageThumbnailer(options: {
     const sha256 = createHash("sha256").update(bytes).digest("hex");
     let response: unknown;
     try {
-      response = await request("/media/image-thumbnail", { method: "POST", body: new Uint8Array(bytes), signal, headers: {
+      response = await request("/tasks/card-thumbnail", { method: "POST", body: new Uint8Array(bytes), signal, headers: {
         "Content-Type": contentType, "Content-Length": String(bytes.byteLength), "X-Content-Sha256": sha256, "X-Thumbnail-Edge": String(CARD_THUMBNAIL_EDGE) } }, "binary");
     } catch { signal.throwIfAborted(); throw unavailable(); }
     signal.throwIfAborted();

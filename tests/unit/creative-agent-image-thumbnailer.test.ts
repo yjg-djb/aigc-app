@@ -21,7 +21,7 @@ describe("model card thumbnails from the engine", () => {
     const h = fixture();
     expect(Buffer.from(await h.thumbnailer.thumbnail(safetyPng, "image/png", signal()))).toEqual(jpeg);
     const [url, request] = h.fetcher.mock.calls[0]!;
-    expect(url).toBe(`${options.baseUrl}/media/image-thumbnail`);
+    expect(url).toBe(`${options.baseUrl}/tasks/card-thumbnail`);
     const headers = new Headers(request?.headers);
     expect(headers.get("authorization")).toBe(`Bearer ${options.token}`);
     expect([headers.get("content-type"), headers.get("x-content-sha256"), headers.get("x-thumbnail-edge")]).toEqual(["image/png", sha, String(CARD_THUMBNAIL_EDGE)]);
