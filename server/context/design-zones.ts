@@ -4,11 +4,13 @@
  * and real centimetres, with its processes. The command tells the engine to keep that photo and
  * design only the zone. Nothing here is decided by a model: position, process and font come from
  * the user's customization choices; the motif and the lettering text come from the designer brief
- * ("图案：…", "刻字：…"), and a library style it names ("风格：…") is expanded by code from
- * design-styles.ts; every limit comes from the zone. When a composition cannot be made
+ * ("图案：…", "刻字：…"), a library style it names ("风格：…") is expanded by code from
+ * design-styles.ts, and text-only designs ("文字：…") are typeset by the engine (design-text.ts); every
+ * limit comes from the zone. When a composition cannot be made
  * safely, chooseComposition returns a reason and generation keeps the whole-image path.
  */
 import { DESIGN_QUALITY_LINE, DESIGN_QUALITY_NEGATIVE, designStyle, styleRecipe } from "./design-styles.ts";
+import { textCommand, type CompositionText } from "./design-text.ts";
 import type { ManufacturingAttributeConstraint } from "./manufacturing-constraints.ts";
 
 export const CUSTOM_ATTRIBUTE_PREFIX = "定制·";
@@ -144,6 +146,7 @@ export interface CompositionCommand {
   readonly process: string;
   readonly artwork?: { readonly prompt: string; readonly negative_prompt: string; readonly background: "white" | "black"; readonly width_cm?: number };
   readonly lettering?: { readonly text: string; readonly font: string };
+  readonly text?: CompositionText;
   readonly render?: { readonly prompt: string };
 }
 export type CompositionDecision = { readonly command: CompositionCommand } | { readonly fallback: string };
@@ -219,7 +222,9 @@ export function chooseComposition(input: {
   if (!input.zones.length) return { fallback: "NO_DESIGN_ZONES" };
   const lettering = tagged(input.brief.personalization, "刻字");
   const motif = tagged(input.brief.designElements, "图案");
-  const kind = lettering ? "lettering" : motif ? "artwork" : null;
+  // Text only ("文字：…", no picture) is typeset by the engine in a real face: exact, no image call.
+  const words = tagged(input.brief.designElements, "文字");
+  const kind = lettering ? "lettering" : motif ? "artwork" : words ? "text" : null;
   if (!kind) return { fallback: "BRIEF_HAS_NO_COMPOSITION" };
   const candidates = input.zones.filter(zone => (kind === "lettering") === (zone.kind !== "area"));
   if (!candidates.length) return { fallback: "NO_ZONE_FOR_DESIGN_KIND" };
@@ -234,6 +239,11 @@ export function chooseComposition(input: {
   if (!process) return { fallback: "PROCESS_NOT_ALLOWED" };
   const base = { zone: { ...zone.geometry, kind: zone.kind, option: zone.option, processes: zone.processes }, photo: zone.photo, process,
     ...(renderPrompt(process, input.productType) ? { render: renderPrompt(process, input.productType)! } : {}) };
+  if (kind === "text") {
+    const text = textCommand({ text: words!, font: tagged(input.brief.designElements, "字体"),
+      color: tagged(input.brief.designElements, "文字颜色"), effect: tagged(input.brief.designElements, "文字效果") });
+    return "fallback" in text ? text : { command: Object.freeze({ ...base, text }) };
+  }
   if (kind === "lettering") {
     const label = input.attributes[FONT_ATTRIBUTE] || "无衬线";
     const font = COMPOSITION_FONTS[label];
@@ -251,7 +261,8 @@ export function chooseComposition(input: {
   // (a realistic face stays realistic). Only the plain, frame-free background is fixed, for keying.
   const look = process === "电脑刺绣" ? "适合电脑刺绣的简洁平面图案：色块清晰、轮廓干净、最多 6 种颜色，没有细小渐变和投影。"
     : recipe ? "" : "图案本身细节清晰完整，按要求的风格呈现（可以写实）。";
-  const prompt = `只画一个独立的图案，不要画衣服、商品、模特或任何场景：${motif}。` +
+  // A picture with text stays drawn for now; the exact words are spelled out for the model.
+  const prompt = `只画一个独立的图案，不要画衣服、商品、模特或任何场景：${motif}。` + (words ? `图案中的文字必须是“${words}”，一字不差。` : "") +
     (colors.length ? `配色：${colors.join("、")}。` : "") + (recipe ? `风格：${recipe.recipe}` : style ? `风格：${style}。` : "") +
     look + DESIGN_QUALITY_LINE +
     `图案完整居中、四周留白，背景是纯${light ? "黑" : "白"}色，背景上没有投影、边框或任何场景。`;
