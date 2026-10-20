@@ -1,0 +1,15 @@
+{
+  "evidence": "User supplied systemctl show and progress.log terminal screenshot 2026-10-20",
+  "unit": "ido-creation-review6-images-0f3440f5c7b5",
+  "systemd": {"Result": "success", "ExecMainStatus": 0, "ActiveState": "inactive", "SubState": "dead"},
+  "status": "creation-review6-images-built-not-deployed",
+  "sourceCommit": "0f3440f5c7b509fedbe1a8ad6b26cdea4712d14c",
+  "apiImage": "sha256:ccc46d72ebacf0873a21abe622c8558eb0c95b5506cdd06a0c9ca0cec85e0e69",
+  "apiParentImage": "sha256:1a30e2837b91c0b01c0bf72b2fc3fe28de1af22baa340a2c354b06325f164ece",
+  "agentImage": "sha256:68dfff9488708872e66fe300b2338ec19f7d8dc4d9fd70282ddd32ee3cddf021",
+  "agentParentImage": "sha256:783b26992b22feae7db5c073aa3969c65888fca584924ff70bdf7fcfb725cef7",
+  "runtime": {"directory": "/srv/ido-mobile-candidate-v1/creation-review5-20261019-v1", "manifestSha256": "0605e773228b942e32895596789a0410f4121fe518fa060750cc83fb13ad3ffa", "templateSha256": "a908f5d58c1cfefd989bd62951b5a481c05fe2bd9e8d1d8a6ca9bb25fbdb810a", "verifiedFiles": 100},
+  "apiProof": {"status": "review6-api-source-verified", "sourceCommit": "0f3440f5c7b509fedbe1a8ad6b26cdea4712d14c", "contract": "commerce-checkout-v2", "bootstrap": {"database": false, "externalNetwork": false, "gracefulShutdown": true, "httpStartup": true, "moduleGraph": true, "payment": false, "profile": "isolated-development"}, "serverFiles": 578, "changedServerFiles": 7, "addedServerFiles": 1, "schemaHead": "0138_designer_order_intents", "manufacturingBoundary": true, "designZones": true, "storePhotos": true, "artworkStyleByProcess": true, "darkMotifOnWhite": true, "aiWorkerNotGating": true, "passCausesLogged": true, "designerPosition": true, "designerSizeLimits": true, "unlicensedCharactersDeclined": true, "modelCards": true, "smsAlertsEnabled": false, "agentImageValidation": "disabled", "schemaChanges": 0, "databaseWrites": 0, "paymentCalled": false},
+  "agentProof": {"status": "creation-review6-agent-source-verified", "sourceCommit": "0f3440f5c7b509fedbe1a8ad6b26cdea4712d14c", "files": 2, "modulesLoaded": true, "darkSubjectNotCut": true, "motifRedrawnOnce": true, "standardLabel": true, "distinctThreads": true, "compositionOffLoop": true, "fastThreads": true, "interruptedTasksFailed": true, "lightCentredLabel": true, "reviewBeforeRender": true, "cardThumbnails": true, "paidCalls": 0, "databaseWrites": 0},
+  "imagesBuilt": 2, "servicesChanged": false, "databaseWrites": 0, "mobileBuilds": 0, "paidCalls": 0
+}
