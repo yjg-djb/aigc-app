@@ -21,6 +21,12 @@
 
 诊断命令经Bash语法检查、内层Python编译及独立只读审查通过。它只读取维护文件，不执行其中代码。
 
+## 固定候选产物
+
+工具提交 `39b09227d344c52cfb43e08d7da7980337dfce3c`；候选位于 [交付目录说明](../../deliverables/creation-review11-release-20261021-retention-repair-v1/README.md)。`maintenance.py` 共127444字节，SHA-256 `c13bd118a90cdd809a5b602c22899931608e474d454fe6776004237b5185b8c2`；公开manifest SHA-256 `019b0c6606d97658092c28579630da105a96baff9db5e4352b86ff12668d3ad8`。
+
+已执行真实Git输入导出及第二次相同输出核验，独立解封确认其余22份内部文件逐字节保持，外层及全部内部Python编译通过；没有执行候选代码。这些仅是本地产物证据。
+
 ## 当前下一步
 
 用户在服务器执行 [文件摘要及隔离环境诊断](../../deliverables/creation-review11-release-20261021-diagnostics-v1/02确认维护文件和文件系统限制.txt)。该命令创建并回收一次性systemd诊断unit，使用与清理服务相同的关键文件系统保护；只读取原维护文件摘要及 `/run`、私有目录的只读标志，不运行维护脚本、不创建临时配置、不调用Docker或数据库。会有临时unit元数据，因此不称整个宿主完全只读。
