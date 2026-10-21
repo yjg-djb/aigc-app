@@ -105,6 +105,6 @@ export function styleRecipe(style: DesignStyle, process: string): DesignStyle | 
 }
 
 /** Design quality every artwork is asked for, after the user's own requirements. */
-export const DESIGN_QUALITY_LINE = "在满足以上要求的前提下：一个清晰的视觉焦点，主体造型概括、有辨识度，元素精炼不堆砌，配色协调克制，" +
-  "线条与色块干净利落，比例和留白讲究，呈现专业设计师作品的完成度。";
-export const DESIGN_QUALITY_NEGATIVE = "剪贴画，廉价素材感，元素杂乱堆砌，彩虹渐变，塑料质感高光，模糊，低分辨率";
+export const DESIGN_QUALITY_LINE = "在遵守工艺限制并满足以上要求的前提下，优先保留用户指定的复杂细节、多彩、重复元素和多焦点，" +
+  "不因通用审美而删减或简化。仅在用户未指定之处安排视觉秩序、元素层次、配色关系和留白；线条与色块清晰，呈现专业设计师作品的完成度。";
+export const DESIGN_QUALITY_NEGATIVE = "剪贴画，廉价素材感，元素杂乱堆砌，塑料质感高光，模糊，低分辨率";

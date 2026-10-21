@@ -25,7 +25,12 @@ def require_review_evidence(
             raise ValueError("visual review boolean evidence is missing or invalid")
     for key in ("score", "aesthetic_coherence", *scores):
         value = raw.get(key)
-        if type(value) not in (int, float) or not isfinite(value) or not 0 <= value <= 1:
+        if (
+            isinstance(value, bool)
+            or not isinstance(value, (int, float))
+            or not isfinite(value)
+            or not 0 <= value <= 1
+        ):
             raise ValueError("visual review score evidence is missing or invalid")
     for key in ("missing_requirements", "violations"):
         value = raw.get(key)

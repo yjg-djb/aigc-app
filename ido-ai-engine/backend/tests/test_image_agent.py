@@ -478,13 +478,26 @@ async def test_image_agent_auto_refines_once_after_visual_critic_failure() -> No
 
 
 @pytest.mark.asyncio
-async def test_image_agent_keeps_specialist_creative_score_as_advice() -> None:
+async def test_image_agent_keeps_specialist_creative_score_as_advice(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     brief = await _creative_brief(
         "为指定手机型号设计一个深灰色极简保护壳，不要文字",
         "手机壳",
     )
-    gateway = build_image_gateway()
+    images = FakeImageProvider()
+    gateway = ModelGateway(
+        {images.provider_id: images}, {ModelCapability.IMAGE: images.provider_id}
+    )
     vision = LowCreativeScoreVisionProvider()
+    vision_calls: list[ModelRequest] = []
+    original_generate = vision.generate
+
+    async def count_review(request: ModelRequest) -> ModelResponse:
+        vision_calls.append(request)
+        return await original_generate(request)
+
+    monkeypatch.setattr(vision, "generate", count_review)
     gateway.register(vision)
     gateway.route(ModelCapability.VISION, vision.provider_id)
 
@@ -506,7 +519,9 @@ async def test_image_agent_keeps_specialist_creative_score_as_advice() -> None:
     assert brief.category_capability.professional_contract.review.min_creative_score == 0.90
     assert output.visual_review.passed is True
     assert output.visual_review.score == pytest.approx(0.84)
-    assert any("Optional polish" in value for value in output.visual_review.recommendations)
+    assert output.visual_review.recommendations == []
+    assert output.auto_refine_count == 0
+    assert len(images.requests) == len(vision_calls) == 1
 
 
 class OptimisticButLiteralVisionProvider(ModelProvider):

@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
 from app.agents.base import BaseAgent
 from app.agents.context import AgentContext
+from app.agents.design_quality_review import design_quality_context
 from app.agents.image_composition import ComposedDesign, compose_design, render_design
 from app.agents.image_refinement import (
     original_references,
@@ -51,7 +52,7 @@ if TYPE_CHECKING:
 
     from app.composition import FontSource
     from app.image_generation.capture import CapturedImage, ImageAssetCapture
-    from app.schemas.composition import CompositionInput
+    from app.schemas.composition import CompositionInput, CompositionReceipt
 
 IMAGE_AGENT_NAME = "image_agent"
 
@@ -140,12 +141,12 @@ def _composition_review_policy(composition: CompositionInput) -> dict[str, Any]:
             "This image is the store's own product photo with ONE design placed inside a measured "
             f"zone ({zone.option}, {composition.process}). A standalone motif inside that zone is "
             "exactly the requested form: never report it as an isolated badge, a missing all-over "
-            "design or a missing product-native mechanism. Garment, colour, material, fit, "
+            "design or a missing product-native mechanism. Product, colour, material, fit, "
             "construction, placement and physical size are fixed by the store photo and the zone; "
             "report them only if visibly broken. Judge the motif itself: its subject, number of "
             "elements, palette and detail against must_have, within what the process can show "
             "(embroidery is simplified stitched colour areas with few thread colours; a print can "
-            "show fine detail). Fabric texture and light over the motif come from a realism pass "
+            "show fine detail). Surface texture and light over the motif come from a realism pass "
             "and are not violations."
         ),
     }
@@ -229,6 +230,7 @@ class ImageAgent(BaseAgent):
         context: AgentContext,
         generation_variant: str = "initial",
         asset_index: int = 0,
+        composition_receipt: CompositionReceipt | None = None,
     ) -> VisualDesignReview:
         if image is None:
             return VisualDesignReview(
@@ -266,17 +268,9 @@ class ImageAgent(BaseAgent):
             if capability and capability.professional_contract
             else None
         )
-        min_creative_score = max(
-            0.0,
-            category_review.min_creative_score if category_review else 0.0,
-        )
         min_intent_score = max(
             self._min_intent_score,
             category_review.min_user_intent_score if category_review else 0.0,
-        )
-        min_aesthetic_score = max(
-            self._min_aesthetic_score,
-            category_review.min_aesthetic_score if category_review else 0.0,
         )
         identity_locks = (
             [
@@ -335,6 +329,7 @@ class ImageAgent(BaseAgent):
                 "creative_design_source" if composition is None else "placed_design_on_store_photo"
             ),
             "review_decision_policy": REVIEW_DECISION_POLICY,
+            "quality_context": design_quality_context(brief, composition, composition_receipt),
             "stage_policy": (
                 "Review this design source image. Category presentation_preferences and "
                 "professional_contract.presentation describe later presentation outputs, not "
@@ -515,16 +510,6 @@ class ImageAgent(BaseAgent):
                 and not violations
             )
             recommendations = [str(value) for value in raw.get("recommendations", [])]
-            if raw_score < min_creative_score or aesthetic < min_aesthetic_score:
-                recommendations.append(
-                    "Optional polish: improve overall visual coherence without changing "
-                    "the product or any explicit user requirement."
-                )
-            if inventive and novelty_coherence < 0.80:
-                recommendations.append(
-                    "Optional polish: simplify competing creative ideas while keeping "
-                    "every required mechanism and interaction."
-                )
             return VisualDesignReview(
                 reviewed=reviewed,
                 passed=passed,
@@ -808,6 +793,7 @@ class ImageAgent(BaseAgent):
                 context=context,
                 generation_variant=variant,
                 asset_index=call,
+                composition_receipt=composed.receipt if composed is not None else None,
             )
             quality = await self._quality.execute(
                 QualityEvaluationInput([asset], agent_input.design_brief, asset_prompts[index]),

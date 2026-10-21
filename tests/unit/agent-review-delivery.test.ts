@@ -79,3 +79,51 @@ describe("a placed design accepted with deviations reaches the user and can be c
     expect(() => captureReviewedDesignSource(unplaced.submission, unplaced.task, unplaced.receipt)).toThrow();
   });
 });
+
+// Synthetic review payloads: exercise the actual API import/confirmation paths without a model.
+describe("quality advice preserves delivery and byte verification", () => {
+  const advice = {
+    score: 0.3,
+    aesthetic_coherence: 0.2,
+    strengths: ["[配色] 保留了用户要求的彩虹颜色"],
+    recommendations: [
+      "[构图] 可微调区域内留白，保持原尺寸和位置",
+      "[焦点] 保留重复主体，只调整非必要装饰",
+      "[配色] 保留全部指定颜色",
+      "[细节密度] 保留用户要求的繁复风格",
+      "[产品适配] 文字 text 与字母保持原样，仅优化对比",
+    ],
+    rationale: "质量建议不表示生产打样通过。\n[delivery_policy_audit: raw_model_passed=false]",
+  };
+
+  it.each([true, false])("imports and confirms faithful bytes with advisory scores (passed=%s)", async passed => {
+    const withAdvice = deviating(advice);
+    const review = passed
+      ? { quality: withAdvice.quality, visual_review: { ...withAdvice.visual_review, passed: true, missing_requirements: [] } }
+      : withAdvice;
+    const h = setup(review);
+    expect((await h.port.read(h.submission, h.task, new AbortController().signal)).bytes).toEqual(h.bytes);
+    expect(captureReviewedDesignSource(h.submission, h.task, h.receipt)).toMatchObject({ assetSha256: h.receipt.sha256 });
+  });
+
+  it.each([
+    { product_structure_valid: false },
+    { manufacturing_plausible: false },
+    { reviewed: false },
+    { user_intent_score: 0.4 },
+    { missing_requirements: ["文字应为 PP，实际为 QQ"] },
+    { violations: ["lettering was reordered"] },
+  ])("keeps a hard blocker despite positive quality advice: %j", async blocker => {
+    const h = setup(deviating({ ...advice, score: 1, aesthetic_coherence: 1, ...blocker }));
+    await expect(h.port.read(h.submission, h.task, new AbortController().signal)).rejects.toThrow();
+    expect(() => captureReviewedDesignSource(h.submission, h.task, h.receipt)).toThrow();
+  });
+
+  it.each(["content_sha256", "reference_sha256"])("still rejects a changed %s with quality advice", async digestField => {
+    const h = setup(deviating(advice));
+    const output = (h.task.result as { image_agent: { asset_reviews: Record<string, unknown>[] } }).image_agent;
+    output.asset_reviews[0]![digestField] = "0".repeat(64);
+    await expect(h.port.read(h.submission, h.task, new AbortController().signal)).rejects.toThrow();
+    expect(() => captureReviewedDesignSource(h.submission, h.task, h.receipt)).toThrow();
+  });
+});
