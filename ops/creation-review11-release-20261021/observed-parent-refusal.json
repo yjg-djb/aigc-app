@@ -1,0 +1,46 @@
+{
+  "format": "ido-review11-observed-parent-refusal-v1",
+  "evidence": {
+    "source": "user-executed v2 read-only parent-baseline command shown in a user-supplied terminal screenshot; manually transcribed and visually checked",
+    "screenshotFile": "codex-clipboard-9ca1a8e0-a22e-4963-8be3-5b4e99a12a1b.png",
+    "screenshotSha256": "eeeaa670e152701ac1a4e3f3c7d32d7e8b10d0061ca0d56747e0e0c4fc6950b6",
+    "hostPrompt": "ido-staging-app-01",
+    "userPrompt": "ecs-user",
+    "observationTimeAvailable": false,
+    "assistantRemoteExecution": false,
+    "privateFilesRead": false,
+    "remoteStateIndependentlyVerified": false
+  },
+  "artifact": {
+    "sourceCommit": "631f201c90eafcd9560931a756e0b5f4a7f4556c",
+    "deliveryDirectory": "deliverables/creation-review11-release-20261021-preflight-v2",
+    "filename": "creation-review11-host-baseline-v2.py",
+    "bytes": 33459,
+    "sha256": "869794f72ed545e39810392cbaefaebd99dbfde748bc82e1d5a408c3b56d0385",
+    "remotePathShown": "/home/ecs-user/display-repair-20260923-v1/creation-review11-host-baseline-v2.py",
+    "provenance": "The local public preparation-handoff.json identifies the v2 source commit, filename, byte count, and digest; the screenshot wrapper uses the same byte count and digest."
+  },
+  "status": "creation-review11-parent-baseline-refused",
+  "code": "REVIEW11_COMMAND_FAILED",
+  "rolloutReady": false,
+  "servicesChanged": false,
+  "databaseWrites": 0,
+  "paidCalls": 0,
+  "mobileBuilds": 0,
+  "uploadIntegrityInference": {
+    "passed": true,
+    "classification": "inference from the displayed wrapper reaching the sealed script's main routine, separate from the observed JSON fields",
+    "basis": "The displayed wrapper refuses missing, unsafe, changed, size-mismatched, or digest-mismatched uploads before executing the same in-memory bytes. Its output is the sealed parent-baseline refusal JSON rather than an upload-check error.",
+    "remoteFileIndependentlyRead": false
+  },
+  "observationLimits": {
+    "failedCommandIdentified": false,
+    "failureStageIdentified": false,
+    "completeImageProofsEstablishedByThisReceipt": false,
+    "completeRuntimeBaselineEstablishedByThisReceipt": false,
+    "round11DeploymentVerified": false,
+    "priorManualRetentionAcceptance": "The independent successful single manual run remains recorded in observed-retention-acceptance.json; this generic parent-baseline refusal does not invalidate or rerun that acceptance.",
+    "scope": "The v2 probe reached execution and reported a generic command failure. The screenshot does not identify which subprocess or stage failed and does not establish a complete parent baseline."
+  },
+  "nextDiagnosticNeed": "Add bounded public stage information to identify the failed read-only command. This receipt alone provides no reason to rerun pruning or re-upload the already integrity-checked artifact."
+}
