@@ -1,0 +1,20 @@
+{
+  "format": "ido-retention-tmpdir-install-commands-v1",
+  "sourceCommit": "c0cda8683417b22937db5cb34b08ddb7ff057d97",
+  "sourcePath": "ops/creation-review11-release-20261021/install-retention-tmpdir-repair.py",
+  "sourceSha256": "15ed8ce64fe37e78130be9eacab315f6d3d727ef5a5be8166025f59f3aa39e2d",
+  "commands": {
+    "01备份并安装维护修复.txt": {
+      "sha256": "81a3a999936a2eff4559c0ec503b723cadafd9380f497f2141ce937c7812cb09",
+      "bytes": 7852
+    },
+    "02仅恢复原维护文件.txt": {
+      "sha256": "4109f0d05ac33a6c747be7e301c2b1649bbc15deacd3bcf5ea9abc137776f3ae",
+      "bytes": 7860
+    }
+  },
+  "installed": false,
+  "serverCommandsExecuted": false,
+  "cleanupTriggered": false,
+  "rolloutReady": false
+}
