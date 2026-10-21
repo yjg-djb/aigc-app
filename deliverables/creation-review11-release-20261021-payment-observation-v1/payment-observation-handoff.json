@@ -1,0 +1,43 @@
+{
+  "automaticReleaseAuthorized": false,
+  "baseActivityCountsRechecked": false,
+  "baseCollector": {
+    "bytes": 75683,
+    "serverPath": "/home/ecs-user/creation-review11-database-observation-v2.py",
+    "sha256": "09e65ccf5da0494da6fd800d0734ffefda665594ce2ccb4827eabd8c1739062c"
+  },
+  "businessSourceCommit": "631f201c90eafcd9560931a756e0b5f4a7f4556c",
+  "command": {
+    "bytes": 3333,
+    "path": "01只读核对待支付记录.txt",
+    "sha256": "eea1025f719dba7e5a3711bfe7d414a10c1022698ad1e9f846850d587c3fb522"
+  },
+  "databaseWrites": 0,
+  "formalPreflightPassed": false,
+  "format": "ido-review11-payment-observation-handoff-v1",
+  "imagesBuilt": 0,
+  "localEvidence": {
+    "local-payment-expiry-postgres-validation.json": {
+      "sha256": "1a2c6e801de7152d7c7d26bbf1da5eb7c6d028f4d58621c67feccf9cc8d5ed0f"
+    },
+    "local-payment-expiry-wrapper-validation.json": {
+      "sha256": "212e6a0f51be2c3648b64b86db0836e59c2acfa4f71f6794324dde892704a0a3"
+    }
+  },
+  "paidCalls": 0,
+  "providerStatusVerified": false,
+  "query": {
+    "bytes": 656,
+    "sha256": "eafc25a7b096a4d3f753f97b6237f09e3f80d471aa7789f933836206ddeaba5b",
+    "sourcePath": "ops/creation-review11-release-20261021/payment-expiry.sql"
+  },
+  "rolloutReady": false,
+  "servicesChanged": false,
+  "toolCommit": "57c70f329221efcc7c28dc31dd2dff5ea8afc113",
+  "uploadRequired": false,
+  "wrapper": {
+    "bytes": 3240,
+    "sha256": "e24d24bf0362370ff7d80bfc00df72cbb39da8f3e3725a01b9f8d61840642daa",
+    "sourcePath": "ops/creation-review11-release-20261021/payment-expiry-observation.py"
+  }
+}

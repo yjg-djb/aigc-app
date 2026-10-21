@@ -1,0 +1,16 @@
+{
+  "bashSyntaxOnly": true,
+  "bashSyntaxPassed": true,
+  "cachedImage": "sha256:6ab976fc578362a3ef82eb2001dfc734687986f9ba58c180b35860b01cfa2b7c",
+  "commandBodyExactlyEqualsCommittedWrapper": true,
+  "commandExecuted": false,
+  "commandSha256": "eea1025f719dba7e5a3711bfe7d414a10c1022698ad1e9f846850d587c3fb522",
+  "committedSourceBytesVerified": true,
+  "format": "ido-review11-payment-observation-local-delivery-validation-v1",
+  "network": "none",
+  "pull": "never",
+  "pythonAstParsed": true,
+  "rolloutReady": false,
+  "serverConnected": false,
+  "toolCommit": "57c70f329221efcc7c28dc31dd2dff5ea8afc113"
+}

@@ -275,3 +275,10 @@ imagesBuilt=2、servicesChanged=false、databaseWrites=0、paidCalls=0、mobileB
 19个衍生、27个预览/快照及17个导出测试通过；独立审查及Ruff通过。最终四份导出产物重复生成逐字节一致，Bash只做语法检查。封装脚本在本地历史私有runtime镜像上完成103输入内存预览，候选包含100清单成员加根manifest；原观看历史开关及启动源契约保留，公开脱敏报告位于交付目录。没有将私有runtime字节或候选runtime打包。
 
 本次尚无线上preview结果，未切换服务。预览明确读取运行配置但不解密凭据、不输出原文、不写候选文件；只证明manifest-listed-files范围衍生，不能称为正式preflight或全运行目录实时验收。`switch-readiness-audit.md`区分已确认代码事实与待实现要求：第11轮禁止重装观看历史表和切换时立即prune；关闭edge不足以停止后台writer；备份和回退扫描必须衔接稳定写屏障，未知持久化读取面仍须关闭。
+
+
+## 待支付到期条件只读核对命令已准备
+
+数据库v2成功回执已保存；仅pendingPayments=2不能单独判断是否阻塞切换。本次工具从固定v2定义复用身份、文件/数据库绑定、账本、四表catalog及单次只读事务，在内存将活动查询换为旧R10到期筛选的两个计数；不改上传文件或服务、不触发取消/查单、不把匹配数当作渠道状态证明。原26项状态本次不复查，正式预检和rolloutReady仍为false。
+
+来源与边界见payment-expiry-notes.md；10项包装器和10项实际PostgreSQL16.15合成测试通过。明文Bash命令见[待支付核对交付](../../deliverables/creation-review11-release-20261021-payment-observation-v1/README.md)，无需新增上传。执行前核验原v2的75683字节/SHA，最终命令已通过Python AST及Bash纯语法检查；尚无该命令的服务器结果。
