@@ -1,0 +1,26 @@
+# 先上传 creation-review11-host-baseline-v2.py 到云终端家目录，再整段执行；只读、不发布。
+sudo -n /usr/bin/python3 -I -B - "$HOME/creation-review11-host-baseline-v2.py" <<'IDO_REVIEW11_BASELINE'
+import hashlib,os,stat,sys
+try:
+    fd=os.open(sys.argv[1],os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK|os.O_CLOEXEC)
+except FileNotFoundError:
+    raise SystemExit('REVIEW11_UPLOADED_FILE_MISSING') from None
+except OSError:
+    raise SystemExit('REVIEW11_UPLOADED_FILE_UNSAFE') from None
+try:
+    with os.fdopen(fd,'rb') as stream:
+        before=os.fstat(stream.fileno())
+        if not stat.S_ISREG(before.st_mode) or before.st_nlink!=1:
+            raise SystemExit('REVIEW11_UPLOADED_FILE_UNSAFE')
+        if before.st_size!=33459:
+            raise SystemExit('REVIEW11_UPLOADED_FILE_SIZE_MISMATCH')
+        raw=stream.read(33460)
+        identity=lambda m:(m.st_dev,m.st_ino,m.st_mode,m.st_uid,m.st_gid,m.st_nlink,m.st_size,m.st_mtime_ns,m.st_ctime_ns)
+        if identity(before)!=identity(os.fstat(stream.fileno())) or identity(before)!=identity(os.stat(sys.argv[1],follow_symlinks=False)):
+            raise SystemExit('REVIEW11_UPLOADED_FILE_CHANGED')
+except OSError:
+    raise SystemExit('REVIEW11_UPLOADED_FILE_UNSAFE') from None
+if hashlib.sha256(raw).hexdigest()!='869794f72ed545e39810392cbaefaebd99dbfde748bc82e1d5a408c3b56d0385':
+    raise SystemExit('REVIEW11_UPLOADED_FILE_MISMATCH')
+exec(compile(raw,'sealed-review11-readonly','exec'),{'__name__':'__main__'})
+IDO_REVIEW11_BASELINE

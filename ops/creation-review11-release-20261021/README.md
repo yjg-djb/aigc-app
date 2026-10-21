@@ -158,3 +158,11 @@ v2输出格式为 `ido-review11-parent-baseline-v2`，把源码与运行基线�
 v1历史本地验证：来源清单10项测试通过；Linux缓存镜像中的宿主核验与引擎父文件核验34项测试通过；7份Python源码通过Ruff检查和格式检查。Linux测试使用 `ido-engine-test-tools:local`、`--pull=never --network none --read-only`、源码只读挂载及临时测试目录，不拉取或构建镜像。Windows缺少创建符号链接权限，相关拒绝测试在Linux执行并通过，未弱化测试。
 
 这44项是v1历史测试结果，只证明当时工具对离线夹具的行为，不能计作v2新增检查已经通过。v2的最终工具提交和验证结果须随本批交付单独记录。真实父引擎镜像不在本地缓存，实际镜像证明和本轮宿主状态必须由服务器返回结果，不能用测试镜像或本地历史副本替代。
+
+## v2修复后基线交付完成
+
+工具来源提交`631f201c90eafcd9560931a756e0b5f4a7f4556c`；[交付说明](../../deliverables/creation-review11-release-20261021-preflight-v2/README.md)。新增维护内容核验、当前boot和当前服务进程的日志关联、结束时unit/timer复核，以及上传文件短命令。缺少当前维护执行证据报告partial，不重复启动清理，`rolloutReady=false`。
+
+本批`test_readiness.py`共40项Linux离线测试全部通过，无skip；修改的3份Python文件通过Ruff检查及格式检查。使用已有缓存镜像、禁拉取/网络、根文件系统和源码只读、临时合成目录；全部服务命令由替身截获，没有真实服务器或数据库操作。独立审查通过。
+
+根代理从上述完整提交实际导出v2，并验证重复导出逐字节一致、v1全部父pins除candidateCommit外保持、封装EXPECTED与expected-parent.json一致、各文件摘要及命令内层Python编译；Bash语法检查通过。源清单来自Git提交，不读取工作区支付WIP。上传脚本SHA-256：`869794f72ed545e39810392cbaefaebd99dbfde748bc82e1d5a408c3b56d0385`。这些是本地工具和产物验证，当前服务器完整基线结果仍待用户执行后回传，不能填造线上confirmed回执。
