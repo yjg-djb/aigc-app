@@ -1,0 +1,24 @@
+{
+  "format": "ido-review11-local-process-combined-sql-v1",
+  "passed": true,
+  "checksRun": 1,
+  "combinedSql": {
+    "bytes": 26356,
+    "sha256": "864d2aa3220b42468c13e40be100fe2768897c8a1f3cc0bab8317bec36205724"
+  },
+  "postgresVersion": "16.15 (Debian 16.15-1.pgdg13+2)",
+  "postgresImage": "sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94",
+  "activityKeysVerified": 32,
+  "fixedLedgerEntriesMatched": 127,
+  "fourCatalogTablesMatched": true,
+  "sixProjectionTablesValidated": true,
+  "readOnly": true,
+  "repeatableRead": true,
+  "productionIdentityCorrectlyRejected": true,
+  "outputBytes": 28529,
+  "syntheticEmptyTablesOnly": true,
+  "serverAccessed": false,
+  "businessDataRead": false,
+  "rolloutReady": false,
+  "temporaryContainerRemoved": true
+}

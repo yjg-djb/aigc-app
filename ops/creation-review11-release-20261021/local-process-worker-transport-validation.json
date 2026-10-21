@@ -1,0 +1,79 @@
+{
+  "format": "ido-review11-local-process-worker-transport-validation-v1",
+  "status": "passed",
+  "tests": {
+    "passed": 15,
+    "failed": 0,
+    "skipped": 0,
+    "seconds": 0.087
+  },
+  "files": {
+    "process-worker-transport.py": {
+      "bytes": 18583,
+      "sha256": "620b10cbfad01f4a99cff313799d986320e1966cdcc559bf12dee9958dec6ee4"
+    },
+    "test_process_worker_transport.py": {
+      "bytes": 14908,
+      "sha256": "95f16e6502a615f3101dfef01258140ac8212de3fd394c3c161cea6f0e652e2f"
+    }
+  },
+  "environment": {
+    "image": "ido-engine-test-tools:local",
+    "imageId": "sha256:6ab976fc578362a3ef82eb2001dfc734687986f9ba58c180b35860b01cfa2b7c",
+    "python": "3.12.14",
+    "ruff": "0.17.1",
+    "network": "none",
+    "rootFilesystem": "read-only",
+    "logDriver": "none",
+    "temporaryFilesystem": "/tmp tmpfs mode 0700 size 64m",
+    "mounts": [
+      "ops public source -> /tests:ro",
+      "ops public source -> /proof/process-components:ro"
+    ]
+  },
+  "testCommandInContainer": "python -I -B /tests/test_process_worker_transport.py",
+  "ruff": {
+    "format": "passed",
+    "check": "passed",
+    "target": "py310",
+    "select": [
+      "E",
+      "F",
+      "I",
+      "UP",
+      "B"
+    ],
+    "lineLength": 100
+  },
+  "fixtures": {
+    "dockerControl": "fully synthetic; no actual Docker create/start/inspect/rm from tested transport",
+    "workerAnswers": "synthetic fixed-shape reports, not execution of business images",
+    "sourceBundle": "synthetic sealed byte mappings with the actual bounded aggregator source",
+    "boundedPipe": "actual local Python child processes inside the disposable test container; all reaped"
+  },
+  "coverage": [
+    "fixed image/isolation argv and three-stage held-snapshot flow",
+    "all worker create commands disable logging; inspect binds LogConfig.Type none before private input",
+    "unknown create result or wrong label refuses without retry/start/remove",
+    "confirmed owned-container cleanup on success/failure; cleanup failure refuses",
+    "source scope/hash, immutable held source/pin copies, fixed bootstrap compile",
+    "snapshot digest, Node source/flags and exact final Python summary whitelist",
+    "input/output limits, timeout, nonzero child exit, stderr discard and process reaping",
+    "unchanged ns.run and before/after snapshot guard"
+  ],
+  "limits": {
+    "businessImagesExecuted": false,
+    "databaseAccessed": false,
+    "providerCalled": false,
+    "serverAccessed": false,
+    "imageBuilt": false,
+    "imagePulled": false,
+    "dependenciesInstalled": false,
+    "businessMaintenanceRun": false,
+    "fullDtoCompatibilityProved": false,
+    "referenceIntegrityProved": false,
+    "writerBarrierEstablished": false,
+    "formalPreflightPassed": false,
+    "rolloutReady": false
+  }
+}

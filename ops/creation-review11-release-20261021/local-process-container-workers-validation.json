@@ -1,0 +1,25 @@
+{
+  "format": "ido-review11-local-container-workers-v1",
+  "checkedAtUtc": "2026-10-21T09:26:08.085171+00:00",
+  "transport": {
+    "bytes": 18583,
+    "sha256": "620b10cbfad01f4a99cff313799d986320e1966cdcc559bf12dee9958dec6ee4"
+  },
+  "passed": true,
+  "actualContainerBootstraps": 3,
+  "temporaryContainersRemovedAndAbsenceConfirmed": true,
+  "containerLoggingDisabled": true,
+  "syntheticRows": 2,
+  "incompatibleRows": 1,
+  "unknownRows": 0,
+  "pythonImage": "sha256:6ab976fc578362a3ef82eb2001dfc734687986f9ba58c180b35860b01cfa2b7c",
+  "nodeImage": "sha256:a9f5f7c91a432850b2a8a7797adf5eadb6c733ceed61167806cee7ea7fbc29df",
+  "sourceFixtureReadOnly": true,
+  "localDockerTransportAdapter": true,
+  "productionHostAndImagesTested": false,
+  "serverAccessed": false,
+  "databaseAccessed": false,
+  "imagePulls": 0,
+  "network": "none",
+  "rolloutReady": false
+}

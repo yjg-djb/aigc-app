@@ -128,3 +128,11 @@ confirmed 展示来源由 `confirmed-design-display-repository.ts` 组装：brie
 - 文件/对象资产的读取、物理生产验证、第三方支付商结论以及进程内模型调用，均不由这份 JSON 合同审计证明。
 
 可据此直接实现有边界的注册表和 scanner，不必先发起无范围的新审查。运行回执的 `scanScopeComplete` 应同时要求实际 catalog/注册表绑定、完整枚举及旧解析器分类均得到结果，而不能仅引用本文件置为 true；它也不代表 writer 已停止。本轮支付 `pending=2 / matchesPriorExpiryFilter=2 / remaining=0` 只收窄付款阻断，不替代这些证明。
+
+## 2026-10-21 范围校正：新增工艺兼容检查不是全库完整性审计
+
+固定 A→S 的服务端差异只有 `design-zones.ts`、`design-styles.ts`；E→S 引擎差异限已审计的7份工艺/质量源码。共享DTO、持久化writer/repository、任务恢复与修订流程、DesignBrief和CompositionReceipt未变。此前列出的全部DTO及业务引用关系可作为更广完整性审计的边界说明，不再要求本次发布先重建一套全库完整性检查器。
+
+本次完整范围命名为 `review11-added-process-execution-contract-v1`：两条原始区域路径、四条可执行合成输入路径及job归属关联；所有保留行和状态均须枚举，未知或超限拒绝。以实际旧API解析器检查区域保留，以实际新旧Pydantic和旧渲染器检查合成输入。prompt/input双份一致性和job绑定属于执行输入识别所必需，继续保留。没有枚举约束的简报文字及输出receipt中的工艺词，不另外创造拒绝规则。
+
+`addedProcessRollbackCompatibleOnlyAtSnapshot` 仅在数据库身份/账本、所需表列键、完整枚举、来源核验及全部分类通过时成立；`fullDatabaseIntegrityAudited=false`、`writerBarrierEstablished=false`、`rolloutReady=false` 保持。此范围校正不放宽实际新工艺回退保护：正式停止写入后的快照、备份/恢复、回退前重查和未知阻断仍为必要步骤。

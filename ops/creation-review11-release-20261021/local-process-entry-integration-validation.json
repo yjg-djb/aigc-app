@@ -1,0 +1,215 @@
+{
+  "format": "ido-review11-process-entry-integration-local-v1",
+  "testedFiles": {
+    "test_process_entry_integration.py": {
+      "bytes": 9639,
+      "sha256": "dc7d2f6e5649653d9bff5d8a986021d6e097ab9a63bd0b162c2bd05428e414c7"
+    },
+    "process-observation-entry.py": {
+      "bytes": 3228,
+      "sha256": "a57d7a00347fd2a2e89f6f5df10316e092a36dd5b8f3c260771d98ed30b8929a"
+    },
+    "prepare-process-observation.py": {
+      "bytes": 7579,
+      "sha256": "fbd779d37e59d7f749cf862e50184b49d0783780d53564adba23e75bbd98f314"
+    },
+    "process-database-observation.py": {
+      "bytes": 11822,
+      "sha256": "8831bf827ec47c28479dceb0c9b83c8e30afcfcf9ff5dc37d7823e8e1a71a149"
+    },
+    "process-worker-transport.py": {
+      "bytes": 18583,
+      "sha256": "620b10cbfad01f4a99cff313799d986320e1966cdcc559bf12dee9958dec6ee4"
+    }
+  },
+  "fixedGitPublicBlobs": {
+    "536b0369d4d9a547fa07b6100682136fcbbfd153/deliverables/creation-review11-release-20261021-database-observation-v2/creation-review11-database-observation-v2.py": {
+      "bytes": 75683,
+      "sha256": "09e65ccf5da0494da6fd800d0734ffefda665594ce2ccb4827eabd8c1739062c"
+    },
+    "631f201c90eafcd9560931a756e0b5f4a7f4556c/ido-ai-engine/backend/app/composition/render.py": {
+      "bytes": 29757,
+      "sha256": "a971fdc64e06d3ac0f05f0ffacc722059d17f0c1e462042017c492cf6299e5e2"
+    },
+    "631f201c90eafcd9560931a756e0b5f4a7f4556c/ido-ai-engine/backend/app/composition/zones.py": {
+      "bytes": 4789,
+      "sha256": "6bc74994cb0b88b0c820e0ef89663dba68241efe3f642efad5b72e948ebfc1ab"
+    },
+    "631f201c90eafcd9560931a756e0b5f4a7f4556c/ido-ai-engine/backend/app/schemas/composition.py": {
+      "bytes": 5785,
+      "sha256": "a0d436df75969fa2dd3a037c1ebabc755c17ca0d2244def4dd505f3b9fbb19a9"
+    },
+    "72f56d825eb9724bd47c2dcf6f92e37c156c98a2/ido-ai-engine/backend/app/composition/render.py": {
+      "bytes": 24131,
+      "sha256": "1fd38fa39d877cd863e49d16e074624e2d6124b11f3c6aa6e96e17d7cd2b6515"
+    },
+    "72f56d825eb9724bd47c2dcf6f92e37c156c98a2/ido-ai-engine/backend/app/composition/zones.py": {
+      "bytes": 3672,
+      "sha256": "c8e293f88b5a667bd64d69b1072c4e593ad9010c20c332f15993e99d37ac0648"
+    },
+    "72f56d825eb9724bd47c2dcf6f92e37c156c98a2/ido-ai-engine/backend/app/schemas/composition.py": {
+      "bytes": 5570,
+      "sha256": "a5196200794284eafd724b10aabaa33ac8e6e6b2465f69cdfa2da42885ab1e7d"
+    },
+    "85e36d1808d62fa237be3b9f0789edabe7748bf1/ops/creation-review11-release-20261021/compatibility-composition-paths.py": {
+      "bytes": 10014,
+      "sha256": "5f1dd927b13afa290b03988eb51e8332cda3467916fed0927f234e87f0f8ad1a"
+    },
+    "85e36d1808d62fa237be3b9f0789edabe7748bf1/ops/creation-review11-release-20261021/compatibility-process-scan.py": {
+      "bytes": 8199,
+      "sha256": "d6ce244f472a7e3f3221b6446642dbabf88cad846a571bf8a15a0ed3c314a4da"
+    },
+    "85e36d1808d62fa237be3b9f0789edabe7748bf1/ops/creation-review11-release-20261021/compatibility-zone-paths.py": {
+      "bytes": 9347,
+      "sha256": "8e76a960b894e6d1af94cdf9752b5ab5ecd909e1fe0c54661f9ebde90b71275f"
+    },
+    "85e36d1808d62fa237be3b9f0789edabe7748bf1/ops/creation-review11-release-20261021/release-database-gates.py": {
+      "bytes": 7931,
+      "sha256": "8e995aadff3d3637a2466a39fcead7fd5e6f752835e81703d33c5c72c5fcec22"
+    },
+    "85e36d1808d62fa237be3b9f0789edabe7748bf1/ops/creation-review11-release-20261021/rollback-composition-compatibility.py": {
+      "bytes": 4164,
+      "sha256": "26b7d6e4e14c6dc6036ebe01cc190d07fb5d1c71fb0159b44602dfc0ff29081b"
+    },
+    "85e36d1808d62fa237be3b9f0789edabe7748bf1/ops/creation-review11-release-20261021/rollback-zone-compatibility.mjs": {
+      "bytes": 7988,
+      "sha256": "6860e7e1a98883f7f13eb5c527434466e51b0f4f2acfcc950b216f14fe58fe07"
+    }
+  },
+  "workerSourcePins": {
+    "/proof/process-scan-worker.py": {
+      "bytes": 13210,
+      "sha256": "640d215b2437ddd534de3946f198f5307046e9d04837ed75cba3d0b75d61faaf"
+    },
+    "/proof/process-zone-worker.mjs": {
+      "bytes": 5745,
+      "sha256": "963fbf81e85ed9409e728d5894343a6b40c33d24e54fa83107ad8fa71800d091"
+    },
+    "/proof/rollback-zone-compatibility.mjs": {
+      "bytes": 7988,
+      "sha256": "6860e7e1a98883f7f13eb5c527434466e51b0f4f2acfcc950b216f14fe58fe07"
+    },
+    "/proof/process-components/compatibility-zone-paths.py": {
+      "bytes": 9347,
+      "sha256": "8e76a960b894e6d1af94cdf9752b5ab5ecd909e1fe0c54661f9ebde90b71275f"
+    },
+    "/proof/process-components/compatibility-composition-paths.py": {
+      "bytes": 10014,
+      "sha256": "5f1dd927b13afa290b03988eb51e8332cda3467916fed0927f234e87f0f8ad1a"
+    },
+    "/proof/process-components/compatibility-process-scan.py": {
+      "bytes": 8199,
+      "sha256": "d6ce244f472a7e3f3221b6446642dbabf88cad846a571bf8a15a0ed3c314a4da"
+    },
+    "/proof/process-components/rollback-composition-compatibility.py": {
+      "bytes": 4164,
+      "sha256": "26b7d6e4e14c6dc6036ebe01cc190d07fb5d1c71fb0159b44602dfc0ff29081b"
+    },
+    "/proof/composition-fixtures/72f56d825eb9724bd47c2dcf6f92e37c156c98a2/app/composition/zones.py": {
+      "bytes": 3672,
+      "sha256": "c8e293f88b5a667bd64d69b1072c4e593ad9010c20c332f15993e99d37ac0648"
+    },
+    "/proof/composition-fixtures/72f56d825eb9724bd47c2dcf6f92e37c156c98a2/app/composition/render.py": {
+      "bytes": 24131,
+      "sha256": "1fd38fa39d877cd863e49d16e074624e2d6124b11f3c6aa6e96e17d7cd2b6515"
+    },
+    "/proof/composition-fixtures/72f56d825eb9724bd47c2dcf6f92e37c156c98a2/app/schemas/composition.py": {
+      "bytes": 5570,
+      "sha256": "a5196200794284eafd724b10aabaa33ac8e6e6b2465f69cdfa2da42885ab1e7d"
+    },
+    "/proof/composition-fixtures/631f201c90eafcd9560931a756e0b5f4a7f4556c/app/composition/zones.py": {
+      "bytes": 4789,
+      "sha256": "6bc74994cb0b88b0c820e0ef89663dba68241efe3f642efad5b72e948ebfc1ab"
+    },
+    "/proof/composition-fixtures/631f201c90eafcd9560931a756e0b5f4a7f4556c/app/composition/render.py": {
+      "bytes": 29757,
+      "sha256": "a971fdc64e06d3ac0f05f0ffacc722059d17f0c1e462042017c492cf6299e5e2"
+    },
+    "/proof/composition-fixtures/631f201c90eafcd9560931a756e0b5f4a7f4556c/app/schemas/composition.py": {
+      "bytes": 5785,
+      "sha256": "a0d436df75969fa2dd3a037c1ebabc755c17ca0d2244def4dd505f3b9fbb19a9"
+    }
+  },
+  "validation": {
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "seconds": 0.33,
+    "command": "python -B -m unittest test_process_entry_integration -v",
+    "ruff": "python -B -m ruff check --no-cache --target-version py310 --select E,F,I,UP,B --line-length 100 test_process_entry_integration.py",
+    "formatCheck": "python -B -m ruff format --check --no-cache --target-version py310 --line-length 100 test_process_entry_integration.py",
+    "ruffPassed": true,
+    "formatPassed": true,
+    "testNames": [
+      "test_real_sealed_entry_collector_transport_success_with_fake_io",
+      "test_node_proof_failure_is_not_success_and_owned_containers_cleaned",
+      "test_cleanup_uncertainty_is_not_success"
+    ]
+  },
+  "integration": {
+    "actualModules": [
+      "prepare-process-observation.assemble/seal",
+      "sealed entry configure",
+      "fixed delivered v2/gates namespace",
+      "collector and projection validator",
+      "WorkerTransport source pin/invoke/receipt/cleanup orchestration"
+    ],
+    "packageMembers": 18,
+    "workerSourceMembers": 13,
+    "fixedGitBlobMembers": 13,
+    "fixedGitBlobBytes": 197030,
+    "toolCommitInTest": "1111111111111111111111111111111111111111",
+    "toolCommitMeaning": "synthetic test marker reads current owned tools only; fixed business/components/base remain Git-derived",
+    "combinedSqlBytes": 26356,
+    "combinedSqlSha256": "864d2aa3220b42468c13e40be100fe2768897c8a1f3cc0bab8317bec36205724",
+    "fakeSuccessPath": {
+      "databaseQueries": 1,
+      "databaseBindingInspects": 9,
+      "workerCreates": 3,
+      "workerInspects": 3,
+      "workerRemovals": 3,
+      "totalLowLevelCommands": 19,
+      "workerModes": [
+        "extract-zones",
+        "node",
+        "scan"
+      ],
+      "allCreatedWorkersRemovalConfirmed": true,
+      "network": "none",
+      "logDriver": "none"
+    },
+    "failurePaths": [
+      "old Node API module proof false refuses and removes both owned workers",
+      "cleanup result mismatch refuses rather than producing success"
+    ]
+  },
+  "execution": {
+    "cachedImage": "sha256:6ab976fc578362a3ef82eb2001dfc734687986f9ba58c180b35860b01cfa2b7c",
+    "pull": "never",
+    "network": "none",
+    "readOnlyRoot": true,
+    "repositoryMount": "read-only",
+    "publicFixtureMount": "read-only",
+    "capabilities": "ALL dropped",
+    "noNewPrivileges": true,
+    "privateTmpfs": true,
+    "entryMainExecuted": false,
+    "serverAccessed": false,
+    "realDatabaseQueriesInTheseTests": 0,
+    "realWorkerContainersInTheseTests": 0,
+    "realClassifierExecutionInTheseTests": false
+  },
+  "fakeEnvironment": [
+    "host runtime/state files and Snapshot metadata guard",
+    "database rows/catalog/ledger response and application DB bindings",
+    "low-level Docker subprocess I/O",
+    "three worker pipes return bounded synthetic receipts; actual aggregate count checker remains real"
+  ],
+  "limitations": [
+    "These three tests prove interface composition, not live database or server readiness.",
+    "The successful snapshot is synthetic and empty; real classifier semantic coverage is separate.",
+    "Actual combined PostgreSQL query and actual Docker bootstrap results are recorded separately in local-process-combined-sql-validation.json and local-process-container-workers-validation.json; they are not counted among these three tests."
+  ],
+  "rolloutReady": false
+}

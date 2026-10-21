@@ -1,0 +1,105 @@
+{
+  "coverage": [
+    "actual sealed v2 definition load and original globals retained",
+    "one merged RR READ ONLY query and namespace SQL guard",
+    "127 ledger/four catalogs/identity/activity guards remain",
+    "actual PostgreSQL synthetic empty-projection recorded fixture validated",
+    "default and incomplete source authentication never claim scope complete",
+    "unknown/incompatible rows and original activity/payment/transaction blockers",
+    "malformed projection/count/digest/callback failure fail closed",
+    "late file/state/template/container binding drift rejected",
+    "exact worker aggregate receipt only; no raw records emitted",
+    "original main failure remains nonzero and sanitized",
+    "worker create/inspect/cleanup retain their smaller 128/2048/128-byte stdout limits"
+  ],
+  "dependencies": {
+    "compatibility-process-scan.py": {
+      "bytes": 8199,
+      "sha256": "d6ce244f472a7e3f3221b6446642dbabf88cad846a571bf8a15a0ed3c314a4da"
+    },
+    "local-process-snapshot-query-validation.json": {
+      "bytes": 10459,
+      "sha256": "fa830db9b77f5b9d047a47097b38f251dd93161450b1cd14893e8338fe5862ae"
+    },
+    "process-snapshot-query.py": {
+      "bytes": 17808,
+      "sha256": "7983d769d9ccbd0fb84682e9e3ce0f49feb27406763b42234ca72483bf0f5b53"
+    },
+    "release-database-gates.py": {
+      "bytes": 7931,
+      "sha256": "8e995aadff3d3637a2466a39fcead7fd5e6f752835e81703d33c5c72c5fcec22"
+    }
+  },
+  "execution": {
+    "businessDataWritten": false,
+    "cachedImage": "sha256:6ab976fc578362a3ef82eb2001dfc734687986f9ba58c180b35860b01cfa2b7c",
+    "capabilities": "ALL dropped",
+    "imagesBuilt": 0,
+    "network": "none",
+    "noNewPrivileges": true,
+    "privateTmpfs": true,
+    "pull": "never",
+    "readOnlyRoot": true,
+    "realDatabaseQueriesExecutedInThisRun": 0,
+    "repositoryMountReadOnly": true,
+    "serverAccessed": false,
+    "servicesChanged": false
+  },
+  "fixedBase": {
+    "bytes": 75683,
+    "sha256": "09e65ccf5da0494da6fd800d0734ffefda665594ce2ccb4827eabd8c1739062c"
+  },
+  "format": "ido-review11-process-database-local-validation-v1",
+  "limitations": [
+    "Combined SQL is assembled and mocked here; actual PostgreSQL combination validation is separate.",
+    "Recorded PostgreSQL fixture has synthetic empty process tables only.",
+    "Classifier callbacks are synthetic in these unit tests; fixed-source worker tests are separate.",
+    "Source-proof booleans are accepted only from the trusted sealed packager after held-byte and worker-image checks.",
+    "This component establishes neither writer quiescence nor general database integrity nor release authorization."
+  ],
+  "limits": {
+    "allCommandStdinBytes": 131072,
+    "databaseQueryStdoutBytes": 10485760,
+    "otherCommandStdoutBytes": 131072,
+    "processOutputBytes": 8388608,
+    "projectedUpperBoundBytes": 7340032
+  },
+  "query": {
+    "activityKeys": 32,
+    "baseSha256": "7869973a6625c1600c13d4cddddfcfdc9d81c04cf7f1b583caf0575cb0ef02b1",
+    "bytes": 26356,
+    "endsWithRollback": true,
+    "ledgerEntries": 127,
+    "outerStatements": 1,
+    "projectionBytes": 15637,
+    "projectionSha256": "55646f14dad7d7dcb506dde55c36e9913c9972c0c7576971863a97a595627da0",
+    "readOnly": true,
+    "sha256": "864d2aa3220b42468c13e40be100fe2768897c8a1f3cc0bab8317bec36205724",
+    "sixTableProjection": true,
+    "sourcePins": 87,
+    "transactions": 1
+  },
+  "rolloutReady": false,
+  "sourceFiles": {
+    "process-database-observation.py": {
+      "bytes": 11822,
+      "sha256": "8831bf827ec47c28479dceb0c9b83c8e30afcfcf9ff5dc37d7823e8e1a71a149"
+    },
+    "test_process_database_observation.py": {
+      "bytes": 19085,
+      "sha256": "a421d294811155ec5a7cc86f75942c20dd26b5a746e0fd5b7193149bcafbc095"
+    }
+  },
+  "validation": {
+    "command": "python -B -m unittest test_process_database_observation -v",
+    "errors": 0,
+    "failures": 0,
+    "pythonVersion": "3.12.14",
+    "ruffCheck": "python -B -m ruff check --no-cache --target-version py310 --select E,F,I,UP,B --line-length 100 process-database-observation.py test_process_database_observation.py",
+    "ruffFormat": "python -B -m ruff format --check --no-cache --target-version py310 --line-length 100 process-database-observation.py test_process_database_observation.py",
+    "ruffPassed": true,
+    "seconds": 1.288,
+    "skipped": 0,
+    "tests": 15
+  }
+}

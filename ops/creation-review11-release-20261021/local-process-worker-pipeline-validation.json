@@ -1,0 +1,41 @@
+{
+  "format": "ido-review11-local-worker-pipeline-v1",
+  "checkedAtUtc": "2026-10-21T09:21:22.504673+00:00",
+  "files": {
+    "process-scan-worker.py": {
+      "bytes": 13210,
+      "sha256": "640d215b2437ddd534de3946f198f5307046e9d04837ed75cba3d0b75d61faaf"
+    },
+    "process-zone-worker.mjs": {
+      "bytes": 5745,
+      "sha256": "963fbf81e85ed9409e728d5894343a6b40c33d24e54fa83107ad8fa71800d091"
+    },
+    "rollback-zone-compatibility.mjs": {
+      "bytes": 7988,
+      "sha256": "6860e7e1a98883f7f13eb5c527434466e51b0f4f2acfcc950b216f14fe58fe07"
+    }
+  },
+  "testCases": 3,
+  "passed": true,
+  "skipped": 0,
+  "syntheticRecords": true,
+  "mixedSixPaths": {
+    "rows": 60,
+    "incompatible": 30,
+    "unknown": 0,
+    "zoneVerdicts": 20
+  },
+  "oldSixPaths": {
+    "rows": 30,
+    "incompatible": 0,
+    "unknown": 0
+  },
+  "mismatchedJobRefusedAsUnknown": true,
+  "actualFixedPythonAndTypeScriptModulesExecuted": true,
+  "summaryContainsNoRawPayload": true,
+  "pythonImage": "sha256:6ab976fc578362a3ef82eb2001dfc734687986f9ba58c180b35860b01cfa2b7c",
+  "nodeVersion": "v24.19.0",
+  "liveImageTransportTested": false,
+  "onlineDatabaseAccessed": false,
+  "rolloutReady": false
+}

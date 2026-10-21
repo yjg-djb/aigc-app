@@ -1,0 +1,135 @@
+{
+  "format": "ido-review11-local-process-scan-worker-validation-v1",
+  "status": "passed",
+  "tests": {
+    "passed": 13,
+    "failed": 0,
+    "skipped": 0,
+    "seconds": 2.271
+  },
+  "environment": {
+    "image": "ido-engine-test-tools:local",
+    "imageId": "sha256:6ab976fc578362a3ef82eb2001dfc734687986f9ba58c180b35860b01cfa2b7c",
+    "python": "3.12.14",
+    "pydantic": "2.13.4",
+    "Pillow": "12.3.0",
+    "ruff": "0.17.1",
+    "network": "none",
+    "rootFilesystem": "read-only",
+    "temporaryFilesystem": "/tmp tmpfs mode 0700",
+    "mounts": [
+      "ops public source -> /tests:ro",
+      "ops public source -> /proof/process-components:ro",
+      "fixed Git public fixtures -> /proof/composition-fixtures:ro"
+    ]
+  },
+  "testCommandInContainer": "python -I -B /tests/test_process_scan_worker.py",
+  "ruff": {
+    "format": "passed",
+    "check": "passed",
+    "target": "py310",
+    "select": [
+      "E",
+      "F",
+      "I",
+      "UP",
+      "B"
+    ],
+    "lineLength": 100
+  },
+  "files": {
+    "process-scan-worker.py": {
+      "bytes": 13210,
+      "sha256": "640d215b2437ddd534de3946f198f5307046e9d04837ed75cba3d0b75d61faaf"
+    },
+    "test_process_scan_worker.py": {
+      "bytes": 14318,
+      "sha256": "557711249413a9cc015216c1d28b1cfee3ff8ee638581e70996046747dbc0f3c"
+    }
+  },
+  "fixedSourcePinsVerifiedAgainstGit": [
+    {
+      "commit": "72f56d825eb9724bd47c2dcf6f92e37c156c98a2",
+      "path": "app/composition/zones.py",
+      "bytes": 3672,
+      "sha256": "c8e293f88b5a667bd64d69b1072c4e593ad9010c20c332f15993e99d37ac0648"
+    },
+    {
+      "commit": "72f56d825eb9724bd47c2dcf6f92e37c156c98a2",
+      "path": "app/composition/render.py",
+      "bytes": 24131,
+      "sha256": "1fd38fa39d877cd863e49d16e074624e2d6124b11f3c6aa6e96e17d7cd2b6515"
+    },
+    {
+      "commit": "72f56d825eb9724bd47c2dcf6f92e37c156c98a2",
+      "path": "app/schemas/composition.py",
+      "bytes": 5570,
+      "sha256": "a5196200794284eafd724b10aabaa33ac8e6e6b2465f69cdfa2da42885ab1e7d"
+    },
+    {
+      "commit": "631f201c90eafcd9560931a756e0b5f4a7f4556c",
+      "path": "app/composition/zones.py",
+      "bytes": 4789,
+      "sha256": "6bc74994cb0b88b0c820e0ef89663dba68241efe3f642efad5b72e948ebfc1ab"
+    },
+    {
+      "commit": "631f201c90eafcd9560931a756e0b5f4a7f4556c",
+      "path": "app/composition/render.py",
+      "bytes": 29757,
+      "sha256": "a971fdc64e06d3ac0f05f0ffacc722059d17f0c1e462042017c492cf6299e5e2"
+    },
+    {
+      "commit": "631f201c90eafcd9560931a756e0b5f4a7f4556c",
+      "path": "app/schemas/composition.py",
+      "bytes": 5785,
+      "sha256": "a0d436df75969fa2dd3a037c1ebabc755c17ca0d2244def4dd505f3b9fbb19a9"
+    },
+    {
+      "commit": "85e36d1808d62fa237be3b9f0789edabe7748bf1",
+      "path": "ops/creation-review11-release-20261021/compatibility-zone-paths.py",
+      "bytes": 9347,
+      "sha256": "8e76a960b894e6d1af94cdf9752b5ab5ecd909e1fe0c54661f9ebde90b71275f"
+    },
+    {
+      "commit": "85e36d1808d62fa237be3b9f0789edabe7748bf1",
+      "path": "ops/creation-review11-release-20261021/compatibility-composition-paths.py",
+      "bytes": 10014,
+      "sha256": "5f1dd927b13afa290b03988eb51e8332cda3467916fed0927f234e87f0f8ad1a"
+    },
+    {
+      "commit": "85e36d1808d62fa237be3b9f0789edabe7748bf1",
+      "path": "ops/creation-review11-release-20261021/compatibility-process-scan.py",
+      "bytes": 8199,
+      "sha256": "d6ce244f472a7e3f3221b6446642dbabf88cad846a571bf8a15a0ed3c314a4da"
+    },
+    {
+      "commit": "85e36d1808d62fa237be3b9f0789edabe7748bf1",
+      "path": "ops/creation-review11-release-20261021/rollback-composition-compatibility.py",
+      "bytes": 4164,
+      "sha256": "26b7d6e4e14c6dc6036ebe01cc190d07fb5d1c71fb0159b44602dfc0ff29081b"
+    }
+  ],
+  "coverage": [
+    "actual old/new Python contracts without production bootstrap",
+    "four persisted composition paths; completed runtime inputs included",
+    "both raw-zone paths including restored historical geometry",
+    "missing/extra/duplicate/wrong-position/wrong-digest/cross-snapshot verdict rejection",
+    "bounded input/output, duplicate JSON keys, non-JSON values, no raw diagnostic output",
+    "fixed source hash/size/symlink/missing-file rejection and dependency-version refusal"
+  ],
+  "nodeVerdicts": "explicit synthetic stubs; no Node execution in these 13 tests",
+  "limits": {
+    "databaseAccessed": false,
+    "providerCalled": false,
+    "serverAccessed": false,
+    "imageBuilt": false,
+    "imagePulled": false,
+    "dependenciesInstalled": false,
+    "businessMaintenanceRun": false,
+    "fullDtoCompatibilityProved": false,
+    "referenceIntegrityProved": false,
+    "writerBarrierEstablished": false,
+    "formalPreflightPassed": false,
+    "rolloutReady": false
+  }
+}

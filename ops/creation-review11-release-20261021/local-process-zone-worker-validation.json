@@ -1,0 +1,20 @@
+{
+  "format": "ido-review11-local-zone-worker-validation-v1",
+  "testsRun": 7,
+  "passed": true,
+  "skipped": 0,
+  "evidence": "Completed 7 node:test cases earlier in this same turn; syntax checked again after integration.",
+  "actualFixedOldTypescriptModulesTested": true,
+  "productionImageExecuted": false,
+  "files": {
+    "process-zone-worker.mjs": {
+      "bytes": 5745,
+      "sha256": "963fbf81e85ed9409e728d5894343a6b40c33d24e54fa83107ad8fa71800d091"
+    },
+    "test_process_zone_worker.mjs": {
+      "bytes": 4752,
+      "sha256": "49a4da5b3a9876a4af03a7331824d1084c870e934f8f8dd4d1e12f524be02604"
+    }
+  },
+  "rolloutReady": false
+}

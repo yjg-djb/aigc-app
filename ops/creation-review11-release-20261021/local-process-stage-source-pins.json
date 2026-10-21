@@ -1,0 +1,71 @@
+{
+  "format": "ido-review11-process-stage-source-pins-v1",
+  "files": {
+    "prepare-process-observation.py": {
+      "bytes": 7579,
+      "sha256": "fbd779d37e59d7f749cf862e50184b49d0783780d53564adba23e75bbd98f314"
+    },
+    "process-database-observation.py": {
+      "bytes": 11822,
+      "sha256": "8831bf827ec47c28479dceb0c9b83c8e30afcfcf9ff5dc37d7823e8e1a71a149"
+    },
+    "process-observation-entry.py": {
+      "bytes": 3228,
+      "sha256": "a57d7a00347fd2a2e89f6f5df10316e092a36dd5b8f3c260771d98ed30b8929a"
+    },
+    "process-observation-progress.md": {
+      "bytes": 2788,
+      "sha256": "eb3e5d06f5ad5ac7db820dd6c36a70cc1972800c703268437352b59e03b212ac"
+    },
+    "process-scan-worker.py": {
+      "bytes": 13210,
+      "sha256": "640d215b2437ddd534de3946f198f5307046e9d04837ed75cba3d0b75d61faaf"
+    },
+    "process-snapshot-query.py": {
+      "bytes": 17808,
+      "sha256": "7983d769d9ccbd0fb84682e9e3ce0f49feb27406763b42234ca72483bf0f5b53"
+    },
+    "process-worker-transport.py": {
+      "bytes": 18583,
+      "sha256": "620b10cbfad01f4a99cff313799d986320e1966cdcc559bf12dee9958dec6ee4"
+    },
+    "process-zone-worker.mjs": {
+      "bytes": 5745,
+      "sha256": "963fbf81e85ed9409e728d5894343a6b40c33d24e54fa83107ad8fa71800d091"
+    },
+    "test_prepare_process_observation.py": {
+      "bytes": 15451,
+      "sha256": "f160e52ac0bea76bc335fc8ed2051492f5e78fcfa47b55a61460a3a8ddd5ea97"
+    },
+    "test_process_database_observation.py": {
+      "bytes": 19085,
+      "sha256": "a421d294811155ec5a7cc86f75942c20dd26b5a746e0fd5b7193149bcafbc095"
+    },
+    "test_process_entry_integration.py": {
+      "bytes": 9639,
+      "sha256": "dc7d2f6e5649653d9bff5d8a986021d6e097ab9a63bd0b162c2bd05428e414c7"
+    },
+    "test_process_scan_worker.py": {
+      "bytes": 14318,
+      "sha256": "557711249413a9cc015216c1d28b1cfee3ff8ee638581e70996046747dbc0f3c"
+    },
+    "test_process_snapshot_query.py": {
+      "bytes": 25884,
+      "sha256": "1f2f0b304e28f05bf9ea5a3a91cac8ffc53566f618fede68d8fc4042b90a8fef"
+    },
+    "test_process_worker_transport.py": {
+      "bytes": 14908,
+      "sha256": "95f16e6502a615f3101dfef01258140ac8212de3fd394c3c161cea6f0e652e2f"
+    },
+    "test_process_zone_worker.mjs": {
+      "bytes": 4752,
+      "sha256": "49a4da5b3a9876a4af03a7331824d1084c870e934f8f8dd4d1e12f524be02604"
+    }
+  },
+  "businessSource": "631f201c90eafcd9560931a756e0b5f4a7f4556c",
+  "stageParent": "85e36d1808d62fa237be3b9f0789edabe7748bf1",
+  "newTargetedTests": 83,
+  "serverAccessed": false,
+  "servicesDeployed": false,
+  "rolloutReady": false
+}
