@@ -1,0 +1,61 @@
+{
+  "format": "ido-review11-observed-retention-acceptance-v1",
+  "evidence": {
+    "source": "user-executed single manual retention acceptance receipt shown in a user-supplied terminal screenshot; manually transcribed and visually checked",
+    "screenshotFile": "codex-clipboard-0e241d1b-d679-45f8-9dca-c86afa97534c.png",
+    "screenshotSha256": "3b7dc55ae6806c53663266b7d398fc4930a8dc24a6b71dad91898e9a9e935be9",
+    "hostPrompt": "ido-staging-app-01",
+    "observationTimeAvailable": false,
+    "monotonicExecutionTimesAvailable": true,
+    "assistantRemoteExecution": false,
+    "privateFilesRead": false,
+    "remoteStateIndependentlyVerified": false
+  },
+  "automaticRetry": false,
+  "beforeMonotonicUs": 5584674754833,
+  "databaseOutcome": "verified-complete",
+  "manualRunRequested": true,
+  "records": [
+    {
+      "controllerCommit": "39b09227d344c52cfb43e08d7da7980337dfce3c",
+      "pruned": 0,
+      "retentionDays": 30,
+      "status": "creation-review10-retention-complete",
+      "viewingHistoryPruned": 0,
+      "viewingHistoryRetentionDays": 90
+    }
+  ],
+  "retentionVerified": true,
+  "rolloutReady": false,
+  "service": {
+    "ActiveState": "inactive",
+    "ExecMainCode": 1,
+    "ExecMainPID": 1769229,
+    "ExecMainStartTimestampMonotonic": 5584674767067,
+    "ExecMainStatus": 0,
+    "MainPID": 0,
+    "Result": "success"
+  },
+  "startReturnCode": 0,
+  "timer": {
+    "ActiveState": "active",
+    "UnitFileState": "enabled"
+  },
+  "observationLimits": {
+    "singleManualAcceptancePassed": true,
+    "acceptedRecordCount": 1,
+    "recommendationSessionsDeleted": 0,
+    "viewingHistoryRowsDeleted": 0,
+    "automaticDailyTimerExecutionVerified": false,
+    "futureDailyTimerReliabilityVerified": false,
+    "historicalFailedRunDeletionOutcomeVerified": false,
+    "round11DeploymentVerified": false,
+    "scope": "The screenshot reports one successful manual execution of the repaired round-10 retention service, with zero recommendation sessions and zero viewing-history rows pruned. The observed timer is active and enabled; this does not prove a naturally scheduled daily execution, future reliability, the outcome of the earlier failed run, or a round-11 release."
+  },
+  "notVerified": [
+    "A subsequent naturally scheduled daily timer execution",
+    "Future retention execution reliability",
+    "Database deletion outcome of the earlier failed retention run",
+    "Complete round-11 parent baseline, new image build, deployment, switch, or rollback"
+  ]
+}
