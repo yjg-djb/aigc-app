@@ -1,6 +1,6 @@
 # 第11轮发布准备：多品类区域、质量诊断与商家后台
 
-> 当前阶段：父运行代码基线已确认；三端固定源码已导出。商家管理网页已在本地构建并完成源码、依赖、产物与预算校验；API/引擎镜像执行包已准备，等待用户在服务器执行后返回新镜像证明。尚无第11轮镜像成功回执、数据库/写入口/备份/兼容回退完整预检或切换回执，`rolloutReady=false`。详见本文末节和两份新交付说明。
+> 当前阶段：用户已执行镜像任务，启动成功但在引擎全量父树检查处拒绝：预期167文件、实际165、缺2、未知0；buildInvocations=0。旧API/引擎证明已按控制流通过，具体缺失文件及其余文件字节差异仍待诊断。商家网页本地构建已完成。尚无新镜像或切换成功回执，`rolloutReady=false`。详见observed-image-parent-refusal.json和本文末节。
 
 ## 范围与来源
 
@@ -231,3 +231,14 @@ web闭包包含自动加载的postcss.config.mjs、Tailwind完整src扫描、实
 [商家网页交付](../../deliverables/creation-review11-release-20261021-web-v1/README.md)已实际构建：固定334源输入，93个包/6565份文件匹配锁文件、本地store index与CAS，重建依赖图并前后复核；1746模块，51产物文件加manifest，入口gzip13241字节、首屏JS80093字节、首屏CSS27815字节，预算通过。17项工具测试、ESLint、Node语法与独立审查通过。这里的本地缓存校验不等于重新下载验证registry tarball，也不是OS级完全隔离；未做浏览器交互验收、全仓tsc、部署或APP构建。
 
 本阶段尚未连接服务器或执行真实镜像构建/部署；保留已有31个跟踪WIP文件，未合入支付修改。新网页不可单独先上线，接下来须收集真实镜像回执，再实现并演练完整数据库、维护交接、写入口、备份恢复及新数据兼容回退准入。历史段落保留当时状态，以本节和顶部为准。
+
+
+## 引擎全量父树检查拒绝，构建尚未开始
+
+用户截图显示镜像任务启动成功，随后service为failed/exit-code/ExecMainStatus1；停止在engine-full-parent-proof，CREATION_REVIEW11_ENGINE_TREE_MEMBERSHIP：observedFiles165、expectedFiles167、unknownFiles0、missingFiles2。buildInvocations0、knownImageIds空、imagesVerified0、servicesChangedfalse、databaseWrites0。完整转录与截图摘要见observed-image-parent-refusal.json；截图无墙钟时间，不推测时间。先前运行基线与旧API/R9证明通过是固定控制流推断，不能据此宣称整个Git父树已核验。
+
+检查点codex/checkpoint-review11-parent-tree-diagnostic-20261021指向48a055b2c19d3e2f1e4945a1dc6b5d3bd4a5471c。保留失败任务和原包，不重复启动、不删除任务目录、不把预期文件数直接改成165。下一步复用两份已核对字节的工具，在固定父镜像的无网络、根只读、uid1000临时诊断容器内列出缺失白名单路径，并校验所有已存在白名单文件摘要；未知路径只给计数，不读取或输出私有配置。会创建并删除一个本次诊断容器，不构建镜像或执行应用、数据库、维护逻辑。历史镜像的未发布范围需与诊断结果对照，不能仅凭文件数差异就将两文件补入镜像。
+
+来源复核已完成：engine-parent-provenance-audit.json按277bd84b旧基线和10个已提交正式交付包重建165文件；相对72f56d8的167文件，候选缺失为image_validation.py和validation_owner.py，候选旧字节为router.py和main.py，其余163文件源码LF一致。历史构建明确未发布b8429623的媒体校验改动；此为Git/交付包来源重建，不冒称当前镜像哈希已核验。诊断另输出已知变化文件实际bytes/SHA，收到后再对照这些预先存在的旧pins。
+
+诊断7项Linux缓存离线测试、Ruff/格式和独立审查通过；真实封装verifier与固定Git167文件夹具删除合成2项后，正确给出165/167与精确缺失名单。证据见local-engine-parent-diagnostic-verification.json，合成测试不等于线上缺失名单确证。诊断只复用原任务中的已核对工具，不修改旧交付包、原manifest、构建门禁或失败回执。

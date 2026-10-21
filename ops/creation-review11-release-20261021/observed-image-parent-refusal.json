@@ -1,0 +1,69 @@
+{
+  "format": "ido-review11-observed-image-parent-refusal-v1",
+  "evidence": {
+    "source": "User-executed launch and status commands in a supplied terminal screenshot; visually checked transcription.",
+    "screenshotFile": "codex-clipboard-8d4d6447-9dd3-4f96-a61d-eeabb3fb683b.png",
+    "screenshotSha256": "42bcf896c1945f3399f4ceebb1d6aa3c1685a4b17260b6286e13e52c2b2fa278",
+    "hostPrompt": "ido-staging-app-01",
+    "userPrompt": "ecs-user",
+    "observationTimeAvailable": false,
+    "assistantRemoteExecution": false,
+    "remoteStateIndependentlyVerified": false
+  },
+  "toolCommit": "10533ffc414d68e53adb82250be75d6c4ceb75f6",
+  "deliveryCommit": "48a055b2c19d3e2f1e4945a1dc6b5d3bd4a5471c",
+  "sourceCommit": "631f201c90eafcd9560931a756e0b5f4a7f4556c",
+  "unit": "ido-creation-review11-images-10533ffc414d",
+  "launch": {
+    "automaticRetry": false,
+    "log": "/var/tmp/ido-creation-review11-images-10533ffc414d/progress.log",
+    "rolloutReady": false,
+    "status": "creation-review11-images-launched",
+    "unit": "ido-creation-review11-images-10533ffc414d"
+  },
+  "service": {
+    "Result": "exit-code",
+    "ExecMainStatus": 1,
+    "ActiveState": "failed",
+    "SubState": "failed"
+  },
+  "progressPhases": [
+    "input-and-live-baseline",
+    "api-parent-proof",
+    "engine-original-parent-proof",
+    "engine-full-parent-proof"
+  ],
+  "failure": {
+    "status": "creation-review11-image-preparation-failed",
+    "code": "CREATION_REVIEW11_ENGINE_TREE_MEMBERSHIP",
+    "phase": "engine-full-parent-proof",
+    "buildInvocations": 0,
+    "knownImageIds": {},
+    "imagesVerified": 0,
+    "engineParentCounts": {
+      "observedFiles": 165,
+      "expectedFiles": 167,
+      "unknownFiles": 0,
+      "missingFiles": 2
+    },
+    "automaticRetry": false,
+    "servicesChanged": false,
+    "databaseWrites": 0,
+    "paidCalls": 0,
+    "mobileBuilds": 0,
+    "rolloutReady": false
+  },
+  "inferences": {
+    "uploadAndLaunchIntegrityPassed": true,
+    "earlierRuntimeAndLegacyProofsPassed": true,
+    "basis": "Fixed runner reaches each next stage only after the preceding call and exact expected proof equality succeed. This is control-flow inference from the screenshot, not an independently collected receipt."
+  },
+  "limits": {
+    "missingFileNamesObserved": false,
+    "remainingFileDigestsCheckedByFailedFullProof": false,
+    "noSuccessfulNewImageReceiptShown": true,
+    "serverHasBeenRepaired": false,
+    "fullRolloutPreflightComplete": false
+  },
+  "nextStep": "Read-only file-tree diagnostic against the fixed parent image; report only missing/changed known-source paths and digests, unknown count. Do not retry build or relax expected membership."
+}

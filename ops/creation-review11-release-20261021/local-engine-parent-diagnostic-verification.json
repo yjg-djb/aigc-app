@@ -1,0 +1,35 @@
+{
+  "format": "ido-review11-parent-diagnostic-local-verification-v1",
+  "source": {
+    "bytes": 4034,
+    "sha256": "f96aaeb3d0996c6ccafa8dbd70e93c02ad690842764a63fe4ddff3c97227ee41"
+  },
+  "tests": {
+    "bytes": 9750,
+    "sha256": "6571cd8d9ba17041b3532f6741717e819e1fa0a6938d8e85a803f902aaf68236"
+  },
+  "passed": 7,
+  "skipped": 0,
+  "ruffAndFormattingPassed": true,
+  "actualSealedVerifierSyntheticTreeTest": true,
+  "syntheticFixtureSource": "72f56d825eb9724bd47c2dcf6f92e37c156c98a2",
+  "fixtureExpectedFiles": 167,
+  "fixtureDeliberatelyRemovedFiles": 2,
+  "remainingFilesChecked": 165,
+  "missingNamesMatchSyntheticFixture": true,
+  "unknownPathsAndContentNotEmitted": true,
+  "knownChangedSourceDigestsOnly": true,
+  "fileReadLimitBytes": 16777216,
+  "dependencyFailurePreservesMissingFiles": true,
+  "buildFunctionNotInvoked": true,
+  "fixedFileModeAndDigestGuardsTested": true,
+  "independentReviewPassed": true,
+  "provenanceAudit": {
+    "bytes": 41833,
+    "sha256": "9f65a9c3b8b55db142ba019521b6d288210d4dfba777045f0ed753eeca74f80b"
+  },
+  "serverExecuted": false,
+  "realImageVerified": false,
+  "imagesBuilt": 0,
+  "rolloutReady": false
+}
