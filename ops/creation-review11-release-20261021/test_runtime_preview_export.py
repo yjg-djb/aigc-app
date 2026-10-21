@@ -227,8 +227,8 @@ class PreviewExportTests(unittest.TestCase):
             (b"OTHER = None\n", "MARKER"),
             (b"SPEC = None\nSPEC = None\n", "MARKER"),
             (b"SPEC = None\nSPEC = {}\n", "VALUE"),
-            (b"# SPEC = None\n", "VALUE"),
-            (b"def hidden():\n    SPEC = None\n", "VALUE"),
+            (b"# SPEC = None\n", "MARKER"),
+            (b"def hidden():\n    SPEC = None\n", "MARKER"),
         )
         m = load()
         for raw, code in examples:
@@ -274,6 +274,37 @@ class PreviewExportTests(unittest.TestCase):
                 m.WEB_DELIVERY,
             },
         )
+
+    def test_actual_preview_and_deriver_compose_without_replacing_embedded_spec_marker(self):
+        m, f = self.fixture()
+        derive = PATH.with_name("derive-runtime.py").read_bytes()
+        preview = PATH.with_name("runtime-preview.py").read_bytes()
+        self.assertIn(b"\nSPEC = None\n", derive)
+        self.assertIn(b"\nDERIVATION_SOURCE = None\n", preview)
+        self.assertIn(b"\nSPEC = None\n", preview)
+        self.assertIn(b"\nEXPECTED_RECEIPT = None\n", preview)
+        f.repo.data[(TOOL, m.HERE + "derive-runtime.py")] = derive
+        f.repo.data[(TOOL, m.HERE + "runtime-preview.py")] = preview
+        files, report = m.assemble(f.repo, TOOL)
+        tree = ast.parse(files[m.FILENAME])
+        wanted = {"DERIVATION_SOURCE", "SPEC", "EXPECTED_RECEIPT"}
+        assigned = {
+            node.targets[0].id: ast.literal_eval(node.value)
+            for node in tree.body
+            if isinstance(node, ast.Assign)
+            and len(node.targets) == 1
+            and isinstance(node.targets[0], ast.Name)
+            and node.targets[0].id in wanted
+        }
+        self.assertEqual(set(assigned), wanted)
+        self.assertEqual(assigned["DERIVATION_SOURCE"], derive.decode("utf-8"))
+        self.assertEqual(assigned["SPEC"], report["spec"])
+        self.assertEqual(assigned["EXPECTED_RECEIPT"], f.receipt)
+        self.assertIn("\nSPEC = None\n", assigned["DERIVATION_SOURCE"])
+        self.assertIs(report["serverExecuted"], False)
+        self.assertIs(report["rolloutReady"], False)
+        # Parsing/compilation only: never execute the actual preview or deriver.
+        compile(tree, "actual-composition-sealed-preview", "exec")
 
     def test_assemble_refuses_uncommitted_self_invalid_tool_and_web_drift(self):
         m, f = self.fixture()

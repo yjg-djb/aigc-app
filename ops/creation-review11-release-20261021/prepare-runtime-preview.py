@@ -131,9 +131,10 @@ def evidence(repo):
 def seal(raw, assignments):
     text = raw.decode("utf-8")
     for name, value in assignments.items():
-        marker = name + " = None"
-        require(text.count(marker) == 1, "RUNTIME_PREVIEW_SEAL_MARKER")
-        text = text.replace(marker, name + " = " + repr(value), 1)
+        marker = re.compile(r"^" + re.escape(name) + r" = None(?=\r?$)", re.MULTILINE)
+        require(len(marker.findall(text)) == 1, "RUNTIME_PREVIEW_SEAL_MARKER")
+        replacement = name + " = " + repr(value)
+        text = marker.sub(lambda _match, replacement=replacement: replacement, text, count=1)
     tree = ast.parse(text)
     for name, expected in assignments.items():
         matches = [
