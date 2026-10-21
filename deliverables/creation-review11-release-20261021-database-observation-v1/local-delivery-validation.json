@@ -1,0 +1,32 @@
+{
+  "format": "ido-review11-final-database-delivery-validation-v1",
+  "status": "passed",
+  "toolCommit": "78a09d297c7250de345c7b0292285dccfdcdf0c9",
+  "repeatExportsByteIdentical": true,
+  "filesCompared": [
+    "01只读核对数据库.txt",
+    "creation-review11-database-observation-v1.py",
+    "database-observation-handoff.json"
+  ],
+  "finalSealedInputsValidated": true,
+  "finalQueryBytes": 9143,
+  "finalQuerySha256": "09396ee1a6e9e1e6e192dfadeed010c42305759ccef5a5d33a8cf46ad66fedeb",
+  "wrapperPythonAstParsed": true,
+  "serverExecuted": false,
+  "unitTests": 20,
+  "postgresActivityTests": 16,
+  "exporterTests": 10,
+  "additionalCatalogChecks": 2,
+  "dockerGoProjectionChecks": 3,
+  "sourceReports": [
+    "local-database-observation-validation.json",
+    "local-database-activity-validation.json",
+    "local-database-export-validation.json",
+    "local-docker-projection-validation.json"
+  ],
+  "databaseWrites": 0,
+  "servicesChanged": false,
+  "rolloutReady": false,
+  "wrapperBashSyntaxChecked": true,
+  "bashCheckOnlyNoExecution": true
+}
