@@ -69,7 +69,7 @@ def command(args, timeout=60, input=None):
             keys = ("observedFiles", "expectedFiles", "unknownFiles", "missingFiles")
             if (
                 isinstance(value, dict)
-                and value.get("format") == "ido-review11-engine-image-proof-v1"
+                and value.get("format") == "ido-review11-engine-image-proof-v2"
                 and value.get("status") == "creation-review11-engine-refused"
                 and value.get("code") in DIAGNOSTIC_CODES
                 and all(type(value.get(k)) is int and 0 <= value[k] <= 2048 for k in keys)

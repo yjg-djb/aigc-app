@@ -7,6 +7,7 @@ No image ID, physical production, paid model or database acceptance is inferred 
 import asyncio
 import base64
 import contextlib
+import copy
 import hashlib
 import importlib.metadata
 import io
@@ -24,7 +25,19 @@ MANIFEST = None
 SOURCE = "631f201c90eafcd9560931a756e0b5f4a7f4556c"
 PARENT_SOURCE = "72f56d825eb9724bd47c2dcf6f92e37c156c98a2"
 PARENT_IMAGE = "sha256:efc51913a7ef432cbbd7a867d324188237f67cbdd72c58b740b0a08384e67d49"
-FORMAT = "ido-review11-engine-image-proof-v1"
+FORMAT = "ido-review11-engine-image-proof-v2"
+SOURCE_POLICY = {
+    "kind": "reviewed-overlay-on-historical-runtime",
+    "expectedAbsentBoth": [
+        "app/api/routes/image_validation.py",
+        "app/image_generation/validation_owner.py",
+    ],
+    "inheritedSourceOverrides": {
+        "app/api/router.py": "277bd84b02adfa2719cbadf9a448665c9f24b8bd",
+        "app/main.py": "277bd84b02adfa2719cbadf9a448665c9f24b8bd",
+    },
+    "lfOrCrlfTextExceptions": ["app/mobile_contract/capability_manifest.v1.json"],
+}
 REPLACED = frozenset(
     {
         "app/agents/image.py",
@@ -81,16 +94,20 @@ def sealed_files():
     require(
         isinstance(MANIFEST, dict)
         and set(MANIFEST)
-        == {"format", "sourceCommit", "parentSourceCommit", "parentImage", "files"}
+        == {"format", "sourceCommit", "parentSourceCommit", "parentImage", "sourcePolicy", "files"}
         and MANIFEST["format"] == FORMAT
         and MANIFEST["sourceCommit"] == SOURCE
         and MANIFEST["parentSourceCommit"] == PARENT_SOURCE
         and MANIFEST["parentImage"] == PARENT_IMAGE,
         "UNSEALED",
     )
+    require(MANIFEST["sourcePolicy"] == SOURCE_POLICY, "SOURCE_POLICY")
     files = MANIFEST["files"]
-    require(isinstance(files, dict) and len(files) == 168, "FILE_SCOPE")
-    require(REPLACED | {ADDED} <= files.keys(), "FILE_SCOPE")
+    require(isinstance(files, dict) and len(files) == 166, "FILE_SCOPE")
+    overrides = set(SOURCE_POLICY["inheritedSourceOverrides"])
+    text_exceptions = set(SOURCE_POLICY["lfOrCrlfTextExceptions"])
+    require(REPLACED | {ADDED} | overrides | text_exceptions <= files.keys(), "FILE_SCOPE")
+    require(not set(SOURCE_POLICY["expectedAbsentBoth"]) & files.keys(), "DEFERRED_SCOPE")
     for name, entry in files.items():
         require(
             isinstance(name, str)
@@ -124,7 +141,7 @@ def sealed_files():
                 "EXACT_PIN",
             )
         else:
-            require(name.endswith(".py"), "TEXT_PIN")
+            require(name.endswith(".py") or name in text_exceptions, "TEXT_PIN")
     return files
 
 
@@ -577,8 +594,10 @@ def expected_receipt(mode):
         sourceCommit=SOURCE,
         parentSourceCommit=PARENT_SOURCE,
         expectedParentImage=PARENT_IMAGE,
-        filesVerified=167 if mode == "parent" else 168,
-        inheritedFiles=161,
+        sourceScope=SOURCE_POLICY["kind"],
+        sourcePolicy=copy.deepcopy(SOURCE_POLICY),
+        filesVerified=165 if mode == "parent" else 166,
+        inheritedFiles=159,
         replacedFiles=6,
         addedFiles=1,
         dependencyVersions=dict(DEPENDENCIES),

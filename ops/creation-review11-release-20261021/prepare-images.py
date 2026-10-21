@@ -28,9 +28,27 @@ API_PARENT = "sha256:f75c1fc8c360a8661b52e093ef82c4edba600a71affecf2d532dab037d2
 API_PARENT_SOURCE = "cdc715458571f0a1a03abed4b987bb6bcfdef95794ba20618e76a168f9b18e4d"
 ENGINE_PARENT = "sha256:efc51913a7ef432cbbd7a867d324188237f67cbdd72c58b740b0a08384e67d49"
 ENGINE_PARENT_COMMIT = "72f56d825eb9724bd47c2dcf6f92e37c156c98a2"
+ENGINE_OLD_SOURCE = "277bd84b02adfa2719cbadf9a448665c9f24b8bd"
+ENGINE_OBSERVATION_COMMIT = "6d16afa59012eac23206498a2f2d4f37fc449cbe"
+ENGINE_OBSERVATION_PIN = {
+    "bytes": 2322,
+    "sha256": "fc52136f207c1d1af047319e36f1d24bd6c6115b7ab8bdd459918ab2b8fccc61",
+}
+ENGINE_SOURCE_POLICY = {
+    "kind": "reviewed-overlay-on-historical-runtime",
+    "expectedAbsentBoth": [
+        "app/api/routes/image_validation.py",
+        "app/image_generation/validation_owner.py",
+    ],
+    "inheritedSourceOverrides": {
+        "app/api/router.py": ENGINE_OLD_SOURCE,
+        "app/main.py": ENGINE_OLD_SOURCE,
+    },
+    "lfOrCrlfTextExceptions": ["app/mobile_contract/capability_manifest.v1.json"],
+}
 ENGINE = "ido-ai-engine/backend/"
-ARCHIVE = "creation-review11-images-20261021-v1.tar.gz"
-LAUNCHER = "creation-review11-build-launcher-v1.py"
+ARCHIVE = "creation-review11-images-20261021-v2.tar.gz"
+LAUNCHER = "creation-review11-build-launcher-v2.py"
 
 
 def require(ok, code):
@@ -122,29 +140,112 @@ def engine_manifest(repo, contents):
         changed == {ENGINE + entry["path"] for entry in source["payload"]},
         "REVIEW11_ENGINE_PAYLOAD_SCOPE",
     )
+    payload = {
+        ENGINE + n.removeprefix("engine/payload/"): raw
+        for n, raw in contents.items()
+        if n.startswith("engine/payload/")
+    }
+    require(
+        len(changed) == 7 and payload == {n: after[n] for n in changed},
+        "REVIEW11_ENGINE_PAYLOAD_BYTES",
+    )
+    require(all(b"\r" not in after[n] for n in changed), "REVIEW11_ENGINE_GIT_EOL")
+
+    # Keep the Git inventory intact, while explicitly reconstructing the deployed
+    # source mixture. These four media changes were never part of the runtime.
+    absent = set(ENGINE_SOURCE_POLICY["expectedAbsentBoth"])
+    overrides = ENGINE_SOURCE_POLICY["inheritedSourceOverrides"]
+    text_exceptions = set(ENGINE_SOURCE_POLICY["lfOrCrlfTextExceptions"])
+    runtime_before, runtime_after = dict(before), dict(after)
+    for name in sorted(absent | overrides.keys() | text_exceptions):
+        require(
+            ENGINE + name in before
+            and ENGINE + name in after
+            and before[ENGINE + name] == after[ENGINE + name],
+            "REVIEW11_ENGINE_DEFERRED_SCOPE_CHANGED",
+        )
+    for name in sorted(absent):
+        del runtime_before[ENGINE + name]
+        del runtime_after[ENGINE + name]
+    for name, commit in overrides.items():
+        old = repo.blob(commit, ENGINE + name)
+        require(old != before[ENGINE + name], "REVIEW11_ENGINE_OVERRIDE_NOT_HISTORICAL")
+        runtime_before[ENGINE + name] = runtime_after[ENGINE + name] = old
+    for name in sorted(text_exceptions):
+        raw = before[ENGINE + name]
+        require(
+            raw == repo.blob(ENGINE_OLD_SOURCE, ENGINE + name)
+            and json.loads(raw) == json.loads(raw.replace(b"\n", b"\r\n")),
+            "REVIEW11_ENGINE_TEXT_EXCEPTION_CHANGED",
+        )
+    require(
+        len(runtime_before) == 165
+        and len(runtime_after) == 166
+        and {n for n, raw in runtime_after.items() if runtime_before.get(n) != raw} == changed,
+        "REVIEW11_ENGINE_RUNTIME_SCOPE",
+    )
 
     def variants(name, raw):
-        if name.endswith(".py"):
+        if name.endswith(".py") or name.removeprefix(ENGINE) in text_exceptions:
             require(b"\r" not in raw, "REVIEW11_ENGINE_GIT_EOL")
             options = [pin(raw), pin(raw.replace(b"\n", b"\r\n"))]
             return list({(v["bytes"], v["sha256"]): v for v in options}.values())
         return [pin(raw)]
 
     files = {}
-    for name, raw in sorted(after.items()):
+    for name, raw in sorted(runtime_after.items()):
         inherited = name not in changed
         files[name.removeprefix(ENGINE)] = {
-            "parent": variants(name, before[name]) if name in before else None,
+            "parent": variants(name, runtime_before[name]) if name in runtime_before else None,
             "successor": variants(name, raw) if inherited else [pin(raw)],
-            "lineEnding": "lf-or-crlf" if inherited and name.endswith(".py") else "exact",
+            "lineEnding": "lf-or-crlf"
+            if inherited and (name.endswith(".py") or name.removeprefix(ENGINE) in text_exceptions)
+            else "exact",
         }
     return {
-        "format": "ido-review11-engine-image-proof-v1",
+        "format": "ido-review11-engine-image-proof-v2",
         "sourceCommit": SOURCE,
         "parentSourceCommit": ENGINE_PARENT_COMMIT,
         "parentImage": ENGINE_PARENT,
+        "sourcePolicy": json.loads(canonical(ENGINE_SOURCE_POLICY)),
         "files": files,
     }
+
+
+def verify_engine_observation(repo, manifest):
+    raw = repo.blob(ENGINE_OBSERVATION_COMMIT, HERE + "observed-engine-parent-diagnostic.json")
+    require(pin(raw) == ENGINE_OBSERVATION_PIN, "REVIEW11_ENGINE_OBSERVATION_PIN")
+    value = json.loads(raw)["receipt"]
+    names = sorted(
+        set(ENGINE_SOURCE_POLICY["inheritedSourceOverrides"])
+        | set(ENGINE_SOURCE_POLICY["lfOrCrlfTextExceptions"])
+    )
+    require(
+        value["status"] == "creation-review11-engine-parent-diagnosed"
+        and value["image"] == ENGINE_PARENT
+        and value["expectedFiles"] == 167
+        and value["observedFiles"] == 165
+        and value["matchingFiles"] == 162
+        and value["unknownFileCount"] == 0
+        and value["unreadableFiles"] == []
+        and value["missingFiles"] == ENGINE_SOURCE_POLICY["expectedAbsentBoth"]
+        and value["changedFiles"] == names
+        and value["dependenciesMatch"] is True
+        and value["dependencyVersions"]
+        == {"python": "3.12.14", "Pillow": "12.3.0", "pydantic": "2.13.4"}
+        and value["rolloutReady"] is False,
+        "REVIEW11_ENGINE_OBSERVATION_SCOPE",
+    )
+    require(
+        [item["path"] for item in value["changedFilePins"]] == names
+        and all(
+            {"bytes": item["bytes"], "sha256": item["sha256"]}
+            in manifest["files"][item["path"]]["parent"]
+            for item in value["changedFilePins"]
+        ),
+        "REVIEW11_ENGINE_OBSERVATION_SOURCE_MISMATCH",
+    )
+    return {"commit": ENGINE_OBSERVATION_COMMIT, **ENGINE_OBSERVATION_PIN}
 
 
 def labels(tool, parent, manifest_sha):
@@ -239,6 +340,7 @@ def assemble(repo, tool):
     )
 
     engine = engine_manifest(repo, contents)
+    engine_observation = verify_engine_observation(repo, engine)
     engine_raw = seal(repo.blob(tool, HERE + "verify-engine-image.py"), "MANIFEST", engine)
     engine_proof = module(engine_raw, "sealed_engine_proof", ROOT / HERE / "verify-engine-image.py")
     engine_sha = pin(canonical(engine))["sha256"]
@@ -313,6 +415,7 @@ def assemble(repo, tool):
             "parentAlias": agent_alias,
             "labels": agent_labels,
             "sourceManifestSha256": engine_sha,
+            "parentObservation": engine_observation,
             "originalParentProof": old["agentProof"],
             "parentProof": engine_proof.expected_receipt("parent"),
             "successorProof": engine_proof.expected_receipt("successor"),
@@ -391,10 +494,14 @@ def export(tool, destination):
         "02查看镜像结果.txt": status,
     }
     report = {
-        "format": "ido-review11-image-delivery-v1",
+        "format": "ido-review11-image-delivery-v2",
         "toolCommit": tool,
         "sourceCommit": SOURCE,
         "sourceArchive": inputs["sourceArchive"],
+        "engineSourcePolicy": inputs["agent"]["successorProof"]["sourcePolicy"],
+        "engineGitInventory": {"parent": 167, "successor": 168},
+        "engineRuntimeInventory": {"parent": 165, "successor": 166},
+        "engineParentObservation": inputs["agent"]["parentObservation"],
         "archive": {"filename": ARCHIVE, **pin(packed)},
         "launcher": {"filename": LAUNCHER, **pin(launcher)},
         "unit": unit,

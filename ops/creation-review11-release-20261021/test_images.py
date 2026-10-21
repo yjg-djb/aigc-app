@@ -179,9 +179,9 @@ class CommandAndContainerTests(unittest.TestCase):
                     b.command(["synthetic"])
 
     def test_engine_parent_only_projects_bounded_integer_counts(self):
-        counts = {"observedFiles": 168, "expectedFiles": 167, "unknownFiles": 1, "missingFiles": 0}
+        counts = {"observedFiles": 166, "expectedFiles": 165, "unknownFiles": 1, "missingFiles": 0}
         body = {
-            "format": "ido-review11-engine-image-proof-v1",
+            "format": "ido-review11-engine-image-proof-v2",
             "status": "creation-review11-engine-refused",
             "code": "CREATION_REVIEW11_ENGINE_TREE_MEMBERSHIP",
             **counts,
@@ -199,6 +199,7 @@ class CommandAndContainerTests(unittest.TestCase):
         self.assertNotIn("DO_NOT_EMIT_RAW", repr(b.STATE))
         self.assertNotIn("private", repr(b.STATE))
         for changes in (
+            {"format": "ido-review11-engine-image-proof-v1"},
             {"unknownFiles": True},
             {"unknownFiles": -1},
             {"observedFiles": 2049},
@@ -662,6 +663,242 @@ class LauncherTests(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 launcher.launch()
             self.assertEqual(run.call_count, 1)
+
+
+HISTORICAL = "277bd84b02adfa2719cbadf9a448665c9f24b8bd"
+ABSENT = ["app/api/routes/image_validation.py", "app/image_generation/validation_owner.py"]
+OVERRIDES = {"app/api/router.py": HISTORICAL, "app/main.py": HISTORICAL}
+JSON_EXCEPTION = "app/mobile_contract/capability_manifest.v1.json"
+PAYLOAD = [
+    "app/agents/design_quality_review.py",
+    "app/agents/image.py",
+    "app/agents/image_composition.py",
+    "app/agents/visual_review.py",
+    "app/composition/render.py",
+    "app/composition/zones.py",
+    "app/schemas/composition.py",
+]
+
+
+class EngineRepository:
+    """Synthetic blobs preserve the exact source and runtime member counts."""
+
+    def __init__(self):
+        before = {name: b"old overlay\n" for name in PAYLOAD[1:]}
+        before.update({name: b"unreleased media source\n" for name in ABSENT})
+        before.update({name: b"new unpublished routing\n" for name in OVERRIDES})
+        before[JSON_EXCEPTION] = b'{"capability": true}\n'
+        before["app/another.json"] = b'{"exact": true}\n'
+        before["app/font.bin"] = b"binary\r\n\x00"
+        before.update({f"app/unchanged/{number}.py": b"inherited\n" for number in range(154)})
+        after = {**before, **dict.fromkeys(PAYLOAD, b"new exact LF overlay\n")}
+        old = {name: b"historical route\n" for name in OVERRIDES}
+        old[JSON_EXCEPTION] = before[JSON_EXCEPTION]
+        self.snapshots = {
+            p.ENGINE_PARENT_COMMIT: {p.ENGINE + name: raw for name, raw in before.items()},
+            p.SOURCE: {p.ENGINE + name: raw for name, raw in after.items()},
+            HISTORICAL: {p.ENGINE + name: raw for name, raw in old.items()},
+        }
+        self.reads = []
+
+    def files(self, commit, prefixes):
+        self.reads.append(("files", commit, prefixes))
+        return {n: raw for n, raw in self.snapshots[commit].items() if n.startswith(prefixes)}
+
+    def blob(self, commit, path):
+        self.reads.append(("blob", commit, path))
+        return self.snapshots[commit][path]
+
+    def contents(self):
+        after = self.snapshots[p.SOURCE]
+        return {
+            "engine/source-manifest.json": canonical(
+                {
+                    "files": {
+                        name.removeprefix(p.ENGINE): p.pin(raw) for name, raw in after.items()
+                    },
+                    "payload": [{"path": name} for name in PAYLOAD],
+                }
+            ),
+            **{"engine/payload/" + name: after[p.ENGINE + name] for name in PAYLOAD},
+        }
+
+
+class EngineManifestTests(unittest.TestCase):
+    def setUp(self):
+        self.repo = EngineRepository()
+
+    def manifest(self):
+        return p.engine_manifest(self.repo, self.repo.contents())
+
+    def test_reviewed_runtime_policy_and_seven_payloads_preserve_source_audit(self):
+        contents = self.repo.contents()
+        result = p.engine_manifest(self.repo, contents)
+        self.assertEqual(result["format"], "ido-review11-engine-image-proof-v2")
+        self.assertEqual(
+            result["sourcePolicy"],
+            {
+                "kind": "reviewed-overlay-on-historical-runtime",
+                "expectedAbsentBoth": ABSENT,
+                "inheritedSourceOverrides": OVERRIDES,
+                "lfOrCrlfTextExceptions": [JSON_EXCEPTION],
+            },
+        )
+        files = result["files"]
+        self.assertEqual(len(files), 166)
+        self.assertEqual(sum(entry["parent"] is not None for entry in files.values()), 165)
+        self.assertEqual(
+            sum(entry["parent"] == entry["successor"] for entry in files.values()), 159
+        )
+        self.assertTrue(set(ABSENT).isdisjoint(files))
+        self.assertEqual(contents, self.repo.contents())
+        self.assertEqual(len(json.loads(contents["engine/source-manifest.json"])["files"]), 168)
+        for name in PAYLOAD:
+            self.assertEqual(files[name]["successor"], [p.pin(contents["engine/payload/" + name])])
+            self.assertEqual(files[name]["lineEnding"], "exact")
+        for name in OVERRIDES:
+            raw = self.repo.snapshots[HISTORICAL][p.ENGINE + name]
+            self.assertEqual(
+                files[name]["parent"], [p.pin(raw), p.pin(raw.replace(b"\n", b"\r\n"))]
+            )
+            self.assertEqual(files[name]["successor"], files[name]["parent"])
+            self.assertNotIn(
+                p.pin(self.repo.snapshots[p.SOURCE][p.ENGINE + name]), files[name]["parent"]
+            )
+
+    def test_only_reviewed_non_python_file_receives_line_ending_alias(self):
+        files = self.manifest()["files"]
+        self.assertEqual(files[JSON_EXCEPTION]["lineEnding"], "lf-or-crlf")
+        self.assertEqual(len(files[JSON_EXCEPTION]["parent"]), 2)
+        for name in ("app/another.json", "app/font.bin"):
+            self.assertEqual(files[name]["lineEnding"], "exact")
+            self.assertEqual(len(files[name]["parent"]), 1)
+            self.assertEqual(files[name]["parent"], files[name]["successor"])
+
+    def test_excluded_media_must_be_identical_in_both_git_sources(self):
+        for name in ABSENT:
+            with self.subTest(name=name):
+                repo = EngineRepository()
+                repo.snapshots[p.ENGINE_PARENT_COMMIT][p.ENGINE + name] += b"changed\n"
+                with self.assertRaises(ValueError):
+                    p.engine_manifest(repo, repo.contents())
+
+    def test_historical_override_cannot_hide_new_change_or_equal_current_source(self):
+        for name in OVERRIDES:
+            for mode in ("changed-parent", "same-as-current"):
+                with self.subTest(name=name, mode=mode):
+                    repo = EngineRepository()
+                    full = p.ENGINE + name
+                    if mode == "changed-parent":
+                        repo.snapshots[p.ENGINE_PARENT_COMMIT][full] += b"changed\n"
+                    else:
+                        repo.snapshots[HISTORICAL][full] = repo.snapshots[p.SOURCE][full]
+                    with self.assertRaises(ValueError):
+                        p.engine_manifest(repo, repo.contents())
+
+    def test_json_exception_requires_same_historical_and_current_bytes(self):
+        for commit in (HISTORICAL, p.ENGINE_PARENT_COMMIT):
+            with self.subTest(commit=commit):
+                repo = EngineRepository()
+                repo.snapshots[commit][p.ENGINE + JSON_EXCEPTION] += b"changed\n"
+                with self.assertRaises(ValueError):
+                    p.engine_manifest(repo, repo.contents())
+
+    def test_source_manifest_and_payload_scope_are_not_relaxed(self):
+        for mode in ("source-pin", "payload-membership", "payload-bytes"):
+            with self.subTest(mode=mode):
+                contents = self.repo.contents()
+                source = json.loads(contents["engine/source-manifest.json"])
+                if mode == "source-pin":
+                    source["files"][PAYLOAD[0]]["sha256"] = "f" * 64
+                elif mode == "payload-membership":
+                    source["payload"][-1]["path"] = "app/unchanged/0.py"
+                else:
+                    contents["engine/payload/" + PAYLOAD[0]] = b"unreviewed bytes\n"
+                contents["engine/source-manifest.json"] = canonical(source)
+                with self.assertRaises(ValueError):
+                    p.engine_manifest(self.repo, contents)
+
+    def test_new_payload_and_reviewed_alias_sources_reject_carriage_returns(self):
+        for commit, name in (
+            (p.SOURCE, PAYLOAD[0]),
+            (HISTORICAL, next(iter(OVERRIDES))),
+            (HISTORICAL, JSON_EXCEPTION),
+        ):
+            with self.subTest(commit=commit, name=name):
+                repo = EngineRepository()
+                repo.snapshots[commit][p.ENGINE + name] += b"CR\r\n"
+                with self.assertRaises(ValueError):
+                    p.engine_manifest(repo, repo.contents())
+
+    def observation(self, manifest):
+        names = sorted({*OVERRIDES, JSON_EXCEPTION})
+        receipt = {
+            "status": "creation-review11-engine-parent-diagnosed",
+            "image": p.ENGINE_PARENT,
+            "expectedFiles": 167,
+            "observedFiles": 165,
+            "matchingFiles": 162,
+            "unknownFileCount": 0,
+            "unreadableFiles": [],
+            "missingFiles": ABSENT,
+            "changedFiles": names,
+            "dependenciesMatch": True,
+            "dependencyVersions": {"python": "3.12.14", "Pillow": "12.3.0", "pydantic": "2.13.4"},
+            "rolloutReady": False,
+            "changedFilePins": [
+                {"path": name, **manifest["files"][name]["parent"][-1]} for name in names
+            ],
+        }
+        return {"receipt": receipt}
+
+    def check_observation(self, value, manifest, pinned=True):
+        raw = canonical(value)
+        repo = types.SimpleNamespace(blob=lambda *_: raw)
+        if not pinned:
+            return p.verify_engine_observation(repo, manifest)
+        with patch.object(p, "ENGINE_OBSERVATION_PIN", p.pin(raw)):
+            return p.verify_engine_observation(repo, manifest)
+
+    def test_observation_is_pinned_and_only_confirms_git_derived_variants(self):
+        manifest = self.manifest()
+        value = self.observation(manifest)
+        before = copy.deepcopy(manifest)
+        observed = self.check_observation(value, manifest)
+        self.assertEqual(
+            observed, {"commit": p.ENGINE_OBSERVATION_COMMIT, **p.pin(canonical(value))}
+        )
+        self.assertEqual(manifest, before)
+        with self.assertRaisesRegex(ValueError, "OBSERVATION_PIN"):
+            self.check_observation(value, manifest, pinned=False)
+        value["receipt"]["changedFilePins"][0]["sha256"] = "f" * 64
+        with self.assertRaisesRegex(ValueError, "OBSERVATION_SOURCE_MISMATCH"):
+            self.check_observation(value, manifest)
+        self.assertEqual(manifest, before)
+
+    def test_observation_extra_paths_missing_counts_and_failure_cannot_confirm_policy(self):
+        manifest = self.manifest()
+        for key, change in (
+            ("image", "sha256:" + "f" * 64),
+            ("unknownFileCount", 1),
+            ("unreadableFiles", ["app/main.py"]),
+            ("matchingFiles", 161),
+            ("missingFiles", ABSENT + ["app/other.py"]),
+            ("dependenciesMatch", False),
+            ("rolloutReady", True),
+        ):
+            with self.subTest(key=key):
+                value = self.observation(manifest)
+                value["receipt"][key] = change
+                with self.assertRaisesRegex(ValueError, "OBSERVATION_SCOPE"):
+                    self.check_observation(value, manifest)
+        for names in ([], ["app/unknown.py"]):
+            value = self.observation(manifest)
+            value["receipt"]["changedFilePins"] = [
+                {"path": name, "bytes": 0, "sha256": "a" * 64} for name in names
+            ]
+            with self.assertRaisesRegex(ValueError, "OBSERVATION_SOURCE_MISMATCH"):
+                self.check_observation(value, manifest)
 
 
 class PreparationTests(unittest.TestCase):
