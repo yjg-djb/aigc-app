@@ -34,9 +34,7 @@ def sha(raw):
 
 def command(args, timeout=45):
     try:
-        result = subprocess.run(
-            args, env=ENV, capture_output=True, timeout=timeout, check=False
-        )
+        result = subprocess.run(args, env=ENV, capture_output=True, timeout=timeout, check=False)
     except (OSError, subprocess.TimeoutExpired):
         raise ValueError("REVIEW11_COMMAND_UNAVAILABLE") from None
     require(result.returncode == 0, "REVIEW11_COMMAND_FAILED")
@@ -62,9 +60,7 @@ def safe_read(root, name, limit=8_000_000):
         current = current / part
         require(not current.is_symlink(), "REVIEW11_PUBLIC_LINK")
     info = current.stat()
-    require(
-        stat.S_ISREG(info.st_mode) and info.st_size <= limit, "REVIEW11_PUBLIC_FILE"
-    )
+    require(stat.S_ISREG(info.st_mode) and info.st_size <= limit, "REVIEW11_PUBLIC_FILE")
     raw = current.read_bytes()
     require(len(raw) == info.st_size, "REVIEW11_PUBLIC_FILE_CHANGED")
     return raw
@@ -133,8 +129,7 @@ def public_runtime(expected, root=None):
     for name in sorted(names):
         content = safe_read(root, name)
         require(
-            manifest["files"].get(name)
-            == {"bytes": len(content), "sha256": sha(content)},
+            manifest["files"].get(name) == {"bytes": len(content), "sha256": sha(content)},
             "REVIEW11_PUBLIC_FILE_CHANGED",
         )
     return services, dict(
@@ -163,10 +158,7 @@ INSPECT_FORMAT = (
 def inspect_role(role, expected, service, run=command):
     name = "ido-mobile-candidate-v1-" + expected["deploymentId"] + "-" + role
     value = json.loads(
-        run(
-            DOCKER
-            + ["inspect", "--type", "container", "--format", INSPECT_FORMAT, name]
-        )
+        run(DOCKER + ["inspect", "--type", "container", "--format", INSPECT_FORMAT, name])
     )
     require(
         value["running"] is True
@@ -187,8 +179,7 @@ def inspect_role(role, expected, service, run=command):
     )
     require(
         len(mounts) == len(declared_mounts)
-        and {m["Destination"] for m in mounts}
-        == {m["target"] for m in declared_mounts},
+        and {m["Destination"] for m in mounts} == {m["target"] for m in declared_mounts},
         "REVIEW11_LIVE_MOUNT_CHANGED",
     )
     for declared in declared_mounts:
@@ -218,9 +209,7 @@ def inspect_role(role, expected, service, run=command):
 
 
 def offline(image, entrypoint, args, run=command):
-    require(
-        re.fullmatch(r"sha256:[a-f0-9]{64}", image) is not None, "REVIEW11_IMAGE_PIN"
-    )
+    require(re.fullmatch(r"sha256:[a-f0-9]{64}", image) is not None, "REVIEW11_IMAGE_PIN")
     return json.loads(
         run(
             DOCKER
@@ -259,15 +248,82 @@ def properties(unit, names, run=command):
     return value
 
 
-def retention(expected, run=command, unit_reader=safe_read):
+MAINTENANCE_PATH = (
+    "/var/lib/ido-ai-deployment-34bcd68236c945dcaa6c181b1d505867/"
+    "creation-review10-switch-20261020-v1/maintenance.py"
+)
+REPAIR_SOURCE = "39b09227d344c52cfb43e08d7da7980337dfce3c"
+SERVICE_NUMBERS = (
+    "MainPID",
+    "ExecMainPID",
+    "ExecMainCode",
+    "ExecMainStatus",
+    "ExecMainStartTimestampMonotonic",
+)
+
+
+def maintenance(expected, path=None):
+    """Read only the pinned public maintenance source; path override is for offline tests."""
+    pin = expected["retentionMaintenance"]
+    require(
+        pin["path"] == MAINTENANCE_PATH
+        and pin["sourceCommit"] == expected["repairController"] == REPAIR_SOURCE
+        and type(pin["bytes"]) is int
+        and 0 < pin["bytes"] < 2_000_000,
+        "REVIEW11_MAINTENANCE_PIN",
+    )
+    path = Path(path or MAINTENANCE_PATH)
+    require(
+        stat.S_IMODE(path.parent.parent.lstat().st_mode) == 0o700,
+        "REVIEW11_MAINTENANCE_PRIVATE_MODE",
+    )
+    for parent in path.parents:
+        info = parent.lstat()
+        require(
+            stat.S_ISDIR(info.st_mode) and info.st_uid == 0 and not info.st_mode & 0o022,
+            "REVIEW11_MAINTENANCE_PARENT",
+        )
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+    with os.fdopen(fd, "rb") as stream:
+        before = os.fstat(stream.fileno())
+        require(
+            stat.S_ISREG(before.st_mode)
+            and before.st_uid == 0
+            and before.st_nlink == 1
+            and stat.S_IMODE(before.st_mode) == 0o400
+            and before.st_size == pin["bytes"],
+            "REVIEW11_MAINTENANCE_FILE",
+        )
+        raw = stream.read(pin["bytes"] + 1)
+
+        def identity(info):
+            return (
+                info.st_dev,
+                info.st_ino,
+                info.st_mode,
+                info.st_uid,
+                info.st_gid,
+                info.st_nlink,
+                info.st_size,
+                info.st_mtime_ns,
+                info.st_ctime_ns,
+            )
+
+        require(
+            identity(before) == identity(os.fstat(stream.fileno())) == identity(path.lstat())
+            and len(raw) == pin["bytes"]
+            and sha(raw) == pin["sha256"],
+            "REVIEW11_MAINTENANCE_CHANGED",
+        )
+    return dict(pin)
+
+
+def retention(expected, run=command, unit_reader=safe_read, maintenance_reader=maintenance):
     name = expected["retentionUnit"]
     common = ["LoadState", "FragmentPath", "DropInPaths", "NeedDaemonReload"]
+    service_names = common + ["ActiveState", "Result", *SERVICE_NUMBERS]
     timer = properties(name + ".timer", common + ["UnitFileState", "ActiveState"], run)
-    service = properties(
-        name + ".service",
-        common + ["ActiveState", "SubState", "Result", "ExecMainStatus"],
-        run,
-    )
+    service = properties(name + ".service", service_names, run)
     for kind, value in (("timer", timer), ("service", service)):
         require(
             value["LoadState"] == "loaded"
@@ -286,45 +342,140 @@ def retention(expected, run=command, unit_reader=safe_read):
             len(content) == pin["bytes"] and sha(content) == pin["sha256"],
             "REVIEW11_RETENTION_CONTENT_CHANGED",
         )
-    # Read journal messages in memory; only exact public count fields may enter the receipt.
-    journal = run(
-        [
-            "/usr/bin/journalctl",
-            "--unit=" + name + ".service",
-            "--since=2026-10-20 00:00:00 UTC",
-            "--lines=40",
-            "--output=json",
-            "--no-pager",
-        ]
+    source = maintenance_reader(expected)
+    require(
+        all(
+            service[k].isascii() and service[k].isdigit() and len(service[k]) <= 20
+            for k in SERVICE_NUMBERS
+        ),
+        "REVIEW11_RETENTION_EXECUTION_FIELDS",
+    )
+    execution = {k: int(service[k]) for k in SERVICE_NUMBERS}
+    execution["ActiveState"] = (
+        service["ActiveState"]
+        if service["ActiveState"] in ("inactive", "failed", "active", "activating", "deactivating")
+        else "unknown"
+    )
+    execution["Result"] = (
+        service["Result"]
+        if service["Result"]
+        in (
+            "success",
+            "exit-code",
+            "timeout",
+            "signal",
+            "core-dump",
+            "resources",
+            "start-limit-hit",
+            "oom-kill",
+        )
+        else "unknown"
     )
     observation = {"status": "not-observed-in-bounded-journal"}
+    bound = []
+    try:
+        journal = run(
+            [
+                "/usr/bin/journalctl",
+                "--boot",
+                "--unit=" + name + ".service",
+                "--lines=100",
+                "--output=json",
+                "--no-pager",
+            ]
+        )
+        require(
+            len(journal) <= 2_000_000 and len(journal.splitlines()) <= 100,
+            "REVIEW11_RETENTION_JOURNAL_LIMIT",
+        )
+    except ValueError:
+        journal = b""
+        observation["status"] = "bounded-journal-unavailable"
+    fields = ("pruned", "viewingHistoryPruned", "retentionDays", "viewingHistoryRetentionDays")
     for line in journal.splitlines():
         try:
             event = json.loads(line)
-            payload = json.loads(event.get("MESSAGE", ""))
-            if payload.get("status") == "creation-review10-retention-complete" and all(
-                type(payload.get(k)) is int and payload[k] >= 0
-                for k in ("pruned", "viewingHistoryPruned")
+            stamp = event.get("__MONOTONIC_TIMESTAMP")
+            if not (
+                isinstance(stamp, str)
+                and stamp.isascii()
+                and stamp.isdigit()
+                and len(stamp) <= 20
+                and execution["ExecMainPID"] > 0
+                and execution["ExecMainStartTimestampMonotonic"] > 0
+                and int(stamp) >= execution["ExecMainStartTimestampMonotonic"]
+                and event.get("_PID") == str(execution["ExecMainPID"])
+                and event.get("_SYSTEMD_UNIT") == name + ".service"
             ):
-                observation = {
-                    "status": "observed",
-                    "pruned": payload["pruned"],
-                    "viewingHistoryPruned": payload["viewingHistoryPruned"],
-                }
-                stamp = event.get("__REALTIME_TIMESTAMP")
-                if isinstance(stamp, str) and stamp.isdigit():
-                    observation["journalTimestampMicros"] = stamp
+                continue
+            payload = json.loads(event.get("MESSAGE", ""))
+            if payload.get("status") not in (
+                "creation-review10-retention-complete",
+                "creation-review10-retention-skipped-maintenance-busy",
+                "creation-review10-switch-failed",
+            ):
+                continue
+            valid = (
+                payload.get("status") == "creation-review10-retention-complete"
+                and set(payload) == {"status", "controllerCommit", *fields}
+                and payload["controllerCommit"] == REPAIR_SOURCE
+                and all(type(payload[k]) is int and payload[k] >= 0 for k in fields)
+                and payload["retentionDays"] == 30
+                and payload["viewingHistoryRetentionDays"] == 90
+            )
+            bound.append(
+                dict(
+                    status="observed-current-execution",
+                    **{k: payload[k] for k in fields},
+                    controllerCommit=REPAIR_SOURCE,
+                    execMainPID=execution["ExecMainPID"],
+                    journalMonotonicMicros=int(stamp),
+                    execMainStartMonotonicMicros=execution["ExecMainStartTimestampMonotonic"],
+                )
+                if valid
+                else None
+            )
         except (ValueError, TypeError, AttributeError):
-            continue  # Unrelated messages are not evidence and are never forwarded.
+            continue  # Arbitrary journal messages are neither evidence nor public output.
+    after = properties(name + ".service", service_names, run)
+    require(all(after[k] == service[k] for k in common), "REVIEW11_RETENTION_UNIT_DRIFT")
+    require(
+        properties(name + ".timer", common + ["UnitFileState", "ActiveState"], run) == timer,
+        "REVIEW11_RETENTION_TIMER_DRIFT",
+    )
+    for kind, pin in expected["retentionFiles"].items():
+        content = unit_reader("/etc/systemd/system", name + "." + kind)
+        require(
+            len(content) == pin["bytes"] and sha(content) == pin["sha256"],
+            "REVIEW11_RETENTION_CONTENT_CHANGED",
+        )
+    stable = after == service
+    observed = (
+        stable
+        and execution["ActiveState"] == "inactive"
+        and execution["MainPID"] == 0
+        and execution["Result"] == "success"
+        and execution["ExecMainCode"] == 1
+        and execution["ExecMainStatus"] == 0
+        and len(bound) == 1
+        and bound[0] is not None
+    )
+    if observed:
+        observation = bound[0]
+    elif not stable:
+        observation["status"] = "execution-changed-during-observation"
     return dict(
         timerActive=True,
         unit=name,
         unitScheduleAndEntryVerified=True,
-        maintenanceScriptContentVerified=False,
-        serviceState=service["ActiveState"],
-        serviceResult=service["Result"],
-        execMainStatus=service["ExecMainStatus"],
+        maintenanceScriptContentVerified=True,
+        maintenance=source,
+        execution=execution,
         lastPrune=observation,
+        currentExecutionObserved=observed,
+        naturalTimerExecutionVerified=False,
+        manualAcceptancePerformed=False,
+        futureTimerReliabilityVerified=False,
     )
 
 
@@ -334,6 +485,7 @@ def collect(
     run=command,
     runtime_reader=public_runtime,
     unit_reader=safe_read,
+    maintenance_reader=maintenance,
 ):
     require(
         isinstance(expected, dict) and isinstance(engine_probe, str),
@@ -341,8 +493,7 @@ def collect(
     )
     services, public = runtime_reader(expected)
     roles = {
-        role: inspect_role(role, expected, services[role], run)
-        for role in ("api", "agent", "edge")
+        role: inspect_role(role, expected, services[role], run) for role in ("api", "agent", "edge")
     }
     api = offline(
         expected["apiImage"],
@@ -358,9 +509,7 @@ def collect(
         run,
     )
     require(agent == expected["agentProof"], "REVIEW11_AGENT_PARENT_PROOF_CHANGED")
-    detail = offline(
-        expected["agentImage"], "python", ["-I", "-B", "-c", engine_probe], run
-    )
+    detail = offline(expected["agentImage"], "python", ["-I", "-B", "-c", engine_probe], run)
     require(
         isinstance(detail, dict)
         and set(detail)
@@ -399,22 +548,28 @@ def collect(
         and detail["databaseWrites"] == 0,
         "REVIEW11_AGENT_FILES_UNCONFIRMED",
     )
-    timer = retention(expected, run, unit_reader)
+    timer = retention(expected, run, unit_reader, maintenance_reader)
     require(runtime_reader(expected)[1] == public, "REVIEW11_RUNTIME_DRIFT")
     require(
-        {role: inspect_role(role, expected, services[role], run) for role in roles}
-        == roles,
+        {role: inspect_role(role, expected, services[role], run) for role in roles} == roles,
         "REVIEW11_CONTAINER_DRIFT",
     )
+    require(maintenance_reader(expected) == timer["maintenance"], "REVIEW11_MAINTENANCE_DRIFT")
+    observed = timer["currentExecutionObserved"]
     return dict(
-        format="ido-review11-parent-baseline-v1",
-        status="creation-review11-parent-baseline-confirmed",
+        format="ido-review11-parent-baseline-v2",
+        status="creation-review11-parent-baseline-" + ("confirmed" if observed else "partial"),
+        runtimeAndCodeVerified=True,
+        baselineScope="runtime-code-and-current-retention-execution"
+        if observed
+        else "runtime-and-code-only",
+        releaseController=expected["releaseController"],
+        repairController=expected["repairController"],
         collectedAt=datetime.now(timezone.utc).isoformat(),
         candidateCommit=expected["candidateCommit"],
         runtime=public,
         images={
-            role: {k: row[k] for k in ("image", "running", "health")}
-            for role, row in roles.items()
+            role: {k: row[k] for k in ("image", "running", "health")} for role, row in roles.items()
         },
         apiParentProofMatched=True,
         agentParentProofMatched=True,
@@ -427,6 +582,8 @@ def collect(
             "TLS and backup/restore rehearsal",
             "new images and web bundle",
             "authenticated checkout and real model output",
+            "independent manual acceptance and natural/future timer execution",
+            *([] if observed else ["current retention execution"]),
         ],
         servicesChanged=False,
         databaseWrites=0,
@@ -446,7 +603,7 @@ def main():
         )
         print(
             json.dumps(
-                collect(EXPECTED, ENGINE_PROBE), ensure_ascii=False, sort_keys=True
+                collect(EXPECTED, ENGINE_PROBE), ensure_ascii=False, sort_keys=True, indent=2
             )
         )
         return 0

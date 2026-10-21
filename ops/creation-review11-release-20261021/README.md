@@ -38,7 +38,7 @@
 | 引擎镜像 ID（沿用第9轮） | `sha256:efc51913a7ef432cbbd7a867d324188237f67cbdd72c58b740b0a08384e67d49` |
 | 引擎来源提交 | `72f56d825eb9724bd47c2dcf6f92e37c156c98a2` |
 | served web manifest SHA-256 | `1bf10ce0fb8f23af07751eb24513c149b3d7c633f29eb472d48c8af6f06687d1` |
-| 上次控制器提交 | `6823496e2f3b1ec1ee3ce0a7c8b4da8cba8c740f` |
+| 第10轮发布控制器提交（历史） | `6823496e2f3b1ec1ee3ce0a7c8b4da8cba8c740f` |
 | 上次切换目录名 | `creation-review10-switch-20261020-v1` |
 | 清理 timer | `ido-creation-review10-retention-34bcd68236c945dcaa6c181b1d505867.timer` |
 | 迁移账本头 | `0138_designer_order_intents` |
@@ -46,6 +46,21 @@
 | API 开关 / checkout | `VIEWING_HISTORY_ENABLED=true` / `commerce-checkout-v2` |
 
 第10轮记录明确尚未验证：登录后的观看历史记录/列表/清空、首次定时90天清理、认证支付链路及新 APP 真机界面。本轮不能把历史 `viewingHistory=true` 扩写为这些验收已通过。
+
+### 本轮维护修复的独立证据
+
+`observed-parent-partial.json` 保存部分父基线与首次清理失败的截图证据；`observed-retention-install.json` 保存临时目录修复的安装回执。后续 `observed-retention-acceptance.json` 保存用户单次手动运行的验收：`retentionVerified=true`，推荐会话及观看历史删除计数均为0，service成功退出，timer仍active/enabled。它只证明该次手动验收，不能代替完整父基线、自然定时触发或未来每日运行的证据；仍为 `rolloutReady=false`。
+
+v2对当前维护入口另设精确基线，保留上表的历史发布控制器和全部镜像、runtime、web及unit基线：
+
+| 维护修复项目 | 固定值 |
+|---|---|
+| 已提交候选产物 | `2695451d2af2965172b71cd4a7e2bb2618632dc0` 中的 `deliverables/creation-review11-release-20261021-retention-repair-v1/maintenance.py` |
+| 维护入口 | `/var/lib/ido-ai-deployment-34bcd68236c945dcaa6c181b1d505867/creation-review10-switch-20261020-v1/maintenance.py` |
+| 维护脚本大小 / SHA-256 | 127444字节 / `c13bd118a90cdd809a5b602c22899931608e474d454fe6776004237b5185b8c2` |
+| 维护修复控制器提交 | `39b09227d344c52cfb43e08d7da7980337dfce3c` |
+
+发布控制器与维护修复控制器用途不同，不能把旧发布回执改写成新控制器，也不能把修复安装记录称为第11轮发布成功。
 
 ## 第一阶段：只读基线核验
 
@@ -56,9 +71,16 @@
 1. 实际运行 API / engine 容器的精确镜像 ID、运行和健康状态、挂载绑定；不能只查“镜像已存在”。
 2. 父公开运行 manifest、template、静态 web manifest 及其列出的文件摘要；所核验公开子集的路径、字节数和摘要同时吻合，拒绝缺失、符号链接或运行目录漂移。保留 `allRuntimeFilesVerified=false`，不能把公开子集通过称作完整运行目录已核验。
 3. 第10轮 API 父证明、第9轮 engine 父证明及核验器定义的额外关键文件检查。证明须由固定镜像内实际离线执行返回，不能从旧 JSON 拼出成功值。
-4. 第10轮 retention timer 的 enabled / active、unit 文件与 drop-in 状态、计划时间；按白名单提取清理日志的状态和计数，不输出用户数据。`maintenanceScriptContentVerified=false` 表示尚未核验维护脚本正文；`lastPrune.status=observed` 仅表示观察到符合白名单的日志，仍须区分定时触发与上线时立即清理，不代表首次日清理已完整验收。
+4. 第10轮 retention timer 的 enabled / active、unit 文件与 drop-in 状态、计划时间；原service/timer字节摘要保持不变。额外核验上表的修复后维护入口：固定路径、root所有权、0400权限、精确大小及摘要，并拒绝入口或父路径中的符号链接及不安全目录。
+5. 只读取当前boot的有限journal，将记录与最新service主进程PID、执行开始单调时间关联。完成日志必须恰有六个字段：`status`、`controllerCommit`、`retentionDays`、`viewingHistoryRetentionDays`、`pruned`、`viewingHistoryPruned`；状态须为 `creation-review10-retention-complete`，控制器须为固定修复提交，保留期须为30/90天，计数须为非负整数。仅保留白名单结果，不输出任意日志或用户数据。不能拿旧控制器、旧PID、先前成功记录或busy跳过充当最新执行成功。
 
-该包成功状态只能表示 `parent-baseline-confirmed`，且仍为 `rolloutReady=false`。它不完整验证数据库 schema/身份、TLS余量、admission、活动任务、备份恢复、所有 systemd 运行绑定或新产物，不等价于正式切换 preflight。任何字段缺失、父证明失败、摘要不符或观察中状态改变，应拒绝继续；修正依据须来自新实际证据，不能改固定值来迎合未知线上状态。
+v1的 `maintenanceScriptContentVerified=false` 和 `lastPrune.status=observed` 是历史工具的核验限制：它只检查unit，并观察过符合计数字段的有限日志。v2增加修复脚本内容和最新执行证据检查；已有v1结果不能改标为v2已核验。
+
+v2输出格式为 `ido-review11-parent-baseline-v2`，把源码与运行基线核验、维护执行证据分别报告。若固定镜像、公开runtime/web、unit及修复脚本均验证通过，但最新执行日志缺失、最新执行失败或busy跳过，状态为 `creation-review11-parent-baseline-partial`，仍独立显示 `runtimeAndCodeVerified=true`，`baselineScope=runtime-and-code-only`，并列出维护执行证据缺口。只有最新执行状态及完整修复日志也吻合，才报告 `creation-review11-parent-baseline-confirmed`，`baselineScope=runtime-code-and-current-retention-execution`。这两种状态都保持 `rolloutReady=false`；核验包不会启动清理服务或补跑prune。
+
+修复入口通过后，`retention.maintenanceScriptContentVerified=true`，其固定路径、大小、摘要及来源保存在 `retention.maintenance`。`retention.currentExecutionObserved` 单独表示是否观察到当前boot、最新PID和执行开始时间对应的唯一完整成功日志；`lastPrune.status` 为 `observed-current-execution` 或 `not-observed-in-bounded-journal`。`naturalTimerExecutionVerified`、`manualAcceptancePerformed`、`futureTimerReliabilityVerified` 保持false：该只读核验本身没有执行手动验收，也不冒认自然定时运行；此前已完成的手动验收仍由独立receipt证明。
+
+文件缺失、父证明失败、摘要或权限不符、绑定漂移等基线问题应拒绝核验；不能为了得到confirmed而改固定值或跳过检查。该包不完整验证数据库schema/身份、TLS余量、admission、活动任务、备份恢复、所有systemd运行绑定或新产物，也不判断最新成功执行是否由自然timer触发，因此不等价于正式切换preflight。
 
 没有收到该结果时，可以完成本地来源清单和离线演练设计；不得填造第11轮镜像 ID、runtime 指纹、`observed-image-receipt.json` 或 `observed-switch-live.json`，不得把历史截图复制为本轮 receipt，也不得给出可直接切换的结论。
 
@@ -68,9 +90,9 @@
 
 正式切换前、关闭写入口后、新服务重开前、恢复旧服务重开前及维护任务内都要核验该表和原推荐表。保留 `VIEWING_HISTORY_ENABLED=true`，无论前向或回退都不删表、清表、关闭历史能力，也不以“无migration”暗示没有维护写入。
 
-清理窗口保持：推荐会话30天、观看历史90天，每日北京时间04:20加最多600秒随机延迟，`Persistent=true`。核对第10轮定时执行日志中 `viewingHistoryPruned` 与 `pruned` 的非负整数结果及成功结束；计数为0可以成立，字段缺失不成立。区分上线时立即清理与随后 timer 触发的清理，不能用前者代替首次日清理证据。若日志缺失、未触发或服务失败，记录“未验证/需处理”，正式发布仍被阻断，不能手工触发删除来伪装已有日清理证据。
+清理窗口保持：推荐会话30天、观看历史90天，每日北京时间04:20加最多600秒随机延迟，`Persistent=true`。核对第10轮执行日志中 `viewingHistoryPruned` 与 `pruned` 的非负整数结果及成功结束；计数为0可以成立，字段缺失不成立。已有一次手动运行成功的独立回执，下一步只读核验，不重复prune。上线时立即清理、手动验收和随后自然timer触发是不同证据，前两者不能代替首次自然日清理记录。日志缺失、最新失败或busy跳过须明确标为未验证或需处理，不能借更早成功记录放行，也不能手工触发删除来伪装自然日清理证据。
 
-后续第11轮控制器须接管两个窗口：新 timer 先安装为禁用；切换成功后关闭并确认第10轮 timer inactive，再启用并核对第11轮 timer，避免两个任务同时执行。旧维护入口绑定旧 runtime，不能只保留它 enabled 却让它在新 runtime 下持续失败。回退完成须恢复经字节核验的**第10轮** timer，不是第9轮。外来 unit、drop-in 或维护脚本不得覆盖；任一状态不明则停止并保留现场。
+后续第11轮控制器须接管两个窗口：新 timer 先安装为禁用；切换成功后关闭并确认第10轮 timer inactive，再启用并核对第11轮 timer，避免两个任务同时执行。旧维护入口绑定旧 runtime，不能只保留它 enabled 却让它在新 runtime 下持续失败。回退完成须恢复经字节核验的**第10轮** timer及其修复后维护入口；入口仍须匹配上述 `c13bd118…` 固定候选，不得覆盖回原临时目录存在问题的旧脚本。外来 unit、drop-in 或维护脚本不得覆盖；任一状态不明则停止并保留现场。
 
 ## 正式协调发布必需条件（待实现和演练）
 
@@ -128,9 +150,11 @@
 
 - `source-inventory.py <commit>` 仅读取 Git 中已提交的业务源码，核对 API 2处修改、engine 6处修改和1处新增、商家网页3处修改。历史网页公开资源只用于固定父来源，报告仍为 `currentLiveVerified=false`。
 - `prepare-readiness.py <commit> <destination>` 从该提交封装核验脚本和来源清单，不启动容器、不连接服务器。输出文件已存在且内容不同则拒绝覆盖；相同参数与证据可重复导出。
-- 导出的 `01只读核对线上基线.txt` 是一条完整的多行命令，直接在 `ido-staging-app-01` 复制整段执行，无需另行上传脚本。先核对内嵌脚本摘要，再执行固定宿主检查；输出只含核验结果或封闭错误码。命令会从已存在的固定镜像启动3次临时离线证明容器，禁止拉取、禁网络、只读，不更换运行服务。
-- `expected-parent.json`、`source-inventory.json`、`host-probe.sealed.py` 和 `preparation-handoff.json` 供审查；后者记录实际源码提交与文件摘要。它们没有用户数据、环境文件或私有运行副本。
+- v2导出固定文件名 `creation-review11-host-baseline-v2.py`。先将该文件上传到 `ido-staging-app-01` 当前Linux用户的主目录，再在Bash执行同批导出的 `01只读核对线上基线.txt` 短命令。命令核对脚本的固定SHA-256和字节数，并执行刚核对的同一份内存字节，不在核验后另行重读路径；不能从其他目录同名文件或另一次导出混搭执行。
+- v2交付不再内嵌gzip/base64长命令，也不依赖Windows辅助脚本。具体脚本摘要和大小以该批 `preparation-handoff.json` 及导出短命令为准，不使用占位值或手动放宽检查。命令随后执行固定宿主检查，只输出核验结果或封闭错误码。
+- 核验会从已存在的固定镜像启动3次临时离线证明容器，禁止拉取、禁网络、只读，不更换运行服务，不启动retention service，不执行清理SQL。
+- `expected-parent.json`、`source-inventory.json`、`creation-review11-host-baseline-v2.py` 和 `preparation-handoff.json` 供审查；后者记录实际源码提交及各文件摘要和大小。它们没有用户数据、环境文件或私有运行副本。v1的 `host-probe.sealed.py` 和旧内嵌命令仅是历史交付，不能替代v2上传文件。
 
-本轮本地验证：来源清单10项测试通过；Linux缓存镜像中的宿主核验与引擎父文件核验34项测试通过；7份Python源码通过Ruff检查和格式检查。Linux测试使用 `ido-engine-test-tools:local`、`--pull=never --network none --read-only`、源码只读挂载及临时测试目录，不拉取或构建镜像。Windows缺少创建符号链接权限，相关拒绝测试在Linux执行并通过，未弱化测试。
+v1历史本地验证：来源清单10项测试通过；Linux缓存镜像中的宿主核验与引擎父文件核验34项测试通过；7份Python源码通过Ruff检查和格式检查。Linux测试使用 `ido-engine-test-tools:local`、`--pull=never --network none --read-only`、源码只读挂载及临时测试目录，不拉取或构建镜像。Windows缺少创建符号链接权限，相关拒绝测试在Linux执行并通过，未弱化测试。
 
-这44项测试只证明工具对离线夹具的行为。真实父引擎镜像不在本地缓存，实际镜像证明和本轮宿主状态必须由服务器返回结果，不能用测试镜像或本地历史副本替代。
+这44项是v1历史测试结果，只证明当时工具对离线夹具的行为，不能计作v2新增检查已经通过。v2的最终工具提交和验证结果须随本批交付单独记录。真实父引擎镜像不在本地缓存，实际镜像证明和本轮宿主状态必须由服务器返回结果，不能用测试镜像或本地历史副本替代。

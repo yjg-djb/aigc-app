@@ -3,7 +3,9 @@
 import importlib.util
 import io
 import json
+import os
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -13,9 +15,7 @@ HERE = Path(__file__).parent
 
 
 def load(name):
-    spec = importlib.util.spec_from_file_location(
-        name.replace("-", "_"), HERE / (name + ".py")
-    )
+    spec = importlib.util.spec_from_file_location(name.replace("-", "_"), HERE / (name + ".py"))
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -37,14 +37,15 @@ class Fixture:
             agentProof={"status": "old-agent-proof"},
             agentSourceCommit="f" * 40,
             retentionUnit="ido-creation-review10-retention-fixture",
+            releaseController=P.RELEASE_SOURCE,
+            repairController=P.REPAIR_SOURCE,
         )
         self.units = {
             "service": b"fixed service entry",
             "timer": b"fixed 04:20 Asia/Shanghai schedule",
         }
         self.expected["retentionFiles"] = {
-            kind: dict(bytes=len(raw), sha256=H.sha(raw))
-            for kind, raw in self.units.items()
+            kind: dict(bytes=len(raw), sha256=H.sha(raw)) for kind, raw in self.units.items()
         }
         self.extra_mount = False
         self.health = "healthy"
@@ -82,6 +83,38 @@ class Fixture:
         self.inspect_count = 0
         self.writable_mount = False
         self.timer_active = True
+        self.service_state = {}
+        self.expected["retentionMaintenance"] = dict(
+            path=H.MAINTENANCE_PATH,
+            bytes=8,
+            sha256=H.sha(b"# source"),
+            sourceCommit=P.REPAIR_SOURCE,
+            artifactCommit=P.REPAIR_ARTIFACT_COMMIT,
+            repairManifestSha256=P.REPAIR_MANIFEST_SHA,
+        )
+        self.payload = dict(
+            status="creation-review10-retention-complete",
+            controllerCommit=P.REPAIR_SOURCE,
+            pruned=2,
+            viewingHistoryPruned=0,
+            retentionDays=30,
+            viewingHistoryRetentionDays=90,
+        )
+        self.event = dict(
+            MESSAGE=json.dumps(self.payload),
+            _PID="123",
+            __MONOTONIC_TIMESTAMP="2000",
+            _SYSTEMD_UNIT=self.expected["retentionUnit"] + ".service",
+        )
+        self.journal_rows = [dict(MESSAGE="password=DO_NOT_FORWARD"), self.event]
+
+    def maintenance_read(self, expected):
+        return dict(expected["retentionMaintenance"])
+
+    def collect(self):
+        return H.collect(
+            self.expected, "probe", self.run, self.runtime, self.unit_read, self.maintenance_read
+        )
 
     def unit_read(self, root, name):
         return self.units[name.rsplit(".", 1)[-1]]
@@ -105,9 +138,7 @@ class Fixture:
                     image=self.services[role]["image"],
                     running=True,
                     restarting=False,
-                    startedAt="changed"
-                    if self.drift and self.inspect_count > 3
-                    else "same",
+                    startedAt="changed" if self.drift and self.inspect_count > 3 else "same",
                     health=self.health,
                     deployment="fixture",
                     role=role,
@@ -136,9 +167,7 @@ class Fixture:
         if "run" in args:
             if "--entrypoint=node" in args:
                 return json.dumps(self.expected["apiProof"]).encode()
-            return json.dumps(
-                self.detail if "-c" in args else self.expected["agentProof"]
-            ).encode()
+            return json.dumps(self.detail if "-c" in args else self.expected["agentProof"]).encode()
         if args[0] == "/usr/bin/systemctl":
             unit = args[2]
             names = args[-1].removeprefix("--property=").split(",")
@@ -154,24 +183,16 @@ class Fixture:
                 SubState="dead",
                 Result="success",
                 ExecMainStatus="0",
+                MainPID="0",
+                ExecMainPID="123",
+                ExecMainCode="1",
+                ExecMainStartTimestampMonotonic="1000",
             )
+            if unit.endswith(".service"):
+                values.update(self.service_state)
             return ("\n".join(key + "=" + values[key] for key in names)).encode()
         if args[0] == "/usr/bin/journalctl":
-            rows = [
-                {"MESSAGE": "password=DO_NOT_FORWARD"},
-                {
-                    "MESSAGE": json.dumps(
-                        dict(
-                            status="creation-review10-retention-complete",
-                            pruned=2,
-                            viewingHistoryPruned=0,
-                            private="DO_NOT_FORWARD",
-                        )
-                    ),
-                    "__REALTIME_TIMESTAMP": "12345",
-                },
-            ]
-            return "\n".join(json.dumps(row) for row in rows).encode()
+            return "\n".join(json.dumps(row) for row in self.journal_rows).encode()
         raise AssertionError("Unexpected command: " + str(args))
 
 
@@ -184,20 +205,32 @@ class CollectionTests(unittest.TestCase):
             fixture.run,
             fixture.runtime,
             fixture.unit_read,
+            fixture.maintenance_read,
         )
-        self.assertEqual(
-            result["status"], "creation-review11-parent-baseline-confirmed"
-        )
+        self.assertEqual(result["status"], "creation-review11-parent-baseline-confirmed")
         self.assertFalse(result["rolloutReady"])
         self.assertEqual(
             result["retention"]["lastPrune"],
             dict(
-                status="observed",
+                status="observed-current-execution",
                 pruned=2,
                 viewingHistoryPruned=0,
-                journalTimestampMicros="12345",
+                retentionDays=30,
+                viewingHistoryRetentionDays=90,
+                controllerCommit=P.REPAIR_SOURCE,
+                execMainPID=123,
+                journalMonotonicMicros=2000,
+                execMainStartMonotonicMicros=1000,
             ),
         )
+        self.assertTrue(result["runtimeAndCodeVerified"])
+        self.assertTrue(result["retention"]["maintenanceScriptContentVerified"])
+        self.assertTrue(result["retention"]["currentExecutionObserved"])
+        self.assertFalse(result["retention"]["naturalTimerExecutionVerified"])
+        self.assertFalse(result["retention"]["manualAcceptancePerformed"])
+        self.assertFalse(result["retention"]["futureTimerReliabilityVerified"])
+        self.assertNotEqual(result["releaseController"], result["repairController"])
+        self.assertIn("--boot", next(row for row in fixture.calls if "journalctl" in row[0]))
         self.assertNotIn("DO_NOT_FORWARD", json.dumps(result))
         self.assertNotIn("mounts", json.dumps(result))
         containers = [row for row in fixture.calls if "run" in row]
@@ -213,8 +246,7 @@ class CollectionTests(unittest.TestCase):
                 self.assertIn(flag, row)
         for row in fixture.calls:
             self.assertFalse(
-                set(row)
-                & {"build", "restart", "stop", "tag", "pull", "exec", "enable", "start"}
+                set(row) & {"build", "restart", "stop", "tag", "pull", "exec", "enable", "start"}
             )
             self.assertNotIn(".Config.Env", " ".join(row))
 
@@ -228,6 +260,7 @@ class CollectionTests(unittest.TestCase):
                 fixture.run,
                 fixture.runtime,
                 fixture.unit_read,
+                fixture.maintenance_read,
             )
 
     def test_writable_public_bind_is_refused_before_proof_containers(self):
@@ -240,6 +273,7 @@ class CollectionTests(unittest.TestCase):
                 fixture.run,
                 fixture.runtime,
                 fixture.unit_read,
+                fixture.maintenance_read,
             )
         self.assertFalse(any("run" in row for row in fixture.calls))
 
@@ -253,6 +287,7 @@ class CollectionTests(unittest.TestCase):
                 fixture.run,
                 fixture.runtime,
                 fixture.unit_read,
+                fixture.maintenance_read,
             )
 
     def test_engine_source_change_is_refused(self):
@@ -265,6 +300,7 @@ class CollectionTests(unittest.TestCase):
                 fixture.run,
                 fixture.runtime,
                 fixture.unit_read,
+                fixture.maintenance_read,
             )
 
     def test_api_proof_mismatch_is_refused(self):
@@ -275,7 +311,12 @@ class CollectionTests(unittest.TestCase):
 
         with self.assertRaisesRegex(ValueError, "API_PARENT_PROOF_CHANGED"):
             H.collect(
-                fixture.expected, "probe", bad, fixture.runtime, fixture.unit_read
+                fixture.expected,
+                "probe",
+                bad,
+                fixture.runtime,
+                fixture.unit_read,
+                fixture.maintenance_read,
             )
 
     def test_extra_mount_cannot_mask_image_source(self):
@@ -288,6 +329,7 @@ class CollectionTests(unittest.TestCase):
                 fixture.run,
                 fixture.runtime,
                 fixture.unit_read,
+                fixture.maintenance_read,
             )
 
     def test_declared_healthcheck_requires_positive_health(self):
@@ -301,6 +343,7 @@ class CollectionTests(unittest.TestCase):
                 fixture.run,
                 fixture.runtime,
                 fixture.unit_read,
+                fixture.maintenance_read,
             )
 
     def test_changed_timer_content_fails_even_when_active(self):
@@ -313,6 +356,7 @@ class CollectionTests(unittest.TestCase):
                 fixture.run,
                 fixture.runtime,
                 fixture.unit_read,
+                fixture.maintenance_read,
             )
 
     def test_extra_engine_fields_are_never_forwarded(self):
@@ -325,6 +369,7 @@ class CollectionTests(unittest.TestCase):
                 fixture.run,
                 fixture.runtime,
                 fixture.unit_read,
+                fixture.maintenance_read,
             )
 
     def test_nonzero_command_never_forwards_stderr(self):
@@ -401,15 +446,10 @@ class PublicRuntimeTests(unittest.TestCase):
             destination="/expected/runtime",
             executionId="fixture",
             newTemplateSha256=H.sha(files["runtime/linux-runtime-template.json"]),
-            files={
-                name: dict(bytes=len(raw), sha256=H.sha(raw))
-                for name, raw in files.items()
-            },
+            files={name: dict(bytes=len(raw), sha256=H.sha(raw)) for name, raw in files.items()},
         )
         # Sensitive config stays outside the read scope even when the manifest lists it.
-        manifest["files"]["operations/api-environment.json"] = dict(
-            bytes=999, sha256="e" * 64
-        )
+        manifest["files"]["operations/api-environment.json"] = dict(bytes=999, sha256="e" * 64)
         files["ai-deployment-manifest.json"] = P.canonical(manifest)
         expected["runtime"] = dict(
             directory="/expected/runtime",
@@ -454,6 +494,353 @@ class PublicRuntimeTests(unittest.TestCase):
                     H.safe_read(folder, name)
 
 
+class RetentionEvidenceTests(unittest.TestCase):
+    def assert_partial(self, fixture):
+        result = fixture.collect()
+        self.assertEqual(result["status"], "creation-review11-parent-baseline-partial")
+        self.assertTrue(result["runtimeAndCodeVerified"])
+        self.assertEqual(result["baselineScope"], "runtime-and-code-only")
+        self.assertFalse(result["retention"]["currentExecutionObserved"])
+        self.assertNotIn("pruned", result["retention"]["lastPrune"])
+        self.assertIn("current retention execution", result["notChecked"])
+        self.assertFalse(result["rolloutReady"])
+        return result
+
+    def test_incomplete_wrong_or_typed_payloads_are_not_execution_evidence(self):
+        for key, value in (
+            ("controllerCommit", P.RELEASE_SOURCE),
+            ("retentionDays", 31),
+            ("viewingHistoryRetentionDays", 91),
+            ("pruned", True),
+            ("viewingHistoryPruned", False),
+            ("retentionDays", True),
+            ("pruned", -1),
+            ("pruned", "2"),
+            ("private", "DO_NOT_FORWARD"),
+        ):
+            with self.subTest(key=key, value=value):
+                fixture = Fixture()
+                fixture.payload[key] = value
+                fixture.event["MESSAGE"] = json.dumps(fixture.payload)
+                result = self.assert_partial(fixture)
+                self.assertNotIn("DO_NOT_FORWARD", json.dumps(result))
+        fixture = Fixture()
+        del fixture.payload["viewingHistoryRetentionDays"]
+        fixture.event["MESSAGE"] = json.dumps(fixture.payload)
+        self.assert_partial(fixture)
+
+    def test_old_pid_monotonic_or_wrong_unit_cannot_mask_current_execution(self):
+        for key, value in (
+            ("_PID", "122"),
+            ("__MONOTONIC_TIMESTAMP", "999"),
+            ("_SYSTEMD_UNIT", "unrelated.service"),
+        ):
+            with self.subTest(key=key):
+                fixture = Fixture()
+                fixture.event[key] = value
+                self.assert_partial(fixture)
+
+    def test_zero_counts_are_valid(self):
+        fixture = Fixture()
+        fixture.payload.update(pruned=0, viewingHistoryPruned=0)
+        fixture.event["MESSAGE"] = json.dumps(fixture.payload)
+        self.assertTrue(fixture.collect()["retention"]["currentExecutionObserved"])
+
+    def test_missing_or_duplicate_journal_is_partial(self):
+        for rows in ([], [dict(MESSAGE="not-json")]):
+            fixture = Fixture()
+            fixture.journal_rows = rows
+            self.assert_partial(fixture)
+        fixture = Fixture()
+        fixture.journal_rows.append(dict(fixture.event))
+        self.assert_partial(fixture)
+
+    def test_failed_busy_or_unfinished_service_cannot_reuse_success(self):
+        for state in (
+            {"ActiveState": "failed", "Result": "exit-code", "ExecMainStatus": "1"},
+            {"MainPID": "123"},
+            {"ExecMainCode": "2"},
+            {"ExecMainPID": "0"},
+            {"ExecMainStartTimestampMonotonic": "0"},
+        ):
+            with self.subTest(state=state):
+                fixture = Fixture()
+                fixture.service_state = state
+                self.assert_partial(fixture)
+        fixture = Fixture()
+        fixture.event["MESSAGE"] = json.dumps(
+            {"status": "creation-review10-retention-skipped-maintenance-busy"}
+        )
+        self.assert_partial(fixture)
+        fixture.journal_rows.append(dict(fixture.event, MESSAGE=json.dumps(fixture.payload)))
+        self.assert_partial(fixture)
+
+    def test_journal_unavailable_does_not_erase_verified_code(self):
+        fixture = Fixture()
+        original = fixture.run
+
+        def run(args, **kwargs):
+            if args[0] == "/usr/bin/journalctl":
+                raise ValueError("REVIEW11_COMMAND_FAILED")
+            return original(args, **kwargs)
+
+        fixture.run = run
+        result = self.assert_partial(fixture)
+        self.assertEqual(result["retention"]["lastPrune"]["status"], "bounded-journal-unavailable")
+
+    def test_current_execution_changes_during_journal_is_partial(self):
+        fixture = Fixture()
+        original = fixture.run
+
+        def run(args, **kwargs):
+            result = original(args, **kwargs)
+            if args[0] == "/usr/bin/journalctl":
+                fixture.service_state["ExecMainPID"] = "124"
+            return result
+
+        fixture.run = run
+        result = self.assert_partial(fixture)
+        self.assertEqual(
+            result["retention"]["lastPrune"]["status"], "execution-changed-during-observation"
+        )
+
+    def test_unit_binding_timer_and_file_drift_are_refused(self):
+        for change, code in (
+            ("DropInPaths", "RETENTION_UNIT_DRIFT"),
+            ("timer", "RETENTION_TIMER_DRIFT"),
+            ("content", "RETENTION_CONTENT_CHANGED"),
+        ):
+            with self.subTest(change=change):
+                fixture = Fixture()
+                original = fixture.run
+
+                def run(args, original=original, change=change, fixture=fixture, **kwargs):
+                    result = original(args, **kwargs)
+                    if args[0] == "/usr/bin/journalctl":
+                        if change == "timer":
+                            fixture.timer_active = False
+                        elif change == "content":
+                            fixture.units["service"] = b"altered"
+                        else:
+                            fixture.service_state[change] = "unexpected.conf"
+                    return result
+
+                fixture.run = run
+                with self.assertRaisesRegex(ValueError, code):
+                    fixture.collect()
+
+    def test_maintenance_drift_is_refused(self):
+        fixture = Fixture()
+        proof = dict(fixture.expected["retentionMaintenance"])
+        with patch.object(fixture, "maintenance_read", side_effect=[proof, {"changed": True}]):
+            with self.assertRaisesRegex(ValueError, "MAINTENANCE_DRIFT"):
+                fixture.collect()
+
+
+class MaintenanceFileTests(unittest.TestCase):
+    """Real synthetic POSIX files in the disposable root container; no server paths read."""
+
+    def setUp(self):
+        self.assertEqual(sys.platform, "linux", "Run in the documented cached Linux container")
+        self.assertEqual(os.geteuid(), 0, "Synthetic ownership checks require container root")
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        self.root = Path(self.folder.name)
+        self.root.chmod(0o700)
+        self.path = self.root / "release/maintenance.py"
+        self.path.parent.mkdir(mode=0o700)
+        self.path.write_bytes(b"# source")
+        self.path.chmod(0o400)
+        self.expected = Fixture().expected
+
+    def test_secure_read_confirms_bytes_without_executing_source(self):
+        self.assertEqual(
+            H.maintenance(self.expected, self.path), self.expected["retentionMaintenance"]
+        )
+
+    def test_hash_size_and_mode_changes_are_refused(self):
+        for raw, mode, code in (
+            (b"# sourcx", 0o400, "MAINTENANCE_CHANGED"),
+            (b"longer than source", 0o400, "MAINTENANCE_FILE"),
+            (b"# source", 0o600, "MAINTENANCE_FILE"),
+        ):
+            with self.subTest(code=code):
+                self.path.write_bytes(raw)
+                self.path.chmod(mode)
+                with self.assertRaisesRegex(ValueError, code):
+                    H.maintenance(self.expected, self.path)
+
+    def test_private_and_parent_permissions_are_enforced(self):
+        self.root.chmod(0o755)
+        with self.assertRaisesRegex(ValueError, "MAINTENANCE_PRIVATE_MODE"):
+            H.maintenance(self.expected, self.path)
+        self.root.chmod(0o700)
+        self.path.parent.chmod(0o777)
+        with self.assertRaisesRegex(ValueError, "MAINTENANCE_PARENT"):
+            H.maintenance(self.expected, self.path)
+
+    def test_symlink_and_nonregular_files_are_refused(self):
+        self.path.unlink()
+        self.path.symlink_to(self.root / "missing")
+        with self.assertRaises(OSError):
+            H.maintenance(self.expected, self.path)
+        self.path.unlink()
+        os.mkfifo(self.path, 0o400)
+        with self.assertRaisesRegex(ValueError, "MAINTENANCE_FILE"):
+            H.maintenance(self.expected, self.path)
+
+    def test_hardlink_and_nonroot_ownership_are_refused(self):
+        link = self.root / "copy"
+        os.link(self.path, link)
+        with self.assertRaisesRegex(ValueError, "MAINTENANCE_FILE"):
+            H.maintenance(self.expected, self.path)
+        link.unlink()
+        os.chown(self.path, 101, 101)
+        with self.assertRaisesRegex(ValueError, "MAINTENANCE_FILE"):
+            H.maintenance(self.expected, self.path)
+
+    def test_parent_link_and_wrong_fixed_path_are_refused(self):
+        (self.root / "alias").symlink_to(self.path.parent, target_is_directory=True)
+        with self.assertRaisesRegex(ValueError, "MAINTENANCE_PARENT"):
+            H.maintenance(self.expected, self.root / "alias/maintenance.py")
+        self.expected["retentionMaintenance"]["path"] = "/tmp/unapproved.py"
+        with self.assertRaisesRegex(ValueError, "MAINTENANCE_PIN"):
+            H.maintenance(self.expected, self.path)
+
+
+class RepairArtifactTests(unittest.TestCase):
+    def setUp(self):
+        delivery = HERE.parents[1] / P.REPAIR_DELIVERY
+        self.candidate = (delivery / "maintenance.py").read_bytes()
+        self.manifest = (delivery / "repair-manifest.json").read_bytes()
+
+    def blob(self, commit, name):
+        self.assertEqual(commit, P.REPAIR_ARTIFACT_COMMIT)
+        self.assertIn(
+            name, (P.REPAIR_DELIVERY + "maintenance.py", P.REPAIR_DELIVERY + "repair-manifest.json")
+        )
+        return self.candidate if name.endswith("maintenance.py") else self.manifest
+
+    def test_fixed_public_artifact_and_ast_controller_match(self):
+        with patch.object(P, "blob", side_effect=self.blob):
+            result = P.repair_baseline(H.MAINTENANCE_PATH)
+        self.assertEqual(result["sha256"], P.REPAIR_SHA)
+        self.assertEqual(result["bytes"], 127444)
+        self.assertEqual(result["sourceCommit"], P.REPAIR_SOURCE)
+        self.assertEqual(result["artifactCommit"], P.REPAIR_ARTIFACT_COMMIT)
+        self.assertEqual(result["repairManifestSha256"], P.REPAIR_MANIFEST_SHA)
+
+    def test_candidate_or_manifest_byte_tampering_is_refused(self):
+        self.candidate += b"\n"
+        with patch.object(P, "blob", side_effect=self.blob):
+            with self.assertRaisesRegex(ValueError, "REPAIR_ARTIFACT_MISMATCH"):
+                P.repair_baseline(H.MAINTENANCE_PATH)
+        self.manifest += b"\n"
+        with patch.object(P, "blob", side_effect=self.blob):
+            with self.assertRaisesRegex(ValueError, "REPAIR_MANIFEST_CHANGED"):
+                P.repair_baseline(H.MAINTENANCE_PATH)
+
+    def test_manifest_semantics_still_refuse_even_with_fixture_hash_pin(self):
+        original = json.loads(self.manifest)
+        for key, value in (
+            ("sourceCommit", P.RELEASE_SOURCE),
+            ("maintenanceBytes", True),
+            ("maintenanceSha256", "0" * 64),
+            ("installed", True),
+            ("sqlChanged", True),
+            ("changedBundleFiles", ["other.py"]),
+        ):
+            with self.subTest(key=key):
+                self.manifest = P.canonical({**original, key: value})
+                with (
+                    patch.object(P, "blob", side_effect=self.blob),
+                    patch.object(P, "REPAIR_MANIFEST_SHA", P.sha(self.manifest)),
+                ):
+                    with self.assertRaisesRegex(ValueError, "REPAIR_ARTIFACT_MISMATCH"):
+                        P.repair_baseline(H.MAINTENANCE_PATH)
+
+    def test_ast_rejects_controller_mismatch_without_executing_candidate(self):
+        # Deliberately re-pin a harmless synthetic artifact to isolate the AST cross-check.
+        self.candidate = b"SOURCE_COMMIT = 'unexpected'\nraise RuntimeError('NEVER_EXECUTE')\n"
+        manifest = json.loads(self.manifest)
+        manifest.update(
+            maintenanceBytes=len(self.candidate), maintenanceSha256=P.sha(self.candidate)
+        )
+        self.manifest = P.canonical(manifest)
+        with (
+            patch.object(P, "blob", side_effect=self.blob),
+            patch.object(P, "REPAIR_SHA", P.sha(self.candidate)),
+            patch.object(P, "REPAIR_MANIFEST_SHA", P.sha(self.manifest)),
+        ):
+            with self.assertRaisesRegex(ValueError, "REPAIR_CONTROLLER_MISMATCH"):
+                P.repair_baseline(H.MAINTENANCE_PATH)
+
+
+class UploadedCommandTests(unittest.TestCase):
+    """Execute only a harmless generated fixture wrapper, never the real host probe."""
+
+    def setUp(self):
+        self.script = b'print("fixture-only")\n'
+        command = P.launch_command(self.script).decode()
+        lines = command.splitlines()
+        self.assertEqual(
+            lines[1],
+            'sudo -n /usr/bin/python3 -I -B - "$HOME/'
+            + P.PROBE_FILENAME
+            + "\" <<'IDO_REVIEW11_BASELINE'",
+        )
+        self.program = "\n".join(lines[2:-1]) + "\n"
+        compile(self.program, "safe-fixture-wrapper", "exec")
+        self.assertNotIn("base64", command)
+        self.assertNotIn("gzip", command)
+
+    def run_fixture(self, path):
+        return subprocess.run(
+            [sys.executable, "-I", "-B", "-", str(path)],
+            input=self.program.encode(),
+            capture_output=True,
+            timeout=10,
+            check=False,
+        )
+
+    def test_held_verified_fixture_bytes_execute(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / P.PROBE_FILENAME
+            path.write_bytes(self.script)
+            result = self.run_fixture(path)
+            self.assertEqual(result.returncode, 0)
+            self.assertEqual(result.stdout, b"fixture-only\n")
+
+    def test_tampered_same_size_or_other_size_never_executes(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / P.PROBE_FILENAME
+            for raw, code in (
+                (b'print("fixture-evil")\n', b"FILE_MISMATCH"),
+                (b"raise RuntimeError('SECRET')", b"FILE_SIZE_MISMATCH"),
+            ):
+                with self.subTest(code=code):
+                    path.write_bytes(raw)
+                    result = self.run_fixture(path)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertEqual(result.stdout, b"")
+                    self.assertIn(code, result.stderr)
+                    self.assertNotIn(b"SECRET", result.stderr)
+
+    def test_missing_symlink_and_hardlink_fail_with_closed_codes(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / P.PROBE_FILENAME
+            result = self.run_fixture(path)
+            self.assertIn(b"FILE_MISSING", result.stderr)
+            path.symlink_to(Path(folder) / "missing")
+            self.assertIn(b"FILE_UNSAFE", self.run_fixture(path).stderr)
+            path.unlink()
+            path.write_bytes(self.script)
+            os.link(path, Path(folder) / "copy")
+            result = self.run_fixture(path)
+            self.assertIn(b"FILE_UNSAFE", result.stderr)
+            self.assertEqual(result.stdout, b"")
+
+
 class ExportTests(unittest.TestCase):
     def test_existing_different_output_does_not_partially_write_other_files(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -474,9 +861,7 @@ class ExportTests(unittest.TestCase):
     def test_same_export_can_be_read_repeatedly_without_overwriting(self):
         with (
             tempfile.TemporaryDirectory() as folder,
-            patch.object(
-                P, "assemble", return_value=({"first": b"new"}, {"status": "fixture"})
-            ),
+            patch.object(P, "assemble", return_value=({"first": b"new"}, {"status": "fixture"})),
         ):
             self.assertEqual(P.export("commit", folder), P.export("commit", folder))
             self.assertEqual((Path(folder) / "first").read_bytes(), b"new")
