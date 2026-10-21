@@ -1,0 +1,13 @@
+sudo -n /usr/bin/python3 -I -B - <<'IDO_REVIEW11_CLASSIFIER_DIAG'
+import hashlib,os,stat
+path='/home/ecs-user/creation-review11-classifier-diagnostic-v1.py'
+fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK|os.O_CLOEXEC)
+with os.fdopen(fd,'rb') as stream:
+    info=os.fstat(stream.fileno())
+    if not stat.S_ISREG(info.st_mode) or info.st_nlink!=1 or info.st_size!=14004:
+        raise SystemExit('DIAGNOSTIC_UPLOAD_FILE')
+    raw=stream.read(14005)
+if hashlib.sha256(raw).hexdigest()!='cbeb5ea3790767325284622a1d83741ecd07a0f52bb9fd0eeaa57bad9d7b7a2c':
+    raise SystemExit('DIAGNOSTIC_UPLOAD_CHANGED')
+exec(compile(raw,'sealed-classifier-diagnostic','exec'),{'__name__':'__main__'})
+IDO_REVIEW11_CLASSIFIER_DIAG
