@@ -1,0 +1,65 @@
+{
+  "format": "ido-review11-observed-engine-parent-diagnostic-v1",
+  "evidence": {
+    "source": "User-executed diagnostic output in supplied terminal screenshot; visually checked transcription.",
+    "screenshotFile": "codex-clipboard-033f323b-ee66-4871-a85b-980f451fea6e.png",
+    "screenshotSha256": "fb4c25b960e8bafca67f25ddcce7581b26ae84783842a85835e79332ddda535e",
+    "observationTimeAvailable": false,
+    "assistantRemoteExecution": false,
+    "remoteStateIndependentlyVerified": false
+  },
+  "diagnosticToolCommit": "25e1fda2df66a570c19a6cf7818defd5b35acbdf",
+  "diagnosticDeliveryCommit": "9e7f309c9befb239bfd5300e9efdc5576b2e28aa",
+  "originalImageToolCommit": "10533ffc414d68e53adb82250be75d6c4ceb75f6",
+  "receipt": {
+    "buildsTriggered": 0,
+    "changedFilePins": [
+      {
+        "bytes": 1574,
+        "path": "app/api/router.py",
+        "sha256": "a8f89471c44f0c33eb4d063c04582c474be9781d8c01b49490175cf95f9a2bb7"
+      },
+      {
+        "bytes": 1536,
+        "path": "app/main.py",
+        "sha256": "55f1955395682dec7560d88bb158fc22ff1df3c210ccf66964d66f03e8be6585"
+      },
+      {
+        "bytes": 5415,
+        "path": "app/mobile_contract/capability_manifest.v1.json",
+        "sha256": "6d0cc63e0a7012b1a90a948de8f831b1fd20afb83fff265a513ca38d10f0be2a"
+      }
+    ],
+    "changedFiles": [
+      "app/api/router.py",
+      "app/main.py",
+      "app/mobile_contract/capability_manifest.v1.json"
+    ],
+    "databaseWrites": 0,
+    "dependenciesMatch": true,
+    "dependencyVersions": {
+      "Pillow": "12.3.0",
+      "pydantic": "2.13.4",
+      "python": "3.12.14"
+    },
+    "diagnosticContainerOnly": true,
+    "expectedFiles": 167,
+    "image": "sha256:efc51913a7ef432cbbd7a867d324188237f67cbdd72c58b740b0a08384e67d49",
+    "matchingFiles": 162,
+    "missingFiles": [
+      "app/api/routes/image_validation.py",
+      "app/image_generation/validation_owner.py"
+    ],
+    "observedFiles": 165,
+    "paidCalls": 0,
+    "rolloutReady": false,
+    "servicesChanged": false,
+    "status": "creation-review11-engine-parent-diagnosed",
+    "unknownFileCount": 0,
+    "unreadableFiles": []
+  },
+  "limitations": [
+    "Point-in-time source and dependency observation, not a successful new image build or deployment.",
+    "Original v1 build job is still failed and must not be restarted."
+  ]
+}

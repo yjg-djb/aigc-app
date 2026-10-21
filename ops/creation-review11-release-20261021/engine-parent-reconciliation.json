@@ -1,0 +1,81 @@
+{
+  "format": "ido-review11-engine-parent-reconciliation-v1",
+  "observation": {
+    "path": "ops/creation-review11-release-20261021/observed-engine-parent-diagnostic.json",
+    "bytes": 2322,
+    "sha256": "fc52136f207c1d1af047319e36f1d24bd6c6115b7ab8bdd459918ab2b8fccc61"
+  },
+  "parentImage": "sha256:efc51913a7ef432cbbd7a867d324188237f67cbdd72c58b740b0a08384e67d49",
+  "parentGitCommit": "72f56d825eb9724bd47c2dcf6f92e37c156c98a2",
+  "businessSourceCommit": "631f201c90eafcd9560931a756e0b5f4a7f4556c",
+  "sourcePolicy": {
+    "kind": "reviewed-overlay-on-historical-runtime",
+    "expectedAbsentBoth": [
+      "app/api/routes/image_validation.py",
+      "app/image_generation/validation_owner.py"
+    ],
+    "inheritedSourceOverrides": {
+      "app/api/router.py": "277bd84b02adfa2719cbadf9a448665c9f24b8bd",
+      "app/main.py": "277bd84b02adfa2719cbadf9a448665c9f24b8bd"
+    },
+    "lfOrCrlfTextExceptions": [
+      "app/mobile_contract/capability_manifest.v1.json"
+    ]
+  },
+  "derivations": {
+    "app/api/router.py": {
+      "sourceCommit": "277bd84b02adfa2719cbadf9a448665c9f24b8bd",
+      "gitLF": {
+        "bytes": 1548,
+        "sha256": "993cb6323fd3865a5a092963a1ea6a8c182d3dc240972585fd6ad8f3b674005f"
+      },
+      "gitLFToCRLF": {
+        "bytes": 1574,
+        "sha256": "a8f89471c44f0c33eb4d063c04582c474be9781d8c01b49490175cf95f9a2bb7"
+      },
+      "observedMatchesPrecomputedCRLF": true,
+      "sourceChangedByThisRepair": false
+    },
+    "app/main.py": {
+      "sourceCommit": "277bd84b02adfa2719cbadf9a448665c9f24b8bd",
+      "gitLF": {
+        "bytes": 1482,
+        "sha256": "4accc5463491dee4d341eaf73fcbb25b8ee20443719d2d1323200a171a1246e5"
+      },
+      "gitLFToCRLF": {
+        "bytes": 1536,
+        "sha256": "55f1955395682dec7560d88bb158fc22ff1df3c210ccf66964d66f03e8be6585"
+      },
+      "observedMatchesPrecomputedCRLF": true,
+      "sourceChangedByThisRepair": false
+    },
+    "app/mobile_contract/capability_manifest.v1.json": {
+      "sourceCommit": "72f56d825eb9724bd47c2dcf6f92e37c156c98a2",
+      "gitLF": {
+        "bytes": 5246,
+        "sha256": "8bd0b335929523b6b2afacb5c69a696d6c53a91025c2e9a8f85a6326c7ee459c"
+      },
+      "gitLFToCRLF": {
+        "bytes": 5415,
+        "sha256": "6d0cc63e0a7012b1a90a948de8f831b1fd20afb83fff265a513ca38d10f0be2a"
+      },
+      "observedMatchesPrecomputedCRLF": true,
+      "sourceChangedByThisRepair": false
+    }
+  },
+  "parentRuntimeFiles": 165,
+  "successorRuntimeFiles": 166,
+  "inheritedFiles": 159,
+  "replacedFiles": 6,
+  "addedFiles": 1,
+  "previouslyMatchedFiles": 162,
+  "unknownFiles": 0,
+  "unreadableFiles": 0,
+  "runtimeFilesNeedSourceChanges": false,
+  "reason": "Two media modules were intentionally not released; two entrypoints retain their earlier Git source. The single JSON difference is the byte-exact CRLF variant of unchanged committed content.",
+  "plannedAction": "Correct build manifests to the explicit historical source policy, preserving all exact source and unexpected-file checks.",
+  "parentRuntimeProvenanceAudit": "ops/creation-review11-release-20261021/engine-parent-provenance-audit.json",
+  "imagesBuilt": 0,
+  "servicesChanged": false,
+  "rolloutReady": false
+}

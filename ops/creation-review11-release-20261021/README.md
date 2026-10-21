@@ -1,6 +1,6 @@
 # 第11轮发布准备：多品类区域、质量诊断与商家后台
 
-> 当前阶段：用户已执行镜像任务，启动成功但在引擎全量父树检查处拒绝：预期167文件、实际165、缺2、未知0；buildInvocations=0。旧API/引擎证明已按控制流通过，具体缺失文件及其余文件字节差异仍待诊断。商家网页本地构建已完成。尚无新镜像或切换成功回执，`rolloutReady=false`。详见observed-image-parent-refusal.json和本文末节。
+> 当前阶段：用户已回传完整引擎诊断，165现存文件中162项匹配，另3项已从固定Git精确重建（旧router/main及唯一JSON的CRLF形式）；两未发布媒体模块缺席，未知/不可读均0。正按历史组合来源修正v2构建清单，保持165→166实际运行文件范围。旧v1任务仍失败、无新镜像或切换回执，`rolloutReady=false`。
 
 ## 范围与来源
 
@@ -242,3 +242,10 @@ web闭包包含自动加载的postcss.config.mjs、Tailwind完整src扫描、实
 来源复核已完成：engine-parent-provenance-audit.json按277bd84b旧基线和10个已提交正式交付包重建165文件；相对72f56d8的167文件，候选缺失为image_validation.py和validation_owner.py，候选旧字节为router.py和main.py，其余163文件源码LF一致。历史构建明确未发布b8429623的媒体校验改动；此为Git/交付包来源重建，不冒称当前镜像哈希已核验。诊断另输出已知变化文件实际bytes/SHA，收到后再对照这些预先存在的旧pins。
 
 诊断7项Linux缓存离线测试、Ruff/格式和独立审查通过；真实封装verifier与固定Git167文件夹具删除合成2项后，正确给出165/167与精确缺失名单。证据见local-engine-parent-diagnostic-verification.json，合成测试不等于线上缺失名单确证。诊断只复用原任务中的已核对工具，不修改旧交付包、原manifest、构建门禁或失败回执。
+
+
+## 完整诊断已回传：按历史组合来源修正v2
+
+observed-engine-parent-diagnostic.json保存用户截图的完整转录：165个现存文件、162匹配、3个变化、2个缺失，未知/不可读均0，依赖版本通过，未构建/改服务。router.py与main.py分别是277bd84b旧Git字节的CRLF形式；capability_manifest.v1.json是277/72f/631三版相同JSON的CRLF形式，仅换行变化。具体bytes/SHA及独立Git重建见engine-parent-reconciliation.json。
+
+v1错误在于把完整Git树误当作曾有意排除媒体功能的镜像树。v2固定sourcePolicy，继续要求两媒体模块在父、新镜像中缺席，router/main继承旧277来源，只有上述JSON额外接受由Git预计算的LF/CRLF；不得泛化为所有JSON或未知摘要均可接受。Git审计范围仍167/168，实际运行证明165/166，新增内容仍限6改1增，159项继承。旧交付与失败证据保留，不修改源代码来迎合错误清单，不启动未发布媒体功能。最终v2构建工具与交付来源须另记。
