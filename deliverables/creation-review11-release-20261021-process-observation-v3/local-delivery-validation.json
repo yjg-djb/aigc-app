@@ -1,0 +1,23 @@
+{
+  "committedReexportByteIdentical": true,
+  "databaseAccessed": false,
+  "diagnosticMainNotCalledDuringDeliveryValidation": true,
+  "diagnosticWithV3EntryIntegrationCases": 3,
+  "exactPinnedSourcesLoaded": 2,
+  "existingSuiteTests": 60,
+  "keyRegressionTests": 9,
+  "linuxBashSyntaxPassed": true,
+  "loaderCorruptionCasesRejected": 2,
+  "realWorkerContainerRegression": "ops/creation-review11-release-20261021/local-key-container-validation.json",
+  "rolloutReady": false,
+  "script": {
+    "bytes": 370389,
+    "sha256": "f828a769f538835aa08c5e99f4cbfd3fe08a85591bec06c40e885ce278c35fb7"
+  },
+  "serverAccessed": false,
+  "servicesChanged": false,
+  "sourcePinsMatchTestedPackage": 18,
+  "status": "passed",
+  "toolCommit": "294dc5d24b71fbf39c7f25c7cf39529df9b044fa",
+  "workerMappings": 13
+}

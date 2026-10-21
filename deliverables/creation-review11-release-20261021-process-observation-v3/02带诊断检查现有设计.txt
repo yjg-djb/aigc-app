@@ -1,0 +1,22 @@
+sudo -n /usr/bin/python3 -I -B - <<'IDO_REVIEW11_CHECK_V3'
+import hashlib,os,stat
+def load(name,size,expected):
+    path='/home/ecs-user/'+name
+    try:
+        fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK|os.O_CLOEXEC)
+    except OSError:
+        raise SystemExit('UPLOAD_MISSING_OR_UNSAFE: '+name) from None
+    with os.fdopen(fd,'rb') as stream:
+        info=os.fstat(stream.fileno())
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink!=1 or info.st_size!=size:
+            raise SystemExit('UPLOAD_FILE_MISMATCH: '+name)
+        raw=stream.read(size+1)
+    if len(raw)!=size or hashlib.sha256(raw).hexdigest()!=expected:
+        raise SystemExit('UPLOAD_CONTENT_MISMATCH: '+name)
+    namespace={'__name__':'verified_review11_check'}
+    exec(compile(raw,'verified-review11-check','exec'),namespace)
+    return namespace
+entry=load('creation-review11-process-observation-v3.py',370389,'f828a769f538835aa08c5e99f4cbfd3fe08a85591bec06c40e885ce278c35fb7')
+diagnostic=load('creation-review11-classifier-diagnostic-v1.py',14004,'cbeb5ea3790767325284622a1d83741ecd07a0f52bb9fd0eeaa57bad9d7b7a2c')
+raise SystemExit(diagnostic['diagnose'](entry))
+IDO_REVIEW11_CHECK_V3
