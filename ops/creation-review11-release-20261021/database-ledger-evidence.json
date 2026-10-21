@@ -1,0 +1,3997 @@
+{
+  "format": "ido-review11-committed-migration-ledger-evidence-v1",
+  "sourceCommit": "631f201c90eafcd9560931a756e0b5f4a7f4556c",
+  "entry": "server/candidates/designer-order-intents-migrations.ts",
+  "exportName": "designerOrderIntentsMigrations",
+  "count": 127,
+  "head": "0138_designer_order_intents",
+  "ledger": [
+    {
+      "id": "0001_public_read_models",
+      "checksum": "22ef2adf34a02ab28dc22dc1fbb24e5b0db0f1916a91311e06693f80bd338ac5"
+    },
+    {
+      "id": "0002_account_identity_privacy",
+      "checksum": "406dd8b22dc75dd87d9ac4199cb82be96a9843bced8cb27d3da1d29d697f8d8e"
+    },
+    {
+      "id": "0003_merchant_catalog_manufacturing",
+      "checksum": "bcdfee1cefd7611c83acaa9e98e6a83867a1d83748d5748c5a64e815ef376b2d"
+    },
+    {
+      "id": "0004_product_inventory_governance",
+      "checksum": "828795f5135eb8d7eb9c13249c9c6261fa945278fd8b49b02c59fb44ab14a263"
+    },
+    {
+      "id": "0005_ai_generation_pipeline",
+      "checksum": "51c06623c4a0f8a1fc0f6c7700227b1f93a6d5872d72c6278af42350a40312ed"
+    },
+    {
+      "id": "0006_commerce_orders_outbox",
+      "checksum": "b42732f3a0efd6e8c9f2788f70606f45dca85a63b2ba6ac4857d08d4cc9f3b3b"
+    },
+    {
+      "id": "0007_content_community",
+      "checksum": "19b96067661a049ed17b79e36b5fde2354546ebceaa3484f70a1c72553608d4d"
+    },
+    {
+      "id": "0008_after_sales_settlements",
+      "checksum": "7ffad44468d305a3ac7ae38bd7776429206d282b88862585fa2e734a66715fad"
+    },
+    {
+      "id": "0009_platform_governance",
+      "checksum": "c0c0ee1ff2ba0f59cb6e99c7403a1944d8faba1aa1894acfb8e4423bd23c0ce1"
+    },
+    {
+      "id": "0010_observability_release",
+      "checksum": "0b18886b7b5888ab3d4124ca8cb1ed6fba0662f8a172ccb59bbaa62d971ab45c"
+    },
+    {
+      "id": "0011_legacy_data_continuity",
+      "checksum": "eda1963de2b960424925ebdf4b5e223f348518dc9c2a5d4c8678886acb8e8c14"
+    },
+    {
+      "id": "0012_checkout_authority",
+      "checksum": "0b8997decb80bb215736908f2864ea7ec4b542325fb2b258d8eb1d8c1dbf1bf7"
+    },
+    {
+      "id": "0013_content_publication_authority",
+      "checksum": "380333f9d2d5fdbc637c8f3a9ad27e09e3230bd2a867ccef85ae481451bcc476"
+    },
+    {
+      "id": "0014_payment_authority",
+      "checksum": "2fb648aed551548d9984e51ba3f03b756e959b0538ff36fd3634de7ba6e4f440"
+    },
+    {
+      "id": "0015_payment_anomaly_observability",
+      "checksum": "054bcc1b69ae61dd0cf14f2d441cb677ce554d6a4c57517adce50d89742ff537"
+    },
+    {
+      "id": "0016_payment_anomaly_alert_outbox",
+      "checksum": "b040c1e53ec6c2e7c10e33520faf2482a877fc42aaa661c50ce170552c4c2d8a"
+    },
+    {
+      "id": "0017_payment_operations_observability",
+      "checksum": "1e1071be06473045abb22547a8dd41fd171328fa88cb181d5fbd49aa49426bd1"
+    },
+    {
+      "id": "0018_payment_query_scheduler",
+      "checksum": "dc0891e21660bc119fdb9adaed03ce1b02f7a2ca45c2fc56e2b78eaf2f13978c"
+    },
+    {
+      "id": "0019_checkout_submission_recovery",
+      "checksum": "84e631457a192b4110f1f9734f3c3e16b168db8e4dfa1080bfb8bb46e56f4494"
+    },
+    {
+      "id": "0020_after_sales_read_pagination",
+      "checksum": "a60d5de28ff6686a35ef620c8604ea8ac2dbdb79ce369ba7fb732e5d97e33445"
+    },
+    {
+      "id": "0021_settlement_batch_read_pagination",
+      "checksum": "436438f060a3ba586ed7c35dc4e4559933deb6890c09a458545d32bf2c3a2993"
+    },
+    {
+      "id": "0022_settlement_reconciliation_read_pagination",
+      "checksum": "f20133ae8133d46aed9619f6ae18d4c6150d26260832d93ab1ca7f401872271f"
+    },
+    {
+      "id": "0023_settlement_adjustment_read_pagination",
+      "checksum": "7648bf0b76c694e38f5f044fb16054286caf7131b39a507002d005e019b3716a"
+    },
+    {
+      "id": "0024_settlement_reconciliation_export_audit",
+      "checksum": "24b5a244478d3f6d42b0afc2a6921cf2da0e3aeb333701873c0cb250c2c46107"
+    },
+    {
+      "id": "0025_settlement_reconciliation_import_batching",
+      "checksum": "ceb82b21a23e913d0e05be3225a645748bcbe210e965f1ffca4e3d1164eb6cd2"
+    },
+    {
+      "id": "0026_merchant_settlement_report_pagination",
+      "checksum": "66c1062051fe930d3b7ffa361b267ead7087d60167acb8b6b7a10f4830a575ef"
+    },
+    {
+      "id": "0027_settlement_batch_creation_hardening",
+      "checksum": "6169def779331f859d6a8bd347e2499db55eaef3e79d8969c70639ca3906f9fc"
+    },
+    {
+      "id": "0028_settlement_batch_action_hardening",
+      "checksum": "6864ac569e4c323ab06b478597446d57af6713a4569c83ce99314da8d84cc5a2"
+    },
+    {
+      "id": "0029_settlement_adjustment_action_hardening",
+      "checksum": "c3571b18ef9f43290ca29bc2f76bc4770dbc6b11eefa0fe141c2f4db25c9b804"
+    },
+    {
+      "id": "0030_settlement_adjustment_creation_hardening",
+      "checksum": "fc32d8f4ec12edb82022252600d257b30822e35028ec225d42a8b370562eaa51"
+    },
+    {
+      "id": "0031_refund_command_recovery",
+      "checksum": "30aa7cc9e0088d77131d4fa18159f6430852f4bf59f291c99148fc39e631b497"
+    },
+    {
+      "id": "0032_refund_inventory_authority",
+      "checksum": "d1fba60c6851bbd77b7ea26360cf0fb5c3688e8c26eef0b17c4483a50f1d2289"
+    },
+    {
+      "id": "0033_refund_inventory_operations_read",
+      "checksum": "a196472a235fb255e798de0256b75785aeba25019e983f4f218334f20e6368e0"
+    },
+    {
+      "id": "0034_refund_inventory_item_authority",
+      "checksum": "14590f63e32fe1c462715736edd772f185b3b7546999ec95f13764ba3125a3ad"
+    },
+    {
+      "id": "0035_refund_inventory_compensation",
+      "checksum": "bbfcf7e96e5094b4c125c004d13921ed041dbdfbb085eed686d67412d4f94ade"
+    },
+    {
+      "id": "0036_refund_inventory_remediation_alert_scheduler",
+      "checksum": "2e932049f9f8b1caff09a3e4ee808e2b066ef81bf85b044af27d2f43a5901bd4"
+    },
+    {
+      "id": "0037_alert_delivery_lease_fencing",
+      "checksum": "ce095ff3e9a68512ec267539408a55a50c66432f06a16dfe9bfa051e4a124c79"
+    },
+    {
+      "id": "0038_alert_requeue_receipts",
+      "checksum": "f8578ea13e6cf172563e24c27db4dda3220013f1bbd3dc9cba730b68a5a20e3a"
+    },
+    {
+      "id": "0039_observability_ingest_receipts",
+      "checksum": "148a737074a3152f5d071f94cd627e826230c4135c4fcf13ecec0cd75aeca841"
+    },
+    {
+      "id": "0040_experience_metric_minute_rollups",
+      "checksum": "1447e5dae0144809125c3e7b3a848564e12bd50bb34b713314520b1a004e34c8"
+    },
+    {
+      "id": "0041_conversion_funnel_daily_rollups",
+      "checksum": "3b8935d4f26cac32b1b5e950357abd98173f2fdc59d278fdfb8a5ee08946c9bd"
+    },
+    {
+      "id": "0042_merchant_policy_option_pagination",
+      "checksum": "889c4a00c81d04af2125f7bbfa40cf46f885ae16bdf337c60c69da7332f11022"
+    },
+    {
+      "id": "0043_product_policy_binding_authority",
+      "checksum": "6aeb0863ee7e74b978ced3dfe6c8cd97a2b918bd00d0d3854d1d82ebb018a461"
+    },
+    {
+      "id": "0044_merchant_product_read_pagination",
+      "checksum": "b7c32c0af235ca29e55dc1398b925fbc9a37d4765d5e8031de4126b416900ab6"
+    },
+    {
+      "id": "0045_product_review_queue_pagination",
+      "checksum": "d0fad55a6b7a66f70133c95ab8de5b773a398420b6087e175f2af1c4bbfa1dcc"
+    },
+    {
+      "id": "0046_content_safety_read_pagination",
+      "checksum": "c8399f9264e97966efd686ed0740fc29432d4bada99ace1a75effb0960296372"
+    },
+    {
+      "id": "0047_content_safety_authorization_audit",
+      "checksum": "ef75b800c68f8f284741f697415015ff23c2e0767c2cb2e0085ae3be82c1e1d2"
+    },
+    {
+      "id": "0048_product_review_authorization_audit",
+      "checksum": "7c0560b27b17c6fdc6379acad9bc23c1aa9c4531ed5ac9e7e9d9f6063e631d06"
+    },
+    {
+      "id": "0049_merchant_store_authorization_audit",
+      "checksum": "215143bb6ab0fbd190774c4cf160aeac2f341813d3e4bbfa68858079539d0ce4"
+    },
+    {
+      "id": "0050_merchant_store_governance_pagination",
+      "checksum": "964177d7d4b441e682c5efb9c93f3d651b0da144fab39fe38d999db46eb3ddc8"
+    },
+    {
+      "id": "0051_merchant_product_variant_hardening",
+      "checksum": "3c6b5b8d1f8fb26945c063ef94b740dda27cb4c4b36c2d8c25bee5b798d7136e"
+    },
+    {
+      "id": "0052_product_category_authority",
+      "checksum": "897388bdd925f2fb53ab42dd29877b6336d235d8d8cd7c0de02598253e7c3181"
+    },
+    {
+      "id": "0053_merchant_catalog_task_read_authority",
+      "checksum": "40982e59af315c6c28ece166ce1fa4d4d0c65aeabfd05557ca92a9d58f4bf9fa"
+    },
+    {
+      "id": "0054_merchant_inventory_read_pagination",
+      "checksum": "ecbdb341862cbef3dd562a331ea89022404aa8404541e64c0ea91db076ca2b42"
+    },
+    {
+      "id": "0055_order_operations_read_pagination",
+      "checksum": "37fc4d95026bef4661c75041086565356e9ac55100208b9d3396fd10f528e271"
+    },
+    {
+      "id": "0056_order_operations_mutation_receipts",
+      "checksum": "af7cec42a743c916dbff624b9412bf8b160625639e90769afd78865556b9e0f6"
+    },
+    {
+      "id": "0057_notification_read_write_authority",
+      "checksum": "8e96334b4e4cbf2f93f90be2b677b59e2c112685feff884e06708182b6f033d5"
+    },
+    {
+      "id": "0058_notification_outbox_delivery_authority",
+      "checksum": "61aff1b709c33cfab4ea97e9996877b0a1c310d43a82975522da4bab6a21897f"
+    },
+    {
+      "id": "0059_owned_collections_authority",
+      "checksum": "ef4984a994881da090e83b932274faa6ec86b44ef1e792a597726b0060a0bfca"
+    },
+    {
+      "id": "0060_checkout_collections_authority",
+      "checksum": "4d7351d05a90a3266d3ff9496bc6a975a847e7821368f3e2b057b900fcf0c0c5"
+    },
+    {
+      "id": "0061_after_sales_idempotency_authority",
+      "checksum": "55cdb6342f143c2592bc87e93e20992e502a11589ef35ec4727b0a27f17b4825"
+    },
+    {
+      "id": "0062_after_sale_message_read_authority",
+      "checksum": "1c76388600ed4f07f1c354d3c148a5ef763ecbcc4101e220095161a9759d5f52"
+    },
+    {
+      "id": "0063_ai_display_admission_authority",
+      "checksum": "5d98d2ad0387310938deeb225738bdb01ebb2b61988758a262dfcbedab01d673"
+    },
+    {
+      "id": "0064_ai_design_generation_authority",
+      "checksum": "5269621a316db62863f76835acfbb56851dbe35963d6bc0f55bece73b0b761f9"
+    },
+    {
+      "id": "0065_ai_design_retry_authority",
+      "checksum": "d200c3cf0af0cbb9cf8f510d15217b428eb05475161325ec41aaef2a7e006517"
+    },
+    {
+      "id": "0066_ai_design_apply_authority",
+      "checksum": "3142551ecb319f9fa583a7eb3e1fcb7bccecc7e93b449c5392a1e44de13083c9"
+    },
+    {
+      "id": "0067_ai_design_cancel_authority",
+      "checksum": "6057ccefd5a3af28f3c71a354e929db6185ddabc138057ef1a002f4dcd916b44"
+    },
+    {
+      "id": "0068_ai_design_reset_authority",
+      "checksum": "e74a8bb9c48a06af6c3209707d5e722ff712def319fc962056664057fb16eafd"
+    },
+    {
+      "id": "0069_ai_design_intent_authority",
+      "checksum": "680a952eadc6934ac7ef767f2fa3a99a1449c9389c71900120650a058d8fcbf6"
+    },
+    {
+      "id": "0070_ai_design_strategies_authority",
+      "checksum": "c4414feae4415a77ae88b06c685ee4a6b8572806147434a873b2a1688c1e8251"
+    },
+    {
+      "id": "0071_ai_design_session_create_authority",
+      "checksum": "0c91ef009fa5c1b7723805e4f9049e9018dba5d997d22451d09d9b826b58f960"
+    },
+    {
+      "id": "0072_ai_template_usage_authority",
+      "checksum": "c042b0e36b93dec0691c124a6b8b94d30fda71d024ac80d14b494b7c1f29a9f4"
+    },
+    {
+      "id": "0073_ai_display_cancel_authority",
+      "checksum": "ce011745554a8e2c4d5e8945276cc58b9028e3ba5807bc76e30d10c0f62b2279"
+    },
+    {
+      "id": "0074_ai_generation_cancel_authority",
+      "checksum": "6b90e430cd903dc7642348574963568a8f0fe1351f823e7d094765f0698cb398"
+    },
+    {
+      "id": "0075_ai_manual_task_operation_authority",
+      "checksum": "f61e3a6ea5e7492314b76352c21e02f045de7f312c8174a489a75054565ad3a3"
+    },
+    {
+      "id": "0076_ai_manual_task_read_pagination",
+      "checksum": "26bd6133655f81f0f617405dd743019bb607c5cadbb88f67134546791ec4d97a"
+    },
+    {
+      "id": "0077_ai_manual_task_event_read_pagination",
+      "checksum": "c2bf42d532dfe863ff7b7782b5f2c97392d4580d9ac4604f14b8a3953dc9b043"
+    },
+    {
+      "id": "0078_ai_generation_operations_read_pagination",
+      "checksum": "e1eda5fe0ba0f2b656c345099772921609174638a5a47ca5027de57bf36c5990"
+    },
+    {
+      "id": "0079_ai_generation_evidence_read_authority",
+      "checksum": "e8e13e7e0de5ff9b064cbf755094a29ea80ea80eef75caaa170277afa8de3b2c"
+    },
+    {
+      "id": "0080_ai_generation_lease_fencing",
+      "checksum": "8fa17a66e53e04f93248ba031ff9eb7fabc07b4929fd0bac8448e37d8ef92c4f"
+    },
+    {
+      "id": "0081_ai_guide_command_authority",
+      "checksum": "c39558661a9a143a48e5428158f2580b10d8f86adb2b91f9d4c63bd2b09c70f9"
+    },
+    {
+      "id": "0082_ai_guide_operation_authority",
+      "checksum": "01ceed06a53edb4ee4efac1f9f7e7cde5d2f3749fad9de1a473cbe9af12058c1"
+    },
+    {
+      "id": "0083_ai_guide_incident_task_authority",
+      "checksum": "de3f7be4be119396ee5f026c29c1bd1f0a4281dfb782dfcef5390efd7105a858"
+    },
+    {
+      "id": "0084_ai_manual_task_type_pagination",
+      "checksum": "9de5e9f05714ae3839a7c415e5e389d98e06b3af4c7ceea114802039877099b6"
+    },
+    {
+      "id": "0085_ai_manual_task_operations_sla",
+      "checksum": "147a2b30b8fd08ef76a131dd6935e7de6df5cc7d4df9f209558092f6c3b909ee"
+    },
+    {
+      "id": "0086_ai_manual_task_source_authority",
+      "checksum": "9c542b7997319cc56c790757587113afefa0ef535486aa0e28991951c7659de1"
+    },
+    {
+      "id": "0087_ai_generation_failure_attempt_authority",
+      "checksum": "8aa0b37b0f71f657a41607dfb57fc26c8d5ab1df34de6b172a57eb9928ec4a5f"
+    },
+    {
+      "id": "0088_ai_display_session_create_receipt_authority",
+      "checksum": "f73c9529f6f8298142129b87dac5427a8ce1dac3a0c05d13a1bc8b1a679ebf94"
+    },
+    {
+      "id": "0089_ai_display_angle_admission_receipt_authority",
+      "checksum": "581bd40a229ae9564fe8391346de5cf46efc1a9f9e1450886c5fd80282449a8c"
+    },
+    {
+      "id": "0090_ai_template_usage_event_result_authority",
+      "checksum": "4d596051d8bbcea617855ea220018e3ea3cb8222d563e262822e77894dbe4d75"
+    },
+    {
+      "id": "0091_ai_manual_task_operation_receipt_authority",
+      "checksum": "bdba5c6c8bd4e4277fd2ef72352b5d1919824d6e60c5d842f0df52ead135ef81"
+    },
+    {
+      "id": "0092_ai_generation_failure_reason_authority",
+      "checksum": "ca8e5d89a5480f756b0f78eabcc213765333ca519541c0cf20a69ac48b99fb7a"
+    },
+    {
+      "id": "0093_ai_generation_job_state_authority",
+      "checksum": "087d3052f8048b89d7b196df283e404d7071be2924a12486c9902740eb19cf17"
+    },
+    {
+      "id": "0094_creative_agent_submission_candidate",
+      "checksum": "d4fc1b7cb49503a2478a2bc3da86e66d7ca5e00142068045e69fd07e309b5c77"
+    },
+    {
+      "id": "0095_creative_agent_observation_candidate",
+      "checksum": "791a77e96881e36ab61279f3898bc1efe91a7065721dd4625c18c76ff1fd2d90"
+    },
+    {
+      "id": "0096_ai_private_result_candidate",
+      "checksum": "5047bea3c4d3fda3539bf3b915e4eb79f3d1b105fd808c43b18ee5b2c0e34b4f"
+    },
+    {
+      "id": "0097_ai_private_publication_candidate",
+      "checksum": "a53b28fb315672758a6ded789389ad5dc53ccdec088583ee2ea44dba163942b1"
+    },
+    {
+      "id": "0098_creative_agent_private_result_candidate",
+      "checksum": "3e80d84a930df630547a4a927a5ba8265591815cfdf30add84b1c1be53659076"
+    },
+    {
+      "id": "0099_ai_private_cleanup_candidate",
+      "checksum": "b03e2ff9e602ce25c91f01e2c2006da6e2b6ccaf0faa62a13c72d4fdfedac26b"
+    },
+    {
+      "id": "0100_ai_private_recovery_candidate",
+      "checksum": "87fa890341fecbd600388106aba4b204365c64d5437ebe7b7983f002b2a5af28"
+    },
+    {
+      "id": "0101_ai_private_operations_candidate",
+      "checksum": "17c40057016bc594e709fa7d186568fcc62bde46b285aa45bb932587b24a4386"
+    },
+    {
+      "id": "0102_ai_private_storage_identity_candidate",
+      "checksum": "aa6db39a8313a66c744a47ac32e6aa59b96470f63a0e2a1adb518df586efff53"
+    },
+    {
+      "id": "0103_confirmed_design_candidate",
+      "checksum": "b465bcaa41b2144f0cc351a5c1c44033ba82de68465c28feca0f2ad3be09e09d"
+    },
+    {
+      "id": "0104_display_agent_submission_candidate",
+      "checksum": "922757940bfa5ca7912c8f0f0fb25e3d2e4bffea3fb88dfe20350125402ea4bf"
+    },
+    {
+      "id": "0105_display_agent_result_candidate",
+      "checksum": "e12addac0cac305f612ae5711c580250e0d451fc54df266587691c765dd4a7e8"
+    },
+    {
+      "id": "0106_display_agent_cleanup_candidate",
+      "checksum": "6d35423d15e8f9defe2f88015d71af30380d0870685388a2fade7cdca321d57e"
+    },
+    {
+      "id": "0107_display_agent_review_candidate",
+      "checksum": "a6193a3b57d5b22381ff314c7541999cd803e8f3baea5d3e5a177772713c62b7"
+    },
+    {
+      "id": "0108_agent_app_task_candidate",
+      "checksum": "369727e59cb8b6329931f65eff8446bf034723d74af7e4ee272dccdc4bf2ca48"
+    },
+    {
+      "id": "0109_agent_app_termination_candidate",
+      "checksum": "58c62fb111a282ef5666be215b1b4fe00ecccf18ff5019438635e249dbb9ff13"
+    },
+    {
+      "id": "0110_agent_app_failure_candidate",
+      "checksum": "b19e3fd9f9b264d8d852bdf4a4b9ff84687e6f21e31609078639280140ba5846"
+    },
+    {
+      "id": "0111_agent_app_media_candidate",
+      "checksum": "8be1741d42472c9ced19db2e260874e23d1e6af1566d2869ae0cc12b9d09d7e9"
+    },
+    {
+      "id": "0112_agent_safety_review_candidate",
+      "checksum": "5e4a2a42a798d391c0b22009cf8a67bfbf2c89e44ba964ebfeef27acdbb29b04"
+    },
+    {
+      "id": "0113_agent_company_asset_candidate",
+      "checksum": "81cc9cc4f3a7913a412eb5330f8587ccebdd0aca03f0023740efbb12fbb62bb7"
+    },
+    {
+      "id": "0114_agent_app_history_candidate",
+      "checksum": "3b8541944d40596fe828ab4480722364a8b77d4f0266a9a68e3b54d4697430ef"
+    },
+    {
+      "id": "0115_agent_app_draft_candidate",
+      "checksum": "41169620c1425a2fb78a27493ee37128697f5f988473047f957e7d58446cc8c7"
+    },
+    {
+      "id": "0116_oss_private_storage_candidate",
+      "checksum": "e2ea94d1fd77a8ebc57735130489753430710b395811061185b984e773780d55"
+    },
+    {
+      "id": "0117_designer_session_candidate",
+      "checksum": "7c24954e19cb35d39aff05e7ec1d42bb1281eb51efd92a7c6a2dbd769dc652ba"
+    },
+    {
+      "id": "0118_personal_try_on_media_candidate",
+      "checksum": "d3871e7e8534a7cc23a406a72e0847558dcc54f17c1381a642e56277bb6e587b"
+    },
+    {
+      "id": "0119_display_try_on_candidate",
+      "checksum": "d4f10acf486143c945cfbe1f93801ae29b7701347a30501d8e8a5f9ea8b49c54"
+    },
+    {
+      "id": "0120_agent_held_adjudication_candidate",
+      "checksum": "e889ba0080db55b99f93fe2897f171ebb055f36812c778b701c6bc8d3db1a165"
+    },
+    {
+      "id": "0121_display_try_on_v2_candidate",
+      "checksum": "0ef1bfec4372ee16f308af4eb480183c8d660fdfd110e404b2971577e95949ee"
+    },
+    {
+      "id": "0122_platform_supervision",
+      "checksum": "a471f60dadb0d67818a923fb81b05680b8bd813e29ea9243b523d5874515365e"
+    },
+    {
+      "id": "0123_management_account_domains",
+      "checksum": "0f1c3aed65f8efec0974d85cd14800a0f2a6d5529e903a47d4971a3cbe0f5fe4"
+    },
+    {
+      "id": "0135_designer_purchase_versions",
+      "checksum": "c21fb2d466c46d54eb24331bc5cbba18dd2ce56ff0157e0fdbaa025035dafb68"
+    },
+    {
+      "id": "0136_designer_delivery_jobs",
+      "checksum": "7a853d58bc157bb0107de1f240e6b481fdae2d72c923a4620ac54618355a73b3"
+    },
+    {
+      "id": "0137_designer_order_deliveries",
+      "checksum": "684b030c23da2cd6edccb2d780005082d1013b41bc274ca2b2fbb9b96d5df163"
+    },
+    {
+      "id": "0138_designer_order_intents",
+      "checksum": "0f43c498b439fee35079d283917a7145d5807d40ab968afeee8160fa71c316f1"
+    }
+  ],
+  "ledgerCanonicalSha256": "50422f6ff02048400fe724d9760cac5e3406aa8733f0cd9961e092baa526ce28",
+  "sourcePins": {
+    "server/api/routes/ai-private-operations-candidate-routes.ts": {
+      "bytes": 3330,
+      "sha256": "791f713c065b838bffb7fd6f094f3497e2308407bd5ae79fcbaf11dff34c5957",
+      "kind": "typescript"
+    },
+    "server/candidates/agent-app-migrations.ts": {
+      "bytes": 6275,
+      "sha256": "c3836d750029c90deca1977dbd2e74608813c3c504e8f81ecd527ee8cb52745d",
+      "kind": "typescript"
+    },
+    "server/candidates/designer-delivery-jobs-migrations.ts": {
+      "bytes": 1496,
+      "sha256": "634a78663fea288d304edec4de05915ca9966a870df25ce8cafb6f4d2ef0ef1c",
+      "kind": "typescript"
+    },
+    "server/candidates/designer-order-deliveries-migrations.ts": {
+      "bytes": 1508,
+      "sha256": "09e9d2a21029a0861370450ede68772273626ceef7423bc0a1765fb226280a04",
+      "kind": "typescript"
+    },
+    "server/candidates/designer-order-intents-migrations.ts": {
+      "bytes": 1334,
+      "sha256": "5d8d31439c4bd898784630a93d35abf2c50179a93c3458aec8a0c2d701b09595",
+      "kind": "typescript"
+    },
+    "server/candidates/designer-purchase-version-migrations.ts": {
+      "bytes": 1806,
+      "sha256": "2cf9a2f09555e9a37c1865be20ebb75834f907b3755e1475e13da52d3e6f7115",
+      "kind": "typescript"
+    },
+    "server/candidates/private-operations-runtime.ts": {
+      "bytes": 5013,
+      "sha256": "0734a9da889d3c94cabd646e68c02ccf033c9f112864f6e8efd015aee423ac79",
+      "kind": "typescript"
+    },
+    "server/context/account.ts": {
+      "bytes": 8747,
+      "sha256": "3af77918903d4e5929d99adc9b35819377c3be8f0feabfdf523c1a3c25f0685e",
+      "kind": "typescript"
+    },
+    "server/context/agent-app-task.ts": {
+      "bytes": 7517,
+      "sha256": "16b66f4a60a7307838ae0c1189097e832a0edb1fd31de3529c294d84342c7a03",
+      "kind": "typescript"
+    },
+    "server/context/ai-generation-safety-text.ts": {
+      "bytes": 12805,
+      "sha256": "394424f6370938746cbd8307d26f2c637d715a83f4e9293c92be10e5839b3ebd",
+      "kind": "typescript"
+    },
+    "server/context/ai-generation.ts": {
+      "bytes": 44358,
+      "sha256": "20c6d53819b1ea0129985986f4ba5bf7bda55e608cec415b5cbdf551852d3f7e",
+      "kind": "typescript"
+    },
+    "server/context/ai-guide.ts": {
+      "bytes": 9233,
+      "sha256": "af3accc51900170f60ec095b3f8e9bcc491b799db1586128e43422e904f4cec7",
+      "kind": "typescript"
+    },
+    "server/context/ai-private-cleanup.ts": {
+      "bytes": 1755,
+      "sha256": "16cc7e5e3a4fbdb967a42abc41f8517c681baa964e6bd017c94218d54bba276a",
+      "kind": "typescript"
+    },
+    "server/context/ai-private-operations.ts": {
+      "bytes": 2874,
+      "sha256": "c9adc145ab9902c62ea707f3b284dd0134e03697bff93cf92c7d358e7af1986a",
+      "kind": "typescript"
+    },
+    "server/context/ai-private-result.ts": {
+      "bytes": 3496,
+      "sha256": "5ae4ebe91156b2858feaaea3b74232b6a0cf2433adf5d21465dca7247950fd21",
+      "kind": "typescript"
+    },
+    "server/context/ai-private-storage-identity.ts": {
+      "bytes": 2560,
+      "sha256": "b3d341a1bc023d2dcee687375b000bd8a5399d7f065c2b6fb467b9fb895d9582",
+      "kind": "typescript"
+    },
+    "server/context/creative-agent-design.ts": {
+      "bytes": 2693,
+      "sha256": "4645adc1492fd9bf9a56f8716c90dbeae6ceb3c6cea9cb955cf492f1f2cc0b0d",
+      "kind": "typescript"
+    },
+    "server/context/creative-agent-submission.ts": {
+      "bytes": 6681,
+      "sha256": "d58d059d1e227d18cc34e0778b1172da114301565a819386fd53ff2892072f63",
+      "kind": "typescript"
+    },
+    "server/context/creative-agent-task.ts": {
+      "bytes": 5834,
+      "sha256": "5d3619e62f46c7277a402834c51d2a70282264b262f5ccc2ad771ceadc8c40b5",
+      "kind": "typescript"
+    },
+    "server/context/design-styles.ts": {
+      "bytes": 9581,
+      "sha256": "e330f0ec29df4515e1f0cc3e7017689ab22812e3ad349b5fcebf1413bfcb3fe1",
+      "kind": "typescript"
+    },
+    "server/context/design-text.ts": {
+      "bytes": 4363,
+      "sha256": "7615e4f75b6e4f970f0bc2865071e1f32e100d862a59ace3e309e02186c76ae3",
+      "kind": "typescript"
+    },
+    "server/context/design-zones.ts": {
+      "bytes": 22648,
+      "sha256": "4cd0f8383f929ed7888a974a7953c6e7f9474ab41659768daeeb98c0e4c387b9",
+      "kind": "typescript"
+    },
+    "server/context/display-agent-command.ts": {
+      "bytes": 7535,
+      "sha256": "688a7aa97a15b91ea44762a13222db3476ab682d6c10dbf40825ab22a5fe6e4f",
+      "kind": "typescript"
+    },
+    "server/context/display-agent-submission.ts": {
+      "bytes": 9126,
+      "sha256": "da45683c1b458da6b0e666661ff2e160224103ae6cfae7af9c284b867a7fc0f5",
+      "kind": "typescript"
+    },
+    "server/context/display-try-on.ts": {
+      "bytes": 7916,
+      "sha256": "2e559cce62cf116a951ca25802bc11ec60404c7b1778324f396bcc34f34159af",
+      "kind": "typescript"
+    },
+    "server/context/manufacturing-constraints.ts": {
+      "bytes": 12590,
+      "sha256": "45303cd174762ecb2df2d83fb2be7f9487b53196d26caf6f58fc05e0edf5cc47",
+      "kind": "typescript"
+    },
+    "server/context/public-catalog.ts": {
+      "bytes": 21158,
+      "sha256": "b27eb36b9cdac9903c0393bf7561c6ab90d31c83a2b42d243c23398c8d10ae4b",
+      "kind": "typescript"
+    },
+    "server/core/database.ts": {
+      "bytes": 772,
+      "sha256": "7dfcba8c3716955197e92e7f2a5571ee3681c6e4dee969eb63c23fd4ba4d03aa",
+      "kind": "typescript"
+    },
+    "server/orchestration/ai-private-operations-service.ts": {
+      "bytes": 1516,
+      "sha256": "942fa840030127025a1d41a2381f4078bf2d0847f5131b5f9f0c01630467fb0c",
+      "kind": "typescript"
+    },
+    "server/storage/postgres/agent-app-draft-candidate.ts": {
+      "bytes": 996,
+      "sha256": "cdbe7619c6395afe79e5f140c6d0d0d879c0b8e0cff7e89b1eed6569f9958cec",
+      "kind": "typescript"
+    },
+    "server/storage/postgres/agent-app-failure-candidate.ts": {
+      "bytes": 14478,
+      "sha256": "a3b36455e94d06ca254274093a2ad7d1e255b9518985957ff43da7e232c17086",
+      "kind": "typescript"
+    },
+    "server/storage/postgres/agent-app-history-candidate.ts": {
+      "bytes": 748,
+      "sha256": "726f6b0f2f95bb255fddd3b0bd574084ee73702c69a1d784f954f11bbf7f2076",
+      "kind": "typescript"
+    },
+    "server/storage/postgres/agent-app-media-candidate.ts": {
+      "bytes": 2913,
+      "sha256": "679523d9b97b23d74155482b54cffbfa00a9867f8c52b8c48fc21781585c12c2",
+      "kind": "typescript"
+    },
+    "server/storage/postgres/agent-app-task-candidate.ts": {
+      "bytes": 7000,
+      "sha256": "38504ccd634bee1b291cb1be935354df57a766102d81f11e5d31f891fd3f9dc9",
+      "kind": "typescript"
+    },
+    "server/storage/postgres/agent-app-termination-candidate.ts": {
+      "bytes": 16221,
+      "sha256": "ed37b2d5f8e05955a396647207f8280d25dda25a17d5f766f5d8ee0b1ef7babc",
+      "kind": "typescript"
+    },
+    "server/storage/postgres/agent-company-asset-candidate.ts": {
+      "bytes": 5671,
+      "sha256": "70aaea50f493497f7bff198a0b627acdd6607b0d7532fbe118bd03ba0c909704",
+      "kind": "typescript"
+    },
+    "server/storage/postgres/agent-held-adjudication-candidate.ts": {
+      "bytes": 647,
+      "sha256": "9a154fc9c7cc7e85c690f60e3b04d3bda4bb9f799f339bfd284bf8e4dea464cd",
+      "kind": "typescript"
+    },
+    "server/storage/postgres/agent-held-adjudication.sql": {
+      "bytes": 15865,
+      "sha256": "e889ba0080db55b99f93fe2897f171ebb055f36812c778b701c6bc8d3db1a165",
+      "kind": "sql-resource"
+    },
+    "server/storage/postgres/agent-safety-review-candidate.ts": {
+      "bytes": 2700,
+      "sha256": "b124b6cadbe774a47d37a3ee8b3ff81b6de2a4d468e503d1d8e0ea67ac2f095a",
+      "kind": "typescript"
+    },
+    "server/storage/postgres/ai-private-cleanup-candidate.ts": {
+      "bytes": 4341,
+      "sha256": "1d75f686934058b36b48a94bfbd6b58f8092445ae6ba25d21720db8fe20431d2",
+      "kind": "typescript"
+    },
+    "server/storage/postgres/ai-private-cleanup-repository.ts": {
+      "bytes": 8635,
+      "sha256": "8d979a2bfb71182fd85e3daf32ac9c8be751268541eb15bc5f9d896b131e8580",
+      "kind": "typescript"
+    },
+    "server/storage/postgres/ai-private-operations-candidate.ts": {
+      "bytes": 4412,
+      "sha256": "e90421436483d88c3e30cb5ff39506e72ef2d76afc3d629614dde7cc066c7210",
+      "kind": "typescript"
+    },
+    "server/storage/postgres/ai-private-operations-repository.ts": {
+      "bytes": 5435,
+      "sha256": "5f36e5d79cbb1f483189f5fab960e45568a7485fce3b4800320c7924f8aecba0",
+      "kind": "typescript"
+    },
+    "server/storage/postgres/ai-private-publication-candidate.ts": {
+      "bytes": 2121,
+      "sha256": "f8194fc5c2571acab0c50dc8fd4b80d4f632f0f4d6727159baf3909a737188a1",
+      "kind": "typescript"
+    },
+    "server/storage/postgres/ai-private-recovery-candidate.ts": {
+      "bytes": 3713,
+      "sha256": "5c55b8d9d035b0c698f1d386fe45080b13e4e128a025394878f75cdade4e611c",
+      "kind": "typescript"
+    },
+    "server/storage/postgres/ai-private-result-candidate.ts": {
+      "bytes": 3139,
+      "sha256": "68ddb5e63b31ce576c27c75f00d275d8ffb4c1d60db14b77552f51fd7a28f71e",
+      "kind": "typescript"
+    },
+    "server/storage/postgres/ai-private-storage-identity-candidate.ts": {
+      "bytes": 2639,
+      "sha256": "2780cee3d2ec1b00331b5ea7d8f2f6e2b9b758350dda753f993062f0fa58b398",
+      "kind": "typescript"
+    },
+    "server/storage/postgres/catalog-read-repository.ts": {
+      "bytes": 27731,
+      "sha256": "8d67299be9d482957fbd0a16f430abfc37ac811acf3d72953dec8454d577400f",
+      "kind": "typescript"
+    },
+    "server/storage/postgres/confirmed-design-candidate.ts": {
+      "bytes": 3673,
+      "sha256": "7890874aeb0c83b433603a32905fe59169024b579c0ff31ddc2174ee6629c638",
+      "kind": "typescript"
+    },
+    "server/storage/postgres/creative-agent-observation-candidate.ts": {
+      "bytes": 3100,
+      "sha256": "1eb2642786befd3b7fe1fec02bb44587c9f2107bdd905b73231f745d80c4273e",
+      "kind": "typescript"
+    },
+    "server/storage/postgres/creative-agent-private-result-candidate.ts": {
+      "bytes": 3028,
+      "sha256": "93f91929267903d10a81ac11947f2f10f1c3cdde7b796645a660488913ce392b",
+      "kind": "typescript"
+    },
+    "server/storage/postgres/creative-agent-submission-candidate.ts": {
+      "bytes": 3940,
+      "sha256": "9ccfc5cce6765f85878f3ecc84adcd2c221934282ca393da3be82e4746e5e061",
+      "kind": "typescript"
+    },
+    "server/storage/postgres/designer-delivery-jobs-candidate.ts": {
+      "bytes": 562,
+      "sha256": "0de4ee925d3a1f52e8d60d3c461b79a0251368673ab58c103c6158208fc2e3b8",
+      "kind": "typescript"
+    },
+    "server/storage/postgres/designer-delivery-jobs.sql": {
+      "bytes": 4157,
+      "sha256": "7a853d58bc157bb0107de1f240e6b481fdae2d72c923a4620ac54618355a73b3",
+      "kind": "sql-resource"
+    },
+    "server/storage/postgres/designer-order-deliveries-candidate.ts": {
+      "bytes": 571,
+      "sha256": "f6236d2ffbdd07a75f5bcc11ea77b09314b7b7de62d9e467757ca6fbfb11cbdc",
+      "kind": "typescript"
+    },
+    "server/storage/postgres/designer-order-deliveries.sql": {
+      "bytes": 6770,
+      "sha256": "684b030c23da2cd6edccb2d780005082d1013b41bc274ca2b2fbb9b96d5df163",
+      "kind": "sql-resource"
+    },
+    "server/storage/postgres/designer-order-intents-candidate.ts": {
+      "bytes": 539,
+      "sha256": "8fd6b94ba1fd102ca200f2ffdae02c6c196ad7e2cd1f8522ecd024c920088704",
+      "kind": "typescript"
+    },
+    "server/storage/postgres/designer-order-intents.sql": {
+      "bytes": 2985,
+      "sha256": "0f43c498b439fee35079d283917a7145d5807d40ab968afeee8160fa71c316f1",
+      "kind": "sql-resource"
+    },
+    "server/storage/postgres/designer-purchase-version-candidate.ts": {
+      "bytes": 666,
+      "sha256": "ce1fbb89031e385343609aae2c07f05d806fa2355e526bc1d2e65d3241b0e405",
+      "kind": "typescript"
+    },
+    "server/storage/postgres/designer-purchase-version.sql": {
+      "bytes": 4508,
+      "sha256": "c21fb2d466c46d54eb24331bc5cbba18dd2ce56ff0157e0fdbaa025035dafb68",
+      "kind": "sql-resource"
+    },
+    "server/storage/postgres/designer-session-candidate.ts": {
+      "bytes": 4160,
+      "sha256": "b42348f9e20c2d27ed2a1ec7597749f896576654ca3448d85715f280dd1a2aa3",
+      "kind": "typescript"
+    },
+    "server/storage/postgres/display-agent-cleanup-candidate.ts": {
+      "bytes": 3878,
+      "sha256": "582f1e844a476e98b1164380d4b3683f15e624acad5ff74187692621479fa239",
+      "kind": "typescript"
+    },
+    "server/storage/postgres/display-agent-result-candidate.ts": {
+      "bytes": 6628,
+      "sha256": "997414351444f5dff9a9e5b8a00a6b29b85fd1512d7fbd1b617f82418093dbe5",
+      "kind": "typescript"
+    },
+    "server/storage/postgres/display-agent-review-candidate.ts": {
+      "bytes": 2479,
+      "sha256": "8b680809551bd31cdb35c17a086d3be04598c5cf56586292e320e1c2ce55452d",
+      "kind": "typescript"
+    },
+    "server/storage/postgres/display-agent-submission-candidate.ts": {
+      "bytes": 6662,
+      "sha256": "8e3d020d42ad80976e2ad74d2373414f1281eeda19c612e98614ecdf2d5ee6e0",
+      "kind": "typescript"
+    },
+    "server/storage/postgres/display-try-on-candidate.ts": {
+      "bytes": 15123,
+      "sha256": "a7a0586531b84e0b4c719ccb93a05d02eae5f1ea18d9d4c2984b8bc9b15c34b8",
+      "kind": "typescript"
+    },
+    "server/storage/postgres/display-try-on-v2-candidate.ts": {
+      "bytes": 548,
+      "sha256": "8cc1facb574cee7e7d21df0a4f22763e4a325fdf4dcc31ec4fb915d219807f4d",
+      "kind": "typescript"
+    },
+    "server/storage/postgres/display-try-on-v2.sql": {
+      "bytes": 3474,
+      "sha256": "0ef1bfec4372ee16f308af4eb480183c8d660fdfd110e404b2971577e95949ee",
+      "kind": "sql-resource"
+    },
+    "server/storage/postgres/management-account-migration.ts": {
+      "bytes": 2862,
+      "sha256": "d889a41d635bcf6d83dd8691379b6b04051270f4ad25b866f5ebdb6f6a6b1040",
+      "kind": "typescript"
+    },
+    "server/storage/postgres/manufacturing-constraints-repository.ts": {
+      "bytes": 2834,
+      "sha256": "0ddeaebb4a47ecac94241f4b0c2365f8ff740df1f959e04839676290137ee82c",
+      "kind": "typescript"
+    },
+    "server/storage/postgres/migrations.ts": {
+      "bytes": 3775,
+      "sha256": "c49c760476ad811934bad40f17371ef2847845a70fa515cbb1afe73e9e13d846",
+      "kind": "typescript"
+    },
+    "server/storage/postgres/oss-private-storage-candidate.ts": {
+      "bytes": 893,
+      "sha256": "049a83a36f2d490ad07a0539dc497b7296bbde51c8903597fc1d2d79a1dfd2c1",
+      "kind": "typescript"
+    },
+    "server/storage/postgres/platform-supervision-migration.ts": {
+      "bytes": 4341,
+      "sha256": "4871e88a9d9042b21c82ea2b991d12c5dab9bbfe2b4be2cd2df89a5343240b86",
+      "kind": "typescript"
+    },
+    "server/storage/postgres/runtime-schema-gate.ts": {
+      "bytes": 4107,
+      "sha256": "673da4715f01b76770d64c05a4607f0dd85dbe2479c8ed3ff1556984e1f5e752",
+      "kind": "typescript"
+    },
+    "server/storage/postgres/schema-migrations.ts": {
+      "bytes": 333315,
+      "sha256": "959faf47223f8978c6c2bbdbae2969616690d89cf8163a75279bf08baa9e5219",
+      "kind": "typescript"
+    },
+    "server/storage/postgres/try-on-person-media-candidate.ts": {
+      "bytes": 9060,
+      "sha256": "77a7885098849d74d3f9e98750b99605bbbb3072b0efb8c8d1fb3edbc429de9f",
+      "kind": "typescript"
+    },
+    "server/storage/postgres/try-on-source-grant-sql.ts": {
+      "bytes": 2477,
+      "sha256": "1f498f2403510fab071063ee70687f2bd706c187fda7896a9c60c04d65ce0ce2",
+      "kind": "typescript"
+    }
+  },
+  "closure": {
+    "staticTypeScriptModules": 71,
+    "runtimeModules": 69,
+    "sqlResources": [
+      "server/storage/postgres/agent-held-adjudication.sql",
+      "server/storage/postgres/designer-delivery-jobs.sql",
+      "server/storage/postgres/designer-order-deliveries.sql",
+      "server/storage/postgres/designer-order-intents.sql",
+      "server/storage/postgres/designer-purchase-version.sql",
+      "server/storage/postgres/display-try-on-v2.sql"
+    ],
+    "runtimeBuiltins": [
+      "node:crypto",
+      "node:fs"
+    ],
+    "imports": {
+      "server/candidates/designer-order-intents-migrations.ts": {
+        "imports": [
+          {
+            "request": "../core/database.ts",
+            "target": "server/core/database.ts",
+            "typeOnly": true
+          },
+          {
+            "request": "./designer-order-deliveries-migrations.ts",
+            "target": "server/candidates/designer-order-deliveries-migrations.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../storage/postgres/designer-order-intents-candidate.ts",
+            "target": "server/storage/postgres/designer-order-intents-candidate.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../storage/postgres/runtime-schema-gate.ts",
+            "target": "server/storage/postgres/runtime-schema-gate.ts",
+            "typeOnly": false
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [
+          "freeze"
+        ],
+        "topLevelConstructors": []
+      },
+      "server/storage/postgres/runtime-schema-gate.ts": {
+        "imports": [
+          {
+            "request": "../../core/database.ts",
+            "target": "server/core/database.ts",
+            "typeOnly": true
+          },
+          {
+            "request": "./migrations.ts",
+            "target": "server/storage/postgres/migrations.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "./migrations.ts",
+            "target": "server/storage/postgres/migrations.ts",
+            "typeOnly": true
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [],
+        "topLevelConstructors": []
+      },
+      "server/storage/postgres/migrations.ts": {
+        "imports": [
+          {
+            "request": "../../core/database.ts",
+            "target": "server/core/database.ts",
+            "typeOnly": true
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [],
+        "topLevelConstructors": []
+      },
+      "server/core/database.ts": {
+        "imports": [],
+        "resources": [],
+        "topLevelCalls": [],
+        "topLevelConstructors": []
+      },
+      "server/storage/postgres/designer-order-intents-candidate.ts": {
+        "imports": [
+          {
+            "request": "node:crypto",
+            "target": "node:crypto",
+            "typeOnly": false
+          },
+          {
+            "request": "node:fs",
+            "target": "node:fs",
+            "typeOnly": false
+          },
+          {
+            "request": "../../core/database.ts",
+            "target": "server/core/database.ts",
+            "typeOnly": true
+          },
+          {
+            "request": "./migrations.ts",
+            "target": "server/storage/postgres/migrations.ts",
+            "typeOnly": true
+          }
+        ],
+        "resources": [
+          "server/storage/postgres/designer-order-intents.sql"
+        ],
+        "topLevelCalls": [
+          "createHash",
+          "digest",
+          "freeze",
+          "readFileSync",
+          "replaceAll",
+          "update"
+        ],
+        "topLevelConstructors": [
+          "URL"
+        ]
+      },
+      "server/candidates/designer-order-deliveries-migrations.ts": {
+        "imports": [
+          {
+            "request": "../core/database.ts",
+            "target": "server/core/database.ts",
+            "typeOnly": true
+          },
+          {
+            "request": "./designer-delivery-jobs-migrations.ts",
+            "target": "server/candidates/designer-delivery-jobs-migrations.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../storage/postgres/designer-order-deliveries-candidate.ts",
+            "target": "server/storage/postgres/designer-order-deliveries-candidate.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../storage/postgres/runtime-schema-gate.ts",
+            "target": "server/storage/postgres/runtime-schema-gate.ts",
+            "typeOnly": false
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [
+          "freeze"
+        ],
+        "topLevelConstructors": []
+      },
+      "server/storage/postgres/designer-order-deliveries-candidate.ts": {
+        "imports": [
+          {
+            "request": "node:crypto",
+            "target": "node:crypto",
+            "typeOnly": false
+          },
+          {
+            "request": "node:fs",
+            "target": "node:fs",
+            "typeOnly": false
+          },
+          {
+            "request": "../../core/database.ts",
+            "target": "server/core/database.ts",
+            "typeOnly": true
+          },
+          {
+            "request": "./migrations.ts",
+            "target": "server/storage/postgres/migrations.ts",
+            "typeOnly": true
+          }
+        ],
+        "resources": [
+          "server/storage/postgres/designer-order-deliveries.sql"
+        ],
+        "topLevelCalls": [
+          "createHash",
+          "digest",
+          "freeze",
+          "readFileSync",
+          "replaceAll",
+          "update"
+        ],
+        "topLevelConstructors": [
+          "URL"
+        ]
+      },
+      "server/candidates/designer-delivery-jobs-migrations.ts": {
+        "imports": [
+          {
+            "request": "../core/database.ts",
+            "target": "server/core/database.ts",
+            "typeOnly": true
+          },
+          {
+            "request": "./designer-purchase-version-migrations.ts",
+            "target": "server/candidates/designer-purchase-version-migrations.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../storage/postgres/designer-delivery-jobs-candidate.ts",
+            "target": "server/storage/postgres/designer-delivery-jobs-candidate.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../storage/postgres/runtime-schema-gate.ts",
+            "target": "server/storage/postgres/runtime-schema-gate.ts",
+            "typeOnly": false
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [
+          "freeze"
+        ],
+        "topLevelConstructors": []
+      },
+      "server/storage/postgres/designer-delivery-jobs-candidate.ts": {
+        "imports": [
+          {
+            "request": "node:crypto",
+            "target": "node:crypto",
+            "typeOnly": false
+          },
+          {
+            "request": "node:fs",
+            "target": "node:fs",
+            "typeOnly": false
+          },
+          {
+            "request": "./migrations.ts",
+            "target": "server/storage/postgres/migrations.ts",
+            "typeOnly": true
+          },
+          {
+            "request": "../../core/database.ts",
+            "target": "server/core/database.ts",
+            "typeOnly": true
+          }
+        ],
+        "resources": [
+          "server/storage/postgres/designer-delivery-jobs.sql"
+        ],
+        "topLevelCalls": [
+          "createHash",
+          "digest",
+          "freeze",
+          "readFileSync",
+          "replaceAll",
+          "update"
+        ],
+        "topLevelConstructors": [
+          "URL"
+        ]
+      },
+      "server/candidates/designer-purchase-version-migrations.ts": {
+        "imports": [
+          {
+            "request": "./agent-app-migrations.ts",
+            "target": "server/candidates/agent-app-migrations.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../storage/postgres/designer-purchase-version-candidate.ts",
+            "target": "server/storage/postgres/designer-purchase-version-candidate.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../core/database.ts",
+            "target": "server/core/database.ts",
+            "typeOnly": true
+          },
+          {
+            "request": "../storage/postgres/runtime-schema-gate.ts",
+            "target": "server/storage/postgres/runtime-schema-gate.ts",
+            "typeOnly": false
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [
+          "freeze"
+        ],
+        "topLevelConstructors": []
+      },
+      "server/storage/postgres/designer-purchase-version-candidate.ts": {
+        "imports": [
+          {
+            "request": "node:crypto",
+            "target": "node:crypto",
+            "typeOnly": false
+          },
+          {
+            "request": "node:fs",
+            "target": "node:fs",
+            "typeOnly": false
+          },
+          {
+            "request": "./migrations.ts",
+            "target": "server/storage/postgres/migrations.ts",
+            "typeOnly": true
+          },
+          {
+            "request": "../../core/database.ts",
+            "target": "server/core/database.ts",
+            "typeOnly": true
+          }
+        ],
+        "resources": [
+          "server/storage/postgres/designer-purchase-version.sql"
+        ],
+        "topLevelCalls": [
+          "createHash",
+          "digest",
+          "freeze",
+          "readFileSync",
+          "replaceAll",
+          "update"
+        ],
+        "topLevelConstructors": [
+          "URL"
+        ]
+      },
+      "server/candidates/agent-app-migrations.ts": {
+        "imports": [
+          {
+            "request": "../storage/postgres/platform-supervision-migration.ts",
+            "target": "server/storage/postgres/platform-supervision-migration.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../storage/postgres/management-account-migration.ts",
+            "target": "server/storage/postgres/management-account-migration.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../core/database.ts",
+            "target": "server/core/database.ts",
+            "typeOnly": true
+          },
+          {
+            "request": "../context/agent-app-task.ts",
+            "target": "server/context/agent-app-task.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "./private-operations-runtime.ts",
+            "target": "server/candidates/private-operations-runtime.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../storage/postgres/confirmed-design-candidate.ts",
+            "target": "server/storage/postgres/confirmed-design-candidate.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../storage/postgres/display-agent-submission-candidate.ts",
+            "target": "server/storage/postgres/display-agent-submission-candidate.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../storage/postgres/display-agent-result-candidate.ts",
+            "target": "server/storage/postgres/display-agent-result-candidate.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../storage/postgres/display-agent-cleanup-candidate.ts",
+            "target": "server/storage/postgres/display-agent-cleanup-candidate.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../storage/postgres/display-agent-review-candidate.ts",
+            "target": "server/storage/postgres/display-agent-review-candidate.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../storage/postgres/agent-app-task-candidate.ts",
+            "target": "server/storage/postgres/agent-app-task-candidate.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../storage/postgres/agent-app-termination-candidate.ts",
+            "target": "server/storage/postgres/agent-app-termination-candidate.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../storage/postgres/agent-app-failure-candidate.ts",
+            "target": "server/storage/postgres/agent-app-failure-candidate.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../storage/postgres/agent-app-media-candidate.ts",
+            "target": "server/storage/postgres/agent-app-media-candidate.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../storage/postgres/agent-safety-review-candidate.ts",
+            "target": "server/storage/postgres/agent-safety-review-candidate.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../storage/postgres/agent-company-asset-candidate.ts",
+            "target": "server/storage/postgres/agent-company-asset-candidate.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../storage/postgres/agent-app-history-candidate.ts",
+            "target": "server/storage/postgres/agent-app-history-candidate.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../storage/postgres/agent-app-draft-candidate.ts",
+            "target": "server/storage/postgres/agent-app-draft-candidate.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../storage/postgres/oss-private-storage-candidate.ts",
+            "target": "server/storage/postgres/oss-private-storage-candidate.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../storage/postgres/designer-session-candidate.ts",
+            "target": "server/storage/postgres/designer-session-candidate.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../storage/postgres/try-on-person-media-candidate.ts",
+            "target": "server/storage/postgres/try-on-person-media-candidate.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../storage/postgres/display-try-on-candidate.ts",
+            "target": "server/storage/postgres/display-try-on-candidate.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../storage/postgres/agent-held-adjudication-candidate.ts",
+            "target": "server/storage/postgres/agent-held-adjudication-candidate.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../storage/postgres/display-try-on-v2-candidate.ts",
+            "target": "server/storage/postgres/display-try-on-v2-candidate.ts",
+            "typeOnly": false
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [
+          "freeze"
+        ],
+        "topLevelConstructors": []
+      },
+      "server/storage/postgres/display-try-on-v2-candidate.ts": {
+        "imports": [
+          {
+            "request": "node:crypto",
+            "target": "node:crypto",
+            "typeOnly": false
+          },
+          {
+            "request": "./migrations.ts",
+            "target": "server/storage/postgres/migrations.ts",
+            "typeOnly": true
+          },
+          {
+            "request": "../../core/database.ts",
+            "target": "server/core/database.ts",
+            "typeOnly": true
+          },
+          {
+            "request": "node:fs",
+            "target": "node:fs",
+            "typeOnly": false
+          }
+        ],
+        "resources": [
+          "server/storage/postgres/display-try-on-v2.sql"
+        ],
+        "topLevelCalls": [
+          "createHash",
+          "digest",
+          "freeze",
+          "readFileSync",
+          "replaceAll",
+          "update"
+        ],
+        "topLevelConstructors": [
+          "URL"
+        ]
+      },
+      "server/storage/postgres/agent-held-adjudication-candidate.ts": {
+        "imports": [
+          {
+            "request": "node:crypto",
+            "target": "node:crypto",
+            "typeOnly": false
+          },
+          {
+            "request": "node:fs",
+            "target": "node:fs",
+            "typeOnly": false
+          },
+          {
+            "request": "./migrations.ts",
+            "target": "server/storage/postgres/migrations.ts",
+            "typeOnly": true
+          },
+          {
+            "request": "../../core/database.ts",
+            "target": "server/core/database.ts",
+            "typeOnly": true
+          }
+        ],
+        "resources": [
+          "server/storage/postgres/agent-held-adjudication.sql"
+        ],
+        "topLevelCalls": [
+          "createHash",
+          "digest",
+          "freeze",
+          "readFileSync",
+          "replaceAll",
+          "update"
+        ],
+        "topLevelConstructors": [
+          "URL"
+        ]
+      },
+      "server/storage/postgres/display-try-on-candidate.ts": {
+        "imports": [
+          {
+            "request": "node:crypto",
+            "target": "node:crypto",
+            "typeOnly": false
+          },
+          {
+            "request": "../../core/database.ts",
+            "target": "server/core/database.ts",
+            "typeOnly": true
+          },
+          {
+            "request": "./migrations.ts",
+            "target": "server/storage/postgres/migrations.ts",
+            "typeOnly": true
+          },
+          {
+            "request": "./catalog-read-repository.ts",
+            "target": "server/storage/postgres/catalog-read-repository.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "./try-on-source-grant-sql.ts",
+            "target": "server/storage/postgres/try-on-source-grant-sql.ts",
+            "typeOnly": false
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [
+          "createHash",
+          "digest",
+          "freeze",
+          "update"
+        ],
+        "topLevelConstructors": []
+      },
+      "server/storage/postgres/try-on-source-grant-sql.ts": {
+        "imports": [],
+        "resources": [],
+        "topLevelCalls": [],
+        "topLevelConstructors": []
+      },
+      "server/storage/postgres/catalog-read-repository.ts": {
+        "imports": [
+          {
+            "request": "../../core/database.ts",
+            "target": "server/core/database.ts",
+            "typeOnly": true
+          },
+          {
+            "request": "../../context/manufacturing-constraints.ts",
+            "target": "server/context/manufacturing-constraints.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "./manufacturing-constraints-repository.ts",
+            "target": "server/storage/postgres/manufacturing-constraints-repository.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../../context/public-catalog.ts",
+            "target": "server/context/public-catalog.ts",
+            "typeOnly": true
+          },
+          {
+            "request": "../../context/public-catalog.ts",
+            "target": "server/context/public-catalog.ts",
+            "typeOnly": false
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [],
+        "topLevelConstructors": []
+      },
+      "server/context/public-catalog.ts": {
+        "imports": [
+          {
+            "request": "node:crypto",
+            "target": "node:crypto",
+            "typeOnly": false
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [
+          "createHash",
+          "digest",
+          "update"
+        ],
+        "topLevelConstructors": [
+          "Set"
+        ]
+      },
+      "server/storage/postgres/manufacturing-constraints-repository.ts": {
+        "imports": [
+          {
+            "request": "../../core/database.ts",
+            "target": "server/core/database.ts",
+            "typeOnly": true
+          },
+          {
+            "request": "../../context/manufacturing-constraints.ts",
+            "target": "server/context/manufacturing-constraints.ts",
+            "typeOnly": false
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [],
+        "topLevelConstructors": []
+      },
+      "server/context/manufacturing-constraints.ts": {
+        "imports": [
+          {
+            "request": "./design-zones.ts",
+            "target": "server/context/design-zones.ts",
+            "typeOnly": false
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [
+          "freeze"
+        ],
+        "topLevelConstructors": []
+      },
+      "server/context/design-zones.ts": {
+        "imports": [
+          {
+            "request": "./design-styles.ts",
+            "target": "server/context/design-styles.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "./design-text.ts",
+            "target": "server/context/design-text.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "./manufacturing-constraints.ts",
+            "target": "server/context/manufacturing-constraints.ts",
+            "typeOnly": true
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [
+          "freeze"
+        ],
+        "topLevelConstructors": [
+          "Set"
+        ]
+      },
+      "server/context/design-text.ts": {
+        "imports": [],
+        "resources": [],
+        "topLevelCalls": [
+          "freeze",
+          "map",
+          "slice",
+          "sort"
+        ],
+        "topLevelConstructors": []
+      },
+      "server/context/design-styles.ts": {
+        "imports": [
+          {
+            "request": "./manufacturing-constraints.ts",
+            "target": "server/context/manufacturing-constraints.ts",
+            "typeOnly": true
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [
+          "freeze",
+          "map"
+        ],
+        "topLevelConstructors": [
+          "Map"
+        ]
+      },
+      "server/storage/postgres/try-on-person-media-candidate.ts": {
+        "imports": [
+          {
+            "request": "node:crypto",
+            "target": "node:crypto",
+            "typeOnly": false
+          },
+          {
+            "request": "../../core/database.ts",
+            "target": "server/core/database.ts",
+            "typeOnly": true
+          },
+          {
+            "request": "./migrations.ts",
+            "target": "server/storage/postgres/migrations.ts",
+            "typeOnly": true
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [
+          "createHash",
+          "digest",
+          "freeze",
+          "update"
+        ],
+        "topLevelConstructors": []
+      },
+      "server/storage/postgres/designer-session-candidate.ts": {
+        "imports": [
+          {
+            "request": "node:crypto",
+            "target": "node:crypto",
+            "typeOnly": false
+          },
+          {
+            "request": "./migrations.ts",
+            "target": "server/storage/postgres/migrations.ts",
+            "typeOnly": true
+          },
+          {
+            "request": "../../core/database.ts",
+            "target": "server/core/database.ts",
+            "typeOnly": true
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [
+          "createHash",
+          "digest",
+          "freeze",
+          "update"
+        ],
+        "topLevelConstructors": []
+      },
+      "server/storage/postgres/oss-private-storage-candidate.ts": {
+        "imports": [
+          {
+            "request": "node:crypto",
+            "target": "node:crypto",
+            "typeOnly": false
+          },
+          {
+            "request": "./migrations.ts",
+            "target": "server/storage/postgres/migrations.ts",
+            "typeOnly": true
+          },
+          {
+            "request": "../../core/database.ts",
+            "target": "server/core/database.ts",
+            "typeOnly": true
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [
+          "createHash",
+          "digest",
+          "freeze",
+          "join",
+          "map",
+          "update"
+        ],
+        "topLevelConstructors": []
+      },
+      "server/storage/postgres/agent-app-draft-candidate.ts": {
+        "imports": [
+          {
+            "request": "node:crypto",
+            "target": "node:crypto",
+            "typeOnly": false
+          },
+          {
+            "request": "../../core/database.ts",
+            "target": "server/core/database.ts",
+            "typeOnly": true
+          },
+          {
+            "request": "./migrations.ts",
+            "target": "server/storage/postgres/migrations.ts",
+            "typeOnly": true
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [
+          "createHash",
+          "digest",
+          "freeze",
+          "update"
+        ],
+        "topLevelConstructors": []
+      },
+      "server/storage/postgres/agent-app-history-candidate.ts": {
+        "imports": [
+          {
+            "request": "node:crypto",
+            "target": "node:crypto",
+            "typeOnly": false
+          },
+          {
+            "request": "../../core/database.ts",
+            "target": "server/core/database.ts",
+            "typeOnly": true
+          },
+          {
+            "request": "./migrations.ts",
+            "target": "server/storage/postgres/migrations.ts",
+            "typeOnly": true
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [
+          "createHash",
+          "digest",
+          "freeze",
+          "update"
+        ],
+        "topLevelConstructors": []
+      },
+      "server/storage/postgres/agent-company-asset-candidate.ts": {
+        "imports": [
+          {
+            "request": "node:crypto",
+            "target": "node:crypto",
+            "typeOnly": false
+          },
+          {
+            "request": "../../core/database.ts",
+            "target": "server/core/database.ts",
+            "typeOnly": true
+          },
+          {
+            "request": "./migrations.ts",
+            "target": "server/storage/postgres/migrations.ts",
+            "typeOnly": true
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [
+          "createHash",
+          "digest",
+          "freeze",
+          "update"
+        ],
+        "topLevelConstructors": []
+      },
+      "server/storage/postgres/agent-safety-review-candidate.ts": {
+        "imports": [
+          {
+            "request": "node:crypto",
+            "target": "node:crypto",
+            "typeOnly": false
+          },
+          {
+            "request": "../../core/database.ts",
+            "target": "server/core/database.ts",
+            "typeOnly": true
+          },
+          {
+            "request": "./migrations.ts",
+            "target": "server/storage/postgres/migrations.ts",
+            "typeOnly": true
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [
+          "createHash",
+          "digest",
+          "freeze",
+          "update"
+        ],
+        "topLevelConstructors": []
+      },
+      "server/storage/postgres/agent-app-media-candidate.ts": {
+        "imports": [
+          {
+            "request": "node:crypto",
+            "target": "node:crypto",
+            "typeOnly": false
+          },
+          {
+            "request": "../../core/database.ts",
+            "target": "server/core/database.ts",
+            "typeOnly": true
+          },
+          {
+            "request": "./migrations.ts",
+            "target": "server/storage/postgres/migrations.ts",
+            "typeOnly": true
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [
+          "createHash",
+          "digest",
+          "freeze",
+          "update"
+        ],
+        "topLevelConstructors": []
+      },
+      "server/storage/postgres/agent-app-failure-candidate.ts": {
+        "imports": [
+          {
+            "request": "node:crypto",
+            "target": "node:crypto",
+            "typeOnly": false
+          },
+          {
+            "request": "../../core/database.ts",
+            "target": "server/core/database.ts",
+            "typeOnly": true
+          },
+          {
+            "request": "./migrations.ts",
+            "target": "server/storage/postgres/migrations.ts",
+            "typeOnly": true
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [
+          "createHash",
+          "digest",
+          "freeze",
+          "update"
+        ],
+        "topLevelConstructors": []
+      },
+      "server/storage/postgres/agent-app-termination-candidate.ts": {
+        "imports": [
+          {
+            "request": "node:crypto",
+            "target": "node:crypto",
+            "typeOnly": false
+          },
+          {
+            "request": "../../core/database.ts",
+            "target": "server/core/database.ts",
+            "typeOnly": true
+          },
+          {
+            "request": "./migrations.ts",
+            "target": "server/storage/postgres/migrations.ts",
+            "typeOnly": true
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [
+          "createHash",
+          "digest",
+          "freeze",
+          "update"
+        ],
+        "topLevelConstructors": []
+      },
+      "server/storage/postgres/agent-app-task-candidate.ts": {
+        "imports": [
+          {
+            "request": "node:crypto",
+            "target": "node:crypto",
+            "typeOnly": false
+          },
+          {
+            "request": "../../core/database.ts",
+            "target": "server/core/database.ts",
+            "typeOnly": true
+          },
+          {
+            "request": "./migrations.ts",
+            "target": "server/storage/postgres/migrations.ts",
+            "typeOnly": true
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [
+          "createHash",
+          "digest",
+          "freeze",
+          "update"
+        ],
+        "topLevelConstructors": []
+      },
+      "server/storage/postgres/display-agent-review-candidate.ts": {
+        "imports": [
+          {
+            "request": "node:crypto",
+            "target": "node:crypto",
+            "typeOnly": false
+          },
+          {
+            "request": "../../core/database.ts",
+            "target": "server/core/database.ts",
+            "typeOnly": true
+          },
+          {
+            "request": "./migrations.ts",
+            "target": "server/storage/postgres/migrations.ts",
+            "typeOnly": true
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [
+          "createHash",
+          "digest",
+          "freeze",
+          "update"
+        ],
+        "topLevelConstructors": []
+      },
+      "server/storage/postgres/display-agent-cleanup-candidate.ts": {
+        "imports": [
+          {
+            "request": "node:crypto",
+            "target": "node:crypto",
+            "typeOnly": false
+          },
+          {
+            "request": "../../core/database.ts",
+            "target": "server/core/database.ts",
+            "typeOnly": true
+          },
+          {
+            "request": "./migrations.ts",
+            "target": "server/storage/postgres/migrations.ts",
+            "typeOnly": true
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [
+          "createHash",
+          "digest",
+          "freeze",
+          "update"
+        ],
+        "topLevelConstructors": []
+      },
+      "server/storage/postgres/display-agent-result-candidate.ts": {
+        "imports": [
+          {
+            "request": "node:crypto",
+            "target": "node:crypto",
+            "typeOnly": false
+          },
+          {
+            "request": "../../core/database.ts",
+            "target": "server/core/database.ts",
+            "typeOnly": true
+          },
+          {
+            "request": "./migrations.ts",
+            "target": "server/storage/postgres/migrations.ts",
+            "typeOnly": true
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [
+          "createHash",
+          "digest",
+          "freeze",
+          "update"
+        ],
+        "topLevelConstructors": []
+      },
+      "server/storage/postgres/display-agent-submission-candidate.ts": {
+        "imports": [
+          {
+            "request": "node:crypto",
+            "target": "node:crypto",
+            "typeOnly": false
+          },
+          {
+            "request": "../../core/database.ts",
+            "target": "server/core/database.ts",
+            "typeOnly": true
+          },
+          {
+            "request": "./migrations.ts",
+            "target": "server/storage/postgres/migrations.ts",
+            "typeOnly": true
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [
+          "createHash",
+          "digest",
+          "freeze",
+          "update"
+        ],
+        "topLevelConstructors": []
+      },
+      "server/storage/postgres/confirmed-design-candidate.ts": {
+        "imports": [
+          {
+            "request": "node:crypto",
+            "target": "node:crypto",
+            "typeOnly": false
+          },
+          {
+            "request": "./migrations.ts",
+            "target": "server/storage/postgres/migrations.ts",
+            "typeOnly": true
+          },
+          {
+            "request": "../../core/database.ts",
+            "target": "server/core/database.ts",
+            "typeOnly": true
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [
+          "createHash",
+          "digest",
+          "freeze",
+          "update"
+        ],
+        "topLevelConstructors": []
+      },
+      "server/candidates/private-operations-runtime.ts": {
+        "imports": [
+          {
+            "request": "node:http",
+            "target": "node:http",
+            "typeOnly": true
+          },
+          {
+            "request": "../context/account.ts",
+            "target": "server/context/account.ts",
+            "typeOnly": true
+          },
+          {
+            "request": "../context/creative-agent-submission.ts",
+            "target": "server/context/creative-agent-submission.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../core/database.ts",
+            "target": "server/core/database.ts",
+            "typeOnly": true
+          },
+          {
+            "request": "../api/routes/ai-private-operations-candidate-routes.ts",
+            "target": "server/api/routes/ai-private-operations-candidate-routes.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../orchestration/ai-private-operations-service.ts",
+            "target": "server/orchestration/ai-private-operations-service.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../storage/postgres/ai-private-operations-repository.ts",
+            "target": "server/storage/postgres/ai-private-operations-repository.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../storage/postgres/schema-migrations.ts",
+            "target": "server/storage/postgres/schema-migrations.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../storage/postgres/creative-agent-submission-candidate.ts",
+            "target": "server/storage/postgres/creative-agent-submission-candidate.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../storage/postgres/creative-agent-observation-candidate.ts",
+            "target": "server/storage/postgres/creative-agent-observation-candidate.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../storage/postgres/ai-private-result-candidate.ts",
+            "target": "server/storage/postgres/ai-private-result-candidate.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../storage/postgres/ai-private-publication-candidate.ts",
+            "target": "server/storage/postgres/ai-private-publication-candidate.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../storage/postgres/creative-agent-private-result-candidate.ts",
+            "target": "server/storage/postgres/creative-agent-private-result-candidate.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../storage/postgres/ai-private-cleanup-candidate.ts",
+            "target": "server/storage/postgres/ai-private-cleanup-candidate.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../storage/postgres/ai-private-recovery-candidate.ts",
+            "target": "server/storage/postgres/ai-private-recovery-candidate.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../storage/postgres/ai-private-operations-candidate.ts",
+            "target": "server/storage/postgres/ai-private-operations-candidate.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../storage/postgres/ai-private-storage-identity-candidate.ts",
+            "target": "server/storage/postgres/ai-private-storage-identity-candidate.ts",
+            "typeOnly": false
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [
+          "freeze"
+        ],
+        "topLevelConstructors": []
+      },
+      "server/storage/postgres/ai-private-storage-identity-candidate.ts": {
+        "imports": [
+          {
+            "request": "node:crypto",
+            "target": "node:crypto",
+            "typeOnly": false
+          },
+          {
+            "request": "./migrations.ts",
+            "target": "server/storage/postgres/migrations.ts",
+            "typeOnly": true
+          },
+          {
+            "request": "../../core/database.ts",
+            "target": "server/core/database.ts",
+            "typeOnly": true
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [
+          "createHash",
+          "digest",
+          "freeze",
+          "update"
+        ],
+        "topLevelConstructors": []
+      },
+      "server/storage/postgres/ai-private-operations-candidate.ts": {
+        "imports": [
+          {
+            "request": "node:crypto",
+            "target": "node:crypto",
+            "typeOnly": false
+          },
+          {
+            "request": "./migrations.ts",
+            "target": "server/storage/postgres/migrations.ts",
+            "typeOnly": true
+          },
+          {
+            "request": "../../core/database.ts",
+            "target": "server/core/database.ts",
+            "typeOnly": true
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [
+          "createHash",
+          "digest",
+          "freeze",
+          "update"
+        ],
+        "topLevelConstructors": []
+      },
+      "server/storage/postgres/ai-private-recovery-candidate.ts": {
+        "imports": [
+          {
+            "request": "node:crypto",
+            "target": "node:crypto",
+            "typeOnly": false
+          },
+          {
+            "request": "./migrations.ts",
+            "target": "server/storage/postgres/migrations.ts",
+            "typeOnly": true
+          },
+          {
+            "request": "../../core/database.ts",
+            "target": "server/core/database.ts",
+            "typeOnly": true
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [
+          "createHash",
+          "digest",
+          "freeze",
+          "update"
+        ],
+        "topLevelConstructors": []
+      },
+      "server/storage/postgres/ai-private-cleanup-candidate.ts": {
+        "imports": [
+          {
+            "request": "node:crypto",
+            "target": "node:crypto",
+            "typeOnly": false
+          },
+          {
+            "request": "./migrations.ts",
+            "target": "server/storage/postgres/migrations.ts",
+            "typeOnly": true
+          },
+          {
+            "request": "../../core/database.ts",
+            "target": "server/core/database.ts",
+            "typeOnly": true
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [
+          "createHash",
+          "digest",
+          "freeze",
+          "update"
+        ],
+        "topLevelConstructors": []
+      },
+      "server/storage/postgres/creative-agent-private-result-candidate.ts": {
+        "imports": [
+          {
+            "request": "node:crypto",
+            "target": "node:crypto",
+            "typeOnly": false
+          },
+          {
+            "request": "./migrations.ts",
+            "target": "server/storage/postgres/migrations.ts",
+            "typeOnly": true
+          },
+          {
+            "request": "../../core/database.ts",
+            "target": "server/core/database.ts",
+            "typeOnly": true
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [
+          "createHash",
+          "digest",
+          "freeze",
+          "update"
+        ],
+        "topLevelConstructors": []
+      },
+      "server/storage/postgres/ai-private-publication-candidate.ts": {
+        "imports": [
+          {
+            "request": "node:crypto",
+            "target": "node:crypto",
+            "typeOnly": false
+          },
+          {
+            "request": "./migrations.ts",
+            "target": "server/storage/postgres/migrations.ts",
+            "typeOnly": true
+          },
+          {
+            "request": "../../core/database.ts",
+            "target": "server/core/database.ts",
+            "typeOnly": true
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [
+          "createHash",
+          "digest",
+          "freeze",
+          "update"
+        ],
+        "topLevelConstructors": []
+      },
+      "server/storage/postgres/ai-private-result-candidate.ts": {
+        "imports": [
+          {
+            "request": "node:crypto",
+            "target": "node:crypto",
+            "typeOnly": false
+          },
+          {
+            "request": "./migrations.ts",
+            "target": "server/storage/postgres/migrations.ts",
+            "typeOnly": true
+          },
+          {
+            "request": "../../core/database.ts",
+            "target": "server/core/database.ts",
+            "typeOnly": true
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [
+          "createHash",
+          "digest",
+          "freeze",
+          "update"
+        ],
+        "topLevelConstructors": []
+      },
+      "server/storage/postgres/creative-agent-observation-candidate.ts": {
+        "imports": [
+          {
+            "request": "node:crypto",
+            "target": "node:crypto",
+            "typeOnly": false
+          },
+          {
+            "request": "../../core/database.ts",
+            "target": "server/core/database.ts",
+            "typeOnly": true
+          },
+          {
+            "request": "./migrations.ts",
+            "target": "server/storage/postgres/migrations.ts",
+            "typeOnly": true
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [
+          "createHash",
+          "digest",
+          "freeze",
+          "update"
+        ],
+        "topLevelConstructors": []
+      },
+      "server/storage/postgres/creative-agent-submission-candidate.ts": {
+        "imports": [
+          {
+            "request": "node:crypto",
+            "target": "node:crypto",
+            "typeOnly": false
+          },
+          {
+            "request": "../../core/database.ts",
+            "target": "server/core/database.ts",
+            "typeOnly": true
+          },
+          {
+            "request": "./migrations.ts",
+            "target": "server/storage/postgres/migrations.ts",
+            "typeOnly": true
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [
+          "createHash",
+          "digest",
+          "freeze",
+          "update"
+        ],
+        "topLevelConstructors": []
+      },
+      "server/storage/postgres/schema-migrations.ts": {
+        "imports": [
+          {
+            "request": "node:crypto",
+            "target": "node:crypto",
+            "typeOnly": false
+          },
+          {
+            "request": "./migrations.ts",
+            "target": "server/storage/postgres/migrations.ts",
+            "typeOnly": true
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [
+          "createHash",
+          "digest",
+          "update"
+        ],
+        "topLevelConstructors": []
+      },
+      "server/storage/postgres/ai-private-operations-repository.ts": {
+        "imports": [
+          {
+            "request": "node:crypto",
+            "target": "node:crypto",
+            "typeOnly": false
+          },
+          {
+            "request": "../../context/ai-private-operations.ts",
+            "target": "server/context/ai-private-operations.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../../context/ai-private-result.ts",
+            "target": "server/context/ai-private-result.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../../context/creative-agent-submission.ts",
+            "target": "server/context/creative-agent-submission.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../../core/database.ts",
+            "target": "server/core/database.ts",
+            "typeOnly": true
+          },
+          {
+            "request": "./ai-private-cleanup-repository.ts",
+            "target": "server/storage/postgres/ai-private-cleanup-repository.ts",
+            "typeOnly": false
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [],
+        "topLevelConstructors": []
+      },
+      "server/storage/postgres/ai-private-cleanup-repository.ts": {
+        "imports": [
+          {
+            "request": "../../context/ai-private-storage-identity.ts",
+            "target": "server/context/ai-private-storage-identity.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "node:crypto",
+            "target": "node:crypto",
+            "typeOnly": false
+          },
+          {
+            "request": "../../core/database.ts",
+            "target": "server/core/database.ts",
+            "typeOnly": true
+          },
+          {
+            "request": "../../context/ai-generation.ts",
+            "target": "server/context/ai-generation.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../../context/ai-private-cleanup.ts",
+            "target": "server/context/ai-private-cleanup.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../../context/ai-private-result.ts",
+            "target": "server/context/ai-private-result.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../../context/ai-private-operations.ts",
+            "target": "server/context/ai-private-operations.ts",
+            "typeOnly": true
+          },
+          {
+            "request": "../../context/ai-private-result.ts",
+            "target": "server/context/ai-private-result.ts",
+            "typeOnly": false
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [],
+        "topLevelConstructors": []
+      },
+      "server/context/ai-private-result.ts": {
+        "imports": [],
+        "resources": [],
+        "topLevelCalls": [],
+        "topLevelConstructors": []
+      },
+      "server/context/ai-private-operations.ts": {
+        "imports": [
+          {
+            "request": "./ai-private-result.ts",
+            "target": "server/context/ai-private-result.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "./creative-agent-submission.ts",
+            "target": "server/context/creative-agent-submission.ts",
+            "typeOnly": false
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [],
+        "topLevelConstructors": []
+      },
+      "server/context/creative-agent-submission.ts": {
+        "imports": [
+          {
+            "request": "node:crypto",
+            "target": "node:crypto",
+            "typeOnly": false
+          },
+          {
+            "request": "./ai-generation.ts",
+            "target": "server/context/ai-generation.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "./creative-agent-task.ts",
+            "target": "server/context/creative-agent-task.ts",
+            "typeOnly": false
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [],
+        "topLevelConstructors": []
+      },
+      "server/context/creative-agent-task.ts": {
+        "imports": [
+          {
+            "request": "./ai-generation.ts",
+            "target": "server/context/ai-generation.ts",
+            "typeOnly": false
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [],
+        "topLevelConstructors": []
+      },
+      "server/context/ai-generation.ts": {
+        "imports": [
+          {
+            "request": "node:crypto",
+            "target": "node:crypto",
+            "typeOnly": false
+          },
+          {
+            "request": "./ai-generation-safety-text.ts",
+            "target": "server/context/ai-generation-safety-text.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "./account.ts",
+            "target": "server/context/account.ts",
+            "typeOnly": true
+          },
+          {
+            "request": "./ai-guide.ts",
+            "target": "server/context/ai-guide.ts",
+            "typeOnly": true
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [
+          "ceil"
+        ],
+        "topLevelConstructors": []
+      },
+      "server/context/ai-guide.ts": {
+        "imports": [],
+        "resources": [],
+        "topLevelCalls": [],
+        "topLevelConstructors": []
+      },
+      "server/context/account.ts": {
+        "imports": [
+          {
+            "request": "node:crypto",
+            "target": "node:crypto",
+            "typeOnly": false
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [],
+        "topLevelConstructors": []
+      },
+      "server/context/ai-generation-safety-text.ts": {
+        "imports": [],
+        "resources": [],
+        "topLevelCalls": [],
+        "topLevelConstructors": [
+          "Intl.Segmenter",
+          "RegExp",
+          "Set"
+        ]
+      },
+      "server/context/ai-private-cleanup.ts": {
+        "imports": [
+          {
+            "request": "./ai-private-result.ts",
+            "target": "server/context/ai-private-result.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "./ai-generation.ts",
+            "target": "server/context/ai-generation.ts",
+            "typeOnly": false
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [],
+        "topLevelConstructors": []
+      },
+      "server/context/ai-private-storage-identity.ts": {
+        "imports": [
+          {
+            "request": "node:crypto",
+            "target": "node:crypto",
+            "typeOnly": false
+          },
+          {
+            "request": "./ai-private-result.ts",
+            "target": "server/context/ai-private-result.ts",
+            "typeOnly": false
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [],
+        "topLevelConstructors": []
+      },
+      "server/orchestration/ai-private-operations-service.ts": {
+        "imports": [
+          {
+            "request": "../context/account.ts",
+            "target": "server/context/account.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../context/ai-private-operations.ts",
+            "target": "server/context/ai-private-operations.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../context/ai-private-result.ts",
+            "target": "server/context/ai-private-result.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "../context/creative-agent-submission.ts",
+            "target": "server/context/creative-agent-submission.ts",
+            "typeOnly": false
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [],
+        "topLevelConstructors": []
+      },
+      "server/api/routes/ai-private-operations-candidate-routes.ts": {
+        "imports": [
+          {
+            "request": "node:http",
+            "target": "node:http",
+            "typeOnly": true
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [],
+        "topLevelConstructors": []
+      },
+      "server/context/agent-app-task.ts": {
+        "imports": [
+          {
+            "request": "node:crypto",
+            "target": "node:crypto",
+            "typeOnly": false
+          },
+          {
+            "request": "./ai-generation.ts",
+            "target": "server/context/ai-generation.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "./creative-agent-design.ts",
+            "target": "server/context/creative-agent-design.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "./creative-agent-task.ts",
+            "target": "server/context/creative-agent-task.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "./display-agent-submission.ts",
+            "target": "server/context/display-agent-submission.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "./ai-private-result.ts",
+            "target": "server/context/ai-private-result.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "./creative-agent-submission.ts",
+            "target": "server/context/creative-agent-submission.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "./display-try-on.ts",
+            "target": "server/context/display-try-on.ts",
+            "typeOnly": false
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [],
+        "topLevelConstructors": []
+      },
+      "server/context/display-try-on.ts": {
+        "imports": [
+          {
+            "request": "node:crypto",
+            "target": "node:crypto",
+            "typeOnly": false
+          },
+          {
+            "request": "./ai-generation.ts",
+            "target": "server/context/ai-generation.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "./ai-private-result.ts",
+            "target": "server/context/ai-private-result.ts",
+            "typeOnly": false
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [],
+        "topLevelConstructors": []
+      },
+      "server/context/display-agent-submission.ts": {
+        "imports": [
+          {
+            "request": "node:crypto",
+            "target": "node:crypto",
+            "typeOnly": false
+          },
+          {
+            "request": "./ai-generation.ts",
+            "target": "server/context/ai-generation.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "./creative-agent-task.ts",
+            "target": "server/context/creative-agent-task.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "./creative-agent-submission.ts",
+            "target": "server/context/creative-agent-submission.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "./display-agent-command.ts",
+            "target": "server/context/display-agent-command.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "./display-try-on.ts",
+            "target": "server/context/display-try-on.ts",
+            "typeOnly": false
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [],
+        "topLevelConstructors": []
+      },
+      "server/context/display-agent-command.ts": {
+        "imports": [
+          {
+            "request": "node:crypto",
+            "target": "node:crypto",
+            "typeOnly": false
+          },
+          {
+            "request": "./ai-generation.ts",
+            "target": "server/context/ai-generation.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "./creative-agent-task.ts",
+            "target": "server/context/creative-agent-task.ts",
+            "typeOnly": false
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [],
+        "topLevelConstructors": []
+      },
+      "server/context/creative-agent-design.ts": {
+        "imports": [
+          {
+            "request": "./ai-generation.ts",
+            "target": "server/context/ai-generation.ts",
+            "typeOnly": false
+          },
+          {
+            "request": "./creative-agent-task.ts",
+            "target": "server/context/creative-agent-task.ts",
+            "typeOnly": false
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [],
+        "topLevelConstructors": []
+      },
+      "server/storage/postgres/management-account-migration.ts": {
+        "imports": [
+          {
+            "request": "node:crypto",
+            "target": "node:crypto",
+            "typeOnly": false
+          },
+          {
+            "request": "./migrations.ts",
+            "target": "server/storage/postgres/migrations.ts",
+            "typeOnly": true
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [
+          "createHash",
+          "digest",
+          "update"
+        ],
+        "topLevelConstructors": []
+      },
+      "server/storage/postgres/platform-supervision-migration.ts": {
+        "imports": [
+          {
+            "request": "node:crypto",
+            "target": "node:crypto",
+            "typeOnly": false
+          },
+          {
+            "request": "./migrations.ts",
+            "target": "server/storage/postgres/migrations.ts",
+            "typeOnly": true
+          }
+        ],
+        "resources": [],
+        "topLevelCalls": [
+          "createHash",
+          "digest",
+          "update"
+        ],
+        "topLevelConstructors": []
+      }
+    },
+    "loadedModules": [
+      "server/api/routes/ai-private-operations-candidate-routes.ts",
+      "server/candidates/agent-app-migrations.ts",
+      "server/candidates/designer-delivery-jobs-migrations.ts",
+      "server/candidates/designer-order-deliveries-migrations.ts",
+      "server/candidates/designer-order-intents-migrations.ts",
+      "server/candidates/designer-purchase-version-migrations.ts",
+      "server/candidates/private-operations-runtime.ts",
+      "server/context/account.ts",
+      "server/context/agent-app-task.ts",
+      "server/context/ai-generation-safety-text.ts",
+      "server/context/ai-generation.ts",
+      "server/context/ai-private-cleanup.ts",
+      "server/context/ai-private-operations.ts",
+      "server/context/ai-private-result.ts",
+      "server/context/ai-private-storage-identity.ts",
+      "server/context/creative-agent-design.ts",
+      "server/context/creative-agent-submission.ts",
+      "server/context/creative-agent-task.ts",
+      "server/context/design-styles.ts",
+      "server/context/design-text.ts",
+      "server/context/design-zones.ts",
+      "server/context/display-agent-command.ts",
+      "server/context/display-agent-submission.ts",
+      "server/context/display-try-on.ts",
+      "server/context/manufacturing-constraints.ts",
+      "server/context/public-catalog.ts",
+      "server/orchestration/ai-private-operations-service.ts",
+      "server/storage/postgres/agent-app-draft-candidate.ts",
+      "server/storage/postgres/agent-app-failure-candidate.ts",
+      "server/storage/postgres/agent-app-history-candidate.ts",
+      "server/storage/postgres/agent-app-media-candidate.ts",
+      "server/storage/postgres/agent-app-task-candidate.ts",
+      "server/storage/postgres/agent-app-termination-candidate.ts",
+      "server/storage/postgres/agent-company-asset-candidate.ts",
+      "server/storage/postgres/agent-held-adjudication-candidate.ts",
+      "server/storage/postgres/agent-safety-review-candidate.ts",
+      "server/storage/postgres/ai-private-cleanup-candidate.ts",
+      "server/storage/postgres/ai-private-cleanup-repository.ts",
+      "server/storage/postgres/ai-private-operations-candidate.ts",
+      "server/storage/postgres/ai-private-operations-repository.ts",
+      "server/storage/postgres/ai-private-publication-candidate.ts",
+      "server/storage/postgres/ai-private-recovery-candidate.ts",
+      "server/storage/postgres/ai-private-result-candidate.ts",
+      "server/storage/postgres/ai-private-storage-identity-candidate.ts",
+      "server/storage/postgres/catalog-read-repository.ts",
+      "server/storage/postgres/confirmed-design-candidate.ts",
+      "server/storage/postgres/creative-agent-observation-candidate.ts",
+      "server/storage/postgres/creative-agent-private-result-candidate.ts",
+      "server/storage/postgres/creative-agent-submission-candidate.ts",
+      "server/storage/postgres/designer-delivery-jobs-candidate.ts",
+      "server/storage/postgres/designer-order-deliveries-candidate.ts",
+      "server/storage/postgres/designer-order-intents-candidate.ts",
+      "server/storage/postgres/designer-purchase-version-candidate.ts",
+      "server/storage/postgres/designer-session-candidate.ts",
+      "server/storage/postgres/display-agent-cleanup-candidate.ts",
+      "server/storage/postgres/display-agent-result-candidate.ts",
+      "server/storage/postgres/display-agent-review-candidate.ts",
+      "server/storage/postgres/display-agent-submission-candidate.ts",
+      "server/storage/postgres/display-try-on-candidate.ts",
+      "server/storage/postgres/display-try-on-v2-candidate.ts",
+      "server/storage/postgres/management-account-migration.ts",
+      "server/storage/postgres/manufacturing-constraints-repository.ts",
+      "server/storage/postgres/migrations.ts",
+      "server/storage/postgres/oss-private-storage-candidate.ts",
+      "server/storage/postgres/platform-supervision-migration.ts",
+      "server/storage/postgres/runtime-schema-gate.ts",
+      "server/storage/postgres/schema-migrations.ts",
+      "server/storage/postgres/try-on-person-media-candidate.ts",
+      "server/storage/postgres/try-on-source-grant-sql.ts"
+    ],
+    "sqlReadPaths": [
+      "server/storage/postgres/agent-held-adjudication.sql",
+      "server/storage/postgres/designer-delivery-jobs.sql",
+      "server/storage/postgres/designer-order-deliveries.sql",
+      "server/storage/postgres/designer-order-intents.sql",
+      "server/storage/postgres/designer-purchase-version.sql",
+      "server/storage/postgres/display-try-on-v2.sql"
+    ]
+  },
+  "oldApiComparison": {
+    "sourceCommit": "185e140a586dbfd07561ea8b4ee8efc74b1aa9fb",
+    "count": 127,
+    "head": "0138_designer_order_intents",
+    "ledger": [
+      {
+        "id": "0001_public_read_models",
+        "checksum": "22ef2adf34a02ab28dc22dc1fbb24e5b0db0f1916a91311e06693f80bd338ac5"
+      },
+      {
+        "id": "0002_account_identity_privacy",
+        "checksum": "406dd8b22dc75dd87d9ac4199cb82be96a9843bced8cb27d3da1d29d697f8d8e"
+      },
+      {
+        "id": "0003_merchant_catalog_manufacturing",
+        "checksum": "bcdfee1cefd7611c83acaa9e98e6a83867a1d83748d5748c5a64e815ef376b2d"
+      },
+      {
+        "id": "0004_product_inventory_governance",
+        "checksum": "828795f5135eb8d7eb9c13249c9c6261fa945278fd8b49b02c59fb44ab14a263"
+      },
+      {
+        "id": "0005_ai_generation_pipeline",
+        "checksum": "51c06623c4a0f8a1fc0f6c7700227b1f93a6d5872d72c6278af42350a40312ed"
+      },
+      {
+        "id": "0006_commerce_orders_outbox",
+        "checksum": "b42732f3a0efd6e8c9f2788f70606f45dca85a63b2ba6ac4857d08d4cc9f3b3b"
+      },
+      {
+        "id": "0007_content_community",
+        "checksum": "19b96067661a049ed17b79e36b5fde2354546ebceaa3484f70a1c72553608d4d"
+      },
+      {
+        "id": "0008_after_sales_settlements",
+        "checksum": "7ffad44468d305a3ac7ae38bd7776429206d282b88862585fa2e734a66715fad"
+      },
+      {
+        "id": "0009_platform_governance",
+        "checksum": "c0c0ee1ff2ba0f59cb6e99c7403a1944d8faba1aa1894acfb8e4423bd23c0ce1"
+      },
+      {
+        "id": "0010_observability_release",
+        "checksum": "0b18886b7b5888ab3d4124ca8cb1ed6fba0662f8a172ccb59bbaa62d971ab45c"
+      },
+      {
+        "id": "0011_legacy_data_continuity",
+        "checksum": "eda1963de2b960424925ebdf4b5e223f348518dc9c2a5d4c8678886acb8e8c14"
+      },
+      {
+        "id": "0012_checkout_authority",
+        "checksum": "0b8997decb80bb215736908f2864ea7ec4b542325fb2b258d8eb1d8c1dbf1bf7"
+      },
+      {
+        "id": "0013_content_publication_authority",
+        "checksum": "380333f9d2d5fdbc637c8f3a9ad27e09e3230bd2a867ccef85ae481451bcc476"
+      },
+      {
+        "id": "0014_payment_authority",
+        "checksum": "2fb648aed551548d9984e51ba3f03b756e959b0538ff36fd3634de7ba6e4f440"
+      },
+      {
+        "id": "0015_payment_anomaly_observability",
+        "checksum": "054bcc1b69ae61dd0cf14f2d441cb677ce554d6a4c57517adce50d89742ff537"
+      },
+      {
+        "id": "0016_payment_anomaly_alert_outbox",
+        "checksum": "b040c1e53ec6c2e7c10e33520faf2482a877fc42aaa661c50ce170552c4c2d8a"
+      },
+      {
+        "id": "0017_payment_operations_observability",
+        "checksum": "1e1071be06473045abb22547a8dd41fd171328fa88cb181d5fbd49aa49426bd1"
+      },
+      {
+        "id": "0018_payment_query_scheduler",
+        "checksum": "dc0891e21660bc119fdb9adaed03ce1b02f7a2ca45c2fc56e2b78eaf2f13978c"
+      },
+      {
+        "id": "0019_checkout_submission_recovery",
+        "checksum": "84e631457a192b4110f1f9734f3c3e16b168db8e4dfa1080bfb8bb46e56f4494"
+      },
+      {
+        "id": "0020_after_sales_read_pagination",
+        "checksum": "a60d5de28ff6686a35ef620c8604ea8ac2dbdb79ce369ba7fb732e5d97e33445"
+      },
+      {
+        "id": "0021_settlement_batch_read_pagination",
+        "checksum": "436438f060a3ba586ed7c35dc4e4559933deb6890c09a458545d32bf2c3a2993"
+      },
+      {
+        "id": "0022_settlement_reconciliation_read_pagination",
+        "checksum": "f20133ae8133d46aed9619f6ae18d4c6150d26260832d93ab1ca7f401872271f"
+      },
+      {
+        "id": "0023_settlement_adjustment_read_pagination",
+        "checksum": "7648bf0b76c694e38f5f044fb16054286caf7131b39a507002d005e019b3716a"
+      },
+      {
+        "id": "0024_settlement_reconciliation_export_audit",
+        "checksum": "24b5a244478d3f6d42b0afc2a6921cf2da0e3aeb333701873c0cb250c2c46107"
+      },
+      {
+        "id": "0025_settlement_reconciliation_import_batching",
+        "checksum": "ceb82b21a23e913d0e05be3225a645748bcbe210e965f1ffca4e3d1164eb6cd2"
+      },
+      {
+        "id": "0026_merchant_settlement_report_pagination",
+        "checksum": "66c1062051fe930d3b7ffa361b267ead7087d60167acb8b6b7a10f4830a575ef"
+      },
+      {
+        "id": "0027_settlement_batch_creation_hardening",
+        "checksum": "6169def779331f859d6a8bd347e2499db55eaef3e79d8969c70639ca3906f9fc"
+      },
+      {
+        "id": "0028_settlement_batch_action_hardening",
+        "checksum": "6864ac569e4c323ab06b478597446d57af6713a4569c83ce99314da8d84cc5a2"
+      },
+      {
+        "id": "0029_settlement_adjustment_action_hardening",
+        "checksum": "c3571b18ef9f43290ca29bc2f76bc4770dbc6b11eefa0fe141c2f4db25c9b804"
+      },
+      {
+        "id": "0030_settlement_adjustment_creation_hardening",
+        "checksum": "fc32d8f4ec12edb82022252600d257b30822e35028ec225d42a8b370562eaa51"
+      },
+      {
+        "id": "0031_refund_command_recovery",
+        "checksum": "30aa7cc9e0088d77131d4fa18159f6430852f4bf59f291c99148fc39e631b497"
+      },
+      {
+        "id": "0032_refund_inventory_authority",
+        "checksum": "d1fba60c6851bbd77b7ea26360cf0fb5c3688e8c26eef0b17c4483a50f1d2289"
+      },
+      {
+        "id": "0033_refund_inventory_operations_read",
+        "checksum": "a196472a235fb255e798de0256b75785aeba25019e983f4f218334f20e6368e0"
+      },
+      {
+        "id": "0034_refund_inventory_item_authority",
+        "checksum": "14590f63e32fe1c462715736edd772f185b3b7546999ec95f13764ba3125a3ad"
+      },
+      {
+        "id": "0035_refund_inventory_compensation",
+        "checksum": "bbfcf7e96e5094b4c125c004d13921ed041dbdfbb085eed686d67412d4f94ade"
+      },
+      {
+        "id": "0036_refund_inventory_remediation_alert_scheduler",
+        "checksum": "2e932049f9f8b1caff09a3e4ee808e2b066ef81bf85b044af27d2f43a5901bd4"
+      },
+      {
+        "id": "0037_alert_delivery_lease_fencing",
+        "checksum": "ce095ff3e9a68512ec267539408a55a50c66432f06a16dfe9bfa051e4a124c79"
+      },
+      {
+        "id": "0038_alert_requeue_receipts",
+        "checksum": "f8578ea13e6cf172563e24c27db4dda3220013f1bbd3dc9cba730b68a5a20e3a"
+      },
+      {
+        "id": "0039_observability_ingest_receipts",
+        "checksum": "148a737074a3152f5d071f94cd627e826230c4135c4fcf13ecec0cd75aeca841"
+      },
+      {
+        "id": "0040_experience_metric_minute_rollups",
+        "checksum": "1447e5dae0144809125c3e7b3a848564e12bd50bb34b713314520b1a004e34c8"
+      },
+      {
+        "id": "0041_conversion_funnel_daily_rollups",
+        "checksum": "3b8935d4f26cac32b1b5e950357abd98173f2fdc59d278fdfb8a5ee08946c9bd"
+      },
+      {
+        "id": "0042_merchant_policy_option_pagination",
+        "checksum": "889c4a00c81d04af2125f7bbfa40cf46f885ae16bdf337c60c69da7332f11022"
+      },
+      {
+        "id": "0043_product_policy_binding_authority",
+        "checksum": "6aeb0863ee7e74b978ced3dfe6c8cd97a2b918bd00d0d3854d1d82ebb018a461"
+      },
+      {
+        "id": "0044_merchant_product_read_pagination",
+        "checksum": "b7c32c0af235ca29e55dc1398b925fbc9a37d4765d5e8031de4126b416900ab6"
+      },
+      {
+        "id": "0045_product_review_queue_pagination",
+        "checksum": "d0fad55a6b7a66f70133c95ab8de5b773a398420b6087e175f2af1c4bbfa1dcc"
+      },
+      {
+        "id": "0046_content_safety_read_pagination",
+        "checksum": "c8399f9264e97966efd686ed0740fc29432d4bada99ace1a75effb0960296372"
+      },
+      {
+        "id": "0047_content_safety_authorization_audit",
+        "checksum": "ef75b800c68f8f284741f697415015ff23c2e0767c2cb2e0085ae3be82c1e1d2"
+      },
+      {
+        "id": "0048_product_review_authorization_audit",
+        "checksum": "7c0560b27b17c6fdc6379acad9bc23c1aa9c4531ed5ac9e7e9d9f6063e631d06"
+      },
+      {
+        "id": "0049_merchant_store_authorization_audit",
+        "checksum": "215143bb6ab0fbd190774c4cf160aeac2f341813d3e4bbfa68858079539d0ce4"
+      },
+      {
+        "id": "0050_merchant_store_governance_pagination",
+        "checksum": "964177d7d4b441e682c5efb9c93f3d651b0da144fab39fe38d999db46eb3ddc8"
+      },
+      {
+        "id": "0051_merchant_product_variant_hardening",
+        "checksum": "3c6b5b8d1f8fb26945c063ef94b740dda27cb4c4b36c2d8c25bee5b798d7136e"
+      },
+      {
+        "id": "0052_product_category_authority",
+        "checksum": "897388bdd925f2fb53ab42dd29877b6336d235d8d8cd7c0de02598253e7c3181"
+      },
+      {
+        "id": "0053_merchant_catalog_task_read_authority",
+        "checksum": "40982e59af315c6c28ece166ce1fa4d4d0c65aeabfd05557ca92a9d58f4bf9fa"
+      },
+      {
+        "id": "0054_merchant_inventory_read_pagination",
+        "checksum": "ecbdb341862cbef3dd562a331ea89022404aa8404541e64c0ea91db076ca2b42"
+      },
+      {
+        "id": "0055_order_operations_read_pagination",
+        "checksum": "37fc4d95026bef4661c75041086565356e9ac55100208b9d3396fd10f528e271"
+      },
+      {
+        "id": "0056_order_operations_mutation_receipts",
+        "checksum": "af7cec42a743c916dbff624b9412bf8b160625639e90769afd78865556b9e0f6"
+      },
+      {
+        "id": "0057_notification_read_write_authority",
+        "checksum": "8e96334b4e4cbf2f93f90be2b677b59e2c112685feff884e06708182b6f033d5"
+      },
+      {
+        "id": "0058_notification_outbox_delivery_authority",
+        "checksum": "61aff1b709c33cfab4ea97e9996877b0a1c310d43a82975522da4bab6a21897f"
+      },
+      {
+        "id": "0059_owned_collections_authority",
+        "checksum": "ef4984a994881da090e83b932274faa6ec86b44ef1e792a597726b0060a0bfca"
+      },
+      {
+        "id": "0060_checkout_collections_authority",
+        "checksum": "4d7351d05a90a3266d3ff9496bc6a975a847e7821368f3e2b057b900fcf0c0c5"
+      },
+      {
+        "id": "0061_after_sales_idempotency_authority",
+        "checksum": "55cdb6342f143c2592bc87e93e20992e502a11589ef35ec4727b0a27f17b4825"
+      },
+      {
+        "id": "0062_after_sale_message_read_authority",
+        "checksum": "1c76388600ed4f07f1c354d3c148a5ef763ecbcc4101e220095161a9759d5f52"
+      },
+      {
+        "id": "0063_ai_display_admission_authority",
+        "checksum": "5d98d2ad0387310938deeb225738bdb01ebb2b61988758a262dfcbedab01d673"
+      },
+      {
+        "id": "0064_ai_design_generation_authority",
+        "checksum": "5269621a316db62863f76835acfbb56851dbe35963d6bc0f55bece73b0b761f9"
+      },
+      {
+        "id": "0065_ai_design_retry_authority",
+        "checksum": "d200c3cf0af0cbb9cf8f510d15217b428eb05475161325ec41aaef2a7e006517"
+      },
+      {
+        "id": "0066_ai_design_apply_authority",
+        "checksum": "3142551ecb319f9fa583a7eb3e1fcb7bccecc7e93b449c5392a1e44de13083c9"
+      },
+      {
+        "id": "0067_ai_design_cancel_authority",
+        "checksum": "6057ccefd5a3af28f3c71a354e929db6185ddabc138057ef1a002f4dcd916b44"
+      },
+      {
+        "id": "0068_ai_design_reset_authority",
+        "checksum": "e74a8bb9c48a06af6c3209707d5e722ff712def319fc962056664057fb16eafd"
+      },
+      {
+        "id": "0069_ai_design_intent_authority",
+        "checksum": "680a952eadc6934ac7ef767f2fa3a99a1449c9389c71900120650a058d8fcbf6"
+      },
+      {
+        "id": "0070_ai_design_strategies_authority",
+        "checksum": "c4414feae4415a77ae88b06c685ee4a6b8572806147434a873b2a1688c1e8251"
+      },
+      {
+        "id": "0071_ai_design_session_create_authority",
+        "checksum": "0c91ef009fa5c1b7723805e4f9049e9018dba5d997d22451d09d9b826b58f960"
+      },
+      {
+        "id": "0072_ai_template_usage_authority",
+        "checksum": "c042b0e36b93dec0691c124a6b8b94d30fda71d024ac80d14b494b7c1f29a9f4"
+      },
+      {
+        "id": "0073_ai_display_cancel_authority",
+        "checksum": "ce011745554a8e2c4d5e8945276cc58b9028e3ba5807bc76e30d10c0f62b2279"
+      },
+      {
+        "id": "0074_ai_generation_cancel_authority",
+        "checksum": "6b90e430cd903dc7642348574963568a8f0fe1351f823e7d094765f0698cb398"
+      },
+      {
+        "id": "0075_ai_manual_task_operation_authority",
+        "checksum": "f61e3a6ea5e7492314b76352c21e02f045de7f312c8174a489a75054565ad3a3"
+      },
+      {
+        "id": "0076_ai_manual_task_read_pagination",
+        "checksum": "26bd6133655f81f0f617405dd743019bb607c5cadbb88f67134546791ec4d97a"
+      },
+      {
+        "id": "0077_ai_manual_task_event_read_pagination",
+        "checksum": "c2bf42d532dfe863ff7b7782b5f2c97392d4580d9ac4604f14b8a3953dc9b043"
+      },
+      {
+        "id": "0078_ai_generation_operations_read_pagination",
+        "checksum": "e1eda5fe0ba0f2b656c345099772921609174638a5a47ca5027de57bf36c5990"
+      },
+      {
+        "id": "0079_ai_generation_evidence_read_authority",
+        "checksum": "e8e13e7e0de5ff9b064cbf755094a29ea80ea80eef75caaa170277afa8de3b2c"
+      },
+      {
+        "id": "0080_ai_generation_lease_fencing",
+        "checksum": "8fa17a66e53e04f93248ba031ff9eb7fabc07b4929fd0bac8448e37d8ef92c4f"
+      },
+      {
+        "id": "0081_ai_guide_command_authority",
+        "checksum": "c39558661a9a143a48e5428158f2580b10d8f86adb2b91f9d4c63bd2b09c70f9"
+      },
+      {
+        "id": "0082_ai_guide_operation_authority",
+        "checksum": "01ceed06a53edb4ee4efac1f9f7e7cde5d2f3749fad9de1a473cbe9af12058c1"
+      },
+      {
+        "id": "0083_ai_guide_incident_task_authority",
+        "checksum": "de3f7be4be119396ee5f026c29c1bd1f0a4281dfb782dfcef5390efd7105a858"
+      },
+      {
+        "id": "0084_ai_manual_task_type_pagination",
+        "checksum": "9de5e9f05714ae3839a7c415e5e389d98e06b3af4c7ceea114802039877099b6"
+      },
+      {
+        "id": "0085_ai_manual_task_operations_sla",
+        "checksum": "147a2b30b8fd08ef76a131dd6935e7de6df5cc7d4df9f209558092f6c3b909ee"
+      },
+      {
+        "id": "0086_ai_manual_task_source_authority",
+        "checksum": "9c542b7997319cc56c790757587113afefa0ef535486aa0e28991951c7659de1"
+      },
+      {
+        "id": "0087_ai_generation_failure_attempt_authority",
+        "checksum": "8aa0b37b0f71f657a41607dfb57fc26c8d5ab1df34de6b172a57eb9928ec4a5f"
+      },
+      {
+        "id": "0088_ai_display_session_create_receipt_authority",
+        "checksum": "f73c9529f6f8298142129b87dac5427a8ce1dac3a0c05d13a1bc8b1a679ebf94"
+      },
+      {
+        "id": "0089_ai_display_angle_admission_receipt_authority",
+        "checksum": "581bd40a229ae9564fe8391346de5cf46efc1a9f9e1450886c5fd80282449a8c"
+      },
+      {
+        "id": "0090_ai_template_usage_event_result_authority",
+        "checksum": "4d596051d8bbcea617855ea220018e3ea3cb8222d563e262822e77894dbe4d75"
+      },
+      {
+        "id": "0091_ai_manual_task_operation_receipt_authority",
+        "checksum": "bdba5c6c8bd4e4277fd2ef72352b5d1919824d6e60c5d842f0df52ead135ef81"
+      },
+      {
+        "id": "0092_ai_generation_failure_reason_authority",
+        "checksum": "ca8e5d89a5480f756b0f78eabcc213765333ca519541c0cf20a69ac48b99fb7a"
+      },
+      {
+        "id": "0093_ai_generation_job_state_authority",
+        "checksum": "087d3052f8048b89d7b196df283e404d7071be2924a12486c9902740eb19cf17"
+      },
+      {
+        "id": "0094_creative_agent_submission_candidate",
+        "checksum": "d4fc1b7cb49503a2478a2bc3da86e66d7ca5e00142068045e69fd07e309b5c77"
+      },
+      {
+        "id": "0095_creative_agent_observation_candidate",
+        "checksum": "791a77e96881e36ab61279f3898bc1efe91a7065721dd4625c18c76ff1fd2d90"
+      },
+      {
+        "id": "0096_ai_private_result_candidate",
+        "checksum": "5047bea3c4d3fda3539bf3b915e4eb79f3d1b105fd808c43b18ee5b2c0e34b4f"
+      },
+      {
+        "id": "0097_ai_private_publication_candidate",
+        "checksum": "a53b28fb315672758a6ded789389ad5dc53ccdec088583ee2ea44dba163942b1"
+      },
+      {
+        "id": "0098_creative_agent_private_result_candidate",
+        "checksum": "3e80d84a930df630547a4a927a5ba8265591815cfdf30add84b1c1be53659076"
+      },
+      {
+        "id": "0099_ai_private_cleanup_candidate",
+        "checksum": "b03e2ff9e602ce25c91f01e2c2006da6e2b6ccaf0faa62a13c72d4fdfedac26b"
+      },
+      {
+        "id": "0100_ai_private_recovery_candidate",
+        "checksum": "87fa890341fecbd600388106aba4b204365c64d5437ebe7b7983f002b2a5af28"
+      },
+      {
+        "id": "0101_ai_private_operations_candidate",
+        "checksum": "17c40057016bc594e709fa7d186568fcc62bde46b285aa45bb932587b24a4386"
+      },
+      {
+        "id": "0102_ai_private_storage_identity_candidate",
+        "checksum": "aa6db39a8313a66c744a47ac32e6aa59b96470f63a0e2a1adb518df586efff53"
+      },
+      {
+        "id": "0103_confirmed_design_candidate",
+        "checksum": "b465bcaa41b2144f0cc351a5c1c44033ba82de68465c28feca0f2ad3be09e09d"
+      },
+      {
+        "id": "0104_display_agent_submission_candidate",
+        "checksum": "922757940bfa5ca7912c8f0f0fb25e3d2e4bffea3fb88dfe20350125402ea4bf"
+      },
+      {
+        "id": "0105_display_agent_result_candidate",
+        "checksum": "e12addac0cac305f612ae5711c580250e0d451fc54df266587691c765dd4a7e8"
+      },
+      {
+        "id": "0106_display_agent_cleanup_candidate",
+        "checksum": "6d35423d15e8f9defe2f88015d71af30380d0870685388a2fade7cdca321d57e"
+      },
+      {
+        "id": "0107_display_agent_review_candidate",
+        "checksum": "a6193a3b57d5b22381ff314c7541999cd803e8f3baea5d3e5a177772713c62b7"
+      },
+      {
+        "id": "0108_agent_app_task_candidate",
+        "checksum": "369727e59cb8b6329931f65eff8446bf034723d74af7e4ee272dccdc4bf2ca48"
+      },
+      {
+        "id": "0109_agent_app_termination_candidate",
+        "checksum": "58c62fb111a282ef5666be215b1b4fe00ecccf18ff5019438635e249dbb9ff13"
+      },
+      {
+        "id": "0110_agent_app_failure_candidate",
+        "checksum": "b19e3fd9f9b264d8d852bdf4a4b9ff84687e6f21e31609078639280140ba5846"
+      },
+      {
+        "id": "0111_agent_app_media_candidate",
+        "checksum": "8be1741d42472c9ced19db2e260874e23d1e6af1566d2869ae0cc12b9d09d7e9"
+      },
+      {
+        "id": "0112_agent_safety_review_candidate",
+        "checksum": "5e4a2a42a798d391c0b22009cf8a67bfbf2c89e44ba964ebfeef27acdbb29b04"
+      },
+      {
+        "id": "0113_agent_company_asset_candidate",
+        "checksum": "81cc9cc4f3a7913a412eb5330f8587ccebdd0aca03f0023740efbb12fbb62bb7"
+      },
+      {
+        "id": "0114_agent_app_history_candidate",
+        "checksum": "3b8541944d40596fe828ab4480722364a8b77d4f0266a9a68e3b54d4697430ef"
+      },
+      {
+        "id": "0115_agent_app_draft_candidate",
+        "checksum": "41169620c1425a2fb78a27493ee37128697f5f988473047f957e7d58446cc8c7"
+      },
+      {
+        "id": "0116_oss_private_storage_candidate",
+        "checksum": "e2ea94d1fd77a8ebc57735130489753430710b395811061185b984e773780d55"
+      },
+      {
+        "id": "0117_designer_session_candidate",
+        "checksum": "7c24954e19cb35d39aff05e7ec1d42bb1281eb51efd92a7c6a2dbd769dc652ba"
+      },
+      {
+        "id": "0118_personal_try_on_media_candidate",
+        "checksum": "d3871e7e8534a7cc23a406a72e0847558dcc54f17c1381a642e56277bb6e587b"
+      },
+      {
+        "id": "0119_display_try_on_candidate",
+        "checksum": "d4f10acf486143c945cfbe1f93801ae29b7701347a30501d8e8a5f9ea8b49c54"
+      },
+      {
+        "id": "0120_agent_held_adjudication_candidate",
+        "checksum": "e889ba0080db55b99f93fe2897f171ebb055f36812c778b701c6bc8d3db1a165"
+      },
+      {
+        "id": "0121_display_try_on_v2_candidate",
+        "checksum": "0ef1bfec4372ee16f308af4eb480183c8d660fdfd110e404b2971577e95949ee"
+      },
+      {
+        "id": "0122_platform_supervision",
+        "checksum": "a471f60dadb0d67818a923fb81b05680b8bd813e29ea9243b523d5874515365e"
+      },
+      {
+        "id": "0123_management_account_domains",
+        "checksum": "0f1c3aed65f8efec0974d85cd14800a0f2a6d5529e903a47d4971a3cbe0f5fe4"
+      },
+      {
+        "id": "0135_designer_purchase_versions",
+        "checksum": "c21fb2d466c46d54eb24331bc5cbba18dd2ce56ff0157e0fdbaa025035dafb68"
+      },
+      {
+        "id": "0136_designer_delivery_jobs",
+        "checksum": "7a853d58bc157bb0107de1f240e6b481fdae2d72c923a4620ac54618355a73b3"
+      },
+      {
+        "id": "0137_designer_order_deliveries",
+        "checksum": "684b030c23da2cd6edccb2d780005082d1013b41bc274ca2b2fbb9b96d5df163"
+      },
+      {
+        "id": "0138_designer_order_intents",
+        "checksum": "0f43c498b439fee35079d283917a7145d5807d40ab968afeee8160fa71c316f1"
+      }
+    ],
+    "ledgerCanonicalSha256": "50422f6ff02048400fe724d9760cac5e3406aa8733f0cd9961e092baa526ce28",
+    "identicalIdChecksumSequence": true,
+    "sourcePins": {
+      "server/api/routes/ai-private-operations-candidate-routes.ts": {
+        "bytes": 3330,
+        "sha256": "791f713c065b838bffb7fd6f094f3497e2308407bd5ae79fcbaf11dff34c5957",
+        "kind": "typescript"
+      },
+      "server/candidates/agent-app-migrations.ts": {
+        "bytes": 6275,
+        "sha256": "c3836d750029c90deca1977dbd2e74608813c3c504e8f81ecd527ee8cb52745d",
+        "kind": "typescript"
+      },
+      "server/candidates/designer-delivery-jobs-migrations.ts": {
+        "bytes": 1496,
+        "sha256": "634a78663fea288d304edec4de05915ca9966a870df25ce8cafb6f4d2ef0ef1c",
+        "kind": "typescript"
+      },
+      "server/candidates/designer-order-deliveries-migrations.ts": {
+        "bytes": 1508,
+        "sha256": "09e9d2a21029a0861370450ede68772273626ceef7423bc0a1765fb226280a04",
+        "kind": "typescript"
+      },
+      "server/candidates/designer-order-intents-migrations.ts": {
+        "bytes": 1334,
+        "sha256": "5d8d31439c4bd898784630a93d35abf2c50179a93c3458aec8a0c2d701b09595",
+        "kind": "typescript"
+      },
+      "server/candidates/designer-purchase-version-migrations.ts": {
+        "bytes": 1806,
+        "sha256": "2cf9a2f09555e9a37c1865be20ebb75834f907b3755e1475e13da52d3e6f7115",
+        "kind": "typescript"
+      },
+      "server/candidates/private-operations-runtime.ts": {
+        "bytes": 5013,
+        "sha256": "0734a9da889d3c94cabd646e68c02ccf033c9f112864f6e8efd015aee423ac79",
+        "kind": "typescript"
+      },
+      "server/context/account.ts": {
+        "bytes": 8747,
+        "sha256": "3af77918903d4e5929d99adc9b35819377c3be8f0feabfdf523c1a3c25f0685e",
+        "kind": "typescript"
+      },
+      "server/context/agent-app-task.ts": {
+        "bytes": 7517,
+        "sha256": "16b66f4a60a7307838ae0c1189097e832a0edb1fd31de3529c294d84342c7a03",
+        "kind": "typescript"
+      },
+      "server/context/ai-generation-safety-text.ts": {
+        "bytes": 12805,
+        "sha256": "394424f6370938746cbd8307d26f2c637d715a83f4e9293c92be10e5839b3ebd",
+        "kind": "typescript"
+      },
+      "server/context/ai-generation.ts": {
+        "bytes": 44358,
+        "sha256": "20c6d53819b1ea0129985986f4ba5bf7bda55e608cec415b5cbdf551852d3f7e",
+        "kind": "typescript"
+      },
+      "server/context/ai-guide.ts": {
+        "bytes": 9233,
+        "sha256": "af3accc51900170f60ec095b3f8e9bcc491b799db1586128e43422e904f4cec7",
+        "kind": "typescript"
+      },
+      "server/context/ai-private-cleanup.ts": {
+        "bytes": 1755,
+        "sha256": "16cc7e5e3a4fbdb967a42abc41f8517c681baa964e6bd017c94218d54bba276a",
+        "kind": "typescript"
+      },
+      "server/context/ai-private-operations.ts": {
+        "bytes": 2874,
+        "sha256": "c9adc145ab9902c62ea707f3b284dd0134e03697bff93cf92c7d358e7af1986a",
+        "kind": "typescript"
+      },
+      "server/context/ai-private-result.ts": {
+        "bytes": 3496,
+        "sha256": "5ae4ebe91156b2858feaaea3b74232b6a0cf2433adf5d21465dca7247950fd21",
+        "kind": "typescript"
+      },
+      "server/context/ai-private-storage-identity.ts": {
+        "bytes": 2560,
+        "sha256": "b3d341a1bc023d2dcee687375b000bd8a5399d7f065c2b6fb467b9fb895d9582",
+        "kind": "typescript"
+      },
+      "server/context/creative-agent-design.ts": {
+        "bytes": 2693,
+        "sha256": "4645adc1492fd9bf9a56f8716c90dbeae6ceb3c6cea9cb955cf492f1f2cc0b0d",
+        "kind": "typescript"
+      },
+      "server/context/creative-agent-submission.ts": {
+        "bytes": 6681,
+        "sha256": "d58d059d1e227d18cc34e0778b1172da114301565a819386fd53ff2892072f63",
+        "kind": "typescript"
+      },
+      "server/context/creative-agent-task.ts": {
+        "bytes": 5834,
+        "sha256": "5d3619e62f46c7277a402834c51d2a70282264b262f5ccc2ad771ceadc8c40b5",
+        "kind": "typescript"
+      },
+      "server/context/design-styles.ts": {
+        "bytes": 8778,
+        "sha256": "59923c2d754bca3a8206f7c06909fbc3febf1ee8e6e1bc2b57b9976606aadd43",
+        "kind": "typescript"
+      },
+      "server/context/design-text.ts": {
+        "bytes": 4363,
+        "sha256": "7615e4f75b6e4f970f0bc2865071e1f32e100d862a59ace3e309e02186c76ae3",
+        "kind": "typescript"
+      },
+      "server/context/design-zones.ts": {
+        "bytes": 20149,
+        "sha256": "ee1eee4dbccc6f8397ca40df28c2c85e299d65f4341383c82d64dd56da94c620",
+        "kind": "typescript"
+      },
+      "server/context/display-agent-command.ts": {
+        "bytes": 7535,
+        "sha256": "688a7aa97a15b91ea44762a13222db3476ab682d6c10dbf40825ab22a5fe6e4f",
+        "kind": "typescript"
+      },
+      "server/context/display-agent-submission.ts": {
+        "bytes": 9126,
+        "sha256": "da45683c1b458da6b0e666661ff2e160224103ae6cfae7af9c284b867a7fc0f5",
+        "kind": "typescript"
+      },
+      "server/context/display-try-on.ts": {
+        "bytes": 7916,
+        "sha256": "2e559cce62cf116a951ca25802bc11ec60404c7b1778324f396bcc34f34159af",
+        "kind": "typescript"
+      },
+      "server/context/manufacturing-constraints.ts": {
+        "bytes": 12590,
+        "sha256": "45303cd174762ecb2df2d83fb2be7f9487b53196d26caf6f58fc05e0edf5cc47",
+        "kind": "typescript"
+      },
+      "server/context/public-catalog.ts": {
+        "bytes": 21158,
+        "sha256": "b27eb36b9cdac9903c0393bf7561c6ab90d31c83a2b42d243c23398c8d10ae4b",
+        "kind": "typescript"
+      },
+      "server/core/database.ts": {
+        "bytes": 772,
+        "sha256": "7dfcba8c3716955197e92e7f2a5571ee3681c6e4dee969eb63c23fd4ba4d03aa",
+        "kind": "typescript"
+      },
+      "server/orchestration/ai-private-operations-service.ts": {
+        "bytes": 1516,
+        "sha256": "942fa840030127025a1d41a2381f4078bf2d0847f5131b5f9f0c01630467fb0c",
+        "kind": "typescript"
+      },
+      "server/storage/postgres/agent-app-draft-candidate.ts": {
+        "bytes": 996,
+        "sha256": "cdbe7619c6395afe79e5f140c6d0d0d879c0b8e0cff7e89b1eed6569f9958cec",
+        "kind": "typescript"
+      },
+      "server/storage/postgres/agent-app-failure-candidate.ts": {
+        "bytes": 14478,
+        "sha256": "a3b36455e94d06ca254274093a2ad7d1e255b9518985957ff43da7e232c17086",
+        "kind": "typescript"
+      },
+      "server/storage/postgres/agent-app-history-candidate.ts": {
+        "bytes": 748,
+        "sha256": "726f6b0f2f95bb255fddd3b0bd574084ee73702c69a1d784f954f11bbf7f2076",
+        "kind": "typescript"
+      },
+      "server/storage/postgres/agent-app-media-candidate.ts": {
+        "bytes": 2913,
+        "sha256": "679523d9b97b23d74155482b54cffbfa00a9867f8c52b8c48fc21781585c12c2",
+        "kind": "typescript"
+      },
+      "server/storage/postgres/agent-app-task-candidate.ts": {
+        "bytes": 7000,
+        "sha256": "38504ccd634bee1b291cb1be935354df57a766102d81f11e5d31f891fd3f9dc9",
+        "kind": "typescript"
+      },
+      "server/storage/postgres/agent-app-termination-candidate.ts": {
+        "bytes": 16221,
+        "sha256": "ed37b2d5f8e05955a396647207f8280d25dda25a17d5f766f5d8ee0b1ef7babc",
+        "kind": "typescript"
+      },
+      "server/storage/postgres/agent-company-asset-candidate.ts": {
+        "bytes": 5671,
+        "sha256": "70aaea50f493497f7bff198a0b627acdd6607b0d7532fbe118bd03ba0c909704",
+        "kind": "typescript"
+      },
+      "server/storage/postgres/agent-held-adjudication-candidate.ts": {
+        "bytes": 647,
+        "sha256": "9a154fc9c7cc7e85c690f60e3b04d3bda4bb9f799f339bfd284bf8e4dea464cd",
+        "kind": "typescript"
+      },
+      "server/storage/postgres/agent-held-adjudication.sql": {
+        "bytes": 15865,
+        "sha256": "e889ba0080db55b99f93fe2897f171ebb055f36812c778b701c6bc8d3db1a165",
+        "kind": "sql-resource"
+      },
+      "server/storage/postgres/agent-safety-review-candidate.ts": {
+        "bytes": 2700,
+        "sha256": "b124b6cadbe774a47d37a3ee8b3ff81b6de2a4d468e503d1d8e0ea67ac2f095a",
+        "kind": "typescript"
+      },
+      "server/storage/postgres/ai-private-cleanup-candidate.ts": {
+        "bytes": 4341,
+        "sha256": "1d75f686934058b36b48a94bfbd6b58f8092445ae6ba25d21720db8fe20431d2",
+        "kind": "typescript"
+      },
+      "server/storage/postgres/ai-private-cleanup-repository.ts": {
+        "bytes": 8635,
+        "sha256": "8d979a2bfb71182fd85e3daf32ac9c8be751268541eb15bc5f9d896b131e8580",
+        "kind": "typescript"
+      },
+      "server/storage/postgres/ai-private-operations-candidate.ts": {
+        "bytes": 4412,
+        "sha256": "e90421436483d88c3e30cb5ff39506e72ef2d76afc3d629614dde7cc066c7210",
+        "kind": "typescript"
+      },
+      "server/storage/postgres/ai-private-operations-repository.ts": {
+        "bytes": 5435,
+        "sha256": "5f36e5d79cbb1f483189f5fab960e45568a7485fce3b4800320c7924f8aecba0",
+        "kind": "typescript"
+      },
+      "server/storage/postgres/ai-private-publication-candidate.ts": {
+        "bytes": 2121,
+        "sha256": "f8194fc5c2571acab0c50dc8fd4b80d4f632f0f4d6727159baf3909a737188a1",
+        "kind": "typescript"
+      },
+      "server/storage/postgres/ai-private-recovery-candidate.ts": {
+        "bytes": 3713,
+        "sha256": "5c55b8d9d035b0c698f1d386fe45080b13e4e128a025394878f75cdade4e611c",
+        "kind": "typescript"
+      },
+      "server/storage/postgres/ai-private-result-candidate.ts": {
+        "bytes": 3139,
+        "sha256": "68ddb5e63b31ce576c27c75f00d275d8ffb4c1d60db14b77552f51fd7a28f71e",
+        "kind": "typescript"
+      },
+      "server/storage/postgres/ai-private-storage-identity-candidate.ts": {
+        "bytes": 2639,
+        "sha256": "2780cee3d2ec1b00331b5ea7d8f2f6e2b9b758350dda753f993062f0fa58b398",
+        "kind": "typescript"
+      },
+      "server/storage/postgres/catalog-read-repository.ts": {
+        "bytes": 27731,
+        "sha256": "8d67299be9d482957fbd0a16f430abfc37ac811acf3d72953dec8454d577400f",
+        "kind": "typescript"
+      },
+      "server/storage/postgres/confirmed-design-candidate.ts": {
+        "bytes": 3673,
+        "sha256": "7890874aeb0c83b433603a32905fe59169024b579c0ff31ddc2174ee6629c638",
+        "kind": "typescript"
+      },
+      "server/storage/postgres/creative-agent-observation-candidate.ts": {
+        "bytes": 3100,
+        "sha256": "1eb2642786befd3b7fe1fec02bb44587c9f2107bdd905b73231f745d80c4273e",
+        "kind": "typescript"
+      },
+      "server/storage/postgres/creative-agent-private-result-candidate.ts": {
+        "bytes": 3028,
+        "sha256": "93f91929267903d10a81ac11947f2f10f1c3cdde7b796645a660488913ce392b",
+        "kind": "typescript"
+      },
+      "server/storage/postgres/creative-agent-submission-candidate.ts": {
+        "bytes": 3940,
+        "sha256": "9ccfc5cce6765f85878f3ecc84adcd2c221934282ca393da3be82e4746e5e061",
+        "kind": "typescript"
+      },
+      "server/storage/postgres/designer-delivery-jobs-candidate.ts": {
+        "bytes": 562,
+        "sha256": "0de4ee925d3a1f52e8d60d3c461b79a0251368673ab58c103c6158208fc2e3b8",
+        "kind": "typescript"
+      },
+      "server/storage/postgres/designer-delivery-jobs.sql": {
+        "bytes": 4157,
+        "sha256": "7a853d58bc157bb0107de1f240e6b481fdae2d72c923a4620ac54618355a73b3",
+        "kind": "sql-resource"
+      },
+      "server/storage/postgres/designer-order-deliveries-candidate.ts": {
+        "bytes": 571,
+        "sha256": "f6236d2ffbdd07a75f5bcc11ea77b09314b7b7de62d9e467757ca6fbfb11cbdc",
+        "kind": "typescript"
+      },
+      "server/storage/postgres/designer-order-deliveries.sql": {
+        "bytes": 6770,
+        "sha256": "684b030c23da2cd6edccb2d780005082d1013b41bc274ca2b2fbb9b96d5df163",
+        "kind": "sql-resource"
+      },
+      "server/storage/postgres/designer-order-intents-candidate.ts": {
+        "bytes": 539,
+        "sha256": "8fd6b94ba1fd102ca200f2ffdae02c6c196ad7e2cd1f8522ecd024c920088704",
+        "kind": "typescript"
+      },
+      "server/storage/postgres/designer-order-intents.sql": {
+        "bytes": 2985,
+        "sha256": "0f43c498b439fee35079d283917a7145d5807d40ab968afeee8160fa71c316f1",
+        "kind": "sql-resource"
+      },
+      "server/storage/postgres/designer-purchase-version-candidate.ts": {
+        "bytes": 666,
+        "sha256": "ce1fbb89031e385343609aae2c07f05d806fa2355e526bc1d2e65d3241b0e405",
+        "kind": "typescript"
+      },
+      "server/storage/postgres/designer-purchase-version.sql": {
+        "bytes": 4508,
+        "sha256": "c21fb2d466c46d54eb24331bc5cbba18dd2ce56ff0157e0fdbaa025035dafb68",
+        "kind": "sql-resource"
+      },
+      "server/storage/postgres/designer-session-candidate.ts": {
+        "bytes": 4160,
+        "sha256": "b42348f9e20c2d27ed2a1ec7597749f896576654ca3448d85715f280dd1a2aa3",
+        "kind": "typescript"
+      },
+      "server/storage/postgres/display-agent-cleanup-candidate.ts": {
+        "bytes": 3878,
+        "sha256": "582f1e844a476e98b1164380d4b3683f15e624acad5ff74187692621479fa239",
+        "kind": "typescript"
+      },
+      "server/storage/postgres/display-agent-result-candidate.ts": {
+        "bytes": 6628,
+        "sha256": "997414351444f5dff9a9e5b8a00a6b29b85fd1512d7fbd1b617f82418093dbe5",
+        "kind": "typescript"
+      },
+      "server/storage/postgres/display-agent-review-candidate.ts": {
+        "bytes": 2479,
+        "sha256": "8b680809551bd31cdb35c17a086d3be04598c5cf56586292e320e1c2ce55452d",
+        "kind": "typescript"
+      },
+      "server/storage/postgres/display-agent-submission-candidate.ts": {
+        "bytes": 6662,
+        "sha256": "8e3d020d42ad80976e2ad74d2373414f1281eeda19c612e98614ecdf2d5ee6e0",
+        "kind": "typescript"
+      },
+      "server/storage/postgres/display-try-on-candidate.ts": {
+        "bytes": 15123,
+        "sha256": "a7a0586531b84e0b4c719ccb93a05d02eae5f1ea18d9d4c2984b8bc9b15c34b8",
+        "kind": "typescript"
+      },
+      "server/storage/postgres/display-try-on-v2-candidate.ts": {
+        "bytes": 548,
+        "sha256": "8cc1facb574cee7e7d21df0a4f22763e4a325fdf4dcc31ec4fb915d219807f4d",
+        "kind": "typescript"
+      },
+      "server/storage/postgres/display-try-on-v2.sql": {
+        "bytes": 3474,
+        "sha256": "0ef1bfec4372ee16f308af4eb480183c8d660fdfd110e404b2971577e95949ee",
+        "kind": "sql-resource"
+      },
+      "server/storage/postgres/management-account-migration.ts": {
+        "bytes": 2862,
+        "sha256": "d889a41d635bcf6d83dd8691379b6b04051270f4ad25b866f5ebdb6f6a6b1040",
+        "kind": "typescript"
+      },
+      "server/storage/postgres/manufacturing-constraints-repository.ts": {
+        "bytes": 2834,
+        "sha256": "0ddeaebb4a47ecac94241f4b0c2365f8ff740df1f959e04839676290137ee82c",
+        "kind": "typescript"
+      },
+      "server/storage/postgres/migrations.ts": {
+        "bytes": 3775,
+        "sha256": "c49c760476ad811934bad40f17371ef2847845a70fa515cbb1afe73e9e13d846",
+        "kind": "typescript"
+      },
+      "server/storage/postgres/oss-private-storage-candidate.ts": {
+        "bytes": 893,
+        "sha256": "049a83a36f2d490ad07a0539dc497b7296bbde51c8903597fc1d2d79a1dfd2c1",
+        "kind": "typescript"
+      },
+      "server/storage/postgres/platform-supervision-migration.ts": {
+        "bytes": 4341,
+        "sha256": "4871e88a9d9042b21c82ea2b991d12c5dab9bbfe2b4be2cd2df89a5343240b86",
+        "kind": "typescript"
+      },
+      "server/storage/postgres/runtime-schema-gate.ts": {
+        "bytes": 4107,
+        "sha256": "673da4715f01b76770d64c05a4607f0dd85dbe2479c8ed3ff1556984e1f5e752",
+        "kind": "typescript"
+      },
+      "server/storage/postgres/schema-migrations.ts": {
+        "bytes": 333315,
+        "sha256": "959faf47223f8978c6c2bbdbae2969616690d89cf8163a75279bf08baa9e5219",
+        "kind": "typescript"
+      },
+      "server/storage/postgres/try-on-person-media-candidate.ts": {
+        "bytes": 9060,
+        "sha256": "77a7885098849d74d3f9e98750b99605bbbb3072b0efb8c8d1fb3edbc429de9f",
+        "kind": "typescript"
+      },
+      "server/storage/postgres/try-on-source-grant-sql.ts": {
+        "bytes": 2477,
+        "sha256": "1f498f2403510fab071063ee70687f2bd706c187fda7896a9c60c04d65ce0ce2",
+        "kind": "typescript"
+      }
+    },
+    "changedSourcePaths": [
+      "server/context/design-styles.ts",
+      "server/context/design-zones.ts"
+    ],
+    "staticTypeScriptModules": 71,
+    "runtimeModules": 69,
+    "loadedModules": [
+      "server/api/routes/ai-private-operations-candidate-routes.ts",
+      "server/candidates/agent-app-migrations.ts",
+      "server/candidates/designer-delivery-jobs-migrations.ts",
+      "server/candidates/designer-order-deliveries-migrations.ts",
+      "server/candidates/designer-order-intents-migrations.ts",
+      "server/candidates/designer-purchase-version-migrations.ts",
+      "server/candidates/private-operations-runtime.ts",
+      "server/context/account.ts",
+      "server/context/agent-app-task.ts",
+      "server/context/ai-generation-safety-text.ts",
+      "server/context/ai-generation.ts",
+      "server/context/ai-private-cleanup.ts",
+      "server/context/ai-private-operations.ts",
+      "server/context/ai-private-result.ts",
+      "server/context/ai-private-storage-identity.ts",
+      "server/context/creative-agent-design.ts",
+      "server/context/creative-agent-submission.ts",
+      "server/context/creative-agent-task.ts",
+      "server/context/design-styles.ts",
+      "server/context/design-text.ts",
+      "server/context/design-zones.ts",
+      "server/context/display-agent-command.ts",
+      "server/context/display-agent-submission.ts",
+      "server/context/display-try-on.ts",
+      "server/context/manufacturing-constraints.ts",
+      "server/context/public-catalog.ts",
+      "server/orchestration/ai-private-operations-service.ts",
+      "server/storage/postgres/agent-app-draft-candidate.ts",
+      "server/storage/postgres/agent-app-failure-candidate.ts",
+      "server/storage/postgres/agent-app-history-candidate.ts",
+      "server/storage/postgres/agent-app-media-candidate.ts",
+      "server/storage/postgres/agent-app-task-candidate.ts",
+      "server/storage/postgres/agent-app-termination-candidate.ts",
+      "server/storage/postgres/agent-company-asset-candidate.ts",
+      "server/storage/postgres/agent-held-adjudication-candidate.ts",
+      "server/storage/postgres/agent-safety-review-candidate.ts",
+      "server/storage/postgres/ai-private-cleanup-candidate.ts",
+      "server/storage/postgres/ai-private-cleanup-repository.ts",
+      "server/storage/postgres/ai-private-operations-candidate.ts",
+      "server/storage/postgres/ai-private-operations-repository.ts",
+      "server/storage/postgres/ai-private-publication-candidate.ts",
+      "server/storage/postgres/ai-private-recovery-candidate.ts",
+      "server/storage/postgres/ai-private-result-candidate.ts",
+      "server/storage/postgres/ai-private-storage-identity-candidate.ts",
+      "server/storage/postgres/catalog-read-repository.ts",
+      "server/storage/postgres/confirmed-design-candidate.ts",
+      "server/storage/postgres/creative-agent-observation-candidate.ts",
+      "server/storage/postgres/creative-agent-private-result-candidate.ts",
+      "server/storage/postgres/creative-agent-submission-candidate.ts",
+      "server/storage/postgres/designer-delivery-jobs-candidate.ts",
+      "server/storage/postgres/designer-order-deliveries-candidate.ts",
+      "server/storage/postgres/designer-order-intents-candidate.ts",
+      "server/storage/postgres/designer-purchase-version-candidate.ts",
+      "server/storage/postgres/designer-session-candidate.ts",
+      "server/storage/postgres/display-agent-cleanup-candidate.ts",
+      "server/storage/postgres/display-agent-result-candidate.ts",
+      "server/storage/postgres/display-agent-review-candidate.ts",
+      "server/storage/postgres/display-agent-submission-candidate.ts",
+      "server/storage/postgres/display-try-on-candidate.ts",
+      "server/storage/postgres/display-try-on-v2-candidate.ts",
+      "server/storage/postgres/management-account-migration.ts",
+      "server/storage/postgres/manufacturing-constraints-repository.ts",
+      "server/storage/postgres/migrations.ts",
+      "server/storage/postgres/oss-private-storage-candidate.ts",
+      "server/storage/postgres/platform-supervision-migration.ts",
+      "server/storage/postgres/runtime-schema-gate.ts",
+      "server/storage/postgres/schema-migrations.ts",
+      "server/storage/postgres/try-on-person-media-candidate.ts",
+      "server/storage/postgres/try-on-source-grant-sql.ts"
+    ],
+    "sqlReadPaths": [
+      "server/storage/postgres/agent-held-adjudication.sql",
+      "server/storage/postgres/designer-delivery-jobs.sql",
+      "server/storage/postgres/designer-order-deliveries.sql",
+      "server/storage/postgres/designer-order-intents.sql",
+      "server/storage/postgres/designer-purchase-version.sql",
+      "server/storage/postgres/display-try-on-v2.sql"
+    ]
+  },
+  "execution": {
+    "nodeVersion": "v24.19.0",
+    "nodeExecutable": "C:\\Users\\pp\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\node\\bin\\node.exe",
+    "nodeExecutablePin": {
+      "bytes": 92825416,
+      "sha256": "3602f2bb1a10f2cbab4c36886218a33c1ab3db87290e73b033c46c77147d0237"
+    },
+    "typescriptParserVersion": "6.0.3",
+    "typescriptParser": "C:/Users/pp/.codex/worktrees/f53f/app-ui-opt/node_modules/.pnpm/typescript@6.0.3/node_modules/typescript/lib/typescript.js",
+    "typescriptParserPin": {
+      "bytes": 9144216,
+      "sha256": "569177652966bd528c319171c7dd22860dbf72bde116cbc4f644f1d02bb12e39"
+    },
+    "exporter": {
+      "path": "export-migration-ledger-v3.cjs",
+      "bytes": 19064,
+      "sha256": "42b27bd34de7da34fdb162bad8cda8a16700da4f27db0959d3340bbe2533bb5b"
+    },
+    "current": {
+      "command": [
+        "C:\\Users\\pp\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\node\\bin\\node.exe",
+        "--permission",
+        "--allow-fs-read=C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\tmp\\release11-database\\source-631f201c90eafcd9560931a756e0b5f4a7f4556c",
+        "--disable-warning=ExperimentalWarning",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\tmp\\release11-database\\source-631f201c90eafcd9560931a756e0b5f4a7f4556c\\read-ledger.mjs"
+      ],
+      "harness": {
+        "bytes": 55900,
+        "sha256": "e7073ea2cdcee00158ebcb03375f9910cca7c37d448b57e6e356fcae2d2047fb",
+        "path": "source-631f201c90eafcd9560931a756e0b5f4a7f4556c/read-ledger.mjs"
+      }
+    },
+    "previous": {
+      "command": [
+        "C:\\Users\\pp\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\node\\bin\\node.exe",
+        "--permission",
+        "--allow-fs-read=C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\tmp\\release11-database\\source-185e140a586dbfd07561ea8b4ee8efc74b1aa9fb",
+        "--disable-warning=ExperimentalWarning",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\tmp\\release11-database\\source-185e140a586dbfd07561ea8b4ee8efc74b1aa9fb\\read-ledger.mjs"
+      ],
+      "harness": {
+        "bytes": 55900,
+        "sha256": "7521f7e49745f356baddc8e0d4fc12c55b1396c4b85e8c47341024c03f8fc8f1",
+        "path": "source-185e140a586dbfd07561ea8b4ee8efc74b1aa9fb/read-ledger.mjs"
+      }
+    },
+    "nodeTypeScriptSupport": "Native module-typescript loading; exact committed TS bytes supplied by pinned loader.",
+    "moduleBytesRewritten": false,
+    "bootstrapLoaded": false,
+    "installInitializeOrUpCalled": false,
+    "databaseConnections": 0,
+    "databaseWrites": 0,
+    "networkCalls": 0,
+    "downloadedDependencies": 0,
+    "imageBuilds": 0
+  },
+  "boundaries": [
+    "All source and literal relative SQL resources came from git show at the two explicit commits; no worktree source was copied.",
+    "node:fs was replaced by an adapter exposing only readFileSync for the six exact exported SQL URLs, with byte pins verified; other runtime imports are restricted to the static closure and node:crypto.",
+    "Type-only imports were exported and pinned, but erased by Node and not treated as runtime imports. node:http appears only in a type-only declaration and was not loaded.",
+    "Only the array of id/checksum values was read. Migration installer, schema initializer, up functions, bootstrap and database APIs were not invoked.",
+    "This proves committed source ledger equivalence, not the currently installed database ledger, catalog ownership/RLS/grants or data compatibility.",
+    "The Node permission flag restricts filesystem reads to each isolated public export and grants no write/child/worker permission; this report does not claim an operating-system network sandbox."
+  ]
+}

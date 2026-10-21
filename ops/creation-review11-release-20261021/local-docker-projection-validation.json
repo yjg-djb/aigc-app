@@ -1,0 +1,83 @@
+{
+  "checkedAtUtc": "2026-10-21T07:00:36.435207+00:00",
+  "checksPassed": 3,
+  "cleanupConfirmed": true,
+  "collectorBytes": 30078,
+  "collectorSha256": "2c3c71a04ff9d7cde2c820329304b9d8db6e3771f34fb03e09d2a50f910d1b1b",
+  "containersStarted": 0,
+  "databaseQueries": 0,
+  "format": "ido-review11-local-docker-projection-validation-v1",
+  "hostMounts": 0,
+  "image": "sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94",
+  "imagesBuilt": 0,
+  "imagesPulled": 0,
+  "networkAttached": false,
+  "productionBindingsVerified": false,
+  "projections": [
+    {
+      "keys": [
+        "created",
+        "deployment",
+        "driver",
+        "mountpoint",
+        "name",
+        "optionCount",
+        "role",
+        "scope"
+      ],
+      "kind": "volume",
+      "matched": true,
+      "templateSha256": "519a6ffef4052fb140780b9cc33279f89fa7c8980fcbe5ec3de21ede57d2e763"
+    },
+    {
+      "keys": [
+        "deployment",
+        "driver",
+        "id",
+        "internal",
+        "name",
+        "role",
+        "scope"
+      ],
+      "kind": "network",
+      "matched": true,
+      "templateSha256": "fee7c12d8a393e70ebe2f0cf31193e90495709e814df15488a2d5fdc079c1f14"
+    },
+    {
+      "keys": [
+        "configuredImage",
+        "configuredMounts",
+        "dead",
+        "deployment",
+        "id",
+        "image",
+        "mounts",
+        "name",
+        "networkMode",
+        "networks",
+        "oomKilled",
+        "paused",
+        "portBindings",
+        "restartCount",
+        "restarting",
+        "role",
+        "running",
+        "started"
+      ],
+      "kind": "container",
+      "matched": true,
+      "templateSha256": "b6486d98aa8653eb328082a21427b1dfb5da3620de1af682539da3900d6d60c5"
+    }
+  ],
+  "publishedPorts": 0,
+  "reproductionScriptSha256": "0e8c659504902ae51065f99d0baa921b9a99fb8de755017fdbd81e503888189b",
+  "resourcesCreatedAndRemoved": [
+    "container",
+    "network",
+    "volume"
+  ],
+  "rolloutReady": false,
+  "scope": "local Docker Go formatter and collector decoder compatibility only",
+  "serverAccessed": false,
+  "status": "passed"
+}

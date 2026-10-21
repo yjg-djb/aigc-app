@@ -1,0 +1,130 @@
+{
+  "activityKeyCount": 26,
+  "activityKeys": [
+    "jobs",
+    "agent",
+    "text",
+    "personal",
+    "pendingPayments",
+    "queries",
+    "refunds",
+    "refundCommands",
+    "creativeCompletedWithoutConfirmedSource",
+    "creativeDeliveryEligibleAnyScope",
+    "designerOutcomeUnknown",
+    "designerGenerationIntentsPending",
+    "creativeSubmissionsPrepared",
+    "creativeSubmissionsDispatching",
+    "creativeSubmissionsOutcomeUnknown",
+    "displaySubmissionsPrepared",
+    "displaySubmissionsDispatching",
+    "displaySubmissionsOutcomeUnknown",
+    "purchaseIntentsPrepared",
+    "generationJobsUnknownState",
+    "engineTasksUnknownState",
+    "designerTurnsUnknownState",
+    "designerGenerationIntentsUnknownState",
+    "creativeSubmissionsUnknownState",
+    "displaySubmissionsUnknownState",
+    "purchaseIntentsUnknownState"
+  ],
+  "additionalCatalogValidation": {
+    "activityKeysVerified": 26,
+    "actualCollectorSqlCombinedTransactionParsed": true,
+    "catalogChecksPassed": 2,
+    "catalogs": {
+      "recommendation": {
+        "canonicalSha256": "c9296b027f8e9c689ec633933eb9f3afd5178f16c4f034f7da32a8829a0a3bf3",
+        "jsonOutputBytes": 4715,
+        "matched": true,
+        "outputLineCount": 3,
+        "tables": 3
+      },
+      "viewingHistory": {
+        "canonicalSha256": "c3f8f6e96acdc2513f8b9c7951ef89a996925bda300e0c6eeec18eef6dc2fdca",
+        "jsonOutputBytes": 1398,
+        "matched": true,
+        "outputLineCount": 1,
+        "tables": 1
+      }
+    },
+    "collectorSourcePin": {
+      "bytes": 27492,
+      "sha256": "bfcd94537529b5ba3c3f3c57e1b9d1abc412737c1da83d24362b30867e1c033b"
+    },
+    "combinedOutputBytes": 7474,
+    "combinedOutputLineCount": 3,
+    "combinedSqlPin": {
+      "bytes": 9141,
+      "sha256": "162f0393cbdcbcc80c6da25f56730d7e42ceabf93d0c4808a0b62f254ae9fb23"
+    },
+    "containerCleanupConfirmed": true,
+    "fixedSourceCommit": "631f201c90eafcd9560931a756e0b5f4a7f4556c",
+    "helperSha256": "e4235b0239ac7bcff4e8ca0e19fe05dbb7917c8bce196e1cbae723f71396144f",
+    "installSqlSentToServer": false,
+    "originalInstallSqlUnmodified": true,
+    "postgresImage": "sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94",
+    "postgresVersion": "16.15 (Debian 16.15-1.pgdg13+2)",
+    "productionIdentityValidationCorrectlyRejected": true,
+    "serverAccessed": false,
+    "sourcePins": {
+      "ops/creation-review10-release-20261020/viewing-history-catalog.json": {
+        "bytes": 2512,
+        "sha256": "f5705b76a3f019fe6e434596aed113a31bfedef47380d8e2c0290f96e89bc0bf"
+      },
+      "ops/creation-review10-release-20261020/viewing-history-catalog.sql": {
+        "bytes": 1338,
+        "sha256": "7deae2b44e6c7309032d605cc4b868b51da86b6067ada0d20d01314286da60c7"
+      },
+      "ops/creation-review10-release-20261020/viewing-history-install.sql": {
+        "bytes": 1226,
+        "sha256": "dfd3f174b67b0cac6bc5b2fae378b1fe7edfdfdf0379908ca69fdc1687af27fd"
+      },
+      "ops/feed-recommendations/catalog.sql": {
+        "bytes": 1421,
+        "sha256": "e884a71d95f25f7a690e06f1f73b8681c00e36285c8bcae750a6496c678614dd"
+      },
+      "ops/feed-recommendations/install-schema.sql": {
+        "bytes": 2536,
+        "sha256": "5ee2bf2be29be811a8c4a28b8fbf3c796ab697d87f4067261761b0689162b3a3"
+      },
+      "ops/feed-recommendations/schema-catalog.json": {
+        "bytes": 8329,
+        "sha256": "01c25e52a0c8fe6ce60757bfd9cbe3d7cbd470f83491762356446434aae55b0c"
+      }
+    },
+    "status": "passed",
+    "syntheticDatabaseOnly": true,
+    "syntheticLedgerOnly": true
+  },
+  "businessServicesChanged": false,
+  "checkedAtUtc": "2026-10-21T06:49:50.591761+00:00",
+  "completeProductionCatalogVerified": false,
+  "containerCleanupConfirmed": true,
+  "containerCreated": true,
+  "elapsedSeconds": 26.766,
+  "errors": 0,
+  "failedTests": [],
+  "failureCode": null,
+  "failures": 0,
+  "format": "ido-review11-local-database-activity-validation-v1",
+  "hostMounts": 0,
+  "hostPorts": 0,
+  "imagePulls": 0,
+  "network": "none",
+  "onlineDatabaseAccessed": false,
+  "postgresDataStorage": "disposable-tmpfs",
+  "postgresImage": "sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94",
+  "postgresVersion": "16.15 (Debian 16.15-1.pgdg13+2)",
+  "rollbackCompatibilityVerified": false,
+  "rolloutReady": false,
+  "skipped": 0,
+  "sqlBytes": 4931,
+  "sqlSha256": "20e5b7906f9d8b9704b7cf4343427b618754414bc05b5b470a46b71df815c95e",
+  "status": "passed",
+  "syntheticSchemaOnly": true,
+  "testSourceBytes": 21303,
+  "testSourceSha256": "8e69405a0dec5eb9bcf163db3a82fee86d2b88adce0943cd4216c80be4e1bf3c",
+  "testsRun": 16,
+  "writerQuiescenceVerified": false
+}

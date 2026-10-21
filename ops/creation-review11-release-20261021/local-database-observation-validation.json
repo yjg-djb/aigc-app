@@ -1,0 +1,85 @@
+{
+  "format": "ido-review11-local-database-observation-validation-v1",
+  "observedAtUtc": "2026-10-21T07:02:05Z",
+  "sourceCommit": "631f201c90eafcd9560931a756e0b5f4a7f4556c",
+  "files": {
+    "database-observation-inputs.json": {
+      "bytes": 57188,
+      "sha256": "e9b783592d861a1634ac5515977cef85f0b484d8a34585a71531d6f15cc1e38b"
+    },
+    "database-observation.py": {
+      "bytes": 30078,
+      "sha256": "2c3c71a04ff9d7cde2c820329304b9d8db6e3771f34fb03e09d2a50f910d1b1b"
+    },
+    "test_database_observation.py": {
+      "bytes": 24489,
+      "sha256": "375216df2bbb1d87d5cc5afe3c54751917151129e897dff436ec908e671c36b2"
+    }
+  },
+  "unitTests": {
+    "fixtures": "synthetic filesystem, JSON, process and Docker doubles; no business database",
+    "skipped": 0,
+    "durationSeconds": 0.192,
+    "failed": 0,
+    "command": "python -B -m unittest -v test_database_observation",
+    "passed": 20
+  },
+  "ruff": {
+    "checkCommand": "python -B -m ruff check --no-cache --target-version py310 --select E,F,I,UP,B --line-length 100 database-observation.py test_database_observation.py",
+    "checkPassed": true,
+    "formatPassed": true,
+    "formatCommand": "python -B -m ruff format --check --no-cache --target-version py310 --line-length 100 database-observation.py test_database_observation.py"
+  },
+  "environment": {
+    "cachedImage": "sha256:6ab976fc578362a3ef82eb2001dfc734687986f9ba58c180b35860b01cfa2b7c",
+    "bytecodeWrites": false,
+    "dockerHost": "npipe:////./pipe/dockerDesktopLinuxEngine",
+    "rootFilesystem": "read-only",
+    "sourceMount": "read-only",
+    "temporaryFilesystem": "tmpfs 64m, nosuid, nodev, mode0700",
+    "temporaryDirectory": "/safe",
+    "network": "none",
+    "pull": "never"
+  },
+  "realInputs": {
+    "ledgerEntries": 127,
+    "sqlExecutedByThisValidation": false,
+    "sourcePins": 87,
+    "canonicalSha256": "e1c88bd2ae9afda04826b2bae211e88c68316a468e25046c03db6094d54b1cb8",
+    "sqlSha256": "09396ee1a6e9e1e6e192dfadeed010c42305759ccef5a5d33a8cf46ad66fedeb",
+    "ledgerSha256": "ad3d22ef4b70638b9b8ee169c0ad81e13e1f412d63e2d66070ffd61cceba37b6",
+    "sqlBytes": 9143,
+    "canonicalBytes": 43209,
+    "accepted": true,
+    "activityKeys": 26
+  },
+  "authorityRegression": {
+    "reviewOrigin": "independent baseline review; confirmed against committed R10 source",
+    "currentAccepted": "646b6fb32a51d63df74680d74cdf82c2639895190d230b14da28f5e008d4e946",
+    "supersededRefused": "9ac393983c8bda36a3e720023d17d8b5209fd29f71a2306d7e60435dc3ef51b6",
+    "sourceLines": [
+      26,
+      27
+    ],
+    "committedSource": "ops/creation-review10-release-20261020/derive-runtime.py"
+  },
+  "additionalLocalEvidence": {
+    "postgres": "local-database-activity-validation.json",
+    "dockerProjections": "local-docker-projection-validation.json",
+    "separateRunsNotIncludedInUnitCount": true
+  },
+  "limits": {
+    "servicesChanged": false,
+    "writerStabilityVerified": false,
+    "businessDatabaseAccessed": false,
+    "dockerImagesBuilt": 0,
+    "businessDatabaseWrites": 0,
+    "serverAccessed": false,
+    "rolloutReady": false,
+    "rollbackCompatibilityVerified": false,
+    "credentialsRead": false,
+    "formalPreflightPassed": false,
+    "dockerImagesPulled": 0,
+    "completeBusinessCatalogVerified": false
+  }
+}

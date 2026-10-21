@@ -1,0 +1,36 @@
+{
+  "format": "ido-review11-local-database-export-validation-v1",
+  "status": "passed",
+  "testsRun": 10,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "testSource": {
+    "bytes": 8289,
+    "sha256": "84778aaa2dae346818a0665d1b25d1cdb1fca1ded9e681b2bfff58eb36a97540"
+  },
+  "exporter": {
+    "bytes": 6221,
+    "sha256": "4551149881ebe5470b2b25bb6895a834344ef86618cc23bd5abc0ebe6c203e83"
+  },
+  "image": "sha256:6ab976fc578362a3ef82eb2001dfc734687986f9ba58c180b35860b01cfa2b7c",
+  "execution": "python -I -B /repo/ops/review/test_prepare_database_observation.py",
+  "ruffCheck": "passed; py310; E,F,I,UP,B; line-length=100; no-cache",
+  "ruffFormatCheck": "passed; line-length=100; no-cache",
+  "network": "none",
+  "rootFilesystemReadOnly": true,
+  "sourceMountReadOnly": true,
+  "scratch": "private disposable /tmp tmpfs",
+  "covered": [
+    "seal roundtrip including CRLF, Unicode and backslashes",
+    "missing/duplicate marker and second assignment refusal",
+    "fixed source commit and source byte pins",
+    "preparer, SQL, ledger, observation and source drift refusal",
+    "same-memory command execution with UTF-8 byte size and SHA",
+    "existing destination and repeat export refusal preserving sentinel",
+    "formal 127-entry / 87-source-pin inputs validated by actual collector"
+  ],
+  "serverAccessed": false,
+  "databaseQueries": 0,
+  "rolloutReady": false
+}
