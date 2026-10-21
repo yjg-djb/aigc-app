@@ -1,0 +1,13 @@
+{
+  "format": "ido-review11-command-diagnostic-delivery-v1",
+  "sourceCommit": "68d8bc9f7d65778641e897e1571e42b2eae7a3bb",
+  "sourcePath": "ops/creation-review11-release-20261021/diagnose-parent-command.py",
+  "sourceSha256": "af324a0e4bbacd57f954abc309d3eeea736abc8eeec597cbb612fe6687bd068c",
+  "commandSha256": "5faaa077d03113ad4e4a8543c2a45beb151fa2c3aaa92b05fe1798583f15ae26",
+  "commandBytes": 10458,
+  "sealedProbeSha256": "869794f72ed545e39810392cbaefaebd99dbfde748bc82e1d5a408c3b56d0385",
+  "sealedProbeBytes": 33459,
+  "uploadedPath": "/home/ecs-user/display-repair-20260923-v1/creation-review11-host-baseline-v2.py",
+  "remoteExecutedByAssistant": false,
+  "rolloutReady": false
+}

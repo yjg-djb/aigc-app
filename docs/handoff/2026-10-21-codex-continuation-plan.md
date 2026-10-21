@@ -145,3 +145,13 @@
 本批`test_readiness.py`共40项Linux离线测试全部通过，无skip；修改的3份Python文件通过Ruff检查及格式检查。使用已有缓存镜像、禁拉取/网络、根文件系统和源码只读、临时合成目录；全部服务命令由替身截获，没有真实服务器或数据库操作。独立审查通过。
 
 根代理从上述完整提交实际导出v2，并验证重复导出逐字节一致、v1全部父pins除candidateCommit外保持、封装EXPECTED与expected-parent.json一致、各文件摘要及命令内层Python编译；Bash语法检查通过。源清单来自Git提交，不读取工作区支付WIP。上传脚本SHA-256：`869794f72ed545e39810392cbaefaebd99dbfde748bc82e1d5a408c3b56d0385`。这些是本地工具和产物验证，当前服务器完整基线结果仍待用户执行后回传，不能填造线上confirmed回执。
+
+## 上传位置已确认与基线命令失败诊断
+
+用户将核验脚本放在`/home/ecs-user/display-repair-20260923-v1/creation-review11-host-baseline-v2.py`。文件大小33459、SHA与固定v2一致，已越过上传校验，后续返回`creation-review11-parent-baseline-refused / REVIEW11_COMMAND_FAILED`。证据保存在`ops/creation-review11-release-20261021/observed-parent-refusal.json`；墙钟时间不可得，未推测具体失败命令。上传子目录只使最初HOME路径找不到文件，不要求移动、清理旧目录或重新上传。
+
+此次回执servicesChanged=false、databaseWrites=0；已有单次清理成功验收保持独立，不重复prune。失败来自某个外部命令非0返回，完整基线仍未确认；此结果不能替代第11轮发布成功。
+
+新诊断工具`diagnose-parent-command.py`来源`68d8bc9f7d65778641e897e1571e42b2eae7a3bb`，交付位于`deliverables/creation-review11-release-20261021-command-diagnostic-v1/01定位基线核验失败步骤.txt`。使用原上传文件及固定SHA，仅以受限subprocess代理记录既有白名单命令的阶段、返回码和封闭错误码；原参数、隔离限制、退出语义均保留，不自动重试或修改服务。原合法完整基线结果可随诊断保留，避免成功后要求用户再次执行。
+
+15项聚焦Linux离线测试通过、无skip；两份Python源码通过Ruff检查和格式检查，独立审查通过。测试使用已有缓存镜像、禁网络/拉取、只读源码和临时合成文件，真实subprocess操作被替身截获。命令从完整Git提交生成，明文命令AST与源码相同，Python编译及Bash语法通过。助手未连接服务器或执行线上诊断；尚待用户返回诊断结果，rolloutReady=false。
