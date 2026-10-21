@@ -1,0 +1,1336 @@
+{
+  "format": "ido-design-eval-stage2-v1",
+  "source": "synthetic-test-corpus",
+  "scope": "single-surface-area",
+  "note": "全部新增请求是为回归编写的合成测试语料，不是真实用户原话。briefFixture 也是人工编写的解析后输入，不代表设计师模型理解了 request。几何、照片引用和工艺能力都是合成合同夹具，不是商家实测或生产验收。",
+  "fixtures": [
+    {
+      "id": "phone-case",
+      "category": "phone_case",
+      "productType": "手机壳",
+      "position": "背面净面",
+      "evidence": "synthetic-contract-fixture",
+      "photoWidthPx": 800,
+      "photoHeightPx": 800,
+      "geometry": {
+        "view": "back",
+        "max_width_cm": 6,
+        "max_height_cm": 9,
+        "px_per_cm": 40,
+        "center_x": 400,
+        "center_y": 420,
+        "max_colors": 3,
+        "avoid": [
+          {
+            "left": 270,
+            "top": 70,
+            "right": 390,
+            "bottom": 200
+          }
+        ]
+      }
+    },
+    {
+      "id": "single-keycap",
+      "category": "single_keycap",
+      "productType": "单颗键帽",
+      "position": "单颗顶部",
+      "evidence": "synthetic-contract-fixture",
+      "photoWidthPx": 800,
+      "photoHeightPx": 800,
+      "geometry": {
+        "view": "front",
+        "max_width_cm": 1.2,
+        "max_height_cm": 1.2,
+        "px_per_cm": 150,
+        "center_x": 400,
+        "center_y": 400,
+        "max_colors": 3,
+        "avoid": [
+          {
+            "left": 100,
+            "top": 100,
+            "right": 180,
+            "bottom": 180
+          }
+        ]
+      }
+    },
+    {
+      "id": "earbud-case",
+      "category": "earbud_case",
+      "productType": "耳机壳",
+      "position": "外壳正面净面",
+      "evidence": "synthetic-contract-fixture",
+      "photoWidthPx": 800,
+      "photoHeightPx": 800,
+      "geometry": {
+        "view": "front",
+        "max_width_cm": 4,
+        "max_height_cm": 2,
+        "px_per_cm": 60,
+        "center_x": 400,
+        "center_y": 400,
+        "max_colors": 3,
+        "avoid": [
+          {
+            "left": 270,
+            "top": 220,
+            "right": 530,
+            "bottom": 300
+          }
+        ]
+      }
+    }
+  ],
+  "cases": [
+    {
+      "id": "phone-case-01",
+      "fixtureId": "phone-case",
+      "request": "手机壳背面想要简单的山线，低调一点",
+      "process": "UV 打印",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "连贯山峰线条",
+        "style": "极简线描",
+        "colors": [
+          "墨蓝"
+        ],
+        "widthCm": 4
+      }
+    },
+    {
+      "id": "phone-case-02",
+      "fixtureId": "phone-case",
+      "request": "手机壳背面画一只真实一点的猫，保留毛发细节",
+      "process": "UV 打印",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "灰猫侧脸，细腻毛发",
+        "style": "精致写实",
+        "colors": [
+          "灰",
+          "白"
+        ],
+        "widthCm": 4.5
+      }
+    },
+    {
+      "id": "phone-case-03",
+      "fixtureId": "phone-case",
+      "request": "背面来点柔和的粉色花朵，不要铺满",
+      "process": "UV 打印",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "粉色小花簇，四周留白",
+        "style": "水彩晕染",
+        "colors": [
+          "粉红",
+          "绿"
+        ],
+        "widthCm": 4
+      }
+    },
+    {
+      "id": "phone-case-04",
+      "fixtureId": "phone-case",
+      "request": "手机壳想要蓝橙撞色的几何太阳",
+      "process": "UV 打印",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "由圆与半圆组成的太阳",
+        "style": "几何拼色",
+        "colors": [
+          "蓝",
+          "橙"
+        ],
+        "widthCm": 4
+      }
+    },
+    {
+      "id": "phone-case-05",
+      "fixtureId": "phone-case",
+      "request": "背面做个圆滚滚的原创小狗",
+      "process": "UV 打印",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "圆润小狗头像",
+        "style": "扁平插画",
+        "colors": [
+          "棕",
+          "米白"
+        ],
+        "widthCm": 3.5
+      }
+    },
+    {
+      "id": "phone-case-06",
+      "fixtureId": "phone-case",
+      "request": "手机壳背面想要有留白的新中式祥云",
+      "process": "UV 打印",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "疏朗祥云与弧线",
+        "style": "新中式",
+        "colors": [
+          "朱红",
+          "米白"
+        ],
+        "widthCm": 4.5
+      }
+    },
+    {
+      "id": "phone-case-07",
+      "fixtureId": "phone-case",
+      "request": "背面画一道有力量的海浪，线条清楚",
+      "process": "UV 打印",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "层层翻卷的海浪",
+        "style": "浮世绘木刻",
+        "colors": [
+          "蓝",
+          "白"
+        ],
+        "widthCm": 4.5
+      }
+    },
+    {
+      "id": "phone-case-08",
+      "fixtureId": "phone-case",
+      "request": "手机壳上做个潮一点的原创滑板图案",
+      "process": "UV 打印",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "倾斜滑板与少量动感线",
+        "style": "街头涂鸦",
+        "colors": [
+          "绿",
+          "紫"
+        ],
+        "widthCm": 4
+      }
+    },
+    {
+      "id": "phone-case-09",
+      "fixtureId": "phone-case",
+      "request": "背面用一种黑色做松树，硬朗些",
+      "process": "热升华",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "单棵松树剪影与刀刻线",
+        "style": "单色版画",
+        "colors": [
+          "黑"
+        ],
+        "widthCm": 4
+      }
+    },
+    {
+      "id": "phone-case-10",
+      "fixtureId": "phone-case",
+      "request": "手机壳背面想要露营纪念徽章，不加文字",
+      "process": "热升华",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "帐篷与山峰组成的徽章",
+        "style": "复古徽章",
+        "colors": [
+          "墨绿",
+          "米白"
+        ],
+        "widthCm": 4
+      }
+    },
+    {
+      "id": "phone-case-11",
+      "fixtureId": "phone-case",
+      "request": "背面做一辆复古自行车，颜色别太多",
+      "process": "热升华",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "复古自行车侧影",
+        "style": "复古丝印",
+        "colors": [
+          "墨蓝",
+          "米白",
+          "橙"
+        ],
+        "widthCm": 4.5
+      }
+    },
+    {
+      "id": "phone-case-12",
+      "fixtureId": "phone-case",
+      "request": "手机壳背面刻意要复杂密集重复的七色彩虹渐变",
+      "process": "热升华",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "复杂密集重复的七色彩虹渐变波纹",
+        "style": "水彩晕染",
+        "colors": [
+          "红",
+          "橙",
+          "黄",
+          "绿",
+          "青",
+          "蓝",
+          "紫"
+        ],
+        "widthCm": 4
+      }
+    },
+    {
+      "id": "phone-case-13",
+      "fixtureId": "phone-case",
+      "request": "用丝网在背面印一根叶子，单色就好",
+      "process": "丝网印刷",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "一片叶子的简洁轮廓",
+        "style": "极简线描",
+        "colors": [
+          "墨绿"
+        ],
+        "widthCm": 3.5
+      }
+    },
+    {
+      "id": "phone-case-14",
+      "fixtureId": "phone-case",
+      "request": "手机壳背面做蓝白红三色的几何鸟",
+      "process": "丝网印刷",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "几何块面拼成的鸟",
+        "style": "几何拼色",
+        "colors": [
+          "蓝",
+          "白",
+          "红"
+        ],
+        "widthCm": 4
+      }
+    },
+    {
+      "id": "phone-case-15",
+      "fixtureId": "phone-case",
+      "request": "背面来个三色的复古落日",
+      "process": "丝网印刷",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "太阳与水平海面",
+        "style": "复古丝印",
+        "colors": [
+          "橙",
+          "蓝",
+          "米白"
+        ],
+        "widthCm": 4.5
+      }
+    },
+    {
+      "id": "phone-case-16",
+      "fixtureId": "phone-case",
+      "request": "手机壳背面放一个克制的新中式窗棂",
+      "process": "丝网印刷",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "简化窗棂与一枝花",
+        "style": "新中式",
+        "colors": [
+          "朱红",
+          "黑",
+          "米白"
+        ],
+        "widthCm": 4
+      }
+    },
+    {
+      "id": "phone-case-17",
+      "fixtureId": "phone-case",
+      "request": "背面用金色烫一个小月亮，不加第二种颜色",
+      "process": "烫金",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "单色弯月轮廓",
+        "style": "极简线描",
+        "colors": [
+          "金色"
+        ],
+        "widthCm": 3
+      }
+    },
+    {
+      "id": "phone-case-18",
+      "fixtureId": "phone-case",
+      "request": "手机壳背面激光刻一个单色树叶图案",
+      "process": "激光雕刻图案",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "粗线条树叶纹样",
+        "style": "单色版画",
+        "colors": [
+          "黑"
+        ],
+        "widthCm": 3
+      }
+    },
+    {
+      "id": "phone-case-19",
+      "fixtureId": "phone-case",
+      "request": "背面印英文 HELLO，加浅灰色错位重影",
+      "process": "UV 打印",
+      "briefFixture": {
+        "kind": "text",
+        "text": "HELLO",
+        "color": "墨蓝",
+        "font": "现代无衬线",
+        "effect": "浅灰错位重影",
+        "expectedEffect": "offset",
+        "expectedEffectColor": [
+          192,
+          192,
+          197
+        ]
+      }
+    },
+    {
+      "id": "phone-case-20",
+      "fixtureId": "phone-case",
+      "request": "手机壳背面烫一个金色数字 7",
+      "process": "烫金",
+      "briefFixture": {
+        "kind": "text",
+        "text": "7",
+        "color": "金色",
+        "font": "运动窄体"
+      }
+    },
+    {
+      "id": "single-keycap-01",
+      "fixtureId": "single-keycap",
+      "request": "只做一颗键帽，顶部画简单的小山",
+      "process": "UV 打印",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "一条简洁山峰线",
+        "style": "极简线描",
+        "colors": [
+          "墨蓝"
+        ],
+        "widthCm": 0.9
+      }
+    },
+    {
+      "id": "single-keycap-02",
+      "fixtureId": "single-keycap",
+      "request": "单颗键帽顶部画一个真实的小橘子",
+      "process": "UV 打印",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "完整橘子与短果梗",
+        "style": "精致写实",
+        "colors": [
+          "橙",
+          "绿"
+        ],
+        "widthCm": 1
+      }
+    },
+    {
+      "id": "single-keycap-03",
+      "fixtureId": "single-keycap",
+      "request": "这颗键帽想要一朵淡紫色小花",
+      "process": "UV 打印",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "淡紫色四瓣花",
+        "style": "水彩晕染",
+        "colors": [
+          "紫",
+          "绿"
+        ],
+        "widthCm": 0.8
+      }
+    },
+    {
+      "id": "single-keycap-04",
+      "fixtureId": "single-keycap",
+      "request": "单颗键帽顶部要蓝橙色的几何闪电",
+      "process": "UV 打印",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "几何闪电形状",
+        "style": "几何拼色",
+        "colors": [
+          "蓝",
+          "橙"
+        ],
+        "widthCm": 0.9
+      }
+    },
+    {
+      "id": "single-keycap-05",
+      "fixtureId": "single-keycap",
+      "request": "给这颗键帽画一个可爱的原创青蛙脸",
+      "process": "UV 打印",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "圆润原创青蛙头像",
+        "style": "扁平插画",
+        "colors": [
+          "绿",
+          "白"
+        ],
+        "widthCm": 0.9
+      }
+    },
+    {
+      "id": "single-keycap-06",
+      "fixtureId": "single-keycap",
+      "request": "单颗键帽上放一片简洁的新中式云",
+      "process": "UV 打印",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "简化卷云纹",
+        "style": "新中式",
+        "colors": [
+          "朱红",
+          "米白"
+        ],
+        "widthCm": 0.8
+      }
+    },
+    {
+      "id": "single-keycap-07",
+      "fixtureId": "single-keycap",
+      "request": "这颗键帽顶部来一朵有力量的浪花",
+      "process": "UV 打印",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "单朵浪花与粗刻线",
+        "style": "浮世绘木刻",
+        "colors": [
+          "蓝",
+          "白"
+        ],
+        "widthCm": 1
+      }
+    },
+    {
+      "id": "single-keycap-08",
+      "fixtureId": "single-keycap",
+      "request": "单颗键帽画个有活力的原创火焰",
+      "process": "UV 打印",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "夸张火焰轮廓",
+        "style": "街头涂鸦",
+        "colors": [
+          "橙",
+          "紫"
+        ],
+        "widthCm": 0.9
+      }
+    },
+    {
+      "id": "single-keycap-09",
+      "fixtureId": "single-keycap",
+      "request": "只做一颗，用黑色热升华印一片银杏叶",
+      "process": "热升华",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "单片银杏叶的粗线图案",
+        "style": "单色版画",
+        "colors": [
+          "黑"
+        ],
+        "widthCm": 0.9
+      }
+    },
+    {
+      "id": "single-keycap-10",
+      "fixtureId": "single-keycap",
+      "request": "给单颗键帽做一个小小的山峰徽章",
+      "process": "热升华",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "山峰与圆环构成的小徽章",
+        "style": "复古徽章",
+        "colors": [
+          "墨蓝",
+          "米白"
+        ],
+        "widthCm": 1
+      }
+    },
+    {
+      "id": "single-keycap-11",
+      "fixtureId": "single-keycap",
+      "request": "这颗键帽想要复古橙蓝色的落日",
+      "process": "热升华",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "太阳与两条海平线",
+        "style": "复古丝印",
+        "colors": [
+          "橙",
+          "蓝",
+          "米白"
+        ],
+        "widthCm": 1
+      }
+    },
+    {
+      "id": "single-keycap-12",
+      "fixtureId": "single-keycap",
+      "request": "单颗键帽顶部刻意要复杂密集重复的七色彩虹渐变",
+      "process": "热升华",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "复杂密集重复的七色彩虹渐变波纹",
+        "style": "水彩晕染",
+        "colors": [
+          "红",
+          "橙",
+          "黄",
+          "绿",
+          "青",
+          "蓝",
+          "紫"
+        ],
+        "widthCm": 0.9
+      }
+    },
+    {
+      "id": "single-keycap-13",
+      "fixtureId": "single-keycap",
+      "request": "丝网印这颗键帽，只要一条波浪线",
+      "process": "丝网印刷",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "一条舒展的波浪线",
+        "style": "极简线描",
+        "colors": [
+          "墨蓝"
+        ],
+        "widthCm": 0.8
+      }
+    },
+    {
+      "id": "single-keycap-14",
+      "fixtureId": "single-keycap",
+      "request": "单颗键帽做三个清楚的几何色块",
+      "process": "丝网印刷",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "三个相接的几何色块",
+        "style": "几何拼色",
+        "colors": [
+          "蓝",
+          "白",
+          "红"
+        ],
+        "widthCm": 0.9
+      }
+    },
+    {
+      "id": "single-keycap-15",
+      "fixtureId": "single-keycap",
+      "request": "这颗键帽想要三色的复古小蘑菇",
+      "process": "丝网印刷",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "帽面饱满的小蘑菇",
+        "style": "复古丝印",
+        "colors": [
+          "红",
+          "米白",
+          "黑"
+        ],
+        "widthCm": 1
+      }
+    },
+    {
+      "id": "single-keycap-16",
+      "fixtureId": "single-keycap",
+      "request": "单颗键帽顶部放个三色小灯笼",
+      "process": "丝网印刷",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "简化灯笼纹样",
+        "style": "新中式",
+        "colors": [
+          "朱红",
+          "米白",
+          "黑"
+        ],
+        "widthCm": 0.9
+      }
+    },
+    {
+      "id": "single-keycap-17",
+      "fixtureId": "single-keycap",
+      "request": "只在这颗键帽顶部烫一枚金色星星",
+      "process": "烫金",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "单色五角星轮廓",
+        "style": "极简线描",
+        "colors": [
+          "金色"
+        ],
+        "widthCm": 0.7
+      }
+    },
+    {
+      "id": "single-keycap-18",
+      "fixtureId": "single-keycap",
+      "request": "单颗键帽顶部激光刻一个单色松果",
+      "process": "激光雕刻图案",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "概括的松果纹样",
+        "style": "单色版画",
+        "colors": [
+          "黑"
+        ],
+        "widthCm": 0.8
+      }
+    },
+    {
+      "id": "single-keycap-19",
+      "fixtureId": "single-keycap",
+      "request": "单颗键帽印 ESC 三个字母，加红色描边",
+      "process": "UV 打印",
+      "briefFixture": {
+        "kind": "text",
+        "text": "ESC",
+        "color": "白",
+        "font": "现代无衬线",
+        "effect": "红色描边",
+        "expectedEffect": "outline",
+        "expectedEffectColor": [
+          205,
+          32,
+          40
+        ]
+      }
+    },
+    {
+      "id": "single-keycap-20",
+      "fixtureId": "single-keycap",
+      "request": "这颗键帽只烫金色数字 8",
+      "process": "烫金",
+      "briefFixture": {
+        "kind": "text",
+        "text": "8",
+        "color": "金色",
+        "font": "运动窄体"
+      }
+    },
+    {
+      "id": "earbud-case-01",
+      "fixtureId": "earbud-case",
+      "request": "耳机壳正面做一条简单的山线",
+      "process": "UV 打印",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "连贯起伏的山线",
+        "style": "极简线描",
+        "colors": [
+          "墨蓝"
+        ],
+        "widthCm": 2.5
+      }
+    },
+    {
+      "id": "earbud-case-02",
+      "fixtureId": "earbud-case",
+      "request": "耳机壳正面画一只真实的小兔子头像",
+      "process": "UV 打印",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "小兔子头像与细腻绒毛",
+        "style": "精致写实",
+        "colors": [
+          "灰",
+          "白"
+        ],
+        "widthCm": 2
+      }
+    },
+    {
+      "id": "earbud-case-03",
+      "fixtureId": "earbud-case",
+      "request": "正面想要一簇温柔的粉色小花",
+      "process": "UV 打印",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "疏朗粉色小花簇",
+        "style": "水彩晕染",
+        "colors": [
+          "粉红",
+          "绿"
+        ],
+        "widthCm": 2.5
+      }
+    },
+    {
+      "id": "earbud-case-04",
+      "fixtureId": "earbud-case",
+      "request": "耳机壳正面想要蓝橙色的几何月亮",
+      "process": "UV 打印",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "几何圆弧组成的月亮",
+        "style": "几何拼色",
+        "colors": [
+          "蓝",
+          "橙"
+        ],
+        "widthCm": 2.5
+      }
+    },
+    {
+      "id": "earbud-case-05",
+      "fixtureId": "earbud-case",
+      "request": "在正面画一个原创的可爱小怪兽",
+      "process": "UV 打印",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "圆润独眼小怪兽",
+        "style": "扁平插画",
+        "colors": [
+          "绿",
+          "白"
+        ],
+        "widthCm": 2
+      }
+    },
+    {
+      "id": "earbud-case-06",
+      "fixtureId": "earbud-case",
+      "request": "耳机壳正面放一片留白多的新中式云纹",
+      "process": "UV 打印",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "疏朗卷云纹样",
+        "style": "新中式",
+        "colors": [
+          "朱红",
+          "米白"
+        ],
+        "widthCm": 2.5
+      }
+    },
+    {
+      "id": "earbud-case-07",
+      "fixtureId": "earbud-case",
+      "request": "正面来个小海浪，线条有力度",
+      "process": "UV 打印",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "一道翻卷海浪",
+        "style": "浮世绘木刻",
+        "colors": [
+          "蓝",
+          "白"
+        ],
+        "widthCm": 3
+      }
+    },
+    {
+      "id": "earbud-case-08",
+      "fixtureId": "earbud-case",
+      "request": "耳机壳正面想要潮一点的原创闪电",
+      "process": "UV 打印",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "夸张闪电与少量喷溅",
+        "style": "街头涂鸦",
+        "colors": [
+          "紫",
+          "橙"
+        ],
+        "widthCm": 2.5
+      }
+    },
+    {
+      "id": "earbud-case-09",
+      "fixtureId": "earbud-case",
+      "request": "正面用一种黑色做个树叶纹样",
+      "process": "热升华",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "粗线条树叶剪影",
+        "style": "单色版画",
+        "colors": [
+          "黑"
+        ],
+        "widthCm": 2.5
+      }
+    },
+    {
+      "id": "earbud-case-10",
+      "fixtureId": "earbud-case",
+      "request": "耳机壳正面做个旅行用的小徽章，不放字",
+      "process": "热升华",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "小山与太阳构成的圆徽章",
+        "style": "复古徽章",
+        "colors": [
+          "墨蓝",
+          "米白"
+        ],
+        "widthCm": 2.5
+      }
+    },
+    {
+      "id": "earbud-case-11",
+      "fixtureId": "earbud-case",
+      "request": "正面放复古的橙蓝落日，别铺满",
+      "process": "热升华",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "落日与水平海面",
+        "style": "复古丝印",
+        "colors": [
+          "橙",
+          "蓝",
+          "米白"
+        ],
+        "widthCm": 3
+      }
+    },
+    {
+      "id": "earbud-case-12",
+      "fixtureId": "earbud-case",
+      "request": "耳机壳正面刻意要复杂密集重复的七色彩虹渐变",
+      "process": "热升华",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "复杂密集重复的七色彩虹渐变波纹",
+        "style": "水彩晕染",
+        "colors": [
+          "红",
+          "橙",
+          "黄",
+          "绿",
+          "青",
+          "蓝",
+          "紫"
+        ],
+        "widthCm": 2.5
+      }
+    },
+    {
+      "id": "earbud-case-13",
+      "fixtureId": "earbud-case",
+      "request": "丝网印在正面，只做一条简单的鱼",
+      "process": "丝网印刷",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "单线小鱼轮廓",
+        "style": "极简线描",
+        "colors": [
+          "墨蓝"
+        ],
+        "widthCm": 2.5
+      }
+    },
+    {
+      "id": "earbud-case-14",
+      "fixtureId": "earbud-case",
+      "request": "耳机壳正面做三色几何小鸟",
+      "process": "丝网印刷",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "几何小鸟轮廓",
+        "style": "几何拼色",
+        "colors": [
+          "蓝",
+          "红",
+          "白"
+        ],
+        "widthCm": 2.5
+      }
+    },
+    {
+      "id": "earbud-case-15",
+      "fixtureId": "earbud-case",
+      "request": "正面想要复古三色的小帆船",
+      "process": "丝网印刷",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "帆船侧影与短波浪",
+        "style": "复古丝印",
+        "colors": [
+          "墨蓝",
+          "米白",
+          "橙"
+        ],
+        "widthCm": 3
+      }
+    },
+    {
+      "id": "earbud-case-16",
+      "fixtureId": "earbud-case",
+      "request": "耳机壳正面放个简洁的三色梅花纹样",
+      "process": "丝网印刷",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "一枝概括梅花",
+        "style": "新中式",
+        "colors": [
+          "朱红",
+          "米白",
+          "黑"
+        ],
+        "widthCm": 2.5
+      }
+    },
+    {
+      "id": "earbud-case-17",
+      "fixtureId": "earbud-case",
+      "request": "正面烫一个金色小太阳，只要单色",
+      "process": "烫金",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "单色圆日与短光芒",
+        "style": "极简线描",
+        "colors": [
+          "金色"
+        ],
+        "widthCm": 2
+      }
+    },
+    {
+      "id": "earbud-case-18",
+      "fixtureId": "earbud-case",
+      "request": "耳机壳正面激光刻一片单色羽毛",
+      "process": "激光雕刻图案",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "粗线条单片羽毛",
+        "style": "单色版画",
+        "colors": [
+          "黑"
+        ],
+        "widthCm": 2
+      }
+    },
+    {
+      "id": "earbud-case-19",
+      "fixtureId": "earbud-case",
+      "request": "耳机壳正面印中文 听见，加浅灰色错位重影",
+      "process": "UV 打印",
+      "briefFixture": {
+        "kind": "text",
+        "text": "听见",
+        "color": "墨蓝",
+        "font": "潮流中文体",
+        "effect": "浅灰错位重影",
+        "expectedEffect": "offset",
+        "expectedEffectColor": [
+          192,
+          192,
+          197
+        ]
+      }
+    },
+    {
+      "id": "earbud-case-20",
+      "fixtureId": "earbud-case",
+      "request": "正面只烫金色字母 M",
+      "process": "烫金",
+      "briefFixture": {
+        "kind": "text",
+        "text": "M",
+        "color": "金色",
+        "font": "现代无衬线"
+      }
+    }
+  ],
+  "negativeCases": [
+    {
+      "id": "unknown-process-name",
+      "fixtureId": "phone-case",
+      "request": "合成边界测试：unknown-process-name",
+      "process": "UV打印",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "一条山峰线",
+        "style": "极简线描",
+        "colors": [
+          "墨蓝"
+        ],
+        "widthCm": 1
+      },
+      "expected": {
+        "kind": "invalid-zone",
+        "reason": "processes"
+      }
+    },
+    {
+      "id": "duplicate-zone-process",
+      "fixtureId": "phone-case",
+      "request": "合成边界测试：duplicate-zone-process",
+      "process": "UV 打印",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "一条山峰线",
+        "style": "极简线描",
+        "colors": [
+          "墨蓝"
+        ],
+        "widthCm": 1
+      },
+      "expected": {
+        "kind": "invalid-zone",
+        "reason": "processes"
+      },
+      "zoneProcesses": [
+        "UV 打印",
+        "UV 打印"
+      ]
+    },
+    {
+      "id": "lettering-process-in-area",
+      "fixtureId": "single-keycap",
+      "request": "合成边界测试：lettering-process-in-area",
+      "process": "激光刻字",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "一条山峰线",
+        "style": "极简线描",
+        "colors": [
+          "墨蓝"
+        ],
+        "widthCm": 1
+      },
+      "expected": {
+        "kind": "invalid-zone",
+        "reason": "processes"
+      }
+    },
+    {
+      "id": "unavailable-selected-process",
+      "fixtureId": "earbud-case",
+      "request": "合成边界测试：unavailable-selected-process",
+      "process": "丝网印刷",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "一条山峰线",
+        "style": "极简线描",
+        "colors": [
+          "墨蓝"
+        ],
+        "widthCm": 1
+      },
+      "expected": {
+        "kind": "fallback",
+        "reason": "PROCESS_NOT_ALLOWED"
+      },
+      "zoneProcesses": [
+        "UV 打印"
+      ],
+      "allowedProcesses": [
+        "UV 打印"
+      ]
+    },
+    {
+      "id": "unmeasured-position",
+      "fixtureId": "single-keycap",
+      "request": "合成边界测试：unmeasured-position",
+      "process": "热升华",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "一条山峰线",
+        "style": "极简线描",
+        "colors": [
+          "墨蓝"
+        ],
+        "widthCm": 1
+      },
+      "expected": {
+        "kind": "fallback",
+        "reason": "POSITION_NOT_MEASURED"
+      },
+      "selectedPosition": "整套"
+    },
+    {
+      "id": "pixel-density-over-limit",
+      "fixtureId": "single-keycap",
+      "request": "合成边界测试：pixel-density-over-limit",
+      "process": "热升华",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "一条山峰线",
+        "style": "极简线描",
+        "colors": [
+          "墨蓝"
+        ],
+        "widthCm": 1
+      },
+      "expected": {
+        "kind": "invalid-zone",
+        "reason": "px_per_cm"
+      },
+      "zonePatch": {
+        "px_per_cm": 201
+      }
+    },
+    {
+      "id": "zero-zone-width",
+      "fixtureId": "phone-case",
+      "request": "合成边界测试：zero-zone-width",
+      "process": "UV 打印",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "一条山峰线",
+        "style": "极简线描",
+        "colors": [
+          "墨蓝"
+        ],
+        "widthCm": 1
+      },
+      "expected": {
+        "kind": "invalid-zone",
+        "reason": "max_width_cm"
+      },
+      "zonePatch": {
+        "max_width_cm": 0
+      }
+    },
+    {
+      "id": "watercolour-foil-conflict",
+      "fixtureId": "phone-case",
+      "request": "合成边界测试：watercolour-foil-conflict",
+      "process": "烫金",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "一条山峰线",
+        "style": "水彩晕染",
+        "colors": [
+          "金色"
+        ],
+        "widthCm": 1
+      },
+      "expected": {
+        "kind": "fallback",
+        "reason": "STYLE_NOT_SUPPORTED_BY_PROCESS"
+      }
+    },
+    {
+      "id": "realism-screenprint-conflict",
+      "fixtureId": "earbud-case",
+      "request": "合成边界测试：realism-screenprint-conflict",
+      "process": "丝网印刷",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "一条山峰线",
+        "style": "精致写实",
+        "colors": [
+          "墨蓝"
+        ],
+        "widthCm": 1
+      },
+      "expected": {
+        "kind": "fallback",
+        "reason": "STYLE_NOT_SUPPORTED_BY_PROCESS"
+      }
+    },
+    {
+      "id": "foil-two-colours",
+      "fixtureId": "single-keycap",
+      "request": "合成边界测试：foil-two-colours",
+      "process": "烫金",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "一条山峰线",
+        "style": "极简线描",
+        "colors": [
+          "金色",
+          "银色"
+        ],
+        "widthCm": 1
+      },
+      "expected": {
+        "kind": "fallback",
+        "reason": "COLORS_EXCEED_PROCESS_LIMIT"
+      }
+    },
+    {
+      "id": "screenprint-four-colours",
+      "fixtureId": "phone-case",
+      "request": "合成边界测试：screenprint-four-colours",
+      "process": "丝网印刷",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "一条山峰线",
+        "style": "极简线描",
+        "colors": [
+          "红",
+          "黄",
+          "蓝",
+          "绿"
+        ],
+        "widthCm": 1
+      },
+      "expected": {
+        "kind": "fallback",
+        "reason": "COLORS_EXCEED_PROCESS_LIMIT"
+      }
+    },
+    {
+      "id": "laser-two-colours",
+      "fixtureId": "earbud-case",
+      "request": "合成边界测试：laser-two-colours",
+      "process": "激光雕刻图案",
+      "briefFixture": {
+        "kind": "artwork",
+        "motif": "一条山峰线",
+        "style": "极简线描",
+        "colors": [
+          "黑",
+          "白"
+        ],
+        "widthCm": 1
+      },
+      "expected": {
+        "kind": "fallback",
+        "reason": "COLORS_EXCEED_PROCESS_LIMIT"
+      }
+    },
+    {
+      "id": "foil-text-outline",
+      "fixtureId": "single-keycap",
+      "request": "合成边界测试：foil-text-outline",
+      "process": "烫金",
+      "briefFixture": {
+        "kind": "text",
+        "text": "7",
+        "color": "金色",
+        "font": "运动窄体",
+        "effect": "红色描边"
+      },
+      "expected": {
+        "kind": "fallback",
+        "reason": "TEXT_PROCESS_REQUIRES_SINGLE_COLOR"
+      }
+    }
+  ],
+  "legacyExcluded": [
+    {
+      "id": "keycap-01",
+      "reason": "整套键帽自动铺图不在单区域支持范围，原始用例保留但本runner不执行。"
+    },
+    {
+      "id": "keycap-02",
+      "reason": "整套键帽配色不能作为单颗键帽区域合成验收，原始用例保留但本runner不执行。"
+    }
+  ]
+}
