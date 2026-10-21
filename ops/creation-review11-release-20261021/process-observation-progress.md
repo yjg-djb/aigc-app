@@ -14,7 +14,7 @@
 - 最终26356字节组合SQL在本地PostgreSQL16.15实际执行，32计数、127项账本、四表结构和六张空投影表均吻合；生产身份守卫正确拒绝本地数据库。表数据均合成，未读取线上数据。
 - 独立审查发现并修复两处接线问题：小型Docker命令的输出限额被收集器误拒；默认Docker日志可能保存区域内容。最终相关专项测试和复核通过。
 
-逐项来源与边界见本目录 `local-process-*-validation.json` 和 `local-prepare-process-observation-validation.json`。新的工具将从完整Git提交导出，已上传v2文件和历史回执保持原样。
+逐项来源与边界见本目录 `local-process-*-validation.json` 和 `local-prepare-process-observation-validation.json`。工具提交 `768103b68a0f0a346102171dfb0866bc561cafba` 已导出单文件检查包；362085字节，SHA256 `a41f2e95b06593bdc7c721db97c8e8d5d0c707f85f875e1e1aeb1bc1210512be`。再次导出字节相同，18份内嵌公共源码与固定Git一致，命令Python编译与Bash语法检查通过。已上传v2文件和历史回执保持原样，服务器尚未执行新包。
 
 ## 接下来
 
