@@ -1,0 +1,100 @@
+{
+  "format": "ido-review11-observed-parent-partial-v1",
+  "status": "partial-parent-observation-blocked-by-retention-failure",
+  "observedAtUtc": "2026-10-21T02:43:25Z",
+  "host": "ido-staging-app-01",
+  "evidence": {
+    "source": "user-supplied terminal screenshot; manually transcribed and visually checked",
+    "screenshotFile": "codex-clipboard-24baa80b-796b-4dc1-950b-e1e29c434b41.png",
+    "screenshotSha256": "a7acd65e8ee87def44d2b0609aab7dd767ecaa15ff4bf590d2c2f880af3aad8d",
+    "observationScope": "partial-readonly-observation",
+    "assistantRemoteExecution": false
+  },
+  "runtimeDirectoryQueried": "/srv/ido-mobile-candidate-v1/creation-review10-20261020-v1",
+  "containers": {
+    "api": {
+      "image": "sha256:f75c1fc8c360a8661b52e093ef82c4edba600a71affecf2d532dab037d2a2f37",
+      "running": true,
+      "restarting": false,
+      "healthStatusReported": "none",
+      "serviceHealthVerified": false
+    },
+    "agent": {
+      "image": "sha256:efc51913a7ef432cbbd7a867d324188237f67cbdd72c58b740b0a08384e67d49",
+      "running": true,
+      "restarting": false,
+      "healthStatusReported": "none",
+      "serviceHealthVerified": false
+    },
+    "edge": {
+      "image": "sha256:a9f5f7c91a432850b2a8a7797adf5eadb6c733ceed61167806cee7ea7fbc29df",
+      "running": true,
+      "restarting": false,
+      "healthStatusReported": "none",
+      "serviceHealthVerified": false
+    }
+  },
+  "healthInterpretation": "The screenshot reports no Docker health status; running=true does not verify application health.",
+  "publicFileSha256": {
+    "ai-deployment-manifest.json": "134da01ef409aa50cb8a3861512f3b7a4c9b0996049d2c4b8cc2a050b70fa6b0",
+    "runtime/linux-runtime-template.json": "bdef42c9662ff672a778abe4946ff25aa9f1a5fe4f30012e078b40da5d8be6e6",
+    "management-web/management-web-manifest.json": "1bf10ce0fb8f23af07751eb24513c149b3d7c633f29eb472d48c8af6f06687d1",
+    "retention.service": "c06699056c392fd6ac67f23e24996a870571b5292adaa8f738e9fc6d14f7fbc8",
+    "retention.timer": "bc9fa470cd2e668f626bd39d52a986f69b31d0c60744f7c0a06ba6d64812e46a"
+  },
+  "expectedParentComparison": {
+    "file": "deliverables/creation-review11-release-20261021-preflight-v1/expected-parent.json",
+    "fileSha256": "4a8a26e3eb5ba149533254099d57e6e0d199cca23c6f03a50e8ba3a04b3501ca",
+    "matches": {
+      "apiImage": true,
+      "agentImage": true,
+      "runtimeManifestSha256": true,
+      "runtimeTemplateSha256": true,
+      "servedWebManifestSha256": true,
+      "retentionServiceSha256": true,
+      "retentionTimerSha256": true
+    },
+    "edgeImageExpectedComparison": "not provided by expected-parent.json; observed value recorded only",
+    "scope": "Only the two parent image IDs and five displayed file hashes were compared; parent proofs were not collected."
+  },
+  "retention": {
+    "unit": "ido-creation-review10-retention-34bcd68236c945dcaa6c181b1d505867",
+    "timer": {
+      "LoadState": "loaded",
+      "ActiveState": "active",
+      "FragmentPath": "/etc/systemd/system/ido-creation-review10-retention-34bcd68236c945dcaa6c181b1d505867.timer",
+      "DropInPaths": [],
+      "UnitFileState": "enabled",
+      "NeedDaemonReload": "no"
+    },
+    "service": {
+      "Result": "exit-code",
+      "ExecMainStatus": 1,
+      "LoadState": "loaded",
+      "ActiveState": "failed",
+      "SubState": "failed",
+      "FragmentPath": "/etc/systemd/system/ido-creation-review10-retention-34bcd68236c945dcaa6c181b1d505867.service",
+      "DropInPaths": [],
+      "NeedDaemonReload": "no"
+    },
+    "successfulPruneVerified": false,
+    "failureCause": "not diagnosed by this observation"
+  },
+  "rolloutReady": false,
+  "round11Deployed": false,
+  "blockers": [
+    {
+      "code": "EXISTING_RETENTION_SERVICE_FAILED",
+      "detail": "The round-10 retention service is failed with ExecMainStatus=1; diagnose and verify its recovery before claiming release readiness."
+    }
+  ],
+  "notVerified": [
+    "Current API and agent in-image parent source proofs",
+    "Full runtime file set and individual file contents against the runtime manifest",
+    "Container mounts, edge web binding, and all served web-resource hashes",
+    "Application HTTP health and authoritative service readiness",
+    "Database schema, side-table structure, data compatibility, or task/payment idle state",
+    "Recommendation-session and viewing-history retention execution or successful pruning",
+    "Any round-11 image build, deployment, switch, or rollback"
+  ]
+}
