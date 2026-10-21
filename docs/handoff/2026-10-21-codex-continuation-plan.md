@@ -163,3 +163,13 @@
 本地真实Docker合成容器复现了核验模板缺陷：首字段`.Id`触发原始JSON兼容路径，缺少Health时随后`.State.Health`读取失败；此前简短健康检查可正常返回null与该行为一致。永久源码修正只将`.Id`改为`.ID`，不改变身份、镜像、labels、挂载或健康要求。根因机制参见Docker官方[inspector.go](https://raw.githubusercontent.com/docker/cli/master/cli/command/inspect/inspector.go)。本地复现与线上阶段高度匹配，线上效果仍需下一次核验回执确认。
 
 检查点codex/checkpoint-inspect-template-fix-20261021指向a9337846a8bc3e5d09ca3dad0087d3d13c088252。交付将固定原上传文件及完整SHA，在内存进行唯一一字符修正并核对修后全文SHA，再执行同一份已核对字节；原上传文件保持，不要求重新上传。既有EXPECTED、引擎证明、业务candidateCommit与所有父基线pins保持；修复工具来源提交须单独记录。助手不连接服务器、不启动清理、不部署服务，rolloutReady=false。
+
+## inspect模板修复交付完成
+
+工具提交`4df62dc8bbf54b39ca21e5f4351a747ce0344080`，交付目录`deliverables/creation-review11-release-20261021-inspect-fix-v1`。原v2封装只改偏移16182的一字节d→D，修后SHA为`5f36e10b5fce2b677f9e3812d1bb89d9de9711af8effcac5ef6315a1cedbd5e5`；原文件固定路径、大小/SHA/文件身份校验以及修后全文SHA验证均保留，仅内存执行，不写回上传文件。完整来源身份见本包manifest，不冒称新的业务candidate提交。
+
+本批新工具13项Linux聚焦测试及基线40项回归通过。真实Docker formatter两种合成容器回归通过：无Health时原模板exit1、修后exit0/null；有Health时两者exit0且完整结果相同；labels、完整Mounts投影及只读挂载验证，临时容器已回收。工具和精确本地结果分别保存在check-inspect-format.py、local-inspect-format-regression.json；这些不是服务器证明。
+
+已从完整Git提交导出并验证重复导出字节一致、单一字节/AST赋值差异、全部文件摘要及命令内层Python编译。线上首步修复效果与后续完整基线尚待用户执行回传；未更改线上服务，不重新prune，rolloutReady=false。
+
+独立审查通过；导出的完整命令在本机缓存容器中通过Bash语法检查（仅bash -n，未执行核验脚本）。回归工具源码摘要与实际结果报告已复核一致。

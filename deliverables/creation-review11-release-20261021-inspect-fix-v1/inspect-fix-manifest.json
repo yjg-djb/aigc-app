@@ -1,0 +1,40 @@
+{
+  "after": {
+    "bytes": 33459,
+    "filename": "creation-review11-host-baseline-inspect-fixed.py",
+    "sha256": "5f36e10b5fce2b677f9e3812d1bb89d9de9711af8effcac5ef6315a1cedbd5e5"
+  },
+  "baselineCandidateCommit": "631f201c90eafcd9560931a756e0b5f4a7f4556c",
+  "before": {
+    "bytes": 33459,
+    "filename": "creation-review11-host-baseline-v2.py",
+    "sha256": "869794f72ed545e39810392cbaefaebd99dbfde748bc82e1d5a408c3b56d0385",
+    "uploadedPath": "/home/ecs-user/display-repair-20260923-v1/creation-review11-host-baseline-v2.py"
+  },
+  "databaseWrites": 0,
+  "files": {
+    "01\u5185\u5b58\u4fee\u6b63\u5e76\u53ea\u8bfb\u6838\u5bf9.txt": {
+      "bytes": 1842,
+      "sha256": "79bd7c3e98f7916bf9b91aa98a1e60088e522f44025f9fc0e1a1709e78c9f1bd"
+    },
+    "creation-review11-host-baseline-inspect-fixed.py": {
+      "bytes": 33459,
+      "sha256": "5f36e10b5fce2b677f9e3812d1bb89d9de9711af8effcac5ef6315a1cedbd5e5"
+    }
+  },
+  "format": "ido-inspect-template-fix-v1",
+  "hostSourceAfterSha256": "5de33d84fcf5259d52a65a39a441ae2261ced01ddcc31b83d40fd7d68fad04a3",
+  "hostSourceBeforeSha256": "f2e1a5d9ceb9db669f4307d4966649e97508bc8b255525bfc98db49d63aacd80",
+  "imagesBuilt": 0,
+  "paidCalls": 0,
+  "parentArtifactCommit": "fc9cdb3904f5fd5cfcc9247e397691eece023ef5",
+  "parentProbeCommit": "631f201c90eafcd9560931a756e0b5f4a7f4556c",
+  "rolloutReady": false,
+  "serverFileWrites": 0,
+  "servicesChanged": false,
+  "sourceCommit": "4df62dc8bbf54b39ca21e5f4351a747ce0344080",
+  "sourceRepair": ".Id -> .ID",
+  "status": "prepared-readonly-probe-repair",
+  "uploadedFileChanged": false,
+  "userUploadRequired": false
+}
