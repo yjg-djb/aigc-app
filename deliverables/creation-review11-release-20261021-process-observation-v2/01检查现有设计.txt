@@ -1,0 +1,14 @@
+# 在服务器 ido-staging-app-01 的 Bash 终端完整粘贴执行。
+sudo -n /usr/bin/python3 -I -B - <<'IDO_REVIEW11_PROCESS_CHECK'
+import hashlib,os,stat
+path='/home/ecs-user/creation-review11-process-observation-v2.py'
+fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK|os.O_CLOEXEC)
+with os.fdopen(fd,'rb') as stream:
+    info=os.fstat(stream.fileno())
+    if not stat.S_ISREG(info.st_mode) or info.st_nlink!=1 or info.st_size!=369797:
+        raise SystemExit('PROCESS_CHECK_UPLOAD_FILE')
+    raw=stream.read(369798)
+if hashlib.sha256(raw).hexdigest()!='b5119dcc5e868deaa8212932dc3f6c031051a411d47afcc4dc61e6741a2d8ef7':
+    raise SystemExit('PROCESS_CHECK_UPLOAD_CHANGED')
+exec(compile(raw,'sealed-process-check','exec'),{'__name__':'__main__'})
+IDO_REVIEW11_PROCESS_CHECK

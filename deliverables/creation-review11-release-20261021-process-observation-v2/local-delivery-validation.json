@@ -1,0 +1,21 @@
+{
+  "format": "ido-review11-process-delivery-validation-v2",
+  "toolCommit": "d45f879f1e4ffecbba62f9c1ad3d394e29963184",
+  "repeatedCommittedExportByteIdentical": true,
+  "script": {
+    "bytes": 369797,
+    "sha256": "b5119dcc5e868deaa8212932dc3f6c031051a411d47afcc4dc61e6741a2d8ef7"
+  },
+  "command": {
+    "bytes": 786,
+    "sha256": "78a5b7bfe8aa0e08aa0a5e5b2544c777a5cfd7620dd8321f5828634b9aa63ed4"
+  },
+  "embeddedPublicFilesMatchedFixedGit": 18,
+  "workerPublicFiles": 13,
+  "packAstLiteralVerified": true,
+  "commandPythonCompiled": true,
+  "commandBashSyntaxPassed": true,
+  "commandExecuted": false,
+  "serverAccessed": false,
+  "rolloutReady": false
+}

@@ -282,3 +282,8 @@ imagesBuilt=2、servicesChanged=false、databaseWrites=0、paidCalls=0、mobileB
 数据库v2成功回执已保存；仅pendingPayments=2不能单独判断是否阻塞切换。本次工具从固定v2定义复用身份、文件/数据库绑定、账本、四表catalog及单次只读事务，在内存将活动查询换为旧R10到期筛选的两个计数；不改上传文件或服务、不触发取消/查单、不把匹配数当作渠道状态证明。原26项状态本次不复查，正式预检和rolloutReady仍为false。
 
 来源与边界见payment-expiry-notes.md；10项包装器和10项实际PostgreSQL16.15合成测试通过。明文Bash命令见[待支付核对交付](../../deliverables/creation-review11-release-20261021-payment-observation-v1/README.md)，无需新增上传。执行前核验原v2的75683字节/SHA，最终命令已通过Python AST及Bash纯语法检查；尚无该命令的服务器结果。
+
+
+## 现有设计检查容量修复 v2 已交付
+
+用户最新诊断确认262条投影、序列化上界9403260字节超过v1的7MiB。已完成固定16MiB总预算和受限大小详情修复，单条1MiB守卫保持。证据与113项专项测试、两组真实隔离容器结果见 process-observation-progress.md 和 local-process-capacity-*-validation.json。当前交付为[检查包v2](../../deliverables/creation-review11-release-20261021-process-observation-v2/README.md)，工具提交 `d45f879f1e4ffecbba62f9c1ad3d394e29963184`。上传新文件后执行同目录命令；等待新的兼容性回执，仍未发布。历史交付与诊断保留。
