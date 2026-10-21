@@ -88,3 +88,11 @@ test("stdin packet is bounded and malformed input does not expose content", asyn
   await assert.rejects(readInput(Readable.from([JSON.stringify({ inputs: [], extra: true })])), /INPUT_SCOPE/u);
   await assert.rejects(readInput(Readable.from([Buffer.alloc(MAX_BYTES), Buffer.alloc(1)])), /INPUT_LIMIT/u);
 });
+
+test("stdin accepts exactly 24 MiB without changing zone value limits", async () => {
+  assert.equal(MAX_BYTES, 24 * 1024 * 1024);
+  const head = Buffer.from('{"inputs":[]}');
+  const padding = Buffer.alloc(MAX_BYTES - head.length, 32);
+  assert.deepEqual(await readInput(Readable.from([head, padding])), []);
+  await assert.rejects(readInput(Readable.from([head, padding, Buffer.from(" ")])), /INPUT_LIMIT/u);
+});

@@ -4,7 +4,7 @@ import { constants, closeSync, fstatSync, openSync, readFileSync } from "node:fs
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-export const MAX_BYTES = 8 * 1024 * 1024;
+export const MAX_BYTES = 24 * 1024 * 1024;
 export const SOURCE_PINS = Object.freeze({
   "design-zones.ts": { bytes: 20149, sha256: "ee1eee4dbccc6f8397ca40df28c2c85e299d65f4341383c82d64dd56da94c620" },
   "design-styles.ts": { bytes: 8778, sha256: "59923c2d754bca3a8206f7c06909fbc3febf1ee8e6e1bc2b57b9976606aadd43" },

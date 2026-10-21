@@ -176,6 +176,30 @@ class ProcessScanTests(unittest.TestCase):
                 with self.assertRaisesRegex(SCAN.ScanRefused, "INPUT_LIMIT"):
                     SCAN.copy_json(["a" * 40, "b" * 40])
 
+    def test_262_rows_above_old_budget_are_preserved_without_trimming(self):
+        data = snapshot()
+        payload = "x" * 36_000
+        values = [{"index": index, "snapshot": {"opaque": payload}} for index in range(262)]
+        rows(data, "agent_runtime_tasks", values)
+        encoded = json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        self.assertGreater(len(encoded.encode()), 8 * 1024 * 1024)
+        copied, digest = SCAN.copy_json(data)
+        self.assertEqual(copied, data)
+        self.assertEqual(len(copied["tables"]["agent_runtime_tasks"]["rows"]), 262)
+        self.assertEqual(digest, SCAN.hashlib.sha256(encoded.encode()).hexdigest())
+
+    def test_exact_byte_boundary_accepts_then_refuses_without_truncation(self):
+        self.assertEqual(SCAN.MAX_BYTES, 24 * 1024 * 1024)
+        # {"text":""} occupies eleven bytes; this checks the serialized byte gate.
+        value = {"text": "x" * (SCAN.MAX_BYTES - 11)}
+        copied, _ = SCAN.copy_json(value)
+        self.assertEqual(copied, value)
+        value["text"] += "x"
+        with self.assertRaisesRegex(SCAN.ScanRefused, "INPUT_LIMIT"):
+            SCAN.copy_json(value)
+        self.assertEqual((SCAN.MAX_ROWS, SCAN.MAX_NODES, SCAN.MAX_DEPTH, SCAN.MAX_VALUES),
+                         (5000, 200000, 48, 20000))
+
     def test_invalid_classifier_result_refused(self):
         data = snapshot()
         rows(data, "product_templates", [{"values": []}])

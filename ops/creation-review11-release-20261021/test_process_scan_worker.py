@@ -341,8 +341,15 @@ class WorkerTests(unittest.TestCase):
             self.assertEqual(set(receipt), {"status", "code", "rolloutReady"})
             self.assertNotIn(b"PRIVATE_SYNTHETIC", result.stdout)
 
+    def test_decode_exact_24m_boundary_without_expanding_value_limits(self):
+        self.assertEqual(M.MAX_BYTES, 24 * 1024 * 1024)
+        raw = b"{}" + b" " * (M.MAX_BYTES - 2)
+        self.assertEqual(M.decode(raw), {})
+        with self.assertRaisesRegex(M.WorkerRefused, "INPUT_LIMIT"):
+            M.decode(raw + b" ")
+
     def test_pure_api_limits_and_no_unbounded_serialization(self):
-        for bad in (["x" * (1024 * 1024)] * 9, [[[]]] * 200001):
+        for bad in (["x" * (1024 * 1024)] * 25, [[[]]] * 200001):
             with self.assertRaises(M.WorkerRefused):
                 M.scan(snapshot(), bad)
         data = snapshot()

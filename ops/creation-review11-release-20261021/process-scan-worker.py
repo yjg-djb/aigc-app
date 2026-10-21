@@ -1,6 +1,6 @@
 """Offline worker for six process projections; extract-zones is a private pipe protocol.
 
-Only fixed public source is loaded from /proof. stdin contains at most 8 MiB and
+Only fixed public source is loaded from /proof. stdin contains at most 24 MiB and
 scan emits counts only. Node verdicts are supplied by the trusted outer runner;
 digest binding does not authenticate Node execution or establish a writer barrier.
 """
@@ -19,10 +19,14 @@ from pathlib import Path
 
 COMPONENT_ROOT = Path("/proof/process-components")
 FIXTURE_ROOT = Path("/proof/composition-fixtures")
-COMPONENT_COMMIT = "85e36d1808d62fa237be3b9f0789edabe7748bf1"
+# The three unchanged projectors/classifier retain their original commit and pins.
+LEGACY_COMPONENT_COMMIT = "85e36d1808d62fa237be3b9f0789edabe7748bf1"
+# The aggregator has only its byte budget revised. Its exact source is sealed by
+# the new exporter tool commit and independently authenticated by its pin below.
+AGGREGATE_PARENT_COMMIT = LEGACY_COMPONENT_COMMIT
 OLD = "72f56d825eb9724bd47c2dcf6f92e37c156c98a2"
 NEW = "631f201c90eafcd9560931a756e0b5f4a7f4556c"
-MAX_BYTES = 8 * 1024 * 1024
+MAX_BYTES = 24 * 1024 * 1024
 COMPONENT_PINS = {
     "compatibility-zone-paths.py": (
         9347,
@@ -33,8 +37,8 @@ COMPONENT_PINS = {
         "5f1dd927b13afa290b03988eb51e8332cda3467916fed0927f234e87f0f8ad1a",
     ),
     "compatibility-process-scan.py": (
-        8199,
-        "d6ce244f472a7e3f3221b6446642dbabf88cad846a571bf8a15a0ed3c314a4da",
+        8200,
+        "3f5a557be430ecdf1da1e13e8635e62af91bef2c9e0b7f5532d6563ec12f0625",
     ),
     "rollback-composition-compatibility.py": (
         4164,

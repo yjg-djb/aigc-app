@@ -252,6 +252,10 @@ INSERT INTO agent_runtime_tasks VALUES ('{ID}','{{"private":"sentinel"}}','compl
         table = next(r for r in value["catalog"]["tables"] if r["table"] == "ai_agent_app_tasks")
         self.assertFalse(table["primaryKeyVerified"])
         self.assertIsNone(value["enumeration"])
+        for key in ("storageUpperBound", "storageMaxRowBytes", "storageOversizedRows",
+                    "storageTotalExceeded", "serializedUpperBound", "serializedMaxRowBytes",
+                    "serializedOversizedRows", "serializedTotalExceeded"):
+            self.assertIsNone(value["limits"][key])
 
     def test_missing_or_wrong_binding_fk_is_catalog_failure(self):
         self.db.execute(
@@ -319,16 +323,46 @@ INSERT INTO agent_runtime_tasks VALUES ('{ID}','{{"private":"sentinel"}}','compl
             self.db.execute("SELECT pg_column_size(snapshot) FROM agent_runtime_tasks;").strip()
         )
         self.assertLess(size, self.q.MAX_ROW_BYTES)
-        self.rejected("PROCESS_SERIALIZED_LIMIT")
+        value = self.rejected("PROCESS_SERIALIZED_LIMIT")
+        self.assertEqual(value["limits"]["serializedOversizedRows"], 1)
+        self.assertGreater(value["limits"]["serializedMaxRowBytes"], self.q.MAX_ROW_BYTES)
+        self.assertFalse(value["limits"]["serializedTotalExceeded"])
 
     def test_total_expanded_bytes_refused_before_json_aggregation(self):
         self.db.execute(
             "INSERT INTO agent_runtime_tasks(id,snapshot) SELECT "
             "md5(g::text)::uuid,jsonb_build_object('private',repeat('x',500000)) "
-            "FROM generate_series(1,16) g;"
+            "FROM generate_series(1,36) g;"
         )
         value = self.rejected("PROCESS_SERIALIZED_LIMIT")
         self.assertGreater(value["limits"]["serializedUpperBound"], self.q.MAX_TOTAL_BYTES)
+        self.assertEqual(value["limits"]["serializedOversizedRows"], 0)
+        self.assertTrue(value["limits"]["serializedTotalExceeded"])
+
+    def test_previous_7mib_total_refusal_now_returns_all_rows_unchanged(self):
+        self.db.execute(
+            "INSERT INTO agent_runtime_tasks(id,snapshot) SELECT "
+            "md5(g::text)::uuid,jsonb_build_object('private',repeat('x',500000)) "
+            "FROM generate_series(1,20) g;"
+        )
+        value, snap = self.accepted()
+        self.assertGreater(value["limits"]["serializedUpperBound"], 9 * 1024 * 1024)
+        self.assertEqual(snap["tables"]["agent_runtime_tasks"]["totalRows"], 20)
+        rows = snap["tables"]["agent_runtime_tasks"]["rows"]
+        self.assertTrue(all(row["snapshot"]["private"] == "x" * 500000 for row in rows))
+
+    def test_near_16mib_unicode_and_escaping_all_rows_preserved(self):
+        self.db.execute(
+            "INSERT INTO agent_runtime_tasks(id,snapshot) SELECT "
+            "md5(g::text)::uuid,jsonb_build_object('private',repeat(chr(20013)||chr(92),100000)) "
+            "FROM generate_series(1,33) g;"
+        )
+        value, snap = self.accepted()
+        self.assertGreater(value["limits"]["serializedUpperBound"], 15 * 1024 * 1024)
+        self.assertLess(value["limits"]["serializedUpperBound"], self.q.MAX_TOTAL_BYTES)
+        self.assertEqual(snap["tables"]["agent_runtime_tasks"]["totalRows"], 33)
+        rows = snap["tables"]["agent_runtime_tasks"]["rows"]
+        self.assertTrue(all(row["snapshot"]["private"] == "中\\" * 100000 for row in rows))
 
     def test_large_text_and_json_string_escaping_have_separate_gates(self):
         self.job("creative")
@@ -478,6 +512,9 @@ INSERT INTO agent_runtime_tasks VALUES ('{ID}','{{"private":"sentinel"}}','compl
             lambda v: v["enumeration"]["ai_generation_jobs"].update(selectedRows=0),
             lambda v: v["snapshot"]["tables"]["ai_generation_jobs"].update(totalRows=True),
             lambda v: v["limits"].update(serializedUpperBound=self.q.MAX_TOTAL_BYTES + 1),
+            lambda v: v["limits"].update(serializedMaxRowBytes=self.q.MAX_ROW_BYTES + 1),
+            lambda v: v["limits"].update(storageOversizedRows=True),
+            lambda v: v["limits"].update(serializedTotalExceeded=True),
             extra_row,
         ]
         for mutate in changes:

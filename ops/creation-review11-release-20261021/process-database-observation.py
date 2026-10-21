@@ -4,12 +4,13 @@ The trusted packager authenticates sources and provides offline classifiers.
 
 import copy
 import hashlib
+import json
 import re
 
 SOURCE = "631f201c90eafcd9560931a756e0b5f4a7f4556c"
 BASE_QUERY_SHA = "7869973a6625c1600c13d4cddddfcfdc9d81c04cf7f1b583caf0575cb0ef02b1"
-MAX_OUTPUT = 10 * 1024 * 1024
-MAX_PROCESS = 8 * 1024 * 1024
+MAX_OUTPUT = 20 * 1024 * 1024
+MAX_PROCESS = 18 * 1024 * 1024
 PROOF_KEYS = (
     "projectionModuleVerified",
     "pythonModuleProvenanceVerified",
@@ -36,6 +37,80 @@ FALSE_FLAGS = (
     "rawRowsEmitted",
     "nodeModuleProvenanceVerified",
 )
+
+
+REASONS = frozenset(
+    {
+        "PROCESS_TRANSACTION",
+        "PROCESS_CATALOG",
+        "PROCESS_ROW_LIMIT",
+        "PROCESS_STORAGE_LIMIT",
+        "PROCESS_SERIALIZED_LIMIT",
+        "PROCESS_OUTPUT_LIMIT",
+    }
+)
+NUMBER_LIMITS = (
+    "maxRows",
+    "sentinelLimit",
+    "maxRowBytes",
+    "maxProjectedBytes",
+    "maxOutputBytes",
+    "serializedUpperBound",
+    "serializedMaxRowBytes",
+    "serializedOversizedRows",
+    "storageUpperBound",
+    "storageMaxRowBytes",
+    "storageOversizedRows",
+)
+BOOLEAN_LIMITS = ("serializedTotalExceeded", "storageTotalExceeded")
+CATALOG_FLAGS = ("verified", "roleBypassesRls", "bindingForeignKeyVerified")
+
+
+def mapping(value):
+    return value if type(value) is dict else {}
+
+
+def number(value):
+    return value if type(value) is int and 0 <= value < 2**63 else None
+
+
+def boolean(value):
+    return value if type(value) is bool else None
+
+
+def refusal_detail(value):
+    """Sanitize a rejected SQL envelope; never accept or re-run its validation."""
+    value = mapping(value)
+    status, reason = value.get("status"), value.get("reason")
+    refused = type(status) is str and status == "refused"
+    reason = (
+        reason
+        if refused and type(reason) is str and reason in REASONS
+        else "PROCESS_RESULT_REJECTED"
+    )
+    catalog = mapping(value.get("catalog"))
+    enumeration = mapping(value.get("enumeration"))
+    limits = mapping(value.get("limits"))
+    return {
+        "format": "ido-review11-process-refusal-detail-v1",
+        "reason": reason,
+        "queryReportedRefusal": refused,
+        "catalog": {key: boolean(catalog.get(key)) for key in CATALOG_FLAGS},
+        "counts": {
+            table: {
+                key: number(mapping(enumeration.get(table)).get(key))
+                for key in ("totalRows", "selectedRows")
+            }
+            for table in TABLES
+        },
+        "limits": {
+            **{key: number(limits.get(key)) for key in NUMBER_LIMITS},
+            **{key: boolean(limits.get(key)) for key in BOOLEAN_LIMITS},
+        },
+        "rawDatabaseRowsEmitted": False,
+        "snapshotCompatibilityVerified": False,
+        "rolloutReady": False,
+    }
 
 
 def require(condition, code):
@@ -169,6 +244,8 @@ def configure(ns, projection, classify_snapshot, *, source_proof=None):
     projection_sql = projection.build_projection_sql()
     sql = combined_sql(original_sql(ns["EXPECTED"]), projection_sql)
     active = None
+    pending_detail = None
+    original_main = ns["main"]
 
     def sql_for(expected):
         require(sha(ns["canonical"](expected)) == expected_digest, "INPUT_CHANGED")
@@ -211,6 +288,7 @@ def configure(ns, projection, classify_snapshot, *, source_proof=None):
         )
 
     def validate_result(raw, expected):
+        nonlocal pending_detail
         require(active is not None and "snapshot" not in active, "QUERY_COUNT")
         require(type(raw) is bytes and len(raw) <= MAX_OUTPUT, "OUTPUT_LIMIT")
         outer = ns["decode"](raw)
@@ -222,6 +300,12 @@ def configure(ns, projection, classify_snapshot, *, source_proof=None):
             require(len(ns["canonical"](outer["process"])) <= MAX_PROCESS, "OUTPUT_LIMIT")
             selected = projection.validate_projection_result(outer["process"])
         except Exception:
+            pending_detail = refusal_detail(outer["process"])
+            pending_detail.update(
+                status="creation-review11-process-projection-refusal-detail",
+                databaseWrites=0, servicesChanged=False, workerContainersStarted=0,
+                postQueryBindingsRechecked=False,
+            )
             raise ValueError("REVIEW11_DATABASE_PROCESS_PROJECTION_REFUSED") from None
         active["snapshot"] = selected
         active["digest"] = sha(ns["canonical"](selected))
@@ -299,6 +383,18 @@ def configure(ns, projection, classify_snapshot, *, source_proof=None):
         finally:
             active = None
 
+    def main():
+        nonlocal pending_detail
+        pending_detail = None
+        try:
+            code = original_main()
+            if code == 1 and pending_detail is not None:
+                print(json.dumps(pending_detail, sort_keys=True, ensure_ascii=True))
+            return code
+        finally:
+            pending_detail = None
+
+    ns["main"] = main
     ns["sql_for"], ns["validate_result"], ns["run"], ns["collect"] = (
         sql_for,
         validate_result,

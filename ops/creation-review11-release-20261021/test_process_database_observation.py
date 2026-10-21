@@ -81,6 +81,13 @@ def empty_projection(q):
             "maxProjectedBytes": q.MAX_TOTAL_BYTES,
             "maxOutputBytes": q.MAX_OUTPUT_BYTES,
             "serializedUpperBound": 4096,
+            "storageUpperBound": 4096,
+            "storageMaxRowBytes": 0,
+            "storageOversizedRows": 0,
+            "storageTotalExceeded": False,
+            "serializedMaxRowBytes": 0,
+            "serializedOversizedRows": 0,
+            "serializedTotalExceeded": False,
         },
     }
 
@@ -168,13 +175,17 @@ class ProcessDatabaseTests(unittest.TestCase):
         self.assertNotIn("manufacturing_rules", json.dumps(result))
         self.assertEqual(result["processSqlSources"]["combinedQuerySha256"], c.sha(sql))
 
-    def test_configuration_preserves_expected_main_and_guards_no_partial_install(self):
+    def test_configuration_preserves_expected_guards_and_delegates_original_main(self):
         m, c, q, _, _, _ = fixture(configure=False)
         saved = copy.deepcopy(m.EXPECTED)
         keep = {
-            name: m.__dict__[name] for name in ("main", "inputs", "Snapshot", "Docker", "binding")
+            name: m.__dict__[name] for name in ("inputs", "Snapshot", "Docker", "binding")
         }
+        called = []
+        m.__dict__["main"] = lambda: called.append("original-main") or 23
         c.configure(m.__dict__, q, worker_report)
+        self.assertEqual(m.main(), 23)
+        self.assertEqual(called, ["original-main"])
         self.assertEqual(saved, m.EXPECTED)
         for name, value in keep.items():
             self.assertIs(m.__dict__[name], value)
@@ -301,7 +312,7 @@ class ProcessDatabaseTests(unittest.TestCase):
             elif kind == "bool":
                 value["snapshot"]["tables"]["product_templates"]["totalRows"] = False
             else:
-                value["limits"]["serializedUpperBound"] = 8 * 1024 * 1024
+                value["limits"]["serializedUpperBound"] = 16 * 1024 * 1024 + 1
             docker.response = m.canonical(outer)
             with self.assertRaisesRegex(ValueError, "PROCESS_PROJECTION_REFUSED"):
                 m.collect(snapshot, docker, m.EXPECTED)
@@ -391,7 +402,7 @@ class ProcessDatabaseTests(unittest.TestCase):
 
     def test_recorded_postgres_empty_projection_passes_real_validator_in_combined_response(self):
         m, _, q, snapshot, docker, outer = fixture()
-        recorded = json.loads((HERE / "local-process-snapshot-query-validation.json").read_bytes())
+        recorded = json.loads((HERE / "local-process-capacity-query-validation.json").read_bytes())
         outer["process"] = recorded["syntheticEmptyQueryResult"]
         self.assertIs(q.validate_projection_result(outer["process"]), outer["process"]["snapshot"])
         docker.response = m.canonical(outer)

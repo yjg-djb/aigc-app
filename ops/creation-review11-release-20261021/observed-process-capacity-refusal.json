@@ -1,0 +1,37 @@
+{
+  "evidence": "user screenshot codex-clipboard-ae5a5d84-0ff2-4fce-b157-229070804cfe.png",
+  "serverTimestamp": null,
+  "status": "PROJECTION_REASON_OBSERVED",
+  "reason": "PROCESS_SERIALIZED_LIMIT",
+  "validatorCode": "REVIEW11_PROCESS_QUERY_PROCESS_SERIALIZED_LIMIT",
+  "catalogVerified": true,
+  "catalogIssues": [],
+  "counts": {
+    "product_templates": 30,
+    "ai_designer_turns": 48,
+    "ai_designer_generations": 34,
+    "ai_generation_jobs": 57,
+    "ai_agent_submissions": 36,
+    "agent_runtime_tasks": 57
+  },
+  "allReportedSelectedCountsEqualTotals": true,
+  "reportedTotalRows": 262,
+  "oldLimits": {
+    "maxRows": 5000,
+    "sentinelLimit": 5001,
+    "maxRowBytes": 1048576,
+    "maxProjectedBytes": 7340032,
+    "maxOutputBytes": 8388608,
+    "serializedUpperBound": 9403260
+  },
+  "totalBudgetExceeded": true,
+  "singleRowMaximumBytes": null,
+  "singleRowWithinLimitVerified": false,
+  "databaseWrites": 0,
+  "servicesChanged": false,
+  "workerContainersStarted": 0,
+  "rawDatabaseRowsEmitted": false,
+  "postQueryBindingsRechecked": false,
+  "snapshotCompatibilityVerified": false,
+  "rolloutReady": false
+}

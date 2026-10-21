@@ -1,0 +1,129 @@
+{
+  "format": "ido-review11-process-capacity-validation-v2",
+  "checkedAtUtc": "2026-10-21T10:36:01.992993+00:00",
+  "status": "passed",
+  "testsPassed": 113,
+  "tests": {
+    "postgresProjection": 24,
+    "pythonModules": {
+      "test_compatibility_process_scan": 14,
+      "test_process_scan_worker": 14,
+      "test_process_worker_transport": 17,
+      "test_process_database_observation": 15,
+      "test_process_entry_integration": 4,
+      "test_process_refusal_detail": 9
+    },
+    "nodeWorker": 8,
+    "exporter": 8
+  },
+  "pythonExecutionNote": "73-case run had two test-fixture expectation failures; updated affected fixtures and all 15 collector cases passed on rerun; other 58 passed unchanged.",
+  "containerExecutionNote": "First large-container run completed classification, then test MB/MiB threshold assertion failed; corrected threshold and final six-container run passed, including absence checks.",
+  "projectionBudgetBytes": 16777216,
+  "singleRowLimitBytes": 1048576,
+  "singleRowLimitUnchanged": true,
+  "reportBudgetBytes": 18874368,
+  "databaseStdoutBudgetBytes": 20971520,
+  "workerJsonBudgetBytes": 25165824,
+  "transportInputBudgetBytes": 33554432,
+  "containerMemoryMiB": 384,
+  "unmeasuredSizeValuesAreNull": true,
+  "sourcePins": {
+    "ops/creation-review11-release-20261021/process-snapshot-query.py": {
+      "bytes": 20314,
+      "sha256": "d3cbf8462dc8ace831100ec6aeb81066b0636eafa0f5a51b38527f58258d47a7"
+    },
+    "ops/creation-review11-release-20261021/test_process_snapshot_query.py": {
+      "bytes": 28230,
+      "sha256": "12c99f2b97da5df71cf0f2e7b9d7c05ac4f070e191fbc674d194b900aa9b12f0"
+    },
+    "ops/creation-review11-release-20261021/process-database-observation.py": {
+      "bytes": 14789,
+      "sha256": "7eb94a1955cddb5d6efa2ae795d2139446edd9541865077655701262cbe70d99"
+    },
+    "ops/creation-review11-release-20261021/test_process_database_observation.py": {
+      "bytes": 19553,
+      "sha256": "4f256f1af381439678b7f533f5f8b2a5d2d0d929042ef3f464dd58ca0a3b37b5"
+    },
+    "ops/creation-review11-release-20261021/compatibility-process-scan.py": {
+      "bytes": 8200,
+      "sha256": "3f5a557be430ecdf1da1e13e8635e62af91bef2c9e0b7f5532d6563ec12f0625"
+    },
+    "ops/creation-review11-release-20261021/test_compatibility_process_scan.py": {
+      "bytes": 9642,
+      "sha256": "1db1762de0572f105a9ffcb1549a92388309d420499531b0d63fce7bef67f759"
+    },
+    "ops/creation-review11-release-20261021/process-scan-worker.py": {
+      "bytes": 13514,
+      "sha256": "b8b9c0f68752b4d4c539abca11f5db47c99ccad13bf949a0a2e1ae0f449f039d"
+    },
+    "ops/creation-review11-release-20261021/test_process_scan_worker.py": {
+      "bytes": 14646,
+      "sha256": "68055078abbd32b76bebbaa03db2a26790c72474f5f77466cf33181ef80d148b"
+    },
+    "ops/creation-review11-release-20261021/process-zone-worker.mjs": {
+      "bytes": 5746,
+      "sha256": "b9bfe73a82a30c5cc5ab91346a79c869b43dd0cc70b2f137931005a045e3fc64"
+    },
+    "ops/creation-review11-release-20261021/test_process_zone_worker.mjs": {
+      "bytes": 5168,
+      "sha256": "bebecfa67e3b81e3dde8fc3d0696a298eef6531a9fdca8b86d66464db5375387"
+    },
+    "ops/creation-review11-release-20261021/process-worker-transport.py": {
+      "bytes": 18585,
+      "sha256": "435aac118ba3682bd3a6ccfaab9247c4869aa71d4574fa3fe3350efee321fe9f"
+    },
+    "ops/creation-review11-release-20261021/test_process_worker_transport.py": {
+      "bytes": 16792,
+      "sha256": "9575551370e245443bf9b06b77291b3aa98ae5559d0d32afe592582205f60e71"
+    },
+    "ops/creation-review11-release-20261021/prepare-process-observation.py": {
+      "bytes": 7656,
+      "sha256": "2e375a6fcc079c954c661727dad9ca8e810f9987b76ac5b4302726fce28b02de"
+    },
+    "ops/creation-review11-release-20261021/test_prepare_process_observation.py": {
+      "bytes": 15487,
+      "sha256": "5b17f5eaeb73c4d0e54765ddb80004a37f6a07c2ab59e5dd6cfcedcd105a2872"
+    },
+    "ops/creation-review11-release-20261021/test_process_entry_integration.py": {
+      "bytes": 11099,
+      "sha256": "3025b71fa1444599a45b1893748341fd110c1c702b58a9e6b9bd39e648f74564"
+    },
+    "ops/creation-review11-release-20261021/test_process_refusal_detail.py": {
+      "bytes": 6336,
+      "sha256": "8c4fb48b241f00df3b8902605954f6db23a5196458191c6417bd79ade94b55c7"
+    },
+    "ops/creation-review11-release-20261021/local-process-capacity-query-validation.json": {
+      "bytes": 10311,
+      "sha256": "8c5599315d763134c3cb55affbe4a3b7a0b27978e6c7cfcd67459d2f86f885a3"
+    },
+    "ops/creation-review11-release-20261021/local-process-capacity-containers-validation.json": {
+      "bytes": 1169,
+      "sha256": "ee8aae9736dc29e8c21163364900b7314d7a7b08887d1b3ebadcd9bb395537df"
+    },
+    "ops/creation-review11-release-20261021/local-process-capacity-combined-sql-validation.json": {
+      "bytes": 809,
+      "sha256": "29cf2ab04a6e8cb1838aa4f9a01d24685f769c979b3ade3f8ec4032948835b4b"
+    }
+  },
+  "realContainerCases": [
+    {
+      "bytes": 9327765,
+      "rows": 262,
+      "incompatible": 131,
+      "unknown": 0,
+      "fullSnapshotDigestPreserved": true
+    },
+    {
+      "bytes": 15957765,
+      "rows": 262,
+      "incompatible": 131,
+      "unknown": 0,
+      "fullSnapshotDigestPreserved": true
+    }
+  ],
+  "independentCodeReviewPassed": true,
+  "lintToolUnavailable": "ruff",
+  "remoteExecutedByAgent": false,
+  "serverDataCompatibilityVerified": false,
+  "rolloutReady": false
+}

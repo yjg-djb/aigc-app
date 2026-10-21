@@ -53,7 +53,7 @@ class PrepareProcessTests(unittest.TestCase):
     def setUpClass(cls):
         cls.exporter = load("prepare-process-observation.py")
         m = cls.exporter
-        cls.held = {m.HERE + name: (HERE / name).read_bytes() for name in m.OWN}
+        cls.held = {m.HERE + name: (HERE / name).read_bytes() for name in (*m.OWN, "compatibility-process-scan.py")}
         cls.held[m.HERE + "prepare-process-observation.py"] = (
             HERE / "prepare-process-observation.py"
         ).read_bytes()

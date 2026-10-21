@@ -53,14 +53,14 @@ INSPECT = (
     '{{json (index .Config.Labels "ido.review11.process-worker")}},"status":{{json .State.Status}},'
     '"logDriver":{{json .HostConfig.LogConfig.Type}}}'
 )
-MAX_INPUT, MAX_OUTPUT = 16 * 1024 * 1024, 10 * 1024 * 1024
+MAX_INPUT, MAX_OUTPUT = 32 * 1024 * 1024, 26 * 1024 * 1024
 PYTHON_BOOTSTRAP = r"""
 import base64,hashlib,json,os,sys
 from pathlib import Path
 pins=__PINS__
 try:
-    raw=sys.stdin.buffer.read(16777217)
-    assert len(raw)<=16777216
+    raw=sys.stdin.buffer.read(33554433)
+    assert len(raw)<=33554432
     packet=json.loads(raw)
     assert set(packet)=={"files","payload"} and set(packet["files"])==set(pins)
     os.umask(0o077)
@@ -77,7 +77,7 @@ try:
         result={"format":"ido-review11-private-zone-inputs-v1","snapshotSha256":digest,
                 "zoneInputs":ns["zone_inputs"](data,digest),"internalPipeOnly":True,"rolloutReady":False}
     else: result=ns["scan"](value["snapshot"],value["rawZoneVerdicts"])
-    raw=ns["canonical"](ns["bounded"](result)); assert len(raw)<=8388608
+    raw=ns["canonical"](ns["bounded"](result)); assert len(raw)<=25165824
     sys.stdout.buffer.write(raw+b"\n")
 except Exception:
     sys.stdout.write('{"status":"refused","code":"REVIEW11_TRANSPORT_BOOTSTRAP"}\n')
@@ -92,7 +92,7 @@ const pins=__PINS__;
 try {
  const chunks=[]; let size=0;
  for await (const chunk of process.stdin) {
-   size+=chunk.length;if(size>16777216)throw Error();chunks.push(chunk);
+   size+=chunk.length;if(size>33554432)throw Error();chunks.push(chunk);
  }
  const packet=JSON.parse(Buffer.concat(chunks).toString('utf8'));
  if(Object.keys(packet).sort().join('|')!=='files|payload'
@@ -111,7 +111,7 @@ try {
  const raw=JSON.stringify({format:'ido-review11-zone-worker-v1',rawZoneVerdicts,
    oldApiModulesVerified:true,oldApiSourceCommit:'185e140a586dbfd07561ea8b4ee8efc74b1aa9fb',
    rawRowsEmitted:false,rolloutReady:false});
- if(Buffer.byteLength(raw)>8388608)throw Error();process.stdout.write(raw+'\n');
+ if(Buffer.byteLength(raw)>25165824)throw Error();process.stdout.write(raw+'\n');
 } catch {
  process.stdout.write('{"status":"refused","code":"REVIEW11_TRANSPORT_BOOTSTRAP"}\n');
  process.exitCode=1;

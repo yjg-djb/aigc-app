@@ -283,11 +283,48 @@ class TransportTests(unittest.TestCase):
 
     def test_snapshot_limits_and_guard_failure_before_create(self):
         with self.assertRaises(M.TransportRefused):
-            self.worker.classify(["x" * 1024 * 1024] * 9)
+            self.worker.classify(["x" * 1024 * 1024] * 25)
         with patch.object(self.docker.guard, "verify", side_effect=RuntimeError("PRIVATE")):
             with self.assertRaisesRegex(M.TransportRefused, "REFUSED"):
                 self.worker.classify(self.data)
         self.assertEqual(self.docker.calls, [])
+
+    def test_full_payload_and_source_bundle_fit_packet_without_trimming(self):
+        bundle = sources()
+        names = sorted(set(bundle) - {M.AGGREGATOR})
+        remaining = 1024 * 1024 - len(bundle[M.AGGREGATOR])
+        size, extra = divmod(remaining, len(names))
+        for index, name in enumerate(names):
+            bundle[name] = b"#" * (size + int(index < extra))
+        self.assertEqual(sum(map(len, bundle.values())), 1024 * 1024)
+        with patch.object(M, "SOURCE_PINS", pin(bundle)):
+            worker = M.WorkerTransport(self.docker.ns, self.docker.guard, bundle)
+        payload = {"fixture": "x" * (24 * 1024 * 1024 - 14)}
+        encoded = M.canonical(payload)
+        self.assertEqual(len(encoded), 24 * 1024 * 1024)
+        seen = []
+
+        def start(_ns, _guard, _identifier, raw):
+            self.assertGreater(len(raw), len(encoded))
+            self.assertLessEqual(len(raw), M.MAX_INPUT)
+            packet = json.loads(raw)
+            self.assertEqual(packet["payload"], payload)
+            self.assertEqual(set(packet["files"]), M.PYTHON_PATHS)
+            seen.append(len(raw))
+            return b"{}"
+
+        with patch.object(M, "bounded_start", side_effect=start):
+            self.assertEqual(worker.invoke("extract-zones", payload), {})
+        self.assertEqual(len(seen), 1)
+        self.assertEqual(set(self.docker.created), set(self.docker.removed))
+        self.assertEqual((M.MAX_INPUT, M.MAX_OUTPUT), (32 * 1024 * 1024, 26 * 1024 * 1024))
+
+    def test_bootstrap_byte_limits_match_transport_capacity(self):
+        self.assertIn("read(33554433)", M.PYTHON_BOOTSTRAP)
+        self.assertIn("len(raw)<=33554432", M.PYTHON_BOOTSTRAP)
+        self.assertIn("len(raw)<=25165824", M.PYTHON_BOOTSTRAP)
+        self.assertIn("size>33554432", M.NODE_BOOTSTRAP)
+        self.assertIn("Buffer.byteLength(raw)>25165824", M.NODE_BOOTSTRAP)
 
     def test_python_bootstraps_compile_without_execution(self):
         pins = {key: self.worker.pins[key] for key in M.PYTHON_PATHS}

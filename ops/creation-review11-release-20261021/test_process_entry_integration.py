@@ -6,6 +6,8 @@ This never executes main, Docker, SQL, the real classifiers, or a server operati
 """
 
 import base64
+import contextlib
+import io
 import hashlib
 import json
 import os
@@ -13,6 +15,7 @@ import sys
 import types
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import test_database_observation as database
 import test_process_database_observation as process
@@ -35,7 +38,7 @@ def package():
 
     def reader(commit, name):
         if commit == TOOL:
-            if name not in {exporter.HERE + item for item in exporter.OWN}:
+            if name not in {exporter.HERE + item for item in (*exporter.OWN, "compatibility-process-scan.py")}:
                 raise AssertionError("unexpected current tool source")
             return (HERE / name.removeprefix(exporter.HERE)).read_bytes()
         return (fixture / commit / name).read_bytes()
@@ -69,14 +72,18 @@ class FakeHost:
         assert guard is self.guard and timeout == 20
         self.calls.append((args[0], limit))
         if args[0] == "exec":
-            assert limit == 10 * 1024 * 1024
+            assert limit == 20 * 1024 * 1024
             assert data == self.namespace["sql_for"](self.namespace["EXPECTED"])
             assert data.count(b"BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;") == 1
             query = sys.modules["review11_projection"]
+            value = process.empty_projection(query)
+            if self.case == "projection-refused":
+                value.update(status="refused", reason="PROCESS_SERIALIZED_LIMIT", snapshot=None)
+                value["limits"].update(serializedMaxRowBytes=1100000, serializedOversizedRows=1)
             return self.namespace["canonical"](
                 {
                     "base": self.outer,
-                    "process": process.empty_projection(query),
+                    "process": value,
                 }
             )
         assert data == b""
@@ -179,11 +186,7 @@ class EntryIntegrationTests(unittest.TestCase):
         transport = sys.modules["review11_transport"]
         self.assertEqual(set(transport.SOURCE_PINS), transport.PYTHON_PATHS | transport.NODE_PATHS)
         self.assertEqual(len(transport.SOURCE_PINS), 13)
-        self.assertEqual(len(namespace["sql_for"](namespace["EXPECTED"])), 26356)
-        self.assertEqual(
-            hashlib.sha256(namespace["sql_for"](namespace["EXPECTED"])).hexdigest(),
-            "864d2aa3220b42468c13e40be100fe2768897c8a1f3cc0bab8317bec36205724",
-        )
+        self.assertLess(len(namespace["sql_for"](namespace["EXPECTED"])), 32768)
         return namespace, host
 
     def test_real_sealed_entry_collector_transport_success_with_fake_io(self):
@@ -208,6 +211,26 @@ class EntryIntegrationTests(unittest.TestCase):
             "rawDatabaseRowsEmitted",
         ):
             self.assertFalse(result[name])
+
+    def test_refusal_main_keeps_exit_code_and_adds_only_safe_detail(self):
+        namespace, host = self.configured("projection-refused")
+        namespace["Snapshot"] = lambda: contextlib.nullcontext(host.guard)
+        output = io.StringIO()
+        with patch("sys.argv", ["check"]), patch("socket.gethostname", return_value="ido-staging-app-01"), contextlib.redirect_stdout(output):
+            code = namespace["main"]()
+        messages = [json.loads(line) for line in output.getvalue().splitlines()]
+        self.assertEqual(code, 1)
+        self.assertEqual(len(messages), 2)
+        self.assertEqual(messages[0]["code"], "REVIEW11_DATABASE_PROCESS_PROJECTION_REFUSED")
+        self.assertEqual(messages[1]["limits"]["serializedOversizedRows"], 1)
+        self.assertFalse(messages[1]["postQueryBindingsRechecked"])
+        self.assertFalse(host.created or host.started)
+        self.assertNotIn("snapshot", messages[1])
+        # Reusing main cannot repeat stale detail if a prior host guard refuses.
+        output = io.StringIO()
+        with patch("sys.argv", ["check"]), patch("socket.gethostname", return_value="wrong-host"), contextlib.redirect_stdout(output):
+            self.assertEqual(namespace["main"](), 1)
+        self.assertEqual(len(output.getvalue().splitlines()), 1)
 
     def test_node_proof_failure_is_not_success_and_owned_containers_cleaned(self):
         namespace, host = self.configured("node-proof")

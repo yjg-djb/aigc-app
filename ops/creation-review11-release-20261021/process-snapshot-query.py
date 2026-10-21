@@ -9,8 +9,8 @@ not every PostgreSQL allocation. The collector must retain time/output/resource 
 SOURCE_COMMIT = "631f201c90eafcd9560931a756e0b5f4a7f4556c"
 MAX_ROWS = 5000
 MAX_ROW_BYTES = 1024 * 1024
-MAX_TOTAL_BYTES = 7 * 1024 * 1024  # Leave room inside the collector's 8 MiB transport cap.
-MAX_OUTPUT_BYTES = 8 * 1024 * 1024
+MAX_TOTAL_BYTES = 16 * 1024 * 1024  # Fixed total budget; individual rows remain limited to 1 MiB.
+MAX_OUTPUT_BYTES = 18 * 1024 * 1024  # Includes catalog and enumeration metadata.
 TABLES = {
     "product_templates": ("id", (("manufacturing_rules", "jsonb"),)),
     "ai_designer_turns": ("id", (("input", "jsonb"),)),
@@ -151,13 +151,22 @@ def build_projection_sql() -> str:
     coarse_union = " UNION ALL ".join(f"SELECT bytes FROM coarse_{i}" for i in range(6))
     ctes.append(f"""coarse_gate AS MATERIALIZED (
  SELECT COALESCE(max(bytes),0)<={MAX_ROW_BYTES}
- AND COALESCE(sum(bytes),0)+4096<={MAX_TOTAL_BYTES} AS ok FROM ({coarse_union}) sizes
+ AND COALESCE(sum(bytes),0)+4096<={MAX_TOTAL_BYTES} AS ok,
+ COALESCE(max(bytes),0) AS max_row_bytes,
+ count(*) FILTER (WHERE bytes>{MAX_ROW_BYTES}) AS oversized_rows,
+ COALESCE(sum(bytes),0)+4096 AS upper_bound,
+ COALESCE(sum(bytes),0)+4096>{MAX_TOTAL_BYTES} AS total_exceeded
+ FROM ({coarse_union}) sizes
 )""")
     measured_union = " UNION ALL ".join(f"SELECT bytes FROM measured_{i}" for i in range(6))
     ctes.append(f"""byte_gate AS MATERIALIZED (
  SELECT COALESCE(max(bytes),0)<={MAX_ROW_BYTES}
  AND COALESCE(sum(bytes),0)+4096<={MAX_TOTAL_BYTES} AS ok,
- COALESCE(sum(bytes),0)+4096 AS measured_upper_bound FROM ({measured_union}) sizes
+ COALESCE(sum(bytes),0)+4096 AS measured_upper_bound,
+ COALESCE(max(bytes),0) AS max_row_bytes,
+ count(*) FILTER (WHERE bytes>{MAX_ROW_BYTES}) AS oversized_rows,
+ COALESCE(sum(bytes),0)+4096>{MAX_TOTAL_BYTES} AS total_exceeded
+ FROM ({measured_union}) sizes
 )""")
     for index, (table, (_, fields)) in enumerate(TABLES.items()):
         pairs = [f"'{column}',s.{column}" for column, _ in fields]
@@ -208,8 +217,26 @@ def build_projection_sql() -> str:
  'limits',jsonb_build_object('maxRows',{MAX_ROWS},'sentinelLimit',{MAX_ROWS + 1},
    'maxRowBytes',{MAX_ROW_BYTES},'maxProjectedBytes',{MAX_TOTAL_BYTES},
    'maxOutputBytes',{MAX_OUTPUT_BYTES},'serializedUpperBound',
-   CASE WHEN (SELECT ok FROM coarse_gate) THEN (SELECT measured_upper_bound FROM byte_gate)
-   ELSE NULL END),
+   CASE WHEN g.transaction_ok AND g.catalog_ok AND (SELECT ok FROM row_gate)
+     AND (SELECT ok FROM coarse_gate) THEN (SELECT measured_upper_bound FROM byte_gate)
+   ELSE NULL END,
+   'storageUpperBound',CASE WHEN g.transaction_ok AND g.catalog_ok AND (SELECT ok FROM row_gate)
+     THEN (SELECT upper_bound FROM coarse_gate) ELSE NULL END,
+   'storageMaxRowBytes',CASE WHEN g.transaction_ok AND g.catalog_ok AND (SELECT ok FROM row_gate)
+     THEN (SELECT max_row_bytes FROM coarse_gate) ELSE NULL END,
+   'storageOversizedRows',CASE WHEN g.transaction_ok AND g.catalog_ok AND (SELECT ok FROM row_gate)
+     THEN (SELECT oversized_rows FROM coarse_gate) ELSE NULL END,
+   'storageTotalExceeded',CASE WHEN g.transaction_ok AND g.catalog_ok AND (SELECT ok FROM row_gate)
+     THEN (SELECT total_exceeded FROM coarse_gate) ELSE NULL END,
+   'serializedMaxRowBytes',CASE WHEN g.transaction_ok AND g.catalog_ok AND (SELECT ok FROM row_gate)
+     AND (SELECT ok FROM coarse_gate)
+     THEN (SELECT max_row_bytes FROM byte_gate) ELSE NULL END,
+   'serializedOversizedRows',CASE WHEN g.transaction_ok AND g.catalog_ok AND (SELECT ok FROM row_gate)
+     AND (SELECT ok FROM coarse_gate)
+     THEN (SELECT oversized_rows FROM byte_gate) ELSE NULL END,
+   'serializedTotalExceeded',CASE WHEN g.transaction_ok AND g.catalog_ok AND (SELECT ok FROM row_gate)
+     AND (SELECT ok FROM coarse_gate)
+     THEN (SELECT total_exceeded FROM byte_gate) ELSE NULL END),
  'scope','six-table-process-projections','allStatusesIncluded',true,
  'transactionReadOnlyVerified',g.transaction_ok,'writerBarrierEstablished',false,
  'wholeDatabaseCompatibilityVerified',false,'rolloutReady',false
@@ -338,7 +365,12 @@ def validate_projection_result(value: dict) -> dict:
         "maxProjectedBytes": MAX_TOTAL_BYTES,
         "maxOutputBytes": MAX_OUTPUT_BYTES,
     }
-    require(type(limits) is dict and set(limits) == set(expected_limits) | {"serializedUpperBound"})
+    observed_limits = {
+        "serializedUpperBound", "storageUpperBound", "storageMaxRowBytes",
+        "storageOversizedRows", "storageTotalExceeded", "serializedMaxRowBytes",
+        "serializedOversizedRows", "serializedTotalExceeded",
+    }
+    require(type(limits) is dict and set(limits) == set(expected_limits) | observed_limits)
     require(
         all(
             type(limits[key]) is int and limits[key] == item
@@ -349,6 +381,14 @@ def validate_projection_result(value: dict) -> dict:
         type(limits["serializedUpperBound"]) is int
         and 4096 <= limits["serializedUpperBound"] <= MAX_TOTAL_BYTES
     )
+    require(type(limits["storageUpperBound"]) is int
+            and 4096 <= limits["storageUpperBound"] <= MAX_TOTAL_BYTES)
+    for stage in ("storage", "serialized"):
+        require(type(limits[stage + "MaxRowBytes"]) is int
+                and 0 <= limits[stage + "MaxRowBytes"] <= MAX_ROW_BYTES)
+        require(type(limits[stage + "OversizedRows"]) is int
+                and limits[stage + "OversizedRows"] == 0)
+        require(limits[stage + "TotalExceeded"] is False)
     snap, enumeration = value["snapshot"], value["enumeration"]
     require(
         type(snap) is dict
