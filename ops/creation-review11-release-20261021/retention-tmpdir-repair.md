@@ -13,7 +13,7 @@
 
 `prepare-retention-tmpdir-repair.py` 从已提交且摘要固定的第10轮公开封装读取代码，校验外层脚本及全部内部文件摘要；仅变更该表达式及相应封装摘要、修复来源提交。输出候选 `maintenance.py` 和公开 `repair-manifest.json`。候选只用于维护入口，不覆盖已发布公开运行目录中的common或旧 `run.py`。
 
-检查点 `codex/checkpoint-retention-tmpdir-20261021` 指向 `ef9462de5f0c2ef0fb96efc13b83dfaa1ecfcdc7`。本轮仅完成本地准备，`installed=false`、`rolloutReady=false`。
+检查点 `codex/checkpoint-retention-tmpdir-20261021` 指向 `ef9462de5f0c2ef0fb96efc13b83dfaa1ecfcdc7`。候选准备阶段为`installed=false`；随后收到的用户安装回执见本文末，`rolloutReady=false`仍保留。
 
 ## 本地验证
 
@@ -31,7 +31,7 @@
 
 用户新截图记录于 `observed-retention-filesystem.json`：固定原维护脚本摘要匹配、`matchesOriginal=true`、`runReadOnly=true`、`privateReadOnly=false`。这证实同等关键隔离条件与离线复现相符；不是历史errno追溯或清理恢复验收。临时诊断未执行维护。
 
-## 安装工具及恢复范围（服务器尚未执行）
+## 安装工具及恢复范围
 
 `install-retention-tmpdir-repair.py` 在固定主机、root、原PRIVATE 0700约束下，共用已有root/0600/单链接/空文件维护锁，以非阻塞独占flock持有。两次替换前观测要求清理服务inactive或failed、MainPID=0，service/timer字节固定、无dropin/待reload，timer仍active/enabled。它只调用 `systemctl show`，不停止或启动timer，不重启应用服务、不触发清理。
 
@@ -43,10 +43,36 @@
 
 原维护入口在取锁前已有读取阶段。自然timer若恰好在安装短窗口内启动，可能因锁忙或入口自检而跳过/拒绝当次维护；安装器不保证当次定时成功，也不为消除此窗口停启timer（Persistent可能立即补跑清理）。后续以自然定时结果验收；如需要主动验收，须明确会按已有30/90天规则删除过期数据。
 
-`restore`操作只在同样门禁下用固定旧摘要备份恢复维护文件，保留安装收据和备份；不会恢复已被正常定时清理删除的数据库行，也不回滚应用或数据库。安装/恢复命令均由用户执行。当前没有安装成功回执，`rolloutReady=false`。
+`restore`操作只在同样门禁下用固定旧摘要备份恢复维护文件，保留安装收据和备份；不会恢复已被正常定时清理删除的数据库行，也不回滚应用或数据库。安装/恢复命令均由用户执行。安装回执已在下文补记；运行验收仍未完成，`rolloutReady=false`。
 
 ## 安装器离线验证
 
 独立审查及根代理复验：新增23项测试全部通过，无skip；安装器及测试Ruff `E,F,I,UP,B` /100列通过。覆盖真实转换与候选逐字节一致、真实flock、原子替换/备份0400单链接、安装/重复/恢复、prepared/installed/restored收据JSON、错误主机/锁忙/任务运行/摘要变化/符号链接/硬链接/所有权/权限/atime变化等边界。
 
 测试仅使用固定公开父归档及候选、`/tmp`内合成目录和systemctl-show合成响应；缓存Linux镜像禁网/拉取、根目录只读，`/tmp`临时0700。测试没有使用真实systemd、数据库或运行维护入口。没有服务器安装证据。
+
+## 用户安装回执已收到，运行验收待执行
+
+`observed-retention-install.json`保存用户截图：`phase=installed`，新摘要为固定候选`c13bd118a90cdd809a5b602c22899931608e474d454fe6776004237b5185b8c2`，原0400备份名称匹配，公开回执名为`.retention-tmpdir-4_k7xlmo`。这是用户执行后的截图证据；我们没有连接服务器或独立读取远端文件。`cleanupTriggered=false`，不等于成功清理或服务恢复。
+
+下一步由用户选择执行现存retention service一次实际验收。明确影响：事务内删除创建时间严格早于数据库当前时间30天的推荐会话，并级联删除对应推荐条目；删除观看时间严格早于90天的观看历史（所有用户，商品/作品均含）。两项计数分别是会话数和历史行数，不含级联条目；0/0也可以成功。沿用已有SQL和保留期，不另建数据清理策略。
+
+验收工具不持有维护锁再启动服务，避免自造busy跳过；只一次`systemctl start`，不reset-failed、restart、重载unit或启停timer。用单调时钟边界、新执行开始时间及主进程PID关联当前boot的限定journal，只展示白名单状态/错误码/计数。来源提交、30/90天、Result/退出状态和唯一完整本次日志均匹配才可验收；busy虽退出0也不通过。
+
+失败或超时的数据库结果一律未确认：COMMIT后仍有结果及运行绑定核验，不能断言未删除，也不能自动重试。恢复旧维护文件不能撤销已经提交的清理。`rolloutReady=false`仍保留到第11轮完整发布准入完成。
+
+验收准备检查点`codex/checkpoint-retention-acceptance-20261021`指向`94a1c47ee2f9cfb0d0362ce0c27b360fe05952f9`。
+
+实现核对参考：[systemd oneshot](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html)、[systemctl start与等待语义](https://www.freedesktop.org/software/systemd/man/256/systemctl.html)、[服务执行时间/PID/退出码属性](https://www.freedesktop.org/software/systemd/man/249/org.freedesktop.systemd1.html)。固定unit是无RemainAfterExit的oneshot，完成后inactive/dead可以正常；等待客户端超时不代表systemd任务或数据库事务已经停止。
+
+## 第11轮父基线接续边界
+
+只读审计确认现有`prepare-readiness.py`/`host-probe.py`未固定维护脚本摘要或维护控制器，`maintenanceScriptContentVerified=false`；现有`lastPrune.status=observed`未核对修复控制器和30/90天，不能取代本次运行验收。新维护入口用当前自身字节设置RETENTION.ENTRY，历史complete_record不含controllerCommit，因此修复与原发布完成记录兼容。
+
+本次验收返回后，下一批须从固定候选产物增加独立维护基线（路径、0400、127444字节、c13bd118…、39b09227…），并将实际运行验收接入发布门禁；保留全部原镜像/unit/runtime/web摘要及历史发布控制器。第11轮接管和回退必须保留修复后的第10轮维护脚本，不能误覆盖成旧有/run缺陷版本。修复准备器旧SHA及安装器OLD/NEW边界仍保留，不能改写历史输入证据。
+
+## 验收器本地验证
+
+验收器与测试独立审查通过；21项离线测试全过，无skip，Ruff `E,F,I,UP,B` /100列通过。覆盖一次启动、当前boot/本次进程与单调时间、0/0合法、忙跳过/超时/旧日志/错控制器/错误保留期/非法计数/文件权限与摘要变化/前后timer漂移/任意文本不外泄。所有subprocess均由严格替身截获，文件在缓存Linux容器的临时合成目录中；没有运行真实systemctl、维护入口或数据库。
+
+导出的明文命令会从这份已提交工具生成并核对AST与语法，不在本机执行；实际清理必须由用户在固定服务器执行，当前仍没有清理完成回执。

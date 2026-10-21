@@ -1,0 +1,37 @@
+{
+  "format": "ido-review11-observed-retention-install-v1",
+  "evidence": {
+    "source": "user-executed installation receipt shown in a user-supplied terminal screenshot; manually transcribed and visually checked",
+    "screenshotFile": "codex-clipboard-4f26eda8-6ac7-48df-84bf-95f42b71d4a4.png",
+    "screenshotSha256": "b3321b5284b40be787ae50bee9c9bd0c0fe6aa2685426418dcfb82339651deb6",
+    "hostPrompt": "ido-staging-app-01",
+    "observationTimeAvailable": false,
+    "assistantRemoteExecution": false,
+    "privateFilesRead": false,
+    "remoteFilesystemIndependentlyVerified": false
+  },
+  "action": "install",
+  "beforeSha256": "f7f11637eac493efae0b4ce069423479252d707a3f3df7fa07f263cae6deac4b",
+  "afterSha256": "c13bd118a90cdd809a5b602c22899931608e474d454fe6776004237b5185b8c2",
+  "backup": "maintenance.before-tmpdir-repair-20261021.py",
+  "sourceCommit": "39b09227d344c52cfb43e08d7da7980337dfce3c",
+  "phase": "installed",
+  "cleanupTriggered": false,
+  "rolloutReady": false,
+  "receiptFile": ".retention-tmpdir-4_k7xlmo",
+  "receiptFilenameTranscription": "The character after x is lowercase Latin l (U+006C), not digit 1.",
+  "observationLimits": {
+    "installedReceiptObserved": true,
+    "successfulCleanupVerified": false,
+    "retentionServiceRecoveryVerified": false,
+    "round11DeploymentVerified": false,
+    "backupContentsIndependentlyVerified": false,
+    "scope": "The screenshot reports installation of the retention temporary-directory repair only; it is not a successful maintenance-run or release-acceptance receipt."
+  },
+  "notVerified": [
+    "Execution of the repaired maintenance script and successful recommendation/history pruning",
+    "Recovery or acceptance of the retention service and timer",
+    "Database row changes or the historical cleanup outcome",
+    "Any round-11 image build, deployment, switch, or rollback"
+  ]
+}
