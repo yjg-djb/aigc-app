@@ -1,0 +1,24 @@
+{
+  "format": "ido-review11-database-v2-delivery-validation",
+  "status": "passed",
+  "toolCommit": "73a0c1212fc81812a5a0dcf4032a7886d3f3dd90",
+  "repeatExportsByteIdentical": true,
+  "comparedFiles": [
+    "01只读核对数据库.txt",
+    "creation-review11-database-observation-v2.py",
+    "database-observation-handoff.json"
+  ],
+  "sealedInputsValidated": true,
+  "queryUnchangedFromV1": true,
+  "query": {
+    "bytes": 9143,
+    "sha256": "09396ee1a6e9e1e6e192dfadeed010c42305759ccef5a5d33a8cf46ad66fedeb"
+  },
+  "wrapperPythonAstParsed": true,
+  "exporterTests": 10,
+  "collectorTestsReport": "local-database-observation-v2-validation.json",
+  "serverExecuted": false,
+  "rolloutReady": false,
+  "wrapperBashSyntaxChecked": true,
+  "bashCheckOnlyNoExecution": true
+}
