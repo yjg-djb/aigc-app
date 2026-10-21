@@ -21,6 +21,9 @@ TABLES = (
 ZONE_TABLES = frozenset(TABLES[:2])
 MAX_ROWS = 5000
 MAX_BYTES = 24 * 1024 * 1024
+# Transport keys share the already enforced SQL single-row byte boundary.
+# Domain field allowlists remain the responsibility of the unchanged projectors.
+MAX_KEY_BYTES = 1024 * 1024
 MAX_NODES = 200000
 MAX_DEPTH = 48
 MAX_VALUES = 20000
@@ -60,8 +63,12 @@ def copy_json(value):
             require(len(current) + len(stack) + count <= MAX_NODES, "INPUT_LIMIT")
             if kind is dict:
                 require(all(type(key) is str for key in current), "NON_JSON")
-                require(all(len(key) <= 256 for key in current), "INPUT_LIMIT")
-                scalar_bytes += sum(text_bytes(key) + 4 for key in current)
+                require(all(len(key) <= MAX_KEY_BYTES for key in current), "INPUT_LIMIT")
+                for key in current:
+                    key_bytes = text_bytes(key)
+                    require(key_bytes <= MAX_KEY_BYTES, "INPUT_LIMIT")
+                    scalar_bytes += key_bytes + 4
+                    require(scalar_bytes <= MAX_BYTES, "INPUT_LIMIT")
                 stack.extend((child, depth + 1) for child in current.values())
             else:
                 stack.extend((child, depth + 1) for child in current)

@@ -21,8 +21,9 @@ COMPONENT_ROOT = Path("/proof/process-components")
 FIXTURE_ROOT = Path("/proof/composition-fixtures")
 # The three unchanged projectors/classifier retain their original commit and pins.
 LEGACY_COMPONENT_COMMIT = "85e36d1808d62fa237be3b9f0789edabe7748bf1"
-# The aggregator has only its byte budget revised. Its exact source is sealed by
-# the new exporter tool commit and independently authenticated by its pin below.
+# The aggregator uses the SQL row byte bound for transport keys; business
+# projectors/classifiers are unchanged. Exact source is sealed by the exporter
+# tool commit and independently authenticated by its pin below.
 AGGREGATE_PARENT_COMMIT = LEGACY_COMPONENT_COMMIT
 OLD = "72f56d825eb9724bd47c2dcf6f92e37c156c98a2"
 NEW = "631f201c90eafcd9560931a756e0b5f4a7f4556c"
@@ -37,8 +38,8 @@ COMPONENT_PINS = {
         "5f1dd927b13afa290b03988eb51e8332cda3467916fed0927f234e87f0f8ad1a",
     ),
     "compatibility-process-scan.py": (
-        8200,
-        "3f5a557be430ecdf1da1e13e8635e62af91bef2c9e0b7f5532d6563ec12f0625",
+        8592,
+        "f677588f9dc2df676b22d24df7e7d9739d48b7dbca4c8e2f0f91d3dc34e6aee8",
     ),
     "rollback-composition-compatibility.py": (
         4164,

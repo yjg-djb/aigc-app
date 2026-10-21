@@ -1,0 +1,50 @@
+{
+  "status": "passed",
+  "testsRun": 9,
+  "failures": 0,
+  "errors": 0,
+  "checkedAtUtc": "2026-10-21T11:41:19.2448004Z",
+  "sourcePins": {
+    "compatibility-process-scan.py": {
+      "bytes": 8592,
+      "sha256": "f677588f9dc2df676b22d24df7e7d9739d48b7dbca4c8e2f0f91d3dc34e6aee8"
+    },
+    "process-scan-worker.py": {
+      "bytes": 13569,
+      "sha256": "70ce74372b92c8dbc0ec92ea33e4db28e330fc2eab8ce92a42ee112126e2003e"
+    },
+    "test_key_compatibility.py": {
+      "bytes": 8748,
+      "sha256": "9f96018510f165b926add76b8c7ca2caa929d97dc05a79a22cfae44e46c0b278"
+    },
+    "check-key-containers.py": {
+      "bytes": 6296,
+      "sha256": "08f22d5d6fad08dfd4bdb4b71c175fffd288a3e3ef1a235ce2d0652b501b0d53"
+    }
+  },
+  "originalAggregateSha256": "3f5a557be430ecdf1da1e13e8635e62af91bef2c9e0b7f5532d6563ec12f0625",
+  "localPythonImage": "sha256:6ab976fc578362a3ef82eb2001dfc734687986f9ba58c180b35860b01cfa2b7c",
+  "memoryLimitMiB": 384,
+  "scope": [
+    "fixed sealed-v2 original aggregate refuses the same 390-character metadata key",
+    "new aggregate retains every full key and value and whole-snapshot digest",
+    "actual pinned old/new Python contracts classify two old-process metadata rows compatible, one new-process row incompatible and one extra composition field unknown",
+    "ASCII exact one-MiB key accepted and one byte over refused",
+    "multibyte key checked by UTF-8 bytes at exact one-MiB boundary",
+    "cumulative key budget refuses before full JSON encoding",
+    "escaped key still obeys final JSON byte budget",
+    "invalid Unicode and nonstring keys refuse and all other aggregate limits unchanged"
+  ],
+  "runtimeCounts": {
+    "rows": 4,
+    "compatible": 2,
+    "incompatible": 1,
+    "unknown": 1
+  },
+  "productionHostAndImagesTested": false,
+  "serverAccessed": false,
+  "databaseAccessed": false,
+  "imagePulls": 0,
+  "network": "none",
+  "rolloutReady": false
+}

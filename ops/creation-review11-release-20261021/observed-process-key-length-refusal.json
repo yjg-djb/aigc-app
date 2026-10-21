@@ -1,0 +1,40 @@
+{
+  "evidence": "user screenshot codex-clipboard-06e4acde-72f0-48ff-ac5f-d92117d1f36b.png",
+  "serverTimestamp": null,
+  "status": "CLASSIFIER_DIAGNOSTIC",
+  "code": "REVIEW11_DATABASE_PROCESS_CLASSIFIER_FAILED",
+  "phase": "initial-validation",
+  "classifierEntered": true,
+  "classificationReturned": false,
+  "completedModes": [],
+  "createCommandsSucceeded": 0,
+  "workerStartAttempts": 0,
+  "removeCommandsSucceeded": 0,
+  "transportCode": "REVIEW11_PROCESS_TRANSPORT_INPUT_LIMIT_OR_SHAPE",
+  "inputFailure": {
+    "check": "KEY_LENGTH",
+    "code": "REVIEW11_PROCESS_SCAN_INPUT_LIMIT",
+    "sourceLine": 63,
+    "counts": {
+      "currentContainerItems": 9,
+      "depth": 10,
+      "maxKeyCharacters": 390,
+      "pendingNodes": 36,
+      "scalarByteEstimate": 8416963,
+      "visitedNodes": 102042
+    },
+    "limits": {
+      "bytes": 25165824,
+      "depth": 48,
+      "nodes": 200000
+    },
+    "rawValuesEmitted": false
+  },
+  "databaseWrites": 0,
+  "servicesChanged": false,
+  "rawDatabaseRowsEmitted": false,
+  "rolloutReady": false,
+  "entryReturnCode": 1,
+  "actualLongKeyPathOrValueKnown": false,
+  "scope": "The observed first failing guard was generic key length, not the numeric estimate guard."
+}

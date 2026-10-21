@@ -1,0 +1,49 @@
+{
+  "status": "passed",
+  "actualContainerBootstraps": 3,
+  "oldSourceRefusedBeforeAnyWorker": true,
+  "keyCharacters": 390,
+  "keyUtf8Bytes": 1170,
+  "counts": {
+    "rows": 6,
+    "compatible": 3,
+    "incompatible": 2,
+    "unknown": 1
+  },
+  "fullSnapshotAndDigestPreserved": true,
+  "extraCompositionKeyRemainsUnknown": true,
+  "temporaryContainersRemovedAndAbsenceConfirmed": true,
+  "pythonImage": "sha256:6ab976fc578362a3ef82eb2001dfc734687986f9ba58c180b35860b01cfa2b7c",
+  "nodeImage": "sha256:a9f5f7c91a432850b2a8a7797adf5eadb6c733ceed61167806cee7ea7fbc29df",
+  "memoryLimitMiB": 384,
+  "sourcePins": {
+    "compatibility-process-scan.py": {
+      "bytes": 8592,
+      "sha256": "f677588f9dc2df676b22d24df7e7d9739d48b7dbca4c8e2f0f91d3dc34e6aee8"
+    },
+    "process-scan-worker.py": {
+      "bytes": 13569,
+      "sha256": "70ce74372b92c8dbc0ec92ea33e4db28e330fc2eab8ce92a42ee112126e2003e"
+    },
+    "process-worker-transport.py": {
+      "bytes": 18585,
+      "sha256": "435aac118ba3682bd3a6ccfaab9247c4869aa71d4574fa3fe3350efee321fe9f"
+    },
+    "test_key_compatibility.py": {
+      "bytes": 8748,
+      "sha256": "9f96018510f165b926add76b8c7ca2caa929d97dc05a79a22cfae44e46c0b278"
+    },
+    "check-key-containers.py": {
+      "bytes": 6296,
+      "sha256": "08f22d5d6fad08dfd4bdb4b71c175fffd288a3e3ef1a235ce2d0652b501b0d53"
+    }
+  },
+  "fixedPublicSourceFixtureReadOnly": true,
+  "localDockerTransportAdapter": true,
+  "productionHostAndImagesTested": false,
+  "serverAccessed": false,
+  "databaseAccessed": false,
+  "imagePulls": 0,
+  "network": "none",
+  "rolloutReady": false
+}

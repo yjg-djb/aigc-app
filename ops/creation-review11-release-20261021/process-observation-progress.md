@@ -87,3 +87,14 @@ v2 保留完整记录、全部状态及 input/prompt 原文比较；总投影预
 新增04命令复用已上传14004字节诊断，仍由其校验v2和运行原流程。只在固定SHA的聚合器copy_json原函数异常路径，用原函数code identity提取失败行和固定数字统计，输出inputFailure（固定检查名、允许错误码、访问节点/深度/估算字节等）。不输出异常原文、当前记录、stack、键名、值或原始traceback；原异常继续raise。成功路径仍返回原结果，不改任何限额、不增加SQL和容器、不改变清理。信息针对本次原始检查，不能保证与前次现场完全相同；未返回inputFailure不表示兼容通过。
 
 具体修复应由真实inputFailure决定：若只是整数估算，准备精确标量计费并保留最终UTF8大小、节点深度和位数限制；若是其他限制，按实际数据范围处理，不能继续盲目扩容。当前兼容性与正式发布仍未完成。
+
+
+## 已定位390字符键名，修正通用传输键约束并交付v3
+
+用户截图06e4acde-72f0-48ff-ac5f-d92117d1f36b明确inputFailure=KEY_LENGTH、sourceLine=63、maxKeyCharacters=390。原聚合器限制256字符；当时depth10/48、visitedNodes102042/200000、scalarByteEstimate8416963/25165824。此次首个失败原因已确定为键长度，不能继续归因为整数估算；实际键的路径和值仍未知，不能声称它是某个URL或metadata条目。仍无worker启动、数据写入或服务变更。
+
+固定父版本72f56d8及候选631f201的app/agents/context.py把input/intermediate_results/metadata声明为dict[str,JsonValue]，没有256字符键限制；runtime投影对中间结果、metadata和result仅要求dict，真正业务根字段仍有严格白名单。因此通用JSON搬运不能用256字符键限替代业务字段验证。
+
+修复仅聚合器copy_json的键预算：MAX_KEY_BYTES=1MiB，继承原SQL单行MAX_ROW_BYTES=1MiB；先检查字符长度避免过量编码，再检查UTF8字节数，逐个计入原24MiB累计预算，并保留最终完整JSON字节上限、20万节点、48层、整数位数和业务projector/schema限制。没有重命名/截断/删除任何键或值，没有把不兼容/unknown改为通过；不是依390选择一个临时512阈值。下游zone限制及composition业务白名单不变。
+
+process-scan-worker固定聚合器哈希同步更新；prepare-process-observation导出新文件v3，保留旧v2原件。新包来自本次工具提交，父/新业务版本和固定源范围不变。测试证据见local-key-compatibility-validation.json、local-key-container-validation.json、local-key-package-validation.json，包含合法长键、UTF8/总预算、真正不兼容工艺、非法业务字段unknown及实际隔离Python/Node容器检查。真实服务器兼容结果仍须用户执行新包后确认，不能据本地fixture宣称上线通过。
