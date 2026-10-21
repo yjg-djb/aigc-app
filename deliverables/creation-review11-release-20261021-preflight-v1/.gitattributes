@@ -1,0 +1,2 @@
+# Preserve sealed payload bytes and SHA-256 values on checkout.
+* -text
