@@ -1,0 +1,27 @@
+{
+  "format": "ido-review11-engine-parent-diagnostic-delivery-v1",
+  "toolCommit": "25e1fda2df66a570c19a6cf7818defd5b35acbdf",
+  "source": {
+    "path": "ops/creation-review11-release-20261021/diagnose-engine-parent.py",
+    "bytes": 4034,
+    "sha256": "f96aaeb3d0996c6ccafa8dbd70e93c02ad690842764a63fe4ddff3c97227ee41"
+  },
+  "command": {
+    "filename": "01定位引擎父镜像差异.txt",
+    "bytes": 4118,
+    "sha256": "e746df3f5e047c977dd5f1dc64caa2bdf0882ac42443a0cb1f11a37544d8ffa3"
+  },
+  "usesExistingJob": "/var/tmp/ido-creation-review11-images-10533ffc414d",
+  "parentImage": "sha256:efc51913a7ef432cbbd7a867d324188237f67cbdd72c58b740b0a08384e67d49",
+  "newUploadsRequired": false,
+  "pythonSyntaxPassed": true,
+  "bashSyntaxPassed": true,
+  "bashCommandExecuted": false,
+  "expectedTemporaryDiagnosticContainers": 1,
+  "buildsTriggered": 0,
+  "servicesChanged": false,
+  "databaseWrites": 0,
+  "paidCalls": 0,
+  "assistantRemoteExecution": false,
+  "rolloutReady": false
+}
