@@ -98,6 +98,13 @@
 - 检查点 `codex/checkpoint-retention-tmpdir-20261021` 指向 `ef9462de5f0c2ef0fb96efc13b83dfaa1ecfcdc7`。详见 [修复准备说明](../../ops/creation-review11-release-20261021/retention-tmpdir-repair.md)。本轮未连接服务器，候选未安装，`rolloutReady=false`。
 - 当前交给用户执行 [文件摘要与隔离环境确认](../../deliverables/creation-review11-release-20261021-diagnostics-v1/02确认维护文件和文件系统限制.txt)：创建并回收一次性systemd诊断unit，只读摘要及挂载标志，不执行维护或触发清理。预期 `matchesOriginal=true`、`runReadOnly=true`、`privateReadOnly=false`；若不符先解释差异。该结果不能代替清理恢复验收。
 
+## 定时清理修复：线上文件与隔离条件已核对
+
+- 用户返回第二份诊断截图：原维护脚本SHA匹配、`matchesOriginal=true`、`runReadOnly=true`、`privateReadOnly=false`；已保存 `observed-retention-filesystem.json`。仅是隔离环境与当前文件证据，未执行维护、未验收修复。
+- 安装准备前检查点 `codex/checkpoint-retention-install-20261021` 指向 `2695451d2af2965172b71cd4a7e2bb2618632dc0`。沿用候选来源 `39b09227d344c52cfb43e08d7da7980337dfce3c` 和候选SHA `c13bd118a90cdd809a5b602c22899931608e474d454fe6776004237b5185b8c2`；独立Linux Python3.12.14/zlib1.2.13内存重算一致。
+- 已准备固定主机/权限/单链接/现有flock/原unit状态门禁下的安装与恢复工具：保留原0400备份、先记录prepared、原子替换后核对并记录installed，其他清理规则与文件保持。服务器尚未执行，不能将本地测试或候选导出称作安装成功。
+- 命令不停止/启动timer、不reset-failed、不执行维护。自然timer若在短窗口启动，可能锁忙或自检拒绝；不为消除这项可用性边界启停timer并意外触发Persistent补跑。恢复仅恢复维护脚本，不能恢复已被正常清理删除的数据。
+
 ## 后续顺序
 
 | 顺序 | 下一批工作 | 完成标准或前置条件 |

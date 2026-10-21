@@ -27,14 +27,26 @@
 
 已执行真实Git输入导出及第二次相同输出核验，独立解封确认其余22份内部文件逐字节保持，外层及全部内部Python编译通过；没有执行候选代码。这些仅是本地产物证据。
 
-## 当前下一步
+## 线上诊断已收到
 
-用户在服务器执行 [文件摘要及隔离环境诊断](../../deliverables/creation-review11-release-20261021-diagnostics-v1/02确认维护文件和文件系统限制.txt)。该命令创建并回收一次性systemd诊断unit，使用与清理服务相同的关键文件系统保护；只读取原维护文件摘要及 `/run`、私有目录的只读标志，不运行维护脚本、不创建临时配置、不调用Docker或数据库。会有临时unit元数据，因此不称整个宿主完全只读。
+用户新截图记录于 `observed-retention-filesystem.json`：固定原维护脚本摘要匹配、`matchesOriginal=true`、`runReadOnly=true`、`privateReadOnly=false`。这证实同等关键隔离条件与离线复现相符；不是历史errno追溯或清理恢复验收。临时诊断未执行维护。
 
-待核对的结果：`matchesOriginal=true`、`runReadOnly=true`、`privateReadOnly=false`。这证明当前文件和同等隔离条件与离线复现相符；不是历史errno的追溯记录，也不是清理恢复验收。若不符，应先解释差异。
+## 安装工具及恢复范围（服务器尚未执行）
 
-## 安装和恢复前置条件（尚未执行）
+`install-retention-tmpdir-repair.py` 在固定主机、root、原PRIVATE 0700约束下，共用已有root/0600/单链接/空文件维护锁，以非阻塞独占flock持有。两次替换前观测要求清理服务inactive或failed、MainPID=0，service/timer字节固定、无dropin/待reload，timer仍active/enabled。它只调用 `systemctl show`，不停止或启动timer，不重启应用服务、不触发清理。
 
-收到上述结果后才准备可审查的安装操作：固定新旧文件摘要；复核root所有权、权限、单链接与无符号链接路径；持有现有维护锁并核验服务没有运行；保留原脚本和修复记录，再原子替换固定maintenance.py。不得只改内部源码而忽略封装摘要，也不得先执行候选文件来绕开固定入口自检。
+安装仅接受原脚本或已验证候选摘要。在内存由固定原脚本重新封装，一定要得到相同候选SHA才可写入；gzip或zlib差异导致摘要不符时直接拒绝，不按“内容等价”放行。Python 3.12.14 / zlib 1.2.13缓存Linux镜像已独立验证与候选完全相同。
 
-替换脚本本身不应触发清理。任何主动清理验收需要明确说明会按既有30/90天规则删除过期记录，并由用户执行。不能用重跑prune获取堆栈或用reset-failed掩盖错误。恢复仅针对已验证的维护脚本，保留证据和业务数据，不自动回滚数据库或运行服务。
+原脚本备份为同目录 `maintenance.before-tmpdir-repair-20261021.py`（root、0400、单链接），不同已有备份拒绝覆盖。候选经fsync后同目录原子替换，复读核对；生成0400公开操作收据，先记prepared，替换核验后记installed。故障中断可能保留prepared收据或已经完成替换，不能以命令非零推定目标未变；应先核对固定新旧摘要。重复执行按固定内容核验，不覆盖异物。
+
+只读审查修正了读取后atime正常变化引发误拒绝的问题，并保留mode/uid/gid/nlink/size/mtime_ns/ctime_ns及inode校验。锁通过NOFOLLOW描述符持有，不替换锁、progress、complete、runtime、unit或清理SQL。
+
+原维护入口在取锁前已有读取阶段。自然timer若恰好在安装短窗口内启动，可能因锁忙或入口自检而跳过/拒绝当次维护；安装器不保证当次定时成功，也不为消除此窗口停启timer（Persistent可能立即补跑清理）。后续以自然定时结果验收；如需要主动验收，须明确会按已有30/90天规则删除过期数据。
+
+`restore`操作只在同样门禁下用固定旧摘要备份恢复维护文件，保留安装收据和备份；不会恢复已被正常定时清理删除的数据库行，也不回滚应用或数据库。安装/恢复命令均由用户执行。当前没有安装成功回执，`rolloutReady=false`。
+
+## 安装器离线验证
+
+独立审查及根代理复验：新增23项测试全部通过，无skip；安装器及测试Ruff `E,F,I,UP,B` /100列通过。覆盖真实转换与候选逐字节一致、真实flock、原子替换/备份0400单链接、安装/重复/恢复、prepared/installed/restored收据JSON、错误主机/锁忙/任务运行/摘要变化/符号链接/硬链接/所有权/权限/atime变化等边界。
+
+测试仅使用固定公开父归档及候选、`/tmp`内合成目录和systemctl-show合成响应；缓存Linux镜像禁网/拉取、根目录只读，`/tmp`临时0700。测试没有使用真实systemd、数据库或运行维护入口。没有服务器安装证据。

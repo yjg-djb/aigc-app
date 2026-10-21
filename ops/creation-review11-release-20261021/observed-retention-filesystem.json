@@ -1,0 +1,64 @@
+{
+  "format": "ido-review11-observed-retention-filesystem-v1",
+  "evidence": {
+    "source": "user-supplied terminal screenshot; manually transcribed and visually checked",
+    "screenshotFile": "codex-clipboard-46d5c253-3424-4b6c-b38c-1783fd952042.png",
+    "screenshotSha256": "c6d8021751e7d49bd139b5e0e414e3bee841fc163e8d88a159133f4187b6f5d8",
+    "hostPrompt": "ido-staging-app-01",
+    "observationTimeAvailable": false,
+    "assistantRemoteExecution": false
+  },
+  "scope": "temporary-filesystem-diagnostic",
+  "maintenanceSha256": "f7f11637eac493efae0b4ce069423479252d707a3f3df7fa07f263cae6deac4b",
+  "matchesOriginal": true,
+  "runReadOnly": true,
+  "privateReadOnly": false,
+  "maintenanceExecuted": false,
+  "cleanupTriggered": false,
+  "rolloutReady": false,
+  "diagnosticUnit": {
+    "kind": "transient systemd-run unit",
+    "commandFlags": [
+      "--quiet",
+      "--wait",
+      "--pipe",
+      "--collect"
+    ],
+    "properties": {
+      "Type": "oneshot",
+      "User": "root",
+      "UMask": "0077",
+      "Restart": "no",
+      "NoNewPrivileges": true,
+      "ProtectSystem": "strict",
+      "ReadWritePaths": [
+        "/var/lib/ido-ai-deployment-34bcd68236c945dcaa6c181b1d505867"
+      ],
+      "TimeoutStartSec": 30
+    },
+    "equivalenceScope": "The temporary diagnostic uses the retention unit key user and filesystem isolation settings; it does not establish identity of every unit property or rerun the historical invocation."
+  },
+  "observedMethod": {
+    "maintenanceFile": "/var/lib/ido-ai-deployment-34bcd68236c945dcaa6c181b1d505867/creation-review10-switch-20261020-v1/maintenance.py",
+    "maintenanceReadOnlyHash": true,
+    "filesystemFlagCheck": "os.statvfs(path).f_flag & os.ST_RDONLY",
+    "pathsChecked": [
+      "/run",
+      "/var/lib/ido-ai-deployment-34bcd68236c945dcaa6c181b1d505867"
+    ],
+    "filesystemWriteProbePerformed": false
+  },
+  "interpretation": {
+    "confirmed": "Within this transient diagnostic unit, /run reports a read-only filesystem and the deployment private directory does not; the maintenance script hash matches the original value checked by the diagnostic.",
+    "historicalCause": "This supports the candidate explanation that a /run temporary-directory write can conflict with ProtectSystem=strict, but the historical OSError errno, failing call and path were not observed.",
+    "privateDirectoryBoundary": "privateReadOnly=false reports the mount flag only; no actual file write was attempted.",
+    "repairAccepted": false
+  },
+  "notVerified": [
+    "The historical retention failure exact errno, traceback or failing filesystem operation",
+    "Whether the historical retention attempt pruned or otherwise changed any database rows",
+    "Execution of the maintenance script, successful pruning, or recovery of the failed retention service",
+    "A repaired retention unit or its acceptance",
+    "Any round-11 build, deployment, switch, or rollback"
+  ]
+}
