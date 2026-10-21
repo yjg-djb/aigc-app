@@ -1,0 +1,212 @@
+{
+  "format": "ido-review11-local-compatibility-zone-paths-validation-v1",
+  "status": "offline-component-validation-passed",
+  "sourceCommit": "631f201c90eafcd9560931a756e0b5f4a7f4556c",
+  "oldApiCommit": "185e140a586dbfd07561ea8b4ee8efc74b1aa9fb",
+  "scope": [
+    "product_templates.manufacturing_rules.design_zones",
+    "ai_designer_turns.input.manufacturing.designZones"
+  ],
+  "api": "project_zones(table: str, row: dict) -> {status: present|absent|unknown, reason: fixed code, zones?: list}",
+  "files": [
+    {
+      "path": "ops/creation-review11-release-20261021/compatibility-zone-paths.py",
+      "bytes": 9347,
+      "sha256": "8e76a960b894e6d1af94cdf9752b5ab5ecd909e1fe0c54661f9ebde90b71275f",
+      "lines": 241
+    },
+    {
+      "path": "ops/creation-review11-release-20261021/test_compatibility_zone_paths.py",
+      "bytes": 16588,
+      "sha256": "4557516678a9e13bcd068f42cd65f82a21074200628fb37c1b883dbf8b9dfaeb",
+      "lines": 364
+    }
+  ],
+  "sourcePins": [
+    {
+      "commit": "631f201c90eafcd9560931a756e0b5f4a7f4556c",
+      "path": "server/context/manufacturing-constraints.ts",
+      "bytes": 12590,
+      "sha256": "45303cd174762ecb2df2d83fb2be7f9487b53196d26caf6f58fc05e0edf5cc47",
+      "use": "executed-pure-module"
+    },
+    {
+      "commit": "631f201c90eafcd9560931a756e0b5f4a7f4556c",
+      "path": "server/context/design-zones.ts",
+      "bytes": 22648,
+      "sha256": "4cd0f8383f929ed7888a974a7953c6e7f9474ab41659768daeeb98c0e4c387b9",
+      "use": "executed-pure-module"
+    },
+    {
+      "commit": "631f201c90eafcd9560931a756e0b5f4a7f4556c",
+      "path": "server/context/design-styles.ts",
+      "bytes": 9581,
+      "sha256": "e330f0ec29df4515e1f0cc3e7017689ab22812e3ad349b5fcebf1413bfcb3fe1",
+      "use": "executed-pure-module"
+    },
+    {
+      "commit": "631f201c90eafcd9560931a756e0b5f4a7f4556c",
+      "path": "server/context/design-text.ts",
+      "bytes": 4363,
+      "sha256": "7615e4f75b6e4f970f0bc2865071e1f32e100d862a59ace3e309e02186c76ae3",
+      "use": "executed-pure-module"
+    },
+    {
+      "commit": "631f201c90eafcd9560931a756e0b5f4a7f4556c",
+      "path": "server/context/merchant-catalog.ts",
+      "bytes": 36195,
+      "sha256": "0035820ac9ea6b25f8757aa5df9618d7535eb41e67d6db2fa3fd8bffea64ade5",
+      "use": "read-only-source-contract"
+    },
+    {
+      "commit": "631f201c90eafcd9560931a756e0b5f4a7f4556c",
+      "path": "server/context/ai-guide.ts",
+      "bytes": 9233,
+      "sha256": "af3accc51900170f60ec095b3f8e9bcc491b799db1586128e43422e904f4cec7",
+      "use": "read-only-source-contract"
+    },
+    {
+      "commit": "631f201c90eafcd9560931a756e0b5f4a7f4556c",
+      "path": "server/storage/postgres/designer-session-repository.ts",
+      "bytes": 29758,
+      "sha256": "907b4622698f0bc8bd748b2f7cc96b2e0f3fa15382819408dff919c939c2698f",
+      "use": "read-only-source-contract"
+    },
+    {
+      "commit": "631f201c90eafcd9560931a756e0b5f4a7f4556c",
+      "path": "server/storage/postgres/designer-session-candidate.ts",
+      "bytes": 4160,
+      "sha256": "b42348f9e20c2d27ed2a1ec7597749f896576654ca3448d85715f280dd1a2aa3",
+      "use": "read-only-source-contract"
+    },
+    {
+      "commit": "631f201c90eafcd9560931a756e0b5f4a7f4556c",
+      "path": "server/storage/postgres/schema-migrations.ts",
+      "bytes": 333315,
+      "sha256": "959faf47223f8978c6c2bbdbae2969616690d89cf8163a75279bf08baa9e5219",
+      "use": "read-only-source-contract"
+    },
+    {
+      "commit": "185e140a586dbfd07561ea8b4ee8efc74b1aa9fb",
+      "path": "server/context/manufacturing-constraints.ts",
+      "bytes": 12590,
+      "sha256": "45303cd174762ecb2df2d83fb2be7f9487b53196d26caf6f58fc05e0edf5cc47",
+      "use": "executed-pure-module"
+    },
+    {
+      "commit": "185e140a586dbfd07561ea8b4ee8efc74b1aa9fb",
+      "path": "server/context/design-zones.ts",
+      "bytes": 20149,
+      "sha256": "ee1eee4dbccc6f8397ca40df28c2c85e299d65f4341383c82d64dd56da94c620",
+      "use": "executed-pure-module"
+    },
+    {
+      "commit": "185e140a586dbfd07561ea8b4ee8efc74b1aa9fb",
+      "path": "server/context/design-styles.ts",
+      "bytes": 8778,
+      "sha256": "59923c2d754bca3a8206f7c06909fbc3febf1ee8e6e1bc2b57b9976606aadd43",
+      "use": "executed-pure-module"
+    },
+    {
+      "commit": "185e140a586dbfd07561ea8b4ee8efc74b1aa9fb",
+      "path": "server/context/design-text.ts",
+      "bytes": 4363,
+      "sha256": "7615e4f75b6e4f970f0bc2865071e1f32e100d862a59ace3e309e02186c76ae3",
+      "use": "executed-pure-module"
+    },
+    {
+      "commit": "185e140a586dbfd07561ea8b4ee8efc74b1aa9fb",
+      "path": "server/context/merchant-catalog.ts",
+      "bytes": 36195,
+      "sha256": "0035820ac9ea6b25f8757aa5df9618d7535eb41e67d6db2fa3fd8bffea64ade5",
+      "use": "read-only-source-contract"
+    },
+    {
+      "commit": "185e140a586dbfd07561ea8b4ee8efc74b1aa9fb",
+      "path": "server/context/ai-guide.ts",
+      "bytes": 9233,
+      "sha256": "af3accc51900170f60ec095b3f8e9bcc491b799db1586128e43422e904f4cec7",
+      "use": "read-only-source-contract"
+    },
+    {
+      "commit": "185e140a586dbfd07561ea8b4ee8efc74b1aa9fb",
+      "path": "server/storage/postgres/designer-session-repository.ts",
+      "bytes": 29758,
+      "sha256": "907b4622698f0bc8bd748b2f7cc96b2e0f3fa15382819408dff919c939c2698f",
+      "use": "read-only-source-contract"
+    },
+    {
+      "commit": "185e140a586dbfd07561ea8b4ee8efc74b1aa9fb",
+      "path": "server/storage/postgres/designer-session-candidate.ts",
+      "bytes": 4160,
+      "sha256": "b42348f9e20c2d27ed2a1ec7597749f896576654ca3448d85715f280dd1a2aa3",
+      "use": "read-only-source-contract"
+    },
+    {
+      "commit": "185e140a586dbfd07561ea8b4ee8efc74b1aa9fb",
+      "path": "server/storage/postgres/schema-migrations.ts",
+      "bytes": 333315,
+      "sha256": "959faf47223f8978c6c2bbdbae2969616690d89cf8163a75279bf08baa9e5219",
+      "use": "read-only-source-contract"
+    }
+  ],
+  "validation": {
+    "testsPassed": 18,
+    "testsSkipped": 0,
+    "command": "& 'C:/Users/pp/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe' -B ops/creation-review11-release-20261021/test_compatibility_zone_paths.py -v",
+    "pythonVersion": "3.12.14",
+    "nodeVersion": "v24.19.0",
+    "ruffCheck": "passed: target py310; select E,F,I,UP,B; line length 100; cached ido-engine-test-tools:local; --pull=never --network none",
+    "ruffFormatCheck": "passed: 2 files already formatted",
+    "actualSourceFixture": {
+      "method": "git show fixed commit:path -> exclusive temporary public fixture directory; SHA check before cached Node native TS import; no parser substitutes",
+      "importedModulesPerCommit": 4,
+      "candidateParsedZones": 12,
+      "candidateRestoredZones": 12,
+      "oldApiRestoredZones": 7,
+      "newAreaProcessesDroppedByOldApi": 5,
+      "syntheticData": true,
+      "actualDatabaseRowsUsed": false,
+      "fixtureDirectoryRemoved": true
+    },
+    "coverage": [
+      "raw template copy retains all members and values; input/output objects independent",
+      "actual historical parsed shape converts by geometry then outer kind/option/processes/photo overwrite",
+      "actual product/store/platform guide without raw zones remains absent, including new process suggestion strings",
+      "source-backed none guide omission and exact none constraints",
+      "catalog default empty rules object and canonical rules without zones",
+      "malformed column/row/source/guide/rules/parsed zone produce unknown; no user values in non-present output",
+      "empty zone arrays present; non-arrays unknown; no silent filtering or 12-item truncation",
+      "unknown parsed outer fields stay unknown; raw unknown geometry/photo fields retained for downstream actual old classifier",
+      "13 entries preserved; >64 arrays, aggregate UTF-8 byte/node/depth limits fail closed",
+      "non-JSON, cyclic, nonfinite, unsafe-large numeric values rejected; no original mutation"
+    ]
+  },
+  "limits": {
+    "nodes": 8192,
+    "depth": 16,
+    "aggregateInputAndOutputBytesSeparately": 262144,
+    "singleStringCharacters": 32768,
+    "arrayItems": 256,
+    "objectMembers": 128,
+    "zoneItems": 64,
+    "numericAbsoluteMaximum": 9007199254740991,
+    "stringBudget": "UTF-8 plus conservative JSON escaping cost accumulated for keys and values during traversal, before container copy retention; no json.dumps needed"
+  },
+  "boundaries": {
+    "pureFunction": true,
+    "returnsRawUserValuesOnlyInInternalZones": true,
+    "unknownContainerPolicy": "Conservative unknown does not claim the old API itself rejected that container. Present is extraction only, not compatibility. Remaining old-parser validation is mandatory.",
+    "bindingPolicy": "No withZones option/process filtering: preserve every historical entry to reveal otherwise silent drops.",
+    "absentPolicy": "Only these two paths and source-backed container/core guide shape; unrelated guide DTO content is outside this component.",
+    "doesNotProveWholeRowOrDatabaseCompatibility": true,
+    "uiOrProductionIntegration": false,
+    "serverCommandsExported": false,
+    "serverContacted": false,
+    "databaseAccessed": false,
+    "networkAccessed": false,
+    "modelCalls": 0,
+    "mobileBuilds": 0,
+    "rolloutReady": false
+  }
+}

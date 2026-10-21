@@ -1,0 +1,138 @@
+{
+  "businessDatabaseAccessed": false,
+  "businessDatabaseWrites": 0,
+  "businessSourceCommit": "631f201c90eafcd9560931a756e0b5f4a7f4556c",
+  "checkedAtUtc": "2026-10-21T08:50:54.757866+00:00",
+  "checkpoint": "codex/checkpoint-review11-release-gates-20261021",
+  "files": {
+    "compatibility-composition-paths.py": {
+      "bytes": 10014,
+      "sha256": "5f1dd927b13afa290b03988eb51e8332cda3467916fed0927f234e87f0f8ad1a"
+    },
+    "compatibility-process-scan.py": {
+      "bytes": 8199,
+      "sha256": "d6ce244f472a7e3f3221b6446642dbabf88cad846a571bf8a15a0ed3c314a4da"
+    },
+    "compatibility-scope-audit.md": {
+      "bytes": 24480,
+      "sha256": "cef327e25e9e483a33b51359035d15560468df1a72ce1208d12704f4e1a04f73"
+    },
+    "compatibility-zone-paths.py": {
+      "bytes": 9347,
+      "sha256": "8e76a960b894e6d1af94cdf9752b5ab5ecd909e1fe0c54661f9ebde90b71275f"
+    },
+    "local-compatibility-composition-paths-validation.json": {
+      "bytes": 1904,
+      "sha256": "f7f89248752a2a43a50deb58c3154dfd2471cc94e033d1a0774636e3ee753fa2"
+    },
+    "local-compatibility-process-integration-validation.json": {
+      "bytes": 3523,
+      "sha256": "ad5dbd5285a6d7150de2034480feb1178dbe11df97f8ce82b24da4b451c37f81"
+    },
+    "local-compatibility-process-scan-validation.json": {
+      "bytes": 1320,
+      "sha256": "acd5a82bee37cbfad4b62dd3c46448ef58d38d6e4ab1b2ce3043666e3834b794"
+    },
+    "local-compatibility-zone-paths-validation.json": {
+      "bytes": 9263,
+      "sha256": "9b1ea89873fddbc882406f94226a8e6184bb9b5414a828473992f616739438c5"
+    },
+    "local-release-database-gates-validation.json": {
+      "bytes": 7967,
+      "sha256": "3d7d1cdf0d2da4f0a8baa20333ff7160449768bc37620883ea65a4e52389d27e"
+    },
+    "local-rollback-composition-validation.json": {
+      "bytes": 3094,
+      "sha256": "df189d88fbeaaa7570f4e3c5f3604f70010611bd7b3c165d26d4127a2df6b154"
+    },
+    "local-rollback-zone-compatibility-validation.json": {
+      "bytes": 4932,
+      "sha256": "96d59be8174593d219bed475ddd6402fa9cb37884b5f5e749856cd5e36e9dd0e"
+    },
+    "prepare-rollback-composition-fixtures.py": {
+      "bytes": 1952,
+      "sha256": "b32fae9ff6f3dba77a7ecdff8f9a465fd316e2e470d37e98dc24587e63843a3e"
+    },
+    "release-database-gates.py": {
+      "bytes": 7931,
+      "sha256": "8e995aadff3d3637a2466a39fcead7fd5e6f752835e81703d33c5c72c5fcec22"
+    },
+    "release-gates-progress.md": {
+      "bytes": 6665,
+      "sha256": "af2661571710f1364aca04eb647b4d5fb65f073a64613c4ff7d8fbbdd6ec7854"
+    },
+    "rollback-composition-compatibility.py": {
+      "bytes": 4164,
+      "sha256": "26b7d6e4e14c6dc6036ebe01cc190d07fb5d1c71fb0159b44602dfc0ff29081b"
+    },
+    "rollback-zone-compatibility.mjs": {
+      "bytes": 7988,
+      "sha256": "6860e7e1a98883f7f13eb5c527434466e51b0f4f2acfcc950b216f14fe58fe07"
+    },
+    "test_compatibility_composition_paths.py": {
+      "bytes": 9257,
+      "sha256": "11589943ec8665c32a5b41c86f8f5ae7da675319d2433610d4ebd70c93f7b20d"
+    },
+    "test_compatibility_process_integration.py": {
+      "bytes": 5146,
+      "sha256": "1aeac630195eec81d985c3e17c13769e83d89e0e6eb86287af45b5798b59a332"
+    },
+    "test_compatibility_process_scan.py": {
+      "bytes": 8315,
+      "sha256": "a5a148b9b310293dcaafab947fb507d73ab0c5c90e77276fc1c8f5f73d691110"
+    },
+    "test_compatibility_zone_paths.py": {
+      "bytes": 16588,
+      "sha256": "4557516678a9e13bcd068f42cd65f82a21074200628fb37c1b883dbf8b9dfaeb"
+    },
+    "test_release_database_gates.py": {
+      "bytes": 12567,
+      "sha256": "05defd2438d11302ce1934bb7ce69faeafd5348e76cd8c71f6221bdef4b99c3d"
+    },
+    "test_rollback_composition.py": {
+      "bytes": 8486,
+      "sha256": "cbdcda4b5748c5fe63ed44b7b10f212f694608dec876a428383575c52834e733"
+    },
+    "test_rollback_zone_compatibility.mjs": {
+      "bytes": 12661,
+      "sha256": "c56c1d11962c5dfa888b468d240d9802cb9463317cc6758ac946beaf9b2f0719"
+    }
+  },
+  "finalWhitespaceCheckRepair": {
+    "affectedTestsRepeated": 17,
+    "files": [
+      "rollback-zone-compatibility.mjs",
+      "test_rollback_zone_compatibility.mjs"
+    ],
+    "onlyTrailingLineBreaksRemoved": true
+  },
+  "formalPreflightPassed": false,
+  "format": "ido-review11-local-release-gates-stage-validation-v1",
+  "fullDatabaseCompatibilityVerified": false,
+  "independentReadOnlyReviews": [
+    "baseline_audit: composition and merged database gates",
+    "handoff_audit: process scanner aggregate budget and fixed failure projection",
+    "engine_processes: zone projector and actual composition integration scope"
+  ],
+  "mobileBuilds": 0,
+  "paidCalls": 0,
+  "postgresSyntheticQueryChecks": 1,
+  "receiptCommit": "08ecdd3bddaabb4aa569259e46250b6c00b48081",
+  "reportedBudgetFindingFixedAndRetested": true,
+  "rolloutReady": false,
+  "serverAccessed": false,
+  "serverDeliveryExported": false,
+  "servicesChanged": false,
+  "sourceAndReportFilePinsVerified": true,
+  "testsByReport": {
+    "local-compatibility-composition-paths-validation.json": 14,
+    "local-compatibility-process-integration-validation.json": 3,
+    "local-compatibility-process-scan-validation.json": 12,
+    "local-compatibility-zone-paths-validation.json": 18,
+    "local-release-database-gates-validation.json": 13,
+    "local-rollback-composition-validation.json": 12,
+    "local-rollback-zone-compatibility-validation.json": 17
+  },
+  "totalFinalSpecialistTests": 89,
+  "writerBarrierEstablished": false
+}

@@ -1,0 +1,185 @@
+{
+  "format": "ido-review11-local-release-database-gates-validation-v1",
+  "files": {
+    "release-database-gates.py": {
+      "bytes": 7931,
+      "sha256": "8e995aadff3d3637a2466a39fcead7fd5e6f752835e81703d33c5c72c5fcec22"
+    },
+    "test_release_database_gates.py": {
+      "bytes": 12567,
+      "sha256": "05defd2438d11302ce1934bb7ce69faeafd5348e76cd8c71f6221bdef4b99c3d"
+    }
+  },
+  "fixedBase": {
+    "path": "deliverables/creation-review11-release-20261021-database-observation-v2/creation-review11-database-observation-v2.py",
+    "artifactCommit": "536b0369d4d9a547fa07b6100682136fcbbfd153",
+    "bytes": 75683,
+    "sha256": "09e65ccf5da0494da6fd800d0734ffefda665594ce2ccb4827eabd8c1739062c",
+    "expectedInputsSha256": "e1c88bd2ae9afda04826b2bae211e88c68316a468e25046c03db6094d54b1cb8",
+    "ledgerEntries": 127,
+    "sourcePins": 87,
+    "exactCatalogTables": 4,
+    "nonMainDefinitionsOnly": true,
+    "originalFileUnchanged": true,
+    "onlyChangedExpectedKeys": [
+      "activitySql",
+      "activityKeys",
+      "activitySqlSha256"
+    ],
+    "originalMainInputsSqlForSnapshotDockerPreserved": true
+  },
+  "query": {
+    "bytes": 10583,
+    "sha256": "7869973a6625c1600c13d4cddddfcfdc9d81c04cf7f1b583caf0575cb0ef02b1",
+    "combinedActivitySqlSha256": "237bf4e85e963b38a0fc4c373a7e2b2ddf6e48aeeb873ddc7a5fd0ccad25c7aa",
+    "originalActivitySqlSha256": "20e5b7906f9d8b9704b7cf4343427b618754414bc05b5b470a46b71df815c95e",
+    "paymentSqlSha256": "eafc25a7b096a4d3f753f97b6237f09e3f80d471aa7789f933836206ddeaba5b",
+    "transactionSqlSha256": "a66003c8761fe6d81a431a72548882d56a12b76333a0e23e65ab743c60c3331f",
+    "activityKeys": 26,
+    "paymentKeys": 2,
+    "transactionKeys": 4,
+    "totalKeys": 32,
+    "singleRepeatableReadReadOnlyTransaction": true,
+    "transactionStatisticsAreMvccRows": false,
+    "transactionScope": "current database client backends, excluding own PID, active and two idle-in-transaction states; current database prepared transactions"
+  },
+  "unitTests": {
+    "command": "python -B -m unittest -v test_release_database_gates",
+    "passed": 13,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "durationSeconds": 0.938,
+    "finalFormattedFilesTested": true,
+    "fixtures": "exact pinned v2 definitions and EXPECTED; synthetic runtime/state/Docker/database responses",
+    "coverage": [
+      "only three in-memory EXPECTED fields replaced, original object and guard functions preserved",
+      "one merged query, fixed old SQL contents and one RR read-only transaction",
+      "Docker query whitelist changes with EXPECTED and rejects old or arbitrary SQL",
+      "changed original source pins or payment SQL, repeat configuration refused before partial mutation",
+      "real collect path checks bindings before and after its one synthetic query",
+      "every nonpayment activity and each transaction count produces finite blockers",
+      "pending count copies must match, expiry matches cannot exceed pending, remainder blocks",
+      "missing or extra keys, bool, float, negative, string and overflow counts refused",
+      "changed sealed inputs refused before I/O, database binding drift refused after query",
+      "original main failure remains nonzero and does not expose raw sentinel",
+      "fixed held source bytes, wrong length/digest, symlink and hardlink refusal"
+    ],
+    "existingDatabaseAndPaymentSuitesRepeated": false
+  },
+  "ruff": {
+    "checkCommand": "python -B -m ruff check --no-cache --target-version py310 --select E,F,I,UP,B --line-length 100 release-database-gates.py test_release_database_gates.py",
+    "formatCommand": "python -B -m ruff format --check --no-cache --target-version py310 --line-length 100 release-database-gates.py test_release_database_gates.py",
+    "checkPassed": true,
+    "formatPassed": true
+  },
+  "independentReview": {
+    "reviewer": "baseline_audit",
+    "readOnly": true,
+    "blockingFindings": 0,
+    "testsRepeated": false
+  },
+  "environment": {
+    "cachedImage": "sha256:6ab976fc578362a3ef82eb2001dfc734687986f9ba58c180b35860b01cfa2b7c",
+    "dockerHost": "npipe:////./pipe/dockerDesktopLinuxEngine",
+    "pull": "never",
+    "network": "none",
+    "capDrop": "ALL",
+    "noNewPrivileges": true,
+    "rootFilesystem": "read-only",
+    "mounts": "repository and public delivery read-only",
+    "temporaryFilesystem": "private tmpfs /safe, 64m, mode0700, nosuid,nodev",
+    "bytecodeWrites": false
+  },
+  "limits": {
+    "observationOnly": true,
+    "writerBarrierEstablished": false,
+    "compatibilityScopeComplete": false,
+    "formalPreflightPassed": false,
+    "rolloutReady": false,
+    "activeStatisticsDoNotProveWriterAbsence": true,
+    "paymentClassificationDoesNotProveProviderStatus": true,
+    "serverAccessed": false,
+    "businessDatabaseAccessed": false,
+    "businessDatabaseWrites": 0,
+    "servicesChanged": false,
+    "imagesBuilt": 0,
+    "imagesPulled": 0,
+    "paidCalls": 0,
+    "serverCommandDelivered": false
+  },
+  "observedAtUtc": "2026-10-21 08:34:25 UTC",
+  "postgresValidation": {
+    "activityKeysVerified": 32,
+    "allSyntheticCountsZero": true,
+    "baseCollectorCommit": "536b0369d4d9a547fa07b6100682136fcbbfd153",
+    "baseCollectorPin": {
+      "bytes": 75683,
+      "sha256": "09e65ccf5da0494da6fd800d0734ffefda665594ce2ccb4827eabd8c1739062c"
+    },
+    "businessDataRead": false,
+    "checksRun": 1,
+    "collectorSourcePin": {
+      "bytes": 7931,
+      "sha256": "8e995aadff3d3637a2466a39fcead7fd5e6f752835e81703d33c5c72c5fcec22"
+    },
+    "combinedActivitySha256": "237bf4e85e963b38a0fc4c373a7e2b2ddf6e48aeeb873ddc7a5fd0ccad25c7aa",
+    "combinedOutputBytes": 23876,
+    "combinedQueryPin": {
+      "bytes": 10583,
+      "sha256": "7869973a6625c1600c13d4cddddfcfdc9d81c04cf7f1b583caf0575cb0ef02b1"
+    },
+    "containerCleanupConfirmed": true,
+    "fixedCatalogTableCounts": {
+      "recommendation": 3,
+      "viewingHistory": 1
+    },
+    "fixedCatalogsMatched": true,
+    "fixedLedgerEntriesMatched": 127,
+    "fixtureInstallCommit": "631f201c90eafcd9560931a756e0b5f4a7f4556c",
+    "fixtureInstallPins": {
+      "ops/creation-review10-release-20261020/viewing-history-install.sql": {
+        "bytes": 1226,
+        "sha256": "dfd3f174b67b0cac6bc5b2fae378b1fe7edfdfdf0379908ca69fdc1687af27fd"
+      },
+      "ops/feed-recommendations/install-schema.sql": {
+        "bytes": 2536,
+        "sha256": "5ee2bf2be29be811a8c4a28b8fbf3c796ab697d87f4067261761b0689162b3a3"
+      }
+    },
+    "format": "ido-review11-local-release-gates-postgres-validation-v1",
+    "fullCombinedStatementParsed": true,
+    "hostMounts": false,
+    "hostPorts": false,
+    "identityRefusalCode": "REVIEW11_DATABASE_IDENTITY",
+    "imagePulledOrBuilt": false,
+    "isolatedSyntheticDatabaseOnly": true,
+    "isolation": "repeatable read",
+    "network": "none",
+    "postgresImage": "sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94",
+    "postgresVersion": "16.15 (Debian 16.15-1.pgdg13+2)",
+    "rawResultPublished": false,
+    "readOnly": true,
+    "repeatsPrevious16ActivityOr10PaymentTests": false,
+    "rolloutReady": false,
+    "serverAccessed": false,
+    "status": "passed",
+    "syntheticFixtureHelperPin": {
+      "bytes": 21303,
+      "sha256": "8e69405a0dec5eb9bcf163db3a82fee86d2b88adce0943cd4216c80be4e1bf3c"
+    },
+    "syntheticIdentityCorrectlyRejected": true,
+    "transactionStatisticsAreMvccRows": false,
+    "writerBarrierEstablished": false
+  },
+  "postgresValidationEvidence": {
+    "reportPath": "tmp/release11-db-activity/local-release-database-gates-postgres-validation.json",
+    "reportBytes": 2276,
+    "reportSha256": "5c74b5e560b904cbe9a3c6fdd86f67f883bda3bb988babf4202ab59b2f6bf4f6",
+    "helperPath": "tmp/release11-db-activity/verify_release_database_gates.py",
+    "helperBytes": 7114,
+    "helperSha256": "938f7d8b1c65a57f0d434a17b80bdf82fbeeb0a1d7f05f5dc0e00cb519b7a9f4",
+    "performedBy": "engine_processes",
+    "syntheticDatabaseSetupWritesOnly": true
+  }
+}

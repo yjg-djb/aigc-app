@@ -1,0 +1,42 @@
+{
+  "actualDatabaseEnumerationTested": false,
+  "aggregateByteBudgetRefusedBeforeJsonSerialization": true,
+  "callbackFailuresRefusedWithFixedCodes": true,
+  "checkedAtUtc": "2026-10-21T08:43:34.059270+00:00",
+  "compatibilityScopeComplete": false,
+  "databaseWrites": 0,
+  "environment": {
+    "image": "sha256:6ab976fc578362a3ef82eb2001dfc734687986f9ba58c180b35860b01cfa2b7c",
+    "network": "none",
+    "pull": "never",
+    "rootFilesystem": "read-only",
+    "sourceMounts": "read-only"
+  },
+  "files": {
+    "compatibility-process-scan.py": {
+      "bytes": 8199,
+      "sha256": "d6ce244f472a7e3f3221b6446642dbabf88cad846a571bf8a15a0ed3c314a4da"
+    },
+    "test_compatibility_process_scan.py": {
+      "bytes": 8315,
+      "sha256": "a5a148b9b310293dcaafab947fb507d73ab0c5c90e77276fc1c8f5f73d691110"
+    }
+  },
+  "format": "ido-review11-local-process-scan-validation-v1",
+  "onlyFixedCountsAndDigestEmitted": true,
+  "providerCalls": 0,
+  "rolloutReady": false,
+  "ruffCheckPassed": true,
+  "ruffFormatPassed": true,
+  "scope": "pure six-table projection accounting and fail-closed boundaries",
+  "serverAccessed": false,
+  "testCallbacksAreSynthetic": true,
+  "testResults": {
+    "errors": 0,
+    "failures": 0,
+    "passed": true,
+    "skipped": 0,
+    "testsRun": 12
+  },
+  "writerBarrierEstablished": false
+}

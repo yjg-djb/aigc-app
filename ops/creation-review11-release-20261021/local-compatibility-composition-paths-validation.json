@@ -1,0 +1,60 @@
+{
+  "agentBindingContract": "independently projected {count:0} or {count:1,agent:creative|display}; omitted, ambiguous, contradictory or unknown is unknown",
+  "componentLines": 285,
+  "componentPin": {
+    "bytes": 10014,
+    "sha256": "5f1dd927b13afa290b03988eb51e8332cda3467916fed0927f234e87f0f8ad1a"
+  },
+  "databaseAccessed": false,
+  "dependenciesInstalled": false,
+  "errors": 0,
+  "failures": 0,
+  "fixtureScope": "synthetic persisted shapes from fixed writer contracts; full DTO validation is delegated",
+  "format": "ido-review11-local-composition-paths-validation-v1",
+  "fullDtoValidationPerformed": false,
+  "jobProjectionKeys": [
+    "kind",
+    "input",
+    "prompt",
+    "agent_binding"
+  ],
+  "limits": {
+    "aggregateUtf8Bytes": 33554432,
+    "depth": 48,
+    "nodes": 50000,
+    "submissionRequestUtf8Bytes": 262144
+  },
+  "modelCalled": false,
+  "outputDeepCopied": true,
+  "platform": "win32",
+  "projectionTables": [
+    "ai_designer_generations",
+    "ai_generation_jobs",
+    "ai_agent_submissions",
+    "agent_runtime_tasks"
+  ],
+  "pythonVersion": "3.12.14",
+  "returnsExecutableInputsOnly": true,
+  "rolloutReady": false,
+  "ruff": {
+    "check": "passed",
+    "execution": "cached ido-engine-test-tools:local --pull=never --network none --read-only; each new file via stdin; no host mounts",
+    "format": "passed",
+    "lineLength": 100,
+    "select": "E,F,I,UP,B",
+    "target": "py310",
+    "version": "0.17.1"
+  },
+  "serverAccessed": false,
+  "skipped": 0,
+  "sourceCommit": "631f201c90eafcd9560931a756e0b5f4a7f4556c",
+  "status": "passed",
+  "testCommand": "python -B ops/creation-review11-release-20261021/test_compatibility_composition_paths.py",
+  "testPin": {
+    "bytes": 9257,
+    "sha256": "11589943ec8665c32a5b41c86f8f5ae7da675319d2433610d4ebd70c93f7b20d"
+  },
+  "testsRun": 14,
+  "unknownBlocksOuterScanner": true,
+  "wholeCompatibilityScopeVerified": false
+}

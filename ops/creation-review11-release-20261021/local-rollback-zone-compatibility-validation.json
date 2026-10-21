@@ -1,0 +1,109 @@
+{
+  "format": "ido-review11-rollback-zone-compatibility-validation-v1",
+  "scope": "One raw design-zone array/record; not composition, database-wide or whole-release rollback compatibility.",
+  "tools": {
+    "rollback-zone-compatibility.mjs": {
+      "bytes": 7988,
+      "sha256": "6860e7e1a98883f7f13eb5c527434466e51b0f4f2acfcc950b216f14fe58fe07"
+    },
+    "test_rollback_zone_compatibility.mjs": {
+      "bytes": 12661,
+      "sha256": "c56c1d11962c5dfa888b468d240d9802cb9463317cc6758ac946beaf9b2f0719"
+    }
+  },
+  "sourceCommits": {
+    "old": "185e140a586dbfd07561ea8b4ee8efc74b1aa9fb",
+    "candidate": "631f201c90eafcd9560931a756e0b5f4a7f4556c"
+  },
+  "sourcePins": {
+    "185e140a586dbfd07561ea8b4ee8efc74b1aa9fb": {
+      "server/context/design-zones.ts": {
+        "bytes": 20149,
+        "sha256": "ee1eee4dbccc6f8397ca40df28c2c85e299d65f4341383c82d64dd56da94c620"
+      },
+      "server/context/design-styles.ts": {
+        "bytes": 8778,
+        "sha256": "59923c2d754bca3a8206f7c06909fbc3febf1ee8e6e1bc2b57b9976606aadd43"
+      },
+      "server/context/design-text.ts": {
+        "bytes": 4363,
+        "sha256": "7615e4f75b6e4f970f0bc2865071e1f32e100d862a59ace3e309e02186c76ae3"
+      }
+    },
+    "631f201c90eafcd9560931a756e0b5f4a7f4556c": {
+      "server/context/design-zones.ts": {
+        "bytes": 22648,
+        "sha256": "4cd0f8383f929ed7888a974a7953c6e7f9474ab41659768daeeb98c0e4c387b9"
+      },
+      "server/context/design-styles.ts": {
+        "bytes": 9581,
+        "sha256": "e330f0ec29df4515e1f0cc3e7017689ab22812e3ad349b5fcebf1413bfcb3fe1"
+      },
+      "server/context/design-text.ts": {
+        "bytes": 4363,
+        "sha256": "7615e4f75b6e4f970f0bc2865071e1f32e100d862a59ace3e309e02186c76ae3"
+      }
+    }
+  },
+  "runtimeClosureFilesPerCommit": 3,
+  "sourceMethod": "git show exact commit blobs, export to exclusive local temporary public fixtures, verify bytes, import actual TypeScript with cached Node. Only type imports outside these three files are erased; no stub parser is used.",
+  "sourcePinsScope": "The exact runtime closure of the two design zone parsers, not all application or payment source.",
+  "testRun": {
+    "nodeVersion": "v24.19.0",
+    "command": [
+      "C:/Users/pp/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe",
+      "--test",
+      "ops/creation-review11-release-20261021/test_rollback_zone_compatibility.mjs"
+    ],
+    "tests": 17,
+    "passed": 17,
+    "failed": 0,
+    "skipped": 0,
+    "exitCode": 0,
+    "summary": "All requested old/new/mixed process, duplicate process/option, geometry, photo, empty/nonarray/over-12, input immutability and output privacy cases passed against actual committed parsers."
+  },
+  "resultContract": {
+    "countUnit": "one raw array/record",
+    "countSum": 1,
+    "fields": [
+      "compatible",
+      "incompatible",
+      "unknown",
+      "reason"
+    ],
+    "rawDataIncluded": false
+  },
+  "classificationNotes": {
+    "newProcesses": "Five recognized candidate area processes, including mixed old/new, are incompatible only after remaining structure is validated; candidate accepts these and the actual old parser drops them.",
+    "structuralProbe": "For a recognized new area process, a cloned zone with one old process checks remaining structure using the actual old parser. It only chooses a rejection reason and never makes the original new-process input compatible.",
+    "duplicateOptions": "No new duplicate-option rejection: matching old/candidate preservation remains compatible.",
+    "duplicateOrNonstringProcesses": "Unknown. Duplicate processes fail old geometry; old parser silently filters nonstrings, which this component refuses.",
+    "oldParserDrops": "Incompatible when the actual old parser drops structurally identifiable old-process data, such as invalid photo URLs/hashes or an oversized option.",
+    "moreThanTwelve": "Incompatible for truncation, with raw items beyond index 11 still checked for malformed input.",
+    "photoDefaults": "Legacy default MIME, false provenance omission and option trimming retain the actual old contract; unknown photo fields are refused."
+  },
+  "databaseAccessed": false,
+  "serverAccessed": false,
+  "networkAccessed": false,
+  "packagesInstalled": false,
+  "productionIntegrationChanged": false,
+  "uiChanged": false,
+  "compositionCompatibilityVerified": false,
+  "databaseWideRollbackCompatibilityVerified": false,
+  "rolloutReady": false,
+  "finalWhitespaceNormalization": {
+    "before": {
+      "rollback-zone-compatibility.mjs": {
+        "bytes": 7989,
+        "sha256": "8008727fbeebb2f4ec4dfee22311494b0b868c8a34957c6cca66c8405407a486"
+      },
+      "test_rollback_zone_compatibility.mjs": {
+        "bytes": 12662,
+        "sha256": "2f9f1f99376e882409c74f93051655c30bea73bc6b7cccbf5ea422e100f5a54e"
+      }
+    },
+    "onlyTrailingLineBreaksRemoved": true,
+    "finalBytesRetested": true,
+    "testsPassed": 17
+  }
+}

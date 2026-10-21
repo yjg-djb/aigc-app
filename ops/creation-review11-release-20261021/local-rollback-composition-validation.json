@@ -1,0 +1,87 @@
+{
+  "aggregateByteBudgetRefusedBeforeJsonSerialization": true,
+  "checkedAtUtc": "2026-10-21T08:43:32.201410+00:00",
+  "classifiedNewAreaProcesses": 5,
+  "compatibilityScopeComplete": false,
+  "databaseWrites": 0,
+  "environment": {
+    "autoRemoveContainer": true,
+    "capabilities": "none",
+    "image": "sha256:6ab976fc578362a3ef82eb2001dfc734687986f9ba58c180b35860b01cfa2b7c",
+    "network": "none",
+    "pull": "never",
+    "rootFilesystem": "read-only",
+    "sourceMounts": "read-only"
+  },
+  "files": {
+    "prepare-rollback-composition-fixtures.py": {
+      "bytes": 1952,
+      "sha256": "b32fae9ff6f3dba77a7ecdff8f9a465fd316e2e470d37e98dc24587e63843a3e"
+    },
+    "rollback-composition-compatibility.py": {
+      "bytes": 4164,
+      "sha256": "26b7d6e4e14c6dc6036ebe01cc190d07fb5d1c71fb0159b44602dfc0ff29081b"
+    },
+    "test_rollback_composition.py": {
+      "bytes": 8486,
+      "sha256": "cbdcda4b5748c5fe63ed44b7b10f212f694608dec876a428383575c52834e733"
+    }
+  },
+  "fixedGitSources": {
+    "631f201c90eafcd9560931a756e0b5f4a7f4556c": {
+      "app/composition/render.py": {
+        "bytes": 29757,
+        "sha256": "a971fdc64e06d3ac0f05f0ffacc722059d17f0c1e462042017c492cf6299e5e2"
+      },
+      "app/composition/zones.py": {
+        "bytes": 4789,
+        "sha256": "6bc74994cb0b88b0c820e0ef89663dba68241efe3f642efad5b72e948ebfc1ab"
+      },
+      "app/schemas/composition.py": {
+        "bytes": 5785,
+        "sha256": "a0d436df75969fa2dd3a037c1ebabc755c17ca0d2244def4dd505f3b9fbb19a9"
+      }
+    },
+    "72f56d825eb9724bd47c2dcf6f92e37c156c98a2": {
+      "app/composition/render.py": {
+        "bytes": 24131,
+        "sha256": "1fd38fa39d877cd863e49d16e074624e2d6124b11f3c6aa6e96e17d7cd2b6515"
+      },
+      "app/composition/zones.py": {
+        "bytes": 3672,
+        "sha256": "c8e293f88b5a667bd64d69b1072c4e593ad9010c20c332f15993e99d37ac0648"
+      },
+      "app/schemas/composition.py": {
+        "bytes": 5570,
+        "sha256": "a5196200794284eafd724b10aabaa33ac8e6e6b2465f69cdfa2da42885ab1e7d"
+      }
+    }
+  },
+  "format": "ido-review11-local-rollback-composition-validation-v1",
+  "independentReadOnlyReviewPassed": true,
+  "legacyProcessesActuallyRenderedOnSyntheticImages": 5,
+  "namespaceShellsSkipUnrelatedPackageInitializers": true,
+  "oldAndCandidateSchemaActuallyExecuted": true,
+  "oldLiteralAcceptedLaserPatternButActualRendererRejected": true,
+  "photoOrFontDependentRenderingVerified": false,
+  "providerCalls": 0,
+  "reasonForRepeat": "Fix aggregate scalar budget after independent resource-bound review",
+  "rolloutReady": false,
+  "ruffCheckPassed": true,
+  "ruffFormatPassed": true,
+  "schemaAndRendererModuleSourceBytesUnmodified": true,
+  "scope": "per explicit composition-input record, normalized old/new schema and old selected-process support",
+  "serverAccessed": false,
+  "testResults": {
+    "Pillow": "12.3.0",
+    "errors": 0,
+    "failures": 0,
+    "passed": true,
+    "pydantic": "2.13.4",
+    "python": "3.12.14",
+    "skipped": 0,
+    "testsRun": 12
+  },
+  "wholeDatabaseScanned": false,
+  "writerBarrierEstablished": false
+}
