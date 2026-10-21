@@ -9,12 +9,12 @@ export type ZonePhoto = { url: string; sha256: string; mime_type: "image/png" | 
 export type ZoneBox = { left: number; top: number; right: number; bottom: number };
 export type StoredZone = Record<string, unknown> & { kind: ZoneKind; option: string; processes: string[]; photo: ZonePhoto };
 
-export type AreaDraft = { kind: "area"; option: string; view: "front" | "back"; x: number; y: number; w: number; h: number; ppc: number; rotate: number; avoid: ZoneBox[]; processes: string[] };
+export type AreaDraft = { kind: "area"; option: string; view: "front" | "back"; x: number; y: number; w: number; h: number; ppc: number; rotate: number; avoid: ZoneBox[]; processes: string[]; maxColors?: number };
 export type BandDraft = { kind: "band"; option: string; side: "outer" | "inner"; cx: number; cy: number; rx: number; ry: number; letterPx: number; letterMm: number; arc: number; chars: number };
 export type PlateDraft = { kind: "plate"; option: string; view: "front" | "pendant_back"; cx: number; cy: number; w: number; h: number; rotate: number; letterMm: number; chars: number };
 export type ZoneDraft = AreaDraft | BandDraft | PlateDraft;
 
-export const AREA_PROCESSES = ["数码直喷", "热转印", "电脑刺绣", "贴片刺绣", "反光贴膜"] as const;
+export const AREA_PROCESSES = ["数码直喷", "热转印", "电脑刺绣", "贴片刺绣", "反光贴膜", "UV 打印", "热升华", "丝网印刷", "烫金", "激光雕刻图案"] as const;
 export const LETTERING_PROCESS = "激光刻字";
 const LIMITS = { cm: 60, ppc: [1, 200], letterMm: [0.3, 20], arc: [5, 160], chars: [1, 40] } as const;
 
@@ -26,7 +26,7 @@ export function defaultKind(category: string): ZoneKind {
 
 /** Which processes a zone of this kind may carry, from the template's allowed processes. */
 export function zoneProcesses(kind: ZoneKind, allowed: readonly string[]): string[] {
-  return kind === "area" ? allowed.filter(item => (AREA_PROCESSES as readonly string[]).includes(item)) : allowed.includes(LETTERING_PROCESS) ? [LETTERING_PROCESS] : [];
+  return kind === "area" ? [...new Set(allowed)].filter(item => (AREA_PROCESSES as readonly string[]).includes(item)) : allowed.includes(LETTERING_PROCESS) ? [LETTERING_PROCESS] : [];
 }
 
 const round = (value: number, digits = 1) => Math.round(value * 10 ** digits) / 10 ** digits;
@@ -34,12 +34,14 @@ const clamp = (value: number, low: number, high: number) => Math.min(high, Math.
 
 export function toStored(draft: ZoneDraft, photo: ZonePhoto, allowed: readonly string[]): StoredZone {
   if (draft.kind === "area") {
-    const ppc = clamp(draft.ppc, 1.01, 200);
+    if (!Number.isFinite(draft.ppc) || draft.ppc <= 1 || draft.ppc > 200) throw new Error("请先用量尺确认真实尺寸");
+    const ppc = draft.ppc;
     return { kind: "area", option: draft.option, view: draft.view, center_x: round(draft.x + draft.w / 2), center_y: round(draft.y + draft.h / 2),
-      max_width_cm: round(clamp(draft.w / ppc, 0.1, LIMITS.cm)), max_height_cm: round(clamp(draft.h / ppc, 0.1, LIMITS.cm)), px_per_cm: round(ppc, 2),
+      max_width_cm: round(clamp(draft.w / ppc, 0.1, LIMITS.cm)), max_height_cm: round(clamp(draft.h / ppc, 0.1, LIMITS.cm)), px_per_cm: ppc,
       ...(draft.rotate ? { rotate_degrees: round(clamp(draft.rotate, -45, 45)) } : {}),
       ...(draft.avoid.length ? { avoid: draft.avoid.map(box => ({ left: Math.round(box.left), top: Math.round(box.top), right: Math.round(box.right), bottom: Math.round(box.bottom) })) } : {}),
-      processes: draft.processes.filter(item => allowed.includes(item)), photo };
+      ...(draft.maxColors === undefined ? {} : { max_colors: draft.maxColors }),
+      processes: zoneProcesses("area", draft.processes).filter(item => allowed.includes(item)), photo };
   }
   if (draft.kind === "band") {
     return { kind: "band", option: draft.option, side: draft.side, center_x: round(draft.cx), center_y: round(draft.cy), radius_x: round(Math.max(5, draft.rx)),
@@ -55,9 +57,10 @@ const num = (value: unknown, fallback = 0) => typeof value === "number" && Numbe
 
 export function fromStored(zone: StoredZone): ZoneDraft {
   if (zone.kind === "area") {
-    const ppc = num(zone.px_per_cm, 10), w = num(zone.max_width_cm) * ppc, h = num(zone.max_height_cm) * ppc;
+    const ppc = num(zone.px_per_cm), w = num(zone.max_width_cm) * ppc, h = num(zone.max_height_cm) * ppc;
     return { kind: "area", option: zone.option, view: zone.view === "back" ? "back" : "front", x: num(zone.center_x) - w / 2, y: num(zone.center_y) - h / 2, w, h, ppc,
-      rotate: num(zone.rotate_degrees), avoid: Array.isArray(zone.avoid) ? zone.avoid as ZoneBox[] : [], processes: [...zone.processes] };
+      rotate: num(zone.rotate_degrees), avoid: Array.isArray(zone.avoid) ? zone.avoid as ZoneBox[] : [], processes: [...zone.processes],
+      ...(zone.max_colors === undefined ? {} : { maxColors: num(zone.max_colors, Number.NaN) }) };
   }
   if (zone.kind === "band") {
     return { kind: "band", option: zone.option, side: zone.side === "inner" ? "inner" : "outer", cx: num(zone.center_x), cy: num(zone.center_y), rx: num(zone.radius_x, 100),
@@ -111,7 +114,8 @@ export function silhouette(data: Uint8ClampedArray, width: number, height: numbe
 }
 
 /** Flat garment widths the console assumes before the store measures (the ruler corrects it). */
-export function assumedWidthCm(category: string): { cm: number; basis: string } {
+export function assumedWidthCm(category: string): { cm: number; basis: string } | null {
+  if (!/服装|apparel|T恤|T-shirt|衬衫|卫衣|毛衣|睡衣|外套|夹克|羽绒|冲锋|滑雪服|裙|裤/iu.test(category)) return null;
   if (/裤/u.test(category)) return { cm: 40, basis: "腰宽" };
   if (/外套|滑雪|夹克|羽绒|冲锋/u.test(category)) return { cm: 60, basis: "下摆宽" };
   if (/卫衣|毛衣/u.test(category)) return { cm: 56, basis: "胸宽" };
@@ -128,13 +132,20 @@ export function suggestZone(option: string, kind: ZoneKind, category: string, sh
   }
   if (kind === "plate") return { kind: "plate", option, view: /背/u.test(option) ? "pendant_back" : "front", cx, cy: shape.top + h * 0.55,
     w: (shape.right - shape.left) * 0.6, h: h * 0.3, rotate: 0, letterMm: 2, chars: 10 };
+  const assumed = assumedWidthCm(category);
+  // Non-garments have no assumed physical scale or garment placement. The store must measure the
+  // photo before this pixel-only starting box can be saved (ppc = 0 deliberately fails validation).
+  if (!assumed) {
+    const w = (shape.right - shape.left) * 0.5, boxHeight = h * 0.5;
+    return { kind: "area", option, view, x: cx - w / 2, y: shape.top + h * 0.25, w, h: boxHeight, ppc: 0, rotate: 0, avoid: [], processes };
+  }
   const pants = /裤/u.test(category);
   const bodyRow = shape.top + h * (pants ? 0.03 : 0.72);
   const found = shape.runs(bodyRow).find(([a, b]) => a <= cx && cx <= b), outline = shape.right - shape.left;
   // Sleeves hanging against the body can merge with it; then fall back to a typical share of the outline.
   const body: [number, number] = found && found[1] - found[0] >= outline * 0.4 && found[1] - found[0] <= outline * (pants ? 1 : 0.9) ? found
     : [cx - outline * (pants ? 0.45 : 0.31), cx + outline * (pants ? 0.45 : 0.31)];
-  const bodyW = body[1] - body[0], ppc = bodyW / assumedWidthCm(category).cm, middle = (body[0] + body[1]) / 2;
+  const bodyW = body[1] - body[0], ppc = bodyW / assumed.cm, middle = (body[0] + body[1]) / 2;
   const box = (centerX: number, centerY: number, wCm: number, hCm: number): AreaDraft =>
     ({ kind: "area", option, view, x: centerX - wCm * ppc / 2, y: centerY - hCm * ppc / 2, w: wCm * ppc, h: hCm * ppc, ppc, rotate: 0, avoid: [], processes });
   const leg = (y: number, right: boolean) => {
@@ -158,7 +169,10 @@ export function suggestZone(option: string, kind: ZoneKind, category: string, sh
 export function draftIssue(draft: ZoneDraft, photo: { width: number; height: number }): string | null {
   if (draft.kind === "area") {
     if (!draft.processes.length) return "请选择至少一种可放进区域的工艺";
-    if (draft.ppc <= 1 || draft.ppc > 200) return "量尺换算不合理，请重新量一段已知长度";
+    if (zoneProcesses("area", draft.processes).length !== draft.processes.length) return "区域工艺包含未知或重复项，请重新选择";
+    if (draft.maxColors !== undefined && (!Number.isInteger(draft.maxColors) || draft.maxColors < 1 || draft.maxColors > 12)) return "工艺颜色上限需为 1–12 的整数";
+    if (draft.ppc === 0) return "请先用量尺确认真实尺寸";
+    if (!Number.isFinite(draft.ppc) || draft.ppc <= 1 || draft.ppc > 200) return "量尺换算不合理，请重新量一段已知长度";
     if (draft.w / draft.ppc > LIMITS.cm || draft.h / draft.ppc > LIMITS.cm) return "区域不能超过 60 厘米";
     if (draft.x < 0 || draft.y < 0 || draft.x + draft.w > photo.width || draft.y + draft.h > photo.height) return "区域超出照片范围";
     const overlap = draft.avoid.some(box => !(draft.x + draft.w <= box.left || draft.x >= box.right || draft.y + draft.h <= box.top || draft.y >= box.bottom));

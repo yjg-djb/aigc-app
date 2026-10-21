@@ -19,9 +19,10 @@ describe("design evaluation cases", () => {
     }
   });
 
-  it("can be made today for every stage-1 case: some library style uses its process", () => {
-    const stageOne = file.cases.filter(item => item.stage === 1);
-    expect(stageOne.length).toBeGreaterThanOrEqual(20);
-    for (const item of stageOne) expect(DESIGN_STYLES.some(style => style.processes.includes(item.process)), item.id).toBe(true);
+  it("has a compatible style recipe for every stage-1 and stage-2 process (not production acceptance)", () => {
+    expect(file.cases.filter(item => item.stage === 1).length).toBeGreaterThanOrEqual(20);
+    expect(file.cases.filter(item => item.stage === 2).length).toBeGreaterThanOrEqual(7);
+    for (const item of file.cases.filter(item => item.stage <= 2))
+      expect(DESIGN_STYLES.some(style => style.processes.includes(item.process)), item.id).toBe(true);
   });
 });

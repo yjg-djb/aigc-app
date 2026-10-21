@@ -9,10 +9,31 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 Process = Literal[
-    "数码直喷", "热转印", "电脑刺绣", "贴片刺绣", "反光贴膜", "激光刻字", "激光雕刻图案"
+    "数码直喷",
+    "热转印",
+    "电脑刺绣",
+    "贴片刺绣",
+    "反光贴膜",
+    "UV 打印",
+    "热升华",
+    "丝网印刷",
+    "烫金",
+    "激光雕刻图案",
+    "激光刻字",
 ]
-PRINT_PROCESSES: frozenset[str] = frozenset({"数码直喷", "热转印", "反光贴膜"})
+PRINT_PROCESSES: frozenset[str] = frozenset(
+    {"数码直喷", "热转印", "反光贴膜", "UV 打印", "热升华", "丝网印刷"}
+)
+SINGLE_COLOR_PROCESSES: frozenset[str] = frozenset({"烫金", "激光雕刻图案"})
 EMBROIDERY_PROCESSES: frozenset[str] = frozenset({"电脑刺绣", "贴片刺绣"})
+AREA_PROCESSES = PRINT_PROCESSES | EMBROIDERY_PROCESSES | SINGLE_COLOR_PROCESSES
+
+
+def _validate_processes(processes: tuple[Process, ...], allowed: frozenset[str]) -> None:
+    if len(processes) != len(set(processes)):
+        raise ValueError("duplicate processes")
+    if not set(processes) <= allowed:
+        raise ValueError("process not allowed for zone kind")
 
 
 class Box(BaseModel):
@@ -32,7 +53,7 @@ class Box(BaseModel):
 
 
 class AreaZone(BaseModel):
-    """A flat or gently curved fabric area: print, heat transfer, embroidery, reflective film."""
+    """A store-measured flat or gently curved area for an explicitly supported process."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
     kind: Literal["area"] = "area"
@@ -44,9 +65,14 @@ class AreaZone(BaseModel):
     max_height_cm: float = Field(gt=0, le=60)
     px_per_cm: float = Field(gt=1, le=200)
     rotate_degrees: float = Field(default=0, ge=-45, le=45)
-    processes: tuple[Process, ...] = Field(min_length=1, max_length=7)
+    processes: tuple[Process, ...] = Field(min_length=1, max_length=10)
     avoid: tuple[Box, ...] = Field(default=(), max_length=12)
-    max_colors: int = Field(default=6, ge=1, le=12)  # Embroidery thread colours.
+    max_colors: int = Field(default=6, ge=1, le=12)  # Embroidery threads or screen-print inks.
+
+    @model_validator(mode="after")
+    def allowed_processes(self) -> "AreaZone":
+        _validate_processes(self.processes, AREA_PROCESSES)
+        return self
 
 
 class BandZone(BaseModel):
@@ -71,6 +97,11 @@ class BandZone(BaseModel):
     max_characters: int = Field(ge=1, le=40)
     processes: tuple[Process, ...] = Field(min_length=1, max_length=2)
 
+    @model_validator(mode="after")
+    def allowed_processes(self) -> "BandZone":
+        _validate_processes(self.processes, frozenset({"激光刻字"}))
+        return self
+
 
 class PlateZone(BaseModel):
     """A small flat metal face (tag, pendant, bar): lettering inside a rotated rectangle."""
@@ -87,6 +118,11 @@ class PlateZone(BaseModel):
     letter_height_mm: float = Field(gt=0.3, le=20)
     max_characters: int = Field(ge=1, le=40)
     processes: tuple[Process, ...] = Field(min_length=1, max_length=2)
+
+    @model_validator(mode="after")
+    def allowed_processes(self) -> "PlateZone":
+        _validate_processes(self.processes, frozenset({"激光刻字"}))
+        return self
 
 
 DesignZone = Annotated[AreaZone | BandZone | PlateZone, Field(discriminator="kind")]

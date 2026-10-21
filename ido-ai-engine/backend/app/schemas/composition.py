@@ -16,7 +16,7 @@ from pydantic import (
     model_validator,
 )
 
-from app.composition.zones import DesignZone, Process
+from app.composition.zones import SINGLE_COLOR_PROCESSES, DesignZone, Process
 
 Sha256 = Field(pattern=r"^[a-f0-9]{64}$")
 
@@ -103,6 +103,9 @@ class CompositionInput(BaseModel):
             raise ValueError("exactly one of artwork, lettering or text")
         if self.process not in self.zone.processes:
             raise ValueError("process not allowed in zone")
+        if self.process in SINGLE_COLOR_PROCESSES and self.text is not None:
+            if self.text.effect != "none":
+                raise ValueError("TEXT_PROCESS_REQUIRES_SINGLE_COLOR")
         lettering_zone = self.zone.kind in ("band", "plate")
         if lettering_zone != (self.lettering is not None):
             raise ValueError("lettering belongs to band or plate zones")

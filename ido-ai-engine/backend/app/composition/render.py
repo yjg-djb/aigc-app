@@ -12,8 +12,9 @@ from io import BytesIO
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageStat
 
 from app.composition.zones import (
+    AREA_PROCESSES,
     EMBROIDERY_PROCESSES,
-    PRINT_PROCESSES,
+    SINGLE_COLOR_PROCESSES,
     AreaZone,
     BandZone,
     PlateZone,
@@ -287,6 +288,117 @@ def _thread(art: Image.Image, light: Image.Image, colors: int) -> Image.Image:
     return Image.merge("RGBA", (*flat.split(), alpha))
 
 
+# A small channel tolerance absorbs export rounding, without discarding small coloured details.
+# Every nontransparent colour counts, even a tiny or translucent detail.
+COLOR_CHANNEL_TOLERANCE = 12
+
+
+def validate_artwork_colors(artwork: Image.Image, zone: AreaZone, process: str) -> int | None:
+    """Check the source before resizing, warping or any optional recolouring; never reduce it."""
+    if process not in SINGLE_COLOR_PROCESSES and process != "丝网印刷":
+        return None
+    limit = 1 if process in SINGLE_COLOR_PROCESSES else zone.max_colors
+    art = artwork.convert("RGBA")
+    palette: list[tuple[int, int, int]] = []
+
+    def include(rgba: object) -> None:
+        if (
+            not isinstance(rgba, tuple)
+            or len(rgba) != 4
+            or not all(isinstance(channel, int) for channel in rgba)
+        ):
+            raise CompositionError("ARTWORK_INVALID_PIXELS")
+        if rgba[3] == 0:
+            return
+        rgb = (rgba[0], rgba[1], rgba[2])
+        if any(
+            max(abs(a - b) for a, b in zip(rgb, ink, strict=True)) <= COLOR_CHANNEL_TOLERANCE
+            for ink in palette
+        ):
+            return
+        palette.append(rgb)
+        if len(palette) > limit:
+            code = (
+                "ARTWORK_REQUIRES_SINGLE_COLOR"
+                if process in SINGLE_COLOR_PROCESSES
+                else "ARTWORK_TOO_MANY_COLORS"
+            )
+            raise CompositionError(code)
+
+    # Flat artwork uses a small counted palette. High-noise inputs must not allocate a tuple
+    # per distinct pixel: scan every pixel with only the <= 12 permitted inks in memory.
+    colors = art.getcolors(4096)
+    if colors is None:
+        pixels = art.load()
+        assert pixels is not None
+        for y in range(art.height):
+            for x in range(art.width):
+                include(pixels[x, y])
+    else:
+        for _, rgba in sorted(colors, reverse=True):
+            include(rgba)
+    if not palette:
+        raise CompositionError("ARTWORK_EMPTY")
+    return len(palette)
+
+
+def _surface_ink(art: Image.Image, light: Image.Image) -> Image.Image:
+    """A surface ink film that keeps the supplied colour and the photo's existing light."""
+    shaded = ImageChops.multiply(art.convert("RGB"), Image.merge("RGB", [light] * 3))
+    return Image.merge("RGBA", (*shaded.split(), art.getchannel("A")))
+
+
+def _sublimation(art: Image.Image, surface: Image.Image) -> Image.Image:
+    """Dye follows the source material; unlike opaque ink it cannot create a white underbase."""
+    dyed = ImageChops.multiply(art.convert("RGB"), surface.convert("RGB"))
+    return Image.merge("RGBA", (*dyed.split(), art.getchannel("A")))
+
+
+def _foil(art: Image.Image, light: Image.Image) -> Image.Image:
+    """A single supplied foil colour with directional reflectance, never an invented gold fill."""
+    alpha = art.getchannel("A")
+    relief = alpha.filter(ImageFilter.GaussianBlur(0.8))
+    edge = ImageChops.subtract(relief, ImageChops.offset(relief, 1, 1), offset=128)
+    lit = _surface_ink(art, light).convert("RGB")
+    sheen = edge.point(lambda v: 128 + (v - 128) // 3)
+    lit = ImageChops.add(lit, Image.merge("RGB", [sheen] * 3), offset=-128)
+    return Image.merge("RGBA", (*lit.split(), alpha))
+
+
+def _engraved_pattern(art: Image.Image, surface: Image.Image) -> Image.Image:
+    """An illustrative etch of the photographed material, clipped to the exact motif alpha.
+
+    RGB in the single-colour motif defines a mask, not a material colour. Surface texture remains
+    from the store photo. This preview is neither a depth map nor a machine-ready laser program.
+    """
+    mask = art.getchannel("A")
+    region = surface.convert("RGB")
+    cut = ImageChops.multiply(region, Image.new("RGB", region.size, (145, 145, 145)))
+    lower = ImageChops.subtract(mask, ImageChops.offset(mask, 0, -1))
+    highlight = ImageChops.screen(region, Image.new("RGB", region.size, (60, 60, 60)))
+    cut = Image.composite(highlight, cut, lower)
+    return Image.merge("RGBA", (*cut.split(), mask))
+
+
+def _fit_area(
+    art: Image.Image, width_px: float, height_px: float, rotation: float
+) -> tuple[Image.Image, tuple[int, int]]:
+    """Fit both the original motif and its rotated bounding box inside the declared area."""
+    fitted = _fit(art, width_px, height_px)
+    if not rotation:
+        return fitted, fitted.size
+    while True:
+        rotated = fitted.rotate(-rotation, resample=Image.Resampling.BICUBIC, expand=True)
+        if rotated.width <= width_px and rotated.height <= height_px:
+            return rotated, fitted.size
+        scale = min(width_px / rotated.width, height_px / rotated.height)
+        width = max(1, min(fitted.width - 1, math.floor(fitted.width * scale)))
+        height = max(1, min(fitted.height - 1, math.floor(fitted.height * scale)))
+        if (width, height) == fitted.size:
+            raise CompositionError("ZONE_TOO_SMALL_FOR_ROTATION")
+        fitted = fitted.resize((width, height), Image.Resampling.LANCZOS)
+
+
 def compose_artwork(
     photo: Image.Image,
     artwork: Image.Image,
@@ -299,14 +411,15 @@ def compose_artwork(
     """Place artwork in an area zone; width_cm is the requested size, capped by the zone."""
     if process not in zone.processes:
         raise CompositionError("PROCESS_NOT_ALLOWED_IN_ZONE")
-    if process not in PRINT_PROCESSES | EMBROIDERY_PROCESSES:
+    if process not in AREA_PROCESSES:
         raise CompositionError("PROCESS_NOT_AREA")
     photo = photo.convert("RGB")
     art = artwork.convert("RGBA")
+    color_count = validate_artwork_colors(art, zone, process)
     max_w = min(zone.max_width_cm, width_cm or zone.max_width_cm) * zone.px_per_cm
-    fitted = _fit(art, max_w, zone.max_height_cm * zone.px_per_cm)
-    if zone.rotate_degrees:
-        fitted = fitted.rotate(-zone.rotate_degrees, resample=Image.Resampling.BICUBIC, expand=True)
+    fitted, motif_size = _fit_area(
+        art, max_w, zone.max_height_cm * zone.px_per_cm, zone.rotate_degrees
+    )
     x0, y0 = round(zone.center_x - fitted.width / 2), round(zone.center_y - fitted.height / 2)
     box = (x0, y0, x0 + fitted.width, y0 + fitted.height)
     if x0 < 0 or y0 < 0 or box[2] > photo.width or box[3] > photo.height:
@@ -325,12 +438,20 @@ def compose_artwork(
         embroidered
     ):  # Threads are chosen on the clean motif: the warp blends edges into extra shades.
         fitted = _threaded(fitted, zone.max_colors)
-    fitted = _warp(fitted, light, 1.5 if embroidered else 3.0)
-    layer = (
-        _thread(fitted, light, zone.max_colors)
-        if embroidered
-        else _ink(fitted, photo.crop(box), light, weave, mean)
-    )
+    if embroidered:
+        fitted = _warp(fitted, light, 1.5)
+        layer = _thread(fitted, light, zone.max_colors)
+    elif process in {"UV 打印", "丝网印刷"}:
+        layer = _surface_ink(fitted, light)
+    elif process == "热升华":
+        layer = _sublimation(fitted, photo.crop(box))
+    elif process == "烫金":
+        layer = _foil(fitted, light)
+    elif process == "激光雕刻图案":
+        layer = _engraved_pattern(fitted, photo.crop(box))
+    else:
+        fitted = _warp(fitted, light, 3.0)
+        layer = _ink(fitted, photo.crop(box), light, weave, mean)
     if clip is not None:
         layer.putalpha(ImageChops.multiply(layer.getchannel("A"), clip.crop(box)))
     out = photo.copy()
@@ -346,7 +467,7 @@ def compose_artwork(
         changed = (box[0], box[1], min(photo.width, box[2] + 8), min(photo.height, box[3] + 10))
     out.paste(layer, (x0, y0), layer)
     _verify_untouched(photo, out, changed)
-    width, height = fitted.width / zone.px_per_cm, fitted.height / zone.px_per_cm
+    width, height = motif_size[0] / zone.px_per_cm, motif_size[1] / zone.px_per_cm
     print_file = _fit(art, width * PX_PER_CM_AT_PRINT, height * PX_PER_CM_AT_PRINT)
     if embroidered:  # The production file uses the same thread choice as the preview.
         print_file = _threaded(print_file, zone.max_colors)
@@ -365,6 +486,12 @@ def compose_artwork(
             "dpi": PRINT_DPI,
             "file": print_file,
             **({"thread_colors": zone.max_colors} if embroidered else {}),
+            **({"ink_colors": color_count} if color_count is not None else {}),
+            **(
+                {"file_role": "engraving_mask", "color_is_material": False}
+                if process == "激光雕刻图案"
+                else {}
+            ),
         },
     )
 

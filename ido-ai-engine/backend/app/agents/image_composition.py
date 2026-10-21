@@ -44,6 +44,7 @@ from app.composition.finish import (
     square_crop,
     standard_label,
 )
+from app.composition.render import validate_artwork_colors
 from app.models.types import ModelCapability, ModelRequest, ModelResponse
 from app.schemas.composition import CompositionInput, CompositionReceipt
 from app.schemas.image_generation import ImageAgentInput, ImageAsset
@@ -292,6 +293,7 @@ def _place_artwork(
         logger.warning("composition artwork_as_panel task=%s", context.task_id)
         art = as_panel(raw)
     else:
+        validate_artwork_colors(art, zone, composition.process)
         if composition.artwork.ink is not None:
             art = recolor(art, composition.artwork.ink)
     result = compose_artwork(

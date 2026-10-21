@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { zoneGeometryIssue } from "../../server/context/design-zones.ts";
 import {
-  draftIssue, fromStored, scaleSilhouette, silhouette, suggestZone, toStored, zoneProcesses, type AreaDraft, type StoredZone, type ZonePhoto,
+  AREA_PROCESSES, assumedWidthCm, draftIssue, fromStored, scaleSilhouette, silhouette, suggestZone, toStored, zoneProcesses, type AreaDraft, type StoredZone, type ZonePhoto,
 } from "../../src/app/features/merchant/designZones";
 
 const api = vi.hoisted(() => ({ getManufacturingProfile: vi.fn(), getProductTemplate: vi.fn(), saveManufacturingProfile: vi.fn(), saveProductTemplate: vi.fn() }));
@@ -40,7 +40,7 @@ describe("console design zones", () => {
     const pixels = teePixels(), shape = scaleSilhouette(silhouette(pixels.data, pixels.width, pixels.height)!, 1254 / 200);
     const drafts = [
       suggestZone("后背", "area", "T恤", shape, ["数码直喷", "电脑刺绣"], "back"),
-      { ...suggestZone("左胸", "area", "T恤", shape, ["电脑刺绣"], "front") as AreaDraft, avoid: [{ left: 700.4, top: 415, right: 855, bottom: 590.6 }], rotate: 5 },
+      { ...suggestZone("左胸", "area", "T恤", shape, ["电脑刺绣"], "front") as AreaDraft, avoid: [{ left: 700.4, top: 415, right: 855, bottom: 590.6 }], rotate: 5, maxColors: 3 },
       suggestZone("外侧", "band", "戒指", shape, [], "front"),
       suggestZone("内侧", "band", "戒指", shape, [], "front"),
       suggestZone("吊坠背面", "plate", "项链", shape, [], "front"),
@@ -55,10 +55,46 @@ describe("console design zones", () => {
     expect(toStored(drafts[4]!, PHOTO, ["激光刻字"])).toMatchObject({ kind: "plate", view: "pendant_back" });
   });
 
+  it("supports every area process without confusing laser artwork with lettering", () => {
+    expect(AREA_PROCESSES).toHaveLength(10);
+    const allowed = [...AREA_PROCESSES, "UV 打印", "激光刻字", "激光雕刻", "未知工艺"];
+    expect(zoneProcesses("area", allowed)).toEqual(AREA_PROCESSES);
+    expect(zoneProcesses("band", allowed)).toEqual(["激光刻字"]);
+    expect(zoneProcesses("plate", allowed)).toEqual(["激光刻字"]);
+    const draft: AreaDraft = { kind: "area", option: "背面", view: "back", x: 100, y: 100, w: 100, h: 100, ppc: 20, rotate: 0, avoid: [], processes: allowed };
+    const stored = toStored(draft, PHOTO, allowed);
+    expect(stored.processes).toEqual(AREA_PROCESSES);
+    expect(zoneGeometryIssue(stored)).toBeNull();
+    expect(draftIssue(draft, { width: 1254, height: 1254 })).toContain("未知或重复");
+  });
+
+  it.each(["手机壳", "键帽", "耳机壳", "未知品类"])("requires a store measurement instead of a garment size for %s", category => {
+    const pixels = teePixels(), shape = scaleSilhouette(silhouette(pixels.data, pixels.width, pixels.height)!, 1254 / 200);
+    const draft = suggestZone("背面", "area", category, shape, ["UV 打印"], "back") as AreaDraft;
+    expect(assumedWidthCm(category)).toBeNull();
+    expect(draft.ppc).toBe(0);
+    expect(draft.x + draft.w / 2).toBeCloseTo((shape.left + shape.right) / 2);
+    expect(draft.y + draft.h / 2).toBeCloseTo((shape.top + shape.bottom) / 2);
+    expect(draftIssue(draft, { width: 1254, height: 1254 })).toContain("量尺确认真实尺寸");
+    expect(() => toStored(draft, PHOTO, ["UV 打印"])).toThrow("量尺确认真实尺寸");
+    const measured = { ...draft, ppc: draft.w / 6 };
+    expect(draftIssue(measured, { width: 1254, height: 1254 })).toBeNull();
+    expect(toStored(measured, PHOTO, ["UV 打印"])).toMatchObject({ max_width_cm: 6 });
+  });
+
+  it("preserves the measured scale near the engine lower bound", () => {
+    const draft: AreaDraft = { kind: "area", option: "背面", view: "back", x: 100, y: 100, w: 30, h: 30, ppc: 1.001, rotate: 0, avoid: [], processes: ["UV 打印"] };
+    expect(draftIssue(draft, { width: 1254, height: 1254 })).toBeNull();
+    const stored = toStored(draft, PHOTO, ["UV 打印"]);
+    expect(stored.px_per_cm).toBe(1.001);
+    expect(zoneGeometryIssue(stored)).toBeNull();
+  });
+
   it("names what would make the engine refuse a zone", () => {
     const base: AreaDraft = { kind: "area", option: "左胸", view: "front", x: 700, y: 300, w: 160, h: 160, ppc: 16, rotate: 0, avoid: [], processes: ["数码直喷"] };
     const size = { width: 1254, height: 1254 };
     expect(draftIssue({ ...base, processes: [] }, size)).toContain("工艺");
+    for (const maxColors of [0, 13, 1.5, Number.NaN]) expect(draftIssue({ ...base, maxColors }, size)).toContain("颜色上限");
     expect(draftIssue({ ...base, x: 1200 }, size)).toContain("超出照片");
     expect(draftIssue({ ...base, ppc: 2 }, size)).toContain("60 厘米");
     expect(draftIssue({ ...base, avoid: [{ left: 750, top: 350, right: 800, bottom: 400 }] }, size)).toContain("避让区");
@@ -116,5 +152,89 @@ describe("store template panel with design zones", () => {
     await waitFor(() => expect(api.saveProductTemplate).toHaveBeenCalledOnce());
     expect(api.saveProductTemplate.mock.calls[0]![1].manufacturing_rules.design_zones).toEqual([]);
     expect(await screen.findByText(/1 个设计区域的位置或工艺已不在模板里/u)).toBeTruthy();
+  });
+});
+
+const { DesignZoneEditor } = await import("../../src/app/features/merchant/DesignZoneEditor");
+
+describe("non-garment area calibration", () => {
+  async function openDevice(zones: StoredZone[] = [], servedPhoto: ZonePhoto = PHOTO) {
+    photoApi.readZonePhoto.mockResolvedValue({ photo: servedPhoto, pixels: teePixels(), objectUrl: "blob:device" });
+    const onChange = vi.fn();
+    render(<DesignZoneEditor category="手机壳" options={["背面"]} allowedProcesses={["UV 打印"]} photos={[PHOTO.url]} zones={zones} onChange={onChange} />);
+    fireEvent.click(within(screen.getByLabelText("设计区域位置")).getByRole("button", { name: /背面/u }));
+    if (!zones.length) fireEvent.change(screen.getByLabelText("区域照片"), { target: { value: PHOTO.url } });
+    await screen.findByLabelText("量尺实际长度（厘米）");
+    return onChange;
+  }
+
+  it("keeps sizes blank and blocks confirmation until the store enters a real scale", async () => {
+    const onChange = await openDevice();
+    const width = screen.getByLabelText("最大宽（厘米）") as HTMLInputElement;
+    const ruler = screen.getByLabelText("量尺实际长度（厘米）") as HTMLInputElement;
+    expect(width.value).toBe("");
+    expect(width.disabled).toBe(true);
+    expect(ruler.value).toBe("");
+    expect(screen.getByText(/校准前不能保存区域/u)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "确认「背面」的区域" }));
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.change(ruler, { target: { value: "6" } });
+    expect(width.disabled).toBe(false);
+    expect(width.value).toBe("6");
+    fireEvent.click(screen.getByRole("button", { name: "确认「背面」的区域" }));
+    expect(onChange).toHaveBeenCalledOnce();
+    expect(onChange.mock.calls[0]![0][0]).toMatchObject({ kind: "area", max_width_cm: 6, processes: ["UV 打印"] });
+  });
+
+  it("invalidates the measurement when it is cleared or a new suggestion is requested", async () => {
+    const onChange = await openDevice();
+    const ruler = screen.getByLabelText("量尺实际长度（厘米）");
+    fireEvent.change(ruler, { target: { value: "6" } });
+    fireEvent.change(ruler, { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "确认「背面」的区域" }));
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.change(ruler, { target: { value: "6" } });
+    fireEvent.click(screen.getByRole("button", { name: "重新建议" }));
+    expect((screen.getByLabelText("最大宽（厘米）") as HTMLInputElement).value).toBe("");
+    fireEvent.click(screen.getByRole("button", { name: "确认「背面」的区域" }));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("updates the centimetre scale after the store moves a ruler endpoint", async () => {
+    vi.stubGlobal("PointerEvent", MouseEvent);
+    vi.stubGlobal("DOMPoint", class {
+      constructor(readonly x: number, readonly y: number) {}
+      matrixTransform() { return { x: this.x, y: this.y }; }
+    });
+    try {
+      const onChange = await openDevice();
+      fireEvent.change(screen.getByLabelText("量尺实际长度（厘米）"), { target: { value: "6" } });
+      const svg = screen.getByRole("img", { name: "「背面」的区域，在商品照片上" });
+      Object.defineProperty(svg, "getScreenCTM", { value: () => ({ inverse: () => ({}) }) });
+      const start = screen.getByRole("button", { name: "量尺起点" });
+      const x = Number(start.getAttribute("cx")), y = Number(start.getAttribute("cy"));
+      fireEvent.pointerDown(start, { clientX: x, clientY: y });
+      fireEvent.pointerMove(svg, { clientX: x + 20, clientY: y });
+      fireEvent.pointerUp(svg);
+      fireEvent.click(screen.getByRole("button", { name: "确认「背面」的区域" }));
+      expect(onChange).toHaveBeenCalledOnce();
+      expect(onChange.mock.calls[0]![0][0].max_width_cm).toBeGreaterThan(6);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("preserves a measured stored zone but requires recalibration when its photo bytes change", async () => {
+    const zone = { ...chest, option: "背面", processes: ["UV 打印"], max_colors: 3 };
+    const onChange = await openDevice([zone]);
+    expect((screen.getByLabelText("最大宽（厘米）") as HTMLInputElement).disabled).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "确认「背面」的区域" }));
+    expect(onChange).toHaveBeenCalledOnce();
+    expect(onChange.mock.calls[0]![0][0].max_colors).toBe(3);
+    cleanup();
+    const changed = await openDevice([zone], { ...PHOTO, sha256: "b".repeat(64) });
+    expect((screen.getByLabelText("最大宽（厘米）") as HTMLInputElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "确认「背面」的区域" }));
+    expect(changed).not.toHaveBeenCalled();
   });
 });

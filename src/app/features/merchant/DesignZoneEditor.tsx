@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactElement } from "react";
 import { Crop, Loader2, Trash2, Upload, Wand2 } from "lucide-react";
 import {
-  bandPath, defaultKind, draftIssue, fromStored, scaleSilhouette, silhouette, suggestZone, toStored, zoneProcesses,
+  assumedWidthCm, bandPath, defaultKind, draftIssue, fromStored, scaleSilhouette, silhouette, suggestZone, toStored, zoneProcesses,
   type AreaDraft, type StoredZone, type ZoneBox, type ZoneDraft, type ZoneKind,
 } from "./designZones";
 import { readZonePhoto, type LoadedZonePhoto } from "./zonePhoto";
@@ -9,7 +9,7 @@ import { uploadProductImage } from "../catalog/api";
 
 type Point = { x: number; y: number };
 type Drag = { target: string; start: Point; draft: ZoneDraft; ruler: [Point, Point] };
-const KIND_LABEL: Readonly<Record<ZoneKind, string>> = { area: "布面区域", band: "环形刻字", plate: "平面刻字" };
+const KIND_LABEL: Readonly<Record<ZoneKind, string>> = { area: "表面图案区域", band: "环形刻字", plate: "平面刻字" };
 const SAMPLE = "M0 480 L220 130 L340 300 L420 200 L600 480 Z M450 20 a55 55 0 1 0 0.1 0 Z";
 const field = "h-11 w-full rounded-[13px] bg-white px-3 text-[11px] ring-1 ring-slate-200";
 
@@ -44,7 +44,7 @@ export function DesignZoneEditor({ category, options, allowedProcesses, photos, 
   const placeRuler = (next: ZoneDraft) => {
     if (next.kind !== "area") return;
     const y = Math.min(next.y + next.h + next.h * 0.25, (loaded?.photo.height ?? next.y + next.h * 2) - 4);
-    setRuler([{ x: next.x, y }, { x: next.x + next.w, y }]); setRulerCm(String(Math.round(next.w / next.ppc * 10) / 10));
+    setRuler([{ x: next.x, y }, { x: next.x + next.w, y }]); setRulerCm(next.ppc > 1 ? String(Math.round(next.w / next.ppc * 10) / 10) : "");
   };
 
   const suggest = (photo: LoadedZonePhoto, zoneKind: ZoneKind, view: "front" | "back") => {
@@ -52,7 +52,10 @@ export function DesignZoneEditor({ category, options, allowedProcesses, photos, 
     if (!shape) { setNotice("没有识别出商品轮廓（背景需为纯色），请手动拖动区域框"); return null; }
     const next = suggestZone(option, zoneKind, category, scaleSilhouette(shape, (photo.photo.width ?? 1) / photo.pixels!.width), zoneProcesses(zoneKind, allowedProcesses), view);
     setDraft(next); placeRuler(next);
-    setNotice(next.kind === "area" ? "已按常见位置建议区域。请拖动框到准确位置，再用量尺量一段已知长度（例如胸宽）核对尺寸" : "已按商品轮廓建议刻字位置，请拖动控制点贴合实物");
+    setNotice(next.kind === "area"
+      ? next.ppc === 0 ? "已放置待校准的区域框。请拖到单个可定制表面，避开镜头、开孔和结构边缘，再用量尺确认真实尺寸"
+        : "已按常见位置建议区域。请拖动框到准确位置，再用量尺量一段已知长度（例如胸宽）核对尺寸"
+      : "已按商品轮廓建议刻字位置，请拖动控制点贴合实物");
     return next;
   };
 
@@ -62,7 +65,10 @@ export function DesignZoneEditor({ category, options, allowedProcesses, photos, 
       const photo = await readZonePhoto(url);
       setLoaded(photo);
       if (zone) {
-        const next = fromStored(zone); setKind(zone.kind); setDraft(next); placeRuler(next);
+        const previous = fromStored(zone);
+        const changed = zone.photo.sha256 !== photo.photo.sha256;
+        const next = changed && previous.kind === "area" && !assumedWidthCm(category) ? { ...previous, ppc: 0 } : previous;
+        setKind(zone.kind); setDraft(next); placeRuler(next);
         if (zone.photo.sha256 !== photo.photo.sha256) setNotice("这张照片和区域保存时不一样了，请检查区域位置后重新保存");
       } else suggest(photo, kind, /背/u.test(url) ? "back" : "front");
     } catch (error) { setLoaded(null); setNotice(error instanceof Error ? error.message : "照片读取失败"); }
@@ -108,7 +114,13 @@ export function DesignZoneEditor({ category, options, allowedProcesses, photos, 
     const p = point(event), dx = p.x - current.start.x, dy = p.y - current.start.y, d = current.draft;
     if (current.target === "ruler-a" || current.target === "ruler-b") {
       const [a, b] = current.ruler;
-      setRuler(current.target === "ruler-a" ? [{ x: a.x + dx, y: a.y + dy }, b] : [a, { x: b.x + dx, y: b.y + dy }]); return;
+      const next: [Point, Point] = current.target === "ruler-a" ? [{ x: a.x + dx, y: a.y + dy }, b] : [a, { x: b.x + dx, y: b.y + dy }];
+      setRuler(next);
+      if (d.kind === "area") {
+        const cm = Number(rulerCm), length = Math.hypot(next[1].x - next[0].x, next[1].y - next[0].y);
+        setDraft({ ...d, ppc: cm > 0 && Number.isFinite(cm) && length > 4 ? length / cm : 0 });
+      }
+      return;
     }
     if (d.kind === "area") {
       const avoid = /^avoid-(\d+)-(move|size)$/u.exec(current.target);
@@ -131,10 +143,10 @@ export function DesignZoneEditor({ category, options, allowedProcesses, photos, 
   const measure = (value: string) => {
     setRulerCm(value);
     const cm = Number(value), [a, b] = ruler, length = Math.hypot(b.x - a.x, b.y - a.y);
-    if (draft?.kind === "area" && cm > 0 && length > 4) setDraft({ ...draft, ppc: length / cm });
+    if (draft?.kind === "area") setDraft({ ...draft, ppc: cm > 0 && Number.isFinite(cm) && length > 4 ? length / cm : 0 });
   };
   const setCm = (key: "w" | "h", value: string) => {
-    if (draft?.kind !== "area") return;
+    if (draft?.kind !== "area" || draft.ppc <= 1) return;
     const px = Number(value) * draft.ppc;
     if (!(px > 0)) return;
     setDraft(key === "w" ? { ...draft, x: draft.x + (draft.w - px) / 2, w: px } : { ...draft, y: draft.y + (draft.h - px) / 2, h: px });
@@ -176,7 +188,7 @@ export function DesignZoneEditor({ category, options, allowedProcesses, photos, 
         <input type="file" accept="image/jpeg,image/png,image/webp" disabled={loading} className="hidden" aria-label="上传区域照片"
           onChange={event => { void upload(event.target.files?.[0]); event.currentTarget.value = ""; }} />
       </label>
-      {!processes.length && <p className="text-[10px] font-bold text-amber-700">这件商品的可用工艺里没有能放进{KIND_LABEL[kind]}的工艺（{kind === "area" ? "印花、刺绣、热转印或反光贴膜" : "激光刻字"}）。</p>}
+      {!processes.length && <p className="text-[10px] font-bold text-amber-700">这件商品的可用工艺里没有能放进{KIND_LABEL[kind]}的工艺（{kind === "area" ? "印花、刺绣、UV 打印、热升华、丝网印刷、烫金或激光雕刻图案" : "激光刻字"}）。</p>}
       {loading && <p role="status" className="flex items-center gap-2 text-[10px] font-bold text-slate-400"><Loader2 size={13} className="animate-spin" />正在读取照片并识别商品轮廓</p>}
       {loaded && draft && <>
         <svg ref={svg} viewBox={`0 0 ${width} ${height}`} className="w-full touch-none select-none rounded-[12px] bg-slate-100" role="img" aria-label={`「${option}」的区域，在商品照片上`}
@@ -203,7 +215,7 @@ export function DesignZoneEditor({ category, options, allowedProcesses, photos, 
           <button type="button" onClick={() => suggest(loaded, kind, draft.kind === "area" ? draft.view : "front")} className="flex h-9 items-center gap-1 rounded-[12px] bg-white px-3 text-slate-700 ring-1 ring-slate-200"><Wand2 size={13} />重新建议</button>
           <button type="button" onClick={() => setPreview(value => !value)} aria-pressed={preview} className="h-9 rounded-[12px] bg-white px-3 text-slate-700 ring-1 ring-slate-200">{preview ? "隐藏样例" : "显示样例"}</button>
           {draft.kind === "area" && <button type="button" onClick={() => setDraft({ ...draft, avoid: [...draft.avoid, { left: draft.x + draft.w + 10, top: draft.y, right: draft.x + draft.w + 10 + draft.w / 2, bottom: draft.y + draft.h / 2 }].slice(0, 12) })}
-            className="h-9 rounded-[12px] bg-white px-3 text-indigo-700 ring-1 ring-indigo-100">+ 避让区（口袋、拉链、缝线）</button>}
+            className="h-9 rounded-[12px] bg-white px-3 text-indigo-700 ring-1 ring-indigo-100">+ 避让区（开孔、镜头、口袋、缝线）</button>}
           {draft.kind === "area" && draft.avoid.length > 0 && <button type="button" onClick={() => setDraft({ ...draft, avoid: draft.avoid.slice(0, -1) })} className="h-9 rounded-[12px] bg-white px-3 text-slate-700 ring-1 ring-slate-200">撤销最后一个避让区</button>}
         </div>
         <DraftFields draft={draft} setDraft={setDraft} processes={processes} rulerCm={rulerCm} measure={measure} setCm={setCm} />
@@ -241,13 +253,15 @@ function DraftFields({ draft, setDraft, processes, rulerCm, measure, setCm }: {
   const number = (label: string, value: number, change: (value: number) => void, step = 0.1) =>
     <label className="space-y-1 text-[10px] font-bold text-slate-500">{label}<input type="number" step={step} value={Math.round(value * 10) / 10} onChange={event => change(Number(event.target.value))} className={field} aria-label={label} /></label>;
   if (draft.kind === "area") {
-    const cm = (px: number) => Math.round(px / draft.ppc * 10) / 10;
+    const calibrated = Number.isFinite(draft.ppc) && draft.ppc > 1 && draft.ppc <= 200;
+    const cm = (px: number) => calibrated ? Math.round(px / draft.ppc * 10) / 10 : "";
     return <div className="space-y-2">
       <div className="grid grid-cols-3 gap-2">
-        <label className="space-y-1 text-[10px] font-bold text-slate-500">最大宽（厘米）<input type="number" step={0.5} value={cm(draft.w)} onChange={event => setCm("w", event.target.value)} className={field} aria-label="最大宽（厘米）" /></label>
-        <label className="space-y-1 text-[10px] font-bold text-slate-500">最大高（厘米）<input type="number" step={0.5} value={cm(draft.h)} onChange={event => setCm("h", event.target.value)} className={field} aria-label="最大高（厘米）" /></label>
+        <label className="space-y-1 text-[10px] font-bold text-slate-500">最大宽（厘米）<input type="number" step={0.5} value={cm(draft.w)} disabled={!calibrated} onChange={event => setCm("w", event.target.value)} className={field} aria-label="最大宽（厘米）" /></label>
+        <label className="space-y-1 text-[10px] font-bold text-slate-500">最大高（厘米）<input type="number" step={0.5} value={cm(draft.h)} disabled={!calibrated} onChange={event => setCm("h", event.target.value)} className={field} aria-label="最大高（厘米）" /></label>
         <label className="space-y-1 text-[10px] font-bold text-amber-700">量尺实际长度（厘米）<input type="number" step={0.5} value={rulerCm} onChange={event => measure(event.target.value)} className={field} aria-label="量尺实际长度（厘米）" /></label>
       </div>
+      {!calibrated && <p role="status" className="text-[10px] font-bold text-amber-700">请将量尺两端放到实物上已知长度的两端，并填写真实厘米数；校准前不能保存区域或填写最大尺寸。</p>}
       <div className="grid grid-cols-2 gap-2">
         <label className="space-y-1 text-[10px] font-bold text-slate-500">照片朝向<select value={draft.view} onChange={event => setDraft({ ...draft, view: event.target.value as "front" | "back" })} className={field} aria-label="照片朝向"><option value="front">正面</option><option value="back">背面</option></select></label>
         {number("旋转（度，-45 到 45）", draft.rotate, value => setDraft({ ...draft, rotate: Math.max(-45, Math.min(45, value)) }), 1)}

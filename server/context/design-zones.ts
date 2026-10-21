@@ -24,7 +24,8 @@ export const COMPOSITION_FONTS: Readonly<Record<string, { readonly id: string; r
   "无衬线": { id: "builtin-latin", script: "latin" },
 });
 const LETTERING_PROCESSES = new Set(["激光刻字"]);
-const AREA_PROCESSES = new Set(["数码直喷", "热转印", "电脑刺绣", "贴片刺绣", "反光贴膜"]);
+const AREA_PROCESSES = new Set(["数码直喷", "热转印", "电脑刺绣", "贴片刺绣", "反光贴膜",
+  "UV 打印", "热升华", "丝网印刷", "烫金", "激光雕刻图案"]);
 
 export interface DesignZonePhoto {
   readonly url: string; readonly sha256: string; readonly mime_type: "image/png" | "image/jpeg" | "image/webp";
@@ -105,7 +106,9 @@ export function zoneGeometryIssue(source: Readonly<Record<string, unknown>>): st
   if (kind === "area" && source.max_colors !== undefined && !integer(source.max_colors, 1, 12)) return "max_colors";
   if (kind === "area" && source.avoid !== undefined && !boxes(source.avoid)) return "avoid";
   const processes = Array.isArray(source.processes) ? source.processes : [];
-  if (!processes.length || processes.length > (kind === "area" ? 7 : 2) || new Set(processes).size !== processes.length) return "processes";
+  const allowedProcesses = kind === "area" ? AREA_PROCESSES : LETTERING_PROCESSES;
+  if (!processes.length || processes.length > allowedProcesses.size || new Set(processes).size !== processes.length
+    || processes.some(process => typeof process !== "string" || !allowedProcesses.has(process))) return "processes";
   return null;
 }
 
@@ -199,6 +202,11 @@ const RENDER: Readonly<Record<string, string>> = Object.freeze({
   "贴片刺绣": "呈现为真实的刺绣贴片：贴片边缘包边整齐、绣线细密、略微凸起，贴合在面料上",
   "反光贴膜": "呈现为真实的反光贴膜：表面平滑、带细微的反光颗粒质感，紧贴面料",
   "激光刻字": "呈现为真实的激光刻字：刻痕略深、哑光、边缘清晰，与金属表面的反光自然一致",
+  "UV 打印": "呈现为 UV 打印墨层：图案贴合原有表面、边缘清晰，保留底材的硬质或柔性表面，不添加布纹",
+  "热升华": "呈现为热升华染色：色彩融入原有表层、没有凸起墨层，保留原来的材质，不添加布纹",
+  "丝网印刷": "呈现为丝网印刷墨层：套色边缘清晰、色块均匀，贴合原有材质",
+  "烫金": "呈现为单色烫金的金属箔效果：保留指定箔色，随原有光线产生细微金属反光，不添加额外颜色或浮雕",
+  "激光雕刻图案": "呈现为单色激光雕刻图案的蚀刻效果：刻痕贴合原有基材、边缘清晰，不新增彩色油墨或改变商品结构",
 });
 
 function renderPrompt(process: string, productType: string): { prompt: string } | undefined {
@@ -245,6 +253,8 @@ export function chooseComposition(input: {
   if (!zone) return { fallback: "POSITION_NOT_MEASURED" };
   const allowed = zone.processes.filter(process => input.allowedProcesses.includes(process));
   const requested = input.attributes[PROCESS_ATTRIBUTE];
+  // Never replace an explicit process with the first available one when a store changes its capabilities.
+  if (requested && !allowed.includes(requested)) return { fallback: "PROCESS_NOT_ALLOWED" };
   const named = allowed.find(process => input.generationPrompt.includes(process));
   const process = requested && allowed.includes(requested) ? requested : named ?? allowed[0];
   if (!process) return { fallback: "PROCESS_NOT_ALLOWED" };
@@ -253,7 +263,11 @@ export function chooseComposition(input: {
   if (kind === "text") {
     const text = textCommand({ text: words!, font: tagged(input.brief.designElements, "字体"),
       color: tagged(input.brief.designElements, "文字颜色"), effect: tagged(input.brief.designElements, "文字效果") });
-    return "fallback" in text ? text : { command: Object.freeze({ ...base, text }) };
+    if ("fallback" in text) return text;
+    // Multi-colour text effects cannot be silently flattened into a single foil or engraving mask.
+    if ((process === "烫金" || process === "激光雕刻图案") && text.effect !== "none")
+      return { fallback: "TEXT_PROCESS_REQUIRES_SINGLE_COLOR" };
+    return { command: Object.freeze({ ...base, text }) };
   }
   if (kind === "lettering") {
     const label = input.attributes[FONT_ATTRIBUTE] || "无衬线";
@@ -265,12 +279,25 @@ export function chooseComposition(input: {
   }
   const colors = strings(input.brief.colors), style = typeof input.brief.style === "string" ? input.brief.style.trim() : "";
   // A library style the designer chose ("风格：…") becomes its tested recipe; any other style stays the user's words.
-  const recipe = (() => { const chosen = designStyle(tagged(input.brief.designElements, "风格")); return chosen ? styleRecipe(chosen, process) : null; })();
+  const chosenStyle = designStyle(tagged(input.brief.designElements, "风格"));
+  const recipe = chosenStyle ? styleRecipe(chosenStyle, process) : null;
+  const limited = process === "丝网印刷" || process === "烫金" || process === "激光雕刻图案";
+  const maxColors = typeof zone.geometry.max_colors === "number" ? zone.geometry.max_colors : 6;
+  if (limited) {
+    const explicitStyle = chosenStyle ?? designStyle(style);
+    if (explicitStyle && !styleRecipe(explicitStyle, process)) return { fallback: "STYLE_NOT_SUPPORTED_BY_PROCESS" };
+    const limit = process === "丝网印刷" ? maxColors : 1;
+    if (new Set(colors.map(color => color.trim())).size > limit) return { fallback: "COLORS_EXCEED_PROCESS_LIMIT" };
+  }
   const inks = `${colors.join(" ")} ${motif}`, light = LIGHT_INK.test(inks) && !DARK_INK.test(inks);
   const size = motif!.match(/(\d+(?:\.\d+)?)\s*(?:厘米|cm|CM)/u);
   // Style follows the process: embroidery needs clean flat colour areas; a print keeps the requested look
   // (a realistic face stays realistic). Only the plain, frame-free background is fixed, for keying.
-  const look = process === "电脑刺绣" ? "适合电脑刺绣的简洁平面图案：色块清晰、轮廓干净、最多 6 种颜色，没有细小渐变和投影。"
+  const look = process === "电脑刺绣" || process === "贴片刺绣"
+    ? `适合刺绣的简洁平面图案：色块清晰、轮廓干净、最多 ${maxColors} 种颜色，没有细小渐变和投影。`
+    : process === "丝网印刷" ? `适合丝网印刷的清晰套色色块，遵守店铺区域最多 ${maxColors} 种颜色的工艺限制，不添加渐变或额外色层。`
+    : process === "烫金" ? "采用一种箔色的清晰实心图形或线条，不混入第二种颜色、渐变或阴影。"
+    : process === "激光雕刻图案" ? "采用单色激光雕刻图案：清晰连贯的线条或实心形状，不包含彩色填充、渐变或阴影。"
     : recipe ? "" : "图案本身细节清晰完整，按要求的风格呈现（可以写实）。";
   // A picture with text stays drawn for now; the exact words are spelled out for the model.
   const prompt = `只画一个独立的图案，不要画衣服、商品、模特或任何场景：${motif}。` + (words ? `图案中的文字必须是“${words}”，一字不差。` : "") +
