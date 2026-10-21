@@ -146,7 +146,7 @@ def public_runtime(expected, root=None):
 
 
 INSPECT_FORMAT = (
-    '{"id":{{json .Id}},"image":{{json .Image}},"running":{{json .State.Running}},'
+    '{"id":{{json .ID}},"image":{{json .Image}},"running":{{json .State.Running}},'
     '"restarting":{{json .State.Restarting}},"startedAt":{{json .State.StartedAt}},'
     '"health":{{if .State.Health}}{{json .State.Health.Status}}{{else}}null{{end}},'
     '"deployment":{{json (index .Config.Labels "io.ido.mobile-candidate-deployment")}},'

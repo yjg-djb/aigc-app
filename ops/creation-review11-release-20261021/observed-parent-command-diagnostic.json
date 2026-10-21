@@ -1,0 +1,53 @@
+{
+  "format": "ido-review11-observed-parent-command-diagnostic-v1",
+  "evidence": {
+    "source": "user-executed read-only diagnostic shown in a terminal screenshot; manually transcribed and independently visually checked",
+    "screenshotFile": "codex-clipboard-ca312c86-26e8-46c6-94dd-525ef79911f6.png",
+    "screenshotSha256": "958e363c0c2855a0f8729efcb9c9ee0aa109a07906d5fcd77146513931a43e52",
+    "hostPrompt": "ido-staging-app-01",
+    "userPrompt": "ecs-user",
+    "observationTimeAvailable": false,
+    "assistantRemoteExecution": false,
+    "remoteStateIndependentlyVerified": false
+  },
+  "diagnosticSourceCommit": "68d8bc9f7d65778641e897e1571e42b2eae7a3bb",
+  "observed": {
+    "automaticRetry": false,
+    "baselineCode": "REVIEW11_COMMAND_FAILED",
+    "baselineMainReturnCode": 1,
+    "baselineReceipt": {
+      "code": "REVIEW11_COMMAND_FAILED",
+      "rolloutReady": false,
+      "status": "creation-review11-parent-baseline-refused"
+    },
+    "baselineReceiptEmitted": true,
+    "baselineStatus": "creation-review11-parent-baseline-refused",
+    "commandsObserved": 1,
+    "diagnosticFormat": "ido-parent-command-diagnostic-v1",
+    "errorCodes": [],
+    "exceptionClass": null,
+    "failedPhase": "docker-inspect-api",
+    "probeBytes": 33459,
+    "probeSha256": "869794f72ed545e39810392cbaefaebd99dbfde748bc82e1d5a408c3b56d0385",
+    "returnCode": 1,
+    "rolloutReady": false,
+    "scope": "parent-command-diagnostic"
+  },
+  "codeOrderInference": {
+    "basis": "The pinned host-probe collect() calls public_runtime(), then inspect_role(api), before any offline image proofs or retention observation.",
+    "failedCommand": "The first observed subprocess is Docker inspect for the fixed API container and returned exit code 1.",
+    "offlineImageProofsStarted": false,
+    "engineParentFileProofStarted": false,
+    "retentionObservationStarted": false
+  },
+  "observationLimits": {
+    "rawCommandErrorAvailable": false,
+    "emptyErrorCodesMeanEmptyStderr": false,
+    "specificRemoteRootCauseEstablished": false,
+    "containerHealthEstablished": false,
+    "completeParentBaselineEstablished": false,
+    "round11DeploymentVerified": false,
+    "priorManualRetentionAcceptance": "The independent successful manual run remains recorded in observed-retention-acceptance.json and is not repeated."
+  },
+  "rolloutReady": false
+}

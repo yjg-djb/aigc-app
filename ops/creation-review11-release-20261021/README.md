@@ -176,3 +176,11 @@ v1历史本地验证：来源清单10项测试通过；Linux缓存镜像中的�
 新诊断工具`diagnose-parent-command.py`来源`68d8bc9f7d65778641e897e1571e42b2eae7a3bb`，交付位于`deliverables/creation-review11-release-20261021-command-diagnostic-v1/01定位基线核验失败步骤.txt`。使用原上传文件及固定SHA，仅以受限subprocess代理记录既有白名单命令的阶段、返回码和封闭错误码；原参数、隔离限制、退出语义均保留，不自动重试或修改服务。原合法完整基线结果可随诊断保留，避免成功后要求用户再次执行。
 
 15项聚焦Linux离线测试通过、无skip；两份Python源码通过Ruff检查和格式检查，独立审查通过。测试使用已有缓存镜像、禁网络/拉取、只读源码和临时合成文件，真实subprocess操作被替身截获。命令从完整Git提交生成，明文命令AST与源码相同，Python编译及Bash语法通过。助手未连接服务器或执行线上诊断；尚待用户返回诊断结果，rolloutReady=false。
+
+## Docker inspect 首步失败与本地模板修复
+
+用户回传本轮诊断：commandsObserved=1、failedPhase=docker-inspect-api、returnCode=1，完整基线仍refused；精确JSON和截图摘要保存在[诊断观测](../../ops/creation-review11-release-20261021/observed-parent-command-diagnostic.json)。API/engine镜像自检、引擎父文件证明和本轮retention观测尚未执行。errorCodes为空仅表示没有提取到白名单错误，不表示stderr为空；截图未直接证明线上具体根因。
+
+本地真实Docker合成容器复现了核验模板缺陷：首字段`.Id`触发原始JSON兼容路径，缺少Health时随后`.State.Health`读取失败；此前简短健康检查可正常返回null与该行为一致。永久源码修正只将`.Id`改为`.ID`，不改变身份、镜像、labels、挂载或健康要求。根因机制参见Docker官方[inspector.go](https://raw.githubusercontent.com/docker/cli/master/cli/command/inspect/inspector.go)。本地复现与线上阶段高度匹配，线上效果仍需下一次核验回执确认。
+
+检查点codex/checkpoint-inspect-template-fix-20261021指向a9337846a8bc3e5d09ca3dad0087d3d13c088252。交付将固定原上传文件及完整SHA，在内存进行唯一一字符修正并核对修后全文SHA，再执行同一份已核对字节；原上传文件保持，不要求重新上传。既有EXPECTED、引擎证明、业务candidateCommit与所有父基线pins保持；修复工具来源提交须单独记录。助手不连接服务器、不启动清理、不部署服务，rolloutReady=false。
