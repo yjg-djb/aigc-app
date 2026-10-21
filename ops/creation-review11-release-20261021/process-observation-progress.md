@@ -76,3 +76,14 @@ v2 保留完整记录、全部状态及 input/prompt 原文比较；总投影预
 新增03只读比较并记录具体原因命令：复用已经上传、固定14004字节和SHA的classifier diagnostic v1，由其继续验证已上传v2并执行原main。仅在instrument之后包装entry.configure及原binding；每次binding成功返回后，记录与首份结果的固定字段变化、未知字段变化布尔值、mounts/configuredMounts是否只有排列不同，随后原样返回原对象。正常流程为查询前、查询后、分类后三次binding，未新增inspect或SQL；不改变原绑定相等/SHA判断、版本比较、非零返回和临时容器清理。
 
 仍为原来一次只读数据库查询和最多三个隔离临时比较容器，不修改在线服务、数据或付款，不拉取镜像、不调用付费模型。若数据/运行信息或比较工具仍不满足要求，保留原失败并附带详情；无自动重试。命令无需新上传。实际服务器仍由用户执行，正式发布条件未通过。
+
+
+## 合并诊断定位为初始输入边界，未创建临时比较容器
+
+用户截图c5a45531-05b8-4335-9e4a-179f739d8d2d：查询前后两份binding一致；classifierEntered=true、phase=initial-validation、completedModes空、create/start/remove均0；transportCode=REVIEW11_PROCESS_TRANSPORT_INPUT_LIMIT_OR_SHAPE。固定源码对应WorkerTransport.classify首个bounded(snapshot)，其copy_json把多种原因统一成这一个transport码。因此没有证据断言真实数据超字节/节点/深度或损坏。
+
+已用固定v2源码及真实本地隔离PG16.15重现五种可通过SQL投影但被copy_json拒绝的合成数据：小整数保守估算、节点数量、深度、键长、整数位数。八行8万零的JSON仅160559字节，却因每个int计320字节累计25602420>24MiB；这是确定的估算过严问题，但不等于当前线上原因。复现不宣称这些合成值满足业务DTO。临时本地数据库已清理；没有修改源限制或部署服务。
+
+新增04命令复用已上传14004字节诊断，仍由其校验v2和运行原流程。只在固定SHA的聚合器copy_json原函数异常路径，用原函数code identity提取失败行和固定数字统计，输出inputFailure（固定检查名、允许错误码、访问节点/深度/估算字节等）。不输出异常原文、当前记录、stack、键名、值或原始traceback；原异常继续raise。成功路径仍返回原结果，不改任何限额、不增加SQL和容器、不改变清理。信息针对本次原始检查，不能保证与前次现场完全相同；未返回inputFailure不表示兼容通过。
+
+具体修复应由真实inputFailure决定：若只是整数估算，准备精确标量计费并保留最终UTF8大小、节点深度和位数限制；若是其他限制，按实际数据范围处理，不能继续盲目扩容。当前兼容性与正式发布仍未完成。

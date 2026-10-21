@@ -1,0 +1,45 @@
+{
+  "status": "passed",
+  "testsRun": 23,
+  "inheritedClassifierTests": 14,
+  "addedInputAndLoaderTests": 9,
+  "failures": 0,
+  "errors": 0,
+  "checkedAtUtc": "2026-10-21T11:31:21.5036441Z",
+  "diagnostic": {
+    "bytes": 4455,
+    "sha256": "03650253e4005b0b16df08607bd05986d6067db2f988e6fe95d33f9845a003b2"
+  },
+  "tests": {
+    "bytes": 8014,
+    "sha256": "61e47009194b682901fe42e88b6041cbb72701813f6fdb589fd4ca6c3cd46825"
+  },
+  "baseDiagnostic": {
+    "bytes": 14004,
+    "sha256": "cbeb5ea3790767325284622a1d83741ecd07a0f52bb9fd0eeaa57bad9d7b7a2c"
+  },
+  "sealedV2": {
+    "bytes": 369797,
+    "sha256": "b5119dcc5e868deaa8212932dc3f6c031051a411d47afcc4dc61e6741a2d8ef7"
+  },
+  "aggregateSha256": "3f5a557be430ecdf1da1e13e8635e62af91bef2c9e0b7f5532d6563ec12f0625",
+  "localPythonImage": "sha256:6ab976fc578362a3ef82eb2001dfc734687986f9ba58c180b35860b01cfa2b7c",
+  "memoryLimitMiB": 384,
+  "receiptEvidence": "local FakeHost metadata, SQL and worker I/O; actual sealed modules and original classifier instrumentation; not server observations",
+  "scope": [
+    "14 inherited classifier tests retain original success and refusal semantics under input wrapper",
+    "five synthetic input triggers identify exact original check line and counts: scalar-byte estimate, pending node count, depth, key length and integer bit length",
+    "all five trigger cases retain original classifier and transport refusal codes and start zero workers",
+    "fixed aggregate hash and all fifteen source-line markers match",
+    "unknown exception and raw values are never stringified or emitted",
+    "actual main verifies fixed original diagnostic hash and size then delegates; same-size corruption refuses before installation"
+  ],
+  "productionCauseIdentified": false,
+  "productionHostAndImagesTested": false,
+  "serverAccessed": false,
+  "databaseAccessed": false,
+  "realWorkerContainersStarted": 0,
+  "imagePulls": 0,
+  "network": "none",
+  "rolloutReady": false
+}

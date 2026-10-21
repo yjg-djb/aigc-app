@@ -1,0 +1,40 @@
+{
+  "evidence": "user screenshot codex-clipboard-c5a45531-05b8-4335-9e4a-179f739d8d2d.png",
+  "serverTimestamp": null,
+  "code": "REVIEW11_DATABASE_PROCESS_CLASSIFIER_FAILED",
+  "status": "CLASSIFIER_DIAGNOSTIC",
+  "automaticRetry": false,
+  "classificationReturned": false,
+  "classifierEntered": true,
+  "completedModes": [],
+  "createCommandsSucceeded": 0,
+  "removeCommandsSucceeded": 0,
+  "workerStartAttempts": 0,
+  "entryReturnCode": 1,
+  "lastDockerOperation": "inspect",
+  "phase": "initial-validation",
+  "transportCode": "REVIEW11_PROCESS_TRANSPORT_INPUT_LIMIT_OR_SHAPE",
+  "bindingObservations": [
+    {
+      "baselineCaptured": true,
+      "check": 1
+    },
+    {
+      "check": 2,
+      "changedFields": [],
+      "unknownFieldChanged": false,
+      "listOrderOnly": {
+        "configuredMounts": false,
+        "mounts": false
+      }
+    }
+  ],
+  "databaseWrites": 0,
+  "servicesChanged": false,
+  "rawDatabaseRowsEmitted": false,
+  "formalPreflightPassed": false,
+  "rolloutReady": false,
+  "specificInputGuardKnown": false,
+  "classifierFaultResolved": false,
+  "scope": "This run retained stable before/after database binding and failed copy_json before worker creation."
+}

@@ -1,0 +1,174 @@
+{
+  "status": "passed",
+  "cases": [
+    {
+      "case": "small-integer-estimate",
+      "rows": 8,
+      "queryAccepted": true,
+      "aggregateCode": "REVIEW11_PROCESS_SCAN_INPUT_LIMIT",
+      "transportCode": "REVIEW11_PROCESS_TRANSPORT_INPUT_LIMIT_OR_SHAPE",
+      "querySizeMeasurements": {
+        "maxRows": 5000,
+        "maxRowBytes": 1048576,
+        "sentinelLimit": 5001,
+        "maxOutputBytes": 18874368,
+        "maxProjectedBytes": 16777216,
+        "storageUpperBound": 26576,
+        "storageMaxRowBytes": 2810,
+        "serializedUpperBound": 248296,
+        "storageOversizedRows": 0,
+        "storageTotalExceeded": false,
+        "serializedMaxRowBytes": 30525,
+        "serializedOversizedRows": 0,
+        "serializedTotalExceeded": false
+      },
+      "measurements": {
+        "nodes": 80045,
+        "maximumDepth": 7,
+        "maximumKeyCharacters": 23,
+        "maximumIntegerBits": 4,
+        "integerCount": 80006,
+        "scalarBudgetBytes": 25602420,
+        "canonicalBytes": 160559
+      }
+    },
+    {
+      "case": "node-count",
+      "rows": 2,
+      "queryAccepted": true,
+      "aggregateCode": "REVIEW11_PROCESS_SCAN_INPUT_LIMIT",
+      "transportCode": "REVIEW11_PROCESS_TRANSPORT_INPUT_LIMIT_OR_SHAPE",
+      "querySizeMeasurements": {
+        "maxRows": 5000,
+        "maxRowBytes": 1048576,
+        "sentinelLimit": 5001,
+        "maxOutputBytes": 18874368,
+        "maxProjectedBytes": 16777216,
+        "storageUpperBound": 19528,
+        "storageMaxRowBytes": 7716,
+        "serializedUpperBound": 1325142,
+        "storageOversizedRows": 0,
+        "storageTotalExceeded": false,
+        "serializedMaxRowBytes": 660523,
+        "serializedOversizedRows": 0,
+        "serializedTotalExceeded": false
+      },
+      "measurements": {
+        "nodes": 220027,
+        "maximumDepth": 7,
+        "maximumKeyCharacters": 23,
+        "maximumIntegerBits": 2,
+        "integerCount": 6,
+        "scalarBudgetBytes": 7042278,
+        "canonicalBytes": 1100393
+      }
+    },
+    {
+      "case": "nesting-depth",
+      "rows": 1,
+      "queryAccepted": true,
+      "aggregateCode": "REVIEW11_PROCESS_SCAN_INPUT_LIMIT",
+      "transportCode": "REVIEW11_PROCESS_TRANSPORT_INPUT_LIMIT_OR_SHAPE",
+      "querySizeMeasurements": {
+        "maxRows": 5000,
+        "maxRowBytes": 1048576,
+        "sentinelLimit": 5001,
+        "maxOutputBytes": 18874368,
+        "maxProjectedBytes": 16777216,
+        "storageUpperBound": 5816,
+        "storageMaxRowBytes": 1720,
+        "serializedUpperBound": 5330,
+        "storageOversizedRows": 0,
+        "storageTotalExceeded": false,
+        "serializedMaxRowBytes": 1234,
+        "serializedOversizedRows": 0,
+        "serializedTotalExceeded": false
+      },
+      "measurements": {
+        "nodes": 83,
+        "maximumDepth": 65,
+        "maximumKeyCharacters": 23,
+        "maximumIntegerBits": 1,
+        "integerCount": 6,
+        "scalarBudgetBytes": 2848,
+        "canonicalBytes": 1019
+      }
+    },
+    {
+      "case": "key-length",
+      "rows": 1,
+      "queryAccepted": true,
+      "aggregateCode": "REVIEW11_PROCESS_SCAN_INPUT_LIMIT",
+      "transportCode": "REVIEW11_PROCESS_TRANSPORT_INPUT_LIMIT_OR_SHAPE",
+      "querySizeMeasurements": {
+        "maxRows": 5000,
+        "maxRowBytes": 1048576,
+        "sentinelLimit": 5001,
+        "maxOutputBytes": 18874368,
+        "maxProjectedBytes": 16777216,
+        "storageUpperBound": 4890,
+        "storageMaxRowBytes": 794,
+        "serializedUpperBound": 4872,
+        "storageOversizedRows": 0,
+        "storageTotalExceeded": false,
+        "serializedMaxRowBytes": 776,
+        "serializedOversizedRows": 0,
+        "serializedTotalExceeded": false
+      },
+      "measurements": {
+        "nodes": 24,
+        "maximumDepth": 6,
+        "maximumKeyCharacters": 257,
+        "maximumIntegerBits": 1,
+        "integerCount": 7,
+        "scalarBudgetBytes": 2829,
+        "canonicalBytes": 620
+      }
+    },
+    {
+      "case": "integer-bits",
+      "rows": 1,
+      "queryAccepted": true,
+      "aggregateCode": "REVIEW11_PROCESS_SCAN_INPUT_LIMIT",
+      "transportCode": "REVIEW11_PROCESS_TRANSPORT_INPUT_LIMIT_OR_SHAPE",
+      "querySizeMeasurements": {
+        "maxRows": 5000,
+        "maxRowBytes": 1048576,
+        "sentinelLimit": 5001,
+        "maxOutputBytes": 18874368,
+        "maxProjectedBytes": 16777216,
+        "storageUpperBound": 4796,
+        "storageMaxRowBytes": 700,
+        "serializedUpperBound": 4930,
+        "storageOversizedRows": 0,
+        "storageTotalExceeded": false,
+        "serializedMaxRowBytes": 834,
+        "serializedOversizedRows": 0,
+        "serializedTotalExceeded": false
+      },
+      "measurements": {
+        "nodes": 24,
+        "maximumDepth": 6,
+        "maximumKeyCharacters": 23,
+        "maximumIntegerBits": 1025,
+        "integerCount": 7,
+        "scalarBudgetBytes": 2579,
+        "canonicalBytes": 678
+      }
+    }
+  ],
+  "postgresVersion": "16.15 (Debian 16.15-1.pgdg13+2)",
+  "sourcePins": {
+    "process-snapshot-query.py": "d3cbf8462dc8ace831100ec6aeb81066b0636eafa0f5a51b38527f58258d47a7",
+    "compatibility-process-scan.py": "3f5a557be430ecdf1da1e13e8635e62af91bef2c9e0b7f5532d6563ec12f0625",
+    "process-worker-transport.py": "435aac118ba3682bd3a6ccfaab9247c4869aa71d4574fa3fe3350efee321fe9f"
+  },
+  "productionCauseUniquelyIdentified": false,
+  "scope": "synthetic JSONB and real projection SQL; not semantic business DTO acceptance",
+  "databaseAccessed": "disposable local PostgreSQL only",
+  "serverAccessed": false,
+  "imagePulls": 0,
+  "network": "none",
+  "containerCleanupConfirmed": true,
+  "rolloutReady": false
+}

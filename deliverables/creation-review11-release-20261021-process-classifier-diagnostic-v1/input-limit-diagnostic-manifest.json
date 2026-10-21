@@ -1,0 +1,26 @@
+{
+  "sourceParentCommit": "d2eeee05c2ec4a20bf371abffeeff885df8f3ce6",
+  "diagnostic": {
+    "bytes": 4455,
+    "sha256": "03650253e4005b0b16df08607bd05986d6067db2f988e6fe95d33f9845a003b2"
+  },
+  "command": {
+    "bytes": 4544,
+    "sha256": "d0415ea3f184b4e2b8788e37149b77ddfc12012a31c3595f37cd72257406d26b"
+  },
+  "existingFileOnly": true,
+  "existingDiagnostic": {
+    "bytes": 14004,
+    "sha256": "cbeb5ea3790767325284622a1d83741ecd07a0f52bb9fd0eeaa57bad9d7b7a2c"
+  },
+  "aggregateSha256": "3f5a557be430ecdf1da1e13e8635e62af91bef2c9e0b7f5532d6563ec12f0625",
+  "originalChecksAndExitStatusPreserved": true,
+  "additionalDatabaseQueries": 0,
+  "limitsChanged": false,
+  "rawValuesEmitted": false,
+  "databaseWrites": 0,
+  "servicesChanged": false,
+  "commandBashSyntaxPassed": true,
+  "serverExecutedByAgent": false,
+  "rolloutReady": false
+}
