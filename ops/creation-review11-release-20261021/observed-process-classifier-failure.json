@@ -1,0 +1,19 @@
+{
+  "evidence": "user screenshot codex-clipboard-7040588e-f921-474a-8e97-ddaa6af433c1.png",
+  "serverTimestamp": null,
+  "status": "creation-review11-database-observation-refused",
+  "code": "REVIEW11_DATABASE_PROCESS_CLASSIFIER_FAILED",
+  "databaseWrites": 0,
+  "filesWritten": 0,
+  "credentialsDecrypted": false,
+  "rawDatabaseRowsEmitted": false,
+  "formalPreflightPassed": false,
+  "rolloutReady": false,
+  "servicesChanged": false,
+  "controlFlowInference": "Original base collection and projection validation returned; classify_snapshot raised before compatibility receipt validation.",
+  "projectionValidationPassedInferredFromPinnedSource": true,
+  "specificClassifierFailureUnknown": true,
+  "workerStartCount": null,
+  "workerCleanupConfirmed": false,
+  "compatibilityVerified": false
+}

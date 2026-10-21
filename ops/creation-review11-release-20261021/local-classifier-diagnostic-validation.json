@@ -1,0 +1,40 @@
+{
+  "status": "passed",
+  "testsRun": 14,
+  "failures": 0,
+  "errors": 0,
+  "checkedAtUtc": "2026-10-21T10:58:40.6694835Z",
+  "diagnostic": {
+    "bytes": 14004,
+    "sha256": "cbeb5ea3790767325284622a1d83741ecd07a0f52bb9fd0eeaa57bad9d7b7a2c"
+  },
+  "tests": {
+    "bytes": 13515,
+    "sha256": "09496423946151b62592ea3a3d68f9459e428aca076fdd37e6f808e0dd2ceb2e"
+  },
+  "sealedV2": {
+    "bytes": 369797,
+    "sha256": "b5119dcc5e868deaa8212932dc3f6c031051a411d47afcc4dc61e6741a2d8ef7"
+  },
+  "localPythonImage": "sha256:6ab976fc578362a3ef82eb2001dfc734687986f9ba58c180b35860b01cfa2b7c",
+  "memoryLimitMiB": 384,
+  "filesystem": "read-only public fixtures and scripts; bounded temporary tmpfs",
+  "scope": [
+    "actual sealed v2 modules with synthetic host I/O",
+    "original collector success and refusal exit statuses preserved",
+    "original projection refusal detail retained",
+    "fixed phases and safe finite codes",
+    "owned synthetic container cleanup on failure",
+    "actual bounded Linux child pipes; synthetic local Python substitutes for Docker start",
+    "worker state identity mismatch rejected",
+    "prior worker state cleared before next mode",
+    "stderr and unknown worker content suppressed",
+    "Python bootstrap syntax and actual malformed payload refusal"
+  ],
+  "productionHostAndImagesTested": false,
+  "serverAccessed": false,
+  "databaseAccessed": false,
+  "imagePulls": 0,
+  "network": "none",
+  "rolloutReady": false
+}
