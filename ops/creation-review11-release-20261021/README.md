@@ -1,6 +1,6 @@
 # 第11轮发布准备：多品类区域、质量诊断与商家后台
 
-> 当前阶段：历史组合来源修复已完成，v2镜像包已从固定提交导出并完成58项测试、独立Git组合核验与二次封装检查；等待用户执行新任务并回传镜像结果。旧v1失败记录保留，没有第11轮新镜像成功或切换回执，`rolloutReady=false`。最新说明见本文末节与v2交付目录。
+> 当前阶段：用户已回传v2镜像构建成功；API586文件/2更新、引擎完整165父与166新文件及合成语义证明均通过，imagesBuilt=2，现行服务未切换。完整转录见observed-image-receipt.json。正在准备API+engine+web的纯运行目录衍生与只读预览；数据库、写入屏障、备份恢复和数据回退条件仍待实现/演练，`rolloutReady=false`。
 
 ## 范围与来源
 
@@ -258,3 +258,12 @@ v1错误在于把完整Git树误当作曾有意排除媒体功能的镜像树。
 38项构建测试、20项引擎测试、真实固定Git组合165/166及合成语义回归、Ruff/格式和独立审查通过。二次导出5份产物逐字节一致，19成员封装及命令语法通过。没有新建业务镜像或连接服务器；既有API与传输证据作为历史记录明确标注未重跑。详细限制和来源见交付报告。
 
 v2归档146756字节/SHA 891ec64274a5a79171a9ec3b4b6c7907b66a69d89d2b59acf2734f430b772e52，启动器8101字节/SHA 51d20ccb5bde4768ce40ca814d99a6cc3ab864ab8b1058cb2b8cbb0ed51941c3；新任务ido-creation-review11-images-0980bcc4c075，独立于失败的10533ffc414d任务。旧包/任务/回执不删、不改、不重启。下一步由用户上传两文件到/home/ecs-user并执行本包明文Bash；成功回执返回后才推进正式切换准备。仍未完成数据库、写屏障、备份恢复、30/90天维护交接或新数据回退兼容演练，rolloutReady=false。历史段落保留当时证据，以顶部及本节为当前状态。
+
+
+## v2镜像构建成功回执已收到
+
+用户在ido-staging-app-01回传任务ido-creation-review11-images-0980bcc4c075：Result=success、ExecMainStatus=0、ActiveState=inactive、SubState=dead，status=creation-review11-images-built-not-deployed。完整截图转录与独立逐字段核对见observed-image-receipt.json；截图没有运行时间，不补造时间戳。
+
+API新镜像sha256:43d08c995d2c296b7a14b089159aa1fbbfb50ee68f40f5450a34aca64ac65715；引擎新镜像sha256:261eb29af22158fae27e953539edb09929c76ca47dfb38d34bc1de97debed00d。工具0980bcc4c075ef2a8be096bd0fa19a23123359bd，业务候选631f201c90eafcd9560931a756e0b5f4a7f4556c；引擎仍明确历史组合sourcePolicy。三个完整proof与已封装输入精确相等。运行58份公开文件含51份网页资源保持原基线；不冒称全部私有配置已核验、真实模型/生产效果/认证结算/自然timer验收通过。
+
+imagesBuilt=2、servicesChanged=false、databaseWrites=0、paidCalls=0、mobileBuilds=0、webBuiltByThisJob=false。新镜像仅已建成，现行第10轮服务未切换。检查点codex/checkpoint-review11-runtime-prep-20261021指向582b490fb954fe0dd4cb340a0393dc7bfd2e26cc。下一阶段先做纯运行目录衍生和只读预览，严格白名单更新API+engine+web并反向验证父配置；不提前运行旧版包含建表、立即prune或无兼容检查恢复的切换入口。
