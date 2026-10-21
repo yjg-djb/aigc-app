@@ -1,0 +1,112 @@
+{
+  "format": "ido-review11-observed-runtime-preview-v1",
+  "evidence": {
+    "source": "User-supplied terminal screenshot of the chmod command, sealed preview launcher and complete JSON result.",
+    "screenshotFile": "codex-clipboard-f7796887-3c37-4a12-90c5-6d8ba28451ea.png",
+    "screenshotSha256": "f7da2e0a757eea5c9e157d1e9f451dcc5d30cadc0f40343fd3bcdea5848cfa1f",
+    "hostPrompt": "ido-staging-app-01",
+    "userPrompt": "ecs-user",
+    "timestampVisible": false,
+    "wallClockTimeAvailable": false,
+    "assistantRemoteExecution": false,
+    "remoteStateIndependentlyVerified": false,
+    "transcriptionMethod": "The original screenshot was visually read and all 27 top-level fields / 43 scalar leaves were independently transcribed before canonical JSON comparison against localPreviewResult. That comparison found complete equality with no unreadable or missing fields. After this independent comparison, the identical committed localPreviewResult was serialized for this record; no values were filled from expectations to resolve unreadable text.",
+    "comparison": {
+      "topLevelFields": 27,
+      "scalarLeaves": 43,
+      "completeEquality": true,
+      "differentFields": [],
+      "unreadableFields": []
+    },
+    "scopeNote": "Only the screenshot-visible result is in observed. The local verification document's outer export checks, local input counts and provenance fields are not remote observations."
+  },
+  "executedArtifact": {
+    "toolCommit": "17a5df4f1d1722c33c0f41d2de68fcd84b939c70",
+    "deliveryCommit": "2428a371dcddd7fabfa07a89c523f355435a3053",
+    "filename": "creation-review11-runtime-preview-v1.py",
+    "uploadedPath": "/home/ecs-user/creation-review11-runtime-preview-v1.py",
+    "bytes": 40915,
+    "sha256": "654118dca53aead5390756bdd1fa6856219bc282514f72ab3a436128bac9a1ba",
+    "provenanceBasis": "The screenshot visibly contains the launcher size/SHA assertions and ensuing preview result. Tool and delivery commits identify the matching committed local delivery; those commit identifiers were not separately printed by the server.",
+    "uploadIntegrityInference": "Reaching the sealed program's successful result implies the visible launcher accepted its regular-file, single-link, size and SHA checks. The assistant did not retrieve the server file independently."
+  },
+  "observed": {
+    "format": "ido-review11-runtime-preview-v1",
+    "status": "creation-review11-runtime-preview-passed",
+    "partialScope": "runtime-derivation-preview",
+    "sourceCommit": "631f201c90eafcd9560931a756e0b5f4a7f4556c",
+    "imageToolCommit": "0980bcc4c075ef2a8be096bd0fa19a23123359bd",
+    "imageInputsSha256": "9dda1e8ded00b15210a2444ba020ddb039a6b9ec2759a29e91c0ca2812d9242b",
+    "imageReceiptCanonicalSha256": "17e5ef00fd4467fcacde990f91d5e8bdecb6f87ae51eb9e16336d1d1fb9e0072",
+    "derivationSourceSha256": "8e866a1dae584fb7c26d6907823248fc984f88fc2243a5be615e3c891ac23d9b",
+    "parentManifestSha256": "134da01ef409aa50cb8a3861512f3b7a4c9b0996049d2c4b8cc2a050b70fa6b0",
+    "candidate": {
+      "apiImage": "sha256:43d08c995d2c296b7a14b089159aa1fbbfb50ee68f40f5450a34aca64ac65715",
+      "agentImage": "sha256:261eb29af22158fae27e953539edb09929c76ca47dfb38d34bc1de97debed00d",
+      "templateSha256": "dee81e8dcc22b6c51176e694ef005d33f9507d861aae9d2b7903ff2fa445e64e",
+      "manifestSha256": "4e9cb3991e884f4003c12416cb168234c4cde8229778560afb1deeff1b395788",
+      "builtWebManifestSha256": "07dace223116d24961b7449da187faf3a32d9e5cc8cc4e3f81a89eb9f85446a2",
+      "servedWebManifestSha256": "7f193b8a7dbeb60fc201d467d7cf910533a0bfe114b2470449685a35efff9cbd",
+      "webArchiveSha256": "11dd74579cc84b0f0204a4fd9626ce8c17edcca650ab0c544b8528fa8a4f7172"
+    },
+    "counts": {
+      "parentManifestFiles": 100,
+      "parentFilesRead": 101,
+      "candidateManifestFiles": 100,
+      "candidateFiles": 101,
+      "webFilesIncludingManifest": 52
+    },
+    "inspectionScope": "manifest-listed-files",
+    "manifestScopedFilesVerified": true,
+    "inputsStableDuringPreview": true,
+    "runtimeConfigurationRead": true,
+    "candidateRuntimeWritten": false,
+    "credentialsDecrypted": false,
+    "rawRuntimeConfigurationEmitted": false,
+    "filesWritten": 0,
+    "servicesChanged": false,
+    "databaseWrites": 0,
+    "paidCalls": 0,
+    "mobileBuilds": 0,
+    "imagesBuilt": 0,
+    "formalPreflightPassed": false,
+    "rolloutReady": false,
+    "pendingChecks": [
+      "current service selection, health, units, TLS and deployment lease",
+      "database identity, recommendation/viewing-history catalogs and idle work",
+      "closed-writer snapshot and old-version data compatibility",
+      "encrypted backup and isolated restore rehearsal",
+      "current retention execution and coordinated timer handover",
+      "three-artifact switch and bounded recovery rehearsal",
+      "authenticated product flows, browser acceptance and real model quality"
+    ]
+  },
+  "permissionRepair": {
+    "commandVisible": "chmod g-w -- /home/ecs-user/creation-review11-management-web-20261021-v1.tar.gz",
+    "followedBy": "The unchanged sealed preview launcher, joined with &&.",
+    "previousMetadataContext": "The preceding user metadata output reported this public upload as mode 0664, uid/gid 1000, one link, 272815 bytes and a regular file. That earlier observation is not a fresh stat in this screenshot.",
+    "freshStatVisible": false,
+    "exactModeIndependentlyObservedAfterRepair": null,
+    "permissionCheckInference": "The successful pinned preview proves its owner, regular-file, single-link, size and no group/other write-bit policy passed for this upload during this run, together with its fixed byte digest and stability checks. It does not independently report mode 0644. 0664 to 0644 is the expected effect of the visible chmod command given the earlier mode.",
+    "filesWrittenScope": "observed.filesWritten=0 refers to the preview program. It must not be described as proof that the preceding chmod command made no file permission metadata change."
+  },
+  "interpretation": {
+    "scope": "runtime-derivation-preview",
+    "inspectionScope": "manifest-listed-files",
+    "runtimePreviewPassed": true,
+    "candidateInMemoryOnly": true,
+    "candidateRuntimeWritten": false,
+    "deploymentPerformedByPreview": false,
+    "formalPreflightPassed": false,
+    "rolloutReady": false,
+    "runtimeConfigurationRead": true,
+    "credentialsDecrypted": false,
+    "rawRuntimeConfigurationEmitted": false,
+    "limits": [
+      "The runtime check covered the fixed parent manifest and its 100 listed members, not unknown dynamic files, admission state or external credentials.",
+      "This is a user-executed preview receipt, not independent assistant observation of current server state.",
+      "No service switch, runtime staging, database write, image build, paid call or mobile build was performed by the preview.",
+      "The seven pendingChecks remain pending; this receipt does not establish full deployment readiness, live service health, database compatibility, backup/restore or rollback acceptance."
+    ]
+  }
+}

@@ -1,6 +1,6 @@
 # 第11轮发布准备：多品类区域、质量诊断与商家后台
 
-> 当前阶段：用户已回传v2镜像构建成功，现行服务未切换。API+engine+web纯运行目录衍生及只读预览工具已完成，63项测试、真实本地历史副本内存验证和最终封装验证通过，交付在deliverables/creation-review11-release-20261021-runtime-preview-v1；待用户执行线上预览。正式数据库/写入屏障/备份恢复/协调切换仍待实现和演练，`rolloutReady=false`。
+> 当前阶段：用户已回传第11轮运行目录只读预览成功，API/engine/web候选摘要与本地完全一致；完整证据见observed-runtime-preview.json。当前仍未写候选运行目录、未切换服务。下一步准备数据库身份/完整账本/推荐与观看历史catalog/任务状态只读观测；writer屏障、备份恢复及正式协调切换仍待实现和演练，`rolloutReady=false`。
 
 ## 范围与来源
 
