@@ -1,0 +1,14 @@
+# 两个文件直接上传至 /home/ecs-user 后，在服务器 Bash 整段执行。
+sudo -n /usr/bin/python3 -I -B - <<'IDO_REVIEW11_RUNTIME_PREVIEW'
+import hashlib,os,stat
+path='/home/ecs-user/creation-review11-runtime-preview-v1.py'
+fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK|os.O_CLOEXEC)
+with os.fdopen(fd,'rb') as stream:
+    info=os.fstat(stream.fileno())
+    if not stat.S_ISREG(info.st_mode) or info.st_nlink!=1 or info.st_size!=40915:
+        raise SystemExit('RUNTIME_PREVIEW_UPLOAD_FILE')
+    raw=stream.read(40916)
+if hashlib.sha256(raw).hexdigest()!='654118dca53aead5390756bdd1fa6856219bc282514f72ab3a436128bac9a1ba':
+    raise SystemExit('RUNTIME_PREVIEW_UPLOAD_CHANGED')
+exec(compile(raw,'sealed-runtime-preview','exec'),{'__name__':'__main__'})
+IDO_REVIEW11_RUNTIME_PREVIEW

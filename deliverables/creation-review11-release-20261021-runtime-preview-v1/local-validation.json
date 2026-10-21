@@ -1,0 +1,57 @@
+{
+  "format": "ido-review11-runtime-preview-local-validation-v1",
+  "toolCommit": "17a5df4f1d1722c33c0f41d2de68fcd84b939c70",
+  "testSuites": [
+    {
+      "module": "test_runtime_derivation",
+      "passed": 19,
+      "skipped": 0
+    },
+    {
+      "module": "test_runtime_preview",
+      "passed": 27,
+      "skipped": 0
+    },
+    {
+      "module": "test_runtime_preview_export",
+      "passed": 17,
+      "skipped": 0
+    }
+  ],
+  "testTotal": 63,
+  "testExecution": "Existing cached Linux image; pull never, network none, read-only mounts/rootfs.",
+  "testImage": "sha256:6ab976fc578362a3ef82eb2001dfc734687986f9ba58c180b35860b01cfa2b7c",
+  "ruff": {
+    "checks": "E,F,I,UP,B",
+    "target": "py310",
+    "lineLength": 100,
+    "formatChecked": true,
+    "passed": true
+  },
+  "independentReadOnlyReviews": {
+    "preview": "no blockers",
+    "exporter": "no blockers"
+  },
+  "actualExportRegression": {
+    "firstAttempt": "refused before output creation: nested SPEC placeholder ambiguity",
+    "fixCommit": "17a5df4f1d1722c33c0f41d2de68fcd84b939c70",
+    "realSourcesCombinedInRegression": true,
+    "actualFixedExportPassed": true,
+    "secondExportByteIdentical": true
+  },
+  "sealedPythonAndCommandPythonCompiled": true,
+  "bashSyntaxOnlyPassed": true,
+  "fullLocalCollectorOnHistoricalRuntimeMirrorPassed": true,
+  "localCollectorInputs": 103,
+  "runtimeBytesWritten": 0,
+  "localReportSha256": "ec46f7911958f59d956f7b738cf4299541b377c099a6a7a86695a776ac0b22a6",
+  "privateRuntimePackaged": false,
+  "serverExecuted": false,
+  "servicesChanged": false,
+  "databaseWrites": 0,
+  "imagesBuilt": 0,
+  "mobileBuilds": 0,
+  "paidCalls": 0,
+  "formalPreflightPassed": false,
+  "rolloutReady": false
+}

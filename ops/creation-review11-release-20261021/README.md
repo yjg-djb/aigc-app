@@ -1,6 +1,6 @@
 # 第11轮发布准备：多品类区域、质量诊断与商家后台
 
-> 当前阶段：用户已回传v2镜像构建成功；API586文件/2更新、引擎完整165父与166新文件及合成语义证明均通过，imagesBuilt=2，现行服务未切换。完整转录见observed-image-receipt.json。正在准备API+engine+web的纯运行目录衍生与只读预览；数据库、写入屏障、备份恢复和数据回退条件仍待实现/演练，`rolloutReady=false`。
+> 当前阶段：用户已回传v2镜像构建成功，现行服务未切换。API+engine+web纯运行目录衍生及只读预览工具已完成，63项测试、真实本地历史副本内存验证和最终封装验证通过，交付在deliverables/creation-review11-release-20261021-runtime-preview-v1；待用户执行线上预览。正式数据库/写入屏障/备份恢复/协调切换仍待实现和演练，`rolloutReady=false`。
 
 ## 范围与来源
 
@@ -267,3 +267,11 @@ v2归档146756字节/SHA 891ec64274a5a79171a9ec3b4b6c7907b66a69d89d2b59acf2734f4
 API新镜像sha256:43d08c995d2c296b7a14b089159aa1fbbfb50ee68f40f5450a34aca64ac65715；引擎新镜像sha256:261eb29af22158fae27e953539edb09929c76ca47dfb38d34bc1de97debed00d。工具0980bcc4c075ef2a8be096bd0fa19a23123359bd，业务候选631f201c90eafcd9560931a756e0b5f4a7f4556c；引擎仍明确历史组合sourcePolicy。三个完整proof与已封装输入精确相等。运行58份公开文件含51份网页资源保持原基线；不冒称全部私有配置已核验、真实模型/生产效果/认证结算/自然timer验收通过。
 
 imagesBuilt=2、servicesChanged=false、databaseWrites=0、paidCalls=0、mobileBuilds=0、webBuiltByThisJob=false。新镜像仅已建成，现行第10轮服务未切换。检查点codex/checkpoint-review11-runtime-prep-20261021指向582b490fb954fe0dd4cb340a0393dc7bfd2e26cc。下一阶段先做纯运行目录衍生和只读预览，严格白名单更新API+engine+web并反向验证父配置；不提前运行旧版包含建表、立即prune或无兼容检查恢复的切换入口。
+
+## 运行目录只读预览交付（2026-10-21）
+
+工具提交 `17a5df4f1d1722c33c0f41d2de68fcd84b939c70`，交付 `deliverables/creation-review11-release-20261021-runtime-preview-v1`。`derive-runtime.py` 为纯内存转换；`runtime-preview.py` 固定读取父运行目录清单范围、镜像回执和公开网页，最终输出白名单摘要。`prepare-runtime-preview.py` 从完整提交读取证据和源码，封装时验证顶层字面量赋值；已修复内嵌deriver中同名SPEC占位符被误计数的问题。
+
+19个衍生、27个预览/快照及17个导出测试通过；独立审查及Ruff通过。最终四份导出产物重复生成逐字节一致，Bash只做语法检查。封装脚本在本地历史私有runtime镜像上完成103输入内存预览，候选包含100清单成员加根manifest；原观看历史开关及启动源契约保留，公开脱敏报告位于交付目录。没有将私有runtime字节或候选runtime打包。
+
+本次尚无线上preview结果，未切换服务。预览明确读取运行配置但不解密凭据、不输出原文、不写候选文件；只证明manifest-listed-files范围衍生，不能称为正式preflight或全运行目录实时验收。`switch-readiness-audit.md`区分已确认代码事实与待实现要求：第11轮禁止重装观看历史表和切换时立即prune；关闭edge不足以停止后台writer；备份和回退扫描必须衔接稳定写屏障，未知持久化读取面仍须关闭。
