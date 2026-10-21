@@ -1,0 +1,147 @@
+{
+  "format": "ido-review11-observed-parent-baseline-v1",
+  "evidence": {
+    "source": "user-executed read-only baseline command shown in a user-supplied terminal screenshot; independently transcribed and visually checked",
+    "screenshotFile": "codex-clipboard-f7ec72d2-d084-4c8e-8a22-b3ecf0ebafce.png",
+    "screenshotSha256": "7a1aaeb00aae4a3152dec34ec0e0530bedf86fbc69f62e12a60c813bdff3d0fc",
+    "hostPrompt": "ido-staging-app-01",
+    "userPrompt": "ecs-user",
+    "assistantRemoteExecution": false,
+    "remoteStateIndependentlyVerified": false
+  },
+  "executedArtifact": {
+    "originalProbeSourceCommit": "631f201c90eafcd9560931a756e0b5f4a7f4556c",
+    "repairSourceCommit": "4df62dc8bbf54b39ca21e5f4351a747ce0344080",
+    "repairDeliveryCommit": "aaa6415f7ea2a93e1f3f0c64042ed693dad66d6e",
+    "originalUploadedPath": "/home/ecs-user/display-repair-20260923-v1/creation-review11-host-baseline-v2.py",
+    "originalProbeSha256": "869794f72ed545e39810392cbaefaebd99dbfde748bc82e1d5a408c3b56d0385",
+    "effectiveProbeSha256": "5f36e10b5fce2b677f9e3812d1bb89d9de9711af8effcac5ef6315a1cedbd5e5",
+    "probeBytes": 33459,
+    "inMemoryRepair": ".Id -> .ID in INSPECT_FORMAT; exactly one byte changed",
+    "originalUploadedFileWritten": false,
+    "provenance": "The displayed wrapper validates the original held bytes, applies the unique in-memory field repair, validates the effective complete SHA, and executes those same bytes. The observed candidateCommit continues to identify the original business-source baseline."
+  },
+  "observed": {
+    "agentParentProofMatched": true,
+    "apiParentProofMatched": true,
+    "baselineScope": "runtime-code-and-current-retention-execution",
+    "candidateCommit": "631f201c90eafcd9560931a756e0b5f4a7f4556c",
+    "collectedAt": "2026-10-21T04:00:02.815067+00:00",
+    "databaseWrites": 0,
+    "engineParent": {
+      "addedFilesAbsent": 1,
+      "databaseWrites": 0,
+      "dependencyVersions": {
+        "Pillow": "12.3.0",
+        "pydantic": "2.13.4",
+        "python": "3.12.14"
+      },
+      "files": 7,
+      "paidCalls": 0,
+      "parentSourceCommit": "72f56d825eb9724bd47c2dcf6f92e37c156c98a2",
+      "replacedFiles": 6,
+      "sourceCommit": "631f201c90eafcd9560931a756e0b5f4a7f4556c",
+      "status": "creation-review11-engine-parent-ready"
+    },
+    "format": "ido-review11-parent-baseline-v2",
+    "images": {
+      "agent": {
+        "health": null,
+        "image": "sha256:efc51913a7ef432cbbd7a867d324188237f67cbdd72c58b740b0a08384e67d49",
+        "running": true
+      },
+      "api": {
+        "health": null,
+        "image": "sha256:f75c1fc8c360a8661b52e093ef82c4edba600a71affecf2d532dab037d2a2f37",
+        "running": true
+      },
+      "edge": {
+        "health": null,
+        "image": "sha256:a9f5f7c91a432850b2a8a7797adf5eadb6c733ceed61167806cee7ea7fbc29df",
+        "running": true
+      }
+    },
+    "imagesBuilt": 0,
+    "mobileBuilds": 0,
+    "notChecked": [
+      "database identity/catalog/rollback-compatible data",
+      "admission and idle work",
+      "TLS and backup/restore rehearsal",
+      "new images and web bundle",
+      "authenticated checkout and real model output",
+      "independent manual acceptance and natural/future timer execution"
+    ],
+    "paidCalls": 0,
+    "releaseController": "6823496e2f3b1ec1ee3ce0a7c8b4da8cba8c740f",
+    "repairController": "39b09227d344c52cfb43e08d7da7980337dfce3c",
+    "retention": {
+      "currentExecutionObserved": true,
+      "execution": {
+        "ActiveState": "inactive",
+        "ExecMainCode": 1,
+        "ExecMainPID": 1769229,
+        "ExecMainStartTimestampMonotonic": 5584674767067,
+        "ExecMainStatus": 0,
+        "MainPID": 0,
+        "Result": "success"
+      },
+      "futureTimerReliabilityVerified": false,
+      "lastPrune": {
+        "controllerCommit": "39b09227d344c52cfb43e08d7da7980337dfce3c",
+        "execMainPID": 1769229,
+        "execMainStartMonotonicMicros": 5584674767067,
+        "journalMonotonicMicros": 5584679688741,
+        "pruned": 0,
+        "retentionDays": 30,
+        "status": "observed-current-execution",
+        "viewingHistoryPruned": 0,
+        "viewingHistoryRetentionDays": 90
+      },
+      "maintenance": {
+        "artifactCommit": "2695451d2af2965172b71cd4a7e2bb2618632dc0",
+        "bytes": 127444,
+        "path": "/var/lib/ido-ai-deployment-34bcd68236c945dcaa6c181b1d505867/creation-review10-switch-20261020-v1/maintenance.py",
+        "repairManifestSha256": "019b0c6606d97658092c28579630da105a96baff9db5e4352b86ff12668d3ad8",
+        "sha256": "c13bd118a90cdd809a5b602c22899931608e474d454fe6776004237b5185b8c2",
+        "sourceCommit": "39b09227d344c52cfb43e08d7da7980337dfce3c"
+      },
+      "maintenanceScriptContentVerified": true,
+      "manualAcceptancePerformed": false,
+      "naturalTimerExecutionVerified": false,
+      "timerActive": true,
+      "unit": "ido-creation-review10-retention-34bcd68236c945dcaa6c181b1d505867",
+      "unitScheduleAndEntryVerified": true
+    },
+    "rolloutReady": false,
+    "runtime": {
+      "allRuntimeFilesVerified": false,
+      "credentialFilesRead": false,
+      "directory": "/srv/ido-mobile-candidate-v1/creation-review10-20261020-v1",
+      "manifestSha256": "134da01ef409aa50cb8a3861512f3b7a4c9b0996049d2c4b8cc2a050b70fa6b0",
+      "rawRuntimeConfigurationEmitted": false,
+      "servedWebManifestSha256": "1bf10ce0fb8f23af07751eb24513c149b3d7c633f29eb472d48c8af6f06687d1",
+      "templateSha256": "bdef42c9662ff672a778abe4946ff25aa9f1a5fe4f30012e078b40da5d8be6e6",
+      "verifiedPublicFiles": 58,
+      "verifiedWebFiles": 51
+    },
+    "runtimeAndCodeVerified": true,
+    "servicesChanged": false,
+    "status": "creation-review11-parent-baseline-confirmed"
+  },
+  "interpretation": {
+    "parentBaselineConfirmedAt": "2026-10-21T04:00:02.815067+00:00",
+    "scope": "runtime-code-and-current-retention-execution",
+    "apiAndEngineParentProofsMatched": true,
+    "explicitContainerHealthChecksEstablished": false,
+    "allPrivateRuntimeFilesVerified": false,
+    "retentionRunRepeatedByThisProbe": false,
+    "naturalTimerExecutionVerified": false,
+    "futureTimerReliabilityVerified": false,
+    "priorManualAcceptanceEvidence": "observed-retention-acceptance.json remains the independent single-run acceptance record.",
+    "newImagesVerified": false,
+    "newWebBundleVerified": false,
+    "completeDeploymentPreflightPassed": false,
+    "round11Deployed": false
+  },
+  "rolloutReady": false
+}

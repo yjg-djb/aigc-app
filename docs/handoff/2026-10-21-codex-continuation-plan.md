@@ -173,3 +173,15 @@
 已从完整Git提交导出并验证重复导出字节一致、单一字节/AST赋值差异、全部文件摘要及命令内层Python编译。线上首步修复效果与后续完整基线尚待用户执行回传；未更改线上服务，不重新prune，rolloutReady=false。
 
 独立审查通过；导出的完整命令在本机缓存容器中通过Bash语法检查（仅bash -n，未执行核验脚本）。回归工具源码摘要与实际结果报告已复核一致。
+
+## 父基线核验已通过，进入三端源码导出
+
+用户回传2026-10-21T04:00:02.815067+00:00（北京时间12:00:02）的完整JSON，status=creation-review11-parent-baseline-confirmed；精确观测及执行来源见observed-parent-baseline.json。API与engine父证明均匹配；58份公开文件含51份网页资源、6个待替换引擎父文件及1个新增文件不存在、维护内容/unit入口和当前执行成功记录均通过。三个容器running，health均null，不能表述为显式健康检查已通过。这里的运行代码基线不包含全部私有配置。
+
+此次执行使用原v2上传文件33459字节/SHA869794…，只在内存执行一字节inspect修正，再校验effective SHA5f36e10b…；original business candidate仍为631f201c90eafcd9560931a756e0b5f4a7f4556c，修复工具来源4df62dc8bbf54b39ca21e5f4351a747ce0344080，不能把实际执行冒称原脚本未修正直接成功。
+
+清理当前PID1769229和启动/日志单调时间关联成功、30/90天窗口及计数0/0已核对。此次仅读日志，不重复维护；独立手动验收仍是observed-retention-acceptance.json，不新增自然timer或未来可靠性证据。
+
+检查点codex/checkpoint-release11-sources-20261021指向aaa6415f7ea2a93e1f3f0c64042ed693dad66d6e。接下来从已提交业务candidate导出API2文件、engine6改1增及商家web完整构建输入闭包，同时生成完整域文件摘要，绑定本次观测。工具来源与业务来源分开，不读取或合入支付WIP。该阶段不构建镜像/安装包，不连接服务器，不生成可切换命令。之后仍需镜像内新旧证明、web实际构建、数据库/写屏障/备份/新数据兼容回退及协调切换演练；rolloutReady=false。
+
+前文“尚待回传”等句子保留为各阶段历史记录，以本节及README顶部当前状态为准；旧观测回执不改写。
