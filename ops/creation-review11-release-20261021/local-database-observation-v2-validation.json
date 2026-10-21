@@ -1,0 +1,122 @@
+{
+  "format": "ido-review11-local-database-observation-v2-validation-v1",
+  "observedAtUtc": "2026-10-21T07:31:34Z",
+  "sourceCommit": "631f201c90eafcd9560931a756e0b5f4a7f4556c",
+  "files": {
+    "database-observation-inputs.json": {
+      "bytes": 57188,
+      "sha256": "e9b783592d861a1634ac5515977cef85f0b484d8a34585a71531d6f15cc1e38b"
+    },
+    "database-observation.py": {
+      "bytes": 31130,
+      "sha256": "6bb6227d69756c954fe5560759830562763b646893bce667b5ae87dfa2ed5de5"
+    },
+    "test_database_observation.py": {
+      "bytes": 29613,
+      "sha256": "59906d4d3cdda245bcbe8d76fb3ed2c2e9160eb9f044e573fa1d7d3e95aec5d2"
+    }
+  },
+  "change": {
+    "otherDirectoriesAndRuntimeFiles": "root ownership checks retained",
+    "historicalSourceLines": [
+      27,
+      31,
+      66,
+      76
+    ],
+    "stateDirectory": "exact resolved service UID/GID, mode0700",
+    "historicalSource": "ops/mobile-candidate/session-review-host.py",
+    "dockerConfigParent": "root ownership and mode0700 retained",
+    "account": "ecs-user",
+    "accountHome": "/home/ecs-user",
+    "accountIds": "positive UID and GID resolved once, full account record checked again during observation",
+    "serverPermissionsModified": false,
+    "stateFile": "exact resolved service UID/GID, mode0600, nlink1, maximum16384 bytes",
+    "scope": "fixed historical service-account ownership for only STATE_DIRECTORY and STATE"
+  },
+  "unitTests": {
+    "command": "python -B -m unittest -v test_database_observation",
+    "failed": 0,
+    "stateFixtureMetadata": {
+      "realFilesystemOwnership": true,
+      "accountLookup": "synthetic fixed passwd record",
+      "gid": 1002,
+      "uid": 1001
+    },
+    "newRegressionCoverage": [
+      "exact account name, positive UID/GID and home; missing account refused",
+      "public inputs and SQL generation load without pwd",
+      "state root owner, other UID, or wrong GID refused",
+      "runtime files, ancestors and Docker config parent remain root",
+      "account UID/GID/home changes refused during held reads",
+      "exact16KiB state limit retained"
+    ],
+    "durationSeconds": 0.203,
+    "existingRegressionCoverage": [
+      "state and directory permissions remain strict",
+      "symlink, hardlink, parent write bits, mutation and file replacement refused",
+      "binding, identity, ledger, catalogs and activity schema strict",
+      "bounded process timeout, stdout and sanitized failure behavior"
+    ],
+    "passed": 26,
+    "skipped": 0
+  },
+  "ruff": {
+    "checkCommand": "python -B -m ruff check --no-cache --target-version py310 --select E,F,I,UP,B --line-length 100 database-observation.py test_database_observation.py",
+    "formatCommand": "python -B -m ruff format --check --no-cache --target-version py310 --line-length 100 database-observation.py test_database_observation.py",
+    "formatPassed": true,
+    "checkPassed": true
+  },
+  "environment": {
+    "temporaryFilesystem": "tmpfs 64m, nosuid, nodev, mode0700",
+    "sourceMount": "read-only",
+    "bytecodeWrites": false,
+    "cachedImage": "sha256:6ab976fc578362a3ef82eb2001dfc734687986f9ba58c180b35860b01cfa2b7c",
+    "rootFilesystem": "read-only",
+    "dockerHost": "npipe:////./pipe/dockerDesktopLinuxEngine",
+    "ruffCapAdd": [],
+    "temporaryDirectory": "/safe",
+    "network": "none",
+    "capPurpose": "only synthetic filesystem ownership fixtures in private tmpfs",
+    "capDrop": "ALL",
+    "unitTestCapAdd": [
+      "CHOWN",
+      "DAC_OVERRIDE"
+    ],
+    "pull": "never"
+  },
+  "realInputs": {
+    "canonicalBytes": 43209,
+    "activityKeys": 26,
+    "sourcePins": 87,
+    "sqlExecutedByThisValidation": false,
+    "sqlUnchangedFromV1": true,
+    "canonicalSha256": "e1c88bd2ae9afda04826b2bae211e88c68316a468e25046c03db6094d54b1cb8",
+    "accepted": true,
+    "sqlSha256": "09396ee1a6e9e1e6e192dfadeed010c42305759ccef5a5d33a8cf46ad66fedeb",
+    "sqlBytes": 9143,
+    "ledgerEntries": 127
+  },
+  "priorEvidence": {
+    "dockerProjections": "local-docker-projection-validation.json",
+    "postgres": "local-database-activity-validation.json",
+    "theseHistoricalChecksWereNotRepeated": true,
+    "historicalReportsRetainTheirOriginalTestedSourceHashes": true
+  },
+  "limits": {
+    "businessDatabaseWrites": 0,
+    "serverOwnerMetadataConfirmed": false,
+    "dockerImagesPulled": 0,
+    "postgresTestsRerun": false,
+    "writerStabilityVerified": false,
+    "dockerImagesBuilt": 0,
+    "rolloutReady": false,
+    "completeBusinessCatalogVerified": false,
+    "credentialsRead": false,
+    "servicesChanged": false,
+    "serverAccessed": false,
+    "rollbackCompatibilityVerified": false,
+    "formalPreflightPassed": false,
+    "businessDatabaseAccessed": false
+  }
+}

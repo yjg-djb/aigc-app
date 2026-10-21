@@ -1,0 +1,45 @@
+{
+  "format": "ido-review11-observed-database-refusal-v1",
+  "evidence": {
+    "source": "user-provided screenshot",
+    "filename": "codex-clipboard-2c623679-f079-4d56-b226-c65a47c29a86.png",
+    "sha256": "4d61a691a17554dfa66059bfa0a93622f8949c50f514e0dba63719bb6f23a8c0",
+    "serverTimestampVisible": false
+  },
+  "collectorArtifact": {
+    "commit": "7058af957f00dc570f99d07f89870bd3bcbd869c",
+    "bytes": 74631,
+    "sha256": "a285cce91198050411c9ebba386ef7a379932e0dc1a6906ae98224f82b36eb9c"
+  },
+  "observed": {
+    "code": "REVIEW11_DATABASE_DIRECTORY",
+    "credentialsDecrypted": false,
+    "databaseWrites": 0,
+    "filesWritten": 0,
+    "formalPreflightPassed": false,
+    "rawDatabaseRowsEmitted": false,
+    "rolloutReady": false,
+    "servicesChanged": false,
+    "status": "creation-review11-database-observation-refused"
+  },
+  "sourceFinding": {
+    "kind": "collector ownership contract mismatch",
+    "reference": {
+      "sourceCommit": "631f201c90eafcd9560931a756e0b5f4a7f4556c",
+      "path": "ops/mobile-candidate/session-review-host.py",
+      "bytes": 9972,
+      "sha256": "b6d35bf16b67de035a85f57846c0d0fcc6995c26ded2682f70a30dfa5e0674be"
+    },
+    "requiredStateOwner": "ecs-user exact account UID and primary GID",
+    "requiredStateDirectoryMode": "0700",
+    "requiredStateFileMode": "0600",
+    "incorrectV1Policy": "root owner for every directory and file",
+    "allOtherDirectoryAndRuntimeFilePoliciesRemainRoot": true
+  },
+  "inferenceBoundaries": [
+    "The screenshot identifies a directory-policy refusal but not which directory or its actual metadata.",
+    "The source contract mismatch is proven independently; the live failure path remains an inference.",
+    "The refusal occurs before the first database query; it is not database acceptance evidence.",
+    "Correct the collector to the established owner contract; do not chown or chmod existing server state."
+  ]
+}

@@ -1,6 +1,6 @@
 # 第11轮发布准备：多品类区域、质量诊断与商家后台
 
-> 当前阶段：用户已回传第11轮运行目录只读预览成功，API/engine/web候选摘要与本地完全一致；完整证据见observed-runtime-preview.json。当前仍未写候选运行目录、未切换服务。数据库身份/完整127项账本/推荐与观看历史四表catalog/26项任务状态的只读观测包已完成本地验证，等待用户执行；详见database-observation-notes.md；writer屏障、备份恢复及正式协调切换仍待实现和演练，`rolloutReady=false`。
+> 当前阶段：用户已回传第11轮运行目录只读预览成功，API/engine/web候选摘要与本地完全一致；完整证据见observed-runtime-preview.json。当前仍未写候选运行目录、未切换服务。数据库观测v1已收到DIRECTORY拒绝回执；源码确认其状态文件所有者判断与既有ecs-user合同不符，v2按原合同修正，等待用户执行。SQL与数据库身份/127项账本/四表catalog/26项计数范围不变；详见database-observation-notes.md；writer屏障、备份恢复及正式协调切换仍待实现和演练，`rolloutReady=false`。
 
 ## 范围与来源
 

@@ -121,10 +121,31 @@ def signature(info):
     )
 
 
+def account():
+    """Resolve the fixed historical supervisor account without importing pwd on Windows."""
+    import pwd
+
+    try:
+        value = pwd.getpwnam("ecs-user")
+    except KeyError:
+        raise ValueError("REVIEW11_DATABASE_ACCOUNT") from None
+    require(
+        value.pw_name == "ecs-user"
+        and type(value.pw_uid) is int
+        and value.pw_uid > 0
+        and type(value.pw_gid) is int
+        and value.pw_gid > 0
+        and value.pw_dir == "/home/ecs-user",
+        "ACCOUNT",
+    )
+    return value
+
+
 class Snapshot:
     """Three fixed files, held descriptors and every ancestor checked without writes."""
 
     def __init__(self):
+        self.owner = account()
         self.dirs, self.files, self.fds = {}, {}, []
 
     def __enter__(self):
@@ -145,12 +166,19 @@ class Snapshot:
         )
         self.fds.append(fd)
         info = os.fstat(fd)
-        require(
-            stat.S_ISDIR(info.st_mode) and info.st_uid == 0 and not info.st_mode & 0o022,
-            "DIRECTORY",
-        )
         if path == STATE_DIRECTORY:
-            require(stat.S_IMODE(info.st_mode) == 0o700, "STATE_DIRECTORY")
+            require(
+                stat.S_ISDIR(info.st_mode)
+                and info.st_uid == self.owner.pw_uid
+                and info.st_gid == self.owner.pw_gid
+                and stat.S_IMODE(info.st_mode) == 0o700,
+                "STATE_DIRECTORY",
+            )
+        else:
+            require(
+                stat.S_ISDIR(info.st_mode) and info.st_uid == 0 and not info.st_mode & 0o022,
+                "DIRECTORY",
+            )
         self.dirs[path] = (fd, parent, name, signature(info)[:5])
         return fd
 
@@ -167,14 +195,21 @@ class Snapshot:
         before = os.fstat(fd)
         require(
             stat.S_ISREG(before.st_mode)
-            and before.st_uid == 0
             and before.st_nlink == 1
             and not before.st_mode & 0o022
             and 0 < before.st_size <= 131072,
             "FILE",
         )
         if path == STATE:
-            require(stat.S_IMODE(before.st_mode) == 0o600 and before.st_size <= 65536, "STATE_FILE")
+            require(
+                before.st_uid == self.owner.pw_uid
+                and before.st_gid == self.owner.pw_gid
+                and stat.S_IMODE(before.st_mode) == 0o600
+                and before.st_size <= 16384,
+                "STATE_FILE",
+            )
+        else:
+            require(before.st_uid == 0, "FILE")
         raw = self.read_fd(fd, before.st_size)
         self.files[path] = (fd, parent, item.name, signature(before), raw)
         self.verify()
@@ -195,6 +230,7 @@ class Snapshot:
         return raw
 
     def verify(self):
+        require(account() == self.owner, "ACCOUNT_CHANGED")
         for fd, parent, name, original in self.dirs.values():
             require(
                 original

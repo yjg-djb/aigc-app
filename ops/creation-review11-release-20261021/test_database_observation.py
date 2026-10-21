@@ -528,9 +528,49 @@ class ObservationTests(unittest.TestCase):
         self.assertFalse(report["rolloutReady"])
 
 
+class AccountTests(unittest.TestCase):
+    def test_fixed_account_requires_positive_ids_and_exact_home(self):
+        m = load()
+        good = types.SimpleNamespace(
+            pw_name="ecs-user", pw_uid=1001, pw_gid=1002, pw_dir="/home/ecs-user"
+        )
+        resolver = unittest.mock.Mock(return_value=good)
+        with patch.dict(sys.modules, {"pwd": types.SimpleNamespace(getpwnam=resolver)}):
+            self.assertIs(m.account(), good)
+            resolver.assert_called_once_with("ecs-user")
+            for changes in (
+                {"pw_name": "other"},
+                {"pw_uid": 0},
+                {"pw_uid": True},
+                {"pw_gid": 0},
+                {"pw_gid": -1},
+                {"pw_dir": "/root"},
+            ):
+                value = copy.copy(good)
+                value.__dict__.update(changes)
+                resolver.return_value = value
+                with self.assertRaisesRegex(ValueError, "REVIEW11_DATABASE_ACCOUNT"):
+                    m.account()
+            resolver.side_effect = KeyError("synthetic missing account")
+            with self.assertRaisesRegex(ValueError, "^REVIEW11_DATABASE_ACCOUNT$"):
+                m.account()
+
+    def test_public_input_loading_does_not_require_pwd(self):
+        with patch.dict(sys.modules, {"pwd": None}):
+            m = load()
+            self.assertEqual(m.inputs(expected(m))["sourceCommit"], m.SOURCE)
+            self.assertTrue(m.sql_for(expected(m)).endswith(b"ROLLBACK;\n"))
+
+
 class FileTests(unittest.TestCase):
     def setUp(self):
         self.m = load()
+        self.service_account = types.SimpleNamespace(
+            pw_name="ecs-user", pw_uid=1001, pw_gid=1002, pw_dir="/home/ecs-user"
+        )
+        account_patch = patch.object(self.m, "account", return_value=self.service_account)
+        self.account_lookup = account_patch.start()
+        self.addCleanup(account_patch.stop)
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
         root = Path(self.temporary.name)
@@ -545,9 +585,22 @@ class FileTests(unittest.TestCase):
         for filename in (m.MANIFEST, m.TEMPLATE, m.STATE):
             Path(filename).write_bytes(b'{"synthetic":true}')
             Path(filename).chmod(0o600 if filename == m.STATE else 0o444)
+        for path in (m.STATE_DIRECTORY, m.STATE):
+            os.chown(path, self.service_account.pw_uid, self.service_account.pw_gid)
+
+    @staticmethod
+    def set_mode(path, mode):
+        previous = os.stat(path)
+        os.chown(path, 0, 0)
+        try:
+            Path(path).chmod(mode)
+        finally:
+            os.chown(path, previous.st_uid, previous.st_gid)
 
     def test_held_three_files_and_absent_config_pass_without_writes(self):
         m = self.m
+        for path in (m.STATE_DIRECTORY, m.STATE):
+            self.assertEqual((os.stat(path).st_uid, os.stat(path).st_gid), (1001, 1002))
         with m.Snapshot() as snapshot:
             for path in (m.MANIFEST, m.TEMPLATE, m.STATE):
                 self.assertEqual(snapshot.read(path), b'{"synthetic":true}')
@@ -555,13 +608,71 @@ class FileTests(unittest.TestCase):
             snapshot.verify()
         self.assertFalse(Path(m.CONFIG).exists())
 
-    def test_state_wrong_mode_or_nonprivate_directory_refused(self):
+    def test_state_root_owner_other_owner_or_wrong_gid_refused(self):
         m = self.m
-        Path(m.STATE).chmod(0o644)
+        for path in (m.STATE_DIRECTORY, m.STATE):
+            for uid, gid in ((0, 1002), (1003, 1002), (1001, 0), (1001, 1003)):
+                with self.subTest(path=path, uid=uid, gid=gid):
+                    os.chown(path, uid, gid)
+                    try:
+                        with (
+                            m.Snapshot() as snapshot,
+                            self.assertRaisesRegex(
+                                ValueError, "REVIEW11_DATABASE_STATE_(DIRECTORY|FILE)"
+                            ),
+                        ):
+                            snapshot.read(m.STATE)
+                    finally:
+                        os.chown(path, 1001, 1002)
+
+    def test_runtime_files_ancestors_and_config_still_require_root(self):
+        m = self.m
+        for path in (m.MANIFEST, m.TEMPLATE, str(Path(m.MANIFEST).parent), m.CONFIG_PARENT):
+            with self.subTest(path=path):
+                original = os.stat(path)
+                os.chown(path, 1001, original.st_gid)
+                try:
+                    with (
+                        m.Snapshot() as snapshot,
+                        self.assertRaisesRegex(ValueError, "REVIEW11_DATABASE_(DIRECTORY|FILE)"),
+                    ):
+                        if path == m.CONFIG_PARENT:
+                            m.no_config(snapshot)
+                        else:
+                            snapshot.read(m.TEMPLATE if path == m.TEMPLATE else m.MANIFEST)
+                finally:
+                    os.chown(path, original.st_uid, original.st_gid)
+
+    def test_account_changes_after_held_read_are_refused(self):
+        m = self.m
+        for field, value in (("pw_uid", 1003), ("pw_gid", 1003), ("pw_dir", "/other")):
+            with self.subTest(field=field):
+                self.account_lookup.return_value = self.service_account
+                with m.Snapshot() as snapshot:
+                    snapshot.read(m.STATE)
+                    changed = copy.copy(self.service_account)
+                    setattr(changed, field, value)
+                    self.account_lookup.return_value = changed
+                    with self.assertRaisesRegex(ValueError, "REVIEW11_DATABASE_ACCOUNT_CHANGED"):
+                        snapshot.verify()
+        self.account_lookup.return_value = self.service_account
+
+    def test_state_exact_16k_limit_is_preserved(self):
+        m = self.m
+        Path(m.STATE).write_bytes(b"x" * 16384)
+        with m.Snapshot() as snapshot:
+            self.assertEqual(len(snapshot.read(m.STATE)), 16384)
+        Path(m.STATE).write_bytes(b"x" * 16385)
         with m.Snapshot() as snapshot, self.assertRaisesRegex(ValueError, "STATE_FILE"):
             snapshot.read(m.STATE)
-        Path(m.STATE).chmod(0o600)
-        Path(m.STATE_DIRECTORY).chmod(0o755)
+
+    def test_state_wrong_mode_or_nonprivate_directory_refused(self):
+        m = self.m
+        self.set_mode(m.STATE, 0o644)
+        with m.Snapshot() as snapshot, self.assertRaisesRegex(ValueError, "STATE_FILE"):
+            snapshot.read(m.STATE)
+        self.set_mode(m.STATE, 0o600)
+        self.set_mode(m.STATE_DIRECTORY, 0o755)
         with m.Snapshot() as snapshot, self.assertRaisesRegex(ValueError, "STATE_DIRECTORY"):
             snapshot.read(m.STATE)
 
