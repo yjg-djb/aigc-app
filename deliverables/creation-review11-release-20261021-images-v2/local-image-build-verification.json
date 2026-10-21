@@ -1,0 +1,129 @@
+{
+  "format": "ido-review11-local-image-build-verification-v2",
+  "toolCommit": "0980bcc4c075ef2a8be096bd0fa19a23123359bd",
+  "sourceCommit": "631f201c90eafcd9560931a756e0b5f4a7f4556c",
+  "sourcePolicy": {
+    "expectedAbsentBoth": [
+      "app/api/routes/image_validation.py",
+      "app/image_generation/validation_owner.py"
+    ],
+    "inheritedSourceOverrides": {
+      "app/api/router.py": "277bd84b02adfa2719cbadf9a448665c9f24b8bd",
+      "app/main.py": "277bd84b02adfa2719cbadf9a448665c9f24b8bd"
+    },
+    "kind": "reviewed-overlay-on-historical-runtime",
+    "lfOrCrlfTextExceptions": [
+      "app/mobile_contract/capability_manifest.v1.json"
+    ]
+  },
+  "tools": {
+    "prepare-images.py": {
+      "bytes": 21357,
+      "sha256": "38407518e134a38dac726506d63c732573fee8c6f350442bfcbf4735e7089922"
+    },
+    "build-images.py": {
+      "bytes": 15363,
+      "sha256": "525dc67227ded49a0f198bf06a4b7d487e3383719ad14f5641cd8b0727a80289"
+    },
+    "launch-images.py": {
+      "bytes": 5108,
+      "sha256": "805703c21cdcd3879643afda6966a45cdf8471ea254d337f4259e94fd64da588"
+    },
+    "verify-api-image.mjs": {
+      "bytes": 29235,
+      "sha256": "0e053722ea29ec71ba9b55af2d3d2139e28b9e5d9d9730f49bee2de876467c6f"
+    },
+    "verify-api-design-processes.mjs": {
+      "bytes": 7645,
+      "sha256": "34d9260ea1fa06cf9995ad3278e9278c9d17ea334ec9001b129bcac61a856ed8"
+    },
+    "api-process-contracts.expected.json": {
+      "bytes": 546,
+      "sha256": "1a19ba8306bfc182ae60455b867948b58ffb27f2ef3381359051233285964a4c"
+    },
+    "test_api_image.mjs": {
+      "bytes": 8411,
+      "sha256": "1135a818a69a359e7e2f09ae7efc4f570cecefa8361b3e7558782b73d776b2c4"
+    },
+    "verify-engine-image.py": {
+      "bytes": 24070,
+      "sha256": "18bf83d3464487bdc92f4edfadf025dca7d7a67a3d7529542707e1c7ecbb4e93"
+    },
+    "test_engine_image.py": {
+      "bytes": 19185,
+      "sha256": "e5b390fbbb56aafac464ccc7314b050c39e75ab0c6874b65762be5afcedc33e2"
+    },
+    "test_images.py": {
+      "bytes": 41107,
+      "sha256": "dd3c7c1681c27368c9ac7e78c32a73c7091d311969cfbfdd5d512d86030cd8b2"
+    }
+  },
+  "tests": {
+    "test_images.py": {
+      "passed": 38,
+      "skipped": 0,
+      "environment": "cached Linux container; server commands mocked"
+    },
+    "test_engine_image.py": {
+      "passed": 20,
+      "skipped": 0,
+      "environment": "cached Linux container; synthetic providers"
+    },
+    "fixedGitCompositeCheck": {
+      "parentFiles": 165,
+      "successorFiles": 166,
+      "inheritedFiles": 159,
+      "independentGeneratorManifestEqualsFixture": true,
+      "semanticRecheckIncludedInTestCount": true,
+      "details": "local-engine-composite-v2-verification.json"
+    },
+    "ruffAndFormattingPassed": true,
+    "apiProofTests": {
+      "rerunThisRevision": false,
+      "previouslyPassed": 11,
+      "reason": "API proof, fixture, test and payload bytes unchanged from v1",
+      "previousEvidence": "../creation-review11-release-20261021-images-v1/local-image-build-verification.json"
+    }
+  },
+  "independentSourcePolicyAndSchemaReviewPassed": true,
+  "localProofTransport": {
+    "rerunThisRevision": false,
+    "previousToolCommit": "10533ffc414d68e53adb82250be75d6c4ceb75f6",
+    "previousReceipt": {
+      "bytes": 478,
+      "sha256": "8c02e400b9c5cbabcc8988f5420194a8a522b5d471e4cd7aae15905a01de5b0f"
+    },
+    "offlineAndDockerFunctionsAstUnchanged": true,
+    "stdinProofMatches": true,
+    "nonzeroExitRefused": true,
+    "temporaryContainersRemovedInPreviousTest": 2,
+    "note": "Historical transport evidence only; current runner failure parsing covered by 38 tests."
+  },
+  "reports": {
+    "local-engine-manifest-v2-verification.json": {
+      "bytes": 1500,
+      "sha256": "11ce01246b097ab9be711f17bd124a3cb25250fd57a4fab38cd4512bcdf2d302"
+    },
+    "local-engine-composite-v2-verification.json": {
+      "bytes": 4506,
+      "sha256": "331da27776c7abb27bd80a1b7911be3e8287f29a95e7c6f4db4ce0f21eb7c806"
+    },
+    "local-image-delivery-v2-verification.json": {
+      "bytes": 3239,
+      "sha256": "d89ee18365847c0ed716d1bcf6c1bcca59d8225b362f6f3c3437d864eee2d8ef"
+    }
+  },
+  "serverExecuted": false,
+  "imagesBuilt": 0,
+  "servicesChanged": false,
+  "databaseWrites": 0,
+  "paidCalls": 0,
+  "mobileBuilds": 0,
+  "rolloutReady": false,
+  "limitations": [
+    "Real parent and successor image proofs must still run on the server by the user.",
+    "Synthetic provider tests do not prove model quality or physical production.",
+    "No deployment, authenticated checkout, natural timer or mobile acceptance is claimed.",
+    "Database catalog, write barrier, backup/restore, data rollback compatibility and coordinated switch remain pending."
+  ]
+}

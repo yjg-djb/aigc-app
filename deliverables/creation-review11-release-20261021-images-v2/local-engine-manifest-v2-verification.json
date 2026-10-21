@@ -1,0 +1,45 @@
+{
+  "buildInvocations": 0,
+  "exactLfPayloadFiles": 7,
+  "format": "ido-review11-local-engine-manifest-v2-check",
+  "gitSourceFileCount": 168,
+  "inheritedFiles": 159,
+  "manifest": {
+    "bytes": 72522,
+    "sha256": "7357ea404292527946098716bc697595ffaa0f0ebb0bf40b7a067d72f35956af"
+  },
+  "observation": {
+    "bytes": 2322,
+    "commit": "6d16afa59012eac23206498a2f2d4f37fc449cbe",
+    "sha256": "fc52136f207c1d1af047319e36f1d24bd6c6115b7ab8bdd459918ab2b8fccc61"
+  },
+  "observationValidatedAgainstGitPins": true,
+  "parentRuntimeFiles": 165,
+  "preparer": {
+    "bytes": 21357,
+    "sha256": "38407518e134a38dac726506d63c732573fee8c6f350442bfcbf4735e7089922"
+  },
+  "rolloutReady": false,
+  "serverAccessed": false,
+  "sourceArchive": {
+    "bytes": 1515720,
+    "sha256": "eb0867bd58e9e86e8d65f793eb0152f5f6e11c84d2fbdca336bbf95ed81d74e9"
+  },
+  "sourceBundleUnchanged": true,
+  "sourceCommit": "631f201c90eafcd9560931a756e0b5f4a7f4556c",
+  "sourcePolicy": {
+    "expectedAbsentBoth": [
+      "app/api/routes/image_validation.py",
+      "app/image_generation/validation_owner.py"
+    ],
+    "inheritedSourceOverrides": {
+      "app/api/router.py": "277bd84b02adfa2719cbadf9a448665c9f24b8bd",
+      "app/main.py": "277bd84b02adfa2719cbadf9a448665c9f24b8bd"
+    },
+    "kind": "reviewed-overlay-on-historical-runtime",
+    "lfOrCrlfTextExceptions": [
+      "app/mobile_contract/capability_manifest.v1.json"
+    ]
+  },
+  "successorRuntimeFiles": 166
+}

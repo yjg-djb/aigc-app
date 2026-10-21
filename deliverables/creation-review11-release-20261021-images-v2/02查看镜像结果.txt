@@ -1,0 +1,3 @@
+sudo -n /usr/bin/systemctl show ido-creation-review11-images-0980bcc4c075.service --no-pager --property=ActiveState,SubState,Result,ExecMainStatus
+sudo -n /usr/bin/tail -n 12 /var/tmp/ido-creation-review11-images-0980bcc4c075/progress.log
+sudo -n /usr/bin/test ! -f /var/tmp/ido-creation-review11-images-0980bcc4c075/receipt.json || sudo -n /usr/bin/cat /var/tmp/ido-creation-review11-images-0980bcc4c075/receipt.json

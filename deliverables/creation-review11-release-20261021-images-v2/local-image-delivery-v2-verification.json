@@ -1,0 +1,96 @@
+{
+  "format": "ido-review11-local-image-delivery-verification-v2",
+  "toolCommit": "0980bcc4c075ef2a8be096bd0fa19a23123359bd",
+  "sourceCommit": "631f201c90eafcd9560931a756e0b5f4a7f4556c",
+  "independentSecondExport": true,
+  "identicalPayloadFiles": 5,
+  "files": {
+    "01构建并验证镜像.txt": {
+      "bytes": 779,
+      "sha256": "f706fe218742d345d3a0c54b5612662208c258e0cfcc72ece642d63d2d9b5464"
+    },
+    "02查看镜像结果.txt": {
+      "bytes": 418,
+      "sha256": "aabf818a1b4dd61dbe3d6d62b0f6655949fddddcea708521ac23f74c4f76840f"
+    },
+    "creation-review11-build-launcher-v2.py": {
+      "bytes": 8101,
+      "sha256": "51d20ccb5bde4768ce40ca814d99a6cc3ab864ab8b1058cb2b8cbb0ed51941c3"
+    },
+    "creation-review11-images-20261021-v2.tar.gz": {
+      "bytes": 146756,
+      "sha256": "891ec64274a5a79171a9ec3b4b6c7907b66a69d89d2b59acf2734f430b772e52"
+    },
+    "image-handoff.json": {
+      "bytes": 2112,
+      "sha256": "d327f0dca2d90ca77f5baa0c4e2c0fb160c67bea4d9b432467dd926311945486"
+    }
+  },
+  "archiveMembersVerified": 19,
+  "sealedLauncherUnpackedVerified": true,
+  "gzipZeroMtimeAndOS255": true,
+  "tarSortedRegular0644ZeroMetadata": true,
+  "inputsAndToolPinsVerified": true,
+  "api": {
+    "serverFiles": 586,
+    "modifiedPayloadFiles": 2,
+    "addedFiles": 0,
+    "twoPayloadsUnchangedFromV1": true,
+    "fullSourceManifestMatchesCommittedBundle": true,
+    "originalParentProofPreserved": true,
+    "successorExpectedProofMatched": true,
+    "imageExecuted": false
+  },
+  "engine": {
+    "parentFiles": 165,
+    "successorFiles": 166,
+    "payloadFiles": 7,
+    "inheritedFiles": 159,
+    "sealedExpectedReceiptsMatched": true,
+    "sourcePolicy": {
+      "kind": "reviewed-overlay-on-historical-runtime",
+      "expectedAbsentBoth": [
+        "app/api/routes/image_validation.py",
+        "app/image_generation/validation_owner.py"
+      ],
+      "inheritedSourceOverrides": {
+        "app/api/router.py": "277bd84b02adfa2719cbadf9a448665c9f24b8bd",
+        "app/main.py": "277bd84b02adfa2719cbadf9a448665c9f24b8bd"
+      },
+      "lfOrCrlfTextExceptions": [
+        "app/mobile_contract/capability_manifest.v1.json"
+      ]
+    },
+    "observation": {
+      "commit": "6d16afa59012eac23206498a2f2d4f37fc449cbe",
+      "bytes": 2322,
+      "sha256": "fc52136f207c1d1af047319e36f1d24bd6c6115b7ab8bdd459918ab2b8fccc61"
+    },
+    "oldProofCannotEqualV2Proof": true,
+    "sevenPayloadsUnchangedFromV1": true,
+    "overlayExactLF": true,
+    "imageExecuted": false
+  },
+  "bashSyntax": {
+    "01构建并验证镜像.txt": {
+      "returnCode": 0,
+      "syntaxOnly": true,
+      "commandExecuted": false
+    },
+    "02查看镜像结果.txt": {
+      "returnCode": 0,
+      "syntaxOnly": true,
+      "commandExecuted": false
+    }
+  },
+  "uploadPythonSyntaxValid": true,
+  "sealedPythonAstValid": true,
+  "syntaxDockerImage": "sha256:6ab976fc578362a3ef82eb2001dfc734687986f9ba58c180b35860b01cfa2b7c",
+  "dependencyInstallInstructions": false,
+  "imagesBuilt": 0,
+  "servicesChanged": false,
+  "databaseWrites": 0,
+  "serverExecuted": false,
+  "realImageProofsVerified": false,
+  "rolloutReady": false
+}
