@@ -1,0 +1,18 @@
+{
+  "scope": "synthetic-pure-module-contracts",
+  "legacyAreaProcesses": 5,
+  "addedAreaProcesses": 5,
+  "measuredCategoryProcessCases": 15,
+  "letteringPreserved": true,
+  "measuredGeometryPreserved": true,
+  "unknownAndDuplicateProcessesRefused": true,
+  "explicitProcessMismatchRefused": true,
+  "colorAndStyleConflictsRefused": true,
+  "explicitSevenColorGradientPreserved": true,
+  "textEffectsPreserved": true,
+  "databaseWrites": 0,
+  "networkCalls": 0,
+  "modelCalls": 0,
+  "aestheticAcceptance": false,
+  "productionAcceptance": false
+}
