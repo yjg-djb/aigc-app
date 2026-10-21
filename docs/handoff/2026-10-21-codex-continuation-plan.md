@@ -185,3 +185,17 @@
 检查点codex/checkpoint-release11-sources-20261021指向aaa6415f7ea2a93e1f3f0c64042ed693dad66d6e。接下来从已提交业务candidate导出API2文件、engine6改1增及商家web完整构建输入闭包，同时生成完整域文件摘要，绑定本次观测。工具来源与业务来源分开，不读取或合入支付WIP。该阶段不构建镜像/安装包，不连接服务器，不生成可切换命令。之后仍需镜像内新旧证明、web实际构建、数据库/写屏障/备份/新数据兼容回退及协调切换演练；rolloutReady=false。
 
 前文“尚待回传”等句子保留为各阶段历史记录，以本节及README顶部当前状态为准；旧观测回执不改写。
+
+## 三端源码包已导出（尚未构建）
+
+工具来源`8bb52f471d1d61e4e7bf3f6f6cf42d0ac83e6fa0`，业务来源固定`631f201c90eafcd9560931a756e0b5f4a7f4556c`；交付目录deliverables/creation-review11-release-20261021-sources-v1。绑定成功父基线回执c0749e710…及其SHA，历史source-inventory原样保留。API完整586文件清单/2文件payload，引擎完整168文件清单/6改1增payload，商家web完整334份管理入口构建输入；未读取或合入工作区支付WIP。
+
+24项新导出器聚焦测试通过，相关Ruff/格式检查及独立审查通过。根代理从完整提交实际导出两次，字节及元数据一致；压缩包1515720字节，SHA`eb0867bd58e9e86e8d65f793eb0152f5f6e11c84d2fbdca336bbf95ed81d74e9`。内存逐成员核对全部文件与manifest/来源一致，归档成员均普通文件，固定排序、owner/mode/mtime及gzip元数据，不解包到服务器。
+
+web闭包包含自动加载的postcss.config.mjs、Tailwind完整src扫描、实际外部共享客户端、预算检查和固定builder；管理模式publicDir/envDir关闭，不读取.env、不下载外部字体。该输入闭包不承诺全仓tsc或构建已通过；真实构建仍待进行。
+
+引擎工具链实际仅有两版相同的pyproject.toml；backend/uv.lock与backend/Dockerfile在父版本和候选中都不存在并固定检查缺席。初次真实导出因错误要求两份不存在文件而停止、未产出交付目录，随后按实际Git布局修正并补测试。pyproject的宽版本声明不是安装锁，不能代替后续固定父镜像继承及实际依赖后验。
+
+引擎Git全168清单不等于当前镜像全树已验；原R9 proof只覆盖13项，本轮父probe额外核6替换文件（其中3重叠）及1新增不存在，现有父文件联合直接证明16项。后续覆盖前须补齐全167父文件来源核验，覆盖后7个新文件精确LF，其余161继承项采用明确的受审行尾策略、二进制exact，未知差异拒绝。新镜像必须自己的来源/模块证明，不能覆盖后复用旧R9 successor的旧hash证明。
+
+本阶段不生成可切换命令：newImages=null、imagesBuilt=0、webBuilt=false、deployed=false、rolloutReady=false。下一步准备并验收新旧镜像/网页证明，之后才实现完整DB/写屏障/备份恢复及新数据兼容回退闸门。保持观看历史schema、修后旧维护脚本及30/90天规则，移动安装包继续暂缓。
