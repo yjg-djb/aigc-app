@@ -1,0 +1,132 @@
+{
+  "evidence": {
+    "kind": "user-screenshot-manual-transcription",
+    "screenshot": "C:/Users/pp/AppData/Local/Temp/codex-clipboard-1c59bd8e-ffa8-4648-86fd-78e72cdb9bf7.png",
+    "screenshotSha256": "66f3524140ad7129e64578444e31cf83865aa534c326a371a7286635c262f8e4",
+    "method": "Original-resolution image independently read; receipt values transcribed before comparison with committed delivery inputs.",
+    "remoteIndependentlyRead": false,
+    "uncertainFields": []
+  },
+  "observedWrapper": {
+    "path": "/home/ecs-user/creation-review11-database-observation-v2.py",
+    "bytes": 75683,
+    "sha256": "09e65ccf5da0494da6fd800d0734ffefda665594ce2ccb4827eabd8c1739062c",
+    "execution": "sudo -n /usr/bin/python3 -I -B; hash-checked in-memory bytes compiled and executed"
+  },
+  "observed": {
+    "activityCounts": {
+      "agent": 0,
+      "creativeCompletedWithoutConfirmedSource": 0,
+      "creativeDeliveryEligibleAnyScope": 0,
+      "creativeSubmissionsDispatching": 0,
+      "creativeSubmissionsOutcomeUnknown": 0,
+      "creativeSubmissionsPrepared": 0,
+      "creativeSubmissionsUnknownState": 0,
+      "designerGenerationIntentsPending": 0,
+      "designerGenerationIntentsUnknownState": 0,
+      "designerOutcomeUnknown": 0,
+      "designerTurnsUnknownState": 0,
+      "displaySubmissionsDispatching": 0,
+      "displaySubmissionsOutcomeUnknown": 0,
+      "displaySubmissionsPrepared": 0,
+      "displaySubmissionsUnknownState": 0,
+      "engineTasksUnknownState": 0,
+      "generationJobsUnknownState": 0,
+      "jobs": 0,
+      "pendingPayments": 2,
+      "personal": 0,
+      "purchaseIntentsPrepared": 0,
+      "purchaseIntentsUnknownState": 0,
+      "queries": 0,
+      "refundCommands": 0,
+      "refunds": 0,
+      "text": 0
+    },
+    "activityIsSnapshotObservationOnly": true,
+    "activitySqlSha256": "20e5b7906f9d8b9704b7cf4343427b618754414bc05b5b470a46b71df815c95e",
+    "additionalBusinessCatalogsVerified": false,
+    "catalogs": {
+      "recommendation": {
+        "matched": true,
+        "sha256": "c9296b027f8e9c689ec633933eb9f3afd5178f16c4f034f7da32a8829a0a3bf3",
+        "tables": 3
+      },
+      "viewingHistory": {
+        "matched": true,
+        "sha256": "c3f8f6e96acdc2513f8b9c7951ef89a996925bda300e0c6eeec18eef6dc2fdca",
+        "tables": 1
+      }
+    },
+    "credentialsDecrypted": false,
+    "databaseBindingSha256": "db24eb50f1e93bfd4a2a2d7f66232e90db2b031079aa6bb0d69d93edd05c6048",
+    "databaseImage": "sha256:77cd1f6423f3d87f6e237aaaef44684bca94fa95c71f000aac945cb64dec6d0b",
+    "databaseWrites": 0,
+    "expectedInputsSha256": "e1c88bd2ae9afda04826b2bae211e88c68316a468e25046c03db6094d54b1cb8",
+    "fileAndDatabaseBindingsStableDuringObservation": true,
+    "filesWritten": 0,
+    "formalPreflightPassed": false,
+    "format": "ido-review11-database-observation-v1",
+    "imagesBuilt": 0,
+    "ledger": {
+      "entries": 127,
+      "head": "0138_designer_order_intents",
+      "matched": true,
+      "sha256": "ad3d22ef4b70638b9b8ee169c0ad81e13e1f412d63e2d66070ffd61cceba37b6"
+    },
+    "observedSnapshotTimeUtc": "2026-10-21T07:34:37.125020Z",
+    "ownerStateRevision": 4340,
+    "ownerStateSha256": "7dabcd3d4e7b66e6d5d40de86752532b3449da52df6f7900aeeb507420b2186f",
+    "paidCalls": 0,
+    "parentManifestSha256": "134da01ef409aa50cb8a3861512f3b7a4c9b0996049d2c4b8cc2a050b70fa6b0",
+    "parentTemplateSha256": "bdef42c9662ff672a778abe4946ff25aa9f1a5fe4f30012e078b40da5d8be6e6",
+    "partialScope": "database-identity-ledger-four-table-catalogs-activity",
+    "rawDatabaseRowsEmitted": false,
+    "rawRuntimeConfigurationEmitted": false,
+    "rollbackCompatibilityVerified": false,
+    "rolloutReady": false,
+    "servicesChanged": false,
+    "singleReadOnlyTransaction": true,
+    "sourceCommit": "631f201c90eafcd9560931a756e0b5f4a7f4556c",
+    "sourcePinsSha256": "776258ad0bedcbc68da86c15fe4dc8010db0b299dd9622882d9e96903dec261a",
+    "status": "creation-review11-database-observed",
+    "writerStabilityVerified": false
+  },
+  "interpretation": {
+    "scope": "One read-only database snapshot observation, as reported in the screenshot; not deployment or complete switch preflight.",
+    "activityCountFields": 26,
+    "nonzeroActivityCounts": {
+      "pendingPayments": 2
+    },
+    "noClaimOfWholeDatabaseIdle": true,
+    "pendingPaymentDetailsOrRequiredActionsNotEstablished": true,
+    "additionalBusinessCatalogsWriterStabilityRollbackCompatibilityAndRolloutReadinessNotEstablished": true
+  },
+  "comparison": {
+    "deliveryCommit": "536b0369d4d9a547fa07b6100682136fcbbfd153",
+    "toolCommit": "73a0c1212fc81812a5a0dcf4032a7886d3f3dd90",
+    "method": "Compared manual screenshot transcript with independently read committed Git blobs; observation values were not populated from expectations.",
+    "checks": {
+      "wrapperBytes": true,
+      "wrapperSha256": true,
+      "sourceCommit": true,
+      "expectedInputsSha256": true,
+      "sourcePinsSha256": true,
+      "activitySqlSha256": true,
+      "activityCountKeys": true,
+      "activityValuesIndependentlyRead": true,
+      "ledger": true,
+      "catalogs": true,
+      "parentManifestSha256": true,
+      "parentTemplateSha256": true,
+      "databaseImage": true
+    },
+    "allComparedFieldsMatch": true,
+    "runtimeOnlyValuesSupportedByScreenshotRatherThanOfflineExpectations": [
+      "databaseBindingSha256",
+      "ownerStateRevision",
+      "ownerStateSha256",
+      "observedSnapshotTimeUtc",
+      "activityCounts"
+    ]
+  }
+}
