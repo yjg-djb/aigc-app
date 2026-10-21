@@ -67,3 +67,12 @@ v2 保留完整记录、全部状态及 input/prompt 原文比较；总投影预
 新增元信息专用诊断复用已上传v2原字节，保留原host/文件/runtime/state/首轮binding验证。第一次binding钩子内调用原binding四次，每次前后snapshot.verify，输出固定字段名变化和两个mount列表是否只有顺序差异，然后固定STOP；Docker.query另行拦截，因此不读取业务表、不创建worker、不处理付款、不写数据库或改服务。只做12次已限定container/volume/network的inspect。未知字段名/实际配置值均不输出。该小范围连续观察不能证明之前发生过什么，也不能替代旧绑定守卫或正式预检；若本次没有重现，报告稳定仅限这四次。
 
 命令交付到现有诊断目录02只读核对数据库运行信息.txt，无需上传新文件。末尾BINDING_PROBE_STOP是主动结束，结果看BINDING_METADATA_OBSERVED及comparisons。测试与来源见local-binding-diagnostic-validation.json；固定Python编译及Bash语法检查通过，服务器仍由用户执行。
+
+
+## 元信息四次采样稳定，回到单次原始比较并附带绑定差异
+
+用户截图261b13c3-b9c3-40cc-a453-84c054cd60da：BINDING_METADATA_OBSERVED，四次采样、三组changedFields均空、unknownFieldChanged及两个listOrderOnly均false。databaseQueries/databaseWrites/workerContainersStarted均0。BINDING_PROBE_STOP和返回1为该诊断设计的主动结束。这只证明本次短时采样稳定；没有确定先前BINDING_CHANGED原因，也没有解决先前CLASSIFIER_FAILED。
+
+新增03只读比较并记录具体原因命令：复用已经上传、固定14004字节和SHA的classifier diagnostic v1，由其继续验证已上传v2并执行原main。仅在instrument之后包装entry.configure及原binding；每次binding成功返回后，记录与首份结果的固定字段变化、未知字段变化布尔值、mounts/configuredMounts是否只有排列不同，随后原样返回原对象。正常流程为查询前、查询后、分类后三次binding，未新增inspect或SQL；不改变原绑定相等/SHA判断、版本比较、非零返回和临时容器清理。
+
+仍为原来一次只读数据库查询和最多三个隔离临时比较容器，不修改在线服务、数据或付款，不拉取镜像、不调用付费模型。若数据/运行信息或比较工具仍不满足要求，保留原失败并附带详情；无自动重试。命令无需新上传。实际服务器仍由用户执行，正式发布条件未通过。

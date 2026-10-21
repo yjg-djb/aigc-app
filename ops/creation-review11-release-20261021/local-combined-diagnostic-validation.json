@@ -1,0 +1,44 @@
+{
+  "status": "passed",
+  "testsRun": 20,
+  "inheritedClassifierTests": 14,
+  "addedBindingAndLoaderTests": 6,
+  "failures": 0,
+  "errors": 0,
+  "checkedAtUtc": "2026-10-21T11:22:47.2276028Z",
+  "diagnostic": {
+    "bytes": 3671,
+    "sha256": "da70d44ff564f4c34367df696bc14919b825943f847958b162a056a5390d4b93"
+  },
+  "tests": {
+    "bytes": 6787,
+    "sha256": "dbb286d294e8d996b26aeca0eb698a75af15a56ae3041c84dee1b9036be3b7c3"
+  },
+  "baseDiagnostic": {
+    "bytes": 14004,
+    "sha256": "cbeb5ea3790767325284622a1d83741ecd07a0f52bb9fd0eeaa57bad9d7b7a2c"
+  },
+  "sealedV2": {
+    "bytes": 369797,
+    "sha256": "b5119dcc5e868deaa8212932dc3f6c031051a411d47afcc4dc61e6741a2d8ef7"
+  },
+  "localPythonImage": "sha256:6ab976fc578362a3ef82eb2001dfc734687986f9ba58c180b35860b01cfa2b7c",
+  "memoryLimitMiB": 384,
+  "receiptEvidence": "local FakeHost metadata, SQL and worker I/O; actual sealed modules and original classifier instrumentation; not server observations",
+  "scope": [
+    "14 inherited classifier tests retain original success and refusal semantics under combined wrapper",
+    "successful path retains exit zero, three binding observations, one simulated SQL query and three simulated workers with confirmed cleanup",
+    "second binding mount-order change retains original BINDING_CHANGED and starts zero workers",
+    "third binding configuredMount-order change retains original PROCESS_BINDING_CHANGED after classifier and cleanup",
+    "classifier, transport and cleanup failures retain original diagnostics and exit codes",
+    "unknown binding keys and all configuration values suppressed",
+    "actual main verifies fixed hash and size, loads original diagnostic and delegates; same-size corruption refuses before installation"
+  ],
+  "productionHostAndImagesTested": false,
+  "serverAccessed": false,
+  "databaseAccessed": false,
+  "realWorkerContainersStarted": 0,
+  "imagePulls": 0,
+  "network": "none",
+  "rolloutReady": false
+}

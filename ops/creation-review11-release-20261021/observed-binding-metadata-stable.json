@@ -1,0 +1,43 @@
+{
+  "evidence": "user screenshot codex-clipboard-261b13c3-b9c3-40cc-a453-84c054cd60da.png",
+  "serverTimestamp": null,
+  "intentionalStopCode": "REVIEW11_DATABASE_BINDING_PROBE_STOP",
+  "status": "BINDING_METADATA_OBSERVED",
+  "metadataSamples": 4,
+  "comparisons": [
+    {
+      "changedFields": [],
+      "unknownFieldChanged": false,
+      "listOrderOnly": {
+        "mounts": false,
+        "configuredMounts": false
+      }
+    },
+    {
+      "changedFields": [],
+      "unknownFieldChanged": false,
+      "listOrderOnly": {
+        "mounts": false,
+        "configuredMounts": false
+      }
+    },
+    {
+      "changedFields": [],
+      "unknownFieldChanged": false,
+      "listOrderOnly": {
+        "mounts": false,
+        "configuredMounts": false
+      }
+    }
+  ],
+  "databaseQueries": 0,
+  "databaseWrites": 0,
+  "workerContainersStarted": 0,
+  "servicesChanged": false,
+  "rawConfigurationEmitted": false,
+  "rolloutReady": false,
+  "entryReturnCode": 1,
+  "previousBindingChangeCauseKnown": false,
+  "originalClassifierFailureResolved": false,
+  "scope": "Only the four consecutive metadata samples; not a DB or compatibility acceptance."
+}
