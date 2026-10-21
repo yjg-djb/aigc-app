@@ -52,7 +52,9 @@ WEB_PATHS = (
     "scripts/verify-bundle-budget.mjs",
     BUILDER,
 )
-ENGINE_TOOLCHAIN = tuple(ENGINE + n for n in ("pyproject.toml", "uv.lock", "Dockerfile"))
+ENGINE_REQUIRED_TOOLCHAIN = (ENGINE + "pyproject.toml",)
+ENGINE_ABSENT_TOOLCHAIN = (ENGINE + "uv.lock", ENGINE + "Dockerfile")
+ENGINE_TOOLCHAIN = ENGINE_REQUIRED_TOOLCHAIN + ENGINE_ABSENT_TOOLCHAIN
 ARCHIVE = "creation-review11-sources-20261021-v1.tar.gz"
 
 
@@ -419,11 +421,27 @@ def assemble(repo, tool_commit, source_commit=SOURCE):
         "SOURCE_EXPORT_WEB_PARENT",
     )
     equivalent(repo, source, ENGINE_TOOLCHAIN)
+    for commit in (source, p.ENGINE_PARENT_COMMIT):
+        require(
+            not any(
+                name == absent or name.startswith(absent + "/")
+                for name in repo.tree(commit)
+                for absent in ENGINE_ABSENT_TOOLCHAIN
+            ),
+            "SOURCE_EXPORT_ENGINE_TOOLCHAIN_ABSENT",
+        )
     engine_dependencies = repo.files(source, ENGINE_TOOLCHAIN)
     require(
-        set(engine_dependencies) == set(ENGINE_TOOLCHAIN)
+        set(engine_dependencies) == set(ENGINE_REQUIRED_TOOLCHAIN)
         and engine_dependencies == repo.files(p.ENGINE_PARENT_COMMIT, ENGINE_TOOLCHAIN),
         "SOURCE_EXPORT_ENGINE_DEPENDENCY_CHANGED",
+    )
+    engine_toolchain = dict(
+        files={name.removeprefix(ENGINE): pin(raw) for name, raw in engine_dependencies.items()},
+        absentInCandidateAndParent=[name.removeprefix(ENGINE) for name in ENGINE_ABSENT_TOOLCHAIN],
+        scope="These backend paths in Git; uv.lock and Dockerfile are not versioned at these paths",
+        dependencyInstallationVerified=False,
+        imageBuildRecipeVerified=False,
     )
     for parent in (p.API_PARENT_COMMIT, p.WEB_PARENT_COMMIT):
         require(
@@ -499,6 +517,7 @@ def assemble(repo, tool_commit, source_commit=SOURCE):
                 inheritedImageBytesPendingProof=True,
                 parentLineEndingVariantsAllowedOnlyForReplacedFiles=True,
                 successorPayloadExactLF=True,
+                toolchain=engine_toolchain,
             )
         contents[key + "/source-manifest.json"] = canonical(manifests[key])
     for name, raw in engine_dependencies.items():
@@ -568,6 +587,7 @@ def assemble(repo, tool_commit, source_commit=SOURCE):
         newImageProofsVerified=False,
         fullParentEngineTreeVerified=False,
         newEngineTreeVerified=False,
+        engineToolchain=engine_toolchain,
         requiredLater=[
             "new API/engine image and web proofs",
             "existing viewing_history exact catalog; no install or migration",

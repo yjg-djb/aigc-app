@@ -88,7 +88,7 @@ class SyntheticRepository:
         current.update({f"server/unchanged/{n}.ts": b"unchanged\n" for n in range(584)})
         current.update({name: b"new engine\n" for name in p.ENGINE_FILES})
         current.update({m.ENGINE + f"app/unchanged/{n}.py": b"inherited\n" for n in range(161)})
-        current.update({name: b"fixed toolchain\n" for name in m.ENGINE_TOOLCHAIN})
+        current.update({name: b"fixed toolchain\n" for name in m.ENGINE_REQUIRED_TOOLCHAIN})
         before = copy.deepcopy(current)
         for changes in (p.API_FILES, p.ENGINE_FILES, p.WEB_FILES):
             for name, status in changes.items():
@@ -182,6 +182,18 @@ class ExportTests(unittest.TestCase):
         self.assertEqual(manifest["imagesBuilt"], 0)
         self.assertEqual(manifest["databaseOperations"], 0)
         self.assertEqual(
+            manifest["engineToolchain"]["files"], {"pyproject.toml": m.pin(b"fixed toolchain\n")}
+        )
+        self.assertEqual(
+            manifest["engineToolchain"]["absentInCandidateAndParent"], ["uv.lock", "Dockerfile"]
+        )
+        self.assertFalse(manifest["engineToolchain"]["dependencyInstallationVerified"])
+        self.assertFalse(manifest["engineToolchain"]["imageBuildRecipeVerified"])
+        self.assertEqual(
+            [name for name in contents if name.startswith("engine/toolchain/")],
+            ["engine/toolchain/pyproject.toml"],
+        )
+        self.assertEqual(
             contents["evidence/source-inventory.original.json"],
             self.repo.blob(m.INVENTORY_COMMIT, m.INVENTORY_PATH),
         )
@@ -243,9 +255,30 @@ class ExportTests(unittest.TestCase):
             self.assemble()
 
     def test_engine_dependency_change_refused(self):
-        self.repo.snapshots[m.SOURCE][m.ENGINE + "uv.lock"] = b"changed lock"
+        self.repo.snapshots[m.SOURCE][m.ENGINE + "pyproject.toml"] = b"changed dependency"
         with self.assertRaisesRegex(ValueError, "SOURCE_EXPORT_ENGINE_DEPENDENCY_CHANGED"):
             self.assemble()
+
+    def test_engine_expected_absent_paths_cannot_appear_at_either_commit(self):
+        for commit in (m.SOURCE, p.ENGINE_PARENT_COMMIT):
+            for name in m.ENGINE_ABSENT_TOOLCHAIN:
+                for path in (name, name + "/child"):
+                    with self.subTest(commit=commit, path=path):
+                        self.repo.snapshots[commit][path] = b"unexpected toolchain input"
+                        with self.assertRaisesRegex(
+                            ValueError, "SOURCE_EXPORT_ENGINE_TOOLCHAIN_ABSENT"
+                        ):
+                            self.assemble()
+                        del self.repo.snapshots[commit][path]
+
+    def test_engine_required_pyproject_cannot_be_missing(self):
+        name = m.ENGINE + "pyproject.toml"
+        for commit in (m.SOURCE, p.ENGINE_PARENT_COMMIT):
+            with self.subTest(commit=commit):
+                old = self.repo.snapshots[commit].pop(name)
+                with self.assertRaisesRegex(ValueError, "SOURCE_EXPORT_ENGINE_DEPENDENCY_CHANGED"):
+                    self.assemble()
+                self.repo.snapshots[commit][name] = old
 
     def test_web_closure_added_file_and_config_change_refused(self):
         for name in ("src/new.ts", "postcss.config.mjs", "pnpm-workspace.yaml"):
