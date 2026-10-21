@@ -1,0 +1,133 @@
+{
+  "evidence": {
+    "kind": "user-screenshot-manual-transcription",
+    "screenshot": "C:/Users/pp/AppData/Local/Temp/codex-clipboard-63483a21-8001-41da-8d38-6fc57a77877f.png",
+    "screenshotSha256": "56d0e75a7a85b52ed9d37d4caba8b73efc3a9bff6d6a6b7f9bd26bf2a58af62b",
+    "method": "Original-resolution screenshot independently read; all 40 top-level receipt fields manually transcribed and recomputable values compared with fixed committed artifacts. An initial input-hash transcription typo failed comparison before any receipt file was written; the original image was reread and the visible d5e272 prefix confirmed. No field was filled from an expected value.",
+    "remoteIndependentlyRead": false,
+    "uncertainReceiptFields": [],
+    "commandDisplayLimitation": "The terminal command tail is visually overlapped/truncated; the complete returned JSON is visible. Tool and delivery commit attribution comes from the committed local handoff, not additional server-observed fields."
+  },
+  "executedArtifact": {
+    "toolCommit": "57c70f329221efcc7c28dc31dd2dff5ea8afc113",
+    "deliveryCommit": "d4fb70879ccf7118d1e8953251dd0c4c3232c36d",
+    "wrapperSourcePath": "ops/creation-review11-release-20261021/payment-expiry-observation.py",
+    "wrapperBytes": 3240,
+    "wrapperSha256": "e24d24bf0362370ff7d80bfc00df72cbb39da8f3e3725a01b9f8d61840642daa",
+    "commandFile": "deliverables/creation-review11-release-20261021-payment-observation-v1/01只读核对待支付记录.txt",
+    "commandBytes": 3333,
+    "commandSha256": "eea1025f719dba7e5a3711bfe7d414a10c1022698ad1e9f846850d587c3fb522",
+    "baseCollector": {
+      "bytes": 75683,
+      "serverPath": "/home/ecs-user/creation-review11-database-observation-v2.py",
+      "sha256": "09e65ccf5da0494da6fd800d0734ffefda665594ce2ccb4827eabd8c1739062c"
+    },
+    "attribution": "Local committed delivery metadata identifying the supplied command; not a claim that the screenshot displays every command byte."
+  },
+  "observed": {
+    "activityIsSnapshotObservationOnly": true,
+    "activitySqlSha256": "eafc25a7b096a4d3f753f97b6237f09e3f80d471aa7789f933836206ddeaba5b",
+    "additionalBusinessCatalogsVerified": false,
+    "automaticReleaseAuthorized": false,
+    "baseActivityCountsRechecked": false,
+    "baseCollectorSha256": "09e65ccf5da0494da6fd800d0734ffefda665594ce2ccb4827eabd8c1739062c",
+    "catalogs": {
+      "recommendation": {
+        "matched": true,
+        "sha256": "c9296b027f8e9c689ec633933eb9f3afd5178f16c4f034f7da32a8829a0a3bf3",
+        "tables": 3
+      },
+      "viewingHistory": {
+        "matched": true,
+        "sha256": "c3f8f6e96acdc2513f8b9c7951ef89a996925bda300e0c6eeec18eef6dc2fdca",
+        "tables": 1
+      }
+    },
+    "credentialsDecrypted": false,
+    "databaseBindingSha256": "db24eb50f1e93bfd4a2a2d7f66232e90db2b031079aa6bb0d69d93edd05c6048",
+    "databaseImage": "sha256:77cd1f6423f3d87f6e237aaaef44684bca94fa95c71f000aac945cb64dec6d0b",
+    "databaseWrites": 0,
+    "expectedInputsSha256": "d5e272db2cbb3c3f88c816661367b8d7f544b32a90e9386bfdb2dc5ed63d6a64",
+    "fileAndDatabaseBindingsStableDuringObservation": true,
+    "filesWritten": 0,
+    "formalPreflightPassed": false,
+    "format": "ido-review11-payment-expiry-observation-v1",
+    "imagesBuilt": 0,
+    "ledger": {
+      "entries": 127,
+      "head": "0138_designer_order_intents",
+      "matched": true,
+      "sha256": "ad3d22ef4b70638b9b8ee169c0ad81e13e1f412d63e2d66070ffd61cceba37b6"
+    },
+    "observedSnapshotTimeUtc": "2026-10-21T08:09:43.271658Z",
+    "ownerStateRevision": 4340,
+    "ownerStateSha256": "7dabcd3d4e7b66e6d5d40de86752532b3449da52df6f7900aeeb507420b2186f",
+    "paidCalls": 0,
+    "parentManifestSha256": "134da01ef409aa50cb8a3861512f3b7a4c9b0996049d2c4b8cc2a050b70fa6b0",
+    "parentTemplateSha256": "bdef42c9662ff672a778abe4946ff25aa9f1a5fe4f30012e078b40da5d8be6e6",
+    "partialScope": "database-identity-ledger-four-table-catalogs-payment-expiry",
+    "paymentCounts": {
+      "matchesPriorExpiryFilter": 2,
+      "pending": 2
+    },
+    "paymentRuleSource": "631f201c90eafcd9560931a756e0b5f4a7f4556c:ops/creation-review10-release-20261020/switch.py:31-38",
+    "providerStatusVerified": false,
+    "rawDatabaseRowsEmitted": false,
+    "rawRuntimeConfigurationEmitted": false,
+    "remainingPending": 0,
+    "rollbackCompatibilityVerified": false,
+    "rolloutReady": false,
+    "servicesChanged": false,
+    "singleReadOnlyTransaction": true,
+    "sourceCommit": "631f201c90eafcd9560931a756e0b5f4a7f4556c",
+    "sourcePinsScope": "inherited database ledger and catalog; payment rule separately referenced",
+    "sourcePinsSha256": "776258ad0bedcbc68da86c15fe4dc8010db0b299dd9622882d9e96903dec261a",
+    "status": "creation-review11-payment-expiry-observed",
+    "writerStabilityVerified": false
+  },
+  "interpretation": {
+    "scope": "One read-only payment-expiry snapshot observation; this observer did not perform a payment update, cancellation, provider action, cleanup or release.",
+    "observedTopLevelFields": 40,
+    "paymentCountFields": 2,
+    "pendingPayments": 2,
+    "matchingPriorExpiryFilter": 2,
+    "remainingPendingMeaning": "Arithmetic pending minus matchesPriorExpiryFilter, not a post-cleanup database count.",
+    "priorTwentySixActivityCountsRechecked": false,
+    "providerStatusVerified": false,
+    "automaticReleaseAuthorized": false,
+    "sourcePinsProveCompletePaymentSource": false,
+    "sourcePinsMeaning": "Inherited database ledger and catalog source pins; the historical payment rule is referenced separately.",
+    "fullPreflightRollbackCompatibilityWriterStabilityAndRolloutReadinessNotEstablished": true
+  },
+  "comparison": {
+    "deliveryCommit": "d4fb70879ccf7118d1e8953251dd0c4c3232c36d",
+    "toolCommit": "57c70f329221efcc7c28dc31dd2dff5ea8afc113",
+    "method": "AST literals only from pinned committed wrapper and sealed base collector; reproduced the three EXPECTED activity substitutions and canonical SHA256 without executing any collector, query, runtime, service or migration.",
+    "checks": {
+      "wrapperCommittedBytesAndHash": true,
+      "baseCollectorSha256": true,
+      "baseCollectorBytes": true,
+      "activitySqlSha256": true,
+      "expectedInputsSha256": true,
+      "sourcePinsSha256": true,
+      "sourceCommit": true,
+      "ledger": true,
+      "catalogs": true,
+      "parentManifestSha256": true,
+      "parentTemplateSha256": true,
+      "databaseImage": true,
+      "paymentRuleSourceLiteral": true,
+      "sourcePinsScopeLiteral": true,
+      "remainingPendingArithmetic": true
+    },
+    "allComparedFieldsMatch": true,
+    "runtimeOnlyValuesSupportedByScreenshotRatherThanOfflineExpectations": [
+      "databaseBindingSha256",
+      "ownerStateRevision",
+      "ownerStateSha256",
+      "observedSnapshotTimeUtc",
+      "paymentCounts"
+    ],
+    "sourcePinsPaymentRuleScopeNotExpanded": true
+  }
+}
