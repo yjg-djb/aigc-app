@@ -32,6 +32,7 @@ function fixture(kind: "private_result" | "catalog" = "private_result") {
   const issuer = { issue: vi.fn(async () => ({ url: "https://gateway.example.test/authorized?token=synthetic", expiresAt })) };
   const privateMedia = { issuer, models: { resolve: vi.fn(async () => ({ url: "https://gateway.example.test/model?token=synthetic", expiresAt })) },
     readModel: vi.fn(async () => ({ bytes: safetyPng, contentType: "image/png" as const, expiresAt })),
+    readModelCard: vi.fn<MediaServices["media"]["readModelCard"]>(unexpectedCall),
     listModels: vi.fn<MediaServices["media"]["listModels"]>(unexpectedCall),
     preflight: vi.fn<MediaServices["media"]["preflight"]>(unexpectedCall),
     read: vi.fn<MediaServices["media"]["read"]>(unexpectedCall) } satisfies MediaServices["media"];
@@ -121,6 +122,7 @@ describe("try-on source authorization and immutable bytes", () => {
     h.models.model.mockResolvedValue(model);
     expect(await h.media.resolveModel(user, modelId, signal())).toEqual({ url: "https://gateway.example.test/model?token=synthetic", expiresAt, sha256: digest, contentType: "image/png" });
     expect(h.privateMedia.readModel).toHaveBeenCalledWith(user, modelId, expect.any(AbortSignal)); expect(h.personal.readAuthorized).not.toHaveBeenCalled();
+    expect(h.privateMedia.readModelCard).not.toHaveBeenCalled();
     h.models.model.mockResolvedValueOnce(model).mockResolvedValueOnce(null);
     await expect(h.media.resolveModel(user, modelId, signal())).rejects.toMatchObject({ code: "AI_TRY_ON_SOURCE_CHANGED" });
   });

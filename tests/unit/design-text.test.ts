@@ -34,11 +34,15 @@ describe("text typeset by the engine", () => {
     const text = decide(["文字：77", "字体：现代无衬线", "文字颜色：深灰", "文字效果：错位重影，浅灰"]);
     expect(text).toMatchObject({ command: { zone: { option: "正面居中" }, process: "数码直喷",
       text: { text: "77", font: "inter", effect: "offset" } } });
-    const command = (text as { command: Record<string, unknown> }).command;
+    if (!("command" in text)) throw new Error(text.fallback);
+    const command = text.command;
+    if (!command.text) throw new Error("Expected an exact text composition");
     expect(command).not.toHaveProperty("artwork");
     // Exactly the engine's CompositionText keys (extra fields are forbidden there).
-    expect(Object.keys(command.text as object).sort()).toEqual(["color", "effect", "effect_color", "font", "text"]);
-    const both = decide(["图案：一只回头的老虎", "文字：TIGER"]) as { command: { artwork: { prompt: string }; text?: unknown } };
+    expect(Object.keys(command.text).sort()).toEqual(["color", "effect", "effect_color", "font", "text"]);
+    const both = decide(["图案：一只回头的老虎", "文字：TIGER"]);
+    if (!("command" in both)) throw new Error(both.fallback);
+    if (!both.command.artwork) throw new Error("Expected a drawn artwork composition");
     expect(both.command.text).toBeUndefined();
     expect(both.command.artwork.prompt).toContain("图案中的文字必须是“TIGER”");
     expect(decide(["文字：" + "字".repeat(30)])).toEqual({ fallback: "TEXT_TOO_LONG" });

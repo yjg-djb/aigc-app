@@ -17,6 +17,7 @@ function detail(ids: readonly string[], nextCursor: string | null, overrides: {
 } = {}): PublicProductDetail {
   const reviewTotal = overrides.reviewTotal ?? 4;
   return {
+    customization:{ verifiedByStore:true,processes:["数码直喷"],options:[{ label:"图案位置",options:["左胸","后背"] }] },
     product:{
       id:productId,storeId:null,name:"熔岩雪脊滑雪服",category:"滑雪服",resourceType:"product",
       description:"三层防水机能套装",coverUrl:null,gallery:[],basePrice:1280,currency:"CNY",
@@ -50,6 +51,7 @@ describe("public product review pagination",()=>{
     expect(merged.reviews.nextCursor).toBe("cursor-2");
     expect(merged.reviews.capped).toBe(false);
     expect(merged.product).toBe(first.product);
+    expect(merged.customization).toBe(first.customization);
   });
 
   it("rejects cross-page overlap, stale ownership and a stalled cursor",()=>{
@@ -89,6 +91,7 @@ describe("public product variant pagination",()=>{
     expect(merged.variants.items.map(item=>item.id)).toEqual(["variant-1","variant-2"]);
     expect(merged.variants.nextCursor).toBeNull();
     expect(merged.reviews).toBe(first.reviews);
+    expect(merged.customization).toBe(first.customization);
   });
 
   it("rejects overlapping or authority-drifted variant continuations",()=>{
