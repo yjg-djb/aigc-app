@@ -1,0 +1,35 @@
+sudo -n systemd-run --quiet --wait --pipe --collect \
+  --property=Type=oneshot --property=User=root --property=UMask=0077 \
+  --property=Restart=no --property=NoNewPrivileges=true \
+  --property=ProtectSystem=strict \
+  --property=ReadWritePaths=/var/lib/ido-ai-deployment-34bcd68236c945dcaa6c181b1d505867 \
+  --property=TimeoutStartSec=30 \
+  /usr/bin/python3 -I -B -c '
+import hashlib, json, os, socket, stat
+from pathlib import Path
+if os.geteuid() != 0 or socket.gethostname().split(".")[0] != "ido-staging-app-01":
+    raise SystemExit("WRONG_HOST")
+root = Path("/var/lib/ido-ai-deployment-34bcd68236c945dcaa6c181b1d505867")
+path = root / "creation-review10-switch-20261020-v1/maintenance.py"
+for parent in reversed(path.parents):
+    meta = parent.lstat()
+    if not stat.S_ISDIR(meta.st_mode) or meta.st_uid != 0 or meta.st_mode & 0o022:
+        raise SystemExit("MAINTENANCE_PATH_CHANGED")
+fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+with os.fdopen(fd, "rb") as stream:
+    meta = os.fstat(stream.fileno())
+    if not stat.S_ISREG(meta.st_mode) or meta.st_uid != 0 or meta.st_nlink != 1 or stat.S_IMODE(meta.st_mode) != 0o400 or not 0 < meta.st_size < 2000000:
+        raise SystemExit("MAINTENANCE_FILE_CHANGED")
+    raw = stream.read(2000000)
+digest = hashlib.sha256(raw).hexdigest()
+print(json.dumps({
+    "scope": "temporary-filesystem-diagnostic",
+    "maintenanceSha256": digest,
+    "matchesOriginal": digest == "f7f11637eac493efae0b4ce069423479252d707a3f3df7fa07f263cae6deac4b",
+    "runReadOnly": bool(os.statvfs("/run").f_flag & os.ST_RDONLY),
+    "privateReadOnly": bool(os.statvfs(root).f_flag & os.ST_RDONLY),
+    "maintenanceExecuted": False,
+    "cleanupTriggered": False,
+    "rolloutReady": False
+}, indent=2))
+'

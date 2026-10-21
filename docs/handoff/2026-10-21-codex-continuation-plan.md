@@ -89,6 +89,15 @@
 
 先查清并修复既有清理失败，再补齐真实父证明、完整公开资源与挂载、数据库等发布准入检查。当前仍为`rolloutReady=false`；部分截图不能替代完整核验，也没有第11轮镜像或切换成功回执。命令一律提供可直接在服务器Bash粘贴的代码，不再手转录长编码串或要求用户切换PowerShell。
 
+## 第10轮清理失败：本地最小修复准备
+
+- 最新用户截图仅显示 `creation-review10-switch-failed / OSError`，时间为UTC `2026-10-20T20:22:06.468412+00:00`（北京时间10月21日04:22:06）。已保存 `observed-retention-journal.json`；日志未提供errno或堆栈，不能据此断言历史清理是否删除数据。
+- 在只读Linux根文件系统内，以真实已发布公共函数复现：`docker()` 在调用Docker CLI之前，向 `/run` 创建临时配置目录时报 `EROFS / errno=30`。原unit采用 `ProtectSystem=strict`，仅私有维护目录获准写入。线上是否同因仍需固定原维护文件摘要与同等隔离环境诊断确认。
+- 最小候选仅将封装内公共函数的 `TemporaryDirectory(dir='/run')` 改成 `dir=PRIVATE`，并更新封装摘要及来源提交；其余22份内部文件、SQL、unit、权限、镜像及保留期保持不变。准备器只读取同一已提交版本的公开父归档，不读私有运行配置。
+- 定向验证21项全过（无跳过），包括真实只读 `/run` 的失败复现、合成传输层下私有临时目录0700及成功/异常清理、封装变更范围、摘要拒绝和输出保护；Ruff `E,F,I,UP,B` 通过。使用本地缓存镜像，禁拉取/网络，只读挂载本轮工具和公开父归档，只有容器 `/tmp` 可写。没有执行真实Docker CLI业务操作或清理SQL。
+- 检查点 `codex/checkpoint-retention-tmpdir-20261021` 指向 `ef9462de5f0c2ef0fb96efc13b83dfaa1ecfcdc7`。详见 [修复准备说明](../../ops/creation-review11-release-20261021/retention-tmpdir-repair.md)。本轮未连接服务器，候选未安装，`rolloutReady=false`。
+- 当前交给用户执行 [文件摘要与隔离环境确认](../../deliverables/creation-review11-release-20261021-diagnostics-v1/02确认维护文件和文件系统限制.txt)：创建并回收一次性systemd诊断unit，只读摘要及挂载标志，不执行维护或触发清理。预期 `matchesOriginal=true`、`runReadOnly=true`、`privateReadOnly=false`；若不符先解释差异。该结果不能代替清理恢复验收。
+
 ## 后续顺序
 
 | 顺序 | 下一批工作 | 完成标准或前置条件 |

@@ -1,0 +1,48 @@
+{
+  "format": "ido-review11-observed-retention-journal-v1",
+  "evidence": {
+    "source": "user-supplied terminal screenshot; manually transcribed and visually checked",
+    "screenshotFile": "codex-clipboard-ea3cbfe1-397c-41a9-b898-806d4cc86ea9.png",
+    "screenshotSha256": "975d4120736eeda3b7d91d25b6832f905483d9d24b488a609e18dc27c4033e6f",
+    "assistantRemoteExecution": false,
+    "hostPrompt": "ido-staging-app-01",
+    "observationTimeAvailable": false,
+    "timestampMeaning": "records[].timeUtc is the displayed journal record timestamp, not the screenshot capture time"
+  },
+  "scope": "retention-journal-readonly",
+  "records": [
+    {
+      "status": "creation-review10-switch-failed",
+      "timeUtc": "2026-10-20T20:22:06.468412+00:00",
+      "code": "OSError"
+    }
+  ],
+  "matched": 1,
+  "cleanupTriggered": false,
+  "rolloutReady": false,
+  "observationLimits": {
+    "exceptionClassOnly": true,
+    "errnoAvailable": false,
+    "tracebackAvailable": false,
+    "failingPathAvailable": false,
+    "failingCallAvailable": false,
+    "round11FailureObserved": false,
+    "historicalCleanupOutcome": "undetermined",
+    "cleanupTriggeredMeaning": "The read-only journal diagnostic did not trigger cleanup; this does not prove whether the earlier retention attempt deleted data.",
+    "statusMeaning": "The displayed status names round 10; it is not evidence of a round-11 release failure."
+  },
+  "inferenceCandidates": [
+    {
+      "hypothesis": "A temporary-directory write under /run may be blocked by the retention service ProtectSystem=strict restriction.",
+      "basis": "Separate offline analysis reported this reproduction; the displayed journal provides only OSError.",
+      "confirmedOnline": false,
+      "requiredEvidence": "Identify the actual failing operation and filesystem error under the live service restrictions without triggering cleanup."
+    }
+  ],
+  "notVerified": [
+    "The exact online cause, errno, path or traceback of OSError",
+    "Whether the historical retention attempt reached pruning or changed any database rows",
+    "Successful retention recovery or successful pruning",
+    "Any round-11 image build, deployment, switch, or rollback"
+  ]
+}
