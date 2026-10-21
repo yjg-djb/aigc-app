@@ -1,0 +1,62 @@
+{
+  "status": "passed",
+  "testsRun": 10,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "observer": {
+    "bytes": 4210,
+    "sha256": "4a0929b96f61d19a40f70db3c52c171d59f594a9aff2dd07ac607c9e05ba78bb"
+  },
+  "summary": {
+    "bytes": 13200,
+    "sha256": "4f621e78198afe59764bfb307e4efcac8286c9448b96ecbe0f916b21d9ba891b"
+  },
+  "sealedV3": {
+    "bytes": 370389,
+    "sha256": "f828a769f538835aa08c5e99f4cbfd3fe08a85591bec06c40e885ce278c35fb7"
+  },
+  "diagnostic": {
+    "bytes": 14004,
+    "sha256": "cbeb5ea3790767325284622a1d83741ecd07a0f52bb9fd0eeaa57bad9d7b7a2c"
+  },
+  "exporter": {
+    "bytes": 5617,
+    "sha256": "ca51b2508115c3e32c50a55d78ed0334cda65a621582f6dd33b141257a20a3e4"
+  },
+  "assembledDiagnostic": {
+    "bytes": 21912,
+    "sha256": "86b0b02b58fcfcde10c86d24874f3ba6700ec9a11fd6e7fad565fc0a3b3e8ca5"
+  },
+  "embeddedHelperLoadedAndValidated": true,
+  "worker": {
+    "bytes": 13569,
+    "sha256": "70ce74372b92c8dbc0ec92ea33e4db28e330fc2eab8ce92a42ee112126e2003e"
+  },
+  "sameSnapshotSingleSyntheticQuery": true,
+  "authoritativeReceiptsUnchangedOnSuccess": true,
+  "postBindingFailureSuppressesSummary": true,
+  "workerFailureCleanupPreserved": true,
+  "mismatchSuppressesSummary": true,
+  "pendingSummaryNotReusedAfterEarlyRefusal": true,
+  "realPinnedPythonProjectorAndSchemas": true,
+  "fakeHostAndWorkerIO": true,
+  "rawSyntheticSentinelAbsent": true,
+  "runner": {
+    "bytes": 18244,
+    "sha256": "c80438bc5d9109cc147f3e21ec3dd0850f098af32a6dd9218022576c49f86e19"
+  },
+  "localPythonImage": "sha256:6ab976fc578362a3ef82eb2001dfc734687986f9ba58c180b35860b01cfa2b7c",
+  "serverAccessed": false,
+  "databaseAccessed": false,
+  "productionRowsRead": false,
+  "imagePulls": 0,
+  "network": "none",
+  "rolloutReady": false,
+  "limitations": [
+    "No production host or real database queried; fake validated query envelope supplied.",
+    "Container-control I/O is fake; pinned Python worker/projector and schemas execute locally.",
+    "Empty zone tables; no Node classifier acceptance claim.",
+    "Direct observe API tested; uploaded-file paths are not accessed."
+  ]
+}

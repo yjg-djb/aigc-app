@@ -1,0 +1,39 @@
+{
+  "status": "passed",
+  "testsRun": 13,
+  "rootShapeSubcases": 20,
+  "failures": 0,
+  "errors": 0,
+  "checkedAtUtc": "2026-10-21T12:09:58.1012799Z",
+  "sourcePins": {
+    "reason_summary.py": {
+      "bytes": 13200,
+      "sha256": "4f621e78198afe59764bfb307e4efcac8286c9448b96ecbe0f916b21d9ba891b"
+    },
+    "test_reason_summary.py": {
+      "bytes": 10742,
+      "sha256": "c7e263512c0a1c6b47421128e98c4539b6a9f7faeb97736c81405f397c02f265"
+    }
+  },
+  "projector": {
+    "bytes": 10014,
+    "sha256": "5f1dd927b13afa290b03988eb51e8332cda3467916fed0927f234e87f0f8ad1a"
+  },
+  "runtime": "bundled local Python; pure immutable projector and synthetic rows only",
+  "scope": [
+    "generation-only independent projection with original outcomes retained",
+    "missing expected names fixed allowlist and extra unknown fields counted without names or values",
+    "all generation ROOT_SHAPE call sites have fixed function/line chains from pinned source AST",
+    "wrong agent remains AGENT_BINDING; known absent remains absent; classifier unknown separately counted",
+    "original source hash, original counts, values classified and full snapshot digest checked",
+    "other table values never projected; still bound by whole snapshot digest",
+    "500 repeated unknown rows collapse to one bounded histogram entry",
+    "deep alternating recursion node-limit failures retain fixed source sites and original unknown outcome",
+    "input and report unchanged; no private fixture content emitted"
+  ],
+  "serverAccessed": false,
+  "databaseAccessed": false,
+  "realWorkerContainersStarted": 0,
+  "productionCauseIdentified": false,
+  "rolloutReady": false
+}

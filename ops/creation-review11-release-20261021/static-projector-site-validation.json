@@ -1,0 +1,499 @@
+{
+  "status": "passed",
+  "testsRun": 32,
+  "projector": {
+    "bytes": 10014,
+    "sha256": "5f1dd927b13afa290b03988eb51e8332cda3467916fed0927f234e87f0f8ad1a"
+  },
+  "cases": [
+    {
+      "fixture": "accepted",
+      "reason": "COMPOSITION_INPUT",
+      "status": "present",
+      "sites": []
+    },
+    {
+      "fixture": "row_extra",
+      "reason": "ROOT_SHAPE",
+      "status": "unknown",
+      "sites": [
+        {
+          "guard": [
+            "obj",
+            88
+          ],
+          "caller": [
+            "project_compositions",
+            251
+          ]
+        }
+      ]
+    },
+    {
+      "fixture": "snapshot_type",
+      "reason": "ROOT_SHAPE",
+      "status": "unknown",
+      "sites": [
+        {
+          "guard": [
+            "obj",
+            86
+          ],
+          "caller": [
+            "designer",
+            163
+          ]
+        }
+      ]
+    },
+    {
+      "fixture": "snapshot_missing_command",
+      "reason": "ROOT_SHAPE",
+      "status": "unknown",
+      "sites": [
+        {
+          "guard": [
+            "obj",
+            87
+          ],
+          "caller": [
+            "designer",
+            163
+          ]
+        }
+      ]
+    },
+    {
+      "fixture": "snapshot_extra",
+      "reason": "ROOT_SHAPE",
+      "status": "unknown",
+      "sites": [
+        {
+          "guard": [
+            "obj",
+            88
+          ],
+          "caller": [
+            "designer",
+            167
+          ]
+        }
+      ]
+    },
+    {
+      "fixture": "snapshot_section_type",
+      "reason": "ROOT_SHAPE",
+      "status": "unknown",
+      "sites": [
+        {
+          "guard": [
+            "obj",
+            86
+          ],
+          "caller": [
+            "designer",
+            179
+          ]
+        }
+      ]
+    },
+    {
+      "fixture": "catalog_type",
+      "reason": "ROOT_SHAPE",
+      "status": "unknown",
+      "sites": [
+        {
+          "guard": [
+            "designer",
+            180
+          ],
+          "caller": null
+        }
+      ]
+    },
+    {
+      "fixture": "reference_ids_type",
+      "reason": "ROOT_SHAPE",
+      "status": "unknown",
+      "sites": [
+        {
+          "guard": [
+            "designer",
+            181
+          ],
+          "caller": null
+        }
+      ]
+    },
+    {
+      "fixture": "command_type",
+      "reason": "ROOT_SHAPE",
+      "status": "unknown",
+      "sites": [
+        {
+          "guard": [
+            "obj",
+            86
+          ],
+          "caller": [
+            "designer",
+            183
+          ]
+        }
+      ]
+    },
+    {
+      "fixture": "command_required",
+      "reason": "ROOT_SHAPE",
+      "status": "unknown",
+      "sites": [
+        {
+          "guard": [
+            "obj",
+            87
+          ],
+          "caller": [
+            "designer",
+            183
+          ]
+        }
+      ]
+    },
+    {
+      "fixture": "command_extra",
+      "reason": "ROOT_SHAPE",
+      "status": "unknown",
+      "sites": [
+        {
+          "guard": [
+            "obj",
+            88
+          ],
+          "caller": [
+            "designer",
+            183
+          ]
+        }
+      ]
+    },
+    {
+      "fixture": "command_agent",
+      "reason": "AGENT_BINDING",
+      "status": "unknown",
+      "sites": [
+        {
+          "guard": [
+            "designer",
+            184
+          ],
+          "caller": null
+        }
+      ]
+    },
+    {
+      "fixture": "wrapper_type",
+      "reason": "ROOT_SHAPE",
+      "status": "unknown",
+      "sites": [
+        {
+          "guard": [
+            "obj",
+            86
+          ],
+          "caller": [
+            "wrapped",
+            143
+          ]
+        }
+      ]
+    },
+    {
+      "fixture": "wrapper_required",
+      "reason": "ROOT_SHAPE",
+      "status": "unknown",
+      "sites": [
+        {
+          "guard": [
+            "obj",
+            87
+          ],
+          "caller": [
+            "wrapped",
+            143
+          ]
+        }
+      ]
+    },
+    {
+      "fixture": "wrapper_extra",
+      "reason": "ROOT_SHAPE",
+      "status": "unknown",
+      "sites": [
+        {
+          "guard": [
+            "obj",
+            88
+          ],
+          "caller": [
+            "wrapped",
+            143
+          ]
+        }
+      ]
+    },
+    {
+      "fixture": "origin_type",
+      "reason": "ROOT_SHAPE",
+      "status": "unknown",
+      "sites": [
+        {
+          "guard": [
+            "obj",
+            86
+          ],
+          "caller": [
+            "wrapped",
+            145
+          ]
+        }
+      ]
+    },
+    {
+      "fixture": "production_type",
+      "reason": "ROOT_SHAPE",
+      "status": "unknown",
+      "sites": [
+        {
+          "guard": [
+            "obj",
+            86
+          ],
+          "caller": [
+            "production",
+            126
+          ]
+        }
+      ]
+    },
+    {
+      "fixture": "production_required",
+      "reason": "ROOT_SHAPE",
+      "status": "unknown",
+      "sites": [
+        {
+          "guard": [
+            "obj",
+            87
+          ],
+          "caller": [
+            "production",
+            126
+          ]
+        }
+      ]
+    },
+    {
+      "fixture": "production_extra",
+      "reason": "ROOT_SHAPE",
+      "status": "unknown",
+      "sites": [
+        {
+          "guard": [
+            "obj",
+            88
+          ],
+          "caller": [
+            "production",
+            126
+          ]
+        }
+      ]
+    },
+    {
+      "fixture": "creative_type",
+      "reason": "ROOT_SHAPE",
+      "status": "unknown",
+      "sites": [
+        {
+          "guard": [
+            "obj",
+            86
+          ],
+          "caller": [
+            "production",
+            127
+          ]
+        }
+      ]
+    },
+    {
+      "fixture": "creative_empty",
+      "reason": "ROOT_SHAPE",
+      "status": "unknown",
+      "sites": [
+        {
+          "guard": [
+            "production",
+            127
+          ],
+          "caller": null
+        }
+      ]
+    },
+    {
+      "fixture": "project_id_type",
+      "reason": "ROOT_SHAPE",
+      "status": "unknown",
+      "sites": [
+        {
+          "guard": [
+            "production",
+            128
+          ],
+          "caller": null
+        }
+      ]
+    },
+    {
+      "fixture": "skip_type",
+      "reason": "ROOT_SHAPE",
+      "status": "unknown",
+      "sites": [
+        {
+          "guard": [
+            "production",
+            130
+          ],
+          "caller": null
+        }
+      ]
+    },
+    {
+      "fixture": "presentation_type",
+      "reason": "ROOT_SHAPE",
+      "status": "unknown",
+      "sites": [
+        {
+          "guard": [
+            "obj",
+            86
+          ],
+          "caller": [
+            "production",
+            132
+          ]
+        }
+      ]
+    },
+    {
+      "fixture": "image_type",
+      "reason": "ROOT_SHAPE",
+      "status": "unknown",
+      "sites": [
+        {
+          "guard": [
+            "obj",
+            86
+          ],
+          "caller": [
+            "production",
+            135
+          ]
+        }
+      ]
+    },
+    {
+      "fixture": "image_extra",
+      "reason": "ROOT_SHAPE",
+      "status": "unknown",
+      "sites": [
+        {
+          "guard": [
+            "obj",
+            88
+          ],
+          "caller": [
+            "production",
+            135
+          ]
+        }
+      ]
+    },
+    {
+      "fixture": "composition_type",
+      "reason": "ROOT_SHAPE",
+      "status": "unknown",
+      "sites": [
+        {
+          "guard": [
+            "obj",
+            86
+          ],
+          "caller": [
+            "production",
+            138
+          ]
+        }
+      ]
+    },
+    {
+      "fixture": "known_absent_image",
+      "reason": "KNOWN_INPUT_WITHOUT_COMPOSITION",
+      "status": "absent",
+      "sites": []
+    },
+    {
+      "fixture": "known_absent_composition",
+      "reason": "KNOWN_INPUT_WITHOUT_COMPOSITION",
+      "status": "absent",
+      "sites": []
+    },
+    {
+      "fixture": "nonstring_key",
+      "reason": "JSON_SHAPE",
+      "status": "unknown",
+      "sites": [
+        {
+          "guard": [
+            "bounded.visit",
+            70
+          ],
+          "caller": null
+        }
+      ]
+    },
+    {
+      "fixture": "non_json_value",
+      "reason": "JSON_SHAPE",
+      "status": "unknown",
+      "sites": [
+        {
+          "guard": [
+            "bounded.visit",
+            77
+          ],
+          "caller": null
+        }
+      ]
+    },
+    {
+      "fixture": "bounded_depth",
+      "reason": "INPUT_LIMIT",
+      "status": "unknown",
+      "sites": [
+        {
+          "guard": [
+            "bounded.visit",
+            63
+          ],
+          "caller": null
+        }
+      ]
+    }
+  ],
+  "originalResultsAndInputsUnchanged": true,
+  "serverAccessed": false,
+  "databaseAccessed": false,
+  "networkAccessed": false,
+  "productionDataInspected": false
+}

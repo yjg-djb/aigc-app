@@ -98,3 +98,14 @@ v2 保留完整记录、全部状态及 input/prompt 原文比较；总投影预
 修复仅聚合器copy_json的键预算：MAX_KEY_BYTES=1MiB，继承原SQL单行MAX_ROW_BYTES=1MiB；先检查字符长度避免过量编码，再检查UTF8字节数，逐个计入原24MiB累计预算，并保留最终完整JSON字节上限、20万节点、48层、整数位数和业务projector/schema限制。没有重命名/截断/删除任何键或值，没有把不兼容/unknown改为通过；不是依390选择一个临时512阈值。下游zone限制及composition业务白名单不变。
 
 process-scan-worker固定聚合器哈希同步更新；prepare-process-observation导出新文件v3，保留旧v2原件。新包来自本次工具提交，父/新业务版本和固定源范围不变。测试证据见local-key-compatibility-validation.json、local-key-container-validation.json、local-key-package-validation.json，包含合法长键、UTF8/总预算、真正不兼容工艺、非法业务字段unknown及实际隔离Python/Node容器检查。真实服务器兼容结果仍须用户执行新包后确认，不能据本地fixture宣称上线通过。
+
+
+## v3观察完成；21条生成记录在投影阶段无法判断
+
+用户截图86c65c4b-91cd-4b82-9ca7-906d47a1685d显示v3完整执行：entryReturnCode=0，extract-zones/node/scan三阶段完成，三个临时容器创建与清理数一致；数据库/文件绑定在分类后复核。262条记录中76个输入被分类，incompatibleRows=0、unknownRows=21，阻断码PROCESS_UNKNOWN仍保留，未修改数据库或服务。
+
+21条unknown均在ai_designer_generations：34行、13 compatible、21 unknown、valuesClassified=13。每个present行至少分类1个输入，13 compatible已占全部13值，所以21条unknown发生在投影器提取输入阶段。当前回执没有保存原因，不能据此声称数据损坏、已兼容或某种具体旧格式。
+
+新增只读原因诊断复用已上传的原v3及原诊断器，先执行原三个检查容器，成功后在同一快照上用固定哈希的独立纯投影器统计固定原因、源码校验位置、缺少的已知字段及额外字段数量。保留原投影结果、原分类回执、unknown阻断和原主流程检查；完整main返回0（包含分类后数据库绑定复核）后才输出诊断摘要。失败时不发布缓存摘要。不输出行、ID、原始值或实际额外字段名，不改SQL/服务/业务代码，不把诊断结果作为上线许可。
+
+测试使用公开固定源码、合成记录和本地隔离环境。真实21条记录的具体拒绝原因仍需用户执行后确认。观察回执仅摘录截图可见字段，未伪装成服务器原始文件。
