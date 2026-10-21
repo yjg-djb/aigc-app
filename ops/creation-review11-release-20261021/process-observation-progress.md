@@ -56,3 +56,14 @@ v2 保留完整记录、全部状态及 input/prompt 原文比较；总投影预
 原main回执和返回码保持，额外诊断自身不证明数据库兼容、完整清理或发布就绪。除成功命令计数外，未执行的状态均保持未知；不会自动重试。当前未再扩容、未改权限或镜像、未改业务/手机端。下一步上传小诊断文件并执行专用命令，收集真正原因后决定最小修复。服务端命令仍由用户执行。
 
 诊断工具提交 `b593253b3f594d0780699314caf16a7a9e0c9383` 已封装成[小诊断文件](../../deliverables/creation-review11-release-20261021-process-classifier-diagnostic-v1/README.md)，与提交源码字节一致，命令Python编译及Bash语法通过；仍等待服务器执行回执。
+
+
+## 小诊断回执在比较启动前被数据库绑定复核拦下
+
+用户截图 f01f844a-c89c-4a6c-98f3-b0a395cc0e08：REVIEW11_DATABASE_BINDING_CHANGED，classifierEntered=false、create/start/remove均0。固定源码定位是base.collect完成查询和数据验证后，对前后binding进行canonical全对象比较（不是两次用户命令之间的持久baseline比对）。本次没进入此前CLASSIFIER_FAILED的环节；不能把它当成原问题已解决，也不能据此声称数据损坏或数据库重启。
+
+已在固定base源码+合成夹具复现一个真实检查缺陷：mounts/configuredMounts各按Destination/Target逐项验证通过，但binding原样返回列表；canonical只排序对象键，不排序列表。仅反转两个合法mount条目也会触发差异。线上具体变化字段尚未知，不在证据不足时自动修权限、重启或放宽守卫。
+
+新增元信息专用诊断复用已上传v2原字节，保留原host/文件/runtime/state/首轮binding验证。第一次binding钩子内调用原binding四次，每次前后snapshot.verify，输出固定字段名变化和两个mount列表是否只有顺序差异，然后固定STOP；Docker.query另行拦截，因此不读取业务表、不创建worker、不处理付款、不写数据库或改服务。只做12次已限定container/volume/network的inspect。未知字段名/实际配置值均不输出。该小范围连续观察不能证明之前发生过什么，也不能替代旧绑定守卫或正式预检；若本次没有重现，报告稳定仅限这四次。
+
+命令交付到现有诊断目录02只读核对数据库运行信息.txt，无需上传新文件。末尾BINDING_PROBE_STOP是主动结束，结果看BINDING_METADATA_OBSERVED及comparisons。测试与来源见local-binding-diagnostic-validation.json；固定Python编译及Bash语法检查通过，服务器仍由用户执行。

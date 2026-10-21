@@ -1,0 +1,35 @@
+{
+  "status": "passed",
+  "testsRun": 10,
+  "failures": 0,
+  "errors": 0,
+  "checkedAtUtc": "2026-10-21T11:08:03.3919207Z",
+  "diagnostic": {
+    "bytes": 3974,
+    "sha256": "eb7d45c34724bccf77953f9c833b910ac96154f43320df808292235f97f32798"
+  },
+  "tests": {
+    "bytes": 8423,
+    "sha256": "76d22a4d5aaacdd83cc9f50838e6a373ac37581369824ba60e6ad0eb376d61e7"
+  },
+  "sealedV2": {
+    "bytes": 369797,
+    "sha256": "b5119dcc5e868deaa8212932dc3f6c031051a411d47afcc4dc61e6741a2d8ef7"
+  },
+  "localPythonImage": "sha256:6ab976fc578362a3ef82eb2001dfc734687986f9ba58c180b35860b01cfa2b7c",
+  "memoryLimitMiB": 384,
+  "scope": [
+    "actual sealed v2 modules and original binding with synthetic host metadata I/O",
+    "stable metadata across four samples still stops before SQL or workers",
+    "mount and configuredMount list order changes distinguished from content changes",
+    "started and restartCount changes reported using fixed field names only",
+    "unknown keys and known or unknown values never emitted",
+    "original binding validation failure retained",
+    "exact twelve metadata inspections in stable path; zero SQL queries and worker operations"
+  ],
+  "serverAccessed": false,
+  "databaseAccessed": false,
+  "imagePulls": 0,
+  "network": "none",
+  "rolloutReady": false
+}

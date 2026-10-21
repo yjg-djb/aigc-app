@@ -1,0 +1,28 @@
+{
+  "evidence": "user screenshot codex-clipboard-f01f844a-c89c-4a6c-98f3-b0a395cc0e08.png",
+  "serverTimestamp": null,
+  "code": "REVIEW11_DATABASE_BINDING_CHANGED",
+  "databaseWrites": 0,
+  "filesWritten": 0,
+  "credentialsDecrypted": false,
+  "servicesChanged": false,
+  "rawDatabaseRowsEmitted": false,
+  "formalPreflightPassed": false,
+  "rolloutReady": false,
+  "diagnostic": {
+    "status": "CLASSIFIER_DIAGNOSTIC",
+    "automaticRetry": false,
+    "classificationReturned": false,
+    "classifierEntered": false,
+    "completedModes": [],
+    "createCommandsSucceeded": 0,
+    "entryReturnCode": 1,
+    "lastDockerOperation": "inspect",
+    "phase": "before-classifier",
+    "removeCommandsSucceeded": 0,
+    "workerStartAttempts": 0
+  },
+  "controlFlowInference": "Base collect queried and validated data, then rejected binding(after) vs binding(before); classifier did not start.",
+  "actualChangedBindingFieldKnown": false,
+  "mountOrderBugReproducedLocallyOnly": true
+}
