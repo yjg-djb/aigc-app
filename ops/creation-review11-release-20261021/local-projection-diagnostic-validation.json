@@ -1,0 +1,40 @@
+{
+  "scope": "local-projection-refusal-diagnostic",
+  "testsPassed": 8,
+  "testExecution": "real sealed v1 modules; synthetic filesystem, Docker responses and database data",
+  "sealedBytes": 362085,
+  "sealedSha256": "a41f2e95b06593bdc7c721db97c8e8d5d0c707f85f875e1e1aeb1bc1210512be",
+  "unchangedCombinedSqlSha256": "864d2aa3220b42468c13e40be100fe2768897c8a1f3cc0bab8317bec36205724",
+  "testImage": "sha256:6ab976fc578362a3ef82eb2001dfc734687986f9ba58c180b35860b01cfa2b7c",
+  "cases": [
+    "accepted projection intentionally stops before workers",
+    "all six refusal reasons",
+    "wrong host stops before configuration",
+    "file guard stops before database query",
+    "database identity stops before projection",
+    "unknown projection shape",
+    "metadata secret markers and bounded integer rejection",
+    "unknown exception redaction"
+  ],
+  "bashSyntaxChecked": true,
+  "pythonCompiled": true,
+  "sourceFiles": {
+    "ops/creation-review11-release-20261021/diagnose-process-projection.py": {
+      "bytes": 5935,
+      "sha256": "a7a3a88342b3047536d16a3274599bb543cc1578847c0048fe97153c5d9f2b88"
+    },
+    "ops/creation-review11-release-20261021/test_projection_diagnostic.py": {
+      "bytes": 6527,
+      "sha256": "3e6a233c04c4c74716526597bd6bf9680474f000c85170fb349fc7131e58ba27"
+    },
+    "deliverables/creation-review11-release-20261021-process-observation-v1/02\u67e5\u770b\u68c0\u67e5\u505c\u4e0b\u539f\u56e0.txt": {
+      "bytes": 6012,
+      "sha256": "aa54ff469cbcc80222ad4d8d2bb159775dd321e77a28d6bae380dfc283153b9d"
+    }
+  },
+  "remoteExecutedByAgent": false,
+  "actualRefusalCauseKnown": false,
+  "postQueryBindingsRecheckedByDiagnostic": false,
+  "compatibilityVerified": false,
+  "rolloutReady": false
+}

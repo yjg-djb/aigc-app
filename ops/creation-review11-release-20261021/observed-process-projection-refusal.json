@@ -1,0 +1,14 @@
+{
+  "evidence": "user screenshot codex-clipboard-4cafd183-a655-4d48-b53f-00934cd9aea7.png",
+  "serverTimestamp": null,
+  "reportedCode": "REVIEW11_DATABASE_PROCESS_PROJECTION_REFUSED",
+  "reportedStatus": "creation-review11-database-observation-refused",
+  "reportedDatabaseWrites": 0,
+  "reportedFilesWritten": 0,
+  "reportedServicesChanged": false,
+  "reportedRolloutReady": false,
+  "controlFlowInference": "original base validation completed; process validation failed before classifiers",
+  "workerExecutionNotReached": true,
+  "workerExecutionEvidence": "pinned source control flow, not an independent host observation",
+  "specificCause": "not yet known; finite reasons are masked by collector catch"
+}
