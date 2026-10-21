@@ -1,0 +1,89 @@
+{
+  "format": "ido-review11-local-image-build-verification-v1",
+  "toolCommit": "10533ffc414d68e53adb82250be75d6c4ceb75f6",
+  "sourceCommit": "631f201c90eafcd9560931a756e0b5f4a7f4556c",
+  "tools": {
+    "prepare-images.py": {
+      "bytes": 16508,
+      "sha256": "89987f696263c177428d3d99198decf4e29f959161ead3211471439c43cfd32d"
+    },
+    "build-images.py": {
+      "bytes": 15363,
+      "sha256": "410ba79c0f6eabe1743147f29ae43484298efc8d05696967b99aadb907a0fe1e"
+    },
+    "launch-images.py": {
+      "bytes": 5108,
+      "sha256": "805703c21cdcd3879643afda6966a45cdf8471ea254d337f4259e94fd64da588"
+    },
+    "verify-api-image.mjs": {
+      "bytes": 29235,
+      "sha256": "0e053722ea29ec71ba9b55af2d3d2139e28b9e5d9d9730f49bee2de876467c6f"
+    },
+    "verify-api-design-processes.mjs": {
+      "bytes": 7645,
+      "sha256": "34d9260ea1fa06cf9995ad3278e9278c9d17ea334ec9001b129bcac61a856ed8"
+    },
+    "api-process-contracts.expected.json": {
+      "bytes": 546,
+      "sha256": "1a19ba8306bfc182ae60455b867948b58ffb27f2ef3381359051233285964a4c"
+    },
+    "test_api_image.mjs": {
+      "bytes": 8411,
+      "sha256": "1135a818a69a359e7e2f09ae7efc4f570cecefa8361b3e7558782b73d776b2c4"
+    },
+    "verify-engine-image.py": {
+      "bytes": 23127,
+      "sha256": "c166de72c945dde662fc7980f52156c63a9a4b0316020069820a0f6df670f869"
+    },
+    "test_engine_image.py": {
+      "bytes": 13818,
+      "sha256": "4a0ace74f9a1566758dc67c46ecd5a500465aa3c1a495e2714f7f947fd54d89c"
+    },
+    "test_images.py": {
+      "bytes": 30099,
+      "sha256": "7e25d7fe14f8b4c0b5eed96b15173a21da13a2d0ac929ed32cffc4a45108a108"
+    }
+  },
+  "tests": {
+    "test_images.py": {
+      "passed": 29,
+      "skipped": 0,
+      "environment": "cached Linux container; mocked server commands"
+    },
+    "test_api_image.mjs": {
+      "passed": 11,
+      "skipped": 0,
+      "environment": "Node 24; exact committed 631 source modules"
+    },
+    "test_engine_image.py": {
+      "passed": 16,
+      "skipped": 0,
+      "environment": "cached Linux container"
+    },
+    "fixedGitEngineSemanticSubset": {
+      "passed": 2,
+      "skipped": 0,
+      "sourceFiles": 168,
+      "sourceCommit": "631f201c90eafcd9560931a756e0b5f4a7f4556c",
+      "note": "Repeat of two semantic cases using exact Git-exported files, not two additional tests."
+    },
+    "ruffAndFormattingPassed": true,
+    "nodeSyntaxChecksPassed": true
+  },
+  "independentReviewPassed": true,
+  "localProofTransport": {
+    "bytes": 478,
+    "sha256": "8c02e400b9c5cbabcc8988f5420194a8a522b5d471e4cd7aae15905a01de5b0f"
+  },
+  "serverExecuted": false,
+  "imagesBuilt": 0,
+  "databaseWrites": 0,
+  "paidCalls": 0,
+  "mobileBuilds": 0,
+  "rolloutReady": false,
+  "limitations": [
+    "Full original API/engine images are not cached locally; real parent and successor proofs remain server work.",
+    "Synthetic providers and transport prove code behavior, not model quality or physical production.",
+    "Database catalog, write barrier, backups/restore, rollback data compatibility and coordinated switch remain pending."
+  ]
+}

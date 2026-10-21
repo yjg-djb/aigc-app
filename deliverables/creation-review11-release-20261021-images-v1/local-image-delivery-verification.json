@@ -1,0 +1,72 @@
+{
+  "format": "ido-review11-local-image-delivery-verification-v1",
+  "toolCommit": "10533ffc414d68e53adb82250be75d6c4ceb75f6",
+  "sourceCommit": "631f201c90eafcd9560931a756e0b5f4a7f4556c",
+  "independentSecondExport": true,
+  "identicalPayloadFiles": 5,
+  "files": {
+    "01构建并验证镜像.txt": {
+      "bytes": 779,
+      "sha256": "04537e5909bdcfb14279a95bcf8aa5836c55ee86b1083132d8eda67d1b7c7fe9"
+    },
+    "02查看镜像结果.txt": {
+      "bytes": 418,
+      "sha256": "2bf07e9e2227dc5095c874429177bafae7f86afd4e0bfb916b6898f7bc2b895e"
+    },
+    "creation-review11-build-launcher-v1.py": {
+      "bytes": 8101,
+      "sha256": "2378ae5eca88c8f8bd2fcaf6053393902379b83666bdf1305ca1e330451cc309"
+    },
+    "creation-review11-images-20261021-v1.tar.gz": {
+      "bytes": 146350,
+      "sha256": "169710793a5f38a3d44c33f25a4535e1ba68a7f4c8365defeb191c8a5fe65f70"
+    },
+    "image-handoff.json": {
+      "bytes": 1435,
+      "sha256": "11e74b3354d50a3a0493f1831df2b3c0da05445a780d278ffd2e0c0f43b01630"
+    }
+  },
+  "archiveMembersVerified": 19,
+  "sealedLauncherUnpackedVerified": true,
+  "gzipZeroMtimeAndOS255": true,
+  "tarSortedRegular0644ZeroMetadata": true,
+  "inputsAndToolPinsVerified": true,
+  "api": {
+    "serverFiles": 586,
+    "modifiedPayloadFiles": 2,
+    "addedFiles": 0,
+    "fullSourceManifestMatchesCommittedBundle": true,
+    "originalParentProofPreserved": true,
+    "successorExpectedProofMatched": true,
+    "imageExecuted": false
+  },
+  "engine": {
+    "parentFiles": 167,
+    "successorFiles": 168,
+    "payloadFiles": 7,
+    "inheritedFiles": 161,
+    "sealedExpectedReceiptsMatched": true,
+    "overlayExactLF": true,
+    "imageExecuted": false
+  },
+  "bashSyntax": {
+    "01构建并验证镜像.txt": {
+      "returnCode": 0,
+      "syntaxOnly": true,
+      "commandExecuted": false
+    },
+    "02查看镜像结果.txt": {
+      "returnCode": 0,
+      "syntaxOnly": true,
+      "commandExecuted": false
+    }
+  },
+  "uploadPythonSyntaxValid": true,
+  "dependencyInstallInstructions": false,
+  "imagesBuilt": 0,
+  "servicesChanged": false,
+  "databaseWrites": 0,
+  "serverExecuted": false,
+  "realImageProofsVerified": false,
+  "rolloutReady": false
+}

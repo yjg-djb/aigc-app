@@ -1,0 +1,14 @@
+# 两个文件上传至 /home/ecs-user 后，在服务器 Bash 整段复制执行。
+sudo -n /usr/bin/python3 -I -B - <<'IDO_REVIEW11_BUILD'
+import hashlib,os,stat
+path='/home/ecs-user/creation-review11-build-launcher-v1.py'
+fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK|os.O_CLOEXEC)
+with os.fdopen(fd,'rb') as stream:
+    info=os.fstat(stream.fileno())
+    if not stat.S_ISREG(info.st_mode) or info.st_nlink!=1 or info.st_size!=8101:
+        raise SystemExit('REVIEW11_LAUNCHER_FILE')
+    raw=stream.read(8102)
+if hashlib.sha256(raw).hexdigest()!='2378ae5eca88c8f8bd2fcaf6053393902379b83666bdf1305ca1e330451cc309':
+    raise SystemExit('REVIEW11_LAUNCHER_CHANGED')
+exec(compile(raw,'sealed-review11-build-launcher','exec'),{'__name__':'__main__'})
+IDO_REVIEW11_BUILD

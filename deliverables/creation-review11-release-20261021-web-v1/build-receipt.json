@@ -1,0 +1,229 @@
+{
+  "format": "ido-review11-management-web-build-v1",
+  "sourceCommit": "631f201c90eafcd9560931a756e0b5f4a7f4556c",
+  "archive": {
+    "bytes": 1515720,
+    "sha256": "eb0867bd58e9e86e8d65f793eb0152f5f6e11c84d2fbdca336bbf95ed81d74e9"
+  },
+  "sourceManifestSha256": "40c3171f11f94341e6fa1559bab3c68e9c58a71434aed6726ea2fc96df6a5c17",
+  "status": "local-management-web-built",
+  "webBuilt": true,
+  "rolloutReady": false,
+  "deployed": false,
+  "mobileBuilds": 0,
+  "paidCalls": 0,
+  "networkAccessRequested": false,
+  "dependencyInstallationPerformed": false,
+  "packageLifecycleScriptsRun": false,
+  "dependencyTreeMaterialized": true,
+  "dependencyAudit": {
+    "bytes": 1676431,
+    "sha256": "6fd9c8fa69899b0cdb5da19a40c63d297d5dab2b455259905000dfab2745ae1c"
+  },
+  "webManifest": {
+    "bytes": 14191,
+    "sha256": "07dace223116d24961b7449da187faf3a32d9e5cc8cc4e3f81a89eb9f85446a2"
+  },
+  "webFileCount": 51,
+  "budget": {
+    "entryJs": {
+      "raw": 37539,
+      "gzip": 13241
+    },
+    "initialJs": {
+      "raw": 243671,
+      "gzip": 80093
+    },
+    "initialCss": {
+      "raw": 184091,
+      "gzip": 27815
+    },
+    "dynamicEntries": [
+      {
+        "file": "assets/AfterSalesOperationsPage-a83xr4R8.js",
+        "raw": 24784,
+        "gzip": 8002
+      },
+      {
+        "file": "assets/StoreProductManagerPage-CEj_cuw6.js",
+        "raw": 36748,
+        "gzip": 11313
+      },
+      {
+        "file": "assets/MerchantOrderManagementPage-DXCI3eoZ.js",
+        "raw": 39573,
+        "gzip": 11957
+      },
+      {
+        "file": "assets/PlatformOrderManagementPage-Bf6dOE_L.js",
+        "raw": 18565,
+        "gzip": 5409
+      },
+      {
+        "file": "assets/PlatformProductReviewPage-BxVIH1c4.js",
+        "raw": 19070,
+        "gzip": 6273
+      },
+      {
+        "file": "assets/PlatformStoreReviewPage-BYkfKcQ_.js",
+        "raw": 20780,
+        "gzip": 5951
+      },
+      {
+        "file": "assets/StoreProductConsoleView-22V6p7vr.js",
+        "raw": 19313,
+        "gzip": 5470
+      },
+      {
+        "file": "assets/PlatformAdminCenterPage-DNpLW3Hb.js",
+        "raw": 30675,
+        "gzip": 10242
+      },
+      {
+        "file": "assets/PrivateRecoveryPanel-DzicJ3lp.js",
+        "raw": 19513,
+        "gzip": 6815
+      },
+      {
+        "file": "assets/RefundAllocationPanel-mSlp_0c1.js",
+        "raw": 23628,
+        "gzip": 8375
+      },
+      {
+        "file": "assets/AfterSalesOperationsSections-jvWfN_ji.js",
+        "raw": 27690,
+        "gzip": 7580
+      },
+      {
+        "file": "assets/MerchantSettlementPage-DbKQ7lbg.js",
+        "raw": 8878,
+        "gzip": 2828
+      },
+      {
+        "file": "assets/inventoryClient-Cqb7biwZ.js",
+        "raw": 2918,
+        "gzip": 1326
+      },
+      {
+        "file": "assets/inventoryController-CbwVqocY.js",
+        "raw": 6844,
+        "gzip": 2670
+      },
+      {
+        "file": "assets/operationsClient-DI6eW1Me.js",
+        "raw": 2194,
+        "gzip": 1165
+      },
+      {
+        "file": "assets/operationsController-C87dfdll.js",
+        "raw": 4742,
+        "gzip": 2132
+      },
+      {
+        "file": "assets/MerchantProductCategoryField-BxLWvnpD.js",
+        "raw": 3849,
+        "gzip": 1660
+      },
+      {
+        "file": "assets/MerchantProductImportPanel-IotzTI21.js",
+        "raw": 11731,
+        "gzip": 4387
+      },
+      {
+        "file": "assets/MerchantProductPolicySection-CVTTEu3h.js",
+        "raw": 5937,
+        "gzip": 2202
+      },
+      {
+        "file": "assets/MerchantProductVariantManager-3XH39nuL.js",
+        "raw": 16828,
+        "gzip": 5370
+      },
+      {
+        "file": "assets/ContentSafetyPanel-Bh12-tUV.js",
+        "raw": 16167,
+        "gzip": 5122
+      },
+      {
+        "file": "assets/AiManualTasks-DaCJE2eW.js",
+        "raw": 5218,
+        "gzip": 2271
+      },
+      {
+        "file": "assets/AiOperationsSettings-nJIAD1zr.js",
+        "raw": 7034,
+        "gzip": 3223
+      },
+      {
+        "file": "assets/AiTaskList-DcfVdpeR.js",
+        "raw": 3198,
+        "gzip": 1693
+      },
+      {
+        "file": "assets/ManagementAccounts-Bjz64qt9.js",
+        "raw": 7361,
+        "gzip": 2894
+      },
+      {
+        "file": "assets/ManagementAuthPage-BU7uXlSW.js",
+        "raw": 13916,
+        "gzip": 5637
+      },
+      {
+        "file": "assets/ManagementConsoleFrame-BcnLbVVn.js",
+        "raw": 4957,
+        "gzip": 2005
+      },
+      {
+        "file": "assets/PlatformCategoryManager-D20xiJM3.js",
+        "raw": 10462,
+        "gzip": 3517
+      },
+      {
+        "file": "assets/PlatformFinance-CxEML8BS.js",
+        "raw": 12877,
+        "gzip": 4544
+      },
+      {
+        "file": "assets/PolicyEditor-Bs2R6NF0.js",
+        "raw": 8107,
+        "gzip": 3054
+      },
+      {
+        "file": "assets/PublicationReview-DypJ2FEE.js",
+        "raw": 7285,
+        "gzip": 2942
+      },
+      {
+        "file": "assets/StoreOnboarding-wtrmYMKv.js",
+        "raw": 7306,
+        "gzip": 2952
+      },
+      {
+        "file": "assets/StoreProfile-D-Op8NcU.js",
+        "raw": 3482,
+        "gzip": 1639
+      },
+      {
+        "file": "assets/UserManagement-B9tas8pu.js",
+        "raw": 7173,
+        "gzip": 3037
+      },
+      {
+        "file": "assets/MerchantInventoryCenter-CBNp1V5e.js",
+        "raw": 8355,
+        "gzip": 2805
+      },
+      {
+        "file": "assets/MerchantManufacturingPanel-Cn1IdOcj.js",
+        "raw": 42094,
+        "gzip": 14594
+      }
+    ]
+  },
+  "isolatedDependenciesVerifiedBeforeAndAfter": true,
+  "limitations": [
+    "Local pnpm store file digests were verified; registry tarballs were not downloaded again.",
+    "Management Vite build only; no full-repository TypeScript check, browser acceptance, deployment, or mobile build."
+  ]
+}

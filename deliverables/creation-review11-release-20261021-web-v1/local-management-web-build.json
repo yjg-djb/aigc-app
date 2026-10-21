@@ -1,0 +1,101 @@
+{
+  "format": "ido-review11-local-management-web-verification-v1",
+  "verifiedAtUtc": "2026-10-21T04:33:12.228Z",
+  "sourceCommit": "631f201c90eafcd9560931a756e0b5f4a7f4556c",
+  "sourceArchive": {
+    "bytes": 1515720,
+    "sha256": "eb0867bd58e9e86e8d65f793eb0152f5f6e11c84d2fbdca336bbf95ed81d74e9"
+  },
+  "sourceManifestSha256": "40c3171f11f94341e6fa1559bab3c68e9c58a71434aed6726ea2fc96df6a5c17",
+  "buildTool": {
+    "path": "ops/creation-review11-release-20261021/build-management-web.mjs",
+    "bytes": 25207,
+    "sha256": "70f54b677aebf0b97e20ddb102186354fa4cfb1f9a5ee9b4813ccad5e8e24499"
+  },
+  "tests": {
+    "path": "ops/creation-review11-release-20261021/test-build-management-web.mjs",
+    "bytes": 11388,
+    "sha256": "fa774e58a1baa48e213bed53592a881a0e23e116637f7447c666dbfa914b91bc",
+    "runner": "node --test",
+    "syntheticTestsPassed": 17,
+    "syntheticTestsFailed": 0,
+    "eslintPassed": true,
+    "nodeSyntaxCheckPassed": true
+  },
+  "actualBuild": {
+    "outputDirectory": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\tmp\\release11-prep\\web-build-03",
+    "status": "local-management-web-built",
+    "webBuilt": true,
+    "viteVersion": "6.3.5",
+    "transformedModules": 1746,
+    "webFileCountExcludingWebManifest": 51,
+    "buildReceipt": {
+      "bytes": 5750,
+      "sha256": "8972e9d753b9382a29f21f4b460f13d119fe1641877ff1fd4dffcd116530bd6b"
+    },
+    "buildLog": {
+      "bytes": 4734,
+      "sha256": "09b9b95f9269ea7e86b42a610d02abd6e0a19eca3ad05bd05611955c8702ac29"
+    },
+    "webManifest": {
+      "bytes": 14191,
+      "sha256": "07dace223116d24961b7449da187faf3a32d9e5cc8cc4e3f81a89eb9f85446a2"
+    },
+    "budgetPassed": true,
+    "entryJsGzipBytes": 13241,
+    "initialJsGzipBytes": 80093,
+    "initialCssGzipBytes": 27815,
+    "sourceVerifiedBeforeAndAfterByFixedBuilder": true,
+    "isolatedDependenciesVerifiedBeforeAndAfter": true
+  },
+  "dependencies": {
+    "audit": {
+      "bytes": 1676431,
+      "sha256": "6fd9c8fa69899b0cdb5da19a40c63d297d5dab2b455259905000dfab2745ae1c"
+    },
+    "packageCount": 93,
+    "fileCount": 6565,
+    "rootPackageCount": 10,
+    "skippedOptionalForLockOsCpuMismatch": 70,
+    "installedLock": {
+      "bytes": 240456,
+      "sha256": "f17e3464e06d3868d050a4440bab52ad40470757efea5dc340a23b55f46d863f"
+    },
+    "nodeVersion": "v24.19.0",
+    "installMetadataPackageManager": "pnpm@11.9.0",
+    "availablePnpmPackageVersion": "11.25.0",
+    "pnpmCliExecuted": false,
+    "localStoreIndexMatchedLock": true,
+    "installedAndCacheFilesVerified": true,
+    "lockGraphVerified": true,
+    "isolatedCopiesAndLockDefinedLinksOnly": true,
+    "registryTarballsDownloadedAgain": false
+  },
+  "priorLocalAttempts": [
+    {
+      "directory": "web-build-01",
+      "status": "blocked",
+      "code": "EPERM",
+      "builderStarted": false,
+      "evidence": "No source directory or build log; isolated dependency junction creation was not permitted by the sandbox."
+    },
+    {
+      "directory": "web-build-02",
+      "status": "blocked",
+      "code": "WEB_BUILDER_FAILED",
+      "builderStarted": true,
+      "reason": "Copied packages initially lived outside node_modules, so Vite did not apply normal CommonJS conversion. Tool layout corrected without changing source or Vite configuration."
+    }
+  ],
+  "rolloutReady": false,
+  "deployed": false,
+  "mobileBuilds": 0,
+  "paidCalls": 0,
+  "packageLifecycleScriptsRun": false,
+  "networkAccessRequested": false,
+  "limitations": [
+    "Local pnpm store index and file hashes were checked against locked integrity identities; no fresh registry tarball download was performed.",
+    "Management Vite build only. No full-repository TypeScript check or browser interaction acceptance is claimed.",
+    "Not a deployment or approval to replace live services."
+  ]
+}

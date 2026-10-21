@@ -1,0 +1,13 @@
+{
+  "status": "local-proof-transport-verified",
+  "runnerSha256": "410ba79c0f6eabe1743147f29ae43484298efc8d05696967b99aadb907a0fe1e",
+  "cachedTestImage": "sha256:6ab976fc578362a3ef82eb2001dfc734687986f9ba58c180b35860b01cfa2b7c",
+  "stdinProofMatches": true,
+  "nonzeroExitRefused": true,
+  "refusalCode": "REVIEW11_BUILD_COMMAND_FAILED",
+  "temporaryContainersRemoved": 2,
+  "serverExecuted": false,
+  "imagesBuilt": 0,
+  "paidCalls": 0,
+  "rolloutReady": false
+}
