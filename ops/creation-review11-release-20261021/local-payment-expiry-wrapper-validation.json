@@ -49,7 +49,8 @@
     ],
     "sharedFixtureModule": "test_database_observation.py",
     "durationSeconds": 0.179,
-    "sharedTwentySixTestsWereNotRun": true
+    "sharedTwentySixTestsWereNotRun": true,
+    "wrapperSha256ObservedBeforeFinalFormatting": "6c1e8b7076fe19474de9e483b81a261a01cc0c966d85534f4138037b3191ce0d"
   },
   "ruff": {
     "formatCommand": "python -B -m ruff format --check --no-cache --target-version py310 --line-length 100 test_payment_expiry_observation.py",
@@ -91,5 +92,14 @@
     "businessDatabaseAccessed": false,
     "postgresTestsIncludedInThisCount": false,
     "providerCalls": 0
+  },
+  "finalFormattingReview": {
+    "finalWrapperBytes": 3240,
+    "finalWrapperSha256": "e24d24bf0362370ff7d80bfc00df72cbb39da8f3e3725a01b9f8d61840642daa",
+    "notesConsistentWithImplementation": true,
+    "sourceOwnerConfirmedNoBehaviorChange": true,
+    "method": "read-only review of string-literal line wrapping after unit run; SQL digest unchanged; no claim of an automatic AST comparison",
+    "testsRepeated": false,
+    "notesReviewed": "payment-expiry-notes.md"
   }
 }
