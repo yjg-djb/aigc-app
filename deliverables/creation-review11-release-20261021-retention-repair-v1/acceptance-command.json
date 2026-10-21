@@ -1,0 +1,17 @@
+{
+  "format": "ido-retention-acceptance-command-v1",
+  "sourceCommit": "f41f16ee234eb4e0288ae270346051bfa5949fda",
+  "sourcePath": "ops/creation-review11-release-20261021/verify-retention-repair-run.py",
+  "sourceSha256": "01c7f209ed2622a7ada53695c1664911f5bfaab50fd1f69c1fea9ed2304384c8",
+  "commandFile": "03运行一次既定清理并验收.txt",
+  "commandSha256": "03ff47b5baddaaea3adb9d8d1a333b1c57b2f3ad18e8b42cca87890a8d856e2e",
+  "commandBytes": 9113,
+  "actualRetentionRun": true,
+  "automaticRetry": false,
+  "deletesExpiredRecommendationSessionsAfterDays": 30,
+  "cascadesRecommendationItems": true,
+  "deletesViewingHistoryAfterDays": 90,
+  "assistantServerExecution": false,
+  "acceptanceObserved": false,
+  "rolloutReady": false
+}
