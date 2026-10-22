@@ -1,0 +1,118 @@
+{
+  "format": "ido-review11-previous-recovery-independent-wiring-validation-v1",
+  "validatedAtUtc": "2026-10-22 06:58:57 UTC",
+  "status": "passed",
+  "tests": {
+    "methods": 16,
+    "passed": 16,
+    "failed": 0,
+    "skipped": 0,
+    "exitCode": 0,
+    "wallTimeSeconds": 20.4928286,
+    "log": "recovery-wiring-validation.log"
+  },
+  "sourcePins": {
+    "test_recovery_wiring.py": "bcfdf6883584a49966fa6b60b24b204149bdedc532552c2b18e93eb5e2dd9f0e",
+    "recover-previous.py": "a56a7ce089426a52a7746ff5fe555b04dd6df5f962f6ee8492833b6f5cd5a238",
+    "recover-entry-template.py": "e26762f2a4ab5881bd277acd8ad33ace89725a7854cbcbd7f2dfedbb3858a06d",
+    "recovery-launcher-template.py": "103703383e0334f8d18817cb47040524a956ecc57f62f636d4845d4f831e380d",
+    "launcher_wiring_fixture.py": "7c9e363236b7c2eb5b1c6732d98cb32a37a395de3ffe50401cfeed0d559b4198",
+    "test_review11_database_containment.py": "a853a170895c3e1766f748b76c812200396b64d0f5e99bed306004da6880a6cf",
+    "creation-review11-live-controller-v1.json.gz": "c2ecc6bf17f406894a5a77baf5244d1fee671f6aad5df6309649554acb4c15b4"
+  },
+  "originalSealedEntry": {
+    "toolCommit": "6bec579a3f0ebb09450847bf64748338dd6d170f",
+    "bytes": 1047342,
+    "sha256": "9d9a38c7350fc28ee378454b2e2a648f7b38bb5b89fa9898405680a287ce24ec",
+    "authenticatedSourceCount": 26,
+    "originalPackReplaced": false,
+    "originalLoaderReplaced": false
+  },
+  "publicRuntimeFixture": {
+    "sourceCommit": "6bec579a3f0ebb09450847bf64748338dd6d170f",
+    "files": {
+      "linux-runtime-template.json": {
+        "source": "6bec579a3f0ebb09450847bf64748338dd6d170f:ops/mobile-candidate/linux-runtime-template.json",
+        "bytes": 17208,
+        "sha256": "f25a5f6902e23013604f2015724daee5c8257c46334550fce766917c74b94669"
+      },
+      "service-start.sh": {
+        "source": "6bec579a3f0ebb09450847bf64748338dd6d170f:ops/mobile-candidate/runtime-public/service-start.sh",
+        "bytes": 765,
+        "sha256": "14cad8a0ea5ba50f78375c30b69d7537b226c49a40a0995438231a6ff3ed76f2"
+      },
+      "runtime-kit-v2.py": {
+        "source": "6bec579a3f0ebb09450847bf64748338dd6d170f:ops/mobile-candidate/runtime-kit-v2.py",
+        "bytes": 13977,
+        "sha256": "47b55c14588e69722efaa6c54c18ec62b63ae75507356f674524b97a50f78af8"
+      }
+    },
+    "privateRuntimeRead": false,
+    "deployedParentManifestCopied": false
+  },
+  "execution": {
+    "platform": "local Linux Docker Desktop container",
+    "image": "sha256:6ab976fc578362a3ef82eb2001dfc734687986f9ba58c180b35860b01cfa2b7c",
+    "network": "none",
+    "pull": "never",
+    "rootFilesystem": "read-only",
+    "temporaryWriteScope": "/var/lib tmpfs, 64 MiB",
+    "sourceMounts": "read-only",
+    "serverConnected": false,
+    "privateRuntimeRead": false
+  },
+  "actualBoundaries": [
+    "Original delivered 6bec run.py is decoded from the committed gzip, SHA/length checked, and compiled under non-main module name. Its actual payload authentication and source module loader are used.",
+    "Original Controller.run produces the maintenance-takeover failure and automatic recovery records on Linux; IncidentEvidence consumes these generated files rather than hand-authored incident JSON.",
+    "Actual POSIX journal/actions file persistence, durable action claims and records, lock/recheck interfaces, fixed plan bindings, recovery roots and once-only action protection run on temporary local files.",
+    "Actual RecoveryOnly.run, original database containment validators and lifecycle orchestration, real ObservationContext and original checked_scan validation execute.",
+    "Actual Host.guard, Host.open_entry, original runtime artifact verification, previous-only start and new retention restoration coordination execute.",
+    "Original Host.systemctl through actual C.command is tested with the precise not-found exit 4 response at its subprocess boundary, reproducing original refusal before parsing.",
+    "New absent_unit_probe uses actual local Python child processes, selectors, pipes and cleanup; accepts only exit 0/4 with sparse exact not-found fields, rejects extra fields, nonzero PIDs, duplicate fields, invalid exit and output over 16 KiB.",
+    "Absent new runner/service/timer file rejection is tested using actual temporary files.",
+    "Complete recovery positive case, uncertain old start, uncertain gate opening, post-start source guard failure, and old persistent timer job transient activating-to-inactive are exercised.",
+    "Uncertain actions leave original claims pending; independent stop-only journal authorizes exactly old timer disable, old timer stop, old maintenance service stop, and fixed runtime units stop; no repeated start or enable."
+  ],
+  "substitutedBoundaries": [
+    "Host target detection, shared deployment-lock object, initial host construction and DailyFiles private-runtime reads are explicit fixtures in entry construction tests; actual deployed files or original live lock are not accessed.",
+    "Systemd, Docker operations/inspect metadata, container ready checks, database identity query responses, runtime health and admission reads are recording IO fixtures in full-chain tests. No PostgreSQL, Docker business container, or systemd mutation is executed by this test suite.",
+    "Full-chain database runtime derives from committed public template/launcher/toolkit bytes with a synthetic deployment manifest; the private deployed parent template SHA is substituted only at the runtime factory boundary.",
+    "Fresh SQL/model-worker transport output is synthetic with execution/lease/window/scope/nonce binding. RecoveryOnly._scan, ObservationContext and checked_scan are actual. These results do not prove real database compatibility.",
+    "Pre-live scan and candidate-stage transport are fixtures while original Controller persistence/failure algorithms run. Candidate-stage action records use the actual original runtime claim/record helpers.",
+    "Old retention file provenance and emergency runtime metadata IO are stubbed in full-chain tests; exact production filesystem/unit content provenance must be validated on target.",
+    "Full-chain absent_unit_probe is substituted at its IO boundary; separate actual subprocess tests validate the parser and bounded process behavior.",
+    "Recovery launcher is source-pinned for reproducibility; its independent launcher test suite is outside this report."
+  ],
+  "verifiedCases": [
+    "Original package authentication and recovery-needed source imports without unnecessary cryptography imports",
+    "Original and recovery entry binding separation; original Host.folder retained; shared lease held through recovery.close",
+    "Wrong module, entry, folder or v4 input rejected",
+    "Published release/<deploymentId>/service-start.sh wired into actual FixedRuntime; invented runtime-public placement rejected",
+    "Old already selected does not invoke original selector",
+    "Fresh scan bound to current maintenance execution and each successful scan snapshot verify",
+    "Both maintenance volumes retained and both maintenance containers removed before old start",
+    "Unknown start/open or source change after start ends closed and stopped using independent fixed once-only containment",
+    "Old timer enabled once; transient old job waits read-only and does not enable twice",
+    "Expired deadline and lost lease reject before dispatch",
+    "Sparse absent-unit response and exit 4 handling through real subprocess/old command boundary"
+  ],
+  "reproduction": {
+    "command": "python -B integration-tests/test_recovery_wiring.py",
+    "defaultLayout": "Test searches parent recovery directory, sibling launcher-path-fix, ancestor deliverables; support defaults to original release ops directory.",
+    "environmentOverrides": [
+      "REVIEW11_RECOVERY",
+      "REVIEW11_PUBLIC_FIXTURE",
+      "REVIEW11_TEST_REPO",
+      "REVIEW11_TEST_SUPPORT"
+    ],
+    "containerCommand": "& 'C:/Program Files/Docker/Docker/resources/bin/docker.exe' --host npipe:////./pipe/dockerDesktopLinuxEngine run --rm --pull=never --network=none --entrypoint python --read-only --tmpfs /var/lib:rw,mode=0755,size=64m --mount 'type=bind,source=C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/tmp/release11-recovery-integration-tests,target=/tests,readonly' --mount 'type=bind,source=C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/tmp/release11-controller-recovery,target=/recovery,readonly' --mount 'type=bind,source=C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/tmp/release11-controller/launcher-path-fix,target=/fixture,readonly' --mount 'type=bind,source=C:/Users/pp/Documents/Codex/ido-claude-full-20261013,target=/repo,readonly' --mount 'type=bind,source=C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/tmp/release11-host-adapter,target=/support,readonly' -e REVIEW11_TEST_SUPPORT=/support -e REVIEW11_RECOVERY=/recovery -e REVIEW11_PUBLIC_FIXTURE=/fixture -e REVIEW11_TEST_REPO=/repo sha256:6ab976fc578362a3ef82eb2001dfc734687986f9ba58c180b35860b01cfa2b7c -B /tests/test_recovery_wiring.py"
+  },
+  "limitations": {
+    "powerLossHardwareTest": false,
+    "productionAdapterFullyVerified": false,
+    "serverRecoveryCompleted": false,
+    "realDatabaseCompatibilityProven": false,
+    "businessWrites": 0,
+    "rolloutReady": false
+  }
+}

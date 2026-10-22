@@ -1,0 +1,585 @@
+{
+  "format": "ido-linux-runtime-plan-v1",
+  "executionId": "@EXECUTION_ID@",
+  "origin": "https://staging.fcztcx.com",
+  "target": {
+    "platform": "linux",
+    "host": "ido-staging-app-01",
+    "user": "ecs-user",
+    "dockerEndpoint": "unix:///var/run/docker.sock"
+  },
+  "releaseDirectory": "/srv/ido/mobile-candidate-v1/release/@EXECUTION_ID@",
+  "credentials": {
+    "directory": "/run/credentials/ido-mobile-candidate-v1.service",
+    "runtime": "runtime",
+    "tls": "tls",
+    "tlsAuthoritySha256": "@TLS_AUTHORITY_SHA256@"
+  },
+  "proxyAddress": "@PROXY_ADDRESS@",
+  "compose": {
+    "name": "ido-mobile-candidate-v1",
+    "services": {
+      "app-db": {
+        "labels": {
+          "io.ido.mobile-candidate-deployment": "@EXECUTION_ID@",
+          "io.ido.mobile-candidate-role": "app-db",
+          "io.ido.mobile-candidate-runtime": "linux-v1"
+        },
+        "pull_policy": "never",
+        "restart": "no",
+        "networks": [
+          "app-data"
+        ],
+        "security_opt": [
+          "no-new-privileges:true"
+        ],
+        "image": "sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94",
+        "mem_limit": "256m",
+        "environment": {
+          "POSTGRES_USER": "postgres",
+          "POSTGRES_DB": "ido_mobile_candidate_@EXECUTION_ID@"
+        },
+        "healthcheck": {
+          "test": [
+            "CMD-SHELL",
+            "pg_isready -U postgres -d ido_mobile_candidate_@EXECUTION_ID@"
+          ],
+          "interval": "1s",
+          "timeout": "3s",
+          "retries": 60
+        },
+        "volumes": [
+          {
+            "type": "volume",
+            "source": "app-db",
+            "target": "/var/lib/postgresql/data"
+          },
+          {
+            "type": "bind",
+            "source": "/srv/ido/mobile-candidate-v1/release/@EXECUTION_ID@/service-start.sh",
+            "target": "/candidate-start.sh",
+            "read_only": true,
+            "bind": {
+              "create_host_path": false
+            }
+          }
+        ],
+        "stdin_open": true,
+        "entrypoint": [
+          "/bin/bash",
+          "/candidate-start.sh"
+        ],
+        "command": [
+          "app-db"
+        ],
+        "container_name": "ido-mobile-candidate-v1-@EXECUTION_ID@-app-db",
+        "platform": "linux/amd64",
+        "logging": {
+          "driver": "local",
+          "options": {
+            "max-size": "10m",
+            "max-file": "3"
+          }
+        }
+      },
+      "identity-db": {
+        "labels": {
+          "io.ido.mobile-candidate-deployment": "@EXECUTION_ID@",
+          "io.ido.mobile-candidate-role": "identity-db",
+          "io.ido.mobile-candidate-runtime": "linux-v1"
+        },
+        "pull_policy": "never",
+        "restart": "no",
+        "networks": [
+          "identity-data"
+        ],
+        "security_opt": [
+          "no-new-privileges:true"
+        ],
+        "image": "sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94",
+        "mem_limit": "256m",
+        "environment": {
+          "POSTGRES_USER": "keycloak",
+          "POSTGRES_DB": "keycloak"
+        },
+        "healthcheck": {
+          "test": [
+            "CMD-SHELL",
+            "pg_isready -U keycloak -d keycloak"
+          ],
+          "interval": "1s",
+          "timeout": "3s",
+          "retries": 60
+        },
+        "volumes": [
+          {
+            "type": "volume",
+            "source": "identity-db",
+            "target": "/var/lib/postgresql/data"
+          },
+          {
+            "type": "bind",
+            "source": "/srv/ido/mobile-candidate-v1/release/@EXECUTION_ID@/service-start.sh",
+            "target": "/candidate-start.sh",
+            "read_only": true,
+            "bind": {
+              "create_host_path": false
+            }
+          }
+        ],
+        "stdin_open": true,
+        "entrypoint": [
+          "/bin/bash",
+          "/candidate-start.sh"
+        ],
+        "command": [
+          "identity-db"
+        ],
+        "container_name": "ido-mobile-candidate-v1-@EXECUTION_ID@-identity-db",
+        "platform": "linux/amd64",
+        "logging": {
+          "driver": "local",
+          "options": {
+            "max-size": "10m",
+            "max-file": "3"
+          }
+        }
+      },
+      "identity": {
+        "labels": {
+          "io.ido.mobile-candidate-deployment": "@EXECUTION_ID@",
+          "io.ido.mobile-candidate-role": "identity",
+          "io.ido.mobile-candidate-runtime": "linux-v1"
+        },
+        "pull_policy": "never",
+        "restart": "no",
+        "networks": [
+          "backend",
+          "identity-data"
+        ],
+        "security_opt": [
+          "no-new-privileges:true"
+        ],
+        "image": "sha256:26939e1318d6f008fc2ee6e10cec1cf8f1ba8a21846c1bc81b91ed0506bc2a7a",
+        "command": [
+          "identity"
+        ],
+        "environment": {
+          "KC_DB_URL": "jdbc:postgresql://identity-db:5432/keycloak",
+          "KC_DB_USERNAME": "keycloak",
+          "KC_HOSTNAME_STRICT": "true",
+          "KC_HOSTNAME": "https://staging.fcztcx.com/mobile-candidate/auth",
+          "KC_HOSTNAME_BACKCHANNEL_DYNAMIC": "false",
+          "KC_HTTP_RELATIVE_PATH": "/mobile-candidate/auth",
+          "KC_PROXY_TRUSTED_ADDRESSES": "@PROXY_ADDRESS@"
+        },
+        "mem_limit": "1g",
+        "volumes": [
+          {
+            "type": "bind",
+            "source": "/srv/ido/mobile-candidate-v1/release/@EXECUTION_ID@/ido-candidate-@EXECUTION_ID@-realm.json",
+            "target": "/opt/keycloak/data/import/ido-candidate-@EXECUTION_ID@-realm.json",
+            "read_only": true,
+            "bind": {
+              "create_host_path": false
+            }
+          },
+          {
+            "type": "bind",
+            "source": "/srv/ido/mobile-candidate-v1/release/@EXECUTION_ID@/service-start.sh",
+            "target": "/candidate-start.sh",
+            "read_only": true,
+            "bind": {
+              "create_host_path": false
+            }
+          }
+        ],
+        "depends_on": {
+          "identity-db": {
+            "condition": "service_healthy"
+          }
+        },
+        "stdin_open": true,
+        "entrypoint": [
+          "/bin/bash",
+          "/candidate-start.sh"
+        ],
+        "container_name": "ido-mobile-candidate-v1-@EXECUTION_ID@-identity",
+        "platform": "linux/amd64",
+        "logging": {
+          "driver": "local",
+          "options": {
+            "max-size": "10m",
+            "max-file": "3"
+          }
+        }
+      },
+      "api": {
+        "labels": {
+          "io.ido.mobile-candidate-deployment": "@EXECUTION_ID@",
+          "io.ido.mobile-candidate-role": "api",
+          "io.ido.mobile-candidate-runtime": "linux-v1"
+        },
+        "pull_policy": "never",
+        "restart": "no",
+        "networks": [
+          "backend",
+          "app-data"
+        ],
+        "security_opt": [
+          "no-new-privileges:true"
+        ],
+        "image": "sha256:1b9ab89182f2bd7f0ae0a5c102d2bb1139cbfb5dd9fe661a859f09c3e722cc37",
+        "environment": {
+          "NODE_ENV": "production",
+          "SKIP_LOCAL_ENV_FILE": "true",
+          "APP_RUNTIME_MODE": "staging",
+          "APP_ENV": "staging",
+          "API_HOST": "0.0.0.0",
+          "API_PORT": "8787",
+          "APP_RELEASE_SHA": "a3486fced8d32c09f522cfcd7ef83c380cd4cdc3",
+          "APP_SCHEMA_VERSION": "0093_ai_generation_job_state_authority",
+          "AI_ENGINE_ENABLED": "false",
+          "AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED": "false",
+          "AI_INLINE_WORKER": "false",
+          "OBSERVABILITY_INLINE_WORKER": "false",
+          "PAYMENT_QUERY_INLINE_WORKER": "false",
+          "REFUND_COMMAND_INLINE_WORKER": "false",
+          "REQUIRE_ALERT_DELIVERY": "false",
+          "API_SHUTDOWN_TIMEOUT_MS": "3000",
+          "APP_ORIGIN": "https://staging.fcztcx.com",
+          "OIDC_ISSUER_URL": "https://staging.fcztcx.com/mobile-candidate/auth/realms/ido-candidate-@EXECUTION_ID@",
+          "OIDC_AUDIENCE": "ido-app-api",
+          "OIDC_JWKS_URL": "http://identity:8080/mobile-candidate/auth/realms/ido-candidate-@EXECUTION_ID@/protocol/openid-connect/certs",
+          "CANDIDATE_DATABASE_NAME": "ido_mobile_candidate_@EXECUTION_ID@"
+        },
+        "user": "1000:1000",
+        "read_only": true,
+        "cap_drop": [
+          "ALL"
+        ],
+        "mem_limit": "512m",
+        "pids_limit": 128,
+        "init": true,
+        "tmpfs": [
+          "/tmp:rw,noexec,nosuid,size=67108864"
+        ],
+        "depends_on": {
+          "app-db": {
+            "condition": "service_healthy"
+          }
+        },
+        "stdin_open": true,
+        "entrypoint": [
+          "node",
+          "/candidate-start.mjs"
+        ],
+        "command": [],
+        "volumes": [
+          {
+            "type": "bind",
+            "source": "/srv/ido/mobile-candidate-v1/release/@EXECUTION_ID@/api-start.mjs",
+            "target": "/candidate-start.mjs",
+            "read_only": true,
+            "bind": {
+              "create_host_path": false
+            }
+          }
+        ],
+        "container_name": "ido-mobile-candidate-v1-@EXECUTION_ID@-api",
+        "platform": "linux/amd64",
+        "logging": {
+          "driver": "local",
+          "options": {
+            "max-size": "10m",
+            "max-file": "3"
+          }
+        }
+      },
+      "edge": {
+        "container_name": "ido-mobile-candidate-v1-@EXECUTION_ID@-edge",
+        "platform": "linux/amd64",
+        "image": "sha256:a9f5f7c91a432850b2a8a7797adf5eadb6c733ceed61167806cee7ea7fbc29df",
+        "labels": {
+          "io.ido.mobile-candidate-deployment": "@EXECUTION_ID@",
+          "io.ido.mobile-candidate-role": "edge",
+          "io.ido.mobile-candidate-runtime": "linux-v1"
+        },
+        "pull_policy": "never",
+        "restart": "no",
+        "networks": [
+          "edge",
+          "backend"
+        ],
+        "security_opt": [
+          "no-new-privileges:true"
+        ],
+        "user": "1000:1000",
+        "read_only": true,
+        "cap_drop": [
+          "ALL"
+        ],
+        "mem_limit": "128m",
+        "pids_limit": 64,
+        "stdin_open": true,
+        "entrypoint": [
+          "node",
+          "/candidate-edge.mjs"
+        ],
+        "command": [],
+        "ports": [
+          {
+            "target": 8443,
+            "published": "18443",
+            "host_ip": "127.0.0.1",
+            "protocol": "tcp"
+          }
+        ],
+        "volumes": [
+          {
+            "type": "bind",
+            "source": "/srv/ido/mobile-candidate-v1/release/@EXECUTION_ID@/remote-edge.mjs",
+            "target": "/candidate-edge.mjs",
+            "read_only": true,
+            "bind": {
+              "create_host_path": false
+            }
+          }
+        ],
+        "logging": {
+          "driver": "local",
+          "options": {
+            "max-size": "10m",
+            "max-file": "3"
+          }
+        }
+      }
+    },
+    "networks": {
+      "edge": {
+        "external": true,
+        "name": "ido-mobile-candidate-v1-@EXECUTION_ID@-edge"
+      },
+      "backend": {
+        "external": true,
+        "name": "ido-mobile-candidate-v1-@EXECUTION_ID@-backend"
+      },
+      "app-data": {
+        "external": true,
+        "name": "ido-mobile-candidate-v1-@EXECUTION_ID@-app-data"
+      },
+      "identity-data": {
+        "external": true,
+        "name": "ido-mobile-candidate-v1-@EXECUTION_ID@-identity-data"
+      }
+    },
+    "volumes": {
+      "app-db": {
+        "external": true,
+        "name": "ido-mobile-candidate-v1-@EXECUTION_ID@-app-db"
+      },
+      "identity-db": {
+        "external": true,
+        "name": "ido-mobile-candidate-v1-@EXECUTION_ID@-identity-db"
+      }
+    }
+  },
+  "realm": {
+    "realm": "ido-candidate-@EXECUTION_ID@",
+    "enabled": true,
+    "sslRequired": "all",
+    "registrationAllowed": false,
+    "resetPasswordAllowed": false,
+    "verifyEmail": false,
+    "loginWithEmailAllowed": false,
+    "accessTokenLifespan": 60,
+    "ssoSessionIdleTimeout": 300,
+    "ssoSessionMaxLifespan": 600,
+    "revokeRefreshToken": true,
+    "refreshTokenMaxReuse": 0,
+    "roles": {
+      "realm": [
+        {
+          "name": "consumer"
+        }
+      ]
+    },
+    "clients": [
+      {
+        "clientId": "ido-mobile",
+        "protocol": "openid-connect",
+        "publicClient": true,
+        "enabled": true,
+        "standardFlowEnabled": true,
+        "implicitFlowEnabled": false,
+        "directAccessGrantsEnabled": false,
+        "serviceAccountsEnabled": false,
+        "redirectUris": [
+          "fcztcx://oauth/callback"
+        ],
+        "webOrigins": [],
+        "attributes": {
+          "pkce.code.challenge.method": "S256",
+          "post.logout.redirect.uris": "fcztcx://oauth/callback"
+        },
+        "protocolMappers": [
+          {
+            "name": "app-api-audience",
+            "protocol": "openid-connect",
+            "protocolMapper": "oidc-audience-mapper",
+            "consentRequired": false,
+            "config": {
+              "included.custom.audience": "ido-app-api",
+              "access.token.claim": "true",
+              "id.token.claim": "false"
+            }
+          }
+        ]
+      }
+    ],
+    "users": [
+      {
+        "username": "candidate-a",
+        "enabled": true,
+        "emailVerified": true,
+        "email": "candidate-a@candidate.invalid",
+        "firstName": "Synthetic",
+        "lastName": "A",
+        "realmRoles": [
+          "consumer"
+        ],
+        "requiredActions": [],
+        "credentials": [
+          {
+            "type": "password",
+            "temporary": false,
+            "value": "${CANDIDATE_A_PASSWORD}"
+          }
+        ]
+      },
+      {
+        "username": "candidate-b",
+        "enabled": true,
+        "emailVerified": true,
+        "email": "candidate-b@candidate.invalid",
+        "firstName": "Synthetic",
+        "lastName": "B",
+        "realmRoles": [
+          "consumer"
+        ],
+        "requiredActions": [],
+        "credentials": [
+          {
+            "type": "password",
+            "temporary": false,
+            "value": "${CANDIDATE_B_PASSWORD}"
+          }
+        ]
+      }
+    ]
+  },
+  "networks": {
+    "edge": {
+      "name": "ido-mobile-candidate-v1-@EXECUTION_ID@-edge",
+      "driver": "bridge",
+      "internal": false,
+      "labels": {
+        "io.ido.mobile-candidate-deployment": "@EXECUTION_ID@",
+        "io.ido.mobile-candidate-role": "edge",
+        "io.ido.mobile-candidate-runtime": "linux-v1"
+      }
+    },
+    "backend": {
+      "name": "ido-mobile-candidate-v1-@EXECUTION_ID@-backend",
+      "driver": "bridge",
+      "internal": true,
+      "labels": {
+        "io.ido.mobile-candidate-deployment": "@EXECUTION_ID@",
+        "io.ido.mobile-candidate-role": "backend",
+        "io.ido.mobile-candidate-runtime": "linux-v1"
+      }
+    },
+    "app-data": {
+      "name": "ido-mobile-candidate-v1-@EXECUTION_ID@-app-data",
+      "driver": "bridge",
+      "internal": true,
+      "labels": {
+        "io.ido.mobile-candidate-deployment": "@EXECUTION_ID@",
+        "io.ido.mobile-candidate-role": "app-data",
+        "io.ido.mobile-candidate-runtime": "linux-v1"
+      }
+    },
+    "identity-data": {
+      "name": "ido-mobile-candidate-v1-@EXECUTION_ID@-identity-data",
+      "driver": "bridge",
+      "internal": true,
+      "labels": {
+        "io.ido.mobile-candidate-deployment": "@EXECUTION_ID@",
+        "io.ido.mobile-candidate-role": "identity-data",
+        "io.ido.mobile-candidate-runtime": "linux-v1"
+      }
+    }
+  },
+  "volumes": {
+    "app-db": {
+      "name": "ido-mobile-candidate-v1-@EXECUTION_ID@-app-db",
+      "driver": "local",
+      "labels": {
+        "io.ido.mobile-candidate-deployment": "@EXECUTION_ID@",
+        "io.ido.mobile-candidate-role": "app-db",
+        "io.ido.mobile-candidate-runtime": "linux-v1"
+      }
+    },
+    "identity-db": {
+      "name": "ido-mobile-candidate-v1-@EXECUTION_ID@-identity-db",
+      "driver": "local",
+      "labels": {
+        "io.ido.mobile-candidate-deployment": "@EXECUTION_ID@",
+        "io.ido.mobile-candidate-role": "identity-db",
+        "io.ido.mobile-candidate-runtime": "linux-v1"
+      }
+    }
+  },
+  "launchers": [
+    {
+      "name": "remote-edge.mjs",
+      "bytes": 9832,
+      "sha256": "b18889c55f97da77ad4095b7e73c577d82d005a1b8f4e708e4819e102bd3bb9c"
+    },
+    {
+      "name": "api-start.mjs",
+      "bytes": 1968,
+      "sha256": "9f3ef5e43e61d74b638ae05009c19165df70c00e911d21c1ea414ed5ac60594f"
+    },
+    {
+      "name": "service-start.sh",
+      "bytes": 765,
+      "sha256": "14cad8a0ea5ba50f78375c30b69d7537b226c49a40a0995438231a6ff3ed76f2"
+    }
+  ],
+  "lifecycle": {
+    "startOrder": [
+      "edge",
+      "app-db",
+      "identity-db",
+      "identity",
+      "api"
+    ],
+    "stopOrder": [
+      "edge",
+      "api",
+      "identity",
+      "app-db",
+      "identity-db"
+    ],
+    "restartOwner": "ido-mobile-candidate-v1.service",
+    "dataRemovalAllowed": false,
+    "proxyBinding": "inspect-started-edge-backend-address-before-rendering-backends"
+  },
+  "acceptance": {
+    "deploymentReady": false,
+    "remoteVerified": false,
+    "proxyAddressVerified": false,
+    "systemdVerified": false
+  }
+}

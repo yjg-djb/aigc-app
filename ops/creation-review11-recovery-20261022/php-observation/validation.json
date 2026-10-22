@@ -1,0 +1,18 @@
+{
+  "status": "local-unit-validation-passed",
+  "tests": 10,
+  "failures": 0,
+  "serverConnected": false,
+  "liveContainersInspected": false,
+  "sourceBytes": 9589,
+  "sourceSha256": "e0509e93fcf8ba165838e65773bcd28ccbfa2af2dd3e8f0f9acb2174c971d143",
+  "scope": "Windows local Python tests, synthetic proc tree and mocked Docker/namespace metadata; no live Linux execution",
+  "coverage": [
+    "PID-only top formats and fallback",
+    "same PID namespace filtering",
+    "shared/host namespace refusal",
+    "vanished processes are incomplete",
+    "no argument leakage from invalid top result",
+    "PHP-only dpkg/apk metadata parsing"
+  ]
+}

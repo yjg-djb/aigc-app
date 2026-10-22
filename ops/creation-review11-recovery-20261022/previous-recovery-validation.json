@@ -1,0 +1,56 @@
+{
+  "format": "ido-review11-previous-recovery-validation-v1",
+  "status": "local-validation-passed",
+  "productionRecoveryVerified": false,
+  "serverConnected": false,
+  "businessVolumesMounted": false,
+  "businessDatabaseQueries": 0,
+  "businessDatabaseWrites": 0,
+  "productionMutations": 0,
+  "module": {
+    "path": "recover-previous.py",
+    "bytes": 43571,
+    "sha256": "a56a7ce089426a52a7746ff5fe555b04dd6df5f962f6ee8492833b6f5cd5a238"
+  },
+  "tests": {
+    "path": "test_recover_previous.py",
+    "bytes": 25695,
+    "sha256": "5662f54cc39bbe4af7f56b3991f54448d328eabfdf71d5e3cc2fdc480bd469d6",
+    "methods": 28,
+    "passed": 28,
+    "failed": 0,
+    "execution": "isolated local Linux, network none, public source mounts read-only, disposable tmpfs",
+    "realComponents": [
+      "POSIX journal/action log creation, locking, fsync and hash chains",
+      "original Controller-generated pre-takeover failure and recovery records",
+      "incident descriptor, inode, ownership, mode, link and chain validation",
+      "actual local subprocess pipes and bounded selector reads for systemctl boundary tests"
+    ],
+    "syntheticBoundaries": [
+      "business Docker and systemd service responses",
+      "business database identity query responses",
+      "TLS, application health, credential frames and runtime files in helper fixtures"
+    ],
+    "covered": [
+      "exact original failure schema and closed action/event chains",
+      "pending, cross-execution, extra-file, corrupted, replaced and linked evidence refusals",
+      "fresh proof binding and real release requirement before start",
+      "both database identity mismatch refusals",
+      "one dispatch per mutation claim and no unknown-result retry",
+      "cleanup guard independent from failed forward evidence",
+      "old selection observation without transition or candidate-image dependence",
+      "fixed old retention and runtime stop-only targets",
+      "not-found exit 0/4 with sparse PIDs accepted only under strict absence",
+      "other exit codes, loaded/running units, unknown/duplicate fields, nonzero PIDs and oversize output refused",
+      "new retention asset race after query refused"
+    ]
+  },
+  "independentIntegration": {
+    "reportOwnedBy": "cutover_prepare",
+    "reportedPassedMethods": 16,
+    "moduleSha256": "a56a7ce089426a52a7746ff5fe555b04dd6df5f962f6ee8492833b6f5cd5a238",
+    "businessIoReplaced": true,
+    "productionRecoveryVerified": false
+  },
+  "rolloutReady": false
+}

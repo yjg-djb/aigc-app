@@ -1,0 +1,39 @@
+{
+  "format": "review11-controller-launcher-path-fix-validation-v1",
+  "passed": true,
+  "testsRun": 25,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "files": {
+    "release-controller.py": {
+      "bytes": 39129,
+      "sha256": "1d2a4bd5e03c7cd2bd1fec401d5b1bdeeb8f5dee76225f26f3c7faf3b00250fc"
+    },
+    "test_release_controller.py": {
+      "bytes": 31096,
+      "sha256": "967215fa9f7aed085614404bb2a727b6bf2aa40a5bb73c80aab575cd49aec3cb"
+    },
+    "test_launcher_path_wiring.py": {
+      "bytes": 5786,
+      "sha256": "3299ba1cc7db4c71628053ea00af914ac3477d92a59ad2673f7b300fa28ce504"
+    },
+    "launcher_wiring_fixture.py": {
+      "bytes": 2914,
+      "sha256": "7c9e363236b7c2eb5b1c6732d98cb32a37a395de3ffe50401cfeed0d559b4198"
+    }
+  },
+  "realPosixJournalsAndActions": true,
+  "realBoundaryAndPublicTemplateWiring": true,
+  "deployedParentManifestCopied": false,
+  "privateRuntimeRead": false,
+  "controllerForwardAndDailyReopenVerified": true,
+  "poisonedMainJournalIndependentContainmentVerified": true,
+  "businessHostAndDatabaseBackendsSimulated": true,
+  "serverConnected": false,
+  "rolloutReady": false,
+  "dockerImage": "sha256:6ab976fc578362a3ef82eb2001dfc734687986f9ba58c180b35860b01cfa2b7c",
+  "network": "none",
+  "pull": "never",
+  "output": "test_actual_posix_journals_forward_and_three_independent_failure_logs (test_release_controller.ControllerTests.test_actual_posix_journals_forward_and_three_independent_failure_logs) ... ok\ntest_backup_failure_does_not_release_or_start (test_release_controller.ControllerTests.test_backup_failure_does_not_release_or_start) ... ok\ntest_broader_audits_false_are_outside_gate_scope (test_release_controller.ControllerTests.test_broader_audits_false_are_outside_gate_scope) ... ok\ntest_completed_snapshot_cannot_be_replayed (test_release_controller.ControllerTests.test_completed_snapshot_cannot_be_replayed) ... ok\ntest_completion_tampering_blocks_daily (test_release_controller.ControllerTests.test_completion_tampering_blocks_daily) ... ok\ntest_existing_fixed_claim_directory_refuses_instead_of_random_retry (test_release_controller.ControllerTests.test_existing_fixed_claim_directory_refuses_instead_of_random_retry) ... ok\ntest_expired_forward_window_permits_cleanup_but_no_old_snapshot_restart (test_release_controller.ControllerTests.test_expired_forward_window_permits_cleanup_but_no_old_snapshot_restart) ... ok\ntest_expired_fresh_recovery_window_stops_without_start (test_release_controller.ControllerTests.test_expired_fresh_recovery_window_stops_without_start) ... ok\ntest_failed_completion_write_never_enables_new_timer (test_release_controller.ControllerTests.test_failed_completion_write_never_enables_new_timer) ... ok\ntest_final_containment_failure_reports_unknown_and_does_not_loop (test_release_controller.ControllerTests.test_final_containment_failure_reports_unknown_and_does_not_loop) ... ok\ntest_forward_complete_full_order_and_eleven_journal_events (test_release_controller.ControllerTests.test_forward_complete_full_order_and_eleven_journal_events) ... ok\ntest_fresh_scan_rejects_unknown_scope_without_backup (test_release_controller.ControllerTests.test_fresh_scan_rejects_unknown_scope_without_backup) ... ok\ntest_known_forward_failure_after_return_gets_new_recovery_snapshot (test_release_controller.ControllerTests.test_known_forward_failure_after_return_gets_new_recovery_snapshot) ... ok\ntest_live_blockers_never_stop_or_create_intent (test_release_controller.ControllerTests.test_live_blockers_never_stop_or_create_intent) ... ok\ntest_non_idle_transaction_and_active_job_block_before_stop (test_release_controller.ControllerTests.test_non_idle_transaction_and_active_job_block_before_stop) ... ok\ntest_pre_stop_failures_do_not_dispatch_stop (test_release_controller.ControllerTests.test_pre_stop_failures_do_not_dispatch_stop) ... ok\ntest_preflight_is_real_boundary_calls_but_no_controller_files_or_stop (test_release_controller.ControllerTests.test_preflight_is_real_boundary_calls_but_no_controller_files_or_stop) ... ok\ntest_recovery_scan_failure_never_reopens_old (test_release_controller.ControllerTests.test_recovery_scan_failure_never_reopens_old) ... ok\ntest_recovery_unknown_start_open_or_retention_uses_final_stop_only_journal (test_release_controller.ControllerTests.test_recovery_unknown_start_open_or_retention_uses_final_stop_only_journal) ... ok\ntest_unknown_mutations_close_stop_once_and_never_retry_or_reopen (test_release_controller.ControllerTests.test_unknown_mutations_close_stop_once_and_never_retry_or_reopen) ... ok\ntest_construct_calls_real_boundary_with_exact_authenticated_launcher (test_launcher_path_wiring.LauncherWiringTests.test_construct_calls_real_boundary_with_exact_authenticated_launcher) ... ok\ntest_manifest_or_template_pin_change_cannot_be_followed (test_launcher_path_wiring.LauncherWiringTests.test_manifest_or_template_pin_change_cannot_be_followed) ... ok\ntest_original_wrong_argument_is_rejected_by_real_boundary (test_launcher_path_wiring.LauncherWiringTests.test_original_wrong_argument_is_rejected_by_real_boundary) ... ok\ntest_path_failure_is_caught_before_folder_or_business_stop (test_launcher_path_wiring.LauncherWiringTests.test_path_failure_is_caught_before_folder_or_business_stop) ... ok\ntest_real_public_template_and_toolkit_manifest_accept_deployed_release_path (test_launcher_path_wiring.LauncherWiringTests.test_real_public_template_and_toolkit_manifest_accept_deployed_release_path) ... ok\n\n----------------------------------------------------------------------\nRan 25 tests in 0.513s\n\nOK\n"
+}

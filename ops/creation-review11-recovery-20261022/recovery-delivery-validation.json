@@ -1,0 +1,41 @@
+{
+  "businessDatabaseAccessed": false,
+  "errors": 0,
+  "failures": 0,
+  "format": "ido-review11-previous-recovery-delivery-validation-v1",
+  "image": "sha256:6ab976fc578362a3ef82eb2001dfc734687986f9ba58c180b35860b01cfa2b7c",
+  "liveRecoveryEvidence": false,
+  "passed": true,
+  "platform": "linux",
+  "realPosixFilesystem": true,
+  "serverConnected": false,
+  "skipped": 0,
+  "sources": {
+    "prepare-previous-recovery.py": {
+      "bytes": 9585,
+      "sha256": "f64a8382017a7d78ab9f089c7826256a1fce60f8adf99066c4af4477fc8de477"
+    },
+    "recover-entry-template.py": {
+      "bytes": 5636,
+      "sha256": "e26762f2a4ab5881bd277acd8ad33ace89725a7854cbcbd7f2dfedbb3858a06d"
+    },
+    "recover-previous.py": {
+      "bytes": 43571,
+      "sha256": "a56a7ce089426a52a7746ff5fe555b04dd6df5f962f6ee8492833b6f5cd5a238"
+    },
+    "recovery-launcher-template.py": {
+      "bytes": 9484,
+      "sha256": "103703383e0334f8d18817cb47040524a956ecc57f62f636d4845d4f831e380d"
+    },
+    "run_delivery_validation.py": {
+      "bytes": 2633,
+      "sha256": "721b83aeb1e6e33f7d53135b56213763805e33edb4c09e9b44d4bde9c89862a5"
+    },
+    "test_recovery_delivery.py": {
+      "bytes": 8177,
+      "sha256": "436e8fd7085f6de58b3a581e50ce1b986a7121ef1167d53a13c08bf95a4da866"
+    }
+  },
+  "systemdOperations": "simulated",
+  "testsRun": 13
+}

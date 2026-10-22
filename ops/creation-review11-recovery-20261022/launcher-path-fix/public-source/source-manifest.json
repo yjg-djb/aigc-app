@@ -1,0 +1,22 @@
+{
+  "sourceCommit": "6bec579a3f0ebb09450847bf64748338dd6d170f",
+  "files": {
+    "linux-runtime-template.json": {
+      "source": "6bec579a3f0ebb09450847bf64748338dd6d170f:ops/mobile-candidate/linux-runtime-template.json",
+      "bytes": 17208,
+      "sha256": "f25a5f6902e23013604f2015724daee5c8257c46334550fce766917c74b94669"
+    },
+    "service-start.sh": {
+      "source": "6bec579a3f0ebb09450847bf64748338dd6d170f:ops/mobile-candidate/runtime-public/service-start.sh",
+      "bytes": 765,
+      "sha256": "14cad8a0ea5ba50f78375c30b69d7537b226c49a40a0995438231a6ff3ed76f2"
+    },
+    "runtime-kit-v2.py": {
+      "source": "6bec579a3f0ebb09450847bf64748338dd6d170f:ops/mobile-candidate/runtime-kit-v2.py",
+      "bytes": 13977,
+      "sha256": "47b55c14588e69722efaa6c54c18ec62b63ae75507356f674524b97a50f78af8"
+    }
+  },
+  "privateRuntimeRead": false,
+  "deployedParentManifestCopied": false
+}

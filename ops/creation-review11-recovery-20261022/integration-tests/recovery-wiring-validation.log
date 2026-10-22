@@ -1,0 +1,70 @@
+test_absence_probe_exit_and_output_limits_with_real_local_processes (__main__.EntryWiring.test_absence_probe_exit_and_output_limits_with_real_local_processes) ... ok
+test_absent_new_retention_accepts_sparse_state_but_rejects_assets_and_active_pids (__main__.EntryWiring.test_absent_new_retention_accepts_sparse_state_but_rejects_assets_and_active_pids) ... ok
+test_actual_committed_payload_and_every_module_compile_load (__main__.EntryWiring.test_actual_committed_payload_and_every_module_compile_load) ... ok
+test_constructor_rejects_entry_folder_v4_and_module_mismatch (__main__.EntryWiring.test_constructor_rejects_entry_folder_v4_and_module_mismatch) ... ok
+test_interruption_closes_recovery_before_shared_lease (__main__.EntryWiring.test_interruption_closes_recovery_before_shared_lease) ... ok
+test_new_entry_loads_real_original_pack_module_keys_and_constructor (__main__.EntryWiring.test_new_entry_loads_real_original_pack_module_keys_and_constructor) ... ok
+test_original_host_command_rejects_not_found_exit_four_before_state_parser (__main__.EntryWiring.test_original_host_command_rejects_not_found_exit_four_before_state_parser) ... ok
+test_recovery_runtime_uses_real_published_launcher_and_boundary (__main__.EntryWiring.test_recovery_runtime_uses_real_published_launcher_and_boundary) ... ok
+test_full_chain_open_gate_unknown_closes_and_stops_once (__main__.FullRecoveryIntegration.test_full_chain_open_gate_unknown_closes_and_stops_once) ... {"phase": "recovery-maintenance-takeover", "rolloutReady": false, "status": "previous-recovery-progress"}
+{"phase": "recovery-database-identities", "rolloutReady": false, "status": "previous-recovery-progress"}
+{"phase": "recovery-fresh-scan", "rolloutReady": false, "status": "previous-recovery-progress"}
+{"phase": "recovery-maintenance-release", "rolloutReady": false, "status": "previous-recovery-progress"}
+{"phase": "recovery-select-start", "rolloutReady": false, "status": "previous-recovery-progress"}
+{"phase": "recovery-select", "rolloutReady": false, "status": "previous-recovery-progress"}
+{"phase": "recovery-start", "rolloutReady": false, "status": "previous-recovery-progress"}
+{"phase": "recovery-open", "rolloutReady": false, "status": "previous-recovery-progress"}
+ok
+test_full_chain_source_guard_failure_after_start_still_claims_stop_only (__main__.FullRecoveryIntegration.test_full_chain_source_guard_failure_after_start_still_claims_stop_only) ... {"phase": "recovery-maintenance-takeover", "rolloutReady": false, "status": "previous-recovery-progress"}
+{"phase": "recovery-database-identities", "rolloutReady": false, "status": "previous-recovery-progress"}
+{"phase": "recovery-fresh-scan", "rolloutReady": false, "status": "previous-recovery-progress"}
+{"phase": "recovery-maintenance-release", "rolloutReady": false, "status": "previous-recovery-progress"}
+{"phase": "recovery-select-start", "rolloutReady": false, "status": "previous-recovery-progress"}
+{"phase": "recovery-select", "rolloutReady": false, "status": "previous-recovery-progress"}
+{"phase": "recovery-start", "rolloutReady": false, "status": "previous-recovery-progress"}
+ok
+test_full_chain_transient_old_timer_job_settles_without_second_enable (__main__.FullRecoveryIntegration.test_full_chain_transient_old_timer_job_settles_without_second_enable) ... {"phase": "recovery-maintenance-takeover", "rolloutReady": false, "status": "previous-recovery-progress"}
+{"phase": "recovery-database-identities", "rolloutReady": false, "status": "previous-recovery-progress"}
+{"phase": "recovery-fresh-scan", "rolloutReady": false, "status": "previous-recovery-progress"}
+{"phase": "recovery-maintenance-release", "rolloutReady": false, "status": "previous-recovery-progress"}
+{"phase": "recovery-select-start", "rolloutReady": false, "status": "previous-recovery-progress"}
+{"phase": "recovery-select", "rolloutReady": false, "status": "previous-recovery-progress"}
+{"phase": "recovery-start", "rolloutReady": false, "status": "previous-recovery-progress"}
+{"phase": "recovery-open", "rolloutReady": false, "status": "previous-recovery-progress"}
+{"phase": "restore-old-retention", "rolloutReady": false, "status": "previous-recovery-progress"}
+{"phase": "retention-restore", "rolloutReady": false, "status": "previous-recovery-progress"}
+{"phase": "complete", "rolloutReady": false, "status": "previous-recovery-progress"}
+ok
+test_full_chain_unknown_old_start_uses_separate_stop_claim_without_replay (__main__.FullRecoveryIntegration.test_full_chain_unknown_old_start_uses_separate_stop_claim_without_replay) ... {"phase": "recovery-maintenance-takeover", "rolloutReady": false, "status": "previous-recovery-progress"}
+{"phase": "recovery-database-identities", "rolloutReady": false, "status": "previous-recovery-progress"}
+{"phase": "recovery-fresh-scan", "rolloutReady": false, "status": "previous-recovery-progress"}
+{"phase": "recovery-maintenance-release", "rolloutReady": false, "status": "previous-recovery-progress"}
+{"phase": "recovery-select-start", "rolloutReady": false, "status": "previous-recovery-progress"}
+{"phase": "recovery-select", "rolloutReady": false, "status": "previous-recovery-progress"}
+{"phase": "recovery-start", "rolloutReady": false, "status": "previous-recovery-progress"}
+ok
+test_original_controller_incident_to_recovery_with_real_persistence_runtime_and_lifecycle (__main__.FullRecoveryIntegration.test_original_controller_incident_to_recovery_with_real_persistence_runtime_and_lifecycle) ... {"phase": "recovery-maintenance-takeover", "rolloutReady": false, "status": "previous-recovery-progress"}
+{"phase": "recovery-database-identities", "rolloutReady": false, "status": "previous-recovery-progress"}
+{"phase": "recovery-fresh-scan", "rolloutReady": false, "status": "previous-recovery-progress"}
+{"phase": "recovery-maintenance-release", "rolloutReady": false, "status": "previous-recovery-progress"}
+{"phase": "recovery-select-start", "rolloutReady": false, "status": "previous-recovery-progress"}
+{"phase": "recovery-select", "rolloutReady": false, "status": "previous-recovery-progress"}
+{"phase": "recovery-start", "rolloutReady": false, "status": "previous-recovery-progress"}
+{"phase": "recovery-open", "rolloutReady": false, "status": "previous-recovery-progress"}
+{"phase": "restore-old-retention", "rolloutReady": false, "status": "previous-recovery-progress"}
+{"phase": "retention-restore", "rolloutReady": false, "status": "previous-recovery-progress"}
+{"phase": "complete", "rolloutReady": false, "status": "previous-recovery-progress"}
+ok
+test_already_selected_old_starts_once_with_real_actions_and_host_guard (__main__.PreviousStartIntegration.test_already_selected_old_starts_once_with_real_actions_and_host_guard) ... {"phase": "recovery-select", "rolloutReady": false, "status": "previous-recovery-progress"}
+{"phase": "recovery-start", "rolloutReady": false, "status": "previous-recovery-progress"}
+ok
+test_real_host_deadline_or_lost_shared_lease_blocks_before_claim (__main__.PreviousStartIntegration.test_real_host_deadline_or_lost_shared_lease_blocks_before_claim) ... ok
+test_unknown_start_keeps_real_claim_pending_and_never_retries (__main__.PreviousStartIntegration.test_unknown_start_keeps_real_claim_pending_and_never_retries) ... {"phase": "recovery-select", "rolloutReady": false, "status": "previous-recovery-progress"}
+{"phase": "recovery-start", "rolloutReady": false, "status": "previous-recovery-progress"}
+{"phase": "recovery-select", "rolloutReady": false, "status": "previous-recovery-progress"}
+ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 19.494s
+
+OK
