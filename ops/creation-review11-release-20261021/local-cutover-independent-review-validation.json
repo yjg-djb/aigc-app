@@ -1,0 +1,27 @@
+{
+  "status": "passed",
+  "scope": "independent-synthetic-error-privacy-and-source-postcheck",
+  "testsRun": 8,
+  "failures": 0,
+  "errors": 0,
+  "liveHostActions": 0,
+  "databaseWrites": 0,
+  "rolloutReady": false,
+  "sourcePins": {
+    "cutover-backup-stage.py": {
+      "bytes": 20088,
+      "sha256": "ff750973a0058c6763962c819be8ccf4d9a751f670c0ed84280037043ece342f"
+    },
+    "synthetic_cutover_adapter.py": {
+      "bytes": 8350,
+      "sha256": "967f0c22aa33a2b19326763c82af9cf439f62afe1bb40476560a3fd3b8697ea2"
+    },
+    "test_cutover_independent_review.py": {
+      "bytes": 7076,
+      "sha256": "6bb84852d56192229618ab51806a6c968b876ea21b381132fe5284ec4b378746"
+    }
+  },
+  "limitations": [
+    "In-memory assertions only; no durable atomic claim implementation or host integration tested"
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "format": "review11-cutover-stage-local-validation-v1",
+  "status": "passed",
+  "command": "python -B -m unittest -v test_cutover_stage test_cutover_failures test_cutover_independent_review",
+  "testMethodsRun": 28,
+  "failureMatrixScenarios": 142,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "scope": "synthetic-action-ordering-and-receipt-validation-only",
+  "productionAdapterAvailable": false,
+  "realServicesStopped": false,
+  "realBackupsCreated": false,
+  "realDatabasesRestored": false,
+  "formalPreflightPassed": false,
+  "rolloutReady": false,
+  "sourcePins": {
+    "cutover-backup-stage.py": {
+      "bytes": 20088,
+      "sha256": "ff750973a0058c6763962c819be8ccf4d9a751f670c0ed84280037043ece342f"
+    },
+    "synthetic_cutover_adapter.py": {
+      "bytes": 8350,
+      "sha256": "967f0c22aa33a2b19326763c82af9cf439f62afe1bb40476560a3fd3b8697ea2"
+    },
+    "test_cutover_stage.py": {
+      "bytes": 3595,
+      "sha256": "7a37b6fd10519b0b2dd4ba448d7eb9e62507d2d17ea8cf622f4edd6c142638f3"
+    },
+    "test_cutover_failures.py": {
+      "bytes": 17174,
+      "sha256": "ce3eaba4be9928cf1ba6fe535b5b617f77f58901c45dcde82334530cace02909"
+    },
+    "test_cutover_independent_review.py": {
+      "bytes": 7076,
+      "sha256": "6bb84852d56192229618ab51806a6c968b876ea21b381132fe5284ec4b378746"
+    },
+    "cutover-failure-validation.json": {
+      "bytes": 3690,
+      "sha256": "78ec11dc3024987be87ac9c61a31862fe2d5445647b028fb6fe9858d68af60f0"
+    },
+    "local-cutover-independent-review-validation.json": {
+      "bytes": 838,
+      "sha256": "bee8c0b47b30f5ca3c56b0dfbb9bdc80208737dc89482e05114766f154cf88c7"
+    },
+    "host-adapter-integration.md": {
+      "bytes": 7519,
+      "sha256": "985a390fc185a6b7630ed0b07dfc19e1bdb5d50a45583e5ec42075ce5b115ce7"
+    },
+    "observed-process-v4-passed.json": {
+      "bytes": 3842,
+      "sha256": "01bd382acfaeaf406873e0ff8e23a4668365ea8d1c04f69d31b53e4e8fd04223"
+    }
+  }
+}

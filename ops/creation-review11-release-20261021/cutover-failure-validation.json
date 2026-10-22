@@ -1,0 +1,30 @@
+{
+  "format": "review11-cutover-independent-failure-tests-local-v1",
+  "status": "passed",
+  "testMethodsRun": 16,
+  "faultScenarios": 142,
+  "failures": 0,
+  "errors": 0,
+  "scope": "synthetic-adapter-receipt-validation-and-action-ordering-only",
+  "productionAdapterAvailable": false,
+  "realServicesStopped": false,
+  "realBackupsCreated": false,
+  "realDatabasesRestored": false,
+  "durableStorageCrashSafetyVerified": false,
+  "rolloutReady": false,
+  "files": {
+    "cutover-backup-stage.py": {
+      "sha256": "ff750973a0058c6763962c819be8ccf4d9a751f670c0ed84280037043ece342f",
+      "bytes": 20088
+    },
+    "synthetic_cutover_adapter.py": {
+      "sha256": "967f0c22aa33a2b19326763c82af9cf439f62afe1bb40476560a3fd3b8697ea2",
+      "bytes": 8350
+    },
+    "test_cutover_failures.py": {
+      "sha256": "ce3eaba4be9928cf1ba6fe535b5b617f77f58901c45dcde82334530cace02909",
+      "bytes": 17174
+    }
+  },
+  "results": "test_ambiguous_outcome_at_every_action_has_no_followup_or_retry (__main__.CutoverFailureTests.test_ambiguous_outcome_at_every_action_has_no_followup_or_retry) ... ok\ntest_consumed_claim_cannot_be_replayed_by_another_synthetic_instance (__main__.CutoverFailureTests.test_consumed_claim_cannot_be_replayed_by_another_synthetic_instance) ... ok\ntest_final_receipt_failure_does_not_reopen_or_claim_current_barrier (__main__.CutoverFailureTests.test_final_receipt_failure_does_not_reopen_or_claim_current_barrier) ... ok\ntest_incomplete_database_return_cannot_complete_stage (__main__.CutoverFailureTests.test_incomplete_database_return_cannot_complete_stage) ... ok\ntest_incomplete_restore_cleanup_cannot_return_source_volume (__main__.CutoverFailureTests.test_incomplete_restore_cleanup_cannot_return_source_volume) ... ok\ntest_interrupt_after_claim_or_stop_is_recovery_required (__main__.CutoverFailureTests.test_interrupt_after_claim_or_stop_is_recovery_required) ... ok\ntest_lost_lease_or_window_at_every_action_stops_immediately (__main__.CutoverFailureTests.test_lost_lease_or_window_at_every_action_stops_immediately) ... ok\ntest_reference_and_full_database_flags_do_not_expand_process_scope (__main__.CutoverFailureTests.test_reference_and_full_database_flags_do_not_expand_process_scope) ... ok\ntest_restore_may_never_use_source_volume_or_production_network (__main__.CutoverFailureTests.test_restore_may_never_use_source_volume_or_production_network) ... ok\ntest_restore_must_match_backup_fingerprint_and_ciphertext (__main__.CutoverFailureTests.test_restore_must_match_backup_fingerprint_and_ciphertext) ... ok\ntest_scan_cannot_use_other_container_sources_or_unchecked_bindings (__main__.CutoverFailureTests.test_scan_cannot_use_other_container_sources_or_unchecked_bindings) ... ok\ntest_scan_completion_timestamp_cannot_precede_scan_request (__main__.CutoverFailureTests.test_scan_completion_timestamp_cannot_precede_scan_request) ... ok\ntest_scan_proof_cannot_change_execution_database_or_chain_bindings (__main__.CutoverFailureTests.test_scan_proof_cannot_change_execution_database_or_chain_bindings) ... ok\ntest_scan_receipt_from_prior_execution_is_not_a_fresh_observation (__main__.CutoverFailureTests.test_scan_receipt_from_prior_execution_is_not_a_fresh_observation) ... ok\ntest_scope_cannot_ignore_actual_unknown_or_incompatible_process_rows (__main__.CutoverFailureTests.test_scope_cannot_ignore_actual_unknown_or_incompatible_process_rows) ... ok\ntest_window_expiration_before_and_after_each_dispatch (__main__.CutoverFailureTests.test_window_expiration_before_and_after_each_dispatch) ... ok\n\n----------------------------------------------------------------------\nRan 16 tests in 0.152s\n\nOK\n"
+}

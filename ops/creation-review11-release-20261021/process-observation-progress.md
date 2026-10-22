@@ -135,3 +135,18 @@ process-observation-v4为单文件独立包，内含19份固定源码，其中13
 本轮仅为新增工艺范围的只读兼容检查。referenceIntegrityVerified、sharedDtoCompatibilityVerified、完整兼容范围、停止写入屏障、完整发布预检和rolloutReady仍未通过。后续应先据v4实际结果确认剩余阻点，再准备备份恢复、停止写入及API/引擎/商家网页协调切换演练；不能把本地测试或一次检查当成已部署。
 
 本地验证：固定版本 Python 3.12.14 / Pydantic 2.13.4 / Pillow 12.3.0 下，24项提取回归、11项打包测试、13项入口集成测试通过。另使用缓存的 Python/Node 镜像实际启动三类隔离检查容器，三种历史格式分别正确给出compatible/incompatible/unknown/absent；清理后确认容器不存在。全部为合成记录和固定公开源码，未访问服务器或真实数据库。最终提交后的交付包另做哈希、源码一致性、入口和Bash语法验证。
+
+
+## 2026-10-22：v4现有数据工艺检查通过，转入切换工具准备
+
+用户截图9a8ef060-bea5-48d6-902c-e4035d480a79显示v4于2026-10-22T02:27:14.913760Z完成单次只读观察；262行、76个工艺输入，incompatibleRows=0、unknownRows=0、blockerCodes为空。ai_designer_generations的34行中13 compatible、21 absent，后者表示没有本范围所需的工艺输入，并非通过补字段把21条强行标兼容。三次绑定稳定、分类后复核完成。选录字段保存在observed-process-v4-passed.json；这是截图转录，不伪装成下载的原始服务器回执。
+
+addedProcessRollbackCompatibleOnlyAtSnapshot=true。这个结果只证明该时刻、本次新增工艺读取/执行范围通过。pendingPayments仍2条，均匹配既有到期筛选；未取消订单或核实渠道状态。服务未切换、数据库未写入，writerBarrierEstablished/formalPreflightPassed/rolloutReady仍false。不能用一次pg_stat_activity为0或当前截图取代真正停写后的新鲜检查。
+
+停止重复旧诊断。下一阶段按Claude交接第7节及release-gates-progress接入顺序2–5准备：独立R11停止写入状态、维护timer停用、运行时停止、固定卷的受控数据库接管；同窗口重新核对身份/活动/新增工艺，然后加密备份和隔离还原。旧supervisor停止后会移除app-db/identity-db容器，不能继续使用原容器ID；旧R10的install/prune/无兼容闸门重开旧服务不能直接复用。
+
+本轮开始于fc1b43cc56dae24c64aab27b4d3eb27d8506d183，检查点codex/checkpoint-review11-cutover-stage-20261022。线上仍为第10轮；无需用户此时运行更多命令。正式暂停业务和切换只应由已完成适配与演练的发布包执行，不提供试探性停止命令。
+
+本地已实现15步停止写入/备份顺序模块及内存适配器，4项合同测试、16项故障测试（142个参数场景）、8项独立审查测试共28项全部通过。覆盖重复claim、中断、租约/窗口失效、旧扫描回执、还原指纹不一致、清理/归还卷失败。还原后还须复核源库指纹；claim尝试后的任何不明结果均保留recovery-required，不自动重试、重开服务或全库恢复。任意主机异常文本不会进入结果。
+
+这是离线编排合同，尚无生产主机适配器。仅接受synthetic模式，直接运行会拒绝；本地测试没有真实停写、真实备份或正式预检。下一段继续实现实际POSIX持久执行记录、双数据库卷的containment/归还核验及维护数据库只读transport，然后再集成、演练并封装服务器入口。当前不给用户新上传包。
