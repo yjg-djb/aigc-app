@@ -1,0 +1,30 @@
+{
+  "status": "passed",
+  "toolCommit": "90ab8caf37f23b1771c0556c6cc919c45a444ca5",
+  "script": {
+    "bytes": 378913,
+    "sha256": "043c289bb4695be198dff7bf26d0dfb99208cb51803cab84af8f6666b21ff1ba"
+  },
+  "command": {
+    "bytes": 792,
+    "sha256": "b92379949ae20d4efd0d36bc11cc14b8ae5a46d510352dcfd6d66673029f15c4"
+  },
+  "embeddedSourcesEqualCommittedSources": 19,
+  "exactFinalBundleEntryTestsPassed": 13,
+  "allSourcesMatchTestedThreeContainerFixture": true,
+  "workerSourceCount": 13,
+  "repeatAssemblyIdentical": true,
+  "linuxBashSyntaxPassed": true,
+  "historicalProjectionTests": 24,
+  "packageTests": 11,
+  "actualContainerBootstrapsOnIdenticalSources": 3,
+  "serverAccessed": false,
+  "databaseAccessed": false,
+  "rolloutReady": false,
+  "limitations": [
+    "All test data synthetic; no server or real database inspected.",
+    "Three real local workers used identical component bytes; fixture toolCommit was synthetic.",
+    "Final sealed entry tested with synthetic host/SQL/container control I/O and real Python classifiers.",
+    "Historical root recognition is not reference integrity or whole-release acceptance."
+  ]
+}
