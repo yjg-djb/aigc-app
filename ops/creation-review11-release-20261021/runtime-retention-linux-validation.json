@@ -1,0 +1,13 @@
+{
+  "actualSqlCommands": 0,
+  "actualSystemdCommands": 0,
+  "errors": 0,
+  "failures": 0,
+  "linuxFilesystemVerified": true,
+  "rolloutReady": false,
+  "serverConnected": false,
+  "skipped": 0,
+  "sourceSha256": "076ed7d39966c34736a4bb08af67f36c5eea298c882c47753800354e4a35aadb",
+  "status": "passed",
+  "testsRun": 28
+}

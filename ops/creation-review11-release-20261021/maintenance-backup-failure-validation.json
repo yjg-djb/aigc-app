@@ -1,0 +1,31 @@
+{
+  "format": "ido-review11-backup-failure-tests-v1",
+  "passed": true,
+  "testsRun": 16,
+  "failures": 0,
+  "errors": 0,
+  "actualDockerCommands": 0,
+  "actualDatabaseQueries": 0,
+  "actualAesGcm": true,
+  "hostTransportAndSnapshotsSimulated": true,
+  "serverConnected": false,
+  "rolloutReady": false,
+  "files": {
+    "maintenance-encrypted-backup.py": {
+      "bytes": 39276,
+      "sha256": "39baf1c7371ec828cd0567a47c0a61705931b0d8e220338ead815d2d23a66c41"
+    },
+    "test_maintenance_encrypted_backup.py": {
+      "bytes": 17158,
+      "sha256": "5b1ee856a633a90bb3fd2ac295dedd25dabdeab3c9b0992b350dd40d26e443c1"
+    },
+    "run_local_postgres_backup.py": {
+      "bytes": 16940,
+      "sha256": "699c29d54edbb94c4d61bbb3359d8c9c58265f7389f7bdaa14a51b816aecb5af"
+    },
+    "maintenance-backup-integration.md": {
+      "bytes": 8335,
+      "sha256": "fc5c66b97c31f433caf8801c18bc35c3c952b29f11ae6c0faa978aa2bbd7f4af"
+    }
+  }
+}

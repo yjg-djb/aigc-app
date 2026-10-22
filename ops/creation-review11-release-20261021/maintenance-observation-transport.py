@@ -28,6 +28,8 @@ V4_SHA256 = "043c289bb4695be198dff7bf26d0dfb99208cb51803cab84af8f6666b21ff1ba"
 SCOPE = "review11-added-process-execution-contract-v1"
 HEX = re.compile(r"[0-9a-f]{64}\Z")
 TOKEN = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{7,127}\Z")
+OLD_STOPPED_TEMPLATE = "bdef42c9662ff672a778abe4946ff25aa9f1a5fe4f30012e078b40da5d8be6e6"
+NEW_STOPPED_TEMPLATE = "dee81e8dcc22b6c51176e694ef005d33f9507d861aae9d2b7903ff2fa445e64e"
 
 
 class ObservationRefused(ValueError):
@@ -108,21 +110,27 @@ class MaintenanceObservation:
     """One-use synchronous v4 observation with the stopped-runtime binding.
 
     file_snapshot must be a NEW original v4 Snapshot opened after supervisor stop
-    completed and its stopped-state journal was committed. A pre-stop Snapshot
+    completed and its stopped-state journal was committed. Recovery after the
+    candidate stopped explicitly selects NEW_STOPPED_TEMPLATE and opens a new
+    Snapshot. Only the owner-state template selector changes; the authenticated
+    old parent files, maintenance database template, SQL and worker pins remain
+    the same. A pre-stop Snapshot
     has old inode/content pins and must fail when the journal is replaced; never
     reset or relax those pins to make a stale Snapshot usable.
     """
 
     def __init__(self, sealed_v4, boundary, owned, file_snapshot, context,
-                 lease_window_guard, *, clock_ns=time.monotonic_ns):
+                 lease_window_guard, *, clock_ns=time.monotonic_ns,
+                 stopped_template_sha256=OLD_STOPPED_TEMPLATE):
         try:
             self._initialize(sealed_v4, boundary, owned, file_snapshot, context,
-                             lease_window_guard, clock_ns=clock_ns)
+                             lease_window_guard, clock_ns=clock_ns,
+                             stopped_template_sha256=stopped_template_sha256)
         except BaseException:
             raise ObservationRefused("REVIEW11_MAINTENANCE_OBSERVATION_INITIALIZATION_REFUSED") from None
 
     def _initialize(self, sealed_v4, boundary, owned, file_snapshot, context,
-                    lease_window_guard, *, clock_ns):
+                    lease_window_guard, *, clock_ns, stopped_template_sha256):
         require(type(context) is ObservationContext, "CONTEXT")
         context.validate()
         require(callable(lease_window_guard) and callable(clock_ns), "GUARD")
@@ -132,12 +140,17 @@ class MaintenanceObservation:
         self._used = False
         self._pending = None
         self._last_clock = context.issued_ns
+        require(type(stopped_template_sha256) is str and stopped_template_sha256 in
+                (OLD_STOPPED_TEMPLATE, NEW_STOPPED_TEMPLATE), "STOPPED_TEMPLATE")
+        self._stopped_template_sha256 = stopped_template_sha256
+        self._stopped_template_pin = stopped_template_sha256
         sources, paths, self.tool_commit = load_v4(sealed_v4)
         suffix = str(id(self))
         self.gates = _module(sources["release-database-gates.py"], "maintenance_gates_" + suffix)
         require(len(sources["base-v2.py"]) == self.gates.BASE_BYTES
                 and sha(sources["base-v2.py"]) == self.gates.BASE_SHA, "BASE_SOURCE")
         self.ns = _module(sources["base-v2.py"], "maintenance_base_" + suffix).__dict__
+        require(self.ns["TEMPLATE_SHA"] == OLD_STOPPED_TEMPLATE, "PARENT_TEMPLATE_SOURCE")
         self.projection = _module(sources["process-snapshot-query.py"], "maintenance_projection_" + suffix)
         self.collector = _module(sources["process-database-observation.py"], "maintenance_collector_" + suffix)
         self.transport = _module(sources["process-worker-transport.py"], "maintenance_worker_" + suffix)
@@ -180,9 +193,12 @@ class MaintenanceObservation:
             "source": self._source, "executionId": context.execution_id, "scopeSha256": context.scope_sha256,
             "leaseId": context.lease_id, "windowId": context.window_id,
             "templateSha256": runtime.template_sha256, "launcherSha256": runtime.launcher_sha256,
+            "stoppedTemplateSha256": self._stopped_template_sha256,
         }))
 
     def _guard(self):
+        require(self._stopped_template_sha256 == self._stopped_template_pin
+                and self._stopped_template_pin in (OLD_STOPPED_TEMPLATE, NEW_STOPPED_TEMPLATE), "STOPPED_TEMPLATE_CHANGED")
         require(self.owned.boundary is self.boundary and self.owned.lifecycle == "running", "OWNERSHIP_HANDLE")
         now = self.clock_ns()
         require(type(now) is int and self._last_clock <= now < self.context.deadline_ns, "WINDOW_EXPIRED")
@@ -237,7 +253,8 @@ class MaintenanceObservation:
         require(set(state) == {"format", "executionId", "authoritySha256", "runtimeTemplateSha256",
                                "revision", "status", "resources", "pending"}, "STOPPED_STATE")
         require(state["format"] == "ido-linux-supervisor-state-v1" and state["executionId"] == ns["ID"]
-                and state["authoritySha256"] == ns["AUTHORITY"] and state["runtimeTemplateSha256"] == ns["TEMPLATE_SHA"]
+                and state["authoritySha256"] == ns["AUTHORITY"]
+                and state["runtimeTemplateSha256"] == self._stopped_template_sha256
                 and type(state["revision"]) is int and state["revision"] >= 0
                 and state["status"] == "stopped" and state["pending"] is None
                 and state["resources"] == {"container": {}, "network": {},
@@ -317,6 +334,7 @@ class MaintenanceObservation:
                 maintenanceBindingVerifiedBeforeAndAfter=True,
                 executionId=self.context.execution_id, leaseId=self.context.lease_id, windowId=self.context.window_id,
                 requestNonce=self.context.request_nonce, scopeSha256=self.context.scope_sha256,
+                stoppedTemplateSha256=self._stopped_template_sha256,
                 maintenanceContainerId=self._source["containerId"], collectorSha256=V4_SHA256,
                 processSqlSources={"baseQuerySha256": self.collector.BASE_QUERY_SHA,
                     "projectionQuerySha256": sha(self.projection_sql.encode()), "combinedQuerySha256": sha(self.sql)},

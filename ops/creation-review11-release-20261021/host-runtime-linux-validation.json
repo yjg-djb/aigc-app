@@ -1,0 +1,44 @@
+{
+  "businessContainersAccessed": false,
+  "errors": 0,
+  "failures": 0,
+  "format": "ido-review11-host-independent-validation-v1",
+  "liveReleaseEvidence": false,
+  "passed": true,
+  "platform": "linux",
+  "privateCredentialsAccessed": false,
+  "scope": [
+    "actual-public-state-unit-health-source-composition",
+    "actual-credential-parser-with-synthetic-secrets",
+    "full-public-Docker-verifier-with-synthetic-metadata",
+    "fixed-TLS-origin-and-bound-response",
+    "guard-window-and-cleanup",
+    "stop-only-emergency",
+    "entry-success-daily-and-exception-closure"
+  ],
+  "serverConnected": false,
+  "skipped": 0,
+  "sources": {
+    "host-runtime-control.py": {
+      "bytes": 32948,
+      "sha256": "f416eff0b595f4de4db3884763eb0d5e21bc0dd3cae785fa2a3ff4e991638622"
+    },
+    "run-controller-template.py": {
+      "bytes": 7843,
+      "sha256": "6a7a3e0360545e83358d9e9bb24f1c350140b2aad181aa3af5c5f83f3fc8b916"
+    },
+    "run_host_validation.py": {
+      "bytes": 1662,
+      "sha256": "c2f480d9b93ff8e34e2dcc300027c1bf1e615f6444b3fc96e06d1ed0c29ed79c"
+    },
+    "strict-live-database-binding.py": {
+      "bytes": 10707,
+      "sha256": "5bdadb376538498950bcdb711cc45c275c497402564569601d6ccb01055e759c"
+    },
+    "test_host_runtime_control.py": {
+      "bytes": 29801,
+      "sha256": "8ff0ff5924b4b11932707fb87f8f6d1e61bf51d5b31b77731406195b9c0b8d7f"
+    }
+  },
+  "testsRun": 18
+}

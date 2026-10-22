@@ -1,0 +1,190 @@
+{
+  "format": "ido-review11-controller-validation-summary-v1",
+  "status": "local-controller-validation-passed",
+  "date": "2026-10-22",
+  "baselineCommit": "bbcd94eb22c6495531fc31954a21fdef2154aa1b",
+  "businessSourceCommit": "631f201c90eafcd9560931a756e0b5f4a7f4556c",
+  "testSuites": [
+    {
+      "report": "controller-posix-integration-validation.json",
+      "bytes": 9499,
+      "sha256": "54e9eb6db06dac56c81fd731f1475e70ce079c7eb924ec0c6f613837329151e6",
+      "testsPassed": 50,
+      "scope": "Real Linux journals, locks and action records; business Docker, SQL, systemd and crypto backends simulated."
+    },
+    {
+      "report": "recovery-observation-validation.json",
+      "bytes": 5269,
+      "sha256": "d0269ed87a0cad0190f042103b12ad118e8d9bb473bb7d1f874a21ba581bfef8",
+      "testsPassed": 26,
+      "scope": "Authenticated existing v4 SQL and workers; host I/O simulated."
+    },
+    {
+      "report": "maintenance-backup-failure-validation.json",
+      "bytes": 968,
+      "sha256": "0d33c3f9cf795fb1571c693c0147ac9ef992ee9a2ea89786b74cdfb0ff565d51",
+      "testsPassed": 16,
+      "scope": "Actual AES-GCM with simulated host transport and snapshots."
+    },
+    {
+      "report": "runtime-retention-linux-validation.json",
+      "bytes": 321,
+      "sha256": "bcf745adc1f37acbcb2b365ca240aa517deed56e0243e135755494d0a39e5295",
+      "testsPassed": 28,
+      "scope": "Real Linux root filesystem, fsync and renameat2; systemd and SQL commands simulated."
+    },
+    {
+      "report": "host-runtime-linux-validation.json",
+      "bytes": 1404,
+      "sha256": "2b2aac210ab083a53d0816057b0ef3aed03afc617cfe15f46efa186edfe9407e",
+      "testsPassed": 18,
+      "scope": "Real sealed public source, shared Progress flock and parser with synthetic secrets; host commands and metadata simulated."
+    },
+    {
+      "report": "live-controller-export-validation.json",
+      "bytes": 2209,
+      "sha256": "c6e8e11264a0cb141b7363152c11ce69ebcd96b6d2ba6f13f54253494a37d070",
+      "testsPassed": 21,
+      "scope": "19 Windows tests plus 2 real isolated Linux permission tests; systemd dispatch simulated. Test package used explicit workspace overlay."
+    }
+  ],
+  "realPostgresTrial": {
+    "report": "local-postgres-backup-validation.json",
+    "bytes": 1331,
+    "sha256": "c121ac129364dd1d3fb7c112d4b38a361216a5135fa8befc9a4f42106c65ccfe",
+    "passed": true,
+    "syntheticDatabases": 2,
+    "sourceDataWasSynthetic": true,
+    "actualPgDumpAndPgRestore": true,
+    "actualAesGcm": true,
+    "encryptedFileReadbackVerified": true,
+    "allUserSchemasRowsSequencesLargeObjectsCompared": true,
+    "networkNoneTmpfsRestore": true,
+    "testResourcesRemoved": true,
+    "substitutions": [
+      "Windows encrypted store",
+      "synthetic key sealer",
+      "deployment lease and containment"
+    ]
+  },
+  "frozenPythonSources": {
+    "durable_action_log.py": {
+      "bytes": 9124,
+      "sha256": "cee32d173888cb54229b562a9bc307ec7f90336baab2bffbd5585f09552024ca"
+    },
+    "host-runtime-control.py": {
+      "bytes": 32948,
+      "sha256": "f416eff0b595f4de4db3884763eb0d5e21bc0dd3cae785fa2a3ff4e991638622"
+    },
+    "maintenance-encrypted-backup.py": {
+      "bytes": 39276,
+      "sha256": "39baf1c7371ec828cd0567a47c0a61705931b0d8e220338ead815d2d23a66c41"
+    },
+    "maintenance-observation-transport.py": {
+      "bytes": 21280,
+      "sha256": "575f0641ad8dd777693bf3b7bda170ffe264d32b5fb000f48498bdffbdd15aef"
+    },
+    "prepare-live-controller.py": {
+      "bytes": 26140,
+      "sha256": "53fbc552487411147a9a9e76e68942a35658e9d73c4fd250c7105ae71db6d4c5"
+    },
+    "release-controller.py": {
+      "bytes": 37320,
+      "sha256": "d2b0164b7081777d6c60a84a2bede52ac4e45c6ed75195518ed536470cd9328e"
+    },
+    "review11_database_lifecycle.py": {
+      "bytes": 20656,
+      "sha256": "7722a517620c77089e0ae0bfcfd14f452334a0f365005ded9d861fe9715c218b"
+    },
+    "run_database_lifecycle_tests.py": {
+      "bytes": 1409,
+      "sha256": "80dc0743eefd5a413ca7070dfa226c894c3080525681bde36b4c86cd01f339c3"
+    },
+    "run_host_validation.py": {
+      "bytes": 1662,
+      "sha256": "c2f480d9b93ff8e34e2dcc300027c1bf1e615f6444b3fc96e06d1ed0c29ed79c"
+    },
+    "run_local_postgres_backup.py": {
+      "bytes": 16940,
+      "sha256": "699c29d54edbb94c4d61bbb3359d8c9c58265f7389f7bdaa14a51b816aecb5af"
+    },
+    "run-controller-template.py": {
+      "bytes": 7843,
+      "sha256": "6a7a3e0360545e83358d9e9bb24f1c350140b2aad181aa3af5c5f83f3fc8b916"
+    },
+    "runtime-retention-cutover.py": {
+      "bytes": 33990,
+      "sha256": "076ed7d39966c34736a4bb08af67f36c5eea298c882c47753800354e4a35aadb"
+    },
+    "strict-live-database-binding.py": {
+      "bytes": 10707,
+      "sha256": "5bdadb376538498950bcdb711cc45c275c497402564569601d6ccb01055e759c"
+    },
+    "test_database_lifecycle.py": {
+      "bytes": 11681,
+      "sha256": "6cfe8e1a827deca4282bc1cb16adb2bf77d73efd16939e856de1227fb6018c19"
+    },
+    "test_durable_action_log.py": {
+      "bytes": 7738,
+      "sha256": "ea493aa44f5afb33b1d622b4942ad3c56ad8557b7d8bef9d428d429ef337e6c1"
+    },
+    "test_host_runtime_control.py": {
+      "bytes": 29801,
+      "sha256": "8ff0ff5924b4b11932707fb87f8f6d1e61bf51d5b31b77731406195b9c0b8d7f"
+    },
+    "test_maintenance_encrypted_backup.py": {
+      "bytes": 17158,
+      "sha256": "5b1ee856a633a90bb3fd2ac295dedd25dabdeab3c9b0992b350dd40d26e443c1"
+    },
+    "test_prepare_live_controller.py": {
+      "bytes": 19490,
+      "sha256": "d7519e7fb9ffca591d0ae4dda2b1b9ed6592b0ed2862f8867b037f9d054dc5a0"
+    },
+    "test_recovery_observation.py": {
+      "bytes": 6032,
+      "sha256": "4a66a03ad8a7d1f6d53e1bbc5871d6298e2cb88c83da5af06c9c2e40c6665f22"
+    },
+    "test_release_controller.py": {
+      "bytes": 30707,
+      "sha256": "f29d0a976caaea28e6b9e5c556084ba2c698bb1b40ee56184f58610c59b3c313"
+    },
+    "test_runtime_retention_cutover.py": {
+      "bytes": 31838,
+      "sha256": "01842fb1fb8e9a9708c558c06fd5e4b161a3fd9cc60f4829abad50a04423a652"
+    }
+  },
+  "reportedSourcePinsRechecked": [
+    "durable_action_log.py",
+    "host-runtime-control.py",
+    "maintenance-backup-integration.md",
+    "maintenance-encrypted-backup.py",
+    "maintenance-observation-transport.py",
+    "prepare-live-controller.py",
+    "release-controller.py",
+    "review11_database_lifecycle.py",
+    "run-controller-template.py",
+    "run_host_validation.py",
+    "run_local_postgres_backup.py",
+    "runtime-retention-cutover.py",
+    "strict-live-database-binding.py",
+    "test_database_lifecycle.py",
+    "test_durable_action_log.py",
+    "test_host_runtime_control.py",
+    "test_maintenance_encrypted_backup.py",
+    "test_prepare_live_controller.py",
+    "test_recovery_observation.py",
+    "test_release_controller.py"
+  ],
+  "allSelectedPythonSourcesParsed": true,
+  "currentArtifactExportEvidence": "Written separately after committing these exact sources.",
+  "limitations": [
+    "No combined live systemd, real business credentials, service stop/start or staging deployment has run.",
+    "Local tests are component and failure-path evidence, not server preflight or successful release evidence.",
+    "Authenticated product flows, real model quality, natural retention timer execution and wider data semantics remain separate acceptance work."
+  ],
+  "serverConnected": false,
+  "businessDatabaseAccessed": false,
+  "formalPreflightPassed": false,
+  "liveSwitchVerified": false,
+  "rolloutReady": false
+}

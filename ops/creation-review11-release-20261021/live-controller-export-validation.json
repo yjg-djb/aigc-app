@@ -1,0 +1,43 @@
+{
+  "format": "ido-review11-controller-export-validation-v1",
+  "status": "local-export-and-dispatcher-tests-passed",
+  "sourcePins": {
+    "prepare-live-controller.py": {"bytes": 26140, "sha256": "53fbc552487411147a9a9e76e68942a35658e9d73c4fd250c7105ae71db6d4c5"},
+    "test_prepare_live_controller.py": {"bytes": 19490, "sha256": "d7519e7fb9ffca591d0ae4dda2b1b9ed6592b0ed2862f8867b037f9d054dc5a0"}
+  },
+  "tests": {"methods": 21, "windowsPassed": 19, "windowsPosixSkipped": 2, "isolatedLinuxPosixPassed": 2},
+  "publicPackageFixture": {
+    "repositoryBaseCommit": "bbcd94eb22c6495531fc31954a21fdef2154aa1b",
+    "explicitWorkspaceSourceOverlay": true,
+    "historicalLibraryCommit": "3352139575385f649475a9d8ebe494bf39fb04c1",
+    "businessSourceCommit": "631f201c90eafcd9560931a756e0b5f4a7f4556c",
+    "files": 26,
+    "historicalLibraries": 12,
+    "commonSha256": "087c757c62e93992b041b44af16ebe4730d073e9900d6f4d0dd48fb1972c7e07",
+    "actualCommittedDeliveryExported": false
+  },
+  "linuxFixture": {
+    "engine": "local-docker-desktop",
+    "cachedImage": "sha256:6ab976fc578362a3ef82eb2001dfc734687986f9ba58c180b35860b01cfa2b7c",
+    "network": "none",
+    "readonlyRoot": true,
+    "readonlyPublicSourceBind": true,
+    "newTmpfsOnly": true,
+    "containerRemoved": true,
+    "systemdDispatch": "fake-command-boundary",
+    "realPosixChecks": ["root0700-directory", "root0400-entry-and-claims", "root0600-log", "O_EXCL-replay-refused", "symlink-refused", "hardlink-refused", "wrong-mode-refused", "writable-parent-refused"]
+  },
+  "failureCoverage": [
+    "existing-job-or-folder", "wrong-upload", "nonblocking-dispatch", "dispatch-timeout-or-interrupt-no-retry",
+    "preflight-receipt-missing-mismatched-or-service-not-finished", "duplicate-switch-or-worker",
+    "changed-root-entry-or-launcher", "SystemExit-text-and-interrupt-closed",
+    "status-readonly-and-no-raw-log", "fixed-source-pins", "bounded-decompression",
+    "duplicate-or-executable-AST-literals-refused", "uncommitted-preparer-refused"
+  ],
+  "serverExecuted": false,
+  "businessServicesStopped": false,
+  "databaseWrites": 0,
+  "liveSwitchVerified": false,
+  "systemdHostIntegrationVerified": false,
+  "rolloutReady": false
+}
