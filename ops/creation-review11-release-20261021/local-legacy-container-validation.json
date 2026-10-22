@@ -1,0 +1,91 @@
+{
+  "status": "passed",
+  "actualContainerBootstraps": 3,
+  "script": {
+    "bytes": 378913,
+    "sha256": "616b45fc260e26c7b811b92a0c0eae3bef4ef5500b69d7729c38988a1873d121"
+  },
+  "runner": {
+    "bytes": 7786,
+    "sha256": "68741fbf2e097ce71666f5ca2d0a6a682e55ae56b57cdcd636f6856a7d944a5b"
+  },
+  "workerSources": {
+    "/proof/process-scan-worker.py": {
+      "bytes": 13666,
+      "sha256": "bee61c66e7229310d2eb4753efa91cb61c1316e7c120dc848af7790677a44b12"
+    },
+    "/proof/process-zone-worker.mjs": {
+      "bytes": 5746,
+      "sha256": "b9bfe73a82a30c5cc5ab91346a79c869b43dd0cc70b2f137931005a045e3fc64"
+    },
+    "/proof/rollback-zone-compatibility.mjs": {
+      "bytes": 7988,
+      "sha256": "6860e7e1a98883f7f13eb5c527434466e51b0f4f2acfcc950b216f14fe58fe07"
+    },
+    "/proof/process-components/compatibility-zone-paths.py": {
+      "bytes": 9347,
+      "sha256": "8e76a960b894e6d1af94cdf9752b5ab5ecd909e1fe0c54661f9ebde90b71275f"
+    },
+    "/proof/process-components/compatibility-composition-paths.py": {
+      "bytes": 10237,
+      "sha256": "d0722f53634e0bef53bfea8ee24d1637bdd3621868ee911fd1ddbb7fa5610518"
+    },
+    "/proof/process-components/compatibility-process-scan.py": {
+      "bytes": 8592,
+      "sha256": "f677588f9dc2df676b22d24df7e7d9739d48b7dbca4c8e2f0f91d3dc34e6aee8"
+    },
+    "/proof/process-components/rollback-composition-compatibility.py": {
+      "bytes": 4164,
+      "sha256": "26b7d6e4e14c6dc6036ebe01cc190d07fb5d1c71fb0159b44602dfc0ff29081b"
+    },
+    "/proof/composition-fixtures/72f56d825eb9724bd47c2dcf6f92e37c156c98a2/app/composition/zones.py": {
+      "bytes": 3672,
+      "sha256": "c8e293f88b5a667bd64d69b1072c4e593ad9010c20c332f15993e99d37ac0648"
+    },
+    "/proof/composition-fixtures/72f56d825eb9724bd47c2dcf6f92e37c156c98a2/app/composition/render.py": {
+      "bytes": 24131,
+      "sha256": "1fd38fa39d877cd863e49d16e074624e2d6124b11f3c6aa6e96e17d7cd2b6515"
+    },
+    "/proof/composition-fixtures/72f56d825eb9724bd47c2dcf6f92e37c156c98a2/app/schemas/composition.py": {
+      "bytes": 5570,
+      "sha256": "a5196200794284eafd724b10aabaa33ac8e6e6b2465f69cdfa2da42885ab1e7d"
+    },
+    "/proof/composition-fixtures/631f201c90eafcd9560931a756e0b5f4a7f4556c/app/composition/zones.py": {
+      "bytes": 4789,
+      "sha256": "6bc74994cb0b88b0c820e0ef89663dba68241efe3f642efad5b72e948ebfc1ab"
+    },
+    "/proof/composition-fixtures/631f201c90eafcd9560931a756e0b5f4a7f4556c/app/composition/render.py": {
+      "bytes": 29757,
+      "sha256": "a971fdc64e06d3ac0f05f0ffacc722059d17f0c1e462042017c492cf6299e5e2"
+    },
+    "/proof/composition-fixtures/631f201c90eafcd9560931a756e0b5f4a7f4556c/app/schemas/composition.py": {
+      "bytes": 5785,
+      "sha256": "a0d436df75969fa2dd3a037c1ebabc755c17ca0d2244def4dd505f3b9fbb19a9"
+    }
+  },
+  "generationCounts": {
+    "absent": 3,
+    "compatible": 3,
+    "incompatible": 3,
+    "rows": 12,
+    "unknown": 3,
+    "valuesClassified": 9
+  },
+  "rows": 14,
+  "incompatible": 4,
+  "unknown": 3,
+  "threeHistoricalShapesClassified": true,
+  "fullSnapshotAndDigestPreserved": true,
+  "temporaryContainersRemovedAndAbsenceConfirmed": true,
+  "pythonImage": "sha256:6ab976fc578362a3ef82eb2001dfc734687986f9ba58c180b35860b01cfa2b7c",
+  "nodeImage": "sha256:a9f5f7c91a432850b2a8a7797adf5eadb6c733ceed61167806cee7ea7fbc29df",
+  "memoryLimitMiB": 384,
+  "fixedPublicApiSourceFixtureReadOnly": true,
+  "localWindowsPipeAdapter": true,
+  "productionHostAndImagesTested": false,
+  "serverAccessed": false,
+  "databaseAccessed": false,
+  "imagePulls": 0,
+  "network": "none",
+  "rolloutReady": false
+}

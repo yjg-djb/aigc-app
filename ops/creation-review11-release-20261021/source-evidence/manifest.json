@@ -1,0 +1,89 @@
+{
+  "format": "ido-designer-snapshot-source-evidence-v1",
+  "source": "git show immutable commits; public source only",
+  "files": [
+    {
+      "label": "legacy4",
+      "commit": "579b7bbadc733c5f7602111e58d57b3f843f8ea9",
+      "path": "server/storage/postgres/designer-session-repository.ts",
+      "gitBlob": "97c65e44176310b5a1092c4b01c0259f4441cfab",
+      "file": "legacy4.ts",
+      "bytes": 18149,
+      "sha256": "8ad28b78a657c56e49490530f97db94c0a7bd6542c549e8476f227d03a2dfc92",
+      "evidence": [
+        {
+          "line": 182,
+          "text": "values($1::uuid,$2::uuid,$3::uuid,$4,$5,$6::jsonb)`,[receipt.id,user,id,row.version,fingerprint,JSON.stringify({template:row.template,attributes:row.attributes,design:row.design,command})]);"
+        }
+      ]
+    },
+    {
+      "label": "legacy5",
+      "commit": "3a521f3a49aec76f208cc9a3505dc152221c37f2",
+      "path": "server/storage/postgres/designer-session-repository.ts",
+      "gitBlob": "8bd925f930e97be6e85d78ce22e5a7846a14de79",
+      "file": "legacy5.ts",
+      "bytes": 25033,
+      "sha256": "85c6c78cff083003cf0e7b27d5ffe62c1e2fccfbc2a73d628ae96639ac7e9fed",
+      "evidence": [
+        {
+          "line": 251,
+          "text": "values($1::uuid,$2::uuid,$3::uuid,$4,$5,$6::jsonb)`,[receipt.id,user,id,row.version,fingerprint,JSON.stringify({template:row.template,attributes:row.attributes,design:row.design,command,referenceCatalog})]);"
+        }
+      ]
+    },
+    {
+      "label": "modern6",
+      "commit": "ed324e6d6ce15d7b6bf6e0983278e0a9b42d8805",
+      "path": "server/storage/postgres/designer-session-repository.ts",
+      "gitBlob": "0dc71c783aa52553c213861f00ab5eb1065f59de",
+      "file": "modern6.ts",
+      "bytes": 27123,
+      "sha256": "0ed73a0aba8914537beca1cc791a5bea5657df76da84cc8e5e6c8f649601a99c",
+      "evidence": [
+        {
+          "line": 273,
+          "text": "values($1::uuid,$2::uuid,$3::uuid,$4,$5,$6::jsonb)`,[receipt.id,user,id,row.version,fingerprint,JSON.stringify({template:row.template,attributes:row.attributes,design:row.design,command,referenceCatalog,referenceMaterialIds})]);"
+        }
+      ]
+    },
+    {
+      "label": "candidate-writer",
+      "commit": "631f201c90eafcd9560931a756e0b5f4a7f4556c",
+      "path": "server/storage/postgres/designer-session-repository.ts",
+      "gitBlob": "2e2b953d4fec84736d99d0b3caeec9d2b3b120d3",
+      "file": "candidate-writer.ts",
+      "bytes": 29758,
+      "sha256": "907b4622698f0bc8bd748b2f7cc96b2e0f3fa15382819408dff919c939c2698f",
+      "evidence": [
+        {
+          "line": 295,
+          "text": "values($1::uuid,$2::uuid,$3::uuid,$4,$5,$6::jsonb)`,[receipt.id,user,id,row.version,fingerprint,JSON.stringify({template:row.template,attributes:row.attributes,design:row.design,command,referenceCatalog,referenceMaterialIds})]);"
+        }
+      ]
+    },
+    {
+      "label": "candidate-reader",
+      "commit": "631f201c90eafcd9560931a756e0b5f4a7f4556c",
+      "path": "server/storage/postgres/designer-reference-repository.ts",
+      "gitBlob": "f8cd3c834dfe581d2a0321287092939dced3d9da",
+      "file": "candidate-reader.ts",
+      "bytes": 5714,
+      "sha256": "7b8c364e6ddec7ad49f65c5d6b0baad0b10df71096fe74686cff0f5f625c9534",
+      "evidence": [
+        {
+          "line": 16,
+          "text": "for(const id of materialIds(row?.ids??[])){"
+        },
+        {
+          "line": 43,
+          "text": "const captured = row.reference_catalog;"
+        },
+        {
+          "line": 44,
+          "text": "if (!captured || !captured.address || captured.productId !== catalog.id || captured.storeId !== catalog.store_id"
+        }
+      ]
+    }
+  ]
+}

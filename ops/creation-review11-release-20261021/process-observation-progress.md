@@ -120,3 +120,18 @@ process-scan-worker固定聚合器哈希同步更新；prepare-process-observati
 同一次检查追加固定字段名差异、排列变化及排序后是否仍有内容差异；不输出实际配置、未知字段名或设计内容。原因统计仍在同一份数据库只读快照上计算，原分类与unknown阻断保持。完整流程成功后才输出generationProjection；失败时只输出有限绑定元信息，不把已缓存原因当成有效结果。没有修改线上文件、数据库、服务、付款或手机包。
 
 源码与测试单独保留为v2，v1及旧交付原件不变。验证使用固定公开源码及合成输入，具体测试、来源和边界见local-binding-order-validation.json及local-binding-order-integration-validation.json。正式切换、备份恢复及停止写入演练尚未完成。下一步用户只需上传新unknown-reasons-v2文件并执行对应Linux命令，旧v3和classifier diagnostic v1上传文件继续复用。
+
+
+## 2026-10-22：确认21条缺后来新增的参考字段，按固定历史格式修复工艺提取
+
+用户截图b0cf1c43-5305-4f6d-84c1-3970f6128163确认unknown-reasons-v2流程完整返回0，三个工作容器均清理，后置文件/数据库绑定检查完成。三次绑定的原始字段和排列均无变化；本次成功不能反推此前一定因排列误判。262条记录中仍21 unknown，全部在ai_designer_generations的SNAPSHOT_REQUIRED：21条缺referenceMaterialIds，其中9条也缺referenceCatalog；并非工艺分类器判为不兼容。摘要未泄露原始设计，未改数据库或服务。
+
+固定Git历史证明三种实际写入结构：579b7bb的4核心字段、3a521f3新增referenceCatalog、ed324e6再新增referenceMaterialIds。具体文件pin、写入行和读取边界见historical-snapshot-evidence.md及source-evidence/manifest.json。此证据支持检查工具识别旧根结构，不能证明这21条各自创建时间或引用授权完整性。
+
+新增compatibility-composition-paths-v2.py仅接受三种精确根字段集合。核心template/attributes/design/command仍必须存在并通过原类型验证，存在的引用字段仍按原类型检查；未证实的字段组合、未知额外字段仍unknown。没有补默认字段或改存量数据，command、agent绑定及全部后续工艺路径保持。新增工艺或损坏输入仍可得到incompatible/unknown；没有工艺输入可得到absent，不能预告21条全部兼容。
+
+process-observation-v4为单文件独立包，内含19份固定源码，其中13个worker路径；历史格式projector从本次工具提交取值，worker独立哈希同步更新。上轮已验证的挂载排列修复作为host-only模块加入，前后比较及真实变化阻断保留，成功回执明确binding摘要格式。旧v3和unknown-reasons-v1/v2原件保持不变，本包不复用旧原因统计器的固定源码行号。
+
+本轮仅为新增工艺范围的只读兼容检查。referenceIntegrityVerified、sharedDtoCompatibilityVerified、完整兼容范围、停止写入屏障、完整发布预检和rolloutReady仍未通过。后续应先据v4实际结果确认剩余阻点，再准备备份恢复、停止写入及API/引擎/商家网页协调切换演练；不能把本地测试或一次检查当成已部署。
+
+本地验证：固定版本 Python 3.12.14 / Pydantic 2.13.4 / Pillow 12.3.0 下，24项提取回归、11项打包测试、13项入口集成测试通过。另使用缓存的 Python/Node 镜像实际启动三类隔离检查容器，三种历史格式分别正确给出compatible/incompatible/unknown/absent；清理后确认容器不存在。全部为合成记录和固定公开源码，未访问服务器或真实数据库。最终提交后的交付包另做哈希、源码一致性、入口和Bash语法验证。

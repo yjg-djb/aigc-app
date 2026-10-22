@@ -1,0 +1,64 @@
+{
+  "status": "passed",
+  "testsRun": 24,
+  "inheritedProjectorTests": 14,
+  "failures": 0,
+  "errors": 0,
+  "scope": "local-synthetic-historical-roots-and-real-pinned-old-new-contracts",
+  "serverOperations": 0,
+  "databaseWrites": 0,
+  "paidCalls": 0,
+  "referenceIntegrityVerified": false,
+  "fullSnapshotCompatibilityVerified": false,
+  "versions": {
+    "python": "3.12.14",
+    "pydantic": "2.13.4",
+    "Pillow": "12.3.0"
+  },
+  "projector": {
+    "bytes": 10237,
+    "sha256": "d0722f53634e0bef53bfea8ee24d1637bdd3621868ee911fd1ddbb7fa5610518"
+  },
+  "tests": {
+    "bytes": 14857,
+    "sha256": "fb19c6013ab109d858028d1212d02dd262110c10785318b1c5973a4e508130c4"
+  },
+  "originalProjector": {
+    "bytes": 10014,
+    "sha256": "5f1dd927b13afa290b03988eb51e8332cda3467916fed0927f234e87f0f8ad1a"
+  },
+  "originalProjectorTests": {
+    "bytes": 9257,
+    "sha256": "11589943ec8665c32a5b41c86f8f5ae7da675319d2433610d4ebd70c93f7b20d"
+  },
+  "contractsManifest": {
+    "bytes": 985,
+    "sha256": "6b81960e5513049bf861e9a6849755b14d9e86eeef922556703852ce4a3bbce9"
+  },
+  "sourceEvidence": [
+    {
+      "label": "legacy4",
+      "commit": "579b7bbadc733c5f7602111e58d57b3f843f8ea9",
+      "gitBlob": "97c65e44176310b5a1092c4b01c0259f4441cfab",
+      "bytes": 18149,
+      "sha256": "8ad28b78a657c56e49490530f97db94c0a7bd6542c549e8476f227d03a2dfc92",
+      "line": 182
+    },
+    {
+      "label": "legacy5",
+      "commit": "3a521f3a49aec76f208cc9a3505dc152221c37f2",
+      "gitBlob": "8bd925f930e97be6e85d78ce22e5a7846a14de79",
+      "bytes": 25033,
+      "sha256": "85c6c78cff083003cf0e7b27d5ffe62c1e2fccfbc2a73d628ae96639ac7e9fed",
+      "line": 251
+    },
+    {
+      "label": "modern6",
+      "commit": "ed324e6d6ce15d7b6bf6e0983278e0a9b42d8805",
+      "gitBlob": "0dc71c783aa52553c213861f00ab5eb1065f59de",
+      "bytes": 27123,
+      "sha256": "0ed73a0aba8914537beca1cc791a5bea5657df76da84cc8e5e6c8f649601a99c",
+      "line": 273
+    }
+  ]
+}

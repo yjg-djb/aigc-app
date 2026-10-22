@@ -1,0 +1,52 @@
+{
+  "status": "passed",
+  "testsRun": 13,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "sealedV4": {
+    "bytes": 378913,
+    "sha256": "616b45fc260e26c7b811b92a0c0eae3bef4ef5500b69d7729c38988a1873d121"
+  },
+  "sealedV3": {
+    "bytes": 370389,
+    "sha256": "f828a769f538835aa08c5e99f4cbfd3fe08a85591bec06c40e885ce278c35fb7"
+  },
+  "workerV4": {
+    "bytes": 13666,
+    "sha256": "bee61c66e7229310d2eb4753efa91cb61c1316e7c120dc848af7790677a44b12"
+  },
+  "originalEntryMainAndGuardsExecuted": true,
+  "actualPythonProjectorAndSchemas": true,
+  "modernClassificationMatchesV3": true,
+  "legacyShapes": [
+    4,
+    5,
+    6
+  ],
+  "sameSnapshotSingleSyntheticQuery": true,
+  "noDefaultsWrittenIntoSnapshot": true,
+  "rawSyntheticSentinelAbsent": true,
+  "metadataChangeCases": 10,
+  "mountOrderCases": 9,
+  "postClassificationFileChecksRetained": true,
+  "workerCleanupFailureNotAccepted": true,
+  "fakeHostSqlAndContainerControlIO": true,
+  "nodeZonesEmpty": true,
+  "runner": {
+    "bytes": 22891,
+    "sha256": "22ccdb7aeb45df5441f54caafc7e9349f1053e8adbc9482a9fcb8fcc96d07193"
+  },
+  "localPythonImage": "sha256:6ab976fc578362a3ef82eb2001dfc734687986f9ba58c180b35860b01cfa2b7c",
+  "serverAccessed": false,
+  "databaseAccessed": false,
+  "productionRowsRead": false,
+  "imagePulls": 0,
+  "network": "none",
+  "rolloutReady": false,
+  "limitations": [
+    "Synthetic host, database and Docker control I/O; no live environment queried.",
+    "Pinned Python extraction and classification execute; Node zone tables empty.",
+    "This verifies main/control-flow handling, not a production release or real upload."
+  ]
+}

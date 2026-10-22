@@ -1,0 +1,57 @@
+{
+  "evidence": "User screenshot codex-clipboard-b0cf1c43-5305-4f6d-84c1-3970f6128163.png",
+  "evidenceScope": "Selected visible fields transcribed from screenshot, not a downloaded server receipt",
+  "script": {
+    "filename": "creation-review11-unknown-reasons-v2.py",
+    "bytes": 28901,
+    "sha256": "d5d1d9bb316ee0eca963f2d5700e35f89fd550ae4a85b9e1a6a2a9d23c18a7a2"
+  },
+  "status": "GENERATION_UNKNOWN_REASONS_OBSERVED",
+  "entryReturnCode": 0,
+  "classificationReturned": true,
+  "completedModes": ["extract-zones", "node", "scan"],
+  "createCommandsSucceeded": 3,
+  "removeCommandsSucceeded": 3,
+  "workerStartAttempts": 3,
+  "workerExitCode": 0,
+  "workerElapsedMs": 3157,
+  "packetBytes": 9286511,
+  "workerStdoutBytes": 1545,
+  "observationCompleted": true,
+  "postClassificationBindingsRechecked": true,
+  "bindingComparisonFormat": "ido-review11-validated-mount-order-v1",
+  "bindingSamples": 3,
+  "rawChangesObserved": false,
+  "normalizedChangesObserved": false,
+  "rowsClassified": 262,
+  "incompatibleRows": 0,
+  "unknownRows": 21,
+  "generationProjection": {
+    "table": "ai_designer_generations",
+    "rows": 34,
+    "present": 13,
+    "absent": 0,
+    "unknown": 21,
+    "valuesClassified": 13,
+    "classifierUnknownRows": 0,
+    "unknownReasonCounts": {"ROOT_SHAPE": 21},
+    "failureSites": [{"site": "SNAPSHOT_REQUIRED", "condition": "REQUIRED_FIELDS", "rows": 21}],
+    "missingExpectedFields": [
+      {"field": "referenceCatalog", "rows": 9},
+      {"field": "referenceMaterialIds", "rows": 21}
+    ],
+    "snapshotUnchanged": true,
+    "originalVerdictsUnchanged": true,
+    "rawValuesEmitted": false,
+    "wholeDatabaseCompatibilityVerified": false
+  },
+  "blockerCodes": ["PROCESS_UNKNOWN"],
+  "databaseWrites": 0,
+  "servicesChanged": false,
+  "rolloutReady": false,
+  "limitations": [
+    "No binding metadata or ordering change occurred in this run; the previous refusal's cause is still not established.",
+    "The 21 records stopped at snapshot root requirements before composition classification.",
+    "Missing fields do not prove corruption, reference validity, historical creation dates, or eventual compatibility."
+  ]
+}
