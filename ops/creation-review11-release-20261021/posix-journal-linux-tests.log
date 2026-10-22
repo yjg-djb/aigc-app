@@ -1,0 +1,20 @@
+test_binding_changes_or_copying_records_to_other_root_are_rejected ... ok
+test_claim_crash_after_write_and_before_fsync_is_not_replayable ... ok
+test_complete_durable_sequence_and_no_replay_after_reopen ... ok
+test_forked_handle_cannot_act_or_unlock_parent ... ok
+test_fsync_failure_or_interrupt_preserves_claim_and_poisoned_handle ... ok
+test_hardlinked_or_writable_records_are_rejected ... ok
+test_lock_replacement_and_link_attacks_are_rejected ... ok
+test_partial_claim_after_process_crash_is_uncertain_and_retained ... ok
+test_record_and_directory_fsync_are_both_required ... ok
+test_record_mutation_during_lease_is_detected ... ok
+test_root_and_parent_replacement_are_detected_before_next_write ... ok
+test_same_process_and_cross_process_exclusion ... ok
+test_strict_names_events_and_sequence ... ok
+test_unsafe_permissions_and_symlink_ancestors_are_rejected ... ok
+
+Ran 14 tests in 1.440s
+OK
+
+Local pinned Python Linux container, no network, no pull, read-only root,
+temporary /var/lib tmpfs. Real process crash tests, not hardware power-loss tests.

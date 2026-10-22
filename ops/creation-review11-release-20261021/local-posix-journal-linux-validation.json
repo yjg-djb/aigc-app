@@ -1,0 +1,36 @@
+{
+  "format": "ido-review11-posix-journal-linux-tests-v1",
+  "passed": true,
+  "testsRun": 14,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "python": "3.12.14",
+  "platform": "linux",
+  "containerImage": "sha256:6ab976fc578362a3ef82eb2001dfc734687986f9ba58c180b35860b01cfa2b7c",
+  "containerNetwork": "none",
+  "containerRootReadOnly": true,
+  "imagePull": "never",
+  "temporaryFilesystem": "/var/lib tmpfs mode=0755 size=32m",
+  "realPosixFilesystemOperations": true,
+  "realMultiprocessLockAndCrashTests": true,
+  "hardwarePowerLossTestPerformed": false,
+  "serverConnected": false,
+  "businessDatabaseAccessed": false,
+  "productionHostAdapterComplete": false,
+  "rolloutReady": false,
+  "files": {
+    "posix_release_journal.py": {
+      "bytes": 18348,
+      "sha256": "d1b1b373ce662406ed8499d64027b875ea2b9864db051c6211ff4438a9a64e03"
+    },
+    "run_posix_journal_linux_tests.py": {
+      "bytes": 1367,
+      "sha256": "0d012c6de68eebb3da85d1cbb2db29327b1fc2e102b962b361b5507d4344ce25"
+    },
+    "test_posix_release_journal.py": {
+      "bytes": 11592,
+      "sha256": "bd1d141584262492e6a798ad5949935298bcc1103271e60ee407ac16a650f970"
+    }
+  }
+}

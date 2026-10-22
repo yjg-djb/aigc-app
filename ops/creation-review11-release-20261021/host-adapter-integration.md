@@ -41,3 +41,8 @@
 发现并修复两项：任意adapter `Refused`异常内容原可进入回执，现只输出封闭错误码；隔离还原后原缺少源库再次指纹核对，现要求cleanup阶段验证源绑定/维护容器ID及源指纹与备份精确一致后才能归还卷。对应8个独立测试方法通过（含多个畸形输入子例），见 `test_cutover_independent_review.py` 与固定源码摘要报告 `local-cutover-independent-review-validation.json`。
 
 当前不阻断离线模块提交。原子持久claim、真实主机租约、完整带schema的表枚举、真实接管/备份/还原由未来主机适配器负责；现有内存fixture只模拟跨实例状态，不能证明进程崩溃后持久性。调用方任意构造的StagePlan及adapter声明也不是可信生产凭证；源码文档和全部结果保留synthetic范围、productionAdapterAvailable/liveWriterBarrierEstablished/liveBackupVerified/formalPreflightPassed/rolloutReady=false。
+
+
+## 后续实现：三个实际主机部件已完成，尚未集成为控制器
+
+2026-10-22新增posix_release_journal.py、review11-database-containment.py、maintenance-observation-transport.py。对应接入说明和精确验证范围见 [主机部件进度](host-components-progress.md)。上文关于“持久claim尚未实现”的描述属于前一阶段离线编排审查；现在已经实现并在真实Linux进程故障下验证，但真实部署锁、固定root预置、全部writer停止、受控创建/启动、备份还原和有界恢复仍须由生产控制器串联。不能把部件通过等同于完整适配器或线上预检通过。

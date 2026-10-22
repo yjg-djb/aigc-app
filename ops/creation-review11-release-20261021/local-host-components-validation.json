@@ -1,0 +1,96 @@
+{
+  "format": "review11-local-host-components-validation-v1",
+  "status": "passed",
+  "posixLinuxTestMethods": 14,
+  "containmentUnitMethods": 21,
+  "maintenanceObservationUnitMethods": 18,
+  "independentReviewMethods": 9,
+  "actualLocalDockerBoundaryChecks": 4,
+  "actualLocalDockerTemporaryResourcesRemoved": true,
+  "actualMaintenanceQueryAndBackupIntegrationCompleted": false,
+  "serverConnected": false,
+  "businessDatabaseAccessed": false,
+  "liveWriterBarrierVerified": false,
+  "realBackupVerified": false,
+  "productionHostAdapterComplete": false,
+  "formalPreflightPassed": false,
+  "rolloutReady": false,
+  "sourcePins": {
+    "posix_release_journal.py": {
+      "bytes": 18348,
+      "sha256": "d1b1b373ce662406ed8499d64027b875ea2b9864db051c6211ff4438a9a64e03"
+    },
+    "test_posix_release_journal.py": {
+      "bytes": 11592,
+      "sha256": "bd1d141584262492e6a798ad5949935298bcc1103271e60ee407ac16a650f970"
+    },
+    "run_posix_journal_linux_tests.py": {
+      "bytes": 1367,
+      "sha256": "0d012c6de68eebb3da85d1cbb2db29327b1fc2e102b962b361b5507d4344ce25"
+    },
+    "local-posix-journal-linux-validation.json": {
+      "bytes": 1162,
+      "sha256": "a56d12b090105c85e6e87e68244b75c769d23c4af1416caf8a23884a7036055e"
+    },
+    "posix-journal-linux-tests.log": {
+      "bytes": 1056,
+      "sha256": "cc997af83d1cb0430feff8c21d6928c1e85e53c1008a72b67076e19b5b5e6b27"
+    },
+    "posix-journal-integration.md": {
+      "bytes": 5183,
+      "sha256": "6ec107945c4bb071e9a7b8ccd9b6d4fbd96fa7338c089480a8801f728dfa5a32"
+    },
+    "review11-database-containment.py": {
+      "bytes": 23829,
+      "sha256": "9c0aa9a00c9bda0a86602c2475ce4ad0b672c8c68165a4dac798ac04bc7745f0"
+    },
+    "test_review11_database_containment.py": {
+      "bytes": 21454,
+      "sha256": "a853a170895c3e1766f748b76c812200396b64d0f5e99bed306004da6880a6cf"
+    },
+    "local-database-containment-validation.json": {
+      "bytes": 611,
+      "sha256": "8e8c34253bdc7ad1c92c3abae6ad1618e511df6bf232e531120156b0ec565918"
+    },
+    "database-containment-integration.md": {
+      "bytes": 5295,
+      "sha256": "c3bbcb8a9acd25e21b812801d12107a164aeb09330577a2882d5b46ef809d303"
+    },
+    "check_local_docker_boundary.py": {
+      "bytes": 9117,
+      "sha256": "1830f6c6009ef1a2d836d5fa7e26d33df39bbdd880912e5ae144c9db6f722752"
+    },
+    "local-docker-boundary-validation.json": {
+      "bytes": 1239,
+      "sha256": "3298be75b9c5d31376a184ef4407a09d94bcab7344484308ac48469f4cb2e71b"
+    },
+    "maintenance-observation-transport.py": {
+      "bytes": 19917,
+      "sha256": "3dfcd55506a460102568f992a82d2278f48ee4c280f9b74352bd3406c8aea271"
+    },
+    "test_maintenance_observation_transport.py": {
+      "bytes": 23651,
+      "sha256": "329dbe3e47c35bcf861c1473f826a6c95b8e018cdfb8915c7bca1d5c4287f91c"
+    },
+    "maintenance-observation-validation.json": {
+      "bytes": 3756,
+      "sha256": "f73e92c3f002e2d000662e4b07af666a7f394c808d2ae0ddbad9a889972e665d"
+    },
+    "maintenance-observation-integration.md": {
+      "bytes": 6883,
+      "sha256": "1e0f310a144cef43d5ae38eff392c63f0f2ee804f3f84783504f5132a21e85ec"
+    },
+    "test_host_adapter_independent_review.py": {
+      "bytes": 8449,
+      "sha256": "404aff967f24898e3d9b344c4a1d450d07431eea265f4dfef25e2f17625e883e"
+    },
+    "local-host-adapter-independent-review.json": {
+      "bytes": 2922,
+      "sha256": "dd08b25d3bb11ca4f8091adab60008d3eabdc86bc0452210f40986ec13544cbe"
+    },
+    "host-adapter-independent-review.md": {
+      "bytes": 3947,
+      "sha256": "e9d4698b22d23d2dc0eca7c921632e52250864a47aaf1256aafe68eace56ec43"
+    }
+  }
+}

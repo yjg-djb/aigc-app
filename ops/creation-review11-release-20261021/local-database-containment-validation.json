@@ -1,0 +1,21 @@
+{
+  "status": "passed",
+  "testsRun": 21,
+  "errors": 0,
+  "failures": 0,
+  "dockerCommandsExecuted": 0,
+  "databaseWrites": 0,
+  "liveContainmentVerified": false,
+  "rolloutReady": false,
+  "method": "real-validator-with-fake-Docker-command-responses",
+  "sourcePins": {
+    "review11-database-containment.py": {
+      "bytes": 23829,
+      "sha256": "9c0aa9a00c9bda0a86602c2475ce4ad0b672c8c68165a4dac798ac04bc7745f0"
+    },
+    "test_review11_database_containment.py": {
+      "bytes": 21454,
+      "sha256": "a853a170895c3e1766f748b76c812200396b64d0f5e99bed306004da6880a6cf"
+    }
+  }
+}

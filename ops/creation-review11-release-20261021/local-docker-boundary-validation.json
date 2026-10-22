@@ -1,0 +1,33 @@
+{
+  "format": "review11-local-docker-boundary-validation-v1",
+  "status": "passed",
+  "checks": [
+    "both_created_containers_verified_against_actual_docker_metadata",
+    "additional_volume_attachment_refused",
+    "both_retained_empty_volumes_released_after_container_removal",
+    "leftover_named_maintenance_container_refused"
+  ],
+  "guardCalls": 1041,
+  "actualEmptyVolumesCreatedAndRemoved": 3,
+  "actualDatabaseImagesStarted": 0,
+  "temporaryContainersAndVolumesRemoved": true,
+  "imagePulls": 0,
+  "network": "none",
+  "serverConnected": false,
+  "businessDatabaseAccessed": false,
+  "liveWriterBarrierVerified": false,
+  "productionHostAdapterComplete": false,
+  "rolloutReady": false,
+  "pythonImage": "sha256:6ab976fc578362a3ef82eb2001dfc734687986f9ba58c180b35860b01cfa2b7c",
+  "databaseImage": "sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94",
+  "files": {
+    "review11-database-containment.py": {
+      "bytes": 23829,
+      "sha256": "9c0aa9a00c9bda0a86602c2475ce4ad0b672c8c68165a4dac798ac04bc7745f0"
+    },
+    "check_local_docker_boundary.py": {
+      "bytes": 9117,
+      "sha256": "1830f6c6009ef1a2d836d5fa7e26d33df39bbdd880912e5ae144c9db6f722752"
+    }
+  }
+}

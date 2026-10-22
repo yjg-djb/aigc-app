@@ -1,0 +1,27 @@
+{
+  "format": "review11-maintenance-observation-local-validation-v1",
+  "status": "passed",
+  "testsRun": 18,
+  "failures": 0,
+  "errors": 0,
+  "actualV4PackageVerified": true,
+  "actualSqlAndValidatorsUsed": true,
+  "actualWorkerTransportProtocolUsed": true,
+  "workerSubprocessExecutionSimulated": true,
+  "publicFilesystemPinsSubstitutedForFixtures": true,
+  "hostFilesystemAndContainmentSimulated": true,
+  "realDatabaseQueryExecuted": false,
+  "serverIntegrated": false,
+  "rolloutReady": false,
+  "files": {
+    "maintenance-observation-transport.py": {
+      "bytes": 19917,
+      "sha256": "3dfcd55506a460102568f992a82d2278f48ee4c280f9b74352bd3406c8aea271"
+    },
+    "test_maintenance_observation_transport.py": {
+      "bytes": 23651,
+      "sha256": "329dbe3e47c35bcf861c1473f826a6c95b8e018cdfb8915c7bca1d5c4287f91c"
+    }
+  },
+  "results": "test_after_classification_recheck_is_not_skipped (__main__.MaintenanceTests.test_after_classification_recheck_is_not_skipped) ... ok\ntest_after_query_lease_window_and_file_failures_prevent_workers (__main__.MaintenanceTests.test_after_query_lease_window_and_file_failures_prevent_workers) ... ok\ntest_changed_parent_file_refuses_before_query (__main__.MaintenanceTests.test_changed_parent_file_refuses_before_query) ... ok\ntest_changed_source_binding_after_query_prevents_workers (__main__.MaintenanceTests.test_changed_source_binding_after_query_prevents_workers) ... ok\ntest_database_identity_is_still_original_fixed_identity (__main__.MaintenanceTests.test_database_identity_is_still_original_fixed_identity) ... ok\ntest_ledger_and_both_catalogs_are_not_bypassed (__main__.MaintenanceTests.test_ledger_and_both_catalogs_are_not_bypassed) ... ok\ntest_lost_lease_containment_and_window_before_query (__main__.MaintenanceTests.test_lost_lease_containment_and_window_before_query) ... ok\ntest_old_ready_state_or_leftover_resource_refuses_before_query (__main__.MaintenanceTests.test_old_ready_state_or_leftover_resource_refuses_before_query) ... ok\ntest_one_use_object_does_not_retry_failed_or_successful_query (__main__.MaintenanceTests.test_one_use_object_does_not_retry_failed_or_successful_query) ... ok\ntest_package_mutation_is_rejected_before_loading_sources (__main__.MaintenanceTests.test_package_mutation_is_rejected_before_loading_sources) ... ok\ntest_pre_stop_snapshot_cannot_be_reused_after_journal_replacement (__main__.MaintenanceTests.test_pre_stop_snapshot_cannot_be_reused_after_journal_replacement) ... ok\ntest_private_command_exception_or_interrupt_never_emits_rows (__main__.MaintenanceTests.test_private_command_exception_or_interrupt_never_emits_rows) ... ok\ntest_process_incompatible_or_unknown_remains_a_release_blocker (__main__.MaintenanceTests.test_process_incompatible_or_unknown_remains_a_release_blocker) ... ok\ntest_projection_catalog_and_row_count_refuse_before_classification (__main__.MaintenanceTests.test_projection_catalog_and_row_count_refuse_before_classification) ... ok\ntest_real_v4_sql_validators_and_three_mode_transport_integrate (__main__.MaintenanceTests.test_real_v4_sql_validators_and_three_mode_transport_integrate) ... ok\ntest_runtime_execution_scope_or_launcher_change_after_query_refuses (__main__.MaintenanceTests.test_runtime_execution_scope_or_launcher_change_after_query_refuses) ... ok\ntest_scope_flags_stay_false_and_activity_blockers_still_apply (__main__.MaintenanceTests.test_scope_flags_stay_false_and_activity_blockers_still_apply) ... ok\ntest_worker_cleanup_and_post_worker_guard_failure_refuse (__main__.MaintenanceTests.test_worker_cleanup_and_post_worker_guard_failure_refuse) ... ok\n\n----------------------------------------------------------------------\nRan 18 tests in 3.363s\n\nOK\n"
+}

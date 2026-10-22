@@ -1,0 +1,38 @@
+{
+  "format": "ido-review11-host-adapter-independent-review-v1",
+  "passed": true,
+  "testsRun": 9,
+  "errors": 0,
+  "failures": 0,
+  "skipped": 0,
+  "actualV4LoaderSqlAndReportValidators": true,
+  "filesystemLeaseAndDockerResponsesSimulated": true,
+  "actualSqlExecuted": false,
+  "actualDockerCommandsExecuted": 0,
+  "serverConnected": false,
+  "productionHostAdapterComplete": false,
+  "rolloutReady": false,
+  "files": {
+    "maintenance-observation-transport.py": {
+      "bytes": 19917,
+      "sha256": "3dfcd55506a460102568f992a82d2278f48ee4c280f9b74352bd3406c8aea271"
+    },
+    "review11-database-containment.py": {
+      "bytes": 23829,
+      "sha256": "9c0aa9a00c9bda0a86602c2475ce4ad0b672c8c68165a4dac798ac04bc7745f0"
+    },
+    "test_maintenance_observation_transport.py": {
+      "bytes": 23651,
+      "sha256": "329dbe3e47c35bcf861c1473f826a6c95b8e018cdfb8915c7bca1d5c4287f91c"
+    },
+    "test_review11_database_containment.py": {
+      "bytes": 21454,
+      "sha256": "a853a170895c3e1766f748b76c812200396b64d0f5e99bed306004da6880a6cf"
+    },
+    "test_host_adapter_independent_review.py": {
+      "bytes": 8449,
+      "sha256": "404aff967f24898e3d9b344c4a1d450d07431eea265f4dfef25e2f17625e883e"
+    }
+  },
+  "results": "test_already_verified_handle_closes_recheck_and_source_interrupts (__main__.IndependentHostReviewTests.test_already_verified_handle_closes_recheck_and_source_interrupts) ... ok\ntest_checked_report_rejects_raw_field_and_boolean_count (__main__.IndependentHostReviewTests.test_checked_report_rejects_raw_field_and_boolean_count) ... ok\ntest_constructor_does_not_leak_source_callback_error_or_interrupt (__main__.IndependentHostReviewTests.test_constructor_does_not_leak_source_callback_error_or_interrupt) ... ok\ntest_different_producer_cannot_supply_owned_handle_for_another_boundary (__main__.IndependentHostReviewTests.test_different_producer_cannot_supply_owned_handle_for_another_boundary) ... ok\ntest_modified_sql_never_reaches_command_adapter (__main__.IndependentHostReviewTests.test_modified_sql_never_reaches_command_adapter) ... ok\ntest_owned_handle_producer_change_after_construction_refuses_before_sql (__main__.IndependentHostReviewTests.test_owned_handle_producer_change_after_construction_refuses_before_sql) ... ok\ntest_public_boundary_callbacks_close_interrupts_without_retry (__main__.IndependentHostReviewTests.test_public_boundary_callbacks_close_interrupts_without_retry) ... ok\ntest_readonly_release_observation_closes_interrupt_and_does_not_remove (__main__.IndependentHostReviewTests.test_readonly_release_observation_closes_interrupt_and_does_not_remove) ... ok\ntest_source_dictionary_cannot_be_rebased_in_place (__main__.IndependentHostReviewTests.test_source_dictionary_cannot_be_rebased_in_place) ... ok\n\n----------------------------------------------------------------------\nRan 9 tests in 0.393s\n\nOK\n"
+}
