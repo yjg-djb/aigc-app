@@ -1,0 +1,30 @@
+{
+  "status": "passed",
+  "testsRun": 11,
+  "failures": 0,
+  "errors": 0,
+  "scope": "local-synthetic-original-binding-and-collect",
+  "serverOperations": 0,
+  "databaseWrites": 0,
+  "realSqlQueries": 0,
+  "helper": {
+    "bytes": 4711,
+    "sha256": "5c59d858299556d4ee15a83a38e6a8ca927fe9a786224d6fae3ab68648ff347a"
+  },
+  "tests": {
+    "bytes": 13564,
+    "sha256": "32f7e17b5e34a9f5bd13ef1990d52e79b698eb893f8a1d01f933afe52e051d5e"
+  },
+  "originalBinding": {
+    "bytes": 31130,
+    "sha256": "6bb6227d69756c954fe5560759830562763b646893bce667b5ae87dfa2ed5de5"
+  },
+  "originalFixtures": {
+    "bytes": 29613,
+    "sha256": "59906d4d3cdda245bcbe8d76fb3ed2c2e9160eb9f044e573fa1d7d3e95aec5d2"
+  },
+  "originalMetadataComparator": {
+    "bytes": 3671,
+    "sha256": "da70d44ff564f4c34367df696bc14919b825943f847958b162a056a5390d4b93"
+  }
+}

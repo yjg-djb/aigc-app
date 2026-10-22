@@ -1,0 +1,72 @@
+{
+  "status": "passed",
+  "testsRun": 15,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "observer": {
+    "bytes": 4814,
+    "sha256": "86197ce553a1849102ab82d4e4fb975eb51ea9f831d7acf7f3c332fc6c788e56"
+  },
+  "summary": {
+    "bytes": 13200,
+    "sha256": "4f621e78198afe59764bfb307e4efcac8286c9448b96ecbe0f916b21d9ba891b"
+  },
+  "sealedV3": {
+    "bytes": 370389,
+    "sha256": "f828a769f538835aa08c5e99f4cbfd3fe08a85591bec06c40e885ce278c35fb7"
+  },
+  "diagnostic": {
+    "bytes": 14004,
+    "sha256": "cbeb5ea3790767325284622a1d83741ecd07a0f52bb9fd0eeaa57bad9d7b7a2c"
+  },
+  "binding": {
+    "bytes": 4711,
+    "sha256": "5c59d858299556d4ee15a83a38e6a8ca927fe9a786224d6fae3ab68648ff347a"
+  },
+  "orderOnlyCases": 9,
+  "realMetadataDriftCases": 12,
+  "invalidMountCases": 4,
+  "postClassificationFileDriftCases": 2,
+  "exporter": {
+    "bytes": 6542,
+    "sha256": "fdae7c554211a89137f41483fd8c82a4a17582ecd6c6de26a59600f5831b704c"
+  },
+  "assembledDiagnostic": {
+    "bytes": 28901,
+    "sha256": "d5d1d9bb316ee0eca963f2d5700e35f89fd550ae4a85b9e1a6a2a9d23c18a7a2"
+  },
+  "embeddedHelperLoadedAndValidated": true,
+  "worker": {
+    "bytes": 13569,
+    "sha256": "70ce74372b92c8dbc0ec92ea33e4db28e330fc2eab8ce92a42ee112126e2003e"
+  },
+  "sameSnapshotSingleSyntheticQuery": true,
+  "authoritativeClassificationUnchangedOnSuccess": true,
+  "bindingHashVersionedSeparately": true,
+  "originalRejectsOrderOnlyCasesNewWrapperAccepts": true,
+  "postBindingFailureSuppressesSummary": true,
+  "workerFailureCleanupPreserved": true,
+  "mismatchSuppressesSummary": true,
+  "pendingSummaryNotReusedAfterEarlyRefusal": true,
+  "realPinnedPythonProjectorAndSchemas": true,
+  "fakeHostAndWorkerIO": true,
+  "rawSyntheticSentinelAbsent": true,
+  "runner": {
+    "bytes": 28964,
+    "sha256": "c41840b06ef474f6f93be8ff2beb31ba6bc896d2b05bb5b676b09b72a0461493"
+  },
+  "localPythonImage": "sha256:6ab976fc578362a3ef82eb2001dfc734687986f9ba58c180b35860b01cfa2b7c",
+  "serverAccessed": false,
+  "databaseAccessed": false,
+  "productionRowsRead": false,
+  "imagePulls": 0,
+  "network": "none",
+  "rolloutReady": false,
+  "limitations": [
+    "No production host or real database queried; fake validated query envelope supplied.",
+    "Container-control I/O is fake; pinned Python worker/projector and schemas execute locally.",
+    "Empty zone tables; no Node classifier acceptance claim.",
+    "Direct observe API tested; uploaded-file paths are not accessed."
+  ]
+}

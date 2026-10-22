@@ -1,0 +1,39 @@
+{
+  "evidence": "User screenshot codex-clipboard-c8f36e5a-a173-4428-868c-a0c4fc55b57d.png",
+  "evidenceScope": "Selected visible fields transcribed from screenshot; not a downloaded server receipt",
+  "script": {
+    "filename": "creation-review11-unknown-reasons-v1.py",
+    "bytes": 21912,
+    "sha256": "86b0b02b58fcfcde10c86d24874f3ba6700ec9a11fd6e7fad565fc0a3b3e8ca5"
+  },
+  "collectorStatus": "creation-review11-database-observation-refused",
+  "collectorCode": "REVIEW11_DATABASE_PROCESS_BINDING_CHANGED",
+  "classificationReturned": true,
+  "classifierEntered": true,
+  "completedModes": ["extract-zones", "node", "scan"],
+  "createCommandsSucceeded": 3,
+  "removeCommandsSucceeded": 3,
+  "workerStartAttempts": 3,
+  "workerExitCode": 0,
+  "workerElapsedMs": 3181,
+  "workerStdoutBytes": 1545,
+  "packetBytes": 9286511,
+  "entryReturnCode": 1,
+  "lastDockerOperation": "inspect",
+  "phase": "scan",
+  "reasonStatus": "GENERATION_UNKNOWN_REASONS_UNAVAILABLE",
+  "originalObservationCompleted": false,
+  "postClassificationBindingsRechecked": false,
+  "originalClassificationUnchanged": true,
+  "automaticRetry": false,
+  "databaseWrites": 0,
+  "servicesChanged": false,
+  "rawDatabaseRowsEmitted": false,
+  "rolloutReady": false,
+  "limitations": [
+    "The final template/state or database binding comparison refused; this screenshot does not reveal the changed field.",
+    "It does not establish a database restart or a configuration change.",
+    "Mount ordering false positives are independently reproduced locally, not proven as this run's cause.",
+    "The 21 generation records' specific projection reasons remain unobserved."
+  ]
+}
