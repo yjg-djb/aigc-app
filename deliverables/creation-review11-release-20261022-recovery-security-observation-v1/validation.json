@@ -1,0 +1,28 @@
+{
+  "format": "ido-review11-readonly-recovery-security-command-v1",
+  "status": "syntax-verified-not-server-executed",
+  "files": {
+    "observe-takeover-failure.py": {
+      "bytes": 9437,
+      "sha256": "c0aa56f73603c8831e2d582cc7ea45f77980f51163e4648cca6892eaed94564e"
+    },
+    "04-restore-and-php-check.txt": {
+      "bytes": 9531,
+      "sha256": "f06f4089536b84151c97de7e7293eab5c08eeb722b4aa8703d1a8a4317d00473"
+    },
+    ".gitattributes": {
+      "bytes": 8,
+      "sha256": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da"
+    },
+    "README.md": {
+      "bytes": 2191,
+      "sha256": "0d07fdca2b1147c8d090268b2a798acec2729284e0b2f02333175ffb065ce4b5"
+    }
+  },
+  "serverConnected": false,
+  "servicesChanged": false,
+  "businessDatabaseAccessed": false,
+  "vulnerabilityApplicabilityConfirmed": false,
+  "vulnerabilityRemediated": false,
+  "failedReleaseRecovered": false
+}
