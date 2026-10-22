@@ -1,0 +1,65 @@
+{
+  "format": "ido-review11-previous-recovery-final-validation-v1",
+  "sourceCommit": "f5590292c6655df0752355d16c4daa7fbea06bb6",
+  "exactCommittedSources": true,
+  "reproducibleArchive": true,
+  "sealedPayloadVerified": true,
+  "pythonAndBashSyntaxPassed": true,
+  "sourceValidationReports": {
+    "ops/creation-review11-recovery-20261022/previous-recovery-validation.json": {
+      "bytes": 2489,
+      "sha256": "33b6f1d7f1cc5b343a77ebee22856bae0c4f4d0890b11c3345765c6a03104f33"
+    },
+    "ops/creation-review11-recovery-20261022/recovery-delivery-validation.json": {
+      "bytes": 1369,
+      "sha256": "a5556571f5e4a7be471b7e62f70ae726733a7dcae6bcab2edf82b248bf6cd239"
+    },
+    "ops/creation-review11-recovery-20261022/integration-tests/recovery-wiring-validation.json": {
+      "bytes": 9314,
+      "sha256": "d3e47b4aa4a36580f6758e47c32ddf939cf07387823eac6f968f764d580cc7e3"
+    },
+    "ops/creation-review11-recovery-20261022/launcher-path-fix/launcher-path-fix-validation.json": {
+      "bytes": 5589,
+      "sha256": "56989ed93c44abd12f30d9ca90c010b5ae60a6995e0b48b6a9af7e9083dbf484"
+    },
+    "ops/creation-review11-recovery-20261022/php-observation/validation.json": {
+      "bytes": 644,
+      "sha256": "20d034981fad7718333f7895846a2035cb9273764d77539f18cd1010d2128501"
+    }
+  },
+  "files": {
+    ".gitattributes": {
+      "bytes": 8,
+      "sha256": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da"
+    },
+    "00-先看这里.md": {
+      "bytes": 1471,
+      "sha256": "24168b655430b0a92e7f66782bbbec17cb5e9bc02912705aca07639e29b60648"
+    },
+    "05-recover-previous.txt": {
+      "bytes": 2252,
+      "sha256": "439c0cba32a7c4da9f4cd436656033d6a9f3f01d94c9934d3b51fc427bc246cd"
+    },
+    "06-recovery-status.txt": {
+      "bytes": 1626,
+      "sha256": "031692c6bd06fdf53478ddbe223d4c8e7dcac76ce20c0af88a1dce0590510ebf"
+    },
+    "07-container-php-check.txt": {
+      "bytes": 9675,
+      "sha256": "63b0d5b4ea537d3c7403b2caec95cb1725e86d2d5eddd74dc19faa260a2bdf08"
+    },
+    "creation-review11-previous-recovery-v1.json.gz": {
+      "bytes": 36800,
+      "sha256": "49a26dcd1df64174046e7ff29efa7a0656632302774686eeaafa8448b53b88d0"
+    },
+    "manifest.json": {
+      "bytes": 1899,
+      "sha256": "02679bac507a08cbe9d780afa46856fd94b92dffdec3a0ae283332609213dc5e"
+    }
+  },
+  "serverExecuted": false,
+  "failedReleaseRecovered": false,
+  "vulnerabilityRemediated": false,
+  "rolloutReady": false,
+  "preexistingChangesPreserved": 31
+}

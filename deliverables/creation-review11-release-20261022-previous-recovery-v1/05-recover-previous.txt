@@ -1,0 +1,33 @@
+sudo -n /usr/bin/python3 -I -B - <<'IDO_REVIEW11_RECOVER_PREVIOUS'
+import json,sys
+def execute():
+    import base64,gzip,hashlib,io,json,os,stat
+    def need(ok):
+        if ok is not True:raise SystemExit('RECOVERY_UPLOAD_REFUSED')
+    def sig(m):return (m.st_dev,m.st_ino,m.st_mode,m.st_uid,m.st_gid,m.st_nlink,m.st_size,m.st_mtime_ns,m.st_ctime_ns)
+    def read(path,pin,root=False):
+        fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK|os.O_CLOEXEC)
+        with os.fdopen(fd,'rb') as stream:
+            m=os.fstat(stream.fileno())
+            need(stat.S_ISREG(m.st_mode) and m.st_nlink==1 and m.st_size==pin['bytes'])
+            if root:need(m.st_uid==m.st_gid==0 and stat.S_IMODE(m.st_mode)==0o400)
+            raw=stream.read(pin['bytes']+1)
+            need(sig(m)==sig(os.fstat(stream.fileno())) and sig(m)==sig(os.stat(path,follow_symlinks=False)))
+        need(len(raw)==pin['bytes'] and hashlib.sha256(raw).hexdigest()==pin['sha256'])
+        return raw
+    packed=read('/home/ecs-user/creation-review11-previous-recovery-v1.json.gz',{'bytes': 36800, 'sha256': '49a26dcd1df64174046e7ff29efa7a0656632302774686eeaafa8448b53b88d0'})
+    with gzip.GzipFile(fileobj=io.BytesIO(packed)) as f:raw=f.read(98811)
+    need(len(raw)==98810)
+    p=json.loads(raw);need(type(p) is dict and set(p)=={'format','run.py','launcher.py'} and p['format']=='ido-review11-previous-recovery-upload-v1')
+    parts={n:base64.b64decode(p[n],validate=True) for n in ('run.py','launcher.py')}
+    need(len(parts['run.py'])==63984 and hashlib.sha256(parts['run.py']).hexdigest()=='7989336ff4f81b97c6413479cbc51e692380b771d336a14e4f7ce6bdfff91d9f')
+    need(len(parts['launcher.py'])==10062 and hashlib.sha256(parts['launcher.py']).hexdigest()=='04ff884fbc9616b8efa924c00db3d3052e27be9f3818cd191e0a02f794048c20')
+    ns={'__name__':'verified_previous_recovery_launcher'}
+    exec(compile(parts['launcher.py'],'verified-previous-recovery-launcher','exec'),ns)
+    print(json.dumps(ns['start'](parts['run.py'],parts['launcher.py']),sort_keys=True))
+try:
+    execute()
+except BaseException:
+    print(json.dumps({'status':'previous-recovery-command-refused','automaticRetry':False,'rolloutReady':False}))
+    raise SystemExit(1)
+IDO_REVIEW11_RECOVER_PREVIOUS
