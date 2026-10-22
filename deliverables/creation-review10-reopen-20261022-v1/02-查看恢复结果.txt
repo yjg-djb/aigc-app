@@ -1,0 +1,10 @@
+# 查看恢复结果（可以重复执行）
+sudo -n /usr/bin/python3 -I -B - <<'IDO_REOPEN_STATUS'
+import subprocess
+from pathlib import Path
+folders=sorted(Path('/var/lib/ido-ai-deployment-34bcd68236c945dcaa6c181b1d505867').glob('creation-review10-reopen-*'))
+if not folders:raise SystemExit('没有找到恢复记录：恢复命令还没有执行')
+folder=folders[-1];unit=(folder/'unit').read_text()
+print(subprocess.run(['/usr/bin/systemctl','show',unit+'.service','--no-pager','--property=ActiveState,SubState,Result,ExecMainStatus'],capture_output=True,text=True).stdout)
+print(''.join((folder/'progress.log').read_text(errors='replace').splitlines(True)[-12:]))
+IDO_REOPEN_STATUS
