@@ -1,0 +1,13 @@
+sudo -n /usr/bin/python3 -I -B - <<'IDO_REVIEW11_UNKNOWN_REASONS_V2'
+import hashlib,os,stat
+path='/home/ecs-user/creation-review11-unknown-reasons-v2.py'
+fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK|os.O_CLOEXEC)
+with os.fdopen(fd,'rb') as stream:
+    info=os.fstat(stream.fileno())
+    if not stat.S_ISREG(info.st_mode) or info.st_nlink!=1 or info.st_size!=28901:
+        raise SystemExit('UNKNOWN_REASON_UPLOAD_FILE')
+    raw=stream.read(28902)
+if hashlib.sha256(raw).hexdigest()!='d5d1d9bb316ee0eca963f2d5700e35f89fd550ae4a85b9e1a6a2a9d23c18a7a2':
+    raise SystemExit('UNKNOWN_REASON_UPLOAD_CHANGED')
+exec(compile(raw,'verified-unknown-reasons','exec'),{'__name__':'__main__'})
+IDO_REVIEW11_UNKNOWN_REASONS_V2

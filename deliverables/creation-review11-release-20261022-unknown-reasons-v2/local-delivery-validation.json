@@ -1,0 +1,21 @@
+{
+  "status": "passed",
+  "toolCommit": "ccdfaf6bd56106c25ddb7b697e2a5cdab33156ff",
+  "script": {
+    "bytes": 28901,
+    "sha256": "d5d1d9bb316ee0eca963f2d5700e35f89fd550ae4a85b9e1a6a2a9d23c18a7a2"
+  },
+  "command": {
+    "bytes": 725,
+    "sha256": "4ccc243cef88c68d9080aecfecfde3ee2d1270b00f0c8c913d152a9abb82febd"
+  },
+  "exactTestedBundleBytes": true,
+  "embeddedHelpersEqualCommittedSources": true,
+  "repeatAssemblyIdentical": true,
+  "linuxBashSyntaxPassed": true,
+  "focusedTests": 11,
+  "integrationTests": 15,
+  "serverAccessed": false,
+  "databaseAccessed": false,
+  "rolloutReady": false
+}
