@@ -1,0 +1,33 @@
+sudo -n /usr/bin/python3 -I -B - <<'IDO_REVIEW11_PREFLIGHT'
+import json,sys
+def execute():
+    import base64,gzip,hashlib,io,json,os,stat
+    def need(ok):
+        if ok is not True: raise SystemExit('REVIEW11_UPLOAD_REFUSED')
+    def sig(m):return (m.st_dev,m.st_ino,m.st_mode,m.st_uid,m.st_gid,m.st_nlink,m.st_size,m.st_mtime_ns,m.st_ctime_ns)
+    def read(path,pin,root=False):
+        fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK|os.O_CLOEXEC)
+        with os.fdopen(fd,'rb') as f:
+            m=os.fstat(f.fileno())
+            need(stat.S_ISREG(m.st_mode) and m.st_nlink==1 and m.st_size==pin['bytes'])
+            if root:need(m.st_uid==m.st_gid==0 and stat.S_IMODE(m.st_mode)==0o400)
+            raw=f.read(pin['bytes']+1)
+            need(sig(m)==sig(os.fstat(f.fileno())) and sig(m)==sig(os.stat(path,follow_symlinks=False)))
+        need(len(raw)==pin['bytes'] and hashlib.sha256(raw).hexdigest()==pin['sha256'])
+        return raw
+    packed=read('/home/ecs-user/creation-review11-live-controller-v1.json.gz',{'bytes': 551519, 'sha256': 'c2ecc6bf17f406894a5a77baf5244d1fee671f6aad5df6309649554acb4c15b4'})
+    with gzip.GzipFile(fileobj=io.BytesIO(packed)) as f:raw=f.read(1412049)
+    need(len(raw)==1412048)
+    p=json.loads(raw);need(type(p) is dict and set(p)=={'format','run.py','launcher.py'} and p['format']=='ido-review11-upload-v1')
+    parts={name:base64.b64decode(p[name],validate=True) for name in ('run.py','launcher.py')}
+    need(len(parts['run.py'])==1047342 and hashlib.sha256(parts['run.py']).hexdigest()=='9d9a38c7350fc28ee378454b2e2a648f7b38bb5b89fa9898405680a287ce24ec')
+    need(len(parts['launcher.py'])==11646 and hashlib.sha256(parts['launcher.py']).hexdigest()=='051a673477c786100c7b0f7efcec77ba9e0e192dbc89213fed1b80fc74258477')
+    ns={'__name__':'verified_review11_launcher'}
+    exec(compile(parts['launcher.py'],'verified-launcher','exec'),ns)
+    print(json.dumps(ns['start']('preflight',parts['run.py'],parts['launcher.py']),sort_keys=True))
+try:
+    execute()
+except BaseException:
+    print(json.dumps({'status':'controller-launch-command-refused','code':'REVIEW11_LAUNCH_COMMAND_FAILED','automaticRetry':False,'rolloutReady':False}))
+    raise SystemExit(1)
+IDO_REVIEW11_PREFLIGHT
