@@ -1,6 +1,6 @@
 # 下一个 iOS / 安卓安装包：真机测试包（已封存，待批准）
 
-状态：源码已封存、离线检查通过；**尚未获得构建批准，未上传、未构建**。每个平台需要用户单独批准；每个平台只允许一个云构建任务，失败不自动重试。版本号由 EAS 远端自增（预计 iOS build 25、安卓 versionCode 17）。
+状态：用户 2026-10-26 批准两端各构建一次（“我批准本次 iOS 和 Android 两个平台的测试安装包构建…严格使用…8a902b31e”）；两端均已完成，见文末。每个平台需要用户单独批准；每个平台只允许一个云构建任务，失败不自动重试。版本号由 EAS 远端自增（预计 iOS build 25、安卓 versionCode 17）。
 
 ## 封存输入
 - 源码提交 8a902b31edc4bd085aac62bdea29a1f51c3189a2，859 个文件，13527467 字节；input.zip sha256 5884ffb2d4111c6e4a702bc68766db43dec7eb910eb1c60e3d65c38c15298d43（Git blob 已复核）。
@@ -27,3 +27,11 @@ node scripts/eas-dual-mobile-build-20261026-v1.cjs --execute ios
 node scripts/eas-dual-mobile-build-20261026-v1.cjs --execute android
 ```
 由 Claude 在获得对应平台的明确批准后执行；单次构建守卫拒绝同一平台的第二个任务或重试。
+
+## 构建结果（2026-10-26）
+| 平台 | EAS 构建 ID | 版本 | 结果 | 产物 |
+| --- | --- | --- | --- | --- |
+| iOS | baee2e72-b0ee-47ef-a822-3faa94163189 | buildNumber 25 | FINISHED | https://expo.dev/artifacts/eas/J0SKpw0nbgsMUiIzThJcRQLt-aX-LashlVnc6-rvJQ0.ipa |
+| 安卓 | 21b0e17e-fc3a-40d9-b75d-311324c30ede | versionCode 17 | FINISHED | https://expo.dev/artifacts/eas/LAp0emb2FglUEJgpXVN-w1zgkCoJP0lbobg2PSkErmo.apk |
+
+每个平台一个云任务。iOS 第一次本地启动因启动环境 PATH 只含系统目录（缺 node）在读取配置时失败，未到达云端请求、无尝试记录、未消耗额度；向用户报告并获批准后，以与 10-18 相同的环境启动一次成功。“Failed to upload fingerprint … EAS_CANDIDATE_UPLOAD_TYPE_DENIED”为上传保护按设计拒绝可选指纹附件。尚未真机验收；测试清单见 真机测试清单-iOS25-安卓17.md。
