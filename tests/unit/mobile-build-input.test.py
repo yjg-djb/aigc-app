@@ -211,7 +211,7 @@ class BuildInputTest(unittest.TestCase):
 
     def test_alipay_candidate_is_exact_ios_internal_profile_only(self):
         _, files = KIT.verify_bytes(self.data, self.result["sha256"])
-        candidate = {"id": "alipay-ios-internal-20261014-v1", "status": "accepted-internal-candidate-only",
+        candidate = {"id": "alipay-ios-internal-20261026-v1", "status": "accepted-internal-candidate-only",
                      "productionEligible": False, "bundleId": "com.fcztcx.mobile", "platform": "ios",
                      "environment": "staging", "profile": "internal-release", "distribution": "internal"}
         eas = json.loads(files["eas.json"][0])
@@ -240,7 +240,7 @@ class BuildInputTest(unittest.TestCase):
 
     def test_alipay_android_candidate_is_exact_android_internal_profile_only(self):
         _, files = KIT.verify_bytes(self.data, self.result["sha256"])
-        candidate = {"id": "alipay-android-internal-20261015-v1", "status": "accepted-internal-candidate-only",
+        candidate = {"id": "alipay-android-internal-20261026-v1", "status": "accepted-internal-candidate-only",
                      "productionEligible": False, "applicationId": "com.fcztcx.mobile", "platform": "android",
                      "environment": "staging", "profile": "internal-video-android", "distribution": "internal"}
         eas = json.loads(files["eas.json"][0])
@@ -260,7 +260,7 @@ class BuildInputTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Android internal profile"):
             KIT.validate_project(input_files())
         env["EAS_BUILD_PLATFORM"] = "android"
-        env["IDO_ALIPAY_MAIN_CANDIDATE"] = "alipay-ios-internal-20261014-v1"  # Never both candidates in one build.
+        env["IDO_ALIPAY_MAIN_CANDIDATE"] = "alipay-ios-internal-20261026-v1"  # Never both candidates in one build.
         with self.assertRaisesRegex(ValueError, "internal candidate profile|Android internal profile"):
             KIT.validate_project(input_files())
         del env["IDO_ALIPAY_MAIN_CANDIDATE"]

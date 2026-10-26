@@ -4,5 +4,5 @@ import candidate from "../../../../config/video-main-candidate.json";
  * a device clock is not a release gate and does not disable a video halfway through playback. */
 export function videoRuntimeAllowed(platform: string, apiBaseUrl: string | null): boolean {
   return (platform === "ios" || platform === "android") && apiBaseUrl === candidate.apiBaseUrl
-    && candidate.id === "feed-video-internal-20261015-v1" && candidate.productionEligible === false;
+    && candidate.id === "feed-video-internal-20261026-v1" && candidate.productionEligible === false;
 }

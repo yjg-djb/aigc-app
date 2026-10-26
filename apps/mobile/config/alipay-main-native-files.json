@@ -1,12 +1,12 @@
 {
-  "candidateId": "alipay-ios-internal-20261014-v1",
+  "candidateId": "alipay-ios-internal-20261026-v1",
   "hashFormat": "sha256-utf8-lf",
   "files": {
     "expo-module.config.json": "ff032c6ff0e57e285f88528530e6f0a7396512e05f1fe1e6a319d7e6fa3c0a84",
     "ios-sdk-lock.json": "3d62be29fa06565b97b56a684801333a0484c2c06ac309c1678a8120410ddc32",
-    "ios/IdoAlipay.podspec": "c0cd26f3f8f010f38ffea74da3dc27f906039512c830d0d5e20a64676f72326f",
+    "ios/IdoAlipay.podspec": "457a46fbfd1e67b0ed0a96689befe879e795ca2745fae9f6a23e858d2c5f2b30",
     "ios/IdoAlipayAppDelegateSubscriber.swift": "a791f6b51100ea09af78b1cb423f6fc2a160a2431ecafc2382819bae52af23b8",
-    "ios/IdoAlipayHandoff.swift": "5c5c0ff34ce191a2143796ac4182ba661d529da9342548fd1dfe274d976a1006",
+    "ios/IdoAlipayHandoff.swift": "a5f41367805862770d272972f704c96cd68456463a921021a17947321c272a4a",
     "ios/IdoAlipayModule.swift": "c4d459aa52e965b01701924395b84fbc1e52a44d5b5e86a70cdc041c9009ce64",
     "ios/verify-sdk.mjs": "770a40daeadd86a28e73f8a44730d94428397eb101de6518a5c4b84a399b8a99",
     "package.json": "bdf4d808f7b9ca21419fc447beb9af834e0b3a66c80aaec3071ef128a4c87cc5"

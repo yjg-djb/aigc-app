@@ -1,0 +1,17 @@
+{
+  "candidateId": "feed-video-internal-20261015-v1",
+  "hashFormat": "sha256-utf8-lf",
+  "files": {
+    "App.tsx": "7bf3180d05fe5da1034674d8c4de58945fc24357e9a4264e999e92ca817f2e1e",
+    "app.config.mjs": "edb0f80a6bd445a2a81352377807c8f5cf6bd071b32463df9bf82eeaaf027033",
+    "config/video-main-candidate.cjs": "b86148630e1821a7ca0b1f6a887fbe2ade76117056718ba2c85403d109d7916a",
+    "config/video-main-candidate.json": "c6786064a5a28f540390ba04def51aa031bbaf145dbe4c417ddc476469e6dd11",
+    "eas.json": "360a7dfcf78c1d9a36e0b78aa3f7204923e92d00ff460714239e9ba6e840027b",
+    "package.json": "eed383373b0e4325d9cf2ef498319e0407126817623762822eb3de5fa5a9fc36",
+    "pnpm-lock.yaml": "9e4f4218270761842aa042ffe6ba952d336e6d42408cc9ecdce6c9b0f4fa8d80",
+    "src/platform/media/video/ExpoFeedVideo.tsx": "acce2955e1f5d7faffb4497fc63b37072c2c04a7a78d517a5a138315d434663a",
+    "src/platform/media/video/MainVideoProvider.tsx": "96f263cb63fa24ff41dae7ef265a7d732b4a04ae81012ddada2126bdf93f185f",
+    "src/platform/media/video/createFeedPlayback.ts": "fabfed336b79bade86ba8b981d0e4a86347584df718d20c01cb6c564017cd36f",
+    "src/platform/media/video/videoRuntimePolicy.ts": "2ac6206814ea322c759942a5b33be357761021198e615d8c30d88982db196dce"
+  }
+}

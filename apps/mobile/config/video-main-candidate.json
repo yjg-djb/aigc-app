@@ -1,10 +1,10 @@
 {
-  "id": "feed-video-internal-20261015-v1",
+  "id": "feed-video-internal-20261026-v1",
   "status": "accepted-internal-candidate-only",
   "capabilityId": "short-video-feed",
   "productionEligible": false,
-  "acceptedAt": "2026-10-15T03:21:08.000Z",
-  "expiresAt": "2026-10-22T03:21:08.000Z",
+  "acceptedAt": "2026-10-26T11:00:00.000Z",
+  "expiresAt": "2026-11-02T11:00:00.000Z",
   "platforms": [
     "ios",
     "android"
@@ -34,5 +34,5 @@
   "pictureInPicture": false,
   "otaEnabled": false,
   "buildAuthorized": false,
-  "adr": "docs/adr/ADR-0011-安卓支付宝与素材视频内部候选.md"
+  "adr": "docs/adr/ADR-0012-支付宝素材视频内部候选第三窗口续期.md"
 }

@@ -1,5 +1,5 @@
 {
-  "id": "alipay-android-internal-20261015-v1",
+  "id": "alipay-android-internal-20261026-v1",
   "capabilityId": "alipay-app-sdk",
   "status": "accepted-internal-candidate-only",
   "productionEligible": false,
@@ -9,8 +9,8 @@
   "distribution": "internal",
   "applicationId": "com.fcztcx.mobile",
   "loginScheme": "fcztcx",
-  "acceptedAt": "2026-10-15T03:21:08.000Z",
-  "expiresAt": "2026-10-22T03:21:08.000Z",
+  "acceptedAt": "2026-10-26T11:00:00.000Z",
+  "expiresAt": "2026-11-02T11:00:00.000Z",
   "modulePath": "modules/alipay-android",
   "sdkVersion": "15.8.42",
   "sdkArchiveSha256": "a6c301708b59a3a7cda843cf02e7b3b0b44afd96819f0a18890322e9868abf28",
@@ -21,5 +21,5 @@
     "sellerId": "2088451735216282",
     "notifyUrl": "https://staging.fcztcx.com/mobile-candidate/app-api/api/payments/provider-events/alipay"
   },
-  "adr": "docs/adr/ADR-0011-安卓支付宝与素材视频内部候选.md"
+  "adr": "docs/adr/ADR-0012-支付宝素材视频内部候选第三窗口续期.md"
 }

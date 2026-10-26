@@ -14,7 +14,7 @@ export type MainAlipayRuntimeOptions = {
   readonly client: MobileApiClient;
   readonly now?: () => number;
 };
-/** Each platform has its own exact candidate (iOS ADR-0010, Android ADR-0011); neither admits the other. */
+/** Each platform has its own exact candidate (iOS and Android, ADR-0012); neither admits the other. */
 export function isMainAlipayCandidateAvailable(options: Pick<MainAlipayRuntimeOptions, "module" | "platform" | "apiBaseUrl" | "now">) {
   if (!options.module || typeof options.module.configuration !== "function") return false;
   const now = (options.now ?? Date.now)();

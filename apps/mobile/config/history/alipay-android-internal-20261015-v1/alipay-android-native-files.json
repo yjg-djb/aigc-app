@@ -1,0 +1,12 @@
+{
+  "candidateId": "alipay-android-internal-20261015-v1",
+  "hashFormat": "sha256-utf8-lf",
+  "files": {
+    "android-sdk-lock.json": "370c2ce5986ad9ffb6ef1d60eddd042a3786c862d3490136d939e8517ce75b6d",
+    "android/build.gradle": "35475e5a746df704a83192cee22b86b1267476d1ed735f531ae96b4ea56c2929",
+    "android/src/main/AndroidManifest.xml": "343d5be1ac17cdd45d1a2f2ddc616c509290e655869125a9422a96d88aa66066",
+    "android/src/main/java/com/fcztcx/alipay/IdoAlipayModule.kt": "254be70220fb07ac2b310b5e224d404592a3c21efddcca505b86cbf08c139a9c",
+    "expo-module.config.json": "f58d51fc2337830f85591821b4a6d41f07a12804452f84062a23bf9eb57d5190",
+    "package.json": "00f9fdf20a16b10f8fcd1485dc64645e8dc1db9346ea33431805dfef832028e4"
+  }
+}

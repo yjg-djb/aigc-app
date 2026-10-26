@@ -8,7 +8,7 @@ const root = fileURLToPath(new URL("../../", import.meta.url));
 const mobile = path.join(root, "apps/mobile");
 const registry = JSON.parse(await readFile(path.join(root, "config/mobile-sdk-registry.json"), "utf8"));
 const capability = registry.capabilities.find((item: { id: string }) => item.id === "alipay-app-sdk");
-const now = Date.parse("2026-10-15T03:21:09.000Z");
+const now = Date.parse("2026-10-26T11:00:01.000Z");
 const moduleFiles = ["android-sdk-lock.json", "android/build.gradle", "android/src/main/AndroidManifest.xml",
   "android/src/main/java/com/fcztcx/alipay/IdoAlipayModule.kt", "expo-module.config.json", "package.json"];
 const kotlin = "modules/alipay-android/android/src/main/java/com/fcztcx/alipay/IdoAlipayModule.kt";
@@ -36,8 +36,8 @@ afterEach(async () => {
 describe("exact Android Alipay source admission", () => {
   it("accepts only the reviewed Android module inside its window", async () => {
     expect(await admittedAlipayAndroidInternalSource(root, mobile, capability, now)).toBe(true);
-    expect(await admittedAlipayAndroidInternalSource(root, mobile, capability, Date.parse("2026-10-22T03:21:08.000Z"))).toBe(false);
-    expect(await admittedAlipayAndroidInternalSource(root, mobile, capability, Date.parse("2026-10-15T03:21:07.000Z"))).toBe(false);
+    expect(await admittedAlipayAndroidInternalSource(root, mobile, capability, Date.parse("2026-11-02T11:00:00.000Z"))).toBe(false);
+    expect(await admittedAlipayAndroidInternalSource(root, mobile, capability, Date.parse("2026-10-26T10:59:59.000Z"))).toBe(false);
     for (const changed of [{ expiresAt: "2027-01-01T00:00:00.000Z" }, { productionEligible: true }, { id: "another" }]) {
       expect(await admittedAlipayAndroidInternalSource(root, mobile, { ...capability, androidInternalCandidateException: { ...capability.androidInternalCandidateException, ...changed } }, now)).toBe(false);
     }
@@ -76,7 +76,7 @@ describe("exact Android Alipay source admission", () => {
   it("requires the accepted ADR wording", async () => {
     const f = await fixture();
     const adr = path.join(f.folder, capability.androidInternalCandidateException.adr);
-    await writeFile(adr, (await readFile(adr, "utf8")).replace("你先开始做吧，我允许你下载支付宝安卓SDK", "未经用户同意"));
+    await writeFile(adr, (await readFile(adr, "utf8")).replace("就按照你的建议继续", "未经用户同意"));
     expect(await admittedAlipayAndroidInternalSource(f.folder, f.app, capability, now)).toBe(false);
   });
 });
