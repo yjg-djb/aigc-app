@@ -2086,7 +2086,8 @@ test("opens real public products with explicit authoritative cart-add boundaries
     onBuyNow: 'purchase => pushRouteEntry({ route: "checkout", purchase })',
   });
   assert.match(market, /onOpenProduct=\{onOpenProduct\}/);
-  assert.match(connected, /row\.products\.map\(product => <ProductCard/);
+  assert.match(connected, /row\.products\.map\(product => <MarketProductCard key=\{product\.id\}/);
+  assert.match(connected, /onOpen=\{\(\) => onOpenProduct\(product\.id\)\}/);
   assert.match(hook, /assessRuntimeReadiness\(snapshots, "public-read"\)/);
   assert.match(hook, /publicCatalog\.getProductDetail\(productId,\{ variantLimit:PAGE_SIZE,reviewLimit:PAGE_SIZE \}\)/);
   assert.match(screen, /<PublicProductCartPanel/);
