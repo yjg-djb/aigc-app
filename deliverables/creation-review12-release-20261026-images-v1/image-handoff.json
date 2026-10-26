@@ -1,0 +1,34 @@
+{
+  "sourceCommit": "4059b1bb8345e76f06e3f48da76cbe2968fc1dac",
+  "archive": "creation-review12-images-20261026-v1.tar.gz",
+  "archiveSha256": "fcd484872ec79893b4bad60f22022e77cc17f052b744972e60c9d93a1f8b1138",
+  "archiveBytes": 97946,
+  "inputsSha256": "f9d1e0c7eb33deeb6176fcee5db97ec88e099499c5fbd22eca51b91887b6506e",
+  "unit": "ido-creation-review12-images-4059b1bb8345",
+  "receipt": "/var/tmp/ido-creation-review12-images-4059b1bb8345/receipt.json",
+  "api": {
+    "parentImage": "sha256:f75c1fc8c360a8661b52e093ef82c4edba600a71affecf2d532dab037d2a2f37",
+    "changed": [
+      "server/context/design-styles.ts",
+      "server/context/design-zones.ts"
+    ],
+    "added": [],
+    "sourceManifestSha256": "5d6651f6987e54447ce9b4f3cfb669e5f2ec0e89f328fbd999e7fefa005a7222"
+  },
+  "agent": {
+    "parentImage": "sha256:efc51913a7ef432cbbd7a867d324188237f67cbdd72c58b740b0a08384e67d49",
+    "files": [
+      "app/agents/design_quality_review.py",
+      "app/agents/image.py",
+      "app/agents/image_composition.py",
+      "app/agents/visual_review.py",
+      "app/composition/render.py",
+      "app/composition/zones.py",
+      "app/schemas/composition.py"
+    ]
+  },
+  "serverExecuted": false,
+  "servicesChanged": false,
+  "databaseWrites": 0,
+  "mobileBuilds": 0
+}
