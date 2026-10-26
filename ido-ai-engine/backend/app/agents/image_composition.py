@@ -44,7 +44,7 @@ from app.composition.finish import (
     square_crop,
     standard_label,
 )
-from app.composition.render import validate_artwork_colors
+from app.composition.render import artwork_palette, snap_to_palette
 from app.models.types import ModelCapability, ModelRequest, ModelResponse
 from app.schemas.composition import CompositionInput, CompositionReceipt
 from app.schemas.image_generation import ImageAgentInput, ImageAsset
@@ -293,7 +293,10 @@ def _place_artwork(
         logger.warning("composition artwork_as_panel task=%s", context.task_id)
         art = as_panel(raw)
     else:
-        validate_artwork_colors(art, zone, composition.process)
+        ground = (255, 255, 255) if composition.artwork.background == "white" else (0, 0, 0)
+        palette = artwork_palette(art, zone, composition.process, ground=ground)
+        if palette is not None:  # Limited inks: the keyed rim's blends become clean ink edges.
+            art = snap_to_palette(art, palette, ground)
         if composition.artwork.ink is not None:
             art = recolor(art, composition.artwork.ink)
     result = compose_artwork(

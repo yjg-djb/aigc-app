@@ -291,15 +291,62 @@ def _thread(art: Image.Image, light: Image.Image, colors: int) -> Image.Image:
 # A small channel tolerance absorbs export rounding, without discarding small coloured details.
 # Every nontransparent colour counts, even a tiny or translucent detail.
 COLOR_CHANNEL_TOLERANCE = 12
+# Keyed artwork only: a pixel within this of the plain ground is a keying remnant, and one lying on
+# the line between two inks, or an ink and the ground, is that edge's anti-aliasing (2026-10-26: a
+# clean one-colour drawing was refused for foil because its keyed rim counted as a second colour).
+GROUND_TOLERANCE = 40
+BLEND_TOLERANCE = 18
+# Resampling and sharpening overshoot an edge past its ink (a 30-grey stroke rims at 6-17).
+BLEND_OVERSHOOT = 0.25
 
 
-def validate_artwork_colors(artwork: Image.Image, zone: AreaZone, process: str) -> int | None:
-    """Check the source before resizing, warping or any optional recolouring; never reduce it."""
+def _blend(rgb: tuple[int, int, int], a: tuple[int, int, int], b: tuple[int, int, int]) -> bool:
+    delta = [a[i] - b[i] for i in range(3)]
+    norm = sum(value * value for value in delta)
+    if norm == 0:
+        return False
+    t = sum((rgb[i] - b[i]) * delta[i] for i in range(3)) / norm
+    return -BLEND_OVERSHOOT <= t <= 1 + BLEND_OVERSHOOT and all(
+        abs(rgb[i] - (b[i] + t * delta[i])) <= BLEND_TOLERANCE for i in range(3)
+    )
+
+
+def artwork_palette(
+    artwork: Image.Image,
+    zone: AreaZone,
+    process: str,
+    *,
+    ground: tuple[int, int, int] | None = None,
+) -> list[tuple[int, int, int]] | None:
+    """The limited process's inks, most-covering first. `ground` (keyed artwork only) lets the keyed
+    rim's remnants and blends go uncounted; any colour they cannot explain still counts."""
     if process not in SINGLE_COLOR_PROCESSES and process != "丝网印刷":
         return None
     limit = 1 if process in SINGLE_COLOR_PROCESSES else zone.max_colors
     art = artwork.convert("RGBA")
     palette: list[tuple[int, int, int]] = []
+
+    def edge(rgb: tuple[int, int, int]) -> bool:
+        if ground is None:
+            return False
+        # Ground colour inside the motif (a ring's centre) is negative space, not an ink.
+        if max(abs(a - b) for a, b in zip(rgb, ground, strict=True)) <= GROUND_TOLERANCE:
+            return True
+        if not palette:
+            return False
+        ends = [*palette, ground]
+        if any(
+            _blend(rgb, ends[i], ends[j]) for i in range(len(ends)) for j in range(i + 1, len(ends))
+        ):
+            return True
+        # Where two inks meet the ground, a rim pixel mixes all three.
+        mixes = [
+            tuple(round(a + (b - a) * k / 4) for a, b in zip(palette[i], palette[j], strict=True))
+            for i in range(len(palette))
+            for j in range(i + 1, len(palette))
+            for k in (1, 2, 3)
+        ]
+        return any(_blend(rgb, mix, ground) for mix in mixes)  # type: ignore[arg-type]
 
     def include(rgba: object) -> None:
         if (
@@ -314,7 +361,7 @@ def validate_artwork_colors(artwork: Image.Image, zone: AreaZone, process: str) 
         if any(
             max(abs(a - b) for a, b in zip(rgb, ink, strict=True)) <= COLOR_CHANNEL_TOLERANCE
             for ink in palette
-        ):
+        ) or edge(rgb):
             return
         palette.append(rgb)
         if len(palette) > limit:
@@ -339,7 +386,45 @@ def validate_artwork_colors(artwork: Image.Image, zone: AreaZone, process: str) 
             include(rgba)
     if not palette:
         raise CompositionError("ARTWORK_EMPTY")
-    return len(palette)
+    return palette
+
+
+def validate_artwork_colors(
+    artwork: Image.Image,
+    zone: AreaZone,
+    process: str,
+    *,
+    ground: tuple[int, int, int] | None = None,
+) -> int | None:
+    """Check the source before resizing, warping or any optional recolouring; never reduce it."""
+    palette = artwork_palette(artwork, zone, process, ground=ground)
+    return None if palette is None else len(palette)
+
+
+def snap_to_palette(
+    artwork: Image.Image,
+    palette: list[tuple[int, int, int]],
+    ground: tuple[int, int, int] | None = None,
+) -> Image.Image:
+    """Every visible pixel takes its nearest validated ink (alpha kept): the keyed rim's blends
+    become clean ink edges, as a separation for foil, engraving or screens needs. With `ground`,
+    pixels nearest the ground become transparent negative space (never filled with ink)."""
+    art = artwork.convert("RGBA")
+    choices = [*palette, *([ground] if ground is not None else [])]
+    inks = Image.new("P", (1, 1))
+    flat = [channel for ink in choices for channel in ink]
+    inks.putpalette(flat + flat[:3] * (256 - len(choices)))
+    indexed = art.convert("RGB").quantize(palette=inks, dither=Image.Dither.NONE)
+    snapped = indexed.convert("RGB")
+    alpha = art.getchannel("A")
+    if ground is not None:
+        space = len(palette)
+        # The ink index of each pixel (a "P" image's point() would remap the palette instead).
+        indices = Image.frombytes("L", indexed.size, indexed.tobytes())
+        keep = indices.point(lambda value: 0 if value == space else 255)
+        alpha = ImageChops.multiply(alpha, keep)
+    snapped.putalpha(alpha)
+    return snapped
 
 
 def _surface_ink(art: Image.Image, light: Image.Image) -> Image.Image:

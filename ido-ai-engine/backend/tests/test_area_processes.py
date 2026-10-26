@@ -269,3 +269,85 @@ def test_high_noise_artwork_refuses_without_an_unbounded_palette() -> None:
     assert art.getcolors(4096) is None
     with pytest.raises(CompositionError, match="ARTWORK_TOO_MANY_COLORS"):
         validate_artwork_colors(art, zone_for("丝网印刷"), "丝网印刷")
+
+
+def _keyed_drawing(colors: tuple[tuple[int, int, int], ...], *, jpeg: bool = False) -> Image.Image:
+    """A model-like motif on white: drawn at 4x and downsampled, so every edge is anti-aliased."""
+    from io import BytesIO
+
+    big = Image.new("RGB", (1600, 1600), "white")
+    draw = ImageDraw.Draw(big)
+    draw.ellipse((160, 160, 1440, 1440), outline=colors[0], width=120)
+    draw.polygon([(800, 400), (1200, 1150), (400, 1150)], fill=colors[-1])
+    raw = big.resize((400, 400), Image.LANCZOS)
+    if jpeg:
+        out = BytesIO()
+        raw.save(out, "JPEG", quality=92)
+        raw = Image.open(BytesIO(out.getvalue())).convert("RGB")
+    return raw
+
+
+def _place(process: str, raw: Image.Image, **artwork_extra: object):
+    from uuid import uuid4
+
+    from app.agents.context import AgentContext
+    from app.agents.image_composition import _place_artwork
+    from app.schemas.composition import CompositionInput
+
+    photo = tee_photo()
+    zone = zone_for(process, max_colors=2)
+    spec = CompositionInput.model_validate(
+        composition(
+            photo,
+            process=process,
+            zone=zone.model_dump(),
+            artwork={"prompt": "motif", "background": "white", **artwork_extra},
+        )
+    )
+    context = AgentContext(
+        task_id=uuid4(), project_id=uuid4(), user_id=uuid4(), category="image", input={}
+    )
+    return _place_artwork(context, raw, photo, zone, spec)
+
+
+@pytest.mark.parametrize("process", ["烫金", "激光雕刻图案", "丝网印刷"])
+@pytest.mark.parametrize("jpeg", [False, True])
+def test_keyed_one_colour_drawing_with_antialiased_edges_is_placed(
+    process: str, jpeg: bool
+) -> None:
+    # 2026-10-26: the keyed rim of a clean one-colour drawing counted as a second colour, so every
+    # foil and engraving refused. The rim's blends now become clean ink edges.
+    result, motif = _place(process, _keyed_drawing(((30, 30, 30),), jpeg=jpeg))
+    assert motif is not None
+    if process in ("烫金", "激光雕刻图案"):
+        assert result.production.get("ink_colors", 1) == 1
+
+
+@pytest.mark.parametrize("process", ["烫金", "激光雕刻图案"])
+def test_keyed_two_colour_drawing_is_still_refused_for_one_colour_processes(process: str) -> None:
+    with pytest.raises(CompositionError, match="ARTWORK_REQUIRES_SINGLE_COLOR"):
+        _place(process, _keyed_drawing(((20, 40, 190), (190, 30, 30))))
+
+
+def test_screen_print_keeps_two_keyed_inks_and_refuses_a_third() -> None:
+    result, _ = _place("丝网印刷", _keyed_drawing(((20, 40, 190), (190, 30, 30))))
+    assert result.production["ink_colors"] == 2
+    raw = _keyed_drawing(((20, 40, 190), (190, 30, 30)))
+    ImageDraw.Draw(raw).rectangle((180, 180, 220, 220), fill=(30, 160, 40))
+    with pytest.raises(CompositionError, match="ARTWORK_TOO_MANY_COLORS"):
+        _place("丝网印刷", raw)
+
+
+def test_keyed_negative_space_stays_open_and_is_never_filled_with_ink() -> None:
+    # The ring's white centre is the ground colour: it must stay empty after snapping, not foil.
+    result, motif = _place("烫金", _keyed_drawing(((30, 30, 30),)))
+    assert motif is not None
+    import base64
+    from io import BytesIO
+
+    art = Image.open(BytesIO(base64.b64decode(motif))).convert("RGBA")
+    w, h = art.size
+    assert (
+        art.getpixel((round(w * 0.25), round(h * 0.3)))[3] == 0
+    )  # Inside the ring, beside the triangle.
+    assert art.getpixel((w // 2, round(h * 0.6)))[3] == 255  # Inside the solid triangle.
