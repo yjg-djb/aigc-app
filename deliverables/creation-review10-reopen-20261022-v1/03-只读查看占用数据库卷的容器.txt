@@ -1,0 +1,20 @@
+# 只读查看：哪些容器占用了数据库卷、第 11 轮/恢复任务的状态。不启动、不停止、不删除任何东西；不显示环境变量或密钥。
+sudo -n /usr/bin/python3 -I -B - <<'IDO_VOLUME_HOLDERS'
+import json,subprocess
+from pathlib import Path
+ID='34bcd68236c945dcaa6c181b1d505867'
+D=['/usr/bin/docker','--host','unix:///var/run/docker.sock']
+def out(args):
+    r=subprocess.run(args,capture_output=True,text=True,timeout=30);return r.stdout.strip()
+fmt='{{.ID}} | {{.Names}} | {{.Image}} | {{.Status}} | {{.CreatedAt}} | {{.Labels}}'
+for v in ['ido-mobile-candidate-v1-'+ID+'-app-db','ido-mobile-candidate-v1-'+ID+'-identity-db']:
+    print('== 卷',v.rsplit('-',2)[-2]+'-'+v.rsplit('-',1)[-1]);print(out(D+['container','ls','-a','--filter','volume='+v,'--format',fmt]) or '(没有容器)')
+print('== 本部署的容器');print(out(D+['container','ls','-a','--filter','label=io.ido.mobile-candidate-deployment='+ID,'--format',fmt]) or '(没有)')
+print('== 名称含 review11/maintenance/restore 的容器');print('\n'.join(l for l in out(D+['container','ls','-a','--format',fmt]).splitlines() if any(k in l for k in ('review11','maintenance','restore'))) or '(没有)')
+print('== 第 11 轮相关任务');print(out(['/usr/bin/systemctl','list-units','--all','--plain','--no-legend','ido-creation-review11*']) or '(没有)')
+print('== 主服务');print(out(['/usr/bin/systemctl','show','ido-mobile-candidate-v1.service','--property=ActiveState,SubState,Result']))
+s=json.loads(Path('/var/lib/ido-mobile-candidate-v1/state.json').read_text())
+print('== 运行状态',json.dumps({k:s.get(k) for k in ('status','pending','runtimeTemplateSha256')},ensure_ascii=False),'containers',sorted(s.get('resources',{}).get('container',{})))
+p=Path('/var/lib/ido-ai-deployment-'+ID)
+print('== 维护目录（只列名称）');print('\n'.join(sorted(x.name for x in p.iterdir() if 'review11' in x.name or 'reopen' in x.name)))
+IDO_VOLUME_HOLDERS
