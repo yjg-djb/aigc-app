@@ -1,0 +1,32 @@
+# 上传 creation-review12-switch-20261026-v1.py.gz 到 /home/ecs-user/。本段只执行一次。
+# 只读预检：核对两个新镜像、新管理网页、构建回执、运行目录、进度锁和上一次（10-20 creation-review-10）切换记录；不写文件、不停服务、不改数据库。
+sudo -n python3 -I -B - <<'IDO_MAINLINE_SWITCH'
+import gzip,hashlib,json,os,socket,stat,subprocess
+from pathlib import Path
+if os.geteuid()!=0 or socket.gethostname().split('.')[0]!='ido-staging-app-01':raise SystemExit('STOP: wrong host')
+fd=os.open('/home/ecs-user/creation-review12-switch-20261026-v1.py.gz',os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK|os.O_CLOEXEC)
+try:
+    meta=os.fstat(fd)
+    if not stat.S_ISREG(meta.st_mode) or meta.st_nlink!=1 or meta.st_size!=528157:raise SystemExit('STOP: incomplete upload')
+    with os.fdopen(fd,'rb',closefd=False) as stream:packed=stream.read(528158)
+finally:os.close(fd)
+if hashlib.sha256(packed).hexdigest()!='f02f9951722365061d7a6c02555166ad738967f7e0d2c6799d61545669b55d01':raise SystemExit('STOP: upload changed')
+raw=gzip.decompress(packed)
+if hashlib.sha256(raw).hexdigest()!='11c130752c34dfbc034a534a64daeef9f212db275de75e26a7c842aea0fed42e':raise SystemExit('STOP: source changed')
+compile(raw,'creation-review12-switch.py','exec')
+os.umask(0o077)
+private=Path('/var/lib/ido-ai-deployment-34bcd68236c945dcaa6c181b1d505867')
+for parent in [Path('/'),Path('/var'),Path('/var/lib'),private]:
+    meta=parent.lstat()
+    if not stat.S_ISDIR(meta.st_mode) or meta.st_uid!=0 or meta.st_mode&0o022:raise SystemExit('STOP: private directory changed')
+folder=private/'ido-creation-review12-switch-preflight-658db61668da';folder.mkdir(mode=0o700)
+for name,data,mode in [('run.py',raw,0o400),('progress.log',b'',0o600)]:
+    fd=os.open(folder/name,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW|os.O_CLOEXEC,mode)
+    with os.fdopen(fd,'wb') as stream:stream.write(data);stream.flush();os.fsync(stream.fileno())
+result=subprocess.run(['/usr/bin/systemd-run','--unit=ido-creation-review12-switch-preflight-658db61668da','--property=Type=exec','--property=Restart=no','--property=UMask=0077',
+    '--property=StandardInput=null','--property=StandardOutput=append:'+str(folder/'progress.log'),
+    '--property=StandardError=append:'+str(folder/'progress.log'),'/usr/bin/python3','-I','-B','-u',
+    str(folder/'run.py'),'preflight-creation-review12'],capture_output=True,timeout=20)
+if result.returncode:raise SystemExit('STOP: launch unconfirmed; inspect unit; do not rerun')
+print(json.dumps(dict(status='creation-review12-preflight-launched',unit='ido-creation-review12-switch-preflight-658db61668da',log=str(folder/'progress.log'))))
+IDO_MAINLINE_SWITCH
