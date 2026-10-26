@@ -1,0 +1,48 @@
+{
+  "evidence": "User supplied status-command terminal screenshots 2026-10-26",
+  "attempts": [
+    {
+      "folder": "creation-review10-reopen-20261023T024028Z",
+      "action": "reopen",
+      "result": "refused REOPEN_VOLUME_IN_USE",
+      "changes": "none"
+    },
+    {
+      "folder": "creation-review10-reopen-20261026T041814Z",
+      "action": "reopen",
+      "result": "refused REOPEN_VOLUME_IN_USE",
+      "changes": "none"
+    },
+    {
+      "folder": "creation-review10-reopen-20261026T090551Z",
+      "action": "release-reopen",
+      "result": "refused REOPEN_VIEWING_HISTORY_ROUTE after start (probe ran while the entry was closed)",
+      "changes": "round-11 maintenance containers ido-review11-maintenance-40890b3592fcf9772afb0f27e91a5c06-{app-db,identity-db} fast-shutdown exit 0 and removed (volumes kept); review-10 started, health and engine ready; entry stayed closed, timer disabled"
+    },
+    {
+      "folder": "creation-review10-reopen-20261026T091219Z",
+      "action": "open-running",
+      "result": "review10-reopened",
+      "systemd": {
+        "Result": "success",
+        "ExecMainStatus": 0
+      },
+      "changes": "review-10 admission opened, public health and viewing-history 401 passed, retention timer ido-creation-review10-retention-34bcd68236c945dcaa6c181b1d505867.timer enabled"
+    }
+  ],
+  "found": {
+    "maintenanceContainersRunningSince": "2026-10-22T15:23:52+08:00",
+    "leftoverCreatedOnly": "gracious_carson (round-11 engine image 261eb29af221, never started, no volume)",
+    "failedUnit": "ido-creation-review11-images-10533ffc414d.service (image build job, finished failed)"
+  },
+  "live": {
+    "runtime": "/srv/ido-mobile-candidate-v1/creation-review10-20261020-v1",
+    "apiImage": "sha256:f75c1fc8c360a8661b52e093ef82c4edba600a71affecf2d532dab037d2a2f37",
+    "admissionOpen": true,
+    "databaseChanged": false
+  },
+  "notVerified": [
+    "APP sign-in and core flows by the user after reopening",
+    "next scheduled retention run"
+  ]
+}

@@ -44,7 +44,7 @@ if not folders:raise SystemExit('没有找到恢复记录：恢复命令还没�
 print('全部恢复记录（最后一条是最新）:',', '.join(f.name.removeprefix('creation-review10-reopen-') for f in folders))
 folder=folders[-1];unit=(folder/'unit').read_text()
 start=subprocess.run(['/usr/bin/systemctl','show',unit+'.service','--property=ExecStart','--value'],capture_output=True,text=True).stdout
-print('最新一条:',folder.name,' 动作:','收回临时数据库并恢复(04)' if 'release-reopen' in start else ('恢复(01)' if 'reopen' in start else '未知'))
+print('最新一条:',folder.name,' 动作:','收回临时数据库并恢复(04)' if 'release-reopen' in start else ('只开放入口(05)' if 'open-running' in start else ('恢复(01)' if 'reopen' in start else '未知')))
 print(subprocess.run(['/usr/bin/systemctl','show',unit+'.service','--no-pager','--property=ActiveState,SubState,Result,ExecMainStatus'],capture_output=True,text=True).stdout)
 print(''.join((folder/'progress.log').read_text(errors='replace').splitlines(True)[-12:]))
 IDO_REOPEN_STATUS
