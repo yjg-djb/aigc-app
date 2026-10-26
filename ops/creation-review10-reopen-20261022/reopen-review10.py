@@ -182,9 +182,50 @@ def verify_new_api():
     require(api['Image'] == API_IMAGE and api['State']['Running'] is True, 'REOPEN_API_IMAGE')
     status, raw = https('/mobile-candidate/app-api/api/agent-runtime/api/v1/health/ready')
     require(status == 200 and json.loads(raw).get('status') == 'ok', 'REOPEN_AGENT_NOT_READY')
-    status, _ = https('/mobile-candidate/app-api/api/me/viewing-history?limit=1')
-    require(status == 401, 'REOPEN_VIEWING_HISTORY_ROUTE')
     return True
+
+
+def check_running():
+    """Read-only: the review-10 runtime this tool started is ready, the entry is still closed and only its own two
+    database containers hold the volumes (state after a refused probe, 2026-10-26)."""
+    no_review11_running()
+    require(sha(R10 / 'ai-deployment-manifest.json') == MANIFEST_SHA and sha(R10 / 'runtime/linux-runtime-template.json') == TEMPLATE_SHA,
+            'REOPEN_RUNTIME_FILES_CHANGED')
+    current = state()
+    require(current.get('status') == 'ready' and current.get('pending') is None and show(MAIN, 'ActiveState') == 'active', 'REOPEN_RUNTIME_NOT_READY')
+    own = current['resources']['container']
+    for role, volume in zip(('app-db', 'identity-db'), VOLUMES):
+        held = run(DOCKER + ['container', 'ls', '-aq', '--no-trunc', '--filter', 'volume=' + volume]).split()
+        require(held == [own.get(role)], 'REOPEN_VOLUME_HOLDER_FOREIGN')
+    for directory in [R10 / 'admission', *SRV.glob('creation-review11*/admission')]:
+        require(not gate_open(directory), 'REOPEN_GATE_ALREADY_OPEN')
+    require(Path('/etc/systemd/system/' + TIMER).is_file() and show(TIMER, 'ActiveState') in ('inactive', 'failed'), 'REOPEN_TIMER_UNEXPECTED')
+    return dict(runtime='creation-review10', runtimeStatus=current['status'])
+
+
+def close_gate():
+    path = R10 / 'admission' / 'open.json'
+    if path.exists() or path.is_symlink(): path.unlink()
+    directory = os.open(R10 / 'admission', os.O_RDONLY | os.O_DIRECTORY)
+    try: os.fsync(directory)
+    finally: os.close(directory)
+
+
+def open_and_finish():
+    # The closed edge admits only health paths, so the public route probe runs after opening (as every switch did).
+    open_gate()
+    try:
+        status, raw = https('/mobile-candidate/app-api/api/health/ready')
+        require(status == 200 and json.loads(raw).get('ok') is True, 'REOPEN_PUBLIC_NOT_READY')
+        status, _ = https('/mobile-candidate/app-api/api/me/viewing-history?limit=1')
+        require(status == 401, 'REOPEN_VIEWING_HISTORY_ROUTE')
+    except BaseException:
+        close_gate()  # Never leave the entry open on a runtime that failed its public checks.
+        raise
+    run(SYSTEMCTL + ['enable', '--now', TIMER])
+    require(show(TIMER, 'UnitFileState') == 'enabled' and show(TIMER, 'ActiveState') == 'active', 'REOPEN_TIMER_NOT_ACTIVE')
+    say(status='review10-reopened', admissionOpen=True, retentionTimer=TIMER, databaseChanged=False, mobileBuilds=0)
+    return 0
 
 
 def open_gate():
@@ -201,13 +242,17 @@ def open_gate():
 
 
 def main(action):
-    require(action in ('check', 'reopen', 'release-reopen'), 'REOPEN_ACTION')
+    require(action in ('check', 'reopen', 'release-reopen', 'open-running'), 'REOPEN_ACTION')
     require(os.geteuid() == 0 and socket.gethostname().split('.')[0] == 'ido-staging-app-01', 'REOPEN_WRONG_HOST')
     # The shared maintenance lock every switch holds: refuse while another operation owns it.
     lock = os.open(PRIVATE / 'lock', os.O_RDWR | os.O_NOFOLLOW | os.O_CLOEXEC)
     try:
         try: fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError: raise ValueError('REOPEN_MAINTENANCE_BUSY')
+        if action == 'open-running':
+            say(status='review10-running-checked', **check_running())
+            verify_new_api()
+            return open_and_finish()
         if action == 'release-reopen':
             say(status='review10-maintenance-released', released=release_maintenance())
         before = check_stopped()
@@ -220,13 +265,7 @@ def main(action):
         health = wait_ready()
         verify_new_api()
         say(status='review10-runtime-ready', releaseSha=health.get('releaseSha'))
-        open_gate()
-        status, raw = https('/mobile-candidate/app-api/api/health/ready')
-        require(status == 200 and json.loads(raw).get('ok') is True, 'REOPEN_PUBLIC_NOT_READY')
-        run(SYSTEMCTL + ['enable', '--now', TIMER])
-        require(show(TIMER, 'UnitFileState') == 'enabled' and show(TIMER, 'ActiveState') == 'active', 'REOPEN_TIMER_NOT_ACTIVE')
-        say(status='review10-reopened', admissionOpen=True, retentionTimer=TIMER, databaseChanged=False, mobileBuilds=0)
-        return 0
+        return open_and_finish()
     finally:
         os.close(lock)
 

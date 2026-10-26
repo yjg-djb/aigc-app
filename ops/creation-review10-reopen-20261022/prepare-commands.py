@@ -66,6 +66,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 launch = launcher('reopen', '恢复第 10 轮服务：先只读核对，全部符合才启动旧服务、开放入口、恢复每日清理。整段复制，只执行一次。')
 release = launcher('release-reopen', '先安全关闭并移除第 11 轮留在数据库卷上的两个临时维护数据库（正常落盘关闭，数据卷保留），再恢复第 10 轮服务。整段复制，只执行一次。')
 for name, text in {'00-先看这里.md': readme, '01-恢复第10轮服务.txt': launch, '02-查看恢复结果.txt': status,
-                   '04-收回临时数据库并恢复第10轮.txt': release}.items():
+                   '04-收回临时数据库并恢复第10轮.txt': release,
+                   '05-服务已运行只开放入口.txt': launcher('open-running', '第 10 轮服务已在运行、入口仍关闭时使用：核对后开放入口，再检查公开接口（不通过会立即重新关闭入口），最后恢复每日清理。不重启服务。整段复制，只执行一次。')}.items():
     (OUT / name).write_text(text, encoding='utf-8', newline='\n')
 print('script sha256', digest, 'bytes', len(raw))

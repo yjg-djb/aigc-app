@@ -132,7 +132,7 @@ class ReopenTests(unittest.TestCase):
 
     def test_failed_start_or_health_keeps_the_entry_closed(self):
         for changes, code in ((dict(start_result='failed'), 'REOPEN_START_FAILED'),
-                              (dict(viewing=404), 'REOPEN_VIEWING_HISTORY_ROUTE')):
+                              (dict(viewing=503), 'REOPEN_VIEWING_HISTORY_ROUTE')):  # Probed after opening; the gate is closed again.
             with self.subTest(code=code):
                 result, fake = self.go(**changes)
                 self.assertEqual(result, code); self.assertFalse(self.gate().exists())
@@ -180,6 +180,37 @@ class ReopenTests(unittest.TestCase):
     def test_plain_reopen_still_refuses_a_held_volume(self):
         result, fake = self.go('reopen', holders=self.maintenance())
         self.assertEqual(result, 'REOPEN_VOLUME_IN_USE'); self.assertFalse(any('kill' in c for c in fake.calls))
+
+    def running(self, **changes):
+        fake = Fake(self.root, units={M.MAIN: 'active', M.RECOVERY: 'inactive', M.TIMER: 'inactive'}, **changes)
+        own = {'api': 'c' * 64, 'app-db': 'd' * 64, 'identity-db': 'f' * 64}
+        fake.write_state('ready', own)
+        fake.holders = {own[r]: dict(Id=own[r], name='x', image='y', role=r, volume=v, state={'Running': True, 'ExitCode': 0})
+                        for r, v in zip(('app-db', 'identity-db'), M.VOLUMES)}
+        return fake
+
+    def go_running(self, fake):
+        with patch.object(M, 'run', fake.run), patch.object(M, 'https', fake.https), patch('builtins.print'):
+            try: return M.main('open-running')
+            except ValueError as error: return str(error)
+
+    def test_open_running_opens_then_probes_then_enables_the_timer(self):
+        fake = self.running()
+        self.assertEqual(self.go_running(fake), 0)
+        self.assertEqual(self.gate().read_bytes(), M.RECORD)
+        self.assertFalse(any(c[1:2] == ('start',) for c in fake.calls)); self.assertEqual(fake.enabled, 'enabled')
+
+    def test_open_running_closes_the_gate_again_on_a_failed_public_probe(self):
+        fake = self.running(viewing=404)
+        self.assertEqual(self.go_running(fake), 'REOPEN_VIEWING_HISTORY_ROUTE')
+        self.assertFalse(self.gate().exists()); self.assertEqual(fake.enabled, 'disabled')
+
+    def test_open_running_refuses_a_foreign_volume_holder_or_stopped_runtime(self):
+        fake = self.running()
+        fake.holders['e' * 64] = dict(Id='e' * 64, name='x', image='y', role='app-db', volume=M.VOLUMES[0], state={'Running': True})
+        self.assertEqual(self.go_running(fake), 'REOPEN_VOLUME_HOLDER_FOREIGN'); self.assertFalse(self.gate().exists())
+        fake = self.running(); fake.write_state('stopped', {})
+        self.assertEqual(self.go_running(fake), 'REOPEN_RUNTIME_NOT_READY'); self.assertFalse(self.gate().exists())
 
 
 if __name__ == '__main__':
