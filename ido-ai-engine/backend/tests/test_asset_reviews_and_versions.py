@@ -70,6 +70,7 @@ class ReviewedBatchAgent(ImageAgent):
         context: AgentContext,
         generation_variant: str = "initial",
         asset_index: int = 0,
+        composition_receipt: object = None,
     ) -> VisualDesignReview:
         assert image is not None
         self.visited.append(image.url)
