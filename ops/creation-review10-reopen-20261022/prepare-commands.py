@@ -11,7 +11,8 @@ digest = hashlib.sha256(raw).hexdigest()
 payload = base64.b64encode(raw).decode()
 private = '/var/lib/ido-ai-deployment-34bcd68236c945dcaa6c181b1d505867'
 
-launch = f'''# 恢复第 10 轮服务：先只读核对，全部符合才启动旧服务、开放入口、恢复每日清理。整段复制，只执行一次。
+def launcher(action, comment):
+    return f'''# {comment}
 sudo -n /usr/bin/python3 -I -B - <<'IDO_REOPEN_REVIEW10'
 import base64,hashlib,json,os,socket,subprocess,time
 from pathlib import Path
@@ -28,7 +29,7 @@ for name,data,mode in [('run.py',raw,0o400),('progress.log',b'',0o600),('unit',u
     with os.fdopen(fd,'wb') as stream:stream.write(data);stream.flush();os.fsync(stream.fileno())
 result=subprocess.run(['/usr/bin/systemd-run','--unit='+unit,'--property=Type=exec','--property=Restart=no','--property=UMask=0077',
     '--property=StandardInput=null','--property=StandardOutput=append:'+str(folder/'progress.log'),
-    '--property=StandardError=append:'+str(folder/'progress.log'),'/usr/bin/python3','-I','-B','-u',str(folder/'run.py'),'reopen'],capture_output=True,timeout=20)
+    '--property=StandardError=append:'+str(folder/'progress.log'),'/usr/bin/python3','-I','-B','-u',str(folder/'run.py'),'{action}'],capture_output=True,timeout=20)
 if result.returncode:raise SystemExit('STOP: launch unconfirmed; run the status command, do not rerun')
 print(json.dumps(dict(status='review10-reopen-launched',unit=unit,log=str(folder/'progress.log'))))
 IDO_REOPEN_REVIEW10
@@ -59,6 +60,9 @@ readme = '''# 恢复第 10 轮服务
 '''
 
 OUT.mkdir(parents=True, exist_ok=True)
-for name, text in {'00-先看这里.md': readme, '01-恢复第10轮服务.txt': launch, '02-查看恢复结果.txt': status}.items():
+launch = launcher('reopen', '恢复第 10 轮服务：先只读核对，全部符合才启动旧服务、开放入口、恢复每日清理。整段复制，只执行一次。')
+release = launcher('release-reopen', '先安全关闭并移除第 11 轮留在数据库卷上的两个临时维护数据库（正常落盘关闭，数据卷保留），再恢复第 10 轮服务。整段复制，只执行一次。')
+for name, text in {'00-先看这里.md': readme, '01-恢复第10轮服务.txt': launch, '02-查看恢复结果.txt': status,
+                   '04-收回临时数据库并恢复第10轮.txt': release}.items():
     (OUT / name).write_text(text, encoding='utf-8', newline='\n')
 print('script sha256', digest, 'bytes', len(raw))

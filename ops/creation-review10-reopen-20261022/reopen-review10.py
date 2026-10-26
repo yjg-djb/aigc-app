@@ -15,6 +15,7 @@ import http.client
 import json
 import os
 from pathlib import Path
+import re
 import socket
 import ssl
 import stat
@@ -33,6 +34,10 @@ TIMER = 'ido-creation-review10-retention-' + ID + '.timer'
 STATE = Path('/var/lib/ido-mobile-candidate-v1/state.json')
 PRIVATE = Path('/var/lib/ido-ai-deployment-' + ID)
 VOLUMES = ['ido-mobile-candidate-v1-' + ID + '-app-db', 'ido-mobile-candidate-v1-' + ID + '-identity-db']
+# The round-11 maintenance PostgreSQL containers left running on the production volumes (observed 2026-10-26).
+MAINTENANCE = re.compile(r'^ido-review11-maintenance-[0-9a-f]{32}-(app-db|identity-db)$')
+DB_IMAGES = {'app-db': 'sha256:77cd1f6423f3d87f6e237aaaef44684bca94fa95c71f000aac945cb64dec6d0b',
+             'identity-db': 'sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94'}
 RECORD = b'{"executionId":"34bcd68236c945dcaa6c181b1d505867","format":"ido-ai-admission-v1","open":true}\n'
 HOST = 'staging.fcztcx.com'
 SYSTEMCTL, DOCKER = ['/usr/bin/systemctl'], ['/usr/bin/docker', '--host', 'unix:///var/run/docker.sock']
@@ -108,6 +113,51 @@ def check_stopped():
                 review11Recovery=(PRIVATE / 'creation-review11-recover-previous-20261022-v1').exists())
 
 
+def no_review11_running():
+    listed = run(SYSTEMCTL + ['list-units', '--all', '--plain', '--no-legend', 'ido-creation-review11*'])
+    for line in filter(None, listed.splitlines()):
+        require(line.split()[2] in ('inactive', 'failed'), 'REOPEN_REVIEW11_UNIT_RUNNING')
+
+
+def release_maintenance():
+    """Only the round-11 maintenance PostgreSQL container of each database volume: fast shutdown (SIGINT: clean
+    checkpoint, exit 0), then remove the container without its volume. Anything else on a volume refuses."""
+    no_review11_running()
+    current = state()
+    require(current.get('status') == 'stopped' and current['resources'].get('container') == {}
+            and show(MAIN, 'ActiveState') in ('inactive', 'failed'), 'REOPEN_RUNTIME_NOT_STOPPED')
+    holders = []
+    for role, volume in zip(('app-db', 'identity-db'), VOLUMES):
+        ids = run(DOCKER + ['container', 'ls', '-aq', '--no-trunc', '--filter', 'volume=' + volume]).split()
+        require(len(ids) <= 1, 'REOPEN_VOLUME_HOLDERS_UNEXPECTED')
+        if not ids: continue
+        info = json.loads(run(DOCKER + ['inspect', '--type', 'container', ids[0]]))[0]
+        name = info['Name'].lstrip('/'); match = MAINTENANCE.match(name)
+        mounts = [(m.get('Type'), m.get('Name'), m.get('Destination')) for m in info.get('Mounts', [])]
+        require(match is not None and match.group(1) == role and info['Config']['Labels'].get('io.ido.review11-maintenance.role') == role
+                and info['Image'] == DB_IMAGES[role] and info['HostConfig'].get('NetworkMode') == 'none'
+                and ('volume', volume, '/var/lib/postgresql/data') in mounts
+                and not any(kind == 'volume' and named != volume for kind, named, _ in mounts), 'REOPEN_VOLUME_HOLDER_FOREIGN')
+        holders.append((role, volume, info))
+    released = {}
+    for role, volume, info in holders:
+        if info['State']['Running']:
+            run(DOCKER + ['kill', '--signal=SIGINT', info['Id']])
+            deadline = time.monotonic() + 180
+            while True:
+                after = json.loads(run(DOCKER + ['inspect', '--type', 'container', info['Id']]))[0]['State']
+                if not after['Running']: break
+                require(time.monotonic() < deadline, 'REOPEN_MAINTENANCE_SHUTDOWN_TIMEOUT')
+                time.sleep(2)
+            require(after['ExitCode'] == 0, 'REOPEN_MAINTENANCE_SHUTDOWN_UNCLEAN')
+        else:
+            after = info['State']
+        run(DOCKER + ['container', 'rm', info['Id']])  # Never -v: the named database volume stays.
+        require(run(DOCKER + ['volume', 'inspect', '--format', '{{.Name}}', volume]) == volume, 'REOPEN_VOLUME_MISSING')
+        released[role] = dict(container=info['Name'].lstrip('/'), exitCode=after['ExitCode'], wasRunning=info['State']['Running'])
+    return released
+
+
 def wait_ready(seconds=420):
     deadline = time.monotonic() + seconds
     while time.monotonic() < deadline:
@@ -151,13 +201,15 @@ def open_gate():
 
 
 def main(action):
-    require(action in ('check', 'reopen'), 'REOPEN_ACTION')
+    require(action in ('check', 'reopen', 'release-reopen'), 'REOPEN_ACTION')
     require(os.geteuid() == 0 and socket.gethostname().split('.')[0] == 'ido-staging-app-01', 'REOPEN_WRONG_HOST')
     # The shared maintenance lock every switch holds: refuse while another operation owns it.
     lock = os.open(PRIVATE / 'lock', os.O_RDWR | os.O_NOFOLLOW | os.O_CLOEXEC)
     try:
         try: fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError: raise ValueError('REOPEN_MAINTENANCE_BUSY')
+        if action == 'release-reopen':
+            say(status='review10-maintenance-released', released=release_maintenance())
         before = check_stopped()
         say(status='review10-reopen-checked', **before)
         if action == 'check': return 0

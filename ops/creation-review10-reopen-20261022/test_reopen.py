@@ -19,6 +19,7 @@ class Fake:
         self.enabled = 'disabled'; self.volumes = {v: '' for v in M.VOLUMES}; self.review11 = ''
         self.start_result = 'active'; self.health = {'ok': True, 'schemaCompatible': True, 'databaseSchemaVersion': '0138_designer_order_intents', 'releaseSha': 'x'}
         self.viewing = 401
+        self.holders = {}; self.exit_code = 0; self.removed = []
         self.__dict__.update(changes)
         self.write_state('stopped', {})
 
@@ -47,9 +48,24 @@ class Fake:
             rest = args[len(M.DOCKER):]
             if rest[:2] == ['container', 'ls']:
                 f = rest[-1]
-                if f.startswith('volume='): return self.volumes[f[7:]]
+                if f.startswith('volume='):
+                    volume = f[7:]
+                    held = [c for c in self.holders.values() if c['volume'] == volume and c['Id'] not in self.removed]
+                    if '--no-trunc' in rest: return chr(10).join(c['Id'] for c in held)
+                    return held[0]['Id'][:12] if held else self.volumes[volume]
                 return ''
-            if rest[0] == 'inspect': return json.dumps([{'Image': M.API_IMAGE, 'State': {'Running': True}}])
+            if rest[0] == 'inspect':
+                if rest[-1] in self.holders:
+                    c = self.holders[rest[-1]]
+                    return json.dumps([{'Id': c['Id'], 'Name': '/' + c['name'], 'Image': c['image'], 'State': c['state'],
+                        'Config': {'Labels': {'io.ido.review11-maintenance.role': c['role']}}, 'HostConfig': {'NetworkMode': 'none'},
+                        'Mounts': [{'Type': 'volume', 'Name': c['volume'], 'Destination': '/var/lib/postgresql/data'},
+                                   {'Type': 'bind', 'Source': '/x/service-start.sh', 'Destination': '/candidate-start.sh'}]}])
+                return json.dumps([{'Image': M.API_IMAGE, 'State': {'Running': True}}])
+            if rest[0] == 'kill':
+                self.holders[rest[-1]]['state'] = {'Running': False, 'ExitCode': self.exit_code}; return ''
+            if rest[:2] == ['container', 'rm']: self.removed.append(rest[-1]); return ''
+            if rest[:2] == ['volume', 'inspect']: return rest[-1]
         raise AssertionError(args)
 
     def https(self, path):
@@ -131,6 +147,39 @@ class ReopenTests(unittest.TestCase):
                 result, _ = self.go(); os._exit(0 if result == 'REOPEN_MAINTENANCE_BUSY' else 1)
             self.assertEqual(os.waitpid(pid, 0)[1], 0)
         finally: os.close(fd)
+
+    def maintenance(self, **overrides):
+        holders = {}
+        for role, volume in zip(('app-db', 'identity-db'), M.VOLUMES):
+            cid = ('a' if role == 'app-db' else 'b') * 64
+            holders[cid] = dict(Id=cid, name='ido-review11-maintenance-' + '4' * 32 + '-' + role, image=M.DB_IMAGES[role], role=role,
+                                volume=volume, state={'Running': True, 'ExitCode': 0})
+            holders[cid].update(overrides.get(role, {}))
+        return holders
+
+    def test_release_then_reopen(self):
+        code, fake = self.go('release-reopen', holders=self.maintenance())
+        self.assertEqual(code, 0); self.assertEqual(self.gate().read_bytes(), M.RECORD)
+        kills = [c for c in fake.calls if 'kill' in c]
+        self.assertEqual(len(kills), 2); self.assertTrue(all('--signal=SIGINT' in c for c in kills))
+        self.assertFalse(any('-v' in c or 'volume' in c and 'rm' in c for c in fake.calls if 'rm' in c))
+        order = [c[len(M.DOCKER)] if c[:len(M.DOCKER)] == tuple(M.DOCKER) else c[1] for c in fake.calls if 'kill' in c or 'rm' in c or c[1:2] == ('start',)]
+        self.assertEqual(order[-1], 'start'); self.assertEqual(len(fake.removed), 2)
+
+    def test_release_refuses_foreign_or_unclean(self):
+        for overrides, code in ((dict(**{'app-db': dict(name='postgres-other')}), 'REOPEN_VOLUME_HOLDER_FOREIGN'),
+                                (dict(**{'identity-db': dict(image='sha256:' + 'e' * 64)}), 'REOPEN_VOLUME_HOLDER_FOREIGN')):
+            with self.subTest(code=code):
+                result, fake = self.go('release-reopen', holders=self.maintenance(**overrides))
+                self.assertEqual(result, code)
+                self.assertFalse(any('kill' in c or 'rm' in c for c in fake.calls)); self.assertFalse(self.gate().exists())
+        result, fake = self.go('release-reopen', holders=self.maintenance(), exit_code=137)
+        self.assertEqual(result, 'REOPEN_MAINTENANCE_SHUTDOWN_UNCLEAN')
+        self.assertEqual(fake.removed, []); self.assertFalse(any(c[1:2] == ('start',) for c in fake.calls)); self.assertFalse(self.gate().exists())
+
+    def test_plain_reopen_still_refuses_a_held_volume(self):
+        result, fake = self.go('reopen', holders=self.maintenance())
+        self.assertEqual(result, 'REOPEN_VOLUME_IN_USE'); self.assertFalse(any('kill' in c for c in fake.calls))
 
 
 if __name__ == '__main__':
