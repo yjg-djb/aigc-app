@@ -1,0 +1,57 @@
+{
+  "evidence": "User supplied preflight and switch systemctl show and progress.log terminal screenshots 2026-10-26",
+  "preflight": {
+    "unit": "ido-creation-review12-switch-preflight-658db61668da",
+    "Result": "success",
+    "status": "creation-review12-preflight-passed",
+    "stagedFiles": 101,
+    "filesWritten": 0,
+    "databaseWrites": 0,
+    "servicesChanged": false,
+    "runtimeManifestSha256": "6934ebccc16059b9a427a2450656ea21e766bcea038196d1fd3914eb93ffdbb9",
+    "runtimeTemplateSha256": "48af703107df3741c6440731bf2355024a8685887bd236fa8ca31e9d2b4c9c49"
+  },
+  "switch": {
+    "unit": "ido-creation-review12-switch-658db61668da",
+    "Result": "success",
+    "ExecMainStatus": 0,
+    "ActiveState": "inactive",
+    "SubState": "dead",
+    "status": "creation-review12-service-live",
+    "phases": [
+      "close-and-check-idle",
+      "backup-and-restore-rehearsal",
+      "stop-and-select",
+      "start-new"
+    ],
+    "controllerCommit": "658db61668da8c755418326b9afd49a85084d15a",
+    "imageSourceCommit": "4059b1bb8345e76f06e3f48da76cbe2968fc1dac",
+    "image": "sha256:e344c4266abe77eba527f8f9b42f96e0e43ed704e7b2edace4cbaeccd532ac13",
+    "previousImage": "sha256:f75c1fc8c360a8661b52e093ef82c4edba600a71affecf2d532dab037d2a2f37",
+    "agentImage": "sha256:78161170d217f959d7918144e1c190fe2654361a3c93f7d309080ecada944d23",
+    "previousAgentImage": "sha256:efc51913a7ef432cbbd7a867d324188237f67cbdd72c58b740b0a08384e67d49",
+    "servedWebManifestSha256": "dac72909c0ba8c0ef02ab10b6d7c67766144ead53dfe7e972d06caf483d6398d",
+    "previousServedWebManifestSha256": "1bf10ce0fb8f23af07751eb24513c149b3d7c633f29eb472d48c8af6f06687d1",
+    "webChanged": true,
+    "agentChanged": true,
+    "multiCategoryProcesses": true,
+    "inkSeparation": true,
+    "viewingHistory": true,
+    "admissionOpen": true,
+    "retentionTimer": "ido-creation-review12-retention-34bcd68236c945dcaa6c181b1d505867.timer",
+    "checkoutContract": "commerce-checkout-v2",
+    "schemaChanges": 0,
+    "mobileBuilds": 0,
+    "paymentTested": false
+  },
+  "runtime": {
+    "directory": "/srv/ido-mobile-candidate-v1/creation-review12-20261026-v1",
+    "manifestSha256": "6934ebccc16059b9a427a2450656ea21e766bcea038196d1fd3914eb93ffdbb9",
+    "templateSha256": "48af703107df3741c6440731bf2355024a8685887bd236fa8ca31e9d2b4c9c49"
+  },
+  "notVerified": [
+    "store configuring a phone case zone with a new process in the back office",
+    "a real foil/engraving/screen design on the live engine",
+    "next scheduled retention run with the PRIVATE tmpdir repair"
+  ]
+}
