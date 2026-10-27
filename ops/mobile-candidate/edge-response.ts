@@ -1,11 +1,12 @@
 import type { IncomingMessage } from "node:http";
 import { AI_PRIVATE_RESULT_MAX_BYTES } from "../../server/context/ai-private-result.ts";
 
-/** The same exact private-image routes own both the byte budget and cache policy. */
+/** The same exact private-image routes own both the byte budget and cache policy. A model card is authorized as its
+ * model content and may fall back to the original bytes, so it shares that budget and the 30 s first-render time. */
 function isPrivateImage(route: { service: string; path: string }, method: string | undefined) {
   const path = route.path.split("?", 1)[0]!;
   return method === "GET" && route.service === "api"
-    && /^\/api\/ai\/(?:private-results\/[a-f0-9-]{36}\/content|display-results\/[a-f0-9-]{36}\/assets\/[a-f0-9-]{36}\/content|system-models\/[a-f0-9-]{36}\/content|agent-media\/content|designer-reference\/content|try-on\/(?:sources\/(?:work|favorite|cart)\/[a-f0-9-]{36}\/content|person-photos\/[a-f0-9-]{36}\/content|(?:person-media|source-media)\/content))$/u.test(path);
+    && /^\/api\/ai\/(?:private-results\/[a-f0-9-]{36}\/content|display-results\/[a-f0-9-]{36}\/assets\/[a-f0-9-]{36}\/content|system-models\/[a-f0-9-]{36}\/(?:content|card)|agent-media\/content|designer-reference\/content|try-on\/(?:sources\/(?:work|favorite|cart)\/[a-f0-9-]{36}\/content|person-photos\/[a-f0-9-]{36}\/content|(?:person-media|source-media)\/content))$/u.test(path);
 }
 export function candidateEdgeCacheControl(route: { service: string; path: string }, method: string | undefined) {
   return isPrivateImage(route, method) ? "private, no-store" : "no-store";

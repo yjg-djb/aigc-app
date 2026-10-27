@@ -1,6 +1,7 @@
 import type { Database } from "../../core/database.ts";
 import { publicCustomizationView } from "../../context/manufacturing-constraints.ts";
 import { manufacturingConstraintsFromRow, manufacturingSourceSql, type ManufacturingSourceRow } from "./manufacturing-constraints-repository.ts";
+import { presentationStoreSql } from "./presentation-store-sql.ts";
 import type {
   CatalogReadRepository,
   MarketCursor,
@@ -470,6 +471,8 @@ export function createPostgresCatalogReadRepository(database: Database): Catalog
             order by creation.published_at desc,creation.id desc limit 1
           ) latest on true
           where $2 in ('all','creator') and lower(concat_ws(' ',profile.display_name,profile.bio)) like '%'||lower($1)||'%'
+            -- A store presentation identity is found as its store (the store row above), not as a second creator.
+            and ${presentationStoreSql("profile")} is null
             -- Legacy profiles without preferences retain the schema's discovery default (true).
             and not exists (
               select 1 from account_preferences preference

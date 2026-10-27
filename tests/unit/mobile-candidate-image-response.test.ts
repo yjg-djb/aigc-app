@@ -11,6 +11,7 @@ const images = [
   "/api/ai/try-on/person-media/content?access_token=synthetic",
   "/api/ai/try-on/source-media/content?access_token=synthetic",
   "/api/ai/designer-reference/content?access_token=synthetic",
+  `/api/ai/system-models/${id}/content`, `/api/ai/system-models/${id}/card`,
 ];
 it.each(images)("uses bounded image transport and private cache policy for %s", path => {
   const route = { service: "api", path };
@@ -20,6 +21,7 @@ it.each(images)("uses bounded image transport and private cache policy for %s", 
 it.each([
   "/api/ai/try-on/sources", `/api/ai/try-on/sources/cart/${id}`, `/api/ai/try-on/person-photos/${id}/upload`,
   "/api/ai/try-on/source-media/content/other", "/api/ai/designer-reference/content/other", "/api/catalog/products",
+  `/api/ai/system-models/${id}/cards`, `/api/ai/system-models/${id}/card/other`, "/api/ai/system-models",
 ])("keeps ordinary API limits for %s", path => {
   expect(candidateEdgeResponsePolicy({ service: "api", path }, "GET")).toEqual({ maxBytes: 1048576, timeoutMs: 8000 });
 });

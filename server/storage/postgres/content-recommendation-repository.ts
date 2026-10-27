@@ -1,4 +1,5 @@
 import { publicCreation } from "./content-community-repository.ts";
+import { presentationStoreSql } from "./presentation-store-sql.ts";
 import { randomUUID } from "node:crypto";
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import { contentError } from "../../context/content-community.ts";
@@ -86,7 +87,7 @@ export function createContentRecommendationRepository(database: Database) {
     const snapshot=(await tx.query<Row>(`select id from content_recommendation_sessions where id=$1::uuid and viewer_id is not distinct from $2::uuid
  and expires_at>now() and personalized=$3 and analytics=$4 and preference_version=$5`,[session,viewer,pref.personalized,pref.analytics,pref.version])).rows[0];
     if (!snapshot) throw contentError("推荐已更新，请刷新",409,"CONTENT_RECOMMENDATION_REFRESH_REQUIRED");
-    const rows=(await tx.query<Row>(`select c.*,p.display_name author_name,p.avatar_url author_avatar_url,i.position,
+    const rows=(await tx.query<Row>(`select c.*,p.display_name author_name,p.avatar_url author_avatar_url,${presentationStoreSql("p")} author_store_id,i.position,
  (select count(*) from content_reactions r where r.creation_id=c.id and r.reaction_kind='save') save_count,
  exists(select 1 from content_reactions r where r.creation_id=c.id and r.user_id=$2::uuid and r.reaction_kind='like') viewer_liked,
  exists(select 1 from content_reactions r where r.creation_id=c.id and r.user_id=$2::uuid and r.reaction_kind='save') viewer_saved,
