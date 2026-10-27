@@ -125,19 +125,21 @@ it("edits an after-sales draft but cannot submit or invent a refund while the se
   expect(view.getByRole("radio", { name: "仅退款" }).getAttribute("aria-checked")).toBe("true");
   fireEvent.click(view.getByRole("radio", { name: "换货" })); expect(view.getByRole("radio", { name: "换货" }).getAttribute("aria-checked")).toBe("true");
   expect(view.getByRole("radio", { name: "仅退款" }).getAttribute("aria-checked")).toBe("false");
-  const reason = view.getByRole("textbox", { name: "申请原因" }) as HTMLInputElement;
+  // The reason is one of the listed options (each long enough for the server's minimum); the description is optional.
+  const reason = view.getByRole("radio", { name: "尺码不合适" });
   const description = view.getByRole("textbox", { name: "问题描述" }) as HTMLTextAreaElement;
-  fireEvent.change(reason, { target: { value: "尺码不合适" } }); fireEvent.change(description, { target: { value: "希望更换大一码" } });
-  expect(reason.value).toBe("尺码不合适"); expect(description.value).toBe("希望更换大一码"); expect(view.getByText("7/300")).toBeDefined();
-  expect(reason.maxLength).toBe(80); expect(description.maxLength).toBe(300);
+  fireEvent.click(reason); fireEvent.change(description, { target: { value: "希望更换大一码" } });
+  expect(reason.getAttribute("aria-checked")).toBe("true"); expect(description.value).toBe("希望更换大一码"); expect(view.getByText("7/300")).toBeDefined();
+  expect(view.getByRole("radio", { name: "商家发错货" }).getAttribute("aria-checked")).toBe("false"); expect(description.maxLength).toBe(300);
   const submit = view.getByRole("button", { name: "暂不可提交" }) as HTMLButtonElement;
   expect(submit.disabled).toBe(true); expect(submit.getAttribute("aria-disabled")).toBe("true"); fireEvent.click(submit);
-  expect(onBack).not.toHaveBeenCalled(); expect(reason.value).toBe("尺码不合适"); expect(view.getByText("—")).toBeDefined(); expect(view.queryByText(/申请成功|退款成功/)).toBeNull();
+  expect(onBack).not.toHaveBeenCalled(); expect(reason.getAttribute("aria-checked")).toBe("true"); expect(view.getByText("—")).toBeDefined(); expect(view.queryByText(/申请成功|退款成功/)).toBeNull();
 });
 
 it("returns from either after-sales back control and leaves an absent order unsubmitted", () => {
   const onBack = vi.fn(), view = render(<AfterSalesScreen orderId="" onBack={onBack} />);
   expect(view.getByText("请先选择订单")).toBeDefined();
-  for (const button of view.getAllByRole("button", { name: "返回订单" })) fireEvent.click(button);
-  expect(onBack).toHaveBeenCalledTimes(2); expect((view.getByRole("button", { name: "暂不可提交" }) as HTMLButtonElement).disabled).toBe(true);
+  // The header back control is the only one; the footer keeps just the submit action.
+  const back = view.getAllByRole("button", { name: "返回订单" }); expect(back).toHaveLength(1); fireEvent.click(back[0]!);
+  expect(onBack).toHaveBeenCalledTimes(1); expect((view.getByRole("button", { name: "暂不可提交" }) as HTMLButtonElement).disabled).toBe(true);
 });

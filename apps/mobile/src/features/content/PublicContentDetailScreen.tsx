@@ -85,9 +85,9 @@ function ContentDetailContent({ content, onBack, onContentChange, onOpenProduct,
         <Pressable accessibilityLabel="分享作品" accessibilityRole="button" onPress={() => setShareVisible(true)} style={[styles.heroAction, styles.share]}><AppIcon name="share" color={colors.inverse} size={20} /></Pressable>
       </View>
       <View style={styles.creatorCard}>
-        <Pressable accessibilityLabel={`查看创作者${content.author.name}`} accessibilityRole="button" onPress={() => setAuthorVisible(true)} style={styles.creatorIdentity}>
+        <Pressable accessibilityLabel={`${content.author.storeId ? "查看店铺" : "查看创作者"}${content.author.name}`} accessibilityRole="button" onPress={() => setAuthorVisible(true)} style={styles.creatorIdentity}>
         {content.author.avatarUrl ? <Image accessibilityLabel={`${content.author.name}头像`} source={{ uri: content.author.avatarUrl }} style={styles.avatar} /> : <View style={styles.avatarPlaceholder}><Text style={styles.inverseLabel}>{content.author.name.slice(0, 1)}</Text></View>}
-        <View style={styles.creatorCopy}><Text style={styles.authorName}>{content.author.name}</Text><Text style={styles.meta}>创作者</Text></View>
+        <View style={styles.creatorCopy}><Text style={styles.authorName}>{content.author.name}</Text><Text style={styles.meta}>{content.author.storeId ? "店铺" : "创作者"}</Text></View>
         </Pressable>
         <Pressable accessibilityLabel={content.viewer.followingAuthor ? "取消关注创作者" : "关注创作者"} accessibilityRole="button" accessibilityState={{ disabled: followDisabled, selected: content.viewer.followingAuthor }} disabled={followDisabled} onPress={() => run(actions.toggleFollow)} style={[styles.follow, content.viewer.followingAuthor && styles.following]}><Text style={content.viewer.followingAuthor ? styles.label : styles.inverseLabel}>{content.viewer.followingAuthor ? "已关注" : "关注"}</Text></Pressable>
       </View>

@@ -13,6 +13,8 @@ import { FigmaIcon } from "../../shared/ui/FigmaIcon.tsx";
 import { AppIcon } from "../../shared/ui/AppIcon.tsx";
 import { ContentMutationFeedbackView } from "./ContentMutationFeedbackView.tsx";
 import { usePublicContentComments } from "./usePublicContentComments.ts";
+import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
+import { ProblemReference } from "../../shared/ui/ProblemReference.tsx";
 
 export function PublicContentCommentsSheet({ content, visible, onClose, onContentChange }: {
   readonly content: PublicContent;
@@ -61,7 +63,7 @@ export function PublicContentCommentsSheet({ content, visible, onClose, onConten
       <View style={styles.modalRoot}>
         <Pressable accessibilityLabel="关闭评论面板" accessibilityRole="button" onPress={onClose} style={styles.scrim} />
         {!(layout.isLargeText || layout.isShortScreen) ? <View pointerEvents="none" style={styles.coverArea}>
-          {content.coverUrl ? <Image accessibilityLabel={`${content.title} · ${searchPages.staticCover}`} source={{ uri: content.coverUrl }} resizeMode="contain" style={styles.compactCover} /> : <View style={styles.coverPlaceholder}><Text style={styles.coverTitle}>{content.title}</Text></View>}
+          {content.coverUrl ? <RemoteImage uri={content.coverUrl} label={`${content.title} · ${searchPages.staticCover}`} usage="thumbnail" resizeMode="contain" style={styles.compactCover} /> : <View style={styles.coverPlaceholder}><Text style={styles.coverTitle}>{content.title}</Text></View>}
         </View> : null}
         <SheetKeyboardSurface behavior={Platform.OS === "ios" ? "padding" : "height"} accessibilityViewIsModal style={[styles.sheet, { height: layout.isLargeText || layout.isShortScreen ? "90%" : "62%", maxHeight: layout.sheetMaxHeight }]}>
           <View style={styles.safeContent}>
@@ -75,7 +77,7 @@ export function PublicContentCommentsSheet({ content, visible, onClose, onConten
 
           <ScrollView contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={styles.scroll}>
             {comments.state.status === "loading" ? <View accessibilityLiveRegion="polite" accessibilityState={{ busy: true }} style={styles.state}><ActivityIndicator color={colors.ink} /><Text style={styles.stateText}>正在加载评论…</Text></View> : null}
-            {comments.state.status === "error" ? <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.state}><Text style={styles.stateTitle}>评论暂时无法读取</Text><Text style={styles.stateText}>{comments.state.error.message}</Text>{errorMeta(comments.state.error) ? <Text selectable style={styles.stateMeta}>{errorMeta(comments.state.error)}</Text> : null}<Pressable accessibilityRole="button" onPress={comments.retryRead} style={styles.stateAction}><Text style={styles.stateActionText}>重新读取</Text></Pressable></View> : null}
+            {comments.state.status === "error" ? <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.state}><Text style={styles.stateTitle}>评论暂时无法读取</Text><Text style={styles.stateText}>{comments.state.error.message}</Text>{isMobileApiError(comments.state.error) ? <ProblemReference code={comments.state.error.code} traceId={comments.state.error.traceId} style={styles.stateMeta} /> : null}<Pressable accessibilityRole="button" onPress={comments.retryRead} style={styles.stateAction}><Text style={styles.stateActionText}>重新读取</Text></Pressable></View> : null}
             {comments.state.status === "empty" ? <View accessibilityLiveRegion="polite" style={styles.state}><Text style={styles.stateTitle}>还没有评论</Text></View> : null}
             {comments.state.status === "content" ? comments.state.data.items.map((comment) => (
               <View key={comment.id} style={styles.comment}>
@@ -89,7 +91,7 @@ export function PublicContentCommentsSheet({ content, visible, onClose, onConten
                 </View>
               </View>
             )) : null}
-            {comments.state.status === "content" && comments.loadMoreError ? <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.pageState}><Text style={styles.stateTitle}>更多评论暂时无法读取</Text><Text style={styles.stateText}>{comments.loadMoreError.message}</Text>{errorMeta(comments.loadMoreError) ? <Text selectable style={styles.stateMeta}>{errorMeta(comments.loadMoreError)}</Text> : null}<Pressable accessibilityRole="button" disabled={busy} onPress={comments.loadMore} style={[styles.stateAction, busy && styles.actionDisabled]}><Text style={styles.stateActionText}>重试加载更多</Text></Pressable></View> : null}
+            {comments.state.status === "content" && comments.loadMoreError ? <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.pageState}><Text style={styles.stateTitle}>更多评论暂时无法读取</Text><Text style={styles.stateText}>{comments.loadMoreError.message}</Text>{isMobileApiError(comments.loadMoreError) ? <ProblemReference code={comments.loadMoreError.code} traceId={comments.loadMoreError.traceId} style={styles.stateMeta} /> : null}<Pressable accessibilityRole="button" disabled={busy} onPress={comments.loadMore} style={[styles.stateAction, busy && styles.actionDisabled]}><Text style={styles.stateActionText}>重试加载更多</Text></Pressable></View> : null}
             {comments.state.status === "content" && comments.state.data.nextCursor && !comments.state.data.capped && !comments.loadMoreError ? <Pressable accessibilityHint="加载更多评论" accessibilityRole="button" accessibilityState={{ busy: comments.loadingMore, disabled: busy }} disabled={busy} onPress={comments.loadMore} style={[styles.loadMore, busy && styles.actionDisabled]}>{comments.loadingMore ? <><ActivityIndicator color={colors.ink} /><Text style={styles.loadMoreText}>正在读取更多评论…</Text></> : <Text style={styles.loadMoreText}>加载更多评论</Text>}</Pressable> : null}
             {comments.state.status === "content" && comments.state.data.capped ? <Text accessibilityLiveRegion="polite" style={styles.capNotice}>已显示 {comments.maxLoaded} 条评论，重新进入查看最新内容。</Text> : null}
           </ScrollView>
@@ -111,9 +113,6 @@ function formatDate(value: string): string {
   return new Date(value).toLocaleString("zh-CN", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
-function errorMeta(error: unknown): string | null {
-  return isMobileApiError(error) ? `错误代码：${error.code}${error.traceId ? ` · Trace ID：${error.traceId}` : ""}` : null;
-}
 
 const styles = StyleSheet.create({
   modalRoot: { flex: 1, justifyContent: "flex-end", backgroundColor: colors.ink },

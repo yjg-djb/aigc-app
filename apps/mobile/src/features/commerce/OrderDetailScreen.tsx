@@ -1,11 +1,14 @@
 import { useCallback, useState } from "react";
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import {
   commerceOrderStatusLabel,
   formatCommerceDate,
   formatCommerceMoney,
+  maskPhone,
+  orderStatusHint,
+  afterSaleAvailable,
 } from "../../shared/commerce/commercePresentation.ts";
 import type { CommerceOrder, CommerceOrderFulfillment, CommerceOrderItem } from "../../shared/commerce/commerceTypes.ts";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
@@ -14,10 +17,11 @@ import { AppIcon } from "../../shared/ui/AppIcon.tsx";
 import { CommerceReadStateView } from "./CommerceReadStateView.tsx";
 import { useCommerceOrder } from "./useCommerceReads.ts";
 import { OrderPaymentStatusCard } from "./OrderPaymentStatusCard.tsx";
-import { zhCN } from "../../shared/messages/zh-CN.ts";
 import { consumerPages } from "../../shared/messages/consumerPages.ts";
 import { useReceiptConfirmation, type ReceiptConfirmationState } from "./useReceiptConfirmation.ts";
 import { ReceiptConfirmationSheet } from "./ReceiptConfirmationSheet.tsx";
+import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
+import { ProblemReference } from "../../shared/ui/ProblemReference.tsx";
 
 const receiptCopy = consumerPages.orders.receipt;
 
@@ -68,7 +72,7 @@ function OrderDetailContent({ order, onAfterSales, onRefresh }: {
 
       <View style={styles.hero}>
         <View style={styles.heroIcon}><AppIcon color={colors.inverse} name={order.status === "completed" ? "check" : "cart"} size={20} /></View>
-        <View style={styles.heroCopy}><Text style={styles.heroTitle}>{commerceOrderStatusLabel[order.status]}</Text><Text style={styles.heroBody}>{zhCN.paymentStatus.orderSnapshot} · {formatCommerceDate(order.updatedAt)}</Text></View>
+        <View style={styles.heroCopy}><Text style={styles.heroTitle}>{commerceOrderStatusLabel[order.status]}</Text><Text style={styles.heroBody}>{orderStatusHint(order)}</Text></View>
       </View>
 
       <OrderPaymentStatusCard order={order} onRefreshOrder={onRefresh} />
@@ -77,8 +81,8 @@ function OrderDetailContent({ order, onAfterSales, onRefresh }: {
         <Text accessibilityRole="header" style={styles.sectionTitle}>商品明细</Text>
         {order.items.map((item) => <OrderItemRow currency={order.currency} item={item} key={item.id} />)}
         <MetaRow label="商品金额" value={formatCommerceMoney(order.subtotal, order.currency)} />
-        <MetaRow label="运费" value={formatCommerceMoney(order.shippingFee, order.currency)} />
-        <MetaRow label="优惠" value={`-${formatCommerceMoney(order.discount, order.currency)}`} />
+        <MetaRow label="运费" value={order.shippingFee > 0 ? formatCommerceMoney(order.shippingFee, order.currency) : "包邮"} />
+        {order.discount > 0 ? <MetaRow label="优惠" value={`-${formatCommerceMoney(order.discount, order.currency)}`} /> : null}
         <MetaRow emphasized label="订单合计" value={formatCommerceMoney(order.total, order.currency)} />
       </View>
 
@@ -100,7 +104,7 @@ function OrderDetailContent({ order, onAfterSales, onRefresh }: {
       {order.address ? (
         <View style={styles.section}>
           <Text accessibilityRole="header" style={styles.sectionTitle}>收货信息</Text>
-          <MetaRow label="收货人" value={`${order.address.recipient}  ${order.address.phone}`} />
+          <MetaRow label="收货人" value={`${order.address.recipient}  ${maskPhone(order.address.phone)}`} />
           <MetaRow label="收货地址" value={`${order.address.province}${order.address.city}${order.address.district}${order.address.detail}`} />
         </View>
       ) : null}
@@ -108,13 +112,15 @@ function OrderDetailContent({ order, onAfterSales, onRefresh }: {
       <View style={styles.section}>
         <Text accessibilityRole="header" style={styles.sectionTitle}>履约与物流</Text>
         {order.fulfillments.length ? order.fulfillments.map((fulfillment) => <FulfillmentRow fulfillment={fulfillment} key={fulfillment.id} receipt={receipt.state} receiptAvailable={receipt.available} onConfirmReceipt={() => askReceipt(fulfillment)} />) : <Text style={styles.emptyCopy}>暂未发货</Text>}
-        <MetaRow label="承运方" value={trackingCarrier ?? "暂无"} />
-        <MetaRow label="物流单号" value={trackingNumber ?? "暂无"} selectable={Boolean(trackingNumber)} />
+        {trackingNumber ? <>
+          <MetaRow label="承运方" value={trackingCarrier ?? "物流"} />
+          <MetaRow label="物流单号" value={trackingNumber} selectable />
+        </> : null}
       </View>
 
       <View style={styles.actions}>
         <Pressable accessibilityRole="button" onPress={onRefresh} style={({ pressed }) => [styles.action, pressed && styles.pressed]}><Text style={styles.actionText}>刷新订单</Text></Pressable>
-        <Pressable accessibilityRole="button" onPress={onAfterSales} style={({ pressed }) => [styles.action, pressed && styles.pressed]}><Text style={styles.actionText}>申请售后</Text></Pressable>
+        {afterSaleAvailable(order) ? <Pressable accessibilityRole="button" onPress={onAfterSales} style={({ pressed }) => [styles.action, pressed && styles.pressed]}><Text style={styles.actionText}>申请售后</Text></Pressable> : null}
       </View>
       <ReceiptConfirmationSheet target={receiptTarget} state={receipt.state} onConfirm={id => void receipt.confirm(id)} onClose={() => setReceiptTarget(null)} />
     </ScrollView>
@@ -124,8 +130,8 @@ function OrderDetailContent({ order, onAfterSales, onRefresh }: {
 function OrderItemRow({ currency, item }: { readonly currency: string; readonly item: CommerceOrderItem }) {
   return (
     <View style={styles.product}>
-      {item.productImage ? <Image accessible={false} source={{ uri: item.productImage }} style={styles.productImage} /> : <View style={styles.productPlaceholder}><Text style={styles.productPlaceholderText}>IDO</Text></View>}
-      <View style={styles.productCopy}><Text numberOfLines={2} style={styles.productTitle}>{item.productName}</Text><Text style={styles.productMeta}>{item.sku ? `SKU ${item.sku} · ` : ""}数量 {item.quantity}</Text><Text style={styles.productMeta}>{formatCommerceMoney(item.unitPrice, currency)} × {item.quantity}</Text></View>
+      {item.productImage ? <RemoteImage uri={item.productImage} label={item.productName} usage="thumbnail" resizeMode="cover" style={styles.productImage} /> : <View style={styles.productPlaceholder}><Text style={styles.productPlaceholderText}>IDO</Text></View>}
+      <View style={styles.productCopy}><Text numberOfLines={2} style={styles.productTitle}>{item.productName}</Text><Text style={styles.productMeta}>{item.variantName ? `${item.variantName} · ` : item.sku ? `SKU ${item.sku} · ` : ""}数量 {item.quantity}</Text><Text style={styles.productMeta}>{formatCommerceMoney(item.unitPrice, currency)} × {item.quantity}</Text></View>
       <Text style={styles.productPrice}>{formatCommerceMoney(item.lineTotal, currency)}</Text>
     </View>
   );
@@ -141,7 +147,7 @@ function FulfillmentRow({ fulfillment, receipt, receiptAvailable, onConfirmRecei
       <View style={styles.fulfillmentCopy}><Text style={styles.fulfillmentStore}>{fulfillment.storeName}</Text><Text style={styles.fulfillmentMeta}>状态：{commerceOrderStatusLabel[fulfillment.status]} · 更新于 {formatCommerceDate(fulfillment.updatedAt)}</Text></View>
       {fulfillment.trackingNumber ? <Text selectable style={styles.fulfillmentTracking}>{fulfillment.trackingCarrier ?? "物流"} {fulfillment.trackingNumber}</Text> : null}
       {fulfillment.status === "shipped" ? <View style={styles.receipt}>
-        {mine && receipt.status === "failed" ? <View accessibilityRole="alert" style={styles.receiptFailure}><Text style={styles.receiptFailureTitle}>{receiptCopy.failed}</Text><Text style={styles.receiptFailureBody}>{receipt.message}</Text>{receipt.traceId ? <Text selectable style={styles.receiptFailureBody}>Trace ID：{receipt.traceId}</Text> : null}</View> : null}
+        {mine && receipt.status === "failed" ? <View accessibilityRole="alert" style={styles.receiptFailure}><Text style={styles.receiptFailureTitle}>{receiptCopy.failed}</Text><Text style={styles.receiptFailureBody}>{receipt.message}</Text>{receipt.traceId ? <ProblemReference traceId={receipt.traceId} style={styles.receiptFailureBody} /> : null}</View> : null}
         <Pressable accessibilityLabel={`${receiptCopy.action}，${fulfillment.storeName}`} accessibilityRole="button" accessibilityState={{ busy: mine && confirming, disabled: confirming || !receiptAvailable }}
           disabled={confirming || !receiptAvailable} onPress={onConfirmReceipt} style={({ pressed }) => [styles.receiptButton, (confirming || !receiptAvailable) && styles.receiptButtonDisabled, pressed && styles.pressed]}>
           <Text style={styles.receiptButtonText}>{mine && confirming ? receiptCopy.busy : mine && receipt.status === "failed" ? receiptCopy.retry : receiptCopy.action}</Text>

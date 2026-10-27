@@ -6,6 +6,7 @@ import { colors, radii, spacing, touchTargets, typography } from "../../shared/t
 import { consumerPages } from "../../shared/messages/consumerPages.ts";
 import type { CommerceOrderFulfillment } from "../../shared/commerce/commerceTypes.ts";
 import type { ReceiptConfirmationState } from "./useReceiptConfirmation.ts";
+import { ProblemReference } from "../../shared/ui/ProblemReference.tsx";
 
 const copy = consumerPages.orders.receipt;
 
@@ -27,7 +28,7 @@ export function ReceiptConfirmationSheet({ target, state, onConfirm, onClose }: 
           <Text accessibilityRole="header" style={styles.heading}>{copy.dialogTitle}</Text>
           <Text style={styles.body}>{target?.storeName}</Text>
           <Text style={styles.body}>{copy.dialogBody}</Text>
-          {failed ? <View accessibilityRole="alert" style={styles.failure}><Text style={styles.failureTitle}>{copy.failed}</Text><Text style={styles.small}>{failed.message}</Text>{failed.traceId ? <Text selectable style={styles.small}>Trace ID：{failed.traceId}</Text> : null}</View> : null}
+          {failed ? <View accessibilityRole="alert" style={styles.failure}><Text style={styles.failureTitle}>{copy.failed}</Text><Text style={styles.small}>{failed.message}</Text>{failed.traceId ? <ProblemReference traceId={failed.traceId} style={styles.small} /> : null}</View> : null}
           {busy ? <View accessibilityLiveRegion="polite" style={styles.action}><ActivityIndicator color={colors.muted} /><Text style={styles.body}>{copy.busy}</Text></View>
             : <Pressable accessibilityRole="button" disabled={!target} onPress={() => { if (target) onConfirm(target.id); }}
               style={({ pressed }) => [styles.action, styles.primary, pressed && styles.primaryPressed]}>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import type { MobileAccountReadState } from "../../platform/auth/accountReadState.ts";
 import { useMobileSession, type MobileSessionStatus } from "../../platform/auth/MobileSessionProvider.tsx";
@@ -11,11 +11,19 @@ import { AccountRightsSection } from "./AccountRightsSection.tsx";
 import { SignInPanel } from "./SignInPanel.tsx";
 import { readPublicImageSamples } from "../../shared/ui/publicImageDiagnostics.ts";
 import { mediaMessages } from "../../shared/messages/media.ts";
+import { isInternalTestBuild } from "../../shared/config/mobileRuntime.ts";
+import { ProblemReference } from "../../shared/ui/ProblemReference.tsx";
 
 export function AccountCenterScreen({ onBack, pendingDestination }: { onBack: () => void; pendingDestination?: string }) {
   const session = useMobileSession();
   const [connectionDetails, setConnectionDetails] = useState(false);
   const [rightsVisible, setRightsVisible] = useState(false);
+  const diagnostics = isInternalTestBuild();
+  // Signing out is the last action on the page and asks once before it happens.
+  const confirmSignOut = () => Alert.alert(zhCN.signIn.signOutTitle, zhCN.signIn.signOutBody, [
+    { text: zhCN.signIn.signOutCancel, style: "cancel" },
+    { text: zhCN.signIn.signOutConfirm, style: "destructive", onPress: () => void session.signOut() },
+  ]);
 
   if (session.status !== "authenticated" || !session.account) return <SignInPanel onBack={onBack} pendingDestination={pendingDestination} />;
 
@@ -53,13 +61,10 @@ export function AccountCenterScreen({ onBack, pendingDestination }: { onBack: ()
             sessionStatus={session.status}
             state={session.accountRead}
           />
-          <View style={styles.sessionActions}>
-            <SessionButton label={zhCN.signIn.signOut} disabled={session.busy} onPress={() => void session.signOut()} />
-          </View>
-          <Pressable accessibilityRole="button" accessibilityState={{ expanded: connectionDetails }} onPress={() => setConnectionDetails(value => !value)} style={styles.sessionButton}>
-            <Text style={styles.sessionButtonText}>{connectionDetails ? zhCN.signIn.hideDetails : zhCN.signIn.connectionDetails}</Text>
-          </Pressable>
-          {connectionDetails ? <>
+          {diagnostics ? <Pressable accessibilityRole="button" accessibilityState={{ expanded: connectionDetails }} onPress={() => setConnectionDetails(value => !value)} style={styles.detailsToggle}>
+            <Text style={styles.detailsToggleText}>{connectionDetails ? zhCN.signIn.hideDetails : zhCN.signIn.connectionDetails}</Text>
+          </Pressable> : null}
+          {diagnostics && connectionDetails ? <>
             <View style={styles.sessionPanel}>
               <SessionStatusRow label="会话状态" value={sessionStatusLabel(session.status)} positive={session.status === "authenticated"} />
               <SessionStatusRow label="Request ID" value={session.requestId ?? "尚无"} positive={Boolean(session.requestId)} />
@@ -84,7 +89,10 @@ export function AccountCenterScreen({ onBack, pendingDestination }: { onBack: ()
               canRefresh={session.status === "authenticated" || session.status === "unverified"}
               onRefresh={() => void session.verify()}
             /> : null}
-
+            <Pressable accessibilityRole="button" accessibilityState={{ disabled: session.busy }} disabled={session.busy} onPress={confirmSignOut}
+              style={({ pressed }) => [styles.signOut, session.busy && styles.buttonDisabled, pressed && !session.busy && styles.sessionButtonPressed]}>
+              <Text style={styles.signOutText}>{zhCN.signIn.signOut}</Text>
+            </Pressable>
           </>
         ) : null}
       </ScrollView>
@@ -141,7 +149,7 @@ function AccountReadStatePanel({ state, sessionStatus, busy, onSignIn, onRetry }
       <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.readStateCopy}>
         <Text accessibilityRole="header" style={styles.readStateTitle}>{title}</Text>
         <Text style={styles.readStateBody}>{context} {state.message}</Text>
-        <Text selectable style={styles.readStateMeta}>错误代码：{state.code}{state.traceId ? ` · Trace ID：${state.traceId}` : ""}</Text>
+        <ProblemReference code={state.code} traceId={state.traceId} style={styles.readStateMeta} />
       </View>
       <Pressable
         accessibilityHint={authenticationRequired ? "使用系统浏览器完成安全登录" : "重新验证账号信息"}
@@ -204,4 +212,8 @@ const styles = StyleSheet.create({
   sectionSubtitle: { ...typography.small, color: colors.muted, marginTop: 3 },
   sectionBody: { marginTop: 13, gap: 10 },
   buttonDisabled: { opacity: 0.35 },
+  detailsToggle: { minHeight: 44, justifyContent: "center" },
+  detailsToggleText: { ...typography.small, color: colors.muted },
+  signOut: { minHeight: 52, marginTop: spacing.md, borderRadius: radii.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
+  signOutText: { ...typography.label, color: colors.rose },
 });

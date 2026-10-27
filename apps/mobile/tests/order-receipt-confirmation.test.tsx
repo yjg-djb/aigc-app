@@ -71,7 +71,8 @@ describe("buyer receipt confirmation", () => {
       paidAt: stamp, processingAt: stamp, shippedAt: stamp, completedAt: null, cancelledAt: null, refundedAt: null, paymentDueAt: null, expiredAt: null } as unknown as CommerceOrder;
     h.requestWithMetadata.mockImplementation(async (_path: string, options: MobileApiRequestOptions) => receiptResponse(options));
     render(<OrderDetailScreen orderId={orderId} onAfterSales={vi.fn()} onBack={vi.fn()} />);
-    expect(screen.getByText("收到商品后确认收货；发货 7 天后系统将自动确认。")).toBeTruthy();
+    // Shown under the shipped status and beside the receipt action.
+    expect(screen.getAllByText("收到商品后确认收货；发货 7 天后系统将自动确认。")).toHaveLength(2);
     fireEvent.click(screen.getByRole("button", { name: "确认收货，收货测试店" }));
     expect(h.requestWithMetadata).not.toHaveBeenCalled(); // Opening the sheet writes nothing.
     const sheetButtons = screen.getAllByRole("button", { name: "确认收货" });

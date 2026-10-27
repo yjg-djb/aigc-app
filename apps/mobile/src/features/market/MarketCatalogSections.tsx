@@ -1,9 +1,10 @@
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { colors, radii, spacing, typography } from "../../shared/theme/tokens.ts";
 import { SectionHeading } from "../../shared/ui/Primitives.tsx";
 import { CompactChip } from "../../shared/ui/CompactChip";
 import { marketMessages as copy } from "./marketMessages.ts";
 import type { MarketProductFilter, selectMarketPresentation } from "./marketPresentation.ts";
+import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 
 type Presentation = ReturnType<typeof selectMarketPresentation>;
 export function MarketCatalogSections({ presentation, ready, category, filter, onCategory, onFilter, onOpenProduct }: {
@@ -13,12 +14,12 @@ export function MarketCatalogSections({ presentation, ready, category, filter, o
   return <>
     <View style={styles.section} testID="market-template-section"><SectionHeading title={copy.templates} />
       {presentation.templates.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.rail}>{presentation.templates.map(product => <Pressable key={product.id} accessibilityRole="button" accessibilityLabel={`${copy.openProduct} ${product.name}`} onPress={() => onOpenProduct(product.id)} style={styles.template}>
-        {product.coverUrl ? <Image source={{ uri: product.coverUrl }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : <View style={styles.placeholder}><Text style={styles.muted}>{copy.imageMissing}</Text></View>}
+        {product.coverUrl ? <RemoteImage uri={product.coverUrl} label={product.name} usage="thumbnail" style={StyleSheet.absoluteFill} resizeMode="cover" /> : <View style={styles.placeholder}><Text style={styles.muted}>{copy.imageMissing}</Text></View>}
         <View style={styles.shade} /><View style={styles.templateCopy}><Text style={styles.templateTitle}>{product.name}</Text><Text style={styles.templateBody}>{copy.productInfo}</Text></View>
       </Pressable>)}</ScrollView> : <SectionPlaceholder label={ready ? copy.templatesEmpty : copy.pending} tall />}
     </View>
     <View style={styles.section} testID="market-brand-section"><SectionHeading title={copy.brands} /><MarketBrandRail items={presentation.brands} ready={ready} /></View>
-    {presentation.topics.length ? <View style={styles.section}><SectionHeading title={copy.topics} /><ScrollView horizontal contentContainerStyle={styles.rail}>{presentation.topics.map(item => <View key={item.id} style={styles.topic}>{item.assetUrl ? <Image source={{ uri: item.assetUrl }} style={styles.topicImage} /> : null}<Text style={styles.topicTitle}>{item.title}</Text><Text style={styles.muted}>{item.subtitle}</Text></View>)}</ScrollView></View> : null}
+    {presentation.topics.length ? <View style={styles.section}><SectionHeading title={copy.topics} /><ScrollView horizontal contentContainerStyle={styles.rail}>{presentation.topics.map(item => <View key={item.id} style={styles.topic}>{item.assetUrl ? <RemoteImage uri={item.assetUrl} label={item.title} usage="thumbnail" resizeMode="cover" style={styles.topicImage} /> : null}<Text style={styles.topicTitle}>{item.title}</Text><Text style={styles.muted}>{item.subtitle}</Text></View>)}</ScrollView></View> : null}
     <View style={styles.section} testID="market-category-section"><Text accessibilityRole="header" style={styles.categoryTitle}>{copy.categories}</Text><View style={styles.categoryCard}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}><FilterChip label={copy.all} selected={category === null} onPress={() => onCategory(null)} />{presentation.categories.map(value => <FilterChip key={value} label={value} selected={category === value} onPress={() => onCategory(value)} />)}</ScrollView>
       <View style={styles.divider} /><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>{(["all", "customizable", "template"] as const).map(value => <FilterChip key={value} label={copy[value]} selected={filter === value} onPress={() => onFilter(value)} />)}</ScrollView>
@@ -27,7 +28,7 @@ export function MarketCatalogSections({ presentation, ready, category, filter, o
 }
 export function MarketBrandRail({ items, ready }: { readonly items: Presentation["brands"]; readonly ready: boolean }) {
   return items.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.rail}>{items.map(item => <View key={item.id} style={styles.brand}>
-    {item.assetUrl ? <Image source={{ uri: item.assetUrl }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : <View style={styles.placeholder} />}
+    {item.assetUrl ? <RemoteImage uri={item.assetUrl} label={item.title} usage="thumbnail" style={StyleSheet.absoluteFill} resizeMode="cover" /> : <View style={styles.placeholder} />}
     <View style={styles.shade} /><View style={styles.templateCopy}><Text style={styles.templateTitle}>{item.title}</Text><Text style={styles.templateBody}>{item.subtitle}</Text></View>
   </View>)}</ScrollView> : <SectionPlaceholder label={ready ? copy.brandsEmpty : copy.pending} />;
 }

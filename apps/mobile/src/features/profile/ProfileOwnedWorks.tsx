@@ -6,6 +6,7 @@ import { confirmedProductCopy } from "../../shared/messages/confirmedProduct.ts"
 import { useProductGrid } from "../../shared/layout/useProductGrid";
 import { colors, productCards, radii, spacing, typography } from "../../shared/theme/tokens.ts";
 import type { OwnedContentReadState } from "../publication/useOwnedContentPublications.ts";
+import { ProblemReference } from "../../shared/ui/ProblemReference.tsx";
 
 const copy = zhCN.profileWorks;
 
@@ -29,7 +30,7 @@ export function ProfileOwnedWorks({ state, busy, onOpenPublishing, onRetry, onSi
       <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.state}>
         <Text accessibilityRole="header" style={styles.stateTitle}>{sessionReadFailed ? copy.sessionReadTitle : signIn ? copy.signInTitle : state.status === "offline" ? copy.offline : copy.errorTitle}</Text>
         <Text style={styles.stateText}>{sessionReadFailed ? copy.sessionReadBody : state.message}</Text>
-        <Text selectable style={styles.meta}>{copy.errorCode}：{state.code}{state.traceId ? ` · ${copy.traceId}：${state.traceId}` : ""}{state.requestId ? ` · ${copy.requestId}：${state.requestId}` : ""}</Text>
+        <ProblemReference code={state.code} traceId={state.traceId ?? state.requestId} style={styles.meta} />
         <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} onPress={signIn && !sessionReadFailed ? onSignIn : onRetry} style={({ pressed }) => [styles.action, busy && styles.disabled, pressed && !busy && styles.pressed]}>
           <Text style={styles.actionText}>{sessionReadFailed ? copy.reread : signIn ? copy.signIn : copy.retry}</Text>
         </Pressable>

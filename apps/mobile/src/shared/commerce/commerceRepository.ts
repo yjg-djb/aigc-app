@@ -23,6 +23,7 @@ import type {
   CommerceCheckoutPreflight,
   CommerceOrder,
   CommerceOrderSubmissionIntent,
+  CommerceOrderBucket,
   CommerceOrderPage,
   CommerceOrderSummary,
 } from "./commerceTypes.ts";
@@ -96,6 +97,9 @@ export type CreateCommerceRepositoryOptions = {
 export type CommerceOrderPageInput = {
   readonly cursor?: string | null;
   readonly limit?: number;
+  /** Server-side bucket and keyword (order number or product name); older servers ignore both. */
+  readonly status?: CommerceOrderBucket;
+  readonly query?: string;
 };
 
 function configurationError(code: string, message: string): MobileApiError {
@@ -282,6 +286,9 @@ export function createCommerceRepository(
     }
     const parameters = new URLSearchParams({ limit: String(limit) });
     if (cursor) parameters.set("cursor", cursor);
+    if (input.status && input.status !== "all") parameters.set("status", input.status);
+    const query = input.query?.normalize("NFKC").trim().slice(0, 80);
+    if (query) parameters.set("q", query);
     const page = decodeCommerceOrderPage(await client.request<unknown>(`/api/orders?${parameters.toString()}`, { auth: "required" }));
     return { ...page, items: page.items.map(normalizeOrderSummary) };
   };

@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { zhCN } from "../../shared/messages/zh-CN.ts";
 import type { ContentMutationFeedback } from "./useContentMutationController.ts";
+import { ProblemReference } from "../../shared/ui/ProblemReference.tsx";
 
 export function ContentMutationFeedbackView({ feedback, onAuthenticate, onRetry }: {
   readonly feedback: ContentMutationFeedback;
@@ -27,8 +28,8 @@ export function ContentMutationFeedbackView({ feedback, onAuthenticate, onRetry 
     <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={[styles.banner, styles.error]}>
       <Text style={styles.title}>{feedback.message}</Text>
       <Text style={styles.body}>{recovery}</Text>
-      <Text selectable style={styles.meta}>错误代码：{feedback.code}{feedback.traceId ? ` · Trace ID：${feedback.traceId}` : ""}</Text>
-      {refreshFailure ? <Text selectable style={styles.meta}>重读失败：{refreshFailure.message}{` · 错误代码：${refreshFailure.code}`}{refreshFailure.traceId ? ` · Trace ID：${refreshFailure.traceId}` : ""}</Text> : null}
+      <ProblemReference code={feedback.code} traceId={feedback.traceId} style={styles.meta} />
+      {refreshFailure ? <><Text style={styles.meta}>刷新失败：{refreshFailure.message}</Text><ProblemReference code={refreshFailure.code} traceId={refreshFailure.traceId} style={styles.meta} /></> : null}
       {feedback.retryPolicy === "same-key"
         ? <Pressable accessibilityHint={zhCN.contentRecovery.retryHint} accessibilityRole="button" onPress={onRetry} style={({ pressed }) => [styles.action, pressed && styles.pressed]}><Text style={styles.actionText}>{zhCN.contentRecovery.retry}</Text></Pressable>
         : requiresAuthentication

@@ -77,3 +77,11 @@ export const mobileApiConfiguration = resolveMobileApiConfiguration({
   apiBaseUrl: process.env.EXPO_PUBLIC_API_BASE_URL,
   apiTimeoutMs: process.env.EXPO_PUBLIC_API_TIMEOUT_MS,
 });
+
+export const INTERNAL_TEST_API_BASE_URL = "https://staging.fcztcx.com/mobile-candidate/app-api";
+/** Internal test packages (staging API or a local server) show support diagnostics; a production package never does. */
+export function isInternalTestBuild(configuration: MobileApiConfiguration = mobileApiConfiguration): boolean {
+  if (configuration.status !== "configured") return true;
+  const url = new URL(configuration.baseUrl);
+  return configuration.baseUrl === INTERNAL_TEST_API_BASE_URL || isLoopback(url.hostname);
+}

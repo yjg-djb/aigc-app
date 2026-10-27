@@ -2,6 +2,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-nati
 
 import type { CommerceReadFailure } from "../../shared/commerce/commerceReadState.ts";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
+import { ProblemReference } from "../../shared/ui/ProblemReference.tsx";
 
 type Props = {
   readonly busy?: boolean;
@@ -26,7 +27,7 @@ export function CommerceReadStateView({ busy = false, title, body, failure, acti
       </View>
       <Text accessibilityRole="header" style={styles.title}>{title}</Text>
       <Text style={styles.body}>{body}</Text>
-      {failure?.traceId ? <Text selectable style={styles.trace}>追踪标识：{failure.traceId}</Text> : null}
+      {failure?.traceId ? <ProblemReference traceId={failure.traceId} style={styles.trace} /> : null}
       {actionLabel && onAction ? (
         <Pressable accessibilityRole="button" onPress={onAction} style={({ pressed }) => [styles.action, pressed && styles.pressed]}>
           <Text style={styles.actionText}>{actionLabel}</Text>

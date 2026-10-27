@@ -58,7 +58,8 @@ const MOBILE_DERIVATIVE_EDGE = 960;
 /** Rendering choice only: never replace the canonical URL in catalog/AI data. */
 export function publicImageForDisplay(uri: string, origin: string | null, usage: PublicImageUsage, pixelWidth: number, pixelHeight: number): string {
   if (usage === "original" || !origin || pixelWidth <= 0 || pixelHeight <= 0) return uri;
-  const url = new URL(uri);
+  let url: URL;
+  try { url = new URL(uri); } catch { return uri; }  // Not absolute: show it unchanged rather than fail the render.
   // Only these immutable derivatives have been published and verified. Do not
   // rewrite signed URLs, unrelated hosts, or invent variants for other assets.
   if (url.origin === origin && !url.search && !url.hash && /^\/mobile-candidate\/static\/experience-catalog-v1\/(tshirt|pants|ski|ring|necklace|bracelet)-0[1-5]\.png$/u.test(url.pathname)) {

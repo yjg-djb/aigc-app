@@ -7,7 +7,7 @@ import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
 import { classifyCommerceReadFailure, type CommerceReadState } from "../../shared/commerce/commerceReadState.ts";
 import { resolveCommerceReadSession } from "../../shared/commerce/commerceReadSession.ts";
 import { createSessionBoundCommerceReadRepository, type CommerceReadRepository } from "../../shared/commerce/commerceSessionRepository.ts";
-import type { CommerceAddress, CommerceCartSnapshot, CommerceOrderPage } from "../../shared/commerce/commerceTypes.ts";
+import type { CommerceAddress, CommerceCartSnapshot, CommerceOrderBucket, CommerceOrderPage } from "../../shared/commerce/commerceTypes.ts";
 import type { CommerceAuthorityReceiver, CommerceMutationAuthorities, CommerceMutationResource } from "../../shared/commerce/commerceMutationReceiver.ts";
 import { zhCN } from "../../shared/messages/zh-CN.ts";
 
@@ -76,7 +76,6 @@ function useCommerceRead<T>(read: (repository: CommerceReadRepository) => Promis
 
 const readAddresses = (repository: CommerceReadRepository) => repository.listAddresses();
 const readCart = (repository: CommerceReadRepository) => repository.listCartSnapshot();
-const readOrders = (repository: CommerceReadRepository) => repository.listOrderPage({ limit: 20 });
 const addressesEmpty = (value: readonly CommerceAddress[]) => value.length === 0;
 const cartEmpty = (value: CommerceCartSnapshot) => value.items.length === 0;
 const ordersEmpty = (value: CommerceOrderPage) => value.items.length === 0;
@@ -105,9 +104,11 @@ export function useCommerceOrder(orderId: string) {
 }
 
 type PageTicket = { readonly scope: ReadScope<CommerceOrderPage>; readonly cursor: string };
-export function useCommerceOrders() {
+/** One bucket and keyword at a time; the server filters and counts (an older server ignores both and the screen filters what it loaded). */
+export function useCommerceOrders(status: CommerceOrderBucket = "all", query = "") {
   const activityGate = useScreenRequestGate();
-  const firstPage = useCommerceRead(readOrders, "orders", ordersEmpty, false, activityGate);
+  const readOrders = useCallback((repository: CommerceReadRepository) => repository.listOrderPage({ limit: 20, status, query }), [status, query]);
+  const firstPage = useCommerceRead(readOrders, `orders:${status}:${query}`, ordersEmpty, false, activityGate);
   const inFlight = useRef<PageTicket | null>(null);
   const seenCursors = useRef(new Set<string>());
   const [activity, setActivity] = useState<{ readonly ticket: PageTicket | null; readonly loading: boolean; readonly failure: ReturnType<typeof classifyCommerceReadFailure> | null }>({ ticket: null, loading: false, failure: null });
@@ -123,14 +124,14 @@ export function useCommerceOrders() {
     const cursor = currentPage.nextCursor!;
     const ticket = { scope, cursor };
     inFlight.current = ticket; setActivity({ ticket, loading: true, failure: null });
-    void scope.repository.listOrderPage({ cursor, limit: 20 }).then(page => {
+    void scope.repository.listOrderPage({ cursor, limit: 20, status, query }).then(page => {
       if (!scope.active() || inFlight.current !== ticket) return;
       if (page.nextCursor && (page.nextCursor === cursor || seenCursors.current.has(page.nextCursor))) {
         throw new MobileApiError({ kind: "protocol", code: "COMMERCE_ORDER_CURSOR_CYCLE", message: zhCN.commerceReads.invalidPage });
       }
       seenCursors.current.add(cursor);
       const known = new Set(currentPage.items.map(item => item.id));
-      scope.accept({ items: [...currentPage.items, ...page.items.filter(item => !known.has(item.id))], nextCursor: page.nextCursor });
+      scope.accept({ ...currentPage, items: [...currentPage.items, ...page.items.filter(item => !known.has(item.id))], nextCursor: page.nextCursor });
     }).catch((error: unknown) => {
       if (scope.active() && inFlight.current === ticket) setActivity({ ticket, loading: false, failure: classifyCommerceReadFailure(error) });
     }).finally(() => {
@@ -138,7 +139,7 @@ export function useCommerceOrders() {
       inFlight.current = null;
       setActivity(current => current.ticket === ticket ? { ...current, loading: false } : current);
     });
-  }, [scope, firstPage.state]);
+  }, [scope, firstPage.state, status, query]);
   const activityMatches = activity.ticket?.scope === scope;
   return { state: firstPage.state, retry: firstPage.retry, loadMore, loadingMore: activityMatches && activity.loading,
     loadMoreFailure: activityMatches ? activity.failure : null };

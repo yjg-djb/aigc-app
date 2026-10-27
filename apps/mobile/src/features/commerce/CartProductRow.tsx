@@ -1,9 +1,10 @@
-import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import type { CommerceCartItem } from "../../shared/commerce/commerceTypes";
 import { formatCommerceMoney } from "../../shared/commerce/commercePresentation";
 import { cartCopy as copy } from "../../shared/messages/cart";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { CartSwipeRow } from "./CartSwipeRow";
+import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 
 export function CartProductRow({ item, open, locked, deleting, onReveal, onRemove, onQuantity }: {
   item: CommerceCartItem; open: boolean; locked: boolean; deleting: boolean;
@@ -15,13 +16,13 @@ export function CartProductRow({ item, open, locked, deleting, onReveal, onRemov
   return <CartSwipeRow title={title} open={open} disabled={locked} deleting={deleting} onReveal={onReveal} onRemove={onRemove}>
     {actions => <View style={styles.card}>
       <View style={styles.summary}>
-        {product?.coverUrl ? <Image accessible={false} accessibilityIgnoresInvertColors source={{ uri: product.coverUrl }} resizeMode="contain" style={styles.image} />
+        {product?.coverUrl ? <RemoteImage uri={product.coverUrl} label={title} usage="thumbnail" resizeMode="contain" style={styles.image} />
           : <View style={[styles.image, styles.placeholder]}><Text style={styles.placeholderText}>IDO</Text></View>}
         <View style={styles.details}>
           <Pressable {...actions} accessibilityRole="text" accessibilityLabel={title} onPress={open ? () => onReveal(false) : undefined} style={styles.titleTarget}>
             <Text numberOfLines={fontScale >= 1.5 ? undefined : 2} style={styles.name}>{title}</Text>
           </Pressable>
-          <Text style={styles.meta}>{item.variantId ? copy.selected : copy.standard}</Text>
+          <Text style={styles.meta}>{product?.variantName ?? (item.variantId ? copy.selected : copy.standard)}</Text>
           {!stacked ? <View style={styles.purchaseRow}>
             <Price product={product} />
             <Quantity item={item} title={title} locked={locked} onQuantity={onQuantity} />

@@ -15,6 +15,7 @@ import {
   type AccountPreferenceField,
   type AccountWriteFeedback,
 } from "./useAccountWriteController.ts";
+import { ProblemReference } from "../../shared/ui/ProblemReference.tsx";
 
 type AccountWriteSectionsProps = {
   readonly account: MobileAccountCenter;
@@ -218,7 +219,7 @@ function ActionButtons({ dirty, disabled, locked, conflict, feedback, submitLabe
         style={({ pressed }) => [styles.primaryButton, submitDisabled && styles.controlDisabled, pressed && !submitDisabled && styles.controlPressed]}
       >
         {feedback.status === "submitting" ? <ActivityIndicator accessibilityLabel="正在保存账号设置" color={colors.inverse} /> : null}
-        <Text style={styles.primaryButtonText}>{feedback.status === "submitting" ? "保存并重读中…" : label}</Text>
+        <Text style={styles.primaryButtonText}>{feedback.status === "submitting" ? "正在保存…" : label}</Text>
       </Pressable>
       {dirty ? (
         <Pressable
@@ -258,7 +259,7 @@ function WriteFeedbackView({ feedback }: { readonly feedback: AccountWriteFeedba
     <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={[styles.feedback, feedback.kind === "offline" ? styles.feedbackOffline : styles.feedbackError]}>
       <Text style={styles.feedbackTitle}>{feedback.message}</Text>
       <Text style={styles.feedbackBody}>{recovery}</Text>
-      <Text selectable style={styles.feedbackMeta}>错误代码：{feedback.code}{feedback.traceId ? ` · Trace ID：${feedback.traceId}` : ""}</Text>
+      <ProblemReference code={feedback.code} traceId={feedback.traceId} style={styles.feedbackMeta} />
     </View>
   );
 }

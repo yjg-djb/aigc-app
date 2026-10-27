@@ -224,7 +224,7 @@ function createNotificationCenter(binding: string | null) {
       if (pendingRead) { void executeRead(owner, pendingRead); return; }
       if (snapshot.state.status !== "content" && snapshot.state.status !== "empty") return;
       const ids = Object.freeze(snapshot.state.items.filter(item => !item.isRead).slice(0, 50).map(item => item.id));
-      if (!ids.length) { publish({ readMutation: { status: "success", message: "当前已加载通知均为已读。" } }); return; }
+      if (!ids.length) { publish({ readMutation: { status: "success", message: "通知都已读。" } }); return; }
       pendingRead = { ids, key: createSessionBoundFingerprintIdempotencyKey(binding, "notification-read", ids.join("|")), receipt: null, uncertain: false };
       void executeRead(owner, pendingRead);
     },

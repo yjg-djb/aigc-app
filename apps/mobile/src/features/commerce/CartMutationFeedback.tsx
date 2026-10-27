@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import type { CommerceMutationFeedback } from "./useCommerceMutationController.ts";
+import { ProblemReference } from "../../shared/ui/ProblemReference.tsx";
 
 export function CartMutationFeedbackView({ feedback, onAuthenticate, onRetry }: {
   readonly feedback: CommerceMutationFeedback;
@@ -31,8 +32,8 @@ export function CartMutationFeedbackView({ feedback, onAuthenticate, onRetry }: 
     <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={[styles.banner, styles.error]}>
       <Text style={styles.title}>{feedback.message}</Text>
       <Text style={styles.body}>{recovery}</Text>
-      <Text selectable style={styles.meta}>错误代码：{feedback.code}{feedback.traceId ? ` · Trace ID：${feedback.traceId}` : ""}</Text>
-      {refreshFailure ? <Text selectable style={styles.meta}>重读失败：{refreshFailure.message}{` · 错误代码：${refreshFailure.code}`}{refreshFailure.traceId ? ` · Trace ID：${refreshFailure.traceId}` : ""}</Text> : null}
+      <ProblemReference code={feedback.code} traceId={feedback.traceId} style={styles.meta} />
+      {refreshFailure ? <><Text style={styles.meta}>刷新失败：{refreshFailure.message}</Text><ProblemReference code={refreshFailure.code} traceId={refreshFailure.traceId} style={styles.meta} /></> : null}
       {feedback.retryPolicy === "same-key"
         ? <Pressable accessibilityHint="重试上次操作并核对购物车" accessibilityRole="button" onPress={onRetry} style={({ pressed }) => [styles.action, pressed && styles.pressed]}><Text style={styles.actionText}>重试</Text></Pressable>
         : requiresAuthentication

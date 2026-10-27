@@ -2,7 +2,7 @@ import { SearchInputOptions } from "./SearchInputOptions";
 import { useState } from "react";
 import type { PublicContent } from "../../shared/content/publicContentTypes.ts";
 import { SearchLandingPanel, type SearchVisit } from "./SearchLandingPanel.tsx";
-import { ActivityIndicator, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import type { MobileApiError } from "../../platform/network/apiError.ts";
 import type { PublicCatalogSearchType, PublicSearchResult } from "../../shared/catalog/publicCatalogTypes.ts";
@@ -16,6 +16,7 @@ import { SearchGlyph } from "../../shared/ui/Primitives.tsx";
 import type { PublicSearchViewPage } from "./publicSearchPagination.ts";
 import { usePublicSearch } from "./usePublicSearch.ts";
 import { formatMoney } from "../../shared/commerce/money.ts";
+import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 
 type Props = {
   readonly onBack: () => void;
@@ -237,7 +238,7 @@ function PublicSearchResultCard({ item, onOpenContent, onOpenProduct, onOpenEnti
 }) {
   const content = (
     <>
-      {item.imageUrl ? <Image accessibilityLabel={`${item.title}图片`} source={{ uri: item.imageUrl }} style={styles.resultImage} /> : <View style={styles.resultPlaceholder}><Text style={styles.resultPlaceholderText}>IDO</Text></View>}
+      {item.imageUrl ? <RemoteImage uri={item.imageUrl} label={`${item.title}图片`} usage="thumbnail" resizeMode="cover" style={styles.resultImage} /> : <View style={styles.resultPlaceholder}><Text style={styles.resultPlaceholderText}>IDO</Text></View>}
       <View style={styles.resultCopy}>
         <Text style={styles.resultType}>{typeLabel(item.type)}{item.badge ? ` · ${item.badge}` : ""}</Text>
         <Text style={styles.resultTitle}>{item.title}</Text>

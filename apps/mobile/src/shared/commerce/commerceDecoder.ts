@@ -1,6 +1,7 @@
 import { MobileApiError } from "../../platform/network/apiError.ts";
 import type {
   CommerceAddress,
+  CommerceOrderBucket,
   CommerceCartItem,
   CommerceCartSnapshot,
   CommerceCheckoutPreflight,
@@ -119,6 +120,7 @@ function decodeCartProduct(value: unknown, path: string): CommerceCartItem["prod
     basePrice: numberValue(source.base_price, `${path}.base_price`),
     currency: nonEmptyText(source.currency, `${path}.currency`),
     priceVersion: nonEmptyText(source.price_version, `${path}.price_version`),
+    variantName: nullableText(source.variant_name, `${path}.variant_name`),
   };
 }
 
@@ -227,6 +229,7 @@ function decodeOrderItem(value: unknown, path: string): CommerceOrderItem {
     productName: nonEmptyText(source.product_name, `${path}.product_name`),
     productImage: nullableText(source.product_image, `${path}.product_image`),
     sku: nullableText(source.sku, `${path}.sku`),
+    variantName: nullableText(source.variant_name, `${path}.variant_name`),
     unitPrice: numberValue(source.unit_price, `${path}.unit_price`),
     quantity: integer(source.quantity, `${path}.quantity`, 1),
     customization: unknownRecord(source.customization, `${path}.customization`),
@@ -318,9 +321,16 @@ export function decodeCommerceOrderPage(value: unknown): CommerceOrderPage {
   if (items.length > 50) invalid("orders.items");
   const nextCursor = source.next_cursor === undefined ? null : nullableText(source.next_cursor, "orders.next_cursor");
   if (booleanValue(source.has_more, "orders.has_more") !== Boolean(nextCursor)) invalid("orders.has_more");
+  const counts = source.counts === undefined ? undefined : (() => {
+    const value = record(source.counts, "orders.counts");
+    return Object.fromEntries((["all", "pending_payment", "pending_shipment", "pending_receipt", "completed"] as const)
+      .map(bucket => [bucket, integer(value[bucket], `orders.counts.${bucket}`)])) as Record<CommerceOrderBucket, number>;
+  })();
   return {
     items: items.map((item, index) => decodeCommerceOrderSummary(item, `orders.items[${index}]`)),
     nextCursor,
+    ...(counts ? { counts } : {}),
+    ...(source.filtered === true ? { filtered: true } : {}),
   };
 }
 

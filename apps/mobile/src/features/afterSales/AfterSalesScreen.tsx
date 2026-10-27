@@ -27,6 +27,12 @@ const typeOptions: readonly { readonly value: AfterSaleType; readonly label: str
   { value: "exchange", label: copy.exchange },
   { value: "reship", label: copy.replace },
 ];
+// Each label is at least four characters: the server requires a reason of that length.
+const reasonOptions: readonly { readonly value: string; readonly label: string }[] = [
+  { value: "no_longer_needed", label: "不想要了" }, { value: "size_mismatch", label: "尺码不合适" },
+  { value: "quality_issue", label: "质量问题" }, { value: "not_as_described", label: "与描述不符" },
+  { value: "wrong_item", label: "商家发错货" }, { value: "not_received", label: "未收到货" }, { value: "other", label: "其他原因" },
+];
 type Props = { readonly orderId: string; readonly onBack: () => void };
 
 export function AfterSalesScreen({ orderId, onBack }: Props) {
@@ -48,7 +54,8 @@ function AfterSalesOrderScreen({ orderId, onBack, onSelectOrder }: Props & { rea
   const activeOrderId = selectedOrderId || emptyOrderId;
   const [selectedFulfillmentId, setSelectedFulfillmentId] = useState<string | null>(null);
   const [type, setType] = useState<AfterSaleType>("refund_only");
-  const [reason, setReason] = useState("");
+  const [reasonCode, setReasonCode] = useState<string | null>(null);
+  const reason = reasonOptions.find(option => option.value === reasonCode)?.label ?? "";
   const [description, setDescription] = useState("");
   const [evidenceFile, setEvidenceFile] = useState<AlbumFile | null>(null);
   const [evidenceBusy, setEvidenceBusy] = useState(false);
@@ -135,7 +142,7 @@ function AfterSalesOrderScreen({ orderId, onBack, onSelectOrder }: Props & { rea
     onBack();
   };
   const submit = async () => {
-    if (!controller || !selectedFulfillment || !reason.trim() || busy) return;
+    if (!controller || !selectedFulfillment || !reasonCode || busy) return;
     if (!eligibility?.eligible && (type === "refund_only" || type === "return_refund")) {
       setFeedback({ kind: "error", message: eligibility?.message ?? copy.eligibilityUnavailable });
       return;
@@ -143,7 +150,7 @@ function AfterSalesOrderScreen({ orderId, onBack, onSelectOrder }: Props & { rea
     setBusy(true);
     setFeedback(null);
     try {
-      const value = await controller.submit({ fulfillmentId: selectedFulfillment.id, requestType: type, reason: reason.trim() + (description.trim() ? "：" + description.trim() : ""), reasonCode: "other" });
+      const value = await controller.submit({ fulfillmentId: selectedFulfillment.id, requestType: type, reason: reason + (description.trim() ? "：" + description.trim() : ""), reasonCode: reasonCode ?? "other" });
       if (!mounted.current) return;
       setExisting(current => [value, ...current.filter(item => item.id !== value.id)]);
       if (evidenceFile) {
@@ -152,7 +159,7 @@ function AfterSalesOrderScreen({ orderId, onBack, onSelectOrder }: Props & { rea
         catch { setFeedback({ kind: "error", message: afterSalesLifecycle.evidenceUploadFailed }); }
         finally { if (mounted.current) setEvidenceBusy(false); }
       } else setFeedback({ kind: "success", message: copy.submitSuccess });
-      setReason("");
+      setReasonCode(null);
       setDescription("");
     } catch (error) {
       if (!mounted.current) return;
@@ -176,6 +183,14 @@ function AfterSalesOrderScreen({ orderId, onBack, onSelectOrder }: Props & { rea
     }
   };
 
+  const existingCard = controller ? <View style={styles.card}>
+          <Text accessibilityRole="header" style={styles.heading}>{copy.existing}</Text>
+          <Pressable accessibilityRole="button" disabled={reading} onPress={() => void refresh()} style={styles.back}><Text style={styles.buttonText}>{reading ? copy.refreshing : afterSalesLifecycle.refresh}</Text></Pressable>
+          {listError ? <Text accessibilityRole="alert" style={styles.caption}>{listError}</Text> : null}
+          {!existing.length && !reading && !listError ? <Text style={styles.caption}>{afterSalesLifecycle.noRequests}</Text> : null}
+          {existing.map(item => <AfterSaleRequestCard key={item.id} item={item} currency={order?.currency ?? null} controller={controller} onUpdated={value => setExisting(current => current.map(row => row.id === value.id ? value : row))} onRefresh={() => refresh()} />)}
+          {listCursor ? <Pressable accessibilityRole="button" disabled={reading} onPress={() => void refresh(true)} style={styles.back}><Text style={styles.buttonText}>{afterSalesLifecycle.more}</Text></Pressable> : null}
+        </View> : null;
   return <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : "height"}>
     <DetailHeader backLabel={copy.returnOrder} title={copy.title} onBack={handleBack} />
     {!selectedOrderId ? <OrderSelector orders={orders.state.status === "content" ? orders.state.data.items : []} loading={orders.state.status === "loading"} onSelect={onSelectOrder} /> :
@@ -187,23 +202,18 @@ function AfterSalesOrderScreen({ orderId, onBack, onSelectOrder }: Props & { rea
         </View>
         {fulfillments.length > 1 ? <View style={styles.card}><Text style={styles.label}>{copy.chooseFulfillment}</Text><View style={styles.types}>{fulfillments.map(item => <CompactChip key={item.id} label={item.storeName} selected={selectedFulfillment?.id === item.id} onPress={() => setSelectedFulfillmentId(item.id)} />)}</View></View> : null}
         {orderRead.state.status === "loading" ? <Text style={styles.info}>{copy.loadingOrder}</Text> : null}
+        {existing.length ? existingCard : null}
         <Text accessibilityRole="header" style={styles.heading}>{copy.type}</Text>
         <View accessibilityRole="radiogroup" style={styles.types}>{typeOptions.map(option => <CompactChip key={option.value} role="radio" label={option.label} selected={type === option.value} onPress={() => setType(option.value)} />)}</View>
-        <TextInput accessibilityLabel={copy.reason} placeholder={copy.reasonPlaceholder} placeholderTextColor={colors.muted} value={reason} onChangeText={setReason} maxLength={80} style={styles.reason} />
+        <Text accessibilityRole="header" style={styles.heading}>{copy.reason}</Text>
+        <View accessibilityRole="radiogroup" style={styles.types}>{reasonOptions.map(option => <CompactChip key={option.value} role="radio" label={option.label} selected={reasonCode === option.value} onPress={() => setReasonCode(option.value)} />)}</View>
         <View style={styles.card}><Text style={styles.label}>{copy.description}</Text><TextInput accessibilityLabel={copy.description} multiline textAlignVertical="top" placeholder={copy.descriptionPlaceholder} placeholderTextColor={colors.muted} maxLength={300} value={description} onChangeText={setDescription} style={styles.description} /><Text style={styles.count}>{description.length}/300</Text></View>
         <Pressable accessibilityRole="button" disabled={busy || evidenceBusy} onPress={() => void pickAlbumFile(true).then(value => { if (mounted.current && value) setEvidenceFile(value); }).catch(error => { if (mounted.current) setFeedback({ kind: "error", message: error instanceof Error ? error.message : afterSalesLifecycle.evidenceUploadFailed }); })} style={styles.evidence}><FigmaIcon name="image" size={24} color={colors.muted} /><View style={styles.evidenceCopy}><Text style={styles.heading}>{evidenceFile?.name ?? afterSalesLifecycle.chooseEvidence}</Text><Text style={styles.caption}>{evidenceBusy ? afterSalesLifecycle.uploadingEvidence : afterSalesLifecycle.evidenceUnavailable}</Text></View><Text style={styles.chevron}>›</Text></Pressable>
-        <View style={styles.card}><View style={styles.row}><Text style={styles.label}>{copy.refundable}</Text><Text style={styles.heading}>{eligibility?.available == null ? (controller ? copy.amountUnavailable : "—") : formatMoney(eligibility.available, eligibility.currency)}</Text></View><Text style={styles.caption}>{reading || !eligibility ? copy.loadingEligibility : eligibility.eligible ? "服务端已确认可申请，金额以提交时的权威结果为准。" : copy.eligibilityUnavailable}</Text></View>
+        <View style={styles.card}><View style={styles.row}><Text style={styles.label}>{copy.refundable}</Text><Text style={styles.heading}>{eligibility?.available == null ? (controller ? copy.amountUnavailable : "—") : formatMoney(eligibility.available, eligibility.currency)}</Text></View><Text style={styles.caption}>{reading || !eligibility ? copy.loadingEligibility : eligibility.eligible ? "可以申请，实际退款金额以商家确认为准。" : copy.eligibilityUnavailable}</Text></View>
         {feedback ? <View accessibilityRole="alert" style={[styles.feedback, feedback.kind === "error" ? styles.error : styles.success]}><Text style={styles.feedbackText}>{feedback.message}</Text></View> : null}
-        {controller ? <View style={styles.card}>
-          <Text accessibilityRole="header" style={styles.heading}>{copy.existing}</Text>
-          <Pressable accessibilityRole="button" disabled={reading} onPress={() => void refresh()} style={styles.back}><Text style={styles.buttonText}>{reading ? copy.refreshing : afterSalesLifecycle.refresh}</Text></Pressable>
-          {listError ? <Text accessibilityRole="alert" style={styles.caption}>{listError}</Text> : null}
-          {!existing.length && !reading && !listError ? <Text style={styles.caption}>{afterSalesLifecycle.noRequests}</Text> : null}
-          {existing.map(item => <AfterSaleRequestCard key={item.id} item={item} currency={order?.currency ?? null} controller={controller} onUpdated={value => setExisting(current => current.map(row => row.id === value.id ? value : row))} onRefresh={() => refresh()} />)}
-          {listCursor ? <Pressable accessibilityRole="button" disabled={reading} onPress={() => void refresh(true)} style={styles.back}><Text style={styles.buttonText}>{afterSalesLifecycle.more}</Text></Pressable> : null}
-        </View> : null}
+        {!existing.length ? existingCard : null}
       </ScrollView>}
-    <View style={styles.footer}><Pressable accessibilityRole="button" onPress={handleBack} style={styles.back}><Text style={styles.buttonText}>{copy.returnOrder}</Text></Pressable><Pressable accessibilityRole="button" accessibilityState={{ disabled: busy || evidenceBusy || !controller || !selectedFulfillment || !reason.trim() }} disabled={busy || evidenceBusy || !controller || !selectedFulfillment || !reason.trim()} onPress={() => void submit()} style={[styles.submit, (busy || evidenceBusy || !controller || !selectedFulfillment || !reason.trim()) && styles.disabled]}><Text style={styles.submitText}>{busy ? copy.submitting : evidenceBusy ? afterSalesLifecycle.uploadingEvidence : controller ? copy.submitUnavailable : "暂不可提交"}</Text></Pressable></View>
+    <View style={styles.footer}><Pressable accessibilityRole="button" accessibilityState={{ disabled: busy || evidenceBusy || !controller || !selectedFulfillment || !reasonCode }} disabled={busy || evidenceBusy || !controller || !selectedFulfillment || !reasonCode} onPress={() => void submit()} style={[styles.submit, (busy || evidenceBusy || !controller || !selectedFulfillment || !reasonCode) && styles.disabled]}><Text style={styles.submitText}>{busy ? copy.submitting : evidenceBusy ? afterSalesLifecycle.uploadingEvidence : controller ? copy.submitUnavailable : "暂不可提交"}</Text></Pressable></View>
   </KeyboardAvoidingView>;
 }
 
@@ -220,7 +230,6 @@ const styles = StyleSheet.create({
   card: { padding: spacing.md, borderRadius: radii.lg, backgroundColor: colors.surface, gap: spacing.xs },
   order: { ...typography.body, color: colors.ink },
   types: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
-  reason: { minHeight: 52, ...typography.body, color: colors.ink, borderRadius: radii.sm, padding: spacing.md, backgroundColor: colors.surface },
   description: { minHeight: 82, ...typography.body, color: colors.ink, paddingVertical: spacing.sm },
   count: { ...typography.small, textAlign: "right", color: colors.muted },
   evidence: { minHeight: 88, borderRadius: radii.lg, backgroundColor: colors.raisedSurface, padding: spacing.md, flexDirection: "row", alignItems: "center", gap: spacing.md },
@@ -230,7 +239,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   feedback: { borderRadius: radii.md, padding: spacing.md },
   success: { backgroundColor: colors.softFill },
-  error: { backgroundColor: colors.softFill },
+  error: { backgroundColor: colors.roseSoft, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.rose },
   feedbackText: { ...typography.body, color: colors.ink },
   orderOption: { minHeight: 72, padding: spacing.md, borderRadius: radii.lg, backgroundColor: colors.surface, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   orderCopy: { flex: 1, gap: spacing.xxs },

@@ -26,7 +26,10 @@ it("rereads works independently of the explicit sign-in action for an existing s
   const view = render(<ProfileOwnedWorks {...actions} sessionAuthenticated state={state} />);
   expect(view.queryByText(copy.signInTitle)).toBeNull();
   expect(view.getByText(copy.sessionReadTitle)).toBeDefined();
-  expect(view.getByText(/AUTHENTICATION_REQUIRED.*trace-rejected.*request-rejected/)).toBeDefined();
+  // Support details stay collapsed until asked for.
+  expect(view.queryByText(/AUTHENTICATION_REQUIRED/)).toBeNull();
+  fireEvent.click(view.getByRole("button", { name: "查看问题详情" }));
+  expect(view.getByText(/AUTHENTICATION_REQUIRED.*trace-rejected/)).toBeDefined();
   expect(view.container.querySelectorAll("img")).toHaveLength(0);
   fireEvent.click(view.getByRole("button", { name: copy.reread }));
   expect(actions.onRetry).toHaveBeenCalledTimes(1);
@@ -138,6 +141,7 @@ it("keeps server errors and retry without showing old or substitute cover images
   const state: OwnedContentReadState = { status: "error", message: "读取作品暂时失败。", code: "OWNED_READ_FAILED", traceId: "trace-works", retryable: true };
   const view = render(<ProfileOwnedWorks {...actions} state={state} />);
   expect(view.getByText(state.message)).toBeDefined();
+  fireEvent.click(view.getByRole("button", { name: "查看问题详情" }));
   expect(view.getByText(/OWNED_READ_FAILED.*trace-works/)).toBeDefined();
   expect(view.container.querySelectorAll("img")).toHaveLength(0);
   fireEvent.click(view.getByRole("button", { name: copy.retry }));

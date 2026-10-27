@@ -6,6 +6,7 @@ import { colors, radii, spacing, touchTargets, typography } from "../../shared/t
 import type { OwnedContentPageFailure } from "./useOwnedContentPublications.ts";
 
 import { publicOwnedCover } from "../../shared/content/publicOwnedCover";
+import { ProblemReference } from "../../shared/ui/ProblemReference.tsx";
 
 const filters = ["all", "draft", "pending_review", "published", "rejected", "deleted"] as const;
 type Filter = (typeof filters)[number];
@@ -38,7 +39,7 @@ export function OwnedPublicationList({ header, ready, items, nextCursor,capped,m
   const [reason, setReason] = useState("");
   const [reasonTouched, setReasonTouched] = useState(false);
   const visible = useMemo(() => filter === "all" ? items : items.filter((item) => item.publicationStatus === filter), [filter, items]);
-  const loadedCopy = capped?`已显示 ${maxLoaded} 件，重新进入可查看最新作品。`:nextCursor ? `已加载 ${items.length} 件，还有更多` : `共 ${items.length} 件作品`;
+  const loadedCopy = capped?`已显示 ${maxLoaded} 件，重新进入可查看最新作品。`:nextCursor ? `已显示 ${items.length} 件，还有更多` : `共 ${items.length} 件作品`;
 
   return (
     <FlatList
@@ -51,14 +52,14 @@ export function OwnedPublicationList({ header, ready, items, nextCursor,capped,m
       ListEmptyComponent={ready ? <View style={styles.empty}><Text accessibilityRole="header" style={styles.emptyTitle}>当前已加载记录中暂无{labels[filter]}作品</Text><Text style={styles.emptyBody}>{nextCursor ? "可以加载更多，或切换作品状态。" : "可以切换作品状态，或新建草稿。"}</Text></View> : null}
       ListFooterComponent={ready ? <View style={styles.footer}>
         <Text accessibilityLiveRegion="polite" style={styles.loadedCopy}>{loadedCopy}</Text>
-        {pageFailure ? <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.pageFailure}><Text accessibilityRole="header" style={styles.reviewTitle}>更多记录读取失败</Text><Text style={styles.reviewBody}>{pageFailure.message}</Text><Text selectable style={styles.pageMeta}>错误代码：{pageFailure.code}{pageFailure.traceId ? ` · Trace ID：${pageFailure.traceId}` : ""}</Text></View> : null}
+        {pageFailure ? <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.pageFailure}><Text accessibilityRole="header" style={styles.reviewTitle}>更多记录读取失败</Text><Text style={styles.reviewBody}>{pageFailure.message}</Text><ProblemReference code={pageFailure.code} traceId={pageFailure.traceId} style={styles.pageMeta} /></View> : null}
         {nextCursor ? <Pressable accessibilityHint={pageFailure ? pageFailure.retryable ? "重试加载更多作品" : "刷新作品列表" : "加载更多作品"} accessibilityLabel={loadingMore ? "正在读取更多个人作品" : pageFailure ? pageFailure.retryable ? "重试读取更多个人作品" : "重新读取个人作品列表" : "读取更多个人作品"} accessibilityRole="button" accessibilityState={{ busy: loadingMore, disabled: busy || loadingMore }} disabled={busy || loadingMore} onPress={pageFailure && !pageFailure.retryable ? onRestart : onLoadMore} style={({ pressed }) => [styles.loadMore, (busy || loadingMore) && styles.disabled, pressed && !busy && !loadingMore && styles.pressed]}><Text style={styles.loadMoreText}>{loadingMore ? "正在读取更多…" : pageFailure ? pageFailure.retryable ? "重试读取更多" : "重新读取列表" : "读取更多"}</Text></Pressable> : null}
       </View> : null}
       ListHeaderComponent={<View style={styles.headerStack}>
         {header}
         {ready ? <View style={styles.sectionHeader}>
           <Text accessibilityRole="header" style={styles.heading}>个人作品与发布记录</Text>
-          <Text style={styles.subtitle}>已加载 {items.length} 件作品</Text>
+          <Text style={styles.subtitle}>{items.length} 件作品</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
             {filters.map((value) => <Pressable key={value} accessibilityLabel={`筛选${labels[value]}作品`} accessibilityRole="tab" accessibilityState={{ selected: filter === value }} onPress={() => setFilter(value)} style={({ pressed }) => [styles.filter, filter === value && styles.filterActive, pressed && styles.pressed]}><Text style={[styles.filterText, filter === value && styles.filterTextActive]}>{labels[value]}</Text></Pressable>)}
           </ScrollView>

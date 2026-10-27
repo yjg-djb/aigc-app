@@ -29,6 +29,7 @@ import { ProductVariantPicker } from "./ProductVariantPicker";
 import { useProductVariantPresentation } from "./useProductVariantPresentation";
 import { productVariantCopy } from "../../shared/messages/productVariants.zh-CN";
 import { formatMoney } from "../../shared/commerce/money.ts";
+import { ProblemReference } from "../../shared/ui/ProblemReference.tsx";
 
 type Props = {
   readonly productId: string;
@@ -226,7 +227,7 @@ function VariantPagination({ count, total, nextCursor, capped, maxLoaded, loadin
     {failure ? <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.paginationFailure}>
       <Text style={styles.paginationFailureTitle}>更多规格加载失败</Text>
       <Text style={styles.paginationFailureBody}>{failure.message}</Text>
-      <Text selectable style={styles.paginationFailureMeta}>错误码：{failure.code}{failure.traceId ? ` · Trace ID：${failure.traceId}` : ""}</Text>
+      <ProblemReference code={failure.code} traceId={failure.traceId} style={styles.paginationFailureMeta} />
       <Pressable accessibilityRole="button" accessibilityLabel="重试当前规格页" accessibilityHint="重新加载更多规格，不会下单" onPress={onLoadMore} style={({ pressed }) => [styles.paginationButton,pressed && styles.pressed]}><Text style={styles.paginationButtonText}>重试当前规格页</Text></Pressable>
     </View> : nextCursor ? <Pressable
       accessibilityRole="button"
@@ -260,7 +261,7 @@ function ReviewPagination({ count, nextCursor, capped, maxLoaded, loading, failu
     {failure ? <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.paginationFailure}>
       <Text style={styles.paginationFailureTitle}>更多评价加载失败</Text>
       <Text style={styles.paginationFailureBody}>{failure.message}</Text>
-      <Text selectable style={styles.paginationFailureMeta}>错误码：{failure.code}{failure.traceId ? ` · Trace ID：${failure.traceId}` : ""}</Text>
+      <ProblemReference code={failure.code} traceId={failure.traceId} style={styles.paginationFailureMeta} />
       <Pressable accessibilityRole="button" accessibilityLabel="重试当前评价页" accessibilityHint="重新加载更多评价" onPress={onLoadMore} style={({ pressed }) => [styles.paginationButton,pressed && styles.pressed]}><Text style={styles.paginationButtonText}>重试当前评价页</Text></Pressable>
     </View> : nextCursor ? <Pressable
       accessibilityRole="button"

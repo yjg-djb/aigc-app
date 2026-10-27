@@ -83,7 +83,7 @@ describe("viewing history screen", () => {
     fireEvent.click(view.getByRole("button", { name: "加载更多" })); expect(boundary.loadMore).toHaveBeenCalledOnce();
     fireEvent.click(view.getByRole("button", { name: "清空浏览记录" }));
     const dialog = within(view.getByRole("dialog"));
-    expect(dialog.getByText("将移除这个账号的全部观看记录，此操作无法撤销。")).toBeDefined();
+    expect(dialog.getByText("将移除这个账号的全部浏览记录，此操作无法撤销。")).toBeDefined();
     expect(boundary.clear).not.toHaveBeenCalled();
     fireEvent.click(dialog.getByRole("button", { name: "确认清空" }));
     await waitFor(() => expect(onChangeState).toHaveBeenCalledWith(initialViewingHistoryState));

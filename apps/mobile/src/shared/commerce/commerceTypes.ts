@@ -37,6 +37,8 @@ export type CommerceCartItem = {
     readonly basePrice: number;
     readonly currency: string;
     readonly priceVersion: string;
+    /** The chosen variant's display name (e.g. "极夜黑 · S"); absent from servers before creation-review-14. */
+    readonly variantName?: string | null;
   } | null;
   readonly createdAt: string;
   readonly updatedAt: string;
@@ -123,6 +125,8 @@ export type CommerceOrderItem = {
   readonly productName: string;
   readonly productImage: string | null;
   readonly sku: string | null;
+  /** The variant's current display name; absent from servers before creation-review-14. */
+  readonly variantName?: string | null;
   readonly unitPrice: number;
   readonly quantity: number;
   readonly customization: Readonly<Record<string, unknown>>;
@@ -187,7 +191,12 @@ export type CommerceOrderSummary = {
   readonly updatedAt: string;
 };
 
+export type CommerceOrderBucket = "all" | "pending_payment" | "pending_shipment" | "pending_receipt" | "completed";
 export type CommerceOrderPage = {
   readonly items: readonly CommerceOrderSummary[];
   readonly nextCursor: string | null;
+  /** Account-wide counts per bucket (creation-review-14 servers); absent from older servers. */
+  readonly counts?: Readonly<Record<CommerceOrderBucket, number>>;
+  /** True when the server applied the requested status and query (older servers ignore them). */
+  readonly filtered?: boolean;
 };

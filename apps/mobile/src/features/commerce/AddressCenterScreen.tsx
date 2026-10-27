@@ -10,6 +10,7 @@ import { DetailHeader } from "../../shared/ui/DetailHeader.tsx";
 import { CommerceReadStateView } from "./CommerceReadStateView.tsx";
 import { useCommerceAddresses } from "./useCommerceReads.ts";
 import { useCommerceMutationController, type CommerceMutationFeedback } from "./useCommerceMutationController.ts";
+import { ProblemReference } from "../../shared/ui/ProblemReference.tsx";
 
 const emptyDraft: CommerceAddressInput = {
   recipient: "",
@@ -223,7 +224,7 @@ function AddressEditor({ editor, errors, busy, locked, inputRefs, onChange, onDe
         <View><Text style={styles.defaultTitle}>设为默认地址</Text><Text style={styles.defaultBody}>下次下单自动优先选择</Text></View><View style={[styles.switchTrack, editor.draft.isDefault && styles.switchTrackActive]}><View style={[styles.switchThumb, editor.draft.isDefault && styles.switchThumbActive]} /></View>
       </Pressable>
       <View style={styles.editorActions}>
-        <Pressable accessibilityRole="button" accessibilityState={{ busy, disabled: locked }} disabled={locked} onPress={onSubmit} style={({ pressed }) => [styles.submitButton, locked && styles.disabled, pressed && !locked && styles.pressed]}>{busy ? <ActivityIndicator accessibilityLabel="正在保存地址" color={colors.inverse} /> : null}<Text style={styles.submitText}>{busy ? "保存并重读中…" : "保存地址"}</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityState={{ busy, disabled: locked }} disabled={locked} onPress={onSubmit} style={({ pressed }) => [styles.submitButton, locked && styles.disabled, pressed && !locked && styles.pressed]}>{busy ? <ActivityIndicator accessibilityLabel="正在保存地址" color={colors.inverse} /> : null}<Text style={styles.submitText}>{busy ? "正在保存…" : "保存地址"}</Text></Pressable>
         <Pressable accessibilityRole="button" accessibilityState={{ disabled: locked }} disabled={locked} onPress={onCancel} style={({ pressed }) => [styles.cancelButton, locked && styles.disabled, pressed && !locked && styles.pressed]}><Text style={styles.secondaryText}>取消</Text></Pressable>
       </View>
     </View>
@@ -242,7 +243,7 @@ function MutationFeedbackView({ feedback, onAuthenticate, onRetry }: { readonly 
   const refreshFailure = feedback.authorityRefreshFailure;
   const recovery = feedback.retryPolicy === "same-key" ? "结果尚未确认，请重试。" : feedback.retryPolicy === "refresh" ? (feedback.authorityRefreshed ? "地址已更新，请重新操作。" : refreshFailure?.status === "authentication-required" ? "请重新登录后刷新地址。" : "自动重读失败，请先手动刷新地址。") : feedback.retryPolicy === "sign-in" ? "请重新登录。" : "请修正问题后再试。";
   const requiresAuthentication = feedback.retryPolicy === "sign-in" || refreshFailure?.status === "authentication-required";
-  return <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={[styles.feedback, styles.feedbackError]}><Text style={styles.feedbackTitle}>{feedback.message}</Text><Text style={styles.feedbackBody}>{recovery}</Text><Text selectable style={styles.feedbackMeta}>错误代码：{feedback.code}{feedback.traceId ? ` · Trace ID：${feedback.traceId}` : ""}</Text>{refreshFailure ? <Text selectable style={styles.feedbackMeta}>重读失败：{refreshFailure.message}{` · 错误代码：${refreshFailure.code}`}{refreshFailure.traceId ? ` · Trace ID：${refreshFailure.traceId}` : ""}</Text> : null}{feedback.retryPolicy === "same-key" ? <Pressable accessibilityHint="重试上次操作并核对地址" accessibilityRole="button" onPress={onRetry} style={styles.feedbackAction}><Text style={styles.feedbackActionText}>重试</Text></Pressable> : requiresAuthentication ? <Pressable accessibilityRole="button" onPress={onAuthenticate} style={styles.feedbackAction}><Text style={styles.feedbackActionText}>重新登录</Text></Pressable> : null}</View>;
+  return <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={[styles.feedback, styles.feedbackError]}><Text style={styles.feedbackTitle}>{feedback.message}</Text><Text style={styles.feedbackBody}>{recovery}</Text><ProblemReference code={feedback.code} traceId={feedback.traceId} style={styles.feedbackMeta} />{refreshFailure ? <><Text style={styles.feedbackMeta}>刷新失败：{refreshFailure.message}</Text><ProblemReference code={refreshFailure.code} traceId={refreshFailure.traceId} style={styles.feedbackMeta} /></> : null}{feedback.retryPolicy === "same-key" ? <Pressable accessibilityHint="重试上次操作并核对地址" accessibilityRole="button" onPress={onRetry} style={styles.feedbackAction}><Text style={styles.feedbackActionText}>重试</Text></Pressable> : requiresAuthentication ? <Pressable accessibilityRole="button" onPress={onAuthenticate} style={styles.feedbackAction}><Text style={styles.feedbackActionText}>重新登录</Text></Pressable> : null}</View>;
 }
 
 const styles = StyleSheet.create({

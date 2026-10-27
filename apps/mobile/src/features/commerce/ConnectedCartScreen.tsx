@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import { assertCartDeletionAuthority, assertCartMutationAuthority } from "../../shared/commerce/commerceMutationAuthority.ts";
 import { commerceMutationFingerprint } from "../../shared/commerce/commerceMutationState.ts";
 import type { CommerceCartItem } from "../../shared/commerce/commerceTypes.ts";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
+import { cartReferenceTotal, formatCommerceMoney } from "../../shared/commerce/commercePresentation.ts";
 import { DetailHeader } from "../../shared/ui/DetailHeader.tsx";
 import { CartMutationFeedbackView } from "./CartMutationFeedback.tsx";
 import { CommerceReadStateView } from "./CommerceReadStateView.tsx";
@@ -26,6 +27,8 @@ export function ConnectedCartScreen({ onBack, onCheckout, onMarket, onOpenDesign
   const controlsLocked = mutation.busy || mutation.canRetrySameKey;
   const items = cart.state.status === "content" ? cart.state.data.items : [];
   const hasDesigns = Boolean(onOpenDesign && session.status === "authenticated" && session.sessionBinding);
+  const count = items.reduce((sum, item) => sum + item.quantity, 0);
+  const total = cartReferenceTotal(items);
   const emptyCart = <CommerceReadStateView title="购物车为空" body="去市场挑选喜欢的商品吧。" actionLabel="浏览市场" onAction={onMarket} />;
   const designs = hasDesigns && onOpenDesign && session.sessionBinding
     ? <DesignerCartPanel key={`designer:${session.sessionBinding}`} binding={session.sessionBinding} onOpen={onOpenDesign} embedded emptyContent={cart.state.status === "empty" ? emptyCart : undefined} /> : null;
@@ -33,7 +36,8 @@ export function ConnectedCartScreen({ onBack, onCheckout, onMarket, onOpenDesign
     <DetailHeader backLabel="返回市场" title="购物车" onBack={onBack} />
     {mutation.feedback.status === "idle" || mutation.feedback.status === "submitting" ? null
       : <View style={styles.bannerSlot}><CartMutationFeedbackView feedback={mutation.feedback} onAuthenticate={() => void authenticate()} onRetry={() => void mutation.retry()} /></View>}
-    <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+    <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}
+      refreshControl={items.length ? <RefreshControl refreshing={false} enabled={!controlsLocked} onRefresh={cart.retry} accessibilityLabel={copy.refresh} /> : undefined}>
       {initialDesigner ? designs : null}
       {cart.state.status === "loading" ? <CommerceReadStateView busy title="正在读取购物车" body="请稍候。" />
         : cart.state.status === "authentication-required" ? <CommerceReadStateView title="需要重新登录" body={cart.state.message} failure={cart.state} actionLabel={session.status === "unverified" ? "重新验证" : "重新登录"} onAction={() => void authenticate()} />
@@ -42,13 +46,16 @@ export function ConnectedCartScreen({ onBack, onCheckout, onMarket, onOpenDesign
               : cart.state.status === "empty" ? hasDesigns ? null : emptyCart
                 : <CartContent key={`ordinary:${session.sessionBinding}`} items={cart.state.data.items} mutation={mutation} />}
       {!initialDesigner ? designs : null}
-      {items.length ? <Pressable accessibilityRole="button" accessibilityState={{ disabled: controlsLocked }} disabled={controlsLocked} onPress={cart.retry}
-        style={({ pressed }) => [styles.refreshButton, (pressed || controlsLocked) && styles.disabled]}><Text style={styles.refreshText}>{copy.refresh}</Text></Pressable> : null}
     </ScrollView>
     {items.length ? <View style={[styles.footer, fontScale >= 1.5 && styles.footerStacked]}>
       <View style={[styles.footerCopy, fontScale >= 1.5 && styles.footerCopyStacked]}>
-        <Text style={styles.footerMeta}>{copy.count(items.reduce((sum, item) => sum + item.quantity, 0))}</Text>
-        <Text style={styles.footerPrice}>金额在结算时确认</Text>
+        {total ? <>
+          <Text style={styles.footerPrice}>{copy.total(formatCommerceMoney(total.amount, total.currency))}</Text>
+          <Text style={styles.footerMeta}>{copy.totalNote(count)}</Text>
+        </> : <>
+          <Text style={styles.footerMeta}>{copy.count(count)}</Text>
+          <Text style={styles.footerPrice}>金额在结算时确认</Text>
+        </>}
       </View>
       <Pressable accessibilityHint="确认收货地址和订单金额" accessibilityRole="button" accessibilityState={{ disabled: controlsLocked }} disabled={controlsLocked} onPress={onCheckout}
         style={({ pressed }) => [styles.checkoutAction, (pressed || controlsLocked) && styles.disabled]}><Text style={styles.checkoutActionText}>去结算</Text></Pressable>
@@ -97,8 +104,6 @@ function CartContent({ items, mutation }: { items: readonly CommerceCartItem[]; 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   content: { flexGrow: 1, padding: spacing.md, paddingBottom: spacing.xl, gap: spacing.sm },
-  refreshButton: { minHeight: touchTargets.minimum, alignSelf: "center", paddingHorizontal: spacing.md, alignItems: "center", justifyContent: "center" },
-  refreshText: { ...typography.small, color: colors.muted },
   footer: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, backgroundColor: colors.surface, flexDirection: "row", alignItems: "center", gap: spacing.md },
   footerStacked: { flexDirection: "column", alignItems: "stretch", gap: spacing.sm },
   footerCopyStacked: { flexGrow: 0, flexBasis: "auto" },
