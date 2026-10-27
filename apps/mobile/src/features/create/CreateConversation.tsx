@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { ThinkingText } from "./ThinkingText";
 import { canvasExperienceCopy as experience } from "../../shared/messages/canvasExperience";
@@ -44,6 +45,7 @@ type Props = {
   appliedItemId: string;
   quotedItem?: CreateConversationItem;
   referenceName: string;
+  attachments?: ReactNode;
   generating: boolean;
   stageLabel: string;
   generationCredits?: number;
@@ -105,6 +107,7 @@ export function CreateConversation({
   appliedItemId,
   quotedItem,
   referenceName,
+  attachments,
   generating,
 
   generationCredits,
@@ -247,7 +250,7 @@ export function CreateConversation({
       {generating && items.length > 0 ? <ThinkingText /> : null}
       </ScrollView>
 
-      <CreatePromptComposer toolsExpanded={toolsExpanded} onToolsExpanded={onToolsExpanded} inputLocked={inputLocked} prompt={prompt} quotedText={quotedItem?.content} referenceName={referenceName} generating={generating}
+      <CreatePromptComposer toolsExpanded={toolsExpanded} onToolsExpanded={onToolsExpanded} inputLocked={inputLocked} prompt={prompt} quotedText={quotedItem?.content} referenceName={referenceName} attachments={attachments} generating={generating}
         onLayout={onComposerLayout} onFocus={onPromptFocus} onRequestLogin={onRequestLogin} onChange={onPromptChange}
         onSubmit={() => onSubmit()} onReference={onReference} onVoice={onVoice} onIP={onIP}
         onClearQuote={onClearQuote} onClearReference={onClearReference} />

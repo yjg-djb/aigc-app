@@ -204,7 +204,8 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
         if (canvasFailureHeld(live.task)) { showNotice(aiCopy.failureHeld); live.refresh(); return; }
         live.dismissError();
         if (materials.busy) { showNotice("素材正在上传，请稍候"); return; }
-        void designer.submit(live.terms?.creative.priceVersion, text, materials.items.map(item=>item.id));
+        // Attached images go with this message only: cleared once the server admits the turn, kept for a retry otherwise.
+        void designer.submit(live.terms?.creative.priceVersion, text, materials.items.map(item=>item.id), materials.clear);
       return;
     }
     const userItem: CreateConversationItem = { id: `user-${Date.now()}`, role: "user", content: text, quote: quotedItem?.content };
@@ -350,7 +351,6 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
             onReload={designer.draftError || designer.error ? () => { void designer.refresh(); } : live.error ? live.refresh : result.error ? result.retry : () => { void designer.refresh(); live.refresh(); }} /> : null}
         </CreateCanvasPreview>
 
-        <MaterialSelection controller={materials} compact/>
         <CreateConversation toolsExpanded={toolsExpanded} onToolsExpanded={setToolsExpanded}
           inputLocked={!!resumeId && designer.loading}
           composing={keyboardVisible}
@@ -374,6 +374,7 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
           appliedItemId={appliedItemId}
           quotedItem={quotedItem}
           referenceName={referenceName}
+          attachments={<MaterialSelection controller={materials} composer/>}
           generating={localPreview ? generating : boundary.status === "ready" && !designer.error && !live.error && (designer.busy || designer.session?.status === "queued" || designer.session?.status === "running" || waitingForGeneration)}
           stageLabel={localPreview ? stageLabel : creationProgressLabel(designer, live.task, live.error, live.progress)}
           generationCredits={localPreview ? undefined : live.task?.billing.credits ?? live.terms?.creative.credits}

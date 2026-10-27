@@ -266,3 +266,12 @@ it("recovers its lost receipt after another device has finished it and admitted 
   expect(h.client.turn.mock.calls[1]![1].expectedVersion).toBe(3);
   expect(h.client.generate).not.toHaveBeenCalled();
 });
+it("reports acceptance of attached images only after the server admits the turn", async () => {
+  const h = setup(); await flush(); const accepted = vi.fn();
+  h.client.turn.mockRejectedValueOnce(Object.assign(Error("expired allowance"), { code: "AI_DESIGNER_ALLOWANCE_EXHAUSTED" }));
+  h.controller.setDraft("参考这张图"); await h.controller.submit("creative-v1", undefined, ["material-1"], accepted);
+  expect(accepted).not.toHaveBeenCalled(); expect(h.controller.snapshot().draft).toBe("参考这张图");
+  void h.controller.submit("creative-v1", undefined, ["material-1"], accepted); await flush();
+  expect(h.client.turn.mock.calls[1]![1]).toMatchObject({ message: "参考这张图", referenceMaterialIds: ["material-1"] });
+  expect(accepted).toHaveBeenCalledOnce();
+});

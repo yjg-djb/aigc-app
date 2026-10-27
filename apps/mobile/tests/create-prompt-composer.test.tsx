@@ -166,3 +166,9 @@ it("does not reopen the keyboard after a drag across the field", () => {
   expect(document.activeElement).not.toBe(view.getByRole("textbox"));
   expect(view.callbacks.onFocus).not.toHaveBeenCalled();
 });
+it("shows attached images directly above the input, before the text field, without submitting", () => {
+  const view = setup({ prompt: "加上这张图", attachments: <span data-testid="attached-image">图1</span> });
+  const attached = view.getByTestId("attached-image"), input = view.getByRole("textbox");
+  expect(attached.compareDocumentPosition(input) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(view.callbacks.onSubmit).not.toHaveBeenCalled();
+});

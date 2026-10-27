@@ -232,13 +232,14 @@ export function createDesignerSessionController(binding: string, template: Desig
         await read(owner);
       });
     },
-    submit(priceVersion: string | undefined, override?: string, referenceMaterialIds?: readonly string[]) {
+    submit(priceVersion: string | undefined, override?: string, referenceMaterialIds?: readonly string[], onAccepted?: () => void) {
       const message = (override ?? state.draft).trim(), attributes = state.attributes;
       if (!message) return Promise.resolve();
       return run(async owner => {
         if (!priceVersion) throw Object.assign(Error("Missing price"), { code: "AI_AGENT_APP_PRICE_CHANGED" });
         if (waiting(state.session)) return;
         const sent = await sendTurn(owner, message, attributes, priceVersion, referenceMaterialIds ? [...referenceMaterialIds] : undefined);
+        onAccepted?.();
         if (sent.serverOwned) return;
         await waitForDesign(owner);
         await generateReadyTurn(owner);

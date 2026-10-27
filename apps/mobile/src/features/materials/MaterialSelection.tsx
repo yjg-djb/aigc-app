@@ -5,17 +5,18 @@ import { colors,radii,spacing,touchTargets,typography } from "../../shared/theme
 import { materialCopy as copy } from "../../shared/messages/creativeMaterials.ts";
 import type { CreativeMaterialsController } from "./useCreativeMaterials.ts";
 
-export function MaterialSelection({controller,compact=false,readOnly=false}:{controller:CreativeMaterialsController;compact?:boolean;readOnly?:boolean}){
-  const c=controller;
-  return <View style={styles.root}>
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
-      {c.items.map(item=><View key={item.id} style={compact?styles.small:styles.tile}>
+/** `composer`: small thumbnails attached above the prompt input (sent with the next message); nothing shows while empty. */
+export function MaterialSelection({controller,compact=false,composer=false,readOnly=false}:{controller:CreativeMaterialsController;compact?:boolean;composer?:boolean;readOnly?:boolean}){
+  const c=controller,empty=!c.items.length&&!c.busy&&!c.error;
+  return <View style={composer?(empty?null:styles.composer):styles.root}>
+    {composer&&!c.items.length?null:<ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+      {c.items.map(item=><View key={item.id} style={composer?styles.thumb:compact?styles.small:styles.tile}>
         {item.contentType.startsWith("image/")
           ?<Image source={{uri:item.previewUrl}} accessibilityLabel={item.name} resizeMode="cover" style={styles.image}/>
           :<View style={[styles.image,styles.center]}><Text style={styles.text}>{item.contentType.startsWith("video/")?"视频":item.name}</Text></View>}
-        {!readOnly?<Pressable accessibilityLabel={copy.remove+" "+item.name} accessibilityRole="button" disabled={c.busy} onPress={()=>c.remove(item.id)} style={({pressed})=>[styles.remove,pressed&&styles.pressed]}><Text style={styles.removeText}>×</Text></Pressable>:null}
+        {!readOnly?<Pressable accessibilityLabel={copy.remove+" "+item.name} accessibilityRole="button" disabled={c.busy} onPress={()=>c.remove(item.id)} hitSlop={composer?spacing.sm:undefined} style={({pressed})=>[composer?styles.thumbRemove:styles.remove,pressed&&styles.pressed]}><Text style={composer?styles.thumbRemoveText:styles.removeText}>×</Text></Pressable>:null}
       </View>)}
-    </ScrollView>
+    </ScrollView>}
     {c.busy?<View accessibilityLiveRegion="polite" style={styles.row}><ActivityIndicator color={colors.ink}/><Text style={styles.text}>{c.progress?copy.uploading+" "+Math.round(c.progress*100)+"%":copy.loading}</Text></View>:null}
     {c.error?<View accessibilityRole="alert" style={styles.row}><Text style={[styles.text,styles.error]}>{c.error}</Text>{c.canRetry?<Pressable accessibilityRole="button" onPress={()=>void c.retry()} style={({pressed})=>[styles.button,pressed&&styles.pressed]}><Text style={styles.text}>{copy.retry}</Text></Pressable>:null}</View>:null}
     <AppModal visible={c.picker!==null} animationType="none" onRequestClose={c.closePicker}>
@@ -34,7 +35,10 @@ export function MaterialSelection({controller,compact=false,readOnly=false}:{con
   </View>;
 }
 const styles=StyleSheet.create({
-  pressed:{opacity:0.7},root:{gap:spacing.xs},row:{flexDirection:"row",alignItems:"center",gap:spacing.sm},tile:{width:112,height:140,borderRadius:radii.md,overflow:"hidden",backgroundColor:colors.softFill},
+  pressed:{opacity:0.7},root:{gap:spacing.xs},composer:{gap:spacing.xs,paddingTop:spacing.xs},
+  thumb:{width:56,height:56,borderRadius:radii.sm,overflow:"hidden",backgroundColor:colors.softFill},
+  thumbRemove:{position:"absolute",top:spacing.xxs,right:spacing.xxs,width:22,height:22,borderRadius:11,alignItems:"center",justifyContent:"center",backgroundColor:colors.ink},
+  thumbRemoveText:{...typography.small,lineHeight:16,color:colors.inverse},row:{flexDirection:"row",alignItems:"center",gap:spacing.sm},tile:{width:112,height:140,borderRadius:radii.md,overflow:"hidden",backgroundColor:colors.softFill},
   small:{width:72,height:80,borderRadius:radii.sm,overflow:"hidden",backgroundColor:colors.softFill},image:{width:"100%",height:"100%"},center:{alignItems:"center",justifyContent:"center"},
   remove:{position:"absolute",top:0,right:0,width:touchTargets.minimum,height:touchTargets.minimum,alignItems:"center",justifyContent:"center",backgroundColor:colors.ink},
   removeText:{...typography.heading,color:colors.inverse},text:{...typography.small,color:colors.muted,flexShrink:1},label:{...typography.label,color:colors.ink,flex:1},

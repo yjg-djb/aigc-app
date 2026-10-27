@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, BackHandler, Keyboard, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
 import { zhCN } from "../../shared/messages/zh-CN";
@@ -9,6 +9,8 @@ import { OutlineIcon } from "../../shared/ui/OutlineIcon";
 type Props = {
   toolsExpanded?: boolean; onToolsExpanded?: (value: boolean) => void;
   inputLocked?: boolean; prompt: string; quotedText?: string; referenceName: string; generating: boolean;
+  /** Images attached to the next message, shown directly above the input. */
+  attachments?: ReactNode;
   onLayout?: (height: number) => void; onFocus?: () => void; onRequestLogin?: () => void;
   onChange: (value: string) => void; onSubmit: () => void;
   onClearQuote: () => void; onClearReference: () => void; onReference: () => void; onVoice: () => void; onIP: () => void;
@@ -16,7 +18,7 @@ type Props = {
 const copy = zhCN.createComposer;
 
 /** Local input tools reuse the existing callbacks; opening them never submits a generation. */
-export function CreatePromptComposer({ toolsExpanded, onToolsExpanded, inputLocked = false, prompt, quotedText, referenceName, generating, onLayout, onFocus,
+export function CreatePromptComposer({ toolsExpanded, onToolsExpanded, inputLocked = false, prompt, quotedText, referenceName, generating, attachments, onLayout, onFocus,
   onRequestLogin, onChange, onSubmit, onClearQuote, onClearReference, onReference, onVoice, onIP }: Props) {
   const [localExpanded, setLocalExpanded] = useState(false);
   const expanded = toolsExpanded ?? localExpanded;
@@ -56,6 +58,7 @@ export function CreatePromptComposer({ toolsExpanded, onToolsExpanded, inputLock
       <Pressable accessibilityLabel={copy.clearQuote} accessibilityRole="button" onPress={onClearQuote} style={styles.iconButton}><OutlineIcon name="close" size={16} /></Pressable></View> : null}
     {referenceName ? <View style={styles.attachment}><Text style={styles.attachmentText}>{copy.reference}</Text><Text numberOfLines={1} style={[styles.attachmentText, styles.referenceName]}>{referenceName}</Text>
       <Pressable accessibilityLabel={copy.clearReference} accessibilityRole="button" onPress={onClearReference} style={styles.iconButton}><OutlineIcon name="close" size={16} /></Pressable></View> : null}
+    {attachments}
     <View style={styles.row}>
       <Pressable accessibilityLabel={copy.voiceInput} accessibilityRole="button" onPress={() => openTool(onVoice)}
         style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}><OutlineIcon name="mic" size={24} /></Pressable>
