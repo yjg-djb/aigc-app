@@ -1,5 +1,6 @@
 import * as Files from "expo-file-system/legacy";
 import { MobileApiError } from "./apiError.ts";
+import { assertNotAborted } from "./assertNotAborted.ts";
 import type { AlbumFile } from "../media/materials/albumPicker.ts";
 
 export type SignedMaterialUpload={readonly url:string;readonly method:"PUT";readonly headers:Readonly<Record<string,string>>;readonly expiresAt:string};
@@ -23,7 +24,7 @@ export function assertMaterialUpload(upload:SignedMaterialUpload,file:AlbumFile)
 }
 /** File URI stays on the native side; the app session token never goes to object storage. */
 export async function uploadMaterialFile(file:AlbumFile,upload:SignedMaterialUpload,signal:AbortSignal,onProgress:(value:number)=>void){
-  assertMaterialUpload(upload,file);signal.throwIfAborted();let last=0;
+  assertMaterialUpload(upload,file);assertNotAborted(signal);let last=0;
   const task=Files.createUploadTask(upload.url,file.uri,{httpMethod:"PUT",headers:{...upload.headers},
     uploadType:Files.FileSystemUploadType.BINARY_CONTENT,sessionType:Files.FileSystemSessionType.FOREGROUND},event=>{
       const now=Date.now();if(now-last<200)return;last=now;onProgress(Math.min(0.99,event.totalBytesSent/file.byteLength));
@@ -32,7 +33,7 @@ export async function uploadMaterialFile(file:AlbumFile,upload:SignedMaterialUpl
   const cancel=()=>{void task.cancelAsync().catch(cause=>{cancelFailure=cause;});};
   signal.addEventListener("abort",cancel,{once:true});
   try{
-    const result=await task.uploadAsync();signal.throwIfAborted();
+    const result=await task.uploadAsync();assertNotAborted(signal);
     if(cancelFailure)throw cancelFailure;
     // An existing immutable object still needs server verification; never infer success from 409.
     if(!result||![200,409].includes(result.status))throw new MobileApiError({kind:"network",code:"MATERIAL_UPLOAD_FAILED",message:"上传未完成，点击重试可继续"});

@@ -1,6 +1,7 @@
 import type { PersonalPhoto, PersonalPhotoInput, createPersonalPhotoClient } from "./agentClient/personPhotos.ts";
 import { personalPhotoConsentVersion } from "./agentClient/personPhotos.ts";
 import type { PersonalPhotoSelection } from "../../platform/media/personalPhotoGallery.ts";
+import { assertNotAborted } from "../../platform/network/assertNotAborted.ts";
 
 export type PersonalPhotoApi = ReturnType<typeof createPersonalPhotoClient>;
 /** In-memory retry state. Never persisted, logged or entered into a task draft. */
@@ -9,7 +10,7 @@ export function createPersonalPhotoTransfer(selection: PersonalPhotoSelection, k
   const input: PersonalPhotoInput = { idempotencyKey: key, sha256: selection.sha256, byteLength: selection.byteLength,
     contentType: selection.contentType, consent: { accepted: true, version: personalPhotoConsentVersion, purpose: "personal_try_on" } };
   let bytes: Uint8Array | null = selection.bytes;
-  const check = (signal: AbortSignal) => { signal.throwIfAborted(); if (disposed) throw Error("PERSONAL_PHOTO_DISPOSED"); };
+  const check = (signal: AbortSignal) => { assertNotAborted(signal); if (disposed) throw Error("PERSONAL_PHOTO_DISPOSED"); };
   return {
     get photo() { return photo; },
     async run(api: PersonalPhotoApi, signal: AbortSignal, observe: (value: PersonalPhoto) => void) {

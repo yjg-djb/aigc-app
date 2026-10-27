@@ -2,6 +2,7 @@ import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } fro
 import { AppState } from "react-native";
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import { ScreenFocusContext, useScreenActivity } from "../../platform/navigation/ScreenFocus.tsx";
+import { assertNotAborted } from "../../platform/network/assertNotAborted.ts";
 import { createSessionBoundIdempotencyKey } from "../../platform/network/idempotencyKey.ts";
 import { mobileApi } from "../../shared/api/mobileApi.ts";
 import { createPersonalPhotoClient, type PersonalPhoto } from "../../shared/ai/agentClient/personPhotos.ts";
@@ -101,7 +102,7 @@ export function usePersonalPhoto() {
         const removed = await api.revoke(target.id, signal); publish(removed);
         if (removed.state !== "revoked") throw Error("PHOTO_DELETE_UNCONFIRMED");
       }
-      signal.throwIfAborted();
+      assertNotAborted(signal);
       pending.current?.dispose(); pending.current = null; inspected.current = null;
       setState(value => ({ ...value, photo: null, deleting: false }));
     }, copy.removeError),

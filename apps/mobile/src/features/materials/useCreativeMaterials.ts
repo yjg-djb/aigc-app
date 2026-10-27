@@ -5,6 +5,7 @@ import { ScreenFocusContext, useScreenRequestGate } from "../../platform/navigat
 import { createSessionBoundIdempotencyKey } from "../../platform/network/idempotencyKey.ts";
 import { pickAlbumFile, type AlbumFile } from "../../platform/media/materials/albumPicker.ts";
 import { uploadMaterialFile } from "../../platform/network/materialFileUpload.ts";
+import { assertNotAborted } from "../../platform/network/assertNotAborted.ts";
 import { createMaterialClient, type CreativeMaterial, type MaterialChoice } from "../../shared/materials/materialClient.ts";
 import { materialCopy as copy } from "../../shared/messages/creativeMaterials.ts";
 import type { MobileApiClient } from "../../platform/network/apiClient.ts";
@@ -94,7 +95,7 @@ export function useCreativeMaterials(limit = 2) {
         material = await api.complete(reservation.id);
       }
     }
-    signal.throwIfAborted();
+    assertNotAborted(signal);
     if (!active()) return;
     add(material); pending.current = null; setCanRetry(false); setProgress(1); setPicker(null);
   }
