@@ -94,7 +94,7 @@ afterEach(cleanup);
 
 it.each([
   ["点赞，7", "取消点赞，8", "点赞结果待确认，点此重试", "liked", "reaction"],
-  ["收藏，—", "取消收藏，—", "收藏结果待确认，点此重试", "saved", "reaction"],
+  ["收藏", "取消收藏", "收藏结果待确认，点此重试", "saved", "reaction"],
   ["关注", "已关注", "关注结果待确认，点此重试", "followingAuthor", "follow"],
 ] as const)("retries %s through its original button and unlocks other interactions only after authority", async (label, confirmed, pending, field, service) => {
   const current = { ...content, viewer: { ...content.viewer, [field]: true }, metrics: { ...content.metrics, likes: field === "liked" ? 8 : 7 } };
@@ -103,7 +103,7 @@ it.each([
   fireEvent.click(view.getByRole("button", { name: label }));
   await view.findByText(pending);
   expect(view.queryByRole("dialog")).toBeNull();
-  for (const other of ["点赞，7", "收藏，—", "关注"].filter(value => value !== label)) {
+  for (const other of ["点赞，7", "收藏", "关注"].filter(value => value !== label)) {
     expect((view.getByRole("button", { name: other }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(view.getByRole("button", { name: other }));
   }
@@ -212,7 +212,7 @@ it("displays the authoritative save aggregate after saving and cancellation, nev
   let finish!: (value: ReturnType<typeof read>) => void;
   boundary.detail.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
   const view = render(<HomeWork />);
-  fireEvent.click(view.getByRole("button", { name: "收藏，—" }));
+  fireEvent.click(view.getByRole("button", { name: "收藏" }));
   await waitFor(() => expect(boundary.detail).toHaveBeenCalledOnce());
   expect(view.queryByRole("button", { name: "取消收藏，1" })).toBeNull();
   await act(async () => finish(read({ ...content, metrics: { ...content.metrics, saves: 18 }, viewer: { ...content.viewer, saved: true } })));

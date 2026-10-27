@@ -65,7 +65,7 @@ it("rereads only the original product ID and suppresses stale template responses
   expect(state.catalog.mock.calls.map(call => call[0])).toEqual([id(7), id(8)]);
 });
 
-it.each([["AI_DESIGNER_PURCHASE_RULES_REQUIRED", "定制计价待店铺配置"], ["AI_DESIGNER_PURCHASE_STOCK_SHORTAGE", "暂时缺货"], ["AI_DESIGNER_PURCHASE_PRODUCT_UNAVAILABLE", "商品暂不可购买"]])("explains %s without inventing a free price", async (code, message) => {
+it.each([["AI_DESIGNER_PURCHASE_RULES_REQUIRED", "暂不支持定制购买"], ["AI_DESIGNER_PURCHASE_STOCK_SHORTAGE", "暂时缺货"], ["AI_DESIGNER_PURCHASE_PRODUCT_UNAVAILABLE", "商品暂不可购买"]])("explains %s without inventing a free price", async (code, message) => {
   const handler = state.request.getMockImplementation()!;
   state.request.mockImplementation((path, options) => path.endsWith("purchase-summary") ? Promise.reject({ code }) : handler(path, options));
   const view = renderHook(() => useStudioWorkProduct(owner, id(3)));

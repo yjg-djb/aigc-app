@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import type { AgentTask } from "../../shared/ai/agentClient/types.ts";
 import { useCanvasImage } from "../agents/useCanvasImage.ts";
+import { useStudioWorkProduct } from "../studio/useStudioWorkProduct.ts";
 import { useConfirmedWorks, type ConfirmedWorksClient } from "./useConfirmedWorks.ts";
 import { confirmedProductCopy as copy } from "../../shared/messages/confirmedProduct.ts";
 import { useProductGrid } from "../../shared/layout/useProductGrid";
@@ -21,10 +22,12 @@ export function ProfileConfirmedWorks({ binding, onOpen, onCreate }: { binding: 
 }
 function Work({ item, client, width, onOpen }: { item: AgentTask; client: ConfirmedWorksClient; width: number; onOpen: () => void }) {
   const image = useCanvasImage(client, item, item.assets.find(asset => asset.kind === "design")?.id);
+  // The card is titled by its product (e.g. 交叠开口戒指); the generic title stays while it loads or if it cannot be read.
+  const title = useStudioWorkProduct(client, item.id, false).name ?? copy.workTitle;
   return <View style={[styles.card, { width }]}>
-    <Pressable accessibilityRole="button" accessibilityLabel={`${copy.workTitle} ${item.updatedAt.slice(0, 10)}`} accessibilityHint={copy.openWork} onPress={onOpen} style={({ pressed }) => pressed && styles.pressed}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${title} ${item.updatedAt.slice(0, 10)}`} accessibilityHint={copy.openWork} onPress={onOpen} style={({ pressed }) => pressed && styles.pressed}>
       {image.preview ? <Image accessible={false} source={{ uri: image.preview.dataUri }} onError={image.onImageError} resizeMode="cover" style={styles.cover} /> : <View style={[styles.cover, styles.placeholder]}><Text style={styles.body}>{image.error ? copy.imageError : copy.workTitle}</Text></View>}
-      <View style={styles.details}><Text style={styles.title}>{copy.workTitle}</Text><Text style={styles.body}>{item.updatedAt.slice(0, 10)}</Text></View>
+      <View style={styles.details}><Text numberOfLines={1} style={styles.title}>{title}</Text><Text style={styles.body}>{item.updatedAt.slice(0, 10)}</Text></View>
     </Pressable>
     {image.error ? <Action label={copy.retryImage} onPress={image.retry} /> : null}
   </View>;

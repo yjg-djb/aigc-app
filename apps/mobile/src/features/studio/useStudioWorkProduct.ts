@@ -6,8 +6,9 @@ import type { AgentWorkspaceClient } from "../agents/useAgentWorkspace.ts";
 
 import { studioPriceIssue } from "./studioPriceIssue";
 type Summary = { name: string; storeName: string; priceMinor?: number; priceKind?: "from" | "exact"; priceError?: string; priceLoading?: boolean };
-/** Visible cards read the saved design's merchant and current quote; no cart/order mutations. */
-export function useStudioWorkProduct(owner: AgentWorkspaceClient | null, generationId?: string) {
+/** Visible cards read the saved design's merchant and current quote; no cart/order mutations.
+ * quote=false reads only the product name and store (profile work cards show no price). */
+export function useStudioWorkProduct(owner: AgentWorkspaceClient | null, generationId?: string, quote = true) {
   const { sessionBinding: binding } = useMobileSession();
   const { active, revision, client, isActive } = useScreenRequestGate(!!owner && !!generationId && !!binding);
   const [attempt, setAttempt] = useState(0);
@@ -26,6 +27,7 @@ export function useStudioWorkProduct(owner: AgentWorkspaceClient | null, generat
         client.requestWithMetadata(path, { ...options, signal: abort.signal, expectedSessionBinding: binding }) }, fence);
       const product = await purchase.product(confirmed); fence();
       const value = { name: product.product.name, storeName: product.product.storeName };
+      if (!quote) { setResult({ owner, key, value }); return; }
       setResult({ owner, key, value: { ...value, priceLoading: true } });
       try {
         const summary = await purchase.summary(product.context.designVersionId);
@@ -33,7 +35,7 @@ export function useStudioWorkProduct(owner: AgentWorkspaceClient | null, generat
       } catch (error) { if (live && isActive()) setResult({ owner, key, value: { ...value, priceError: studioPriceIssue(error) } }); }
     })().catch(() => { if (live && isActive()) setResult({ owner, key, error: true }); });
     return () => { live = false; abort.abort(); };
-  }, [active, binding, client, generationId, isActive, key, owner]);
+  }, [active, binding, client, generationId, isActive, key, owner, quote]);
   return { ...current?.value, error: !!current?.error, loading: active && !current,
     retry: () => setAttempt(value => value + 1) };
 }

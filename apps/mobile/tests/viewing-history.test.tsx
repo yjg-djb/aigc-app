@@ -70,7 +70,7 @@ describe("viewing history screen", () => {
     boundary.view = { status: "ready", items: [], nextCursor: null };
     let view = screen().view;
     expect(view.getByText("还没有浏览记录")).toBeDefined();
-    expect(view.getByRole("button", { name: "清空观看历史" }).hasAttribute("disabled") || view.getByRole("button", { name: "清空观看历史" }).getAttribute("aria-disabled") === "true").toBe(true);
+    expect(view.getByRole("button", { name: "清空浏览记录" }).hasAttribute("disabled") || view.getByRole("button", { name: "清空浏览记录" }).getAttribute("aria-disabled") === "true").toBe(true);
     cleanup(); boundary.view = { status: "signed-out" }; view = screen().view;
     fireEvent.click(view.getByRole("button", { name: "去登录" })); expect(boundary.login).toHaveBeenCalledOnce();
     cleanup(); boundary.view = { status: "error", code: "X" }; view = screen().view;
@@ -81,7 +81,7 @@ describe("viewing history screen", () => {
     boundary.view = { status: "ready", items, nextCursor: "next" };
     const { view, onChangeState } = screen();
     fireEvent.click(view.getByRole("button", { name: "加载更多" })); expect(boundary.loadMore).toHaveBeenCalledOnce();
-    fireEvent.click(view.getByRole("button", { name: "清空观看历史" }));
+    fireEvent.click(view.getByRole("button", { name: "清空浏览记录" }));
     const dialog = within(view.getByRole("dialog"));
     expect(dialog.getByText("将移除这个账号的全部观看记录，此操作无法撤销。")).toBeDefined();
     expect(boundary.clear).not.toHaveBeenCalled();

@@ -9,6 +9,7 @@ import type { ConfirmedDesign } from "../src/shared/ai/agentClient/types.ts";
 const harness = vi.hoisted(() => ({ active: true, revision: 0, connect: vi.fn(), history: vi.fn(), getConfirmedWork: vi.fn(), requestWithMetadata: vi.fn() }));
 const client = vi.hoisted(() => ({ requestWithMetadata: harness.requestWithMetadata }));
 const isActive = vi.hoisted(() => () => harness.active);
+vi.mock("../src/platform/auth/MobileSessionProvider.tsx", () => ({ useMobileSession: () => ({ sessionBinding: "synthetic-session-account-A" }) }));
 vi.mock("../src/platform/navigation/ScreenFocus.tsx", () => ({ useScreenRequestGate: () => ({ active: harness.active, revision: harness.revision, client, isActive }) }));
 vi.mock("../src/shared/ai/agentClient/client.ts", () => ({ connectAgentAppClient: harness.connect }));
 vi.mock("../src/features/agents/useCanvasImage.ts", () => ({ useCanvasImage: () => ({ preview: null, error: null, retry: vi.fn(), onImageError: vi.fn() }) }));

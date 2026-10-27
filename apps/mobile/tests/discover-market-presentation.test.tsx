@@ -55,7 +55,7 @@ import { selectMarketPresentation } from "../src/features/market/marketPresentat
 
 const content: PublicContent = { id: "content-A", kind: "product", title: "服务端作品甲", body: "真实作品说明", coverUrl: null, videoUrl: null, author: { id: "author-A", name: "作者甲", avatarUrl: null }, relatedProductIds: ["product-A"], publicationVersion: 1, publishedAt: "2026-09-08T00:00:00Z", metrics: { saves: null, likes: 7, comments: 2, shares: 0 }, viewer: { liked: false, saved: false, followingAuthor: false } };
 const evidence = { auth: "none" as const, scope: "public-product-page" as const, clientRequestId: "client-A", requestId: "request-A", traceId: null };
-const product: PublicProductListItem = { id: "product-A", name: "星环戒指", category: "戒指", resourceType: "product", description: "可定制", coverUrl: null, gallery: [], basePrice: 199, currency: "CNY", deliveryDays: { minimum: 1, maximum: 2 }, afterSalesSummary: "", shipping: { method: "快递", fee: 0 }, priceVersion: "price-A", priceUpdatedAt: "2026-09-08", customizable: true, metadata: {}, store: null, storeId: null, variantCount: 0, hasVariants: false };
+const product: PublicProductListItem = { id: "product-A", name: "星环戒指", category: "戒指", resourceType: "product", description: "支持刻字的商品说明", coverUrl: null, gallery: [], basePrice: 199, currency: "CNY", deliveryDays: { minimum: 1, maximum: 2 }, afterSalesSummary: "", shipping: { method: "快递", fee: 0 }, priceVersion: "price-A", priceUpdatedAt: "2026-09-08", customizable: true, metadata: {}, store: null, storeId: null, variantCount: 0, hasVariants: false };
 const data: ConnectedMarketData = { products: [product, { ...product, id: "template-B", name: "雪山模板", category: "服装", resourceType: "template", customizable: false }], nextProductCursor: "page-2", productsCapped: false, productPresentationEvidence: evidence, experiencePresentationEvidence: { ...evidence, scope: "public-market-experience" }, experience: { version: { id: "version-A", number: 1, label: "栏目", cacheVersion: "cache-A", source: "database" }, items: [], nextCursor: null, fallback: false, capped: false } };
 const openProduct = vi.fn();
 const openAccount = vi.fn();
@@ -79,9 +79,11 @@ it("opens sign-in for anonymous interactions and never resumes a write automatic
   boundary.feed = { status: "content", data: { items: [content], nextCursor: null, capped: false, presentationEvidence: { ...evidence, auth: "optional", scope: "public-content-feed-recommend" } } };
   const view = render(discover()); expect(view.getByTestId("paged-feed")).toBeDefined(); expect(view.getByText(content.title)).toBeDefined();
   expect(view.getByRole("button", { name: `分享，${content.metrics.shares}` })).toBeDefined();
-  expect(view.queryByText("收藏")).toBeNull(); expect(view.queryByText("分享")).toBeNull();
+  // Zero or unknown counts show the action word; a real count shows the number.
+  expect(view.getByText("收藏")).toBeDefined(); expect(view.getByText("分享")).toBeDefined();
+  expect(view.getByText("7")).toBeDefined(); expect(view.queryByText("0")).toBeNull();
   fireEvent.click(view.getByRole("button", { name: "点赞，7" }));
-  fireEvent.click(view.getByRole("button", { name: "收藏，—" }));
+  fireEvent.click(view.getByRole("button", { name: "收藏" }));
   fireEvent.click(within(view.getByTestId("public-story-page")).getByRole("button", { name: "关注" }));
   expect(openAccount).toHaveBeenCalledTimes(3); expect(boundary.signIn).not.toHaveBeenCalled(); expect(boundary.verify).not.toHaveBeenCalled();
   boundary.status = "authenticated"; view.rerender(discover());
@@ -177,6 +179,7 @@ it("uses authoritative store names instead of product descriptions without chang
   const view = render(market({ status: "content", data: { ...data, products: [item] } }));
   expect(view.getByText(item.store.name)).toBeDefined();
   expect(view.queryByText(item.description!)).toBeNull();
+  expect(view.getByText("可定制")).toBeDefined(); // A corner label, not the old button-like "+".
   fireEvent.click(view.getByRole("button", { name: `查看${item.name}商品详情` }));
   expect(openProduct).toHaveBeenCalledExactlyOnceWith(item.id);
   view.rerender(market({ status: "content", data: { ...data, products: [{ ...item, store: null }] } }));

@@ -12,7 +12,7 @@ export type ViewingHistoryPage = { readonly items: readonly ViewingHistoryEntry[
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
 const PAGE_LIMIT = 30;
 function invalid(): never {
-  throw new MobileApiError({ kind: "protocol", code: "VIEWING_HISTORY_RESPONSE_INVALID", message: "观看历史数据异常，请稍后重试。" });
+  throw new MobileApiError({ kind: "protocol", code: "VIEWING_HISTORY_RESPONSE_INVALID", message: "浏览记录数据异常，请稍后重试。" });
 }
 function requireType(value: unknown): ViewingHistoryType { return value === "product" || value === "content" ? value : invalid(); }
 function requireId(value: unknown): string { return typeof value === "string" && UUID.test(value) ? value : invalid(); }

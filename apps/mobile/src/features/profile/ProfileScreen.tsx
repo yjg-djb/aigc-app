@@ -80,7 +80,7 @@ export function ProfileScreen({ activeTab, onTabChange, onOpenDestination, saved
           <View accessibilityLiveRegion={identity.status === "offline" || identity.status === "error" ? "assertive" : "polite"} accessibilityRole={identity.status === "offline" || identity.status === "error" ? "alert" : undefined} style={[styles.identity, stackedIdentity && styles.identityStacked]}>
             <Text accessibilityRole="header" style={styles.name}>{identity.name}</Text>
             {identityReady ? <>
-              <Text selectable numberOfLines={1} ellipsizeMode="middle" accessibilityLabel={identity.accountId ? accountCopy.accountId.replace("{id}", identity.accountId) : accountCopy.accountIdUnavailable} style={styles.accountId}>{identity.accountId ? accountCopy.accountId.replace("{id}", identity.accountId) : accountCopy.accountIdUnavailable}</Text>
+              <Text selectable numberOfLines={1} ellipsizeMode="middle" accessibilityLabel={identity.accountId ? accountCopy.accountId.replace("{id}", shortAccountId(identity.accountId)) : accountCopy.accountIdUnavailable} style={styles.accountId}>{identity.accountId ? accountCopy.accountId.replace("{id}", shortAccountId(identity.accountId)) : accountCopy.accountIdUnavailable}</Text>
               <Text style={styles.account}>{identity.bio ?? accountCopy.emptyBio}</Text>
               {worksNeedVerification || ownedWorks.session.account?.profile.accountStatus === "deletion_scheduled" ? <Text style={styles.account}>{worksNeedVerification ? zhCN.profileWorks.verificationNeeded : accountCopy.deletionScheduled}</Text> : null}
             </> : <Text style={styles.account}>{identity.description}</Text>}
@@ -156,6 +156,11 @@ export function ProfileScreen({ activeTab, onTabChange, onOpenDestination, saved
       </Modal>
     </>
   );
+}
+
+/** The IDO number shown to people: the first 8 characters of the account id, never the full internal key. */
+export function shortAccountId(accountId: string): string {
+  return accountId.replaceAll("-", "").slice(0, 8).toUpperCase();
 }
 
 function ProfileAvatar({ url }: { readonly url: string | null }) {

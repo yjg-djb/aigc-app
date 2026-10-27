@@ -71,10 +71,10 @@ export const PublicStoryPage = memo(function PublicStoryPage({ playbackMemory, o
       </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel={content.viewer.followingAuthor ? copy.followed : copy.follow} accessibilityState={{ disabled: followDisabled, selected: content.viewer.followingAuthor }} disabled={followDisabled} onPress={() => run(actions.toggleFollow)} style={styles.followAction}><View style={styles.followBadge}><AppIcon name={content.viewer.followingAuthor ? "check" : "plus"} color={colors.inverse} size={14} /></View></Pressable>
       </View>
-      <RailAction name="favorite" label={content.viewer.liked ? copy.unlike : copy.like} value={formatCount(content.metrics.likes)} selected={content.viewer.liked} disabled={likeDisabled} onPress={() => run(actions.toggleLike)} />
-      <RailAction name="comment" label={copy.comment} value={formatCount(content.metrics.comments)} onPress={() => setCommentsVisible(true)} />
-      <RailAction name="bookmark" label={content.viewer.saved ? copy.unsave : copy.save} value={content.metrics.saves === null ? "—" : formatCount(content.metrics.saves)} selected={content.viewer.saved} disabled={saveDisabled} onPress={() => run(actions.toggleSave)} />
-      <RailAction name="share" label={copy.share} value={formatCount(content.metrics.shares)} onPress={() => setShareVisible(true)} />
+      <RailAction name="favorite" label={content.viewer.liked ? copy.unlike : copy.like} count={content.metrics.likes} word={copy.like} selected={content.viewer.liked} disabled={likeDisabled} onPress={() => run(actions.toggleLike)} />
+      <RailAction name="comment" label={copy.comment} count={content.metrics.comments} word={copy.comment} onPress={() => setCommentsVisible(true)} />
+      <RailAction name="bookmark" label={content.viewer.saved ? copy.unsave : copy.save} count={content.metrics.saves} word={copy.save} selected={content.viewer.saved} disabled={saveDisabled} onPress={() => run(actions.toggleSave)} />
+      <RailAction name="share" label={copy.share} count={content.metrics.shares} word={copy.share} onPress={() => setShareVisible(true)} />
     </ScrollView>
     <View style={styles.bottom} accessibilityElementsHidden={relatedProductsOpen} importantForAccessibility={relatedProductsOpen ? "no-hide-descendants" : "auto"}>
       <ScrollView style={styles.captionScroll} contentContainerStyle={styles.caption}>
@@ -111,10 +111,11 @@ export const PublicStoryPage = memo(function PublicStoryPage({ playbackMemory, o
   </View>;
 });
 
-function RailAction({ name, label, value, selected = false, disabled = false, onPress }: {
-  readonly name: AppIconName; readonly label: string; readonly value: string; readonly selected?: boolean; readonly disabled?: boolean; readonly onPress: () => void;
+/** A zero (or unknown) count shows the action word instead of "0"; the spoken label keeps the real count. */
+function RailAction({ name, label, count, word, selected = false, disabled = false, onPress }: {
+  readonly name: AppIconName; readonly label: string; readonly count: number | null; readonly word: string; readonly selected?: boolean; readonly disabled?: boolean; readonly onPress: () => void;
 }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={`${label}，${value}`} accessibilityState={{ selected, disabled }} disabled={disabled} onPress={onPress} style={({ pressed }) => [styles.railAction, pressed && styles.pressed]}><AppIcon name={name} color={selected ? colors.rose : colors.inverse} filled={selected} size={30} /><Text style={styles.railText}>{value}</Text></Pressable>;
+  return <Pressable accessibilityRole="button" accessibilityLabel={count === null ? label : `${label}，${count}`} accessibilityState={{ selected, disabled }} disabled={disabled} onPress={onPress} style={({ pressed }) => [styles.railAction, pressed && styles.pressed]}><AppIcon name={name} color={selected ? colors.rose : colors.inverse} filled={selected} size={30} /><Text style={styles.railText}>{count ? formatCount(count) : word}</Text></Pressable>;
 }
 function formatCount(value: number): string { return value >= 10000 ? `${(value / 10000).toFixed(1)}万` : String(value); }
 const styles = StyleSheet.create({

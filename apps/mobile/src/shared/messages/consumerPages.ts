@@ -9,7 +9,7 @@ export const consumerPages = {
     "functions": "全部功能",
     "frequent": "常用功能",
     "orders": "我的订单",
-    "history": "观看历史",
+    "history": "浏览记录",
     "saved": "我的收藏",
     "account": "账号设置",
     "balance": "可用余额",

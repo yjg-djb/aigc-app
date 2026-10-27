@@ -92,7 +92,7 @@ it("closes address selection before managing addresses and cancels without selec
 it("dispatches all six profile feature destinations as a normal page with a back control", () => {
   const onFeature = vi.fn(), onBack = vi.fn();
   const view = render(<ProfileDestinations destination="features" notifications={notifications} onFeature={onFeature} onBack={onBack} />);
-  const entries = [["我的订单", "orders"], ["观看历史", "history"], ["我的钱包", "wallet"], ["消息中心", "messages"], ["我的收藏", "saved"], ["账号设置", "account"]] as const;
+  const entries = [["我的订单", "orders"], ["浏览记录", "history"], ["我的钱包", "wallet"], ["消息中心", "messages"], ["我的收藏", "saved"], ["账号设置", "account"]] as const;
   for (const [label, destination] of entries) {
     fireEvent.click(view.getByRole("button", { name: label })); expect(onFeature).toHaveBeenLastCalledWith(destination);
   }

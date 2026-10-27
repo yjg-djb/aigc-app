@@ -62,7 +62,7 @@ export function RelatedProductsSheet({ mode, productIds, onChangeMode, onClose, 
     <Animated.View testID={`related-products-${mode ?? "collapsed"}`} accessibilityViewIsModal={open}
       style={[styles.sheet, { height: Math.max(headerHeight, availableHeight),
         transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [travel, 0] }) }] }]}>
-      <View testID="related-products-header" {...gesture.panHandlers} style={styles.header}
+      <View testID="related-products-header" {...gesture.panHandlers} style={[styles.header, open && styles.headerOpen]}
         onLayout={event => { const measured = event.nativeEvent.layout.height; setHeaderHeight(measured); onBarHeight?.(measured); }}>
         <Pressable accessibilityRole="button" accessibilityLabel={open ? "收起关联商品" : "查看关联商品"}
           accessibilityState={{ expanded: open }} onPress={() => open ? onClose() : onChangeMode("half")} style={({ pressed }) => [styles.bar, pressed && styles.pressed]}>
@@ -85,6 +85,8 @@ const styles = StyleSheet.create({
   sheet: { width: "100%", alignSelf: "center", overflow: "hidden" },
   header: { flexDirection: "row", alignItems: "center", backgroundColor: colors.relatedProductGlass,
     borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.inverseMuted },
+  // Collapsed: translucent over the story. Expanded: opaque, so nothing behind shows through.
+  headerOpen: { backgroundColor: colors.relatedProductSolid },
   bar: { flex: 1, minHeight: touchTargets.minimum, flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.md },
   productMark: { padding: spacing.xs },
   title: { ...typography.label, color: colors.inverse, flex: 1 },

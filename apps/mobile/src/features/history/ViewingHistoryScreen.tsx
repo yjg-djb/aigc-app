@@ -108,7 +108,7 @@ export function ViewingHistoryScreen({ state, onBack, onChangeState, onOpenProdu
         </Pressable>
         <Text accessibilityRole="header" style={styles.headerTitle}>{copy.title}</Text>
         <View style={styles.headerActions}>
-          <Pressable accessibilityLabel={state.searchVisible ? "关闭观看历史搜索" : "搜索观看历史"} accessibilityRole="button" accessibilityState={{ expanded: state.searchVisible }} onPress={() => state.searchVisible ? closeSearch() : updateState({ searchVisible: true })} style={({ pressed }) => [styles.headerAction, pressed && styles.pressed]}>
+          <Pressable accessibilityLabel={state.searchVisible ? "关闭浏览记录搜索" : "搜索浏览记录"} accessibilityRole="button" accessibilityState={{ expanded: state.searchVisible }} onPress={() => state.searchVisible ? closeSearch() : updateState({ searchVisible: true })} style={({ pressed }) => [styles.headerAction, pressed && styles.pressed]}>
             <OutlineIcon name="search" />
           </Pressable>
           <Pressable accessibilityHint="打开确认后清空这个账号的观看记录" accessibilityLabel={copy.clearAction} accessibilityRole="button" accessibilityState={{ disabled: !canClear }} disabled={!canClear} onPress={() => setClearVisible(true)} style={({ pressed }) => [styles.headerAction, !canClear && styles.disabled, pressed && styles.pressed]}>

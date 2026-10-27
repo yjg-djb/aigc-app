@@ -125,7 +125,7 @@ it("opens ID-bound creator and store subpages and preserves search state on back
   expect(boundary.queries.some(query => query.query === "雪线店铺")).toBe(false);
   // The store page uses the market's product card without the repeated store line (2026-10-20).
   const card = view.getByRole("button", { name: "查看熔岩雪服商品详情" });
-  expect(within(card).queryByText("雪线店铺")).toBeNull(); expect(within(card).getByText("¥1299")).toBeDefined();
+  expect(within(card).queryByText("雪线店铺")).toBeNull(); expect(within(card).getByText("¥1,299")).toBeDefined();
   fireEvent.click(card); expect(openProduct).toHaveBeenCalledWith("product-A");
   act(() => { expect(boundary.back?.()).toBe(true); }); expect(view.getByRole("textbox", { name: "搜索作品、商品、店铺或创作者" })).toBeDefined();
 });

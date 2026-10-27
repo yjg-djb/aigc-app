@@ -1,5 +1,5 @@
 export const studioProductCopy = {
-  rulesPending: "定制计价待店铺配置", soldOut: "暂时缺货", unavailable: "商品暂不可购买", priceFailed: "价格读取失败",
+  rulesPending: "暂不支持定制购买", soldOut: "暂时缺货", unavailable: "商品暂不可购买", priceFailed: "价格读取失败",
   fromPrice: (price: string) => `${price} 起`, retryPrice: "重试",
   view: (title: string) => `查看${title}详情`, select: (title: string) => `选择展示：${title}`,
   remove: "移除", removeItem: (title: string) => `从展示移除${title}`, title: "展示商品",
