@@ -10,5 +10,7 @@ export function useCanvasImage(client: AgentWorkspaceClient | null, task?: Agent
     : model ? `model:${model.id}:${model.contentPath}${card ? ":card" : ""}` : "";
   return usePrivatePreview(client, key, signal => asset && task
     ? client!.taskImage({ version: 1, accountId: client!.accountId, id: task.id, projectId: task.projectId, agent: task.agent }, asset.id, signal)
-    : card ? client!.modelCard(model!, signal) : client!.modelImage(model!, signal), copy.imageError);
+    // The live edge (review-12) does not route /card yet: a failed card read falls back to the full image.
+    : card ? client!.modelCard(model!, signal).catch(error => { if (signal.aborted) throw error; return client!.modelImage(model!, signal); })
+      : client!.modelImage(model!, signal), copy.imageError);
 }

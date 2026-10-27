@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx";
-import { createPublicCatalogRepository } from "../../shared/catalog/publicCatalogRepository.ts";
+import { createPublicCatalogRepository, PUBLIC_PRODUCT_VARIANT_PAGE_MAX } from "../../shared/catalog/publicCatalogRepository.ts";
 import type { PublicCatalogRepository } from "../../shared/catalog/publicCatalogRepository.ts";
 import type { PublicProductVariant } from "../../shared/catalog/publicCatalogTypes.ts";
 import { customizationGroups, productAttributes, type ProductAttributes } from "./productAttributes.ts";
@@ -9,8 +9,10 @@ import { productAttributeCopy as copy } from "../../shared/messages/productAttri
 export async function readProductAttributes(repository: Pick<PublicCatalogRepository, "getProductDetail">, productId: string) {
   const variants: PublicProductVariant[] = [], cursors = new Set<string>();
   let cursor: string | undefined, version: string | undefined, customGroups: ProductAttributes["customGroups"];
+  // 2026-10-27: a limit of 50 exceeded the repository's maximum, so every product's attributes failed
+  // before any request; the page loop below already reads further pages.
   for (let page = 0; page < 10; page++) {
-    const { value } = await repository.getProductDetail(productId, { variantLimit: 50, reviewLimit: 1, variantCursor: cursor });
+    const { value } = await repository.getProductDetail(productId, { variantLimit: PUBLIC_PRODUCT_VARIANT_PAGE_MAX, reviewLimit: 1, variantCursor: cursor });
     if (value.product.id !== productId || version !== undefined && value.product.priceVersion !== version) throw Error("PRODUCT_CHANGED");
     version = value.product.priceVersion;
     customGroups ??= customizationGroups(value.customization);

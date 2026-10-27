@@ -122,6 +122,9 @@ function normalizedSearchQuery(value: string): string {
   return query;
 }
 
+/** Largest variant page the detail read accepts; callers that page through variants must not exceed it. */
+export const PUBLIC_PRODUCT_VARIANT_PAGE_MAX = 20;
+
 function normalizedLimit(value: number | undefined, fallback: number, maximum: number, code: string): number {
   const limit = value ?? fallback;
   if (!Number.isInteger(limit) || limit < 1 || limit > maximum) {
@@ -195,7 +198,7 @@ export function createPublicCatalogRepository(
 
     async getProductDetail(productIdInput, options = {}) {
       const productId = normalizedProductId(productIdInput);
-      const variantLimit = normalizedLimit(options.variantLimit, 20, 20, "PUBLIC_PRODUCT_VARIANT_PAGE_LIMIT_INVALID");
+      const variantLimit = normalizedLimit(options.variantLimit, PUBLIC_PRODUCT_VARIANT_PAGE_MAX, PUBLIC_PRODUCT_VARIANT_PAGE_MAX, "PUBLIC_PRODUCT_VARIANT_PAGE_LIMIT_INVALID");
       const reviewLimit = normalizedLimit(options.reviewLimit, 6, 20, "INVALID_REVIEW_LIMIT");
       const parameters = new URLSearchParams({ variantLimit:String(variantLimit),reviewLimit:String(reviewLimit) });
       if (options.variantCursor) parameters.set("variantCursor", options.variantCursor);

@@ -6,7 +6,7 @@ import { readProductAttributes } from "../src/features/create/useProductAttribut
 import { ProductAttributePanel } from "../src/features/create/ProductAttributePanel";
 
 const transport = vi.hoisted(() => ({ getProductDetail: vi.fn() }));
-vi.mock("../src/shared/catalog/publicCatalogRepository", () => ({ createPublicCatalogRepository: () => transport }));
+vi.mock("../src/shared/catalog/publicCatalogRepository", async importOriginal => ({ ...await importOriginal<object>(), createPublicCatalogRepository: () => transport }));
 vi.mock("../src/shared/api/mobileApi", () => ({ mobileApi: { requestWithMetadata: vi.fn() } }));
 const variant = (id: string, productId: string, attributes: Record<string, string>): PublicProductVariant =>
   ({ id, productId, attributes, name: id, imageUrl: null, stock: 5, price: 100, priceVersion: "v1" });
@@ -42,6 +42,9 @@ it("reads all variant pages and refuses a mixed product, changing price snapshot
   const read = vi.fn().mockResolvedValueOnce(page("ring", ring.slice(0,1), "next")).mockResolvedValueOnce(page("ring", ring.slice(1)));
   expect((await readProductAttributes({ getProductDetail: read }, "ring")).groups.find(g => g.key === "size")?.options).toEqual(["12号", "14号"]);
   expect(read.mock.calls[1]?.[1]).toMatchObject({ variantCursor: "next" });
+  // The real repository refuses a larger page before any request (every product failed with 50).
+  const { PUBLIC_PRODUCT_VARIANT_PAGE_MAX } = await import("../src/shared/catalog/publicCatalogRepository");
+  for (const call of read.mock.calls) expect(call[1].variantLimit).toBeLessThanOrEqual(PUBLIC_PRODUCT_VARIANT_PAGE_MAX);
   for (const bad of [page("shirt", []), page("ring", [variant("bad", "shirt", { size: "M" })])]) {
     await expect(readProductAttributes({ getProductDetail: vi.fn().mockResolvedValue(bad) }, "ring")).rejects.toThrow("PRODUCT_CHANGED");
   }

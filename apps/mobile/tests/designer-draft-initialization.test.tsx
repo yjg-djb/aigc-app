@@ -13,7 +13,7 @@ import { AppState } from "./native-test-boundary";
 import { designerSession, designerTemplate, designerUuid } from "./designer-fixtures";
 
 const catalog = vi.hoisted(() => ({ getProductDetail: vi.fn<PublicCatalogRepository["getProductDetail"]>() }));
-vi.mock("../src/shared/catalog/publicCatalogRepository", () => ({ createPublicCatalogRepository: () => catalog }));
+vi.mock("../src/shared/catalog/publicCatalogRepository", async importOriginal => ({ ...await importOriginal<object>(), createPublicCatalogRepository: () => catalog }));
 vi.mock("../src/shared/api/mobileApi", () => ({ mobileApi: { requestWithMetadata: vi.fn() } }));
 const workspaces: DesignerDraftWorkspace[] = [];
 function deferred<T>() {
