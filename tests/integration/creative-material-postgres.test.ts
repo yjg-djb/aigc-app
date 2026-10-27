@@ -83,6 +83,17 @@ describe.skipIf(!connection).sequential("material upload and publication Postgre
     expect(publish.item).toMatchObject({publication_status:"pending_review"});
     await expect(service.readPublic(m.id,signal)).rejects.toMatchObject({code:"MATERIAL_NOT_AVAILABLE"});
   });
+  it("serves an uploaded image publicly only while it is its own owner's current avatar",async()=>{
+    const m=await uploaded();
+    await expect(service.readPublic(m.id,signal)).rejects.toMatchObject({code:"MATERIAL_NOT_AVAILABLE"});
+    // Another account naming the address as its avatar never publishes someone else's private upload.
+    await db.query("update profiles set avatar_url=$2 where id=$1::uuid",[other,m.publicUrl]);
+    await expect(service.readPublic(m.id,signal)).rejects.toMatchObject({code:"MATERIAL_NOT_AVAILABLE"});
+    await db.query("update profiles set avatar_url=$2 where id=$1::uuid",[owner,m.publicUrl]);
+    expect(Buffer.from((await service.readPublic(m.id,signal)).bytes)).toEqual(bytes);
+    await db.query("update profiles set avatar_url=null where id=any($1::uuid[])",[[owner,other]]);
+    await expect(service.readPublic(m.id,signal)).rejects.toMatchObject({code:"MATERIAL_NOT_AVAILABLE"});
+  });
   it("IP catalogue requires current platform rights and revocation invalidates already-issued previews",async()=>{
     const m=await uploaded();await expect(service.preview(other,m.id)).rejects.toMatchObject({code:"MATERIAL_NOT_AVAILABLE"});
     await db.query("insert into platform_ip_materials(material_id,title,category,rights_ref,rights_expires_at,enabled) values($1,'平台花纹','图案','synthetic-test-license',clock_timestamp()+interval '1 hour',true)",[m.id]);

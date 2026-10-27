@@ -61,9 +61,11 @@ export function createMaterialRepository(db: Database, publicBase = ""): Materia
       return rows.rows;
     },
     async isPublic(id: string,publicUrl: string) {
-      const row = (await db.query<Row>(`select m.* from creative_materials m where m.id=$1::uuid and m.state='ready' and exists(
+      // Public while it is a published cover/video, or while it is its own owner's current avatar (an image only).
+      const row = (await db.query<Row>(`select m.* from creative_materials m where m.id=$1::uuid and m.state='ready' and (exists(
         select 1 from creation_assets a join creation_projects c on c.id=a.project_id
-        where a.url=$2 and c.publication_status='published' and c.visibility='public' and c.moderation_status='active' and exists(select 1 from profiles p where p.id=c.user_id and p.account_status='active') and (c.cover_asset_ref=$2 or c.video_asset_ref=$2))`,[id,publicUrl])).rows[0];
+        where a.url=$2 and c.publication_status='published' and c.visibility='public' and c.moderation_status='active' and exists(select 1 from profiles p where p.id=c.user_id and p.account_status='active') and (c.cover_asset_ref=$2 or c.video_asset_ref=$2))
+        or (m.content_type like 'image/%' and exists(select 1 from profiles owner where owner.id=m.owner_id and owner.avatar_url=$2 and owner.account_status='active')))`,[id,publicUrl])).rows[0];
       if (!row) throw materialError("NOT_AVAILABLE",404); return view(row);
     },
     async prune() {

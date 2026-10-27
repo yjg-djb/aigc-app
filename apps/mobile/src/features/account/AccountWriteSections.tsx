@@ -16,6 +16,7 @@ import {
   type AccountWriteFeedback,
 } from "./useAccountWriteController.ts";
 import { ProblemReference } from "../../shared/ui/ProblemReference.tsx";
+import { AvatarField } from "./AvatarField.tsx";
 
 type AccountWriteSectionsProps = {
   readonly account: MobileAccountCenter;
@@ -32,16 +33,15 @@ export function AccountWriteSections(props: AccountWriteSectionsProps) {
   const preferencesSubmitting = controller.preferencesFeedback.status === "submitting";
   const busy = controller.disabled || profileSubmitting || preferencesSubmitting;
   const profileDisabled = busy || controller.editingLocked;
+  const changeAvatar = (url: string) => controller.changeProfile("avatarUrl", url);
   const preferencesDisabled = busy || controller.editingLocked;
   const displayNameRef = useRef<TextInput>(null);
   const bioRef = useRef<TextInput>(null);
-  const avatarUrlRef = useRef<TextInput>(null);
 
   const submitProfile = async () => {
     const invalidField = await controller.submitProfile();
     if (invalidField === "displayName") displayNameRef.current?.focus();
     if (invalidField === "bio") bioRef.current?.focus();
-    if (invalidField === "avatarUrl") avatarUrlRef.current?.focus();
   };
 
   return (
@@ -76,19 +76,8 @@ export function AccountWriteSections(props: AccountWriteSectionsProps) {
           onBlur={() => controller.blurProfile("bio")}
           onChangeText={(value) => controller.changeProfile("bio", value)}
         />
-        <WriteField
-          autoCapitalize="none"
-          autoCorrect={false}
-          error={controller.profileErrors.avatarUrl}
-          keyboardType="url"
-          inputRef={avatarUrlRef}
-          label="头像 HTTPS 地址"
-          maxLength={2048}
-          editable={!profileDisabled}
-          value={controller.profile.avatarUrl}
-          onBlur={() => controller.blurProfile("avatarUrl")}
-          onChangeText={(value) => controller.changeProfile("avatarUrl", value)}
-        />
+        <AvatarField value={controller.profile.avatarUrl} disabled={profileDisabled} error={controller.profileErrors.avatarUrl}
+          onChange={changeAvatar} />
         <ActionButtons
           dirty={controller.profileDirty || controller.pendingKind === "profile"}
           disabled={busy || controller.pendingKind === "preferences"}
