@@ -17,10 +17,16 @@ type Props = {
 export function CanvasModelSettings({ client = null, models, modelId, onSelectModel, scene, onScene, disabled, personal, moreModels }: Props) {
   const [gender, setGender] = useState<"all" | "female" | "male">("all");
   const [uploadOpen, setUploadOpen] = useState(false), [customOpen, setCustomOpen] = useState(false);
+  const [sceneRowWidth, setSceneRowWidth] = useState(0);
   const large = useWindowDimensions().fontScale >= 1.6;
   const locked = disabled || personal?.busy === true;
   const visibleModels = models.filter(model => gender === "all" || systemModelGender(model.id) === gender);
   const currentScene = studioScenePresets.find(item => item.prompt === scene);
+  // Explicit square sizes from the measured row: on device, a percentage width with aspectRatio inside a
+  // flexBasis-0 card fell back to each portrait asset's own height (2026-10-27, iOS build 25).
+  const sceneWidth = sceneRowWidth <= 0 ? 0 : large ? sceneRowWidth
+    : Math.floor((sceneRowWidth - spacing.xs * (studioScenePresets.length - 1)) / studioScenePresets.length);
+  const sceneSize = { width: sceneWidth, height: large ? Math.round(sceneWidth / 2) : sceneWidth };
   return <View style={styles.root}>
     <View style={styles.heading}><Text style={styles.title}>{copy.model}</Text>
       {personal ? <Pressable accessibilityRole="button" accessibilityLabel={copy.upload} disabled={locked} onPress={() => setUploadOpen(value => !value)} style={styles.upload}>
@@ -58,8 +64,8 @@ export function CanvasModelSettings({ client = null, models, modelId, onSelectMo
       </View>
     </View> : null}
     <Text style={styles.title}>{copy.scene}</Text>
-    <View style={[styles.scenes, large && styles.scenesLarge]}>{studioScenePresets.map(item => <Pressable key={item.id} accessibilityRole="button" accessibilityState={{ selected: scene === item.prompt, disabled: locked }} disabled={locked} onPress={() => { setCustomOpen(false); onScene(item.prompt); }} style={[styles.sceneCard, large && styles.sceneLarge]}>
-      <Image accessible={false} source={item.source} resizeMode="cover" style={[styles.sceneImage, large && styles.sceneImageLarge]} /><Text style={styles.sceneTitle}>{item.title}</Text>
+    <View onLayout={event => setSceneRowWidth(event.nativeEvent.layout.width)} style={[styles.scenes, large && styles.scenesLarge]}>{studioScenePresets.map(item => <Pressable key={item.id} accessibilityRole="button" accessibilityState={{ selected: scene === item.prompt, disabled: locked }} disabled={locked} onPress={() => { setCustomOpen(false); onScene(item.prompt); }} style={[styles.sceneCard, { width: sceneWidth }]}>
+      <Image accessible={false} source={item.source} resizeMode="cover" style={sceneSize} /><Text style={styles.sceneTitle}>{item.title}</Text>
       <View pointerEvents="none" style={[styles.outline, scene === item.prompt && styles.selected]} />
     </Pressable>)}</View>
     <Pressable accessibilityRole="button" disabled={locked} onPress={() => setCustomOpen(value => !value)} style={styles.custom}><Text style={styles.body}>{copy.sceneCustom}</Text></Pressable>
@@ -92,10 +98,9 @@ const styles = StyleSheet.create({
   secondaryRow: { flexDirection: "row", gap: spacing.xs, flexWrap: "wrap" }, option: { minHeight: touchTargets.minimum, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radii.sm, borderWidth: 1, borderColor: colors.line, flexDirection: "row", alignItems: "center", gap: spacing.xs },
   personal: { padding: spacing.sm, borderRadius: radii.md, backgroundColor: colors.raisedSurface, gap: spacing.sm }, selfImage: { width: 100, height: 150, borderRadius: radii.sm },
   consent: { minHeight: touchTargets.minimum, flexDirection: "row", alignItems: "center", gap: spacing.xs }, flex: { flex: 1 }, checkbox: { width: 20, height: 20, borderRadius: radii.xs, borderWidth: 1, borderColor: colors.strongLine, alignItems: "center", justifyContent: "center" },
-  // One row of three equal cards: a wrapping row left the card width unresolved, so each portrait image took its own height.
+  // One row of three equal square cards (large text: one per row); sizes come from the measured row width.
   scenes: { flexDirection: "row", gap: spacing.xs }, scenesLarge: { flexWrap: "wrap" },
-  sceneCard: { flex: 1, flexBasis: 0, minWidth: 0, borderRadius: radii.md, backgroundColor: colors.raisedSurface, overflow: "hidden" }, sceneLarge: { flexBasis: "100%" },
-  sceneImage: { width: "100%", aspectRatio: 1 }, sceneImageLarge: { aspectRatio: 2 }, sceneTitle: { ...typography.label, color: colors.ink, textAlign: "center", paddingVertical: spacing.sm },
+  sceneCard: { borderRadius: radii.md, backgroundColor: colors.raisedSurface, overflow: "hidden" }, sceneTitle: { ...typography.label, color: colors.ink, textAlign: "center", paddingVertical: spacing.sm },
   custom: { minHeight: touchTargets.minimum, justifyContent: "center", alignSelf: "flex-start" }, input: { ...typography.input, color: colors.ink, textAlignVertical: "top", minHeight: 72, padding: spacing.sm, borderRadius: radii.md, borderWidth: 1, borderColor: colors.line },
   action: { minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center", padding: spacing.xs }, empty: { minHeight: 80, justifyContent: "center" }, disabled: { opacity: 0.4 },
 });

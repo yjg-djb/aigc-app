@@ -1,7 +1,8 @@
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 vi.hoisted(() => { Object.assign(globalThis, { require: () => 1 }); });
-vi.mock("../src/features/agents/useCanvasImage.ts", () => ({ useCanvasImage: () => ({ retry: vi.fn(), onImageError: vi.fn() }) }));
+const canvasImage = vi.hoisted(() => vi.fn((..._args: unknown[]) => ({ retry: () => undefined, onImageError: () => undefined })));
+vi.mock("../src/features/agents/useCanvasImage.ts", () => ({ useCanvasImage: canvasImage }));
 import { CanvasModelSettings } from "../src/features/studio/CanvasModelSettings.tsx";
 import { studioModelPresets, studioScenePresets } from "../src/shared/studio/studioPresets.ts";
 const models = studioModelPresets.map(model => ({ id: model.id, title: model.title, contentPath: `/api/ai/system-models/${model.id}/content` }));
@@ -21,4 +22,12 @@ it("blocks person and scene selection while a generation is locked", () => {
   const view = render(<CanvasModelSettings models={models} modelId={models[0]!.id} onSelectModel={choose} scene={studioScenePresets[0].prompt} onScene={scene} disabled />);
   fireEvent.click(view.getByRole("button", { name: models[2]!.title })); fireEvent.click(view.getByText("城市街道"));
   expect(choose).not.toHaveBeenCalled(); expect(scene).not.toHaveBeenCalled();
+});
+it("every curated model card, including the default managed model, uses its bundled thumbnail and no network read", () => {
+  canvasImage.mockClear();
+  const client = { accountId: "account" } as never;
+  render(<CanvasModelSettings client={client} models={models} modelId={null} onSelectModel={vi.fn()} scene={studioScenePresets[0].prompt} onScene={vi.fn()} disabled={false} />);
+  expect(models.map(model => model.id)).toContain("041ac550-aac7-41de-a7ab-749637d4193a");
+  expect(canvasImage).toHaveBeenCalled();
+  for (const call of canvasImage.mock.calls) { expect(call[0]).toBeNull(); expect(call[3]).toBeUndefined(); }
 });

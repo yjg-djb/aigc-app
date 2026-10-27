@@ -23,6 +23,12 @@ export const studioModelPresets = [
     "title": "自然卷发",
     "gender": "male",
     "key": "man-curly"
+  },
+  {
+    "id": "041ac550-aac7-41de-a7ab-749637d4193a",
+    "title": "数字人模特 · 灰衣正面",
+    "gender": "female",
+    "key": "digital-model-gray"
   }
 ] as const;
 export const studioModelThumbnails = {
@@ -30,9 +36,11 @@ export const studioModelThumbnails = {
   "7a5466b8-31bd-4dc3-b175-d9c019a6bbc3": require("../../../assets/studio-presets/woman-bob.webp"),
   "2081d03a-1c8c-47d5-9728-03ac162cde5b": require("../../../assets/studio-presets/man-city.webp"),
   "9b3196c4-8523-4b13-ac13-7ec1ddf15c3b": require("../../../assets/studio-presets/man-curly.webp"),
+  // The default managed model (1.84 MB original); bundled like the others so its card never waits on the network.
+  "041ac550-aac7-41de-a7ab-749637d4193a": require("../../../assets/studio-presets/digital-model-gray.webp"),
 } as const;
 export function systemModelGender(id: string): "female" | "male" | null {
-  return studioModelPresets.find(item => item.id === id)?.gender ?? (id === "041ac550-aac7-41de-a7ab-749637d4193a" ? "female" : null);
+  return studioModelPresets.find(item => item.id === id)?.gender ?? null;
 }
 export const studioScenePresets = [
  { id: "studio", title: "极简影棚", prompt: "自然光照下的极简灰色摄影棚", source: require("../../../assets/studio-presets/scene-studio.webp") },
