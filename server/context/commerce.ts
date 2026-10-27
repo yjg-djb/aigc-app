@@ -19,13 +19,18 @@ export const COMMERCE_ADDRESS_LIMIT=20;
 export const COMMERCE_CART_ITEM_LIMIT=50;
 
 export interface AddressRecord { readonly id:string;readonly user_id:string;readonly recipient:string;readonly phone:string;readonly province:string;readonly city:string;readonly district:string;readonly detail:string;readonly is_default:boolean;readonly created_at:string;readonly updated_at:string; }
-export interface CartProductProjection { readonly id:string;readonly name:string;readonly cover_url:string|null;readonly base_price:number;readonly currency:string;readonly price_version:string; }
+export interface CartProductProjection { readonly id:string;readonly name:string;readonly cover_url:string|null;readonly base_price:number;readonly currency:string;readonly price_version:string;readonly variant_name?:string|null; }
 export interface CartRecord { readonly id:string;readonly user_id:string;readonly product_id:string;readonly variant_id:string|null;readonly quantity:number;readonly customization:Readonly<Record<string,unknown>>;readonly products?:CartProductProjection;readonly created_at:string;readonly updated_at:string; }
 export interface CartSnapshot { readonly items:readonly CartRecord[];readonly version:string; }
 export interface OrderRecord extends Readonly<Record<string,unknown>> { readonly id:string;readonly order_no:string;readonly status:OrderStatus;readonly payment_status:PaymentStatus;readonly order_items:readonly Readonly<Record<string,unknown>>[];readonly order_fulfillments:readonly Readonly<Record<string,unknown>>[]; }
 export interface OrderSummaryRecord { readonly id:string;readonly order_no:string;readonly status:OrderStatus;readonly payment_status:PaymentStatus;readonly total:number;readonly currency:string;readonly item_count:number;readonly first_item:{readonly product_name:string;readonly product_image:string|null}|null;readonly created_at:string;readonly updated_at:string; }
 export interface OrderCursor { readonly at:string;readonly id:string;readonly userId:string; }
-export interface OrderPage { readonly items:readonly OrderSummaryRecord[];readonly nextCursor:string|null; }
+export interface OrderPage { readonly items:readonly OrderSummaryRecord[];readonly nextCursor:string|null;readonly counts?:Readonly<Record<OrderBucket,number>>; }
+/** Buyer order-list buckets; the APP's matchesCommerceOrderFilter uses the same grouping. */
+export type OrderBucket="all"|"pending_payment"|"pending_shipment"|"pending_receipt"|"completed";
+export const ORDER_BUCKET_STATUSES:Readonly<Record<Exclude<OrderBucket,"all">,readonly OrderStatus[]>>={pending_payment:["pending_payment"],pending_shipment:["paid","processing"],pending_receipt:["shipped"],completed:["completed"]};
+export interface OrderListFilter { readonly bucket:OrderBucket;readonly query:string; }
+export function normalizeOrderListFilter(value:{readonly status?:unknown;readonly q?:unknown}):OrderListFilter{const raw=value.status===null||value.status===undefined||value.status===""?"all":String(value.status);if(raw!=="all"&&!(raw in ORDER_BUCKET_STATUSES))throw commerceError("订单筛选无效",400,"ORDER_FILTER_INVALID");const query=value.q===null||value.q===undefined?"":String(value.q).normalize("NFKC").trim().toLocaleLowerCase("zh-CN");if(query.length>80)throw commerceError("订单搜索词过长",400,"ORDER_QUERY_INVALID");return{bucket:raw as OrderBucket,query};}
 export interface FulfillmentRecord extends Readonly<Record<string,unknown>> { readonly id:string;readonly order_id:string;readonly store_id:string;readonly status:OrderStatus; }
 export interface AdminOrderQueueCursor { readonly at:string;readonly id:string }
 export interface AdminOrderQueueQuery { readonly status:OrderStatus|"all";readonly cursor:AdminOrderQueueCursor|null;readonly limit:number }
@@ -78,7 +83,7 @@ export interface CommerceRepository extends NotificationOutboxDispatcher {
   createOrder(userId:string,input:CheckoutInput,idempotencyKey:string,fingerprint:string):Promise<CommerceResult<OrderRecord>>;
   getOrderByIdempotencyKey(userId:string,idempotencyKey:string):Promise<OrderRecord|null>;
   expirePendingOrders(limit:number,userId?:string):Promise<number>;
-  listOrders(userId:string,cursor:OrderCursor|null,limit:number):Promise<OrderPage>;
+  listOrders(userId:string,cursor:OrderCursor|null,limit:number,filter?:OrderListFilter):Promise<OrderPage>;
   getOrder(userId:string,orderId:string):Promise<OrderRecord|null>;
   listAdminOrders(actorId:string,query:AdminOrderQueueQuery):Promise<AdminOrderQueuePage>;
   getAdminOrder(orderId:string):Promise<OrderRecord|null>;

@@ -68,7 +68,10 @@ describe("commerce route authority receipts", () => {
     });
 
     expect(handled).toBe(true);
-    expect(listOrders).toHaveBeenCalledWith(principal, "opaque+cursor", "20");
+    expect(listOrders).toHaveBeenCalledWith(principal, "opaque+cursor", "20", null, null);
+    await route({ req: { method: "GET", headers: {} } as never, res: { setHeader: vi.fn() } as never,
+      url: new URL("https://api.example.test/api/orders?limit=20&status=pending_receipt&q=%E9%9B%AA%E5%B3%B0") });
+    expect(listOrders).toHaveBeenLastCalledWith(principal, null, "20", "pending_receipt", "雪峰");
     expect(send).toHaveBeenCalledWith(expect.anything(), 200, { items: [], next_cursor: null });
   });
 

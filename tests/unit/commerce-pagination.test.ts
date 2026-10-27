@@ -35,6 +35,7 @@ describe("commerce order pagination query shape", () => {
         { ...order(firstOrderId, "OD-2", "2026-08-28T02:00:00.000Z"),item_count:2,first_product_name:"First",first_product_image:"/first.png",cursor_at:"2026-08-28T02:00:00.000000Z" },
         { ...order(secondOrderId, "OD-1", "2026-08-28T01:00:00.000Z"),item_count:1,first_product_name:"Second",first_product_image:null,cursor_at:"2026-08-28T01:00:00.000000Z" },
       ];
+      if (statement.includes("count(*) filter")) return [{ all_count: 2, pending_payment: 1, pending_shipment: 0, pending_receipt: 0, completed: 1 }];
       throw new Error(`Unexpected query: ${statement}`);
     };
     const query = async <Row extends object = Record<string, unknown>>(statement: string): Promise<DatabaseQueryResult<Row>> => {
@@ -51,8 +52,10 @@ describe("commerce order pagination query shape", () => {
 
     const page = await createPostgresCommerceRepository(database).listOrders(userId, null, 20);
 
-    expect(statements).toHaveLength(2);
+    // Account binding, the page, then one aggregate for the bucket counts; never per-order detail hydration.
+    expect(statements).toHaveLength(3);
     expect(statements.filter((statement) => statement.includes("order_id=any($1::uuid[])"))).toHaveLength(0);
+    expect(page.counts).toEqual({ all: 2, pending_payment: 1, pending_shipment: 0, pending_receipt: 0, completed: 1 });
     expect(page.items.map((item) => item.first_item?.product_name)).toEqual(["First", "Second"]);
     expect(page.items.map((item) => item.item_count)).toEqual([2, 1]);
     expect(page.items[0]).not.toHaveProperty("order_items");
