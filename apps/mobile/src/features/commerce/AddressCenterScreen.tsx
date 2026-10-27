@@ -11,6 +11,8 @@ import { CommerceReadStateView } from "./CommerceReadStateView.tsx";
 import { useCommerceAddresses } from "./useCommerceReads.ts";
 import { useCommerceMutationController, type CommerceMutationFeedback } from "./useCommerceMutationController.ts";
 import { ProblemReference } from "../../shared/ui/ProblemReference.tsx";
+import { isListedRegion } from "../../shared/address/chinaRegions.ts";
+import { RegionPickerSheet } from "./RegionPickerSheet.tsx";
 
 const emptyDraft: CommerceAddressInput = {
   recipient: "",
@@ -98,6 +100,13 @@ export function AddressCenterScreen({ onBack }: { readonly onBack: () => void })
     setErrors((current) => ({ ...current, [field]: undefined }));
     if (mutation.feedback.status !== "submitting") mutation.reset();
   };
+  // The picker sets all three region fields in one update.
+  const changeRegion = (province: string, city: string, district: string) => {
+    if (!editor) return;
+    setEditor({ ...editor, draft: { ...editor.draft, province, city, district } });
+    setErrors((current) => ({ ...current, province: undefined, city: undefined, district: undefined }));
+    if (mutation.feedback.status !== "submitting") mutation.reset();
+  };
 
   const submit = async () => {
     if (!editor) return;
@@ -165,6 +174,7 @@ export function AddressCenterScreen({ onBack }: { readonly onBack: () => void })
                       inputRefs={{ recipient: firstInput, phone: phoneInput, detail: detailInput }}
                       onCancel={() => { setEditor(null); setErrors({}); mutation.reset(); }}
                       onChange={change}
+                      onRegionChange={changeRegion}
                       onDefaultChange={() => { setEditor({ ...editor, draft: { ...editor.draft, isDefault: !editor.draft.isDefault } }); mutation.reset(); }}
                       onSubmit={() => void submit()}
                     />
@@ -198,27 +208,46 @@ export function AddressCenterScreen({ onBack }: { readonly onBack: () => void })
   );
 }
 
-function AddressEditor({ editor, errors, busy, locked, inputRefs, onChange, onDefaultChange, onSubmit, onCancel }: {
+function AddressEditor({ editor, errors, busy, locked, inputRefs, onChange, onRegionChange, onDefaultChange, onSubmit, onCancel }: {
   readonly editor: Editor;
   readonly errors: Readonly<Partial<Record<AddressField, string>>>;
   readonly busy: boolean;
   readonly locked: boolean;
   readonly inputRefs: Readonly<Record<"recipient" | "phone" | "detail", RefObject<TextInput | null>>>;
   readonly onChange: (field: AddressField, value: string) => void;
+  readonly onRegionChange: (province: string, city: string, district: string) => void;
   readonly onDefaultChange: () => void;
   readonly onSubmit: () => void;
   readonly onCancel: () => void;
 }) {
+  // An address already outside the list (typed by hand, or outside the mainland) opens in manual mode.
+  const [manualRegion, setManualRegion] = useState(() => Boolean(editor.draft.province || editor.draft.city || editor.draft.district)
+    && !isListedRegion(editor.draft.province, editor.draft.city, editor.draft.district));
+  const [picking, setPicking] = useState(false);
+  const region = [editor.draft.province, editor.draft.city === editor.draft.province ? "" : editor.draft.city, editor.draft.district].filter(Boolean).join(" ");
   return (
     <View style={styles.editor}>
       <Text accessibilityRole="header" style={styles.editorTitle}>{editor.base ? "编辑收货地址" : "新增收货地址"}</Text>
       <AddressInput inputRef={inputRefs.recipient} label="收货人（必填）" maxLength={80} value={editor.draft.recipient} error={errors.recipient} onChangeText={(value) => onChange("recipient", value)} editable={!locked} />
       <AddressInput inputRef={inputRefs.phone} keyboardType="phone-pad" label="联系电话（必填）" maxLength={40} value={editor.draft.phone} error={errors.phone} onChangeText={(value) => onChange("phone", value)} editable={!locked} />
-      <View style={styles.regionRow}>
-        <AddressInput compact label="省/州" maxLength={80} value={editor.draft.province} onChangeText={(value) => onChange("province", value)} editable={!locked} />
-        <AddressInput compact label="城市" maxLength={80} value={editor.draft.city} onChangeText={(value) => onChange("city", value)} editable={!locked} />
-      </View>
-      <AddressInput label="区县" maxLength={80} value={editor.draft.district} onChangeText={(value) => onChange("district", value)} editable={!locked} />
+      {manualRegion ? <>
+        <View style={styles.regionRow}>
+          <AddressInput compact label="省份" maxLength={80} value={editor.draft.province} onChangeText={(value) => onChange("province", value)} editable={!locked} />
+          <AddressInput compact label="城市" maxLength={80} value={editor.draft.city} onChangeText={(value) => onChange("city", value)} editable={!locked} />
+        </View>
+        <AddressInput label="区县" maxLength={80} value={editor.draft.district} onChangeText={(value) => onChange("district", value)} editable={!locked} />
+      </> : <View style={styles.field}>
+        <Text style={styles.fieldLabel}>所在地区</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={region ? `所在地区，${region}` : "选择所在地区"} disabled={locked} onPress={() => setPicking(true)}
+          style={({ pressed }) => [styles.input, styles.regionPicker, pressed && !locked && styles.pressed]}>
+          <Text style={region ? styles.regionValue : styles.regionPlaceholder}>{region || "选择省 / 市 / 区县"}</Text><Text style={styles.regionChevron}>›</Text>
+        </Pressable>
+      </View>}
+      <Pressable accessibilityRole="button" disabled={locked} onPress={() => setManualRegion(value => !value)} style={styles.regionMode}>
+        <Text style={styles.regionModeText}>{manualRegion ? "改为从列表选择" : "找不到地区？手动填写"}</Text>
+      </Pressable>
+      <RegionPickerSheet visible={picking} onClose={() => setPicking(false)}
+        onPick={(province, city, district) => { onRegionChange(province, city, district); setPicking(false); }} />
       <AddressInput inputRef={inputRefs.detail} label="详细地址（必填）" maxLength={300} multiline value={editor.draft.detail} error={errors.detail} onChangeText={(value) => onChange("detail", value)} editable={!locked} />
       <Pressable accessibilityHint="保存成功后，服务端会将其他地址取消默认" accessibilityLabel="设为默认收货地址" accessibilityRole="switch" accessibilityState={{ checked: editor.draft.isDefault, disabled: locked }} disabled={locked} onPress={onDefaultChange} style={({ pressed }) => [styles.defaultRow, locked && styles.disabled, pressed && !locked && styles.pressed]}>
         <View><Text style={styles.defaultTitle}>设为默认地址</Text><Text style={styles.defaultBody}>下次下单自动优先选择</Text></View><View style={[styles.switchTrack, editor.draft.isDefault && styles.switchTrackActive]}><View style={[styles.switchThumb, editor.draft.isDefault && styles.switchThumbActive]} /></View>
@@ -257,6 +286,8 @@ const styles = StyleSheet.create({
   rowActions: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginTop: spacing.md }, secondaryButton: { minHeight: touchTargets.minimum, minWidth: 76, borderRadius: radii.md, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.md }, secondaryText: { ...typography.label, color: colors.secondaryInk }, deleteLink: { minHeight: touchTargets.minimum, minWidth: 64, alignItems: "center", justifyContent: "center" }, deleteLinkText: { ...typography.label, color: colors.rose }, dangerButton: { minHeight: touchTargets.minimum, minWidth: 94, borderRadius: radii.md, backgroundColor: colors.rose, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.md }, dangerText: { ...typography.label, color: colors.inverse }, cancelButton: { minHeight: touchTargets.minimum, minWidth: 68, borderRadius: radii.md, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.md },
   refreshButton: { minHeight: touchTargets.minimum, borderRadius: radii.md, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" }, refreshText: { ...typography.label, color: colors.ink },
   editor: { borderRadius: radii.lg, backgroundColor: colors.surface, padding: spacing.md, gap: spacing.sm, ...shadows.card }, editorTitle: { ...typography.heading, color: colors.ink }, field: { gap: spacing.xs }, compactField: { flex: 1 }, fieldLabel: { ...typography.label, color: colors.secondaryInk }, fieldError: { ...typography.utility, color: colors.rose, fontWeight: "700" }, input: { minHeight: 48, borderRadius: radii.md, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, backgroundColor: colors.softFill, paddingHorizontal: 13, ...typography.body, color: colors.ink }, textarea: { minHeight: 86, paddingTop: 12, textAlignVertical: "top" }, inputError: { borderWidth: 1, borderColor: colors.rose, backgroundColor: colors.roseSoft }, regionRow: { flexDirection: "row", gap: spacing.sm },
+  regionPicker: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" }, regionValue: { ...typography.body, color: colors.ink, flex: 1 }, regionPlaceholder: { ...typography.body, color: colors.muted, flex: 1 }, regionChevron: { ...typography.heading, color: colors.muted },
+  regionMode: { alignSelf: "flex-start", minHeight: 36, justifyContent: "center" }, regionModeText: { ...typography.small, color: colors.muted, textDecorationLine: "underline" },
   defaultRow: { minHeight: 60, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md }, defaultTitle: { ...typography.small, color: colors.ink, fontWeight: "900" }, defaultBody: { ...typography.utility, color: colors.muted, marginTop: 2 }, switchTrack: { width: 42, height: 24, borderRadius: 12, backgroundColor: colors.subduedFill, padding: 3 }, switchTrackActive: { backgroundColor: colors.teal }, switchThumb: { width: 18, height: 18, borderRadius: 9, backgroundColor: colors.surface }, switchThumbActive: { transform: [{ translateX: 18 }] },
   editorActions: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }, submitButton: { minHeight: touchTargets.minimum, flexGrow: 1, minWidth: 180, borderRadius: radii.md, backgroundColor: colors.ink, flexDirection: "row", gap: spacing.sm, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.md }, submitText: { ...typography.label, color: colors.inverse },
   feedback: { borderRadius: radii.md, borderWidth: StyleSheet.hairlineWidth, padding: spacing.sm }, feedbackSuccess: { borderColor: colors.teal, backgroundColor: colors.infoSoft }, feedbackError: { borderColor: colors.rose, backgroundColor: colors.roseSoft }, feedbackTitle: { ...typography.small, color: colors.ink, fontWeight: "800" }, feedbackBody: { ...typography.utility, color: colors.secondaryInk, marginTop: spacing.xxs }, feedbackMeta: { ...typography.utility, color: colors.muted, marginTop: spacing.xxs }, feedbackAction: { minHeight: touchTargets.minimum, marginTop: spacing.sm, borderRadius: radii.md, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" }, feedbackActionText: { ...typography.label, color: colors.inverse },
