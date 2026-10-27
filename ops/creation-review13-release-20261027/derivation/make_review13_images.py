@@ -132,9 +132,9 @@ make('test_images.py', [
 (block(t, '    def test_scope_is_directions_and_viewing_history_and_no_engine_file(self):', "        self.assertEqual(self.inputs['agent']"),
  '''    def test_scope_is_presentation_stores_and_no_engine_file(self):
         self.assertEqual((self.api_scope['changed'], self.api_scope['added']),
-                         (['server/context/content-author-store.ts', 'server/storage/postgres/catalog-read-repository.ts',
-                           'server/storage/postgres/content-community-repository.ts', 'server/storage/postgres/content-recommendation-repository.ts'],
-                          ['server/storage/postgres/presentation-store-sql.ts']))
+                         (['server/storage/postgres/catalog-read-repository.ts', 'server/storage/postgres/content-community-repository.ts',
+                           'server/storage/postgres/content-recommendation-repository.ts'],
+                          ['server/context/content-author-store.ts', 'server/storage/postgres/presentation-store-sql.ts']))
         self.assertEqual(self.api_scope['serverFiles'], 588)  # 4059b1bb8 tree size plus content-author-store and presentation-store-sql.
 '''),
 ("        target = 'api/payload/server/context/viewing-history.ts'", "        target = 'api/payload/server/storage/postgres/presentation-store-sql.ts'"),
