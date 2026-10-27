@@ -1,0 +1,30 @@
+{
+  "sourceCommit": "9e1ce5af718c1de0d8ba5c3738ca79b71762e81a",
+  "archive": "creation-review14-images-20261028-v1.tar.gz",
+  "archiveSha256": "0169ecba49a0294547097c2061ed2f32eb2485cef5915021f82e419273cceeed",
+  "archiveBytes": 84387,
+  "inputsSha256": "55fa54a12d1f13f18c53e2a0ec4b03eecd48de764fb486a8a3fe63c4653b8874",
+  "unit": "ido-creation-review14-images-9e1ce5af718c",
+  "receipt": "/var/tmp/ido-creation-review14-images-9e1ce5af718c/receipt.json",
+  "api": {
+    "parentImage": "sha256:9c9c10052e8dbb3d2f44a3effa99448947b21ba955c8bd47be17633a8d64e9a8",
+    "changed": [
+      "server/api/routes/commerce-routes.ts",
+      "server/context/commerce.ts",
+      "server/orchestration/commerce-service.ts",
+      "server/storage/memory/commerce-repository.ts",
+      "server/storage/postgres/commerce-repository.ts",
+      "server/storage/postgres/creative-material-repository.ts"
+    ],
+    "added": [],
+    "sourceManifestSha256": "486af7b58c0d9cf5822a4bc14f81450b13845275f00ee037c31dde4881134c00"
+  },
+  "agent": {
+    "parentImage": "sha256:78161170d217f959d7918144e1c190fe2654361a3c93f7d309080ecada944d23",
+    "unchanged": true
+  },
+  "serverExecuted": false,
+  "servicesChanged": false,
+  "databaseWrites": 0,
+  "mobileBuilds": 0
+}
