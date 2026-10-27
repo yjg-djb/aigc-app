@@ -1,4 +1,5 @@
 import type { CommerceOrderStatus, CommercePaymentStatus } from "./commerceTypes.ts";
+import { formatMoney } from "./money.ts";
 
 export type CommerceOrderFilter = "all" | "pending_payment" | "pending_shipment" | "pending_receipt" | "completed";
 
@@ -27,9 +28,15 @@ export function matchesCommerceOrderFilter(status: CommerceOrderStatus, filter: 
   return status === filter;
 }
 
+/** Checkout shows 199****7929; editing an address and placing the order keep the full number. */
+export function maskPhone(phone: string): string {
+  const value = phone.trim(), digits = value.replace(/\D/gu, "");
+  if (digits.length < 7) return value;
+  return `${digits.slice(0, 3)}****${digits.slice(-4)}`;
+}
+
 export function formatCommerceMoney(amount: number, currency: string): string {
-  const value = amount.toLocaleString("zh-CN", { maximumFractionDigits: 2 });
-  return currency === "CNY" ? `¥${value}` : `${currency} ${value}`;
+  return formatMoney(amount, currency);
 }
 
 export function formatCommerceDate(value: string): string {

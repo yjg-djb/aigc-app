@@ -19,6 +19,7 @@ import { useFavoriteProductPreview } from "./useFavoriteProductPreview.ts";
 import { useStudioWorkProduct } from "./useStudioWorkProduct.ts";
 import { useProductGrid } from "../../shared/layout/useProductGrid";
 import { StudioProductInformation } from "./StudioProductInformation.tsx";
+import { formatMoneyMinor } from "../../shared/commerce/money.ts";
 
 function DesignChoice({ client, item, work: knownWork, onSelectWork, onManageWork, selected, disabled, onSelect, onOpen }: {
   client: AgentWorkspaceClient | null; item: TryOnSourceItem; work?: AgentTask; onSelectWork?: (task: AgentTask) => void;
@@ -33,7 +34,7 @@ function DesignChoice({ client, item, work: knownWork, onSelectWork, onManageWor
   const garmentImage = useTryOnSourceImage(work || favorite ? null : client, item);
   const workImage = useCanvasImage(work ? client : null, work, work?.assets.find(asset => asset.kind === "design")?.id);
   const image = work ? workImage : garmentImage;
-  const amount = workProduct.priceMinor === undefined ? undefined : `¥${(workProduct.priceMinor / 100).toLocaleString("zh-CN", { maximumFractionDigits: 2 })}`;
+  const amount = workProduct.priceMinor === undefined ? undefined : formatMoneyMinor(workProduct.priceMinor);
   const workPrice = amount && workProduct.priceKind === "from" ? studioProductCopy.fromPrice(amount) : amount;
   const unavailable = !work && (item.unavailableReason !== null || item.slot === null);
   const title = workProduct.name ?? product.name ?? (work && item.unavailableReason ? copy.sceneWork(new Date(work.updatedAt).toLocaleString()) : item.title);

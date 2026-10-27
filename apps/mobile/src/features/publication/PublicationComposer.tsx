@@ -24,6 +24,8 @@ export function PublicationComposer({selected,busy,payloadLocked,onClearSelectio
   const valid=title.trim().length>0&&title.trim().length<=120;
   const hasMedia=selected?!!(selected.coverAssetRef||selected.videoAssetRef):!!media.items.length;
   const kind:Kind=video||selected?.videoAssetRef?"video":selected?.kind==="scene"?"scene":"product";
+  // Grey until publishable (2026-10-27 D4); still pressable so a tap explains what is missing.
+  const ready=valid&&hasMedia&&!(!selected&&video&&!image);
   const save=(publish:boolean)=>{
     setSubmitted(true);if(locked||!valid||!hasMedia||!selected&&video&&!image)return;
     const description=body.trim()||title.trim();
@@ -59,11 +61,11 @@ export function PublicationComposer({selected,busy,payloadLocked,onClearSelectio
     </>:<Pressable accessibilityRole="button" disabled={locked} onPress={onClearSelection} style={({pressed})=>[styles.setting,pressed&&styles.pressed,locked&&styles.disabled]}><Text style={styles.label}>发布其他作品</Text><Text style={styles.hint}>重新选择 ›</Text></Pressable>}
     {submitted&&video&&!image&&!selected?<Text accessibilityRole="alert" style={styles.error}>{copy.chooseCover}</Text>:null}
     {submitted&&!hasMedia?<Text accessibilityRole="alert" style={styles.error}>{copy.needMedia}</Text>:null}
-    <View style={styles.setting}><Text style={styles.label}>可见范围</Text><Text style={styles.hint}>公开</Text></View>
+    <View style={styles.setting}><Text style={styles.label}>可见范围</Text><Text style={styles.hint}>公开 · 所有人可见</Text></View>
     <Text style={styles.hint}>{copy.review}</Text>
     <View style={styles.actions}>
       {!selected?<Pressable accessibilityRole="button" disabled={locked} onPress={()=>save(false)} style={({pressed})=>[styles.draft,locked&&styles.disabled,pressed&&styles.pressed]}><Text style={styles.label}>{copy.save}</Text></Pressable>:null}
-      <Pressable accessibilityRole="button" disabled={locked} onPress={()=>save(true)} style={({pressed})=>[styles.publish,locked&&styles.disabled,pressed&&styles.pressed]}>
+      <Pressable accessibilityRole="button" disabled={locked} onPress={()=>save(true)} style={({pressed})=>[styles.publish,!ready&&styles.publishPending,locked&&styles.disabled,pressed&&styles.pressed]}>
         <Text style={styles.publishText}>{busy?"正在提交…":selected?.publicationStatus==="published"?"更新发布":copy.publish}</Text>
       </Pressable>
     </View>
@@ -77,5 +79,5 @@ const styles=StyleSheet.create({
   sourceTitle:{...typography.label,color:colors.ink},setting:{minHeight:56,flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:spacing.sm,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:colors.line},
   label:{...typography.label,color:colors.ink},hint:{...typography.small,color:colors.muted,flexShrink:1},error:{...typography.small,color:colors.rose},
   actions:{marginTop:"auto",flexDirection:"row",gap:spacing.sm,paddingTop:spacing.md},draft:{minHeight:touchTargets.minimum,paddingHorizontal:spacing.lg,justifyContent:"center",alignItems:"center",borderRadius:radii.md,backgroundColor:colors.softFill},
-  publish:{flex:1,minHeight:touchTargets.minimum,justifyContent:"center",alignItems:"center",borderRadius:radii.md,backgroundColor:colors.ink},publishText:{...typography.label,color:colors.inverse},pressed:{opacity:0.7},disabled:{opacity:0.4},
+  publish:{flex:1,minHeight:touchTargets.minimum,justifyContent:"center",alignItems:"center",borderRadius:radii.md,backgroundColor:colors.ink},publishText:{...typography.label,color:colors.inverse},publishPending:{opacity:0.35},pressed:{opacity:0.7},disabled:{opacity:0.4},
 });

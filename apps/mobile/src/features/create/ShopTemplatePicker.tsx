@@ -23,7 +23,7 @@ export function ShopTemplatePicker({ catalog, selectedId, onSelect, onClose, onL
         onPress={() => onSelect(item)} style={({ pressed }) => [styles.card, selectedId === item.id && styles.selected, pressed && styles.pressed]}>
         {item.image && typeof item.image === "object" && "uri" in item.image && item.image.uri ? <RemoteImage uri={item.image.uri} label={item.title} usage="thumbnail" style={styles.image} /> : null}
         <View style={styles.copy}><Text numberOfLines={2} style={styles.label}>{item.title}</Text><Text numberOfLines={1} style={styles.meta}>{item.source}</Text><Text numberOfLines={1} style={styles.category}>{item.productType}</Text></View>
-        <AppIcon name={selectedId === item.id ? "check" : "chevron-right"} size={18} color={selectedId === item.id ? colors.teal : colors.muted} />
+        <AppIcon name={selectedId === item.id ? "check" : "chevron-right"} size={18} color={selectedId === item.id ? colors.ink : colors.muted} />
       </Pressable>}
       ListEmptyComponent={catalog.requiresLogin ? <Pressable accessibilityRole="button" onPress={() => { onClose(); onLogin?.(); }} style={({ pressed }) => [styles.action, pressed && styles.pressed]}><Text style={styles.meta}>{copy.loginTab}</Text></Pressable>
         : <Text style={styles.meta}>{catalog.loading ? copy.loading : catalog.error ?? (catalog.query ? copy.noResults : copy.emptyTabs[catalog.mode])}</Text>}
@@ -42,6 +42,7 @@ const styles = StyleSheet.create({
   label: { ...typography.body, color: colors.ink, fontWeight: "700" }, meta: { ...typography.small, color: colors.muted, marginTop: spacing.xxs }, category: { ...typography.utility, color: colors.muted, marginTop: spacing.sm },
   copy: { flex: 1, minWidth: 0 }, list: { gap: spacing.sm, paddingBottom: spacing.lg },
   card: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, borderRadius: radii.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line },
-  selected: { borderColor: colors.teal }, image: { width: 88, height: 100, borderRadius: radii.md, backgroundColor: colors.softFill },
+  // Black selection, as everywhere else in the APP (2026-10-27 D6).
+  selected: { borderColor: colors.ink }, image: { width: 88, height: 100, borderRadius: radii.md, backgroundColor: colors.softFill },
   action: { minHeight: touchTargets.minimum, minWidth: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
 });

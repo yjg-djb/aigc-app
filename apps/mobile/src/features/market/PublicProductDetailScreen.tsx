@@ -28,6 +28,7 @@ import { ProductVariantRail } from "./ProductVariantRail";
 import { ProductVariantPicker } from "./ProductVariantPicker";
 import { useProductVariantPresentation } from "./useProductVariantPresentation";
 import { productVariantCopy } from "../../shared/messages/productVariants.zh-CN";
+import { formatMoney } from "../../shared/commerce/money.ts";
 
 type Props = {
   readonly productId: string;
@@ -275,8 +276,7 @@ function ReviewPagination({ count, nextCursor, capped, maxLoaded, loading, failu
 }
 
 function formatAmount(amount: number, currency: string): string {
-  const formatted = amount.toLocaleString("zh-CN", { maximumFractionDigits: 2 });
-  return currency === "CNY" ? `¥${formatted}` : `${currency} ${formatted}`;
+  return formatMoney(amount, currency);
 }
 
 

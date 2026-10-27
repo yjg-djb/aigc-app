@@ -57,7 +57,7 @@ it("automatically obtains a server price and requotes immediately on quantity ch
   expect(view.getAllByText("我的蓝色夹克").length).toBeTruthy();
   expect(gate.requestWithMetadata.mock.calls[1]![1]).toMatchObject({ expectedSessionBinding: "synthetic-account-binding", body: selection });
   fireEvent.click(view.getByRole("button", { name: copy.more })); expect(view.queryByText("¥15.75")).toBeNull();
-  await waitFor(() => expect(view.getByText("¥29.00")).toBeTruthy());
+  await waitFor(() => expect(view.getByText("¥29")).toBeTruthy());
   expect(view.getByRole("button", { name: copy.buy }).hasAttribute("disabled")).toBe(false);
   expect(gate.requestWithMetadata.mock.calls.every(([path]) => /purchase-(product|quote)$/.test(path))).toBe(true);
 });

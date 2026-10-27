@@ -12,6 +12,7 @@ import { createDesignerCartClient, type DesignerCartItem } from "../../shared/co
 import { confirmedProductCopy as productCopy } from "../../shared/messages/confirmedProduct.ts";
 
 import { createDesignerOrderCartCleanup } from "./designerOrderCartCleanup.ts";
+import { formatMoneyMinor } from "../../shared/commerce/money.ts";
 
 type Pending = { input: DesignerOrderInput; address: CommerceAddress; quote: PurchaseQuote };
 function isSelectionRejected(error: unknown): boolean {
@@ -136,11 +137,11 @@ export function DesignerOrderPanel({ binding, quote, onLock, onReset, onOpenOrde
       {review ? <>
         <Text style={styles.body}>{review.address.recipient} · {review.address.phone} · {review.address.province}{review.address.city}{review.address.district}{review.address.detail}</Text>
         {review.lines.map(line => <View key={`${line.designVersionId}:${line.variantId}`}>
-          <Text style={styles.body}>{line.productName} · {line.variantName ?? copy.standard} · {line.quantity}{copy.units} · ¥{(line.totalMinor / 100).toFixed(2)}</Text>
+          <Text style={styles.body}>{line.productName} · {line.variantName ?? copy.standard} · {line.quantity}{copy.units} · {formatMoneyMinor(line.totalMinor)}</Text>
           <Text selectable style={styles.body}>{copy.designVersion} {line.designVersionId}</Text>
         </View>)}
         {review.note ? <Text style={styles.body}>{review.note}</Text> : null}
-        <Text style={styles.body}>{copy.total} ¥{(review.totalMinor / 100).toFixed(2)}</Text>
+        <Text style={styles.body}>{copy.total} {formatMoneyMinor(review.totalMinor)}</Text>
         <Action label={copy.commit} disabled={disabled || uncertain || intent?.state !== "prepared"} onPress={() => void run("commit")} />
       </> : null}
     </> : !captured ? <>
@@ -154,7 +155,7 @@ export function DesignerOrderPanel({ binding, quote, onLock, onReset, onOpenOrde
       <Action label={copy.prepare} disabled={disabled || !checked || !quote || !addressId} onPress={() => void run("prepare")} />
     </> : <>
       <Text style={styles.body}>{captured.address.recipient} · {captured.address.phone} · {captured.address.province}{captured.address.city}{captured.address.district}{captured.address.detail}</Text>
-      <Text style={styles.body}>{copy.total} ¥{(captured.quote.totalMinor / 100).toFixed(2)} · {captured.quote.quantity}{copy.units}</Text>
+      <Text style={styles.body}>{copy.total} {formatMoneyMinor(captured.quote.totalMinor)} · {captured.quote.quantity}{copy.units}</Text>
       <Text selectable style={styles.body}>{copy.reference} {captured.input.idempotencyKey}</Text>
       <Action label={copy.inspect} disabled={disabled} onPress={() => void run("inspect")} />
       {!intent && !uncertain ? <Action label={copy.retryPrepare} disabled={disabled} onPress={() => void run("prepare")} /> : null}

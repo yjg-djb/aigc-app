@@ -114,7 +114,7 @@ it("restores server review after remount and commits only the reviewed original 
   const view = mount(); await choose(view);
   fireEvent.click(view.getByText(`${copy.review} ${id(8)}`));
   await waitFor(() => expect(view.getByText(/原订单夹克/)).toBeTruthy());
-  expect(view.getByText(/确认金额 ¥29.00/)).toBeTruthy();
+  expect(view.getByText(/确认金额 ¥29$/)).toBeTruthy();
   expect(gate.requestWithMetadata.mock.calls.every(([, options]) => options.method === "GET")).toBe(true);
   fireEvent.click(view.getByText(copy.commit)); await waitFor(() => expect(view.getByText(/SYNTHETIC-ORDER/)).toBeTruthy());
   expect(gate.requestWithMetadata.mock.calls[3]).toEqual([`${root}/${id(8)}/commit`, expect.objectContaining({ method: "POST", idempotencyKey: id(8), body: { reviewVersion: review.reviewVersion }, replayPolicy: "never" })]);

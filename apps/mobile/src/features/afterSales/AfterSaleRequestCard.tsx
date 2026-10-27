@@ -5,6 +5,7 @@ import type { createMobileAfterSaleApplication } from "../../shared/afterSales/a
 import { afterSalesLifecycle as copy } from "../../shared/messages/afterSales.ts";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { pickAlbumFile, readAlbumImageBytes } from "../../platform/media/materials/albumPicker.ts";
+import { formatMoney } from "../../shared/commerce/money.ts";
 
 type Controller = ReturnType<typeof createMobileAfterSaleApplication>;
 type Props = { readonly item: AfterSaleRequest; readonly currency: string | null; readonly controller: Controller;
@@ -74,7 +75,7 @@ export function AfterSaleRequestCard({ item, currency, controller, onUpdated, on
     catch(error){if(alive.current)setFeedback(error instanceof Error?error.message:copy.evidenceUploadFailed);}
     finally{if(alive.current)setEvidenceBusy(false);}
   }
-  const due = deadline(item), money = (value: number) => (currency ? currency + " " : "") + value.toFixed(2);
+  const due = deadline(item), money = (value: number) => formatMoney(value, currency ?? "CNY");
   const button = (label: string, onPress: () => void, disabled = false) => <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy || disabled }} disabled={busy || disabled} onPress={onPress} style={[styles.button, (busy || disabled) && styles.disabled]}><Text style={styles.buttonText}>{label}</Text></Pressable>;
   return <View style={styles.card}>
     <Text selectable style={styles.title}>{item.request_no}</Text>

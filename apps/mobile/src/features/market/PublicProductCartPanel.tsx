@@ -6,6 +6,7 @@ import type { PublicProduct, PublicProductVariant } from "../../shared/catalog/p
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { CartMutationFeedbackView } from "../commerce/CartMutationFeedback.tsx";
 import type { usePublicProductCart } from "./usePublicProductCart.ts";
+import { formatMoney } from "../../shared/commerce/money.ts";
 
 type Controller = ReturnType<typeof usePublicProductCart>;
 
@@ -108,8 +109,7 @@ function resolveAction(controller: Controller, onOpenAccount: () => void, onBuyN
 }
 
 function formatAmount(amount: number, currency: string): string {
-  const formatted = amount.toLocaleString("zh-CN", { maximumFractionDigits: 2 });
-  return currency === "CNY" ? `¥${formatted}` : `${currency} ${formatted}`;
+  return formatMoney(amount, currency);
 }
 
 const styles = StyleSheet.create({

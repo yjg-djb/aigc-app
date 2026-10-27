@@ -5,12 +5,11 @@ import { colors, productCards, radii, typography, spacing } from "../../shared/t
 import { FigmaIcon } from "../../shared/ui/FigmaIcon";
 import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 import { marketMessages as messages } from "./marketMessages.ts";
+import { formatMoney } from "../../shared/commerce/money.ts";
 
-/** ¥1,199 / ¥1,199.50: thousands grouping without Intl, which Hermes may not fully provide. */
+/** The market grid's price: the shared APP format (¥1,199). */
 export function formatMarketPrice(amount: number, currency: string): string {
-  const [whole, fraction] = (Number.isInteger(amount) ? amount.toFixed(0) : amount.toFixed(2)).split(".");
-  const value = whole!.replace(/\B(?=(\d{3})+(?!\d))/gu, ",") + (fraction ? `.${fraction}` : "");
-  return `${currency === "CNY" ? "¥" : `${currency} `}${value}`;
+  return formatMoney(amount, currency);
 }
 
 /** The market's product card, shared with the store page so both grids look the same. */

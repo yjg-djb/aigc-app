@@ -13,13 +13,15 @@ import { ConsumerSheet } from "../../shared/ui/ConsumerSheet.tsx";
 import { ShareSheet } from "../../shared/ui/ShareSheet.tsx";
 import { PublicEntityDetailScreen } from "../content/PublicEntityDetailScreen.tsx";
 import { productDetailPresentation } from "../market/productDetailPresentation.ts";
+import { ProductStoreStrip } from "../market/ProductStoreStrip.tsx";
 import { useProductFavorite } from "../market/useProductFavorite.ts";
 import { ProductDetailActions, ProductDetailHeaderActions } from "./ProductDetailActions.tsx";
 import { DesignerOrderPanel } from "./DesignerOrderPanel.tsx";
 import { useDesignerProduct } from "./useDesignerProduct.ts";
 import { useOriginalProduct } from "./useOriginalProduct.ts";
+import { formatMoneyMinor } from "../../shared/commerce/money.ts";
 
-const money = (value: number) => `¥${(value / 100).toFixed(2)}`;
+const money = (value: number) => formatMoneyMinor(value);
 export function DesignerPurchaseScreen({ binding, confirmed, onBack, onCart, onAddresses, onOrder, onCustomize, onOpenAccount = onBack, cartItem, preview, imageError, onImageError, onRetryImage }: {
   binding: string; confirmed: ConfirmedDesign; onBack: () => void; onCart?: () => void; onAddresses?: () => void; onOrder?: (id: string) => void;
   onCustomize?: (product: PublicProduct) => void; onOpenAccount?: () => void;
@@ -50,9 +52,6 @@ export function DesignerPurchaseScreen({ binding, confirmed, onBack, onCart, onA
       <View style={styles.summary}>
         <Text accessibilityLiveRegion="polite" style={product.quote ? styles.price : styles.meta}>{price}</Text>
         <Text accessibilityRole="header" style={styles.title}>{title}</Text>
-        {product.product ? <Pressable accessibilityRole="button" accessibilityLabel={detailCopy.store} onPress={() => setStoreVisible(true)} style={styles.store}>
-          <Text style={styles.storeName}>{product.product.product.storeName}</Text><AppIcon name="chevron-right" size={16} color={colors.muted} />
-        </Pressable> : null}
         {presentation.description ? <Text style={styles.description}>{presentation.description}</Text> : null}
         {product.error ? <><Text accessibilityRole="alert" style={styles.body}>{copy.failure}</Text><Action label={copy.retry} onPress={product.retry} /></> : null}
         {product.quoteError ? <><Text accessibilityRole="alert" style={styles.meta}>{copy.quoteFailed}</Text><Action label={copy.refresh} onPress={product.refreshPrice} disabled={disabled} /></> : null}
@@ -61,6 +60,14 @@ export function DesignerPurchaseScreen({ binding, confirmed, onBack, onCart, onA
       {product.product && !checkout ? <Pressable accessibilityRole="button" accessibilityLabel={copy.chooseVariant} onPress={() => setSpecifications("add")} style={[styles.card, styles.specificationEntry]}>
         <Text style={styles.meta}>{detailCopy.specifications}</Text><Text style={styles.serviceValue}>{selected} · {copy.pieces(product.quantity)}</Text><AppIcon name="chevron-right" size={18} color={colors.muted} />
       </Pressable> : null}
+      {/* The same product information and store strip as the product detail page (2026-10-27 D8). */}
+      {product.product && !checkout ? <View style={styles.card}><Text accessibilityRole="header" style={styles.heading}>{detailCopy.information}</Text>
+        <View style={styles.facts}>{[...(original.product?.category.trim() ? [{ label: detailCopy.category, value: original.product.category }] : []),
+          { label: detailCopy.store, value: product.product.product.storeName },
+          { label: detailCopy.customization, value: detailCopy.customizable }].map(fact => <View key={fact.label} style={[styles.fact, largeText && styles.factLarge]}>
+            <Text style={styles.serviceValue}>{fact.value}</Text><Text style={styles.meta}>{fact.label}</Text></View>)}</View>
+      </View> : null}
+      {product.product && !checkout ? <View style={styles.strip}><ProductStoreStrip name={product.product.product.storeName} onOpen={() => setStoreVisible(true)} /></View> : null}
       {original.error && !checkout ? <View style={styles.card}><Text style={styles.meta}>{copy.templateUnavailable}</Text><Action label={copy.retryTemplate} onPress={original.retry} /></View> : null}
       {favorite.error ? <Action label={favorite.error} onPress={favorite.toggle} disabled={favorite.busy} /> : null}
       {checkout ? <><View style={styles.card}><Text style={styles.body}>{selected} · {copy.pieces(product.quantity)}</Text>
@@ -111,6 +118,8 @@ const styles = StyleSheet.create({
   hero: { width: "100%", aspectRatio: 1, backgroundColor: colors.softFill }, placeholder: { alignItems: "center", justifyContent: "center" },
   summary: { padding: spacing.md, gap: spacing.xs, backgroundColor: colors.surface },
   card: { marginHorizontal: spacing.md, marginTop: spacing.sm, padding: spacing.md, gap: spacing.sm, backgroundColor: colors.surface, borderRadius: radii.md },
+  facts: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }, fact: { flex: 1, minWidth: 96, gap: spacing.xxs }, factLarge: { flexBasis: "100%" },
+  strip: { marginTop: spacing.sm },
   title: { ...typography.title, color: colors.ink }, heading: { ...typography.heading, color: colors.ink }, body: { ...typography.body, color: colors.ink },
   meta: { ...typography.body, color: colors.muted }, description: { ...typography.body, color: colors.muted }, price: { ...typography.display, color: colors.ink },
   store: { flexDirection: "row", gap: spacing.xs, alignItems: "center", minHeight: touchTargets.minimum }, storeName: { ...typography.small, color: colors.muted, flexShrink: 1 },

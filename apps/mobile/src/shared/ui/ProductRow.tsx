@@ -2,6 +2,7 @@ import type { ImageSourcePropType } from "react-native";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors, radii, spacing, typography } from "../theme/tokens";
+import { formatMoney } from "../commerce/money.ts";
 
 type ProductRowProps = {
   image: ImageSourcePropType;
@@ -18,7 +19,7 @@ export function ProductRow({ image, meta, onPress, price, title }: ProductRowPro
       <View style={styles.copy}>
         <Text numberOfLines={1} style={styles.title}>{title}</Text>
         <Text numberOfLines={1} style={styles.meta}>{meta}</Text>
-        <Text style={styles.price}>¥{price.toLocaleString("zh-CN")}</Text>
+        <Text style={styles.price}>{formatMoney(price)}</Text>
       </View>
     </Pressable>
   );

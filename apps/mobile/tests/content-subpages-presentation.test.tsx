@@ -120,7 +120,11 @@ it("opens ID-bound creator and store subpages and preserves search state on back
   let input = view.getByRole("textbox", { name: "搜索作品、商品、店铺或创作者" }); fireEvent.change(input, { target: { value: "雪服" } }); fireEvent.keyDown(input, { key: "Enter" });
   fireEvent.click(view.getByRole("button", { name: "查看创作者创作者甲" })); expect(view.getByText("12")).toBeDefined(); expect(view.getByText("3")).toBeDefined(); expect(view.queryByText("—")).toBeNull();
   fireEvent.click(view.getByRole("button", { name: "返回搜索" })); input = view.getByRole("textbox", { name: "搜索作品、商品、店铺或创作者" }); expect((input as HTMLInputElement).value).toBe("雪服");
-  fireEvent.click(view.getByRole("button", { name: "查看店铺雪线店铺" })); expect(view.getByText("店铺介绍")).toBeDefined(); expect(view.getByText("商品")).toBeDefined();
+  fireEvent.click(view.getByRole("button", { name: "查看店铺雪线店铺" }));
+  // A store uses the identity card (2026-10-27 D2): labelled 店铺, products first, introduction in its own tab.
+  expect(view.getAllByText(/^店铺( · .+)?$/u).length).toBeGreaterThan(0); expect(view.getByRole("button", { name: "进店看商品" })).toBeDefined();
+  expect(view.queryByText("创作者")).toBeNull(); fireEvent.click(view.getByRole("button", { name: "介绍" })); expect(view.getByText("店铺介绍")).toBeDefined();
+  fireEvent.click(view.getByRole("button", { name: "商品" }));
   expect(boundary.entityRequests).toContainEqual({ type: "store", id: "store-A", tab: "product" });
   expect(boundary.queries.some(query => query.query === "雪线店铺")).toBe(false);
   // The store page uses the market's product card without the repeated store line (2026-10-20).
@@ -233,18 +237,18 @@ it("opens voice search only behind its microphone disclosure and keeps image sea
 it("keeps search and browsing history separate and records only content actually opened", () => {
   boundary.searchResults = [result("product", "product-A", "熔岩雪服"), result("store", "store-A", "雪线店铺")];
   const view = render(<PublicSearchScreen onBack={back} onOpenContent={openContent} onOpenProduct={openProduct} />);
-  fireEvent.click(view.getByRole("button", { name: "浏览历史" })); expect(view.getByText("暂无浏览历史")).toBeDefined();
+  fireEvent.click(view.getByRole("button", { name: "浏览记录" })); expect(view.getByText("暂无浏览记录")).toBeDefined();
   const input = view.getByRole("textbox", { name: "搜索作品、商品、店铺或创作者" });
   fireEvent.change(input, { target: { value: "雪服" } }); fireEvent.keyDown(input, { key: "Enter" });
   fireEvent.click(view.getByRole("button", { name: "查看商品熔岩雪服" })); expect(openProduct).toHaveBeenCalledWith("product-A");
   fireEvent.click(view.getByRole("button", { name: "清空搜索" }));
-  fireEvent.click(view.getByRole("button", { name: "浏览历史" }));
+  fireEvent.click(view.getByRole("button", { name: "浏览记录" }));
   expect(view.getByRole("button", { name: "重新查看熔岩雪服" })).toBeDefined();
   expect(view.queryByRole("button", { name: "重新查看雪线店铺" })).toBeNull();
   fireEvent.click(view.getByRole("button", { name: "重新查看熔岩雪服" }));
   expect(view.getAllByRole("button", { name: "重新查看熔岩雪服" })).toHaveLength(1);
-  fireEvent.click(view.getByRole("button", { name: "清空浏览历史" }));
-  expect(view.getByText("浏览历史已清空")).toBeDefined(); expect(view.getByText("暂无浏览历史")).toBeDefined();
+  fireEvent.click(view.getByRole("button", { name: "清空浏览记录" }));
+  expect(view.getByText("浏览记录已清空")).toBeDefined(); expect(view.getByText("暂无浏览记录")).toBeDefined();
   fireEvent.click(view.getByRole("button", { name: "搜索历史" }));
   expect(view.getByRole("button", { name: "再次搜索雪服" })).toBeDefined();
   fireEvent.click(view.getByRole("button", { name: "清空搜索历史" }));
@@ -261,7 +265,7 @@ it("rotates recommendation words with feedback and opens real feed cards without
   expect(view.getByAltText(`${content.title}推荐图片`).getAttribute("src")).toBe(content.coverUrl);
   fireEvent.click(view.getByRole("button", { name: `查看推荐作品${content.title}` }));
   expect(openContent).toHaveBeenCalledExactlyOnceWith(content.id);
-  fireEvent.click(view.getByRole("button", { name: "浏览历史" }));
+  fireEvent.click(view.getByRole("button", { name: "浏览记录" }));
   expect(view.getByRole("button", { name: `重新查看${content.title}` })).toBeDefined();
   expect(view.queryByRole("button", { name: "重新查看冰川系列" })).toBeNull();
   fireEvent.click(view.getByRole("button", { name: "搜索推荐词机能穿搭设计" }));

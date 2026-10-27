@@ -15,6 +15,7 @@ import { PublicEntityDetailScreen } from "./PublicEntityDetailScreen.tsx";
 import { SearchGlyph } from "../../shared/ui/Primitives.tsx";
 import type { PublicSearchViewPage } from "./publicSearchPagination.ts";
 import { usePublicSearch } from "./usePublicSearch.ts";
+import { formatMoney } from "../../shared/commerce/money.ts";
 
 type Props = {
   readonly onBack: () => void;
@@ -144,9 +145,9 @@ function SearchHeader({ visits, onClearVisits, onOpenVisit, onOpenRecommendation
   const dark = state === "idle";
   return <>
     <View style={styles.searchRow}>
-    {dark ? <Pressable accessibilityRole="button" accessibilityLabel="返回" onPress={onBack} style={styles.headerBack}><AppIcon name="back" size={20} color={colors.inverse} /></Pressable> : null}
+    {dark ? <Pressable accessibilityRole="button" accessibilityLabel="返回" onPress={onBack} style={styles.headerBack}><AppIcon name="back" size={20} color={colors.ink} /></Pressable> : null}
     <View style={[styles.searchBox, styles.searchBoxFlex, dark && styles.searchBoxDark]}>
-      <FigmaIcon name="search" size={20} color={dark ? colors.inverseMuted : colors.muted} />
+      <FigmaIcon name="search" size={20} color={colors.muted} />
       <TextInput
         accessibilityHint="输入完成后使用键盘搜索按钮提交"
         accessibilityLabel="搜索作品、商品、店铺或创作者"
@@ -156,7 +157,7 @@ function SearchHeader({ visits, onClearVisits, onOpenVisit, onOpenRecommendation
         onChangeText={onQueryChange}
         onSubmitEditing={() => onSubmit()}
         placeholder="搜索作品、商品、店铺或创作者"
-        placeholderTextColor={dark ? colors.inverseQuiet : colors.quiet}
+        placeholderTextColor={colors.quiet}
         returnKeyType="search"
         style={[styles.searchInput, dark && styles.lightText]}
         value={query}
@@ -260,21 +261,21 @@ function typeLabel(type: PublicSearchResult["type"]): string {
 }
 
 function formatPrice(amount: number, currency: string): string {
-  const formatted = amount.toLocaleString("zh-CN", { maximumFractionDigits: 2 });
-  return currency === "CNY" ? `¥${formatted}` : `${currency} ${formatted}`;
+  return formatMoney(amount, currency);
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
-  idleScreen: { backgroundColor: colors.ink },
+  // The idle landing is light like every other page (2026-10-27 D3); "dark" now only selects the idle layout.
+  idleScreen: { backgroundColor: colors.canvas },
   searchRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   searchBoxFlex: { flex: 1, minWidth: 0 },
-  searchBoxDark: { backgroundColor: colors.secondaryInk, borderColor: colors.secondaryInk },
+  searchBoxDark: { backgroundColor: colors.surface, borderColor: colors.line },
   headerBack: { minWidth: touchTargets.minimum, minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center", marginLeft: -spacing.md },
-  submitSearch: { minHeight: touchTargets.minimum, minWidth: 56, backgroundColor: colors.secondaryInk, borderRadius: radii.sm, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.xs },
-  lightText: { color: colors.inverse }, lightLabel: { ...typography.label, color: colors.inverse }, lightBody: { ...typography.body, color: colors.inverse },
-  idleHeading: { ...typography.heading, color: colors.inverse }, idleMeta: { ...typography.small, color: colors.inverseMuted },
-  historyCard: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.inverseControl, paddingBottom: spacing.sm },
+  submitSearch: { minHeight: touchTargets.minimum, minWidth: 56, backgroundColor: colors.ink, borderRadius: radii.sm, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.xs },
+  lightText: { color: colors.ink }, lightLabel: { ...typography.label, color: colors.inverse }, lightBody: { ...typography.body, color: colors.ink },
+  idleHeading: { ...typography.heading, color: colors.ink }, idleMeta: { ...typography.small, color: colors.muted },
+  historyCard: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line, paddingBottom: spacing.sm },
   suggestionGrid: { flexDirection: "row", flexWrap: "wrap", marginTop: spacing.sm },
   suggestionChip: { width: "50%", minHeight: touchTargets.minimum, padding: spacing.xs, justifyContent: "center" },
   content: { padding: spacing.md, paddingBottom: spacing.xxl },
@@ -316,7 +317,7 @@ const styles = StyleSheet.create({
   historyRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   historySearch: { flex: 1, minWidth: 0, minHeight: touchTargets.minimum, justifyContent: "center" },
   historyClear: { minWidth: touchTargets.minimum, minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
-  historyEmpty: { ...typography.small, color: colors.inverseMuted, paddingVertical: spacing.md },
+  historyEmpty: { ...typography.small, color: colors.muted, paddingVertical: spacing.md },
   suggestionsHeading: { marginTop: spacing.lg },
   disabled: { opacity:0.48 },
 });

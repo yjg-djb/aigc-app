@@ -72,6 +72,8 @@ export function decodePublicContent(value: unknown, path = "content"): PublicCon
       id: nonEmptyText(author.id, `${path}.author.id`),
       name: nonEmptyText(author.name, `${path}.author.name`),
       avatarUrl: nullableText(author.avatar_url, `${path}.author.avatar_url`),
+      // Older servers omit it: the author then opens as a creator, as before.
+      storeId: author.store_id === undefined ? null : nullableText(author.store_id, `${path}.author.store_id`),
     },
     relatedProductIds: array(source.related_product_ids, `${path}.related_product_ids`)
       .map((item, index) => nonEmptyText(item, `${path}.related_product_ids[${index}]`)),

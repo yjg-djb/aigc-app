@@ -24,13 +24,14 @@ export function ProductDetailInformation({ detail }: { readonly detail: PublicPr
         </View>)}
       </View>
     </InformationRow>
-    <InformationRow icon="truck" title={copy.fulfillment} divided>
-      <Text style={styles.value}>{presentation.delivery ?? copy.deliveryPending}</Text>
-      <Text style={styles.caption}>{presentation.shipping ?? copy.shippingPending}</Text>
-    </InformationRow>
-    <InformationRow icon="shield" title={copy.servicePolicy} divided>
-      <Text style={styles.value}>{presentation.service ?? copy.servicePending}</Text>
-    </InformationRow>
+    {/* Only what the store filled in (2026-10-27 D1); "待店铺补充" placeholders were merchant wording. */}
+    {presentation.delivery || presentation.shipping ? <InformationRow icon="truck" title={copy.fulfillment} divided>
+      {presentation.delivery ? <Text style={styles.value}>{presentation.delivery}</Text> : null}
+      {presentation.shipping ? <Text style={presentation.delivery ? styles.caption : styles.value}>{presentation.shipping}</Text> : null}
+    </InformationRow> : null}
+    {presentation.service ? <InformationRow icon="shield" title={copy.servicePolicy} divided>
+      <Text style={styles.value}>{presentation.service}</Text>
+    </InformationRow> : null}
   </View>;
 }
 

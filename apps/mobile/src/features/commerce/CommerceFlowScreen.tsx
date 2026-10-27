@@ -19,6 +19,7 @@ import { commerceProductStyles } from "./CommerceProductStyles";
 import { ConnectedCartScreen } from "./ConnectedCartScreen.tsx";
 import { ConnectedCheckoutScreen } from "./ConnectedCheckoutScreen.tsx";
 import { OrderDetailScreen } from "./OrderDetailScreen";
+import { formatMoney } from "../../shared/commerce/money.ts";
 
 type Props = {
   cartItemIds: readonly string[];
@@ -124,7 +125,7 @@ function ProductDetail({ product, saved, inCart, specVisible, setSpecVisible, on
               <Text style={styles.productTitle}>{product.title}</Text>
               <Text style={styles.rating}>★★★★★ 4.9  ·  128 评价  ·  234 次创作</Text>
             </View>
-            <View><Text style={styles.productPrice}>¥{selectedVariant.price.toLocaleString("zh-CN")}</Text><Text style={styles.priceMeta}>当前规格</Text></View>
+            <View><Text style={styles.productPrice}>{formatMoney(selectedVariant.price)}</Text><Text style={styles.priceMeta}>当前规格</Text></View>
           </View>
           <View style={styles.tagRow}><Tag label="AI 可定制" /><Tag label="雪山系列" /><Tag dark label="可生产实体" /></View>
         </View>
@@ -142,7 +143,7 @@ function ProductDetail({ product, saved, inCart, specVisible, setSpecVisible, on
             <View style={styles.variantGrid}>
               {productVariants.map((variant) => {
                 const active = variant.id === selectedVariantId;
-                return <Pressable key={variant.id} accessibilityRole="button" accessibilityState={{ disabled: variant.stock <= 0, selected: active }} disabled={variant.stock <= 0} onPress={() => setSelectedVariantId(variant.id)} style={[styles.variantCard, active && styles.variantCardActive, variant.stock <= 0 && styles.variantCardDisabled]}><View style={styles.variantTop}><Text style={styles.variantName}>{variant.name}</Text><Text style={styles.variantPrice}>¥{variant.price.toLocaleString("zh-CN")}</Text></View><Text numberOfLines={1} style={styles.variantDetails}>{variant.details}</Text><Text style={styles.variantStock}>{variant.stock > 0 ? `剩余 ${variant.stock} 件` : "暂时缺货"}</Text></Pressable>;
+                return <Pressable key={variant.id} accessibilityRole="button" accessibilityState={{ disabled: variant.stock <= 0, selected: active }} disabled={variant.stock <= 0} onPress={() => setSelectedVariantId(variant.id)} style={[styles.variantCard, active && styles.variantCardActive, variant.stock <= 0 && styles.variantCardDisabled]}><View style={styles.variantTop}><Text style={styles.variantName}>{variant.name}</Text><Text style={styles.variantPrice}>{formatMoney(variant.price)}</Text></View><Text numberOfLines={1} style={styles.variantDetails}>{variant.details}</Text><Text style={styles.variantStock}>{variant.stock > 0 ? `剩余 ${variant.stock} 件` : "暂时缺货"}</Text></Pressable>;
               })}
             </View>
             <Text style={styles.skuText}>SKU：{selectedVariant.sku}</Text>
@@ -177,7 +178,7 @@ function ProductDetail({ product, saved, inCart, specVisible, setSpecVisible, on
           <SheetSurface accessibilityViewIsModal style={[styles.specSheet, { maxHeight: layoutPolicy.sheetMaxHeight }]}>
             <View style={styles.sheetHandle} />
             <View style={styles.specHeader}><Image source={product.image} style={styles.specImage} /><View style={styles.specCopy}><Text style={styles.specTitle}>{product.title}</Text><Text style={styles.specMeta}>{selectedVariant.name} · 预计 10–18 个工作日</Text></View><CircleButton label="关闭" onPress={() => setSpecVisible(false)}><AppIcon color={colors.ink} name="close" /></CircleButton></View>
-            <View style={styles.costCard}>{([["商品金额", `¥${selectedVariant.price.toLocaleString("zh-CN")}`], ["购买方式", "购买模板成品"], ["顺丰配送", "已包含"]] as const).map(([label, value]) => <Meta key={label} label={label} value={value} />)}</View>
+            <View style={styles.costCard}>{([["商品金额", formatMoney(selectedVariant.price)], ["购买方式", "购买模板成品"], ["顺丰配送", "已包含"]] as const).map(([label, value]) => <Meta key={label} label={label} value={value} />)}</View>
             <Pressable accessibilityHint="此商品为演示内容，前往市场选择可购买的商品" accessibilityRole="button" onPress={onCheckout} style={styles.sheetPrimary}><Text style={styles.sheetPrimaryText}>去市场</Text></Pressable>
           </SheetSurface>
         </View>

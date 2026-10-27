@@ -5,6 +5,7 @@ import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { AppIcon } from "../../shared/ui/AppIcon.tsx";
 import { useContentRelatedProducts } from "./useContentRelatedProducts.ts";
+import { formatMoney } from "../../shared/commerce/money.ts";
 
 export function ContentRelatedProducts({ productIds, onOpenProduct, showHeading = true }: {
   readonly productIds: readonly string[];
@@ -24,7 +25,7 @@ export function ContentRelatedProducts({ productIds, onOpenProduct, showHeading 
           : <View style={styles.imagePlaceholder}>{!result ? <ActivityIndicator color={colors.muted} /> : <Text style={styles.placeholderText}>IDO</Text>}</View>}
         <View style={styles.copy}>
           <Text style={styles.name}>{product?.name ?? (result?.status === "error" ? "商品暂时无法加载" : "正在加载商品…")}</Text>
-          {product ? <><Text style={styles.meta}>{product.category}{product.customizable ? " · 可定制" : ""}</Text><Text style={styles.price}>{product.currency === "CNY" ? "¥" : `${product.currency} `}{product.basePrice.toLocaleString("zh-CN", { maximumFractionDigits: 2 })}</Text></> : <Text style={styles.meta}>查看详情</Text>}
+          {product ? <><Text style={styles.meta}>{product.category}{product.customizable ? " · 可定制" : ""}</Text><Text style={styles.price}>{formatMoney(product.basePrice, product.currency)}</Text></> : <Text style={styles.meta}>查看详情</Text>}
         </View>
         <AppIcon name="chevron-right" color={colors.muted} size={16} />
       </Pressable>;

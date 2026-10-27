@@ -2,7 +2,7 @@ import type { CreateOwnedDraftInput, OwnedContentKind } from "../../shared/conte
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
-import { colors, radii, spacing, typography } from "../../shared/theme/tokens.ts";
+import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { DetailHeader } from "../../shared/ui/DetailHeader.tsx";
 import { OwnedPublicationList } from "./OwnedPublicationList.tsx";
 import { PublicationComposer } from "./PublicationComposer.tsx";
@@ -57,7 +57,7 @@ export function ContentPublishingScreen({ onBack, onPublished }: { onBack: () =>
   return (
     <View style={styles.screen}>
       <DetailHeader backLabel="返回" title={records?"发布记录":"发布作品"} onBack={()=>records?setRecords(false):onBack()}
-        right={!records?<Pressable accessibilityRole="button" disabled={mutations.payloadLocked} onPress={()=>setRecords(true)} style={({pressed})=>[styles.readAction,pressed&&styles.pressed]}><Text style={styles.readActionText}>发布记录</Text></Pressable>:null} />
+        right={!records?<Pressable accessibilityRole="button" disabled={mutations.payloadLocked} onPress={()=>setRecords(true)} style={({pressed})=>[styles.headerAction,pressed&&styles.pressed]}><Text style={styles.headerActionText}>发布记录</Text></Pressable>:null} />
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.flex}>
         <View style={[styles.flex,!records&&styles.hidden]}><OwnedPublicationList
           busy={mutations.busy||publications.loadingMore}
@@ -117,6 +117,8 @@ const styles = StyleSheet.create({
   readMeta: { ...typography.utility, color: colors.muted },
   readAction: { minHeight: 48, borderRadius: radii.md, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.md },
   readActionText: { ...typography.label, color: colors.inverse },
+  // A quiet header text action (2026-10-27 D4): the black pill touched the screen edge.
+  headerAction: { minHeight: touchTargets.minimum, justifyContent: "center", paddingHorizontal: spacing.sm }, headerActionText: { ...typography.label, color: colors.ink },
   disabled: { opacity: 0.38 },
   pressed: { opacity: 0.72 },
 });

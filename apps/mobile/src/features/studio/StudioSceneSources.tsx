@@ -10,6 +10,7 @@ import { colors, radii, spacing, touchTargets, typography } from "../../shared/t
 
 import { useStudioWorkProduct } from "./useStudioWorkProduct.ts";
 import { StudioProductInformation } from "./StudioProductInformation.tsx";
+import { formatMoneyMinor } from "../../shared/commerce/money.ts";
 
 export function sceneWorks(history: readonly AgentTask[]) {
   return history.filter(task => task.agent === "creative" && task.state === "completed" && task.design
@@ -26,7 +27,7 @@ function SceneWork({ client, task, selected, disabled, onSelect, onOpen, onManag
     {image.preview ? <Image accessibilityLabel={label} source={{ uri: image.preview.dataUri }} onError={image.onImageError} style={styles.image} resizeMode="contain" />
       : image.loading ? <ActivityIndicator /> : image.error ? <Pressable accessibilityRole="button" accessibilityLabel={`${copy.retryImage} · ${label}`}
         onPress={event => { event.stopPropagation(); image.retry(); }} style={styles.action}><Text style={styles.body}>{copy.retryImage}</Text></Pressable> : <Text style={styles.body}>{copy.imageLoading}</Text>}
-    <StudioProductInformation title={label} storeName={product.storeName} price={product.priceMinor !== undefined ? `¥${(product.priceMinor / 100).toLocaleString("zh-CN", { maximumFractionDigits: 2 })}` : undefined}
+    <StudioProductInformation title={label} storeName={product.storeName} price={product.priceMinor !== undefined ? formatMoneyMinor(product.priceMinor) : undefined}
       loading={product.loading} error={product.error || product.priceError} onRetry={product.retry} />
   </Pressable><Pressable accessibilityRole="checkbox" accessibilityLabel={studioProductCopy.select(label)} accessibilityState={{ checked: selected, disabled }}
     disabled={disabled} onPress={onSelect} style={styles.select}><AppIcon name={selected ? "check" : "plus"} size={20} color={colors.ink} /></Pressable></View>;

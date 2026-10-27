@@ -7,7 +7,7 @@ import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 import { OutlineIcon } from "../../shared/ui/OutlineIcon";
 import { AppIcon } from "../../shared/ui/AppIcon";
 
-import { commerceOrderStatusLabel, commercePaymentStatusLabel, formatCommerceDate, formatCommerceMoney } from "../../shared/commerce/commercePresentation.ts";
+import { commerceOrderStatusLabel, commercePaymentStatusLabel, formatCommerceDate, formatCommerceMoney, maskPhone } from "../../shared/commerce/commercePresentation.ts";
 import { zhCN } from "../../shared/messages/zh-CN.ts";
 import type { CommerceAddress, CommerceCheckoutPreflight, CommerceOrder } from "../../shared/commerce/commerceTypes.ts";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
@@ -30,7 +30,7 @@ export function CheckoutAddressSection({ addresses, selectedId, disabled, onSele
     <View style={styles.section}>
       <Text accessibilityRole="header" style={styles.sectionTitle}>收货地址</Text>
       <Pressable accessibilityRole="button" accessibilityLabel="选择收货地址" disabled={disabled} accessibilityState={{ disabled }} onPress={() => setVisible(true)} style={styles.choiceCard}>
-        <View style={styles.choiceCopy}><Text style={styles.choiceTitle}>{current ? `${current.recipient} · ${current.phone}` : "选择收货地址"}</Text>{current ? <Text style={styles.choiceBody}>{current.province}{current.city}{current.district}{current.detail}</Text> : null}</View><AppIcon name="chevron-right" size={18} color={colors.muted} />
+        <View style={styles.choiceCopy}><Text style={styles.choiceTitle}>{current ? `${current.recipient} · ${maskPhone(current.phone)}` : "选择收货地址"}</Text>{current ? <Text style={styles.choiceBody}>{current.province}{current.city}{current.district}{current.detail}</Text> : null}</View><AppIcon name="chevron-right" size={18} color={colors.muted} />
       </Pressable>
     </View>
     <ConsumerSheet visible={visible} title="选择收货地址" onClose={() => setVisible(false)}>
@@ -40,7 +40,7 @@ export function CheckoutAddressSection({ addresses, selectedId, disabled, onSele
         return (
           <Pressable
             accessibilityHint="选择本次订单的收货地址"
-            accessibilityLabel={`${address.recipient}，${address.phone}，${address.province}${address.city}${address.district}${address.detail}`}
+            accessibilityLabel={`${address.recipient}，${maskPhone(address.phone)}，${address.province}${address.city}${address.district}${address.detail}`}
             accessibilityRole="radio"
             accessibilityState={{ selected, disabled }}
             disabled={disabled}
@@ -49,7 +49,7 @@ export function CheckoutAddressSection({ addresses, selectedId, disabled, onSele
             style={({ pressed }) => [styles.choiceCard, selected && styles.choiceCardSelected, disabled && styles.disabled, pressed && !disabled && styles.pressed]}
           >
             <View style={styles.choiceCopy}>
-              <Text style={styles.choiceTitle}>{address.recipient} · {address.phone}</Text>
+              <Text style={styles.choiceTitle}>{address.recipient} · {maskPhone(address.phone)}</Text>
               <Text style={styles.choiceBody}>{address.province}{address.city}{address.district}{address.detail}</Text>
               {address.isDefault ? <Text style={styles.versionText}>默认地址</Text> : null}
             </View>

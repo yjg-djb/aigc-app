@@ -11,6 +11,8 @@ export type PublicContent = {
     readonly id: string;
     readonly name: string;
     readonly avatarUrl: string | null;
+    /** Set when a store presentation identity published this; opens that store's page. */
+    readonly storeId?: string | null;
   };
   readonly relatedProductIds: readonly string[];
   readonly publicationVersion: number;

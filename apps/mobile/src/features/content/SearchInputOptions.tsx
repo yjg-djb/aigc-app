@@ -18,8 +18,8 @@ export function SearchInputOptions({ onVoiceText }: { onVoiceText: (text: string
   const close = () => { voice.cancel(); setMode(null); setNotice(""); };
   return <>
     <View style={styles.actions}>
-      <Pressable accessibilityRole="button" accessibilityLabel={copy.voice} onPress={() => setMode("voice")} style={styles.action}><FigmaIcon name="mic" size={20} color={colors.inverseMuted} /><Text style={styles.actionText}>{copy.voice}</Text></Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel={copy.image} onPress={() => setMode("image")} style={styles.action}><FigmaIcon name="image" size={20} color={colors.inverseMuted} /><Text style={styles.actionText}>{copy.image}</Text></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={copy.voice} onPress={() => setMode("voice")} style={styles.action}><FigmaIcon name="mic" size={20} color={colors.muted} /><Text style={styles.actionText}>{copy.voice}</Text></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={copy.image} onPress={() => setMode("image")} style={styles.action}><FigmaIcon name="image" size={20} color={colors.muted} /><Text style={styles.actionText}>{copy.image}</Text></Pressable>
     </View>
     <Modal visible={mode !== null} transparent animationType={reduced ? "none" : "fade"} onRequestClose={close}>
       <View style={styles.overlay}>
@@ -38,7 +38,7 @@ export function SearchInputOptions({ onVoiceText }: { onVoiceText: (text: string
 const styles = StyleSheet.create({
   actions: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginTop: spacing.sm },
   action: { minHeight: touchTargets.minimum, flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.sm, gap: spacing.xs },
-  actionText: { ...typography.small, color: colors.inverseMuted },
+  actionText: { ...typography.small, color: colors.muted },
   overlay: { flex: 1, justifyContent: "center", alignItems: "center", padding: spacing.md },
   scrim: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrim },
   card: { width: "100%", maxWidth: 360, maxHeight: "80%", borderRadius: radii.xl, backgroundColor: colors.surface, padding: spacing.md },
