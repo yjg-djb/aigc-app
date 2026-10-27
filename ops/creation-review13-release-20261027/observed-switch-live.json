@@ -1,0 +1,47 @@
+{
+  "evidence": "User supplied preflight and switch systemctl show and progress.log terminal screenshots 2026-10-27; public probes by Claude 2026-10-27",
+  "preflight": {
+    "unit": "ido-creation-review13-switch-preflight-dae759be4d7b",
+    "Result": "success",
+    "status": "creation-review13-preflight-passed",
+    "stagedFiles": 101,
+    "filesWritten": 0,
+    "databaseWrites": 0,
+    "servicesChanged": false,
+    "runtimeManifestSha256": "d0c83e428a8a361495111c9eda6e50a7cbf4348ca9b200ab3edf02678e5c3cc0",
+    "runtimeTemplateSha256": "b0d8ffc65b9290f9598238caa6d01619b2b320a44e4a2c5a7499460a3bd0a782"
+  },
+  "switch": {
+    "unit": "ido-creation-review13-switch-dae759be4d7b",
+    "Result": "success",
+    "ExecMainStatus": 0,
+    "status": "creation-review13-service-live",
+    "phases": ["close-and-check-idle", "backup-and-restore-rehearsal", "stop-and-select", "start-new"],
+    "controllerCommit": "dae759be4d7bad1d1afde7cddabd97a55c8c02b8",
+    "imageSourceCommit": "2081f322a4f2e5c36903c58091b328d3cc77bae2",
+    "image": "sha256:9c9c10052e8dbb3d2f44a3effa99448947b21ba955c8bd47be17633a8d64e9a8",
+    "previousImage": "sha256:e344c4266abe77eba527f8f9b42f96e0e43ed704e7b2edace4cbaeccd532ac13",
+    "agentImage": "sha256:78161170d217f959d7918144e1c190fe2654361a3c93f7d309080ecada944d23",
+    "servedWebManifestSha256": "dac72909c0ba8c0ef02ab10b6d7c67766144ead53dfe7e972d06caf483d6398d",
+    "webChanged": false,
+    "agentChanged": false,
+    "edgeRoutesChanged": true,
+    "edgeModelCardImagePolicy": true,
+    "presentationStores": true,
+    "retentionTimer": "ido-creation-review13-retention-34bcd68236c945dcaa6c181b1d505867.timer",
+    "schemaChanges": 0,
+    "mobileBuilds": 0,
+    "paymentTested": false
+  },
+  "runtime": {
+    "directory": "/srv/ido-mobile-candidate-v1/creation-review13-20261027-v1",
+    "manifestSha256": "d0c83e428a8a361495111c9eda6e50a7cbf4348ca9b200ab3edf02678e5c3cc0",
+    "templateSha256": "b0d8ffc65b9290f9598238caa6d01619b2b320a44e4a2c5a7499460a3bd0a782"
+  },
+  "publicProbes": {
+    "modelCard": "401, cache-control private, no-store (was no-store)",
+    "feedAuthorStoreIds": ["雪线户外 2ac59846", "微光首饰 ef9c7b24", "日常衣橱 2efaff24"],
+    "search雪线": "one store row (认证商家), no creator row"
+  },
+  "notVerified": ["APP opening the store page from a feed avatar (needs the next install build)", "a signed-in model card first render on the device"]
+}
