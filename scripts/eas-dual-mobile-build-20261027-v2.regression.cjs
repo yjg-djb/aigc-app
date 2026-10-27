@@ -1,0 +1,77 @@
+"use strict";
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { checkCandidateContext, environmentFor } = require("./eas-dual-mobile-build-20261027-v2.cjs");
+const mobile = path.resolve(__dirname, "../apps/mobile");
+const projectId = "e7b675bc-a14b-4ff1-9f91-4cfaf08562d3";
+const files = ["package.json", "eas.json", "config/materials-main-candidate.cjs", "config/materials-main-candidate.json", "config/video-main-candidate.cjs",
+  "config/video-main-candidate.json", "config/alipay-main-candidate.cjs", "config/alipay-main-candidate.json", "config/alipay-android-candidate.cjs", "config/alipay-android-candidate.json"];
+
+const clocked = new WeakSet();
+function fixture(t, platform) {
+  if (!clocked.has(t)) { t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-10-27T12:00:00.000Z") }); clocked.add(t); }
+  const source = fs.mkdtempSync(path.join(os.tmpdir(), "ido-dual-context-"));
+  t.after(() => {
+    assert.equal(path.dirname(source), os.tmpdir());
+    assert.ok(path.basename(source).startsWith("ido-dual-context-"));
+    fs.rmSync(source, { recursive: true });
+  });
+  fs.mkdirSync(path.join(source, "config"));
+  for (const file of files) fs.copyFileSync(path.join(mobile, file), path.join(source, file));
+  const env = environmentFor(platform);
+  const extra = { eas: { projectId }, publicRuntime: { environment: "staging", developmentClientEnabled: false },
+    videoMainCandidate: { id: "feed-video-internal-20261026-v1", productionEligible: false },
+    materialsMainCandidate: { id: "creation-materials-internal-20261026-v1", productionEligible: false },
+    ...(platform === "ios" ? { alipayMainCandidate: { id: "alipay-ios-internal-20261026-v1", productionEligible: false } }
+      : { alipayAndroidCandidate: { id: "alipay-android-internal-20261026-v1", productionEligible: false } }) };
+  const exp = { owner: "ido_pp", slug: "ai-personalization-mobile", scheme: platform === "ios" ? ["fcztcx", "fcztcx-alipay-pay"] : "fcztcx",
+    platforms: [platform], newArchEnabled: true, updates: { enabled: false }, android: { package: "com.fcztcx.mobile" },
+    ios: { bundleIdentifier: "com.fcztcx.mobile", appleTeamId: "MGYGWUY59K", infoPlist: { ITSAppUsesNonExemptEncryption: false } }, extra };
+  const profile = platform === "ios" ? "internal-release" : "internal-video-android";
+  const ctx = { exp, env: { ...env }, platform, projectId, accountName: "ido_pp", projectName: exp.slug,
+    buildProfileName: profile, nonInteractive: true, workflow: "managed", localBuildOptions: {}, projectDir: source,
+    easJsonCliConfig: { appVersionSource: "remote" }, credentialsCtx: { freezeCredentials: true, appStore: {} },
+    buildProfile: { env: { ...env }, distribution: "internal", autoIncrement: true, developmentClient: false, credentialsSource: "remote",
+      ...(platform === "android" ? { buildType: "apk" } : {}) } };
+  return { source, ctx, check: () => checkCandidateContext(ctx, profile, source, platform) };
+}
+
+for (const platform of ["ios", "android"]) {
+  test(`${platform}: accepts its own renewed candidates`, t => {
+    assert.doesNotThrow(fixture(t, platform).check);
+  });
+}
+
+test("each platform rejects the other platform's Alipay candidate", t => {
+  const a = fixture(t, "android");
+  a.ctx.env.IDO_ALIPAY_MAIN_CANDIDATE = "alipay-ios-internal-20261026-v1"; a.ctx.buildProfile.env = { ...a.ctx.env };
+  assert.throws(a.check, /DUAL_BUILD_ENV_CHANGED/);
+  const i = fixture(t, "ios");
+  i.ctx.exp.extra.alipayAndroidCandidate = { id: "alipay-android-internal-20261026-v1", productionEligible: false };
+  delete i.ctx.exp.extra.alipayMainCandidate;
+  assert.throws(i.check, /ALIPAY_MAIN_CANDIDATE_DENIED/);
+});
+
+test("android requires an APK and the Android-only Expo config", t => {
+  const f = fixture(t, "android");
+  f.ctx.buildProfile.buildType = "app-bundle";
+  assert.throws(f.check, /DUAL_BUILD_ANDROID_CHANGED/);
+  const g = fixture(t, "android");
+  g.ctx.exp.platforms = ["ios", "android"];
+  assert.throws(g.check, /ALIPAY_ANDROID_CANDIDATE_DENIED/);
+});
+
+test("environment, credentials and the 2026-11-02 deadline stay enforced", t => {
+  const f = fixture(t, "android");
+  f.ctx.env.MOBILE_ENV = "production";
+  assert.throws(f.check, /DUAL_BUILD_ENV_CHANGED/);
+  f.ctx.env.MOBILE_ENV = "staging";
+  f.ctx.buildProfile.credentialsSource = "local";
+  assert.throws(f.check, /CONTEXT_MISMATCH/);
+  f.ctx.buildProfile.credentialsSource = "remote";
+  t.mock.timers.setTime(Date.parse("2026-11-02T11:00:00.000Z"));
+  assert.throws(f.check, /CANDIDATE_DENIED/);
+});
