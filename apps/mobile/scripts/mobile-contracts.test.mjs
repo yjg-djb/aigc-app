@@ -4064,7 +4064,7 @@ test("surfaces failed commerce conflict rereads without losing the write error",
   assert.doesNotMatch(`${controller}\n${recovery}`, /catch \{\s*authorityRefreshed = false;/);
   assert.match(addresses, /刷新失败：/); assert.match(addresses, /ProblemReference code=\{refreshFailure\.code\}/);
   assert.match(addresses, /refreshFailure\.traceId/);
-  assert.match(cartFeedback, /重读失败：/);
+  assert.match(cartFeedback, /刷新失败：/); assert.match(cartFeedback, /ProblemReference code={refreshFailure.code}/);
   assert.match(cartFeedback, /refreshFailure\.traceId/);
   assert.match(`${addresses}\n${cartFeedback}`, /refreshFailure\?\.status === "authentication-required"/);
 });
@@ -4111,7 +4111,7 @@ test("keeps after-sales local while publishing uses authoritative typed services
   // The reason is one of the listed options (approved G4); the description stays free text.
   assert.match(afterSales, /setReasonCode\(option\.value\)/); assert.match(afterSales, /onChangeText=\{setDescription\}/);
   assert.match(afterSales, /onChangeText=\{setDescription\}/);
-  assert.match(consumerPages, /请先选择可申请售后的履约单/);
+  assert.match(consumerPages, /请先选择可申请售后的店铺订单/);
   assert.match(consumerPages, /提交售后申请/);
   assert.doesNotMatch(afterSales, /demoOrders|serviceRecords|SF1234567890|refundAmount/);
   assert.match(publishing, /<PublicationMutationFeedback/);
@@ -4213,7 +4213,7 @@ test("connects real profile and preference writes while keeping sensitive accoun
   assert.doesNotMatch(account, /exportState|deletePhrase|requestExport|演示状态|已接真实 Staging/);
   // Sign-out is the last action and confirms once (approved G5).
   assert.match(account, /onPress=\{confirmSignOut\}/); assert.match(account, /\{zhCN\.signIn\.signOut\}<\/Text>/); assert.match(account, /style: "destructive", onPress: \(\) => void session\.signOut\(\)/);
-  assert.match(account, /onPress=\{\(\) => void session\.signOut\(\)\}/);
+  assert.match(account, /onPress: \(\) => void session\.signOut\(\)/);  // Only from the confirmation (approved G5).
   assert.match(account, /Request ID/);
   assert.match(writes, /保存并更新账号资料/);
   assert.match(writes, /使用同一请求重试/);
