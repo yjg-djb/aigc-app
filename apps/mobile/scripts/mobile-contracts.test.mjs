@@ -2220,7 +2220,8 @@ test("refreshes overtaken content interactions and surfaces authority reread fai
   assert.match(controller, /authorityRefreshFailure/);
   assert.match(recovery, /classifyContentAuthorityRefreshFailure\(error\)/);
   assert.doesNotMatch(`${controller}\n${recovery}`, /catch \{\s*authorityRefreshed = false;/);
-  assert.match(feedback, /重读失败：/);
+  // The reread failure stays visible; its code and trace ID sit behind 查看详情 (approved G8).
+  assert.match(feedback, /刷新失败：/); assert.match(feedback, /ProblemReference code=\{refreshFailure\.code\} traceId=\{refreshFailure\.traceId\}/);
   assert.match(feedback, /refreshFailure\.traceId/);
   assert.match(feedback, /refreshFailure\?\.status === "authentication-required"/);
 });
@@ -3837,7 +3838,7 @@ test("drops commerce read results when the protected session binding changes", a
   assert.match(source, /type BoundRead/);
   assert.match(source, /bound\.key === key/);
   assert.match(source, /inFlight\.current !== ticket/);
-  assert.match(source, /listOrderPage\(\{ cursor, limit: 20 \}\)/);
+  assert.match(source, /listOrderPage\(\{ cursor, limit: 20, status, query \}\)/);
   assert.match(source, /page\.items\.filter\(item => !known\.has\(item\.id\)\)/);
   assert.doesNotMatch(source, /demo|fallback|\bfetch\s*\(/i);
 });
@@ -3901,7 +3902,7 @@ test("connects cart and orders to authoritative reads without local transaction 
   const app = await readFile(new URL("../App.tsx", import.meta.url), "utf8");
 
   assert.match(routes, /\| "order-center"/);
-  assert.match(orderCenter, /useCommerceOrders\(\)/);
+  assert.match(orderCenter, /useCommerceOrders\(bucket, query\)/);
   assert.match(orderCenter, /CommerceOrderSummary/);
   assert.match(orderCenter, /order\.firstItem/);
   assert.doesNotMatch(orderCenter, /order\.items/);
@@ -4061,7 +4062,7 @@ test("surfaces failed commerce conflict rereads without losing the write error",
   assert.match(controller, /authorityRefreshFailure/);
   assert.match(recovery, /classifyCommerceReadFailure\(error\)/);
   assert.doesNotMatch(`${controller}\n${recovery}`, /catch \{\s*authorityRefreshed = false;/);
-  assert.match(addresses, /重读失败：/);
+  assert.match(addresses, /刷新失败：/); assert.match(addresses, /ProblemReference code=\{refreshFailure\.code\}/);
   assert.match(addresses, /refreshFailure\.traceId/);
   assert.match(cartFeedback, /重读失败：/);
   assert.match(cartFeedback, /refreshFailure\.traceId/);
@@ -4107,7 +4108,8 @@ test("keeps after-sales local while publishing uses authoritative typed services
   assert.match(afterSales, /consumerPages\.afterSales/);
   assert.match(afterSales, /accessibilityState=\{\{ disabled:/);
   assert.match(afterSales, /disabled=\{busy \|\| evidenceBusy \|\| !controller/);
-  assert.match(afterSales, /onChangeText=\{setReason\}/);
+  // The reason is one of the listed options (approved G4); the description stays free text.
+  assert.match(afterSales, /setReasonCode\(option\.value\)/); assert.match(afterSales, /onChangeText=\{setDescription\}/);
   assert.match(afterSales, /onChangeText=\{setDescription\}/);
   assert.match(consumerPages, /请先选择可申请售后的履约单/);
   assert.match(consumerPages, /提交售后申请/);
@@ -4209,7 +4211,8 @@ test("connects real profile and preference writes while keeping sensitive accoun
   assert.match(account, /<AccountRightsSection/);
   assert.match(account, /onRefresh=\{\(\) => void session\.verify\(\)\}/);
   assert.doesNotMatch(account, /exportState|deletePhrase|requestExport|演示状态|已接真实 Staging/);
-  assert.match(account, /label=\{zhCN\.signIn\.signOut\}/);
+  // Sign-out is the last action and confirms once (approved G5).
+  assert.match(account, /onPress=\{confirmSignOut\}/); assert.match(account, /\{zhCN\.signIn\.signOut\}<\/Text>/); assert.match(account, /style: "destructive", onPress: \(\) => void session\.signOut\(\)/);
   assert.match(account, /onPress=\{\(\) => void session\.signOut\(\)\}/);
   assert.match(account, /Request ID/);
   assert.match(writes, /保存并更新账号资料/);
@@ -4808,7 +4811,7 @@ test("renders real notification pagination, session fencing, authority rereads, 
   assert.match(controller,/retryRead: \(\) => \{ if \(allowed\) store\.retryRead\(owner\)/);
   assert.match(controller,/MAX_LOADED\s*=\s*100/);assert.match(controller,/owner\.repository\.listPage/);assert.match(controller,/owner\.repository\.getPreferences/);assert.match(controller,/pendingRead/);assert.match(controller,/pendingPreferences/);
   assert.match(repository,/requestWithMetadata/);assert.match(repository,/NOTIFICATION_IDEMPOTENCY_RECEIPT_INVALID/);assert.match(repository,/auth:"required"/);
-  assert.match(view,/accessibilityLiveRegion="assertive"/);assert.match(view,/Trace ID/);assert.match(view,/onPress=\{controller\.retryRead\}/);assert.match(preferences,/accessibilityRole="switch"/);assert.match(preferences,/重试保存/);
+  assert.match(view,/accessibilityLiveRegion="assertive"/);assert.match(view,/ProblemReference code=\{state\.failure\.code\} traceId=\{state\.failure\.traceId\}/);assert.match(view,/onPress=\{controller\.retryRead\}/);assert.match(preferences,/accessibilityRole="switch"/);assert.match(preferences,/重试保存/);
 });
 
 test("binds notification mutation receipts to bounded authority and visible recovery evidence",async()=>{
@@ -4981,7 +4984,7 @@ test("keeps public product variant and review continuation strict, bounded, obse
   assert.match(view, /footer=\{<VariantPagination/);
   assert.match(picker,/keyExtractor=\{row => row\.key\}/);assert.match(view,/重试当前规格页/);assert.match(view,/重试当前评价页/);
   assert.match(view,/accessibilityLiveRegion="assertive"/);assert.match(view,/accessibilityState=\{\{ busy:loading,disabled:loading \}\}/);
-  assert.match(view,/已显示 \$\{maxLoaded\} 条评价/);assert.match(view,/错误码：\{failure\.code\}/);
+  assert.match(view,/已显示 \$\{maxLoaded\} 条评价/);assert.match(view,/ProblemReference code=\{failure\.code\} traceId=\{failure\.traceId\}/);
 });
 import "./ai-private-result.test.mjs";
 

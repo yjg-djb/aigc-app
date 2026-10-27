@@ -99,7 +99,7 @@ test("profile keeps a long nickname and bio intact for accessible wrapping", () 
 });
 
 test("profile shows loaded work counts as a lower bound until pagination is complete", () => {
-  assert.deepEqual(profileWorkCount(works, true), { value: "2+", label: "已加载 2 件作品，还有更多" });
+  assert.deepEqual(profileWorkCount(works, true), { value: "2+", label: "已显示 2 件作品，还有更多" });
   assert.equal(profileWorkCount({ ...works, nextCursor: null, capped: true }, true).value, "2+");
   assert.deepEqual(profileWorkCount({ ...works, nextCursor: null }, true), { value: "2", label: "共 2 件作品" });
   assert.equal(profileWorkCount({ ...works, status: "empty", items: [], nextCursor: null }, true).value, "0");
