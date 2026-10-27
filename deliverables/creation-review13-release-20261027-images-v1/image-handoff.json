@@ -1,0 +1,30 @@
+{
+  "sourceCommit": "2081f322a4f2e5c36903c58091b328d3cc77bae2",
+  "archive": "creation-review13-images-20261027-v1.tar.gz",
+  "archiveSha256": "c976045d178de85bfcccfdc0f5e8cd41029c52ace79a04e99cd406b85c17baa8",
+  "archiveBytes": 71411,
+  "inputsSha256": "2098ab0ee740a9227193ddbf8649bd406c73f9c6d285f39034845c3e5b243212",
+  "unit": "ido-creation-review13-images-2081f322a4f2",
+  "receipt": "/var/tmp/ido-creation-review13-images-2081f322a4f2/receipt.json",
+  "api": {
+    "parentImage": "sha256:e344c4266abe77eba527f8f9b42f96e0e43ed704e7b2edace4cbaeccd532ac13",
+    "changed": [
+      "server/storage/postgres/catalog-read-repository.ts",
+      "server/storage/postgres/content-community-repository.ts",
+      "server/storage/postgres/content-recommendation-repository.ts"
+    ],
+    "added": [
+      "server/context/content-author-store.ts",
+      "server/storage/postgres/presentation-store-sql.ts"
+    ],
+    "sourceManifestSha256": "047e0b73423186449b67535ebd5db6c2c407c19be40c4ac7e9d026b77c00e432"
+  },
+  "agent": {
+    "parentImage": "sha256:78161170d217f959d7918144e1c190fe2654361a3c93f7d309080ecada944d23",
+    "unchanged": true
+  },
+  "serverExecuted": false,
+  "servicesChanged": false,
+  "databaseWrites": 0,
+  "mobileBuilds": 0
+}
