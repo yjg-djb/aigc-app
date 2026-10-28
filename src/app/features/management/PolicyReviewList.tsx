@@ -52,13 +52,13 @@ export function PolicyReviewList({ collection, onCollectionChange, storeName }: 
         <thead className="text-xs text-slate-500"><tr><th className="py-2 font-medium">名称</th><th className="py-2 font-medium">{collection === "brands" ? "权利主体" : "授权主体"}</th><th className="py-2 font-medium">店铺</th><th className="py-2 font-medium">有效期</th><th className="py-2 font-medium">状态</th><th className="py-2" /></tr></thead>
         <tbody className="divide-y divide-slate-100">{shown.map(item => { const [label, tone] = statusLabels[item.status] ?? [item.status, "bg-slate-100 text-slate-600"], store = collection === "brands" ? item.owner_store_id : item.licensee_store_id;
           const stop = collection === "brands" ? ["suspended", "停用"] : ["revoked", "撤销"];
-          return <tr key={item.id} className="align-top">
+          return <tr key={item.id}>
             <td className="py-3 pr-3"><p className="font-semibold text-slate-900">{item.name || item.ip_name || "未命名"}</p>{item.license_reference && <p className="text-xs text-slate-500">证明 {item.license_reference}</p>}</td>
             <td className="py-3 pr-3 text-slate-600">{item.owner_entity_name || item.licensor_name || "—"}</td>
             <td className="py-3 pr-3 text-slate-600">{storeName(store) || <span className="text-xs text-slate-400" title={store}>未知店铺</span>}</td>
             <td className={`py-3 pr-3 ${expiringSoon(item) ? "text-amber-700" : "text-slate-600"}`}>{item.expires_at ? `${day(item.starts_at)} 至 ${day(item.expires_at)}` : "长期"}</td>
             <td className="py-3 pr-3"><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${tone}`}>{label}</span></td>
-            <td className="py-3 text-right">{pending?.id === item.id ? <div className="ml-auto flex max-w-xs flex-col gap-2">
+            <td className="py-3 text-right">{pending?.id === item.id ? <div className="ml-auto flex max-w-sm flex-col gap-2">
                 <input autoFocus value={reason} maxLength={500} onChange={event => setReason(event.target.value)} aria-label={`${pending.label}原因`} placeholder={`${pending.label}原因（至少 4 个字）`} className="min-h-9 rounded-lg border px-3 text-sm" />
                 <div className="flex justify-end gap-2"><button disabled={busy} onClick={() => { setPending(null); setReason(""); }} className="min-h-9 px-2 text-slate-600">取消</button><button disabled={busy || reason.trim().length < 4} onClick={() => void transition(item.id, pending.status, reason.trim())} className="min-h-9 rounded-lg border border-rose-300 px-3 text-rose-700 disabled:opacity-40">确认{pending.label}</button></div></div>
               : <div className="flex justify-end gap-2">

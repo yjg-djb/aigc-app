@@ -26,7 +26,7 @@ export function PolicyEditor() {
       <p className="mt-2 text-sm leading-6 text-slate-600">登记权利来源、授权店铺和有效期。商品绑定授权后，APP 的商品展示和交易仍由服务端按授权范围校验。</p></div>
       <button type="button" onClick={() => { setCreating(true); setNotice(""); }} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-slate-900 px-4 text-white"><Plus size={16} aria-hidden="true" />新增登记</button></div>
     {notice && <p role="status" className="mt-4 rounded-lg bg-emerald-50 p-4 text-sm text-emerald-900">{notice}</p>}
-    <div className={`mt-5 grid gap-5 ${creating ? "lg:grid-cols-[minmax(0,1fr)_400px]" : ""}`}>
+    <div className={`mt-5 grid gap-5 ${creating ? "lg:grid-cols-[minmax(0,1fr)_340px]" : ""}`}>
       <PolicyReviewList key={`${collection}:${revision}`} collection={collection} onCollectionChange={value => { setCollection(value); }} storeName={storeName} />
       {creating && <RegistrationPanel collection={collection} stores={stores} brands={brands} categories={categories} onClose={() => setCreating(false)}
         onSaved={() => { setCreating(false); setRevision(value => value + 1); setNotice("已保存为待审核，请在列表中审核通过后启用。"); }} />}
@@ -36,7 +36,7 @@ export function PolicyEditor() {
 
 const input = "mt-1.5 min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-[14px] font-normal";
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
-  return <fieldset className="space-y-3 border-t border-slate-100 pt-4 first:border-t-0 first:pt-0"><legend className="text-sm font-semibold text-slate-900">{title}</legend>{children}</fieldset>;
+  return <fieldset className="space-y-3"><legend className="text-sm font-semibold text-slate-900">{title}</legend>{children}</fieldset>;
 }
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return <label className="block text-[13px] text-slate-600">{label}{children}</label>;
@@ -66,7 +66,7 @@ function RegistrationPanel({ collection, stores, brands, categories, onClose, on
       setCommand({ resource_id: crypto.randomUUID(), idempotency_key: crypto.randomUUID() }); onSaved();
     } catch (e) { setError(e instanceof Error ? e.message : "保存失败，请重试"); } finally { setBusy(false); }
   };
-  return <aside aria-label="新增登记" className="self-start rounded-xl border bg-white p-5 lg:sticky lg:top-24">
+  return <aside aria-label="新增登记" className="self-start rounded-xl border bg-white p-5 lg:sticky lg:top-[96px]">
     <div className="mb-4 flex items-center justify-between"><h3 className="text-base font-bold">新增{kind === "brands" ? "品牌" : " IP 授权"}</h3>
       <button type="button" aria-label="关闭新增登记" onClick={onClose} className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"><X size={16} aria-hidden="true" /></button></div>
     <div role="group" aria-label="登记类型" className="mb-4 flex gap-2">{([["brands", "品牌"], ["licenses", "IP 授权"]] as const).map(([value, label]) => <button key={value} type="button" aria-pressed={kind === value} disabled={busy}
