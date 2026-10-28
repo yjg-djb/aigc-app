@@ -29,7 +29,7 @@ describe("product governance routes",()=>{
     const listMerchantProducts=vi.fn(async()=>({items:[],next_cursor:null,has_more:false}));const service=new Proxy({listMerchantProducts} as Record<string,unknown>,{get(target,key){return target[key as string]||vi.fn();}}) as never;const sent:unknown[]=[];
     const route=createProductGovernanceRoutes({service,authenticate:async()=>({id:"merchant"}),readJsonBody:async()=>({}),send:(_res,status,payload)=>sent.push({status,payload})});
     await route({req:{method:"GET",headers:{}} as never,res:{} as never,url:new URL("http://test/api/merchant/products?status=draft&cursor=opaque_cursor&limit=17")});
-    expect(listMerchantProducts).toHaveBeenCalledWith({id:"merchant"},"draft","opaque_cursor","17");expect(sent).toEqual([{status:200,payload:{items:[],next_cursor:null,has_more:false}}]);
+    expect(listMerchantProducts).toHaveBeenCalledWith({id:"merchant"},"draft","opaque_cursor","17",null);expect(sent).toEqual([{status:200,payload:{items:[],next_cursor:null,has_more:false}}]);
   });
   it("forwards the administrator review queue continuation scope",async()=>{
     const listReviewQueue=vi.fn(async()=>({items:[],next_cursor:null,has_more:false}));const service=new Proxy({listReviewQueue} as Record<string,unknown>,{get(target,key){return target[key as string]||vi.fn();}}) as never;const sent:unknown[]=[];

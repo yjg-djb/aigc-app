@@ -9,7 +9,7 @@ function publicRequest(item:AfterSaleRequest):Readonly<Record<string,unknown>>{
   // internal platform notes.
   return {
     id:item.id,request_no:item.request_no,order_id:item.order_id,fulfillment_id:item.fulfillment_id,
-    request_type:item.request_type,status:item.status,reason:String(item.reason??""),
+    request_type:item.request_type,status:item.status,reason:String(item.reason??""),reason_code:String(item.reason_code??""),
     requested_amount:item.requested_amount,approved_amount:item.approved_amount,version:item.version,
     created_at:item.created_at,updated_at:item.updated_at,response_due_at:item.response_due_at??null,
     return_due_at:item.return_due_at??null,refund_due_at:item.refund_due_at??null,
@@ -29,7 +29,7 @@ export function createAfterSalesService(repository:AfterSalesRepository,gateway:
   return{
     get refundConfigured(){return gateway.configured||Boolean(refundActions);},
     async refundEligibility(principal:IdentityPrincipal,idValue:unknown){const id=requireAfterSaleUuid(idValue,"履约单");await prepare(principal);const result=await repository.refundEligibility(principal.accountId,id);if(!result)throw afterSaleError("履约单不存在或无权访问",404,"AFTER_SALE_NOT_FOUND");return result;},
-    async list(principal:IdentityPrincipal,requested:AfterSaleRole,query:{readonly status:unknown;readonly orderId:unknown;readonly cursor:unknown;readonly limit:unknown}){await prepare(principal);role(principal,requested);const page=await repository.list(principal.accountId,requested,normalizeAfterSaleListQuery(query,principal.accountId,requested));return{items:page.items.map(publicRequest),next_cursor:page.nextCursor};},
+    async list(principal:IdentityPrincipal,requested:AfterSaleRole,query:{readonly status:unknown;readonly orderId:unknown;readonly reasonCode?:unknown;readonly cursor:unknown;readonly limit:unknown}){await prepare(principal);role(principal,requested);const page=await repository.list(principal.accountId,requested,normalizeAfterSaleListQuery(query,principal.accountId,requested));return{items:page.items.map(publicRequest),next_cursor:page.nextCursor};},
     async get(principal:IdentityPrincipal,requested:AfterSaleRole,idValue:unknown){await prepare(principal);role(principal,requested);const item=await repository.get(principal.accountId,requested,requireAfterSaleUuid(idValue,"售后单"));if(!item)throw afterSaleError("售后申请不存在或当前账号无权读取",404,"AFTER_SALE_NOT_FOUND");return publicRequest(item);},
     async listEvidence(principal:IdentityPrincipal,requested:AfterSaleRole,idValue:unknown){await prepare(principal);role(principal,requested);const method=repository.listEvidence;if(!method)throw afterSaleError("售后凭证服务尚未配置",503,"AFTER_SALE_EVIDENCE_UNAVAILABLE");return method.call(repository,principal.accountId,requested,requireAfterSaleUuid(idValue,"售后单"));},
     async readEvidence(principal:IdentityPrincipal,requested:AfterSaleRole,idValue:unknown,evidenceIdValue:unknown){await prepare(principal);role(principal,requested);const method=repository.readEvidence;if(!method)throw afterSaleError("售后凭证服务尚未配置",503,"AFTER_SALE_EVIDENCE_UNAVAILABLE");const result=await method.call(repository,principal.accountId,requested,requireAfterSaleUuid(idValue,"售后单"),requireAfterSaleUuid(evidenceIdValue,"凭证"));if(!result)throw afterSaleError("售后凭证不存在或当前账号无权访问",404,"AFTER_SALE_EVIDENCE_NOT_FOUND");return result;},
