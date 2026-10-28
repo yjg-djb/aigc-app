@@ -3,13 +3,17 @@ import type { Database } from "../../core/database.ts";
 import type { ManagementDashboardRepository, ManagementMetric } from "../../context/management-dashboard.ts";
 import { merchantCatalogError } from "../../context/merchant-catalog.ts";
 
+// Plain-language definitions: merchants read these on the dashboard.
 const definitions = [
-  ["products", "商品总数", "本店所有状态商品，包含草稿、待审核及下架商品"],
-  ["active_products", "已上架商品", "本店 status=active 的商品；可购买性仍受规格库存及授权规则约束"],
-  ["pending_products", "待审核商品", "本店 status=pending_review 的商品"],
-  ["low_stock", "低库存规格", "本店未删除规格中 stock 不高于 low_stock_threshold 的规格数量"],
-  ["fulfillments", "待完成履约", "本店履约中非 completed、cancelled、refunded 的记录，不按跨店订单总数计数"],
-  ["licenses", "有效 IP 授权", "本店 active 授权且当前数据库时间在 starts_at（含）至 expires_at（不含）内"],
+  ["awaiting_shipment", "待发货", "已付款、还没有发货的本店订单"],
+  ["open_after_sales", "待处理售后", "还没有结束的本店售后申请"],
+  ["low_stock", "低库存规格", "库存不高于预警值的规格"],
+  ["rejected_products", "被驳回商品", "平台审核没有通过、需要修改后重新提交的商品"],
+  ["products", "商品总数", "本店全部商品，包括草稿、待审核和已下架"],
+  ["active_products", "已上架商品", "正在 APP 市场展示的商品"],
+  ["pending_products", "待审核商品", "已提交、等待平台审核的商品"],
+  ["fulfillments", "未完成订单", "还没有完成、取消或退款的本店订单（含未付款）"],
+  ["licenses", "有效 IP 授权", "当前在有效期内的 IP 授权"],
 ] as const;
 
 export function createPostgresManagementDashboardRepository(database: Database, independentAccounts = false): ManagementDashboardRepository {
@@ -31,7 +35,13 @@ export function createPostgresManagementDashboardRepository(database: Database, 
           (select count(*) from products where store_id=$1::uuid and status='pending_review') as pending_products,
           (select count(*) from product_variants v join products p on p.id=v.product_id where p.store_id=$1::uuid and v.stock<=v.low_stock_threshold) as low_stock,
           (select count(*) from order_fulfillments where store_id=$1::uuid and status not in ('completed','cancelled','refunded')) as fulfillments,
-          (select count(*) from policy_governance_resources where resource_type='ip_license' and payload->>'licensee_store_id'=$1::text and status='active' and (payload->>'starts_at')::timestamptz<=now() and (payload->>'expires_at')::timestamptz>now()) as licenses`, [id]);
+          (select count(*) from policy_governance_resources where resource_type='ip_license' and payload->>'licensee_store_id'=$1::text and status='active' and (payload->>'starts_at')::timestamptz<=now() and (payload->>'expires_at')::timestamptz>now()) as licenses,
+          (select count(*) from order_fulfillments where store_id=$1::uuid and status in ('paid','processing')) as awaiting_shipment,
+          (select count(*) from after_sale_requests where store_id=$1::uuid and status not in ('refund_confirmed','resolved','rejected','withdrawn')) as open_after_sales,
+          (select count(*) from products where store_id=$1::uuid and status='rejected') as rejected_products,
+          (select count(*) from order_fulfillments f join orders o on o.id=f.order_id where f.store_id=$1::uuid and o.created_at>=(date_trunc('day',now() at time zone 'Asia/Shanghai') at time zone 'Asia/Shanghai')) as today_orders,
+          (select coalesce(sum(f.subtotal),0) from order_fulfillments f join orders o on o.id=f.order_id where f.store_id=$1::uuid and o.paid_at>=(date_trunc('day',now() at time zone 'Asia/Shanghai') at time zone 'Asia/Shanghai') and f.status not in ('cancelled','refunded')) as today_sales,
+          (select qualification_expires_at from stores where id=$1::uuid) as qualification_expires_at`, [id]);
         const row = result.rows[0];
         if (!row) throw new Error("店铺看板查询未返回结果");
         const metrics: ManagementMetric[] = definitions.map(([key, label, definition]) => {
@@ -39,7 +49,11 @@ export function createPostgresManagementDashboardRepository(database: Database, 
           if (!Number.isSafeInteger(value) || value < 0) throw new Error("店铺看板统计无效");
           return { key, label, value, definition };
         });
-        return { scope: "merchant", store_id: id, checked_at: new Date(String(row.checked_at)).toISOString(), period: "current_snapshot", metrics };
+        const todayOrders = Number(row.today_orders), todaySales = Number(row.today_sales);
+        if (!Number.isSafeInteger(todayOrders) || todayOrders < 0 || !Number.isFinite(todaySales) || todaySales < 0) throw new Error("店铺看板统计无效");
+        return { scope: "merchant", store_id: id, checked_at: new Date(String(row.checked_at)).toISOString(), period: "current_snapshot", metrics,
+          today: { orders: todayOrders, sales: Math.round(todaySales * 100) / 100, currency: "CNY" },
+          qualification_expires_at: row.qualification_expires_at ? new Date(String(row.qualification_expires_at)).toISOString() : null };
       });
     },
   };

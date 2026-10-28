@@ -32,7 +32,11 @@ suite.sequential("management dashboard PostgreSQL isolation", () => {
   it("returns real zero counts for an empty store", async () => {
     const result = await service.merchant(principal, null);
     expect(result.store_id).toBe(store); expect(result.period).toBe("current_snapshot");
-    expect(Object.values(values(result))).toEqual([0, 0, 0, 0, 0, 0]);
+    expect(Object.values(values(result))).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    // The to-do counts lead; today's numbers and the qualification expiry come alongside.
+    expect(result.metrics.slice(0, 4).map(metric => metric.key)).toEqual(["awaiting_shipment", "open_after_sales", "low_stock", "rejected_products"]);
+    expect(result.today).toEqual({ orders: 0, sales: 0, currency: "CNY" });
+    expect(result.metrics.every(metric => !/status=|stock|threshold|starts_at/u.test(metric.definition))).toBe(true);
   });
   it("counts only owned products and variants, with no cross-store totals", async () => {
     for (const [id, count] of [[store, 2], [otherStore, 5]] as const) for (let n = 0; n < count; n++) {

@@ -423,7 +423,8 @@ export function normalizeStoreProfile(body: Record<string,unknown>,current: Merc
   return {
     name:body.name === undefined ? current.name : text(body.name,"店铺名称",2,80),
     description:body.description === undefined ? current.description : text(body.description,"店铺简介",4,500),
-    logo_url:body.logo_url === undefined ? current.logo_url : optionalHttps(body.logo_url,"店铺标志"),
+    // An unchanged logo (including a platform-hosted relative path) is kept; a new one must be HTTPS.
+    logo_url:body.logo_url === undefined || String(body.logo_url ?? "").trim() === (current.logo_url ?? "") ? current.logo_url : optionalHttps(body.logo_url,"店铺标志"),
   };
 }
 

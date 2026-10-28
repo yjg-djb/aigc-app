@@ -7,8 +7,8 @@ import type { IdentityPrincipal } from "./account.ts";
 export type ProductStatus = "draft" | "pending_review" | "active" | "rejected" | "archived" | "suspended";
 export type MerchantProductListStatus = ProductStatus | "all";
 export interface MerchantProductListCursor { readonly at:string;readonly id:string }
-export interface MerchantProductListQuery { readonly status:MerchantProductListStatus;readonly cursor:MerchantProductListCursor|null;readonly limit:number }
-export interface MerchantProductPage { readonly items:readonly MerchantProduct[];readonly nextCursor:string|null }
+export interface MerchantProductListQuery { readonly status:MerchantProductListStatus;readonly cursor:MerchantProductListCursor|null;readonly limit:number;readonly query?:string }
+export interface MerchantProductPage { readonly items:readonly MerchantProduct[];readonly nextCursor:string|null;readonly counts?:Readonly<Record<MerchantProductListStatus,number>> }
 export type ProductReviewQueueStatus = Extract<ProductStatus,"pending_review"|"active"|"rejected"|"suspended">;
 export interface ProductReviewQueueCursor { readonly at:string;readonly id:string }
 export interface ProductReviewQueueQuery { readonly status:ProductReviewQueueStatus;readonly cursor:ProductReviewQueueCursor|null;readonly limit:number }
@@ -34,6 +34,8 @@ export interface MerchantProduct {
   readonly reviewed_by: string|null;readonly review_reason: string|null;readonly current_review_version_id: string|null;readonly approved_review_version_id: string|null;
   readonly created_at: string;readonly updated_at: string;readonly product_variants?: readonly ProductVariant[];readonly stores?: Readonly<Record<string,unknown>>|null;
   readonly review_version?: ProductReviewVersion|null;
+  /** List rows only: the product's variants and their summed stock. */
+  readonly variant_count?: number;readonly stock_total?: number;
 }
 export interface ProductVariant {
   readonly id: string;readonly product_id: string;readonly name: string;readonly sku: string|null;readonly barcode: string|null;readonly image_url: string|null;
@@ -140,13 +142,16 @@ export function decodeMerchantProductCursor(value:unknown,actorId:string,storeId
     return{at:productCursorTimestamp(parsed.at,"merchant product"),id:requireProductUuid(parsed.id,"商品")};
   }catch{throw productGovernanceError("商家商品分页游标无效或与当前账号、店铺、状态筛选不匹配",400,"MERCHANT_PRODUCT_CURSOR_INVALID");}
 }
-export function normalizeMerchantProductListQuery(input:{readonly status:unknown;readonly cursor:unknown;readonly limit:unknown},actorId:string,storeId:string):MerchantProductListQuery{
+export function normalizeMerchantProductListQuery(input:{readonly status:unknown;readonly cursor:unknown;readonly limit:unknown;readonly q?:unknown},actorId:string,storeId:string):MerchantProductListQuery{
   const statusValue=String(input.status||"all") as MerchantProductListStatus;
   if(!["all","draft","pending_review","active","rejected","archived","suspended"].includes(statusValue))throw productGovernanceError("商家商品状态筛选无效",400,"MERCHANT_PRODUCT_STATUS_INVALID");
   const rawLimit=input.limit==null||input.limit===""?"20":String(input.limit).trim();
   if(!/^[0-9]+$/u.test(rawLimit)){throw productGovernanceError("商家商品分页大小必须是 1–50 的整数",400,"MERCHANT_PRODUCT_PAGE_LIMIT_INVALID");}
   const limit=Number(rawLimit);if(!Number.isInteger(limit)||limit<1||limit>50)throw productGovernanceError("商家商品分页大小必须是 1–50 的整数",400,"MERCHANT_PRODUCT_PAGE_LIMIT_INVALID");
-  return{status:statusValue,cursor:decodeMerchantProductCursor(input.cursor,actorId,storeId,statusValue),limit};
+  // Plain substring search on the name or SKU (strpos, never a LIKE wildcard).
+  const query=input.q==null?"":String(input.q).normalize("NFKC").trim().toLocaleLowerCase("zh-CN");
+  if(query.length>80)throw productGovernanceError("商品搜索词过长",400,"MERCHANT_PRODUCT_QUERY_INVALID");
+  return{status:statusValue,cursor:decodeMerchantProductCursor(input.cursor,actorId,storeId,statusValue),limit,...(query?{query}:{})};
 }
 
 function productVariantCursorScope(actorId:string,storeId:string,productId:string):string{
