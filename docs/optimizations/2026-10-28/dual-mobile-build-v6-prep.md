@@ -28,3 +28,11 @@
 node scripts/eas-dual-mobile-build-20261028-v1.cjs --execute ios
 node scripts/eas-dual-mobile-build-20261028-v1.cjs --execute android
 ```
+
+## 构建结果（2026-10-28）
+| 平台 | EAS 构建 ID | 版本 | 结果 | 产物 |
+| --- | --- | --- | --- | --- |
+| iOS | f10aa10b-4691-43b0-914f-c9d5fe9208ea | buildNumber 26 | FINISHED | https://expo.dev/artifacts/eas/2rkAQqOSabrW9RZ8m0KFsMHuOzcvJV7D_QeMDCyjkiY.ipa |
+| 安卓 | 2074bc88-6159-4af8-a095-bb1849db3f3c | versionCode 18 | FINISHED | https://expo.dev/artifacts/eas/iplfyVdFh7953QIDIiF0wK9KBUAzzTODsU6VsxjDbF4.apk |
+
+每个平台只建了一个云任务，没有重试。输出里的“Failed to upload fingerprint … EAS_CANDIDATE_UPLOAD_TYPE_DENIED”是上传保护按设计拒绝了可选的指纹附件，不影响构建。尚未真机验收，测试清单见 真机测试清单-iOS26-安卓18.md。
