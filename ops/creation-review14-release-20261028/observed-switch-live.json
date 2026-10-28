@@ -1,0 +1,50 @@
+{
+  "evidence": "User supplied preflight and switch systemctl show and progress.log terminal screenshots 2026-10-28; public probes by Claude 2026-10-28",
+  "preflight": {
+    "unit": "ido-creation-review14-switch-preflight-ed0bbd58fd59",
+    "Result": "success",
+    "status": "creation-review14-preflight-passed",
+    "stagedFiles": 101,
+    "filesWritten": 0,
+    "databaseWrites": 0,
+    "servicesChanged": false,
+    "runtimeManifestSha256": "87aa59c2680ae01378c4ebe83d8239ead8477c212d3e866d22712927cc6add1d",
+    "runtimeTemplateSha256": "9aff962376dcd5793b3bafce6dd44d89b76c52b14f0d4e1cfb1ab0f3854b675b"
+  },
+  "switch": {
+    "unit": "ido-creation-review14-switch-ed0bbd58fd59",
+    "Result": "success",
+    "ExecMainStatus": 0,
+    "status": "creation-review14-service-live",
+    "phases": ["close-and-check-idle", "backup-and-restore-rehearsal", "stop-and-select", "start-new"],
+    "controllerCommit": "ed0bbd58fd59e9a536e28fd463dbd3ed47fa425c",
+    "imageSourceCommit": "9e1ce5af718c1de0d8ba5c3738ca79b71762e81a",
+    "image": "sha256:19d4edd406b8e84090b73a4d170d851ff52e42181e24ebe3946c093d8bd8ffe0",
+    "previousImage": "sha256:9c9c10052e8dbb3d2f44a3effa99448947b21ba955c8bd47be17633a8d64e9a8",
+    "agentImage": "sha256:78161170d217f959d7918144e1c190fe2654361a3c93f7d309080ecada944d23",
+    "servedWebManifestSha256": "dac72909c0ba8c0ef02ab10b6d7c67766144ead53dfe7e972d06caf483d6398d",
+    "webChanged": false,
+    "agentChanged": false,
+    "edgeRoutesChanged": false,
+    "orderListBuckets": true,
+    "variantNames": true,
+    "avatarMaterials": true,
+    "retentionTimer": "ido-creation-review14-retention-34bcd68236c945dcaa6c181b1d505867.timer",
+    "schemaChanges": 0,
+    "mobileBuilds": 0,
+    "paymentTested": false
+  },
+  "runtime": {
+    "directory": "/srv/ido-mobile-candidate-v1/creation-review14-20261028-v1",
+    "manifestSha256": "87aa59c2680ae01378c4ebe83d8239ead8477c212d3e866d22712927cc6add1d",
+    "templateSha256": "9aff962376dcd5793b3bafce6dd44d89b76c52b14f0d4e1cfb1ab0f3854b675b"
+  },
+  "publicProbes": {
+    "ready": "200 ready",
+    "modelCard": "401, cache-control private, no-store",
+    "feedAuthorStoreIds": "5/5",
+    "anonymousOrders": "401 (sign-in required)",
+    "search雪线": "one store row"
+  },
+  "notVerified": ["signed-in order filter, counts and variant names (needs a signed-in account or the next install build)", "an album avatar served publicly"]
+}
