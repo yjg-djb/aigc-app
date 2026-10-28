@@ -1,3 +1,4 @@
+import { CatalogImage } from "./CatalogImage";
 import { lazy,Suspense,useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { GALLERY_LIMIT, ProductGalleryField } from "../features/merchant/ProductGalleryField";
 import {
@@ -404,7 +405,7 @@ export function StoreProductManagerPage({ store, onBack, onChanged, layout = "pa
                     <article key={product.id} className="rounded-[20px] bg-white p-3 shadow-sm ring-1 ring-slate-100">
                       <div className="flex gap-3">
                         <div className="h-20 w-20 flex-shrink-0 overflow-hidden rounded-[15px] bg-slate-100">
-                          {product.cover_url ? <img src={product.cover_url} alt={product.name} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center"><ImageIcon size={20} className="text-slate-300" /></div>}
+                          {product.cover_url ? <CatalogImage src={product.cover_url} alt={product.name} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center"><ImageIcon size={20} className="text-slate-300" /></div>}
                         </div>
                         <div className="min-w-0 flex-1">
                           <div className="flex items-start justify-between gap-2">

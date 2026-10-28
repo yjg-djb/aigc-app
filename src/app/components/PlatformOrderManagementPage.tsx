@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { CatalogImage } from "./CatalogImage";
+import { useCallback, useMemo, useState } from "react";
 import { Ban, CheckCircle2, ChevronLeft, Clock3, Loader2, PackageCheck, Search, ShieldCheck, Truck } from "lucide-react";
 import {
   getAdminOrder,
@@ -7,8 +8,10 @@ import {
 } from "../features/orders/api";
 import type {
   AdminOrderAction,
+  AdminOrderQueueItem,
   AdminOrderStatus,
   ApiOrder,
+  OrderQueuePage,
 } from "../features/orders/types";
 import { AfterSalesOperationsPage } from "../features/after-sales/AfterSalesOperationsPage";
 import { useOrderQueue } from "../features/orders/useOrderQueue";
@@ -51,7 +54,12 @@ const PLATFORM_ORDER_FILTERS = [['all','全部'],['pending_payment','待付款']
 /** layout="console" renders an order table with the order detail alongside; the default "panel" is the in-app layout. */
 export function PlatformOrderManagementPage({ onBack, layout = "panel" }: { onBack: () => void; layout?: "panel" | "console" }) {
   const [status, setStatus] = useState<AdminOrderStatus>("all");
-  const queue = useOrderQueue(status, listAdminOrders, getAdminOrder);
+  // The order-number search runs on the server (all orders, not only the loaded page); counts come with each page.
+  const [applied, setApplied] = useState(""), [counts, setCounts] = useState<Record<string, number>>();
+  const listOrders = useCallback(async (value: AdminOrderStatus, options: { cursor?: string | null; limit?: number } = {}): Promise<OrderQueuePage<AdminOrderQueueItem>> => {
+    const page = await listAdminOrders(value, { ...options, q: applied || undefined }); if (page.counts) setCounts(page.counts); return page;
+  }, [applied]);
+  const queue = useOrderQueue(status, listOrders, getAdminOrder);
   const actionIntent = useOrderActionIntent();
   const selected = queue.selected;
   const [query, setQuery] = useState("");
@@ -62,11 +70,7 @@ export function PlatformOrderManagementPage({ onBack, layout = "panel" }: { onBa
   const [notice, setNotice] = useState("");
   const [afterSalesOpen,setAfterSalesOpen]=useState(false);
 
-  const shownOrders = useMemo(() => {
-    const normalized = query.trim().toLowerCase();
-    if (!normalized) return queue.items;
-    return queue.items.filter(order => order.order_no.toLowerCase().includes(normalized));
-  }, [queue.items, query]);
+  const shownOrders = queue.items;
 
   const openOrder = async (id: string) => {
     setNotice("");
@@ -123,7 +127,7 @@ export function PlatformOrderManagementPage({ onBack, layout = "panel" }: { onBa
 
             <section className="rounded-[22px] bg-white p-4 shadow-sm ring-1 ring-slate-100">
               <h3 className="mb-3 text-[14px] font-extrabold text-slate-900">商品明细</h3>
-              <div className="space-y-3">{selected.order_items.map(item => <div key={item.id} className="flex gap-3"><div className="h-14 w-14 flex-shrink-0 overflow-hidden rounded-[13px] bg-slate-100">{item.product_image && <img src={item.product_image} alt={item.product_name} className="h-full w-full object-cover" />}</div><div className="min-w-0 flex-1"><p className="truncate text-[12px] font-extrabold text-slate-900">{item.product_name}</p><p className="mt-1 text-[10px] text-slate-400">{item.sku || "无 SKU"} · ×{item.quantity}</p></div><strong className="text-[12px] text-slate-900">¥{Number(item.line_total).toLocaleString("zh-CN")}</strong></div>)}</div>
+              <div className="space-y-3">{selected.order_items.map(item => <div key={item.id} className="flex gap-3"><div className="h-14 w-14 flex-shrink-0 overflow-hidden rounded-[13px] bg-slate-100">{item.product_image && <CatalogImage src={item.product_image} alt={item.product_name} className="h-full w-full object-cover" />}</div><div className="min-w-0 flex-1"><p className="truncate text-[12px] font-extrabold text-slate-900">{item.product_name}</p><p className="mt-1 text-[10px] text-slate-400">{item.sku || "无 SKU"} · ×{item.quantity}</p></div><strong className="text-[12px] text-slate-900">¥{Number(item.line_total).toLocaleString("zh-CN")}</strong></div>)}</div>
             </section>
 
             {Boolean(selected.order_fulfillments?.length) && (
@@ -158,10 +162,10 @@ export function PlatformOrderManagementPage({ onBack, layout = "panel" }: { onBa
     const list = <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div role="group" aria-label="订单状态筛选" className="flex flex-wrap gap-1 rounded-lg border border-slate-200 bg-white p-1">
-          {PLATFORM_ORDER_FILTERS.map(([value, label]) => <button key={value} type="button" aria-pressed={status === value} onClick={() => setStatus(value)} className={`h-8 rounded-md px-3 text-[13px] ${status === value ? "bg-slate-900 font-semibold text-white" : "text-slate-600 hover:bg-slate-100"}`}>{label}</button>)}
+          {PLATFORM_ORDER_FILTERS.map(([value, label]) => <button key={value} type="button" aria-pressed={status === value} onClick={() => setStatus(value)} className={`h-8 rounded-md px-3 text-[13px] ${status === value ? "bg-slate-900 font-semibold text-white" : "text-slate-600 hover:bg-slate-100"}`}>{label}{counts?.[value] !== undefined && <span className={`ml-1 tabular-nums ${status === value ? "text-slate-300" : "text-slate-400"}`}>{counts[value]}</span>}</button>)}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <label className="flex h-10 w-64 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3"><Search size={16} className="text-slate-400" aria-hidden="true" /><input aria-label="搜索平台订单号" value={query} onChange={event => setQuery(event.target.value)} placeholder="搜索已加载的订单号" className="min-w-0 flex-1 bg-transparent text-[14px] outline-none" /></label>
+          <form role="search" onSubmit={event => { event.preventDefault(); setApplied(query.trim()); }} className="flex h-10 w-64 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3"><Search size={16} className="text-slate-400" aria-hidden="true" /><input aria-label="搜索平台订单号" value={query} maxLength={80} onChange={event => { setQuery(event.target.value); if (!event.target.value) setApplied(""); }} placeholder="输入订单号，回车搜索" className="min-w-0 flex-1 bg-transparent text-[14px] outline-none" /></form>
           <button type="button" className={button} onClick={() => setAfterSalesOpen(true)}><ShieldCheck size={16} aria-hidden="true" />平台售后</button>
         </div>
       </div>
@@ -173,7 +177,7 @@ export function PlatformOrderManagementPage({ onBack, layout = "panel" }: { onBa
             <thead className="bg-slate-50 text-[12px] font-semibold text-slate-500"><tr><th scope="col" className="px-5 py-3">订单号</th><th scope="col" className="px-4 py-3">下单时间</th><th scope="col" className="px-4 py-3">商品 / 履约单</th><th scope="col" className="px-4 py-3 text-right">金额</th><th scope="col" className="px-4 py-3">状态</th><th scope="col" className="px-5 py-3 text-right">操作</th></tr></thead>
             <tbody className="divide-y divide-slate-100">{shownOrders.map(order => <tr key={order.id} aria-selected={selected?.id === order.id} className={selected?.id === order.id ? "bg-slate-50" : "hover:bg-slate-50/60"}>
               <td className="px-5 py-3 font-semibold text-slate-900">{order.order_no}</td><td className="px-4 py-3 text-slate-600">{formatDate(order.created_at)}</td>
-              <td className="px-4 py-3 text-slate-600">{order.item_count} 件 · {order.fulfillment_count} 个店铺</td>
+              <td className="max-w-[260px] px-4 py-3 text-slate-600"><p className="truncate text-slate-900">{order.first_item_name || `${order.item_count} 件商品`}{order.first_item_name && order.item_count > 1 && <span className="text-slate-500"> 等 {order.item_count} 件</span>}</p><p className="truncate text-[12px] text-slate-500">{order.store_names || `${order.fulfillment_count} 个店铺`}</p></td>
               <td className="px-4 py-3 text-right font-semibold tabular-nums text-slate-900">¥{Number(order.total).toLocaleString("zh-CN")}</td>
               <td className="px-4 py-3"><span className={`inline-flex rounded-full px-2.5 py-1 text-[12px] font-semibold ${statusClass(order.status)}`}>{STATUS_LABELS[order.status]}</span></td>
               <td className="px-5 py-3 text-right"><button type="button" onClick={() => void openOrder(order.id)} className="h-8 rounded-md px-3 text-[13px] font-medium text-slate-700 hover:bg-slate-100">{selected?.id === order.id ? "查看中" : "查看 / 处理"}</button></td>
@@ -203,7 +207,7 @@ export function PlatformOrderManagementPage({ onBack, layout = "panel" }: { onBa
             <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
               {PLATFORM_ORDER_FILTERS.map(([value, label]) => <button key={value} onClick={() => setStatus(value)} aria-pressed={status === value} className={`h-11 flex-shrink-0 rounded-full px-4 text-[11px] font-extrabold ${status === value ? "bg-slate-950 text-white" : "bg-white text-slate-500 ring-1 ring-slate-200"}`}>{label}</button>)}
             </div>
-            <div className="flex h-11 items-center gap-2 rounded-[14px] bg-white px-3 ring-1 ring-slate-200"><Search size={14} className="text-slate-400" /><input aria-label="搜索平台订单号" value={query} onChange={event => setQuery(event.target.value)} placeholder="搜索已加载的订单号" className="min-w-0 flex-1 bg-transparent text-[12px] outline-none" /></div>
+            <div className="flex h-11 items-center gap-2 rounded-[14px] bg-white px-3 ring-1 ring-slate-200"><Search size={14} className="text-slate-400" /><input aria-label="搜索平台订单号" value={query} onKeyDown={event => { if (event.key === "Enter") setApplied(query.trim()); }} onChange={event => setQuery(event.target.value)} placeholder="搜索已加载的订单号" className="min-w-0 flex-1 bg-transparent text-[12px] outline-none" /></div>
 
             {queue.loading ? <div role="status" aria-live="polite" className="flex items-center justify-center gap-2 py-20 text-[12px] font-bold text-slate-400"><Loader2 size={17} className="animate-spin" />正在读取订单</div> : queue.error ? (
               <div role="alert" className="rounded-[22px] bg-white p-5 text-center ring-1 ring-rose-100"><p className="text-[12px] font-bold text-rose-700">{queue.error}</p><button onClick={()=>void queue.retry()} className="mt-3 h-11 rounded-[13px] bg-slate-950 px-5 text-[11px] font-extrabold text-white">重试</button></div>

@@ -1,3 +1,4 @@
+import { CatalogImage } from "./CatalogImage";
 import { lazy, Suspense, useState } from "react";
 import { ProductGalleryField } from "../features/merchant/ProductGalleryField";
 import { Archive, ArrowLeft, Boxes, Factory, Image as ImageIcon, Loader2, Package, Pencil, Plus, Search, Upload, X } from "lucide-react";
@@ -89,7 +90,7 @@ export function StoreProductConsoleView({ ctx }: { ctx: StoreProductConsoleConte
             const variants = product.variant_count, stock = product.stock_total;
             return <tr key={product.id} className="align-middle hover:bg-slate-50/60">
               <td className="px-5 py-3"><div className="flex items-center gap-3">
-                <div className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-lg bg-slate-100">{product.cover_url ? <img src={product.cover_url} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center"><ImageIcon size={18} className="text-slate-300" aria-hidden="true" /></div>}</div>
+                <div className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-lg bg-slate-100">{product.cover_url ? <CatalogImage src={product.cover_url} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center"><ImageIcon size={18} className="text-slate-300" aria-hidden="true" /></div>}</div>
                 <div className="min-w-0 max-w-sm"><p className="truncate font-semibold text-slate-900">{product.name}</p><p className="truncate text-[12px] text-slate-500">{product.sku || "无 SKU"}</p>{note && <p className="mt-0.5 line-clamp-2 text-[12px]">{note}</p>}</div></div></td>
               <td className="px-4 py-3 text-slate-600">{product.category}</td>
               <td className="px-4 py-3 text-right font-semibold tabular-nums text-slate-900">¥{Number(product.base_price).toLocaleString("zh-CN")}</td>

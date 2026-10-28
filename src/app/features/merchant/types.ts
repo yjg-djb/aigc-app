@@ -57,6 +57,8 @@ export type StoreGovernanceQueueItem = {
   qualification_expires_at:string|null;
   qualification_state:StoreQualificationState;
   updated_at:string;
+  // Products the store currently has on sale.
+  active_products?:number;
 };
 
 export type StoreGovernancePage<T>={items:T[];has_more:boolean;next_cursor:string|null};

@@ -109,6 +109,8 @@ export type ApiOrderSummary = {
 export type AdminOrderQueueItem = Pick<ApiOrder, "id" | "order_no" | "status" | "payment_status" | "total" | "currency" | "created_at" | "updated_at"> & {
   item_count: number;
   fulfillment_count: number;
+  first_item_name?: string | null;
+  store_names?: string | null;
 };
 
 export type MerchantFulfillmentQueueItem = Pick<ApiOrderFulfillment, "id" | "order_id" | "status" | "subtotal" | "created_at" | "updated_at"> & {
@@ -122,6 +124,8 @@ export type OrderQueuePage<T> = {
   items: T[];
   next_cursor: string | null;
   has_more: boolean;
+  // Every order per status, when the server reports it.
+  counts?: Record<string, number>;
 };
 
 export type CreateOrderCommand = {

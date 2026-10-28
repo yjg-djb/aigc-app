@@ -62,9 +62,10 @@ export async function getOrder(orderId: string): Promise<ApiOrder> {
   return orderDetail(await apiRequest<unknown>(`/api/orders/${encodeURIComponent(id)}`));
 }
 
-export async function listAdminOrders(status: AdminOrderStatus = "all", options: { cursor?: string | null; limit?: number } = {}): Promise<OrderQueuePage<AdminOrderQueueItem>> {
+export async function listAdminOrders(status: AdminOrderStatus = "all", options: { cursor?: string | null; limit?: number; q?: string } = {}): Promise<OrderQueuePage<AdminOrderQueueItem>> {
   const query = new URLSearchParams({ status, limit:String(options.limit ?? 20) });
   if (options.cursor) query.set("cursor", options.cursor);
+  if (options.q) query.set("q", options.q);
   return apiRequest<OrderQueuePage<AdminOrderQueueItem>>(`/api/admin/orders?${query.toString()}`);
 }
 

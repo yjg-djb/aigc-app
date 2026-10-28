@@ -25,10 +25,14 @@ describe("management metric truthfulness", () => {
     expect(screen.getByText("¥268.50")).toBeTruthy(); expect(screen.getByText("3")).toBeTruthy();
     expect(screen.getByText("商品总数").closest("a")).toBeNull(); expect(screen.getByText(/资质有效至/)).toBeTruthy();
   });
-  it("keeps the platform snapshot definition", async () => {
-    request.mockResolvedValue({ checked_at: "2026-09-13T05:00:00Z", queues: { stores: 4 } });
-    render(<ManagementOverview scope="platform" />);
-    expect(await screen.findByText("待处理店铺")).toBeTruthy(); expect(screen.getByText(/非今日新增或营收/)).toBeTruthy();
+  it("shows the platform's day and turns each queue into a link to the page that handles it", async () => {
+    request.mockResolvedValue({ checked_at: "2026-10-28T05:00:00Z", queues: { stores: 4, products: 0, publications: 1, orders: 7 }, today: { orders: 3, sales: 1398, new_users: 2, ai_generations: 14, ai_failures: 2 } });
+    render(<MemoryRouter><ManagementOverview scope="platform" base="/manage/platform" /></MemoryRouter>);
+    expect((await screen.findByText("待审店铺")).closest("a")?.getAttribute("href")).toBe("/manage/platform/stores");
+    expect(screen.getByText("待审作品").closest("a")?.getAttribute("href")).toBe("/manage/platform/publications");
+    expect(screen.getByText("¥1,398")).toBeTruthy(); expect(screen.getByText("失败 2")).toBeTruthy();
+    expect(screen.getByText(/未完结订单/).closest("a")?.getAttribute("href")).toBe("/manage/platform/orders");
+    expect(screen.queryByText(/pending/)).toBeNull();
   });
   it("reports failures instead of rendering zero as successful data", async () => {
     request.mockRejectedValue(new Error("权限已撤销"));

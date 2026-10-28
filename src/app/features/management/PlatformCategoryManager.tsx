@@ -89,7 +89,7 @@ export function PlatformCategoryManager({ canManage }: { canManage: boolean }) {
         : <div className="overflow-x-auto"><table className="w-full min-w-[720px] text-left text-[14px]">
           <thead className="bg-slate-50 text-[12px] font-semibold text-slate-500"><tr><th scope="col" className="px-5 py-3">分类</th><th scope="col" className="px-4 py-3">状态</th><th scope="col" className="px-4 py-3">挂商品</th><th scope="col" className="px-4 py-3 text-right">在售 / 全部商品</th><th scope="col" className="px-4 py-3 text-right">排序</th><th scope="col" className="px-5 py-3 text-right">操作</th></tr></thead>
           <tbody className="divide-y divide-slate-100">{items.map(item => <tr key={item.id} aria-selected={item.id === selectedId} className={item.id === selectedId ? "bg-slate-50" : "hover:bg-slate-50/60"}>
-            <td className="px-5 py-3"><p className="font-semibold text-slate-900">{item.name}</p><p className="text-[12px] text-slate-500">{item.slug}</p></td>
+            <td className="px-5 py-3"><p className="font-semibold text-slate-900" title={`内部编码：${item.slug}`}>{item.name}</p><p className="max-w-[320px] truncate text-[11px] text-slate-400">{item.slug}</p></td>
             <td className="px-4 py-3"><span className={`inline-flex rounded-full px-2.5 py-1 text-[12px] font-semibold ${item.status === "active" ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>{item.status === "active" ? "启用" : "已停用"}</span></td>
             <td className="px-4 py-3 text-slate-600">{item.allows_products ? "允许" : "不允许"}</td>
             <td className="px-4 py-3 text-right tabular-nums text-slate-700">{item.live_product_count} / {item.product_count}</td>

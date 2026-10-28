@@ -29,6 +29,8 @@ const groups: Record<"store" | "platform", readonly Group[]> = {
     { title: "系统", ids: ["store-accounts", "platform-accounts", "governance"] },
   ],
 };
+// Rarely used system pages sit in the footer beside sign-out, so the daily entries fit one screen (V8).
+const FOOTER_GROUP = "系统";
 
 /** Desktop operations console frame: grouped sidebar, page title bar and a width-bounded content area. */
 export function ManagementConsoleFrame({ scope, heading, entries, section, base, note, onSignOut, children, badges, alert }: {
@@ -45,14 +47,15 @@ export function ManagementConsoleFrame({ scope, heading, entries, section, base,
   const grouped = [...groups[scope], { title: "其他", ids: entries.map(([id]) => id).filter(id => !known.has(id)) }]
     .map(group => ({ title: group.title, items: group.ids.map(id => entries.find(([entry]) => entry === id)).filter((entry): entry is Entry => Boolean(entry)) }))
     .filter(group => group.items.length > 0);
+  const footerItems = grouped.find(group => group.title === FOOTER_GROUP)?.items ?? [], mainGroups = grouped.filter(group => group.title !== FOOTER_GROUP);
   const area = scope === "store" ? "店铺端" : "平台端";
-  const navigation = <nav id={`management-nav-${scope}`} aria-label={scope === "store" ? "店铺管理导航" : "平台管理导航"} className="space-y-5 px-3 py-4">
-    {grouped.map(group => <div key={group.title}>
+  const navigation = <nav id={`management-nav-${scope}`} aria-label={scope === "store" ? "店铺管理导航" : "平台管理导航"} className="space-y-3 px-3 py-3">
+    {mainGroups.map(group => <div key={group.title}>
       <p className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">{group.title}</p>
       <ul className="space-y-0.5">{group.items.map(([id, label]) => {
         const Icon = icons[id] || FileSearch, active = id === section;
         return <li key={id}><Link to={`${base}/${id}`} onClick={() => setMenuOpen(false)} aria-current={active ? "page" : undefined}
-          className={`flex min-h-10 items-center gap-3 rounded-lg px-3 text-[14px] transition-colors ${active ? "bg-slate-900 font-semibold text-white" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"}`}>
+          className={`flex min-h-9 items-center gap-3 rounded-lg px-3 text-[14px] transition-colors ${active ? "bg-slate-900 font-semibold text-white" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"}`}>
           <Icon size={17} aria-hidden="true" className={active ? "text-white" : "text-slate-400"} /><span className="truncate">{label}</span>{badges?.[id] && <span aria-label={`${badges[id]} 个待处理`} className="ml-auto rounded-full bg-rose-500 px-1.5 py-0.5 text-[11px] font-semibold leading-none text-white">{badges[id]}</span>}</Link></li>;
       })}</ul>
     </div>)}
@@ -70,6 +73,8 @@ export function ManagementConsoleFrame({ scope, heading, entries, section, base,
       </div>
       <div className={`${menuOpen ? "block" : "hidden"} border-t border-slate-100 md:block md:min-h-0 md:flex-1 md:overflow-y-auto`}>{navigation}</div>
       <div className={`${menuOpen ? "block" : "hidden"} border-t border-slate-100 px-5 py-4 md:block`}>
+        {footerItems.length > 0 && <div className="mb-3 flex flex-wrap gap-x-3 gap-y-1">{footerItems.map(([id, label]) => <Link key={id} to={`${base}/${id}`} onClick={() => setMenuOpen(false)} aria-current={id === section ? "page" : undefined}
+          className={`text-[12px] ${id === section ? "font-semibold text-slate-900" : "text-slate-500 hover:text-slate-900"}`}>{label}</Link>)}</div>}
         <p className="text-[12px] leading-5 text-slate-500">{note}</p>
         <button type="button" onClick={onSignOut} className="mt-3 flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-slate-200 text-[13px] font-semibold text-slate-700 hover:bg-slate-50"><LogOut size={15} aria-hidden="true" />退出登录</button>
       </div>

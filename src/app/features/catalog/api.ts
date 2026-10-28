@@ -82,8 +82,8 @@ export async function getProductCommerceDetail(
   return{value:result.data,auth:"none",scope:"public-product-detail",requestId};
 }
 
-export async function listProductReviews(options:{status?:ProductReviewStatus;cursor?:string;limit?:number}={}):Promise<ProductReviewQueuePage>{
-  const parameters=new URLSearchParams();parameters.set("status",options.status||"pending_review");parameters.set("limit",String(options.limit??20));if(options.cursor)parameters.set("cursor",options.cursor);
+export async function listProductReviews(options:{status?:ProductReviewStatus;cursor?:string;limit?:number;q?:string;storeId?:string}={}):Promise<ProductReviewQueuePage>{
+  const parameters=new URLSearchParams();parameters.set("status",options.status||"pending_review");parameters.set("limit",String(options.limit??20));if(options.cursor)parameters.set("cursor",options.cursor);if(options.q)parameters.set("q",options.q);if(options.storeId)parameters.set("store_id",options.storeId);
   return apiRequest<ProductReviewQueuePage>(`/api/admin/product-reviews?${parameters.toString()}`);
 }
 
