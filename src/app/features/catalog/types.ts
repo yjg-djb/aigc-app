@@ -1,7 +1,8 @@
 export type ProductStatus = "draft" | "pending_review" | "active" | "rejected" | "archived" | "suspended";
 export type ProductReviewStatus = Extract<ProductStatus, "pending_review" | "active" | "rejected" | "suspended">;
 export type MerchantProductListStatus = ProductStatus | "all";
-export type MerchantProductPage = { items:MarketApiProduct[];next_cursor:string|null;has_more:boolean };
+// counts: every product of the store per status (independent of the page and the search), when the server reports them.
+export type MerchantProductPage = { items:MarketApiProduct[];next_cursor:string|null;has_more:boolean;counts?:Partial<Record<MerchantProductListStatus,number>> };
 export type MerchantPolicyOptionCollection = "all" | "brands" | "licenses";
 export type MerchantBrandOption = {
   id:string;resource_type:"brand";version:number;name:string;logo_url:string|null;owner_entity_name:string;relationship:"owned";
@@ -116,6 +117,8 @@ export type MarketApiProduct = {
   } | null;
   product_variants?: ProductVariant[];
   variant_count?: number;
+  // Sum of variant stock; null when the product has no variant.
+  stock_total?: number | null;
   has_variants?: boolean;
   stores?: {
     id?: string;

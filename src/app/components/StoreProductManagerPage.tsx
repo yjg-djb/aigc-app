@@ -19,7 +19,7 @@ import {
   updateMerchantProduct,
   uploadProductImage,
 } from "../features/catalog/api";
-import type { MarketApiProduct, MerchantProductListStatus } from "../features/catalog/types";
+import type { MarketApiProduct, MerchantProductListStatus, MerchantProductPage } from "../features/catalog/types";
 import { merchantPolicySelectionIssue,type MerchantProductPolicySelection } from "../features/catalog/merchantProductPolicy";
 import { useMerchantPolicyOptions } from "../features/catalog/useMerchantPolicyOptions";
 import { useMutationIntent } from "../features/catalog/useMutationIntent";
@@ -145,6 +145,8 @@ export function StoreProductManagerPage({ store, onBack, onChanged, layout = "pa
   const [mode, setMode] = useState<ProductMode>("list");
   const [products, setProducts] = useState<MarketApiProduct[]>([]);
   const [filter, setFilter] = useState<MerchantProductListStatus>("all");
+  // Name/SKU search applied to the list; counts are the store-wide totals per status tab.
+  const [query, setQuery] = useState(""), [counts, setCounts] = useState<MerchantProductPage["counts"]>();
   const [editing, setEditing] = useState<MarketApiProduct | null>(null);
   const [form, setForm] = useState<ProductForm>(EMPTY_FORM);
   const [commerceRules, setCommerceRules] = useState<CommerceRuleForm>(NEW_COMMERCE_RULE_FORM);
@@ -165,13 +167,14 @@ export function StoreProductManagerPage({ store, onBack, onChanged, layout = "pa
   const policyOptions=useMerchantPolicyOptions(store.id,mode==="form");
   const productIntent=useMutationIntent();
 
-  const loadOwnProducts = useCallback(async ({status,cursor=null,append=false}:{status:MerchantProductListStatus;cursor?:string|null;append?:boolean}) => {
+  const loadOwnProducts = useCallback(async ({status,query="",cursor=null,append=false}:{status:MerchantProductListStatus;query?:string;cursor?:string|null;append?:boolean}) => {
     const revision=++productRequestRevision.current;
     productReadFailure.current="";
     if(append)setLoadingMore(true);else setLoading(true);
     if(append)setContinuationError("");else{setListError("");setContinuationError("");}
     try {
-      const page=await listMerchantProducts({status,cursor:cursor||undefined,limit:20});if(revision!==productRequestRevision.current)return false;
+      const page=await listMerchantProducts({status,query:query||undefined,cursor:cursor||undefined,limit:20});if(revision!==productRequestRevision.current)return false;
+      if(page.counts)setCounts(page.counts);
       setProducts(current=>append?[...new Map([...current,...page.items].map(item=>[item.id,item])).values()]:page.items);
       setNextCursor(page.next_cursor);setHasMore(page.has_more);return true;
     } catch (error) {
@@ -183,8 +186,8 @@ export function StoreProductManagerPage({ store, onBack, onChanged, layout = "pa
     }
   }, []);
 
-  useEffect(() => { let active=true;queueMicrotask(()=>{if(active)void loadOwnProducts({status:filter});});return()=>{active=false;productRequestRevision.current+=1;}; }, [filter,loadOwnProducts]);
-  const loadMoreProducts=useCallback(()=>{if(nextCursor&&!loadingMore)void loadOwnProducts({status:filter,cursor:nextCursor,append:true});},[filter,loadOwnProducts,loadingMore,nextCursor]);
+  useEffect(() => { let active=true;queueMicrotask(()=>{if(active)void loadOwnProducts({status:filter,query});});return()=>{active=false;productRequestRevision.current+=1;}; }, [filter,query,loadOwnProducts]);
+  const loadMoreProducts=useCallback(()=>{if(nextCursor&&!loadingMore)void loadOwnProducts({status:filter,query,cursor:nextCursor,append:true});},[filter,query,loadOwnProducts,loadingMore,nextCursor]);
   const policySelection=useMemo<MerchantProductPolicySelection>(()=>({mode:form.policyMode,brandId:form.brandId,licenseId:form.licenseId,categoryId:form.categoryId}),[form.brandId,form.categoryId,form.licenseId,form.policyMode]);
   const policyIssue=useMemo(()=>merchantPolicySelectionIssue(policySelection,policyOptions),[policyOptions,policySelection]);
   const publishIssues = useMemo(() => [...productFormPublishIssues(form,categoryAuthorityReady),...(policyIssue?[`授权：${policyIssue}`]:[])], [categoryAuthorityReady,form,policyIssue]);
@@ -333,11 +336,11 @@ export function StoreProductManagerPage({ store, onBack, onChanged, layout = "pa
   const setCoverFromGallery = (url: string) => setForm(current => ({ ...current, coverUrl: url,
     gallery: current.gallery.map(item => item === url ? current.coverUrl : item).filter(Boolean) }));
 
-  const refreshAfterImport=useCallback(async()=>{if(!await loadOwnProducts({status:filter}))return false;try{await onChanged();return true;}catch{return false;}},[filter,loadOwnProducts,onChanged]);
+  const refreshAfterImport=useCallback(async()=>{if(!await loadOwnProducts({status:filter,query}))return false;try{await onChanged();return true;}catch{return false;}},[filter,query,loadOwnProducts,onChanged]);
 
   if (layout === "console") return <Suspense fallback={<p role="status" className="p-5 text-sm text-slate-500">正在加载商品管理…</p>}><StoreProductConsoleView ctx={{
-    store, mode, setMode, onChanged, products, filter, setFilter, loading, loadingMore, listError, continuationError, hasMore, nextCursor,
-    loadMoreProducts, retryProducts: () => void loadOwnProducts({ status: filter }),
+    store, mode, setMode, onChanged, products, filter, setFilter, query, setQuery, counts, loading, loadingMore, listError, continuationError, hasMore, nextCursor,
+    loadMoreProducts, retryProducts: () => void loadOwnProducts({ status: filter, query }),
     retryManufacturingProducts: () => void loadOwnProducts({ status: "all", cursor: nextCursor, append: Boolean(nextCursor) }), refreshAfterImport,
     startNew, startEdit, startVariants, changeStatus, busy, uploading, notice, setNotice, editing, form, updateForm,
     setCategory: selection => setForm(current => ({ ...current, category: selection.categoryName, categoryId: selection.categoryId })),

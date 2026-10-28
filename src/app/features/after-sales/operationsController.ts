@@ -9,8 +9,10 @@ interface State {
   readonly loading: boolean; readonly pageBusy: boolean; readonly error: string; readonly pageError: string;
   readonly selected: AfterSaleRequest | null; readonly action: OperationAction | null; readonly detailBusy: boolean; readonly detailError: string;
   readonly busy: boolean; readonly intent: Intent | null; readonly notice: string; readonly revision: number;
+  // The reason category the queue is narrowed to; null shows every reason.
+  readonly reasonCode: string | null;
 }
-const initial: State = { items: [], nextCursor: null, cursor: null, history: [], loading: false, pageBusy: false, error: "", pageError: "", selected: null, action: null, detailBusy: false, detailError: "", busy: false, intent: null, notice: "", revision: 0 };
+const initial: State = { items: [], nextCursor: null, cursor: null, history: [], loading: false, pageBusy: false, error: "", pageError: "", selected: null, action: null, detailBusy: false, detailError: "", busy: false, intent: null, notice: "", revision: 0, reasonCode: null };
 function errorMessage(error: unknown) { return error instanceof TypeError ? "网络连接失败，请检查连接后重试。" : error instanceof Error ? error.message : "售后操作失败，请重新读取。"; }
 function sameTarget(a: AfterSaleRequest, b: AfterSaleRequest) { return a.id === b.id && a.order_id === b.order_id && a.fulfillment_id === b.fulfillment_id && a.request_type === b.request_type && a.request_no === b.request_no && a.reason === b.reason && a.created_at === b.created_at && a.requested_amount === b.requested_amount; }
 /** Page-local queue and immutable pending intent. No automatic writes or persisted credentials. */
@@ -26,7 +28,7 @@ export function createOperationsController(api: OperationsClient, isCurrent: () 
     const owner = ++pageOwner, cursor = direction === "refresh" ? null : direction === "next" ? state.nextCursor : state.history.at(-1) ?? null;
     const history = direction === "refresh" ? [] : direction === "next" ? [...state.history, state.cursor] : state.history.slice(0, -1);
     patch({ loading: direction === "refresh", pageBusy: direction !== "refresh", error: "", pageError: "" });
-    try { const result = await api.list(cursor); if (isCurrent() && owner === pageOwner) patch({ items: result.items.map(keepVerified), nextCursor: result.next_cursor, cursor, history }); }
+    try { const result = await api.list(cursor, state.reasonCode); if (isCurrent() && owner === pageOwner) patch({ items: result.items.map(keepVerified), nextCursor: result.next_cursor, cursor, history }); }
     catch (error) { if (owner === pageOwner) patch(direction === "refresh" ? { error: errorMessage(error) } : { pageError: errorMessage(error) }); }
     finally { if (owner === pageOwner) patch({ loading: false, pageBusy: false }); }
   }
@@ -64,6 +66,8 @@ export function createOperationsController(api: OperationsClient, isCurrent: () 
     getSnapshot: () => state,
     subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
     refresh: () => page("refresh"), next: () => page("next"), previous: () => page("previous"), review,
+    /** Narrows the queue to one reason category and reads its first page. */
+    filterReason(reasonCode: string | null) { if (!isCurrent() || locked() || state.loading || state.pageBusy || reasonCode === state.reasonCode) return Promise.resolve(); patch({ reasonCode, selected: null, action: null, detailError: "", notice: "" }); return page("refresh"); },
     close() { if (!isCurrent() || locked()) return; detailOwner++; patch({ selected: null, action: null, detailBusy: false, detailError: "", notice: "" }); },
     async submit(input: OperationInput) {
       if (!isCurrent() || locked() || !state.selected || !state.action || state.detailBusy || state.loading || state.pageBusy) return;

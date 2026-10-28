@@ -79,7 +79,7 @@ export function MerchantOrderConsoleView({ ctx }: { ctx: MerchantOrderConsoleCon
             <h3 className="mb-3 text-[15px] font-semibold text-slate-900">本店商品</h3>
             <ul className="divide-y divide-slate-100">{selected.order_items?.map(item => <li key={item.id} className="flex gap-3 py-3 first:pt-0 last:pb-0">
               <div className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-lg bg-slate-100">{item.product_image && <img src={item.product_image} alt="" className="h-full w-full object-cover" />}</div>
-              <div className="min-w-0 flex-1"><p className="truncate text-[14px] font-medium text-slate-900">{item.product_name}</p><p className="mt-0.5 text-[12px] text-slate-500">{item.sku || "无 SKU"} · ×{item.quantity}</p>
+              <div className="min-w-0 flex-1"><p className="truncate text-[14px] font-medium text-slate-900">{item.product_name}</p><p className="mt-0.5 text-[12px] text-slate-500">{[item.variant_name, item.sku || (item.variant_name ? "" : "无 SKU")].filter(Boolean).join(" · ")} · ×{item.quantity}</p>
                 {Boolean(item.customization?.designer_purchase) && <MerchantDesignDownload itemId={item.id} productName={item.product_name} eligible={selected.orders?.payment_status === "paid" && ["paid", "processing", "shipped", "completed"].includes(selected.status) && selected.store_id === ctx.store.id && item.store_id === ctx.store.id && item.fulfillment_id === selected.id} />}</div>
               <strong className="text-[14px] tabular-nums text-slate-900">{money(item.line_total)}</strong></li>)}</ul>
           </section>

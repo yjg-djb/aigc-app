@@ -1,7 +1,7 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
 import { ProductGalleryField } from "../features/merchant/ProductGalleryField";
-import { Archive, ArrowLeft, Boxes, Factory, Image as ImageIcon, Loader2, Package, Pencil, Plus, Upload } from "lucide-react";
-import type { MarketApiProduct, MerchantProductListStatus } from "../features/catalog/types";
+import { Archive, ArrowLeft, Boxes, Factory, Image as ImageIcon, Loader2, Package, Pencil, Plus, Search, Upload, X } from "lucide-react";
+import type { MarketApiProduct, MerchantProductListStatus, MerchantProductPage } from "../features/catalog/types";
 import type { MerchantProductPolicySelection } from "../features/catalog/merchantProductPolicy";
 import type { CommerceRuleForm } from "../features/catalog/merchantCommerceRules";
 import type { useMerchantPolicyOptions } from "../features/catalog/useMerchantPolicyOptions";
@@ -19,6 +19,7 @@ const MerchantProductImportPanel = lazy(() => import("../features/catalog/Mercha
 export interface StoreProductConsoleContext {
   store: MerchantStore; mode: ProductMode; setMode: (mode: ProductMode) => void; onChanged: () => Promise<void>;
   products: MarketApiProduct[]; filter: MerchantProductListStatus; setFilter: (filter: MerchantProductListStatus) => void;
+  query: string; setQuery: (query: string) => void; counts: MerchantProductPage["counts"];
   loading: boolean; loadingMore: boolean; listError: string; continuationError: string; hasMore: boolean; nextCursor: string | null;
   loadMoreProducts: () => void; retryProducts: () => void; retryManufacturingProducts: () => void; refreshAfterImport: () => Promise<boolean>;
   startNew: () => void; startEdit: (product: MarketApiProduct) => void; startVariants: (product: MarketApiProduct) => void;
@@ -42,6 +43,16 @@ function Field({ label, hint, children, wide }: { label: string; hint?: string; 
   return <label className={`flex flex-col gap-1.5 ${wide ? "sm:col-span-2" : ""}`}><span className="text-[13px] font-medium text-slate-700">{label}</span>{children}{hint && <span className="text-[12px] text-slate-500">{hint}</span>}</label>;
 }
 
+/** Name/SKU search; the list reloads when the search is submitted or cleared. */
+function ProductSearch({ query, onSearch }: { query: string; onSearch: (query: string) => void }) {
+  const [text, setText] = useState(query);
+  return <form role="search" onSubmit={event => { event.preventDefault(); onSearch(text.trim()); }} className="relative w-full max-w-xs">
+    <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+    <input value={text} onChange={event => setText(event.target.value)} maxLength={80} aria-label="搜索商品名称或 SKU" placeholder="搜索商品名称或 SKU" className="h-10 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-9 text-[14px] outline-none focus:border-slate-400 focus:ring-2 focus:ring-slate-100" />
+    {(text || query) && <button type="button" aria-label="清除搜索" onClick={() => { setText(""); onSearch(""); }} className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"><X size={14} aria-hidden="true" /></button>}
+  </form>;
+}
+
 /** Desktop management-console view of the store product manager; all state and mutations come from StoreProductManagerPage. */
 export function StoreProductConsoleView({ ctx }: { ctx: StoreProductConsoleContext }) {
   const { mode, setMode, form, editing } = ctx;
@@ -50,36 +61,40 @@ export function StoreProductConsoleView({ ctx }: { ctx: StoreProductConsoleConte
 
   if (mode === "list") return <div className="space-y-4">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <div role="group" aria-label="商品状态筛选" className="flex flex-wrap gap-1 rounded-lg border border-slate-200 bg-white p-1">
-        {PRODUCT_FILTERS.map(([value, label]) => <button key={value} type="button" aria-pressed={ctx.filter === value} onClick={() => ctx.setFilter(value)}
-          className={`h-8 rounded-md px-3 text-[13px] ${ctx.filter === value ? "bg-slate-900 font-semibold text-white" : "text-slate-600 hover:bg-slate-100"}`}>{label}</button>)}
-      </div>
+      <ProductSearch query={ctx.query} onSearch={ctx.setQuery} />
       <div className="flex flex-wrap gap-2">
         <button type="button" className={secondary} onClick={() => { setMode("import"); ctx.setNotice(""); }}><Upload size={16} aria-hidden="true" />批量导入</button>
-        <button type="button" className={secondary} onClick={() => { ctx.setFilter("all"); setMode("manufacturing"); ctx.setNotice(""); }}><Factory size={16} aria-hidden="true" />制造配置</button>
+        <button type="button" className={secondary} onClick={() => { ctx.setFilter("all"); ctx.setQuery(""); setMode("manufacturing"); ctx.setNotice(""); }}><Factory size={16} aria-hidden="true" />制造配置</button>
         <button type="button" className={secondary} onClick={() => { setMode("inventory"); ctx.setNotice(""); }}><Boxes size={16} aria-hidden="true" />库存中心</button>
         <button type="button" className={primary} onClick={ctx.startNew}><Plus size={16} aria-hidden="true" />新增商品</button>
       </div>
+    </div>
+    <div role="group" aria-label="商品状态筛选" className="flex w-fit flex-wrap gap-1 rounded-lg border border-slate-200 bg-white p-1">
+      {PRODUCT_FILTERS.map(([value, label]) => { const count = ctx.counts?.[value]; return <button key={value} type="button" aria-pressed={ctx.filter === value} onClick={() => ctx.setFilter(value)}
+        className={`h-8 rounded-md px-3 text-[13px] ${ctx.filter === value ? "bg-slate-900 font-semibold text-white" : "text-slate-600 hover:bg-slate-100"}`}>{label}{count !== undefined && <span className={`ml-1 tabular-nums ${ctx.filter === value ? "text-slate-300" : "text-slate-400"}`}>{count}</span>}</button>; })}
     </div>
     <p className="text-[13px] text-slate-500">商品提交后由平台审核，审核通过才会在 APP 市场展示。列表只包含当前店铺的商品。</p>
     <section aria-label="店铺商品列表" aria-busy={ctx.loading || ctx.loadingMore} className="overflow-hidden rounded-xl border border-slate-200 bg-white">
       {ctx.loading ? <div role="status" aria-live="polite" className="flex items-center justify-center gap-2 py-16 text-[14px] text-slate-500"><Loader2 size={18} className="animate-spin" aria-hidden="true" />正在读取店铺商品</div>
         : ctx.listError ? <div role="alert" className="px-6 py-12 text-center"><p className="text-[14px] text-rose-700">{ctx.listError}</p><button type="button" className={`${primary} mt-4`} onClick={ctx.retryProducts}>重试读取商品</button></div>
-        : ctx.products.length === 0 ? <div className="px-6 py-16 text-center"><Package size={32} className="mx-auto mb-3 text-slate-300" aria-hidden="true" /><p className="text-[15px] font-semibold text-slate-700">当前筛选下还没有商品</p><p className="mt-1 text-[13px] text-slate-500">点击右上角“新增商品”创建第一件商品。</p></div>
+        : ctx.products.length === 0 ? <div className="px-6 py-16 text-center"><Package size={32} className="mx-auto mb-3 text-slate-300" aria-hidden="true" /><p className="text-[15px] font-semibold text-slate-700">{ctx.query ? `没有找到“${ctx.query}”` : "当前筛选下还没有商品"}</p><p className="mt-1 text-[13px] text-slate-500">{ctx.query ? "换个名称或 SKU 再试，或清除搜索。" : "点击右上角“新增商品”创建第一件商品。"}</p></div>
         : <div className="overflow-x-auto"><table className="w-full min-w-[880px] text-left text-[14px]">
           <thead className="bg-slate-50 text-[12px] font-semibold uppercase tracking-wide text-slate-500"><tr>
             <th scope="col" className="px-5 py-3">商品</th><th scope="col" className="px-4 py-3">分类</th><th scope="col" className="px-4 py-3 text-right">价格</th>
-            <th scope="col" className="px-4 py-3">状态</th><th scope="col" className="px-4 py-3">待完善 / 审核意见</th><th scope="col" className="px-5 py-3 text-right">操作</th></tr></thead>
+            <th scope="col" className="px-4 py-3 text-right">库存</th><th scope="col" className="px-4 py-3">状态</th><th scope="col" className="px-5 py-3 text-right">操作</th></tr></thead>
           <tbody className="divide-y divide-slate-100">{ctx.products.map(product => {
             const state = productStateMeta(product), issues = productPublishIssues(product), pendingChange = hasPendingChange(product), changeRejected = rejectedChangeReason(product);
+            // Only a note that says something is shown, under the product name.
+            const note = product.status === "rejected" && product.review_reason ? <span className="text-rose-700">驳回：{product.review_reason}</span> : pendingChange ? <span className="text-indigo-700">修改审核中，原版本继续在售</span> : changeRejected ? <span className="text-rose-700">修改未通过：{changeRejected}</span> : product.status !== "active" && issues.length ? <span className="text-amber-700">待完善：{issues.join("、")}</span> : null;
+            const variants = product.variant_count, stock = product.stock_total;
             return <tr key={product.id} className="align-middle hover:bg-slate-50/60">
               <td className="px-5 py-3"><div className="flex items-center gap-3">
                 <div className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-lg bg-slate-100">{product.cover_url ? <img src={product.cover_url} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center"><ImageIcon size={18} className="text-slate-300" aria-hidden="true" /></div>}</div>
-                <div className="min-w-0"><p className="truncate font-semibold text-slate-900">{product.name}</p><p className="truncate text-[12px] text-slate-500">{product.sku || "无 SKU"}</p></div></div></td>
+                <div className="min-w-0 max-w-[360px]"><p className="truncate font-semibold text-slate-900">{product.name}</p><p className="truncate text-[12px] text-slate-500">{product.sku || "无 SKU"}</p>{note && <p className="mt-0.5 line-clamp-2 text-[12px]">{note}</p>}</div></div></td>
               <td className="px-4 py-3 text-slate-600">{product.category}</td>
               <td className="px-4 py-3 text-right font-semibold tabular-nums text-slate-900">¥{Number(product.base_price).toLocaleString("zh-CN")}</td>
+              <td className="px-4 py-3 text-right tabular-nums">{variants === undefined ? <span className="text-slate-400">—</span> : variants === 0 ? <span className="text-[13px] text-amber-700">未设置规格</span> : <><p className={`font-semibold ${stock === 0 ? "text-rose-700" : "text-slate-900"}`}>{stock ?? 0}</p><p className="text-[12px] text-slate-500">{variants} 个规格</p></>}</td>
               <td className="px-4 py-3"><span className={`inline-flex rounded-full px-2.5 py-1 text-[12px] font-semibold ${state.className}`}>{state.label}</span></td>
-              <td className="max-w-[260px] px-4 py-3 text-[13px]">{product.status === "rejected" && product.review_reason ? <span className="text-rose-700">驳回：{product.review_reason}</span> : pendingChange ? <span className="text-indigo-700">修改审核中，原版本继续在售</span> : changeRejected ? <span className="text-rose-700">修改未通过：{changeRejected}</span> : product.status !== "active" && issues.length ? <span className="text-amber-700">待完善：{issues.join("、")}</span> : <span className="text-slate-400">—</span>}</td>
               <td className="px-5 py-3"><div className="flex justify-end gap-1.5">
                 <button type="button" disabled={product.status === "suspended" || pendingChange} title={pendingChange ? "修改审核中，撤回后可重新编辑" : undefined} onClick={() => ctx.startEdit(product)} className="inline-flex h-8 items-center gap-1 rounded-md px-2.5 text-[13px] text-slate-700 hover:bg-slate-100 disabled:opacity-35"><Pencil size={14} aria-hidden="true" />编辑</button>
                 <button type="button" onClick={() => ctx.startVariants(product)} className="inline-flex h-8 items-center gap-1 rounded-md px-2.5 text-[13px] text-slate-700 hover:bg-slate-100"><Boxes size={14} aria-hidden="true" />规格</button>

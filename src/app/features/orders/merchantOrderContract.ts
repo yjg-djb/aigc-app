@@ -28,7 +28,7 @@ export function decodeMerchantDetail(value: unknown, storeId: string, id: string
     const item = merchantRecord(value);
     if (uuid(item.store_id) !== storeId || uuid(item.fulfillment_id) !== id || !Number.isSafeInteger(item.quantity) || Number(item.quantity) < 1) throw invalid();
     return { id: uuid(item.id), store_id: storeId, fulfillment_id: id, product_id: item.product_id == null ? null : uuid(item.product_id), variant_id: item.variant_id == null ? null : uuid(item.variant_id),
-      product_name: text(item.product_name), product_image: text(item.product_image, true) || null, sku: text(item.sku, true) || null, unit_price: amount(item.unit_price), quantity: Number(item.quantity), line_total: amount(item.line_total), customization: { ...merchantRecord(item.customization) } };
+      product_name: text(item.product_name), product_image: text(item.product_image, true) || null, sku: text(item.sku, true) || null, ...(item.variant_name ? { variant_name: text(item.variant_name) } : {}), unit_price: amount(item.unit_price), quantity: Number(item.quantity), line_total: amount(item.line_total), customization: { ...merchantRecord(item.customization) } };
   });
   if (new Set(items.map(item => item.id)).size !== items.length || items.reduce((sum, item) => sum + Math.round(item.line_total * 100), 0) !== Math.round(receipt.subtotal * 100)) throw invalid();
   const address = order.addresses == null ? null : merchantRecord(order.addresses), currency = text(order.currency);

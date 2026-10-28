@@ -39,6 +39,8 @@ export function ManagementConsoleFrame({ scope, heading, entries, section, base,
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const current = entries.find(([id]) => id === section);
+  // The title carries the same icon as the page's navigation entry.
+  const TitleIcon = icons[section] || ClipboardCheck;
   const known = new Set(groups[scope].flatMap(group => group.ids));
   const grouped = [...groups[scope], { title: "其他", ids: entries.map(([id]) => id).filter(id => !known.has(id)) }]
     .map(group => ({ title: group.title, items: group.ids.map(id => entries.find(([entry]) => entry === id)).filter((entry): entry is Entry => Boolean(entry)) }))
@@ -75,7 +77,7 @@ export function ManagementConsoleFrame({ scope, heading, entries, section, base,
     <div className="min-w-0">
       <header className="z-20 border-b border-slate-200 bg-white/95 px-6 py-4 backdrop-blur md:sticky md:top-0">
         <p className="text-[12px] text-slate-500">{scope === "store" ? "店铺管理" : "平台管理"}<span aria-hidden="true" className="px-1.5">/</span>{current?.[1] || "页面"}</p>
-        <h1 className="mt-0.5 flex items-center gap-2 text-[20px] font-bold text-slate-900"><ClipboardCheck size={20} aria-hidden="true" className="text-slate-400" />{current?.[1] || "管理后台"}</h1>
+        <h1 className="mt-0.5 flex items-center gap-2 text-[20px] font-bold text-slate-900"><TitleIcon size={20} aria-hidden="true" className="text-slate-400" />{current?.[1] || "管理后台"}</h1>
       </header>
       <main className="mx-auto w-full max-w-[1280px] px-4 py-6 md:px-8">{alert}{children}</main>
     </div>

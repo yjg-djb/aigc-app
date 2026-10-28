@@ -5,5 +5,6 @@ const labels: Record<string, string> = {
   generation_failed: "生成失败", generation_failure: "生成失败", worker_incident: "执行服务异常", guide_outcome_unknown: "AI 引导结果待核查", provider_failure: "服务商异常", safety_review: "内容复核", quota_review: "额度复核", cost_anomaly: "成本异常",
   matched: "账目一致", missing_internal: "平台账目缺失", missing_provider: "渠道账目缺失", amount_mismatch: "金额不一致", currency_mismatch: "币种不一致", status_mismatch: "状态不一致",
   brand: "品牌店", creator: "创作者店", merchant: "商家店",
+  internal_test_catalog: "平台测试资质", business_license: "营业执照",
 };
 export const managementLabel = (value: string) => labels[value] || value;

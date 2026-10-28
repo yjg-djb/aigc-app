@@ -107,12 +107,12 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
     </> : null}
     note={<>{scope === "store" ? "仅限当前账号有权管理的店铺。" : `平台角色：${access?.roles.join("、")}`}<br />数据和操作结果以服务端为准。</>} onSignOut={signOutNow}>
     <ManagementPageBoundary key={section}><Suspense fallback={<p role="status">正在加载管理功能…</p>}>
-        {!entries.some(([id]) => id === section) ? <p role="alert">此管理功能不存在或当前角色无权访问。</p> : section === "overview" ? <ManagementOverview scope={scope} storeId={store?.id} /> : scope === "store" && store ? <>
+        {!entries.some(([id]) => id === section) ? <p role="alert">此管理功能不存在或当前角色无权访问。</p> : section === "overview" ? <ManagementOverview scope={scope} storeId={store?.id} base={base} /> : scope === "store" && store ? <>
           {section === "profile" && <StoreProfile store={store} onChanged={updated => setStore(updated)} />}
-          {section === "after-sales" && <AfterSales role="merchant" onBack={back} />}
+          {section === "after-sales" && <AfterSales role="merchant" onBack={back} onSignIn={signOutNow} />}
           {section === "products" && <Products store={store} onBack={back} onChanged={changed} layout="console" />}
-          {section === "orders" && <MerchantOrders store={store} onBack={back} layout="console" />}
-          {section === "settlements" && <Settlements onBack={back} />}
+          {section === "orders" && <MerchantOrders store={store} onBack={back} onSignIn={signOutNow} layout="console" />}
+          {section === "settlements" && <Settlements onBack={back} backLabel="返回看板" />}
         </> : scope === "platform" ? <>
           {section === "stores" && <StoreReview onBack={back} layout="console" />}
           {section === "products" && <ProductReview onBack={back} onChanged={changed} layout="console" />}

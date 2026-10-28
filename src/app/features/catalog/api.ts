@@ -100,8 +100,8 @@ export async function reviewProductsBatch(items:Array<{product_id:string;review_
   const result=await apiRequestWithMetadata<ProductReviewBatchResult>("/api/admin/product-reviews/batch",{method:"POST",headers:{"Idempotency-Key":idempotencyKey},body:JSON.stringify({items,decision,reason,idempotency_key:idempotencyKey})});if(result.idempotencyKey!==idempotencyKey||result.idempotencyReplayed===null)throw new Error("批量商品审核幂等回执无效，请使用同一意图重试");return result.data;
 }
 
-export async function listMerchantProducts(options:{status?:MerchantProductListStatus;cursor?:string;limit?:number}={}): Promise<MerchantProductPage> {
-  const parameters=new URLSearchParams();parameters.set("status",options.status||"all");parameters.set("limit",String(options.limit??20));if(options.cursor)parameters.set("cursor",options.cursor);
+export async function listMerchantProducts(options:{status?:MerchantProductListStatus;query?:string;cursor?:string;limit?:number}={}): Promise<MerchantProductPage> {
+  const parameters=new URLSearchParams();parameters.set("status",options.status||"all");parameters.set("limit",String(options.limit??20));if(options.query)parameters.set("q",options.query);if(options.cursor)parameters.set("cursor",options.cursor);
   return apiRequest<MerchantProductPage>(`/api/merchant/products?${parameters.toString()}`);
 }
 

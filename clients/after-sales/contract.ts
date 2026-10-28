@@ -17,6 +17,8 @@ export interface AfterSaleRequest {
   readonly store_name: string | null; readonly fulfillment_status: string | null;
   readonly return_due_at: string | null; readonly refund_due_at: string | null;
   readonly refund_confirmed_at: string | null; readonly resolved_at: string | null;
+  // The reason category the buyer picked (no_longer_needed, size_mismatch, ...); absent on older records and responses.
+  readonly reason_code?: string;
 }
 export interface AfterSaleEvidence { readonly id:string; readonly request_id:string; readonly file_name:string; readonly content_type:"image/jpeg"|"image/png"|"image/webp"; readonly byte_length:number; readonly sha256:string; readonly created_at:string; }
 export interface AfterSaleCreateInput {
@@ -85,7 +87,8 @@ export function decodeAfterSaleRequest(value: unknown, orderId: string): AfterSa
     response_due_at: r.response_due_at == null ? null : date(r.response_due_at), store_name: r.store_name == null ? null : text(r.store_name),
     fulfillment_status: r.fulfillment_status == null ? null : text(r.fulfillment_status),
     return_due_at: nullableDate(r.return_due_at), refund_due_at: nullableDate(r.refund_due_at),
-    refund_confirmed_at: nullableDate(r.refund_confirmed_at), resolved_at: nullableDate(r.resolved_at) };
+    refund_confirmed_at: nullableDate(r.refund_confirmed_at), resolved_at: nullableDate(r.resolved_at),
+    ...(typeof r.reason_code === "string" && r.reason_code ? { reason_code: r.reason_code } : {}) };
 }
 export function normalizeAfterSaleInput(input: AfterSaleCreateInput) {
   const reason = typeof input.reason === "string" ? input.reason.trim() : "", reasonCode = input.reasonCode ?? "other";

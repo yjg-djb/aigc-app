@@ -7,6 +7,8 @@ export type ApiOrderItem = {
   product_name: string;
   product_image?: string | null;
   sku?: string | null;
+  // Name of the chosen variant (e.g. "极夜黑 / S"), as the buyer saw it.
+  variant_name?: string | null;
   unit_price: number;
   quantity: number;
   customization?: Record<string, unknown>;

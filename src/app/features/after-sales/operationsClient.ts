@@ -5,7 +5,7 @@ import type { AfterSalePage, AfterSaleRequest } from "./types";
 
 export interface OperationsClient {
   readonly role: OperationRole;
-  list(cursor?: string | null): Promise<AfterSalePage>;
+  list(cursor?: string | null, reasonCode?: string | null): Promise<AfterSalePage>;
   read(id: string): Promise<AfterSaleRequest>;
   write(original: AfterSaleRequest, command: OperationCommand, key: string): Promise<AfterSaleRequest>;
   proof(id: string, key: string): Promise<OperationProof>;
@@ -22,8 +22,8 @@ export function createOperationsClient(scope: ApiRequestScope, role: OperationRo
   }
   return {
     role,
-    async list(input = null) {
-      const cursor = operationCursor(input), query = new URLSearchParams({ limit: "20" }); if (cursor) query.set("cursor", cursor);
+    async list(input = null, reasonCode = null) {
+      const cursor = operationCursor(input), query = new URLSearchParams({ limit: "20" }); if (cursor) query.set("cursor", cursor); if (reasonCode) query.set("reason_code", reasonCode);
       const response = await request(`${prefix}?${query}`); if (response.status !== 200) throw new Error("售后队列读取失败。"); return decodeOperationPage(response.data, cursor);
     },
     async read(id) {
