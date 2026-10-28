@@ -1,0 +1,58 @@
+{
+  "evidence": "User supplied preflight and switch systemctl show and progress.log terminal screenshots 2026-10-28; public probes by Claude 2026-10-28",
+  "preflight": {
+    "unit": "ido-creation-review15-switch-preflight-988a6de9c758",
+    "Result": "success",
+    "status": "creation-review15-preflight-passed",
+    "stagedFiles": 101,
+    "filesWritten": 0,
+    "databaseWrites": 0,
+    "servicesChanged": false,
+    "alreadyStagedVerified": false,
+    "runtimeManifestSha256": "9a4be167a0f319645df7def44e9e0eb4bc7c79d7bdf82527ec804b7fdd1fa844",
+    "runtimeTemplateSha256": "c16a481d278e2e76578d49e1caed72e77729150401e983ef72064528b7e36c3f"
+  },
+  "switch": {
+    "unit": "ido-creation-review15-switch-988a6de9c758",
+    "Result": "success",
+    "ExecMainStatus": 0,
+    "status": "creation-review15-service-live",
+    "phases": [
+      "close-and-check-idle",
+      "backup-and-restore-rehearsal",
+      "stop-and-select",
+      "start-new"
+    ],
+    "controllerCommit": "988a6de9c7580092566fa731d737f6ab804612bd",
+    "imageSourceCommit": "6739a2d968bc8355b06be4f2420efaf38a82ef4d",
+    "image": "sha256:401f94070d01b25020d9aa0978b7f7aab1e6a6017fc617bf0f3fff9f44b3f320",
+    "previousImage": "sha256:19d4edd406b8e84090b73a4d170d851ff52e42181e24ebe3946c093d8bd8ffe0",
+    "agentImage": "sha256:78161170d217f959d7918144e1c190fe2654361a3c93f7d309080ecada944d23",
+    "servedWebManifestSha256": "5c6b892c5a44f1ad20c48487d56bc3b8ae6443f33345e6b56f1a732c9cbf95f6",
+    "previousServedWebManifestSha256": "dac72909c0ba8c0ef02ab10b6d7c67766144ead53dfe7e972d06caf483d6398d",
+    "webChanged": true,
+    "agentChanged": false,
+    "edgeRoutesChanged": false,
+    "storeBackOffice": true,
+    "afterSaleReasonFilter": true,
+    "retentionTimer": "ido-creation-review15-retention-34bcd68236c945dcaa6c181b1d505867.timer",
+    "schemaChanges": 0,
+    "mobileBuilds": 0,
+    "paymentTested": false
+  },
+  "runtime": {
+    "directory": "/srv/ido-mobile-candidate-v1/creation-review15-20261028-v1",
+    "manifestSha256": "9a4be167a0f319645df7def44e9e0eb4bc7c79d7bdf82527ec804b7fdd1fa844",
+    "templateSha256": "c16a481d278e2e76578d49e1caed72e77729150401e983ef72064528b7e36c3f"
+  },
+  "publicProbes": {
+    "managementHtml": "200, byte-equal to the review15 build index.html",
+    "managementCss": "byte-equal to the review15 build",
+    "anonymousMerchantOverview": "401 (sign-in required)",
+    "anonymousAfterSalesReasonFilter": "401 (sign-in required)"
+  },
+  "notVerified": [
+    "signed-in store back office pages (dashboard to-dos, product search, logo upload, reason filter)",
+    "merchant order variant names with a real order"
+  ]
+}
