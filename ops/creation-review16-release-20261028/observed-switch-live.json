@@ -1,0 +1,57 @@
+{
+  "evidence": "User supplied preflight and switch systemctl show and progress.log terminal screenshots 2026-10-28; public probes by Claude 2026-10-28",
+  "preflight": {
+    "unit": "ido-creation-review16-switch-preflight-b613e128943c",
+    "Result": "success",
+    "status": "creation-review16-preflight-passed",
+    "stagedFiles": 103,
+    "filesWritten": 0,
+    "databaseWrites": 0,
+    "servicesChanged": false,
+    "alreadyStagedVerified": false,
+    "runtimeManifestSha256": "240804596a83d2cb020286b4bc54f6bda53f4637644276bf30cd3a49dcfeb8d68",
+    "runtimeTemplateSha256": "508908ab70df30f23cf0c9a37788de8e2e94112904c29a8260eb1e694865df92"
+  },
+  "switch": {
+    "unit": "ido-creation-review16-switch-b613e128943c",
+    "Result": "success",
+    "ExecMainStatus": 0,
+    "status": "creation-review16-service-live",
+    "phases": [
+      "close-and-check-idle",
+      "backup-and-restore-rehearsal",
+      "stop-and-select",
+      "start-new"
+    ],
+    "controllerCommit": "b613e128943caa4bb164e0b382fe1741511d16c4",
+    "imageSourceCommit": "18a3ccf1ebe003a36b040a995a030273dd9d3fa5",
+    "image": "sha256:4e433b3821ffd89daec92a523d1eb3ebfd5e8d771ed4a03c9b0e832e11131678",
+    "previousImage": "sha256:401f94070d01b25020d9aa0978b7f7aab1e6a6017fc617bf0f3fff9f44b3f320",
+    "agentImage": "sha256:78161170d217f959d7918144e1c190fe2654361a3c93f7d309080ecada944d23",
+    "servedWebManifestSha256": "b8df50371460f49629269cdeac7b30fb82419a4f4f300678827983187ad7a14f",
+    "previousServedWebManifestSha256": "5c6b892c5a44f1ad20c48487d56bc3b8ae6443f33345e6b56f1a732c9cbf95f6",
+    "webChanged": true,
+    "agentChanged": false,
+    "edgeRoutesChanged": false,
+    "platformBackOffice": true,
+    "retentionTimer": "ido-creation-review16-retention-34bcd68236c945dcaa6c181b1d505867.timer",
+    "schemaChanges": 0,
+    "mobileBuilds": 0,
+    "paymentTested": false
+  },
+  "runtime": {
+    "directory": "/srv/ido-mobile-candidate-v1/creation-review16-20261028-v1",
+    "manifestSha256": "240804596a83d2cb020286b4bc54f6bda53f4637644276bf30cd3a49dcfeb8d68",
+    "templateSha256": "508908ab70df30f23cf0c9a37788de8e2e94112904c29a8260eb1e694865df92"
+  },
+  "publicProbes": {
+    "managementHtml": "byte-equal to the review16 build index.html",
+    "managementCss": "byte-equal to the review16 build",
+    "anonymousAdminOrdersSearch": "401",
+    "anonymousAdminUsersIdoSearch": "401",
+    "anonymousAdminOverview": "401"
+  },
+  "notVerified": [
+    "signed-in platform pages (dashboard today/to-dos, IDO-number search, order search, task subjects, publication review, brand / IP page)"
+  ]
+}
