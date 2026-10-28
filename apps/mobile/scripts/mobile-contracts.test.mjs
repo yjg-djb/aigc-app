@@ -3700,8 +3700,8 @@ test("keeps consumer Agent copy within the verified reference and production cap
   assert.doesNotMatch(copy, /AI 额度已刷新，当前可用 12 次|当前可用 12 次/);
   assert.match(createConversation, /创作演示 · 不会生成作品/);
   assert.match(studio, /未生成真实试穿结果/);
-  assert.match(creationFlow, /生产适配（未验证）/);
-  assert.match(creationFlow, /设计预览，未提交制作或订单/);
+  // The demo production check (fake scores) is gone with the demo flow; no consumer page claims a production check.
+  assert.doesNotMatch(copy, /生产适配|生产检测|结构完整度/);
   assert.doesNotMatch(copy, /正面、侧面与背面视图已生成|当前材质与工艺可以进入生产|已自动保存到“我的创作”/);
 });
 
