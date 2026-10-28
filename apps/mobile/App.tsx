@@ -24,7 +24,6 @@ import { initialCreatorDetailState } from "./src/features/content/CreatorDetailS
 import { ContentFlowScreen } from "./src/features/content/ContentFlowScreen";
 import { PublicContentDetailScreen } from "./src/features/content/PublicContentDetailScreen.tsx";
 import { ContentPublishingScreen } from "./src/features/publication/ContentPublishingScreen";
-import { CreationFlowScreen } from "./src/features/creation/CreationFlowScreen";
 import { DiscoverScreen } from "./src/features/discover/DiscoverScreen";
 import { initialViewingHistoryState, ViewingHistoryScreen } from "./src/features/history/ViewingHistoryScreen";
 import { MarketScreen } from "./src/features/market/MarketScreen";
@@ -57,7 +56,7 @@ import {
 import { initialCartProductIds, initialSavedProductIds, isDemoProductId } from "./src/shared/catalog/demoCatalog";
 import { isDemoStoreId } from "./src/shared/catalog/demoStores";
 import { mobileApiConfiguration } from "./src/shared/config/mobileRuntime.ts";
-import { commerceRoutes, creationRoutes, type ConsumerRoute } from "./src/shared/navigation/routes";
+import { commerceRoutes, type ConsumerRoute } from "./src/shared/navigation/routes";
 import { zhCN } from "./src/shared/messages/zh-CN";
 import { colors } from "./src/shared/theme/tokens";
 import { BottomEntryBar } from "./src/shared/ui/BottomEntryBar";
@@ -466,8 +465,6 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
         ? <DirectCheckoutScreen purchase={activeRouteEntry.purchase} onBack={popRoute} onOpenAddresses={() => pushRoute("address-center")} onOpenOrder={openOrder} />
       : commerceRoutes.includes(activeRoute)
       ? <CommerceFlowScreen cartItemIds={cartItemIds} savedProductIds={savedProductIds} selectedOrderId={selectedOrderId} selectedProductId={selectedProductId} route={activeRoute} onAddToCart={addToCart} onAfterSales={() => pushRoute("after-sales")} onBack={popRoute} onCheckout={startCheckout} onNavigate={navigateEntry} onOpenOrder={openOrder} onPush={pushRoute} onToggleSave={toggleSavedProduct} />
-      : creationRoutes.includes(activeRoute)
-        ? <CreationFlowScreen cartIds={cartItemIds} route={activeRoute} onAddToCart={addToCart} onBack={popRoute} onCheckout={() => startCheckout(["lava"])} onPush={pushRoute} onNavigate={navigateEntry} />
         : activeRoute === "account-center"
           ? <AccountCenterScreen
               pendingDestination={pendingProtectedLink ? consumerProtectedLinkLabel(pendingProtectedLink.target) : undefined}
@@ -477,7 +474,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
             ? <ContentPublishingScreen onBack={popRoute} onPublished={() => setContentFeedRevision(value => value + 1)} />
             : activeRoute === "after-sales"
               ? <AfterSalesScreen orderId={selectedOrderId} onBack={popRoute} />
-              : <ContentFlowScreen creatorState={creatorDetailState} route={activeRoute} onBack={popRoute} onCreatorStateChange={setCreatorDetailState} onCheckout={() => startCheckout(["lava"])} onOpenContent={openContent} onOpenProduct={(id) => openProduct(id ?? "lava")} onOpenStore={() => openStore("snowline")} onPush={pushRoute} onNavigate={navigateEntry} />
+              : <ContentFlowScreen creatorState={creatorDetailState} route={activeRoute} onBack={popRoute} onCreatorStateChange={setCreatorDetailState} onCheckout={() => startCheckout([])} onOpenContent={openContent} onOpenProduct={(id) => { if (id) openProduct(id); }} onOpenStore={() => undefined} onPush={pushRoute} onNavigate={navigateEntry} />
     : null;
 
   return (
@@ -492,7 +489,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
         <View pointerEvents={activeRoute ? "none" : "auto"} accessibilityElementsHidden={Boolean(activeRoute)} importantForAccessibility={activeRoute ? "no-hide-descendants" : "auto"} style={styles.screen}>
           <ScreenFocusContext.Provider value={!activeRoute}>{mainScreen}</ScreenFocusContext.Provider>
           <RetainedEntry selected={activeEntry === "create"} focused={activeEntry === "create" && !activeRoute}>
-            <CreateScreen initialTemplate={creationReference} onComplete={() => pushRoute("created-product")} onOpenAccount={openAccount}
+            <CreateScreen initialTemplate={creationReference} onComplete={() => undefined} onOpenAccount={openAccount}
               onConfirmedProduct={design => openConfirmedProduct(design.source.id)}
               onDisplay={design => { setConfirmedStudioDesign(design); navigateEntry("studio"); }} />
           </RetainedEntry>

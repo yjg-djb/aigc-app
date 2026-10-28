@@ -5,7 +5,7 @@ import { createConsumerRouteEntry, type ConsumerRouteEntry } from "./consumerNav
 const protectedRoutes: readonly ConsumerRoute[] = [
   "confirmed-product",
   "account-center", "address-center", "cart", "checkout", "order-center",
-  "order-detail", "after-sales", "content-publishing", "ai-results",
+  "order-detail", "after-sales", "content-publishing",
   "profile-wallet", "profile-features", "profile-messages",
 ];
 

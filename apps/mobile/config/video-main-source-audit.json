@@ -2,7 +2,7 @@
   "candidateId": "feed-video-internal-20261026-v1",
   "hashFormat": "sha256-utf8-lf",
   "files": {
-    "App.tsx": "7bf3180d05fe5da1034674d8c4de58945fc24357e9a4264e999e92ca817f2e1e",
+    "App.tsx": "f316aed86ae2f03c5bee9dd38444d5561de42b20be3910e81518c7d2b1da6490",
     "app.config.mjs": "edb0f80a6bd445a2a81352377807c8f5cf6bd071b32463df9bf82eeaaf027033",
     "config/video-main-candidate.cjs": "26d0a727dfb445a7c3863877f612fee5ea0b64ce5c64564a5875a4b136405371",
     "config/video-main-candidate.json": "c9e47e3108cb9918104df6e211cb982901b14d6adadcafd1ec316bd8b680bc52",

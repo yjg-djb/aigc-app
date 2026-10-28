@@ -19,10 +19,7 @@ export type ConsumerRoute =
   | "after-sales"
   | "content-publishing"
   | "account-center"
-  | "address-center"
-  | "ai-results"
-  | "created-product"
-  | "production-check";
+  | "address-center";
 
 export const commerceRoutes: readonly ConsumerRoute[] = [
   "product-detail",
@@ -31,8 +28,3 @@ export const commerceRoutes: readonly ConsumerRoute[] = [
   "order-detail",
 ];
 
-export const creationRoutes: readonly ConsumerRoute[] = [
-  "ai-results",
-  "created-product",
-  "production-check",
-];

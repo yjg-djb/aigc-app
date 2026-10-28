@@ -88,7 +88,6 @@ vi.mock("../src/features/content/CreatorDetailScreen", () => ({ initialCreatorDe
 vi.mock("../src/features/content/ContentFlowScreen", () => ({ ContentFlowScreen: stub("content") }));
 vi.mock("../src/features/content/PublicContentDetailScreen", () => ({ PublicContentDetailScreen: stub("publicContent") }));
 vi.mock("../src/features/publication/ContentPublishingScreen", () => ({ ContentPublishingScreen: stub("publishing") }));
-vi.mock("../src/features/creation/CreationFlowScreen", () => ({ CreationFlowScreen: stub("creation") }));
 vi.mock("../src/features/discover/DiscoverScreen", () => ({ DiscoverScreen: stub("discover") }));
 vi.mock("../src/features/history/ViewingHistoryScreen", () => ({ initialViewingHistoryState: {}, ViewingHistoryScreen: stub("history") }));
 vi.mock("../src/features/market/MarketScreen", () => ({ MarketScreen: stub("market") }));

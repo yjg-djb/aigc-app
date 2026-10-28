@@ -3681,8 +3681,9 @@ test("keeps consumer Agent copy within the verified reference and production cap
   const createConversation = await readFile(new URL("../src/features/create/CreateConversation.tsx", import.meta.url), "utf8");
   const createPanels = await readFile(new URL("../src/features/create/CreatePanels.tsx", import.meta.url), "utf8");
   const studio = await readFile(new URL("../src/features/studio/StudioScreen.tsx", import.meta.url), "utf8");
-  const creationFlow = await readFile(new URL("../src/features/creation/CreationFlowScreen.tsx", import.meta.url), "utf8");
-  const copy = `${createScreen}\n${createConversation}\n${createPanels}\n${studio}\n${creationFlow}`;
+  // The demo AI-results / created-product / production-check flow was removed (E6, user-approved 2026-10-28).
+  await assert.rejects(readFile(new URL("../src/features/creation/CreationFlowScreen.tsx", import.meta.url), "utf8"));
+  const copy = `${createScreen}\n${createConversation}\n${createPanels}\n${studio}`;
 
   assert.match(createScreen, /三个视觉概念方向/);
   assert.doesNotMatch(createScreen, /可生产的设计方向/);
@@ -4508,11 +4509,9 @@ test("cancels keyed local preview timers on replacement, route change, dismiss, 
   assert.doesNotMatch(account, /useManagedTimeouts|setTimeout|scheduleTimeout/);
   const timedSources = await Promise.all([
     "../src/features/create/CreateScreen.tsx",
-    "../src/features/creation/CreationFlowScreen.tsx",
     "../src/features/studio/StudioScreen.tsx",
   ].map((path) => readFile(new URL(path, import.meta.url), "utf8")));
   const create = timedSources[0];
-  const creation = timedSources[1];
 
   assert.match(hook, /new Map<string, ManagedTimer>/);
   assert.match(hook, /if \(currentTimer !== undefined\) clearTimeout\(currentTimer\)/);
@@ -4522,7 +4521,6 @@ test("cancels keyed local preview timers on replacement, route change, dismiss, 
     assert.doesNotMatch(source, /\bsetTimeout\(/);
   }
   assert.match(create, /cancelTimeout\("generation"\)/);
-  assert.match(creation, /cancelTimeout\("optimize"\)/);
 });
 
 test("keeps main entries fluid at compact phone widths with tokenized touch targets", async () => {
