@@ -51,3 +51,13 @@ it("prefills the registered E.164 identity from a normal 11-digit store phone", 
   await identity.signIn("13800138000");
   expect(oidc.login).toHaveBeenCalledWith(expect.objectContaining({ loginHint: "+8613800138000", acr: { essential: true, values: ["2"] } }));
 });
+
+it("treats store-realm and platform-realm sessions as the API does", async () => {
+  const { roleForDomain } = await import("../../src/app/services/identity");
+  // The store realm's own role is store_manager; the realm itself is the authority (API: accountDomain store -> merchant).
+  expect(roleForDomain({ realm_access: { roles: ["store_manager"] } }, "store")).toBe("merchant");
+  expect(roleForDomain({}, "platform")).toBe("admin");
+  expect(roleForDomain({ realm_access: { roles: ["store_manager"] } }, null)).toBe("consumer");
+  expect(roleForDomain({ realm_access: { roles: ["merchant"] } }, null)).toBe("merchant");
+  expect(roleForDomain({ realm_access: { roles: ["admin", "merchant"] } }, null)).toBe("admin");
+});

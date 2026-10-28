@@ -47,11 +47,23 @@ function requireIdentity() {
   return client;
 }
 
-function roleFor(token: IdoToken): AuthRole {
+/**
+ * Same rule as the API (engines/identity-provider.ts): a token from the dedicated store realm is a store manager
+ * (merchant), one from the platform realm an administrator; only the consumer realm reads realm roles. The store
+ * realm's own role is "store_manager", so reading realm roles there locked store accounts out of orders and after-sales.
+ * The API stays the authority for every request.
+ */
+export function roleForDomain(token: Pick<IdoToken, "realm_access">, domain: "store" | "platform" | null): AuthRole {
+  if (domain === "store") return "merchant";
+  if (domain === "platform") return "admin";
   const roles = new Set(token.realm_access?.roles ?? []);
   if (roles.has("admin")) return "admin";
   if (roles.has("merchant")) return "merchant";
   return "consumer";
+}
+
+function roleFor(token: IdoToken): AuthRole {
+  return roleForDomain(token, selectedIdentity.domain);
 }
 
 function methodsFor(token: IdoToken): readonly string[] {
