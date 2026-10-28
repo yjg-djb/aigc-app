@@ -54,6 +54,16 @@ suite.sequential("platform supervision real database", () => {
     const body = { expected_version: 1, require_publication_review: true, reason: "Test policy", idempotency_key: randomUUID() };
     await expect(service.updateContentSettings(moderator, body, body.idempotency_key)).rejects.toMatchObject({ statusCode: 403 });
   });
+  it("finds a user by the IDO number the APP shows and lists their usage", async () => {
+    const ido = user.accountId.replaceAll("-", "").slice(0, 8).toUpperCase();
+    const page = await repository.users({ query: ido, cursor: null, limit: 30, status: "all" }) as { items: Array<{ id: string; ai_month?: number; order_count?: number }> };
+    expect(page.items.map(item => item.id)).toContain(user.accountId);
+    expect(page.items.every(item => item.id.replaceAll("-", "").toUpperCase().startsWith(ido))).toBe(true);
+    const row = page.items.find(item => item.id === user.accountId)!;
+    expect(Number.isInteger(row.ai_month) && Number.isInteger(row.order_count)).toBe(true);
+    // Too short, or not hexadecimal: never a prefix scan.
+    for (const query of ["1A2B", "ZZZZZZZZ"]) expect(((await repository.users({ query, cursor: null, limit: 30, status: "all" })) as { items: unknown[] }).items).toHaveLength(0);
+  });
   it("suspends access, preserves idempotency and rejects stale status changes", async () => {
     const body = mutation("suspend", 1);
     await expect(change(admin, user.accountId, body)).resolves.toMatchObject({ replayed: false, snapshot: { user: { account_status: "suspended" } } });

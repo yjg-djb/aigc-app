@@ -11,7 +11,8 @@ export interface MerchantProductListQuery { readonly status:MerchantProductListS
 export interface MerchantProductPage { readonly items:readonly MerchantProduct[];readonly nextCursor:string|null;readonly counts?:Readonly<Record<MerchantProductListStatus,number>> }
 export type ProductReviewQueueStatus = Extract<ProductStatus,"pending_review"|"active"|"rejected"|"suspended">;
 export interface ProductReviewQueueCursor { readonly at:string;readonly id:string }
-export interface ProductReviewQueueQuery { readonly status:ProductReviewQueueStatus;readonly cursor:ProductReviewQueueCursor|null;readonly limit:number }
+// query: product name / SKU substring (plain strpos); storeId: one store's products only.
+export interface ProductReviewQueueQuery { readonly status:ProductReviewQueueStatus;readonly query?:string;readonly storeId?:string;readonly cursor:ProductReviewQueueCursor|null;readonly limit:number }
 export interface ProductReviewQueueItem {
   readonly commerce_review: ProductReviewCommerce;
   readonly id:string;readonly store_id:string;readonly store_name:string;readonly sku:string|null;readonly name:string;readonly category:string;
@@ -241,13 +242,16 @@ export function decodeProductReviewQueueCursor(value:unknown,actorId:string,stat
     return{at:productCursorTimestamp(parsed.at,"product review queue"),id:requireProductUuid(parsed.id,"商品")};
   }catch{throw productGovernanceError("商品审核队列分页游标无效或与当前管理员、状态筛选不匹配",400,"PRODUCT_REVIEW_QUEUE_CURSOR_INVALID");}
 }
-export function normalizeProductReviewQueueQuery(input:{readonly status:unknown;readonly cursor:unknown;readonly limit:unknown},actorId:string):ProductReviewQueueQuery{
+export function normalizeProductReviewQueueQuery(input:{readonly status:unknown;readonly cursor:unknown;readonly limit:unknown;readonly q?:unknown;readonly storeId?:unknown},actorId:string):ProductReviewQueueQuery{
   const statusValue=String(input.status||"pending_review") as ProductReviewQueueStatus;
   if(!["pending_review","active","rejected","suspended"].includes(statusValue))throw productGovernanceError("商品审核队列状态筛选无效",400,"PRODUCT_REVIEW_QUEUE_STATUS_INVALID");
   const rawLimit=input.limit==null||input.limit===""?"20":String(input.limit).trim();
   if(!/^[0-9]+$/u.test(rawLimit))throw productGovernanceError("商品审核队列分页大小必须是 1–50 的整数",400,"PRODUCT_REVIEW_QUEUE_PAGE_LIMIT_INVALID");
   const limit=Number(rawLimit);if(!Number.isInteger(limit)||limit<1||limit>50)throw productGovernanceError("商品审核队列分页大小必须是 1–50 的整数",400,"PRODUCT_REVIEW_QUEUE_PAGE_LIMIT_INVALID");
-  return{status:statusValue,cursor:decodeProductReviewQueueCursor(input.cursor,actorId,statusValue),limit};
+  const query=input.q==null?"":String(input.q).normalize("NFKC").trim().toLocaleLowerCase("zh-CN");
+  if(query.length>80)throw productGovernanceError("商品搜索词过长",400,"PRODUCT_REVIEW_QUERY_INVALID");
+  const storeId=input.storeId==null||input.storeId===""?undefined:requireProductUuid(input.storeId,"店铺");
+  return{status:statusValue,...(query?{query}:{}),...(storeId?{storeId}:{}),cursor:decodeProductReviewQueueCursor(input.cursor,actorId,statusValue),limit};
 }
 
 export function normalizeProductMutation(body: Record<string,unknown>,current?: MerchantProduct): ProductMutationInput {

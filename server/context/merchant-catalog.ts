@@ -69,6 +69,8 @@ export interface StoreGovernanceQueueItem {
   readonly qualification_expires_at:string|null;
   readonly qualification_state:QualificationState;
   readonly updated_at:string;
+  // Products the store currently has on sale (queue rows only).
+  readonly active_products?:number;
 }
 
 export interface StoreGovernanceQueuePage { readonly items:readonly StoreGovernanceQueueItem[];readonly nextCursor:string|null }

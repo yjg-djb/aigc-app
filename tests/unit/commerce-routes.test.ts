@@ -47,7 +47,7 @@ describe("commerce route authority receipts", () => {
 
     expect(listMerchantOrders).toHaveBeenCalledWith(principal, "paid", "merchant-cursor", "17");
     expect(getMerchantOrder).toHaveBeenCalledWith(principal, "91000000-0000-4000-8000-000000000001");
-    expect(listAdminOrders).toHaveBeenCalledWith(principal, "processing", "admin-cursor", "19");
+    expect(listAdminOrders).toHaveBeenCalledWith(principal, "processing", "admin-cursor", "19", null);
     expect(getAdminOrder).toHaveBeenCalledWith(principal, "91000000-0000-4000-8000-000000000002");
   });
 

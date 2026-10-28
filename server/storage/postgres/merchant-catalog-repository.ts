@@ -102,7 +102,7 @@ function taskItemSummary(row:JsonObject):CatalogTaskItemSummary {
 }
 
 function governanceQueueItem(row:JsonObject):StoreGovernanceQueueItem {
-  return{id:String(row.id),name:String(row.name),store_type:row.store_type as StoreGovernanceQueueItem["store_type"],logo_url:row.logo_url?String(row.logo_url):null,description:row.description?String(row.description):null,status:row.status as StoreGovernanceQueueItem["status"],application_entity_name:row.application_entity_name?String(row.application_entity_name):null,submitted_at:optionalTimestamp(row.submitted_at),qualification_type:row.qualification_type?String(row.qualification_type):null,qualification_expires_at:optionalTimestamp(row.qualification_expires_at),qualification_state:row.qualification_state as StoreGovernanceQueueItem["qualification_state"],updated_at:timestamp(row.updated_at)};
+  return{id:String(row.id),name:String(row.name),store_type:row.store_type as StoreGovernanceQueueItem["store_type"],logo_url:row.logo_url?String(row.logo_url):null,description:row.description?String(row.description):null,status:row.status as StoreGovernanceQueueItem["status"],application_entity_name:row.application_entity_name?String(row.application_entity_name):null,submitted_at:optionalTimestamp(row.submitted_at),qualification_type:row.qualification_type?String(row.qualification_type):null,qualification_expires_at:optionalTimestamp(row.qualification_expires_at),qualification_state:row.qualification_state as StoreGovernanceQueueItem["qualification_state"],updated_at:timestamp(row.updated_at),...(row.active_products==null?{}:{active_products:Number(row.active_products)})};
 }
 
 async function managedProduct(executor: QueryExecutor,storeId: string,productId: string): Promise<ManagedProduct | null> {
@@ -284,7 +284,7 @@ export function createPostgresMerchantCatalogRepository(database: Database, inde
       if(query.cursor){params.push(query.cursor.at,query.cursor.id);where.push(`(${sortColumn},s.id)<($${params.length-1}::timestamptz,$${params.length}::uuid)`);}params.push(query.limit+1);
       const result=await database.query<JsonObject>(`with clock as(select coalesce($3::timestamptz,statement_timestamp()) as as_of)
         select s.id,s.name,s.store_type,s.logo_url,s.description,s.status,s.application->>'entity_name' application_entity_name,s.submitted_at,
-          s.qualification_type,s.qualification_expires_at,s.updated_at,
+          s.qualification_type,s.qualification_expires_at,s.updated_at,(select count(*) from products p where p.store_id=s.id and p.status='active')::integer active_products,
           case when s.qualification_expires_at is null then 'missing' when s.qualification_expires_at<=clock.as_of then 'expired' when s.qualification_expires_at<=clock.as_of+interval '30 days' then 'expiring' else 'current' end qualification_state,
           to_char(${sortColumn} at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') cursor_at,
           to_char(clock.as_of at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') cursor_as_of

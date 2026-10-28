@@ -55,6 +55,11 @@ suite.sequential("management dashboard PostgreSQL isolation", () => {
   it("rejects store users on platform services even after MFA", async () => {
     const platform = createPlatformGovernanceService(createPostgresPlatformGovernanceRepository(database));
     await expect(platform.overview(principal)).rejects.toMatchObject({ code: "PLATFORM_PERMISSION_DENIED" });
+    const overview = await createPostgresPlatformGovernanceRepository(database).overview() as { queues: Record<string, number>; today: Record<string, unknown> };
+    expect(Object.keys(overview.queues)).toEqual(["stores", "products", "publications", "orders", "after_sales", "content", "ai", "finance"]);
+    expect(Object.keys(overview.today).sort()).toEqual(["ai_failures", "ai_generations", "currency", "new_users", "orders", "sales"]);
+    for (const key of ["orders", "new_users", "ai_generations", "ai_failures"]) expect(Number.isInteger(overview.today[key])).toBe(true);
+    expect(typeof overview.today.sales).toBe("number");
     await expect(platform.createPolicy(principal, "rules", {})).rejects.toMatchObject({ code: "PLATFORM_PERMISSION_DENIED" });
     await expect(platform.changeRole(principal, {})).rejects.toMatchObject({ code: "PLATFORM_PERMISSION_DENIED" });
   });
