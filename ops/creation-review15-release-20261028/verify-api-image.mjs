@@ -282,11 +282,11 @@ try {
   const governanceRepoSource = readFileSync(join(root, 'server/storage/postgres/product-governance-repository.ts'), 'utf8');
   const dashboardRepoSource = readFileSync(join(root, 'server/storage/postgres/management-dashboard-repository.ts'), 'utf8');
   const afterSalesRepoSource = readFileSync(join(root, 'server/storage/postgres/after-sales-repository.ts'), 'utf8');
-  const storeActor = '00000000-0000-4000-8000-000000000001', storeId = '00000000-0000-4000-8000-000000000002';
+  const storeActor = '00000000-0000-4000-8000-000000000001', storeScope = '00000000-0000-4000-8000-000000000002';
   let productQueryRefused = false, reasonRefused = false;
-  try { governance.normalizeMerchantProductListQuery({ status: 'all', cursor: null, limit: null, q: 'x'.repeat(81) }, storeActor, storeId); } catch (error) { productQueryRefused = error.code === 'MERCHANT_PRODUCT_QUERY_INVALID'; }
+  try { governance.normalizeMerchantProductListQuery({ status: 'all', cursor: null, limit: null, q: 'x'.repeat(81) }, storeActor, storeScope); } catch (error) { productQueryRefused = error.code === 'MERCHANT_PRODUCT_QUERY_INVALID'; }
   try { afterSales.normalizeAfterSaleListQuery({ status: null, orderId: null, reasonCode: 'Size', cursor: null, limit: null }, storeActor, 'merchant'); } catch (error) { reasonRefused = error.code === 'AFTER_SALE_REASON_FILTER_INVALID'; }
-  const productQuery = governance.normalizeMerchantProductListQuery({ status: 'all', cursor: null, limit: null, q: '  ＳＫＵ ' }, storeActor, storeId);
+  const productQuery = governance.normalizeMerchantProductListQuery({ status: 'all', cursor: null, limit: null, q: '  ＳＫＵ ' }, storeActor, storeScope);
   const reasonQuery = afterSales.normalizeAfterSaleListQuery({ status: null, orderId: null, reasonCode: 'size_mismatch', cursor: null, limit: null }, storeActor, 'merchant');
   requireValue(productQueryRefused && reasonRefused && productQuery.query === 'sku' && reasonQuery.reasonCode === 'size_mismatch'
     && commerceRepoSource.includes('select i.*,v.name variant_name from order_items i left join product_variants v on v.id=i.variant_id where i.fulfillment_id')
