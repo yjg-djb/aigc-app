@@ -46,17 +46,17 @@ function StoreOverview({ data, error, base, refresh }: { data: Dashboard | null;
     <div className="flex items-center justify-between gap-4"><h2 id="management-overview-title" className="text-2xl font-bold">店铺运营看板</h2>
       <button className="min-h-11 rounded-lg border bg-white px-4" onClick={refresh}>刷新数据</button></div>
     {error ? <p role="alert" className="rounded-lg bg-rose-50 p-4 text-rose-800">{error}，请刷新重试。</p> : !data ? <p role="status">正在读取店铺数据…</p> : <>
-      {data.today && <article className="flex flex-wrap items-center gap-x-10 gap-y-2 rounded-xl border border-slate-200 bg-white p-5">
+      {data.today && <article className="flex flex-wrap items-center gap-6 rounded-xl border border-slate-200 bg-white p-5">
         <h3 className="text-sm font-medium text-slate-500">今天</h3>
         <p><span className="text-sm text-slate-500">新订单 </span><strong className="text-2xl tabular-nums">{data.today.orders}</strong></p>
         <p><span className="text-sm text-slate-500">成交 </span><strong className="text-2xl tabular-nums">{money(data.today.sales)}</strong></p>
       </article>}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{todos.map(metric => <Link key={metric.key} to={`${base}/${todoTargets[metric.key]}`}
-        className="group rounded-xl border border-slate-200 bg-white p-5 transition hover:border-slate-300 hover:shadow-sm">
-        <div className="flex items-center justify-between"><h3 className="font-medium text-slate-700">{metric.label}</h3><ChevronRight size={16} aria-hidden="true" className="text-slate-400 group-hover:text-slate-700" /></div>
+      <div className="grid gap-4 sm:grid-cols-2">{todos.map(metric => <Link key={metric.key} to={`${base}/${todoTargets[metric.key]}`}
+        className="rounded-xl border border-slate-200 bg-white p-5 transition hover:bg-slate-50">
+        <div className="flex items-center justify-between"><h3 className="font-medium text-slate-700">{metric.label}</h3><ChevronRight size={16} aria-hidden="true" className="text-slate-400" /></div>
         <p className={`my-2 text-3xl font-bold tabular-nums ${metric.value > 0 ? "text-amber-600" : "text-slate-900"}`}>{metric.value}</p>
         <p className="text-xs leading-5 text-slate-500">{metric.value > 0 ? "去处理" : metric.definition}</p></Link>)}</div>
-      <div className="flex flex-wrap gap-x-8 gap-y-2 rounded-xl bg-white px-5 py-4 text-sm text-slate-600 ring-1 ring-slate-200">{others.map(metric =>
+      <div className="flex flex-wrap gap-4 rounded-xl bg-white px-5 py-4 text-sm text-slate-600 ring-1 ring-slate-200">{others.map(metric =>
         <span key={metric.key} title={metric.definition}>{metric.label} <strong className="tabular-nums text-slate-900">{metric.value}</strong></span>)}
         {data.qualification_expires_at && <span>资质有效至 <strong className="text-slate-900">{new Date(data.qualification_expires_at).toLocaleDateString("zh-CN")}</strong></span>}</div>
       <p className="text-xs text-slate-400">更新于 {new Date(data.checked_at).toLocaleString("zh-CN")}</p>

@@ -46,10 +46,10 @@ function Field({ label, hint, children, wide }: { label: string; hint?: string; 
 /** Name/SKU search; the list reloads when the search is submitted or cleared. */
 function ProductSearch({ query, onSearch }: { query: string; onSearch: (query: string) => void }) {
   const [text, setText] = useState(query);
-  return <form role="search" onSubmit={event => { event.preventDefault(); onSearch(text.trim()); }} className="relative w-full max-w-xs">
+  return <form role="search" onSubmit={event => { event.preventDefault(); onSearch(text.trim()); }} className="relative w-full max-w-sm">
     <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-    <input value={text} onChange={event => setText(event.target.value)} maxLength={80} aria-label="搜索商品名称或 SKU" placeholder="搜索商品名称或 SKU" className="h-10 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-9 text-[14px] outline-none focus:border-slate-400 focus:ring-2 focus:ring-slate-100" />
-    {(text || query) && <button type="button" aria-label="清除搜索" onClick={() => { setText(""); onSearch(""); }} className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"><X size={14} aria-hidden="true" /></button>}
+    <input value={text} onChange={event => setText(event.target.value)} maxLength={80} aria-label="搜索商品名称或 SKU" placeholder="搜索商品名称或 SKU" className="h-10 w-full rounded-lg border border-slate-200 bg-white pl-8 pr-8 text-[14px] outline-none focus:border-slate-400 focus:ring-2 focus:ring-slate-100" />
+    {(text || query) && <button type="button" aria-label="清除搜索" onClick={() => { setText(""); onSearch(""); }} className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-900"><X size={14} aria-hidden="true" /></button>}
   </form>;
 }
 
@@ -90,7 +90,7 @@ export function StoreProductConsoleView({ ctx }: { ctx: StoreProductConsoleConte
             return <tr key={product.id} className="align-middle hover:bg-slate-50/60">
               <td className="px-5 py-3"><div className="flex items-center gap-3">
                 <div className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-lg bg-slate-100">{product.cover_url ? <img src={product.cover_url} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center"><ImageIcon size={18} className="text-slate-300" aria-hidden="true" /></div>}</div>
-                <div className="min-w-0 max-w-[360px]"><p className="truncate font-semibold text-slate-900">{product.name}</p><p className="truncate text-[12px] text-slate-500">{product.sku || "无 SKU"}</p>{note && <p className="mt-0.5 line-clamp-2 text-[12px]">{note}</p>}</div></div></td>
+                <div className="min-w-0 max-w-sm"><p className="truncate font-semibold text-slate-900">{product.name}</p><p className="truncate text-[12px] text-slate-500">{product.sku || "无 SKU"}</p>{note && <p className="mt-0.5 line-clamp-2 text-[12px]">{note}</p>}</div></div></td>
               <td className="px-4 py-3 text-slate-600">{product.category}</td>
               <td className="px-4 py-3 text-right font-semibold tabular-nums text-slate-900">¥{Number(product.base_price).toLocaleString("zh-CN")}</td>
               <td className="px-4 py-3 text-right tabular-nums">{variants === undefined ? <span className="text-slate-400">—</span> : variants === 0 ? <span className="text-[13px] text-amber-700">未设置规格</span> : <><p className={`font-semibold ${stock === 0 ? "text-rose-700" : "text-slate-900"}`}>{stock ?? 0}</p><p className="text-[12px] text-slate-500">{variants} 个规格</p></>}</td>
