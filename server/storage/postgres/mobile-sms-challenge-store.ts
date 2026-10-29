@@ -16,6 +16,8 @@ export function createPostgresMobileSmsChallengeStore(database: Database, rateKe
         { key: key("phone-hour", phone), period: 3_600_000, limit: 5 },
         { key: key("phone-day", phone), period: 86_400_000, limit: 10 },
         { key: key("network-hour", networkKey), period: 3_600_000, limit: 30 },
+        // A ceiling on what SMS can cost in an hour, whatever the spread of phones and networks.
+        { key: key("global-hour", "sms"), period: 3_600_000, limit: 500 },
       ].sort((a, b) => a.key.localeCompare(b.key));
       return database.run(async transaction => {
         // Sort locks to prevent a phone/network combination from deadlocking.

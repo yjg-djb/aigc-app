@@ -23,6 +23,8 @@ type GatewayOptions = {
   /** Must use an explicitly trusted proxy policy; never trust arbitrary X-Forwarded-For. */
   networkIdentity(request: IncomingMessage): string | null;
   fetch?: typeof globalThis.fetch;
+  /** Public route prefix (default: the issuer path + /ido-native-public); the API mounts it under /api/mobile-auth. */
+  publicBase?: string;
   /** SMS sign-in, first-sign-in registration and password reset; absent until SMS delivery is configured. */
   sms?: { challenges: ReturnType<typeof createMobileSmsChallengeService>; registrar: NativeAccountRegistrar; policyVersion: string };
 };
@@ -43,9 +45,10 @@ export function createMobileNativeGateway(options: GatewayOptions) {
   if (issuer.protocol !== "https:" || issuer.username || issuer.password || issuer.search || issuer.hash
     || options.quotaSecret.byteLength < 32 || options.gatewaySecret.length < 32
     || !/^[\w.-]{1,128}$/u.test(options.gatewayClientId) || !/^[\w.-]{1,128}$/u.test(options.mobileClientId)
-    || options.sms && !/^[A-Za-z0-9._-]{1,64}$/u.test(options.sms.policyVersion)) throw Error("Native gateway configuration unavailable");
+    || options.sms && !/^[A-Za-z0-9._-]{1,64}$/u.test(options.sms.policyVersion)
+    || options.publicBase !== undefined && !/^(?:\/[a-z0-9-]+)+$/u.test(options.publicBase)) throw Error("Native gateway configuration unavailable");
   const endpoint = `${issuer.href.replace(/\/+$/u, "")}/ido-native/challenge`;
-  const base = `${issuer.pathname.replace(/\/+$/u, "")}/ido-native-public`;
+  const base = options.publicBase ?? `${issuer.pathname.replace(/\/+$/u, "")}/ido-native-public`;
   const secret = Buffer.from(options.quotaSecret);
   const digest = (kind: string, value: string) => createHmac("sha256", secret).update(`${kind}:${value}`).digest("hex");
   // An SMS code is bound to its purpose and to the PKCE challenge of the sign-in it was requested for.

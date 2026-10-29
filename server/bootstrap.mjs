@@ -141,6 +141,7 @@ import { managementAppRuntimeMigrations, agentAppRuntimeMigrations, designerAppR
 import { isManagedAgentPath, isAnonymousDesignerTemplateRead, isAnonymousMaterialRead } from "./api/agent-app-routing.ts";
 import { loadAlipayServerConfiguration } from "./candidates/alipay-server-configuration.ts";
 import { createAlipayServerRuntime } from "./candidates/alipay-server-runtime.ts";
+import { loadMobileNativeAuthConfiguration, createMobileNativeAuthRuntime } from "./candidates/mobile-native-auth-runtime.ts";
 
 const serverDir = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(serverDir, "..");
@@ -519,6 +520,17 @@ const alipayRuntime = alipayConfiguration ? createAlipayServerRuntime({
   alerts: { deploymentScope: DEPLOYMENT_SCOPE, providerCode: alertDeliveryEngine.state.providerCode || "unconfigured" },
   maintenance: commerceRepository, authenticate: authenticateIdentity, readJsonBody, send,
 }) : null;
+// In-app sign-in (password, SMS, first-sign-in registration, SMS password reset): off unless its server-only
+// configuration file is named. Its tables are checked before the server listens (startServer).
+const mobileNativeAuthConfiguration = loadMobileNativeAuthConfiguration(process.env);
+if (mobileNativeAuthConfiguration && (!postgresRuntime || !configured.identity || PRESENTATION_DEMO_ENABLED)) {
+  throw Object.assign(new Error("应用内登录需要真实数据库和认证环境"), { code: "MOBILE_NATIVE_AUTH_DATABASE_REQUIRED" });
+}
+const mobileNativeAuthReady = mobileNativeAuthConfiguration ? createMobileNativeAuthRuntime({
+  configuration: mobileNativeAuthConfiguration, database: postgresRuntime.database, issuer: OIDC_ISSUER_URL, trustedProxyHops: TRUST_PROXY_HOPS, send,
+}) : null;
+mobileNativeAuthReady?.catch(() => {});  // Awaited (and so reported) by startServer, which then refuses to start.
+let mobileNativeAuth = null;
 const paymentRepository = postgresRuntime
   ? createPostgresPaymentRepository(postgresRuntime.database,{deploymentScope:DEPLOYMENT_SCOPE,providerCode:alertDeliveryEngine.state.providerCode||"unconfigured"})
   : null;
@@ -625,6 +637,7 @@ const dispatchApiRoute = createRouter([
     readJsonBody,
     send,
   })] : []),
+  async context => mobileNativeAuth ? mobileNativeAuth.dispatch(context) : false,
   createAiGenerationRoutes({ service:aiGenerationService,realUserTrafficAllowed:AI_REAL_USER_TRAFFIC_ALLOWED,authenticate:authenticateIdentity,readJsonBody,send }),
   ...(alipayRuntime ? [alipayRuntime.dispatch] : paymentService ? [createPaymentRoutes({ service:paymentService,authenticate:authenticateIdentity,readJsonBody,send })] : []),
   ...(commerceService ? [createCommerceRoutes({ service:commerceService,authenticate:authenticateIdentity,readJsonBody,send })] : []),
@@ -708,6 +721,7 @@ export async function startServer(options = {}) {
   let runtime = null;
   let agentApp = null;
   let designerOrders = null;
+  if (mobileNativeAuthReady) mobileNativeAuth = await mobileNativeAuthReady;
   async function stopManagedWorkers(reason) {
     const results = await Promise.allSettled([
       Promise.resolve().then(() => alipayRuntime?.stop()),
