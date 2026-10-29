@@ -1,0 +1,67 @@
+import { randomUUID } from "node:crypto";
+import type { NativeAccountRegistrar } from "../auth/mobileNativeGateway.ts";
+import { registrationJson } from "./registration-http.ts";
+
+type User = { id?: string; username?: string; enabled?: boolean; attributes?: Record<string, unknown> };
+
+/** Consumer accounts for the native SMS sign-in, through a private service client (manage-users in the consumer realm
+ * only). Accounts are created with username = verified phone, exactly as the SMS registration form creates them, so a
+ * phone can never gain a second account here; an existing account is never reset unless it is bound to this phone. */
+export function createKeycloakNativeAccounts(options: { baseUrl: string; realm: string; clientId: string; clientSecret: string; transport?: typeof fetch }): NativeAccountRegistrar {
+  const base = new URL(options.baseUrl);
+  if (base.protocol !== "https:" || base.username || base.password || base.search || base.hash) throw Error("NATIVE_ACCOUNTS_URL_INVALID");
+  if (!/^[A-Za-z0-9_-]+$/u.test(options.realm) || ["master", "ido-store", "ido-platform"].includes(options.realm)
+    || !options.clientId || options.clientSecret.length < 16) throw Error("NATIVE_ACCOUNTS_CONFIGURATION_INVALID");
+  const transport = options.transport ?? fetch, root = base.href.replace(/\/+$/u, "");
+  const users = `${root}/admin/realms/${options.realm}/users`;
+
+  async function session() {
+    const signal = AbortSignal.timeout(20_000);
+    const token = await registrationJson(await transport(`${root}/realms/${options.realm}/protocol/openid-connect/token`, { method: "POST", redirect: "error", credentials: "omit", signal,
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ grant_type: "client_credentials", client_id: options.clientId, client_secret: options.clientSecret }) })) as { access_token?: unknown };
+    if (typeof token.access_token !== "string" || !token.access_token || token.access_token.length > 16_384) throw Error("NATIVE_ACCOUNTS_TOKEN_INVALID");
+    const headers = { authorization: `Bearer ${token.access_token}`, "content-type": "application/json" };
+    const lookup = async (phone: string) => {
+      const found = await registrationJson(await transport(`${users}?${new URLSearchParams({ username: phone, exact: "true", max: "2" })}`, { headers, signal, redirect: "error", credentials: "omit" }));
+      if (!Array.isArray(found) || found.length > 1) throw Error("NATIVE_ACCOUNTS_AMBIGUOUS");
+      return found[0] as User | undefined;
+    };
+    return { headers, signal, lookup };
+  }
+  const attribute = (user: User | undefined, name: string, value: string) => Array.isArray(user?.attributes?.[name]) && JSON.stringify(user?.attributes?.[name]) === JSON.stringify([value]);
+  const bound = (user: User | undefined, phone: string) => !!user?.id && user.username === phone && user.enabled === true
+    && attribute(user, "phone_number", phone) && attribute(user, "phone_number_verified", "true");
+
+  return {
+    async registerVerifiedPhone({ phone, policyVersion }) {
+      if (!/^\+861[3-9]\d{9}$/u.test(phone) || !/^[A-Za-z0-9._-]{1,64}$/u.test(policyVersion)) throw Error("NATIVE_ACCOUNTS_INPUT_INVALID");
+      const { headers, signal, lookup } = await session();
+      if (!await lookup(phone)) {
+        const created = await transport(users, { method: "POST", headers, signal, redirect: "error", credentials: "omit", body: JSON.stringify({
+          username: phone, enabled: true, requiredActions: [],
+          attributes: { phone_number: [phone], phone_number_verified: ["true"], ido_registration_id: [randomUUID()],
+            ido_terms_version: [policyVersion], ido_terms_accepted_at: [new Date().toISOString()] },
+        }) });
+        await created.body?.cancel();
+        // 409: a concurrent first sign-in for the same phone created it; the check below accepts only a bound account.
+        if (created.status !== 201 && created.status !== 409) throw Error("NATIVE_ACCOUNTS_CREATE_UNCONFIRMED");
+      }
+      if (!bound(await lookup(phone), phone)) throw Error("NATIVE_ACCOUNTS_CONFLICT");
+    },
+    async resetPassword({ phone, password }) {
+      if (!/^\+861[3-9]\d{9}$/u.test(phone) || password.length < 1 || password.length > 128) throw Error("NATIVE_ACCOUNTS_INPUT_INVALID");
+      const { headers, signal, lookup } = await session();
+      const user = await lookup(phone);
+      if (!user) return "unregistered";
+      if (!bound(user, phone)) throw Error("NATIVE_ACCOUNTS_CONFLICT");
+      const reset = await transport(`${users}/${encodeURIComponent(user.id!)}/reset-password`, { method: "PUT", headers, signal, redirect: "error", credentials: "omit",
+        body: JSON.stringify({ type: "password", value: password, temporary: false }) });
+      await reset.body?.cancel();
+      // The realm's password policy is authoritative; Keycloak answers 400 when the password does not meet it.
+      if (reset.status === 400) return "policy";
+      if (reset.status !== 204) throw Error("NATIVE_ACCOUNTS_RESET_UNCONFIRMED");
+      return "reset";
+    },
+  };
+}

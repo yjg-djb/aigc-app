@@ -4,6 +4,8 @@ import { execFileSync, spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { createServer as createHttpServer } from "node:http";
 import { createMobileNativeGateway } from "../server/auth/mobileNativeGateway.ts";
+import { createMobileSmsChallengeService } from "../server/auth/mobileSmsChallenge.ts";
+import { createKeycloakNativeAccounts } from "../server/integrations/keycloak-native-accounts.ts";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
@@ -31,6 +33,7 @@ const otpSecret = randomBytes(20).toString("hex");
 const userId = randomUUID();
 const redirect = "ido-test://auth/callback";
 const container = `ido-keycloak-native-test-${randomBytes(6).toString("hex")}`;
+const adminPassword = randomBytes(24).toString("base64url");
 const execution = (authenticator, priority) => ({ authenticator, requirement: "REQUIRED", priority, authenticatorFlow: false, userSetupAllowed: false });
 const flow = (alias, native) => ({ alias, providerId: "basic-flow", topLevel: true, builtIn: false, authenticationExecutions: [
   execution(native ? "ido-native-password" : "auth-username-password-form", 10),
@@ -51,6 +54,8 @@ const realm = {
   realm: realmName, enabled: true, sslRequired: "none", registrationAllowed: false,
   attributes: { "ido.native.enabled": "true", "ido.native.local-test": "true" },
   browserFlow: "test-browser", bruteForceProtected: true, failureFactor: 3, waitIncrementSeconds: 60,
+  // The consumer rule the APP shows: 8–64 characters with a letter and a digit.
+  passwordPolicy: "length(8) and maxLength(64) and regexPattern(^(?=.*[A-Za-z])(?=.*[0-9]).*$)",
   revokeRefreshToken: true, refreshTokenMaxReuse: 0,
   authenticationFlows: [flow("test-browser", false), factors("test-browser", false), flow("test-native", true), factors("test-native", true),
     smsFlow("test-sms"), factors("test-sms", true)],
@@ -59,6 +64,8 @@ const realm = {
       redirectUris: [redirect], defaultClientScopes: ["basic", "profile", "email"], attributes: { "pkce.code.challenge.method": "S256", "ido.native.redirect-uri": redirect, "ido.native.flow": "test-native", "ido.native.sms-flow": "test-sms" } },
     { clientId: "ido-native-gateway", enabled: true, publicClient: false, protocol: "openid-connect", secret, standardFlowEnabled: false, directAccessGrantsEnabled: false,
       attributes: { "ido.native.gateway": "true", "ido.native.sms-gateway": "true", "ido.native.target-client": "ido-mobile" } },
+    { clientId: "ido-native-accounts", enabled: true, publicClient: false, protocol: "openid-connect", secret, standardFlowEnabled: false, directAccessGrantsEnabled: false,
+      serviceAccountsEnabled: true },
     { clientId: "ido-password-gateway", enabled: true, publicClient: false, protocol: "openid-connect", secret, standardFlowEnabled: false, directAccessGrantsEnabled: false,
       attributes: { "ido.native.gateway": "true", "ido.native.target-client": "ido-mobile" } },
   ],
@@ -68,6 +75,8 @@ const realm = {
     user("mfa", "+8613800138004", { credentials: [{ type: "password", value: password, temporary: false }, { type: "otp",
       secretData: JSON.stringify({ value: otpSecret }), credentialData: JSON.stringify({ subType: "totp", digits: 6, counter: 0, period: 30, algorithm: "HmacSHA1" }) }] }),
     user("duplicate-a", "+8613800138005"), user("duplicate-b", "+8613800138005"), user("lock", "+8613800138006"),
+    { username: "service-account-ido-native-accounts", enabled: true, serviceAccountClientId: "ido-native-accounts",
+      clientRoles: { "realm-management": ["manage-users", "view-users", "query-users"] } },
   ],
 };
 const importPath = path.join(importDir, `${realmName}-realm.json`);
@@ -79,6 +88,7 @@ function start() {
   child = spawn("docker", ["run", "--rm", "--name", container, "--label", "io.ido.keycloak-native-test=1", "--pull=never",
     "-p", `127.0.0.1:${port}:8080`, "-v", `${jar}:/opt/keycloak/providers/ido-native-auth.jar:ro`,
     "-v", `${importPath}:/opt/keycloak/data/import/${realmName}-realm.json:ro`,
+    "-e", "KC_BOOTSTRAP_ADMIN_USERNAME=native-test-admin", "-e", `KC_BOOTSTRAP_ADMIN_PASSWORD=${adminPassword}`,
     IMAGE, "start-dev", "--db=dev-mem", `--hostname=${origin}`, "--import-realm", "--log-level=warn"],
   { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
   child.stdout.on("data", chunk => { logs = (logs + chunk).slice(-200000); });
@@ -217,6 +227,65 @@ try {
   assert.equal(smsMfaDone.status, 200, `SMS MFA completion returned ${smsMfaDone.status}/${smsMfaDone.body.error}`);
   assert.equal((await exchange({ ...smsMfaDone, verifier: smsMfa.verifier })).status, 200);
   cases.push("sms-keeps-totp-for-accounts-with-mfa");
+  // The consumer user profile the native accounts need (the release applies the same change to the live realm):
+  // phone attributes are admin-managed (stored, never user-editable), and email/first/last name are optional, so a
+  // phone-only account is complete and Keycloak's VERIFY_PROFILE does not stop it.
+  const admin = await post(`${origin}/realms/master/protocol/openid-connect/token`, { grant_type: "password", client_id: "admin-cli", username: "native-test-admin", password: adminPassword });
+  assert.equal(admin.status, 200);
+  const profileUrl = `${origin}/admin/realms/${realmName}/users/profile`, bearer = { Authorization: `Bearer ${admin.body.access_token}` };
+  const profile = await (await fetch(profileUrl, { headers: bearer })).json();
+  for (const item of profile.attributes) if (["email", "firstName", "lastName"].includes(item.name)) delete item.required;
+  profile.unmanagedAttributePolicy = "ADMIN_EDIT";
+  assert.equal((await fetch(profileUrl, { method: "PUT", headers: { ...bearer, "Content-Type": "application/json" }, body: JSON.stringify(profile) })).status, 200);
+  // The whole APP path through the gateway: SMS code (fake delivery), sign-in, first-sign-in registration with
+  // consent, and password reset, with the real admin API creating and resetting accounts.
+  const sms = [], codes = new Map();
+  const smsStore = { reserve: async () => true, put: async row => { codes.set(row.id, { ...row }); }, remove: async id => { codes.delete(id); },
+    consume: async ({ id, digest, binding, now }) => { const row = codes.get(id); codes.delete(id);
+      return row && row.digest === digest && row.binding === binding && row.expiresAt > now ? { phone: row.phone } : null; } };
+  const local = (url, init) => fetch(String(url).replace("https://identity.example.invalid", origin), init).then(actual => new Response(actual.body, { status: actual.status, headers: actual.headers }));
+  const smsGateway = createMobileNativeGateway({ issuer: logicalIssuer, gatewayClientId: "ido-native-gateway", gatewaySecret: secret, mobileClientId: "ido-mobile",
+    quotaSecret: randomBytes(32), quota: { reserve: async () => true }, networkIdentity: request => request.socket.remoteAddress ?? null, fetch: local,
+    sms: { policyVersion: "2026-10", challenges: createMobileSmsChallengeService({ store: smsStore, pepper: randomBytes(32), delivery: { sendVerificationCode: async input => { sms.push(input); } } }),
+      registrar: createKeycloakNativeAccounts({ baseUrl: "https://identity.example.invalid", realm: realmName, clientId: "ido-native-accounts", clientSecret: secret, transport: local }) } });
+  const smsServer = createHttpServer((request, reply) => { void smsGateway(request, reply); });
+  await new Promise(resolve => smsServer.listen(0, "127.0.0.1", resolve));
+  try {
+    const app = path => `http://127.0.0.1:${smsServer.address().port}/realms/${realmName}/ido-native-public/${path}`;
+    const viaSms = async (phone, extra = {}) => {
+      const verifier = randomBytes(32).toString("base64url"), pkce = { client_id: "ido-mobile", code_challenge: createHash("sha256").update(verifier).digest("base64url"), code_challenge_method: "S256" };
+      const sent = await post(app("sms"), { ...pkce, login_hint: phone, purpose: "login" }); assert.equal(sent.status, 200);
+      const result = await post(app("challenge"), { ...pkce, response_type: "code", login_hint: phone, sms_challenge: sent.body.sms_challenge, sms_code: sms.at(-1).code, ...extra });
+      return { ...result, verifier };
+    };
+    const existing = await viaSms("+8613800138000"); assert.equal(existing.status, 200, `${existing.status}/${existing.body.error}`);
+    const existingToken = await exchange(existing); assert.equal(JSON.parse(Buffer.from(existingToken.body.access_token.split(".")[1], "base64url")).sub, userId);
+    cases.push("app-sms-sign-in-existing-account-through-gateway");
+    assert.deepEqual((await viaSms("+8613800138020")).body, { error: "consent_required" });
+    const created = await viaSms("+8613800138020", { consent: "2026-10" });
+    assert.equal(created.status, 200, `${created.status}/${created.body.error}`); assert.equal(created.body.registered, true);
+    const createdSub = JSON.parse(Buffer.from((await exchange(created)).body.access_token.split(".")[1], "base64url")).sub;
+    const again = await viaSms("+8613800138020"); assert.equal(again.status, 200); assert.equal(again.body.registered, undefined);
+    assert.equal(JSON.parse(Buffer.from((await exchange(again)).body.access_token.split(".")[1], "base64url")).sub, createdSub);
+    cases.push("app-sms-first-sign-in-registers-with-consent-then-same-account");
+    const resetPkce = () => { const verifier = randomBytes(32).toString("base64url");
+      return { verifier, form: { client_id: "ido-mobile", code_challenge: createHash("sha256").update(verifier).digest("base64url"), code_challenge_method: "S256" } }; };
+    const reset = async (phone, password) => {
+      const { verifier, form } = resetPkce();
+      const sent = await post(app("sms"), { ...form, login_hint: phone, purpose: "reset" }); assert.equal(sent.status, 200);
+      return { ...(await post(app("password-reset"), { ...form, response_type: "code", login_hint: phone, sms_challenge: sent.body.sms_challenge, sms_code: sms.at(-1).code, new_password: password })), verifier };
+    };
+    const newPassword = `ido${randomBytes(6).toString("hex")}7`;
+    const resetDone = await reset("+8613800138020", newPassword); assert.equal(resetDone.status, 200, `${resetDone.status}/${resetDone.body.error}`);
+    assert.equal(JSON.parse(Buffer.from((await exchange(resetDone)).body.access_token.split(".")[1], "base64url")).sub, createdSub);
+    const { verifier, form } = resetPkce();
+    const withNew = await post(app("challenge"), { ...form, response_type: "code", login_hint: "+8613800138020", password: newPassword });
+    assert.equal(withNew.status, 200); assert.equal((await exchange({ ...withNew, verifier })).status, 200);
+    cases.push("app-sms-password-reset-then-password-sign-in");
+    assert.deepEqual((await reset("+8613800138021", newPassword)).body, { error: "unregistered_phone" });
+    assert.deepEqual((await reset("+8613800138020", "onlyletters")).body, { error: "password_policy" });
+    cases.push("app-sms-reset-refuses-unknown-phone-and-weak-password");
+  } finally { smsServer.closeAllConnections(); await new Promise(resolve => smsServer.close(resolve)); }
   await writeFile(path.join(root, ".tmp/keycloak-native-results.json"), JSON.stringify({ status: "passed", keycloak: "26.7.0", syntheticOnly: true, cases }, null, 2));
   console.log(`Local Keycloak native authentication: ${cases.length} integration cases passed (synthetic users only).`);
 } finally {
@@ -228,6 +297,6 @@ try {
   }
   await rm(importDir, { recursive: true, force: true });
   // Synthetic credentials must not be retained even if a provider accidentally logged them.
-  logs = logs.replaceAll(secret, "[redacted]").replaceAll(password, "[redacted]").replaceAll(otpSecret, "[redacted]");
+  logs = logs.replaceAll(adminPassword, "[redacted]").replaceAll(secret, "[redacted]").replaceAll(password, "[redacted]").replaceAll(otpSecret, "[redacted]");
   await writeFile(logPath, logs);
 }

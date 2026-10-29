@@ -49,3 +49,96 @@ test("provider errors, unexpected tokens and oversized bodies cannot leak", asyn
     assert.deepEqual((await f.post()).body, { error: "temporarily_unavailable" });
   }
 });
+
+// SMS sign-in, first-sign-in registration and password reset (fake SMS delivery, memory store, fake identity).
+async function smsFixture(t, provider) {
+  const { createMobileSmsChallengeService } = await import("../../server/auth/mobileSmsChallenge.ts");
+  const challenges = new Map(), sent = [], registered = [], resets = [], calls = [];
+  const store = {
+    reserve: async () => true,
+    put: async input => { challenges.set(input.id, { ...input }); },
+    consume: async ({ id, digest, binding, now }) => {
+      const row = challenges.get(id); if (!row) return null;
+      if (row.expiresAt <= now || row.digest !== digest || row.binding !== binding) { if (--row.attempts <= 0) challenges.delete(id); return null; }
+      challenges.delete(id); return { phone: row.phone };
+    },
+    remove: async id => { challenges.delete(id); },
+  };
+  const service = createMobileSmsChallengeService({ store, pepper: randomBytes(32), delivery: { sendVerificationCode: async input => { sent.push(input); } } });
+  const handler = createMobileNativeGateway({ issuer: "https://identity.example/realms/ido", gatewayClientId: "gateway", gatewaySecret: "s".repeat(40),
+    mobileClientId: "ido-mobile", quotaSecret: randomBytes(32), quota: { reserve: async () => true }, networkIdentity: request => request.socket.remoteAddress,
+    fetch: async (url, options) => { const form = new URLSearchParams(options.body); calls.push(form); return provider(form, registered); },
+    sms: { challenges: service, policyVersion: "2026-10", registrar: {
+      registerVerifiedPhone: async input => { registered.push(input); },
+      resetPassword: async input => { resets.push(input); return input.phone === "+8613800138099" ? "unregistered" : "reset"; } } } });
+  const server = createServer((request, reply) => { void handler(request, reply); });
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  t.after(async () => { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); });
+  const post = async (path, fields) => {
+    const result = await fetch(`http://127.0.0.1:${server.address().port}/realms/ido/ido-native-public/${path}`, { method: "POST", body: new URLSearchParams(fields),
+      headers: { "Content-Type": "application/x-www-form-urlencoded" } });
+    return { status: result.status, body: await result.json() };
+  };
+  const pkce = { client_id: "ido-mobile", code_challenge: "B".repeat(43), code_challenge_method: "S256" };
+  return { post, pkce, sent, registered, resets, calls };
+}
+const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+const wrong = code => (code === "000000" ? "111111" : "000000");
+
+test("SMS sign-in forwards a proof only after the code bound to this sign-in is consumed", async t => {
+  const f = await smsFixture(t, () => json(200, { authorization_code: "code" }));
+  const sent = await f.post("sms", { ...f.pkce, login_hint: "+8613800138000", purpose: "login" });
+  assert.equal(sent.status, 200); assert.match(sent.body.sms_challenge, /^[\w-]{43}$/u); assert.equal(f.sent[0].phone, "+8613800138000");
+  const login = { ...f.pkce, response_type: "code", login_hint: "+8613800138000", sms_challenge: sent.body.sms_challenge };
+  assert.deepEqual((await f.post("challenge", { ...login, sms_code: wrong(f.sent[0].code) })).body, { error: "invalid_code" });
+  assert.equal(f.calls.length, 0);
+  const ok = await f.post("challenge", { ...login, sms_code: f.sent[0].code });
+  assert.deepEqual(ok, { status: 200, body: { authorization_code: "code" } });
+  assert.equal(f.calls[0].get("proof"), "sms"); assert.equal(f.calls[0].get("password"), null); assert.equal(f.calls[0].get("client_id"), "gateway");
+  assert.equal((await f.post("challenge", { ...login, sms_code: f.sent[0].code })).body.error, "invalid_code");  // Single use.
+});
+test("an SMS code requested for another sign-in, another phone or the reset purpose is refused", async t => {
+  const f = await smsFixture(t, () => json(200, { authorization_code: "code" }));
+  const sent = await f.post("sms", { ...f.pkce, login_hint: "+8613800138000", purpose: "reset" });
+  const base = { ...f.pkce, response_type: "code", login_hint: "+8613800138000", sms_challenge: sent.body.sms_challenge, sms_code: f.sent[0].code };
+  assert.equal((await f.post("challenge", base)).body.error, "invalid_code");  // A reset code cannot sign in.
+  const other = await f.post("sms", { ...f.pkce, login_hint: "+8613800138000", purpose: "login" });
+  assert.equal((await f.post("challenge", { ...base, sms_challenge: other.body.sms_challenge, sms_code: f.sent[1].code, code_challenge: "C".repeat(43) })).body.error, "invalid_code");
+  const third = await f.post("sms", { ...f.pkce, login_hint: "+8613800138000", purpose: "login" });
+  assert.equal((await f.post("challenge", { ...base, login_hint: "+8613800138001", sms_challenge: third.body.sms_challenge, sms_code: f.sent[2].code })).body.error, "invalid_code");
+  assert.equal(f.calls.length, 0);
+  for (const injected of [{ proof: "sms" }, { password: "x" }, { consent: "1999-01" }])
+    assert.equal((await f.post("challenge", { ...base, ...injected })).status, 400);
+});
+test("first SMS sign-in registers the phone only with consent to the current policy", async t => {
+  const provider = (form, registered) => registered.length ? json(200, { authorization_code: "new-code" }) : json(404, { error: "unregistered_phone" });
+  const f = await smsFixture(t, provider);
+  const attempt = async consent => {
+    const sent = await f.post("sms", { ...f.pkce, login_hint: "+8613800138010", purpose: "login" });
+    return f.post("challenge", { ...f.pkce, response_type: "code", login_hint: "+8613800138010", sms_challenge: sent.body.sms_challenge, sms_code: f.sent.at(-1).code, ...consent });
+  };
+  assert.deepEqual((await attempt({})).body, { error: "consent_required" }); assert.equal(f.registered.length, 0);
+  const done = await attempt({ consent: "2026-10" });
+  assert.deepEqual(done, { status: 200, body: { authorization_code: "new-code", registered: true } });
+  assert.deepEqual(f.registered, [{ phone: "+8613800138010", policyVersion: "2026-10" }]);
+});
+test("password reset needs a reset code and the consumer password rule, then signs in with the new password", async t => {
+  const f = await smsFixture(t, () => json(200, { authorization_code: "code" }));
+  const sent = await f.post("sms", { ...f.pkce, login_hint: "+8613800138000", purpose: "reset" });
+  const reset = { ...f.pkce, response_type: "code", login_hint: "+8613800138000", sms_challenge: sent.body.sms_challenge, sms_code: f.sent[0].code };
+  for (const weak of ["short1", "allletters", "12345678"]) assert.deepEqual((await f.post("password-reset", { ...reset, new_password: weak })).body, { error: "password_policy" });
+  const ok = await f.post("password-reset", { ...reset, new_password: "newpass2026" });
+  assert.deepEqual(ok, { status: 200, body: { authorization_code: "code" } });
+  assert.deepEqual(f.resets, [{ phone: "+8613800138000", password: "newpass2026" }]);
+  assert.equal(f.calls[0].get("password"), "newpass2026"); assert.equal(f.calls[0].get("proof"), null);
+  const unknown = await f.post("sms", { ...f.pkce, login_hint: "+8613800138099", purpose: "reset" });
+  assert.equal(unknown.status, 200);  // Sending never reveals whether the phone has an account.
+  assert.deepEqual((await f.post("password-reset", { ...reset, login_hint: "+8613800138099", sms_challenge: unknown.body.sms_challenge, sms_code: f.sent[1].code, new_password: "newpass2026" })).body,
+    { error: "unregistered_phone" });
+});
+test("password sign-in never reveals an unregistered phone; SMS routes are off without SMS", async t => {
+  const f = await fixture(t, { provider: () => json(404, { error: "unregistered_phone" }) });
+  assert.deepEqual((await f.post()).body, { error: "invalid_grant" });
+  const sms = new URLSearchParams(f.form); sms.delete("password"); sms.set("sms_challenge", "A".repeat(43)); sms.set("sms_code", "123456");
+  assert.deepEqual((await f.post(sms)).body, { error: "sms_unavailable" });
+});
