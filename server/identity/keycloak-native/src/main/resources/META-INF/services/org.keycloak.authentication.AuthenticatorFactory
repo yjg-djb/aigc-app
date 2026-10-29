@@ -1,2 +1,3 @@
 cn.ido.identity.NativePasswordFactory
 cn.ido.identity.NativeOtpFactory
+cn.ido.identity.NativeSmsFactory

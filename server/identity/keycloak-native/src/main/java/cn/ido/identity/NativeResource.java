@@ -26,14 +26,15 @@ import org.keycloak.protocol.oidc.OIDCLoginProtocol;
 import org.keycloak.protocol.oidc.utils.AuthorizeClientUtil;
 import org.keycloak.sessions.AuthenticationSessionModel;
 
-/** Experimental: private gateway only; no public-client password grant.
- * Reuses the browser flow's factor policy with JSON presentation replacements.
+/** Private gateway only; no public-client password grant.
+ * Reuses the browser flow's factor policy with JSON presentation replacements. Two first factors: the password,
+ * or (proof=sms, only for a gateway marked ido.native.sms-gateway) a phone the gateway has just verified by SMS.
  */
 @jakarta.ws.rs.ext.Provider
 public final class NativeResource {
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final Set<String> FIELDS = Set.of("client_id", "client_secret", "target_client_id", "login_hint", "password",
-        "code_challenge", "code_challenge_method", "auth_session", "otp", "response_type", "scope");
+        "code_challenge", "code_challenge_method", "auth_session", "otp", "response_type", "scope", "proof");
     private final KeycloakSession session;
     NativeResource(KeycloakSession session) { this.session = session; }
 
@@ -65,16 +66,33 @@ public final class NativeResource {
             if (redirect == null || !target.getRedirectUris().contains(redirect) || redirect.contains("*")
                 || URI.create(redirect).getQuery() != null || URI.create(redirect).getFragment() != null)
                 return NativeForms.error("unauthorized_client", 400);
-            var nativeFlow = realm.getFlowByAlias(target.getAttribute("ido.native.flow"));
-            if (nativeFlow == null) return NativeForms.error("temporarily_unavailable", 503);
             String handle = form.getFirst("auth_session");
             boolean starting = handle == null;
+            boolean sms;
             int deadline;
+            Map<String, String> notes = null;
             if (starting) {
+                String proof = form.getFirst("proof");
+                sms = "sms".equals(proof);
+                if (proof != null && !sms) return NativeForms.error("invalid_request", 400);
+                if (sms && !"true".equals(gateway.getAttribute("ido.native.sms-gateway"))) return NativeForms.error("unauthorized_client", 400);
+                String password = form.getFirst("password");
                 if (!matches(form.getFirst("code_challenge"), "[A-Za-z0-9_-]{43}") || !"S256".equals(form.getFirst("code_challenge_method"))
-                    || !matches(form.getFirst("login_hint"), "\\+861[3-9][0-9]{9}") || form.getFirst("password") == null
-                    || form.getFirst("password").isEmpty() || form.getFirst("password").length() > 4096)
+                    || !matches(form.getFirst("login_hint"), "\\+861[3-9][0-9]{9}")
+                    || (sms ? password != null : password == null || password.isEmpty() || password.length() > 4096))
                     return NativeForms.error("invalid_request", 400);
+            } else {
+                if (!matches(handle, "[A-Za-z0-9_-]{43}") || !matches(form.getFirst("otp"), "[0-9]{6,8}") || form.getFirst("proof") != null)
+                    return NativeForms.error("invalid_session", 400);
+                // Removal is cluster-atomic according to SingleUseObjectProvider's contract.
+                notes = session.singleUseObjects().remove(key(realm, handle));
+                if (notes == null || !gateway.getId().equals(notes.get("gateway")) || !target.getId().equals(notes.get("client")))
+                    return NativeForms.error("invalid_session", 400);
+                sms = "sms".equals(notes.get("mode"));
+            }
+            var nativeFlow = realm.getFlowByAlias(target.getAttribute(sms ? "ido.native.sms-flow" : "ido.native.flow"));
+            if (nativeFlow == null) return NativeForms.error("temporarily_unavailable", 503);
+            if (starting) {
                 auth = session.authenticationSessions().createRootAuthenticationSession(realm).createAuthenticationSession(target);
                 deadline = Time.currentTime() + 300;
                 auth.setProtocol(OIDCLoginProtocol.LOGIN_PROTOCOL);
@@ -93,14 +111,15 @@ public final class NativeResource {
                     .filter(user -> "true".equals(user.getFirstAttribute("phone_number_verified"))).limit(2).toList();
                 auth.setAuthNote("ido.native.phone", form.getFirst("login_hint"));
                 auth.setAuthNote("ido.native.user", users.size() == 1 ? users.getFirst().getId() : "unbound");
-                form.putSingle("username", users.size() == 1 ? users.getFirst().getUsername() : "invalid-native-" + random());
+                auth.setAuthNote("ido.native.mode", sms ? "sms" : "password");
+                // The SMS gateway has proven the phone, so it may learn that the phone has no account (and register
+                // it after consent). The password mode never reveals that.
+                if (sms && users.size() != 1) {
+                    discard(realm, auth);
+                    return users.isEmpty() ? NativeForms.error("unregistered_phone", 404) : NativeForms.error("invalid_grant", 400);
+                }
+                if (!sms) form.putSingle("username", users.size() == 1 ? users.getFirst().getUsername() : "invalid-native-" + random());
             } else {
-                if (!matches(handle, "[A-Za-z0-9_-]{43}") || !matches(form.getFirst("otp"), "[0-9]{6,8}"))
-                    return NativeForms.error("invalid_session", 400);
-                // Removal is cluster-atomic according to SingleUseObjectProvider's contract.
-                Map<String, String> notes = session.singleUseObjects().remove(key(realm, handle));
-                if (notes == null || !gateway.getId().equals(notes.get("gateway")) || !target.getId().equals(notes.get("client")))
-                    return NativeForms.error("invalid_session", 400);
                 deadline = Integer.parseInt(notes.get("deadline"));
                 var root = session.authenticationSessions().getRootAuthenticationSession(realm, notes.get("root"));
                 if (root == null) return NativeForms.error("invalid_session", 400);
@@ -110,7 +129,8 @@ public final class NativeResource {
             }
             session.getContext().setClient(target);
             session.getContext().setAuthenticationSession(auth);
-            if (!NativeFlowPolicy.equivalent(realm, AuthenticationFlowResolver.resolveBrowserFlow(auth).getId(), nativeFlow.getId())) {
+            if (!NativeFlowPolicy.equivalent(realm, AuthenticationFlowResolver.resolveBrowserFlow(auth).getId(), nativeFlow.getId(),
+                    sms ? NativeFlowPolicy.SMS : NativeFlowPolicy.PASSWORD)) {
                 discard(realm, auth); return NativeForms.error("temporarily_unavailable", 503);
             }
             AuthenticationProcessor processor = new NativeAuthenticationProcessor().setRealm(realm).setSession(session)
@@ -122,14 +142,14 @@ public final class NativeResource {
             if (starting) {
                 result = processor.authenticate();
                 // Submit the supplied password only to the password step selected by the flow.
-                if (challengeIs(result, "password")) result = processor.authenticationAction(auth.getAuthNote(AuthenticationProcessor.CURRENT_AUTHENTICATION_EXECUTION));
+                if (!sms && challengeIs(result, "password")) result = processor.authenticationAction(auth.getAuthNote(AuthenticationProcessor.CURRENT_AUTHENTICATION_EXECUTION));
             } else result = processor.authenticationAction(auth.getAuthNote(AuthenticationProcessor.CURRENT_AUTHENTICATION_EXECUTION));
             if (challengeIs(result, "totp")) {
                 String next = random();
                 int ttl = deadline - Time.currentTime();
                 if (ttl <= 0) { discard(realm, auth); return NativeForms.error("invalid_session", 400); }
                 session.singleUseObjects().put(key(realm, next), ttl, Map.of("root", auth.getParentSession().getId(), "tab", auth.getTabId(),
-                    "client", target.getId(), "gateway", gateway.getId(), "deadline", Integer.toString(deadline)));
+                    "client", target.getId(), "gateway", gateway.getId(), "deadline", Integer.toString(deadline), "mode", sms ? "sms" : "password"));
                 return NativeForms.json(Map.of("error", "insufficient_authorization", "challenge", "totp", "auth_session", next, "expires_in", ttl), 403);
             }
             Response completed = codeResponse(result, redirect, state);

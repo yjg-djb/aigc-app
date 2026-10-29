@@ -13,13 +13,20 @@ import org.keycloak.models.RealmModel;
  */
 final class NativeFlowPolicy {
     private NativeFlowPolicy() {}
-    private static final Map<String, String> PRESENTATION = Map.of(
+    static final Map<String, String> PASSWORD = Map.of(
         "auth-username-password-form", "ido-native-password", "auth-otp-form", "ido-native-otp");
+    /** The SMS flow is the browser flow with the password step replaced by the gateway-verified phone; every
+     * other factor (cookie/IdP alternatives, conditional OTP, new MFA) must stay exactly as in the browser flow. */
+    static final Map<String, String> SMS = Map.of(
+        "auth-username-password-form", NativeSmsFactory.ID, "auth-otp-form", "ido-native-otp");
     static boolean equivalent(RealmModel realm, String browser, String nativeFlow) {
-        return browser != null && nativeFlow != null && !browser.equals(nativeFlow)
-            && equivalent(realm, browser, nativeFlow, new HashSet<>(), 0);
+        return equivalent(realm, browser, nativeFlow, PASSWORD);
     }
-    private static boolean equivalent(RealmModel realm, String browser, String nativeFlow, Set<String> visited, int depth) {
+    static boolean equivalent(RealmModel realm, String browser, String nativeFlow, Map<String, String> presentation) {
+        return browser != null && nativeFlow != null && !browser.equals(nativeFlow)
+            && equivalent(realm, browser, nativeFlow, presentation, new HashSet<>(), 0);
+    }
+    private static boolean equivalent(RealmModel realm, String browser, String nativeFlow, Map<String, String> presentation, Set<String> visited, int depth) {
         if (depth > 12 || !visited.add(browser + ":" + nativeFlow)) return false;
         var leftFlow = realm.getAuthenticationFlowById(browser);
         var rightFlow = realm.getAuthenticationFlowById(nativeFlow);
@@ -33,8 +40,8 @@ final class NativeFlowPolicy {
             if (a.getRequirement() != b.getRequirement() || a.isAuthenticatorFlow() != b.isAuthenticatorFlow()
                 || a.getPriority() != b.getPriority() || !Objects.equals(config(realm, a), config(realm, b))) return false;
             if (a.isAuthenticatorFlow()) {
-                if (!equivalent(realm, a.getFlowId(), b.getFlowId(), visited, depth + 1)) return false;
-            } else if (!Objects.equals(PRESENTATION.getOrDefault(a.getAuthenticator(), a.getAuthenticator()), b.getAuthenticator())) return false;
+                if (!equivalent(realm, a.getFlowId(), b.getFlowId(), presentation, visited, depth + 1)) return false;
+            } else if (!Objects.equals(presentation.getOrDefault(a.getAuthenticator(), a.getAuthenticator()), b.getAuthenticator())) return false;
         }
         return true;
     }

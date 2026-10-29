@@ -72,4 +72,21 @@ class NativeBoundariesTest {
         when(realm.getAuthenticationExecutionsStream("native")).thenAnswer(call -> Stream.of(execution("ido-native-password", AuthenticationExecutionModel.Requirement.REQUIRED)));
         assertFalse(NativeFlowPolicy.equivalent(realm, "browser", "native"));
     }
+    @Test void smsFlowReplacesOnlyThePasswordStepAndKeepsMfa() {
+        RealmModel realm = mock(RealmModel.class);
+        var flow = mock(AuthenticationFlowModel.class);
+        when(flow.getProviderId()).thenReturn("basic-flow");
+        when(realm.getAuthenticationFlowById(anyString())).thenReturn(flow);
+        when(realm.getAuthenticationExecutionsStream("browser")).thenAnswer(call -> Stream.of(
+            execution("auth-username-password-form", AuthenticationExecutionModel.Requirement.REQUIRED),
+            execution("auth-otp-form", AuthenticationExecutionModel.Requirement.REQUIRED)));
+        when(realm.getAuthenticationExecutionsStream("sms")).thenAnswer(call -> Stream.of(
+            execution("ido-native-sms", AuthenticationExecutionModel.Requirement.REQUIRED),
+            execution("ido-native-otp", AuthenticationExecutionModel.Requirement.REQUIRED)));
+        when(realm.getAuthenticationExecutionsStream("sms-without-mfa")).thenAnswer(call -> Stream.of(
+            execution("ido-native-sms", AuthenticationExecutionModel.Requirement.REQUIRED)));
+        assertTrue(NativeFlowPolicy.equivalent(realm, "browser", "sms", NativeFlowPolicy.SMS));
+        assertFalse(NativeFlowPolicy.equivalent(realm, "browser", "sms", NativeFlowPolicy.PASSWORD));
+        assertFalse(NativeFlowPolicy.equivalent(realm, "browser", "sms-without-mfa", NativeFlowPolicy.SMS));
+    }
 }
