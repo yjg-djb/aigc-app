@@ -30,7 +30,8 @@ describe.skipIf(!connection).sequential("in-app sign-in runtime on PostgreSQL", 
       headers: { "Content-Type": "application/x-www-form-urlencoded", "X-Forwarded-For": address } });
     return { status: response.status, body: await response.json() as Record<string, unknown> };
   };
-  const pkce = { client_id: "ido-mobile", code_challenge: "D".repeat(43), code_challenge_method: "S256" };
+  const device = { client_id: "ido-mobile", sms_binding: "H".repeat(43) };
+  const pkce = { ...device, code_challenge: "D".repeat(43), code_challenge_method: "S256" };
 
   beforeAll(async () => {
     directory = mkdtempSync(join(tmpdir(), "ido-native-auth-"));
@@ -58,12 +59,12 @@ describe.skipIf(!connection).sequential("in-app sign-in runtime on PostgreSQL", 
   });
 
   it("sends a code, stores only its digest, rate-limits per phone and signs in with it", async () => {
-    const first = await post("sms", { ...pkce, login_hint: "+8613800138030", purpose: "login" });
+    const first = await post("sms", { ...device, login_hint: "+8613800138030", purpose: "login" });
     expect(first.status).toBe(200);
     expect(sent.at(-1)!.phone).toBe("+8613800138030");
     const stored = await database.query<{ digest: string; phone: string }>("SELECT digest, phone FROM mobile_auth.sms_challenges WHERE id=$1", [first.body.sms_challenge]);
     expect(stored.rows[0]!.phone).toBe("+8613800138030"); expect(stored.rows[0]!.digest).not.toContain(sent.at(-1)!.code);
-    expect((await post("sms", { ...pkce, login_hint: "+8613800138030", purpose: "login" })).status).toBe(429);  // One per phone per minute.
+    expect((await post("sms", { ...device, login_hint: "+8613800138030", purpose: "login" })).status).toBe(429);  // One per phone per minute.
     const login = await post("challenge", { ...pkce, response_type: "code", login_hint: "+8613800138030", sms_challenge: String(first.body.sms_challenge), sms_code: sent.at(-1)!.code });
     expect(login).toEqual({ status: 200, body: { authorization_code: "synthetic-code" } });
     expect(upstream.at(-1)!.get("proof")).toBe("sms"); expect(upstream.at(-1)!.get("client_id")).toBe("ido-native-gateway");

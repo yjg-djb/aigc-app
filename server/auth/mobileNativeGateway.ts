@@ -30,13 +30,23 @@ type GatewayOptions = {
 };
 type Result = { status: number; body: Record<string, unknown> };
 const PASSWORD_FIELDS = new Set(["client_id", "response_type", "scope", "login_hint", "password", "code_challenge", "code_challenge_method", "auth_session", "otp"]);
-const SMS_LOGIN_FIELDS = new Set(["client_id", "response_type", "scope", "login_hint", "code_challenge", "code_challenge_method", "sms_challenge", "sms_code", "consent"]);
-const SMS_SEND_FIELDS = new Set(["client_id", "login_hint", "code_challenge", "code_challenge_method", "purpose"]);
-const RESET_FIELDS = new Set(["client_id", "response_type", "login_hint", "code_challenge", "code_challenge_method", "sms_challenge", "sms_code", "new_password"]);
+const SMS_LOGIN_FIELDS = new Set(["client_id", "response_type", "scope", "login_hint", "code_challenge", "code_challenge_method", "sms_challenge", "sms_code", "sms_binding", "consent"]);
+const SMS_SEND_FIELDS = new Set(["client_id", "login_hint", "sms_binding", "purpose"]);
+const RESET_FIELDS = new Set(["client_id", "response_type", "login_hint", "code_challenge", "code_challenge_method", "sms_challenge", "sms_code", "sms_binding", "new_password"]);
 const response = (status: number, error: string): Result => ({ status, body: { error } });
 const unavailable = () => response(503, "temporarily_unavailable");
 /** Consumer password rule (APP accounts): 8–64 characters with at least one letter and one digit. */
 export const consumerPasswordAcceptable = (value: string) => value.length >= 8 && value.length <= 64 && /[A-Za-z]/u.test(value) && /\d/u.test(value);
+
+/** A form, or (the App's typed client) a flat JSON object of strings; anything else is refused. */
+function parseBody(text: string, contentType: string): URLSearchParams | null {
+  if (!/^application\/json/iu.test(contentType)) return new URLSearchParams(text);
+  try {
+    const value: unknown = JSON.parse(text);
+    if (!value || typeof value !== "object" || Array.isArray(value) || Object.values(value).some(item => typeof item !== "string")) return null;
+    return new URLSearchParams(value as Record<string, string>);
+  } catch { return null; }
+}
 
 /** Explicitly mounted only after candidate review; never proxies an arbitrary URL,
  * client, Cookie, Authorization or raw provider response from the caller. */
@@ -51,8 +61,10 @@ export function createMobileNativeGateway(options: GatewayOptions) {
   const base = options.publicBase ?? `${issuer.pathname.replace(/\/+$/u, "")}/ido-native-public`;
   const secret = Buffer.from(options.quotaSecret);
   const digest = (kind: string, value: string) => createHmac("sha256", secret).update(`${kind}:${value}`).digest("hex");
-  // An SMS code is bound to its purpose and to the PKCE challenge of the sign-in it was requested for.
-  const binding = (purpose: "login" | "reset", codeChallenge: string) => createHash("sha256").update(`${purpose}:${codeChallenge}`).digest("base64url");
+  // An SMS code is bound to its purpose and to a random value the requesting App instance holds (sms_binding), so
+  // someone who only sees the SMS cannot use it from another device. The App asks for the code before it creates the
+  // sign-in's PKCE challenge, so the binding cannot be that challenge.
+  const binding = (purpose: "login" | "reset", smsBinding: string) => createHash("sha256").update(`${purpose}:${smsBinding}`).digest("base64url");
   const authorization = `Basic ${Buffer.from(`${options.gatewayClientId}:${options.gatewaySecret}`).toString("base64")}`;
 
   function shape(form: URLSearchParams, allowed: Set<string>) {
@@ -61,7 +73,8 @@ export function createMobileNativeGateway(options: GatewayOptions) {
   }
   const pkce = (form: URLSearchParams) => /^[\w-]{43}$/u.test(form.get("code_challenge") ?? "") && form.get("code_challenge_method") === "S256";
   const phoneOf = (form: URLSearchParams) => /^\+861[3-9][0-9]{9}$/u.test(form.get("login_hint") ?? "") ? form.get("login_hint")! : null;
-  const smsProof = (form: URLSearchParams) => /^[\w-]{43}$/u.test(form.get("sms_challenge") ?? "") && /^[0-9]{6}$/u.test(form.get("sms_code") ?? "");
+  const smsBound = (form: URLSearchParams) => /^[\w-]{43}$/u.test(form.get("sms_binding") ?? "");
+  const smsProof = (form: URLSearchParams) => /^[\w-]{43}$/u.test(form.get("sms_challenge") ?? "") && /^[0-9]{6}$/u.test(form.get("sms_code") ?? "") && smsBound(form);
   const reserve = (network: string, kind: string, value: string) => options.quota.reserve([
     { key: digest("global", "native"), limit: 1000, windowMs: 60000 },
     { key: digest("network", network), limit: 30, windowMs: 60000 },
@@ -69,7 +82,7 @@ export function createMobileNativeGateway(options: GatewayOptions) {
   ]);
   async function verifySms(form: URLSearchParams, purpose: "login" | "reset", phone: string) {
     try {
-      const { verifiedPhone } = await options.sms!.challenges.verify(form.get("sms_challenge")!, form.get("sms_code")!, binding(purpose, form.get("code_challenge")!));
+      const { verifiedPhone } = await options.sms!.challenges.verify(form.get("sms_challenge")!, form.get("sms_code")!, binding(purpose, form.get("sms_binding")!));
       return verifiedPhone === phone;
     } catch (error) {
       if (error instanceof MobileSmsError && error.code === "INVALID_CODE") return false;
@@ -151,10 +164,10 @@ export function createMobileNativeGateway(options: GatewayOptions) {
 
   async function sendSms(form: URLSearchParams, network: string): Promise<Result> {
     const purpose = form.get("purpose");
-    if (!shape(form, SMS_SEND_FIELDS) || !phoneOf(form) || !pkce(form) || purpose !== "login" && purpose !== "reset") return response(400, "invalid_request");
+    if (!shape(form, SMS_SEND_FIELDS) || !phoneOf(form) || !smsBound(form) || purpose !== "login" && purpose !== "reset") return response(400, "invalid_request");
     try {
       // The same answer whether or not the phone has an account: sending never reveals registration.
-      const sent = await options.sms!.challenges.request(normalizeMobilePhone(phoneOf(form)!), binding(purpose, form.get("code_challenge")!), network);
+      const sent = await options.sms!.challenges.request(normalizeMobilePhone(phoneOf(form)!), binding(purpose, form.get("sms_binding")!), network);
       return { status: 200, body: { sms_challenge: sent.challengeId, expires_in: sent.expiresInSeconds, resend_after: sent.resendAfterSeconds } };
     } catch (error) {
       if (error instanceof MobileSmsError && error.code === "RATE_LIMITED") return response(429, "slow_down");
@@ -180,7 +193,7 @@ export function createMobileNativeGateway(options: GatewayOptions) {
   }
 
   const routes: Record<string, (form: URLSearchParams, network: string, signal: AbortSignal) => Promise<Result>> = {
-    [`${base}/challenge`]: (form, network, signal) => form.has("sms_challenge") || form.has("sms_code")
+    [`${base}/challenge`]: (form, network, signal) => form.has("sms_challenge") || form.has("sms_code") || form.has("sms_binding")
       ? options.sms ? smsLogin(form, network, signal) : Promise.resolve(response(503, "sms_unavailable")) : passwordOrOtp(form, network, signal),
     [`${base}/sms`]: (form, network) => options.sms ? sendSms(form, network) : Promise.resolve(response(503, "sms_unavailable")),
     [`${base}/password-reset`]: (form, network, signal) => options.sms ? resetPassword(form, network, signal) : Promise.resolve(response(503, "sms_unavailable")),
@@ -195,18 +208,21 @@ export function createMobileNativeGateway(options: GatewayOptions) {
       const route = request.method === "POST" && request.url ? routes[request.url] : undefined;
       if (!route) result = response(404, "not_found");
       else if (request.headers.cookie || request.headers.authorization || request.headers.origin
-        || !/^application\/x-www-form-urlencoded(?:\s*;|$)/iu.test(request.headers["content-type"] ?? "")) result = response(400, "invalid_request");
+        || !/^application\/(?:x-www-form-urlencoded|json)(?:\s*;|$)/iu.test(request.headers["content-type"] ?? "")) result = response(400, "invalid_request");
       else {
         const network = options.networkIdentity(request);
         if (network && network.length <= 256) {
           let size = 0; const chunks: Buffer[] = [];
           for await (const chunk of request) { size += chunk.length; if (size > 32768) { controller.abort(); break; } chunks.push(Buffer.from(chunk)); }
-          result = controller.signal.aborted ? response(413, "invalid_request")
-            : await route(new URLSearchParams(Buffer.concat(chunks).toString("utf8")), network, controller.signal);
+          const form = controller.signal.aborted ? null : parseBody(Buffer.concat(chunks).toString("utf8"), request.headers["content-type"]!);
+          result = controller.signal.aborted ? response(413, "invalid_request") : form ? await route(form, network, controller.signal) : response(400, "invalid_request");
         }
       }
     } catch { result = unavailable(); }
     finally { clearTimeout(timer); controller.abort(); request.off("aborted", cancel); reply.off("close", cancel); }
+    // The App's typed API client reads `code` (and `details`) from error bodies.
+    if (typeof result.body.error === "string") result = { status: result.status, body: { ...result.body, code: result.body.error.toUpperCase(),
+      ...(result.body.challenge === "totp" ? { details: { challenge: "totp", auth_session: result.body.auth_session, expires_in: result.body.expires_in } } : {}) } };
     if (!reply.destroyed) { reply.writeHead(result.status, { "Content-Type": "application/json", "Cache-Control": "no-store", Pragma: "no-cache", "X-Content-Type-Options": "nosniff",
       ...(result.status === 429 ? { "Retry-After": "60" } : {}) }); reply.end(JSON.stringify(result.body)); }
   };

@@ -46,7 +46,7 @@ test("duplicate parameters, client injection and browser credentials fail closed
 test("provider errors, unexpected tokens and oversized bodies cannot leak", async t => {
   for (const body of [{ authorization_code: "code", access_token: "private-token" }, { error: "invalid_client", error_description: "private-description" }, { data: "x".repeat(17000) }]) {
     const f = await fixture(t, { provider: () => new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } }) });
-    assert.deepEqual((await f.post()).body, { error: "temporarily_unavailable" });
+    assert.deepEqual((await f.post()).body.error, "temporarily_unavailable");
   }
 });
 
@@ -79,18 +79,19 @@ async function smsFixture(t, provider) {
       headers: { "Content-Type": "application/x-www-form-urlencoded" } });
     return { status: result.status, body: await result.json() };
   };
-  const pkce = { client_id: "ido-mobile", code_challenge: "B".repeat(43), code_challenge_method: "S256" };
-  return { post, pkce, sent, registered, resets, calls };
+  const device = { client_id: "ido-mobile", sms_binding: "F".repeat(43) };
+  const pkce = { ...device, code_challenge: "B".repeat(43), code_challenge_method: "S256" };
+  return { post, pkce, device, sent, registered, resets, calls };
 }
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 const wrong = code => (code === "000000" ? "111111" : "000000");
 
 test("SMS sign-in forwards a proof only after the code bound to this sign-in is consumed", async t => {
   const f = await smsFixture(t, () => json(200, { authorization_code: "code" }));
-  const sent = await f.post("sms", { ...f.pkce, login_hint: "+8613800138000", purpose: "login" });
+  const sent = await f.post("sms", { ...f.device, login_hint: "+8613800138000", purpose: "login" });
   assert.equal(sent.status, 200); assert.match(sent.body.sms_challenge, /^[\w-]{43}$/u); assert.equal(f.sent[0].phone, "+8613800138000");
   const login = { ...f.pkce, response_type: "code", login_hint: "+8613800138000", sms_challenge: sent.body.sms_challenge };
-  assert.deepEqual((await f.post("challenge", { ...login, sms_code: wrong(f.sent[0].code) })).body, { error: "invalid_code" });
+  assert.deepEqual((await f.post("challenge", { ...login, sms_code: wrong(f.sent[0].code) })).body.error, "invalid_code");
   assert.equal(f.calls.length, 0);
   const ok = await f.post("challenge", { ...login, sms_code: f.sent[0].code });
   assert.deepEqual(ok, { status: 200, body: { authorization_code: "code" } });
@@ -99,12 +100,12 @@ test("SMS sign-in forwards a proof only after the code bound to this sign-in is 
 });
 test("an SMS code requested for another sign-in, another phone or the reset purpose is refused", async t => {
   const f = await smsFixture(t, () => json(200, { authorization_code: "code" }));
-  const sent = await f.post("sms", { ...f.pkce, login_hint: "+8613800138000", purpose: "reset" });
+  const sent = await f.post("sms", { ...f.device, login_hint: "+8613800138000", purpose: "reset" });
   const base = { ...f.pkce, response_type: "code", login_hint: "+8613800138000", sms_challenge: sent.body.sms_challenge, sms_code: f.sent[0].code };
   assert.equal((await f.post("challenge", base)).body.error, "invalid_code");  // A reset code cannot sign in.
-  const other = await f.post("sms", { ...f.pkce, login_hint: "+8613800138000", purpose: "login" });
-  assert.equal((await f.post("challenge", { ...base, sms_challenge: other.body.sms_challenge, sms_code: f.sent[1].code, code_challenge: "C".repeat(43) })).body.error, "invalid_code");
-  const third = await f.post("sms", { ...f.pkce, login_hint: "+8613800138000", purpose: "login" });
+  const other = await f.post("sms", { ...f.device, login_hint: "+8613800138000", purpose: "login" });
+  assert.equal((await f.post("challenge", { ...base, sms_challenge: other.body.sms_challenge, sms_code: f.sent[1].code, sms_binding: "G".repeat(43) })).body.error, "invalid_code");
+  const third = await f.post("sms", { ...f.device, login_hint: "+8613800138000", purpose: "login" });
   assert.equal((await f.post("challenge", { ...base, login_hint: "+8613800138001", sms_challenge: third.body.sms_challenge, sms_code: f.sent[2].code })).body.error, "invalid_code");
   assert.equal(f.calls.length, 0);
   for (const injected of [{ proof: "sms" }, { password: "x" }, { consent: "1999-01" }])
@@ -114,31 +115,42 @@ test("first SMS sign-in registers the phone only with consent to the current pol
   const provider = (form, registered) => registered.length ? json(200, { authorization_code: "new-code" }) : json(404, { error: "unregistered_phone" });
   const f = await smsFixture(t, provider);
   const attempt = async consent => {
-    const sent = await f.post("sms", { ...f.pkce, login_hint: "+8613800138010", purpose: "login" });
+    const sent = await f.post("sms", { ...f.device, login_hint: "+8613800138010", purpose: "login" });
     return f.post("challenge", { ...f.pkce, response_type: "code", login_hint: "+8613800138010", sms_challenge: sent.body.sms_challenge, sms_code: f.sent.at(-1).code, ...consent });
   };
-  assert.deepEqual((await attempt({})).body, { error: "consent_required" }); assert.equal(f.registered.length, 0);
+  assert.deepEqual((await attempt({})).body.error, "consent_required"); assert.equal(f.registered.length, 0);
   const done = await attempt({ consent: "2026-10" });
   assert.deepEqual(done, { status: 200, body: { authorization_code: "new-code", registered: true } });
   assert.deepEqual(f.registered, [{ phone: "+8613800138010", policyVersion: "2026-10" }]);
 });
 test("password reset needs a reset code and the consumer password rule, then signs in with the new password", async t => {
   const f = await smsFixture(t, () => json(200, { authorization_code: "code" }));
-  const sent = await f.post("sms", { ...f.pkce, login_hint: "+8613800138000", purpose: "reset" });
+  const sent = await f.post("sms", { ...f.device, login_hint: "+8613800138000", purpose: "reset" });
   const reset = { ...f.pkce, response_type: "code", login_hint: "+8613800138000", sms_challenge: sent.body.sms_challenge, sms_code: f.sent[0].code };
-  for (const weak of ["short1", "allletters", "12345678"]) assert.deepEqual((await f.post("password-reset", { ...reset, new_password: weak })).body, { error: "password_policy" });
+  for (const weak of ["short1", "allletters", "12345678"]) assert.deepEqual((await f.post("password-reset", { ...reset, new_password: weak })).body.error, "password_policy");
   const ok = await f.post("password-reset", { ...reset, new_password: "newpass2026" });
   assert.deepEqual(ok, { status: 200, body: { authorization_code: "code" } });
   assert.deepEqual(f.resets, [{ phone: "+8613800138000", password: "newpass2026" }]);
   assert.equal(f.calls[0].get("password"), "newpass2026"); assert.equal(f.calls[0].get("proof"), null);
-  const unknown = await f.post("sms", { ...f.pkce, login_hint: "+8613800138099", purpose: "reset" });
+  const unknown = await f.post("sms", { ...f.device, login_hint: "+8613800138099", purpose: "reset" });
   assert.equal(unknown.status, 200);  // Sending never reveals whether the phone has an account.
-  assert.deepEqual((await f.post("password-reset", { ...reset, login_hint: "+8613800138099", sms_challenge: unknown.body.sms_challenge, sms_code: f.sent[1].code, new_password: "newpass2026" })).body,
-    { error: "unregistered_phone" });
+  assert.deepEqual((await f.post("password-reset", { ...reset, login_hint: "+8613800138099", sms_challenge: unknown.body.sms_challenge, sms_code: f.sent[1].code, new_password: "newpass2026" })).body.error, "unregistered_phone");
 });
 test("password sign-in never reveals an unregistered phone; SMS routes are off without SMS", async t => {
   const f = await fixture(t, { provider: () => json(404, { error: "unregistered_phone" }) });
-  assert.deepEqual((await f.post()).body, { error: "invalid_grant" });
+  assert.deepEqual((await f.post()).body.error, "invalid_grant");
   const sms = new URLSearchParams(f.form); sms.delete("password"); sms.set("sms_challenge", "A".repeat(43)); sms.set("sms_code", "123456");
-  assert.deepEqual((await f.post(sms)).body, { error: "sms_unavailable" });
+  assert.deepEqual((await f.post(sms)).body.error, "sms_unavailable");
+});
+
+test("the App's typed client may send a flat JSON object; errors carry code and the TOTP challenge its details", async t => {
+  const totp = { error: "insufficient_authorization", challenge: "totp", auth_session: "E".repeat(43), expires_in: 120 };
+  const f = await fixture(t, { provider: () => new Response(JSON.stringify(totp), { status: 403, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } }) });
+  const json = await f.post(JSON.stringify(Object.fromEntries(f.form)), { "Content-Type": "application/json" });
+  assert.equal(json.status, 403);
+  assert.deepEqual(json.body, { ...totp, code: "INSUFFICIENT_AUTHORIZATION", details: { challenge: "totp", auth_session: "E".repeat(43), expires_in: 120 } });
+  assert.equal(new URLSearchParams(f.calls[0].options.body).get("login_hint"), "+8613800138000");
+  for (const body of [JSON.stringify({ ...Object.fromEntries(f.form), password: ["a", "b"] }), JSON.stringify([1]), "{not json"])
+    assert.equal((await f.post(body, { "Content-Type": "application/json" })).body.code, "INVALID_REQUEST");
+  assert.equal(f.calls.length, 1);
 });

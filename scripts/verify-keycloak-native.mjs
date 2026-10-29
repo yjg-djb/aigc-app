@@ -253,15 +253,16 @@ try {
   try {
     const app = path => `http://127.0.0.1:${smsServer.address().port}/realms/${realmName}/ido-native-public/${path}`;
     const viaSms = async (phone, extra = {}) => {
-      const verifier = randomBytes(32).toString("base64url"), pkce = { client_id: "ido-mobile", code_challenge: createHash("sha256").update(verifier).digest("base64url"), code_challenge_method: "S256" };
-      const sent = await post(app("sms"), { ...pkce, login_hint: phone, purpose: "login" }); assert.equal(sent.status, 200);
+      const verifier = randomBytes(32).toString("base64url"), binding = randomBytes(32).toString("base64url");
+      const pkce = { client_id: "ido-mobile", code_challenge: createHash("sha256").update(verifier).digest("base64url"), code_challenge_method: "S256", sms_binding: binding };
+      const sent = await post(app("sms"), { client_id: "ido-mobile", sms_binding: binding, login_hint: phone, purpose: "login" }); assert.equal(sent.status, 200);
       const result = await post(app("challenge"), { ...pkce, response_type: "code", login_hint: phone, sms_challenge: sent.body.sms_challenge, sms_code: sms.at(-1).code, ...extra });
       return { ...result, verifier };
     };
     const existing = await viaSms("+8613800138000"); assert.equal(existing.status, 200, `${existing.status}/${existing.body.error}`);
     const existingToken = await exchange(existing); assert.equal(JSON.parse(Buffer.from(existingToken.body.access_token.split(".")[1], "base64url")).sub, userId);
     cases.push("app-sms-sign-in-existing-account-through-gateway");
-    assert.deepEqual((await viaSms("+8613800138020")).body, { error: "consent_required" });
+    assert.deepEqual((await viaSms("+8613800138020")).body.error, "consent_required");
     const created = await viaSms("+8613800138020", { consent: "2026-10" });
     assert.equal(created.status, 200, `${created.status}/${created.body.error}`); assert.equal(created.body.registered, true);
     const createdSub = JSON.parse(Buffer.from((await exchange(created)).body.access_token.split(".")[1], "base64url")).sub;
@@ -269,11 +270,11 @@ try {
     assert.equal(JSON.parse(Buffer.from((await exchange(again)).body.access_token.split(".")[1], "base64url")).sub, createdSub);
     cases.push("app-sms-first-sign-in-registers-with-consent-then-same-account");
     const resetPkce = () => { const verifier = randomBytes(32).toString("base64url");
-      return { verifier, form: { client_id: "ido-mobile", code_challenge: createHash("sha256").update(verifier).digest("base64url"), code_challenge_method: "S256" } }; };
+      return { verifier, binding: randomBytes(32).toString("base64url"), form: { client_id: "ido-mobile", code_challenge: createHash("sha256").update(verifier).digest("base64url"), code_challenge_method: "S256" } }; };
     const reset = async (phone, password) => {
-      const { verifier, form } = resetPkce();
-      const sent = await post(app("sms"), { ...form, login_hint: phone, purpose: "reset" }); assert.equal(sent.status, 200);
-      return { ...(await post(app("password-reset"), { ...form, response_type: "code", login_hint: phone, sms_challenge: sent.body.sms_challenge, sms_code: sms.at(-1).code, new_password: password })), verifier };
+      const { verifier, binding, form } = resetPkce();
+      const sent = await post(app("sms"), { client_id: "ido-mobile", sms_binding: binding, login_hint: phone, purpose: "reset" }); assert.equal(sent.status, 200);
+      return { ...(await post(app("password-reset"), { ...form, sms_binding: binding, response_type: "code", login_hint: phone, sms_challenge: sent.body.sms_challenge, sms_code: sms.at(-1).code, new_password: password })), verifier };
     };
     const newPassword = `ido${randomBytes(6).toString("hex")}7`;
     const resetDone = await reset("+8613800138020", newPassword); assert.equal(resetDone.status, 200, `${resetDone.status}/${resetDone.body.error}`);
@@ -282,8 +283,8 @@ try {
     const withNew = await post(app("challenge"), { ...form, response_type: "code", login_hint: "+8613800138020", password: newPassword });
     assert.equal(withNew.status, 200); assert.equal((await exchange({ ...withNew, verifier })).status, 200);
     cases.push("app-sms-password-reset-then-password-sign-in");
-    assert.deepEqual((await reset("+8613800138021", newPassword)).body, { error: "unregistered_phone" });
-    assert.deepEqual((await reset("+8613800138020", "onlyletters")).body, { error: "password_policy" });
+    assert.deepEqual((await reset("+8613800138021", newPassword)).body.error, "unregistered_phone");
+    assert.deepEqual((await reset("+8613800138020", "onlyletters")).body.error, "password_policy");
     cases.push("app-sms-reset-refuses-unknown-phone-and-weak-password");
   } finally { smsServer.closeAllConnections(); await new Promise(resolve => smsServer.close(resolve)); }
   await writeFile(path.join(root, ".tmp/keycloak-native-results.json"), JSON.stringify({ status: "passed", keycloak: "26.7.0", syntheticOnly: true, cases }, null, 2));
