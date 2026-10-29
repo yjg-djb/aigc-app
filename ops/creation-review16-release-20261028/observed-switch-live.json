@@ -9,7 +9,7 @@
     "databaseWrites": 0,
     "servicesChanged": false,
     "alreadyStagedVerified": false,
-    "runtimeManifestSha256": "240804596a83d2cb020286b4bc54f6bda53f4637644276bf30cd3a49dcfeb8d68",
+    "runtimeManifestSha256": "240804596a83d2cb020286b4bc54f6bda53f463764276bf30cd3a49dcfeb8d68",
     "runtimeTemplateSha256": "508908ab70df30f23cf0c9a37788de8e2e94112904c29a8260eb1e694865df92"
   },
   "switch": {
@@ -41,7 +41,7 @@
   },
   "runtime": {
     "directory": "/srv/ido-mobile-candidate-v1/creation-review16-20261028-v1",
-    "manifestSha256": "240804596a83d2cb020286b4bc54f6bda53f4637644276bf30cd3a49dcfeb8d68",
+    "manifestSha256": "240804596a83d2cb020286b4bc54f6bda53f463764276bf30cd3a49dcfeb8d68",
     "templateSha256": "508908ab70df30f23cf0c9a37788de8e2e94112904c29a8260eb1e694865df92"
   },
   "publicProbes": {

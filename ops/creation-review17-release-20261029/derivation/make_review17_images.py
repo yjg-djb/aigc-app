@@ -12,7 +12,7 @@ R15_API, R16_API = 'sha256:401f94070d01b25020d9aa0978b7f7aab1e6a6017fc617bf0f3ff
 R15_SRC, R16_SRC = '6739a2d968bc8355b06be4f2420efaf38a82ef4d', '18a3ccf1ebe003a36b040a995a030273dd9d3fa5'
 R15_SOURCE, R16_SOURCE = '543ad52e750eca1a89752b7dec83d5e135230cf560892de7896788f384639053', '2f4b5b393273527e0fa3092ea5c09bafd025914f70143b7c7ddfb9e3011959ad'
 R15_MANIFEST, R15_TEMPLATE = '9a4be167a0f319645df7def44e9e0eb4bc7c79d7bdf82527ec804b7fdd1fa844', 'c16a481d278e2e76578d49e1caed72e77729150401e983ef72064528b7e36c3f'
-R16_MANIFEST, R16_TEMPLATE = '240804596a83d2cb020286b4bc54f6bda53f4637644276bf30cd3a49dcfeb8d68', '508908ab70df30f23cf0c9a37788de8e2e94112904c29a8260eb1e694865df92'
+R16_MANIFEST, R16_TEMPLATE = '240804596a83d2cb020286b4bc54f6bda53f463764276bf30cd3a49dcfeb8d68', '508908ab70df30f23cf0c9a37788de8e2e94112904c29a8260eb1e694865df92'
 RECEIPT = json.loads((R16 / 'observed-image-receipt.json').read_text(encoding='utf-8'))
 LIVE = json.loads((R16 / 'observed-switch-live.json').read_text(encoding='utf-8'))
 assert RECEIPT['apiImage'] == R16_API and RECEIPT['sourceCommit'] == R16_SRC and LIVE['switch']['status'] == 'creation-review16-service-live'
@@ -116,6 +116,8 @@ make('verify-api-image.mjs', [
 # ---- test_images.py ----
 t = renamed('test_images.py')
 make('test_images.py', [
+("import copy\nimport importlib.util\nimport io\nimport json\nfrom pathlib import Path\n",
+ "import copy\nimport hashlib\nimport importlib.util\nimport io\nimport json\nimport os\nfrom pathlib import Path\n"),
 ("'/app/verify-review15-release-image.mjs'", "'/app/verify-review16-release-image.mjs'"),
 (OLD_KEYS, NEW_KEYS),
 (block(t, '    def test_scope_is_the_platform_back_office_and_no_engine_file(self):', "        self.assertEqual(self.inputs['agent']"),
@@ -129,5 +131,15 @@ make('test_images.py', [
 ("        receipt = json.loads((ROOT / 'ops/creation-review15-release-20261028/observed-image-receipt.json').read_text(encoding='utf-8'))",
  "        receipt = json.loads((ROOT / 'ops/creation-review16-release-20261028/observed-image-receipt.json').read_text(encoding='utf-8'))"),
 ("        target = 'api/payload/server/context/commerce.ts'", "        target = 'api/payload/server/context/account.ts'"),
+# The observed record is a transcription of screenshots; the build refuses unless the pin is the real runtime's digest,
+# so check it against the byte-for-byte local copy of the live runtime as well (a transcription typo once got through).
+("        self.assertEqual(B.BEFORE.as_posix(), live.AFTER)\n",
+ """        self.assertEqual(B.BEFORE.as_posix(), live.AFTER)
+        self.assertRegex(B.RUNTIME_MANIFEST, '^[a-f0-9]{64}$'); self.assertRegex(B.RUNTIME_TEMPLATE, '^[a-f0-9]{64}$')
+        copy = Path(os.environ.get('LIVE_RUNTIME', ROOT / '.claude-tmp/live-runtime-review16'))
+        if not (copy / 'ai-deployment-manifest.json').is_file(): self.skipTest('no local copy of the live creation-review-16 runtime')
+        self.assertEqual(hashlib.sha256((copy / 'ai-deployment-manifest.json').read_bytes()).hexdigest(), B.RUNTIME_MANIFEST)
+        self.assertEqual(hashlib.sha256((copy / 'runtime/linux-runtime-template.json').read_bytes()).hexdigest(), B.RUNTIME_TEMPLATE)
+"""),
 ], text=t)
 print('ok')

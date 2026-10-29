@@ -1,8 +1,10 @@
 """Offline tests for the creation-review-17 release image build (API only; engine unchanged). Never run on the deployment host."""
 import copy
+import hashlib
 import importlib.util
 import io
 import json
+import os
 from pathlib import Path
 import subprocess
 import tarfile
@@ -104,6 +106,11 @@ class CreationReview13ImageTests(unittest.TestCase):
         live = load('review16_derive', '../creation-review16-release-20261028/derive-runtime.py')
         observed = json.loads((ROOT / 'ops/creation-review16-release-20261028/observed-switch-live.json').read_text(encoding='utf-8'))
         self.assertEqual(B.BEFORE.as_posix(), live.AFTER)
+        self.assertRegex(B.RUNTIME_MANIFEST, '^[a-f0-9]{64}$'); self.assertRegex(B.RUNTIME_TEMPLATE, '^[a-f0-9]{64}$')
+        copy = Path(os.environ.get('LIVE_RUNTIME', ROOT / '.claude-tmp/live-runtime-review16'))
+        if not (copy / 'ai-deployment-manifest.json').is_file(): self.skipTest('no local copy of the live creation-review-16 runtime')
+        self.assertEqual(hashlib.sha256((copy / 'ai-deployment-manifest.json').read_bytes()).hexdigest(), B.RUNTIME_MANIFEST)
+        self.assertEqual(hashlib.sha256((copy / 'runtime/linux-runtime-template.json').read_bytes()).hexdigest(), B.RUNTIME_TEMPLATE)
         self.assertEqual((live.AFTER, B.RUNTIME_MANIFEST, B.RUNTIME_TEMPLATE), (observed['runtime']['directory'], observed['runtime']['manifestSha256'], observed['runtime']['templateSha256']))
         self.assertEqual((B.API_PARENT, B.AGENT_PARENT), (live.IMAGE, live.AGENT_IMAGE))
         receipt = json.loads((ROOT / 'ops/creation-review16-release-20261028/observed-image-receipt.json').read_text(encoding='utf-8'))

@@ -14,7 +14,7 @@ API_PARENT_SOURCE = '2f4b5b393273527e0fa3092ea5c09bafd025914f70143b7c7ddfb9e3011
 AGENT_PARENT = 'sha256:78161170d217f959d7918144e1c190fe2654361a3c93f7d309080ecada944d23'  # Unchanged; must stay live.
 DEPLOYMENT = '34bcd68236c945dcaa6c181b1d505867'
 BEFORE = Path('/srv/ido-mobile-candidate-v1/creation-review16-20261028-v1')
-RUNTIME_MANIFEST = '240804596a83d2cb020286b4bc54f6bda53f4637644276bf30cd3a49dcfeb8d68'
+RUNTIME_MANIFEST = '240804596a83d2cb020286b4bc54f6bda53f463764276bf30cd3a49dcfeb8d68'
 RUNTIME_TEMPLATE = '508908ab70df30f23cf0c9a37788de8e2e94112904c29a8260eb1e694865df92'
 BOOTSTRAP = dict(moduleGraph=True, httpStartup=True, gracefulShutdown=True, profile='isolated-development', externalNetwork=False, database=False, payment=False)
 # The live API image's own proof (creation-review-16, 2026-10-28 build receipt).
