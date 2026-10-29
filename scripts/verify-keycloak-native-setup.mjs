@@ -1,0 +1,157 @@
+import assert from "node:assert/strict";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { execFileSync, spawn } from "node:child_process";
+import { existsSync } from "node:fs";
+import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { createServer as createHttpServer } from "node:http";
+import { createServer } from "node:net";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { createMobileNativeGateway } from "../server/auth/mobileNativeGateway.ts";
+import { createMobileSmsChallengeService } from "../server/auth/mobileSmsChallenge.ts";
+import { createKeycloakNativeAccounts } from "../server/integrations/keycloak-native-accounts.ts";
+
+// The release path on synthetic data: a PostgreSQL-backed Keycloak 26.7.0 (the live version) first runs without the
+// plugin, like the live consumer realm today, then restarts with the plugin and the two setup files and must
+// reconcile the realm once, serve the App's SMS and password sign-in, and change nothing on a further restart.
+// Uses only images already present (never pulls) and removes its labelled containers and network in `finally`.
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const KEYCLOAK = "quay.io/keycloak/keycloak:26.7.0", POSTGRES = "postgres:16";
+const jar = path.resolve(process.env.IDO_NATIVE_JAR ?? path.join(root, "server/identity/keycloak-native/target/ido-native-auth-0.1.0-SNAPSHOT.jar"));
+assert.ok(existsSync(jar), "Build the provider first (see server/identity/keycloak-native/README.md)");
+const run = randomBytes(5).toString("hex"), label = `io.ido.keycloak-native-setup-test=${run}`, network = `ido-native-setup-${run}`;
+const realmName = `ido-candidate-${randomBytes(16).toString("hex")}`, dbPassword = randomBytes(18).toString("hex"), adminPassword = randomBytes(18).toString("hex");
+const secrets = { gatewaySecret: randomBytes(32).toString("base64url"), accountsSecret: randomBytes(32).toString("base64url") };
+const setup = { realm: realmName, mobileClient: "ido-mobile", redirectUri: "fcztcx://oauth/callback", gatewayClient: "ido-native-gateway",
+  accountsClient: "ido-native-accounts", passwordPolicy: "length(8) and maxLength(64) and regexPattern(^(?=.*[A-Za-z])(?=.*[0-9]).*$)", enabled: true };
+const docker = (...args) => execFileSync("docker", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+const port = await new Promise(resolve => { const s = createServer(); s.listen(0, "127.0.0.1", () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+const origin = `http://127.0.0.1:${port}`, issuer = `${origin}/realms/${realmName}`, logical = "https://identity.example.invalid";
+await mkdir(path.join(root, ".tmp"), { recursive: true });
+const work = await mkdtemp(path.join(root, ".tmp/keycloak-native-setup-"));
+const files = { realm: path.join(work, `${realmName}-realm.json`), setup: path.join(work, "setup.json"), secrets: path.join(work, "secrets.json") };
+const cases = [];
+let logs = "";
+
+async function post(url, form, headers = {}) {
+  const response = await fetch(url, { method: "POST", redirect: "error", signal: AbortSignal.timeout(15000), headers: { "Content-Type": "application/x-www-form-urlencoded", ...headers }, body: new URLSearchParams(form) });
+  let body; try { body = await response.json(); } catch { body = {}; }
+  return { status: response.status, body };
+}
+async function startKeycloak(withPlugin) {
+  const name = `ido-native-setup-kc-${run}`;
+  const args = ["run", "-d", "--name", name, "--label", label, "--network", network, "--pull=never", "-p", `127.0.0.1:${port}:8080`,
+    "-e", `KC_DB_PASSWORD=${dbPassword}`, "-e", "KC_BOOTSTRAP_ADMIN_USERNAME=setup-test-admin", "-e", `KC_BOOTSTRAP_ADMIN_PASSWORD=${adminPassword}`,
+    "-v", `${files.realm}:/opt/keycloak/data/import/${realmName}-realm.json:ro`];
+  if (withPlugin) args.push("-v", `${jar}:/opt/keycloak/providers/ido-native-auth.jar:ro`, "-v", `${files.setup}:/opt/keycloak/conf/ido-native/setup.json:ro`,
+    "-v", `${files.secrets}:/opt/keycloak/conf/ido-native/secrets.json:ro`, "-e", "IDO_NATIVE_SETUP=/opt/keycloak/conf/ido-native/setup.json",
+    "-e", "IDO_NATIVE_SECRETS=/opt/keycloak/conf/ido-native/secrets.json");
+  // The live start command (service-start.sh): non-optimized start, so a mounted provider is built in on start.
+  args.push(KEYCLOAK, "start", "--import-realm", "--db=postgres", `--db-url=jdbc:postgresql://ido-native-setup-db-${run}:5432/keycloak`, "--db-username=keycloak",
+    "--http-enabled=true", `--hostname=${origin}`, "--log-level=info");
+  docker(...args);
+  for (let attempt = 0; attempt < 120; attempt++) {
+    try { if ((await fetch(`${issuer}/.well-known/openid-configuration`, { signal: AbortSignal.timeout(1500) })).ok) return name; } catch { /* still starting */ }
+    await new Promise(resolve => setTimeout(resolve, 1000));
+  }
+  throw Error("KEYCLOAK_START_TIMEOUT");
+}
+function stopKeycloak(name) { logs += docker("logs", name) + "\n"; docker("rm", "-f", name); }
+async function admin() {
+  const token = await post(`${origin}/realms/master/protocol/openid-connect/token`, { grant_type: "password", client_id: "admin-cli", username: "setup-test-admin", password: adminPassword });
+  assert.equal(token.status, 200);
+  const get = async item => (await fetch(`${origin}/admin/realms/${realmName}${item}`, { headers: { Authorization: `Bearer ${token.body.access_token}` } })).json();
+  return { get, async state() {
+    const realm = await get(""), clients = await get("/clients"), flows = await get("/authentication/flows"), profile = await get("/users/profile");
+    const byId = id => clients.find(c => c.clientId === id);
+    return { enabled: realm.attributes?.["ido.native.enabled"], passwordPolicy: realm.passwordPolicy, gateway: byId("ido-native-gateway"), accounts: byId("ido-native-accounts"),
+      mobile: byId("ido-mobile"), clientCount: clients.length, flowIds: flows.filter(f => f.alias.startsWith("ido native")).map(f => `${f.alias}:${f.id}`).sort(),
+      unmanaged: profile.unmanagedAttributePolicy, required: profile.attributes.filter(a => a.required).map(a => a.name),
+      secret: async client => (await get(`/clients/${byId(client).id}/client-secret`)).value };
+  } };
+}
+
+try {
+  docker("image", "inspect", KEYCLOAK); docker("image", "inspect", POSTGRES);
+  // Plain HTTP on loopback is accepted only for a realm marked as the local test (never set in a deployment).
+  await writeFile(files.realm, JSON.stringify({ realm: realmName, enabled: true, sslRequired: "none", registrationAllowed: false, loginWithEmailAllowed: false,
+    attributes: { "ido.native.local-test": "true" },
+    clients: [{ clientId: "ido-mobile", enabled: true, publicClient: true, protocol: "openid-connect", standardFlowEnabled: true, directAccessGrantsEnabled: false,
+      redirectUris: ["fcztcx://oauth/callback"], attributes: { "pkce.code.challenge.method": "S256" } }],
+    users: [{ id: randomUUID(), username: "+8613800138000", enabled: true, attributes: { phone_number: ["+8613800138000"], phone_number_verified: ["true"] },
+      credentials: [{ type: "password", value: "oldpass2026", temporary: false }] }] }));
+  await writeFile(files.setup, JSON.stringify(setup)); await writeFile(files.secrets, JSON.stringify(secrets));
+  // The Keycloak image runs as uid 1000; the live files are root-owned 0400 for uid 1000, here world-readable test files.
+  for (const file of Object.values(files)) await chmod(file, 0o644);
+  docker("network", "create", "--label", label, network);
+  docker("run", "-d", "--name", `ido-native-setup-db-${run}`, "--label", label, "--network", network, "--pull=never", "-e", "POSTGRES_USER=keycloak",
+    "-e", `POSTGRES_PASSWORD=${dbPassword}`, "-e", "POSTGRES_DB=keycloak", POSTGRES);
+
+  // 1. Like live today: the realm without any native configuration.
+  let kc = await startKeycloak(false);
+  let state = await (await admin()).state();
+  assert.equal(state.enabled, undefined); assert.equal(state.gateway, undefined); assert.ok(state.required.includes("email"));
+  stopKeycloak(kc); cases.push("baseline-realm-without-native-configuration");
+
+  // 2. The release: plugin + setup + secrets; the realm is reconciled in one start.
+  kc = await startKeycloak(true);
+  const first = await (await admin()).state();
+  assert.equal(first.enabled, "true"); assert.equal(first.passwordPolicy, setup.passwordPolicy); assert.equal(first.unmanaged, "ADMIN_EDIT");
+  assert.deepEqual(first.required.filter(name => ["email", "firstName", "lastName"].includes(name)), []);
+  assert.equal(first.gateway.publicClient, false); assert.equal(first.gateway.attributes["ido.native.sms-gateway"], "true");
+  assert.equal(first.gateway.standardFlowEnabled, false); assert.equal(first.gateway.directAccessGrantsEnabled, false);
+  assert.equal(await first.secret("ido-native-gateway"), secrets.gatewaySecret); assert.equal(await first.secret("ido-native-accounts"), secrets.accountsSecret);
+  assert.equal(first.accounts.serviceAccountsEnabled, true);
+  assert.deepEqual([first.mobile.attributes["ido.native.flow"], first.mobile.attributes["ido.native.sms-flow"], first.mobile.attributes["ido.native.redirect-uri"]],
+    ["ido native password", "ido native sms", "fcztcx://oauth/callback"]);
+  assert.equal(first.mobile.directAccessGrantsEnabled, false);
+  cases.push("plugin-start-reconciles-profile-policy-clients-flows-and-enables-last");
+
+  // The App path on the reconciled realm: SMS registration with consent, then the password set by reset.
+  const sms = [], codes = new Map();
+  const local = (url, init) => fetch(String(url).replace(logical, origin), init).then(actual => new Response(actual.body, { status: actual.status, headers: actual.headers }));
+  const gateway = createMobileNativeGateway({ issuer: `${logical}/realms/${realmName}`, gatewayClientId: "ido-native-gateway", gatewaySecret: secrets.gatewaySecret,
+    mobileClientId: "ido-mobile", quotaSecret: randomBytes(32), quota: { reserve: async () => true }, networkIdentity: () => "203.0.113.9", fetch: local, publicBase: "/api/mobile-auth",
+    sms: { policyVersion: "2026-10", challenges: createMobileSmsChallengeService({ pepper: randomBytes(32), delivery: { sendVerificationCode: async input => { sms.push(input); } },
+      store: { reserve: async () => true, put: async row => { codes.set(row.id, row); }, remove: async id => { codes.delete(id); },
+        consume: async ({ id, digest, binding, now }) => { const row = codes.get(id); codes.delete(id); return row && row.digest === digest && row.binding === binding && row.expiresAt > now ? { phone: row.phone } : null; } } }),
+      registrar: createKeycloakNativeAccounts({ baseUrl: logical, realm: realmName, clientId: "ido-native-accounts", clientSecret: secrets.accountsSecret, transport: local }) } });
+  const server = createHttpServer((request, reply) => { void gateway(request, reply); });
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  try {
+    const app = route => `http://127.0.0.1:${server.address().port}/api/mobile-auth/${route}`;
+    const exchange = (code, verifier) => post(`${issuer}/protocol/openid-connect/token`, { client_id: "ido-mobile", grant_type: "authorization_code", code, redirect_uri: "fcztcx://oauth/callback", code_verifier: verifier });
+    const pkce = () => { const verifier = randomBytes(32).toString("base64url"); return { verifier, form: { client_id: "ido-mobile", response_type: "code", code_challenge: createHash("sha256").update(verifier).digest("base64url"), code_challenge_method: "S256" } }; };
+    const code = async (phone, purpose, binding) => { const sent = await post(app("sms"), { client_id: "ido-mobile", login_hint: phone, purpose, sms_binding: binding }); assert.equal(sent.status, 200); return { sms_challenge: sent.body.sms_challenge, sms_code: sms.at(-1).code, sms_binding: binding }; };
+    const binding = randomBytes(32).toString("base64url");
+    let attempt = pkce();
+    const registered = await post(app("challenge"), { ...attempt.form, login_hint: "+8613800138077", consent: "2026-10", ...(await code("+8613800138077", "login", binding)) });
+    assert.equal(registered.status, 200, `${registered.status}/${registered.body.error}`); assert.equal(registered.body.registered, true);
+    assert.equal((await exchange(registered.body.authorization_code, attempt.verifier)).status, 200);
+    attempt = pkce();
+    const reset = await post(app("password-reset"), { ...attempt.form, login_hint: "+8613800138077", new_password: "newpass2026", ...(await code("+8613800138077", "reset", binding)) });
+    assert.equal(reset.status, 200, `${reset.status}/${reset.body.error}`);
+    attempt = pkce();
+    const password = await post(app("challenge"), { ...attempt.form, login_hint: "+8613800138077", password: "newpass2026" });
+    assert.equal(password.status, 200); assert.equal((await exchange(password.body.authorization_code, attempt.verifier)).status, 200);
+    attempt = pkce();
+    assert.equal((await post(app("challenge"), { ...attempt.form, login_hint: "+8613800138000", password: "oldpass2026" })).status, 200);
+    cases.push("app-sms-registration-reset-and-password-sign-in-on-the-reconciled-realm");
+  } finally { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
+  stopKeycloak(kc);
+
+  // 3. A further start with the same files changes nothing.
+  kc = await startKeycloak(true);
+  const second = await (await admin()).state();
+  assert.deepEqual(second.flowIds, first.flowIds); assert.equal(second.clientCount, first.clientCount);
+  assert.equal(second.gateway.id, first.gateway.id); assert.equal(second.accounts.id, first.accounts.id); assert.equal(second.enabled, "true");
+  stopKeycloak(kc); cases.push("second-start-is-idempotent");
+  assert.ok(logs.includes("IDO native sign-in realm setup applied")); assert.ok(!logs.includes("realm setup not applied"));
+  console.log(`Keycloak native realm setup: ${cases.length} cases passed (synthetic data only).`);
+} finally {
+  for (const id of docker("ps", "-aq", "--filter", `label=${label}`).split(/\s+/u).filter(Boolean)) { try { logs += docker("logs", id) + String.fromCharCode(10); } catch { /* gone */ } docker("rm", "-f", id); }
+  try { docker("network", "rm", network); } catch { /* not created */ }
+  await rm(work, { recursive: true, force: true });
+  for (const value of [dbPassword, adminPassword, secrets.gatewaySecret, secrets.accountsSecret]) logs = logs.replaceAll(value, "[redacted]");
+  await writeFile(path.join(root, ".tmp/keycloak-native-setup-test.log"), logs);
+}

@@ -15,6 +15,9 @@ public final class NativeResourceFactory implements RealmResourceProviderFactory
         };
     }
     @Override public void init(Config.Scope config) {}
-    @Override public void postInit(KeycloakSessionFactory factory) {}
+    /** After the database is migrated: reconcile the consumer realm from the mounted setup (NativeRealmSetup). */
+    @Override public void postInit(KeycloakSessionFactory factory) {
+        factory.register(event -> { if (event instanceof org.keycloak.models.utils.PostMigrationEvent) NativeRealmSetup.run(factory); });
+    }
     @Override public void close() {}
 }
