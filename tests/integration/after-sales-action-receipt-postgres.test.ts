@@ -18,7 +18,7 @@ let adminDatabase: ReturnType<typeof createPostgresDatabase>, database: ReturnTy
 let repository: ReturnType<typeof createPostgresAfterSalesRepository>, service: ReturnType<typeof createAfterSalesService>;
 let created = false, finance = true;
 const principal = (role: IdentityPrincipal["role"]): IdentityPrincipal => ({ accountId: randomUUID(), subject: randomUUID(), issuer: "synthetic-receipt-test",
-  email: null, displayName: role, avatarUrl: null, role, assuranceLevel: role === "admin" ? "aal2" : "aal1", authenticationMethods: [] });
+  email: null, displayName: role, avatarUrl: null, role, assuranceLevel: role === "admin" ? "aal2" : "aal1", authenticationMethods: [], ...(role === "merchant" ? { authenticatedAt: Math.floor(Date.now() / 1000) } : {}) });
 const consumer = principal("consumer"), merchant = principal("merchant"), platform = principal("admin"), outsider = principal("merchant"), otherAdmin = principal("admin");
 const storeId = randomUUID(), requestRefund = vi.fn(async () => { throw Error("No real provider requests are allowed in this suite"); });
 const action = (name: string): AfterSaleActionInput => ({ action: name, approvedAmount: null, note: "Synthetic action evidence", evidence: {}, logistics: {}, idempotencyKey: randomUUID() });

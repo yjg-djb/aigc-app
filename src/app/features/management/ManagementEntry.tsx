@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { useAuthSession } from "../auth/useAuthSession";
-import { requestMfa, signOut } from "../../services/identity";
+import { reauthenticate, requestMfa, signOut } from "../../services/identity";
 import { getMerchantStore } from "../merchant/api";
 import { getPlatformAccess } from "../admin/api";
 import type { MerchantStore } from "../merchant/types";
@@ -94,7 +94,8 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
   const back = () => navigate(base);
   const reload = () => { setReady(false); setError(""); setStore(null); setOnboarding(null); setAccess(null); setRevision(value => value + 1); };
   const changed = async () => { reload(); };
-  const authenticateAgain = async () => { try { await requestMfa(); } catch (e) { setError(e instanceof Error ? e.message : "验证失败"); } };
+  // Store accounts sign in again with their password; the platform console also asks for the one-time code.
+  const authenticateAgain = async () => { try { await (scope === "store" ? reauthenticate() : requestMfa()); } catch (e) { setError(e instanceof Error ? e.message : "验证失败"); } };
   const signOutNow = () => void signOut().catch(e => setError(e instanceof Error ? e.message : "退出失败"));
   const qualification = scope === "store" && store && store.qualification_expires_at !== undefined ? storeQualification(store) : null, qualificationText = qualification ? qualificationWarning(qualification) : null;
   const badges = orderBadge || afterSaleBadge ? { ...(orderBadge ? { orders: orderBadge } : {}), ...(afterSaleBadge ? { "after-sales": afterSaleBadge } : {}) } : undefined;
@@ -135,7 +136,7 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
   </ManagementConsoleFrame></Suspense>;
   return <div className="min-h-screen bg-slate-50 text-slate-900">
     <header className="z-30 flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 bg-white/95 px-6 py-4 backdrop-blur md:sticky md:top-0"><div><p className="text-sm font-semibold text-slate-500">IDO 运营管理</p><h1 className="text-xl font-bold">{scope === "store" ? `店铺管理${store ? ` · ${store.name}` : ""}` : "平台管理"}</h1></div><button className="min-h-11 rounded-lg border px-4" onClick={() => void signOut().catch(e => setError(e instanceof Error ? e.message : "退出失败"))}>退出登录</button></header>
-    {error ? <main className="p-8"><p role="alert" className="rounded-lg bg-rose-50 p-4 text-rose-800">{error}</p><div className="mt-4 flex gap-4"><button className="min-h-11 rounded-lg border px-4" onClick={reload}>重新验证权限</button><button className="min-h-11 rounded-lg border px-4" onClick={() => void authenticateAgain()}>重新登录并验证</button></div></main> : onboarding ? <main className="p-4 sm:p-8"><Suspense fallback={<p role="status">正在加载入驻申请…</p>}><StoreOnboarding key={revision} initial={onboarding} onRefresh={reload} /></Suspense></main> : !ready ? <p role="status" className="p-8">正在验证管理权限…</p> : null}
+    {error ? <main className="p-8"><p role="alert" className="rounded-lg bg-rose-50 p-4 text-rose-800">{error}</p><div className="mt-4 flex gap-4"><button className="min-h-11 rounded-lg border px-4" onClick={reload}>重新验证权限</button><button className="min-h-11 rounded-lg border px-4" onClick={() => void authenticateAgain()}>{scope === "store" ? "重新登录" : "重新登录并验证"}</button></div></main> : onboarding ? <main className="p-4 sm:p-8"><Suspense fallback={<p role="status">正在加载入驻申请…</p>}><StoreOnboarding key={revision} initial={onboarding} onRefresh={reload} /></Suspense></main> : !ready ? <p role="status" className="p-8">正在验证管理权限…</p> : null}
   </div>;
 }
 

@@ -208,6 +208,7 @@ export function createJwtIdentityProvider(options: JwtIdentityProviderOptions): 
         assuranceLevel:resolveAal(claims),
         // Token issuance/refresh is not evidence of a new user authentication.
         authenticationMethods:resolveMethods(claims.amr,claims.auth_time),
+        ...(typeof claims.auth_time === "number" && Number.isFinite(claims.auth_time) && claims.auth_time > 0 ? { authenticatedAt:claims.auth_time } : {}),
       };
     },
   };

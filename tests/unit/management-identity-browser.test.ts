@@ -49,7 +49,9 @@ it("prefills the registered E.164 identity from a normal 11-digit store phone", 
   vi.stubEnv("VITE_STORE_OIDC_CLIENT_ID", "ido-store-web");
   const identity = await import("../../src/app/services/identity");
   await identity.signIn("13800138000");
-  expect(oidc.login).toHaveBeenCalledWith(expect.objectContaining({ loginHint: "+8613800138000", acr: { essential: true, values: ["2"] } }));
+  // Store accounts sign in with phone and password only; the one-time code stays on the platform console.
+  expect(oidc.login).toHaveBeenCalledWith(expect.objectContaining({ loginHint: "+8613800138000" }));
+  expect(oidc.login.mock.calls.at(-1)?.[0]).not.toHaveProperty("acr");
 });
 
 it("treats store-realm and platform-realm sessions as the API does", async () => {
@@ -60,4 +62,13 @@ it("treats store-realm and platform-realm sessions as the API does", async () =>
   expect(roleForDomain({ realm_access: { roles: ["store_manager"] } }, null)).toBe("consumer");
   expect(roleForDomain({ realm_access: { roles: ["merchant"] } }, null)).toBe("merchant");
   expect(roleForDomain({ realm_access: { roles: ["admin", "merchant"] } }, null)).toBe("admin");
+});
+it("asks a store account for its password again (no one-time code) before a money action", async () => {
+  window.history.replaceState({}, "", "/manage/store/after-sales");
+  vi.stubEnv("VITE_STORE_OIDC_URL", "https://login.example.test");
+  vi.stubEnv("VITE_STORE_OIDC_REALM", "ido-store");
+  vi.stubEnv("VITE_STORE_OIDC_CLIENT_ID", "ido-store-web");
+  const identity = await import("../../src/app/services/identity");
+  await identity.reauthenticate();
+  expect(oidc.login).toHaveBeenCalledWith({ prompt: "login", redirectUri: window.location.href });
 });

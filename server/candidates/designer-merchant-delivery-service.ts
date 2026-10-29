@@ -14,7 +14,7 @@ type Delivery={order_id:string;order_item_id:string;user_id:string;design_versio
  */
 export function createDesignerMerchantDeliveryService(database:Database,reader:PrivateResultReader) {
   async function authorize(principal:IdentityPrincipal,itemId:string):Promise<Delivery> {
-    if(principal.accountDomain!=="store"||principal.role!=="merchant"||principal.assuranceLevel!=="aal2"||principal.accountId!==managementAccountId("store",principal.issuer,principal.subject))throw denied();
+    if(principal.accountDomain!=="store"||principal.role!=="merchant"||principal.accountId!==managementAccountId("store",principal.issuer,principal.subject))throw denied();
     const row=(await database.query<Delivery>(`select d.*,i.store_id from designer_order_deliveries d
       join orders o on o.id=d.order_id and o.user_id=d.user_id
       join order_items i on i.id=d.order_item_id and i.order_id=o.id

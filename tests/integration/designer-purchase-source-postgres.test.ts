@@ -972,7 +972,7 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
     const item=t.lines[0]!.orderItemId,signal=new AbortController().signal;
     await expect(service.read(t.principal,item,signal)).rejects.toMatchObject({statusCode:404});expect(read).not.toHaveBeenCalled();
     await t.pay();
-    for(const p of [{...t.principal,accountDomain:"consumer" as const},{...t.principal,accountDomain:"platform" as const},{...t.principal,assuranceLevel:"aal1" as const},{...t.principal,subject:randomUUID()}])await expect(service.read(p,item,signal)).rejects.toMatchObject({statusCode:404});
+    for(const p of [{...t.principal,accountDomain:"consumer" as const},{...t.principal,accountDomain:"platform" as const},{...t.principal,subject:randomUUID()}])await expect(service.read(p,item,signal)).rejects.toMatchObject({statusCode:404});await expect(service.read({...t.principal,assuranceLevel:"aal1" as const},item,signal)).resolves.toBeTruthy();
     expect(read).not.toHaveBeenCalled();
     const snapshots=(await t.rows()).rows.map(row=>JSON.parse(String(row.snapshot_json)) as {orderItemId:string;source:{generationId:string};copy:{objectKey:string;sha256:string}});
     for(const snapshot of snapshots)await createPostgresPrivateResultRepository(database).revoke(t.h.userId,snapshot.source.generationId);

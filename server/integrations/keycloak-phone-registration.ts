@@ -33,7 +33,8 @@ export function createKeycloakPhoneRegistrar(options: { baseUrl: string; realms:
           username: input.phone, enabled: true,
           attributes: { phone_number: [input.phone], phone_number_verified: ["true"], ido_registration_id: [input.registrationId] },
           credentials: [{ type: "password", value: input.password, temporary: false }],
-          requiredActions: input.domain === "store" ? ["CONFIGURE_TOTP"] : [],
+          // Store accounts sign in with phone and password; no one-time-code app is bound at registration.
+          requiredActions: [],
         }) });
         await response.body?.cancel();
         if (response.status !== 201 && response.status !== 409) throw Error("CREATE_UNCONFIRMED");

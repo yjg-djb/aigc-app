@@ -19,6 +19,8 @@ export interface IdentityPrincipal {
   readonly role: AccountRole;
   readonly assuranceLevel: AuthenticatorAssuranceLevel;
   readonly authenticationMethods: readonly AuthenticationMethod[];
+  /** When the user last entered credentials (the token's auth_time, seconds); a refresh does not move it. */
+  readonly authenticatedAt?: number;
 }
 
 export interface AccountProfile {
@@ -194,6 +196,16 @@ export function assertRecentAuthentication(principal: IdentityPrincipal, nowSeco
   );
   if (!recent) {
     throw accountError("此操作需要最近 10 分钟内完成重新登录、验证码或 MFA 验证",403,"ACCOUNT_RECENT_AUTH_REQUIRED");
+  }
+}
+
+/** Store accounts sign in with a password only (no one-time code); money-moving store actions instead require that
+ * the password was entered within the last 10 minutes. The login service sets auth_time only on a real sign-in. */
+export const STORE_RECENT_AUTH_SECONDS = 600;
+export function assertRecentStoreAuthentication(principal: IdentityPrincipal, nowSeconds = Math.floor(Date.now()/1000)): void {
+  const at = principal.authenticatedAt;
+  if (typeof at !== "number" || !Number.isFinite(at) || at <= 0 || at > nowSeconds + 60 || nowSeconds - at > STORE_RECENT_AUTH_SECONDS) {
+    throw accountError("为保护资金安全，请重新输入密码后再操作",403,"STORE_RECENT_AUTH_REQUIRED");
   }
 }
 

@@ -11,8 +11,10 @@ interface State {
   readonly busy: boolean; readonly intent: Intent | null; readonly notice: string; readonly revision: number;
   // The reason category the queue is narrowed to; null shows every reason.
   readonly reasonCode: string | null;
+  // The store must enter its password again before this money action (the server answered STORE_RECENT_AUTH_REQUIRED).
+  readonly reauthRequired: boolean;
 }
-const initial: State = { items: [], nextCursor: null, cursor: null, history: [], loading: false, pageBusy: false, error: "", pageError: "", selected: null, action: null, detailBusy: false, detailError: "", busy: false, intent: null, notice: "", revision: 0, reasonCode: null };
+const initial: State = { items: [], nextCursor: null, cursor: null, history: [], loading: false, pageBusy: false, error: "", pageError: "", selected: null, action: null, detailBusy: false, detailError: "", busy: false, intent: null, notice: "", revision: 0, reasonCode: null, reauthRequired: false };
 function errorMessage(error: unknown) { return error instanceof TypeError ? "网络连接失败，请检查连接后重试。" : error instanceof Error ? error.message : "售后操作失败，请重新读取。"; }
 function sameTarget(a: AfterSaleRequest, b: AfterSaleRequest) { return a.id === b.id && a.order_id === b.order_id && a.fulfillment_id === b.fulfillment_id && a.request_type === b.request_type && a.request_no === b.request_no && a.reason === b.reason && a.created_at === b.created_at && a.requested_amount === b.requested_amount; }
 /** Page-local queue and immutable pending intent. No automatic writes or persisted credentials. */
@@ -47,7 +49,7 @@ export function createOperationsController(api: OperationsClient, isCurrent: () 
   }
   async function execute(originalIntent: Intent, retry: boolean) {
     let intent = originalIntent;
-    patch({ busy: true, intent, detailError: "", notice: "" });
+    patch({ busy: true, intent, detailError: "", notice: "", reauthRequired: false });
     try {
       if (!intent.receipt) { const receipt = await api.write(intent.original, intent.command, intent.key); if (!isCurrent()) return; intent = { ...intent, receipt }; patch({ intent }); }
       const proof = await api.proof(intent.original.id, intent.key); if (!isCurrent()) return;
@@ -59,7 +61,8 @@ export function createOperationsController(api: OperationsClient, isCurrent: () 
         notice: intent.command.action === "prepare_refund" || intent.command.action === "retry_refund" ? "已核对本次退款任务记录并回读当前售后状态；退款是否到账以支付渠道结果为准。" : "已核对本次操作记录并回读当前售后状态。" });
     } catch (error) {
       const rejected = !retry && !intent.receipt && error instanceof ApiRequestError && [400, 401, 403, 404, 409, 422].includes(error.status);
-      patch({ intent: rejected ? null : intent, detailError: `${errorMessage(error)}${rejected ? " 请重读详情后再操作。" : intent.receipt ? " 已收到回执，请仅重读核对；不会重复提交。" : " 结果未确认，原内容和操作编号已保留。"}` });
+      const reauth = rejected && error instanceof ApiRequestError && error.code === "STORE_RECENT_AUTH_REQUIRED";
+      patch({ intent: rejected ? null : intent, reauthRequired: reauth, detailError: reauth ? errorMessage(error) : `${errorMessage(error)}${rejected ? " 请重读详情后再操作。" : intent.receipt ? " 已收到回执，请仅重读核对；不会重复提交。" : " 结果未确认，原内容和操作编号已保留。"}` });
     } finally { patch({ busy: false }); }
   }
   return {

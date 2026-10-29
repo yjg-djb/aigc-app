@@ -15,7 +15,7 @@ const databaseName = `after_sale_amount_test_${randomUUID().replaceAll("-", "")}
 let adminDatabase: ReturnType<typeof createPostgresDatabase>, database: ReturnType<typeof createPostgresDatabase>;
 let repository: ReturnType<typeof createPostgresAfterSalesRepository>, service: ReturnType<typeof createAfterSalesService>;
 let created = false;
-const principal = (role: IdentityPrincipal["role"]): IdentityPrincipal => ({ accountId: randomUUID(), subject: randomUUID(), issuer: "synthetic-test", email: null, displayName: role, avatarUrl: null, role, assuranceLevel: role === "admin" ? "aal2" : "aal1", authenticationMethods: [] });
+const principal = (role: IdentityPrincipal["role"]): IdentityPrincipal => ({ accountId: randomUUID(), subject: randomUUID(), issuer: "synthetic-test", email: null, displayName: role, avatarUrl: null, role, assuranceLevel: role === "admin" ? "aal2" : "aal1", authenticationMethods: [], ...(role === "merchant" ? { authenticatedAt: Math.floor(Date.now() / 1000) } : {}) });
 const consumer = principal("consumer"), merchant = principal("merchant"), platform = principal("admin"), storeId = randomUUID();
 const gateway: RefundGateway = { provider: "stripe", configured: false, async requestRefund() { throw Error("No real refund requests are allowed in this suite"); }, verifyWebhook() { throw Error("No provider events are used in this suite"); } };
 const input = (action: string, approvedAmount: number | null = null): AfterSaleActionInput => ({ action, approvedAmount, note: "Synthetic reviewed evidence", evidence: {}, logistics: { carrier: "Synthetic", trackingNo: "SYNTHETIC-123" }, idempotencyKey: randomUUID() });
@@ -58,6 +58,12 @@ suite.sequential("approved after-sale amount authority in PostgreSQL", () => {
     const allowed = input(action);
     await service.transition(actor, role, id, allowed, allowed.idempotencyKey);
     expect((await repository.get(consumer.accountId, "consumer", id))?.approved_amount).toBe(40.25);
+  });
+
+  it("refuses a store's money decision when its password was entered more than 10 minutes ago, without changing facts", async () => {
+    const id = await fixture("inspecting_return"), before = await facts(id), stale = { ...merchant, authenticatedAt: Math.floor(Date.now() / 1000) - 601 }, body = input("approve_inspection");
+    await expect(service.transition(stale, "merchant", id, body, body.idempotencyKey)).rejects.toMatchObject({ statusCode: 403, code: "STORE_RECENT_AUTH_REQUIRED" });
+    expect(await facts(id)).toEqual(before);
   });
 
   it("also rejects a direct repository caller changing approval during a consumer action", async () => {

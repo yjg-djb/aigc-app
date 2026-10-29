@@ -1,5 +1,6 @@
 import { Loader2, RefreshCw } from "lucide-react";
 import { AfterSalesOperationForm } from "./AfterSalesOperationForm";
+import { reauthenticate } from "../../services/identity";
 import { operationLabels } from "./operationsLabels";
 import { operationActions, type OperationRole } from "./operationsContract";
 import type { useAfterSalesOperations } from "./useAfterSalesOperations";
@@ -25,6 +26,7 @@ export function AfterSalesQueueSection({ role, state }: { role: OperationRole; s
       {queue.action ? <AfterSalesOperationForm key={`${queue.selected.id}:${queue.action}:${queue.revision}`} row={queue.selected} action={queue.action} controller={controller} locked={locked} error={queue.detailError}/> : <div className="flex flex-wrap gap-3"><button type="button" disabled={locked} onClick={() => { if (queue.selected) void controller.review(queue.selected, null); }} className={`${button} bg-slate-100`}>重读当前详情</button><button type="button" disabled={locked} onClick={controller.close} className={`${button} bg-slate-100`}>关闭详情</button></div>}
     </section>}
     {queue.intent && <section aria-label="未确认的售后操作" className="space-y-3 rounded-xl bg-amber-50 p-4 text-sm leading-6 text-amber-950"><p>本次{operationLabels[queue.intent.command.action]}尚待核对，已锁定原内容。请保留当前页面；重新进入后先读取原售后详情。</p><p className="break-all">操作编号：{queue.intent.key}</p><button type="button" disabled={queue.busy} onClick={() => void controller.retry()} className={`${button} bg-white ring-1 ring-amber-300`}>{queue.busy ? "正在核对…" : queue.intent.receipt ? "仅重读售后结果" : "使用原操作重试"}</button></section>}
+    {queue.reauthRequired && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-amber-50 p-4 text-sm text-amber-950"><span>同意售后、确认退货验收会涉及退款。为保护资金安全，距离上次登录超过 10 分钟时需要重新输入一次密码。</span><button type="button" onClick={() => void reauthenticate()} className={`${button} bg-slate-900 text-white`}>重新输入密码</button></div>}
     {queue.notice && <p role="status" aria-live="polite" className="rounded-xl bg-emerald-50 p-4 text-sm leading-6 text-emerald-900">{queue.notice}</p>}
   </section>;
 }

@@ -163,7 +163,8 @@ export async function signIn(loginHint?: string) {
   await ensureInitialized();
   return identity.login({
     redirectUri: selectedIdentity.management ? managementReturnUrl(window.location.href) : window.location.href,
-    ...(selectedIdentity.management ? { acr: { essential: true, values: ["2"] } } : {}),
+    // Only the platform console asks for the one-time code; store accounts sign in with phone and password.
+    ...(selectedIdentity.domain === "platform" ? { acr: { essential: true, values: ["2"] } } : {}),
     ...(hint ? { loginHint:hint } : {}),
   });
 }
@@ -176,6 +177,14 @@ export async function signUp() {
 
 export async function startPasswordRecovery(loginHint?: string) {
   return signIn(loginHint);
+}
+
+/** Ask for the password again (a fresh sign-in, no one-time code) and come back to this page. Store money actions
+ * require a password entered within the last 10 minutes. */
+export async function reauthenticate() {
+  const identity = requireIdentity();
+  await ensureInitialized();
+  return identity.login({ prompt: "login", redirectUri: window.location.href });
 }
 
 export async function requestMfa() {

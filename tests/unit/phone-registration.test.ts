@@ -124,7 +124,7 @@ describe("independent identity provisioning", () => {
     const input = {domain:"store" as const,phone:"+8613800138000",password:"Password123456!",registrationId:"a".repeat(43)};
     await expect(registrar.ensure(input)).rejects.toThrow();
     expect(await registrar.ensure(input)).toEqual({subject:"11111111-1111-4111-8111-111111111111"}); expect(creates).toBe(1);
-    expect(stored).toMatchObject({requiredActions:["CONFIGURE_TOTP"]}); expect(stored).not.toHaveProperty("realmRoles"); expect(stored).not.toHaveProperty("groups"); expect(stored).not.toHaveProperty("store_id");
+    expect(stored).toMatchObject({requiredActions:[]}); expect(stored).not.toHaveProperty("realmRoles"); expect(stored).not.toHaveProperty("groups"); expect(stored).not.toHaveProperty("store_id");
     await expect(registrar.ensure({...input,registrationId:"b".repeat(43)})).rejects.toThrow(); expect(creates).toBe(1);
   });
   it("rejects platform/shared realms and credentials in the identity URL", () => {
