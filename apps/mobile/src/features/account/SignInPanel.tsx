@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { NativeSignInForm } from "./NativeSignInForm.tsx";
+import { createNativeSignIn, type NativeSignInAvailability } from "../../platform/auth/nativeSignIn.ts";
 import { PhoneRegistrationForm } from "./PhoneRegistrationForm.tsx";
 import { mobilePhoneRegistration } from "../../platform/auth/phoneRegistration.ts";
 import { phoneRegistrationCopy as registrationCopy } from "../../shared/messages/phoneRegistration.ts";
@@ -11,7 +13,8 @@ import { AppIcon } from "../../shared/ui/AppIcon";
 import { phoneSignInCopy } from "../../shared/messages/phoneSignIn.ts";
 
 const copy = zhCN.signIn;
-// Keep the approved, explicitly invoked PKCE flow until native phone sign-in is accepted.
+// In-app sign-in (one page: SMS code, password, SMS reset) when the API offers it; the explicitly invoked browser
+// PKCE flow stays as "其他方式登录" and as the whole entry when the in-app service is not available.
 
 export function SignInPanel({ onBack, pendingDestination }: { onBack: () => void; pendingDestination?: string }) {
   const session = useMobileSession();
@@ -25,6 +28,15 @@ export function SignInPanel({ onBack, pendingDestination }: { onBack: () => void
     || (session.accountRead.status === "authentication-required" && (verifying || session.accountRead.code !== "AUTHENTICATION_REQUIRED")));
   const busy = session.busy || session.status === "booting";
   const back = () => { if (register) setRegister(false); else if (changeAccount) setChangeAccount(false); else onBack(); };
+  const native = useMemo(() => createNativeSignIn(), []);
+  const [availability, setAvailability] = useState<NativeSignInAvailability | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    native.availability(controller.signal).then(value => { if (!controller.signal.aborted) setAvailability(value); }, () => undefined);
+    return () => controller.abort();
+  }, [native]);
+  // The in-app form reports its own errors; the generic banner stays for the browser and verification paths.
+  const inApp = availability !== null && !register && (!verifying || changeAccount);
 
   return <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.screen}>
     <Pressable accessibilityLabel={register ? registrationCopy.back : copy.returning} accessibilityRole="button" onPress={back} style={styles.back}><AppIcon name="back" size={18} color={colors.ink} /></Pressable>
@@ -38,24 +50,25 @@ export function SignInPanel({ onBack, pendingDestination }: { onBack: () => void
         <Text style={styles.subtitle}>{copy.subtitle}</Text>
       </View>
       <View style={styles.actions}>
-        <View style={styles.formHeading}>
+        {inApp ? <NativeSignInForm signIn={native} session={session} availability={availability} onOtherMethod={() => void session.signIn()} /> : null}
+        {!inApp ? <View style={styles.formHeading}>
           <Text accessibilityRole="header" style={styles.formTitle}>{register ? registrationCopy.consumerTitle : verifying && !changeAccount ? copy.verify : copy.title}</Text>
           <Text style={styles.body}>{register ? registrationCopy.consumerHint : verifying && !changeAccount ? copy.verifyHint : phoneSignInCopy.browserHint}</Text>
-        </View>
+        </View> : null}
         {pendingDestination ? <Text style={styles.pending}><Text style={styles.caption}>{copy.pending}</Text>{pendingDestination}</Text> : null}
         {register ? <PhoneRegistrationForm adapter={mobilePhoneRegistration} onSignIn={() => setRegister(false)} /> : null}
-        {!register ? <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy, busy }} disabled={busy}
+        {!register && !inApp ? <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy, busy }} disabled={busy}
           accessibilityHint={verifying && !changeAccount ? copy.verifyHint : phoneSignInCopy.browserHint}
           onPress={() => void (verifying && !changeAccount ? session.verify() : session.signIn())}
           style={({ pressed }) => [styles.primary, (busy || pressed) && styles.dimmed]}>
           {busy ? <ActivityIndicator accessible={false} color={colors.inverse} /> : null}
           <Text style={styles.primaryText}>{busy ? (session.operation === "sign-in" ? copy.busy : copy.checking) : verifying && !changeAccount ? copy.verify : phoneSignInCopy.submit}</Text>
         </Pressable> : null}
-        {!register && cancelled && !busy ? <Text accessibilityLiveRegion="polite" style={styles.body}>{phoneSignInCopy.cancelled}</Text> : null}
+        {!register && !inApp && cancelled && !busy ? <Text accessibilityLiveRegion="polite" style={styles.body}>{phoneSignInCopy.cancelled}</Text> : null}
         {!register && verifying && !changeAccount ? <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => setChangeAccount(true)} style={styles.secondary}><Text style={styles.secondaryText}>{copy.changeAccount}</Text></Pressable> : null}
-        {!register && (!verifying || changeAccount) && <Pressable accessibilityRole="button" disabled={busy} accessibilityState={{ disabled: busy }} onPress={() => setRegister(true)} style={styles.secondary}><Text style={styles.secondaryText}>{registrationCopy.register}</Text></Pressable>}
+        {!register && !inApp && (!verifying || changeAccount) && <Pressable accessibilityRole="button" disabled={busy} accessibilityState={{ disabled: busy }} onPress={() => setRegister(true)} style={styles.secondary}><Text style={styles.secondaryText}>{registrationCopy.register}</Text></Pressable>}
       </View>
-      {error ? <View accessibilityLiveRegion="polite" style={styles.error}>
+      {error && !inApp ? <View accessibilityLiveRegion="polite" style={styles.error}>
         <Text accessibilityRole="header" style={styles.errorTitle}>{copy.error}</Text>
         <Text style={styles.body}>{verifying ? copy.verifyRetryHint : copy.retryHint}</Text>
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: detailsVisible }} onPress={() => setDetailsVisible(value => !value)} style={styles.secondary}>
