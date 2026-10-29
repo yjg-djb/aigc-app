@@ -1,0 +1,67 @@
+{
+  "evidence": "User supplied preflight and switch systemctl show and progress.log terminal screenshots 2026-10-29; public probes by Claude 2026-10-29; digests taken from the exporter's switch-handoff.json and matched against the screenshots",
+  "preflight": {
+    "unit": "ido-creation-review17-switch-preflight-da26dad2bc5e",
+    "Result": "success",
+    "status": "creation-review17-preflight-passed",
+    "stagedFiles": 103,
+    "filesWritten": 0,
+    "databaseWrites": 0,
+    "servicesChanged": false,
+    "alreadyStagedVerified": false,
+    "runtimeManifestSha256": "8b7a5bd8db43c96cc702d8940287b1524f742d0cd7d79df7a399d006d29abaed",
+    "runtimeTemplateSha256": "69e0256034aee60bd7efd76906437ee405e70128f90ea476f6856cac52090c24",
+    "storeSignIn": {
+      "alreadyApplied": false,
+      "pendingOneTimeCodeBindings": 0,
+      "platformRequiresOneTimeCode": true
+    }
+  },
+  "switch": {
+    "unit": "ido-creation-review17-switch-da26dad2bc5e",
+    "Result": "success",
+    "ExecMainStatus": 0,
+    "status": "creation-review17-service-live",
+    "phases": [
+      "close-and-check-idle",
+      "backup-and-restore-rehearsal",
+      "store-sign-in",
+      "stop-and-select",
+      "start-new"
+    ],
+    "controllerCommit": "da26dad2bc5e25a70f72ce128ae42cecb8d1791a",
+    "imageSourceCommit": "a43d184f3657a0a4fcdef963b225dea3b7ae0710",
+    "image": "sha256:c01444a95e1a3fe95fc3b23f73d5fbfa32282e997f85a1e034fb1be977763196",
+    "previousImage": "sha256:4e433b3821ffd89daec92a523d1eb3ebfd5e8d771ed4a03c9b0e832e11131678",
+    "agentImage": "sha256:78161170d217f959d7918144e1c190fe2654361a3c93f7d309080ecada944d23",
+    "servedWebManifestSha256": "0414f4c9ab9bc13204229fd9766bd470c6ad5c866398af41db028db8615af3ab",
+    "previousServedWebManifestSha256": "b8df50371460f49629269cdeac7b30fb82419a4f4f300678827983187ad7a14f",
+    "webChanged": true,
+    "agentChanged": false,
+    "edgeRoutesChanged": false,
+    "storePasswordSignIn": true,
+    "platformOneTimeCodeKept": true,
+    "storeSignInChanged": {
+      "acrUpdated": 2,
+      "defaultActionUpdated": 1,
+      "pendingCleared": 0
+    },
+    "retentionTimer": "ido-creation-review17-retention-34bcd68236c945dcaa6c181b1d505867.timer",
+    "schemaChanges": 0,
+    "mobileBuilds": 0,
+    "paymentTested": false
+  },
+  "runtime": {
+    "directory": "/srv/ido-mobile-candidate-v1/creation-review17-20261029-v1",
+    "manifestSha256": "8b7a5bd8db43c96cc702d8940287b1524f742d0cd7d79df7a399d006d29abaed",
+    "templateSha256": "69e0256034aee60bd7efd76906437ee405e70128f90ea476f6856cac52090c24"
+  },
+  "publicProbes": {
+    "managementHtml": "byte-equal to the review17 build index.html",
+    "managementAssets": "all 5 referenced js/css byte-equal to the review17 build"
+  },
+  "notVerified": [
+    "a signed-in store password sign-in without a one-time code on the live realm",
+    "the 10-minute fresh-password prompt on after-sale accept / inspection approval"
+  ]
+}
