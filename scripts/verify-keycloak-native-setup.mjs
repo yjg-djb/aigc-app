@@ -106,6 +106,13 @@ try {
     ["ido native password", "ido native sms", "fcztcx://oauth/callback"]);
   assert.equal(first.mobile.directAccessGrantsEnabled, false);
   cases.push("plugin-start-reconciles-profile-policy-clients-flows-and-enables-last");
+  // The release switch reads the reconciled realm back from the login-service database (native.py REALM_STATE).
+  if (process.env.IDO_REALM_STATE_SQL) {
+    const sql = (await import("node:fs")).readFileSync(process.env.IDO_REALM_STATE_SQL, "utf8").replaceAll("ido-candidate-34bcd68236c945dcaa6c181b1d505867", realmName);
+    const out = execFileSync("docker", ["exec", "-i", `ido-native-setup-db-${run}`, "psql", "-X", "-U", "keycloak", "-d", "keycloak", "-qAt", "-v", "ON_ERROR_STOP=1"], { input: sql, encoding: "utf8" });
+    await writeFile(path.join(root, ".tmp/keycloak-realm-state.json"), out.trim().split(String.fromCharCode(10)).at(-1));
+    cases.push("switch-readback-sql-runs-on-the-reconciled-realm");
+  }
 
   // The App path on the reconciled realm: SMS registration with consent, then the password set by reset.
   const sms = [], codes = new Map();

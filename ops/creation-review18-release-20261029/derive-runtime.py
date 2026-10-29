@@ -26,8 +26,11 @@ OLD_AGENT_IMAGE = 'sha256:78161170d217f959d7918144e1c190fe2654361a3c93f7d309080e
 AGENT_IMAGE = OLD_AGENT_IMAGE  # Unchanged by this release.
 IMAGE_SOURCE = '8568ee8ad65ef2fda4f51d8d6c2af243a95950c4'
 WEB = '0414f4c9ab9bc13204229fd9766bd470c6ad5c866398af41db028db8615af3ab'  # Live served web (creation-review-17); unchanged.
+OLD_WEB = WEB  # The switch's plan names both sides; they are the same served web.
+SOURCE = '8938ee47a214ea493184f4775f2b6c2cc88a9eca'  # Source commit of that served web (creation-review-17).
 ID = '34bcd68236c945dcaa6c181b1d505867'
 AUTHORITY = '646b6fb32a51d63df74680d74cdf82c2639895190d230b14da28f5e008d4e946'
+OLD_AUTHORITY = '9ac393983c8bda36a3e720023d17d8b5209fd29f71a2306d7e60435dc3ef51b6'
 EDGE = 'release/' + ID + '/remote-edge.mjs'
 CARD_ROUTE = rb'system-models\/[a-f0-9-]{36}\/(?:content|card)|'
 # The login-service plugin: byte-reproducible from PLUGIN_SOURCE (server/identity/keycloak-native, Maven, JDK 21).
