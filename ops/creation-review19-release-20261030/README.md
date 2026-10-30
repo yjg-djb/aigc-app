@@ -1,6 +1,6 @@
 # Review19：登录维护服务端更新
 
-服务器已成功构建 API 镜像，尚未切换。固定源码提交 `3f829d592e06be0e1ec358fd20eba5abd739bd3d`，检查点为 `codex/checkpoint-auth-server-update-20261030-99e26234`。
+服务器已成功构建并切换 API 镜像。固定源码提交 `3f829d592e06be0e1ec358fd20eba5abd739bd3d`，检查点为 `codex/checkpoint-auth-server-update-20261030-99e26234`。
 
 ## 更新内容与边界
 
@@ -20,7 +20,7 @@
 - 清理逻辑此前的真实 PostgreSQL 11 项测试已记录在 `docs/legal/2026-10-30/validation.md`；本轮没有重复运行未变更的数据库测试。
 - 31 个既有未提交跟踪文件均保持原字节。
 
-## 构建已完成，切换待执行
+## 构建与切换已完成（2026-10-30）
 
 用户回传的 `codex-clipboard-573e37aa-0ae3-4efb-84c7-f4079537951f.png` 显示构建任务成功退出（0），回执为 `creation-review19-images-built-not-deployed`。完整转录见 `observed-image-receipt.json`，正式执行还会逐项比较服务器上的原始回执。
 
@@ -54,4 +54,10 @@ API 自带的验证码清理与原有推荐/浏览历史定时器是两个任务
 - 测试容器使用固定镜像 `sha256:782412e85d0f0984994c290652577d4018aff08145c85b262bb63dc0c7522254`，无网络、无宿主 Docker socket，只挂载公开测试副本。共享切换库来自 `3352139575385f649475a9d8ebe494bf39fb04c1`。
 - 切换检查点：`codex/checkpoint-review19-switch-20261030-d6bd076e`。
 
-这些本地验证不代表服务器已切换。真实短信收发、首次自动注册、找回密码、密码登录及 APP 真机验收仍未完成；协议发布决策仍待用户确认。
+服务器切换已完成，依据为用户回传的 `codex-clipboard-89b3f195-2f80-4ca9-9d1e-a084216b63a5.png`：任务退出码 0，最终状态 `creation-review19-service-live`，`admissionOpen=true`，实际 API 镜像为上述新镜像。完整记录见 `observed-switch-live.json`。
+
+随后独立从公网访问服务健康、就绪状态和短信登录可用接口，均返回 200，分别为 `ok=true`、`ok=true/status=ready`、`password=true/sms=true`。当前协议版本仍为 `2026-10-29`。
+
+这里的 systemd `inactive/dead` 表示一次性切换任务已正常完成，不表示业务服务停止。现在线上基准是 review19；不要重跑本轮构建或切换命令。
+
+这次证明服务端更新已上线，并不等于真实短信或 APP 已验收。真实短信收发、60 秒重新发送限制的线上验证、首次自动注册、找回密码、密码登录及 APP 真机验收仍未完成；协议发布和素材训练规则的确认仍待用户决定。清理任务的生产运行次数/清理条数未独立读取，不能将镜像中的生命周期检查写成已验证生产清理成功。
