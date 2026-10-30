@@ -43,11 +43,13 @@
 4. 预检通过（v1）。
 5. **切换 v1 失败但已安全恢复**：`NATIVE_AUTH_SCHEMA_UNCONFIRMED`。原因：`native.py` 把 psql 的 bytes 输出和 str 比较。旧服务已恢复、入口已开放。安装 SQL 是单事务，`mobile_auth` 要么不存在、要么完整；v2 预检会按精确目录核对后跳过安装。
 
-### 下一步：执行切换 v2（已导出并演练）
+6. **切换 v2 也安全恢复**：`NATIVE_AUTH_ROUTE_NOT_LIVE`。表已核对存在、新版本已启动、realm 回读通过；但在开放入口前探测 `/api/mobile-auth/availability`，而入口关闭时 edge 只放行 `/api/health*`，得到 503。已改为开放后探测（与其它新路由探测一致，失败会关入口并恢复旧版）。
 
-包：`deliverables/creation-review18-release-20261029-switch-v2/`（控制提交 9e7a61092，归档 69151e55…，运行清单 707d7615…）。00a/00b 不需要重做。
-用户步骤：上传 `creation-review18-switch-20261029-v2.py.gz` → 01 预检 → 02 截图 → 03 切换 → 04 截图。
-切换顺序：关入口 → 两库加密备份并隔离恢复演练 → 安装 `mobile_auth`（已存在则核对目录）→ 停服 → 启动新版本（Keycloak 启动时加载插件并自动配置 realm）→ `native.verify`：从登录库回读 realm、探测 `/api/mobile-auth/availability` → 开放。失败自动恢复旧服务；数据表和 realm 设置保留，旧版无影响。
+### 下一步：执行切换 v3（已导出并演练）
+
+包：`deliverables/creation-review18-release-20261029-switch-v3/`（控制提交 3b979f2ed，归档 f66a681b…，运行清单 707d7615… 不变，暂存目录复用）。00a/00b 不需要重做。
+用户步骤：上传 `creation-review18-switch-20261029-v3.py.gz` → 01 预检 → 02 截图 → 03 切换 → 04 截图。
+切换顺序：关入口 → 两库加密备份并隔离恢复演练 → 安装 `mobile_auth`（已存在则核对目录）→ 停服 → 启动新版本（Keycloak 启动时加载插件并自动配置 realm）→ `native.verify`：从登录库回读 realm → 开放 → `native.route_health`：探测 `/api/mobile-auth/availability`（失败则关入口、恢复旧版）。失败自动恢复旧服务；数据表和 realm 设置保留，旧版无影响。
 上线后：按 review17 的做法写 `observed-switch-live.json`（公开探测：`GET https://staging.fcztcx.com/mobile-candidate/app-api/api/mobile-auth/availability` 应为 `{"password":true,"sms":true,"policy":{...}}`）。
 
 ### 在打 APP 安装包之前必须完成
