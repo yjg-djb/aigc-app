@@ -1,4 +1,4 @@
-# Claude → Codex 交接：店铺免验证码登录（已上线）与 APP 内登录（review18 待切换）
+# Claude → Codex 交接：店铺免验证码登录（已上线）与 APP 内登录服务端（review18 已上线）
 
 日期：2026-10-30。分支 `claude/mainline-unification`。仓库 `C:\Users\pp\Documents\Codex\ido-claude-full-20261013`。
 所有命令由用户在服务器上执行；我们只准备包与命令。回复用户用中文。
@@ -47,7 +47,11 @@
 
 7. **切换 v3 在第一道检查就停止，什么都没改**：`MAINLINE_AI_RETENTION_ALREADY_INSTALLED`。v2 装了本版的定时清理单元，失败恢复时按设计“停用但保留”，挡住了重试。已改为：只有当遗留单元与本版某次早先尝试写入的内容完全一致、处于停用状态、且那次尝试有 failure.json + recovered-old.json 时，才记录并替换这两个单元文件；其它情况仍拒绝。
 
-### 下一步：执行切换 v4（已导出并演练）
+### 切换 v4：已上线（2026-10-30）
+
+`creation-review18-service-live`，记录见 `ops/creation-review18-release-20261029/observed-switch-live.json`。公开探测：availability 200（sms:true），错误请求 400，未知路径 404。
+
+### （历史）切换 v4 包
 
 包：`deliverables/creation-review18-release-20261029-switch-v4/`（控制提交 017b855d1，归档 4c02c8b1…，运行清单 707d7615… 不变，暂存目录复用）。00a/00b 不需要重做。
 用户步骤：上传 `creation-review18-switch-20261029-v4.py.gz` → 01 预检 → 02 截图 → 03 切换 → 04 截图。

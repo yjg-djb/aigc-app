@@ -1,0 +1,78 @@
+{
+  "evidence": "User supplied preflight and switch systemctl show and progress.log terminal screenshots 2026-10-30; public probes by Claude 2026-10-30; digests from the exporter's switch-handoff.json",
+  "earlierAttempts": {
+    "v1": "failed safely at native-auth (NATIVE_AUTH_SCHEMA_UNCONFIRMED: bytes vs str); mobile_auth committed by its transaction; old runtime restored",
+    "v2": "failed safely at verify-and-open (NATIVE_AUTH_ROUTE_NOT_LIVE: probed before opening, closed edge 503); realm reconciled; old runtime restored",
+    "v3": "stopped in its first check (MAINLINE_AI_RETENTION_ALREADY_INSTALLED: v2's disabled units); nothing changed"
+  },
+  "serverSteps": {
+    "nginxRealIp": "applied 2026-10-30 (backup /var/backups/ido-nginx-real-ip/20261030T095250-*)",
+    "nativeAuthConfig": "prepared /etc/ido-mobile-native-auth/20261029-v1 (1000:1000, 0400)"
+  },
+  "preflight": {
+    "unit": "ido-creation-review18-switch-preflight-017b855d1c70",
+    "Result": "success",
+    "status": "creation-review18-preflight-passed",
+    "stagedFiles": 105,
+    "alreadyStagedVerified": true,
+    "nativeAuth": {
+      "nginxRealIp": true,
+      "serverConfigurationReady": true
+    },
+    "databaseWrites": 0,
+    "filesWritten": 0,
+    "servicesChanged": false
+  },
+  "switch": {
+    "unit": "ido-creation-review18-switch-017b855d1c70",
+    "Result": "success",
+    "ExecMainStatus": 0,
+    "status": "creation-review18-service-live",
+    "phases": [
+      "close-and-check-idle",
+      "backup-and-restore-rehearsal",
+      "native-auth",
+      "stop-and-select",
+      "start-new"
+    ],
+    "controllerCommit": "017b855d1c7099786eb89e36a98dfa6768b4d782",
+    "imageSourceCommit": "8568ee8ad65ef2fda4f51d8d6c2af243a95950c4",
+    "image": "sha256:40a802071a0d06eb5d541aa4d2cef1010d2cfe731f81a3ff616a67bb392016ad",
+    "previousImage": "sha256:c01444a95e1a3fe95fc3b23f73d5fbfa32282e997f85a1e034fb1be977763196",
+    "agentImage": "sha256:78161170d217f959d7918144e1c190fe2654361a3c93f7d309080ecada944d23",
+    "servedWebManifestSha256": "0414f4c9ab9bc13204229fd9766bd470c6ad5c866398af41db028db8615af3ab",
+    "webChanged": false,
+    "agentChanged": false,
+    "edgeRoutesChanged": false,
+    "edgeClientAddress": true,
+    "mobileNativeAuth": true,
+    "mobileAuthInstalledNow": false,
+    "realmReconciled": true,
+    "nativeAvailability": "sms",
+    "retentionTimer": "ido-creation-review18-retention-34bcd68236c945dcaa6c181b1d505867.timer",
+    "schemaChanges": 0,
+    "mobileBuilds": 0,
+    "paymentTested": false
+  },
+  "runtime": {
+    "directory": "/srv/ido-mobile-candidate-v1/creation-review18-20261029-v1",
+    "manifestSha256": "707d76152c4890b08663c8209acc56a9c68581b2e7e18ed8d48ad2e6de0fd262",
+    "templateSha256": "e7f1d6d5ee14b83e585393f160ff2e8cb5d31d276414a36141dd904fa20782b4"
+  },
+  "publicProbes": {
+    "availability": "200 {password:true, sms:true, policy:{version:2026-10-29, terms.html, privacy.html}}",
+    "malformedSmsRequest": "400 INVALID_REQUEST",
+    "unknownMobileAuthRoute": "404",
+    "health": "200 ok"
+  },
+  "notVerified": [
+    "a real SMS delivered (carrier registration pending)",
+    "first-sign-in registration, password reset and password sign-in against the live realm",
+    "the APP one-page sign-in on a device (needs an approved installation build)",
+    "per-network limits keyed by the real client address end-to-end"
+  ],
+  "beforeAppBuild": [
+    "publish the final user agreement at https://www.fcztcx.com/terms.html (now 404; the supplied text is a review draft)",
+    "publish an APP privacy policy (privacy.html is the website notice only) and move the consent version/URLs to it (new config + small release)"
+  ]
+}
