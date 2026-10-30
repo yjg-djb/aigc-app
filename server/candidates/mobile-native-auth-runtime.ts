@@ -7,6 +7,8 @@ import { createAliyunRegistrationSms } from "../integrations/aliyun-registration
 import { createKeycloakNativeAccounts } from "../integrations/keycloak-native-accounts.ts";
 import { createPostgresMobileSmsChallengeStore } from "../storage/postgres/mobile-sms-challenge-store.ts";
 import { createPostgresNativeLoginQuota } from "../storage/postgres/mobile-native-quota.ts";
+import { pruneMobileAuthRecords } from "../storage/postgres/mobile-auth-retention.ts";
+import { createMobileAuthRetentionWorker, type MobileAuthRetentionEvent } from "../orchestration/mobile-auth-retention-worker.ts";
 import { requestClientAddress } from "../api/request-security.ts";
 
 /** In-app sign-in for the consumer App: password, SMS code (first SMS sign-in registers with consent) and SMS password
@@ -61,6 +63,7 @@ export async function createMobileNativeAuthRuntime(options: {
   configuration: NonNullable<ReturnType<typeof loadMobileNativeAuthConfiguration>>;
   database: Database; issuer: string; trustedProxyHops: number;
   send: (response: ServerResponse, status: number, payload: unknown) => void;
+  reportRetention: (event: MobileAuthRetentionEvent) => void;
   /** Tests only: SMS delivery and identity transport replacements. */
   delivery?: Parameters<typeof createMobileSmsChallengeService>[0]["delivery"]; fetch?: typeof globalThis.fetch;
 }) {
@@ -90,9 +93,12 @@ export async function createMobileNativeAuthRuntime(options: {
         clientSecret: configuration.accountsSecret, ...(options.fetch ? { transport: options.fetch } : {}) }),
     } } : {}),
   });
+  const retention = createMobileAuthRetentionWorker({ prune: () => pruneMobileAuthRecords(options.database), report: options.reportRetention });
   const availability = Object.freeze({ password: true, sms: Boolean(sms), policy: configuration.policy });
   return Object.freeze({
-    snapshot: () => ({ configured: true, sms: Boolean(sms), policyVersion: configuration.policy.version }),
+    startRetention: retention.start,
+    stop: retention.stop,
+    snapshot: () => ({ configured: true, sms: Boolean(sms), policyVersion: configuration.policy.version, retention: retention.snapshot() }),
     async dispatch({ req, res, url }: { req: IncomingMessage; res: ServerResponse; url: URL }) {
       if (url.pathname !== MOBILE_AUTH_BASE && !url.pathname.startsWith(`${MOBILE_AUTH_BASE}/`)) return false;
       if (req.method === "GET" && url.pathname === `${MOBILE_AUTH_BASE}/availability` && !url.search) { options.send(res, 200, availability); return true; }

@@ -528,6 +528,11 @@ if (mobileNativeAuthConfiguration && (!postgresRuntime || !configured.identity |
 }
 const mobileNativeAuthReady = mobileNativeAuthConfiguration ? createMobileNativeAuthRuntime({
   configuration: mobileNativeAuthConfiguration, database: postgresRuntime.database, issuer: OIDC_ISSUER_URL, trustedProxyHops: TRUST_PROXY_HOPS, send,
+  reportRetention: event => {
+    if (event.code === "MOBILE_AUTH_RETENTION_FAILED") apiLogger.warn("mobile_auth_retention_failed", { code: event.code });
+    else if (event.counts.batchLimitReached) apiLogger.warn("mobile_auth_retention_backlog", event.counts);
+    else apiLogger.info("mobile_auth_retention_completed", event.counts);
+  },
 }) : null;
 mobileNativeAuthReady?.catch(() => {});  // Awaited (and so reported) by startServer, which then refuses to start.
 let mobileNativeAuth = null;
@@ -724,6 +729,7 @@ export async function startServer(options = {}) {
   if (mobileNativeAuthReady) mobileNativeAuth = await mobileNativeAuthReady;
   async function stopManagedWorkers(reason) {
     const results = await Promise.allSettled([
+      Promise.resolve().then(() => mobileNativeAuth?.stop()),
       Promise.resolve().then(() => alipayRuntime?.stop()),
       Promise.resolve().then(() => agentApp?.shutdown(reason)),
       Promise.resolve().then(() => designerOrders?.close()),
@@ -887,6 +893,7 @@ export async function startServer(options = {}) {
       })();
     }
     await runtime.start();
+    mobileNativeAuth?.startRetention();
     alipayRuntime?.startWorkers();
     if (!candidateConfiguration) {
       startInlineAiWorker();

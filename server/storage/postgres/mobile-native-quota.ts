@@ -1,8 +1,12 @@
 import type { Database } from "../../core/database.ts";
+import { MOBILE_AUTH_RETENTION } from "./mobile-auth-retention.ts";
 import type { NativeLoginQuota } from "../../auth/mobileNativeGateway.ts";
 
 export function createPostgresNativeLoginQuota(database: Database): NativeLoginQuota {
   return { reserve(keys) {
+    if (keys.some(quota => !Number.isSafeInteger(quota.windowMs) || quota.windowMs <= 0 || quota.windowMs > MOBILE_AUTH_RETENTION.loginQuotaMs)) {
+      throw new Error("MOBILE_AUTH_QUOTA_RETENTION_WINDOW_INVALID");
+    }
     const sorted = [...keys].sort((a, b) => a.key.localeCompare(b.key));
     return database.run(async transaction => {
       await transaction.query("SET LOCAL lock_timeout = '2s'");
