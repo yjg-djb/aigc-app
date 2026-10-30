@@ -92,6 +92,8 @@ keeps the schema and realm settings (the old runtime ignores both).
 """
 '''),
 ("PREVIOUS = 'creation-review16-switch-20261028-v1'", "PREVIOUS = 'creation-review17-switch-20261029-v1'"),
+# v2: the v1 attempt (2026-10-30) claimed its folder and failed safely before the stop (NATIVE_AUTH_SCHEMA_UNCONFIRMED).
+("FOLDER = 'creation-review18-switch-20261029-v1'", "FOLDER = 'creation-review18-switch-20261029-v2'"),
 ("IDENTITY = None  # identity.py: the login service's store sign-in settings.\n", "NATIVE = None  # native.py: the in-app sign-in steps.\n"),
 (block(t, "# Exactly creation-review-16 switch.py complete_record('after')", "\n\n\ndef require("), REVIEW17_COMPLETE),
 ("webChanged=True, webSourceCommit=D.SOURCE, edgeRoutesChanged=False,", "webChanged=False, webSourceCommit=D.SOURCE, edgeRoutesChanged=False, edgeClientAddress=True,"),
@@ -170,6 +172,7 @@ The package also carries the nginx step (nginx-real-ip.py) and the server-config
 ("'viewing-history-catalog.sql', 'viewing-history-catalog.json', 'identity.py', 'store-sign-in.sql']",
  "'viewing-history-catalog.sql', 'viewing-history-catalog.json', 'identity.py', 'native.py', 'nginx-real-ip.py', 'mobile-auth-install.sql',\n    'mobile-auth-catalog.sql', 'mobile-auth-catalog.json']"),
 (f"IMAGE_ARCHIVE_SHA = '{R17_ARCHIVE}'", f"IMAGE_ARCHIVE_SHA = '{R18_ARCHIVE}'"),
+("FILENAME = 'creation-review18-switch-20261029-v1.py.gz'", "FILENAME = 'creation-review18-switch-20261029-v2.py.gz'"),
 ("afterSaleReasonFilter=True, platformBackOffice=True, storePasswordSignIn=True, smsAlertsEnabled=False,",
  "afterSaleReasonFilter=True, platformBackOffice=True, storePasswordSignIn=True, mobileNativeAuth=True, smsAlertsEnabled=False,"),
 (block(t, "    built = json.loads(web['management-web-manifest.json'])\n", "    packed = (ROOT/IMAGE_ARCHIVE)"),

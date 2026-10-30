@@ -7,7 +7,7 @@ from pathlib import Path
 
 PACKAGE = Path(sys.argv[1])
 handoff = json.loads((PACKAGE/'switch-handoff.json').read_bytes())
-packed = (PACKAGE/'creation-review18-switch-20261029-v1.py.gz').read_bytes()
+packed = (PACKAGE/'creation-review18-switch-20261029-v2.py.gz').read_bytes()
 assert hashlib.sha256(packed).hexdigest() == handoff['archiveSha256']
 raw = gzip.decompress(packed); assert hashlib.sha256(raw).hexdigest() == handoff['scriptSha256']
 for name in ('01预检切换条件.txt', '03执行切换.txt'):

@@ -598,7 +598,7 @@ class NativeAuthTests(unittest.TestCase):
             if sql == N.CATALOG: return N.EXPECTED
             raise AssertionError(sql)
         def execute(C, container, sql):
-            events.append('install'); self.assertEqual(sql, N.INSTALL); state['installed'] = True; return 'mobile-auth-installed\n'
+            events.append('install'); self.assertEqual(sql, N.INSTALL); state['installed'] = True; return b'mobile-auth-installed\n'  # psql output is bytes
         N.DB = types.SimpleNamespace(query=query, execute=execute)
         N.IDENTITY = types.SimpleNamespace(container=lambda h: 'identity-db', backup=lambda h, cid: events.append('identity-backup') or {'file': 'identity-backup/identity.dump.aesgcm'},
             psql=lambda h, cid, sql: json.dumps(N.REALM_EXPECTED) + '\n')

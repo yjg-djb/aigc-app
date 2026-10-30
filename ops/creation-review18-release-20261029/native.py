@@ -113,7 +113,8 @@ def prepare(host):
     if not before['mobileAuthInstalled']:
         host.guard(); host.live_database(); bound = host.db.binding(host.reader.read())
         host.record('mobile-auth-install-claim', dict(retry=False, sqlSha256=__import__('hashlib').sha256(INSTALL).hexdigest()))
-        require(DB.execute(host.C, bound[0], INSTALL).strip() == 'mobile-auth-installed', 'NATIVE_AUTH_SCHEMA_UNCONFIRMED')
+        # psql's output arrives as bytes (as database.py's VH_RESULT); comparing with str failed the 2026-10-30 v1 switch safely.
+        require(DB.execute(host.C, bound[0], INSTALL).strip() == b'mobile-auth-installed', 'NATIVE_AUTH_SCHEMA_UNCONFIRMED')
         require(host.db.binding(host.reader.read()) == bound, 'MAINLINE_DATABASE_CHANGED')
     require(schema_status(host) is True, 'NATIVE_AUTH_SCHEMA_REQUIRED')
     result = dict(identityBackup=proof['file'], mobileAuthInstalled=True, installedNow=not before['mobileAuthInstalled'], migrationLedgerChanged=False)
