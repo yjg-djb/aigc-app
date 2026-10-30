@@ -351,3 +351,14 @@ it("opens the selected display draft instead of the newest history task and neve
   expect(hook.result.current.task?.id).toBe(taskA);
   expect(writes()).toHaveLength(0);
 });
+
+it("fresh studio ignores terminal history but still reconciles a running display without a new write", async () => {
+  tasks.clear();
+  const display: AgentTask = { ...makeTask(taskA), agent: "display", state: "unavailable", design: null, assets: [], canCancel: false };
+  tasks.set(taskA, display);
+  const hook = renderHook(() => useAgentWorkspace(bindingA, "display", undefined, { canvas: true, restoreCanvasHistory: false }), { wrapper });
+  await flush(); expect(hook.result.current.task).toBeNull(); expect(hook.result.current.error).toBeNull(); expect(writes()).toHaveLength(0);
+  tasks.set(taskA, { ...display, state: "queued", canCancel: true });
+  act(() => hook.result.current.refresh()); await flush();
+  expect(hook.result.current.task?.id).toBe(taskA); expect(hook.result.current.task?.state).toBe("queued"); expect(writes()).toHaveLength(0);
+});

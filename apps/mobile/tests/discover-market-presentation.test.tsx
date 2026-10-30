@@ -51,6 +51,8 @@ vi.mock("../src/features/content/ContentMutationFeedbackView.tsx", () => ({ Cont
 vi.mock("../src/shared/ui/ShareSheet.tsx", () => ({ ShareSheet: () => null }));
 import { PublicDiscoverScreen } from "../src/features/discover/PublicDiscoverScreen.tsx";
 import { ConnectedMarketScreen } from "../src/features/market/ConnectedMarketScreen.tsx";
+import { MarketProductCard } from "../src/features/market/MarketProductCard.tsx";
+import { ContentRelatedProducts } from "../src/features/content/ContentRelatedProducts.tsx";
 import { selectMarketPresentation } from "../src/features/market/marketPresentation.ts";
 
 const content: PublicContent = { id: "content-A", kind: "product", title: "服务端作品甲", body: "真实作品说明", coverUrl: null, videoUrl: null, author: { id: "author-A", name: "作者甲", avatarUrl: null }, relatedProductIds: ["product-A"], publicationVersion: 1, publishedAt: "2026-09-08T00:00:00Z", metrics: { saves: null, likes: 7, comments: 2, shares: 0 }, viewer: { liked: false, saved: false, followingAuthor: false } };
@@ -185,4 +187,20 @@ it("uses authoritative store names instead of product descriptions without chang
   view.rerender(market({ status: "content", data: { ...data, products: [{ ...item, store: null }] } }));
   expect(view.queryByText(item.store.name)).toBeNull();
   expect(view.getByText("店铺信息暂缺")).toBeDefined();
+});
+
+it("places customization beside the price rather than over the image and leaves a plain card unlabelled", () => {
+  const view = render(<MarketProductCard name="样品" imageUrl={null} storeName="店铺" price="¥1,199" customizable width={170} onOpen={vi.fn()} />);
+  const price = view.getByText("¥1,199"), label = view.getByText("可定制");
+  expect(price.parentElement).toBe(label.parentElement?.parentElement);
+  expect(price.parentElement?.textContent).toBe("¥1,199可定制");
+  expect(view.getByText("IDO").parentElement?.contains(label)).toBe(false);
+  view.rerender(<MarketProductCard name="样品" imageUrl={null} storeName="店铺" price="¥1,199" customizable={false} width={170} onOpen={vi.fn()} />);
+  expect(view.queryByText("可定制")).toBeNull();
+});
+it("hides the related-product section for an unlinked video and retains linked product retry", () => {
+  const view = render(<ContentRelatedProducts productIds={[]} onOpenProduct={vi.fn()} />);
+  expect(view.container.textContent).toBe("");
+  view.rerender(<ContentRelatedProducts productIds={["product-A"]} onOpenProduct={vi.fn()} />);
+  expect(view.getByText("关联商品")).toBeDefined(); expect(view.getByText("商品暂时无法加载")).toBeDefined();
 });

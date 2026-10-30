@@ -1,3 +1,4 @@
+import { useStudioEntryRetention } from "./useStudioEntryRetention.ts";
 import { useEffect, useMemo, useState } from "react";
 import { FlatList, Image, type ImageSourcePropType, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
@@ -71,11 +72,13 @@ export function StudioScreen(props: StudioProps) {
   const source = props.confirmedDesign?.source ?? props.source;
   const version = props.confirmedDesign ? `${props.confirmedDesign.confirmationId}:${props.confirmedDesign.design.taskVersion}:${props.confirmedDesign.design.identitySha256}` : "";
   const scope = `${session.sessionBinding ?? "signed-out"}:${source?.id ?? ""}:${version}`;
-  const [opened, setOpened] = useState<{ scope: string; reference: TaskReference; revision: number } | null>(null);
-  const selected = opened?.scope === scope ? opened.reference : source;
-  return <StudioCanvas key={`${scope}:${selected?.id ?? ""}:${opened?.scope === scope ? opened.revision : 0}`} {...props} source={selected}
-    confirmedDesign={opened?.scope === scope ? undefined : props.confirmedDesign}
-    onOpenDisplay={reference => setOpened(previous => ({ scope, reference, revision: (previous?.revision ?? 0) + 1 }))} />;
+  const retention = useStudioEntryRetention(scope);
+  const [opened, setOpened] = useState<{ scope: string; epoch: number; reference: TaskReference; revision: number } | null>(null);
+  const hasOpened = opened?.scope === scope && opened.epoch === retention.epoch;
+  const selected = hasOpened ? opened.reference : retention.clearSource ? undefined : source;
+  return <StudioCanvas key={`${scope}:${retention.epoch}:${selected?.id ?? ""}:${hasOpened ? opened.revision : 0}`} {...props} source={selected}
+    confirmedDesign={hasOpened || retention.clearSource ? undefined : props.confirmedDesign}
+    onOpenDisplay={reference => setOpened(previous => ({ scope, epoch: retention.epoch, reference, revision: (previous?.revision ?? 0) + 1 }))} />;
 }
 function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccount, onCreate, onOpenProduct, onOpenConfirmedProduct, source, confirmedDesign, onOpenDisplay }: StudioProps & { onOpenDisplay: (reference: TaskReference) => void }) {
   const screenActive = useScreenActivity();
@@ -83,15 +86,15 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
   const localPreview = creationUsesLocalPreview(mobileApiConfiguration);
   const session = useMobileSession();
   const boundary = resolveAiTaskSession(session);
-  const live = useAgentWorkspace(session.sessionBinding ?? "", "display", source, { canvas: true, enabled: !localPreview && boundary.status === "ready" });
-  const tryOn = useStudioTryOn(live, session.sessionBinding ?? "", source);
+  const live = useAgentWorkspace(session.sessionBinding ?? "", "display", source, { canvas: true, restoreCanvasHistory: false, enabled: !localPreview && boundary.status === "ready" });
+  const tryOn = useStudioTryOn(live, session.sessionBinding ?? "", source, { autoSelectFirst: false });
   const personal = usePersonalPhoto();
   const [outputId, setOutputId] = useState<string | null>(null);
   const { modelId, scene: liveScene, busy: liveBusy } = tryOn;
   // An unread model list is not a user choice to switch to scene-only mode.
   const sceneOnly = !live.loading && modelId === null;
   const singleWork = sceneOnly || tryOn.singleWork;
-  const sceneState = useStudioScene(live, liveScene, source, modelId, tryOn.workId, tryOn.restoredSource, tryOn.sourceUnresolved);
+  const sceneState = useStudioScene(live, liveScene, source, modelId, tryOn.workId, tryOn.restoredSource, tryOn.sourceUnresolved, { autoSelectFirst: false });
   const removal = useSavedWorkRemoval(live.client, tryOn.disabled, (id, removed) => {
     tryOn.reconcileWork(id, removed); sceneState.reconcileWork(id, removed); live.refresh();
   });

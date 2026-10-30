@@ -209,7 +209,7 @@ it("does not cover a delivered outfit with a hidden model preview error, but res
     if (failModel && path === h.models[0]!.contentPath) throw Object.assign(Error("model image unavailable"), { kind: "network" });
     return handler(path, options);
   });
-  const view = render(<StudioScreen {...studioProps} />); await flush();
+  const view = render(<StudioScreen {...studioProps} />); await flush(); await selectFirstStudioWork(view);
   expect(view.getByText(canvasCopy.imageError)).toBeDefined();
   requestImage(view); await flush();
   const id = [...h.tasks.keys()][0]!; h.complete(id);
@@ -230,7 +230,7 @@ it("does not cover a delivered outfit with a hidden model preview error, but res
   expect(writes()).toHaveLength(count);
 });
 
-it("restores the exact single-work source, person and scene on cold start instead of the newest work/default model", async () => {
+it("restores the exact single-work source, person and scene when explicitly opening a saved display instead of the newest work/default model", async () => {
   const h = setup(), work = uuid(1151), newer = uuid(1152), display = uuid(1153), model = uuid(1154);
   h.tasks.set(work, designerTask(work, uuid(1160))); h.complete(work); h.savedWorks.add(work); h.nonGarmentWorks.add(work);
   h.tasks.set(newer, designerTask(newer, uuid(1161))); h.complete(newer); h.savedWorks.add(newer); h.nonGarmentWorks.add(newer);
@@ -238,7 +238,7 @@ it("restores the exact single-work source, person and scene on cold start instea
   h.models.push({ id: model, title: "原来选中的模特", contentPath: `/api/ai/system-models/${model}/content` });
   h.tasks.set(display, { ...designerTask(display, uuid(1160)), agent: "display", design: null }); h.complete(display);
   h.displaySources.set(display, { id: display, projectId: uuid(1160), workId: work, design: h.tasks.get(work)!.design!, modelId: model, scene: "自然光窗边" });
-  const view = render(<StudioScreen {...studioProps} />); await flush();
+  const view = render(<StudioScreen {...studioProps} source={displayReference(h)} />); await flush();
   expect(view.getByAltText(canvasCopy.result)).toBeDefined();
   expect(writes()).toHaveLength(0);
   fireEvent.click(view.getByRole("button", { name: "切换数字人" }));
@@ -254,7 +254,7 @@ it("does not display an unbound historical image or generate a replacement when 
   const h = setup(), work = uuid(1171), display = uuid(1172);
   h.tasks.set(work, designerTask(work, work)); h.complete(work); h.savedWorks.add(work); h.nonGarmentWorks.add(work);
   h.tasks.set(display, { ...designerTask(display, work), agent: "display", design: null }); h.complete(display);
-  const view = render(<StudioScreen {...studioProps} />); await flush();
+  const view = render(<StudioScreen {...studioProps} source={displayReference(h)} />); await flush();
   expect(view.queryByAltText(canvasCopy.result)).toBeNull();
   expect(view.getByText(copy.error.sourceUnavailable)).toBeDefined();
   requestImage(view); await flush(); expect(writes()).toHaveLength(0);
@@ -270,7 +270,7 @@ it("keeps a new scene choice when the historical source read finishes late", asy
   h.displaySources.set(display, { id: display, projectId: work, workId: work, design: h.tasks.get(work)!.design!, modelId: uuid(50), scene: "旧场景" });
   let release!: () => void;
   h.controls.sourceDelay = new Promise<void>(resolve => { release = resolve; });
-  const view = render(<StudioScreen {...studioProps} />); await flush();
+  const view = render(<StudioScreen {...studioProps} source={displayReference(h)} />); await flush();
   requestImage(view); await flush(); expect(writes()).toHaveLength(0);
   fireEvent.click(view.getByRole("button", { name: "切换数字人" }));
   fireEvent.change(sceneInput(view), { target: { value: "用户刚刚修改的新场景" } });
@@ -284,6 +284,7 @@ it.each(["catalog", "direct", "outside-history"])("displays a non-garment work f
   h.tasks.set(id, designerTask(id, projectId)); h.complete(id); h.savedWorks.add(id); h.nonGarmentWorks.add(id);
   const source = entry === "direct" ? { version: 1 as const, accountId: harness.accountId, projectId, agent: "creative" as const, id } : undefined;
   const view = render(<StudioScreen {...studioProps} source={source} />); await flush();
+  if (!source) await selectFirstStudioWork(view);
   expect(view.queryByText(canvasCopy.slotUnavailable)).toBeNull();
   expect(view.getByAltText(canvasCopy.design)).toBeDefined();
   expect(view.getByAltText(canvasCopy.model)).toBeDefined();
@@ -304,7 +305,7 @@ it.each(["catalog", "direct", "outside-history"])("displays a non-garment work f
 
 it.each(["save", "submit"])("restores a non-garment model display after lost %s receipt without another paid intent", async lost => {
   const h = setup(), id = uuid(961); h.tasks.set(id, designerTask(id, uuid(962))); h.complete(id); h.savedWorks.add(id); h.nonGarmentWorks.add(id);
-  let view = render(<StudioScreen {...studioProps} />); await flush();
+  let view = render(<StudioScreen {...studioProps} />); await flush(); await selectFirstStudioWork(view);
   h.controls.loseSave = lost === "save"; h.controls.loseSubmit = lost === "submit";
   requestImage(view); await flush(); const draft = [...h.drafts.values()][0]!, count = writes().length;
   view.unmount(); view = render(<StudioScreen {...studioProps} />); await flush();
@@ -320,7 +321,7 @@ it.each(["save", "submit"])("restores a non-garment model display after lost %s 
 it("retains the selected work when changing between scene-only and model display", async () => {
   const h = setup(), first = uuid(971), second = uuid(972);
   for (const id of [first, second]) { h.tasks.set(id, designerTask(id, id)); h.complete(id); h.savedWorks.add(id); h.nonGarmentWorks.add(id); }
-  const view = render(<StudioScreen {...studioProps} />); await flush();
+  const view = render(<StudioScreen {...studioProps} />); await flush(); await selectFirstStudioWork(view);
   fireEvent.click(view.getByRole("button", { name: "切换数字人" }));
   fireEvent.click(view.getByRole("button", { name: canvasCopy.noModel }));
   fireEvent.click(view.getByRole("button", { name: "应用并返回预览" })); await flush();
@@ -338,7 +339,7 @@ it("generates a scene from a completed non-garment work, shows authoritative out
   const h = setup(), id = uuid(901); h.models.splice(0);
   h.tasks.set(id, designerTask(id, uuid(902))); h.complete(id); h.savedWorks.add(id);
   // There is deliberately no usable garment slot: scene generation uses the actual design task.
-  const view = render(<StudioScreen {...studioProps} />); await flush();
+  const view = render(<StudioScreen {...studioProps} />); await flush(); await selectFirstStudioWork(view);
   expect(view.getByAltText(canvasCopy.scenePreview)).toBeDefined();
   expect(view.queryByText(canvasCopy.price(2))).toBeNull(); expect(writes()).toHaveLength(0);
   requestImage(view); requestImage(view); await flush();
@@ -360,7 +361,7 @@ it("generates a scene from a completed non-garment work, shows authoritative out
 it("keeps the scene result visible after an edited scene resumes its lost save receipt in place", async () => {
   const h = setup(), id = uuid(941); h.models.splice(0);
   h.tasks.set(id, designerTask(id, uuid(942))); h.complete(id); h.savedWorks.add(id);
-  const view = render(<StudioScreen {...studioProps} />); await flush();
+  const view = render(<StudioScreen {...studioProps} />); await flush(); await selectFirstStudioWork(view);
   fireEvent.click(view.getByRole("button", { name: "切换数字人" }));
   fireEvent.change(sceneInput(view), { target: { value: "自然光窗边" } });
   fireEvent.click(view.getByRole("button", { name: "应用并返回预览" }));
@@ -376,7 +377,7 @@ it("keeps the scene result visible after an edited scene resumes its lost save r
 it("cancels queued scene from the canvas and only shows the server cancellation receipt", async () => {
   const h = setup(), id = uuid(921); h.models.splice(0);
   h.tasks.set(id, designerTask(id, uuid(922))); h.complete(id); h.savedWorks.add(id);
-  const view = render(<StudioScreen {...studioProps} />); await flush(); requestImage(view); await flush();
+  const view = render(<StudioScreen {...studioProps} />); await flush(); await selectFirstStudioWork(view); requestImage(view); await flush();
   expect(view.getByText(canvasCopy.queued)).toBeDefined();
   fireEvent.click(view.getByRole("button", { name: canvasCopy.cancelWaiting })); await flush();
   expect(view.getByText(canvasCopy.cancelled)).toBeDefined();
@@ -394,7 +395,7 @@ it.each([
   const h = setup(), id = uuid(931); h.models.splice(0);
   h.tasks.set(id, designerTask(id, uuid(932))); h.complete(id); h.savedWorks.add(id);
   h.controls.rejectSubmit = code; h.controls.rejectStatus = status;
-  const view = render(<StudioScreen {...studioProps} />); await flush(); requestImage(view); await flush();
+  const view = render(<StudioScreen {...studioProps} />); await flush(); await selectFirstStudioWork(view); requestImage(view); await flush();
   expect(view.getByText(message)).toBeDefined();
   expect(view.queryByRole("button", { name: canvasCopy.resume })).toBeNull();
   expect([...h.tasks.values()].filter(task => task.agent === "display")).toHaveLength(0);
@@ -406,7 +407,7 @@ it.each([
 it.each(["save", "submit"])("recovers a scene after lost %s receipt without confirming or charging a second request", async lost => {
   const h = setup(), id = uuid(911); h.models.splice(0);
   h.tasks.set(id, designerTask(id, uuid(912))); h.complete(id); h.savedWorks.add(id);
-  let view = render(<StudioScreen {...studioProps} />); await flush();
+  let view = render(<StudioScreen {...studioProps} />); await flush(); await selectFirstStudioWork(view);
   h.controls.loseSave = lost === "save"; h.controls.loseSubmit = lost === "submit";
   requestImage(view); await flush(); const draft = [...h.drafts.values()][0]!, count = writes().length;
   view.unmount(); view = render(<StudioScreen {...studioProps} />); await flush();
@@ -438,7 +439,7 @@ it("scene saved-source: refuses a direct unsaved task even when another saved wo
 it.each(["revoked", "network"])("scene saved-source: stops before draft submission when confirmation becomes %s", async failure => {
   const h = setup(), id = uuid(1931); h.models.splice(0);
   h.tasks.set(id, designerTask(id, uuid(1932))); h.complete(id); h.savedWorks.add(id);
-  const view = render(<StudioScreen {...studioProps} />); await flush();
+  const view = render(<StudioScreen {...studioProps} />); await flush(); await selectFirstStudioWork(view);
   const handler = harness.request.getMockImplementation()!;
   if (failure === "revoked") h.savedWorks.delete(id);
   else harness.request.mockImplementation(async (path: string, options: MobileApiRequestOptions) => {
@@ -453,7 +454,7 @@ it.each(["revoked", "network"])("scene saved-source: stops before draft submissi
 it("scene saved-source: generates from an existing confirmation without silently saving again", async () => {
   const h = setup(), id = uuid(1911); h.models.splice(0);
   h.tasks.set(id, designerTask(id, uuid(1912))); h.complete(id); h.savedWorks.add(id);
-  const view = render(<StudioScreen {...studioProps} />); await flush();
+  const view = render(<StudioScreen {...studioProps} />); await flush(); await selectFirstStudioWork(view);
   requestImage(view); await flush();
   expect([...h.tasks.values()].filter(task => task.agent === "display")).toHaveLength(1);
   expect(writes().filter(call => call[0].endsWith("/confirm"))).toHaveLength(0);
@@ -465,6 +466,17 @@ afterEach(() => { cleanup(); emitKeyboard(false); vi.useRealTimers(); });
 
 const studioProps = { onOpenConfirmedProduct: vi.fn(), cartIds: [], onAddToCart: vi.fn(), onCheckout: vi.fn(), onMarket: vi.fn(), onOpenAccount: vi.fn(), onCreate: vi.fn() };
 const creation = (onComplete = vi.fn(), onDisplay = vi.fn()) => <CreateScreen onComplete={onComplete} onDisplay={onDisplay} onOpenAccount={vi.fn()} />;
+async function selectFirstStudioWork(view: ReturnType<typeof render>) {
+  const choices = view.getAllByRole("checkbox", { name: /^选择展示：/ });
+  expect(choices[0]).toBeDefined();
+  expect(choices.every(choice => choice.getAttribute("aria-checked") !== "true")).toBe(true);
+  fireEvent.click(choices[0]!); await flush();
+}
+function displayReference(h: ReturnType<typeof setup>) {
+  const task = [...h.tasks.values()].reverse().find(task => task.agent === "display");
+  if (!task) throw Error("Missing explicitly opened display fixture");
+  return { version: 1 as const, accountId: harness.accountId, projectId: task.projectId, agent: "display" as const, id: task.id };
+}
 async function openDraft(view: ReturnType<typeof render>, summary?: string) {
   fireEvent.click(view.getByRole("button", { name: "创作草稿" })); await flush();
   const rows = within(view.getByRole("dialog")).getAllByRole("button").filter(button => button.getAttribute("aria-label")?.includes(summary ?? "，"));
@@ -772,7 +784,7 @@ it("restores an explicitly saved design in studio and queues try-on without savi
   fireEvent.click(view.getByRole("button", { name: canvasCopy.confirmDesign })); await flush();
   expect(h.savedWorks.has(creativeId)).toBe(true);
   const before = writes().length;
-  view.rerender(<StudioScreen {...studioProps} />); await flush();
+  view.rerender(<StudioScreen {...studioProps} />); await flush(); await selectFirstStudioWork(view);
   expect(view.getByTestId("studio-hero")).toBeDefined(); expect(writes()).toHaveLength(before);
   fireEvent.click(view.getByRole("button", { name: "切换数字人" }));
   expect(view.getByRole("button", { name: "系统模特 A" })).toBeDefined();
@@ -801,7 +813,7 @@ it("restores an explicitly saved design in studio and queues try-on without savi
   expect(view.queryByRole("tab", { name: canvasCopy.modelResult })).toBeNull(); // One result needs no redundant selector.
   await flush();
   expect(view.getByAltText(canvasCopy.result)).toBeDefined();
-  const total = writes().length; view.unmount(); const restored = render(<StudioScreen {...studioProps} />); await flush();
+  const total = writes().length; view.unmount(); const restored = render(<StudioScreen {...studioProps} source={displayReference(h)} />); await flush();
   expect(restored.getByAltText(canvasCopy.result)).toBeDefined(); expect(writes()).toHaveLength(total);
 });
 
@@ -948,7 +960,7 @@ it("keeps a valid cart garment selectable when its preview fails and makes retry
 it.each([null, uuid(2201)])("refuses a vanished work without falling back to an original product (%s)", async productId => {
   const h = setup(), onOpenProduct = vi.fn(), onOpenCart = vi.fn();
   h.sources.work.push({ ...garment("work", 201, "已确认作品"), productId });
-  const view = render(<StudioScreen {...studioProps} onOpenProduct={onOpenProduct} onOpenCart={onOpenCart} />); await flush();
+  const view = render(<StudioScreen {...studioProps} onOpenProduct={onOpenProduct} onOpenCart={onOpenCart} />); await flush(); await selectFirstStudioWork(view);
   fireEvent.click(view.getByRole("button", { name: "查看当前搭配商品，1件" }));
   fireEvent.click(within(view.getByTestId("studio-product-side-card")).getByRole("button", { name: "查看已确认作品详情" }));
   await flush(); expect(view.getByText(copy.error.unavailable)).toBeDefined();
@@ -971,7 +983,7 @@ it.each([false, true])("reads the selected saved work before quotation (scene=%s
   const h = setup(), id = uuid(951), onCheckout = vi.fn(), onOpenProduct = vi.fn();
   if (sceneOnly) h.models.splice(0);
   h.tasks.set(id, designerTask(id, uuid(952))); h.complete(id); h.savedWorks.add(id);
-  const view = render(<StudioScreen {...studioProps} onCheckout={onCheckout} onOpenProduct={onOpenProduct} />); await flush();
+  const view = render(<StudioScreen {...studioProps} onCheckout={onCheckout} onOpenProduct={onOpenProduct} />); await flush(); await selectFirstStudioWork(view);
   fireEvent.click(view.getByRole("button", { name: "查看当前搭配商品，1件" }));
   fireEvent.click(within(view.getByTestId("studio-product-side-card")).getByRole("button", { name: `查看${canvasCopy.design}详情` })); await flush();
   expect(studioProps.onOpenConfirmedProduct).toHaveBeenCalledWith(id);
@@ -1009,7 +1021,7 @@ it("keeps one outfit across all existing tabs, replaces matching slots, and gene
   h.sources.work.push(top);
   h.sources.favorite.push(bottom, { ...garment("favorite", 104, "同一件上衣"), garmentKey: top.garmentKey });
   h.sources.cart.push(outerwear, garment("cart", 105, "另一件上衣"));
-  const view = render(<StudioScreen {...studioProps} />); await flush();
+  const view = render(<StudioScreen {...studioProps} />); await flush(); await selectFirstStudioWork(view);
   expect(view.getByRole("button", { name: "查看当前搭配商品，1件" })).toBeDefined();
   fireEvent.click(view.getByRole("tab", { name: canvasCopy.favorites }));
   expect(view.getByRole("checkbox", { name: `选择展示：同一件上衣` }).getAttribute("aria-checked")).toBe("true");
@@ -1031,7 +1043,7 @@ it("keeps one outfit across all existing tabs, replaces matching slots, and gene
   expect(view.getByAltText(canvasCopy.result)).toBeDefined();
   expect(view.queryByText(canvasCopy.completed)).toBeNull();
   const count = writes().length;
-  view.unmount(); const restored = render(<StudioScreen {...studioProps} />); await flush();
+  view.unmount(); const restored = render(<StudioScreen {...studioProps} source={displayReference(h)} />); await flush();
   expect(restored.getByAltText(canvasCopy.result)).toBeDefined();
   expect(restored.getByRole("button", { name: "查看当前搭配商品，3件" })).toBeDefined();
   expect(writes()).toHaveLength(count);
@@ -1053,7 +1065,7 @@ it("keeps a no-model choice and requires a real completed scene source rather th
 
 it("clears studio result/source pixels on background and discards another account's late reads", async () => {
   const h = setup(); h.sources.work.push(garment("work", 121, "上衣"));
-  const view = render(<StudioScreen {...studioProps} />); await flush();
+  const view = render(<StudioScreen {...studioProps} />); await flush(); await selectFirstStudioWork(view);
   expect(view.getByAltText(canvasCopy.design)).toBeDefined();
   requestImage(view); await flush();
   const id = [...h.tasks.keys()][0]!; h.complete(id); h.image.expiresAt = new Date(Date.now() + 60_000).toISOString();
@@ -1081,7 +1093,7 @@ it("shows catalog failure through existing retry UI instead of inventing an empt
 
 it.each(["save", "submit"])("restores a lost try-on %s receipt without another command or a charge on remount", async lost => {
   const h = setup(); h.sources.work.push(garment("work", 131, "上衣"));
-  const view = render(<StudioScreen {...studioProps} />); await flush();
+  const view = render(<StudioScreen {...studioProps} />); await flush(); await selectFirstStudioWork(view);
   h.controls.loseSave = lost === "save"; h.controls.loseSubmit = lost === "submit";
   requestImage(view); await flush();
   const original = [...h.drafts.values()][0]!, count = writes().length;
@@ -1094,7 +1106,7 @@ it.each(["save", "submit"])("restores a lost try-on %s receipt without another c
 
 it("does not let an older finished outfit override an explicit new creation source", async () => {
   const h = setup(); h.sources.work.push(garment("work", 141, "旧上衣"), garment("work", 142, "新上衣"));
-  const view = render(<StudioScreen {...studioProps} />); await flush();
+  const view = render(<StudioScreen {...studioProps} />); await flush(); await selectFirstStudioWork(view);
   requestImage(view); await flush();
   h.complete([...h.tasks.keys()][0]!); const count = writes().length; view.unmount();
   const restored = render(<StudioScreen {...studioProps} source={{ version: 1, agent: "creative", accountId: harness.accountId, id: uuid(142), projectId: uuid(142) }} />); await flush();
@@ -1105,7 +1117,7 @@ it("does not let an older finished outfit override an explicit new creation sour
 it("keeps a new model choice when an old outfit restoration finishes late", async () => {
   const h = setup(); h.sources.work.push(garment("work", 151, "上衣"));
   h.models.push({ id: uuid(51), title: "系统模特 B", contentPath: `/api/ai/system-models/${uuid(51)}/content` });
-  const view = render(<StudioScreen {...studioProps} />); await flush();
+  const view = render(<StudioScreen {...studioProps} />); await flush(); await selectFirstStudioWork(view);
   requestImage(view); await flush();
   h.complete([...h.tasks.keys()][0]!); view.unmount();
   const handler = harness.request.getMockImplementation()!; let finish!: () => void;
@@ -1115,7 +1127,7 @@ it("keeps a new model choice when an old outfit restoration finishes late", asyn
     if (path === `/api/ai/try-on/sources/work/${uuid(151)}`) await hold;
     return response;
   });
-  const restored = render(<StudioScreen {...studioProps} />); await flush(); const count = writes().length;
+  const restored = render(<StudioScreen {...studioProps} source={displayReference(h)} />); await flush(); const count = writes().length;
   fireEvent.click(restored.getByRole("button", { name: "切换数字人" }));
   fireEvent.click(restored.getByRole("button", { name: "系统模特 B" })); finish(); await flush();
   expect(restored.getByRole("button", { name: "系统模特 B" }).getAttribute("aria-selected")).toBe("true");
@@ -1138,7 +1150,7 @@ it("keeps the first default model across a server list reorder on focus return",
 
 it("unlocks a definitively rejected outfit, ignores that draft on refresh and submits the newly selected garment", async () => {
   const h = setup(); h.sources.work.push(garment("work", 171, "原上衣"), garment("work", 172, "新上衣"));
-  const view = render(<StudioScreen {...studioProps} />); await flush();
+  const view = render(<StudioScreen {...studioProps} />); await flush(); await selectFirstStudioWork(view);
   h.controls.rejectSubmit = "AI_TRY_ON_SLOT_CHANGED";
   requestImage(view); await flush();
   expect(h.tasks.size).toBe(0); const rejectedId = [...h.drafts.keys()][0]!;
@@ -1153,7 +1165,7 @@ it("unlocks a definitively rejected outfit, ignores that draft on refresh and su
 
 it("does not unlock an unknown transport error merely because it contains a source-rejection code", async () => {
   const h = setup(); h.sources.work.push(garment("work", 181, "原上衣"), garment("work", 182, "新上衣"));
-  const view = render(<StudioScreen {...studioProps} />); await flush();
+  const view = render(<StudioScreen {...studioProps} />); await flush(); await selectFirstStudioWork(view);
   h.controls.rejectSubmit = "AI_TRY_ON_SLOT_CHANGED"; h.controls.rejectKind = "network";
   requestImage(view); await flush();
   const original = [...h.drafts.values()][0]!;
@@ -1167,7 +1179,7 @@ it("does not unlock an unknown transport error merely because it contains a sour
 
 it.each([false, true])("keeps the original outfit after a lost submit then an admission rejection (remount=%s)", async remount => {
   const h = setup(); h.sources.work.push(garment("work", 191, "原上衣"), garment("work", 192, "新上衣"));
-  let view = render(<StudioScreen {...studioProps} />); await flush();
+  let view = render(<StudioScreen {...studioProps} />); await flush(); await selectFirstStudioWork(view);
   h.controls.rejectSubmit = "REQUEST_FAILED"; h.controls.rejectKind = "network";
   requestImage(view); await flush();
   const original = [...h.drafts.values()][0]!, count = writes().length;
@@ -1257,7 +1269,7 @@ it.each(["scene", "non-garment"])("removes a selected %s work without selecting 
 });
 it("keeps an unrelated selected garment when deleting another work and offers an accessibility action", async () => {
   const h = setup(); h.sources.work.push(garment("work", 531, "保留作品"), garment("work", 532, "删除作品"));
-  const view = render(<StudioScreen {...studioProps} />); await flush();
+  const view = render(<StudioScreen {...studioProps} />); await flush(); await selectFirstStudioWork(view);
   fireEvent.keyDown(view.getByRole("button", { name: `查看删除作品详情` }), { key: "ContextMenu" }); await flush();
   fireEvent.click(within(view.getAllByRole("dialog")[0]!).getByRole("button", { name: removalCopy.remove })); await flush();
   fireEvent.click(within(view.getAllByRole("dialog")[0]!).getByRole("button", { name: removalCopy.confirm })); await flush();
@@ -1304,7 +1316,7 @@ it("holds the result as unknown on blur and never applies a late deletion to a d
 });
 it("does not offer deletion while an outfit is being generated", async () => {
   const h = setup(); h.sources.work.push(garment("work", 571, "生成中的作品"));
-  const view = render(<StudioScreen {...studioProps} />); await flush(); requestImage(view); await flush();
+  const view = render(<StudioScreen {...studioProps} />); await flush(); await selectFirstStudioWork(view); requestImage(view); await flush();
   fireEvent.contextMenu(view.getByRole("button", { name: `查看生成中的作品详情` })); await flush();
   expect(view.queryAllByRole("dialog")).toHaveLength(0); expect(deletions()).toHaveLength(0);
 });
@@ -1312,7 +1324,7 @@ it("does not offer deletion while an outfit is being generated", async () => {
 it("hides a delivered scene when its selected source is deleted without dispatching a replacement", async () => {
   const h = setup(), id = uuid(581); h.models.splice(0);
   h.tasks.set(id, designerTask(id, id)); h.complete(id); h.savedWorks.add(id);
-  const view = render(<StudioScreen {...studioProps} />); await flush(); requestImage(view); await flush();
+  const view = render(<StudioScreen {...studioProps} />); await flush(); await selectFirstStudioWork(view); requestImage(view); await flush();
   const display = [...h.drafts.values()][0]!.command.body.idempotencyKey;
   h.complete(display); h.image.expiresAt = new Date(Date.now() + 60_000).toISOString();
   await act(async () => { await vi.advanceTimersByTimeAsync(2000); }); await flush();
@@ -1339,7 +1351,7 @@ it("does not resurrect a removed scene source when its image arrives after delet
 
 it("removes a displayed garment only after revealing and pressing remove, preserving its saved source", async () => {
   const h = setup(); h.sources.work.push(garment("work", 701, "保留的商品"));
-  const view = render(<StudioScreen {...studioProps} />); await flush();
+  const view = render(<StudioScreen {...studioProps} />); await flush(); await selectFirstStudioWork(view);
   fireEvent.click(view.getByRole("button", { name: "查看当前搭配商品，1件" }));
   const panel = within(view.getByTestId("studio-product-side-card"));
   expect(panel.queryByRole("button", { name: studioProductCopy.removeItem("保留的商品") })).toBeNull();
@@ -1353,7 +1365,7 @@ it("removes a displayed garment only after revealing and pressing remove, preser
 it("clears a scene display without deleting the saved design or auto-selecting it again", async () => {
   const h = setup(), id = uuid(702); h.models.splice(0);
   h.tasks.set(id, designerTask(id, id)); h.complete(id); h.savedWorks.add(id);
-  const view = render(<StudioScreen {...studioProps} />); await flush();
+  const view = render(<StudioScreen {...studioProps} />); await flush(); await selectFirstStudioWork(view);
   fireEvent.click(view.getByRole("button", { name: "查看当前搭配商品，1件" }));
   const panel = within(view.getByTestId("studio-product-side-card"));
   fireEvent.keyDown(panel.getByRole("button", { name: studioProductCopy.view(canvasCopy.design) }), { key: "ContextMenu" });
@@ -1363,4 +1375,31 @@ it("clears a scene display without deleting the saved design or auto-selecting i
   expect([...h.savedWorks]).toEqual([id]); expect(deletions()).toHaveLength(0); expect(writes()).toHaveLength(0);
   view.rerender(<StudioScreen {...studioProps} />); await flush();
   expect(view.getByRole("button", { name: "查看当前搭配商品，0件" })).toBeDefined();
+});
+
+it("opens an empty studio without stale history warnings, retains a short return and clears the outfit/result after 30 minutes", async () => {
+  const h = setup(); h.sources.work.push(garment("work", 3001, "本次上衣"));
+  const stale = { ...designerTask(uuid(3002), uuid(3003)), agent: "display" as const, state: "unavailable" as const, design: null, assets: [], canCancel: false };
+  h.tasks.set(stale.id, stale);
+  const screen = (focused: boolean) => <RetainedEntry selected={focused} focused={focused}><StudioScreen {...studioProps} /></RetainedEntry>;
+  const view = render(screen(true)); await flush();
+  expect(view.getByRole("checkbox", { name: "选择展示：本次上衣" }).getAttribute("aria-checked")).toBe("false");
+  expect(view.queryByText(copy.error.unavailable)).toBeNull(); expect(view.queryByText(copy.error.sourceUnavailable)).toBeNull();
+  await selectFirstStudioWork(view); requestImage(view); await flush();
+  const generated = [...h.tasks.values()].find(task => task.id !== stale.id)!; h.complete(generated.id);
+  const delivered = h.tasks.get(generated.id)!;
+  h.tasks.set(delivered.id, { ...delivered, assets: delivered.assets.map(asset => ({ ...asset, expiresAt: new Date(Date.now() + 7_200_000).toISOString() })) });
+  h.image.expiresAt = new Date(Date.now() + 7_200_000).toISOString();
+  await act(() => vi.advanceTimersByTimeAsync(2000)); await flush();
+  expect(view.getByAltText(canvasCopy.result)).toBeDefined(); const count = writes().length;
+  view.rerender(screen(false)); await flush(); vi.setSystemTime(Date.now() + 29 * 60_000);
+  view.rerender(screen(true)); await flush();
+  expect(view.getByAltText(canvasCopy.result)).toBeDefined();
+  expect(view.getByRole("checkbox", { name: "选择展示：本次上衣" }).getAttribute("aria-checked")).toBe("true");
+  view.rerender(screen(false)); await flush(); vi.setSystemTime(Date.now() + 30 * 60_000);
+  view.rerender(screen(true)); await flush();
+  expect(view.getByRole("checkbox", { name: "选择展示：本次上衣" }).getAttribute("aria-checked")).toBe("false");
+  expect(view.getByRole("button", { name: "查看当前搭配商品，0件" })).toBeDefined();
+  expect(view.queryByAltText(canvasCopy.result)).toBeNull(); expect(view.queryByText(copy.error.unavailable)).toBeNull();
+  expect(writes()).toHaveLength(count); expect(h.tasks.has(generated.id)).toBe(true); expect(h.sources.work).toHaveLength(1);
 });

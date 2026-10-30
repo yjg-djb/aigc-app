@@ -56,9 +56,10 @@ const tryOnAdmissionRejections: Readonly<Record<string, number>> = {
 
 /** One visible account view owns read snapshots. Only explicit user actions send mutations. */
 export function useAgentWorkspace(binding: string, agent: AgentKind, source?: TaskReference, options: {
-  canvas?: boolean; enabled?: boolean; projectScoped?: boolean; projectId?: string; taskId?: string; taskRevision?: number;
+  canvas?: boolean; restoreCanvasHistory?: boolean; enabled?: boolean; projectScoped?: boolean; projectId?: string; taskId?: string; taskRevision?: number;
 } = {}) {
   const canvas = options.canvas === true;
+  const restoreCanvasHistory = options.restoreCanvasHistory !== false;
   const projectScoped = options.projectScoped === true, projectId = options.projectId, taskId = options.taskId;
   const { active, revision: focusRevision, client: transport, isActive } = useScreenRequestGate(options.enabled !== false);
   const [stored, setState] = useState(initial);
@@ -66,8 +67,8 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
   // A render may describe a new project/task without ever committing (Suspense).
   // Only the layout effect can install a lease for this observation.
   const observation = useMemo(() => ({ binding, agent, active, transport, isActive, canvas, projectScoped, projectId, taskId,
-    taskRevision: options.taskRevision, focusRevision, revision }), [binding, agent, active, transport, isActive, canvas, projectScoped, projectId, taskId,
-    options.taskRevision, focusRevision, revision]);
+    taskRevision: options.taskRevision, focusRevision, revision, restoreCanvasHistory }), [binding, agent, active, transport, isActive, canvas, projectScoped, projectId, taskId,
+    options.taskRevision, focusRevision, revision, restoreCanvasHistory]);
   const accountScope = `${binding}:${agent}:${projectScoped ? projectId ?? "no-project" : "all"}`;
   // A task change or foreground refresh must renew server state without replacing
   // the whole canvas with its initial loading state. Account/project changes still
@@ -119,7 +120,7 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
           && JSON.stringify(item.command.terms) === JSON.stringify(terms[agent])) ?? null : null;
         if (canvas && !projectScoped && !selected.current) {
           const candidates = history.items.filter(item => item.agent === agent);
-          recovered = candidates.find(item => canvasPending(item)) ?? candidates[0] ?? null;
+          recovered = candidates.find(item => canvasPending(item)) ?? (restoreCanvasHistory ? candidates[0] ?? null : null);
           if (draft && !canvasPending(recovered) && (!recovered || draft.createdAt > recovered.updatedAt)) recovered = null;
           if (recovered) selected.current = taskReference(client.accountId, recovered);
         }
@@ -143,7 +144,7 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
     })();
     return () => { owner.active = false; if (lease.current === owner) lease.current = null; };
   }, [binding, agent, active, transport, isActive, scopeKey, accountScope, canvas, projectScoped, projectId, taskId,
-    options.taskRevision, focusRevision, revision, observation]);
+    options.taskRevision, focusRevision, revision, observation, restoreCanvasHistory]);
 
   const currentOwner = useCallback(() => {
     const owner = state.owner;

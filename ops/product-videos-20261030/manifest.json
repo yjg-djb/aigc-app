@@ -1,0 +1,145 @@
+{
+  "version": "product-videos-20261030-v1",
+  "storeId": "2ac59846-e789-51cd-bbae-6a472829aacf",
+  "publisherId": "7c7490bc-9900-5516-84f1-2d7357fb7e87",
+  "oldCreationId": "8b0ac706-f89b-5302-bf32-e6cc733a43b4",
+  "base": "/mobile-candidate/static/product-videos-20261030-v1/",
+  "items": [
+    {
+      "sku": "ZDY-JWL-001",
+      "title": "星轨回环戒指",
+      "scene": "晨光佩戴",
+      "creationId": "9d5208c6-272d-565a-ad4f-2a98a0064dca",
+      "videoId": "fa6201ad-ae3e-53a4-b6f3-677179f733e1",
+      "coverId": "8d536e49-b91b-52ee-b52d-65b93d8a7c17",
+      "publishEventId": "821336e1-3ada-5af2-ae68-18576d978f7e",
+      "withdrawEventId": "d5133000-44bb-5ab4-81b3-2890077e7f9a",
+      "videoUrl": "/mobile-candidate/static/product-videos-20261030-v1/zdy-jwl-001.mp4",
+      "coverUrl": "/mobile-candidate/static/product-videos-20261030-v1/zdy-jwl-001.jpg",
+      "videoSha256": "bc447f891db1bd211e955a09f17e8621e6bb026a3ddccc6d85bd224c5eb51c85",
+      "relatedProductIds": []
+    },
+    {
+      "sku": "ZDY-NECK-001",
+      "title": "潮汐细线项链",
+      "scene": "锁骨细节",
+      "creationId": "978a03df-31f6-517e-92da-4adc4fb02d7a",
+      "videoId": "64f69ebb-f490-5e7c-b874-943dca464c29",
+      "coverId": "799ac936-57f8-5d11-befc-d60f24a76640",
+      "publishEventId": "c879a860-9f52-5b7b-97c2-8eeea444ee27",
+      "withdrawEventId": "7f428ae7-ca6f-5816-9165-2b869902a8dd",
+      "videoUrl": "/mobile-candidate/static/product-videos-20261030-v1/zdy-neck-001.mp4",
+      "coverUrl": "/mobile-candidate/static/product-videos-20261030-v1/zdy-neck-001.jpg",
+      "videoSha256": "193be3f5ba6a8d0a4a2e5e9b0f9ebcf6708a5768855ffbd8ab38d264a13ec8d1",
+      "relatedProductIds": []
+    },
+    {
+      "sku": "ZDY-BRACE-002",
+      "title": "月相银珠手链",
+      "scene": "晚间佩戴",
+      "creationId": "5d1210e6-18f1-5bd6-86f7-4e6197402710",
+      "videoId": "416084d3-5d70-54d3-b66d-61ab94dc071f",
+      "coverId": "449ad8d2-a574-52c1-90c5-e1ed822b5c50",
+      "publishEventId": "a8fccd1f-06ad-5278-b571-0d490f2d0764",
+      "withdrawEventId": "a8847cd7-e8c5-5bf5-aaba-21ca2f3707ca",
+      "videoUrl": "/mobile-candidate/static/product-videos-20261030-v1/zdy-brace-002.mp4",
+      "coverUrl": "/mobile-candidate/static/product-videos-20261030-v1/zdy-brace-002.jpg",
+      "videoSha256": "d8f9260152204aae01e1471577612cd8d451fe0085674848d8d5883814b6da73",
+      "relatedProductIds": []
+    },
+    {
+      "sku": "ZDY-HOME-001",
+      "title": "暮蓝云边家居睡衣",
+      "scene": "窗边阅读",
+      "creationId": "34b3c924-6ed5-577c-b7bf-363bf059c5a7",
+      "videoId": "ad7563c1-5d1a-5c3e-a905-54be8a60cbc5",
+      "coverId": "13c22d14-31bb-52f3-8301-3c3e1d3b46b5",
+      "publishEventId": "963572ea-c886-5b72-9e98-2caf5509cc3c",
+      "withdrawEventId": "09c802e6-fb80-5522-bc69-14e937188a03",
+      "videoUrl": "/mobile-candidate/static/product-videos-20261030-v1/zdy-home-001.mp4",
+      "coverUrl": "/mobile-candidate/static/product-videos-20261030-v1/zdy-home-001.jpg",
+      "videoSha256": "abae042d8893fd72a40e643960f972c5ef7efcfc6aaca131bde91e9f56a13d81",
+      "relatedProductIds": []
+    },
+    {
+      "sku": "ZDY-ELEC-001",
+      "title": "星屿磁吸手机壳",
+      "scene": "窗边桌面",
+      "creationId": "68855473-91fa-509f-bc2b-73f47e962d7c",
+      "videoId": "f6cdb3e9-b60f-558a-bb41-c9f10f7af790",
+      "coverId": "d2fc1684-a926-592a-a0d0-83b66890d8cb",
+      "publishEventId": "a9269b8f-1aaf-512a-bc30-58bf55bb4142",
+      "withdrawEventId": "21a600e7-608d-596e-a2ae-b89d63c93d4f",
+      "videoUrl": "/mobile-candidate/static/product-videos-20261030-v1/zdy-elec-001.mp4",
+      "coverUrl": "/mobile-candidate/static/product-videos-20261030-v1/zdy-elec-001.jpg",
+      "videoSha256": "33db550017dfe241b7199d906cfb0eb5877c263e3497d0318cac247e79f203cd",
+      "relatedProductIds": []
+    }
+  ],
+  "files": [
+    {
+      "name": "zdy-jwl-001.mp4",
+      "bytes": 2468112,
+      "sha256": "bc447f891db1bd211e955a09f17e8621e6bb026a3ddccc6d85bd224c5eb51c85"
+    },
+    {
+      "name": "zdy-jwl-001.jpg",
+      "bytes": 15262,
+      "sha256": "405497091fd50caab878e9f4697441dc60d7908c015765868093793f7e373a63"
+    },
+    {
+      "name": "zdy-neck-001.mp4",
+      "bytes": 2669064,
+      "sha256": "193be3f5ba6a8d0a4a2e5e9b0f9ebcf6708a5768855ffbd8ab38d264a13ec8d1"
+    },
+    {
+      "name": "zdy-neck-001.jpg",
+      "bytes": 13265,
+      "sha256": "d51d00b68aa42e159744c9382529354e1bdbeeaf49f659a159610f995a67758d"
+    },
+    {
+      "name": "zdy-brace-002.mp4",
+      "bytes": 2649354,
+      "sha256": "d8f9260152204aae01e1471577612cd8d451fe0085674848d8d5883814b6da73"
+    },
+    {
+      "name": "zdy-brace-002.jpg",
+      "bytes": 17088,
+      "sha256": "a6600642563165351384e3f5927be0fc28701e857020f63f7e87f69889c69b71"
+    },
+    {
+      "name": "zdy-home-001.mp4",
+      "bytes": 2846989,
+      "sha256": "abae042d8893fd72a40e643960f972c5ef7efcfc6aaca131bde91e9f56a13d81"
+    },
+    {
+      "name": "zdy-home-001.jpg",
+      "bytes": 28316,
+      "sha256": "d31750f801be4fb9243612fb83e55b15f1befc5bd8de002f626847d379ca55f0"
+    },
+    {
+      "name": "zdy-elec-001.mp4",
+      "bytes": 2850095,
+      "sha256": "33db550017dfe241b7199d906cfb0eb5877c263e3497d0318cac247e79f203cd"
+    },
+    {
+      "name": "zdy-elec-001.jpg",
+      "bytes": 22508,
+      "sha256": "8d31b0cfa35dfd8e052e4db752d78353f753edbfcfc3ad120f4db34e62562001"
+    }
+  ],
+  "catalogObservation": {
+    "publicProducts": 37,
+    "matchingSkus": 0,
+    "rule": "All 5 currently unlinked; reject if a matching active SKU is added before execution."
+  },
+  "sourceArchiveSha256": "e1ae560c22a18cf5bec786f86e99905520a96fabc025f7e5045ee602659610ce",
+  "oldWithdrawEventId": "8a10bf25-34db-5c3f-98de-e73a926faea0",
+  "requiredApiSourceSha256": "e6689a82181456ccdc14a1d9f653bd62b9492e42356fff0baa28514552b04176",
+  "codePins": {
+    "publish.sql": "83367c93b3792e03c3a84ee5aa05e33b1692320a4236aeaafb8c1d31ccd3824f",
+    "verify.sql": "bb0724adc26b86e2f52bd5863e4c793e2e11295fe588da33d062efdd7881434e",
+    "withdraw-new.sql": "0f42ae71cce9facb7054bac94d20bfe261149c7f47a725f1d7c9c51623383ae8",
+    "install.py": "5770fe2e071aab26c8eda6665d75dcea3d471258776d95bc72901cfa7c77e89a"
+  }
+}

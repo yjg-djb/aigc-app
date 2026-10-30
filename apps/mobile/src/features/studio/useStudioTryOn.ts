@@ -16,7 +16,7 @@ export function matchesTryOnSelection(task: AgentTask | null, items: readonly Tr
 }
 
 /** Only selection and restoration; all task mutations remain in the existing workspace. */
-export function useStudioTryOn(live: Workspace, binding: string, source?: TaskReference) {
+export function useStudioTryOn(live: Workspace, binding: string, source?: TaskReference, options: { autoSelectFirst?: boolean } = {}) {
   const catalog = useTryOnCatalog(live.client, binding);
   const [chosenModelId, setModelId] = useState<string | null | undefined>();
   const [scene, setScene] = useState<string>(copy.defaultScene);
@@ -80,13 +80,13 @@ export function useStudioTryOn(live: Workspace, binding: string, source?: TaskRe
         } else setRestoreError(agentWorkspaceError(error, "read"));
       });
     } else if (!catalog.pages.work.loading && !catalog.pages.work.error) {
-      const first = catalog.pages.work.items.find(item => item.slot !== null && item.unavailableReason === null);
+      const first = options.autoSelectFirst !== false ? catalog.pages.work.items.find(item => item.slot !== null && item.unavailableReason === null) : undefined;
       if (first) catalogRef.current.toggle(first);
-      else setWorkId(catalog.pages.work.items.find(item => item.unavailableReason === "AI_TRY_ON_SLOT_UNAVAILABLE")?.id ?? null);
+      else if (options.autoSelectFirst !== false) setWorkId(catalog.pages.work.items.find(item => item.unavailableReason === "AI_TRY_ON_SLOT_UNAVAILABLE")?.id ?? null);
       initialized.current = true; setSourceReady(true);
     }
     return () => { active = false; };
-  }, [live.client, live.loading, live.submissionUnconfirmed, live.task, saved, sceneDraft, source?.agent, source?.id, catalog.pages.work, restoreRevision]);
+  }, [live.client, live.loading, live.submissionUnconfirmed, live.task, saved, sceneDraft, source?.agent, source?.id, catalog.pages.work, restoreRevision, options.autoSelectFirst]);
   const busy = live.loading || live.busy || canvasPending(live.task);
   const disabled = busy || live.submissionUnconfirmed || !live.client;
   const sourceUnresolved = !sourceReady && !sceneDraft

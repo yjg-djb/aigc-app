@@ -1,0 +1,49 @@
+{
+  "date": "2026-10-30",
+  "mobile": {
+    "passed": 1438,
+    "failed": 0,
+    "skipped": 0
+  },
+  "publicEntityPostgres": {
+    "passed": 8,
+    "failed": 0,
+    "skipped": 0
+  },
+  "mediaPostgres": {
+    "status": "passed",
+    "checks": [
+      "changed-publisher-refused-without-partial-publication",
+      "newly-matching-product-requires-association-replan",
+      "last-video-conflict-rolls-back-entire-batch-and-old-withdrawal",
+      "actual-schema-five-posts-ten-assets-atomic-publication",
+      "real-public-repository-mobile-decoder-feed-and-store-list",
+      "ambiguous-publisher-does-not-leak-unlinked-videos-across-stores",
+      "consumer-unlinked-video-not-attributed-to-store",
+      "repeat-refused-no-duplicate-events-no-product-change",
+      "manual-new-post-withdraw-preserves-assets-product-and-old-withdrawal"
+    ],
+    "liveServerTouched": false,
+    "realSmsSent": 0,
+    "paidCalls": 0
+  },
+  "archiveUnitChecks": 6,
+  "uploaded": false,
+  "deployed": false,
+  "mobileBuilds": 0,
+  "paidCalls": 0,
+  "sourcePins": {
+    "apps/mobile/src/features/market/MarketProductCard.tsx": "e0f050834e181ce4d83edc7d474b7ad255e1d372ef523f88868424954f227b42",
+    "apps/mobile/src/features/studio/StudioScreen.tsx": "e8274c562aafd8bd796e6379679626684c85d8231306a831d6a0b6c1e580d4a8",
+    "apps/mobile/src/features/studio/useStudioTryOn.ts": "6111a73e6378cc4242bb0098bcf43b64065d02ccab93b8da82738534bb3f5d43",
+    "apps/mobile/src/features/studio/useStudioScene.ts": "0aec3c43ccd0ae907b58ca3c35f3455e38696b960233084fd46ae858fb33ef43",
+    "apps/mobile/src/features/agents/useAgentWorkspace.ts": "e83d91cecc57ec2ffc0d1ec310ddef0c0a5deac47c5ae54d32a84c7493b2bbe9",
+    "apps/mobile/src/features/studio/useStudioEntryRetention.ts": "72a6d532d84f414d46ba20e8af86eb637b3b7da847dfb41995c1c9cf4adcf4bf",
+    "apps/mobile/src/features/content/ContentRelatedProducts.tsx": "dad2053ec0a8e4558471718713e06ad117424e4a92e469c4cdb1ff8ebbde6af6",
+    "apps/mobile/tests/ai-canvas-generation.test.tsx": "63a2c548166c60af6fe8aa9fe6da971e9e07e997d257158a753bc1ae9cf25cd2",
+    "apps/mobile/tests/agent-workspace-lifecycle.test.tsx": "6cbae372d565a8f8d7bdf681cda1f3a053798b08859b938c3fde2488de2ec68c",
+    "apps/mobile/tests/studio-entry-retention.test.tsx": "d9c3bd93af8ddbe9d0d32e4ace26d425051d0669e0f4aaf8e6b4a66446c75a13",
+    "apps/mobile/tests/discover-market-presentation.test.tsx": "ef88c803e9de2347d2aee12f3cc7270761cfba5484bcaa80a045bcbee801fd36",
+    "server/storage/postgres/public-content-entity-repository.ts": "e6689a82181456ccdc14a1d9f653bd62b9492e42356fff0baa28514552b04176"
+  }
+}

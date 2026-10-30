@@ -15,9 +15,10 @@ export function ContentRelatedProducts({ productIds, onOpenProduct, showHeading 
   const [visibleCount, setVisibleCount] = useState(6);
   const ids = [...new Set(productIds)].slice(0, visibleCount);
   const products = useContentRelatedProducts(ids);
+  if (!ids.length) return null;
   return <View style={styles.section}>
     {showHeading ? <Text accessibilityRole="header" style={styles.heading}>关联商品</Text> : null}
-    {!ids.length ? <Text style={styles.empty}>暂无关联商品</Text> : ids.map((id, index) => {
+    {ids.map((id, index) => {
       const result = products.items[id];
       const product = result?.status === "content" ? result.data : null;
       return <Pressable key={id} accessibilityRole="button" accessibilityLabel={product ? `查看商品${product.name}` : `查看关联商品${index + 1}`} onPress={() => onOpenProduct(id)} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
@@ -38,7 +39,6 @@ export function ContentRelatedProducts({ productIds, onOpenProduct, showHeading 
 const styles = StyleSheet.create({
   section: { marginHorizontal: spacing.md, marginTop: spacing.md, gap: spacing.sm },
   heading: { ...typography.heading, color: colors.ink },
-  empty: { ...typography.body, color: colors.muted, paddingVertical: spacing.md },
   row: { minHeight: 104, padding: spacing.sm, borderRadius: radii.md, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, backgroundColor: colors.surface, flexDirection: "row", alignItems: "center", gap: spacing.sm },
   image: { width: 84, height: 84, borderRadius: radii.sm, backgroundColor: colors.softFill },
   imagePlaceholder: { width: 84, height: 84, borderRadius: radii.sm, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center" },

@@ -5,7 +5,7 @@ import { sceneWorks } from "./StudioSceneSources.tsx";
 import { useDisplayWork } from "./useDisplayWork.ts";
 
 /** Scene sources keep their real design identity; garment slots are irrelevant here. */
-export function useStudioScene(live: ReturnType<typeof useAgentWorkspace>, scene: string, source?: TaskReference, modelId: string | null = null, workId?: string | null, restored?: DisplaySource | null, awaitingSource = false) {
+export function useStudioScene(live: ReturnType<typeof useAgentWorkspace>, scene: string, source?: TaskReference, modelId: string | null = null, workId?: string | null, restored?: DisplaySource | null, awaitingSource = false, options: { autoSelectFirst?: boolean } = {}) {
   const [selectedId, setSelectedId] = useState<string | null>(source?.agent === "creative" ? source.id : null);
   const [accepted, setAccepted] = useState<{ id: string; signature: string } | null>(null);
   const [removed, setRemoved] = useState<ReadonlySet<string>>(() => new Set());
@@ -16,7 +16,7 @@ export function useStudioScene(live: ReturnType<typeof useAgentWorkspace>, scene
   const directTask = direct.task;
   const works = sceneWorks(live.client ? [...live.history,
     ...(directTask && !live.history.some(task => task.id === directTask.id) ? [directTask] : [])] : []).filter(task => !removed.has(task.id));
-  const selected = targetId !== null ? direct.task : !awaitingSource && !cleared ? works[0] : undefined;
+  const selected = targetId !== null ? direct.task : !awaitingSource && !cleared && options.autoSelectFirst !== false ? works[0] : undefined;
   const signature = JSON.stringify([selected?.id, selected?.design, modelId, scene.trim()]);
   const task = live.task;
   const matchesRestored = restored?.id === task?.id && restored?.workId === selected?.id

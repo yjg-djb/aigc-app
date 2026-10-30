@@ -10,9 +10,9 @@ interface EntityRow {
 /** Store links come from ownership or the exact system-authored experience import,
  * never from an editable draft payload, display-name search or related-product mention. */
 const entitySql = `
-with links as (
+with all_links as (
   select store.owner_id creator_id,store.id store_id from stores store
-  where store.owner_id is not null and (($1='creator' and store.owner_id=$2::uuid) or ($1='store' and store.id=$2::uuid))
+  where store.owner_id is not null
   union
   select creation.user_id,product.store_id
   from content_publication_events event
@@ -26,10 +26,11 @@ with links as (
     and event.metadata->>'publisher_profile_id'=creation.user_id::text
     and event.metadata->>'store_id'=product.store_id::text
     and event.metadata->>'product_id'=product.id::text
-    and (($1='creator' and creation.user_id=$2::uuid) or ($1='store' and product.store_id=$2::uuid))
-), active_links as (
-  select links.* from links join stores store on store.id=links.store_id
+), all_active_links as (
+  select all_links.* from all_links join stores store on store.id=all_links.store_id
   where store.status='active' and store.qualification_expires_at>statement_timestamp()
+), active_links as (
+  select * from all_active_links where ($1='creator' and creator_id=$2::uuid) or ($1='store' and store_id=$2::uuid)
 ), creators as (
   select id from profiles where $1='creator' and id=$2::uuid
   union select creator_id from active_links where $1='store'
@@ -41,7 +42,14 @@ with links as (
   from creation_projects creation
   where creation.user_id in(select id from creators) and creation.publication_status='published'
     and creation.moderation_status='active' and creation.visibility='public' and creation.published_at is not null
-    and ($1='creator' or exists(select 1 from products linked_product where linked_product.id=creation.product_id and linked_product.store_id=$2::uuid))
+    and ($1='creator'
+      or exists(select 1 from products linked_product where linked_product.id=creation.product_id and linked_product.store_id=$2::uuid)
+      -- Unlinked videos belong only to a publisher's one authoritative active store.
+      -- A payload store ID or an author shared by several stores cannot assign them.
+      or (creation.product_id is null and creation.content_kind='video'
+        and exists(select 1 from profiles publisher where publisher.id=creation.user_id and to_jsonb(publisher)->>'account_domain'='store' and publisher.identity_issuer is null and publisher.identity_subject is null)
+        and (select count(*) from all_active_links publisher_store where publisher_store.creator_id=creation.user_id)=1
+        and exists(select 1 from active_links publisher_store where publisher_store.creator_id=creation.user_id and publisher_store.store_id=$2::uuid)))
 ), visible_products as (
   select product.id,product.name,product.description,product.cover_url,product.category,product.base_price,product.currency,product.customizable,product.created_at
   from products product join stores store on store.id=product.store_id
