@@ -1,0 +1,24 @@
+{
+  "controllerCommit": "59cf4951f540eb8f7b59d26271eb9774cd2deee7",
+  "libraryCommit": "3352139575385f649475a9d8ebe494bf39fb04c1",
+  "archiveSha256": "189b8f97c21a6e5533c0091cca055eaa43fcc868283e498c08d258d53cd8549b",
+  "archiveBytes": 112024,
+  "scriptSha256": "7189e4bd0fdf525dfe99da64d7bb40fda05d17d61ff13c9f000ad56f4f8fd91c",
+  "runtimeManifestSha256": "7b2f5278c2e7c41c4309eddffde64ae98baef28df5174b9294def4cd373ed7c7",
+  "runtimeTemplateSha256": "84aabc6082dbef168c5e3a10eb93ea5f146d396b7fa7309c1a00e96f65198928",
+  "servedWebManifestSha256": "0414f4c9ab9bc13204229fd9766bd470c6ad5c866398af41db028db8615af3ab",
+  "image": "sha256:e78cf2ac2b2d36b50893f2ff5ec18464369ee1caff5fd7635b281bc30750b5f5",
+  "agentImage": "sha256:78161170d217f959d7918144e1c190fe2654361a3c93f7d309080ecada944d23",
+  "units": {
+    "preflight-creation-review19": "ido-creation-review19-switch-preflight-59cf4951f540",
+    "switch-creation-review19-service": "ido-creation-review19-switch-59cf4951f540"
+  },
+  "servicesChanged": false,
+  "remoteExecutionPending": true,
+  "mobileBuilds": 0,
+  "paymentTested": false,
+  "preservedExistingFiles": 31,
+  "realSmsSent": false,
+  "legalPublicationPending": true,
+  "artifactDirectory": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\deliverables\\ido-login-server-update-20261030\\switch"
+}
