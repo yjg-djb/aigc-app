@@ -1,0 +1,33 @@
+{
+  "observedAtUtc": "2026-10-30T03:30:27.0099434Z",
+  "checks": [
+    {
+      "httpStatus": 200,
+      "url": "https://www.fcztcx.com/privacy.html"
+    },
+    {
+      "url": "https://www.fcztcx.com/terms.html",
+      "httpStatus": 404,
+      "available": false
+    },
+    {
+      "url": "https://www.fcztcx.com/app-privacy.html",
+      "httpStatus": 404,
+      "available": false
+    },
+    {
+      "response": {
+        "password": true,
+        "sms": true,
+        "policy": {
+          "version": "2026-10-29",
+          "termsUrl": "https://www.fcztcx.com/terms.html",
+          "privacyUrl": "https://www.fcztcx.com/privacy.html"
+        }
+      },
+      "url": "https://staging.fcztcx.com/mobile-candidate/app-api/api/mobile-auth/availability",
+      "httpStatus": 200
+    }
+  ],
+  "method": "unauthenticated HTTPS GET"
+}

@@ -1,0 +1,129 @@
+{
+  "format": "ido-legal-source-evidence-v1",
+  "observedDate": "2026-10-30",
+  "scope": "non-secret source files only",
+  "files": [
+    {
+      "path": "docs/handoff/2026-10-30-claude-to-codex-handoff.md",
+      "bytes": 9275,
+      "sha256": "70d59bf42803b5070b5928b5306e49ab648079e5c17b742a192639967ffea574"
+    },
+    {
+      "path": "ops/creation-review18-release-20261029/observed-switch-live.json",
+      "bytes": 3674,
+      "sha256": "5659176b49e1ea1fd301c511a1ccb6d6b9e4a76a63a43cfa97d416294789c3dc"
+    },
+    {
+      "path": "ops/creation-review18-release-20261029/native-auth-config.py",
+      "bytes": 3537,
+      "sha256": "c48b800f5a5d5ce0c5207a0b19fc4ec2399323d9e515ce9675a205261bdbf36a"
+    },
+    {
+      "path": "ops/creation-review18-release-20261029/derive-runtime.py",
+      "bytes": 12403,
+      "sha256": "efaba12866a67b737768f421e3a5f3cd272ccd0f7198d336def4462a36a31172"
+    },
+    {
+      "path": "ops/creation-review18-release-20261029/database.py",
+      "bytes": 9940,
+      "sha256": "e59f988d52316c1679f0c8be3f85799131cec9594dc8e1b192d86a24b3d3f4c1"
+    },
+    {
+      "path": "ops/creation-review18-release-20261029/retention.py",
+      "bytes": 7448,
+      "sha256": "8f91009d153c16b200f72be4167c3316a5be4936774c8d1efb3a6f1f0cb3df70"
+    },
+    {
+      "path": "server/auth/mobileSmsChallenge.ts",
+      "bytes": 4176,
+      "sha256": "a0f37447418690f655192c5cad23b63728c93634e6e7761f55cd5d2cfc1a6d5a"
+    },
+    {
+      "path": "server/storage/postgres/mobile-sms-challenge-store.ts",
+      "bytes": 4178,
+      "sha256": "306e1caed906d4b0dfc2bd6d53cabb59c07224021a3434b19956ba45462c1391"
+    },
+    {
+      "path": "server/storage/postgres/mobile-native-quota.ts",
+      "bytes": 1361,
+      "sha256": "fe2b5201266ef34bde8eeb39016ca4d9af156237e3269719ce00fd207cb248f9"
+    },
+    {
+      "path": "server/integrations/aliyun-registration-sms.ts",
+      "bytes": 2916,
+      "sha256": "d2cfa16ea7c4234fc919e98df546f8af21cbc7302b660025bb2e6fd9ee0311d6"
+    },
+    {
+      "path": "server/integrations/keycloak-native-accounts.ts",
+      "bytes": 5095,
+      "sha256": "3eb9d709df14b3c41d62cf7be6c2b79440f13791696c5fa0493646f014a94148"
+    },
+    {
+      "path": "server/context/try-on-person-media.ts",
+      "bytes": 11773,
+      "sha256": "b6628879ebe69ad11817cf50d0b29c735db0e43c9f06b52292cefa83972d04ae"
+    },
+    {
+      "path": "server/orchestration/try-on-person-media-service.ts",
+      "bytes": 11764,
+      "sha256": "8dc38a4bb6654c9c85f9c5e8421f21be57164170ac270bd9a059e1763da3dcb6"
+    },
+    {
+      "path": "server/storage/postgres/try-on-person-media-repository.ts",
+      "bytes": 9384,
+      "sha256": "8c8277f08b76fa8a5f72957c8af932982486227c782ec5e9ed7ca29698822762"
+    },
+    {
+      "path": "server/storage/postgres/saved-work-retention-schema.ts",
+      "bytes": 12636,
+      "sha256": "9057b41b62682d08c2ea9e285cac406740ad182da65ef0ce63976b86fbc0e2ff"
+    },
+    {
+      "path": "apps/mobile/app.config.mjs",
+      "bytes": 4572,
+      "sha256": "9df4c156479c9cf20565e3e894d371349f60ee8a2af217818140ca9a550e6a12"
+    },
+    {
+      "path": "apps/mobile/src/features/account/AccountRightsSection.tsx",
+      "bytes": 4488,
+      "sha256": "843aaa13ea585f1088f8c2ffe52e147152737e768af5b3f74e887d6fc6c3db72"
+    },
+    {
+      "path": "apps/mobile/src/features/account/AccountWriteSections.tsx",
+      "bytes": 15614,
+      "sha256": "d18da277fe3e8e47bb4e41a7a82f6d035c10c7d02d663417f4cf83e51064c876"
+    },
+    {
+      "path": "config/mobile-sdk-registry.json",
+      "bytes": 33429,
+      "sha256": "61348e06fb1935d7955808bb2bc9e348761bcd5b0171e694f8eb7cf80813e15c"
+    },
+    {
+      "path": "websites/ido-official-v2/privacy.html",
+      "bytes": 1495,
+      "sha256": "01af5bbf6792977971dd5429367adfb7615ce4396fd538df10c12c7a9d527ec0"
+    },
+    {
+      "path": "server/candidates/try-on-configuration.ts",
+      "bytes": 1319,
+      "sha256": "e59c30598349e779c92608f216e9c6a6b1d12a82f3e9bf80ea89d954926e347b"
+    },
+    {
+      "path": "server/engines/identity-provider.ts",
+      "bytes": 11629,
+      "sha256": "d9de4d1a07b60940eb3bd849db6545fe7279bc5ab9b0f9959103b32bf6ce580c"
+    },
+    {
+      "path": "tests/unit/identityProfileClaims.test.ts",
+      "bytes": 4507,
+      "sha256": "9e99580994e9b4d63ddb8251285e1527d5ed6b8b4b0dcb2dd513b93ee08dfe47"
+    },
+    {
+      "path": "server/storage/postgres/content-community-repository.ts",
+      "bytes": 65504,
+      "sha256": "d5db6a2eac5e60718b957f8d8220b57d356d96236c29b0eeec3103c7a7e32115"
+    }
+  ],
+  "sourceBaseCommit": "46d0ca074c946a4bc848a28458a2c0367e2eecda",
+  "overlay": "本轮手机号显示名称修复以单独提交记录；本文件新增的identity-provider摘要为修复后的源代码，非旧线上镜像。"
+}
