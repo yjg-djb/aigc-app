@@ -142,11 +142,14 @@ NATIVE_TESTS = '''class NativeAuthTests(unittest.TestCase):
 
     def test_verify_requires_the_reconciled_realm_and_the_live_route(self):
         h, events = self.host()
-        self.assertEqual(N.verify(h), dict(realmReconciled=True, availability='sms'))
+        self.assertEqual(N.verify(h), dict(realmReconciled=True))
+        self.assertEqual(N.route_health(h), dict(availability='sms'))
         N.IDENTITY.psql = lambda h, cid, sql: json.dumps(dict(N.REALM_EXPECTED, enabled=None)) + '\\n'
         with self.assertRaisesRegex(ValueError, 'NATIVE_AUTH_REALM_NOT_RECONCILED'): N.verify(h)
         h, events = self.host(); h.https = lambda method, path, limit: (200, json.dumps(dict(password=True, sms=False, policy=N.POLICY)).encode())
-        with self.assertRaisesRegex(ValueError, 'NATIVE_AUTH_AVAILABILITY_CHANGED'): N.verify(h)
+        with self.assertRaisesRegex(ValueError, 'NATIVE_AUTH_AVAILABILITY_CHANGED'): N.route_health(h)
+        h.https = lambda method, path, limit: (503, b'')  # The closed edge (2026-10-30 v2).
+        with self.assertRaisesRegex(ValueError, 'NATIVE_AUTH_ROUTE_NOT_LIVE'): N.route_health(h)
 
 
 ''' + DECORATOR + '''class NativeSecretFileTests(unittest.TestCase):
@@ -216,15 +219,19 @@ if D.IMAGE is None:  # Fixture identity until the observed build receipt pins th
         def native_verify(h):
             events.append('native-verify')
             if failure == 'native-verify': raise ValueError('NATIVE_AUTH_REALM_NOT_RECONCILED')
-            return {'realmReconciled': True, 'availability': 'sms'}
-        S.NATIVE = types.SimpleNamespace(prepare=native_prepare, verify=native_verify, preflight=lambda h: events.append('native-preflight'))
+            return {'realmReconciled': True}
+        def native_route(h):
+            events.append('native-route')
+            if failure == 'native-route': raise ValueError('NATIVE_AUTH_ROUTE_NOT_LIVE')
+            return {'availability': 'sms'}
+        S.NATIVE = types.SimpleNamespace(prepare=native_prepare, verify=native_verify, route_health=native_route, preflight=lambda h: events.append('native-preflight'))
 """),
 ("result['presentationStores'], result['viewingHistory'], result['webChanged']),\n                         ('creation-review18-service-live', D.IMAGE, D.OLD_AGENT_IMAGE, True, True, True))",
  "result['presentationStores'], result['viewingHistory'], result['webChanged']),\n                         ('creation-review18-service-live', D.IMAGE, D.OLD_AGENT_IMAGE, True, True, False))"),
 ("        self.assertEqual((result['storePasswordSignIn'], result['platformOneTimeCodeKept'], result['storeSignInChanged']['acrUpdated']), (True, True, 2))",
  "        self.assertEqual((result['storePasswordSignIn'], result['platformOneTimeCodeKept'], result['mobileNativeAuth'], result['edgeClientAddress'], result['realmReconciled'], result['mobileAuthInstalledNow']),\n                         (True, True, True, True, True, True))"),
 ("        for a, b in (('backup', 'store-sign-in'), ('store-sign-in', 'stop'), ('store-sign-in', 'retention-install'),",
- "        for a, b in (('backup', 'native-auth'), ('native-auth', 'stop'), ('native-auth', 'retention-install'), ('start-after', 'native-verify'), ('native-verify', 'gate-open'),"),
+ "        for a, b in (('backup', 'native-auth'), ('native-auth', 'stop'), ('native-auth', 'retention-install'), ('start-after', 'native-verify'), ('native-verify', 'gate-open'), ('gate-open', 'native-route'), ('native-route', 'retention-takeover'),"),
 ("self.assertEqual(complete['retentionOwner'], 'creation-review18'); self.assertIs(complete['creationReview17Live'], True);",
  "self.assertEqual(complete['retentionOwner'], 'creation-review18'); self.assertIs(complete['creationReview18Live'], True); self.assertIs(complete['creationReview17Live'], True);"),
 ("""        for failure in ('backup', 'busy', 'store-sign-in'):
@@ -247,7 +254,7 @@ if D.IMAGE is None:  # Fixture identity until the observed build receipt pins th
                 result = h.apply()
                 self.assertEqual(result['status'], 'mainline-restored-old')
                 self.assertIs(result['storeSignInApplied'], True)  # Kept: the old runtime works with it.""",
- """        for failure in ('after', 'health', 'partial-select', 'native-verify'):
+ """        for failure in ('after', 'health', 'partial-select', 'native-verify', 'native-route'):
             with self.subTest(failure=failure):
                 h, events = self.make(failure)
                 result = h.apply()

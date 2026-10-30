@@ -19,7 +19,7 @@ import ssl
 import stat
 import types
 
-FOLDER = 'creation-review18-switch-20261029-v2'
+FOLDER = 'creation-review18-switch-20261029-v3'
 PREVIOUS = 'creation-review17-switch-20261029-v1'
 DATABASE = None
 RETENTION = None
@@ -450,6 +450,7 @@ console.log('MAINLINE_ROUTE_READY');"""
                 self.customization_health()
                 self.photo_route_health()
                 self.viewing_history_health()
+                self.native.update(NATIVE.route_health(self))
                 self.model_card_edge_health()
                 RETENTION.take_over(self)
                 self.record('retention-initial', DATABASE.prune(self))

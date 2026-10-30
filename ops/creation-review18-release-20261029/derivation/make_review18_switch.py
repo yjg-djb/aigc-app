@@ -93,7 +93,8 @@ keeps the schema and realm settings (the old runtime ignores both).
 '''),
 ("PREVIOUS = 'creation-review16-switch-20261028-v1'", "PREVIOUS = 'creation-review17-switch-20261029-v1'"),
 # v2: the v1 attempt (2026-10-30) claimed its folder and failed safely before the stop (NATIVE_AUTH_SCHEMA_UNCONFIRMED).
-("FOLDER = 'creation-review18-switch-20261029-v1'", "FOLDER = 'creation-review18-switch-20261029-v2'"),
+# v3: v2 (2026-10-30) probed the sign-in route before opening (503 from the closed edge) and was safely restored.
+("FOLDER = 'creation-review18-switch-20261029-v1'", "FOLDER = 'creation-review18-switch-20261029-v3'"),
 ("IDENTITY = None  # identity.py: the login service's store sign-in settings.\n", "NATIVE = None  # native.py: the in-app sign-in steps.\n"),
 (block(t, "# Exactly creation-review-16 switch.py complete_record('after')", "\n\n\ndef require("), REVIEW17_COMPLETE),
 ("webChanged=True, webSourceCommit=D.SOURCE, edgeRoutesChanged=False,", "webChanged=False, webSourceCommit=D.SOURCE, edgeRoutesChanged=False, edgeClientAddress=True,"),
@@ -102,6 +103,8 @@ keeps the schema and realm settings (the old runtime ignores both).
  "                creationReview16Live=True, creationReview17Live=True, creationReview18Live=(key == 'after'), viewingHistoryLive=True,\n"
  "                retentionOwner='creation-review18' if key == 'after' else 'creation-review17',"),
 ("            IDENTITY.preflight(self)\n", "            NATIVE.preflight(self)\n"),
+# The sign-in route is probed right after opening (the closed edge passes only /api/health*), with the other new routes.
+("                self.viewing_history_health()\n", "                self.viewing_history_health()\n                self.native.update(NATIVE.route_health(self))\n"),
 ("""                require(DATABASE.viewing_status(self) is True, 'MAINLINE_VIEWING_HISTORY_REQUIRED')
             gate = self.gates[key]""", """                require(DATABASE.viewing_status(self) is True, 'MAINLINE_VIEWING_HISTORY_REQUIRED')
                 self.native = NATIVE.verify(self)
@@ -172,7 +175,7 @@ The package also carries the nginx step (nginx-real-ip.py) and the server-config
 ("'viewing-history-catalog.sql', 'viewing-history-catalog.json', 'identity.py', 'store-sign-in.sql']",
  "'viewing-history-catalog.sql', 'viewing-history-catalog.json', 'identity.py', 'native.py', 'nginx-real-ip.py', 'mobile-auth-install.sql',\n    'mobile-auth-catalog.sql', 'mobile-auth-catalog.json']"),
 (f"IMAGE_ARCHIVE_SHA = '{R17_ARCHIVE}'", f"IMAGE_ARCHIVE_SHA = '{R18_ARCHIVE}'"),
-("FILENAME = 'creation-review18-switch-20261029-v1.py.gz'", "FILENAME = 'creation-review18-switch-20261029-v2.py.gz'"),
+("FILENAME = 'creation-review18-switch-20261029-v1.py.gz'", "FILENAME = 'creation-review18-switch-20261029-v3.py.gz'"),
 ("afterSaleReasonFilter=True, platformBackOffice=True, storePasswordSignIn=True, smsAlertsEnabled=False,",
  "afterSaleReasonFilter=True, platformBackOffice=True, storePasswordSignIn=True, mobileNativeAuth=True, smsAlertsEnabled=False,"),
 (block(t, "    built = json.loads(web['management-web-manifest.json'])\n", "    packed = (ROOT/IMAGE_ARCHIVE)"),

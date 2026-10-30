@@ -221,8 +221,12 @@ class LifecycleTests(unittest.TestCase):
         def native_verify(h):
             events.append('native-verify')
             if failure == 'native-verify': raise ValueError('NATIVE_AUTH_REALM_NOT_RECONCILED')
-            return {'realmReconciled': True, 'availability': 'sms'}
-        S.NATIVE = types.SimpleNamespace(prepare=native_prepare, verify=native_verify, preflight=lambda h: events.append('native-preflight'))
+            return {'realmReconciled': True}
+        def native_route(h):
+            events.append('native-route')
+            if failure == 'native-route': raise ValueError('NATIVE_AUTH_ROUTE_NOT_LIVE')
+            return {'availability': 'sms'}
+        S.NATIVE = types.SimpleNamespace(prepare=native_prepare, verify=native_verify, route_health=native_route, preflight=lambda h: events.append('native-preflight'))
         h.lease = lambda: True
         h.check = lambda: events.append('check')
         h.live_review = lambda: {'unchanged': True}
@@ -274,7 +278,7 @@ class LifecycleTests(unittest.TestCase):
                          (True, True, True, True, True, True))
         self.assertEqual((result['previousServedWebManifestSha256'], result['servedWebManifestSha256']), (D.OLD_WEB, D.sha(expected['management-web/management-web-manifest.json'])))
         self.assertNotIn('sideTablesInstalled', result)
-        for a, b in (('backup', 'native-auth'), ('native-auth', 'stop'), ('native-auth', 'retention-install'), ('start-after', 'native-verify'), ('native-verify', 'gate-open'), ('backup', 'stop'), ('backup', 'retention-install'), ('retention-install', 'stop'), ('viewing_history_health', 'retention-takeover'), ('stop', 'select-new'), ('start-after', 'domain'), ('domain', 'retention-takeover'),
+        for a, b in (('backup', 'native-auth'), ('native-auth', 'stop'), ('native-auth', 'retention-install'), ('start-after', 'native-verify'), ('native-verify', 'gate-open'), ('gate-open', 'native-route'), ('native-route', 'retention-takeover'), ('backup', 'stop'), ('backup', 'retention-install'), ('retention-install', 'stop'), ('viewing_history_health', 'retention-takeover'), ('stop', 'select-new'), ('start-after', 'domain'), ('domain', 'retention-takeover'),
                      ('agent_health', 'gate-open'), ('customization_health', 'retention-takeover'), ('photo_route_health', 'retention-takeover'),
                      ('model_card_edge_health', 'retention-takeover'), ('gate-open', 'model_card_edge_health')):
             self.assertLess(events.index(a), events.index(b), (a, b))
@@ -296,7 +300,7 @@ class LifecycleTests(unittest.TestCase):
                 self.assertIn('retention-off', events); self.assertEqual(events[-1], 'recovered-old')
 
     def test_failures_after_stop_restore_once(self):
-        for failure in ('after', 'health', 'partial-select', 'native-verify'):
+        for failure in ('after', 'health', 'partial-select', 'native-verify', 'native-route'):
             with self.subTest(failure=failure):
                 h, events = self.make(failure)
                 result = h.apply()
@@ -618,11 +622,14 @@ class NativeAuthTests(unittest.TestCase):
 
     def test_verify_requires_the_reconciled_realm_and_the_live_route(self):
         h, events = self.host()
-        self.assertEqual(N.verify(h), dict(realmReconciled=True, availability='sms'))
+        self.assertEqual(N.verify(h), dict(realmReconciled=True))
+        self.assertEqual(N.route_health(h), dict(availability='sms'))
         N.IDENTITY.psql = lambda h, cid, sql: json.dumps(dict(N.REALM_EXPECTED, enabled=None)) + '\n'
         with self.assertRaisesRegex(ValueError, 'NATIVE_AUTH_REALM_NOT_RECONCILED'): N.verify(h)
         h, events = self.host(); h.https = lambda method, path, limit: (200, json.dumps(dict(password=True, sms=False, policy=N.POLICY)).encode())
-        with self.assertRaisesRegex(ValueError, 'NATIVE_AUTH_AVAILABILITY_CHANGED'): N.verify(h)
+        with self.assertRaisesRegex(ValueError, 'NATIVE_AUTH_AVAILABILITY_CHANGED'): N.route_health(h)
+        h.https = lambda method, path, limit: (503, b'')  # The closed edge (2026-10-30 v2).
+        with self.assertRaisesRegex(ValueError, 'NATIVE_AUTH_ROUTE_NOT_LIVE'): N.route_health(h)
 
 
 @unittest.skipUnless(sys.platform == 'linux' and hasattr(os, 'geteuid') and os.geteuid() == 0, 'requires disposable Linux container')

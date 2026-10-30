@@ -5,8 +5,10 @@ preflight (read-only, also run by the separate preflight unit): nginx sets X-Rea
 the mobile_auth schema is absent or exactly the reviewed catalog. Nothing secret is returned or recorded.
 prepare (admission closed, after the app backup, before the stop): an encrypted, restore-rehearsed backup of the
 login-service database (identity.py from creation-review-17), then the mobile_auth schema in one transaction.
-verify (new runtime started, before opening): the plugin reconciled the realm (read back from its database) and the
-public availability route answers with SMS on.
+verify (new runtime started, before opening): the plugin reconciled the realm (read back from its database).
+route_health (right after opening, as every other new API route's probe): /api/mobile-auth/availability answers with
+SMS on. While admission is closed the edge passes only /api/health and /api/health/ready (the 2026-10-30 v2 attempt
+probed earlier, got 503 and was safely restored).
 A failed switch keeps the schema and the realm settings; the previous runtime ignores both.
 """
 import json
@@ -126,7 +128,11 @@ def verify(host):
     cid = IDENTITY.container(host)
     lines = [line for line in IDENTITY.psql(host, cid, REALM_STATE.encode()).strip().splitlines() if line.startswith('{')]
     require(len(lines) == 1 and json.loads(lines[0]) == REALM_EXPECTED, 'NATIVE_AUTH_REALM_NOT_RECONCILED')
+    return dict(realmReconciled=True)
+
+
+def route_health(host):
     status, raw = host.https('GET', '/api/mobile-auth/availability', limit=4096)
     require(status == 200, 'NATIVE_AUTH_ROUTE_NOT_LIVE')
     require(json.loads(raw) == dict(password=True, sms=True, policy=POLICY), 'NATIVE_AUTH_AVAILABILITY_CHANGED')
-    return dict(realmReconciled=True, availability='sms')
+    return dict(availability='sms')
