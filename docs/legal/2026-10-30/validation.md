@@ -31,3 +31,21 @@ node node_modules/vitest/vitest.mjs run tests/unit/identityProfileClaims.test.ts
 创建检查点分支 `codex/checkpoint-legal-sms-20261030-46d0ca07`；本轮只提交列明的协议文件、预览工具和身份显示名称修复/测试。工作前记录31个既有未提交文件的字节摘要，完成时比对，确保未覆盖微信支付等原有改动。
 
 回退本轮源代码应审阅并反向应用本轮独立提交；不得用reset/clean清除共享工作区。由于本轮未做线上变更，不存在本轮已执行的服务器回退步骤。
+
+## 后续：后台清理（2026-10-30）
+
+提交 `ff682ca1c0861235b458be28259d156006143722`，检查点 `codex/checkpoint-auth-retention-20261030-a506e1af`。
+
+本轮新增清理逻辑、API生命周期接线、数据库时钟一致性及测试。短信发码预算查询与写入改用数据库时钟；验证码消费与过期清理共用数据库过期判断，避免主机时间差导致清理和验证互相矛盾。登录限流拒绝超过清理保留窗口的新规则。
+
+验证结果：
+
+- PostgreSQL 16 Alpine，既有本机镜像 `sha256:7a396fd264a2067788b6551122b50f162bf6136312c7fc9d74381cb92c648382`，临时容器、内存数据卷、仅127.0.0.1端口；测试后容器已删除。执行ID `a06c03cb-9618-4523-850b-b345815cef0a`。
+- `tests/integration/mobile-native-auth-postgres.test.ts`：11项通过、0跳过。其中8项新增，覆盖精确过期边界、保留有效记录、每表5000条限额及后续排空、跳过正在消费的行、跨API互斥、异常事务回滚、发码失败仍计限流、主机时钟偏差、运行时自动启动与停止。
+- `tests/unit/mobile-auth-retention-worker.test.ts`：4项通过，覆盖无HTTP请求时运行、避免重叠、关闭等待、失败脱敏与延迟重试、另一实例持锁时不误报删除成功。
+- `node --test tests/unit/mobile-sms-challenge.test.mjs tests/unit/mobile-native-gateway.test.mjs`：15项通过。
+- 修改涉及的服务端与测试文件严格TypeScript检查通过；`server/bootstrap.mjs`语法检查通过。当前编译器需要命令行文件列表搭配 `--ignoreConfig`，第一次参数拒绝后已修正并完成检查。
+- 两条移动端门禁脚本通过；已有SDK候选状态和文件规模警告仍存在，不把门禁通过等同原生发行验收。
+- 本轮代码提交只包含8个文件。bootstrap只暂存7行新接线；移除这3处补丁后与原文件字节一致，其余30个旧改动文件摘要不变，微信支付未提交内容没有混入。
+
+没有访问线上数据库、发送真实短信、调用付费AI或构建新安装包。清理代码尚未运行于线上，生产部署/首次清理/积压告警验证仍是下一步。

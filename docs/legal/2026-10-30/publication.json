@@ -6,15 +6,47 @@
   "operator": "深圳市丰创智拓科技有限公司",
   "contact": "17570010408@163.com",
   "documents": [
-    {"source": "terms.md", "preview": "terms.html", "title": "IDO造物用户协议", "publicUrl": "https://www.fcztcx.com/terms.html", "archiveUrl": "https://www.fcztcx.com/terms-20261030-v1.html"},
-    {"source": "app-privacy.md", "preview": "app-privacy.html", "title": "IDO造物 APP 隐私政策", "publicUrl": "https://www.fcztcx.com/app-privacy.html", "archiveUrl": "https://www.fcztcx.com/app-privacy-20261030-v1.html"}
+    {
+      "source": "terms.md",
+      "preview": "terms.html",
+      "title": "IDO造物用户协议",
+      "publicUrl": "https://www.fcztcx.com/terms.html",
+      "archiveUrl": "https://www.fcztcx.com/terms-20261030-v1.html"
+    },
+    {
+      "source": "app-privacy.md",
+      "preview": "app-privacy.html",
+      "title": "IDO造物 APP 隐私政策",
+      "publicUrl": "https://www.fcztcx.com/app-privacy.html",
+      "archiveUrl": "https://www.fcztcx.com/app-privacy-20261030-v1.html"
+    }
   ],
   "publicationBlockers": [
-    {"id": "phone-display-name", "status": "source-fix-pending-deployment", "detail": "修复身份映射将手机号当作显示名称的问题；新API镜像上线后验证，并脱敏核对已有账号，不自动修改历史数据。"},
-    {"id": "private-material-training", "status": "pending-user-decision", "detail": "用户2026-10-30回复：暂不确定，先保留这项发布确认。不得视为同意训练或已确认绝不训练。"},
-    {"id": "provider-conditions", "status": "pending-evidence", "detail": "核实火山账号附加数据授权/奖励计划、云服务合同主体、处理地点及保存删除条款。"},
-    {"id": "retention-implementation", "status": "pending-implementation-and-evidence", "detail": "mobile_auth过期挑战及限流记录缺少定期清理；照片副本、日志、备份最长保存期尚未核实。"},
-    {"id": "release-capabilities", "status": "pending-evidence", "detail": "补齐实际发行包SDK信息、未成年人措施、AI标识和客服注销实际办理证据；不把代码存在当作真机验收。"}
+    {
+      "id": "phone-display-name",
+      "status": "source-fix-pending-deployment",
+      "detail": "修复身份映射将手机号当作显示名称的问题；新API镜像上线后验证，并脱敏核对已有账号，不自动修改历史数据。"
+    },
+    {
+      "id": "private-material-training",
+      "status": "pending-user-decision",
+      "detail": "用户2026-10-30回复：暂不确定，先保留这项发布确认。不得视为同意训练或已确认绝不训练。"
+    },
+    {
+      "id": "provider-conditions",
+      "status": "pending-evidence",
+      "detail": "已核对火山公开模型协议及阿里云短信明细3年保留说明；实际账号的附加数据授权/奖励计划、合同主体、内容审核和OSS副本删除仍待证据。"
+    },
+    {
+      "id": "retention-implementation",
+      "status": "source-cleanup-tested-pending-deployment-and-other-retention-evidence",
+      "detail": "mobile_auth定时清理已实现并通过本机PostgreSQL测试，尚未部署；照片副本、日志和备份的保存安排仍需核实。供应商短信明细公开保留3年，不能承诺与验证码同步删除。"
+    },
+    {
+      "id": "release-capabilities",
+      "status": "pending-evidence",
+      "detail": "补齐实际发行包SDK信息、未成年人措施、AI标识和客服注销实际办理证据；不把代码存在当作真机验收。"
+    }
   ],
   "serverChange": {
     "status": "not-prepared-for-execution",
@@ -22,5 +54,10 @@
     "proposedConfigDirectory": "/etc/ido-mobile-native-auth/20261030-v1",
     "currentRuntime": "/srv/ido-mobile-candidate-v1/creation-review18-20261029-v1",
     "strategy": "保留现有凭据，只更新新目录中的policy；页面公开验真后另导出配置切换包。不得重跑旧配置生成器或覆盖运行中的配置。"
+  },
+  "sourceChanges": {
+    "phoneDisplayCommit": "7370a09aa4f9916b7862e9ffdff1c16ec9a3e129",
+    "authRetentionCommit": "ff682ca1c0861235b458be28259d156006143722",
+    "deploymentStatus": "not-deployed-in-this-task"
   }
 }

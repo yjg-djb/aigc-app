@@ -9,7 +9,7 @@
 | review18短信服务端已部署；现用隐私链接仍是官网说明 | `ops/creation-review18-release-20261029/observed-switch-live.json`；公开 availability | 短信报备完成、真实手机收码成功、新 APP 已打包 |
 | 官网隐私200、用户协议404 | 本轮独立 HTTPS GET | 404已修复、协议已生效 |
 | OTP5分钟及消耗/失效删除，手机号/网络HMAC限流 | `server/auth/mobileSmsChallenge.ts`、`server/storage/postgres/mobile-sms-challenge-store.ts`、`mobile-native-quota.ts` | 过期5分钟后所有数据库记录已物理删除 |
-| 当前维护只清推荐会话30天、浏览历史90天 | `ops/creation-review18-release-20261029/database.py`、`retention.py` | mobile_auth已有定时清理、备份也按同一期限删除 |
+| 当前已发布review18维护只清推荐会话30天、浏览历史90天 | `ops/creation-review18-release-20261029/database.py`、`retention.py` | mobile_auth已有定时清理、备份也按同一期限删除 |
 | 手机短信由API调用阿里云SendSms | `server/integrations/aliyun-registration-sms.ts`、`native-auth-config.py` | 使用手机端号码认证SDK、读取短信收件箱 |
 | APP配置声明照片选择，关闭相机/麦克风；无Expo OTA | `apps/mobile/app.config.mjs` | 最终二进制的全部权限或SDK行为已经实机确认 |
 | 账号偏好有个性化推荐/统计开关 | `apps/mobile/src/features/account/AccountWriteSections.tsx` | 开关变化已逐项真机验收、统计绝对匿名 |
@@ -43,3 +43,10 @@
 - 客服/投诉/隐私邮箱：`17570010408@163.com`（用户明确提供）。没有授权本轮向此邮箱发送邮件。
 - 素材训练：用户明确选择“暂不确定，先保留这项发布确认”。没有将这项答复当成允许训练或批准“不训练”的决定。
 - V1.0与2026-10-30是本轮提出的拟定版本、日期；实际发布若延后必须调整，不将拟定日冒充真实上线日。
+
+## 继续开发后的证据补充
+
+- 清理补丁 `ff682ca1c0861235b458be28259d156006143722`：`server/storage/postgres/mobile-auth-retention.ts`、`server/orchestration/mobile-auth-retention-worker.ts`，由API启动/关闭流程管理。11项本机真实PostgreSQL测试、4项调度单元测试、15项既有短信登录测试通过。**不是线上已清理的证据。**
+- [阿里云短信发送记录说明](https://help.aliyun.com/zh/sms/user-guide/query-messaging-records-1)及[发送常见问题](https://help.aliyun.com/zh/sms/user-guide/message-delivery-faq)，2026-10-30核对：发送明细保存3年；API查询窗口30天不能当成保留期限。不能将本地验证码删除等同供应商发送明细删除。
+- [阿里云内容安全产品功能FAQ](https://help.aliyun.com/zh/document_detail/274492.html)提到部分审核数据保留7天，并支持将证据转存OSS。此页面不能单独证明本项目使用的增强版接口、临时上传对象和自有OSS副本全部按7天删除；仍须核实具体版本、账号和转存设置。正文没有据此添加“所有图片7天内删除”的承诺。
+- 火山公开模型协议的默认规则已核对；实际账号是否另行同意数据授权或参与协作奖励计划没有证据，用户的素材训练规则仍待确认。
