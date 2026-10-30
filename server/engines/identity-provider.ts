@@ -133,6 +133,13 @@ function firstTextClaim(...values: readonly unknown[]): string | null {
   return values.find((value): value is string => typeof value === "string" && value.length > 0) ?? null;
 }
 
+// A phone login identifier can flow into public profile display_name. Keep it out
+// of display claims, including identity-server name mappings that repeat the login.
+function firstPublicDisplayName(...values: readonly unknown[]): string | null {
+  return values.find((value): value is string => typeof value === "string" && value.length > 0
+    && !/^\+?\d{7,15}$/u.test(value.replace(/[\s().-]/gu,""))) ?? null;
+}
+
 function verifyJwtSignature(algorithm: string, signingInput: string, signature: Buffer, key: KeyObject): boolean {
   try {
     if (algorithm === "RS256") return verify("RSA-SHA256",Buffer.from(signingInput),key,signature);
@@ -194,7 +201,7 @@ export function createJwtIdentityProvider(options: JwtIdentityProviderOptions): 
       if (claims.iat !== undefined && !isNumericDate(claims.iat)) throw rejected("issued_at_invalid");
       if (claims.iat !== undefined && claims.iat > now+clockToleranceSeconds) throw rejected("issued_in_future");
       const email = firstTextClaim(claims.email)?.slice(0,320) ?? null;
-      const displayName = firstTextClaim(claims.user_metadata?.display_name,claims.user_metadata?.full_name,claims.name,claims.preferred_username,email?.split("@")[0]) ?? "用户";
+      const displayName = firstPublicDisplayName(claims.user_metadata?.display_name,claims.user_metadata?.full_name,claims.name,claims.preferred_username,email?.split("@")[0]) ?? "用户";
       const avatarUrl = firstTextClaim(claims.user_metadata?.avatar_url,claims.picture);
       return {
         accountId:options.accountDomain ? managementAccountId(options.accountDomain,issuer,claims.sub) : accountIdForSubject(claims.account_id || claims.sub),

@@ -33,3 +33,33 @@ describe("identity display claims are optional text, never coerced",()=>{
     await expect(authenticate({name:"later",picture:"https://images.example.test/avatar",user_metadata:{display_name:{toString:"invalid"},full_name:"Full name",avatar_url:{}}})).resolves.toMatchObject({displayName:"Full name",avatarUrl:"https://images.example.test/avatar"});
   });
 });
+
+
+describe("phone sign-in identifiers are not public nicknames",()=>{
+  it.each(["+8613800000000","13800000000","86 138 0000 0000","+86 (138) 0000-0000","+1 (202) 555-0100"])("does not expose phone username %s",async phone=>{
+    const principal=await authenticate({preferred_username:phone});
+    expect(principal).toMatchObject({displayName:"用户",subject:"profile-user",role:"consumer"});
+    const sameIdentity=await authenticate({preferred_username:"ordinary-name"});
+    expect(principal.accountId).toBe(sameIdentity.accountId);
+  });
+
+  it("rejects identity mappings that repeat the phone in every name claim",async()=>{
+    const phone="+8613800000000";
+    await expect(authenticate({preferred_username:phone,name:phone,user_metadata:{display_name:phone,full_name:phone}}))
+      .resolves.toMatchObject({displayName:"用户"});
+  });
+
+  it("uses a valid next name without replacing it with the phone login",async()=>{
+    await expect(authenticate({preferred_username:"+8613800000000",name:"设计爱好者",user_metadata:{display_name:"+8613800000000"}}))
+      .resolves.toMatchObject({displayName:"设计爱好者"});
+  });
+
+  it("keeps ordinary names, login authentication and email separate",async()=>{
+    await expect(authenticate({preferred_username:"creator_123",email:"owner@example.test"}))
+      .resolves.toMatchObject({displayName:"creator_123",email:"owner@example.test"});
+    await expect(authenticate({preferred_username:"+8613800000000",email:"owner@example.test"}))
+      .resolves.toMatchObject({displayName:"owner",email:"owner@example.test"});
+    await expect(authenticate({email:"13800000000@example.test"}))
+      .resolves.toMatchObject({displayName:"用户",email:"13800000000@example.test"});
+  });
+});
