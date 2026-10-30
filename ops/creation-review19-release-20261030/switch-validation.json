@@ -1,0 +1,24 @@
+{
+  "format": "ido-review19-switch-validation-v1",
+  "date": "2026-10-30",
+  "linuxTests": 43,
+  "failures": 0,
+  "skipped": 0,
+  "testContainerImage": "sha256:782412e85d0f0984994c290652577d4018aff08145c85b262bb63dc0c7522254",
+  "libraryCommit": "3352139575385f649475a9d8ebe494bf39fb04c1",
+  "imageSourceCommit": "3f829d592e06be0e1ec358fd20eba5abd739bd3d",
+  "observedImage": "sha256:e78cf2ac2b2d36b50893f2ff5ec18464369ee1caff5fd7635b281bc30750b5f5",
+  "runtimeManifestSha256": "7b2f5278c2e7c41c4309eddffde64ae98baef28df5174b9294def4cd373ed7c7",
+  "runtimeTemplateSha256": "84aabc6082dbef168c5e3a10eb93ea5f146d396b7fa7309c1a00e96f65198928",
+  "sealedExport": {
+    "decoded": true,
+    "receiptExact": true,
+    "sourcePinsVerified": true,
+    "launchersCompiled": true,
+    "reproducible": true
+  },
+  "remoteSwitchExecuted": false,
+  "realSmsSent": false,
+  "mobileBuilds": 0,
+  "policyPublicationConfirmed": false
+}
