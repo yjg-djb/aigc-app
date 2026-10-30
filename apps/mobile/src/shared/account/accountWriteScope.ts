@@ -1,3 +1,4 @@
+import { createAccountRightsRepository } from "./accountRightsRepository.ts";
 import type { MobileApiClient, MobileApiRequestOptions } from "../../platform/network/apiClient.ts";
 import { MobileApiError } from "../../platform/network/apiError.ts";
 import { createAccountSessionRepository } from "./accountSessionRepository.ts";
@@ -43,5 +44,6 @@ export function createAccountWriteScope(options: {
       await assertSession(); return result;
     },
   };
-  return { repository: createAccountSessionRepository(client, { signal: abort.signal }), assertSession, isActive: () => active, dispose };
+  const repository = createAccountSessionRepository(client, { signal: abort.signal });
+  return { repository, rights: createAccountRightsRepository(client, () => repository.verify(), abort.signal), assertSession, isActive: () => active, dispose };
 }

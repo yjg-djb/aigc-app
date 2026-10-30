@@ -1,0 +1,85 @@
+{
+  "format": "ido-account-beta-unblock-v1",
+  "recordedAt": "2026-10-30T18:13:23.806049+08:00",
+  "baselineCommit": "4acbdd9ade7391324c90f6f5f14d78d63282370b",
+  "checks": {
+    "mobile": {
+      "passed": 1428,
+      "failed": 0,
+      "skipped": 0
+    },
+    "accountUnit": {
+      "passed": 46,
+      "failed": 0,
+      "skipped": 0
+    },
+    "postgresBefore": {
+      "passed": 48,
+      "failed": 4,
+      "skipped": 0
+    },
+    "postgresAfter": {
+      "passed": 52,
+      "failed": 0,
+      "skipped": 0
+    },
+    "runnerCommitView": {
+      "passed": 53,
+      "failed": 0,
+      "skipped": 0
+    },
+    "providerAssembly": {
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "mobileGuardrailsPassed": true,
+  "stagingBindingPassed": true,
+  "mobileTypecheckPassed": true,
+  "serverTypecheckPassed": true,
+  "realDeviceAcceptance": false,
+  "deployed": false,
+  "packageBuilds": 0,
+  "productionWrites": 0,
+  "smsSent": 0,
+  "paymentCalls": 0,
+  "paidAiCalls": 0,
+  "ownedLocalTestContainersRemoved": true,
+  "existingDirtyFilesPreserved": {
+    "byteUnchanged": 30,
+    "total": 31,
+    "soleIntentionalDelta": "Account suite expected test count 46 -> 52; pre-existing WeChat count 49 retained only in worktree."
+  },
+  "sourcePinsLfNormalizedCommitView": {
+    "server/storage/postgres/account-repository.ts": "3f4665987322579c487c49e341631253c68484f44fe5fbf13a2839ca52de16e3",
+    "server/storage/memory/account-repository.ts": "f66610316591ae15d6b0a837f36af0f2ce04bb7d387741aa80d60fdcf2dc5466",
+    "tests/integration/account-postgres.test.ts": "2c3bdbc195783cc4959898ed76d3a423fddaa4c588c39514e125ada439ca650d",
+    "apps/mobile/src/shared/account/accountWriteScope.ts": "e034010d2bc680a880ccd1ff79c9e6e891edd5e907eb730bbc613479e114a9ea",
+    "apps/mobile/src/platform/network/idempotencyKey.ts": "2a4d7995be71d4430cb06e73422166d406491493841689566c549a14d1009436",
+    "apps/mobile/src/platform/auth/MobileSessionProvider.tsx": "bdb3221820e87db141ed2946a95bad596f3fce967abd7028071886e5bc6a1c9c",
+    "apps/mobile/src/shared/account/accountRightsRepository.ts": "35010d56b920118dc92c9cdb88562e0c181c0a1d54c99ac192373361eac3b4df",
+    "apps/mobile/src/features/account/AccountRightsSection.tsx": "91633a87981389071933bdf3e5472982debe9f28294459a2042fd2ae9552ff79",
+    "apps/mobile/src/features/account/AccountCenterScreen.tsx": "34be77f5d684dbd8aef09bbad4553a54cbc617a69b08933a6fcb5770c903799a",
+    "apps/mobile/src/features/account/useAccountRightsController.ts": "bd193f084a3ea406e28ce6b7ce77c60c095c21206cbeb5683f54b4ac126fd1c5",
+    "apps/mobile/src/features/account/AccountRightsActions.tsx": "a75c9b75f02ab0787f7c861e34222ac4613ed5f551c76d1e8c7b51bffdc76b7c",
+    "apps/mobile/src/shared/messages/accountRightsActions.ts": "d98dea1522d60e13d6d37d32ca58a43e9bcde6bc72501efae1db5cd093a890be",
+    "apps/mobile/tests/account-rights-actions.test.tsx": "17334aee4d73931157b4f81de8be0359589fa82fffa52d747da1dd45e73b2d89",
+    "scripts/postgres-verification-policy.ts": "d3246a8bd5d7f33d1cd5b5e11c869fef429e90496cae6b35070a34e76882204a",
+    "tests/fixtures/account-postgres.config.ts": "dc776520cd733c4082a040db846e27c4b188652d1f29e6cb7cfe9c434a524fea",
+    "scripts/postgres-verification-runner.ts": "3709edaeb5c0e40b87ef0cdd1743277251f02a2336135bd9fe9cda564b4e09d2",
+    "tests/unit/accountExportPolicy.test.ts": "4ef1cd452f51e9d7eee19efdf1cf963a2b4fba611c74265057628d78e3b847a9",
+    "tests/fixtures/account-service.config.ts": "a617e47201186dc01929c30b01b308c3ffefe1b13495aca258659e78b4febe29",
+    "tests/unit/postgres-verification-runner.test.ts": "2193c5b6b9ff60c192fed1d5f5bb9c4bb7984050dbb2e253bd24415f99c2197c",
+    "config/mobile-sdk-registry.json": "09ed2df3d96f8475ae21e39afc51358fd452a1734495bdae1de34f0ff4009338",
+    "apps/mobile/tests/account-rights-provider.test.tsx": "5a3527dd646bbb6daba60623ef619463777c884d691462df7057108d03db811b"
+  },
+  "limits": [
+    "No account deletion executor: new deletion request UI stays closed.",
+    "Export v1 contains profile, preferences and legacy creation_projects only; not a full personal-data export.",
+    "Preview is in-memory text, at most 65536 characters; not an OS file-save workflow.",
+    "Expiry is reported on account reads and payload is cleared when that expired export is requested for download; no global periodic purge was added.",
+    "Direct working-tree runner tests encounter the existing WeChat suite-count drift (49 vs fixture 16); 53 runner tests passed against Git HEAD plus this change account count/config, without modifying the WeChat draft.",
+    "Terms/privacy publication, actual SMS receipt/cooldown and a newly authorized binary remain pending."
+  ]
+}

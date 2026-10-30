@@ -93,10 +93,15 @@ export function createMemoryAccountRepository(): AccountRepository {
       const record = requireRecord(accountId);
       const existing = replay<AccountCenter["exports"][number]>(record,"export.request",idempotencyKey,fingerprint);
       if (existing) return existing;
+      assertAccountEditableStatus(record.center.profile.account_status);
+      const cutoff = Date.now()-86_400_000;
+      if (record.center.exports.filter(item => Date.parse(item.requested_at)>=cutoff).length >= 3) {
+        throw accountError("24 小时内最多创建 3 次数据导出",429,"ACCOUNT_EXPORT_RATE_LIMITED");
+      }
       const requestedAt = now();
       const id = crypto.randomUUID();
       const payload = { schema:"ido-account-export/v1",generated_at:requestedAt,profile:record.center.profile,preferences:record.center.preferences };
-      const item = { id,status:"ready" as const,format:"json" as const,requested_at:requestedAt,completed_at:requestedAt,expires_at:new Date(Date.now()+86_400_000).toISOString(),size_bytes:JSON.stringify(payload).length,error_code:null };
+      const item = { id,status:"ready" as const,format:"json" as const,requested_at:requestedAt,completed_at:requestedAt,expires_at:new Date(Date.now()+86_400_000).toISOString(),size_bytes:Buffer.byteLength(JSON.stringify(payload),"utf8"),error_code:null };
       record.exportPayloads.set(id,payload);
       record.center = { ...record.center,exports:[item,...record.center.exports].slice(0,5) };
       remember(record,"export.request",idempotencyKey,fingerprint,item);
@@ -104,8 +109,13 @@ export function createMemoryAccountRepository(): AccountRepository {
     },
     async downloadExport(accountId,exportId) {
       const record = requireRecord(accountId);
+      assertAccountEditableStatus(record.center.profile.account_status);
       const item = record.center.exports.find(candidate => candidate.id === exportId);
       const payload = record.exportPayloads.get(exportId);
+      if (item?.status === "ready" && (!item.expires_at || Date.parse(item.expires_at)<=Date.now())) {
+        record.exportPayloads.delete(exportId);
+        record.center = { ...record.center,exports:record.center.exports.map(value => value.id===exportId ? { ...value,status:"expired" } : value) };
+      }
       if (!item || item.status !== "ready" || !item.expires_at || Date.parse(item.expires_at) <= Date.now() || !payload) {
         throw accountError("导出文件尚未准备好或已过期",409,"ACCOUNT_EXPORT_NOT_READY");
       }

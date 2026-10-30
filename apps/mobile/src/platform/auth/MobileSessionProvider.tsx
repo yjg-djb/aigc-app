@@ -1,3 +1,4 @@
+import type { AccountExportInput, AccountDeletionCancelInput, VerifiedAccountRights, AccountExportPreview } from "../../shared/account/accountRightsRepository.ts";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AppState } from "react-native";
 
@@ -6,6 +7,7 @@ import {
   type MobileAccountPreferencesUpdate,
   type MobileAccountProfileUpdate,
   type VerifiedMobileAccountMutation,
+  type VerifiedMobileAccount,
 } from "../../shared/account/accountSessionRepository.ts";
 import {
   createMobileAccountWriteScope,
@@ -29,7 +31,7 @@ import { assertAccountEditable, canEditAccount } from "../../shared/account/acco
 registerMobileApiSessionProvider(mobileOidcAdapter);
 
 export type MobileSessionStatus = "booting" | "signed-out" | "unverified" | "authenticated" | "error";
-export type MobileSessionOperation = "sign-in" | "verify" | "refresh" | "sign-out" | "update-profile" | "update-preferences" | null;
+export type MobileSessionOperation = "sign-in" | "verify" | "refresh" | "sign-out" | "update-profile" | "update-preferences" | "request-export" | "cancel-deletion" | "preview-export" | null;
 
 type MobileSessionState = {
   readonly status: MobileSessionStatus;
@@ -52,6 +54,9 @@ type MobileSessionContextValue = MobileSessionState & {
   signOut(): Promise<void>;
   updateProfile(input: MobileAccountProfileUpdate): Promise<VerifiedMobileAccountMutation>;
   updatePreferences(input: MobileAccountPreferencesUpdate): Promise<VerifiedMobileAccountMutation>;
+  requestAccountExport(input: AccountExportInput): Promise<VerifiedAccountRights>;
+  cancelAccountDeletion(input: AccountDeletionCancelInput): Promise<VerifiedAccountRights>;
+  previewAccountExport(id: string): Promise<AccountExportPreview>;
 };
 
 type SessionSummary = {
@@ -108,7 +113,7 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
   const writeScopeRef = useRef<ReturnType<typeof createMobileAccountWriteScope> | null>(null);
   const writeBinding = state.status === "authenticated" && state.accountRead.status === "ready"
     && canEditAccount(state.account?.profile.accountStatus)
-    && (state.operation === null || state.operation === "update-profile" || state.operation === "update-preferences") ? state.sessionBinding : null;
+    && (state.operation === null || state.operation === "update-profile" || state.operation === "update-preferences" || state.operation === "request-export" || state.operation === "cancel-deletion" || state.operation === "preview-export") ? state.sessionBinding : null;
   useLayoutEffect(() => {
     const scope = writeBinding ? createMobileAccountWriteScope(writeBinding, () => mobileOidcAdapter.readSummary()) : null;
     writeScopeRef.current = scope; setWriteScope(scope);
@@ -284,12 +289,12 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
     } finally { lifecycle.finish(lease); }
   }, []);
 
-  const runAccountMutation = useCallback(async (
-    operation: "update-profile" | "update-preferences",
+  const runAccountMutation = useCallback(async <T extends VerifiedMobileAccount,>(
+    operation: "update-profile" | "update-preferences" | "request-export" | "cancel-deletion" | "preview-export",
     expectedSessionBinding: string,
     scope: ReturnType<typeof createMobileAccountWriteScope> | null,
-    mutate: () => Promise<VerifiedMobileAccountMutation>,
-  ): Promise<VerifiedMobileAccountMutation> => {
+    mutate: () => Promise<T>,
+  ): Promise<T> => {
     if (!scope?.isActive() || writeScopeRef.current !== scope) throw new MobileApiError({ kind: "authentication", code: "ACCOUNT_SESSION_CHANGED", message: "账号保存所属的会话已结束，请重新验证。" });
     if (mutationInFlight.current) {
       throw new MobileApiError({
@@ -303,7 +308,7 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
     setState((current) => ({
       ...current,
       operation,
-      message: operation === "update-profile" ? "正在保存资料并重读服务端…" : "正在保存偏好并重读服务端…",
+      message: operation === "update-profile" ? "正在保存资料并重读服务端…" : operation === "update-preferences" ? "正在保存偏好并重读服务端…" : "正在办理并核对账号记录…",
     }));
     try {
       await scope.assertSession();
@@ -335,7 +340,7 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
         accountRead: mobileAccountReadReady,
         message: operation === "update-profile"
           ? "资料已写入，并已重新读取服务端权威状态。"
-          : "偏好已写入，并已重新读取服务端权威状态。",
+          : operation === "update-preferences" ? "偏好已写入，并已重新读取服务端权威状态。" : "账号申请结果已从服务端重新核对。",
       }));
       return result;
     } catch (error) {
@@ -431,6 +436,24 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
     return runAccountMutation("update-preferences", state.sessionBinding, writeScope, () => writeScope!.repository.updatePreferences(command));
   }, [runAccountMutation, state.account, state.sessionBinding, state.status, writeScope]);
 
+  const rightsScope = useCallback(() => {
+    if (state.status !== "authenticated" || !state.account || !state.sessionBinding) throw new MobileApiError({ kind: "authentication", code: "AUTHENTICATION_REQUIRED", message: "请先验证账号。" });
+    assertAccountEditable(state.account.profile.accountStatus);
+    return { binding: state.sessionBinding, scope: writeScope };
+  }, [state.status, state.account, state.sessionBinding, writeScope]);
+  const requestAccountExport = useCallback((input: AccountExportInput) => {
+    const { binding, scope } = rightsScope();
+    return runAccountMutation("request-export", binding, scope, () => scope!.rights.requestExport(input));
+  }, [rightsScope, runAccountMutation]);
+  const cancelAccountDeletion = useCallback((input: AccountDeletionCancelInput) => {
+    const { binding, scope } = rightsScope();
+    return runAccountMutation("cancel-deletion", binding, scope, () => scope!.rights.cancelDeletion(input));
+  }, [rightsScope, runAccountMutation]);
+  const previewAccountExport = useCallback((id: string) => {
+    const { binding, scope } = rightsScope();
+    return runAccountMutation("preview-export", binding, scope, () => scope!.rights.previewExport(id));
+  }, [rightsScope, runAccountMutation]);
+
   const value = useMemo<MobileSessionContextValue>(() => ({
     ...state,
     busy: state.status === "booting" || state.operation !== null,
@@ -441,7 +464,8 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
     signOut,
     updateProfile,
     updatePreferences,
-  }), [refresh, signIn, signInWithNativeChallenge, signOut, state, updatePreferences, updateProfile, verify]);
+    requestAccountExport, cancelAccountDeletion, previewAccountExport,
+  }), [requestAccountExport, cancelAccountDeletion, previewAccountExport, refresh, signIn, signInWithNativeChallenge, signOut, state, updatePreferences, updateProfile, verify]);
 
   return <MobileSessionContext.Provider value={value}>{children}</MobileSessionContext.Provider>;
 }

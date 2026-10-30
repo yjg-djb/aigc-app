@@ -203,7 +203,8 @@ export function createPostgresAccountRepository(database: Database): AccountRepo
             from account_preferences where user_id=$1
           `,[accountId]),
           transaction.query<ExportRow>(`
-            select id,status,requested_at,completed_at,expires_at,size_bytes,error_code
+            select id,case when status='ready' and (expires_at is null or expires_at<=clock_timestamp())
+              then 'expired' else status end as status,requested_at,completed_at,expires_at,size_bytes,error_code
             from account_data_export_jobs where user_id=$1
             order by requested_at desc,id desc limit 5
           `,[accountId]),
@@ -278,6 +279,8 @@ export function createPostgresAccountRepository(database: Database): AccountRepo
         await lockAction(transaction,accountId,"export.request",idempotencyKey);
         const replay = await existingAction<AccountDataExport>(transaction,accountId,"export.request",idempotencyKey,fingerprint);
         if (replay) return replay;
+        // Different idempotency keys still share this account's quota and lifecycle.
+        assertAccountEditableStatus(await lockAccountStatus(transaction,accountId));
         const count = await transaction.query<{ readonly total: string | number }>(`
           select count(*) as total from account_data_export_jobs
           where user_id=$1 and requested_at>=now()-interval '24 hours'
@@ -316,20 +319,31 @@ export function createPostgresAccountRepository(database: Database): AccountRepo
     },
 
     async downloadExport(accountId,exportId) {
-      return database.run(async transaction => {
+      const download = await database.run(async transaction => {
         await setAccountContext(transaction,accountId);
-        const result = await transaction.query<{ readonly export_payload: unknown; readonly expires_at: Date | string | null }>(`
-          select export_payload,expires_at from account_data_export_jobs
+        assertAccountEditableStatus(await lockAccountStatus(transaction,accountId));
+        const result = await transaction.query<{
+          readonly export_payload: unknown; readonly unexpired: boolean | null;
+        }>(`
+          select export_payload,expires_at>clock_timestamp() as unexpired from account_data_export_jobs
           where id=$1 and user_id=$2 and status='ready'
           for update
         `,[exportId,accountId]);
         const row = result.rows[0];
-        if (!row || !row.export_payload || !row.expires_at || new Date(row.expires_at).getTime() <= Date.now()) {
-          if (row) await transaction.query("update account_data_export_jobs set status='expired' where id=$1",[exportId]);
-          throw accountError("导出文件尚未准备好或已过期",409,"ACCOUNT_EXPORT_NOT_READY");
+        if (!row) return null;
+        if (row.unexpired !== true) {
+          await transaction.query(`
+            update account_data_export_jobs set status='expired',export_payload=null
+            where id=$1 and user_id=$2
+          `,[exportId,accountId]);
+          // Commit expiry before returning a refusal; throwing here would roll it back.
+          return null;
         }
+        if (!row.export_payload) return null;
         return { filename:`ido-account-${exportId}.json`,inline_data:row.export_payload };
       });
+      if (!download) throw accountError("导出文件尚未准备好或已过期",409,"ACCOUNT_EXPORT_NOT_READY");
+      return download;
     },
 
     async requestDeletion(accountId,idempotencyKey,fingerprint) {

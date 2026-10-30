@@ -282,7 +282,7 @@
         "ios"
       ],
       "ownedModulePath": "spikes/first-party-phone-auth",
-      "implementationPolicy": "ADR-0004 records user authorization on 2026-09-10 to include the phone UI in the next installation. Only the presentation/contract is included; requests remain disabled and the connected authentication implementation stays in spikes pending candidate deployment and Release/device evidence. Phone/password and SMS challenges preserve Keycloak users, MFA, PKCE, authoritative account verification and secure session lifecycle. No password grant, browser scraping, impersonation or password persistence.",
+      "implementationPolicy": "ADR-0004 records user authorization on 2026-09-10 to include the phone UI in the next installation. As of 2026-10-30, the first-party native password/SMS gateway is connected in the committed mobile source, and review19 service-live evidence records mobileNativeAuth=true with nativeAvailability=sms. The latest documented iOS 26/Android 18 binaries predate the one-page login changes. Carrier registration, real SMS receipt and repeat-send acceptance, a newly approved binary, and Release/device evidence remain pending; this is not production admission. Phone/password and SMS challenges preserve Keycloak users, MFA, PKCE, authoritative account verification and secure session lifecycle. No password grant, browser scraping, impersonation or password persistence.",
       "officialDocs": [
         "https://www.ietf.org/archive/id/draft-ietf-oauth-first-party-apps-04.html",
         "https://www.keycloak.org/docs/latest/server_development/index.html"

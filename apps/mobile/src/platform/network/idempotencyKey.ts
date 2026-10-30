@@ -10,6 +10,8 @@ export type MobileMutationOperation =
   | "ai-generation-cancel"
   | "ai-design-session-create"
   | "ai-design-intent"
+  | "account-export"
+  | "account-deletion-cancel"
   | "account-profile"
   | "account-preferences"
   | "commerce-address-create"

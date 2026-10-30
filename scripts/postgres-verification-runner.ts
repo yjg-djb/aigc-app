@@ -115,6 +115,7 @@ export async function runPostgresVerification(input: RunnerInput, io: RunnerIO):
       await requireDocker(["exec", id, "createdb", "-U", "postgres", "--template", "template0", databaseName], "POSTGRES_DATABASE_CREATE_FAILED");
       io.progress(`PostgreSQL ${index + 1}/${POLICY.suites.length}: ${file}`);
       const result = await io.command({ executable: input.nodeExecutable, args: [input.vitestCli, "run", file,
+        ...(file === "tests/integration/account-postgres.test.ts" ? ["--config", resolve(input.root,"tests/fixtures/account-postgres.config.ts")] : []),
         "--pool=threads", "--maxWorkers=1", "--no-file-parallelism", "--reporter=json", "--silent"],
       env: { ...env, NODE_ENV: "test", SKIP_LOCAL_ENV_FILE: "true", AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: "false",
         TEST_DATABASE_URL: `postgresql://postgres:${input.password}@127.0.0.1:${port}/${databaseName}` }, timeoutMs: 300_000 });

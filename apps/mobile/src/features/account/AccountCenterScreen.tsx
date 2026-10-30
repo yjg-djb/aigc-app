@@ -1,3 +1,4 @@
+import { AccountRightsActions } from "./AccountRightsActions.tsx";
 import { useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
@@ -88,6 +89,11 @@ export function AccountCenterScreen({ onBack, pendingDestination }: { onBack: ()
               busy={session.busy}
               canRefresh={session.status === "authenticated" || session.status === "unverified"}
               onRefresh={() => void session.verify()}
+              actions={<AccountRightsActions
+                account={session.account} sessionBinding={session.sessionBinding}
+                disabled={session.busy || session.accountRead.status !== "ready"}
+                requestExport={session.requestAccountExport} cancelDeletion={session.cancelAccountDeletion} previewExport={session.previewAccountExport}
+              />}
             /> : null}
             <Pressable accessibilityRole="button" accessibilityState={{ disabled: session.busy }} disabled={session.busy} onPress={confirmSignOut}
               style={({ pressed }) => [styles.signOut, session.busy && styles.buttonDisabled, pressed && !session.busy && styles.sessionButtonPressed]}>

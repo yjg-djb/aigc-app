@@ -564,4 +564,60 @@ postgresSuite.sequential("account PostgreSQL contract",()=>{
       }
     });
   }
+
+  it("enforces one shared export quota across competing different request keys",async()=>{
+    const { accountId,repository }=await newAccount();
+    await repository.requestExport(accountId,crypto.randomUUID(),"first");
+    await repository.requestExport(accountId,crypto.randomUUID(),"second");
+    const delayed:Database={...database,run:operation=>database.run(tx=>operation({
+      async query<Row extends object>(sql:string,parameters?:readonly unknown[]) {
+        const result=await tx.query<Row>(sql,parameters);
+        if (sql.includes("count(*) as total from account_data_export_jobs")) await tx.query("select pg_sleep(0.05)");
+        return result;
+      },
+    }))};
+    const observed=createPostgresAccountRepository(delayed);
+    const outcomes=await Promise.allSettled(Array.from({length:6},()=>observed.requestExport(accountId,crypto.randomUUID(),"competing")));
+    expect(outcomes.filter(value=>value.status==="fulfilled")).toHaveLength(1);
+    for (const result of outcomes) if (result.status==="rejected") expect(result.reason).toMatchObject({statusCode:429,code:"ACCOUNT_EXPORT_RATE_LIMITED"});
+    expect((await repository.getCenter(accountId)).exports).toHaveLength(3);
+    expect(await mutationCounts(accountId)).toEqual({events:3,receipts:3});
+  });
+
+  it("keeps an export replay available after its daily quota is exhausted",async()=>{
+    const { accountId,repository }=await newAccount(),key=crypto.randomUUID();
+    const first=await repository.requestExport(accountId,key,"first");
+    await repository.requestExport(accountId,crypto.randomUUID(),"second");
+    await repository.requestExport(accountId,crypto.randomUUID(),"third");
+    await expect(repository.requestExport(accountId,key,"first")).resolves.toEqual(first);
+    await expect(repository.requestExport(accountId,key,"different")).rejects.toMatchObject({code:"ACCOUNT_IDEMPOTENCY_CONFLICT"});
+    expect(await mutationCounts(accountId)).toEqual({events:3,receipts:3});
+  });
+
+  it("commits expiration and removes the expired payload before refusing download",async()=>{
+    const { accountId,repository }=await newAccount();
+    const item=await repository.requestExport(accountId,crypto.randomUUID(),"expire");
+    await database.query("update account_data_export_jobs set expires_at=clock_timestamp()-interval '1 second' where id=$1",[item.id]);
+    expect((await repository.getCenter(accountId)).exports[0]?.status).toBe("expired");
+    await expect(repository.downloadExport(accountId,item.id)).rejects.toMatchObject({code:"ACCOUNT_EXPORT_NOT_READY"});
+    expect((await database.query("select status,export_payload from account_data_export_jobs where id=$1",[item.id])).rows[0]).toEqual({status:"expired",export_payload:null});
+  });
+
+  it("uses the database expiry clock and does not expose another account's file",async()=>{
+    const owner=await newAccount(),other=await newAccount();
+    const item=await owner.repository.requestExport(owner.accountId,crypto.randomUUID(),"valid");
+    await expect(other.repository.downloadExport(other.accountId,item.id)).rejects.toMatchObject({code:"ACCOUNT_EXPORT_NOT_READY"});
+    expect((await database.query("select status from account_data_export_jobs where id=$1",[item.id])).rows[0]?.status).toBe("ready");
+    await expect(owner.repository.downloadExport(owner.accountId,item.id)).resolves.toMatchObject({filename:`ido-account-${item.id}.json`,inline_data:{schema:"ido-account-export/v1"}});
+  });
+
+  it.each(["deletion_executing","deleted"])("blocks new exports and file reads in account state %s",async status=>{
+    const { accountId,repository }=await newAccount();
+    const item=await repository.requestExport(accountId,crypto.randomUUID(),"before");
+    await database.query("update profiles set account_status=$2 where id=$1",[accountId,status]);
+    await expect(repository.requestExport(accountId,crypto.randomUUID(),"after")).rejects.toMatchObject({code:"ACCOUNT_WRITE_UNAVAILABLE"});
+    await expect(repository.downloadExport(accountId,item.id)).rejects.toMatchObject({code:"ACCOUNT_WRITE_UNAVAILABLE"});
+    expect(await mutationCounts(accountId)).toEqual({events:1,receipts:1});
+  });
+
 });

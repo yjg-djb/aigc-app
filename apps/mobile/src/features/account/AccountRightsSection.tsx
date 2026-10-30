@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { MobileAccountCenter } from "../../shared/account/accountSessionRepository.ts";
 import { zhCN } from "../../shared/messages/zh-CN.ts";
@@ -9,8 +10,8 @@ function Detail({ label, value }: { label: string; value: string }) {
   return <View style={styles.detail}><Text style={styles.label}>{label}</Text><Text selectable style={styles.value}>{value}</Text></View>;
 }
 
-export function AccountRightsSection({ account, current, busy, canRefresh, onRefresh }: {
-  account: MobileAccountCenter; current: boolean; busy: boolean; canRefresh: boolean; onRefresh: () => void;
+export function AccountRightsSection({ account, current, busy, canRefresh, onRefresh, actions }: {
+  account: MobileAccountCenter; current: boolean; busy: boolean; canRefresh: boolean; onRefresh: () => void; actions?: ReactNode;
 }) {
   const disabled = busy || !canRefresh;
   return <View style={styles.section}>
@@ -27,7 +28,7 @@ export function AccountRightsSection({ account, current, busy, canRefresh, onRef
       <Detail label={copy.size} value={item.sizeBytes === null ? copy.unknown : `${item.sizeBytes} ${copy.bytes}`} />
       <Detail label={copy.identifier} value={item.id} />
     </View>)}
-    <Text style={styles.body}>{copy.exportUnavailable}</Text>
+    {!actions ? <Text style={styles.body}>{copy.exportUnavailable}</Text> : null}
     <Text accessibilityRole="header" style={styles.subtitle}>{copy.deletionTitle}</Text>
     {account.deletion ? <View style={styles.record}>
       <Text accessibilityRole="header" style={styles.recordTitle}>{copy.deletionStatus[account.deletion.status]}</Text>
@@ -37,7 +38,7 @@ export function AccountRightsSection({ account, current, busy, canRefresh, onRef
       <Detail label={copy.version} value={String(account.deletion.version)} />
       <Detail label={copy.identifier} value={account.deletion.id} />
     </View> : <Text style={styles.body}>{copy.deletionEmpty}</Text>}
-    <Text style={styles.body}>{copy.deletionUnavailable}</Text>
+    {actions ?? <Text style={styles.body}>{copy.deletionUnavailable}</Text>}
   </View>;
 }
 
