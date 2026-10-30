@@ -19,7 +19,7 @@ import ssl
 import stat
 import types
 
-FOLDER = 'creation-review18-switch-20261029-v3'
+FOLDER = 'creation-review18-switch-20261029-v4'
 PREVIOUS = 'creation-review17-switch-20261029-v1'
 DATABASE = None
 RETENTION = None

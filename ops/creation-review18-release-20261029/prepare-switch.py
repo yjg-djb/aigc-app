@@ -33,7 +33,7 @@ IMAGE_TOOLS = HERE  # Image build tool and observed receipt live beside the swit
 IMAGE_ARCHIVE = 'deliverables/creation-review18-release-20261029-images-v1/creation-review18-images-20261029-v1.tar.gz'
 IMAGE_ARCHIVE_SHA = 'c05390a5c90f6a7ff3be0cc56a51153c1d45b83ba88e2898bbf9eb934f785322'
 UNIT = 'ido-creation-review18-switch-'
-FILENAME = 'creation-review18-switch-20261029-v3.py.gz'
+FILENAME = 'creation-review18-switch-20261029-v4.py.gz'
 
 
 def sha(raw): return hashlib.sha256(raw).hexdigest()

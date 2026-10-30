@@ -8,6 +8,7 @@ from pathlib import Path
 
 ID = '34bcd68236c945dcaa6c181b1d505867'
 NAME = 'ido-creation-review18-retention-' + ID
+EARLIER = ('creation-review18-switch-20261029-v1', 'creation-review18-switch-20261029-v2', 'creation-review18-switch-20261029-v3')
 PREVIOUS = 'ido-creation-review17-retention-' + ID
 ROOT = Path('/etc/systemd/system')
 ENTRY = None  # Sealed entry bytes (this switch's run.py), set by the loader.
@@ -47,8 +48,8 @@ WantedBy=timers.target
     return service, timer
 
 
-def own(host):
-    runner = host.folder/'maintenance.py'
+def own(host, folder=None):
+    runner = (folder or host.folder)/'maintenance.py'
     service, timer = units(NAME, 'IDO recommendation session and viewing history retention (creation-review-18 runtime)', runner, 'prune-creation-review18', host.C.PRIVATE)
     return {runner: (ENTRY, 0o400), ROOT/(NAME+'.service'): (service, 0o644), ROOT/(NAME+'.timer'): (timer, 0o644)}
 
@@ -84,8 +85,27 @@ def check_takeover(host):
     host.lease()
     verify_files(host, previous(host))
     require(unit_state(host, PREVIOUS) == (b'enabled', b'active'), 'MAINLINE_AI_PREVIOUS_RETENTION_NOT_ACTIVE')
-    for path in own(host): require(not path.exists() and not path.is_symlink(), 'MAINLINE_AI_RETENTION_ALREADY_INSTALLED')
+    stale = leftover(host)
+    for path in own(host):
+        if stale and path.parent == ROOT: continue
+        require(not path.exists() and not path.is_symlink(), 'MAINLINE_AI_RETENTION_ALREADY_INSTALLED')
     return True
+
+
+def leftover(host):
+    """None, or the earlier attempt of this release whose exact units are installed, disabled and inactive, and which
+    failed and was restored (failure.json and recovered-old.json, no complete.json). Its runner stays in its folder."""
+    unit_paths = (ROOT/(NAME+'.service'), ROOT/(NAME+'.timer'))
+    if not any(p.exists() or p.is_symlink() for p in unit_paths): return None
+    for attempt in EARLIER:
+        folder = host.C.PRIVATE/attempt
+        if not folder.is_dir() or folder.is_symlink(): continue
+        try: verify_files(host, {p: v for p, v in own(host, folder).items() if p in unit_paths})
+        except (ValueError, OSError): continue
+        require(unit_state(host, NAME) == (b'disabled', b'inactive') and (folder/'failure.json').is_file() and (folder/'recovered-old.json').is_file()
+                and not (folder/'complete.json').exists() and not (folder/'complete.json').is_symlink(), 'MAINLINE_AI_RETENTION_ALREADY_INSTALLED')
+        return attempt
+    raise ValueError('MAINLINE_AI_RETENTION_ALREADY_INSTALLED')
 
 
 def verify(host, enabled=False):
@@ -98,6 +118,11 @@ def verify(host, enabled=False):
 def install_own(host):
     """Before downtime: install our units disabled; the previous timer keeps running until the switch succeeds."""
     host.guard(); check_takeover(host)
+    stale = leftover(host)
+    if stale:
+        host.record('retention-leftover-replaced', dict(attempt=stale, units=[NAME+'.service', NAME+'.timer']))
+        for path in (ROOT/(NAME+'.service'), ROOT/(NAME+'.timer')): path.unlink()
+        host.systemctl('daemon-reload')
     for path, (raw, mode) in own(host).items(): host.C.write_new(path, raw, mode)
     host.C.command(['/usr/bin/systemd-analyze', 'verify', str(ROOT/(NAME+'.service')), str(ROOT/(NAME+'.timer'))], timeout=20)
     host.systemctl('daemon-reload'); verify(host)

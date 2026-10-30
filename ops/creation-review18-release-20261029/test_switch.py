@@ -196,6 +196,27 @@ class RetentionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'FOREIGN_UNIT'): R.disable_own(h)
         self.assertNotIn(('disable', '--now', R.NAME+'.timer'), calls)
 
+    def test_a_retry_replaces_only_the_exact_units_of_a_restored_earlier_attempt(self):
+        h, state, calls, F = self.fixture()
+        earlier = types.SimpleNamespace(**vars(h)); earlier.folder = h.C.PRIVATE/'creation-review18-switch-20261029-v2'; earlier.folder.mkdir()
+        R.install_own(earlier); R.disable_own(earlier)
+        with self.assertRaisesRegex(ValueError, 'RETENTION_ALREADY_INSTALLED'): R.check_takeover(h)  # Not yet recorded as restored.
+        for name in ('failure', 'recovered-old'): (earlier.folder/(name+'.json')).write_text('{}')
+        self.assertTrue(R.check_takeover(h)); calls.clear()
+        R.install_own(h)
+        self.assertIn(('record', 'retention-leftover-replaced'), calls)
+        self.assertEqual(R.own(h)[R.ROOT/(R.NAME+'.service')][0], (R.ROOT/(R.NAME+'.service')).read_bytes())  # Now runs this attempt's runner.
+        self.assertTrue(R.verify(h)); self.assertEqual(state[R.PREVIOUS+'.timer'], ('enabled', 'active'))
+        # A foreign unit, or an enabled leftover, is still refused.
+        h, state, calls, F = self.fixture(); (R.ROOT/(R.NAME+'.timer')).write_bytes(b'foreign')
+        with self.assertRaisesRegex(ValueError, 'RETENTION_ALREADY_INSTALLED'): R.check_takeover(h)
+        h, state, calls, F = self.fixture()
+        earlier = types.SimpleNamespace(**vars(h)); earlier.folder = h.C.PRIVATE/'creation-review18-switch-20261029-v2'; earlier.folder.mkdir()
+        R.install_own(earlier)
+        for name in ('failure', 'recovered-old'): (earlier.folder/(name+'.json')).write_text('{}')
+        state[R.NAME+'.timer'] = ('enabled', 'active')
+        with self.assertRaisesRegex(ValueError, 'RETENTION_ALREADY_INSTALLED'): R.check_takeover(h)
+
 
 class LifecycleTests(unittest.TestCase):
     def make(self, failure=None):
