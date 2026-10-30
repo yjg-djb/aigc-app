@@ -1,0 +1,29 @@
+{
+  "format": "ido-sms-delivery-tool-validation-v1",
+  "date": "2026-10-30",
+  "localTests": 9,
+  "failures": 0,
+  "networkCallsInTests": 0,
+  "toolSha256": "15965ed1fa641d760b4cf2a84b68282606057826c06936a6ae844f837da70790",
+  "tests": [
+    "first-send-timeout-no-retry",
+    "first-send-refused-stop",
+    "new-binding-phone-quota",
+    "redacted-evidence",
+    "invalid-response-refused",
+    "duplicate-success-not-pass",
+    "manual-delivery-and-signature-required",
+    "delay-inconclusive",
+    "redirect-blocked",
+    "no-login-or-reset-route"
+  ],
+  "authorization": {
+    "realDeliveryAndImmediateRepeat": true,
+    "firstRegistration": false,
+    "passwordReset": false,
+    "carrierRegistration": "user-reported-pending-or-unconfirmed",
+    "materialTrainingPublication": "still-reserved"
+  },
+  "realSmsExecutedByAgent": false,
+  "remoteServiceChanged": false
+}

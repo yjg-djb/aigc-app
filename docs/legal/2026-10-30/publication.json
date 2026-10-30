@@ -24,8 +24,8 @@
   "publicationBlockers": [
     {
       "id": "phone-display-name",
-      "status": "source-fix-pending-deployment",
-      "detail": "修复身份映射将手机号当作显示名称的问题；新API镜像上线后验证，并脱敏核对已有账号，不自动修改历史数据。"
+      "status": "deployed-history-audit-pending",
+      "detail": "身份映射修复已随review19上线；源码和镜像验证通过，历史账号脱敏审计及新账号真实显示验收仍待完成，不自动修改历史昵称。"
     },
     {
       "id": "private-material-training",
@@ -39,8 +39,8 @@
     },
     {
       "id": "retention-implementation",
-      "status": "source-cleanup-tested-pending-deployment-and-other-retention-evidence",
-      "detail": "mobile_auth定时清理已实现并通过本机PostgreSQL测试，尚未部署；照片副本、日志和备份的保存安排仍需核实。供应商短信明细公开保留3年，不能承诺与验证码同步删除。"
+      "status": "deployed-production-run-and-other-retention-evidence-pending",
+      "detail": "mobile_auth定时清理已随review19上线，生产完成日志/积压和其他照片副本、日志、备份期限证据仍待核实。供应商保存规则不由本地清理改变。"
     },
     {
       "id": "release-capabilities",
@@ -52,12 +52,13 @@
     "status": "not-prepared-for-execution",
     "currentConfigDirectory": "/etc/ido-mobile-native-auth/20261029-v1",
     "proposedConfigDirectory": "/etc/ido-mobile-native-auth/20261030-v1",
-    "currentRuntime": "/srv/ido-mobile-candidate-v1/creation-review18-20261029-v1",
+    "currentRuntime": "/srv/ido-mobile-candidate-v1/creation-review19-20261030-v1",
     "strategy": "保留现有凭据，只更新新目录中的policy；页面公开验真后另导出配置切换包。不得重跑旧配置生成器或覆盖运行中的配置。"
   },
   "sourceChanges": {
     "phoneDisplayCommit": "7370a09aa4f9916b7862e9ffdff1c16ec9a3e129",
     "authRetentionCommit": "ff682ca1c0861235b458be28259d156006143722",
-    "deploymentStatus": "not-deployed-in-this-task"
+    "deploymentStatus": "review19-live",
+    "deploymentEvidence": "../../../ops/creation-review19-release-20261030/observed-switch-live.json"
   }
 }
