@@ -1,0 +1,164 @@
+{
+  "format": "ido-app-beta-audit-v1",
+  "reviewedAt": "2026-10-30T17:32:04.140128+08:00",
+  "sourceCommit": "979e925e51c29195abaa6285b70c17eeef6894da",
+  "latestDocumentedMobileBuildSource": "988a6de9c7580092566fa731d737f6ab804612bd",
+  "latestDocumentedIosBuild": 26,
+  "latestDocumentedAndroidVersionCode": 18,
+  "mobileFilesChangedAfterBuild": [
+    "apps/mobile/src/features/account/NativeSignInForm.tsx",
+    "apps/mobile/src/features/account/SignInPanel.tsx",
+    "apps/mobile/src/features/account/useNativeSignInForm.ts",
+    "apps/mobile/src/platform/auth/nativeSignIn.ts",
+    "apps/mobile/src/shared/messages/nativeSignIn.ts",
+    "apps/mobile/tests/native-sign-in.test.tsx"
+  ],
+  "sourcePinsLfNormalized": {
+    "AGENTS.md": "46078b5db093d03692e6db7fa673c197916a7878c16d8f8c112cfb0c272d3012",
+    "config/mobile-architecture-policy.json": "aae196372272bf19788d8494fd8c154ff146e7bc1983e1193420f32b04714874",
+    "config/mobile-sdk-registry.json": "46e9ab662d4a691c79b6812cf6607e2449827a241a1ec2466f4e688595b2d4f9",
+    "apps/mobile/eas.json": "f2e4a18c4d60dee59d0979593fe11a160b651413404764898e808a5a80893553",
+    "apps/mobile/app.config.mjs": "edb0f80a6bd445a2a81352377807c8f5cf6bd071b32463df9bf82eeaaf027033",
+    "apps/mobile/App.tsx": "f316aed86ae2f03c5bee9dd38444d5561de42b20be3910e81518c7d2b1da6490",
+    "apps/mobile/src/shared/ui/AppSafeArea.tsx": "055b14c834c8da68df87e3a1fe20d647b7226c2b32a42771e851a68cda2785d1",
+    "apps/mobile/src/shared/messages/zh-CN.ts": "84bb5ca6f5410ae6e5c6b37ed9511b21a9d06e24f5d96bf0043df4547cb5ed31",
+    "apps/mobile/src/platform/media/video/MainVideoProvider.tsx": "96f263cb63fa24ff41dae7ef265a7d732b4a04ae81012ddada2126bdf93f185f",
+    "apps/mobile/src/platform/media/video/videoRuntimePolicy.ts": "3b861d644f6c8f78734d4d90ff8cefef6ecfa1f44ed8efc813b1a8edd5915533",
+    "apps/mobile/src/platform/media/materials/albumPicker.ts": "7966efb78644f83ccd48e782c716ce244e0c8274fc7a716d692090dc941feb5f",
+    "apps/mobile/config/materials-main-candidate.cjs": "74cfe103b7c0d0c91b9806608300d9f3757ab7b89faa0ca5b4602c5ca543a025",
+    "apps/mobile/config/alipay-main-candidate.cjs": "d1da811371a8f41b57ab286fc2a830e760a7f6afa3656eaa2d360fd7c1805c88",
+    "apps/mobile/config/alipay-android-candidate.cjs": "5ff0e518ab21e27ede7fce512299375524822e5d44e237b7fd5e936de4ba38de",
+    "apps/mobile/src/platform/payments/mainAlipayRuntime.ts": "e17396d97c71958b5572b91c66eee8de5dc2abbeb0b39f973685a99fc05acc64",
+    "apps/mobile/src/features/account/AccountRightsSection.tsx": "9d9087e4f6e41fc0d1b2ed384746ad818ee9d923672b7ba31489de9206c3a4ef",
+    "apps/mobile/src/features/account/useNativeSignInForm.ts": "23058dca29eda578335d3c7e428a2ab4fd685e6ad51f94496ae0341b4282cae9",
+    "docs/optimizations/2026-10-28/dual-mobile-build-v6-prep.md": "d9f55ff330b750410832e7ccce94562f9a23471e6aa0e095be2b999ff4e1546a",
+    "ops/creation-review19-release-20261030/observed-switch-live.json": "e0d76f053169e0d68942a8d7b42b6e929c6818dd8ff865a0949f78d66f77d874",
+    "docs/legal/2026-10-30/publication.json": "e0bf5c88be0d988974f0de480de16da5bd32b3d871b3c496f53b648ea5fce166"
+  },
+  "checks": [
+    {
+      "name": "mobile-guardrails",
+      "exitCode": 0,
+      "seconds": 2.48
+    },
+    {
+      "name": "staging-binding",
+      "exitCode": 0,
+      "seconds": 0.11
+    },
+    {
+      "name": "mobile-types",
+      "exitCode": 0,
+      "seconds": 6.02
+    },
+    {
+      "name": "mobile-ui-unit",
+      "exitCode": 0,
+      "seconds": 180.88,
+      "tests": 1411,
+      "passed": 1411,
+      "failed": 0,
+      "pending": 0
+    },
+    {
+      "name": "checkout-public",
+      "exitCode": 0,
+      "seconds": 0.48
+    }
+  ],
+  "publicObservations": {
+    "observedAtUtc": "2026-10-30T09:24:04.092126+00:00",
+    "readOnly": true,
+    "results": [
+      {
+        "name": "terms",
+        "url": "https://www.fcztcx.com/terms.html",
+        "method": "GET",
+        "status": 404,
+        "contentType": "text/html",
+        "contentLength": "162"
+      },
+      {
+        "name": "appPrivacy",
+        "url": "https://www.fcztcx.com/app-privacy.html",
+        "method": "GET",
+        "status": 404,
+        "contentType": "text/html",
+        "contentLength": "162"
+      },
+      {
+        "name": "websitePrivacy",
+        "url": "https://www.fcztcx.com/privacy.html",
+        "method": "GET",
+        "status": 200,
+        "contentType": "text/html",
+        "contentLength": "1495"
+      },
+      {
+        "name": "android18Artifact",
+        "url": "https://expo.dev/artifacts/eas/iplfyVdFh7953QIDIiF0wK9KBUAzzTODsU6VsxjDbF4.apk",
+        "method": "HEAD",
+        "status": 200,
+        "contentType": "application/octet-stream",
+        "contentLength": "78648278"
+      },
+      {
+        "name": "ios26BuildPage",
+        "url": "https://expo.dev/accounts/ido_pp/projects/ai-personalization-mobile/builds/f10aa10b-4691-43b0-914f-c9d5fe9208ea",
+        "method": "HEAD",
+        "status": 200,
+        "contentType": "text/html; charset=utf-8",
+        "contentLength": null
+      },
+      {
+        "name": "health",
+        "url": "https://staging.fcztcx.com/mobile-candidate/app-api/api/health",
+        "method": "GET",
+        "status": 200,
+        "contentType": "application/json; charset=utf-8",
+        "contentLength": "1028",
+        "body": {
+          "ok": true,
+          "runtimeMode": "staging",
+          "configured": {
+            "doubao": false,
+            "language": false,
+            "openai": false,
+            "image": false,
+            "postgres": true,
+            "identity": true
+          },
+          "aiRealUserTrafficAllowed": false,
+          "paymentConfigured": true,
+          "refundConfigured": true,
+          "checkout": {
+            "contract": "commerce-checkout-v2",
+            "direct": true,
+            "cart": true,
+            "submissionIntents": true
+          },
+          "releaseSha": "a203f32d46aaf85ff95cb9488507e09f2d0ac470",
+          "expectedSchemaVersion": "0138_designer_order_intents"
+        }
+      }
+    ]
+  },
+  "officialSources": [
+    "https://docs.expo.dev/build/internal-distribution/",
+    "https://developer.apple.com/help/app-store-connect/test-a-beta-version/invite-external-testers/",
+    "https://developer.apple.com/help/app-review/guideline-reference/5-1-1-account-deletion"
+  ],
+  "protectedExistingFiles": 31,
+  "mobileSourceChanged": false,
+  "uiChanged": false,
+  "buildStarted": false,
+  "actualSmsSent": false,
+  "paidAiCalled": false,
+  "paymentOrRefundExecuted": false,
+  "boundaries": [
+    "Source and DOM/native-boundary unit tests are not device evidence",
+    "No authenticated commerce/SMS/account/paid-AI writes performed",
+    "No cloud build inventory or App Store Connect account access; latest builds mean latest documented here",
+    "Existing unpublished WeChat changes were excluded from deployed-feature conclusions"
+  ]
+}
