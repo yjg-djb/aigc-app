@@ -150,7 +150,7 @@ function ProductDetailContent({
     {favorite.error ? <Pressable accessibilityRole="button" accessibilityLabel="重试收藏" onPress={favorite.toggle} disabled={favorite.busy} style={styles.favoriteFeedback}><Text accessibilityLiveRegion="polite" style={styles.noticeBody}>{favorite.error}</Text></Pressable> : null}
     <ProductDetailActions onStore={() => product.store ? setStoreVisible(true) : setNotice(copy.storeUnavailable)}
       onSupport={() => setNotice(copy.supportUnavailable)} onCart={() => openSpecifications(false)}
-      onCustomize={() => product.customizable ? onCustomize(product) : setNotice(copy.customizeUnavailable)} onBuy={() => openSpecifications(true)} />
+      customizeDisabled={product.customizable !== true} onCustomize={() => product.customizable ? onCustomize(product) : setNotice(copy.customizeUnavailable)} onBuy={() => openSpecifications(true)} />
     <ConsumerSheet title="选择规格" expanded visible={specificationsOpen} onClose={() => setSpecificationsOpen(false)}>
       <ProductVariantPicker product={product} presentation={variants} selected={selected} disabled={variantLocked}
         footer={<VariantPagination capped={detail.variants.capped} count={detail.variants.items.length} failure={variantPageFailure} loading={loadingMoreVariants} maxLoaded={maxLoadedVariants} nextCursor={detail.variants.nextCursor} total={detail.variants.total} onLoadMore={onLoadMoreVariants} onRestart={onRefresh} />} />

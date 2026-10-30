@@ -64,7 +64,7 @@ export function DesignerPurchaseScreen({ binding, confirmed, onBack, onCart, onA
       {product.product && !checkout ? <View style={styles.card}><Text accessibilityRole="header" style={styles.heading}>{detailCopy.information}</Text>
         <View style={styles.facts}>{[...(original.product?.category.trim() ? [{ label: detailCopy.category, value: original.product.category }] : []),
           { label: detailCopy.store, value: product.product.product.storeName },
-          { label: detailCopy.customization, value: detailCopy.customizable }].map(fact => <View key={fact.label} style={[styles.fact, largeText && styles.factLarge]}>
+          { label: detailCopy.customization, value: original.product ? original.product.customizable ? detailCopy.customizable : detailCopy.standardProduct : detailCopy.customizationPending }].map(fact => <View key={fact.label} style={[styles.fact, largeText && styles.factLarge]}>
             <Text style={styles.serviceValue}>{fact.value}</Text><Text style={styles.meta}>{fact.label}</Text></View>)}</View>
       </View> : null}
       {product.product && !checkout ? <View style={styles.strip}><ProductStoreStrip name={product.product.product.storeName} onOpen={() => setStoreVisible(true)} /></View> : null}
@@ -80,7 +80,7 @@ export function DesignerPurchaseScreen({ binding, confirmed, onBack, onCart, onA
       <ProductDetailActions onStore={() => product.product ? setStoreVisible(true) : setNotice(detailCopy.storeUnavailable)} onSupport={() => setNotice(detailCopy.supportUnavailable)}
         onCart={() => setSpecifications("add")} cartDisabled={!product.product}
         onCustomize={() => { if (original.product?.customizable && onCustomize) onCustomize(original.product); else setNotice(detailCopy.customizeUnavailable); }}
-        customizeDisabled={disabled || !original.product || !onCustomize} onBuy={() => setSpecifications("buy")} buyDisabled={disabled || !product.quote} />
+        customizeDisabled={disabled || original.product?.customizable !== true || !onCustomize} onBuy={() => setSpecifications("buy")} buyDisabled={disabled || !product.quote} />
     </> : null}
     <ConsumerSheet visible={specifications !== null} title={copy.variant} onClose={() => setSpecifications(null)}>
       <ScrollView contentContainerStyle={styles.specifications}>

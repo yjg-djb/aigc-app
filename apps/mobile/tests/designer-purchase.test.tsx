@@ -105,7 +105,7 @@ it("unlocks price refresh after a definitive price rejection but preserves the k
 });
 
 
-it("shows the created image but customizes the original catalog template", async () => {
+it("uses the original catalog capability while retaining a disabled customization slot for standard or unverified stock", async () => {
   respond();
   productUi.original = { id: id(7), storeId: id(8), name: "原款夹克", category: "服装", resourceType: "product",
     coverUrl: "https://catalog.example/original.png", gallery: [], basePrice: 12, currency: "CNY", description: "原款",
@@ -118,5 +118,18 @@ it("shows the created image but customizes the original catalog template", async
   fireEvent.click(view.getByRole("button", { name: "定制同款" }));
   expect(onCustomize).toHaveBeenCalledWith(productUi.original);
   expect(onCustomize.mock.calls[0]![0].coverUrl).toBe("https://catalog.example/original.png");
+  const original = productUi.original;
+  const props = { binding: "synthetic-account-binding", confirmed, preview, onBack: vi.fn(), onCustomize };
+  productUi.original = { ...original, customizable: false }; view.rerender(<DesignerPurchaseScreen {...props} />);
+  expect(view.getByText("标准商品")).toBeDefined();
+  expect(view.queryByText("支持个性定制")).toBeNull();
+  expect(view.getByRole("button", { name: "定制同款" }).hasAttribute("disabled")).toBe(true);
+  fireEvent.click(view.getByRole("button", { name: "定制同款" })); expect(onCustomize).toHaveBeenCalledOnce();
+  productUi.original = undefined; view.rerender(<DesignerPurchaseScreen {...props} />);
+  expect(view.getByText("待核实")).toBeDefined();
+  expect(view.getByRole("button", { name: "定制同款" }).hasAttribute("disabled")).toBe(true);
+  fireEvent.click(view.getByRole("button", { name: "定制同款" })); expect(onCustomize).toHaveBeenCalledOnce();
+  productUi.original = original; view.rerender(<DesignerPurchaseScreen {...props} />);
+  expect(view.getByRole("button", { name: "定制同款" }).hasAttribute("disabled")).toBe(false);
   expect(gate.requestWithMetadata.mock.calls.every(([path]) => /purchase-(product|quote)$/.test(path))).toBe(true);
 });

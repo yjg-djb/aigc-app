@@ -7,6 +7,7 @@ export const productDetailCopy = {
   customization: "定制",
   customizable: "支持个性定制",
   standardProduct: "标准商品",
+  customizationPending: "待核实",
   fulfillment: "物流与交付",
   deliveryPending: "交付周期待店铺补充",
   shippingPending: "配送方式与费用待店铺补充",

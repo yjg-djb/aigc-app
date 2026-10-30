@@ -132,7 +132,15 @@ it("does not classify an ordinary product or topic as a template or a store", ()
   expect(result.templates).toEqual([]); expect(result.brands).toEqual([]); expect(result.topics).toHaveLength(1); expect(result.products).toEqual([product]);
 });
 it("normalizes query text and combines category and capability filters without mutating data", () => {
-  const snapshot = JSON.stringify(data); expect(selectMarketPresentation(data, " 星环 ", "戒指", "customizable").products).toEqual([product]); expect(selectMarketPresentation(data, "不存在", null, "all").products).toEqual([]); expect(selectMarketPresentation(data, "雪山", "服装", "template").templates).toHaveLength(1); expect(JSON.stringify(data)).toBe(snapshot);
+  const snapshot = JSON.stringify(data); expect(selectMarketPresentation(data, " 星环 ", "戒指", "customizable").products).toEqual([product]); expect(selectMarketPresentation(data, "不存在", null, "all").products).toEqual([]); expect(selectMarketPresentation(data, "雪山", "服装", "template").templates).toHaveLength(0); expect(JSON.stringify(data)).toBe(snapshot);
+});
+
+it("keeps standard stock in the market while excluding it from both template projections", () => {
+  const template: PublicProductListItem = { ...product, id: "custom-template", resourceType: "template" };
+  const mixed = { ...data, products: [...data.products, template] };
+  expect(selectMarketPresentation(mixed, "", null, "all").products).toHaveLength(3);
+  expect(selectMarketPresentation(mixed, "", null, "all").templates).toEqual([template]);
+  expect(selectMarketPresentation(mixed, "", null, "template").products).toEqual([template]);
 });
 
 it("opens the standalone public search page from the market search entry", () => {
