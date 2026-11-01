@@ -157,7 +157,8 @@ suite.sequential("personal data erasure against the actual server metadata", () 
     const who = await owner(); await seed(who); const c = await claim(who);
     await db.query("alter table notifications add column personal_test_extra jsonb");
     try { await expect(installAccountPersonalDataErasure(db)).rejects.toMatchObject({ code: "ACCOUNT_ERASURE_PERSONAL_CATALOG_CHANGED" });
-      await expect(eraser().runBatch(c, signal())).rejects.toMatchObject({ code: "ACCOUNT_ERASURE_PERSONAL_CATALOG_CHANGED" });
+      // The runtime checks effective column capabilities before invoking privileged helpers.
+      await expect(eraser().runBatch(c, signal())).rejects.toMatchObject({ code: "ACCOUNT_ERASURE_PERSONAL_SCHEMA_CHANGED" });
     } finally { await db.query("alter table notifications drop column personal_test_extra"); }
     await db.query("alter table notifications disable trigger account_personal_write_guard");
     try { await expect(eraser().runBatch(c, signal())).rejects.toMatchObject({ code: "ACCOUNT_ERASURE_PERSONAL_SCHEMA_CHANGED" });

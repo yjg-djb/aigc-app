@@ -1,3 +1,4 @@
+import { accountPurchaseRetentionSql } from "./account-purchase-retention-sql.ts";
 import { createHash } from "node:crypto";
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import { AccountErasureError } from "../../context/account-erasure.ts";
@@ -93,6 +94,7 @@ create function account_erasure.purchase_preflight(owner uuid) returns void lang
     and not exists(select 1 from public.designer_order_deliveries d where d.order_id=i.order_id and d.user_id=owner))
  then raise exception 'ACCOUNT_ERASURE_PURCHASE_TRADE_BINDING_UNPROVEN'; end if;
 end $$;
+${accountPurchaseRetentionSql(role)}
 create table account_erasure.purchase_batches(
  request_id uuid primary key references account_erasure.jobs(request_id),owner_id uuid not null references public.profiles(id),
  planned_versions bigint not null check(planned_versions>=0),retained_versions bigint not null check(retained_versions>=0),
@@ -160,6 +162,7 @@ create function account_erasure.purchase_delete_allowed(owner uuid,version uuid)
     and o.source_sha256=v.source_sha256 and o.copy_json::jsonb=account_erasure.purchase_copy(v) and o.absent_at is not null
     and not account_erasure.purchase_trade_bound(v.id)
     and not exists(select 1 from designer_cart.items i where i.design_version_id=v.id))
+ or account_erasure.purchase_retention_delete_allowed(owner,version)
 $$;
 create function account_erasure.purchase_guard_write() returns trigger language plpgsql security definer set search_path=pg_catalog,public as $$
 declare state text;owner uuid;begin
@@ -205,7 +208,7 @@ ${guards.map(t => `do $guard$ declare body text;definition text;injected text;be
  injected:='begin'||chr(10)||${t.function === "guard_bound_designer_order_item"
    ? `' if TG_OP=''INSERT'' or (TG_OP=''UPDATE'' and (NEW.order_id,NEW.customization) is distinct from (OLD.order_id,OLD.customization)) then perform public.account_erasure_purchase_item_check(NEW.order_id,NEW.customization); end if;'`
    : t.function === "guard_designer_order_intent"
-     ? `' if TG_OP=''DELETE'' and current_user=''${role}'' then if account_erasure.purchase_context(OLD.user_id) and OLD.order_id is null and OLD.state<>''resolved'' and OLD.expires_at<=clock_timestamp() and account_erasure.purchase_intent_unbound(OLD.user_id,OLD.idempotency_key) then return OLD; end if; end if;'`
+     ? `' if TG_OP=''DELETE'' and current_user=''${role}'' then if account_erasure.purchase_context(OLD.user_id) and OLD.order_id is null and OLD.state<>''resolved'' and OLD.expires_at<=clock_timestamp() and account_erasure.purchase_intent_unbound(OLD.user_id,OLD.idempotency_key) or account_erasure.purchase_retention_intent_allowed(OLD.user_id,OLD.order_id,OLD.idempotency_key) then return OLD; end if; end if;'`
      : `' if TG_OP=''DELETE'' and current_user=''${role}'' then if account_erasure.purchase_delete_allowed(OLD.user_id,OLD.${t.function === "guard_designer_purchase_version" ? "id" : "design_version_id"}) then return OLD; end if; end if;'`};
  execute regexp_replace(definition,'\\mbegin\\M',injected,'i');
 end $guard$;`).join("\n")}
@@ -226,6 +229,7 @@ do $$declare f record;begin for f in select p.oid::regprocedure signature from p
  execute format('revoke all on function %s from public',f.signature);
  execute format('grant execute on function %s to ${role}',f.signature);
 end loop;end $$;
+grant execute on function account_erasure.purchase_retention_request(uuid),account_erasure.purchase_retention_reviewed(uuid),account_erasure.purchase_retention_ready(uuid) to public;
 create table account_erasure.purchase_schema(version integer primary key check(version=1),checksum text not null,authority text not null);
 revoke all on account_erasure.purchase_schema from public;
 grant select on account_erasure.purchase_schema to ${role};
@@ -240,16 +244,16 @@ export async function purchaseAuthority(tx: QueryExecutor): Promise<string> {
       'public.account_erasure_purchase_item_check(uuid,jsonb)'::regprocedure])),
    'triggers',(select jsonb_agg(jsonb_build_array(t.tgrelid::regclass::text,t.tgname,t.tgenabled,pg_get_triggerdef(t.oid,true)) order by t.tgrelid::regclass::text,t.tgname)
       from pg_trigger t where not t.tgisinternal and (t.tgname in ('account_purchase_write_guard','account_purchase_object_guard','account_purchase_batch_guard')
-       or t.tgrelid in ('account_erasure.purchase_objects'::regclass,'account_erasure.purchase_batches'::regclass))),
+       or t.tgrelid in ('account_erasure.purchase_objects'::regclass,'account_erasure.purchase_batches'::regclass,'account_erasure.purchase_retained_orders'::regclass,'account_erasure.purchase_retained_versions'::regclass))),
    'policies',(select jsonb_agg(jsonb_build_array(p.polrelid::regclass::text,p.polname,p.polcmd,p.polroles,p.polpermissive,pg_get_expr(p.polqual,p.polrelid),pg_get_expr(p.polwithcheck,p.polrelid))
       order by p.polrelid::regclass::text,p.polname) from pg_policy p where p.polname in ('account_purchase_access','account_purchase_bound')),
    'columns',(select jsonb_agg(jsonb_build_array(c.relname,a.attname,format_type(a.atttypid,a.atttypmod),a.attnotnull,a.attacl) order by c.relname,a.attnum)
       from pg_attribute a join pg_class c on c.oid=a.attrelid where a.attnum>0 and not a.attisdropped and c.oid in
-      ('account_erasure.purchase_objects'::regclass,'account_erasure.purchase_batches'::regclass)),
+      ('account_erasure.purchase_objects'::regclass,'account_erasure.purchase_batches'::regclass,'account_erasure.purchase_retained_orders'::regclass,'account_erasure.purchase_retained_versions'::regclass)),
    'constraints',(select jsonb_agg(jsonb_build_array(k.conrelid::regclass::text,k.conname,pg_get_constraintdef(k.oid,true)) order by k.conrelid::regclass::text,k.conname)
-      from pg_constraint k where k.conrelid in ('account_erasure.purchase_objects'::regclass,'account_erasure.purchase_batches'::regclass,'account_erasure.jobs'::regclass)),
+      from pg_constraint k where k.conrelid in ('account_erasure.purchase_objects'::regclass,'account_erasure.purchase_batches'::regclass,'account_erasure.purchase_retained_orders'::regclass,'account_erasure.purchase_retained_versions'::regclass,'account_erasure.jobs'::regclass)),
    'access',(select jsonb_agg(jsonb_build_array(c.oid::regclass::text,c.relacl,c.relrowsecurity,c.relforcerowsecurity) order by c.oid::regclass::text)
-      from pg_class c where c.oid in ('account_erasure.purchase_objects'::regclass,'account_erasure.purchase_batches'::regclass,'account_erasure.purchase_schema'::regclass)),
+      from pg_class c where c.oid in ('account_erasure.purchase_objects'::regclass,'account_erasure.purchase_batches'::regclass,'account_erasure.purchase_schema'::regclass,'account_erasure.purchase_retained_orders'::regclass,'account_erasure.purchase_retained_versions'::regclass)),
    'role',(select jsonb_build_array(rolsuper,rolcanlogin,rolbypassrls,rolinherit,rolcreatedb,rolcreaterole,rolreplication) from pg_roles where rolname=$1),
    'role_parents',(select jsonb_agg(r.rolname order by r.rolname) from pg_auth_members m join pg_roles r on r.oid=m.roleid where m.member=(select oid from pg_roles where rolname=$1))
   )::text,'UTF8')),'hex') sha`, [role])).rows[0];

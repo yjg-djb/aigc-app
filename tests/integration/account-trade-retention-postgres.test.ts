@@ -1,0 +1,184 @@
+import { createPostgresAccountTradeRetentionRepository } from "../../server/storage/postgres/account-trade-retention-repository.ts";
+import { createAccountTradeRetentionService } from "../../server/orchestration/account-trade-retention-service.ts";
+import { createDesignerPurchaseQuoteRepository } from "../../server/storage/postgres/designer-purchase-quote.ts";
+import { createDesignerOrderDeliveriesRepository } from "../../server/storage/postgres/designer-order-deliveries-repository.ts";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import type { Database } from "../../server/core/database.ts";
+import type { AccountErasureClaim } from "../../server/context/account-erasure.ts";
+import { createPostgresDatabase } from "../../server/storage/postgres/database.ts";
+import { applyPostgresMigrations } from "../../server/storage/postgres/migrations.ts";
+import { designerOrderIntentsMigrations } from "../../server/candidates/designer-order-intents-migrations.ts";
+import { installDesignerGenerationSchema } from "../../server/storage/postgres/designer-generation-schema.ts";
+import { installDesignerCart } from "../../server/storage/postgres/designer-cart-schema.ts";
+import { installDesignerWorkspaceSchema } from "../../server/storage/postgres/designer-workspace-schema.ts";
+import { installDesignerOrderInvalidationSchema } from "../../server/storage/postgres/designer-order-invalidation-schema.ts";
+import { installContentRecommendationSchema } from "../../server/storage/postgres/content-recommendation-schema.ts";
+import { installViewingHistorySchema } from "../../server/storage/postgres/viewing-history-schema.ts";
+import { installSavedWorkRetentionSchema } from "../../server/storage/postgres/saved-work-retention-schema.ts";
+import { installSavedWorkPurchaseSchema } from "../../server/storage/postgres/saved-work-purchase-schema.ts";
+import { installCreativeMaterialSchema } from "../../server/storage/postgres/creative-material-migration.ts";
+import { installMaterialProvenanceSchema } from "../../server/storage/postgres/creative-material-provenance.ts";
+import { accountErasureSql, createPostgresAccountErasureRepository } from "../../server/storage/postgres/account-erasure-repository.ts";
+import { installAccountPersonalDataErasure } from "../../server/storage/postgres/account-personal-data-erasure.ts";
+import { installAccountArtifactErasureSchema } from "../../server/storage/postgres/account-artifact-erasure-schema.ts";
+import { installAccountPurchaseErasure } from "../../server/storage/postgres/account-purchase-erasure-schema.ts";
+import { createPostgresAccountPurchaseErasureRepository } from "../../server/storage/postgres/account-purchase-erasure-repository.ts";
+import { createAccountPurchaseErasureService } from "../../server/orchestration/account-purchase-erasure-service.ts";
+import { createPostgresAccountArtifactRepository } from "../../server/storage/postgres/account-artifact-erasure-repository.ts";
+import { createAccountArtifactErasureService } from "../../server/orchestration/account-artifact-erasure-service.ts";
+import { createPostgresAccountRepository } from "../../server/storage/postgres/account-repository.ts";
+import { createDesignerSessionService } from "../../server/candidates/designer-session-service.ts";
+import { createDesignerPurchaseVersionRepository } from "../../server/storage/postgres/designer-purchase-version-repository.ts";
+import { createDesignerDeliveryJobsRepository } from "../../server/storage/postgres/designer-delivery-jobs-repository.ts";
+import { captureDesignerDeliveryCopy } from "../../server/context/designer-delivery-copy.ts";
+import { agentAppFixture } from "../fixtures/agent-app-runtime.ts";
+import { designerGuide } from "../fixtures/designer-guide.ts";
+
+const url = process.env.TRADE_RETENTION_TEST_DATABASE_URL;
+if (url) { const u = new URL(url); if (!["localhost", "127.0.0.1"].includes(u.hostname) || !/^\/erasure_test_[a-z0-9_]+$/u.test(u.pathname)) throw Error("ISOLATED_LOCAL_PURCHASE_DATABASE_REQUIRED"); }
+const suite = url ? describe : describe.skip, signal = () => new AbortController().signal;
+suite.sequential("unused design sources versus actual order references", () => {
+  let db: Database, worker: Database;
+  const issuer = "https://identity.example.test/realms/ido-consumer";
+  const fixtures: Awaited<ReturnType<typeof agentAppFixture>>[] = [];
+  const root = () => createPostgresAccountErasureRepository(db, { async verify() { /* Only this domain fixture; never production coverage. */ } });
+  async function owner() {
+    const id = randomUUID(); await createPostgresAccountRepository(db).ensureIdentity({ accountId: id, subject: id, issuer, email: null,
+      displayName: "Synthetic owner", avatarUrl: null, role: "consumer", assuranceLevel: "aal1", authenticationMethods: [] }); return id;
+  }
+  beforeAll(async () => {
+    db = createPostgresDatabase({ connectionString: url!, maxConnections: 8 });
+    await db.query(await readFile("ido-ai-engine/backend/migrations/0002_creative_profiles.sql", "utf8"));
+    await db.query(await readFile("ido-ai-engine/backend/migrations/0003_durable_creative_tasks.sql", "utf8"));
+    await applyPostgresMigrations(db, designerOrderIntentsMigrations);
+    await installDesignerGenerationSchema(db); await installDesignerWorkspaceSchema(db); await installDesignerCart(db);
+    await installDesignerOrderInvalidationSchema(db); await installContentRecommendationSchema(db); await installViewingHistorySchema(db);
+    await installSavedWorkRetentionSchema(db); await installSavedWorkPurchaseSchema(db); await installCreativeMaterialSchema(db); await installMaterialProvenanceSchema(db);
+    await db.query(accountErasureSql);
+    await db.query("do $$begin if not exists(select 1 from pg_roles where rolname='ido_account_erasure_worker') then create role ido_account_erasure_worker nologin;end if;end $$");
+    await installAccountArtifactErasureSchema(db); await installAccountPersonalDataErasure(db); await installAccountPurchaseErasure(db);
+    const login = "purchase_worker_" + randomUUID().replaceAll("-", "");
+    await db.query(`create role ${login} login noinherit password 'synthetic-purchase-worker-only';grant ido_account_purchase_erasure_worker to ${login}`);
+    const connection = new URL(url!); connection.username = login; connection.password = "synthetic-purchase-worker-only";
+    worker = createPostgresDatabase({ connectionString: connection.href, maxConnections: 3 });
+  });
+  afterAll(async () => { for (const fixture of fixtures) await fixture.close(); await worker?.close(); await db?.close(); });
+  async function version(existing?: Awaited<ReturnType<typeof agentAppFixture>>, staged = false) {
+    const h = existing ?? await agentAppFixture(db, 300, "hold_for_review_v1", issuer); if (!existing) fixtures.push(h);
+    const merchant = await owner(), store = randomUUID(), product = randomUUID(), category = randomUUID();
+    await db.query("insert into stores(id,owner_id,name,slug,store_type,status,qualification_expires_at) values($1::uuid,$2,'Synthetic store',$1::text,'merchant','active',now()+interval '1 day')", [store, merchant]);
+    await db.query("insert into product_categories(id,name,slug) values($1::uuid,'服装',$1::text)", [category]);
+    await db.query("insert into products(id,store_id,category_id,name,category,base_price,status) values($1,$2,$3,'Synthetic product','服装',10,'active')", [product, store, category]);
+    const service = createDesignerSessionService(db, h.policies.creative, { engine: { guideConfigured: true, guideProvider: "synthetic", guideModel: "synthetic", guide: async () => designerGuide() },
+      allowance: { id: randomUUID(), maximumCalls: 10, dailyUserLimit: 10, expiresAt: new Date(Date.now() + 3600000).toISOString() }, generationEnabled: true });
+    const session = (await service.create(h.userId, { idempotencyKey: randomUUID(), template: { id: product, productId: product, title: "Synthetic template", productType: "服装" }, attributes: {} })).item;
+    await service.turn(h.userId, session.id, { idempotencyKey: randomUUID(), expectedVersion: 1, message: "蓝色夹克，保留口袋", attributes: {} }); await service.runOnce();
+    const generation = await service.generate(h.userId, session.id, { idempotencyKey: randomUUID(), expectedVersion: 2, expectedPriceVersion: h.policies.creative.priceVersion });
+    await h.runtime().scheduler.runOnce(); const work = await h.runtime().service.get(h.userId, generation.item.id);
+    expect(work.state).toBe("completed"); const confirmed = await h.runtime().service.confirm(h.userId, work.id, { ...work.design!, idempotencyKey: randomUUID() });
+    const record = await createDesignerPurchaseVersionRepository(db).capture(h.userId, { confirmationId: confirmed.confirmationId, generationId: work.id,
+      taskId: work.design!.taskId, taskVersion: work.design!.taskVersion, identitySha256: work.design!.identitySha256 });
+    const source = await createDesignerPurchaseVersionRepository(db).resolve(h.userId, record.designVersionId), asset = source.source.asset;
+    const copy = captureDesignerDeliveryCopy({ userId: h.userId, designVersionId: record.designVersionId, sourceSha256: record.sourceSha256,
+      storageIdentity: asset.storageIdentity!, sha256: asset.sha256, byteLength: asset.byteLength, contentType: asset.contentType });
+    if (staged) {
+      const jobs = createDesignerDeliveryJobsRepository(db), attempt = await jobs.begin(h.userId, record.designVersionId);
+      const bytes = await h.object.storage.read(asset.objectKey, { maxBytes: asset.byteLength, storageIdentity: asset.storageIdentity, signal: signal() });
+      await h.object.storage.writeDesignerDeliveryCopy(copy, bytes, { signal: signal() }); await jobs.complete(attempt, copy);
+    }
+    return { h, record, copy, asset, product, store };
+  }
+  async function claim(who: string) {
+    const request = await createPostgresAccountRepository(db).requestDeletion(who, randomUUID(), "synthetic-unused-design");
+    await db.query("update account_deletion_requests set requested_at=now()-interval '8 days',scheduled_for=now()-interval '1 second' where id=$1", [request.id]);
+    const c = await root().claim(); expect(c?.userId).toBe(who); return c!;
+  }
+  const eraser = (h: Awaited<ReturnType<typeof agentAppFixture>>) => createAccountPurchaseErasureService(createPostgresAccountPurchaseErasureRepository(worker), new Map([[h.object.storage.storageIdentity!, h.object.storage]]));
+  async function park(c: AccountErasureClaim) { await root().fail(c, "ACCOUNT_ERASURE_SCOPE_UNREVIEWED"); }
+  async function orderReference(v: Awaited<ReturnType<typeof version>>, buyer = v.h.userId) {
+    const order = randomUUID(), fulfillment = randomUUID(), item = randomUUID();
+    await db.run(async tx => {
+      await tx.query(`insert into orders(id,order_no,user_id,status,payment_status,subtotal,total,idempotency_key,checkout_request_fingerprint)
+        values($1::uuid,$1::text,$2,'cancelled','unpaid',10,10,$3,repeat('a',64))`, [order, buyer, randomUUID()]);
+      await tx.query("insert into order_fulfillments(id,order_id,store_id,store_name,status,subtotal) values($1,$2,$3,'Synthetic store','cancelled',10)", [fulfillment, order, v.store]);
+      await tx.query(`insert into order_items(id,order_id,fulfillment_id,product_id,store_id,product_name,unit_price,quantity,line_total,price_version,customization)
+        values($1,$2,$3,$4,$5,'Synthetic product',10,1,10,$6,jsonb_build_object('designer_purchase',jsonb_build_object('designVersionId',$7::text,'quoteVersion',repeat('a',64))))`,
+        [item, order, fulfillment, v.product, v.store, randomUUID(), v.record.designVersionId]);
+    }); return { order, item };
+  }
+  async function simpleOrder(buyer:string) {
+    const merchant=await owner(),store=randomUUID(),product=randomUUID(),order=randomUUID(),fulfillment=randomUUID(),item=randomUUID();
+    await db.query("insert into stores(id,owner_id,name,slug,store_type,status,qualification_expires_at) values($1::uuid,$2,'Synthetic store',$1::text,'merchant','active',now()+interval '1 day')",[store,merchant]);
+    await db.query("insert into products(id,store_id,name,category,base_price,status) values($1,$2,'Synthetic product','clothing',10,'active')",[product,store]);
+    await db.query(`insert into orders(id,order_no,user_id,status,payment_status,subtotal,total,idempotency_key,checkout_request_fingerprint,address_snapshot,note,cancelled_at)
+      values($1::uuid,$1::text,$2,'cancelled','unpaid',10,10,$3,repeat('a',64),$4::jsonb,'Synthetic note',now()-interval '1 day')`,
+      [order,buyer,randomUUID(),JSON.stringify({name:'Synthetic recipient',phone:'19900000001',address:'Synthetic address'})]);
+    await db.query("insert into order_fulfillments(id,order_id,store_id,store_name,status,subtotal) values($1,$2,$3,'Synthetic store','cancelled',10)",[fulfillment,order,store]);
+    await db.query(`insert into order_items(id,order_id,fulfillment_id,product_id,store_id,product_name,unit_price,quantity,line_total,price_version)
+      values($1,$2,$3,$4,$5,'Synthetic product',10,1,10,$6)`,[item,order,fulfillment,product,store,randomUUID()]);
+    return {order,item};
+  }
+  it('restricts settled-order contact fields, preserves amounts and other owners, and resumes',async()=>{
+    const who=await owner(),other=await owner(),a=await simpleOrder(who),b=await simpleOrder(other);
+    const before=(await db.query("select * from orders where id=$1",[b.order])).rows[0];
+    const c=await claim(who),service=createAccountTradeRetentionService(createPostgresAccountTradeRetentionRepository(worker),new Map());
+    const first=await service.runBatch(c,signal());expect(first).toMatchObject({complete:true,planReady:true,retainedOrders:1,retainedVersions:0});
+    const saved=(await db.query<{address_snapshot:unknown;note:string|null;total:string;status:string}>("select address_snapshot,note,total,status from orders where id=$1",[a.order])).rows[0]!;
+    expect(saved.note).toBe('');expect(saved.address_snapshot).toHaveProperty('erasureRetention');expect(Number(saved.total)).toBe(10);expect(saved.status).toBe('cancelled');
+    const retained=(await db.query<{privacy_payload:unknown;years:boolean}>("select privacy_payload,retain_until=terminal_at+interval '3 years' years from account_erasure.purchase_retained_orders where request_id=$1",[c.requestId])).rows[0]!;
+    expect(retained.privacy_payload).toMatchObject({addressSnapshot:{name:'Synthetic recipient'},note:'Synthetic note'});expect(retained.years).toBe(true);
+    expect((await db.query("select * from orders where id=$1",[b.order])).rows[0]).toEqual(before);
+    expect(await service.runBatch(c,signal())).toEqual(first);await park(c);
+  });
+  it('rejects unreviewed order metadata before copying or changing customer fields',async()=>{
+    const who=await owner(),a=await simpleOrder(who);await db.query("update orders set metadata=jsonb_build_object('privatePhoto','unknown-source') where id=$1",[a.order]);
+    const c=await claim(who),service=createAccountTradeRetentionService(createPostgresAccountTradeRetentionRepository(worker),new Map());
+    await expect(service.runBatch(c,signal())).rejects.toMatchObject({code:'ACCOUNT_ERASURE_TRADE_ORDER_METADATA_REVIEW_REQUIRED'});
+    expect((await db.query("select 1 from account_erasure.purchase_retained_orders where request_id=$1",[c.requestId])).rowCount).toBe(0);
+    expect((await db.query<{note:string}>("select note from orders where id=$1",[a.order])).rows[0]?.note).toBe('Synthetic note');await park(c);
+  });
+  it('refuses a legacy JSON design reference without a formal final-delivery receipt',async()=>{
+    const v=await version(undefined,true),a=await orderReference(v);await db.query("update orders set cancelled_at=now()-interval '1 day' where id=$1",[a.order]);
+    const c=await claim(v.h.userId),service=createAccountTradeRetentionService(createPostgresAccountTradeRetentionRepository(worker),new Map([[v.h.object.storage.storageIdentity!,v.h.object.storage]]));
+    await expect(service.runBatch(c,signal())).rejects.toMatchObject({code:'ACCOUNT_ERASURE_TRADE_CUSTOMIZATION_SOURCE_REVIEW_REQUIRED'});
+    expect((await db.query("select 1 from designer_purchase_versions where id=$1",[v.record.designVersionId])).rowCount).toBe(1);await park(c);
+  });
+  it('does not grant the source-erasure worker direct access to retained customer payloads',async()=>{
+    await expect(worker.run(async tx=>{await tx.query('set local role ido_account_purchase_erasure_worker');await tx.query('select privacy_payload from account_erasure.purchase_retained_orders');})).rejects.toMatchObject({code:'42501'});
+  });
+  async function formalOrder() {
+    const v=await version(undefined,true),who=v.h.userId;
+    await db.query("update products set customization_schema=jsonb_build_object('commerce_rules',jsonb_build_object('version',1,'mode','fixed','fee_minor',0,'scope','Synthetic customization')) where id=$1",[v.product]);
+    const variantId=randomUUID();await db.query("insert into product_variants(id,product_id,name,sku,price,stock) values($1::uuid,$2,'Synthetic SKU',$1::text,10,5)",[variantId,v.product]);
+    const line={designVersionId:v.record.designVersionId,variantId,quantity:1};
+    const q=await createDesignerPurchaseQuoteRepository(db).quote(who,line),order=randomUUID(),fulfillment=randomUUID(),item=randomUUID(),money=(n:number)=>(n/100).toFixed(2);
+    await db.query(`insert into orders(id,order_no,user_id,subtotal,shipping_fee,total,idempotency_key,checkout_request_fingerprint)
+      values($1::uuid,$1::text,$2,$3,$4,$5,$6,repeat('b',64))`,[order,who,money(q.subtotalMinor),money(q.shippingFeeMinor),money(q.totalMinor),randomUUID()]);
+    await db.query("insert into order_fulfillments(id,order_id,store_id,store_name,subtotal) values($1,$2,$3,'Synthetic store',$4)",[fulfillment,order,v.store,money(q.subtotalMinor)]);
+    await db.query(`insert into order_items(id,order_id,fulfillment_id,product_id,store_id,product_name,unit_price,quantity,line_total,price_version,customization,variant_id)
+      values($1,$2,$3,$4,$5,'Synthetic product',$6,1,$6,$7,$8::jsonb,$9)`,[item,order,fulfillment,v.product,v.store,money(q.unitPriceMinor),q.catalogPriceVersion,JSON.stringify({designer_purchase:{designVersionId:line.designVersionId,quoteVersion:q.quoteVersion}}),variantId]);
+    await createDesignerOrderDeliveriesRepository(db,v.h.object.storage).bind(who,order,[{...line,orderItemId:item,expectedQuoteVersion:q.quoteVersion}],signal());
+    await db.query("update orders set status='completed',payment_status='paid',completed_at=now()-interval '1 day' where id=$1",[order]);
+    await db.query("update order_fulfillments set status='completed' where id=$1",[fulfillment]);
+    return {...v,order,item};
+  }
+  it('keeps a verified formal final delivery while detaching the buyer private purchase source',async()=>{
+    const v=await formalOrder(),snapshots=(await db.query('select * from designer_order_deliveries where order_id=$1',[v.order])).rows;
+    const c=await claim(v.h.userId),service=createAccountTradeRetentionService(createPostgresAccountTradeRetentionRepository(worker),new Map([[v.h.object.storage.storageIdentity!,v.h.object.storage]]));
+    expect(await service.runBatch(c,signal())).toMatchObject({complete:true,retainedOrders:1,retainedVersions:1,remainingSources:0});
+    expect((await db.query('select 1 from designer_purchase_versions where id=$1',[v.record.designVersionId])).rowCount).toBe(0);
+    expect((await db.query('select 1 from designer_delivery_jobs where design_version_id=$1',[v.record.designVersionId])).rowCount).toBe(0);
+    expect((await db.query('select * from designer_order_deliveries where order_id=$1',[v.order])).rows).toEqual(snapshots);
+    expect((await v.h.object.storage.read(v.copy.objectKey,{signal:signal(),maxBytes:v.copy.byteLength,storageIdentity:v.copy.storageIdentity})).byteLength).toBe(v.copy.byteLength);
+    await expect(db.query("update designer_order_deliveries set snapshot_json='{}' where order_id=$1",[v.order])).rejects.toMatchObject({code:'23514'});await park(c);
+  });
+  it('refuses an unavailable final copy before detaching any private source',async()=>{
+    const v=await formalOrder(),c=await claim(v.h.userId),reader={storageIdentity:v.h.object.storage.storageIdentity,async read(){throw Error('synthetic unavailable');}};
+    const service=createAccountTradeRetentionService(createPostgresAccountTradeRetentionRepository(worker),new Map([[reader.storageIdentity!,reader]]));
+    await expect(service.runBatch(c,signal())).rejects.toMatchObject({code:'ACCOUNT_ERASURE_TRADE_COPY_UNCONFIRMED'});
+    expect((await db.query('select 1 from designer_purchase_versions where id=$1',[v.record.designVersionId])).rowCount).toBe(1);
+    expect((await db.query('select restricted_at from account_erasure.purchase_retained_orders where request_id=$1',[c.requestId])).rows[0]?.restricted_at).toBeNull();await park(c);
+  });
+});
