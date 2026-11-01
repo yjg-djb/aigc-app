@@ -95,7 +95,7 @@ describe("erasure workflow failure boundaries", () => {
     const f=setup("database"),order:string[]=[];
     f.repository.advance.mockImplementation(async()=>{order.push("committed");});f.journal.complete.mockImplementation(async()=>{order.push("sealed");});
     await f.worker.runOnce(signal());expect(order).toEqual(["committed","sealed"]);
-    expect(f.journal.accept).toHaveBeenCalledWith({requestId:f.claim.requestId,userId:f.claim.userId});
+    expect(f.journal.accept).toHaveBeenCalledWith({requestId:f.claim.requestId,userId:f.claim.userId,identity:f.claim.identity});
   });
   it("never calls a completed account failed if the independent seal needs reconciliation", async () => {
     const f=setup("database");f.journal.complete.mockRejectedValue(new Error("synthetic disk full"));

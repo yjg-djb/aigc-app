@@ -10,7 +10,7 @@ export function createAccountErasureWorker(dependencies: {
   readonly identity: AccountIdentityEraser;
   /** Independent of the business database and its restores. No default/no-op in production. */
   readonly journal: {
-    accept(work: { readonly requestId: string; readonly userId: string }): Promise<void>;
+    accept(work: { readonly requestId: string; readonly userId: string; readonly identity:AccountErasureClaim["identity"] }): Promise<void>;
     complete(work: { readonly requestId: string; readonly userId: string }): Promise<void>;
   };
 }) {
@@ -26,7 +26,7 @@ export function createAccountErasureWorker(dependencies: {
         await dependencies.repository.assertClaim(claim);
         // Persist the accepted request before any irreversible external or database erasure.
         const journalWork = { requestId: claim.requestId, userId: claim.userId };
-        await dependencies.journal.accept(journalWork);
+        await dependencies.journal.accept({...journalWork,identity:claim.identity});
         await dependencies.data.preflight(claim, signal);
         await dependencies.repository.assertClaim(claim);
         signal.throwIfAborted();

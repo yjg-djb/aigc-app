@@ -2,12 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, writeFile, readFile, readdir, chmod, stat, link, symlink, rm } from 'node:fs/promises';
 import { join } from 'node:path';
-import { createHmac } from 'node:crypto';
+import { createHmac,createCipheriv,randomBytes } from 'node:crypto';
 import { createFileAccountErasureJournal } from '../../server/storage/account-erasure-journal.ts';
 
 const sourceId='synthetic-journal-source-20261102', key=Buffer.alloc(32,37);
 const id='10000000-0000-4000-8000-000000000001', userId='20000000-0000-4000-8000-000000000001';
-const work={requestId:id,userId}, now=()=>new Date().toISOString();
+const identity={issuer:"https://identity.example.test/realms/ido-consumer",subject:"synthetic-keycloak-subject-DO-NOT-PRINT"};
+const work={requestId:id,userId,identity}, now=()=>new Date().toISOString();
 const code=expected=>error=>error?.code===`ACCOUNT_ERASURE_JOURNAL_${expected}`;
 async function fixture(t,opts={}) {
   const root=await mkdtemp('/tmp/ido-erasure-journal-'); await chmod(root,0o700);
@@ -17,7 +18,12 @@ async function fixture(t,opts={}) {
   return {root,directory,options,journal:await createFileAccountErasureJournal(options)};
 }
 const sealed=record=>{const text=JSON.stringify(record);return JSON.stringify({record:text,mac:createHmac('sha256',key).update(text).digest('hex')})+'\n';};
-const acceptance=(requestId=id,acceptedAt=now())=>({format:'ido-erasure-journal-accepted-v1',sourceId,requestId,userId,acceptedAt});
+const encryptedIdentity=(requestId,owner=userId)=>{
+ const k=createHmac('sha256',key).update('ido-erasure-identity-encryption-v2').digest(),nonce=randomBytes(12),cipher=createCipheriv('aes-256-gcm',k,nonce);
+ cipher.setAAD(Buffer.from(JSON.stringify([sourceId,requestId,owner])));
+ const body=Buffer.concat([cipher.update(JSON.stringify(identity),'utf8'),cipher.final()]);return Buffer.concat([nonce,cipher.getAuthTag(),body]).toString('base64');
+};
+const acceptance=(requestId=id,acceptedAt=now())=>({format:'ido-erasure-journal-accepted-v2',sourceId,requestId,userId,acceptedAt,identitySealed:encryptedIdentity(requestId)});
 const acceptedDigest=bytes=>createHmac('sha256',key).update('accepted-record:').update(bytes).digest('hex');
 async function pair(directory,{requestId=id,acceptedAt,completedAt}) {
  const bytes=sealed(acceptance(requestId,acceptedAt));
@@ -41,7 +47,7 @@ test('durable acceptance and completion are idempotent and contain no supplied p
  assert.equal(await readFile(join(directory,id+'.completed.json'),'utf8'),b);
  assert.deepEqual(await journal.restoreWork(now()),[{...work,state:'completed'}]);
  assert.equal((await stat(join(directory,id+'.accepted.json'))).mode&0o777,0o600);
- assert.ok(!a.includes('DO_NOT_SERIALIZE')&&!a.includes('PRIVATE_TOKEN'));
+ assert.ok(!a.includes('DO_NOT_SERIALIZE')&&!a.includes('PRIVATE_TOKEN')&&!a.includes(identity.subject)&&!a.includes(identity.issuer));
  journal.close();await assert.rejects(journal.restoreWork(now()),code('CLOSED'));
 });
 test('wrong keys and tampered bytes cannot be used as deletion receipts',async t=>{
@@ -83,7 +89,7 @@ test('only completed records expire; unfinished acceptance survives indefinitely
  const {directory,journal}=await fixture(t),days=n=>new Date(Date.now()-n*86400000).toISOString();
  await pair(directory,{acceptedAt:days(4),completedAt:days(3)});
  const second='10000000-0000-4000-8000-000000000002';await writeFile(join(directory,second+'.accepted.json'),sealed(acceptance(second,days(10))),{mode:0o600});
- assert.equal(await journal.prune(),1);assert.deepEqual(await journal.restoreWork(now()),[{requestId:second,userId,state:'accepted'}]);
+ assert.equal(await journal.prune(),1);assert.deepEqual(await journal.restoreWork(now()),[{requestId:second,userId,identity,state:'accepted'}]);
  await assert.rejects(journal.restoreWork(days(2)),code('BACKUP_OUTSIDE_PERMITTED_WINDOW'));
 });
 test('invalid completion ordering and orphan completion cannot be pruned or restored',async t=>{
@@ -102,4 +108,14 @@ test('crash temporary files are cleaned only when their writer is absent',async 
  await writeFile(temp,'partial JSON',{mode:0o600});await lock(directory);assert.equal(await journal.prune(),0);assert.equal(await readFile(temp,'utf8'),'partial JSON');
  await rm(join(directory,'.'+id+'.lock'));await lock(directory,2147483647);assert.equal(await journal.prune(),0);
  assert.deepEqual(await readdir(directory),[]);
+});
+
+test('exact encrypted identity cannot be reassigned, moved to a different request, or read as legacy acceptance',async t=>{
+ const {directory,journal}=await fixture(t);await journal.accept(work);
+ await assert.rejects(journal.accept({...work,identity:{...identity,subject:'different-subject'}}),code('IDENTITY_MISMATCH'));
+ const original=JSON.parse((JSON.parse(await readFile(join(directory,id+'.accepted.json'),'utf8'))).record);
+ const second='10000000-0000-4000-8000-000000000002';await writeFile(join(directory,second+'.accepted.json'),sealed({...original,requestId:second}),{mode:0o600});
+ await assert.rejects(journal.restoreWork(now()),code('IDENTITY_UNCONFIRMED'));await rm(join(directory,second+'.accepted.json'));
+ const legacy={format:'ido-erasure-journal-accepted-v1',sourceId,requestId:id,userId,acceptedAt:now()};await writeFile(join(directory,id+'.accepted.json'),sealed(legacy));
+ await assert.rejects(journal.restoreWork(now()),code('RECORD_INVALID'));
 });
