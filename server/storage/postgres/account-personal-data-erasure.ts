@@ -34,7 +34,10 @@ const ownerPredicate = (table: string) => table === "public.content_recommendati
 
 // Freeze barrier applies to all writers, not only API authorization. Profile row locks drain
 // earlier writes and prevent a late, previously authorized request from repopulating these tables.
+const metadataBody = `select version,checksum,authority from account_erasure.personal_schema
+ where current_setting('role',true) in ('ido_account_personal_erasure_worker','ido_account_auxiliary_erasure_worker')`;
 const sql = `
+
 create function account_erasure.personal_context(owner uuid) returns boolean language sql stable security definer
  set search_path=pg_catalog,public as $$
  select current_setting('role',true)='${role}' and owner=nullif(current_setting('app.account_id',true),'')::uuid
@@ -65,6 +68,14 @@ declare previous_owner uuid; next_owner uuid; checked_owner uuid; state text;beg
       or (previous_owner is not null and next_owner is not null and previous_owner<>next_owner) then
      raise exception 'ACCOUNT_ERASURE_PERSONAL_AUTHORITY_REQUIRED'; end if;
  elsif TG_OP<>'DELETE' then
+   -- A comment/follow preview is also the actor's personal data, even in another recipient's inbox.
+   -- Lock that actor before accepting a new projection so deletion cannot be repopulated late.
+   if TG_TABLE_SCHEMA='public' and TG_TABLE_NAME='notifications' then
+    if (NEW.data->>'actor_id') ~* '^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$' then
+     select account_status into state from public.profiles where id=(NEW.data->>'actor_id')::uuid for key share;
+     if state is null or state not in ('active','deletion_scheduled') then raise exception 'ACCOUNT_ERASURE_PERSONAL_OWNER_FROZEN';end if;
+    end if;
+   end if;
    for checked_owner in select distinct id from unnest(array[previous_owner,next_owner]) id where id is not null order by id loop
      select account_status into state from public.profiles where id=checked_owner for key share;
      if state is null or state not in ('active','deletion_scheduled') then raise exception 'ACCOUNT_ERASURE_PERSONAL_OWNER_FROZEN'; end if;
@@ -143,10 +154,15 @@ create table account_erasure.personal_schema(version integer primary key check(v
 revoke all on account_erasure.personal_schema from public;
 -- This row contains only module checksums, not user data. Schema USAGE remains restricted.
 grant select on account_erasure.personal_schema to public;
+-- Read-only checksums for composition. No personal rows or source-table write capability.
+create function public.account_personal_erasure_metadata() returns table(version integer,checksum text,authority text)
+ language sql stable security definer set search_path=pg_catalog,account_erasure as $metadata$${metadataBody}$metadata$;
 `;
 const checksum = createHash("sha256").update(sql).digest("hex");
 
 async function authority(tx: QueryExecutor): Promise<string> {
+  // Canonical names are required: public tables must not disappear from ACL checks through regclass shortening.
+  await tx.query("set local search_path=pg_catalog");
   const row = (await tx.query<{ sha: string }>(`select encode(sha256(convert_to(jsonb_build_object(
     'functions',(select jsonb_agg(jsonb_build_array(pg_get_functiondef(p.oid),p.proacl) order by p.proname) from pg_proc p
       where p.pronamespace='account_erasure'::regnamespace and p.proname in
@@ -162,18 +178,29 @@ async function authority(tx: QueryExecutor): Promise<string> {
     'ledger',(select jsonb_agg(pg_get_constraintdef(k.oid,true) order by k.conname) from pg_constraint k where k.conrelid='account_erasure.jobs'::regclass),
     'ledger_columns',(select jsonb_agg(jsonb_build_array(a.attname,format_type(a.atttypid,a.atttypmod),a.attnotnull) order by a.attnum)
       from pg_attribute a where a.attrelid='account_erasure.jobs'::regclass and a.attnum>0 and not a.attisdropped),
-    'access',(select jsonb_agg(jsonb_build_array(c.oid::regclass::text,c.relacl,c.relrowsecurity,c.relforcerowsecurity) order by c.oid::regclass::text)
+    'access',(select jsonb_agg(jsonb_build_array(c.oid::regclass::text,c.relowner,
+      case when c.relnamespace='account_erasure'::regnamespace then c.relacl else null end,c.relrowsecurity,c.relforcerowsecurity,
+      array[has_table_privilege($1,c.oid,'SELECT'),has_table_privilege($1,c.oid,'INSERT'),has_table_privilege($1,c.oid,'UPDATE'),has_table_privilege($1,c.oid,'DELETE'),has_table_privilege($1,c.oid,'TRUNCATE'),has_table_privilege($1,c.oid,'REFERENCES'),has_table_privilege($1,c.oid,'TRIGGER')],
+      (select jsonb_agg(jsonb_build_array(a.attnum,has_column_privilege($1,c.oid,a.attnum,'SELECT'),has_column_privilege($1,c.oid,a.attnum,'INSERT'),has_column_privilege($1,c.oid,a.attnum,'UPDATE'),has_column_privilege($1,c.oid,a.attnum,'REFERENCES')) order by a.attnum) from pg_attribute a where a.attrelid=c.oid and a.attnum>0 and not a.attisdropped)) order by c.oid::regclass::text)
       from pg_class c where c.oid::regclass::text=any($2::text[])),
     'role_parents',(select jsonb_agg(r.rolname order by r.rolname) from pg_auth_members m join pg_roles r on r.oid=m.roleid
       where m.member=(select oid from pg_roles where rolname=$1)),
     'role',(select jsonb_build_array(rolcanlogin,rolsuper,rolbypassrls,rolinherit,rolcreaterole,rolcreatedb,rolreplication) from pg_roles where rolname=$1)
   )::text,'UTF8')),'hex') sha`, [role, [...scope, "public.profiles", "account_erasure.jobs", "account_erasure.personal_batches", "account_erasure.personal_schema"]])).rows[0];
+  await tx.query("set local search_path=public,pg_catalog");
   if (!row?.sha) throw fail("SCHEMA_REQUIRED");
   return row.sha;
 }
 
 async function verifyAuthority(tx: QueryExecutor): Promise<void> {
-  const rows = (await tx.query<{ version: number; checksum: string; authority: string }>("select version,checksum,authority from account_erasure.personal_schema")).rows;
+  const roleName=(await tx.query<{role:string}>("select current_setting('role',true) role")).rows[0]?.role;
+  let statement="select version,checksum,authority from account_erasure.personal_schema";
+  if(roleName==="ido_account_auxiliary_erasure_worker") {
+    const proof=(await tx.query<{body:string;safe:boolean}>(`select p.prosrc body,p.prosecdef and p.proconfig=array['search_path=pg_catalog, account_erasure'] and p.proowner=(select relowner from pg_class where oid='account_erasure.personal_schema'::regclass) and l.lanname='sql' safe from pg_proc p join pg_language l on l.oid=p.prolang where p.oid=to_regprocedure('public.account_personal_erasure_metadata()')`)).rows;
+    if(proof.length!==1||proof[0]?.body!==metadataBody||proof[0]?.safe!==true)throw fail("METADATA_GUARD_CHANGED");
+    statement="select * from public.account_personal_erasure_metadata()";
+  }
+  const rows = (await tx.query<{ version: number; checksum: string; authority: string }>(statement)).rows;
   if (rows.length !== 1 || rows[0]?.version !== 1 || rows[0]?.checksum !== checksum || rows[0]?.authority !== await authority(tx)) throw fail("SCHEMA_CHANGED");
 }
 export async function verifyAccountPersonalDataErasure(tx: QueryExecutor): Promise<void> {
