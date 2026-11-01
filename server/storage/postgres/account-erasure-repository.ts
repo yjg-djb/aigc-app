@@ -11,6 +11,7 @@ create table account_erasure.jobs (
  next_step text not null check(next_step in ('private_data','identity','database','completed')),
  state text not null check(state in ('ready','leased','attention_required','completed')),
  token uuid, lease_until timestamptz, error_code text,
+ next_at timestamptz not null default clock_timestamp(),
  updated_at timestamptz not null default clock_timestamp(),
  check ((state='leased')=(token is not null and lease_until is not null)),
  check ((state='completed')=(next_step='completed'))
@@ -49,7 +50,7 @@ export function createPostgresAccountErasureRepository(database: Database, cover
           left join account_erasure.jobs j on j.request_id=d.id
           where d.user_id is not null and d.scheduled_for<=clock_timestamp()
           and (d.status='scheduled' and j.request_id is null or d.status='executing' and
-            (j.state='ready' or j.state='leased' and j.lease_until<=clock_timestamp()))
+            (j.state='ready' and j.next_at<=clock_timestamp() or j.state='leased' and j.lease_until<=clock_timestamp()))
           order by d.scheduled_for,d.id limit 20`)).rows;
         for (const candidate of ids) {
           const profile = (await tx.query<{ account_status: string; identity_issuer: string | null; identity_subject: string | null; domain: string }>(
@@ -71,7 +72,7 @@ export function createPostgresAccountErasureRepository(database: Database, cover
           const token = randomUUID();
           const row = (await tx.query<Row>(`update account_erasure.jobs set state='leased',token=$3::uuid,
             lease_until=clock_timestamp()+interval '2 minutes',error_code=null,updated_at=clock_timestamp()
-            where request_id=$1::uuid and user_id=$2::uuid and (state='ready' or state='leased' and lease_until<=clock_timestamp())
+            where request_id=$1::uuid and user_id=$2::uuid and (state='ready' and next_at<=clock_timestamp() or state='leased' and lease_until<=clock_timestamp())
             returning request_id,user_id,next_step,token`, [candidate.id, candidate.user_id, token])).rows[0];
           if (!row) continue;
           await tx.query("update profiles set account_status='deletion_executing',updated_at=clock_timestamp() where id=$1::uuid", [row.user_id]);
@@ -93,8 +94,18 @@ export function createPostgresAccountErasureRepository(database: Database, cover
             identity_issuer=null,identity_subject=null,profile_version=profile_version+1,updated_at=clock_timestamp() where id=$1::uuid`, [claim.userId]);
           await tx.query("update account_deletion_requests set status='completed',version=version+1,updated_at=clock_timestamp() where id=$1::uuid", [claim.requestId]);
         }
-        await tx.query(`update account_erasure.jobs set next_step=$2,state=$3,token=null,lease_until=null,updated_at=clock_timestamp()
+        await tx.query(`update account_erasure.jobs set next_step=$2,state=$3,token=null,lease_until=null,next_at=clock_timestamp(),updated_at=clock_timestamp()
           where request_id=$1::uuid`, [claim.requestId, next, next === "completed" ? "completed" : "ready"]);
+      });
+    },
+    async defer(claim, nextCheckAt) {
+      if (!Number.isFinite(Date.parse(nextCheckAt))) throw new AccountErasureError("ACCOUNT_ERASURE_NEXT_CHECK_INVALID");
+      await database.run(async tx => {
+        await locked(tx, claim);
+        const result = await tx.query(`update account_erasure.jobs set state='ready',token=null,lease_until=null,
+          next_at=greatest(clock_timestamp()+interval '1 second',$2::timestamptz),updated_at=clock_timestamp()
+          where request_id=$1::uuid and $2::timestamptz<=clock_timestamp()+interval '1 day'`, [claim.requestId, nextCheckAt]);
+        if (result.rowCount !== 1) throw new AccountErasureError("ACCOUNT_ERASURE_NEXT_CHECK_INVALID");
       });
     },
     async fail(claim, code) {

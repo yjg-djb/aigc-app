@@ -100,4 +100,16 @@ suite.sequential("erasure PostgreSQL locks and completion ledger (isolated fixtu
     await expect(worker.advance(old)).rejects.toMatchObject({ code: "ACCOUNT_ERASURE_CLAIM_INVALID" });
     await worker.fail(replacement, "ACCOUNT_ERASURE_SCOPE_UNREVIEWED");
   });
+  it("defers an unfinished phase without advancing or immediately claiming it again", async () => {
+    const fixture = await account(); await due(fixture.request.id);
+    const worker = createPostgresAccountErasureRepository(database, verifiedFixtureCoverage), claim = (await worker.claim())!;
+    await worker.defer(claim, new Date(Date.now()+300_000).toISOString());
+    expect(await worker.claim()).toBeNull();
+    await expect(worker.assertClaim(claim)).rejects.toMatchObject({ code: "ACCOUNT_ERASURE_CLAIM_INVALID" });
+    expect(await snapshot(fixture.userId)).toMatchObject({ status: "executing", profile: { account_status: "deletion_executing" } });
+    await database.query("update account_erasure.jobs set next_at=clock_timestamp()-interval '1 second' where request_id=$1", [claim.requestId]);
+    const next = (await worker.claim())!;
+    expect(next.requestId).toBe(claim.requestId); expect(next.nextStep).toBe("private_data"); expect(next.token).not.toBe(claim.token);
+    await worker.fail(next, "ACCOUNT_ERASURE_SCOPE_UNREVIEWED");
+  });
 });

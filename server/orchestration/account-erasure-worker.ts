@@ -1,4 +1,4 @@
-import { AccountErasureError, type AccountDataEraser, type AccountIdentityEraser, type AccountErasureClaim, type AccountErasureRepository } from "../context/account-erasure.ts";
+import { AccountErasureError, type AccountDataEraser, type AccountIdentityEraser, type AccountErasureClaim, type AccountErasureRepository, type AccountErasurePhaseOutcome } from "../context/account-erasure.ts";
 
 const failureCode = (cause: unknown) => cause instanceof AccountErasureError && /^ACCOUNT_ERASURE_[A-Z_]{1,100}$/u.test(cause.code)
   ? cause.code : "ACCOUNT_ERASURE_STEP_UNCONFIRMED";
@@ -22,13 +22,21 @@ export function createAccountErasureWorker(dependencies: {
         await dependencies.data.preflight(claim, signal);
         await dependencies.repository.assertClaim(claim);
         signal.throwIfAborted();
-        if (claim.nextStep === "private_data") await dependencies.data.erasePrivateData(claim, signal);
+        let outcome: AccountErasurePhaseOutcome;
+        if (claim.nextStep === "private_data") outcome = await dependencies.data.erasePrivateData(claim, signal);
         else if (claim.nextStep === "identity") {
           const result = await dependencies.identity.erase(claim.identity, signal);
           if (result?.outcome !== "absence_observed") throw new AccountErasureError("ACCOUNT_ERASURE_IDENTITY_UNCONFIRMED");
-        } else if (claim.nextStep === "database") await dependencies.data.eraseDatabase(claim, signal);
+          outcome = { outcome: "complete" };
+        } else if (claim.nextStep === "database") outcome = await dependencies.data.eraseDatabase(claim, signal);
         else throw new AccountErasureError("ACCOUNT_ERASURE_STEP_INVALID");
         signal.throwIfAborted();
+        if (outcome?.outcome === "pending") {
+          if (!Number.isFinite(Date.parse(outcome.nextCheckAt))) throw new AccountErasureError("ACCOUNT_ERASURE_NEXT_CHECK_INVALID");
+          await dependencies.repository.defer(claim, outcome.nextCheckAt);
+          return { status: "step_pending" as const, step: claim.nextStep, nextCheckAt: outcome.nextCheckAt };
+        }
+        if (outcome?.outcome !== "complete") throw new AccountErasureError("ACCOUNT_ERASURE_PHASE_UNCONFIRMED");
         await dependencies.repository.advance(claim);
         return { status: "step_completed" as const, step: claim.nextStep };
       } catch (cause) {

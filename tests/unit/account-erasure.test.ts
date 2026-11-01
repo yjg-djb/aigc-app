@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { createKeycloakAccountEraser } from "../../server/integrations/keycloak-account-erasure.ts";
 import { createAccountErasureWorker } from "../../server/orchestration/account-erasure-worker.ts";
-import { AccountErasureError, type AccountErasureClaim, type AccountErasureStep } from "../../server/context/account-erasure.ts";
+import { AccountErasureError, type AccountErasureClaim, type AccountErasureStep, type AccountErasurePhaseOutcome } from "../../server/context/account-erasure.ts";
 
 const subject = "a1000000-0000-4000-8000-000000000001";
 const identity = { subject, issuer: "https://identity.example.test/realms/ido-consumer" };
@@ -72,8 +72,8 @@ describe("identity erasure safety", () => {
 describe("erasure workflow failure boundaries", () => {
   function setup(step: AccountErasureStep) {
     const claim: AccountErasureClaim = { requestId: crypto.randomUUID(), userId: crypto.randomUUID(), token: crypto.randomUUID(), identity, nextStep: step };
-    const repository = { claim: vi.fn(async () => claim), assertClaim: vi.fn(async () => {}), advance: vi.fn(async () => {}), fail: vi.fn(async () => {}) };
-    const data = { preflight: vi.fn(async () => {}), erasePrivateData: vi.fn(async () => {}), eraseDatabase: vi.fn(async () => {}) };
+    const repository = { claim: vi.fn(async () => claim), assertClaim: vi.fn(async () => {}), advance: vi.fn(async () => {}), defer: vi.fn(async () => {}), fail: vi.fn(async () => {}) };
+    const data = { preflight: vi.fn(async () => {}), erasePrivateData: vi.fn(async (): Promise<AccountErasurePhaseOutcome> => ({ outcome: "complete" })), eraseDatabase: vi.fn(async (): Promise<AccountErasurePhaseOutcome> => ({ outcome: "complete" })) };
     const eraser = { erase: vi.fn(async () => ({ outcome: "absence_observed" as const })) };
     return { claim, repository, data, eraser, worker: createAccountErasureWorker({ repository, data, identity: eraser }) };
   }
@@ -105,5 +105,17 @@ describe("erasure workflow failure boundaries", () => {
     const fixture = setup("identity"); fixture.repository.claim.mockRejectedValue(new Error("SQL containing private-email-and-token"));
     expect(await fixture.worker.runOnce(signal())).toEqual({ status: "attention_required", step: "prepare", code: "ACCOUNT_ERASURE_STEP_UNCONFIRMED" });
     expect(fixture.eraser.erase).not.toHaveBeenCalled(); expect(fixture.repository.fail).not.toHaveBeenCalled();
+  });
+  it("keeps an unfinished deletion in its current phase until the next check", async () => {
+    const fixture = setup("private_data"), nextCheckAt = new Date(Date.now()+300_000).toISOString();
+    fixture.data.erasePrivateData.mockResolvedValue({ outcome: "pending", nextCheckAt });
+    expect(await fixture.worker.runOnce(signal())).toEqual({ status: "step_pending", step: "private_data", nextCheckAt });
+    expect(fixture.repository.defer).toHaveBeenCalledWith(fixture.claim, nextCheckAt);
+    expect(fixture.repository.advance).not.toHaveBeenCalled(); expect(fixture.repository.fail).not.toHaveBeenCalled();
+  });
+  it("does not treat an adapter's missing result as completed erasure", async () => {
+    const fixture = setup("database"); Object.assign(fixture.data, { eraseDatabase: async () => undefined });
+    expect(await fixture.worker.runOnce(signal())).toMatchObject({ status: "attention_required", code: "ACCOUNT_ERASURE_PHASE_UNCONFIRMED" });
+    expect(fixture.repository.advance).not.toHaveBeenCalled();
   });
 });
