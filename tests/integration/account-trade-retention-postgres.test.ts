@@ -1,3 +1,4 @@
+import { createDesignerOrderAssembly } from "../../server/storage/postgres/designer-order-assembly.ts";
 import { createPostgresAccountTradeRetentionRepository } from "../../server/storage/postgres/account-trade-retention-repository.ts";
 import { createAccountTradeRetentionService } from "../../server/orchestration/account-trade-retention-service.ts";
 import { createDesignerPurchaseQuoteRepository } from "../../server/storage/postgres/designer-purchase-quote.ts";
@@ -155,15 +156,12 @@ suite.sequential("unused design sources versus actual order references", () => {
     await db.query("update products set customization_schema=jsonb_build_object('commerce_rules',jsonb_build_object('version',1,'mode','fixed','fee_minor',0,'scope','Synthetic customization')) where id=$1",[v.product]);
     const variantId=randomUUID();await db.query("insert into product_variants(id,product_id,name,sku,price,stock) values($1::uuid,$2,'Synthetic SKU',$1::text,10,5)",[variantId,v.product]);
     const line={designVersionId:v.record.designVersionId,variantId,quantity:1};
-    const q=await createDesignerPurchaseQuoteRepository(db).quote(who,line),order=randomUUID(),fulfillment=randomUUID(),item=randomUUID(),money=(n:number)=>(n/100).toFixed(2);
-    await db.query(`insert into orders(id,order_no,user_id,subtotal,shipping_fee,total,idempotency_key,checkout_request_fingerprint)
-      values($1::uuid,$1::text,$2,$3,$4,$5,$6,repeat('b',64))`,[order,who,money(q.subtotalMinor),money(q.shippingFeeMinor),money(q.totalMinor),randomUUID()]);
-    await db.query("insert into order_fulfillments(id,order_id,store_id,store_name,subtotal) values($1,$2,$3,'Synthetic store',$4)",[fulfillment,order,v.store,money(q.subtotalMinor)]);
-    await db.query(`insert into order_items(id,order_id,fulfillment_id,product_id,store_id,product_name,unit_price,quantity,line_total,price_version,customization,variant_id)
-      values($1,$2,$3,$4,$5,'Synthetic product',$6,1,$6,$7,$8::jsonb,$9)`,[item,order,fulfillment,v.product,v.store,money(q.unitPriceMinor),q.catalogPriceVersion,JSON.stringify({designer_purchase:{designVersionId:line.designVersionId,quoteVersion:q.quoteVersion}}),variantId]);
-    await createDesignerOrderDeliveriesRepository(db,v.h.object.storage).bind(who,order,[{...line,orderItemId:item,expectedQuoteVersion:q.quoteVersion}],signal());
+    const q=await createDesignerPurchaseQuoteRepository(db).quote(who,line);
+    const assembled=await createDesignerOrderAssembly(db,v.h.object.storage).create(who,{idempotencyKey:randomUUID(),addressId:null,note:'Synthetic note',lines:[{...line,expectedQuoteVersion:q.quoteVersion}]},signal());
+    const order=assembled.orderId,item=(await db.query<{id:string}>('select id from order_items where order_id=$1',[order])).rows[0]!.id;
+    expect((await db.query('select metadata from orders where id=$1',[order])).rows[0]?.metadata).toEqual({designer_assembly_version:1});
     await db.query("update orders set status='completed',payment_status='paid',completed_at=now()-interval '1 day' where id=$1",[order]);
-    await db.query("update order_fulfillments set status='completed' where id=$1",[fulfillment]);
+    await db.query("update order_fulfillments set status='completed' where order_id=$1",[order]);
     return {...v,order,item};
   }
   it('keeps a verified formal final delivery while detaching the buyer private purchase source',async()=>{
@@ -173,8 +171,15 @@ suite.sequential("unused design sources versus actual order references", () => {
     expect((await db.query('select 1 from designer_purchase_versions where id=$1',[v.record.designVersionId])).rowCount).toBe(0);
     expect((await db.query('select 1 from designer_delivery_jobs where design_version_id=$1',[v.record.designVersionId])).rowCount).toBe(0);
     expect((await db.query('select * from designer_order_deliveries where order_id=$1',[v.order])).rows).toEqual(snapshots);
+    expect((await db.query('select metadata from orders where id=$1',[v.order])).rows[0]?.metadata).toMatchObject({designer_assembly_version:1,erasureRetention:{purpose:'transaction-evidence'}});
     expect((await v.h.object.storage.read(v.copy.objectKey,{signal:signal(),maxBytes:v.copy.byteLength,storageIdentity:v.copy.storageIdentity})).byteLength).toBe(v.copy.byteLength);
     await expect(db.query("update designer_order_deliveries set snapshot_json='{}' where order_id=$1",[v.order])).rejects.toMatchObject({code:'23514'});await park(c);
+  });
+  it('continues to reject extra metadata even alongside the legitimate assembly version',async()=>{
+    const v=await formalOrder();await db.query('update orders set metadata=metadata||$2::jsonb where id=$1',[v.order,JSON.stringify({unexpectedPrivateText:'synthetic'})]);
+    const c=await claim(v.h.userId),service=createAccountTradeRetentionService(createPostgresAccountTradeRetentionRepository(worker),new Map([[v.h.object.storage.storageIdentity!,v.h.object.storage]]));
+    await expect(service.prepare(c,signal())).rejects.toMatchObject({code:'ACCOUNT_ERASURE_TRADE_ORDER_METADATA_REVIEW_REQUIRED'});
+    expect((await db.query('select 1 from designer_purchase_versions where id=$1',[v.record.designVersionId])).rowCount).toBe(1);await park(c);
   });
   it('refuses an unavailable final copy before detaching any private source',async()=>{
     const v=await formalOrder(),c=await claim(v.h.userId),reader={storageIdentity:v.h.object.storage.storageIdentity,async read(){throw Error('synthetic unavailable');}};
