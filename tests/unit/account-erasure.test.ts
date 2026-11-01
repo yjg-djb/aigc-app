@@ -73,7 +73,7 @@ describe("erasure workflow failure boundaries", () => {
   function setup(step: AccountErasureStep) {
     const claim: AccountErasureClaim = { requestId: crypto.randomUUID(), userId: crypto.randomUUID(), token: crypto.randomUUID(), identity, nextStep: step };
     const repository = { claim: vi.fn(async () => claim), assertClaim: vi.fn(async () => {}), advance: vi.fn(async () => {}), defer: vi.fn(async () => {}), fail: vi.fn(async () => {}) };
-    const data = { preflight: vi.fn(async () => {}), erasePrivateData: vi.fn(async (): Promise<AccountErasurePhaseOutcome> => ({ outcome: "complete" })), eraseDatabase: vi.fn(async (): Promise<AccountErasurePhaseOutcome> => ({ outcome: "complete" })) };
+    const data = { preflight: vi.fn(async (): Promise<void | Extract<AccountErasurePhaseOutcome,{outcome:"pending"}>> => {}), erasePrivateData: vi.fn(async (): Promise<AccountErasurePhaseOutcome> => ({ outcome: "complete" })), eraseDatabase: vi.fn(async (): Promise<AccountErasurePhaseOutcome> => ({ outcome: "complete" })) };
     const eraser = { erase: vi.fn(async () => ({ outcome: "absence_observed" as const })) };
     const journal = { accept: vi.fn(async () => {}), complete: vi.fn(async () => {}) };
     return { claim, repository, data, eraser, journal, worker: createAccountErasureWorker({ repository, data, identity: eraser, journal }) };
@@ -140,4 +140,17 @@ describe("erasure workflow failure boundaries", () => {
     expect(await fixture.worker.runOnce(signal())).toMatchObject({ status: "attention_required", code: "ACCOUNT_ERASURE_PHASE_UNCONFIRMED" });
     expect(fixture.repository.advance).not.toHaveBeenCalled();
   });
+  it("defers metadata preparation without starting identity, files or database deletion", async () => {
+    const f=setup("private_data"),nextCheckAt=new Date(Date.now()+10000).toISOString();
+    f.data.preflight.mockResolvedValue({outcome:"pending",nextCheckAt});
+    expect(await f.worker.runOnce(signal())).toEqual({status:"step_pending",step:"private_data",nextCheckAt});
+    expect(f.repository.defer).toHaveBeenCalledWith(f.claim,nextCheckAt);
+    expect(f.data.erasePrivateData).not.toHaveBeenCalled();expect(f.eraser.erase).not.toHaveBeenCalled();expect(f.repository.advance).not.toHaveBeenCalled();expect(f.repository.fail).not.toHaveBeenCalled();
+  });
+  it.each(["invalid",new Date(0).toISOString(),new Date(Date.now()+2*86400000).toISOString()])("refuses an invalid preparation deadline %s",async nextCheckAt=>{
+    const f=setup("private_data");f.data.preflight.mockResolvedValue({outcome:"pending",nextCheckAt});
+    expect(await f.worker.runOnce(signal())).toMatchObject({status:"attention_required",code:"ACCOUNT_ERASURE_NEXT_CHECK_INVALID"});
+    expect(f.repository.defer).not.toHaveBeenCalled();expect(f.data.erasePrivateData).not.toHaveBeenCalled();
+  });
+
 });

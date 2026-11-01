@@ -11,7 +11,7 @@ export interface AccountErasurePipelineDependencies {
   verifyPrivateAbsence(claim:AccountErasureClaim,signal:AbortSignal):Promise<void>;
   verifyDatabaseClosure(claim:AccountErasureClaim,signal:AbortSignal):Promise<void>;
  };
- readonly trade:BatchStage;
+ readonly trade:BatchStage&{prepare(claim:AccountErasureClaim,signal:AbortSignal):Promise<{readonly planReady:boolean}>};
  readonly unusedPurchases:BatchStage;
  readonly photos:BatchStage;
  readonly artifacts:BatchStage;
@@ -22,7 +22,7 @@ export interface AccountErasurePipelineDependencies {
  readonly database:BatchStage&{preflight(claim:AccountErasureClaim,signal:AbortSignal):Promise<void>};
 }
 const fail=(s:string)=>new AccountErasureError("ACCOUNT_ERASURE_PIPELINE_"+s);
-const pending=(progress:BatchProgress):AccountErasurePhaseOutcome=>{
+const pending=(progress:BatchProgress):Extract<AccountErasurePhaseOutcome,{outcome:"pending"}>=>{
  const now=Date.now();let next=now+10_000;
  if(progress.nextCheckAt!=null){const value=Date.parse(progress.nextCheckAt);if(!Number.isFinite(value)||value>now+86_400_000)throw fail("NEXT_CHECK_INVALID");next=Math.max(now+1_000,value);}
  return {outcome:"pending",nextCheckAt:new Date(next).toISOString()};
@@ -47,8 +47,19 @@ export function createAccountDataErasurePipeline(d:AccountErasurePipelineDepende
  return {
   async preflight(c,s){
    prepared.delete(c);const original=binding(c),unchanged=()=>{s.throwIfAborted();if(binding(c)!==original)throw fail("CLAIM_CHANGED");};
-   unchanged();await d.coverage.preflight(c,s);unchanged();await d.database.preflight(c,s);unchanged();
+   unchanged();await d.coverage.preflight(c,s);unchanged();
+   try{await d.database.preflight(c,s);}catch(cause){
+    unchanged();
+    // Only the metadata-plan prerequisite is resumable here. Writers, money, licences,
+    // unknown schemas or any other failure remain hard holds before native IO.
+    if(c.nextStep!=="private_data"||!(cause instanceof AccountErasureError)||cause.code!=="ACCOUNT_ERASURE_DATABASE_TRADE_RETENTION_REQUIRED")throw cause;
+    const plan=await d.trade.prepare(c,s);unchanged();if(!plan||typeof plan.planReady!=="boolean")throw fail("PROGRESS_UNCONFIRMED");
+    return pending({complete:false});
+   }
+   unchanged();
    if(c.nextStep==="private_data"){
+    const plan=await d.trade.prepare(c,s);unchanged();if(!plan||typeof plan.planReady!=="boolean")throw fail("PROGRESS_UNCONFIRMED");
+    if(!plan.planReady)return pending({complete:false});
     await d.auxiliary.capture(c,s);unchanged();await d.content.capture(c,s);
    }else await d.coverage.verifyPrivateAbsence(c,s);
    unchanged();prepared.set(c,original);

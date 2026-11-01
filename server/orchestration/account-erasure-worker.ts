@@ -27,7 +27,16 @@ export function createAccountErasureWorker(dependencies: {
         // Persist the accepted request before any irreversible external or database erasure.
         const journalWork = { requestId: claim.requestId, userId: claim.userId };
         await dependencies.journal.accept({...journalWork,identity:claim.identity});
-        await dependencies.data.preflight(claim, signal);
+        const preparation = await dependencies.data.preflight(claim, signal);
+        if (preparation !== undefined) {
+          if (preparation?.outcome !== "pending") throw new AccountErasureError("ACCOUNT_ERASURE_PREFLIGHT_UNCONFIRMED");
+          const when = Date.parse(preparation.nextCheckAt), now = Date.now();
+          if (!Number.isFinite(when) || when < now || when > now + 86_400_000) throw new AccountErasureError("ACCOUNT_ERASURE_NEXT_CHECK_INVALID");
+          signal.throwIfAborted();
+          await dependencies.repository.assertClaim(claim);
+          await dependencies.repository.defer(claim, preparation.nextCheckAt);
+          return { status: "step_pending" as const, step: claim.nextStep, nextCheckAt: preparation.nextCheckAt };
+        }
         await dependencies.repository.assertClaim(claim);
         signal.throwIfAborted();
         let outcome: AccountErasurePhaseOutcome;
@@ -40,7 +49,7 @@ export function createAccountErasureWorker(dependencies: {
         else throw new AccountErasureError("ACCOUNT_ERASURE_STEP_INVALID");
         signal.throwIfAborted();
         if (outcome?.outcome === "pending") {
-          if (!Number.isFinite(Date.parse(outcome.nextCheckAt))) throw new AccountErasureError("ACCOUNT_ERASURE_NEXT_CHECK_INVALID");
+          if (!Number.isFinite(Date.parse(outcome.nextCheckAt)) || Date.parse(outcome.nextCheckAt)<Date.now() || Date.parse(outcome.nextCheckAt)>Date.now()+86_400_000) throw new AccountErasureError("ACCOUNT_ERASURE_NEXT_CHECK_INVALID");
           await dependencies.repository.defer(claim, outcome.nextCheckAt);
           return { status: "step_pending" as const, step: claim.nextStep, nextCheckAt: outcome.nextCheckAt };
         }

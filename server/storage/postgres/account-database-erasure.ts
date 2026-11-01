@@ -1,3 +1,4 @@
+import { verifyPurchaseAuthority } from "./account-purchase-erasure-schema.ts";
 import { databaseAuthoritySql } from "./account-database-erasure-authority.ts";
 import { createHash } from "node:crypto";
 import type { Database,QueryExecutor } from "../../core/database.ts";
@@ -51,11 +52,7 @@ create function account_erasure.database_review_context(owner uuid) returns bool
 $$;
 create function account_erasure.database_eligibility(owner uuid) returns void language plpgsql security definer set search_path=pg_catalog,public as $$begin
  if not account_erasure.database_review_context(owner) then raise exception 'ACCOUNT_ERASURE_DATABASE_AUTHORITY_REQUIRED';end if;
- if exists(select 1 from public.designer_purchase_versions v where user_id=owner and
-  (exists(select 1 from public.designer_order_deliveries d where d.design_version_id=v.id)
-   or exists(select 1 from public.order_items i where jsonb_path_exists(i.customization,('$.** ? (@ like_regex "^'||v.id::text||'$" flag "i")')::jsonpath))
-   or exists(select 1 from public.orders o where jsonb_path_exists(o.metadata,('$.** ? (@ like_regex "^'||v.id::text||'$" flag "i")')::jsonpath))))
- then raise exception 'ACCOUNT_ERASURE_DATABASE_TRADE_RETENTION_REQUIRED';end if;
+
  if exists(select 1 from public.ai_agent_system_models where source_user_id=owner)
   or exists(select 1 from public.ai_agent_company_assets where user_id=owner) then raise exception 'ACCOUNT_ERASURE_DATABASE_LICENSED_SOURCE_REVIEW_REQUIRED';end if;
  if exists(select 1 from public.agent_model_invocations where user_id=owner and completed_at is null)
@@ -76,6 +73,14 @@ create function account_erasure.database_eligibility(owner uuid) returns void la
  if exists(select 1 from public.ai_manual_tasks where user_id=owner and status not in ('resolved','dismissed'))
   or exists(select 1 from public.ai_agent_app_adjudications where user_id=owner)
  then raise exception 'ACCOUNT_ERASURE_DATABASE_INCIDENT_RETENTION_REQUIRED';end if;
+ if exists(select 1 from public.designer_purchase_versions v where user_id=owner and
+  (exists(select 1 from public.designer_order_deliveries d where d.design_version_id=v.id)
+   or exists(select 1 from public.order_items i where jsonb_path_exists(i.customization,('$.** ? (@ like_regex "^'||v.id::text||'$" flag "i")')::jsonpath))
+   or exists(select 1 from public.orders o where jsonb_path_exists(o.metadata,('$.** ? (@ like_regex "^'||v.id::text||'$" flag "i")')::jsonpath))))
+ then
+ if to_regclass('account_erasure.purchase_schema') is null then raise exception 'ACCOUNT_ERASURE_DATABASE_TRADE_RETENTION_REQUIRED';end if;
+ if not account_erasure.purchase_retention_reviewed(owner) then raise exception 'ACCOUNT_ERASURE_DATABASE_TRADE_RETENTION_REQUIRED';end if;
+ end if;
 end $$;
 create function account_erasure.database_preflight(owner uuid) returns void language plpgsql security definer set search_path=pg_catalog,public as $$begin
  if not account_erasure.database_base_context(owner) then raise exception 'ACCOUNT_ERASURE_DATABASE_AUTHORITY_REQUIRED';end if;
@@ -170,13 +175,16 @@ async function verifyAuthority(tx:QueryExecutor){const rows=(await tx.query<{ver
 export async function installAccountDatabaseErasure(db:Database){await db.run(async tx=>{
  await tx.query("set local search_path=public,pg_catalog;set local lock_timeout='3s';set local statement_timeout='30s'");await tx.query("select pg_advisory_xact_lock(hashtextextended('account-database-erasure-v1',0))");
  await tx.query(`lock table ${[...verified].sort().map(table).join(",")} in share row exclusive mode`);
- if((await tx.query<{yes:boolean}>("select to_regclass('account_erasure.database_schema') is not null yes")).rows[0]?.yes){await verifyAuthority(tx);await verifySource(tx,true);return;}
+ if((await tx.query<{yes:boolean}>("select to_regclass('account_erasure.database_schema') is not null yes")).rows[0]?.yes){await verifyAuthority(tx);await verifySource(tx,true);await verifyTradeModule(tx);return;}
  await verifySource(tx,false);
  const existing=(await tx.query<{safe:boolean}>(`select not(rolcanlogin or rolsuper or rolbypassrls or rolinherit or rolcreatedb or rolcreaterole or rolreplication) and not exists(select 1 from pg_auth_members where member=r.oid) safe from pg_roles r where rolname=$1`,[role])).rows;
  if(existing.length&&existing[0]?.safe!==true)throw fail("ROLE_UNSAFE");if(!existing.length)await tx.query(`create role ${role} nologin noinherit`);
  await tx.query(batchSql);await tx.query("create table account_erasure.database_schema(version integer primary key check(version=1),checksum text not null,authority text not null);");await installDatabaseDeleteBridges(tx);await tx.query(databaseBridgeMetadataSql);await tx.query(writeSql);
- await tx.query("insert into account_erasure.database_schema values(1,$1,$2)",[checksum,await authority(tx)]);await readVerifiedDatabaseDeleteBridges(tx);await verifyAuthority(tx);await verifySource(tx,true);
+ await tx.query("insert into account_erasure.database_schema values(1,$1,$2)",[checksum,await authority(tx)]);await readVerifiedDatabaseDeleteBridges(tx);await verifyAuthority(tx);await verifySource(tx,true);await verifyTradeModule(tx);
 });}
+async function verifyTradeModule(tx:QueryExecutor){
+ if((await tx.query<{present:boolean}>("select to_regclass('account_erasure.purchase_schema') is not null present")).rows[0]?.present)await verifyPurchaseAuthority(tx);
+}
 export interface AccountDatabaseErasureProgress{readonly scope:"remaining-ai-execution-records";readonly complete:boolean;readonly removedRows:number;readonly remainingRows:number;}
 export function createPostgresAccountDatabaseEraser(db:Database){return {
  async preflight(c:AccountErasureClaim,signal:AbortSignal):Promise<void>{
@@ -185,7 +193,7 @@ export function createPostgresAccountDatabaseEraser(db:Database){return {
    signal.throwIfAborted();await tx.query(`set local role ${role};set local search_path=public,pg_catalog;set local lock_timeout='2s';set local statement_timeout='10s'`);
    await tx.query("select set_config('app.account_id',$1,true),set_config('app.erasure_request',$2,true),set_config('app.erasure_token',$3,true)",[c.userId,c.requestId,c.token]);
    const p=(await tx.query<{identity_issuer:string;identity_subject:string}>("select identity_issuer,identity_subject from public.profiles where id=$1::uuid for update",[c.userId])).rows[0];
-   await verifyAuthority(tx);await verifySource(tx,true);
+   await verifyAuthority(tx);await verifySource(tx,true);await verifyTradeModule(tx);
    if(!p||p.identity_issuer!==c.identity.issuer||p.identity_subject!==c.identity.subject)throw fail("AUTHORITY_REQUIRED");
    await tx.query("select account_erasure.database_eligibility($1::uuid)",[c.userId]);signal.throwIfAborted();
   });}catch(e){if(e instanceof AccountErasureError)throw e;if(e instanceof Error&&/^ACCOUNT_ERASURE_DATABASE_[A-Z_]{1,100}$/u.test(e.message))throw new AccountErasureError(e.message);if(signal.aborted)throw fail("ABORTED");throw fail("STEP_UNCONFIRMED");}
@@ -197,7 +205,7 @@ export function createPostgresAccountDatabaseEraser(db:Database){return {
   await tx.query("select set_config('app.account_id',$1,true),set_config('app.erasure_request',$2,true),set_config('app.erasure_token',$3,true)",[c.userId,c.requestId,c.token]);
   const p=(await tx.query<{identity_issuer:string;identity_subject:string}>("select identity_issuer,identity_subject from profiles where id=$1::uuid for update",[c.userId])).rows[0];await verifyAuthority(tx);
   if(!p||p.identity_issuer!==c.identity.issuer||p.identity_subject!==c.identity.subject||!(await tx.query<{ok:boolean}>("select account_erasure.database_base_context($1::uuid) ok",[c.userId])).rows[0]?.ok)throw fail("AUTHORITY_REQUIRED");
-  await tx.query("select account_erasure.database_lock($1::uuid)",[c.userId]);await verifySource(tx,true);await tx.query("select account_erasure.database_preflight($1::uuid)",[c.userId]);
+  await tx.query("select account_erasure.database_lock($1::uuid)",[c.userId]);await verifySource(tx,true);await verifyTradeModule(tx);await tx.query("select account_erasure.database_preflight($1::uuid)",[c.userId]);
   await tx.query("insert into account_erasure.database_batches(request_id,owner_id,spec_sha256,initial_rows) select $1::uuid,$2::uuid,$3,account_erasure.database_remaining($2::uuid) on conflict do nothing",[c.requestId,c.userId,databasePurgeSpecSha256]);
   const before=(await tx.query<{initial_rows:string;removed_rows:string;prepared_at:Date|null;completed_at:Date|null}>("select initial_rows,removed_rows,prepared_at,completed_at from account_erasure.database_batches where request_id=$1::uuid and owner_id=$2::uuid for update",[c.requestId,c.userId])).rows[0];if(!before)throw fail("RECEIPT_INVALID");
   if(!before.prepared_at)await tx.query("update account_erasure.database_batches set prepared_at=clock_timestamp() where request_id=$1::uuid",[c.requestId]);

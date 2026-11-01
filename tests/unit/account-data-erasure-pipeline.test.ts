@@ -8,13 +8,13 @@ function fixture(){
  const stage=(name:string)=>({runBatch:vi.fn(async()=>{calls.push(name);return {complete:true,nextCheckAt:null as string|null};})});
  const capture=(name:string)=>({...stage(name),capture:vi.fn(async()=>{calls.push(name+'.capture');})});
  const d={coverage:{preflight:vi.fn(async()=>{calls.push('coverage.before');}),verifyPrivateAbsence:vi.fn(async()=>{calls.push('coverage.files');}),verifyDatabaseClosure:vi.fn(async()=>{calls.push('coverage.closed');})},
- trade:stage('trade'),unusedPurchases:stage('unused'),photos:stage('photos'),artifacts:stage('artifacts'),auxiliary:capture('auxiliary'),content:capture('content'),history:stage('history'),personal:stage('personal'),database:{...stage('database'),preflight:vi.fn(async()=>{calls.push('database.preflight');})}};
+ trade:{...stage('trade'),prepare:vi.fn(async()=>{calls.push('trade.prepare');return {planReady:true};})},unusedPurchases:stage('unused'),photos:stage('photos'),artifacts:stage('artifacts'),auxiliary:capture('auxiliary'),content:capture('content'),history:stage('history'),personal:stage('personal'),database:{...stage('database'),preflight:vi.fn(async()=>{calls.push('database.preflight');})}};
  return {calls,d,pipeline:createAccountDataErasurePipeline(d)};
 }
 describe('internal erasure stage composition',()=>{
  it('captures ownership before file work and verifies private absence before completion',async()=>{
   const f=fixture(),c=claim();await f.pipeline.preflight(c,signal());expect(await f.pipeline.erasePrivateData(c,signal())).toEqual({outcome:'complete'});
-  expect(f.calls).toEqual(['coverage.before','database.preflight','auxiliary.capture','content.capture','trade','unused','photos','artifacts','coverage.files']);
+  expect(f.calls).toEqual(['coverage.before','database.preflight','trade.prepare','auxiliary.capture','content.capture','trade','unused','photos','artifacts','coverage.files']);
  });
  it('preserves ownership dependencies through child-first database purge and verifies closure last',async()=>{
   const f=fixture(),c=claim('database');await f.pipeline.preflight(c,signal());expect(await f.pipeline.eraseDatabase(c,signal())).toEqual({outcome:'complete'});
@@ -63,4 +63,20 @@ describe('internal erasure stage composition',()=>{
   const f=fixture(),c=claim(),controller=new AbortController();f.d.artifacts.runBatch.mockImplementation(async()=>{controller.abort();return {complete:true,nextCheckAt:null};});
   await f.pipeline.preflight(c,controller.signal);await expect(f.pipeline.erasePrivateData(c,controller.signal)).rejects.toThrow();expect(f.d.coverage.verifyPrivateAbsence).not.toHaveBeenCalled();
  });
+ it('prepares trade metadata only on the exact plan prerequisite and requires another eligibility pass',async()=>{
+  const f=fixture(),c=claim();f.d.database.preflight.mockRejectedValueOnce(new AccountErasureError('ACCOUNT_ERASURE_DATABASE_TRADE_RETENTION_REQUIRED'));
+  expect(await f.pipeline.preflight(c,signal())).toMatchObject({outcome:'pending'});
+  expect(f.calls).toEqual(['coverage.before','trade.prepare']);expect(f.d.auxiliary.capture).not.toHaveBeenCalled();expect(f.d.trade.runBatch).not.toHaveBeenCalled();
+  await expect(f.pipeline.erasePrivateData(c,signal())).rejects.toMatchObject({code:'ACCOUNT_ERASURE_PIPELINE_PREFLIGHT_REQUIRED'});
+  await f.pipeline.preflight(c,signal());expect(f.d.database.preflight).toHaveBeenCalledTimes(2);await f.pipeline.erasePrivateData(c,signal());
+ });
+ it('yields a bounded unfinished order plan without capture or native IO',async()=>{
+  const f=fixture(),c=claim();f.d.trade.prepare.mockResolvedValue({planReady:false});
+  expect(await f.pipeline.preflight(c,signal())).toMatchObject({outcome:'pending'});expect(f.d.auxiliary.capture).not.toHaveBeenCalled();expect(f.d.trade.runBatch).not.toHaveBeenCalled();
+ });
+ it('never turns a trade prerequisite in the identity phase into metadata mutations',async()=>{
+  const f=fixture();f.d.database.preflight.mockRejectedValue(new AccountErasureError('ACCOUNT_ERASURE_DATABASE_TRADE_RETENTION_REQUIRED'));
+  await expect(f.pipeline.preflight(claim('identity'),signal())).rejects.toMatchObject({code:'ACCOUNT_ERASURE_DATABASE_TRADE_RETENTION_REQUIRED'});expect(f.d.trade.prepare).not.toHaveBeenCalled();
+ });
+
 });

@@ -1,3 +1,4 @@
+import { verifyPurchaseAuthority } from "./account-purchase-erasure-schema.ts";
 import { createHash } from "node:crypto";
 import type { Database,QueryExecutor } from "../../core/database.ts";
 import { AccountErasureError,type AccountErasureClaim } from "../../context/account-erasure.ts";
@@ -70,8 +71,13 @@ create function account_erasure.auxiliary_preflight(owner uuid) returns void lan
  if exists(select 1 from public.legacy_import_records t where (${owned("public.legacy_import_records","t","owner")}) and t.payload::text ~* 'https?://') then raise exception 'ACCOUNT_ERASURE_AUXILIARY_HISTORICAL_FILE_RECONCILIATION_REQUIRED';end if;
  if exists(select 1 from public.legacy_import_records t where t.source_table='creation_assets' and account_erasure.auxiliary_legacy_owner(t.source_table,t.source_id,t.payload) is null) then raise exception 'ACCOUNT_ERASURE_AUXILIARY_LEGACY_OWNER_UNCONFIRMED';end if;
  -- Financial source copies need a distinct retention decision. They cannot be erased under a content capability.
- if exists(select 1 from public.orders where user_id=owner) or exists(select 1 from public.checkout_order_submission_intents where user_id=owner and order_id is not null)
- then raise exception 'ACCOUNT_ERASURE_AUXILIARY_TRANSACTION_RETENTION_REQUIRED';end if;
+ if exists(select 1 from public.checkout_order_submission_intents i where i.user_id=owner and i.order_id is not null and not exists(select 1 from public.orders o where o.id=i.order_id and o.user_id=owner)) then raise exception 'ACCOUNT_ERASURE_AUXILIARY_FOREIGN_ORDER_BINDING';end if;
+ if exists(select 1 from public.orders where user_id=owner) or exists(select 1 from public.checkout_order_submission_intents where user_id=owner and order_id is not null) then
+  if to_regclass('account_erasure.purchase_schema') is null then raise exception 'ACCOUNT_ERASURE_AUXILIARY_TRANSACTION_RETENTION_REQUIRED';end if;
+  if account_erasure.auxiliary_context(owner,'private_data') then
+   if not account_erasure.purchase_retention_reviewed(owner) then raise exception 'ACCOUNT_ERASURE_AUXILIARY_TRANSACTION_RETENTION_REQUIRED';end if;
+  elsif not account_erasure.purchase_retention_ready(owner) then raise exception 'ACCOUNT_ERASURE_AUXILIARY_TRANSACTION_RETENTION_REQUIRED';end if;
+ end if;
 end $$;
 create function account_erasure.auxiliary_capture(owner uuid) returns void language plpgsql security definer set search_path=pg_catalog,public as $$
 declare request uuid:=nullif(current_setting('app.erasure_request',true),'')::uuid;begin
@@ -123,7 +129,7 @@ async function authority(tx:QueryExecutor){
 async function verify(tx:QueryExecutor){const r=(await tx.query<{checksum:string;authority:string}>("select checksum,authority from account_erasure.auxiliary_schema where version=1")).rows;if(r.length!==1||r[0]?.checksum!==checksum||r[0]?.authority!==await authority(tx))throw fail("SCHEMA_CHANGED");await source(tx,true);}
 export async function installAccountAuxiliaryErasure(db:Database){await db.run(async tx=>{
  await tx.query("set local lock_timeout='3s';set local statement_timeout='30s';set local search_path=public,pg_catalog");await tx.query("select pg_advisory_xact_lock(hashtextextended('account-auxiliary-erasure-v1',0))");await tx.query(`lock table ${[...verified].sort().join(",")} in share row exclusive mode`);
- if((await tx.query<{yes:boolean}>("select to_regclass('account_erasure.auxiliary_schema') is not null yes")).rows[0]?.yes){await verify(tx);return;}
+ if((await tx.query<{yes:boolean}>("select to_regclass('account_erasure.auxiliary_schema') is not null yes")).rows[0]?.yes){await verify(tx);if((await tx.query<{present:boolean}>("select to_regclass('account_erasure.purchase_schema') is not null present")).rows[0]?.present)await verifyPurchaseAuthority(tx);return;}
  await source(tx,false);const r=(await tx.query<{safe:boolean}>("select not(rolcanlogin or rolsuper or rolinherit or rolbypassrls or rolcreaterole or rolcreatedb or rolreplication) and not exists(select 1 from pg_auth_members where member=p.oid) safe from pg_roles p where rolname=$1",[role])).rows;if(r.length&&r[0]?.safe!==true)throw fail("ROLE_UNSAFE");if(!r.length)await tx.query(`create role ${role} nologin noinherit`);
  if((await tx.query<{unsafe:boolean}>("select exists(select 1 from unnest($2::text[]) name where has_table_privilege($1,name,'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')) unsafe",[role,scope])).rows[0]?.unsafe!==false)throw fail("ROLE_UNSAFE");
  await tx.query(sql);
@@ -136,13 +142,13 @@ export async function installAccountAuxiliaryErasure(db:Database){await db.run(a
    drop trigger ${b.name} on public.${b.relation};
    create trigger ${b.name} before update or delete on public.${b.relation} for each row execute function account_erasure.auxiliary_receipt_guard_${i}();`);
  }
- await tx.query("insert into account_erasure.auxiliary_schema values(1,$1,$2)",[checksum,await authority(tx)]);await verify(tx);
+ await tx.query("insert into account_erasure.auxiliary_schema values(1,$1,$2)",[checksum,await authority(tx)]);await verify(tx);if((await tx.query<{present:boolean}>("select to_regclass('account_erasure.purchase_schema') is not null present")).rows[0]?.present)await verifyPurchaseAuthority(tx);
 });}
 export function createPostgresAccountAuxiliaryEraser(db:Database){
  async function run(c:AccountErasureClaim,phase:"private_data"|"database",signal:AbortSignal){
   if(c.nextStep!==phase)throw fail("PHASE_INVALID");
   try{return await db.run(async tx=>{signal.throwIfAborted();await tx.query(`set local role ${role};set local search_path=public,pg_catalog;set local lock_timeout='2s';set local statement_timeout='10s'`);await tx.query("select set_config('app.account_id',$1,true),set_config('app.erasure_request',$2,true),set_config('app.erasure_token',$3,true)",[c.userId,c.requestId,c.token]);
-   const p=(await tx.query<{identity_issuer:string;identity_subject:string}>("select identity_issuer,identity_subject from public.profiles where id=$1::uuid for update",[c.userId])).rows[0];await verify(tx);
+   const p=(await tx.query<{identity_issuer:string;identity_subject:string}>("select identity_issuer,identity_subject from public.profiles where id=$1::uuid for update",[c.userId])).rows[0];await verify(tx);if((await tx.query<{present:boolean}>("select to_regclass('account_erasure.purchase_schema') is not null present")).rows[0]?.present)await verifyPurchaseAuthority(tx);
    if(!p||p.identity_issuer!==c.identity.issuer||p.identity_subject!==c.identity.subject)throw fail("AUTHORITY_REQUIRED");
    const r=await tx.query<{remaining:string}>(phase==="private_data"?"select account_erasure.auxiliary_capture($1::uuid)":"select account_erasure.auxiliary_purge($1::uuid) remaining",[c.userId]);signal.throwIfAborted();
    if(phase==="private_data")return {scope:"notifications-and-historical-copies" as const,complete:false,remainingRows:null};const n=Number(r.rows[0]?.remaining);if(!Number.isSafeInteger(n)||n<0)throw fail("COUNT_INVALID");return {scope:"notifications-and-historical-copies" as const,complete:n===0,remainingRows:n};

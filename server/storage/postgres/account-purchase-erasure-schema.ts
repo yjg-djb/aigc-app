@@ -45,6 +45,9 @@ export async function verifyPurchaseSourceCatalog(tx: QueryExecutor, installed: 
 }
 
 const role = purchaseErasureRole;
+const metadataRoles=["ido_account_database_erasure_worker","ido_account_auxiliary_erasure_worker","ido_account_erasure_worker","ido_account_erasure_coordinator"] as const;
+const metadataBody=`select version,checksum,authority from account_erasure.purchase_schema where current_setting('role',true) in (${metadataRoles.map(r=>"'"+r+"'").join(',')})`;
+
 export const accountPurchaseErasureSql = `
 create function account_erasure.purchase_context(owner uuid) returns boolean language sql stable security definer set search_path=pg_catalog,public as $$
  select current_setting('role',true)='${role}' and owner=nullif(current_setting('app.account_id',true),'')::uuid
@@ -238,6 +241,10 @@ grant execute on function account_erasure.purchase_expiry_lock(),account_erasure
 create table account_erasure.purchase_schema(version integer primary key check(version=1),checksum text not null,authority text not null);
 revoke all on account_erasure.purchase_schema from public;
 grant select on account_erasure.purchase_schema to ${role},${accountRetentionExpiryRole};
+-- Read-only checksums for sibling erasers, never access to retained contact payloads.
+create function public.account_purchase_erasure_metadata() returns table(version integer,checksum text,authority text)
+ language sql stable security definer set search_path=pg_catalog,account_erasure as $metadata$${metadataBody}$metadata$;
+
 `;
 const checksum = createHash("sha256").update(accountPurchaseErasureSql).digest("hex");
 export async function purchaseAuthority(tx: QueryExecutor): Promise<string> {
@@ -246,7 +253,7 @@ export async function purchaseAuthority(tx: QueryExecutor): Promise<string> {
      where (p.pronamespace='account_erasure'::regnamespace and p.proname like 'purchase_%') or p.oid=any(array[
       'public.guard_designer_purchase_version()'::regprocedure,'public.guard_designer_delivery_job()'::regprocedure,
       'public.guard_designer_order_intent()'::regprocedure,'public.guard_bound_designer_order_item()'::regprocedure,
-      'public.account_erasure_purchase_item_check(uuid,jsonb)'::regprocedure,'public.guard_designer_order_delivery()'::regprocedure])),
+      'public.account_erasure_purchase_item_check(uuid,jsonb)'::regprocedure,'public.guard_designer_order_delivery()'::regprocedure,'public.account_purchase_erasure_metadata()'::regprocedure])),
    'triggers',(select jsonb_agg(jsonb_build_array(t.tgrelid::regclass::text,t.tgname,t.tgenabled,pg_get_triggerdef(t.oid,true)) order by t.tgrelid::regclass::text,t.tgname)
       from pg_trigger t where not t.tgisinternal and (t.tgname in ('account_purchase_write_guard','account_purchase_object_guard','account_purchase_batch_guard')
        or t.tgrelid in ('account_erasure.purchase_objects'::regclass,'account_erasure.purchase_batches'::regclass,'account_erasure.purchase_retained_orders'::regclass,'account_erasure.purchase_retained_versions'::regclass))),
@@ -267,7 +274,16 @@ export async function purchaseAuthority(tx: QueryExecutor): Promise<string> {
   if (!row?.sha) throw fail("SCHEMA_REQUIRED"); return row.sha;
 }
 export async function verifyPurchaseAuthority(tx: QueryExecutor): Promise<void> {
-  const rows = (await tx.query<{ version: number; checksum: string; authority: string }>("select version,checksum,authority from account_erasure.purchase_schema")).rows;
+  const current=(await tx.query<{role:string}>("select current_setting('role',true) role")).rows[0]?.role;
+  let statement="select version,checksum,authority from account_erasure.purchase_schema";
+  if(metadataRoles.some(role=>role===current)){
+   const proof=(await tx.query<{body:string;safe:boolean}>(`select p.prosrc body,p.prosecdef and p.provolatile='s' and p.proconfig=array['search_path=pg_catalog, account_erasure']
+    and p.proowner=(select relowner from pg_class where oid='account_erasure.purchase_schema'::regclass) and l.lanname='sql' safe
+    from pg_proc p join pg_language l on l.oid=p.prolang where p.oid=to_regprocedure('public.account_purchase_erasure_metadata()')`)).rows;
+   if(proof.length!==1||proof[0]?.safe!==true||proof[0]?.body!==metadataBody)throw fail("METADATA_GUARD_CHANGED");
+   statement="select * from public.account_purchase_erasure_metadata()";
+  }
+  const rows = (await tx.query<{ version: number; checksum: string; authority: string }>(statement)).rows;
   if (rows.length !== 1 || rows[0]?.version !== 1 || rows[0]?.checksum !== checksum || rows[0]?.authority !== await purchaseAuthority(tx)) throw fail("SCHEMA_CHANGED");
 }
 export async function installAccountPurchaseErasure(db: Database): Promise<void> {

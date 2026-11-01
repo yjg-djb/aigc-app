@@ -1,3 +1,6 @@
+import { createPostgresAccountTradeRetentionRepository } from "../../server/storage/postgres/account-trade-retention-repository.ts";
+import { createAccountTradeRetentionService } from "../../server/orchestration/account-trade-retention-service.ts";
+import { verifyPurchaseAuthority } from "../../server/storage/postgres/account-purchase-erasure-schema.ts";
 import { installAccountAuxiliaryErasure,createPostgresAccountAuxiliaryEraser } from "../../server/storage/postgres/account-auxiliary-erasure.ts";
 import { installDesignerGenerationSchema } from "../../server/storage/postgres/designer-generation-schema.ts";
 import { installDesignerCart } from "../../server/storage/postgres/designer-cart-schema.ts";
@@ -53,7 +56,7 @@ suite.sequential("notification and historical copy erasure",()=>{
   await installOutputReviewSchema(db);await db.query(accountErasureSql);await db.query("do $$begin if not exists(select 1 from pg_roles where rolname='ido_account_erasure_worker') then create role ido_account_erasure_worker nologin;end if;end $$");
   await installAccountArtifactErasureSchema(db);await installAccountPersonalDataErasure(db);await installAccountPurchaseErasure(db);await installAccountHistoryErasure(db);
   await installContentMutationReceiptSchema(db);await installAccountContentErasure(db);await installAccountDatabaseErasure(db);await installAccountAuxiliaryErasure(db);
-  const login="content_worker_"+randomUUID().replaceAll("-","");await db.query(`create role ${login} login noinherit password 'synthetic-content-worker-only';grant ido_account_content_erasure_worker,ido_account_auxiliary_erasure_worker,ido_account_personal_erasure_worker,ido_account_database_erasure_worker to ${login}`);
+  const login="content_worker_"+randomUUID().replaceAll("-","");await db.query(`create role ${login} login noinherit password 'synthetic-content-worker-only';grant ido_account_content_erasure_worker,ido_account_auxiliary_erasure_worker,ido_account_personal_erasure_worker,ido_account_database_erasure_worker,ido_account_purchase_erasure_worker to ${login}`);
   const conn=new URL(url!);conn.username=login;conn.password="synthetic-content-worker-only";worker=createPostgresDatabase({connectionString:conn.href});
  });
  afterEach(async()=>{await db?.query("update account_erasure.jobs set state='attention_required',token=null,lease_until=null where state in ('ready','leased')");});
@@ -142,6 +145,35 @@ suite.sequential("notification and historical copy erasure",()=>{
   const p=await owner();await draft(p.accountId);const c=await privateClaim(p.accountId);await eraser().capture(c,signal());
   const before=(await db.query('select pointers_sha256,captured_at from account_erasure.content_batches where request_id=$1',[c.requestId])).rows;
   await eraser().capture(c,signal());expect((await db.query('select pointers_sha256,captured_at from account_erasure.content_batches where request_id=$1',[c.requestId])).rows).toEqual(before);
+ });
+
+ it('allows settled ordinary orders only after exact trade review and restricted contacts, without native IO',async()=>{
+  const p=await owner(),order=randomUUID(),key=randomUUID();
+  await db.query(`insert into orders(id,order_no,user_id,status,payment_status,subtotal,total,idempotency_key,checkout_request_fingerprint,address_snapshot,note,cancelled_at)
+   values($1::uuid,$1::text,$2::uuid,'cancelled','unpaid',10,10,$3,repeat('a',64),'{"name":"Synthetic recipient","phone":"19900000001"}','Synthetic note',now()-interval '1 day')`,[order,p.accountId,key]);
+  const c=await privateClaim(p.accountId),trade=createAccountTradeRetentionService(createPostgresAccountTradeRetentionRepository(worker),new Map());
+  await expect(auxiliary().capture(c,signal())).rejects.toMatchObject({code:'ACCOUNT_ERASURE_AUXILIARY_TRANSACTION_RETENTION_REQUIRED'});
+  const plan=await trade.prepare(c,signal());expect(plan.planReady).toBe(true);expect(plan.retainedOrders).toBe(1);expect(plan.complete).toBe(false);
+  expect((await db.query('select note from orders where id=$1',[order])).rows[0]?.note).toBe('Synthetic note');
+  await createPostgresAccountDatabaseEraser(worker).preflight(c,signal());await auxiliary().capture(c,signal());await eraser().capture(c,signal());
+  expect((await trade.runBatch(c,signal())).complete).toBe(true);
+  expect((await db.query('select note,total,address_snapshot from orders where id=$1',[order])).rows[0]).toMatchObject({note:'',total:'10.00'});
+  expect((await db.query('select privacy_payload from account_erasure.purchase_retained_orders where owner_id=$1',[p.accountId])).rows[0]?.privacy_payload).toMatchObject({note:'Synthetic note'});
+  expect((await createAccountArtifactErasureService(createPostgresAccountArtifactRepository(db),{materials:new Map(),privateResults:new Map()}).runBatch(c,signal())).complete).toBe(true);
+  await root().advance(c);let next=(await root().claim())!;await root().advance(next);next=(await root().claim())!;
+  expect((await auxiliary().runBatch(next,signal())).complete).toBe(true);
+  expect((await db.query('select id from orders where id=$1',[order])).rows).toHaveLength(1);
+ });
+ it('shares only verified purchase checksums with sibling roles, never retained contact payloads',async()=>{
+  for(const role of ['ido_account_database_erasure_worker','ido_account_auxiliary_erasure_worker']){
+   await worker.run(async tx=>{await tx.query(`set local role ${role};set local search_path=public,pg_catalog`);await verifyPurchaseAuthority(tx);});
+   await expect(worker.run(async tx=>{await tx.query(`set local role ${role}`);await tx.query('select privacy_payload from account_erasure.purchase_retained_orders');})).rejects.toThrow('permission denied');
+  }
+  await db.run(async tx=>{await tx.query('create or replace function public.account_purchase_erasure_metadata() returns table(version integer,checksum text,authority text) language sql stable security definer set search_path=pg_catalog,account_erasure as $x$select version,checksum,authority from account_erasure.purchase_schema$x$');
+   await tx.query('set local role ido_account_database_erasure_worker');await expect(verifyPurchaseAuthority(tx)).rejects.toMatchObject({code:'ACCOUNT_ERASURE_PURCHASE_METADATA_GUARD_CHANGED'});
+   throw new Error('ROLLBACK_SYNTHETIC_TAMPER');
+  }).catch(e=>{expect(e.message).toBe('ROLLBACK_SYNTHETIC_TAMPER');});
+  await installAccountPurchaseErasure(db);
  });
 
 });

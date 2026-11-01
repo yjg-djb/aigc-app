@@ -28,7 +28,7 @@ export interface AccountErasureRepository {
 export type AccountErasurePhaseOutcome = { readonly outcome: "complete" } | { readonly outcome: "pending"; readonly nextCheckAt: string };
 export interface AccountDataEraser {
   /** Must check complete schema coverage, legal holds, external copies and in-flight writers BEFORE mutation. */
-  preflight(claim: AccountErasureClaim, signal: AbortSignal): Promise<void>;
+  preflight(claim: AccountErasureClaim, signal: AbortSignal): Promise<void | Extract<AccountErasurePhaseOutcome, { outcome: "pending" }>>;
   /** Includes private photos, public UGC and copies; result means confirmed absence, not queued work. */
   erasePrivateData(claim: AccountErasureClaim, signal: AbortSignal): Promise<AccountErasurePhaseOutcome>;
   /** Deletes personal DB records and isolates minimum legally retained records. No provider calls in a DB transaction. */
