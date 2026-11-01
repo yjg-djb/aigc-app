@@ -1,21 +1,26 @@
-# Physical expiry of authentication records
+# Reuse the existing physical authentication retention lifecycle
 
-The explicit maintenance module removes expired SMS challenges, SMS quota reservations older
-than 24 hours, and native-login quota reservations older than ten minutes. These are the existing
-source-module windows. It does not shorten a live challenge, erase live anti-abuse reservations,
-change the resend interval, send an SMS, or access a provider account.
+The repository already implements `pruneMobileAuthRecords` in
+`server/storage/postgres/mobile-auth-retention.ts` and an API-owned worker in
+`server/orchestration/mobile-auth-retention-worker.ts`. The native-auth runtime creates it,
+bootstrap starts it, and runtime shutdown awaits it. It runs without HTTP traffic and schedules
+the next pass sixty seconds after completion, without overlapping work.
 
-Each turn deletes at most 1,000 rows per table and reports a real remaining backlog. The dedicated
-NOLOGIN/NOINHERIT role has no direct SELECT or DML on phone/digest/quota tables; it may invoke
-only the fixed, expiry-filtered function. Unknown source fields, source triggers, policies, incoming
-foreign keys, changed row-security configuration, altered privileged functions and widened worker
-source rights are refused before the purge function is invoked. No private values appear in results.
+The existing transaction uses a shared advisory lock, database time, five-second statement and
+one-second lock timeouts, and `FOR UPDATE SKIP LOCKED`. It deletes up to 5,000 records per table:
+expired challenges, SMS reservations older than 24 hours, and native-login reservations older
+than ten minutes. Valid records are preserved. Counts are reported without private values, and
+driver errors are discarded before reporting a failure.
 
-Five real isolated PostgreSQL tests passed with zero skipped: expired-versus-live records, denied
-direct reads/deletes, bounded 1,001-record backlog, source schema/trigger drift, and function/capability
-tampering. Strict TypeScript checks passed. The tests used synthetic phone text and never sent
-messages. Original source SQL and original 31 dirty files were preserved.
+An additional maintenance candidate was initially written during this continuation before the
+existing lifecycle was identified. It was never registered or deployed. It has been removed,
+including its separate role/function installer and its private-schema allow-list entry, so this
+work does not introduce a second cleanup process.
 
-The private version table is an explicit extension in the full shape allow-list. Shape allowance
-is not authority or data-deletion acceptance. The production scheduler and dedicated login must
-be provisioned in the final manual deployment; importing this module does not start maintenance.
+Validation: fifteen existing unit/integration tests passed with zero skipped in a fresh isolated
+local database. They cover no-traffic scheduling, no overlap, shutdown, expiry boundaries, bounded
+backlog, login-transaction locks, single-worker ownership, rollback, DB-time expiry despite host
+clock skew, and runtime lifecycle wiring. Synthetic delivery transports sent no real SMS.
+
+This is source and local execution evidence. Production snapshot/last-completion evidence is
+checked with the user's later manual deployment; no current server health claim is made here.
