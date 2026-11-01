@@ -1,0 +1,1691 @@
+{
+  "status": "discovery-only-not-erasure-coverage",
+  "limitations": "Heuristic static CREATE TABLE extraction; misses dynamically constructed SQL, later ALTER ownership fields, nested JSON, provider storage, copies and other deployments. A live PostgreSQL catalog and domain review are required.",
+  "tables": {
+    "after_sale_evidence": [
+      {
+        "file": "server/storage/postgres/after-sale-evidence-schema.ts",
+        "line": 8,
+        "ownerColumns": [
+          "owner_id"
+        ]
+      }
+    ],
+    "after_sale_evidence_schema_version": [
+      {
+        "file": "server/storage/postgres/after-sale-evidence-schema.ts",
+        "line": 19,
+        "ownerColumns": []
+      }
+    ],
+    "ai_agent_app_drafts": [
+      {
+        "file": "server/storage/postgres/agent-app-draft-candidate.ts",
+        "line": 6,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "ai_agent_app_prices": [
+      {
+        "file": "server/storage/postgres/agent-app-failure-candidate.ts",
+        "line": 10,
+        "ownerColumns": []
+      }
+    ],
+    "ai_agent_app_failures": [
+      {
+        "file": "server/storage/postgres/agent-app-failure-candidate.ts",
+        "line": 34,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "ai_agent_system_models": [
+      {
+        "file": "server/storage/postgres/agent-app-media-candidate.ts",
+        "line": 6,
+        "ownerColumns": []
+      }
+    ],
+    "ai_agent_media_grants": [
+      {
+        "file": "server/storage/postgres/agent-app-media-candidate.ts",
+        "line": 22,
+        "ownerColumns": []
+      }
+    ],
+    "ai_agent_app_tasks": [
+      {
+        "file": "server/storage/postgres/agent-app-task-candidate.ts",
+        "line": 7,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "ai_agent_app_terminations": [
+      {
+        "file": "server/storage/postgres/agent-app-termination-candidate.ts",
+        "line": 42,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "ai_agent_company_assets": [
+      {
+        "file": "server/storage/postgres/agent-company-asset-candidate.ts",
+        "line": 8,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "ai_agent_company_imports": [
+      {
+        "file": "server/storage/postgres/agent-company-asset-candidate.ts",
+        "line": 56,
+        "ownerColumns": [
+          "owner_id"
+        ]
+      }
+    ],
+    "ai_agent_held_guard_baselines": [
+      {
+        "file": "server/storage/postgres/agent-held-adjudication.sql",
+        "line": 3,
+        "ownerColumns": []
+      }
+    ],
+    "ai_agent_held_grants": [
+      {
+        "file": "server/storage/postgres/agent-held-adjudication.sql",
+        "line": 5,
+        "ownerColumns": [
+          "actor_id"
+        ]
+      }
+    ],
+    "ai_agent_app_adjudications": [
+      {
+        "file": "server/storage/postgres/agent-held-adjudication.sql",
+        "line": 13,
+        "ownerColumns": [
+          "actor_id",
+          "user_id"
+        ]
+      }
+    ],
+    "output_review.schema_version": [
+      {
+        "file": "server/storage/postgres/agent-output-review.sql",
+        "line": 3,
+        "ownerColumns": []
+      }
+    ],
+    "output_review.guard_baseline": [
+      {
+        "file": "server/storage/postgres/agent-output-review.sql",
+        "line": 4,
+        "ownerColumns": []
+      }
+    ],
+    "output_review.recoveries": [
+      {
+        "file": "server/storage/postgres/agent-output-review.sql",
+        "line": 5,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "ai_agent_safety_budgets": [
+      {
+        "file": "server/storage/postgres/agent-safety-review-candidate.ts",
+        "line": 5,
+        "ownerColumns": []
+      }
+    ],
+    "ai_agent_safety_reviews": [
+      {
+        "file": "server/storage/postgres/agent-safety-review-candidate.ts",
+        "line": 8,
+        "ownerColumns": []
+      }
+    ],
+    "ai_operations.schema_version": [
+      {
+        "file": "server/storage/postgres/ai-operations.sql",
+        "line": 3,
+        "ownerColumns": []
+      }
+    ],
+    "ai_operations.settings": [
+      {
+        "file": "server/storage/postgres/ai-operations.sql",
+        "line": 4,
+        "ownerColumns": []
+      }
+    ],
+    "ai_operations.bindings": [
+      {
+        "file": "server/storage/postgres/ai-operations.sql",
+        "line": 17,
+        "ownerColumns": []
+      }
+    ],
+    "ai_operations.calls": [
+      {
+        "file": "server/storage/postgres/ai-operations.sql",
+        "line": 25,
+        "ownerColumns": []
+      }
+    ],
+    "ai_private_cleanup_jobs": [
+      {
+        "file": "server/storage/postgres/ai-private-cleanup-candidate.ts",
+        "line": 19,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "ai_private_recovery_reviews": [
+      {
+        "file": "server/storage/postgres/ai-private-operations-candidate.ts",
+        "line": 6,
+        "ownerColumns": [
+          "actor_id"
+        ]
+      }
+    ],
+    "ai_private_publications": [
+      {
+        "file": "server/storage/postgres/ai-private-publication-candidate.ts",
+        "line": 7,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "ai_private_recovery_jobs": [
+      {
+        "file": "server/storage/postgres/ai-private-recovery-candidate.ts",
+        "line": 6,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "ai_private_results": [
+      {
+        "file": "server/storage/postgres/ai-private-result-candidate.ts",
+        "line": 7,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "ai_confirmed_design_sources": [
+      {
+        "file": "server/storage/postgres/confirmed-design-candidate.ts",
+        "line": 6,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "ai_design_confirmations": [
+      {
+        "file": "server/storage/postgres/confirmed-design-candidate.ts",
+        "line": 18,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "content_mutation_receipts.schema_version": [
+      {
+        "file": "server/storage/postgres/content-mutation-receipt-schema.ts",
+        "line": 56,
+        "ownerColumns": []
+      }
+    ],
+    "content_mutation_receipts.receipts": [
+      {
+        "file": "server/storage/postgres/content-mutation-receipt-schema.ts",
+        "line": 57,
+        "ownerColumns": [
+          "owner_id"
+        ]
+      }
+    ],
+    "content_recommendation_sessions": [
+      {
+        "file": "server/storage/postgres/content-recommendation-schema.ts",
+        "line": 3,
+        "ownerColumns": []
+      }
+    ],
+    "content_recommendation_items": [
+      {
+        "file": "server/storage/postgres/content-recommendation-schema.ts",
+        "line": 10,
+        "ownerColumns": []
+      }
+    ],
+    "content_recommendation_dismissals": [
+      {
+        "file": "server/storage/postgres/content-recommendation-schema.ts",
+        "line": 19,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "ai_agent_observations": [
+      {
+        "file": "server/storage/postgres/creative-agent-observation-candidate.ts",
+        "line": 7,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "ai_agent_private_receipts": [
+      {
+        "file": "server/storage/postgres/creative-agent-private-result-candidate.ts",
+        "line": 7,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "ai_agent_submissions": [
+      {
+        "file": "server/storage/postgres/creative-agent-submission-candidate.ts",
+        "line": 7,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "creative_material_internal.schema_version": [
+      {
+        "file": "server/storage/postgres/creative-material-migration.ts",
+        "line": 29,
+        "ownerColumns": []
+      }
+    ],
+    "creative_materials": [
+      {
+        "file": "server/storage/postgres/creative-material-schema.sql",
+        "line": 3,
+        "ownerColumns": [
+          "owner_id"
+        ]
+      }
+    ],
+    "platform_ip_materials": [
+      {
+        "file": "server/storage/postgres/creative-material-schema.sql",
+        "line": 15,
+        "ownerColumns": []
+      }
+    ],
+    "creative_material_previews": [
+      {
+        "file": "server/storage/postgres/creative-material-schema.sql",
+        "line": 22,
+        "ownerColumns": [
+          "owner_id"
+        ]
+      }
+    ],
+    "designer_cart.schema_version": [
+      {
+        "file": "server/storage/postgres/designer-cart-schema.ts",
+        "line": 11,
+        "ownerColumns": []
+      }
+    ],
+    "designer_cart.items": [
+      {
+        "file": "server/storage/postgres/designer-cart-schema.ts",
+        "line": 12,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "designer_cart.receipts": [
+      {
+        "file": "server/storage/postgres/designer-cart-schema.ts",
+        "line": 19,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "designer_delivery_jobs": [
+      {
+        "file": "server/storage/postgres/designer-delivery-jobs.sql",
+        "line": 1,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "designer_generation.schema_version": [
+      {
+        "file": "server/storage/postgres/designer-generation-schema.ts",
+        "line": 11,
+        "ownerColumns": []
+      }
+    ],
+    "designer_generation.intents": [
+      {
+        "file": "server/storage/postgres/designer-generation-schema.ts",
+        "line": 14,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "designer_order_deliveries": [
+      {
+        "file": "server/storage/postgres/designer-order-deliveries.sql",
+        "line": 6,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "designer_order_intents": [
+      {
+        "file": "server/storage/postgres/designer-order-intents.sql",
+        "line": 2,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "designer_order_invalidation.schema_version": [
+      {
+        "file": "server/storage/postgres/designer-order-invalidation-schema.ts",
+        "line": 78,
+        "ownerColumns": []
+      }
+    ],
+    "designer_purchase_versions": [
+      {
+        "file": "server/storage/postgres/designer-purchase-version.sql",
+        "line": 3,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "ai_designer_reference_grants": [
+      {
+        "file": "server/storage/postgres/designer-reference-sql.ts",
+        "line": 3,
+        "ownerColumns": [
+          "owner_id"
+        ]
+      }
+    ],
+    "ai_designer_sessions": [
+      {
+        "file": "server/storage/postgres/designer-session-candidate.ts",
+        "line": 8,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "ai_designer_allowances": [
+      {
+        "file": "server/storage/postgres/designer-session-candidate.ts",
+        "line": 17,
+        "ownerColumns": []
+      }
+    ],
+    "ai_designer_turns": [
+      {
+        "file": "server/storage/postgres/designer-session-candidate.ts",
+        "line": 21,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "ai_designer_generations": [
+      {
+        "file": "server/storage/postgres/designer-session-candidate.ts",
+        "line": 37,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "designer_workspace.schema_version": [
+      {
+        "file": "server/storage/postgres/designer-workspace-schema.ts",
+        "line": 8,
+        "ownerColumns": []
+      }
+    ],
+    "designer_workspace.drafts": [
+      {
+        "file": "server/storage/postgres/designer-workspace-schema.ts",
+        "line": 9,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "ai_display_cleanup_jobs": [
+      {
+        "file": "server/storage/postgres/display-agent-cleanup-candidate.ts",
+        "line": 14,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "ai_display_publications": [
+      {
+        "file": "server/storage/postgres/display-agent-result-candidate.ts",
+        "line": 6,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "ai_display_result_reviews": [
+      {
+        "file": "server/storage/postgres/display-agent-review-candidate.ts",
+        "line": 8,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "ai_display_agent_submissions": [
+      {
+        "file": "server/storage/postgres/display-agent-submission-candidate.ts",
+        "line": 7,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "ai_try_on_items": [
+      {
+        "file": "server/storage/postgres/display-try-on-candidate.ts",
+        "line": 29,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "company_asset_lifecycle.schema_version": [
+      {
+        "file": "server/storage/postgres/managed-company-assets-candidate.ts",
+        "line": 12,
+        "ownerColumns": []
+      }
+    ],
+    "management_accounts": [
+      {
+        "file": "server/storage/postgres/management-account-migration.ts",
+        "line": 6,
+        "ownerColumns": []
+      }
+    ],
+    "app_schema_migrations": [
+      {
+        "file": "server/storage/postgres/migrations.ts",
+        "line": 62,
+        "ownerColumns": []
+      }
+    ],
+    "platform_content_settings": [
+      {
+        "file": "server/storage/postgres/platform-supervision-migration.ts",
+        "line": 4,
+        "ownerColumns": []
+      }
+    ],
+    "refund_item_allocation.schema_version": [
+      {
+        "file": "server/storage/postgres/refund-item-allocation-schema.ts",
+        "line": 8,
+        "ownerColumns": []
+      }
+    ],
+    "refund_item_allocation.proposals": [
+      {
+        "file": "server/storage/postgres/refund-item-allocation-schema.ts",
+        "line": 9,
+        "ownerColumns": []
+      }
+    ],
+    "refund_item_allocation.reviews": [
+      {
+        "file": "server/storage/postgres/refund-item-allocation-schema.ts",
+        "line": 18,
+        "ownerColumns": []
+      }
+    ],
+    "saved_work_purchase.schema_version": [
+      {
+        "file": "server/storage/postgres/saved-work-purchase-schema.ts",
+        "line": 63,
+        "ownerColumns": []
+      }
+    ],
+    "saved_work.schema_version": [
+      {
+        "file": "server/storage/postgres/saved-work-retention-schema.ts",
+        "line": 11,
+        "ownerColumns": []
+      }
+    ],
+    "saved_work.assets": [
+      {
+        "file": "server/storage/postgres/saved-work-retention-schema.ts",
+        "line": 12,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "profiles": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 8,
+        "ownerColumns": []
+      }
+    ],
+    "stores": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 17,
+        "ownerColumns": [
+          "owner_id"
+        ]
+      }
+    ],
+    "product_categories": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 31,
+        "ownerColumns": []
+      }
+    ],
+    "category_attributes": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 44,
+        "ownerColumns": []
+      }
+    ],
+    "products": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 62,
+        "ownerColumns": []
+      }
+    ],
+    "product_variants": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 95,
+        "ownerColumns": []
+      }
+    ],
+    "product_reviews": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 114,
+        "ownerColumns": []
+      }
+    ],
+    "creation_projects": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 124,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "market_experience_versions": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 139,
+        "ownerColumns": []
+      }
+    ],
+    "market_experience_items": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 154,
+        "ownerColumns": []
+      }
+    ],
+    "account_roles": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 213,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "account_preferences": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 223,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "account_action_idempotency": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 235,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "account_data_export_jobs": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 245,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "account_deletion_requests": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 258,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "account_security_events": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 270,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "store_governance_events": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 347,
+        "ownerColumns": [
+          "actor_id"
+        ]
+      }
+    ],
+    "manufacturing_profiles": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 363,
+        "ownerColumns": []
+      }
+    ],
+    "product_templates": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 377,
+        "ownerColumns": []
+      }
+    ],
+    "merchant_catalog_tasks": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 397,
+        "ownerColumns": []
+      }
+    ],
+    "merchant_catalog_task_items": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 424,
+        "ownerColumns": []
+      }
+    ],
+    "product_review_versions": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 495,
+        "ownerColumns": []
+      }
+    ],
+    "product_mutation_idempotency": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 522,
+        "ownerColumns": [
+          "actor_id"
+        ]
+      }
+    ],
+    "inventory_movements": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 535,
+        "ownerColumns": []
+      }
+    ],
+    "platform_product_review_batches": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 562,
+        "ownerColumns": [
+          "actor_id"
+        ]
+      }
+    ],
+    "platform_product_review_batch_items": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 569,
+        "ownerColumns": []
+      }
+    ],
+    "ai_credit_accounts": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 598,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "ai_generation_jobs": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 604,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "ai_credit_reservations": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 618,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "ai_generation_cost_events": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 623,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "ai_generation_safety_events": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 629,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "ai_manual_tasks": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 635,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "ai_manual_task_events": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 643,
+        "ownerColumns": [
+          "actor_id"
+        ]
+      }
+    ],
+    "ai_design_sessions": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 648,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "ai_display_sessions": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 655,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "ai_template_usage": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 661,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "ai_worker_heartbeats": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 665,
+        "ownerColumns": []
+      }
+    ],
+    "addresses": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 685,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "cart_items": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 692,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "orders": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 700,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "order_fulfillments": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 713,
+        "ownerColumns": []
+      }
+    ],
+    "order_items": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 721,
+        "ownerColumns": []
+      }
+    ],
+    "commerce_action_idempotency": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 729,
+        "ownerColumns": [
+          "actor_id"
+        ]
+      }
+    ],
+    "commerce_outbox": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 733,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "notifications": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 739,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "notification_preferences": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 744,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "product_favorites": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 780,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "content_publication_events": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 783,
+        "ownerColumns": [
+          "actor_id"
+        ]
+      }
+    ],
+    "content_publication_appeals": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 788,
+        "ownerColumns": []
+      }
+    ],
+    "content_follows": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 794,
+        "ownerColumns": [
+          "follower_id"
+        ]
+      }
+    ],
+    "content_reactions": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 797,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "content_comments": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 800,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "content_share_events": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 807,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "content_interaction_events": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 811,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "content_reports": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 816,
+        "ownerColumns": [
+          "reporter_id"
+        ]
+      }
+    ],
+    "content_moderation_appeals": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 822,
+        "ownerColumns": []
+      }
+    ],
+    "content_moderation_events": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 828,
+        "ownerColumns": [
+          "actor_id"
+        ]
+      }
+    ],
+    "payments": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 851,
+        "ownerColumns": []
+      }
+    ],
+    "after_sale_requests": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 857,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "after_sale_events": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 868,
+        "ownerColumns": [
+          "actor_id"
+        ]
+      }
+    ],
+    "after_sale_idempotency": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 872,
+        "ownerColumns": [
+          "actor_id"
+        ]
+      }
+    ],
+    "after_sale_messages": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 875,
+        "ownerColumns": []
+      }
+    ],
+    "after_sale_message_reads": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 880,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "payment_refunds": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 881,
+        "ownerColumns": []
+      }
+    ],
+    "payment_refund_events": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 886,
+        "ownerColumns": []
+      }
+    ],
+    "store_settlement_entries": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 890,
+        "ownerColumns": []
+      }
+    ],
+    "store_settlement_batches": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 895,
+        "ownerColumns": []
+      }
+    ],
+    "store_settlement_batch_entries": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 901,
+        "ownerColumns": []
+      }
+    ],
+    "store_settlement_batch_events": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 902,
+        "ownerColumns": [
+          "actor_id"
+        ]
+      }
+    ],
+    "settlement_reconciliation_imports": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 903,
+        "ownerColumns": []
+      }
+    ],
+    "settlement_reconciliation_items": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 907,
+        "ownerColumns": []
+      }
+    ],
+    "settlement_adjustments": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 912,
+        "ownerColumns": []
+      }
+    ],
+    "settlement_adjustment_events": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 916,
+        "ownerColumns": [
+          "actor_id"
+        ]
+      }
+    ],
+    "platform_admin_role_assignments": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 932,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "platform_admin_audit_events": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 936,
+        "ownerColumns": [
+          "actor_id"
+        ]
+      }
+    ],
+    "platform_admin_takeover_plans": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 940,
+        "ownerColumns": []
+      }
+    ],
+    "policy_governance_resources": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 945,
+        "ownerColumns": []
+      }
+    ],
+    "policy_governance_events": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 949,
+        "ownerColumns": [
+          "actor_id"
+        ]
+      }
+    ],
+    "experience_metrics": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 959,
+        "ownerColumns": []
+      }
+    ],
+    "conversion_funnel_events": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 963,
+        "ownerColumns": []
+      }
+    ],
+    "platform_slo_states": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 967,
+        "ownerColumns": []
+      }
+    ],
+    "platform_slo_alert_events": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 970,
+        "ownerColumns": []
+      }
+    ],
+    "platform_alert_delivery_jobs": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 974,
+        "ownerColumns": []
+      }
+    ],
+    "platform_alert_delivery_attempts": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 979,
+        "ownerColumns": []
+      }
+    ],
+    "platform_alert_requeue_events": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 983,
+        "ownerColumns": [
+          "actor_id"
+        ]
+      }
+    ],
+    "generation_jobs": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 999,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "creation_assets": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 1005,
+        "ownerColumns": []
+      }
+    ],
+    "display_scenes": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 1009,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "legacy_import_runs": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 1015,
+        "ownerColumns": []
+      }
+    ],
+    "legacy_import_records": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 1019,
+        "ownerColumns": []
+      }
+    ],
+    "commerce_cart_states": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 1027,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "order_lifecycle_events": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 1039,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "content_creation_events": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 1052,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "payment_provider_events": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 1083,
+        "ownerColumns": []
+      }
+    ],
+    "platform_operational_alert_events": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 1105,
+        "ownerColumns": []
+      }
+    ],
+    "payment_query_jobs": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 1133,
+        "ownerColumns": []
+      }
+    ],
+    "payment_query_job_events": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 1146,
+        "ownerColumns": []
+      }
+    ],
+    "checkout_order_submission_intents": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 1163,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "checkout_order_submission_intent_events": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 1174,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "settlement_reconciliation_export_events": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 1220,
+        "ownerColumns": [
+          "actor_id"
+        ]
+      }
+    ],
+    "payment_refund_commands": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 1289,
+        "ownerColumns": [
+          "actor_id"
+        ]
+      }
+    ],
+    "payment_refund_command_events": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 1304,
+        "ownerColumns": []
+      }
+    ],
+    "payment_refund_inventory_effects": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 1335,
+        "ownerColumns": []
+      }
+    ],
+    "payment_refund_inventory_scope_items": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 1365,
+        "ownerColumns": []
+      }
+    ],
+    "refund_inventory_compensations": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 1396,
+        "ownerColumns": []
+      }
+    ],
+    "refund_inventory_compensation_items": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 1409,
+        "ownerColumns": []
+      }
+    ],
+    "refund_inventory_compensation_events": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 1415,
+        "ownerColumns": [
+          "actor_id"
+        ]
+      }
+    ],
+    "platform_refund_inventory_remediation_alert_events": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 1456,
+        "ownerColumns": []
+      }
+    ],
+    "observability_ingest_receipts": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 1533,
+        "ownerColumns": [
+          "actor_id"
+        ]
+      }
+    ],
+    "experience_metric_minute_rollups": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 1561,
+        "ownerColumns": []
+      }
+    ],
+    "conversion_funnel_rollup_state": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 1587,
+        "ownerColumns": []
+      }
+    ],
+    "conversion_funnel_daily_rollups": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 1593,
+        "ownerColumns": []
+      }
+    ],
+    "content_favorite_mutation_receipts": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 2205,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "after_sale_message_read_authority": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 2264,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "ai_design_generation_receipts": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 2323,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "ai_design_generation_retry_receipts": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 2350,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "ai_design_generation_apply_receipts": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 2391,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "ai_design_generation_cancel_receipts": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 2430,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "ai_design_session_reset_receipts": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 2460,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "ai_design_intent_receipts": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 2498,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "ai_design_strategy_receipts": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 2531,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "ai_design_session_create_receipts": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 2567,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "ai_template_usage_events": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 2612,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "ai_display_session_cancel_receipts": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 2665,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "ai_generation_cancel_receipts": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 2704,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "ai_guide_commands": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 2828,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "ai_display_session_create_receipts": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 2982,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "ai_display_angle_admission_receipts": [
+      {
+        "file": "server/storage/postgres/schema-migrations.ts",
+        "line": 3024,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ],
+    "ai_personal_try_on_media": [
+      {
+        "file": "server/storage/postgres/try-on-person-media-candidate.ts",
+        "line": 9,
+        "ownerColumns": [
+          "owner_id"
+        ]
+      }
+    ],
+    "ai_personal_try_on_media_grants": [
+      {
+        "file": "server/storage/postgres/try-on-person-media-candidate.ts",
+        "line": 84,
+        "ownerColumns": [
+          "owner_id"
+        ]
+      }
+    ],
+    "ai_try_on_source_grants": [
+      {
+        "file": "server/storage/postgres/try-on-source-grant-sql.ts",
+        "line": 3,
+        "ownerColumns": [
+          "owner_id"
+        ]
+      }
+    ],
+    "public.viewing_history": [
+      {
+        "file": "server/storage/postgres/viewing-history-schema.ts",
+        "line": 9,
+        "ownerColumns": [
+          "user_id"
+        ]
+      }
+    ]
+  },
+  "sourceBaseCommit": "a85dc0b5f5d1148f74a47429e1edc1c73af1bdbb",
+  "scope": "Preexisting source definitions only; the new account_erasure candidate ledger is described separately."
+}
