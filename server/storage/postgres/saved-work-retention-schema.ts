@@ -1,3 +1,4 @@
+import { readVerifiedDatabaseDeleteBridges } from "./account-erasure-trigger-bridge.ts";
 import { createHash } from "node:crypto";
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import { designerOrderIntentsMigrations } from "../../candidates/designer-order-intents-migrations.ts";
@@ -103,6 +104,9 @@ export async function savedWorkReadTable(tx: QueryExecutor): Promise<"ai_private
 /** Maintenance-only structural verification. API reads keep their inexpensive
  * version check; deployment and backup recovery must verify the saving hooks. */
 export async function verifySavedWorkRetentionSchema(tx: QueryExecutor): Promise<void> {
+  const assetBridge=(await readVerifiedDatabaseDeleteBridges(tx)).find(b=>b.relation==="saved_work.assets"&&b.name==="saved_work_asset_guard");
+  const assetGuard=assetBridge?.wrapperFunction??"saved_work.guard_asset()";
+
   if (await savedWorkReadTable(tx) !== "saved_work.private_results")
     throw privateResultError("SAVED_WORK_SCHEMA_REQUIRED", 503);
   const proof = (await tx.query<{
@@ -119,10 +123,10 @@ select
    and polroles=array[0::oid] and polwithcheck is null
    and pg_get_expr(polqual,polrelid) =
      '(user_id = (NULLIF(current_setting(''app.account_id''::text, true), ''''::text))::uuid)')
-  from pg_policy where polrelid='saved_work.assets'::regclass) policy,
+  from pg_policy where polrelid='saved_work.assets'::regclass and (not $2::boolean or polname not in ('account_database_access','account_database_bound'))) policy,
  (select count(*)=2 from pg_trigger where not tgisinternal and tgenabled='O' and
    (tgrelid='saved_work.assets'::regclass and tgname='saved_work_asset_guard'
-     and tgfoid='saved_work.guard_asset()'::regprocedure and tgtype=31
+     and tgfoid=$1::regprocedure and tgtype=31
     or tgrelid='public.ai_design_confirmations'::regclass and tgname='saved_work_confirmation'
      and tgfoid='saved_work.preserve_confirmation()'::regprocedure and tgtype=5)) triggers,
  (select count(*)=4 and bool_and(convalidated)
@@ -141,7 +145,7 @@ select
    from pg_proc p where p.oid in ('public.guard_design_confirmation()'::regprocedure,
      'public.guard_display_agent_submission()'::regprocedure,
      'public.try_on_item_authorized(public.ai_try_on_items)'::regprocedure)) guards
-`)).rows[0];
+`,[assetGuard,Boolean(assetBridge)])).rows[0];
   if (!proof || Object.values(proof).some(value => value !== true))
     throw privateResultError("SAVED_WORK_STRUCTURE_REQUIRED", 503);
   const definitions = (await tx.query<{ name: string; body: string; language: string; definer: boolean; volatility: string }>(`

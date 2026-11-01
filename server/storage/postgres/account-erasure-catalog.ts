@@ -1,3 +1,5 @@
+import { databaseOwnerSpec } from "./account-database-erasure-spec.ts";
+import { readVerifiedDatabaseDeleteBridges } from "./account-erasure-trigger-bridge.ts";
 import { createHash } from "node:crypto";
 import type { QueryExecutor } from "../../core/database.ts";
 
@@ -15,8 +17,15 @@ export async function readErasureCatalog(tx: QueryExecutor, input: {
   readonly omittedTriggers?: readonly { readonly relation: string; readonly name: string }[];
   readonly omittedPolicies?: readonly { readonly relation: string; readonly name: string }[];
   /** Only after the owning module's modified-function fingerprint has been verified. */
-  readonly restoredTriggerFunctions?: readonly { readonly relation: string; readonly name: string; readonly sha256: string }[];
+  readonly restoredTriggerFunctions?: readonly { readonly relation: string; readonly name: string; readonly sha256: string; readonly function?: string; readonly trigger_sha256?: string }[];
 }): Promise<string> {
+  const overrides=new Map((input.restoredTriggerFunctions??[]).map(p=>[p.relation+":"+p.name,p]));
+  const bridges=await readVerifiedDatabaseDeleteBridges(tx);
+  for(const b of bridges){
+    const key=b.relation+":"+b.name,previous=overrides.get(key);
+    if(previous&&previous.sha256!==b.originalFunctionSha256)throw Error("ACCOUNT_ERASURE_BRIDGE_BASELINE_CONFLICT");
+    overrides.set(key,{relation:b.relation,name:b.name,sha256:b.originalFunctionSha256,function:b.originalFunction,trigger_sha256:b.originalTriggerSha256});
+  }
   await tx.query("set local search_path=pg_catalog");
   const row = (await tx.query<{ catalog: object }>(`
     with relations as (
@@ -34,9 +43,9 @@ export async function readErasureCatalog(tx: QueryExecutor, input: {
         encode(sha256(convert_to(pg_get_constraintdef(k.oid,true),'UTF8')),'hex') definition_sha256
       from pg_constraint k join relations r on r.oid=k.conrelid
     ), triggers as (
-      select r.schema,r.name relation,t.tgname name,t.tgenabled enabled,p.proname function,p.prosecdef security_definer,
+      select r.schema,r.name relation,t.tgname name,t.tgenabled enabled,coalesce((select x.function from jsonb_to_recordset($5::jsonb) x(relation text,name text,sha256 text,function text,trigger_sha256 text) where x.relation=r.schema||'.'||r.name and x.name=t.tgname),p.proname) function,p.prosecdef security_definer,
         coalesce((select x.sha256 from jsonb_to_recordset($5::jsonb) x(relation text,name text,sha256 text) where x.relation=r.schema||'.'||r.name and x.name=t.tgname),encode(sha256(convert_to(pg_get_functiondef(p.oid),'UTF8')),'hex')) function_sha256,
-        encode(sha256(convert_to(pg_get_triggerdef(t.oid,true),'UTF8')),'hex') trigger_sha256
+        coalesce((select x.trigger_sha256 from jsonb_to_recordset($5::jsonb) x(relation text,name text,sha256 text,function text,trigger_sha256 text) where x.relation=r.schema||'.'||r.name and x.name=t.tgname),encode(sha256(convert_to(pg_get_triggerdef(t.oid,true),'UTF8')),'hex')) trigger_sha256
       from pg_trigger t join relations r on r.oid=t.tgrelid join pg_proc p on p.oid=t.tgfoid
       where not t.tgisinternal and not exists(select 1 from jsonb_to_recordset($3::jsonb) x(relation text,name text) where x.relation=r.schema||'.'||r.name and x.name=t.tgname)
     ), policies as (
@@ -57,7 +66,7 @@ export async function readErasureCatalog(tx: QueryExecutor, input: {
       'triggers',(select coalesce(jsonb_agg(to_jsonb(r) order by schema,relation,name),'[]'::jsonb) from triggers r),
       'policies',(select coalesce(jsonb_agg(to_jsonb(r) order by schema,relation,name),'[]'::jsonb) from policies r),
       'incoming',(select coalesce(jsonb_agg(to_jsonb(r) order by schema,relation,name),'[]'::jsonb) from incoming r)
-    ) catalog`, [input.relations, input.referenceTargets, JSON.stringify(input.omittedTriggers ?? []), JSON.stringify(input.omittedPolicies ?? []), JSON.stringify(input.restoredTriggerFunctions ?? [])])).rows[0];
+    ) catalog`, [input.relations, input.referenceTargets, JSON.stringify([...(input.omittedTriggers??[]),...(bridges.length?databaseOwnerSpec.map(s=>({relation:s.relation,name:"account_database_write_guard"})):[])]), JSON.stringify([...(input.omittedPolicies??[]),...(bridges.length?databaseOwnerSpec.flatMap(s=>["account_database_access","account_database_bound"].map(name=>({relation:s.relation,name}))):[])]), JSON.stringify([...overrides.values()])])).rows[0];
   await tx.query("set local search_path=public,pg_catalog");
   if (!row) throw Error("ACCOUNT_ERASURE_CATALOG_REQUIRED");
   return erasureCatalogDigest(row.catalog);
