@@ -6,6 +6,12 @@ import { accountPurchaseExpirySql } from "./account-purchase-expiry-sql.ts";
 export function accountPurchaseRetentionSql(role:string):string {
  if(role!=="ido_account_purchase_erasure_worker")throw Error("ACCOUNT_ERASURE_TRADE_ROLE_INVALID");
  return `
+create table account_erasure.purchase_independent_plans(
+ request_id uuid primary key references account_erasure.jobs(request_id),owner_id uuid not null references public.profiles(id),
+ plan_sha256 text not null check(plan_sha256~'^[a-f0-9]{64}$'),page_count integer not null check(page_count between 0 and 4096),
+ recorded_at timestamptz not null default clock_timestamp(),unique(request_id,owner_id)
+);
+revoke all on account_erasure.purchase_independent_plans from public;
 create table account_erasure.purchase_retained_orders(
  request_id uuid not null,owner_id uuid not null references public.profiles(id),order_id uuid not null references public.orders(id),
  source_sha256 text not null check(source_sha256~'^[a-f0-9]{64}$'),terminal_at timestamptz not null,retain_until timestamptz not null,
@@ -30,6 +36,19 @@ create function account_erasure.purchase_retention_request(owner uuid) returns u
  and owner=nullif(current_setting('app.account_id',true),'')::uuid and j.user_id=owner and p.account_domain='consumer' and p.account_status='deletion_executing' and d.status='executing'
  and j.next_step in('private_data','identity','database') and j.state='leased' and j.lease_until>clock_timestamp()
  and j.token=nullif(current_setting('app.erasure_token',true),'')::uuid and j.request_id=nullif(current_setting('app.erasure_request',true),'')::uuid
+$$;
+-- The trusted coordinator records this only after the encrypted independent journal has
+-- sealed every page and all original storage identities have been checked. No raw paths.
+create function account_erasure.purchase_record_independent_plan(owner uuid,request uuid,digest text,pages integer) returns void language plpgsql security definer set search_path=pg_catalog,public as $$begin
+ if current_setting('role',true)<>'ido_account_erasure_coordinator' or request is distinct from account_erasure.purchase_retention_request(owner)
+ or not exists(select 1 from account_erasure.jobs j join public.profiles p on p.id=j.user_id where j.request_id=request and j.user_id=owner and j.next_step='private_data'
+ and p.identity_issuer=current_setting('app.erasure_issuer',true) and p.identity_subject=current_setting('app.erasure_subject',true))
+ or digest !~ '^[a-f0-9]{64}$' or pages is null or pages not between 0 and 4096 then raise exception 'ACCOUNT_ERASURE_RETENTION_PLAN_REJECTED';end if;
+ insert into account_erasure.purchase_independent_plans(request_id,owner_id,plan_sha256,page_count) values(request,owner,digest,pages) on conflict do nothing;
+ if not exists(select 1 from account_erasure.purchase_independent_plans x where x.request_id=request and x.owner_id=owner and x.plan_sha256=digest and x.page_count=pages) then raise exception 'ACCOUNT_ERASURE_RETENTION_PLAN_CHANGED';end if;
+end $$;
+create function account_erasure.purchase_independent_plan_ready(owner uuid,request uuid) returns boolean language sql stable security definer set search_path=pg_catalog,public as $$
+ select current_setting('role',true) in('ido_account_erasure_coordinator','ido_account_retention_expiry_worker') and exists(select 1 from account_erasure.purchase_independent_plans p where p.request_id=request and p.owner_id=owner)
 $$;
 create function account_erasure.purchase_retention_terminal(order_key uuid,owner uuid) returns timestamptz language plpgsql stable security definer set search_path=pg_catalog,public set timezone='UTC' as $$
 declare o public.orders;ended timestamptz;begin

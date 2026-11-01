@@ -7,13 +7,13 @@ import { fullErasureRelationShape } from "./account-full-erasure-catalog.ts";
 // allow-list grants no access and does not excuse their own authority/ACL/row checks.
 const extensions=new Set([
  "material_storage.bindings","material_storage.schema_version",
- "account_erasure.security_schema","account_erasure.object_plan_schema",
+ "account_erasure.coordinator_completions","account_erasure.coordinator_schema","account_erasure.coordinator_reviews","account_erasure.security_schema","account_erasure.object_plan_schema",
  "account_erasure.jobs","account_erasure.photo_batches","account_erasure.photo_objects","account_erasure.photo_schema",
  "account_erasure.artifact_batches","account_erasure.artifact_objects","account_erasure.artifact_schema",
  "account_erasure.personal_batches","account_erasure.personal_schema","account_erasure.history_batches","account_erasure.history_schema",
  "account_erasure.content_batches","account_erasure.content_schema","account_erasure.database_batches","account_erasure.database_guard_bridges","account_erasure.database_schema",
  "account_erasure.auxiliary_batches","account_erasure.auxiliary_legacy_sources","account_erasure.auxiliary_schema",
- "account_erasure.purchase_batches","account_erasure.purchase_objects","account_erasure.purchase_schema",
+ "account_erasure.purchase_independent_plans","account_erasure.purchase_batches","account_erasure.purchase_objects","account_erasure.purchase_schema",
  "account_erasure.purchase_retained_orders","account_erasure.purchase_retained_versions",
 ]);
 const fail=(s:string)=>new AccountErasureError("ACCOUNT_ERASURE_FULL_CATALOG_"+s);

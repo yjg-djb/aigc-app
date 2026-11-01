@@ -61,9 +61,11 @@ suite.sequential("unused design sources versus actual order references", () => {
     await installSavedWorkRetentionSchema(db); await installSavedWorkPurchaseSchema(db); await installCreativeMaterialSchema(db); await installMaterialProvenanceSchema(db);
     await db.query(accountErasureSql);
     await db.query("do $$begin if not exists(select 1 from pg_roles where rolname='ido_account_erasure_worker') then create role ido_account_erasure_worker nologin;end if;end $$");
+    await db.query("do $$begin if not exists(select 1 from pg_roles where rolname='ido_account_erasure_coordinator') then create role ido_account_erasure_coordinator nologin noinherit;end if;end $$");
     await installAccountArtifactErasureSchema(db); await installAccountPersonalDataErasure(db); await installAccountPurchaseErasure(db);
+    await db.query("grant usage on schema account_erasure to ido_account_erasure_coordinator");
     const login = "purchase_worker_" + randomUUID().replaceAll("-", "");
-    await db.query(`create role ${login} login noinherit password 'synthetic-purchase-worker-only';grant ido_account_purchase_erasure_worker,ido_account_retention_expiry_worker to ${login}`);
+    await db.query(`create role ${login} login noinherit password 'synthetic-purchase-worker-only';grant ido_account_erasure_coordinator,ido_account_purchase_erasure_worker,ido_account_retention_expiry_worker to ${login}`);
     const connection = new URL(url!); connection.username = login; connection.password = "synthetic-purchase-worker-only";
     worker = createPostgresDatabase({ connectionString: connection.href, maxConnections: 3 });
   });
@@ -219,7 +221,16 @@ suite.sequential("unused design sources versus actual order references", () => {
   it('observes an expired shared final copy twice across five actual minutes before removing both receipts',async()=>{
     const v=await formalOrder(),second=await formalOrder(v);await db.query("update orders set created_at=now()-interval '4 years 1 day',completed_at=now()-interval '4 years' where id=any($1::uuid[])",[[v.order,second.order]]);
     let c=await claim(v.h.userId);const stores=new Map([[v.h.object.storage.storageIdentity!,v.h.object.storage]]),trade=createAccountTradeRetentionService(createPostgresAccountTradeRetentionRepository(worker),stores),expiry=createAccountRetentionExpiryService(createPostgresRetentionExpiryRepository(worker),stores);
-    expect((await trade.runBatch(c,signal())).complete).toBe(false);expect((await expiry.runOnce(signal())).expiredCopies).toBe(0);
+    expect((await trade.runBatch(c,signal())).complete).toBe(false);
+    // Domain fixture supplies a synthetic journal digest, never whole-account acceptance.
+    // The real fixed RPC still checks the live coordinator claim and immutable binding.
+    expect(await expiry.runOnce(signal())).toMatchObject({claimedCopies:0,remainingExpiredCopies:1,reviewRequired:0});
+    expect((await db.query('select first_expiry_absence_at from account_erasure.purchase_retained_versions where request_id=$1',[c.requestId])).rows[0]?.first_expiry_absence_at).toBeNull();
+    const recordPlan=(token:string,digest:string)=>worker.run(async tx=>{await tx.query('set local role ido_account_erasure_coordinator');await tx.query("select set_config('app.account_id',$1,true),set_config('app.erasure_request',$2,true),set_config('app.erasure_token',$3,true),set_config('app.erasure_issuer',$4,true),set_config('app.erasure_subject',$5,true)",[c.userId,c.requestId,token,c.identity.issuer,c.identity.subject]);await tx.query('select account_erasure.purchase_record_independent_plan($1::uuid,$2::uuid,$3,0)',[c.userId,c.requestId,digest]);});
+    await expect(recordPlan(randomUUID(),'a'.repeat(64))).rejects.toThrow('ACCOUNT_ERASURE_RETENTION_PLAN_REJECTED');
+    await recordPlan(c.token,'a'.repeat(64));await recordPlan(c.token,'a'.repeat(64));
+    await expect(recordPlan(c.token,'b'.repeat(64))).rejects.toThrow('ACCOUNT_ERASURE_RETENTION_PLAN_CHANGED');
+    expect((await expiry.runOnce(signal())).expiredCopies).toBe(0);
     const proof=(await db.query<{first_expiry_absence_at:Date;copy_erased_at:Date|null;expiry_next_at:Date}>('select first_expiry_absence_at,copy_erased_at,expiry_next_at from account_erasure.purchase_retained_versions where request_id=$1',[c.requestId])).rows[0]!;
     expect(proof.first_expiry_absence_at).toBeInstanceOf(Date);expect(proof.copy_erased_at).toBeNull();expect(proof.expiry_next_at.getTime()-proof.first_expiry_absence_at.getTime()).toBeGreaterThanOrEqual(300000);
     expect((await db.query('select 1 from designer_purchase_versions where id=$1',[v.record.designVersionId])).rowCount).toBe(1);expect((await db.query('select 1 from designer_order_deliveries where design_version_id=$1',[v.record.designVersionId])).rowCount).toBe(2);

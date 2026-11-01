@@ -9,7 +9,7 @@ do $$begin
  if not exists(select 1 from pg_roles where rolname='${role}') then create role ${role} nologin noinherit;end if;
 end $$;
 create function account_erasure.purchase_expiry_eligible(r account_erasure.purchase_retained_versions) returns boolean language sql stable security definer set search_path=pg_catalog,public set timezone='UTC' as $$
- select current_setting('role',true)='${role}' and r.retain_until<=clock_timestamp()
+ select current_setting('role',true)='${role}' and r.retain_until<=clock_timestamp() and account_erasure.purchase_independent_plan_ready(r.owner_id,r.request_id)
  and exists(select 1 from public.profiles p join public.account_deletion_requests d on d.user_id=p.id and d.id=r.request_id where p.id=r.owner_id and p.account_domain='consumer'
    and ((p.account_status='deleted' and d.status='completed' and r.detached_at is not null) or (p.account_status='deletion_executing' and d.status='executing')))
  and r.delivery_set_sha256=account_erasure.purchase_retention_delivery_hash(r.version_id,r.owner_id)
@@ -35,7 +35,7 @@ end $$;
 create function account_erasure.purchase_expiry_claim() returns table(request_id uuid,owner_id uuid,version_id uuid,copy_json text,source_sha256 text,token uuid,needs_native_proof boolean,retained_until timestamptz) language plpgsql security definer set search_path=pg_catalog,public as $$
 declare candidate record;r account_erasure.purchase_retained_versions;t uuid;n integer:=0;begin
  if current_setting('role',true)<>'${role}' then raise exception 'ACCOUNT_ERASURE_RETENTION_AUTHORITY_REQUIRED';end if;
- for candidate in select x.request_id,x.owner_id,x.version_id from account_erasure.purchase_retained_versions x where x.retain_until<=clock_timestamp() and x.expiry_error is null
+ for candidate in select x.request_id,x.owner_id,x.version_id from account_erasure.purchase_retained_versions x where x.retain_until<=clock_timestamp() and x.expiry_error is null and account_erasure.purchase_independent_plan_ready(x.owner_id,x.request_id)
   and x.expiry_next_at<=clock_timestamp() and (x.expiry_lease_until is null or x.expiry_lease_until<=clock_timestamp())
   and (x.copy_erased_at is null or exists(select 1 from public.profiles where id=x.owner_id and account_status='deleted')) order by x.retain_until,x.version_id limit 10 loop
   -- Lock order matches the account worker: profile before a private manifest row.
@@ -43,6 +43,7 @@ declare candidate record;r account_erasure.purchase_retained_versions;t uuid;n i
   select * into r from account_erasure.purchase_retained_versions x where x.request_id=candidate.request_id and x.version_id=candidate.version_id and x.expiry_error is null
    and x.expiry_next_at<=clock_timestamp() and (x.expiry_lease_until is null or x.expiry_lease_until<=clock_timestamp()) for update skip locked;
   if not found then continue;end if;
+  if not account_erasure.purchase_independent_plan_ready(r.owner_id,r.request_id) then continue;end if;
   if not account_erasure.purchase_expiry_eligible(r) then update account_erasure.purchase_retained_versions x set expiry_error='ACCOUNT_ERASURE_RETENTION_SOURCE_REVIEW_REQUIRED' where x.request_id=r.request_id and x.version_id=r.version_id;continue;end if;
   t:=gen_random_uuid();update account_erasure.purchase_retained_versions x set expiry_token=t,expiry_lease_until=clock_timestamp()+interval '2 minutes' where x.request_id=r.request_id and x.version_id=r.version_id;
   request_id:=r.request_id;owner_id:=r.owner_id;version_id:=r.version_id;copy_json:=r.copy_json;source_sha256:=r.source_sha256;token:=t;needs_native_proof:=r.copy_erased_at is null;retained_until:=r.retain_until;return next;n:=n+1;if n>=3 then return;end if;
@@ -131,6 +132,7 @@ create function account_erasure.purchase_expiry_status() returns table(copies bi
     or exists(select 1 from public.payment_refunds where order_id=q.order_id and (status not in('succeeded','failed') or completed_at is null))
     or exists(select 1 from public.payment_refund_commands c join public.payments p on p.id=c.payment_id where p.order_id=q.order_id and c.status<>'completed'))),
   (select min(greatest(x.expiry_next_at,coalesce(x.expiry_lease_until,'-infinity'::timestamptz))) from account_erasure.purchase_retained_versions x where x.retain_until<=clock_timestamp() and x.expiry_error is null
+   and account_erasure.purchase_independent_plan_ready(x.owner_id,x.request_id)
    and (x.copy_erased_at is null or exists(select 1 from public.profiles where id=x.owner_id and account_status='deleted')));
 end $$;
 `;

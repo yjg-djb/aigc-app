@@ -33,6 +33,7 @@ create function account_erasure.auxiliary_context(owner uuid,phase text) returns
 $$;
 create function account_erasure.auxiliary_legacy_owner(p_source text,p_id text,p_payload jsonb) returns uuid language sql stable security definer set search_path=pg_catalog,public as $$
  select case when p_source in('auth.users','profiles') then ${validId("p_id")}
+ when p_source in('payments','order_items','order_fulfillments') then (select user_id from public.orders where id=${validId("p_payload->>'order_id'")})
  when p_source='creation_assets' then (select user_id from public.creation_projects where id=${validId("p_payload->>'project_id'")})
  when p_source in('orders','generation_jobs','display_scenes','creation_projects','design_sessions','display_generation_sessions','addresses','cart_items','notifications','favorites','ai_generation_admissions','generation_cost_events','ai_content_safety_events') then ${validId("p_payload->>'user_id'")}
  else null end
@@ -54,7 +55,7 @@ declare ids uuid[];target uuid;state text;owner uuid:=nullif(current_setting('ap
  end if;
  if TG_OP<>'DELETE' then
   if TG_TABLE_NAME='legacy_import_records' then
-   if NEW.source_table='creation_assets' and ids=array[null::uuid] then raise exception 'ACCOUNT_ERASURE_AUXILIARY_LEGACY_OWNER_UNCONFIRMED';end if;
+   if NEW.source_table in('creation_assets','payments','order_items','order_fulfillments') and ids=array[null::uuid] then raise exception 'ACCOUNT_ERASURE_AUXILIARY_LEGACY_OWNER_UNCONFIRMED';end if;
   end if;
   for target in select distinct id from unnest(ids) id where id is not null order by id loop
    select account_status into state from public.profiles where id=target for key share;
@@ -69,7 +70,7 @@ create function account_erasure.auxiliary_preflight(owner uuid) returns void lan
  if exists(select 1 from public.commerce_outbox t where (${owned("public.commerce_outbox","t","owner")}) and t.status='processing') then raise exception 'ACCOUNT_ERASURE_AUXILIARY_WRITER_UNCONFIRMED';end if;
  if exists(select 1 from public.checkout_order_submission_intents where user_id=owner and status in('prepared','submitted')) then raise exception 'ACCOUNT_ERASURE_AUXILIARY_CHECKOUT_UNSETTLED';end if;
  if exists(select 1 from public.legacy_import_records t where (${owned("public.legacy_import_records","t","owner")}) and t.payload::text ~* 'https?://') then raise exception 'ACCOUNT_ERASURE_AUXILIARY_HISTORICAL_FILE_RECONCILIATION_REQUIRED';end if;
- if exists(select 1 from public.legacy_import_records t where t.source_table='creation_assets' and account_erasure.auxiliary_legacy_owner(t.source_table,t.source_id,t.payload) is null) then raise exception 'ACCOUNT_ERASURE_AUXILIARY_LEGACY_OWNER_UNCONFIRMED';end if;
+ if exists(select 1 from public.legacy_import_records t where t.source_table in('creation_assets','payments','order_items','order_fulfillments') and account_erasure.auxiliary_legacy_owner(t.source_table,t.source_id,t.payload) is null) then raise exception 'ACCOUNT_ERASURE_AUXILIARY_LEGACY_OWNER_UNCONFIRMED';end if;
  -- Financial source copies need a distinct retention decision. They cannot be erased under a content capability.
  if exists(select 1 from public.checkout_order_submission_intents i where i.user_id=owner and i.order_id is not null and not exists(select 1 from public.orders o where o.id=i.order_id and o.user_id=owner)) then raise exception 'ACCOUNT_ERASURE_AUXILIARY_FOREIGN_ORDER_BINDING';end if;
  if exists(select 1 from public.orders where user_id=owner) or exists(select 1 from public.checkout_order_submission_intents where user_id=owner and order_id is not null) then

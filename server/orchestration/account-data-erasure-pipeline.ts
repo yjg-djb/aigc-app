@@ -12,6 +12,7 @@ export interface AccountErasurePipelineDependencies {
   verifyPrivateAbsence(claim:AccountErasureClaim,signal:AbortSignal):Promise<void>;
   verifyDatabaseClosure(claim:AccountErasureClaim,signal:AbortSignal):Promise<void>;
  };
+ readonly security:BatchStage;
  readonly trade:BatchStage&{prepare(claim:AccountErasureClaim,signal:AbortSignal):Promise<{readonly planReady:boolean}>};
  readonly unusedPurchases:BatchStage;
  readonly photos:BatchStage;
@@ -38,7 +39,7 @@ export function createAccountDataErasurePipeline(d:AccountErasurePipelineDepende
  const privateStages=[d.trade,d.unusedPurchases,d.photos,d.artifacts];
  // Capture legacy ownership before file deletion; purge it before projects disappear. Project
  // ownership must remain until content/knowledge cleanup, before the remaining AI graph.
- const databaseStages=[d.history,d.auxiliary,d.personal,d.content,d.database];
+ const databaseStages=[d.history,d.auxiliary,d.personal,d.content,d.database,d.security];
  function requirePrepared(c:AccountErasureClaim,phase:"private_data"|"database",s:AbortSignal){s.throwIfAborted();const proof=prepared.get(c);prepared.delete(c);if(c.nextStep!==phase||proof!==binding(c))throw fail("PREFLIGHT_REQUIRED");}
  async function batches(stages:readonly BatchStage[],c:AccountErasureClaim,s:AbortSignal):Promise<AccountErasurePhaseOutcome>{
   const original=binding(c);

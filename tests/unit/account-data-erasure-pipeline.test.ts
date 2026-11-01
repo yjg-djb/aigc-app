@@ -8,7 +8,7 @@ function fixture(){
  const stage=(name:string)=>({runBatch:vi.fn(async()=>{calls.push(name);return {complete:true,nextCheckAt:null as string|null};})});
  const capture=(name:string)=>({...stage(name),capture:vi.fn(async()=>{calls.push(name+'.capture');})});
  const d={coverage:{prepareObjectPlan:vi.fn(async()=>{calls.push('coverage.plan');return {complete:true};}),preflight:vi.fn(async()=>{calls.push('coverage.before');}),verifyPrivateAbsence:vi.fn(async()=>{calls.push('coverage.files');}),verifyDatabaseClosure:vi.fn(async()=>{calls.push('coverage.closed');})},
- trade:{...stage('trade'),prepare:vi.fn(async()=>{calls.push('trade.prepare');return {planReady:true};})},unusedPurchases:stage('unused'),photos:stage('photos'),artifacts:stage('artifacts'),auxiliary:capture('auxiliary'),content:capture('content'),history:stage('history'),personal:stage('personal'),database:{...stage('database'),preflight:vi.fn(async()=>{calls.push('database.preflight');})}};
+ security:stage('security'),trade:{...stage('trade'),prepare:vi.fn(async()=>{calls.push('trade.prepare');return {planReady:true};})},unusedPurchases:stage('unused'),photos:stage('photos'),artifacts:stage('artifacts'),auxiliary:capture('auxiliary'),content:capture('content'),history:stage('history'),personal:stage('personal'),database:{...stage('database'),preflight:vi.fn(async()=>{calls.push('database.preflight');})}};
  return {calls,d,pipeline:createAccountDataErasurePipeline(d)};
 }
 describe('internal erasure stage composition',()=>{
@@ -18,7 +18,7 @@ describe('internal erasure stage composition',()=>{
  });
  it('preserves ownership dependencies through child-first database purge and verifies closure last',async()=>{
   const f=fixture(),c=claim('database');await f.pipeline.preflight(c,signal());expect(await f.pipeline.eraseDatabase(c,signal())).toEqual({outcome:'complete'});
-  expect(f.calls).toEqual(['coverage.before','database.preflight','coverage.files','history','auxiliary','personal','content','database','coverage.closed']);
+  expect(f.calls).toEqual(['coverage.before','database.preflight','coverage.files','history','auxiliary','personal','content','database','security','coverage.closed']);
  });
  it('verifies private absence before the identity phase rather than trusting an earlier queue result',async()=>{
   const f=fixture();await f.pipeline.preflight(claim('identity'),signal());expect(f.calls).toEqual(['coverage.before','database.preflight','coverage.files']);
