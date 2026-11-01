@@ -1,0 +1,361 @@
+{
+  "format": "ido-account-artifact-erasure-validation-v1",
+  "reviewedAt": "2026-11-01",
+  "baseCommit": "3bf1751b34f258ac6b0113afc8a8b205d2cd0a9d",
+  "checkpoint": "codex/checkpoint-material-erasure-20261101",
+  "businessTests": {
+    "passed": 53,
+    "failed": 0,
+    "skipped": 0
+  },
+  "observerUnitTests": {
+    "passed": 3,
+    "failed": 0,
+    "skipped": 0
+  },
+  "strictTypecheck": "passed",
+  "observerDatabase": "isolated local synthetic PostgreSQL 16",
+  "observerCatalogRelations": 195,
+  "observerCatalogSha256": "6bede8fe0a557c504c5e5d0706ac070c80e7fd07b38f3ba8317f7db9a4d433af",
+  "objectStorage": "synthetic OSS/S3 only",
+  "preservedPreexistingDirtyFiles": 31,
+  "historicalSnapshotsVerified": 2,
+  "historicalBindingsWritten": 0,
+  "allHistoricalDestinationsVerified": false,
+  "fullDatabaseErasureImplemented": false,
+  "tradeRetentionClosureImplemented": false,
+  "productionExecutorAssembled": false,
+  "productionAccountDeletionPerformed": false,
+  "newDeletionUIOpened": false,
+  "deployed": false,
+  "binaryBuilt": false,
+  "trainingDecision": "reserved by user",
+  "reports": [
+    {
+      "file": "artifact-tests-final.json",
+      "sha256": "b63c442804317f74e846a56df847c5ce6e8ca2322a7641f36ea820069b7c299c",
+      "passed": 52
+    },
+    {
+      "file": "artifact-domain-final.json",
+      "sha256": "a832074317851d745ebb5ee67fa43e76e573a2acab3ae7af0b5a789d10688b28",
+      "passed": 12
+    }
+  ],
+  "suites": {
+    "account-artifact-postgres.test.ts": [
+      {
+        "name": "artifact provenance and actual erasure over PostgreSQL and synthetic OSS/S3 does not infer a historical source binding and requires a separate operator for an attestation",
+        "status": "passed"
+      },
+      {
+        "name": "artifact provenance and actual erasure over PostgreSQL and synthetic OSS/S3 keeps new reservations bound across replay and prevents retargeting/source mutation",
+        "status": "passed"
+      },
+      {
+        "name": "artifact provenance and actual erasure over PostgreSQL and synthetic OSS/S3 removes real original material objects, previews, bindings and rows after two spaced proofs, preserving another owner",
+        "status": "passed"
+      },
+      {
+        "name": "artifact provenance and actual erasure over PostgreSQL and synthetic OSS/S3 deletes a saved private work's actual bytes while retaining its separately reviewed immutable evidence",
+        "status": "passed"
+      },
+      {
+        "name": "artifact provenance and actual erasure over PostgreSQL and synthetic OSS/S3 rejects false DELETE acknowledgement and stale leases before accepting any proof",
+        "status": "passed"
+      },
+      {
+        "name": "artifact provenance and actual erasure over PostgreSQL and synthetic OSS/S3 detects platform ownership holds even through RLS and performs no object deletion",
+        "status": "passed"
+      },
+      {
+        "name": "artifact provenance and actual erasure over PostgreSQL and synthetic OSS/S3 refuses an account with any unbound original before revoking or deleting its other known files",
+        "status": "passed"
+      },
+      {
+        "name": "artifact provenance and actual erasure over PostgreSQL and synthetic OSS/S3 sees an immutable purchase source after account freezing, instead of losing the hold behind active-only RLS",
+        "status": "passed"
+      },
+      {
+        "name": "artifact provenance and actual erasure over PostgreSQL and synthetic OSS/S3 detects foreign private content references without deleting the shared source",
+        "status": "passed"
+      },
+      {
+        "name": "artifact provenance and actual erasure over PostgreSQL and synthetic OSS/S3 ordinary API authority cannot delete sources or assume the erasure role even with the correct request/token",
+        "status": "passed"
+      },
+      {
+        "name": "artifact provenance and actual erasure over PostgreSQL and synthetic OSS/S3 rolls back source/preview deletion if another unreviewed foreign key remains",
+        "status": "passed"
+      },
+      {
+        "name": "artifact provenance and actual erasure over PostgreSQL and synthetic OSS/S3 rejects modified provenance guards and never auto-repairs a drifted installation",
+        "status": "passed"
+      }
+    ],
+    "creative-material-postgres.test.ts": [
+      {
+        "name": "material upload and publication PostgreSQL contract installs once and rejects guard drift",
+        "status": "passed"
+      },
+      {
+        "name": "material upload and publication PostgreSQL contract deduplicates reserve, rejects changed payload and only confirms verified bytes",
+        "status": "passed"
+      },
+      {
+        "name": "material upload and publication PostgreSQL contract keeps gallery images private, binds an exact draft and makes publishing reviewable and replay-safe",
+        "status": "passed"
+      },
+      {
+        "name": "material upload and publication PostgreSQL contract serves an uploaded image publicly only while it is its own owner's current avatar",
+        "status": "passed"
+      },
+      {
+        "name": "material upload and publication PostgreSQL contract IP catalogue requires current platform rights and revocation invalidates already-issued previews",
+        "status": "passed"
+      },
+      {
+        "name": "material upload and publication PostgreSQL contract serves token previews through real HTTP, supports range, and never treats private public-URLs as visible",
+        "status": "passed"
+      },
+      {
+        "name": "material upload and publication PostgreSQL contract carries uploaded references through durable AI dispatch and imports the confirmed work for a private publishing draft",
+        "status": "passed"
+      }
+    ],
+    "creative-material-contract.test.ts": [
+      {
+        "name": "creative material boundaries rejects oversized, malformed, unsupported and URI-bearing metadata",
+        "status": "passed"
+      },
+      {
+        "name": "creative material boundaries checks declared bytes and media format",
+        "status": "passed"
+      },
+      {
+        "name": "creative material boundaries limits references and disallows duplicates",
+        "status": "passed"
+      },
+      {
+        "name": "creative material boundaries only bypasses ingress JWT for exact token/public reads, never upload/preview minting",
+        "status": "passed"
+      }
+    ],
+    "creative-material-storage.test.ts": [
+      {
+        "name": "creative material original storage and exact-key cleanup keeps original destination identity across credential rotation and deletes a verified private object",
+        "status": "passed"
+      },
+      {
+        "name": "creative material original storage and exact-key cleanup rejects missing or different original identity before IO: null",
+        "status": "passed"
+      },
+      {
+        "name": "creative material original storage and exact-key cleanup rejects missing or different original identity before IO: oss-v1:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "status": "passed"
+      },
+      {
+        "name": "creative material original storage and exact-key cleanup never grants arbitrary key deletion: designer-delivery-copies/other",
+        "status": "passed"
+      },
+      {
+        "name": "creative material original storage and exact-key cleanup never grants arbitrary key deletion: creation-materials/../bad",
+        "status": "passed"
+      },
+      {
+        "name": "creative material original storage and exact-key cleanup never grants arbitrary key deletion: company-private-assets/other",
+        "status": "passed"
+      },
+      {
+        "name": "creative material original storage and exact-key cleanup requires revocation before issuing any deletion request",
+        "status": "passed"
+      },
+      {
+        "name": "creative material original storage and exact-key cleanup does not accept false deletion success {\"keepDeleted\":true}",
+        "status": "passed"
+      },
+      {
+        "name": "creative material original storage and exact-key cleanup does not accept false deletion success {\"deleteStatus\":200}",
+        "status": "passed"
+      },
+      {
+        "name": "creative material original storage and exact-key cleanup does not accept false deletion success {\"versionHeader\":true}",
+        "status": "passed"
+      }
+    ],
+    "oss-private-result-storage.test.ts": [
+      {
+        "name": "native OSS private storage writes encrypted private content, reads the exact hash after restart, and observes deletion",
+        "status": "passed"
+      },
+      {
+        "name": "native OSS private storage refuses unsafe or mismatched metadata before writing {\"owner\":\"9999999999999999\"}",
+        "status": "passed"
+      },
+      {
+        "name": "native OSS private storage refuses unsafe or mismatched metadata before writing {\"bucket\":\"other-private\"}",
+        "status": "passed"
+      },
+      {
+        "name": "native OSS private storage refuses unsafe or mismatched metadata before writing {\"region\":\"oss-cn-beijing\"}",
+        "status": "passed"
+      },
+      {
+        "name": "native OSS private storage refuses unsafe or mismatched metadata before writing {\"block\":\"false\"}",
+        "status": "passed"
+      },
+      {
+        "name": "native OSS private storage refuses unsafe or mismatched metadata before writing {\"public\":\"true\"}",
+        "status": "passed"
+      },
+      {
+        "name": "native OSS private storage refuses unsafe or mismatched metadata before writing {\"bucketAcl\":\"public-read\"}",
+        "status": "passed"
+      },
+      {
+        "name": "native OSS private storage refuses unsafe or mismatched metadata before writing {\"encryption\":\"KMS\"}",
+        "status": "passed"
+      },
+      {
+        "name": "native OSS private storage refuses unsafe or mismatched metadata before writing {\"version\":\"Enabled\"}",
+        "status": "passed"
+      },
+      {
+        "name": "native OSS private storage refuses unsafe or mismatched metadata before writing {\"version\":\"Suspended\"}",
+        "status": "passed"
+      },
+      {
+        "name": "native OSS private storage refuses unsafe or mismatched metadata before writing {\"replication\":\"Enabled\"}",
+        "status": "passed"
+      },
+      {
+        "name": "native OSS private storage only resumes a named existing-object conflict by validating the already stored bytes",
+        "status": "passed"
+      },
+      {
+        "name": "native OSS private storage never repeats an uncertain write, and permits restart recovery through a verified GET",
+        "status": "passed"
+      },
+      {
+        "name": "native OSS private storage does not expose unreadable or nonprivate results {\"objectAcl\":\"public-read\"}",
+        "status": "passed"
+      },
+      {
+        "name": "native OSS private storage does not expose unreadable or nonprivate results {\"corruptRead\":true}",
+        "status": "passed"
+      },
+      {
+        "name": "native OSS private storage does not expose unreadable or nonprivate results {\"versionHeader\":true}",
+        "status": "passed"
+      },
+      {
+        "name": "native OSS private storage does not record false deletion success {\"keepDeleted\":true}",
+        "status": "passed"
+      },
+      {
+        "name": "native OSS private storage does not record false deletion success {\"deleteStatus\":200}",
+        "status": "passed"
+      },
+      {
+        "name": "native OSS private storage does not record false deletion success {\"versionHeader\":true}",
+        "status": "passed"
+      },
+      {
+        "name": "native OSS private storage blocks destination changes and malformed keys before network IO",
+        "status": "passed"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "path": "ops/account-artifact-erasure-20261101/catalog.sql",
+      "bytes": 3878,
+      "sha256": "06757870c6c4ed38801666e7d1db776b3010a703b36366e562ad175bb6e3df5f"
+    },
+    {
+      "path": "ops/account-artifact-erasure-20261101/observe.py",
+      "bytes": 12323,
+      "sha256": "50043f2e9aca36ef12b5b3e83ae812d49dac83c6128c53af678e55661ec7e8e9"
+    },
+    {
+      "path": "ops/account-artifact-erasure-20261101/test_observe.py",
+      "bytes": 2776,
+      "sha256": "653f150811913edf4388f811c69d841b4c3afa83f2ad53f486d5c83680ebde31"
+    },
+    {
+      "path": "server/candidates/agent-app-resources.ts",
+      "bytes": 19600,
+      "sha256": "89a4f89388d644e0db581df790edb1e6e02839d44a8a2a66e3e049e3e429e0b8"
+    },
+    {
+      "path": "server/context/account-artifact-erasure.ts",
+      "bytes": 1120,
+      "sha256": "c6798681e8940f415ba03b18a925c5901671709e1c83600cb1d34109ed9bf7b0"
+    },
+    {
+      "path": "server/context/creative-material.ts",
+      "bytes": 5142,
+      "sha256": "bd6792211d72d097cfe77e0c58ab4f9ea91d9fdc6eacd6a2d774043e7454d8eb"
+    },
+    {
+      "path": "server/engines/creative-material-oss.ts",
+      "bytes": 4835,
+      "sha256": "ed81af1d9b83f35bd2f941f45d476a23374fd0b434176a1babc1126b94770195"
+    },
+    {
+      "path": "server/engines/oss-private-transport.ts",
+      "bytes": 8132,
+      "sha256": "17e12a954514ba05c9ed94f1addfab385a81d6dd868ad766707529a4fe109e41"
+    },
+    {
+      "path": "server/orchestration/account-artifact-erasure-service.ts",
+      "bytes": 2751,
+      "sha256": "6feb889a980ba76b4215867a168595d50116592724a6c17c32793d3aa0f907ca"
+    },
+    {
+      "path": "server/orchestration/creative-material-service.ts",
+      "bytes": 4318,
+      "sha256": "942b677b3146664d96add1396b19b1372e9a6afd960066936ec726395c245a1a"
+    },
+    {
+      "path": "server/storage/postgres/account-artifact-erasure-repository.ts",
+      "bytes": 9728,
+      "sha256": "a45b89ba4663c71ae38215db4a476fead88b7dc2a4da551c7d0420bcdd5dbebe"
+    },
+    {
+      "path": "server/storage/postgres/account-artifact-erasure-schema.ts",
+      "bytes": 17103,
+      "sha256": "c1bd0322e29705040e64dd24b52efd0b3120acfe60bcbc4436615042ea5ba4cb"
+    },
+    {
+      "path": "server/storage/postgres/creative-material-provenance.ts",
+      "bytes": 7784,
+      "sha256": "0267242e1ffa1bbfeaf0cbe6565d86b29765ac82bbafe978e3e07a08a64d1e68"
+    },
+    {
+      "path": "server/storage/postgres/creative-material-repository.ts",
+      "bytes": 8658,
+      "sha256": "2eeedb8d4e09ace7044dff6dd4d10ec5310afff8051b7cef934609600e503aa1"
+    },
+    {
+      "path": "tests/fixtures/account-artifact.config.ts",
+      "bytes": 442,
+      "sha256": "8941c813d36ab2847cca7e8771f8526d1a67b6a84e8c04c3bc116ab4e7749be7"
+    },
+    {
+      "path": "tests/integration/account-artifact-postgres.test.ts",
+      "bytes": 21075,
+      "sha256": "e5944ad335f8e2115d873fc7fc547242e1a44285fd55e1e554b903dd79a7b116"
+    },
+    {
+      "path": "tests/integration/creative-material-postgres.test.ts",
+      "bytes": 15623,
+      "sha256": "2d7fddfcd3c361e019a2115b82ad43fff1f455fc63bce20fc71d7943be059906"
+    },
+    {
+      "path": "tests/unit/creative-material-storage.test.ts",
+      "bytes": 3411,
+      "sha256": "9534ab4e7899a0aff287b187b614e80553e527e3cee231452ebe77d9723a5767"
+    }
+  ]
+}
