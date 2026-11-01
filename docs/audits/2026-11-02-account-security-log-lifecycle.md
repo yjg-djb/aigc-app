@@ -1,0 +1,11 @@
+# Necessary security-log lifecycle
+
+The account security table now has an opt-in, separately installed lifecycle. Recognized account actions contain only bounded, typed version/request references. New client-supplied backdating or arbitrary private payload keys are rejected. A frozen account cannot receive late action logs. Historical unknown payloads remain visible review holds rather than being silently discarded.
+
+Under the exact final deletion lease and identity binding, summaries are minimized in batches of 100 to an explicit erased marker. The necessary event type, account UUID/hash and occurrence time remain personal trace identifiers, not anonymous data. An independent closure check rejects any unminimized summary. It does not claim that statutory evidence is deleted at account closure.
+
+The separate NOLOGIN/NOINHERIT retention capability expires recognized logs only after created_at plus six calendar months, using the database clock in UTC. At most 500 rows are removed in one transaction; current records and active order/dispute evidence remain protected. Due holds return a visible review count. Closing a case permits the next bounded pass. There is no raw-log read or source-table DML grant to the retention role, no timer duplicate, and no API enablement.
+
+Seven real PostgreSQL integration tests passed, zero skipped; affected strict TypeScript checks passed. Tests include 502 expired rows over two passes, fresh/boundary records, active-case preservation/release, 106-row resumable minimization, exact identity/token refusal, frozen writes, forbidden raw reads/direct deletion, extra privilege and private-constraint tampering. Test setup dependencies and required report fields/casts were corrected before the final passing run; no guards were disabled to obtain it.
+
+This module covers account_security_events. It does not turn every AI/financial ledger into a six-month log or establish an arbitrary retention period for another category. Full runtime composition, other retained domains and restoration replay remain required. Install this module before sealing object-plan authority, because that authority deliberately detects unexpected new tables. No production state or original unrelated dirty file was changed.
