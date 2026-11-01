@@ -1,3 +1,4 @@
+import { publicContentOwnerSql, publicProfileVisibleSql } from "./public-content-owner-sql.ts";
 import type { Database } from "../../core/database.ts";
 import { encodePublicContentEntityCursor, type PublicContentEntityPage, type PublicContentEntityProfile, type PublicContentEntityQuery, type PublicContentEntityType } from "../../context/public-content-entity.ts";
 import { productPolicyAuthorityPredicate } from "./catalog-read-repository.ts";
@@ -32,7 +33,7 @@ with all_links as (
 ), active_links as (
   select * from all_active_links where ($1='creator' and creator_id=$2::uuid) or ($1='store' and store_id=$2::uuid)
 ), creators as (
-  select id from profiles where $1='creator' and id=$2::uuid
+  select id from profiles where $1='creator' and id=$2::uuid and ${publicProfileVisibleSql("profiles")}
   union select creator_id from active_links where $1='store'
 ), entity_stores as (
   select id from stores where $1='store' and id=$2::uuid and status='active' and qualification_expires_at>statement_timestamp()
@@ -40,7 +41,7 @@ with all_links as (
 ), works as (
   select creation.id,creation.public_title,creation.title,creation.public_body,creation.cover_asset_ref,creation.content_kind,creation.published_at
   from creation_projects creation
-  where creation.user_id in(select id from creators) and creation.publication_status='published'
+  where creation.user_id in(select id from creators) and creation.publication_status='published' and ${publicContentOwnerSql("creation")}
     and creation.moderation_status='active' and creation.visibility='public' and creation.published_at is not null
     and ($1='creator'
       or exists(select 1 from products linked_product where linked_product.id=creation.product_id and linked_product.store_id=$2::uuid)
@@ -59,7 +60,7 @@ with all_links as (
     ${productPolicyAuthorityPredicate}
 ), identity as (
   select profile.id,coalesce(nullif(profile.display_name,''),'IDO 创作者') title,coalesce(profile.bio,'') subtitle,profile.avatar_url image_url,'创作者' badge
-  from profiles profile where $1='creator' and profile.id=$2::uuid
+  from profiles profile where $1='creator' and profile.id=$2::uuid and ${publicProfileVisibleSql("profile")}
     and (exists(select 1 from works) or exists(select 1 from entity_stores))
   union all
   select store.id,store.name,coalesce(store.description,''),store.logo_url,store.store_type

@@ -1,3 +1,4 @@
+import { publicContentOwnerSql } from "./public-content-owner-sql.ts";
 import { publicCreation } from "./content-community-repository.ts";
 import { presentationStoreSql } from "./presentation-store-sql.ts";
 import { randomUUID } from "node:crypto";
@@ -6,7 +7,7 @@ import { contentError } from "../../context/content-community.ts";
 import { parseRecommendationCursor, rankRecommendations, recommendationCursor, type RecommendationCandidate, type RecommendationSignal } from "../../context/content-recommendation.ts";
 
 type Row = Record<string, unknown>;
-const eligible = "c.publication_status='published' and c.moderation_status='active' and c.visibility='public'";
+const eligible = `c.publication_status='published' and c.moderation_status='active' and c.visibility='public' and ${publicContentOwnerSql("c")}`;
 async function preferences(tx: QueryExecutor, viewer: string | null) {
  if (!viewer) return { personalized: false, analytics: false, version: 0 };
  // Match account preference mutations: lock the profile before its preferences.

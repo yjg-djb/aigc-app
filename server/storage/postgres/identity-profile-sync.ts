@@ -19,10 +19,14 @@ export async function lockIdentityProfile(transaction: QueryExecutor, principal:
   if (domain !== "consumer" && principal.accountId !== managementAccountId(domain, principal.issuer, principal.subject)) throw conflict();
   await lockIdentityProfileKeys(transaction, principal);
   const profile = (await transaction.query<{
-    domain: string; identity_issuer: string | null; identity_subject: string | null;
-  }>(`select coalesce(to_jsonb(p)->>'account_domain','consumer') as domain,identity_issuer,identity_subject
+    domain: string; identity_issuer: string | null; identity_subject: string | null; account_status: string;
+  }>(`select coalesce(to_jsonb(p)->>'account_domain','consumer') as domain,identity_issuer,identity_subject,account_status
       from profiles p where id=$1::uuid for update`, [principal.accountId])).rows[0];
   if (!profile && domain !== "consumer") throw conflict();
+  // Every request-time synchronizer passes this lock before its upsert. The tombstone must
+  // remain even after issuer/subject are scrubbed, so an old token cannot recreate identity or roles.
+  if (profile && !["active", "deletion_scheduled"].includes(profile.account_status))
+    throw accountError("账号已停用或正在注销", 403, "ACCOUNT_ACCESS_DISABLED");
   if (profile && (profile.domain !== domain
     || profile.identity_issuer !== null && profile.identity_issuer !== principal.issuer
     || profile.identity_subject !== null && profile.identity_subject !== principal.subject)) throw conflict();

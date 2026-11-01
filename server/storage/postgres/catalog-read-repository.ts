@@ -1,3 +1,4 @@
+import { publicContentOwnerSql } from "./public-content-owner-sql.ts";
 import type { Database } from "../../core/database.ts";
 import { publicCustomizationView } from "../../context/manufacturing-constraints.ts";
 import { manufacturingConstraintsFromRow, manufacturingSourceSql, type ManufacturingSourceRow } from "./manufacturing-constraints-repository.ts";
@@ -456,7 +457,7 @@ export function createPostgresCatalogReadRepository(database: Database): Catalog
             (case when lower(creation.public_title)=lower($1) then 12 when lower(creation.public_title) like lower($1)||'%' then 7 else 3 end)::double precision,
             date_trunc('milliseconds',creation.published_at),jsonb_build_object('content_kind',creation.content_kind,'author_id',profile.id,'author_name',profile.display_name)
           from creation_projects creation left join profiles profile on profile.id=creation.user_id
-          where $2 in ('all','content') and creation.publication_status='published' and creation.moderation_status='active'
+          where $2 in ('all','content') and creation.publication_status='published' and ${publicContentOwnerSql("creation")} and creation.moderation_status='active'
             and creation.visibility='public' and creation.published_at is not null
             and lower(concat_ws(' ',creation.public_title,creation.public_body,profile.display_name)) like '%'||lower($1)||'%'
           union all
@@ -466,7 +467,7 @@ export function createPostgresCatalogReadRepository(database: Database): Catalog
             date_trunc('milliseconds',profile.updated_at),jsonb_build_object('content_id',latest.id)
           from profiles profile join lateral (
             select creation.id from creation_projects creation where creation.user_id=profile.id
-              and creation.publication_status='published' and creation.moderation_status='active'
+              and creation.publication_status='published' and ${publicContentOwnerSql("creation")} and creation.moderation_status='active'
               and creation.visibility='public' and creation.published_at is not null
             order by creation.published_at desc,creation.id desc limit 1
           ) latest on true

@@ -1,5 +1,6 @@
+import { publicContentOwnerSql } from "./public-content-owner-sql.ts";
 import type { Database, QueryExecutor } from "../../core/database.ts";
-import type { IdentityPrincipal } from "../../context/account.ts";
+import { accountError, type IdentityPrincipal } from "../../context/account.ts";
 import { lockIdentityProfile } from "./identity-profile-sync.ts";
 import { synchronizeIdentityRole } from "./identity-role-sync.ts";
 import type { ViewingHistoryCursor, ViewingHistoryItem, ViewingHistoryRepository, ViewingResourceType } from "../../context/viewing-history.ts";
@@ -16,19 +17,25 @@ const visibleProducts = `
 const visibleContent = `
   select creation.id,coalesce(nullif(creation.public_title,''),nullif(creation.title,''),'未命名作品') title,creation.cover_asset_ref
   from creation_projects creation
-  where creation.publication_status='published' and creation.moderation_status='active'
+  where creation.publication_status='published' and ${publicContentOwnerSql("creation")} and creation.moderation_status='active'
     and creation.visibility='public' and creation.published_at is not null`;
 
 /** The same request-time profile sync as the other account repositories. */
 async function ensureActor(tx: QueryExecutor, principal: IdentityPrincipal): Promise<void> {
   await lockIdentityProfile(tx, principal);
-  await tx.query(`insert into profiles(id,identity_issuer,identity_subject,email,display_name,avatar_url) values($1::uuid,$2,$3,$4,$5,$6)
-    on conflict(id) do update set identity_issuer=excluded.identity_issuer,identity_subject=excluded.identity_subject,email=excluded.email,updated_at=now()`,
+  const synchronized = await tx.query(`insert into profiles(id,identity_issuer,identity_subject,email,display_name,avatar_url) values($1::uuid,$2,$3,$4,$5,$6)
+    on conflict(id) do update set identity_issuer=excluded.identity_issuer,identity_subject=excluded.identity_subject,email=excluded.email,updated_at=now()
+    where profiles.account_status in ('active','deletion_scheduled') returning id`,
   [principal.accountId, principal.issuer, principal.subject, principal.email, principal.displayName, principal.avatarUrl]);
+  if (!synchronized.rows.length) throw accountError("账号已停用或正在注销",403,"ACCOUNT_ACCESS_DISABLED");
   await synchronizeIdentityRole(tx, principal.accountId, principal.role);
 }
 
 type Row = { type: ViewingResourceType; id: string; title: string; image_url: string | null; viewed_at: string };
+async function activeHistoryOwner(tx: QueryExecutor, userId: string): Promise<void> {
+  const owner = (await tx.query<{ account_status: string }>("select account_status from public.profiles where id=$1::uuid for share", [userId])).rows[0];
+  if (owner?.account_status !== "active") throw accountError("账号已停用或正在注销",403,"ACCOUNT_ACCESS_DISABLED");
+}
 
 export function createPostgresViewingHistoryRepository(database: Database): ViewingHistoryRepository {
   return {
@@ -36,6 +43,7 @@ export function createPostgresViewingHistoryRepository(database: Database): View
 
     async record(userId, type, resourceId) {
       return database.run(async tx => {
+        await activeHistoryOwner(tx, userId);
         const visible = (await tx.query<{ id: string }>(
           type === "product" ? `select visible.id from (${visibleProducts}) visible where visible.id=$1::uuid`
             : `select visible.id from (${visibleContent}) visible where visible.id=$1::uuid`, [resourceId])).rows[0];
