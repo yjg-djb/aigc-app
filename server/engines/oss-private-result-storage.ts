@@ -1,3 +1,4 @@
+import type { UnusedDesignerCopyCleaner } from "../context/account-purchase-erasure.ts";
 import { captureDesignerDeliveryCopy, type DesignerDeliveryCopyStore } from "../context/designer-delivery-copy.ts";
 import { createHash } from "node:crypto";
 import { isUint8Array } from "node:util/types";
@@ -27,7 +28,7 @@ function document(response: Wire, root: string) {
 }
 
 /** Native OSS checks are explicit; AWS-compatible success is never used as privacy evidence. */
-export function createOssPrivateResultStorage(config: OssPrivateResultStorageConfig, fetcher?: typeof fetch): PrivateResultStore & DesignerDeliveryCopyStore & CompanyAssetStore & PersonPhotoStorage & PrivateObjectCleaner & { preflight(signal: AbortSignal): Promise<void>; close(): void } {
+export function createOssPrivateResultStorage(config: OssPrivateResultStorageConfig, fetcher?: typeof fetch): PrivateResultStore & DesignerDeliveryCopyStore & CompanyAssetStore & PersonPhotoStorage & PrivateObjectCleaner & UnusedDesignerCopyCleaner & { preflight(signal: AbortSignal): Promise<void>; close(): void } {
   const input = Object.freeze({ ...config, credentials: Object.freeze({ ...config.credentials }) });
   const storageIdentity = ossPrivateStorageIdentity(input), request = createOssTransport(input, fetcher);
   let closed = false;
@@ -104,6 +105,17 @@ export function createOssPrivateResultStorage(config: OssPrivateResultStorageCon
       assertPrivateStorageIdentity(options.storageIdentity, storageIdentity); metadata(key);
       if (!Number.isSafeInteger(options.maxBytes) || options.maxBytes < 1 || options.maxBytes > AI_PRIVATE_RESULT_MAX_BYTES) throw invalid();
       const signal = deadline(options.signal); await privacy(signal); const bytes = await readObject(key, options.maxBytes, signal); await privacy(signal); return bytes;
+    },
+    async removeUnusedDesignerCopy(inputCopy: Parameters<UnusedDesignerCopyCleaner["removeUnusedDesignerCopy"]>[0], external: AbortSignal) {
+      const copy = captureDesignerDeliveryCopy(inputCopy);
+      if (copy.objectKey !== inputCopy.objectKey) throw invalid();
+      assertPrivateStorageIdentity(copy.storageIdentity, storageIdentity); metadata(copy.objectKey);
+      const signal = deadline(external); await privacy(signal);
+      const removed = await request({ method: "DELETE", key: copy.objectKey, maxBytes: 65536, signal }); unversioned(removed);
+      if (removed.status !== 204) throw invalid();
+      const head = await request({ method: "HEAD", key: copy.objectKey, maxBytes: 65536, signal }); unversioned(head);
+      if (head.status !== 404) throw privateResultError("AI_PRIVATE_CLEANUP_OBJECT_STILL_PRESENT", 503);
+      await privacy(signal); return { objectKey: copy.objectKey, outcome: "absence_observed" as const };
     },
     async remove(key: string, external: AbortSignal, originalIdentity?: string) {
       assertPrivateStorageIdentity(originalIdentity, storageIdentity); metadata(key);

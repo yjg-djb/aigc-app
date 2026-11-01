@@ -119,6 +119,12 @@ create policy erasure_material_asset_read on public.creation_assets for select t
 create policy erasure_material_creation_read on public.creation_projects for select to ido_account_erasure_worker using(exists(select 1 from public.creation_assets a join public.creative_materials m on m.public_url=a.url where a.project_id=creation_projects.id and account_erasure.artifact_context(m.owner_id)));
 do $$begin if to_regclass('public.designer_purchase_versions') is not null then
  grant select on public.designer_purchase_versions to ido_account_erasure_worker;
+ -- The retained-work overlay's owner policy expands an invoker-security view.
+ -- Grant its existing read dependencies without changing any policy or mutation authority.
+ if to_regclass('saved_work.private_results') is not null then
+  grant usage on schema saved_work to ido_account_erasure_worker;
+  grant select on saved_work.private_results,saved_work.assets to ido_account_erasure_worker;
+ end if;
  create policy erasure_material_trade_read on public.designer_purchase_versions for select to ido_account_erasure_worker using(account_erasure.artifact_context(user_id));
 end if;end $$;
 `;

@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import { AccountErasureError, type AccountErasureClaim } from "../../context/account-erasure.ts";
+import { erasureCatalogDigest, readErasureCatalog } from "./account-erasure-catalog.ts";
 import { personalDataReportSha256, personalDataSourceCatalog } from "./account-personal-data-catalog.ts";
 
 /** This module erases ONLY personal workspace rows. It is not an AccountDataEraser.
@@ -16,61 +17,12 @@ const scope = [
 const verified = [...scope, "public.orders", "public.profiles", "public.account_deletion_requests"];
 const fail = (code: string) => new AccountErasureError(`ACCOUNT_ERASURE_PERSONAL_${code}`);
 const role = "ido_account_personal_erasure_worker";
-const canonical = (value: unknown): string => {
-  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
-  if (typeof value === "object" && value !== null)
-    return `{${Object.entries(value).sort(([a], [b]) => a.localeCompare(b, "en")).map(([k, v]) => `${JSON.stringify(k)}:${canonical(v)}`).join(",")}}`;
-  return JSON.stringify(value);
-};
-const digest = (value: unknown) => createHash("sha256").update(canonical(value)).digest("hex");
-const expected = digest(personalDataSourceCatalog);
-
-/** Same metadata expressions as the sealed observer; business values are never selected. */
-async function sourceDigest(tx: QueryExecutor): Promise<string> {
-  await tx.query("set local search_path=pg_catalog");
-  const row = (await tx.query<{ catalog: object }>(`
-    with relations as (
-      select c.oid,n.nspname schema,c.relname name,c.relkind kind,c.relrowsecurity rls,c.relforcerowsecurity force_rls
-      from pg_class c join pg_namespace n on n.oid=c.relnamespace where (n.nspname||'.'||c.relname)=any($1::text[])
-        and c.relkind in ('r','p','v','m')
-    ), columns as (
-      select r.schema,r.name relation,a.attnum position,a.attname name,format_type(a.atttypid,a.atttypmod) type,a.attnotnull required,
-        case when d.oid is null then null else encode(sha256(convert_to(pg_get_expr(d.adbin,d.adrelid),'UTF8')),'hex') end default_sha256
-      from relations r join pg_attribute a on a.attrelid=r.oid and a.attnum>0 and not a.attisdropped
-      left join pg_attrdef d on d.adrelid=r.oid and d.adnum=a.attnum
-    ), constraints as (
-      select r.schema,r.name relation,k.conname name,k.contype type,k.conkey columns,k.confkey referenced_columns,
-        k.confrelid::regclass::text referenced_relation,k.confdeltype on_delete,k.convalidated validated,
-        encode(sha256(convert_to(pg_get_constraintdef(k.oid,true),'UTF8')),'hex') definition_sha256
-      from pg_constraint k join relations r on r.oid=k.conrelid
-    ), triggers as (
-      select r.schema,r.name relation,t.tgname name,t.tgenabled enabled,p.proname function,p.prosecdef security_definer,
-        encode(sha256(convert_to(pg_get_functiondef(p.oid),'UTF8')),'hex') function_sha256,
-        encode(sha256(convert_to(pg_get_triggerdef(t.oid,true),'UTF8')),'hex') trigger_sha256
-      from pg_trigger t join relations r on r.oid=t.tgrelid join pg_proc p on p.oid=t.tgfoid
-      where not t.tgisinternal and t.tgname<>'account_personal_write_guard'
-    ), policies as (
-      select r.schema,r.name relation,p.polname name,p.polcmd command,p.polpermissive permissive,p.polroles roles,
-        encode(sha256(convert_to(coalesce(pg_get_expr(p.polqual,p.polrelid),'')||'|'||coalesce(pg_get_expr(p.polwithcheck,p.polrelid),''),'UTF8')),'hex') expression_sha256
-      from pg_policy p join relations r on r.oid=p.polrelid
-      where p.polname not in ('account_personal_bound','account_personal_access')
-    ), incoming as (
-      select n.nspname schema,c.relname relation,k.conname name,k.contype type,k.conkey columns,k.confkey referenced_columns,
-        k.confrelid::regclass::text referenced_relation,k.confdeltype on_delete,k.convalidated validated,
-        encode(sha256(convert_to(pg_get_constraintdef(k.oid,true),'UTF8')),'hex') definition_sha256
-      from pg_constraint k join pg_class c on c.oid=k.conrelid join pg_namespace n on n.oid=c.relnamespace
-      where k.contype='f' and k.confrelid::regclass::text=any($2::text[])
-    ) select jsonb_build_object(
-      'relations',(select coalesce(jsonb_agg(to_jsonb(r)-'oid' order by schema,name),'[]'::jsonb) from relations r),
-      'columns',(select coalesce(jsonb_agg(to_jsonb(r) order by schema,relation,position),'[]'::jsonb) from columns r),
-      'constraints',(select coalesce(jsonb_agg(to_jsonb(r) order by schema,relation,name),'[]'::jsonb) from constraints r),
-      'triggers',(select coalesce(jsonb_agg(to_jsonb(r) order by schema,relation,name),'[]'::jsonb) from triggers r),
-      'policies',(select coalesce(jsonb_agg(to_jsonb(r) order by schema,relation,name),'[]'::jsonb) from policies r),
-      'incoming',(select coalesce(jsonb_agg(to_jsonb(r) order by schema,relation,name),'[]'::jsonb) from incoming r)
-    ) catalog`, [verified, scope])).rows[0];
-  await tx.query("set local search_path=public,pg_catalog");
-  if (!row) throw fail("CATALOG_REQUIRED");
-  return digest(row.catalog);
+const expected = erasureCatalogDigest(personalDataSourceCatalog);
+async function sourceDigest(tx: QueryExecutor) {
+  return readErasureCatalog(tx, { relations: verified, referenceTargets: scope,
+    omittedTriggers: scope.map(relation => ({ relation, name: "account_personal_write_guard" })),
+    omittedPolicies: scope.flatMap(relation => ["account_personal_bound", "account_personal_access"].map(name => ({ relation, name }))),
+  });
 }
 
 const ownerExpression = (table: string, alias: string) => table === "public.content_recommendation_items"
@@ -189,7 +141,8 @@ ${scope.map(table => `
 grant insert,update on public.commerce_cart_states to ${role};
 create table account_erasure.personal_schema(version integer primary key check(version=1),checksum text not null,authority text not null);
 revoke all on account_erasure.personal_schema from public;
-grant select on account_erasure.personal_schema to ${role};
+-- This row contains only module checksums, not user data. Schema USAGE remains restricted.
+grant select on account_erasure.personal_schema to public;
 `;
 const checksum = createHash("sha256").update(sql).digest("hex");
 
@@ -223,7 +176,7 @@ async function verifyAuthority(tx: QueryExecutor): Promise<void> {
   const rows = (await tx.query<{ version: number; checksum: string; authority: string }>("select version,checksum,authority from account_erasure.personal_schema")).rows;
   if (rows.length !== 1 || rows[0]?.version !== 1 || rows[0]?.checksum !== checksum || rows[0]?.authority !== await authority(tx)) throw fail("SCHEMA_CHANGED");
 }
-async function verify(tx: QueryExecutor): Promise<void> {
+export async function verifyAccountPersonalDataErasure(tx: QueryExecutor): Promise<void> {
   if (await sourceDigest(tx) !== expected) throw fail("CATALOG_CHANGED");
   await verifyAuthority(tx);
 }
@@ -234,7 +187,7 @@ export async function installAccountPersonalDataErasure(db: Database): Promise<v
     await tx.query("set local search_path=public,pg_catalog;set local lock_timeout='3s';set local statement_timeout='20s'");
     await tx.query("select pg_advisory_xact_lock(hashtextextended('account-personal-erasure-v1',0))");
     await tx.query(`lock table ${[...verified].sort().join(",")} in share row exclusive mode`);
-    if ((await tx.query<{ present: boolean }>("select to_regclass('account_erasure.personal_schema') is not null present")).rows[0]?.present) { await verify(tx); return; }
+    if ((await tx.query<{ present: boolean }>("select to_regclass('account_erasure.personal_schema') is not null present")).rows[0]?.present) { await verifyAccountPersonalDataErasure(tx); return; }
     if (await sourceDigest(tx) !== expected) throw fail("CATALOG_CHANGED");
     const roles = (await tx.query<{ safe: boolean }>(`select not (rolcanlogin or rolsuper or rolbypassrls or rolinherit or rolcreaterole or rolcreatedb or rolreplication)
       and not exists(select 1 from pg_auth_members where member=pg_roles.oid) safe from pg_roles where rolname=$1`, [role])).rows;
@@ -242,7 +195,7 @@ export async function installAccountPersonalDataErasure(db: Database): Promise<v
     if (!roles.length) await tx.query(`create role ${role} nologin noinherit`);
     await tx.query(sql);
     await tx.query("insert into account_erasure.personal_schema values(1,$1,$2)", [checksum, await authority(tx)]);
-    await verify(tx);
+    await verifyAccountPersonalDataErasure(tx);
   });
 }
 
@@ -270,7 +223,7 @@ export function createPostgresAccountPersonalDataEraser(db: Database) {
           if (!p || p.identity_issuer !== claim.identity.issuer || p.identity_subject !== claim.identity.subject
             || !(await tx.query<{ allowed: boolean }>("select account_erasure.personal_context($1::uuid) allowed", [claim.userId])).rows[0]?.allowed) throw fail("AUTHORITY_REQUIRED");
           await tx.query("select account_erasure.personal_lock_catalog($1::uuid)", [claim.userId]);
-          await verify(tx);
+          await verifyAccountPersonalDataErasure(tx);
           // Other actors' references to this address cannot be silently mutated as a side effect.
           // A temporary cross-owner read is performed by a fixed security-definer guard below, not an RLS bypass here.
           if ((await tx.query<{ blocked: boolean }>("select account_erasure.personal_address_conflict($1::uuid) blocked", [claim.userId])).rows[0]?.blocked !== false) throw fail("ADDRESS_REFERENCE_CONFLICT");

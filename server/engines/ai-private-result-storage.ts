@@ -1,3 +1,4 @@
+import type { UnusedDesignerCopyCleaner } from "../context/account-purchase-erasure.ts";
 import { captureDesignerDeliveryCopy, type DesignerDeliveryCopyStore } from "../context/designer-delivery-copy.ts";
 import { privateStorageIdentity, assertPrivateStorageIdentity } from "../context/ai-private-storage-identity.ts";
 import { captureCompanyAsset, type CompanyAssetStore } from "../context/agent-company-asset.ts";
@@ -20,7 +21,7 @@ const corrupt = () => privateResultError("AI_PRIVATE_RESULT_CONTENT_INVALID", 50
 const hash = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 
 /** Explicit server-only assembly. No ambient credentials, public URL, automatic retries or default bucket. */
-export function createPrivateResultStorage(config: PrivateResultStorageConfig, requestHandler?: S3ClientConfig["requestHandler"]): PrivateResultStore & DesignerDeliveryCopyStore & CompanyAssetStore & PersonPhotoStorage & PrivateObjectCleaner & { preflight(signal: AbortSignal): Promise<void>; close(): void } {
+export function createPrivateResultStorage(config: PrivateResultStorageConfig, requestHandler?: S3ClientConfig["requestHandler"]): PrivateResultStore & DesignerDeliveryCopyStore & CompanyAssetStore & PersonPhotoStorage & PrivateObjectCleaner & UnusedDesignerCopyCleaner & { preflight(signal: AbortSignal): Promise<void>; close(): void } {
   const storageIdentity = privateStorageIdentity(config);
   let endpoint: URL;
   try { endpoint = new URL(config.endpoint); } catch { throw invalid(); }
@@ -134,6 +135,28 @@ export function createPrivateResultStorage(config: PrivateResultStorageConfig, r
     async writeApproved(source: PersonPhotoSource, bytes: Uint8Array, signal: AbortSignal) {
       const value = capturePersonPhotoSource(source);
       await writeObject(value, value.objectKey, personPhotoBytes(value, bytes), signal);
+    },
+    async removeUnusedDesignerCopy(inputCopy: Parameters<UnusedDesignerCopyCleaner["removeUnusedDesignerCopy"]>[0], external: AbortSignal) {
+      const copy = captureDesignerDeliveryCopy(inputCopy), key = copy.objectKey;
+      if (key !== inputCopy.objectKey) throw invalid();
+      assertPrivateStorageIdentity(copy.storageIdentity, storageIdentity); keyMetadata(key);
+      return bounded(external, async signal => {
+        await privacy(signal);
+        const removed = await client.send(new DeleteObjectCommand({ ...target, Key: key }), { abortSignal: signal }); signal.throwIfAborted();
+        if (removed.$metadata.httpStatusCode !== 204 || removed.DeleteMarker || removed.VersionId !== undefined) throw invalid();
+        let absent = false;
+        try { await client.send(new HeadObjectCommand({ ...target, Key: key }), { abortSignal: signal }); }
+        catch (cause) {
+          const headers = cause && typeof cause === "object" && "$response" in cause ? (cause.$response as { headers?: Record<string, string> })?.headers : undefined;
+          if (cause && typeof cause === "object" && "name" in cause && cause.name === "NotFound" && "$metadata" in cause && (cause.$metadata as { httpStatusCode?: number }).httpStatusCode === 404
+            && headers && !headers["x-amz-delete-marker"] && !headers["x-amz-version-id"]) absent = true;
+          else throw cause;
+        }
+        signal.throwIfAborted();
+        if (!absent) throw privateResultError("AI_PRIVATE_CLEANUP_OBJECT_STILL_PRESENT", 503);
+        await privacy(signal);
+        return { objectKey: key, outcome: "absence_observed" as const };
+      });
     },
     async remove(key: string, external: AbortSignal, originalIdentity?: string) {
       assertPrivateStorageIdentity(originalIdentity, storageIdentity);

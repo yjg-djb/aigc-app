@@ -1,0 +1,33 @@
+{
+  "format": "ido-account-purchase-erasure-local-validation-v1",
+  "testedAt": "2026-11-01",
+  "baseline": "1b8553394802151f1cd574ff7e00211ac087e99c",
+  "checkpoint": "codex/checkpoint-creative-trade-erasure-20261101",
+  "catalogSha256": "a23c4d40bfd1359e275ca5e2ae8e909ba7de4177c3238eb104e7cd3a0c88f1f2",
+  "environment": "Disposable local PostgreSQL 16, synthetic owners and in-memory HTTP object stores; no production connection",
+  "passed": 49,
+  "failed": 0,
+  "skipped": 0,
+  "realAbsenceDelayMilliseconds": 300000,
+  "typescript": "strict noEmit passed; sources and tests explicitly scoped; standard Node and HTTP types",
+  "productionDeployed": false,
+  "mobileBuilds": 0,
+  "wholeAccountErasureComplete": false,
+  "originalDirtyFilesPreserved": 31,
+  "testReportSha256": "f9702662fd55eb89dcf75890db72c4ae64c5a0de1e4bdaeebf24ea75ba4a61f5",
+  "files": {
+    "server/context/account-purchase-erasure.ts": "cea04c7606c752b8e52429572fce175bed0edc4b85113ffbdddfab5e7c572fa3",
+    "server/engines/ai-private-result-storage.ts": "7d3e66149b3fd568d27faf7450aa5d3b0cc671e62ce4a290c7cd8ac610b37409",
+    "server/engines/oss-private-result-storage.ts": "2cfe4f1adb196d7d345ba950a99a89f650d3d8059ed17bc25466a986298a6e3b",
+    "server/orchestration/account-purchase-erasure-service.ts": "498f16e4c11ea23054d0ae5f3dbf29a2c8949bb77e4a37c02808816a073e13f7",
+    "server/storage/postgres/account-artifact-erasure-schema.ts": "1862b07bd87afd2285f9918193a50a4837727a8b971e74260b405160ecdcf1ab",
+    "server/storage/postgres/account-erasure-catalog.ts": "eabe16c95cbe635de12a317f29b3654dacaf008ca7d3ac281587cbd03c2dfdda",
+    "server/storage/postgres/account-personal-data-erasure.ts": "9c0e1fc81f30d5b6167bdfef86b1e66e909210c08f214c780f4da2e3e57f82f5",
+    "server/storage/postgres/account-purchase-erasure-catalog.ts": "b319ccc57bf7f1654644c78a41a98945a5cc2953e96a544a6dc9a933f32a488f",
+    "server/storage/postgres/account-purchase-erasure-repository.ts": "ef32f7394b329d3d286dc5725b9c507a34665796bb3e7993186428fd0ea7e7a5",
+    "server/storage/postgres/account-purchase-erasure-schema.ts": "8044bc21d82b6f5c61ef6bae66ada82c1bb4b5c1aab691c72b5c1eaa6ea05e5e",
+    "tests/fixtures/account-purchase.config.ts": "7212213423aa8c861b5af3fbc6974d31df87c8339fa2943f17bc9e23f25b3385",
+    "tests/integration/account-purchase-erasure-postgres.test.ts": "153dfc96266a8f9db24c97ae6b0e4d1702ad5e15d511026e0e1cca374bad9fca",
+    "tests/unit/account-purchase-copy-storage.test.ts": "7cb685af7eda752e240e8ec66b1b73747eba84ddf497e925c343aab42c4453d2"
+  }
+}
