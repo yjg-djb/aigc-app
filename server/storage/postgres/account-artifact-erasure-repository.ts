@@ -36,8 +36,11 @@ export function createPostgresAccountArtifactRepository(db:Database):AccountArti
   return {scope:"materials-and-private-result-objects",complete:r.complete,objectsTotal:count(r.total),objectsConfirmed:r.complete?count(r.total):count(r.confirmed),nextCheckAt:r.complete?null:r.next!.toISOString()};
  }
  return {
-  async prepare(c){return run(c,async tx=>{
+  async prepare(c,stores){return run(c,async tx=>{
    await tx.query("select account_erasure.artifact_preflight($1::uuid)",[c.userId]);
+   if((await tx.query(`select 1 from account_erasure.artifact_sources($1::uuid) s
+     where not(s.storage_identity=any(case when s.kind='material' then $2::text[] else $3::text[] end)) limit 1`,
+     [c.userId,stores.materials,stores.privateResults])).rows.length)throw error("STORAGE_UNBOUND");
    const batch=(await tx.query<{completed_at:Date|null;remaining_sources_sha256:string|null}>("select completed_at,remaining_sources_sha256 from account_erasure.artifact_batches where request_id=$1::uuid for update",[c.requestId])).rows[0];
    if(batch?.completed_at){
     // Private result records remain revoked for the separately required database/domain purge.

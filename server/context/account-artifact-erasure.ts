@@ -1,7 +1,7 @@
 import type { AccountErasureClaim } from "./account-erasure.ts";
 import type { MaterialType } from "./creative-material.ts";
 export interface AccountArtifactObject {
-  readonly kind: "material" | "private_result";
+  readonly kind: "material" | "private_result" | "display_object";
   readonly id: string; readonly ownerId: string; readonly objectKey: string;
   readonly storageIdentity: string; readonly sourceSha256: string; readonly contentType: MaterialType;
 }
@@ -12,7 +12,7 @@ export interface AccountArtifactProgress {
   readonly nextCheckAt: string | null;
 }
 export interface AccountArtifactRepository {
-  prepare(claim: AccountErasureClaim): Promise<AccountArtifactProgress>;
+  prepare(claim: AccountErasureClaim, stores: { readonly materials: readonly string[]; readonly privateResults: readonly string[] }): Promise<AccountArtifactProgress>;
   pending(claim: AccountErasureClaim, limit: number): Promise<readonly AccountArtifactObject[]>;
   acknowledge(claim: AccountErasureClaim, source: AccountArtifactObject): Promise<void>;
   finish(claim: AccountErasureClaim): Promise<AccountArtifactProgress>;

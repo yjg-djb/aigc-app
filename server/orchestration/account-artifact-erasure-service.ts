@@ -12,7 +12,8 @@ export function createAccountArtifactErasureService(repository: AccountArtifactR
   return { async runBatch(claim: AccountErasureClaim, external: AbortSignal) {
     try {
       const signal=AbortSignal.any([external,AbortSignal.timeout(45_000)]);signal.throwIfAborted();
-      const before=await repository.prepare(claim);if(before.complete) return before;
+      for(const [id,store] of [...materials,...results]) if(store.storageIdentity!==id) throw new AccountErasureError("ACCOUNT_ERASURE_ARTIFACT_STORAGE_UNBOUND");
+      const before=await repository.prepare(claim,{materials:[...materials.keys()],privateResults:[...results.keys()]});if(before.complete) return before;
       const sources=await repository.pending(claim,limit);
       // Bind every original destination in the batch before the first external mutation.
       const work=sources.map(source=>{

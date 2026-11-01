@@ -1,0 +1,38 @@
+{
+  "format": "ido-secondary-artifact-erasure-validation-v1",
+  "baseline": "d154013c2cbc550640b8eeb8b33e1eb9ea5d6964",
+  "checkpoint": "codex/checkpoint-account-erasure-completion-20261101",
+  "testedAt": "2026-11-02",
+  "passed": 3,
+  "failed": 0,
+  "skipped": 0,
+  "typecheck": "strict noEmit passed on final module and test fixture",
+  "realWaitMilliseconds": 300000,
+  "objectsInLongTest": 4,
+  "kinds": [
+    "creative-original",
+    "model-display",
+    "scene",
+    "poster"
+  ],
+  "originalDestinationPreflight": "all planned destinations are required before first DB revocation or object I/O",
+  "wholeAccountComplete": false,
+  "productionDeployed": false,
+  "mobileBuilds": 0,
+  "reportSha256": "2521283d4c6f61043a8910c09db9ef2ceca438e3b7ac863bca2603ea4f0b529d",
+  "files": {
+    "server/context/account-artifact-erasure.ts": "8389db25f4f61a308b611dc2841192f89292d58f4c5374dde078ec83bb953574",
+    "server/orchestration/account-artifact-erasure-service.ts": "72638fefccab5da9ab195e7a38987a29b9acc723c0db66b147be79d7c64cdc04",
+    "server/storage/postgres/account-artifact-erasure-repository.ts": "a233cdbda47ca8752f6cee5623d72e16a89fde9e4863155bed290a3fca4dcef4",
+    "server/storage/postgres/account-artifact-erasure-schema.ts": "5d06246d39e5a4fe2552c085b7e51aea1e5f65745233598543eaf72e6ea01d89",
+    "tests/fixtures/account-secondary-artifact.config.ts": "b9e3ed2c33306d647de40bdd8aa6b97f63336a28bd7636f924253b0224987805",
+    "tests/integration/account-secondary-artifact-postgres.test.ts": "281f087e6f1070af335d41832fc2111997bc4a70995282f6639a0d4a75aeffea"
+  },
+  "regression": {
+    "passed": 48,
+    "failed": 0,
+    "notSelected": 1,
+    "reason": "The earlier purchase five-minute proof already passed; the new real five-minute multi-image proof covers the changed file eraser. No repeated identical wait.",
+    "reportSha256": "89beec90d5fb3d2a1bbe491f7d2ef11cf2507b1689623644f6f5a7f6880ecdf5"
+  }
+}

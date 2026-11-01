@@ -12,7 +12,7 @@ end $$;
 create function account_erasure.artifact_clock() returns timestamptz language sql volatile as $$select clock_timestamp()$$;
 create table account_erasure.artifact_batches(request_id uuid primary key references account_erasure.jobs(request_id),owner_id uuid not null references public.profiles(id),
  object_count bigint not null check(object_count>=0),completed_at timestamptz,remaining_sources_sha256 text,unique(request_id,owner_id));
-create table account_erasure.artifact_objects(request_id uuid not null,owner_id uuid not null,kind text not null check(kind in ('material','private_result')),
+create table account_erasure.artifact_objects(request_id uuid not null,owner_id uuid not null,kind text not null check(kind in ('material','private_result','display_object')),
  resource_id uuid not null,object_key text not null,storage_identity text not null check(storage_identity ~ '^(oss|s3)-v1:[a-f0-9]{64}$'),content_type text not null,
  source_sha256 text not null check(source_sha256 ~ '^[a-f0-9]{64}$'),first_at timestamptz,absent_at timestamptz,next_at timestamptz not null,
  primary key(request_id,kind,resource_id),foreign key(request_id,owner_id) references account_erasure.artifact_batches(request_id,owner_id));
@@ -40,6 +40,21 @@ language sql stable as $$
  (r.generation_id is null or p.generation_id is null or (r.user_id=p.user_id and r.storage_identity=p.storage_identity and r.sha256=p.sha256 and r.content_type=p.content_type))
  from public.ai_private_results r full join public.ai_private_publications p on p.generation_id=r.generation_id
  where (r.user_id=owner or p.user_id=owner) and (r.object_key is not null or p.generation_id is not null)
+ union all
+ -- The primary display result is already covered by its private-publication source above.
+ -- Secondary scene/poster images have their own bytes and must also disappear.
+ select 'display_object',substr(encode(sha256(convert_to(d.user_id::text||':'||d.generation_id::text||':'||(a->>'sha256'),'UTF8')),'hex'),1,32)::uuid,
+  'ai-private-results/'||d.user_id::text||'/'||d.generation_id::text||'/'||(a->>'sha256')||'.'||case a->>'contentType' when 'image/png' then 'png' when 'image/jpeg' then 'jpg' when 'image/webp' then 'webp' end,
+  a->>'storageIdentity',a->>'contentType',encode(sha256(convert_to(jsonb_build_array(d.generation_id,d.user_id,d.manifest_json,a)::text,'UTF8')),'hex'),
+  coalesce(d.manifest_json::jsonb->>'userId'=d.user_id::text and d.manifest_json::jsonb->>'generationId'=d.generation_id::text
+   and a->>'userId'=d.user_id::text and a->>'generationId'=d.generation_id::text and a->>'sha256' ~ '^[a-f0-9]{64}$'
+   and a->>'storageIdentity' ~ '^(oss|s3)-v1:[a-f0-9]{64}$' and (a->>'byteLength')::bigint between 1 and 8388608
+   and a->>'contentType' in ('image/png','image/jpeg','image/webp') and a->>'kind' in ('model_display','scene','poster')
+   and exists(select 1 from public.ai_private_publications p where p.generation_id=d.generation_id and p.user_id=d.user_id
+    and p.storage_identity=a->>'storageIdentity' and p.expires_at=(a->>'expiresAt')::timestamptz),false)
+ from public.ai_display_publications d cross join lateral jsonb_array_elements(d.manifest_json::jsonb->'assets') a
+ where d.user_id=owner and not exists(select 1 from public.ai_private_publications p where p.generation_id=d.generation_id
+   and p.user_id=d.user_id and p.sha256=a->>'sha256' and p.storage_identity=a->>'storageIdentity' and p.content_type=a->>'contentType')
 $$;
 create function account_erasure.artifact_preflight(owner uuid) returns void language plpgsql stable as $$begin
  if not account_erasure.artifact_context(owner) then raise exception 'ACCOUNT_ERASURE_ARTIFACT_AUTHORITY_REQUIRED'; end if;
@@ -51,6 +66,11 @@ create function account_erasure.artifact_preflight(owner uuid) returns void lang
  if exists(select 1 from public.ai_generation_jobs where user_id=owner and status not in ('completed','failed','cancelled'))
   or exists(select 1 from public.ai_designer_turns where user_id=owner and state in ('queued','running','outcome_unknown'))
  then raise exception 'ACCOUNT_ERASURE_ARTIFACT_WRITERS_UNCONFIRMED'; end if;
+ if exists(select 1 from public.ai_display_publications d where d.user_id=owner and
+   (jsonb_typeof(d.manifest_json::jsonb->'assets') is distinct from 'array' or jsonb_array_length(d.manifest_json::jsonb->'assets') not between 1 and 3
+    or d.manifest_json::jsonb->>'userId' is distinct from d.user_id::text or d.manifest_json::jsonb->>'generationId' is distinct from d.generation_id::text))
+ then raise exception 'ACCOUNT_ERASURE_ARTIFACT_ORIGINAL_BINDING_REQUIRED'; end if;
+ if exists(select 1 from public.ai_display_publications where user_id=owner and state<>'published') then raise exception 'ACCOUNT_ERASURE_ARTIFACT_WRITERS_UNCONFIRMED'; end if;
  if exists(select 1 from public.ai_agent_app_adjudications where user_id=owner) then raise exception 'ACCOUNT_ERASURE_ARTIFACT_HELD_REVIEW_REQUIRED'; end if;
  if to_regclass('public.designer_purchase_versions') is not null then
   if exists(select 1 from public.designer_purchase_versions where user_id=owner) then raise exception 'ACCOUNT_ERASURE_ARTIFACT_TRADE_REVIEW_REQUIRED'; end if;
@@ -103,7 +123,7 @@ create trigger account_artifact_batch_guard before insert or update or delete on
 revoke all on function account_erasure.artifact_sources(uuid),account_erasure.artifact_preflight(uuid) from public;
 grant usage on schema account_erasure,material_storage,public to ido_account_erasure_worker;
 grant select on public.profiles,public.account_deletion_requests,account_erasure.jobs,public.ai_generation_jobs,public.ai_designer_turns,public.ai_designer_generations,
- public.ai_designer_reference_grants,public.ai_private_results,public.ai_private_publications,public.creative_materials,public.creative_material_previews,public.platform_ip_materials,public.creation_assets,public.creation_projects,public.ai_agent_app_adjudications,material_storage.bindings to ido_account_erasure_worker;
+ public.ai_designer_reference_grants,public.ai_private_results,public.ai_private_publications,public.ai_display_publications,public.creative_materials,public.creative_material_previews,public.platform_ip_materials,public.creation_assets,public.creation_projects,public.ai_agent_app_adjudications,material_storage.bindings to ido_account_erasure_worker;
 -- PostgreSQL requires an UPDATE privilege for SELECT FOR UPDATE; no lifecycle-column write is needed here.
 grant update(updated_at) on public.profiles to ido_account_erasure_worker;
 grant update(state,revoked_at) on public.ai_private_results to ido_account_erasure_worker;
