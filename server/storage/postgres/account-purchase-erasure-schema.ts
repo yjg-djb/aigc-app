@@ -1,3 +1,4 @@
+import { accountRetentionExpiryRole } from "./account-purchase-expiry-sql.ts";
 import { accountPurchaseRetentionSql } from "./account-purchase-retention-sql.ts";
 import { createHash } from "node:crypto";
 import type { Database, QueryExecutor } from "../../core/database.ts";
@@ -12,7 +13,7 @@ export const purchaseErasureRole = "ido_account_purchase_erasure_worker";
 export const purchaseRelations = purchaseErasureSourceCatalog.relations.map(r => `${r.schema}.${r.name}`);
 const mutated = ["public.designer_purchase_versions", "public.designer_delivery_jobs", "public.designer_order_intents"];
 const references = [...mutated, "designer_cart.items", "designer_cart.receipts"];
-const guards = purchaseErasureSourceCatalog.triggers.filter(t => ["guard_designer_purchase_version", "guard_designer_delivery_job", "guard_designer_order_intent", "guard_bound_designer_order_item"].includes(t.function));
+const guards = purchaseErasureSourceCatalog.triggers.filter(t => ["guard_designer_purchase_version", "guard_designer_delivery_job", "guard_designer_order_intent", "guard_bound_designer_order_item", "guard_designer_order_delivery"].includes(t.function));
 const expected = erasureCatalogDigest(purchaseErasureSourceCatalog);
 const fail = (code: string) => new AccountErasureError("ACCOUNT_ERASURE_PURCHASE_" + code);
 export async function verifyPurchaseSourceCatalog(tx: QueryExecutor, installed: boolean): Promise<void> {
@@ -205,7 +206,9 @@ end $$;
 ${guards.map(t => `do $guard$ declare body text;definition text;injected text;begin
  select p.prosrc,pg_get_functiondef(p.oid) into body,definition from pg_proc p where p.oid='public.${t.function}()'::regprocedure;
  if encode(sha256(convert_to(definition,'UTF8')),'hex')<>'${t.function_sha256}' then raise exception 'ACCOUNT_ERASURE_PURCHASE_GUARD_BASELINE_REQUIRED'; end if;
- injected:='begin'||chr(10)||${t.function === "guard_bound_designer_order_item"
+ injected:='begin'||chr(10)||${t.function === "guard_designer_order_delivery"
+   ? `' if TG_OP=''DELETE'' and current_setting(''role'',true)=''${accountRetentionExpiryRole}'' and account_erasure.purchase_expiry_delivery_allowed(OLD.user_id,OLD.design_version_id) then return OLD;end if;'`
+   : t.function === "guard_bound_designer_order_item"
    ? `' if TG_OP=''INSERT'' or (TG_OP=''UPDATE'' and (NEW.order_id,NEW.customization) is distinct from (OLD.order_id,OLD.customization)) then perform public.account_erasure_purchase_item_check(NEW.order_id,NEW.customization); end if;'`
    : t.function === "guard_designer_order_intent"
      ? `' if TG_OP=''DELETE'' and current_user=''${role}'' then if account_erasure.purchase_context(OLD.user_id) and OLD.order_id is null and OLD.state<>''resolved'' and OLD.expires_at<=clock_timestamp() and account_erasure.purchase_intent_unbound(OLD.user_id,OLD.idempotency_key) or account_erasure.purchase_retention_intent_allowed(OLD.user_id,OLD.order_id,OLD.idempotency_key) then return OLD; end if; end if;'`
@@ -230,9 +233,11 @@ do $$declare f record;begin for f in select p.oid::regprocedure signature from p
  execute format('grant execute on function %s to ${role}',f.signature);
 end loop;end $$;
 grant execute on function account_erasure.purchase_retention_request(uuid),account_erasure.purchase_retention_reviewed(uuid),account_erasure.purchase_retention_ready(uuid) to public;
+grant usage on schema public,account_erasure to ${accountRetentionExpiryRole};
+grant execute on function account_erasure.purchase_expiry_lock(),account_erasure.purchase_expiry_claim(),account_erasure.purchase_expiry_ack(uuid,uuid,uuid,text),account_erasure.purchase_expiry_finish(uuid,uuid,uuid),account_erasure.purchase_expiry_failure(uuid,uuid,uuid),account_erasure.purchase_expiry_contacts(),account_erasure.purchase_expiry_status() to ${accountRetentionExpiryRole};
 create table account_erasure.purchase_schema(version integer primary key check(version=1),checksum text not null,authority text not null);
 revoke all on account_erasure.purchase_schema from public;
-grant select on account_erasure.purchase_schema to ${role};
+grant select on account_erasure.purchase_schema to ${role},${accountRetentionExpiryRole};
 `;
 const checksum = createHash("sha256").update(accountPurchaseErasureSql).digest("hex");
 export async function purchaseAuthority(tx: QueryExecutor): Promise<string> {
@@ -241,7 +246,7 @@ export async function purchaseAuthority(tx: QueryExecutor): Promise<string> {
      where (p.pronamespace='account_erasure'::regnamespace and p.proname like 'purchase_%') or p.oid=any(array[
       'public.guard_designer_purchase_version()'::regprocedure,'public.guard_designer_delivery_job()'::regprocedure,
       'public.guard_designer_order_intent()'::regprocedure,'public.guard_bound_designer_order_item()'::regprocedure,
-      'public.account_erasure_purchase_item_check(uuid,jsonb)'::regprocedure])),
+      'public.account_erasure_purchase_item_check(uuid,jsonb)'::regprocedure,'public.guard_designer_order_delivery()'::regprocedure])),
    'triggers',(select jsonb_agg(jsonb_build_array(t.tgrelid::regclass::text,t.tgname,t.tgenabled,pg_get_triggerdef(t.oid,true)) order by t.tgrelid::regclass::text,t.tgname)
       from pg_trigger t where not t.tgisinternal and (t.tgname in ('account_purchase_write_guard','account_purchase_object_guard','account_purchase_batch_guard')
        or t.tgrelid in ('account_erasure.purchase_objects'::regclass,'account_erasure.purchase_batches'::regclass,'account_erasure.purchase_retained_orders'::regclass,'account_erasure.purchase_retained_versions'::regclass))),
@@ -255,6 +260,8 @@ export async function purchaseAuthority(tx: QueryExecutor): Promise<string> {
    'access',(select jsonb_agg(jsonb_build_array(c.oid::regclass::text,c.relacl,c.relrowsecurity,c.relforcerowsecurity) order by c.oid::regclass::text)
       from pg_class c where c.oid in ('account_erasure.purchase_objects'::regclass,'account_erasure.purchase_batches'::regclass,'account_erasure.purchase_schema'::regclass,'account_erasure.purchase_retained_orders'::regclass,'account_erasure.purchase_retained_versions'::regclass)),
    'role',(select jsonb_build_array(rolsuper,rolcanlogin,rolbypassrls,rolinherit,rolcreatedb,rolcreaterole,rolreplication) from pg_roles where rolname=$1),
+   'expiry_role',(select jsonb_build_array(rolsuper,rolcanlogin,rolbypassrls,rolinherit,rolcreatedb,rolcreaterole,rolreplication) from pg_roles where rolname='${accountRetentionExpiryRole}'),
+   'expiry_parents',(select jsonb_agg(r.rolname order by r.rolname) from pg_auth_members m join pg_roles r on r.oid=m.roleid where m.member=(select oid from pg_roles where rolname='${accountRetentionExpiryRole}')),
    'role_parents',(select jsonb_agg(r.rolname order by r.rolname) from pg_auth_members m join pg_roles r on r.oid=m.roleid where m.member=(select oid from pg_roles where rolname=$1))
   )::text,'UTF8')),'hex') sha`, [role])).rows[0];
   if (!row?.sha) throw fail("SCHEMA_REQUIRED"); return row.sha;

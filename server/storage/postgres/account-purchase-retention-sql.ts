@@ -1,3 +1,4 @@
+import { accountPurchaseExpirySql } from "./account-purchase-expiry-sql.ts";
 /** Candidate extension of the existing purchase-erasure capability. No startup migration.
  * It preserves the already immutable, RLS-isolated final order delivery. Private drafts and
  * source-generation FKs can then disappear, without deleting an order, amount or refund.
@@ -15,9 +16,11 @@ create table account_erasure.purchase_retained_versions(
  request_id uuid not null,owner_id uuid not null references public.profiles(id),version_id uuid not null,
  source_sha256 text not null check(source_sha256~'^[a-f0-9]{64}$'),copy_json text not null,
  delivery_set_sha256 text not null check(delivery_set_sha256~'^[a-f0-9]{64}$'),retain_until timestamptz not null,
- verified_at timestamptz,detached_at timestamptz,created_at timestamptz not null default clock_timestamp(),
- primary key(request_id,version_id),check(octet_length(copy_json)<=4096 and jsonb_typeof(copy_json::jsonb)='object')
+ verified_at timestamptz,detached_at timestamptz,first_expiry_absence_at timestamptz,copy_erased_at timestamptz,expiry_token uuid,expiry_lease_until timestamptz,expiry_next_at timestamptz not null default clock_timestamp(),expiry_failures integer not null default 0 check(expiry_failures between 0 and 3),expiry_error text,expiry_pruning boolean not null default false,created_at timestamptz not null default clock_timestamp(),
+ primary key(request_id,version_id),check((expiry_token is not null)=(expiry_lease_until is not null)),check(not expiry_pruning or (expiry_token is not null and copy_erased_at is not null)),check(copy_erased_at is null or (first_expiry_absence_at is not null and copy_erased_at>=first_expiry_absence_at+interval '5 minutes')),check(octet_length(copy_json)<=4096 and jsonb_typeof(copy_json::jsonb)='object')
 );
+create index purchase_retained_order_expiry on account_erasure.purchase_retained_orders(retain_until,order_id) where restricted_at is not null;
+create index purchase_retained_version_expiry on account_erasure.purchase_retained_versions(expiry_next_at,retain_until,version_id) where expiry_error is null;
 revoke all on account_erasure.purchase_retained_orders,account_erasure.purchase_retained_versions from public;
 -- The order already contains its own immutable final-design receipt. No conversation, draft,
 -- whole generated workspace, identity profile or duplicate private photo is archived here.
@@ -91,7 +94,7 @@ declare request uuid:=nullif(current_setting('app.erasure_request',true),'')::uu
    or exists(select 1 from public.orders x where x.user_id<>owner and jsonb_path_exists(x.metadata,('$.** ? (@ like_regex "^'||v.id::text||'$" flag "i")')::jsonpath))
   then raise exception 'ACCOUNT_ERASURE_TRADE_FOREIGN_REFERENCE';end if;
   select max(r.retain_until) into until_at from public.designer_order_deliveries d join account_erasure.purchase_retained_orders r on r.order_id=d.order_id and r.request_id=request where d.design_version_id=v.id and d.user_id=owner;
-  if until_at<=clock_timestamp() then raise exception 'ACCOUNT_ERASURE_TRADE_EXPIRED_COPY_CLEANUP_REQUIRED';end if;
+  -- Already-expired copies enter the separate expiry processor; they are not retained anew.
   insert into account_erasure.purchase_retained_versions(request_id,owner_id,version_id,source_sha256,copy_json,delivery_set_sha256,retain_until)
   values(request,owner,v.id,v.source_sha256,j.copy_json,account_erasure.purchase_retention_delivery_hash(v.id,owner),until_at) on conflict do nothing;
   if not exists(select 1 from account_erasure.purchase_retained_versions r where r.request_id=request and r.owner_id=owner and r.version_id=v.id and r.source_sha256=v.source_sha256 and r.copy_json::jsonb=j.copy_json::jsonb
@@ -108,7 +111,7 @@ declare request uuid:=account_erasure.purchase_retention_request(owner);o public
   if not exists(select 1 from account_erasure.purchase_retained_orders r where r.request_id=request and r.order_id=o.id and r.owner_id=owner and account_erasure.purchase_retention_source_valid(o,r) and r.terminal_at=account_erasure.purchase_retention_terminal(o.id,owner)) then return false;end if;
  end loop;
  return not exists(select 1 from public.designer_purchase_versions v where v.user_id=owner and account_erasure.purchase_trade_bound(v.id) and not exists(
-  select 1 from account_erasure.purchase_retained_versions r where r.request_id=request and r.owner_id=owner and r.version_id=v.id and r.source_sha256=v.source_sha256 and r.copy_json::jsonb=account_erasure.purchase_copy(v) and r.retain_until>clock_timestamp() and r.delivery_set_sha256=account_erasure.purchase_retention_delivery_hash(v.id,owner)));
+  select 1 from account_erasure.purchase_retained_versions r where r.request_id=request and r.owner_id=owner and r.version_id=v.id and r.source_sha256=v.source_sha256 and r.copy_json::jsonb=account_erasure.purchase_copy(v) and r.retain_until=(select max(q.retain_until) from account_erasure.purchase_retained_orders q join public.designer_order_deliveries d on d.order_id=q.order_id and d.user_id=q.owner_id where q.request_id=request and q.owner_id=owner and d.design_version_id=v.id) and r.delivery_set_sha256=account_erasure.purchase_retention_delivery_hash(v.id,owner)));
 end $$;
 create function account_erasure.purchase_retention_ready(owner uuid) returns boolean language sql stable security definer set search_path=pg_catalog,public set timezone='UTC' as $$
  select account_erasure.purchase_retention_reviewed(owner) and not exists(select 1 from account_erasure.purchase_retained_orders r where r.request_id=account_erasure.purchase_retention_request(owner) and r.owner_id=owner and r.restricted_at is null) and not exists(select 1 from public.designer_purchase_versions v where v.user_id=owner and account_erasure.purchase_trade_bound(v.id))
@@ -124,7 +127,7 @@ end $$;
 create function account_erasure.purchase_retention_delete_allowed(owner uuid,version uuid) returns boolean language sql stable security definer set search_path=pg_catalog,public set timezone='UTC' as $$
  select account_erasure.purchase_context(owner) and account_erasure.purchase_retention_reviewed(owner) and exists(select 1 from account_erasure.purchase_retained_versions r join public.designer_purchase_versions v on v.id=r.version_id and v.user_id=r.owner_id
   where r.request_id=nullif(current_setting('app.erasure_request',true),'')::uuid and r.owner_id=owner and r.version_id=version and r.source_sha256=v.source_sha256
-  and r.copy_json::jsonb=account_erasure.purchase_copy(v) and r.verified_at>clock_timestamp()-interval '5 minutes' and r.retain_until>clock_timestamp()
+  and r.copy_json::jsonb=account_erasure.purchase_copy(v) and ((r.retain_until>clock_timestamp() and r.verified_at>clock_timestamp()-interval '5 minutes') or (r.retain_until<=clock_timestamp() and r.copy_erased_at>=r.first_expiry_absence_at+interval '5 minutes'))
   and r.delivery_set_sha256=account_erasure.purchase_retention_delivery_hash(version,owner)
   and not exists(select 1 from designer_cart.items where design_version_id=version)
   and not exists(select 1 from public.designer_delivery_jobs j where j.design_version_id=version and (j.user_id<>owner or j.state<>'staged' or j.copy_json::jsonb<>r.copy_json::jsonb)))
@@ -142,7 +145,7 @@ end $$;
 create function account_erasure.purchase_retention_mark_detached(owner uuid) returns void language plpgsql security definer set search_path=pg_catalog,public set timezone='UTC' as $$begin
  if not account_erasure.purchase_context(owner) then raise exception 'ACCOUNT_ERASURE_TRADE_AUTHORITY_REQUIRED';end if;
  update account_erasure.purchase_retained_versions r set detached_at=clock_timestamp()
- where r.request_id=nullif(current_setting('app.erasure_request',true),'')::uuid and r.owner_id=owner and r.detached_at is null and r.verified_at is not null
+ where r.request_id=nullif(current_setting('app.erasure_request',true),'')::uuid and r.owner_id=owner and r.detached_at is null and (r.verified_at is not null or r.copy_erased_at>=r.first_expiry_absence_at+interval '5 minutes')
  and r.delivery_set_sha256=account_erasure.purchase_retention_delivery_hash(r.version_id,owner)
  and not exists(select 1 from public.designer_purchase_versions where id=r.version_id) and not exists(select 1 from public.designer_delivery_jobs where design_version_id=r.version_id);
 end $$;
@@ -154,7 +157,7 @@ $$;
 create function account_erasure.purchase_retention_detach_cart(owner uuid) returns bigint language plpgsql security definer set search_path=pg_catalog,public set timezone='UTC' as $$declare n bigint;begin
  if not account_erasure.purchase_context(owner) then raise exception 'ACCOUNT_ERASURE_TRADE_AUTHORITY_REQUIRED';end if;
  delete from designer_cart.items where id in(select i.id from designer_cart.items i join account_erasure.purchase_retained_versions r on r.version_id=i.design_version_id and r.owner_id=i.user_id
-  where r.request_id=nullif(current_setting('app.erasure_request',true),'')::uuid and r.owner_id=owner and r.verified_at>clock_timestamp()-interval '5 minutes' order by i.id limit 100);
+  where r.request_id=nullif(current_setting('app.erasure_request',true),'')::uuid and r.owner_id=owner and ((r.retain_until>clock_timestamp() and r.verified_at>clock_timestamp()-interval '5 minutes') or (r.retain_until<=clock_timestamp() and r.copy_erased_at>=r.first_expiry_absence_at+interval '5 minutes')) order by i.id limit 100);
  get diagnostics n=row_count;return n;
 end $$;
 -- No direct writes or reads of retained payloads for the API or source-table eraser. The repository
@@ -162,7 +165,7 @@ end $$;
 create function account_erasure.purchase_retention_pending(owner uuid) returns table(copy_json text,source_sha256 text) language plpgsql stable security definer set search_path=pg_catalog,public set timezone='UTC' as $$begin
  if not account_erasure.purchase_context(owner) then raise exception 'ACCOUNT_ERASURE_TRADE_AUTHORITY_REQUIRED';end if;
  return query select r.copy_json,r.source_sha256 from account_erasure.purchase_retained_versions r
- where r.request_id=nullif(current_setting('app.erasure_request',true),'')::uuid and r.owner_id=owner and r.detached_at is null and (r.verified_at is null or r.verified_at<=clock_timestamp()-interval '5 minutes') order by r.version_id limit 3;
+ where r.request_id=nullif(current_setting('app.erasure_request',true),'')::uuid and r.owner_id=owner and r.detached_at is null and r.retain_until>clock_timestamp() and (r.verified_at is null or r.verified_at<=clock_timestamp()-interval '5 minutes') order by r.version_id limit 3;
 end $$;
 create function account_erasure.purchase_retention_storage(owner uuid) returns table(storage_identity text) language plpgsql stable security definer set search_path=pg_catalog,public set timezone='UTC' as $$begin
  if not account_erasure.purchase_context(owner) then raise exception 'ACCOUNT_ERASURE_TRADE_AUTHORITY_REQUIRED';end if;
@@ -175,8 +178,9 @@ create function account_erasure.purchase_retention_status(owner uuid) returns ta
  (select count(*) from account_erasure.purchase_retained_orders r where r.request_id=nullif(current_setting('app.erasure_request',true),'')::uuid and r.owner_id=owner),
  (select count(*) from account_erasure.purchase_retained_versions r where r.request_id=nullif(current_setting('app.erasure_request',true),'')::uuid and r.owner_id=owner),
  (select count(*) from public.designer_purchase_versions v where v.user_id=owner and account_erasure.purchase_trade_bound(v.id))+(select count(*) from public.designer_order_intents i where i.user_id=owner and i.order_id is not null),
- (select count(*) from account_erasure.purchase_retained_versions r where r.request_id=nullif(current_setting('app.erasure_request',true),'')::uuid and r.owner_id=owner and r.detached_at is null and (r.verified_at is null or r.verified_at<=clock_timestamp()-interval '5 minutes'));
+ (select count(*) from account_erasure.purchase_retained_versions r where r.request_id=nullif(current_setting('app.erasure_request',true),'')::uuid and r.owner_id=owner and r.detached_at is null and ((r.retain_until>clock_timestamp() and (r.verified_at is null or r.verified_at<=clock_timestamp()-interval '5 minutes')) or (r.retain_until<=clock_timestamp() and r.copy_erased_at is null)));
 end $$;
+${accountPurchaseExpirySql(role)}
 revoke all on function account_erasure.purchase_retention_request(uuid),account_erasure.purchase_retention_reviewed(uuid),account_erasure.purchase_retention_ready(uuid) from public;
 `;
 }
