@@ -1,4 +1,5 @@
 import { createMaterialRepository } from "../../server/storage/postgres/creative-material-repository.ts";
+import { installMaterialProvenanceSchema } from "../../server/storage/postgres/creative-material-provenance.ts";
 import { agentAppFixture } from "../fixtures/agent-app-runtime.ts";
 import { designerGuide } from "../fixtures/designer-guide.ts";
 import { createDesignerSessionService } from "../../server/candidates/designer-session-service.ts";
@@ -36,6 +37,7 @@ describe.skipIf(!connection).sequential("material upload and publication Postgre
   const input={name:"相册图",contentType:"image/png",byteLength:bytes.length,md5:createHash("md5").update(bytes).digest("hex")};
   const signal=new AbortController().signal;
   const store:MaterialObjectStore={
+    storageIdentity:"oss-v1:"+"a".repeat(64),
     async sign(m){return {url:"https://synthetic.oss-cn-shenzhen.aliyuncs.com/"+m.objectKey,method:"PUT",headers:{},expiresAt:new Date(Date.now()+300000).toISOString()};},
     async read(m){const b=objects.get(m.id);if(!b)throw Error("synthetic object missing");return b;},
     async write(m,b){objects.set(m.id,b);},
@@ -49,6 +51,7 @@ describe.skipIf(!connection).sequential("material upload and publication Postgre
     const url=new URL(connection!);url.pathname="/"+name;db=createPostgresDatabase({connectionString:url.toString()});
     await applyPostgresMigrations(db,designerAppRuntimeMigrations);
     await installDesignerGenerationSchema(db);await installCreativeMaterialSchema(db);await installContentMutationReceiptSchema(db);
+    await installMaterialProvenanceSchema(db);
     content=createPostgresContentRepository(db);
     for(const id of [owner,other])await content.ensurePrincipal({accountId:id,subject:id,issuer:"synthetic",email:null,displayName:"素材测试",avatarUrl:null,role:"consumer",assuranceLevel:"aal1",authenticationMethods:[]});
     service=createCreativeMaterialService({repository:createMaterialRepository(db,"https://app.example"),store,privateStorage:{storageIdentity:"synthetic",async read(){return bytes;}},publicBase:"https://app.example"});

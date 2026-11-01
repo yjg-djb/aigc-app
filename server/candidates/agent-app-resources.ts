@@ -1,4 +1,5 @@
 import { createMaterialRepository } from "../storage/postgres/creative-material-repository.ts";
+import { verifyMaterialProvenanceSchema } from "../storage/postgres/creative-material-provenance.ts";
 import { verifyCreativeMaterialSchema } from "../storage/postgres/creative-material-migration.ts";
 import { createCreativeMaterialService } from "../orchestration/creative-material-service.ts";
 import { createMaterialOssStore } from "../engines/creative-material-oss.ts";
@@ -146,6 +147,7 @@ export function createAgentAppResourceFactory(options: AgentAppResourceFactoryOp
     if (options.environment.CREATIVE_MATERIALS_ENABLED === "true") {
       if (input.storage.provider !== "aliyun-oss" || !mediaConfiguration) throw agentAppError("MATERIAL_CONFIGURATION_REQUIRED", 500);
       await verifyCreativeMaterialSchema(database);
+      await verifyMaterialProvenanceSchema(database);
       materials = createCreativeMaterialService({ repository:createMaterialRepository(database,mediaConfiguration.origin+(mediaConfiguration.pathPrefix??"")), privateStorage: storage,
         publicBase: mediaConfiguration.origin + (mediaConfiguration.pathPrefix ?? ""),
         store: createMaterialOssStore(input.storage, storage.preflight, transports.oss) });

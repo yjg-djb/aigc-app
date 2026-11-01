@@ -63,7 +63,8 @@ export function createOssTransport(config: OssTarget & { readonly credentials: O
     const key = input.key ?? "";
     if (!key && (input.method !== "GET" || !input.query) || key && input.query !== undefined && (input.query !== "acl" || input.method !== "GET") ||
       input.body !== undefined && (input.method !== "PUT" || input.body.byteLength < 1 || input.body.byteLength > 8 * 1024 * 1024)) throw invalid();
-    if ((key && !/^(?:ai-private-results|designer-delivery-copies|company-private-assets|personal-models|personal-model-quarantine)\/[a-f0-9-]{36}\/[a-f0-9-]{36}\/[a-f0-9]{64}\.(?:png|jpg|webp)$/u.test(key)) ||
+    if ((key && !/^(?:ai-private-results|designer-delivery-copies|company-private-assets|personal-models|personal-model-quarantine)\/[a-f0-9-]{36}\/[a-f0-9-]{36}\/[a-f0-9]{64}\.(?:png|jpg|webp)$/u.test(key)
+      && !(input.body===undefined && /^(?:DELETE|HEAD)$/u.test(input.method) && /^creation-materials\/[a-f0-9-]{36}\/[a-f0-9-]{36}\.(?:png|jpg|webp|mp4|mov)$/u.test(key))) ||
       !Number.isSafeInteger(input.maxBytes) || input.maxBytes < 0 || input.maxBytes > 8 * 1024 * 1024) throw invalid();
     const controller = new AbortController();
     const signal = AbortSignal.any([input.signal, controller.signal]);

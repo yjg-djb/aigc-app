@@ -7,7 +7,7 @@ export const VIDEO_LIMIT = 50 * 1024 * 1024;
 export const materialTypes = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "video/mp4": "mp4", "video/quicktime": "mov" } as const;
 export type MaterialType = keyof typeof materialTypes;
 export type MaterialInput = { readonly name: string; readonly contentType: MaterialType; readonly byteLength: number; readonly md5: string };
-export type Material = MaterialInput & { readonly id: string; readonly ownerId: string; readonly objectKey: string; readonly publicUrl: string; readonly state: "reserved" | "ready" | "revoked"; readonly sha256: string | null };
+export type Material = MaterialInput & { readonly id: string; readonly ownerId: string; readonly objectKey: string; readonly publicUrl: string; readonly state: "reserved" | "ready" | "revoked"; readonly sha256: string | null; readonly storageIdentity: string | null };
 export const materialError = (code: string, status = 409) => contentError("素材暂不可用，请重新选择或重试", status, `MATERIAL_${code}`);
 export function captureMaterial(value: unknown): MaterialInput {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw materialError("INPUT_INVALID", 400);
@@ -43,6 +43,7 @@ export interface MaterialUpload {
   readonly url: string; readonly method: "PUT"; readonly headers: Readonly<Record<string, string>>; readonly expiresAt: string;
 }
 export interface MaterialObjectStore {
+  readonly storageIdentity: string;
   sign(material: Material): Promise<MaterialUpload>;
   read(material: Material, signal: AbortSignal): Promise<Uint8Array>;
   write(material: Material, bytes: Uint8Array, signal: AbortSignal): Promise<void>;
@@ -51,7 +52,7 @@ export interface MaterialObjectStore {
 export interface MaterialRepository {
   owned(owner: string, id: string): Promise<Material>;
   access(owner: string, id: string): Promise<Material>;
-  reserve(owner: string, input: MaterialInput, key: string): Promise<Material>;
+  reserve(owner: string, input: MaterialInput, key: string, storageIdentity: string): Promise<Material>;
   ready(owner: string, id: string, sha: string): Promise<Material>;
   listIp(owner: string): Promise<readonly {id: string; title: string; category: string}[]>;
   isPublic(id: string, publicUrl: string): Promise<Material>;
@@ -60,4 +61,10 @@ export interface MaterialRepository {
   readPreview(hash: string): Promise<Material>;
   works(owner: string): Promise<readonly {id: string; title: string}[]>;
   authorizeWork(owner: string, id: string): Promise<PrivateResultRecord>;
+}
+/** A separate, exact-key cleanup capability; it never authorizes deleting other media prefixes. */
+export interface MaterialObjectCleaner {
+  readonly storageIdentity: string;
+  removeMaterial(source: Pick<Material, "id" | "ownerId" | "objectKey" | "contentType" | "storageIdentity" | "state">,
+    signal: AbortSignal): Promise<{ readonly objectKey: string; readonly outcome: "absence_observed" }>;
 }

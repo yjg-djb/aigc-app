@@ -2,9 +2,11 @@ import { createHash, randomBytes } from "node:crypto";
 import { requireContentUuid } from "../context/content-community.ts";
 import { captureMaterial, materialError, verifyMaterialBytes, type Material, type MaterialObjectStore, type MaterialRepository } from "../context/creative-material.ts";
 import type { PrivateResultReader } from "../context/ai-private-result.ts";
+import { requirePrivateStorageIdentity } from "../context/ai-private-storage-identity.ts";
 
 export function createCreativeMaterialService(options: { repository: MaterialRepository; store: MaterialObjectStore; privateStorage: PrivateResultReader; publicBase: string }) {
   const { repository: repo, store } = options;
+  const storageIdentity = requirePrivateStorageIdentity(store.storageIdentity);
   if (!/^https:\/\/[^/?#@]+(?:\/mobile-candidate\/app-api)?$/u.test(options.publicBase)) throw materialError("CONFIGURATION_INVALID",500);
   const digest = (value: string) => createHash("sha256").update(value).digest("hex");
   async function dto(m: Material) {
@@ -16,7 +18,7 @@ export function createCreativeMaterialService(options: { repository: MaterialRep
   return {
     prune:repo.prune,
     async reserve(owner: string,value: unknown,key: string) {
-      const material = await repo.reserve(owner,captureMaterial(value),requireContentUuid(key,"请求"));
+      const material = await repo.reserve(owner,captureMaterial(value),requireContentUuid(key,"请求"),storageIdentity);
       return { id:material.id, state:material.state, ...(material.state==="ready" ? { material:await dto(material) } : { upload:await store.sign(material) }) };
     },
     async complete(owner: string,id: string,signal: AbortSignal) {
@@ -47,7 +49,7 @@ export function createCreativeMaterialService(options: { repository: MaterialRep
       const bytes=await options.privateStorage.read(source.objectKey,{signal,maxBytes:8388608,storageIdentity:source.storageIdentity});
       await repo.authorizeWork(owner,id);
       if (createHash("sha256").update(bytes).digest("hex")!==source.sha256) throw materialError("CONTENT_MISMATCH");
-      const m=await repo.reserve(owner,{name:"创作作品 "+id,contentType:source.contentType,byteLength:bytes.byteLength,md5:createHash("md5").update(bytes).digest("hex")},key);
+      const m=await repo.reserve(owner,{name:"创作作品 "+id,contentType:source.contentType,byteLength:bytes.byteLength,md5:createHash("md5").update(bytes).digest("hex")},key,storageIdentity);
       if(m.state!=="ready")await store.write(m,bytes,signal);
       await repo.authorizeWork(owner,id);return dto(await repo.ready(owner,m.id,verifyMaterialBytes(m,bytes)));
     },
