@@ -75,7 +75,8 @@ describe("erasure workflow failure boundaries", () => {
     const repository = { claim: vi.fn(async () => claim), assertClaim: vi.fn(async () => {}), advance: vi.fn(async () => {}), defer: vi.fn(async () => {}), fail: vi.fn(async () => {}) };
     const data = { preflight: vi.fn(async () => {}), erasePrivateData: vi.fn(async (): Promise<AccountErasurePhaseOutcome> => ({ outcome: "complete" })), eraseDatabase: vi.fn(async (): Promise<AccountErasurePhaseOutcome> => ({ outcome: "complete" })) };
     const eraser = { erase: vi.fn(async () => ({ outcome: "absence_observed" as const })) };
-    return { claim, repository, data, eraser, worker: createAccountErasureWorker({ repository, data, identity: eraser }) };
+    const journal = { accept: vi.fn(async () => {}), complete: vi.fn(async () => {}) };
+    return { claim, repository, data, eraser, journal, worker: createAccountErasureWorker({ repository, data, identity: eraser, journal }) };
   }
   it.each(["private_data", "identity", "database"] as const)("advances only the current verified phase: %s", async step => {
     const fixture = setup(step);
@@ -84,6 +85,27 @@ describe("erasure workflow failure boundaries", () => {
     expect(fixture.data.erasePrivateData).toHaveBeenCalledTimes(step === "private_data" ? 1 : 0);
     expect(fixture.eraser.erase).toHaveBeenCalledTimes(step === "identity" ? 1 : 0);
     expect(fixture.data.eraseDatabase).toHaveBeenCalledTimes(step === "database" ? 1 : 0);
+  });
+  it("cannot begin deletion without a durable independent acceptance record", async () => {
+    const f=setup("private_data");f.journal.accept.mockRejectedValue(new AccountErasureError("ACCOUNT_ERASURE_JOURNAL_RECORD_UNREADABLE"));
+    expect(await f.worker.runOnce(signal())).toMatchObject({status:"attention_required",code:"ACCOUNT_ERASURE_JOURNAL_RECORD_UNREADABLE"});
+    expect(f.data.preflight).not.toHaveBeenCalled();expect(f.data.erasePrivateData).not.toHaveBeenCalled();expect(f.repository.advance).not.toHaveBeenCalled();
+  });
+  it("seals completion only after the final tombstone transaction has returned", async () => {
+    const f=setup("database"),order:string[]=[];
+    f.repository.advance.mockImplementation(async()=>{order.push("committed");});f.journal.complete.mockImplementation(async()=>{order.push("sealed");});
+    await f.worker.runOnce(signal());expect(order).toEqual(["committed","sealed"]);
+    expect(f.journal.accept).toHaveBeenCalledWith({requestId:f.claim.requestId,userId:f.claim.userId});
+  });
+  it("never calls a completed account failed if the independent seal needs reconciliation", async () => {
+    const f=setup("database");f.journal.complete.mockRejectedValue(new Error("synthetic disk full"));
+    expect(await f.worker.runOnce(signal())).toEqual({status:"completion_record_pending",step:"database",code:"ACCOUNT_ERASURE_JOURNAL_SEAL_UNCONFIRMED"});
+    expect(f.repository.advance).toHaveBeenCalledOnce();expect(f.repository.fail).not.toHaveBeenCalled();
+  });
+  it("a stale failure receipt is sanitized and never exposes a database response", async () => {
+    const f=setup("private_data");f.data.preflight.mockRejectedValue(new Error("synthetic private value"));f.repository.fail.mockRejectedValue(new Error("SQL private value"));
+    expect(await f.worker.runOnce(signal())).toEqual({status:"attention_required",step:"private_data",code:"ACCOUNT_ERASURE_CLAIM_UNCONFIRMED"});
+    expect(f.repository.advance).not.toHaveBeenCalled();
   });
   it("unknown coverage blocks all deletion and never completes the request", async () => {
     const fixture = setup("private_data");

@@ -1,0 +1,148 @@
+import { createHmac,randomBytes,timingSafeEqual } from "node:crypto";
+import { constants } from "node:fs";
+import { open,lstat,realpath,rename,unlink,readdir } from "node:fs/promises";
+import { resolve,join,parse } from "node:path";
+import { AccountErasureError } from "../context/account-erasure.ts";
+
+const fail=(code:string)=>new AccountErasureError("ACCOUNT_ERASURE_JOURNAL_"+code);
+const uuid=(value:unknown):string=>{if(typeof value!=="string"||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/iu.test(value))throw fail("IDENTIFIER_INVALID");return value.toLowerCase();};
+const keys=(value:unknown,names:readonly string[]):value is Record<string,unknown>=>typeof value==="object"&&value!==null&&!Array.isArray(value)
+ &&Object.keys(value).length===names.length&&Object.keys(value).every(key=>names.includes(key));
+const instant=(value:unknown):string=>{if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/u.test(value)||!Number.isFinite(Date.parse(value))||new Date(value).toISOString()!==value)throw fail("RECORD_INVALID");return value;};
+const errno=(error:unknown,name:string)=>typeof error==="object"&&error!==null&&"code" in error&&error.code===name;
+interface Accepted {format:"ido-erasure-journal-accepted-v1";sourceId:string;requestId:string;userId:string;acceptedAt:string;}
+interface Completed {format:"ido-erasure-journal-completed-v1";sourceId:string;requestId:string;userId:string;acceptedSha256:string;completedAt:string;expiresAt:string;backupDays:number;}
+type Entry=Accepted|Completed;
+interface Work {readonly requestId:string;readonly userId:string;}
+export interface AccountErasureJournal {
+ accept(work:Work):Promise<void>;
+ /** Call only AFTER the final database tombstone transaction commits. A failed seal leaves acceptance requiring replay. */
+ complete(work:Work):Promise<void>;
+ /** This is a replay input, NEVER permission to reopen an old database. */
+ restoreWork(snapshotCreatedAt:string):Promise<readonly {readonly requestId:string;readonly userId:string;readonly state:"accepted"|"completed"}[]>;
+ /** Only completed records outside the maximum permitted backup window may expire. */
+ prune():Promise<number>;
+ close():void;
+}
+/** Linux-only, independent of the business DB/its backup. Directory and key belong to a dedicated
+ * worker identity. The operator must provision this directory outside database restore paths.
+ * Entries contain UUIDs only, no phone, password, subject, prompt, file path or lease token. */
+export async function createFileAccountErasureJournal(options:{readonly directory:string;readonly sourceId:string;readonly signingKey:Uint8Array;readonly expectedUid:number;readonly maximumBackupDays:number}):Promise<AccountErasureJournal>{
+ if(process.platform!=="linux"||!Number.isSafeInteger(options.expectedUid)||options.expectedUid!==process.getuid?.())throw fail("LINUX_WORKER_IDENTITY_REQUIRED");
+ if(!/^[A-Za-z0-9_-]{16,96}$/u.test(options.sourceId)||options.signingKey.length!==32||!Number.isInteger(options.maximumBackupDays)||options.maximumBackupDays<1||options.maximumBackupDays>365)throw fail("CONFIGURATION_INVALID");
+ const directory=resolve(options.directory),sourceId=options.sourceId,key=Buffer.from(options.signingKey),uid=options.expectedUid,backupDays=options.maximumBackupDays;
+ let closed=false;
+ const live=()=>{if(closed)throw fail("CLOSED");};
+ const signature=(bytes:string)=>createHmac("sha256",key).update(bytes).digest("hex");
+ const name=(id:string,kind:"accepted"|"completed")=>`${uuid(id)}.${kind}.json`;
+ async function directorySafe(){
+  live();if(await realpath(directory)!==directory)throw fail("DIRECTORY_UNSAFE");
+  const parts=directory.slice(parse(directory).root.length).split("/").filter(Boolean);let path=parse(directory).root;
+  for(const part of parts){path=join(path,part);const s=await lstat(path);if(!s.isDirectory()||s.isSymbolicLink()||![0,uid].includes(s.uid))throw fail("DIRECTORY_UNSAFE");
+   if(path===directory){if(s.uid!==uid||(s.mode&0o777)!==0o700)throw fail("DIRECTORY_UNSAFE");}
+   else if((s.mode&0o022)!==0&&!((s.mode&0o1000)!==0&&s.uid===0))throw fail("DIRECTORY_UNSAFE");
+  }
+ }
+ const allowedFile=(name:string)=>/^[a-f0-9-]{36}\.(?:accepted|completed)\.json$/u.test(name)||/^\.[a-f0-9-]{36}\.lock$/u.test(name)||/^\.[a-f0-9-]{36}\.[a-f0-9]{32}\.tmp$/u.test(name);
+ async function inventory(){const names=await readdir(directory);if(names.some(name=>!allowedFile(name)))throw fail("DIRECTORY_CONTENT_UNCONFIRMED");return names;}
+ async function syncDirectory(){const h=await open(directory,constants.O_RDONLY|constants.O_DIRECTORY|constants.O_NOFOLLOW);try{await h.sync();}finally{await h.close();}}
+ async function readPrivate(file:string,missing=false):Promise<{bytes:string;ino:bigint;dev:bigint}|null>{
+  await directorySafe();let h;
+  try{h=await open(join(directory,file),constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK);}catch(error){if(missing&&errno(error,"ENOENT"))return null;throw fail("RECORD_UNREADABLE");}
+  try{const s=await h.stat({bigint:true});if(!s.isFile()||s.nlink!==1n||s.uid!==BigInt(uid)||(s.mode&0o777n)!==0o600n||s.size>4096n)throw fail("RECORD_UNSAFE");
+   const bytes=await h.readFile({encoding:"utf8"}),after=await h.stat({bigint:true}),path=await lstat(join(directory,file),{bigint:true});
+   if(Buffer.byteLength(bytes)>4096||s.ino!==after.ino||s.dev!==after.dev||s.size!==after.size||s.mtimeNs!==after.mtimeNs||s.ctimeNs!==after.ctimeNs||path.ino!==s.ino||path.dev!==s.dev||path.isSymbolicLink())throw fail("RECORD_CHANGED");
+   return {bytes,ino:s.ino,dev:s.dev};
+  }finally{await h.close();}
+ }
+ async function unlinkSame(file:string,expected:{ino:bigint;dev:bigint}){const s=await lstat(join(directory,file),{bigint:true});if(s.ino!==expected.ino||s.dev!==expected.dev||s.isSymbolicLink())throw fail("RECORD_CHANGED");await unlink(join(directory,file));await syncDirectory();}
+ function unpack(bytes:string):Entry{
+  let parsed:unknown;try{parsed=JSON.parse(bytes);}catch{throw fail("RECORD_INVALID");}
+  if(!keys(parsed,["record","mac"])||typeof parsed.record!=="string"||typeof parsed.mac!=="string"||!/^[a-f0-9]{64}$/u.test(parsed.mac))throw fail("RECORD_INVALID");
+  const expected=Buffer.from(signature(parsed.record),"hex"),actual=Buffer.from(parsed.mac,"hex");if(!timingSafeEqual(expected,actual))throw fail("SIGNATURE_INVALID");
+  let r:unknown;try{r=JSON.parse(parsed.record);}catch{throw fail("RECORD_INVALID");}
+  if(!r||typeof r!=="object"||Array.isArray(r)||!("format" in r))throw fail("RECORD_INVALID");
+  const entry=r as Record<string,unknown>;
+  if(entry.format==="ido-erasure-journal-accepted-v1"){
+   if(!keys(entry,["format","sourceId","requestId","userId","acceptedAt"])||entry.sourceId!==sourceId||uuid(entry.requestId)!==entry.requestId||uuid(entry.userId)!==entry.userId||Date.parse(instant(entry.acceptedAt))>Date.now()+30000)throw fail("RECORD_INVALID");
+  }else if(entry.format==="ido-erasure-journal-completed-v1"){
+   if(!keys(entry,["format","sourceId","requestId","userId","acceptedSha256","completedAt","expiresAt","backupDays"])||entry.sourceId!==sourceId||uuid(entry.requestId)!==entry.requestId||uuid(entry.userId)!==entry.userId
+    ||typeof entry.acceptedSha256!=="string"||!/^[a-f0-9]{64}$/u.test(entry.acceptedSha256)||entry.backupDays!==backupDays||Date.parse(instant(entry.completedAt))>Date.now()+30000
+    ||Date.parse(instant(entry.expiresAt))-Date.parse(entry.completedAt as string)!==(backupDays+1)*86400000)throw fail("RECORD_INVALID");
+  }else throw fail("RECORD_INVALID");
+  return entry as unknown as Entry;
+ }
+ const digest=(bytes:string)=>createHmac("sha256",key).update("accepted-record:").update(bytes).digest("hex");
+ async function read(id:string,kind:"accepted"|"completed"){const raw=await readPrivate(name(id,kind),true);if(!raw)return null;const r=unpack(raw.bytes);
+  if(r.requestId!==uuid(id)||(kind==="accepted")!==(r.format==="ido-erasure-journal-accepted-v1"))throw fail("RECORD_INVALID");return {...raw,record:r};}
+ async function write(file:string,record:Entry){
+  await directorySafe();const temporary=`.${record.requestId}.${randomBytes(16).toString("hex")}.tmp`,bytes=JSON.stringify(record),sealed=JSON.stringify({record:bytes,mac:signature(bytes)})+"\n";
+  const h=await open(join(directory,temporary),constants.O_WRONLY|constants.O_CREAT|constants.O_EXCL|constants.O_NOFOLLOW,0o600);
+  try{await h.writeFile(sealed,"utf8");await h.sync();}finally{await h.close();}
+  try{if(await readPrivate(file,true))throw fail("RECORD_ALREADY_EXISTS");await rename(join(directory,temporary),join(directory,file));await syncDirectory();}
+  catch(error){try{await unlink(join(directory,temporary));}catch(cleanup){if(!errno(cleanup,"ENOENT"))throw fail("TEMPORARY_FILE_UNCONFIRMED");}throw error;}
+ }
+ async function processStamp(pid:number):Promise<{bootId:string;start:string}|null>{
+  if(!Number.isSafeInteger(pid)||pid<=0)throw fail("LOCK_INVALID");
+  try{const h=await open(`/proc/${pid}/stat`,constants.O_RDONLY|constants.O_NOFOLLOW);let stat:string;try{stat=await h.readFile("utf8");}finally{await h.close();}
+   const end=stat.lastIndexOf(") "),start=stat.slice(end+2).split(" ")[19];if(end<0||!start||!/^\d+$/u.test(start))throw fail("LOCK_INVALID");
+   const boot=await open("/proc/sys/kernel/random/boot_id",constants.O_RDONLY|constants.O_NOFOLLOW);let bootId:string;try{bootId=(await boot.readFile("utf8")).trim();}finally{await boot.close();}return {bootId:uuid(bootId),start};
+  }catch(error){if(errno(error,"ENOENT"))return null;if(error instanceof AccountErasureError)throw error;throw fail("LOCK_OWNER_UNCONFIRMED");}
+ }
+ async function locked<T>(id:string,work:()=>Promise<T>):Promise<T>{
+  await directorySafe();const file=`.${uuid(id)}.lock`,stamp=await processStamp(process.pid);if(!stamp)throw fail("LOCK_OWNER_UNCONFIRMED");
+  const token=randomBytes(16).toString("hex"),payload=JSON.stringify({pid:process.pid,...stamp,token})+"\n";
+  for(let attempt=0;attempt<2;attempt++){
+   let handle;
+   try{handle=await open(join(directory,file),constants.O_WRONLY|constants.O_CREAT|constants.O_EXCL|constants.O_NOFOLLOW,0o600);}
+   catch(error){if(!errno(error,"EEXIST"))throw fail("LOCK_UNAVAILABLE");const old=await readPrivate(file);if(!old)throw fail("LOCK_UNCONFIRMED");let parsed:unknown;try{parsed=JSON.parse(old.bytes);}catch{throw fail("LOCK_INVALID");}
+    if(!keys(parsed,["pid","bootId","start","token"])||typeof parsed.pid!=="number"||typeof parsed.start!=="string"||typeof parsed.token!=="string"||!/^[a-f0-9]{32}$/u.test(parsed.token))throw fail("LOCK_INVALID");
+    uuid(parsed.bootId);const owner=await processStamp(parsed.pid);if(owner&&owner.bootId===parsed.bootId&&owner.start===parsed.start)throw fail("BUSY");await unlinkSame(file,old);continue;
+   }
+   try{await handle.writeFile(payload,"utf8");await handle.sync();}finally{await handle.close();}
+   await syncDirectory();const lock=await readPrivate(file);if(!lock||lock.bytes!==payload)throw fail("LOCK_CHANGED");
+   try{return await work();}finally{const current=await readPrivate(file);if(!current||current.bytes!==payload)throw fail("LOCK_CHANGED");await unlinkSame(file,lock);}
+  }
+  throw fail("BUSY");
+ }
+ await directorySafe();
+ return {
+  async accept(work){const id=uuid(work.requestId),owner=uuid(work.userId);await locked(id,async()=>{
+   const existing=await read(id,"accepted");if(existing){if(existing.record.userId!==owner)throw fail("OWNER_MISMATCH");return;}
+   if(await read(id,"completed"))throw fail("ACCEPTANCE_MISSING");
+   await write(name(id,"accepted"),{format:"ido-erasure-journal-accepted-v1",sourceId,requestId:id,userId:owner,acceptedAt:new Date().toISOString()});
+  });},
+  async complete(work){const id=uuid(work.requestId),owner=uuid(work.userId);await locked(id,async()=>{
+   const accepted=await read(id,"accepted");if(!accepted||accepted.record.userId!==owner)throw fail("ACCEPTANCE_MISSING");
+   const prior=await read(id,"completed");if(prior){if(prior.record.format!=="ido-erasure-journal-completed-v1"||prior.record.userId!==owner||prior.record.acceptedSha256!==digest(accepted.bytes))throw fail("RECORD_INVALID");return;}
+   const now=Math.max(Date.now(),Date.parse((accepted.record as Accepted).acceptedAt));await write(name(id,"completed"),{format:"ido-erasure-journal-completed-v1",sourceId,requestId:id,userId:owner,acceptedSha256:digest(accepted.bytes),
+    completedAt:new Date(now).toISOString(),expiresAt:new Date(now+(backupDays+1)*86400000).toISOString(),backupDays});
+  });},
+  async restoreWork(snapshotCreatedAt){await directorySafe();const snapshot=Date.parse(instant(snapshotCreatedAt)),now=Date.now();
+   if(snapshot>now+30000||now-snapshot>backupDays*86400000)throw fail("BACKUP_OUTSIDE_PERMITTED_WINDOW");
+   const files=await inventory(),acceptedNames=files.filter(f=>/^[a-f0-9-]{36}\.accepted\.json$/u.test(f)).sort();
+   if(files.some(f=>f.endsWith(".completed.json")&&!files.includes(f.replace(".completed.json",".accepted.json"))))throw fail("ACCEPTANCE_MISSING");
+   const result:{requestId:string;userId:string;state:"accepted"|"completed"}[]=[];
+   for(const file of acceptedNames){const id=uuid(file.slice(0,36)),accepted=await read(id,"accepted");if(!accepted)throw fail("RECORD_CHANGED");const completed=await read(id,"completed");
+    if(completed&&(completed.record.format!=="ido-erasure-journal-completed-v1"||completed.record.userId!==accepted.record.userId||completed.record.acceptedSha256!==digest(accepted.bytes)
+     ||Date.parse(completed.record.completedAt)<Date.parse((accepted.record as Accepted).acceptedAt)))throw fail("RECORD_INVALID");
+    if(completed?.record.format==="ido-erasure-journal-completed-v1"&&Date.parse(completed.record.expiresAt)<=now)continue;
+    result.push({requestId:id,userId:accepted.record.userId,state:completed?"completed":"accepted"});
+   }
+   return result;
+  },
+  async prune(){await directorySafe();const names=await inventory();let removed=0;
+   for(const id of [...new Set(names.filter(f=>f.endsWith(".tmp")).map(f=>uuid(f.slice(1,37))))]){
+    try{await locked(id,async()=>{for(const file of (await inventory()).filter(f=>f.startsWith("."+id+".")&&f.endsWith(".tmp"))){const raw=await readPrivate(file,true);if(raw)await unlinkSame(file,raw);}});}catch(error){if(!(error instanceof AccountErasureError&&error.code==="ACCOUNT_ERASURE_JOURNAL_BUSY"))throw error;}
+   }
+   for(const file of (await inventory()).filter(f=>/^[a-f0-9-]{36}\.completed\.json$/u.test(f)).sort()){
+   const id=uuid(file.slice(0,36));await locked(id,async()=>{const completed=await read(id,"completed"),accepted=await read(id,"accepted");if(!completed||!accepted||completed.record.format!=="ido-erasure-journal-completed-v1"
+    ||completed.record.userId!==accepted.record.userId||completed.record.acceptedSha256!==digest(accepted.bytes)||Date.parse(completed.record.completedAt)<Date.parse((accepted.record as Accepted).acceptedAt))throw fail("RECORD_INVALID");
+    if(Date.parse(completed.record.expiresAt)>Date.now())return;
+    // Completion is removed first. A crash conservatively leaves acceptance requiring replay.
+    await unlinkSame(name(id,"completed"),completed);await unlinkSame(name(id,"accepted"),accepted);removed++;
+   });
+  }return removed;},
+  close(){closed=true;key.fill(0);},
+ };
+}

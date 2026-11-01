@@ -8,6 +8,11 @@ export function createAccountErasureWorker(dependencies: {
   readonly repository: AccountErasureRepository;
   readonly data: AccountDataEraser;
   readonly identity: AccountIdentityEraser;
+  /** Independent of the business database and its restores. No default/no-op in production. */
+  readonly journal: {
+    accept(work: { readonly requestId: string; readonly userId: string }): Promise<void>;
+    complete(work: { readonly requestId: string; readonly userId: string }): Promise<void>;
+  };
 }) {
   return {
     async runOnce(external: AbortSignal) {
@@ -19,6 +24,9 @@ export function createAccountErasureWorker(dependencies: {
       const signal = AbortSignal.any([external, AbortSignal.timeout(60_000)]);
       try {
         await dependencies.repository.assertClaim(claim);
+        // Persist the accepted request before any irreversible external or database erasure.
+        const journalWork = { requestId: claim.requestId, userId: claim.userId };
+        await dependencies.journal.accept(journalWork);
         await dependencies.data.preflight(claim, signal);
         await dependencies.repository.assertClaim(claim);
         signal.throwIfAborted();
@@ -38,10 +46,19 @@ export function createAccountErasureWorker(dependencies: {
         }
         if (outcome?.outcome !== "complete") throw new AccountErasureError("ACCOUNT_ERASURE_PHASE_UNCONFIRMED");
         await dependencies.repository.advance(claim);
+        // The final tombstone is committed first. A failed journal seal leaves durable acceptance
+        // requiring restore replay; NEVER undo a completed job or silently claim a successful seal.
+        if (claim.nextStep === "database") {
+          try { await dependencies.journal.complete(journalWork); }
+          catch { return { status: "completion_record_pending" as const, step: "database" as const,
+            code: "ACCOUNT_ERASURE_JOURNAL_SEAL_UNCONFIRMED" }; }
+        }
         return { status: "step_completed" as const, step: claim.nextStep };
       } catch (cause) {
         const code = failureCode(cause);
-        await dependencies.repository.fail(claim, code);
+        try { await dependencies.repository.fail(claim, code); }
+        catch { return { status: "attention_required" as const, step: claim.nextStep,
+          code: "ACCOUNT_ERASURE_CLAIM_UNCONFIRMED" }; }
         return { status: "attention_required" as const, step: claim.nextStep, code };
       }
     },
