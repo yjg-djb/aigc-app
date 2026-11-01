@@ -158,6 +158,12 @@ async function authority(tx:QueryExecutor):Promise<string>{
  'policies',(select jsonb_agg(jsonb_build_array(polname,polrelid::regclass::text,pg_get_expr(polqual,polrelid),polroles) order by polname) from pg_policy where polname in ('erasure_material_platform_read','erasure_material_asset_read','erasure_material_creation_read','erasure_material_trade_read'))
  )::text,'UTF8')),'hex') sha`)).rows[0];if(!row?.sha)throw Error("ACCOUNT_ERASURE_ARTIFACT_SCHEMA_REQUIRED");return row.sha;
 }
+/** Read-only runtime check; never installs a missing schema. */
+export async function verifyAccountArtifactErasureSchema(tx:QueryExecutor):Promise<void>{
+ await verifyMaterialProvenanceSchema(tx);
+ const rows=(await tx.query<{version:number;checksum:string;authority:string}>("select version,checksum,authority from account_erasure.artifact_schema")).rows;
+ if(rows.length!==1||rows[0]!.version!==1||rows[0]!.checksum!==checksum||rows[0]!.authority!==await authority(tx))throw Error("ACCOUNT_ERASURE_ARTIFACT_SCHEMA_REQUIRED");
+}
 export async function installAccountArtifactErasureSchema(db:Database):Promise<void>{await db.run(async tx=>{
  await tx.query("set local lock_timeout='3s';set local statement_timeout='20s';set local search_path=public,pg_catalog");
  await tx.query("select pg_advisory_xact_lock(hashtextextended('account-artifact-erasure-v1',0))");await verifyMaterialProvenanceSchema(tx);

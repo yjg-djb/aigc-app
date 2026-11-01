@@ -7,14 +7,14 @@ function fixture(){
  const calls:string[]=[];
  const stage=(name:string)=>({runBatch:vi.fn(async()=>{calls.push(name);return {complete:true,nextCheckAt:null as string|null};})});
  const capture=(name:string)=>({...stage(name),capture:vi.fn(async()=>{calls.push(name+'.capture');})});
- const d={coverage:{preflight:vi.fn(async()=>{calls.push('coverage.before');}),verifyPrivateAbsence:vi.fn(async()=>{calls.push('coverage.files');}),verifyDatabaseClosure:vi.fn(async()=>{calls.push('coverage.closed');})},
+ const d={coverage:{prepareObjectPlan:vi.fn(async()=>{calls.push('coverage.plan');return {complete:true};}),preflight:vi.fn(async()=>{calls.push('coverage.before');}),verifyPrivateAbsence:vi.fn(async()=>{calls.push('coverage.files');}),verifyDatabaseClosure:vi.fn(async()=>{calls.push('coverage.closed');})},
  trade:{...stage('trade'),prepare:vi.fn(async()=>{calls.push('trade.prepare');return {planReady:true};})},unusedPurchases:stage('unused'),photos:stage('photos'),artifacts:stage('artifacts'),auxiliary:capture('auxiliary'),content:capture('content'),history:stage('history'),personal:stage('personal'),database:{...stage('database'),preflight:vi.fn(async()=>{calls.push('database.preflight');})}};
  return {calls,d,pipeline:createAccountDataErasurePipeline(d)};
 }
 describe('internal erasure stage composition',()=>{
  it('captures ownership before file work and verifies private absence before completion',async()=>{
   const f=fixture(),c=claim();await f.pipeline.preflight(c,signal());expect(await f.pipeline.erasePrivateData(c,signal())).toEqual({outcome:'complete'});
-  expect(f.calls).toEqual(['coverage.before','database.preflight','trade.prepare','auxiliary.capture','content.capture','trade','unused','photos','artifacts','coverage.files']);
+  expect(f.calls).toEqual(['coverage.before','database.preflight','trade.prepare','auxiliary.capture','content.capture','coverage.plan','trade','unused','photos','artifacts','coverage.files']);
  });
  it('preserves ownership dependencies through child-first database purge and verifies closure last',async()=>{
   const f=fixture(),c=claim('database');await f.pipeline.preflight(c,signal());expect(await f.pipeline.eraseDatabase(c,signal())).toEqual({outcome:'complete'});
@@ -77,6 +77,12 @@ describe('internal erasure stage composition',()=>{
  it('never turns a trade prerequisite in the identity phase into metadata mutations',async()=>{
   const f=fixture();f.d.database.preflight.mockRejectedValue(new AccountErasureError('ACCOUNT_ERASURE_DATABASE_TRADE_RETENTION_REQUIRED'));
   await expect(f.pipeline.preflight(claim('identity'),signal())).rejects.toMatchObject({code:'ACCOUNT_ERASURE_DATABASE_TRADE_RETENTION_REQUIRED'});expect(f.d.trade.prepare).not.toHaveBeenCalled();
+ });
+
+ it('never starts file deletion until every independent object-plan page is sealed',async()=>{
+  const f=fixture(),c=claim();f.d.coverage.prepareObjectPlan.mockResolvedValue({complete:false});
+  expect(await f.pipeline.preflight(c,signal())).toMatchObject({outcome:'pending'});expect(f.d.trade.runBatch).not.toHaveBeenCalled();
+  await expect(f.pipeline.erasePrivateData(c,signal())).rejects.toMatchObject({code:'ACCOUNT_ERASURE_PIPELINE_PREFLIGHT_REQUIRED'});
  });
 
 });

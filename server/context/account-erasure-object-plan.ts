@@ -15,7 +15,7 @@ export function captureErasureObject(value:AccountErasureObjectSnapshot,owner:st
  if(Object.keys(value).length!==fields.length||Object.keys(value).some(k=>!fields.includes(k)))throw fail();
  if(value.kind==="purchase_copy"||value.kind==="retained_copy"){
   if(!value.copy)throw fail();const copy=captureDesignerDeliveryCopy(value.copy);
-  if(JSON.stringify(copy)!==JSON.stringify(value.copy)||copy.userId!==owner||copy.designVersionId!==value.resourceId||copy.objectKey!==value.objectKey||copy.storageIdentity!==value.storageIdentity||copy.sourceSha256!==value.sourceSha256)throw fail();
+  if(Object.keys(value.copy).length!==Object.keys(copy).length||Object.entries(copy).some(([k,v])=>Reflect.get(value.copy!,k)!==v)||copy.userId!==owner||copy.designVersionId!==value.resourceId||copy.objectKey!==value.objectKey||copy.storageIdentity!==value.storageIdentity||copy.sourceSha256!==value.sourceSha256)throw fail();
   if(value.kind==="retained_copy"){
    if(typeof value.retainUntil!=="string"||!Number.isFinite(Date.parse(value.retainUntil))||new Date(value.retainUntil).toISOString()!==value.retainUntil)throw fail();
   }else if(value.retainUntil!==undefined)throw fail();
@@ -28,5 +28,5 @@ export function captureErasureObject(value:AccountErasureObjectSnapshot,owner:st
   if(value.kind.startsWith("photo_")&&!value.objectKey.startsWith(`${prefix}/${owner}/${value.resourceId}/`))throw fail();
   if(value.kind==="private_result"&&!value.objectKey.startsWith(`${prefix}/${owner}/${value.resourceId}/`))throw fail();
  }
- return Object.freeze({...value,...(value.copy?{copy:Object.freeze({...value.copy})}:{})});
+ return Object.freeze({kind:value.kind,resourceId:value.resourceId,objectKey:value.objectKey,storageIdentity:value.storageIdentity,sourceSha256:value.sourceSha256,...(value.copy?{copy:captureDesignerDeliveryCopy(value.copy)}:{}),...(value.retainUntil===undefined?{}:{retainUntil:value.retainUntil})});
 }

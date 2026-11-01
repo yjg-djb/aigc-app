@@ -10,7 +10,8 @@ export function createAccountPhotoErasureService(repository: AccountPhotoErasure
   async function runBatch(claim: AccountErasureClaim, external: AbortSignal) {
       external.throwIfAborted();
       const signal = AbortSignal.any([external, AbortSignal.timeout(45_000)]);
-      const before = await repository.prepare(claim);
+      const ids=[...originalStores].map(([id,store])=>{if(store.storageIdentity!==id||!/^(oss|s3)-v1:[a-f0-9]{64}$/u.test(id))throw new AccountErasureError("ACCOUNT_ERASURE_PHOTO_STORAGE_UNBOUND");return id;});
+      const before = await repository.prepare(claim,ids);
       if (before.complete) return before;
       const objects = await repository.pending(claim, batchSize);
       // Resolve all original bindings before deleting anything in this batch. Never guess from current config.

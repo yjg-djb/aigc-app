@@ -17,7 +17,7 @@ export interface AccountPhotoErasureProgress {
   readonly nextCheckAt: string | null;
 }
 export interface AccountPhotoErasureRepository {
-  prepare(claim: AccountErasureClaim): Promise<AccountPhotoErasureProgress>;
+  prepare(claim: AccountErasureClaim, originalStorageIdentities: readonly string[]): Promise<AccountPhotoErasureProgress>;
   pending(claim: AccountErasureClaim, limit: number): Promise<readonly AccountPhotoErasureObject[]>;
   acknowledge(claim: AccountErasureClaim, object: AccountPhotoErasureObject): Promise<void>;
   finish(claim: AccountErasureClaim): Promise<AccountPhotoErasureProgress>;

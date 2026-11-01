@@ -8,6 +8,7 @@ export interface AccountErasurePipelineDependencies {
   /** Concrete production assembly must check every observed data domain and all original
    * storage bindings here, before metadata capture or irreversible provider work. */
   preflight(claim:AccountErasureClaim,signal:AbortSignal):Promise<void>;
+  prepareObjectPlan(claim:AccountErasureClaim,signal:AbortSignal):Promise<{readonly complete:boolean}>;
   verifyPrivateAbsence(claim:AccountErasureClaim,signal:AbortSignal):Promise<void>;
   verifyDatabaseClosure(claim:AccountErasureClaim,signal:AbortSignal):Promise<void>;
  };
@@ -60,7 +61,9 @@ export function createAccountDataErasurePipeline(d:AccountErasurePipelineDepende
    if(c.nextStep==="private_data"){
     const plan=await d.trade.prepare(c,s);unchanged();if(!plan||typeof plan.planReady!=="boolean")throw fail("PROGRESS_UNCONFIRMED");
     if(!plan.planReady)return pending({complete:false});
-    await d.auxiliary.capture(c,s);unchanged();await d.content.capture(c,s);
+    await d.auxiliary.capture(c,s);unchanged();await d.content.capture(c,s);unchanged();
+    const objects=await d.coverage.prepareObjectPlan(c,s);unchanged();if(!objects||typeof objects.complete!=="boolean")throw fail("PROGRESS_UNCONFIRMED");
+    if(!objects.complete)return pending({complete:false});
    }else await d.coverage.verifyPrivateAbsence(c,s);
    unchanged();prepared.set(c,original);
   },

@@ -24,7 +24,9 @@ export interface AccountErasureJournal {
  /** At most 100 exact descriptors per encrypted immutable page. All pages precede first deletion. */
  appendObjectPage(work:Work,index:number,objects:readonly AccountErasureObjectSnapshot[]):Promise<void>;
  sealObjectPlan(work:Work,pageCount:number):Promise<void>;
+ objectPlanState(work:Work):Promise<{readonly sealed:boolean;readonly pageCount:number}>;
  objectPlan(work:Work):Promise<{readonly pageCount:number;readonly sha256:string}>;
+ pendingObjectPage(work:Work,index:number):Promise<readonly AccountErasureObjectSnapshot[]>;
  objectPage(work:Work,index:number):Promise<readonly AccountErasureObjectSnapshot[]>;
  /** This is a replay input, NEVER permission to reopen an old database. */
  restoreWork(snapshotCreatedAt:string):Promise<readonly AccountErasureRestoreWork[]>;
@@ -194,7 +196,13 @@ export async function createFileAccountErasureJournal(options:{readonly director
    for(let i=0;i<pageCount;i++){const page=await readPage(work,i,true);if(!page)throw fail("OBJECT_PLAN_INCOMPLETE");for(const o of page.objects){const k=o.storageIdentity+":"+o.objectKey;if(seen.has(k))throw fail("OBJECT_PLAN_DUPLICATE");seen.add(k);}pageDigests.push(digest(page.bytes));}
    await write(planName(work.requestId),{format:"ido-erasure-object-plan-v1",sourceId,requestId:uuid(work.requestId),userId:uuid(work.userId),acceptedSha256:digest(accepted.bytes),pageDigests,sealedAt:new Date().toISOString()});
   });},
+  async objectPlanState(work){await acceptanceFor(work);const plan=await readPlan(work,true);const names=(await inventory()).filter(n=>n.startsWith(uuid(work.requestId)+".objects.")).sort();
+   if(names.length>4096||names.some((name,index)=>name!==pageName(work.requestId,index)))throw fail("OBJECT_PLAN_INCOMPLETE");
+   if(plan&&plan.record.pageDigests.length!==names.length)throw fail("OBJECT_PLAN_INCOMPLETE");
+   if(names.length&&!await readPage(work,names.length-1,true))throw fail("OBJECT_PLAN_INCOMPLETE");return {sealed:!!plan,pageCount:names.length};
+  },
   async objectPlan(work){const p=await verifiedPlan(work);return {pageCount:p.record.pageDigests.length,sha256:digest(p.bytes)};},
+  async pendingObjectPage(work,index){const page=await readPage(work,index,true);if(!page)throw fail("OBJECT_PAGE_INVALID");return page.objects;},
   async objectPage(work,index){const p=await readPlan(work);if(!p||index>=p.record.pageDigests.length)throw fail("OBJECT_PAGE_INVALID");const page=await readPage(work,index,true);if(!page||digest(page.bytes)!==p.record.pageDigests[index])throw fail("OBJECT_PLAN_INCOMPLETE");return page.objects;},
   async accept(work){const id=uuid(work.requestId),owner=uuid(work.userId),exactIdentity=identity(work.identity);await locked(id,async()=>{
    const existing=await read(id,"accepted");if(existing){if(existing.record.userId!==owner)throw fail("OWNER_MISMATCH");if(existing.record.format!=="ido-erasure-journal-accepted-v2"||JSON.stringify(openIdentity(existing.record))!==JSON.stringify(exactIdentity))throw fail("IDENTITY_MISMATCH");return;}

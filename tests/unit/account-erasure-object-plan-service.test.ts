@@ -1,0 +1,30 @@
+import { describe,it,expect,vi } from "vitest";
+import { createAccountErasureObjectPlanService } from "../../server/orchestration/account-erasure-object-plan-service.ts";
+import { AccountErasureError,type AccountErasureClaim } from "../../server/context/account-erasure.ts";
+import type { AccountErasureObjectSnapshot } from "../../server/context/account-erasure-object-plan.ts";
+const storageIdentity="oss-v1:"+"a".repeat(64),owner="10000000-0000-4000-8000-000000000001";
+const claim=():AccountErasureClaim=>({requestId:crypto.randomUUID(),userId:owner,token:crypto.randomUUID(),nextStep:"private_data",identity:{issuer:"https://identity.example.test/realms/ido-consumer",subject:owner}}),signal=()=>new AbortController().signal;
+const object=(index:number,store=storageIdentity):AccountErasureObjectSnapshot=>{const resourceId="20000000-0000-4000-8000-"+String(index).padStart(12,"0");return {kind:"private_result",resourceId,objectKey:`ai-private-results/${owner}/${resourceId}/${"b".repeat(64)}.png`,storageIdentity:store,sourceSha256:"c".repeat(64)};};
+function fixture(){const pages:AccountErasureObjectSnapshot[][]=[];let sealed=false;
+ const journal={objectPlanState:vi.fn(async()=>({sealed,pageCount:pages.length})),pendingObjectPage:vi.fn(async(_w:unknown,i:number)=>pages[i]!),objectPage:vi.fn(async(_w:unknown,i:number)=>pages[i]!),appendObjectPage:vi.fn(async(_w:unknown,i:number,p:readonly AccountErasureObjectSnapshot[])=>{expect(i).toBe(pages.length);pages.push([...p]);}),sealObjectPlan:vi.fn(async()=>{sealed=true;}),objectPlan:vi.fn(async()=>({pageCount:pages.length,sha256:"d".repeat(64)}))};
+ const repository={page:vi.fn(async(_c:AccountErasureClaim,_after:string,_s:AbortSignal):Promise<readonly AccountErasureObjectSnapshot[]>=>[])},stores={photos:new Map(),materials:new Map(),privateResults:new Map([[storageIdentity,{storageIdentity}]])};
+ return {journal,repository,stores,pages,service:createAccountErasureObjectPlanService(repository,journal,stores)};}
+describe("independent plan before native erasure",()=>{
+ it("persists one page per invocation and seals only after authoritative end-of-source",async()=>{const f=fixture(),c=claim();f.repository.page.mockResolvedValueOnce([object(1),object(2)]);
+  expect(await f.service.prepare(c,signal())).toEqual({complete:false});expect(f.journal.sealObjectPlan).not.toHaveBeenCalled();expect(await f.service.prepare(c,signal())).toEqual({complete:true});expect(f.journal.objectPage).toHaveBeenCalledWith({requestId:c.requestId,userId:c.userId},0);
+  expect(f.repository.page.mock.calls[1]?.[1]).toBe(['private_result',object(2).resourceId,storageIdentity,object(2).objectKey].join(':'));
+ });
+ it("does not write a partial page when any original destination is unbound",async()=>{const f=fixture();f.repository.page.mockResolvedValue([object(1),object(2,'oss-v1:'+'f'.repeat(64))]);
+  await expect(f.service.prepare(claim(),signal())).rejects.toMatchObject({code:'ACCOUNT_ERASURE_OBJECT_PLAN_ORIGINAL_STORE_REQUIRED'});expect(f.journal.appendObjectPage).not.toHaveBeenCalled();expect(f.journal.sealObjectPlan).not.toHaveBeenCalled();
+ });
+ it("revalidates old page destinations when a resumed process has different configuration",async()=>{const f=fixture(),c=claim();f.repository.page.mockResolvedValueOnce([object(1)]);await f.service.prepare(c,signal());
+  const resumed=createAccountErasureObjectPlanService(f.repository,f.journal,{...f.stores,privateResults:new Map()});await expect(resumed.prepare(c,signal())).rejects.toMatchObject({code:'ACCOUNT_ERASURE_OBJECT_PLAN_ORIGINAL_STORE_REQUIRED'});
+ });
+ it("does not trust a sealed marker without reading and rebinding all its pages",async()=>{const f=fixture(),c=claim();f.repository.page.mockResolvedValueOnce([object(1)]);await f.service.prepare(c,signal());await f.service.prepare(c,signal());
+  f.journal.objectPage.mockRejectedValue(new AccountErasureError('ACCOUNT_ERASURE_JOURNAL_OBJECT_PLAN_INCOMPLETE'));await expect(f.service.prepare(c,signal())).rejects.toMatchObject({code:'ACCOUNT_ERASURE_JOURNAL_OBJECT_PLAN_INCOMPLETE'});
+ });
+ it("copies the configured maps so later caller mutations cannot change a prepared destination",async()=>{const f=fixture();f.stores.privateResults.clear();f.repository.page.mockResolvedValue([object(1)]);expect(await f.service.prepare(claim(),signal())).toEqual({complete:false});});
+ it("refuses another phase and cancellation before writing or claiming readiness",async()=>{const f=fixture();await expect(f.service.prepare({...claim(),nextStep:'identity'},signal())).rejects.toMatchObject({code:'ACCOUNT_ERASURE_OBJECT_PLAN_PHASE_INVALID'});
+  const controller=new AbortController();f.repository.page.mockImplementation(async()=>{controller.abort();return [object(1)];});await expect(f.service.prepare(claim(),controller.signal)).rejects.toThrow();expect(f.journal.appendObjectPage).not.toHaveBeenCalled();
+ });
+});

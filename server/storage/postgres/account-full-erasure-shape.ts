@@ -7,6 +7,7 @@ import { fullErasureRelationShape } from "./account-full-erasure-catalog.ts";
 // allow-list grants no access and does not excuse their own authority/ACL/row checks.
 const extensions=new Set([
  "material_storage.bindings","material_storage.schema_version",
+ "account_erasure.object_plan_schema",
  "account_erasure.jobs","account_erasure.photo_batches","account_erasure.photo_objects","account_erasure.photo_schema",
  "account_erasure.artifact_batches","account_erasure.artifact_objects","account_erasure.artifact_schema",
  "account_erasure.personal_batches","account_erasure.personal_schema","account_erasure.history_batches","account_erasure.history_schema",

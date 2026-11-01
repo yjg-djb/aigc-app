@@ -1,0 +1,11 @@
+# Exact file-source enumeration before deletion
+
+The bounded, read-only object-plan role enumerates photos (approved and quarantine), uploaded materials, primary/secondary generated results, unused delivery copies and finite retained delivery copies. Every descriptor uses its original storage identity and an exact owned key. A retained deadline is rounded conservatively upward to a millisecond for the independent snapshot; the authoritative SQL expiry remains unchanged.
+
+The preparation service writes one encrypted page per invocation and seals only after an authoritative empty next page. Restart uses the last verified saved page as its cursor. Before readiness, all pages, including pages written by an earlier process, must resolve against the currently configured original stores. Missing stores, unknown fields, changed privileges, forged leases and unsealed plans cannot authorize native deletion. The pipeline has a required plan-preparation stage before its first private deletion stage.
+
+Photo preparation additionally checks the entire owner collection against registered original identities, rather than just the next three native operations. The new metadata role has no direct source-table read/write grants; its exact definer functions, private schema shape, roles, effective table/column write rights and helper definitions are fingerprinted.
+
+Validation: 38 focused unit/protocol/real PostgreSQL tests passed, zero skipped, including 202 photo descriptors over three pages, foreign-owner exclusion, forged tokens, extra table/column privileges, and an unexpected private schema column. Nine existing photo PostgreSQL tests passed, zero skipped. Their existing simulated-clock timing tests are not real five-minute evidence; separate trade retention regression ran 34 tests with the actual five-minute second check. Sixteen real Linux journal tests passed, zero skipped. Affected strict TypeScript checks passed.
+
+This component does not by itself enable deletion requests or prove a production storage history. The concrete full-domain runtime and restoration barrier/replay still need completion. No server deployment, real user deletion, binary build, or modification of the original 31 dirty files occurred.

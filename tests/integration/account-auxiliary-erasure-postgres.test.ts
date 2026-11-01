@@ -1,3 +1,11 @@
+import { installAccountErasureObjectPlan,createPostgresAccountErasureObjectPlan,erasureObjectCursor } from "../../server/storage/postgres/account-erasure-object-plan.ts";
+import { installAccountPhotoErasureSchema } from "../../server/storage/postgres/account-photo-erasure-schema.ts";
+import { createPostgresTryOnPersonMediaRepository } from "../../server/storage/postgres/try-on-person-media-repository.ts";
+import { createPostgresSafetyReviewJournal } from "../../server/storage/postgres/agent-safety-review-repository.ts";
+import { createTryOnPersonMediaService } from "../../server/orchestration/try-on-person-media-service.ts";
+import { personPhotoHash,type PersonPhotoReview } from "../../server/context/try-on-person-media.ts";
+import { syntheticPrivateS3 } from "../fixtures/private-result-s3.ts";
+import { safetyPng } from "../fixtures/agent-safety-review.ts";
 import { createPostgresAccountTradeRetentionRepository } from "../../server/storage/postgres/account-trade-retention-repository.ts";
 import { createAccountTradeRetentionService } from "../../server/orchestration/account-trade-retention-service.ts";
 import { verifyPurchaseAuthority } from "../../server/storage/postgres/account-purchase-erasure-schema.ts";
@@ -55,8 +63,8 @@ suite.sequential("notification and historical copy erasure",()=>{
   await installContentRecommendationSchema(db);await installViewingHistorySchema(db);await installSavedWorkRetentionSchema(db);await installSavedWorkPurchaseSchema(db);await installCreativeMaterialSchema(db);await installMaterialProvenanceSchema(db);
   await installOutputReviewSchema(db);await db.query(accountErasureSql);await db.query("do $$begin if not exists(select 1 from pg_roles where rolname='ido_account_erasure_worker') then create role ido_account_erasure_worker nologin;end if;end $$");
   await installAccountArtifactErasureSchema(db);await installAccountPersonalDataErasure(db);await installAccountPurchaseErasure(db);await installAccountHistoryErasure(db);
-  await installContentMutationReceiptSchema(db);await installAccountContentErasure(db);await installAccountDatabaseErasure(db);await installAccountAuxiliaryErasure(db);
-  const login="content_worker_"+randomUUID().replaceAll("-","");await db.query(`create role ${login} login noinherit password 'synthetic-content-worker-only';grant ido_account_content_erasure_worker,ido_account_auxiliary_erasure_worker,ido_account_personal_erasure_worker,ido_account_database_erasure_worker,ido_account_purchase_erasure_worker to ${login}`);
+  await installContentMutationReceiptSchema(db);await installAccountContentErasure(db);await installAccountDatabaseErasure(db);await installAccountAuxiliaryErasure(db);await installAccountPhotoErasureSchema(db);await installAccountErasureObjectPlan(db);
+  const login="content_worker_"+randomUUID().replaceAll("-","");await db.query(`create role ${login} login noinherit password 'synthetic-content-worker-only';grant ido_account_content_erasure_worker,ido_account_auxiliary_erasure_worker,ido_account_personal_erasure_worker,ido_account_database_erasure_worker,ido_account_purchase_erasure_worker,ido_account_object_plan_worker to ${login}`);
   const conn=new URL(url!);conn.username=login;conn.password="synthetic-content-worker-only";worker=createPostgresDatabase({connectionString:conn.href});
  });
  afterEach(async()=>{await db?.query("update account_erasure.jobs set state='attention_required',token=null,lease_until=null where state in ('ready','leased')");});
@@ -174,6 +182,32 @@ suite.sequential("notification and historical copy erasure",()=>{
    throw new Error('ROLLBACK_SYNTHETIC_TAMPER');
   }).catch(e=>{expect(e.message).toBe('ROLLBACK_SYNTHETIC_TAMPER');});
   await installAccountPurchaseErasure(db);
+ });
+
+ it('enumerates the entire owned photo plan in bounded pages without reading bytes or another owner',async()=>{
+  const p=await owner(),foreign=await owner(),store=syntheticPrivateS3(2000),photos=createPostgresTryOnPersonMediaRepository(db),journal=createPostgresSafetyReviewJournal(db);
+  try{
+   const review:PersonPhotoReview={scopeHash:personPhotoHash(p.accountId),policyVersion:'synthetic-v1',async reviewPersonal(input){const lease=await journal.claim(input,100),decision={sha256:input.sha256,policyVersion:input.policyVersion,decision:'allow' as const,reviewId:'synthetic-'+randomUUID()};await journal.complete(input,lease.token,decision);return decision;}};
+   const service=createTryOnPersonMediaService(photos,store.storage,review,{retentionMs:86400000,uploadTtlMs:300000,consentVersion:'synthetic-consent-v1'});
+   for(let i=0;i<101;i++)await service.begin(p.accountId,{idempotencyKey:randomUUID(),sha256:personPhotoHash(safetyPng),byteLength:safetyPng.length,contentType:'image/png',consent:{accepted:true,version:'synthetic-consent-v1',purpose:'personal_try_on'}});
+   await service.begin(foreign.accountId,{idempotencyKey:randomUUID(),sha256:personPhotoHash(safetyPng),byteLength:safetyPng.length,contentType:'image/png',consent:{accepted:true,version:'synthetic-consent-v1',purpose:'personal_try_on'}});
+   const c=await privateClaim(p.accountId),repo=createPostgresAccountErasureObjectPlan(worker);let after='',total=0,pages=0;
+   for(;;){const rows=await repo.page(c,after,signal());if(!rows.length)break;expect(rows.length).toBeLessThanOrEqual(100);expect(rows.every(o=>o.objectKey.includes(p.accountId)&&!o.objectKey.includes(foreign.accountId))).toBe(true);total+=rows.length;pages++;after=erasureObjectCursor(rows[rows.length-1]!);}
+   expect(total).toBe(202);expect(pages).toBe(3);expect((await db.query('select count(*)::int n from ai_personal_try_on_media where owner_id=$1',[p.accountId])).rows[0]?.n).toBe(101);
+   await expect(repo.page({...c,token:randomUUID()},'',signal())).rejects.toMatchObject({code:'ACCOUNT_ERASURE_OBJECT_PLAN_AUTHORITY_REQUIRED'});
+   await expect(worker.run(async tx=>{await tx.query('set local role ido_account_object_plan_worker');await tx.query('select source_json from ai_personal_try_on_media');})).rejects.toThrow('permission denied');
+  }finally{store.storage.close();}
+ });
+ it('rejects widened snapshot-worker privileges before invoking its security-definer source enumerator',async()=>{
+  const p=await owner(),c=await privateClaim(p.accountId),repo=createPostgresAccountErasureObjectPlan(worker);
+  await db.query('grant delete on public.ai_personal_try_on_media to ido_account_object_plan_worker');
+  try{await expect(repo.page(c,'',signal())).rejects.toMatchObject({code:'ACCOUNT_ERASURE_OBJECT_PLAN_SCHEMA_CHANGED'});}finally{await db.query('revoke delete on public.ai_personal_try_on_media from ido_account_object_plan_worker');}
+  expect(await repo.page(c,'',signal())).toEqual([]);
+  await db.query('grant update(email) on public.profiles to ido_account_object_plan_worker');
+  try{await expect(repo.page(c,'',signal())).rejects.toMatchObject({code:'ACCOUNT_ERASURE_OBJECT_PLAN_SCHEMA_CHANGED'});}finally{await db.query('revoke update(email) on public.profiles from ido_account_object_plan_worker');}
+  await db.query('alter table account_erasure.object_plan_schema add column synthetic_private_probe text');
+  try{await expect(repo.page(c,'',signal())).rejects.toMatchObject({code:'ACCOUNT_ERASURE_OBJECT_PLAN_SCHEMA_CHANGED'});}finally{await db.query('alter table account_erasure.object_plan_schema drop column synthetic_private_probe');}
+  expect(await repo.page(c,'',signal())).toEqual([]);
  });
 
 });

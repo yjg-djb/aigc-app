@@ -119,7 +119,7 @@ suite.sequential("actual personal-photo erasure, with real PostgreSQL guards and
     await park(h);
   });
   it("keeps ordinary guards active even when an API connection spoofs erasure settings", async () => {
-    const h = await fixture(), domain = eraser(h); await domain.repository.prepare(h.claim!);
+    const h = await fixture(), domain = eraser(h); await domain.repository.prepare(h.claim!,[h.object.storage.storageIdentity!]);
     await expect(apiDatabase.run(async tx => {
       await tx.query("select set_config('app.erasure_request',$1,true),set_config('app.erasure_token',$2,true)", [h.claim!.requestId, h.claim!.token]);
       await tx.query("delete from ai_personal_try_on_media where id=$1", [h.photo.id]);
@@ -141,9 +141,9 @@ suite.sequential("actual personal-photo erasure, with real PostgreSQL guards and
     await database.query("update account_deletion_requests set requested_at=now()-interval '8 days',scheduled_for=now()-interval '1 second' where id=$1", [request.id]);
     const claims = createPostgresAccountErasureRepository(database, { async verify() {} }), claim = (await claims.claim())!;
     const repository = createPostgresAccountPhotoErasureRepository(database);
-    expect(await repository.prepare(claim)).toMatchObject({ photos: 101, objectsTotal: 202 });
+    expect(await repository.prepare(claim,[h.object.storage.storageIdentity!])).toMatchObject({ photos: 101, objectsTotal: 202 });
     expect((await database.query("select count(*)::int n from account_erasure.photo_objects where request_id=$1", [claim.requestId])).rows[0]?.n).toBe(200);
-    await repository.prepare(claim);
+    await repository.prepare(claim,[h.object.storage.storageIdentity!]);
     expect((await database.query("select count(*)::int n from account_erasure.photo_objects where request_id=$1", [claim.requestId])).rows[0]?.n).toBe(202);
     await claims.fail(claim, "ACCOUNT_ERASURE_SCOPE_UNREVIEWED");
   });

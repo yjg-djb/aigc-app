@@ -40,8 +40,10 @@ export function createPostgresAccountPhotoErasureRepository(database: Database):
       objectsConfirmed: row.complete ? total : number(row.confirmed), nextCheckAt: row.next_check?.toISOString() ?? null };
   }
   return {
-    async prepare(claim) {
+    async prepare(claim, originalStorageIdentities) {
       return run(claim, async tx => {
+        // Check the entire frozen owner set before the first native operation, not only the next three files.
+        if ((await tx.query("select 1 from public.ai_personal_try_on_media where owner_id=$1::uuid and not(storage_identity=any($2::text[])) limit 1",[claim.userId,originalStorageIdentities])).rows.length) throw error("STORAGE_UNBOUND");
         let batch = (await tx.query<{ completed_at: Date | null }>("select completed_at from account_erasure.photo_batches where request_id=$1::uuid for update", [claim.requestId])).rows[0];
         if (batch?.completed_at) {
           if ((await tx.query("select id from public.ai_personal_try_on_media where owner_id=$1::uuid limit 1", [claim.userId])).rows.length) throw error("SOURCE_REAPPEARED");
