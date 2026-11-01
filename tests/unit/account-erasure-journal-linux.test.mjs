@@ -28,7 +28,9 @@ const acceptedDigest=bytes=>createHmac('sha256',key).update('accepted-record:').
 async function pair(directory,{requestId=id,acceptedAt,completedAt}) {
  const bytes=sealed(acceptance(requestId,acceptedAt));
  await writeFile(join(directory,requestId+'.accepted.json'),bytes,{mode:0o600});
- const complete={format:'ido-erasure-journal-completed-v1',sourceId,requestId,userId,acceptedSha256:acceptedDigest(bytes),completedAt,
+ const journal=await createFileAccountErasureJournal({directory,sourceId,signingKey:key,expectedUid:process.getuid(),maximumBackupDays:1});
+ await journal.sealObjectPlan({requestId,userId},0);const plan=await journal.objectPlan({requestId,userId});journal.close();
+ const complete={format:'ido-erasure-journal-completed-v2' ,sourceId,requestId,userId,acceptedSha256:acceptedDigest(bytes),objectPlanSha256:plan.sha256,completedAt,
   expiresAt:new Date(Date.parse(completedAt)+2*86400000).toISOString(),backupDays:1};
  await writeFile(join(directory,requestId+'.completed.json'),sealed(complete),{mode:0o600});
 }
@@ -43,7 +45,7 @@ test('durable acceptance and completion are idempotent and contain no supplied p
  const a=await readFile(join(directory,id+'.accepted.json'),'utf8');await journal.accept(work);
  assert.equal(await readFile(join(directory,id+'.accepted.json'),'utf8'),a);
  assert.deepEqual(await journal.restoreWork(now()),[{...work,state:'accepted'}]);
- await journal.complete(work);const b=await readFile(join(directory,id+'.completed.json'),'utf8');await journal.complete(work);
+ await journal.sealObjectPlan(work,0);await journal.complete(work);const b=await readFile(join(directory,id+'.completed.json'),'utf8');await journal.complete(work);
  assert.equal(await readFile(join(directory,id+'.completed.json'),'utf8'),b);
  assert.deepEqual(await journal.restoreWork(now()),[{...work,state:'completed'}]);
  assert.equal((await stat(join(directory,id+'.accepted.json'))).mode&0o777,0o600);
@@ -118,4 +120,34 @@ test('exact encrypted identity cannot be reassigned, moved to a different reques
  await assert.rejects(journal.restoreWork(now()),code('IDENTITY_UNCONFIRMED'));await rm(join(directory,second+'.accepted.json'));
  const legacy={format:'ido-erasure-journal-accepted-v1',sourceId,requestId:id,userId,acceptedAt:now()};await writeFile(join(directory,id+'.accepted.json'),sealed(legacy));
  await assert.rejects(journal.restoreWork(now()),code('RECORD_INVALID'));
+});
+
+const privateObject=(resourceId='30000000-0000-4000-8000-000000000001')=>({kind:'private_result',resourceId,objectKey:`ai-private-results/${userId}/${resourceId}/${'a'.repeat(64)}.png`,storageIdentity:'oss-v1:'+'b'.repeat(64),sourceSha256:'c'.repeat(64)});
+test('all object pages are encrypted, immutable and required before completion',async t=>{
+ const {directory,journal}=await fixture(t),object=privateObject();await journal.accept(work);
+ await assert.rejects(journal.complete(work),code('OBJECT_PLAN_REQUIRED'));
+ await journal.appendObjectPage(work,0,[object]);const name=id+'.objects.0000.json',before=await readFile(join(directory,name),'utf8');
+ assert.ok(!before.includes(object.objectKey)&&!before.includes(object.storageIdentity)&&!before.includes(identity.subject));
+ await journal.appendObjectPage(work,0,[object]);assert.equal(await readFile(join(directory,name),'utf8'),before);
+ await assert.rejects(journal.appendObjectPage(work,0,[privateObject('30000000-0000-4000-8000-000000000002')]),code('OBJECT_PLAN_CHANGED'));
+ await journal.sealObjectPlan(work,1);await journal.complete(work);assert.equal((await journal.objectPlan(work)).pageCount,1);assert.deepEqual(await journal.objectPage(work,0),[object]);
+ await assert.rejects(journal.appendObjectPage(work,1,[privateObject('30000000-0000-4000-8000-000000000002')]),code('OBJECT_PLAN_SEALED'));
+});
+test('missing, reassigned or modified pages prevent completion and restore acceptance',async t=>{
+ const {directory,journal}=await fixture(t);await journal.accept(work);await journal.appendObjectPage(work,0,[privateObject()]);await journal.sealObjectPlan(work,1);await journal.complete(work);
+ const path=join(directory,id+'.objects.0000.json'),bytes=await readFile(path,'utf8');await rm(path);
+ await assert.rejects(journal.restoreWork(now()),code('OBJECT_PLAN_INCOMPLETE'));await writeFile(path,bytes,{mode:0o600});
+ const raw=JSON.parse(JSON.parse(bytes).record);await writeFile(path,sealed({...raw,index:1}),{mode:0o600});await assert.rejects(journal.objectPage(work,0),code('OBJECT_PLAN_INVALID'));
+});
+test('rejects foreign keys, traversal, protected namespaces and duplicate objects',async t=>{
+ const {journal}=await fixture(t);await journal.accept(work);
+ for(const object of [{...privateObject(),objectKey:'ai-private-results/../foreign.png'},{...privateObject(),objectKey:privateObject().objectKey.replace(userId,id)},{...privateObject(),kind:'purchase_copy'},{...privateObject(),objectKey:'platform-ip/secret.png'}])await assert.rejects(journal.appendObjectPage(work,0,[object]),code('OBJECT_BINDING_INVALID'));
+ await assert.rejects(journal.appendObjectPage(work,1,[privateObject()]),code('OBJECT_PAGE_ORDER_INVALID'));
+ await journal.appendObjectPage(work,0,[privateObject()]);await journal.appendObjectPage(work,1,[privateObject()]);await assert.rejects(journal.sealObjectPlan(work,2),code('OBJECT_PLAN_DUPLICATE'));
+});
+test('paginated plans resume from disk without overwriting existing pages',async t=>{
+ const {directory,journal,options}=await fixture(t);await journal.accept(work);await journal.appendObjectPage(work,0,[privateObject()]);journal.close();
+ const reopened=await createFileAccountErasureJournal(options);await reopened.appendObjectPage(work,0,[privateObject()]);await reopened.appendObjectPage(work,1,[privateObject('30000000-0000-4000-8000-000000000002')]);await reopened.sealObjectPlan(work,2);
+ assert.equal((await reopened.objectPlan(work)).pageCount,2);assert.equal((await reopened.objectPage(work,1))[0].resourceId,'30000000-0000-4000-8000-000000000002');
+ assert.equal((await stat(join(directory,id+'.object-plan.json'))).mode&0o777,0o600);
 });

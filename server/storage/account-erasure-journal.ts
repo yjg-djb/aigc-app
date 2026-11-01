@@ -1,3 +1,4 @@
+import { captureErasureObject,type AccountErasureObjectSnapshot } from "../context/account-erasure-object-plan.ts";
 import { createHmac,createCipheriv,createDecipheriv,randomBytes,timingSafeEqual } from "node:crypto";
 import { constants } from "node:fs";
 import { open,lstat,realpath,rename,unlink,readdir } from "node:fs/promises";
@@ -11,7 +12,7 @@ const keys=(value:unknown,names:readonly string[]):value is Record<string,unknow
 const instant=(value:unknown):string=>{if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/u.test(value)||!Number.isFinite(Date.parse(value))||new Date(value).toISOString()!==value)throw fail("RECORD_INVALID");return value;};
 const errno=(error:unknown,name:string)=>typeof error==="object"&&error!==null&&"code" in error&&error.code===name;
 interface Accepted {format:"ido-erasure-journal-accepted-v2";sourceId:string;requestId:string;userId:string;acceptedAt:string;identitySealed:string;}
-interface Completed {format:"ido-erasure-journal-completed-v1";sourceId:string;requestId:string;userId:string;acceptedSha256:string;completedAt:string;expiresAt:string;backupDays:number;}
+interface Completed {format:"ido-erasure-journal-completed-v2";sourceId:string;requestId:string;userId:string;acceptedSha256:string;objectPlanSha256:string;completedAt:string;expiresAt:string;backupDays:number;}
 type Entry=Accepted|Completed;
 interface Work {readonly requestId:string;readonly userId:string;}
 interface AcceptedWork extends Work {readonly identity:AccountErasureIdentity;}
@@ -20,6 +21,11 @@ export interface AccountErasureJournal {
  accept(work:AcceptedWork):Promise<void>;
  /** Call only AFTER the final database tombstone transaction commits. A failed seal leaves acceptance requiring replay. */
  complete(work:Work):Promise<void>;
+ /** At most 100 exact descriptors per encrypted immutable page. All pages precede first deletion. */
+ appendObjectPage(work:Work,index:number,objects:readonly AccountErasureObjectSnapshot[]):Promise<void>;
+ sealObjectPlan(work:Work,pageCount:number):Promise<void>;
+ objectPlan(work:Work):Promise<{readonly pageCount:number;readonly sha256:string}>;
+ objectPage(work:Work,index:number):Promise<readonly AccountErasureObjectSnapshot[]>;
  /** This is a replay input, NEVER permission to reopen an old database. */
  restoreWork(snapshotCreatedAt:string):Promise<readonly AccountErasureRestoreWork[]>;
  /** Only completed records outside the maximum permitted backup window may expire. */
@@ -34,6 +40,7 @@ export async function createFileAccountErasureJournal(options:{readonly director
  if(process.platform!=="linux"||!Number.isSafeInteger(options.expectedUid)||options.expectedUid!==process.getuid?.())throw fail("LINUX_WORKER_IDENTITY_REQUIRED");
  if(!/^[A-Za-z0-9_-]{16,96}$/u.test(options.sourceId)||options.signingKey.length!==32||!Number.isInteger(options.maximumBackupDays)||options.maximumBackupDays<1||options.maximumBackupDays>365)throw fail("CONFIGURATION_INVALID");
  const directory=resolve(options.directory),sourceId=options.sourceId,key=Buffer.from(options.signingKey),uid=options.expectedUid,backupDays=options.maximumBackupDays;
+ const objectKey=createHmac("sha256",key).update("ido-erasure-objects-encryption-v1").digest();
  const encryptionKey=createHmac("sha256",key).update("ido-erasure-identity-encryption-v2").digest();
  function identity(value:AccountErasureIdentity):AccountErasureIdentity {
   if(!value||typeof value.issuer!=="string"||typeof value.subject!=="string"||value.issuer.length>1024||!/^[\x21-\x7e]{1,256}$/u.test(value.subject))throw fail("IDENTITY_INVALID");
@@ -68,15 +75,18 @@ export async function createFileAccountErasureJournal(options:{readonly director
    else if((s.mode&0o022)!==0&&!((s.mode&0o1000)!==0&&s.uid===0))throw fail("DIRECTORY_UNSAFE");
   }
  }
- const allowedFile=(name:string)=>/^[a-f0-9-]{36}\.(?:accepted|completed)\.json$/u.test(name)||/^\.[a-f0-9-]{36}\.lock$/u.test(name)||/^\.[a-f0-9-]{36}\.[a-f0-9]{32}\.tmp$/u.test(name);
+ const pageName=(id:string,index:number)=>`${uuid(id)}.objects.${String(index).padStart(4,"0")}.json`;
+ const planName=(id:string)=>`${uuid(id)}.object-plan.json`;
+ const pageIndex=(index:number)=>{if(!Number.isSafeInteger(index)||index<0||index>=4096)throw fail("OBJECT_PAGE_INVALID");return index;};
+ const allowedFile=(name:string)=>/^[a-f0-9-]{36}\.(?:accepted|completed)\.json$/u.test(name)||/^[a-f0-9-]{36}\.(?:object-plan|objects\.[0-9]{4})\.json$/u.test(name)||/^\.[a-f0-9-]{36}\.lock$/u.test(name)||/^\.[a-f0-9-]{36}\.[a-f0-9]{32}\.tmp$/u.test(name);
  async function inventory(){const names=await readdir(directory);if(names.some(name=>!allowedFile(name)))throw fail("DIRECTORY_CONTENT_UNCONFIRMED");return names;}
  async function syncDirectory(){const h=await open(directory,constants.O_RDONLY|constants.O_DIRECTORY|constants.O_NOFOLLOW);try{await h.sync();}finally{await h.close();}}
- async function readPrivate(file:string,missing=false):Promise<{bytes:string;ino:bigint;dev:bigint}|null>{
+ async function readPrivate(file:string,missing=false,maximum=4096):Promise<{bytes:string;ino:bigint;dev:bigint}|null>{
   await directorySafe();let h;
   try{h=await open(join(directory,file),constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK);}catch(error){if(missing&&errno(error,"ENOENT"))return null;throw fail("RECORD_UNREADABLE");}
-  try{const s=await h.stat({bigint:true});if(!s.isFile()||s.nlink!==1n||s.uid!==BigInt(uid)||(s.mode&0o777n)!==0o600n||s.size>4096n)throw fail("RECORD_UNSAFE");
+  try{const s=await h.stat({bigint:true});if(!s.isFile()||s.nlink!==1n||s.uid!==BigInt(uid)||(s.mode&0o777n)!==0o600n||s.size>BigInt(maximum))throw fail("RECORD_UNSAFE");
    const bytes=await h.readFile({encoding:"utf8"}),after=await h.stat({bigint:true}),path=await lstat(join(directory,file),{bigint:true});
-   if(Buffer.byteLength(bytes)>4096||s.ino!==after.ino||s.dev!==after.dev||s.size!==after.size||s.mtimeNs!==after.mtimeNs||s.ctimeNs!==after.ctimeNs||path.ino!==s.ino||path.dev!==s.dev||path.isSymbolicLink())throw fail("RECORD_CHANGED");
+   if(Buffer.byteLength(bytes)>maximum||s.ino!==after.ino||s.dev!==after.dev||s.size!==after.size||s.mtimeNs!==after.mtimeNs||s.ctimeNs!==after.ctimeNs||path.ino!==s.ino||path.dev!==s.dev||path.isSymbolicLink())throw fail("RECORD_CHANGED");
    return {bytes,ino:s.ino,dev:s.dev};
   }finally{await h.close();}
  }
@@ -91,9 +101,9 @@ export async function createFileAccountErasureJournal(options:{readonly director
   if(entry.format==="ido-erasure-journal-accepted-v2"){
    if(!keys(entry,["format","sourceId","requestId","userId","acceptedAt","identitySealed"])||typeof entry.identitySealed!=="string"||entry.sourceId!==sourceId||uuid(entry.requestId)!==entry.requestId||uuid(entry.userId)!==entry.userId||Date.parse(instant(entry.acceptedAt))>Date.now()+30000)throw fail("RECORD_INVALID");
    openIdentity(entry as unknown as Accepted);
-  }else if(entry.format==="ido-erasure-journal-completed-v1"){
-   if(!keys(entry,["format","sourceId","requestId","userId","acceptedSha256","completedAt","expiresAt","backupDays"])||entry.sourceId!==sourceId||uuid(entry.requestId)!==entry.requestId||uuid(entry.userId)!==entry.userId
-    ||typeof entry.acceptedSha256!=="string"||!/^[a-f0-9]{64}$/u.test(entry.acceptedSha256)||entry.backupDays!==backupDays||Date.parse(instant(entry.completedAt))>Date.now()+30000
+  }else if(entry.format==="ido-erasure-journal-completed-v2"){
+   if(!keys(entry,["format","sourceId","requestId","userId","acceptedSha256","objectPlanSha256","completedAt","expiresAt","backupDays"])||entry.sourceId!==sourceId||uuid(entry.requestId)!==entry.requestId||uuid(entry.userId)!==entry.userId
+    ||typeof entry.objectPlanSha256!=="string"||!/^[a-f0-9]{64}$/u.test(entry.objectPlanSha256)||typeof entry.acceptedSha256!=="string"||!/^[a-f0-9]{64}$/u.test(entry.acceptedSha256)||entry.backupDays!==backupDays||Date.parse(instant(entry.completedAt))>Date.now()+30000
     ||Date.parse(instant(entry.expiresAt))-Date.parse(entry.completedAt as string)!==(backupDays+1)*86400000)throw fail("RECORD_INVALID");
   }else throw fail("RECORD_INVALID");
   return entry as unknown as Entry;
@@ -101,12 +111,50 @@ export async function createFileAccountErasureJournal(options:{readonly director
  const digest=(bytes:string)=>createHmac("sha256",key).update("accepted-record:").update(bytes).digest("hex");
  async function read(id:string,kind:"accepted"|"completed"){const raw=await readPrivate(name(id,kind),true);if(!raw)return null;const r=unpack(raw.bytes);
   if(r.requestId!==uuid(id)||(kind==="accepted")!==(r.format==="ido-erasure-journal-accepted-v2"))throw fail("RECORD_INVALID");return {...raw,record:r};}
- async function write(file:string,record:Entry){
+ async function write(file:string,record:Entry|ObjectPage|ObjectPlan){
   await directorySafe();const temporary=`.${record.requestId}.${randomBytes(16).toString("hex")}.tmp`,bytes=JSON.stringify(record),sealed=JSON.stringify({record:bytes,mac:signature(bytes)})+"\n";
+  if(Buffer.byteLength(sealed)>524288)throw fail("OBJECT_PAGE_TOO_LARGE");
   const h=await open(join(directory,temporary),constants.O_WRONLY|constants.O_CREAT|constants.O_EXCL|constants.O_NOFOLLOW,0o600);
   try{await h.writeFile(sealed,"utf8");await h.sync();}finally{await h.close();}
   try{if(await readPrivate(file,true))throw fail("RECORD_ALREADY_EXISTS");await rename(join(directory,temporary),join(directory,file));await syncDirectory();}
   catch(error){try{await unlink(join(directory,temporary));}catch(cleanup){if(!errno(cleanup,"ENOENT"))throw fail("TEMPORARY_FILE_UNCONFIRMED");}throw error;}
+ }
+
+ interface ObjectPage {format:"ido-erasure-object-page-v1";sourceId:string;requestId:string;userId:string;acceptedSha256:string;index:number;objectsSealed:string;}
+ interface ObjectPlan {format:"ido-erasure-object-plan-v1";sourceId:string;requestId:string;userId:string;acceptedSha256:string;pageDigests:string[];sealedAt:string;}
+ function signedData(bytes:string):unknown{
+  let p:unknown;try{p=JSON.parse(bytes);}catch{throw fail("OBJECT_PLAN_INVALID");}
+  if(!keys(p,["record","mac"])||typeof p.record!=="string"||typeof p.mac!=="string"||!/^[a-f0-9]{64}$/u.test(p.mac)||!timingSafeEqual(Buffer.from(p.mac,"hex"),Buffer.from(signature(p.record),"hex")))throw fail("SIGNATURE_INVALID");
+  try{return JSON.parse(p.record);}catch{throw fail("OBJECT_PLAN_INVALID");}
+ }
+ async function acceptanceFor(work:Work){const accepted=await read(uuid(work.requestId),"accepted");if(!accepted||accepted.record.userId!==uuid(work.userId))throw fail("ACCEPTANCE_MISSING");return accepted;}
+ const objectAAD=(work:Work,index:number)=>Buffer.from(JSON.stringify([sourceId,uuid(work.requestId),uuid(work.userId),index]));
+ function packObjects(work:Work,index:number,objects:readonly AccountErasureObjectSnapshot[]){
+  const nonce=randomBytes(12),cipher=createCipheriv("aes-256-gcm",objectKey,nonce);cipher.setAAD(objectAAD(work,index));
+  const body=Buffer.concat([cipher.update(JSON.stringify(objects),"utf8"),cipher.final()]);return Buffer.concat([nonce,cipher.getAuthTag(),body]).toString("base64");
+ }
+ function openObjects(work:Work,page:ObjectPage):readonly AccountErasureObjectSnapshot[]{
+  try{const b=Buffer.from(page.objectsSealed,"base64");if(b.length<30||b.toString("base64")!==page.objectsSealed)throw fail("OBJECT_PLAN_INVALID");
+   const decipher=createDecipheriv("aes-256-gcm",objectKey,b.subarray(0,12));decipher.setAAD(objectAAD(work,page.index));decipher.setAuthTag(b.subarray(12,28));
+   const list:unknown=JSON.parse(Buffer.concat([decipher.update(b.subarray(28)),decipher.final()]).toString("utf8"));
+   if(!Array.isArray(list)||list.length<1||list.length>100)throw fail("OBJECT_PLAN_INVALID");return list.map(v=>captureErasureObject(v,work.userId));
+  }catch{throw fail("OBJECT_PLAN_INVALID");}
+ }
+ async function readPage(work:Work,index:number,missing=false){
+  pageIndex(index);const raw=await readPrivate(pageName(work.requestId,index),missing,524288);if(!raw)return null;
+  const p=signedData(raw.bytes),accepted=await acceptanceFor(work);
+  if(!keys(p,["format","sourceId","requestId","userId","acceptedSha256","index","objectsSealed"])||p.format!=="ido-erasure-object-page-v1"||p.sourceId!==sourceId||p.requestId!==uuid(work.requestId)||p.userId!==uuid(work.userId)||p.index!==index||p.acceptedSha256!==digest(accepted.bytes)||typeof p.objectsSealed!=="string")throw fail("OBJECT_PLAN_INVALID");
+  const page=p as unknown as ObjectPage;return {...raw,record:page,objects:openObjects(work,page)};
+ }
+ async function readPlan(work:Work,missing=false){
+  const raw=await readPrivate(planName(work.requestId),missing,524288);if(!raw)return null;const p=signedData(raw.bytes),accepted=await acceptanceFor(work);
+  if(!keys(p,["format","sourceId","requestId","userId","acceptedSha256","pageDigests","sealedAt"])||p.format!=="ido-erasure-object-plan-v1"||p.sourceId!==sourceId||p.requestId!==uuid(work.requestId)||p.userId!==uuid(work.userId)||p.acceptedSha256!==digest(accepted.bytes)||!Array.isArray(p.pageDigests)||p.pageDigests.length>4096||p.pageDigests.some(x=>typeof x!=="string"||!/^[a-f0-9]{64}$/u.test(x))||Date.parse(instant(p.sealedAt))>Date.now()+30000)throw fail("OBJECT_PLAN_INVALID");
+  return {...raw,record:p as unknown as ObjectPlan};
+ }
+ async function verifiedPlan(work:Work){const p=await readPlan(work,true);if(!p)throw fail("OBJECT_PLAN_REQUIRED");
+  const names=(await inventory()).filter(n=>n.startsWith(uuid(work.requestId)+".objects."));if(names.length!==p.record.pageDigests.length)throw fail("OBJECT_PLAN_INCOMPLETE");
+  const seen=new Set<string>();for(let i=0;i<p.record.pageDigests.length;i++){const page=await readPage(work,i,true);if(!page||digest(page.bytes)!==p.record.pageDigests[i])throw fail("OBJECT_PLAN_INCOMPLETE");for(const object of page.objects){const k=object.storageIdentity+":"+object.objectKey;if(seen.has(k))throw fail("OBJECT_PLAN_DUPLICATE");seen.add(k);}}
+  return p;
  }
  async function processStamp(pid:number):Promise<{bootId:string;start:string}|null>{
   if(!Number.isSafeInteger(pid)||pid<=0)throw fail("LOCK_INVALID");
@@ -133,6 +181,21 @@ export async function createFileAccountErasureJournal(options:{readonly director
  }
  await directorySafe();
  return {
+  async appendObjectPage(work,index,objects){pageIndex(index);const exact=objects.map(o=>captureErasureObject(o,uuid(work.userId)));if(exact.length<1||exact.length>100)throw fail("OBJECT_PAGE_INVALID");
+   await locked(uuid(work.requestId),async()=>{const accepted=await acceptanceFor(work),old=await readPage(work,index,true);if(old){if(JSON.stringify(old.objects)!==JSON.stringify(exact))throw fail("OBJECT_PLAN_CHANGED");return;}
+    if(await readPlan(work,true)||await read(uuid(work.requestId),"completed"))throw fail("OBJECT_PLAN_SEALED");
+    const pages=(await inventory()).filter(n=>n.startsWith(uuid(work.requestId)+".objects."));if(pages.length!==index||(index>0&&!await readPage(work,index-1,true)))throw fail("OBJECT_PAGE_ORDER_INVALID");
+    await write(pageName(work.requestId,index),{format:"ido-erasure-object-page-v1",sourceId,requestId:uuid(work.requestId),userId:uuid(work.userId),acceptedSha256:digest(accepted.bytes),index,objectsSealed:packObjects(work,index,exact)});
+   });
+  },
+  async sealObjectPlan(work,pageCount){if(!Number.isSafeInteger(pageCount)||pageCount<0||pageCount>4096)throw fail("OBJECT_PAGE_INVALID");await locked(uuid(work.requestId),async()=>{
+   const accepted=await acceptanceFor(work),prior=await readPlan(work,true);if(prior){if(prior.record.pageDigests.length!==pageCount)throw fail("OBJECT_PLAN_CHANGED");await verifiedPlan(work);return;}
+   const names=(await inventory()).filter(n=>n.startsWith(uuid(work.requestId)+".objects."));if(names.length!==pageCount)throw fail("OBJECT_PLAN_INCOMPLETE");const pageDigests:string[]=[],seen=new Set<string>();
+   for(let i=0;i<pageCount;i++){const page=await readPage(work,i,true);if(!page)throw fail("OBJECT_PLAN_INCOMPLETE");for(const o of page.objects){const k=o.storageIdentity+":"+o.objectKey;if(seen.has(k))throw fail("OBJECT_PLAN_DUPLICATE");seen.add(k);}pageDigests.push(digest(page.bytes));}
+   await write(planName(work.requestId),{format:"ido-erasure-object-plan-v1",sourceId,requestId:uuid(work.requestId),userId:uuid(work.userId),acceptedSha256:digest(accepted.bytes),pageDigests,sealedAt:new Date().toISOString()});
+  });},
+  async objectPlan(work){const p=await verifiedPlan(work);return {pageCount:p.record.pageDigests.length,sha256:digest(p.bytes)};},
+  async objectPage(work,index){const p=await readPlan(work);if(!p||index>=p.record.pageDigests.length)throw fail("OBJECT_PAGE_INVALID");const page=await readPage(work,index,true);if(!page||digest(page.bytes)!==p.record.pageDigests[index])throw fail("OBJECT_PLAN_INCOMPLETE");return page.objects;},
   async accept(work){const id=uuid(work.requestId),owner=uuid(work.userId),exactIdentity=identity(work.identity);await locked(id,async()=>{
    const existing=await read(id,"accepted");if(existing){if(existing.record.userId!==owner)throw fail("OWNER_MISMATCH");if(existing.record.format!=="ido-erasure-journal-accepted-v2"||JSON.stringify(openIdentity(existing.record))!==JSON.stringify(exactIdentity))throw fail("IDENTITY_MISMATCH");return;}
    if(await read(id,"completed"))throw fail("ACCEPTANCE_MISSING");
@@ -140,8 +203,9 @@ export async function createFileAccountErasureJournal(options:{readonly director
   });},
   async complete(work){const id=uuid(work.requestId),owner=uuid(work.userId);await locked(id,async()=>{
    const accepted=await read(id,"accepted");if(!accepted||accepted.record.userId!==owner)throw fail("ACCEPTANCE_MISSING");
-   const prior=await read(id,"completed");if(prior){if(prior.record.format!=="ido-erasure-journal-completed-v1"||prior.record.userId!==owner||prior.record.acceptedSha256!==digest(accepted.bytes))throw fail("RECORD_INVALID");return;}
-   const now=Math.max(Date.now(),Date.parse((accepted.record as Accepted).acceptedAt));await write(name(id,"completed"),{format:"ido-erasure-journal-completed-v1",sourceId,requestId:id,userId:owner,acceptedSha256:digest(accepted.bytes),
+   const objectPlan=await verifiedPlan(work),planSha=digest(objectPlan.bytes);
+   const prior=await read(id,"completed");if(prior){if(prior.record.format!=="ido-erasure-journal-completed-v2"||prior.record.userId!==owner||prior.record.acceptedSha256!==digest(accepted.bytes)||prior.record.objectPlanSha256!==planSha)throw fail("RECORD_INVALID");return;}
+   const now=Math.max(Date.now(),Date.parse((accepted.record as Accepted).acceptedAt));await write(name(id,"completed"),{format:"ido-erasure-journal-completed-v2",sourceId,requestId:id,userId:owner,acceptedSha256:digest(accepted.bytes),objectPlanSha256:planSha,
     completedAt:new Date(now).toISOString(),expiresAt:new Date(now+(backupDays+1)*86400000).toISOString(),backupDays});
   });},
   async restoreWork(snapshotCreatedAt){await directorySafe();const snapshot=Date.parse(instant(snapshotCreatedAt)),now=Date.now();
@@ -150,9 +214,10 @@ export async function createFileAccountErasureJournal(options:{readonly director
    if(files.some(f=>f.endsWith(".completed.json")&&!files.includes(f.replace(".completed.json",".accepted.json"))))throw fail("ACCEPTANCE_MISSING");
    const result:AccountErasureRestoreWork[]=[];
    for(const file of acceptedNames){const id=uuid(file.slice(0,36)),accepted=await read(id,"accepted");if(!accepted)throw fail("RECORD_CHANGED");const completed=await read(id,"completed");
-    if(completed&&(completed.record.format!=="ido-erasure-journal-completed-v1"||completed.record.userId!==accepted.record.userId||completed.record.acceptedSha256!==digest(accepted.bytes)
+    if(completed&&(completed.record.format!=="ido-erasure-journal-completed-v2"||completed.record.userId!==accepted.record.userId||completed.record.acceptedSha256!==digest(accepted.bytes)
      ||Date.parse(completed.record.completedAt)<Date.parse((accepted.record as Accepted).acceptedAt)))throw fail("RECORD_INVALID");
-    if(completed?.record.format==="ido-erasure-journal-completed-v1"&&Date.parse(completed.record.expiresAt)<=now)continue;
+    if(completed&&completed.record.format==="ido-erasure-journal-completed-v2"&&completed.record.objectPlanSha256!==digest((await verifiedPlan({requestId:id,userId:accepted.record.userId})).bytes))throw fail("OBJECT_PLAN_CHANGED");
+    if(completed?.record.format==="ido-erasure-journal-completed-v2"&&Date.parse(completed.record.expiresAt)<=now)continue;
     if(accepted.record.format!=="ido-erasure-journal-accepted-v2")throw fail("IDENTITY_UNCONFIRMED");
     result.push({requestId:id,userId:accepted.record.userId,identity:openIdentity(accepted.record),state:completed?"completed":"accepted"});
    }
@@ -163,13 +228,15 @@ export async function createFileAccountErasureJournal(options:{readonly director
     try{await locked(id,async()=>{for(const file of (await inventory()).filter(f=>f.startsWith("."+id+".")&&f.endsWith(".tmp"))){const raw=await readPrivate(file,true);if(raw)await unlinkSame(file,raw);}});}catch(error){if(!(error instanceof AccountErasureError&&error.code==="ACCOUNT_ERASURE_JOURNAL_BUSY"))throw error;}
    }
    for(const file of (await inventory()).filter(f=>/^[a-f0-9-]{36}\.completed\.json$/u.test(f)).sort()){
-   const id=uuid(file.slice(0,36));await locked(id,async()=>{const completed=await read(id,"completed"),accepted=await read(id,"accepted");if(!completed||!accepted||completed.record.format!=="ido-erasure-journal-completed-v1"
+   const id=uuid(file.slice(0,36));await locked(id,async()=>{const completed=await read(id,"completed"),accepted=await read(id,"accepted");if(!completed||!accepted||completed.record.format!=="ido-erasure-journal-completed-v2"
     ||completed.record.userId!==accepted.record.userId||completed.record.acceptedSha256!==digest(accepted.bytes)||Date.parse(completed.record.completedAt)<Date.parse((accepted.record as Accepted).acceptedAt))throw fail("RECORD_INVALID");
     if(Date.parse(completed.record.expiresAt)>Date.now())return;
     // Completion is removed first. A crash conservatively leaves acceptance requiring replay.
-    await unlinkSame(name(id,"completed"),completed);await unlinkSame(name(id,"accepted"),accepted);removed++;
+    await unlinkSame(name(id,"completed"),completed);
+    for(const f of (await inventory()).filter(n=>n.startsWith(id+".objects.")||n===planName(id))){const page=await readPrivate(f,true,524288);if(page)await unlinkSame(f,page);}
+    await unlinkSame(name(id,"accepted"),accepted);removed++;
    });
   }return removed;},
-  close(){closed=true;key.fill(0);encryptionKey.fill(0);},
+  close(){closed=true;key.fill(0);encryptionKey.fill(0);objectKey.fill(0);},
  };
 }
