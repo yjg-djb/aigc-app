@@ -1,0 +1,112 @@
+{
+  "format": "ido-account-personal-data-validation-v1",
+  "baseline": "0255249ee12cde1dd86cc5a8b996ab3d6010870b",
+  "checkpoint": "codex/checkpoint-personal-data-erasure-20261101",
+  "scope": "personal-workspace-database-rows",
+  "reportSha256": "de2d1dea253cc2e7fbbe3170d95c9fb65ba63277f92bdf850b92c6818a2d3dd9",
+  "passed": 13,
+  "failed": 0,
+  "skipped": 0,
+  "strictTypes": {
+    "status": "passed",
+    "target": "es2022",
+    "module": "nodenext",
+    "strict": true
+  },
+  "wholeAccountReady": false,
+  "deployed": false,
+  "binaryBuilt": false,
+  "realAiCalls": 0,
+  "sourceFiles": [
+    {
+      "path": "docs/audits/2026-11-01-account-artifact-storage-history.json",
+      "sha256": "b4d0fdf203f2d7d1b2cbc5f200845163ab9806e3c04869c5cac1f23cb678aaaa"
+    },
+    {
+      "path": "docs/audits/2026-11-01-account-personal-data-catalog.json",
+      "sha256": "8f7bc1543fcac76fad0c6870de11429bf493c136d8dc693f01147407ad830f3e"
+    },
+    {
+      "path": "docs/audits/2026-11-01-account-personal-data-erasure.md",
+      "sha256": "f64317fd0f59b2d5912c0e43ea7b4c14dea65813d4a1834356196a73d2763128"
+    },
+    {
+      "path": "docs/legal/2026-11-01/publication.json",
+      "sha256": "e0bb3bcc59ce39676e3d825ff9c1639b3341225ddd68c7387aef66b459e00bf7"
+    },
+    {
+      "path": "docs/legal/2026-11-01/README.md",
+      "sha256": "d482c817c8e45a6539deb25ff151400b5f7f147e1d37b7f8071c7b26d8f14269"
+    },
+    {
+      "path": "server/storage/postgres/account-personal-data-catalog.ts",
+      "sha256": "bd8f70e971d5e2f668ec63098a0af069ee5c4cc55638608390ff2be20da043f0"
+    },
+    {
+      "path": "server/storage/postgres/account-personal-data-erasure.ts",
+      "sha256": "2e922b7ee2ac905b3f027cae4bb60eff1e3c3fdb1582b8a311c417531bd3ecc9"
+    },
+    {
+      "path": "tests/fixtures/account-personal.config.ts",
+      "sha256": "3b9fde06c76af6acd263a4426fe2d8e078323317136e7ca747f369a5eb249967"
+    },
+    {
+      "path": "tests/integration/account-personal-data-postgres.test.ts",
+      "sha256": "2f8f1269a9ec4a1227961233742d2fb927dbc1d5065909725a017ba744f58521"
+    }
+  ],
+  "tests": [
+    {
+      "name": "personal data erasure against the actual server metadata installs explicitly, preserves migration receipts and accepts an identical reinstall",
+      "status": "passed"
+    },
+    {
+      "name": "personal data erasure against the actual server metadata actually deletes personal rows, export copies and recommendation children, retaining another owner and anonymous sessions",
+      "status": "passed"
+    },
+    {
+      "name": "personal data erasure against the actual server metadata keeps actual order/address snapshots while deleting the ordinary address book",
+      "status": "passed"
+    },
+    {
+      "name": "personal data erasure against the actual server metadata does not hide a cross-owner address reference through orders RLS",
+      "status": "passed"
+    },
+    {
+      "name": "personal data erasure against the actual server metadata uses a finite batch, resumes without erasing twice, and refuses fake completion while rows remain",
+      "status": "passed"
+    },
+    {
+      "name": "personal data erasure against the actual server metadata rolls back earlier deletes on an interruption and later resumes through an explicit call",
+      "status": "passed"
+    },
+    {
+      "name": "personal data erasure against the actual server metadata rejects expired, wrong-phase and mismatched identity claims without changing personal rows",
+      "status": "passed"
+    },
+    {
+      "name": "personal data erasure against the actual server metadata refuses an unknown reference before any mutation, instead of relying on a later FK failure",
+      "status": "passed"
+    },
+    {
+      "name": "personal data erasure against the actual server metadata requires review for a newly added personal-data column or modified guard, without auto-adopting it",
+      "status": "passed"
+    },
+    {
+      "name": "personal data erasure against the actual server metadata prevents old requests from writing back data and prevents the restricted worker from deleting another owner",
+      "status": "passed"
+    },
+    {
+      "name": "personal data erasure against the actual server metadata drains an earlier writer through the profile lock before freezing and deleting its late row",
+      "status": "passed"
+    },
+    {
+      "name": "personal data erasure against the actual server metadata keeps reviewed tables locked against concurrent schema changes until the erasure transaction commits",
+      "status": "passed"
+    },
+    {
+      "name": "personal data erasure against the actual server metadata erases real designer/cart drafts while preserving the separate immutable purchase and conversation sources",
+      "status": "passed"
+    }
+  ]
+}

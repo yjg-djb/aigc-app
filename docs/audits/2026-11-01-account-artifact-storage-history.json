@@ -35,5 +35,58 @@
   ],
   "allHistoricalUploadsCovered": false,
   "bindingsBackfilled": 0,
-  "userDirection": "不确定，需要根据部署记录核对"
+  "userDirection": "不确定，需要根据部署记录核对",
+  "serverObservation": {
+    "reportSha256": "a23c4d40bfd1359e275ca5e2ae8e909ba7de4177c3238eb104e7cd3a0c88f1f2",
+    "observedAt": "2026-11-01T13:18:26.78473+00:00",
+    "snapshots": [
+      {
+        "historicalCoverageVerified": false,
+        "manifestSha256": "707d76152c4890b08663c8209acc56a9c68581b2e7e18ed8d48ad2e6de0fd262",
+        "runtime": "creation-review18-20261029-v1",
+        "scope": "pinned deployment snapshot only",
+        "status": "snapshot-storage-observed",
+        "storage": {
+          "AGENT_APP_OSS_BUCKET": "ido-ai-private-staging-34bcd682",
+          "AGENT_APP_OSS_EXPECTED_OWNER": "1124450751804435",
+          "AGENT_APP_OSS_REGION": "cn-shenzhen",
+          "AGENT_APP_STORAGE_PROVIDER": "aliyun-oss"
+        },
+        "storageIdentity": "oss-v1:bb1abf4352c739fab4274af35a85bb72783683f2a15a81e92888ba23e7e8a606",
+        "templateSha256": "e7f1d6d5ee14b83e585393f160ff2e8cb5d31d276414a36141dd904fa20782b4"
+      },
+      {
+        "historicalCoverageVerified": false,
+        "manifestSha256": "7b2f5278c2e7c41c4309eddffde64ae98baef28df5174b9294def4cd373ed7c7",
+        "runtime": "creation-review19-20261030-v1",
+        "scope": "pinned deployment snapshot only",
+        "status": "snapshot-storage-observed",
+        "storage": {
+          "AGENT_APP_OSS_BUCKET": "ido-ai-private-staging-34bcd682",
+          "AGENT_APP_OSS_EXPECTED_OWNER": "1124450751804435",
+          "AGENT_APP_OSS_REGION": "cn-shenzhen",
+          "AGENT_APP_STORAGE_PROVIDER": "aliyun-oss"
+        },
+        "storageIdentity": "oss-v1:bb1abf4352c739fab4274af35a85bb72783683f2a15a81e92888ba23e7e8a606",
+        "templateSha256": "84aabc6082dbef168c5e3a10eb93ea5f146d396b7fa7309c1a00e96f65198928"
+      },
+      {
+        "historicalCoverageVerified": false,
+        "manifestSha256": "1f4234cd7dfbed0987f946dcc45891077c5e228799d946dc1d7cc0d9c5baee69",
+        "runtime": "creation-review20-20261030-v1",
+        "scope": "pinned deployment snapshot only",
+        "status": "snapshot-storage-observed",
+        "storage": {
+          "AGENT_APP_OSS_BUCKET": "ido-ai-private-staging-34bcd682",
+          "AGENT_APP_OSS_EXPECTED_OWNER": "1124450751804435",
+          "AGENT_APP_OSS_REGION": "cn-shenzhen",
+          "AGENT_APP_STORAGE_PROVIDER": "aliyun-oss"
+        },
+        "storageIdentity": "oss-v1:bb1abf4352c739fab4274af35a85bb72783683f2a15a81e92888ba23e7e8a606",
+        "templateSha256": "9c8ed6874118a83712286bc6e8128f7c697e72d0f4608f2b650f10b80f4b8c8c"
+      }
+    ],
+    "allHistoricalUploadsCovered": false,
+    "conclusion": "服务器上三个固定摘要的部署快照使用同一存储目标；不证明素材功能首次上线以来所有上传的原始目标，未据此批量绑定历史素材。"
+  }
 }
