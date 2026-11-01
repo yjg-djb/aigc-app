@@ -1,0 +1,37 @@
+{
+  "format": "ido-legal-release-source-v1",
+  "status": "publication-candidate",
+  "version": "2026-11-02-v1",
+  "operator": "深圳市丰创智拓科技有限公司",
+  "contact": "17570010408@163.com",
+  "publishedAt": null,
+  "effectiveAt": null,
+  "minimumPublicityDays": 15,
+  "documents": [
+    {
+      "source": "terms.md",
+      "output": "terms.html",
+      "title": "IDO造物用户协议"
+    },
+    {
+      "source": "app-privacy.md",
+      "output": "app-privacy.html",
+      "title": "IDO造物 APP 隐私政策"
+    },
+    {
+      "source": "third-parties.md",
+      "output": "third-parties.html",
+      "title": "第三方服务与组件清单"
+    }
+  ],
+  "trainingAuthorization": "not-granted-reserved-by-user",
+  "deployment": "manual-only",
+  "registrationSwitchRequires": [
+    "document-hashes-match-announced-version",
+    "publicity-complete-and-feedback-resolved",
+    "actual-provider-processing-evidence",
+    "final-sdk-inventory-and-initialization-evidence",
+    "erasure-executor-composed-acceptance",
+    "storage-and-backup-retention-evidence"
+  ]
+}
