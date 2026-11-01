@@ -76,6 +76,12 @@ ${tables.filter(t=>t!=="content_mutation_receipts.receipts").map(t=>`create trig
 create function account_erasure.content_capture(owner uuid) returns void language plpgsql security definer set search_path=pg_catalog,public as $$
 declare item record;begin
  if not account_erasure.content_context(owner,'private_data') then raise exception 'ACCOUNT_ERASURE_CONTENT_AUTHORITY_REQUIRED';end if;
+ -- A frozen, already captured pointer set remains valid after the native eraser physically removes
+ -- its original material. Re-entry must compare the sealed set, not require the erased source back.
+ if exists(select 1 from account_erasure.content_batches where request_id=nullif(current_setting('app.erasure_request',true),'')::uuid and owner_id=owner) then
+  if not exists(select 1 from account_erasure.content_batches where request_id=nullif(current_setting('app.erasure_request',true),'')::uuid and owner_id=owner and pointers_sha256=account_erasure.content_pointer_hash(owner)) then raise exception 'ACCOUNT_ERASURE_CONTENT_SOURCE_CHANGED';end if;
+  return;
+ end if;
  -- Resolve every platform-hosted file while its original provenance is still available.
  for item in select a.url value from public.creation_assets a join public.creation_projects p on p.id=a.project_id where p.user_id=owner
   union all select image_url from public.generation_jobs where user_id=owner union all select image_url from public.display_scenes where user_id=owner

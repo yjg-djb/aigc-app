@@ -42,9 +42,20 @@ ${databaseDeleteContextSql}
 create function account_erasure.database_remaining(owner uuid) returns bigint language sql stable as $$select
  ${scope.map(name=>`(select count(*) from ${table(name)} t where ${owns(name,"t","owner")})`).join("+")}
 $$;
-create function account_erasure.database_preflight(owner uuid) returns void language plpgsql security definer set search_path=pg_catalog,public as $$begin
- if not account_erasure.database_base_context(owner) then raise exception 'ACCOUNT_ERASURE_DATABASE_AUTHORITY_REQUIRED';end if;
- if exists(select 1 from public.designer_purchase_versions where user_id=owner) then raise exception 'ACCOUNT_ERASURE_DATABASE_TRADE_RETENTION_REQUIRED';end if;
+-- Business/writer eligibility is checked before the first external delete in any phase.
+create function account_erasure.database_review_context(owner uuid) returns boolean language sql stable security definer set search_path=pg_catalog,public as $$
+ select current_setting('role',true)='${role}' and owner=nullif(current_setting('app.account_id',true),'')::uuid
+ and exists(select 1 from public.profiles p join public.account_deletion_requests d on d.user_id=p.id join account_erasure.jobs j on j.request_id=d.id and j.user_id=p.id
+ where p.id=owner and p.account_domain='consumer' and p.account_status='deletion_executing' and d.status='executing' and j.next_step in('private_data','identity','database') and j.state='leased'
+ and j.token=nullif(current_setting('app.erasure_token',true),'')::uuid and j.request_id=nullif(current_setting('app.erasure_request',true),'')::uuid and j.lease_until>clock_timestamp())
+$$;
+create function account_erasure.database_eligibility(owner uuid) returns void language plpgsql security definer set search_path=pg_catalog,public as $$begin
+ if not account_erasure.database_review_context(owner) then raise exception 'ACCOUNT_ERASURE_DATABASE_AUTHORITY_REQUIRED';end if;
+ if exists(select 1 from public.designer_purchase_versions v where user_id=owner and
+  (exists(select 1 from public.designer_order_deliveries d where d.design_version_id=v.id)
+   or exists(select 1 from public.order_items i where jsonb_path_exists(i.customization,('$.** ? (@ like_regex "^'||v.id::text||'$" flag "i")')::jsonpath))
+   or exists(select 1 from public.orders o where jsonb_path_exists(o.metadata,('$.** ? (@ like_regex "^'||v.id::text||'$" flag "i")')::jsonpath))))
+ then raise exception 'ACCOUNT_ERASURE_DATABASE_TRADE_RETENTION_REQUIRED';end if;
  if exists(select 1 from public.ai_agent_system_models where source_user_id=owner)
   or exists(select 1 from public.ai_agent_company_assets where user_id=owner) then raise exception 'ACCOUNT_ERASURE_DATABASE_LICENSED_SOURCE_REVIEW_REQUIRED';end if;
  if exists(select 1 from public.agent_model_invocations where user_id=owner and completed_at is null)
@@ -65,6 +76,11 @@ create function account_erasure.database_preflight(owner uuid) returns void lang
  if exists(select 1 from public.ai_manual_tasks where user_id=owner and status not in ('resolved','dismissed'))
   or exists(select 1 from public.ai_agent_app_adjudications where user_id=owner)
  then raise exception 'ACCOUNT_ERASURE_DATABASE_INCIDENT_RETENTION_REQUIRED';end if;
+end $$;
+create function account_erasure.database_preflight(owner uuid) returns void language plpgsql security definer set search_path=pg_catalog,public as $$begin
+ if not account_erasure.database_base_context(owner) then raise exception 'ACCOUNT_ERASURE_DATABASE_AUTHORITY_REQUIRED';end if;
+ perform account_erasure.database_eligibility(owner);
+ if exists(select 1 from public.designer_purchase_versions where user_id=owner) then raise exception 'ACCOUNT_ERASURE_DATABASE_PURCHASE_SOURCES_REMAIN';end if;
  ${databaseForeignKeys.filter(f=>!f.internal).map(f=>`if exists(select 1 from ${table(f.child)} c join ${table(f.parent)} t on ${join(f,"c","t")} where ${owns(f.parent,"t","owner")}) then raise exception 'ACCOUNT_ERASURE_DATABASE_RELATED_DOMAIN_REQUIRED';end if;`).join("\n")}
  ${databaseForeignKeys.filter(f=>f.internal).map(f=>{const child=specFor(f.child);const canonical=child.owner.kind==="anyColumn"?`c.${quote(child.owner.columns[1])}`:databaseOwnerExpression(child,"c","owner");return `if exists(select 1 from ${table(f.child)} c join ${table(f.parent)} t on ${join(f,"c","t")} where ${owns(f.parent,"t","owner")} and (${canonical}) is distinct from owner) then raise exception 'ACCOUNT_ERASURE_DATABASE_FOREIGN_REFERENCE';end if;`;}).join("\n")}
  if not exists(select 1 from account_erasure.database_batches where request_id=nullif(current_setting('app.erasure_request',true),'')::uuid and owner_id=owner and prepared_at is not null) then
@@ -162,7 +178,19 @@ export async function installAccountDatabaseErasure(db:Database){await db.run(as
  await tx.query("insert into account_erasure.database_schema values(1,$1,$2)",[checksum,await authority(tx)]);await readVerifiedDatabaseDeleteBridges(tx);await verifyAuthority(tx);await verifySource(tx,true);
 });}
 export interface AccountDatabaseErasureProgress{readonly scope:"remaining-ai-execution-records";readonly complete:boolean;readonly removedRows:number;readonly remainingRows:number;}
-export function createPostgresAccountDatabaseEraser(db:Database){return {async runBatch(c:AccountErasureClaim,signal:AbortSignal):Promise<AccountDatabaseErasureProgress>{
+export function createPostgresAccountDatabaseEraser(db:Database){return {
+ async preflight(c:AccountErasureClaim,signal:AbortSignal):Promise<void>{
+  if(!['private_data','identity','database'].includes(c.nextStep))throw fail("CLAIM_INVALID");
+  try{await db.run(async tx=>{
+   signal.throwIfAborted();await tx.query(`set local role ${role};set local search_path=public,pg_catalog;set local lock_timeout='2s';set local statement_timeout='10s'`);
+   await tx.query("select set_config('app.account_id',$1,true),set_config('app.erasure_request',$2,true),set_config('app.erasure_token',$3,true)",[c.userId,c.requestId,c.token]);
+   const p=(await tx.query<{identity_issuer:string;identity_subject:string}>("select identity_issuer,identity_subject from public.profiles where id=$1::uuid for update",[c.userId])).rows[0];
+   await verifyAuthority(tx);await verifySource(tx,true);
+   if(!p||p.identity_issuer!==c.identity.issuer||p.identity_subject!==c.identity.subject)throw fail("AUTHORITY_REQUIRED");
+   await tx.query("select account_erasure.database_eligibility($1::uuid)",[c.userId]);signal.throwIfAborted();
+  });}catch(e){if(e instanceof AccountErasureError)throw e;if(e instanceof Error&&/^ACCOUNT_ERASURE_DATABASE_[A-Z_]{1,100}$/u.test(e.message))throw new AccountErasureError(e.message);if(signal.aborted)throw fail("ABORTED");throw fail("STEP_UNCONFIRMED");}
+ },
+ async runBatch(c:AccountErasureClaim,signal:AbortSignal):Promise<AccountDatabaseErasureProgress>{
  const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/iu;if(c.nextStep!=="database"||![c.userId,c.requestId,c.token].every(x=>uuid.test(x)))throw fail("CLAIM_INVALID");
  try{return await db.run(async tx=>{
   signal.throwIfAborted();await tx.query(`set local role ${role};set local search_path=public,pg_catalog;set local lock_timeout='2s';set local statement_timeout='10s'`);

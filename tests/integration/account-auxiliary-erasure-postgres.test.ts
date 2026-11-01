@@ -53,7 +53,7 @@ suite.sequential("notification and historical copy erasure",()=>{
   await installOutputReviewSchema(db);await db.query(accountErasureSql);await db.query("do $$begin if not exists(select 1 from pg_roles where rolname='ido_account_erasure_worker') then create role ido_account_erasure_worker nologin;end if;end $$");
   await installAccountArtifactErasureSchema(db);await installAccountPersonalDataErasure(db);await installAccountPurchaseErasure(db);await installAccountHistoryErasure(db);
   await installContentMutationReceiptSchema(db);await installAccountContentErasure(db);await installAccountDatabaseErasure(db);await installAccountAuxiliaryErasure(db);
-  const login="content_worker_"+randomUUID().replaceAll("-","");await db.query(`create role ${login} login noinherit password 'synthetic-content-worker-only';grant ido_account_content_erasure_worker,ido_account_auxiliary_erasure_worker,ido_account_personal_erasure_worker to ${login}`);
+  const login="content_worker_"+randomUUID().replaceAll("-","");await db.query(`create role ${login} login noinherit password 'synthetic-content-worker-only';grant ido_account_content_erasure_worker,ido_account_auxiliary_erasure_worker,ido_account_personal_erasure_worker,ido_account_database_erasure_worker to ${login}`);
   const conn=new URL(url!);conn.username=login;conn.password="synthetic-content-worker-only";worker=createPostgresDatabase({connectionString:conn.href});
  });
  afterEach(async()=>{await db?.query("update account_erasure.jobs set state='attention_required',token=null,lease_until=null where state in ('ready','leased')");});
@@ -131,4 +131,17 @@ suite.sequential("notification and historical copy erasure",()=>{
   try{await expect(installAccountPersonalDataErasure(db)).rejects.toMatchObject({code:'ACCOUNT_ERASURE_PERSONAL_SCHEMA_CHANGED'});}finally{await db.query('revoke update(display_name) on public.profiles from ido_account_personal_erasure_worker');}
   await installAccountPersonalDataErasure(db);
  });
+ it('runs the AI business preflight before any private file operation and validates the lease in that phase',async()=>{
+  const p=await owner(),c=await privateClaim(p.accountId),ai=createPostgresAccountDatabaseEraser(worker);
+  await expect(ai.preflight(c,signal())).resolves.toBeUndefined();
+  await expect(ai.preflight({...c,token:randomUUID()},signal())).rejects.toMatchObject({code:'ACCOUNT_ERASURE_DATABASE_AUTHORITY_REQUIRED'});
+  await expect(ai.preflight({...c,identity:{...c.identity,subject:randomUUID()}},signal())).rejects.toMatchObject({code:'ACCOUNT_ERASURE_DATABASE_AUTHORITY_REQUIRED'});
+  expect((await db.query('select account_status from profiles where id=$1',[p.accountId])).rows).toEqual([{account_status:'deletion_executing'}]);
+ });
+ it('permits re-entry of a captured frozen pointer set without creating a different snapshot',async()=>{
+  const p=await owner();await draft(p.accountId);const c=await privateClaim(p.accountId);await eraser().capture(c,signal());
+  const before=(await db.query('select pointers_sha256,captured_at from account_erasure.content_batches where request_id=$1',[c.requestId])).rows;
+  await eraser().capture(c,signal());expect((await db.query('select pointers_sha256,captured_at from account_erasure.content_batches where request_id=$1',[c.requestId])).rows).toEqual(before);
+ });
+
 });
