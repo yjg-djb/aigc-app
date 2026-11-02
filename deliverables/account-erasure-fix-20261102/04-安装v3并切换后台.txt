@@ -1,0 +1,33 @@
+# 上传 account-erasure-switch-20261102-v3.py.gz 到 /home/ecs-user/。本段只执行一次。
+# 短暂关闭业务入口；加密备份，在隔离副本上逐表核对恢复并试装；线上业务数据与试装一致才在一次事务内安装新表，再切换后台。失败时恢复旧后台一次，不自动恢复数据库。注销入口保持关闭，不启动删除任务。
+sudo -n /usr/bin/python3 -I -B - <<'IDO_MAINLINE_SWITCH'
+import gzip,hashlib,io,json,os,socket,stat,subprocess
+from pathlib import Path
+if os.geteuid()!=0 or socket.gethostname().split('.')[0]!='ido-staging-app-01':raise SystemExit('STOP: wrong host')
+fd=os.open('/home/ecs-user/account-erasure-switch-20261102-v3.py.gz',os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK|os.O_CLOEXEC)
+try:
+    meta=os.fstat(fd)
+    if not stat.S_ISREG(meta.st_mode) or meta.st_nlink!=1 or meta.st_size!=131403:raise SystemExit('STOP: incomplete upload')
+    with os.fdopen(fd,'rb',closefd=False) as stream:packed=stream.read(131404)
+finally:os.close(fd)
+if hashlib.sha256(packed).hexdigest()!='db7c4f7963e09519018b4a2a4803fa4611b5ad8a9eb374cee2059cd35ece9d6d':raise SystemExit('STOP: upload changed')
+with gzip.GzipFile(fileobj=io.BytesIO(packed)) as stream:raw=stream.read(170358)
+if len(raw)!=170357:raise SystemExit('STOP: source size changed')
+if hashlib.sha256(raw).hexdigest()!='c8496cc81d34c10ef0bb39e325a514f663f06530d1c45b6e065cc1b89fa7bb4e':raise SystemExit('STOP: source changed')
+compile(raw,'account-erasure-switch.py','exec')
+os.umask(0o077)
+private=Path('/var/lib/ido-ai-deployment-34bcd68236c945dcaa6c181b1d505867')
+for parent in [Path('/'),Path('/var'),Path('/var/lib'),private]:
+    meta=parent.lstat()
+    if not stat.S_ISDIR(meta.st_mode) or meta.st_uid!=0 or meta.st_mode&0o022:raise SystemExit('STOP: private directory changed')
+folder=private/'ido-account-erasure-switch-a25892e73352';folder.mkdir(mode=0o700)
+for name,data,mode in [('run.py',raw,0o400),('progress.log',b'',0o600)]:
+    fd=os.open(folder/name,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW|os.O_CLOEXEC,mode)
+    with os.fdopen(fd,'wb') as stream:stream.write(data);stream.flush();os.fsync(stream.fileno())
+result=subprocess.run(['/usr/bin/systemd-run','--unit=ido-account-erasure-switch-a25892e73352','--property=Type=exec','--property=Restart=no','--property=UMask=0077',
+    '--property=StandardInput=null','--property=StandardOutput=append:'+str(folder/'progress.log'),
+    '--property=StandardError=append:'+str(folder/'progress.log'),'/usr/bin/python3','-I','-B','-u',
+    str(folder/'run.py'),'switch-account-erasure-service'],capture_output=True,timeout=20)
+if result.returncode:raise SystemExit('STOP: launch unconfirmed; inspect unit; do not rerun')
+print(json.dumps(dict(status='account-erasure-switch-launched',unit='ido-account-erasure-switch-a25892e73352',log=str(folder/'progress.log'))))
+IDO_MAINLINE_SWITCH
