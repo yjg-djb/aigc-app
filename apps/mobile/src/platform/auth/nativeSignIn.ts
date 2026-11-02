@@ -14,7 +14,7 @@ export type NativeSignInAvailability = {
   readonly policy: { readonly version: string; readonly termsUrl: string; readonly privacyUrl: string };
 };
 export type NativeSignInErrorCode = "INVALID_CODE" | "INVALID_GRANT" | "CONSENT_REQUIRED" | "PASSWORD_POLICY" | "UNREGISTERED_PHONE"
-  | "RATE_LIMITED" | "SECOND_FACTOR" | "REDIRECT_TO_WEB" | "UNAVAILABLE" | "CANCELLED";
+  | "RATE_LIMITED" | "SECOND_FACTOR" | "REDIRECT_TO_WEB" | "ACCOUNT_CONFLICT" | "UNAVAILABLE" | "CANCELLED";
 export class NativeSignInError extends Error {
   readonly code: NativeSignInErrorCode;
   constructor(code: NativeSignInErrorCode) { super(code); this.name = "NativeSignInError"; this.code = code; }
@@ -39,7 +39,7 @@ function mapError(error: unknown): NativeSignInError {
   const known: Record<string, NativeSignInErrorCode> = {
     INVALID_CODE: "INVALID_CODE", INVALID_GRANT: "INVALID_GRANT", CONSENT_REQUIRED: "CONSENT_REQUIRED", PASSWORD_POLICY: "PASSWORD_POLICY",
     UNREGISTERED_PHONE: "UNREGISTERED_PHONE", SLOW_DOWN: "RATE_LIMITED", RATE_LIMITED: "RATE_LIMITED", INSUFFICIENT_AUTHORIZATION: "SECOND_FACTOR",
-    REDIRECT_TO_WEB: "REDIRECT_TO_WEB",
+    REDIRECT_TO_WEB: "REDIRECT_TO_WEB", ACCOUNT_CONFLICT: "ACCOUNT_CONFLICT",
   };
   return new NativeSignInError(known[error.code] ?? "UNAVAILABLE");
 }

@@ -35,7 +35,7 @@ export const zhCN = {
     localDesigner: "称呼和头像仅在当前画布保留", useCanvasPrompt: "使用画布中的描述",
   },
   signIn: {
-    tagline: "享你所想", subtitle: "让每一个想法，都能成为独一无二的作品",
+    tagline: "Make ideas real", subtitle: "让每一个想法，都能成为独一无二的作品",
     passwordTab: "密码登录", codeTab: "验证码登录", unavailable: "暂未开放",
     companyAccount: "使用你的 IDO 账号", accountHint: "使用已有账号和密码，继续你的创作。",
     title: "登录 IDO", body: "登录后保存设计草稿，查看自己的作品和订单。", action: "登录", returning: "继续浏览",
