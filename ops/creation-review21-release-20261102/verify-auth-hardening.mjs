@@ -28,7 +28,7 @@ export async function verifyAuthHardening(root) {
     assert.deepEqual(MOBILE_AUTH_RETENTION, { intervalMs: 60000, batchSize: 5000, smsQuotaMs: 86400000, loginQuotaMs: 600000 });
     const { createMobileNativeAuthRuntime } = await load('server/candidates/mobile-native-auth-runtime.ts');
     let transactions = 0;
-    const queries = [], events = [];
+    const queries = [], events = [], deletionEvents = [];
     const database = {
       query: async () => ({ rows: [], rowCount: 0 }),
       run: async body => { transactions++; return body({ query: async (sql, params) => {
@@ -41,12 +41,15 @@ export async function verifyAuthHardening(root) {
         accountsClientId: 'offline-accounts', accountsSecret: 'x'.repeat(32), quotaSecret: new Uint8Array(32).fill(1), sms: null,
         policy: { version: 'offline', termsUrl: 'https://example.invalid/terms', privacyUrl: 'https://example.invalid/privacy' } },
       database, issuer: 'https://identity.invalid/realms/offline', trustedProxyHops: 1,
-      send: () => {}, reportRetention: event => events.push(event), fetch: async () => { throw new Error('external call'); },
+      send: () => {}, reportRetention: event => events.push(event), reportDeletion: event => deletionEvents.push(event), fetch: async () => { throw new Error('external call'); },
     });
     assert.equal(transactions, 0);
     try { runtime.startRetention(); runtime.startRetention(); await runtime.stop(); }
     finally { await runtime.stop(); }
-    assert.equal(transactions, 1); assert.equal(runtime.snapshot().retention.stopped, true);
+    // One retention pass and one account-deletion claim (nothing due) under its own advisory lock.
+    assert.equal(transactions, 2); assert.equal(runtime.snapshot().retention.stopped, true);
+    assert.equal(runtime.snapshot().deletion.stopped, true); assert.equal(runtime.snapshot().deletion.lastResult, 'idle'); assert.deepEqual(deletionEvents, []);
+    assert.ok(queries.some(({ sql, params }) => sql.includes('pg_try_advisory_xact_lock') && params?.[0] === 'account-deletion-executor-v1'));
     assert.equal(runtime.snapshot().retention.lastResult, 'completed');
     assert.equal(events[0]?.code, 'MOBILE_AUTH_RETENTION_COMPLETED');
     const deletions = queries.filter(({ sql }) => sql.startsWith('WITH expired'));

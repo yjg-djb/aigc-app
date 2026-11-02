@@ -54,7 +54,17 @@ derive('prepare-images.py', [
     ("账号导出/状态修复与无商品店铺视频查询修复", "冷静期满后执行账号注销、清理任务不再无限重复检查", 1),
 ], 16)
 derive("launch-template.py", [], 1)
-derive("verify-auth-hardening.mjs", [], 0)
+# Review21 also starts the account-deletion worker with the sign-in runtime: one more (claim) transaction.
+derive("verify-auth-hardening.mjs", [
+    ("const queries = [], events = [];", "const queries = [], events = [], deletionEvents = [];", 1),
+    ("send: () => {}, reportRetention: event => events.push(event), fetch:",
+     "send: () => {}, reportRetention: event => events.push(event), reportDeletion: event => deletionEvents.push(event), fetch:", 1),
+    ("assert.equal(transactions, 1); assert.equal(runtime.snapshot().retention.stopped, true);",
+     "// One retention pass and one account-deletion claim (nothing due) under its own advisory lock.\n"
+     "    assert.equal(transactions, 2); assert.equal(runtime.snapshot().retention.stopped, true);\n"
+     "    assert.equal(runtime.snapshot().deletion.stopped, true); assert.equal(runtime.snapshot().deletion.lastResult, 'idle'); assert.deepEqual(deletionEvents, []);\n"
+     "    assert.ok(queries.some(({ sql, params }) => sql.includes('pg_try_advisory_xact_lock') && params?.[0] === 'account-deletion-executor-v1'));", 1),
+], 0)
 derive('verify-api-image.mjs', [
     ("const PARENT_SOURCE = '" + R19_SOURCE + "'", "const PARENT_SOURCE = '" + R20_SOURCE + "'", 1),
     ("  await verifyAuthHardening(root);\n", DELETION_CHECK + "  await verifyAuthHardening(root);\n", 1),
