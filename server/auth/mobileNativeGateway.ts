@@ -35,6 +35,8 @@ const SMS_SEND_FIELDS = new Set(["client_id", "login_hint", "sms_binding", "purp
 const RESET_FIELDS = new Set(["client_id", "response_type", "login_hint", "code_challenge", "code_challenge_method", "sms_challenge", "sms_code", "sms_binding", "new_password"]);
 const response = (status: number, error: string): Result => ({ status, body: { error } });
 const unavailable = () => response(503, "temporarily_unavailable");
+/** The phone is verified but belongs to an account that cannot take it (another phone, disabled, or held elsewhere). */
+const conflict = (error: unknown) => { if (error instanceof Error && error.message === "NATIVE_ACCOUNTS_CONFLICT") return response(409, "account_conflict"); throw error; };
 /** Consumer password rule (APP accounts): 8–64 characters with at least one letter and one digit. */
 export const consumerPasswordAcceptable = (value: string) => value.length >= 8 && value.length <= 64 && /[A-Za-z]/u.test(value) && /\d/u.test(value);
 
@@ -156,7 +158,8 @@ export function createMobileNativeGateway(options: GatewayOptions) {
     // First sign-in with a verified, unregistered phone creates the account only with the user's explicit consent.
     // The code is already used; without consent the App asks for it and the user requests a new code.
     if (form.get("consent") !== options.sms!.policyVersion) return response(400, "consent_required");
-    await options.sms!.registrar.registerVerifiedPhone({ phone, policyVersion: options.sms!.policyVersion });
+    try { await options.sms!.registrar.registerVerifiedPhone({ phone, policyVersion: options.sms!.policyVersion }); }
+    catch (error) { return conflict(error); }
     const registered = await upstream(payload(), signal);
     if (registered.status === 404) return unavailable();
     return registered.status === 200 || registered.status === 403 ? { status: registered.status, body: { ...registered.body, registered: true } } : registered;
@@ -183,7 +186,9 @@ export function createMobileNativeGateway(options: GatewayOptions) {
     if (!await reserve(network, "phone", phone)) return response(429, "slow_down");
     if (!await verifySms(form, "reset", phone)) return response(400, "invalid_code");
     // The phone is proven, so saying it has no account reveals nothing new to its holder.
-    const reset = await options.sms!.registrar.resetPassword({ phone, password });
+    let reset: Awaited<ReturnType<NativeAccountRegistrar["resetPassword"]>>;
+    try { reset = await options.sms!.registrar.resetPassword({ phone, password }); }
+    catch (error) { return conflict(error); }
     if (reset === "unregistered") return response(404, "unregistered_phone");
     if (reset === "policy") return response(400, "password_policy");
     if (signal.aborted) return unavailable();

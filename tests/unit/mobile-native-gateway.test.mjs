@@ -69,8 +69,8 @@ async function smsFixture(t, provider) {
     mobileClientId: "ido-mobile", quotaSecret: randomBytes(32), quota: { reserve: async () => true }, networkIdentity: request => request.socket.remoteAddress,
     fetch: async (url, options) => { const form = new URLSearchParams(options.body); calls.push(form); return provider(form, registered); },
     sms: { challenges: service, policyVersion: "2026-10", registrar: {
-      registerVerifiedPhone: async input => { registered.push(input); },
-      resetPassword: async input => { resets.push(input); return input.phone === "+8613800138099" ? "unregistered" : "reset"; } } } });
+      registerVerifiedPhone: async input => { if (input.phone === "+8613800138055") throw Error("NATIVE_ACCOUNTS_CONFLICT"); registered.push(input); },
+      resetPassword: async input => { if (input.phone === "+8613800138055") throw Error("NATIVE_ACCOUNTS_CONFLICT"); resets.push(input); return input.phone === "+8613800138099" ? "unregistered" : "reset"; } } } });
   const server = createServer((request, reply) => { void handler(request, reply); });
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
   t.after(async () => { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); });
@@ -123,6 +123,13 @@ test("first SMS sign-in registers the phone only with consent to the current pol
   assert.deepEqual(done, { status: 200, body: { authorization_code: "new-code", registered: true } });
   assert.deepEqual(f.registered, [{ phone: "+8613800138010", policyVersion: "2026-10" }]);
 });
+test("a verified phone held by an account that cannot take it answers account_conflict, not a service outage", async t => {
+  const f = await smsFixture(t, () => json(404, { error: "unregistered_phone" }));
+  const sent = await f.post("sms", { ...f.device, login_hint: "+8613800138055", purpose: "login" });
+  const login = await f.post("challenge", { ...f.pkce, response_type: "code", login_hint: "+8613800138055", sms_challenge: sent.body.sms_challenge, sms_code: f.sent.at(-1).code, consent: "2026-10" });
+  assert.equal(login.status, 409); assert.equal(login.body.error, "account_conflict"); assert.equal(f.registered.length, 0);
+});
+
 test("password reset needs a reset code and the consumer password rule, then signs in with the new password", async t => {
   const f = await smsFixture(t, () => json(200, { authorization_code: "code" }));
   const sent = await f.post("sms", { ...f.device, login_hint: "+8613800138000", purpose: "reset" });
