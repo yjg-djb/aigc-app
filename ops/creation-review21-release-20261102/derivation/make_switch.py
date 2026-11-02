@@ -33,8 +33,10 @@ def derive(name, reps, counts):
 
 def pin_line(name, prefix, value):
     p = OUT/name; t = p.read_text(encoding='utf-8')
-    lines = [l for l in t.splitlines() if l.startswith(prefix)]
-    assert len(lines) == 1, (name, prefix); p.write_text(t.replace(lines[0], prefix + value), encoding='utf-8', newline='\n')
+    lines = t.split('\n'); hits = [i for i, l in enumerate(lines) if l.startswith(prefix)]
+    # Whole-line replacement: one pinned value can be a substring of another line (IMAGE inside OLD_IMAGE).
+    assert len(hits) == 1, (name, prefix); lines[hits[0]] = prefix + value
+    p.write_text('\n'.join(lines), encoding='utf-8', newline='\n')
 
 derive('switch.py', [
     ("FOLDER = 'creation-review21-switch-20261030-v1'", "FOLDER = 'creation-review21-switch-20261102-v1'", 1),
