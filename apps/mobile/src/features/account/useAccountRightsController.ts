@@ -5,16 +5,17 @@ import { createSessionBoundIdempotencyKey } from "../../platform/network/idempot
 import { classifyMobileAccountMutationFailure } from "../../platform/auth/accountMutationState.ts";
 import { canEditAccount } from "../../shared/account/accountEditingPolicy.ts";
 import type { MobileAccountCenter } from "../../shared/account/accountSessionRepository.ts";
-import type { AccountExportInput, AccountDeletionCancelInput, VerifiedAccountRights, AccountExportPreview } from "../../shared/account/accountRightsRepository.ts";
+import type { AccountExportInput, AccountDeletionCancelInput, AccountDeletionRequestInput, VerifiedAccountRights, AccountExportPreview } from "../../shared/account/accountRightsRepository.ts";
 import { accountRightsActions as copy } from "../../shared/messages/accountRightsActions.ts";
 
 export type AccountRightsControllerInput = {
   readonly account: MobileAccountCenter; readonly sessionBinding: string | null; readonly disabled: boolean;
   requestExport(input: AccountExportInput): Promise<VerifiedAccountRights>;
+  requestDeletion(input:AccountDeletionRequestInput):Promise<VerifiedAccountRights>;
   cancelDeletion(input: AccountDeletionCancelInput): Promise<VerifiedAccountRights>;
   previewExport(id: string): Promise<AccountExportPreview>;
 };
-type Pending = { readonly kind: "export"; readonly input: AccountExportInput } | { readonly kind: "cancel"; readonly input: AccountDeletionCancelInput };
+type Pending = {readonly kind:"delete";readonly input:AccountDeletionRequestInput} | { readonly kind: "export"; readonly input: AccountExportInput } | { readonly kind: "cancel"; readonly input: AccountDeletionCancelInput };
 type Scope = { active: boolean; flight: boolean; pending: Pending | null; ambiguous: boolean; previewEpoch: number };
 type Feedback = { readonly message: string; readonly code?: string; readonly traceId?: string | null };
 
@@ -41,15 +42,18 @@ export function useAccountRightsController(input: AccountRightsControllerInput) 
         const deletion = input.account.deletion;
         if (deletion?.status !== "scheduled") return;
         scope.pending = { kind, input: { requestId: deletion.id, expectedVersion: deletion.version, idempotencyKey: createSessionBoundIdempotencyKey(input.sessionBinding, "account-deletion-cancel") } };
-      } else scope.pending = { kind, input: { idempotencyKey: createSessionBoundIdempotencyKey(input.sessionBinding, "account-export") } };
+      } else {
+        if(kind==="delete"&&(input.account.deletionRequestAvailable!==true||input.account.profile.accountStatus!=="active"))return;
+        scope.pending={kind,input:{idempotencyKey:createSessionBoundIdempotencyKey(input.sessionBinding,kind==="delete"?"account-deletion-request":"account-export")}};
+      }
     }
+    const command=scope.pending;if(!command)return;
     scope.flight = true; setPreview(null); show({ message: copy.submitting }); render(value => value + 1);
     try {
-      const command = scope.pending;
-      if (command.kind === "export") await input.requestExport(command.input); else await input.cancelDeletion(command.input);
+      if (command.kind === "export") await input.requestExport(command.input); else if(command.kind==="delete")await input.requestDeletion(command.input);else await input.cancelDeletion(command.input);
       if (!scope.active) return;
       scope.pending = null; scope.ambiguous = false;
-      show({ message: kind === "export" ? copy.requested : copy.cancelled });
+      show({ message: kind === "export" ? copy.requested : kind==="delete"?copy.deletionRequested:copy.cancelled });
     } catch (error) {
       if (!scope.active) return;
       const failure = classifyMobileAccountMutationFailure(error);
@@ -71,10 +75,11 @@ export function useAccountRightsController(input: AccountRightsControllerInput) 
   };
   return {
     disabled, pendingKind: scope?.pending?.kind ?? null,
+    canRequestDeletion:input.account.deletionRequestAvailable===true&&input.account.profile.accountStatus==="active",
     canCancel: input.account.deletion?.status === "scheduled",
     feedback: feedback?.binding === input.sessionBinding ? feedback.value : null,
     preview: preview?.binding === input.sessionBinding && scope?.previewEpoch === preview.epoch ? preview.text : null,
-    requestExport: () => submit("export"), cancelDeletion: () => submit("cancel"), readPreview,
+    requestDeletion:()=>submit("delete"), requestExport: () => submit("export"), cancelDeletion: () => submit("cancel"), readPreview,
     closePreview: () => { if (scope) scope.previewEpoch++; setPreview(null); },
   };
 }

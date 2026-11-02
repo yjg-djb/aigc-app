@@ -89,7 +89,7 @@ create function account_erasure.coordinator_status() returns table(state text,ph
  return query select j.state,j.next_step,j.error_code,count(*),min(case when j.state='leased' then j.lease_until when j.state='ready' then j.next_at end) from account_erasure.jobs j group by j.state,j.next_step,j.error_code order by j.state,j.next_step,j.error_code;
 end $$;
 create function account_erasure.coordinator_completion_proven(owner uuid,request uuid,digest text) returns boolean language sql stable security definer set search_path=pg_catalog,public as $$
- select current_setting('role',true) in('${role}','ido_account_proof_retention_worker') and exists(select 1 from account_erasure.coordinator_completions c join account_erasure.jobs j on j.request_id=c.request_id and j.user_id=c.owner_id join public.account_deletion_requests d on d.id=c.request_id and d.user_id=c.owner_id join public.profiles p on p.id=c.owner_id
+ select current_setting('role',true) in('${role}','ido_account_proof_retention_worker','ido_account_erasure_admission_operator') and exists(select 1 from account_erasure.coordinator_completions c join account_erasure.jobs j on j.request_id=c.request_id and j.user_id=c.owner_id join public.account_deletion_requests d on d.id=c.request_id and d.user_id=c.owner_id join public.profiles p on p.id=c.owner_id
  where c.request_id=request and c.owner_id=owner and c.plan_sha256=digest and j.state='completed' and j.next_step='completed' and d.status='completed' and p.account_status='deleted' and p.identity_issuer is null and p.identity_subject is null
  and account_erasure.history_remaining(owner)=0 and account_erasure.personal_remaining(owner)=0 and account_erasure.content_remaining(owner)=0 and account_erasure.database_remaining(owner)=0
  and not exists(select 1 from public.ai_personal_try_on_media where owner_id=owner) and not exists(select 1 from public.creative_materials where owner_id=owner) and not exists(select 1 from public.designer_purchase_versions where user_id=owner))
@@ -118,7 +118,7 @@ export async function installAccountErasureCoordinator(db:Database){await db.run
  await verifyAccountFullSchemaShape(tx);
  const rows=(await tx.query<{safe:boolean}>("select not(rolcanlogin or rolsuper or rolinherit or rolbypassrls or rolcreatedb or rolcreaterole or rolreplication) and not exists(select 1 from pg_auth_members where member=r.oid) safe from pg_roles r where rolname=$1",[role])).rows;
  if(rows.length!==1||rows[0]?.safe!==true)throw fail('ROLE_UNSAFE');
- for(const table of ['photo_schema','artifact_schema','personal_schema','purchase_schema','history_schema','content_schema','database_schema','auxiliary_schema','security_schema','operational_schema','restore_schema','case_schema','proof_schema'])if(!(await tx.query<{present:boolean}>('select to_regclass($1) is not null present',['account_erasure.'+table])).rows[0]?.present)throw fail('COMPONENT_REQUIRED');
+ for(const table of ['photo_schema','artifact_schema','personal_schema','purchase_schema','history_schema','content_schema','database_schema','auxiliary_schema','security_schema','operational_schema','restore_schema','case_schema','proof_schema','admission_schema'])if(!(await tx.query<{present:boolean}>('select to_regclass($1) is not null present',['account_erasure.'+table])).rows[0]?.present)throw fail('COMPONENT_REQUIRED');
  await tx.query(sql);await tx.query('insert into account_erasure.coordinator_schema values(1,$1,$2)',[checksum,await authority(tx)]);await verify(tx);
  });}
 

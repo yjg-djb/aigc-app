@@ -30,6 +30,8 @@ export type MobileAccountCenter = {
   readonly preferences: MobileAccountPreferences;
   readonly exportCount: number;
   readonly hasDeletionRequest: boolean;
+  /** Older servers omit this field: unavailable until positively verified. */
+  readonly deletionRequestAvailable?: boolean;
   readonly exports: readonly MobileAccountExport[];
   readonly deletion: MobileAccountDeletion | null;
 };
@@ -241,6 +243,7 @@ function decodeAccountCenter(value: unknown): MobileAccountCenter {
     preferences: decodePreferences(center.preferences),
     exportCount: rights.exports.length,
     hasDeletionRequest: rights.deletion !== null,
+    deletionRequestAvailable:center.capabilities===undefined?false:booleanValue(record(center.capabilities,"服务能力").deletion_request_available,"注销服务能力"),
     ...rights,
   };
 }

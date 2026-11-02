@@ -1,4 +1,5 @@
 import {
+  accountError,
   accountActionFingerprint,
   assertRecentAuthentication,
   normalizeAccountPreferencesInput,
@@ -16,7 +17,7 @@ export function createAccountService(repository: AccountRepository) {
   async function getCenter(principal: IdentityPrincipal) {
     await prepare(principal);
     const center = await repository.getCenter(principal.accountId);
-    return { ...center, account_id: principal.accountId };
+    return { ...center, account_id: principal.accountId, capabilities:{deletion_request_available:await repository.deletionAvailable?.(principal.accountId)===true} };
   }
   return {
     getCenter,
@@ -49,6 +50,7 @@ export function createAccountService(repository: AccountRepository) {
       assertRecentAuthentication(principal);
       const idempotencyKey = requireAccountUuid(body.idempotency_key,"幂等键");
       await prepare(principal);
+      if(await repository.deletionAvailable?.(principal.accountId)!==true)throw accountError("注销服务暂不可用，请稍后刷新或通过客服邮箱申请办理。",503,"ACCOUNT_DELETION_UNAVAILABLE");
       return repository.requestDeletion(principal.accountId,idempotencyKey,accountActionFingerprint({ cooling_off_days:7 }));
     },
     async cancelDeletion(principal: IdentityPrincipal,requestId: string,body: Record<string,unknown>) {

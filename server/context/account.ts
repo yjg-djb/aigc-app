@@ -93,6 +93,8 @@ export interface AccountExportDownload {
 }
 
 export interface AccountRepository {
+  /** Unavailable unless the separately installed executor has accepted evidence and a fresh heartbeat. */
+  deletionAvailable?(accountId:string): Promise<boolean>;
   ensureIdentity(principal: IdentityPrincipal): Promise<void>;
   getCenter(accountId: string): Promise<AccountCenter>;
   updateProfile(accountId: string, input: AccountProfileInput, fingerprint: string): Promise<AccountMutationResult<AccountProfile>>;

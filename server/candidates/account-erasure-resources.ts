@@ -19,13 +19,13 @@ export interface AccountErasureResourceConfiguration{
 /** Server-side secrets are supplied only from the protected service configuration. Native
  * OSS adapters verify bucket owner/privacy/encryption/versioning; no guessed active bucket,
  * API DB fallback, mock identity, raw error propagation or registration endpoint. */
-export async function createAccountErasureResources(config:AccountErasureResourceConfiguration,mode:'normal'|'restore'='normal'){
+export async function createAccountErasureResources(config:AccountErasureResourceConfiguration,mode:'normal'|'restore'='normal',scope?:{readonly onlyRequestId:string}){
  const fail=()=>new AccountErasureError('ACCOUNT_ERASURE_RESOURCES_CONFIGURATION_INVALID');
  if(config.format!=='ido-account-erasure-resources-v1'||!Array.isArray(config.stores)||config.stores.length>20||typeof config.journal?.signingKeyBase64!=='string'||!/^[A-Za-z0-9+/]{43}=$/u.test(config.journal.signingKeyBase64))throw fail();
  const signingKey=Buffer.from(config.journal.signingKeyBase64,'base64');if(signingKey.length!==32||signingKey.toString('base64')!==config.journal.signingKeyBase64)throw fail();
  const natives:ReturnType<typeof createOssPrivateResultStorage>[]=[];
  const results=new Map<string,ReturnType<typeof createOssPrivateResultStorage>>(),materials=new Map<string,ReturnType<typeof createMaterialOssStore>>();
- if(!['normal','restore'].includes(mode))throw fail();
+ if(!['normal','restore'].includes(mode)||scope&&(mode!=='normal'||!/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/u.test(scope.onlyRequestId)))throw fail();
  // Restore pins one pool session before the DBA disables ALL new connections.
  // Keep its idle connection across the actual five-minute absence interval.
  const database=createPostgresDatabase({connectionString:config.databaseUrl,applicationName:mode==='restore'?'ido-account-erasure-restore-v1':'ido-account-erasure-worker-v1',maxConnections:mode==='restore'?1:3,idleTimeoutMs:mode==='restore'?86400000:30000,connectionTimeoutMs:5000});
@@ -34,7 +34,7 @@ export async function createAccountErasureResources(config:AccountErasureResourc
   await assertAccountErasureWorkerLogin(database,mode);
   for(const entry of config.stores){const storage=createOssPrivateResultStorage(entry.configuration);natives.push(storage);if(entry.identity!==storage.storageIdentity||results.has(entry.identity))throw fail();results.set(entry.identity,storage);materials.set(entry.identity,createMaterialOssStore(entry.configuration,storage.preflight));}
   journal=await createFileAccountErasureJournal({...config.journal,signingKey});
-  const dependencies={database,journal,identity:createKeycloakAccountEraser(config.identity),stores:{photos:results,materials,privateResults:results}};
+  const dependencies={database,journal,...(scope?{onlyRequestId:scope.onlyRequestId}:{}),identity:createKeycloakAccountEraser(config.identity),stores:{photos:results,materials,privateResults:results}};
   const runtime=createAccountErasureRuntime(dependencies),restore=mode==='restore'?createAccountErasureRestoreService(dependencies):null;
   return {...runtime,
    async restoreGate(){if(!restore)throw fail();await createPostgresAccountErasureRestore(database).gate();},

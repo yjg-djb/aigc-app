@@ -4,10 +4,11 @@ import { decodeAccountRights } from "./accountRights.ts";
 import type { VerifiedMobileAccount } from "./accountSessionRepository.ts";
 
 export type AccountExportInput = { readonly idempotencyKey: string };
+export type AccountDeletionRequestInput = AccountExportInput;
 export type AccountDeletionCancelInput = AccountExportInput & { readonly requestId: string; readonly expectedVersion: number };
 export type VerifiedAccountRights = VerifiedMobileAccount & { readonly mutationRequestId: string; readonly mutationTraceId: string | null; readonly idempotencyKey: string };
 export type AccountExportPreview = VerifiedMobileAccount & { readonly filename: string; readonly text: string };
-type Command = { readonly kind: "export"; readonly input: AccountExportInput } | { readonly kind: "cancel"; readonly input: AccountDeletionCancelInput };
+type Command = {readonly kind:"delete";readonly input:AccountDeletionRequestInput} | { readonly kind: "export"; readonly input: AccountExportInput } | { readonly kind: "cancel"; readonly input: AccountDeletionCancelInput };
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u;
 function fail(code: string, message: string): never { throw new MobileApiError({ kind: "protocol", code, message }); }
 function identifier(value: string) { if (!uuid.test(value)) fail("ACCOUNT_RIGHTS_INPUT_INVALID", "申请编号无效，请更新记录。"); return value; }
@@ -27,16 +28,20 @@ export function createAccountRightsRepository(client: MobileApiClient, verify: (
     flight = true;
     try {
       if (!acknowledged) {
-        const response = await client.requestWithMetadata<unknown>(command.kind === "export" ? "/api/account/exports" : `/api/account/deletion/${identifier(command.input.requestId)}`, {
-          method: command.kind === "export" ? "POST" : "DELETE", auth: "required", replayPolicy: "never", signal, idempotencyKey: key,
-          body: command.kind === "export" ? { idempotency_key: key } : { idempotency_key: key, expected_version: command.input.expectedVersion },
+        const response = await client.requestWithMetadata<unknown>(command.kind === "export" ? "/api/account/exports" : command.kind === "delete"?"/api/account/deletion":`/api/account/deletion/${identifier(command.input.requestId)}`, {
+          method: command.kind === "cancel" ? "DELETE" : "POST", auth: "required", replayPolicy: "never", signal, idempotencyKey: key,
+          body: command.kind === "cancel" ? { idempotency_key: key, expected_version: command.input.expectedVersion } : { idempotency_key: key },
         });
         active();
-        if (!response.requestId || response.status !== (command.kind === "export" ? 202 : 200)) fail("ACCOUNT_RIGHTS_RECEIPT_INVALID", "未收到可核对的申请回执，请沿原申请重试。");
+        if (!response.requestId || response.status !== (command.kind === "cancel" ? 200 : 202)) fail("ACCOUNT_RIGHTS_RECEIPT_INVALID", "未收到可核对的申请回执，请沿原申请重试。");
         let matches: (account: VerifiedMobileAccount["account"]) => boolean;
         if (command.kind === "export") {
           const item = decodeAccountRights([response.data], null).exports[0]!;
           matches = account => account.exports.some(value => value.id === item.id && value.requestedAt === item.requestedAt);
+        } else if(command.kind === "delete") {
+          const item=decodeAccountRights([],response.data).deletion!;
+          if(item.status!=="scheduled"||item.cancelledAt!==null||Date.parse(item.scheduledFor)-Date.parse(item.requestedAt)!==7*86400000)fail("ACCOUNT_RIGHTS_RECEIPT_INVALID","注销回执不完整，请更新记录核对原申请。");
+          matches=account=>account.deletion?.id===item.id&&account.deletion.version>=item.version&&((account.deletion.status==="scheduled"&&account.profile.accountStatus==="deletion_scheduled")||(account.deletion.status==="executing"&&account.profile.accountStatus==="deletion_executing"));
         } else {
           const item = decodeAccountRights([], response.data).deletion!;
           if (item.id !== command.input.requestId || item.status !== "cancelled" || item.version !== command.input.expectedVersion + 1 || !item.cancelledAt) fail("ACCOUNT_RIGHTS_RECEIPT_INVALID", "撤销回执与当前申请不符，请更新记录。");
@@ -58,6 +63,7 @@ export function createAccountRightsRepository(client: MobileApiClient, verify: (
     } finally { flight = false; }
   }
   return {
+    requestDeletion:(input:AccountDeletionRequestInput)=>mutate({kind:"delete",input:{...input}}),
     requestExport: (input: AccountExportInput) => mutate({ kind: "export", input: { ...input } }),
     cancelDeletion: (input: AccountDeletionCancelInput) => mutate({ kind: "cancel", input: { ...input } }),
     async previewExport(exportId: string): Promise<AccountExportPreview> {

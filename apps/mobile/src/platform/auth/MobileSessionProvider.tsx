@@ -1,4 +1,4 @@
-import type { AccountExportInput, AccountDeletionCancelInput, VerifiedAccountRights, AccountExportPreview } from "../../shared/account/accountRightsRepository.ts";
+import type { AccountExportInput, AccountDeletionCancelInput, AccountDeletionRequestInput, VerifiedAccountRights, AccountExportPreview } from "../../shared/account/accountRightsRepository.ts";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AppState } from "react-native";
 
@@ -31,7 +31,7 @@ import { assertAccountEditable, canEditAccount } from "../../shared/account/acco
 registerMobileApiSessionProvider(mobileOidcAdapter);
 
 export type MobileSessionStatus = "booting" | "signed-out" | "unverified" | "authenticated" | "error";
-export type MobileSessionOperation = "sign-in" | "verify" | "refresh" | "sign-out" | "update-profile" | "update-preferences" | "request-export" | "cancel-deletion" | "preview-export" | null;
+export type MobileSessionOperation = "sign-in" | "verify" | "refresh" | "sign-out" | "update-profile" | "update-preferences" | "request-export" | "request-deletion" | "cancel-deletion" | "preview-export" | null;
 
 type MobileSessionState = {
   readonly status: MobileSessionStatus;
@@ -55,6 +55,7 @@ type MobileSessionContextValue = MobileSessionState & {
   updateProfile(input: MobileAccountProfileUpdate): Promise<VerifiedMobileAccountMutation>;
   updatePreferences(input: MobileAccountPreferencesUpdate): Promise<VerifiedMobileAccountMutation>;
   requestAccountExport(input: AccountExportInput): Promise<VerifiedAccountRights>;
+  requestAccountDeletion(input:AccountDeletionRequestInput):Promise<VerifiedAccountRights>;
   cancelAccountDeletion(input: AccountDeletionCancelInput): Promise<VerifiedAccountRights>;
   previewAccountExport(id: string): Promise<AccountExportPreview>;
 };
@@ -113,7 +114,7 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
   const writeScopeRef = useRef<ReturnType<typeof createMobileAccountWriteScope> | null>(null);
   const writeBinding = state.status === "authenticated" && state.accountRead.status === "ready"
     && canEditAccount(state.account?.profile.accountStatus)
-    && (state.operation === null || state.operation === "update-profile" || state.operation === "update-preferences" || state.operation === "request-export" || state.operation === "cancel-deletion" || state.operation === "preview-export") ? state.sessionBinding : null;
+    && (state.operation === null || state.operation === "update-profile" || state.operation === "update-preferences" || state.operation === "request-export" || state.operation === "request-deletion" || state.operation === "cancel-deletion" || state.operation === "preview-export") ? state.sessionBinding : null;
   useLayoutEffect(() => {
     const scope = writeBinding ? createMobileAccountWriteScope(writeBinding, () => mobileOidcAdapter.readSummary()) : null;
     writeScopeRef.current = scope; setWriteScope(scope);
@@ -290,7 +291,7 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const runAccountMutation = useCallback(async <T extends VerifiedMobileAccount,>(
-    operation: "update-profile" | "update-preferences" | "request-export" | "cancel-deletion" | "preview-export",
+    operation: "update-profile" | "update-preferences" | "request-export" | "request-deletion" | "cancel-deletion" | "preview-export",
     expectedSessionBinding: string,
     scope: ReturnType<typeof createMobileAccountWriteScope> | null,
     mutate: () => Promise<T>,
@@ -445,6 +446,11 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
     const { binding, scope } = rightsScope();
     return runAccountMutation("request-export", binding, scope, () => scope!.rights.requestExport(input));
   }, [rightsScope, runAccountMutation]);
+  const requestAccountDeletion=useCallback((input:AccountDeletionRequestInput)=>{
+    const {binding,scope}=rightsScope();
+    if(state.account?.deletionRequestAvailable!==true)throw new MobileApiError({kind:"configuration",code:"ACCOUNT_DELETION_UNAVAILABLE",message:"注销服务暂不可用，请刷新记录或联系人工处理。"});
+    return runAccountMutation("request-deletion",binding,scope,()=>scope!.rights.requestDeletion(input));
+  },[rightsScope,runAccountMutation,state.account?.deletionRequestAvailable]);
   const cancelAccountDeletion = useCallback((input: AccountDeletionCancelInput) => {
     const { binding, scope } = rightsScope();
     return runAccountMutation("cancel-deletion", binding, scope, () => scope!.rights.cancelDeletion(input));
@@ -464,8 +470,8 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
     signOut,
     updateProfile,
     updatePreferences,
-    requestAccountExport, cancelAccountDeletion, previewAccountExport,
-  }), [requestAccountExport, cancelAccountDeletion, previewAccountExport, refresh, signIn, signInWithNativeChallenge, signOut, state, updatePreferences, updateProfile, verify]);
+    requestAccountExport, requestAccountDeletion, cancelAccountDeletion, previewAccountExport,
+  }), [requestAccountExport, requestAccountDeletion, cancelAccountDeletion, previewAccountExport, refresh, signIn, signInWithNativeChallenge, signOut, state, updatePreferences, updateProfile, verify]);
 
   return <MobileSessionContext.Provider value={value}>{children}</MobileSessionContext.Provider>;
 }

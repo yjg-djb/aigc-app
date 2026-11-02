@@ -64,9 +64,9 @@ test("account GET exposes decoded recent rights without additional requests", as
   const result = await repository.verify(); assert.equal(requests.length, 1); assert.equal(requests[0].path, "/api/account"); assert.equal(requests[0].options.auth, "required"); assert.equal(result.account.exports[0].status, "failed"); assert.equal(result.account.deletion.status, "cancelled"); assert.equal(result.account.exportCount, 1); assert.equal(result.account.hasDeletionRequest, true);
 });
 
-test("rights UI only offers authoritative reread and never presents local sensitive-command success", async () => {
+test("rights UI delegates commands and rereads without presenting local sensitive-command success", async () => {
   const [screen, rights] = await Promise.all([readFile(new URL("../src/features/account/AccountCenterScreen.tsx", import.meta.url), "utf8"), readFile(new URL("../src/features/account/AccountRightsSection.tsx", import.meta.url), "utf8")]);
-  assert.match(screen, /onRefresh=\{\(\) => void session\.verify\(\)\}/); assert.doesNotMatch(screen, /exportState|deletePhrase|requestExport|scheduleTimeout|TextInput|已接真实 Staging/);
+  assert.match(screen, /onRefresh=\{\(\) => void session\.verify\(\)\}/); assert.doesNotMatch(screen, /exportState|deletePhrase|scheduleTimeout|TextInput|已接真实 Staging/);
   assert.doesNotMatch(rights, /\bfetch\s*\(|requestWithMetadata|download_url|export_payload|numberOfLines|allowFontScaling=\{false\}/);
   assert.match(rights, /disabled=\{disabled\}/); assert.match(rights, /onPress=\{disabled \? undefined : onRefresh\}/);
   assert.match(zhCN.accountRights.exportUnavailable, /暂未开放/); assert.match(zhCN.accountRights.deletionUnavailable, /不代表注销已完成/);

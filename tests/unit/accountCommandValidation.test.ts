@@ -61,7 +61,7 @@ describe("account command validation before identity synchronization",()=>{
   });
 
   it("canonicalizes a cancellation request ID consistently for its original-key replay",async()=>{
-    const repository=createMemoryAccountRepository(),service=createAccountService(repository),buyer=principal();
+    const repository=createMemoryAccountRepository(),service=createAccountService({...repository,deletionAvailable:async()=>true}),buyer=principal();
     const deletion=await service.requestDeletion(buyer,{idempotency_key:crypto.randomUUID()});
     const input=body(1);
     const first=await service.cancelDeletion(buyer,deletion.id.toUpperCase(),input);

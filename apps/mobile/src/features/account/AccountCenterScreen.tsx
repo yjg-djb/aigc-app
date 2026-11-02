@@ -92,7 +92,7 @@ export function AccountCenterScreen({ onBack, pendingDestination }: { onBack: ()
               actions={<AccountRightsActions
                 account={session.account} sessionBinding={session.sessionBinding}
                 disabled={session.busy || session.accountRead.status !== "ready"}
-                requestExport={session.requestAccountExport} cancelDeletion={session.cancelAccountDeletion} previewExport={session.previewAccountExport}
+                requestExport={session.requestAccountExport} requestDeletion={session.requestAccountDeletion} cancelDeletion={session.cancelAccountDeletion} previewExport={session.previewAccountExport}
               />}
             /> : null}
             <Pressable accessibilityRole="button" accessibilityState={{ disabled: session.busy }} disabled={session.busy} onPress={confirmSignOut}

@@ -11,6 +11,7 @@ export type MobileMutationOperation =
   | "ai-design-session-create"
   | "ai-design-intent"
   | "account-export"
+  | "account-deletion-request"
   | "account-deletion-cancel"
   | "account-profile"
   | "account-preferences"

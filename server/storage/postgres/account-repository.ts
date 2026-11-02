@@ -1,3 +1,4 @@
+import {readAccountErasureAvailability} from "./account-erasure-admission.ts";
 import { lockIdentityProfile } from "./identity-profile-sync.ts";
 import { createHash } from "node:crypto";
 
@@ -162,6 +163,7 @@ async function recordEvent(transaction: QueryExecutor, accountId: string, type: 
 
 export function createPostgresAccountRepository(database: Database): AccountRepository {
   return {
+    deletionAvailable:(owner)=>readAccountErasureAvailability(database,owner),
     async ensureIdentity(principal) {
       await database.run(async transaction => {
         await lockIdentityProfile(transaction,principal);

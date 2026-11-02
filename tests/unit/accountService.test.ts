@@ -68,7 +68,7 @@ describe("account service boundary",()=>{
   });
 
   it("keeps cooling-off profile and preferences editable with original receipt replay",async()=>{
-    const service=createAccountService(createMemoryAccountRepository());
+    const service=createAccountService({...createMemoryAccountRepository(),deletionAvailable:async()=>true});
     const buyer=principal(crypto.randomUUID(),"cooling@example.test");
     await service.requestDeletion(buyer,{ idempotency_key:crypto.randomUUID() });
     const profileInput={ expected_version:1,display_name:"冷静期修改",bio:null,avatar_url:null,idempotency_key:crypto.randomUUID() };
@@ -82,7 +82,7 @@ describe("account service boundary",()=>{
     await expect(service.updatePreferences(buyer,{ ...preferencesInput,idempotency_key:crypto.randomUUID() })).rejects.toMatchObject({ code:"ACCOUNT_PREFERENCES_VERSION_CONFLICT" });
   });
   it("isolates account profiles and keeps updates idempotent",async()=>{
-    const service=createAccountService(createMemoryAccountRepository());
+    const service=createAccountService({...createMemoryAccountRepository(),deletionAvailable:async()=>true});
     const buyerA=principal("11111111-1111-4111-8111-111111111111","a@example.test");
     const buyerB=principal("22222222-2222-4222-8222-222222222222","b@example.test");
     const key="33333333-3333-4333-8333-333333333333";
@@ -96,7 +96,7 @@ describe("account service boundary",()=>{
   });
 
   it("requires recent primary authentication and blocks privileged deletion",async()=>{
-    const service=createAccountService(createMemoryAccountRepository());
+    const service=createAccountService({...createMemoryAccountRepository(),deletionAvailable:async()=>true});
     const stale={ ...principal("44444444-4444-4444-8444-444444444444","stale@example.test"),authenticationMethods:[{ method:"token_refresh",timestamp:now }] };
     await expect(service.requestExport(stale,{ idempotency_key:"55555555-5555-4555-8555-555555555555" })).rejects.toMatchObject({ code:"ACCOUNT_RECENT_AUTH_REQUIRED" });
     const admin=principal("66666666-6666-4666-8666-666666666666","admin@example.test","admin");
