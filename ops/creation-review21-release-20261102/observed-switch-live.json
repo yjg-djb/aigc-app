@@ -1,0 +1,14 @@
+{
+  "observedAt": "2026-11-02",
+  "source": "operator screenshots of 00 (deletion request counts), 02 (preflight) and 04 (switch); public HTTPS probes from the workstation",
+  "deletionRequestsBeforeSwitch": {"scheduledTotal": 0, "scheduledDueNow": 0, "executing": 0, "completed": 0, "cancelled": 0},
+  "preflight": {"unit": "ido-creation-review21-switch-preflight-a16789a0c923", "status": "creation-review21-preflight-passed", "stagedFiles": 105, "servicesChanged": false},
+  "switch": {"unit": "ido-creation-review21-switch-a16789a0c923", "result": "success", "status": "creation-review21-service-live", "admissionOpen": true,
+    "image": "sha256:492f91094171fd50a6f84ed5f41c496559b7d077252691000d0e393cb3c0390c", "previousImage": "sha256:4cc7ca22631edc7346cebe6213fcaeaa435e5e14bb421f1606b2fe2a803942fe",
+    "imageSourceCommit": "75c4358d6545373648a671724ef5fcf913c5c564", "controllerCommit": "a16789a0c9232f90d3dd2e43692a7807d3a60b5a",
+    "schemaChanges": 0, "retentionTimer": "ido-creation-review21-retention-34bcd68236c945dcaa6c181b1d505867.timer", "mobileBuilds": 0, "paymentTested": false},
+  "runtime": {"directory": "/srv/ido-mobile-candidate-v1/creation-review21-20261102-v1", "manifestSha256": "f71a50106bcc5a2e297ffb5004f0067c7e60a0343e684be4919d7d90a76ecfc2",
+    "templateSha256": "08a4caf3dd0e25c51f56e271e79fc2070881aa2c637ab3316b113dce9470939f"},
+  "publicProbes": {"/mobile-candidate/app-api/api/health/ready": 200, "/mobile-candidate/app-api/api/mobile-auth/availability": 200, "/manage/store": 200},
+  "notYetVerified": ["account deletion end-to-end with a real test account (Keycloak user removal on the live realm)", "cleanup settle observed on live data"]
+}
