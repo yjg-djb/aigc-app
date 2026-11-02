@@ -1,0 +1,107 @@
+{
+  "evidence": {
+    "kind": "User supplied systemctl/progress screenshots plus independent public GETs",
+    "preflightScreenshot": "codex-clipboard-6f78081a-4e03-44a6-a9ac-4079a03dab0b.png",
+    "switchScreenshot": "codex-clipboard-b0e6221b-192c-4bd4-8f9c-fd7b2a7ec700.png"
+  },
+  "preflight": {
+    "unit": "ido-creation-review20-switch-preflight-d838b9d95b4a",
+    "Result": "success",
+    "ExecMainStatus": 0,
+    "ActiveState": "inactive",
+    "SubState": "dead",
+    "status": "creation-review20-preflight-passed",
+    "runtimeManifestSha256": "1f4234cd7dfbed0987f946dcc45891077c5e228799d946dc1d7cc0d9c5baee69",
+    "runtimeTemplateSha256": "9c8ed6874118a83712286bc6e8128f7c697e72d0f4608f2b650f10b80f4b8c8c",
+    "stagedFiles": 105,
+    "alreadyStagedVerified": false,
+    "servicesChanged": false,
+    "databaseWrites": 0
+  },
+  "switch": {
+    "unit": "ido-creation-review20-switch-d838b9d95b4a",
+    "Result": "success",
+    "ExecMainStatus": 0,
+    "ActiveState": "inactive",
+    "SubState": "dead",
+    "status": "creation-review20-service-live",
+    "admissionOpen": true,
+    "controllerCommit": "d838b9d95b4a133c4a58d037979a70061754bb3e",
+    "imageSourceCommit": "bbab3e4ee295290f2bc84965ce304dd3ecf48ac9",
+    "image": "sha256:4cc7ca22631edc7346cebe6213fcaeaa435e5e14bb421f1606b2fe2a803942fe",
+    "previousImage": "sha256:e78cf2ac2b2d36b50893f2ff5ec18464369ee1caff5fd7635b281bc30750b5f5",
+    "agentImage": "sha256:78161170d217f959d7918144e1c190fe2654361a3c93f7d309080ecada944d23",
+    "agentChanged": false,
+    "webChanged": false,
+    "edgeRoutesChanged": false,
+    "schemaChanges": 0,
+    "mobileBuilds": 0,
+    "paymentTested": false,
+    "nativeAuthConfigurationChanged": false,
+    "pluginChanged": false,
+    "mobileAuthInstalledNow": false,
+    "nativeAvailability": "sms",
+    "retentionTimer": "ido-creation-review20-retention-34bcd68236c945dcaa6c181b1d505867.timer"
+  },
+  "runtime": {
+    "directory": "/srv/ido-mobile-candidate-v1/creation-review20-20261030-v1",
+    "manifestSha256": "1f4234cd7dfbed0987f946dcc45891077c5e228799d946dc1d7cc0d9c5baee69",
+    "templateSha256": "9c8ed6874118a83712286bc6e8128f7c697e72d0f4608f2b650f10b80f4b8c8c",
+    "evidence": "Pinned exporter values enforced by the successful controller; public probes do not independently identify image digests"
+  },
+  "publicProbes": {
+    "observedAtUtc": "2026-10-30T12:29:48.155331+00:00",
+    "origin": "https://staging.fcztcx.com/mobile-candidate/app-api",
+    "method": "GET",
+    "readOnly": true,
+    "realSmsSent": false,
+    "probes": [
+      {
+        "path": "/api/health",
+        "status": 200,
+        "passed": true,
+        "body": {
+          "ok": true
+        }
+      },
+      {
+        "path": "/api/health/ready",
+        "status": 200,
+        "passed": true,
+        "body": {
+          "ok": true,
+          "status": "ready"
+        }
+      },
+      {
+        "path": "/api/mobile-auth/availability",
+        "status": 200,
+        "passed": true,
+        "body": {
+          "password": true,
+          "sms": true,
+          "policy": {
+            "version": "2026-10-29",
+            "termsUrl": "https://www.fcztcx.com/terms.html",
+            "privacyUrl": "https://www.fcztcx.com/privacy.html"
+          }
+        }
+      }
+    ]
+  },
+  "pending": {
+    "videoPublication": true,
+    "oldVideoWithdrawal": true,
+    "newMobileBinary": true,
+    "actualSmsDeliveryAndResendLimit": true,
+    "formalLegalPolicyPublication": true,
+    "accountDeletionExecutionStillClosed": true
+  },
+  "notVerified": [
+    "Authenticated account export/cancellation against a real account after deployment",
+    "APP real-device acceptance for this source",
+    "Real SMS delivery and resend cooldown against provider",
+    "Paid payment/AI flows"
+  ],
+  "preservedPreexistingFiles": 30
+}
