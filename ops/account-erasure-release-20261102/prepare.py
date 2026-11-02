@@ -9,7 +9,7 @@ import re
 import subprocess
 import tarfile
 
-SOURCE = '47920d31e992302ed4de711437e1f51c6b5f191d'
+SOURCE = 'c4cc1b176faaa4e981a14fd0e4e09d2ab2fa7e64'
 PARENT_COMMIT = 'bbab3e4ee295290f2bc84965ce304dd3ecf48ac9'
 PARENT_IMAGE = 'sha256:4cc7ca22631edc7346cebe6213fcaeaa435e5e14bb421f1606b2fe2a803942fe'
 HERE = 'ops/account-erasure-release-20261102/'

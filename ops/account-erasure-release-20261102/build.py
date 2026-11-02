@@ -88,7 +88,7 @@ def offline(identifier, digest):
     try:
         raw = docker('run','--name',name,'--network=none','--read-only','--cap-drop=ALL',
             '--security-opt=no-new-privileges','--user=1000:1000','--memory=768m','--pids-limit=128',
-            '--entrypoint=node',identifier,'--experimental-transform-types',
+            '--entrypoint=node',identifier,
             '/app/verify-account-erasure-image.mjs',digest,timeout=90)
         result = json.loads(raw)
         need(result['status'] == 'account-erasure-image-verified' and result['sourceManifestSha256'] == digest
