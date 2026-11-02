@@ -1,0 +1,102 @@
+{
+  "format": "account-erasure-switch-local-validation-v1",
+  "date": "2026-11-02",
+  "totalTests": 60,
+  "failedTests": 0,
+  "productionExecuted": false,
+  "remoteDeploymentPending": true,
+  "workerStarted": false,
+  "publicAdmissionEnabled": false,
+  "proofs": {
+    "switchAndInstaller": {
+      "tests": 56,
+      "failed": 0,
+      "skipped": 0,
+      "network": false,
+      "hostDockerSocketMounted": false,
+      "productionExecuted": false
+    },
+    "schemaTransaction": {
+      "tests": 3,
+      "passed": 3,
+      "sourceCommit": "c4cc1b176faaa4e981a14fd0e4e09d2ab2fa7e64",
+      "fixtureRelations": 222,
+      "productionDatabase": false,
+      "externalNetwork": false,
+      "rollbackVerified": true,
+      "defaultClosedVerified": true,
+      "repeatInstallRefused": true,
+      "proof": {
+        "status": "account-erasure-schema-installed-closed",
+        "scope": "rehearsal",
+        "sourceCommit": "c4cc1b176faaa4e981a14fd0e4e09d2ab2fa7e64",
+        "schemaTables": 46,
+        "businessRowsUnchanged": true,
+        "businessFingerprint": "d7ad7a6dbf67233864cf666d1e709e9de351707a1259178786856c7b19b68bf4",
+        "loginCreated": false,
+        "workerStarted": false,
+        "publicAdmissionEnabled": false,
+        "jobs": 0,
+        "atomic": true
+      }
+    },
+    "dumpRestoreInstall": {
+      "tests": 1,
+      "passed": 1,
+      "realPostgresVersion": 16,
+      "syntheticRelations": 222,
+      "nonemptyProfileRows": 1,
+      "roleMembershipsPreserved": true,
+      "ownershipAndGrantsPreserved": true,
+      "cloneRolesNoLogin": true,
+      "sealedCredentialParserAndStdinVerified": true,
+      "scramAuthentication": true,
+      "hostSystemdCiphertextTested": false,
+      "cloneAndLiveFixtureFingerprintMatched": true,
+      "publicAdmissionEnabled": false,
+      "workerStarted": false,
+      "productionExecuted": false,
+      "externalNetwork": false
+    }
+  },
+  "sourceSha256": {
+    "backup-rehearsal.py": "5ad29d98f3e3a9b538dc93dc481ae91f5f92e6fcfbb5c2249f85944f725761e7",
+    "database-install.py": "e82717cfdd9170aa35eefd9c77e805334f3b5f85b5d2deaa6ff9127e195e81f4",
+    "database.py": "50726d31488c7c89128972339aa7a60a3b86503ad1847b93861cc42048a8b282",
+    "derive-runtime.py": "217deb2e3456178c51ab7d558b6c219a1791bc0a207400e1ad8f36dec334664e",
+    "identity.py": "33c2d2868e96289a779bd3c0f2aadda9f88ebd6b5eca3136b88af63e4ffc69f8",
+    "mobile-auth-catalog.json": "609773445f1c04bb19d35ffeabdae13a207abe5c2a646f946e993c6a2a74bea5",
+    "mobile-auth-catalog.sql": "02fb7236b3d29df14022e120bb55f2bb079c1b64a6e3a01b672017aa709f2859",
+    "native.py": "fb818617d5860949b14fbec5213b7896a3aed574ef8d41a481b872028b9e82b1",
+    "nginx-real-ip.py": "0f796a3d91ed892cd2c4dd5aad9a5678ba34878af3e2c4de506b4e4635a86558",
+    "observed-image-receipt.json": "68783303432f2c4e2c4de7e50ed33748531197523be8d034a43425dc0f48e466",
+    "prepare.py": "530776b5932939e85f5125adecbb03c7367c2fcd36537e1b628cb8ba5d0c9ffd",
+    "README.md": "9cd2277a70f897f401a052e9af390068973f541794ee1d5ece073622a9188bb6",
+    "retention.py": "8063216e57625e3c26d776ed989f13bcbc05dc7a97dcabd5ad34d638c15f0d56",
+    "run-template.py": "c7cec03bc0390752af1c4f32386070f10e27111786375086fd3e8b023372746f",
+    "schema-install.mjs": "073cd4608a1b9d001dcfb75231ff67122b605a1f6fe9d5b6168df95e12f54837",
+    "switch.py": "21621ba8134b37ffbb99ad891a2ab6c95e0ede02cec8ebd63b5c5b0db4a51cf4",
+    "test_install.py": "87466b0a4431e3c2048c937b8ebaa9315dfd9840fcc97e9145029862335198e3",
+    "test_switch.py": "51111cd3b87968d69ff8d9643670102fe2fa26058d2055dc6689c263254cc8f5",
+    "viewing-history-catalog.json": "f5705b76a3f019fe6e434596aed113a31bfedef47380d8e2c0290f96e89bc0bf",
+    "viewing-history-catalog.sql": "7deae2b44e6c7309032d605cc4b868b51da86b6067ada0d20d01314286da60c7",
+    "viewing-history-install.sql": "dfd3f174b67b0cac6bc5b2fae378b1fe7edfdfdf0379908ca69fdc1687af27fd"
+  },
+  "localHarnessDirectory": "C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/tmp/erasure-switch-20261102",
+  "localHarnessSha256": {
+    "prepare-tests.py": "8cf83615cfa5990e30d8163276bdaa839bbbb64ab4e0d372d101b401dd484833",
+    "run-switch-tests.py": "f14e4aac04ff5a50de5bad4981b170a4be13c272a1c6f76becac1aada7b77156",
+    "prepare-fixture.py": "14899a1f9f97ab5b7051279424abdbd0058f00ecabbe87791364bbce9e59213f",
+    "test-schema.py": "f0fb723bdb9f3119cc3ad26d731938d2d0220a05bb963aa26e2de4a515d93863",
+    "test-restore.py": "a3c7f6f02334548732a225fafb1a59cd5ef01d2a5179c16ebeba114f71390ad4"
+  },
+  "schemaSuiteSourceSha256": "49d0cc0a910d9e052a74a7adcb449fc3237c3cb9128e1dccfc96572cb01d5f3a",
+  "restoreIntegrationSchemaSourceSha256": "073cd4608a1b9d001dcfb75231ff67122b605a1f6fe9d5b6168df95e12f54837",
+  "schemaSuiteNote": "Atomic rollback/install/repeat-install suite preceded the explicit 46-table count guard; the final guard is exercised by dump/restore/install integration.",
+  "limitations": [
+    "Synthetic local data; not the production database.",
+    "Actual host systemd credential decryption and full production backup pipeline need remote evidence.",
+    "Historical storage coverage and backup retention are not established by this API/schema rollout.",
+    "Legal pages, public deletion, deletion worker and mobile release remain separate."
+  ]
+}

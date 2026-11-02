@@ -1,0 +1,36 @@
+{
+  "status": "account-erasure-image-built-not-deployed",
+  "image": "sha256:fe21d4b1bfc3b976490884489206ed468a0da2642cea936e52828914b98e0744",
+  "parentImage": "sha256:4cc7ca22631edc7346cebe6213fcaeaa435e5e14bb421f1606b2fe2a803942fe",
+  "sourceCommit": "c4cc1b176faaa4e981a14fd0e4e09d2ab2fa7e64",
+  "toolCommit": "07ff59bc4c77e5da55a6f7c959c185ef3fa6fab0",
+  "databaseInstalled": false,
+  "databaseWrites": 0,
+  "servicesChanged": false,
+  "workerStarted": false,
+  "publicAdmissionEnabled": false,
+  "legalPublished": false,
+  "mobileBuilds": 0,
+  "proof": {
+    "status": "account-erasure-image-verified",
+    "admissionDefault": "closed",
+    "sourceCommit": "c4cc1b176faaa4e981a14fd0e4e09d2ab2fa7e64",
+    "sourceManifestSha256": "1896fa9ed4a06c375ec8fe5e8dd99ba1f559dcd308b508557d28fe9e1ecca855",
+    "serverFiles": 660,
+    "importedModules": 85,
+    "workerCapabilities": 14,
+    "databaseInstalled": false,
+    "workerStarted": false,
+    "externalProviderCalls": 0,
+    "mobileBuilds": 0,
+    "bootstrap": {
+      "database": false,
+      "externalNetwork": false,
+      "gracefulShutdown": true,
+      "httpStartup": true,
+      "moduleGraph": true,
+      "payment": false,
+      "profile": "isolated-development"
+    }
+  }
+}
