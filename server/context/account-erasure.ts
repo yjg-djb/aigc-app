@@ -35,5 +35,6 @@ export interface AccountDataEraser {
   eraseDatabase(claim: AccountErasureClaim, signal: AbortSignal): Promise<AccountErasurePhaseOutcome>;
 }
 export class AccountErasureError extends Error {
-  constructor(readonly code: string) { super(code); this.name = "AccountErasureError"; }
+  readonly code: string;
+  constructor(code: string) { super(code); this.code = code; this.name = "AccountErasureError"; }
 }
