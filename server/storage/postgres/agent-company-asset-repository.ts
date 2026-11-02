@@ -67,7 +67,8 @@ export function createPostgresCompanyAssetRepository(database: Database) {
     },
     async finishCleanup(source: CompanyAssetRecord, token: string) {
       // Repeat observations: a timed-out remote PUT can land after the first DELETE/HEAD.
-      const result = await database.query(`update ai_agent_company_assets set cleanup_token=null,last_absence_at=clock_timestamp(),cleanup_after=clock_timestamp()+interval '5 minutes'
+      // A second absence at least four minutes after the first settles the asset for good (infinity).
+      const result = await database.query(`update ai_agent_company_assets set cleanup_token=null,last_absence_at=clock_timestamp(),cleanup_after=case when last_absence_at is not null and last_absence_at<=clock_timestamp()-interval '4 minutes' then 'infinity'::timestamptz else clock_timestamp()+interval '5 minutes' end
         where id=$1::uuid and source_json=$2 and cleanup_token=$3::uuid and state='revoked'`, [source.assetId, companyAssetSnapshot(source), token]);
       if (result.rowCount !== 1) throw privateResultError("AI_COMPANY_CLEANUP_CLAIM_LOST", 409);
     },

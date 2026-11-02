@@ -115,8 +115,10 @@ export function createPostgresTryOnPersonMediaRepository(database: Database): Pe
     async finishCleanup(source, token) {
       // Re-observe absence later: an in-flight conditional PUT may finish after
       // revocation. Authorization is already closed throughout this interval.
+      // A second absence at least four minutes after the first outlasts any upload
+      // timeout, so the photo is settled and never claimed again (infinity).
       const result = await database.query(`update ai_personal_try_on_media set last_absence_at=clock_timestamp(),
-        cleanup_after=clock_timestamp()+interval '5 minutes',cleanup_token=null
+        cleanup_after=case when last_absence_at is not null and last_absence_at<=clock_timestamp()-interval '4 minutes' then 'infinity'::timestamptz else clock_timestamp()+interval '5 minutes' end,cleanup_token=null
         where source_json=$1 and cleanup_token=$2::uuid and state='revoked'`, [personPhotoSnapshot(source), personPhotoId(token)]);
       if (result.rowCount !== 1) throw personPhotoError("AI_PERSON_PHOTO_CLEANUP_CONFLICT", 409);
     },

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
@@ -208,6 +209,18 @@ describe.skipIf(!url).sequential("Independent company photos, atomic catalog imp
     await expect(assets.authorize(h.userId, source.assetId)).rejects.toThrow();
     await database.query("update ai_agent_company_assets set cleanup_after=clock_timestamp() where id=$1", [source.assetId]);
     expect(await ops.cleanupNext(signal())).toBe(true); expect(h.object.objects.size).toBe(0);
+  });
+  it("settles a revoked asset after a second absence observation instead of re-checking it forever", async () => {
+    const { ops, source, h } = await setup(); await ops.ingest(source, safetyPng, signal()); await ops.revoke(h.userId, source.assetId);
+    const after = async () => (await database.query<{ c: string }>("select cleanup_after::text c from ai_agent_company_assets where id=$1", [source.assetId])).rows[0]!.c;
+    expect(await ops.cleanupNext(signal())).toBe(true); expect(await after()).not.toBe("infinity");
+    // A second observation within four minutes keeps re-observing (late-PUT window).
+    await database.query("update ai_agent_company_assets set cleanup_after=clock_timestamp() where id=$1", [source.assetId]);
+    expect(await ops.cleanupNext(signal())).toBe(true); expect(await after()).not.toBe("infinity");
+    // Once the previous absence is older than four minutes, the next observation settles it for good.
+    await database.query("update ai_agent_company_assets set cleanup_after=clock_timestamp(),last_absence_at=clock_timestamp()-interval '5 minutes' where id=$1", [source.assetId]);
+    expect(await ops.cleanupNext(signal())).toBe(true); expect(h.object.objects.size).toBe(0);
+    expect(await after()).toBe("infinity"); expect(await ops.cleanupNext(signal())).toBe(false);
   });
   it("refuses publication if the owner revokes the asset while the PUT is in flight", async () => {
     const { ops, source, h, assets } = await setup();
