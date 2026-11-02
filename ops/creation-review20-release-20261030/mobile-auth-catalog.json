@@ -1,0 +1,103 @@
+{
+ "otherObjects": 0,
+ "publicSchemaAccess": false,
+ "tables": [
+  {
+   "columns": [
+    [
+     "quota_key",
+     "text",
+     true
+    ],
+    [
+     "reserved_at",
+     "timestamp with time zone",
+     true
+    ]
+   ],
+   "constraints": [
+    "CHECK ((quota_key ~ '^[0-9a-f]{64}$'::text))"
+   ],
+   "indexes": [
+    "CREATE INDEX native_login_quota_cleanup ON mobile_auth.native_login_reservations USING btree (reserved_at)",
+    "CREATE INDEX native_login_quota_window ON mobile_auth.native_login_reservations USING btree (quota_key, reserved_at)"
+   ],
+   "name": "native_login_reservations",
+   "owner": "postgres",
+   "rls": false
+  },
+  {
+   "columns": [
+    [
+     "id",
+     "text",
+     true
+    ],
+    [
+     "phone",
+     "text",
+     true
+    ],
+    [
+     "digest",
+     "text",
+     true
+    ],
+    [
+     "binding",
+     "text",
+     true
+    ],
+    [
+     "expires_at",
+     "timestamp with time zone",
+     true
+    ],
+    [
+     "attempts_left",
+     "integer",
+     true
+    ]
+   ],
+   "constraints": [
+    "CHECK (((attempts_left >= 0) AND (attempts_left <= 5)))",
+    "CHECK ((binding ~ '^[A-Za-z0-9_-]{43}$'::text))",
+    "CHECK ((digest ~ '^[0-9a-f]{64}$'::text))",
+    "CHECK ((id ~ '^[A-Za-z0-9_-]{43}$'::text))",
+    "CHECK ((phone ~ '^\\+861[3-9][0-9]{9}$'::text))",
+    "PRIMARY KEY (id)"
+   ],
+   "indexes": [
+    "CREATE INDEX sms_challenges_expiry ON mobile_auth.sms_challenges USING btree (expires_at)",
+    "CREATE UNIQUE INDEX sms_challenges_pkey ON mobile_auth.sms_challenges USING btree (id)"
+   ],
+   "name": "sms_challenges",
+   "owner": "postgres",
+   "rls": false
+  },
+  {
+   "columns": [
+    [
+     "quota_key",
+     "text",
+     true
+    ],
+    [
+     "reserved_at",
+     "timestamp with time zone",
+     true
+    ]
+   ],
+   "constraints": [
+    "CHECK ((quota_key ~ '^[0-9a-f]{64}$'::text))"
+   ],
+   "indexes": [
+    "CREATE INDEX sms_reservations_cleanup ON mobile_auth.sms_send_reservations USING btree (reserved_at)",
+    "CREATE INDEX sms_reservations_quota_time ON mobile_auth.sms_send_reservations USING btree (quota_key, reserved_at)"
+   ],
+   "name": "sms_send_reservations",
+   "owner": "postgres",
+   "rls": false
+  }
+ ]
+}
