@@ -101,8 +101,8 @@ derive('derive-runtime.py', [
 pin_line('derive-runtime.py', 'PARENT = ', "'" + LIVE['runtime']['manifestSha256'] + "'")
 pin_line('derive-runtime.py', 'OLD_TEMPLATE = ', "'" + LIVE['runtime']['templateSha256'] + "'")
 pin_line('derive-runtime.py', 'OLD_IMAGE = ', "'" + R21_IMAGE + "'")
-pin_line('derive-runtime.py', 'IMAGE = ', "None  # set from the observed creation-review-22 build receipt")
-pin_line('derive-runtime.py', 'IMAGE_SOURCE = ', "None  # set with IMAGE")
+pin_line('derive-runtime.py', 'IMAGE = ', "'sha256:9cc701f2ca6ecadd2c38881adcd22af1a56e09c6d91143fdd50f9064b707a93a'  # observed creation-review-22 build receipt 2026-11-03")
+pin_line('derive-runtime.py', 'IMAGE_SOURCE = ', "'5d6c480a2b69122adfd59dedcf4e484e90a8275e'")
 derive('retention.py', [
     ("(ops/creation-review21-release-20261030/retention.py own())", "(ops/creation-review21-release-20261102/retention.py own())", 1),
 ])
@@ -114,7 +114,7 @@ derive('prepare-switch.py', [
     ("FILENAME = 'creation-review22-switch-20261102-v1.py.gz'", "FILENAME = 'creation-review22-switch-20261103-v1.py.gz'", 1),
     ("accountDeletion=True, cleanupSettles=True,", "accountDeletion=True, cleanupSettles=True, legacyPhoneBinding=True,", 1),
 ])
-pin_line('prepare-switch.py', 'IMAGE_ARCHIVE_SHA = ', "None  # set after export")
+pin_line('prepare-switch.py', 'IMAGE_ARCHIVE_SHA = ', "'81eadfcf4b45299d0e8f2b95b3a89c2e567ea20754bc27194ecc44635df74f6c'")
 derive('test_switch.py', [("V2 = ROOT/'ops/creation-review21-release-20261030'", "V2 = ROOT/'ops/creation-review21-release-20261102'", 1)])
 for name in ('database.py', 'identity.py', 'native.py', 'nginx-real-ip.py', 'mobile-auth-catalog.json', 'mobile-auth-catalog.sql',
              'viewing-history-catalog.json', 'viewing-history-catalog.sql', 'viewing-history-install.sql'):
