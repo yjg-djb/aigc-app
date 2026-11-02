@@ -45,6 +45,7 @@ derive('prepare-images.py', [
     ("API_PARENT = '" + R20_IMAGE + "'", "API_PARENT = '" + R21_IMAGE + "'", 1),
     ("API_PARENT_COMMIT = 'bbab3e4ee295290f2bc84965ce304dd3ecf48ac9'", "API_PARENT_COMMIT = '75c4358d6545373648a671724ef5fcf913c5c564'", 1),
     ("API_PARENT_SOURCE = '" + R20_SOURCE + "'", "API_PARENT_SOURCE = '" + R21_SOURCE + "'", 1),
+    ("API_PARENT_SERVER_FILES = 594", "API_PARENT_SERVER_FILES = 596", 1),  # review21 overlay: 594 + 2 added
     ("SERVER_TREE = '5b99978c7bb6b649b91c796e56d89b1ff95372e6'  # git rev-parse c95e55633:server (account-deletion executor).",
      "SERVER_TREE = '89101b0e8c0744c69ac12427209c96d85dc605e5'  # git rev-parse f9dd6e214:server (legacy phone binding).", 1),
     ("FILENAME = 'creation-review22-images-20261102-v1.tar.gz'", "FILENAME = 'creation-review22-images-20261103-v1.tar.gz'", 1),
