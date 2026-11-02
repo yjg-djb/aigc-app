@@ -1,8 +1,21 @@
 # Account erasure: install schema and switch API with admission closed
 
-This v2 is a separate, operator-started attempt after the failed `5b70d963327c` installation recovered the previous API. It installs the additive erasure schema and selects the already-built `07ff59bc4c77` image. It does not delete an account, start an erasure worker, publish legal pages, change payment configuration, or build a mobile binary.
+This v3 is a separate, operator-started attempt after two failures that each recovered the previous API: v1 `5b70d963327c` (installer lock upgrade, see below) and v2 `80a35e2870ee` (`MAINLINE_RESTORE_FINGERPRINT_MISMATCH` before any production DDL). It installs the additive erasure schema and selects the already-built `07ff59bc4c77` image. It does not delete an account, start an erasure worker, publish legal pages, change payment configuration, or build a mobile binary.
 
-## Failure corrected
+## v2 failure corrected (v3)
+
+v2 required `before == restored == after` over all table digests while the old API and AI agent kept running. A read-only server diagnosis (`diagnose-restore-mismatch.py`, 2026-11-02) showed the backup restores exactly (215/215 tables, same serialization settings) and that the only live writer in a 241 s window was the agent's company-asset cleanup: `public.ai_agent_company_assets.cleanup_after`/`last_absence_at` (4 updates; it re-observes revoked assets every 5 minutes indefinitely). Erasure schema and roles were absent; the live database has no custom roles.
+
+v3 separates the two guarantees and reports table names in `database-backup-comparison.json`:
+
+- Restore fidelity stays exact for every table and column: `MAINLINE_RESTORE_CONTENT_MISMATCH`.
+- Live stability during backup tolerates only the three asset-cleanup columns in `database.py VOLATILE`; any other column, row count or table change fails with `MAINLINE_LIVE_DATA_CHANGED_DURING_BACKUP`. The columns must exist, otherwise `MAINLINE_VOLATILE_COLUMNS_CHANGED`.
+- The production installer receives the rehearsed business fingerprint (same exclusion) and compares it inside its locked transaction before any DDL (`ERASURE_INSTALL_LIVE_DATA_DIFFERS_FROM_REHEARSAL`, nothing installed). Its in-transaction unchanged check stays exact.
+- `verify_failed_attempt` authenticates both prior attempts; v2 must have no install claim.
+
+Local evidence: unit tests (Linux container) and `test-v3-postgres.py` on real PostgreSQL 16 with the synthetic 215-table fixture.
+
+## v1 failure corrected (v2)
 
 The old installer acquired SHARE ROW EXCLUSIVE locks, then upgraded some of them to ACCESS EXCLUSIVE during DDL. A concurrent transaction could read a table before the upgrade and then request a write lock held by the installer, forming a deadlock. Business admission alone does not stop background database access. The server diagnostic recorded one deadlock in the failure window; that evidence is time-correlated and does not identify the exact SQL participants. A local PostgreSQL 16 regression reproduces the lock cycle with the exact old installer.
 
@@ -21,22 +34,22 @@ This follows PostgreSQL's [LOCK guidance](https://www.postgresql.org/docs/16/sql
 
 ## Execution
 
-`prepare.py <full-commit> <review20-runtime-tree> <output-directory>` exports committed Git blobs and the pinned runtime libraries. It refuses server-source drift from the built image. It produces `account-erasure-switch-20261102-v2.py.gz` and commands 11–14. No image rebuild is needed.
+`prepare.py <full-commit> <review20-runtime-tree> <output-directory>` exports committed Git blobs and the pinned runtime libraries. It refuses server-source drift from the built image. It produces `account-erasure-switch-20261102-v3.py.gz` and commands 02–05. No image rebuild is needed.
 
-1. Upload the v2 `.py.gz` without extracting it. Execute 11 once. Use 12 to inspect its result. Do not replay the old 06 or 08 commands.
+1. Upload the v3 `.py.gz` without extracting it. Execute 02 once. Use 03 to inspect its result. Do not replay any v1/v2 command (06, 08, 11, 13).
 2. Continue only when the unit has completed with exit code 0 and the final log status is `account-erasure-preflight-passed`.
-3. Execute 13 once, then inspect with 14. `account-erasure-service-live-closed` means the API switch completed and ordinary business admission reopened, while account-erasure admission remains closed.
+3. Execute 04 once, then inspect with 05. `account-erasure-service-live-closed` means the API switch completed and ordinary business admission reopened, while account-erasure admission remains closed.
 4. A `launched` result is only a launch acknowledgement. An empty or incomplete log is not success. If a step fails, preserve its log and journal; do not replay the launch command or reset its claims.
 
-Before both steps, the controller verifies the exact old sealed entry, stopped failed unit, installation claim, failure and successful previous-API recovery receipts. It refuses unknown or advanced outcomes and still requires a fresh live database with no erasure schema or roles. The v1 journal and backup are preserved. The new attempt uses a distinct v2 journal and unique units; no old claim is reset.
+Before both steps, the controller verifies the exact old sealed entry, stopped failed unit, installation claim, failure and successful previous-API recovery receipts. It refuses unknown or advanced outcomes and still requires a fresh live database with no erasure schema or roles. The v1 and v2 journals and backups are preserved. The new attempt uses a distinct v3 journal and unique units; no old claim is reset.
 
-During 13 the controller closes business admission and checks idle work. It makes a new encrypted backup, restores an isolated database copy, preserves roles, memberships, ownership and grants, and tries the repaired schema installation on that copy before changing the live database. The live installation is a single transaction. It must leave existing business rows unchanged, add exactly 46 erasure-related tables, create no new login or deletion job, and leave admission closed. The existing runtime credential is decrypted through the existing host channel; only the database credential is sent to the constrained installer over stdin. Credential material is not printed or written to a new file.
+During 04 the controller closes business admission and checks idle work. It makes a new encrypted backup, restores an isolated database copy, preserves roles, memberships, ownership and grants, and tries the repaired schema installation on that copy before changing the live database. The live installation is a single transaction. It must leave existing business rows unchanged, add exactly 46 erasure-related tables, create no new login or deletion job, and leave admission closed. The existing runtime credential is decrypted through the existing host channel; only the database credential is sent to the constrained installer over stdin. Credential material is not printed or written to a new file.
 
 ## Failure and rollback
 
 - A preflight failure does not close business admission or switch the API.
 - A database installation failure rolls back its transaction.
-- `ERASURE_DEPLOY_INSTALL_LOCK_SET_55P03` means another database session held a conflicting table lock. Inspect that result; do not rerun 13 or clear its journal. It does not mean the database was corrupted. Any uncertain transport or commit outcome still requires state inspection before another attempt.
+- `ERASURE_DEPLOY_INSTALL_LOCK_SET_55P03` means another database session held a conflicting table lock. Inspect that result; do not rerun 04 or clear its journal. It does not mean the database was corrupted. Any uncertain transport or commit outcome still requires state inspection before another attempt.
 - A failure after installation attempts to select and start the previous API once. Already committed additive tables remain. The controller does not automatically restore or overwrite the database.
 - If previous-service recovery or closed erasure admission cannot be verified, business admission remains closed and the result explicitly requests recovery. Do not claim that an old-service restart proves recovery without the controller's checks.
 - Preserve the encrypted backup, its systemd credential, action journals, current and previous runtime trees, and both images. Do not run Docker prune while this rollout is being completed.

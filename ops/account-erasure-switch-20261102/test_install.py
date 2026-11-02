@@ -73,9 +73,10 @@ class OperatorTests(unittest.TestCase):
         captured=[]
         def transient(args,image,raw,**kw):
             captured.append((args,image,raw,kw));return json.dumps(proof('production')).encode()
-        E.run_install(types.SimpleNamespace(transient=transient,command=lambda *a:None),'bound-db','production','private-test-value')
+        E.run_install(types.SimpleNamespace(transient=transient,command=lambda *a:None),'bound-db','production','private-test-value','e'*64)
         args,image,raw,kw=captured[0]
         self.assertNotIn('private-test-value',' '.join(args));self.assertEqual(json.loads(raw)['password'],'private-test-value')
+        self.assertEqual(json.loads(raw)['expectedBusinessFingerprint'],'e'*64)
         self.assertEqual(image,D.IMAGE);self.assertIn('--network=container:bound-db',args)
         for flag in ['--read-only','--cap-drop=ALL','--security-opt=no-new-privileges','--log-driver=none']:self.assertIn(flag,args)
         self.assertEqual(kw['timeout'],180)
@@ -84,7 +85,7 @@ class OperatorTests(unittest.TestCase):
         for key,value in [('publicAdmissionEnabled',True),('workerStarted',True),('jobs',1),('atomic',False),('schemaTables',45),('scope','other')]:
             result=proof('production');result[key]=value
             C=types.SimpleNamespace(transient=lambda *a,**k:json.dumps(result).encode(),command=lambda *a:None)
-            with self.subTest(key=key),self.assertRaises(ValueError):E.run_install(C,'db','production')
+            with self.subTest(key=key),self.assertRaises(ValueError):E.run_install(C,'db','production','','e'*64)
 
     def test_changed_image_environment_is_rejected(self):
         old=dict(Id=D.OLD_IMAGE,Config=dict(User='1000:1000',Env=['SAFE=1'],Labels={}),RootFS=dict(Layers=['parent']))
@@ -109,7 +110,7 @@ class OperatorTests(unittest.TestCase):
         process=types.SimpleNamespace(returncode=1,stdout=b'',stderr=json.dumps(failure).encode())
         with patch.object(E.subprocess,'run',return_value=process):
             with self.assertRaisesRegex(ValueError,'^ERASURE_DEPLOY_INSTALL_LOCK_SET_55P03$'):
-                E.run_install(C,'db','production','private')
+                E.run_install(C,'db','production','private','e'*64)
         self.assertIs(C.command,original);self.assertEqual(events,['cleanup'])
 
     def test_timeout_and_raw_errors_never_leak_or_become_success(self):
@@ -122,11 +123,17 @@ class OperatorTests(unittest.TestCase):
             types.SimpleNamespace(returncode=1,stdout=b'',stderr=json.dumps(dict(status='erasure-schema-install-refused',
                 phase='secret',code='55P03',workerStarted=False,publicAdmissionEnabled=False)).encode())]
         for value in cases:
-            with patch.object(E.subprocess,'run',return_value=value),self.assertRaises(ValueError) as caught:E.run_install(C,'db','production')
+            with patch.object(E.subprocess,'run',return_value=value),self.assertRaises(ValueError) as caught:E.run_install(C,'db','production','','e'*64)
             self.assertNotIn('secret',str(caught.exception));self.assertNotIn('password',str(caught.exception));self.assertIs(C.command,original)
         with patch.object(E.subprocess,'run',side_effect=subprocess.TimeoutExpired('private',180)),self.assertRaisesRegex(ValueError,'TRANSPORT_TIMEOUT'):
-            E.run_install(C,'db','production')
+            E.run_install(C,'db','production','','e'*64)
         self.assertIs(C.command,original)
+
+    def test_expected_fingerprint_only_for_production(self):
+        C=types.SimpleNamespace(transient=lambda *a,**k:self.fail('operator must not start'),command=lambda *a:None)
+        for scope,expected in [('production',None),('production','F'*64),('production','f'*63),('rehearsal','f'*64)]:
+            with self.subTest(scope=scope,expected=expected),self.assertRaisesRegex(ValueError,'INSTALL_EXPECTATION'):
+                E.run_install(C,'db',scope,'',expected)
 
     def test_failure_envelope_does_not_accept_extra_data_or_wrong_flags(self):
         good=dict(status='erasure-schema-install-refused',phase='install',code='40P01',workerStarted=False,publicAdmissionEnabled=False)
@@ -150,8 +157,10 @@ class OperatorTests(unittest.TestCase):
             if failure=='rehearsal':raise RuntimeError('RESTORE_FAILED')
             return db.rehearse_upgrade('ido-management-restore-'+'a'*32+'-app','postgres',E.DB_NAME,{'baseline':True})
         db.backup=backup
-        def installer(C,identifier,scope,password=''):
+        def installer(C,identifier,scope,password='',expected=None):
             scopes.append(scope)
+            # Production is told the rehearsed business fingerprint and checks it before any DDL.
+            self.assertEqual(expected,'f'*64 if scope=='production' else None)
             if failure=='production' and scope=='production':raise RuntimeError('INSTALL_UNCONFIRMED')
             value=proof(scope)
             if failure=='fingerprint' and scope=='production':value['businessFingerprint']='a'*64

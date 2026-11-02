@@ -175,9 +175,10 @@ def run_operator(C, args, frame):
     finally: C.command=original
 
 
-def run_install(C, identifier, scope, password=''):
+def run_install(C, identifier, scope, password='', expected=None):
     need(scope in ('production','rehearsal') and SCHEMA is not None,'INSTALL_SCOPE')
-    frame=json.dumps(dict(database=DB_NAME,password=password,scope=scope,
+    need((scope=='production')==(type(expected) is str and re.fullmatch('[a-f0-9]{64}',expected) is not None) and (scope=='production' or expected is None),'INSTALL_EXPECTATION')
+    frame=json.dumps(dict(database=DB_NAME,password=password,scope=scope,expectedBusinessFingerprint=expected,
         systemIdentifier='7683155203019587622' if scope=='production' else None)).encode()
     raw=run_operator(C,['run','--rm','-i','--pull=never','--network=container:'+identifier,
         '--read-only','--cap-drop=ALL','--security-opt=no-new-privileges','--user=1000:1000',
@@ -221,7 +222,8 @@ def install(host):
     host.record('erasure-install-claim',dict(scriptSha256=hashlib.sha256(SCHEMA).hexdigest(),sourceCommit=D.IMAGE_SOURCE,
         restoreRehearsed=True,automaticRetry=False,atomic=True,publicErasureAdmissionEnabled=False))
     print(json.dumps(dict(status='account-erasure-install-progress',phase='install-schema-closed')),flush=True)
-    try: proof=run_install(host.C,bound[0],'production',password.decode('ascii'))
+    # The installer compares this inside its locked transaction and refuses before any DDL on a difference.
+    try: proof=run_install(host.C,bound[0],'production',password.decode('ascii'),rehearsal[0]['businessFingerprint'])
     finally: password[:]=b'\0'*len(password)
     need(host.db.binding(host.reader.read())==bound,'DATABASE_BINDING_CHANGED')
     verify_closed(host)

@@ -76,6 +76,38 @@ def fingerprint(snapshot):
     return dict(tables=len(rows), rows=sum(r['n'] for r in rows), sha256=hashlib.sha256(B.canonical(rows)).hexdigest())
 
 
+# Columns rewritten by the running AI agent's company-asset cleanup (every few minutes, observed live
+# 2026-11-02: 4 updates in 241 s) while the old API still serves during backup. Only these exact columns
+# may differ between the backup snapshot and later live reads; every other column and all row counts
+# stay exact. Backup-vs-restore stays fully exact, including these columns.
+VOLATILE = {'public.ai_agent_company_assets': ('cleanup_after', 'cleanup_token', 'last_absence_at')}
+
+
+def table_digests(snapshot):
+    """Per table [rows, full digest, digest without VOLATILE columns]. Only counts and hashes leave PostgreSQL."""
+    tables = json.loads(snapshot.query("SELECT coalesce(json_agg(json_build_array(schemaname,tablename) ORDER BY schemaname,tablename),'[]') FROM pg_tables WHERE schemaname NOT IN('pg_catalog','information_schema') AND schemaname NOT LIKE 'pg_toast%';"))
+    require(0 < len(tables) <= 500 and all(len(t) == 2 and all(re.fullmatch('[a-z_][a-z0-9_]*', n) for n in t) for t in tables), 'MAINLINE_BACKUP_TABLE_SET_INVALID')
+    for name, columns in VOLATILE.items():
+        schema, table = name.split('.')
+        found = json.loads(snapshot.query("SELECT json_build_object('n',count(*)) FROM information_schema.columns WHERE table_schema='"+schema+"' AND table_name='"+table+"' AND column_name IN("+','.join("'"+c+"'" for c in columns)+");"))
+        require([schema, table] in tables and found == {'n': len(columns)}, 'MAINLINE_VOLATILE_COLUMNS_CHANGED')
+    agg = "encode(sha256(convert_to(coalesce(string_agg({0},'' ORDER BY {0}),''),'UTF8')),'hex')"
+    parts = []
+    for schema, table in tables:
+        name = schema+'.'+table
+        stable = ("encode(sha256(convert_to((to_jsonb(r)-ARRAY["+','.join("'"+c+"'" for c in VOLATILE[name])+"]::text[])::text,'UTF8')),'hex')"
+                  if name in VOLATILE else "encode(sha256(convert_to(row_to_json(r)::text,'UTF8')),'hex')")
+        parts.append("SELECT '"+name+"' name,count(*) n,"+agg.format('h')+" h,"+agg.format('s')+" s FROM (SELECT encode(sha256(convert_to(row_to_json(r)::text,'UTF8')),'hex') h,"+stable+" s FROM "+schema+'."'+table+'" r) rows')
+    rows = json.loads(snapshot.query("SELECT replace(json_agg(t ORDER BY name)::text,chr(10),'') FROM ("+' UNION ALL '.join(parts)+') t;'))
+    return {r['name']: [r['n'], r['h'], r['s']] for r in rows}
+
+
+def differing(left, right, stable=False):
+    """Table names whose rows (and full or stable digest) differ; names only, never values."""
+    pick = (lambda v: None if v is None else [v[0], v[2]]) if stable else (lambda v: v)
+    return sorted(n for n in set(left) | set(right) if pick(left.get(n)) != pick(right.get(n)))
+
+
 def backup(host, upgrade=False):
     host.guard(); host.live_database()
     bound = host.db.binding(host.reader.read())
@@ -96,6 +128,7 @@ def backup(host, upgrade=False):
         exported = snapshot.query('SELECT pg_export_snapshot();')
         require(re.fullmatch('[0-9A-F]+-[0-9A-F]+-[0-9]+', exported) is not None)
         before = B.fingerprint(snapshot)
+        before_tables = table_digests(snapshot)
         dump = B.command(B.DOCKER+['exec', bound[0], 'pg_dump', '--no-password', '-U', 'postgres', '-d', DATABASE, '--format=custom', '--snapshot='+exported])
     envelope = B.encrypt(dump, key, aad); del dump
     host.C.write_new(folder/'app.dump.aesgcm', envelope, 0o400)
@@ -104,16 +137,30 @@ def backup(host, upgrade=False):
     require(host.db.binding(host.reader.read()) == bound, 'MAINLINE_DATABASE_CHANGED')
     # Restore into a network-less disposable container and compare every table fingerprint; never touches production.
     sealed = host.C.read(folder/'app.dump.aesgcm', B.LIMIT+28, mode=0o400)
-    restored = (B.restore(sealed, recovered, aad, 'app', run, folder, verify_upgrade=rehearse_upgrade) if upgrade
-                else B.restore(sealed, recovered, aad, 'app', run, folder))
+    captured = []
+    def verify(name, user, database, restored):
+        # Per-table digests of the clone before any rehearsal DDL; same function as the live side.
+        with B.Snapshot(name, user, database) as clone: captured.append(table_digests(clone))
+        return rehearse_upgrade(name, user, database, restored) if upgrade else restored
+    restored = B.restore(sealed, recovered, aad, 'app', run, folder, verify_upgrade=verify)
+    require(len(captured) == 1, 'MAINLINE_RESTORE_DIGESTS_MISSING')
     require(not B.command(B.DOCKER+['container', 'ls', '-aq', '--filter', 'name=^/ido-management-restore-'+run+'-app$'], limit=4096).strip(), 'MAINLINE_RESTORE_CLEANUP_REQUIRED')
-    with B.Snapshot(bound[0], 'postgres', DATABASE) as snapshot: after = B.fingerprint(snapshot)
-    require(before == restored == after, 'MAINLINE_RESTORE_FINGERPRINT_MISMATCH')
+    with B.Snapshot(bound[0], 'postgres', DATABASE) as snapshot: after_tables = table_digests(snapshot)
+    # Two separate guarantees, reported separately (v2 only said MAINLINE_RESTORE_FINGERPRINT_MISMATCH):
+    # the backup restores exactly, and no business data changed while the old API kept running.
+    restore_diff = differing(before_tables, captured[0])
+    live_diff = differing(before_tables, after_tables, stable=True)
+    tolerated = sorted(set(differing(before_tables, after_tables)) - set(live_diff))
+    host.record('database-backup-comparison', dict(tables=len(before_tables), restoreMismatchTables=restore_diff[:50],
+        liveChangedTables=live_diff[:50], toleratedVolatileTables=tolerated, volatileColumns={k: list(v) for k, v in VOLATILE.items()}))
+    require(before == restored and not restore_diff, 'MAINLINE_RESTORE_CONTENT_MISMATCH')
+    require(not live_diff, 'MAINLINE_LIVE_DATA_CHANGED_DURING_BACKUP')
     require(host.db.binding(host.reader.read()) == bound, 'MAINLINE_DATABASE_CHANGED')
     host.guard(); host.live_database()
     proof = dict(file='backup/app.dump.aesgcm', sha256=hashlib.sha256(envelope).hexdigest(), bytes=len(envelope),
         sourceFingerprint=hashlib.sha256(host.C.canonical(before)).hexdigest(), restoreRehearsed=True,
-        restoreContainerRemoved=True, encrypted=True, automaticRestore=False, schemaChanges=0, erasureInstallRehearsed=upgrade)
+        restoreContainerRemoved=True, encrypted=True, automaticRestore=False, schemaChanges=0, erasureInstallRehearsed=upgrade,
+        restoreExactTables=len(before_tables), toleratedVolatileTables=tolerated)
     host.record('database-backup', proof)
     return proof
 

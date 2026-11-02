@@ -10,11 +10,19 @@ import ssl
 import stat
 import types
 
-FOLDER = 'account-erasure-switch-20261102-v2'
+FOLDER = 'account-erasure-switch-20261102-v3'
 FAILED_FOLDER = 'account-erasure-switch-20261102-v1'
 FAILED_UNIT = 'ido-account-erasure-switch-5b70d963327c.service'
 FAILED_ENTRY_SHA = 'f8dc6444cd432b370c75395c910b06d62ae945528293101e1b4faeb89321b1f8'
 FAILED_SCHEMA_SHA = '073cd4608a1b9d001dcfb75231ff67122b605a1f6fe9d5b6168df95e12f54837'
+# v2 (80a35e287) stopped at the backup comparison before any production DDL (observed 2026-11-02:
+# erasure schema/roles absent, restore exact on all 215 tables; the AI agent's asset cleanup kept writing).
+SECOND_FOLDER = 'account-erasure-switch-20261102-v2'
+SECOND_UNIT = 'ido-account-erasure-switch-80a35e2870ee.service'
+SECOND_ENTRY_BYTES = 165827
+SECOND_ENTRY_SHA = 'f7b3380372bd4cf82b71e6c04dcdb779d157035fcf5a7a3919270e4fce4dc81b'
+OUTCOMES = ('complete.json','recovery-required.json','stop-claim.json','erasure-installed-closed.json',
+    'mobile-auth-install-claim.json','mobile-auth-verified.json')
 PREVIOUS = 'creation-review20-switch-20261030-v1'
 DATABASE = None
 RETENTION = None
@@ -50,38 +58,50 @@ def code(error):
     return value if re.fullmatch('[A-Z0-9_]{1,100}', value) else type(error).__name__
 
 
-def verify_failed_attempt(C, D):
-    """Continue only the known rolled-back install; preserve its sealed journal.
-
-    This is not an automatic replay. The separate v2 journal is single use;
-    current image/database/absent-schema checks still run before every install.
-    """
-    folder=C.PRIVATE/FAILED_FOLDER
+def verify_attempt(C, D, folder_name, unit_name, entry_bytes, entry_sha, failure, claim, prefix):
+    """One rolled-back attempt: stopped unit, sealed entry, exact failure, old runtime recovered, no forward outcome."""
+    folder=C.PRIVATE/folder_name
     C.directory(folder)
-    entry=C.read(C.PRIVATE/'ido-account-erasure-switch-5b70d963327c/run.py',mode=0o400)
-    require(len(entry)==162069 and D.sha(entry)==FAILED_ENTRY_SHA,'ERASURE_RETRY_PRIOR_ENTRY_CHANGED')
-    unit=dict(line.split('=',1) for line in C.command(['/usr/bin/systemctl','show',FAILED_UNIT,'--no-pager',
+    entry=C.read(C.PRIVATE/unit_name[:-len('.service')]/'run.py',mode=0o400)
+    require(len(entry)==entry_bytes and D.sha(entry)==entry_sha,prefix+'_ENTRY_CHANGED')
+    unit=dict(line.split('=',1) for line in C.command(['/usr/bin/systemctl','show',unit_name,'--no-pager',
         '--property=ActiveState,SubState,MainPID,ControlPID,ExecMainStatus'],timeout=15).decode().splitlines())
     require(unit==dict(ActiveState='failed',SubState='failed',MainPID='0',ControlPID='0',ExecMainStatus='2'),
-        'ERASURE_RETRY_PRIOR_TASK_NOT_STOPPED')
+        prefix+'_TASK_NOT_STOPPED')
     def read(name):return json.loads(C.read(folder/(name+'.json'),mode=0o400))
-    require(read('failure')==dict(phase='backup-and-restore-rehearsal',code='AI_DEPLOY_COMMAND_FAILED',automaticRetry=False),
-        'ERASURE_RETRY_PRIOR_FAILURE_CHANGED')
-    claim=read('erasure-install-claim')
-    require(claim==dict(scriptSha256=FAILED_SCHEMA_SHA,sourceCommit=D.IMAGE_SOURCE,restoreRehearsed=True,
-        automaticRetry=False,atomic=True,publicErasureAdmissionEnabled=False),'ERASURE_RETRY_PRIOR_CLAIM_CHANGED')
+    require(read('failure')==failure,prefix+'_FAILURE_CHANGED')
+    claimed=folder/'erasure-install-claim.json'
+    if claim is None:
+        # No install claim: this attempt never reached the production DDL.
+        require(not claimed.exists() and not claimed.is_symlink(),prefix+'_CLAIM_CHANGED')
+    else:
+        require(read('erasure-install-claim')==claim,prefix+'_CLAIM_CHANGED')
     scope=read('intent')['scope']
-    require(scope['operation']==FAILED_FOLDER and scope['beforeManifest']==D.PARENT
-        and scope['beforeImage']==D.OLD_IMAGE and scope['afterImage']==D.IMAGE,'ERASURE_RETRY_PRIOR_SCOPE_CHANGED')
+    require(scope['operation']==folder_name and scope['beforeManifest']==D.PARENT
+        and scope['beforeImage']==D.OLD_IMAGE and scope['afterImage']==D.IMAGE,prefix+'_SCOPE_CHANGED')
     recovered=read('recovered-old')
     expected=dict(runtime='before',manifestSha256=D.PARENT,servicesHealthy=True,admissionOpen=True,
         accountErasureApiLive=False,publicErasureAdmissionEnabled=False,erasureWorkerStarted=False,
         automaticDatabaseRestore=False,retentionOwner='creation-review20',schemaChanges=None)
     require(all(k in recovered and type(recovered[k]) is type(v) and recovered[k]==v for k,v in expected.items()),
-        'ERASURE_RETRY_PRIOR_RECOVERY_UNCONFIRMED')
-    require(all(not (folder/n).exists() and not (folder/n).is_symlink() for n in
-        ('complete.json','recovery-required.json','stop-claim.json','erasure-installed-closed.json',
-         'mobile-auth-install-claim.json','mobile-auth-verified.json')),'ERASURE_RETRY_PRIOR_OUTCOME_CHANGED')
+        prefix+'_RECOVERY_UNCONFIRMED')
+    require(all(not (folder/n).exists() and not (folder/n).is_symlink() for n in OUTCOMES),prefix+'_OUTCOME_CHANGED')
+    return True
+
+
+def verify_failed_attempt(C, D):
+    """Continue only after both known rolled-back attempts; preserve their sealed journals.
+
+    This is not an automatic replay. The v3 journal is single use;
+    current image/database/absent-schema checks still run before every install.
+    """
+    verify_attempt(C, D, FAILED_FOLDER, FAILED_UNIT, 162069, FAILED_ENTRY_SHA,
+        dict(phase='backup-and-restore-rehearsal',code='AI_DEPLOY_COMMAND_FAILED',automaticRetry=False),
+        dict(scriptSha256=FAILED_SCHEMA_SHA,sourceCommit=D.IMAGE_SOURCE,restoreRehearsed=True,
+            automaticRetry=False,atomic=True,publicErasureAdmissionEnabled=False),'ERASURE_RETRY_PRIOR')
+    verify_attempt(C, D, SECOND_FOLDER, SECOND_UNIT, SECOND_ENTRY_BYTES, SECOND_ENTRY_SHA,
+        dict(phase='backup-and-restore-rehearsal',code='MAINLINE_RESTORE_FINGERPRINT_MISMATCH',automaticRetry=False),
+        None,'ERASURE_RETRY_SECOND')
     return True
 
 
@@ -107,7 +127,7 @@ def host_class(base, D, expected, web, sources, C, image_check, tls_program):
     for key, value in dict(BEFORE=D.BEFORE, AFTER=D.AFTER, OLD_TEMPLATE=D.OLD_TEMPLATE,
             NEW_TEMPLATE=template, OLD_MANIFEST=D.PARENT, NEW_MANIFEST=manifest).items():
         setattr(base, key, value)
-    plan = dict(operation=FOLDER, previousOperation=PREVIOUS, previousFailedOperation=FAILED_FOLDER, beforeManifest=D.PARENT, afterManifest=manifest,
+    plan = dict(operation=FOLDER, previousOperation=PREVIOUS, previousFailedOperation=FAILED_FOLDER, secondFailedOperation=SECOND_FOLDER, beforeManifest=D.PARENT, afterManifest=manifest,
         beforeImage=D.OLD_IMAGE, afterImage=D.IMAGE, imageChanged=True, beforeAgentImage=D.OLD_AGENT_IMAGE,
         afterAgentImage=D.AGENT_IMAGE, imageSourceCommit=D.IMAGE_SOURCE, webChanged=False, webSourceCommit=D.SOURCE, edgeRoutesChanged=False, edgeClientAddress=True,
         beforeWeb=D.OLD_WEB, afterWeb=D.sha(expected['management-web/management-web-manifest.json']),

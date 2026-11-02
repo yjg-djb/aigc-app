@@ -22,7 +22,7 @@ OWN = ['derive-runtime.py', 'switch.py', 'database.py', 'retention.py', 'viewing
     'mobile-auth-catalog.sql', 'mobile-auth-catalog.json', 'database-install.py', 'schema-install.mjs', 'backup-rehearsal.py']
 HERE = 'ops/account-erasure-switch-20261102/'
 UNIT = 'ido-account-erasure-switch-'
-FILENAME = 'account-erasure-switch-20261102-v2.py.gz'
+FILENAME = 'account-erasure-switch-20261102-v3.py.gz'
 RECEIPT_FOLDER = 'ido-account-erasure-images-07ff59bc4c77'
 
 
@@ -115,10 +115,10 @@ def export(commit, old, web, destination):
     packed = gzip.compress(raw, mtime=0)
     common = dict(filename=FILENAME, size=len(packed), size_plus=len(packed)+1, packed_sha=sha(packed), raw_sha=sha(raw), raw_size=len(raw), raw_limit=len(raw)+1)
     stages = {
-        '11-预检修复版注销部署.txt': ('preflight-account-erasure', UNIT+'preflight-'+commit[:12], 'account-erasure-preflight-launched',
-            '只检查已构建镜像、当前服务和数据库是否符合安装条件。不会安装数据库或切换服务。'),
-        '13-安装修复版并切换后台.txt': ('switch-account-erasure-service', UNIT+commit[:12], 'account-erasure-switch-launched',
-            '短暂关闭业务入口；加密备份，并在隔离副本上恢复和试装；一次事务安装新表，再切换后台。失败时恢复旧后台一次，保留已提交的新表，不自动恢复数据库。注销入口保持关闭，不启动删除任务。'),
+        '02-预检v3注销部署.txt': ('preflight-account-erasure', UNIT+'preflight-'+commit[:12], 'account-erasure-preflight-launched',
+            '只检查已构建镜像、当前服务、数据库及 v1/v2 失败记录是否符合安装条件。不会安装数据库或切换服务。'),
+        '04-安装v3并切换后台.txt': ('switch-account-erasure-service', UNIT+commit[:12], 'account-erasure-switch-launched',
+            '短暂关闭业务入口；加密备份，在隔离副本上逐表核对恢复并试装；线上业务数据与试装一致才在一次事务内安装新表，再切换后台。失败时恢复旧后台一次，不自动恢复数据库。注销入口保持关闭，不启动删除任务。'),
     }
     assets = {FILENAME: packed}
     report = dict(controllerCommit=commit, libraryCommit=LIBRARY_COMMIT, archiveSha256=sha(packed), archiveBytes=len(packed), scriptSha256=sha(raw),
@@ -131,9 +131,9 @@ def export(commit, old, web, destination):
         assets[name] = command.encode()
         progress = (f'sudo -n systemctl show {unit}.service --no-pager --property=ActiveState,SubState,Result,ExecMainStatus\n'
                     f'sudo -n tail -n 20 /var/lib/ido-ai-deployment-34bcd68236c945dcaa6c181b1d505867/{unit}/progress.log\n')
-        assets['12-查看修复版预检结果.txt' if name.startswith('11') else '14-查看修复版切换结果.txt'] = progress.encode()
+        assets['03-查看v3预检结果.txt' if name.startswith('02') else '05-查看v3切换结果.txt'] = progress.encode()
         report['units'][action] = unit
-    assets['switch-v2-delivery.json'] = json.dumps(report, indent=2, ensure_ascii=False).encode()
+    assets['switch-v3-delivery.json'] = json.dumps(report, indent=2, ensure_ascii=False).encode()
     destination = Path(destination); destination.mkdir(parents=True, exist_ok=True)
     for n, b in assets.items():
         path = destination/n; require(not path.exists() or path.read_bytes() == b, 'MAINLINE_AI_EXPORT_EXISTS'); path.write_bytes(b)
