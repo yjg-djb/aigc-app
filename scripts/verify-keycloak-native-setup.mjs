@@ -144,6 +144,31 @@ try {
     attempt = pkce();
     assert.equal((await post(app("challenge"), { ...attempt.form, login_hint: "+8613800138000", password: "oldpass2026" })).status, 200);
     cases.push("app-sms-registration-reset-and-password-sign-in-on-the-reconciled-realm");
+    // A 2026-09 phone-as-username account (no verified phone attribute, as on the live realm): the SMS proof binds it to
+    // its verified owner, the same account signs in (no second account), and its own password then works in the App.
+    const master = (await post(`${origin}/realms/master/protocol/openid-connect/token`, { grant_type: "password", client_id: "admin-cli", username: "setup-test-admin", password: adminPassword })).body.access_token;
+    const legacyPhone = "+8613800138099", adminHeaders = { Authorization: `Bearer ${master}`, "content-type": "application/json" };
+    const createdLegacy = await fetch(`${origin}/admin/realms/${realmName}/users`, { method: "POST", headers: adminHeaders,
+      body: JSON.stringify({ username: legacyPhone, enabled: true, credentials: [{ type: "password", value: "legacy2026", temporary: false }] }) });
+    assert.equal(createdLegacy.status, 201);
+    const legacyUser = async () => (await (await fetch(`${origin}/admin/realms/${realmName}/users?${new URLSearchParams({ username: legacyPhone, exact: "true" })}`, { headers: adminHeaders })).json());
+    const [before] = await legacyUser();
+    attempt = pkce();
+    assert.notEqual((await post(app("challenge"), { ...attempt.form, login_hint: legacyPhone, password: "legacy2026" })).status, 200);  // Unbound: refused before.
+    attempt = pkce();
+    const legacy = await post(app("challenge"), { ...attempt.form, login_hint: legacyPhone, consent: "2026-10", ...(await code(legacyPhone, "login", binding)) });
+    assert.equal(legacy.status, 200, `${legacy.status}/${legacy.body.error}`);
+    const legacyTokens = await exchange(legacy.body.authorization_code, attempt.verifier);
+    assert.equal(legacyTokens.status, 200);
+    assert.equal(JSON.parse(Buffer.from(legacyTokens.body.access_token.split(".")[1], "base64url")).sub, before.id);
+    const after = await legacyUser();
+    assert.equal(after.length, 1);
+    assert.deepEqual([after[0].attributes?.phone_number, after[0].attributes?.phone_number_verified], [[legacyPhone], ["true"]]);
+    attempt = pkce();
+    const legacyPassword = await post(app("challenge"), { ...attempt.form, login_hint: legacyPhone, password: "legacy2026" });
+    assert.equal(legacyPassword.status, 200, `${legacyPassword.status}/${legacyPassword.body.error}`);
+    assert.equal((await exchange(legacyPassword.body.authorization_code, attempt.verifier)).status, 200);
+    cases.push("legacy-phone-username-account-bound-by-sms-then-password-sign-in");
   } finally { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
   stopKeycloak(kc);
 

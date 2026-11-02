@@ -32,12 +32,30 @@ export function createKeycloakNativeAccounts(options: { baseUrl: string; realm: 
   const attribute = (user: User | undefined, name: string, value: string) => Array.isArray(user?.attributes?.[name]) && JSON.stringify(user?.attributes?.[name]) === JSON.stringify([value]);
   const bound = (user: User | undefined, phone: string) => !!user?.id && user.username === phone && user.enabled === true
     && attribute(user, "phone_number", phone) && attribute(user, "phone_number_verified", "true");
+  /** Accounts from the 2026-09 phone-as-username form predate SMS and never had their phone verified. Called only after
+   * the gateway verified this phone by SMS: an enabled account named exactly after it, with no other phone and no other
+   * account holding the phone, is bound to its verified owner instead of being refused forever. Idempotent. */
+  async function bindLegacy(user: User | undefined, phone: string, headers: Record<string, string>, signal: AbortSignal) {
+    if (!user?.id || user.username !== phone || user.enabled !== true || bound(user, phone)) return;
+    const own = user.attributes?.phone_number;
+    if (own !== undefined && !attribute(user, "phone_number", phone)) return;
+    const holders = await registrationJson(await transport(`${users}?${new URLSearchParams({ q: `phone_number:${phone}`, exact: "true", max: "3" })}`,
+      { headers, signal, redirect: "error", credentials: "omit" }));
+    if (!Array.isArray(holders) || holders.some(holder => (holder as User).id !== user.id)) return;
+    const updated = await transport(`${users}/${encodeURIComponent(user.id)}`, { method: "PUT", headers, signal, redirect: "error", credentials: "omit",
+      body: JSON.stringify({ ...user, attributes: { ...(user.attributes ?? {}), phone_number: [phone], phone_number_verified: ["true"],
+        ido_phone_verified_at: [new Date().toISOString()] } }) });
+    await updated.body?.cancel();
+    if (updated.status !== 204) throw Error("NATIVE_ACCOUNTS_BIND_UNCONFIRMED");
+  }
 
   return {
     async registerVerifiedPhone({ phone, policyVersion }) {
       if (!/^\+861[3-9]\d{9}$/u.test(phone) || !/^[A-Za-z0-9._-]{1,64}$/u.test(policyVersion)) throw Error("NATIVE_ACCOUNTS_INPUT_INVALID");
       const { headers, signal, lookup } = await session();
-      if (!await lookup(phone)) {
+      const existing = await lookup(phone);
+      if (existing) await bindLegacy(existing, phone, headers, signal);
+      else {
         const created = await transport(users, { method: "POST", headers, signal, redirect: "error", credentials: "omit", body: JSON.stringify({
           username: phone, enabled: true, requiredActions: [],
           attributes: { phone_number: [phone], phone_number_verified: ["true"], ido_registration_id: [randomUUID()],
@@ -52,9 +70,10 @@ export function createKeycloakNativeAccounts(options: { baseUrl: string; realm: 
     async resetPassword({ phone, password }) {
       if (!/^\+861[3-9]\d{9}$/u.test(phone) || password.length < 1 || password.length > 128) throw Error("NATIVE_ACCOUNTS_INPUT_INVALID");
       const { headers, signal, lookup } = await session();
-      const user = await lookup(phone);
+      let user = await lookup(phone);
       if (!user) return "unregistered";
-      if (!bound(user, phone)) throw Error("NATIVE_ACCOUNTS_CONFLICT");
+      if (!bound(user, phone)) { await bindLegacy(user, phone, headers, signal); user = await lookup(phone); }
+      if (!user || !bound(user, phone)) throw Error("NATIVE_ACCOUNTS_CONFLICT");
       const reset = await transport(`${users}/${encodeURIComponent(user.id!)}/reset-password`, { method: "PUT", headers, signal, redirect: "error", credentials: "omit",
         body: JSON.stringify({ type: "password", value: password, temporary: false }) });
       await reset.body?.cancel();
