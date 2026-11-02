@@ -46,6 +46,8 @@ export interface MaterialObjectStore {
   sign(material: Material): Promise<MaterialUpload>;
   read(material: Material, signal: AbortSignal): Promise<Uint8Array>;
   write(material: Material, bytes: Uint8Array, signal: AbortSignal): Promise<void>;
+  /** Deletes the object and confirms it is absent (account deletion only). */
+  remove(material: Material, signal: AbortSignal): Promise<void>;
 }
 
 export interface MaterialRepository {
@@ -56,6 +58,10 @@ export interface MaterialRepository {
   listIp(owner: string): Promise<readonly {id: string; title: string; category: string}[]>;
   isPublic(id: string, publicUrl: string): Promise<Material>;
   prune(): Promise<void>;
+  /** Revoked materials of deleted accounts whose files still have to be removed. */
+  deletedOwnerMaterials(limit: number): Promise<readonly Material[]>;
+  /** After the file is confirmed absent: remove the record and its previews. */
+  forget(material: Material): Promise<void>;
   issuePreview(owner: string, id: string, hash: string): Promise<void>;
   readPreview(hash: string): Promise<Material>;
   works(owner: string): Promise<readonly {id: string; title: string}[]>;

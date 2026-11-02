@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import { synchronizeIdentityRole } from "./identity-role-sync.ts";
+import { accountDeletionBlockers } from "./account-deletion-execution.ts";
 import {
   accountError,
   assertAccountDeletionCancellable,
@@ -353,19 +354,16 @@ export function createPostgresAccountRepository(database: Database): AccountRepo
         const replay = await existingAction<AccountDeletionRequest>(transaction,accountId,"deletion.request",idempotencyKey,fingerprint);
         if (replay) return replay;
         const accountStatus = await lockAccountStatus(transaction,accountId);
-        const forbidden = await transaction.query<{ readonly reason: string }>(`
-          select 'privileged' as reason where exists(
-            select 1 from account_roles where user_id=$1 and role='admin' and active
-          ) union all
-          select 'store_owner' as reason where exists(
-            select 1 from stores where owner_id=$1 and status in ('active','approved')
-          ) limit 1
-        `,[accountId]);
-        if (forbidden.rows[0]?.reason === "privileged") {
+        // One rule set with the executor, which checks it again when the cooling-off period ends.
+        const blockers = await accountDeletionBlockers(transaction,accountId);
+        if (blockers.includes("non_consumer_account") || blockers.includes("privileged_role")) {
           throw accountError("请先撤销平台权限，再注销账号",409,"ACCOUNT_DELETION_PRIVILEGED_ACCOUNT");
         }
-        if (forbidden.rows[0]?.reason === "store_owner") {
+        if (blockers.includes("store_owner")) {
           throw accountError("请先完成店铺移交或关闭店铺，再注销账号",409,"ACCOUNT_DELETION_STORE_OWNER");
+        }
+        if (blockers.length) {
+          throw accountError("请先完成或取消进行中的订单、售后和退款，再申请注销",409,"ACCOUNT_DELETION_OPEN_TRANSACTIONS");
         }
         const activeRequest = await transaction.query(
           "select id from account_deletion_requests where user_id=$1 and status in ('scheduled','executing') limit 1",[accountId],

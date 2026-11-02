@@ -39,6 +39,7 @@ describe.skipIf(!connection).sequential("material upload and publication Postgre
     async sign(m){return {url:"https://synthetic.oss-cn-shenzhen.aliyuncs.com/"+m.objectKey,method:"PUT",headers:{},expiresAt:new Date(Date.now()+300000).toISOString()};},
     async read(m){const b=objects.get(m.id);if(!b)throw Error("synthetic object missing");return b;},
     async write(m,b){objects.set(m.id,b);},
+    async remove(m){objects.delete(m.id);},
   };
   async function uploaded(){
     const value=await service.reserve(owner,input,randomUUID());objects.set(value.id,bytes);
@@ -165,4 +166,19 @@ describe.skipIf(!connection).sequential("material upload and publication Postgre
     }finally{await h.close();}
   });
 
+  it("removes a deleted account's revoked material files, then the records; others are untouched",async()=>{
+    const gone=randomUUID();
+    await content.ensurePrincipal({accountId:gone,subject:gone,issuer:"synthetic",email:null,displayName:"注销测试",avatarUrl:null,role:"consumer",assuranceLevel:"aal1",authenticationMethods:[]});
+    const reserved=await service.reserve(gone,input,randomUUID());objects.set(reserved.id,bytes);await service.complete(gone,reserved.id,signal);
+    const kept=await uploaded();
+    // What the account deletion executor leaves behind.
+    await db.query("update creative_materials set state='revoked' where owner_id=$1",[gone]);
+    await db.query("update profiles set account_status='deleted' where id=$1",[gone]);
+    await service.prune();
+    expect(objects.has(reserved.id)).toBe(false);
+    expect((await db.query("select count(*)::int n from creative_materials where owner_id=$1",[gone])).rows[0]?.n).toBe(0);
+    expect(objects.has(kept.id)).toBe(true);
+    expect((await db.query("select state from creative_materials where id=$1",[kept.id])).rows[0]?.state).toBe("ready");
+    await service.prune();  // Nothing left to do; idempotent.
+  });
 });

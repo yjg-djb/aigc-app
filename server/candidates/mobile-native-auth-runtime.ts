@@ -4,7 +4,9 @@ import { readAlipayLocalText } from "./alipay-local-material.mjs";
 import { createMobileNativeGateway } from "../auth/mobileNativeGateway.ts";
 import { createMobileSmsChallengeService } from "../auth/mobileSmsChallenge.ts";
 import { createAliyunRegistrationSms } from "../integrations/aliyun-registration-sms.ts";
-import { createKeycloakNativeAccounts } from "../integrations/keycloak-native-accounts.ts";
+import { createKeycloakAccountRemoval, createKeycloakNativeAccounts } from "../integrations/keycloak-native-accounts.ts";
+import { claimDueAccountDeletion, deferAccountDeletion, eraseAccountData } from "../storage/postgres/account-deletion-execution.ts";
+import { createAccountDeletionWorker, type AccountDeletionEvent } from "../orchestration/account-deletion-worker.ts";
 import { createPostgresMobileSmsChallengeStore } from "../storage/postgres/mobile-sms-challenge-store.ts";
 import { createPostgresNativeLoginQuota } from "../storage/postgres/mobile-native-quota.ts";
 import { pruneMobileAuthRecords } from "../storage/postgres/mobile-auth-retention.ts";
@@ -64,6 +66,8 @@ export async function createMobileNativeAuthRuntime(options: {
   database: Database; issuer: string; trustedProxyHops: number;
   send: (response: ServerResponse, status: number, payload: unknown) => void;
   reportRetention: (event: MobileAuthRetentionEvent) => void;
+  /** Account deletion after the cooling-off period uses this realm's account service client. */
+  reportDeletion: (event: AccountDeletionEvent) => void;
   /** Tests only: SMS delivery and identity transport replacements. */
   delivery?: Parameters<typeof createMobileSmsChallengeService>[0]["delivery"]; fetch?: typeof globalThis.fetch;
 }) {
@@ -94,11 +98,16 @@ export async function createMobileNativeAuthRuntime(options: {
     } } : {}),
   });
   const retention = createMobileAuthRetentionWorker({ prune: () => pruneMobileAuthRecords(options.database), report: options.reportRetention });
+  const removal = createKeycloakAccountRemoval({ baseUrl: `${issuer.origin}${issuer.pathname.slice(0, at)}`, realm, clientId: configuration.accountsClientId,
+    clientSecret: configuration.accountsSecret, ...(options.fetch ? { transport: options.fetch } : {}) });
+  const deletion = createAccountDeletionWorker({ claim: () => claimDueAccountDeletion(options.database),
+    erase: (requestId, userId) => eraseAccountData(options.database, requestId, userId), defer: requestId => deferAccountDeletion(options.database, requestId),
+    removeIdentity: subject => removal.removeUser(subject), issuer: options.issuer, report: options.reportDeletion });
   const availability = Object.freeze({ password: true, sms: Boolean(sms), policy: configuration.policy });
   return Object.freeze({
-    startRetention: retention.start,
-    stop: retention.stop,
-    snapshot: () => ({ configured: true, sms: Boolean(sms), policyVersion: configuration.policy.version, retention: retention.snapshot() }),
+    startRetention() { retention.start(); deletion.start(); },
+    async stop() { await Promise.all([retention.stop(), deletion.stop()]); },
+    snapshot: () => ({ configured: true, sms: Boolean(sms), policyVersion: configuration.policy.version, retention: retention.snapshot(), deletion: deletion.snapshot() }),
     async dispatch({ req, res, url }: { req: IncomingMessage; res: ServerResponse; url: URL }) {
       if (url.pathname !== MOBILE_AUTH_BASE && !url.pathname.startsWith(`${MOBILE_AUTH_BASE}/`)) return false;
       if (req.method === "GET" && url.pathname === `${MOBILE_AUTH_BASE}/availability` && !url.search) { options.send(res, 200, availability); return true; }

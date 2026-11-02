@@ -14,7 +14,14 @@ export function createCreativeMaterialService(options: { repository: MaterialRep
       previewUrl:`${options.publicBase}/api/ai/materials/preview?token=${token}`, previewExpiresAt:new Date(Date.now()+300000).toISOString(), publicUrl:m.publicUrl };
   }
   return {
-    prune:repo.prune,
+    async prune() {
+      await repo.prune();
+      // Account deletion revokes a deleted owner's materials; remove their files here, then the records.
+      for (const material of await repo.deletedOwnerMaterials(20)) {
+        await store.remove(material, AbortSignal.timeout(30_000));
+        await repo.forget(material);
+      }
+    },
     async reserve(owner: string,value: unknown,key: string) {
       const material = await repo.reserve(owner,captureMaterial(value),requireContentUuid(key,"请求"));
       return { id:material.id, state:material.state, ...(material.state==="ready" ? { material:await dto(material) } : { upload:await store.sign(material) }) };

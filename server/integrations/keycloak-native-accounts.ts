@@ -65,3 +65,29 @@ export function createKeycloakNativeAccounts(options: { baseUrl: string; realm: 
     },
   };
 }
+
+/** Removes a consumer login for account deletion, through the same private service client (manage-users in the
+ * consumer realm only). Idempotent: 204 removed, 404 already absent. All sessions end with the user. */
+export function createKeycloakAccountRemoval(options: { baseUrl: string; realm: string; clientId: string; clientSecret: string; transport?: typeof fetch }) {
+  const base = new URL(options.baseUrl);
+  if (base.protocol !== "https:" || base.username || base.password || base.search || base.hash) throw Error("NATIVE_ACCOUNTS_URL_INVALID");
+  if (!/^[A-Za-z0-9_-]+$/u.test(options.realm) || ["master", "ido-store", "ido-platform"].includes(options.realm)
+    || !options.clientId || options.clientSecret.length < 16) throw Error("NATIVE_ACCOUNTS_CONFIGURATION_INVALID");
+  const transport = options.transport ?? fetch, root = base.href.replace(/\/+$/u, "");
+  return Object.freeze({
+    async removeUser(subject: string): Promise<"removed" | "absent"> {
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u.test(subject)) throw Error("NATIVE_ACCOUNTS_INPUT_INVALID");
+      const signal = AbortSignal.timeout(20_000);
+      const token = await registrationJson(await transport(`${root}/realms/${options.realm}/protocol/openid-connect/token`, { method: "POST", redirect: "error", credentials: "omit", signal,
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ grant_type: "client_credentials", client_id: options.clientId, client_secret: options.clientSecret }) })) as { access_token?: unknown };
+      if (typeof token.access_token !== "string" || !token.access_token || token.access_token.length > 16_384) throw Error("NATIVE_ACCOUNTS_TOKEN_INVALID");
+      const removed = await transport(`${root}/admin/realms/${options.realm}/users/${encodeURIComponent(subject)}`, { method: "DELETE", signal, redirect: "error", credentials: "omit",
+        headers: { authorization: `Bearer ${token.access_token}` } });
+      await removed.body?.cancel();
+      if (removed.status === 204) return "removed";
+      if (removed.status === 404) return "absent";
+      throw Error("NATIVE_ACCOUNTS_REMOVE_UNCONFIRMED");
+    },
+  });
+}

@@ -46,7 +46,7 @@ describe.skipIf(!connection).sequential("in-app sign-in runtime on PostgreSQL", 
     await database.query(readFileSync("ops/mobile-candidate/mobile-phone-auth.sql", "utf8"));
     await database.query(readFileSync("ops/mobile-candidate/mobile-native-login-quota.sql", "utf8"));
     const loaded = loadMobileNativeAuthConfiguration({ MOBILE_NATIVE_AUTH_CONFIG_PATH: file(configuration(true)) })!;
-    runtime = await createMobileNativeAuthRuntime({ configuration: loaded, database, issuer: ISSUER, trustedProxyHops: 1, send, reportRetention: () => {},
+    runtime = await createMobileNativeAuthRuntime({ configuration: loaded, database, issuer: ISSUER, trustedProxyHops: 1, send, reportRetention: () => {}, reportDeletion: () => {},
       delivery: { sendVerificationCode: async input => { sent.push(input); } }, fetch: fetchFake as typeof fetch });
     server = createServer((req, res) => {
       void runtime.dispatch({ req, res, url: new URL(req.url!, "http://local") }).then(handled => { if (!handled) send(res, 404, { message: "接口不存在" }); });
@@ -86,10 +86,10 @@ describe.skipIf(!connection).sequential("in-app sign-in runtime on PostgreSQL", 
   it("refuses to start without the real client address, its tables, or a config outside the checkout", async () => {
     const loaded = loadMobileNativeAuthConfiguration({ MOBILE_NATIVE_AUTH_CONFIG_PATH: file(configuration(false)) })!;
     expect(loaded.sms).toBeNull();
-    await expect(createMobileNativeAuthRuntime({ configuration: loaded, database, issuer: ISSUER, trustedProxyHops: 0, send, reportRetention: () => {} }))
+    await expect(createMobileNativeAuthRuntime({ configuration: loaded, database, issuer: ISSUER, trustedProxyHops: 0, send, reportRetention: () => {}, reportDeletion: () => {} }))
       .rejects.toMatchObject({ code: "MOBILE_NATIVE_AUTH_CLIENT_ADDRESS_REQUIRED" });
     const missing = { query: async (sql: string) => { if (sql.includes("mobile_auth.")) throw Error("relation does not exist"); return { rows: [] }; } };
-    await expect(createMobileNativeAuthRuntime({ configuration: loaded, database: missing as never, issuer: ISSUER, trustedProxyHops: 1, send, reportRetention: () => {} })).rejects.toThrow();
+    await expect(createMobileNativeAuthRuntime({ configuration: loaded, database: missing as never, issuer: ISSUER, trustedProxyHops: 1, send, reportRetention: () => {}, reportDeletion: () => {} })).rejects.toThrow();
     const inside = join(process.cwd(), ".claude-tmp", `native-auth-${randomBytes(4).toString("hex")}.json`);
     writeFileSync(inside, JSON.stringify(configuration(false)));
     try { expect(() => loadMobileNativeAuthConfiguration({ MOBILE_NATIVE_AUTH_CONFIG_PATH: inside })).toThrow(); } finally { rmSync(inside); }

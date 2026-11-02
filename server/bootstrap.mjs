@@ -533,6 +533,11 @@ const mobileNativeAuthReady = mobileNativeAuthConfiguration ? createMobileNative
     else if (event.counts.batchLimitReached) apiLogger.warn("mobile_auth_retention_backlog", event.counts);
     else apiLogger.info("mobile_auth_retention_completed", event.counts);
   },
+  reportDeletion: event => {
+    if (event.code === "ACCOUNT_DELETION_FAILED") apiLogger.warn("account_deletion_failed", { requestId: event.requestId, reason: event.reason });
+    else if (event.code === "ACCOUNT_DELETION_BLOCKED") apiLogger.info("account_deletion_blocked", { requestId: event.requestId, blockers: event.blockers });
+    else apiLogger.info("account_deletion_completed", { requestId: event.requestId, identity: event.identity, counts: event.counts });
+  },
 }) : null;
 mobileNativeAuthReady?.catch(() => {});  // Awaited (and so reported) by startServer, which then refuses to start.
 let mobileNativeAuth = null;

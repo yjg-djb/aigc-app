@@ -34,7 +34,18 @@ export function createMaterialOssStore(config: OssPrivateResultStorageConfig, pr
         "x-oss-object-acl": "private", "x-oss-server-side-encryption": "AES256", "x-oss-forbid-overwrite": "true",
       } }) };
   }
-  return { sign, read, async write(m, bytes, signal) {
+  async function remove(m: Material, signal: AbortSignal) {
+    // Only revoked materials (account deletion); OSS answers 204 whether or not the object existed.
+    if (m.objectKey !== materialKey(m.ownerId, m.id, m.contentType) || m.state !== "revoked") throw materialError("STORAGE_INVALID", 500);
+    await privacy(signal);
+    const removed = await fetcher(`${origin}/${m.objectKey}`, { method: "DELETE", redirect: "error", signal,
+      headers: signOssRequest({ ...config, key: m.objectKey, method: "DELETE", headers: {}, now: new Date() }) });
+    await removed.body?.cancel(); if (removed.status !== 204) throw materialError("DELETE_UNCONFIRMED", 503);
+    const head = await fetcher(`${origin}/${m.objectKey}`, { method: "HEAD", redirect: "error", signal,
+      headers: signOssRequest({ ...config, key: m.objectKey, method: "HEAD", headers: {}, now: new Date() }) });
+    await head.body?.cancel(); if (head.status !== 404) throw materialError("DELETE_UNCONFIRMED", 503);
+  }
+  return { sign, read, remove, async write(m, bytes, signal) {
     verifyMaterialBytes(m, bytes); const upload = await sign(m);
     const result = await fetcher(upload.url, { method: "PUT", headers: upload.headers, body: Buffer.from(bytes), redirect: "error", signal });
     await result.body?.cancel(); if (result.status !== 200 && result.status !== 409) throw materialError("UPLOAD_FAILED", 503);

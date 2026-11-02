@@ -68,6 +68,20 @@ export function createMaterialRepository(db: Database, publicBase = ""): Materia
         or (m.content_type like 'image/%' and exists(select 1 from profiles owner where owner.id=m.owner_id and owner.avatar_url=$2 and owner.account_status='active')))`,[id,publicUrl])).rows[0];
       if (!row) throw materialError("NOT_AVAILABLE",404); return view(row);
     },
+    async deletedOwnerMaterials(limit: number) {
+      const rows = await db.query<Row>(`select m.* from creative_materials m join profiles p on p.id=m.owner_id
+        where p.account_status='deleted' and m.state='revoked' and not exists(select 1 from platform_ip_materials ip where ip.material_id=m.id)
+        order by m.id limit $1`, [Math.max(1, Math.min(100, Math.trunc(limit)))]);
+      return rows.rows.map(view);
+    },
+    async forget(material: Material) {
+      await db.run(async tx => {
+        await tx.query("delete from creative_material_previews where material_id=$1::uuid", [material.id]);
+        const removed = await tx.query(`delete from creative_materials m using profiles p where m.id=$1::uuid and m.object_key=$2 and m.state='revoked'
+          and p.id=m.owner_id and p.account_status='deleted'`, [material.id, material.objectKey]);
+        if (removed.rowCount !== 1) throw materialError("NOT_AVAILABLE", 409);
+      });
+    },
     async prune() {
       await db.query("delete from creative_material_previews where token_sha256 in (select token_sha256 from creative_material_previews where expires_at<clock_timestamp() order by expires_at limit 500)");
     },
