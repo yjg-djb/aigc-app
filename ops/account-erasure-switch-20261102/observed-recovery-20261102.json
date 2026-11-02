@@ -1,0 +1,23 @@
+{
+  "observedAt": "2026-11-02",
+  "source": "operator screenshots of 09 and 10, plus public HTTPS probes from the workstation",
+  "recoveryUnit": "ido-account-erasure-recovery-2f056ecd0b7b",
+  "steps": ["preconditions-verified", "backup-restored-into-clone", "business-data-equal-to-backup", "production-dropped", "production-restored", "starting-previous-runtime"],
+  "businessDataEqualToBackup": true,
+  "toleratedVolatileTables": [],
+  "erasureTablesRemoved": 48,
+  "restoredTables": 215,
+  "recoveryStoppedCode": "READINESS_NOT_200",
+  "recoveryStoppedCause": "probe used /api/health/ready on staging.fcztcx.com, which nginx serves from the separate staging frontend (404); the candidate API is under /mobile-candidate/app-api/",
+  "runtime": {"unit": "active", "templateSha256Prefix": "9c8ed6874118", "status": "ready", "containers": ["api", "agent", "identity", "identity-db", "app-db", "edge"]},
+  "admissionOpenedBy": "10-确认后台健康并打开业务入口.txt",
+  "publicProbes": {
+    "/mobile-candidate/app-api/api/health/ready": 200,
+    "/mobile-candidate/app-api/api/mobile-auth/availability": 200,
+    "/manage/store": 200
+  },
+  "apiReleaseSha": "a203f32d46aaf85ff95cb9488507e09f2d0ac47 (prefix as served)",
+  "erasureSchemaInstalled": false,
+  "accountsDeleted": 0,
+  "failedStateKept": "account-erasure-recovery-20261102-v1/failed-state.dump.aesgcm (encrypted, host key)"
+}
