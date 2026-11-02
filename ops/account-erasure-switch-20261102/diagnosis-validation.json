@@ -1,0 +1,13 @@
+{
+  "tests": 3,
+  "passed": 3,
+  "realPostgres": 16,
+  "scramAuthentication": true,
+  "wrongPasswordCode": "28P01",
+  "identityMismatchRejected": true,
+  "readOnlyTransactionVerified": true,
+  "schemaUnchanged": true,
+  "credentialsPrinted": false,
+  "productionExecuted": false,
+  "externalNetwork": false
+}
