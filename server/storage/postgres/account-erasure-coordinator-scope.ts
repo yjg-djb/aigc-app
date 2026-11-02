@@ -176,6 +176,7 @@ end $$;
 create function account_erasure.coordinator_private_closed(owner uuid,request uuid) returns void language plpgsql stable security definer set search_path=pg_catalog,public as $$begin
  if not account_erasure.coordinator_context(owner) then raise exception 'ACCOUNT_ERASURE_COORDINATOR_AUTHORITY_REQUIRED';end if;
  if not account_erasure.purchase_independent_plan_ready(owner,request) then raise exception 'ACCOUNT_ERASURE_INDEPENDENT_PLAN_REQUIRED';end if;
+ if not exists(select 1 from account_erasure.operational_batches where request_id=request and owner_id=owner and completed_at is not null) then raise exception 'ACCOUNT_ERASURE_OPERATIONAL_CAPTURE_REQUIRED';end if;
  if not exists(select 1 from account_erasure.photo_batches where request_id=request and owner_id=owner and completed_at is not null)
  or exists(select 1 from public.ai_personal_try_on_media where owner_id=owner) or exists(select 1 from public.ai_personal_try_on_media_grants where owner_id=owner)
  or exists(select 1 from account_erasure.photo_objects where request_id=request)

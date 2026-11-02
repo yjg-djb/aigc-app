@@ -39,7 +39,7 @@ begin
     and j.next_step='private_data' and j.state='leased' and j.lease_until>clock_timestamp()
     and d.status='executing' and d.scheduled_for<=clock_timestamp()
     and d.requested_at<=clock_timestamp()-interval '30 minutes'
-    and p.account_status='deletion_executing' and coalesce(to_jsonb(p)->>'account_domain','consumer')='consumer');
+    and p.account_status='deletion_executing' and p.account_domain='consumer');
 end $$;
 create function account_erasure.photo_source_valid(owner uuid,photo uuid,source_digest text,key text,identity text,object_kind text)
 returns boolean language sql stable as $$
@@ -123,8 +123,11 @@ end $$;
 grant usage on schema account_erasure,public to ido_account_erasure_worker;
 grant select,insert,update on account_erasure.photo_batches to ido_account_erasure_worker;
 grant select,insert,update,delete on account_erasure.photo_objects to ido_account_erasure_worker;
-grant select on public.profiles,public.account_deletion_requests,account_erasure.jobs to ido_account_erasure_worker;
-grant update(account_status) on public.profiles to ido_account_erasure_worker;
+revoke select on public.profiles from ido_account_erasure_worker;
+grant select(id,identity_issuer,identity_subject,account_status,account_domain) on public.profiles to ido_account_erasure_worker;
+grant select on public.account_deletion_requests,account_erasure.jobs to ido_account_erasure_worker;
+revoke update(account_status) on public.profiles from ido_account_erasure_worker;
+grant update(updated_at) on public.profiles to ido_account_erasure_worker;
 grant select,update,delete on public.ai_personal_try_on_media to ido_account_erasure_worker;
 grant select,delete on public.ai_personal_try_on_media_grants to ido_account_erasure_worker;
 grant select on public.ai_agent_safety_reviews to ido_account_erasure_worker;

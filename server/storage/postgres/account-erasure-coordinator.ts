@@ -34,11 +34,12 @@ declare candidate record;p public.profiles;d public.account_deletion_requests;j 
   insert into account_erasure.jobs(request_id,user_id,next_step,state) values(d.id,p.id,'private_data','ready') on conflict do nothing;
   select * into j from account_erasure.jobs where account_erasure.jobs.request_id=d.id for update;
   if not(j.state='ready' and j.next_at<=clock_timestamp() or j.state='leased' and j.lease_until<=clock_timestamp()) then continue;end if;
+  update public.profiles set account_status='deletion_executing',updated_at=clock_timestamp() where id=p.id;
+  update public.account_deletion_requests set status='executing',version=version+1,updated_at=clock_timestamp() where id=d.id and status='scheduled';
   if exists(select 1 from public.account_roles where public.account_roles.user_id=p.id and active and public.account_roles.role<>'consumer') or exists(select 1 from public.stores where owner_id=p.id) then
    update account_erasure.jobs set state='attention_required',token=null,lease_until=null,error_code='ACCOUNT_ERASURE_MANAGEMENT_TRANSFER_REQUIRED',updated_at=clock_timestamp() where account_erasure.jobs.request_id=d.id;continue;
   end if;
-  t:=gen_random_uuid();update public.profiles set account_status='deletion_executing',updated_at=clock_timestamp() where id=p.id;
-  update public.account_deletion_requests set status='executing',version=version+1,updated_at=clock_timestamp() where id=d.id and status='scheduled';
+  t:=gen_random_uuid();
   update account_erasure.jobs set state='leased',token=t,lease_until=clock_timestamp()+interval '2 minutes',error_code=null,updated_at=clock_timestamp() where account_erasure.jobs.request_id=d.id;
   request_id:=d.id;user_id:=p.id;token:=t;next_step:=j.next_step;identity_issuer:=p.identity_issuer;identity_subject:=p.identity_subject;return next;return;
  end loop;
@@ -116,7 +117,7 @@ export async function installAccountErasureCoordinator(db:Database){await db.run
  await verifyAccountFullSchemaShape(tx);
  const rows=(await tx.query<{safe:boolean}>("select not(rolcanlogin or rolsuper or rolinherit or rolbypassrls or rolcreatedb or rolcreaterole or rolreplication) and not exists(select 1 from pg_auth_members where member=r.oid) safe from pg_roles r where rolname=$1",[role])).rows;
  if(rows.length!==1||rows[0]?.safe!==true)throw fail('ROLE_UNSAFE');
- for(const table of ['photo_schema','artifact_schema','personal_schema','purchase_schema','history_schema','content_schema','database_schema','auxiliary_schema','security_schema'])if(!(await tx.query<{present:boolean}>('select to_regclass($1) is not null present',['account_erasure.'+table])).rows[0]?.present)throw fail('COMPONENT_REQUIRED');
+ for(const table of ['photo_schema','artifact_schema','personal_schema','purchase_schema','history_schema','content_schema','database_schema','auxiliary_schema','security_schema','operational_schema'])if(!(await tx.query<{present:boolean}>('select to_regclass($1) is not null present',['account_erasure.'+table])).rows[0]?.present)throw fail('COMPONENT_REQUIRED');
  await tx.query(sql);await tx.query('insert into account_erasure.coordinator_schema values(1,$1,$2)',[checksum,await authority(tx)]);await verify(tx);
  });}
 

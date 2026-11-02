@@ -1,3 +1,4 @@
+import {retiredSafetyCalls} from "./account-operational-retention.ts";
 import { randomUUID } from "node:crypto";
 import type { Database } from "../../core/database.ts";
 import { safetyError, type SafetyDecision, type SafetyReviewInput, type SafetyReviewJournal } from "../../context/agent-safety-review.ts";
@@ -26,7 +27,7 @@ export function createPostgresSafetyReviewJournal(database: Database, operations
           await reserveAiOperation(tx,"review",input.scopeHash,input.scopeHash,input.dataId,input.inputSha256);
         } else {
         const count = (await tx.query<{ total: number }>("select count(*)::int total from ai_agent_safety_reviews where scope_hash=$1", [input.scopeHash])).rows[0]!.total;
-        if (count >= maxCalls) throw safetyError("AI_SAFETY_BUDGET_EXHAUSTED");
+        if (count + await retiredSafetyCalls(tx,input.scopeHash) >= maxCalls) throw safetyError("AI_SAFETY_BUDGET_EXHAUSTED");
         }
         const token = randomUUID();
         await tx.query(`insert into ai_agent_safety_reviews(data_id,scope_hash,input_sha256,sha256,purpose,policy_version,dispatch_token,state)

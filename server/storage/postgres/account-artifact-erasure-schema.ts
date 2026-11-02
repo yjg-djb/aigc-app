@@ -23,7 +23,7 @@ create function account_erasure.artifact_context(owner uuid) returns boolean lan
   join public.profiles p on p.id=j.user_id where j.user_id=owner and j.request_id=nullif(current_setting('app.erasure_request',true),'')::uuid
   and j.token=nullif(current_setting('app.erasure_token',true),'')::uuid and j.state='leased' and j.next_step='private_data' and j.lease_until>clock_timestamp()
   and d.status='executing' and d.scheduled_for<=clock_timestamp() and d.requested_at<=clock_timestamp()-interval '30 minutes'
-  and p.account_status='deletion_executing' and coalesce(to_jsonb(p)->>'account_domain','consumer')='consumer');
+  and p.account_status='deletion_executing' and p.account_domain='consumer');
 end $$;
 create function account_erasure.material_context(owner uuid) returns boolean language sql stable as $$select account_erasure.artifact_context(owner)$$;
 create function account_erasure.artifact_sources(owner uuid) returns table(kind text,resource_id uuid,object_key text,storage_identity text,content_type text,source_sha256 text,valid boolean)
@@ -122,7 +122,9 @@ end $$;
 create trigger account_artifact_batch_guard before insert or update or delete on account_erasure.artifact_batches for each row execute function account_erasure.guard_artifact_batch();
 revoke all on function account_erasure.artifact_sources(uuid),account_erasure.artifact_preflight(uuid) from public;
 grant usage on schema account_erasure,material_storage,public to ido_account_erasure_worker;
-grant select on public.profiles,public.account_deletion_requests,account_erasure.jobs,public.ai_generation_jobs,public.ai_designer_turns,public.ai_designer_generations,
+revoke select on public.profiles from ido_account_erasure_worker;
+grant select(id,identity_issuer,identity_subject,account_status,account_domain) on public.profiles to ido_account_erasure_worker;
+grant select on public.account_deletion_requests,account_erasure.jobs,public.ai_generation_jobs,public.ai_designer_turns,public.ai_designer_generations,
  public.ai_designer_reference_grants,public.ai_private_results,public.ai_private_publications,public.ai_display_publications,public.creative_materials,public.creative_material_previews,public.platform_ip_materials,public.creation_assets,public.creation_projects,public.ai_agent_app_adjudications,material_storage.bindings to ido_account_erasure_worker;
 -- PostgreSQL requires an UPDATE privilege for SELECT FOR UPDATE; no lifecycle-column write is needed here.
 grant update(updated_at) on public.profiles to ido_account_erasure_worker;

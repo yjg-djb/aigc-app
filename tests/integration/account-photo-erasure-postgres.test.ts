@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {readFile} from "node:fs/promises";
 import { createPostgresDatabase } from "../../server/storage/postgres/database.ts";
 import { applyPostgresMigrations } from "../../server/storage/postgres/migrations.ts";
-import { tryOnAppRuntimeMigrations } from "../../server/candidates/agent-app-migrations.ts";
+import { managementAppRuntimeMigrations } from "../../server/candidates/agent-app-migrations.ts";
 import { createPostgresAccountRepository } from "../../server/storage/postgres/account-repository.ts";
 import { accountErasureSql, createPostgresAccountErasureRepository } from "../../server/storage/postgres/account-erasure-repository.ts";
 import { installAccountPhotoErasureSchema } from "../../server/storage/postgres/account-photo-erasure-schema.ts";
@@ -24,7 +25,10 @@ suite.sequential("actual personal-photo erasure, with real PostgreSQL guards and
   const stores: ReturnType<typeof syntheticPrivateS3>[] = [];
   beforeAll(async () => {
     database = createPostgresDatabase({ connectionString: url!, maxConnections: 5 });
-    await applyPostgresMigrations(database, tryOnAppRuntimeMigrations);
+    // Current consumer-domain migrations include the real engine execution references.
+    // Install their actual source DDL; do not hand-model missing columns/tables in a test.
+    for(const file of ['0002_creative_profiles.sql','0003_durable_creative_tasks.sql'])await database.query((await readFile('ido-ai-engine/backend/migrations/'+file,'utf8')).replaceAll('\r\n','\n'));
+    await applyPostgresMigrations(database, managementAppRuntimeMigrations);
     await database.query(accountErasureSql);
     await database.query(`do $$begin
       if not exists(select 1 from pg_roles where rolname='ido_account_erasure_worker') then create role ido_account_erasure_worker nologin; end if;

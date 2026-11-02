@@ -1,4 +1,6 @@
+import {installAccountOperationalRetention} from "../../server/storage/postgres/account-operational-retention.ts";
 import {readFile} from "node:fs/promises";
+import {randomUUID} from "node:crypto";
 import type {Database} from "../../server/core/database.ts";
 import {applyPostgresMigrations} from "../../server/storage/postgres/migrations.ts";
 import {designerOrderIntentsMigrations} from "../../server/candidates/designer-order-intents-migrations.ts";
@@ -36,6 +38,9 @@ export async function installAccountErasureRuntimeFixture(db:Database){
  for(const install of [installDesignerGenerationSchema,installDesignerWorkspaceSchema,installDesignerCart,installDesignerOrderInvalidationSchema,installContentRecommendationSchema,installViewingHistorySchema,installManagedCompanyAssets,installSavedWorkRetentionSchema,installSavedWorkPurchaseSchema,installCreativeMaterialSchema,installMaterialProvenanceSchema,installOutputReviewSchema,installContentMutationReceiptSchema,installAiOperationsSchema])await install(db);
  for(const file of ['ops/mobile-candidate/mobile-phone-auth.sql','ops/mobile-candidate/mobile-native-login-quota.sql','ido-ai-engine/backend/migrations/0006_model_allowance_provisions.sql'])await db.query(await readFile(file,'utf8'));
  await db.query('create table public.agent_schema_migrations(id text primary key,checksum text not null,applied_at timestamptz not null default now())');
+ const legacyAuditLogin='legacy_audit_'+randomUUID().replaceAll('-','');
+ await db.query(`create role ${legacyAuditLogin} login noinherit password 'synthetic-legacy-audit-only';grant usage on schema public,ai_operations to ${legacyAuditLogin};grant select,insert on public.ai_agent_safety_reviews,public.ai_agent_safety_budgets to ${legacyAuditLogin};grant insert on ai_operations.calls to ${legacyAuditLogin}`);
  await db.query(accountErasureSql);await db.query("do $$begin if not exists(select 1 from pg_roles where rolname='ido_account_erasure_worker') then create role ido_account_erasure_worker nologin;end if;end $$");
- for(const install of [installAccountArtifactErasureSchema,installAccountPersonalDataErasure,installAccountPurchaseErasure,installAccountHistoryErasure,installAccountContentErasure,installAccountDatabaseErasure,installAccountAuxiliaryErasure,installAccountPhotoErasureSchema,installAccountSecurityErasure,installAccountErasureCoordinator,installAccountErasureObjectPlan])await install(db);
+ for(const install of [installAccountArtifactErasureSchema,installAccountPersonalDataErasure,installAccountPurchaseErasure,installAccountHistoryErasure,installAccountContentErasure,installAccountDatabaseErasure,installAccountAuxiliaryErasure,installAccountPhotoErasureSchema,installAccountSecurityErasure,installAccountOperationalRetention,installAccountErasureCoordinator,installAccountErasureObjectPlan])await install(db);
+ return {legacyAuditLogin};
 }
