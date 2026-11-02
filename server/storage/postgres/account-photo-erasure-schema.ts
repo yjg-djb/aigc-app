@@ -90,6 +90,8 @@ create trigger account_photo_object_guard before insert or update or delete on a
  for each row execute function account_erasure.guard_photo_object();
 
 create function account_erasure.guard_photo_batch() returns trigger language plpgsql as $$begin
+ if TG_OP='DELETE' and current_setting('role',true)='ido_account_proof_retention_worker' then if to_regprocedure('account_erasure.proof_delete_allowed(uuid)') is not null then if account_erasure.proof_delete_allowed(OLD.request_id) then return OLD;end if;end if;end if;
+ if TG_OP='DELETE' and current_setting('role',true)='ido_account_proof_retention_worker' then if to_regprocedure('account_erasure.proof_delete_allowed(uuid)') is not null then if account_erasure.proof_delete_allowed(OLD.request_id) then return OLD;end if;end if;end if;
  if TG_OP='DELETE' then raise exception 'ACCOUNT_ERASURE_PHOTO_BATCH_IMMUTABLE'; end if;
  if not account_erasure.photo_context(NEW.owner_id)
   or NEW.request_id is distinct from nullif(current_setting('app.erasure_request',true),'')::uuid

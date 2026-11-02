@@ -1,3 +1,4 @@
+import {assertAccountErasureWorkerLogin} from "../storage/postgres/account-erasure-worker-login.ts";
 import {AccountErasureError} from "../context/account-erasure.ts";
 import {createPostgresDatabase} from "../storage/postgres/database.ts";
 import {createFileAccountErasureJournal} from "../storage/account-erasure-journal.ts";
@@ -30,6 +31,7 @@ export async function createAccountErasureResources(config:AccountErasureResourc
  const database=createPostgresDatabase({connectionString:config.databaseUrl,applicationName:mode==='restore'?'ido-account-erasure-restore-v1':'ido-account-erasure-worker-v1',maxConnections:mode==='restore'?1:3,idleTimeoutMs:mode==='restore'?86400000:30000,connectionTimeoutMs:5000});
  let journal:Awaited<ReturnType<typeof createFileAccountErasureJournal>>|undefined;
  try{
+  await assertAccountErasureWorkerLogin(database,mode);
   for(const entry of config.stores){const storage=createOssPrivateResultStorage(entry.configuration);natives.push(storage);if(entry.identity!==storage.storageIdentity||results.has(entry.identity))throw fail();results.set(entry.identity,storage);materials.set(entry.identity,createMaterialOssStore(entry.configuration,storage.preflight));}
   journal=await createFileAccountErasureJournal({...config.journal,signingKey});
   const dependencies={database,journal,identity:createKeycloakAccountEraser(config.identity),stores:{photos:results,materials,privateResults:results}};

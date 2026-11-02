@@ -1,3 +1,4 @@
+import {createPostgresAccountProofRetention} from "../storage/postgres/account-proof-retention.ts";
 import {createPostgresAccountCaseErasure} from "../storage/postgres/account-case-erasure.ts";
 import {createPostgresAccountOperationalRetention} from "../storage/postgres/account-operational-retention.ts";
 import {createPostgresAccountErasureRestore} from "../storage/postgres/account-erasure-restore.ts";
@@ -49,6 +50,7 @@ export interface AccountErasureRuntimeDependencies {
  * The independent journal must live outside the business database and its restore paths. */
 export function createAccountErasureRuntime(d:AccountErasureRuntimeDependencies){
  const db=d.database,stores={photos:new Map(d.stores.photos),materials:new Map(d.stores.materials),privateResults:new Map(d.stores.privateResults)};
+ const proofs=createPostgresAccountProofRetention(db);
  const cases=createPostgresAccountCaseErasure(db),content=createPostgresAccountContentEraser(db);
  const repository=createPostgresAccountErasureCoordinator(db,d.onlyRequestId),security=createPostgresAccountSecurityErasure(db),operational=createPostgresAccountOperationalRetention(db),restore=createPostgresAccountErasureRestore(db);
  const plan=createAccountErasureObjectPlanService(createPostgresAccountErasureObjectPlan(db),d.journal,stores);
@@ -76,10 +78,10 @@ export function createAccountErasureRuntime(d:AccountErasureRuntimeDependencies)
    if(running)throw Error('ACCOUNT_ERASURE_RUNTIME_ALREADY_RUNNING');running=true;
    try{
     const safe=async<T>(work:()=>Promise<T>)=>{try{return await work();}catch(e){signal.throwIfAborted();return {status:'attention_required' as const,code:e instanceof AccountErasureError&&/^ACCOUNT_ERASURE_[A-Z_]{1,100}$/u.test(e.code)?e.code:'ACCOUNT_ERASURE_MAINTENANCE_UNCONFIRMED'};}};
-    signal.throwIfAborted();const retention=await safe(()=>expiry.runOnce(signal)),logs=await safe(()=>security.prune(signal)),audits=await safe(()=>operational.prune(signal)),caseRetention=await safe(()=>cases.prune(signal));
+    signal.throwIfAborted();await repository.status();const retention=await safe(()=>expiry.runOnce(signal)),logs=await safe(()=>security.prune(signal)),audits=await safe(()=>operational.prune(signal)),caseRetention=await safe(()=>cases.prune(signal)),proofRetention=await safe(()=>proofs.prune(signal)),journalRetention=await safe(()=>d.journal.prune());
     // A held old order must not starve independent due accounts. Their own fixed preflight
     // still rejects a schema/authority failure before any account or provider mutation.
-    signal.throwIfAborted();const account=await worker.runOnce(signal);return {account,retention,security:logs,operational:audits,cases:caseRetention};
+    signal.throwIfAborted();const account=await worker.runOnce(signal);return {account,retention,security:logs,operational:audits,cases:caseRetention,proofs:proofRetention,journal:journalRetention};
    }
    finally{running=false;}
   },

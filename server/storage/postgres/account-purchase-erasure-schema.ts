@@ -140,6 +140,8 @@ create function account_erasure.purchase_guard_object() returns trigger language
 end $$;
 create trigger account_purchase_object_guard before insert or update or delete on account_erasure.purchase_objects for each row execute function account_erasure.purchase_guard_object();
 create function account_erasure.purchase_guard_batch() returns trigger language plpgsql as $$begin
+ if TG_OP='DELETE' and current_setting('role',true)='ido_account_proof_retention_worker' then if to_regprocedure('account_erasure.proof_delete_allowed(uuid)') is not null then if account_erasure.proof_delete_allowed(OLD.request_id) then return OLD;end if;end if;end if;
+ if TG_OP='DELETE' and current_setting('role',true)='ido_account_proof_retention_worker' then if to_regprocedure('account_erasure.proof_delete_allowed(uuid)') is not null then if account_erasure.proof_delete_allowed(OLD.request_id) then return OLD;end if;end if;end if;
  if TG_OP='DELETE' or not account_erasure.purchase_context(NEW.owner_id)
   or NEW.request_id is distinct from nullif(current_setting('app.erasure_request',true),'')::uuid then raise exception 'ACCOUNT_ERASURE_PURCHASE_AUTHORITY_REQUIRED'; end if;
  if TG_OP='INSERT' then

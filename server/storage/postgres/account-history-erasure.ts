@@ -71,6 +71,7 @@ ${modifiedFunctions.map(name => {
 create table account_erasure.history_batches(request_id uuid primary key references account_erasure.jobs(request_id),
  owner_id uuid not null references public.profiles(id),removed_rows bigint not null default 0 check(removed_rows>=0),completed_at timestamptz);
 create function account_erasure.history_guard_batch() returns trigger language plpgsql as $$begin
+ if TG_OP='DELETE' and current_setting('role',true)='ido_account_proof_retention_worker' then if to_regprocedure('account_erasure.proof_delete_allowed(uuid)') is not null then if account_erasure.proof_delete_allowed(OLD.request_id) then return OLD;end if;end if;end if;
  if TG_OP='DELETE' or not account_erasure.history_context(NEW.owner_id) or NEW.request_id is distinct from nullif(current_setting('app.erasure_request',true),'')::uuid
  then raise exception 'ACCOUNT_ERASURE_HISTORY_AUTHORITY_REQUIRED';end if;
  if (TG_OP='INSERT' and (NEW.removed_rows<>0 or NEW.completed_at is not null)) or (TG_OP='UPDATE' and
