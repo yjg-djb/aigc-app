@@ -687,6 +687,11 @@ class ActualCreationReview20Tests(unittest.TestCase):
         finally: p.write_bytes(original); p.chmod(0o444)
 
     def test_preflight_accepts_identical_staged_tree_and_refuses_tamper(self):
+        # Prior incident authentication has its own failure-boundary suite.
+        original_load=self.RUN.load
+        self.enterContext(patch.object(self.RUN,'load',side_effect=lambda name,raw,path:
+            S if name=='mainline_switch' else original_load(name,raw,path)))
+        retry_check=self.enterContext(patch.object(S,'verify_failed_attempt',return_value=True))
         previous = self.C.PRIVATE/S.PREVIOUS; previous.mkdir(mode=0o700, exist_ok=True)
         if not (previous/'complete.json').exists(): self.C.write_new(previous/'complete.json', D.canonical(S.PREVIOUS_COMPLETE), 0o400)
         value = dict(runtimeManifestSha256=D.sha(expected['ai-deployment-manifest.json']),imageReceipt={})
@@ -697,6 +702,7 @@ class ActualCreationReview20Tests(unittest.TestCase):
         with patch.object(self.RUN, 'native_preflight', lambda f: store), patch('builtins.print') as printed:
             self.assertEqual(self.RUN.preflight(self.C, D, expected, value, files), 0)
         result = json.loads(printed.call_args.args[0])
+        retry_check.assert_called_once_with(self.C,D)
         self.assertEqual(result['nativeAuth'], store)
         self.assertEqual((result['status'], result['alreadyStagedVerified'], result['filesWritten']), ('account-erasure-preflight-passed', True, 0))
         self.assertEqual(before, {p: p.stat().st_mtime_ns for p in Path(D.AFTER).rglob('*')})

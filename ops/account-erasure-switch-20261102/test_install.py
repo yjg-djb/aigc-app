@@ -73,7 +73,7 @@ class OperatorTests(unittest.TestCase):
         captured=[]
         def transient(args,image,raw,**kw):
             captured.append((args,image,raw,kw));return json.dumps(proof('production')).encode()
-        E.run_install(types.SimpleNamespace(transient=transient),'bound-db','production','private-test-value')
+        E.run_install(types.SimpleNamespace(transient=transient,command=lambda *a:None),'bound-db','production','private-test-value')
         args,image,raw,kw=captured[0]
         self.assertNotIn('private-test-value',' '.join(args));self.assertEqual(json.loads(raw)['password'],'private-test-value')
         self.assertEqual(image,D.IMAGE);self.assertIn('--network=container:bound-db',args)
@@ -83,7 +83,7 @@ class OperatorTests(unittest.TestCase):
     def test_incomplete_or_open_result_never_accepted(self):
         for key,value in [('publicAdmissionEnabled',True),('workerStarted',True),('jobs',1),('atomic',False),('schemaTables',45),('scope','other')]:
             result=proof('production');result[key]=value
-            C=types.SimpleNamespace(transient=lambda *a,**k:json.dumps(result).encode())
+            C=types.SimpleNamespace(transient=lambda *a,**k:json.dumps(result).encode(),command=lambda *a:None)
             with self.subTest(key=key),self.assertRaises(ValueError):E.run_install(C,'db','production')
 
     def test_changed_image_environment_is_rejected(self):
@@ -94,6 +94,46 @@ class OperatorTests(unittest.TestCase):
         self.assertTrue(E.verify_image(C))
         new['Config']['Env'].append('UNREVIEWED=1')
         with self.assertRaises(ValueError):E.verify_image(C)
+
+    def test_failure_transport_keeps_phase_sqlstate_cleanup_and_nonzero(self):
+        events=[]
+        original=lambda *a,**k:events.append('cleanup') or b'[]'
+        C=types.SimpleNamespace(command=original,ENV={})
+        argv=['/usr/bin/docker','--config','/run/isolated','--host','unix:///var/run/docker.sock','run','--rm',
+            '--input-type=module','-e',E.SCHEMA.decode()]
+        def transient(*a,**k):
+            try:return C.command(argv,b'private',timeout=180,limit=8192)
+            finally:C.command(['/usr/bin/docker','inspect','owned-transient'])
+        C.transient=transient
+        failure=dict(status='erasure-schema-install-refused',phase='lock-set',code='55P03',workerStarted=False,publicAdmissionEnabled=False)
+        process=types.SimpleNamespace(returncode=1,stdout=b'',stderr=json.dumps(failure).encode())
+        with patch.object(E.subprocess,'run',return_value=process):
+            with self.assertRaisesRegex(ValueError,'^ERASURE_DEPLOY_INSTALL_LOCK_SET_55P03$'):
+                E.run_install(C,'db','production','private')
+        self.assertIs(C.command,original);self.assertEqual(events,['cleanup'])
+
+    def test_timeout_and_raw_errors_never_leak_or_become_success(self):
+        C=types.SimpleNamespace(command=lambda *a,**k:b'',ENV={})
+        original=C.command
+        argv=['/usr/bin/docker','--config','/run/isolated','--host','unix:///var/run/docker.sock','run','--rm',
+            '--input-type=module','-e',E.SCHEMA.decode()]
+        C.transient=lambda *a,**k:C.command(argv,b'private')
+        cases=[types.SimpleNamespace(returncode=1,stdout=b'',stderr=b'password=private SQL secret'),
+            types.SimpleNamespace(returncode=1,stdout=b'',stderr=json.dumps(dict(status='erasure-schema-install-refused',
+                phase='secret',code='55P03',workerStarted=False,publicAdmissionEnabled=False)).encode())]
+        for value in cases:
+            with patch.object(E.subprocess,'run',return_value=value),self.assertRaises(ValueError) as caught:E.run_install(C,'db','production')
+            self.assertNotIn('secret',str(caught.exception));self.assertNotIn('password',str(caught.exception));self.assertIs(C.command,original)
+        with patch.object(E.subprocess,'run',side_effect=subprocess.TimeoutExpired('private',180)),self.assertRaisesRegex(ValueError,'TRANSPORT_TIMEOUT'):
+            E.run_install(C,'db','production')
+        self.assertIs(C.command,original)
+
+    def test_failure_envelope_does_not_accept_extra_data_or_wrong_flags(self):
+        good=dict(status='erasure-schema-install-refused',phase='install',code='40P01',workerStarted=False,publicAdmissionEnabled=False)
+        self.assertEqual(E.operator_failure(json.dumps(good).encode()),good)
+        for bad in [{**good,'detail':'private'}, {**good,'workerStarted':True}, {**good,'publicAdmissionEnabled':True},
+                    {**good,'code':'40P01;secret'}, {**good,'status':'success'}]:
+            with self.subTest(bad=bad),self.assertRaises(ValueError):E.operator_failure(json.dumps(bad).encode())
 
     def host(self):
         events=[];bound=('bound-db','image')

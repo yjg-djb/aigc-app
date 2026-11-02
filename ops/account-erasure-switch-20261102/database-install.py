@@ -7,6 +7,7 @@ No live account worker, cloud call, login creation or user erasure is performed.
 import hashlib
 import json
 import re
+import subprocess
 from pathlib import Path
 
 DB = D = RECEIPT = SCHEMA = CREDS = None
@@ -137,15 +138,52 @@ def role_sql(value):
     return ('\n'.join(lines)+'\n').encode()
 
 
+def operator_failure(raw):
+    """Parse only the pinned installer's fixed diagnostic, never forward stderr."""
+    need(len(raw)<=8192,'INSTALL_OUTPUT_LIMIT')
+    try: value=json.loads(raw)
+    except (ValueError,UnicodeError): raise ValueError('ERASURE_DEPLOY_INSTALL_TRANSPORT_FAILED') from None
+    phases={'source','input','connect','identity','lock-set','schema-validation','baseline','install','verify','commit'}
+    codes={'40P01','55P03','57014','25P03','28P01','28000','3D000','53300','57P03','08001','08006','42501','42P01','42710'}
+    need(type(value) is dict and set(value)=={'status','phase','code','workerStarted','publicAdmissionEnabled'}
+        and value['status']=='erasure-schema-install-refused' and value['phase'] in phases
+        and type(value['code']) is str
+        and (value['code'] in codes or re.fullmatch('ERASURE_INSTALL_[A-Z0-9_]{1,80}',value['code']))
+        and value['workerStarted'] is False and value['publicAdmissionEnabled'] is False,'INSTALL_FAILURE_SHAPE')
+    return value
+
+
+def run_operator(C, args, frame):
+    """Keep shared transient cleanup; capture stderr only for this exact operator."""
+    original=C.command
+    def capture(argv, raw=None, timeout=60, limit=65536):
+        if argv[:1]!=['/usr/bin/docker'] or argv[5:7]!=['run','--rm']:
+            return original(argv,raw,timeout,limit)
+        need(argv[-3:]==['--input-type=module','-e',SCHEMA.decode()],'INSTALL_COMMAND')
+        try:
+            result=subprocess.run(argv,input=raw,stdout=subprocess.PIPE,stderr=subprocess.PIPE,env=C.ENV,timeout=timeout)
+        except subprocess.TimeoutExpired: raise ValueError('ERASURE_DEPLOY_INSTALL_TRANSPORT_TIMEOUT') from None
+        need(len(result.stdout)<=limit,'INSTALL_OUTPUT_LIMIT')
+        if result.returncode:
+            failure=operator_failure(result.stderr)
+            code='ERASURE_DEPLOY_INSTALL_'+failure['phase'].upper().replace('-','_')+'_'+failure['code']
+            raise ValueError(code) from None
+        return result.stdout
+    try:
+        C.command=capture
+        return C.transient(args,D.IMAGE,frame,timeout=180,limit=8192)
+    finally: C.command=original
+
+
 def run_install(C, identifier, scope, password=''):
     need(scope in ('production','rehearsal') and SCHEMA is not None,'INSTALL_SCOPE')
     frame=json.dumps(dict(database=DB_NAME,password=password,scope=scope,
         systemIdentifier='7683155203019587622' if scope=='production' else None)).encode()
-    raw=C.transient(['run','--rm','-i','--pull=never','--network=container:'+identifier,
+    raw=run_operator(C,['run','--rm','-i','--pull=never','--network=container:'+identifier,
         '--read-only','--cap-drop=ALL','--security-opt=no-new-privileges','--user=1000:1000',
         '--memory=768m','--pids-limit=128','--log-driver=none','--workdir=/app',
         '--label','io.ido.ai-maintenance-execution='+D.ID,'--entrypoint=node',D.IMAGE,
-        '--input-type=module','-e',SCHEMA.decode()],D.IMAGE,frame,timeout=180,limit=8192)
+        '--input-type=module','-e',SCHEMA.decode()],frame)
     value=json.loads(raw)
     need(type(value) is dict and value.get('status')=='account-erasure-schema-installed-closed'
         and value.get('scope')==scope and value.get('sourceCommit')==D.IMAGE_SOURCE

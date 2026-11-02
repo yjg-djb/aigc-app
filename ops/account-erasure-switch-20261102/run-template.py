@@ -157,6 +157,8 @@ def main(action):
         lease = C.Progress(json.loads(initial)['manifestSha256'])
         try:
             require(C.read(C.PRIVATE/'progress.json', mode=0o600) == initial)
+            retry = load('mainline_retry', files['switch.py'], '/sealed-mainline-ai/switch.py')
+            retry.verify_failed_attempt(C, D)
             expected = D.derive(lambda n: C.read(Path(D.BEFORE)/n), web.__getitem__)
             require(D.sha(expected['ai-deployment-manifest.json']) == value['runtimeManifestSha256'])
             stage(C, D, expected)
@@ -230,6 +232,7 @@ def compose(C, D, expected, web, value, files):
 def preflight(C, D, expected, value, files):
     """Everything the switch checks that is possible before the new directory is staged, without any change."""
     S = load('mainline_switch', files['switch.py'], '/sealed-mainline-ai/switch.py')
+    S.verify_failed_attempt(C, D)
     initial = json.loads(C.read(C.PRIVATE/'progress.json', mode=0o600))
     require(initial['revision'] == 289 and initial['phase'] == 'opened', 'MAINLINE_HISTORICAL_PROGRESS_CHANGED')
     previous = C.PRIVATE/S.PREVIOUS
