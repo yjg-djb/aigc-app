@@ -1,3 +1,4 @@
+import {canonicalErasurePrivilegeSql} from "./account-erasure-privilege-sql.ts";
 import { createHash } from "node:crypto";
 import type { Database,QueryExecutor } from "../../core/database.ts";
 import { AccountErasureError,type AccountErasureClaim } from "../../context/account-erasure.ts";
@@ -64,14 +65,14 @@ grant execute on function account_erasure.security_prune() to ${role};grant exec
 `;
 const checksum=createHash("sha256").update(sql).digest("hex"),expected=erasureCatalogDigest(securityErasureSourceCatalog);
 async function source(tx:QueryExecutor,installed:boolean){if(await readErasureCatalog(tx,{relations:['public.account_security_events'],referenceTargets:['public.account_security_events'],omittedTriggers:installed?[{relation:'public.account_security_events',name:'account_security_erasure_guard'}]:[]})!==expected)throw fail('CATALOG_CHANGED');}
-async function authority(tx:QueryExecutor){await tx.query('set local search_path=pg_catalog');try{const row=(await tx.query<{sha:string}>(`select encode(sha256(convert_to(jsonb_build_object(
+async function authority(tx:QueryExecutor){await tx.query('set local search_path=pg_catalog');try{const row=(await tx.query<{sha:string}>(canonicalErasurePrivilegeSql(`select encode(sha256(convert_to(jsonb_build_object(
  'functions',(select jsonb_agg(jsonb_build_array(pg_get_functiondef(p.oid),p.proowner,p.proacl) order by p.proname) from pg_proc p where p.pronamespace='account_erasure'::regnamespace and p.proname like 'security_%'),
  'guard',(select jsonb_agg(jsonb_build_array(t.tgenabled,pg_get_triggerdef(t.oid,true))) from pg_trigger t where t.tgrelid='public.account_security_events'::regclass and t.tgname='account_security_erasure_guard'),
  'role',(select jsonb_agg(jsonb_build_array(rolname,rolcanlogin,rolsuper,rolinherit,rolbypassrls,rolcreatedb,rolcreaterole,rolreplication) order by rolname) from pg_roles where rolname=any($1::text[])),
  'parents',(select jsonb_agg(r.rolname order by r.rolname) from pg_auth_members m join pg_roles r on r.oid=m.roleid where m.member=(select oid from pg_roles where rolname=$2)),
  'source_access',jsonb_build_array(has_table_privilege($2,'public.account_security_events','SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER'),has_any_column_privilege($2,'public.account_security_events','SELECT,INSERT,UPDATE,REFERENCES')),
  'private',(select jsonb_build_array(c.relowner,c.relacl,(select jsonb_agg(jsonb_build_array(a.attnum,a.attname,format_type(a.atttypid,a.atttypmod),a.attnotnull,pg_get_expr(d.adbin,d.adrelid)) order by a.attnum) from pg_attribute a left join pg_attrdef d on d.adrelid=a.attrelid and d.adnum=a.attnum where a.attrelid=c.oid and a.attnum>0 and not a.attisdropped),(select jsonb_agg(pg_get_constraintdef(k.oid,true) order by k.conname) from pg_constraint k where k.conrelid=c.oid)) from pg_class c where c.oid='account_erasure.security_schema'::regclass)
- )::text,'UTF8')),'hex') sha`,[[role,coordinator],role])).rows[0];if(!row?.sha)throw fail('SCHEMA_REQUIRED');return row.sha;}finally{await tx.query('set local search_path=public,pg_catalog');}}
+ )::text,'UTF8')),'hex') sha`),[[role,coordinator],role])).rows[0];if(!row?.sha)throw fail('SCHEMA_REQUIRED');return row.sha;}finally{await tx.query('set local search_path=public,pg_catalog');}}
 async function verify(tx:QueryExecutor){const rows=(await tx.query<{checksum:string;authority:string}>('select checksum,authority from account_erasure.security_schema where version=1')).rows;if(rows.length!==1||rows[0]?.checksum!==checksum||rows[0]?.authority!==await authority(tx))throw fail('SCHEMA_CHANGED');await source(tx,true);}
 export async function installAccountSecurityErasure(db:Database){await db.run(async tx=>{
  await tx.query("set local search_path=public,pg_catalog;set local timezone='UTC';set local lock_timeout='3s';set local statement_timeout='30s'");await tx.query("select pg_advisory_xact_lock(hashtextextended('account-security-erasure-v1',0))");

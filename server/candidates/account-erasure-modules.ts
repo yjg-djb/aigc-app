@@ -1,4 +1,5 @@
 import {installAccountOperationalRetention} from "../storage/postgres/account-operational-retention.ts";
+import {installAccountErasureRestore} from "../storage/postgres/account-erasure-restore.ts";
 import type {Database} from "../core/database.ts";
 import {accountErasureSql} from "../storage/postgres/account-erasure-repository.ts";
 import {verifyAccountFullSchemaShape} from "../storage/postgres/account-full-erasure-shape.ts";
@@ -21,5 +22,5 @@ export async function installAccountErasureWorkerModules(db:Database){
   if(!(await tx.query<{present:boolean}>("select to_regnamespace('account_erasure') is not null present")).rows[0]?.present)await tx.query(accountErasureSql);
  });
  // Artifact install owns its exact role; no permissive substitute role is provisioned here.
- for(const install of [installAccountArtifactErasureSchema,installAccountPersonalDataErasure,installAccountPurchaseErasure,installAccountHistoryErasure,installAccountContentErasure,installAccountDatabaseErasure,installAccountAuxiliaryErasure,installAccountPhotoErasureSchema,installAccountSecurityErasure,installAccountOperationalRetention,installAccountErasureCoordinator,installAccountErasureObjectPlan])await install(db);
+ for(const install of [installAccountArtifactErasureSchema,installAccountPersonalDataErasure,installAccountPurchaseErasure,installAccountHistoryErasure,installAccountContentErasure,installAccountDatabaseErasure,installAccountAuxiliaryErasure,installAccountPhotoErasureSchema,installAccountSecurityErasure,installAccountOperationalRetention,installAccountErasureRestore,installAccountErasureCoordinator,installAccountErasureObjectPlan])await install(db);
 }

@@ -1,3 +1,4 @@
+import {canonicalErasurePrivilegeSql} from "./account-erasure-privilege-sql.ts";
 import { createHash } from "node:crypto";
 import type { Database,QueryExecutor } from "../../core/database.ts";
 import { AccountErasureError,type AccountErasureClaim } from "../../context/account-erasure.ts";
@@ -40,7 +41,7 @@ grant usage on schema account_erasure,public to ${role};grant select on account_
 `;
 const checksum=createHash("sha256").update(sql).digest("hex");
 async function authority(tx:QueryExecutor){await tx.query("set local search_path=pg_catalog");try{
- const r=(await tx.query<{sha:string}>(`select encode(sha256(convert_to(jsonb_build_object(
+ const r=(await tx.query<{sha:string}>(canonicalErasurePrivilegeSql(`select encode(sha256(convert_to(jsonb_build_object(
  'functions',(select jsonb_agg(jsonb_build_array(pg_get_functiondef(p.oid),p.proowner,p.proacl) order by p.oid::regprocedure::text) from pg_proc p where p.oid=any(array['account_erasure.object_plan_rows(uuid,text)'::regprocedure,'account_erasure.artifact_sources(uuid)'::regprocedure,'account_erasure.purchase_copy(public.designer_purchase_versions)'::regprocedure])),
  'private',(select jsonb_build_array(relowner,relacl,
  (select jsonb_agg(jsonb_build_array(a.attnum,a.attname,format_type(a.atttypid,a.atttypmod),a.attnotnull,pg_get_expr(d.adbin,d.adrelid)) order by a.attnum) from pg_attribute a left join pg_attrdef d on d.adrelid=a.attrelid and d.adnum=a.attnum where a.attrelid=c.oid and a.attnum>0 and not a.attisdropped),
@@ -48,7 +49,7 @@ async function authority(tx:QueryExecutor){await tx.query("set local search_path
  'role',(select jsonb_build_array(rolcanlogin,rolsuper,rolinherit,rolbypassrls,rolcreatedb,rolcreaterole,rolreplication) from pg_roles where rolname=$1),
  'parents',(select jsonb_agg(rolname order by rolname) from pg_auth_members m join pg_roles r on r.oid=m.roleid where m.member=(select oid from pg_roles where rolname=$1)),
  'source_writes',(select jsonb_agg(jsonb_build_array(c.oid::regclass::text,has_table_privilege($1,c.oid,'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER'),has_any_column_privilege($1,c.oid,'INSERT,UPDATE,REFERENCES')) order by c.oid::regclass::text) from pg_class c where c.relkind in('r','p') and c.relnamespace not in('pg_catalog'::regnamespace,'information_schema'::regnamespace))
- )::text,'UTF8')),'hex') sha`,[role])).rows[0];if(!r?.sha)throw fail("SCHEMA_REQUIRED");return r.sha;
+ )::text,'UTF8')),'hex') sha`),[role])).rows[0];if(!r?.sha)throw fail("SCHEMA_REQUIRED");return r.sha;
  }finally{await tx.query("set local search_path=public,pg_catalog");}}
 async function verify(tx:QueryExecutor){const rows=(await tx.query<{checksum:string;authority:string}>("select checksum,authority from account_erasure.object_plan_schema where version=1")).rows;
  if(rows.length!==1||rows[0]?.checksum!==checksum||rows[0]?.authority!==await authority(tx))throw fail("SCHEMA_CHANGED");}

@@ -1,3 +1,4 @@
+import {canonicalErasurePrivilegeSql} from "./account-erasure-privilege-sql.ts";
 import { createHash } from "node:crypto";
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import { AccountErasureError, type AccountErasureClaim } from "../../context/account-erasure.ts";
@@ -95,7 +96,7 @@ revoke all on account_erasure.history_schema from public;grant select on account
 `;
 const checksum = createHash("sha256").update(sql).digest("hex");
 async function authority(tx: QueryExecutor): Promise<string> {
- const row = (await tx.query<{ sha: string }>(`select encode(sha256(convert_to(jsonb_build_object(
+ const row = (await tx.query<{ sha: string }>(canonicalErasurePrivilegeSql(`select encode(sha256(convert_to(jsonb_build_object(
   'functions',(select jsonb_agg(jsonb_build_array(pg_get_functiondef(p.oid),p.proowner,p.proacl) order by p.oid::regprocedure::text) from pg_proc p
     where (p.pronamespace='account_erasure'::regnamespace and p.proname like 'history_%') or (p.pronamespace='public'::regnamespace and p.proname=any($2::text[]))),
   'triggers',(select jsonb_agg(jsonb_build_array(t.tgrelid::regclass::text,t.tgname,t.tgenabled,pg_get_triggerdef(t.oid,true)) order by t.tgrelid::regclass::text,t.tgname) from pg_trigger t
@@ -109,7 +110,7 @@ async function authority(tx: QueryExecutor): Promise<string> {
     where k.conrelid in ('account_erasure.history_batches'::regclass,'account_erasure.jobs'::regclass)),
   'role',(select jsonb_build_array(rolcanlogin,rolsuper,rolbypassrls,rolinherit,rolcreatedb,rolcreaterole,rolreplication) from pg_roles where rolname=$1),
   'role_parents',(select jsonb_agg(r.rolname order by r.rolname) from pg_auth_members m join pg_roles r on r.oid=m.roleid where m.member=(select oid from pg_roles where rolname=$1))
- )::text,'UTF8')),'hex') sha`, [role, modifiedFunctions, [...historyTables, "account_erasure.history_batches", "account_erasure.history_schema"]])).rows[0];
+ )::text,'UTF8')),'hex') sha`), [role, modifiedFunctions, [...historyTables, "account_erasure.history_batches", "account_erasure.history_schema"]])).rows[0];
  if (!row?.sha) throw fail("SCHEMA_REQUIRED");return row.sha;
 }
 async function verifyAuthority(tx: QueryExecutor) {

@@ -1,6 +1,7 @@
+import {canonicalErasurePrivilegeSql} from "./account-erasure-privilege-sql.ts";
 import { databaseOwnerSpec,databaseErasureRole } from "./account-database-erasure-spec.ts";
 /** Metadata fingerprint shared by privileged worker and read-only compatibility facade. */
-export const databaseAuthoritySql=`select encode(sha256(convert_to(jsonb_build_object(
+export const databaseAuthoritySql=canonicalErasurePrivilegeSql(`select encode(sha256(convert_to(jsonb_build_object(
  'functions',(select jsonb_agg(jsonb_build_array(pg_get_functiondef(p.oid),p.proowner,p.proacl) order by p.oid::regprocedure::text) from pg_proc p
   where p.pronamespace='account_erasure'::regnamespace and p.proname like 'database_%' or p.oid=to_regprocedure('public.account_erasure_bridge_metadata()')),
  'bridges',(select jsonb_agg(to_jsonb(b) order by relation,trigger_name) from account_erasure.database_guard_bridges b),
@@ -13,4 +14,4 @@ export const databaseAuthoritySql=`select encode(sha256(convert_to(jsonb_build_o
  'constraints',(select jsonb_agg(jsonb_build_array(k.conrelid::regclass::text,k.conname,pg_get_constraintdef(k.oid,true)) order by k.conrelid::regclass::text,k.conname) from pg_constraint k where k.conrelid in ('account_erasure.database_batches'::regclass,'account_erasure.jobs'::regclass)),
  'role',(select jsonb_build_array(rolcanlogin,rolsuper,rolbypassrls,rolinherit,rolcreatedb,rolcreaterole,rolreplication) from pg_roles where rolname='${databaseErasureRole}'),
  'role_parents',(select jsonb_agg(r.rolname order by r.rolname) from pg_auth_members m join pg_roles r on r.oid=m.roleid where m.member=(select oid from pg_roles where rolname='${databaseErasureRole}'))
- )::text,'UTF8')),'hex') sha`;
+ )::text,'UTF8')),'hex') sha`);

@@ -1,4 +1,5 @@
 import {installAccountOperationalRetention} from "../../server/storage/postgres/account-operational-retention.ts";
+import {installAccountErasureRestore} from "../../server/storage/postgres/account-erasure-restore.ts";
 import {readFile} from "node:fs/promises";
 import {randomUUID} from "node:crypto";
 import type {Database} from "../../server/core/database.ts";
@@ -41,6 +42,6 @@ export async function installAccountErasureRuntimeFixture(db:Database){
  const legacyAuditLogin='legacy_audit_'+randomUUID().replaceAll('-','');
  await db.query(`create role ${legacyAuditLogin} login noinherit password 'synthetic-legacy-audit-only';grant usage on schema public,ai_operations to ${legacyAuditLogin};grant select,insert on public.ai_agent_safety_reviews,public.ai_agent_safety_budgets to ${legacyAuditLogin};grant insert on ai_operations.calls to ${legacyAuditLogin}`);
  await db.query(accountErasureSql);await db.query("do $$begin if not exists(select 1 from pg_roles where rolname='ido_account_erasure_worker') then create role ido_account_erasure_worker nologin;end if;end $$");
- for(const install of [installAccountArtifactErasureSchema,installAccountPersonalDataErasure,installAccountPurchaseErasure,installAccountHistoryErasure,installAccountContentErasure,installAccountDatabaseErasure,installAccountAuxiliaryErasure,installAccountPhotoErasureSchema,installAccountSecurityErasure,installAccountOperationalRetention,installAccountErasureCoordinator,installAccountErasureObjectPlan])await install(db);
+ for(const install of [installAccountArtifactErasureSchema,installAccountPersonalDataErasure,installAccountPurchaseErasure,installAccountHistoryErasure,installAccountContentErasure,installAccountDatabaseErasure,installAccountAuxiliaryErasure,installAccountPhotoErasureSchema,installAccountSecurityErasure,installAccountOperationalRetention,installAccountErasureRestore,installAccountErasureCoordinator,installAccountErasureObjectPlan])await install(db);
  return {legacyAuditLogin};
 }

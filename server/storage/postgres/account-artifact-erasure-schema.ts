@@ -17,12 +17,13 @@ create table account_erasure.artifact_objects(request_id uuid not null,owner_id 
  source_sha256 text not null check(source_sha256 ~ '^[a-f0-9]{64}$'),first_at timestamptz,absent_at timestamptz,next_at timestamptz not null,
  primary key(request_id,kind,resource_id),foreign key(request_id,owner_id) references account_erasure.artifact_batches(request_id,owner_id));
 revoke all on account_erasure.artifact_batches,account_erasure.artifact_objects from public;
-create function account_erasure.artifact_context(owner uuid) returns boolean language plpgsql stable as $$begin
+create function account_erasure.artifact_context(owner uuid) returns boolean language plpgsql stable as $$declare restoring boolean:=false;begin
  if current_user<>'ido_account_erasure_worker' then return false; end if;
+ if to_regprocedure('account_erasure.restore_execution_allowed(uuid,uuid)') is not null then restoring:=account_erasure.restore_execution_allowed(nullif(current_setting('app.erasure_request',true),'')::uuid,owner);end if;
  return exists(select 1 from account_erasure.jobs j join public.account_deletion_requests d on d.id=j.request_id and d.user_id=j.user_id
   join public.profiles p on p.id=j.user_id where j.user_id=owner and j.request_id=nullif(current_setting('app.erasure_request',true),'')::uuid
   and j.token=nullif(current_setting('app.erasure_token',true),'')::uuid and j.state='leased' and j.next_step='private_data' and j.lease_until>clock_timestamp()
-  and d.status='executing' and d.scheduled_for<=clock_timestamp() and d.requested_at<=clock_timestamp()-interval '30 minutes'
+  and d.status='executing' and d.scheduled_for<=clock_timestamp() and (d.requested_at<=clock_timestamp()-interval '30 minutes' or restoring)
   and p.account_status='deletion_executing' and p.account_domain='consumer');
 end $$;
 create function account_erasure.material_context(owner uuid) returns boolean language sql stable as $$select account_erasure.artifact_context(owner)$$;

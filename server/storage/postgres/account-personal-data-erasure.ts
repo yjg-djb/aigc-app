@@ -1,3 +1,4 @@
+import {canonicalErasurePrivilegeSql} from "./account-erasure-privilege-sql.ts";
 import { createHash } from "node:crypto";
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import { AccountErasureError, type AccountErasureClaim } from "../../context/account-erasure.ts";
@@ -163,7 +164,7 @@ const checksum = createHash("sha256").update(sql).digest("hex");
 async function authority(tx: QueryExecutor): Promise<string> {
   // Canonical names are required: public tables must not disappear from ACL checks through regclass shortening.
   await tx.query("set local search_path=pg_catalog");
-  const row = (await tx.query<{ sha: string }>(`select encode(sha256(convert_to(jsonb_build_object(
+  const row = (await tx.query<{ sha: string }>(canonicalErasurePrivilegeSql(`select encode(sha256(convert_to(jsonb_build_object(
     'functions',(select jsonb_agg(jsonb_build_array(pg_get_functiondef(p.oid),p.proacl) order by p.proname) from pg_proc p
       where p.pronamespace='account_erasure'::regnamespace and p.proname in
       ('personal_context','personal_remaining','personal_address_conflict','personal_lock_catalog','guard_personal_write','guard_personal_batch')),
@@ -186,7 +187,7 @@ async function authority(tx: QueryExecutor): Promise<string> {
     'role_parents',(select jsonb_agg(r.rolname order by r.rolname) from pg_auth_members m join pg_roles r on r.oid=m.roleid
       where m.member=(select oid from pg_roles where rolname=$1)),
     'role',(select jsonb_build_array(rolcanlogin,rolsuper,rolbypassrls,rolinherit,rolcreaterole,rolcreatedb,rolreplication) from pg_roles where rolname=$1)
-  )::text,'UTF8')),'hex') sha`, [role, [...scope, "public.profiles", "account_erasure.jobs", "account_erasure.personal_batches", "account_erasure.personal_schema"]])).rows[0];
+  )::text,'UTF8')),'hex') sha`), [role, [...scope, "public.profiles", "account_erasure.jobs", "account_erasure.personal_batches", "account_erasure.personal_schema"]])).rows[0];
   await tx.query("set local search_path=public,pg_catalog");
   if (!row?.sha) throw fail("SCHEMA_REQUIRED");
   return row.sha;

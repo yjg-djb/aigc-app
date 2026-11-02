@@ -1,3 +1,4 @@
+import {canonicalErasurePrivilegeSql} from "./account-erasure-privilege-sql.ts";
 import { accountRetentionExpiryRole } from "./account-purchase-expiry-sql.ts";
 import { accountPurchaseRetentionSql } from "./account-purchase-retention-sql.ts";
 import { createHash } from "node:crypto";
@@ -248,7 +249,7 @@ create function public.account_purchase_erasure_metadata() returns table(version
 `;
 const checksum = createHash("sha256").update(accountPurchaseErasureSql).digest("hex");
 export async function purchaseAuthority(tx: QueryExecutor): Promise<string> {
-  const row = (await tx.query<{ sha: string }>(`select encode(sha256(convert_to(jsonb_build_object(
+  const row = (await tx.query<{ sha: string }>(canonicalErasurePrivilegeSql(`select encode(sha256(convert_to(jsonb_build_object(
    'functions',(select jsonb_agg(jsonb_build_array(pg_get_functiondef(p.oid),p.proacl,p.proowner) order by p.oid::regprocedure::text) from pg_proc p
      where (p.pronamespace='account_erasure'::regnamespace and p.proname like 'purchase_%') or p.oid=any(array[
       'public.guard_designer_purchase_version()'::regprocedure,'public.guard_designer_delivery_job()'::regprocedure,
@@ -270,7 +271,7 @@ export async function purchaseAuthority(tx: QueryExecutor): Promise<string> {
    'expiry_role',(select jsonb_build_array(rolsuper,rolcanlogin,rolbypassrls,rolinherit,rolcreatedb,rolcreaterole,rolreplication) from pg_roles where rolname='${accountRetentionExpiryRole}'),
    'expiry_parents',(select jsonb_agg(r.rolname order by r.rolname) from pg_auth_members m join pg_roles r on r.oid=m.roleid where m.member=(select oid from pg_roles where rolname='${accountRetentionExpiryRole}')),
    'role_parents',(select jsonb_agg(r.rolname order by r.rolname) from pg_auth_members m join pg_roles r on r.oid=m.roleid where m.member=(select oid from pg_roles where rolname=$1))
-  )::text,'UTF8')),'hex') sha`, [role])).rows[0];
+  )::text,'UTF8')),'hex') sha`), [role])).rows[0];
   if (!row?.sha) throw fail("SCHEMA_REQUIRED"); return row.sha;
 }
 export async function verifyPurchaseAuthority(tx: QueryExecutor): Promise<void> {

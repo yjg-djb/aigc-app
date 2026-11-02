@@ -69,5 +69,17 @@ export async function readErasureCatalog(tx: QueryExecutor, input: {
     ) catalog`, [input.relations, input.referenceTargets, JSON.stringify([...(input.omittedTriggers??[]),...(bridges.length?databaseOwnerSpec.map(s=>({relation:s.relation,name:"account_database_write_guard"})):[])]), JSON.stringify([...(input.omittedPolicies??[]),...(bridges.length?databaseOwnerSpec.flatMap(s=>["account_database_access","account_database_bound"].map(name=>({relation:s.relation,name}))):[])]), JSON.stringify([...overrides.values()])])).rows[0];
   await tx.query("set local search_path=public,pg_catalog");
   if (!row) throw Error("ACCOUNT_ERASURE_CATALOG_REQUIRED");
+  // Proven by an actual PostgreSQL 16 pg_dump/pg_restore round trip. The engine's
+  // varchar status CHECK is reparsed with per-element ::text instead of the array
+  // ::text[] cast. These TWO exact definitions allow the same four values; no SQL
+  // stripping, extra status, unknown constraint or default is normalized here.
+  const catalog=row.catalog as {constraints?:unknown};
+  if(Array.isArray(catalog.constraints))for(const item of catalog.constraints){
+    if(item&&typeof item==='object'&&!Array.isArray(item)){
+      const c=item as Record<string,unknown>;
+      if(c.schema==='public'&&c.relation==='agent_runtime_tasks'&&c.name==='agent_runtime_tasks_status_check'&&c.type==='c'&&c.validated===true&&JSON.stringify(c.columns)==='[8]'&&c.definition_sha256==='46eee843abe2e5659f6784c727e907b18ba595b9a6a0399410ec91d4b29a5948')
+        c.definition_sha256='886259d755e9cb4b16b1477a7d4f2fa99e37bf3faeac854a81c0998f9ceba967';
+    }
+  }
   return erasureCatalogDigest(row.catalog);
 }

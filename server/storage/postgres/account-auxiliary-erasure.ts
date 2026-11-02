@@ -1,3 +1,4 @@
+import {canonicalErasurePrivilegeSql} from "./account-erasure-privilege-sql.ts";
 import { verifyPurchaseAuthority } from "./account-purchase-erasure-schema.ts";
 import { createHash } from "node:crypto";
 import type { Database,QueryExecutor } from "../../core/database.ts";
@@ -117,7 +118,7 @@ async function source(tx:QueryExecutor,installed:boolean){
  restoredTriggerFunctions:installed?bridges.map(b=>({relation:`public.${b.relation}`,name:b.name,sha256:b.function_sha256,function:b.function,trigger_sha256:b.trigger_sha256})):[]})!==erasureCatalogDigest(auxiliaryErasureCatalog))throw fail("CATALOG_CHANGED");
 }
 async function authority(tx:QueryExecutor){
- await tx.query("set local search_path=pg_catalog");const r=(await tx.query<{sha:string}>(`select encode(sha256(convert_to(jsonb_build_object(
+ await tx.query("set local search_path=pg_catalog");const r=(await tx.query<{sha:string}>(canonicalErasurePrivilegeSql(`select encode(sha256(convert_to(jsonb_build_object(
  'functions',(select jsonb_agg(jsonb_build_array(pg_get_functiondef(p.oid),p.proowner,p.proacl) order by p.proname) from pg_proc p where p.pronamespace='account_erasure'::regnamespace and p.proname like 'auxiliary_%'),
  'triggers',(select jsonb_agg(jsonb_build_array(t.tgrelid::regclass::text,t.tgname,t.tgenabled,pg_get_triggerdef(t.oid,true)) order by t.tgrelid::regclass::text,t.tgname) from pg_trigger t join pg_proc p on p.oid=t.tgfoid where p.pronamespace='account_erasure'::regnamespace and p.proname like 'auxiliary_%'),
  'storage',(select jsonb_agg(jsonb_build_array(c.oid::regclass::text,c.relowner,c.relacl) order by c.relname) from pg_class c where c.relnamespace='account_erasure'::regnamespace and c.relname like 'auxiliary_%'),
@@ -125,7 +126,7 @@ async function authority(tx:QueryExecutor){
  'constraints',(select jsonb_agg(pg_get_constraintdef(k.oid,true) order by c.relname,k.conname) from pg_constraint k join pg_class c on c.oid=k.conrelid where c.relnamespace='account_erasure'::regnamespace and c.relname like 'auxiliary_%'),
  'sources',(select jsonb_agg(jsonb_build_array(c.oid::regclass::text,c.relacl,has_table_privilege($1,c.oid,'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')) order by c.oid::regclass::text) from pg_class c where c.oid::regclass::text=any($2::text[])),
  'role',(select jsonb_build_array(rolcanlogin,rolsuper,rolinherit,rolbypassrls,rolcreaterole,rolcreatedb,rolreplication) from pg_roles where rolname=$1),
- 'parents',(select jsonb_agg(r.rolname order by r.rolname) from pg_auth_members m join pg_roles r on r.oid=m.roleid where m.member=(select oid from pg_roles where rolname=$1)))::text,'UTF8')),'hex') sha`,[role,scope])).rows[0];await tx.query("set local search_path=public,pg_catalog");if(!r?.sha)throw fail("SCHEMA_REQUIRED");return r.sha;
+ 'parents',(select jsonb_agg(r.rolname order by r.rolname) from pg_auth_members m join pg_roles r on r.oid=m.roleid where m.member=(select oid from pg_roles where rolname=$1)))::text,'UTF8')),'hex') sha`),[role,scope])).rows[0];await tx.query("set local search_path=public,pg_catalog");if(!r?.sha)throw fail("SCHEMA_REQUIRED");return r.sha;
 }
 async function verify(tx:QueryExecutor){const r=(await tx.query<{checksum:string;authority:string}>("select checksum,authority from account_erasure.auxiliary_schema where version=1")).rows;if(r.length!==1||r[0]?.checksum!==checksum||r[0]?.authority!==await authority(tx))throw fail("SCHEMA_CHANGED");await source(tx,true);}
 export async function installAccountAuxiliaryErasure(db:Database){await db.run(async tx=>{

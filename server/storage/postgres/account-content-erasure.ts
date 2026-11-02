@@ -1,3 +1,4 @@
+import {canonicalErasurePrivilegeSql} from "./account-erasure-privilege-sql.ts";
 import { materialProvenanceSql } from "./creative-material-provenance.ts";
 import { createHash } from "node:crypto";
 import type { Database, QueryExecutor } from "../../core/database.ts";
@@ -135,14 +136,14 @@ do $$declare f record;begin for f in select oid::regprocedure signature from pg_
 const checksum=hash(sql);
 async function authority(tx:QueryExecutor){
  await tx.query("set local search_path=pg_catalog");
- const row=(await tx.query<{sha:string}>(`select encode(sha256(convert_to(jsonb_build_object(
+ const row=(await tx.query<{sha:string}>(canonicalErasurePrivilegeSql(`select encode(sha256(convert_to(jsonb_build_object(
  'functions',(select jsonb_agg(jsonb_build_array(pg_get_functiondef(p.oid),p.proowner,p.proacl) order by p.proname) from pg_proc p where p.pronamespace='account_erasure'::regnamespace and p.proname like 'content_%'),
  'triggers',(select jsonb_agg(jsonb_build_array(t.tgrelid::regclass::text,t.tgname,t.tgenabled,pg_get_triggerdef(t.oid,true)) order by t.tgrelid::regclass::text,t.tgname) from pg_trigger t where t.tgname='account_content_write_guard'),
  'access',(select jsonb_agg(jsonb_build_array(c.oid::regclass::text,c.relowner,c.relacl) order by c.oid::regclass::text) from pg_class c where c.relnamespace='account_erasure'::regnamespace and c.relname in('content_schema','content_batches')),
  'source_access',(select jsonb_agg(jsonb_build_array(c.oid::regclass::text,c.relacl,has_table_privilege($1,c.oid,'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')) order by c.oid::regclass::text) from pg_class c where c.oid::regclass::text=any($2::text[])),
  'role',(select jsonb_build_array(rolcanlogin,rolsuper,rolinherit,rolbypassrls,rolcreaterole,rolcreatedb,rolreplication) from pg_roles where rolname=$1),
  'parents',(select jsonb_agg(r.rolname order by r.rolname) from pg_auth_members m join pg_roles r on r.oid=m.roleid where m.member=(select oid from pg_roles where rolname=$1))
- )::text,'UTF8')),'hex') sha`,[role,tables])).rows[0];await tx.query("set local search_path=public,pg_catalog");if(!row?.sha)throw fail("SCHEMA_REQUIRED");return row.sha;
+ )::text,'UTF8')),'hex') sha`),[role,tables])).rows[0];await tx.query("set local search_path=public,pg_catalog");if(!row?.sha)throw fail("SCHEMA_REQUIRED");return row.sha;
 }
 async function source(tx:QueryExecutor,installed:boolean){
  const body=materialProvenanceSql.match(/create function material_storage\.guard_source\(\) returns trigger language plpgsql as \$\$([\s\S]*?)\$\$;/u)?.[1];

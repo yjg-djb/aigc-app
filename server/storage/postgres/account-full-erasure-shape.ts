@@ -6,6 +6,7 @@ import { fullErasureRelationShape } from "./account-full-erasure-catalog.ts";
 // These are candidate modules owned and fingerprinted by their respective installers. This
 // allow-list grants no access and does not excuse their own authority/ACL/row checks.
 const extensions=new Set([
+ "account_erasure.restore_schema","account_erasure.restore_owners","account_erasure.restore_objects",
  "account_erasure.operational_schema","account_erasure.operational_batches","account_erasure.operational_calls","account_erasure.operational_reviews","account_erasure.operational_safety_spend",
  "material_storage.bindings","material_storage.schema_version",
  "account_erasure.coordinator_completions","account_erasure.coordinator_schema","account_erasure.coordinator_reviews","account_erasure.security_schema","account_erasure.object_plan_schema",

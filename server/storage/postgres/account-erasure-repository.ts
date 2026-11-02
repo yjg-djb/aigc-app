@@ -7,15 +7,18 @@ export const accountErasureSql = `
 create schema account_erasure;
 create table account_erasure.jobs (
  request_id uuid primary key references public.account_deletion_requests(id) on delete restrict,
- user_id uuid not null unique references public.profiles(id) on delete restrict,
+ user_id uuid not null references public.profiles(id) on delete restrict,
  next_step text not null check(next_step in ('private_data','identity','database','completed')),
- state text not null check(state in ('ready','leased','attention_required','completed')),
+ state text not null check(state in ('ready','leased','attention_required','completed','restore_superseded')),
  token uuid, lease_until timestamptz, error_code text,
  next_at timestamptz not null default clock_timestamp(),
  updated_at timestamptz not null default clock_timestamp(),
  check ((state='leased')=(token is not null and lease_until is not null)),
- check ((state='completed')=(next_step='completed'))
+ check ((state='completed')=(next_step='completed') or state='restore_superseded')
 );
+-- A restore replay has a NEW request and fresh proofs. Old completion evidence is never
+-- reset/relabelled as valid for the restored source. Only one live job per owner remains.
+create unique index account_erasure_one_live_owner on account_erasure.jobs(user_id) where state not in('completed','restore_superseded');
 revoke all on schema account_erasure from public;
 revoke all on all tables in schema account_erasure from public;
 `;

@@ -28,9 +28,10 @@ create table account_erasure.photo_objects (
 );
 revoke all on account_erasure.photo_batches,account_erasure.photo_objects from public;
 
-create function account_erasure.photo_context(owner uuid) returns boolean language plpgsql stable as $$
+create function account_erasure.photo_context(owner uuid) returns boolean language plpgsql stable as $$declare restoring boolean:=false;
 begin
  if current_user<>'ido_account_erasure_worker' then return false; end if;
+ if to_regprocedure('account_erasure.restore_execution_allowed(uuid,uuid)') is not null then restoring:=account_erasure.restore_execution_allowed(nullif(current_setting('app.erasure_request',true),'')::uuid,owner);end if;
  return exists(select 1 from account_erasure.jobs j
    join public.account_deletion_requests d on d.id=j.request_id and d.user_id=j.user_id
    join public.profiles p on p.id=j.user_id
@@ -38,7 +39,7 @@ begin
     and j.token=nullif(current_setting('app.erasure_token',true),'')::uuid and j.user_id=owner
     and j.next_step='private_data' and j.state='leased' and j.lease_until>clock_timestamp()
     and d.status='executing' and d.scheduled_for<=clock_timestamp()
-    and d.requested_at<=clock_timestamp()-interval '30 minutes'
+    and (d.requested_at<=clock_timestamp()-interval '30 minutes' or restoring)
     and p.account_status='deletion_executing' and p.account_domain='consumer');
 end $$;
 create function account_erasure.photo_source_valid(owner uuid,photo uuid,source_digest text,key text,identity text,object_kind text)

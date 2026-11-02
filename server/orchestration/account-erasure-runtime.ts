@@ -1,4 +1,5 @@
 import {createPostgresAccountOperationalRetention} from "../storage/postgres/account-operational-retention.ts";
+import {createPostgresAccountErasureRestore} from "../storage/postgres/account-erasure-restore.ts";
 import type { Database } from "../core/database.ts";
 import type { AccountIdentityEraser } from "../context/account-erasure.ts";
 import {AccountErasureError} from "../context/account-erasure.ts";
@@ -34,6 +35,8 @@ export interface AccountErasureRuntimeDependencies {
  readonly database:Database;
  readonly identity:AccountIdentityEraser;
  readonly journal:AccountErasureJournal;
+ /** Internal closed-entry restore only; narrows claiming, never broadens authority. */
+ readonly onlyRequestId?:string;
  readonly stores:{
   readonly photos:ReadonlyMap<string,PrivateObjectCleaner>;
   readonly materials:ReadonlyMap<string,MaterialObjectCleaner>;
@@ -45,11 +48,11 @@ export interface AccountErasureRuntimeDependencies {
  * The independent journal must live outside the business database and its restore paths. */
 export function createAccountErasureRuntime(d:AccountErasureRuntimeDependencies){
  const db=d.database,stores={photos:new Map(d.stores.photos),materials:new Map(d.stores.materials),privateResults:new Map(d.stores.privateResults)};
- const repository=createPostgresAccountErasureCoordinator(db),security=createPostgresAccountSecurityErasure(db),operational=createPostgresAccountOperationalRetention(db);
+ const repository=createPostgresAccountErasureCoordinator(db,d.onlyRequestId),security=createPostgresAccountSecurityErasure(db),operational=createPostgresAccountOperationalRetention(db),restore=createPostgresAccountErasureRestore(db);
  const plan=createAccountErasureObjectPlanService(createPostgresAccountErasureObjectPlan(db),d.journal,stores);
  const pipeline=createAccountDataErasurePipeline({
   coverage:{preflight:(c,s)=>repository.preflight(c,s),
-   async prepareObjectPlan(c,s){const captured=await operational.capture(c,s);if(!captured.complete)return captured;const result=await plan.prepare(c,s);if(result.complete){const sealed=await d.journal.objectPlan({requestId:c.requestId,userId:c.userId});s.throwIfAborted();await repository.recordObjectPlan(c,sealed,s);}return result;},
+   async prepareObjectPlan(c,s){const captured=await operational.capture(c,s);if(!captured.complete)return captured;const result=await plan.prepare(c,s);if(result.complete){const sealed=await d.journal.objectPlan({requestId:c.requestId,userId:c.userId});s.throwIfAborted();await repository.recordObjectPlan(c,sealed,s);if(await restore.waiting(c.requestId))return {complete:false};}return result;},
    verifyPrivateAbsence:(c,s)=>repository.verifyPrivate(c,s),verifyDatabaseClosure:(c,s)=>repository.verifyClosed(c,s)},
   trade:createAccountTradeRetentionService(createPostgresAccountTradeRetentionRepository(db),stores.privateResults),
   unusedPurchases:createAccountPurchaseErasureService(createPostgresAccountPurchaseErasureRepository(db),stores.privateResults),
@@ -63,6 +66,8 @@ export function createAccountErasureRuntime(d:AccountErasureRuntimeDependencies)
  const expiry=createAccountRetentionExpiryService(createPostgresRetentionExpiryRepository(db),stores.privateResults);
  let running=false;
  return {
+  /** One exact request, no unrelated maintenance during an isolated restore. */
+  async runAccountPhase(signal:AbortSignal){if(running)throw Error('ACCOUNT_ERASURE_RUNTIME_ALREADY_RUNNING');running=true;try{return await worker.runOnce(signal);}finally{running=false;}},
   /** One bounded account phase and one bounded due-retention batch. No overlap or blind
    * retry loop. Caller schedules the next invocation using the returned next-check time. */
   async runOnce(signal:AbortSignal){
