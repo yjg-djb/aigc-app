@@ -69,7 +69,10 @@ declare o public.orders;ended timestamptz;begin
  -- Closed after-sale cases need the dedicated minimum-evidence/archive path. Never silently
  -- classify arbitrary messages, uploaded evidence or shipment data as an ordinary design copy.
  if exists(select 1 from public.order_items i where i.order_id=o.id and i.customization<>'{}'::jsonb and not exists(select 1 from public.designer_order_deliveries d where d.order_item_id=i.id and d.order_id=o.id and d.user_id=owner)) then raise exception 'ACCOUNT_ERASURE_TRADE_CUSTOMIZATION_SOURCE_REVIEW_REQUIRED';end if;
- if exists(select 1 from public.after_sale_requests where order_id=o.id) then raise exception 'ACCOUNT_ERASURE_TRADE_AFTER_SALE_RETENTION_REQUIRED';end if;
+ if exists(select 1 from public.after_sale_requests where order_id=o.id) then
+  if to_regprocedure('account_erasure.case_after_sale_terminal(uuid)') is null then raise exception 'ACCOUNT_ERASURE_TRADE_AFTER_SALE_RETENTION_REQUIRED';end if;
+  select greatest(ended,max(account_erasure.case_after_sale_terminal(id))) into ended from public.after_sale_requests where order_id=o.id;
+ end if;
  select greatest(ended,max(completed_at)) into ended from public.payment_refunds where order_id=o.id;
  return ended;
 end $$;

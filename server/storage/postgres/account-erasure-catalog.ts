@@ -1,3 +1,4 @@
+import {caseRelations,verifiedCaseBridge} from "./account-case-erasure-metadata.ts";
 import { databaseOwnerSpec } from "./account-database-erasure-spec.ts";
 import { readVerifiedDatabaseDeleteBridges } from "./account-erasure-trigger-bridge.ts";
 import { createHash } from "node:crypto";
@@ -20,6 +21,8 @@ export async function readErasureCatalog(tx: QueryExecutor, input: {
   readonly restoredTriggerFunctions?: readonly { readonly relation: string; readonly name: string; readonly sha256: string; readonly function?: string; readonly trigger_sha256?: string }[];
 }): Promise<string> {
   const overrides=new Map((input.restoredTriggerFunctions??[]).map(p=>[p.relation+":"+p.name,p]));
+  const cases=await verifiedCaseBridge(tx);
+  if(cases)overrides.set('public.after_sale_events:after_sale_events_immutable',{relation:'public.after_sale_events',name:'after_sale_events_immutable',sha256:'d5f7f595a401c29a2b4c663ae4daf119b3170fcfab1b449123c9fe45d4fcf33c',function:'prevent_financial_evidence_mutation',trigger_sha256:'8921bf03942960906b50ba34f3d3d6381b4fe61cabe992f6bcb39b30ac804501'});
   const bridges=await readVerifiedDatabaseDeleteBridges(tx);
   for(const b of bridges){
     const key=b.relation+":"+b.name,previous=overrides.get(key);
@@ -66,7 +69,7 @@ export async function readErasureCatalog(tx: QueryExecutor, input: {
       'triggers',(select coalesce(jsonb_agg(to_jsonb(r) order by schema,relation,name),'[]'::jsonb) from triggers r),
       'policies',(select coalesce(jsonb_agg(to_jsonb(r) order by schema,relation,name),'[]'::jsonb) from policies r),
       'incoming',(select coalesce(jsonb_agg(to_jsonb(r) order by schema,relation,name),'[]'::jsonb) from incoming r)
-    ) catalog`, [input.relations, input.referenceTargets, JSON.stringify([...(input.omittedTriggers??[]),...(bridges.length?databaseOwnerSpec.map(s=>({relation:s.relation,name:"account_database_write_guard"})):[])]), JSON.stringify([...(input.omittedPolicies??[]),...(bridges.length?databaseOwnerSpec.flatMap(s=>["account_database_access","account_database_bound"].map(name=>({relation:s.relation,name}))):[])]), JSON.stringify([...overrides.values()])])).rows[0];
+    ) catalog`, [input.relations, input.referenceTargets, JSON.stringify([...(input.omittedTriggers??[]),...(cases?caseRelations.map(t=>({relation:"public."+t,name:"account_case_write_guard"})):[]),...(bridges.length?databaseOwnerSpec.map(s=>({relation:s.relation,name:"account_database_write_guard"})):[])]), JSON.stringify([...(input.omittedPolicies??[]),...(bridges.length?databaseOwnerSpec.flatMap(s=>["account_database_access","account_database_bound"].map(name=>({relation:s.relation,name}))):[])]), JSON.stringify([...overrides.values()])])).rows[0];
   await tx.query("set local search_path=public,pg_catalog");
   if (!row) throw Error("ACCOUNT_ERASURE_CATALOG_REQUIRED");
   // Proven by an actual PostgreSQL 16 pg_dump/pg_restore round trip. The engine's

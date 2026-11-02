@@ -161,13 +161,7 @@ create function account_erasure.coordinator_scope_preflight(owner uuid) returns 
  or exists(select 1 from public.payment_refund_commands c where c.actor_id=owner and not exists(select 1 from public.payments p join public.orders o on o.id=p.order_id where p.id=c.payment_id and o.user_id=owner))
  or exists(select 1 from public.payment_refund_events e where e.actor_id=owner and not exists(select 1 from public.payment_refunds r join public.orders o on o.id=r.order_id where r.id=e.refund_id and o.user_id=owner))
  then raise exception 'ACCOUNT_ERASURE_FOREIGN_FINANCIAL_ACTOR_REVIEW_REQUIRED';end if;
- if exists(select 1 from public.after_sale_requests where user_id=owner) or exists(select 1 from public.after_sale_messages where sender_id=owner)
-  or exists(select 1 from public.after_sale_message_reads where user_id=owner) or exists(select 1 from public.after_sale_message_read_authority where user_id=owner)
-  or exists(select 1 from public.after_sale_events where actor_id=owner) or exists(select 1 from public.after_sale_idempotency where actor_id=owner)
- then raise exception 'ACCOUNT_ERASURE_AFTER_SALE_EVIDENCE_REVIEW_REQUIRED';end if;
- if exists(select 1 from public.content_reports where reporter_id=owner or assigned_to=owner or resource_id in(select id from public.creation_projects where user_id=owner) or resource_id in(select id from public.content_comments where user_id=owner))
-  or exists(select 1 from public.content_moderation_appeals where submitted_by=owner or reviewed_by=owner) or exists(select 1 from public.content_moderation_events where actor_id=owner)
- then raise exception 'ACCOUNT_ERASURE_CONTENT_EVIDENCE_REVIEW_REQUIRED';end if;
+ perform account_erasure.case_preflight(owner);
  -- Reference discovery is only a conservative hold, never ownership/deletion authority.
  if exists(select 1 from public.legacy_import_records r where jsonb_path_exists(r.payload,'$.** ? (@ == $owner)',jsonb_build_object('owner',owner::text)) and account_erasure.auxiliary_legacy_owner(r.source_table,r.source_id,r.payload) is distinct from owner)
  then raise exception 'ACCOUNT_ERASURE_LEGACY_REFERENCE_REVIEW_REQUIRED';end if;
@@ -209,5 +203,6 @@ create function account_erasure.coordinator_database_closed(owner uuid,request u
  if not exists(select 1 from account_erasure.database_batches where request_id=request and owner_id=owner and spec_sha256='${databasePurgeSpecSha256}' and completed_at is not null) or account_erasure.database_remaining(owner)<>0
  then raise exception 'ACCOUNT_ERASURE_DATABASE_ROWS_REMAIN';end if;
  perform account_erasure.security_verify_closed(owner);
+ if not account_erasure.case_closed(owner,request) then raise exception 'ACCOUNT_ERASURE_CASE_MINIMUM_REQUIRED';end if;
 end $$;
 `;

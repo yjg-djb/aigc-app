@@ -118,7 +118,7 @@ export async function installAccountErasureCoordinator(db:Database){await db.run
  await verifyAccountFullSchemaShape(tx);
  const rows=(await tx.query<{safe:boolean}>("select not(rolcanlogin or rolsuper or rolinherit or rolbypassrls or rolcreatedb or rolcreaterole or rolreplication) and not exists(select 1 from pg_auth_members where member=r.oid) safe from pg_roles r where rolname=$1",[role])).rows;
  if(rows.length!==1||rows[0]?.safe!==true)throw fail('ROLE_UNSAFE');
- for(const table of ['photo_schema','artifact_schema','personal_schema','purchase_schema','history_schema','content_schema','database_schema','auxiliary_schema','security_schema','operational_schema','restore_schema'])if(!(await tx.query<{present:boolean}>('select to_regclass($1) is not null present',['account_erasure.'+table])).rows[0]?.present)throw fail('COMPONENT_REQUIRED');
+ for(const table of ['photo_schema','artifact_schema','personal_schema','purchase_schema','history_schema','content_schema','database_schema','auxiliary_schema','security_schema','operational_schema','restore_schema','case_schema'])if(!(await tx.query<{present:boolean}>('select to_regclass($1) is not null present',['account_erasure.'+table])).rows[0]?.present)throw fail('COMPONENT_REQUIRED');
  await tx.query(sql);await tx.query('insert into account_erasure.coordinator_schema values(1,$1,$2)',[checksum,await authority(tx)]);await verify(tx);
  });}
 

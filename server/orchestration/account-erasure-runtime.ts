@@ -1,3 +1,4 @@
+import {createPostgresAccountCaseErasure} from "../storage/postgres/account-case-erasure.ts";
 import {createPostgresAccountOperationalRetention} from "../storage/postgres/account-operational-retention.ts";
 import {createPostgresAccountErasureRestore} from "../storage/postgres/account-erasure-restore.ts";
 import type { Database } from "../core/database.ts";
@@ -48,17 +49,18 @@ export interface AccountErasureRuntimeDependencies {
  * The independent journal must live outside the business database and its restore paths. */
 export function createAccountErasureRuntime(d:AccountErasureRuntimeDependencies){
  const db=d.database,stores={photos:new Map(d.stores.photos),materials:new Map(d.stores.materials),privateResults:new Map(d.stores.privateResults)};
+ const cases=createPostgresAccountCaseErasure(db),content=createPostgresAccountContentEraser(db);
  const repository=createPostgresAccountErasureCoordinator(db,d.onlyRequestId),security=createPostgresAccountSecurityErasure(db),operational=createPostgresAccountOperationalRetention(db),restore=createPostgresAccountErasureRestore(db);
  const plan=createAccountErasureObjectPlanService(createPostgresAccountErasureObjectPlan(db),d.journal,stores);
  const pipeline=createAccountDataErasurePipeline({
-  coverage:{preflight:(c,s)=>repository.preflight(c,s),
+  coverage:{async preflight(c,s){await repository.preflight(c,s);if(c.nextStep==='private_data')await cases.capture(c,s);},
    async prepareObjectPlan(c,s){const captured=await operational.capture(c,s);if(!captured.complete)return captured;const result=await plan.prepare(c,s);if(result.complete){const sealed=await d.journal.objectPlan({requestId:c.requestId,userId:c.userId});s.throwIfAborted();await repository.recordObjectPlan(c,sealed,s);if(await restore.waiting(c.requestId))return {complete:false};}return result;},
    verifyPrivateAbsence:(c,s)=>repository.verifyPrivate(c,s),verifyDatabaseClosure:(c,s)=>repository.verifyClosed(c,s)},
   trade:createAccountTradeRetentionService(createPostgresAccountTradeRetentionRepository(db),stores.privateResults),
   unusedPurchases:createAccountPurchaseErasureService(createPostgresAccountPurchaseErasureRepository(db),stores.privateResults),
   photos:createAccountPhotoErasureService(createPostgresAccountPhotoErasureRepository(db),stores.photos),
   artifacts:createAccountArtifactErasureService(createPostgresAccountArtifactRepository(db),stores),
-  auxiliary:createPostgresAccountAuxiliaryEraser(db),content:createPostgresAccountContentEraser(db),
+  auxiliary:createPostgresAccountAuxiliaryEraser(db),content:{capture:(c,s)=>content.capture(c,s),async runBatch(c,s){const p=await cases.runBatch(c,s);if(!p.complete)return p;return content.runBatch(c,s);}},
   history:createPostgresAccountHistoryEraser(db),personal:createPostgresAccountPersonalDataEraser(db),
   database:createPostgresAccountDatabaseEraser(db),security,
  });
@@ -74,10 +76,10 @@ export function createAccountErasureRuntime(d:AccountErasureRuntimeDependencies)
    if(running)throw Error('ACCOUNT_ERASURE_RUNTIME_ALREADY_RUNNING');running=true;
    try{
     const safe=async<T>(work:()=>Promise<T>)=>{try{return await work();}catch(e){signal.throwIfAborted();return {status:'attention_required' as const,code:e instanceof AccountErasureError&&/^ACCOUNT_ERASURE_[A-Z_]{1,100}$/u.test(e.code)?e.code:'ACCOUNT_ERASURE_MAINTENANCE_UNCONFIRMED'};}};
-    signal.throwIfAborted();const retention=await safe(()=>expiry.runOnce(signal)),logs=await safe(()=>security.prune(signal)),audits=await safe(()=>operational.prune(signal));
+    signal.throwIfAborted();const retention=await safe(()=>expiry.runOnce(signal)),logs=await safe(()=>security.prune(signal)),audits=await safe(()=>operational.prune(signal)),caseRetention=await safe(()=>cases.prune(signal));
     // A held old order must not starve independent due accounts. Their own fixed preflight
     // still rejects a schema/authority failure before any account or provider mutation.
-    signal.throwIfAborted();const account=await worker.runOnce(signal);return {account,retention,security:logs,operational:audits};
+    signal.throwIfAborted();const account=await worker.runOnce(signal);return {account,retention,security:logs,operational:audits,cases:caseRetention};
    }
    finally{running=false;}
   },

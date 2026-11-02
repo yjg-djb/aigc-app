@@ -95,8 +95,9 @@ declare item record;begin
   where account_erasure.content_project_owner(p.project_id) is null) then raise exception 'ACCOUNT_ERASURE_CONTENT_PROJECT_OWNER_UNCONFIRMED';end if;
  if exists(select 1 from public.generation_jobs where user_id=owner and status not in('completed','failed','cancelled'))
   or exists(select 1 from public.display_scenes where user_id=owner and status in('queued','running','processing')) then raise exception 'ACCOUNT_ERASURE_CONTENT_WRITERS_UNCONFIRMED';end if;
- if exists(select 1 from public.content_reports where reporter_id=owner or resource_id in(select id from public.creation_projects where user_id=owner) or resource_id in(select id from public.content_comments where user_id=owner)) or exists(select 1 from public.content_moderation_appeals where submitted_by=owner)
-  or exists(select 1 from public.content_moderation_events where actor_id=owner) then raise exception 'ACCOUNT_ERASURE_CONTENT_SAFETY_RECORD_REVIEW_REQUIRED';end if;
+ if to_regprocedure('account_erasure.case_preflight(uuid)') is null then
+  if exists(select 1 from public.content_reports where reporter_id=owner) or exists(select 1 from public.content_moderation_appeals where submitted_by=owner) or exists(select 1 from public.content_moderation_events where actor_id=owner) then raise exception 'ACCOUNT_ERASURE_CONTENT_SAFETY_RECORD_REVIEW_REQUIRED';end if;
+ else perform account_erasure.case_preflight(owner);end if;
  insert into account_erasure.content_batches(request_id,owner_id,pointers_sha256) values(nullif(current_setting('app.erasure_request',true),'')::uuid,owner,account_erasure.content_pointer_hash(owner)) on conflict do nothing;
  if not exists(select 1 from account_erasure.content_batches where request_id=nullif(current_setting('app.erasure_request',true),'')::uuid and owner_id=owner and pointers_sha256=account_erasure.content_pointer_hash(owner))
  then raise exception 'ACCOUNT_ERASURE_CONTENT_SOURCE_CHANGED';end if;

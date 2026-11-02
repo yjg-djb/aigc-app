@@ -25,7 +25,7 @@ create function account_erasure.security_summary_valid(event text,summary jsonb)
 $$;
 create function account_erasure.security_held(owner uuid) returns boolean language sql stable security definer set search_path=pg_catalog,public as $$
  select exists(select 1 from public.content_reports where (reporter_id=owner or assigned_to=owner) and status not in('resolved','dismissed'))
- or exists(select 1 from public.after_sale_requests where user_id=owner and status not in('resolved','rejected','cancelled','refunded','completed','exchanged','closed'))
+ or exists(select 1 from public.after_sale_requests where user_id=owner and status not in('refund_confirmed','resolved','rejected','withdrawn'))
  or exists(select 1 from public.orders where user_id=owner and status not in('completed','cancelled','refunded'))
 $$;
 create function account_erasure.security_guard_write() returns trigger language plpgsql security definer set search_path=pg_catalog,public as $$declare state text;begin
