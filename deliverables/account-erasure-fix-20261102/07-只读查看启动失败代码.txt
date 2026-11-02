@@ -1,0 +1,22 @@
+# 只读：提取最近几次启动失败的具体步骤和错误代码。不启动、不停止、不修改任何东西。几秒钟。
+# 从 sudo 开始整段复制，到最后一行 IDO_V3_EVENTS 结束。截图发给 Claude。
+sudo -n /usr/bin/python3 -I -B - <<'IDO_V3_EVENTS'
+import json,subprocess
+out=subprocess.run(['journalctl','-u','ido-mobile-candidate-v1.service','--since','-150min','--no-pager','-o','cat'],capture_output=True,timeout=30).stdout.decode(errors='replace')
+reports=[]
+for line in out.splitlines():
+    line=line.strip()
+    if line.startswith('{') and '"status"' in line:
+        try: reports.append(json.loads(line))
+        except ValueError: pass
+for r in reports[-4:]:
+    sup=r.get('supervisorPublicReport') or {}
+    events=sup.get('events') or r.get('events') or []
+    print('STATUS', r.get('status'), 'errors', r.get('errors'), 'cycles', sup.get('cycles'))
+    for e in events:
+        if e.get('event') in ('startup-input-sent','actual-proxy-bound','container-stopped'):
+            print('  ', e.get('event'), e.get('role',''), 'exit' if 'exitCode' in e else '', e.get('exitCode',''), 'oom' if e.get('oomKilled') else '')
+        else:
+            print('  ', json.dumps(e, ensure_ascii=False)[:300])
+    print('  other keys:', {k: v for k, v in r.items() if k not in ('supervisorPublicReport','events','executionId')})
+IDO_V3_EVENTS
