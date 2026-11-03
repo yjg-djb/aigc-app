@@ -1,14 +1,14 @@
 import { AppModal as Modal } from "../../shared/ui/AppModal";
 import { SheetKeyboardSurface } from "../../shared/ui/AppModal";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { searchPages } from "../../shared/messages/searchPages.ts";
-import { ActivityIndicator, Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Animated, Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 
 import { isMobileApiError } from "../../platform/network/apiError.ts";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion.ts";
 import type { PublicContent } from "../../shared/content/publicContentTypes.ts";
 import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy.ts";
-import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
+import { colors, motion, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { FigmaIcon } from "../../shared/ui/FigmaIcon.tsx";
 import { AppIcon } from "../../shared/ui/AppIcon.tsx";
 import { ContentMutationFeedbackView } from "./ContentMutationFeedbackView.tsx";
@@ -23,7 +23,25 @@ export function PublicContentCommentsSheet({ content, visible, onClose, onConten
   readonly onContentChange: (content: PublicContent) => void;
 }) {
   const reducedMotion = useReducedMotion();
-  const layout = resolveMobileLayoutPolicy(useWindowDimensions());
+  const window = useWindowDimensions();
+  const layout = resolveMobileLayoutPolicy(window);
+  const roomy = !(layout.isLargeText || layout.isShortScreen);
+  const sheetHeight = window.height * (roomy ? 0.62 : 0.9);
+  // Opening slides the panel up while the full-screen video frame moves up and shrinks into the space above it;
+  // closing plays it back. The Modal stays mounted until the closing motion ends.
+  const [progress] = useState(() => new Animated.Value(0));
+  const [shown, setShown] = useState(visible);
+  if (visible && !shown) setShown(true);
+  useEffect(() => {
+    if (!shown) return;
+    const animation = Animated.timing(progress, { toValue: visible ? 1 : 0, duration: reducedMotion ? 0 : motion.shareSheet, easing: easeOutCubic, useNativeDriver: true });
+    animation.start(({ finished }) => { if (finished && !visible) setShown(false); });
+    return () => animation.stop();
+  }, [progress, reducedMotion, shown, visible]);
+  const coverTop = window.height - sheetHeight;
+  const coverScale = progress.interpolate({ inputRange: [0, 1], outputRange: [1, Math.max(0.2, (coverTop - 2 * spacing.sm) / window.height)] });
+  const coverShift = progress.interpolate({ inputRange: [0, 1], outputRange: [0, (coverTop - window.height) / 2] });
+  const sheetShift = progress.interpolate({ inputRange: [0, 1], outputRange: [sheetHeight, 0] });
   const comments = usePublicContentComments(content.id, visible, onContentChange);
   const draftScope=`${content.id}:${comments.sessionStatus}:${comments.sessionBinding??"anonymous"}`;
   const [draftState,setDraftState]=useState({scope:draftScope,value:""});
@@ -59,13 +77,15 @@ export function PublicContentCommentsSheet({ content, visible, onClose, onConten
   };
 
   return (
-    <Modal animationType={reducedMotion ? "none" : "slide"} onRequestClose={onClose} transparent visible={visible}>
+    <Modal animationType="none" onRequestClose={onClose} transparent visible={shown}>
       <View style={styles.modalRoot}>
         <Pressable accessibilityLabel="关闭评论面板" accessibilityRole="button" onPress={onClose} style={styles.scrim} />
-        {!(layout.isLargeText || layout.isShortScreen) ? <View pointerEvents="none" style={styles.coverArea}>
-          {content.coverUrl ? <RemoteImage uri={content.coverUrl} label={`${content.title} · ${searchPages.staticCover}`} usage="thumbnail" resizeMode="contain" style={styles.compactCover} /> : <View style={styles.coverPlaceholder}><Text style={styles.coverTitle}>{content.title}</Text></View>}
-        </View> : null}
-        <SheetKeyboardSurface behavior={Platform.OS === "ios" ? "padding" : "height"} accessibilityViewIsModal style={[styles.sheet, { height: layout.isLargeText || layout.isShortScreen ? "90%" : "62%", maxHeight: layout.sheetMaxHeight }]}>
+        {roomy ? <Animated.View pointerEvents="none" style={[styles.coverLayer, { transform: [{ translateY: coverShift }, { scale: coverScale }] }]}>
+          {content.coverUrl ? <RemoteImage uri={content.coverUrl} label={`${content.title} · ${searchPages.staticCover}`} usage="thumbnail" resizeMode="cover" style={styles.coverFrame} /> : <View style={styles.coverPlaceholder}><Text style={styles.coverTitle}>{content.title}</Text></View>}
+        </Animated.View> : null}
+        {/* Full-screen and untransformed at rest, so the keyboard-avoiding panel measures the same frame as before. */}
+        <Animated.View pointerEvents="box-none" style={[styles.sheetLayer, { transform: [{ translateY: sheetShift }] }]}>
+        <SheetKeyboardSurface behavior={Platform.OS === "ios" ? "padding" : "height"} accessibilityViewIsModal style={[styles.sheet, { height: roomy ? "62%" : "90%", maxHeight: layout.sheetMaxHeight }]}>
           <View style={styles.safeContent}>
           <View style={styles.handle} />
           <View style={styles.header}>
@@ -104,10 +124,13 @@ export function PublicContentCommentsSheet({ content, visible, onClose, onConten
           </View>
         </View>
         </SheetKeyboardSurface>
+        </Animated.View>
       </View>
     </Modal>
   );
 }
+
+function easeOutCubic(value: number): number { return 1 - (1 - value) ** 3; }
 
 function formatDate(value: string): string {
   return new Date(value).toLocaleString("zh-CN", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -116,9 +139,10 @@ function formatDate(value: string): string {
 
 const styles = StyleSheet.create({
   modalRoot: { flex: 1, justifyContent: "flex-end", backgroundColor: colors.ink },
-  coverArea: { flex: 1, minHeight: 0, alignItems: "center", justifyContent: "center", paddingTop: spacing.sm, paddingBottom: spacing.sm },
-  compactCover: { width: "58%", height: "100%", maxWidth: 240, borderRadius: radii.sm },
-  coverPlaceholder: { alignItems: "center", justifyContent: "center", padding: spacing.md },
+  coverLayer: { ...StyleSheet.absoluteFill, overflow: "hidden", borderRadius: radii.sm },
+  coverFrame: { width: "100%", height: "100%" },
+  coverPlaceholder: { flex: 1, alignItems: "center", justifyContent: "center", padding: spacing.md },
+  sheetLayer: { ...StyleSheet.absoluteFill, justifyContent: "flex-end" },
   coverTitle: { ...typography.label, color: colors.inverse },
   scrim: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrim },
   sheet: { borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl, backgroundColor: colors.surface, paddingHorizontal: spacing.md, paddingBottom: spacing.md },
