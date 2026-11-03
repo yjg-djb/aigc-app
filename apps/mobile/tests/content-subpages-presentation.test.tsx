@@ -197,30 +197,22 @@ it("preserves a typed search while opening and closing each search input overlay
   const view = render(<PublicSearchScreen onBack={back} onOpenContent={openContent} onOpenProduct={openProduct} />);
   const input = view.getByRole("textbox", { name: "搜索作品、商品、店铺或创作者" });
   fireEvent.change(input, { target: { value: "雪服 面料" } });
-  for (const method of ["语音搜索", "图片搜索"]) {
-    fireEvent.click(view.getByRole("button", { name: method }));
-    const dialog = view.getByRole("dialog");
-    fireEvent.click(within(dialog).getAllByRole("button", { name: "关闭搜索方式" }).at(-1)!);
-    expect(view.queryByRole("dialog")).toBeNull();
-    expect((input as HTMLInputElement).value).toBe("雪服 面料");
-  }
+  fireEvent.click(view.getByRole("button", { name: "图片搜索" }));
+  fireEvent.click(within(view.getByRole("dialog")).getAllByRole("button", { name: "关闭搜索方式" }).at(-1)!);
+  expect(view.queryByRole("dialog")).toBeNull();
+  expect((input as HTMLInputElement).value).toBe("雪服 面料");
   expect(boundary.queries.every(query => query.query === "")).toBe(true);
   expect(back).not.toHaveBeenCalled();
   fireEvent.keyDown(input, { key: "Enter" });
   expect(boundary.queries.some(query => query.query === "雪服 面料")).toBe(true);
 });
 
-it("opens voice search only behind its microphone disclosure and keeps image search honestly unavailable", () => {
+it("has no voice search and keeps image search honestly unavailable", () => {
   const view = render(<PublicSearchScreen onBack={back} onOpenContent={openContent} onOpenProduct={openProduct} />);
-  fireEvent.click(view.getByRole("button", { name: "语音搜索" }));
-  let dialog = within(view.getByRole("dialog"));
-  // Voice search is implemented: nothing is recorded or filled in until the user starts it.
-  expect(dialog.getByText(/仅在你开始时使用麦克风和系统语音识别/u)).toBeDefined();
-  expect(dialog.getByRole("button", { name: "开始说话" })).toBeDefined();
-  expect(dialog.queryByText(/正在聆听|正在识别/u)).toBeNull();
-  fireEvent.click(dialog.getAllByRole("button", { name: "关闭搜索方式" })[0]!);
+  expect(view.queryByRole("button", { name: "语音搜索" })).toBeNull();  // Removed from search (user 2026-11-03).
+  expect(view.queryByText("语音搜索")).toBeNull();
   fireEvent.click(view.getByRole("button", { name: "图片搜索" }));
-  dialog = within(view.getByRole("dialog"));
+  const dialog = within(view.getByRole("dialog"));
   for (const source of ["拍照搜索", "从相册选择", "从文件选择"]) {
     fireEvent.click(dialog.getByRole("button", { name: source }));
     expect(dialog.getByText("图片搜索暂未开放，请输入关键词。")).toBeDefined();

@@ -171,7 +171,7 @@ function SearchHeader({ visits, onClearVisits, onOpenVisit, onOpenRecommendation
     {!dark ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
       {filters.map((filter) => <CompactChip key={filter.type} label={filter.label} selected={filter.type === type} onPress={() => onTypeChange(filter.type)} />)}
     </ScrollView> : null}
-    {dark ? <SearchInputOptions onVoiceText={onQueryChange} /> : null}
+    {dark ? <SearchInputOptions /> : null}
     {state === "idle" ? <SearchLandingPanel history={history} visits={visits} onSubmit={value => onSubmit(value)} onClearHistory={onClearHistory} onRemoveHistory={onRemoveHistory} onClearVisits={onClearVisits} onOpenVisit={onOpenVisit} onOpenRecommendation={onOpenRecommendation} /> : null}
     {page && page.suggestions.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.relatedSuggestions}>{page.suggestions.map((suggestion) => <Pressable key={suggestion} accessibilityRole="button" accessibilityLabel={`搜索建议${suggestion}`} onPress={() => onSubmit(suggestion)} style={({ pressed }) => [styles.relatedSuggestion, pressed && styles.pressed]}><Text style={styles.relatedSuggestionText}>{suggestion}</Text></Pressable>)}</ScrollView> : null}
     {!page && submittedQuery && state === "loading" ? <Text accessibilityLiveRegion="polite" style={styles.queryScope}>正在搜索“{submittedQuery}”</Text> : null}
