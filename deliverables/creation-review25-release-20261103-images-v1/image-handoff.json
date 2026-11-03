@@ -1,0 +1,25 @@
+{
+  "sourceCommit": "a66076f76287a044cb6a8afbc49a3b46b00c74ad",
+  "archive": "creation-review25-images-20261103-v1.tar.gz",
+  "archiveSha256": "2af964bf1c88359b16b0cf290a1922f7e10002a9464f7a32d0d38ec0141b9f82",
+  "archiveBytes": 56407,
+  "inputsSha256": "13c3da4ffdd587fdcc2f28d1eba5bb3c47626a7112ac37a0fa94f3df71ff0ac3",
+  "unit": "ido-creation-review25-images-a66076f76287",
+  "receipt": "/var/tmp/ido-creation-review25-images-a66076f76287/receipt.json",
+  "api": {
+    "parentImage": "sha256:550084b8171f2e0f1d4e12f1bc76649696512a60ec9be196a8d64ef7a57cf264",
+    "changed": [
+      "server/context/account.ts"
+    ],
+    "added": [],
+    "sourceManifestSha256": "acf2f8c5eb444f67a5496504bf23730c0e508b297d59c976f731fcb116b9e376"
+  },
+  "agent": {
+    "parentImage": "sha256:78161170d217f959d7918144e1c190fe2654361a3c93f7d309080ecada944d23",
+    "unchanged": true
+  },
+  "serverExecuted": false,
+  "servicesChanged": false,
+  "databaseWrites": 0,
+  "mobileBuilds": 0
+}
