@@ -16,7 +16,7 @@ function body(expectedVersion:unknown):Record<string,unknown> {
 
 describe("account command validation before identity synchronization",()=>{
   it.each([undefined,null,0,-1,1.5,"1",true,NaN,Infinity,Number.MAX_SAFE_INTEGER,Number.MAX_SAFE_INTEGER+1,{}])("rejects version %j for all versioned commands without creating an account",async version=>{
-    const repository=createMemoryAccountRepository(),service=createAccountService(repository),buyer=principal();
+    const repository=createMemoryAccountRepository(),service=createAccountService(repository,{ deletionAvailable:()=>true }),buyer=principal();
     const synchronize=vi.spyOn(repository,"ensureIdentity");
     await expect(service.updateProfile(buyer,body(version))).rejects.toMatchObject({ statusCode:400,code:"ACCOUNT_VERSION_INVALID" });
     await expect(service.updatePreferences(buyer,body(version))).rejects.toMatchObject({ statusCode:400,code:"ACCOUNT_VERSION_INVALID" });
@@ -26,7 +26,7 @@ describe("account command validation before identity synchronization",()=>{
   });
 
   it("rejects malformed identifiers before identity synchronization across rights commands",async()=>{
-    const repository=createMemoryAccountRepository(),service=createAccountService(repository),buyer=principal();
+    const repository=createMemoryAccountRepository(),service=createAccountService(repository,{ deletionAvailable:()=>true }),buyer=principal();
     const synchronize=vi.spyOn(repository,"ensureIdentity");
     await expect(service.requestExport(buyer,{idempotency_key:"invalid"})).rejects.toMatchObject({code:"ACCOUNT_ID_INVALID"});
     await expect(service.downloadExport(buyer,"invalid")).rejects.toMatchObject({code:"ACCOUNT_ID_INVALID"});
@@ -42,7 +42,7 @@ describe("account command validation before identity synchronization",()=>{
   });
 
   it.each(["profile","preferences"] as const)("captures normalized %s intent before asynchronous identity preparation",async kind=>{
-    const repository=createMemoryAccountRepository(),service=createAccountService(repository),buyer=principal();
+    const repository=createMemoryAccountRepository(),service=createAccountService(repository,{ deletionAvailable:()=>true }),buyer=principal();
     const originalEnsure=repository.ensureIdentity.bind(repository);
     let release!:()=>void;
     const gate=new Promise<void>(resolve=>{release=resolve;});
@@ -61,7 +61,7 @@ describe("account command validation before identity synchronization",()=>{
   });
 
   it("canonicalizes a cancellation request ID consistently for its original-key replay",async()=>{
-    const repository=createMemoryAccountRepository(),service=createAccountService(repository),buyer=principal();
+    const repository=createMemoryAccountRepository(),service=createAccountService(repository,{ deletionAvailable:()=>true }),buyer=principal();
     const deletion=await service.requestDeletion(buyer,{idempotency_key:crypto.randomUUID()});
     const input=body(1);
     const first=await service.cancelDeletion(buyer,deletion.id.toUpperCase(),input);

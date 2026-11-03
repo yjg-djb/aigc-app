@@ -33,8 +33,18 @@ describe("recent authentication evidence",()=>{
     expect(()=>assertRecentAuthentication(principal([{method:"pwd",timestamp:now}]),now+0.5)).not.toThrow();
   });
 
+  it("accepts a timely sign-in time (auth_time) without amr, as the App's own sign-in issues, and nothing else",()=>{
+    const signedIn=(authenticatedAt:number)=>({...principal([]),authenticatedAt});
+    for(const at of [now,now-600,now-0.5]) expect(()=>assertRecentAuthentication(signedIn(at),now)).not.toThrow();
+    for(const at of [now-601,now+1,now+3600,0,-1,NaN,Infinity]) {
+      expect(()=>assertRecentAuthentication(signedIn(at),now)).toThrowError(expect.objectContaining({statusCode:403,code:"ACCOUNT_RECENT_AUTH_REQUIRED"}));
+    }
+    expect(()=>assertRecentAuthentication(principal([]),now)).toThrowError(expect.objectContaining({code:"ACCOUNT_RECENT_AUTH_REQUIRED"}));
+    expect(()=>assertRecentAuthentication({...principal([{method:"token_refresh",timestamp:now}]),authenticatedAt:now-601},now)).toThrowError(expect.objectContaining({code:"ACCOUNT_RECENT_AUTH_REQUIRED"}));
+  });
+
   it("rejects all sensitive account operations before identity preparation for future authentication",async()=>{
-    const repository=createMemoryAccountRepository(),service=createAccountService(repository);
+    const repository=createMemoryAccountRepository(),service=createAccountService(repository,{ deletionAvailable:()=>true });
     const synchronize=vi.spyOn(repository,"ensureIdentity");
     const identity=principal([{method:"pwd",timestamp:Math.floor(Date.now()/1000)+3600}]);
     await expect(service.requestExport(identity,{idempotency_key:crypto.randomUUID()})).rejects.toMatchObject({code:"ACCOUNT_RECENT_AUTH_REQUIRED"});

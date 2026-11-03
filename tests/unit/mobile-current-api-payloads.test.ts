@@ -191,7 +191,7 @@ async function withCurrentApi(run: (context: {
     products: [{ id: productId, store_id: storeId, name: "合同商品", base_price: 12, price_version: priceVersion, status: "active" }],
   });
   const routes = [
-    createAccountRoutes({ service: createAccountService(createMemoryAccountRepository()), authenticate, readJsonBody, send }),
+    createAccountRoutes({ service: createAccountService(createMemoryAccountRepository(),{ deletionAvailable:()=>true }), authenticate, readJsonBody, send }),
     createCommerceRoutes({ service: createCommerceService({
       ...commerceStorage,
       // The memory store omits the PostgreSQL product join. Supply raw joined

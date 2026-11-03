@@ -190,10 +190,12 @@ export function accountActionFingerprint(value: unknown): string {
 
 export function assertRecentAuthentication(principal: IdentityPrincipal, nowSeconds = Math.floor(Date.now()/1000)): void {
   const accepted = new Set(["password","pwd","otp","totp","oauth","magiclink","sso/saml","email/signup"]);
-  const recent = Number.isFinite(nowSeconds) && nowSeconds > 0 && nowSeconds <= Number.MAX_SAFE_INTEGER && principal.authenticationMethods.some(item =>
-    accepted.has(item.method) && Number.isFinite(item.timestamp) && item.timestamp > 0
-      && item.timestamp <= nowSeconds && nowSeconds-item.timestamp <= 600,
-  );
+  const timely = (timestamp: unknown) => typeof timestamp === "number" && Number.isFinite(timestamp) && timestamp > 0
+    && timestamp <= nowSeconds && nowSeconds-timestamp <= 600;
+  // The App's SMS and password sign-in tokens carry auth_time (set only when credentials are entered, never by a
+  // refresh) but no amr; either a timely amr entry or a timely auth_time is evidence of a recent sign-in.
+  const recent = Number.isFinite(nowSeconds) && nowSeconds > 0 && nowSeconds <= Number.MAX_SAFE_INTEGER
+    && (principal.authenticationMethods.some(item => accepted.has(item.method) && timely(item.timestamp)) || timely(principal.authenticatedAt));
   if (!recent) {
     throw accountError("此操作需要最近 10 分钟内完成重新登录、验证码或 MFA 验证",403,"ACCOUNT_RECENT_AUTH_REQUIRED");
   }

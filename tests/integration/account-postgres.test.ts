@@ -203,7 +203,7 @@ postgresSuite.sequential("account PostgreSQL contract",()=>{
         health:()=>database.health(),close:async()=>{throw Error("CONTRACT_DOES_NOT_OWN_DATABASE");}};
       await applyPostgresMigrations(bound,privateStorageCandidateMigrations);
       const accountId=crypto.randomUUID(),principal:IdentityPrincipal={...buyerA,accountId,subject:accountId,role:"admin",assuranceLevel:"aal2"};
-      const accounts=createAccountService(createPostgresAccountRepository(bound));
+      const accounts=createAccountService(createPostgresAccountRepository(bound),{ deletionAvailable:()=>true });
       await accounts.getCenter(principal);
       const operations=createPrivateOperationsService(createPostgresPrivateOperationsRepository(bound),"e".repeat(64));
       expect(await operations.ownershipBlocks(principal)).toEqual({items:[],nextCursor:null});

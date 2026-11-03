@@ -29,7 +29,7 @@ describe("OIDC JWT identity provider",()=>{
   it("does not promote a freshly issued token without auth_time into recent authentication",async()=>{
     const principal=await authenticateClaims({iat:Math.floor(Date.now()/1000),amr:["pwd"]});
     expect(principal.authenticationMethods).toEqual([]);
-    const repository=createMemoryAccountRepository(),service=createAccountService(repository);
+    const repository=createMemoryAccountRepository(),service=createAccountService(repository,{ deletionAvailable:()=>true });
     await expect(service.getCenter(principal)).resolves.toMatchObject({profile:{account_status:"active"}});
     const synchronize=vi.spyOn(repository,"ensureIdentity");
     await expect(service.requestExport(principal,{idempotency_key:crypto.randomUUID()})).rejects.toMatchObject({statusCode:403,code:"ACCOUNT_RECENT_AUTH_REQUIRED"});
