@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, View, type ViewToken } from "react-native";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, FlatList, Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, View, type ViewToken } from "react-native";
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import { isMobileApiError } from "../../platform/network/apiError.ts";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
@@ -25,6 +25,21 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
   const session = useMobileSession();
   const [mode, setMode] = useState<PublicContentFeedMode>("recommend");
   const [pageHeight, setPageHeight] = useState(0);
+  // The list is keyed by page height, so a new height rebuilds every page and drops their open panels. The App's
+  // keyboard-avoiding root shrinks this view while a comment box has the keyboard; hold the height while the
+  // keyboard or any page panel is open and apply the measured height once both are closed.
+  const measuredHeight = useRef(0), keyboardOpen = useRef(Keyboard.isVisible()), openPanels = useRef(new Set<string>());
+  const settleHeight = useCallback(() => {
+    if (!keyboardOpen.current && openPanels.current.size === 0 && measuredHeight.current > 0) setPageHeight(measuredHeight.current);
+  }, []);
+  useEffect(() => {
+    const show = Keyboard.addListener(Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow", () => { keyboardOpen.current = true; });
+    const hide = Keyboard.addListener(Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide", () => { keyboardOpen.current = false; });
+    return () => { show.remove(); hide.remove(); };
+  }, []);
+  const onPanelChange = useCallback((id: string, open: boolean) => {
+    if (open) openPanels.current.add(id); else { openPanels.current.delete(id); settleHeight(); }
+  }, [settleHeight]);
   const [activeIndex, setActiveIndex] = useState(-1);
   const onViewableItemsChanged = useCallback(({ viewableItems }: { viewableItems: ViewToken[] }) => {
     const next = viewableItems.find(item => item.isViewable)?.index;
@@ -58,7 +73,7 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
       </ScrollView>
       <Pressable accessibilityLabel={copy.search} accessibilityRole="button" onPress={onSearch} style={({ pressed }) => [styles.search, pressed && styles.pressed]}><SearchGlyph color={colors.inverse} /></Pressable>
     </View>
-    <View style={styles.feed} onLayout={event => setPageHeight(event.nativeEvent.layout.height)}>
+    <View style={styles.feed} onLayout={event => { measuredHeight.current = event.nativeEvent.layout.height; settleHeight(); }}>
       {feed.state.status === "loading" ? <FeedState busy title={copy.loading} /> : null}
       {feed.state.status === "error" ? <FeedState title={authenticationRequired ? copy.signInTitle : copy.errorTitle} body={authenticationRequired ? copy.signInBody : copy.errorBody} action={authenticationRequired ? (session.status === "unverified" ? copy.verify : copy.signIn) : copy.retry} busy={authenticationRequired && session.busy} onAction={authenticationRequired ? onOpenAccount : refresh} details={errorMeta(feed.state.error)} /> : null}
       {feed.state.status === "empty" ? <FeedState title={mode === "following" ? copy.followingEmpty : copy.empty} body={mode === "following" ? copy.followingEmptyBody : copy.emptyBody} action={mode === "following" ? copy.backToRecommend : copy.retry} onAction={() => mode === "following" ? setMode("recommend") : feed.retry()} /> : null}
@@ -83,7 +98,7 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
         onEndReachedThreshold={0.4}
         onRefresh={refresh}
         refreshing={false}
-        renderItem={({ item, index }) => <PublicStoryPage playbackMemory={playbackMemory.items} onDismissed={feed.removeRecommendation} active={index === activeIndex && !scrolling} inWindow={inVideoWindow(index, activeIndex)} content={item} height={pageHeight} onContentChange={feed.acceptAuthoritative} onOpenContent={id=>{setResume({scope:resumeScope,id:item.id});onOpenContent(id);}} onOpenAccount={onOpenAccount}
+        renderItem={({ item, index }) => <PublicStoryPage onPanelChange={onPanelChange} playbackMemory={playbackMemory.items} onDismissed={feed.removeRecommendation} active={index === activeIndex && !scrolling} inWindow={inVideoWindow(index, activeIndex)} content={item} height={pageHeight} onContentChange={feed.acceptAuthoritative} onOpenContent={id=>{setResume({scope:resumeScope,id:item.id});onOpenContent(id);}} onOpenAccount={onOpenAccount}
           relatedProductsMode={relatedContentId === item.id ? productMode : null}
           onChangeRelatedMode={next => { setRelatedContentId(item.id); setProductMode(next); }}
           onCloseRelatedProducts={() => setProductMode(null)}

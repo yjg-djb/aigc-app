@@ -23,7 +23,7 @@ vi.mock("react-native", async importOriginal => {
     return createElement("div", { "data-testid": testID }, children);
   };
   const Pressable = ({ children, onPress, disabled, accessibilityLabel, accessibilityState }: { children?: ReactNode; onPress?: () => void; disabled?: boolean; accessibilityLabel?: string; accessibilityState?: { selected?: boolean; expanded?: boolean } }) => createElement("button", { onClick: onPress, disabled, "aria-label": accessibilityLabel, "aria-pressed": accessibilityState?.selected, "aria-expanded": accessibilityState?.expanded }, children);
-  return {
+  return { Keyboard: { isVisible: () => false, addListener: () => ({ remove() {} }) },
     View, ScrollView: View, SafeAreaView: View, KeyboardAvoidingView: View, PanResponder, Animated, PixelRatio, AppState,
     Text: ({ children }: { children?: ReactNode }) => createElement("span", null, children), Pressable,
     Image: ({ accessibilityLabel, source }: { accessibilityLabel?: string; source?: { uri?: string } }) => createElement("img", { alt: accessibilityLabel ?? "", src: source?.uri }),
