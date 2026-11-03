@@ -732,8 +732,18 @@
         "ios",
         "android"
       ],
-      "ownedModulePath": "spikes/consumer-media/modules/voice",
-      "implementationPolicy": "Owned Expo Module over OS speech recognition. iOS and Android source candidates are prepared but not compiled or device-validated. Native lifecycle owns permission-pause handling and stops recording on real background; final text only, no audio files, transcript logs or provider keys.",
+      "ownedModulePath": "modules/voice",
+      "spikeModulePath": "spikes/consumer-media/modules/voice",
+      "implementationPolicy": "Owned Expo Module over OS speech recognition (modules/voice, promoted from the spike). ADR-0014 admits it into internal candidate builds only; not yet compiled on device or device-validated. Native lifecycle owns permission-pause handling and stops recording on real background; final text only, no audio files, transcript logs or provider keys; hold to talk fills the draft and never auto-submits.",
+      "internalCandidateException": {
+        "id": "voice-input-internal-20261103-v1",
+        "adr": "docs/adr/ADR-0014-系统语音输入内部候选.md",
+        "manifest": "config/voice-main-candidate.json",
+        "sourceAudit": "config/voice-main-source-audit.json",
+        "acceptedAt": "2026-11-03T14:00:00.000Z",
+        "expiresAt": "2026-11-10T03:00:00.000Z",
+        "productionEligible": false
+      },
       "officialDocs": [
         "https://developer.apple.com/documentation/speech/recognizing-speech-in-live-audio",
         "https://developer.android.com/reference/android/speech/SpeechRecognizer"

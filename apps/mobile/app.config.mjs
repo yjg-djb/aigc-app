@@ -4,6 +4,8 @@ const { androidCandidateForBuild } = createRequire(import.meta.url)("./config/al
 const require = createRequire(import.meta.url);
 const { videoCandidateForBuild } = require("./config/video-main-candidate.cjs");
 const { materialsCandidateForBuild } = require("./config/materials-main-candidate.cjs");
+const { voiceCandidateForBuild } = require("./config/voice-main-candidate.cjs");
+const { MICROPHONE_USAGE } = require("./plugins/withVoiceInputCandidate.cjs");
 const mobilePackage = require("./package.json");
 const eas = require("./eas.json");
 const ENVIRONMENTS = new Set(["development", "staging", "production"]);
@@ -35,7 +37,10 @@ export function createConfig(environment = process.env) {
   const videoCandidate = videoCandidateForBuild(environment, mobilePackage, eas);
   plugins.push(["expo-video", { supportsBackgroundPlayback: false, supportsPictureInPicture: false }]);
   const materialsCandidate=materialsCandidateForBuild(environment, mobilePackage, eas);
-  plugins.push(["expo-image-picker", {photosPermission:"用于选择你要发布或用于 AI 创作的图片和视频",cameraPermission:false,microphonePermission:false}]);
+  // The picker still never records (camera false); the microphone string belongs to ADR-0014 hold-to-talk, and false would block RECORD_AUDIO.
+  plugins.push(["expo-image-picker", {photosPermission:"用于选择你要发布或用于 AI 创作的图片和视频",cameraPermission:false,microphonePermission:MICROPHONE_USAGE}]);
+  const voiceCandidate = voiceCandidateForBuild(environment, eas);
+  plugins.push("./plugins/withVoiceInputCandidate.cjs");
   const alipayCandidate = candidateForBuild(environment);
   if (alipayCandidate) plugins.push("./plugins/withAlipayMainCandidate.cjs");
   const alipayAndroidCandidate = androidCandidateForBuild(environment);
@@ -69,12 +74,13 @@ export function createConfig(environment = process.env) {
       materialsMainCandidate: {id:materialsCandidate.id,productionEligible:false},
       eas: { projectId: EAS_PROJECT_ID },
       videoMainCandidate: { id: videoCandidate.id, productionEligible: false, expiresAt: videoCandidate.expiresAt },
+      voiceMainCandidate: { id: voiceCandidate.id, productionEligible: false, expiresAt: voiceCandidate.expiresAt },
       ...(alipayCandidate ? { alipayMainCandidate: { id: alipayCandidate.id, productionEligible: false, expiresAt: alipayCandidate.expiresAt } } : {}),
       ...(alipayAndroidCandidate ? { alipayAndroidCandidate: { id: alipayAndroidCandidate.id, productionEligible: false, expiresAt: alipayAndroidCandidate.expiresAt } } : {}),
       publicRuntime: {
         environment: mobileEnvironment,
         productShell: "five-entry-foundation",
-        nativeCapabilitiesEnabled: ["secure-credential-storage", "short-video-feed-internal-candidate", "creation-materials-internal-candidate"],
+        nativeCapabilitiesEnabled: ["secure-credential-storage", "short-video-feed-internal-candidate", "creation-materials-internal-candidate", "system-speech-input-internal-candidate"],
         developmentClientEnabled,
       },
     },

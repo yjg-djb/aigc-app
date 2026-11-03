@@ -7,7 +7,7 @@ import { useVoiceInput } from "../src/platform/media/useVoiceInput.ts";
 import { useShareAction } from "../src/platform/sharing/useShareAction.ts";
 import { publicSharePayload } from "../src/platform/sharing/sharingContract.ts";
 import { inVideoWindow, visibleVideoIndex } from "../src/platform/media/videoWindow.ts";
-import { createVoiceAdapter, type VoiceNativeBridge, type VoiceNativeResult } from "../spikes/consumer-media/src/createVoiceAdapter.ts";
+import { createVoiceAdapter, type VoiceNativeBridge, type VoiceNativeResult } from "../src/platform/media/voice/createVoiceAdapter.ts";
 import { createSharingAdapter, validWechatConfiguration } from "../spikes/consumer-media/src/createSharingAdapter.ts";
 import { AppState, nativeEvents } from "./native-test-boundary.tsx";
 import { StoryMedia } from "../src/features/discover/StoryMedia.tsx";

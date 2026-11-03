@@ -22,8 +22,9 @@ for (const config of configs) {
   assert.equal(config.newArchEnabled, true);
   assert.equal(config.icon, "./assets/ido-app-icon-v1.png");
   assert.equal(config.jsEngine, "hermes");
-  assert.deepEqual(config.plugins, [["expo-secure-store", { configureAndroidBackup: true }], ["expo-video", { supportsBackgroundPlayback: false, supportsPictureInPicture: false }], ["expo-image-picker", { photosPermission: "用于选择你要发布或用于 AI 创作的图片和视频", cameraPermission: false, microphonePermission: false }]]);
-  assert.deepEqual(config.extra.publicRuntime.nativeCapabilitiesEnabled, ["secure-credential-storage", "short-video-feed-internal-candidate", "creation-materials-internal-candidate"]);
+  assert.deepEqual(config.plugins, [["expo-secure-store", { configureAndroidBackup: true }], ["expo-video", { supportsBackgroundPlayback: false, supportsPictureInPicture: false }], ["expo-image-picker", { photosPermission: "用于选择你要发布或用于 AI 创作的图片和视频", cameraPermission: false, microphonePermission: "在你按住说话时使用麦克风，把说话内容识别成可编辑的文字；不保存录音。" }], "./plugins/withVoiceInputCandidate.cjs"]);
+  assert.deepEqual(config.extra.publicRuntime.nativeCapabilitiesEnabled, ["secure-credential-storage", "short-video-feed-internal-candidate", "creation-materials-internal-candidate", "system-speech-input-internal-candidate"]);
+  assert.deepEqual(config.extra.voiceMainCandidate, { id: "voice-input-internal-20261103-v1", productionEligible: false, expiresAt: "2026-11-10T03:00:00.000Z" });
   assert.equal(config.extra.publicRuntime.developmentClientEnabled, false);
   assert.equal(config.extra.eas.projectId, "e7b675bc-a14b-4ff1-9f91-4cfaf08562d3");
   assert.equal(config.ios.bundleIdentifier.includes(".spike."), false);

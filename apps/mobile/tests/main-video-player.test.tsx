@@ -22,6 +22,8 @@ vi.mock("../src/shared/config/mobileRuntime.ts", () => ({
   mobileApiConfiguration: { status: "configured", baseUrl: "https://staging.fcztcx.com/mobile-candidate/app-api" },
 }));
 vi.mock("../src/shared/ui/RemoteImage.tsx", () => ({ RemoteImage: () => <span>cover</span> }));
+// The owned speech module is a native boundary; the provider must inject exactly what mainVoiceInput exposes.
+vi.mock("../src/platform/media/voice/mainVoiceInput.ts", () => ({ mainVoiceInput: { recognize: async () => "", finish: () => undefined, label: "admitted-voice" } }));
 vi.mock("expo-video", () => ({
   useVideoPlayer: (_source: null, setup: (player: FakePlayer) => void) => {
     const ref = useRef<FakePlayer | null>(null);
@@ -64,9 +66,9 @@ function ready() { act(() => { native.players.filter(p => p.live).forEach(p => p
 afterEach(() => { cleanup(); native.players.length = 0; AppState.currentState = "active"; vi.useRealTimers(); });
 
 describe("main app video assembly with a controlled native boundary", () => {
-  it("injects video only and supports exactly the two internal platforms/host", () => {
-    function Probe() { const media = useConsumerMedia(); return <span>{String(Boolean(media.Video))}/{String(media.voice)}/{String(media.sharing)}</span>; }
-    expect(render(<MainVideoProvider><Probe /></MainVideoProvider>).getByText("true/null/null")).toBeTruthy();
+  it("injects video and the ADR-0014 voice adapter, no sharing, on exactly the two internal platforms/host", () => {
+    function Probe() { const media = useConsumerMedia(); return <span>{String(Boolean(media.Video))}/{(media.voice as { label?: string } | null)?.label ?? "null"}/{String(media.sharing)}</span>; }
+    expect(render(<MainVideoProvider><Probe /></MainVideoProvider>).getByText("true/admitted-voice/null")).toBeTruthy();
     for (const os of ["ios", "android"]) expect(videoRuntimeAllowed(os, "https://staging.fcztcx.com/mobile-candidate/app-api")).toBe(true);
     expect(videoRuntimeAllowed("web", "https://staging.fcztcx.com/mobile-candidate/app-api")).toBe(false);
     expect(videoRuntimeAllowed("ios", "https://production.invalid")).toBe(false);

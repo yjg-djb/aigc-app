@@ -6,6 +6,7 @@ import { configuredPath, createImportResolver, isWithin, sourceImports } from ".
 import { admittedAlipayAndroidInternalSource, admittedAlipayInternalSource } from "./mobile-alipay-candidate-admission.mjs";
 
 import { admittedVideoInternalSource } from "./mobile-video-candidate-admission.mjs";
+import { admittedVoiceInternalSource } from "./mobile-voice-candidate-admission.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const policyPath = path.join(root, "config", "mobile-architecture-policy.json");
@@ -267,6 +268,10 @@ if (await exists(mobileRoot)) {
         continue;
       }
       if (await admittedVideoInternalSource(root, mobileRoot, capability) || await admittedMaterialsInternalSource(root, mobileRoot, capability)) continue;
+      if (await admittedVoiceInternalSource(root, mobileRoot, capability)) {
+        warnings.push("system-speech-input 仅获 ADR-0014 单次内部候选例外，仍未 approved；尚无真机证据");
+        continue;
+      }
       violations.push(`${relativeName(modulePath)} 已进入生产移动端，但能力 ${capability.id} 尚未 approved`);
     }
   }
