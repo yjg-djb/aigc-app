@@ -5,6 +5,7 @@ import { isMobileApiError } from "../../platform/network/apiError.ts";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { SearchGlyph } from "../../shared/ui/Primitives.tsx";
 import { AppIcon } from "../../shared/ui/AppIcon.tsx";
+import { LogoRevealLoading } from "../../shared/ui/LogoRevealLoading.tsx";
 import { usePublicContentFeed, type PublicContentFeedMode } from "../content/usePublicContentFeed.ts";
 import { PublicStoryPage } from "./PublicStoryPage.tsx";
 import { discoverMessages as copy } from "./discoverMessages.ts";
@@ -74,7 +75,7 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
       <Pressable accessibilityLabel={copy.search} accessibilityRole="button" onPress={onSearch} style={({ pressed }) => [styles.search, pressed && styles.pressed]}><SearchGlyph color={colors.inverse} /></Pressable>
     </View>
     <View style={styles.feed} onLayout={event => { measuredHeight.current = event.nativeEvent.layout.height; settleHeight(); }}>
-      {feed.state.status === "loading" ? <FeedState busy title={copy.loading} /> : null}
+      {feed.state.status === "loading" ? <View style={styles.loadingState}><LogoRevealLoading label={copy.loading} /></View> : null}
       {feed.state.status === "error" ? <FeedState title={authenticationRequired ? copy.signInTitle : copy.errorTitle} body={authenticationRequired ? copy.signInBody : copy.errorBody} action={authenticationRequired ? (session.status === "unverified" ? copy.verify : copy.signIn) : copy.retry} busy={authenticationRequired && session.busy} onAction={authenticationRequired ? onOpenAccount : refresh} details={errorMeta(feed.state.error)} /> : null}
       {feed.state.status === "empty" ? <FeedState title={mode === "following" ? copy.followingEmpty : copy.empty} body={mode === "following" ? copy.followingEmptyBody : copy.emptyBody} action={mode === "following" ? copy.backToRecommend : copy.retry} onAction={() => mode === "following" ? setMode("recommend") : feed.retry()} /> : null}
       {feed.state.status === "content" && pageHeight > 0 ? <FlatList
@@ -133,6 +134,7 @@ function errorMeta(error: unknown): string | null {
   return isMobileApiError(error) ? `错误代码：${error.code}${error.traceId ? ` · Trace ID：${error.traceId}` : ""}` : null;
 }
 const styles = StyleSheet.create({
+  loadingState: { flex: 1, alignItems: "center", justifyContent: "center" },
   screen: { flex: 1, position: "relative", overflow: "hidden", backgroundColor: colors.ink },
   header: { position: "absolute", left: 0, right: 0, top: 0, zIndex: 2, paddingHorizontal: spacing.xs, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   publish: { width: 58, minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
