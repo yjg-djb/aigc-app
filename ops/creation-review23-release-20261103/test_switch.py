@@ -58,6 +58,10 @@ class DeriveTests(unittest.TestCase):
         after = json.loads(expected['runtime/linux-runtime-template.json'].replace(D.AFTER.encode(), D.BEFORE.encode()))
         self.assertEqual(after['compose']['services']['api']['image'], D.IMAGE)
         after['compose']['services']['api']['image'] = D.OLD_IMAGE
+        # The one setting review23 adds: the API's account clients use the identity service on the shared backend network.
+        services = after['compose']['services']
+        self.assertEqual(services['api']['environment'].pop('MOBILE_NATIVE_ACCOUNTS_URL'), 'http://identity:8080' + services['identity']['environment']['KC_HTTP_RELATIVE_PATH'])
+        self.assertTrue(set(services['api']['networks']) & set(services['identity']['networks']))
         self.assertEqual(after, before)  # Includes mounts, native settings, plugin pins, edge and all service settings.
         manifest = json.loads(expected['ai-deployment-manifest.json'])
         parent = json.loads(old['ai-deployment-manifest.json'])

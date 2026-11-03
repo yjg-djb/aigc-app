@@ -99,8 +99,8 @@ derive('derive-runtime.py', [
 pin_line('derive-runtime.py', 'PARENT = ', "'" + LIVE['runtime']['manifestSha256'] + "'")
 pin_line('derive-runtime.py', 'OLD_TEMPLATE = ', "'" + LIVE['runtime']['templateSha256'] + "'")
 pin_line('derive-runtime.py', 'OLD_IMAGE = ', "'" + R22_IMAGE + "'")
-pin_line('derive-runtime.py', 'IMAGE = ', "None  # set from the observed creation-review-23 build receipt")
-pin_line('derive-runtime.py', 'IMAGE_SOURCE = ', "None  # set with IMAGE")
+pin_line('derive-runtime.py', 'IMAGE = ', "'sha256:b2852441611ab981444dfbb73e0dc3d82760399676845e2363f6b07653d41ec0'  # observed creation-review-23 build receipt 2026-11-03")
+pin_line('derive-runtime.py', 'IMAGE_SOURCE = ', "'8873c4c589f4048a5f497fd6b117ed109eba9b4c'")
 derive('retention.py', [
     ("(ops/creation-review22-release-20261102/retention.py own())", "(ops/creation-review22-release-20261103/retention.py own())", 1),
 ])
@@ -108,8 +108,15 @@ derive('run-template.py', [])
 derive('prepare-switch.py', [
     ("cleanupSettles=True, legacyPhoneBinding=True,", "cleanupSettles=True, legacyPhoneBinding=True, internalAccountsUrl=True,", 1),
 ])
-pin_line('prepare-switch.py', 'IMAGE_ARCHIVE_SHA = ', "None  # set after export")
-derive('test_switch.py', [("V2 = ROOT/'ops/creation-review22-release-20261102'", "V2 = ROOT/'ops/creation-review22-release-20261103'", 1)])
+pin_line('prepare-switch.py', 'IMAGE_ARCHIVE_SHA = ', "'0aeb59fb20e1df3631a323dea09ea1c45c3673c7f3293c039faf99c97a1f08a4'")
+ACCOUNTS_TEST = """        after['compose']['services']['api']['image'] = D.OLD_IMAGE
+        # The one setting review23 adds: the API's account clients use the identity service on the shared backend network.
+        services = after['compose']['services']
+        self.assertEqual(services['api']['environment'].pop('MOBILE_NATIVE_ACCOUNTS_URL'), 'http://identity:8080' + services['identity']['environment']['KC_HTTP_RELATIVE_PATH'])
+        self.assertTrue(set(services['api']['networks']) & set(services['identity']['networks']))
+"""
+derive('test_switch.py', [("V2 = ROOT/'ops/creation-review22-release-20261102'", "V2 = ROOT/'ops/creation-review22-release-20261103'", 1),
+                          ("        after['compose']['services']['api']['image'] = D.OLD_IMAGE\n", ACCOUNTS_TEST, 1)])
 for name in ('database.py', 'identity.py', 'native.py', 'nginx-real-ip.py', 'mobile-auth-catalog.json', 'mobile-auth-catalog.sql',
              'viewing-history-catalog.json', 'viewing-history-catalog.sql', 'viewing-history-install.sql'):
     (OUT/name).write_bytes((SRC/name).read_bytes())

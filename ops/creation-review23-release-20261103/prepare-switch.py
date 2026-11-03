@@ -23,7 +23,7 @@ OWN = ['derive-runtime.py', 'switch.py', 'database.py', 'retention.py', 'viewing
 HERE = 'ops/creation-review23-release-20261103/'
 IMAGE_TOOLS = HERE  # Image build tool and observed receipt live beside the switch.
 IMAGE_ARCHIVE = 'deliverables/creation-review23-release-20261103-images-v1/creation-review23-images-20261103-v1.tar.gz'
-IMAGE_ARCHIVE_SHA = None  # set after export
+IMAGE_ARCHIVE_SHA = '0aeb59fb20e1df3631a323dea09ea1c45c3673c7f3293c039faf99c97a1f08a4'
 UNIT = 'ido-creation-review23-switch-'
 FILENAME = 'creation-review23-switch-20261103-v1.py.gz'
 
