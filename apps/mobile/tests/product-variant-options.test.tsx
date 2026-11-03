@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, renderHook } from "@testing-library/re
 import { createElement, useState, type ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { PublicProduct, PublicProductVariant } from "../src/shared/catalog/publicCatalogTypes";
-import { attributeAvailable, buildVariantOptions, chooseAttribute, exactVariant, variantPreviews } from "../src/features/market/productVariantOptions";
+import { attributeAvailable, buildVariantOptions, chooseAttribute, exactVariant, orderedValues, singleValueChoices, variantPreviews } from "../src/features/market/productVariantOptions";
 import { useProductVariantPresentation } from "../src/features/market/useProductVariantPresentation";
 import { ProductVariantPicker } from "../src/features/market/ProductVariantPicker";
 import { ProductVariantRail } from "../src/features/market/ProductVariantRail";
@@ -69,7 +69,7 @@ it("rail selection only previews; complete grouped choices reach the existing di
   }
   const view = render(<Harness />);
   fireEvent.click(view.getByRole("button", { name: "预览雾灰" })); expect(buy).not.toHaveBeenCalled();
-  expect(view.getByText("请选择尺码")).toBeDefined(); expect(view.getByRole("button", { name: "确认" }).hasAttribute("disabled")).toBe(true);
+  expect(view.getByText("已选：雾灰 · 请选择尺码")).toBeDefined(); expect(view.getByRole("button", { name: "确认" }).hasAttribute("disabled")).toBe(true);
   expect(view.getByRole("button", { name: "选择尺码：M" }).hasAttribute("disabled")).toBe(true);
   fireEvent.click(view.getByRole("button", { name: "选择尺码：L" })); fireEvent.click(view.getByRole("button", { name: "确认" }));
   expect(buy).toHaveBeenCalledWith(expect.objectContaining({ variantId: "gray-L", quantity: 1, expectedPriceVersion: "gray-L-v1" }));
@@ -98,4 +98,21 @@ it("choosing only a size does not imply a color or replace the base product phot
   const hook = renderHook(() => useProductVariantPresentation(rows, null, vi.fn(), false));
   act(() => hook.result.current.choose("size", "M"));
   expect(hook.result.current.hasPreview).toBe(false); expect(hook.result.current.previewKey).toBeNull();
+});
+
+it("orders sizes small to large and numbers ascending, and leaves any other order as the seller set it", () => {
+  expect(orderedValues(["XL", "M", "S", "L"])).toEqual(["S", "M", "L", "XL"]);
+  expect(orderedValues(["xxl", "XS", "m"])).toEqual(["XS", "m", "xxl"]);
+  expect(orderedValues(["32", "28", "30.5"])).toEqual(["28", "30.5", "32"]);
+  expect(orderedValues(["均码", "S"])).toEqual(["均码", "S"]);
+  expect(buildVariantOptions([sku("a", "墨蓝", "XL"), sku("b", "墨蓝", "M"), sku("c", "墨蓝", "S")]).axes[1]?.values).toEqual(["S", "M", "XL"]);
+});
+it("chooses an attribute up front only when it has a single buyable value, never a real choice", () => {
+  const one = buildVariantOptions([sku("a", "墨蓝", "M"), sku("b", "墨蓝", "L")]);
+  expect(singleValueChoices(one)).toEqual({ color: "墨蓝" });
+  expect(singleValueChoices(buildVariantOptions(rows))).toEqual({});
+  expect(singleValueChoices(buildVariantOptions([sku("a", "墨蓝", "M", 0)]))).toEqual({});  // Sold out: nothing chosen.
+  const only = [sku("only", "墨蓝", "M")], select = vi.fn();
+  renderHook(() => useProductVariantPresentation(only, null, select, false));
+  expect(select).toHaveBeenCalledWith(expect.objectContaining({ id: "only" }));
 });

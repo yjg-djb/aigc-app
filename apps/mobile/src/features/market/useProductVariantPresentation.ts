@@ -1,11 +1,18 @@
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import type { PublicProductVariant } from "../../shared/catalog/publicCatalogTypes";
-import { buildVariantOptions, chooseAttribute, exactVariant, matchingVariants, variantPreviews, type VariantChoices, type VariantPreview } from "./productVariantOptions";
+import { buildVariantOptions, chooseAttribute, exactVariant, matchingVariants, singleValueChoices, variantPreviews, type VariantChoices, type VariantPreview } from "./productVariantOptions";
 
 export function useProductVariantPresentation(variants: readonly PublicProductVariant[], selected: PublicProductVariant | null,
   onSelect: (variant: PublicProductVariant | null) => void, locked: boolean) {
   const model = buildVariantOptions(variants);
-  const [choices, setChoices] = useState<VariantChoices>(() => selected?.attributes ?? {});
+  const [choices, setChoices] = useState<VariantChoices>(() => selected?.attributes ?? singleValueChoices(model));
+  // When every attribute has a single buyable value, that one product is the selection.
+  useLayoutEffect(() => {
+    if (selected || locked) return;
+    const only = exactVariant(model, choices);
+    if (only) onSelect(only);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, for the initial single-value choices.
+  }, []);
   const [previewId, setPreviewId] = useState<string | null>(null);
   const previews = variantPreviews(model);
   const current = Object.fromEntries(Object.entries(choices).filter(([key, value]) => model.axes.some(axis => axis.key === key && axis.values.includes(value))));
@@ -24,6 +31,7 @@ export function useProductVariantPresentation(variants: readonly PublicProductVa
   const hasPreview = Boolean(explicit || selected || (model.primaryKey && Object.hasOwn(current, model.primaryKey)));
   const imageUrl = explicit ? explicit.imageUrl : selected?.imageUrl ?? candidates.find(v => v.imageUrl)?.imageUrl ?? null;
   const label = explicit?.label ?? Object.values(current).join(" · ");
-  return { model, choices: current, previews, choose, chooseVariant, preview, hasPreview, imageUrl, label,
+  const remaining = model.axes.filter(axis => current[axis.key] === undefined).map(axis => axis.label);
+  return { model, choices: current, remaining, previews, choose, chooseVariant, preview, hasPreview, imageUrl, label,
     previewKey: model.primaryKey ? current[model.primaryKey] ?? null : previewId ?? selected?.id ?? null };
 }

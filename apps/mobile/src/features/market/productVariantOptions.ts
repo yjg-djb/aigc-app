@@ -14,8 +14,22 @@ export function buildVariantOptions(variants: readonly PublicProductVariant[]): 
   const combinations = variants.map(v => JSON.stringify(keys.map(key => v.attributes[key])));
   const uniform = keys.length > 0 && variants.every(v => Object.keys(v.attributes).length === keys.length && keys.every(key => typeof v.attributes[key] === "string" && v.attributes[key].trim()))
     && new Set(combinations).size === variants.length;
-  const axes = uniform ? keys.map(key => ({ key, label: Object.hasOwn(labels, key.toLowerCase()) ? labels[key.toLowerCase()]! : key, values: [...new Set(variants.map(v => v.attributes[key]!))] })) : [];
+  const axes = uniform ? keys.map(key => ({ key, label: Object.hasOwn(labels, key.toLowerCase()) ? labels[key.toLowerCase()]! : key, values: orderedValues([...new Set(variants.map(v => v.attributes[key]!))]) })) : [];
   return { axes, primaryKey: axes.find(axis => rank(axis.key) < 100)?.key ?? null, variants };
+}
+const SIZE_ORDER = ["XXXS", "XXS", "XS", "S", "M", "L", "XL", "XXL", "2XL", "XXXL", "3XL", "4XL", "5XL"];
+/** Sizes read small to large (S, M, L, XL) and plain numbers ascending; any other set keeps the seller's order. */
+export function orderedValues(values: readonly string[]): string[] {
+  const size = (value: string) => SIZE_ORDER.indexOf(value.trim().toUpperCase());
+  if (values.length > 1 && values.every(value => size(value) >= 0)) return [...values].sort((a, b) => size(a) - size(b));
+  if (values.length > 1 && values.every(value => /^\d+(\.\d+)?$/u.test(value.trim()))) return [...values].sort((a, b) => Number(a) - Number(b));
+  return [...values];
+}
+/** An attribute with exactly one value that can still be bought is chosen up front; nothing with a real choice is. */
+export function singleValueChoices(model: VariantOptions): VariantChoices {
+  const choices: Record<string, string> = {};
+  for (const axis of model.axes) if (axis.values.length === 1 && attributeAvailable(model, choices, axis.key, axis.values[0]!)) choices[axis.key] = axis.values[0]!;
+  return choices;
 }
 export function matchingVariants(model: VariantOptions, choices: VariantChoices) {
   return model.variants.filter(v => Object.entries(choices).every(([key, value]) => v.attributes[key] === value));

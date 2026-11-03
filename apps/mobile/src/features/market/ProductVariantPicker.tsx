@@ -26,14 +26,16 @@ export function ProductVariantPicker({ product, presentation, selected, disabled
       imageUrl: matchingVariants(model, { [axis.key]: value }).find(v => v.imageUrl)?.imageUrl ?? null,
       selected: choices[axis.key] === value, available: attributeAvailable(model, choices, axis.key, value),
       choose: () => presentation.choose(axis.key, value),
-    })), visual && !compact ? 3 : 1);
+    })), compact ? 2 : 4);
   } else if (model.variants.length) append("variants", copy.style, model.variants.map(variant => ({
     key: variant.id, label: Object.values(variant.attributes).join(" · ") || variant.name, imageUrl: variant.imageUrl,
     visual: true, selected: variant.id === selected?.id, available: variant.stock > 0, price: variant.price,
     choose: () => presentation.chooseVariant(variant),
-  })), compact ? 1 : 3);
+  })), compact ? 1 : 3);  // Whole SKUs carry a price line, so they keep the wider tiles.
   const imageUrl = presentation.hasPreview ? presentation.imageUrl : product.coverUrl;
-  const remaining = model.axes.filter(axis => choices[axis.key] === undefined).map(axis => axis.label).join("、");
+  const remaining = presentation.remaining.join("、"), chosen = Object.values(choices).join(" · ");
+  const status = selected ? copy.selectedValue(Object.values(selected.attributes).join(" · ") || selected.name)
+    : remaining ? (chosen ? copy.partial(chosen, remaining) : copy.chooseRemaining(remaining)) : model.variants.length ? copy.choose : copy.standard;
   return <FlatList<Row> testID="product-variant-picker" style={styles.list} contentContainerStyle={styles.content} data={rows} keyExtractor={row => row.key}
     initialNumToRender={6} windowSize={5} ListFooterComponent={<>{footer}</>}
     ListHeaderComponent={<View style={[styles.summary, compact && styles.summaryCompact]}>
@@ -41,20 +43,22 @@ export function ProductVariantPicker({ product, presentation, selected, disabled
         : <View style={[styles.summaryImage, styles.emptyImage]}><Text style={styles.meta}>{copy.noImage}</Text></View>}
       <View style={styles.summaryCopy}><Text style={styles.price}>{copy.amount(selected?.price ?? product.basePrice, product.currency)}</Text>
         <Text numberOfLines={2} style={styles.productName}>{product.name}</Text>
-        <Text accessibilityLiveRegion="polite" style={styles.meta}>{selected ? copy.selectedValue(Object.values(selected.attributes).join(" · ") || selected.name) : remaining ? copy.chooseRemaining(remaining) : model.variants.length ? copy.choose : copy.standard}</Text>
+        <Text accessibilityLiveRegion="polite" style={styles.meta}>{status}</Text>
+        {selected && selected.stock > 0 && selected.stock <= 5 ? <Text style={styles.lowStock}>{copy.lowStock(selected.stock)}</Text> : null}
       </View>
     </View>}
     renderItem={({ item }) => item.title ? <Text accessibilityRole="header" style={styles.axisTitle}>{item.title}</Text> : <View style={styles.row}>{item.options?.map(option =>
       <Pressable key={option.key} accessibilityRole="radio" accessibilityLabel={copy.chooseValue(item.axisLabel ?? copy.style, option.label)}
         accessibilityHint={!option.available ? copy.unavailable : undefined} accessibilityState={{ selected: option.selected, disabled: disabled || !option.available }}
         disabled={disabled || !option.available} onPress={option.choose}
-        style={({ pressed }) => [styles.option, option.selected && styles.optionSelected, !option.available && styles.unavailable, pressed && styles.pressed]}>
+        style={({ pressed }) => [styles.option, !option.visual && styles.chip, option.selected && styles.optionSelected, !option.available && styles.unavailable, pressed && styles.pressed]}>
         {option.visual && !compact ? option.imageUrl ? <RemoteImage uri={option.imageUrl} label={option.label} usage="thumbnail" resizeMode="cover" style={styles.optionImage} />
           : <View style={[styles.optionImage, styles.emptyImage]}><Text style={styles.meta}>{copy.noImage}</Text></View> : null}
-        <View style={styles.optionCopy}><View style={styles.labelRow}><Text style={styles.label}>{option.label}</Text><View style={styles.check}>{option.selected ? <AppIcon name="check" size={16} color={colors.ink} /> : null}</View></View>
+        {option.visual ? <View style={styles.optionCopy}><View style={styles.labelRow}><Text numberOfLines={2} style={styles.tileLabel}>{option.label}</Text>{option.selected ? <AppIcon name="check" size={14} color={colors.ink} /> : null}</View>
           {option.price !== undefined ? <Text style={styles.meta}>{copy.amount(option.price, product.currency)}</Text> : null}
-          {!option.available ? <Text style={styles.meta}>{copy.unavailable}</Text> : null}
-        </View>
+          {!option.available ? <Text style={styles.meta}>{copy.soldOut}</Text> : null}
+        </View> : <View style={styles.chipCopy}><Text numberOfLines={1} style={[styles.chipLabel, option.selected && styles.chipLabelSelected]}>{option.label}</Text>
+          {!option.available ? <Text style={styles.chipMeta}>{copy.soldOut}</Text> : null}</View>}
       </Pressable>)}{Array.from({ length: (item.columns ?? 0) - (item.options?.length ?? 0) }, (_, index) => <View key={`empty-${index}`} style={styles.spacer} />)}</View>} />;
 }
 const styles = StyleSheet.create({
@@ -67,7 +71,12 @@ const styles = StyleSheet.create({
   spacer: { flex: 1 },
   option: { flex: 1, minWidth: 0, borderWidth: 2, borderColor: colors.line, borderRadius: radii.sm, overflow: "hidden", backgroundColor: colors.raisedSurface },
   optionSelected: { borderColor: colors.ink, backgroundColor: colors.softFill }, optionImage: { width: "100%", aspectRatio: 1 },
-  emptyImage: { alignItems: "center", justifyContent: "center" }, optionCopy: { minHeight: touchTargets.minimum, padding: spacing.sm, justifyContent: "center", gap: spacing.xxs },
-  labelRow: { flexDirection: "row", alignItems: "center", gap: spacing.xxs }, check: { width: 16, height: 16 },
-  label: { ...typography.body, color: colors.ink, flex: 1 }, unavailable: { opacity: 0.45 }, pressed: { opacity: 0.68 },
+  emptyImage: { alignItems: "center", justifyContent: "center" }, optionCopy: { minHeight: 36, paddingHorizontal: spacing.xs, paddingVertical: spacing.xxs, justifyContent: "center", gap: 2 },
+  labelRow: { flexDirection: "row", alignItems: "center", gap: spacing.xxs },
+  tileLabel: { ...typography.small, color: colors.ink, flex: 1 }, unavailable: { opacity: 0.45 }, pressed: { opacity: 0.68 },
+  chip: { minHeight: touchTargets.minimum, borderWidth: 1.5, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface },
+  chipCopy: { alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.xxs },
+  chipLabel: { ...typography.label, color: colors.ink, textAlign: "center" }, chipLabelSelected: { fontWeight: "800" },
+  chipMeta: { ...typography.utility, color: colors.muted, textAlign: "center" },
+  lowStock: { ...typography.small, color: colors.rose },
 });
