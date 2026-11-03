@@ -9,6 +9,11 @@ export interface ViewingHistoryItem {
   readonly title: string;
   readonly image_url: string | null;
   readonly viewed_at: string;
+  /** Products: the current public price; content: null. */
+  readonly price: number | null;
+  readonly currency: string | null;
+  /** Content: the author's public name; products: null. */
+  readonly author_name: string | null;
 }
 export interface ViewingHistoryCursor { readonly at: string; readonly type: ViewingResourceType; readonly id: string }
 export interface ViewingHistoryPage { readonly items: readonly ViewingHistoryItem[]; readonly next: ViewingHistoryCursor | null }
@@ -19,6 +24,8 @@ export interface ViewingHistoryRepository {
   record(userId: string, type: ViewingResourceType, resourceId: string): Promise<boolean>;
   list(userId: string, type: ViewingResourceType | null, cursor: ViewingHistoryCursor | null, limit: number): Promise<ViewingHistoryPage>;
   clear(userId: string): Promise<number>;
+  /** Removes one entry of this account; false when there was none. */
+  remove(userId: string, type: ViewingResourceType, resourceId: string): Promise<boolean>;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;

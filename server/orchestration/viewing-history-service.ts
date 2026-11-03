@@ -24,6 +24,11 @@ export function createViewingHistoryService(repository: ViewingHistoryRepository
       const page = await repository.list(principal.accountId, type, cursor, limit);
       return { items: page.items, next_cursor: page.next ? encodeViewingHistoryCursor(page.next, principal.accountId, type) : null };
     },
+    async remove(principal: IdentityPrincipal, typeInput: unknown, idInput: unknown) {
+      const type = requireViewingType(typeInput), id = requireViewingResourceId(idInput);
+      await repository.ensurePrincipal(principal);
+      return { type, id, removed: await repository.remove(principal.accountId, type, id) };
+    },
     async clear(principal: IdentityPrincipal) {
       await repository.ensurePrincipal(principal);
       return { cleared: await repository.clear(principal.accountId) };

@@ -59,6 +59,8 @@ postgresSuite.sequential("viewing history PostgreSQL contract", () => {
     expect(page.items.map(item => [item.type, item.id, item.title, item.image_url])).toEqual([
       ["content", ids.work, "公开作品", "/content/work.webp"], ["product", ids.product, "浏览商品", "/product-assets/view.webp"]]);
     expect(page.items[0]!.viewed_at).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/u);
+    expect(page.items.map(item => [item.type, item.price, item.currency, item.author_name])).toEqual([
+      ["content", null, null, "店主"], ["product", 99, "CNY", null]]);  // Price for products, author for works.
     await service.record(alice, "product", ids.product);  // Viewing again moves it to the top, no duplicate.
     page = await service.list(alice, { type: null, cursor: null, limit: "10" });
     expect(page.items.map(item => item.id)).toEqual([ids.product, ids.work]);
@@ -79,6 +81,17 @@ postgresSuite.sequential("viewing history PostgreSQL contract", () => {
     try {
       expect((await service.list(alice, { type: null, cursor: null, limit: null })).items.map(item => item.id)).toEqual([ids.work]);
     } finally { await database.query("update products set status='active' where id=$1::uuid", [ids.product]); }
+  });
+
+  it("removes one entry of the caller only and reports whether there was one", async () => {
+    await service.record(bob, "product", ids.product); await service.record(bob, "content", ids.work);
+    await expect(service.remove(alice, "product", ids.product)).resolves.toEqual({ type: "product", id: ids.product, removed: true });
+    await expect(service.remove(alice, "product", ids.product)).resolves.toMatchObject({ removed: false });
+    expect((await service.list(alice, { type: null, cursor: null, limit: null })).items.some(item => item.id === ids.product)).toBe(false);
+    expect((await service.list(bob, { type: null, cursor: null, limit: null })).items.map(item => item.id)).toEqual([ids.work, ids.product]);
+    await expect(service.remove(alice, "video", ids.product)).rejects.toMatchObject({ statusCode: 400 });
+    await expect(service.remove(alice, "product", "not-a-uuid")).rejects.toMatchObject({ statusCode: 400 });
+    await service.record(alice, "product", ids.product); await service.clear(bob);  // Leave the state the next case starts from.
   });
 
   it("keeps 90 days and at most 200 rows per account, and clears only the caller's rows", async () => {

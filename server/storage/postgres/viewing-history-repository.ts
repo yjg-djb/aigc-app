@@ -8,14 +8,15 @@ import { VIEWING_HISTORY_MAX_ROWS, VIEWING_HISTORY_RETENTION_DAYS } from "./view
 
 /** Same public visibility as the market and the store page. */
 const visibleProducts = `
-  select product.id,product.name,product.cover_url from products product join stores store on store.id=product.store_id
+  select product.id,product.name,product.cover_url,product.base_price,product.currency from products product join stores store on store.id=product.store_id
   where product.status='active' and product.brand_rights_current and product.ip_rights_current
     and store.status='active' and store.qualification_expires_at>statement_timestamp()
     ${productPolicyAuthorityPredicate}`;
 /** Same public visibility as the content feed. */
 const visibleContent = `
-  select creation.id,coalesce(nullif(creation.public_title,''),nullif(creation.title,''),'未命名作品') title,creation.cover_asset_ref
-  from creation_projects creation
+  select creation.id,coalesce(nullif(creation.public_title,''),nullif(creation.title,''),'未命名作品') title,creation.cover_asset_ref,
+    coalesce(nullif(author.display_name,''),'IDO 创作者') author_name
+  from creation_projects creation left join profiles author on author.id=creation.user_id
   where creation.publication_status='published' and creation.moderation_status='active'
     and creation.visibility='public' and creation.published_at is not null`;
 
@@ -28,7 +29,8 @@ async function ensureActor(tx: QueryExecutor, principal: IdentityPrincipal): Pro
   await synchronizeIdentityRole(tx, principal.accountId, principal.role);
 }
 
-type Row = { type: ViewingResourceType; id: string; title: string; image_url: string | null; viewed_at: string };
+type Row = { type: ViewingResourceType; id: string; title: string; image_url: string | null; viewed_at: string;
+  price: string | number | null; currency: string | null; author_name: string | null };
 
 export function createPostgresViewingHistoryRepository(database: Database): ViewingHistoryRepository {
   return {
@@ -61,6 +63,7 @@ export function createPostgresViewingHistoryRepository(database: Database): View
       const rows = (await database.query<Row>(`
         select history.resource_type type,history.resource_id::text id,coalesce(product.name,content.title) title,
           coalesce(product.cover_url,content.cover_asset_ref) image_url,
+          product.base_price price,product.currency currency,content.author_name author_name,
           to_char(history.viewed_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') viewed_at
         from viewing_history history
         left join (${visibleProducts}) product on history.resource_type='product' and product.id=history.resource_id
@@ -69,12 +72,17 @@ export function createPostgresViewingHistoryRepository(database: Database): View
           and ($3::text is null or history.resource_type=$3) and (product.id is not null or content.id is not null) ${cursorSql}
         order by history.viewed_at desc,history.resource_type desc,history.resource_id desc limit $${parameters.length}`, parameters)).rows;
       const page = rows.slice(0, limit), last = page.at(-1);
-      return { items: page.map((row): ViewingHistoryItem => ({ ...row })),
+      return { items: page.map((row): ViewingHistoryItem => ({ ...row, price: row.price === null ? null : Number(row.price) })),
         next: rows.length > limit && last ? { at: last.viewed_at, type: last.type, id: last.id } : null };
     },
 
     async clear(userId) {
       return (await database.query("delete from viewing_history where user_id=$1::uuid", [userId])).rowCount;
+    },
+
+    async remove(userId, type, resourceId) {
+      return (await database.query("delete from viewing_history where user_id=$1::uuid and resource_type=$2 and resource_id=$3::uuid",
+        [userId, type, resourceId])).rowCount > 0;
     },
   };
 }
