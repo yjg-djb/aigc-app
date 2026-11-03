@@ -1,0 +1,12 @@
+{
+  "observedAt": "2026-11-03",
+  "source": "operator screenshots of 02 (preflight) and 04 (switch); public HTTPS probes from the workstation",
+  "preflight": {"unit": "ido-creation-review22-switch-preflight-be29766b5981", "status": "creation-review22-preflight-passed", "stagedFiles": 105},
+  "switch": {"unit": "ido-creation-review22-switch-be29766b5981", "result": "success", "status": "creation-review22-service-live", "admissionOpen": true,
+    "image": "sha256:9cc701f2ca6ecadd2c38881adcd22af1a56e09c6d91143fdd50f9064b707a93a", "previousImage": "sha256:492f91094171fd50a6f84ed5f41c496559b7d077252691000d0e393cb3c0390c",
+    "imageSourceCommit": "5d6c480a2b69122adfd59dedcf4e484e90a8275e", "controllerCommit": "be29766b5981b68017f940692204fb2e3ff5e528", "schemaChanges": 0,
+    "retentionTimer": "ido-creation-review22-retention-34bcd68236c945dcaa6c181b1d505867.timer"},
+  "runtime": {"directory": "/srv/ido-mobile-candidate-v1/creation-review22-20261103-v1", "manifestSha256": "44e5a1df6fbce7205ce8711ee296aed428d0af0eb96b4b72df3014bceb1071ec",
+    "templateSha256": "648b58d370d07934e780d36aaad58ca8a580514c31e879cea9b3e3586059cb14"},
+  "notYetVerified": ["legacy phone SMS sign-in on the live realm", "account deletion end-to-end with a test account"]
+}
