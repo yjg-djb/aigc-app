@@ -1,0 +1,28 @@
+# 只读：查看 175 号码登录失败、以及短信发送的后台记录。不改任何东西，不发短信。
+# 从 sudo 开始整段复制，到最后一行 IDO_LOGIN_DIAG2 结束，截图发给 Claude（输出较长可分几张）。
+sudo -n bash <<'IDO_LOGIN_DIAG2'
+ID=34bcd68236c945dcaa6c181b1d505867
+echo "==== 1. 175 账号现在的绑定状态"
+docker exec -i ido-mobile-candidate-v1-$ID-identity-db psql -X -U keycloak -d keycloak -qAt <<'SQL'
+select json_build_object('enabled',u.enabled,
+ 'phoneAttr',(select string_agg(case when a.value='+8617570010408' then '+86格式' else '其他' end,',') from user_attribute a where a.user_id=u.id and a.name='phone_number'),
+ 'phoneVerified',(select string_agg(a.value,',') from user_attribute a where a.user_id=u.id and a.name='phone_number_verified'),
+ 'attributeNames',(select string_agg(distinct a.name,',') from user_attribute a where a.user_id=u.id))
+from user_entity u join realm r on r.id=u.realm_id where r.name='ido-candidate-'||'34bcd68236c945dcaa6c181b1d505867' and u.username='+8617570010408';
+SQL
+echo "==== 2. 最近 2 小时 APP 登录接口的请求结果（路径 / 状态码 / 次数）"
+docker logs --since 2h ido-mobile-candidate-v1-$ID-api 2>&1 | grep 'mobile-auth' | python3 -c "
+import sys,json,collections
+c=collections.Counter()
+for line in sys.stdin:
+    try: d=json.loads(line[line.index('{'):])
+    except Exception: continue
+    path=next((str(d[k]) for k in ('path','route','url','pathname') if k in d),'?').split('?')[0]
+    c[(path,d.get('status',d.get('statusCode','?')),d.get('event',d.get('msg','')))]+=1
+for k,v in sorted(c.items(),key=str): print(v,*k)
+"
+echo "==== 3. 最近 2 小时后台里和登录/短信相关的警告"
+docker logs --since 2h ido-mobile-candidate-v1-$ID-api 2>&1 | grep -iE 'warn|error' | grep -iE 'mobile|native|sms|aliyun|regist|keycloak' | grep -oE '"(event|msg|code|error|reason)":"[^"]{1,100}"' | sort | uniq -c | tail -n 20
+echo "==== 4. 登录服务最近 2 小时的登录错误类型"
+docker logs --since 2h ido-mobile-candidate-v1-$ID-identity 2>&1 | grep -E 'LOGIN_ERROR|UPDATE_PROFILE|ERROR' | grep -oE 'type="[A-Z_]+"|error="[a-z_]+"' | paste -d' ' - - | sort | uniq -c | tail -n 15
+IDO_LOGIN_DIAG2
