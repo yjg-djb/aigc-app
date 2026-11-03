@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { installContentMutationReceiptSchema } from "../../server/storage/postgres/content-mutation-receipt-schema.ts";
 import { afterAll,beforeAll,describe,expect,it } from "vitest";
 import { createServer } from "node:http";

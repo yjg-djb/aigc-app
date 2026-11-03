@@ -1,4 +1,4 @@
-import { publicCreation } from "./content-community-repository.ts";
+import { publicCreation, withOnSaleRelatedProducts } from "./content-community-repository.ts";
 import { presentationStoreSql } from "./presentation-store-sql.ts";
 import { randomUUID } from "node:crypto";
 import type { Database, QueryExecutor } from "../../core/database.ts";
@@ -98,7 +98,7 @@ export function createContentRecommendationRepository(database: Database) {
  order by i.position limit $4`,[session,viewer,decoded?.position??0,limit+1])).rows;
     const page=rows.slice(0,limit);
     await tx.query("update content_recommendation_items set served_at=coalesce(served_at,now()) where session_id=$1::uuid and creation_id=any($2::uuid[])",[session,page.map(r=>r.id)]);
-    return { items:page.map(row=>({...publicCreation(row),recommendation:{session_id:session,tracking:!!viewer && pref.analytics && pref.personalized}})),
+    return { items:(await withOnSaleRelatedProducts(tx,page)).map(row=>({...publicCreation(row),recommendation:{session_id:session,tracking:!!viewer && pref.analytics && pref.personalized}})),
      nextCursor:rows.length>limit ? recommendationCursor(session,Number(page.at(-1)!.position)):null };
    });
   },
