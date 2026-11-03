@@ -1,0 +1,12 @@
+{
+  "observedAt": "2026-11-03",
+  "source": "operator screenshots of 02 (preflight) and 04 (switch); runtime digests from the exporter's switch-handoff.json, matching the preflight screenshot",
+  "preflight": {"unit": "ido-creation-review23-switch-preflight-a931390ed33a", "status": "creation-review23-preflight-passed", "stagedFiles": 105},
+  "switch": {"unit": "ido-creation-review23-switch-a931390ed33a", "result": "success", "status": "creation-review23-service-live", "admissionOpen": true,
+    "image": "sha256:b2852441611ab981444dfbb73e0dc3d82760399676845e2363f6b07653d41ec0", "previousImage": "sha256:9cc701f2ca6ecadd2c38881adcd22af1a56e09c6d91143fdd50f9064b707a93a",
+    "imageSourceCommit": "8873c4c589f4048a5f497fd6b117ed109eba9b4c", "controllerCommit": "a931390ed33a5736ca1136617434d4aba60b3658", "schemaChanges": 0,
+    "retentionTimer": "ido-creation-review23-retention-34bcd68236c945dcaa6c181b1d505867.timer"},
+  "runtime": {"directory": "/srv/ido-mobile-candidate-v1/creation-review23-20261103-v1", "manifestSha256": "9eade72c410d282503ae5ea08a1f5c4149bd30a2adc028d6c1c20e4d6e959f6a",
+    "templateSha256": "8e1119f63fdc54864d615f1cd75b74b65e66b92ec4220402b9f08ee984487ae9"},
+  "notYetVerified": ["new-phone SMS registration and legacy 175 binding through the internal identity URL", "account deletion end-to-end with a test account"]
+}
