@@ -1,0 +1,34 @@
+{
+  "sourceCommit": "1216138b53174cc654d81875c83708a8b698cefd",
+  "archive": "creation-review26-images-20261103-v1.tar.gz",
+  "archiveSha256": "f766227821a560e89aa68bee10d47c58d7af4b83bb3688554a5a49e7d30bdc71",
+  "archiveBytes": 92482,
+  "inputsSha256": "181e03b7a2a2a4011fe7ea535a6bc4fc20e65c69f53cd9d9484e6813f496401c",
+  "unit": "ido-creation-review26-images-1216138b5317",
+  "receipt": "/var/tmp/ido-creation-review26-images-1216138b5317/receipt.json",
+  "api": {
+    "parentImage": "sha256:8f963158019166299971010f49eb5d9cae1bf8218161e113ec8d3c434b483b17",
+    "changed": [
+      "server/api/contracts.ts",
+      "server/api/routes/content-community-routes.ts",
+      "server/api/routes/viewing-history-routes.ts",
+      "server/context/content-community.ts",
+      "server/context/viewing-history.ts",
+      "server/orchestration/content-community-service.ts",
+      "server/orchestration/viewing-history-service.ts",
+      "server/storage/postgres/content-community-repository.ts",
+      "server/storage/postgres/content-recommendation-repository.ts",
+      "server/storage/postgres/viewing-history-repository.ts"
+    ],
+    "added": [],
+    "sourceManifestSha256": "f50eed42073e174e2c62504f2444d63c94b440a668a7f77b49a9932c3d982c5f"
+  },
+  "agent": {
+    "parentImage": "sha256:78161170d217f959d7918144e1c190fe2654361a3c93f7d309080ecada944d23",
+    "unchanged": true
+  },
+  "serverExecuted": false,
+  "servicesChanged": false,
+  "databaseWrites": 0,
+  "mobileBuilds": 0
+}
