@@ -14,16 +14,24 @@ import { formatMarketPrice, MarketProductCard, MarketProductRow } from "../marke
 import { formatMoney } from "../../shared/commerce/money.ts";
 
 import { contentAuthorSummary, type PublicEntitySummary } from "./contentAuthorSummary.ts";
+import { StoreEntityDetail } from "./StoreEntityDetail.tsx";
 export { contentAuthorSummary };
 
-/** Navigation summaries identify the entity; the endpoint supplies its current owned data. */
-export function PublicEntityDetailScreen({ entity, onBack, onOpenContent, onOpenProduct, backLabel = "返回搜索" }: {
+type EntityProps = {
   readonly entity: PublicEntitySummary;
   readonly onBack: () => void;
   readonly onOpenContent?: (id: string) => void;
   readonly onOpenProduct?: (id: string) => void;
   readonly backLabel?: string;
-}) {
+};
+
+/** Navigation summaries identify the entity; the endpoint supplies its current owned data. A store has its own page. */
+export function PublicEntityDetailScreen({ backLabel = "返回搜索", ...props }: EntityProps) {
+  return props.entity.type === "store" ? <StoreEntityDetail key={props.entity.id} backLabel={backLabel} {...props} />
+    : <CreatorEntityDetail key={props.entity.id} backLabel={backLabel} {...props} />;
+}
+
+function CreatorEntityDetail({ entity, onBack, onOpenContent, onOpenProduct, backLabel }: EntityProps & { readonly backLabel: string }) {
   const creator = entity.type === "creator";
   const [tab, setTab] = useState<"content" | "product" | "about">(creator ? "content" : "product");
   const [shareVisible, setShareVisible] = useState(false);

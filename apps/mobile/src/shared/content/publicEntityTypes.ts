@@ -2,6 +2,9 @@ import type { PublicSearchResult } from "../catalog/publicCatalogTypes.ts";
 
 export type PublicEntityType = "creator" | "store";
 export type PublicEntityTab = "content" | "product";
+/** Store product order: 综合 (most saved), 上新, price low→high or high→low. */
+export type PublicEntitySort = "popular" | "newest" | "price_asc" | "price_desc";
+export const PUBLIC_ENTITY_SEARCH_MAX = 40;
 export type PublicEntityProfile = {
   readonly type: PublicEntityType;
   readonly id: string;

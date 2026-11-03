@@ -9,4 +9,10 @@ export const publicEntityCopy = {
   retry: "重新加载",
   noWorks: "暂无作品",
   noProducts: "暂无商品",
+  follow: "关注", following: "已关注", followStore: "关注店铺", unfollowStore: "取消关注店铺",
+  followUnconfirmed: "关注状态暂未确认，请稍后重试。",
+  followRereadFailed: "已提交，最新关注状态稍后更新。",
+  search: "搜索店内商品", searchPlaceholder: "搜索店内商品", clearSearch: "清空店内搜索", searchEmpty: "店内没有找到相关商品",
+  sorts: { popular: "综合", newest: "上新", price: "价格" }, priceAscending: "价格从低到高", priceDescending: "价格从高到低",
+  tabs: { product: "商品", content: "作品", about: "介绍" }, storeAbout: "店铺介绍", creatorAbout: "关于创作者",
 } as const;

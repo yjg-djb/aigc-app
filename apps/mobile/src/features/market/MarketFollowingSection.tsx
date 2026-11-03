@@ -1,0 +1,132 @@
+import { useState } from "react";
+import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+
+import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
+import { useLoginRedirect } from "../../platform/navigation/LoginRedirect.tsx";
+import type { FollowedStore, MarketFollowingSource } from "../../shared/catalog/marketFollowingRepository.ts";
+import { useProductGrid } from "../../shared/layout/useProductGrid.ts";
+import { publicEntityCopy } from "../../shared/messages/publicEntity.ts";
+import { colors, productCards, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
+import { ConsumerSheet } from "../../shared/ui/ConsumerSheet.tsx";
+import { useCreatorFollow } from "../content/useCreatorFollow.ts";
+import { marketMessages } from "./marketMessages.ts";
+import { formatMarketPrice, MarketProductCard, MarketProductRow } from "./MarketProductCard.tsx";
+import { MarketStateCard } from "./MarketStateCard.tsx";
+import { useMarketFollowing } from "./useMarketFollowing.ts";
+
+const copy = marketMessages.following;
+
+/** Market "关注" (user-approved 2026-11-03): followed stores across the top, then new products from them or the caller's saved products. */
+export function MarketFollowingSection({ onOpenStore, onOpenProduct, onFindStores }: {
+  readonly onOpenStore: (store: FollowedStore) => void;
+  readonly onOpenProduct: (id: string) => void;
+  readonly onFindStores: () => void;
+}) {
+  const [source, setSource] = useState<MarketFollowingSource>("stores");
+  const [allVisible, setAllVisible] = useState(false);
+  const following = useMarketFollowing(source, true);
+  const session = useMobileSession();
+  const requestLogin = useLoginRedirect();
+  const viewport = useWindowDimensions();
+  const columns = viewport.fontScale >= 1.6 || viewport.width < 360 ? 1 : 2;
+  const grid = useProductGrid(columns, productCards.gutter * 2);
+  const view = following.view;
+  if (view.status === "signed-out") return <MarketStateCard title={copy.signInTitle} body={copy.signInBody} action={copy.signIn}
+    onAction={requestLogin ?? (session.status === "unverified" ? session.verify : session.signIn)} />;
+  if (view.status === "loading") return <MarketStateCard title={copy.loading} body="" busy />;
+  if (view.status === "error") return <MarketStateCard alert title={copy.error} body={copy.errorBody} action={marketMessages.retry} onAction={following.retry} />;
+  const rows: (typeof view.products)[number][][] = [];
+  for (let index = 0; index < view.products.length; index += columns) rows.push(view.products.slice(index, index + columns));
+  return <View>
+    {view.stores.length ? <>
+      <View style={styles.sectionHead}><Text accessibilityRole="header" style={styles.heading}>{copy.stores}</Text>
+        <Pressable accessibilityRole="button" onPress={() => setAllVisible(true)} style={styles.more}><Text style={styles.meta}>{copy.all(view.stores.length)}</Text></Pressable></View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip}>
+        {view.stores.map(store => <Pressable key={store.id} accessibilityRole="button" accessibilityLabel={copy.openStore(store.name)} onPress={() => onOpenStore(store)} style={({ pressed }) => [styles.storeTile, pressed && styles.pressed]}>
+          <StoreAvatar store={store} ring={store.newProducts > 0} />
+          <Text numberOfLines={1} style={styles.storeName}>{store.name}</Text>
+          <Text numberOfLines={1} style={store.newProducts ? styles.storeNew : styles.storeQuiet}>{store.newProducts ? copy.newCount(store.newProducts) : copy.noNew}</Text>
+        </Pressable>)}
+        <Pressable accessibilityRole="button" accessibilityLabel={copy.findStores} onPress={onFindStores} style={({ pressed }) => [styles.storeTile, pressed && styles.pressed]}>
+          <View style={[styles.avatar, styles.findAvatar]}><Text style={styles.findPlus}>＋</Text></View>
+          <Text numberOfLines={1} style={styles.storeQuiet}>{copy.findStores}</Text>
+        </Pressable>
+      </ScrollView>
+    </> : <View style={styles.emptyStores}>
+      <Text style={styles.heading}>{copy.emptyTitle}</Text><Text style={styles.meta}>{copy.emptyBody}</Text>
+      {view.suggestions.length ? <Text style={[styles.label, styles.suggestionsTitle]}>{copy.suggestions}</Text> : null}
+      {view.suggestions.map(store => <FollowRow key={store.id} store={store} following={false} onOpen={() => onOpenStore(store)} onSettled={following.refresh} />)}
+    </View>}
+    <View accessibilityRole="tablist" style={styles.chips}>{(["stores", "favorites"] as const).map(value =>
+      <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: source === value }} onPress={() => setSource(value)} style={[styles.chip, source === value && styles.chipActive]}>
+        <Text style={source === value ? styles.chipTextActive : styles.chipText}>{copy.sources[value]}</Text></Pressable>)}</View>
+    {view.products.length === 0 ? <Text style={styles.empty}>{source === "stores" ? copy.storesEmpty : copy.favoritesEmpty}</Text>
+      : <View onLayout={grid.onLayout} style={styles.grid}>{rows.map(row => <MarketProductRow key={row[0]!.id} single={columns === 1}>{row.map(product => <MarketProductCard key={product.id}
+        name={product.name} imageUrl={product.coverUrl} storeName={product.storeName} price={formatMarketPrice(product.basePrice, product.currency)}
+        customizable={product.customizable} width={grid.cardWidth} badge={source === "stores" && product.isNew ? copy.newBadge : undefined} onOpen={() => onOpenProduct(product.id)} />)}</MarketProductRow>)}</View>}
+    {following.pageFailure ? <Text accessibilityRole="alert" style={styles.empty}>{copy.moreFailed}</Text> : null}
+    {following.capped ? <Text style={styles.empty}>{copy.capped}</Text>
+      : view.nextCursor ? <Pressable accessibilityRole="button" disabled={following.loadingMore} onPress={following.loadMore} style={({ pressed }) => [styles.loadMore, pressed && styles.pressed]}>
+        <Text style={styles.label}>{following.loadingMore ? copy.loadingMore : copy.more}</Text></Pressable> : null}
+    <ConsumerSheet visible={allVisible} onClose={() => setAllVisible(false)} title={copy.allTitle} expanded>
+      <ScrollView contentContainerStyle={styles.sheetList}>
+        {view.stores.map(store => <FollowRow key={store.id} store={store} following onOpen={() => { setAllVisible(false); onOpenStore(store); }} onSettled={following.refresh} />)}
+      </ScrollView>
+    </ConsumerSheet>
+  </View>;
+}
+
+function StoreAvatar({ store, ring = false }: { readonly store: FollowedStore; readonly ring?: boolean }) {
+  return <View style={[styles.avatar, ring && styles.avatarRing]}>
+    {store.logoUrl ? <Image accessible={false} source={{ uri: store.logoUrl }} style={styles.avatarImage} /> : <Text style={styles.avatarLetter}>{store.name.slice(0, 1)}</Text>}
+  </View>;
+}
+
+/** One store with its follow toggle; the list is reread after each change. */
+function FollowRow({ store, following, onOpen, onSettled }: { readonly store: FollowedStore; readonly following: boolean; readonly onOpen: () => void; readonly onSettled: () => Promise<void> }) {
+  const follow = useCreatorFollow(store.creatorId, following, store, onSettled);
+  return <View style={styles.row}>
+    <Pressable accessibilityRole="button" accessibilityLabel={copy.openStore(store.name)} onPress={onOpen} style={({ pressed }) => [styles.rowMain, pressed && styles.pressed]}>
+      <StoreAvatar store={store} />
+      <View style={styles.rowCopy}><Text numberOfLines={1} style={styles.label}>{store.name}</Text><Text style={styles.meta}>{copy.productCount(store.products)}</Text></View>
+    </Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel={follow.following ? publicEntityCopy.unfollowStore : publicEntityCopy.followStore}
+      accessibilityState={{ selected: follow.following, busy: follow.busy, disabled: follow.busy }} disabled={follow.busy} onPress={() => void follow.toggle()}
+      style={({ pressed }) => [styles.follow, follow.following && styles.followingButton, (pressed || follow.busy) && styles.pressed]}>
+      <Text style={follow.following ? styles.label : styles.inverseLabel}>{follow.following ? publicEntityCopy.following : `＋ ${publicEntityCopy.follow}`}</Text>
+    </Pressable>
+    {follow.error ? <Text accessibilityLiveRegion="polite" style={styles.rowError}>{follow.error}</Text> : null}
+  </View>;
+}
+
+const styles = StyleSheet.create({
+  sectionHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: spacing.sm },
+  heading: { ...typography.heading, color: colors.ink }, meta: { ...typography.small, color: colors.muted },
+  label: { ...typography.label, color: colors.ink }, inverseLabel: { ...typography.label, color: colors.inverse },
+  more: { minHeight: touchTargets.minimum, justifyContent: "center", paddingLeft: spacing.sm },
+  strip: { gap: spacing.sm, paddingVertical: spacing.xs },
+  storeTile: { width: 68, alignItems: "center", gap: spacing.xxs },
+  avatar: { width: 54, height: 54, borderRadius: radii.pill, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center", overflow: "hidden", borderWidth: 2, borderColor: colors.surface },
+  avatarRing: { borderColor: colors.rose },
+  avatarImage: { width: "100%", height: "100%" }, avatarLetter: { ...typography.heading, color: colors.ink },
+  findAvatar: { backgroundColor: colors.surface, borderColor: colors.line }, findPlus: { ...typography.title, color: colors.muted },
+  storeName: { ...typography.caption, color: colors.ink, maxWidth: 68 },
+  storeNew: { ...typography.caption, color: colors.rose }, storeQuiet: { ...typography.caption, color: colors.muted },
+  emptyStores: { marginTop: spacing.md, padding: spacing.md, borderRadius: radii.xl, backgroundColor: colors.surface, gap: spacing.xs },
+  suggestionsTitle: { marginTop: spacing.sm },
+  chips: { flexDirection: "row", gap: spacing.xs, marginTop: spacing.md, marginBottom: spacing.sm },
+  chip: { minHeight: 34, paddingHorizontal: spacing.md, borderRadius: radii.pill, backgroundColor: colors.surface, justifyContent: "center" },
+  chipActive: { backgroundColor: colors.ink },
+  chipText: { ...typography.small, color: colors.secondaryInk }, chipTextActive: { ...typography.small, color: colors.inverse, fontWeight: "700" },
+  grid: { gap: productCards.gap },
+  empty: { ...typography.body, color: colors.muted, textAlign: "center", padding: spacing.lg },
+  loadMore: { minHeight: touchTargets.minimum, marginTop: spacing.md, paddingHorizontal: spacing.xl, alignSelf: "center", borderRadius: radii.pill, backgroundColor: colors.surface, justifyContent: "center" },
+  sheetList: { gap: spacing.xs, paddingBottom: spacing.lg },
+  row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.xs },
+  rowMain: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  rowCopy: { flex: 1, minWidth: 0, gap: spacing.xxs },
+  rowError: { ...typography.small, color: colors.warning, width: "100%" },
+  follow: { minWidth: 76, minHeight: 36, paddingHorizontal: spacing.md, borderRadius: radii.pill, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
+  followingButton: { backgroundColor: colors.softFill },
+  pressed: { opacity: 0.65 },
+});
