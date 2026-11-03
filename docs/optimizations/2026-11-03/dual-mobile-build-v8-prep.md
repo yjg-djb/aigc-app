@@ -1,6 +1,6 @@
 # 双端内部安装包 v8（2026-11-03）
 
-当前状态：上传前封存完成；云构建结果在执行后追加。真机验收未完成。
+当前状态：两端云构建成功，安装包已下载并核对包名、版本、CRC 和 SHA-256；真机验收未完成。
 
 用户批准账号页方案时说明“后续一并构建新的安装包给我”，并对 ADR-0013 续期回复“同意续期”。沿用 iOS internal-release 与安卓 internal-video-android，各批准一个云任务；不自动重试。
 
@@ -24,3 +24,14 @@
 - check-mobile-guardrails、check-mobile-staging-build-binding、check-config 通过；APP 测试 1445/1445；候选脚本 39/39；准入测试 54/54；启动器回归 5/5；iOS、安卓离线检查均为 offline-source-verified。
 - 上传清单 SHA-256：02f2f663779c0c54717a93d6498304de41d850191b7829b2d70a12932283038f；EAS NoVcs 副本复核通过。
 - 无真实支付、付费 AI 或短信发送由本次构建触发；不发布到应用商店，不改动服务器服务。新包不代表真机验收完成。
+
+## 构建产物
+
+| 平台 | 版本 | 构建 ID | 安装文件 SHA-256 |
+| --- | --- | --- | --- |
+| ios | 28 | 1a4e574f-aab6-4428-bbe0-92fc9079d9ef | 952dcfd818d4670b64898c327e20d25392a785481057f064f78aebc0ac3876bb |
+| android | 20 | bd2153d2-d3b5-4704-83d0-f2177f72e8d2 | 81886c46cf15b06261f80dd305d106f83fa8397badb6a58c87e5a8cc6ddbc4dc |
+
+两个任务均为 FINISHED，每个平台一个任务，没有重试。iOS 第一次启动在本机读取 Expo 配置时失败（node 不在 PATH），未上传、未创建任务；补上 PATH 后创建唯一的 iOS 任务。云构建日志中的 EAS_CANDIDATE_UPLOAD_TYPE_DENIED 为既有保护拒绝可选指纹附件，不是安装包失败。详细信息见 dual-mobile-build-v8-result.json。
+
+安装时覆盖更新已有 APP，不要先卸载，以免清除本机草稿和登录状态。iOS 仅已登记设备可装。

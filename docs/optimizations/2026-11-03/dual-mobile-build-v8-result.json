@@ -1,0 +1,61 @@
+{
+  "recordedAt": "2026-11-03T03:56:13.239458+00:00",
+  "status": "dual-internal-build-finished-artifacts-inspected",
+  "sourceCommit": "ed9fc37db704a26b13e0f6f29c5b1ebed6ca63d6",
+  "toolCommit": "bbf9fe6cd",
+  "manifestSha256": "02f2f663779c0c54717a93d6498304de41d850191b7829b2d70a12932283038f",
+  "cloudJobsCreated": {
+    "ios": 1,
+    "android": 1
+  },
+  "cloudRetries": 0,
+  "localAttemptsWithoutJob": [
+    {
+      "platform": "ios",
+      "reason": "expo config failed locally: node not on PATH; nothing uploaded, no attempt recorded"
+    }
+  ],
+  "builds": [
+    {
+      "platform": "ios",
+      "id": "1a4e574f-aab6-4428-bbe0-92fc9079d9ef",
+      "status": "FINISHED",
+      "buildVersion": "28",
+      "appVersion": "0.1.0",
+      "distribution": "INTERNAL",
+      "createdAt": "2026-11-03T03:47:18.407Z",
+      "completedAt": "2026-11-03T03:51:16.577Z",
+      "applicationArchiveUrl": "https://expo.dev/artifacts/eas/a4N6Z5cadiYenDkU71Gs-t4KOy6rqBnhF8ryxyBfsfI.ipa",
+      "localPath": "deliverables/mobile-build-20261103-v1/IDO-20261103-ios-28.ipa",
+      "bytes": 13722633,
+      "sha256": "952dcfd818d4670b64898c327e20d25392a785481057f064f78aebc0ac3876bb",
+      "archiveCrcVerified": true,
+      "packageIdentity": {
+        "CFBundleIdentifier": "com.fcztcx.mobile",
+        "CFBundleVersion": "28",
+        "CFBundleShortVersionString": "0.1.0",
+        "MinimumOSVersion": "16.4"
+      }
+    },
+    {
+      "platform": "android",
+      "id": "bd2153d2-d3b5-4704-83d0-f2177f72e8d2",
+      "status": "FINISHED",
+      "buildVersion": "20",
+      "appVersion": "0.1.0",
+      "distribution": "INTERNAL",
+      "createdAt": "2026-11-03T03:47:49.019Z",
+      "completedAt": "2026-11-03T03:54:25.491Z",
+      "applicationArchiveUrl": "https://expo.dev/artifacts/eas/KV-bBg41y4kHRKUPaKLpHWER7Nhk0kZl26eKHFqIcn0.apk",
+      "localPath": "deliverables/mobile-build-20261103-v1/IDO-20261103-android-20.apk",
+      "bytes": 77798478,
+      "sha256": "81886c46cf15b06261f80dd305d106f83fa8397badb6a58c87e5a8cc6ddbc4dc",
+      "archiveCrcVerified": true,
+      "packageIdentity": {
+        "package": "com.fcztcx.mobile",
+        "versionCode": "20 (EAS build view)"
+      }
+    }
+  ],
+  "deviceAcceptance": "pending"
+}
