@@ -9,6 +9,7 @@ function boundary(){
   listCreations:unexpected,saveCreation:unexpected,getCreation:unexpected,
   listFavorites:unexpected,getFavorite:unexpected,addFavorite:unexpected,removeFavorite:unexpected,
   getPublicEntity:unexpected,listFeed:unexpected,getPublicCreation:unexpected,
+  listLinkableProducts:unexpected,listFollowingStores:unexpected,listFollowingProducts:unexpected,
   listPublications:unexpected,createPublication:unexpected,publish:unexpected,withdraw:unexpected,
   reviewPublication:unexpected,submitPublicationAppeal:unexpected,reviewPublicationAppeal:unexpected,
   setFollow:unexpected,setReaction:unexpected,listComments:unexpected,createComment:unexpected,

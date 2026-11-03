@@ -9,10 +9,17 @@ export interface OwnedCollectionCursor{readonly at:string;readonly id:string;}
 export interface OwnedCollectionPage{readonly items:readonly Readonly<Record<string,unknown>>[];readonly nextCursor:string|null;}
 export type PublicContentEntityType = "creator" | "store";
 export type PublicContentEntityTab = "content" | "product";
+/** Product tab order: 综合 (most saved, then newest), 上新, or price. Works are always newest first. */
+export type PublicContentEntitySort = "newest" | "popular" | "price_asc" | "price_desc";
 export interface PublicContentEntityQuery {
   readonly tab: PublicContentEntityTab;
   readonly limit: number;
   readonly cursor: ContentKeysetCursor | null;
+  readonly sort: PublicContentEntitySort;
+  /** In-store search over product name and description (product tab only). */
+  readonly q: string | null;
+  /** Sorted or searched pages page by position; the default newest list keeps its keyset cursor. */
+  readonly offset: number;
 }
 export interface PublicContentEntityProfile {
   readonly type: PublicContentEntityType;
@@ -43,6 +50,9 @@ export interface ContentRepository extends NotificationOutboxDispatcher{
   setProductFavorite(userId:string,productId:string,active:boolean,key:string,fingerprint:string):Promise<ContentMutationResult>;
   listFeed(viewerId:string|null,cursor:{readonly at:string;readonly id:string}|null,limit:number,followingOnly?:boolean):Promise<{readonly items:readonly Readonly<Record<string,unknown>>[];readonly nextCursor:string|null}>;
   getPublicEntity(viewerId:string|null,type:PublicContentEntityType,id:string,query:PublicContentEntityQuery):Promise<PublicContentEntityPage|null>;
+  /** Stores whose single linked creator the caller follows (store follow = following its owner), with suggestions when there are none. */
+  listFollowingStores(userId:string):Promise<{readonly items:readonly Readonly<Record<string,unknown>>[];readonly suggestions:readonly Readonly<Record<string,unknown>>[]}>;
+  listFollowingProducts(userId:string,query:import("./market-following.ts").MarketFollowingQuery):Promise<OwnedCollectionPage>;
   getPublicCreation(viewerId:string|null,id:string):Promise<Readonly<Record<string,unknown>>|null>;
   listPublications(userId:string,cursor:{readonly at:string;readonly id:string}|null,limit:number):Promise<{readonly items:readonly Readonly<Record<string,unknown>>[];readonly nextCursor:string|null}>;
   publish(userId:string,id:string,input:PublicationInput,key:string,fingerprint:string,decision:"allow"|"review"):Promise<ContentMutationResult>;

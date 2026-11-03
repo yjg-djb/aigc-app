@@ -1,5 +1,5 @@
 import type { Database } from "../../core/database.ts";
-import { encodePublicContentEntityCursor, type PublicContentEntityPage, type PublicContentEntityProfile, type PublicContentEntityQuery, type PublicContentEntityType } from "../../context/public-content-entity.ts";
+import { encodePublicContentEntityCursor, encodePublicContentEntityOffsetCursor, type PublicContentEntityPage, type PublicContentEntityProfile, type PublicContentEntityQuery, type PublicContentEntityType } from "../../context/public-content-entity.ts";
 import { productPolicyAuthorityPredicate } from "./catalog-read-repository.ts";
 
 interface EntityRow {
@@ -8,9 +8,9 @@ interface EntityRow {
 }
 
 /** Store links come from ownership or the exact system-authored experience import,
- * never from an editable draft payload, display-name search or related-product mention. */
-const entitySql = `
-with all_links as (
+ * never from an editable draft payload, display-name search or related-product mention.
+ * Defines all_links and all_active_links (no parameters); shared with the market following reads. */
+export const storeCreatorLinksSql = `all_links as (
   select store.owner_id creator_id,store.id store_id from stores store
   where store.owner_id is not null
   union
@@ -29,7 +29,10 @@ with all_links as (
 ), all_active_links as (
   select all_links.* from all_links join stores store on store.id=all_links.store_id
   where store.status='active' and store.qualification_expires_at>statement_timestamp()
-), active_links as (
+)`;
+
+const entitySql = `
+with ${storeCreatorLinksSql}, active_links as (
   select * from all_active_links where ($1='creator' and creator_id=$2::uuid) or ($1='store' and store_id=$2::uuid)
 ), creators as (
   select id from profiles where $1='creator' and id=$2::uuid
@@ -69,17 +72,24 @@ with all_links as (
 ), results as (
   select work.id,work.published_at at,jsonb_build_object('type','content','id',work.id,
     'title',coalesce(nullif(work.public_title,''),nullif(work.title,''),'未命名作品'),'subtitle',coalesce(work.public_body,''),
-    'image_url',work.cover_asset_ref,'badge',work.content_kind,'score',0,'target',jsonb_build_object('type','content','resource_id',work.id)) item
+    'image_url',work.cover_asset_ref,'badge',work.content_kind,'score',0,'target',jsonb_build_object('type','content','resource_id',work.id)) item,
+    null::numeric price,null::bigint popularity
   from works work where $4='content'
   union all
   select product.id,product.created_at,jsonb_build_object('type','product','id',product.id,'title',product.name,
     'subtitle',coalesce(product.description,''),'image_url',product.cover_url,'badge',product.category,'score',0,
     'target',jsonb_build_object('type','product','resource_id',product.id),
-    'product',jsonb_build_object('category',product.category,'base_price',product.base_price,'currency',product.currency,'customizable',product.customizable))
+    'product',jsonb_build_object('category',product.category,'base_price',product.base_price,'currency',product.currency,'customizable',product.customizable)) item,
+    product.base_price,(select count(*) from product_favorites saved where saved.product_id=product.id)
   from visible_products product where $4='product'
+    -- In-store search: plain substring, so no LIKE wildcard in the keyword can widen it.
+    and ($9::text is null or strpos(lower(product.name||' '||coalesce(product.description,'')),lower($9::text))>0)
 ), page as (
-  select * from results where $5::timestamptz is null or (at,id)<($5::timestamptz,$6::uuid)
-  order by at desc,id desc limit $7
+  select results.*,row_number() over(order by
+      case when $8='price_asc' then price end asc nulls last,case when $8='price_desc' then price end desc nulls last,
+      case when $8='popular' then popularity end desc nulls last,at desc,id desc) ord
+  from results where $5::timestamptz is null or (at,id)<($5::timestamptz,$6::uuid)
+  order by ord limit $7 offset $10
 )
 select jsonb_build_object('type',$1::text,'id',identity.id,'title',identity.title,'subtitle',identity.subtitle,
   'image_url',identity.image_url,'badge',identity.badge,'creator_id',follow_target.id,
@@ -87,15 +97,18 @@ select jsonb_build_object('type',$1::text,'id',identity.id,'title',identity.titl
   'counts',jsonb_build_object('works',(select count(*) from works),'products',(select count(*) from visible_products),
     'followers',case when follow_target.id is null then null else (select count(*) from content_follows where creator_id=follow_target.id) end),
   'viewer',jsonb_build_object('following',exists(select 1 from content_follows where creator_id=follow_target.id and follower_id=$3::uuid))) profile,
-  coalesce((select jsonb_agg(jsonb_build_object('at',page.at::text,'item',page.item) order by page.at desc,page.id desc) from page),'[]'::jsonb) items
+  coalesce((select jsonb_agg(jsonb_build_object('at',page.at::text,'item',page.item) order by page.ord) from page),'[]'::jsonb) items
 from identity cross join follow_target
 `;
 
 export async function readPublicContentEntity(database: Database, viewerId: string | null, type: PublicContentEntityType, id: string, query: PublicContentEntityQuery): Promise<PublicContentEntityPage | null> {
   // Counts and page contents share one PostgreSQL statement snapshot.
-  const row = (await database.query<EntityRow>(entitySql, [type, id, viewerId, query.tab, query.cursor?.at ?? null, query.cursor?.id ?? null, query.limit + 1])).rows[0];
+  const row = (await database.query<EntityRow>(entitySql, [type, id, viewerId, query.tab, query.cursor?.at ?? null, query.cursor?.id ?? null, query.limit + 1,
+    query.sort, query.q, query.offset])).rows[0];
   if (!row) return null;
-  const page = row.items.slice(0, query.limit), last = page.at(-1);
-  return { profile: row.profile, items: page.map(value => value.item), next_cursor: row.items.length > query.limit && last
-    ? encodePublicContentEntityCursor(last.at, String(last.item.id), viewerId, type, id, query.tab) : null };
+  const page = row.items.slice(0, query.limit), last = page.at(-1), more = row.items.length > query.limit && last;
+  const ordered = query.sort !== "newest" || query.q !== null;
+  return { profile: row.profile, items: page.map(value => value.item), next_cursor: !more ? null : ordered
+    ? encodePublicContentEntityOffsetCursor(query.offset + query.limit, viewerId, type, id, query.sort, query.q)
+    : encodePublicContentEntityCursor(last.at, String(last.item.id), viewerId, type, id, query.tab) };
 }

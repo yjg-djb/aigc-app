@@ -10,7 +10,7 @@ const principal = { accountId } as IdentityPrincipal;
 const cursor = { at: "2026-10-20T01:02:03.123456Z", type: "product" as const, id: productId };
 function repository(overrides: Partial<ViewingHistoryRepository> = {}): ViewingHistoryRepository {
   return { ensurePrincipal: vi.fn(async () => undefined), record: vi.fn(async () => true),
-    list: vi.fn(async () => ({ items: [], next: cursor })), clear: vi.fn(async () => 3), ...overrides };
+    list: vi.fn(async () => ({ items: [], next: cursor })), clear: vi.fn(async () => 3), remove: vi.fn(async () => true), ...overrides };
 }
 
 describe("viewing history context", () => {
