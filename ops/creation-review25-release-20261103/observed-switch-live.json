@@ -1,0 +1,12 @@
+{
+  "observedAt": "2026-11-03",
+  "source": "operator screenshots of 02 (preflight) and 04 (switch); runtime digests from the exporter's switch-handoff.json, matching the preflight screenshot",
+  "preflight": {"unit": "ido-creation-review25-switch-preflight-7ac1b9861484", "status": "creation-review25-preflight-passed", "stagedFiles": 105},
+  "switch": {"unit": "ido-creation-review25-switch-7ac1b9861484", "result": "success", "status": "creation-review25-service-live", "admissionOpen": true,
+    "image": "sha256:8f963158019166299971010f49eb5d9cae1bf8218161e113ec8d3c434b483b17", "previousImage": "sha256:550084b8171f2e0f1d4e12f1bc76649696512a60ec9be196a8d64ef7a57cf264",
+    "imageSourceCommit": "a66076f76287a044cb6a8afbc49a3b46b00c74ad", "controllerCommit": "7ac1b98614849387a8807bca541ab68773a54954", "schemaChanges": 0,
+    "retentionTimer": "ido-creation-review25-retention-34bcd68236c945dcaa6c181b1d505867.timer"},
+  "runtime": {"directory": "/srv/ido-mobile-candidate-v1/creation-review25-20261103-v1", "manifestSha256": "f8ab53a37797d532c4b8db35817e7d4788e2c39bb707b687a68cda50a39cf7af",
+    "templateSha256": "60fff89e959da92f4af6b40ce82123a3157fb564386702645ad8e6c7ea23c4fe"},
+  "notYetVerified": ["deletion request from the App within 10 minutes of sign-in", "account deletion end-to-end with a test account"]
+}
