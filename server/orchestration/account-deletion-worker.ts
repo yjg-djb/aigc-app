@@ -70,5 +70,7 @@ export function createAccountDeletionWorker(options: {
     start() { if (!started && !stopped) { started = true; tick(); } },
     async stop() { stopped = true; if (timer) { clearTimeout(timer); timer = null; } await running; },
     snapshot: () => ({ started, stopped, running: Boolean(running), lastResult, completed }),
+    /** Accept new requests only while the executor runs and its last pass did not fail. */
+    available: () => started && !stopped && lastResult !== "failed",
   });
 }

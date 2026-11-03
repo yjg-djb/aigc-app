@@ -482,7 +482,7 @@ const publicCatalogService = postgresRuntime
   ? createPublicCatalogService(createPostgresCatalogReadRepository(postgresRuntime.database))
   : null;
 const accountService = postgresRuntime
-  ? createAccountService(createPostgresAccountRepository(postgresRuntime.database))
+  ? createAccountService(createPostgresAccountRepository(postgresRuntime.database),{ deletionAvailable: () => mobileNativeAuth?.deletionAvailable() === true })
   : null;
 const platformGovernanceRepository = postgresRuntime
   ? createPostgresPlatformGovernanceRepository(postgresRuntime.database,MANAGEMENT_ACCOUNTS_ENABLED)

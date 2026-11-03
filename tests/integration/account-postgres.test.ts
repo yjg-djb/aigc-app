@@ -80,10 +80,11 @@ function editableCommand(repository:AccountRepository,accountId:string,kind:"pro
 postgresSuite.sequential("account PostgreSQL contract",()=>{
   let database: Database;
   let service: ReturnType<typeof createAccountService>;
+  let executorRunning=false;
   beforeAll(async()=>{
     database=createPostgresDatabase({ connectionString:databaseUrl || "",applicationName:"account-contract",maxConnections:4 });
     await applyPostgresMigrations(database,postgresSchemaMigrations);
-    service=createAccountService(createPostgresAccountRepository(database));
+    service=createAccountService(createPostgresAccountRepository(database),{ deletionAvailable:()=>executorRunning });
     await service.getCenter(buyerA);await service.getCenter(buyerB);
   });
   afterAll(async()=>database.close());
@@ -116,10 +117,20 @@ postgresSuite.sequential("account PostgreSQL contract",()=>{
     await expect(service.downloadExport(buyerB,item.id)).rejects.toMatchObject({ statusCode:409,code:"ACCOUNT_EXPORT_NOT_READY" });
   });
 
+  it("offers deletion only while the executor runs, and refuses a request otherwise without writing",async()=>{
+    executorRunning=false;
+    expect((await service.getCenter(buyerB)).capabilities).toEqual({ deletion_request_available:false });
+    await expect(service.requestDeletion(buyerB,{ idempotency_key:"b6000000-0000-4000-8000-000000000016" })).rejects.toMatchObject({ statusCode:503,code:"ACCOUNT_DELETION_UNAVAILABLE" });
+    expect((await service.getCenter(buyerB)).deletion).toBeNull();
+    executorRunning=true;
+    expect((await service.getCenter(buyerB)).capabilities).toEqual({ deletion_request_available:true });
+  });
+
   it("schedules and cancels deletion during the seven-day cooling-off window",async()=>{
+    executorRunning=true;
     const deletion=await service.requestDeletion(buyerB,{ idempotency_key:"b6000000-0000-4000-8000-000000000006" });
     expect(deletion.status).toBe("scheduled");
-    expect(Date.parse(deletion.scheduled_for)-Date.parse(deletion.requested_at)).toBeGreaterThanOrEqual(7*86_400_000-2_000);
+    expect(Date.parse(deletion.scheduled_for)-Date.parse(deletion.requested_at)).toBe(7*86_400_000);  // The APP checks this receipt exactly.
     const cancelled=await service.cancelDeletion(buyerB,deletion.id,{ expected_version:deletion.version,idempotency_key:"b7000000-0000-4000-8000-000000000007" });
     expect(cancelled).toMatchObject({ status:"cancelled",version:2 });
     expect((await service.getCenter(buyerB)).profile.account_status).toBe("active");

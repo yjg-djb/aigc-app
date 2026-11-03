@@ -109,6 +109,7 @@ export async function createMobileNativeAuthRuntime(options: {
   const availability = Object.freeze({ password: true, sms: Boolean(sms), policy: configuration.policy });
   return Object.freeze({
     startRetention() { retention.start(); deletion.start(); },
+    deletionAvailable: () => deletion.available(),
     async stop() { await Promise.all([retention.stop(), deletion.stop()]); },
     snapshot: () => ({ configured: true, sms: Boolean(sms), policyVersion: configuration.policy.version, retention: retention.snapshot(), deletion: deletion.snapshot() }),
     async dispatch({ req, res, url }: { req: IncomingMessage; res: ServerResponse; url: URL }) {

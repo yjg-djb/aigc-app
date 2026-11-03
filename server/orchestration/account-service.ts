@@ -6,17 +6,20 @@ import {
   requireAccountUuid,
   requireAccountUpdateVersion,
   type AccountRepository,
+  accountError,
   type IdentityPrincipal,
 } from "../context/account.ts";
 
-export function createAccountService(repository: AccountRepository) {
+/** `deletionAvailable` is true only while this process runs the deletion executor; new requests are refused otherwise. */
+export function createAccountService(repository: AccountRepository, options: { deletionAvailable?: () => boolean } = {}) {
+  const deletionAvailable = () => options.deletionAvailable?.() === true;
   async function prepare(principal: IdentityPrincipal): Promise<void> {
     await repository.ensureIdentity(principal);
   }
   async function getCenter(principal: IdentityPrincipal) {
     await prepare(principal);
     const center = await repository.getCenter(principal.accountId);
-    return { ...center, account_id: principal.accountId };
+    return { ...center, account_id: principal.accountId, capabilities: { deletion_request_available: deletionAvailable() } };
   }
   return {
     getCenter,
@@ -48,6 +51,7 @@ export function createAccountService(repository: AccountRepository) {
     async requestDeletion(principal: IdentityPrincipal,body: Record<string,unknown>) {
       assertRecentAuthentication(principal);
       const idempotencyKey = requireAccountUuid(body.idempotency_key,"幂等键");
+      if (!deletionAvailable()) throw accountError("注销服务暂不可用，请稍后再试。",503,"ACCOUNT_DELETION_UNAVAILABLE");
       await prepare(principal);
       return repository.requestDeletion(principal.accountId,idempotencyKey,accountActionFingerprint({ cooling_off_days:7 }));
     },
