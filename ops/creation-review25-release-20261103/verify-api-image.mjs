@@ -374,8 +374,8 @@ try {
     && accountService.includes('"ACCOUNT_DELETION_UNAVAILABLE"') && workerSource.includes('available: () => started && !stopped && lastResult !== "failed"')
     && runtimeSource.includes('deletionAvailable: () => deletion.available()') && bootstrapSource.includes('deletionAvailable: () => mobileNativeAuth?.deletionAvailable() === true'), 'REVIEW_DELETION_AVAILABILITY');
   // What review25 adds: a timely auth_time (the App's own sign-in carries no amr) counts as a recent sign-in.
-  const accountContext = readFileSync(join(root, 'server/context/account.ts'), 'utf8');
-  requireValue(accountContext.includes('|| timely(principal.authenticatedAt));') && accountContext.includes('&& timestamp <= nowSeconds && nowSeconds-timestamp <= 600;'), 'REVIEW_RECENT_SIGN_IN');
+  const recentSignInSource = readFileSync(join(root, 'server/context/account.ts'), 'utf8');
+  requireValue(recentSignInSource.includes('|| timely(principal.authenticatedAt));') && recentSignInSource.includes('&& timestamp <= nowSeconds && nowSeconds-timestamp <= 600;'), 'REVIEW_RECENT_SIGN_IN');
   await verifyAuthHardening(root);
   const bootstrap = verifyCheckoutBootstrap(new URL('.', import.meta.url));
   console.log(JSON.stringify({ status: 'review25-api-source-verified', sourceCommit: source.sourceCommit, contract: commerce.COMMERCE_CHECKOUT_CAPABILITIES.contract,

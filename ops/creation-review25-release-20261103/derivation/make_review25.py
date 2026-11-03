@@ -35,8 +35,8 @@ def pin_line(name, prefix, value):
     p.write_text('\n'.join(lines), encoding='utf-8', newline='\n')
 
 RECENT_CHECK = """  // What review25 adds: a timely auth_time (the App's own sign-in carries no amr) counts as a recent sign-in.
-  const accountContext = readFileSync(join(root, 'server/context/account.ts'), 'utf8');
-  requireValue(accountContext.includes('|| timely(principal.authenticatedAt));') && accountContext.includes('&& timestamp <= nowSeconds && nowSeconds-timestamp <= 600;'), 'REVIEW_RECENT_SIGN_IN');
+  const recentSignInSource = readFileSync(join(root, 'server/context/account.ts'), 'utf8');
+  requireValue(recentSignInSource.includes('|| timely(principal.authenticatedAt));') && recentSignInSource.includes('&& timestamp <= nowSeconds && nowSeconds-timestamp <= 600;'), 'REVIEW_RECENT_SIGN_IN');
 """
 FLAGS = ("internalAccountsUrl=True, deletionAvailability=True,", "internalAccountsUrl=True, deletionAvailability=True, recentSignIn=True,", 1)
 derive('prepare-images.py', [
