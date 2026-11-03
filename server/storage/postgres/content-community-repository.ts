@@ -12,9 +12,19 @@ import type { Database,QueryExecutor } from "../../core/database.ts";
 import { productPolicyAuthorityPredicate } from "./catalog-read-repository.ts";
 
 /** A product the market would show right now: active, current rights, in an active and qualified store. */
-const PUBLICLY_ON_SALE = `select product.id from products product join stores store on store.id=product.store_id
-  where product.id=any($1::uuid[]) and product.status='active' and product.brand_rights_current and product.ip_rights_current
+const ON_SALE = `product.status='active' and product.brand_rights_current and product.ip_rights_current
     and store.status='active' and store.qualification_expires_at>statement_timestamp() ${productPolicyAuthorityPredicate}`;
+const PUBLICLY_ON_SALE = `select product.id from products product join stores store on store.id=product.store_id
+  where product.id=any($1::uuid[]) and ${ON_SALE}`;
+const LINKABLE = {
+  bought: `select product.id::text id,product.name,product.cover_url,product.base_price,product.currency,max(o.created_at) at
+    from orders o join order_items item on item.order_id=o.id join products product on product.id=item.product_id join stores store on store.id=product.store_id
+    where o.user_id=$1::uuid and o.status in ('paid','processing','shipped','completed') and ${ON_SALE}
+    group by product.id order by at desc,product.id desc limit $2`,
+  favorites: `select product.id::text id,product.name,product.cover_url,product.base_price,product.currency,favorite.created_at at
+    from product_favorites favorite join products product on product.id=favorite.product_id join stores store on store.id=product.store_id
+    where favorite.user_id=$1::uuid and ${ON_SALE} order by favorite.created_at desc,product.id desc limit $2`,
+} as const;
 export const MAX_RELATED_PRODUCTS = 6;
 /** Public reads leave out linked products that are no longer on sale; the work itself stays. */
 export async function withOnSaleRelatedProducts<T extends Row>(executor: QueryExecutor, rows: readonly T[]): Promise<T[]> {
@@ -236,6 +246,9 @@ export function createPostgresContentRepository(database:Database,options:{publi
     });
   },
   getOwnedCreation(userId,id){return database.run(async tx=>{await setAccount(tx,userId);const row=first(await tx.query<Row>("select * from creation_projects where id=$1::uuid and user_id=$2::uuid",[id,userId]));return row?privateCreation(row):null;});},
+  listLinkableProducts(userId,source,limit){return database.run(async tx=>{await setAccount(tx,userId);
+    return (await tx.query<Row>(LINKABLE[source],[userId,limit])).rows.map(row=>({id:String(row.id),name:String(row.name),cover_url:row.cover_url==null?null:String(row.cover_url),
+      price:Number(row.base_price),currency:String(row.currency)}));});},
   listFavorites(userId,cursor,limit){return database.run(async tx=>{await setAccount(tx,userId);const params:unknown[]=[userId,limit+1],cursorSql=cursor?"and (created_at,product_id)<($3::timestamptz,$4::uuid)":"";if(cursor)params.push(cursor.at,cursor.id);const rows=(await tx.query<Row>(`select product_id,created_at,created_at::text cursor_at from product_favorites where user_id=$1::uuid ${cursorSql} order by created_at desc,product_id desc limit $2`,params)).rows,has=rows.length>limit,page=rows.slice(0,limit),last=page.at(-1);return{items:page.map(row=>favoriteState(String(row.product_id),row)),nextCursor:has&&last?encodeOwnedCollectionCursor("favorite",last.cursor_at??last.created_at,last.product_id,userId):null};});},
   getProductFavorite(userId,productId){return database.run(async tx=>{await setAccount(tx,userId);const row=first(await tx.query<Row>("select product_id,created_at from product_favorites where user_id=$1::uuid and product_id=$2::uuid",[userId,productId]));return favoriteState(productId,row);});},
   setProductFavorite(userId,productId,active,key,fingerprint){return database.run(async tx=>{await setAccount(tx,userId);const eventKey=`content-favorite:${userId}:${key}`;await lock(tx,eventKey);const replay=first(await tx.query<Row>("select request_fingerprint,response_payload from content_favorite_mutation_receipts where user_id=$1::uuid and idempotency_key=$2::uuid",[userId,key]));if(replay){if(replay.request_fingerprint!==fingerprint)throw contentError("幂等键已用于其他收藏意图",409,"CONTENT_FAVORITE_IDEMPOTENCY_CONFLICT");return mutation(object(replay.response_payload),true,active?201:200);}let row:Row|null=null;if(active){if(!first(await tx.query<Row>("select id from products where id=$1::uuid and status='active'",[productId])))throw contentError("商品不存在或已不可用",409,"CONTENT_FAVORITE_PRODUCT_INVALID");row=first(await tx.query<Row>("insert into product_favorites(user_id,product_id) values($1::uuid,$2::uuid) on conflict(user_id,product_id) do update set created_at=product_favorites.created_at returning product_id,created_at",[userId,productId]));if(!row)throw contentError("收藏失败",409,"CONTENT_FAVORITE_WRITE_FAILED");}else{await tx.query("delete from product_favorites where user_id=$1::uuid and product_id=$2::uuid",[userId,productId]);}const response=favoriteState(productId,row);await tx.query("insert into content_favorite_mutation_receipts(user_id,idempotency_key,product_id,active,request_fingerprint,response_payload) values($1::uuid,$2::uuid,$3::uuid,$4,$5,$6::jsonb)",[userId,key,productId,active,fingerprint,JSON.stringify(response)]);return mutation(response,false,active?201:200);});},

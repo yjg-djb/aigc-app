@@ -37,6 +37,8 @@ export interface ContentRepository extends NotificationOutboxDispatcher{
   saveCreation(userId:string,input:Readonly<Record<string,unknown>>,key:string,fingerprint:string):Promise<ContentMutationResult>;
   getOwnedCreation(userId:string,id:string):Promise<Readonly<Record<string,unknown>>|null>;
   listFavorites(userId:string,cursor:OwnedCollectionCursor|null,limit:number):Promise<OwnedCollectionPage>;
+  /** Products the caller bought (paid or later) or saved that are on sale right now, newest first; for linking in a post. */
+  listLinkableProducts(userId:string,source:"bought"|"favorites",limit:number):Promise<readonly Readonly<Record<string,unknown>>[]>;
   getProductFavorite(userId:string,productId:string):Promise<Readonly<Record<string,unknown>>>;
   setProductFavorite(userId:string,productId:string,active:boolean,key:string,fingerprint:string):Promise<ContentMutationResult>;
   listFeed(viewerId:string|null,cursor:{readonly at:string;readonly id:string}|null,limit:number,followingOnly?:boolean):Promise<{readonly items:readonly Readonly<Record<string,unknown>>[];readonly nextCursor:string|null}>;

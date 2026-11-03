@@ -5,6 +5,7 @@ import { contentFingerprint } from "../../server/context/content-community.ts";
 import type { Database } from "../../server/core/database.ts";
 import { installContentMutationReceiptSchema } from "../../server/storage/postgres/content-mutation-receipt-schema.ts";
 import { createPostgresContentRepository } from "../../server/storage/postgres/content-community-repository.ts";
+import { createContentCommunityService } from "../../server/orchestration/content-community-service.ts";
 import { createPostgresDatabase } from "../../server/storage/postgres/database.ts";
 import { applyPostgresMigrations } from "../../server/storage/postgres/migrations.ts";
 import { postgresSchemaMigrations } from "../../server/storage/postgres/schema-migrations.ts";
@@ -65,5 +66,26 @@ suite.sequential("publishing with linked products", () => {
     const feed = await repository.listFeed(author.accountId, null, 50);
     expect(feed.items.find(item => item.id === id)?.related_product_ids).toEqual([onSale[0]]);
     await database.query("update products set status='active' where id=$1::uuid", [onSale[1]]);
+  });
+  it("offers the caller's paid purchases and saved products that are on sale, newest first", async () => {
+    const service = createContentCommunityService(repository);
+    const order = async (status: string, payment: string, productId: string, at: string) => {
+      const id = (await database.query<{ id: string }>(`insert into orders(order_no,user_id,subtotal,total,idempotency_key,checkout_request_fingerprint,status,payment_status,address_snapshot,created_at)
+        values('R'||substr(md5(random()::text),1,12),$1::uuid,99,99,gen_random_uuid(),repeat('a',64),$2,$3,'{"recipient":"收件人"}',$4) returning id`, [author.accountId, status, payment, at])).rows[0]!.id;
+      const fulfillment = (await database.query<{ id: string }>(`insert into order_fulfillments(order_id,store_id,store_name,status,subtotal) values($1,$2,'关联店',$3,99) returning id`, [id, store, status])).rows[0]!.id;
+      await database.query(`insert into order_items(order_id,fulfillment_id,product_id,store_id,product_name,unit_price,quantity,line_total,price_version)
+        values($1,$2,$3,$4,'关联商品',99,1,99,gen_random_uuid())`, [id, fulfillment, productId, store]);
+    };
+    await order("completed", "paid", onSale[2]!, "2026-11-01T00:00:00Z");
+    await order("shipped", "paid", onSale[3]!, "2026-11-02T00:00:00Z");
+    await order("pending_payment", "unpaid", onSale[4]!, "2026-11-03T00:00:00Z");  // Not bought yet.
+    await order("completed", "paid", inClosedStore, "2026-11-03T00:00:00Z");       // Not on sale.
+    expect((await service.listLinkableProducts(author, "bought")).items.map(item => item.id)).toEqual([onSale[3], onSale[2]]);
+    await database.query(`insert into product_favorites(user_id,product_id,created_at) values($1,$2,'2026-11-01'),($1,$3,'2026-11-02'),($1,$4,'2026-11-03') on conflict do nothing`,
+      [author.accountId, onSale[5], onSale[6], inClosedStore]);
+    const saved = await service.listLinkableProducts(author, "favorites");
+    expect(saved.items.map(item => item.id)).toEqual([onSale[6], onSale[5]]);
+    expect(saved.items[0]).toMatchObject({ name: "关联商品", price: 99, currency: "CNY" });
+    await expect(service.listLinkableProducts(author, "everything")).rejects.toMatchObject({ statusCode: 400, code: "CONTENT_LINKABLE_SOURCE_INVALID" });
   });
 });
