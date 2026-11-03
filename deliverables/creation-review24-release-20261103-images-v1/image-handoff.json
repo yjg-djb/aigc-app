@@ -1,0 +1,28 @@
+{
+  "sourceCommit": "5f849f4c666ad64f42005f363eb79d18a1edf724",
+  "archive": "creation-review24-images-20261103-v1.tar.gz",
+  "archiveSha256": "3e30ecf1c229e7afe91d4a4a2588d4853e4fd28a96b579078df3ca7829426ceb",
+  "archiveBytes": 72212,
+  "inputsSha256": "a64c41a38e7ae33c2547a340c046e67457773aa83936476a729d89c15879db9b",
+  "unit": "ido-creation-review24-images-5f849f4c666a",
+  "receipt": "/var/tmp/ido-creation-review24-images-5f849f4c666a/receipt.json",
+  "api": {
+    "parentImage": "sha256:b2852441611ab981444dfbb73e0dc3d82760399676845e2363f6b07653d41ec0",
+    "changed": [
+      "server/bootstrap.mjs",
+      "server/candidates/mobile-native-auth-runtime.ts",
+      "server/orchestration/account-deletion-worker.ts",
+      "server/orchestration/account-service.ts"
+    ],
+    "added": [],
+    "sourceManifestSha256": "c5e07eca8403c1c1b2da1cde47482315b90e11e788629ed5ed269d47069a90b0"
+  },
+  "agent": {
+    "parentImage": "sha256:78161170d217f959d7918144e1c190fe2654361a3c93f7d309080ecada944d23",
+    "unchanged": true
+  },
+  "serverExecuted": false,
+  "servicesChanged": false,
+  "databaseWrites": 0,
+  "mobileBuilds": 0
+}
