@@ -83,12 +83,12 @@ derive('derive-runtime.py', [
 pin_line('derive-runtime.py', 'PARENT = ', "'" + LIVE['runtime']['manifestSha256'] + "'")
 pin_line('derive-runtime.py', 'OLD_TEMPLATE = ', "'" + LIVE['runtime']['templateSha256'] + "'")
 pin_line('derive-runtime.py', 'OLD_IMAGE = ', "'" + R24_IMAGE + "'")
-pin_line('derive-runtime.py', 'IMAGE = ', "None  # set from the observed creation-review-25 build receipt")
-pin_line('derive-runtime.py', 'IMAGE_SOURCE = ', "None  # set with IMAGE")
+pin_line('derive-runtime.py', 'IMAGE = ', "'sha256:8f963158019166299971010f49eb5d9cae1bf8218161e113ec8d3c434b483b17'  # observed creation-review-25 build receipt 2026-11-03")
+pin_line('derive-runtime.py', 'IMAGE_SOURCE = ', "'a66076f76287a044cb6a8afbc49a3b46b00c74ad'")
 derive('retention.py', [])
 derive('run-template.py', [])
 derive('prepare-switch.py', [FLAGS])
-pin_line('prepare-switch.py', 'IMAGE_ARCHIVE_SHA = ', "None  # set after export")
+pin_line('prepare-switch.py', 'IMAGE_ARCHIVE_SHA = ', "'2af964bf1c88359b16b0cf290a1922f7e10002a9464f7a32d0d38ec0141b9f82'")
 derive('test_switch.py', [])
 for name in ('database.py', 'identity.py', 'native.py', 'nginx-real-ip.py', 'mobile-auth-catalog.json', 'mobile-auth-catalog.sql',
              'viewing-history-catalog.json', 'viewing-history-catalog.sql', 'viewing-history-install.sql'):
