@@ -13,7 +13,7 @@ import { useOwnedContentPublications, type OwnedContentReadState } from "./useOw
 export function ContentPublishingScreen({ onBack, onPublished }: { onBack: () => void; onPublished?: () => void }) {
   const [records,setRecords]=useState(false);
   const notified=useRef<string|null>(null);
-  const publishAfterCreate=useRef<{input:CreateOwnedDraftInput;kind:Exclude<OwnedContentKind,"design">}|null>(null);
+  const publishAfterCreate=useRef<{input:CreateOwnedDraftInput;kind:Exclude<OwnedContentKind,"design">;relatedProductIds?:readonly string[]}|null>(null);
   const publications = useOwnedContentPublications();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const readyState = publications.state.status === "content" || publications.state.status === "empty" ? publications.state : null;
@@ -34,7 +34,7 @@ export function ContentPublishingScreen({ onBack, onPublished }: { onBack: () =>
     const draft=items.find(item=>item.id===f.publicationId);if(!draft)return;
     publishAfterCreate.current=null;setSelectedId(draft.id);
     if(!intent)return;
-    void mutations.publish({creationId:draft.id,expectedVersion:draft.publicationVersion,kind:intent.kind,title:intent.input.title,body:intent.input.body});
+    void mutations.publish({creationId:draft.id,expectedVersion:draft.publicationVersion,kind:intent.kind,title:intent.input.title,body:intent.input.body,relatedProductIds:intent.relatedProductIds});
   },[mutations.feedback,items,mutations]);
   useEffect(()=>{
     const f=mutations.feedback;
@@ -49,7 +49,7 @@ export function ContentPublishingScreen({ onBack, onPublished }: { onBack: () =>
       <PublicationMutationFeedback feedback={mutations.feedback} onDismiss={mutations.reset} onRetry={()=>void mutations.retry()} onSignIn={()=>void publications.session.signIn()}/>
       <PublicationComposer key={`${publications.session.sessionBinding}:${selected?.id??"new"}`} selected={selected} busy={mutations.busy} payloadLocked={mutations.payloadLocked}
         onClearSelection={()=>{setSelectedId(null);mutations.reset();}}
-        onCreateDraft={(input,kind)=>{publishAfterCreate.current=kind?{input,kind}:null;void mutations.createDraft(input);}}
+        onCreateDraft={(input,kind,relatedProductIds)=>{publishAfterCreate.current=kind?{input,kind,relatedProductIds}:null;void mutations.createDraft(input);}}
         onPublish={input=>void mutations.publish(input)}/>
     </>:null}
   </>;

@@ -1,0 +1,15 @@
+export const linkedProductsCopy = {
+  title: (count: number, max: number) => `关联商品 ${count}/${max}`,
+  add: "添加 ›", full: "已达上限", addHint: "从买过、收藏或搜索的平台商品中选择",
+  pickerTitle: "选择关联商品",
+  tabs: { bought: "我买过的", favorites: "我收藏的", search: "搜索商品" },
+  searchPlaceholder: "搜索商品，或粘贴本平台商品链接",
+  searchHint: "输入商品名称，或粘贴本平台的商品分享链接。",
+  onlyPlatform: "仅支持本平台在售商品",
+  chosen: (count: number, max: number) => `已选 ${count}/${max}`,
+  loading: "正在读取商品",
+  failed: "商品暂时无法读取，点此重试。",
+  empty: { bought: "还没有可关联的已购商品。", favorites: "还没有可关联的收藏商品。", search: "没有找到在售的商品。" },
+  done: "完成",
+  moveUp: (name: string) => `上移${name}`, remove: (name: string) => `移除${name}`,
+} as const;

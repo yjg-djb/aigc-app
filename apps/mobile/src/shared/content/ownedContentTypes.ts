@@ -54,6 +54,8 @@ export type PublishOwnedContentInput = {
   readonly kind: Exclude<OwnedContentKind, "design">;
   readonly title: string;
   readonly body: string;
+  /** Products shown with the work, at most 6, in order. Omitted: the server keeps its default (the work's own product). */
+  readonly relatedProductIds?: readonly string[];
 };
 
 export type WithdrawOwnedContentInput = {

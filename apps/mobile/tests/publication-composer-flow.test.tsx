@@ -16,7 +16,7 @@ vi.mock("../src/features/publication/useOwnedContentMutationController",()=>({us
  feedback:t.feedback,busy:false,payloadLocked:false,createDraft:t.create,publish:t.publish,reset:t.reset,retry:vi.fn(),withdraw:vi.fn(),
 })}));
 vi.mock("../src/features/publication/OwnedPublicationList",()=>({OwnedPublicationList:()=>null}));
-vi.mock("../src/shared/ui/AppModal",()=>({AppModal:()=>null}));
+vi.mock("../src/shared/ui/AppModal",()=>({AppModal:()=>null,SheetSurface:()=>null,SheetKeyboardSurface:()=>null}));
 import { ContentPublishingScreen } from "../src/features/publication/ContentPublishingScreen";
 const id="92000000-0000-4000-8000-000000000002";
 const draft:OwnedContentPublication={id,title:"春日作品",body:"我的灵感",kind:"design",creationStatus:"draft",publicationStatus:"draft",moderationStatus:"active",visibility:"private",publicationVersion:0,policyDecision:"allow",reviewNote:null,coverAssetRef:"https://synthetic.invalid/api/ai/materials/"+mediaId+"/public",videoAssetRef:null,relatedProductIds:[],publishedAt:null,createdAt:"2026-10-07",updatedAt:"2026-10-07"};

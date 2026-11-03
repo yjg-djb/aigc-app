@@ -62,6 +62,13 @@ function body(value: string): string {
   return result;
 }
 
+export const MAX_LINKED_PRODUCTS = 6;
+function linkedProducts(value: readonly string[]): string[] {
+  const ids = value.map(contentId);
+  if (new Set(ids).size !== ids.length || ids.length > MAX_LINKED_PRODUCTS) throw configuration("INVALID_LINKED_PRODUCTS", `最多关联 ${MAX_LINKED_PRODUCTS} 件不同的商品。`);
+  return ids;
+}
+
 function version(value: number): number {
   if (!Number.isInteger(value) || value < 0) throw configuration("INVALID_OWNED_CONTENT_VERSION", "作品发布版本无效。");
   return value;
@@ -142,6 +149,7 @@ export function createOwnedContentRepository(client: MobileApiClient): OwnedCont
           content_kind: input.kind,
           title: title(input.title),
           body: body(input.body),
+          ...(input.relatedProductIds ? { related_product_ids: linkedProducts(input.relatedProductIds) } : {}),
           idempotency_key: key,
         },
       }, key, 200);
