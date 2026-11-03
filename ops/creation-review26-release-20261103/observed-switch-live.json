@@ -1,0 +1,12 @@
+{
+  "observedAt": "2026-11-03",
+  "source": "operator screenshots of 02 (preflight) and 04 (switch); runtime digests from the exporter's switch-handoff.json, matching the preflight screenshot",
+  "preflight": {"unit": "ido-creation-review26-switch-preflight-dbda46f1bf78", "status": "creation-review26-preflight-passed", "stagedFiles": 105},
+  "switch": {"unit": "ido-creation-review26-switch-dbda46f1bf78", "result": "success", "status": "creation-review26-service-live", "admissionOpen": true,
+    "image": "sha256:4511a0fc51817fefe23ba78f6782dcdae44082c90324b8a4093e9fa7d6cfcb1f", "previousImage": "sha256:8f963158019166299971010f49eb5d9cae1bf8218161e113ec8d3c434b483b17",
+    "imageSourceCommit": "1216138b53174cc654d81875c83708a8b698cefd", "controllerCommit": "dbda46f1bf7832bf13ff148fe093dafa090d0183", "schemaChanges": 0,
+    "retentionTimer": "ido-creation-review26-retention-34bcd68236c945dcaa6c181b1d505867.timer"},
+  "runtime": {"directory": "/srv/ido-mobile-candidate-v1/creation-review26-20261103-v1", "manifestSha256": "399f0b12e43fbfc9b8d32de0f2c6b163989a69267bef42e4e76e9dc5b06ac6b0",
+    "templateSha256": "01498797e79cb0f0c22d7d156a2b832a1edf616cbe1b62a10f6252fc83bee10b"},
+  "notYetVerified": ["history price/author and single delete in the new APP", "publishing with linked products from a device"]
+}
