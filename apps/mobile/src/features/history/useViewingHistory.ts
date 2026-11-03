@@ -24,7 +24,7 @@ export function useViewingHistory(type: ViewingHistoryType | null) {
   const { active, revision, client, isActive } = useScreenRequestGate(!!binding);
   const [attempt, setAttempt] = useState(0);
   const [view, setView] = useState<ViewingHistoryView>({ status: "loading" });
-  const [busy, setBusy] = useState<"more" | "clear" | null>(null);
+  const [busy, setBusy] = useState<"more" | "clear" | "remove" | null>(null);
   const [actionFailure, setActionFailure] = useState<string | null>(null);
   const owner = useRef<{ readonly client: ViewingHistoryClient; live: boolean } | null>(null);
   useLayoutEffect(() => {
@@ -61,5 +61,24 @@ export function useViewingHistory(type: ViewingHistoryType | null) {
       return false;
     } finally { if (lease.live) setBusy(null); }
   }, [busy]);
-  return { view, busy, actionFailure, capped: view.status === "ready" && view.items.length >= MAX_LOADED, loadMore, clear, retry: () => setAttempt(value => value + 1) };
+  /** Deletes the chosen entries one by one; each disappears only after the server confirmed it. Resolves true when all did. */
+  const remove = useCallback(async (entries: readonly ViewingHistoryEntry[]) => {
+    const lease = owner.current;
+    if (!lease || busy || view.status !== "ready" || !entries.length) return false;
+    setBusy("remove"); setActionFailure(null);
+    const gone = new Set<string>();
+    try {
+      for (const entry of entries) { await lease.client.remove(entry.type, entry.id); gone.add(`${entry.type}:${entry.id}`); }
+      return true;
+    } catch (error) {
+      if (lease.live) setActionFailure(failureCode(error));
+      return false;
+    } finally {
+      if (lease.live) {
+        setView(current => current.status === "ready" ? { ...current, items: current.items.filter(item => !gone.has(`${item.type}:${item.id}`)) } : current);
+        setBusy(null);
+      }
+    }
+  }, [busy, view.status]);
+  return { view, busy, actionFailure, capped: view.status === "ready" && view.items.length >= MAX_LOADED, loadMore, clear, remove, retry: () => setAttempt(value => value + 1) };
 }
