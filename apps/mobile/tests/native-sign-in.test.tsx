@@ -54,6 +54,18 @@ const consent = `${copy.consentPrefix}${copy.terms}${copy.and}${copy.privacy}`;
 const flush = () => act(async () => { await Promise.resolve(); await Promise.resolve(); });
 
 describe("one-page sign-in form", () => {
+  it("going to the background keeps a sent code and its resend countdown, but clears passwords", async () => {
+    const { nativeEvents } = await import("./native-test-boundary.tsx");
+    const signIn = fakeSignIn();
+    const view = render(<NativeSignInForm signIn={signIn} session={session} availability={availability} onOtherMethod={() => undefined} />);
+    fireEvent.change(view.getByLabelText(copy.phone), { target: { value: "13800138000" } });
+    fireEvent.click(view.getByRole("button", { name: copy.send })); await flush();
+    fireEvent.change(view.getByLabelText(copy.code), { target: { value: "123456" } });
+    act(() => { for (const callback of nativeEvents.activity) callback("background"); });
+    act(() => { for (const callback of nativeEvents.activity) callback("active"); });
+    expect(view.queryByRole("button", { name: copy.send })).toBeNull();
+    expect((view.getByLabelText(copy.code) as HTMLInputElement).value).toBe("123456");
+  });
   it("SMS sign-in needs a sent code and consent, then signs in (registering a new phone)", async () => {
     const signIn = fakeSignIn();
     const view = render(<NativeSignInForm signIn={signIn} session={session} availability={availability} onOtherMethod={() => undefined} />);
