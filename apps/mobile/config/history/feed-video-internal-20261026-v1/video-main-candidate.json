@@ -1,0 +1,38 @@
+{
+  "id": "feed-video-internal-20261026-v1",
+  "status": "accepted-internal-candidate-only",
+  "capabilityId": "short-video-feed",
+  "productionEligible": false,
+  "acceptedAt": "2026-10-26T11:00:00.000Z",
+  "expiresAt": "2026-11-02T11:00:00.000Z",
+  "platforms": [
+    "ios",
+    "android"
+  ],
+  "environments": [
+    "development",
+    "staging"
+  ],
+  "profiles": [
+    "development",
+    "internal-release",
+    "internal-video-android"
+  ],
+  "distribution": "internal",
+  "packageName": "expo-video",
+  "version": "57.0.2",
+  "integrity": "sha512-s8KDRpGNWOE7Vx7+1o89hGeXZ3evx00SrQ2+5odYcmvUikNvF59/VuFkg55+YIS981wVQz/07csK6hLAK/w4bQ==",
+  "baseline": {
+    "expo": "57.0.10",
+    "react-native": "0.86.2",
+    "react": "19.2.3"
+  },
+  "apiBaseUrl": "https://staging.fcztcx.com/mobile-candidate/app-api",
+  "bundleId": "com.fcztcx.mobile",
+  "androidPackage": "com.fcztcx.mobile",
+  "backgroundPlayback": false,
+  "pictureInPicture": false,
+  "otaEnabled": false,
+  "buildAuthorized": false,
+  "adr": "docs/adr/ADR-0012-支付宝素材视频内部候选第三窗口续期.md"
+}

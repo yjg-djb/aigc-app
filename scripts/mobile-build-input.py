@@ -166,7 +166,7 @@ def validate_project(files):
                             "EXPO_PUBLIC_API_TIMEOUT_MS", "EXPO_PUBLIC_OIDC_ISSUER"}
         if "IDO_ALIPAY_MAIN_CANDIDATE" in env:
             require(name == "internal-release"
-                    and env["IDO_ALIPAY_MAIN_CANDIDATE"] == "alipay-ios-internal-20261026-v1"
+                    and env["IDO_ALIPAY_MAIN_CANDIDATE"] == "alipay-ios-internal-20261103-v1"
                     and env.get("EAS_BUILD_PROFILE") == name and env.get("EAS_BUILD_PLATFORM") == "ios",
                     "unexpected Alipay internal candidate profile")
             candidate_path = "config/alipay-main-candidate.json"
@@ -186,7 +186,7 @@ def validate_project(files):
             allowed_env |= {"EAS_BUILD_PROFILE", "EAS_BUILD_PLATFORM"}
         if "IDO_ALIPAY_ANDROID_CANDIDATE" in env:
             require(name == "internal-video-android"
-                    and env["IDO_ALIPAY_ANDROID_CANDIDATE"] == "alipay-android-internal-20261026-v1",
+                    and env["IDO_ALIPAY_ANDROID_CANDIDATE"] == "alipay-android-internal-20261103-v1",
                     "unexpected Alipay Android candidate profile")
             candidate_path = "config/alipay-android-candidate.json"
             require(candidate_path in files, "missing Alipay Android candidate manifest")

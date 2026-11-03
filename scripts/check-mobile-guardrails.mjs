@@ -159,8 +159,8 @@ if (await exists(mobileRoot)) {
       }
       if (entry.status !== "approved") {
         if (await admittedVideoInternalSource(root, mobileRoot, entry)) {
-          warnings.push("expo-video 仅获 ADR-0012 内测候选例外，生产发布和真机验收尚未通过");
-        } else if (await admittedMaterialsInternalSource(root, mobileRoot, entry)) { warnings.push(`${name} 仅获 ADR-0012 内测候选例外，尚待真机验证`); } else violations.push(`native-like 依赖未批准: ${name} (${entry.status})`);
+          warnings.push("expo-video 仅获 ADR-0013 内测候选例外，生产发布和真机验收尚未通过");
+        } else if (await admittedMaterialsInternalSource(root, mobileRoot, entry)) { warnings.push(`${name} 仅获 ADR-0013 内测候选例外，尚待真机验证`); } else violations.push(`native-like 依赖未批准: ${name} (${entry.status})`);
       }
       if (entry.versionPolicy === "exact" && /[~^*xX><|]/.test(version)) {
         violations.push(`原生依赖必须固定精确版本: ${name}@${version}`);
@@ -249,7 +249,7 @@ if (await exists(mobileRoot)) {
       if (!androidPath) violations.push(`SDK capability ${capability.id} androidOwnedModulePath 必须为不含逃逸段的移动端相对路径`);
       else if (await exists(androidPath) && capability.status !== "approved") {
         if (await admittedAlipayAndroidInternalSource(root, mobileRoot, capability)) {
-          warnings.push("alipay-app-sdk 安卓模块仅获 ADR-0012 单次内部候选例外，仍未 approved；生产支付不可用");
+          warnings.push("alipay-app-sdk 安卓模块仅获 ADR-0013 单次内部候选例外，仍未 approved；生产支付不可用");
         } else violations.push(`${relativeName(androidPath)} 已进入生产移动端，但能力 ${capability.id} 尚未 approved`);
       }
     }
@@ -263,7 +263,7 @@ if (await exists(mobileRoot)) {
       const physicalModulePath = await realpath(modulePath);
       if (spikePath && isWithin(spikePath, modulePath) && isWithin(physicalSpikePath, physicalModulePath)) continue;
       if (await admittedAlipayInternalSource(root, mobileRoot, capability)) {
-        warnings.push("alipay-app-sdk 仅获 ADR-0012 单次 iOS 内部候选例外，仍未 approved；生产支付不可用");
+        warnings.push("alipay-app-sdk 仅获 ADR-0013 单次 iOS 内部候选例外，仍未 approved；生产支付不可用");
         continue;
       }
       if (await admittedVideoInternalSource(root, mobileRoot, capability) || await admittedMaterialsInternalSource(root, mobileRoot, capability)) continue;

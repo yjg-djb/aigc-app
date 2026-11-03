@@ -13,11 +13,11 @@ vi.mock("../src/shared/config/mobileRuntime.ts", () => ({ mobileApiConfiguration
 vi.mock("../src/platform/auth/MobileSessionProvider.tsx", () => ({ useMobileSession: () => ({ status: "authenticated", operation: null,
   sessionBinding: h.binding, accountRead: { status: "ready" }, account: { profile: { accountStatus: "active" } } }) }));
 vi.mock("../src/platform/payments/mainAlipayBridge.ts", () => ({ mainAlipayBridge: { pay: h.pay, configuration: () => ({
-  candidateId: "alipay-ios-internal-20261026-v1", bundleId: "com.fcztcx.mobile", paymentScheme: "fcztcx-alipay-pay", expiresAt: "2026-11-02T11:00:00.000Z" }) } }));
+  candidateId: "alipay-ios-internal-20261103-v1", bundleId: "com.fcztcx.mobile", paymentScheme: "fcztcx-alipay-pay", expiresAt: "2026-11-10T03:00:00.000Z" }) } }));
 vi.mock("../src/platform/payments/alipayPrivacy.ts", () => ({ openAlipayPrivacy: h.privacy }));
 vi.mock("react-native", async original => { const native = await original<{ Platform: object }>(); return { ...native, Platform: { ...native.Platform, OS: "ios" } }; });
 
-const now = Date.parse("2026-10-27T12:00:00Z"), iso = new Date(now).toISOString();
+const now = Date.parse("2026-11-04T12:00:00Z"), iso = new Date(now).toISOString();
 const input = { ...alipayInput(), expiresAt: new Date(now + 600000).toISOString() };
 const order: CommerceOrder = { id: input.orderId, number: input.orderNo, status: "pending_payment", paymentStatus: "unpaid",
   total: 12.34, subtotal: 12.34, shippingFee: 0, discount: 0, currency: "CNY", note: "", address: null, items: [], fulfillments: [],
