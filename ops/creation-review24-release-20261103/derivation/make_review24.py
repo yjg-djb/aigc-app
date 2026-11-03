@@ -93,12 +93,12 @@ derive('derive-runtime.py', [
 pin_line('derive-runtime.py', 'PARENT = ', "'" + LIVE['runtime']['manifestSha256'] + "'")
 pin_line('derive-runtime.py', 'OLD_TEMPLATE = ', "'" + LIVE['runtime']['templateSha256'] + "'")
 pin_line('derive-runtime.py', 'OLD_IMAGE = ', "'" + R23_IMAGE + "'")
-pin_line('derive-runtime.py', 'IMAGE = ', "None  # set from the observed creation-review-24 build receipt")
-pin_line('derive-runtime.py', 'IMAGE_SOURCE = ', "None  # set with IMAGE")
+pin_line('derive-runtime.py', 'IMAGE = ', "'sha256:550084b8171f2e0f1d4e12f1bc76649696512a60ec9be196a8d64ef7a57cf264'  # observed creation-review-24 build receipt 2026-11-03")
+pin_line('derive-runtime.py', 'IMAGE_SOURCE = ', "'5f849f4c666ad64f42005f363eb79d18a1edf724'")
 derive('retention.py', [])
 derive('run-template.py', [])
 derive('prepare-switch.py', [FLAGS])
-pin_line('prepare-switch.py', 'IMAGE_ARCHIVE_SHA = ', "None  # set after export")
+pin_line('prepare-switch.py', 'IMAGE_ARCHIVE_SHA = ', "'3e30ecf1c229e7afe91d4a4a2588d4853e4fd28a96b579078df3ca7829426ceb'")
 derive('test_switch.py', [
     ("        # The one setting review24 adds: the API's account clients use the identity service on the shared backend network.\n"
      "        services = after['compose']['services']\n"
