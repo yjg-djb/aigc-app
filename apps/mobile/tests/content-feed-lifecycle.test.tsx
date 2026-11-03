@@ -5,7 +5,8 @@ import type { MobileApiClient, MobileApiRequestOptions } from "../src/platform/n
 import { AppState, nativeEvents } from "./native-test-boundary";
 
 const h = vi.hoisted(() => ({ request: vi.fn<(path: string, options?: MobileApiRequestOptions) => Promise<object>>(), requestWithMetadata: vi.fn<(path: string, options?: MobileApiRequestOptions) => Promise<ReturnType<typeof response>>>(), session: {
-  status: "authenticated", sessionBinding: "synthetic-feed-account-A", account: {preferences:{version:1}},
+  status: "authenticated", sessionBinding: "synthetic-feed-account-A", account: {preferences:{version:1}} as {preferences:{version:number}}|undefined,
+  accountRead: { status: "ready" },
 } }));
 vi.mock("../src/shared/api/mobileApi", () => ({ mobileApi: h }));
 vi.mock("../src/shared/config/mobileRuntime", () => ({ mobileApiConfiguration: { status: "configured", baseUrl: "https://synthetic.invalid" } }));
@@ -57,11 +58,20 @@ function readinessOptions(index: number): MobileApiRequestOptions {
   return requestOptions;
 }
 beforeEach(() => {
-  focused = true; AppState.currentState = "active"; h.session.status = "authenticated"; h.session.sessionBinding = "synthetic-feed-account-A";
+  focused = true; AppState.currentState = "active"; h.session.status = "authenticated"; h.session.sessionBinding = "synthetic-feed-account-A"; h.session.accountRead = { status: "ready" }; h.session.account = {preferences:{version:1}};
   h.request.mockReset().mockResolvedValue({}); h.requestWithMetadata.mockReset().mockResolvedValue(response());
 });
 afterEach(() => { cleanup(); expect(nativeEvents.activity.size).toBe(0); });
 
+it("waits for sign-in to settle on launch, then loads the feed once (no black reload)", async () => {
+  h.session.status = "booting"; h.session.account = undefined; h.session.accountRead = { status: "loading" };
+  const hook = renderHook(() => usePublicContentFeed("recommend"), { wrapper }); await flush();
+  expect(requests()).toHaveLength(0); expect(hook.result.current.state.status).toBe("loading");
+  h.session.status = "authenticated"; hook.rerender(); await flush();
+  expect(requests()).toHaveLength(0);  // Signed in, account still being read.
+  h.session.accountRead = { status: "ready" }; h.session.account = {preferences:{version:1}}; hook.rerender(); await flush();
+  expect(requests()).toHaveLength(1); expect(hook.result.current.state.status).toBe("content");
+});
 it("rejects an old recommendation page after recommend-following-recommend with the same cursor", async () => {
   const old = deferred<ReturnType<typeof response>>();
   const hook = renderHook(({ mode }: { mode: PublicContentFeedMode }) => usePublicContentFeed(mode), { initialProps: { mode: "recommend" }, wrapper }); await flush();

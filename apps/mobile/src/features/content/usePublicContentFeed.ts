@@ -60,6 +60,9 @@ export function usePublicContentFeed(mode: PublicContentFeedMode, authorityRevis
 } {
   const session = useMobileSession();
   const activity = useScreenRequestGate();
+  // On launch the session goes booting -> signed in -> account read. Each step changes the feed's key, so loading
+  // before it settles shows a feed, then a black reload and a rebuilt video list. Load once, after it settles.
+  const sessionSettled = session.status !== "booting" && !(session.status === "authenticated" && session.accountRead.status === "loading");
   const [attempt, setAttempt] = useState(0);
   const key = JSON.stringify([mode, session.status, session.sessionBinding, session.account?.preferences.version, authorityRevision, attempt, activity.revision, resumeContentId]);
   const owner = useMemo(() => ({ key, ...createScreenRequestGate(activity.client) }), [activity.client, key]);
@@ -73,7 +76,7 @@ export function usePublicContentFeed(mode: PublicContentFeedMode, authorityRevis
     lifetime !== null && lifetime.isActive() && committed.current === lifetime, []);
 
   useLayoutEffect(() => {
-    if (!activity.active) return;
+    if (!activity.active || !sessionSettled) return;
     // A commit gets its own lifetime even when StrictMode replays the same owner.
     const lifetime = createFeedLifetime(owner);
     committed.current = lifetime;
@@ -118,7 +121,7 @@ export function usePublicContentFeed(mode: PublicContentFeedMode, authorityRevis
       if (committed.current === lifetime) committed.current = null;
       if (paginationInFlight.current?.lifetime === lifetime) paginationInFlight.current = null;
     };
-  }, [activity.active, isCurrent, mode, owner, publicContent, runtimeReadinessRepository, session.status, resumeContentId]);
+  }, [activity.active, sessionSettled, isCurrent, mode, owner, publicContent, runtimeReadinessRepository, session.status, resumeContentId]);
 
   const lifetime = result?.lifetime.owner === owner && result.lifetime.isActive() && activity.active ? result.lifetime : null;
   const retry = useCallback(() => {

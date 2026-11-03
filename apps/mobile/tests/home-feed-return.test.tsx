@@ -2,7 +2,7 @@ import { act,cleanup,renderHook,waitFor } from "@testing-library/react";
 import { afterEach,beforeEach,expect,it,vi } from "vitest";
 import type { PublicContent } from "../src/shared/content/publicContentTypes";
 const state=vi.hoisted(()=>({active:true,revision:0,client:{},list:vi.fn(),following:vi.fn(),binding:"synthetic-account-A"}));
-vi.mock("../src/platform/auth/MobileSessionProvider",()=>({useMobileSession:()=>({status:"authenticated",sessionBinding:state.binding})}));
+vi.mock("../src/platform/auth/MobileSessionProvider",()=>({useMobileSession:()=>({status:"authenticated",sessionBinding:state.binding,accountRead:{status:"ready"}})}));
 vi.mock("../src/platform/navigation/ScreenFocus",()=>({useScreenRequestGate:()=>({active:state.active,revision:state.revision,client:state.client,isActive:()=>state.active})}));
 vi.mock("../src/shared/config/mobileRuntime",()=>({mobileApiConfiguration:{status:"configured",baseUrl:"https://synthetic.invalid"}}));
 vi.mock("../src/shared/api/runtimeReadinessRepository",()=>({createRuntimeReadinessRepository:()=>({getSnapshots:async()=>[]}),assessRuntimeReadiness:()=>({status:"ready"})}));
