@@ -1,0 +1,14 @@
+# 只读：确认注销执行时登录账号已从登录服务删除。不改任何东西。
+# 从 sudo 开始整段复制，到最后一行 IDO_DELETION_IDENTITY 结束，截图发给 Claude。
+sudo -n bash <<'IDO_DELETION_IDENTITY'
+ID=34bcd68236c945dcaa6c181b1d505867
+echo "==== 1. 注销执行记录（identity 应为 removed）"
+docker logs --since 2h ido-mobile-candidate-v1-$ID-api 2>&1 | grep 'account_deletion_' | grep -oE '"(msg|event|requestId|identity|reason)":"[^"]{1,80}"' | paste -sd' ' | tail -c 600
+echo
+echo "==== 2. 登录服务里已验证手机号的账号数量（应比注销前少 1）"
+docker exec -i ido-mobile-candidate-v1-$ID-identity-db psql -X -U keycloak -d keycloak -qAt <<'SQL'
+select count(*) from user_entity u join realm r on r.id=u.realm_id
+ where r.name='ido-candidate-'||'34bcd68236c945dcaa6c181b1d505867'
+   and exists(select 1 from user_attribute a where a.user_id=u.id and a.name='phone_number_verified' and a.value='true');
+SQL
+IDO_DELETION_IDENTITY
