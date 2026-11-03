@@ -83,7 +83,9 @@ export const zhCN = {
     conflict: "资料已有更新，当前输入已保留。请载入最新内容后再编辑。",
     preferencesConflict: "偏好已有更新，当前选择已保留。请载入最新内容后再调整。",
     localOnly: "尚未确认的请求仅在当前页面保留，离开或退出账号后不会自动恢复。",
-    autoSave: "记录自动保存偏好；当前设计草稿仍需手动保存。",
+    autoSave: "设计草稿目前仍需手动保存",
+    autoSavedSwitches: "开关改动后自动保存",
+    switchReverted: "开关已恢复为保存前的状态。",
   },
   aiDraftList: {
     title: "已保存的草稿", body: "按创建时间显示本版本保存的草稿。其他草稿仍可通过编号打开。",

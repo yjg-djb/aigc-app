@@ -1,5 +1,5 @@
 import { useRef, useState, type ComponentProps, type ReactNode, type Ref } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import type {
   MobileAccountCenter,
@@ -17,6 +17,7 @@ import {
 } from "./useAccountWriteController.ts";
 import { ProblemReference } from "../../shared/ui/ProblemReference.tsx";
 import { AvatarField } from "./AvatarField.tsx";
+import { AppIcon } from "../../shared/ui/AppIcon.tsx";
 
 type AccountWriteSectionsProps = {
   readonly account: MobileAccountCenter;
@@ -51,7 +52,7 @@ export function AccountWriteSections(props: AccountWriteSectionsProps) {
       <WriteSection
         collapsed
         title="公开资料"
-        subtitle={props.account.profile.displayName}
+        summary={<ProfileSummary name={props.account.profile.displayName} bio={props.account.profile.bio} avatarUrl={props.account.profile.avatarUrl} />}
       >
         <WriteFeedbackView feedback={controller.profileFeedback} />
         {controller.profileConflict && controller.pendingKind !== "profile" ? <Text accessibilityRole="alert" style={styles.feedbackTitle}>{zhCN.accountWrites.conflict}</Text> : null}
@@ -78,7 +79,7 @@ export function AccountWriteSections(props: AccountWriteSectionsProps) {
         />
         <AvatarField value={controller.profile.avatarUrl} disabled={profileDisabled} error={controller.profileErrors.avatarUrl}
           onChange={changeAvatar} />
-        <ActionButtons
+        {controller.profileDirty || controller.pendingKind === "profile" || controller.profileFeedback.status === "failure" ? <ActionButtons
           dirty={controller.profileDirty || controller.pendingKind === "profile"}
           disabled={busy || controller.pendingKind === "preferences"}
           locked={controller.editingLocked}
@@ -87,30 +88,29 @@ export function AccountWriteSections(props: AccountWriteSectionsProps) {
           onRestore={controller.restoreProfile}
           onSubmit={() => void submitProfile()}
           submitLabel="保存公开资料"
-        />
+        /> : null}
       </WriteSection>
 
       <WriteSection
-        title="隐私与创作偏好"
-        subtitle=""
+        title="隐私与创作"
+        summary={<Text style={styles.sectionSubtitle}>{zhCN.accountWrites.autoSavedSwitches}</Text>}
       >
-        <WriteFeedbackView feedback={controller.preferencesFeedback} />
-        {controller.preferencesConflict && controller.pendingKind !== "preferences" ? <Text accessibilityRole="alert" style={styles.feedbackTitle}>{zhCN.accountWrites.preferencesConflict}</Text> : null}
+        <PreferencesFeedback feedback={controller.preferencesFeedback} />
         <PreferenceToggle field="autoSaveCreations" label="自动保存创作" description={zhCN.accountWrites.autoSave} controller={controller} disabled={preferencesDisabled} />
         <PreferenceToggle field="publishPublicByDefault" label="作品默认公开" description="发布时默认允许社区浏览" controller={controller} disabled={preferencesDisabled} />
         <PreferenceToggle field="discoverableProfile" label="允许搜索我的主页" description="其他用户可以通过搜索找到你" controller={controller} disabled={preferencesDisabled} />
         <PreferenceToggle field="personalizedRecommendations" label="个性化推荐" description="根据浏览和收藏调整推荐内容" controller={controller} disabled={preferencesDisabled} />
-        <PreferenceToggle field="analyticsConsent" label="匿名统计" description="默认关闭；开启后只发送非敏感使用指标" controller={controller} disabled={preferencesDisabled} />
-        <ActionButtons
-          dirty={controller.preferencesDirty || controller.pendingKind === "preferences"}
-          disabled={busy || controller.pendingKind === "profile"}
+        <PreferenceToggle field="analyticsConsent" label="匿名统计" description="只发送不含个人信息的使用数据，默认关闭" controller={controller} disabled={preferencesDisabled} />
+        {controller.pendingKind === "preferences" ? <ActionButtons
+          dirty
+          disabled={busy}
           locked={controller.editingLocked}
-          conflict={controller.preferencesConflict && controller.pendingKind !== "preferences"}
+          conflict={false}
           feedback={controller.preferencesFeedback}
           onRestore={controller.restorePreferences}
           onSubmit={() => void controller.submitPreferences()}
-          submitLabel="保存隐私与创作偏好"
-        />
+          submitLabel="重试保存"
+        /> : null}
       </WriteSection>
     </>
   );
@@ -118,15 +118,43 @@ export function AccountWriteSections(props: AccountWriteSectionsProps) {
 
 type Controller = ReturnType<typeof useAccountWriteController>;
 
-function WriteSection({ title, subtitle, children, collapsed = false }: { title: string; subtitle: string; children: ReactNode; collapsed?: boolean }) {
+function WriteSection({ title, summary, children, collapsed = false }: { title: string; summary: ReactNode; children: ReactNode; collapsed?: boolean }) {
   const [expanded, setExpanded] = useState(!collapsed);
   return (
     <View style={styles.section}>
-      <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setExpanded(value => !value)} style={{ minHeight: 48, justifyContent: "center" }}><Text accessibilityRole="header" style={styles.sectionTitle}>{title} {expanded ? "⌃" : "›"}</Text></Pressable>
-      {subtitle ? <Text style={styles.sectionSubtitle}>{subtitle}</Text> : null}
+      <Pressable accessibilityLabel={`${title}，${expanded ? "收起" : "展开编辑"}`} accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setExpanded(value => !value)} style={styles.sectionHeader}>
+        <View style={styles.rowCopy}>
+          <Text accessibilityRole="header" style={styles.sectionTitle}>{title}</Text>
+          {summary}
+        </View>
+        {collapsed && !expanded ? <Text style={styles.editHint}>编辑</Text> : null}
+        <AppIcon color={colors.muted} name={expanded ? "chevron-up" : collapsed ? "chevron-right" : "chevron-down"} size={18} />
+      </Pressable>
       {expanded ? <View style={styles.sectionBody}>{children}</View> : null}
     </View>
   );
+}
+
+function ProfileSummary({ name, bio, avatarUrl }: { readonly name: string; readonly bio: string | null; readonly avatarUrl: string | null }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <View style={styles.profileSummary}>
+      {avatarUrl && !failed
+        ? <Image accessibilityLabel="头像" source={{ uri: avatarUrl }} onError={() => setFailed(true)} style={styles.summaryAvatar} />
+        : <View accessibilityLabel="默认头像" accessibilityRole="image" style={styles.summaryAvatar}><View style={styles.avatarHead} /><View style={styles.avatarShoulders} /></View>}
+      <View style={styles.rowCopy}>
+        <Text numberOfLines={1} style={styles.rowTitle}>{name}</Text>
+        <Text numberOfLines={1} style={styles.rowDescription}>{bio || "暂无简介"}</Text>
+      </View>
+    </View>
+  );
+}
+
+function PreferencesFeedback({ feedback }: { readonly feedback: AccountWriteFeedback }) {
+  if (feedback.status === "idle") return null;
+  if (feedback.status === "submitting") return <Text accessibilityLiveRegion="polite" style={styles.rowDescription}>正在保存…</Text>;
+  if (feedback.status === "success") return <Text accessibilityLiveRegion="polite" style={styles.rowDescription}>已保存</Text>;
+  return <WriteFeedbackView feedback={feedback.retryPolicy === "same-key" ? feedback : { ...feedback, message: `${feedback.message}${zhCN.accountWrites.switchReverted}` }} />;
 }
 
 function WriteField({ label, error, inputRef, multiline = false, ...props }: ComponentProps<typeof TextInput> & {
@@ -167,7 +195,7 @@ function PreferenceToggle({ field, label, description, controller, disabled }: {
       accessibilityRole="switch"
       accessibilityState={{ checked: enabled, disabled }}
       disabled={disabled}
-      onPress={() => controller.togglePreference(field)}
+      onPress={() => void controller.togglePreferenceAndSave(field)}
       style={({ pressed }) => [styles.toggleRow, disabled && styles.controlDisabled, pressed && !disabled && styles.controlPressed]}
     >
       <View style={styles.rowCopy}>
@@ -255,8 +283,14 @@ function WriteFeedbackView({ feedback }: { readonly feedback: AccountWriteFeedba
 
 const styles = StyleSheet.create({
   section: { borderRadius: radii.lg, backgroundColor: colors.surface, padding: 15, ...shadows.card },
+  sectionHeader: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: spacing.sm },
   sectionTitle: { ...typography.heading, color: colors.ink },
   sectionSubtitle: { ...typography.small, color: colors.muted, marginTop: spacing.xxs },
+  editHint: { ...typography.small, color: colors.muted },
+  profileSummary: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.sm },
+  summaryAvatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center", gap: 2, overflow: "hidden" },
+  avatarHead: { width: 9, height: 9, borderRadius: 4.5, backgroundColor: colors.muted },
+  avatarShoulders: { width: 20, height: 10, borderTopLeftRadius: 10, borderTopRightRadius: 10, backgroundColor: colors.muted },
   sectionBody: { marginTop: 13, gap: spacing.sm },
   field: { gap: spacing.xs },
   fieldLabel: { ...typography.label, color: colors.secondaryInk },
@@ -269,7 +303,7 @@ const styles = StyleSheet.create({
   rowTitle: { ...typography.small, color: colors.ink, fontWeight: "900" },
   rowDescription: { ...typography.utility, color: colors.muted, marginTop: 2 },
   switchTrack: { width: 42, height: 24, borderRadius: 12, backgroundColor: colors.subduedFill, padding: 3 },
-  switchTrackActive: { backgroundColor: colors.teal },
+  switchTrackActive: { backgroundColor: colors.ink },
   switchThumb: { width: 18, height: 18, borderRadius: 9, backgroundColor: colors.surface },
   switchThumbActive: { transform: [{ translateX: 18 }] },
   actionButtons: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },

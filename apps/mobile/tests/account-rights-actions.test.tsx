@@ -5,7 +5,7 @@ import { MobileApiError } from "../src/platform/network/apiError.ts";
 import { createAccountWriteScope } from "../src/shared/account/accountWriteScope.ts";
 import { decodeAccountRights } from "../src/shared/account/accountRights.ts";
 import { useAccountRightsController, type AccountRightsControllerInput } from "../src/features/account/useAccountRightsController.ts";
-import { AccountRightsActions } from "../src/features/account/AccountRightsActions.tsx";
+import { AccountDeletionPanel, AccountExportPanel } from "../src/features/account/AccountRightsActions.tsx";
 import { alertCalls, nativeEvents } from "./native-test-boundary.tsx";
 import type { MobileAccountCenter } from "../src/shared/account/accountSessionRepository.ts";
 
@@ -98,17 +98,33 @@ describe("bound account rights API",()=>{
 const account:MobileAccountCenter={profile:{displayName:"Synthetic owner",bio:null,avatarUrl:null,version:1,accountStatus:"active",updatedAt:when},preferences:{autoSaveCreations:true,publishPublicByDefault:false,personalizedRecommendations:true,analyticsConsent:false,discoverableProfile:false,version:1,updatedAt:when},exports:[],deletion:null,exportCount:0,hasDeletionRequest:false};
 function controllerInput(overrides:Partial<AccountRightsControllerInput>={}):AccountRightsControllerInput {
   const verified={account,requestId:"synthetic-authority",traceId:null,mutationRequestId:"synthetic-write",mutationTraceId:null,idempotencyKey:key};
-  return {account,sessionBinding:binding,disabled:false,requestExport:vi.fn(async()=>verified),cancelDeletion:vi.fn(async()=>verified),previewExport:vi.fn(async()=>({...verified,filename:`ido-account-${id}.json`,text:"Synthetic private preview"})),...overrides};
+  return {account,sessionBinding:binding,disabled:false,requestExport:vi.fn(async()=>verified),requestDeletion:vi.fn(async()=>verified),cancelDeletion:vi.fn(async()=>verified),previewExport:vi.fn(async()=>({...verified,filename:`ido-account-${id}.json`,text:"Synthetic private preview"})),...overrides};
 }
 describe("account rights controls",()=>{
-  it("waits for confirmation before making the export request and never opens new deletion",async()=>{
-    const input=controllerInput();render(<AccountRightsActions {...input}/>);
-    fireEvent.click(screen.getByRole("button",{name:"申请账号资料副本"}));expect(input.requestExport).not.toHaveBeenCalled();
+  it("waits for confirmation before making the export request",async()=>{
+    const input=controllerInput();render(<AccountExportPanel {...input}/>);
+    fireEvent.click(screen.getByRole("button",{name:"申请副本"}));expect(input.requestExport).not.toHaveBeenCalled();
     expect(alertCalls.at(-1)?.some(button=>button.style==="cancel")).toBe(true);
     await act(async()=>alertCalls.at(-1)?.find(button=>button.text==="确认申请")?.onPress?.());
     expect(input.requestExport).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole("button",{name:"申请注销"})).toBeNull();
-    expect(screen.getByText(/新的注销申请暂未开放/)).toBeTruthy();
+  });
+  it("keeps deletion closed until the server offers it",async()=>{
+    const input=controllerInput();render(<AccountDeletionPanel {...input}/>);
+    fireEvent.click(screen.getByRole("button",{name:/我已阅读/}));
+    const button=screen.getByRole("button",{name:"申请注销"});
+    expect(button.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(button);expect(alertCalls).toHaveLength(0);
+    expect(screen.getByText(/注销服务暂不可用/)).toBeTruthy();expect(input.requestDeletion).not.toHaveBeenCalled();
+  });
+  it("requires reading the notice and a second confirmation before requesting deletion",async()=>{
+    const input=controllerInput({account:{...account,deletionRequestAvailable:true}});render(<AccountDeletionPanel {...input}/>);
+    fireEvent.click(screen.getByRole("button",{name:"申请注销"}));expect(alertCalls).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button",{name:/我已阅读/}));fireEvent.click(screen.getByRole("button",{name:"申请注销"}));
+    expect(input.requestDeletion).not.toHaveBeenCalled();
+    await act(async()=>alertCalls.at(-1)?.find(button=>button.text==="再想想")?.onPress?.());expect(input.requestDeletion).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button",{name:"申请注销"}));
+    await act(async()=>alertCalls.at(-1)?.find(button=>button.text==="确认注销")?.onPress?.());
+    expect(input.requestDeletion).toHaveBeenCalledTimes(1);
   });
   it("suppresses a double press synchronously and retries an uncertain request using the original key",async()=>{
     const waiting=deferred<never>(),request=vi.fn(()=>waiting.promise),input=controllerInput({requestExport:request});
@@ -121,14 +137,15 @@ describe("account rights controls",()=>{
     await act(async()=>result.current.requestExport());expect(request.mock.calls[1]).toEqual(original);
   });
   it("does not let a retained confirmation callback act after its account unmounts",async()=>{
-    const input=controllerInput(),view=render(<AccountRightsActions {...input}/>);
-    fireEvent.click(screen.getByRole("button",{name:"申请账号资料副本"}));const callback=alertCalls.at(-1)?.find(button=>button.text==="确认申请")?.onPress;
+    const input=controllerInput(),view=render(<AccountExportPanel {...input}/>);
+    fireEvent.click(screen.getByRole("button",{name:"申请副本"}));const callback=alertCalls.at(-1)?.find(button=>button.text==="确认申请")?.onPress;
     view.unmount();await act(async()=>callback?.());expect(input.requestExport).not.toHaveBeenCalled();
   });
   it("offers cancellation only for a scheduled request and confirms it",async()=>{
     const input=controllerInput({account:{...account,profile:{...account.profile,accountStatus:"deletion_scheduled"},deletion:decodeAccountRights([],deletion).deletion}});
-    render(<AccountRightsActions {...input}/>);fireEvent.click(screen.getByRole("button",{name:"撤销这次注销申请"}));
-    expect(input.cancelDeletion).not.toHaveBeenCalled();await act(async()=>alertCalls.at(-1)?.find(button=>button.text==="确认撤销注销")?.onPress?.());
+    render(<AccountDeletionPanel {...input}/>);expect(screen.getByText(/将于 .* 执行/)).toBeTruthy();
+    expect(screen.queryByRole("button",{name:"申请注销"})).toBeNull();fireEvent.click(screen.getByRole("button",{name:"撤销注销申请"}));
+    expect(input.cancelDeletion).not.toHaveBeenCalled();await act(async()=>alertCalls.at(-1)?.find(button=>button.text==="确认撤销")?.onPress?.());
     expect(input.cancelDeletion).toHaveBeenCalledWith(expect.objectContaining({requestId:id,expectedVersion:1}));
   });
   it("clears private preview on background and ignores its late response",async()=>{

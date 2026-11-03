@@ -4208,8 +4208,8 @@ test("connects real profile and preference writes while keeping sensitive accoun
   const copy = `${account}\n${writes}\n${controller}\n${profile}`;
 
   assert.match(account, /connectionDetails \?/);
-  assert.match(account, /rightsVisible \?/);
-  assert.match(account, /<AccountRightsSection/);
+  assert.match(account, /view === "export" \? <AccountExportPanel \{\.\.\.rights\} \/> : <AccountDeletionPanel \{\.\.\.rights\} \/>/);
+  assert.match(account, /<RefreshOnOpen/);
   assert.match(account, /onRefresh=\{\(\) => void session\.verify\(\)\}/);
   assert.doesNotMatch(account, /exportState|deletePhrase|requestExport|演示状态|已接真实 Staging/);
   // Sign-out is the last action and confirms once (approved G5).

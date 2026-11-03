@@ -1,24 +1,28 @@
-import { AccountRightsActions } from "./AccountRightsActions.tsx";
-import { useState } from "react";
+import { AccountDeletionPanel, AccountExportPanel, localDateTime } from "./AccountRightsActions.tsx";
+import { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import type { MobileAccountReadState } from "../../platform/auth/accountReadState.ts";
 import { useMobileSession, type MobileSessionStatus } from "../../platform/auth/MobileSessionProvider.tsx";
 import { zhCN } from "../../shared/messages/zh-CN";
+import { accountRightsActions as rightsCopy } from "../../shared/messages/accountRightsActions.ts";
 import { colors, radii, shadows, spacing, typography } from "../../shared/theme/tokens";
 import { DetailHeader } from "../../shared/ui/DetailHeader";
+import { AppIcon } from "../../shared/ui/AppIcon.tsx";
 import { AccountWriteSections } from "./AccountWriteSections.tsx";
-import { AccountRightsSection } from "./AccountRightsSection.tsx";
 import { SignInPanel } from "./SignInPanel.tsx";
 import { readPublicImageSamples } from "../../shared/ui/publicImageDiagnostics.ts";
 import { mediaMessages } from "../../shared/messages/media.ts";
 import { isInternalTestBuild } from "../../shared/config/mobileRuntime.ts";
 import { ProblemReference } from "../../shared/ui/ProblemReference.tsx";
 
+const PAGE_TITLE = "账号、隐私与安全";
+type AccountView = "main" | "export" | "deletion";
+
 export function AccountCenterScreen({ onBack, pendingDestination }: { onBack: () => void; pendingDestination?: string }) {
   const session = useMobileSession();
   const [connectionDetails, setConnectionDetails] = useState(false);
-  const [rightsVisible, setRightsVisible] = useState(false);
+  const [view, setView] = useState<AccountView>("main");
   const diagnostics = isInternalTestBuild();
   // Signing out is the last action on the page and asks once before it happens.
   const confirmSignOut = () => Alert.alert(zhCN.signIn.signOutTitle, zhCN.signIn.signOutBody, [
@@ -28,15 +32,47 @@ export function AccountCenterScreen({ onBack, pendingDestination }: { onBack: ()
 
   if (session.status !== "authenticated" || !session.account) return <SignInPanel onBack={onBack} pendingDestination={pendingDestination} />;
 
+  const readState = <AccountReadStatePanel
+    busy={session.busy}
+    onRetry={() => void session.verify()}
+    onSignIn={() => void session.signIn()}
+    sessionStatus={session.status}
+    state={session.accountRead}
+  />;
+  if (view !== "main") {
+    const rights = {
+      account: session.account, sessionBinding: session.sessionBinding,
+      disabled: session.busy || session.accountRead.status !== "ready",
+      requestExport: session.requestAccountExport, requestDeletion: session.requestAccountDeletion,
+      cancelDeletion: session.cancelAccountDeletion, previewExport: session.previewAccountExport,
+    };
+    return (
+      <View style={styles.screen}>
+        <DetailHeader backLabel={PAGE_TITLE} title={view === "export" ? rightsCopy.exportTitle : rightsCopy.deletionTitle} onBack={() => setView("main")} />
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          {/* The records shown here are re-read from the server each time the page opens. */}
+          <RefreshOnOpen canRefresh={session.status === "authenticated"} onRefresh={() => void session.verify()} />
+          {readState}
+          {view === "export" ? <AccountExportPanel {...rights} /> : <AccountDeletionPanel {...rights} />}
+        </ScrollView>
+      </View>
+    );
+  }
+
+  const deletion = session.account.deletion;
   return (
     <View style={styles.screen}>
-      <DetailHeader backLabel="我的" title="账号与隐私" onBack={onBack} />
+      <DetailHeader backLabel="我的" title={PAGE_TITLE} onBack={onBack} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-
-
-
         {session.account ? (
           <>
+            {pendingDestination ? (
+              <View accessibilityLiveRegion="polite" style={styles.pendingDestination}>
+                <Text style={styles.pendingDestinationLabel}>{zhCN.accountSession.pendingDestination}</Text>
+                <Text accessibilityRole="header" style={styles.pendingDestinationValue}>{pendingDestination}</Text>
+              </View>
+            ) : null}
+            {readState}
             <AccountWriteSections
               account={session.account}
               disabled={session.busy || session.accountRead.status !== "ready" || session.status !== "authenticated"}
@@ -45,60 +81,39 @@ export function AccountCenterScreen({ onBack, pendingDestination }: { onBack: ()
               updateProfile={session.updateProfile}
             />
 
-        <Section title={zhCN.accountOverview.securityTitle} subtitle="">
-          {pendingDestination ? (
-            <View accessibilityLiveRegion="polite" style={styles.pendingDestination}>
-              <Text style={styles.pendingDestinationLabel}>{zhCN.accountSession.pendingDestination}</Text>
-              <Text accessibilityRole="header" style={styles.pendingDestinationValue}>{pendingDestination}</Text>
+            <View style={styles.entryCard}>
+              <Text accessibilityRole="header" style={styles.entryCardTitle}>{rightsCopy.dataSection}</Text>
+              <EntryRow label={rightsCopy.exportTitle} onPress={() => setView("export")} />
+              <EntryRow label={rightsCopy.deletionTitle} detail={deletion?.status === "scheduled" ? `已申请 · ${localDateTime(deletion.scheduledFor)} 执行` : undefined} onPress={() => setView("deletion")} />
             </View>
-          ) : null}
-          <View accessibilityLiveRegion="polite" style={styles.sessionPanel}>
-            <SessionStatusRow label={zhCN.signIn.accountName} value={session.account.profile.displayName || zhCN.profileAccount.unnamed} positive={session.status === "authenticated"} />
-          </View>
-          <AccountReadStatePanel
-            busy={session.busy}
-            onRetry={() => void session.verify()}
-            onSignIn={() => void session.signIn()}
-            sessionStatus={session.status}
-            state={session.accountRead}
-          />
-          {diagnostics ? <Pressable accessibilityRole="button" accessibilityState={{ expanded: connectionDetails }} onPress={() => setConnectionDetails(value => !value)} style={styles.detailsToggle}>
-            <Text style={styles.detailsToggleText}>{connectionDetails ? zhCN.signIn.hideDetails : zhCN.signIn.connectionDetails}</Text>
-          </Pressable> : null}
-          {diagnostics && connectionDetails ? <>
-            <View style={styles.sessionPanel}>
-              <SessionStatusRow label="会话状态" value={sessionStatusLabel(session.status)} positive={session.status === "authenticated"} />
-              <SessionStatusRow label="Request ID" value={session.requestId ?? "尚无"} positive={Boolean(session.requestId)} />
-              <SessionStatusRow label="过期时间" value={session.expiresAt ?? "尚无"} positive={Boolean(session.expiresAt)} />
-            </View>
-            <View style={styles.sessionActions}>
-            <SessionButton label="浏览器登录并验号" disabled={session.busy || session.status === "authenticated"} onPress={() => void session.signIn()} />
-            <SessionButton label="重新验证账号" disabled={session.busy || (session.status !== "authenticated" && session.status !== "unverified")} onPress={() => void session.verify()} />
-            <SessionButton label="刷新并验号" disabled={session.busy || (session.status !== "authenticated" && session.status !== "unverified")} onPress={() => void session.refresh()} />
-            </View>
-            <Text style={styles.sessionMessage}>{session.message}</Text>
-            <Text style={styles.sessionMessage}>{mediaMessages.diagnostics}</Text>
-            <Text selectable style={styles.sessionMessage}>{JSON.stringify(readPublicImageSamples())}</Text>
-          </> : null}
-        </Section>
 
-            <Pressable accessibilityRole="button" accessibilityState={{ expanded: rightsVisible }} onPress={() => setRightsVisible(value => !value)} style={styles.rightsEntry}><Text style={styles.sectionTitle}>账号数据与注销 {rightsVisible ? "⌃" : "›"}</Text></Pressable>
-            {rightsVisible ? <AccountRightsSection
-              account={session.account}
-              current={session.status === "authenticated" && session.accountRead.status === "ready"}
-              busy={session.busy}
-              canRefresh={session.status === "authenticated" || session.status === "unverified"}
-              onRefresh={() => void session.verify()}
-              actions={<AccountRightsActions
-                account={session.account} sessionBinding={session.sessionBinding}
-                disabled={session.busy || session.accountRead.status !== "ready"}
-                requestExport={session.requestAccountExport} requestDeletion={session.requestAccountDeletion} cancelDeletion={session.cancelAccountDeletion} previewExport={session.previewAccountExport}
-              />}
-            /> : null}
             <Pressable accessibilityRole="button" accessibilityState={{ disabled: session.busy }} disabled={session.busy} onPress={confirmSignOut}
               style={({ pressed }) => [styles.signOut, session.busy && styles.buttonDisabled, pressed && !session.busy && styles.sessionButtonPressed]}>
               <Text style={styles.signOutText}>{zhCN.signIn.signOut}</Text>
             </Pressable>
+
+            <View style={styles.footer}>
+              <Text selectable style={styles.footerText}>{rightsCopy.contact}</Text>
+              {diagnostics ? <Pressable accessibilityRole="button" accessibilityState={{ expanded: connectionDetails }} onPress={() => setConnectionDetails(value => !value)} style={styles.detailsToggle}>
+                <Text style={styles.detailsToggleText}>{connectionDetails ? zhCN.signIn.hideDetails : zhCN.signIn.connectionDetails}</Text>
+              </Pressable> : null}
+            </View>
+            {diagnostics && connectionDetails ? <View style={styles.section}>
+              <View style={styles.sessionPanel}>
+                <SessionStatusRow label={zhCN.signIn.accountName} value={session.account.profile.displayName || zhCN.profileAccount.unnamed} positive={session.status === "authenticated"} />
+                <SessionStatusRow label="会话状态" value={sessionStatusLabel(session.status)} positive={session.status === "authenticated"} />
+                <SessionStatusRow label="Request ID" value={session.requestId ?? "尚无"} positive={Boolean(session.requestId)} />
+                <SessionStatusRow label="过期时间" value={session.expiresAt ?? "尚无"} positive={Boolean(session.expiresAt)} />
+              </View>
+              <View style={styles.sessionActions}>
+              <SessionButton label="浏览器登录并验号" disabled={session.busy || session.status === "authenticated"} onPress={() => void session.signIn()} />
+              <SessionButton label="重新验证账号" disabled={session.busy || (session.status !== "authenticated" && session.status !== "unverified")} onPress={() => void session.verify()} />
+              <SessionButton label="刷新并验号" disabled={session.busy || (session.status !== "authenticated" && session.status !== "unverified")} onPress={() => void session.refresh()} />
+              </View>
+              <Text style={styles.sessionMessage}>{session.message}</Text>
+              <Text style={styles.sessionMessage}>{mediaMessages.diagnostics}</Text>
+              <Text selectable style={styles.sessionMessage}>{JSON.stringify(readPublicImageSamples())}</Text>
+            </View> : null}
           </>
         ) : null}
       </ScrollView>
@@ -106,8 +121,18 @@ export function AccountCenterScreen({ onBack, pendingDestination }: { onBack: ()
   );
 }
 
-function Section({ title, subtitle, children }: { title: string; subtitle: string; children?: React.ReactNode }) {
-  return <View style={styles.section}><Text accessibilityRole="header" style={styles.sectionTitle}>{title}</Text>{subtitle ? <Text style={styles.sectionSubtitle}>{subtitle}</Text> : null}{children ? <View style={styles.sectionBody}>{children}</View> : null}</View>;
+function RefreshOnOpen({ canRefresh, onRefresh }: { canRefresh: boolean; onRefresh: () => void }) {
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- once per opening of the page.
+  useEffect(() => { if (canRefresh) onRefresh(); }, []);
+  return null;
+}
+
+function EntryRow({ label, detail, onPress }: { label: string; detail?: string; onPress: () => void }) {
+  return <Pressable accessibilityHint={detail} accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.entryRow, pressed && styles.sessionButtonPressed]}>
+    <Text style={styles.entryLabel}>{label}</Text>
+    {detail ? <Text numberOfLines={1} style={styles.entryDetail}>{detail}</Text> : null}
+    <AppIcon color={colors.muted} name="chevron-right" size={18} />
+  </Pressable>;
 }
 
 function sessionStatusLabel(status: MobileSessionStatus): string {
@@ -180,7 +205,13 @@ function SessionButton({ label, disabled, onPress }: { label: string; disabled: 
 }
 
 const styles = StyleSheet.create({
-  rightsEntry: { minHeight: 56, padding: spacing.md, borderRadius: radii.lg, backgroundColor: colors.surface, justifyContent: "center" },
+  entryCard: { borderRadius: radii.lg, backgroundColor: colors.surface, paddingHorizontal: 15, paddingTop: 15, ...shadows.card },
+  entryCardTitle: { ...typography.heading, color: colors.ink, marginBottom: spacing.xs },
+  entryRow: { minHeight: 56, flexDirection: "row", alignItems: "center", gap: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
+  entryLabel: { ...typography.label, color: colors.ink, flex: 1 },
+  entryDetail: { ...typography.small, color: colors.muted, flexShrink: 1 },
+  footer: { alignItems: "center", gap: spacing.xxs, paddingTop: spacing.xs },
+  footerText: { ...typography.utility, color: colors.muted, textAlign: "center" },
   screen: { flex: 1, backgroundColor: colors.canvas },
   content: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: 13 },
   scopeBanner: { borderRadius: radii.lg, backgroundColor: colors.ink, padding: 16 },

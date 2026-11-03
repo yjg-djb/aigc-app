@@ -238,9 +238,11 @@ export function useAccountWriteController(input: UseAccountWriteControllerInput)
     }
   };
 
-  const submitPreferences = async () => {
-    if (!session?.canSubmit("preferences") || !preferencesDirty && !pendingKind || preferencesConflict && pendingKind !== "preferences") return;
-    const attempt = session.begin("preferences", { ...preferences, expectedVersion: preferencesState.sourceVersion });
+  /** `draft` lets a switch save the value it just set; `revertOnReject` puts the switch back when the server refuses it. */
+  const submitPreferences = async (draft: AccountPreferencesDraft = preferences, revertOnReject = false) => {
+    const dirty = draft === preferences ? preferencesDirty : !samePreferences(draft, preferencesDraft(input.account));
+    if (!session?.canSubmit("preferences") || !dirty && !pendingKind || preferencesConflict && pendingKind !== "preferences") return;
+    const attempt = session.begin("preferences", { ...draft, expectedVersion: preferencesState.sourceVersion });
     if (!attempt || attempt.command.kind !== "preferences") return;
     try {
       setPreferencesFeedback({ status: "submitting" });
@@ -256,8 +258,19 @@ export function useAccountWriteController(input: UseAccountWriteControllerInput)
     } catch (error) {
       const failure = classifyMobileAccountMutationFailure(error);
       if (!session.settle(attempt, failure.retryPolicy === "same-key" ? "unconfirmed" : "rejected")) return;
+      // A refused save must not leave a switch showing a value the server never stored; an unconfirmed one stays for retry.
+      if (revertOnReject && !session.pendingKind()) {
+        setStoredPreferences({ sessionBinding: input.sessionBinding, sourceVersion: input.account.preferences.version, value: preferencesDraft(input.account), dirty: false });
+      }
       setPreferencesFeedback({ status: "failure", ...failure, ...(session.pendingKind() ? { retryPolicy: "same-key", message: zhCN.accountWrites.unconfirmed } as const : {}) });
     }
+  };
+
+  const togglePreferenceAndSave = async (field: AccountPreferenceField) => {
+    if (!session?.canEdit() || !session.canSubmit("preferences")) return;
+    const next = { ...preferences, [field]: !preferences[field] };
+    setStoredPreferences({ sessionBinding: input.sessionBinding, sourceVersion: preferencesState.sourceVersion, value: next, dirty: !samePreferences(next, preferencesDraft(input.account)) });
+    await submitPreferences(next, true);
   };
 
   return {
@@ -277,6 +290,7 @@ export function useAccountWriteController(input: UseAccountWriteControllerInput)
     blurProfile,
     restoreProfile,
     togglePreference,
+    togglePreferenceAndSave,
     restorePreferences,
     submitProfile,
     submitPreferences,
