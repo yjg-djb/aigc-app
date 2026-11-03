@@ -9,6 +9,7 @@ import { AppIcon } from "../../shared/ui/AppIcon";
 import { FigmaIcon } from "../../shared/ui/FigmaIcon";
 import { creationDraftCopy } from "../../shared/messages/creationDrafts.ts";
 import { CreatePromptComposer } from "./CreatePromptComposer";
+import type { HoldToTalk } from "./useHoldToTalk.ts";
 import { useLayoutEffect, useRef, useState } from "react";
 import { shopTemplateCopy } from "../../shared/messages/shopTemplates.ts";
 
@@ -61,7 +62,7 @@ type Props = {
   onApply: (item: Extract<CreateConversationItem, { kind: "candidate" }>) => void;
   onReference: () => void;
   onClearReference: () => void;
-  onVoice: () => void;
+  voiceHold?: Pick<HoldToTalk, "begin" | "move" | "release">;
   onIP: () => void;
 };
 
@@ -123,7 +124,7 @@ export function CreateConversation({
   onApply,
   onReference,
   onClearReference,
-  onVoice,
+  voiceHold,
   onIP,
 }: Props) {
   const [moreSuggestions, setMoreSuggestions] = useState(false);
@@ -252,7 +253,7 @@ export function CreateConversation({
 
       <CreatePromptComposer toolsExpanded={toolsExpanded} onToolsExpanded={onToolsExpanded} inputLocked={inputLocked} prompt={prompt} quotedText={quotedItem?.content} referenceName={referenceName} attachments={attachments} generating={generating}
         onLayout={onComposerLayout} onFocus={onPromptFocus} onRequestLogin={onRequestLogin} onChange={onPromptChange}
-        onSubmit={() => onSubmit()} onReference={onReference} onVoice={onVoice} onIP={onIP}
+        onSubmit={() => onSubmit()} onReference={onReference} voiceHold={voiceHold} onIP={onIP}
         onClearQuote={onClearQuote} onClearReference={onClearReference} />
     </View>
   );

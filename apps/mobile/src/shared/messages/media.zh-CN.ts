@@ -4,6 +4,11 @@ export const mediaCopy = {
     disclosure: "仅在你开始时使用麦克风和系统语音识别。识别结果会填入输入框，由你确认后发送；系统服务可能联网处理音频。",
     start: "开始说话", listening: "正在聆听…", processing: "正在识别…", finish: "结束并识别",
     retry: "重新开始", settings: "打开设置", close: "关闭语音输入",
+    // Hold to talk on the create prompt (ADR-0014).
+    preparing: "准备中…", slideToCancel: "上滑取消", releaseToText: "松开 转文字", releaseToCancel: "松开手指，取消输入", releaseCancelShort: "松开 取消",
+    cancelHold: "取消", finishHold: "说完了", dismiss: "知道了", holdTooShort: "按住说话，松开后转成文字",
+    holdDisclosure: "使用麦克风和系统语音识别，系统服务可能联网处理；不保存录音",
+    holdHint: "长按说话，松开后文字填入输入框", holdAction: "语音输入",
     settingsErrorTitle: "无法打开系统设置", settingsErrorBody: "请手动打开系统设置，找到本应用并调整权限。",
     errors: {
       unavailable: "当前安装包尚未启用语音输入，请先使用文字。",

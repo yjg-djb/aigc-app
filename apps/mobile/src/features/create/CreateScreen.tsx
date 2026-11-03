@@ -56,8 +56,9 @@ import {
   TemplatePicker,
   type TemplateCategory,
   type CreateTemplate,
-  VoicePanel,
 } from "./CreatePanels";
+import { useHoldToTalk } from "./useHoldToTalk.ts";
+import { VoiceHoldOverlay } from "./VoiceHoldOverlay.tsx";
 
 import { createCreationWorkspaceRegistry, type CreationWorkspaceRegistry } from "./creationWorkspaceRegistry.ts";
 import { CreationDraftPicker } from "./CreationDraftPicker.tsx";
@@ -65,7 +66,6 @@ import { useCreationCredits } from "./useCreationCredits.ts";
 import type { DesignerDraftItem } from "../../shared/ai/designerWorkspaceClient.ts";
 import { creationDraftCopy } from "../../shared/messages/creationDrafts.ts";
 
-import { useVoiceInput } from "../../platform/media/useVoiceInput.ts";
 const copy = zhCN.entries.create;
 const canvasCopy = zhCN.createCanvas;
 const candidateImages = [
@@ -74,7 +74,7 @@ const candidateImages = [
   require("../../../assets/technical-shell-black.webp"),
 ] as const;
 
-type UtilityPanel = "attributes" | "reference" | "voice" | "designer" | null;
+type UtilityPanel = "attributes" | "reference" | "designer" | null;
 
 type ScreenProps = { onComplete: () => void; onOpenAccount: () => void; onConfirmedProduct?: (design: ConfirmedDesign) => void; onDisplay?: (design: ConfirmedDesign) => void; initialTemplate?: CreateTemplate };
 export function CreateScreen(props: ScreenProps) {
@@ -149,7 +149,8 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
   useEffect(() => { if (initialNotice) scheduleTimeout("notice", () => setDraftNotice(""), 1900); }, [initialNotice, scheduleTimeout]);
   const [referenceName, setReferenceName] = useState("");
   const [referenceError, setReferenceError] = useState(false);
-  const voice = useVoiceInput(panel === "voice", text => { setPrompt(prompt.trim() ? `${prompt.trim()} ${text}` : text); setPanel(null); });
+  // Hold to talk appends to the draft (never submits), within the field's 240 characters.
+  const voiceHold = useHoldToTalk(text => setPrompt((prompt.trim() ? `${prompt.trim()} ${text}` : text).slice(0, 240)));
   const designerAvatar = require("../../../assets/ido-creation-logo.png");
   const [localAttributes, setLocalAttributes] = useState<AttributeState>({});
   const attributes = localPreview ? localAttributes : designer.attributes;
@@ -388,7 +389,7 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
           onApply={applyCandidate}
           onReference={() => { if (session.status !== "authenticated") { onOpenAccount(); return; } void materials.album(true); }}
           onClearReference={() => setReferenceName("")}
-          onVoice={() => setPanel("voice")}
+          voiceHold={voiceHold}
           onIP={() => { if (session.status !== "authenticated") { onOpenAccount(); return; } void materials.open("ip"); }}
         />
         {toolsExpanded ? <Pressable accessibilityRole="button" accessibilityLabel={zhCN.createComposer.collapse} testID="create-dismiss-tools"
@@ -397,6 +398,8 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
           testID="create-dismiss-keyboard" onPress={keyboardDismiss.dismiss}
           style={[StyleSheet.absoluteFill, { bottom: composerHeight + spacing.xxs }]} /> : null}
       </View>
+
+      <VoiceHoldOverlay hold={voiceHold} />
 
       <Modal animationType={reducedMotion ? "none" : "fade"} onRequestClose={() => setTemplatePickerOpen(false)} visible={screenActive && templatePickerOpen}>
         {localPreview ? <TemplatePicker activeCategory={templateCategory} selectedId={referenceSelected ? selectedTemplate.id : ""} onCategory={setTemplateCategory} onSelect={selectTemplate} onClose={() => setTemplatePickerOpen(false)} />
@@ -414,7 +417,6 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
             ? <ProductAttributePanel key={selectedTemplate.productId} productId={selectedTemplate.productId} value={attributes} title={selectedTemplate.title} onChange={setAttributes} onClose={() => setPanel(null)} />
             : <AttributePanel value={attributes} title={selectedTemplate.title} onChange={(key, value) => setAttributes({ ...attributes, [key]: value })} onClose={() => setPanel(null)} /> : null}
           {panel === "reference" ? <ReferencePanel error={referenceError} onError={() => setReferenceError(true)} onRetry={() => setReferenceError(false)} onUse={(name) => { setReferenceName(name); setPanel(null); }} /> : null}
-          {panel === "voice" ? <VoicePanel controller={voice} /> : null}
           {panel === "designer" ? <DesignerPanel name={designerName} onSave={onDesignerName} onClose={() => setPanel(null)} /> : null}
         </KeyboardAvoidingView>
       </Modal>

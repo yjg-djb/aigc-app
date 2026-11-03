@@ -5,6 +5,8 @@ import { zhCN } from "../../shared/messages/zh-CN";
 import { colors, motion, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { AppIcon } from "../../shared/ui/AppIcon";
 import { OutlineIcon } from "../../shared/ui/OutlineIcon";
+import { mediaCopy } from "../../shared/messages/media.zh-CN.ts";
+import { useHoldGesture, type HoldToTalk } from "./useHoldToTalk.ts";
 
 type Props = {
   toolsExpanded?: boolean; onToolsExpanded?: (value: boolean) => void;
@@ -13,13 +15,15 @@ type Props = {
   attachments?: ReactNode;
   onLayout?: (height: number) => void; onFocus?: () => void; onRequestLogin?: () => void;
   onChange: (value: string) => void; onSubmit: () => void;
-  onClearQuote: () => void; onClearReference: () => void; onReference: () => void; onVoice: () => void; onIP: () => void;
+  onClearQuote: () => void; onClearReference: () => void; onReference: () => void; onIP: () => void;
+  /** Hold to talk on the field itself (ADR-0014); there is no separate microphone button. */
+  voiceHold?: Pick<HoldToTalk, "begin" | "move" | "release">;
 };
 const copy = zhCN.createComposer;
 
 /** Local input tools reuse the existing callbacks; opening them never submits a generation. */
 export function CreatePromptComposer({ toolsExpanded, onToolsExpanded, inputLocked = false, prompt, quotedText, referenceName, generating, attachments, onLayout, onFocus,
-  onRequestLogin, onChange, onSubmit, onClearQuote, onClearReference, onReference, onVoice, onIP }: Props) {
+  onRequestLogin, onChange, onSubmit, onClearQuote, onClearReference, onReference, onIP, voiceHold }: Props) {
   const [localExpanded, setLocalExpanded] = useState(false);
   const expanded = toolsExpanded ?? localExpanded;
   const setExpanded = useCallback((value: boolean) => { setLocalExpanded(value); onToolsExpanded?.(value); }, [onToolsExpanded]);
@@ -28,6 +32,9 @@ export function CreatePromptComposer({ toolsExpanded, onToolsExpanded, inputLock
   if (expanded && !toolsMounted) setToolsMounted(true);
   const inputRef = useRef<TextInput>(null);
   const fieldTouch = useRef<{ x: number; y: number } | null>(null);
+  const [focused, setFocused] = useState(false);
+  // Only the unfocused field turns a long press into voice; once typing, a long press selects and pastes as usual.
+  const gesture = useHoldGesture(voiceHold, !onRequestLogin && !inputLocked && !focused, () => { fieldTouch.current = null; setExpanded(false); Keyboard.dismiss(); });
   const [contentHeight, setContentHeight] = useState(0);
   const [reveal] = useState(() => new Animated.Value(0));
   const reducedMotion = useReducedMotion();
@@ -60,24 +67,24 @@ export function CreatePromptComposer({ toolsExpanded, onToolsExpanded, inputLock
       <Pressable accessibilityLabel={copy.clearReference} accessibilityRole="button" onPress={onClearReference} style={styles.iconButton}><OutlineIcon name="close" size={16} /></Pressable></View> : null}
     {attachments}
     <View style={styles.row}>
-      <Pressable accessibilityLabel={copy.voiceInput} accessibilityRole="button" onPress={() => openTool(onVoice)}
-        style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}><OutlineIcon name="mic" size={24} /></Pressable>
       <View style={styles.field}
-        onTouchStart={event => { fieldTouch.current = { x: event.nativeEvent.pageX, y: event.nativeEvent.pageY }; }}
-        onTouchMove={event => { const start = fieldTouch.current; if (start && Math.hypot(event.nativeEvent.pageX - start.x, event.nativeEvent.pageY - start.y) > 8) fieldTouch.current = null; }}
-        onTouchCancel={() => { fieldTouch.current = null; }}
-        onTouchEnd={() => { const tap = fieldTouch.current; fieldTouch.current = null; if (tap && !onRequestLogin && !inputRef.current?.isFocused()) inputRef.current?.focus(); }}>
+        onTouchStart={event => { fieldTouch.current = { x: event.nativeEvent.pageX, y: event.nativeEvent.pageY }; gesture.start(event.nativeEvent.pageY); }}
+        onTouchMove={event => { const start = fieldTouch.current; if (gesture.move(event.nativeEvent.pageY, start?.y ?? null)) return; if (start && Math.hypot(event.nativeEvent.pageX - start.x, event.nativeEvent.pageY - start.y) > 8) fieldTouch.current = null; }}
+        onTouchCancel={() => { fieldTouch.current = null; gesture.end(); }}
+        onTouchEnd={() => { const tap = fieldTouch.current; fieldTouch.current = null; if (gesture.end()) return; if (tap && !onRequestLogin && !inputRef.current?.isFocused()) inputRef.current?.focus(); }}>
         {onRequestLogin ? <Pressable accessibilityLabel={zhCN.createCanvas.signInToDescribe} accessibilityRole="button" onPress={onRequestLogin}
           style={[styles.lockedInput, { minHeight: minimumHeight }]}><Text numberOfLines={1} style={styles.placeholder}>{zhCN.createCanvas.signInToDescribe}</Text></Pressable>
-          : <View style={styles.inputContainer}>
+          : <View pointerEvents={voiceHold && !focused ? "none" : "auto"} style={styles.inputContainer}>
             <View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.measureLayer}>
               <Text accessible={false}
                 onTextLayout={event => { const lines = event.nativeEvent.lines; setContentHeight(lines.reduce((height, line) => Math.max(height, line.y + line.height), 0)); }}
                 style={styles.measure}>{prompt + "\u200b"}</Text>
             </View>
-            <TextInput editable={!inputLocked} ref={inputRef} showSoftInputOnFocus accessibilityLabel={copy.description} accessibilityHint={copy.sendHint} multiline maxLength={240} value={prompt}
+            <TextInput editable={!inputLocked} ref={inputRef} showSoftInputOnFocus accessibilityLabel={copy.description} accessibilityHint={voiceHold ? `${copy.sendHint}；${mediaCopy.voice.holdHint}` : copy.sendHint} multiline maxLength={240} value={prompt}
+            accessibilityActions={voiceHold && !inputLocked ? [{ name: "voice", label: mediaCopy.voice.holdAction }] : undefined}
+            onAccessibilityAction={event => { if (event.nativeEvent.actionName === "voice" && voiceHold) { Keyboard.dismiss(); voiceHold.begin(true); } }}
             returnKeyType="send" submitBehavior="submit" onSubmitEditing={() => { if (!disabled) { fieldTouch.current = null; Keyboard.dismiss(); onSubmit(); } }}
-            onFocus={() => { setExpanded(false); onFocus?.(); }} onChangeText={onChange}
+            onFocus={() => { setFocused(true); setExpanded(false); onFocus?.(); }} onBlur={() => setFocused(false)} onChangeText={onChange}
             placeholder={fontScale >= 1.5 ? copy.description : quotedText ? copy.quotePlaceholder : copy.placeholder} placeholderTextColor={colors.quiet}
             scrollEnabled={contentHeight + spacing.md > maximumHeight} style={[styles.input, { height: inputHeight }]} /></View>}
         <Text accessibilityLabel={copy.count(prompt.length)} style={styles.counter}>{prompt.length}/240</Text>
