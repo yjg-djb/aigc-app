@@ -1,0 +1,27 @@
+{
+  "sourceCommit": "8873c4c589f4048a5f497fd6b117ed109eba9b4c",
+  "archive": "creation-review23-images-20261103-v1.tar.gz",
+  "archiveSha256": "0aeb59fb20e1df3631a323dea09ea1c45c3673c7f3293c039faf99c97a1f08a4",
+  "archiveBytes": 72100,
+  "inputsSha256": "d1dd788c272062b5f4a05b9bac0c1909ac985600996b444db73ea5e352eeb01f",
+  "unit": "ido-creation-review23-images-8873c4c589f4",
+  "receipt": "/var/tmp/ido-creation-review23-images-8873c4c589f4/receipt.json",
+  "api": {
+    "parentImage": "sha256:9cc701f2ca6ecadd2c38881adcd22af1a56e09c6d91143fdd50f9064b707a93a",
+    "changed": [
+      "server/bootstrap.mjs",
+      "server/candidates/mobile-native-auth-runtime.ts",
+      "server/integrations/keycloak-native-accounts.ts"
+    ],
+    "added": [],
+    "sourceManifestSha256": "d02023c4317e0d026a71a28174b6d76b7cd3671825915864fc4d35ebdd2d0584"
+  },
+  "agent": {
+    "parentImage": "sha256:78161170d217f959d7918144e1c190fe2654361a3c93f7d309080ecada944d23",
+    "unchanged": true
+  },
+  "serverExecuted": false,
+  "servicesChanged": false,
+  "databaseWrites": 0,
+  "mobileBuilds": 0
+}
