@@ -64,6 +64,8 @@ export function loadMobileNativeAuthConfiguration(environment: Readonly<Record<s
 export async function createMobileNativeAuthRuntime(options: {
   configuration: NonNullable<ReturnType<typeof loadMobileNativeAuthConfiguration>>;
   database: Database; issuer: string; trustedProxyHops: number;
+  /** Where the account service client reaches the identity admin API (the internal identity service in the runtime). Defaults to the issuer's base. */
+  accountsBaseUrl?: string;
   send: (response: ServerResponse, status: number, payload: unknown) => void;
   reportRetention: (event: MobileAuthRetentionEvent) => void;
   /** Account deletion after the cooling-off period uses this realm's account service client. */
@@ -79,6 +81,7 @@ export async function createMobileNativeAuthRuntime(options: {
   const at = issuer.pathname.lastIndexOf(marker);
   if (issuer.protocol !== "https:" || at < 0) throw rejected();
   const realm = issuer.pathname.slice(at + marker.length).replace(/\/+$/u, "");
+  const accountsBase = options.accountsBaseUrl ?? `${issuer.origin}${issuer.pathname.slice(0, at)}`;
   // Fail closed if the reviewed tables were not installed. Never create them from a request.
   await options.database.query("SELECT id,phone,digest,binding,expires_at,attempts_left FROM mobile_auth.sms_challenges LIMIT 0");
   await options.database.query("SELECT quota_key,reserved_at FROM mobile_auth.sms_send_reservations LIMIT 0");
@@ -93,12 +96,12 @@ export async function createMobileNativeAuthRuntime(options: {
       policyVersion: configuration.policy.version,
       challenges: createMobileSmsChallengeService({ store: createPostgresMobileSmsChallengeStore(options.database, configuration.quotaSecret), pepper: sms.pepper,
         delivery: options.delivery ?? createAliyunRegistrationSms({ keyId: sms.keyId, secret: sms.secret, signName: sms.signName, templateCode: sms.templateCode }) }),
-      registrar: createKeycloakNativeAccounts({ baseUrl: `${issuer.origin}${issuer.pathname.slice(0, at)}`, realm, clientId: configuration.accountsClientId,
+      registrar: createKeycloakNativeAccounts({ baseUrl: accountsBase, realm, clientId: configuration.accountsClientId,
         clientSecret: configuration.accountsSecret, ...(options.fetch ? { transport: options.fetch } : {}) }),
     } } : {}),
   });
   const retention = createMobileAuthRetentionWorker({ prune: () => pruneMobileAuthRecords(options.database), report: options.reportRetention });
-  const removal = createKeycloakAccountRemoval({ baseUrl: `${issuer.origin}${issuer.pathname.slice(0, at)}`, realm, clientId: configuration.accountsClientId,
+  const removal = createKeycloakAccountRemoval({ baseUrl: accountsBase, realm, clientId: configuration.accountsClientId,
     clientSecret: configuration.accountsSecret, ...(options.fetch ? { transport: options.fetch } : {}) });
   const deletion = createAccountDeletionWorker({ claim: () => claimDueAccountDeletion(options.database),
     erase: (requestId, userId) => eraseAccountData(options.database, requestId, userId), defer: requestId => deferAccountDeletion(options.database, requestId),

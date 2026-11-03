@@ -25,6 +25,13 @@ describe("consumer login removal for account deletion", () => {
     for (const subject of ["", "../users", SUBJECT.toUpperCase(), `${SUBJECT}/x`]) await expect(remove.removeUser(subject)).rejects.toThrow("NATIVE_ACCOUNTS_INPUT_INVALID");
     expect(calls).toEqual([]);
   });
+  it("accepts the public HTTPS base or the internal identity service, nothing else over plain HTTP", () => {
+    const make = (baseUrl: string) => () => createKeycloakAccountRemoval({ baseUrl, realm: "consumer", clientId: "a", clientSecret: "s".repeat(32) });
+    expect(make("http://identity:8080/mobile-candidate/auth")).not.toThrow();
+    expect(make("https://auth.synthetic.invalid/mobile-candidate/auth")).not.toThrow();
+    for (const bad of ["http://127.0.0.1:8080", "http://identity.example.com", "http://user:pw@identity:8080", "http://identity:8080/?x=1", "ftp://identity"])
+      expect(make(bad), bad).toThrow("NATIVE_ACCOUNTS_URL_INVALID");
+  });
   it("refuses the store, platform and master realms", () => {
     for (const realm of ["master", "ido-store", "ido-platform"]) expect(() => createKeycloakAccountRemoval({ baseUrl: "https://auth.synthetic.invalid", realm, clientId: "a", clientSecret: "s".repeat(32) })).toThrow();
   });

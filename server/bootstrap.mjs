@@ -528,6 +528,8 @@ if (mobileNativeAuthConfiguration && (!postgresRuntime || !configured.identity |
 }
 const mobileNativeAuthReady = mobileNativeAuthConfiguration ? createMobileNativeAuthRuntime({
   configuration: mobileNativeAuthConfiguration, database: postgresRuntime.database, issuer: OIDC_ISSUER_URL, trustedProxyHops: TRUST_PROXY_HOPS, send,
+  // The public edge does not route the identity admin API; the runtime sets the internal identity service here.
+  ...(process.env.MOBILE_NATIVE_ACCOUNTS_URL ? { accountsBaseUrl: process.env.MOBILE_NATIVE_ACCOUNTS_URL } : {}),
   reportRetention: event => {
     if (event.code === "MOBILE_AUTH_RETENTION_FAILED") apiLogger.warn("mobile_auth_retention_failed", { code: event.code });
     else if (event.counts.batchLimitReached) apiLogger.warn("mobile_auth_retention_backlog", event.counts);

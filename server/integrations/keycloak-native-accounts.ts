@@ -2,6 +2,13 @@ import { randomUUID } from "node:crypto";
 import type { NativeAccountRegistrar } from "../auth/mobileNativeGateway.ts";
 import { registrationJson } from "./registration-http.ts";
 
+/** The public HTTPS identity URL, or the runtime's internal identity service (plain HTTP to a single-label container name on the
+ * private backend network): the public edge only routes realm endpoints, never the admin API. */
+function accountsBaseAllowed(base: URL) {
+  if (base.username || base.password || base.search || base.hash) return false;
+  return base.protocol === "https:" || (base.protocol === "http:" && /^[a-z][a-z0-9-]{0,62}$/u.test(base.hostname));
+}
+
 type User = { id?: string; username?: string; enabled?: boolean; attributes?: Record<string, unknown> };
 
 /** Consumer accounts for the native SMS sign-in, through a private service client (manage-users in the consumer realm
@@ -9,7 +16,7 @@ type User = { id?: string; username?: string; enabled?: boolean; attributes?: Re
  * phone can never gain a second account here; an existing account is never reset unless it is bound to this phone. */
 export function createKeycloakNativeAccounts(options: { baseUrl: string; realm: string; clientId: string; clientSecret: string; transport?: typeof fetch }): NativeAccountRegistrar {
   const base = new URL(options.baseUrl);
-  if (base.protocol !== "https:" || base.username || base.password || base.search || base.hash) throw Error("NATIVE_ACCOUNTS_URL_INVALID");
+  if (!accountsBaseAllowed(base)) throw Error("NATIVE_ACCOUNTS_URL_INVALID");
   if (!/^[A-Za-z0-9_-]+$/u.test(options.realm) || ["master", "ido-store", "ido-platform"].includes(options.realm)
     || !options.clientId || options.clientSecret.length < 16) throw Error("NATIVE_ACCOUNTS_CONFIGURATION_INVALID");
   const transport = options.transport ?? fetch, root = base.href.replace(/\/+$/u, "");
@@ -89,7 +96,7 @@ export function createKeycloakNativeAccounts(options: { baseUrl: string; realm: 
  * consumer realm only). Idempotent: 204 removed, 404 already absent. All sessions end with the user. */
 export function createKeycloakAccountRemoval(options: { baseUrl: string; realm: string; clientId: string; clientSecret: string; transport?: typeof fetch }) {
   const base = new URL(options.baseUrl);
-  if (base.protocol !== "https:" || base.username || base.password || base.search || base.hash) throw Error("NATIVE_ACCOUNTS_URL_INVALID");
+  if (!accountsBaseAllowed(base)) throw Error("NATIVE_ACCOUNTS_URL_INVALID");
   if (!/^[A-Za-z0-9_-]+$/u.test(options.realm) || ["master", "ido-store", "ido-platform"].includes(options.realm)
     || !options.clientId || options.clientSecret.length < 16) throw Error("NATIVE_ACCOUNTS_CONFIGURATION_INVALID");
   const transport = options.transport ?? fetch, root = base.href.replace(/\/+$/u, "");

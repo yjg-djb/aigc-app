@@ -122,7 +122,9 @@ try {
     sms: { policyVersion: "2026-10", challenges: createMobileSmsChallengeService({ pepper: randomBytes(32), delivery: { sendVerificationCode: async input => { sms.push(input); } },
       store: { reserve: async () => true, put: async row => { codes.set(row.id, row); }, remove: async id => { codes.delete(id); },
         consume: async ({ id, digest, binding, now }) => { const row = codes.get(id); codes.delete(id); return row && row.digest === digest && row.binding === binding && row.expiresAt > now ? { phone: row.phone } : null; } } }),
-      registrar: createKeycloakNativeAccounts({ baseUrl: logical, realm: realmName, clientId: "ido-native-accounts", clientSecret: secrets.accountsSecret, transport: local }) } });
+      // As in the runtime: the account client reaches the identity service directly (the public edge never routes /admin).
+      registrar: createKeycloakNativeAccounts({ baseUrl: "http://identity", realm: realmName, clientId: "ido-native-accounts", clientSecret: secrets.accountsSecret,
+        transport: (url, init) => fetch(String(url).replace("http://identity", origin), init).then(actual => new Response(actual.body, { status: actual.status, headers: actual.headers })) }) } });
   const server = createHttpServer((request, reply) => { void gateway(request, reply); });
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
   try {
