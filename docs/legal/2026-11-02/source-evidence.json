@@ -1,0 +1,59 @@
+{
+  "format": "ido-legal-primary-source-evidence-v1",
+  "reviewedAt": "2026-11-02",
+  "sources": [
+    {
+      "title": "App违法违规收集使用个人信息行为认定方法",
+      "url": "https://www.cac.gov.cn/2019-12/27/c_1578986455686625.htm",
+      "use": "更正、删除、注销及个人信息安全投诉举报应及时响应，需人工办理的承诺核查处理期限不得超过15个工作日；不设置无关条件或无限期处理中。2026年网信办专项通报继续援引该方法。"
+    },
+    {
+      "title": "个人信息保护法",
+      "url": "https://www.cac.gov.cn/2021-08/20/c_1631050028355286.htm",
+      "use": "最小必要、具体告知、敏感信息、权利请求和删除条件；不把无法立即删除转为继续无关使用的授权。"
+    },
+    {
+      "title": "电子商务法",
+      "url": "https://www.mofcom.gov.cn/zhrmghgdzswf/fg/art/2018/art_cc9187dd95cd40158552d78a610e8c29.html",
+      "use": "交易信息保存及定制交易的责任边界；至少3年不是无限保留私人照片的依据。"
+    },
+    {
+      "title": "网络安全法（2025年修正，2026年施行）",
+      "url": "https://www.cac.gov.cn/2025-12/29/c_1768735112911946.htm",
+      "use": "必要网络安全日志的法定留存下限为不少于六个月；不能因此无限保存全部用户内容。"
+    },
+    {
+      "title": "网络交易平台规则监督管理办法",
+      "url": "https://www.samr.gov.cn/zw/zfxxgk/fdzdgknr/fgs/art/2026/art_85b474fc5a08494bb60ca6a280b98d7d.html",
+      "use": "2026年2月1日施行：规则入口、检索和下载、征求意见、至少7日/重要权益至少15日公示、相关资料和版本保存。本次准备采用15日窗口。"
+    },
+    {
+      "title": "Apple应用内注销要求",
+      "url": "https://developer.apple.com/help/app-review/guideline-reference/5-1-1-account-deletion",
+      "use": "在应用内发起、实际删除关联资料，不能仅停用账号或提供邮箱冒充全流程。"
+    },
+    {
+      "title": "通信能力技术服务协议",
+      "url": "https://terms.alicdn.com/legal-agreement/terms/suit_bu1_alibaba_communication/suit_bu1_alibaba_communication201802011702_87839.html",
+      "version": "2026-07-21",
+      "use": "区分阿里巴巴云计算（北京）有限公司的通信技术服务与阿里云计算有限公司的相关咨询服务；实际账号订单仍须核对。"
+    },
+    {
+      "title": "豆包大模型服务协议",
+      "url": "https://docs.volcengine.com/docs/ark/doubao-model-service-agreement?lang=zh",
+      "version": "2026-09-17发布，2026-09-23生效",
+      "use": "基础模型数据使用存在另行同意/奖励计划例外；公开默认条款不能证明当前账号未参加额外授权。不得替用户授予训练许可。"
+    },
+    {
+      "title": "短信发送明细查询说明",
+      "url": "https://help.aliyun.com/zh/sms/user-guide/query-messaging-records-1",
+      "use": "区分供应商3年明细保存、接口查询时间窗、本地5分钟验证码有效期。"
+    }
+  ],
+  "factualLimits": [
+    "公开协议不证明当前云账号开关、签约主体、临时副本与备份配置。",
+    "源码候选SDK清单不等于最终发行包和真机采集行为。",
+    "用户保留训练业务决策，本文不取得该项授权；不声称已核实供应商所有设置。",
+    "页面尚未上传或生效，注册配置未改动。"
+  ]
+}

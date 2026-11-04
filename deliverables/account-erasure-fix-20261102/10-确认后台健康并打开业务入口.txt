@@ -1,0 +1,39 @@
+# 恢复的最后一步：确认旧后台（review20）已运行且健康，再打开业务入口，并检查公开接口。不改数据库。几秒钟。
+# 从 sudo 开始整段复制，到最后一行 IDO_OPEN_ADMISSION 结束。截图发给 Claude。
+sudo -n /usr/bin/python3 -I -B - <<'IDO_OPEN_ADMISSION'
+import http.client,json,os,socket,ssl,subprocess,time
+from pathlib import Path
+ID='34bcd68236c945dcaa6c181b1d505867'
+ADMISSION=Path('/srv/ido-mobile-candidate-v1/creation-review20-20261030-v1/admission')
+RECORD=b'{"executionId":"34bcd68236c945dcaa6c181b1d505867","format":"ido-ai-admission-v1","open":true}\n'
+OUT=Path('/var/lib/ido-ai-deployment-'+ID+'/account-erasure-recovery-20261102-v1')
+if os.geteuid()!=0 or socket.gethostname().split('.')[0]!='ido-staging-app-01':raise SystemExit('STOP: wrong host')
+def sh(*a):return subprocess.run(list(a),capture_output=True,text=True,timeout=30).stdout.strip()
+def probe(path):
+    try:
+        raw=socket.create_connection(('127.0.0.1',443),timeout=10)
+        c=http.client.HTTPSConnection('staging.fcztcx.com',443,timeout=10)
+        c.sock=ssl.create_default_context().wrap_socket(raw,server_hostname='staging.fcztcx.com')
+        c.request('GET',path,headers={'Host':'staging.fcztcx.com','Connection':'close'})
+        r=c.getresponse();body=r.read(400).decode(errors='replace').replace('\n',' ')
+        c.close();return r.status,body[:160]
+    except Exception as e:return 'ERR',type(e).__name__
+unit=sh('systemctl','show','ido-mobile-candidate-v1.service','--property=ActiveState','--value')
+state=json.loads(Path('/var/lib/ido-mobile-candidate-v1/state.json').read_bytes())
+names=sh('docker','ps','--filter','label=io.ido.mobile-candidate-deployment='+ID,'--format','{{.Names}}|{{.Status}}').splitlines()
+print('unit',unit,'| template',state['runtimeTemplateSha256'][:12],'| status',state.get('status'))
+for n in names:print('  ',n.replace('ido-mobile-candidate-v1-'+ID+'-',''))
+for p in ['/api/health','/api/health/ready']:print('before-open',p,*probe(p))
+ok=unit=='active' and state['runtimeTemplateSha256'].startswith('9c8ed6874118') and len(names)==6 and all('Up' in n for n in names) and 'unhealthy' not in ' '.join(names)
+if not ok:raise SystemExit('STOP: runtime not fully running; admission left closed')
+target=ADMISSION/'open.json'
+if not target.exists():
+    fd=os.open(target,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW|os.O_CLOEXEC,0o444)
+    with os.fdopen(fd,'wb') as s:s.write(RECORD);s.flush();os.fsync(s.fileno())
+    os.chmod(target,0o444);d=os.open(ADMISSION,os.O_RDONLY|os.O_DIRECTORY);os.fsync(d);os.close(d)
+print('admission open.json present',target.read_bytes()==RECORD)
+time.sleep(4)
+for p in ['/api/health/ready','/api/mobile-auth/availability','/']:print('after-open',p,*probe(p))
+fd=os.open(OUT/'admission-opened.json',os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW|os.O_CLOEXEC,0o400)
+with os.fdopen(fd,'wb') as s:s.write(json.dumps({'admissionOpen':True,'runtime':'creation-review20','after':'READINESS_NOT_200 probe in recovery'},sort_keys=True).encode())
+IDO_OPEN_ADMISSION

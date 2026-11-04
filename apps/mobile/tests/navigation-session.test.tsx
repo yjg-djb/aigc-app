@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { nativeEvents, emitKeyboard, Keyboard, keyboardListeners, Linking } from "./native-test-boundary";
 import type { useMobileSession } from "../src/platform/auth/MobileSessionProvider";
 vi.mock("../src/platform/payments/mainAlipayBridge.ts", () => ({ mainAlipayBridge: null }));
+vi.mock("../src/platform/media/voice/mainVoiceInput.ts", () => ({ mainVoiceInput: null }));
 
 type SessionFixture = ReturnType<typeof useMobileSession>;
 const harness = vi.hoisted(() => {

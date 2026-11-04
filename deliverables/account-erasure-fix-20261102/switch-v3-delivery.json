@@ -1,0 +1,20 @@
+{
+  "controllerCommit": "a25892e733527c3cb42bcc74c077785c4397109e",
+  "libraryCommit": "3352139575385f649475a9d8ebe494bf39fb04c1",
+  "archiveSha256": "db7c4f7963e09519018b4a2a4803fa4611b5ad8a9eb374cee2059cd35ece9d6d",
+  "archiveBytes": 131403,
+  "scriptSha256": "c8496cc81d34c10ef0bb39e325a514f663f06530d1c45b6e065cc1b89fa7bb4e",
+  "runtimeManifestSha256": "6db7ac34f6091d9a641a95fbc2e645e6724f58329b90060d745b55d4c8b6faea",
+  "runtimeTemplateSha256": "093c68cec46b561e17d1f16fefeab594c799d87ba569281a1b8e375be471a526",
+  "servedWebManifestSha256": "0414f4c9ab9bc13204229fd9766bd470c6ad5c866398af41db028db8615af3ab",
+  "image": "sha256:fe21d4b1bfc3b976490884489206ed468a0da2642cea936e52828914b98e0744",
+  "parentImage": "sha256:4cc7ca22631edc7346cebe6213fcaeaa435e5e14bb421f1606b2fe2a803942fe",
+  "units": {
+    "preflight-account-erasure": "ido-account-erasure-switch-preflight-a25892e73352",
+    "switch-account-erasure-service": "ido-account-erasure-switch-a25892e73352"
+  },
+  "servicesChanged": false,
+  "remoteExecutionPending": true,
+  "mobileBuilds": 0,
+  "paymentTested": false
+}

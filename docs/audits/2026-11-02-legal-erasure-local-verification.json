@@ -1,0 +1,83 @@
+{
+  "format": "ido-legal-erasure-local-verification-v1",
+  "observedAt": "2026-11-02T05:25:04.848343+00:00",
+  "scope": "isolated local PostgreSQL / protocol / source checks only",
+  "totalPassed": 187,
+  "reports": [
+    {
+      "report": "admission-v2.json",
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "sha256": "e32af99a21a19fcc84c526e08243cd94f434c3a22670b27b8613712647bf7674"
+    },
+    {
+      "report": "entrypoint-v1.json",
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0,
+      "sha256": "aa1831456e7348e97067b5437ad8634c16be47a4934f37d377ad15889add911c"
+    },
+    {
+      "report": "service-v2.json",
+      "passed": 46,
+      "failed": 0,
+      "skipped": 0,
+      "sha256": "0fd1fd992b019d4980e1be9cfea70d558d90d9982367c99ccad374d9078ea62e"
+    },
+    {
+      "report": "final-restore-v1.json",
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0,
+      "sha256": "8414fca433e205d0749f52202ae94a4853993f54fbb47cf06b737ff7e591e5fd"
+    },
+    {
+      "report": "final-regression.json",
+      "passed": 49,
+      "failed": 0,
+      "skipped": 0,
+      "sha256": "7a243574c1ae42824d50c8167e06a65765c9b8b194f03bfe76ebc05e960938d1"
+    },
+    {
+      "report": "final-cases.json",
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0,
+      "sha256": "33ee9726a41fc3bfe2ee77f5c2a0a9d2a1e979c6247469ac5551c22d2fbed3de"
+    },
+    {
+      "report": "final-proofs.json",
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0,
+      "sha256": "4a66ab6e552a300b94d5f0790963452cb5061ac4c9d0064a6f6c944e0a4316f4"
+    },
+    {
+      "report": "mobile-v2.xml",
+      "passed": 58,
+      "failed": 0,
+      "skipped": 0,
+      "sha256": "27cdddb9f9078b20987bbf2a55285cb44cef8d17d7c7a48140ca3504d3ca246b"
+    },
+    {
+      "report": "legal-final.xml",
+      "passed": 7,
+      "failed": 0,
+      "skipped": 0,
+      "sha256": "547941806d9afab92e3bac00f6b37c5163d5cad67b4979a4605e6a91c7ceb436"
+    }
+  ],
+  "strictServerTypesPassed": true,
+  "mobileTypesPassed": true,
+  "originalMobileGuardScriptsPassed": true,
+  "pinnedPnpmLauncherPassed": false,
+  "productionDeployed": false,
+  "realUserDeleted": false,
+  "signedBinaryBuilt": false,
+  "realDeviceAccepted": false,
+  "browserVisualAccepted": false,
+  "browserVisualReason": "file URL preview denied by browser URL policy; no workaround attempted; DOM tests passed",
+  "legalEffective": false,
+  "liveProviderAndHistoricalStorageVerified": false
+}

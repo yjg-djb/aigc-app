@@ -4,7 +4,7 @@ import { createNativeSignIn, type NativeSignInAvailability } from "../../platfor
 import { PhoneRegistrationForm } from "./PhoneRegistrationForm.tsx";
 import { mobilePhoneRegistration } from "../../platform/auth/phoneRegistration.ts";
 import { phoneRegistrationCopy as registrationCopy } from "../../shared/messages/phoneRegistration.ts";
-import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import { zhCN } from "../../shared/messages/zh-CN";
@@ -18,7 +18,6 @@ const copy = zhCN.signIn;
 
 export function SignInPanel({ onBack, pendingDestination }: { onBack: () => void; pendingDestination?: string }) {
   const session = useMobileSession();
-  const contentWidth = Math.min(useWindowDimensions().width, 520) - spacing.lg * 2;
   const [detailsVisible, setDetailsVisible] = useState(false);
   const [changeAccount, setChangeAccount] = useState(false);
   const [register, setRegister] = useState(false);
@@ -42,9 +41,8 @@ export function SignInPanel({ onBack, pendingDestination }: { onBack: () => void
     <Pressable accessibilityLabel={register ? registrationCopy.back : copy.returning} accessibilityRole="button" onPress={back} style={styles.back}><AppIcon name="back" size={18} color={colors.ink} /></Pressable>
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
       <View style={styles.introduction}>
-        <View accessible accessibilityRole="image" accessibilityLabel={zhCN.brand.name} style={styles.logoCrop}>
-          <Image accessible={false} source={require("../../../assets/login-design-reference.png")} style={[styles.logoSource, { left: (contentWidth - 470.5) / 2 }]} />
-          <View pointerEvents="none" style={styles.logoFeather} />
+        <View accessible accessibilityRole="image" accessibilityLabel={zhCN.brand.name} style={styles.logoFrame}>
+          <Image accessible={false} source={require("../../../assets/ido-login-logo.png")} resizeMode="contain" style={styles.logo} />
         </View>
         <Text accessibilityRole="header" style={styles.brand}>{copy.tagline}</Text>
         <Text style={styles.subtitle}>{copy.subtitle}</Text>
@@ -85,9 +83,9 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, width: "100%", maxWidth: 520, alignSelf: "center", padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.xl },
   back: { width: touchTargets.minimum, height: touchTargets.minimum, marginLeft: spacing.sm, alignItems: "center", justifyContent: "center" },
   introduction: { gap: spacing.sm, alignItems: "center" },
-  logoCrop: { width: "100%", height: 128, overflow: "hidden" },
-  logoSource: { position: "absolute", width: 470.5, height: 836, top: -80 },
-  logoFeather: { ...StyleSheet.absoluteFill, experimental_backgroundImage: brandGradients.loginLogoFeather },
+  // The logo alone on a transparent background (same size as the former crop of the design reference, without its light band).
+  logoFrame: { width: "100%", height: 128, alignItems: "center", justifyContent: "center" },
+  logo: { width: 178, height: 78 },
   brand: { ...typography.display, color: colors.ink, textAlign: "center" },
   subtitle: { ...typography.body, color: colors.muted, textAlign: "center" },
   body: { ...typography.body, color: colors.muted },

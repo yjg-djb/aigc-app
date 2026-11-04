@@ -1,0 +1,14 @@
+{
+  "candidateId": "creation-materials-internal-20261026-v1",
+  "hashFormat": "sha256-utf8-lf",
+  "files": {
+    "app.config.mjs": "edb0f80a6bd445a2a81352377807c8f5cf6bd071b32463df9bf82eeaaf027033",
+    "config/materials-main-candidate.cjs": "74cfe103b7c0d0c91b9806608300d9f3757ab7b89faa0ca5b4602c5ca543a025",
+    "config/materials-main-candidate.json": "ea4d30e063667649db471a8b141164cdffc04bd43838ec76450d7dd792338344",
+    "package.json": "eed383373b0e4325d9cf2ef498319e0407126817623762822eb3de5fa5a9fc36",
+    "pnpm-lock.yaml": "9e4f4218270761842aa042ffe6ba952d336e6d42408cc9ecdce6c9b0f4fa8d80",
+    "pnpm-workspace.yaml": "2cb3a1f3986d38c2e3cf32033d67641b0353a476e6a0d9d9e1bb958f749d7607",
+    "src/platform/media/materials/albumPicker.ts": "7966efb78644f83ccd48e782c716ce244e0c8274fc7a716d692090dc941feb5f",
+    "src/platform/network/materialFileUpload.ts": "1f257f85f395157c2323697afc05def2c44be02a32937b92098f84429c1d139b"
+  }
+}

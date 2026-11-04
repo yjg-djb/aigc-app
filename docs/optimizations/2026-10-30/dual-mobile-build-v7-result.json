@@ -1,0 +1,83 @@
+{
+  "recordedAt": "2026-10-30T13:59:33.471511+00:00",
+  "status": "dual-internal-build-finished-artifacts-inspected",
+  "sourceCommit": "ea271e55183ceaa1302f6a0a5594c0af0fcfc9b3",
+  "toolCommit": "d894962cb957237426a98c2d10bedbc3cd63ce8f",
+  "manifestSha256": "07aca015463c1036fc782cbdf6ab49876b6a0c64c232010b1be1ffc7de2e858c",
+  "cloudJobsCreated": {
+    "ios": 1,
+    "android": 1
+  },
+  "cloudRetries": 0,
+  "builds": [
+    {
+      "platform": "ios",
+      "id": "29627a34-05a2-43c9-b4f3-69b4dae22de9",
+      "status": "FINISHED",
+      "buildVersion": "27",
+      "appVersion": "0.1.0",
+      "distribution": "INTERNAL",
+      "createdAt": "2026-10-30T13:44:20.945Z",
+      "completedAt": "2026-10-30T13:48:29.013Z",
+      "url": "https://expo.dev/artifacts/eas/61Ykr1UElDx3Q6v1BjLwvna_dpQuJEVknJZlHZ32Hqg.ipa",
+      "applicationArchiveUrl": "https://expo.dev/artifacts/eas/61Ykr1UElDx3Q6v1BjLwvna_dpQuJEVknJZlHZ32Hqg.ipa",
+      "localPath": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\deliverables\\mobile-build-20261030-v1\\IDO-20261030-ios-27.ipa",
+      "bytes": 15125623,
+      "sha256": "7e9848ffab5c0321e13dcc1f29cf6b314223fb2739628feb2354ac4a8719385a",
+      "archiveCrcVerified": true,
+      "packageIdentity": {
+        "CFBundleIdentifier": "com.fcztcx.mobile",
+        "CFBundleVersion": "27",
+        "CFBundleShortVersionString": "0.1.0",
+        "MinimumOSVersion": "16.4",
+        "registeredDeviceCount": 1,
+        "profileExpires": "2027-08-18T03:18:10"
+      },
+      "realDeviceAccepted": false
+    },
+    {
+      "platform": "android",
+      "id": "38a46107-bad9-458c-808f-4a62cedc2fb8",
+      "status": "FINISHED",
+      "buildVersion": "19",
+      "appVersion": "0.1.0",
+      "distribution": "INTERNAL",
+      "createdAt": "2026-10-30T13:45:53.886Z",
+      "completedAt": "2026-10-30T13:54:17.710Z",
+      "url": "https://expo.dev/artifacts/eas/RG-6T5Gn84ByvNL2DdGxsBoLLPR5eT5qHs3Xts69Pqk.apk",
+      "applicationArchiveUrl": "https://expo.dev/artifacts/eas/RG-6T5Gn84ByvNL2DdGxsBoLLPR5eT5qHs3Xts69Pqk.apk",
+      "localPath": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\deliverables\\mobile-build-20261030-v1\\IDO-20261030-android-19.apk",
+      "bytes": 78692710,
+      "sha256": "4678e33920f2e8179e1c602d1ec07a344fb58943da8bdf65856b8643fa6948af",
+      "archiveCrcVerified": true,
+      "packageIdentity": {
+        "package": "com.fcztcx.mobile",
+        "versionCode": 19,
+        "versionName": "0.1.0"
+      },
+      "realDeviceAccepted": false
+    }
+  ],
+  "validated": {
+    "mobileTestsPassed": 1438,
+    "launcherTestsPassed": 5,
+    "mobileTypecheck": true,
+    "guardrails": true,
+    "stagingBinding": true,
+    "checkoutPublicReadiness": true,
+    "gitBlobInputs": true,
+    "easCopyMatches": true,
+    "nativeInputsUnchangedFromPriorBuild": true,
+    "existingCredentialGuards": true
+  },
+  "realDeviceAcceptanceCompleted": false,
+  "paymentAcceptanceCompleted": false,
+  "appStoreSubmitted": false,
+  "productionEligible": false,
+  "limitations": [
+    "iOS installation limited to one previously registered device",
+    "SMS carrier registration and actual receipt/re-send interval acceptance remain pending",
+    "formal policy publication and reserved material-training authorization remain pending",
+    "SDK candidate admission remains internal-only under ADR-0012"
+  ]
+}

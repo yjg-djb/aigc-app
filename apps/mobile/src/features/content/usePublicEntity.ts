@@ -7,16 +7,18 @@ import { classifyPublicReadFailure, publicReadLoading, settlePublicRead, type Pu
 import { assessRuntimeReadiness, createRuntimeReadinessRepository } from "../../shared/api/runtimeReadinessRepository.ts";
 import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
 import { createPublicEntityRepository, mergePublicEntityPages } from "../../shared/content/publicEntityRepository.ts";
-import type { PublicEntityPage, PublicEntityTab, PublicEntityType } from "../../shared/content/publicEntityTypes.ts";
+import type { PublicEntityPage, PublicEntitySort, PublicEntityTab, PublicEntityType } from "../../shared/content/publicEntityTypes.ts";
 
 export type PublicEntityView = PublicEntityPage & { readonly capped: boolean };
 
 /** Public profile/list authority is reread on every visit, tab change and foreground return. */
-export function usePublicEntity(type: PublicEntityType, entityId: string, tab: PublicEntityTab) {
+/** sort and q apply to a store's product tab only; each order or keyword is its own reread. */
+export function usePublicEntity(type: PublicEntityType, entityId: string, tab: PublicEntityTab, order: { readonly sort?: PublicEntitySort; readonly q?: string } = {}) {
+  const sort = tab === "product" ? order.sort : undefined, q = tab === "product" ? order.q?.trim() || undefined : undefined;
   const session = useMobileSession();
   const activity = useScreenRequestGate();
   const [attempt, setAttempt] = useState(0);
-  const key = JSON.stringify([type, entityId, tab, session.status, session.sessionBinding, attempt, activity.revision]);
+  const key = JSON.stringify([type, entityId, tab, sort ?? null, q ?? null, session.status, session.sessionBinding, attempt, activity.revision]);
   const owner = useMemo(() => ({ key, ...createScreenRequestGate(activity.client) }), [activity.client, key]);
   const repository = useMemo(() => createPublicEntityRepository(owner.client, { publicAssetOrigin: mobileApiConfiguration.status === "configured" ? new URL(mobileApiConfiguration.baseUrl).origin : undefined }), [owner]);
   const readiness = useMemo(() => createRuntimeReadinessRepository(owner.client), [owner]);
@@ -31,13 +33,13 @@ export function usePublicEntity(type: PublicEntityType, entityId: string, tab: P
     void settlePublicRead(async () => {
       const assessment = assessRuntimeReadiness(await readiness.getSnapshots(), "public-read");
       if (assessment.status === "blocked") throw new MobileApiError({ kind: "configuration", code: "PUBLIC_READ_NOT_READY", message: "主页服务暂时无法读取。" });
-      const read = await repository.getPage(type, entityId, tab);
+      const read = await repository.getPage(type, entityId, tab, { sort, q });
       return { ...read.value, capped: false };
     }, value => value.items.length === 0).then(state => {
       if (current && owner.isActive()) setResult({ owner, state });
     });
     return () => { current = false; owner.close(); if (pending.current?.owner === owner) pending.current = null; };
-  }, [activity.active, entityId, owner, readiness, repository, tab, type]);
+  }, [activity.active, entityId, owner, q, readiness, repository, sort, tab, type]);
   const state = result.owner === owner ? result.state : publicReadLoading;
   const retry = useCallback(() => setAttempt(value => value + 1), []);
   const loadMore = useCallback(() => {
@@ -45,7 +47,7 @@ export function usePublicEntity(type: PublicEntityType, entityId: string, tab: P
     const request = { owner, cursor: state.data.nextCursor };
     pending.current = request;
     setPageActivity({ owner, loading: true, error: null });
-    void repository.getPage(type, entityId, tab, { cursor: request.cursor }).then(read => {
+    void repository.getPage(type, entityId, tab, { cursor: request.cursor, sort, q }).then(read => {
       if (!owner.isActive() || pending.current !== request) return;
       const data = mergePublicEntityPages(state.data, read.value, request.cursor);
       setResult(current => current.owner === owner && current.state.status === "content" && current.state.data.nextCursor === request.cursor ? { owner, state: { status: "content", data } } : current);
@@ -56,6 +58,14 @@ export function usePublicEntity(type: PublicEntityType, entityId: string, tab: P
       pending.current = null;
       if (owner.isActive()) setPageActivity(current => current.owner === owner ? { ...current, loading: false } : current);
     });
-  }, [entityId, owner, repository, result.owner, state, tab, type]);
-  return { state, retry, loadMore, loadingMore: pageActivity.owner === owner && pageActivity.loading, pageFailure: pageActivity.owner === owner ? pageActivity.error : null };
+  }, [entityId, owner, q, repository, result.owner, sort, state, tab, type]);
+  /** Reread the first page in place (after a follow): the visible page stays until the authoritative one arrives. */
+  const refresh = useCallback(async () => {
+    if (!owner.isActive() || result.owner !== owner) return;
+    pending.current = null;
+    // A failure rejects to the caller; the page already shown stays until the next visit or foreground reread.
+    const read = await repository.getPage(type, entityId, tab, { sort, q });
+    if (owner.isActive()) setResult(current => current.owner === owner ? { owner, state: read.value.items.length ? { status: "content", data: { ...read.value, capped: false } } : { status: "empty", data: { ...read.value, capped: false } } } : current);
+  }, [entityId, owner, q, repository, result.owner, sort, tab, type]);
+  return { state, retry, refresh, loadMore, loadingMore: pageActivity.owner === owner && pageActivity.loading, pageFailure: pageActivity.owner === owner ? pageActivity.error : null };
 }

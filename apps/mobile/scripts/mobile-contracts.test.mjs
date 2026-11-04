@@ -4208,8 +4208,8 @@ test("connects real profile and preference writes while keeping sensitive accoun
   const copy = `${account}\n${writes}\n${controller}\n${profile}`;
 
   assert.match(account, /connectionDetails \?/);
-  assert.match(account, /rightsVisible \?/);
-  assert.match(account, /<AccountRightsSection/);
+  assert.match(account, /view === "export" \? <AccountExportPanel \{\.\.\.rights\} \/> : <AccountDeletionPanel \{\.\.\.rights\} \/>/);
+  assert.match(account, /<RefreshOnOpen/);
   assert.match(account, /onRefresh=\{\(\) => void session\.verify\(\)\}/);
   assert.doesNotMatch(account, /exportState|deletePhrase|requestExport|演示状态|已接真实 Staging/);
   // Sign-out is the last action and confirms once (approved G5).
@@ -4343,7 +4343,7 @@ test("routes approved OIDC and SecureStore only through the platform adapter and
   assert.match(packageJson, /"expo-secure-store": "57\.0\.1"/);
   assert.match(packageJson, /"expo-auth-session": "57\.0\.6"/);
   assert.doesNotMatch(packageJson, /"expo-crypto"/);
-  assert.match(appConfig, /nativeCapabilitiesEnabled: \["secure-credential-storage", "short-video-feed-internal-candidate", "creation-materials-internal-candidate"\]/);
+  assert.match(appConfig, /nativeCapabilitiesEnabled: \["secure-credential-storage", "short-video-feed-internal-candidate", "creation-materials-internal-candidate", "system-speech-input-internal-candidate"\]/);
   assert.match(appConfig, /configureAndroidBackup: true/);
   assert.match(eas, /"developmentClient": true/);
   assert.ok(featureSources.every((source) => !/from ["']expo-(?:auth-session|secure-store|web-browser)["']/.test(source)));

@@ -1,16 +1,16 @@
 const manifest = require('./alipay-android-candidate.json');
 const candidate = Object.freeze({ ...manifest, alipay: Object.freeze({ ...manifest.alipay }) });
 const fail = () => { throw new Error('ALIPAY_ANDROID_CANDIDATE_DENIED'); };
-const ACCEPTED = '2026-10-26T11:00:00.000Z';
+const ACCEPTED = '2026-11-03T03:00:00.000Z';
 
 function assertAndroidCandidateManifest(value = candidate, now = Date.now()) {
-  if (value.id !== 'alipay-android-internal-20261026-v1' || value.capabilityId !== 'alipay-app-sdk'
+  if (value.id !== 'alipay-android-internal-20261103-v1' || value.capabilityId !== 'alipay-app-sdk'
     || value.status !== 'accepted-internal-candidate-only' || value.productionEligible !== false
     || value.platform !== 'android' || value.environment !== 'staging' || value.profile !== 'internal-video-android'
     || value.distribution !== 'internal' || value.applicationId !== 'com.fcztcx.mobile' || value.loginScheme !== 'fcztcx'
     || value.modulePath !== 'modules/alipay-android' || value.acceptedAt !== ACCEPTED
-    || value.adr !== 'docs/adr/ADR-0012-支付宝素材视频内部候选第三窗口续期.md'
-    || value.expiresAt !== '2026-11-02T11:00:00.000Z' || !Number.isFinite(now)
+    || value.adr !== 'docs/adr/ADR-0013-支付宝素材视频内部候选第四窗口续期.md'
+    || value.expiresAt !== '2026-11-10T03:00:00.000Z' || !Number.isFinite(now)
     || now < Date.parse(ACCEPTED) || now >= Date.parse(value.expiresAt)
     || value.sdkVersion !== '15.8.42' || value.sdkArchiveSha256 !== 'a6c301708b59a3a7cda843cf02e7b3b0b44afd96819f0a18890322e9868abf28'
     || value.apiBaseUrl !== 'https://staging.fcztcx.com/mobile-candidate/app-api'

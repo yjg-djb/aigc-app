@@ -1,5 +1,3 @@
-import type { useVoiceInput } from "../../platform/media/useVoiceInput.ts";
-import { VoiceInputBody } from "../../shared/ui/VoiceInputBody.tsx";
 import { SheetSurface } from "../../shared/ui/AppModal";
 import { useState } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View, type ImageSourcePropType } from "react-native";
@@ -104,9 +102,6 @@ export function ReferencePanel({ error, onError, onRetry, onUse }: { error: bool
   return <SheetSurface style={styles.utilityPanel}><Text style={styles.utilityTitle}>添加参考图</Text><Text style={styles.utilityBody}>参考图演示，请用文字补充想保留的颜色、材质或氛围。</Text><View style={styles.referenceActions}><Pressable accessibilityRole="button" onPress={() => onUse("雪场色彩参考.jpg")} style={styles.referenceAction}><Text style={styles.referenceIcon}>▧</Text><Text style={styles.referenceLabel}>选择审阅参考</Text></Pressable><Pressable accessibilityRole="button" onPress={onError} style={styles.referenceAction}><Text style={styles.referenceIcon}>◎</Text><Text style={styles.referenceLabel}>拍摄参考图</Text></Pressable></View><Text style={styles.permissionNote}>相册和拍照暂未开放。</Text></SheetSurface>;
 }
 
-export function VoicePanel({ controller }: { controller: ReturnType<typeof useVoiceInput> }) {
-  return <SheetSurface style={[styles.statePanel, { maxHeight: "85%" }]}><ScrollView><VoiceInputBody controller={controller} /></ScrollView></SheetSurface>;
-}
 
 export function DesignerPanel({ name, onSave, onClose }: { name: string; onSave: (value: string) => void; onClose: () => void }) {
   const [draft, setDraft] = useState(name);

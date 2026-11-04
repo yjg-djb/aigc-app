@@ -1,0 +1,157 @@
+{
+  "format": "ido-legal-erasure-validation-v1",
+  "reviewedAt": "2026-11-01",
+  "passed": 30,
+  "failed": 0,
+  "skipped": 0,
+  "strictTypecheck": "passed for all four new server modules and the two typed erasure suites",
+  "productionAccountDeletionPerformed": false,
+  "providerHTTP": "simulated only; no real Keycloak access",
+  "postgres": "isolated local PostgreSQL 16, base migrations plus candidate ledger",
+  "preview": "local-only, search/download/CSP/draft guard tested",
+  "privateDataAdapterComplete": false,
+  "productionExecutorAssembled": false,
+  "newDeletionUIOpened": false,
+  "deployed": false,
+  "binaryBuilt": false,
+  "preservedPreexistingDirtyFiles": 31,
+  "scopeLimit": "Tests establish framework and identity-adapter behavior, not a full account-erasure closure or legal compliance certification.",
+  "suites": [
+    {
+      "suite": "account-erasure-postgres.test.ts",
+      "cases": [
+        {
+          "name": "erasure PostgreSQL locks and completion ledger (isolated fixtures only) does not execute a future or cancelled request",
+          "status": "passed"
+        },
+        {
+          "name": "erasure PostgreSQL locks and completion ledger (isolated fixtures only) rolls back the freeze if data coverage rejects the account",
+          "status": "passed"
+        },
+        {
+          "name": "erasure PostgreSQL locks and completion ledger (isolated fixtures only) has one claimant, fences cancellation, resumes the next phase, and completes atomically",
+          "status": "passed"
+        },
+        {
+          "name": "erasure PostgreSQL locks and completion ledger (isolated fixtures only) never automatically reclaims a failure or a lease owned by another token",
+          "status": "passed"
+        },
+        {
+          "name": "erasure PostgreSQL locks and completion ledger (isolated fixtures only) rolls back profile scrubbing if the completion receipt cannot be committed",
+          "status": "passed"
+        },
+        {
+          "name": "erasure PostgreSQL locks and completion ledger (isolated fixtures only) reclaims an expired lease without accepting the old worker result",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "suite": "preview-check.mjs",
+      "cases": [
+        {
+          "name": "legal preview publication boundaries and retrieval retains the user's unresolved decision, no effective date, and an explicit publication block",
+          "status": "passed"
+        },
+        {
+          "name": "legal preview publication boundaries and retrieval provides searchable full text and an exact download: terms",
+          "status": "passed"
+        },
+        {
+          "name": "legal preview publication boundaries and retrieval provides searchable full text and an exact download: app-privacy",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "suite": "account-erasure.test.ts",
+      "cases": [
+        {
+          "name": "identity erasure safety disables, verifies, logs out, deletes the exact subject and observes absence",
+          "status": "passed"
+        },
+        {
+          "name": "identity erasure safety reconciles an already deleted subject without looking up its reassigned phone",
+          "status": "passed"
+        },
+        {
+          "name": "identity erasure safety rejects a foreign issuer before IO: https://identity.example.test/realms/ido-store",
+          "status": "passed"
+        },
+        {
+          "name": "identity erasure safety rejects a foreign issuer before IO: https://foreign.test/realms/ido-consumer",
+          "status": "passed"
+        },
+        {
+          "name": "identity erasure safety forbids privileged realm master",
+          "status": "passed"
+        },
+        {
+          "name": "identity erasure safety forbids privileged realm ido-store",
+          "status": "passed"
+        },
+        {
+          "name": "identity erasure safety forbids privileged realm IDO-PLATFORM",
+          "status": "passed"
+        },
+        {
+          "name": "identity erasure safety does not call a provider acknowledgement deletion success: {\"mismatch\":true}",
+          "status": "passed"
+        },
+        {
+          "name": "identity erasure safety does not call a provider acknowledgement deletion success: {\"stayEnabled\":true}",
+          "status": "passed"
+        },
+        {
+          "name": "identity erasure safety does not call a provider acknowledgement deletion success: {\"afterDelete\":\"present\"}",
+          "status": "passed"
+        },
+        {
+          "name": "identity erasure safety does not call a provider acknowledgement deletion success: {\"fail\":\"DELETE\"}",
+          "status": "passed"
+        },
+        {
+          "name": "identity erasure safety does not call a provider acknowledgement deletion success: {\"fail\":\"GET\"}",
+          "status": "passed"
+        },
+        {
+          "name": "identity erasure safety sanitizes network errors and does not replay a destructive request",
+          "status": "passed"
+        },
+        {
+          "name": "identity erasure safety accepts no success after the caller aborts",
+          "status": "passed"
+        },
+        {
+          "name": "erasure workflow failure boundaries advances only the current verified phase: private_data",
+          "status": "passed"
+        },
+        {
+          "name": "erasure workflow failure boundaries advances only the current verified phase: identity",
+          "status": "passed"
+        },
+        {
+          "name": "erasure workflow failure boundaries advances only the current verified phase: database",
+          "status": "passed"
+        },
+        {
+          "name": "erasure workflow failure boundaries unknown coverage blocks all deletion and never completes the request",
+          "status": "passed"
+        },
+        {
+          "name": "erasure workflow failure boundaries provider failure cannot complete or automatically restart the account",
+          "status": "passed"
+        },
+        {
+          "name": "erasure workflow failure boundaries a stale lease prevents all external deletion",
+          "status": "passed"
+        },
+        {
+          "name": "erasure workflow failure boundaries does not expose a database error during claim or begin deletion",
+          "status": "passed"
+        }
+      ]
+    }
+  ],
+  "erasureCandidateCommit": "e72a89efa"
+}

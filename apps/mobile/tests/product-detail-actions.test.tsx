@@ -53,11 +53,19 @@ it("keeps favorite beside sharing and the five remaining footer actions function
   fireEvent.click(view.getByRole("button",{name:"分享商品"}));expect(view.getByText("微信好友")).toBeDefined();
   fireEvent.click(view.getByRole("button",{name:"返回商品列表"}));expect(cb.onBack).toHaveBeenCalledOnce();
 });
-it("passes the exact customizable product and explains an unavailable capability",()=>{
+it("keeps the same footer while disabling customization for standard stock and re-enables it for customizable stock",()=>{
   const cb=callbacks(),view=render(<PublicProductDetailScreen productId="product-A" {...cb}/>);
   fireEvent.click(view.getByRole("button",{name:"定制同款"}));expect(cb.onCustomize).toHaveBeenCalledWith(expect.objectContaining({id:"product-A",name:"雾灰机能长裤"}));
   boundary.product={...boundary.product,customizable:false};view.rerender(<PublicProductDetailScreen productId="product-A" {...cb}/>);
-  fireEvent.click(view.getByRole("button",{name:"定制同款"}));expect(cb.onCustomize).toHaveBeenCalledTimes(1);expect(view.getByText("该商品目前未开放个性化定制。")).toBeDefined();
+  const customize = view.getByRole("button",{name:"定制同款"});
+  expect(customize.hasAttribute("disabled")).toBe(true);
+  expect(view.getByText("标准商品")).toBeDefined();
+  expect(view.getByRole("button",{name:"立即购买"}).hasAttribute("disabled")).toBe(false);
+  fireEvent.click(customize); expect(cb.onCustomize).toHaveBeenCalledTimes(1);
+  expect(view.queryByText("该商品目前未开放个性化定制。")).toBeNull();
+  boundary.product={...boundary.product,customizable:true}; view.rerender(<PublicProductDetailScreen productId="product-A" {...cb}/>);
+  expect(view.getByRole("button",{name:"定制同款"}).hasAttribute("disabled")).toBe(false);
+  fireEvent.click(view.getByRole("button",{name:"定制同款"})); expect(cb.onCustomize).toHaveBeenCalledTimes(2);
 });
 it("does not submit or navigate before explicit specification selection",()=>{
   const cb=callbacks(),view=render(<PublicProductDetailScreen productId="product-A" {...cb}/>);

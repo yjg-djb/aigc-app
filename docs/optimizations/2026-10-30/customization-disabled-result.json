@@ -1,0 +1,89 @@
+{
+  "status": "implemented-and-locally-verified",
+  "baseline": "e2c228ca48dbbe2ba0a0d935424c064342c9ac8e",
+  "checkpoint": "codex/checkpoint-customization-disabled-20261030",
+  "authorization": "用户提出保留组件和布局，不可定制商品的定制同款置灰且不可点击",
+  "behavior": {
+    "sameFooterComponentsAndOrder": true,
+    "existingLayoutStylesUnchanged": [
+      "header",
+      "headerSolid",
+      "headerButton",
+      "headerActions",
+      "favoriteIcon",
+      "footer",
+      "footerStacked",
+      "utilities",
+      "utilitiesStacked",
+      "utility",
+      "iconFrame",
+      "plusBadge",
+      "plusMark",
+      "utilityStacked",
+      "utilityIcon",
+      "utilityLabel",
+      "primaryActions",
+      "primaryActionsStacked",
+      "customize",
+      "buy",
+      "customizeText",
+      "buyText",
+      "pressed"
+    ],
+    "disabledStyleUsesSharedTokens": true,
+    "nativeDisabledAndAccessibilityState": true,
+    "unknownCapabilityDisabled": true,
+    "capabilityRestoredReenablesAction": true,
+    "standardProductsRetainOrdinaryMarketAndPurchase": true,
+    "templatesRequireCustomization": true
+  },
+  "verification": {
+    "focusedMobileTestsPassed": 62,
+    "mobileTypecheck": "passed",
+    "mobileGuardrails": "passed with existing warnings",
+    "stagingBinding": "passed",
+    "changedFiles": [
+      {
+        "path": "apps/mobile/src/features/commerce/ProductDetailActions.tsx",
+        "sha256": "cb814f28e2b5f3d3774951e6263016d3195f2e7edb7398718806607bd23c42dc"
+      },
+      {
+        "path": "apps/mobile/src/features/market/PublicProductDetailScreen.tsx",
+        "sha256": "6eef42518647a15c9cee4f2d0e38f24bec9b0002212026cf5740ae32d3e77ce0"
+      },
+      {
+        "path": "apps/mobile/src/features/commerce/DesignerPurchaseScreen.tsx",
+        "sha256": "db6b4513828a23f7c418cc49f30d5ecf2cf0e718706dbcd63f60afe0119393c8"
+      },
+      {
+        "path": "apps/mobile/src/shared/messages/productDetail.zh-CN.ts",
+        "sha256": "d6586bf531133b2afc586f7196cd77f78bdd158f3f6fe8a8e99fd6de07e188b9"
+      },
+      {
+        "path": "apps/mobile/src/features/market/marketPresentation.ts",
+        "sha256": "1274a527837f0fd8c2f4b871874c37b89d9ddbf36432601f93733e54ac6bb11a"
+      },
+      {
+        "path": "apps/mobile/tests/product-detail-actions.test.tsx",
+        "sha256": "f6b6e1566b7effefd3891bd086ade4a96b438c6f202c9e3abcd375a6dcee15f8"
+      },
+      {
+        "path": "apps/mobile/tests/designer-purchase.test.tsx",
+        "sha256": "55439d3738347e71a97d996b3341ede67e2f9e70a2115e1916a1e033f4e476fb"
+      },
+      {
+        "path": "apps/mobile/tests/discover-market-presentation.test.tsx",
+        "sha256": "6d7718055104fedc3ea61f7344f974528cd45726809793efb802fa4995301ee8"
+      }
+    ]
+  },
+  "scope": {
+    "dependenciesChanged": false,
+    "nativeConfigurationChanged": false,
+    "serverChanged": false,
+    "serviceDeployed": false,
+    "mobileBuildsCreated": 0,
+    "realDeviceVerified": false
+  },
+  "delivery": "iOS build 27 and Android versionCode 19 predate this change; a later user-authorized binary build is needed to install it."
+}

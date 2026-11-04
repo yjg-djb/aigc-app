@@ -18,6 +18,20 @@ export function viewingTimeLabel(viewedAt: string, now: number): string {
   return `${date.getMonth() + 1}月${date.getDate()}日`;
 }
 
+/** Day groups, newest first: 今天, 昨天, then one group per calendar day (11月1日; earlier years add the year). */
+export function viewingDayGroups(entries: readonly ViewingHistoryEntry[], now: number): { key: string; title: string; entries: ViewingHistoryEntry[] }[] {
+  const groups: { key: string; title: string; entries: ViewingHistoryEntry[] }[] = [];
+  for (const entry of entries) {
+    const at = Date.parse(entry.viewedAt), date = new Date(at), days = Math.round((startOfDay(now) - startOfDay(at)) / DAY);
+    const key = days <= 0 ? "today" : days === 1 ? "yesterday" : `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
+    const title = days <= 0 ? "今天" : days === 1 ? "昨天"
+      : date.getFullYear() === new Date(now).getFullYear() ? `${date.getMonth() + 1}月${date.getDate()}日` : `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`;
+    const group = groups.find(item => item.key === key);
+    if (group) group.entries.push(entry); else groups.push({ key, title, entries: [entry] });
+  }
+  return groups;
+}
+
 export function matchesViewingQuery(entry: ViewingHistoryEntry, query: string): boolean {
   const normalized = query.trim().toLocaleLowerCase("zh-CN");
   return !normalized || entry.title.toLocaleLowerCase("zh-CN").includes(normalized);

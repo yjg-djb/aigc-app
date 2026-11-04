@@ -1,0 +1,100 @@
+{
+  "evidence": {
+    "preflightScreenshot": "codex-clipboard-940fd144-9685-4482-9e7c-4fbd71da84a5.png",
+    "publishAndStatusScreenshot": "codex-clipboard-2a74212d-b258-4dd7-b171-c26a0733c68f.png",
+    "kind": "User supplied publish + status receipts and independent public HTTP acceptance"
+  },
+  "receipt": {
+    "status": "deployed",
+    "archiveSha256": "cc52bc319f2d819a5f1572197d2053e59fecbcff03d1411f8b18aad5ffa88e7a",
+    "version": "product-videos-20261030-v1",
+    "newPosts": 5,
+    "automaticRetry": false,
+    "mobileBuilds": 0,
+    "newAssets": 10,
+    "linkedProducts": 0,
+    "oldVideoWithdrawn": true,
+    "publicFeedVerified": true,
+    "rangeVerified": true
+  },
+  "publicAcceptance": {
+    "status": "passed",
+    "observedAtUtc": "2026-10-30T12:41:01.795676+00:00",
+    "readOnly": true,
+    "origin": "https://staging.fcztcx.com",
+    "items": [
+      {
+        "creationId": "9d5208c6-272d-565a-ad4f-2a98a0064dca",
+        "sku": "ZDY-JWL-001",
+        "title": "星轨回环戒指",
+        "detailStatus": 200,
+        "storeId": "2ac59846-e789-51cd-bbae-6a472829aacf",
+        "linkedProducts": 0,
+        "videoRangeStatus": 206,
+        "videoPrefixMatched": true,
+        "coverHashMatched": true
+      },
+      {
+        "creationId": "978a03df-31f6-517e-92da-4adc4fb02d7a",
+        "sku": "ZDY-NECK-001",
+        "title": "潮汐细线项链",
+        "detailStatus": 200,
+        "storeId": "2ac59846-e789-51cd-bbae-6a472829aacf",
+        "linkedProducts": 0,
+        "videoRangeStatus": 206,
+        "videoPrefixMatched": true,
+        "coverHashMatched": true
+      },
+      {
+        "creationId": "5d1210e6-18f1-5bd6-86f7-4e6197402710",
+        "sku": "ZDY-BRACE-002",
+        "title": "月相银珠手链",
+        "detailStatus": 200,
+        "storeId": "2ac59846-e789-51cd-bbae-6a472829aacf",
+        "linkedProducts": 0,
+        "videoRangeStatus": 206,
+        "videoPrefixMatched": true,
+        "coverHashMatched": true
+      },
+      {
+        "creationId": "34b3c924-6ed5-577c-b7bf-363bf059c5a7",
+        "sku": "ZDY-HOME-001",
+        "title": "暮蓝云边家居睡衣",
+        "detailStatus": 200,
+        "storeId": "2ac59846-e789-51cd-bbae-6a472829aacf",
+        "linkedProducts": 0,
+        "videoRangeStatus": 206,
+        "videoPrefixMatched": true,
+        "coverHashMatched": true
+      },
+      {
+        "creationId": "68855473-91fa-509f-bc2b-73f47e962d7c",
+        "sku": "ZDY-ELEC-001",
+        "title": "星屿磁吸手机壳",
+        "detailStatus": 200,
+        "storeId": "2ac59846-e789-51cd-bbae-6a472829aacf",
+        "linkedProducts": 0,
+        "videoRangeStatus": 206,
+        "videoPrefixMatched": true,
+        "coverHashMatched": true
+      }
+    ],
+    "feedContainsAllFive": true,
+    "storeContainsAllFive": true,
+    "oldVideoStatus": 404,
+    "oldVideoAbsentFromFeedAndStore": true,
+    "originalProductDetailStatus": 200,
+    "fullVideoBytesAlreadyVerifiedByServerReceipt": true,
+    "externalCheckScope": "Public JSON, all five 206 range prefixes and five cover hashes; no full remote-video download or device-playback claim",
+    "mobileBuilds": 0,
+    "paidCalls": 0
+  },
+  "storeId": "2ac59846-e789-51cd-bbae-6a472829aacf",
+  "publisherId": "7c7490bc-9900-5516-84f1-2d7357fb7e87",
+  "preservedPreexistingFiles": 30,
+  "remaining": {
+    "newMobileBinaryForStudioAndBadge": true,
+    "realDevicePlaybackAcceptance": true,
+    "personalAccountUploadsByUser": true
+  }
+}

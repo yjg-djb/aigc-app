@@ -1,0 +1,37 @@
+{
+  "format": "ido-review20-switch-validation-v1",
+  "date": "2026-10-30",
+  "linuxTests": 43,
+  "failures": 0,
+  "skipped": 0,
+  "linux": {
+    "tests": 43,
+    "failed": 0,
+    "skipped": 0,
+    "image": "sha256:782412e85d0f0984994c290652577d4018aff08145c85b262bb63dc0c7522254",
+    "network": false,
+    "hostDockerSocketMounted": false,
+    "fixtureOnlyPythonPathSymlink": true,
+    "serverExecuted": false
+  },
+  "derivation": {
+    "reconstructedParentFiles": 105,
+    "newPublicFiles": 105,
+    "runtimeManifestSha256": "1f4234cd7dfbed0987f946dcc45891077c5e228799d946dc1d7cc0d9c5baee69",
+    "runtimeTemplateSha256": "9c8ed6874118a83712286bc6e8128f7c697e72d0f4608f2b650f10b80f4b8c8c",
+    "image": "sha256:4cc7ca22631edc7346cebe6213fcaeaa435e5e14bb421f1606b2fe2a803942fe",
+    "sourceCommit": "bbab3e4ee295290f2bc84965ce304dd3ecf48ac9",
+    "remoteSwitchExecuted": false
+  },
+  "sealedExport": {
+    "decoded": true,
+    "receiptExact": true,
+    "sourcePinsVerified": true,
+    "launchersCompiled": true,
+    "reproducible": true
+  },
+  "serverSwitchExecuted": false,
+  "preservedPreexistingFiles": 30,
+  "mobileBuilds": 0,
+  "realSmsSent": false
+}

@@ -1,0 +1,567 @@
+{
+  "format": "ido-account-photo-erasure-validation-v1",
+  "reviewedAt": "2026-11-01",
+  "baseCommit": "27e481598",
+  "checkpoint": "codex/checkpoint-erasure-data-20261101",
+  "passed": 95,
+  "failed": 0,
+  "skipped": 0,
+  "strictTypecheck": "passed",
+  "preservedPreexistingDirtyFiles": 31,
+  "localPostgresMajor": 16,
+  "objectStorage": "synthetic local S3 HTTP fixture",
+  "identityProvider": "simulated Keycloak HTTP only",
+  "newDeletionUIOpened": false,
+  "productionExecutorAssembled": false,
+  "fullAccountDataCoverageVerified": false,
+  "productionAccountDeletionPerformed": false,
+  "deployed": false,
+  "binaryBuilt": false,
+  "reports": [
+    {
+      "name": "data-tests-final.json",
+      "sha256": "1d8c983056e9489284234ba261f8a01e251a99a55ecd7508f963e4bd3b3e4551",
+      "passed": 62,
+      "suites": [
+        {
+          "name": "account-erasure-visibility-postgres.test.ts",
+          "passed": 28,
+          "cases": [
+            {
+              "name": "erasure public visibility and stale history writers hides the owner consistently in state deletion_scheduled, including old recommendation cursors",
+              "status": "passed"
+            },
+            {
+              "name": "erasure public visibility and stale history writers hides the owner consistently in state deletion_executing, including old recommendation cursors",
+              "status": "passed"
+            },
+            {
+              "name": "erasure public visibility and stale history writers hides the owner consistently in state deleted, including old recommendation cursors",
+              "status": "passed"
+            },
+            {
+              "name": "erasure public visibility and stale history writers restores public visibility only after an explicit cancellation of the scheduled request",
+              "status": "passed"
+            },
+            {
+              "name": "erasure public visibility and stale history writers 'account' does not rehydrate identity or roles from an old token in state 'deletion_executing'",
+              "status": "passed"
+            },
+            {
+              "name": "erasure public visibility and stale history writers 'account' does not rehydrate identity or roles from an old token in state 'deleted'",
+              "status": "passed"
+            },
+            {
+              "name": "erasure public visibility and stale history writers 'commerce' does not rehydrate identity or roles from an old token in state 'deletion_executing'",
+              "status": "passed"
+            },
+            {
+              "name": "erasure public visibility and stale history writers 'commerce' does not rehydrate identity or roles from an old token in state 'deleted'",
+              "status": "passed"
+            },
+            {
+              "name": "erasure public visibility and stale history writers 'generation' does not rehydrate identity or roles from an old token in state 'deletion_executing'",
+              "status": "passed"
+            },
+            {
+              "name": "erasure public visibility and stale history writers 'generation' does not rehydrate identity or roles from an old token in state 'deleted'",
+              "status": "passed"
+            },
+            {
+              "name": "erasure public visibility and stale history writers 'after-sales' does not rehydrate identity or roles from an old token in state 'deletion_executing'",
+              "status": "passed"
+            },
+            {
+              "name": "erasure public visibility and stale history writers 'after-sales' does not rehydrate identity or roles from an old token in state 'deleted'",
+              "status": "passed"
+            },
+            {
+              "name": "erasure public visibility and stale history writers 'content' does not rehydrate identity or roles from an old token in state 'deletion_executing'",
+              "status": "passed"
+            },
+            {
+              "name": "erasure public visibility and stale history writers 'content' does not rehydrate identity or roles from an old token in state 'deleted'",
+              "status": "passed"
+            },
+            {
+              "name": "erasure public visibility and stale history writers 'merchant' does not rehydrate identity or roles from an old token in state 'deletion_executing'",
+              "status": "passed"
+            },
+            {
+              "name": "erasure public visibility and stale history writers 'merchant' does not rehydrate identity or roles from an old token in state 'deleted'",
+              "status": "passed"
+            },
+            {
+              "name": "erasure public visibility and stale history writers 'product' does not rehydrate identity or roles from an old token in state 'deletion_executing'",
+              "status": "passed"
+            },
+            {
+              "name": "erasure public visibility and stale history writers 'product' does not rehydrate identity or roles from an old token in state 'deleted'",
+              "status": "passed"
+            },
+            {
+              "name": "erasure public visibility and stale history writers 'payment' does not rehydrate identity or roles from an old token in state 'deletion_executing'",
+              "status": "passed"
+            },
+            {
+              "name": "erasure public visibility and stale history writers 'payment' does not rehydrate identity or roles from an old token in state 'deleted'",
+              "status": "passed"
+            },
+            {
+              "name": "erasure public visibility and stale history writers 'settlement' does not rehydrate identity or roles from an old token in state 'deletion_executing'",
+              "status": "passed"
+            },
+            {
+              "name": "erasure public visibility and stale history writers 'settlement' does not rehydrate identity or roles from an old token in state 'deleted'",
+              "status": "passed"
+            },
+            {
+              "name": "erasure public visibility and stale history writers 'platform' does not rehydrate identity or roles from an old token in state 'deletion_executing'",
+              "status": "passed"
+            },
+            {
+              "name": "erasure public visibility and stale history writers 'platform' does not rehydrate identity or roles from an old token in state 'deleted'",
+              "status": "passed"
+            },
+            {
+              "name": "erasure public visibility and stale history writers 'history' does not rehydrate identity or roles from an old token in state 'deletion_executing'",
+              "status": "passed"
+            },
+            {
+              "name": "erasure public visibility and stale history writers 'history' does not rehydrate identity or roles from an old token in state 'deleted'",
+              "status": "passed"
+            },
+            {
+              "name": "erasure public visibility and stale history writers keeps the tombstone distinct from a newly registered identity with the same synthetic email",
+              "status": "passed"
+            },
+            {
+              "name": "erasure public visibility and stale history writers blocks an already authenticated history write that reaches the database after account freezing",
+              "status": "passed"
+            }
+          ]
+        },
+        {
+          "name": "account-photo-erasure-postgres.test.ts",
+          "passed": 9,
+          "cases": [
+            {
+              "name": "actual personal-photo erasure, with real PostgreSQL guards and synthetic S3 clears both real source rows and read grants only after two spaced absence observations",
+              "status": "passed"
+            },
+            {
+              "name": "actual personal-photo erasure, with real PostgreSQL guards and synthetic S3 does not accept a successful DELETE response while the object still exists",
+              "status": "passed"
+            },
+            {
+              "name": "actual personal-photo erasure, with real PostgreSQL guards and synthetic S3 does not guess the original bucket from today's configuration",
+              "status": "passed"
+            },
+            {
+              "name": "actual personal-photo erasure, with real PostgreSQL guards and synthetic S3 fences stale tokens and rejects a premature second proof",
+              "status": "passed"
+            },
+            {
+              "name": "actual personal-photo erasure, with real PostgreSQL guards and synthetic S3 keeps ordinary guards active even when an API connection spoofs erasure settings",
+              "status": "passed"
+            },
+            {
+              "name": "actual personal-photo erasure, with real PostgreSQL guards and synthetic S3 preserves normal photo revocation outside erasure",
+              "status": "passed"
+            },
+            {
+              "name": "actual personal-photo erasure, with real PostgreSQL guards and synthetic S3 prepares large photo collections in bounded pages without rejecting the account",
+              "status": "passed"
+            },
+            {
+              "name": "actual personal-photo erasure, with real PostgreSQL guards and synthetic S3 rolls back grant and photo record purging if an unreviewed reference still holds the photo",
+              "status": "passed"
+            },
+            {
+              "name": "actual personal-photo erasure, with real PostgreSQL guards and synthetic S3 rechecks an installed schema and refuses a modified guard instead of silently replacing it",
+              "status": "passed"
+            }
+          ]
+        },
+        {
+          "name": "content-recommendation-postgres.test.ts",
+          "passed": 7,
+          "cases": [
+            {
+              "name": "recommendations PostgreSQL paginates one frozen ranking without duplicates while live eligibility is rechecked",
+              "status": "passed"
+            },
+            {
+              "name": "recommendations PostgreSQL deduplicates cumulative events, clamps future time and refuses unsent/foreign content",
+              "status": "passed"
+            },
+            {
+              "name": "recommendations PostgreSQL applies not-interested immediately and idempotently without touching publication",
+              "status": "passed"
+            },
+            {
+              "name": "recommendations PostgreSQL uses saved-product and creation categories only for personalized recommendations",
+              "status": "passed"
+            },
+            {
+              "name": "recommendations PostgreSQL honors preference changes on the next page and write, and supports shared anonymous cold start",
+              "status": "passed"
+            },
+            {
+              "name": "recommendations PostgreSQL keeps following chronological and authenticated; old service remains explicit chronological",
+              "status": "passed"
+            },
+            {
+              "name": "recommendations PostgreSQL expires snapshots explicitly and prunes retained event data by cascade",
+              "status": "passed"
+            }
+          ]
+        },
+        {
+          "name": "management-account-domains-postgres.test.ts",
+          "passed": 7,
+          "cases": [
+            {
+              "name": "independent accounts with real PostgreSQL registers separate store/platform identities and preserves idempotency",
+              "status": "passed"
+            },
+            {
+              "name": "independent accounts with real PostgreSQL never upgrades a legacy identity-provider admin during request-time profile sync",
+              "status": "passed"
+            },
+            {
+              "name": "independent accounts with real PostgreSQL requires an explicitly registered identity and rejects user impersonation",
+              "status": "passed"
+            },
+            {
+              "name": "independent accounts with real PostgreSQL keeps management identities out of APP users and refuses domain conversion",
+              "status": "passed"
+            },
+            {
+              "name": "independent accounts with real PostgreSQL uses explicit store binding across catalog, dashboard, governance and finance",
+              "status": "passed"
+            },
+            {
+              "name": "independent accounts with real PostgreSQL cannot promote an APP or store account into a platform role",
+              "status": "passed"
+            },
+            {
+              "name": "independent accounts with real PostgreSQL revokes management access and store permissions immediately on suspension",
+              "status": "passed"
+            }
+          ]
+        },
+        {
+          "name": "public-content-entity-postgres.test.ts",
+          "passed": 8,
+          "cases": [
+            {
+              "name": "public creator/store PostgreSQL authority counts content saves from reactions, independently of product favorites, replay and viewer state",
+              "status": "passed"
+            },
+            {
+              "name": "public creator/store PostgreSQL authority returns counts and items for exact ownership, excluding hidden/private/withdrawn content and unrelated same-name stores",
+              "status": "passed"
+            },
+            {
+              "name": "public creator/store PostgreSQL authority uses trusted historical system bindings for ownerless experience stores and rejects user payload or malformed event claims",
+              "status": "passed"
+            },
+            {
+              "name": "public creator/store PostgreSQL authority re-reads actual follower state and distinguishes an absent publisher from zero followers",
+              "status": "passed"
+            },
+            {
+              "name": "public creator/store PostgreSQL authority keeps products aligned with live catalog rights, category and store qualifications",
+              "status": "passed"
+            },
+            {
+              "name": "public creator/store PostgreSQL authority paginates exact owned items with full counts and microsecond cursors and rejects cross-entity/tab/viewer reuse",
+              "status": "passed"
+            },
+            {
+              "name": "public creator/store PostgreSQL authority makes current store ownership authoritative over historical publishers and excludes unrelated personal works",
+              "status": "passed"
+            },
+            {
+              "name": "public creator/store PostgreSQL authority serves the real anonymous HTTP profile and returns 404 instead of fabricated zero totals",
+              "status": "passed"
+            }
+          ]
+        },
+        {
+          "name": "viewing-history-postgres.test.ts",
+          "passed": 3,
+          "cases": [
+            {
+              "name": "viewing history PostgreSQL contract records only publicly visible resources, newest first, one row per resource",
+              "status": "passed"
+            },
+            {
+              "name": "viewing history PostgreSQL contract pages with account-bound cursors and hides an item once it stops being public",
+              "status": "passed"
+            },
+            {
+              "name": "viewing history PostgreSQL contract keeps 90 days and at most 200 rows per account, and clears only the caller's rows",
+              "status": "passed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ledger-tests-final.json",
+      "sha256": "0eef6e0d2437dcd80ea7c6f3f3aa59180b209ed64c47440a95d8354cede995af",
+      "passed": 33,
+      "suites": [
+        {
+          "name": "account-erasure-postgres.test.ts",
+          "passed": 7,
+          "cases": [
+            {
+              "name": "erasure PostgreSQL locks and completion ledger (isolated fixtures only) does not execute a future or cancelled request",
+              "status": "passed"
+            },
+            {
+              "name": "erasure PostgreSQL locks and completion ledger (isolated fixtures only) rolls back the freeze if data coverage rejects the account",
+              "status": "passed"
+            },
+            {
+              "name": "erasure PostgreSQL locks and completion ledger (isolated fixtures only) has one claimant, fences cancellation, resumes the next phase, and completes atomically",
+              "status": "passed"
+            },
+            {
+              "name": "erasure PostgreSQL locks and completion ledger (isolated fixtures only) never automatically reclaims a failure or a lease owned by another token",
+              "status": "passed"
+            },
+            {
+              "name": "erasure PostgreSQL locks and completion ledger (isolated fixtures only) rolls back profile scrubbing if the completion receipt cannot be committed",
+              "status": "passed"
+            },
+            {
+              "name": "erasure PostgreSQL locks and completion ledger (isolated fixtures only) reclaims an expired lease without accepting the old worker result",
+              "status": "passed"
+            },
+            {
+              "name": "erasure PostgreSQL locks and completion ledger (isolated fixtures only) defers an unfinished phase without advancing or immediately claiming it again",
+              "status": "passed"
+            }
+          ]
+        },
+        {
+          "name": "preview-check.mjs",
+          "passed": 3,
+          "cases": [
+            {
+              "name": "legal preview publication boundaries and retrieval retains the user's unresolved decision, no effective date, and an explicit publication block",
+              "status": "passed"
+            },
+            {
+              "name": "legal preview publication boundaries and retrieval provides searchable full text and an exact download: terms",
+              "status": "passed"
+            },
+            {
+              "name": "legal preview publication boundaries and retrieval provides searchable full text and an exact download: app-privacy",
+              "status": "passed"
+            }
+          ]
+        },
+        {
+          "name": "account-erasure.test.ts",
+          "passed": 23,
+          "cases": [
+            {
+              "name": "identity erasure safety disables, verifies, logs out, deletes the exact subject and observes absence",
+              "status": "passed"
+            },
+            {
+              "name": "identity erasure safety reconciles an already deleted subject without looking up its reassigned phone",
+              "status": "passed"
+            },
+            {
+              "name": "identity erasure safety rejects a foreign issuer before IO: https://identity.example.test/realms/ido-store",
+              "status": "passed"
+            },
+            {
+              "name": "identity erasure safety rejects a foreign issuer before IO: https://foreign.test/realms/ido-consumer",
+              "status": "passed"
+            },
+            {
+              "name": "identity erasure safety forbids privileged realm master",
+              "status": "passed"
+            },
+            {
+              "name": "identity erasure safety forbids privileged realm ido-store",
+              "status": "passed"
+            },
+            {
+              "name": "identity erasure safety forbids privileged realm IDO-PLATFORM",
+              "status": "passed"
+            },
+            {
+              "name": "identity erasure safety does not call a provider acknowledgement deletion success: {\"mismatch\":true}",
+              "status": "passed"
+            },
+            {
+              "name": "identity erasure safety does not call a provider acknowledgement deletion success: {\"stayEnabled\":true}",
+              "status": "passed"
+            },
+            {
+              "name": "identity erasure safety does not call a provider acknowledgement deletion success: {\"afterDelete\":\"present\"}",
+              "status": "passed"
+            },
+            {
+              "name": "identity erasure safety does not call a provider acknowledgement deletion success: {\"fail\":\"DELETE\"}",
+              "status": "passed"
+            },
+            {
+              "name": "identity erasure safety does not call a provider acknowledgement deletion success: {\"fail\":\"GET\"}",
+              "status": "passed"
+            },
+            {
+              "name": "identity erasure safety sanitizes network errors and does not replay a destructive request",
+              "status": "passed"
+            },
+            {
+              "name": "identity erasure safety accepts no success after the caller aborts",
+              "status": "passed"
+            },
+            {
+              "name": "erasure workflow failure boundaries advances only the current verified phase: private_data",
+              "status": "passed"
+            },
+            {
+              "name": "erasure workflow failure boundaries advances only the current verified phase: identity",
+              "status": "passed"
+            },
+            {
+              "name": "erasure workflow failure boundaries advances only the current verified phase: database",
+              "status": "passed"
+            },
+            {
+              "name": "erasure workflow failure boundaries unknown coverage blocks all deletion and never completes the request",
+              "status": "passed"
+            },
+            {
+              "name": "erasure workflow failure boundaries provider failure cannot complete or automatically restart the account",
+              "status": "passed"
+            },
+            {
+              "name": "erasure workflow failure boundaries a stale lease prevents all external deletion",
+              "status": "passed"
+            },
+            {
+              "name": "erasure workflow failure boundaries does not expose a database error during claim or begin deletion",
+              "status": "passed"
+            },
+            {
+              "name": "erasure workflow failure boundaries keeps an unfinished deletion in its current phase until the next check",
+              "status": "passed"
+            },
+            {
+              "name": "erasure workflow failure boundaries does not treat an adapter's missing result as completed erasure",
+              "status": "passed"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "path": "server/context/account-erasure.ts",
+      "bytes": 2303,
+      "sha256": "c38c17c3146a7a983b41f93a79834ce0718fa2da84bd77a39329527d21653be9"
+    },
+    {
+      "path": "server/context/account-photo-erasure.ts",
+      "bytes": 1026,
+      "sha256": "82356fb02fe06ea6aac17dd9db14d1a5d6f5b1ae3a077c4be38a15947bde7cae"
+    },
+    {
+      "path": "server/orchestration/account-erasure-worker.ts",
+      "bytes": 2925,
+      "sha256": "ab9c62872ad27fe24860f59fe2eb62d7eb302a0efdfc51538628f4fa3d8749e9"
+    },
+    {
+      "path": "server/orchestration/account-photo-erasure-service.ts",
+      "bytes": 2681,
+      "sha256": "4a658b8a6a72f346d0129d32c232833401489f40f97e2ed55fcf072d439736ca"
+    },
+    {
+      "path": "server/storage/postgres/account-erasure-repository.ts",
+      "bytes": 9202,
+      "sha256": "adea9f585c611a9df8bd4bc9ecc8cbff489699333d11df900d5236db7a8985c7"
+    },
+    {
+      "path": "server/storage/postgres/account-photo-erasure-repository.ts",
+      "bytes": 9419,
+      "sha256": "3bea9e37008575765edbbafb79b043fa91bbd5276cf5685a83ef043de4988eb5"
+    },
+    {
+      "path": "server/storage/postgres/account-photo-erasure-schema.ts",
+      "bytes": 12913,
+      "sha256": "7e5aeb76956df5db37624f0f291fb793c99f48d4f4f25aac5d6fcada576e8646"
+    },
+    {
+      "path": "server/storage/postgres/catalog-read-repository.ts",
+      "bytes": 28694,
+      "sha256": "f7ae8e34d691850f3334a157a4c225ea162fe710b8d89a7436715123c6386d5a"
+    },
+    {
+      "path": "server/storage/postgres/content-community-repository.ts",
+      "bytes": 66063,
+      "sha256": "9cc0a3cba9155b5cbed3739add9bc9e7a675c19c1c05ce107c73665389804751"
+    },
+    {
+      "path": "server/storage/postgres/content-recommendation-repository.ts",
+      "bytes": 13002,
+      "sha256": "745d88291736a4d75040e2d1bca7c61c78fdf5309436caee0ffeddb5a3087979"
+    },
+    {
+      "path": "server/storage/postgres/identity-profile-sync.ts",
+      "bytes": 2863,
+      "sha256": "b86a0b8744eff9e455b9d06287e2655938ad652f37698a534f5cc34d7ec317a9"
+    },
+    {
+      "path": "server/storage/postgres/public-content-entity-repository.ts",
+      "bytes": 7913,
+      "sha256": "090f05ff627fe8e87514c77a4ae9f2304e3507d29df6e4370575d5ccb893d01d"
+    },
+    {
+      "path": "server/storage/postgres/public-content-owner-sql.ts",
+      "bytes": 695,
+      "sha256": "b34a426ecc1d014e1208751655bcf9662705ad37c2e6e9a58ba08f6ef3b168ce"
+    },
+    {
+      "path": "server/storage/postgres/viewing-history-repository.ts",
+      "bytes": 6292,
+      "sha256": "596903bd47d9a144c7985c2399151e38bbde58714986b62664d3e1b512bd9a19"
+    },
+    {
+      "path": "tests/fixtures/account-erasure-data.config.ts",
+      "bytes": 580,
+      "sha256": "e9fe473d4fdc39f1d4716b251d59cfc745cf7a1ec0580ef0725da98caaa6476d"
+    },
+    {
+      "path": "tests/integration/account-erasure-postgres.test.ts",
+      "bytes": 9322,
+      "sha256": "d5e7233dffcd199607e72423c3bb1503678ae5b83bc688046db0c04a4ff1d419"
+    },
+    {
+      "path": "tests/integration/account-erasure-visibility-postgres.test.ts",
+      "bytes": 11725,
+      "sha256": "52e9a02b02056b255f434062d2dad76fde025853c72216abb479aa5c964b185f"
+    },
+    {
+      "path": "tests/integration/account-photo-erasure-postgres.test.ts",
+      "bytes": 15251,
+      "sha256": "344c4416ec8a9731df5559048a1480df784ea14326bc3cd3125a4dd17e38571e"
+    },
+    {
+      "path": "tests/unit/account-erasure.test.ts",
+      "bytes": 9277,
+      "sha256": "fa8a198e7ca530329fe2c28485649494b9888b5d9c088424375bf132133497de"
+    }
+  ]
+}

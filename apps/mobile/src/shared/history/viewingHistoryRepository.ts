@@ -6,6 +6,8 @@ import { normalizePublicAssetUrl } from "../api/publicAssetUrl.ts";
 export type ViewingHistoryType = "product" | "content";
 export type ViewingHistoryEntry = {
   readonly type: ViewingHistoryType; readonly id: string; readonly title: string; readonly imageUrl: string | null; readonly viewedAt: string;
+  /** Products: current public price; works: author name. Older servers omit them (null). */
+  readonly price: number | null; readonly currency: string | null; readonly authorName: string | null;
 };
 export type ViewingHistoryPage = { readonly items: readonly ViewingHistoryEntry[]; readonly nextCursor: string | null };
 
@@ -22,7 +24,12 @@ function decodeEntry(value: unknown, origin: string | null): ViewingHistoryEntry
   const raw = value as Record<string, unknown>;
   if (typeof raw.title !== "string" || !raw.title.trim() || !(raw.image_url === null || typeof raw.image_url === "string")
     || typeof raw.viewed_at !== "string" || !Number.isFinite(Date.parse(raw.viewed_at))) return invalid();
-  return { type: requireType(raw.type), id: requireId(raw.id), title: raw.title, imageUrl: normalizePublicAssetUrl(raw.image_url as string | null, origin), viewedAt: raw.viewed_at };
+  const optional = <T,>(value: unknown, valid: (item: unknown) => item is T): T | null => value === undefined || value === null ? null : valid(value) ? value : invalid();
+  const price = optional(raw.price, (item): item is number => typeof item === "number" && Number.isFinite(item) && item >= 0);
+  const currency = optional(raw.currency, (item): item is string => typeof item === "string" && /^[A-Z]{3}$/u.test(item));
+  const authorName = optional(raw.author_name, (item): item is string => typeof item === "string" && item.trim().length > 0);
+  return { type: requireType(raw.type), id: requireId(raw.id), title: raw.title, imageUrl: normalizePublicAssetUrl(raw.image_url as string | null, origin), viewedAt: raw.viewed_at,
+    price: raw.type === "product" ? price : null, currency: raw.type === "product" ? currency : null, authorName: raw.type === "content" ? authorName : null };
 }
 
 export function createViewingHistoryClient(client: Pick<MobileApiClient, "requestWithMetadata">, binding: string, fence: () => void, origin: string | null = null) {
@@ -51,6 +58,16 @@ export function createViewingHistoryClient(client: Pick<MobileApiClient, "reques
       if (type && items.some(item => item.type !== type)) return invalid();
       if (new Set(items.map(item => `${item.type}:${item.id}`)).size !== items.length) return invalid();
       return { items, nextCursor: raw.next_cursor as string | null };
+    },
+    /** Removes one entry; true when the server deleted it, false when it was already gone. */
+    async remove(type: ViewingHistoryType, id: string): Promise<boolean> {
+      fence();
+      const response = await client.requestWithMetadata<unknown>(`/api/me/viewing-history/${requireType(type)}/${requireId(id)}`,
+        { ...options(), method: "DELETE", replayPolicy: "never" });
+      fence();
+      const raw = response.data as Record<string, unknown> | null;
+      if (response.status !== 200 || !raw || raw.type !== type || raw.id !== id || typeof raw.removed !== "boolean") return invalid();
+      return raw.removed;
     },
     async clear(): Promise<number> {
       fence();

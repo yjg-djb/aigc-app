@@ -14,8 +14,9 @@ export function formatMarketPrice(amount: number, currency: string): string {
 
 /** The market's product card, shared with the store page so both grids look the same. */
 /** showStore=false on a store's own page, where every card would repeat the same store name. */
-export function MarketProductCard({ name, imageUrl, storeName, price, customizable, width, onOpen, showStore = true }: {
-  readonly name: string; readonly imageUrl: string | null; readonly storeName: string | null; readonly price: string; readonly showStore?: boolean;
+/** badge (e.g. "新" for a followed store's new product) sits after the store name; absent by default. */
+export function MarketProductCard({ name, imageUrl, storeName, price, customizable, width, onOpen, showStore = true, badge }: {
+  readonly name: string; readonly imageUrl: string | null; readonly storeName: string | null; readonly price: string; readonly showStore?: boolean; readonly badge?: string;
   readonly customizable: boolean; readonly width: number; readonly onOpen: () => void;
 }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={`查看${name}商品详情`} onPress={onOpen} style={({ pressed }) => [styles.productCard,{ width },pressed && styles.pressed]}>
@@ -24,7 +25,7 @@ export function MarketProductCard({ name, imageUrl, storeName, price, customizab
     </View>
     <View style={styles.productFooter}>
       <Text numberOfLines={2} style={styles.productName}>{name}</Text>
-      {showStore ? <View style={styles.productStore}><FigmaIcon name="store-glyph" size={16} color={colors.muted} /><Text numberOfLines={1} style={styles.productStoreName}>{storeName || messages.storeUnavailable}</Text></View> : null}
+      {showStore ? <View style={styles.productStore}><FigmaIcon name="store-glyph" size={16} color={colors.muted} /><Text numberOfLines={1} style={styles.productStoreName}>{storeName || messages.storeUnavailable}</Text>{badge ? <Text style={styles.badge}>{badge}</Text> : null}</View> : null}
       <View style={styles.productTitleRow}><Text style={styles.productPrice}>{price}</Text>
         {customizable ? <View style={styles.customTag}><Text style={styles.customTagText}>{messages.customizable}</Text></View> : null}
       </View>
@@ -37,6 +38,7 @@ export function MarketProductRow({ single, children }: { readonly single: boolea
 }
 
 const styles = StyleSheet.create({
+  badge: { ...typography.caption, color: colors.inverse, backgroundColor: colors.rose, borderRadius: radii.pill, overflow: "hidden", paddingHorizontal: spacing.xs, marginLeft: spacing.xxs },
   productRow: { flexDirection:"row",gap:productCards.gap,marginBottom:productCards.gap },
   productRowSingle: { flexDirection:"column" },
   productCard: { borderRadius:productCards.radius,overflow:"hidden",backgroundColor:colors.surface },

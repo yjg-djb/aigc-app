@@ -16,14 +16,14 @@ export async function admittedVideoInternalSource(root, mobileRoot, entry, now =
   const isCapability = entry.id === "short-video-feed" && entry.ownedModulePath === "src/platform/media/video";
   const e = entry.internalCandidateException;
   if ((!isPackage && !isCapability) || entry.status !== "spike-required"
-    || e?.id !== "feed-video-internal-20261026-v1" || e.productionEligible !== false
+    || e?.id !== "feed-video-internal-20261103-v1" || e.productionEligible !== false
     || e.manifest !== "config/video-main-candidate.json" || e.sourceAudit !== "config/video-main-source-audit.json"
-    || e.acceptedAt !== "2026-10-26T11:00:00.000Z" || e.expiresAt !== "2026-11-02T11:00:00.000Z"
-    || e.adr !== "docs/adr/ADR-0012-支付宝素材视频内部候选第三窗口续期.md") return false;
+    || e.acceptedAt !== "2026-11-03T03:00:00.000Z" || e.expiresAt !== "2026-11-10T03:00:00.000Z"
+    || e.adr !== "docs/adr/ADR-0013-支付宝素材视频内部候选第四窗口续期.md") return false;
   try {
     const adr = await readFile(path.join(root, e.adr), "utf8");
-    if (!adr.includes("状态：Accepted，第三个内部窗口：iOS 与安卓支付宝、素材、视频内部候选续期（测试环境）")
-      || !adr.includes("就按照你的建议继续")) return false;
+    if (!adr.includes("状态：Accepted，第四个内部窗口：iOS 与安卓支付宝、素材、视频内部候选续期（测试环境）")
+      || !adr.includes("同意续期")) return false;
     const manifest = JSON.parse(await readFile(path.join(mobileRoot, e.manifest), "utf8"));
     const { assertVideoCandidate } = createRequire(import.meta.url)(path.join(mobileRoot, "config/video-main-candidate.cjs"));
     assertVideoCandidate(manifest, now);

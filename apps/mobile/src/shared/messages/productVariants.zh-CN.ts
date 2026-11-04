@@ -7,4 +7,5 @@ export const productVariantCopy = {
   amount: (value: number, currency: string) => formatMoney(value, currency),
   count: (count: number) => `共 ${count} 款`, selectedValue: (value: string) => `已选：${value}`,
   chooseRemaining: (value: string) => `请选择${value}`, standard: "标准规格",
+  partial: (chosen: string, remaining: string) => `已选：${chosen} · 请选择${remaining}`, lowStock: (count: number) => `仅剩 ${count} 件`, soldOut: "缺货",
 } as const;

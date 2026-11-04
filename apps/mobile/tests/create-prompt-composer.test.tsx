@@ -4,12 +4,13 @@ import { afterEach, expect, it, vi } from "vitest";
 import { nativeEvents } from "./native-test-boundary";
 import { zhCN } from "../src/shared/messages/zh-CN";
 
-const native = vi.hoisted(() => { vi.stubGlobal("require", () => 1); return { dismiss: vi.fn(), fontScale: 1, measure: null as null | ((event: { nativeEvent: { lines: { y: number; height: number }[] } }) => void), inputStyle: {} as Record<string, unknown>, scrollEnabled: false, touchField: null as null | ((drag?: boolean) => void), softKeyboard: false, measurementIgnoresTouches: false }; });
+const native = vi.hoisted(() => { vi.stubGlobal("require", () => 1); return { dismiss: vi.fn(), fontScale: 1, measure: null as null | ((event: { nativeEvent: { lines: { y: number; height: number }[] } }) => void), inputStyle: {} as Record<string, unknown>, scrollEnabled: false, touchField: null as null | ((drag?: boolean) => void), touch: null as null | { start: (y: number) => void; move: (y: number) => void; end: () => void }, softKeyboard: false, measurementIgnoresTouches: false }; });
 vi.mock("../src/shared/accessibility/useReducedMotion", () => ({ useReducedMotion: () => true }));
 vi.mock("react-native", async original => {
   const boundary = await original<typeof import("./native-test-boundary")>();
   return { ...boundary,
     View: ({ children, onTouchStart, onTouchMove, onTouchEnd, pointerEvents, accessibilityElementsHidden }: ComponentProps<typeof import("react-native").View>) => {
+      if (onTouchEnd) native.touch = { start: y => onTouchStart?.({ nativeEvent: { pageX: 50, pageY: y } } as never), move: y => onTouchMove?.({ nativeEvent: { pageX: 50, pageY: y } } as never), end: () => onTouchEnd({} as never) };
       if (onTouchEnd) native.touchField = (drag = false) => {
         onTouchStart?.({ nativeEvent: { pageX: 50, pageY: 50 } } as never);
         if (drag) onTouchMove?.({ nativeEvent: { pageX: 50, pageY: 92 } } as never);
@@ -39,7 +40,7 @@ import { CreatePromptComposer } from "../src/features/create/CreatePromptCompose
 
 const copy = zhCN.createComposer;
 function setup(overrides: Partial<ComponentProps<typeof CreatePromptComposer>> = {}) {
-  const callbacks = { onSubmit: vi.fn(), onFocus: vi.fn(), onVoice: vi.fn(), onIP: vi.fn(), onReference: vi.fn(), onClearQuote: vi.fn(), onClearReference: vi.fn() };
+  const callbacks = { onSubmit: vi.fn(), onFocus: vi.fn(), onIP: vi.fn(), onReference: vi.fn(), onClearQuote: vi.fn(), onClearReference: vi.fn() };
   function Harness({ generating = false }: { generating?: boolean }) {
     const [prompt, setPrompt] = useState(overrides.prompt ?? "");
     return <CreatePromptComposer referenceName="" generating={generating} {...callbacks} {...overrides} prompt={prompt} onChange={setPrompt} />;
@@ -48,31 +49,66 @@ function setup(overrides: Partial<ComponentProps<typeof CreatePromptComposer>> =
 }
 afterEach(() => { cleanup(); vi.clearAllMocks(); native.fontScale = 1; });
 
-it("keeps only voice/input/plus in the row and opens only image and IP tools without a keyboard or generation", () => {
+it("keeps only input/plus in the row (no microphone button) and opens only image and IP tools without a keyboard or generation", () => {
   const view = setup({ prompt: "保留我的描述" });
-  expect(view.getAllByRole("button")).toHaveLength(2);
+  expect(view.getAllByRole("button")).toHaveLength(1);
+  expect(view.queryByRole("button", { name: copy.voiceInput })).toBeNull();
   expect(view.queryByRole("button", { name: copy.addReference })).toBeNull();
   fireEvent.click(view.getByRole("button", { name: copy.expand }));
   expect(native.dismiss).toHaveBeenCalledOnce();
   expect(view.getByRole("button", { name: copy.collapse }).getAttribute("aria-expanded")).toBe("true");
   expect(view.getByRole("button", { name: copy.addReference })).toBeDefined();
   expect(view.getByRole("button", { name: copy.ip })).toBeDefined();
-  expect(view.getAllByRole("button")).toHaveLength(4);
+  expect(view.getAllByRole("button")).toHaveLength(3);
   fireEvent.click(view.getByRole("button", { name: copy.collapse }));
   expect(view.queryByText(copy.ip)).toBeNull();
   expect((view.getByRole("textbox") as HTMLTextAreaElement).value).toBe("保留我的描述");
   expect(view.callbacks.onSubmit).not.toHaveBeenCalled();
 });
 
-it("voice dismisses the keyboard and calls the existing entry without focusing text or submitting", () => {
-  const view = setup();
-  fireEvent.click(view.getByRole("button", { name: copy.expand }));
-  fireEvent.click(view.getByRole("button", { name: copy.voiceInput }));
-  expect(view.callbacks.onVoice).toHaveBeenCalledOnce();
-  expect(native.dismiss).toHaveBeenCalledTimes(2);
-  expect(view.callbacks.onFocus).not.toHaveBeenCalled();
-  expect(view.callbacks.onSubmit).not.toHaveBeenCalled();
-  expect(view.queryByText(copy.ip)).toBeNull();
+it("a long press on the unfocused field holds to talk: slide reports travel, release ends it, and nothing is focused or submitted", () => {
+  vi.useFakeTimers();
+  try {
+    const voiceHold = { begin: vi.fn(), move: vi.fn(), release: vi.fn() };
+    const view = setup({ voiceHold });
+    act(() => { native.touch!.start(600); vi.advanceTimersByTime(299); });
+    expect(voiceHold.begin).not.toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(1));
+    expect(voiceHold.begin).toHaveBeenCalledOnce();
+    expect(native.dismiss).toHaveBeenCalledOnce();
+    act(() => native.touch!.move(510));
+    expect(voiceHold.move).toHaveBeenLastCalledWith(-90);
+    act(() => native.touch!.end());
+    expect(voiceHold.release).toHaveBeenCalledOnce();
+    expect(document.activeElement).not.toBe(view.getByRole("textbox"));
+    expect(view.callbacks.onFocus).not.toHaveBeenCalled();
+    expect(view.callbacks.onSubmit).not.toHaveBeenCalled();
+  } finally { vi.useRealTimers(); }
+});
+
+it("a quick tap still focuses the field, a drag is not a long press, and a focused field keeps normal text gestures", () => {
+  vi.useFakeTimers();
+  try {
+    const voiceHold = { begin: vi.fn(), move: vi.fn(), release: vi.fn() };
+    const view = setup({ voiceHold }), input = view.getByRole("textbox");
+    act(() => { native.touch!.start(600); native.touch!.move(560); vi.advanceTimersByTime(500); native.touch!.end(); });
+    expect(voiceHold.begin).not.toHaveBeenCalled();
+    act(() => { native.touch!.start(600); vi.advanceTimersByTime(100); native.touch!.end(); });
+    expect(document.activeElement).toBe(input);
+    expect(voiceHold.release).not.toHaveBeenCalled();
+    act(() => { native.touch!.start(600); vi.advanceTimersByTime(500); native.touch!.end(); });
+    expect(voiceHold.begin).not.toHaveBeenCalled();  // Focused: long press selects or pastes instead.
+  } finally { vi.useRealTimers(); }
+});
+
+it("has no hold to talk while sign-in is required", () => {
+  vi.useFakeTimers();
+  try {
+    const voiceHold = { begin: vi.fn(), move: vi.fn(), release: vi.fn() };
+    setup({ voiceHold, onRequestLogin: vi.fn() });
+    act(() => { native.touch!.start(600); vi.advanceTimersByTime(500); native.touch!.end(); });
+    expect(voiceHold.begin).not.toHaveBeenCalled();
+  } finally { vi.useRealTimers(); }
 });
 
 it.each([[copy.addReference, "onReference"], [copy.ip, "onIP"]] as const)("%s keeps its own action and collapses tools", (label, action) => {

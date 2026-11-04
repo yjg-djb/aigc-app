@@ -19,7 +19,9 @@ export function useNativeSignInForm(signIn: NativeSignIn, session: NativeSignInS
   const clearSecrets = () => { setCode(""); setPassword(""); setNewPassword(""); setVisible(false); };
   useEffect(() => {
     const subscription = AppState.addEventListener("change", state => {
-      if (state !== "active") { active.current?.abort(); active.current = null; setBusy(false); clearSecrets(); setChallenge(null); }
+      // Leaving the App (often to read the SMS) keeps the sent code and its resend countdown: the server already
+      // bounds the code to 5 minutes and one use. Passwords are still cleared, and an in-flight request is cancelled.
+      if (state !== "active") { active.current?.abort(); active.current = null; setBusy(false); setPassword(""); setNewPassword(""); setVisible(false); }
     });
     return () => { subscription.remove(); active.current?.abort(); active.current = null; };
   }, []);

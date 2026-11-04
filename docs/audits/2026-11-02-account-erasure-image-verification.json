@@ -1,0 +1,64 @@
+{
+  "format": "ido-account-erasure-build-local-verification-v1",
+  "sourceCommit": "c4cc1b176faaa4e981a14fd0e4e09d2ab2fa7e64",
+  "toolCommit": "07ff59bc4c77e5da55a6f7c959c185ef3fa6fab0",
+  "archiveSha256": "5f22f0003f33d7ab2c060a82f10e7a826bde5fccc205e5c08edd9352682d09e9",
+  "archiveBytes": 352681,
+  "tests": {
+    "passed": 8,
+    "failed": 0,
+    "skipped": 0,
+    "execution": {
+      "chunk_id": "497a3f",
+      "wall_time_seconds": 1.1784246,
+      "exit_code": 0,
+      "original_token_count": 231,
+      "output": "test_actual_packed_context (__main__.DeliveryTests.test_actual_packed_context) ... ok\ntest_context_manifest_and_parent_pinned (__main__.DeliveryTests.test_context_manifest_and_parent_pinned) ... ok\ntest_context_missing_extra_and_changed_rejected (__main__.DeliveryTests.test_context_missing_extra_and_changed_rejected) ... ok\ntest_duplicate_name_rejected (__main__.DeliveryTests.test_duplicate_name_rejected) ... ok\ntest_file_directory_collision_rejected (__main__.DeliveryTests.test_file_directory_collision_rejected) ... ok\ntest_receipt_never_overwrites (__main__.DeliveryTests.test_receipt_never_overwrites) ... ok\ntest_reproducible_archive (__main__.DeliveryTests.test_reproducible_archive) ... ok\ntest_unsafe_archive_rejected_before_any_write (__main__.DeliveryTests.test_unsafe_archive_rejected_before_any_write) ... ok\n\n----------------------------------------------------------------------\nRan 8 tests in 0.040s\n\nOK\n"
+    }
+  },
+  "runtime": {
+    "localImageShortId": "5be3b16df7fd",
+    "node": "24.19.0",
+    "sameAsLiveParent": false,
+    "network": "none",
+    "rootFilesystem": "read-only",
+    "user": "1000:1000",
+    "nodeTransformFlag": false,
+    "exitCode": 0,
+    "proof": {
+      "status": "account-erasure-image-verified",
+      "sourceCommit": "c4cc1b176faaa4e981a14fd0e4e09d2ab2fa7e64",
+      "sourceManifestSha256": "1896fa9ed4a06c375ec8fe5e8dd99ba1f559dcd308b508557d28fe9e1ecca855",
+      "serverFiles": 660,
+      "importedModules": 85,
+      "workerCapabilities": 14,
+      "admissionDefault": "closed",
+      "bootstrap": {
+        "moduleGraph": true,
+        "httpStartup": true,
+        "gracefulShutdown": true,
+        "profile": "isolated-development",
+        "externalNetwork": false,
+        "database": false,
+        "payment": false
+      },
+      "databaseInstalled": false,
+      "workerStarted": false,
+      "externalProviderCalls": 0,
+      "mobileBuilds": 0
+    },
+    "localImageId": "sha256:5be3b16df7fda40fab4f9d509ed55b662b88b150aaba006c8085423ebf6e178d"
+  },
+  "fixedIssue": "Node strip-only startup rejected a TypeScript parameter property; changed to explicit field and constructor assignment without changing production flags.",
+  "serverExecuted": false,
+  "databaseInstalled": false,
+  "publicAdmissionEnabled": false,
+  "legalPublished": false,
+  "mobileBuilds": 0,
+  "limitations": [
+    "Local runtime is an existing Node/pg image, not the live review20 parent image.",
+    "The server build will verify its exact parent, inherited configuration, source inventory and startup before emitting the receipt.",
+    "Schema installation, consumer identity/OSS configuration and real account acceptance remain separate deployment steps."
+  ],
+  "originalDirtyFilesPreserved": 31
+}

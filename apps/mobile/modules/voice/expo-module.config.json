@@ -1,0 +1,16 @@
+{
+  "platforms": [
+    "apple",
+    "android"
+  ],
+  "apple": {
+    "modules": [
+      "IdoVoiceInputModule"
+    ]
+  },
+  "android": {
+    "modules": [
+      "com.fcztcx.voice.IdoVoiceInputModule"
+    ]
+  }
+}

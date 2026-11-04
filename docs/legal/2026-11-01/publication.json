@@ -1,0 +1,76 @@
+{
+  "format": "ido-legal-publication-v1",
+  "status": "draft",
+  "proposedVersion": "2026-11-01-review-v1",
+  "proposedEffectiveDate": null,
+  "operator": "深圳市丰创智拓科技有限公司",
+  "contact": "17570010408@163.com",
+  "documents": [
+    {
+      "source": "terms.md",
+      "preview": "terms.html",
+      "title": "IDO造物用户协议",
+      "publicUrl": "https://www.fcztcx.com/terms.html",
+      "archiveUrl": "https://www.fcztcx.com/terms-20261101-v1.html"
+    },
+    {
+      "source": "app-privacy.md",
+      "preview": "app-privacy.html",
+      "title": "IDO造物 APP 隐私政策",
+      "publicUrl": "https://www.fcztcx.com/app-privacy.html",
+      "archiveUrl": "https://www.fcztcx.com/app-privacy-20261101-v1.html"
+    }
+  ],
+  "publicationBlockers": [
+    {
+      "id": "phone-display-name",
+      "status": "deployed-history-audit-pending",
+      "detail": "身份映射修复已随review19上线；源码和镜像验证通过，历史账号脱敏审计及新账号真实显示验收仍待完成，不自动修改历史昵称。"
+    },
+    {
+      "id": "private-material-training",
+      "status": "pending-user-decision",
+      "detail": "用户最新指示：暂时保留，先完成其他工作。未获训练授权，也未确认商业上的绝不训练承诺；正式发布仍需决定并核对供应商实际设置。"
+    },
+    {
+      "id": "provider-conditions",
+      "status": "pending-evidence",
+      "detail": "已核对火山公开模型协议及阿里云短信明细3年保留说明；实际账号的附加数据授权/奖励计划、合同主体、内容审核和OSS副本删除仍待证据。"
+    },
+    {
+      "id": "retention-implementation",
+      "status": "deployed-production-run-and-other-retention-evidence-pending",
+      "detail": "mobile_auth定时清理已随review19上线，生产完成日志/积压和其他照片副本、日志、备份期限证据仍待核实。供应商保存规则不由本地清理改变。"
+    },
+    {
+      "id": "release-capabilities",
+      "status": "pending-evidence",
+      "detail": "补齐实际发行包SDK信息、未成年人措施、AI标识和客服注销实际办理证据；不把代码存在当作真机验收。"
+    },
+    {
+      "id": "account-deletion-execution",
+      "status": "implementation-in-progress",
+      "detail": "已依据现场222对象目录完成个人工作区、私人文件/照片、未下单设计及临时副本、非交易创作历史的候选清理，并通过各域本机验证及部分组合检查。原生AI执行记录、公共媒体与其余数据库覆盖、交易受限留存及到期清理、外部副本和生产验收仍在继续，不能称全量注销已完成。尚未自动部署或开放新申请。"
+    },
+    {
+      "id": "platform-rule-publicity",
+      "status": "not-started",
+      "detail": "按2026年2月1日施行的规则管理办法落实首页入口、意见征集、检索、下载、历史版本及至少7日（重大情形至少15日）公示。生效日不能仅填今天。"
+    }
+  ],
+  "serverChange": {
+    "status": "not-authorized-for-automatic-deployment",
+    "currentConfigDirectory": "/etc/ido-mobile-native-auth/20261029-v1",
+    "proposedConfigDirectory": null,
+    "currentRuntime": "/srv/ido-mobile-candidate-v1/creation-review20-20261030-v1",
+    "strategy": "手动配合部署。公开页面、历史版本和依法公示完成后更新同意组合版本；本审阅稿不接入注册。新的删除代码须独立数据库/执行器验收，不能只改policy。"
+  },
+  "sourceChanges": {
+    "phoneDisplayCommit": "7370a09aa4f9916b7862e9ffdff1c16ec9a3e129",
+    "authRetentionCommit": "ff682ca1c0861235b458be28259d156006143722",
+    "deploymentStatus": "review20-live",
+    "deploymentEvidence": "../../../ops/creation-review20-release-20261030/observed-switch-live.json"
+  },
+  "reviewedAt": "2026-11-01",
+  "publishable": false
+}

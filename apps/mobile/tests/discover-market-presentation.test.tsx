@@ -11,13 +11,14 @@ import { MobileApiError } from "../src/platform/network/apiError.ts";
 const boundary = vi.hoisted(() => ({
   feed: { status: "loading" } as PublicReadState<PublicContentFeedView>,
   feedback: "idle", pageError: null as MobileApiError|null, endReached: null as null|(()=>void),
+  layoutHeight: 640, keyboard: new Map<string, Set<() => void>>(),
   status: "signed-out", retry: vi.fn(), loadMore: vi.fn(), signIn: vi.fn(), verify: vi.fn(), accept: vi.fn(), like: vi.fn(), save: vi.fn(), follow: vi.fn(),
 }));
 // DOM rendering checks real page composition and event wiring, not native pixels or API acceptance.
 vi.mock("react-native", async importOriginal => {
   const { PanResponder, Animated, BackHandler, PixelRatio, AppState } = await importOriginal<typeof import("react-native")>();
   function View({ children, testID, onLayout }: { children?: ReactNode; testID?: string; onLayout?: (event: { nativeEvent: { layout: { width: number; height: number } } }) => void }) {
-    useEffect(() => { onLayout?.({ nativeEvent: { layout: { width: 390, height: 640 } } }); }, [onLayout]);
+    useEffect(() => { onLayout?.({ nativeEvent: { layout: { width: 390, height: boundary.layoutHeight } } }); }, [onLayout]);
     return createElement("div", { "data-testid": testID }, children);
   }
   function Pressable({ children, onPress, disabled, accessibilityLabel, accessibilityState }: { children?: ReactNode; onPress?: () => void; disabled?: boolean; accessibilityLabel?: string; accessibilityState?: { selected?: boolean; expanded?: boolean } }) {
@@ -27,7 +28,11 @@ vi.mock("react-native", async importOriginal => {
     if(pagingEnabled)boundary.endReached=onEndReached??null;
     return createElement("div", { "data-testid": pagingEnabled ? "paged-feed" : "catalog-list", "data-initial-index":initialScrollIndex }, ListHeaderComponent, data.map((item, i) => createElement("div", { key: i }, renderItem({ item }))), ListFooterComponent);
   }
-  return { View, KeyboardAvoidingView: View, SafeAreaView: View, ScrollView: View, Text: ({ children }: { children?: ReactNode }) => createElement("span", null, children), Pressable, FlatList, PanResponder, Animated, BackHandler, PixelRatio, AppState,
+  const Keyboard = { isVisible: () => false, addListener: (name: string, callback: () => void) => {
+    const listeners = boundary.keyboard.get(name) ?? new Set<() => void>(); boundary.keyboard.set(name, listeners); listeners.add(callback);
+    return { remove: () => { listeners.delete(callback); } };
+  } };
+  return { View, Keyboard, KeyboardAvoidingView: View, SafeAreaView: View, ScrollView: View, Text: ({ children }: { children?: ReactNode }) => createElement("span", null, children), Pressable, FlatList, PanResponder, Animated, BackHandler, PixelRatio, AppState,
     Modal: ({ visible, children, onShow }: { visible?: boolean; children?: ReactNode; onShow?: () => void }) => {
       useEffect(() => { if (visible) onShow?.(); }, [visible]);
       return visible ? createElement("section", null, children) : null;
@@ -44,7 +49,7 @@ vi.mock("../src/shared/config/mobileRuntime.ts", () => ({ mobileApiConfiguration
 vi.mock("../src/platform/auth/MobileSessionProvider.tsx", () => ({ useMobileSession: () => ({ status: boundary.status, sessionBinding: null, busy: false, signIn: boundary.signIn, verify: boundary.verify }) }));
 vi.mock("../src/features/content/usePublicContentFeed.ts", () => ({ usePublicContentFeed: () => ({ state: boundary.feed, retry: boundary.retry, loadMore: boundary.loadMore, acceptAuthoritative: boundary.accept, loadingMore: false, loadMoreError: boundary.pageError, maxLoaded: 100 }) }));
 vi.mock("../src/features/content/usePublicContentActions.ts", () => ({ usePublicContentActions: () => ({ sessionStatus: boundary.status, sessionBusy: false, authenticate: boundary.signIn, toggleLike: boundary.like, toggleSave: boundary.save, toggleFollow: boundary.follow, mutation: { busy: false, feedback: { status: boundary.feedback, message:"已点赞" }, retry: vi.fn() } }) }));
-vi.mock("../src/features/content/PublicContentCommentsSheet.tsx", () => ({ PublicContentCommentsSheet: () => null }));
+vi.mock("../src/features/content/PublicContentCommentsSheet.tsx", () => ({ PublicContentCommentsSheet: ({ visible }: { visible: boolean }) => visible ? <div>评论面板</div> : null }));
 vi.mock("../src/features/content/useContentRelatedProducts.ts", () => ({ useContentRelatedProducts: () => ({ items: { "product-A": { status: "error", error: new MobileApiError({ kind: "network", code: "OFFLINE", message: "商品暂时无法加载。" }) } }, retry: vi.fn() }) }));
 vi.mock("../src/features/content/usePublicSearch.ts", () => ({ usePublicSearch: () => ({ state: { status: "empty" }, retry: vi.fn() }) }));
 vi.mock("../src/features/content/ContentMutationFeedbackView.tsx", () => ({ ContentMutationFeedbackView: ({ onAuthenticate }: { onAuthenticate: () => void }) => <button onClick={onAuthenticate}>登录反馈</button> }));
@@ -64,7 +69,7 @@ const openAccount = vi.fn();
 const openSearch = vi.fn();
 function market(state: Parameters<typeof ConnectedMarketScreen>[0]["state"]) { return <ConnectedMarketScreen state={state} loadingMoreProducts={false} productPageFailure={null} loadingMoreExperience={false} experiencePageFailure={null} maxLoaded={100} onLoadMoreProducts={boundary.loadMore} onLoadMoreExperience={vi.fn()} onOpenProduct={openProduct} onRetry={boundary.retry} onOpenCart={boundary.signIn} onOpenSearch={openSearch} />; }
 function discover() { return <PublicDiscoverScreen onOpenPublishing={vi.fn()} contentFeedRevision={0} onOpenContent={vi.fn()} onOpenProduct={openProduct} onOpenAccount={openAccount} onSearch={vi.fn()} />; }
-beforeEach(() => { vi.clearAllMocks(); vi.stubGlobal("require", () => 1); boundary.feed = { status: "loading" }; boundary.status = "signed-out"; boundary.feedback = "idle"; boundary.pageError=null; boundary.endReached=null; });
+beforeEach(() => { vi.clearAllMocks(); vi.stubGlobal("require", () => 1); boundary.layoutHeight = 640; boundary.keyboard.clear(); boundary.feed = { status: "loading" }; boundary.status = "signed-out"; boundary.feedback = "idle"; boundary.pageError=null; boundary.endReached=null; });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 it("keeps the immersive shell and retry instead of demo stories when the API fails", () => {
@@ -132,7 +137,15 @@ it("does not classify an ordinary product or topic as a template or a store", ()
   expect(result.templates).toEqual([]); expect(result.brands).toEqual([]); expect(result.topics).toHaveLength(1); expect(result.products).toEqual([product]);
 });
 it("normalizes query text and combines category and capability filters without mutating data", () => {
-  const snapshot = JSON.stringify(data); expect(selectMarketPresentation(data, " 星环 ", "戒指", "customizable").products).toEqual([product]); expect(selectMarketPresentation(data, "不存在", null, "all").products).toEqual([]); expect(selectMarketPresentation(data, "雪山", "服装", "template").templates).toHaveLength(1); expect(JSON.stringify(data)).toBe(snapshot);
+  const snapshot = JSON.stringify(data); expect(selectMarketPresentation(data, " 星环 ", "戒指", "customizable").products).toEqual([product]); expect(selectMarketPresentation(data, "不存在", null, "all").products).toEqual([]); expect(selectMarketPresentation(data, "雪山", "服装", "template").templates).toHaveLength(0); expect(JSON.stringify(data)).toBe(snapshot);
+});
+
+it("keeps standard stock in the market while excluding it from both template projections", () => {
+  const template: PublicProductListItem = { ...product, id: "custom-template", resourceType: "template" };
+  const mixed = { ...data, products: [...data.products, template] };
+  expect(selectMarketPresentation(mixed, "", null, "all").products).toHaveLength(3);
+  expect(selectMarketPresentation(mixed, "", null, "all").templates).toEqual([template]);
+  expect(selectMarketPresentation(mixed, "", null, "template").products).toEqual([template]);
 });
 
 it("opens the standalone public search page from the market search entry", () => {
@@ -203,4 +216,16 @@ it("hides the related-product section for an unlinked video and retains linked p
   expect(view.container.textContent).toBe("");
   view.rerender(<ContentRelatedProducts productIds={["product-A"]} onOpenProduct={vi.fn()} />);
   expect(view.getByText("关联商品")).toBeDefined(); expect(view.getByText("商品暂时无法加载")).toBeDefined();
+});
+
+it("keeps a page's open comments when the keyboard shrinks the feed, and applies the new height after both close", () => {
+  boundary.feed = { status: "content", data: { items: [content], nextCursor: null, capped: false, presentationEvidence: null } } as never;
+  const emit = (name: string) => boundary.keyboard.get(name)?.forEach(callback => callback());
+  const view = render(discover());
+  fireEvent.click(view.getByRole("button", { name: /^评论/ }));
+  expect(view.getByText("评论面板")).toBeDefined();
+  emit("keyboardDidShow"); boundary.layoutHeight = 380; view.rerender(discover());  // The App's keyboard-avoiding root shrinks the feed.
+  expect(view.getByText("评论面板")).toBeDefined();  // Previously the list was rebuilt here and the panel vanished.
+  emit("keyboardDidHide"); boundary.layoutHeight = 640; view.rerender(discover());
+  expect(view.getByText("评论面板")).toBeDefined();
 });

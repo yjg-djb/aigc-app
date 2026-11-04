@@ -1,0 +1,22 @@
+{
+  "format": "ido-account-erasure-control-v1",
+  "executionApproved": false,
+  "resources": {
+    "format": "ido-account-erasure-resources-v1",
+    "databaseUrl": "FILL_DEDICATED_WORKER_DATABASE_URL_OUTSIDE_REPOSITORY",
+    "journal": {
+      "directory": "/var/lib/ido-account-erasure-independent",
+      "sourceId": "FILL_STABLE_DEPLOYMENT_ID",
+      "signingKeyBase64": "FILL_32_RANDOM_BYTES_BASE64_OUTSIDE_REPOSITORY",
+      "expectedUid": -1,
+      "maximumBackupDays": 0
+    },
+    "identity": {
+      "baseUrl": "https://FILL_CONSUMER_IDENTITY_HOST",
+      "realm": "ido-consumer",
+      "clientId": "FILL_DEDICATED_CONSUMER_ERASER_CLIENT",
+      "clientSecret": "FILL_OUTSIDE_REPOSITORY"
+    },
+    "stores": []
+  }
+}

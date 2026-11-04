@@ -1,0 +1,172 @@
+import { useEffect, useRef, useState } from "react";
+import { ActivityIndicator, BackHandler, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+
+import { PUBLIC_ENTITY_SEARCH_MAX, type PublicEntitySort } from "../../shared/content/publicEntityTypes.ts";
+import { formatMoney } from "../../shared/commerce/money.ts";
+import { useProductGrid } from "../../shared/layout/useProductGrid.ts";
+import { publicEntityCopy as copy } from "../../shared/messages/publicEntity.ts";
+import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
+import { OutlineIcon } from "../../shared/ui/OutlineIcon.tsx";
+import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
+import { ShareSheet } from "../../shared/ui/ShareSheet.tsx";
+import { formatMarketPrice, MarketProductCard, MarketProductRow } from "../market/MarketProductCard.tsx";
+import type { PublicEntitySummary } from "./contentAuthorSummary.ts";
+import { useCreatorFollow } from "./useCreatorFollow.ts";
+import { usePublicEntity } from "./usePublicEntity.ts";
+
+type Tab = "product" | "content" | "about";
+
+/** A store's page (user-approved 2026-11-03): product-page line icons, follow beside the name,
+ * tappable product/work counts, product/work/about tabs, product order and in-store search. */
+export function StoreEntityDetail({ entity, onBack, onOpenContent, onOpenProduct, backLabel }: {
+  readonly entity: PublicEntitySummary;
+  readonly onBack: () => void;
+  readonly onOpenContent?: (id: string) => void;
+  readonly onOpenProduct?: (id: string) => void;
+  readonly backLabel: string;
+}) {
+  const [tab, setTab] = useState<Tab>("product");
+  const [sort, setSort] = useState<PublicEntitySort>("popular");
+  const [searching, setSearching] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [query, setQuery] = useState("");
+  const [shareVisible, setShareVisible] = useState(false);
+  const directory = usePublicEntity("store", entity.id, tab === "content" ? "content" : "product", { sort, q: query });
+  const page = directory.state.status === "content" || directory.state.status === "empty" ? directory.state.data : null;
+  // Keep the last profile while another order, tab or keyword loads, so the header does not blink.
+  const lastProfile = useRef(page?.profile ?? null);
+  if (page) lastProfile.current = page.profile;
+  const profile = page?.profile ?? lastProfile.current;
+  const follow = useCreatorFollow(profile?.creatorId ?? null, profile?.viewer.following ?? false, page?.profile ?? null, directory.refresh);
+  const viewport = useWindowDimensions();
+  const columns = viewport.fontScale >= 1.6 || viewport.width < 360 ? 1 : 2;
+  const grid = useProductGrid(columns);
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (shareVisible) setShareVisible(false); else if (searching) closeSearch(); else onBack();
+      return true;
+    });
+    return () => subscription.remove();
+  });
+  const closeSearch = () => { setSearching(false); setDraft(""); setQuery(""); };
+  const submitSearch = () => { setQuery(draft.trim()); setTab("product"); };
+  const title = profile?.title ?? entity.title, subtitle = profile?.subtitle || entity.subtitle, imageUrl = profile?.imageUrl ?? entity.imageUrl;
+  const counts = profile?.counts;
+  const products = tab === "product" ? (page?.items ?? []).filter(item => item.type === "product") : [];
+  const works = tab === "content" ? (page?.items ?? []).filter(item => item.type === "content") : [];
+  const readStatus = directory.state.status === "loading" ? <ActivityIndicator accessibilityLabel={copy.loading} color={colors.ink} style={styles.loading} />
+    : directory.state.status === "error" ? <View style={styles.state}><Text style={styles.body}>{copy.unavailable}</Text>
+      <Pressable accessibilityRole="button" onPress={directory.retry} style={styles.retry}><Text style={styles.label}>{copy.retry}</Text></Pressable></View> : null;
+
+  return <View style={styles.screen}>
+    <View style={styles.header}>
+      <Pressable accessibilityLabel={backLabel} accessibilityRole="button" onPress={searching ? closeSearch : onBack} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}><OutlineIcon name="back" size={24} /></Pressable>
+      {searching ? <View style={styles.searchBox}>
+        <OutlineIcon name="search" size={18} color={colors.muted} />
+        <TextInput autoFocus accessibilityLabel={copy.search} placeholder={copy.searchPlaceholder} placeholderTextColor={colors.quiet} maxLength={PUBLIC_ENTITY_SEARCH_MAX}
+          returnKeyType="search" value={draft} onChangeText={setDraft} onSubmitEditing={submitSearch} style={styles.searchInput} />
+        {draft ? <Pressable accessibilityLabel={copy.clearSearch} accessibilityRole="button" hitSlop={touchTargets.compactIconHitSlop} onPress={() => { setDraft(""); setQuery(""); }}><OutlineIcon name="close" size={16} color={colors.muted} /></Pressable> : null}
+      </View> : <View style={styles.headerActions}>
+        <Pressable accessibilityLabel={copy.search} accessibilityRole="button" onPress={() => setSearching(true)} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}><OutlineIcon name="search" size={24} /></Pressable>
+        <Pressable accessibilityLabel="分享" accessibilityRole="button" onPress={() => setShareVisible(true)} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}><OutlineIcon name="productShare" size={24} /></Pressable>
+      </View>}
+    </View>
+    <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <View style={styles.summary}>
+        <View style={styles.identity}>
+          {imageUrl ? <Image accessibilityLabel={`${title}头像`} source={{ uri: imageUrl }} style={styles.avatar} />
+            : <View style={styles.avatar}><Text style={styles.avatarLetter}>{title.slice(0, 1)}</Text></View>}
+          <View style={styles.identityCopy}>
+            <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>{title}</Text>
+            <View style={styles.tagRow}><Text style={styles.tag}>{copy.storeLabel}</Text></View>
+          </View>
+          {follow.available ? <Pressable accessibilityRole="button" accessibilityLabel={follow.following ? copy.unfollowStore : copy.followStore}
+            accessibilityState={{ selected: follow.following, busy: follow.busy, disabled: follow.busy }} disabled={follow.busy} onPress={() => void follow.toggle()}
+            style={({ pressed }) => [styles.follow, follow.following && styles.following, (pressed || follow.busy) && styles.pressed]}>
+            <Text style={follow.following ? styles.label : styles.inverseLabel}>{follow.following ? copy.following : `＋ ${copy.follow}`}</Text>
+          </Pressable> : null}
+        </View>
+        {follow.error ? <Text accessibilityLiveRegion="polite" style={styles.notice}>{follow.error}</Text> : null}
+        <Text style={styles.body}>{subtitle || copy.storeIntroductionMissing}</Text>
+        <View style={styles.stats}>
+          {([["product", copy.tabs.product, counts?.products], ["content", copy.tabs.content, counts?.works]] as const).map(([target, label, value]) =>
+            <Pressable key={target} accessibilityRole="button" accessibilityLabel={`${label} ${value ?? "—"}`} onPress={() => setTab(target)} style={({ pressed }) => [styles.stat, pressed && styles.pressed]}>
+              <Text style={styles.statValue}>{value == null ? "—" : value.toLocaleString("zh-CN")}</Text><Text style={styles.meta}>{label} ›</Text>
+            </Pressable>)}
+          <View style={styles.stat}><Text style={styles.statValue}>{counts?.followers == null ? "—" : counts.followers.toLocaleString("zh-CN")}</Text><Text style={styles.meta}>粉丝</Text></View>
+        </View>
+        <View accessibilityRole="tablist" style={styles.tabs}>{(["product", "content", "about"] as const).map(key =>
+          <Pressable key={key} accessibilityRole="tab" accessibilityState={{ selected: tab === key }} onPress={() => setTab(key)} style={[styles.tab, tab === key && styles.activeTab]}>
+            <Text style={tab === key ? styles.label : styles.meta}>{copy.tabs[key]}</Text></Pressable>)}</View>
+      </View>
+      {tab === "about" ? <View style={styles.about}><Text style={styles.heading}>{copy.storeAbout}</Text><Text style={styles.body}>{subtitle || copy.storeIntroductionMissing}</Text></View> : <View style={styles.results}>
+        {tab === "product" ? <View style={styles.sortRow}>
+          {(["popular", "newest"] as const).map(value => <Pressable key={value} accessibilityRole="button" accessibilityState={{ selected: sort === value }} onPress={() => setSort(value)} style={styles.sortButton}>
+            <Text style={sort === value ? styles.label : styles.meta}>{copy.sorts[value]}</Text></Pressable>)}
+          <Pressable accessibilityRole="button" accessibilityLabel={sort === "price_asc" ? copy.priceDescending : copy.priceAscending} accessibilityState={{ selected: sort === "price_asc" || sort === "price_desc" }}
+            onPress={() => setSort(sort === "price_asc" ? "price_desc" : "price_asc")} style={styles.sortButton}>
+            <Text style={sort === "price_asc" || sort === "price_desc" ? styles.label : styles.meta}>{copy.sorts.price} {sort === "price_asc" ? "↑" : sort === "price_desc" ? "↓" : "↕"}</Text></Pressable>
+          {query ? <Pressable accessibilityRole="button" accessibilityLabel={copy.clearSearch} onPress={closeSearch} style={styles.queryChip}><Text numberOfLines={1} style={styles.meta}>“{query}” ✕</Text></Pressable> : null}
+        </View> : null}
+        {readStatus}
+        {directory.state.status === "empty" ? <Text style={styles.empty}>{tab === "content" ? copy.noWorks : query ? copy.searchEmpty : copy.noProducts}</Text> : null}
+        {products.length ? <View onLayout={grid.onLayout}>{rowsOf(products, columns).map(row => <MarketProductRow key={row[0]!.id} single={columns === 1}>{row.map(item => <MarketProductCard key={item.id}
+          name={item.title} imageUrl={item.imageUrl} storeName={title} showStore={false} price={item.product ? formatMarketPrice(item.product.basePrice, item.product.currency) : ""}
+          customizable={item.product?.customizable ?? false} width={grid.cardWidth} onOpen={() => onOpenProduct?.(item.target.resourceId)} />)}</MarketProductRow>)}</View> : null}
+        {works.map(item => <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`查看作品${item.title}`} disabled={!onOpenContent} onPress={() => onOpenContent?.(item.contentId ?? item.target.resourceId)} style={({ pressed }) => [styles.result, pressed && styles.pressed]}>
+          {item.imageUrl ? <RemoteImage uri={item.imageUrl} label={`${item.title}图片`} usage="thumbnail" resizeMode="cover" style={styles.resultImage} /> : <View style={styles.resultImage} />}
+          <View style={styles.resultCopy}><Text numberOfLines={2} style={styles.heading}>{item.title}</Text>{item.subtitle ? <Text numberOfLines={2} style={styles.meta}>{item.subtitle}</Text> : null}{item.product ? <Text style={styles.heading}>{formatMoney(item.product.basePrice, item.product.currency)}</Text> : null}</View>
+        </Pressable>)}
+        {directory.pageFailure ? <Text accessibilityRole="alert" style={styles.meta}>更多结果加载失败，请重试。</Text> : null}
+        {page?.nextCursor && !page.capped ? <Pressable accessibilityRole="button" disabled={directory.loadingMore} onPress={directory.loadMore} style={styles.more}><Text style={styles.label}>{directory.loadingMore ? "正在加载…" : "加载更多"}</Text></Pressable> : null}
+      </View>}
+    </ScrollView>
+    <ShareSheet title={title} visible={shareVisible} onClose={() => setShareVisible(false)} />
+  </View>;
+}
+
+function rowsOf<T>(items: readonly T[], columns: number): T[][] {
+  const rows: T[][] = [];
+  for (let index = 0; index < items.length; index += columns) rows.push(items.slice(index, index + columns));
+  return rows;
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.canvas },
+  header: { minHeight: touchTargets.minimum + spacing.xs, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.xs, paddingHorizontal: spacing.xs, backgroundColor: colors.surface },
+  headerActions: { flexDirection: "row", gap: spacing.xs },
+  headerButton: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
+  searchBox: { flex: 1, minHeight: 38, flexDirection: "row", alignItems: "center", gap: spacing.xs, borderRadius: radii.pill, backgroundColor: colors.raisedSurface, paddingHorizontal: spacing.sm, marginRight: spacing.xs },
+  searchInput: { flex: 1, minWidth: 0, ...typography.small, color: colors.ink, paddingVertical: 0 },
+  content: { paddingBottom: spacing.lg },
+  summary: { backgroundColor: colors.surface, paddingHorizontal: spacing.md, paddingTop: spacing.xs },
+  identity: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  avatar: { width: 64, height: 64, borderRadius: radii.pill, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  avatarLetter: { ...typography.title, color: colors.ink },
+  identityCopy: { flex: 1, minWidth: 0, gap: spacing.xxs },
+  tagRow: { flexDirection: "row" },
+  tag: { ...typography.caption, color: colors.secondaryInk, backgroundColor: colors.softFill, borderRadius: radii.xs / 2, paddingHorizontal: spacing.xs, overflow: "hidden" },
+  follow: { minWidth: 76, minHeight: 36, paddingHorizontal: spacing.md, borderRadius: radii.pill, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
+  following: { backgroundColor: colors.softFill },
+  notice: { ...typography.small, color: colors.warning, marginTop: spacing.xs },
+  title: { ...typography.title, color: colors.ink }, heading: { ...typography.heading, color: colors.ink },
+  body: { ...typography.body, color: colors.muted, marginTop: spacing.sm }, meta: { ...typography.small, color: colors.muted },
+  label: { ...typography.label, color: colors.ink }, inverseLabel: { ...typography.label, color: colors.inverse },
+  stats: { flexDirection: "row", marginTop: spacing.md },
+  stat: { flex: 1, minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
+  statValue: { ...typography.heading, color: colors.ink },
+  tabs: { flexDirection: "row", marginTop: spacing.xs, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
+  tab: { flex: 1, minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center" }, activeTab: { borderBottomWidth: 2, borderBottomColor: colors.ink },
+  sortRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  sortButton: { minHeight: touchTargets.minimum, justifyContent: "center", paddingHorizontal: spacing.xs },
+  queryChip: { marginLeft: "auto", maxWidth: 140, minHeight: 30, borderRadius: radii.pill, backgroundColor: colors.surface, paddingHorizontal: spacing.sm, justifyContent: "center" },
+  about: { margin: spacing.md, marginBottom: 0, padding: spacing.md, minHeight: 116, borderRadius: radii.xl, backgroundColor: colors.surface },
+  results: { padding: spacing.md, paddingTop: spacing.xs, gap: spacing.sm },
+  loading: { padding: spacing.lg },
+  state: { alignItems: "center", padding: spacing.lg }, empty: { ...typography.body, color: colors.muted, textAlign: "center", padding: spacing.xl },
+  retry: { minHeight: touchTargets.minimum, justifyContent: "center", paddingHorizontal: spacing.md },
+  result: { minHeight: 104, borderRadius: radii.md, padding: spacing.sm, backgroundColor: colors.surface, flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  resultImage: { width: 84, height: 84, borderRadius: radii.sm, backgroundColor: colors.softFill }, resultCopy: { flex: 1, minWidth: 0, gap: spacing.xxs },
+  more: { minHeight: touchTargets.minimum, paddingHorizontal: spacing.xl, alignSelf: "center", borderRadius: radii.pill, backgroundColor: colors.surface, justifyContent: "center" },
+  pressed: { opacity: 0.65 },
+});

@@ -1,0 +1,26 @@
+{
+  "format": "ido-content-erasure-validation-v1",
+  "localOnly": true,
+  "completeAccountDeletion": false,
+  "sourceReportSha256": "a23c4d40bfd1359e275ca5e2ae8e909ba7de4177c3238eb104e7cd3a0c88f1f2",
+  "scope": "public-and-legacy-content",
+  "declaredRelations": 16,
+  "tests": {
+    "passed": 9,
+    "failed": 0,
+    "skipped": 0,
+    "reportSha256": "1c4e758692b628a3544ee05a94f72fc9815e25f3e79795bc6a607e6de3f50170"
+  },
+  "typecheck": "strict-owned-files-passed",
+  "composition": "artifact+personal+purchase+history+remaining-AI schemas installed together",
+  "deployment": "not-performed",
+  "originalDirtyPreserved": 31,
+  "limits": [
+    "Original file mappings are captured before file erasure; unknown URLs explicitly require reconciliation.",
+    "Ambiguous/unattributed non-null knowledge project ownership blocks completion, never treated as global/empty.",
+    "Existing content receipt mutation guard is unmodified; only real parent deletion uses its preexisting cascade allowance.",
+    "One project and up to100direct rows per auxiliary domain per batch; a very large parent cascade remains bounded by DB statement timeout and requires review on timeout.",
+    "Safety/complaint records and trade retention are separate required domains.",
+    "Content purge must run before native execution metadata deletion, retaining project-owner binding until private knowledge is gone."
+  ]
+}

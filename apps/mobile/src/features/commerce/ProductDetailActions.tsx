@@ -45,7 +45,7 @@ export function ProductDetailActions({ onStore, onSupport, onCart, onCustomize, 
       </Pressable>)}
     </View>
     <View style={[styles.primaryActions, stacked && styles.primaryActionsStacked]}>
-      <Pressable accessibilityRole="button" onPress={onCustomize} disabled={customizeDisabled} accessibilityState={{ disabled: customizeDisabled }} style={({ pressed }) => [styles.customize, (pressed || customizeDisabled) && styles.pressed]}><Text style={styles.customizeText}>{copy.customize}</Text></Pressable>
+      <Pressable accessibilityRole="button" onPress={onCustomize} disabled={customizeDisabled} accessibilityState={{ disabled: customizeDisabled }} style={({ pressed }) => [styles.customize, customizeDisabled ? styles.customizeDisabled : pressed && styles.pressed]}><Text style={[styles.customizeText, customizeDisabled && styles.customizeDisabledText]}>{copy.customize}</Text></Pressable>
       <Pressable accessibilityRole="button" onPress={onBuy} disabled={buyDisabled} accessibilityState={{ disabled: buyDisabled }} style={({ pressed }) => [styles.buy, (pressed || buyDisabled) && styles.pressed]}><Text style={styles.buyText}>{copy.buy}</Text></Pressable>
     </View>
   </View>;
@@ -70,5 +70,7 @@ const styles = StyleSheet.create({
   primaryActionsStacked: { flexGrow: 0, flexBasis: "auto" },
   customize: { flex: 1, minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center", borderRadius: radii.sm, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, paddingHorizontal: spacing.xxs, paddingVertical: spacing.xs },
   buy: { flex: 1.15, minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center", backgroundColor: colors.ink, borderRadius: radii.sm, paddingHorizontal: spacing.xxs, paddingVertical: spacing.xs },
+  customizeDisabled: { backgroundColor: colors.softFill, borderColor: colors.line },
+  customizeDisabledText: { color: colors.muted },
   customizeText: { ...typography.label, textAlign: "center", color: colors.ink }, buyText: { ...typography.label, textAlign: "center", color: colors.inverse }, pressed: { opacity: 0.62 },
 });

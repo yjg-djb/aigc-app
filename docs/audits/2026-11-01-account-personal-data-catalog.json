@@ -1,0 +1,1204 @@
+{
+  "format": "ido-account-erasure-server-coverage-review-v1",
+  "reportSha256": "a23c4d40bfd1359e275ca5e2ae8e909ba7de4177c3238eb104e7cd3a0c88f1f2",
+  "observedAt": "2026-11-01T13:18:26.78473+00:00",
+  "businessRowsRead": 0,
+  "relationCount": 222,
+  "wholeAccountCoverageVerified": false,
+  "productionExecutorInstalled": false,
+  "scope": "personal-workspace-database-rows-only",
+  "reviewedDeleteRelations": [
+    "public.account_action_idempotency",
+    "public.account_data_export_jobs",
+    "public.account_preferences",
+    "public.account_roles",
+    "public.addresses",
+    "public.cart_items",
+    "public.commerce_cart_states",
+    "public.notification_preferences",
+    "public.notifications",
+    "public.product_favorites",
+    "public.viewing_history",
+    "public.creative_user_profiles",
+    "public.content_recommendation_sessions",
+    "public.content_recommendation_items",
+    "public.content_recommendation_dismissals",
+    "designer_cart.items",
+    "designer_cart.receipts",
+    "designer_workspace.drafts"
+  ],
+  "verificationOnlyRelations": [
+    "public.orders",
+    "public.profiles",
+    "public.account_deletion_requests"
+  ],
+  "relations": [
+    {
+      "relation": "ai_operations.bindings",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "ai_operations.calls",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "ai_operations.schema_version",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "ai_operations.settings",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "company_asset_lifecycle.schema_version",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "content_mutation_receipts.receipts",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "content_mutation_receipts.schema_version",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "creative_material_internal.schema_version",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "designer_cart.items",
+      "kind": "r",
+      "handling": "candidate_personal_data_delete"
+    },
+    {
+      "relation": "designer_cart.receipts",
+      "kind": "r",
+      "handling": "candidate_personal_data_delete"
+    },
+    {
+      "relation": "designer_cart.schema_version",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "designer_generation.intents",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "designer_generation.schema_version",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "designer_order_invalidation.schema_version",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "designer_workspace.drafts",
+      "kind": "r",
+      "handling": "candidate_personal_data_delete"
+    },
+    {
+      "relation": "designer_workspace.schema_version",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "mobile_auth.native_login_reservations",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "mobile_auth.sms_challenges",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "mobile_auth.sms_send_reservations",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "output_review.guard_baseline",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "output_review.recoveries",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "output_review.schema_version",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.account_action_idempotency",
+      "kind": "r",
+      "handling": "candidate_personal_data_delete"
+    },
+    {
+      "relation": "public.account_data_export_jobs",
+      "kind": "r",
+      "handling": "candidate_personal_data_delete"
+    },
+    {
+      "relation": "public.account_deletion_requests",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.account_preferences",
+      "kind": "r",
+      "handling": "candidate_personal_data_delete"
+    },
+    {
+      "relation": "public.account_roles",
+      "kind": "r",
+      "handling": "candidate_personal_data_delete"
+    },
+    {
+      "relation": "public.account_security_events",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.addresses",
+      "kind": "r",
+      "handling": "candidate_personal_data_delete"
+    },
+    {
+      "relation": "public.after_sale_events",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.after_sale_idempotency",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.after_sale_message_read_authority",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.after_sale_message_reads",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.after_sale_messages",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.after_sale_requests",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.agent_model_allowance_provisions",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.agent_model_allowances",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.agent_model_invocations",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.agent_runtime_task_traces",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.agent_runtime_tasks",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.agent_schema_migrations",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_agent_app_adjudications",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_agent_app_drafts",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_agent_app_failures",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_agent_app_prices",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_agent_app_tasks",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_agent_app_terminations",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_agent_company_assets",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_agent_company_imports",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_agent_held_grants",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_agent_held_guard_baselines",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_agent_media_grants",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_agent_media_sources",
+      "kind": "v",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_agent_observations",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_agent_private_receipts",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_agent_safety_budgets",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_agent_safety_reviews",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_agent_submissions",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_agent_system_models",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_confirmed_design_sources",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_credit_accounts",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_credit_reservations",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_design_confirmations",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_design_generation_apply_receipts",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_design_generation_cancel_receipts",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_design_generation_receipts",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_design_generation_retry_receipts",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_design_intent_receipts",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_design_session_create_receipts",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_design_session_reset_receipts",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_design_sessions",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_design_strategy_receipts",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_designer_allowances",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_designer_generations",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_designer_reference_grants",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_designer_sessions",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_designer_turns",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_display_agent_submissions",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_display_angle_admission_receipts",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_display_cleanup_jobs",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_display_cleanup_sources",
+      "kind": "v",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_display_publication_objects",
+      "kind": "v",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_display_publications",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_display_result_reviews",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_display_session_cancel_receipts",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_display_session_create_receipts",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_display_sessions",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_generation_cancel_receipts",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_generation_cost_events",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_generation_jobs",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_generation_safety_events",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_guide_commands",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_manual_task_events",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_manual_tasks",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_personal_try_on_media",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_personal_try_on_media_grants",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_private_cleanup_jobs",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_private_cleanup_sources",
+      "kind": "v",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_private_publications",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_private_recovery_jobs",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_private_recovery_operations",
+      "kind": "v",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_private_recovery_reviews",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_private_results",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_template_usage",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_template_usage_events",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_try_on_items",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_try_on_source_grants",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.ai_worker_heartbeats",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.app_schema_migrations",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.cart_items",
+      "kind": "r",
+      "handling": "candidate_personal_data_delete"
+    },
+    {
+      "relation": "public.category_attributes",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.checkout_order_submission_intent_events",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.checkout_order_submission_intents",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.commerce_action_idempotency",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.commerce_cart_states",
+      "kind": "r",
+      "handling": "candidate_personal_data_delete"
+    },
+    {
+      "relation": "public.commerce_outbox",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.content_comments",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.content_creation_events",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.content_favorite_mutation_receipts",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.content_follows",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.content_interaction_events",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.content_moderation_appeals",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.content_moderation_events",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.content_publication_appeals",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.content_publication_events",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.content_reactions",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.content_recommendation_dismissals",
+      "kind": "r",
+      "handling": "candidate_personal_data_delete"
+    },
+    {
+      "relation": "public.content_recommendation_items",
+      "kind": "r",
+      "handling": "candidate_personal_data_delete"
+    },
+    {
+      "relation": "public.content_recommendation_sessions",
+      "kind": "r",
+      "handling": "candidate_personal_data_delete"
+    },
+    {
+      "relation": "public.content_reports",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.content_share_events",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.conversion_funnel_daily_rollups",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.conversion_funnel_events",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.conversion_funnel_rollup_state",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.creation_assets",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.creation_projects",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.creative_material_previews",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.creative_materials",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.creative_user_profiles",
+      "kind": "r",
+      "handling": "candidate_personal_data_delete"
+    },
+    {
+      "relation": "public.designer_delivery_jobs",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.designer_order_deliveries",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.designer_order_intents",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.designer_purchase_versions",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.display_scenes",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.evaluation_rules",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.experience_metric_minute_rollups",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.experience_metrics",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.generation_jobs",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.inventory_movements",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.knowledge_items",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.legacy_import_records",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.legacy_import_runs",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.management_accounts",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.manufacturing_profiles",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.market_experience_items",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.market_experience_versions",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.merchant_catalog_task_items",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.merchant_catalog_tasks",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.notification_preferences",
+      "kind": "r",
+      "handling": "candidate_personal_data_delete"
+    },
+    {
+      "relation": "public.notifications",
+      "kind": "r",
+      "handling": "candidate_personal_data_delete"
+    },
+    {
+      "relation": "public.observability_ingest_receipts",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.order_fulfillments",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.order_items",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.order_lifecycle_events",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.orders",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.payment_provider_events",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.payment_query_job_events",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.payment_query_jobs",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.payment_refund_command_events",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.payment_refund_commands",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.payment_refund_events",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.payment_refund_inventory_effects",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.payment_refund_inventory_scope_items",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.payment_refunds",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.payments",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.platform_admin_audit_events",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.platform_admin_role_assignments",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.platform_admin_takeover_plans",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.platform_alert_delivery_attempts",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.platform_alert_delivery_jobs",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.platform_alert_requeue_events",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.platform_content_settings",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.platform_ip_materials",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.platform_operational_alert_events",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.platform_product_review_batch_items",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.platform_product_review_batches",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.platform_refund_inventory_remediation_alert_events",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.platform_slo_alert_events",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.platform_slo_states",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.policy_governance_events",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.policy_governance_resources",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.product_categories",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.product_favorites",
+      "kind": "r",
+      "handling": "candidate_personal_data_delete"
+    },
+    {
+      "relation": "public.product_mutation_idempotency",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.product_review_versions",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.product_reviews",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.product_templates",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.product_variants",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.products",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.profiles",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.prompt_definitions",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.prompt_versions",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.refund_inventory_compensation_events",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.refund_inventory_compensation_items",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.refund_inventory_compensations",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.settlement_adjustment_events",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.settlement_adjustments",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.settlement_reconciliation_export_events",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.settlement_reconciliation_imports",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.settlement_reconciliation_items",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.store_governance_events",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.store_settlement_batch_entries",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.store_settlement_batch_events",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.store_settlement_batches",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.store_settlement_entries",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.stores",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "public.viewing_history",
+      "kind": "r",
+      "handling": "candidate_personal_data_delete"
+    },
+    {
+      "relation": "saved_work.assets",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "saved_work.expiring_cleanup_sources",
+      "kind": "v",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "saved_work.private_results",
+      "kind": "v",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "saved_work.schema_version",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    },
+    {
+      "relation": "saved_work_purchase.schema_version",
+      "kind": "r",
+      "handling": "not_covered_by_this_executor"
+    }
+  ],
+  "storageSnapshots": [
+    {
+      "historicalCoverageVerified": false,
+      "manifestSha256": "707d76152c4890b08663c8209acc56a9c68581b2e7e18ed8d48ad2e6de0fd262",
+      "runtime": "creation-review18-20261029-v1",
+      "scope": "pinned deployment snapshot only",
+      "status": "snapshot-storage-observed",
+      "storage": {
+        "AGENT_APP_OSS_BUCKET": "ido-ai-private-staging-34bcd682",
+        "AGENT_APP_OSS_EXPECTED_OWNER": "1124450751804435",
+        "AGENT_APP_OSS_REGION": "cn-shenzhen",
+        "AGENT_APP_STORAGE_PROVIDER": "aliyun-oss"
+      },
+      "storageIdentity": "oss-v1:bb1abf4352c739fab4274af35a85bb72783683f2a15a81e92888ba23e7e8a606",
+      "templateSha256": "e7f1d6d5ee14b83e585393f160ff2e8cb5d31d276414a36141dd904fa20782b4"
+    },
+    {
+      "historicalCoverageVerified": false,
+      "manifestSha256": "7b2f5278c2e7c41c4309eddffde64ae98baef28df5174b9294def4cd373ed7c7",
+      "runtime": "creation-review19-20261030-v1",
+      "scope": "pinned deployment snapshot only",
+      "status": "snapshot-storage-observed",
+      "storage": {
+        "AGENT_APP_OSS_BUCKET": "ido-ai-private-staging-34bcd682",
+        "AGENT_APP_OSS_EXPECTED_OWNER": "1124450751804435",
+        "AGENT_APP_OSS_REGION": "cn-shenzhen",
+        "AGENT_APP_STORAGE_PROVIDER": "aliyun-oss"
+      },
+      "storageIdentity": "oss-v1:bb1abf4352c739fab4274af35a85bb72783683f2a15a81e92888ba23e7e8a606",
+      "templateSha256": "84aabc6082dbef168c5e3a10eb93ea5f146d396b7fa7309c1a00e96f65198928"
+    },
+    {
+      "historicalCoverageVerified": false,
+      "manifestSha256": "1f4234cd7dfbed0987f946dcc45891077c5e228799d946dc1d7cc0d9c5baee69",
+      "runtime": "creation-review20-20261030-v1",
+      "scope": "pinned deployment snapshot only",
+      "status": "snapshot-storage-observed",
+      "storage": {
+        "AGENT_APP_OSS_BUCKET": "ido-ai-private-staging-34bcd682",
+        "AGENT_APP_OSS_EXPECTED_OWNER": "1124450751804435",
+        "AGENT_APP_OSS_REGION": "cn-shenzhen",
+        "AGENT_APP_STORAGE_PROVIDER": "aliyun-oss"
+      },
+      "storageIdentity": "oss-v1:bb1abf4352c739fab4274af35a85bb72783683f2a15a81e92888ba23e7e8a606",
+      "templateSha256": "9c8ed6874118a83712286bc6e8128f7c697e72d0f4608f2b650f10b80f4b8c8c"
+    }
+  ],
+  "historicalStorageCoverageVerified": false,
+  "remaining": [
+    "source/media and supplier copies",
+    "AI conversation and immutable evidence metadata",
+    "public content and cross-owner references",
+    "minimum restricted transaction retention and expiry",
+    "phone-bound authentication reservations",
+    "backup restoration erasure replay",
+    "whole-account assembly and production acceptance"
+  ]
+}

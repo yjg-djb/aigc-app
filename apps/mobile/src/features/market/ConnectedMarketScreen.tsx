@@ -14,6 +14,12 @@ import type { ConnectedMarketData, MarketCatalogState } from "./useMarketCatalog
 import { selectMarketPresentation, type MarketProductFilter } from "./marketPresentation.ts";
 import { useProductGrid } from "../../shared/layout/useProductGrid";
 import { marketMessages as messages } from "./marketMessages.ts";
+import { MarketStateCard } from "./MarketStateCard.tsx";
+import { MarketFollowingSection } from "./MarketFollowingSection.tsx";
+import { MarketCrowdfundingSection } from "./MarketCrowdfundingSection.tsx";
+import { CrowdfundingDetailScreen } from "./CrowdfundingDetailScreen.tsx";
+import { PublicEntityDetailScreen } from "../content/PublicEntityDetailScreen.tsx";
+import type { PublicEntitySummary } from "../content/contentAuthorSummary.ts";
 import { formatMarketPrice, MarketProductCard, MarketProductRow } from "./MarketProductCard.tsx";
 
 const copy = zhCN.entries.market;
@@ -66,6 +72,10 @@ function ConnectedMarketContent({ state, loadingMoreProducts, productPageFailure
   const [category, setCategory] = useState<string | null>(null);
   const [filter, setFilter] = useState<MarketProductFilter>("all");
   const [section, setSection] = useState<MarketSection>("recommended");
+  // A store opened from "关注" shows its page in place of the market until its back action.
+  const [openedStore, setOpenedStore] = useState<PublicEntitySummary | null>(null);
+  // A campaign opened from "众筹" shows its page the same way; its store link opens the store page.
+  const [openedCampaign, setOpenedCampaign] = useState<string | null>(null);
   const session = useMobileSession();
   const requestLogin = useLoginRedirect();
   const selectSection = (next: MarketSection) => {
@@ -77,6 +87,9 @@ function ConnectedMarketContent({ state, loadingMoreProducts, productPageFailure
   const presentation = selectMarketPresentation(data, query, category, filter);
   const singleColumn = viewport.fontScale >= 1.6 || viewport.width < 360;
   const grid = useProductGrid(singleColumn ? 1 : 2, productCards.gutter * 2);
+  if (openedCampaign && !openedStore) return <CrowdfundingDetailScreen campaignId={openedCampaign} onBack={() => setOpenedCampaign(null)} onOpenProduct={onOpenProduct}
+    onOpenStore={store => setOpenedStore({ type: "store", id: store.id, title: store.name, subtitle: "", imageUrl: store.logoUrl, badge: "" })} />;
+  if (openedStore) return <PublicEntityDetailScreen entity={openedStore} backLabel={messages.following.backToMarket} onBack={() => setOpenedStore(null)} onOpenProduct={onOpenProduct} />;
   const rows = data ? buildConnectedMarketRows({ ...data, products: presentation.products }, "", singleColumn ? 1 : 2).filter(row => row.kind === "product-row") : [];
   return <FlatList<ConnectedMarketRow> onLayout={grid.onLayout}
     initialNumToRender={3}
@@ -99,6 +112,8 @@ function ConnectedMarketContent({ state, loadingMoreProducts, productPageFailure
       onRestart={onRetry}
     /> : null}
     ListHeaderComponent={<MarketHeader onOpenSearch={onOpenSearch} section={section} onSection={selectSection}
+      onOpenStore={store => setOpenedStore({ type: "store", id: store.id, title: store.name, subtitle: "", imageUrl: store.logoUrl, badge: "" })}
+      onOpenCampaign={campaign => setOpenedCampaign(campaign.id)}
       data={data}
       query={query}
       state={state}
@@ -122,9 +137,11 @@ function ConnectedMarketContent({ state, loadingMoreProducts, productPageFailure
   />;
 }
 
-function MarketHeader({ onOpenSearch, section, onSection, state, data, query, onQueryChange, onRetry, presentation, category, filter, onCategory, onFilter, onOpenProduct, onOpenCart, experiencePagination }: {
+function MarketHeader({ onOpenSearch, section, onSection, onOpenStore, onOpenCampaign, state, data, query, onQueryChange, onRetry, presentation, category, filter, onCategory, onFilter, onOpenProduct, onOpenCart, experiencePagination }: {
   readonly onOpenSearch: () => void;
   readonly section: MarketSection; readonly onSection: (value: MarketSection) => void;
+  readonly onOpenStore: (store: import("../../shared/catalog/marketFollowingRepository.ts").FollowedStore) => void;
+  readonly onOpenCampaign: (campaign: import("../../shared/catalog/crowdfundingRepository.ts").Campaign) => void;
   readonly state: ConnectedMarketState; readonly data: ConnectedMarketData | null; readonly query: string;
   readonly onQueryChange: (value: string) => void; readonly onRetry: () => void;
   readonly presentation: ReturnType<typeof selectMarketPresentation>;
@@ -142,7 +159,8 @@ function MarketHeader({ onOpenSearch, section, onSection, state, data, query, on
         <Pressable accessibilityLabel={messages.cart} accessibilityRole="button" onPress={onOpenCart} style={styles.headerAction}><AppIcon name="cart" color={colors.ink} size={24} /></Pressable>
       </View>
     </View>
-    {section !== "recommended" ? <MarketStateCard title={section === "following" ? messages.followingUnavailable : messages.crowdfundingUnavailable} body="" action={messages.backToRecommended} onAction={() => onSection("recommended")} /> : <>
+    {section === "following" ? <MarketFollowingSection onOpenStore={onOpenStore} onOpenProduct={onOpenProduct} onFindStores={() => onSection("recommended")} />
+      : section === "crowdfunding" ? <MarketCrowdfundingSection onOpenCampaign={onOpenCampaign} /> : <>
     <Pressable accessibilityRole="button" accessibilityLabel={copy.search} onPress={onOpenSearch} style={styles.search}><SearchGlyph /><Text style={styles.searchPlaceholder}>{copy.search}</Text></Pressable>
     {state.status === "loading" ? <MarketStateCard title={messages.loading} body="" busy /> : state.status === "error" ? <MarketStateCard alert title={messages.error} body={messages.errorBody} action={messages.retry} onAction={onRetry} /> : state.status === "empty" ? <MarketStateCard title={messages.empty} body={messages.emptyBody} action={messages.retry} onAction={onRetry} /> : null}
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryChips}>
@@ -232,24 +250,6 @@ function ProductPagination({ productCount, nextCursor, capped, maxLoaded, loadin
   </View>;
 }
 
-function MarketStateCard({ title, body, action, meta, alert = false, busy = false, onAction }: {
-  readonly title: string;
-  readonly body: string;
-  readonly action?: string;
-  readonly meta?: string;
-  readonly alert?: boolean;
-  readonly busy?: boolean;
-  readonly onAction?: () => void;
-}) {
-  return <View accessibilityLiveRegion={alert ? "assertive" : "polite"} accessibilityRole={alert ? "alert" : undefined} accessibilityState={{ busy }} style={styles.networkState}>
-    <View style={styles.networkStateMark}>{busy ? <ActivityIndicator color={colors.inverse} /> : <Text style={styles.networkStateMarkText}>IDO</Text>}</View>
-    <Text style={styles.networkStateTitle}>{title}</Text><Text style={styles.networkStateBody}>{body}</Text>
-    {meta ? <Text selectable style={styles.networkStateMeta}>{meta}</Text> : null}
-    {action && onAction ? <Pressable accessibilityRole="button" onPress={onAction} style={({ pressed }) => [styles.retryButton, pressed && styles.pressed]}><Text style={styles.retryButtonText}>{action}</Text></Pressable> : null}
-  </View>;
-}
-
-
 function failureMeta(error: MobileApiError): string {
   return `错误代码：${error.code}${error.traceId ? ` · Trace ID：${error.traceId}` : ""}`;
 }
@@ -313,13 +313,5 @@ const styles = StyleSheet.create({
   loadMore: { minHeight:touchTargets.minimum,marginTop:spacing.sm,borderRadius:radii.pill,backgroundColor:colors.ink,paddingHorizontal:spacing.lg,flexDirection:"row",gap:spacing.xs,alignItems:"center",justifyContent:"center" },
   loadMoreText: { ...typography.label,color:colors.inverse,fontWeight:"900" },
   disabled: { opacity:0.48 },
-  networkState: { minHeight:100,borderRadius:22,backgroundColor:colors.surface,alignItems:"center",justifyContent:"center",padding:16,marginTop:16,borderWidth:StyleSheet.hairlineWidth,borderColor:colors.line,...shadows.card },
-  networkStateMark: { width:50,height:50,borderRadius:17,backgroundColor:colors.ink,alignItems:"center",justifyContent:"center" },
-  networkStateMarkText: { ...typography.utility,color:colors.inverse,fontWeight:"900",letterSpacing:0.8 },
-  networkStateTitle: { ...typography.heading,color:colors.ink,textAlign:"center",marginTop:15 },
-  networkStateBody: { ...typography.small,color:colors.muted,textAlign:"center",marginTop:6,maxWidth:280 },
-  networkStateMeta: { ...typography.utility,color:colors.muted,textAlign:"center",marginTop:spacing.xs },
-  retryButton: { minHeight:touchTargets.minimum,borderRadius:radii.pill,backgroundColor:colors.ink,paddingHorizontal:20,alignItems:"center",justifyContent:"center",marginTop:16 },
-  retryButtonText: { ...typography.small,color:colors.inverse,fontWeight:"900" },
   pressed: { opacity:0.62 },
 });

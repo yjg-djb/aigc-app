@@ -18,11 +18,11 @@ import java.util.concurrent.atomic.AtomicBoolean
 class IdoAlipayModule : Module() {
   companion object {
     private const val APPLICATION_ID = "com.fcztcx.mobile"
-    private const val CANDIDATE_ID = "alipay-android-internal-20261026-v1"
-    private const val EXPIRES_AT = "2026-11-02T11:00:00.000Z"
-    private const val ACCEPTED_EPOCH_SECONDS = 1793012400L
+    private const val CANDIDATE_ID = "alipay-android-internal-20261103-v1"
+    private const val EXPIRES_AT = "2026-11-10T03:00:00.000Z"
+    private const val ACCEPTED_EPOCH_SECONDS = 1793674800L
     // Fixed epoch instead of parsing the ISO date: the Java time API needs API 26, and minSdk is 24 without desugaring.
-    private const val EXPIRES_EPOCH_SECONDS = 1793617200L
+    private const val EXPIRES_EPOCH_SECONDS = 1794279600L
     private const val META = "com.fcztcx.alipay."
 
     // Process-wide: remounting the JS screen/module must not allow overlapping cashiers.

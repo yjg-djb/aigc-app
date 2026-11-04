@@ -22,8 +22,9 @@ for (const config of configs) {
   assert.equal(config.newArchEnabled, true);
   assert.equal(config.icon, "./assets/ido-app-icon-v1.png");
   assert.equal(config.jsEngine, "hermes");
-  assert.deepEqual(config.plugins, [["expo-secure-store", { configureAndroidBackup: true }], ["expo-video", { supportsBackgroundPlayback: false, supportsPictureInPicture: false }], ["expo-image-picker", { photosPermission: "用于选择你要发布或用于 AI 创作的图片和视频", cameraPermission: false, microphonePermission: false }]]);
-  assert.deepEqual(config.extra.publicRuntime.nativeCapabilitiesEnabled, ["secure-credential-storage", "short-video-feed-internal-candidate", "creation-materials-internal-candidate"]);
+  assert.deepEqual(config.plugins, [["expo-secure-store", { configureAndroidBackup: true }], ["expo-video", { supportsBackgroundPlayback: false, supportsPictureInPicture: false }], ["expo-image-picker", { photosPermission: "用于选择你要发布或用于 AI 创作的图片和视频", cameraPermission: false, microphonePermission: "在你按住说话时使用麦克风，把说话内容识别成可编辑的文字；不保存录音。" }], "./plugins/withVoiceInputCandidate.cjs"]);
+  assert.deepEqual(config.extra.publicRuntime.nativeCapabilitiesEnabled, ["secure-credential-storage", "short-video-feed-internal-candidate", "creation-materials-internal-candidate", "system-speech-input-internal-candidate"]);
+  assert.deepEqual(config.extra.voiceMainCandidate, { id: "voice-input-internal-20261103-v1", productionEligible: false, expiresAt: "2026-11-10T03:00:00.000Z" });
   assert.equal(config.extra.publicRuntime.developmentClientEnabled, false);
   assert.equal(config.extra.eas.projectId, "e7b675bc-a14b-4ff1-9f91-4cfaf08562d3");
   assert.equal(config.ios.bundleIdentifier.includes(".spike."), false);
@@ -70,7 +71,7 @@ assert.deepEqual(internalRelease.env, {
   EXPO_PUBLIC_API_BASE_URL: "https://staging.fcztcx.com/mobile-candidate/app-api",
   EXPO_PUBLIC_API_TIMEOUT_MS: "12000",
   EXPO_PUBLIC_OIDC_ISSUER: "https://staging.fcztcx.com/mobile-candidate/auth/realms/ido-candidate-34bcd68236c945dcaa6c181b1d505867",
-  IDO_ALIPAY_MAIN_CANDIDATE: "alipay-ios-internal-20261026-v1",
+  IDO_ALIPAY_MAIN_CANDIDATE: "alipay-ios-internal-20261103-v1",
   EAS_BUILD_PROFILE: "internal-release",
   EAS_BUILD_PLATFORM: "ios",
 });
@@ -85,7 +86,7 @@ assert.deepEqual(internalAndroid.env, {
   EXPO_PUBLIC_API_BASE_URL: "https://staging.fcztcx.com/mobile-candidate/app-api",
   EXPO_PUBLIC_API_TIMEOUT_MS: "12000",
   EXPO_PUBLIC_OIDC_ISSUER: "https://staging.fcztcx.com/mobile-candidate/auth/realms/ido-candidate-34bcd68236c945dcaa6c181b1d505867",
-  IDO_ALIPAY_ANDROID_CANDIDATE: "alipay-android-internal-20261026-v1",
+  IDO_ALIPAY_ANDROID_CANDIDATE: "alipay-android-internal-20261103-v1",
   EAS_BUILD_PROFILE: "internal-video-android",
   EAS_BUILD_PLATFORM: "android",
 });
@@ -95,8 +96,8 @@ assert.deepEqual(androidConfig.platforms, ["android"]);
 assert.equal(androidConfig.scheme, "fcztcx");
 assert.equal(androidConfig.plugins.includes("./plugins/withAlipayAndroidCandidate.cjs"), true);
 assert.equal(androidConfig.plugins.includes("./plugins/withAlipayMainCandidate.cjs"), false);
-assert.deepEqual(androidConfig.extra.alipayAndroidCandidate, { id: "alipay-android-internal-20261026-v1", productionEligible: false, expiresAt: "2026-11-02T11:00:00.000Z" });
-assert.throws(() => createConfig({ ...internalAndroid.env, IDO_ALIPAY_MAIN_CANDIDATE: "alipay-ios-internal-20261026-v1" }), /ALIPAY_(MAIN_|ANDROID_)?CANDIDATE_DENIED/);
+assert.deepEqual(androidConfig.extra.alipayAndroidCandidate, { id: "alipay-android-internal-20261103-v1", productionEligible: false, expiresAt: "2026-11-10T03:00:00.000Z" });
+assert.throws(() => createConfig({ ...internalAndroid.env, IDO_ALIPAY_MAIN_CANDIDATE: "alipay-ios-internal-20261103-v1" }), /ALIPAY_(MAIN_|ANDROID_)?CANDIDATE_DENIED/);
 assert.throws(() => createConfig({ ...internalAndroid.env, EAS_BUILD_PLATFORM: "ios" }), /CANDIDATE_DENIED/);
 
 const easIgnore = fs.readFileSync(path.join(root, ".easignore"), "utf8");

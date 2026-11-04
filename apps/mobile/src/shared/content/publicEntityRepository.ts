@@ -2,7 +2,9 @@ import type { MobileApiClient } from "../../platform/network/apiClient.ts";
 import { MobileApiError } from "../../platform/network/apiError.ts";
 import { normalizePublicAssetOrigin, normalizePublicAssetUrl } from "../api/publicAssetUrl.ts";
 import { decodeSearchResult } from "../catalog/publicCatalogDecoder.ts";
-import type { PublicEntityPage, PublicEntityRead, PublicEntityTab, PublicEntityType } from "./publicEntityTypes.ts";
+import { PUBLIC_ENTITY_SEARCH_MAX, type PublicEntityPage, type PublicEntityRead, type PublicEntitySort, type PublicEntityTab, type PublicEntityType } from "./publicEntityTypes.ts";
+
+const SORTS: readonly PublicEntitySort[] = ["popular", "newest", "price_asc", "price_desc"];
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 function invalid(path: string): never {
@@ -52,15 +54,19 @@ export function decodePublicEntityPage(value: unknown, type: PublicEntityType, e
 export function createPublicEntityRepository(client: MobileApiClient, options: { readonly publicAssetOrigin?: string } = {}) {
   const origin = normalizePublicAssetOrigin(options.publicAssetOrigin);
   return {
-    async getPage(type: PublicEntityType, entityIdInput: string, tab: PublicEntityTab, input: { readonly limit?: number; readonly cursor?: string | null } = {}): Promise<PublicEntityRead> {
+    async getPage(type: PublicEntityType, entityIdInput: string, tab: PublicEntityTab, input: { readonly limit?: number; readonly cursor?: string | null; readonly sort?: PublicEntitySort; readonly q?: string } = {}): Promise<PublicEntityRead> {
       const entityId = entityIdInput.trim().toLowerCase();
       const limit = input.limit ?? 20;
       const cursor = input.cursor ?? null;
-      if (!UUID.test(entityId) || !["creator", "store"].includes(type) || !["content", "product"].includes(tab) || !Number.isInteger(limit) || limit < 1 || limit > 50 || (cursor !== null && (typeof cursor !== "string" || !cursor || cursor.length > 4096))) {
+      const sort = input.sort ?? null, q = input.q?.trim() || null;
+      if (!UUID.test(entityId) || !["creator", "store"].includes(type) || !["content", "product"].includes(tab) || !Number.isInteger(limit) || limit < 1 || limit > 50 || (cursor !== null && (typeof cursor !== "string" || !cursor || cursor.length > 4096))
+        || (sort !== null && (tab !== "product" || !SORTS.includes(sort))) || (q !== null && (tab !== "product" || q.length > PUBLIC_ENTITY_SEARCH_MAX))) {
         throw new MobileApiError({ kind: "configuration", code: "INVALID_PUBLIC_ENTITY_QUERY", message: "主页查询参数无效。" });
       }
       const query = new URLSearchParams({ tab, limit: String(limit) });
       if (cursor) query.set("cursor", cursor);
+      if (sort) query.set("sort", sort);
+      if (q) query.set("q", q);
       const response = await client.requestWithMetadata<unknown>(`/api/content/entities/${type}/${encodeURIComponent(entityId)}?${query}`, { auth: "optional" });
       if (response.status !== 200 || !response.requestId) invalid("metadata");
       const page = decodePublicEntityPage(response.data, type, entityId, tab, limit, cursor);

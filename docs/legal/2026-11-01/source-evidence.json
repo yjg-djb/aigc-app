@@ -1,0 +1,194 @@
+{
+  "format": "ido-legal-source-evidence-v2",
+  "reviewedAt": "2026-11-01",
+  "sourceBaseCommit": "a85dc0b5f5d1148f74a47429e1edc1c73af1bdbb",
+  "status": "draft-not-published",
+  "limitations": "Source presence and hashes do not establish deployment, supplier settings, real-device acceptance or complete erasure coverage.",
+  "files": [
+    {
+      "path": "apps/mobile/app.config.mjs",
+      "bytes": 4572,
+      "sha256": "9df4c156479c9cf20565e3e894d371349f60ee8a2af217818140ca9a550e6a12"
+    },
+    {
+      "path": "apps/mobile/src/features/account/AccountRightsActions.tsx",
+      "bytes": 3936,
+      "sha256": "a75c9b75f02ab0787f7c861e34222ac4613ed5f551c76d1e8c7b51bffdc76b7c"
+    },
+    {
+      "path": "apps/mobile/src/features/account/AccountRightsSection.tsx",
+      "bytes": 4533,
+      "sha256": "91633a87981389071933bdf3e5472982debe9f28294459a2042fd2ae9552ff79"
+    },
+    {
+      "path": "apps/mobile/src/features/account/AccountWriteSections.tsx",
+      "bytes": 15614,
+      "sha256": "d18da277fe3e8e47bb4e41a7a82f6d035c10c7d02d663417f4cf83e51064c876"
+    },
+    {
+      "path": "apps/mobile/src/features/account/useAccountRightsController.ts",
+      "bytes": 5974,
+      "sha256": "bd193f084a3ea406e28ce6b7ce77c60c095c21206cbeb5683f54b4ac126fd1c5"
+    },
+    {
+      "path": "config/mobile-sdk-registry.json",
+      "bytes": 32979,
+      "sha256": "09ed2df3d96f8475ae21e39afc51358fd452a1734495bdae1de34f0ff4009338"
+    },
+    {
+      "path": "docs/handoff/2026-10-30-claude-to-codex-handoff.md",
+      "bytes": 9275,
+      "sha256": "70d59bf42803b5070b5928b5306e49ab648079e5c17b742a192639967ffea574"
+    },
+    {
+      "path": "ops/creation-review18-release-20261029/database.py",
+      "bytes": 9940,
+      "sha256": "e59f988d52316c1679f0c8be3f85799131cec9594dc8e1b192d86a24b3d3f4c1"
+    },
+    {
+      "path": "ops/creation-review18-release-20261029/derive-runtime.py",
+      "bytes": 12403,
+      "sha256": "efaba12866a67b737768f421e3a5f3cd272ccd0f7198d336def4462a36a31172"
+    },
+    {
+      "path": "ops/creation-review18-release-20261029/native-auth-config.py",
+      "bytes": 3537,
+      "sha256": "c48b800f5a5d5ce0c5207a0b19fc4ec2399323d9e515ce9675a205261bdbf36a"
+    },
+    {
+      "path": "ops/creation-review18-release-20261029/observed-switch-live.json",
+      "bytes": 3674,
+      "sha256": "5659176b49e1ea1fd301c511a1ccb6d6b9e4a76a63a43cfa97d416294789c3dc"
+    },
+    {
+      "path": "ops/creation-review18-release-20261029/retention.py",
+      "bytes": 7448,
+      "sha256": "8f91009d153c16b200f72be4167c3316a5be4936774c8d1efb3a6f1f0cb3df70"
+    },
+    {
+      "path": "ops/creation-review20-release-20261030/observed-switch-live.json",
+      "bytes": 3807,
+      "sha256": "314773a5400064bd96faef22fd1c9bc428e9c5c7b65c40a9035c7161aed0c7f5"
+    },
+    {
+      "path": "server/auth/mobileSmsChallenge.ts",
+      "bytes": 4176,
+      "sha256": "a0f37447418690f655192c5cad23b63728c93634e6e7761f55cd5d2cfc1a6d5a"
+    },
+    {
+      "path": "server/candidates/mobile-native-auth-runtime.ts",
+      "bytes": 8543,
+      "sha256": "8079d6c1350d86a10aa89bd8566840266c8c0b6d67cc0ff33507ce26091928b7"
+    },
+    {
+      "path": "server/candidates/try-on-configuration.ts",
+      "bytes": 1319,
+      "sha256": "e59c30598349e779c92608f216e9c6a6b1d12a82f3e9bf80ea89d954926e347b"
+    },
+    {
+      "path": "server/context/account-erasure.ts",
+      "bytes": 1952,
+      "sha256": "9e45438cce0236c833b9488e7ba05f781deeb6256fb674b4fa34c2fb763820ec"
+    },
+    {
+      "path": "server/context/try-on-person-media.ts",
+      "bytes": 11773,
+      "sha256": "b6628879ebe69ad11817cf50d0b29c735db0e43c9f06b52292cefa83972d04ae"
+    },
+    {
+      "path": "server/engines/identity-provider.ts",
+      "bytes": 11629,
+      "sha256": "d9de4d1a07b60940eb3bd849db6545fe7279bc5ab9b0f9959103b32bf6ce580c"
+    },
+    {
+      "path": "server/integrations/aliyun-image-safety.ts",
+      "bytes": 6710,
+      "sha256": "ad7228cbc6ad1ee83b4b5a4c8cb6a5396d2f673d36c162850dd39e0d5d4ef16f"
+    },
+    {
+      "path": "server/integrations/aliyun-registration-sms.ts",
+      "bytes": 2916,
+      "sha256": "d2cfa16ea7c4234fc919e98df546f8af21cbc7302b660025bb2e6fd9ee0311d6"
+    },
+    {
+      "path": "server/integrations/keycloak-account-erasure.ts",
+      "bytes": 4425,
+      "sha256": "db7967c52eed84de84bb9bc6d975b26d7733f50c01e8ad5dd5201fd8b3b2d6c2"
+    },
+    {
+      "path": "server/integrations/keycloak-native-accounts.ts",
+      "bytes": 5095,
+      "sha256": "3eb9d709df14b3c41d62cf7be6c2b79440f13791696c5fa0493646f014a94148"
+    },
+    {
+      "path": "server/orchestration/account-erasure-worker.ts",
+      "bytes": 2290,
+      "sha256": "97d5799f15b09b62afae42421da2a5d654f58dcdcf01476b2746ce5ed8aea1ea"
+    },
+    {
+      "path": "server/orchestration/mobile-auth-retention-worker.ts",
+      "bytes": 2093,
+      "sha256": "ca88f10dd322c7c39361688143971bc3c6ed51cead54db23d74b0fd1e6f5704e"
+    },
+    {
+      "path": "server/orchestration/try-on-person-media-service.ts",
+      "bytes": 11764,
+      "sha256": "8dc38a4bb6654c9c85f9c5e8421f21be57164170ac270bd9a059e1763da3dcb6"
+    },
+    {
+      "path": "server/storage/postgres/account-erasure-repository.ts",
+      "bytes": 8350,
+      "sha256": "e681449216b6702f8812c1ee65e117c64e2dbacd851abce87abfeb13085a6214"
+    },
+    {
+      "path": "server/storage/postgres/account-repository.ts",
+      "bytes": 20920,
+      "sha256": "3f4665987322579c487c49e341631253c68484f44fe5fbf13a2839ca52de16e3"
+    },
+    {
+      "path": "server/storage/postgres/content-community-repository.ts",
+      "bytes": 65504,
+      "sha256": "d5db6a2eac5e60718b957f8d8220b57d356d96236c29b0eeec3103c7a7e32115"
+    },
+    {
+      "path": "server/storage/postgres/mobile-auth-retention.ts",
+      "bytes": 2449,
+      "sha256": "13d620aba509efd0c7da0f3ae8576095412169f6b7835c37850cac380bade900"
+    },
+    {
+      "path": "server/storage/postgres/mobile-native-quota.ts",
+      "bytes": 1655,
+      "sha256": "57b43f3e4db040ea0ff077d1f1006c81f461981378d7c92f66905690ea1bddb6"
+    },
+    {
+      "path": "server/storage/postgres/mobile-sms-challenge-store.ts",
+      "bytes": 4423,
+      "sha256": "7bad13fff87195a302af6335c307fb6ea2549740907d497355dce2b069b783ae"
+    },
+    {
+      "path": "server/storage/postgres/platform-supervision-repository.ts",
+      "bytes": 11533,
+      "sha256": "16658684ee5c29ee05268db1d5aa46211f9c2ed22d1701a4b1bf02a4690a10ce"
+    },
+    {
+      "path": "server/storage/postgres/saved-work-retention-schema.ts",
+      "bytes": 12636,
+      "sha256": "9057b41b62682d08c2ea9e285cac406740ad182da65ef0ce63976b86fbc0e2ff"
+    },
+    {
+      "path": "server/storage/postgres/try-on-person-media-repository.ts",
+      "bytes": 9384,
+      "sha256": "8c8277f08b76fa8a5f72957c8af932982486227c782ec5e9ed7ca29698822762"
+    },
+    {
+      "path": "tests/unit/identityProfileClaims.test.ts",
+      "bytes": 4507,
+      "sha256": "9e99580994e9b4d63ddb8251285e1527d5ed6b8b4b0dcb2dd513b93ee08dfe47"
+    },
+    {
+      "path": "websites/ido-official-v2/privacy.html",
+      "bytes": 1495,
+      "sha256": "01af5bbf6792977971dd5429367adfb7615ce4396fd538df10c12c7a9d527ec0"
+    }
+  ]
+}

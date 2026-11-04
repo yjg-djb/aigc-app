@@ -10,13 +10,15 @@ import { formatMoney } from "../../shared/commerce/money.ts";
 
 type Controller = ReturnType<typeof usePublicProductCart>;
 
-export function PublicProductCartPanel({ controller, onOpenAccount, onBuyNow, onRefreshProduct, product, purchaseMode = false }: {
+export function PublicProductCartPanel({ controller, onOpenAccount, onBuyNow, onRefreshProduct, product, purchaseMode = false, pendingLabel = "请选择规格" }: {
   readonly controller: Controller;
   readonly onOpenAccount: () => void;
   readonly onBuyNow: () => void;
   readonly onRefreshProduct: () => void;
   readonly product: PublicProduct;
   readonly purchaseMode?: boolean;
+  /** Names what is still missing, such as 请选择尺码. */
+  readonly pendingLabel?: string;
 }) {
   const purchasing = useRef(false);
   useLayoutEffect(() => { purchasing.current = false; }, [product.id, controller.sessionBinding, controller.selectedVariantId, purchaseMode]);
@@ -25,7 +27,7 @@ export function PublicProductCartPanel({ controller, onOpenAccount, onBuyNow, on
     purchasing.current = true;
     onBuyNow();
   };
-  const action = resolveAction(controller, onOpenAccount, onBuyNow, onRefreshProduct, purchaseMode);
+  const action = resolveAction(controller, onOpenAccount, onBuyNow, onRefreshProduct, purchaseMode, pendingLabel);
 
   return (
     <View style={styles.card}>
@@ -75,7 +77,7 @@ export function PublicProductVariantChoice({ variant, currency, disabled, select
   );
 }
 
-function resolveAction(controller: Controller, onOpenAccount: () => void, onBuyNow: () => void, onRefreshProduct: () => void, purchaseMode: boolean): {
+function resolveAction(controller: Controller, onOpenAccount: () => void, onBuyNow: () => void, onRefreshProduct: () => void, purchaseMode: boolean, pendingLabel: string): {
   readonly label: string;
   readonly status: string;
   readonly hint: string;
@@ -88,7 +90,7 @@ function resolveAction(controller: Controller, onOpenAccount: () => void, onBuyN
   const state = controller.cart.state;
   if (purchaseMode) {
     if (!controller.authenticated) return { label: "登录并继续", status: "", hint: "登录后继续购买", disabled: controller.sessionBusy, secondary: false, onPress: () => void controller.authenticate() };
-    if (!controller.selectionReady) return { label: "请选择规格", status: "", hint: "先选择商品规格", disabled: true, secondary: false, onPress: noAction };
+    if (!controller.selectionReady) return { label: pendingLabel, status: "", hint: "先选择商品规格", disabled: true, secondary: false, onPress: noAction };
     if (controller.mutation.canRetrySameKey) return { label: "请先确认加购结果", status: "请返回加购页面确认上次结果。", hint: "上次加购尚未确认", disabled: true, secondary: false, onPress: noAction };
     return { label: copy.continuePurchase, status: "", hint: copy.purchaseHint, disabled: controller.mutation.busy, secondary: false, purchase: true, onPress: onBuyNow };
   }
@@ -98,7 +100,7 @@ function resolveAction(controller: Controller, onOpenAccount: () => void, onBuyN
   if (state.status === "error") return state.retryable
     ? { label: "重新读取购物车", status: state.message, hint: "重试服务端购物车读取", disabled: false, secondary: true, onPress: controller.cart.retry }
     : { label: "检查账号中心", status: state.message, hint: "打开账号中心检查安全会话", disabled: false, secondary: true, onPress: onOpenAccount };
-  if (!controller.selectionReady) return { label: "请选择规格", status: "必须明确选择一个可售规格，才会开放写入。", hint: "先从上方规格列表选择", disabled: true, secondary: false, onPress: noAction };
+  if (!controller.selectionReady) return { label: pendingLabel, status: "必须明确选择一个可售规格，才会开放写入。", hint: "先从上方规格列表选择", disabled: true, secondary: false, onPress: noAction };
   if (controller.mutation.canRetrySameKey) return { label: "请先确认加购结果", status: "加购结果待确认，请在上方重试。", hint: "先处理上方失败恢复操作", disabled: true, secondary: false, onPress: noAction };
   if (controller.customizationConflict) return { label: copy.customizationConflict, status: copy.customizationConflictHint, hint: copy.customizationConflictHint, disabled: true, secondary: false, onPress: noAction };
   if (controller.existingItem) return { label: copy.added, status: "", hint: copy.added, disabled: true, secondary: true, onPress: noAction };

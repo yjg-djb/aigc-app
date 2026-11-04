@@ -22,12 +22,12 @@ import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 import { useViewingHistory } from "./useViewingHistory.ts";
 import { useLoginRedirect } from "../../platform/navigation/LoginRedirect.tsx";
 import { PublicContentDetailScreen } from "../content/PublicContentDetailScreen.tsx";
-import { matchesViewingQuery, viewingSection, viewingTimeLabel } from "./viewingHistoryPresentation.ts";
+import { matchesViewingQuery, viewingDayGroups, viewingTimeLabel } from "./viewingHistoryPresentation.ts";
+import { formatMoney } from "../../shared/commerce/money.ts";
 
 const copy = zhCN.entries.history;
 
 type HistoryPrimary = keyof typeof copy.primary;
-type HistorySection = keyof typeof copy.sections;
 
 /** Approved UI item C (2026-10-20): the same layout over the account's server-owned history.
  * The completion chips and the creator tab were removed with the user's approval (no real data). */
@@ -58,6 +58,8 @@ export function ViewingHistoryScreen({ state, onBack, onChangeState, onOpenProdu
   const { height, width } = useWindowDimensions();
   const reducedMotion = useReducedMotion();
   const [clearVisible, setClearVisible] = useState(false);
+  const [managing, setManaging] = useState(false);
+  const [chosen, setChosen] = useState<ReadonlySet<string>>(() => new Set());
   const history = useViewingHistory(state.primary === "all" ? null : state.primary === "work" ? "content" : "product");
   const horizontalPadding = width >= 430 ? spacing.lg : spacing.md;
   const columnCount = width > height ? 4 : 3;
@@ -66,8 +68,16 @@ export function ViewingHistoryScreen({ state, onBack, onChangeState, onOpenProdu
   const loaded = history.view.status === "ready" ? history.view.items : [];
   const now = Date.now();
   const visibleEntries = useMemo(() => loaded.filter((entry) => matchesViewingQuery(entry, state.query)), [loaded, state.query]);
-  const todayEntries = visibleEntries.filter((entry) => viewingSection(entry.viewedAt, now) === "today");
-  const earlierEntries = visibleEntries.filter((entry) => viewingSection(entry.viewedAt, now) === "earlier");
+  const groups = viewingDayGroups(visibleEntries, now);
+  const entryKey = (entry: ViewingHistoryEntry) => `${entry.type}:${entry.id}`;
+  const selectedEntries = visibleEntries.filter(entry => chosen.has(entryKey(entry)));
+  const toggleChosen = (entry: ViewingHistoryEntry) => setChosen(current => {
+    const next = new Set(current), key = entryKey(entry);
+    if (next.has(key)) next.delete(key); else next.add(key);
+    return next;
+  });
+  const finishManaging = () => { setManaging(false); setChosen(new Set()); };
+  const deleteChosen = async () => { if (await history.remove(selectedEntries)) finishManaging(); else setChosen(new Set()); };
 
   const closeSearch = () => {
     updateState({ query: "", searchVisible: false });
@@ -81,6 +91,7 @@ export function ViewingHistoryScreen({ state, onBack, onChangeState, onOpenProdu
     onBack();
   };
   const openEntry = (entry: ViewingHistoryEntry) => {
+    if (managing) { toggleChosen(entry); return; }
     if (entry.type === "product") onOpenProduct(entry.id);
     else setOpenContentId(entry.id);
   };
@@ -108,6 +119,9 @@ export function ViewingHistoryScreen({ state, onBack, onChangeState, onOpenProdu
         </Pressable>
         <Text accessibilityRole="header" style={styles.headerTitle}>{copy.title}</Text>
         <View style={styles.headerActions}>
+          {canClear || managing ? <Pressable accessibilityRole="button" accessibilityState={{ selected: managing }} disabled={history.busy !== null} onPress={() => managing ? finishManaging() : setManaging(true)} style={({ pressed }) => [styles.manageAction, pressed && styles.pressed]}>
+            <Text style={styles.manageText}>{managing ? copy.done : copy.manage}</Text>
+          </Pressable> : null}
           <Pressable accessibilityLabel={state.searchVisible ? "关闭浏览记录搜索" : "搜索浏览记录"} accessibilityRole="button" accessibilityState={{ expanded: state.searchVisible }} onPress={() => state.searchVisible ? closeSearch() : updateState({ searchVisible: true })} style={({ pressed }) => [styles.headerAction, pressed && styles.pressed]}>
             <OutlineIcon name="search" />
           </Pressable>
@@ -151,8 +165,8 @@ export function ViewingHistoryScreen({ state, onBack, onChangeState, onOpenProdu
       </View>
 
       <ScrollView contentContainerStyle={[styles.content, { paddingHorizontal: horizontalPadding }]} keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        {todayEntries.length ? <HistorySectionView cardWidth={cardWidth} entries={todayEntries} now={now} onOpen={openEntry} section="today" /> : null}
-        {earlierEntries.length ? <HistorySectionView cardWidth={cardWidth} entries={earlierEntries} now={now} onOpen={openEntry} section="earlier" /> : null}
+        {groups.map(group => <HistorySectionView key={group.key} cardWidth={cardWidth} entries={group.entries} now={now} onOpen={openEntry} title={group.title}
+          showBadge={state.primary === "all"} managing={managing} chosen={chosen} />)}
         {history.view.status === "loading" ? <View accessibilityLabel={copy.loading} style={styles.emptyState}><ActivityIndicator color={colors.ink} /></View> : null}
         {history.view.status === "signed-out" ? <HistoryStateCard title={copy.empty.signInTitle} body={copy.empty.signInBody} action={requestLogin ? copy.empty.signInAction : undefined} onAction={requestLogin ?? undefined} />
           : history.view.status === "error" ? <HistoryStateCard alert title={copy.empty.errorTitle} body={copy.empty.errorBody} action={copy.empty.retry} onAction={history.retry} />
@@ -162,6 +176,17 @@ export function ViewingHistoryScreen({ state, onBack, onChangeState, onOpenProdu
           <Text style={styles.resetButtonText}>{history.busy === "more" ? copy.loadingMore : history.actionFailure ? copy.loadMoreRetry : copy.loadMore}</Text>
         </Pressable> : null}
       </ScrollView>
+      {managing ? <View style={styles.manageBar}>
+        {history.actionFailure && history.busy === null ? <Text accessibilityLiveRegion="polite" style={styles.manageError}>{copy.deleteFailed}</Text> : null}
+        <View style={styles.manageRow}>
+          <Pressable accessibilityRole="button" disabled={history.busy !== null || !visibleEntries.length} onPress={() => setChosen(selectedEntries.length === visibleEntries.length ? new Set() : new Set(visibleEntries.map(entryKey)))} style={({ pressed }) => [styles.manageSecondary, pressed && styles.pressed]}>
+            <Text style={styles.cancelButtonText}>{selectedEntries.length === visibleEntries.length && visibleEntries.length ? copy.unselectAll : copy.selectAll}</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityState={{ busy: history.busy === "remove", disabled: history.busy !== null || !selectedEntries.length }} disabled={history.busy !== null || !selectedEntries.length} onPress={() => { void deleteChosen(); }} style={({ pressed }) => [styles.managePrimary, (!selectedEntries.length || history.busy !== null) && styles.manageDisabled, pressed && styles.pressed]}>
+            <Text style={styles.clearButtonText}>{history.busy === "remove" ? copy.deleting : copy.deleteSelected(selectedEntries.length)}</Text>
+          </Pressable>
+        </View>
+      </View> : null}
 
       <Modal animationType={reducedMotion ? "none" : "fade"} onRequestClose={() => setClearVisible(false)} transparent visible={clearVisible}>
         <View style={styles.modalRoot}>
@@ -196,21 +221,28 @@ function HistoryStateCard({ title, body, action, alert = false, onAction }: { ti
   );
 }
 
-function HistorySectionView({ entries, section, cardWidth, now, onOpen }: { entries: readonly ViewingHistoryEntry[]; section: HistorySection; cardWidth: number; now: number; onOpen: (entry: ViewingHistoryEntry) => void }) {
+function HistorySectionView({ entries, title, cardWidth, now, onOpen, showBadge, managing, chosen }: {
+  entries: readonly ViewingHistoryEntry[]; title: string; cardWidth: number; now: number; onOpen: (entry: ViewingHistoryEntry) => void;
+  showBadge: boolean; managing: boolean; chosen: ReadonlySet<string>;
+}) {
   return (
     <View style={styles.section}>
-      <Text accessibilityRole="header" style={styles.sectionTitle}>{copy.sections[section]}</Text>
+      <Text accessibilityRole="header" style={styles.sectionTitle}>{title}</Text>
       <View style={styles.grid}>
         {entries.map((entry) => {
-          const meta = viewingTimeLabel(entry.viewedAt, now);
+          const time = viewingTimeLabel(entry.viewedAt, now), selected = chosen.has(`${entry.type}:${entry.id}`);
+          const meta = entry.type === "product" && entry.price !== null && entry.currency ? formatMoney(entry.price, entry.currency)
+            : entry.type === "content" && entry.authorName ? entry.authorName : time;
           return (
-            <Pressable key={`${entry.type}:${entry.id}`} accessibilityHint="打开对应详情" accessibilityLabel={`${entry.title}，${meta}`} accessibilityRole="button" onPress={() => onOpen(entry)} style={({ pressed }) => [styles.card, { width: cardWidth }, pressed && styles.pressed]}>
+            <Pressable key={`${entry.type}:${entry.id}`} accessibilityHint={managing ? "选择或取消这条记录" : "打开对应详情"} accessibilityLabel={`${entry.title}，${meta}，${time}`} accessibilityRole={managing ? "checkbox" : "button"} accessibilityState={managing ? { checked: selected } : undefined} onPress={() => onOpen(entry)} style={({ pressed }) => [styles.card, { width: cardWidth }, pressed && styles.pressed]}>
               {entry.imageUrl
-                ? <RemoteImage uri={entry.imageUrl} label={entry.title} usage="thumbnail" resizeMode="cover" style={[styles.cardImage, { height: cardWidth * 150 / 114 }]} />
-                : <View style={[styles.cardImage, styles.cardPlaceholder, { height: cardWidth * 150 / 114 }]}><Text style={styles.cardMeta}>IDO</Text></View>}
+                ? <RemoteImage uri={entry.imageUrl} label={entry.title} usage="thumbnail" resizeMode="cover" style={[styles.cardImage, { height: cardWidth }]} />
+                : <View style={[styles.cardImage, styles.cardPlaceholder, { height: cardWidth }]}><Text style={styles.cardMeta}>IDO</Text></View>}
+              {showBadge ? <View style={styles.badge}><Text style={styles.badgeText}>{copy.badge[entry.type]}</Text></View> : null}
+              {managing ? <View style={[styles.checkMark, selected && styles.checkMarkSelected]}>{selected ? <AppIcon color={colors.inverse} name="check" size={14} /> : null}</View> : null}
               <View style={styles.cardCopy}>
-                <Text numberOfLines={2} style={styles.cardTitle}>{entry.title}</Text>
-                <Text style={styles.cardMeta}>{meta}</Text>
+                <Text numberOfLines={1} style={styles.cardTitle}>{entry.title}</Text>
+                <Text numberOfLines={1} style={[styles.cardMeta, entry.type === "product" && entry.price !== null && styles.cardPrice]}>{meta}</Text>
               </View>
             </Pressable>
           );
@@ -242,7 +274,20 @@ const styles = StyleSheet.create({
   grid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
   card: { overflow: "hidden", borderRadius: radii.md, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
   cardImage: { width: "100%", backgroundColor: colors.softFill, resizeMode: "cover" },
-  cardCopy: { minHeight: 58, paddingHorizontal: 7, paddingVertical: spacing.xs, justifyContent: "center" },
+  cardCopy: { minHeight: 50, paddingHorizontal: 7, paddingVertical: spacing.xs, justifyContent: "center" },
+  cardPrice: { color: colors.ink, fontWeight: "800" },
+  badge: { position: "absolute", left: 6, top: 6, borderRadius: radii.sm, backgroundColor: colors.surface, paddingHorizontal: 5, paddingVertical: 1 },
+  badgeText: { ...typography.utility, color: colors.secondaryInk },
+  checkMark: { position: "absolute", right: 6, top: 6, width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: colors.inverse, backgroundColor: colors.scrim, alignItems: "center", justifyContent: "center" },
+  checkMarkSelected: { backgroundColor: colors.ink, borderColor: colors.ink },
+  manageAction: { minWidth: touchTargets.minimum, height: touchTargets.minimum, paddingHorizontal: spacing.xs, alignItems: "center", justifyContent: "center" },
+  manageText: { ...typography.label, color: colors.ink },
+  manageBar: { padding: spacing.md, gap: spacing.xs, backgroundColor: colors.surface, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
+  manageRow: { flexDirection: "row", gap: spacing.sm },
+  manageError: { ...typography.small, color: colors.rose },
+  manageSecondary: { minHeight: touchTargets.minimum, flex: 1, borderRadius: radii.pill, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, alignItems: "center", justifyContent: "center" },
+  managePrimary: { minHeight: touchTargets.minimum, flex: 2, borderRadius: radii.pill, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
+  manageDisabled: { opacity: 0.4 },
   cardTitle: { ...typography.label, color: colors.ink },
   cardMeta: { ...typography.small, color: colors.muted, marginTop: 2 },
   cardPlaceholder: { alignItems: "center", justifyContent: "center" },

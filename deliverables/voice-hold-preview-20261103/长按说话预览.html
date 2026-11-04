@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>长按说话预览</title>
+<style>
+  :root { --ink:#111; --muted:#666; --line:rgba(0,0,0,.15); --raised:#F7F7F7; --blue:#326DFF; --rose:#E11D48; --scrim:rgba(0,0,0,.72); --glass:rgba(255,255,255,.92); --control:rgba(255,255,255,.14); --quiet:rgba(255,255,255,.56); }
+  body { margin:0; padding:24px 16px; background:#e9e9ee; font-family:"PingFang SC",system-ui,sans-serif; color:var(--ink); }
+  h1 { font-size:18px; margin:0 0 4px; } p.lead { margin:0 0 20px; color:var(--muted); font-size:13px; }
+  .grid { display:flex; flex-wrap:wrap; gap:20px; }
+  figure { margin:0; width:260px; } figcaption { font-size:13px; margin-top:8px; line-height:1.5; } figcaption b { display:block; }
+  .phone { position:relative; width:260px; height:520px; border-radius:30px; overflow:hidden; background:#F2F2F2; box-shadow:0 8px 24px rgba(0,0,0,.12); }
+  .canvas { position:absolute; left:8px; right:8px; top:10px; height:300px; border-radius:20px; background:#ECECEC; display:flex; align-items:center; justify-content:center; color:#999; font-size:12px; }
+  .sheet { position:absolute; left:8px; right:8px; top:310px; bottom:58px; background:#fff; border-radius:0 0 20px 20px; }
+  .sheet .t { padding:14px 12px 0; font-weight:700; font-size:13px; } .sheet .s { padding:4px 12px; font-size:11px; color:var(--muted); }
+  .composer { position:absolute; left:0; right:0; bottom:8px; display:flex; align-items:flex-end; gap:8px; padding:6px 11px; border-top:1px solid rgba(0,0,0,.09); }
+  .field { flex:1; display:flex; align-items:center; min-height:40px; border-radius:12px; background:var(--raised); border:1px solid var(--line); padding:0 10px; font-size:13px; color:#656565; }
+  .field .count { margin-left:auto; font-size:11px; color:var(--muted); } .field.pressed { background:#e6e6e6; }
+  .plus { width:40px; height:40px; display:flex; align-items:center; justify-content:center; font-size:26px; }
+  .tabs { position:absolute; left:0; right:0; bottom:0; height:50px; background:#fff; display:flex; justify-content:space-around; align-items:center; font-size:10px; color:#777; border-top:1px solid rgba(0,0,0,.06); }
+  .tabs .on { color:var(--ink); font-weight:700; }
+  .overlay { position:absolute; inset:0 0 50px 0; background:var(--scrim); display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .center { display:flex; flex-direction:column; align-items:center; gap:8px; margin-bottom:110px; padding:0 20px; text-align:center; }
+  .bubble { min-width:130px; height:66px; border-radius:20px; background:var(--blue); display:flex; align-items:center; justify-content:center; gap:5px; }
+  .bubble.cancel { background:var(--rose); }
+  .bar { width:4px; border-radius:3px; background:#fff; animation:pulse .9s linear infinite; } .bar:nth-child(2n) { animation-delay:-.45s; }
+  .bubble.cancel .bar { animation:none; }
+  @keyframes pulse { 0%,100% { transform:scaleY(.5); } 50% { transform:scaleY(1); } }
+  .label { color:#fff; font-weight:700; font-size:14px; } .disc { color:var(--quiet); font-size:10px; line-height:1.4; }
+  .cancelZone { position:absolute; left:16px; bottom:130px; padding:8px 14px; border-radius:999px; background:var(--control); color:rgba(255,255,255,.72); font-size:12px; font-weight:700; }
+  .cancelZone.on { background:var(--rose); color:#fff; }
+  .release { position:absolute; left:0; right:0; bottom:0; height:108px; border-radius:108px 108px 0 0; background:var(--glass); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; }
+  .release.cancel { background:var(--control); } .release .h { font-size:10px; color:var(--muted); } .release .x { font-size:14px; font-weight:700; }
+  .release.cancel .x, .release.cancel .h { color:#fff; }
+  .card { width:84%; background:#fff; border-radius:20px; padding:16px; box-sizing:border-box; text-align:center; font-size:13px; line-height:1.6; }
+  .card .row { display:flex; gap:8px; margin-top:14px; } .card .btn { flex:1; border:1px solid rgba(0,0,0,.09); border-radius:999px; padding:9px 0; font-weight:700; font-size:12px; }
+  .finger { position:absolute; width:34px; height:34px; border-radius:50%; background:rgba(255,255,255,.35); border:2px solid rgba(255,255,255,.8); }
+  .toast { position:absolute; left:50%; transform:translateX(-50%); bottom:120px; background:rgba(17,17,17,.82); color:#fff; font-size:11px; padding:6px 14px; border-radius:999px; white-space:nowrap; }
+</style>
+</head>
+<body>
+<h1>创作页：长按输入框说话</h1>
+<p class="lead">左侧麦克风已去掉。手指始终按在输入框上，遮罩层不接收触摸。</p>
+<div class="grid">
+
+<figure><div class="phone"><div class="canvas">设计画布</div><div class="sheet"><div class="t">把你的想法，变成独一无二的设计</div><div class="s">描述想法，或添加图片和 IP 元素作为参考</div>
+  <div class="composer"><div class="field">描述你的创作想法…<span class="count">0/240</span></div><div class="plus">+</div></div></div>
+  <div class="tabs"><span>首页</span><span class="on">创作</span><span>展示</span><span>市场</span><span>我的</span></div></div>
+<figcaption><b>① 平时</b>输入框左侧没有麦克风。轻点输入框照常打字；长按约 0.3 秒开始说话。</figcaption></figure>
+
+<figure><div class="phone"><div class="canvas">设计画布</div><div class="sheet"><div class="composer"><div class="field pressed">描述你的创作想法…<span class="count">0/240</span></div><div class="plus">+</div></div></div>
+  <div class="tabs"><span>首页</span><span class="on">创作</span><span>展示</span><span>市场</span><span>我的</span></div>
+  <div class="overlay"><div class="center"><div class="bubble"><i class="bar" style="height:15px"></i><i class="bar" style="height:27px"></i><i class="bar" style="height:34px"></i><i class="bar" style="height:24px"></i><i class="bar" style="height:17px"></i></div>
+    <div class="label">正在聆听…</div><div class="disc">使用麦克风和系统语音识别，系统服务可能联网处理；不保存录音</div></div>
+    <div class="cancelZone">取消</div><div class="release"><span class="h">上滑取消</span><span class="x">松开 转文字</span></div>
+    <div class="finger" style="left:96px;bottom:50px"></div></div></div>
+<figcaption><b>② 按住说话</b>松开后，文字追加到输入框，不会自动发送；确认或修改后再点发送。</figcaption></figure>
+
+<figure><div class="phone"><div class="canvas">设计画布</div><div class="sheet"></div>
+  <div class="tabs"><span>首页</span><span class="on">创作</span><span>展示</span><span>市场</span><span>我的</span></div>
+  <div class="overlay"><div class="center"><div class="bubble cancel"><i class="bar" style="height:15px"></i><i class="bar" style="height:27px"></i><i class="bar" style="height:34px"></i><i class="bar" style="height:24px"></i><i class="bar" style="height:17px"></i></div>
+    <div class="label">松开手指，取消输入</div><div class="disc">使用麦克风和系统语音识别，系统服务可能联网处理；不保存录音</div></div>
+    <div class="cancelZone on">取消</div><div class="release cancel"><span class="x">松开 取消</span></div>
+    <div class="finger" style="left:96px;bottom:150px"></div></div></div>
+<figcaption><b>③ 往上滑取消</b>上滑超过约 72 点就变红；这时松手，这段话作废，什么都不填。</figcaption></figure>
+
+<figure><div class="phone"><div class="canvas">设计画布</div><div class="sheet"></div>
+  <div class="tabs"><span>首页</span><span class="on">创作</span><span>展示</span><span>市场</span><span>我的</span></div>
+  <div class="overlay"><div class="card">未获得麦克风或语音识别权限，可在系统设置中开启。<div class="row"><span class="btn">打开设置</span><span class="btn">知道了</span></div></div></div></div>
+<figcaption><b>④ 出错时</b>权限被拒、手机没有识别服务、没听清等情况会明确提示，并在这里停留，直到点“知道了”。</figcaption></figure>
+
+<figure><div class="phone"><div class="canvas">设计画布</div><div class="sheet"><div class="composer"><div class="field">描述你的创作想法…<span class="count">0/240</span></div><div class="plus">+</div></div></div>
+  <div class="tabs"><span>首页</span><span class="on">创作</span><span>展示</span><span>市场</span><span>我的</span></div>
+  <div class="toast">按住说话，松开后转成文字</div></div>
+<figcaption><b>⑤ 按得太短</b>还没开始录就松手时，提示约 1.4 秒后自动消失。</figcaption></figure>
+
+</div>
+</body>
+</html>

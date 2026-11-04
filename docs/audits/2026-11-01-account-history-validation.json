@@ -1,0 +1,32 @@
+{
+  "format": "ido-account-history-erasure-local-validation-v1",
+  "baseline": "08855d0fc8c52cac20db6cd2c5988ee5d07b52a5",
+  "checkpoint": "codex/checkpoint-creation-history-erasure-20261101",
+  "catalogSha256": "a23c4d40bfd1359e275ca5e2ae8e909ba7de4177c3238eb104e7cd3a0c88f1f2",
+  "passed": 10,
+  "failed": 0,
+  "skipped": 0,
+  "scope": "nonfinancial-creation-history",
+  "declaredTables": 17,
+  "realRowsExercised": [
+    "ai_design_sessions",
+    "ai_design_session_create_receipts",
+    "ai_design_intent_receipts",
+    "ai_design_strategy_receipts",
+    "ai_template_usage",
+    "ai_template_usage_events"
+  ],
+  "otherTables": "Metadata/ownership/FK/trigger baseline checked; do not claim a real fixture for every receipt variant",
+  "typescript": "strict noEmit passed on the final composition test and module",
+  "wholeAccountComplete": false,
+  "productionDeployed": false,
+  "mobileBuilds": 0,
+  "originalDirtyPreserved": 31,
+  "testReportSha256": "06333c1c6d2ac0dbe3918167e8bd6e63d0eb982a9d6dcac12dc580db476dbc4e",
+  "files": {
+    "server/storage/postgres/account-history-erasure-catalog.ts": "5d32e58d838eaf9c09de4424a1fba10077feb66865d1ca3e72960598d24dc825",
+    "server/storage/postgres/account-history-erasure.ts": "f9dc481e39966573ea33f144c62fdd94efdd61243175618211420a15a7c8493f",
+    "tests/fixtures/account-history.config.ts": "41ddd985d1fe48a4bbcb972563b3269560af35349b358a5fe27eb327d815b8ec",
+    "tests/integration/account-history-erasure-postgres.test.ts": "7e3c9d756419168cef1da299236a9fd9937712103520ab3a58943a1d73b060ac"
+  }
+}

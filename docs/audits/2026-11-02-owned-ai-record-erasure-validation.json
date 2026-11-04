@@ -1,0 +1,33 @@
+{
+  "format": "ido-owned-ai-record-erasure-validation-v1",
+  "scope": "remaining-ai-execution-records",
+  "completeAccountDeletion": false,
+  "localOnly": true,
+  "sourceReportSha256": "a23c4d40bfd1359e275ca5e2ae8e909ba7de4177c3238eb104e7cd3a0c88f1f2",
+  "declaredTables": 41,
+  "foreignKeyEdges": 50,
+  "tests": {
+    "passed": 9,
+    "failed": 0,
+    "skipped": 0,
+    "reportSha256": "f0888787b5cc3893917f8ed1c1f8e161fe0a9ae1b114b69644c03660ac13505c"
+  },
+  "typecheck": "strict-explicit-owned-files-passed",
+  "deployment": "not-performed",
+  "originalDirtyFilesPreserved": 31,
+  "evidence": [
+    "Restricted nonsuper login deletes real runtime snapshots/traces and preserves foreign owner.",
+    "Real creative generation, confirmation and display graph: 4 native simulated objects erased and rechecked after 5 actual minutes; then metadata purge succeeds.",
+    "Unknown FK, altered erasure function, mismatched identity/token/phase and expired lease rejected before mutation.",
+    "100 direct row budget; accurate resumed accounting; interruption rolls back prior deletes.",
+    "Missing original-file receipts block database deletion.",
+    "Existing history and saved-work structural verifiers continue to pass; their original immutable function bodies are preserved."
+  ],
+  "stillRequired": [
+    "public/legacy content",
+    "minimum restricted trade and incident retention with expiry",
+    "all-database coverage and composed root runtime",
+    "provider/backup retention and restore replay",
+    "approved account UI activation only after full executor acceptance"
+  ]
+}

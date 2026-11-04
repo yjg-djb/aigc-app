@@ -8,27 +8,30 @@ import { AppIcon } from "../../shared/ui/AppIcon";
 import { useNativeSignInForm } from "./useNativeSignInForm.ts";
 
 /** One page for SMS sign-in (first sign-in registers), password sign-in and SMS password reset.
- * Parent owns Safe Area, keyboard avoidance and scrolling. */
+ * Parent owns Safe Area, keyboard avoidance and scrolling. Field actions (send code, show password) sit inside
+ * their field, after a divider, so the inputs keep the full width (user-approved layout 2026-11-03). */
 export function NativeSignInForm({ signIn, session, availability, onOtherMethod }: {
   signIn: NativeSignIn; session: NativeSignInSession; availability: NativeSignInAvailability; onOtherMethod: () => void;
 }) {
   const form = useNativeSignInForm(signIn, session, availability);
   const [linkError, setLinkError] = useState("");
   const policy = (url: string) => { setLinkError(""); openRegistrationPolicy(url).catch(() => setLinkError(copy.linkFailed)); };
-  const codeField = <View style={styles.inline}>
+  const codeField = <View style={styles.field}>
     <TextInput accessibilityLabel={copy.code} placeholder={copy.codePlaceholder} placeholderTextColor={colors.muted} value={form.code} onChangeText={form.setCode}
-      editable={!form.busy} keyboardType="number-pad" autoComplete="sms-otp" textContentType="oneTimeCode" maxLength={6} style={[styles.input, styles.grow]} />
+      editable={!form.busy} keyboardType="number-pad" autoComplete="sms-otp" textContentType="oneTimeCode" maxLength={6} style={styles.fieldInput} />
+    <View style={styles.divider} />
     <Pressable accessibilityRole="button" accessibilityState={{ disabled: form.busy || form.resendIn > 0 }} disabled={form.busy || form.resendIn > 0}
-      onPress={form.sendCode} style={styles.sendButton}>
+      onPress={form.sendCode} hitSlop={8} style={styles.fieldAction}>
       <Text style={[styles.link, form.resendIn > 0 && styles.muted]}>{form.resendIn > 0 ? copy.resend(form.resendIn) : copy.send}</Text>
     </Pressable>
   </View>;
-  const secret = (label: string, value: string, change: (value: string) => void, kind: "current-password" | "new-password") => <View style={styles.inline}>
+  const secret = (label: string, value: string, change: (value: string) => void, kind: "current-password" | "new-password") => <View style={styles.field}>
     <TextInput accessibilityLabel={label} placeholder={kind === "new-password" ? copy.newPasswordHint : label} placeholderTextColor={colors.muted} value={value}
       onChangeText={change} editable={!form.busy} secureTextEntry={!form.visible} autoCapitalize="none" autoCorrect={false} autoComplete={kind}
-      textContentType={kind === "new-password" ? "newPassword" : "password"} maxLength={64} returnKeyType="go" onSubmitEditing={form.submit} style={[styles.input, styles.grow]} />
-    <Pressable accessibilityRole="button" accessibilityLabel={form.visible ? `${copy.hide}${label}` : `${copy.show}${label}`} onPress={form.toggleVisible} style={styles.sendButton}>
-      <Text style={styles.link}>{form.visible ? copy.hide : copy.show}</Text>
+      textContentType={kind === "new-password" ? "newPassword" : "password"} maxLength={64} returnKeyType="go" onSubmitEditing={form.submit} style={styles.fieldInput} />
+    <Pressable accessibilityRole="button" accessibilityLabel={form.visible ? `${copy.hide}${label}` : `${copy.show}${label}`} onPress={form.toggleVisible}
+      hitSlop={8} style={styles.fieldAction}>
+      <Text style={styles.muted}>{form.visible ? copy.hide : copy.show}</Text>
     </Pressable>
   </View>;
   const submitLabel = form.busy ? copy.busy : form.mode === "code" ? copy.submitCode : form.mode === "password" ? copy.submitPassword : copy.submitReset;
@@ -45,34 +48,39 @@ export function NativeSignInForm({ signIn, session, availability, onOtherMethod 
       </Pressable>)}
     </View>}
     {!availability.sms && form.mode === "password" ? <Text style={styles.hint}>{copy.smsComing}</Text> : null}
-    <TextInput accessibilityLabel={copy.phone} placeholder={copy.phonePlaceholder} placeholderTextColor={colors.muted} value={form.phone} onChangeText={form.setPhone}
-      editable={!form.busy} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" maxLength={16} style={styles.input} />
+    <View style={styles.field}>
+      <Text style={styles.prefix}>{copy.countryCode}</Text>
+      <View style={styles.divider} />
+      <TextInput accessibilityLabel={copy.phone} placeholder={copy.phonePlaceholder} placeholderTextColor={colors.muted} value={form.phone} onChangeText={form.setPhone}
+        editable={!form.busy} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" maxLength={16} style={styles.fieldInput} />
+    </View>
     {form.mode === "password" ? secret(copy.password, form.password, form.setPassword, "current-password") : codeField}
     {form.mode === "reset" ? secret(copy.newPassword, form.newPassword, form.setNewPassword, "new-password") : null}
     {form.mode === "password" && availability.sms ? <Pressable accessibilityRole="button" onPress={() => form.setMode("reset")} style={styles.forgot}>
       <Text style={styles.link}>{copy.forgot}</Text>
     </Pressable> : null}
-    {form.mode === "code" ? <View style={styles.consent}>
-      <Pressable accessibilityRole="checkbox" accessibilityLabel={`${copy.consentPrefix}${copy.terms}${copy.and}${copy.privacy}`}
-        accessibilityState={{ checked: form.consent, disabled: form.busy }} onPress={form.toggleConsent} hitSlop={12} style={[styles.box, form.consent && styles.boxChecked]}>
-        {form.consent ? <AppIcon name="check" size={12} color={colors.inverse} /> : null}
-      </Pressable>
-      <Text style={styles.consentText}>{copy.consentPrefix}
-        <Text accessibilityRole="link" onPress={() => policy(availability.policy.termsUrl)} style={styles.link}>{copy.terms}</Text>{copy.and}
-        <Text accessibilityRole="link" onPress={() => policy(availability.policy.privacyUrl)} style={styles.link}>{copy.privacy}</Text>
-      </Text>
-    </View> : null}
     {form.error || linkError ? <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.error}>{form.error || linkError}</Text> : null}
     {form.notice && !form.error ? <Text accessibilityLiveRegion="polite" style={styles.hint}>{form.notice}</Text> : null}
     <Pressable accessibilityRole="button" accessibilityState={{ disabled: form.busy, busy: form.busy }} disabled={form.busy} onPress={form.submit}
       style={({ pressed }) => [styles.primary, (form.busy || pressed) && styles.dimmed]}>
       <Text style={styles.primaryText}>{submitLabel}</Text>
     </Pressable>
-    {form.mode === "code" ? <Text style={styles.hint}>{copy.autoRegister}</Text> : null}
+    {form.mode === "code" ? <View style={styles.consent}>
+      <Pressable accessibilityRole="checkbox" accessibilityLabel={`${copy.consentPrefix}${copy.terms}${copy.privacy}`}
+        accessibilityState={{ checked: form.consent, disabled: form.busy }} onPress={form.toggleConsent} hitSlop={12} style={[styles.box, form.consent && styles.boxChecked]}>
+        {form.consent ? <AppIcon name="check" size={12} color={colors.inverse} /> : null}
+      </Pressable>
+      <Text style={styles.consentText}>{copy.consentPrefix}
+        <Text accessibilityRole="link" onPress={() => policy(availability.policy.termsUrl)} style={styles.link}>{copy.terms}</Text>{copy.and}
+        <Text accessibilityRole="link" onPress={() => policy(availability.policy.privacyUrl)} style={styles.link}>{copy.privacy}</Text>{copy.autoRegister}
+      </Text>
+    </View> : null}
     {form.mode === "reset" ? <Pressable accessibilityRole="button" disabled={form.busy} onPress={() => form.setMode("password")} style={styles.secondary}>
       <Text style={styles.secondaryText}>{copy.backToSignIn}</Text>
-    </Pressable> : <Pressable accessibilityRole="button" disabled={form.busy} onPress={onOtherMethod} style={styles.secondary}>
+    </Pressable> : <Pressable accessibilityRole="button" disabled={form.busy} onPress={onOtherMethod} style={styles.other}>
+      <View style={styles.rule} />
       <Text style={styles.muted}>{copy.otherMethod}</Text>
+      <View style={styles.rule} />
     </Pressable>}
   </View>;
 }
@@ -86,14 +94,15 @@ const styles = StyleSheet.create({
   tabText: { ...typography.heading, color: colors.muted },
   tabSelected: { color: colors.ink },
   tabBar: { height: 3, borderRadius: radii.sm, backgroundColor: colors.brandBlue },
-  inline: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  grow: { flex: 1 },
-  input: { ...typography.body, minHeight: 48, paddingHorizontal: spacing.md, borderWidth: 1, borderColor: colors.loginCanvas, backgroundColor: colors.loginCanvas,
-    borderRadius: radii.md, color: colors.ink },
-  sendButton: { minHeight: 48, minWidth: 88, alignItems: "flex-end", justifyContent: "center" },
+  field: { flexDirection: "row", alignItems: "center", minHeight: 48, paddingHorizontal: spacing.md, borderRadius: radii.md, backgroundColor: colors.loginCanvas },
+  fieldInput: { ...typography.body, flex: 1, minHeight: 48, paddingVertical: 0, color: colors.ink },
+  fieldAction: { minHeight: 44, paddingLeft: spacing.xs, justifyContent: "center" },
+  prefix: { ...typography.body, color: colors.ink, paddingRight: spacing.sm },
+  divider: { width: 1, height: 18, backgroundColor: colors.strongLine, marginRight: spacing.sm },
   link: { ...typography.label, color: colors.brandBlue },
   muted: { ...typography.label, color: colors.muted },
-  forgot: { alignSelf: "flex-end", minHeight: 32, justifyContent: "center" },
+  // Directly under the password field (the form gap would otherwise push it away).
+  forgot: { alignSelf: "flex-end", minHeight: 32, marginTop: -spacing.sm, justifyContent: "center" },
   consent: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm },
   box: { width: 18, height: 18, marginTop: 2, borderRadius: radii.xs / 2, borderWidth: 1, borderColor: colors.brandBlue, alignItems: "center", justifyContent: "center" },
   boxChecked: { backgroundColor: colors.brandBlue },
@@ -106,4 +115,6 @@ const styles = StyleSheet.create({
   dimmed: { opacity: 0.6 },
   secondary: { minHeight: 44, alignItems: "center", justifyContent: "center" },
   secondaryText: { ...typography.label, color: colors.ink },
+  other: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: spacing.md },
+  rule: { flex: 1, height: 1, backgroundColor: colors.line },
 });

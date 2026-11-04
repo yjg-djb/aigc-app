@@ -19,7 +19,13 @@ test("lifecycle restrictions describe separate executing and completed states", 
 });
 test("Provider and editor enforce lifecycle eligibility independently of disabled props", async () => {
   const [provider, controller, sections] = await Promise.all([readFile(new URL("../src/platform/auth/MobileSessionProvider.tsx", import.meta.url), "utf8"), readFile(new URL("../src/features/account/useAccountWriteController.ts", import.meta.url), "utf8"), readFile(new URL("../src/features/account/AccountWriteSections.tsx", import.meta.url), "utf8")]);
-  assert.match(provider, /canEditAccount\(state\.account\?\.profile\.accountStatus\)/); assert.equal((provider.match(/assertAccountEditable\(state\.account\.profile\.accountStatus\)/g) ?? []).length, 2);
+  assert.match(provider, /canEditAccount\(state\.account\?\.profile\.accountStatus\)/); // Check each ownership boundary rather than an exact global occurrence count:
+  // the shared rights scope also guards export/deletion/cancellation callbacks.
+  for(const name of ["updateProfile","updatePreferences","rightsScope"]){
+    const start=provider.indexOf(`const ${name} = useCallback`);assert.notEqual(start,-1);
+    const end=provider.indexOf("}, [",start);assert.ok(end>start);
+    assert.match(provider.slice(start,end),/assertAccountEditable\(state\.account\.profile\.accountStatus\)/);
+  }
   assert.match(controller, /\[input\.sessionBinding, editingAllowed\]/); assert.match(controller, /const disabled = input\.disabled \|\| !editingAllowed/); assert.match(controller, /stateEditingAllowed !== editingAllowed/);
   assert.match(sections, /accountEditingRestriction\(props\.account\.profile\.accountStatus\)/);
 });

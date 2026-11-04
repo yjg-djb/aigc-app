@@ -1,0 +1,144 @@
+215 tables; 143 user-linked
+content_mutation_receipts.receipts | owner_id->ON DELETE CASCADE | owner_id | 
+designer_cart.items | user_id->no action | user_id | 
+designer_cart.receipts | user_id->no action | user_id | 
+designer_generation.intents |  | user_id | 
+designer_workspace.drafts |  | user_id | text
+output_review.recoveries | user_id->no action | user_id | 
+public.account_action_idempotency | user_id->ON DELETE CASCADE | user_id | 
+public.account_data_export_jobs | user_id->ON DELETE CASCADE | user_id | 
+public.account_deletion_requests | user_id->ON DELETE SET NULL | user_id,subject_hash | 
+public.account_preferences | user_id->ON DELETE CASCADE | user_id | 
+public.account_roles | user_id->ON DELETE CASCADE | user_id | 
+public.account_security_events | user_id->ON DELETE SET NULL | user_id,subject_hash | 
+public.addresses | user_id->ON DELETE CASCADE | user_id | recipient,phone,province,city,district,detail
+public.after_sale_events | actor_id->ON DELETE SET NULL |  | note
+public.after_sale_idempotency | actor_id->ON DELETE RESTRICT |  | 
+public.after_sale_message_read_authority | user_id->ON DELETE CASCADE | user_id | last_read_message_id
+public.after_sale_message_reads | user_id->ON DELETE CASCADE | user_id | 
+public.after_sale_messages | sender_id->ON DELETE RESTRICT |  | 
+public.after_sale_requests | user_id->ON DELETE RESTRICT | user_id | return_address,inspection_note
+public.agent_model_invocations |  | user_id | receipt
+public.agent_runtime_tasks |  | user_id | 
+public.ai_agent_app_adjudications | actor_id->no action,user_id->no action | user_id | 
+public.ai_agent_app_drafts | user_id->ON DELETE CASCADE | user_id | 
+public.ai_agent_app_failures | user_id->ON DELETE RESTRICT | user_id | 
+public.ai_agent_app_tasks | user_id->ON DELETE RESTRICT | user_id | 
+public.ai_agent_app_terminations | user_id->ON DELETE RESTRICT | user_id | 
+public.ai_agent_company_assets | user_id->ON DELETE RESTRICT | user_id | object_key,content_type
+public.ai_agent_company_imports | owner_id->no action | owner_id | 
+public.ai_agent_held_grants | actor_id->no action |  | 
+public.ai_agent_media_grants | source_user_id->ON DELETE RESTRICT,viewer_id->ON DELETE RESTRICT |  | 
+public.ai_agent_observations |  | user_id | 
+public.ai_agent_private_receipts | user_id->ON DELETE RESTRICT | user_id | receipt
+public.ai_agent_submissions | user_id->ON DELETE RESTRICT | user_id | 
+public.ai_agent_system_models | source_user_id->ON DELETE RESTRICT |  | 
+public.ai_confirmed_design_sources | user_id->ON DELETE RESTRICT | user_id | 
+public.ai_credit_accounts | user_id->ON DELETE CASCADE | user_id | 
+public.ai_credit_reservations | user_id->ON DELETE RESTRICT | user_id | 
+public.ai_design_confirmations | user_id->ON DELETE RESTRICT | user_id | 
+public.ai_design_generation_apply_receipts | user_id->ON DELETE RESTRICT | user_id | generation_image_url
+public.ai_design_generation_cancel_receipts | user_id->ON DELETE RESTRICT | user_id | 
+public.ai_design_generation_receipts | user_id->ON DELETE RESTRICT | user_id | 
+public.ai_design_generation_retry_receipts | user_id->ON DELETE RESTRICT | user_id | 
+public.ai_design_intent_receipts | user_id->ON DELETE RESTRICT | user_id | 
+public.ai_design_session_create_receipts | user_id->ON DELETE RESTRICT | user_id | 
+public.ai_design_session_reset_receipts | user_id->ON DELETE RESTRICT | user_id | 
+public.ai_design_sessions | user_id->ON DELETE CASCADE | user_id | 
+public.ai_design_strategy_receipts | user_id->ON DELETE RESTRICT | user_id | 
+public.ai_designer_generations |  | user_id | 
+public.ai_designer_reference_grants | owner_id->ON DELETE RESTRICT | owner_id | content_type,url_prefix
+public.ai_designer_sessions | user_id->ON DELETE CASCADE | user_id | 
+public.ai_designer_turns |  | user_id | message
+public.ai_display_agent_submissions | user_id->ON DELETE RESTRICT | user_id | 
+public.ai_display_angle_admission_receipts | user_id->ON DELETE RESTRICT | user_id | 
+public.ai_display_cleanup_jobs | user_id->ON DELETE RESTRICT | user_id | object_key
+public.ai_display_publications | user_id->ON DELETE RESTRICT | user_id | 
+public.ai_display_result_reviews | user_id->ON DELETE RESTRICT | user_id | 
+public.ai_display_session_cancel_receipts | user_id->ON DELETE RESTRICT | user_id | 
+public.ai_display_session_create_receipts | user_id->ON DELETE RESTRICT | user_id | 
+public.ai_display_sessions | user_id->ON DELETE CASCADE | user_id | subject_kind
+public.ai_generation_cancel_receipts | user_id->ON DELETE RESTRICT | user_id | 
+public.ai_generation_cost_events | user_id->ON DELETE RESTRICT | user_id | 
+public.ai_generation_jobs | user_id->ON DELETE CASCADE | user_id | prompt,image_url,error_message
+public.ai_generation_safety_events | user_id->ON DELETE RESTRICT | user_id | 
+public.ai_guide_commands | user_id->ON DELETE RESTRICT | user_id | 
+public.ai_manual_task_events | actor_id->ON DELETE SET NULL |  | 
+public.ai_manual_tasks | assigned_to->ON DELETE SET NULL,user_id->ON DELETE RESTRICT | user_id | 
+public.ai_personal_try_on_media | owner_id->ON DELETE RESTRICT | owner_id | content_type,object_key
+public.ai_personal_try_on_media_grants |  | owner_id | photo_id
+public.ai_private_cleanup_jobs | user_id->ON DELETE RESTRICT | user_id | object_key
+public.ai_private_publications | user_id->ON DELETE RESTRICT | user_id | content_type
+public.ai_private_recovery_jobs | user_id->ON DELETE RESTRICT | user_id | 
+public.ai_private_recovery_reviews | actor_id->ON DELETE RESTRICT |  | note
+public.ai_private_results | user_id->ON DELETE RESTRICT | user_id | object_key,content_type
+public.ai_template_usage | user_id->ON DELETE CASCADE | user_id | preview_url,baseline_preview_url
+public.ai_template_usage_events | user_id->ON DELETE RESTRICT | user_id | preview_url
+public.ai_try_on_items | user_id->ON DELETE RESTRICT | user_id | 
+public.ai_try_on_source_grants | owner_id->ON DELETE RESTRICT | owner_id | content_type
+public.cart_items | user_id->ON DELETE CASCADE | user_id | 
+public.checkout_order_submission_intent_events |  | user_id | 
+public.checkout_order_submission_intents | user_id->ON DELETE RESTRICT | user_id | 
+public.commerce_action_idempotency | actor_id->ON DELETE RESTRICT |  | 
+public.commerce_cart_states | user_id->ON DELETE CASCADE | user_id | 
+public.commerce_outbox | user_id->ON DELETE CASCADE | user_id | 
+public.content_comments | user_id->ON DELETE CASCADE | user_id | 
+public.content_creation_events | user_id->ON DELETE CASCADE | user_id | 
+public.content_favorite_mutation_receipts | user_id->ON DELETE RESTRICT | user_id | 
+public.content_follows | creator_id->ON DELETE CASCADE,follower_id->ON DELETE CASCADE | creator_id | 
+public.content_interaction_events | target_user_id->ON DELETE CASCADE,user_id->ON DELETE CASCADE | user_id | 
+public.content_moderation_appeals | reviewed_by->ON DELETE SET NULL,submitted_by->ON DELETE CASCADE |  | resolution_note
+public.content_moderation_events | actor_id->ON DELETE SET NULL |  | 
+public.content_publication_appeals | reviewed_by->ON DELETE SET NULL,submitted_by->ON DELETE CASCADE |  | resolution_note
+public.content_publication_events | actor_id->ON DELETE SET NULL |  | 
+public.content_reactions | user_id->ON DELETE CASCADE | user_id | 
+public.content_recommendation_dismissals | user_id->ON DELETE CASCADE | user_id | 
+public.content_recommendation_sessions | viewer_id->ON DELETE CASCADE |  | 
+public.content_reports | assigned_to->ON DELETE SET NULL,reporter_id->ON DELETE CASCADE |  | details
+public.content_share_events | user_id->ON DELETE CASCADE | user_id | 
+public.creation_projects | publication_reviewed_by->ON DELETE SET NULL,user_id->ON DELETE CASCADE | user_id | content_kind,publication_review_note
+public.creative_material_previews | owner_id->no action | owner_id | 
+public.creative_materials | owner_id->ON DELETE RESTRICT | owner_id | name,content_type,object_key,public_url
+public.creative_user_profiles |  | user_id | 
+public.designer_delivery_jobs | user_id->ON DELETE RESTRICT | user_id | 
+public.designer_order_deliveries |  | user_id | 
+public.designer_order_intents | user_id->ON DELETE RESTRICT | user_id | 
+public.designer_purchase_versions | user_id->ON DELETE RESTRICT | user_id | 
+public.display_scenes | user_id->ON DELETE SET NULL | user_id | prompt,image_url
+public.generation_jobs | user_id->ON DELETE SET NULL | user_id | prompt,image_url,error_message
+public.inventory_movements | created_by->ON DELETE SET NULL |  | 
+public.management_accounts | id, account_domain->ON DELETE RESTRICT |  | identity_subject,display_name
+public.merchant_catalog_tasks | created_by->ON DELETE RESTRICT,rolled_back_by->ON DELETE RESTRICT |  | 
+public.notification_preferences | user_id->ON DELETE CASCADE | user_id | include_message_preview
+public.notifications | user_id->ON DELETE CASCADE | user_id | 
+public.observability_ingest_receipts | actor_id->ON DELETE RESTRICT |  | 
+public.order_fulfillments | status_updated_by->ON DELETE SET NULL |  | store_name,merchant_note
+public.order_lifecycle_events | user_id->ON DELETE RESTRICT | user_id | 
+public.orders | status_updated_by->ON DELETE SET NULL,user_id->ON DELETE RESTRICT | user_id | address_id,address_snapshot,shipping_fee,note,admin_note
+public.payment_refund_commands | actor_id->ON DELETE RESTRICT |  | last_error_message
+public.payment_refund_events | actor_id->ON DELETE RESTRICT |  | 
+public.payment_refunds | requested_by->ON DELETE SET NULL |  | failure_message
+public.platform_admin_audit_events | actor_id->ON DELETE SET NULL |  | 
+public.platform_admin_role_assignments | assigned_by->no action,user_id->ON DELETE RESTRICT | user_id | 
+public.platform_admin_takeover_plans | activated_by->no action,candidate_user_id->ON DELETE RESTRICT,created_by->ON DELETE RESTRICT,revoked_by->no action |  | 
+public.platform_alert_requeue_events | actor_id->ON DELETE RESTRICT |  | [fingerprint:%'::text)
+public.platform_product_review_batches | actor_id->ON DELETE RESTRICT |  | 
+public.policy_governance_events | actor_id->no action |  | 
+public.policy_governance_resources | created_by->no action,reviewed_by->no action |  | note
+public.product_favorites | user_id->ON DELETE CASCADE | user_id | 
+public.product_mutation_idempotency | actor_id->ON DELETE CASCADE |  | 
+public.product_review_versions | reviewed_by->ON DELETE SET NULL,submitted_by->ON DELETE SET NULL |  | 
+public.products | governed_by->ON DELETE SET NULL,reviewed_by->ON DELETE SET NULL |  | name,ip_license_id,ip_rights_current,description,cover_url,shipping_method,shipping_fee
+public.profiles |  |  | display_name,bio,avatar_url,identity_subject,email
+public.refund_inventory_compensation_events | actor_id->ON DELETE RESTRICT |  | note
+public.refund_inventory_compensations | requested_by->ON DELETE RESTRICT,reviewed_by->ON DELETE RESTRICT |  | review_note
+public.settlement_adjustment_events | actor_id->no action |  | note
+public.settlement_adjustments | requested_by->no action,reviewed_by->no action |  | review_note
+public.settlement_reconciliation_export_events | actor_id->ON DELETE RESTRICT |  | 
+public.settlement_reconciliation_imports | imported_by->no action |  | filename
+public.store_governance_events | actor_id->ON DELETE RESTRICT |  | 
+public.store_settlement_batch_events | actor_id->no action |  | note
+public.store_settlement_batches | approved_by->no action,created_by->ON DELETE RESTRICT,paid_by->no action |  | note
+public.stores | owner_id->ON DELETE SET NULL,qualification_updated_by->ON DELETE SET NULL,reviewed_by->ON DELETE SET NULL | owner_id | name,description,logo_url
+public.viewing_history | user_id->ON DELETE CASCADE | user_id | 
+saved_work.assets | user_id->ON DELETE RESTRICT | user_id | object_key

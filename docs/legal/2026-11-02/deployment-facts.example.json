@@ -1,0 +1,19 @@
+{
+  "format": "ido-legal-deployment-facts-v1",
+  "version": "2026-11-02-v1",
+  "source": "deployment-evidence-required",
+  "publishedDate": null,
+  "effectiveDate": null,
+  "securityLogMonths": null,
+  "complaintDays": null,
+  "backupDays": null,
+  "aiContractSubject": null,
+  "reviewContractSubject": null,
+  "storageContractSubject": null,
+  "aiProviderRetention": null,
+  "reviewCopyRetention": null,
+  "sdkDisclosure": null,
+  "privateTrainingAuthorization": "not-granted",
+  "supplierAdditionalDataAuthorization": "not-verified",
+  "evidence": []
+}

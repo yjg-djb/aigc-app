@@ -2,7 +2,7 @@ import { AppModal as Modal } from "../../shared/ui/AppModal";
 import { useScreenActivity } from "../../platform/navigation/ScreenFocus.tsx";
 import type { FeedPlaybackMemory } from "../../shared/content/recommendationFeedback.ts";
 import { useRecommendationFeedback } from "./useRecommendationFeedback.ts";
-import { memo, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import type { PublicContent } from "../../shared/content/publicContentTypes.ts";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion.ts";
@@ -20,6 +20,8 @@ import { RelatedProductsSheet } from "./RelatedProductsSheet";
 
 type Props = {
   readonly playbackMemory?: FeedPlaybackMemory; readonly onDismissed?: (id:string)=>void;
+  /** Tells the feed a panel is open on this page, so it keeps the page height (and this page) while it is. */
+  readonly onPanelChange?: (id: string, open: boolean) => void;
   readonly content: PublicContent; readonly height: number;
   readonly active?: boolean; readonly inWindow?: boolean;
   readonly onContentChange: (content: PublicContent) => void;
@@ -31,7 +33,7 @@ type Props = {
   readonly onOpenProduct: (id: string) => void;
 };
 
-export const PublicStoryPage = memo(function PublicStoryPage({ playbackMemory, onDismissed, content, height, active = false, inWindow = false, onContentChange, onOpenContent, onOpenAccount, relatedProductsMode, onChangeRelatedMode, onCloseRelatedProducts, onOpenProduct }: Props) {
+export const PublicStoryPage = memo(function PublicStoryPage({ playbackMemory, onDismissed, onPanelChange, content, height, active = false, inWindow = false, onContentChange, onOpenContent, onOpenAccount, relatedProductsMode, onChangeRelatedMode, onCloseRelatedProducts, onOpenProduct }: Props) {
   const relatedProductsOpen = relatedProductsMode !== null;
   const [barHeight, setBarHeight] = useState<number>(touchTargets.minimum);
   const [commentsVisible, setCommentsVisible] = useState(false);
@@ -42,6 +44,7 @@ export const PublicStoryPage = memo(function PublicStoryPage({ playbackMemory, o
   const foreground=useScreenActivity();
   const [optionsVisible,setOptionsVisible]=useState(false),[dismissing,setDismissing]=useState(false),[dismissError,setDismissError]=useState(false);
   const obscured=relatedProductsOpen||commentsVisible||authorVisible||shareVisible||feedbackVisible||optionsVisible;
+  useEffect(()=>{if(!onPanelChange)return;onPanelChange(content.id,obscured);return()=>onPanelChange(content.id,false);},[content.id,obscured,onPanelChange]);
   const recommendation=useRecommendationFeedback(content,active&&foreground&&!obscured,active&&foreground);
   const dismiss=async()=>{if(dismissing)return;if(actions.sessionStatus!=="authenticated"){setOptionsVisible(false);onOpenAccount();return;}
     setDismissing(true);setDismissError(false);

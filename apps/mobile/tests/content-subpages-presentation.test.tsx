@@ -10,7 +10,7 @@ const boundary = vi.hoisted(() => {
     status: "signed-out", commentOutcome: "failure", authenticationOrder: [] as string[],
     recommendations: [] as PublicContent[], recommendationRetry: vi.fn(),
     detail: null as PublicContent | null, catalog: vi.fn(), authenticate: vi.fn(), like: vi.fn(), save: vi.fn(), follow: vi.fn(), accept: vi.fn(), createComment: vi.fn(), deleteComment: vi.fn(), retry: vi.fn(),
-    entityError: false, entityRequests: [] as { type: string; id: string; tab: string }[], entityRows: [] as PublicSearchResult[],
+    entityError: false, entityRequests: [] as { type: string; id: string; tab: string; sort?: string }[], entityRows: [] as PublicSearchResult[],
     searchResults: [] as PublicSearchResult[], queries: [] as { query: string; type: string }[], back: null as null | (() => boolean),
   };
 });
@@ -23,7 +23,7 @@ vi.mock("react-native", async importOriginal => {
     return createElement("div", { "data-testid": testID }, children);
   };
   const Pressable = ({ children, onPress, disabled, accessibilityLabel, accessibilityState }: { children?: ReactNode; onPress?: () => void; disabled?: boolean; accessibilityLabel?: string; accessibilityState?: { selected?: boolean; expanded?: boolean } }) => createElement("button", { onClick: onPress, disabled, "aria-label": accessibilityLabel, "aria-pressed": accessibilityState?.selected, "aria-expanded": accessibilityState?.expanded }, children);
-  return {
+  return { Keyboard: { isVisible: () => false, addListener: () => ({ remove() {} }) },
     View, ScrollView: View, SafeAreaView: View, KeyboardAvoidingView: View, PanResponder, Animated, PixelRatio, AppState,
     Text: ({ children }: { children?: ReactNode }) => createElement("span", null, children), Pressable,
     Image: ({ accessibilityLabel, source }: { accessibilityLabel?: string; source?: { uri?: string } }) => createElement("img", { alt: accessibilityLabel ?? "", src: source?.uri }),
@@ -55,8 +55,8 @@ vi.mock("../src/features/content/usePublicSearch.ts", () => ({ usePublicSearch: 
   return { state: !query ? { status: "idle" } : { status: "content", data: { items, suggestions: [], nextCursor: null, capped: false } }, retry: boundary.retry, loadMore: boundary.retry, pageFailure: null, loadingMore: false, maxLoaded: 100 };
 } }));
 
-vi.mock("../src/features/content/usePublicEntity.ts", () => ({ usePublicEntity: (type: "creator" | "store", id: string, tab: string) => {
-  boundary.entityRequests.push({ type, id, tab });
+vi.mock("../src/features/content/usePublicEntity.ts", () => ({ usePublicEntity: (type: "creator" | "store", id: string, tab: string, order?: { sort?: string }) => {
+  boundary.entityRequests.push({ type, id, tab, ...(order?.sort ? { sort: order.sort } : {}) });
   const items = boundary.entityRows.filter(item => item.type === tab);
   const summary = boundary.searchResults.find(item => item.type === type && item.id === id);
   return { state: boundary.entityError ? { status: "error", error: Error("offline") } : { status: items.length ? "content" : "empty", data: {
@@ -121,11 +121,12 @@ it("opens ID-bound creator and store subpages and preserves search state on back
   fireEvent.click(view.getByRole("button", { name: "查看创作者创作者甲" })); expect(view.getByText("12")).toBeDefined(); expect(view.getByText("3")).toBeDefined(); expect(view.queryByText("—")).toBeNull();
   fireEvent.click(view.getByRole("button", { name: "返回搜索" })); input = view.getByRole("textbox", { name: "搜索作品、商品、店铺或创作者" }); expect((input as HTMLInputElement).value).toBe("雪服");
   fireEvent.click(view.getByRole("button", { name: "查看店铺雪线店铺" }));
-  // A store uses the identity card (2026-10-27 D2): labelled 店铺, products first, introduction in its own tab.
-  expect(view.getAllByText(/^店铺( · .+)?$/u).length).toBeGreaterThan(0); expect(view.getByRole("button", { name: "进店看商品" })).toBeDefined();
+  // The store page (2026-11-03): labelled 店铺, products first with 综合 order, works and introduction in their own tabs,
+  // and no duplicate "进店看商品" button.
+  expect(view.getByText("店铺")).toBeDefined(); expect(view.queryByRole("button", { name: "进店看商品" })).toBeNull();
   expect(view.queryByText("创作者")).toBeNull(); fireEvent.click(view.getByRole("button", { name: "介绍" })); expect(view.getByText("店铺介绍")).toBeDefined();
   fireEvent.click(view.getByRole("button", { name: "商品" }));
-  expect(boundary.entityRequests).toContainEqual({ type: "store", id: "store-A", tab: "product" });
+  expect(boundary.entityRequests).toContainEqual({ type: "store", id: "store-A", tab: "product", sort: "popular" });
   expect(boundary.queries.some(query => query.query === "雪线店铺")).toBe(false);
   // The store page uses the market's product card without the repeated store line (2026-10-20).
   const card = view.getByRole("button", { name: "查看熔岩雪服商品详情" });
@@ -197,30 +198,22 @@ it("preserves a typed search while opening and closing each search input overlay
   const view = render(<PublicSearchScreen onBack={back} onOpenContent={openContent} onOpenProduct={openProduct} />);
   const input = view.getByRole("textbox", { name: "搜索作品、商品、店铺或创作者" });
   fireEvent.change(input, { target: { value: "雪服 面料" } });
-  for (const method of ["语音搜索", "图片搜索"]) {
-    fireEvent.click(view.getByRole("button", { name: method }));
-    const dialog = view.getByRole("dialog");
-    fireEvent.click(within(dialog).getAllByRole("button", { name: "关闭搜索方式" }).at(-1)!);
-    expect(view.queryByRole("dialog")).toBeNull();
-    expect((input as HTMLInputElement).value).toBe("雪服 面料");
-  }
+  fireEvent.click(view.getByRole("button", { name: "图片搜索" }));
+  fireEvent.click(within(view.getByRole("dialog")).getAllByRole("button", { name: "关闭搜索方式" }).at(-1)!);
+  expect(view.queryByRole("dialog")).toBeNull();
+  expect((input as HTMLInputElement).value).toBe("雪服 面料");
   expect(boundary.queries.every(query => query.query === "")).toBe(true);
   expect(back).not.toHaveBeenCalled();
   fireEvent.keyDown(input, { key: "Enter" });
   expect(boundary.queries.some(query => query.query === "雪服 面料")).toBe(true);
 });
 
-it("opens voice search only behind its microphone disclosure and keeps image search honestly unavailable", () => {
+it("has no voice search and keeps image search honestly unavailable", () => {
   const view = render(<PublicSearchScreen onBack={back} onOpenContent={openContent} onOpenProduct={openProduct} />);
-  fireEvent.click(view.getByRole("button", { name: "语音搜索" }));
-  let dialog = within(view.getByRole("dialog"));
-  // Voice search is implemented: nothing is recorded or filled in until the user starts it.
-  expect(dialog.getByText(/仅在你开始时使用麦克风和系统语音识别/u)).toBeDefined();
-  expect(dialog.getByRole("button", { name: "开始说话" })).toBeDefined();
-  expect(dialog.queryByText(/正在聆听|正在识别/u)).toBeNull();
-  fireEvent.click(dialog.getAllByRole("button", { name: "关闭搜索方式" })[0]!);
+  expect(view.queryByRole("button", { name: "语音搜索" })).toBeNull();  // Removed from search (user 2026-11-03).
+  expect(view.queryByText("语音搜索")).toBeNull();
   fireEvent.click(view.getByRole("button", { name: "图片搜索" }));
-  dialog = within(view.getByRole("dialog"));
+  const dialog = within(view.getByRole("dialog"));
   for (const source of ["拍照搜索", "从相册选择", "从文件选择"]) {
     fireEvent.click(dialog.getByRole("button", { name: source }));
     expect(dialog.getByText("图片搜索暂未开放，请输入关键词。")).toBeDefined();

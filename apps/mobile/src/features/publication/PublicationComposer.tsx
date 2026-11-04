@@ -6,16 +6,23 @@ import { materialCopy as copy } from "../../shared/messages/creativeMaterials.ts
 import { useCreativeMaterials } from "../materials/useCreativeMaterials.ts";
 import { MaterialSelection } from "../materials/MaterialSelection.tsx";
 import { publicOwnedCover } from "../../shared/content/publicOwnedCover.ts";
+import { LinkedProductsField, type LinkedProduct } from "./LinkedProductsField.tsx";
+import { useLinkedProductDetails } from "./useLinkableProducts.ts";
 type Kind=Exclude<OwnedContentKind,"design">;
 
 export function PublicationComposer({selected,busy,payloadLocked,onClearSelection,onCreateDraft,onPublish}:{
   readonly selected:OwnedContentPublication|null;readonly busy:boolean;readonly payloadLocked:boolean;
   readonly onClearSelection:()=>void;
-  readonly onCreateDraft:(input:CreateOwnedDraftInput,publishKind?:Kind)=>void;
+  readonly onCreateDraft:(input:CreateOwnedDraftInput,publishKind?:Kind,relatedProductIds?:readonly string[])=>void;
   readonly onPublish:(input:PublishOwnedContentInput)=>void;
 }){
   const [title,setTitle]=useState(selected?.title??""),[body,setBody]=useState(selected?.body??"");
   const [submitted,setSubmitted]=useState(false);
+  // Links the user edited; until then an existing post keeps exactly the products it already had.
+  const [linked,setLinked]=useState<readonly LinkedProduct[]|null>(null);
+  const existing=useLinkedProductDetails(selected?.relatedProductIds??[]);
+  const shownLinks=linked??(existing??[]).map(item=>({...item,source:"existing" as const}));
+  const relatedProductIds=linked?linked.map(item=>item.id):selected?[...selected.relatedProductIds]:undefined;
   const media=useCreativeMaterials(2);
   const locked=busy||payloadLocked||media.busy||selected?.moderationStatus==="hidden";
   const image=media.items.find(item=>item.contentType.startsWith("image/"));
@@ -29,8 +36,8 @@ export function PublicationComposer({selected,busy,payloadLocked,onClearSelectio
   const save=(publish:boolean)=>{
     setSubmitted(true);if(locked||!valid||!hasMedia||!selected&&video&&!image)return;
     const description=body.trim()||title.trim();
-    if(selected)onPublish({creationId:selected.id,expectedVersion:selected.publicationVersion,kind,title,body:description});
-    else onCreateDraft({title,body:description,materialIds:media.items.map(item=>item.id)},publish?kind:undefined);
+    if(selected)onPublish({creationId:selected.id,expectedVersion:selected.publicationVersion,kind,title,body:description,relatedProductIds});
+    else onCreateDraft({title,body:description,materialIds:media.items.map(item=>item.id)},publish?kind:undefined,relatedProductIds);
   };
   const restore=media.restore, selectedCover=selected?.coverAssetRef, selectedVideo=selected?.videoAssetRef;
   useEffect(()=>{
@@ -61,6 +68,7 @@ export function PublicationComposer({selected,busy,payloadLocked,onClearSelectio
     </>:<Pressable accessibilityRole="button" disabled={locked} onPress={onClearSelection} style={({pressed})=>[styles.setting,pressed&&styles.pressed,locked&&styles.disabled]}><Text style={styles.label}>发布其他作品</Text><Text style={styles.hint}>重新选择 ›</Text></Pressable>}
     {submitted&&video&&!image&&!selected?<Text accessibilityRole="alert" style={styles.error}>{copy.chooseCover}</Text>:null}
     {submitted&&!hasMedia?<Text accessibilityRole="alert" style={styles.error}>{copy.needMedia}</Text>:null}
+    <LinkedProductsField value={shownLinks} disabled={locked||(!!selected&&existing===null&&!linked)} onChange={setLinked}/>
     <View style={styles.setting}><Text style={styles.label}>可见范围</Text><Text style={styles.hint}>公开 · 所有人可见</Text></View>
     <Text style={styles.hint}>{copy.review}</Text>
     <View style={styles.actions}>

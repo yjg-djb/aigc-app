@@ -22,14 +22,14 @@ async function listFiles(directory, base = directory) {
 export async function admittedAlipayInternalSource(root, mobileRoot, capability, now = Date.now()) {
   const e = capability.internalCandidateException;
   if (capability.id !== "alipay-app-sdk" || capability.status !== "spike-required" || capability.ownedModulePath !== "modules/alipay"
-    || e?.id !== "alipay-ios-internal-20261026-v1" || e.productionEligible !== false
+    || e?.id !== "alipay-ios-internal-20261103-v1" || e.productionEligible !== false
     || e.manifest !== "config/alipay-main-candidate.json" || e.sourceAudit !== "config/alipay-main-native-files.json"
-    || e.expiresAt !== "2026-11-02T11:00:00.000Z"
-    || e.acceptedAt !== "2026-10-26T11:00:00.000Z"
-    || e.adr !== "docs/adr/ADR-0012-支付宝素材视频内部候选第三窗口续期.md") return false;
+    || e.expiresAt !== "2026-11-10T03:00:00.000Z"
+    || e.acceptedAt !== "2026-11-03T03:00:00.000Z"
+    || e.adr !== "docs/adr/ADR-0013-支付宝素材视频内部候选第四窗口续期.md") return false;
   try {
     const adr = await readFile(path.join(root, e.adr), "utf8");
-    if (!adr.includes("状态：Accepted，第三个内部窗口：iOS 与安卓支付宝、素材、视频内部候选续期（测试环境）") || !adr.includes("就按照你的建议继续")) return false;
+    if (!adr.includes("状态：Accepted，第四个内部窗口：iOS 与安卓支付宝、素材、视频内部候选续期（测试环境）") || !adr.includes("同意续期")) return false;
     const manifest = JSON.parse(await readFile(path.join(mobileRoot, e.manifest), "utf8"));
     const { assertCandidateManifest } = createRequire(import.meta.url)(path.join(mobileRoot, "config/alipay-main-candidate.cjs"));
     assertCandidateManifest(manifest, now);
@@ -56,13 +56,13 @@ const lf = text => text.replaceAll("\r\n", "\n");
 export async function admittedAlipayAndroidInternalSource(root, mobileRoot, capability, now = Date.now()) {
   const e = capability.androidInternalCandidateException;
   if (capability.id !== "alipay-app-sdk" || capability.status !== "spike-required" || capability.androidOwnedModulePath !== "modules/alipay-android"
-    || e?.id !== "alipay-android-internal-20261026-v1" || e.productionEligible !== false
+    || e?.id !== "alipay-android-internal-20261103-v1" || e.productionEligible !== false
     || e.manifest !== "config/alipay-android-candidate.json" || e.sourceAudit !== "config/alipay-android-native-files.json"
-    || e.acceptedAt !== "2026-10-26T11:00:00.000Z" || e.expiresAt !== "2026-11-02T11:00:00.000Z"
-    || e.adr !== "docs/adr/ADR-0012-支付宝素材视频内部候选第三窗口续期.md") return false;
+    || e.acceptedAt !== "2026-11-03T03:00:00.000Z" || e.expiresAt !== "2026-11-10T03:00:00.000Z"
+    || e.adr !== "docs/adr/ADR-0013-支付宝素材视频内部候选第四窗口续期.md") return false;
   try {
     const adr = await readFile(path.join(root, e.adr), "utf8");
-    if (!adr.includes("状态：Accepted，第三个内部窗口：iOS 与安卓支付宝、素材、视频内部候选续期（测试环境）") || !adr.includes("就按照你的建议继续")) return false;
+    if (!adr.includes("状态：Accepted，第四个内部窗口：iOS 与安卓支付宝、素材、视频内部候选续期（测试环境）") || !adr.includes("同意续期")) return false;
     const manifest = JSON.parse(await readFile(path.join(mobileRoot, e.manifest), "utf8"));
     const { assertAndroidCandidateManifest } = createRequire(import.meta.url)(path.join(mobileRoot, "config/alipay-android-candidate.cjs"));
     assertAndroidCandidateManifest(manifest, now);

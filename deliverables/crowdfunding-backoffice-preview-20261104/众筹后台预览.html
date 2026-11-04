@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>众筹后台预览</title>
+<style>
+  :root { --ink:#111827; --muted:#6b7280; --line:#e5e7eb; --soft:#f3f4f6; --bg:#f6f7f9; --blue:#2563eb; --green:#047857; --greenSoft:#ecfdf5; --amber:#92400e; --amberSoft:#fffbeb; --rose:#be123c; --roseSoft:#fff1f2; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:24px 16px 48px; background:#e7e9ee; font-family:"PingFang SC",system-ui,sans-serif; color:var(--ink); font-size:13px; }
+  h1 { font-size:18px; margin:0 0 4px; } .lead { color:var(--muted); margin:0 0 20px; line-height:1.6; }
+  .frame { background:var(--bg); border-radius:14px; box-shadow:0 8px 24px rgba(0,0,0,.08); overflow:hidden; margin-bottom:26px; max-width:1180px; }
+  .top { background:#fff; border-bottom:1px solid var(--line); padding:12px 18px; display:flex; align-items:center; gap:16px; }
+  .top b { font-size:14px; } .top .crumb { color:var(--muted); }
+  .wrap { display:flex; min-height:420px; }
+  .nav { width:168px; background:#fff; border-right:1px solid var(--line); padding:12px 8px; flex-shrink:0; }
+  .nav div { padding:8px 12px; border-radius:8px; color:#374151; margin-bottom:2px; } .nav .on { background:var(--soft); font-weight:700; color:var(--ink); }
+  .main { flex:1; padding:18px; min-width:0; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:14px; }
+  .card h3 { margin:0 0 4px; font-size:15px; } .hint { color:var(--muted); font-size:12px; line-height:1.6; margin:2px 0 0; }
+  .row { display:flex; gap:14px; flex-wrap:wrap; }
+  .field { flex:1; min-width:180px; margin-top:12px; } .field label { display:block; font-weight:600; margin-bottom:5px; } .field .in { border:1px solid var(--line); border-radius:8px; padding:8px 10px; background:#fff; min-height:36px; }
+  .field .in.area { min-height:64px; color:var(--muted); } .field small { color:var(--muted); display:block; margin-top:4px; }
+  .btn { display:inline-flex; align-items:center; height:34px; padding:0 14px; border-radius:8px; font-weight:700; border:1px solid var(--line); background:#fff; }
+  .btn.primary { background:var(--ink); color:#fff; border-color:var(--ink); } .btn.danger { color:var(--rose); }
+  .actions { display:flex; gap:8px; margin-top:14px; justify-content:flex-end; }
+  table { width:100%; border-collapse:collapse; } th, td { text-align:left; padding:9px 8px; border-bottom:1px solid var(--line); vertical-align:middle; } th { color:var(--muted); font-weight:600; font-size:12px; }
+  .pill { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; }
+  .p-review { background:var(--amberSoft); color:var(--amber); } .p-live { background:#eff6ff; color:var(--blue); } .p-ok { background:var(--greenSoft); color:var(--green); } .p-fail { background:var(--soft); color:var(--muted); } .p-rej { background:var(--roseSoft); color:var(--rose); }
+  .bar { height:6px; border-radius:3px; background:var(--soft); overflow:hidden; width:120px; display:inline-block; vertical-align:middle; margin-right:6px; } .bar i { display:block; height:100%; background:var(--blue); }
+  .thumb { width:38px; height:38px; border-radius:8px; background:#fde2d4; display:inline-block; vertical-align:middle; margin-right:8px; }
+  .check { display:flex; gap:8px; align-items:flex-start; padding:6px 0; } .ok { color:var(--green); font-weight:800; } .warn { color:var(--amber); font-weight:800; }
+  .set { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:12px; margin-top:10px; }
+  .set .item { border:1px solid var(--line); border-radius:10px; padding:12px; } .set .item b { display:block; margin-bottom:6px; } .set .num { display:flex; align-items:center; gap:6px; } .set .num span.in { border:1px solid var(--line); border-radius:8px; padding:5px 10px; min-width:64px; font-weight:700; }
+  .set .item.off { opacity:.55; } .tag2 { font-size:10px; padding:1px 6px; border-radius:4px; background:var(--soft); color:var(--muted); margin-left:6px; font-weight:600; }
+  .split { display:grid; grid-template-columns:1.1fr 1fr; gap:14px; } @media (max-width:860px) { .split { grid-template-columns:1fr; } .nav { display:none; } }
+  .spec { display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; } .spec span { border:1px solid var(--line); border-radius:6px; padding:3px 8px; }
+  .note { max-width:1180px; background:#fff; border-radius:12px; padding:16px 18px; line-height:1.75; } .note h2 { font-size:15px; margin:0 0 6px; } .note ol { margin:0; padding-left:20px; }
+</style>
+</head>
+<body>
+<h1>众筹第一期 · 后台预览</h1>
+<p class="lead">店铺发起、平台审核、门槛可配置。规则：预约不收钱；满目标件数才开产；未满自动结束；达成后店铺公布最终价（不高于预计上限），预约用户优先购买。</p>
+
+<!-- A: store back office -->
+<div class="frame">
+  <div class="top"><b>店铺后台</b><span class="crumb">雪线户外 · 众筹</span></div>
+  <div class="wrap">
+    <div class="nav"><div>概览</div><div>商品</div><div>订单</div><div>售后</div><div class="on">众筹</div><div>店铺资料</div></div>
+    <div class="main">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center"><div><h3>我的众筹</h3><p class="hint">进行中的众筹最多 3 个。提交后由平台审核，通过后才会在 APP「市场 · 众筹」展示。</p></div><span class="btn primary">＋ 发起众筹</span></div>
+        <table style="margin-top:10px">
+          <tr><th>项目</th><th>状态</th><th>进度</th><th>截止</th><th>操作</th></tr>
+          <tr><td><span class="thumb"></span>珊瑚橙滑雪服 · 限量配色</td><td><span class="pill p-live">众筹中</span></td><td><span class="bar"><i style="width:68%"></i></span>68 / 100 件</td><td>11 月 9 日</td><td>查看预约 · 提前结束</td></tr>
+          <tr><td><span class="thumb" style="background:#d1d5db"></span>极夜黑滑雪服 · 反光条升级款</td><td><span class="pill p-ok">已达成 · 待定价</span></td><td><span class="bar"><i style="width:100%;background:var(--green)"></i></span>120 / 100 件</td><td>已结束</td><td><b>公布最终价</b></td></tr>
+          <tr><td><span class="thumb" style="background:#bfdbfe"></span>冰川蓝儿童款</td><td><span class="pill p-review">审核中</span></td><td>—</td><td>—</td><td>撤回</td></tr>
+          <tr><td><span class="thumb" style="background:#e5e7eb"></span>苔绿冲锋衣</td><td><span class="pill p-rej">未通过</span></td><td>—</td><td>—</td><td>查看原因 · 修改后重新提交</td></tr>
+        </table>
+      </div>
+      <div class="split">
+        <div class="card">
+          <h3>发起众筹</h3><p class="hint">信息会原样展示在 APP 众筹详情页。</p>
+          <div class="field"><label>项目名称</label><div class="in">珊瑚橙滑雪服 · 限量配色</div></div>
+          <div class="field"><label>封面与图片</label><div class="in">已上传 3 张（第 1 张为封面）</div></div>
+          <div class="field"><label>项目介绍</label><div class="in area">在冰川蓝版型基础上推出珊瑚橙配色……小批量染色需要至少 100 件才能开缸。</div></div>
+          <div class="row">
+            <div class="field"><label>品类</label><div class="in">滑雪服</div></div>
+            <div class="field"><label>目标件数</label><div class="in">100</div><small>10 – 5000 件</small></div>
+          </div>
+          <div class="row">
+            <div class="field"><label>预计价格区间（元）</label><div class="in">1099 — 1299</div><small>上限不超过下限的 1.5 倍；最终价不能高于上限</small></div>
+            <div class="field"><label>众筹时长</label><div class="in">14 天</div><small>7 – 30 天，审核通过后开始计时</small></div>
+          </div>
+          <div class="row">
+            <div class="field"><label>达成后发货</label><div class="in">45 天内</div></div>
+            <div class="field"><label>每人最多预约</label><div class="in">5 件</div><small>平台上限内</small></div>
+          </div>
+          <div class="field"><label>可选规格</label><div class="spec"><span>颜色：珊瑚橙</span><span>尺码：S</span><span>M</span><span>L</span><span>XL</span><span>＋ 添加</span></div></div>
+          <div class="actions"><span class="btn">保存草稿</span><span class="btn primary">提交审核</span></div>
+        </div>
+        <div class="card">
+          <h3>已达成 · 公布最终价</h3><p class="hint">极夜黑滑雪服 · 120 / 100 件。公布后自动生成商品，通知预约用户在 48 小时内优先购买，之后对所有人开售。</p>
+          <table style="margin-top:8px"><tr><th>规格</th><th>预约件数</th></tr><tr><td>极夜黑 · M</td><td>41</td></tr><tr><td>极夜黑 · L</td><td>52</td></tr><tr><td>极夜黑 · XL</td><td>27</td></tr></table>
+          <div class="field"><label>最终价（元）</label><div class="in">1199</div><small>预计区间 1099 – 1299；不能高于 1299</small></div>
+          <div class="actions"><span class="btn">稍后</span><span class="btn primary">公布并上架</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- B: platform review -->
+<div class="frame">
+  <div class="top"><b>平台后台</b><span class="crumb">内容与交易 · 众筹审核</span></div>
+  <div class="wrap">
+    <div class="nav"><div>概览</div><div>作品审核</div><div class="on">众筹审核</div><div>店铺入驻</div><div>品类</div><div>众筹与创作者设置</div></div>
+    <div class="main"><div class="split">
+      <div class="card">
+        <h3>待审核 · 2</h3>
+        <table style="margin-top:8px"><tr><th>项目</th><th>店铺</th><th>提交时间</th></tr>
+          <tr style="background:var(--soft)"><td><span class="thumb" style="background:#bfdbfe"></span>冰川蓝儿童款</td><td>雪线户外</td><td>11-04 09:12</td></tr>
+          <tr><td><span class="thumb" style="background:#fde68a"></span>圆月吊坠 · 刻字版</td><td>微光首饰</td><td>11-04 08:40</td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <h3>冰川蓝儿童款</h3><p class="hint">雪线户外 · 目标 80 件 · 预计 ¥699–899 · 21 天 · 发货 40 天内</p>
+        <div style="margin-top:10px">
+          <div class="check"><span class="ok">✓</span>店铺资质有效，店铺状态正常</div>
+          <div class="check"><span class="ok">✓</span>品类“滑雪服”允许上架商品</div>
+          <div class="check"><span class="ok">✓</span>价格上限 ≤ 下限 × 1.5；时长、件数在平台范围内</div>
+          <div class="check"><span class="ok">✓</span>店铺进行中的众筹 1 个（上限 3）</div>
+          <div class="check"><span class="warn">!</span>图片与介绍需人工确认（无违规、无未授权 IP/品牌）</div>
+        </div>
+        <div class="field"><label>审核意见（驳回时必填，店铺可见）</label><div class="in area">　</div></div>
+        <div class="actions"><span class="btn danger">驳回</span><span class="btn primary">通过并上线</span></div>
+      </div>
+    </div></div>
+  </div>
+</div>
+
+<!-- C: platform settings -->
+<div class="frame">
+  <div class="top"><b>平台后台</b><span class="crumb">设置 · 众筹与创作者</span></div>
+  <div class="wrap">
+    <div class="nav"><div>概览</div><div>作品审核</div><div>众筹审核</div><div>店铺入驻</div><div>品类</div><div class="on">众筹与创作者设置</div></div>
+    <div class="main">
+      <div class="card">
+        <h3>创作者等级</h3><p class="hint">满足全部条件自动成为“创作者”，主页显示标识；不满足或被处理时自动取消。修改后对所有用户立即按新门槛判断。</p>
+        <div class="set">
+          <div class="item"><b>公开作品（已通过审核）</b><div class="num"><span class="in">3</span>件以上</div></div>
+          <div class="item"><b>注册时长</b><div class="num"><span class="in">7</span>天以上</div></div>
+          <div class="item"><b>违规回看期</b><div class="num"><span class="in">30</span>天内无违规</div></div>
+          <div class="item"><b>手机号已验证</b><div class="num"><span class="in">必须</span></div></div>
+          <div class="item off"><b>同时进行中的创意提案<span class="tag2">第二期</span></b><div class="num"><span class="in">2</span>个</div></div>
+          <div class="item off"><b>提案可被店铺认领<span class="tag2">第二期</span></b><div class="num"><span class="in">50</span>人“想要”</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>众筹规则</h3><p class="hint">店铺发起时按这里的范围校验；已上线的众筹按上线时的规则执行，不受之后修改影响。</p>
+        <div class="set">
+          <div class="item"><b>需要平台审核</b><div class="num"><span class="in">开启</span></div></div>
+          <div class="item"><b>众筹时长</b><div class="num"><span class="in">7</span>–<span class="in">30</span>天</div></div>
+          <div class="item"><b>目标件数</b><div class="num"><span class="in">10</span>–<span class="in">5000</span>件</div></div>
+          <div class="item"><b>价格上限 / 下限</b><div class="num">不超过<span class="in">1.5</span>倍</div></div>
+          <div class="item"><b>每人最多预约</b><div class="num"><span class="in">5</span>件</div></div>
+          <div class="item"><b>每店同时进行中</b><div class="num"><span class="in">3</span>个</div></div>
+          <div class="item"><b>预约用户优先购买</b><div class="num"><span class="in">48</span>小时</div></div>
+          <div class="item"><b>达成后店铺定价期限</b><div class="num"><span class="in">7</span>天内，逾期视为未达成</div></div>
+        </div>
+        <div class="field"><label>修改原因（记入操作日志）</label><div class="in">　</div></div>
+        <div class="actions"><span class="btn primary">保存设置</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="note">
+  <h2>需要你确认</h2>
+  <ol>
+    <li><b>店铺后台</b>：列表 + “发起众筹”表单 + 达成后“公布最终价并上架”。公布后自动生成正式商品；预约用户先享 48 小时优先购买。</li>
+    <li><b>平台审核</b>：系统先自动检查资质、品类、价格和时长范围；图片、介绍和 IP 授权由人工确认。驳回必须写原因，店铺能看到。</li>
+    <li><b>设置</b>：创作者门槛和众筹规则都在这里改，每次修改记操作日志。标着“第二期”的两项先显示但不可改，第二期再开。</li>
+    <li>默认数字：时长 7–30 天、目标 10–5000 件、价格上限 ≤ 1.5 倍、每人 ≤ 5 件、每店同时 ≤ 3 个、定价期限 7 天。都可以改。</li>
+  </ol>
+</div>
+</body>
+</html>
