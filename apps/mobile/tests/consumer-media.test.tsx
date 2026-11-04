@@ -169,4 +169,37 @@ describe("feed player ownership", () => {
     expect(players.size).toBe(3); expect([...players.values()].filter(Boolean)).toHaveLength(1);
     activity("background"); expect(view.queryByText("https://cdn.example/2.mp4")).toBeNull();
   });
+  it("keeps the cover over a video until playback is past its black opening frame (iOS 29, 2026-11-04)", () => {
+    vi.useFakeTimers();
+    try {
+      let props: FeedVideoProps | null = null;
+      function Video(next: FeedVideoProps) { props = next; return <span>video</span>; }
+      const opacity = () => Object.assign({}, ...[props!.style].flat(Infinity)).opacity;
+      const item = { id: "v", kind: "video", coverUrl: "https://cdn.example/v.jpg", title: "视频", videoUrl: "https://cdn.example/v.mp4", publicationVersion: 1 } as PublicContent;
+      const media = (active: boolean, memory?: Map<string, { paused: boolean; position: number }>) =>
+        <ConsumerMediaProvider runtime={{ Video, voice: null, sharing: null }}><StoryMedia content={item} inWindow active={active} obscured={false} memory={memory} /></ConsumerMediaProvider>;
+      // A preloaded neighbour renders frame 0 (black) but stays under the cover while it is not playing.
+      const view = render(media(false));
+      act(() => props!.onReady());
+      act(() => vi.advanceTimersByTime(1000));
+      expect(opacity()).toBe(0);
+      // Swiped to: revealed once it has been playing for a moment, not at the first frame.
+      view.rerender(media(true));
+      act(() => vi.advanceTimersByTime(200));
+      expect(opacity()).toBe(0);
+      act(() => vi.advanceTimersByTime(60));
+      expect(opacity()).toBe(1);
+      cleanup();
+      // Playback reported past the opening frames reveals at once.
+      render(media(true));
+      act(() => props!.onReady());
+      act(() => props!.onProgress?.(0.2, true));
+      expect(opacity()).toBe(1);
+      cleanup();
+      // A resumed video starts mid-clip: revealed at its first frame.
+      render(media(false, new Map([["v:1:https://cdn.example/v.mp4", { paused: false, position: 3 }]])));
+      act(() => props!.onReady());
+      expect(opacity()).toBe(1);
+    } finally { vi.useRealTimers(); }
+  });
 });

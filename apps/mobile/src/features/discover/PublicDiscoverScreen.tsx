@@ -75,7 +75,7 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
       <Pressable accessibilityLabel={copy.search} accessibilityRole="button" onPress={onSearch} style={({ pressed }) => [styles.search, pressed && styles.pressed]}><SearchGlyph color={colors.inverse} /></Pressable>
     </View>
     <View style={styles.feed} onLayout={event => { measuredHeight.current = event.nativeEvent.layout.height; settleHeight(); }}>
-      {feed.state.status === "loading" ? <View style={styles.loadingState}><LogoRevealLoading label={copy.loading} /></View> : null}
+      {feed.state.status === "loading" ? <View style={styles.loadingState}><LogoRevealLoading label={copy.loading} width={112} /></View> : null}
       {feed.state.status === "error" ? <FeedState title={authenticationRequired ? copy.signInTitle : copy.errorTitle} body={authenticationRequired ? copy.signInBody : copy.errorBody} action={authenticationRequired ? (session.status === "unverified" ? copy.verify : copy.signIn) : copy.retry} busy={authenticationRequired && session.busy} onAction={authenticationRequired ? onOpenAccount : refresh} details={errorMeta(feed.state.error)} /> : null}
       {feed.state.status === "empty" ? <FeedState title={mode === "following" ? copy.followingEmpty : copy.empty} body={mode === "following" ? copy.followingEmptyBody : copy.emptyBody} action={mode === "following" ? copy.backToRecommend : copy.retry} onAction={() => mode === "following" ? setMode("recommend") : feed.retry()} /> : null}
       {feed.state.status === "content" && pageHeight > 0 ? <FlatList

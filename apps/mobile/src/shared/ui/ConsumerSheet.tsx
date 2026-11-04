@@ -7,21 +7,22 @@ import { resolveMobileLayoutPolicy } from "../layout/mobileLayoutPolicy";
 import { colors, radii, spacing, touchTargets, typography } from "../theme/tokens";
 import { AppIcon } from "./AppIcon";
 
-export function ConsumerSheet({ visible, onClose, title, children, expanded = false }: PropsWithChildren<{
-  visible: boolean; onClose: () => void; title: string; expanded?: boolean;
+/** `fit`: the sheet is as tall as its content, up to the expanded height (its content must not flex to fill). */
+export function ConsumerSheet({ visible, onClose, title, children, expanded = false, fit = false }: PropsWithChildren<{
+  visible: boolean; onClose: () => void; title: string; expanded?: boolean; fit?: boolean;
 }>) {
   const layout = resolveMobileLayoutPolicy(useWindowDimensions());
   const reduced = useReducedMotion();
   return <Modal transparent visible={visible} animationType={reduced ? "none" : "slide"} onRequestClose={onClose}>
     <View style={styles.root}>
       <Pressable accessibilityRole="button" accessibilityLabel={`关闭${title}`} style={styles.scrim} onPress={onClose} />
-      <SheetSurface accessibilityViewIsModal style={[styles.sheet, { height: expanded ? layout.sheetMaxHeight : layout.compactSheetMaxHeight }]}>
+      <SheetSurface accessibilityViewIsModal style={[styles.sheet, fit ? { maxHeight: layout.sheetMaxHeight } : { height: expanded ? layout.sheetMaxHeight : layout.compactSheetMaxHeight }]}>
         <View style={styles.handle} />
         <View style={styles.header}>
           <Text accessibilityRole="header" style={styles.title}>{title}</Text>
           <Pressable accessibilityRole="button" accessibilityLabel={`关闭${title}`} onPress={onClose} style={styles.close}><AppIcon name="close" color={colors.ink} size={18} /></Pressable>
         </View>
-        <View style={styles.body}>{children}</View>
+        <View testID="consumer-sheet-body" style={fit ? styles.fitBody : styles.body}>{children}</View>
       </SheetSurface>
     </View>
   </Modal>;
@@ -35,4 +36,5 @@ const styles = StyleSheet.create({
   title: { ...typography.heading, flex: 1, color: colors.ink },
   close: { minWidth: touchTargets.minimum, minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
   body: { flex: 1, minHeight: 0 },
+  fitBody: { flexShrink: 1, minHeight: 0 },
 });

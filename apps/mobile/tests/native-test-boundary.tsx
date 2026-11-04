@@ -26,23 +26,27 @@ export function View({ children, accessibilityElementsHidden, importantForAccess
 }) { return createElement("div", { "data-hidden": accessibilityElementsHidden, "data-accessibility": importantForAccessibility }, children); }
 export const SafeAreaView = View;
 export const KeyboardAvoidingView = View;
-export const keyboardListeners = new Map<string, Set<() => void>>();
+type KeyboardListener = (event?: { endCoordinates: { height: number }; duration: number }) => void;
+export const keyboardListeners = new Map<string, Set<KeyboardListener>>();
 export const Keyboard = {
   visible: false,
   isVisible() { return this.visible; },
   dismiss() { emitKeyboard(false); },
-  addListener(name: string, callback: () => void) {
-    const listeners = keyboardListeners.get(name) ?? new Set<() => void>();
+  addListener(name: string, callback: KeyboardListener) {
+    const listeners = keyboardListeners.get(name) ?? new Set<KeyboardListener>();
     keyboardListeners.set(name, listeners); listeners.add(callback);
     return { remove() { listeners.delete(callback); } };
   },
 };
-export function emitKeyboard(visible: boolean) {
+/** `height` is the reported keyboard frame height (iOS endCoordinates) for listeners that read it. */
+export function emitKeyboard(visible: boolean, height = 300) {
   Keyboard.visible = visible;
+  const payload = { endCoordinates: { height: visible ? height : 0 }, duration: 0 };
   for (const event of visible ? ["keyboardWillShow", "keyboardDidShow"] : ["keyboardWillHide", "keyboardDidHide"]) {
-    for (const callback of keyboardListeners.get(event) ?? []) callback();
+    for (const callback of keyboardListeners.get(event) ?? []) callback(payload);
   }
 }
+export const LayoutAnimation = { configureNext() {}, Types: { keyboard: "keyboard" } };
 export const ScrollView = View;
 export function ActivityIndicator({ testID }: { testID?: string }) { return createElement("span", { "data-testid": testID, role: "progressbar" }); }
 export function RefreshControl() { return null; }

@@ -151,7 +151,7 @@ function ProductDetailContent({
     <ProductDetailActions onStore={() => product.store ? setStoreVisible(true) : setNotice(copy.storeUnavailable)}
       onSupport={() => setNotice(copy.supportUnavailable)} onCart={() => openSpecifications(false)}
       customizeDisabled={product.customizable !== true} onCustomize={() => product.customizable ? onCustomize(product) : setNotice(copy.customizeUnavailable)} onBuy={() => openSpecifications(true)} />
-    <ConsumerSheet title="选择规格" expanded visible={specificationsOpen} onClose={() => setSpecificationsOpen(false)}>
+    <ConsumerSheet title="选择规格" expanded fit visible={specificationsOpen} onClose={() => setSpecificationsOpen(false)}>
       <ProductVariantPicker product={product} presentation={variants} selected={selected} disabled={variantLocked}
         footer={<VariantPagination capped={detail.variants.capped} count={detail.variants.items.length} failure={variantPageFailure} loading={loadingMoreVariants} maxLoaded={maxLoadedVariants} nextCursor={detail.variants.nextCursor} total={detail.variants.total} onLoadMore={onLoadMoreVariants} onRestart={onRefresh} />} />
       <PublicProductCartPanel purchaseMode={purchaseMode} pendingLabel={variants.remaining.length ? `请选择${variants.remaining.join("、")}` : undefined} controller={{...productCart, selectionReady: productCart.selectionReady && (!purchaseMode || Boolean(selectDirectPurchase(product, productCart.selectedVariant))), authenticate:closeThenAuthenticate}} onOpenAccount={() => {setSpecificationsOpen(false);onOpenAccount();}} onBuyNow={() => { const purchase = selectDirectPurchase(product, productCart.selectedVariant); if (purchase) { setSpecificationsOpen(false); onBuyNow(purchase); } }} onRefreshProduct={onRefresh} product={product} />

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
 import { mediaCopy } from "../../shared/messages/media.zh-CN.ts";
@@ -8,6 +8,7 @@ import type { HoldToTalk } from "./useHoldToTalk.ts";
 
 const copy = mediaCopy.voice;
 const BARS = [0.45, 0.8, 1, 0.7, 0.5] as const;
+const RELEASE_PANEL_HEIGHT = 140;
 
 /** Hold-to-talk feedback over the create screen. While a finger is held it never takes touches,
  * so the gesture stays with the prompt field underneath; only a failure or a screen-reader start is interactive. */
@@ -34,7 +35,6 @@ export function VoiceHoldOverlay({ hold }: { readonly hold: HoldToTalk }) {
     <View style={styles.center}>
       <View style={[styles.bubble, cancelling && styles.bubbleCancelling]}><VoiceBars live={status === "listening" && !settling && !cancelling} /></View>
       <Text accessibilityLiveRegion="polite" style={styles.label}>{label}</Text>
-      <Text style={styles.disclosure}>{copy.holdDisclosure}</Text>
     </View>
     {settling ? null : tapMode
       ? <View style={styles.tapActions}>
@@ -43,13 +43,19 @@ export function VoiceHoldOverlay({ hold }: { readonly hold: HoldToTalk }) {
         <Pressable accessibilityRole="button" onPress={() => hold.release(false)} style={({ pressed }) => [styles.tapButton, styles.tapPrimary, pressed && styles.pressed]}>
           <Text style={[styles.tapLabel, styles.tapPrimaryLabel]}>{copy.finishHold}</Text></Pressable>
       </View>
-      : <>
-        <View style={[styles.cancelZone, cancelling && styles.cancelZoneActive]}><Text style={[styles.cancelText, cancelling && styles.cancelTextActive]}>{copy.cancelHold}</Text></View>
-        <View style={[styles.releasePanel, cancelling && styles.releasePanelCancelling]}>
-          {cancelling ? null : <Text style={styles.releaseHint}>{copy.slideToCancel}</Text>}
-          <Text style={[styles.releaseText, cancelling && styles.releaseTextCancelling]}>{cancelling ? copy.releaseCancelShort : copy.releaseToText}</Text>
-        </View>
-      </>}
+      // Keeping the finger inside the panel releases to text; leaving it (above its top edge) selects cancel.
+      : <ReleasePanel cancelling={cancelling} onTop={hold.setCancelBoundary} />}
+  </View>;
+}
+
+/** The release area. Its window top edge is the cancel boundary for the held finger. */
+function ReleasePanel({ cancelling, onTop }: { readonly cancelling: boolean; readonly onTop: (y: number | null) => void }) {
+  const panel = useRef<View>(null);
+  useEffect(() => () => onTop(null), [onTop]);
+  return <View ref={panel} collapsable={false} onLayout={() => panel.current?.measureInWindow?.((_x, y) => onTop(y))}
+    style={[styles.releasePanel, cancelling && styles.releasePanelCancelling]}>
+    {cancelling ? null : <Text style={styles.releaseHint}>{copy.slideToCancel}</Text>}
+    <Text style={[styles.releaseText, cancelling && styles.releaseTextCancelling]}>{cancelling ? copy.releaseCancelShort : copy.releaseToText}</Text>
   </View>;
 }
 
@@ -72,19 +78,14 @@ function VoiceBars({ live }: { readonly live: boolean }) {
 
 const styles = StyleSheet.create({
   root: { ...StyleSheet.absoluteFill, backgroundColor: colors.deepScrim, justifyContent: "center", alignItems: "center" },
-  center: { alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.xl, marginBottom: 160 },
+  // Sits just above the release panel (approved 2026-11-04: lower bubble, no disclosure line, no cancel button).
+  center: { position: "absolute", left: 0, right: 0, bottom: RELEASE_PANEL_HEIGHT + spacing.xl, alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.xl },
   bubble: { minWidth: 168, height: 84, borderRadius: radii.lg, backgroundColor: colors.brandBlue, alignItems: "center", justifyContent: "center" },
   bubbleCancelling: { backgroundColor: colors.rose },
   bars: { flexDirection: "row", alignItems: "center", gap: spacing.xs, height: 40 },
   bar: { width: 5, borderRadius: 3, backgroundColor: colors.inverse },
   label: { ...typography.heading, color: colors.inverse, textAlign: "center" },
-  disclosure: { ...typography.caption, color: colors.inverseQuiet, textAlign: "center" },
-  cancelZone: { position: "absolute", left: spacing.lg, bottom: 168, minWidth: 76, minHeight: touchTargets.minimum, borderRadius: radii.pill,
-    backgroundColor: colors.inverseControl, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.md },
-  cancelZoneActive: { backgroundColor: colors.rose },
-  cancelText: { ...typography.label, color: colors.inverseMuted },
-  cancelTextActive: { color: colors.inverse },
-  releasePanel: { position: "absolute", left: 0, right: 0, bottom: 0, height: 140, borderTopLeftRadius: 140, borderTopRightRadius: 140,
+  releasePanel: { position: "absolute", left: 0, right: 0, bottom: 0, height: RELEASE_PANEL_HEIGHT, borderTopLeftRadius: RELEASE_PANEL_HEIGHT, borderTopRightRadius: RELEASE_PANEL_HEIGHT,
     backgroundColor: colors.glass, alignItems: "center", justifyContent: "center", gap: spacing.xxs },
   releasePanelCancelling: { backgroundColor: colors.inverseControl },
   releaseHint: { ...typography.caption, color: colors.muted },

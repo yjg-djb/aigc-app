@@ -62,7 +62,8 @@ export function ProductVariantPicker({ product, presentation, selected, disabled
       </Pressable>)}{Array.from({ length: (item.columns ?? 0) - (item.options?.length ?? 0) }, (_, index) => <View key={`empty-${index}`} style={styles.spacer} />)}</View>} />;
 }
 const styles = StyleSheet.create({
-  list: { flex: 1, minHeight: 0 }, content: { padding: spacing.md },
+  // Content height inside the fitted spec sheet (approved 2026-11-04); shrinks and scrolls only past the sheet's max height.
+  list: { flexGrow: 0, flexShrink: 1, minHeight: 0 }, content: { padding: spacing.md },
   summary: { flexDirection: "row", gap: spacing.md, alignItems: "center", marginBottom: spacing.md }, summaryCompact: { alignItems: "flex-start" },
   summaryImage: { width: 84, height: 96, borderRadius: radii.sm, overflow: "hidden", backgroundColor: colors.softFill }, summaryCopy: { flex: 1, minWidth: 0, gap: spacing.xxs },
   price: { ...typography.title, color: colors.ink }, productName: { ...typography.label, color: colors.ink }, meta: { ...typography.small, color: colors.muted },

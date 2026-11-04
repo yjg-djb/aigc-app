@@ -352,7 +352,7 @@ export const zhCN = {
       cancelSearch: "取消",
       primary: { all: "全部", work: "作品", product: "商品" },
       sections: { today: "今天", yesterday: "昨天", earlier: "更早" },
-      clearAction: "清空浏览记录",
+      clearAction: "清空浏览记录", clearAll: "清空全部",
       manage: "管理", done: "完成", selectAll: "全选", unselectAll: "取消全选",
       deleteSelected: (count: number) => count ? `删除（${count}）` : "删除", deleting: "正在删除…",
       deleteFailed: "有记录没有删除成功，请检查网络后重试。", badge: { product: "商品", content: "作品" },

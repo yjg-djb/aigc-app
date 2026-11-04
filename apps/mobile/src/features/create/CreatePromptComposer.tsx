@@ -67,7 +67,11 @@ export function CreatePromptComposer({ toolsExpanded, onToolsExpanded, inputLock
       <Pressable accessibilityLabel={copy.clearReference} accessibilityRole="button" onPress={onClearReference} style={styles.iconButton}><OutlineIcon name="close" size={16} /></Pressable></View> : null}
     {attachments}
     <View style={styles.row}>
-      <View style={styles.field}
+      {/* collapsable={false}: a layout-only view is flattened away natively, so its touch handlers never ran and a tap
+          did not focus the field on iOS 29 (2026-11-04). Owning the touch also keeps ancestors from taking the tap. */}
+      <View style={styles.field} collapsable={false}
+        onStartShouldSetResponder={() => !!voiceHold && !focused && !onRequestLogin}
+        onResponderTerminationRequest={() => false}
         onTouchStart={event => { fieldTouch.current = { x: event.nativeEvent.pageX, y: event.nativeEvent.pageY }; gesture.start(event.nativeEvent.pageY); }}
         onTouchMove={event => { const start = fieldTouch.current; if (gesture.move(event.nativeEvent.pageY, start?.y ?? null)) return; if (start && Math.hypot(event.nativeEvent.pageX - start.x, event.nativeEvent.pageY - start.y) > 8) fieldTouch.current = null; }}
         onTouchCancel={() => { fieldTouch.current = null; gesture.end(); }}

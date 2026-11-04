@@ -8,6 +8,10 @@ import { isMobileApiError } from "../../platform/network/apiError.ts";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion.ts";
 import type { PublicContent } from "../../shared/content/publicContentTypes.ts";
 import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy.ts";
+import { useKeyboardHeight } from "../../shared/layout/useKeyboardHeight.ts";
+
+/** Room kept above the lifted panel so the status bar and the shrunken cover stay visible. */
+const KEYBOARD_TOP_GAP = 96;
 import { colors, motion, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { FigmaIcon } from "../../shared/ui/FigmaIcon.tsx";
 import { AppIcon } from "../../shared/ui/AppIcon.tsx";
@@ -42,6 +46,7 @@ export function PublicContentCommentsSheet({ content, visible, onClose, onConten
   const coverScale = progress.interpolate({ inputRange: [0, 1], outputRange: [1, Math.max(0.2, (coverTop - 2 * spacing.sm) / window.height)] });
   const coverShift = progress.interpolate({ inputRange: [0, 1], outputRange: [0, (coverTop - window.height) / 2] });
   const sheetShift = progress.interpolate({ inputRange: [0, 1], outputRange: [sheetHeight, 0] });
+  const keyboardHeight = useKeyboardHeight();
   const comments = usePublicContentComments(content.id, visible, onContentChange);
   const draftScope=`${content.id}:${comments.sessionStatus}:${comments.sessionBinding??"anonymous"}`;
   const [draftState,setDraftState]=useState({scope:draftScope,value:""});
@@ -83,9 +88,13 @@ export function PublicContentCommentsSheet({ content, visible, onClose, onConten
         {roomy ? <Animated.View pointerEvents="none" style={[styles.coverLayer, { transform: [{ translateY: coverShift }, { scale: coverScale }] }]}>
           {content.coverUrl ? <RemoteImage uri={content.coverUrl} label={`${content.title} · ${searchPages.staticCover}`} usage="thumbnail" resizeMode="cover" style={styles.coverFrame} /> : <View style={styles.coverPlaceholder}><Text style={styles.coverTitle}>{content.title}</Text></View>}
         </Animated.View> : null}
-        {/* Full-screen and untransformed at rest, so the keyboard-avoiding panel measures the same frame as before. */}
-        <Animated.View pointerEvents="box-none" style={[styles.sheetLayer, { transform: [{ translateY: sheetShift }] }]}>
-        <SheetKeyboardSurface behavior={Platform.OS === "ios" ? "padding" : "height"} accessibilityViewIsModal style={[styles.sheet, { height: roomy ? "62%" : "90%", maxHeight: layout.sheetMaxHeight }]}>
+        {/* iOS: the panel sits on the keyboard's top edge (explicit height; KeyboardAvoidingView mis-measured inside this
+            animated layer). Android keeps its resize-based avoidance. Approved 2026-11-04. */}
+        <Animated.View pointerEvents="box-none" style={[styles.sheetLayer, { paddingBottom: keyboardHeight, transform: [{ translateY: sheetShift }] }]}>
+        <SheetKeyboardSurface enabled={Platform.OS !== "ios"} behavior={Platform.OS === "ios" ? undefined : "height"} accessibilityViewIsModal
+          style={[styles.sheet, keyboardHeight > 0
+            ? { height: Math.min(sheetHeight, window.height - keyboardHeight - KEYBOARD_TOP_GAP), maxHeight: layout.sheetMaxHeight }
+            : { height: roomy ? "62%" : "90%", maxHeight: layout.sheetMaxHeight }]}>
           <View style={styles.safeContent}>
           <View style={styles.handle} />
           <View style={styles.header}>

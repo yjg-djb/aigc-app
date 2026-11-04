@@ -4,13 +4,14 @@ import { afterEach, expect, it, vi } from "vitest";
 import { nativeEvents } from "./native-test-boundary";
 import { zhCN } from "../src/shared/messages/zh-CN";
 
-const native = vi.hoisted(() => { vi.stubGlobal("require", () => 1); return { dismiss: vi.fn(), fontScale: 1, measure: null as null | ((event: { nativeEvent: { lines: { y: number; height: number }[] } }) => void), inputStyle: {} as Record<string, unknown>, scrollEnabled: false, touchField: null as null | ((drag?: boolean) => void), touch: null as null | { start: (y: number) => void; move: (y: number) => void; end: () => void }, softKeyboard: false, measurementIgnoresTouches: false }; });
+const native = vi.hoisted(() => { vi.stubGlobal("require", () => 1); return { dismiss: vi.fn(), fontScale: 1, measure: null as null | ((event: { nativeEvent: { lines: { y: number; height: number }[] } }) => void), inputStyle: {} as Record<string, unknown>, scrollEnabled: false, touchField: null as null | ((drag?: boolean) => void), touch: null as null | { start: (y: number) => void; move: (y: number) => void; end: () => void }, softKeyboard: false, measurementIgnoresTouches: false, field: null as null | { collapsable?: boolean; claims: () => unknown; yields: () => unknown } }; });
 vi.mock("../src/shared/accessibility/useReducedMotion", () => ({ useReducedMotion: () => true }));
 vi.mock("react-native", async original => {
   const boundary = await original<typeof import("./native-test-boundary")>();
   return { ...boundary,
-    View: ({ children, onTouchStart, onTouchMove, onTouchEnd, pointerEvents, accessibilityElementsHidden }: ComponentProps<typeof import("react-native").View>) => {
-      if (onTouchEnd) native.touch = { start: y => onTouchStart?.({ nativeEvent: { pageX: 50, pageY: y } } as never), move: y => onTouchMove?.({ nativeEvent: { pageX: 50, pageY: y } } as never), end: () => onTouchEnd({} as never) };
+    View: ({ children, onTouchStart, onTouchMove, onTouchEnd, pointerEvents, accessibilityElementsHidden, collapsable, onStartShouldSetResponder, onResponderTerminationRequest }: ComponentProps<typeof import("react-native").View>) => {
+      if (onTouchEnd) native.field = { collapsable, claims: () => onStartShouldSetResponder?.({} as never), yields: () => onResponderTerminationRequest?.({} as never) };
+      if (onTouchEnd) native.touch ={ start: y => onTouchStart?.({ nativeEvent: { pageX: 50, pageY: y } } as never), move: y => onTouchMove?.({ nativeEvent: { pageX: 50, pageY: y } } as never), end: () => onTouchEnd({} as never) };
       if (onTouchEnd) native.touchField = (drag = false) => {
         onTouchStart?.({ nativeEvent: { pageX: 50, pageY: 50 } } as never);
         if (drag) onTouchMove?.({ nativeEvent: { pageX: 50, pageY: 92 } } as never);
@@ -77,7 +78,7 @@ it("a long press on the unfocused field holds to talk: slide reports travel, rel
     expect(voiceHold.begin).toHaveBeenCalledOnce();
     expect(native.dismiss).toHaveBeenCalledOnce();
     act(() => native.touch!.move(510));
-    expect(voiceHold.move).toHaveBeenLastCalledWith(-90);
+    expect(voiceHold.move).toHaveBeenLastCalledWith(-90, 510);  // Travel, plus the finger's window y for the panel boundary.
     act(() => native.touch!.end());
     expect(voiceHold.release).toHaveBeenCalledOnce();
     expect(document.activeElement).not.toBe(view.getByRole("textbox"));
@@ -99,6 +100,16 @@ it("a quick tap still focuses the field, a drag is not a long press, and a focus
     act(() => { native.touch!.start(600); vi.advanceTimersByTime(500); native.touch!.end(); });
     expect(voiceHold.begin).not.toHaveBeenCalled();  // Focused: long press selects or pastes instead.
   } finally { vi.useRealTimers(); }
+});
+
+it("the field view is never flattened and owns the unfocused touch, so a tap reaches it on device (iOS 29, 2026-11-04)", () => {
+  const voiceHold = { begin: vi.fn(), move: vi.fn(), release: vi.fn() };
+  const view = setup({ voiceHold });
+  expect(native.field?.collapsable).toBe(false);
+  expect(native.field?.claims()).toBe(true);
+  expect(native.field?.yields()).toBe(false);
+  fireEvent.focus(view.getByRole("textbox"));
+  expect(native.field?.claims()).toBe(false);  // Focused: the text input keeps its own selection and paste gestures.
 });
 
 it("has no hold to talk while sign-in is required", () => {

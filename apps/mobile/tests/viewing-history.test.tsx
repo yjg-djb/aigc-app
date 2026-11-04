@@ -70,7 +70,10 @@ describe("viewing history screen", () => {
     boundary.view = { status: "ready", items: [], nextCursor: null };
     let view = screen().view;
     expect(view.getByText("还没有浏览记录")).toBeDefined();
-    expect(view.getByRole("button", { name: "清空浏览记录" }).hasAttribute("disabled") || view.getByRole("button", { name: "清空浏览记录" }).getAttribute("aria-disabled") === "true").toBe(true);
+    // Nothing to manage: neither 管理 nor clearing is offered (the header keeps only search).
+    expect(view.queryByRole("button", { name: "管理" })).toBeNull();
+    expect(view.queryByRole("button", { name: "清空浏览记录" })).toBeNull();
+    expect(view.getByRole("button", { name: "搜索浏览记录" })).toBeDefined();
     cleanup(); boundary.view = { status: "signed-out" }; view = screen().view;
     fireEvent.click(view.getByRole("button", { name: "去登录" })); expect(boundary.login).toHaveBeenCalledOnce();
     cleanup(); boundary.view = { status: "error", code: "X" }; view = screen().view;
@@ -81,6 +84,8 @@ describe("viewing history screen", () => {
     boundary.view = { status: "ready", items, nextCursor: "next" };
     const { view, onChangeState } = screen();
     fireEvent.click(view.getByRole("button", { name: "加载更多" })); expect(boundary.loadMore).toHaveBeenCalledOnce();
+    expect(view.queryByRole("button", { name: "清空浏览记录" })).toBeNull();  // Approved 2026-11-04: clearing lives in the manage bar.
+    fireEvent.click(view.getByRole("button", { name: "管理" }));
     fireEvent.click(view.getByRole("button", { name: "清空浏览记录" }));
     const dialog = within(view.getByRole("dialog"));
     expect(dialog.getByText("将移除这个账号的全部浏览记录，此操作无法撤销。")).toBeDefined();

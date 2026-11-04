@@ -46,10 +46,26 @@ export function StoryMedia({ content, inWindow, active, obscured, memory, onProg
   {isVideo&&message?<Text pointerEvents="none" style={styles.notice}>{message}</Text>:null}
  </>;
 }
+/** Product videos open on a black frame and fade in over ~0.1 s (2026-11-04, every feed video's frame 0 is black).
+ * A preloaded neighbour sits on that frame, so the cover stays on top until playback has really moved past it. */
+export const REVEAL_POSITION_SECONDS = 0.15;
+export const REVEAL_PLAYING_MS = 250;
 /** Resume position is captured once per native mount, so progress cannot replace the source. */
-function MountedVideo({Video,initialPositionSeconds,...props}:Omit<FeedVideoProps,"style"|"onReady">&{Video:ComponentType<FeedVideoProps>}) {
- const [ready,setReady]=useState(false),[initialPosition]=useState(initialPositionSeconds);
- return <Video {...props} initialPositionSeconds={initialPosition} style={[StyleSheet.absoluteFill,{opacity:ready?1:0}]} onReady={()=>setReady(true)}/>;
+function MountedVideo({Video,initialPositionSeconds,onProgress,playing,...props}:Omit<FeedVideoProps,"style"|"onReady">&{Video:ComponentType<FeedVideoProps>}) {
+ const [initialPosition]=useState(initialPositionSeconds);
+ const [rendered,setRendered]=useState(false);
+ // A resumed video starts mid-clip, not on the black opening frame.
+ const [revealed,setRevealed]=useState((initialPosition??0)>REVEAL_POSITION_SECONDS);
+ useEffect(()=>{
+  if(revealed||!rendered||!playing)return;
+  const timer=setTimeout(()=>setRevealed(true),REVEAL_PLAYING_MS);
+  return()=>clearTimeout(timer);
+ },[revealed,rendered,playing]);
+ const progress=(position:number,actuallyPlaying:boolean)=>{
+  if(!revealed&&rendered&&actuallyPlaying&&position>=REVEAL_POSITION_SECONDS)setRevealed(true);
+  onProgress?.(position,actuallyPlaying);
+ };
+ return <Video {...props} playing={playing} onProgress={progress} initialPositionSeconds={initialPosition} style={[StyleSheet.absoluteFill,{opacity:rendered&&revealed?1:0}]} onReady={()=>setRendered(true)}/>;
 }
 const styles=StyleSheet.create({
  notice:{...typography.small,color:colors.inverse,padding:spacing.md,marginTop:touchTargets.minimum+spacing.xs},

@@ -59,6 +59,22 @@ describe("hold to talk controller", () => {
     expect(hook.result.current.phase).toBe("idle");
   });
 
+  it("with the release panel measured, leaving the panel (above its top edge) is what selects cancel", async () => {
+    const voice = recognizer(), onText = vi.fn();
+    const hook = renderHook(() => useHoldToTalk(onText), { wrapper: wrapper(voice.adapter) });
+    await act(async () => { hook.result.current.begin(); });
+    act(() => hook.result.current.setCancelBoundary(600));
+    act(() => hook.result.current.move(-CANCEL_DISTANCE - 20, 610));  // Far up, still inside the panel.
+    expect(hook.result.current.cancelling).toBe(false);
+    act(() => hook.result.current.move(-30, 590));  // A little up, but above the panel.
+    expect(hook.result.current.cancelling).toBe(true);
+    act(() => hook.result.current.setCancelBoundary(null));
+    act(() => hook.result.current.move(-30, 590));  // Unmeasured: the travel distance decides again.
+    expect(hook.result.current.cancelling).toBe(false);
+    await act(async () => { hook.result.current.release(); });
+    expect(onText).toHaveBeenCalledExactlyOnceWith("改成雪山图案");
+  });
+
   it("releasing before the microphone opens cancels and briefly explains how to hold", async () => {
     vi.useFakeTimers();
     const pending = deferred<string>();
@@ -92,14 +108,17 @@ describe("hold to talk controller", () => {
 
 describe("hold to talk overlay", () => {
   const state = (overrides: Partial<HoldToTalk>): HoldToTalk => ({ phase: "holding", cancelling: false, tapMode: false, status: "listening", failure: null,
-    begin: vi.fn(), move: vi.fn(), release: vi.fn(), dismiss: vi.fn(), ...overrides });
+    begin: vi.fn(), move: vi.fn(), release: vi.fn(), dismiss: vi.fn(), setCancelBoundary: vi.fn(), ...overrides });
 
   it("shows release-to-text while held, release-to-cancel after sliding up, and nothing when idle", () => {
     expect(render(<VoiceHoldOverlay hold={state({ phase: "idle" })} />).container.textContent).toBe("");
     cleanup();
     const held = render(<VoiceHoldOverlay hold={state({})} />);
-    for (const text of [copy.listening, copy.releaseToText, copy.slideToCancel, copy.holdDisclosure]) expect(held.getByText(text)).toBeDefined();
+    for (const text of [copy.listening, copy.releaseToText, copy.slideToCancel]) expect(held.getByText(text)).toBeDefined();
     expect(held.queryAllByRole("button")).toHaveLength(0);  // A held finger owns the gesture; nothing here takes touches.
+    // Approved 2026-11-04: no cancel button (leaving the panel cancels) and no disclosure line under the bubble.
+    expect(held.queryByText(copy.cancelHold)).toBeNull();
+    expect(held.container.textContent).not.toContain("不保存录音");
     cleanup();
     const cancelling = render(<VoiceHoldOverlay hold={state({ cancelling: true })} />);
     expect(cancelling.getAllByText(copy.releaseToCancel)).toHaveLength(1);

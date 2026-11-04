@@ -118,16 +118,14 @@ export function ViewingHistoryScreen({ state, onBack, onChangeState, onOpenProdu
           <OutlineIcon name="back" />
         </Pressable>
         <Text accessibilityRole="header" style={styles.headerTitle}>{copy.title}</Text>
+        {/* Approved 2026-11-04: search and 管理 only; clearing all moved into the manage bar. */}
         <View style={styles.headerActions}>
-          {canClear || managing ? <Pressable accessibilityRole="button" accessibilityState={{ selected: managing }} disabled={history.busy !== null} onPress={() => managing ? finishManaging() : setManaging(true)} style={({ pressed }) => [styles.manageAction, pressed && styles.pressed]}>
-            <Text style={styles.manageText}>{managing ? copy.done : copy.manage}</Text>
-          </Pressable> : null}
           <Pressable accessibilityLabel={state.searchVisible ? "关闭浏览记录搜索" : "搜索浏览记录"} accessibilityRole="button" accessibilityState={{ expanded: state.searchVisible }} onPress={() => state.searchVisible ? closeSearch() : updateState({ searchVisible: true })} style={({ pressed }) => [styles.headerAction, pressed && styles.pressed]}>
             <OutlineIcon name="search" />
           </Pressable>
-          <Pressable accessibilityHint="打开确认后清空这个账号的浏览记录" accessibilityLabel={copy.clearAction} accessibilityRole="button" accessibilityState={{ disabled: !canClear }} disabled={!canClear} onPress={() => setClearVisible(true)} style={({ pressed }) => [styles.headerAction, !canClear && styles.disabled, pressed && styles.pressed]}>
-            <OutlineIcon name="trash" />
-          </Pressable>
+          {canClear || managing ? <Pressable accessibilityRole="button" accessibilityState={{ selected: managing }} disabled={history.busy !== null} onPress={() => managing ? finishManaging() : setManaging(true)} style={({ pressed }) => [styles.manageAction, pressed && styles.pressed]}>
+            <Text style={styles.manageText}>{managing ? copy.done : copy.manage}</Text>
+          </Pressable> : null}
         </View>
       </View>
 
@@ -181,6 +179,9 @@ export function ViewingHistoryScreen({ state, onBack, onChangeState, onOpenProdu
         <View style={styles.manageRow}>
           <Pressable accessibilityRole="button" disabled={history.busy !== null || !visibleEntries.length} onPress={() => setChosen(selectedEntries.length === visibleEntries.length ? new Set() : new Set(visibleEntries.map(entryKey)))} style={({ pressed }) => [styles.manageSecondary, pressed && styles.pressed]}>
             <Text style={styles.cancelButtonText}>{selectedEntries.length === visibleEntries.length && visibleEntries.length ? copy.unselectAll : copy.selectAll}</Text>
+          </Pressable>
+          <Pressable accessibilityHint="打开确认后清空这个账号的浏览记录" accessibilityLabel={copy.clearAction} accessibilityRole="button" accessibilityState={{ disabled: !canClear || history.busy !== null }} disabled={!canClear || history.busy !== null} onPress={() => setClearVisible(true)} style={({ pressed }) => [styles.manageSecondary, (!canClear || history.busy !== null) && styles.disabled, pressed && styles.pressed]}>
+            <Text style={styles.cancelButtonText}>{copy.clearAll}</Text>
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityState={{ busy: history.busy === "remove", disabled: history.busy !== null || !selectedEntries.length }} disabled={history.busy !== null || !selectedEntries.length} onPress={() => { void deleteChosen(); }} style={({ pressed }) => [styles.managePrimary, (!selectedEntries.length || history.busy !== null) && styles.manageDisabled, pressed && styles.pressed]}>
             <Text style={styles.clearButtonText}>{history.busy === "remove" ? copy.deleting : copy.deleteSelected(selectedEntries.length)}</Text>

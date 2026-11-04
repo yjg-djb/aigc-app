@@ -15,6 +15,7 @@ import { zhCN } from "../../shared/messages/zh-CN.ts";
 import { consumerPages } from "../../shared/messages/consumerPages.ts";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { AppIcon } from "../../shared/ui/AppIcon.tsx";
+import { FigmaIcon } from "../../shared/ui/FigmaIcon.tsx";
 import { OutlineIcon, type OutlineIconName } from "../../shared/ui/OutlineIcon";
 import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 import { CommerceReadStateView } from "../commerce/CommerceReadStateView.tsx";
@@ -181,9 +182,14 @@ function SearchHeader({ canReset, query, onBack, onQueryChange }: {
   readonly onQueryChange: (value: string) => void;
 }) {
   return (
+    // Same field, icon, clear control and button as the home search page (approved 2026-11-04).
     <View style={styles.searchHeader}>
-      <Pressable accessibilityLabel={canReset ? "返回全部订单" : "返回我的"} accessibilityRole="button" hitSlop={touchTargets.compactHeaderHitSlop} onPress={onBack} style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}><AppIcon color={colors.ink} name="back" size={22} /></Pressable>
-      <TextInput accessibilityLabel={copy.searchPlaceholder} clearButtonMode="while-editing" maxLength={80} onChangeText={onQueryChange} onSubmitEditing={() => Keyboard.dismiss()} placeholder={copy.searchPlaceholder} placeholderTextColor={colors.muted} returnKeyType="search" style={styles.searchInput} value={query} />
+      <Pressable accessibilityLabel={canReset ? "返回全部订单" : "返回我的"} accessibilityRole="button" hitSlop={touchTargets.compactHeaderHitSlop} onPress={onBack} style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}><AppIcon color={colors.ink} name="back" size={20} /></Pressable>
+      <View style={styles.searchBox}>
+        <FigmaIcon name="search" size={20} color={colors.muted} />
+        <TextInput accessibilityLabel={copy.searchPlaceholder} maxLength={80} onChangeText={onQueryChange} onSubmitEditing={() => Keyboard.dismiss()} placeholder={copy.searchPlaceholder} placeholderTextColor={colors.quiet} returnKeyType="search" style={styles.searchInput} value={query} />
+        {query ? <Pressable accessibilityRole="button" accessibilityLabel="清空搜索" hitSlop={touchTargets.compactIconHitSlop} onPress={() => onQueryChange("")} style={({ pressed }) => [styles.clearButton, pressed && styles.pressed]}><AppIcon color={colors.muted} name="close" size={16} /></Pressable> : null}
+      </View>
       <Pressable accessibilityHint="按当前关键词筛选并关闭键盘" accessibilityRole="button" onPress={() => Keyboard.dismiss()} style={({ pressed }) => [styles.searchButton, pressed && styles.pressed]}><Text style={styles.searchButtonText}>{copy.searchAction}</Text></Pressable>
     </View>
   );
@@ -215,11 +221,14 @@ function OrderCard({ order, onOpen }: { readonly order: CommerceOrderSummary; re
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
-  searchHeader: { minHeight: 64, paddingLeft: spacing.xxs, paddingRight: spacing.sm, paddingVertical: spacing.xs, flexDirection: "row", alignItems: "center", backgroundColor: colors.surface, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
+  searchHeader: { minHeight: 64, paddingLeft: spacing.xxs, paddingRight: spacing.sm, paddingVertical: spacing.xs, flexDirection: "row", alignItems: "center", gap: spacing.xs, backgroundColor: colors.surface, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
   backButton: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  searchInput: { flex: 1, minHeight: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.raisedSurface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, paddingHorizontal: spacing.md, ...typography.body, color: colors.ink },
-  searchButton: { minWidth: 66, minHeight: touchTargets.minimum, marginLeft: spacing.xs, borderRadius: radii.pill, backgroundColor: colors.ink, paddingHorizontal: spacing.sm, alignItems: "center", justifyContent: "center" },
-  searchButtonText: { ...typography.body, color: colors.inverse, fontWeight: "800" },
+  // The home search page's field and button (PublicSearchScreen searchBox / submitSearch).
+  searchBox: { flex: 1, minWidth: 0, minHeight: 52, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, borderRadius: radii.md, backgroundColor: colors.surface, paddingHorizontal: spacing.sm, flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  searchInput: { flex: 1, minWidth: 0, paddingVertical: 0, ...typography.body, color: colors.ink },
+  clearButton: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center" },
+  searchButton: { minHeight: touchTargets.minimum, minWidth: 56, backgroundColor: colors.ink, borderRadius: radii.sm, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.xs },
+  searchButtonText: { ...typography.label, color: colors.inverse },
   statusRow: { minHeight: 100, flexDirection: "row", alignItems: "stretch", backgroundColor: colors.surface, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
   statusEntry: { flex: 1, minWidth: 0, minHeight: 88, paddingVertical: spacing.xs, borderRadius: radii.md, alignItems: "center", justifyContent: "center" },
   statusEntrySelected: { backgroundColor: colors.raisedSurface },

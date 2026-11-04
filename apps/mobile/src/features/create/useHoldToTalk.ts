@@ -36,8 +36,12 @@ export function useHoldToTalk(onText: (text: string) => void) {
     setCancelling(false); setTapMode(byTap); setPhase("holding");
     void voice.start();
   }, [voice]);
-  const move = useCallback((dy: number) => {
-    if (phaseRef.current === "holding") setCancelling(dy <= -CANCEL_DISTANCE);
+  // Top edge (window y) of the overlay's release panel: a finger above it, outside the panel, selects cancel.
+  const boundary = useRef<number | null>(null);
+  const setCancelBoundary = useCallback((y: number | null) => { boundary.current = y !== null && Number.isFinite(y) ? y : null; }, []);
+  const move = useCallback((dy: number, pageY?: number) => {
+    if (phaseRef.current !== "holding") return;
+    setCancelling(boundary.current !== null && pageY !== undefined ? pageY < boundary.current : dy <= -CANCEL_DISTANCE);
   }, []);
   const release = useCallback((discard = cancellingRef.current) => {
     if (phaseRef.current !== "holding") return;
@@ -51,7 +55,7 @@ export function useHoldToTalk(onText: (text: string) => void) {
   const dismiss = useCallback(() => { voice.cancel(); reset(); }, [voice, reset]);
 
   const failure = phase !== "idle" && phase !== "short" && voice.state.status === "failed" ? voice.state.code : null;
-  return { phase, cancelling, tapMode, status: voice.state.status, failure, begin, move, release, dismiss };
+  return { phase, cancelling, tapMode, status: voice.state.status, failure, begin, move, release, dismiss, setCancelBoundary };
 }
 export type HoldToTalk = ReturnType<typeof useHoldToTalk>;
 
@@ -73,7 +77,7 @@ export function useHoldGesture(hold: Pick<HoldToTalk, "begin" | "move" | "releas
     },
     /** Movement before the hold starts is a scroll or drag, not a long press. */
     move(pageY: number, startedY: number | null) {
-      if (origin.current !== null) { hold?.move(pageY - origin.current); return true; }
+      if (origin.current !== null) { hold?.move(pageY - origin.current, pageY); return true; }
       if (startedY === null || Math.abs(pageY - startedY) > 8) clear();
       return false;
     },
