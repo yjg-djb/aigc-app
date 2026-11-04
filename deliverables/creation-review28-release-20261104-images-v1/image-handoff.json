@@ -1,0 +1,35 @@
+{
+  "sourceCommit": "3b3c781f0fc01e1f62521b92a63ed905b4e6d6b3",
+  "archive": "creation-review28-images-20261104-v1.tar.gz",
+  "archiveSha256": "479614edba20ae6f59a6cb70f648cbdc2a77c515d56a6ed8fa0163fb13d5bfb7",
+  "archiveBytes": 97168,
+  "inputsSha256": "6d8986324e9eaa810a35e37392bbd4dbad69107d83388daf85fd54eab4fe9d2e",
+  "unit": "ido-creation-review28-images-3b3c781f0fc0",
+  "receipt": "/var/tmp/ido-creation-review28-images-3b3c781f0fc0/receipt.json",
+  "api": {
+    "parentImage": "sha256:864037ed7368ceba1a818e1d5cc4ae037e740084a659d4f27b0fd48b3a657408",
+    "changed": [
+      "server/api/contracts.ts",
+      "server/bootstrap.mjs",
+      "server/orchestration/content-community-service.ts",
+      "server/orchestration/product-asset-service.ts"
+    ],
+    "added": [
+      "server/api/routes/crowdfunding-routes.ts",
+      "server/context/community-settings.ts",
+      "server/context/crowdfunding.ts",
+      "server/orchestration/crowdfunding-service.ts",
+      "server/storage/postgres/crowdfunding-repository.ts",
+      "server/storage/postgres/crowdfunding-schema.ts"
+    ],
+    "sourceManifestSha256": "350823a57f71163803db5d6d27bebf09dff38c24879603fe422a863de26b5d89"
+  },
+  "agent": {
+    "parentImage": "sha256:78161170d217f959d7918144e1c190fe2654361a3c93f7d309080ecada944d23",
+    "unchanged": true
+  },
+  "serverExecuted": false,
+  "servicesChanged": false,
+  "databaseWrites": 0,
+  "mobileBuilds": 0
+}
