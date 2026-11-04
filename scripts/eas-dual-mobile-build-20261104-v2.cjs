@@ -17,7 +17,7 @@ const repository = path.resolve(__dirname, "..");
 const fixed = Object.freeze({
   projectId: "e7b675bc-a14b-4ff1-9f91-4cfaf08562d3",
   manifest: "docs/optimizations/2026-11-04/dual-mobile-build-v9b-upload-manifest.json",
-  manifestSha256: "MANIFEST_SHA_PENDING",
+  manifestSha256: "5d013d5d84b03a974d86b5f321fe6d8f5db3cec61316083bb85a0cf60aed8098",
   source: ".tmp/dual-mobile-build-20261104-v2/source",
   node: "C:/Users/pp/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe",
 });
