@@ -70,6 +70,7 @@ derive('prepare-images.py', [
     ("API_PARENT = '" + R26_IMAGE + "'", "API_PARENT = '" + R27_IMAGE + "'", 1),
     ("API_PARENT_COMMIT = '" + R26_COMMIT + "'", "API_PARENT_COMMIT = '" + R27_COMMIT + "'", 1),
     ("API_PARENT_SOURCE = '" + R26_SOURCE + "'", "API_PARENT_SOURCE = '" + R27_SOURCE + "'", 1),
+    ("API_PARENT_SERVER_FILES = 596", "API_PARENT_SERVER_FILES = 598", 1),  # The review27 image's server tree.
     ("SERVER_TREE = '81b6786cac00b776b13de655b3c40e5bf863ac94'  # git rev-parse 62a257e90:server (store order and following).",
      "SERVER_TREE = 'bf6e2a7483c09d969a3f4646dff516b2e8a9c135'  # git rev-parse 7e2f5e107:server (crowdfunding phase 1).", 1),
     ("\"\"\"Seal the committed store-order-and-following overlay on the observed live review27 image. No host connection.\"\"\"",
