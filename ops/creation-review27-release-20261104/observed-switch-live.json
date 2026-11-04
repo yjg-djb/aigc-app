@@ -1,0 +1,32 @@
+{
+  "observedAt": "2026-11-04",
+  "source": "operator screenshots of 02 (preflight, after re-running 01) and 04 (switch); runtime digests from the exporter's switch-handoff.json, matching the preflight screenshot",
+  "preflight": {
+    "unit": "ido-creation-review27-switch-preflight-438fe29e9496",
+    "status": "creation-review27-preflight-passed",
+    "stagedFiles": 105,
+    "note": "The first 01 run never started the unit (no folder, empty timestamps); 01 was re-run on 2026-11-04 12:42 and passed."
+  },
+  "switch": {
+    "unit": "ido-creation-review27-switch-438fe29e9496",
+    "result": "success",
+    "status": "creation-review27-service-live",
+    "admissionOpen": true,
+    "image": "sha256:864037ed7368ceba1a818e1d5cc4ae037e740084a659d4f27b0fd48b3a657408",
+    "previousImage": "sha256:4511a0fc51817fefe23ba78f6782dcdae44082c90324b8a4093e9fa7d6cfcb1f",
+    "imageSourceCommit": "8d00d2c4ce9299733b04f62a0eb26925aa668342",
+    "controllerCommit": "438fe29e9496d35ffacdf0337178d98e7c28a386",
+    "schemaChanges": 0,
+    "webChanged": false,
+    "retentionTimer": "ido-creation-review27-retention-34bcd68236c945dcaa6c181b1d505867.timer"
+  },
+  "runtime": {
+    "directory": "/srv/ido-mobile-candidate-v1/creation-review27-20261104-v1",
+    "manifestSha256": "893dbaf44072b2495b0cf4bf8ec2f0de369152eb3b8cc0a12cc5a05b9cb3c2d0",
+    "templateSha256": "ac2563401a650897f8435c3480ef9352eadd3058423747428cd14727df2ab003"
+  },
+  "notYetVerified": [
+    "store page order/search and follow in the new APP",
+    "market 关注 tab from a device"
+  ]
+}
