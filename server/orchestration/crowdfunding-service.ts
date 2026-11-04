@@ -1,0 +1,121 @@
+import type { IdentityPrincipal } from "../context/account.ts";
+import { normalizeSettingsChange } from "../context/community-settings.ts";
+import {
+  checkAgainstRules, crowdfundingError, decodeCampaignCursor, encodeCampaignCursor, normalizeCampaignDraft, normalizeCampaignLimit, normalizeFinalPrice,
+  normalizePublicFilter, normalizeReservation, normalizeReview, requireCampaignId, requireExpectedVersion,
+  type CampaignDraft, type CampaignOption, type CrowdfundingRepository,
+} from "../context/crowdfunding.ts";
+import type { PlatformAuthorizer } from "./platform-authorizer.ts";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u;
+type Row = Readonly<Record<string, unknown>>;
+function draftOf(row: Row): CampaignDraft {
+  return normalizeCampaignDraft({ title: row.title, description: row.description, category: row.category, cover_url: row.cover_url, image_urls: row.image_urls,
+    target_quantity: row.target_quantity, price_min: Number(row.price_min), price_max: Number(row.price_max), duration_days: row.duration_days,
+    ship_days: row.ship_days, per_user_limit: row.per_user_limit, options: row.options });
+}
+
+/** Phase 1 crowdfunding and the platform community settings. Store actions need the store owner (merchant role);
+ * review and settings need platform market permissions with AAL2; reading is public, reserving needs sign-in. */
+export function createCrowdfundingService(repository: CrowdfundingRepository, ensurePrincipal: (principal: IdentityPrincipal) => Promise<void>, platformAuthorizer: PlatformAuthorizer | null) {
+  async function store(principal: IdentityPrincipal) {
+    if (principal.role !== "merchant" && principal.role !== "admin") throw crowdfundingError("当前账号没有店铺权限", 403, "MERCHANT_ROLE_REQUIRED");
+    await ensurePrincipal(principal);
+    const owned = await repository.findOwnedStore(principal.accountId);
+    if (!owned) throw crowdfundingError("当前账号没有可管理的营业店铺", 403, "ACTIVE_STORE_REQUIRED");
+    return owned;
+  }
+  async function platform(principal: IdentityPrincipal, permission: "platform.market.read" | "platform.market.manage") {
+    if (!platformAuthorizer) throw crowdfundingError("平台授权服务不可用", 503, "CROWDFUNDING_PLATFORM_AUTHORIZER_UNAVAILABLE");
+    await platformAuthorizer.authorize(principal, permission);
+  }
+  async function owned(storeId: string, id: string) {
+    const row = await repository.storeCampaign(storeId, id);
+    if (!row) throw crowdfundingError("众筹不存在", 404, "CROWDFUNDING_NOT_FOUND");
+    return row;
+  }
+  return {
+    async readSettings(principal: IdentityPrincipal) { await platform(principal, "platform.market.read"); return repository.readSettings(); },
+    async saveSettings(principal: IdentityPrincipal, body: unknown) {
+      await platform(principal, "platform.market.manage");
+      const change = normalizeSettingsChange(body);
+      return repository.saveSettings(principal.accountId, change.settings, change.expectedVersion, change.reason);
+    },
+    /** The creator level for a public profile; anyone can read it. */
+    async creatorQualified(userId: string) { return repository.creatorQualified(userId, (await repository.readSettings()).settings.creator); },
+
+    async listStore(principal: IdentityPrincipal) {
+      const owner = await store(principal);
+      return { store: owner, rules: (await repository.readSettings()).settings.crowdfunding, items: await repository.listStoreCampaigns(owner.id) };
+    },
+    async getStore(principal: IdentityPrincipal, rawId: string) { return owned((await store(principal)).id, requireCampaignId(rawId)); },
+    async createDraft(principal: IdentityPrincipal, body: unknown, rawKey: unknown) {
+      const owner = await store(principal), key = String(rawKey ?? "").trim().toLowerCase();
+      if (!UUID.test(key)) throw crowdfundingError("缺少有效的请求标识", 400, "IDEMPOTENCY_KEY_REQUIRED");
+      return repository.createDraft(owner.id, normalizeCampaignDraft(body), key);
+    },
+    async updateDraft(principal: IdentityPrincipal, rawId: string, body: unknown) {
+      const owner = await store(principal), source = (body ?? {}) as Row;
+      return repository.updateDraft(owner.id, requireCampaignId(rawId), normalizeCampaignDraft(source.campaign), requireExpectedVersion(body));
+    },
+    /** The platform's current ranges are checked here, before review; approval snapshots the rules in force then. */
+    async submit(principal: IdentityPrincipal, rawId: string, body: unknown) {
+      const owner = await store(principal), id = requireCampaignId(rawId), version = requireExpectedVersion(body);
+      const settings = (await repository.readSettings()).settings;
+      checkAgainstRules(draftOf(await owned(owner.id, id)), settings.crowdfunding);
+      return repository.submit(owner.id, id, version, settings, principal.accountId);
+    },
+    async withdraw(principal: IdentityPrincipal, rawId: string, body: unknown) {
+      const owner = await store(principal);
+      return repository.withdraw(owner.id, requireCampaignId(rawId), requireExpectedVersion(body), principal.accountId);
+    },
+    async endEarly(principal: IdentityPrincipal, rawId: string, body: unknown) {
+      const owner = await store(principal);
+      return repository.endEarly(owner.id, requireCampaignId(rawId), requireExpectedVersion(body), principal.accountId);
+    },
+    async price(principal: IdentityPrincipal, rawId: string, body: unknown) {
+      const owner = await store(principal), id = requireCampaignId(rawId), row = await owned(owner.id, id);
+      const input = normalizeFinalPrice(body, Number(row.price_max));
+      return repository.price(owner.id, id, input.productId, input.expectedVersion, principal.accountId);
+    },
+
+    async reviewQueue(principal: IdentityPrincipal) {
+      await platform(principal, "platform.market.read");
+      const settings = (await repository.readSettings()).settings;
+      return { items: (await repository.listReviewQueue()).map(item => {
+        let rulesMet = true, rulesMessage = "";
+        try { checkAgainstRules(draftOf(item), settings.crowdfunding); } catch (error) { rulesMet = false; rulesMessage = (error as Error).message; }
+        const checks = (item.checks ?? {}) as Row;
+        return { ...item, checks: { ...checks, rules_met: rulesMet, rules_message: rulesMessage,
+          live_below_limit: Number(checks.store_live ?? 0) < settings.crowdfunding.maxLivePerStore, live_limit: settings.crowdfunding.maxLivePerStore } };
+      }) };
+    },
+    async review(principal: IdentityPrincipal, rawId: string, body: unknown) {
+      await platform(principal, "platform.market.manage");
+      const input = normalizeReview(body), settings = (await repository.readSettings()).settings;
+      return repository.review(principal.accountId, requireCampaignId(rawId), input.action, input.note, input.expectedVersion, settings);
+    },
+
+    async listPublic(principal: IdentityPrincipal | null, query: { readonly filter: unknown; readonly cursor: unknown; readonly limit: unknown }) {
+      const filter = normalizePublicFilter(query.filter), viewer = principal?.accountId ?? null, limit = normalizeCampaignLimit(query.limit);
+      const page = await repository.listPublic(viewer, filter, decodeCampaignCursor(query.cursor, filter, viewer), limit);
+      return { filter, items: page.items, next_cursor: page.next ? encodeCampaignCursor(page.next.at, page.next.id, filter, viewer) : null };
+    },
+    async getPublic(principal: IdentityPrincipal | null, rawId: string) {
+      const item = await repository.publicCampaign(principal?.accountId ?? null, requireCampaignId(rawId));
+      if (!item) throw crowdfundingError("众筹不存在或暂不可见", 404, "CROWDFUNDING_NOT_FOUND");
+      return item;
+    },
+    /** Reserve, change or cancel. Idempotent by nature: the body states the wanted reservation, not a delta. */
+    async reserve(principal: IdentityPrincipal, rawId: string, body: unknown) {
+      const id = requireCampaignId(rawId);
+      await ensurePrincipal(principal);
+      const item = await repository.publicCampaign(principal.accountId, id);
+      if (!item) throw crowdfundingError("众筹不存在或暂不可见", 404, "CROWDFUNDING_NOT_FOUND");
+      return repository.reserve(principal.accountId, id, normalizeReservation(body, item.options as readonly CampaignOption[], Number(item.per_user_limit)));
+    },
+    async myReservations(principal: IdentityPrincipal) { await ensurePrincipal(principal); return { items: await repository.listReservations(principal.accountId) }; },
+    settle: (now?: Date) => repository.settle(now),
+  };
+}
+export type CrowdfundingService = ReturnType<typeof createCrowdfundingService>;

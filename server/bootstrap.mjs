@@ -82,6 +82,10 @@ import { verifyViewingHistorySchema } from "./storage/postgres/viewing-history-s
 import { createPostgresViewingHistoryRepository } from "./storage/postgres/viewing-history-repository.ts";
 import { createViewingHistoryService } from "./orchestration/viewing-history-service.ts";
 import { createViewingHistoryRoutes } from "./api/routes/viewing-history-routes.ts";
+import { verifyCrowdfundingSchema } from "./storage/postgres/crowdfunding-schema.ts";
+import { createPostgresCrowdfundingRepository } from "./storage/postgres/crowdfunding-repository.ts";
+import { createCrowdfundingService } from "./orchestration/crowdfunding-service.ts";
+import { createCrowdfundingRoutes } from "./api/routes/crowdfunding-routes.ts";
 import { createContentCommunityService } from "./orchestration/content-community-service.ts";
 import { createAfterSalesService } from "./orchestration/after-sales-service.ts";
 import { createRefundCommandScheduler } from "./orchestration/refund-command-scheduler.ts";
@@ -561,8 +565,19 @@ if (viewingHistoryEnabled && !postgresRuntime) throw new Error("VIEWING_HISTORY_
 if (viewingHistoryEnabled) await verifyViewingHistorySchema(postgresRuntime.database);
 const viewingHistoryService = viewingHistoryEnabled ? createViewingHistoryService(createPostgresViewingHistoryRepository(postgresRuntime.database)) : null;
 const contentRecommendations = recommendationsEnabled ? createContentRecommendationRepository(postgresRuntime.database) : undefined;
-const contentCommunityService = postgresRuntime && platformGovernanceRepository
-  ? createContentCommunityService(createPostgresContentRepository(postgresRuntime.database,{publicationGovernanceEnabled:MANAGEMENT_SUPERVISION_ENABLED}),platformGovernanceRepository,contentRecommendations)
+const contentRepository = postgresRuntime && platformGovernanceRepository
+  ? createPostgresContentRepository(postgresRuntime.database,{publicationGovernanceEnabled:MANAGEMENT_SUPERVISION_ENABLED})
+  : null;
+// Crowdfunding phase 1 and community settings (user-approved 2026-11-04): side tables installed by
+// scripts/crowdfunding-schema.mjs, off unless enabled; the creator level then follows the platform's thresholds.
+const crowdfundingEnabled = process.env.CROWDFUNDING_ENABLED === "true";
+if (crowdfundingEnabled && !contentRepository) throw new Error("CROWDFUNDING_DATABASE_REQUIRED");
+if (crowdfundingEnabled) await verifyCrowdfundingSchema(postgresRuntime.database);
+const crowdfundingService = crowdfundingEnabled
+  ? createCrowdfundingService(createPostgresCrowdfundingRepository(postgresRuntime.database),principal=>contentRepository.ensurePrincipal(principal),createPlatformAuthorizer(platformGovernanceRepository))
+  : null;
+const contentCommunityService = contentRepository
+  ? createContentCommunityService(contentRepository,platformGovernanceRepository,contentRecommendations,crowdfundingService ? { creatorQualified:id=>crowdfundingService.creatorQualified(id) } : undefined)
   : null;
 const afterSalesRepository = postgresRuntime
   ? createPostgresAfterSalesRepository(postgresRuntime.database,MANAGEMENT_ACCOUNTS_ENABLED)
@@ -655,6 +670,7 @@ const dispatchApiRoute = createRouter([
   ...(commerceService ? [createCommerceRoutes({ service:commerceService,authenticate:authenticateIdentity,readJsonBody,send })] : []),
   ...(contentCommunityService ? [createContentCommunityRoutes({ service:contentCommunityService,authenticate:authenticateIdentity,optionalAuthenticate:optionalAuthenticateIdentity,readJsonBody,send })] : []),
   ...(viewingHistoryService ? [createViewingHistoryRoutes({ service:viewingHistoryService,authenticate:authenticateIdentity,send })] : []),
+  ...(crowdfundingService ? [createCrowdfundingRoutes({ service:crowdfundingService,authenticate:authenticateIdentity,optionalAuthenticate:optionalAuthenticateIdentity,readJsonBody,send })] : []),
   ...(afterSalesService ? [createAfterSalesRoutes({service:afterSalesService,authenticate:authenticateIdentity,readJsonBody,send})] : []),
   ...(refundItemAllocationService ? [createRefundItemAllocationRoutes({service:refundItemAllocationService,authenticate:authenticateIdentity,readJsonBody,send})] : []),
   ...(settlementService ? [createSettlementRoutes({service:settlementService,authenticate:authenticateIdentity,readJsonBody,send})] : []),
@@ -687,6 +703,8 @@ let aiWorkerTimer = null;
 let observabilityTimer = null;
 let paymentQueryTimer = null;
 let refundCommandTimer = null;
+let crowdfundingTimer = null;
+let crowdfundingBusy = false;
 let aiWorkerBusy = false;
 let observabilityBusy = false;
 let paymentQueryBusy = false;
@@ -726,6 +744,9 @@ function startInlineAiWorker() {
 function startObservabilityWorker(){if(!observabilityService||String(process.env.OBSERVABILITY_INLINE_WORKER||"true").toLowerCase()==="false")return;const workerId=`observability-${process.pid}`,tick=async()=>{if(observabilityBusy)return;observabilityBusy=true;try{await observabilityService.evaluateAndDeliver(workerId);}catch(error){apiLogger.warn("observability_worker_failed",{workerId,error});}finally{observabilityBusy=false;}};void tick();observabilityTimer=setInterval(()=>void tick(),OBSERVABILITY_WORKER.intervalMs);observabilityTimer.unref();}
 
 function startPaymentQueryWorker(){if(!paymentQueryScheduler||!paymentGateway.configured||!paymentGateway.state.configured||String(process.env.PAYMENT_QUERY_INLINE_WORKER||"true").toLowerCase()==="false")return;const interval=Math.max(1_000,Number(process.env.PAYMENT_QUERY_POLL_MS||5_000)),workerId=`payment-query-${process.pid}`,tick=async()=>{if(paymentQueryBusy)return;paymentQueryBusy=true;try{await paymentQueryScheduler.processNext(workerId,60);}catch(error){apiLogger.warn("payment_query_worker_failed",{workerId,error});}finally{paymentQueryBusy=false;}};void tick();paymentQueryTimer=setInterval(()=>void tick(),interval);paymentQueryTimer.unref();}
+
+/** Ends crowdfunding campaigns at their deadline (and unpriced ones after the pricing window); reads never settle. */
+function startCrowdfundingWorker(){if(!crowdfundingService||String(process.env.CROWDFUNDING_INLINE_WORKER||"true").toLowerCase()==="false")return;const interval=Math.max(10_000,Number(process.env.CROWDFUNDING_SETTLE_POLL_MS||60_000)),tick=async()=>{if(crowdfundingBusy)return;crowdfundingBusy=true;try{const result=await crowdfundingService.settle();if(result.succeeded||result.failed)apiLogger.info("crowdfunding_settled",result);}catch(error){apiLogger.warn("crowdfunding_settle_failed",{error});}finally{crowdfundingBusy=false;}};void tick();crowdfundingTimer=setInterval(()=>void tick(),interval);crowdfundingTimer.unref();}
 
 function startRefundCommandWorker(){if(!refundCommandScheduler||!refundGateway.configured||String(process.env.REFUND_COMMAND_INLINE_WORKER||"true").toLowerCase()==="false")return;const interval=Math.max(1_000,Number(process.env.REFUND_COMMAND_POLL_MS||5_000)),workerId=`refund-command-${process.pid}`,tick=async()=>{if(refundCommandBusy)return;refundCommandBusy=true;try{await refundCommandScheduler.processNext(workerId,60);}catch(error){apiLogger.warn("refund_command_worker_failed",{workerId,error});}finally{refundCommandBusy=false;}};void tick();refundCommandTimer=setInterval(()=>void tick(),interval);refundCommandTimer.unref();}
 
@@ -882,6 +903,7 @@ export async function startServer(options = {}) {
         if (observabilityTimer) { clearInterval(observabilityTimer);observabilityTimer=null; }
         if (paymentQueryTimer) { clearInterval(paymentQueryTimer);paymentQueryTimer=null; }
         if (refundCommandTimer) { clearInterval(refundCommandTimer);refundCommandTimer=null; }
+        if (crowdfundingTimer) { clearInterval(crowdfundingTimer);crowdfundingTimer=null; }
         try { await stopManagedWorkers("app-api-shutdown"); }
         finally { await (postgresRuntime?.close() ?? Promise.resolve()); }
       },
@@ -907,6 +929,7 @@ export async function startServer(options = {}) {
       startObservabilityWorker();
       startPaymentQueryWorker();
       startRefundCommandWorker();
+      startCrowdfundingWorker();
     }
     const shutdown = signal => {
       void runtime.shutdown(signal).catch(error => {
