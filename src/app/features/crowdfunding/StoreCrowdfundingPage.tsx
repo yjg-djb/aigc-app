@@ -13,7 +13,7 @@ const toDraft = (item: StoreCampaign): CampaignDraftInput => ({ title: item.titl
   ship_days: item.ship_days, per_user_limit: item.per_user_limit, options: item.options.map(option => ({ name: option.name, values: [...option.values] })) });
 const statusTone: Record<string, string> = { reviewing: "bg-amber-50 text-amber-800", live: "bg-blue-50 text-blue-700", succeeded: "bg-emerald-50 text-emerald-700",
   priced: "bg-emerald-50 text-emerald-700", rejected: "bg-rose-50 text-rose-700" };
-const input = "min-h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-[14px] outline-none focus:border-slate-900";
+const input = "min-h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-[14px] outline-none focus:border-slate-400";
 
 /** Store back office · 众筹 (user-approved 2026-11-04): list, create/edit and submit, end early, and price a reached campaign
  * by linking one of the store's on-sale products at or under the announced cap. Every change rereads from the server. */
@@ -49,8 +49,8 @@ export function StoreCrowdfundingPage() {
             <td className="py-3"><div className="flex items-center gap-3">{item.cover_url ? <img src={item.cover_url} alt="" className="h-10 w-10 rounded-lg object-cover" /> : <span className="h-10 w-10 rounded-lg bg-slate-100" />}
               <div><p className="font-semibold">{item.title}</p><p className="text-[12px] text-slate-500">{formatYuan(item.price_min)}–{formatYuan(item.price_max)} · 目标 {item.target_quantity} 件</p></div></div></td>
             <td><span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${statusTone[item.status] ?? "bg-slate-100 text-slate-600"}`}>{campaignStatusLabel[item.status]}</span>
-              {item.status === "rejected" && item.review_note && <p className="mt-1 max-w-[220px] text-[12px] text-rose-700">原因：{item.review_note}</p>}</td>
-            <td>{["live", "succeeded", "priced", "failed", "cancelled"].includes(item.status) ? <span className="flex items-center gap-2"><span className="h-1.5 w-24 overflow-hidden rounded bg-slate-100"><span className="block h-full bg-blue-600" style={{ width: `${Math.min(100, item.reserved_quantity / item.target_quantity * 100)}%` }} /></span>{item.reserved_quantity} / {item.target_quantity} 件</span> : "—"}</td>
+              {item.status === "rejected" && item.review_note && <p className="mt-1 max-w-[260px] text-[12px] text-rose-700">原因：{item.review_note}</p>}</td>
+            <td>{["live", "succeeded", "priced", "failed", "cancelled"].includes(item.status) ? <span className="flex items-center gap-2"><span className="h-1.5 w-20 overflow-hidden rounded bg-slate-100"><span className="block h-full bg-emerald-600" style={{ width: `${Math.min(100, item.reserved_quantity / item.target_quantity * 100)}%` }} /></span>{item.reserved_quantity} / {item.target_quantity} 件</span> : "—"}</td>
             <td>{item.status === "succeeded" ? `定价截止 ${formatDate(item.pricing_deadline)}` : formatDate(item.ends_at)}</td>
             <td className="text-right"><span className="inline-flex flex-wrap justify-end gap-2">
               {(item.status === "draft" || item.status === "rejected") && <>
@@ -93,11 +93,11 @@ function CampaignForm({ value, rules, busy, creating, onCancel, onSave }: { valu
   return <form className="rounded-xl border border-slate-200 bg-white p-5" onSubmit={event => { event.preventDefault(); save(); }}>
     <h3 className="text-[15px] font-bold">{creating ? "发起众筹" : "修改众筹"}</h3><p className="mt-1 text-[12px] text-slate-500">信息会原样展示在 APP 众筹详情页。保存后为草稿，提交时按平台当前规则检查。</p>
     {error && <p role="alert" className="mt-3 rounded-lg bg-rose-50 p-3 text-[13px] text-rose-800">{error}</p>}
-    <div className="mt-4 grid gap-4 md:grid-cols-2">
+    <div className="mt-4 grid gap-4 sm:grid-cols-2">
       {field("项目名称", "2–40 字", <input className={input} value={draft.title} onChange={event => set("title", event.target.value)} disabled={busy} />)}
       {field("品类", "需是平台已开放的商品品类，如“滑雪服”", <input className={input} value={draft.category} onChange={event => set("category", event.target.value)} disabled={busy} />)}
-      <div className="md:col-span-2">{field("项目介绍", "10–2000 字：为什么要众筹、做什么、何时发货", <textarea className={`${input} min-h-24 py-2`} value={draft.description} onChange={event => set("description", event.target.value)} disabled={busy} />)}</div>
-      <div className="md:col-span-2"><span className="mb-1 block text-[13px] font-semibold">封面与图片</span>
+      <div className="sm:col-span-2">{field("项目介绍", "10–2000 字：为什么要众筹、做什么、何时发货", <textarea className={`${input} min-h-24 py-2`} value={draft.description} onChange={event => set("description", event.target.value)} disabled={busy} />)}</div>
+      <div className="sm:col-span-2"><span className="mb-1 block text-[13px] font-semibold">封面与图片</span>
         <div className="flex flex-wrap items-center gap-2">{[draft.cover_url, ...draft.image_urls].filter((url): url is string => Boolean(url)).map((url, index) =>
           <span key={url} className="relative"><img src={url} alt={index === 0 ? "封面" : `图片 ${index}`} className="h-16 w-16 rounded-lg object-cover" />
             <button type="button" aria-label="移除图片" className="absolute -right-1 -top-1 h-5 w-5 rounded-full bg-slate-900 text-[11px] text-white" onClick={() => setDraft(current => index === 0
@@ -111,7 +111,7 @@ function CampaignForm({ value, rules, busy, creating, onCancel, onSave }: { valu
       {field("预计最高价（元）", `不超过最低价的 ${rules.maxPriceSpread} 倍；最终价不能高于它`, number("price_max"))}
       {field("达成后发货（天内）", null, number("ship_days"))}
       {field("每人最多预约（件）", `平台上限 ${rules.maxPerUser} 件`, number("per_user_limit"))}
-      <div className="md:col-span-2">{field("可选规格", "每行一类，例如“尺码：S、M、L”“颜色：珊瑚橙”；最多两类，不需要可留空", <textarea className={`${input} min-h-16 py-2`} value={optionText} onChange={event => setOptionText(event.target.value)} disabled={busy} />)}</div>
+      <div className="sm:col-span-2">{field("可选规格", "每行一类，例如“尺码：S、M、L”“颜色：珊瑚橙”；最多两类，不需要可留空", <textarea className={`${input} min-h-16 py-2`} value={optionText} onChange={event => setOptionText(event.target.value)} disabled={busy} />)}</div>
     </div>
     <div className="mt-5 flex justify-end gap-2"><button type="button" onClick={onCancel} className="h-9 rounded-lg border border-slate-200 px-4 text-[13px] font-semibold">取消</button>
       <button type="submit" disabled={busy || uploading} className="h-9 rounded-lg bg-slate-900 px-4 text-[13px] font-bold text-white disabled:opacity-50">{busy ? "正在保存…" : "保存草稿"}</button></div>

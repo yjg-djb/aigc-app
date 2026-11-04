@@ -4,7 +4,7 @@ import {
   type CommunitySettings, type CommunitySettingsRecord, type StoreCampaign,
 } from "./api";
 
-const input = "min-h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-[14px] outline-none focus:border-slate-900";
+const input = "min-h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-[14px] outline-none focus:border-slate-400";
 
 /** Platform · 众筹审核 (user-approved 2026-11-04): automatic checks beside the human ones; a rejection needs a reason the store sees. */
 export function PlatformCrowdfundingReview({ canReview }: { canReview: boolean }) {
@@ -107,7 +107,7 @@ export function CommunitySettingsPage({ canManage }: { canManage: boolean }) {
         {crowd("pricingDays", "达成后店铺定价期限", "天，逾期视为未达成")}
       </div>
       {canManage ? <div className="mt-5 flex flex-wrap items-end gap-3">
-        <label className="min-w-[280px] flex-1"><span className="mb-1 block text-[13px] font-semibold">修改原因（记入操作日志）</span>
+        <label className="min-w-0 flex-1"><span className="mb-1 block text-[13px] font-semibold">修改原因（记入操作日志）</span>
           <input className={input} maxLength={200} value={reason} onChange={event => setReason(event.target.value)} disabled={busy} /></label>
         <button type="button" disabled={busy || reason.trim().length < 2} onClick={() => void save()} className="h-10 rounded-lg bg-slate-900 px-5 text-[13px] font-bold text-white disabled:opacity-40">{busy ? "正在保存…" : "保存设置"}</button>
       </div> : <p className="mt-4 text-[13px] text-slate-500">当前角色只能查看设置。</p>}
@@ -117,6 +117,6 @@ export function CommunitySettingsPage({ canManage }: { canManage: boolean }) {
 
 function Setting({ label, unit, value, onChange, disabled, locked = false, step = 1 }: { label: string; unit: string; value: number; onChange: (value: number) => void; disabled: boolean; locked?: boolean; step?: number }) {
   return <label className={`block rounded-lg border border-slate-200 p-3 ${locked ? "opacity-60" : ""}`}><span className="block text-[13px] font-semibold">{label}</span>
-    <span className="mt-2 flex items-center gap-2 text-[13px]"><input type="number" step={step} className="h-9 w-24 rounded-lg border border-slate-200 px-2 font-bold" value={value} disabled={disabled}
+    <span className="mt-2 flex items-center gap-2 text-[13px]"><input type="number" step={step} className="h-9 w-20 rounded-lg border border-slate-200 px-2 font-bold" value={value} disabled={disabled}
       onChange={event => onChange(Number(event.target.value))} />{unit}</span></label>;
 }
