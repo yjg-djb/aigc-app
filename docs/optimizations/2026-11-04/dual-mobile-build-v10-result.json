@@ -1,0 +1,35 @@
+{
+  "status": "both-finished",
+  "sourceCommit": "4b4e38afb183e143067108b6ec9079a9cd4e3db0",
+  "branch": "claude/unified-mainline",
+  "uploadManifestSha256": "01a15c6c66f0e705ebf33cff1b525b5a92cbcfee615fef6c6f9744d1b2434621",
+  "files": 921,
+  "approval": "可以构建了 (2026-11-04)",
+  "builds": {
+    "ios": {
+      "id": "e421f747-1e2f-46be-b3f8-32e52b4f5a1c",
+      "buildNumber": 30,
+      "file": "IDO-iOS-30.ipa",
+      "bytes": 14059799,
+      "sha256": "8b2ddd3e7bca324e2f7a1771caa8a00b70aceba92d14f847c28df55e84572c20",
+      "checked": "bundle com.fcztcx.mobile, CFBundleVersion 30, IdoVoiceInput in binary, microphone and speech usage strings"
+    },
+    "android": {
+      "id": "84ec5ef1-c74b-4ce5-822b-838195078da8",
+      "versionCode": 22,
+      "file": "IDO-Android-22.apk",
+      "bytes": 78172462,
+      "sha256": "43573020de3533abbd5f7240dd970a11b8054b467176487b0446925dd8ff4759",
+      "checked": "package com.fcztcx.mobile, RECORD_AUDIO, voice and Alipay modules in dex; signature scheme not inspected",
+      "note": "versionCode 21 was consumed by the failed 52d67378 (voice versionName, fixed 449caa7f7)"
+    }
+  },
+  "earlier": {
+    "ios29": "73f59c5e (superseded by 30)",
+    "android21": "52d67378 ERRORED"
+  },
+  "jobsPerPlatform": 1,
+  "retries": 0,
+  "deviceAccepted": false,
+  "candidateWindow": "ADR-0013 / ADR-0014 until 2026-11-10T03:00:00Z"
+}
