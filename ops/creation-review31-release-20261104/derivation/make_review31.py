@@ -166,6 +166,7 @@ derive('prepare-switch.py', [
      "        web=dict(manifestSha256=D.WEB, sourceManifestSha256=D.WEB_SOURCE, sourceCommit=D.SOURCE, files=D.WEB_FILES))",
      "imageReceipt=flat_receipt(flat, image_receipt(inputs, observed, files['build-images.py']), D))", 1),
     ("    receipt_folder = observed['unit']\n", "    receipt_folder = flat['unit']\n", 1),
+    ("image=value['imageReceipt']['apiImage'], agentImage=", "image=value['imageReceipt']['flatImage'], agentImage=", 1),
     ("'核对镜像回执（API 镜像沿用 review28，不变）、旧版运行目录、上次成功切换记录、现有短信配置和众筹表结构。",
      "'核对压平镜像的回执、旧版运行目录、上次成功切换记录、现有短信配置和众筹表结构。", 1),
     ("再换上新的管理后台网页（页面和功能不变，首屏样式文件从约 180 KiB 减到约 60 KiB）。API 镜像、众筹开关",

@@ -158,7 +158,7 @@ def export(commit, old, web, destination):
     assets = {FILENAME: packed}
     report = dict(controllerCommit=commit, libraryCommit=LIBRARY_COMMIT, archiveSha256=sha(packed), archiveBytes=len(packed), scriptSha256=sha(raw),
         runtimeManifestSha256=value['runtimeManifestSha256'], runtimeTemplateSha256=sha(expected['runtime/linux-runtime-template.json']),
-        servedWebManifestSha256=sha(expected['management-web/management-web-manifest.json']), image=value['imageReceipt']['apiImage'], agentImage=value['imageReceipt']['agentImage'],
+        servedWebManifestSha256=sha(expected['management-web/management-web-manifest.json']), image=value['imageReceipt']['flatImage'], agentImage=value['imageReceipt']['agentImage'],
         units={}, servicesChanged=False, remoteExecutionPending=True, mobileBuilds=0, paymentTested=False)
     for name, (action, unit, status, comment) in stages.items():
         command = LAUNCH.format(unit=unit, action=action, status=status, comment=comment, **common)
