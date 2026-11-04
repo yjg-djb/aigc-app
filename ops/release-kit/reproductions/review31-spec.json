@@ -1,0 +1,48 @@
+{
+  "release": 31,
+  "before": "/srv/ido-mobile-candidate-v1/creation-review30-20261104-v1",
+  "after": "/srv/ido-mobile-candidate-v1/creation-review31-20261104-v1",
+  "parentManifest": "842821480726cc290d617271d5c3271caa3ede22f9b8a8b8aff94a64482489f4",
+  "parentTemplate": "7dc3ea8546ce6f24bc74311d5a36caed7ff9a6ceef97ea715ff9df56a6b46fcd",
+  "parentFiles": 107,
+  "priorKey": "creationReview30Release",
+  "priorExpect": {
+    "image": "sha256:a1109e6fbf3d5221858767b4af0b21955148b264837e1a05c289a9d87128d717",
+    "agentImage": "sha256:78161170d217f959d7918144e1c190fe2654361a3c93f7d309080ecada944d23",
+    "imageSourceCommit": "d01921cbe34776ab22710714dea3a5c6a25d6183",
+    "servedWebManifestSha256": "348fd267fca772e0eba41a34d0c7af13e4e5f938483c527c1c2edd806db29367",
+    "crowdfundingEnabled": true,
+    "scopedManagementCss": true
+  },
+  "oldImage": "sha256:a1109e6fbf3d5221858767b4af0b21955148b264837e1a05c289a9d87128d717",
+  "image": "sha256:447b1357990a2bcc63c86f461fda55bc09a9ee214d9a4cd8093a778198894d14",
+  "imageSource": "d01921cbe34776ab22710714dea3a5c6a25d6183",
+  "agentImage": "sha256:78161170d217f959d7918144e1c190fe2654361a3c93f7d309080ecada944d23",
+  "oldWeb": "348fd267fca772e0eba41a34d0c7af13e4e5f938483c527c1c2edd806db29367",
+  "webChange": false,
+  "webSource": "a13efee62",
+  "envAdd": {},
+  "envRequire": {
+    "CROWDFUNDING_ENABLED": "true",
+    "MOBILE_NATIVE_ACCOUNTS_URL": "http://identity:8080/mobile-candidate/auth"
+  },
+  "recordFlags": {
+    "imageChanged": true,
+    "flattenedImage": true,
+    "flattenedFrom": "sha256:a1109e6fbf3d5221858767b4af0b21955148b264837e1a05c289a9d87128d717",
+    "webChanged": false,
+    "agentChanged": false,
+    "edgeRoutesChanged": false,
+    "nativeAuthConfigurationChanged": false,
+    "pluginChanged": false,
+    "internalAccountsUrl": "http://identity:8080/mobile-candidate/auth",
+    "crowdfunding": true,
+    "crowdfundingEnabled": true,
+    "crowdfundingBackOffice": true,
+    "scopedManagementCss": true,
+    "schemaChanges": 0,
+    "paidCalls": 0,
+    "mobileBuilds": 0
+  },
+  "description": "Review31: the API image only, to the flattened image of the live one."
+}
