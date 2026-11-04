@@ -1,0 +1,34 @@
+{
+  "sourceCommit": "8d00d2c4ce9299733b04f62a0eb26925aa668342",
+  "archive": "creation-review27-images-20261104-v1.tar.gz",
+  "archiveSha256": "f0fc8dbe1a17b3c623e14d036c2ca6ed610fb9aeca2d5d7ce6b092f77d755330",
+  "archiveBytes": 92383,
+  "inputsSha256": "bb8063830df7b1e59cabc1ad919a64525cf83261e9d5db7a6c69705c378baf60",
+  "unit": "ido-creation-review27-images-8d00d2c4ce92",
+  "receipt": "/var/tmp/ido-creation-review27-images-8d00d2c4ce92/receipt.json",
+  "api": {
+    "parentImage": "sha256:4511a0fc51817fefe23ba78f6782dcdae44082c90324b8a4093e9fa7d6cfcb1f",
+    "changed": [
+      "server/api/contracts.ts",
+      "server/api/routes/content-community-routes.ts",
+      "server/context/content-community.ts",
+      "server/context/public-content-entity.ts",
+      "server/orchestration/content-community-service.ts",
+      "server/storage/postgres/content-community-repository.ts",
+      "server/storage/postgres/public-content-entity-repository.ts"
+    ],
+    "added": [
+      "server/context/market-following.ts",
+      "server/storage/postgres/market-following-repository.ts"
+    ],
+    "sourceManifestSha256": "8c3b532ae4a6ac1da212019ce3ea18ec67a333564d4238e5b5c3e361c407300f"
+  },
+  "agent": {
+    "parentImage": "sha256:78161170d217f959d7918144e1c190fe2654361a3c93f7d309080ecada944d23",
+    "unchanged": true
+  },
+  "serverExecuted": false,
+  "servicesChanged": false,
+  "databaseWrites": 0,
+  "mobileBuilds": 0
+}
