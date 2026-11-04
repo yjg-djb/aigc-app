@@ -22,7 +22,7 @@ OWN = ['derive-runtime.py', 'switch.py', 'database.py', 'retention.py', 'viewing
     'mobile-auth-catalog.sql', 'mobile-auth-catalog.json']
 HERE = 'ops/creation-review28-release-20261104/'
 IMAGE_TOOLS = HERE  # Image build tool and observed receipt live beside the switch.
-IMAGE_ARCHIVE = 'deliverables/creation-review28-release-20261104-images-v1/creation-review28-images-20261104-v1.tar.gz'
+IMAGE_ARCHIVE = 'deliverables/creation-review28-release-20261104-images-v2/creation-review28-images-20261104-v2.tar.gz'
 IMAGE_ARCHIVE_SHA = 'f0fc8dbe1a17b3c623e14d036c2ca6ed610fb9aeca2d5d7ce6b092f77d755330'
 UNIT = 'ido-creation-review28-switch-'
 FILENAME = 'creation-review28-switch-20261104-v1.py.gz'

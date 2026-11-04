@@ -23,7 +23,7 @@ R27_COMMIT, R26_COMMIT = '8d00d2c4ce9299733b04f62a0eb26925aa668342', '1216138b53
 assert RECEIPT['apiImage'] == R27_IMAGE == LIVE['switch']['image'] and LIVE['switch']['status'] == 'creation-review27-service-live'
 assert RECEIPT['apiProof']['sourceCommit'] == R27_COMMIT == LIVE['switch']['imageSourceCommit']
 BUILT = OUT/'observed-image-receipt.json'
-HANDOFF = ROOT.parent/'ido-claude-full-20261013/deliverables/creation-review28-release-20261104-images-v1/image-handoff.json'
+HANDOFF = ROOT.parent/'ido-claude-full-20261013/deliverables/creation-review28-release-20261104-images-v2/image-handoff.json'
 TABLES = "['community_settings', 'community_settings_events', 'crowdfunding_campaigns', 'crowdfunding_events', 'crowdfunding_reservations']"
 for name in ('crowdfunding-install.sql', 'crowdfunding-catalog.sql', 'crowdfunding-catalog.json'): assert (OUT/name).is_file(), name
 
@@ -37,6 +37,8 @@ def derive(name, reps):
     # Review27 and review26 had different dates; review28's own folders, archives and runtime are dated 2026-11-04 too.
     # Review27 itself is dated 2026-11-04 as well, so its renamed review26 paths move to that date.
     s = re.sub(r'(review2[78][-A-Za-z0-9]*?-)2026110[34]', r'\g<1>20261104', s)
+    # The v1 image package failed on the host (per-file layers); review28's image package is v2.
+    s = s.replace('creation-review28-images-20261104-v1', 'creation-review28-images-20261104-v2').replace('creation-review28-release-20261104-images-v1', 'creation-review28-release-20261104-images-v2')
     for old, new, count in reps:
         assert s.count(old) == count, (name, old[:90], s.count(old)); s = s.replace(old, new)
     (OUT/name).write_text(s, encoding='utf-8', newline='\n')

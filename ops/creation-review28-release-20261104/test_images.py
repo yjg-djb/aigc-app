@@ -28,7 +28,7 @@ P = load('review28_prepare', 'prepare-images.py')
 SEALED = [f'ops/creation-review28-release-20261104/{name}' for name in ('prepare-images.py', 'build-images.py', 'launch-template.py', 'verify-api-image.mjs', 'verify-auth-hardening.mjs')]
 COMMIT = subprocess.check_output(['git', 'log', '-1', '--format=%H', '--', *SEALED], cwd=ROOT).decode().strip()
 API_NEW = 'sha256:' + 'a' * 64
-DELIVERABLE = ROOT / 'deliverables/creation-review28-release-20261104-images-v1'
+DELIVERABLE = ROOT / 'deliverables/creation-review28-release-20261104-images-v2'
 
 
 class FakeDocker:

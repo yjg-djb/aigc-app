@@ -19,7 +19,7 @@ AGENT_PARENT = 'sha256:78161170d217f959d7918144e1c190fe2654361a3c93f7d309080ecad
 AGENT_PARENT_COMMIT = '4059b1bb8345e76f06e3f48da76cbe2968fc1dac'
 ENGINE = 'ido-ai-engine/backend/'
 SERVER_TREE = 'bf6e2a7483c09d969a3f4646dff516b2e8a9c135'  # git rev-parse 7e2f5e107:server (crowdfunding phase 1).
-FILENAME = 'creation-review28-images-20261104-v1.tar.gz'
+FILENAME = 'creation-review28-images-20261104-v2.tar.gz'
 
 
 def require(ok, code='REVIEW_EXPORT_REFUSED'):
