@@ -16,6 +16,8 @@ import { useProductGrid } from "../../shared/layout/useProductGrid";
 import { marketMessages as messages } from "./marketMessages.ts";
 import { MarketStateCard } from "./MarketStateCard.tsx";
 import { MarketFollowingSection } from "./MarketFollowingSection.tsx";
+import { MarketCrowdfundingSection } from "./MarketCrowdfundingSection.tsx";
+import { CrowdfundingDetailScreen } from "./CrowdfundingDetailScreen.tsx";
 import { PublicEntityDetailScreen } from "../content/PublicEntityDetailScreen.tsx";
 import type { PublicEntitySummary } from "../content/contentAuthorSummary.ts";
 import { formatMarketPrice, MarketProductCard, MarketProductRow } from "./MarketProductCard.tsx";
@@ -72,6 +74,8 @@ function ConnectedMarketContent({ state, loadingMoreProducts, productPageFailure
   const [section, setSection] = useState<MarketSection>("recommended");
   // A store opened from "关注" shows its page in place of the market until its back action.
   const [openedStore, setOpenedStore] = useState<PublicEntitySummary | null>(null);
+  // A campaign opened from "众筹" shows its page the same way; its store link opens the store page.
+  const [openedCampaign, setOpenedCampaign] = useState<string | null>(null);
   const session = useMobileSession();
   const requestLogin = useLoginRedirect();
   const selectSection = (next: MarketSection) => {
@@ -83,6 +87,8 @@ function ConnectedMarketContent({ state, loadingMoreProducts, productPageFailure
   const presentation = selectMarketPresentation(data, query, category, filter);
   const singleColumn = viewport.fontScale >= 1.6 || viewport.width < 360;
   const grid = useProductGrid(singleColumn ? 1 : 2, productCards.gutter * 2);
+  if (openedCampaign && !openedStore) return <CrowdfundingDetailScreen campaignId={openedCampaign} onBack={() => setOpenedCampaign(null)} onOpenProduct={onOpenProduct}
+    onOpenStore={store => setOpenedStore({ type: "store", id: store.id, title: store.name, subtitle: "", imageUrl: store.logoUrl, badge: "" })} />;
   if (openedStore) return <PublicEntityDetailScreen entity={openedStore} backLabel={messages.following.backToMarket} onBack={() => setOpenedStore(null)} onOpenProduct={onOpenProduct} />;
   const rows = data ? buildConnectedMarketRows({ ...data, products: presentation.products }, "", singleColumn ? 1 : 2).filter(row => row.kind === "product-row") : [];
   return <FlatList<ConnectedMarketRow> onLayout={grid.onLayout}
@@ -107,6 +113,7 @@ function ConnectedMarketContent({ state, loadingMoreProducts, productPageFailure
     /> : null}
     ListHeaderComponent={<MarketHeader onOpenSearch={onOpenSearch} section={section} onSection={selectSection}
       onOpenStore={store => setOpenedStore({ type: "store", id: store.id, title: store.name, subtitle: "", imageUrl: store.logoUrl, badge: "" })}
+      onOpenCampaign={campaign => setOpenedCampaign(campaign.id)}
       data={data}
       query={query}
       state={state}
@@ -130,10 +137,11 @@ function ConnectedMarketContent({ state, loadingMoreProducts, productPageFailure
   />;
 }
 
-function MarketHeader({ onOpenSearch, section, onSection, onOpenStore, state, data, query, onQueryChange, onRetry, presentation, category, filter, onCategory, onFilter, onOpenProduct, onOpenCart, experiencePagination }: {
+function MarketHeader({ onOpenSearch, section, onSection, onOpenStore, onOpenCampaign, state, data, query, onQueryChange, onRetry, presentation, category, filter, onCategory, onFilter, onOpenProduct, onOpenCart, experiencePagination }: {
   readonly onOpenSearch: () => void;
   readonly section: MarketSection; readonly onSection: (value: MarketSection) => void;
   readonly onOpenStore: (store: import("../../shared/catalog/marketFollowingRepository.ts").FollowedStore) => void;
+  readonly onOpenCampaign: (campaign: import("../../shared/catalog/crowdfundingRepository.ts").Campaign) => void;
   readonly state: ConnectedMarketState; readonly data: ConnectedMarketData | null; readonly query: string;
   readonly onQueryChange: (value: string) => void; readonly onRetry: () => void;
   readonly presentation: ReturnType<typeof selectMarketPresentation>;
@@ -152,7 +160,7 @@ function MarketHeader({ onOpenSearch, section, onSection, onOpenStore, state, da
       </View>
     </View>
     {section === "following" ? <MarketFollowingSection onOpenStore={onOpenStore} onOpenProduct={onOpenProduct} onFindStores={() => onSection("recommended")} />
-      : section !== "recommended" ? <MarketStateCard title={messages.crowdfundingUnavailable} body="" action={messages.backToRecommended} onAction={() => onSection("recommended")} /> : <>
+      : section === "crowdfunding" ? <MarketCrowdfundingSection onOpenCampaign={onOpenCampaign} /> : <>
     <Pressable accessibilityRole="button" accessibilityLabel={copy.search} onPress={onOpenSearch} style={styles.search}><SearchGlyph /><Text style={styles.searchPlaceholder}>{copy.search}</Text></Pressable>
     {state.status === "loading" ? <MarketStateCard title={messages.loading} body="" busy /> : state.status === "error" ? <MarketStateCard alert title={messages.error} body={messages.errorBody} action={messages.retry} onAction={onRetry} /> : state.status === "empty" ? <MarketStateCard title={messages.empty} body={messages.emptyBody} action={messages.retry} onAction={onRetry} /> : null}
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryChips}>
