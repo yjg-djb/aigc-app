@@ -230,6 +230,13 @@ derive('test_switch.py', [
      "        self.assertEqual((result['sideTablesInstalled'], result['crowdfunding'], result['crowdfundingEnabled']), (" + TABLES + ", True, True))\n"
      "        self.assertLess(events.index('viewing_history_health'), events.index('crowdfunding_health')); self.assertLess(events.index('crowdfunding_health'), events.index('retention-takeover'))\n", 1),
     ("        self.assertIs(complete['viewingHistoryLive'], True)\n", "        self.assertIs(complete['viewingHistoryLive'], True); self.assertIs(complete['crowdfundingLive'], True)\n", 1),
+    # The template now differs by the image and the one added flag.
+    ("        after['compose']['services']['api']['image'] = D.OLD_IMAGE\n        self.assertEqual(after, before)",
+     "        after['compose']['services']['api']['image'] = D.OLD_IMAGE\n"
+     "        self.assertEqual(after['compose']['services']['api']['environment'].pop(D.FLAG), 'true')\n"
+     "        self.assertNotIn(D.FLAG, before['compose']['services']['api']['environment'])\n        self.assertEqual(after, before)", 1),
+    # Review28 installs the crowdfunding tables; viewing history is only checked, so the install tests move over.
+    ("class ViewingHistoryDatabaseTests(unittest.TestCase):\n", (OUT/'derivation/crowdfunding_switch_tests.py').read_text(encoding='utf-8'), 1),
 ])
 for name in ('database.py', 'identity.py', 'native.py', 'nginx-real-ip.py', 'mobile-auth-catalog.json', 'mobile-auth-catalog.sql',
              'viewing-history-catalog.json', 'viewing-history-catalog.sql', 'viewing-history-install.sql'):
@@ -240,4 +247,9 @@ if BUILT.exists():  # Second pass, after the operator's build: pin what was actu
     pin_line('derive-runtime.py', 'IMAGE = ', "'" + built['apiImage'] + "'  # observed creation-review-28 build receipt 2026-11-04")
     pin_line('derive-runtime.py', 'IMAGE_SOURCE = ', "'" + built['sourceCommit'] + "'")
     pin_line('prepare-switch.py', 'IMAGE_ARCHIVE_SHA = ', "'" + handoff['archiveSha256'] + "'")
+# Keep only the viewing-history retention check from the old database tests: its install no longer happens here.
+text = (OUT/'test_switch.py').read_text(encoding='utf-8')
+start = text.index('class ViewingHistoryKeptTests(unittest.TestCase):\n'); end = text.index('    def test_retention_prunes_both_windows(self):', start)
+text = text[:start] + 'class ViewingHistoryKeptTests(unittest.TestCase):\n' + text[end:]
+(OUT/'test_switch.py').write_text(text, encoding='utf-8', newline='\n')
 print('derived', 'with build pins' if BUILT.exists() else '(image stage)')
