@@ -9,9 +9,6 @@ import { useReducedMotion } from "../../shared/accessibility/useReducedMotion.ts
 import type { PublicContent } from "../../shared/content/publicContentTypes.ts";
 import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy.ts";
 import { useKeyboardHeight } from "../../shared/layout/useKeyboardHeight.ts";
-
-/** Room kept above the lifted panel so the status bar and the shrunken cover stay visible. */
-const KEYBOARD_TOP_GAP = 96;
 import { colors, motion, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { FigmaIcon } from "../../shared/ui/FigmaIcon.tsx";
 import { AppIcon } from "../../shared/ui/AppIcon.tsx";
@@ -88,13 +85,12 @@ export function PublicContentCommentsSheet({ content, visible, onClose, onConten
         {roomy ? <Animated.View pointerEvents="none" style={[styles.coverLayer, { transform: [{ translateY: coverShift }, { scale: coverScale }] }]}>
           {content.coverUrl ? <RemoteImage uri={content.coverUrl} label={`${content.title} · ${searchPages.staticCover}`} usage="thumbnail" resizeMode="cover" style={styles.coverFrame} /> : <View style={styles.coverPlaceholder}><Text style={styles.coverTitle}>{content.title}</Text></View>}
         </Animated.View> : null}
-        {/* iOS: the panel sits on the keyboard's top edge (explicit height; KeyboardAvoidingView mis-measured inside this
-            animated layer). Android keeps its resize-based avoidance. Approved 2026-11-04. */}
-        <Animated.View pointerEvents="box-none" style={[styles.sheetLayer, { paddingBottom: keyboardHeight, transform: [{ translateY: sheetShift }] }]}>
+        {/* iOS: the sheet stays where it is and only the composer rides on the keyboard's top edge, as in common comment
+            UIs (user, 2026-11-04). KeyboardAvoidingView mis-measured inside this animated layer, so it is off on iOS;
+            Android keeps its resize-based avoidance. */}
+        <Animated.View pointerEvents="box-none" style={[styles.sheetLayer, { transform: [{ translateY: sheetShift }] }]}>
         <SheetKeyboardSurface enabled={Platform.OS !== "ios"} behavior={Platform.OS === "ios" ? undefined : "height"} accessibilityViewIsModal
-          style={[styles.sheet, keyboardHeight > 0
-            ? { height: Math.min(sheetHeight, window.height - keyboardHeight - KEYBOARD_TOP_GAP), maxHeight: layout.sheetMaxHeight }
-            : { height: roomy ? "62%" : "90%", maxHeight: layout.sheetMaxHeight }]}>
+          style={[styles.sheet, { height: roomy ? "62%" : "90%", maxHeight: layout.sheetMaxHeight }]}>
           <View style={styles.safeContent}>
           <View style={styles.handle} />
           <View style={styles.header}>
@@ -125,7 +121,9 @@ export function PublicContentCommentsSheet({ content, visible, onClose, onConten
             {comments.state.status === "content" && comments.state.data.capped ? <Text accessibilityLiveRegion="polite" style={styles.capNotice}>已显示 {comments.maxLoaded} 条评论，重新进入查看最新内容。</Text> : null}
           </ScrollView>
 
-          <View style={styles.composer}>
+          {/* A layout margin (animated with the keyboard): the list above shortens, the sheet itself does not move.
+              The sheet's bottom padding already separates the composer from the screen edge. */}
+          <View style={[styles.composer, keyboardHeight > 0 && { marginBottom: Math.max(0, keyboardHeight - spacing.md) }]}>
             <TextInput accessibilityLabel="评论内容" editable={authenticated && !busy && !retryPendingComment} maxLength={1_000} multiline onChangeText={setDraft} placeholder={authenticated ? "说点什么…" : "登录后评论"} placeholderTextColor={colors.quiet} style={styles.input} value={draft} />
             {authenticated
               ? <Pressable accessibilityRole="button" accessibilityState={{ disabled: !draft.trim() || busy }} disabled={!draft.trim() || busy} onPress={() => void submit()} accessibilityLabel={comments.mutation.busy ? "提交中" : retryPendingComment ? "重试发送评论" : "提交评论"} style={[styles.sendTarget, (!draft.trim() || busy) && styles.sendDisabled]}><View style={styles.sendSurface}>{comments.mutation.busy ? <ActivityIndicator color={colors.inverse} /> : <FigmaIcon name="send-glyph" size={20} color={colors.inverse} />}</View></Pressable>
