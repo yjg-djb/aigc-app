@@ -1,0 +1,53 @@
+{
+  "observedAt": "2026-11-04",
+  "evidence": "operator screenshots of 02 (preflight, which also compared the host flatten receipt with the sealed one) and 04 (switch); public probes by Claude",
+  "preflight": {
+    "unit": "ido-creation-review31-switch-preflight-f96dca6e8245",
+    "Result": "success",
+    "status": "creation-review31-preflight-passed",
+    "stagedFiles": 108,
+    "filesWritten": 0,
+    "databaseWrites": 0,
+    "runtimeManifestSha256": "172e56a4b55f2cd49791aa546d010087bd7da19122854197839f9d32ef3785c8",
+    "runtimeTemplateSha256": "1b19819ff2cb3019a04a8c8f7ce8a5a20cdc521a4a787e88abc47b3ea4272b2c"
+  },
+  "switch": {
+    "unit": "ido-creation-review31-switch-f96dca6e8245",
+    "Result": "success",
+    "ExecMainStatus": 0,
+    "status": "creation-review31-service-live",
+    "phases": [
+      "close-and-check-idle",
+      "backup-and-restore-rehearsal",
+      "native-auth",
+      "stop-and-select",
+      "start-new"
+    ],
+    "controllerCommit": "f96dca6e8245f5cc827e4b62561d7f93a175f7f7",
+    "image": "sha256:447b1357990a2bcc63c86f461fda55bc09a9ee214d9a4cd8093a778198894d14",
+    "previousImage": "sha256:a1109e6fbf3d5221858767b4af0b21955148b264837e1a05c289a9d87128d717",
+    "imageChanged": true,
+    "flattenedApiImage": true,
+    "imageLayers": {
+      "before": 479,
+      "after": 2
+    },
+    "agentImage": "sha256:78161170d217f959d7918144e1c190fe2654361a3c93f7d309080ecada944d23",
+    "agentChanged": false,
+    "servedWebManifestSha256": "348fd267fca772e0eba41a34d0c7af13e4e5f938483c527c1c2edd806db29367",
+    "webChanged": false,
+    "schemaChanges": 0,
+    "retentionTimer": "ido-creation-review31-retention-34bcd68236c945dcaa6c181b1d505867.timer",
+    "mobileBuilds": 0,
+    "paymentTested": false
+  },
+  "runtime": {
+    "directory": "/srv/ido-mobile-candidate-v1/creation-review31-20261104-v1",
+    "manifestSha256": "172e56a4b55f2cd49791aa546d010087bd7da19122854197839f9d32ef3785c8",
+    "templateSha256": "1b19819ff2cb3019a04a8c8f7ce8a5a20cdc521a4a787e88abc47b3ea4272b2c"
+  },
+  "recovery": "the pre-flatten image a1109e6f stays on the host; a later release can switch back to it like any previous image",
+  "notVerified": [
+    "signed-in APP and back-office flows on the flat image (same files as before, proven by the flatten job)"
+  ]
+}
