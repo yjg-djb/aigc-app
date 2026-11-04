@@ -3,7 +3,17 @@ import path from 'path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { resolveRuntimeMode } from './src/app/runtime/runtimeModePolicy'
+import { checkManagementCssSources } from './scripts/management-css-sources.mjs'
 
+// The management build refuses a stale Tailwind scan list: a new back-office file would otherwise ship without its styles.
+function managementCssSources() {
+  return {
+    name: 'management-css-sources',
+    async buildStart() {
+      await checkManagementCssSources(__dirname)
+    },
+  }
+}
 
 function figmaAssetResolver() {
   return {
@@ -31,6 +41,7 @@ export default defineConfig(({ command, mode }) => {
       },
     },
     plugins: [
+      ...(managementBuild && command === 'build' ? [managementCssSources()] : []),
       figmaAssetResolver(),
       // The React and Tailwind plugins are both required for Make, even if
       // Tailwind is not being actively used – do not remove them

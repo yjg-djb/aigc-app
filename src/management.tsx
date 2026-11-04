@@ -3,7 +3,7 @@ import { BrowserRouter } from 'react-router';
 import { ManagementEntry } from './app/features/management/ManagementEntry';
 import { initializeIdentityAuth } from './app/services/identity';
 import { initializeClientTelemetry } from './app/services/telemetry';
-import './styles/index.css';
+import './styles/management.css';
 import './app/features/management/management-document.css';
 
 void initializeIdentityAuth();

@@ -1,0 +1,5 @@
+/* The management web's styles: the shared fonts and theme with a Tailwind scan scoped to the back office's own files
+   (management-tailwind.css, generated). The consumer web keeps index.css. */
+@import './fonts.css';
+@import './management-tailwind.css';
+@import './theme.css';
