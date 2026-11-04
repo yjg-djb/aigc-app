@@ -1,0 +1,20 @@
+{
+  "controllerCommit": "f96dca6e8245f5cc827e4b62561d7f93a175f7f7",
+  "libraryCommit": "3352139575385f649475a9d8ebe494bf39fb04c1",
+  "archiveSha256": "5225d5f56cf17742ae56301c6fc585bdbfd8358a2abfc3c504286c09c706b796",
+  "archiveBytes": 120979,
+  "scriptSha256": "4f23b3dea444a4b4efcd59531045c2748311f763348a182b7563e9def586370c",
+  "runtimeManifestSha256": "172e56a4b55f2cd49791aa546d010087bd7da19122854197839f9d32ef3785c8",
+  "runtimeTemplateSha256": "1b19819ff2cb3019a04a8c8f7ce8a5a20cdc521a4a787e88abc47b3ea4272b2c",
+  "servedWebManifestSha256": "348fd267fca772e0eba41a34d0c7af13e4e5f938483c527c1c2edd806db29367",
+  "image": "sha256:447b1357990a2bcc63c86f461fda55bc09a9ee214d9a4cd8093a778198894d14",
+  "agentImage": "sha256:78161170d217f959d7918144e1c190fe2654361a3c93f7d309080ecada944d23",
+  "units": {
+    "preflight-creation-review31": "ido-creation-review31-switch-preflight-f96dca6e8245",
+    "switch-creation-review31-service": "ido-creation-review31-switch-f96dca6e8245"
+  },
+  "servicesChanged": false,
+  "remoteExecutionPending": true,
+  "mobileBuilds": 0,
+  "paymentTested": false
+}

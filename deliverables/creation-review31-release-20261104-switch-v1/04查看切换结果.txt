@@ -1,0 +1,2 @@
+sudo -n systemctl show ido-creation-review31-switch-f96dca6e8245.service --no-pager --property=ActiveState,SubState,Result,ExecMainStatus
+sudo -n tail -n 20 /var/lib/ido-ai-deployment-34bcd68236c945dcaa6c181b1d505867/ido-creation-review31-switch-f96dca6e8245/progress.log
