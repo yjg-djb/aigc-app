@@ -1,0 +1,28 @@
+# 上传 flatten-api-20261104-v1.py.gz 到 /home/ecs-user/。本段只执行一次。
+# 把线上 API 镜像压成一层：文件、权限、属主和镜像配置逐项核对必须完全一致才写回执。只新建一个镜像，不切换服务、不改数据库、不联网。
+sudo -n python3 -I -B - <<'IDO_FLATTEN_API'
+import gzip,hashlib,json,os,socket,stat,subprocess
+from pathlib import Path
+if os.geteuid()!=0 or socket.gethostname().split('.')[0]!='ido-staging-app-01':raise SystemExit('STOP: wrong host')
+fd=os.open('/home/ecs-user/flatten-api-20261104-v1.py.gz',os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK|os.O_CLOEXEC)
+try:
+    meta=os.fstat(fd)
+    if not stat.S_ISREG(meta.st_mode) or meta.st_nlink!=1 or meta.st_size!=6055:raise SystemExit('STOP: incomplete upload')
+    with os.fdopen(fd,'rb',closefd=False) as stream:packed=stream.read(6056)
+finally:os.close(fd)
+if hashlib.sha256(packed).hexdigest()!='58c012d24fd33a68ae7f7940fe3b94d0ce90c321d092b059626fe7524cfe5a19':raise SystemExit('STOP: upload changed')
+raw=gzip.decompress(packed)
+if hashlib.sha256(raw).hexdigest()!='0734c0d1c21b8797093e299b2aa71a21c97a17faeedb3294cd06983c25bc5865':raise SystemExit('STOP: source changed')
+compile(raw,'flatten-api.py','exec')
+os.umask(0o077)
+folder=Path('/var/tmp/ido-flatten-api-fc8f9dade465');folder.mkdir(mode=0o700)
+for name,data,mode in [('run.py',raw,0o400),('progress.log',b'',0o600)]:
+    fd=os.open(folder/name,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW|os.O_CLOEXEC,mode)
+    with os.fdopen(fd,'wb') as stream:stream.write(data);stream.flush();os.fsync(stream.fileno())
+result=subprocess.run(['/usr/bin/systemd-run','--unit=ido-flatten-api-fc8f9dade465','--property=Type=exec','--property=Restart=no','--property=UMask=0077',
+    '--property=StandardInput=null','--property=StandardOutput=append:'+str(folder/'progress.log'),
+    '--property=StandardError=append:'+str(folder/'progress.log'),'/usr/bin/python3','-I','-B','-u',
+    str(folder/'run.py'),str(folder/'receipt.json')],capture_output=True,timeout=20)
+if result.returncode:raise SystemExit('STOP: launch unconfirmed; inspect unit; do not rerun')
+print(json.dumps(dict(status='api-image-flatten-launched',unit='ido-flatten-api-fc8f9dade465',log=str(folder/'progress.log'))))
+IDO_FLATTEN_API

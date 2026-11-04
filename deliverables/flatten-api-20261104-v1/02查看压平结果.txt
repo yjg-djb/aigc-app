@@ -1,0 +1,2 @@
+sudo -n systemctl show ido-flatten-api-fc8f9dade465.service --no-pager --property=ActiveState,SubState,Result,ExecMainStatus
+sudo -n tail -n 8 /var/tmp/ido-flatten-api-fc8f9dade465/progress.log

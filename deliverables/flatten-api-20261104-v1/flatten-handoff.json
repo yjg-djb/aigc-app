@@ -1,0 +1,14 @@
+{
+  "sourceCommit": "fc8f9dade46543e91b5c062b7a68e1805fd9ee42",
+  "archive": "flatten-api-20261104-v1.py.gz",
+  "archiveSha256": "58c012d24fd33a68ae7f7940fe3b94d0ce90c321d092b059626fe7524cfe5a19",
+  "archiveBytes": 6055,
+  "scriptSha256": "0734c0d1c21b8797093e299b2aa71a21c97a17faeedb3294cd06983c25bc5865",
+  "unit": "ido-flatten-api-fc8f9dade465",
+  "receipt": "/var/tmp/ido-flatten-api-fc8f9dade465/receipt.json",
+  "sourceImage": "sha256:a1109e6fbf3d5221858767b4af0b21955148b264837e1a05c289a9d87128d717",
+  "runtimeManifestSha256": "842821480726cc290d617271d5c3271caa3ede22f9b8a8b8aff94a64482489f4",
+  "servicesChanged": false,
+  "remoteExecutionPending": true,
+  "mobileBuilds": 0
+}
