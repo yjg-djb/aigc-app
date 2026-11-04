@@ -6,4 +6,10 @@ group = 'com.fcztcx'
 version = '0.1.0'
 android {
   namespace 'com.fcztcx.voice'
+  // expo-module-gradle-plugin reads the library's versionName; without it Gradle stops while configuring
+  // :fcztcx-voice-input-internal-candidate (EAS Android 21, 2026-11-04). Same values as the Alipay Android module.
+  defaultConfig {
+    versionCode 1
+    versionName '0.1.0'
+  }
 }

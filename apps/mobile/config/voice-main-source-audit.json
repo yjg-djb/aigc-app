@@ -5,7 +5,7 @@
     "app.config.mjs": "e4fbd3ce55072c92462cfb8237bcdae8b6f2f2b67c01c868266e5777eac27711",
     "config/voice-main-candidate.cjs": "d567afa580f3471bde6b57818c51aca48222084e973baff48a23e2c4aba22db4",
     "config/voice-main-candidate.json": "133def3965eee0f1af61e9c8997cff3230608ba16c0cdf695c09e4f1643e849b",
-    "modules/voice/android/build.gradle": "1c458b1600a7a5d9e00c97630f2c849284c4ca9fa58b5ca97f8f6098b8973097",
+    "modules/voice/android/build.gradle": "274040a0d068158c04854667f03b7b72481b214a316363d959c1865524c08f3c",
     "modules/voice/android/src/main/AndroidManifest.xml": "343d5be1ac17cdd45d1a2f2ddc616c509290e655869125a9422a96d88aa66066",
     "modules/voice/android/src/main/java/com/fcztcx/voice/IdoVoiceInputModule.kt": "11489bb9838dc206f834ce3f60dab079f21372fda419772e1060a2b93fc0f214",
     "modules/voice/expo-module.config.json": "d6cc1439893d067e9b8a4b25d1f1b91d60880d754c978f2b1018d2faafa4714a",
