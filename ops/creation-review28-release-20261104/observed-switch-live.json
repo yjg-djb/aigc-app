@@ -1,0 +1,39 @@
+{
+  "observedAt": "2026-11-04",
+  "source": "operator screenshots of 02 (preflight) and 04 (switch); runtime digests from the exporter's switch-handoff.json, matching the preflight screenshot",
+  "preflight": {
+    "unit": "ido-creation-review28-switch-preflight-6064ef880252",
+    "status": "creation-review28-preflight-passed",
+    "stagedFiles": 105
+  },
+  "switch": {
+    "unit": "ido-creation-review28-switch-6064ef880252",
+    "result": "success",
+    "status": "creation-review28-service-live",
+    "admissionOpen": true,
+    "image": "sha256:a1109e6fbf3d5221858767b4af0b21955148b264837e1a05c289a9d87128d717",
+    "previousImage": "sha256:864037ed7368ceba1a818e1d5cc4ae037e740084a659d4f27b0fd48b3a657408",
+    "imageSourceCommit": "d01921cbe34776ab22710714dea3a5c6a25d6183",
+    "controllerCommit": "6064ef880252d81608b29d58e13be9ceaa6bd297",
+    "schemaChanges": 0,
+    "webChanged": false,
+    "crowdfundingEnabled": true,
+    "sideTablesInstalled": [
+      "community_settings",
+      "community_settings_events",
+      "crowdfunding_campaigns",
+      "crowdfunding_events",
+      "crowdfunding_reservations"
+    ],
+    "retentionTimer": "ido-creation-review28-retention-34bcd68236c945dcaa6c181b1d505867.timer"
+  },
+  "runtime": {
+    "directory": "/srv/ido-mobile-candidate-v1/creation-review28-20261104-v1",
+    "manifestSha256": "2830e7db01915147fa25bcb5323fbbc320a804ebd2e883dca727284e44a562c2",
+    "templateSha256": "05748ab274792f39b19ff6693b42d1eeb0d667b63d587427c178226cac367cb4"
+  },
+  "notYetVerified": [
+    "store back office pages (review29 web)",
+    "crowdfunding list, detail and reservations from a device"
+  ]
+}
