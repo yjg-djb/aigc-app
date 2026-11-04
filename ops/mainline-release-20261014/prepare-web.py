@@ -11,7 +11,9 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
 PATHS = ('src', 'clients', 'server', 'management.html', 'vite.config.ts', 'package.json', 'pnpm-lock.yaml',
-         'tsconfig.app.json', 'tsconfig.server.json', 'scripts/verify-bundle-budget.mjs')
+         'tsconfig.app.json', 'tsconfig.server.json', 'scripts/verify-bundle-budget.mjs',
+         # 2026-11-04: the management build checks its scoped Tailwind scan list (absent in older commits; ls-tree skips it).
+         'scripts/management-css-sources.mjs')
 MANIFEST = 'purchase-source-manifest.json'
 
 
