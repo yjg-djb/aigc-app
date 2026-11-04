@@ -1,0 +1,60 @@
+{
+  "observedAt": "2026-11-04",
+  "evidence": "operator screenshots of 02 (preflight) and 04 (switch); runtime digests from switch-handoff.json, equal to the preflight screenshot; public probes by Claude",
+  "preflight": {
+    "unit": "ido-creation-review30-switch-preflight-122f756e3f5b",
+    "Result": "success",
+    "status": "creation-review30-preflight-passed",
+    "stagedFiles": 108,
+    "filesWritten": 0,
+    "databaseWrites": 0,
+    "servicesChanged": false,
+    "runtimeManifestSha256": "842821480726cc290d617271d5c3271caa3ede22f9b8a8b8aff94a64482489f4",
+    "runtimeTemplateSha256": "7dc3ea8546ce6f24bc74311d5a36caed7ff9a6ceef97ea715ff9df56a6b46fcd"
+  },
+  "switch": {
+    "unit": "ido-creation-review30-switch-122f756e3f5b",
+    "Result": "success",
+    "ExecMainStatus": 0,
+    "status": "creation-review30-service-live",
+    "phases": [
+      "close-and-check-idle",
+      "backup-and-restore-rehearsal",
+      "native-auth",
+      "stop-and-select",
+      "start-new"
+    ],
+    "controllerCommit": "122f756e3f5b2dab0bbdfbcd831911f2d10ca274",
+    "image": "sha256:a1109e6fbf3d5221858767b4af0b21955148b264837e1a05c289a9d87128d717",
+    "previousImage": "sha256:a1109e6fbf3d5221858767b4af0b21955148b264837e1a05c289a9d87128d717",
+    "imageChanged": false,
+    "agentImage": "sha256:78161170d217f959d7918144e1c190fe2654361a3c93f7d309080ecada944d23",
+    "agentChanged": false,
+    "servedWebManifestSha256": "348fd267fca772e0eba41a34d0c7af13e4e5f938483c527c1c2edd806db29367",
+    "previousServedWebManifestSha256": "3b1c5319cab72383e5000056d7c129970f7c3b9987bdace8ae25e28add142343",
+    "webChanged": true,
+    "webSourceCommit": "a13efee62f113f09549eec148ef73b852f2bda28",
+    "scopedManagementCss": true,
+    "crowdfundingBackOffice": true,
+    "crowdfundingEnabled": true,
+    "schemaChanges": 0,
+    "retentionTimer": "ido-creation-review30-retention-34bcd68236c945dcaa6c181b1d505867.timer",
+    "mobileBuilds": 0,
+    "paymentTested": false
+  },
+  "runtime": {
+    "directory": "/srv/ido-mobile-candidate-v1/creation-review30-20261104-v1",
+    "manifestSha256": "842821480726cc290d617271d5c3271caa3ede22f9b8a8b8aff94a64482489f4",
+    "templateSha256": "7dc3ea8546ce6f24bc74311d5a36caed7ff9a6ceef97ea715ff9df56a6b46fcd"
+  },
+  "publicProbes": {
+    "managementHtml": "byte-equal to the review30 build",
+    "managementAssets": "5 referenced assets and both crowdfunding chunks byte-equal",
+    "firstScreenCssBytes": 60889,
+    "anonymousMerchantCrowdfunding": "401",
+    "anonymousAdminCommunitySettings": "401"
+  },
+  "notVerified": [
+    "signed-in back-office pages viewed in a browser after the CSS scoping (rule-level equality checked locally)"
+  ]
+}
