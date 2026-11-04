@@ -36,6 +36,9 @@ const Finance = lazy(() => import("./PlatformFinance").then(m => ({ default: m.P
 const ManualTasks = lazy(() => import("./AiManualTasks").then(m => ({ default: m.AiManualTasks })));
 const AiOperations = lazy(() => import("./AiOperationsSettings").then(m => ({ default: m.AiOperationsSettings })));
 const AfterSales = lazy(() => import("../after-sales/AfterSalesOperationsPage").then(m => ({ default: m.AfterSalesOperationsPage })));
+const StoreCrowdfunding = lazy(() => import("../crowdfunding/StoreCrowdfundingPage").then(m => ({ default: m.StoreCrowdfundingPage })));
+const CrowdfundingReview = lazy(() => import("../crowdfunding/PlatformCrowdfundingPages").then(m => ({ default: m.PlatformCrowdfundingReview })));
+const CommunitySettings = lazy(() => import("../crowdfunding/PlatformCrowdfundingPages").then(m => ({ default: m.CommunitySettingsPage })));
 
 export function ManagementEntry() {
   const { session, ready } = useAuthSession({ cloudModeEnabled: true, presentationDemo: false });
@@ -77,7 +80,7 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
     void load(); return () => { active = false; };
   }, [scope, revision]);
   const permitted = (permission: string) => Boolean(access?.permissions.includes("*") || access?.permissions.includes(permission));
-  const entries = scope === "store" ? [["overview", "店铺看板"], ["profile", "店铺资料"], ["after-sales", "店铺售后"], ["products", "商品 · 规格 · 素材模板"], ["orders", "订单与履约"], ["settlements", "结算与对账"]] : [
+  const entries = scope === "store" ? [["overview", "店铺看板"], ["profile", "店铺资料"], ["after-sales", "店铺售后"], ["products", "商品 · 规格 · 素材模板"], ["crowdfunding", "众筹"], ["orders", "订单与履约"], ["settlements", "结算与对账"]] : [
     ["overview", "平台看板"],
     ...(permitted("platform.roles.read") || permitted("platform.roles.manage") ? [["store-accounts", "店铺管理账号"], ["platform-accounts", "平台管理账号"]] : []),
     ...(permitted("platform.users.read") ? [["users", "用户账号 · AI 次数额度"]] : []),
@@ -86,6 +89,7 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
     ...(permitted("platform.merchant.read") ? [["stores", "店铺审核与管理"]] : []),
     ...(permitted("platform.catalog.read") ? [["products", "商品审核"], ["categories", "商品分类"]] : []),
     ...(permitted("platform.orders.read") ? [["orders", "全平台订单"]] : []),
+    ...(permitted("platform.market.read") ? [["crowdfunding", "众筹审核"], ["community-settings", "众筹与创作者设置"]] : []),
     ...(permitted("platform.policy.manage") ? [["rights", "品牌与 IP 授权"]] : []),
     ...(permitted("platform.ai.read") ? [["ai", "创作与试穿任务"], ["ai-operations", "AI 运营设置"], ["ai-tasks", "AI 人工处理"]] : []),
     ...(permitted("platform.finance.read") ? [["finance", "结算与财务核对"]] : []),
@@ -114,6 +118,7 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
           {section === "products" && <Products store={store} onBack={back} onChanged={changed} layout="console" />}
           {section === "orders" && <MerchantOrders store={store} onBack={back} onSignIn={signOutNow} layout="console" />}
           {section === "settlements" && <Settlements onBack={back} backLabel="返回看板" />}
+          {section === "crowdfunding" && <StoreCrowdfunding />}
         </> : scope === "platform" ? <>
           {section === "stores" && <StoreReview onBack={back} layout="console" />}
           {section === "products" && <ProductReview onBack={back} onChanged={changed} layout="console" />}
@@ -131,6 +136,8 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
           {section === "content" && <ContentSafety canModerate={permitted("platform.content.moderate")} />}
           {section === "after-sales" && <AfterSales role="platform" onBack={back} />}
           {section === "governance" && <Governance onBack={back} />}
+          {section === "crowdfunding" && <CrowdfundingReview canReview={permitted("platform.market.manage")} />}
+          {section === "community-settings" && <CommunitySettings canManage={permitted("platform.market.manage")} />}
         </> : <p role="alert">当前账号没有可管理的营业店铺。</p>}
       </Suspense></ManagementPageBoundary>
   </ManagementConsoleFrame></Suspense>;
