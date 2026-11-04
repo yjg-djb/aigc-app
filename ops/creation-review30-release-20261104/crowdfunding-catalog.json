@@ -1,0 +1,936 @@
+{
+  "tables": [
+    {
+      "name": "community_settings",
+      "kind": "r",
+      "rls": true,
+      "force_rls": false,
+      "owner": "postgres",
+      "columns": [
+        [
+          "id",
+          "smallint",
+          true,
+          null
+        ],
+        [
+          "settings",
+          "jsonb",
+          true,
+          null
+        ],
+        [
+          "version",
+          "integer",
+          true,
+          null
+        ],
+        [
+          "updated_by",
+          "uuid",
+          false,
+          null
+        ],
+        [
+          "updated_at",
+          "timestamp with time zone",
+          true,
+          "now()"
+        ]
+      ],
+      "constraints": [
+        [
+          "community_settings_id_check",
+          "c",
+          "CHECK ((id = 1))",
+          true
+        ],
+        [
+          "community_settings_pkey",
+          "p",
+          "PRIMARY KEY (id)",
+          true
+        ],
+        [
+          "community_settings_updated_by_fkey",
+          "f",
+          "FOREIGN KEY (updated_by) REFERENCES profiles(id) ON DELETE SET NULL",
+          true
+        ],
+        [
+          "community_settings_version_check",
+          "c",
+          "CHECK ((version > 0))",
+          true
+        ]
+      ],
+      "indexes": [
+        [
+          "community_settings_pkey",
+          "CREATE UNIQUE INDEX community_settings_pkey ON public.community_settings USING btree (id)",
+          true,
+          true
+        ]
+      ],
+      "grants": [
+        [
+          false,
+          "postgres",
+          "DELETE",
+          false
+        ],
+        [
+          false,
+          "postgres",
+          "INSERT",
+          false
+        ],
+        [
+          false,
+          "postgres",
+          "REFERENCES",
+          false
+        ],
+        [
+          false,
+          "postgres",
+          "SELECT",
+          false
+        ],
+        [
+          false,
+          "postgres",
+          "TRIGGER",
+          false
+        ],
+        [
+          false,
+          "postgres",
+          "TRUNCATE",
+          false
+        ],
+        [
+          false,
+          "postgres",
+          "UPDATE",
+          false
+        ]
+      ],
+      "policies": 0
+    },
+    {
+      "name": "community_settings_events",
+      "kind": "r",
+      "rls": true,
+      "force_rls": false,
+      "owner": "postgres",
+      "columns": [
+        [
+          "id",
+          "uuid",
+          true,
+          "gen_random_uuid()"
+        ],
+        [
+          "version",
+          "integer",
+          true,
+          null
+        ],
+        [
+          "settings",
+          "jsonb",
+          true,
+          null
+        ],
+        [
+          "reason",
+          "text",
+          true,
+          null
+        ],
+        [
+          "actor_id",
+          "uuid",
+          false,
+          null
+        ],
+        [
+          "created_at",
+          "timestamp with time zone",
+          true,
+          "now()"
+        ]
+      ],
+      "constraints": [
+        [
+          "community_settings_events_actor_id_fkey",
+          "f",
+          "FOREIGN KEY (actor_id) REFERENCES profiles(id) ON DELETE SET NULL",
+          true
+        ],
+        [
+          "community_settings_events_pkey",
+          "p",
+          "PRIMARY KEY (id)",
+          true
+        ],
+        [
+          "community_settings_events_reason_check",
+          "c",
+          "CHECK (((char_length(reason) >= 2) AND (char_length(reason) <= 200)))",
+          true
+        ]
+      ],
+      "indexes": [
+        [
+          "community_settings_events_pkey",
+          "CREATE UNIQUE INDEX community_settings_events_pkey ON public.community_settings_events USING btree (id)",
+          true,
+          true
+        ]
+      ],
+      "grants": [
+        [
+          false,
+          "postgres",
+          "DELETE",
+          false
+        ],
+        [
+          false,
+          "postgres",
+          "INSERT",
+          false
+        ],
+        [
+          false,
+          "postgres",
+          "REFERENCES",
+          false
+        ],
+        [
+          false,
+          "postgres",
+          "SELECT",
+          false
+        ],
+        [
+          false,
+          "postgres",
+          "TRIGGER",
+          false
+        ],
+        [
+          false,
+          "postgres",
+          "TRUNCATE",
+          false
+        ],
+        [
+          false,
+          "postgres",
+          "UPDATE",
+          false
+        ]
+      ],
+      "policies": 0
+    },
+    {
+      "name": "crowdfunding_campaigns",
+      "kind": "r",
+      "rls": true,
+      "force_rls": false,
+      "owner": "postgres",
+      "columns": [
+        [
+          "id",
+          "uuid",
+          true,
+          "gen_random_uuid()"
+        ],
+        [
+          "store_id",
+          "uuid",
+          true,
+          null
+        ],
+        [
+          "origin",
+          "text",
+          true,
+          "'store'::text"
+        ],
+        [
+          "proposal_id",
+          "uuid",
+          false,
+          null
+        ],
+        [
+          "create_key",
+          "uuid",
+          true,
+          null
+        ],
+        [
+          "title",
+          "text",
+          true,
+          null
+        ],
+        [
+          "description",
+          "text",
+          true,
+          null
+        ],
+        [
+          "category",
+          "text",
+          true,
+          null
+        ],
+        [
+          "cover_url",
+          "text",
+          false,
+          null
+        ],
+        [
+          "image_urls",
+          "jsonb",
+          true,
+          "'[]'::jsonb"
+        ],
+        [
+          "target_quantity",
+          "integer",
+          true,
+          null
+        ],
+        [
+          "price_min",
+          "numeric(12,2)",
+          true,
+          null
+        ],
+        [
+          "price_max",
+          "numeric(12,2)",
+          true,
+          null
+        ],
+        [
+          "currency",
+          "text",
+          true,
+          "'CNY'::text"
+        ],
+        [
+          "duration_days",
+          "integer",
+          true,
+          null
+        ],
+        [
+          "ship_days",
+          "integer",
+          true,
+          null
+        ],
+        [
+          "per_user_limit",
+          "integer",
+          true,
+          null
+        ],
+        [
+          "options",
+          "jsonb",
+          true,
+          "'[]'::jsonb"
+        ],
+        [
+          "rules",
+          "jsonb",
+          false,
+          null
+        ],
+        [
+          "status",
+          "text",
+          true,
+          null
+        ],
+        [
+          "review_note",
+          "text",
+          false,
+          null
+        ],
+        [
+          "reviewed_by",
+          "uuid",
+          false,
+          null
+        ],
+        [
+          "reviewed_at",
+          "timestamp with time zone",
+          false,
+          null
+        ],
+        [
+          "starts_at",
+          "timestamp with time zone",
+          false,
+          null
+        ],
+        [
+          "ends_at",
+          "timestamp with time zone",
+          false,
+          null
+        ],
+        [
+          "pricing_deadline",
+          "timestamp with time zone",
+          false,
+          null
+        ],
+        [
+          "product_id",
+          "uuid",
+          false,
+          null
+        ],
+        [
+          "final_price",
+          "numeric(12,2)",
+          false,
+          null
+        ],
+        [
+          "priority_until",
+          "timestamp with time zone",
+          false,
+          null
+        ],
+        [
+          "reserved_quantity",
+          "integer",
+          true,
+          "0"
+        ],
+        [
+          "version",
+          "integer",
+          true,
+          "1"
+        ],
+        [
+          "created_at",
+          "timestamp with time zone",
+          true,
+          "now()"
+        ],
+        [
+          "updated_at",
+          "timestamp with time zone",
+          true,
+          "now()"
+        ]
+      ],
+      "constraints": [
+        [
+          "crowdfunding_campaigns_check",
+          "c",
+          "CHECK ((price_max >= price_min))",
+          true
+        ],
+        [
+          "crowdfunding_campaigns_check1",
+          "c",
+          "CHECK (((status <> ALL (ARRAY['live'::text, 'succeeded'::text, 'failed'::text, 'priced'::text])) OR ((starts_at IS NOT NULL) AND (ends_at IS NOT NULL) AND (rules IS NOT NULL))))",
+          true
+        ],
+        [
+          "crowdfunding_campaigns_check2",
+          "c",
+          "CHECK (((status <> 'priced'::text) OR ((product_id IS NOT NULL) AND (final_price IS NOT NULL) AND (final_price <= price_max))))",
+          true
+        ],
+        [
+          "crowdfunding_campaigns_description_check",
+          "c",
+          "CHECK (((char_length(description) >= 10) AND (char_length(description) <= 2000)))",
+          true
+        ],
+        [
+          "crowdfunding_campaigns_duration_days_check",
+          "c",
+          "CHECK ((duration_days > 0))",
+          true
+        ],
+        [
+          "crowdfunding_campaigns_image_urls_check",
+          "c",
+          "CHECK ((jsonb_typeof(image_urls) = 'array'::text))",
+          true
+        ],
+        [
+          "crowdfunding_campaigns_options_check",
+          "c",
+          "CHECK ((jsonb_typeof(options) = 'array'::text))",
+          true
+        ],
+        [
+          "crowdfunding_campaigns_origin_check",
+          "c",
+          "CHECK ((origin = ANY (ARRAY['store'::text, 'proposal'::text])))",
+          true
+        ],
+        [
+          "crowdfunding_campaigns_per_user_limit_check",
+          "c",
+          "CHECK ((per_user_limit > 0))",
+          true
+        ],
+        [
+          "crowdfunding_campaigns_pkey",
+          "p",
+          "PRIMARY KEY (id)",
+          true
+        ],
+        [
+          "crowdfunding_campaigns_price_min_check",
+          "c",
+          "CHECK ((price_min > (0)::numeric))",
+          true
+        ],
+        [
+          "crowdfunding_campaigns_product_id_fkey",
+          "f",
+          "FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE SET NULL",
+          true
+        ],
+        [
+          "crowdfunding_campaigns_reserved_quantity_check",
+          "c",
+          "CHECK ((reserved_quantity >= 0))",
+          true
+        ],
+        [
+          "crowdfunding_campaigns_reviewed_by_fkey",
+          "f",
+          "FOREIGN KEY (reviewed_by) REFERENCES profiles(id) ON DELETE SET NULL",
+          true
+        ],
+        [
+          "crowdfunding_campaigns_ship_days_check",
+          "c",
+          "CHECK ((ship_days > 0))",
+          true
+        ],
+        [
+          "crowdfunding_campaigns_status_check",
+          "c",
+          "CHECK ((status = ANY (ARRAY['draft'::text, 'reviewing'::text, 'rejected'::text, 'live'::text, 'succeeded'::text, 'failed'::text, 'priced'::text, 'cancelled'::text])))",
+          true
+        ],
+        [
+          "crowdfunding_campaigns_store_id_create_key_key",
+          "u",
+          "UNIQUE (store_id, create_key)",
+          true
+        ],
+        [
+          "crowdfunding_campaigns_store_id_fkey",
+          "f",
+          "FOREIGN KEY (store_id) REFERENCES stores(id) ON DELETE CASCADE",
+          true
+        ],
+        [
+          "crowdfunding_campaigns_target_quantity_check",
+          "c",
+          "CHECK ((target_quantity > 0))",
+          true
+        ],
+        [
+          "crowdfunding_campaigns_title_check",
+          "c",
+          "CHECK (((char_length(title) >= 2) AND (char_length(title) <= 40)))",
+          true
+        ],
+        [
+          "crowdfunding_campaigns_version_check",
+          "c",
+          "CHECK ((version > 0))",
+          true
+        ]
+      ],
+      "indexes": [
+        [
+          "crowdfunding_campaigns_due",
+          "CREATE INDEX crowdfunding_campaigns_due ON public.crowdfunding_campaigns USING btree (status, ends_at)",
+          true,
+          true
+        ],
+        [
+          "crowdfunding_campaigns_pkey",
+          "CREATE UNIQUE INDEX crowdfunding_campaigns_pkey ON public.crowdfunding_campaigns USING btree (id)",
+          true,
+          true
+        ],
+        [
+          "crowdfunding_campaigns_public",
+          "CREATE INDEX crowdfunding_campaigns_public ON public.crowdfunding_campaigns USING btree (status, starts_at DESC, id DESC)",
+          true,
+          true
+        ],
+        [
+          "crowdfunding_campaigns_store",
+          "CREATE INDEX crowdfunding_campaigns_store ON public.crowdfunding_campaigns USING btree (store_id, created_at DESC)",
+          true,
+          true
+        ],
+        [
+          "crowdfunding_campaigns_store_id_create_key_key",
+          "CREATE UNIQUE INDEX crowdfunding_campaigns_store_id_create_key_key ON public.crowdfunding_campaigns USING btree (store_id, create_key)",
+          true,
+          true
+        ]
+      ],
+      "grants": [
+        [
+          false,
+          "postgres",
+          "DELETE",
+          false
+        ],
+        [
+          false,
+          "postgres",
+          "INSERT",
+          false
+        ],
+        [
+          false,
+          "postgres",
+          "REFERENCES",
+          false
+        ],
+        [
+          false,
+          "postgres",
+          "SELECT",
+          false
+        ],
+        [
+          false,
+          "postgres",
+          "TRIGGER",
+          false
+        ],
+        [
+          false,
+          "postgres",
+          "TRUNCATE",
+          false
+        ],
+        [
+          false,
+          "postgres",
+          "UPDATE",
+          false
+        ]
+      ],
+      "policies": 0
+    },
+    {
+      "name": "crowdfunding_events",
+      "kind": "r",
+      "rls": true,
+      "force_rls": false,
+      "owner": "postgres",
+      "columns": [
+        [
+          "id",
+          "uuid",
+          true,
+          "gen_random_uuid()"
+        ],
+        [
+          "campaign_id",
+          "uuid",
+          true,
+          null
+        ],
+        [
+          "actor_id",
+          "uuid",
+          false,
+          null
+        ],
+        [
+          "actor_role",
+          "text",
+          true,
+          null
+        ],
+        [
+          "action",
+          "text",
+          true,
+          null
+        ],
+        [
+          "from_status",
+          "text",
+          false,
+          null
+        ],
+        [
+          "to_status",
+          "text",
+          true,
+          null
+        ],
+        [
+          "note",
+          "text",
+          false,
+          null
+        ],
+        [
+          "created_at",
+          "timestamp with time zone",
+          true,
+          "now()"
+        ]
+      ],
+      "constraints": [
+        [
+          "crowdfunding_events_actor_id_fkey",
+          "f",
+          "FOREIGN KEY (actor_id) REFERENCES profiles(id) ON DELETE SET NULL",
+          true
+        ],
+        [
+          "crowdfunding_events_actor_role_check",
+          "c",
+          "CHECK ((actor_role = ANY (ARRAY['store'::text, 'platform'::text, 'system'::text])))",
+          true
+        ],
+        [
+          "crowdfunding_events_campaign_id_fkey",
+          "f",
+          "FOREIGN KEY (campaign_id) REFERENCES crowdfunding_campaigns(id) ON DELETE CASCADE",
+          true
+        ],
+        [
+          "crowdfunding_events_pkey",
+          "p",
+          "PRIMARY KEY (id)",
+          true
+        ]
+      ],
+      "indexes": [
+        [
+          "crowdfunding_events_campaign",
+          "CREATE INDEX crowdfunding_events_campaign ON public.crowdfunding_events USING btree (campaign_id, created_at DESC)",
+          true,
+          true
+        ],
+        [
+          "crowdfunding_events_pkey",
+          "CREATE UNIQUE INDEX crowdfunding_events_pkey ON public.crowdfunding_events USING btree (id)",
+          true,
+          true
+        ]
+      ],
+      "grants": [
+        [
+          false,
+          "postgres",
+          "DELETE",
+          false
+        ],
+        [
+          false,
+          "postgres",
+          "INSERT",
+          false
+        ],
+        [
+          false,
+          "postgres",
+          "REFERENCES",
+          false
+        ],
+        [
+          false,
+          "postgres",
+          "SELECT",
+          false
+        ],
+        [
+          false,
+          "postgres",
+          "TRIGGER",
+          false
+        ],
+        [
+          false,
+          "postgres",
+          "TRUNCATE",
+          false
+        ],
+        [
+          false,
+          "postgres",
+          "UPDATE",
+          false
+        ]
+      ],
+      "policies": 0
+    },
+    {
+      "name": "crowdfunding_reservations",
+      "kind": "r",
+      "rls": true,
+      "force_rls": false,
+      "owner": "postgres",
+      "columns": [
+        [
+          "campaign_id",
+          "uuid",
+          true,
+          null
+        ],
+        [
+          "user_id",
+          "uuid",
+          true,
+          null
+        ],
+        [
+          "selection",
+          "jsonb",
+          true,
+          "'{}'::jsonb"
+        ],
+        [
+          "quantity",
+          "integer",
+          true,
+          null
+        ],
+        [
+          "created_at",
+          "timestamp with time zone",
+          true,
+          "now()"
+        ],
+        [
+          "updated_at",
+          "timestamp with time zone",
+          true,
+          "now()"
+        ]
+      ],
+      "constraints": [
+        [
+          "crowdfunding_reservations_campaign_id_fkey",
+          "f",
+          "FOREIGN KEY (campaign_id) REFERENCES crowdfunding_campaigns(id) ON DELETE CASCADE",
+          true
+        ],
+        [
+          "crowdfunding_reservations_pkey",
+          "p",
+          "PRIMARY KEY (campaign_id, user_id)",
+          true
+        ],
+        [
+          "crowdfunding_reservations_quantity_check",
+          "c",
+          "CHECK (((quantity >= 1) AND (quantity <= 100)))",
+          true
+        ],
+        [
+          "crowdfunding_reservations_selection_check",
+          "c",
+          "CHECK ((jsonb_typeof(selection) = 'object'::text))",
+          true
+        ],
+        [
+          "crowdfunding_reservations_user_id_fkey",
+          "f",
+          "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE",
+          true
+        ]
+      ],
+      "indexes": [
+        [
+          "crowdfunding_reservations_pkey",
+          "CREATE UNIQUE INDEX crowdfunding_reservations_pkey ON public.crowdfunding_reservations USING btree (campaign_id, user_id)",
+          true,
+          true
+        ],
+        [
+          "crowdfunding_reservations_user",
+          "CREATE INDEX crowdfunding_reservations_user ON public.crowdfunding_reservations USING btree (user_id, updated_at DESC)",
+          true,
+          true
+        ]
+      ],
+      "grants": [
+        [
+          false,
+          "postgres",
+          "DELETE",
+          false
+        ],
+        [
+          false,
+          "postgres",
+          "INSERT",
+          false
+        ],
+        [
+          false,
+          "postgres",
+          "REFERENCES",
+          false
+        ],
+        [
+          false,
+          "postgres",
+          "SELECT",
+          false
+        ],
+        [
+          false,
+          "postgres",
+          "TRIGGER",
+          false
+        ],
+        [
+          false,
+          "postgres",
+          "TRUNCATE",
+          false
+        ],
+        [
+          false,
+          "postgres",
+          "UPDATE",
+          false
+        ]
+      ],
+      "policies": 0
+    }
+  ]
+}
