@@ -3,7 +3,8 @@ import type { IdentityPrincipal } from "../context/account.ts";
 import { imageDimensions,normalizeProductAsset,parseProductPhotoPath,productPhotoKey,type ProductAssetStorage } from "../context/product-assets.ts";
 import { productGovernanceError,type ProductGovernanceRepository } from "../context/product-governance.ts";
 
-export function createProductAssetService(repository:ProductGovernanceRepository,storage:ProductAssetStorage){
+/** options.photoInUse: other owners of store photos (crowdfunding covers) that keep a photo public after its first 24 hours. */
+export function createProductAssetService(repository:ProductGovernanceRepository,storage:ProductAssetStorage,options:{readonly photoInUse?:(storeId:string,photoPath:string)=>Promise<boolean>}={}){
   return{
     async storeProductAsset(principal:IdentityPrincipal,value:unknown){
       await repository.ensurePrincipal(principal);
@@ -26,7 +27,7 @@ export function createProductAssetService(repository:ProductGovernanceRepository
       const photo=await storage.read(productPhotoKey(address.storeId,address.sha256,address.extension),signal);
       if(!photo)return null;
       const fresh=photo.lastModified!==null&&Date.now()-photo.lastModified.getTime()<24*3600*1000;
-      if(!fresh&&!await repository.isProductPhotoInUse(address.storeId,pathname))return null;
+      if(!fresh&&!await repository.isProductPhotoInUse(address.storeId,pathname)&&!await options.photoInUse?.(address.storeId,pathname))return null;
       return{bytes:photo.bytes,contentType:photo.contentType,sha256:address.sha256};
     },
   };

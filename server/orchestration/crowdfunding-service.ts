@@ -29,6 +29,12 @@ export function createCrowdfundingService(repository: CrowdfundingRepository, en
     if (!platformAuthorizer) throw crowdfundingError("平台授权服务不可用", 503, "CROWDFUNDING_PLATFORM_AUTHORIZER_UNAVAILABLE");
     await platformAuthorizer.authorize(principal, permission);
   }
+  /** Campaign images must be the store's own uploads (served from the platform at /api/store-product-photos/<store>/). */
+  function ownImages(storeId: string, draft: CampaignDraft): CampaignDraft {
+    const prefix = `/api/store-product-photos/${storeId}/`;
+    if ([draft.cover_url, ...draft.image_urls].some(url => url !== null && !url.startsWith(prefix))) throw crowdfundingError("请使用本店上传的图片", 422, "CROWDFUNDING_IMAGE_NOT_OWNED");
+    return draft;
+  }
   async function owned(storeId: string, id: string) {
     const row = await repository.storeCampaign(storeId, id);
     if (!row) throw crowdfundingError("众筹不存在", 404, "CROWDFUNDING_NOT_FOUND");
@@ -52,11 +58,11 @@ export function createCrowdfundingService(repository: CrowdfundingRepository, en
     async createDraft(principal: IdentityPrincipal, body: unknown, rawKey: unknown) {
       const owner = await store(principal), key = String(rawKey ?? "").trim().toLowerCase();
       if (!UUID.test(key)) throw crowdfundingError("缺少有效的请求标识", 400, "IDEMPOTENCY_KEY_REQUIRED");
-      return repository.createDraft(owner.id, normalizeCampaignDraft(body), key);
+      return repository.createDraft(owner.id, ownImages(owner.id, normalizeCampaignDraft(body)), key);
     },
     async updateDraft(principal: IdentityPrincipal, rawId: string, body: unknown) {
       const owner = await store(principal), source = (body ?? {}) as Row;
-      return repository.updateDraft(owner.id, requireCampaignId(rawId), normalizeCampaignDraft(source.campaign), requireExpectedVersion(body));
+      return repository.updateDraft(owner.id, requireCampaignId(rawId), ownImages(owner.id, normalizeCampaignDraft(source.campaign)), requireExpectedVersion(body));
     },
     /** The platform's current ranges are checked here, before review; approval snapshots the rules in force then. */
     async submit(principal: IdentityPrincipal, rawId: string, body: unknown) {

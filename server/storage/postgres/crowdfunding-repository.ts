@@ -1,5 +1,6 @@
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import { DEFAULT_COMMUNITY_SETTINGS, communityError, normalizeCommunitySettings, type CommunitySettings, type CommunitySettingsRecord, type CreatorRules } from "../../context/community-settings.ts";
+import { storeAccountPredicate } from "./management-store-scope.ts";
 import { crowdfundingError, type CampaignCursor, type CampaignDraft, type CrowdfundingRepository, type PublicCampaignFilter, type ReservationInput } from "../../context/crowdfunding.ts";
 
 type Row = Readonly<Record<string, unknown>>;
@@ -47,7 +48,8 @@ function sameDraft(row: Row, draft: CampaignDraft): boolean {
     && row.ship_days === draft.ship_days && row.per_user_limit === draft.per_user_limit && JSON.stringify(row.options) === JSON.stringify(draft.options);
 }
 
-export function createPostgresCrowdfundingRepository(database: Database): CrowdfundingRepository {
+/** independentAccounts: store back-office accounts reach their store through management grants, not only as its owner. */
+export function createPostgresCrowdfundingRepository(database: Database, independentAccounts = false): CrowdfundingRepository {
   return {
     async readSettings(): Promise<CommunitySettingsRecord> {
       const row = (await database.query<{ settings: unknown; version: number; updated_at: string }>(`select settings,version,updated_at::text updated_at from public.community_settings where id=1`)).rows[0];
@@ -66,8 +68,13 @@ export function createPostgresCrowdfundingRepository(database: Database): Crowdf
       });
     },
     async findOwnedStore(userId) {
-      const rows = (await database.query<{ id: string; name: string }>(`select store.id,store.name from public.stores store where store.owner_id=$1 and ${openStore} limit 2`, [userId])).rows;
+      const rows = (await database.query<{ id: string; name: string }>(`select store.id,store.name from public.stores store
+        where ${storeAccountPredicate(independentAccounts, "store.id", "store.owner_id", "$1::uuid")} and ${openStore} limit 2`, [userId])).rows;
       return rows.length === 1 ? rows[0]! : null;
+    },
+    async campaignPhotoInUse(storeId, photoPath) {
+      return (await database.query<{ used: boolean }>(`select exists(select 1 from public.crowdfunding_campaigns campaign where campaign.store_id=$1::uuid
+        and (campaign.cover_url=$2 or campaign.image_urls ? $2)) used`, [storeId, photoPath])).rows[0]?.used === true;
     },
     createDraft(storeId, draft, key) {
       return database.run(async tx => {

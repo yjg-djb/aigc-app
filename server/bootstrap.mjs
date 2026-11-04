@@ -502,8 +502,10 @@ const productGovernanceRepository = postgresRuntime
 const productGovernanceService = productGovernanceRepository && platformGovernanceRepository
   ? createProductGovernanceService(productGovernanceRepository,platformGovernanceRepository)
   : null;
+// Set once crowdfunding is enabled below: campaign covers keep their store photos public.
+let crowdfundingPhotoInUse = null;
 const productAssetService = productGovernanceRepository
-  ? createProductAssetService(productGovernanceRepository,productAssetStorage)
+  ? createProductAssetService(productGovernanceRepository,productAssetStorage,{photoInUse:(storeId,path)=>crowdfundingPhotoInUse?crowdfundingPhotoInUse(storeId,path):Promise.resolve(false)})
   : null;
 const aiGenerationService = createAiGenerationService(
   postgresRuntime
@@ -573,8 +575,10 @@ const contentRepository = postgresRuntime && platformGovernanceRepository
 const crowdfundingEnabled = process.env.CROWDFUNDING_ENABLED === "true";
 if (crowdfundingEnabled && !contentRepository) throw new Error("CROWDFUNDING_DATABASE_REQUIRED");
 if (crowdfundingEnabled) await verifyCrowdfundingSchema(postgresRuntime.database);
-const crowdfundingService = crowdfundingEnabled
-  ? createCrowdfundingService(createPostgresCrowdfundingRepository(postgresRuntime.database),principal=>contentRepository.ensurePrincipal(principal),createPlatformAuthorizer(platformGovernanceRepository))
+const crowdfundingRepository = crowdfundingEnabled ? createPostgresCrowdfundingRepository(postgresRuntime.database,MANAGEMENT_ACCOUNTS_ENABLED) : null;
+if (crowdfundingRepository) crowdfundingPhotoInUse = (storeId,path) => crowdfundingRepository.campaignPhotoInUse(storeId,path);
+const crowdfundingService = crowdfundingRepository
+  ? createCrowdfundingService(crowdfundingRepository,principal=>contentRepository.ensurePrincipal(principal),createPlatformAuthorizer(platformGovernanceRepository))
   : null;
 const contentCommunityService = contentRepository
   ? createContentCommunityService(contentRepository,platformGovernanceRepository,contentRecommendations,crowdfundingService ? { creatorQualified:id=>crowdfundingService.creatorQualified(id) } : undefined)

@@ -154,6 +154,8 @@ export interface CrowdfundingRepository {
   readSettings(): Promise<import("./community-settings.ts").CommunitySettingsRecord>;
   saveSettings(actorId: string, settings: CommunitySettings, expectedVersion: number, reason: string): Promise<import("./community-settings.ts").CommunitySettingsRecord>;
   findOwnedStore(userId: string): Promise<{ readonly id: string; readonly name: string } | null>;
+  /** A store photo used by any of the store's campaigns stays publicly readable. */
+  campaignPhotoInUse(storeId: string, photoPath: string): Promise<boolean>;
   createDraft(storeId: string, draft: CampaignDraft, key: string): Promise<{ readonly item: Readonly<Record<string, unknown>>; readonly replayed: boolean }>;
   updateDraft(storeId: string, id: string, draft: CampaignDraft, expectedVersion: number): Promise<Readonly<Record<string, unknown>>>;
   submit(storeId: string, id: string, expectedVersion: number, settings: CommunitySettings, actorId: string): Promise<Readonly<Record<string, unknown>>>;

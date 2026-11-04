@@ -20,8 +20,8 @@ const ids = { owner: randomUUID(), rival: randomUUID(), fan: randomUUID(), fan2:
 const principal = (id: string, role: IdentityPrincipal["role"] = "consumer"): IdentityPrincipal => ({ accountId: id, subject: id, issuer: "https://synthetic.example.test",
   email: null, displayName: "众筹测试", avatarUrl: null, role, assuranceLevel: "aal2", authenticationMethods: [] });
 const owner = principal(ids.owner, "merchant"), rival = principal(ids.rival, "merchant"), fan = principal(ids.fan), fan2 = principal(ids.fan2), admin = principal(ids.admin, "admin");
-const draft = (overrides: Record<string, unknown> = {}) => ({ title: "珊瑚橙滑雪服 · 限量配色", description: "在冰川蓝版型基础上推出珊瑚橙配色，小批量染色需要至少 100 件。",
-  category: "滑雪服", cover_url: "/uploads/store/coral.webp", image_urls: ["/uploads/store/coral-2.webp"], target_quantity: 3, price_min: 1099, price_max: 1299,
+const draft = (overrides: Record<string, unknown> = {}, store = ids.store) => ({ title: "珊瑚橙滑雪服 · 限量配色", description: "在冰川蓝版型基础上推出珊瑚橙配色，小批量染色需要至少 100 件。",
+  category: "滑雪服", cover_url: `/api/store-product-photos/${store}/coral.webp`, image_urls: [`/api/store-product-photos/${store}/coral2.webp`], target_quantity: 3, price_min: 1099, price_max: 1299,
   duration_days: 14, ship_days: 45, per_user_limit: 2, options: [{ name: "尺码", values: ["M", "L"] }], ...overrides });
 let admin_db: ReturnType<typeof createPostgresDatabase>, db: ReturnType<typeof createPostgresDatabase>;
 let service: ReturnType<typeof createCrowdfundingService>, content: ReturnType<typeof createPostgresContentRepository>;
@@ -72,6 +72,10 @@ suite.sequential("crowdfunding phase 1 (PostgreSQL)", () => {
     expect((await service.createDraft(owner, draft(), key)).replayed).toBe(true);
     await expect(service.createDraft(owner, draft({ title: "另一个" }), key)).rejects.toMatchObject({ code: "CROWDFUNDING_KEY_REUSED" });
     campaign = String(first.item.id); version = Number(first.item.version);
+    await expect(service.createDraft(owner, draft({}, ids.rivalStore), randomUUID())).rejects.toMatchObject({ code: "CROWDFUNDING_IMAGE_NOT_OWNED" });
+    const repository = createPostgresCrowdfundingRepository(db);
+    expect(await repository.campaignPhotoInUse(ids.store, `/api/store-product-photos/${ids.store}/coral2.webp`)).toBe(true);
+    expect(await repository.campaignPhotoInUse(ids.rivalStore, `/api/store-product-photos/${ids.store}/coral2.webp`)).toBe(false);
     await expect(service.getStore(rival, campaign)).rejects.toMatchObject({ code: "CROWDFUNDING_NOT_FOUND" });
   });
 
@@ -130,7 +134,7 @@ suite.sequential("crowdfunding phase 1 (PostgreSQL)", () => {
 
   it("fails an unreached campaign at its deadline and an unpriced success after the pricing window", async () => {
     const make = async (title: string) => {
-      const created = await service.createDraft(rival, draft({ title }), randomUUID());
+      const created = await service.createDraft(rival, draft({ title }, ids.rivalStore), randomUUID());
       const reviewing = await service.submit(rival, String(created.item.id), { expected_version: Number(created.item.version) });
       return String((await service.review(admin, String(created.item.id), { action: "approve", note: "", expected_version: Number(reviewing.version) })).id);
     };
