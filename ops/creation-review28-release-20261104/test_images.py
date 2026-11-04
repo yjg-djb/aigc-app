@@ -137,6 +137,12 @@ class CreationReview19ImageTests(unittest.TestCase):
             self.assertFalse(docker.built)
         self.assertFalse((self.work / 'receipt.json').exists())
 
+    def test_overlay_is_one_copy_layer(self):
+        # The live parent is near overlayfs' mount-option limit: the whole payload is one layer, plus the verifying RUN.
+        dockerfile = self.files['api/Dockerfile'].decode()
+        self.assertEqual(dockerfile.count('COPY '), 1); self.assertIn('COPY --chown=1000:1000 payload/ /app/\n', dockerfile)
+        self.assertEqual(dockerfile.count('RUN '), 1)
+
     def test_refuses_changed_context_and_existing_receipt(self):
         target = 'api/payload/server/storage/postgres/crowdfunding-repository.ts'
         (self.context / target).write_bytes(b'changed')

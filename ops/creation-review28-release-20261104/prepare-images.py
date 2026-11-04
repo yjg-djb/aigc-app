@@ -93,7 +93,8 @@ def api_context(commit):
     labels = {'io.ido.review28-release.source-commit': commit, 'io.ido.review28-release.source-manifest': sha(manifest),
               'io.ido.review28-release.parent-image': API_PARENT}
     dockerfile = f'FROM {alias}\nUSER root\n'
-    for name in sorted(payload): dockerfile += f'COPY --chown=1000:1000 payload/{name} /app/{name}\n'
+    # One layer for the whole overlay: per-file layers exceeded overlayfs' mount-option limit on the long-lived parent.
+    dockerfile += 'COPY --chown=1000:1000 payload/ /app/\n'
     dockerfile += f'USER 1000:1000\nRUN node /app/verify-review28-release-image.mjs {sha(manifest)}\n'
     dockerfile += 'LABEL ' + ' '.join(k + '="' + v + '"' for k, v in labels.items()) + '\n'
     files = {'payload/' + n: b for n, b in payload.items()}; files['Dockerfile'] = dockerfile.encode()

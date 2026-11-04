@@ -76,6 +76,11 @@ derive('prepare-images.py', [
     ("\"\"\"Seal the committed store-order-and-following overlay on the observed live review27 image. No host connection.\"\"\"",
      "\"\"\"Seal the committed crowdfunding overlay on the observed live review27 image. No host connection.\"\"\"", 1),
     ("店铺商品排序与店内搜索、市场关注店铺与商品", "预约式众筹与平台创作者设置（新表在切换时安装，构建镜像不写数据库）", 1),
+    # 2026-11-04 the per-file COPY layers hit overlayfs' "mount options is too long" on the host (the live image already
+    # carries one layer per file of every earlier review). The whole payload is now one layer, plus the verifying RUN.
+    ("    for name in sorted(payload): dockerfile += f'COPY --chown=1000:1000 payload/{name} /app/{name}\\n'\n",
+     "    # One layer for the whole overlay: per-file layers exceeded overlayfs' mount-option limit on the long-lived parent.\n"
+     "    dockerfile += 'COPY --chown=1000:1000 payload/ /app/\\n'\n", 1),
 ])
 derive('launch-template.py', [])
 derive('verify-auth-hardening.mjs', [])
@@ -98,6 +103,13 @@ derive('test_images.py', [
     ("(7, 2, 598))", "(4, 6, 604))", 1),
     ("'api/payload/server/storage/postgres/market-following-repository.ts'", "'api/payload/server/storage/postgres/crowdfunding-repository.ts'", 1),
     FLAGS,
+    ("    def test_refuses_changed_context_and_existing_receipt(self):\n",
+     "    def test_overlay_is_one_copy_layer(self):\n"
+     "        # The live parent is near overlayfs' mount-option limit: the whole payload is one layer, plus the verifying RUN.\n"
+     "        dockerfile = self.files['api/Dockerfile'].decode()\n"
+     "        self.assertEqual(dockerfile.count('COPY '), 1); self.assertIn('COPY --chown=1000:1000 payload/ /app/\\n', dockerfile)\n"
+     "        self.assertEqual(dockerfile.count('RUN '), 1)\n\n"
+     "    def test_refuses_changed_context_and_existing_receipt(self):\n", 1),
 ])
 
 # ---------------- switch ----------------
