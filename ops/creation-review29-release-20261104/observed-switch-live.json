@@ -1,0 +1,65 @@
+{
+  "observedAt": "2026-11-04",
+  "evidence": "operator screenshots of 02 (preflight) and 04 (switch); runtime digests from switch-handoff.json, equal to the preflight screenshot; public probes by Claude",
+  "preflight": {
+    "unit": "ido-creation-review29-switch-preflight-0b90d5bf4aa9",
+    "Result": "success",
+    "status": "creation-review29-preflight-passed",
+    "stagedFiles": 108,
+    "filesWritten": 0,
+    "databaseWrites": 0,
+    "servicesChanged": false,
+    "alreadyStagedVerified": false,
+    "runtimeManifestSha256": "8a44aa0f4875a710ef00694275503eb5677cda7495480818ea9f7c286efb65e0",
+    "runtimeTemplateSha256": "7d6dae9a8b2e6e03d68cf9175b90570e15ac46692709d1d3a4f3de180d2b4454"
+  },
+  "switch": {
+    "unit": "ido-creation-review29-switch-0b90d5bf4aa9",
+    "Result": "success",
+    "ExecMainStatus": 0,
+    "status": "creation-review29-service-live",
+    "phases": [
+      "close-and-check-idle",
+      "backup-and-restore-rehearsal",
+      "native-auth",
+      "stop-and-select",
+      "start-new"
+    ],
+    "controllerCommit": "0b90d5bf4aa9c4f790cb83cbc60dc2726c575669",
+    "image": "sha256:a1109e6fbf3d5221858767b4af0b21955148b264837e1a05c289a9d87128d717",
+    "previousImage": "sha256:a1109e6fbf3d5221858767b4af0b21955148b264837e1a05c289a9d87128d717",
+    "imageChanged": false,
+    "imageSourceCommit": "d01921cbe34776ab22710714dea3a5c6a25d6183",
+    "agentImage": "sha256:78161170d217f959d7918144e1c190fe2654361a3c93f7d309080ecada944d23",
+    "agentChanged": false,
+    "servedWebManifestSha256": "3b1c5319cab72383e5000056d7c129970f7c3b9987bdace8ae25e28add142343",
+    "previousServedWebManifestSha256": "0414f4c9ab9bc13204229fd9766bd470c6ad5c866398af41db028db8615af3ab",
+    "webChanged": true,
+    "webSourceCommit": "73296a8071ad62575e572c2e4441288a91e5d3f9",
+    "crowdfunding": true,
+    "crowdfundingEnabled": true,
+    "crowdfundingBackOffice": true,
+    "edgeRoutesChanged": false,
+    "schemaChanges": 0,
+    "retentionTimer": "ido-creation-review29-retention-34bcd68236c945dcaa6c181b1d505867.timer",
+    "mobileBuilds": 0,
+    "paymentTested": false
+  },
+  "runtime": {
+    "directory": "/srv/ido-mobile-candidate-v1/creation-review29-20261104-v1",
+    "manifestSha256": "8a44aa0f4875a710ef00694275503eb5677cda7495480818ea9f7c286efb65e0",
+    "templateSha256": "7d6dae9a8b2e6e03d68cf9175b90570e15ac46692709d1d3a4f3de180d2b4454"
+  },
+  "publicProbes": {
+    "managementHtml": "byte-equal to the review29 build index.html",
+    "managementAssets": "all 5 referenced assets and both crowdfunding chunks byte-equal to the build",
+    "anonymousMerchantCrowdfunding": "401",
+    "anonymousAdminCrowdfundingReviews": "401",
+    "anonymousAdminCommunitySettings": "401"
+  },
+  "notVerified": [
+    "signed-in store 众筹 pages (create, submit, price)",
+    "signed-in platform 众筹审核 and 众筹与创作者设置",
+    "crowdfunding in the APP on a device"
+  ]
+}
