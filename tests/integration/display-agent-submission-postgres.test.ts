@@ -14,6 +14,7 @@ import { createPostgresDisplayPreparationRepository } from "../../server/storage
 import { createPostgresDisplaySubmissionRepository } from "../../server/storage/postgres/display-agent-submission-repository.ts";
 import { createDisplayAgentPreparationService } from "../../server/orchestration/display-agent-preparation-service.ts";
 import { createDisplayAgentSubmissionService } from "../../server/orchestration/display-agent-submission-service.ts";
+import { createDisplayVehicleReferenceService } from "../../server/orchestration/display-vehicle-reference-service.ts";
 import { privateStorageCandidateMigrations } from "../fixtures/ai-private-storage-migrations.ts";
 import { privateStorageLifecycle } from "../fixtures/ai-private-storage-lifecycle.ts";
 import { displayTransport,displayWire } from "../fixtures/display-agent-submission.ts";
@@ -29,17 +30,20 @@ describe.skipIf(!url).sequential("DisplayAgent durable platform dispatch",()=>{
   await applyPostgresMigrations(database,[...privateStorageCandidateMigrations,confirmedDesignCandidateMigration,displayAgentSubmissionCandidateMigration]);
  },30000);
  afterAll(async()=>{for(const close of cleanup)await close();await database?.close();});
- async function fixture(){
+ async function fixture(vehicleMode=false){
   const source=await privateStorageLifecycle(database,undefined,randomUUID());cleanup.push(source.close);
   await source.expire();await source.fresh().scheduler.runOnce();
   expect((await source.state()).job?.status).toBe("completed");
   const wire=displayWire(),designs=createPostgresConfirmedDesignRepository(database);
+  const identity=vehicleMode?{...wire.record.identity_fingerprint,specialist_skill_id:"category.vehicle_wrap.body_wrap",product_form:"汽车车身贴膜"}:wire.record.identity_fingerprint;
+  const brief={...wire.record.design_brief,identity_fingerprint:identity};
   const saved=await designs.registerReviewedSource({generationId:source.generationId,userId:source.userId,projectId:source.artifact.projectId,
-   taskId:source.artifact.taskId,taskVersion:3,briefJson:JSON.stringify(wire.record.design_brief),identityJson:JSON.stringify(wire.record.identity_fingerprint),
+   taskId:source.artifact.taskId,taskVersion:3,briefJson:JSON.stringify(brief),identityJson:JSON.stringify(identity),
    assetSha256:source.artifact.sha256,qualityReviewId:randomUUID()});
   const confirmed=await designs.confirm(source.userId,{generationId:source.generationId,taskId:source.artifact.taskId,taskVersion:3,identitySha256:saved.identitySha256,idempotencyKey:randomUUID()});
-  const intent=captureDisplayIntent({...wire.intent,projectId:source.artifact.projectId,selection:{...wire.intent.selection,
-   confirmationId:confirmed.confirmationId,sourceTaskId:source.artifact.taskId,identityFingerprintSha256:saved.identitySha256}});
+  const vehicle={id:randomUUID(),sha256:"e".repeat(64),revision:"v1"};
+  const intent=captureDisplayIntent({...wire.intent,...(vehicleMode?{modelId:null,vehicle}:{}),projectId:source.artifact.projectId,selection:{...wire.intent.selection,
+   ...(vehicleMode?{outputs:["scene"] as const}:{}),confirmationId:confirmed.confirmationId,sourceTaskId:source.artifact.taskId,identityFingerprintSha256:saved.identitySha256}});
   const generationId=randomUUID();
   const wrapped=(tx:QueryExecutor):QueryExecutor=>({query:<Row extends object>(sql:string,p?:readonly unknown[])=>
    tx.query<Row>(sql.replace("where status='queued' and available_at",`where id='${generationId}'::uuid and status='queued' and available_at`),p)});
@@ -50,14 +54,25 @@ describe.skipIf(!url).sequential("DisplayAgent durable platform dispatch",()=>{
   await database.query("update ai_generation_jobs set project_id=$2::uuid where id=$1::uuid",[generationId,intent.projectId]);
   const job=await generations.claimNext("display-test",300),fence=generationAttemptFence(job!,"display-test");
   let tickets=0;
+  const vehicleReference={...vehicle,kind:"personal" as const,ownerId:source.userId,mimeType:"image/png" as const,byteLength:100,expiresAt:null};
+  const vehicles=createDisplayVehicleReferenceService({async resolve(){return vehicleReference;}},{async issue(){return {url:"https://synthetic.invalid/car",sha256:vehicle.sha256,expiresAt:new Date(Date.now()+600000).toISOString()};}});
   const prepare=createDisplayAgentPreparationService(createPostgresDisplayPreparationRepository(database,{async issue(result){return {url:`https://synthetic.invalid/design?ticket=${++tickets}`,expiresAt:result.expiresAt};}}),
-   createPostgresPrivateResultRepository(database),{async resolve(){return {url:"https://synthetic.invalid/owned-model"};}});
+   createPostgresPrivateResultRepository(database),{async resolve(){return {url:"https://synthetic.invalid/owned-model"};}},vehicles);
   const transport=displayTransport(),repository=createPostgresDisplaySubmissionRepository(database);
-  const service=(repo:DisplaySubmissionRepository=repository)=>createDisplayAgentSubmissionService(repo,prepare,transport.agent);
+  const agent=vehicleMode?{...transport.agent,async preflightVehicleTransfer(){}}:transport.agent;
+  const service=(repo:DisplaySubmissionRepository=repository)=>createDisplayAgentSubmissionService(repo,prepare,agent);
   const credit=async()=>({account:(await database.query("select available_credits,reserved_credits,lifetime_charged_credits from ai_credit_accounts where user_id=$1::uuid",[source.userId])).rows[0],
    reservations:(await database.query("select attempt_count,status,credits from ai_credit_reservations where generation_id=$1::uuid",[generationId])).rows});
   return {source,intent,generationId,fence,repository,service,prepare,generations,transport,credit};
  }
+ it("persists one owned vehicle and the original film in the immutable submission",async()=>{
+  const h=await fixture(true),result=await h.service().submit(h.fence,h.intent);
+  expect(result.dispatched).toBe(true);
+  const body=JSON.parse(result.submission.requestBody);
+  expect(body.vehicle_transfer).toMatchObject({contract_version:"vehicle_transfer_v1",content_sha256:h.intent.vehicle!.sha256,asset:{url:"https://synthetic.invalid/car"}});
+  expect(JSON.parse(result.submission.intentJson)).toEqual(h.intent);
+  expect((await h.service().reconcile(h.source.userId,h.generationId)).submission.state).toBe("bound");
+ });
  it("dispatches once concurrently, binds confirmation and existing credits, and survives reconnect",async()=>{
   const h=await fixture(),before=await h.credit();
   const results=await Promise.all(Array.from({length:6},()=>h.service().submit(h.fence,h.intent)));
