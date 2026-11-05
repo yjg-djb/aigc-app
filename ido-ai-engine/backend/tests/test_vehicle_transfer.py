@@ -123,7 +123,7 @@ async def test_vehicle_switch_uses_two_references_and_review_evidence():
     gateway.route(ModelCapability.IMAGE, image.provider_id)
     gateway.route(ModelCapability.VISION, vision.provider_id)
     body = await vehicle_input()
-    await PresentationAgent(gateway).execute(AgentContext(
+    execution = await PresentationAgent(gateway).execute(AgentContext(
         task_id=uuid4(), project_id=uuid4(), user_id=uuid4(), category="presentation", input=body,
     ))
     refs = image.calls[0].parameters["reference_images"]
@@ -134,6 +134,10 @@ async def test_vehicle_switch_uses_two_references_and_review_evidence():
     assert requirements["review_mode"] == "vehicle_transfer_v1"
     assert requirements["vehicle_reference_url"] == refs[0]
     assert requirements["reference_image_url"] == refs[1]
+    assert execution.output["reviews"][0]["vehicle_transfer"] == {
+        "same_vehicle": True, "vehicle_reference_sufficient": True,
+        "film_design_preserved": True, "film_placement_valid": True,
+    }
 
 
 @pytest.mark.asyncio

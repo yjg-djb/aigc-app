@@ -74,6 +74,11 @@ export function createDisplayAgentArtifactAdapter(options:{readonly allowedOrigi
    const matching=reviews.filter(review=>object(review).asset_id===assetId);if(matching.length!==1||!origins.has(parsed.origin))throw displayResultError();
    const review=object(matching[0]);
    if(tryOnGarments)tryOnReview(review.try_on,tryOnGarments);
+   if(!isTryOnIntent(intent)&&intent.vehicle){
+    const proof=object(review.vehicle_transfer);
+    if(Object.keys(proof).sort().join(",")!=="film_design_preserved,film_placement_valid,same_vehicle,vehicle_reference_sufficient"
+      ||Object.values(proof).some(value=>value!==true))throw displayResultError();
+   }
    if(!outputs.includes(asset.kind as DisplayOutputKind)||review.kind!==asset.kind||review.reviewed!==true||review.passed!==true
      ||review.core_design_preserved!==true||review.product_structure_valid!==true||review.presentation_intent_satisfied!==true
      ||review.content_sha256!==asset.content_sha256||review.reference_sha256!==createHash("sha256").update(String(asset.url)).digest("hex")

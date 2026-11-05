@@ -43,6 +43,7 @@ from app.schemas.presentation import (
     PresentationDecisionSummary,
     PresentationFailedCheck,
     PresentationPrompt,
+    VehicleTransferReview,
 )
 from app.schemas.try_on_review import TryOnVisualReview
 from app.skills.base import SkillContext
@@ -565,6 +566,14 @@ class PresentationAgent(BaseAgent):
             violations = [str(value) for value in raw.get("violations", [])]
             recommendations = [str(value) for value in raw.get("recommendations", [])]
             failed_checks: list[PresentationFailedCheck] = []
+            vehicle_review = (
+                VehicleTransferReview.model_validate({
+                    key: raw[key] for key in (
+                        "same_vehicle", "vehicle_reference_sufficient", "film_design_preserved",
+                        "film_placement_valid",
+                    )
+                }) if agent_input.vehicle_transfer is not None else None
+            )
             if agent_input.vehicle_transfer is not None and not all(
                 raw.get(key) is True for key in (
                     "same_vehicle", "vehicle_reference_sufficient", "film_design_preserved",
@@ -672,6 +681,7 @@ class PresentationAgent(BaseAgent):
                 ),
                 auto_refine_count=auto_refine_count,
                 try_on=outfit_review,
+                vehicle_transfer=vehicle_review,
                 failed_checks=list(dict.fromkeys(failed_checks)),
             )
         except (ModelGatewayError, RuntimeError, TypeError, ValueError) as exc:

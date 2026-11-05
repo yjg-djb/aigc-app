@@ -8,7 +8,9 @@ import { createDisplayAgentPreparationService } from "../../server/orchestration
 import { createDisplayVehicleReferenceService } from "../../server/orchestration/display-vehicle-reference-service.ts";
 import { createAgentAppTaskService } from "../../server/orchestration/agent-app-task-service.ts";
 import { createDisplayAgentStagingAdapter } from "../../server/integrations/display-agent-staging-adapter.ts";
+import { createDisplayAgentArtifactAdapter } from "../../server/integrations/display-agent-artifact-adapter.ts";
 import { displayManifest, displayWire } from "../fixtures/display-agent-submission.ts";
+import { displayResultWire } from "../fixtures/display-agent-result.ts";
 
 function vehicleWire() {
   const { record, submission } = displayWire();
@@ -88,5 +90,15 @@ describe("vehicle display submissions", () => {
     await expect(agent.preflightVehicleTransfer!()).rejects.toMatchObject({ code: "AI_DISPLAY_VEHICLE_UNAVAILABLE" });
     available = true;
     await expect(agent.preflightVehicleTransfer!()).resolves.toBeUndefined();
+  });
+  it("refuses a result without explicit vehicle and film review evidence", async () => {
+    const h=vehicleWire(),stored={...h.submission,state:"bound" as const,taskId:randomUUID(),intentJson:JSON.stringify(h.intent),
+      requestBody:h.command.body,requestFingerprint:displayRequestFingerprint(h.command.body),designReferenceExpiresAt:h.command.designReferenceExpiresAt};
+    const result=displayResultWire(stored),adapter=createDisplayAgentArtifactAdapter({allowedOrigins:["https://assets.example"],retentionMs:60000,fetcher:result.fetcher});
+    await expect(adapter.read(stored,result.snapshot,new AbortController().signal)).rejects.toThrow();
+    Object.assign(result.result.reviews[0]!,{vehicle_transfer:{same_vehicle:true,vehicle_reference_sufficient:true,film_design_preserved:true,film_placement_valid:false}});
+    await expect(adapter.read(stored,result.snapshot,new AbortController().signal)).rejects.toThrow();
+    Object.assign(result.result.reviews[0]!,{vehicle_transfer:{same_vehicle:true,vehicle_reference_sufficient:true,film_design_preserved:true,film_placement_valid:true}});
+    expect((await adapter.read(stored,result.snapshot,new AbortController().signal)).assets).toHaveLength(1);
   });
 });
