@@ -1,4 +1,8 @@
 import { createMaterialRepository } from "../storage/postgres/creative-material-repository.ts";
+import { readFile } from "node:fs/promises";
+import { createDisplayVehicleMaterialAdapter } from "../orchestration/display-vehicle-material-adapter.ts";
+import { createDisplayVehicleCatalog } from "../orchestration/display-vehicle-catalog.ts";
+import { createDisplayVehicleReferenceService } from "../orchestration/display-vehicle-reference-service.ts";
 import { verifyCreativeMaterialSchema } from "../storage/postgres/creative-material-migration.ts";
 import { createCreativeMaterialService } from "../orchestration/creative-material-service.ts";
 import { createMaterialOssStore } from "../engines/creative-material-oss.ts";
@@ -139,6 +143,8 @@ export function createAgentAppResourceFactory(options: AgentAppResourceFactoryOp
     const review = companyReview ?? services.review!;
     const companyAssets = companyReview ? createAgentCompanyAssetOperations(database, storage, companyReview) : undefined;
     let materials: AgentAppHostResources["materials"];
+    let vehicleCatalog: AgentAppHostResources["vehicleCatalog"];
+    let vehicles: AgentAppHostResources["vehicles"];
     let tryOn: AgentAppHostResources["tryOn"];
     let designerReferences: AgentAppHostResources["designerReferences"];
     let pruneTryOnSourceGrants: AgentAppHostResources["pruneTryOnSourceGrants"];
@@ -146,10 +152,20 @@ export function createAgentAppResourceFactory(options: AgentAppResourceFactoryOp
     if (options.environment.CREATIVE_MATERIALS_ENABLED === "true") {
       if (input.storage.provider !== "aliyun-oss" || !mediaConfiguration) throw agentAppError("MATERIAL_CONFIGURATION_REQUIRED", 500);
       await verifyCreativeMaterialSchema(database);
-      materials = createCreativeMaterialService({ repository:createMaterialRepository(database,mediaConfiguration.origin+(mediaConfiguration.pathPrefix??"")), privateStorage: storage,
+      const materialRepository=createMaterialRepository(database,mediaConfiguration.origin+(mediaConfiguration.pathPrefix??""));
+      materials = createCreativeMaterialService({ repository:materialRepository, privateStorage: storage,
         publicBase: mediaConfiguration.origin + (mediaConfiguration.pathPrefix ?? ""),
         store: createMaterialOssStore(input.storage, storage.preflight, transports.oss) });
+      if(options.environment.VEHICLE_DISPLAY_ENABLED === "true"){
+        if(!mediaRepository)throw agentAppError("AI_DISPLAY_VEHICLE_CONFIGURATION_INVALID",500);
+        const bytes=await readFile(new URL("../assets/display-reference/default-electric-fastback-v1.png",import.meta.url));
+        const personal=createDisplayVehicleMaterialAdapter(materialRepository,materials);
+        vehicleCatalog=createDisplayVehicleCatalog({origin:mediaConfiguration.origin,pathPrefix:mediaConfiguration.pathPrefix,
+          bytes,assertViewer:mediaRepository.assertViewer,personal});
+        vehicles=createDisplayVehicleReferenceService(vehicleCatalog.repository,vehicleCatalog.issuer);
+      }
     }
+    if(options.environment.VEHICLE_DISPLAY_ENABLED === "true"&&!vehicles)throw agentAppError("AI_DISPLAY_VEHICLE_CONFIGURATION_INVALID",500);
       if (designer?.generationFlowEnabled) {
         if (!tryOnConfiguration || !mediaConfiguration) throw agentAppError("AI_DESIGNER_REFERENCE_CONFIGURATION_INVALID", 500);
         await verifyDesignerGenerationSchema(database);
@@ -177,6 +193,7 @@ export function createAgentAppResourceFactory(options: AgentAppResourceFactoryOp
     return { database, operationsEnabled, creative, display, progress, creativeArtifacts, displayArtifacts, storage, review, issuer: media?.issuer ?? services.issuer!, models: tryOn ? { resolve: (userId, modelId) => tryOn!.media.resolveModel(userId, modelId) } : media?.models ?? services.models!,
       ...(designer ? { designer } : {}),
       ...(materials ? { materials } : {}),
+      ...(vehicles && vehicleCatalog ? { vehicles, vehicleCatalog } : {}),
       ...(designerReferences ? { designerReferences } : {}),
       ...(tryOn ? { tryOn, pruneTryOnSourceGrants } : {}),
       ...(media ? { media, pruneMediaGrants: mediaRepository!.pruneExpiredGrants } : {}),

@@ -37,6 +37,8 @@ import { createCreativeAgentDesignIngestionService } from "../orchestration/crea
 import { createDisplayAgentSubmissionService } from "../orchestration/display-agent-submission-service.ts";
 import { createDisplayAgentPreparationService } from "../orchestration/display-agent-preparation-service.ts";
 import type { createDisplayVehicleReferenceService } from "../orchestration/display-vehicle-reference-service.ts";
+import type { createDisplayVehicleCatalog } from "../orchestration/display-vehicle-catalog.ts";
+import { createDisplayVehicleRoutes } from "../api/routes/display-vehicle-routes.ts";
 import { createDisplayAgentResultService } from "../orchestration/display-agent-result-service.ts";
 import { createDisplayResultAccessService } from "../orchestration/display-agent-result-access.ts";
 import { createPrivatePublicationService } from "../orchestration/ai-private-publication-service.ts";
@@ -84,6 +86,7 @@ export interface AgentAppRuntimeOptions {
   readonly review: AgentPrivateReviewPort; readonly storage: PrivateResultStore & PrivateObjectCleaner;
   readonly issuer: DisplayDesignAssetIssuer; readonly models: DisplayModelResolver;
   readonly vehicles?: ReturnType<typeof createDisplayVehicleReferenceService>;
+  readonly vehicleCatalog?: ReturnType<typeof createDisplayVehicleCatalog>;
   readonly media?: AgentMediaAccess;
   readonly designer?: DesignerRuntimeOptions;
   readonly designerReferences?: ReturnType<typeof createDesignerReferenceService>;
@@ -225,6 +228,7 @@ export function createAgentAppRuntime(options: AgentAppRuntimeOptions) {
   let running = false;
   return Object.freeze({ service, progress,
     routes: [createCreativeMaterialRoutes({ authenticate, service: options.materials }), createAgentAppProgressRoutes({ authenticate, service: progress }), createTryOnRoutes({ authenticate, service: options.tryOn }),
+      ...(options.vehicleCatalog ? [createDisplayVehicleRoutes({ authenticate, catalog: options.vehicleCatalog })] : []),
       ...(options.designerReferences ? [createDesignerReferenceRoutes(options.designerReferences)] : []),
       createDesignerSessionRoutes({ authenticate, service: designer }),
       createAgentAppDraftRoutes({ authenticate, service: createAgentAppDraftService(drafts, service) }),
