@@ -98,6 +98,15 @@ class ArkModelDisplayReview(ArkReview):
     person_consistency_score: Score
 
 
+class ArkVehicleTransferReview(ArkReview):
+    """A selected vehicle and a film source are independent review invariants."""
+
+    same_vehicle: bool
+    vehicle_reference_sufficient: bool
+    film_design_preserved: bool
+    film_placement_valid: bool
+
+
 class ArkDesignReview(ArkReview):
     """Record unobservable construction separately from a failed visible requirement."""
 

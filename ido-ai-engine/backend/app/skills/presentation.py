@@ -11,6 +11,7 @@ from app.schemas.presentation import (
     PresentationOptions,
     PresentationPlan,
     PresentationPrompt,
+    VehicleTransferInput,
 )
 from app.skills.base import BaseSkill, SkillContext
 
@@ -41,6 +42,7 @@ class PresentationSkillInput:
     options: PresentationOptions
     design_summary: str
     plan: PresentationPlan
+    vehicle_transfer: VehicleTransferInput | None = None
 
 
 class PresentationPlanningSkill(BaseSkill[PresentationPlanningInput, PresentationPlan]):
@@ -664,6 +666,43 @@ class SceneSkill(BaseSkill[PresentationSkillInput, PresentationPrompt]):
         self, skill_input: PresentationSkillInput, context: SkillContext
     ) -> PresentationPrompt:
         del context
+        if skill_input.vehicle_transfer is not None:
+            window = skill_input.plan.subcategory == "window_film"
+            film_rule = (
+                "Transfer the source film's visible tint, color, reflection and transparency "
+                "onto the corresponding windows of the selected vehicle. Preserve visibility "
+                "through the windshield and mirror observation areas. Do not tint the body."
+                if window
+                else "Transfer the source film's visible graphics, colors and finish onto the "
+                "corresponding body panels of the selected vehicle. Adapt naturally to its "
+                "geometry without mirroring, inventing or deleting design elements. Do not "
+                "apply body film to glass."
+            )
+            return PresentationPrompt(
+                kind=PresentationAssetKind.SCENE,
+                prompt=(
+                    "Create one continuous, photorealistic scene of the selected vehicle with "
+                    "the supplied film design applied. Reference 1 is the selected target "
+                    "vehicle: retain its visible shape, body panels, lights, wheels and trim. "
+                    "Reference 2 is the source product: retain the film design rather than "
+                    "copying its vehicle. "
+                    f"{film_rule} Keep lights, cameras, sensors and license plate unobstructed. "
+                    f"{PRODUCT_LETTERING_POLICY} "
+                    f"Scene preference: {skill_input.options.scene_description}. "
+                    f"Design summary: {skill_input.design_summary}. "
+                    "One vehicle, one view, no grid, no collage."
+                ),
+                negative_prompt=(
+                    "source vehicle substituted for selected vehicle, incorrect vehicle shape, "
+                    "changed film design, wrong film area, obscured lights, blocked camera, "
+                    "blocked sensors, mirrored graphics, collage, multiple vehicles"
+                ),
+                reference_urls=[
+                    skill_input.vehicle_transfer.asset.url, skill_input.design_asset.url
+                ],
+                width=1536,
+                height=1024,
+            )
         if skill_input.plan.product_family == "vehicle_wrap":
             capability = (
                 skill_input.design_brief.category_capability if skill_input.design_brief else None

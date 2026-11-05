@@ -28,9 +28,9 @@ def ark_policy(
     reference_origins: list[str],
     image_origins: list[str],
     vision_max_output_tokens: int = 4000,
-    version: Literal[1, 2, 3, 4] = 3,
+    version: Literal[1, 2, 3, 4, 5] = 3,
 ) -> dict[str, object]:
-    if type(version) is not int or version not in (1, 2, 3, 4):
+    if type(version) is not int or version not in (1, 2, 3, 4, 5):
         raise ValueError("unsupported Ark policy version")
     for model in (image_model, vision_model):
         if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,199}", model):
@@ -68,4 +68,8 @@ def ark_policy(
         )
     if version == 4:
         policy.update(adapter="ark-direct-v4", review_formats=review_format_policy())
+    if version == 5:
+        policy.update(
+            adapter="ark-direct-v5", review_formats=review_format_policy(include_vehicle=True)
+        )
     return policy

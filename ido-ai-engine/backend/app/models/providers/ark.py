@@ -27,6 +27,7 @@ from app.models.providers.ark_contract import (
     ArkModelDisplayReview,
     ArkReview,
     ArkTryOnReview,
+    ArkVehicleTransferReview,
     ChatWireResponse,
     ImageParameters,
     ImageWireResponse,
@@ -73,7 +74,7 @@ class ArkModelProvider(ModelProvider):
         reference_origins: list[str],
         image_origins: list[str],
         vision_max_output_tokens: int = 4000,
-        policy_version: Literal[3, 4] = 3,
+        policy_version: Literal[3, 4, 5] = 3,
         timeout_seconds: float = 120,
         image_timeout_seconds: float | None = None,
         transport: httpx.AsyncBaseTransport | None = None,
@@ -94,9 +95,9 @@ class ArkModelProvider(ModelProvider):
         self._timeout = timeout_seconds
         self._image_timeout = image_timeout_seconds or timeout_seconds
         self._transport = transport
-        if type(policy_version) is not int or policy_version not in (3, 4):
+        if type(policy_version) is not int or policy_version not in (3, 4, 5):
             raise ValueError("unsupported runtime Ark policy version")
-        self._policy_version: Literal[3, 4] = policy_version
+        self._policy_version: Literal[3, 4, 5] = policy_version
         self.policy_sha256: str = digest(
             ark_policy(
                 image_model=image_model,
@@ -115,6 +116,10 @@ class ArkModelProvider(ModelProvider):
     @property
     def capabilities(self) -> frozenset[ModelCapability]:
         return frozenset(self._models)
+
+    @property
+    def supports_vehicle_transfer(self) -> bool:
+        return self._policy_version == 5
 
     async def _reference(self, value: str) -> str:
         if value.startswith("data:"):
@@ -164,11 +169,18 @@ class ArkModelProvider(ModelProvider):
             requirements = dict(params_v.requirements)
             reference = requirements.pop("reference_image_url", None)
             person_reference = requirements.pop("person_reference_url", None)
+            vehicle_reference = requirements.pop("vehicle_reference_url", None)
+            if (
+                requirements.get("review_mode") == "vehicle_transfer_v1"
+                and self._policy_version != 5
+            ):
+                raise ArkProviderError("vehicle transfer requires Ark policy version 5")
             try_on = requirements.pop("try_on_references", None)
             review_schema: type[ArkReview] = ArkReview
             design_source = requirements.get("output_stage") == "creative_design_source"
             presentation_source = (
                 requirements.get("output_stage") == "approved_product_presentation"
+                and requirements.get("review_mode") != "vehicle_transfer_v1"
             )
             if design_source:
                 review_schema = ArkDesignReview
@@ -280,11 +292,31 @@ class ArkModelProvider(ModelProvider):
                         },
                     ]
                 )
+            if vehicle_reference is not None:
+                if (
+                    not isinstance(vehicle_reference, str)
+                    or requirements.get("review_mode") != "vehicle_transfer_v1"
+                    or not reference
+                    or person_reference is not None
+                    or try_on is not None
+                ):
+                    raise ArkProviderError("invalid selected vehicle review reference")
+                review_schema = ArkVehicleTransferReview
+                content.extend([
+                    {"type": "text", "text": "Selected target vehicle: compare its visible "
+                     "shape, lights, wheels and trim. The car in the source product is not "
+                     "the target. If the target cannot be compared, vehicle_reference_sufficient "
+                     "is false."},
+                    {"type": "image_url",
+                     "image_url": {"url": await self._reference(vehicle_reference)}},
+                ])
+            elif requirements.get("review_mode") == "vehicle_transfer_v1":
+                raise ArkProviderError("vehicle transfer review requires target vehicle")
             criteria = canonical(requirements)
             if len(criteria.encode()) > 100000:
                 raise ArkProviderError("review requirements exceed bound")
             content.append({"type": "text", "text": request.prompt + "\nCriteria: " + criteria})
-            if self._policy_version == 4:
+            if self._policy_version >= 4:
                 review_schema = structured_review_type(review_schema)
             body = {
                 "model": model,
@@ -294,7 +326,7 @@ class ArkModelProvider(ModelProvider):
                 "thinking": {"type": "disabled"},
                 "response_format": (
                     review_response_format(review_schema)
-                    if self._policy_version == 4
+                    if self._policy_version >= 4
                     else {"type": "json_object"}
                 ),
                 "messages": [
@@ -512,6 +544,9 @@ class ArkModelProvider(ModelProvider):
         review_type = (
             ArkTryOnReview
             if request.parameters.get("requirements", {}).get("review_mode") == "try_on_fidelity"
+            else ArkVehicleTransferReview
+            if (request.parameters.get("requirements", {}).get("review_mode")
+                == "vehicle_transfer_v1")
             else ArkModelDisplayReview
             if request.parameters.get("requirements", {}).get("person_reference_url")
             else ArkDesignReview
@@ -519,7 +554,7 @@ class ArkModelProvider(ModelProvider):
             == "creative_design_source"
             else ArkReview
         )
-        if self._policy_version == 4:
+        if self._policy_version >= 4:
             review_type = structured_review_type(review_type)
         try:
             review = review_type.model_validate_json(message.content)

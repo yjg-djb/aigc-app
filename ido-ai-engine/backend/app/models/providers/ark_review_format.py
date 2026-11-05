@@ -8,6 +8,7 @@ from app.models.providers.ark_contract import (
     ArkReview,
     ArkStructuredTryOnReview,
     ArkTryOnReview,
+    ArkVehicleTransferReview,
 )
 
 
@@ -88,8 +89,12 @@ def review_response_format(review: type[ArkReview]) -> dict[str, JsonValue]:
     }
 
 
-def review_format_policy() -> dict[str, JsonValue]:
-    reviews = (ArkReview, ArkDesignReview, ArkModelDisplayReview, ArkStructuredTryOnReview)
+def review_format_policy(*, include_vehicle: bool = False) -> dict[str, JsonValue]:
+    reviews: tuple[type[ArkReview], ...] = (
+        ArkReview, ArkDesignReview, ArkModelDisplayReview, ArkStructuredTryOnReview
+    )
+    if include_vehicle:
+        reviews += (ArkVehicleTransferReview,)
     return {
         review.__name__: {
             "response_format": review_response_format(review),

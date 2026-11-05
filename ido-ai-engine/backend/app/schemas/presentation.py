@@ -57,6 +57,16 @@ class TryOnGarmentInput(TryOnPersonInput):
     design_brief: DesignBrief | None = None
 
 
+class VehicleTransferInput(BaseModel):
+    """Server-authorized target vehicle; never interpreted as a person reference."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    contract_version: Literal["vehicle_transfer_v1"]
+    asset: DesignAssetInput
+    content_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+
+
 class TryOnInput(BaseModel):
     """Only server-resolved references enter this contract; provenance is not authorization."""
 
@@ -260,6 +270,7 @@ class PresentationAgentInput(BaseModel):
     design_asset: DesignAssetInput | None = None
     design_brief: DesignBrief | None = None
     try_on: TryOnInput | None = None
+    vehicle_transfer: VehicleTransferInput | None = None
     options: PresentationOptions = Field(default_factory=PresentationOptions)
     provider: str | None = None
     model: str | None = None
@@ -273,6 +284,20 @@ class PresentationAgentInput(BaseModel):
             raise ValueError("try_on and legacy design source are mutually exclusive")
         elif self.options.model_reference_url is not None:
             raise ValueError("try_on person is the only person reference")
+        if self.vehicle_transfer is not None:
+            capability = self.design_brief.category_capability if self.design_brief else None
+            if (
+                self.try_on is not None
+                or not capability
+                or capability.family != "vehicle_wrap"
+                or capability.subcategory not in {"body_wrap", "window_film"}
+                or self.options.auto_select_outputs
+                or not self.options.generate_scene
+                or self.options.generate_model_display
+                or self.options.generate_poster
+                or self.options.model_reference_url is not None
+            ):
+                raise ValueError("vehicle transfer requires one verified vehicle-wrap scene")
         return self
 
     @property
@@ -291,6 +316,8 @@ class PresentationAgentInput(BaseModel):
         value: dict[str, Any] = handler(self)
         if self.try_on is None:
             value.pop("try_on", None)
+        if self.vehicle_transfer is None:
+            value.pop("vehicle_transfer", None)
         return value
 
 

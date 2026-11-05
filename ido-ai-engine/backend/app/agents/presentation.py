@@ -207,6 +207,31 @@ class PresentationAgent(BaseAgent):
         agent_input: PresentationAgentInput,
         kind: PresentationAssetKind,
     ) -> dict[str, Any]:
+        if agent_input.vehicle_transfer is not None:
+            brief = agent_input.source_brief
+            capability = brief.category_capability if brief else None
+            if capability is None:
+                raise ValueError("vehicle transfer requires a verified film category")
+            window = capability.subcategory == "window_film"
+            return {
+                "review_mode": "vehicle_transfer_v1",
+                "output_stage": "approved_product_presentation",
+                "reference_image_url": agent_input.source_asset.url,
+                "vehicle_reference_url": agent_input.vehicle_transfer.asset.url,
+                "film_type": capability.subcategory,
+                "film_policy": (
+                    "Compare the source window-film tint, transparency, color and reflections "
+                    "with the corresponding windows of the selected vehicle. Preserve visibility."
+                    if window else
+                    "Compare the source body-film graphics, colors, finish and panel placement "
+                    "with the target vehicle. Keep the film off windows."
+                ),
+                "vehicle_policy": "The target vehicle is the vehicle reference, not the car "
+                "in the product image. Compare its visible shape, lights, wheels and trim.",
+                "safety_policy": "Keep lights, license plates, cameras and sensors unobstructed.",
+                "scene_description": agent_input.options.scene_description,
+                "review_decision_policy": REVIEW_DECISION_POLICY,
+            }
         if agent_input.try_on is not None:
             outfit = agent_input.try_on
             return {
@@ -440,14 +465,23 @@ class PresentationAgent(BaseAgent):
                     capability=ModelCapability.VISION,
                     prompt=(
                         (
-                            "Compare the presentation candidate with every supplied reference. "
+                            "Compare the candidate with the selected vehicle and source film. "
+                            "The selected vehicle supplies vehicle identity; the source supplies "
+                            "the film design. Both must be verifiable. "
+                            if agent_input.vehicle_transfer is not None
+                            else "Compare the candidate with every supplied reference. "
                             if agent_input.try_on is not None
                             else "Compare the presentation candidate with the source "
                             "product image. "
                         )
-                        + "Pass only if the candidate is clearly the same product: category, "
-                        "silhouette, proportions, colors, materials, construction, motifs, "
-                        "placements and orientation must remain unchanged. Judge only visible "
+                        + (
+                            "Pass only if the selected vehicle and source film are both preserved. "
+                            if agent_input.vehicle_transfer is not None else
+                            "Pass only if the candidate is clearly the same product: category, "
+                            "silhouette, proportions, colors, materials, construction, motifs, "
+                            "placements and orientation must remain unchanged. "
+                        )
+                        + "Judge only visible "
                         "pixels; attractiveness cannot compensate for product drift. Apply the "
                         "visibility policy: an occluded or out-of-frame source detail is not a "
                         "missing design detail. Source fidelity is necessary but not sufficient: "
@@ -485,7 +519,12 @@ class PresentationAgent(BaseAgent):
                     "product_structure_valid",
                     "presentation_intent_satisfied",
                 )
-                + (("same_person", "person_reference_sufficient") if selected_person else ()),
+                + (("same_person", "person_reference_sufficient") if selected_person else ())
+                + (
+                    ("same_vehicle", "vehicle_reference_sufficient", "film_design_preserved",
+                     "film_placement_valid")
+                    if agent_input.vehicle_transfer is not None else ()
+                ),
                 scores=("scene_compliance_score", "product_fidelity_score")
                 + (("person_consistency_score",) if selected_person else ()),
             )
@@ -526,6 +565,13 @@ class PresentationAgent(BaseAgent):
             violations = [str(value) for value in raw.get("violations", [])]
             recommendations = [str(value) for value in raw.get("recommendations", [])]
             failed_checks: list[PresentationFailedCheck] = []
+            if agent_input.vehicle_transfer is not None and not all(
+                raw.get(key) is True for key in (
+                    "same_vehicle", "vehicle_reference_sufficient", "film_design_preserved",
+                    "film_placement_valid",
+                )
+            ):
+                violations.append("selected vehicle or film identity could not be verified")
             if selected_person:
                 person_score = float(raw["person_consistency_score"])
                 if raw.get("person_reference_sufficient") is not True:
@@ -711,6 +757,11 @@ class PresentationAgent(BaseAgent):
             "and correctly rendered details"
         )
         reference_correction = "Re-read the first reference as immutable product truth; "
+        if agent_input is not None and agent_input.vehicle_transfer is not None:
+            reference_correction = (
+                "Reference 1 is the selected vehicle; reference 2 is the source film design. "
+                "Preserve both, and do not substitute the car from the film source; "
+            )
         if (
             prompt.kind == PresentationAssetKind.MODEL_DISPLAY
             and agent_input is not None
@@ -819,9 +870,15 @@ class PresentationAgent(BaseAgent):
 
     async def _execute_skills(self, context: AgentContext) -> dict[str, JsonValue]:
         agent_input = PresentationAgentInput.model_validate(context.input)
+        if agent_input.vehicle_transfer is not None and not (
+            self._gateway.supports_vehicle_transfer()
+        ):
+            raise ValueError("vehicle transfer is unavailable for the configured model providers")
         original_try_on = agent_input.try_on
         original_source = agent_input.source_asset
-        if original_try_on is None and self._freeze_source_reference:
+        if original_try_on is None and (
+            self._freeze_source_reference or agent_input.vehicle_transfer
+        ):
             # Source and selected person must be fixed before a paid generation.
             # The platform's private delivery URL may expire while the provider
             # generates, reviews or refines; all of those calls use these bytes.
@@ -841,6 +898,25 @@ class PresentationAgent(BaseAgent):
                     )
                 }
             )
+        if agent_input.vehicle_transfer is not None:
+            vehicle = agent_input.vehicle_transfer
+            async with measure_asset_stage(context.task_id, "selected_vehicle"):
+                captured_vehicle = await self._reference_capture.capture(
+                    ImageAsset(
+                        url=vehicle.asset.url,
+                        mime_type=vehicle.asset.mime_type,
+                        content_sha256=vehicle.content_sha256,
+                        provider="presentation-reference",
+                        model="selected-vehicle",
+                    )
+                )
+            agent_input = agent_input.model_copy(update={
+                "vehicle_transfer": vehicle.model_copy(update={
+                    "asset": vehicle.asset.model_copy(
+                        update={"url": captured_vehicle.review_image.url}
+                    )
+                })
+            })
         if (
             original_try_on is None
             and agent_input.options.generate_model_display
@@ -913,6 +989,15 @@ class PresentationAgent(BaseAgent):
                 self._min_aesthetic_score,
             )
             plan = try_on_plan(agent_input, fidelity)
+        elif agent_input.vehicle_transfer is not None:
+            plan = plan.model_copy(update={
+                "scene_direction": "Apply the source film design to the selected target vehicle.",
+                "fidelity_rules": [
+                    "Preserve the selected vehicle's visible shape, lights, wheels and trim.",
+                    "Preserve the source film's design, colors, finish and application area.",
+                    "Keep the vehicle's lights, cameras, sensors and license plate unobstructed.",
+                ],
+            })
         needs_high_fidelity_refine = bool(
             contract and contract.review.min_presentation_fidelity >= 0.95
         )
@@ -942,6 +1027,7 @@ class PresentationAgent(BaseAgent):
             options=agent_input.options,
             design_summary=design_summary,
             plan=plan,
+            vehicle_transfer=agent_input.vehicle_transfer,
         )
         prompt_builders = {
             PresentationAssetKind.MODEL_DISPLAY: self._try_on,
@@ -983,6 +1069,7 @@ class PresentationAgent(BaseAgent):
             if review.passed or (
                 not self._require_visual_review
                 and agent_input.try_on is None
+                and agent_input.vehicle_transfer is None
                 and not (
                     asset.kind == PresentationAssetKind.MODEL_DISPLAY
                     and agent_input.options.model_reference_url

@@ -110,6 +110,17 @@ class ModelGateway:
             )
         self._routes[capability] = provider_id
 
+    def supports_vehicle_transfer(self) -> bool:
+        """Both routed adapters must support the versioned contract before generation."""
+        for capability in (ModelCapability.IMAGE, ModelCapability.VISION):
+            provider_id = self._routes.get(capability)
+            if not provider_id:
+                return False
+            provider = self._require_provider(provider_id)
+            if capability not in provider.capabilities or not provider.supports_vehicle_transfer:
+                return False
+        return True
+
     async def generate(self, request: ModelRequest) -> ModelResponse:
         provider_id = request.provider or self._routes.get(request.capability)
         if not provider_id:

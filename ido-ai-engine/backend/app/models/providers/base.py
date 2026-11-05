@@ -16,6 +16,11 @@ class ModelProvider(ABC):
     def capabilities(self) -> frozenset[ModelCapability]:
         """Capabilities this adapter can execute."""
 
+    @property
+    def supports_vehicle_transfer(self) -> bool:
+        """Explicit opt-in to both-image vehicle transfer generation/review."""
+        return False
+
     @abstractmethod
     async def generate(self, request: ModelRequest) -> ModelResponse:
         """Translate a gateway request into one provider API call."""
