@@ -4,6 +4,7 @@ import type { createDisplayVehicleCatalog } from "../../orchestration/display-ve
 export function createDisplayVehicleRoutes(options: {
   authenticate(req:IncomingMessage):Promise<{accountId:string}>;
   catalog:ReturnType<typeof createDisplayVehicleCatalog>;
+  preflight():Promise<void>;
 }) {
   return async ({req,res,url}:{req:IncomingMessage;res:ServerResponse;url:URL}) => {
     const item=/^\/api\/ai\/display-vehicles\/([0-9a-f-]{36})$/u.exec(url.pathname);
@@ -17,6 +18,7 @@ export function createDisplayVehicleRoutes(options: {
       res.statusCode=200;res.end(image.bytes);return true;
     }
     const owner=(await options.authenticate(req)).accountId;
+    await options.preflight();
     const result=item?await options.catalog.personal(owner,item[1]!):{items:[await options.catalog.platform(owner)]};
     res.setHeader("Cache-Control","private, no-store");res.setHeader("Content-Type","application/json; charset=utf-8");
     res.statusCode=200;res.end(JSON.stringify(result));return true;

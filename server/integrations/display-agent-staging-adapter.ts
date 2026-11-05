@@ -30,14 +30,15 @@ export function createDisplayAgentStagingAdapter(environment:NodeJS.ProcessEnv=p
   const baseUrl=base.toString().replace(/\/$/u,"");
   const submissionScope=createHash("sha256").update(JSON.stringify({baseUrl,contractVersion,releaseScope,operation:"presentation.create"})).digest("hex");
   const request=createCreativeAgentRequest({baseUrl,token,fetcher,timeoutMs:Math.max(1000,Math.min(60000,Number(environment.AI_ENGINE_TIMEOUT_MS)||15000))});
-  async function preflightSubmission(signal?:AbortSignal){
+  async function readManifest(signal?:AbortSignal){
     const manifest=object(await request("/mobile-contract/manifest",{signal})),lookup=object(manifest.presentation_submission_lookup);
     if(manifest.contract_version!==contractVersion||manifest.release_scope!==releaseScope||manifest.real_user_traffic_allowed!==false
       ||lookup.version!=="1.0.0"||lookup.durable!==true||lookup.request_digest!=="sha256_raw_http_body")fail("AI_ENGINE_CONTRACT_MISMATCH");
+    return manifest;
   }
+  async function preflightSubmission(signal?:AbortSignal){await readManifest(signal);}
   async function preflightVehicleTransfer(){
-    await preflightSubmission();
-    const manifest=object(await request("/mobile-contract/manifest")),vehicle=object(manifest.vehicle_transfer);
+    const manifest=await readManifest(),vehicle=object(manifest.vehicle_transfer);
     if(vehicle.version!=="vehicle_transfer_v1"||vehicle.available!==true)fail("AI_DISPLAY_VEHICLE_UNAVAILABLE",503);
   }
   async function readSubmission(submission:DisplaySubmission,signal?:AbortSignal):Promise<Record<string,unknown>|null>{
