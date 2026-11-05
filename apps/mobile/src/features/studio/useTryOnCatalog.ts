@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import type { AgentWorkspaceClient } from "../agents/useAgentWorkspace.ts";
 import type { TryOnItem, TryOnSource, TryOnSourceItem } from "../../shared/ai/agentClient/tryOn.ts";
 import { tryOnSources } from "../../shared/ai/agentClient/tryOn.ts";
-import { selectedTryOnItems, toggleTryOnGarment } from "./tryOnSelection.ts";
+import { assessTryOnSelection, selectedTryOnItems, toggleTryOnGarment } from "./tryOnSelection.ts";
 import { agentWorkspaceError } from "../agents/useAgentWorkspace.ts";
 
 type Page = { readonly items: readonly TryOnSourceItem[]; readonly nextAfter: string | null; readonly loading: boolean; readonly error: string | null };
@@ -16,7 +16,12 @@ export function useTryOnCatalog(client: AgentWorkspaceClient | null, binding: st
   const [revision, setRevision] = useState(0);
   const [pages, setPages] = useState<{ client: AgentWorkspaceClient | null; binding: string; revision: number; rows: Record<TryOnSource, Page> }>({ client, binding, revision, rows: blank() });
   const [selection, setSelection] = useState<{ binding: string; items: readonly TryOnSourceItem[] }>({ binding, items: [] });
-  const selectedItems = selection.binding === binding ? selection.items : [];
+  const selectionRef = useRef(selection);
+  if (selectionRef.current.binding !== binding) selectionRef.current = { binding, items: [] };
+  const selectedItems = selectionRef.current.items;
+  const updateSelection = (items: readonly TryOnSourceItem[]) => {
+    const next = { binding, items }; selectionRef.current = next; setSelection(next);
+  };
   const [activeSource, setActiveSource] = useState<TryOnSource>("work");
   const lease = useRef<{ client: AgentWorkspaceClient; live: boolean; busy: Set<TryOnSource>; controller: AbortController } | null>(null);
   const selectionRevision = useRef(0);
@@ -65,22 +70,27 @@ export function useTryOnCatalog(client: AgentWorkspaceClient | null, binding: st
     const resolved = await Promise.all(items.map(item => owner.client.tryOnSource(item.source, item.id, owner.controller.signal)));
     selectedTryOnItems(resolved);
     if (resolved.some((item, index) => item.slot !== items[index]?.slot)) throw Error("AI_TRY_ON_SOURCE_CHANGED");
-    if (owner.live && selectionRevision.current === turn) setSelection({ binding, items: resolved });
+    if (owner.live && selectionRevision.current === turn) updateSelection(resolved);
   }
   return { pages: view, activeSource, selectedItems, activePage: view[activeSource],
+    getSelectedItems() { return selectionRef.current.binding === binding ? selectionRef.current.items : []; },
     changeSource: setActiveSource, more, restore,
-    clear() { selectionRevision.current++; setSelection({ binding, items: [] }); },
+    clear() { selectionRevision.current++; updateSelection([]); },
     cancelRestore() { selectionRevision.current++; },
     toggle(item: TryOnSourceItem) {
-      if (!lease.current?.live || lease.current.client !== client || item.source === "work" && removed.current.ids.has(item.id)) return;
+      if (!lease.current?.live || lease.current.client !== client || item.source === "work" && removed.current.ids.has(item.id)) return "inactive" as const;
+      const current = selectionRef.current.binding === binding ? selectionRef.current.items : [];
+      const result = assessTryOnSelection(current, item);
+      if (result !== "add" && result !== "remove") return result;
       selectionRevision.current++;
-      setSelection(current => ({ binding, items: toggleTryOnGarment(current.binding === binding ? current.items : [], item) }));
+      updateSelection(toggleTryOnGarment(current, item));
+      return result;
     },
     reconcileWork(id: string, revoked: boolean) {
       selectionRevision.current++;
       if (revoked) removed.current.ids.add(id);
-      setSelection(current => ({ binding, items: current.binding === binding
-        ? current.items.filter(item => item.source !== "work" || item.id !== id) : [] }));
+      updateSelection(selectionRef.current.binding === binding
+        ? selectionRef.current.items.filter(item => item.source !== "work" || item.id !== id) : []);
       if (revoked) setPages(current => ({ ...current, rows: { ...current.rows,
         work: { ...current.rows.work, items: retained(current.rows.work.items) } } }));
       setRevision(value => value + 1);

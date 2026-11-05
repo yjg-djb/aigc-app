@@ -1,5 +1,5 @@
 import { useStudioEntryRetention } from "./useStudioEntryRetention.ts";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { FlatList, Image, type ImageSourcePropType, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { zhCN } from "../../shared/messages/zh-CN";
@@ -24,14 +24,14 @@ import { useCanvasImage } from "../agents/useCanvasImage.ts";
 import { CanvasGenerationStatus } from "../agents/CanvasGenerationStatus.tsx";
 import { CanvasDisplayControls, CanvasModelSettings } from "./CanvasDisplayControls.tsx";
 import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
-import type { ConfirmedDesign, TaskReference, TryOnSourceItem } from "../../shared/ai/agentClient/index.ts";
+import type { AgentTask, ConfirmedDesign, TaskReference, TryOnSourceItem } from "../../shared/ai/agentClient/index.ts";
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import { useScreenActivity } from "../../platform/navigation/ScreenFocus.tsx";
 import { aiCanvasCopy as aiCopy } from "../../shared/messages/aiCanvas.ts";
 import { usePersonalPhoto } from "./usePersonalPhoto.ts";
 import { useStudioTryOn } from "./useStudioTryOn.ts";
 import { useTryOnSourceImage } from "./useTryOnSourceImage.ts";
-import { selectedTryOnItems } from "./tryOnSelection.ts";
+import { assessTryOnSelection, selectedTryOnItems } from "./tryOnSelection.ts";
 import { designerPurchaseCopy } from "../../shared/messages/designerPurchase.ts";
 import { StudioSceneSources } from "./StudioSceneSources.tsx";
 import { useSavedWorkRemoval } from "./useSavedWorkRemoval.ts";
@@ -100,6 +100,8 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
   });
   const shownTask = singleWork ? sceneState.shownTask : tryOn.shownTask;
   const selectedItems = tryOn.catalog.selectedItems;
+  const selectedWorkRef = useRef(tryOn.workId);
+  useLayoutEffect(() => { selectedWorkRef.current = tryOn.workId; }, [tryOn.workId]);
   const selectedModel = live.models.find(model => model.id === modelId);
   useEffect(() => {
     if (personal.wantsSelection && personal.usable && personal.photo && !tryOn.disabled && !removal.locked) {
@@ -201,7 +203,26 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
   };
   const flash = (message: string) => {
     setNotice(message);
-    clearNoticeAfter(1800);
+    if (message === aiCopy.displayConflict || message === aiCopy.displayLimit) clearNoticeTimer();
+    else clearNoticeAfter(message === aiCopy.displayUnavailable ? 5000 : 1800);
+  };
+  const requestItemSelection = (item: TryOnSourceItem) => {
+    const result = assessTryOnSelection(tryOn.catalog.getSelectedItems(), item);
+    if (result === "unavailable") { flash(item.unavailableReason === "AI_TRY_ON_VARIANT_REQUIRED" ? aiCopy.variantRequired : item.unavailableReason === "AI_TRY_ON_IMAGE_UNAVAILABLE" ? aiCopy.catalogImageUnavailable : item.unavailableReason === "AI_TRY_ON_SOURCE_UNAVAILABLE" ? aiCopy.sourceUnavailable : aiCopy.displayUnavailable); return; }
+    if ((tryOn.singleWork || selectedWorkRef.current) && result !== "remove") { flash(aiCopy.displayConflict); return; }
+    if (result === "conflict") { flash(aiCopy.displayConflict); return; }
+    if (result === "limit") { flash(aiCopy.displayLimit); return; }
+    const outcome = tryOn.select(item);
+    if (outcome === "conflict") { flash(aiCopy.displayConflict); return; }
+    if (outcome === "limit") { flash(aiCopy.displayLimit); return; }
+    if (outcome === "unavailable") { flash(aiCopy.displayUnavailable); return; }
+    if (outcome === "inactive") return;
+    clearNoticeTimer(); setNotice(""); sceneState.edited();
+  };
+  const requestWorkSelection = (task: AgentTask) => {
+    if (selectedWorkRef.current === task.id) { selectedWorkRef.current = null; clearNoticeTimer(); setNotice(""); sceneState.clear(); tryOn.clearWork(); return; }
+    if (tryOn.catalog.getSelectedItems().length || selectedWorkRef.current) { flash(aiCopy.displayConflict); return; }
+    selectedWorkRef.current = task.id; clearNoticeTimer(); setNotice(""); sceneState.select(task); tryOn.selectWork(task.id);
   };
   const resetGeneration = () => {
     clearGenerationTimer();
@@ -312,7 +333,7 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
             ))}
           </View>
         ) : null}
-        {notice ? <Pressable accessibilityHint="关闭提示" accessibilityLiveRegion="polite" accessibilityRole="button" onPress={dismissNotice} style={[styles.notice, layoutPolicy.isLargeText && styles.heroMessageLargeText]}><Text style={styles.noticeText}>{notice}</Text></Pressable> : null}
+        {notice ? <Pressable accessibilityHint={notice === aiCopy.displayConflict || notice === aiCopy.displayLimit ? aiCopy.viewSelected : "关闭提示"} accessibilityLiveRegion="polite" accessibilityRole="button" onPress={() => { if (notice === aiCopy.displayConflict || notice === aiCopy.displayLimit) setMiniCardOpen(true); dismissNotice(); }} style={[styles.notice, layoutPolicy.isLargeText && styles.heroMessageLargeText]}><Text style={styles.noticeText}>{notice}{notice === aiCopy.displayConflict || notice === aiCopy.displayLimit ? ` ${aiCopy.viewSelected}` : ""}</Text></Pressable> : null}
         {generationState === "error" ? <Pressable accessibilityHint="关闭错误提示" accessibilityLiveRegion="assertive" accessibilityRole="button" onPress={resetGeneration} style={[styles.error, layoutPolicy.isLargeText && styles.heroMessageLargeText]}><Text style={styles.errorText}>真实试穿尚未接入，请先使用系统模特演示</Text></Pressable> : null}
         <View style={styles.heroBottom}>
           <CanvasActionButton expanded={miniCardOpen} label={`查看当前搭配商品，${localPreview ? previewWorks.length : liveProducts.length}件`} onPress={() => setMiniCardOpen(value => !value)} badge={<View style={[styles.matchBadge, generationState === "generated" && styles.matchBadgeDone]}>
@@ -342,10 +363,10 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
 
       {!localPreview ? <>
         {sceneOnly ? <StudioSceneSources client={live.client} works={sceneState.works} selectedId={sceneState.selected?.id}
-          onManageWork={removal.open} disabled={tryOn.disabled || removal.locked} loading={live.loading} onOpen={task => { openWorkProduct(task.id); }} onSelect={task => { sceneState.select(task); tryOn.selectWork(task.id); }} onCreate={onCreate}
+          onManageWork={removal.open} disabled={tryOn.disabled || removal.locked} loading={live.loading} onOpen={task => { openWorkProduct(task.id); }} onSelect={requestWorkSelection} onCreate={onCreate}
           onMore={live.historyAfter ? () => { void live.more("history"); } : undefined} onRetry={boundary.status === "ready" ? live.refresh : onOpenAccount} />
-          : <CanvasDisplayControls client={live.client} catalog={tryOn.catalog} onOpenItem={openItem} onSelect={item => { sceneState.edited(); tryOn.select(item); }}
-          onManageWork={removal.open} works={sceneState.works} selectedWorkId={tryOn.workId} onSelectWork={task => { sceneState.select(task); tryOn.selectWork(task.id); }}
+          : <CanvasDisplayControls client={live.client} catalog={tryOn.catalog} onOpenItem={openItem} onSelect={requestItemSelection}
+          onManageWork={removal.open} works={sceneState.works} selectedWorkId={tryOn.workId} onSelectWork={requestWorkSelection}
           disabled={removal.locked || boundary.status === "ready" && tryOn.disabled}
           onCreate={onCreate} onMarket={onMarket} onOpenAccount={onOpenAccount} />}
       </> : <><View accessibilityRole="tablist" style={styles.tabs}>
@@ -391,7 +412,7 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
       <SavedWorkActions removal={removal} active={screenActive} />
       <StudioPreviewPicker
         visible={screenActive && pickerOpen}
-        liveSettings={!localPreview ? <><CanvasModelSettings client={live.client} personal={personal} models={live.models} modelId={modelId} onSelectModel={id => { sceneState.edited(); tryOn.selectModel(id); }} scene={liveScene} onScene={value => { sceneState.edited(); tryOn.changeScene(value); }}
+        liveSettings={!localPreview ? <><CanvasModelSettings client={live.client} personal={personal} models={live.models} modelId={modelId} onSelectModel={id => { if (id === null && selectedItems.length) { setPickerOpen(false); flash(aiCopy.displayConflict); return; } sceneState.edited(); tryOn.selectModel(id); }} scene={liveScene} onScene={value => { sceneState.edited(); tryOn.changeScene(value); }}
           disabled={removal.locked || boundary.status === "ready" && tryOn.disabled} moreModels={live.modelsAfter ? () => { void live.more("models"); } : undefined} />
           {shownTask?.state === "completed" && shownTask.assets.length > 1 ? <View style={styles.liveOutputs}>{shownTask.assets.map(asset => <Pressable key={asset.id} accessibilityRole="tab" accessibilityState={{ selected: output?.id === asset.id }} onPress={() => { setOutputId(asset.id); setPickerOpen(false); }} style={styles.liveOutput}><Text style={styles.liveCaption}>{asset.kind === "model_display" ? aiCopy.modelResult : asset.kind === "poster" ? aiCopy.posterResult : aiCopy.sceneResult}</Text></Pressable>)}</View> : null}</> : undefined}
         subjectId={subjectId}

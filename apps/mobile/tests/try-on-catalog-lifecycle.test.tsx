@@ -68,6 +68,15 @@ function fixture(read: (path: string, signal?: AbortSignal) => Promise<unknown> 
   const client = createAgentAppClient({ accountId: ids[7]!, transport, assertSessionBinding() {} });
   return { client, calls };
 }
+it("rejects rapid conflicting additions against the latest selection before React rerenders", async () => {
+  const f = fixture(), otherTop = garment("work", ids[2]!, "top");
+  const hook = renderHook(() => useTryOnCatalog(f.client, "session"));
+  await waitFor(() => expect(hook.result.current.pages.work.loading).toBe(false));
+  let first: unknown, second: unknown;
+  act(() => { first = hook.result.current.toggle(top); second = hook.result.current.toggle(otherTop); });
+  expect(first).toBe("add"); expect(second).toBe("conflict");
+  expect(hook.result.current.selectedItems).toEqual([top]);
+});
 it("keeps one outfit across the three tabs and a focus return, then clears it for a different session", async () => {
   const f = fixture();
   const hook = renderHook(({ client, binding }) => useTryOnCatalog(client, binding), {

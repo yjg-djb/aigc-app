@@ -94,12 +94,15 @@ export function useStudioTryOn(live: Workspace, binding: string, source?: TaskRe
   return { catalog, modelId, scene, workId, restoredSource, sourceUnresolved, singleWork: workId !== null || restoredWorkDisplay, restoreError, busy, disabled,
     shownTask: canvasPending(live.task) || matchesTryOnSelection(live.task, catalog.selectedItems, modelId, scene) ? live.task : null,
     select(item: TryOnSourceItem) {
-      if (disabled) return;
-      edited.current = true; setSourceReady(true); setRestoredWorkDisplay(false); setWorkId(null); setRestoreError(null); catalog.toggle(item);
+      if (disabled) return "inactive" as const;
+      const result = catalog.toggle(item);
+      if (result !== "add" && result !== "remove") return result;
+      edited.current = true; setSourceReady(true); setRestoredWorkDisplay(false); setWorkId(null); setRestoreError(null);
+      return result;
     },
     clearWork() {
       if (disabled) return;
-      edited.current = true; setSourceReady(true); catalog.clear(); setWorkId(null); setRestoredWorkDisplay(false); setRestoredSource(null); setRestoreError(null);
+      edited.current = true; setSourceReady(true); catalog.cancelRestore(); setWorkId(null); setRestoredWorkDisplay(false); setRestoredSource(null); setRestoreError(null);
     },
     selectWork(id: string) {
       if (disabled) return;
