@@ -3,8 +3,7 @@ import { AppState } from "react-native";
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import { ScreenFocusContext, useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx";
 import { createSessionBoundIdempotencyKey } from "../../platform/network/idempotencyKey.ts";
-import { pickAlbumFile, type AlbumFile } from "../../platform/media/materials/albumPicker.ts";
-import { uploadMaterialFile } from "../../platform/network/materialFileUpload.ts";
+import type { AlbumFile } from "../../platform/media/materials/albumPicker.ts";
 import { assertNotAborted } from "../../platform/network/assertNotAborted.ts";
 import { createMaterialClient, type CreativeMaterial, type MaterialChoice } from "../../shared/materials/materialClient.ts";
 import { materialCopy as copy } from "../../shared/messages/creativeMaterials.ts";
@@ -90,6 +89,7 @@ export function useCreativeMaterials(limit = 2) {
       if (!active()) return;
       if (reservation.material) material = reservation.material;
       else {
+        const { uploadMaterialFile } = await import("../../platform/network/materialFileUpload.ts");
         await uploadMaterialFile(p.file, reservation.upload, signal, value => { if (active()) setProgress(value); });
         if (!active()) return;
         material = await api.complete(reservation.id);
@@ -119,6 +119,7 @@ export function useCreativeMaterials(limit = 2) {
       if (operation.current) return;
       const selection = new AbortController(); operation.current = selection; setBusy(true); setError("");
       try {
+        const { pickAlbumFile } = await import("../../platform/media/materials/albumPicker.ts");
         const file = await pickAlbumFile(imagesOnly);
         if (!ownsLease(lease, owner.current) || operation.current !== selection || !file) return;
         const p = {file, key: createSessionBoundIdempotencyKey(lease.binding!, "content-draft-create")};
