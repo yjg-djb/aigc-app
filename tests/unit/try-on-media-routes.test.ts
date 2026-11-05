@@ -73,6 +73,25 @@ function request(path: string, method = "GET", headers: Record<string, string> =
   return { req, res, recorded, url: new URL(path, "https://gateway.example.test") };
 }
 describe("try-on source authorization and immutable bytes", () => {
+  it("requires authentication and a dedicated capability service before exposing a display profile", async () => {
+    const h = fixture(), path = `${root}/display-profile/work/${id}`;
+    const authenticate = vi.fn(async () => ({ accountId: user }));
+    const q = request(path);
+    await expect(createTryOnRoutes({ authenticate, service: h.service })(q)).rejects.toMatchObject({ code: "AI_DISPLAY_PROFILE_NOT_CONFIGURED" });
+    expect(authenticate).toHaveBeenCalledOnce();
+    const displayProfile = vi.fn(async () => ({ version: 1 as const, source: "work" as const, id, subject: "vehicle" as const, placement: "vehicle_body" as const, selectionRoute: "single_work" as const, garmentSlot: null }));
+    const denied = createTryOnRoutes({ authenticate: async () => { throw Object.assign(Error("unauthorized"), { statusCode: 401 }); }, service: { ...h.service, sources: { ...h.sources, displayProfile } } });
+    await expect(denied(request(path))).rejects.toMatchObject({ statusCode: 401 }); expect(displayProfile).not.toHaveBeenCalled();
+    const route = createTryOnRoutes({ authenticate, service: { ...h.service, sources: { ...h.sources, displayProfile } } });
+    const result = request(path); expect(await route(result)).toBe(true);
+    expect(displayProfile).toHaveBeenCalledWith(user, "work", id);
+    expect(result.recorded.statusCode).toBe(200);
+    expect(result.recorded.headers.get("cache-control")).toBe("no-store");
+    expect(JSON.parse(String(result.recorded.body))).toMatchObject({ subject: "vehicle", placement: "vehicle_body" });
+    displayProfile.mockResolvedValueOnce({ version: 1, source: "work", id: "80000000-0000-4000-8000-000000000099", subject: "vehicle", placement: "vehicle_body", selectionRoute: "single_work", garmentSlot: null });
+    await expect(route(request(path))).rejects.toMatchObject({ code: "AI_DISPLAY_PROFILE_MISMATCH" });
+    expect(await route(request(`${path}?source=other`))).toBe(false);
+  });
   it.each(["private_result", "catalog"] as const)("rechecks %s source after download and never returns revoked content", async kind => {
     const h = fixture(kind); h.inspect.mockRejectedValueOnce(tryOnError("AI_TRY_ON_SOURCE_UNAVAILABLE", 404));
     await expect(h.media.readSource(user, h.source.source, id, signal())).rejects.toMatchObject({ statusCode: 404 });

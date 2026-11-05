@@ -180,6 +180,36 @@ describe.skipIf(!url).sequential("outfit immutable source and existing display a
     await database.query("insert into cart_items(id,user_id,product_id,variant_id,quantity,customization) values($1,$2,$3,$4,2,'{}')", [cartId, x.h.userId, productId, variantId]);
     return { storeId, categoryId, productId, cartId, variantId };
   }
+  it("only recommends categories for owned valid sources, while leaving unsupported film unavailable", async () => {
+    const x = await setup(), item = x.intent.items.find(value => value.slot === "top")!, product = await catalog(x);
+    expect(await x.sources.displayProfile!(x.h.userId, "work", item.id)).toMatchObject({ subject: "person", placement: "apparel", selectionRoute: "try_on", garmentSlot: "top" });
+    await expect(x.sources.displayProfile!(x.h.foreign, "work", item.id)).rejects.toMatchObject({ code: "AI_TRY_ON_SOURCE_UNAVAILABLE" });
+    await database.query("update products set catalog_attributes=$2::jsonb where id=$1", [product.productId, JSON.stringify({ product_type: "汽车玻璃膜" })]);
+    expect(await x.sources.displayProfile!(x.h.userId, "favorite", product.productId)).toMatchObject({ subject: "vehicle", placement: "vehicle_window", selectionRoute: "unavailable", garmentSlot: null });
+    expect(await x.sources.displayProfile!(x.h.userId, "cart", product.cartId)).toMatchObject({ subject: "vehicle", placement: "vehicle_window", selectionRoute: "unavailable" });
+    await expect(x.sources.displayProfile!(x.h.foreign, "favorite", product.productId)).rejects.toMatchObject({ code: "AI_TRY_ON_SOURCE_UNAVAILABLE" });
+    await database.query("delete from product_favorites where user_id=$1 and product_id=$2", [x.h.userId, product.productId]);
+    await expect(x.sources.displayProfile!(x.h.userId, "favorite", product.productId)).rejects.toMatchObject({ code: "AI_TRY_ON_SOURCE_UNAVAILABLE" });
+    expect(x.agent.createTask).not.toHaveBeenCalled();
+  });
+  it("reads the confirmed vehicle-wrap specialist from an owned design rather than its name", async () => {
+    const x = await setup(), original = x.h.creative.createTask.getMockImplementation()!;
+    x.h.creative.createTask.mockImplementation(async (user, input) => {
+      const task = await original(user, input), result = task.result as { creative_agent: { design_brief: Record<string, unknown> } };
+      const brief = result.creative_agent.design_brief, identity = brief.identity_fingerprint as Record<string, unknown>;
+      brief.product_type = "汽车贴膜"; brief.title = "用户作品";
+      identity.specialist_skill_id = "category.vehicle_wrap.window_film"; identity.product_form = "汽车车窗膜";
+      brief.category_capability = { family: "vehicle_wrap", subcategory: "window_film", specialist_skill_id: "category.vehicle_wrap.window_film" };
+      return task;
+    });
+    const body = x.h.createInput(); await x.h.runtime().service.create(x.h.userId, "creative", body); await x.h.runtime().scheduler.runOnce();
+    const task = await x.h.runtime().service.get(x.h.userId, body.idempotencyKey);
+    expect(task.state).toBe("completed");
+    expect((await x.h.request(`/api/ai/agent-tasks/${task.id}/confirm`, { ...task.design!, idempotencyKey: task.id })).status).toBe(200);
+    expect(await x.sources.displayProfile!(x.h.userId, "work", task.id)).toMatchObject({ subject: "vehicle", placement: "vehicle_window", selectionRoute: "single_work", garmentSlot: null });
+    await expect(x.sources.displayProfile!(x.h.foreign, "work", task.id)).rejects.toMatchObject({ code: "AI_TRY_ON_SOURCE_UNAVAILABLE" });
+    expect(x.agent.createTask).not.toHaveBeenCalled();
+  });
   it("favorite and cart resolve the same product identity without touching shopping data", async () => {
     const x = await setup(), product = await catalog(x);
     const favorite = await x.sources.resolve(x.h.userId, { source: "favorite", id: product.productId, slot: "top" });

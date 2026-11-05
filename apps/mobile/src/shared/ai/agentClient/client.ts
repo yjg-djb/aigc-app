@@ -6,6 +6,7 @@ import { array, boolean, choice, integer, invalid, nullable, record, timestamp, 
 import { decodeTryOnSourceItem, decodeTryOnSourcePage, tryOnSources, type TryOnSource, type TryOnSourceItem } from "./tryOn.ts";
 import { createPersonalPhotoClient } from "./personPhotos.ts";
 import { decodeProgress } from "./progress.ts";
+import { decodeDisplayProductProfile } from "./displayProductProfile.ts";
 
 const root = "/api/ai/agent-tasks";
 /** Account ownership comes from the authenticated server, never from parsing a token. */
@@ -147,6 +148,10 @@ export function createAgentAppClient(options: {
         if (item.source !== kind || item.id !== identifier) return invalid();
         return item;
       }, signal);
+    },
+    displayProductProfile(source: TryOnSource, id: string, signal?: AbortSignal) {
+      const kind = choice(source, tryOnSources), identifier = uuid(id);
+      return request(`/api/ai/try-on/display-profile/${kind}/${identifier}`, data => decodeDisplayProductProfile(data, kind, identifier), signal);
     },
     tryOnSourceImage(value: TryOnSourceItem, signal?: AbortSignal) {
       const item = decodeTryOnSourceItem(value);

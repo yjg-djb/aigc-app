@@ -22,6 +22,20 @@ function fixture(handler: TestFetch = async () => Response.json(status)) {
 }
 const bytes = () => new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0, 0, 0, 0, 0]);
 describe("try-on typed client and private photo transport", () => {
+  it("reads an authenticated display recommendation without treating an unavailable product as selectable", async () => {
+    const profile = { version: 1, source: "favorite", id, subject: "vehicle", placement: "vehicle_window", selectionRoute: "unavailable", garmentSlot: null };
+    const f = fixture(async () => Response.json(profile));
+    expect(await f.client.displayProductProfile("favorite", id)).toEqual(profile);
+    const [url, init] = f.fetcher.mock.calls[0]!;
+    expect(String(url)).toContain(`/api/ai/try-on/display-profile/favorite/${id}`);
+    expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer fixture-only");
+    for (const change of [{ id: randomUUID() }, { source: "cart" }, { placement: "hand" }, { selectionRoute: "try_on", garmentSlot: "top" }, { unexpected: true }]) {
+      const invalid = fixture(async () => Response.json({ ...profile, ...change }));
+      await expect(invalid.client.displayProductProfile("favorite", id)).rejects.toThrow();
+    }
+    const disposed = fixture(async () => { disposed.dispose(); return Response.json(profile); });
+    await expect(disposed.client.displayProductProfile("favorite", id)).rejects.toThrow("SESSION_CHANGED");
+  });
   it("uses the one authenticated transport with binary bytes rather than JSON/base64 and refuses auto replay", async () => {
     const f = fixture(); const body = bytes();
     await f.client.personalPhotos.upload(id, body, "image/png");

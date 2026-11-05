@@ -4,6 +4,8 @@ import { privateResultId, privateResultKey, validatePrivateResult, type PrivateR
 import { tryOnError, tryOnGarmentKey, tryOnSlotFromClues, tryOnSource, tryOnSourcePath, type TryOnItem, type TryOnResolvedSource, type TryOnSource, type TryOnSourceRepository, type TryOnSourceView } from "../../context/display-try-on.ts";
 import { productPolicyAuthorityPredicate } from "./catalog-read-repository.ts";
 import { isRelativeCatalogImageAddress } from "../../context/catalog-image-address.ts";
+import { displayProductProfile } from "../../context/display-product-profile.ts";
+import { displayIdentityDigest } from "../../context/display-agent-command.ts";
 
 type Row = Record<string, unknown>;
 const obj = (value: unknown): Readonly<Record<string, unknown>> => value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
@@ -94,6 +96,45 @@ export async function assertTryOnAdmission(tx: QueryExecutor, userId: string, ge
 }
 export function createPostgresTryOnSourceRepository(database: Database): TryOnSourceRepository {
   return {
+    async displayProfile(rawUserId, rawSource, rawId) {
+      const userId = privateResultId(rawUserId), source = tryOnSource(rawSource), id = privateResultId(rawId);
+      return database.run(async tx => {
+        await viewer(tx, userId);
+        let garment: TryOnResolvedSource | undefined;
+        try { garment = await resolveTryOnSource(tx, userId, { source, id }); }
+        catch (error) {
+          if (!error || typeof error !== "object" || !("code" in error) || typeof error.code !== "string"
+            || !["AI_TRY_ON_SLOT_UNAVAILABLE", "AI_TRY_ON_VARIANT_REQUIRED", "AI_TRY_ON_IMAGE_UNAVAILABLE"].includes(error.code)) throw error;
+        }
+        if (source === "work") {
+          const row = (await tx.query<Row>(`select s.brief_json,s.identity_sha256 from ai_generation_jobs j
+            join ai_agent_app_tasks a on a.generation_id=j.id and a.agent='creative'
+            join ai_confirmed_design_sources s on s.generation_id=j.id and s.user_id=j.user_id
+            join ${await savedWorkReadTable(tx)} r on r.generation_id=j.id and r.user_id=j.user_id
+            where exists(select 1 from ai_design_confirmations c where c.generation_id=j.id and c.user_id=j.user_id)
+              and j.id=$1::uuid and j.user_id=$2::uuid and j.status='completed' and r.state='active' and r.expires_at>clock_timestamp()
+              and r.sha256=s.asset_sha256 and j.storage_path=r.object_key and j.image_url='/api/ai/private-results/'||j.id::text||'/content'
+            for share of j,a,s,r`, [id, userId])).rows[0];
+          if (!row) throw tryOnError("AI_TRY_ON_SOURCE_UNAVAILABLE", 404);
+          const brief = obj(JSON.parse(String(row.brief_json)));
+          if (displayIdentityDigest(JSON.stringify(brief.identity_fingerprint)) !== row.identity_sha256) throw tryOnError("AI_TRY_ON_SOURCE_CHANGED", 409);
+          return displayProductProfile({ source, id, brief, garmentSlot: garment?.slot ?? null, canSelectGarment: !!garment });
+        }
+        const relation = source === "favorite" ? "join product_favorites relation on relation.product_id=product.id and relation.user_id=$2::uuid"
+          : "join cart_items relation on relation.product_id=product.id and relation.user_id=$2::uuid";
+        const variant = source === "cart" ? "left join product_variants variant on variant.id=relation.variant_id and variant.product_id=product.id" : "left join product_variants variant on false";
+        const where = source === "favorite" ? "product.id=$1::uuid" : "relation.id=$1::uuid and (relation.variant_id is null or variant.id is not null)";
+        const row = (await tx.query<Row>(`select product.category,product.catalog_attributes,variant.attributes variant_attributes from products product
+          join stores store on store.id=product.store_id ${relation} ${variant}
+          where ${where} and product.status='active' and product.resource_type='product' and product.brand_rights_current
+            and product.ip_rights_current and store.status='active' and store.qualification_expires_at>clock_timestamp()
+            ${productPolicyAuthorityPredicate} for share of product,store,relation`, [id, userId])).rows[0];
+        if (!row) throw tryOnError("AI_TRY_ON_SOURCE_UNAVAILABLE", 404);
+        const attrs = obj(row.catalog_attributes), variantAttrs = obj(row.variant_attributes);
+        return displayProductProfile({ source, id, attributes: { ...attrs, ...(variantAttrs.try_on_slot === undefined ? {} : { try_on_slot: variantAttrs.try_on_slot }) }, category: row.category,
+          garmentSlot: garment?.slot ?? null, canSelectGarment: !!garment });
+      });
+    },
     inspect: (userId, source, id) => database.run(tx => resolveTryOnSource(tx, privateResultId(userId), { source, id })),
     resolve: (userId, item) => database.run(tx => resolveTryOnSource(tx, privateResultId(userId), item)),
     admitted: (userId, id) => database.run(tx => assertTryOnAdmission(tx, privateResultId(userId), privateResultId(id))),
