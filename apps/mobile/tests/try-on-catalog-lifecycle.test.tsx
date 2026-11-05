@@ -77,6 +77,38 @@ it("rejects rapid conflicting additions against the latest selection before Reac
   expect(first).toBe("add"); expect(second).toBe("conflict");
   expect(hook.result.current.selectedItems).toEqual([top]);
 });
+it("refuses replacement after the candidate is changed or removed while confirmation is open", async () => {
+  const candidate = garment("work", ids[2]!, "top");
+  let workItems = [top, candidate];
+  const f = fixture(async path => ({ items: path.includes("source=work") ? workItems : [], nextAfter: null }));
+  const hook = renderHook(() => useTryOnCatalog(f.client, "session"));
+  await waitFor(() => expect(hook.result.current.pages.work.loading).toBe(false));
+  act(() => { hook.result.current.toggle(top); });
+  const version = hook.result.current.selectionVersion();
+  workItems = [top, { ...candidate, title: "changed source" }];
+  act(() => hook.result.current.refresh());
+  await waitFor(() => expect(hook.result.current.pages.work.items[1]?.title).toBe("changed source"));
+  let outcome: unknown;
+  act(() => { outcome = hook.result.current.replace(candidate, version); });
+  expect(outcome).toBe("stale"); expect(hook.result.current.selectedItems).toEqual([top]);
+  workItems = [top];
+  act(() => hook.result.current.refresh());
+  await waitFor(() => expect(hook.result.current.pages.work.items).toHaveLength(1));
+  act(() => { outcome = hook.result.current.replace(candidate, version); });
+  expect(outcome).toBe("stale"); expect(hook.result.current.selectedItems).toEqual([top]);
+});
+it("refuses a stale replacement after the account session changes", async () => {
+  const candidate = garment("work", ids[2]!, "top");
+  const f = fixture(async path => ({ items: path.includes("source=work") ? [top, candidate] : [], nextAfter: null }));
+  const hook = renderHook(({ binding }) => useTryOnCatalog(f.client, binding), { initialProps: { binding: "account-a" } });
+  await waitFor(() => expect(hook.result.current.pages.work.loading).toBe(false));
+  act(() => { hook.result.current.toggle(top); });
+  const version = hook.result.current.selectionVersion(), oldReplace = hook.result.current.replace;
+  hook.rerender({ binding: "account-b" });
+  let outcome: unknown;
+  act(() => { outcome = oldReplace(candidate, version); });
+  expect(outcome).toBe("inactive"); expect(hook.result.current.selectedItems).toEqual([]);
+});
 it("keeps one outfit across the three tabs and a focus return, then clears it for a different session", async () => {
   const f = fixture();
   const hook = renderHook(({ client, binding }) => useTryOnCatalog(client, binding), {

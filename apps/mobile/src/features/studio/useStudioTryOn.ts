@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { agentWorkspaceError, canvasPending, type useAgentWorkspace } from "../agents/useAgentWorkspace.ts";
 import { taskReference, type AgentTask, type DisplaySource, type TaskReference, type TryOnSourceItem } from "../../shared/ai/agentClient/index.ts";
 import { aiCanvasCopy as copy } from "../../shared/messages/aiCanvas.ts";
@@ -89,6 +89,8 @@ export function useStudioTryOn(live: Workspace, binding: string, source?: TaskRe
   }, [live.client, live.loading, live.submissionUnconfirmed, live.task, saved, sceneDraft, source?.agent, source?.id, catalog.pages.work, restoreRevision, options.autoSelectFirst]);
   const busy = live.loading || live.busy || canvasPending(live.task);
   const disabled = busy || live.submissionUnconfirmed || !live.client;
+  const disabledRef = useRef(disabled);
+  useLayoutEffect(() => { disabledRef.current = disabled; }, [disabled]);
   const sourceUnresolved = !sourceReady && !sceneDraft
     && live.task?.agent === "display" && !live.task.tryOn && source?.agent !== "creative";
   return { catalog, modelId, scene, workId, restoredSource, sourceUnresolved, singleWork: workId !== null || restoredWorkDisplay, restoreError, busy, disabled,
@@ -97,6 +99,13 @@ export function useStudioTryOn(live: Workspace, binding: string, source?: TaskRe
       if (disabled) return "inactive" as const;
       const result = catalog.toggle(item);
       if (result !== "add" && result !== "remove") return result;
+      edited.current = true; setSourceReady(true); setRestoredWorkDisplay(false); setWorkId(null); setRestoreError(null);
+      return result;
+    },
+    replace(item: TryOnSourceItem, expectedVersion: number) {
+      if (disabledRef.current) return "inactive" as const;
+      const result = catalog.replace(item, expectedVersion);
+      if (result !== "replaced") return result;
       edited.current = true; setSourceReady(true); setRestoredWorkDisplay(false); setWorkId(null); setRestoreError(null);
       return result;
     },

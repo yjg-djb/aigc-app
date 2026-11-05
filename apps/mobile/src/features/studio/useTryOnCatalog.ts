@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import type { AgentWorkspaceClient } from "../agents/useAgentWorkspace.ts";
 import type { TryOnItem, TryOnSource, TryOnSourceItem } from "../../shared/ai/agentClient/tryOn.ts";
 import { tryOnSources } from "../../shared/ai/agentClient/tryOn.ts";
-import { assessTryOnSelection, selectedTryOnItems, toggleTryOnGarment } from "./tryOnSelection.ts";
+import { assessTryOnSelection, replaceTryOnGarment, selectedTryOnItems, toggleTryOnGarment } from "./tryOnSelection.ts";
 import { agentWorkspaceError } from "../agents/useAgentWorkspace.ts";
 
 type Page = { readonly items: readonly TryOnSourceItem[]; readonly nextAfter: string | null; readonly loading: boolean; readonly error: string | null };
@@ -35,6 +35,8 @@ export function useTryOnCatalog(client: AgentWorkspaceClient | null, binding: st
   // expire with the client lease. An account change must start completely empty.
   const view = matching ? pages.rows : pages.binding === binding ? refreshing() : blank();
   if (!matching) setPages({ client, binding, revision, rows: view });
+  const pagesRef = useRef(view);
+  useLayoutEffect(() => { pagesRef.current = view; });
   useLayoutEffect(() => {
     if (!client) return;
     const owner = { client, live: true, busy: new Set<TryOnSource>(), controller: new AbortController() };
@@ -70,10 +72,23 @@ export function useTryOnCatalog(client: AgentWorkspaceClient | null, binding: st
     const resolved = await Promise.all(items.map(item => owner.client.tryOnSource(item.source, item.id, owner.controller.signal)));
     selectedTryOnItems(resolved);
     if (resolved.some((item, index) => item.slot !== items[index]?.slot)) throw Error("AI_TRY_ON_SOURCE_CHANGED");
-    if (owner.live && selectionRevision.current === turn) updateSelection(resolved);
+    if (owner.live && selectionRevision.current === turn) { selectionRevision.current++; updateSelection(resolved); }
   }
   return { pages: view, activeSource, selectedItems, activePage: view[activeSource],
     getSelectedItems() { return selectionRef.current.binding === binding ? selectionRef.current.items : []; },
+    selectionVersion() { return selectionRevision.current; },
+    replace(item: TryOnSourceItem, expectedVersion: number) {
+      if (!lease.current?.live || lease.current.client !== client || selectionRef.current.binding !== binding) return "inactive" as const;
+      const page = pagesRef.current[item.source];
+      const candidate = page.items.find(value => value.id === item.id);
+      if (page.loading || page.error || !candidate || candidate.garmentKey !== item.garmentKey || candidate.slot !== item.slot
+        || candidate.unavailableReason !== item.unavailableReason || candidate.variantId !== item.variantId
+        || candidate.productId !== item.productId || candidate.contentPath !== item.contentPath || candidate.title !== item.title) return "stale" as const;
+      if (selectionRevision.current !== expectedVersion || item.source === "work" && removed.current.ids.has(item.id)
+        || assessTryOnSelection(selectionRef.current.items, item) !== "conflict") return "stale" as const;
+      selectionRevision.current++; updateSelection(replaceTryOnGarment(selectionRef.current.items, item));
+      return "replaced" as const;
+    },
     changeSource: setActiveSource, more, restore,
     clear() { selectionRevision.current++; updateSelection([]); },
     cancelRestore() { selectionRevision.current++; },

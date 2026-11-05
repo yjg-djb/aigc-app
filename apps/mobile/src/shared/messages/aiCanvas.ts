@@ -26,6 +26,7 @@ export const aiCanvasCopy = {
   unavailable: "此作品暂时无法查看", receiptUnknown: "正在确认上次提交，请重新加载后继续",
   sourceUnavailable: "图片已过期或已移除，请选择其他作品", slotUnavailable: "这件商品暂不支持服装试穿", variantRequired: "请先在商品页选择规格", catalogImageUnavailable: "商品图片暂不可用", sourceRemoved: "不可用",
   displayConflict: "这件商品暂时不能与已选商品一起展示，请先调整已选商品。", displayUnavailable: "这件商品的展示方式暂未接通，尚未加入。", displayLimit: "当前一次最多展示 3 件商品，请先调整已选商品。", viewSelected: "查看已选商品",
+  replaceTitle: "替换已选商品？", replaceDetail: (existing: string, incoming: string) => `已选的${existing}与${incoming}占用相同展示位置。确认替换后，原商品会从本次展示移除。`, replaceConfirm: "确认替换", replaceCancel: "取消", replaceStale: "已选商品发生变化，请重新选择后确认。",
   imageError: "图片暂时未能加载，请重试", imageLoading: "正在加载图片…",
   dismissError: "关闭错误提示", cart: "购物车", openProduct: "查看商品", retryImage: "重新加载图片",
   customPurchaseUnavailable: "这件定制作品暂未接通购买，作品已保留。",

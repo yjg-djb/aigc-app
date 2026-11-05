@@ -7,7 +7,7 @@ import { studioProductCopy } from "../src/shared/messages/studioProducts";
 import { act, cleanup, fireEvent, render, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
-import { AppState, nativeEvents, emitKeyboard } from "./native-test-boundary";
+import { AppState, nativeEvents, emitKeyboard, alertCalls } from "./native-test-boundary";
 import { agentWorkspaceCopy as copy } from "../src/shared/messages/agentWorkspace";
 import type { AgentDraft, AgentTask, CreateCommand, DisplaySource, TryOnSource, TryOnSourceItem } from "../src/shared/ai/agentClient";
 import type { MobileApiRequestOptions } from "../src/platform/network/apiClient";
@@ -467,7 +467,7 @@ it("scene saved-source: generates from an existing confirmation without silently
   const command = [...h.drafts.values()][0]!.command;
   expect(command.body.input).toMatchObject({ projectId: uuid(1912), selection: { confirmationId: uuid(60), sourceTaskId: h.tasks.get(id)!.design!.taskId } });
 });
-beforeEach(() => { vi.useFakeTimers(); AppState.currentState = "active"; harness.binding = "synthetic-session-account-A"; harness.accountId = uuid(1); harness.request.mockReset(); harness.commerceRequest.mockReset(); });
+beforeEach(() => { vi.useFakeTimers(); alertCalls.length = 0; AppState.currentState = "active"; harness.binding = "synthetic-session-account-A"; harness.accountId = uuid(1); harness.request.mockReset(); harness.commerceRequest.mockReset(); });
 afterEach(() => { cleanup(); emitKeyboard(false); vi.useRealTimers(); });
 
 const studioProps = { onOpenConfirmedProduct: vi.fn(), cartIds: [], onAddToCart: vi.fn(), onCheckout: vi.fn(), onMarket: vi.fn(), onOpenAccount: vi.fn(), onCreate: vi.fn() };
@@ -1031,6 +1031,36 @@ it("does not count or submit a favorite whose display capability is unavailable"
   expect(view.getByText(canvasCopy.displayUnavailable)).toBeDefined();
   expect(view.getByRole("button", { name: "查看当前搭配商品，0件" })).toBeDefined();
   expect(view.getByRole("checkbox", { name: "选择展示：汽车贴膜" }).getAttribute("aria-checked")).toBe("false");
+  expect(writes()).toHaveLength(0);
+});
+
+it("replaces a conflicting garment only after confirmation and submits the confirmed selection", async () => {
+  const h = setup();
+  h.sources.work.push(garment("work", 1011, "旧上衣"), garment("work", 1012, "新上衣"));
+  const view = render(<StudioScreen {...studioProps} />); await flush();
+  fireEvent.click(view.getByRole("checkbox", { name: "选择展示：旧上衣" })); await flush();
+  fireEvent.click(view.getByRole("checkbox", { name: "选择展示：新上衣" })); await flush();
+  expect(view.getByRole("checkbox", { name: "选择展示：旧上衣" }).getAttribute("aria-checked")).toBe("true");
+  expect(view.getByRole("checkbox", { name: "选择展示：新上衣" }).getAttribute("aria-checked")).toBe("false");
+  const confirm = alertCalls.at(-1)?.find(button => button.text === canvasCopy.replaceConfirm);
+  expect(confirm).toBeDefined(); act(() => confirm!.onPress?.()); await flush();
+  expect(view.getByRole("checkbox", { name: "选择展示：旧上衣" }).getAttribute("aria-checked")).toBe("false");
+  expect(view.getByRole("checkbox", { name: "选择展示：新上衣" }).getAttribute("aria-checked")).toBe("true");
+  expect(view.getByRole("button", { name: "查看当前搭配商品，1件" })).toBeDefined();
+  requestImage(view); await flush();
+  expect([...h.drafts.values()][0]!.command.body.input).toMatchObject({ mode: "try_on", items: [{ source: "work", id: uuid(1012), slot: "top" }] });
+});
+
+it("does not apply a replacement after the selected items change while confirmation is open", async () => {
+  const h = setup(); h.sources.work.push(garment("work", 1013, "原上衣"), garment("work", 1014, "待替换上衣"));
+  const view = render(<StudioScreen {...studioProps} />); await flush();
+  fireEvent.click(view.getByRole("checkbox", { name: "选择展示：原上衣" })); await flush();
+  fireEvent.click(view.getByRole("checkbox", { name: "选择展示：待替换上衣" })); await flush();
+  const confirm = alertCalls.at(-1)?.find(button => button.text === canvasCopy.replaceConfirm);
+  fireEvent.click(view.getByRole("checkbox", { name: "选择展示：原上衣" })); await flush();
+  expect(confirm).toBeDefined(); act(() => confirm!.onPress?.()); await flush();
+  expect(view.getByText(canvasCopy.replaceStale)).toBeDefined();
+  expect(view.getByRole("button", { name: "查看当前搭配商品，0件" })).toBeDefined();
   expect(writes()).toHaveLength(0);
 });
 

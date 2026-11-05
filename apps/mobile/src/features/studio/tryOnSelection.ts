@@ -19,6 +19,20 @@ export function assessTryOnSelection(items: readonly SelectableGarment[], next: 
   if (items.length >= 3) return "limit";
   return "add";
 }
+export function conflictingTryOnItems<T extends SelectableGarment>(items: readonly T[], next: SelectableGarment): readonly T[] {
+  return next.slot === null ? [] : items.filter(item => item.slot !== null && tryOnSlotsConflict(item.slot, next.slot!));
+}
+/** Called only after explicit confirmation and a fresh selection-version check. */
+export function replaceTryOnGarment<T extends SelectableGarment>(items: readonly T[], next: T): readonly T[] {
+  if (assessTryOnSelection(items, next) !== "conflict") return items;
+  const conflicts = new Set(conflictingTryOnItems(items, next).map(item => item.garmentKey));
+  let inserted = false;
+  return Object.freeze(items.flatMap(item => {
+    if (!conflicts.has(item.garmentKey)) return [item];
+    if (inserted) return [];
+    inserted = true; return [next];
+  }));
+}
 /** Shared by the existing three tabs and lower-left basket; changing tabs is not a selection action. */
 export function toggleTryOnGarment<T extends SelectableGarment>(items: readonly T[], next: T): readonly T[] {
   const result = assessTryOnSelection(items, next);

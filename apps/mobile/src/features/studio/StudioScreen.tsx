@@ -1,6 +1,6 @@
 import { useStudioEntryRetention } from "./useStudioEntryRetention.ts";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { FlatList, Image, type ImageSourcePropType, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Alert, FlatList, Image, type ImageSourcePropType, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { zhCN } from "../../shared/messages/zh-CN";
 import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
@@ -31,7 +31,7 @@ import { aiCanvasCopy as aiCopy } from "../../shared/messages/aiCanvas.ts";
 import { usePersonalPhoto } from "./usePersonalPhoto.ts";
 import { useStudioTryOn } from "./useStudioTryOn.ts";
 import { useTryOnSourceImage } from "./useTryOnSourceImage.ts";
-import { assessTryOnSelection, selectedTryOnItems } from "./tryOnSelection.ts";
+import { assessTryOnSelection, conflictingTryOnItems, selectedTryOnItems } from "./tryOnSelection.ts";
 import { designerPurchaseCopy } from "../../shared/messages/designerPurchase.ts";
 import { StudioSceneSources } from "./StudioSceneSources.tsx";
 import { useSavedWorkRemoval } from "./useSavedWorkRemoval.ts";
@@ -206,14 +206,31 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
     if (message === aiCopy.displayConflict || message === aiCopy.displayLimit) clearNoticeTimer();
     else clearNoticeAfter(message === aiCopy.displayUnavailable ? 5000 : 1800);
   };
+  const offerReplacement = (item: TryOnSourceItem) => {
+    const conflicts = conflictingTryOnItems(tryOn.catalog.getSelectedItems(), item);
+    if (!conflicts.length) { flash(aiCopy.replaceStale); return; }
+    const version = tryOn.catalog.selectionVersion();
+    flash(aiCopy.displayConflict);
+    Alert.alert(aiCopy.replaceTitle, aiCopy.replaceDetail(conflicts.map(value => `「${value.title}」`).join("、"), `「${item.title}」`), [
+      { text: aiCopy.replaceCancel, style: "cancel" },
+      { text: aiCopy.viewSelected, onPress: () => { clearNoticeTimer(); setNotice(""); setMiniCardOpen(true); } },
+      { text: aiCopy.replaceConfirm, onPress: () => {
+        if (selectedWorkRef.current) { flash(aiCopy.replaceStale); return; }
+        const outcome = tryOn.replace(item, version);
+        if (outcome === "stale") { flash(aiCopy.replaceStale); return; }
+        if (outcome === "inactive") return;
+        clearNoticeTimer(); setNotice(""); sceneState.edited();
+      } },
+    ]);
+  };
   const requestItemSelection = (item: TryOnSourceItem) => {
     const result = assessTryOnSelection(tryOn.catalog.getSelectedItems(), item);
     if (result === "unavailable") { flash(item.unavailableReason === "AI_TRY_ON_VARIANT_REQUIRED" ? aiCopy.variantRequired : item.unavailableReason === "AI_TRY_ON_IMAGE_UNAVAILABLE" ? aiCopy.catalogImageUnavailable : item.unavailableReason === "AI_TRY_ON_SOURCE_UNAVAILABLE" ? aiCopy.sourceUnavailable : aiCopy.displayUnavailable); return; }
     if ((tryOn.singleWork || selectedWorkRef.current) && result !== "remove") { flash(aiCopy.displayConflict); return; }
-    if (result === "conflict") { flash(aiCopy.displayConflict); return; }
+    if (result === "conflict") { offerReplacement(item); return; }
     if (result === "limit") { flash(aiCopy.displayLimit); return; }
     const outcome = tryOn.select(item);
-    if (outcome === "conflict") { flash(aiCopy.displayConflict); return; }
+    if (outcome === "conflict") { offerReplacement(item); return; }
     if (outcome === "limit") { flash(aiCopy.displayLimit); return; }
     if (outcome === "unavailable") { flash(aiCopy.displayUnavailable); return; }
     if (outcome === "inactive") return;

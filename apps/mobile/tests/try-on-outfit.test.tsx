@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { decodeTryOnInput, decodeTryOnSourceItem, type TryOnSlot } from "../src/shared/ai/agentClient/tryOn.ts";
-import { assessTryOnSelection, selectedTryOnItems, toggleTryOnGarment } from "../src/features/studio/tryOnSelection.ts";
+import { assessTryOnSelection, replaceTryOnGarment, selectedTryOnItems, toggleTryOnGarment } from "../src/features/studio/tryOnSelection.ts";
 
 const ids = ["6de6fa0c-55c7-47b5-9f35-c414c2e0777c", "d8f91716-536a-5625-abbc-cb78a64c033c", "adc2e9b9-e656-4a05-ba88-d1b16746edd9"];
 const garment = (slot: TryOnSlot, index: number) => ({ source: "work" as const, id: ids[index]!, garmentKey: ids[index]!, slot, unavailableReason: null });
@@ -21,6 +21,12 @@ describe("confirmed two-piece studio selection", () => {
     expect(toggleTryOnGarment([top, bottom], outfit)).toEqual([top, bottom]);
     expect(toggleTryOnGarment([top, outfit], outfit)).toEqual([top]);
     expect(toggleTryOnGarment([top, outfit], bottom)).toEqual([top, outfit]);
+  });
+  it("replaces only overlapping positions and retains the earliest unaffected item", () => {
+    const top = garment("top", 1), bottom = garment("bottom", 2), outfit = garment("outerwear_bottom", 0);
+    expect(replaceTryOnGarment([top, bottom], outfit)).toEqual([top, outfit]);
+    expect(replaceTryOnGarment([bottom, top], outfit)).toEqual([outfit, top]);
+    expect(replaceTryOnGarment([top], bottom)).toEqual([top]);
   });
   it("never admits unavailable or excess items and validates the final selection", () => {
     const top = garment("top", 0), bottom = garment("bottom", 1), coat = garment("outerwear", 2);
