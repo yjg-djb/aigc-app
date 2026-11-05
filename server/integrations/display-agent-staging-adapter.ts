@@ -35,6 +35,11 @@ export function createDisplayAgentStagingAdapter(environment:NodeJS.ProcessEnv=p
     if(manifest.contract_version!==contractVersion||manifest.release_scope!==releaseScope||manifest.real_user_traffic_allowed!==false
       ||lookup.version!=="1.0.0"||lookup.durable!==true||lookup.request_digest!=="sha256_raw_http_body")fail("AI_ENGINE_CONTRACT_MISMATCH");
   }
+  async function preflightVehicleTransfer(){
+    await preflightSubmission();
+    const manifest=object(await request("/mobile-contract/manifest")),vehicle=object(manifest.vehicle_transfer);
+    if(vehicle.version!=="vehicle_transfer_v1"||vehicle.available!==true)fail("AI_DISPLAY_VEHICLE_UNAVAILABLE",503);
+  }
   async function readSubmission(submission:DisplaySubmission,signal?:AbortSignal):Promise<Record<string,unknown>|null>{
     validateDisplaySubmission(submission,submission.userId);
     if(submission.scopeHash!==submissionScope)fail("AI_DISPLAY_SCOPE_CONFLICT");
@@ -51,7 +56,7 @@ export function createDisplayAgentStagingAdapter(environment:NodeJS.ProcessEnv=p
   async function findSubmission(submission:DisplaySubmission,signal?:AbortSignal):Promise<DisplayAgentTask|null>{
     const row=await readSubmission(submission,signal);return row?task(row,submission):null;
   }
-  return {submissionScope,preflightSubmission,
+  return {submissionScope,preflightSubmission,preflightVehicleTransfer,
     async createTask(submission){
       validateDisplaySubmission(submission,submission.userId);
       if(submission.scopeHash!==submissionScope)fail("AI_DISPLAY_SCOPE_CONFLICT");

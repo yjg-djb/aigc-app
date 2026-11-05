@@ -13,6 +13,8 @@ from app.agents.base import AgentExecutionError
 from app.agents.context import AgentContext
 from app.agents.creative import CreativeAgent
 from app.agents.presentation import PresentationAgent
+from app.config.settings import Settings
+from app.mobile_contract.manifest import build_mobile_integration_manifest
 from app.models.allowance_plan import parse_manifest, prepare_allowance
 from app.models.gateway import ModelGateway
 from app.models.invocations import PostgresModelJournal
@@ -52,6 +54,19 @@ def test_vehicle_policy_is_versioned_and_does_not_change_v4():
     new_manifest = parse_manifest(json.dumps(new_value).encode())
     assert prepare_allowance(new_manifest)["can_provision_new"] is True
     assert new_manifest.policy_sha256 != old_manifest.policy_sha256
+
+
+@pytest.mark.parametrize(
+    ("enabled", "version", "expected"), [(False, 5, False), (True, 4, False), (True, 5, True)]
+)
+def test_vehicle_manifest_requires_explicit_enabled_v5(monkeypatch, enabled, version, expected):
+    settings = Settings(
+        _env_file=None, direct_ark_enabled=enabled, direct_ark_policy_version=version
+    )
+    monkeypatch.setattr("app.mobile_contract.manifest.get_settings", lambda: settings)
+    assert build_mobile_integration_manifest()["vehicle_transfer"] == {
+        "version": "vehicle_transfer_v1", "available": expected,
+    }
 
 
 class VehicleVision(TrackingPresentationVisionProvider):

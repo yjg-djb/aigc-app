@@ -7,7 +7,8 @@ import { privateResultKey, type PrivateResultRecord } from "../../server/context
 import { createDisplayAgentPreparationService } from "../../server/orchestration/display-agent-preparation-service.ts";
 import { createDisplayVehicleReferenceService } from "../../server/orchestration/display-vehicle-reference-service.ts";
 import { createAgentAppTaskService } from "../../server/orchestration/agent-app-task-service.ts";
-import { displayWire } from "../fixtures/display-agent-submission.ts";
+import { createDisplayAgentStagingAdapter } from "../../server/integrations/display-agent-staging-adapter.ts";
+import { displayManifest, displayWire } from "../fixtures/display-agent-submission.ts";
 
 function vehicleWire() {
   const { record, submission } = displayWire();
@@ -77,5 +78,15 @@ describe("vehicle display submissions", () => {
     await expect(service.create(h.submission.userId, "display", { idempotencyKey: randomUUID(),
       expectedPriceVersion: "v1", input: h.intent })).rejects.toMatchObject({ code: "AI_DISPLAY_VEHICLE_UNAVAILABLE" });
     expect(admit).not.toHaveBeenCalled();
+  });
+  it("checks explicit upstream vehicle capability before accepting a switch", async () => {
+    let available = false;
+    const fetcher = vi.fn<typeof fetch>(async () => Response.json({ ...displayManifest,
+      vehicle_transfer: { version: "vehicle_transfer_v1", available } }));
+    const agent = createDisplayAgentStagingAdapter({ AI_ENGINE_ENABLED: "true", AI_ENGINE_BASE_URL: "https://synthetic.invalid/api/v1",
+      AI_ENGINE_API_TOKEN: "synthetic-service-token-32-characters" }, fetcher);
+    await expect(agent.preflightVehicleTransfer!()).rejects.toMatchObject({ code: "AI_DISPLAY_VEHICLE_UNAVAILABLE" });
+    available = true;
+    await expect(agent.preflightVehicleTransfer!()).resolves.toBeUndefined();
   });
 });

@@ -33,7 +33,10 @@ export function createDisplayAgentSubmissionService(repository:DisplaySubmission
       if(prepared.state!=="prepared")return {submission:prepared,dispatched:false};
       if(Date.parse(prepared.designReferenceExpiresAt)<=Date.now())throw displaySubmissionError("AI_DISPLAY_DESIGN_REFERENCE_EXPIRED");
       await agent.preflightSubmission();
-      if(!isTryOnIntent(intent)&&intent.vehicle)await preparation.assertVehicleAccess(fence.userId,intent.vehicle);
+      if(!isTryOnIntent(intent)&&intent.vehicle){
+        if(!agent.preflightVehicleTransfer)throw displaySubmissionError("AI_DISPLAY_VEHICLE_UNAVAILABLE",503);
+        await agent.preflightVehicleTransfer();await preparation.assertVehicleAccess(fence.userId,intent.vehicle);
+      }
       if(intent.modelId){
         if(isTryOnIntent(intent)){if(!tryOn)throw displaySubmissionError("AI_TRY_ON_UNAVAILABLE",503);await tryOn.assertModelAccess(fence.userId,intent.modelId);}
         else await preparation.assertModelAccess(fence.userId,intent.modelId);

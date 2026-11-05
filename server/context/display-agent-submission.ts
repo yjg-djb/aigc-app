@@ -36,6 +36,7 @@ export interface DisplaySubmissionRepository {
 export interface DisplayAgentPort {
   readonly submissionScope:string|null;
   preflightSubmission():Promise<void>;
+  preflightVehicleTransfer?():Promise<void>;
   createTask(submission:DisplaySubmission):Promise<DisplayAgentTask>;
   findSubmission(submission:DisplaySubmission,signal?:AbortSignal):Promise<DisplayAgentTask|null>;
 }

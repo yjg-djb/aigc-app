@@ -35,6 +35,13 @@ def build_mobile_integration_manifest() -> dict[str, object]:
             "durable": get_settings().task_store_backend == "postgres",
             "request_digest": "sha256_raw_http_body",
         },
+        "vehicle_transfer": {
+            "version": "vehicle_transfer_v1",
+            "available": bool(
+                get_settings().direct_ark_enabled
+                and get_settings().direct_ark_policy_version == 5
+            ),
+        },
         "task_statuses": [status.value for status in MobileTaskStatus],
         "internal_status_mapping": {
             "queued": "queued",
