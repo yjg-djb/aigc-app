@@ -263,10 +263,10 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
     prepareCreative(client.accountId, createSessionBoundIdempotencyKey(binding, "ai-agent-draft"), state.terms!.creative,
       { projectId: createSessionBoundIdempotencyKey(binding, "ai-agent-project"), requestText: prompt.trim(),
         ...(productType.trim() ? { productType: productType.trim() } : {}), ...(constraints?.length ? { constraints } : {}) }));
-  const generateDisplay = (sourceTask: AgentTask, modelId: string | null, scene: string, onAccepted?: (task: AgentTask) => void) => generateCanvas(async (client, owner) => {
+  const generateDisplay = (sourceTask: AgentTask, modelId: string | null, scene: string, onAccepted?: (task: AgentTask) => void, vehicle?: import("../../shared/ai/agentClient/types.ts").DisplayVehicleSelection) => generateCanvas(async (client, owner) => {
     const { confirmed } = await client.getConfirmedWork(sourceTask.id); owner.fence();
     return prepareDisplay(createSessionBoundIdempotencyKey(binding, "ai-agent-draft"), state.terms!.display, confirmed,
-      { modelId, scene: scene.trim(), outputs: modelId ? ["model_display"] : ["scene"] });
+      { modelId, scene: scene.trim(), outputs: modelId ? ["model_display"] : ["scene"], ...(vehicle?{vehicle}:{}) });
   }, onAccepted);
   const confirm = (onConfirmed?: (design: ConfirmedDesign) => void) => run(async (client, owner) => {
     if (!selected.current) return;

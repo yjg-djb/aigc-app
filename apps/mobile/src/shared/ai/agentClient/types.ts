@@ -47,7 +47,9 @@ export interface AgentTask {
 export interface DisplaySource {
   readonly id: string; readonly projectId: string; readonly workId: string;
   readonly design: DesignVersion; readonly modelId: string | null; readonly scene: string;
+  readonly vehicle?: DisplayVehicleSelection;
 }
+export interface DisplayVehicleSelection { readonly id:string; readonly sha256:string; readonly revision:string }
 export interface AgentHistoryQuery { readonly projectId?: string; readonly after?: string; readonly creative?: "confirmed" }
 export interface AgentHistoryPage { readonly items: readonly AgentTask[]; readonly nextAfter: string | null }
 export interface CreativeInput {
@@ -65,6 +67,7 @@ export interface ConfirmedDesign {
 export interface DisplayInput {
   readonly projectId: string;
   readonly modelId: string | null;
+  readonly vehicle?: DisplayVehicleSelection;
   readonly selection: {
     readonly confirmationId: string;
     readonly sourceTaskId: string;

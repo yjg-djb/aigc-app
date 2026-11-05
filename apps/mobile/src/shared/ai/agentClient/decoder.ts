@@ -23,10 +23,13 @@ export function decodeReference(value: unknown): TaskReference {
     agent: choice(raw.agent, ["creative", "display"]), id: uuid(raw.id) });
 }
 export function decodeDisplaySource(value: unknown, expected: Pick<TaskReference, "id" | "projectId" | "agent">) {
-  const raw = record(value, ["id", "projectId", "workId", "design", "modelId", "scene"]);
+  const raw = record(value, ["id", "projectId", "workId", "design", "modelId", "scene", "vehicle"]);
   const id = uuid(raw.id), projectId = uuid(raw.projectId);
   if (expected.agent !== "display" || id !== expected.id || projectId !== expected.projectId) return invalid("AI_AGENT_APP_TASK_BINDING_MISMATCH");
-  return Object.freeze({ id, projectId, workId: uuid(raw.workId), design: decodeDesign(raw.design), modelId: nullable(raw.modelId, uuid), scene: text(raw.scene, 1000) });
+  const vehicle=raw.vehicle===undefined?undefined:record(raw.vehicle,["id","sha256","revision"]);
+  const modelId=nullable(raw.modelId,uuid);if(vehicle&&modelId!==null)return invalid();
+  return Object.freeze({ id, projectId, workId: uuid(raw.workId), design: decodeDesign(raw.design), modelId, scene: text(raw.scene, 1000),
+    ...(vehicle?{vehicle:Object.freeze({id:uuid(vehicle.id),sha256:hash(vehicle.sha256),revision:priceVersion(vehicle.revision)})}:{}) });
 }
 export function taskReference(accountId: string, task: AgentTask): TaskReference {
   return decodeReference({ version: 1, accountId, projectId: task.projectId, agent: task.agent, id: task.id });

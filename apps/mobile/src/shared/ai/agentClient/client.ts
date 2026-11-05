@@ -1,8 +1,8 @@
 import type { AgentAppTransport, AgentDraft, AgentDraftPage, AgentHistoryQuery, ConfirmCommand, CreateCommand, TaskReference } from "./types.ts";
 import { createImageReader, decodeImagePreview } from "./images.ts";
-import { commandReference, restoreConfirmCommand, restoreCreateCommand } from "./commands.ts";
+import { commandReference, decodeDisplayVehicle, restoreConfirmCommand, restoreCreateCommand } from "./commands.ts";
 import { decodeDisplaySource, decodeHistory, decodeHistoryQuery, decodeModels, decodePolicies, decodeReference, decodeTask, decodeTaskList } from "./decoder.ts";
-import { array, boolean, choice, integer, invalid, nullable, record, timestamp, uuid } from "./validation.ts";
+import { array, boolean, choice, integer, invalid, nullable, record, text, timestamp, uuid } from "./validation.ts";
 import { decodeTryOnSourceItem, decodeTryOnSourcePage, tryOnSources, type TryOnSource, type TryOnSourceItem } from "./tryOn.ts";
 import { createPersonalPhotoClient } from "./personPhotos.ts";
 import { decodeProgress } from "./progress.ts";
@@ -65,6 +65,22 @@ export function createAgentAppClient(options: {
     read: (path, signal) => request(path, decodeImagePreview, signal, undefined, "private-image") });
   return Object.freeze({
     accountId,
+    async vehicleCatalog(signal?:AbortSignal) {
+      return request("/api/ai/display-vehicles",data=>{
+        const raw=record(data,["items"]);
+        return array(raw.items,10).map(item=>{
+          const v=record(item,["id","sha256","revision","title","contentPath"]);
+          if(v.contentPath!=="/api/ai/display-vehicles/platform-v1/content")return invalid();
+          return Object.freeze({...decodeDisplayVehicle({id:v.id,sha256:v.sha256,revision:v.revision}),title: text(v.title,100),contentPath:v.contentPath});
+        });
+      },signal);
+    },
+    async vehicle(id:string,signal?:AbortSignal) {
+      const target=uuid(id);
+      return request(`/api/ai/display-vehicles/${target}`,data=>{
+        const value=decodeDisplayVehicle(data);if(value.id!==target)return invalid();return value;
+      },signal);
+    },
     personalPhotos: createPersonalPhotoClient(transport, fence),
     saveDraft(value: CreateCommand, signal?: AbortSignal) {
       const command = restoreCreateCommand(value); owner(command.accountId);

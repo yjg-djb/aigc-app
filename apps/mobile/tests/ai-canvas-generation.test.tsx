@@ -125,6 +125,8 @@ function setup() {
       return result({ items: [...tasks.values()].filter(task => task.projectId !== uuid(999) && (!project || task.projectId === project) && (query.get("creative") !== "confirmed" || task.agent !== "creative" || savedWorks.has(task.id))).reverse(), nextAfter: null });
     }
     if (path === "/api/ai/system-models") return result({ models, nextAfter: null });
+    if (path === "/api/ai/display-vehicles") return result({items:[{id:uuid(1700),sha256:"b".repeat(64),revision:"v1",title:"纯电轿跑",contentPath:"/api/ai/display-vehicles/platform-v1/content"}]});
+    if (path === `/api/ai/display-vehicles/${uuid(1701)}`) return result({id:uuid(1701),sha256:"c".repeat(64),revision:"c".repeat(64)});
     const url = new URL(path, "https://synthetic.invalid");
     const profilePath = /^\/api\/ai\/try-on\/display-profile\/work\/([^/]+)$/u.exec(url.pathname);
     if (profilePath) {
@@ -177,7 +179,7 @@ function setup() {
       const id = path.split("/").at(-2)!, command = drafts.get(id)?.command;
       const input = command?.agent === "display" && !("mode" in command.body.input) ? command.body.input : null;
       const work = input ? [...tasks.values()].find(task => task.agent === "creative" && task.projectId === input.projectId && task.design?.taskId === input.selection.sourceTaskId) : null;
-      const source = displaySources.get(id) ?? (work && input ? { id, projectId: input.projectId, workId: work.id, design: work.design, modelId: input.modelId, scene: input.selection.scene } : null);
+      const source = displaySources.get(id) ?? (work && input ? { id, projectId: input.projectId, workId: work.id, design: work.design, modelId: input.modelId, scene: input.selection.scene, ...(input.vehicle?{vehicle:input.vehicle}:{}) } : null);
       if (!source) throw Object.assign(Error("missing display source"), { code: "AI_AGENT_DESIGN_CONFIRMATION_UNAVAILABLE" });
       return result(source);
     }
@@ -1223,6 +1225,59 @@ it("keeps a garment when an incompatible single-work display is selected", async
   expect(view.getByRole("button", { name: "查看当前搭配商品，1件" })).toBeDefined();
   requestImage(view); await flush();
   expect([...h.drafts.values()][0]!.command.body.input).toMatchObject({ mode: "try_on", items: [{ source: "work", id: uuid(1017), slot: "top" }] });
+});
+
+it("keeps the work's car until the user switches, then binds the selected car to generation", async () => {
+  const h=setup(),work=uuid(1800);h.image.expiresAt=new Date(Date.now()+60000).toISOString();
+  h.tasks.set(work,designerTask(work,work));h.complete(work);h.savedWorks.add(work);h.nonGarmentWorks.add(work);
+  h.profiles.set(work,{subject:"vehicle",placement:"vehicle_body"});
+  const view=render(<StudioScreen {...studioProps}/>);await flush();
+  fireEvent.click(view.getByRole("checkbox",{name:/^选择展示：创作作品/}));await flush();
+  expect(view.getByAltText(canvasCopy.scenePreview)).toBeDefined();
+  fireEvent.click(view.getByRole("button",{name:"切换展示车辆"}));await flush();
+  expect(view.getByRole("radio",{name:"作品原车"}).getAttribute("aria-checked")).toBe("true");
+  fireEvent.click(view.getByRole("radio",{name:"平台轿跑"}));await flush();
+  fireEvent.click(view.getByRole("button",{name:"应用并返回预览"}));await flush();
+  expect(view.getByAltText("所选车辆原图")).toBeDefined();
+  fireEvent.error(view.getByAltText("所选车辆原图"));await flush();
+  expect((view.getByRole("button",{name:canvasCopy.generate}) as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.click(view.getByRole("button",{name:canvasCopy.retryRead}));await flush();
+  expect(view.getByAltText("所选车辆原图")).toBeDefined();
+  requestImage(view);await flush();
+  expect([...h.drafts.values()][0]!.command.body.input).toMatchObject({modelId:null,
+    vehicle:{id:uuid(1700),sha256:"b".repeat(64),revision:"v1"},selection:{outputs:["scene"]}});
+  const id=[...h.drafts.keys()][0]!;h.complete(id);h.image.expiresAt=new Date(Date.now()+60000).toISOString();
+  await act(async()=>{await vi.advanceTimersByTimeAsync(2000);});await flush();
+  expect(view.getByAltText(canvasCopy.result)).toBeDefined();
+  view.unmount();const restored=render(<StudioScreen {...studioProps} source={displayReference(h)}/>);await flush();
+  expect(restored.getByAltText(canvasCopy.result)).toBeDefined();
+  fireEvent.click(restored.getByRole("button",{name:"切换展示车辆"}));await flush();
+  expect(restored.getByRole("radio",{name:"平台轿跑"}).getAttribute("aria-checked")).toBe("true");
+  fireEvent.click(restored.getByRole("radio",{name:"作品原车"}));await flush();
+  fireEvent.click(restored.getByRole("button",{name:"应用并返回预览"}));await flush();
+  expect(restored.queryByAltText(canvasCopy.result)).toBeNull();
+  expect(restored.getByAltText(canvasCopy.scenePreview)).toBeDefined();
+});
+
+it("binds an uploaded personal vehicle to the film display without replacing the work", async () => {
+  const h=setup(),work=uuid(1801);h.image.expiresAt=new Date(Date.now()+60000).toISOString();
+  h.tasks.set(work,designerTask(work,work));h.complete(work);h.savedWorks.add(work);h.nonGarmentWorks.add(work);
+  h.profiles.set(work,{subject:"vehicle",placement:"vehicle_body"});
+  const picker=await import("../src/platform/media/materials/albumPicker");
+  vi.mocked(picker.pickAlbumFile).mockResolvedValueOnce({uri:"file://car.png",name:"car.png",contentType:"image/png",byteLength:300,md5:"d".repeat(32)});
+  const preview={id:uuid(1701),name:"car.png",contentType:"image/png",byteLength:300,
+    previewUrl:"https://synthetic.invalid/api/ai/materials/preview?token="+"a".repeat(43),
+    previewExpiresAt:new Date(Date.now()+300000).toISOString(),publicUrl:`https://synthetic.invalid/api/ai/materials/${uuid(1701)}/public`};
+  harness.commerceRequest.mockImplementation(async(path:string)=>path==="/api/ai/materials/uploads"?{id:uuid(1701),state:"ready",material:preview}:{items:[],cart_version:"1",item_limit:50});
+  const view=render(<StudioScreen {...studioProps}/>);await flush();
+  fireEvent.click(view.getByRole("checkbox",{name:/^选择展示：创作作品/}));await flush();
+  fireEvent.click(view.getByRole("button",{name:"切换展示车辆"}));await flush();
+  fireEvent.click(view.getByRole("button",{name:"上传我的车辆"}));await flush();
+  fireEvent.click(view.getByRole("button",{name:"应用并返回预览"}));await flush();
+  expect(view.getByAltText("所选车辆原图")).toBeDefined();
+  requestImage(view);await flush();
+  expect([...h.drafts.values()][0]!.command.body.input).toMatchObject({vehicle:{id:uuid(1701),sha256:"c".repeat(64),revision:"c".repeat(64)},
+    selection:{sourceTaskId:h.tasks.get(work)!.design!.taskId,outputs:["scene"]}});
 });
 
 it.each(["work-first", "garment-first"])("rejects rapid cross-mode selections without hiding either item (%s)", async order => {

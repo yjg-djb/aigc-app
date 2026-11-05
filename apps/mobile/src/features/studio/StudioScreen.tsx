@@ -43,6 +43,9 @@ import { studioProductCopy } from "../../shared/messages/studioProducts.ts";
 import { useGenerationCostNotice } from "./useGenerationCostNotice";
 import { StudioGenerateButton } from "./StudioGenerateButton";
 import { StudioDraftSheet } from "./StudioDraftSheet";
+import { StudioVehicleSettings } from "./StudioVehicleSettings.tsx";
+import { useStudioVehicle } from "./useStudioVehicle.ts";
+import { studioVehiclesCopy as vehicleCopy } from "../../shared/messages/studioVehicles.ts";
 import { studioDraftCopy } from "../../shared/messages/studioDrafts";
 import { taskReference } from "../../shared/ai/agentClient";
 
@@ -99,7 +102,9 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
   const singleWork = sceneOnly || tryOn.singleWork;
   // A direct creation source is not selected until its authoritative display profile has been checked.
   const sceneSource = source?.agent === "creative" && tryOn.workId !== source.id ? undefined : source;
-  const sceneState = useStudioScene(live, liveScene, sceneSource, modelId, tryOn.workId, tryOn.restoredSource, tryOn.sourceUnresolved, { autoSelectFirst: false });
+  const sceneState = useStudioScene(live, liveScene, sceneSource, modelId, tryOn.workId, tryOn.restoredSource, tryOn.sourceUnresolved, { autoSelectFirst: false, vehicle:tryOn.vehicle });
+  const vehicle=useStudioVehicle({client:live.client,active:screenActive&&!localPreview,workId:sceneOnly?tryOn.workId:null,
+    selected:tryOn.vehicle,onSelect:tryOn.selectVehicle});
   const removal = useSavedWorkRemoval(live.client, tryOn.disabled, (id, removed) => {
     tryOn.reconcileWork(id, removed); sceneState.reconcileWork(id, removed); live.refresh();
   });
@@ -128,16 +133,18 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
   const secondImage = useTryOnSourceImage(live.client, selectedItems[1]);
   const thirdImage = useTryOnSourceImage(live.client, selectedItems[2]);
   const selectedImages = [firstImage, secondImage, thirdImage];
-  const liveImage = result.preview ?? (sceneOnly ? scenePreview.preview : modelPreview.preview);
+  const resultPreview=tryOn.vehicle&&!vehicle.ready?undefined:result.preview;
+  const liveImage = resultPreview ?? (sceneOnly ? scenePreview.preview : modelPreview.preview);
   // Keep the message and its recovery action together. Selected thumbnail errors
   // belong to the item, not to the generation status or its retry button.
   const displayIssue = live.error ? { message: live.error, retry: live.refresh }
     : singleWork && sceneState.error ? { message: sceneState.error, retry: sceneState.retry }
       : tryOn.restoreError ? { message: tryOn.restoreError, retry: tryOn.retryRestore }
         : result.error ? { message: result.error, retry: result.retry }
+          : tryOn.vehicle && vehicle.error ? { message: vehicle.error, retry: vehicle.retry }
           // Once the result is visible, hidden input previews cannot report its failure.
           // Their own errors remain available when a new selection shows them again.
-          : !result.preview && sceneOnly && scenePreview.error ? { message: scenePreview.error, retry: scenePreview.retry }
+          : !result.preview && !tryOn.vehicle && sceneOnly && scenePreview.error ? { message: scenePreview.error, retry: scenePreview.retry }
             : !result.preview && !sceneOnly && modelPreview.error ? { message: modelPreview.error, retry: modelPreview.retry } : null;
   const liveProducts = singleWork ? sceneState.selected ? [{ id: `scene:${sceneState.selected.id}`, title: sceneProduct.name ?? aiCopy.design, price: scenePrice,
     source: scenePreview.preview ? { uri: scenePreview.preview.dataUri } : undefined, onImageError: scenePreview.onImageError }] : [] : selectedItems.map((item, index) => ({ id: `${item.source}:${item.id}`, title: item.title, price: "",
@@ -258,6 +265,7 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
       if (!liveScene.trim()) { flash(aiCopy.scenePlaceholder); return; }
       if (singleWork) {
         if (!sceneState.selected) { flash(aiCopy.noSceneWork); return; }
+        if(tryOn.vehicle&&!vehicle.ready){flash(vehicleCopy.unavailable);return;}
         costNotice.show(live.terms?.display.credits);
         void sceneState.generate(); return;
       }
@@ -302,21 +310,23 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
       </Pressable> : null}
       {miniCardOpen ? <Pressable accessibilityRole="button" accessibilityLabel={createStudioOverlays.products.close} onPress={() => setMiniCardOpen(false)} style={[StyleSheet.absoluteFill, styles.cardDismiss]} /> : null}
       <View testID="studio-hero" style={[styles.hero, { height: heroHeight }, miniCardOpen && styles.heroAboveDismiss]}>
-        {localPreview ? <CanvasImage backgroundMode={Platform.OS === "android" ? "blurred" : "edges"} busy={canvasBusy} source={heroSource} /> : liveImage ? <CanvasImage backgroundMode={Platform.OS === "android" ? "blurred" : "edges"} busy={canvasBusy} onReady={() => setReadyImage(liveImage.dataUri)} onError={result.preview ? result.onImageError : sceneOnly ? scenePreview.onImageError : modelPreview.onImageError} accessibilityLabel={result.preview ? aiCopy.result : sceneOnly ? aiCopy.scenePreview : aiCopy.model} source={{ uri: liveImage.dataUri }} /> : null}
+        {localPreview ? <CanvasImage backgroundMode={Platform.OS === "android" ? "blurred" : "edges"} busy={canvasBusy} source={heroSource} />
+          : tryOn.vehicle&&!resultPreview ? vehicle.preview ? <CanvasImage backgroundMode={Platform.OS === "android" ? "blurred" : "edges"} busy={canvasBusy} onError={vehicle.onImageError} accessibilityLabel={vehicleCopy.preview} source={{uri:vehicle.preview}} /> : null
+          : liveImage ? <CanvasImage backgroundMode={Platform.OS === "android" ? "blurred" : "edges"} busy={canvasBusy} onReady={() => setReadyImage(liveImage.dataUri)} onError={result.preview ? result.onImageError : sceneOnly ? scenePreview.onImageError : modelPreview.onImageError} accessibilityLabel={result.preview ? aiCopy.result : sceneOnly ? aiCopy.scenePreview : aiCopy.model} source={{ uri: liveImage.dataUri }} /> : null}
         {miniCardOpen ? <Pressable accessibilityRole="button" accessibilityLabel={createStudioOverlays.products.close} onPress={() => setMiniCardOpen(false)} style={StyleSheet.absoluteFill} /> : null}
         <CanvasProgress notice={generatingCanvas ? costNotice.label : undefined} cancel={!localPreview && shownTask?.canCancel ? { label: aiCopy.cancelWaiting, disabled: live.busy, onPress: () => { void live.cancel(); } } : undefined} active={canvasBusy} label={imagePending && !generatingCanvas ? experience.imagePreparing : taskProgressLabel(shownTask) ?? experience.generation} />
         <View style={styles.heroTop}>
-          <CanvasActionButton label="切换数字人" onPress={() => setPickerOpen(true)} icon="user" />
+          <CanvasActionButton label={vehicle.isVehicle?vehicleCopy.title:"切换数字人"} onPress={() => { if(!vehicle.profileReady){flash(vehicleCopy.unavailable);vehicle.retry();return;} setPickerOpen(true); }} icon="user" />
           <View style={styles.heroTopActions}>
             {generationState === "generated" ? <CanvasActionButton label={`360度旋转，当前${angleLabel}`} onPress={rotate} icon="eye" /> : null}
             <StudioGenerateButton hint={localPreview ? zhCN.boundaries.localStudio : tryOn.sourceUnresolved ? aiCopy.loading : undefined}
-              disabled={!localPreview && (tryOn.sourceUnresolved || removal.locked || recommendation.loading)}
+              disabled={!localPreview && (tryOn.sourceUnresolved || removal.locked || recommendation.loading || !!tryOn.vehicle&&!vehicle.ready)}
               label={!localPreview ? live.submissionUnconfirmed ? aiCopy.resume : aiCopy.generate : generationState === "generated" ? "重新生成本地试穿预览" : "开始本地试穿预览"}
               completedKey={!localPreview && shownTask?.state === "completed" && shownTask.assets.length ? `${shownTask.id}:${shownTask.taskVersion}` : undefined}
               busy={localPreview ? generationState === "generating" : boundary.status === "ready" && (liveBusy || tryOn.sourceUnresolved && !tryOn.restoreError)} onPress={generate} />
           </View>
         </View>
-        {!localPreview && sceneOnly && result.preview ? <Text style={styles.sceneResultLabel}>{aiCopy.latestResult}</Text> : null}
+        {!localPreview && sceneOnly && resultPreview ? <Text style={styles.sceneResultLabel}>{aiCopy.latestResult}</Text> : null}
         {generationState === "generated" ? (
           <View accessibilityRole="tablist" style={styles.angleTabs}>
             {angles.map((angle) => (
@@ -402,8 +412,8 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
       <SavedWorkActions removal={removal} active={screenActive} />
       <StudioPreviewPicker
         visible={screenActive && pickerOpen}
-        liveSettings={!localPreview ? <><CanvasModelSettings client={live.client} personal={personal} models={live.models} modelId={modelId} onSelectModel={id => { if (id === null && selectedItems.length) { setPickerOpen(false); flash(aiCopy.displayConflict); return; } selectionActions.markManualModelChoice(); sceneState.edited(); tryOn.selectModel(id); }} scene={liveScene} onScene={value => { sceneState.edited(); tryOn.changeScene(value); }}
-          disabled={recommendation.loading || removal.locked || boundary.status === "ready" && tryOn.disabled} moreModels={live.modelsAfter ? () => { void live.more("models"); } : undefined} />
+        liveSettings={!localPreview ? <>{vehicle.isVehicle ? <StudioVehicleSettings vehicle={vehicle} disabled={tryOn.disabled||removal.locked}/> : <CanvasModelSettings client={live.client} personal={personal} models={live.models} modelId={modelId} onSelectModel={id => { if (id === null && selectedItems.length) { setPickerOpen(false); flash(aiCopy.displayConflict); return; } selectionActions.markManualModelChoice(); sceneState.edited(); tryOn.selectModel(id); }} scene={liveScene} onScene={value => { sceneState.edited(); tryOn.changeScene(value); }}
+          disabled={recommendation.loading || removal.locked || boundary.status === "ready" && tryOn.disabled} moreModels={live.modelsAfter ? () => { void live.more("models"); } : undefined} />}
           {shownTask?.state === "completed" && shownTask.assets.length > 1 ? <View style={styles.liveOutputs}>{shownTask.assets.map(asset => <Pressable key={asset.id} accessibilityRole="tab" accessibilityState={{ selected: output?.id === asset.id }} onPress={() => { setOutputId(asset.id); setPickerOpen(false); }} style={styles.liveOutput}><Text style={styles.liveCaption}>{asset.kind === "model_display" ? aiCopy.modelResult : asset.kind === "poster" ? aiCopy.posterResult : aiCopy.sceneResult}</Text></Pressable>)}</View> : null}</> : undefined}
         subjectId={subjectId}
         scene={scene}

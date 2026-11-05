@@ -1,6 +1,6 @@
-import type { AgentTask, AgentTerms, ConfirmCommand, ConfirmedDesign, CreateCommand, CreativeInput, DisplayInput, OutputKind, TaskReference } from "./types.ts";
+import type { AgentTask, AgentTerms, ConfirmCommand, ConfirmedDesign, CreateCommand, CreativeInput, DisplayInput, DisplayVehicleSelection, OutputKind, TaskReference } from "./types.ts";
 import { decodeDesign, decodeReference, decodeTask, decodeTerms, taskReference } from "./decoder.ts";
-import { array, boolean, choice, invalid, nullable, record, text, uuid } from "./validation.ts";
+import { array, boolean, choice, hash, invalid, nullable, priceVersion, record, text, uuid } from "./validation.ts";
 import { decodeTryOnInput, type TryOnInput } from "./tryOn.ts";
 
 function creativeInput(value: unknown): CreativeInput {
@@ -11,17 +11,23 @@ function creativeInput(value: unknown): CreativeInput {
 }
 function displayInput(value: unknown): DisplayInput | TryOnInput {
   if (value && typeof value === "object" && "mode" in value) return decodeTryOnInput(value);
-  const raw = record(value, ["projectId", "modelId", "selection"]);
+  const raw = record(value, ["projectId", "modelId", "selection", "vehicle"]);
   const selection = record(raw.selection, ["confirmationId", "sourceTaskId", "sourceTaskVersion", "identityFingerprintSha256", "outputs", "scene", "headline"]);
   const design = decodeDesign({ taskId: selection.sourceTaskId, taskVersion: selection.sourceTaskVersion, identitySha256: selection.identityFingerprintSha256 });
   const outputs = array(selection.outputs, 3).map(item => choice(item, ["model_display", "scene", "poster"]));
   const modelId = nullable(raw.modelId, uuid);
   if (!outputs.length || new Set(outputs).size !== outputs.length || outputs.includes("model_display") !== (modelId !== null)) return invalid();
+  const vehicle=raw.vehicle===undefined?undefined:decodeDisplayVehicle(raw.vehicle);
+  if(vehicle&&(modelId!==null||outputs.length!==1||outputs[0]!=="scene"))return invalid();
   return Object.freeze({ projectId: uuid(raw.projectId), modelId, selection: Object.freeze({
     confirmationId: uuid(selection.confirmationId), sourceTaskId: design.taskId, sourceTaskVersion: design.taskVersion,
     identityFingerprintSha256: design.identitySha256, outputs: Object.freeze(outputs), scene: text(selection.scene, 1000),
     ...(selection.headline === undefined ? {} : { headline: text(selection.headline, 160) }),
-  }) });
+  }),...(vehicle?{vehicle}:{}) });
+}
+export function decodeDisplayVehicle(value:unknown):DisplayVehicleSelection {
+  const raw=record(value,["id","sha256","revision"]);
+  return Object.freeze({id:uuid(raw.id),sha256:hash(raw.sha256),revision:priceVersion(raw.revision)});
 }
 /** Validate persisted JSON without generating a key, changing its account, or making a request. */
 export function restoreCreateCommand(value: unknown): CreateCommand {
@@ -65,10 +71,10 @@ export function restoreConfirmedDesign(value: unknown): ConfirmedDesign {
   return Object.freeze({ source, design: decodeDesign(raw.design), confirmationId: uuid(raw.confirmationId), replayed: boolean(raw.replayed) });
 }
 export function prepareDisplay(idempotencyKey: string, terms: AgentTerms, value: ConfirmedDesign,
-  selection: { readonly modelId: string | null; readonly outputs: readonly OutputKind[]; readonly scene: string; readonly headline?: string }): LegacyDisplayCommand {
+  selection: { readonly modelId: string | null; readonly outputs: readonly OutputKind[]; readonly scene: string; readonly headline?: string; readonly vehicle?:DisplayVehicleSelection }): LegacyDisplayCommand {
   const confirmed = restoreConfirmedDesign(value);
   const command = restoreCreateCommand({ version: 1, accountId: confirmed.source.accountId, agent: "display", terms,
-    body: { idempotencyKey, expectedPriceVersion: terms.priceVersion, input: { projectId: confirmed.source.projectId, modelId: selection.modelId,
+    body: { idempotencyKey, expectedPriceVersion: terms.priceVersion, input: { projectId: confirmed.source.projectId, modelId: selection.modelId,...(selection.vehicle?{vehicle:selection.vehicle}:{}),
       selection: { confirmationId: confirmed.confirmationId, sourceTaskId: confirmed.design.taskId,
         sourceTaskVersion: confirmed.design.taskVersion, identityFingerprintSha256: confirmed.design.identitySha256,
         outputs: selection.outputs, scene: selection.scene, ...(selection.headline === undefined ? {} : { headline: selection.headline }) } } } });

@@ -52,6 +52,7 @@ export interface AgentDisplaySource {
   readonly id: string; readonly projectId: string; readonly workId: string;
   readonly design: NonNullable<AgentAppTaskView["design"]>;
   readonly modelId: string | null; readonly scene: string;
+  readonly vehicle?: Readonly<{id:string;sha256:string;revision:string}>;
 }
 export interface AgentAppHistoryQuery { readonly projectId?: string; readonly after?: string; readonly creative?: "confirmed" }
 export interface AgentAppHistoryPage { readonly items: readonly AgentAppTaskView[]; readonly nextAfter: string | null }

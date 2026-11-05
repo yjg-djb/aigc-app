@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { agentWorkspaceError, canvasPending, type useAgentWorkspace } from "../agents/useAgentWorkspace.ts";
-import { taskReference, type AgentTask, type DisplaySource, type TaskReference, type TryOnSourceItem } from "../../shared/ai/agentClient/index.ts";
+import { taskReference, type AgentTask, type DisplaySource, type DisplayVehicleSelection, type TaskReference, type TryOnSourceItem } from "../../shared/ai/agentClient/index.ts";
 import { aiCanvasCopy as copy } from "../../shared/messages/aiCanvas.ts";
 import { selectedTryOnItems, selectionContains } from "./tryOnSelection.ts";
 import { useTryOnCatalog } from "./useTryOnCatalog.ts";
@@ -23,6 +23,7 @@ export function useStudioTryOn(live: Workspace, binding: string, source?: TaskRe
   const [restoreError, setRestoreError] = useState<string | null>(null);
   const [restoreRevision, setRestoreRevision] = useState(0);
   const [workId, setWorkId] = useState<string | null>(null);
+  const [vehicle, setVehicle] = useState<DisplayVehicleSelection | null>(null);
   const [restoredWorkDisplay, setRestoredWorkDisplay] = useState(false);
   const [restoredSource, setRestoredSource] = useState<DisplaySource | null>(null);
   const initialized = useRef(false), edited = useRef(false);
@@ -44,7 +45,7 @@ export function useStudioTryOn(live: Workspace, binding: string, source?: TaskRe
         if (!active || edited.current) return;
         const work = tasks.find(task => task.agent === "creative" && task.design?.taskId === sceneDraft.selection.sourceTaskId);
         if (!work) { setRestoreError(copy.sourceUnavailable); return; }
-        initialized.current = true; setSourceReady(true); setModelId(sceneDraft.modelId); setScene(sceneDraft.selection.scene); setWorkId(work.id); setRestoreError(null);
+        initialized.current = true; setSourceReady(true); setModelId(sceneDraft.modelId); setScene(sceneDraft.selection.scene); setWorkId(work.id); setVehicle(sceneDraft.vehicle ?? null); setRestoreError(null);
       }, error => { if (active && !edited.current) setRestoreError(agentWorkspaceError(error, "read")); });
       return () => { active = false; };
     }
@@ -55,7 +56,7 @@ export function useStudioTryOn(live: Workspace, binding: string, source?: TaskRe
       void live.client.displaySource(taskReference(live.client.accountId, live.task), abort.signal).then(value => {
         if (!active || edited.current) return;
         initialized.current = true; setSourceReady(true); setRestoredSource(value); setWorkId(value.workId);
-        setModelId(value.modelId); setScene(value.scene); setRestoreError(null);
+        setModelId(value.modelId); setScene(value.scene); setVehicle(value.vehicle ?? null); setRestoreError(null);
       }, error => { if (active && !edited.current) setRestoreError(agentWorkspaceError(error, "read")); });
       return () => { active = false; abort.abort(); };
     }
@@ -105,33 +106,37 @@ export function useStudioTryOn(live: Workspace, binding: string, source?: TaskRe
   useLayoutEffect(() => { disabledRef.current = disabled; }, [disabled]);
   const sourceUnresolved = !sourceReady && !sceneDraft
     && live.task?.agent === "display" && !live.task.tryOn && source?.agent !== "creative";
-  return { catalog, modelId, scene, workId, restoredSource, sourceUnresolved, singleWork: workId !== null || restoredWorkDisplay, restoreError, busy, disabled,
+  return { catalog, modelId, scene, workId, vehicle, restoredSource, sourceUnresolved, singleWork: workId !== null || restoredWorkDisplay, restoreError, busy, disabled,
     shownTask: canvasPending(live.task) || matchesTryOnSelection(live.task, catalog.selectedItems, modelId, scene) ? live.task : null,
     select(item: TryOnSourceItem) {
       if (disabled) return "inactive" as const;
       const result = catalog.toggle(item);
       if (result !== "add" && result !== "remove") return result;
-      edited.current = true; setSourceReady(true); setRestoredWorkDisplay(false); setWorkId(null); setRestoreError(null);
+      edited.current = true; setSourceReady(true); setRestoredWorkDisplay(false); setWorkId(null); setVehicle(null); setRestoreError(null);
       return result;
     },
     replace(item: TryOnSourceItem, expectedVersion: number) {
       if (disabledRef.current) return "inactive" as const;
       const result = catalog.replace(item, expectedVersion);
       if (result !== "replaced") return result;
-      edited.current = true; setSourceReady(true); setRestoredWorkDisplay(false); setWorkId(null); setRestoreError(null);
+      edited.current = true; setSourceReady(true); setRestoredWorkDisplay(false); setWorkId(null); setVehicle(null); setRestoreError(null);
       return result;
     },
     clearWork() {
       if (disabled) return;
-      edited.current = true; setSourceReady(true); catalog.cancelRestore(); setWorkId(null); setRestoredWorkDisplay(false); setRestoredSource(null); setRestoreError(null);
+      edited.current = true; setSourceReady(true); catalog.cancelRestore(); setWorkId(null); setVehicle(null); setRestoredWorkDisplay(false); setRestoredSource(null); setRestoreError(null);
     },
     selectWork(id: string) {
       if (disabled) return;
-      edited.current = true; setSourceReady(true); catalog.cancelRestore(); setRestoreError(null); setWorkId(id);
+      edited.current = true; setSourceReady(true); catalog.cancelRestore(); setRestoreError(null); setVehicle(null); setWorkId(id);
+    },
+    selectVehicle(value:DisplayVehicleSelection|null) {
+      if(disabled||!workId)return;
+      edited.current=true;setVehicle(value);setRestoreError(null);
     },
     selectModel(id: string | null) {
       if (disabled) return;
-      edited.current = true; setSourceReady(true); catalog.cancelRestore(); setRestoreError(null); setModelId(id);
+      edited.current = true; setSourceReady(true); catalog.cancelRestore(); setRestoreError(null); setVehicle(null); setModelId(id);
     },
     changeScene(value: string) {
       if (disabled) return;
@@ -140,7 +145,7 @@ export function useStudioTryOn(live: Workspace, binding: string, source?: TaskRe
     reconcileWork(id: string, revoked: boolean) {
       edited.current = true; setSourceReady(true); catalog.reconcileWork(id, revoked); setRestoreError(null);
       if (workId === id || restoredSource?.workId === id) {
-        setWorkId(null); setRestoredWorkDisplay(false); setRestoredSource(null);
+        setWorkId(null); setVehicle(null); setRestoredWorkDisplay(false); setRestoredSource(null);
       }
     },
     retryRestore() { initialized.current = false; setRestoreError(null); setRestoreRevision(value => value + 1); },

@@ -21,5 +21,5 @@ export async function readAgentDisplaySource(database: QueryExecutor, user: stri
   if (input.projectId !== row.project_id) return null;
   return { id: row.generation_id, projectId: row.project_id, workId: row.work_id,
     design: { taskId: input.selection.sourceTaskId, taskVersion: input.selection.sourceTaskVersion, identitySha256: input.selection.identityFingerprintSha256 },
-    modelId: input.modelId, scene: input.selection.scene };
+    modelId: input.modelId, scene: input.selection.scene, ...(input.vehicle?{vehicle:input.vehicle}:{}) };
 }
