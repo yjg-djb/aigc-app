@@ -91,6 +91,9 @@ export function diagnoseAgentAppResourceFactory(options: AgentAppResourceFactory
 export function createAgentAppResourceFactory(options: AgentAppResourceFactoryOptions) {
   if (!diagnoseAgentAppResourceFactory(options).ready) throw agentAppError("AI_AGENT_APP_RESOURCE_CONFIGURATION_INVALID", 500);
   if (![undefined,"false","true"].includes(options.environment.CREATIVE_MATERIALS_ENABLED)) throw agentAppError("MATERIAL_CONFIGURATION_INVALID",500);
+  if (![undefined,"false","true"].includes(options.environment.VEHICLE_DISPLAY_ENABLED)
+    || options.environment.VEHICLE_DISPLAY_ENABLED === "true" && options.environment.CREATIVE_MATERIALS_ENABLED !== "true")
+    throw agentAppError("AI_DISPLAY_VEHICLE_CONFIGURATION_INVALID",500);
   const input = loadAgentAppResourceConfiguration(options.environment), services = Object.freeze({ ...options.services });
   const mediaConfiguration = options.environment.AGENT_APP_MEDIA_MODE === undefined ? undefined : loadAgentAppMediaConfiguration(options.environment);
   const safetyConfiguration = options.environment.AGENT_APP_REVIEW_MODE === undefined ? undefined : loadAgentSafetyConfiguration(options.environment);

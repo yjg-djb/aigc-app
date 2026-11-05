@@ -37,6 +37,10 @@ function configuration() {
 }
 afterAll(() => fixture.close());
 describe("Agent App explicit deployment resources", () => {
+  it("rejects ambiguous vehicle flags and refuses vehicle enablement without private materials",()=>{
+    expect(()=>createAgentAppResourceFactory({environment:{...fixture.environment,VEHICLE_DISPLAY_ENABLED:"1"},services})).toThrow();
+    expect(()=>createAgentAppResourceFactory({environment:{...fixture.environment,VEHICLE_DISPLAY_ENABLED:"true",CREATIVE_MATERIALS_ENABLED:"false"},services})).toThrow();
+  });
   it("reports incomplete designer configuration without exposing credentials or making calls",()=>{
     const report=diagnoseAgentAppResourceFactory({environment:{...fixture.environment,AGENT_APP_DESIGNER_ENABLED:"true",AGENT_APP_DESIGNER_API_KEY:"DO_NOT_LEAK"},services});
     expect(report).toEqual({ready:false,issues:[{component:"designer",code:"DESIGNER_CONFIGURATION_REQUIRED"}]});
