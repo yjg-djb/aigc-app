@@ -1227,6 +1227,53 @@ it("keeps a garment when an incompatible single-work display is selected", async
   expect([...h.drafts.values()][0]!.command.body.input).toMatchObject({ mode: "try_on", items: [{ source: "work", id: uuid(1017), slot: "top" }] });
 });
 
+it("asks before replacing a garment with a vehicle work and supports switching back",async()=>{
+  const h=setup(),work=uuid(1820),top=garment("work",1821,"原上衣");
+  h.sources.work.push(top);h.tasks.set(work,designerTask(work,work));h.complete(work);h.savedWorks.add(work);h.nonGarmentWorks.add(work);
+  h.profiles.set(work,{subject:"vehicle",placement:"vehicle_body"});
+  const view=render(<StudioScreen {...studioProps}/>);await flush();
+  fireEvent.click(view.getByRole("checkbox",{name:"选择展示：原上衣"}));await flush();
+  const workButton=view.getByRole("checkbox",{name:/^选择展示：创作作品/});
+  fireEvent.click(workButton);await flush();
+  expect(view.getByRole("checkbox",{name:"选择展示：原上衣"}).getAttribute("aria-checked")).toBe("true");
+  act(()=>alertCalls.at(-1)?.find(button=>button.text===canvasCopy.replaceCancel)?.onPress?.());await flush();
+  expect(workButton.getAttribute("aria-checked")).toBe("false");
+  fireEvent.click(workButton);await flush();
+  act(()=>alertCalls.at(-1)?.find(button=>button.text===canvasCopy.replaceConfirm)?.onPress?.());await flush();
+  expect(workButton.getAttribute("aria-checked")).toBe("true");
+  expect(view.getByRole("checkbox",{name:"选择展示：原上衣"}).getAttribute("aria-checked")).toBe("false");
+  fireEvent.click(view.getByRole("checkbox",{name:"选择展示：原上衣"}));await flush();
+  act(()=>alertCalls.at(-1)?.find(button=>button.text===canvasCopy.replaceConfirm)?.onPress?.());await flush();
+  expect(view.getByRole("checkbox",{name:"选择展示：原上衣"}).getAttribute("aria-checked")).toBe("true");
+  expect(workButton.getAttribute("aria-checked")).toBe("false");
+  expect(view.getByRole("button",{name:"查看当前搭配商品，1件"})).toBeDefined();
+});
+
+it("does not replace a selection that changed while the confirmation was open",async()=>{
+  const h=setup(),work=uuid(1822),top=garment("work",1823,"原上衣");
+  h.sources.work.push(top);h.tasks.set(work,designerTask(work,work));h.complete(work);h.savedWorks.add(work);h.nonGarmentWorks.add(work);
+  const view=render(<StudioScreen {...studioProps}/>);await flush();
+  fireEvent.click(view.getByRole("checkbox",{name:"选择展示：原上衣"}));await flush();
+  fireEvent.click(view.getByRole("checkbox",{name:/^选择展示：创作作品/}));await flush();
+  const confirm=alertCalls.at(-1)?.find(button=>button.text===canvasCopy.replaceConfirm);
+  fireEvent.click(view.getByRole("checkbox",{name:"选择展示：原上衣"}));await flush();
+  act(()=>confirm?.onPress?.());await flush();
+  expect(view.getByText(canvasCopy.replaceStale)).toBeDefined();
+  expect(view.getByRole("button",{name:"查看当前搭配商品，0件"})).toBeDefined();
+});
+
+it("requires confirmation when replacing one single-work display with another",async()=>{
+  const h=setup(),first=uuid(1824),second=uuid(1825);
+  for(const id of [first,second]){h.tasks.set(id,designerTask(id,id));h.complete(id);h.savedWorks.add(id);h.nonGarmentWorks.add(id);
+    h.profiles.set(id,{subject:"vehicle",placement:"vehicle_body"});}
+  const view=render(<StudioScreen {...studioProps}/>);await flush();
+  const cards=view.getAllByRole("checkbox",{name:/^选择展示：创作作品/});
+  fireEvent.click(cards[0]!);await flush();fireEvent.click(cards[1]!);await flush();
+  expect(cards[0]!.getAttribute("aria-checked")).toBe("true");
+  act(()=>alertCalls.at(-1)?.find(button=>button.text===canvasCopy.replaceConfirm)?.onPress?.());await flush();
+  expect(cards[0]!.getAttribute("aria-checked")).toBe("false");expect(cards[1]!.getAttribute("aria-checked")).toBe("true");
+});
+
 it("keeps the work's car until the user switches, then binds the selected car to generation", async () => {
   const h=setup(),work=uuid(1800);h.image.expiresAt=new Date(Date.now()+60000).toISOString();
   h.tasks.set(work,designerTask(work,work));h.complete(work);h.savedWorks.add(work);h.nonGarmentWorks.add(work);

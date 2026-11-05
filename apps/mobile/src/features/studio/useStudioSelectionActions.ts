@@ -18,8 +18,10 @@ export function useStudioSelectionActions(options: {
   const { tryOn, sceneState, sceneOnly, modelId, models, flash, dismiss, openSelected, openPicker } = options;
   const recommendation = useDisplayRecommendation(options.client, options.active);
   const pendingSelectionAttempt = useRef(false), manualModelChoice = useRef(false), locked = useRef(options.locked), selectedWork = useRef(tryOn.workId);
+  const currentModel=useRef(modelId),currentModels=useRef(models);
   useLayoutEffect(() => { locked.current = options.locked; }, [options.locked]);
   useLayoutEffect(() => { selectedWork.current = tryOn.workId; }, [tryOn.workId]);
+  useLayoutEffect(()=>{currentModel.current=modelId;currentModels.current=models;},[modelId,models]);
   const offerReplacement = (item: TryOnSourceItem) => {
     const conflicts = conflictingTryOnItems(tryOn.catalog.getSelectedItems(), item);
     if (!conflicts.length) { flash(copy.replaceStale); return; }
@@ -37,11 +39,28 @@ export function useStudioSelectionActions(options: {
       } },
     ]);
   };
+  const offerWorkToItem=(item:TryOnSourceItem)=>{
+    const previous=selectedWork.current,version=tryOn.catalog.selectionVersion();
+    if(!previous){flash(copy.replaceStale);return;}
+    flash(copy.displayConflict);
+    Alert.alert(copy.replaceTitle,copy.replaceDetail(`「${copy.design}」`,`「${item.title}」`),[
+      {text:copy.replaceCancel,style:"cancel",onPress:dismiss},
+      {text:copy.viewSelected,onPress:()=>{dismiss();openSelected();}},
+      {text:copy.replaceConfirm,onPress:()=>{
+        if(!recommendation.isActive()||locked.current||selectedWork.current!==previous||tryOn.catalog.selectionVersion()!==version){flash(copy.replaceStale);return;}
+        if(currentModel.current===null&&!currentModels.current[0]){flash(copy.noModels);return;}
+        if(!tryOn.replaceWorkWithItem(item,previous,version)){flash(copy.replaceStale);return;}
+        selectedWork.current=null;sceneState.clear();
+        if(currentModel.current===null)tryOn.selectModel(currentModels.current[0]!.id);
+        dismiss();
+      }},
+    ]);
+  };
   const selectItem = (item: TryOnSourceItem) => {
     if (recommendation.busy()) { pendingSelectionAttempt.current = true; flash(copy.profileLoading); return; }
     const result = assessTryOnSelection(tryOn.catalog.getSelectedItems(), item);
     if (result === "unavailable") { flash(item.unavailableReason === "AI_TRY_ON_VARIANT_REQUIRED" ? copy.variantRequired : item.unavailableReason === "AI_TRY_ON_IMAGE_UNAVAILABLE" ? copy.catalogImageUnavailable : item.unavailableReason === "AI_TRY_ON_SOURCE_UNAVAILABLE" ? copy.sourceUnavailable : copy.displayUnavailable); return; }
-    if ((tryOn.singleWork || selectedWork.current) && result !== "remove") { flash(copy.displayConflict); return; }
+    if ((tryOn.singleWork || selectedWork.current) && result !== "remove") { offerWorkToItem(item); return; }
     if (result === "conflict") { offerReplacement(item); return; }
     if (result === "limit") { flash(copy.displayLimit); return; }
     if (sceneOnly && result === "add") {
@@ -55,23 +74,38 @@ export function useStudioSelectionActions(options: {
     if (outcome === "inactive") return;
     dismiss(); sceneState.edited();
   };
-  const selectWork = async (task: AgentTask) => {
+  const selectWork = async (task: AgentTask, replacement?:{version:number;workId:string|null}) => {
     if (recommendation.busy()) { pendingSelectionAttempt.current = true; flash(copy.profileLoading); return; }
-    if (selectedWork.current === task.id) { selectedWork.current = null; dismiss(); sceneState.clear(); tryOn.clearWork(); return; }
-    if (tryOn.catalog.getSelectedItems().length || selectedWork.current) { flash(copy.displayConflict); return; }
-    const version = tryOn.catalog.selectionVersion();
+    if (!replacement && selectedWork.current === task.id) { selectedWork.current = null; dismiss(); sceneState.clear(); tryOn.clearWork(); return; }
+    if (!replacement && (tryOn.catalog.getSelectedItems().length || selectedWork.current)) {
+      const workId=selectedWork.current,version=tryOn.catalog.selectionVersion();
+      const names=tryOn.catalog.getSelectedItems().map(item=>`「${item.title}」`).join("、")||`「${copy.design}」`;
+      flash(copy.displayConflict);
+      Alert.alert(copy.replaceTitle,copy.replaceDetail(names,`「${copy.design}」`),[
+        {text:copy.replaceCancel,style:"cancel",onPress:dismiss},
+        {text:copy.viewSelected,onPress:()=>{dismiss();openSelected();}},
+        {text:copy.replaceConfirm,onPress:()=>{
+          if(!recommendation.isActive()||locked.current||selectedWork.current!==workId||tryOn.catalog.selectionVersion()!==version){flash(copy.replaceStale);return;}
+          void selectWork(task,{version,workId});
+        }},
+      ]);return;
+    }
+    const version = replacement?.version ?? tryOn.catalog.selectionVersion(),expectedWork=replacement?.workId??null;
     pendingSelectionAttempt.current = false; flash(copy.profileLoading);
     const outcome = await recommendation.read("work", task.id);
     if (outcome.status === "cancelled") return;
     if (outcome.status === "failed") { flash(copy.profileFailed); return; }
     const apply = (subject: "person" | "scene", revision = outcome.revision, explicit = false) => {
       if (!recommendation.isCurrent(revision)) { if (recommendation.isActive()) flash(copy.replaceStale); return; }
-      if (locked.current || version !== tryOn.catalog.selectionVersion() || tryOn.catalog.getSelectedItems().length || selectedWork.current) { flash(copy.replaceStale); return; }
-      if (explicit && subject === "person" && modelId === null && !models[0]) { flash(copy.noModels); openPicker(); return; }
-      const noModel = subject === "person" && modelId === null && !models[0] && !manualModelChoice.current;
-      if (subject === "person" && modelId === null && models[0] && (explicit || !manualModelChoice.current)) tryOn.selectModel(models[0].id);
-      if (subject === "scene" && modelId !== null) tryOn.selectModel(null);
-      selectedWork.current = task.id; dismiss(); sceneState.select(task); tryOn.selectWork(task.id);
+      if (locked.current || version !== tryOn.catalog.selectionVersion() || selectedWork.current!==expectedWork
+        || !replacement&&tryOn.catalog.getSelectedItems().length) { flash(copy.replaceStale); return; }
+      const chosenModel=currentModel.current,availableModels=currentModels.current;
+      if (explicit && subject === "person" && chosenModel === null && !availableModels[0]) { flash(copy.noModels); openPicker(); return; }
+      const noModel = subject === "person" && chosenModel === null && !availableModels[0] && !manualModelChoice.current;
+      if(replacement&&!tryOn.replaceWithWork(task.id,expectedWork,version)){flash(copy.replaceStale);return;}
+      if (subject === "person" && chosenModel === null && availableModels[0] && (explicit || !manualModelChoice.current)) tryOn.selectModel(availableModels[0].id);
+      if (subject === "scene" && chosenModel !== null) tryOn.selectModel(null);
+      selectedWork.current = task.id; dismiss(); sceneState.select(task); if(!replacement)tryOn.selectWork(task.id);
       if (pendingSelectionAttempt.current) { pendingSelectionAttempt.current = false; flash(copy.profileRetry); }
       else if (noModel) flash(copy.noModels);
     };

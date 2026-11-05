@@ -23,6 +23,8 @@ export function useStudioTryOn(live: Workspace, binding: string, source?: TaskRe
   const [restoreError, setRestoreError] = useState<string | null>(null);
   const [restoreRevision, setRestoreRevision] = useState(0);
   const [workId, setWorkId] = useState<string | null>(null);
+  const currentWorkId = useRef<string | null>(null);
+  useLayoutEffect(()=>{currentWorkId.current=workId;},[workId]);
   const [vehicle, setVehicle] = useState<DisplayVehicleSelection | null>(null);
   const [restoredWorkDisplay, setRestoredWorkDisplay] = useState(false);
   const [restoredSource, setRestoredSource] = useState<DisplaySource | null>(null);
@@ -124,11 +126,25 @@ export function useStudioTryOn(live: Workspace, binding: string, source?: TaskRe
     },
     clearWork() {
       if (disabled) return;
+      currentWorkId.current=null;
       edited.current = true; setSourceReady(true); catalog.cancelRestore(); setWorkId(null); setVehicle(null); setRestoredWorkDisplay(false); setRestoredSource(null); setRestoreError(null);
     },
     selectWork(id: string) {
       if (disabled) return;
+      currentWorkId.current=id;
       edited.current = true; setSourceReady(true); catalog.cancelRestore(); setRestoreError(null); setVehicle(null); setWorkId(id);
+    },
+    replaceWithWork(id:string, expectedWork:string|null, expectedVersion:number) {
+      if(disabledRef.current||currentWorkId.current!==expectedWork||catalog.selectionVersion()!==expectedVersion)return false;
+      catalog.clear();currentWorkId.current=id;
+      edited.current=true;setSourceReady(true);catalog.cancelRestore();setRestoreError(null);setVehicle(null);
+      setRestoredWorkDisplay(false);setRestoredSource(null);setWorkId(id);return true;
+    },
+    replaceWorkWithItem(item:TryOnSourceItem, expectedWork:string, expectedVersion:number) {
+      if(disabledRef.current||currentWorkId.current!==expectedWork||catalog.selectionVersion()!==expectedVersion||catalog.getSelectedItems().length)return false;
+      if(catalog.toggle(item)!=="add")return false;
+      currentWorkId.current=null;edited.current=true;setSourceReady(true);catalog.cancelRestore();setRestoreError(null);
+      setVehicle(null);setRestoredWorkDisplay(false);setRestoredSource(null);setWorkId(null);return true;
     },
     selectVehicle(value:DisplayVehicleSelection|null) {
       if(disabled||!workId)return;
@@ -145,6 +161,7 @@ export function useStudioTryOn(live: Workspace, binding: string, source?: TaskRe
     reconcileWork(id: string, revoked: boolean) {
       edited.current = true; setSourceReady(true); catalog.reconcileWork(id, revoked); setRestoreError(null);
       if (workId === id || restoredSource?.workId === id) {
+        currentWorkId.current=null;
         setWorkId(null); setVehicle(null); setRestoredWorkDisplay(false); setRestoredSource(null);
       }
     },

@@ -365,7 +365,7 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
 
 
       {!localPreview ? <>
-        <CanvasDisplayControls client={live.client} catalog={tryOn.catalog} onOpenItem={openItem} onSelect={selectionActions.selectItem} sceneMode={sceneOnly}
+        <CanvasDisplayControls client={live.client} catalog={tryOn.catalog} onOpenItem={openItem} onSelect={selectionActions.selectItem} sceneMode={sceneOnly&&!tryOn.workId}
           onManageWork={removal.open} works={sceneState.works} selectedWorkId={tryOn.workId} onSelectWork={task => { void selectionActions.selectWork(task); }}
           disabled={recommendation.loading || removal.locked || boundary.status === "ready" && tryOn.disabled}
           onCreate={onCreate} onMarket={onMarket} onOpenAccount={onOpenAccount} />
