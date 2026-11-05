@@ -13,12 +13,15 @@ from app.agents.base import AgentExecutionError
 from app.agents.context import AgentContext
 from app.agents.creative import CreativeAgent
 from app.agents.presentation import PresentationAgent
+from app.models.allowance_plan import parse_manifest, prepare_allowance
 from app.models.gateway import ModelGateway
 from app.models.invocations import PostgresModelJournal
 from app.models.providers.ark import ArkModelProvider, ArkProviderError
+from app.models.providers.ark_policy import ark_policy
 from app.models.types import ModelCapability, ModelRequest
 from app.schemas.creative import CreativeAgentOutput
 from app.schemas.presentation import PresentationAgentInput
+from tests.test_model_allowance_operations import payload as allowance_payload
 from tests.test_presentation_agent import (
     TrackingPresentationProvider,
     TrackingPresentationVisionProvider,
@@ -29,6 +32,26 @@ class VehicleImage(TrackingPresentationProvider):
     @property
     def supports_vehicle_transfer(self):
         return True
+
+
+def test_vehicle_policy_is_versioned_and_does_not_change_v4():
+    options = {
+        "image_model": "image-test", "vision_model": "vision-test",
+        "reference_origins": ["https://assets.example"],
+        "image_origins": ["https://assets.example"],
+    }
+    old = ark_policy(**options, version=4)
+    new = ark_policy(**options, version=5)
+    assert "ArkVehicleTransferReview" not in old["review_formats"]
+    assert "ArkVehicleTransferReview" in new["review_formats"]
+    assert old["adapter"] == "ark-direct-v4"
+    assert new["adapter"] == "ark-direct-v5"
+    old_value = allowance_payload()
+    old_manifest = parse_manifest(json.dumps(old_value).encode())
+    new_value = {**old_value, "version": 5}
+    new_manifest = parse_manifest(json.dumps(new_value).encode())
+    assert prepare_allowance(new_manifest)["can_provision_new"] is True
+    assert new_manifest.policy_sha256 != old_manifest.policy_sha256
 
 
 class VehicleVision(TrackingPresentationVisionProvider):

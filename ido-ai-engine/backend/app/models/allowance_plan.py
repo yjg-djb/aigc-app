@@ -57,7 +57,7 @@ class PublicArkConfiguration(PublicRecord):
     )
     vision_max_output_tokens: int = Field(ge=1, le=4000)
 
-    def policy(self, *, version: Literal[1, 2, 3, 4] = 3) -> dict[str, object]:
+    def policy(self, *, version: Literal[1, 2, 3, 4, 5] = 3) -> dict[str, object]:
         return ark_policy(
             image_model=self.image_model,
             vision_model=self.vision_model,
@@ -74,7 +74,7 @@ class PublicArkConfiguration(PublicRecord):
 
 
 class AllowanceManifest(PublicRecord):
-    version: Literal[1, 2, 3, 4]
+    version: Literal[1, 2, 3, 4, 5]
     deployment_ref: Reference
     authorization_ref: Reference
     allowance_id: Reference
@@ -153,5 +153,5 @@ def prepare_allowance(
         "vendor_contacted": False,
         "live_execution_authorized": False,
         "monetary_budget_enforced": False,
-        "can_provision_new": manifest.version in (3, 4),
+        "can_provision_new": manifest.version in (3, 4, 5),
     }
