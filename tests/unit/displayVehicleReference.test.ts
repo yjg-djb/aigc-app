@@ -27,14 +27,12 @@ describe("display vehicle reference authorization", () => {
     const reference = { ...base(), kind: "platform" as const, ownerId: null };
     expect((await setup(reference).service.prepare(owner, vehicleId)).reference).toEqual(reference);
   });
-  it.each([null, { ...base(), ownerId: other }, { ...base(), expiresAt: new Date(now).toISOString() }])
-  ("rejects unavailable, foreign and expired references before issuing a grant", async value => {
+  it.each([null, { ...base(), ownerId: other }, { ...base(), expiresAt: new Date(now).toISOString() }])("rejects unavailable, foreign and expired references before issuing a grant", async value => {
     const h = setup(value);
     await expect(h.service.prepare(owner, vehicleId)).rejects.toMatchObject({ code: "AI_DISPLAY_VEHICLE_UNAVAILABLE" });
     expect(h.issue).not.toHaveBeenCalled();
   });
-  it.each([null, { ...base(), sha256: "b".repeat(64) }, { ...base(), revision: "v2" }])
-  ("rejects revocation or changed bytes during grant issuance", async value => {
+  it.each([null, { ...base(), sha256: "b".repeat(64) }, { ...base(), revision: "v2" }])("rejects revocation or changed bytes during grant issuance", async value => {
     await expect(setup(base(), value).service.prepare(owner, vehicleId)).rejects.toMatchObject({ code: "AI_DISPLAY_VEHICLE_UNAVAILABLE" });
   });
   it("rejects an incorrectly scoped grant", async () => {

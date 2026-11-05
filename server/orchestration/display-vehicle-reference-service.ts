@@ -44,6 +44,14 @@ function capture(value: DisplayVehicleReference | null, ownerId: string, id: str
 /** Resolve and recheck an immutable, owner-scoped vehicle before a paid task is submitted. */
 export function createDisplayVehicleReferenceService(repository: DisplayVehicleReferenceRepository, issuer: DisplayVehicleReferenceIssuer, clock = Date.now) {
   return {
+    async assertCurrent(user: string, selection: Readonly<{id:string;sha256:string;revision:string}>, signal?: AbortSignal) {
+      const ownerId = requireCreativeAgentId(user, "用户"), id = requireCreativeAgentId(selection.id, "车辆素材");
+      signal?.throwIfAborted();
+      const current = capture(await repository.resolve(ownerId, id), ownerId, id, clock());
+      signal?.throwIfAborted();
+      if (current.sha256 !== selection.sha256 || current.revision !== selection.revision) throw unavailable();
+      return current;
+    },
     async prepare(user: string, vehicle: string, signal?: AbortSignal) {
       const ownerId = requireCreativeAgentId(user, "用户"), id = requireCreativeAgentId(vehicle, "车辆素材");
       signal?.throwIfAborted();

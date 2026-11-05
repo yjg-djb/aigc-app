@@ -79,7 +79,7 @@ export function captureAgentAppCommand(agent: AppAgentKind, value: unknown): Age
     const command = captureCreativeAgentDesignInput({ ...raw, idempotencyKey: id });
     projectId = privateResultId(command.project_id); input = Object.freeze({ creative_agent: command });
   } else {
-    const raw = agentAppObject(body.input, isTryOnIntent(body.input) ? ["projectId", "mode", "modelId", "items", "scene"] : ["projectId", "selection", "modelId"]);
+    const raw = agentAppObject(body.input, isTryOnIntent(body.input) ? ["projectId", "mode", "modelId", "items", "scene"] : ["projectId", "selection", "modelId", "vehicle"]);
     if(!isTryOnIntent(raw))agentAppObject(raw.selection, ["confirmationId", "sourceTaskId", "sourceTaskVersion", "identityFingerprintSha256", "outputs", "scene", "headline"]);
     const intent = captureDisplayIntent(raw as unknown as DisplayAgentIntent);
     projectId = intent.projectId; input = Object.freeze({ display_agent: intent });

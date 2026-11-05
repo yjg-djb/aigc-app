@@ -9,6 +9,7 @@ export interface ConfirmedDisplayAgentIntent {
   readonly projectId:string;
   readonly selection:DisplayAgentSelection;
   readonly modelId:string|null;
+  readonly vehicle?: Readonly<{id:string;sha256:string;revision:string}>;
 }
 export type DisplayAgentIntent = ConfirmedDisplayAgentIntent | TryOnIntent;
 export const displayIntentOutputs = (intent: DisplayAgentIntent): DisplayAgentSelection["outputs"] => isTryOnIntent(intent) ? ["model_display"] : intent.selection.outputs;
@@ -54,11 +55,17 @@ export function captureDisplayIntent(value:DisplayAgentIntent):DisplayAgentInten
     ||(selection.headline!==undefined&&(typeof selection.headline!=="string"||!selection.headline.trim()||Array.from(selection.headline).length>160)))throw displaySubmissionError();
   const modelId=value.modelId===null?null:requireCreativeAgentId(value.modelId,"模特素材");
   if(outputs.includes("model_display")!==(modelId!==null))throw displaySubmissionError();
+  const vehicle=value.vehicle;
+  if(vehicle!==undefined && (!vehicle||typeof vehicle!=="object"||Array.isArray(vehicle)
+    ||Object.keys(vehicle).sort().join(",")!=="id,revision,sha256"||typeof vehicle.sha256!=="string"
+    ||!/^[a-f0-9]{64}$/u.test(vehicle.sha256)||typeof vehicle.revision!=="string"
+    ||!/^[A-Za-z0-9._:-]{1,120}$/u.test(vehicle.revision)||modelId!==null
+    ||outputs.length!==1||outputs[0]!=="scene"))throw displaySubmissionError();
   return Object.freeze({projectId:requireCreativeAgentId(value.projectId,"项目"),selection:Object.freeze({
     confirmationId:requireCreativeAgentId(selection.confirmationId,"设计确认"),sourceTaskId:requireCreativeAgentId(selection.sourceTaskId,"来源任务"),
     sourceTaskVersion:selection.sourceTaskVersion,identityFingerprintSha256:selection.identityFingerprintSha256,
     outputs:Object.freeze([...outputs].sort()),scene:selection.scene,...(selection.headline===undefined?{}:{headline:selection.headline}),
-  }),modelId});
+  }),modelId,...(vehicle===undefined?{}:{vehicle:Object.freeze({id:requireCreativeAgentId(vehicle.id,"车辆素材"),sha256:vehicle.sha256,revision:vehicle.revision})})});
 }
 export const displayRequestFingerprint=(body:string):string=>createHash("sha256").update(body).digest("hex");
 /** Validate the persisted dispatch bytes, without renewing their media references. */
@@ -98,14 +105,25 @@ export function validateDisplaySubmission(value:DisplaySubmissionCommand,userId:
       return intent;
     }
     const asset=body.design_asset as Record<string,unknown>,brief=body.design_brief as Record<string,unknown>,options=body.options as Record<string,unknown>;
-    if(body.user_id!==userId||body.project_id!==intent.projectId||Object.keys(body).sort().join(",")!=="design_asset,design_brief,options,project_id,user_id"
+    if(body.user_id!==userId||body.project_id!==intent.projectId||Object.keys(body).sort().join(",")!==(intent.vehicle?"design_asset,design_brief,options,project_id,user_id,vehicle_transfer":"design_asset,design_brief,options,project_id,user_id")
       ||displayIdentityDigest(JSON.stringify(brief.identity_fingerprint))!==intent.selection.identityFingerprintSha256
       ||options.auto_select_outputs!==false||options.generate_model_display!==intent.selection.outputs.includes("model_display")
       ||options.generate_scene!==intent.selection.outputs.includes("scene")||options.generate_poster!==intent.selection.outputs.includes("poster")
       ||options.scene_description!==intent.selection.scene||options.headline!==intent.selection.headline
       ||(typeof options.model_reference_url==="string")!==(intent.modelId!==null)
       ||!["image/png","image/jpeg","image/webp"].includes(String(asset.mime_type)))throw Error();
-    for(const raw of [asset.url,...(intent.modelId?[options.model_reference_url]:[])]){
+    let vehicleUrl:unknown;
+    if(intent.vehicle){
+      const vehicle=body.vehicle_transfer as Record<string,unknown>,ref=vehicle?.asset as Record<string,unknown>;
+      const identity=brief?.identity_fingerprint as Record<string,unknown>;
+      if(!vehicle||Object.keys(vehicle).sort().join(",")!=="asset,content_sha256,contract_version"
+        ||vehicle.contract_version!=="vehicle_transfer_v1"||vehicle.content_sha256!==intent.vehicle.sha256
+        ||!["category.vehicle_wrap.body_wrap","category.vehicle_wrap.window_film"].includes(String(identity?.specialist_skill_id))
+        ||!ref||Object.keys(ref).sort().join(",")!=="mime_type,url"
+        ||!["image/png","image/jpeg","image/webp"].includes(String(ref.mime_type)))throw Error();
+      vehicleUrl=ref.url;
+    }
+    for(const raw of [asset.url,...(intent.modelId?[options.model_reference_url]:[]),...(intent.vehicle?[vehicleUrl]:[])]){
       if(typeof raw!=="string"||raw.length>8192)throw Error();
       const url=new URL(raw);if(url.protocol!=="https:"||url.username||url.password||url.hash)throw Error();
     }

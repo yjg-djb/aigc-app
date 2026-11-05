@@ -36,6 +36,7 @@ import { createCreativeAgentPrivateResultService } from "../orchestration/creati
 import { createCreativeAgentDesignIngestionService } from "../orchestration/creative-agent-design-ingestion-service.ts";
 import { createDisplayAgentSubmissionService } from "../orchestration/display-agent-submission-service.ts";
 import { createDisplayAgentPreparationService } from "../orchestration/display-agent-preparation-service.ts";
+import type { createDisplayVehicleReferenceService } from "../orchestration/display-vehicle-reference-service.ts";
 import { createDisplayAgentResultService } from "../orchestration/display-agent-result-service.ts";
 import { createDisplayResultAccessService } from "../orchestration/display-agent-result-access.ts";
 import { createPrivatePublicationService } from "../orchestration/ai-private-publication-service.ts";
@@ -82,6 +83,7 @@ export interface AgentAppRuntimeOptions {
   readonly display: DisplayAgentPort & DisplayAgentResultPort; readonly displayArtifacts: DisplayResultArtifactPort;
   readonly review: AgentPrivateReviewPort; readonly storage: PrivateResultStore & PrivateObjectCleaner;
   readonly issuer: DisplayDesignAssetIssuer; readonly models: DisplayModelResolver;
+  readonly vehicles?: ReturnType<typeof createDisplayVehicleReferenceService>;
   readonly media?: AgentMediaAccess;
   readonly designer?: DesignerRuntimeOptions;
   readonly designerReferences?: ReturnType<typeof createDesignerReferenceService>;
@@ -151,7 +153,7 @@ export function createAgentAppRuntime(options: AgentAppRuntimeOptions) {
     try { await timing.measure("design_metadata", () => ingestion.ingest(userId, id, signal)); }
     catch (cause) { throw Object.assign(agentAppError("AI_AGENT_DESIGN_METADATA_REQUIRED", 409), { cause }); }
   }
-  const preparation = createDisplayAgentPreparationService(createPostgresDisplayPreparationRepository(database, options.issuer), results, options.models);
+  const preparation = createDisplayAgentPreparationService(createPostgresDisplayPreparationRepository(database, options.issuer), results, options.models, options.vehicles);
   const displayRepository = createPostgresDisplaySubmissionRepository(database), originalDisplayResults = createPostgresDisplayResultRepository(database);
   const displayResultsRepository: typeof originalDisplayResults = { ...originalDisplayResults,
     prepare: (...args) => timing.measure("publication_prepare", () => originalDisplayResults.prepare(...args)),
@@ -160,7 +162,7 @@ export function createAgentAppRuntime(options: AgentAppRuntimeOptions) {
   const tryOn = options.tryOn ? createTryOnPreparationService(options.tryOn.sources, options.tryOn.media, options.tryOnV2Enabled) : undefined;
   const display = createDisplayAgentSubmissionService(displayRepository, preparation, options.display, tryOn);
   const displayResults = createDisplayAgentResultService({ submissions: displayRepository, repository: displayResultsRepository, agent: options.display, artifacts: displayArtifacts, review, storage, onFailure: failures.record, onReviewUnavailable });
-  const service = createAgentAppTaskService(repository, options.policies, { confirmationTimingSink: options.confirmationTimingSink, assertModelAccess: preparation.assertModelAccess,
+  const service = createAgentAppTaskService(repository, options.policies, { confirmationTimingSink: options.confirmationTimingSink, assertModelAccess: preparation.assertModelAccess, assertVehicleAccess: preparation.assertVehicleAccess,
     ...(tryOn ? { assertTryOnModelAccess: tryOn.assertModelAccess } : {}), readConfirmation: designs.read, confirm: designs.confirm, cancel: termination.cancel });
   const designer = options.designer ? createDesignerSessionService(database, options.policies.creative, {...options.designer,materialsEnabled:!!options.materials}) : undefined;
   const drafts = createPostgresAgentAppDraftRepository(database);
