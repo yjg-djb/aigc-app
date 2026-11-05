@@ -213,6 +213,36 @@ it("keeps all decoration out of touch handling and exposes only one accessible o
   expect(view.getByRole("img", { name: "产品原图" })).toBeDefined();
 });
 
+it("renders a seamless blurred studio backdrop behind the complete foreground and waits for it to load", () => {
+  const ready = vi.fn();
+  const view = render(<CanvasImage backgroundMode="blurred" source={{ uri: "https://synthetic.invalid/model.png" }} accessibilityLabel="完整模特" onReady={ready} />);
+  fireEvent.click(view.getByTestId("canvas-frame"));
+  loaded({ width: 1000, height: 1500 });
+  expect(view.queryByTestId("canvas-image-edge-left")).toBeNull();
+  const backdrop = native.images.find(image => image.accessible === false)!;
+  expect(backdrop.resizeMode).toBe("cover");
+  expect(backdrop.blurRadius).toBe(canvasMedia.backgroundBlur);
+  expect(view.getByRole("img", { name: "完整模特" }).getAttribute("data-resize-mode")).toBe("contain");
+  expect(readStyle(view.getByTestId("canvas-image-composition")).opacity).toBe(0);
+  loaded({ width: 1000, height: 1500 }, backdrop);
+  expect(readStyle(view.getByTestId("canvas-image-composition")).opacity).toBe(1);
+  expect(ready).toHaveBeenCalledOnce();
+});
+
+it("keeps the full studio photograph visible if the blurred backdrop fails", () => {
+  vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  const onError = vi.fn(), ready = vi.fn();
+  const view = render(<CanvasImage backgroundMode="blurred" source={{ uri: "https://synthetic.invalid/model.png" }} accessibilityLabel="完整模特" onError={onError} onReady={ready} />);
+  fireEvent.click(view.getByTestId("canvas-frame"));
+  loaded({ width: 1000, height: 1500 });
+  failed(native.images.find(image => image.accessible === false)!);
+  expect(view.queryByTestId("canvas-image-background")).toBeNull();
+  expect(view.getByRole("img", { name: "完整模特" }).getAttribute("data-resize-mode")).toBe("contain");
+  expect(readStyle(view.getByTestId("canvas-image-composition")).opacity).toBe(1);
+  expect(onError).not.toHaveBeenCalled();
+  expect(ready).toHaveBeenCalledOnce();
+});
+
 
 it("reveals the photograph and all edge fills in the same frame, exactly once", () => {
   const ready = vi.fn();

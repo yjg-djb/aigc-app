@@ -37,6 +37,7 @@ function DesignChoice({ client, item, work: knownWork, onSelectWork, onManageWor
   const amount = workProduct.priceMinor === undefined ? undefined : formatMoneyMinor(workProduct.priceMinor);
   const workPrice = amount && workProduct.priceKind === "from" ? studioProductCopy.fromPrice(amount) : amount;
   const unavailable = !work && (item.unavailableReason !== null || item.slot === null);
+  const unsupportedTryOn = item.unavailableReason === "AI_TRY_ON_SLOT_UNAVAILABLE";
   const title = workProduct.name ?? product.name ?? (work && item.unavailableReason ? copy.sceneWork(new Date(work.updatedAt).toLocaleString()) : item.title);
   const unavailableLabel = item.unavailableReason === "AI_TRY_ON_SLOT_UNAVAILABLE" ? copy.slotUnavailable
     : item.unavailableReason === "AI_TRY_ON_VARIANT_REQUIRED" ? copy.variantRequired
@@ -46,18 +47,19 @@ function DesignChoice({ client, item, work: knownWork, onSelectWork, onManageWor
   const retryPreview = product.error ? product.retry : image.error ? image.retry : null;
   const select = () => { if (detail.error) detail.retry(); else if (work) onSelectWork?.(work); else if (!unavailable || selected) onSelect(); };
   return <View style={styles.work}>
-    <Pressable accessibilityRole="button" {...savedWorkGestures(manage)} accessibilityLabel={studioProductCopy.view(title)}
+    <Pressable accessibilityRole="button" {...savedWorkGestures(manage)} accessibilityLabel={unsupportedTryOn ? `${studioProductCopy.view(title)}，${copy.slotUnavailable}` : studioProductCopy.view(title)}
       accessibilityState={{ selected, disabled: disabled || !onOpen }} disabled={disabled || !onOpen} onPress={onOpen} style={({ pressed }) => pressed && styles.pressed}>
     <View style={styles.workImageWrap}>
       {product.cover ? <RemoteImage uri={product.cover} label={title} usage="thumbnail" resizeMode="cover" style={styles.workImage} />
         : image.preview ? <Image onError={image.onImageError} accessibilityLabel={copy.design} source={{ uri: image.preview.dataUri }} resizeMode="cover" fadeDuration={0} style={styles.workImage} /> : <View accessibilityLabel={detail.error ?? (unavailable ? unavailableLabel : image.error ?? copy.imageLoading)} style={styles.imageState}>{image.loading || detail.loading || product.loading ? <ActivityIndicator color={colors.muted} />
           : retryPreview ? <Pressable accessibilityRole="button" accessibilityLabel={`${copy.retryImage} · ${title}`} onPress={event => { event.stopPropagation(); retryPreview(); }} style={styles.previewRetry}><Text style={styles.body}>{copy.retryImage}</Text></Pressable>
             : <Text style={styles.body}>{detail.error ? copy.retryRead : favorite ? copy.catalogImageUnavailable : unavailable ? copy.sourceRemoved : copy.imageLoading}</Text>}</View>}
+      {unsupportedTryOn ? <View accessible={false} pointerEvents="none" style={styles.unavailableBadge}><Text style={styles.unavailableBadgeText}>{copy.slotUnavailableBadge}</Text></View> : null}
     </View>
     <StudioProductInformation title={title} storeName={workProduct.storeName ?? product.storeName}
       price={workPrice ?? product.price}
       loading={workProduct.loading || workProduct.priceLoading || product.loading} error={workProduct.priceError || workProduct.error || product.error} onRetry={item.source === "work" ? workProduct.retry : product.retry}>
-      {detail.error || unavailable ? <Text style={styles.workAction}>{detail.error ?? unavailableLabel}</Text> : null}
+      {detail.error || unavailable && !unsupportedTryOn ? <Text style={styles.workAction}>{detail.error ?? unavailableLabel}</Text> : null}
     </StudioProductInformation>
     </Pressable>
     <View pointerEvents="none" style={[styles.cardOutline, selected && styles.selectedOutline]} />
@@ -127,6 +129,8 @@ const styles = StyleSheet.create({
   cardOutline: { ...StyleSheet.absoluteFill, borderRadius: productCards.radius, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
   selectedOutline: { borderColor: colors.ink, borderWidth: 2 },
   workImageWrap: { width: "100%", aspectRatio: productCards.imageAspectRatio, backgroundColor: colors.softFill }, workImage: { width: "100%", height: "100%" },
+  unavailableBadge: { position: "absolute", left: spacing.xs, bottom: spacing.xs, maxWidth: "90%", alignSelf: "flex-start", borderRadius: radii.xs, backgroundColor: colors.darkGlass, paddingHorizontal: spacing.xs, paddingVertical: spacing.xxs },
+  unavailableBadgeText: { ...typography.caption, color: colors.inverse, fontWeight: "700" },
   imageState: { flex: 1, alignItems: "center", justifyContent: "center" },
   previewRetry: { minHeight: touchTargets.minimum, paddingHorizontal: spacing.sm, justifyContent: "center" },
   pressed: { opacity: 0.72 },

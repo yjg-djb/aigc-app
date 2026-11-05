@@ -37,9 +37,11 @@ it("shows the real favorite title and cover without pretending an unsupported pr
   await waitFor(() => expect(view.getByAltText("月弧戒指")).toBeDefined());
   expect(view.getByAltText("月弧戒指").getAttribute("src")).toBe("https://assets.example/ring.png");
   expect(view.getByText("月弧饰品")).toBeDefined(); expect(view.getByText("¥199")).toBeDefined();
-  expect(view.getByText("这件商品暂不支持服装试穿")).toBeDefined();
-  expect(view.getByRole("button", { name: "查看月弧戒指详情" }).hasAttribute("disabled")).toBe(false);
-  await act(async () => { view.getByRole("button", { name: "查看月弧戒指详情" }).click(); });
+  const badge = view.getByText("不支持服装试穿");
+  expect(badge.parentElement?.parentElement?.contains(view.getByAltText("月弧戒指"))).toBe(true);
+  expect(badge.parentElement?.parentElement?.contains(view.getByText("¥199"))).toBe(false);
+  expect(view.getByRole("button", { name: "查看月弧戒指详情，这件商品暂不支持服装试穿" }).hasAttribute("disabled")).toBe(false);
+  await act(async () => { view.getByRole("button", { name: "查看月弧戒指详情，这件商品暂不支持服装试穿" }).click(); });
   expect(onOpen).toHaveBeenCalledWith(source);
   expect(view.queryByRole("button", { name: "选择展示：月弧戒指" })).toBeNull();
   expect(requests.mock.calls.some(([path]) => path.endsWith("/content"))).toBe(false);

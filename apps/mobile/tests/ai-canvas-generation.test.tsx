@@ -286,6 +286,7 @@ it.each(["catalog", "direct", "outside-history"])("displays a non-garment work f
   const view = render(<StudioScreen {...studioProps} source={source} />); await flush();
   if (!source) await selectFirstStudioWork(view);
   expect(view.queryByText(canvasCopy.slotUnavailable)).toBeNull();
+  if (entry === "catalog") expect(view.getByText(canvasCopy.slotUnavailableBadge)).toBeDefined();
   expect(view.getByAltText(canvasCopy.design)).toBeDefined();
   expect(view.getByAltText(canvasCopy.model)).toBeDefined();
   expect(writes()).toHaveLength(0);
@@ -1256,7 +1257,7 @@ it.each(["scene", "non-garment"])("removes a selected %s work without selecting 
   if (mode === "scene") h.models.splice(0);
   const source = { version: 1 as const, accountId: harness.accountId, agent: "creative" as const, projectId: first, id: first };
   const view = render(<StudioScreen {...studioProps} source={source} />); await flush();
-  const cards = view.getAllByRole("button", { name: /^查看.*详情$/ });
+  const cards = view.getAllByRole("button", { name: /^查看.*详情(?:，这件商品暂不支持服装试穿)?$/ });
   const chosen = cards.find(card => card.getAttribute("aria-selected") === "true")!;
   expect(chosen).toBeDefined();
   await askToDelete(view, chosen);
@@ -1264,7 +1265,7 @@ it.each(["scene", "non-garment"])("removes a selected %s work without selecting 
   expect(deletions()[0]![0]).toBe(`/api/ai/private-results/${first}`);
   expect(view.getByRole("button", { name: "查看当前搭配商品，0件" })).toBeDefined();
   if (mode === "scene") expect(view.queryByAltText(canvasCopy.scenePreview)).toBeNull();
-  expect(view.getAllByRole("button", { name: /^查看.*详情$/ })).toHaveLength(1);
+  expect(view.getAllByRole("button", { name: /^查看.*详情(?:，这件商品暂不支持服装试穿)?$/ })).toHaveLength(1);
   requestImage(view); await flush(); expect(writes()).toHaveLength(0);
 });
 it("keeps an unrelated selected garment when deleting another work and offers an accessibility action", async () => {
