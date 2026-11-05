@@ -8,6 +8,7 @@ import { AppIcon } from "../../shared/ui/AppIcon.tsx";
 import { LogoRevealLoading } from "../../shared/ui/LogoRevealLoading.tsx";
 import { usePublicContentFeed, type PublicContentFeedMode } from "../content/usePublicContentFeed.ts";
 import { PublicStoryPage } from "./PublicStoryPage.tsx";
+import { useRecordViewing } from "../history/useRecordViewing.ts";
 import { discoverMessages as copy } from "./discoverMessages.ts";
 
 import type { FeedPlaybackMemory } from "../../shared/content/recommendationFeedback.ts";
@@ -57,6 +58,8 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
   useEffect(() => { setProductMode(null); setActiveIndex(-1); setScrolling(false); }, [mode, session.sessionBinding, session.status]);
   const resumeContentId=resume?.scope===resumeScope?resume.id:null;
   const feed = usePublicContentFeed(mode, contentFeedRevision,resumeContentId);
+  const visibleContentId = !scrolling && activeIndex >= 0 && feed.state.status === "content" ? feed.state.data.items[activeIndex]?.id ?? null : null;
+  useRecordViewing("content", visibleContentId);
   const refresh=()=>{setResume(null);setActiveIndex(-1);setScrolling(false);feed.retry();};
   const relatedContent=feed.state.status==="content"?feed.state.data.items.find(item=>item.id===relatedContentId):undefined;
   if(productMode&&(!relatedContent||!relatedContent.relatedProductIds.length))setProductMode(null);
