@@ -21,11 +21,11 @@ import { useProductGrid } from "../../shared/layout/useProductGrid";
 import { StudioProductInformation } from "./StudioProductInformation.tsx";
 import { formatMoneyMinor } from "../../shared/commerce/money.ts";
 
-function DesignChoice({ client, item, work: knownWork, onSelectWork, onManageWork, selected, disabled, onSelect, onOpen }: {
+function DesignChoice({ client, item, work: knownWork, onSelectWork, onManageWork, selected, disabled, onSelect, onOpen, sceneMode }: {
   client: AgentWorkspaceClient | null; item: TryOnSourceItem; work?: AgentTask; onSelectWork?: (task: AgentTask) => void;
-  selected: boolean; disabled: boolean; onSelect: () => void; onOpen?: () => void; onManageWork?: (id: string, title: string) => void;
+  selected: boolean; disabled: boolean; onSelect: () => void; onOpen?: () => void; onManageWork?: (id: string, title: string) => void; sceneMode: boolean;
 }) {
-  const singleWork = item.source === "work" && item.unavailableReason === "AI_TRY_ON_SLOT_UNAVAILABLE" && !!onSelectWork;
+  const singleWork = item.source === "work" && (sceneMode || item.unavailableReason === "AI_TRY_ON_SLOT_UNAVAILABLE") && !!onSelectWork;
   const detail = useDisplayWork(client, singleWork ? item.id : undefined, knownWork);
   const work = singleWork ? detail.task : undefined;
   const favorite = item.source === "favorite";
@@ -69,12 +69,13 @@ function DesignChoice({ client, item, work: knownWork, onSelectWork, onManageWor
 }
 
 /** The original three tabs and two-column cards also own the real account data. */
-export function CanvasDisplayControls({ client, catalog, onSelect, works = [], selectedWorkId, onSelectWork, onManageWork, onOpenItem, disabled, onCreate, onMarket, onOpenAccount }: {
+export function CanvasDisplayControls({ client, catalog, onSelect, works = [], selectedWorkId, onSelectWork, onManageWork, onOpenItem, disabled, onCreate, onMarket, onOpenAccount, sceneMode = false }: {
   client: AgentWorkspaceClient | null; catalog: ReturnType<typeof useTryOnCatalog>; onSelect: (item: TryOnSourceItem) => void;
   disabled: boolean; onCreate: () => void; onMarket: () => void; onOpenAccount: () => void;
   onManageWork?: (id: string, title: string) => void;
   onOpenItem?: (item: TryOnSourceItem) => void;
   works?: readonly AgentTask[]; selectedWorkId?: string | null; onSelectWork?: (task: AgentTask) => void;
+  sceneMode?: boolean;
 }) {
   const layout = resolveMobileLayoutPolicy(useWindowDimensions());
   const tab = tryOnSources.indexOf(catalog.activeSource), page = catalog.activePage;
@@ -91,9 +92,9 @@ export function CanvasDisplayControls({ client, catalog, onSelect, works = [], s
     <FlatList<TryOnSourceItem> onLayout={grid.onLayout} key={`${catalog.activeSource}-${columns}`} style={styles.scroll} contentContainerStyle={styles.content} data={page.items} numColumns={columns} keyExtractor={item => item.id}
       columnWrapperStyle={columns === 2 ? styles.workRow : undefined} initialNumToRender={4} windowSize={3}
       renderItem={({ item }) => {
-        const work = item.source === "work" && item.unavailableReason === "AI_TRY_ON_SLOT_UNAVAILABLE" && onSelectWork
+        const work = item.source === "work" && (sceneMode || item.unavailableReason === "AI_TRY_ON_SLOT_UNAVAILABLE") && onSelectWork
           ? works.find(task => task.id === item.id) : undefined;
-        return <View style={[{ width: grid.cardWidth }, columns === 1 && styles.cellLargeText]}><DesignChoice client={client} item={item} work={work} onSelectWork={onSelectWork} onManageWork={onManageWork}
+        return <View style={[{ width: grid.cardWidth }, columns === 1 && styles.cellLargeText]}><DesignChoice client={client} item={item} work={work} onSelectWork={onSelectWork} onManageWork={onManageWork} sceneMode={sceneMode}
           selected={selectedWorkId ? selectedWorkId === item.id && item.source === "work" : selectionContains(catalog.selectedItems, item)} disabled={disabled}
           onSelect={() => onSelect(item)} onOpen={onOpenItem ? () => onOpenItem(item) : undefined} /></View>;
       }}

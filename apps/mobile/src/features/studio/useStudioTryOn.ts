@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { agentWorkspaceError, canvasPending, type useAgentWorkspace } from "../agents/useAgentWorkspace.ts";
 import { taskReference, type AgentTask, type DisplaySource, type TaskReference, type TryOnSourceItem } from "../../shared/ai/agentClient/index.ts";
 import { aiCanvasCopy as copy } from "../../shared/messages/aiCanvas.ts";
-import { selectedTryOnItems } from "./tryOnSelection.ts";
+import { selectedTryOnItems, selectionContains } from "./tryOnSelection.ts";
 import { useTryOnCatalog } from "./useTryOnCatalog.ts";
 
 type Workspace = ReturnType<typeof useAgentWorkspace>;
@@ -67,18 +67,30 @@ export function useStudioTryOn(live: Workspace, binding: string, source?: TaskRe
         initialized.current = true; setSourceReady(true); setModelId(saved.modelId); setScene(saved.scene); setRestoreError(null);
       }, error => { if (active && !edited.current) setRestoreError(agentWorkspaceError(error, "read")); });
     } else if (source?.agent === "creative") {
-      void client.tryOnSource("work", source.id).then(item => {
-        if (!active || edited.current) return;
-        selectedTryOnItems([item]);
-        catalogRef.current.toggle(item); initialized.current = true; setSourceReady(true); setRestoreError(null);
-      }).catch(error => {
-        if (!active || edited.current) return;
-        if (error && typeof error === "object" && "code" in error && error.code === "AI_TRY_ON_SLOT_UNAVAILABLE") {
-          // A ring is a valid design for the existing single-work/model display contract.
-          // Its authoritative task and private image are read by the work display hook.
-          setWorkId(source.id); initialized.current = true; setSourceReady(true); setRestoreError(null);
-        } else setRestoreError(agentWorkspaceError(error, "read"));
-      });
+      const controller = new AbortController();
+      void (async () => {
+        try {
+          const item = await client.tryOnSource("work", source.id, controller.signal);
+          if (!active || edited.current) return;
+          selectedTryOnItems([item]);
+          if (!selectionContains(catalogRef.current.getSelectedItems(), item) && catalogRef.current.toggle(item) !== "add") throw Error("AI_TRY_ON_SELECTION_NOT_READY");
+          initialized.current = true; setSourceReady(true); setRestoreError(null);
+        } catch (error) {
+          if (!active || edited.current) return;
+          if (!error || typeof error !== "object" || !("code" in error) || error.code !== "AI_TRY_ON_SLOT_UNAVAILABLE") {
+            setRestoreError(agentWorkspaceError(error, "read")); return;
+          }
+          try {
+            const profile = await client.displayProductProfile("work", source.id, controller.signal);
+            if (!active || edited.current) return;
+            if (profile.selectionRoute !== "single_work") { setRestoreError(copy.profileFailed); return; }
+            if (profile.subject === "unknown") { initialized.current = true; setSourceReady(true); setRestoreError(copy.profileUnknown); return; }
+            if (profile.subject === "vehicle" || profile.subject === "object") setModelId(null);
+            setWorkId(source.id); initialized.current = true; setSourceReady(true); setRestoreError(null);
+          } catch { if (active && !edited.current) setRestoreError(copy.profileFailed); }
+        }
+      })();
+      return () => { active = false; controller.abort(); };
     } else if (!catalog.pages.work.loading && !catalog.pages.work.error) {
       const first = options.autoSelectFirst !== false ? catalog.pages.work.items.find(item => item.slot !== null && item.unavailableReason === null) : undefined;
       if (first) catalogRef.current.toggle(first);
@@ -131,6 +143,6 @@ export function useStudioTryOn(live: Workspace, binding: string, source?: TaskRe
         setWorkId(null); setRestoredWorkDisplay(false); setRestoredSource(null);
       }
     },
-    retryRestore() { setRestoreError(null); setRestoreRevision(value => value + 1); },
+    retryRestore() { initialized.current = false; setRestoreError(null); setRestoreRevision(value => value + 1); },
   };
 }

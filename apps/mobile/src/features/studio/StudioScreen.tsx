@@ -1,6 +1,6 @@
 import { useStudioEntryRetention } from "./useStudioEntryRetention.ts";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Alert, FlatList, Image, type ImageSourcePropType, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { useEffect, useMemo, useState } from "react";
+import { FlatList, Image, type ImageSourcePropType, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { zhCN } from "../../shared/messages/zh-CN";
 import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
@@ -24,19 +24,22 @@ import { useCanvasImage } from "../agents/useCanvasImage.ts";
 import { CanvasGenerationStatus } from "../agents/CanvasGenerationStatus.tsx";
 import { CanvasDisplayControls, CanvasModelSettings } from "./CanvasDisplayControls.tsx";
 import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
-import type { AgentTask, ConfirmedDesign, TaskReference, TryOnSourceItem } from "../../shared/ai/agentClient/index.ts";
+import type { ConfirmedDesign, TaskReference, TryOnSourceItem } from "../../shared/ai/agentClient/index.ts";
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import { useScreenActivity } from "../../platform/navigation/ScreenFocus.tsx";
 import { aiCanvasCopy as aiCopy } from "../../shared/messages/aiCanvas.ts";
 import { usePersonalPhoto } from "./usePersonalPhoto.ts";
 import { useStudioTryOn } from "./useStudioTryOn.ts";
 import { useTryOnSourceImage } from "./useTryOnSourceImage.ts";
-import { assessTryOnSelection, conflictingTryOnItems, selectedTryOnItems } from "./tryOnSelection.ts";
+import { selectedTryOnItems } from "./tryOnSelection.ts";
 import { designerPurchaseCopy } from "../../shared/messages/designerPurchase.ts";
-import { StudioSceneSources } from "./StudioSceneSources.tsx";
+import { useStudioSelectionActions } from "./useStudioSelectionActions.ts";
 import { useSavedWorkRemoval } from "./useSavedWorkRemoval.ts";
 import { SavedWorkActions } from "./SavedWorkActions.tsx";
 import { useStudioScene } from "./useStudioScene.ts";
+import { useStudioWorkProduct } from "./useStudioWorkProduct.ts";
+import { formatMoneyMinor } from "../../shared/commerce/money.ts";
+import { studioProductCopy } from "../../shared/messages/studioProducts.ts";
 import { useGenerationCostNotice } from "./useGenerationCostNotice";
 import { StudioGenerateButton } from "./StudioGenerateButton";
 import { StudioDraftSheet } from "./StudioDraftSheet";
@@ -94,14 +97,14 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
   // An unread model list is not a user choice to switch to scene-only mode.
   const sceneOnly = !live.loading && modelId === null;
   const singleWork = sceneOnly || tryOn.singleWork;
-  const sceneState = useStudioScene(live, liveScene, source, modelId, tryOn.workId, tryOn.restoredSource, tryOn.sourceUnresolved, { autoSelectFirst: false });
+  // A direct creation source is not selected until its authoritative display profile has been checked.
+  const sceneSource = source?.agent === "creative" && tryOn.workId !== source.id ? undefined : source;
+  const sceneState = useStudioScene(live, liveScene, sceneSource, modelId, tryOn.workId, tryOn.restoredSource, tryOn.sourceUnresolved, { autoSelectFirst: false });
   const removal = useSavedWorkRemoval(live.client, tryOn.disabled, (id, removed) => {
     tryOn.reconcileWork(id, removed); sceneState.reconcileWork(id, removed); live.refresh();
   });
   const shownTask = singleWork ? sceneState.shownTask : tryOn.shownTask;
   const selectedItems = tryOn.catalog.selectedItems;
-  const selectedWorkRef = useRef(tryOn.workId);
-  useLayoutEffect(() => { selectedWorkRef.current = tryOn.workId; }, [tryOn.workId]);
   const selectedModel = live.models.find(model => model.id === modelId);
   useEffect(() => {
     if (personal.wantsSelection && personal.usable && personal.photo && !tryOn.disabled && !removal.locked) {
@@ -118,6 +121,9 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
   const systemPreview = useCanvasImage(live.client, undefined, undefined, selectedModel);
   const modelPreview = personalSelected ? personal.image : systemPreview;
   const scenePreview = useCanvasImage(singleWork ? live.client : null, sceneState.selected, sceneState.selected?.assets.find(asset => asset.kind === "design")?.id);
+  const sceneProduct = useStudioWorkProduct(live.client, singleWork ? sceneState.selected?.id : undefined);
+  const sceneAmount = sceneProduct.priceMinor === undefined ? "" : formatMoneyMinor(sceneProduct.priceMinor);
+  const scenePrice = sceneAmount && sceneProduct.priceKind === "from" ? studioProductCopy.fromPrice(sceneAmount) : sceneAmount;
   const firstImage = useTryOnSourceImage(live.client, selectedItems[0]);
   const secondImage = useTryOnSourceImage(live.client, selectedItems[1]);
   const thirdImage = useTryOnSourceImage(live.client, selectedItems[2]);
@@ -133,7 +139,7 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
           // Their own errors remain available when a new selection shows them again.
           : !result.preview && sceneOnly && scenePreview.error ? { message: scenePreview.error, retry: scenePreview.retry }
             : !result.preview && !sceneOnly && modelPreview.error ? { message: modelPreview.error, retry: modelPreview.retry } : null;
-  const liveProducts = singleWork ? sceneState.selected ? [{ id: `scene:${sceneState.selected.id}`, title: aiCopy.design, price: "",
+  const liveProducts = singleWork ? sceneState.selected ? [{ id: `scene:${sceneState.selected.id}`, title: sceneProduct.name ?? aiCopy.design, price: scenePrice,
     source: scenePreview.preview ? { uri: scenePreview.preview.dataUri } : undefined, onImageError: scenePreview.onImageError }] : [] : selectedItems.map((item, index) => ({ id: `${item.source}:${item.id}`, title: item.title, price: "",
     source: selectedImages[index]?.preview ? { uri: selectedImages[index]!.preview!.dataUri } : undefined,
     onImageError: selectedImages[index]?.onImageError }));
@@ -203,43 +209,8 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
   };
   const flash = (message: string) => {
     setNotice(message);
-    if (message === aiCopy.displayConflict || message === aiCopy.displayLimit) clearNoticeTimer();
+    if (message === aiCopy.displayConflict || message === aiCopy.displayLimit || message === aiCopy.profileLoading) clearNoticeTimer();
     else clearNoticeAfter(message === aiCopy.displayUnavailable ? 5000 : 1800);
-  };
-  const offerReplacement = (item: TryOnSourceItem) => {
-    const conflicts = conflictingTryOnItems(tryOn.catalog.getSelectedItems(), item);
-    if (!conflicts.length) { flash(aiCopy.replaceStale); return; }
-    const version = tryOn.catalog.selectionVersion();
-    flash(aiCopy.displayConflict);
-    Alert.alert(aiCopy.replaceTitle, aiCopy.replaceDetail(conflicts.map(value => `「${value.title}」`).join("、"), `「${item.title}」`), [
-      { text: aiCopy.replaceCancel, style: "cancel", onPress: () => { clearNoticeTimer(); setNotice(""); } },
-      { text: aiCopy.viewSelected, onPress: () => { clearNoticeTimer(); setNotice(""); setMiniCardOpen(true); } },
-      { text: aiCopy.replaceConfirm, onPress: () => {
-        if (selectedWorkRef.current) { flash(aiCopy.replaceStale); return; }
-        const outcome = tryOn.replace(item, version);
-        if (outcome === "stale") { flash(aiCopy.replaceStale); return; }
-        if (outcome === "inactive") return;
-        clearNoticeTimer(); setNotice(""); sceneState.edited();
-      } },
-    ]);
-  };
-  const requestItemSelection = (item: TryOnSourceItem) => {
-    const result = assessTryOnSelection(tryOn.catalog.getSelectedItems(), item);
-    if (result === "unavailable") { flash(item.unavailableReason === "AI_TRY_ON_VARIANT_REQUIRED" ? aiCopy.variantRequired : item.unavailableReason === "AI_TRY_ON_IMAGE_UNAVAILABLE" ? aiCopy.catalogImageUnavailable : item.unavailableReason === "AI_TRY_ON_SOURCE_UNAVAILABLE" ? aiCopy.sourceUnavailable : aiCopy.displayUnavailable); return; }
-    if ((tryOn.singleWork || selectedWorkRef.current) && result !== "remove") { flash(aiCopy.displayConflict); return; }
-    if (result === "conflict") { offerReplacement(item); return; }
-    if (result === "limit") { flash(aiCopy.displayLimit); return; }
-    const outcome = tryOn.select(item);
-    if (outcome === "conflict") { offerReplacement(item); return; }
-    if (outcome === "limit") { flash(aiCopy.displayLimit); return; }
-    if (outcome === "unavailable") { flash(aiCopy.displayUnavailable); return; }
-    if (outcome === "inactive") return;
-    clearNoticeTimer(); setNotice(""); sceneState.edited();
-  };
-  const requestWorkSelection = (task: AgentTask) => {
-    if (selectedWorkRef.current === task.id) { selectedWorkRef.current = null; clearNoticeTimer(); setNotice(""); sceneState.clear(); tryOn.clearWork(); return; }
-    if (tryOn.catalog.getSelectedItems().length || selectedWorkRef.current) { flash(aiCopy.displayConflict); return; }
-    selectedWorkRef.current = task.id; clearNoticeTimer(); setNotice(""); sceneState.select(task); tryOn.selectWork(task.id);
   };
   const resetGeneration = () => {
     clearGenerationTimer();
@@ -251,6 +222,10 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
     clearNoticeTimer();
     setNotice("");
   };
+  const selectionActions = useStudioSelectionActions({ client: live.client, active: screenActive, locked: tryOn.disabled || removal.locked,
+    tryOn, sceneState, sceneOnly, modelId, models: live.models, flash, dismiss: dismissNotice,
+    openSelected: () => setMiniCardOpen(true), openPicker: () => setPickerOpen(true) });
+  const { recommendation } = selectionActions;
 
   const changeTab = (index: number) => {
     setActiveTab(index);
@@ -274,11 +249,12 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
     if (!localPreview) {
       if (session.status !== "authenticated") { onOpenAccount(); return; }
       if (boundary.status !== "ready") { flash(boundary.body); return; }
-      if (liveBusy || removal.locked || personal.busy) return;
+      if (liveBusy || removal.locked || personal.busy || recommendation.busy()) return;
       if (personalSelected && !personal.usable) { setPickerOpen(true); return; }
       if (canvasFailureHeld(live.task)) { flash(aiCopy.failureHeld); live.refresh(); return; }
       if (live.submissionUnconfirmed) { void live.resumeGeneration(singleWork ? sceneState.accept : undefined); return; }
       if (tryOn.sourceUnresolved) return;
+      if (tryOn.restoreError) { flash(tryOn.restoreError); return; }
       if (!liveScene.trim()) { flash(aiCopy.scenePlaceholder); return; }
       if (singleWork) {
         if (!sceneState.selected) { flash(aiCopy.noSceneWork); return; }
@@ -334,7 +310,7 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
           <View style={styles.heroTopActions}>
             {generationState === "generated" ? <CanvasActionButton label={`360度旋转，当前${angleLabel}`} onPress={rotate} icon="eye" /> : null}
             <StudioGenerateButton hint={localPreview ? zhCN.boundaries.localStudio : tryOn.sourceUnresolved ? aiCopy.loading : undefined}
-              disabled={!localPreview && (tryOn.sourceUnresolved || removal.locked)}
+              disabled={!localPreview && (tryOn.sourceUnresolved || removal.locked || recommendation.loading)}
               label={!localPreview ? live.submissionUnconfirmed ? aiCopy.resume : aiCopy.generate : generationState === "generated" ? "重新生成本地试穿预览" : "开始本地试穿预览"}
               completedKey={!localPreview && shownTask?.state === "completed" && shownTask.assets.length ? `${shownTask.id}:${shownTask.taskVersion}` : undefined}
               busy={localPreview ? generationState === "generating" : boundary.status === "ready" && (liveBusy || tryOn.sourceUnresolved && !tryOn.restoreError)} onPress={generate} />
@@ -379,13 +355,10 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
 
 
       {!localPreview ? <>
-        {sceneOnly ? <StudioSceneSources client={live.client} works={sceneState.works} selectedId={sceneState.selected?.id}
-          onManageWork={removal.open} disabled={tryOn.disabled || removal.locked} loading={live.loading} onOpen={task => { openWorkProduct(task.id); }} onSelect={requestWorkSelection} onCreate={onCreate}
-          onMore={live.historyAfter ? () => { void live.more("history"); } : undefined} onRetry={boundary.status === "ready" ? live.refresh : onOpenAccount} />
-          : <CanvasDisplayControls client={live.client} catalog={tryOn.catalog} onOpenItem={openItem} onSelect={requestItemSelection}
-          onManageWork={removal.open} works={sceneState.works} selectedWorkId={tryOn.workId} onSelectWork={requestWorkSelection}
-          disabled={removal.locked || boundary.status === "ready" && tryOn.disabled}
-          onCreate={onCreate} onMarket={onMarket} onOpenAccount={onOpenAccount} />}
+        <CanvasDisplayControls client={live.client} catalog={tryOn.catalog} onOpenItem={openItem} onSelect={selectionActions.selectItem} sceneMode={sceneOnly}
+          onManageWork={removal.open} works={sceneState.works} selectedWorkId={tryOn.workId} onSelectWork={task => { void selectionActions.selectWork(task); }}
+          disabled={recommendation.loading || removal.locked || boundary.status === "ready" && tryOn.disabled}
+          onCreate={onCreate} onMarket={onMarket} onOpenAccount={onOpenAccount} />
       </> : <><View accessibilityRole="tablist" style={styles.tabs}>
         {copy.tabs.map((tab, index) => (
           <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected: index === activeTab }} onPress={() => changeTab(index)} style={[styles.tab, layoutPolicy.isLargeText && styles.tabLargeText, index === activeTab && styles.tabActive]}>
@@ -429,8 +402,8 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
       <SavedWorkActions removal={removal} active={screenActive} />
       <StudioPreviewPicker
         visible={screenActive && pickerOpen}
-        liveSettings={!localPreview ? <><CanvasModelSettings client={live.client} personal={personal} models={live.models} modelId={modelId} onSelectModel={id => { if (id === null && selectedItems.length) { setPickerOpen(false); flash(aiCopy.displayConflict); return; } sceneState.edited(); tryOn.selectModel(id); }} scene={liveScene} onScene={value => { sceneState.edited(); tryOn.changeScene(value); }}
-          disabled={removal.locked || boundary.status === "ready" && tryOn.disabled} moreModels={live.modelsAfter ? () => { void live.more("models"); } : undefined} />
+        liveSettings={!localPreview ? <><CanvasModelSettings client={live.client} personal={personal} models={live.models} modelId={modelId} onSelectModel={id => { if (id === null && selectedItems.length) { setPickerOpen(false); flash(aiCopy.displayConflict); return; } selectionActions.markManualModelChoice(); sceneState.edited(); tryOn.selectModel(id); }} scene={liveScene} onScene={value => { sceneState.edited(); tryOn.changeScene(value); }}
+          disabled={recommendation.loading || removal.locked || boundary.status === "ready" && tryOn.disabled} moreModels={live.modelsAfter ? () => { void live.more("models"); } : undefined} />
           {shownTask?.state === "completed" && shownTask.assets.length > 1 ? <View style={styles.liveOutputs}>{shownTask.assets.map(asset => <Pressable key={asset.id} accessibilityRole="tab" accessibilityState={{ selected: output?.id === asset.id }} onPress={() => { setOutputId(asset.id); setPickerOpen(false); }} style={styles.liveOutput}><Text style={styles.liveCaption}>{asset.kind === "model_display" ? aiCopy.modelResult : asset.kind === "poster" ? aiCopy.posterResult : aiCopy.sceneResult}</Text></Pressable>)}</View> : null}</> : undefined}
         subjectId={subjectId}
         scene={scene}

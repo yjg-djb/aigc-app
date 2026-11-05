@@ -1,7 +1,8 @@
 vi.mock("../src/platform/media/materials/albumPicker", () => ({ pickAlbumFile: vi.fn(async () => null) }));
 vi.mock("../src/platform/network/materialFileUpload", () => ({ uploadMaterialFile: vi.fn() }));
 vi.mock("../src/features/create/useCreateViews", () => ({ useCreateViews: (template: { image: unknown }) => ({ count: 1, index: 0, source: template.image, loading: false, error: false, select: vi.fn(), retry: vi.fn() }) }));
-vi.mock("../src/features/studio/useStudioWorkProduct.ts", () => ({ useStudioWorkProduct: () => ({}) }));
+const productSummary = vi.hoisted(() => ({ value: {} as { name?: string; priceMinor?: number; priceKind?: "from" | "exact" } }));
+vi.mock("../src/features/studio/useStudioWorkProduct.ts", () => ({ useStudioWorkProduct: () => productSummary.value }));
 import { studioDraftCopy } from "../src/shared/messages/studioDrafts";
 import { studioProductCopy } from "../src/shared/messages/studioProducts";
 import { act, cleanup, fireEvent, render, within } from "@testing-library/react";
@@ -56,8 +57,9 @@ function setup() {
   const confirmed = new Set<string>(), savedWorks = new Set<string>();
   const sources: Record<TryOnSource, TryOnSourceItem[]> = { work: [], favorite: [], cart: [] };
   const nonGarmentWorks = new Set<string>();
+  const profiles = new Map<string, { subject: "person" | "vehicle" | "unknown"; placement: "hand" | "vehicle_body" | "unknown" }>();
   const controls = { deleteDelay: null as Promise<void> | null, loseDelete: false, rejectDelete: false, staleWorkRead: false, loseSave: false, loseSubmit: false, rejectSubmit: "", rejectKind: "server", rejectStatus: 409,
-    imageDelay: null as Promise<void> | null, imageFailure: false, sourceDelay: null as Promise<void> | null };
+    imageDelay: null as Promise<void> | null, imageFailure: false, sourceDelay: null as Promise<void> | null, profileFailure: false, profileDelay: null as Promise<void> | null };
   const image = { dataUri: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/mF8AAAAASUVORK5CYII=", expiresAt: new Date(Date.now() + 2000).toISOString() };
   harness.commerceRequest.mockResolvedValue({ items: [], cart_version: "1", item_limit: 50 });
   const models = [{ id: uuid(50), title: "系统模特 A", contentPath: `/api/ai/system-models/${uuid(50)}/content` }];
@@ -124,6 +126,13 @@ function setup() {
     }
     if (path === "/api/ai/system-models") return result({ models, nextAfter: null });
     const url = new URL(path, "https://synthetic.invalid");
+    const profilePath = /^\/api\/ai\/try-on\/display-profile\/work\/([^/]+)$/u.exec(url.pathname);
+    if (profilePath) {
+      if (controls.profileDelay) await controls.profileDelay;
+      if (controls.profileFailure) throw Error("synthetic recommendation read failure");
+      const id = profilePath[1]!, value = profiles.get(id) ?? { subject: "person", placement: "hand" };
+      return result({ version: 1, source: "work", id, ...value, selectionRoute: "single_work", garmentSlot: null });
+    }
     if (url.pathname === "/api/ai/agent-tasks" && url.searchParams.has("projectId")) {
       return result({ items: [...tasks.values()].filter(task => task.projectId === url.searchParams.get("projectId")) });
     }
@@ -197,7 +206,7 @@ function setup() {
     tasks.set(id, { ...task, state: "completed", canCancel: false, taskVersion: 3, billing: { ...task.billing, state: "charged" }, assets,
       design: task.agent === "creative" ? { taskId: uuid(80), taskVersion: 3, identitySha256: "a".repeat(64) } : null });
   }
-  return { tasks, drafts, sessions, controls, complete, image, models, sources, nonGarmentWorks, displaySources, savedWorks };
+  return { tasks, drafts, sessions, controls, complete, image, models, sources, nonGarmentWorks, displaySources, savedWorks, profiles };
 }
 const writes = () => harness.request.mock.calls.filter(call => call[1].method === "POST" && !call[0].endsWith("/draft"));
 
@@ -328,12 +337,12 @@ it("retains the selected work when changing between scene-only and model display
   fireEvent.click(view.getByRole("button", { name: canvasCopy.noModel }));
   fireEvent.click(view.getByRole("button", { name: "应用并返回预览" })); await flush();
   const choices = view.getAllByRole("checkbox", { name: /^选择展示：/ });
-  expect(choices[1]!.getAttribute("aria-checked")).toBe("true");
-  fireEvent.click(choices[0]!); await flush();
-  expect(choices[1]!.getAttribute("aria-checked")).toBe("true");
-  expect(view.getByText(new RegExp(canvasCopy.displayConflict))).toBeDefined();
+  expect(choices[0]!.getAttribute("aria-checked")).toBe("true");
   fireEvent.click(choices[1]!); await flush();
-  fireEvent.click(view.getAllByRole("checkbox", { name: /^选择展示：/ })[0]!); await flush();
+  expect(choices[0]!.getAttribute("aria-checked")).toBe("true");
+  expect(view.getByText(new RegExp(canvasCopy.displayConflict))).toBeDefined();
+  fireEvent.click(choices[0]!); await flush();
+  fireEvent.click(view.getAllByRole("checkbox", { name: /^选择展示：/ })[1]!); await flush();
   fireEvent.click(view.getByRole("button", { name: "切换数字人" }));
   fireEvent.click(view.getByRole("button", { name: "系统模特 A" }));
   fireEvent.click(view.getByRole("button", { name: "应用并返回预览" })); await flush();
@@ -438,7 +447,7 @@ it("scene saved-source: refuses a direct unsaved task even when another saved wo
   const source = { version: 1 as const, accountId: harness.accountId, agent: "creative" as const, projectId, id };
   const view = render(<StudioScreen {...studioProps} source={source} />); await flush();
   expect(view.getByText(copy.error.sourceUnavailable)).toBeDefined();
-  expect(view.queryByAltText(canvasCopy.design)).toBeNull();
+  expect(within(view.getByTestId("studio-hero")).queryByAltText(canvasCopy.scenePreview)).toBeNull();
   requestImage(view); await flush();
   expect(writes()).toHaveLength(0); expect(h.drafts.size).toBe(0); expect([...h.savedWorks]).toEqual([other]);
 });
@@ -467,7 +476,7 @@ it("scene saved-source: generates from an existing confirmation without silently
   const command = [...h.drafts.values()][0]!.command;
   expect(command.body.input).toMatchObject({ projectId: uuid(1912), selection: { confirmationId: uuid(60), sourceTaskId: h.tasks.get(id)!.design!.taskId } });
 });
-beforeEach(() => { vi.useFakeTimers(); alertCalls.length = 0; AppState.currentState = "active"; harness.binding = "synthetic-session-account-A"; harness.accountId = uuid(1); harness.request.mockReset(); harness.commerceRequest.mockReset(); });
+beforeEach(() => { vi.useFakeTimers(); alertCalls.length = 0; productSummary.value = {}; AppState.currentState = "active"; harness.binding = "synthetic-session-account-A"; harness.accountId = uuid(1); harness.request.mockReset(); harness.commerceRequest.mockReset(); });
 afterEach(() => { cleanup(); emitKeyboard(false); vi.useRealTimers(); });
 
 const studioProps = { onOpenConfirmedProduct: vi.fn(), cartIds: [], onAddToCart: vi.fn(), onCheckout: vi.fn(), onMarket: vi.fn(), onOpenAccount: vi.fn(), onCreate: vi.fn() };
@@ -1022,6 +1031,129 @@ it("explains a missing product route instead of silently swallowing the action",
   expect(view.getByText(canvasCopy.productEntryUnavailable)).toBeDefined(); expect(writes()).toHaveLength(0);
 });
 
+it("chooses a product scene for a vehicle film work and keeps the three product tabs available", async () => {
+  const h = setup(), id = uuid(1041); h.tasks.set(id, designerTask(id, id)); h.complete(id); h.savedWorks.add(id); h.nonGarmentWorks.add(id);
+  h.profiles.set(id, { subject: "vehicle", placement: "vehicle_body" });
+  productSummary.value = { name: "石墨灰汽车改色膜", priceMinor: 15900, priceKind: "exact" };
+  const view = render(<StudioScreen {...studioProps} />); await flush(); await selectFirstStudioWork(view);
+  expect(view.getByRole("button", { name: "查看当前搭配商品，1件" })).toBeDefined();
+  expect(view.getByRole("tab", { name: canvasCopy.source })).toBeDefined();
+  expect(view.getByRole("tab", { name: canvasCopy.favorites })).toBeDefined();
+  expect(view.getByRole("tab", { name: canvasCopy.cart })).toBeDefined();
+  expect(view.getByAltText(canvasCopy.scenePreview)).toBeDefined();
+  fireEvent.click(view.getByRole("button", { name: "查看当前搭配商品，1件" }));
+  expect(within(view.getByTestId("studio-product-side-card")).getByText("石墨灰汽车改色膜")).toBeDefined();
+  expect(within(view.getByTestId("studio-product-side-card")).getByText("¥159")).toBeDefined();
+  fireEvent.click(view.getByRole("button", { name: "查看当前搭配商品，1件" }));
+  requestImage(view); await flush();
+  expect([...h.drafts.values()][0]!.command.body.input).toMatchObject({ modelId: null, projectId: id, selection: { outputs: ["scene"] } });
+});
+
+it("chooses the vehicle scene when an owned film work enters directly from creation", async () => {
+  const h = setup(), id = uuid(1044); h.tasks.set(id, designerTask(id, id)); h.complete(id); h.savedWorks.add(id); h.nonGarmentWorks.add(id);
+  h.profiles.set(id, { subject: "vehicle", placement: "vehicle_body" });
+  const source = { version: 1 as const, accountId: harness.accountId, projectId: id, agent: "creative" as const, id };
+  const view = render(<StudioScreen {...studioProps} source={source} />); await flush();
+  expect(view.getByAltText(canvasCopy.scenePreview)).toBeDefined();
+  expect(view.getByRole("button", { name: "查看当前搭配商品，1件" })).toBeDefined();
+  requestImage(view); await flush();
+  expect([...h.drafts.values()][0]!.command.body.input).toMatchObject({ modelId: null, projectId: id, selection: { outputs: ["scene"] } });
+});
+
+it("does not apply a late direct-work recommendation after the user selects another garment", async () => {
+  const h = setup(), id = uuid(1049); h.tasks.set(id, designerTask(id, id)); h.complete(id); h.savedWorks.add(id); h.nonGarmentWorks.add(id);
+  h.profiles.set(id, { subject: "vehicle", placement: "vehicle_body" }); h.sources.work.push(garment("work", 1050, "后来选择的上衣"));
+  let release!: () => void; h.controls.profileDelay = new Promise<void>(resolve => { release = resolve; });
+  const source = { version: 1 as const, accountId: harness.accountId, projectId: id, agent: "creative" as const, id };
+  const view = render(<StudioScreen {...studioProps} source={source} />); await flush();
+  fireEvent.click(view.getByRole("checkbox", { name: "选择展示：后来选择的上衣" })); await flush();
+  await act(async () => { release(); }); await flush();
+  expect(view.getByRole("checkbox", { name: "选择展示：后来选择的上衣" }).getAttribute("aria-checked")).toBe("true");
+  expect(view.getByRole("button", { name: "查看当前搭配商品，1件" })).toBeDefined();
+  requestImage(view); await flush();
+  expect([...h.drafts.values()][0]!.command.body.input).toMatchObject({ mode: "try_on", items: [{ source: "work", id: uuid(1050), slot: "top" }] });
+});
+
+it("does not submit an unclassified direct work without the user's display choice", async () => {
+  const h = setup(), id = uuid(1045); h.tasks.set(id, designerTask(id, id)); h.complete(id); h.savedWorks.add(id); h.nonGarmentWorks.add(id);
+  h.profiles.set(id, { subject: "unknown", placement: "unknown" });
+  const source = { version: 1 as const, accountId: harness.accountId, projectId: id, agent: "creative" as const, id };
+  const view = render(<StudioScreen {...studioProps} source={source} />); await flush();
+  requestImage(view); await flush();
+  expect(writes()).toHaveLength(0); expect(h.drafts.size).toBe(0);
+});
+
+it("does not count or display an unclassified direct work when there is no person model", async () => {
+  const h = setup(), id = uuid(1046); h.models.splice(0); h.tasks.set(id, designerTask(id, id)); h.complete(id); h.savedWorks.add(id); h.nonGarmentWorks.add(id);
+  h.profiles.set(id, { subject: "unknown", placement: "unknown" });
+  const source = { version: 1 as const, accountId: harness.accountId, projectId: id, agent: "creative" as const, id };
+  const view = render(<StudioScreen {...studioProps} source={source} />); await flush();
+  expect(view.getByRole("button", { name: "查看当前搭配商品，0件" })).toBeDefined();
+  expect(within(view.getByTestId("studio-hero")).queryByAltText(canvasCopy.scenePreview)).toBeNull();
+  requestImage(view); await flush(); expect(writes()).toHaveLength(0);
+});
+
+it("rechecks an unclassified direct work when the user retries its category read", async () => {
+  const h = setup(), id = uuid(1051); h.tasks.set(id, designerTask(id, id)); h.complete(id); h.savedWorks.add(id); h.nonGarmentWorks.add(id);
+  h.profiles.set(id, { subject: "unknown", placement: "unknown" });
+  const source = { version: 1 as const, accountId: harness.accountId, projectId: id, agent: "creative" as const, id };
+  const view = render(<StudioScreen {...studioProps} source={source} />); await flush();
+  expect(view.getByText(canvasCopy.profileUnknown)).toBeDefined();
+  h.profiles.set(id, { subject: "vehicle", placement: "vehicle_body" });
+  fireEvent.click(view.getByRole("button", { name: canvasCopy.retryRead })); await flush();
+  expect(view.getByRole("button", { name: "查看当前搭配商品，1件" })).toBeDefined();
+  expect(view.getByAltText(canvasCopy.scenePreview)).toBeDefined();
+  expect(writes()).toHaveLength(0);
+});
+
+it("does not submit a direct work if category lookup fails, and allows an explicit retry", async () => {
+  const h = setup(), id = uuid(1052); h.tasks.set(id, designerTask(id, id)); h.complete(id); h.savedWorks.add(id); h.nonGarmentWorks.add(id);
+  h.profiles.set(id, { subject: "vehicle", placement: "vehicle_body" }); h.controls.profileFailure = true;
+  const source = { version: 1 as const, accountId: harness.accountId, projectId: id, agent: "creative" as const, id };
+  const view = render(<StudioScreen {...studioProps} source={source} />); await flush();
+  expect(view.getByText(canvasCopy.profileFailed)).toBeDefined(); requestImage(view); await flush();
+  expect(writes()).toHaveLength(0); expect(h.drafts.size).toBe(0);
+  h.controls.profileFailure = false;
+  fireEvent.click(view.getByRole("button", { name: canvasCopy.retryRead })); await flush();
+  expect(view.getByRole("button", { name: "查看当前搭配商品，1件" })).toBeDefined();
+  expect(view.getByAltText(canvasCopy.scenePreview)).toBeDefined();
+});
+
+it("requires an explicit display choice for an unclassified work before adding it", async () => {
+  const h = setup(), id = uuid(1042); h.tasks.set(id, designerTask(id, id)); h.complete(id); h.savedWorks.add(id); h.nonGarmentWorks.add(id);
+  h.profiles.set(id, { subject: "unknown", placement: "unknown" });
+  const view = render(<StudioScreen {...studioProps} />); await flush(); await selectFirstStudioWork(view);
+  expect(view.getByRole("button", { name: "查看当前搭配商品，0件" })).toBeDefined();
+  const choose = alertCalls.at(-1)?.find(button => button.text === canvasCopy.profileScene);
+  expect(choose).toBeDefined(); act(() => choose!.onPress?.()); await flush();
+  expect(view.getByRole("button", { name: "查看当前搭配商品，1件" })).toBeDefined();
+  expect(view.getByAltText(canvasCopy.scenePreview)).toBeDefined();
+  expect(writes()).toHaveLength(0);
+});
+
+it("ignores an outdated unknown-category choice after another product was added", async () => {
+  const h = setup(), id = uuid(1047); h.tasks.set(id, designerTask(id, id)); h.complete(id); h.savedWorks.add(id); h.nonGarmentWorks.add(id);
+  h.sources.work.push(garment("work", 1048, "后来选择的上衣")); h.profiles.set(id, { subject: "unknown", placement: "unknown" });
+  const view = render(<StudioScreen {...studioProps} />); await flush();
+  fireEvent.click(view.getByRole("checkbox", { name: /^选择展示：创作作品/ })); await flush();
+  const choose = alertCalls.at(-1)?.find(button => button.text === canvasCopy.profileScene);
+  fireEvent.click(view.getByRole("checkbox", { name: "选择展示：后来选择的上衣" })); await flush();
+  expect(choose).toBeDefined(); act(() => choose!.onPress?.()); await flush();
+  expect(view.getByText(canvasCopy.replaceStale)).toBeDefined();
+  expect(view.getByRole("checkbox", { name: "选择展示：后来选择的上衣" }).getAttribute("aria-checked")).toBe("true");
+  expect(view.getByRole("button", { name: "查看当前搭配商品，1件" })).toBeDefined();
+  expect(writes()).toHaveLength(0);
+});
+
+it("does not add a work when its display classification cannot be read", async () => {
+  const h = setup(), id = uuid(1043); h.tasks.set(id, designerTask(id, id)); h.complete(id); h.savedWorks.add(id); h.nonGarmentWorks.add(id);
+  h.controls.profileFailure = true;
+  const view = render(<StudioScreen {...studioProps} />); await flush(); await selectFirstStudioWork(view);
+  expect(view.getByText(canvasCopy.profileFailed)).toBeDefined();
+  expect(view.getByRole("button", { name: "查看当前搭配商品，0件" })).toBeDefined();
+  expect(writes()).toHaveLength(0);
+});
+
 it("does not count or submit a favorite whose display capability is unavailable", async () => {
   const h = setup();
   h.sources.favorite.push({ ...garment("favorite", 1016, "汽车贴膜"), slot: null, contentPath: null, unavailableReason: "AI_TRY_ON_SLOT_UNAVAILABLE" });
@@ -1105,7 +1237,7 @@ it.each(["work-first", "garment-first"])("rejects rapid cross-mode selections wi
   expect(garmentButton.getAttribute("aria-checked")).toBe(order === "garment-first" ? "true" : "false");
   expect(workButton.getAttribute("aria-checked")).toBe(order === "work-first" ? "true" : "false");
   expect(view.getByRole("button", { name: "查看当前搭配商品，1件" })).toBeDefined();
-  expect(view.getByText(new RegExp(canvasCopy.displayConflict))).toBeDefined();
+  expect(view.getByText(order === "work-first" ? canvasCopy.profileRetry : new RegExp(canvasCopy.displayConflict))).toBeDefined();
   expect(writes()).toHaveLength(0);
 });
 
