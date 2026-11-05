@@ -623,6 +623,29 @@ class VirtualTryOnSkill(BaseSkill[PresentationSkillInput, PresentationPrompt]):
             skill_input.plan.product_family,
             "Treat alternate source angles as views of the same product, not duplicates.",
         )
+        capability = (
+            skill_input.design_brief.category_capability if skill_input.design_brief else None
+        )
+        jewelry_framing = ""
+        if capability and capability.family == "jewelry":
+            category = capability.subcategory
+            specialist = capability.specialist_skill_id
+            framing = {
+                "ring": "Make the ring-wearing hand the prominent foreground subject.",
+                "wedding_ring": "Make the ring-wearing hand the prominent foreground subject.",
+                "earwear": "Frame the ear and earrings prominently as a wearing close-up.",
+                "necklace": "Frame the neck and necklace prominently as a wearing close-up.",
+            }
+            if category in framing and specialist == f"category.jewelry.{category}":
+                jewelry_framing = (
+                    f"{framing[category]} Show the exact jewelry clearly at a scale that allows "
+                    "its visible design and placement to be inspected. "
+                    + (
+                        "Keep the selected person's face visible and recognizable in the same "
+                        "continuous image so their identity can be checked. "
+                        if skill_input.options.model_reference_url else ""
+                    )
+                )
         return PresentationPrompt(
             kind=PresentationAssetKind.MODEL_DISPLAY,
             prompt=(
@@ -641,6 +664,7 @@ class VirtualTryOnSkill(BaseSkill[PresentationSkillInput, PresentationPrompt]):
                 )
                 + f"{source_handling} "
                 f"{skill_input.plan.model_display_direction} "
+                f"{jewelry_framing}"
                 f"Display instruction: {skill_input.options.scene_description}.\n"
                 f"{_fidelity_context(skill_input)}"
             ),
