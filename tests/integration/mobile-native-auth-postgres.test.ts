@@ -177,6 +177,19 @@ describe.skipIf(!connection).sequential("in-app sign-in runtime on PostgreSQL", 
     expect(() => quota.reserve([{ ...keys[0]!, windowMs: 600001 }])).toThrow("MOBILE_AUTH_QUOTA_RETENTION_WINDOW_INVALID");
   });
 
+  it.each([-600_000, 600_000])("gives a fresh SMS five database-clock minutes despite API clock skew %i ms", async skew => {
+    await clearAuth();
+    let code = "";
+    const binding = "b".repeat(43);
+    const store = createPostgresMobileSmsChallengeStore(database, new Uint8Array(32).fill(4));
+    const service = createMobileSmsChallengeService({ store, pepper: new Uint8Array(32).fill(5), now: () => Date.now() + skew,
+      delivery: { sendVerificationCode: async input => { code = input.code; } } });
+    const sent = await service.request("13800138031", binding, "203.0.113.80");
+    const row = await database.query<{ remaining: number }>("SELECT extract(epoch from expires_at - clock_timestamp())::float8 AS remaining FROM mobile_auth.sms_challenges WHERE id=$1", [sent.challengeId]);
+    expect(row.rows[0]!.remaining).toBeGreaterThan(295);
+    expect(row.rows[0]!.remaining).toBeLessThanOrEqual(300);
+    expect(await service.verify(sent.challengeId, code, binding)).toEqual({ verifiedPhone: "+8613800138031" });
+  });
   it("uses database expiry when consuming codes, matching cleanup", async () => {
     await clearAuth(); await seedExpired();
     const store = createPostgresMobileSmsChallengeStore(database, new Uint8Array(32).fill(4));
