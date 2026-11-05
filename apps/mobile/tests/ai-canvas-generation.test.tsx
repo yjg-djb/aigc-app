@@ -1051,6 +1051,19 @@ it("replaces a conflicting garment only after confirmation and submits the confi
   expect([...h.drafts.values()][0]!.command.body.input).toMatchObject({ mode: "try_on", items: [{ source: "work", id: uuid(1012), slot: "top" }] });
 });
 
+it("leaves both selection and result unchanged when the user cancels replacement", async () => {
+  const h = setup(); h.sources.work.push(garment("work", 1015, "已选上衣"), garment("work", 1016, "待选上衣"));
+  const view = render(<StudioScreen {...studioProps} />); await flush();
+  fireEvent.click(view.getByRole("checkbox", { name: "选择展示：已选上衣" })); await flush();
+  fireEvent.click(view.getByRole("checkbox", { name: "选择展示：待选上衣" })); await flush();
+  const cancel = alertCalls.at(-1)?.find(button => button.text === canvasCopy.replaceCancel);
+  expect(cancel).toBeDefined(); act(() => cancel!.onPress?.()); await flush();
+  expect(view.getByRole("checkbox", { name: "选择展示：已选上衣" }).getAttribute("aria-checked")).toBe("true");
+  expect(view.getByRole("checkbox", { name: "选择展示：待选上衣" }).getAttribute("aria-checked")).toBe("false");
+  expect(view.queryByText(new RegExp(canvasCopy.displayConflict))).toBeNull();
+  expect(writes()).toHaveLength(0);
+});
+
 it("does not apply a replacement after the selected items change while confirmation is open", async () => {
   const h = setup(); h.sources.work.push(garment("work", 1013, "原上衣"), garment("work", 1014, "待替换上衣"));
   const view = render(<StudioScreen {...studioProps} />); await flush();

@@ -212,7 +212,7 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
     const version = tryOn.catalog.selectionVersion();
     flash(aiCopy.displayConflict);
     Alert.alert(aiCopy.replaceTitle, aiCopy.replaceDetail(conflicts.map(value => `「${value.title}」`).join("、"), `「${item.title}」`), [
-      { text: aiCopy.replaceCancel, style: "cancel" },
+      { text: aiCopy.replaceCancel, style: "cancel", onPress: () => { clearNoticeTimer(); setNotice(""); } },
       { text: aiCopy.viewSelected, onPress: () => { clearNoticeTimer(); setNotice(""); setMiniCardOpen(true); } },
       { text: aiCopy.replaceConfirm, onPress: () => {
         if (selectedWorkRef.current) { flash(aiCopy.replaceStale); return; }
