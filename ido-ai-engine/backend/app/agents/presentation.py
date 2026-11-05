@@ -261,16 +261,24 @@ class PresentationAgent(BaseAgent):
         fingerprint = brief.identity_fingerprint if brief else None
         creative_expression = brief.creative_expression_policy if brief else None
         creative_plan = brief.creative_mechanism_plan if brief else None
-        vehicle_wrap_locks = (
-            [
+        vehicle_wrap_locks: list[str] = []
+        if capability and capability.family == "vehicle_wrap":
+            vehicle_wrap_locks = [
                 "exact vehicle make/model, body panels, wheelbase, wheels, lights and trim",
                 "exact wrap or window-film mapping on every visible vehicle panel or glass area",
-                "all glass, lights, number plates, cameras, radar, charging or fuel doors "
-                "and safety zones remain unobstructed",
             ]
-            if capability and capability.family == "vehicle_wrap"
-            else []
-        )
+            if capability.subcategory == "window_film":
+                vehicle_wrap_locks.append(
+                    "keep the selected film on the intended glass, preserving the exact "
+                    "per-window transparency, reflection and color; preserve driving and mirror "
+                    "visibility and keep lights, number plates, cameras, radar, charging or fuel "
+                    "doors and safety zones unobstructed"
+                )
+            else:
+                vehicle_wrap_locks.append(
+                    "all glass, lights, number plates, cameras, radar, charging or fuel doors "
+                    "and safety zones remain unobstructed"
+                )
         visibility_policy = {
             PresentationAssetKind.MODEL_DISPLAY: (
                 "Judge exact fidelity only on product regions visible in the selected pose. "
