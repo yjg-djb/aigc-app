@@ -1,11 +1,11 @@
 import type { TestFetch } from "./fetch.ts";
 import { createHash,randomUUID } from "node:crypto";
 import { vi } from "vitest";
-import { displayIntentOutputs,validateDisplaySubmission,type DisplaySubmission } from "../../server/context/display-agent-submission.ts";
-import type { DisplayResultSnapshot } from "../../server/context/display-agent-result.ts";
+import type { DisplaySubmission } from "../../server/context/display-agent-submission.ts";
+import { displaySubmissionOutputs, type DisplayResultSnapshot } from "../../server/context/display-agent-result.ts";
 
 export function displayResultWire(submission:DisplaySubmission){
- const kinds=displayIntentOutputs(validateDisplaySubmission(submission,submission.userId));
+ const kinds=displaySubmissionOutputs(submission);
  const data=new Map<string,Buffer>();
  const assets=kinds.map(kind=>{
   const url=`https://assets.example/${kind}.png`;

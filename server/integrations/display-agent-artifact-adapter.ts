@@ -5,6 +5,8 @@ import { displayResultError,type DisplayResultArtifactPort,type DisplayOutputKin
 import { downloadReviewedImage } from "./reviewed-image-download.ts";
 import { isTryOnIntent } from "../context/display-try-on.ts";
 import { displayIdentityDigest } from "../context/display-agent-command.ts";
+import { validateWearableSubmission } from "../context/wearable-submission.ts";
+import { verifyWearableArtifact } from "./wearable-artifact-review.ts";
 
 function object(value:unknown):Record<string,unknown>{if(!value||typeof value!=="object"||Array.isArray(value))throw displayResultError();return value as Record<string,unknown>;}
 function url(value:unknown):URL {
@@ -58,11 +60,13 @@ export function createDisplayAgentArtifactAdapter(options:{readonly allowedOrigi
  if(!Number.isSafeInteger(retentionMs)||retentionMs<60000||retentionMs>86400000)throw displayResultError();
  const origins=new Set(options.allowedOrigins.map(value=>{const parsed=url(value);if(parsed.pathname!=="/"||parsed.search)throw displayResultError();return parsed.origin;}));
  return {async read(submission,snapshot,signal){
-  signal.throwIfAborted();const intent=validateDisplaySubmission(submission,submission.userId),outputs=displayIntentOutputs(intent);
+  signal.throwIfAborted();const raw:unknown=JSON.parse(submission.intentJson);
+  const wearable=raw&&typeof raw==="object"&&"mode" in raw&&raw.mode==="wearable_v1"?validateWearableSubmission(submission,submission.userId):null;
+  const intent=wearable?null:validateDisplaySubmission(submission,submission.userId),outputs=wearable?["model_display"]:displayIntentOutputs(intent!);
   if(submission.state!=="bound"||snapshot.taskId!==submission.taskId||!Number.isSafeInteger(snapshot.taskVersion)||snapshot.taskVersion<3)throw displayResultError();
   const serialized=JSON.stringify(snapshot.result);if(typeof serialized!=="string"||Buffer.byteLength(serialized)>1048576)throw displayResultError();
   const result=object(JSON.parse(serialized)),assets=result.generated_assets,reviews=result.reviews;
-  const tryOnGarments=isTryOnIntent(intent)?tryOnSnapshot(submission.requestBody,result):null;
+  const tryOnGarments=intent&&isTryOnIntent(intent)?tryOnSnapshot(submission.requestBody,result):null;
   if(result.completion_state==="partial")throw displayResultError("AI_DISPLAY_PARTIAL_RESULT_REQUIRES_REVIEW",409);
   if(result.completion_state!=="complete"||!Array.isArray(assets)||assets.length!==outputs.length||!Array.isArray(reviews)||reviews.length!==assets.length
     ||!Array.isArray(result.failed_assets)||result.failed_assets.length!==0)throw displayResultError();
@@ -74,7 +78,8 @@ export function createDisplayAgentArtifactAdapter(options:{readonly allowedOrigi
    const matching=reviews.filter(review=>object(review).asset_id===assetId);if(matching.length!==1||!origins.has(parsed.origin))throw displayResultError();
    const review=object(matching[0]);
    if(tryOnGarments)tryOnReview(review.try_on,tryOnGarments);
-   if(!isTryOnIntent(intent)&&intent.vehicle){
+   if(wearable)verifyWearableArtifact(wearable,submission.requestBody,result,review);
+   if(intent&&!isTryOnIntent(intent)&&intent.vehicle){
     const proof=object(review.vehicle_transfer);
     if(Object.keys(proof).sort().join(",")!=="film_design_preserved,film_placement_valid,same_vehicle,vehicle_reference_sufficient"
       ||Object.values(proof).some(value=>value!==true))throw displayResultError();

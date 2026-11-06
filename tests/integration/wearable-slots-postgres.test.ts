@@ -8,15 +8,28 @@ import { applyPostgresMigrations } from "../../server/storage/postgres/migration
 import { wearableSlotsCandidate } from "../../server/storage/postgres/wearable-slots-candidate.ts";
 import { wearableItemsCandidate } from "../../server/storage/postgres/wearable-items-candidate.ts";
 import { wearableSourceGrantsCandidate } from "../../server/storage/postgres/wearable-source-grants-candidate.ts";
+import { wearableSubmissionCandidate } from "../../server/storage/postgres/wearable-submission-candidate.ts";
 import { createPostgresWearableSourceGrantRepository } from "../../server/storage/postgres/wearable-source-grant-repository.ts";
 import { createPostgresWearableSourceRepository } from "../../server/storage/postgres/wearable-source-repository.ts";
 import { createPostgresWearableAdmissionRepository } from "../../server/storage/postgres/wearable-admission-repository.ts";
 import { createSourceGrantService } from "../../server/orchestration/try-on-source-grant-service.ts";
 import { savedWorkRetentionChecksum, savedWorkRetentionSql } from "../../server/storage/postgres/saved-work-retention-schema.ts";
-import { assertWearableAdmission, resolveWearableSource } from "../../server/storage/postgres/display-try-on-repository.ts";
+import { assertWearableAdmission, createPostgresTryOnSourceRepository, createPostgresWearablePreparationSources, resolveWearableSource } from "../../server/storage/postgres/display-try-on-repository.ts";
 import { agentAppFixture } from "../fixtures/agent-app-runtime.ts";
 import { wearableProductPlacement } from "../../server/context/wearable-product-profile.ts";
-import { tryOnSlot, tryOnSlotFromClues } from "../../server/context/display-try-on.ts";
+import { captureWearableIntent } from "../../server/context/wearable-display.ts";
+import { createWearablePreparationService } from "../../server/orchestration/wearable-preparation-service.ts";
+import { createPostgresAgentAppTaskRepository } from "../../server/storage/postgres/agent-app-task-repository.ts";
+import { createPostgresWearableSubmissionRepository } from "../../server/storage/postgres/wearable-submission-repository.ts";
+import { createPostgresDisplayResultRepository } from "../../server/storage/postgres/display-agent-result-repository.ts";
+import { createDisplayAgentResultService } from "../../server/orchestration/display-agent-result-service.ts";
+import { createDisplayAgentArtifactAdapter } from "../../server/integrations/display-agent-artifact-adapter.ts";
+import { displayResultWire } from "../fixtures/display-agent-result.ts";
+import { readWearableOverall } from "../../server/storage/postgres/wearable-overall-repository.ts";
+import { captureTryOnIntent, tryOnSlot, tryOnSlotFromClues } from "../../server/context/display-try-on.ts";
+import { captureAgentAppCommand } from "../../server/context/agent-app-task.ts";
+import { createTryOnPreparationService } from "../../server/orchestration/display-try-on-preparation-service.ts";
+import { createPostgresDisplaySubmissionRepository } from "../../server/storage/postgres/display-agent-submission-repository.ts";
 
 const url = process.env.TRY_ON_TEST_DATABASE_URL;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_TRY_ON_DATABASE_REQUIRED");
@@ -29,7 +42,7 @@ describe.skipIf(!url).sequential("wearable source classifier parity", () => {
     database = createPostgresDatabase({ connectionString: target.href });
     await applyPostgresMigrations(database, tryOnAppRuntimeMigrations);
     await database.query(await readFile("ido-ai-engine/backend/migrations/0003_durable_creative_tasks.sql", "utf8"));
-    await applyPostgresMigrations(database, [...tryOnV2AppRuntimeMigrations, wearableSlotsCandidate, wearableItemsCandidate, wearableSourceGrantsCandidate]);
+    await applyPostgresMigrations(database, [...tryOnV2AppRuntimeMigrations, wearableSlotsCandidate, wearableItemsCandidate, wearableSourceGrantsCandidate, wearableSubmissionCandidate]);
   }, 30000);
   afterAll(async () => { await database?.close(); if (admin) { await admin.query(`drop database if exists ${name}`); await admin.close(); } });
   const jewelry = (kind: string) => ({ identity_fingerprint: { specialist_skill_id: `category.jewelry.${kind}`, product_form: kind },
@@ -99,6 +112,43 @@ describe.skipIf(!url).sequential("wearable source classifier parity", () => {
       await expect(database.query("update ai_wearable_items set slot='ear' where generation_id=$1", [taskId])).rejects.toThrow("AI_WEARABLE_SNAPSHOT_IMMUTABLE");
       await expect(admission.admit(h.userId, { ...request, input: { ...request.input, scene: "changed" } }, h.policies.display))
         .rejects.toMatchObject({ code: "AI_AGENT_APP_IDEMPOTENCY_CONFLICT" });
+      const claimed = await createPostgresAgentAppTaskRepository(database).claim("display", h.policies.display.scopeHash, "wearable-test", 300);
+      expect(claimed).not.toBeNull();
+      const expiresAt = new Date(Date.now() + 60000).toISOString(), sourceSha = "b".repeat(64);
+      const prep = createWearablePreparationService(createPostgresWearablePreparationSources(database), {
+        async model() { return { url: "https://assets.example/person", sha256: "c".repeat(64), contentType: "image/png", expiresAt }; },
+        async source() { return { url: "https://assets.example/ring", sha256: sourceSha, contentType: "image/png", expiresAt }; },
+        async overall() { throw Error("unexpected overall read"); },
+      });
+      const intent = captureWearableIntent(request.input), prepared = await prep.prepare(h.userId, taskId, intent);
+      const submission = createPostgresWearableSubmissionRepository(database), body = prepared.body;
+      const command = { scopeHash: h.policies.display.scopeHash, idempotencyKey: taskId, intentJson: JSON.stringify(intent), requestBody: body,
+        requestFingerprint: createHash("sha256").update(body).digest("hex"), designReferenceExpiresAt: prepared.designReferenceExpiresAt };
+      expect((await submission.prepare(claimed!.fence, command)).state).toBe("prepared");
+      const claims = await Promise.all([submission.claim(claimed!.fence, h.policies.display.scopeHash), submission.claim(claimed!.fence, h.policies.display.scopeHash)]);
+      expect(claims.filter(value => value.dispatchToken)).toHaveLength(1);
+      const tokenClaim = claims.find(value => value.dispatchToken)!;
+      const bound = await submission.bind(h.userId, taskId, tokenClaim.dispatchToken!, randomUUID());
+      expect(bound.state).toBe("bound");
+      const wire = displayResultWire(bound), references = JSON.parse(body).wearable;
+      const wearable = { view: "hand", subject_evidence_sufficient: true, subject_consistent: true,
+        anchor_evidence_sufficient: true, anchor_consistent: true,
+        items: [{ item_id: references.items[0].item_id, slot: "hand", present: true, correct_placement: true,
+          evidence_sufficient: true, design_preserved: true, fidelity_score: 0.95 }] };
+      const result = { ...wire.result, wearable: references, reviews: wire.result.reviews.map(review => ({ ...review, wearable })) };
+      const publicationFor = (candidate: typeof result) => createDisplayAgentResultService({ submissions: submission,
+        repository: createPostgresDisplayResultRepository(database), storage: h.object.storage, review: h.review,
+        agent: { submissionScope: h.policies.display.scopeHash, async completedResult() { return { ...wire.snapshot, result: candidate }; } },
+        artifacts: createDisplayAgentArtifactAdapter({ allowedOrigins: ["https://assets.example"], retentionMs: 60000, fetcher: wire.fetcher }) });
+      const badWearable = { ...wearable, items: wearable.items.map(item => ({ ...item, design_preserved: false })) };
+      await expect(publicationFor({ ...result, reviews: wire.result.reviews.map(review => ({ ...review, wearable: badWearable })) })
+        .publish(claimed!.fence)).rejects.toThrow();
+      expect(wire.fetcher).not.toHaveBeenCalled();
+      expect((await database.query("select status from ai_credit_reservations where generation_id=$1", [taskId])).rows[0]).toEqual({ status: "reserved" });
+      const publication = publicationFor(result);
+      await publication.publish(claimed!.fence);
+      const published = await createPostgresAgentAppTaskRepository(database).find(h.userId, taskId);
+      expect(published).toMatchObject({ state: "completed", billing: { state: "charged" } });
       const badId = randomUUID();
       await expect(admission.admit(h.foreign, { ...request, idempotencyKey: badId }, h.policies.display)).rejects.toThrow();
       expect((await database.query("select count(*)::int n from ai_credit_reservations where generation_id=$1", [badId])).rows[0]).toEqual({ n: 0 });
@@ -170,6 +220,117 @@ describe.skipIf(!url).sequential("wearable source classifier parity", () => {
       expect(await valid()).toBe(false);
     } finally { await h.close(); }
   });
+  it("publishes an overall outfit then binds a paid detail to that exact result", async () => {
+    const h = await agentAppFixture(database);
+    try {
+      const storeId = randomUUID(), categoryId = randomUUID(), topId = randomUUID(), ringId = randomUUID(), modelId = randomUUID();
+      await database.query("insert into stores(id,owner_id,name,slug,store_type,status,qualification_expires_at) values($1,$2,'Shop',$3,'merchant','active',clock_timestamp()+interval '1 day')", [storeId, h.foreign, storeId]);
+      await database.query("insert into product_categories(id,name,slug) values($1,'商品',$2)", [categoryId, categoryId]);
+      for (const [productId, type] of [[topId, "shirt"], [ringId, "戒指"]]) {
+        await database.query(`insert into products(id,store_id,category_id,name,category,status,base_price,cover_url,catalog_attributes)
+          values($1,$2,$3,$4,'商品','active',12,$5,$6::jsonb)`, [productId, storeId, categoryId, type, `https://catalog.synthetic.invalid/${productId}.png`, JSON.stringify({ product_type: type })]);
+        await database.query("insert into product_favorites(user_id,product_id) values($1,$2)", [h.userId, productId]);
+      }
+      const base = { mode: "wearable_v1", projectId: h.projectId, modelId, scene: "自然光",
+        items: [{ source: "favorite", id: topId, slot: "top" }, { source: "favorite", id: ringId, slot: "hand" }] };
+      const admission = createPostgresWearableAdmissionRepository(database), tasks = createPostgresAgentAppTaskRepository(database);
+      const submission = createPostgresWearableSubmissionRepository(database), sources = createPostgresWearablePreparationSources(database);
+      async function generate(taskId: string, detail: boolean, parentId: string | null) {
+        const intent = captureWearableIntent({ ...base, view: detail ? "hand" : "overall", overallGenerationId: parentId });
+        await admission.admit(h.userId, { idempotencyKey: taskId, expectedPriceVersion: h.policies.display.priceVersion, input: intent }, h.policies.display);
+        const claimed = await tasks.claim("display", h.policies.display.scopeHash, "wearable-flow", 300); expect(claimed?.job.id).toBe(taskId);
+        const expiresAt = new Date(Date.now() + 60000).toISOString();
+        const prep = createWearablePreparationService(sources, {
+          async model() { return { url: "https://assets.example/person", sha256: "c".repeat(64), contentType: "image/png", expiresAt }; },
+          async source(_user, item) { return { url: `https://assets.example/${item.slot}`, sha256: (item.slot === "top" ? "d" : "b").repeat(64), contentType: "image/png", expiresAt }; },
+          async overall(_user, asset) { return { url: "https://assets.example/overall", sha256: asset.sha256, contentType: asset.contentType, expiresAt }; },
+        });
+        const prepared = await prep.prepare(h.userId, taskId, intent), body = prepared.body;
+        const command = { scopeHash: h.policies.display.scopeHash, idempotencyKey: taskId, intentJson: JSON.stringify(intent), requestBody: body,
+          requestFingerprint: createHash("sha256").update(body).digest("hex"), designReferenceExpiresAt: prepared.designReferenceExpiresAt };
+        if (detail) {
+          for (const target of ["person", "item"] as const) {
+            const altered = JSON.parse(body);
+            if (target === "person") altered.wearable.person.content_sha256 = "f".repeat(64);
+            else altered.wearable.items[0].image.content_sha256 = "f".repeat(64);
+            const forged = JSON.stringify(altered);
+            await expect(database.query(`insert into ai_display_agent_submissions
+              (generation_id,user_id,project_id,confirmation_id,scope_hash,idempotency_key,intent_json,request_body,request_fingerprint,design_reference_expires_at,state)
+              values($1,$2,$3,null,$4,$1,$5,$6,$7,$8,'prepared')`,
+            [taskId, h.userId, h.projectId, command.scopeHash, command.intentJson, forged,
+              createHash("sha256").update(forged).digest("hex"), command.designReferenceExpiresAt]))
+              .rejects.toThrow("AI_WEARABLE_DISPATCH_AUTHORITY_INVALID");
+          }
+        }
+        await submission.prepare(claimed!.fence, command);
+        const dispatched = await submission.claim(claimed!.fence, h.policies.display.scopeHash);
+        const bound = await submission.bind(h.userId, taskId, dispatched.dispatchToken!, randomUUID());
+        const wire = displayResultWire(bound), references = JSON.parse(body).wearable;
+        const proof = { view: intent.view, subject_evidence_sufficient: true, subject_consistent: true,
+          anchor_evidence_sufficient: true, anchor_consistent: true,
+          items: references.items.filter((item: { slot: string }) => !detail || item.slot === "hand")
+            .map((item: { item_id: string; slot: string }) => ({ item_id: item.item_id, slot: item.slot, present: true,
+              correct_placement: true, evidence_sufficient: true, design_preserved: true, fidelity_score: 0.95 })) };
+        const result = { ...wire.result, wearable: references, reviews: wire.result.reviews.map(review => ({ ...review, wearable: proof })) };
+        const publication = createDisplayAgentResultService({ submissions: submission, repository: createPostgresDisplayResultRepository(database),
+          storage: h.object.storage, review: h.review,
+          agent: { submissionScope: h.policies.display.scopeHash, async completedResult() { return { ...wire.snapshot, result }; } },
+          artifacts: createDisplayAgentArtifactAdapter({ allowedOrigins: ["https://assets.example"], retentionMs: 60000, fetcher: wire.fetcher }) });
+        await publication.publish(claimed!.fence);
+        return { intent, prepared };
+      }
+      const parentId = randomUUID(), overall = await generate(parentId, false, null);
+      const parent = await database.run(tx => readWearableOverall(tx, h.userId, parentId));
+      expect(parent.record.sourceSnapshotSha256).toBe(overall.prepared.sourceSnapshotSha256);
+      const detailId = randomUUID(), detail = await generate(detailId, true, parentId);
+      expect(JSON.parse(detail.prepared.body).wearable.overall_anchor.content_sha256).toBe(parent.asset.sha256);
+      expect((await tasks.find(h.userId, detailId))?.billing.state).toBe("charged");
+      const changedId = randomUUID();
+      await database.query("update products set catalog_attributes=$2::jsonb where id=$1", [ringId, JSON.stringify({ product_type: "项链" })]);
+      await expect(admission.admit(h.userId, { idempotencyKey: changedId, expectedPriceVersion: h.policies.display.priceVersion,
+        input: { ...base, view: "hand", overallGenerationId: parentId } }, h.policies.display)).rejects.toThrow();
+      expect((await database.query("select count(*)::int n from ai_credit_reservations where generation_id=$1", [changedId])).rows[0]).toEqual({ n: 0 });
+    } finally { await h.close(); }
+  }, 30000);
+  it("keeps legacy try-on admission, dispatch and publication working with the new guards installed", async () => {
+    const h = await agentAppFixture(database);
+    try {
+      const storeId = randomUUID(), categoryId = randomUUID(), productId = randomUUID(), taskId = randomUUID();
+      await database.query("insert into stores(id,owner_id,name,slug,store_type,status,qualification_expires_at) values($1,$2,'Shop',$3,'merchant','active',clock_timestamp()+interval '1 day')", [storeId, h.foreign, storeId]);
+      await database.query("insert into product_categories(id,name,slug) values($1,'服装',$2)", [categoryId, categoryId]);
+      await database.query(`insert into products(id,store_id,category_id,name,category,status,base_price,cover_url,catalog_attributes)
+        values($1,$2,$3,'Shirt','服装','active',12,'https://catalog.synthetic.invalid/shirt.png','{"product_type":"shirt"}'::jsonb)`, [productId, storeId, categoryId]);
+      await database.query("insert into product_favorites(user_id,product_id) values($1,$2)", [h.userId, productId]);
+      const intent = captureTryOnIntent({ mode: "try_on", projectId: h.projectId, modelId: randomUUID(), scene: "自然光",
+        items: [{ source: "favorite", id: productId, slot: "top" }] });
+      const tasks = createPostgresAgentAppTaskRepository(database), sources = createPostgresTryOnSourceRepository(database);
+      const command = captureAgentAppCommand("display", { idempotencyKey: taskId, expectedPriceVersion: h.policies.display.priceVersion, input: intent });
+      await tasks.admit(h.userId, command, h.policies.display);
+      const claimed = await tasks.claim("display", h.policies.display.scopeHash, "legacy-flow", 300); expect(claimed?.job.id).toBe(taskId);
+      const expiresAt = new Date(Date.now() + 60000).toISOString();
+      const prep = createTryOnPreparationService(sources, {
+        async resolveModel() { return { url: "https://assets.example/person", sha256: "c".repeat(64), contentType: "image/png", expiresAt }; },
+        async materialize() { return { url: "https://assets.example/shirt", sha256: "d".repeat(64), contentType: "image/png", expiresAt }; },
+      }, true);
+      const prepared = await prep.prepare(h.userId, taskId, intent), body = prepared.body;
+      const submission = createPostgresDisplaySubmissionRepository(database);
+      await submission.prepare(claimed!.fence, { scopeHash: h.policies.display.scopeHash, idempotencyKey: taskId, intentJson: JSON.stringify(intent),
+        requestBody: body, requestFingerprint: createHash("sha256").update(body).digest("hex"), designReferenceExpiresAt: prepared.designReferenceExpiresAt });
+      const dispatched = await submission.claim(claimed!.fence, h.policies.display.scopeHash);
+      const bound = await submission.bind(h.userId, taskId, dispatched.dispatchToken!, randomUUID());
+      const wire = displayResultWire(bound), refs = JSON.parse(body).try_on;
+      const result = { ...wire.result, try_on: refs, reviews: wire.result.reviews.map(review => ({ ...review, try_on: {
+        person_count: 1, same_person: true, person_reference_sufficient: true, person_consistency_score: 0.95,
+        head_fully_visible: true, feet_fully_visible: true,
+        garments: refs.garments.map((item: { item_id: string; slot: string }) => ({ ...item, present: true,
+          correct_slot: true, sufficiently_visible: true, design_preserved: true, fidelity_score: 0.95 })) } })) };
+      await createDisplayAgentResultService({ submissions: submission, repository: createPostgresDisplayResultRepository(database),
+        storage: h.object.storage, review: h.review,
+        agent: { submissionScope: h.policies.display.scopeHash, async completedResult() { return { ...wire.snapshot, result }; } },
+        artifacts: createDisplayAgentArtifactAdapter({ allowedOrigins: ["https://assets.example"], retentionMs: 60000, fetcher: wire.fetcher }) }).publish(claimed!.fence);
+      expect((await tasks.find(h.userId, taskId))?.billing.state).toBe("charged");
+    } finally { await h.close(); }
+  }, 30000);
   it("requires the verified saved-work schema when retention is installed", async () => {
     await database.query(savedWorkRetentionSql);
     await database.query("insert into saved_work.schema_version values(1,$1)", [savedWorkRetentionChecksum]);

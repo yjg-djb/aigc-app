@@ -5,8 +5,8 @@ import { privateResultId } from "./ai-private-result.ts";
 import { requireJsonTree } from "./creative-agent-task.ts";
 import { captureAgentPrivateBinding, type AgentPrivateBinding } from "./creative-agent-private-result.ts";
 import { requireAgentScope, type AgentSubmission } from "./creative-agent-submission.ts";
-import { displayIntentOutputs, validateDisplaySubmission, type DisplaySubmission } from "./display-agent-submission.ts";
-import type { DisplayResultSnapshot } from "./display-agent-result.ts";
+import type { DisplaySubmission } from "./display-agent-submission.ts";
+import { displaySubmissionOutputs, type DisplayResultSnapshot } from "./display-agent-result.ts";
 
 export type AgentFailureReason = "upstream_failed" | "partial_result" | "content_rejected" | "review_unavailable";
 export interface AgentFailureEvidence {
@@ -32,7 +32,7 @@ export function failedAgentTask(submission: AgentSubmission | DisplaySubmission,
 }
 /** Only a complete partition of selected output kinds proves a terminal partial result. */
 export function partialDisplayFailure(submission: DisplaySubmission, snapshot: DisplayResultSnapshot): AgentFailureEvidence | null {
-  const intent = validateDisplaySubmission(submission, submission.userId), binding = captureAgentPrivateBinding(submission);
+  const outputs = displaySubmissionOutputs(submission), binding = captureAgentPrivateBinding(submission);
   requireJsonTree(snapshot.result);
   if (snapshot.taskId !== binding.taskId || !snapshot.result || typeof snapshot.result !== "object" || Array.isArray(snapshot.result)) throw agentAppError("AI_AGENT_FAILURE_EVIDENCE_INVALID", 502);
   const result = snapshot.result as Record<string, unknown>;
@@ -44,7 +44,6 @@ export function partialDisplayFailure(submission: DisplaySubmission, snapshot: D
     return value.map(item => { if (!item || typeof item !== "object" || typeof item.kind !== "string") throw agentAppError("AI_AGENT_FAILURE_EVIDENCE_INVALID", 502); return item.kind as string; });
   };
   const generated = kinds(result.generated_assets), failed = kinds(result.failed_assets), all = [...generated, ...failed];
-  const outputs = displayIntentOutputs(intent);
   if (!generated.length || !failed.length || all.length !== outputs.length || new Set(all).size !== all.length || all.some(kind => !outputs.includes(kind as typeof outputs[number]))) return null;
   const assets = result.generated_assets as Record<string, unknown>[], failures = result.failed_assets as Record<string, unknown>[];
   const assetIds = assets.map(asset => privateResultId(asset.asset_id));

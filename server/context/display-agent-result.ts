@@ -3,6 +3,7 @@ import { privateResultError,privateResultId,validatePrivateResult,type PrivateRe
 import { requireAgentScope } from "./creative-agent-submission.ts";
 import { displayIntentOutputs,validateDisplaySubmission,type DisplaySubmission } from "./display-agent-submission.ts";
 import { requirePrivateStorageIdentity } from "./ai-private-storage-identity.ts";
+import { validateWearableSubmission } from "./wearable-submission.ts";
 
 export type DisplayOutputKind="model_display"|"scene"|"poster";
 export type DisplayResultReviewReason="AI_DISPLAY_PARTIAL_RESULT_REQUIRES_REVIEW"|"AI_DISPLAY_CONTENT_REVIEW_REQUIRED";
@@ -59,11 +60,18 @@ export function captureDisplayManifest(input:DisplayResultManifest):DisplayResul
  return Object.freeze({userId,generationId,projectId:privateResultId(input.projectId),taskId:privateResultId(input.taskId),taskVersion:input.taskVersion,
   scopeHash:requireAgentScope(input.scopeHash),requestFingerprint:requireAgentScope(input.requestFingerprint),primaryAssetId:privateResultId(input.primaryAssetId),assets:Object.freeze(assets)});
 }
+export function displaySubmissionOutputs(submission:DisplaySubmission):readonly DisplayOutputKind[]{
+ const raw:unknown=JSON.parse(submission.intentJson);
+ if(raw&&typeof raw==="object"&&"mode" in raw&&raw.mode==="wearable_v1"){
+  validateWearableSubmission(submission,submission.userId);return ["model_display"];
+ }
+ return displayIntentOutputs(validateDisplaySubmission(submission,submission.userId));
+}
 export function assertDisplayResultBinding(manifest:DisplayResultManifest,submission:DisplaySubmission){
- const intent=validateDisplaySubmission(submission,submission.userId);
+ const outputs=displaySubmissionOutputs(submission);
  if(submission.state!=="bound"||["userId","generationId","projectId","taskId","scopeHash","requestFingerprint"].some(key=>
   manifest[key as keyof DisplayResultManifest]!==submission[key as keyof DisplaySubmission])
-  ||JSON.stringify(manifest.assets.map(a=>a.kind).sort())!==JSON.stringify([...displayIntentOutputs(intent)].sort()))throw displayResultError();
+  ||JSON.stringify(manifest.assets.map(a=>a.kind).sort())!==JSON.stringify([...outputs].sort()))throw displayResultError();
 }
 export function displayPrimary(manifest:DisplayResultManifest):DisplayReviewedAsset {
  const asset=manifest.assets.find(a=>a.assetId===manifest.primaryAssetId);if(!asset)throw displayResultError();return asset;
