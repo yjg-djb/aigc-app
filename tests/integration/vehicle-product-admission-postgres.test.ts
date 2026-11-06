@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "../../server/core/database.ts";
@@ -6,9 +6,25 @@ import { tryOnAppRuntimeMigrations, tryOnV2AppRuntimeMigrations } from "../../se
 import { createPostgresDatabase } from "../../server/storage/postgres/database.ts";
 import { applyPostgresMigrations } from "../../server/storage/postgres/migrations.ts";
 import { vehicleProductAdmissionCandidate } from "../../server/storage/postgres/vehicle-product-admission-candidate.ts";
+import { vehicleProductSubmissionCandidate } from "../../server/storage/postgres/vehicle-product-submission-candidate.ts";
+import { vehicleProductGrantsCandidate } from "../../server/storage/postgres/vehicle-product-grants-candidate.ts";
+import { createPostgresTryOnSourceGrantRepository } from "../../server/storage/postgres/try-on-source-grant-repository.ts";
+import { createSourceGrantService } from "../../server/orchestration/try-on-source-grant-service.ts";
+import { wearableSlotsCandidate } from "../../server/storage/postgres/wearable-slots-candidate.ts";
+import { wearableItemsCandidate } from "../../server/storage/postgres/wearable-items-candidate.ts";
+import { wearableSourceGrantsCandidate } from "../../server/storage/postgres/wearable-source-grants-candidate.ts";
+import { wearableSubmissionCandidate } from "../../server/storage/postgres/wearable-submission-candidate.ts";
 import { createPostgresVehicleProductAdmissionRepository } from "../../server/storage/postgres/vehicle-product-admission-repository.ts";
+import { createPostgresVehicleProductSubmissionRepository } from "../../server/storage/postgres/vehicle-product-submission-repository.ts";
 import { resolveVehicleDisplaySource } from "../../server/storage/postgres/vehicle-display-source.ts";
 import { agentAppFixture } from "../fixtures/agent-app-runtime.ts";
+import { captureVehicleProductIntent } from "../../server/context/vehicle-product-display.ts";
+import { createVehicleProductPreparationService } from "../../server/orchestration/vehicle-product-preparation-service.ts";
+import { createPostgresAgentAppTaskRepository } from "../../server/storage/postgres/agent-app-task-repository.ts";
+import { createPostgresDisplayResultRepository } from "../../server/storage/postgres/display-agent-result-repository.ts";
+import { createDisplayAgentResultService } from "../../server/orchestration/display-agent-result-service.ts";
+import { createDisplayAgentArtifactAdapter } from "../../server/integrations/display-agent-artifact-adapter.ts";
+import { displayResultWire } from "../fixtures/display-agent-result.ts";
 
 const url = process.env.TRY_ON_TEST_DATABASE_URL;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_TRY_ON_DATABASE_REQUIRED");
@@ -20,7 +36,8 @@ describe.skipIf(!url).sequential("vehicle product admission", () => {
     const target = new URL(url!); target.pathname = `/${name}`; database = createPostgresDatabase({ connectionString: target.href });
     await applyPostgresMigrations(database, tryOnAppRuntimeMigrations);
     await database.query(await readFile("ido-ai-engine/backend/migrations/0003_durable_creative_tasks.sql", "utf8"));
-    await applyPostgresMigrations(database, [...tryOnV2AppRuntimeMigrations, vehicleProductAdmissionCandidate]);
+    await applyPostgresMigrations(database, [...tryOnV2AppRuntimeMigrations, wearableSlotsCandidate, wearableItemsCandidate,
+      wearableSourceGrantsCandidate, wearableSubmissionCandidate, vehicleProductAdmissionCandidate, vehicleProductSubmissionCandidate, vehicleProductGrantsCandidate]);
   }, 30000);
   afterAll(async () => { await database?.close(); if (admin) { await admin.query(`drop database if exists ${name}`); await admin.close(); } });
   async function setup() {
@@ -85,6 +102,55 @@ describe.skipIf(!url).sequential("vehicle product admission", () => {
       expect(await x.repository.admitted(x.h.userId, request.idempotencyKey)).toMatchObject({ source: "work", id: work.id, asset: { kind: "private_result" } });
       await x.h.request(`/api/ai/private-results/${work.id}`, undefined, x.h.userId, "DELETE");
       await expect(x.repository.admitted(x.h.userId, request.idempotencyKey)).rejects.toMatchObject({ code: "AI_TRY_ON_SOURCE_UNAVAILABLE" });
+    } finally { await x.h.close(); }
+  });
+  it("publishes only the selected vehicle and film after reviewed dispatch", async () => {
+    const x = await setup();
+    try {
+      const request = x.body("cart", x.cart), intent = captureVehicleProductIntent(request.input);
+      await x.repository.admit(x.h.userId, request, x.h.policies.display);
+      const claim = await createPostgresAgentAppTaskRepository(database).claim("display", x.h.policies.display.scopeHash, "vehicle-test", 300);
+      expect(claim).not.toBeNull();
+      const expiresAt = new Date(Date.now() + 60000).toISOString();
+      const reference = { id: intent.vehicle.id, kind: "platform" as const, ownerId: null, revision: intent.vehicle.revision,
+        sha256: intent.vehicle.sha256, mimeType: "image/png" as const, byteLength: 1, expiresAt: null };
+      const prep = createVehicleProductPreparationService(x.repository, { async source() {
+        return { url: "https://assets.example/film", sha256: "b".repeat(64), contentType: "image/png", expiresAt };
+      } }, { async prepare() { return { reference, url: "https://assets.example/car", expiresAt }; }, async assertCurrent() { return reference; } });
+      const prepared = await prep.prepare(x.h.userId, request.idempotencyKey, intent), submission = createPostgresVehicleProductSubmissionRepository(database);
+      const command = { scopeHash: x.h.policies.display.scopeHash, idempotencyKey: request.idempotencyKey, intentJson: JSON.stringify(intent),
+        requestBody: prepared.body, requestFingerprint: createHash("sha256").update(prepared.body).digest("hex"), designReferenceExpiresAt: prepared.designReferenceExpiresAt };
+      expect((await submission.prepare(claim!.fence, command)).state).toBe("prepared");
+      const claimed = await Promise.all([submission.claim(claim!.fence, x.h.policies.display.scopeHash), submission.claim(claim!.fence, x.h.policies.display.scopeHash)]);
+      expect(claimed.filter(value => value.dispatchToken)).toHaveLength(1);
+      const bound = await submission.bind(x.h.userId, request.idempotencyKey, claimed.find(value => value.dispatchToken)!.dispatchToken!, randomUUID());
+      const wire = displayResultWire(bound), refs = JSON.parse(prepared.body);
+      const evidence = { same_vehicle: true, vehicle_reference_sufficient: true, film_design_preserved: true, film_placement_valid: true };
+      const result = { ...wire.result, source: refs.vehicle_catalog_film.image, vehicle_catalog_film: refs.vehicle_catalog_film,
+        vehicle_transfer: refs.vehicle_transfer, plan: { product_family: "vehicle_wrap", subcategory: "body_wrap" },
+        reviews: wire.result.reviews.map(review => ({ ...review, vehicle_transfer: evidence })) };
+      const publication = createDisplayAgentResultService({ submissions: submission, repository: createPostgresDisplayResultRepository(database),
+        storage: x.h.object.storage, review: x.h.review,
+        agent: { submissionScope: x.h.policies.display.scopeHash, async completedResult() { return { ...wire.snapshot, result }; } },
+        artifacts: createDisplayAgentArtifactAdapter({ allowedOrigins: ["https://assets.example"], retentionMs: 60000, fetcher: wire.fetcher }) });
+      await publication.publish(claim!.fence);
+      const task = await createPostgresAgentAppTaskRepository(database).find(x.h.userId, request.idempotencyKey);
+      expect(task).toMatchObject({ state: "completed", billing: { state: "charged" } });
+    } finally { await x.h.close(); }
+  });
+  it("issues an expiring source grant and revokes it when product rights change", async () => {
+    const x = await setup();
+    try {
+      const bytes = Buffer.from("synthetic-image-bytes-for-testing"), sha256 = createHash("sha256").update(bytes).digest("hex");
+      const expiresAt = new Date(Date.now() + 60000).toISOString();
+      const inspect = (user: string, source: "work" | "favorite" | "cart", id: string) => x.repository.resolve(user, { source, id });
+      const grants = createSourceGrantService({ repository: createPostgresTryOnSourceGrantRepository(database), inspect, ttlMs: 30000,
+        async readSource(user, source, id) { return { bytes, sha256, contentType: "image/png" as const, expiresAt, source: await inspect(user, source, id) }; } });
+      const selected = await inspect(x.h.userId, "favorite", x.product);
+      const issued = await grants.issue(x.h.userId, selected, { sha256, contentType: "image/png", expiresAt });
+      expect((await grants.readGrant(issued.token, new AbortController().signal)).sha256).toBe(sha256);
+      await database.query("update products set brand_rights_current=false where id=$1", [x.product]);
+      await expect(grants.readGrant(issued.token, new AbortController().signal)).rejects.toThrow();
     } finally { await x.h.close(); }
   });
 });

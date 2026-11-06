@@ -26,6 +26,16 @@ async def get_wearable_display_capability() -> dict[str, object]:
     }
 
 
+@router.get("/vehicle-catalog-film", response_model=dict[str, Any])
+async def get_vehicle_catalog_film_capability() -> dict[str, object]:
+    """An independently versioned capability; old vehicle-transfer hosts do not advertise it."""
+
+    return {
+        "version": "vehicle_catalog_film_v1",
+        "available": get_model_gateway().supports_vehicle_transfer(),
+    }
+
+
 @router.get("/manifest", response_model=dict[str, Any])
 async def get_mobile_integration_manifest() -> dict[str, object]:
     """Non-secret pre-integration contract; it does not enable real-user traffic."""

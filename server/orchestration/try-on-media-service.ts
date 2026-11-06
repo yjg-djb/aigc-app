@@ -7,6 +7,7 @@ import type { createTryOnPersonMediaService } from "./try-on-person-media-servic
 import type { createTryOnCatalogImageReader } from "../integrations/try-on-catalog-image.ts";
 import type { createTryOnSourceGrantService } from "./try-on-source-grant-service.ts";
 import type { WearableResolvedSource } from "./wearable-preparation-service.ts";
+import type { VehicleDisplaySource } from "../context/vehicle-product-display.ts";
 
 type PrivateMedia = ReturnType<typeof createAgentMediaService>;
 type MediaSource = Pick<TryOnResolvedSource, "source" | "id" | "snapshotJson" | "asset">;
@@ -26,6 +27,9 @@ export function createTryOnMediaService(options: SourceMediaOptions<TryOnResolve
 }
 export function createWearableMediaService(options: SourceMediaOptions<WearableResolvedSource>) {
   return createSourceMediaService(options, "/api/ai/wearable/source-media/content");
+}
+export function createVehicleProductMediaService(options: SourceMediaOptions<VehicleDisplaySource>) {
+  return createSourceMediaService(options, "/api/ai/vehicle-product/source-media/content");
 }
 function createSourceMediaService<T extends MediaSource>(options: SourceMediaOptions<T>, grantPath: string) {
   const changed = () => tryOnError("AI_TRY_ON_SOURCE_CHANGED", 409);

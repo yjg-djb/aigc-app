@@ -18,6 +18,9 @@ export function createVehicleProductPreparationService(sources: VehicleProductPr
   media: VehicleProductPreparationMedia, vehicles: Pick<ReturnType<typeof createDisplayVehicleReferenceService>, "prepare" | "assertCurrent">,
   now = Date.now) {
   return {
+    async assertVehicleAccess(user: string, selection: VehicleProductIntent["vehicle"], signal?: AbortSignal) {
+      await vehicles.assertCurrent(privateResultId(user), selection, signal);
+    },
     async prepare(user: string, generation: string, raw: VehicleProductIntent, signal?: AbortSignal) {
       const userId = privateResultId(user), generationId = privateResultId(generation), intent = captureVehicleProductIntent(raw);
       signal?.throwIfAborted();

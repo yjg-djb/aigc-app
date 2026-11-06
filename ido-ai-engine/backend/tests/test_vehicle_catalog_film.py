@@ -5,6 +5,7 @@ import hashlib
 from uuid import uuid4
 
 import pytest
+from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 from app.agents.base import AgentExecutionError
@@ -12,8 +13,25 @@ from app.agents.context import AgentContext
 from app.agents.presentation import PresentationAgent
 from app.models.gateway import ModelGateway
 from app.models.types import ModelCapability
+from app.main import app
 from app.schemas.presentation import PresentationAgentInput
 from tests.test_vehicle_transfer import VehicleImage, VehicleVision, vehicle_input
+
+
+def test_catalog_capability_requires_available_vehicle_providers(monkeypatch):
+    class Gateway:
+        def __init__(self, available):
+            self.available = available
+
+        def supports_vehicle_transfer(self):
+            return self.available
+
+    for available in (False, True):
+        monkeypatch.setattr("app.api.routes.mobile_contract.get_model_gateway", lambda: Gateway(available))
+        with TestClient(app) as client:
+            response = client.get("/api/v1/mobile-contract/vehicle-catalog-film")
+        assert response.status_code == 200
+        assert response.json() == {"version": "vehicle_catalog_film_v1", "available": available}
 
 
 async def catalog_input():
