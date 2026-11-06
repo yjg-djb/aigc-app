@@ -1,5 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "../../server/core/database.ts";
 import { tryOnAppRuntimeMigrations, tryOnV2AppRuntimeMigrations } from "../../server/candidates/agent-app-migrations.ts";
@@ -25,6 +27,8 @@ import { createPostgresDisplayResultRepository } from "../../server/storage/post
 import { createDisplayAgentResultService } from "../../server/orchestration/display-agent-result-service.ts";
 import { createDisplayAgentArtifactAdapter } from "../../server/integrations/display-agent-artifact-adapter.ts";
 import { displayResultWire } from "../fixtures/display-agent-result.ts";
+import { createAgentAppRuntime } from "../../server/candidates/agent-app-runtime.ts";
+import { sendError } from "../../server/api/http.mjs";
 
 const url = process.env.TRY_ON_TEST_DATABASE_URL;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_TRY_ON_DATABASE_REQUIRED");
@@ -152,5 +156,69 @@ describe.skipIf(!url).sequential("vehicle product admission", () => {
       await database.query("update products set brand_rights_current=false where id=$1", [x.product]);
       await expect(grants.readGrant(issued.token, new AbortController().signal)).rejects.toThrow();
     } finally { await x.h.close(); }
+  });
+  it("runs the opted-in source, draft, worker and reviewed publication as one flow", async () => {
+    const x = await setup(); let server: ReturnType<typeof createServer> | undefined;
+    try {
+      const request = x.body("favorite", x.product), intent = captureVehicleProductIntent(request.input);
+      const expiresAt = new Date(Date.now() + 600000).toISOString();
+      const reference = { id: intent.vehicle.id, kind: "platform" as const, ownerId: null, revision: intent.vehicle.revision,
+        sha256: intent.vehicle.sha256, mimeType: "image/png" as const, byteLength: 1, expiresAt: null };
+      const preparation = createVehicleProductPreparationService(x.repository, { async source() {
+        return { url: "https://assets.example/film", sha256: "b".repeat(64), contentType: "image/png", expiresAt };
+      } }, { async prepare() { return { reference, url: "https://assets.example/car", expiresAt }; }, async assertCurrent() { return reference; } });
+      let wire: ReturnType<typeof displayResultWire> | undefined;
+      const agent = { ...x.h.display, async preflightVehicleProduct() {},
+        async createTask(submission: Parameters<typeof x.h.display.createTask>[0]) {
+          const taskId = randomUUID(); wire = displayResultWire({ ...submission, taskId });
+          const refs = JSON.parse(submission.requestBody), proof = { same_vehicle: true, vehicle_reference_sufficient: true,
+            film_design_preserved: true, film_placement_valid: true };
+          wire.snapshot = { ...wire.snapshot, result: { ...wire.result, source: refs.vehicle_catalog_film.image,
+            vehicle_catalog_film: refs.vehicle_catalog_film, vehicle_transfer: refs.vehicle_transfer,
+            plan: { product_family: "vehicle_wrap", subcategory: "body_wrap" },
+            reviews: wire.result.reviews.map(review => ({ ...review, vehicle_transfer: proof })) } };
+          return { taskId, taskVersion: 3, status: "completed" as const };
+        },
+        async findSubmission() { return wire ? { taskId: wire.snapshot.taskId, taskVersion: 3, status: "completed" as const } : null; },
+        async completedResult() { if (!wire) throw Error("missing synthetic result"); return wire.snapshot; },
+      };
+      const runtime = createAgentAppRuntime({ ...x.h.runtimeOptions(), display: agent,
+        displayArtifacts: { async read(submission, snapshot, signal) {
+          if (!wire) throw Error("missing synthetic artifact");
+          return createDisplayAgentArtifactAdapter({ allowedOrigins: ["https://assets.example"], retentionMs: 60000, fetcher: wire.fetcher }).read(submission, snapshot, signal);
+        } },
+        vehicleProduct: { preparation, sources: { resolve: x.repository.resolve, async readSource() { throw Error("unexpected read"); } },
+          grants: { async readGrant() { throw Error("unexpected grant"); } }, async pruneGrants() { return 0; } },
+      });
+      server = createServer((req, res) => { void (async () => { try {
+        for (const route of runtime.routes) if (await route({ req, res, url: new URL(req.url!, "http://127.0.0.1") })) return;
+        res.statusCode = 404; res.end();
+      } catch (error) { sendError(res, error); } })(); });
+      await new Promise<void>(resolve => server!.listen(0, "127.0.0.1", resolve));
+      const root = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+      const headers = { Authorization: `Bearer ${x.h.userId}`, "Content-Type": "application/json" };
+      const profile = await fetch(`${root}/api/ai/vehicle-product/sources/favorite/${x.product}`, { headers });
+      expect(profile.status).toBe(200); const view = await profile.json();
+      expect(view).toMatchObject({ source: "favorite", id: x.product, productId: x.product });
+      expect(JSON.stringify(view)).not.toMatch(/snapshot|catalog.synthetic|sha256/u);
+      const terms = { priceVersion: x.h.policies.display.priceVersion, credits: x.h.policies.display.credits,
+        dispatchTtlSeconds: x.h.policies.display.dispatchTtlSeconds, undeliveredPolicy: x.h.policies.display.undeliveredPolicy };
+      const draft = { version: 1, accountId: x.h.userId, agent: "display", terms, body: request };
+      expect((await fetch(`${root}/api/ai/vehicle-product/drafts`, { method: "POST", headers, body: JSON.stringify(draft) })).status).toBe(200);
+      expect((await (await fetch(`${root}/api/ai/agent-tasks/drafts`, { headers })).json()).items).toEqual([]);
+      const competitor = { ...draft, body: { ...request, idempotencyKey: randomUUID() } };
+      expect((await fetch(`${root}/api/ai/vehicle-product/drafts`, { method: "POST", headers, body: JSON.stringify(competitor) })).status).toBe(409);
+      const submit = `${root}/api/ai/vehicle-product/drafts/${request.idempotencyKey}/submit`;
+      expect((await fetch(submit, { method: "POST", headers, body: "{}" })).status).toBe(202);
+      const replay = await fetch(submit, { method: "POST", headers, body: "{}" }); expect((await replay.json()).replayed).toBe(true);
+      await runtime.scheduler.runOnce();
+      expect((await createPostgresAgentAppTaskRepository(database).find(x.h.userId, request.idempotencyKey))?.billing.state).toBe("charged");
+      const source = await fetch(`${root}/api/ai/vehicle-product/tasks/${request.idempotencyKey}/source`, { headers });
+      expect(await source.json()).toEqual({ id: request.idempotencyKey, intent });
+      expect((await fetch(`${root}/api/ai/vehicle-product/tasks/${request.idempotencyKey}/source`, { headers: { Authorization: `Bearer ${x.h.foreign}` } })).status).toBe(404);
+    } finally {
+      if (server) { server.closeAllConnections(); await new Promise<void>(resolve => server!.close(() => resolve())); }
+      await x.h.close();
+    }
   });
 });
