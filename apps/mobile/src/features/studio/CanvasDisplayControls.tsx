@@ -1,6 +1,6 @@
 import { studioProductCopy } from "../../shared/messages/studioProducts.ts";
 import { ActivityIndicator, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import type { AgentTask, TryOnSourceItem } from "../../shared/ai/agentClient/index.ts";
+import type { AgentTask, TryOnSource, TryOnSourceItem, WearableSourceItem } from "../../shared/ai/agentClient/index.ts";
 import { useCanvasImage } from "../agents/useCanvasImage.ts";
 import { useDisplayWork } from "./useDisplayWork.ts";
 import { tryOnSources } from "../../shared/ai/agentClient/tryOn.ts";
@@ -8,8 +8,6 @@ import { aiCanvasCopy as copy } from "../../shared/messages/aiCanvas.ts";
 import { colors, productCards, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import type { AgentWorkspaceClient } from "../agents/useAgentWorkspace.ts";
 import { useTryOnSourceImage } from "./useTryOnSourceImage.ts";
-import type { useTryOnCatalog } from "./useTryOnCatalog.ts";
-import { selectionContains } from "./tryOnSelection.ts";
 import { AppIcon } from "../../shared/ui/AppIcon";
 import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
 import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
@@ -21,8 +19,15 @@ import { useProductGrid } from "../../shared/layout/useProductGrid";
 import { StudioProductInformation } from "./StudioProductInformation.tsx";
 import { formatMoneyMinor } from "../../shared/commerce/money.ts";
 
+type DisplayItem = TryOnSourceItem | WearableSourceItem;
+type Page<T> = { readonly items: readonly T[]; readonly nextAfter: string | null; readonly loading: boolean; readonly error: string | null };
+type Catalog<T> = { readonly pages: Readonly<Record<TryOnSource, Page<T>>>; readonly activeSource: TryOnSource;
+  readonly activePage: Page<T>; readonly selectedItems: readonly T[]; changeSource(source: TryOnSource): void;
+  more(source: TryOnSource): Promise<void>; refresh(): void };
+const productKey = (item: DisplayItem) => "productKey" in item ? item.productKey : item.garmentKey;
+
 function DesignChoice({ client, item, work: knownWork, onSelectWork, onManageWork, selected, disabled, onSelect, onOpen, sceneMode }: {
-  client: AgentWorkspaceClient | null; item: TryOnSourceItem; work?: AgentTask; onSelectWork?: (task: AgentTask) => void;
+  client: AgentWorkspaceClient | null; item: DisplayItem; work?: AgentTask; onSelectWork?: (task: AgentTask) => void;
   selected: boolean; disabled: boolean; onSelect: () => void; onOpen?: () => void; onManageWork?: (id: string, title: string) => void; sceneMode: boolean;
 }) {
   const singleWork = item.source === "work" && (sceneMode || item.unavailableReason === "AI_TRY_ON_SLOT_UNAVAILABLE") && !!onSelectWork;
@@ -69,11 +74,11 @@ function DesignChoice({ client, item, work: knownWork, onSelectWork, onManageWor
 }
 
 /** The original three tabs and two-column cards also own the real account data. */
-export function CanvasDisplayControls({ client, catalog, onSelect, works = [], selectedWorkId, onSelectWork, onManageWork, onOpenItem, disabled, onCreate, onMarket, onOpenAccount, sceneMode = false }: {
-  client: AgentWorkspaceClient | null; catalog: ReturnType<typeof useTryOnCatalog>; onSelect: (item: TryOnSourceItem) => void;
+export function CanvasDisplayControls<T extends DisplayItem>({ client, catalog, onSelect, works = [], selectedWorkId, onSelectWork, onManageWork, onOpenItem, disabled, onCreate, onMarket, onOpenAccount, sceneMode = false }: {
+  client: AgentWorkspaceClient | null; catalog: Catalog<T>; onSelect: (item: T) => void;
   disabled: boolean; onCreate: () => void; onMarket: () => void; onOpenAccount: () => void;
   onManageWork?: (id: string, title: string) => void;
-  onOpenItem?: (item: TryOnSourceItem) => void;
+  onOpenItem?: (item: T) => void;
   works?: readonly AgentTask[]; selectedWorkId?: string | null; onSelectWork?: (task: AgentTask) => void;
   sceneMode?: boolean;
 }) {
@@ -89,13 +94,13 @@ export function CanvasDisplayControls({ client, catalog, onSelect, works = [], s
       <Text style={[styles.tabText, tab === index && styles.activeText]}>{name}</Text><Text style={[styles.count, tab === index && styles.activeText]}>{counts[index]}</Text>
     </Pressable>)}</View>;
   return <>{layout.isLargeText ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabScroller}>{sourceTabs}</ScrollView> : sourceTabs}
-    <FlatList<TryOnSourceItem> onLayout={grid.onLayout} key={`${catalog.activeSource}-${columns}`} style={styles.scroll} contentContainerStyle={styles.content} data={page.items} numColumns={columns} keyExtractor={item => item.id}
+    <FlatList<T> onLayout={grid.onLayout} key={`${catalog.activeSource}-${columns}`} style={styles.scroll} contentContainerStyle={styles.content} data={page.items} numColumns={columns} keyExtractor={item => item.id}
       columnWrapperStyle={columns === 2 ? styles.workRow : undefined} initialNumToRender={4} windowSize={3}
       renderItem={({ item }) => {
         const work = item.source === "work" && (sceneMode || item.unavailableReason === "AI_TRY_ON_SLOT_UNAVAILABLE") && onSelectWork
           ? works.find(task => task.id === item.id) : undefined;
         return <View style={[{ width: grid.cardWidth }, columns === 1 && styles.cellLargeText]}><DesignChoice client={client} item={item} work={work} onSelectWork={onSelectWork} onManageWork={onManageWork} sceneMode={sceneMode}
-          selected={selectedWorkId ? selectedWorkId === item.id && item.source === "work" : selectionContains(catalog.selectedItems, item)} disabled={disabled}
+          selected={selectedWorkId ? selectedWorkId === item.id && item.source === "work" : catalog.selectedItems.some(value => productKey(value) === productKey(item))} disabled={disabled}
           onSelect={() => onSelect(item)} onOpen={onOpenItem ? () => onOpenItem(item) : undefined} /></View>;
       }}
       ListEmptyComponent={<View style={styles.empty}>{page.loading && client ? <ActivityIndicator color={colors.muted} /> : <>
