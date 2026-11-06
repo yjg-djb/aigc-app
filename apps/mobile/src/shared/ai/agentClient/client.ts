@@ -7,6 +7,7 @@ import { decodeTryOnSourceItem, decodeTryOnSourcePage, tryOnSources, type TryOnS
 import { createPersonalPhotoClient } from "./personPhotos.ts";
 import { decodeProgress } from "./progress.ts";
 import { decodeDisplayProductProfile } from "./displayProductProfile.ts";
+import { decodeWearableSourceItem, decodeWearableSourcePage, type WearableSourceItem } from "./wearable.ts";
 
 const root = "/api/ai/agent-tasks";
 /** Account ownership comes from the authenticated server, never from parsing a token. */
@@ -152,6 +153,27 @@ export function createAgentAppClient(options: {
     taskImage(value: TaskReference, assetId: string, signal?: AbortSignal) { return images.task(reference(value), assetId, signal); },
     modelImage: images.model,
     modelCard: images.modelCard,
+    wearableSources(source: TryOnSource, after?: string, signal?: AbortSignal) {
+      const kind = choice(source, tryOnSources), cursor = after === undefined ? undefined : uuid(after);
+      return request(`/api/ai/wearable/sources?source=${kind}${cursor ? `&after=${cursor}` : ""}`,
+        data => decodeWearableSourcePage(data, kind, cursor), signal);
+    },
+    wearableSource(source: TryOnSource, id: string, signal?: AbortSignal) {
+      const kind = choice(source, tryOnSources), identifier = uuid(id);
+      return request(`/api/ai/wearable/sources/${kind}/${identifier}`, data => {
+        const item = decodeWearableSourceItem(data);
+        if (item.source !== kind || item.id !== identifier) return invalid();
+        return item;
+      }, signal);
+    },
+    wearableSourceImage(value: WearableSourceItem, signal?: AbortSignal) {
+      const item = decodeWearableSourceItem(value);
+      if (item.unavailableReason || !item.contentPath) return invalid("AI_TRY_ON_SOURCE_UNAVAILABLE");
+      return request(item.contentPath, data => {
+        const preview = decodeImagePreview(data);
+        return Object.freeze({ ...preview, expiresAt: new Date(Math.min(Date.parse(preview.expiresAt), Date.now() + 60000)).toISOString() });
+      }, signal, undefined, "private-image");
+    },
     tryOnSources(source: TryOnSource, after?: string, signal?: AbortSignal) {
       const kind = choice(source, tryOnSources), cursor = after === undefined ? undefined : uuid(after);
       return request(`/api/ai/try-on/sources?source=${kind}${cursor ? `&after=${cursor}` : ""}`,

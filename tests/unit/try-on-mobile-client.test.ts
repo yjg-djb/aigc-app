@@ -6,6 +6,8 @@ import { createMobileApiClient } from "../../apps/mobile/src/platform/network/ap
 import { createAgentAppClient } from "../../apps/mobile/src/shared/ai/agentClient/client.ts";
 import { decodeTask } from "../../apps/mobile/src/shared/ai/agentClient/decoder.ts";
 import { decodeTryOnSourcePage } from "../../apps/mobile/src/shared/ai/agentClient/tryOn.ts";
+import { decodeWearableSourcePage } from "../../apps/mobile/src/shared/ai/agentClient/wearable.ts";
+import { isAgentPrivateImagePath } from "../../apps/mobile/src/shared/ai/agentClient/images.ts";
 const id = randomUUID(), accountId = randomUUID(), modelId = randomUUID(), projectId = randomUUID();
 const status = { id, state: "uploading", contentType: "image/png", byteLength: 16,
   expiresAt: new Date(Date.now() + 86400000).toISOString(), uploadExpiresAt: new Date(Date.now() + 900000).toISOString(),
@@ -22,6 +24,33 @@ function fixture(handler: TestFetch = async () => Response.json(status)) {
 }
 const bytes = () => new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0, 0, 0, 0, 0]);
 describe("try-on typed client and private photo transport", () => {
+  it("reads wearable products using the authenticated versioned endpoint and strict decoder", async () => {
+    const row = { source: "favorite", id, productKey: id, productId: id, variantId: null, title: "戒指", slot: "hand",
+      contentPath: `/api/ai/wearable/sources/favorite/${id}/content`, unavailableReason: null };
+    const f = fixture(async () => Response.json({ items: [row], nextAfter: null }));
+    expect((await f.client.wearableSources("favorite")).items[0]).toEqual(row);
+    const [url, init] = f.fetcher.mock.calls[0]!;
+    expect(String(url)).toContain("/api/ai/wearable/sources?source=favorite");
+    expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer fixture-only");
+    expect(isAgentPrivateImagePath(row.contentPath)).toBe(true);
+    expect(isAgentPrivateImagePath(`/api/ai/wearable/source-media/content?access_token=${"w".repeat(43)}`)).toBe(false);
+    for (const change of [{ contentPath: "https://private.example/image?token=secret" }, { slot: null }, { source: "cart" }, { extra: "private" }])
+      expect(() => decodeWearableSourcePage({ items: [{ ...row, ...change }], nextAfter: null }, "favorite")).toThrow();
+    const disposed = fixture(async () => { disposed.dispose(); return Response.json({ items: [row], nextAfter: null }); });
+    await expect(disposed.client.wearableSources("favorite")).rejects.toThrow("SESSION_CHANGED");
+  });
+  it("reads a wearable preview through the bounded private image transport", async () => {
+    const row = { source: "favorite" as const, id, productKey: id, productId: id, variantId: null, title: "戒指", slot: "hand" as const,
+      contentPath: `/api/ai/wearable/sources/favorite/${id}/content`, unavailableReason: null };
+    const data = bytes(), expiresAt = new Date(Date.now() + 60000).toISOString();
+    const f = fixture(async () => new Response(data, { headers: { "Content-Type": "image/png", "Content-Length": String(data.length),
+      "Cache-Control": "no-store, private", "X-AI-Result-Expires-At": expiresAt } }));
+    expect((await f.client.wearableSourceImage(row)).dataUri).toMatch(/^data:image\/png;base64,/u);
+    const [url, init] = f.fetcher.mock.calls[0]!;
+    expect(String(url)).toContain(row.contentPath);
+    expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer fixture-only");
+    expect(init?.redirect).toBe("error");
+  });
   it("reads an authenticated display recommendation without treating an unavailable product as selectable", async () => {
     const profile = { version: 1, source: "favorite", id, subject: "vehicle", placement: "vehicle_window", selectionRoute: "unavailable", garmentSlot: null };
     const f = fixture(async () => Response.json(profile));

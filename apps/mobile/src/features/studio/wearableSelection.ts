@@ -1,8 +1,6 @@
 import { tryOnSlotsConflict, type TryOnSlot, type TryOnSource } from "../../shared/ai/agentClient/tryOn.ts";
+import { type WearableDetail, type WearableSlot } from "../../shared/ai/agentClient/wearable.ts";
 
-export const wearableSlots = ["top", "bottom", "outerwear", "one_piece", "outerwear_bottom", "hand", "ear", "neck"] as const;
-export type WearableSlot = typeof wearableSlots[number];
-export type WearableDetail = "hand" | "ear" | "neck";
 export interface SelectableWearable {
   readonly source: TryOnSource;
   readonly id: string;
