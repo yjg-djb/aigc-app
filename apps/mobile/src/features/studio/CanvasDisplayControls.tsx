@@ -34,14 +34,15 @@ function DesignChoice({ client, item, work: knownWork, onSelectWork, onManageWor
   const detail = useDisplayWork(client, singleWork ? item.id : undefined, knownWork);
   const work = singleWork ? detail.task : undefined;
   const favorite = item.source === "favorite";
-  const product = useFavoriteProductPreview(client, favorite ? item.productId ?? item.id : undefined);
+  const vehicleProduct = item.unavailableReason === "AI_VEHICLE_PRODUCT_READY";
+  const product = useFavoriteProductPreview(client, favorite ? item.productId ?? item.id : vehicleProduct ? item.productId ?? undefined : undefined);
   const workProduct = useStudioWorkProduct(client, item.source === "work" ? item.id : undefined);
   const garmentImage = useTryOnSourceImage(work || favorite ? null : client, item);
   const workImage = useCanvasImage(work ? client : null, work, work?.assets.find(asset => asset.kind === "design")?.id);
   const image = work ? workImage : garmentImage;
   const amount = workProduct.priceMinor === undefined ? undefined : formatMoneyMinor(workProduct.priceMinor);
   const workPrice = amount && workProduct.priceKind === "from" ? studioProductCopy.fromPrice(amount) : amount;
-  const unavailable = !work && (item.unavailableReason !== null || item.slot === null);
+  const unavailable = !work && !vehicleProduct && (item.unavailableReason !== null || item.slot === null);
   const title = workProduct.name ?? product.name ?? (work && item.unavailableReason ? copy.sceneWork(new Date(work.updatedAt).toLocaleString()) : item.title);
   const unavailableLabel = item.unavailableReason === "AI_TRY_ON_SLOT_UNAVAILABLE" ? copy.slotUnavailable
     : item.unavailableReason === "AI_TRY_ON_VARIANT_REQUIRED" ? copy.variantRequired
@@ -74,12 +75,12 @@ function DesignChoice({ client, item, work: knownWork, onSelectWork, onManageWor
 }
 
 /** The original three tabs and two-column cards also own the real account data. */
-export function CanvasDisplayControls<T extends DisplayItem>({ client, catalog, onSelect, works = [], selectedWorkId, onSelectWork, onManageWork, onOpenItem, disabled, onCreate, onMarket, onOpenAccount, sceneMode = false }: {
+export function CanvasDisplayControls<T extends DisplayItem>({ client, catalog, onSelect, works = [], selectedWorkId, selectedProductKey, onSelectWork, onManageWork, onOpenItem, disabled, onCreate, onMarket, onOpenAccount, sceneMode = false }: {
   client: AgentWorkspaceClient | null; catalog: Catalog<T>; onSelect: (item: T) => void;
   disabled: boolean; onCreate: () => void; onMarket: () => void; onOpenAccount: () => void;
   onManageWork?: (id: string, title: string) => void;
   onOpenItem?: (item: T) => void;
-  works?: readonly AgentTask[]; selectedWorkId?: string | null; onSelectWork?: (task: AgentTask) => void;
+  works?: readonly AgentTask[]; selectedWorkId?: string | null; selectedProductKey?: string | null; onSelectWork?: (task: AgentTask) => void;
   sceneMode?: boolean;
 }) {
   const layout = resolveMobileLayoutPolicy(useWindowDimensions());
@@ -100,7 +101,7 @@ export function CanvasDisplayControls<T extends DisplayItem>({ client, catalog, 
         const work = item.source === "work" && (sceneMode || item.unavailableReason === "AI_TRY_ON_SLOT_UNAVAILABLE") && onSelectWork
           ? works.find(task => task.id === item.id) : undefined;
         return <View style={[{ width: grid.cardWidth }, columns === 1 && styles.cellLargeText]}><DesignChoice client={client} item={item} work={work} onSelectWork={onSelectWork} onManageWork={onManageWork} sceneMode={sceneMode}
-          selected={selectedWorkId ? selectedWorkId === item.id && item.source === "work" : catalog.selectedItems.some(value => productKey(value) === productKey(item))} disabled={disabled}
+          selected={selectedProductKey ? selectedProductKey === productKey(item) : selectedWorkId ? selectedWorkId === item.id && item.source === "work" : catalog.selectedItems.some(value => productKey(value) === productKey(item))} disabled={disabled}
           onSelect={() => onSelect(item)} onOpen={onOpenItem ? () => onOpenItem(item) : undefined} /></View>;
       }}
       ListEmptyComponent={<View style={styles.empty}>{page.loading && client ? <ActivityIndicator color={colors.muted} /> : <>

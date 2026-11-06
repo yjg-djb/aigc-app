@@ -68,6 +68,7 @@ function setup() {
     expect(options.expectedSessionBinding).toBe(harness.binding);
     const result = (data: unknown, status = 200) => ({ data: structuredClone(data), status });
     if (path === "/api/ai/wearable/capability") throw Object.assign(Error("old server"), { status: 404 });
+    if (path === "/api/ai/vehicle-product/capability") throw Object.assign(Error("old server"), { status: 404 });
     if (options.method === "DELETE" && path.startsWith("/api/ai/private-results/")) {
       const id = path.split("/").at(-1)!;
       if (controls.deleteDelay) await controls.deleteDelay;
@@ -310,6 +311,141 @@ it("restores an older clothing display when the wearable capability is available
   });
   const view = render(<StudioScreen {...studioProps} source={displayReference(h)} />); await flush();
   expect(view.getByAltText(canvasCopy.result)).toBeDefined();
+  expect(writes()).toHaveLength(0);
+});
+
+it.each(["favorite", "cart"] as const)("uses the first %s vehicle product and generates on the default car", async source => {
+  const h = setup(), productId = uuid(3001), cartId = uuid(3002), productKey = uuid(3003), selectedId = source === "favorite" ? productId : cartId;
+  const row = { source, id: selectedId, garmentKey: productKey, productId, variantId: null, title: "车身改色膜", slot: null,
+    contentPath: null, unavailableReason: "AI_VEHICLE_PRODUCT_READY" };
+  h.sources[source].push(row);
+  const fallback = harness.request.getMockImplementation()!;
+  type TestVehicleCommand = { body: { idempotencyKey: string; input: { projectId: string } }; terms: typeof terms.display };
+  let saved: { command: TestVehicleCommand; createdAt: string; expiresAt: string } | null = null;
+  harness.request.mockImplementation(async (path: string, options: MobileApiRequestOptions) => {
+    const result = (data: unknown, status = 200) => ({ data: structuredClone(data), status });
+    if (path === "/api/ai/vehicle-product/capability") return result({ version: "vehicle_catalog_film_v1", available: true });
+    if (path === "/api/ai/vehicle-product/drafts" && options.method === "GET") return result({ items: saved && !h.tasks.has(saved.command.body.idempotencyKey) ? [saved] : [], nextAfter: null });
+    if (path === "/api/ai/vehicle-product/drafts" && options.method === "POST") {
+      saved = { command: options.body as TestVehicleCommand,
+        createdAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 60000).toISOString() }; return result(saved);
+    }
+    if (path.startsWith("/api/ai/vehicle-product/drafts/") && path.endsWith("/submit")) {
+      if (!saved) throw Error("missing draft");
+      const task: AgentTask = { id: saved.command.body.idempotencyKey, agent: "display", projectId: saved.command.body.input.projectId,
+        state: "queued", canCancel: true, dispatchExpiresAt: null, reason: null, submissionState: null, taskVersion: null,
+        updatedAt: new Date().toISOString(), design: null, assets: [], billing: { credits: 2, priceVersion: "display-v1", state: "reserved", undeliveredPolicy: "release_undelivered_v1" } };
+      h.tasks.set(task.id, task); return result({ item: task, replayed: false }, 202);
+    }
+    if (path === `/api/ai/vehicle-product/sources/${source}/${selectedId}`) return result({ source, id: selectedId, productKey, productId, variantId: null,
+      title: "车身改色膜", contentPath: `/api/ai/vehicle-product/sources/${source}/${selectedId}/content` });
+    return fallback(path, options);
+  });
+  const view = render(<StudioScreen {...studioProps} />); await flush();
+  fireEvent.click(view.getByRole("tab", { name: source === "favorite" ? canvasCopy.favorites : canvasCopy.cart })); await flush();
+  fireEvent.click(view.getByRole("checkbox", { name: "选择展示：车身改色膜" })); await flush();
+  expect(view.getByRole("checkbox", { name: "选择展示：车身改色膜" }).getAttribute("aria-checked")).toBe("true");
+  expect(view.getByRole("button", { name: "查看当前搭配商品，1件" })).toBeDefined();
+  expect(view.getByRole("button", { name: "切换展示车辆" })).toBeDefined();
+  fireEvent.click(view.getByRole("button", { name: "切换展示车辆" })); await flush();
+  expect(view.queryByText("作品原车")).toBeNull();
+  expect(view.getByText("平台轿跑")).toBeDefined();
+  if (source === "cart") {
+    const picker = await import("../src/platform/media/materials/albumPicker");
+    vi.mocked(picker.pickAlbumFile).mockResolvedValueOnce({ uri: "file://car.png", name: "car.png", contentType: "image/png", byteLength: 300, md5: "d".repeat(32) });
+    const preview = { id: uuid(1701), name: "car.png", contentType: "image/png", byteLength: 300,
+      previewUrl: "https://synthetic.invalid/api/ai/materials/preview?token=" + "a".repeat(43),
+      previewExpiresAt: new Date(Date.now() + 300000).toISOString(), publicUrl: `https://synthetic.invalid/api/ai/materials/${uuid(1701)}/public` };
+    harness.commerceRequest.mockImplementation(async (path: string) => path === "/api/ai/materials/uploads" ? { id: uuid(1701), state: "ready", material: preview } : { items: [], cart_version: "1", item_limit: 50 });
+    fireEvent.click(view.getByRole("button", { name: "上传我的车辆" })); await flush();
+  }
+  fireEvent.click(view.getByRole("button", { name: "关闭" })); await flush();
+  requestImage(view); await flush();
+  expect(saved).not.toBeNull();
+  expect((saved as unknown as { command: { body: { input: unknown } } }).command.body.input).toMatchObject({ mode: "vehicle_product_v1",
+    item: { source, id: selectedId }, vehicle: source === "favorite" ? { id: uuid(1700), sha256: "b".repeat(64), revision: "v1" }
+      : { id: uuid(1701), sha256: "c".repeat(64), revision: "c".repeat(64) } });
+});
+
+it("keeps the first clothing selection until the vehicle replacement is explicitly confirmed", async () => {
+  const h = setup(), top = garment("work", 3101, "原上衣"), productId = uuid(3102), productKey = uuid(3103);
+  h.sources.work.push(top); h.sources.favorite.push({ source: "favorite", id: productId, garmentKey: productKey, productId, variantId: null,
+    title: "车身贴膜", slot: null, contentPath: null, unavailableReason: "AI_VEHICLE_PRODUCT_READY" });
+  const fallback = harness.request.getMockImplementation()!;
+  harness.request.mockImplementation(async (path: string, options: MobileApiRequestOptions) => {
+    if (path === "/api/ai/vehicle-product/capability") return { data: { version: "vehicle_catalog_film_v1", available: true }, status: 200 };
+    if (path === "/api/ai/vehicle-product/drafts") return { data: { items: [], nextAfter: null }, status: 200 };
+    if (path === `/api/ai/vehicle-product/sources/favorite/${productId}`) return { data: { source: "favorite", id: productId, productKey,
+      productId, variantId: null, title: "车身贴膜", contentPath: `/api/ai/vehicle-product/sources/favorite/${productId}/content` }, status: 200 };
+    return fallback(path, options);
+  });
+  const view = render(<StudioScreen {...studioProps} />); await flush();
+  fireEvent.click(view.getByRole("checkbox", { name: "选择展示：原上衣" })); await flush();
+  fireEvent.click(view.getByRole("tab", { name: canvasCopy.favorites })); await flush();
+  const film = view.getByRole("checkbox", { name: "选择展示：车身贴膜" });
+  fireEvent.click(film); await flush();
+  expect(film.getAttribute("aria-checked")).toBe("false");
+  expect(view.getByRole("button", { name: "查看当前搭配商品，1件" })).toBeDefined();
+  act(() => alertCalls.at(-1)?.find(button => button.text === canvasCopy.replaceCancel)?.onPress?.()); await flush();
+  expect(film.getAttribute("aria-checked")).toBe("false");
+  fireEvent.click(film); await flush();
+  act(() => alertCalls.at(-1)?.find(button => button.text === canvasCopy.replaceConfirm)?.onPress?.()); await flush();
+  expect(film.getAttribute("aria-checked")).toBe("true");
+  expect(view.getByRole("button", { name: "切换展示车辆" })).toBeDefined();
+  fireEvent.click(view.getByRole("tab", { name: canvasCopy.source })); await flush();
+  fireEvent.click(view.getByRole("checkbox", { name: "选择展示：原上衣" })); await flush();
+  act(() => alertCalls.at(-1)?.find(button => button.text === canvasCopy.replaceCancel)?.onPress?.()); await flush();
+  expect(view.getByRole("button", { name: "切换展示车辆" })).toBeDefined();
+  expect(writes()).toHaveLength(0);
+});
+
+it("recognizes vehicle products when the jewelry and clothing catalog is active", async () => {
+  const h = setup(), productId = uuid(3201), productKey = uuid(3202), fallback = harness.request.getMockImplementation()!;
+  const item = { source: "favorite", id: productId, productKey, productId, variantId: null, title: "车身贴膜",
+    slot: null, contentPath: null, unavailableReason: "AI_VEHICLE_PRODUCT_READY" };
+  harness.request.mockImplementation(async (path: string, options: MobileApiRequestOptions) => {
+    if (path === "/api/ai/vehicle-product/capability") return { data: { version: "vehicle_catalog_film_v1", available: true }, status: 200 };
+    if (path === "/api/ai/wearable/capability") return { data: { version: "wearable_display_v1", available: true }, status: 200 };
+    if (path.startsWith("/api/ai/wearable/sources?")) return { data: { items: path.includes("source=favorite") ? [item] : [], nextAfter: null }, status: 200 };
+    if (path === "/api/ai/wearable/drafts" || path === "/api/ai/vehicle-product/drafts") return { data: { items: [], nextAfter: null }, status: 200 };
+    if (path === `/api/ai/vehicle-product/sources/favorite/${productId}`) return { data: { source: "favorite", id: productId, productKey,
+      productId, variantId: null, title: item.title, contentPath: `/api/ai/vehicle-product/sources/favorite/${productId}/content` }, status: 200 };
+    return fallback(path, options);
+  });
+  const view = render(<StudioScreen {...studioProps} />); await flush();
+  fireEvent.click(view.getByRole("tab", { name: canvasCopy.favorites })); await flush();
+  fireEvent.click(view.getByRole("checkbox", { name: "选择展示：车身贴膜" })); await flush();
+  expect(view.getByRole("checkbox", { name: "选择展示：车身贴膜" }).getAttribute("aria-checked")).toBe("true");
+  expect(view.getByRole("button", { name: "切换展示车辆" })).toBeDefined();
+  expect(writes()).toHaveLength(0); expect(h.tasks.size).toBe(0);
+});
+
+it.each(["available", "unavailable"] as const)("restores a vehicle product result when model capability is %s", async availability => {
+  const h = setup(), productId = uuid(3301), productKey = uuid(3302), display = uuid(3303), project = uuid(3304);
+  h.sources.favorite.push({ source: "favorite", id: productId, garmentKey: productKey, productId, variantId: null, title: "车身贴膜",
+    slot: null, contentPath: null, unavailableReason: "AI_VEHICLE_PRODUCT_READY" });
+  const intent = { mode: "vehicle_product_v1", projectId: project, item: { source: "favorite", id: productId },
+    vehicle: { id: uuid(1700), sha256: "b".repeat(64), revision: "v1" }, scene: canvasCopy.defaultScene };
+  h.tasks.set(display, { ...designerTask(display, project), agent: "display", design: null,
+    state: "completed", canCancel: false, taskVersion: 3, billing: { credits: 2, priceVersion: "display-v1", state: "charged", undeliveredPolicy: "release_undelivered_v1" },
+    assets: [{ id: uuid(3305), kind: "scene", expiresAt: new Date(Date.now() + 300000).toISOString(), contentPath: `/api/ai/display-results/${display}/assets/${uuid(3305)}/content` }] });
+  const fallback = harness.request.getMockImplementation()!;
+  harness.request.mockImplementation(async (path: string, options: MobileApiRequestOptions) => {
+    if (path === "/api/ai/vehicle-product/capability") {
+      if (availability === "unavailable") throw Object.assign(Error("temporarily unavailable"), { kind: "server", status: 503 });
+      return { data: { version: "vehicle_catalog_film_v1", available: true }, status: 200 };
+    }
+    if (path === `/api/ai/vehicle-product/tasks/${display}/source`) return { data: { id: display, intent }, status: 200 };
+    if (path === `/api/ai/vehicle-product/sources/favorite/${productId}`) return { data: { source: "favorite", id: productId, productKey,
+      productId, variantId: null, title: "车身贴膜", contentPath: `/api/ai/vehicle-product/sources/favorite/${productId}/content` }, status: 200 };
+    return fallback(path, options);
+  });
+  const view = render(<StudioScreen {...studioProps} source={{ version: 1, accountId: harness.accountId, agent: "display", id: display, projectId: project }} />);
+  await flush();
+  expect(view.getByAltText(canvasCopy.result)).toBeDefined();
+  expect(view.getByRole("button", { name: "切换展示车辆" })).toBeDefined();
+  expect(view.getByRole("button", { name: "查看当前搭配商品，1件" })).toBeDefined();
+  if (availability === "unavailable") expect((view.getByRole("button", { name: canvasCopy.generate }) as HTMLButtonElement).disabled).toBe(true);
   expect(writes()).toHaveLength(0);
 });
 

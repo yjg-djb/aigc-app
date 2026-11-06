@@ -9,8 +9,8 @@ export function StudioVehicleSettings({ vehicle, disabled }: {vehicle:ReturnType
     <Text style={styles.title}>{copy.title}</Text>
     <Text style={styles.body}>{copy.hint}</Text>
     <View style={styles.options}>
-      <Pressable accessibilityRole="radio" accessibilityState={{checked:!vehicle.selected,disabled:locked}} disabled={locked}
-        onPress={vehicle.useOriginal} style={[styles.option,!vehicle.selected&&styles.selected]}><Text style={styles.label}>{copy.original}</Text></Pressable>
+      {vehicle.supportsOriginal!==false?<Pressable accessibilityRole="radio" accessibilityState={{checked:!vehicle.selected,disabled:locked}} disabled={locked}
+        onPress={vehicle.useOriginal} style={[styles.option,!vehicle.selected&&styles.selected]}><Text style={styles.label}>{copy.original}</Text></Pressable>:null}
       <Pressable accessibilityRole="radio" accessibilityState={{checked:!!vehicle.platform&&vehicle.selected?.id===vehicle.platform.id,disabled:locked||!vehicle.platform}} disabled={locked||!vehicle.platform}
         onPress={vehicle.usePlatform} style={[styles.option,!!vehicle.platform&&vehicle.selected?.id===vehicle.platform.id&&styles.selected]}><Text style={styles.label}>{copy.platform}</Text></Pressable>
       <Pressable accessibilityRole="button" disabled={locked||!vehicle.platform} accessibilityState={{disabled:locked||!vehicle.platform}} onPress={()=>{void vehicle.upload();}} style={styles.option}>

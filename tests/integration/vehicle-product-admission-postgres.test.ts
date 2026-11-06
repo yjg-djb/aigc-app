@@ -29,6 +29,7 @@ import { createDisplayAgentArtifactAdapter } from "../../server/integrations/dis
 import { displayResultWire } from "../fixtures/display-agent-result.ts";
 import { createAgentAppRuntime } from "../../server/candidates/agent-app-runtime.ts";
 import { sendError } from "../../server/api/http.mjs";
+import { createPostgresWearableSourceRepository } from "../../server/storage/postgres/wearable-source-repository.ts";
 
 const url = process.env.TRY_ON_TEST_DATABASE_URL;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_TRY_ON_DATABASE_REQUIRED");
@@ -85,6 +86,20 @@ describe.skipIf(!url).sequential("vehicle product admission", () => {
       expect(await x.repository.admit(x.h.userId, request, x.h.policies.display)).toEqual({ id: request.idempotencyKey, replayed: false });
       await database.query("update products set brand_rights_current=false where id=$1", [x.product]);
       await expect(x.repository.admitted(x.h.userId, request.idempotencyKey)).rejects.toMatchObject({ code: "AI_TRY_ON_SOURCE_UNAVAILABLE" });
+    } finally { await x.h.close(); }
+  });
+  it("marks eligible catalog film only when vehicle support is explicitly enabled", async () => {
+    const x = await setup();
+    try {
+      const enabled = createPostgresWearableSourceRepository(database, { vehicleProducts: true });
+      const legacy = createPostgresWearableSourceRepository(database);
+      for (const [source, id] of [["favorite", x.product], ["cart", x.cart]] as const) {
+        const item = (await enabled.list(x.h.userId, source)).items.find(row => row.id === id);
+        expect(item).toMatchObject({ source, id, productId: x.product, title: "车身贴膜", unavailableReason: "AI_VEHICLE_PRODUCT_READY" });
+        expect((await legacy.list(x.h.userId, source)).items.find(row => row.id === id)?.unavailableReason).toBe("AI_TRY_ON_SLOT_UNAVAILABLE");
+      }
+      await database.query("update products set catalog_attributes=$2::jsonb where id=$1", [x.product, JSON.stringify({ product_type: "汽车玻璃膜" })]);
+      expect((await enabled.list(x.h.userId, "favorite")).items[0]?.unavailableReason).toBe("AI_TRY_ON_SLOT_UNAVAILABLE");
     } finally { await x.h.close(); }
   });
   it("freezes an authorized vehicle work and denies it after revocation", async () => {

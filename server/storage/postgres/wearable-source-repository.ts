@@ -4,12 +4,13 @@ import { tryOnError, tryOnGarmentKey, tryOnSource, type TryOnSource } from "../.
 import { resolveWearableSource } from "./display-try-on-repository.ts";
 import type { WearableResolvedSource } from "../../orchestration/wearable-preparation-service.ts";
 import type { WearableSourceView } from "../../context/wearable-display.ts";
+import { resolveVehicleDisplaySource } from "./vehicle-display-source.ts";
 
 export const wearableSourcePath = (source: TryOnSource, id: string) => `/api/ai/wearable/sources/${tryOnSource(source)}/${privateResultId(id)}/content`;
 const view = (value: WearableResolvedSource): WearableSourceView => Object.freeze({ source: value.source, id: value.id,
   productKey: value.garmentKey, productId: value.productId, variantId: value.variantId, title: value.title, slot: value.slot,
   contentPath: wearableSourcePath(value.source, value.id), unavailableReason: null });
-export function createPostgresWearableSourceRepository(database: Database) {
+export function createPostgresWearableSourceRepository(database: Database, options: { readonly vehicleProducts?: boolean } = {}) {
   return {
     async inspect(user: string, sourceValue: TryOnSource, rawId: string) {
       const source = tryOnSource(sourceValue), id = privateResultId(rawId), userId = privateResultId(user);
@@ -41,6 +42,17 @@ export function createPostgresWearableSourceRepository(database: Database) {
             if (!error || typeof error !== "object" || !("code" in error) || typeof error.code !== "string"
               || !/^AI_TRY_ON_(SOURCE_UNAVAILABLE|SLOT_UNAVAILABLE|VARIANT_REQUIRED|IMAGE_UNAVAILABLE)$/u.test(error.code)) throw error;
             if (source === "work" && error.code === "AI_TRY_ON_SOURCE_UNAVAILABLE") continue;
+            if (options.vehicleProducts && source !== "work" && error.code === "AI_TRY_ON_SLOT_UNAVAILABLE") {
+              try {
+                const product = await resolveVehicleDisplaySource(tx, userId, { source, id: row.id });
+                items.push(Object.freeze({ source, id: row.id, productKey: product.productKey, productId: product.productId,
+                  variantId: product.variantId, title: product.title, slot: null, contentPath: null, unavailableReason: "AI_VEHICLE_PRODUCT_READY" }));
+                continue;
+              } catch (vehicleError) {
+                if (!vehicleError || typeof vehicleError !== "object" || !("code" in vehicleError) || typeof vehicleError.code !== "string"
+                  || !/^(AI_VEHICLE_SOURCE_UNSUPPORTED|AI_TRY_ON_(SOURCE_UNAVAILABLE|VARIANT_REQUIRED|IMAGE_UNAVAILABLE))$/u.test(vehicleError.code)) throw vehicleError;
+              }
+            }
             items.push(Object.freeze({ source, id: row.id, productKey: tryOnGarmentKey(`${source}:${row.id}`),
               productId: source === "favorite" ? row.id : null, variantId: null, title: "商品暂不可用",
               slot: null, contentPath: null, unavailableReason: error.code }));

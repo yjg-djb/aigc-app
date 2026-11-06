@@ -10,8 +10,9 @@ const same=(a:DisplayVehicleSelection,b:DisplayVehicleSelection)=>a.id===b.id&&a
 
 /** A selected reference is scoped to the active account, work, and verified asset version. */
 export function useStudioVehicle(options:{client:AgentWorkspaceClient|null;active:boolean;workId:string|null;
-  selected:DisplayVehicleSelection|null;onSelect:(value:DisplayVehicleSelection|null)=>void}) {
+  productKey?:string|null;selected:DisplayVehicleSelection|null;onSelect:(value:DisplayVehicleSelection|null)=>void}) {
   const {client,active,workId,selected}=options;
+  const productKey=options.productKey??null,target=productKey?`product:${productKey}`:workId;
   const materials=useCreativeMaterials(1);
   const onSelect=useRef(options.onSelect);
   const [profile,setProfile]=useState<{workId:string;vehicle:boolean;failed?:boolean}|null>(null);
@@ -19,22 +20,24 @@ export function useStudioVehicle(options:{client:AgentWorkspaceClient|null;activ
   const [verified,setVerified]=useState<DisplayVehicleSelection|null>(null);
   const [pendingWork,setPendingWork]=useState<string|null>(null);
   const [loading,setLoading]=useState(false),[error,setError]=useState(""),[imageError,setImageError]=useState(false),[revision,setRevision]=useState(0);
-  const currentWork=useRef(workId);
-  useLayoutEffect(()=>{onSelect.current=options.onSelect;currentWork.current=workId;},[options.onSelect,workId]);
+  const currentWork=useRef(target);
+  useLayoutEffect(()=>{onSelect.current=options.onSelect;currentWork.current=target;},[options.onSelect,target]);
   const restored=useRef("");
-  useEffect(()=>{setPendingWork(null);setVerified(null);setPlatform(null);setError("");setImageError(false);restored.current="";materials.clear();},[workId,client?.accountId]);
+  useEffect(()=>{setPendingWork(null);setVerified(null);setPlatform(null);setError("");setImageError(false);restored.current="";materials.clear();},[target,client?.accountId]);
   useEffect(()=>{setImageError(false);},[selected?.id,selected?.sha256,selected?.revision]);
   useEffect(()=>{
     setProfile(null);
-    if(!active||!client||!workId)return;
+    if(!active||!client||!target)return;
+    if(productKey){setProfile({workId:target,vehicle:true});return;}
+    if(!workId)return;
     const abort=new AbortController();setLoading(true);
     void client.displayProductProfile("work",workId,abort.signal).then(value=>{
       if(!abort.signal.aborted)setProfile({workId,vehicle:value.subject==="vehicle"});
     },()=>{if(!abort.signal.aborted){setError(copy.unavailable);setProfile({workId,vehicle:false,failed:true});}})
       .finally(()=>{if(!abort.signal.aborted)setLoading(false);});
     return()=>abort.abort();
-  },[active,client,workId,revision]);
-  const isVehicle=profile?.workId===workId&&profile.vehicle;
+  },[active,client,workId,target,productKey,revision]);
+  const isVehicle=profile?.workId===target&&profile.vehicle;
   useEffect(()=>{
     if(!active||!client||!isVehicle)return;
     const abort=new AbortController();setLoading(true);
@@ -44,16 +47,20 @@ export function useStudioVehicle(options:{client:AgentWorkspaceClient|null;activ
       .finally(()=>{if(!abort.signal.aborted)setLoading(false);});
     return()=>abort.abort();
   },[active,client,isVehicle,revision]);
+  useEffect(()=>{
+    if(active&&productKey&&target&&isVehicle&&platform&&!selected&&currentWork.current===target)
+      onSelect.current({id:platform.id,sha256:platform.sha256,revision:platform.revision});
+  },[active,productKey,target,isVehicle,platform,selected]);
   const uploadId=materials.items[0]?.id;
   useEffect(()=>{
-    if(!active||!client||!isVehicle||!pendingWork||pendingWork!==workId||!uploadId)return;
+    if(!active||!client||!isVehicle||!pendingWork||pendingWork!==target||!uploadId)return;
     const abort=new AbortController();setLoading(true);
     void client.vehicle(uploadId,abort.signal).then(value=>{
       if(!abort.signal.aborted&&currentWork.current===pendingWork){setVerified(value);onSelect.current(value);setPendingWork(null);setError("");}
     },()=>{if(!abort.signal.aborted)setError(copy.unavailable);})
       .finally(()=>{if(!abort.signal.aborted)setLoading(false);});
     return()=>abort.abort();
-  },[active,client,isVehicle,pendingWork,workId,uploadId,revision]);
+  },[active,client,isVehicle,pendingWork,target,uploadId,revision]);
   useEffect(()=>{
     setVerified(null);
     if(!active||!client||!isVehicle||!selected)return;
@@ -71,11 +78,11 @@ export function useStudioVehicle(options:{client:AgentWorkspaceClient|null;activ
   const preview=!imageError&&active&&client&&isVehicle&&verifiedSelection&&platform&&selected!.id===platform.id&&mobileApiConfiguration.status==="configured"
     ? mobileApiConfiguration.baseUrl+platform.contentPath
     : !imageError&&active&&client&&isVehicle&&verifiedSelection&&uploadId===selected!.id ? materials.items[0]?.previewUrl : undefined;
-  return {isVehicle,profileReady:!workId||profile?.workId===workId&&!profile.failed,selected,platform,preview,ready:!selected||!!preview,busy:loading||materials.busy,error:error||materials.error,
+  return {isVehicle,supportsOriginal:!productKey,profileReady:!target||profile?.workId===target&&!profile.failed,selected,platform,preview,ready:productKey?!!selected&&!!preview:!selected||!!preview,busy:loading||materials.busy,error:error||materials.error,
     onImageError:()=>{setImageError(true);setError(copy.unavailable);},
     retry:()=>{setError("");setImageError(false);restored.current="";setRevision(value=>value+1);if(materials.canRetry)void materials.retry();},
-    useOriginal:()=>{setPendingWork(null);setVerified(null);materials.clear();onSelect.current(null);},
+    useOriginal:()=>{if(productKey)return;setPendingWork(null);setVerified(null);materials.clear();onSelect.current(null);},
     usePlatform:()=>{if(!platform)return;setPendingWork(null);materials.clear();onSelect.current({id:platform.id,sha256:platform.sha256,revision:platform.revision});},
-    async upload(){if(!workId)return;materials.clear();setError("");setPendingWork(workId);await materials.album(true);},
+    async upload(){if(!target)return;materials.clear();setError("");setPendingWork(target);await materials.album(true);},
   };
 }

@@ -10,6 +10,7 @@ import { wearableProductPlacement } from "../../context/wearable-product-profile
 import type { WearableIntent, WearableSlot } from "../../context/wearable-display.ts";
 import type { WearablePreparationSources } from "../../orchestration/wearable-preparation-service.ts";
 import { readWearableOverall } from "./wearable-overall-repository.ts";
+import { resolveVehicleDisplaySource } from "./vehicle-display-source.ts";
 
 type Row = Record<string, unknown>;
 const obj = (value: unknown): Readonly<Record<string, unknown>> => value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
@@ -143,7 +144,7 @@ export async function assertTryOnAdmission(tx: QueryExecutor, userId: string, ge
   if (values.some((value, index) => value.snapshotJson !== rows[index]!.snapshot_json)) throw tryOnError("AI_TRY_ON_SOURCE_CHANGED", 409);
   return values;
 }
-export function createPostgresTryOnSourceRepository(database: Database): TryOnSourceRepository {
+export function createPostgresTryOnSourceRepository(database: Database, options: { readonly vehicleProducts?: boolean } = {}): TryOnSourceRepository {
   return {
     async displayProfile(rawUserId, rawSource, rawId) {
       const userId = privateResultId(rawUserId), source = tryOnSource(rawSource), id = privateResultId(rawId);
@@ -218,6 +219,17 @@ export function createPostgresTryOnSourceRepository(database: Database): TryOnSo
             // Keep the cursor based on scanned jobs, so an all-expired page
             // still allows reaching later valid works. Direct reads stay denied.
             if (source === "work" && error.code === "AI_TRY_ON_SOURCE_UNAVAILABLE") continue;
+            if (options.vehicleProducts && source !== "work" && error.code === "AI_TRY_ON_SLOT_UNAVAILABLE") {
+              try {
+                const product = await resolveVehicleDisplaySource(tx, userId, { source, id: row.id });
+                items.push({ source, id: row.id, garmentKey: product.productKey, productId: product.productId, variantId: product.variantId,
+                  title: product.title, slot: null, contentPath: null, unavailableReason: "AI_VEHICLE_PRODUCT_READY" });
+                continue;
+              } catch (vehicleError) {
+                if (!vehicleError || typeof vehicleError !== "object" || !("code" in vehicleError) || typeof vehicleError.code !== "string"
+                  || !/^(AI_VEHICLE_SOURCE_UNSUPPORTED|AI_TRY_ON_(SOURCE_UNAVAILABLE|VARIANT_REQUIRED|IMAGE_UNAVAILABLE))$/u.test(vehicleError.code)) throw vehicleError;
+              }
+            }
             items.push({ source, id: row.id, garmentKey: tryOnGarmentKey(`${source}:${row.id}`), productId: source === "favorite" ? row.id : null,
               variantId: null, title: "暂不可用于试穿", slot: null, contentPath: null, unavailableReason: error.code });
           }
