@@ -154,6 +154,13 @@ export function createAgentAppClient(options: {
     taskImage(value: TaskReference, assetId: string, signal?: AbortSignal) { return images.task(reference(value), assetId, signal); },
     modelImage: images.model,
     modelCard: images.modelCard,
+    wearableAvailability(signal?: AbortSignal) {
+      return request("/api/ai/wearable/capability", data => {
+        const raw = record(data, ["version", "available"]);
+        if (raw.version !== "wearable_display_v1" || raw.available !== true) return invalid("AI_WEARABLE_UNAVAILABLE");
+        return Object.freeze({ available: true as const });
+      }, signal);
+    },
     saveWearableDraft(value: WearableCommand, signal?: AbortSignal) {
       const command = restoreWearableCommand(value); owner(command.accountId);
       return request("/api/ai/wearable/drafts", data => {

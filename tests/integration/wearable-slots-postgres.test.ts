@@ -117,6 +117,9 @@ describe.skipIf(!url).sequential("wearable source classifier parity", () => {
         input: { mode: "wearable_v1", projectId: h.projectId, modelId: randomUUID(), scene: "自然光", view: "hand",
           overallGenerationId: null, items: [{ source: "favorite", id: productId, slot: "hand" }] } };
       const headers = { Authorization: `Bearer ${h.userId}`, "Content-Type": "application/json" };
+      const capability = await fetch(`${root}/api/ai/wearable/capability`, { headers });
+      expect(capability.status).toBe(200);
+      expect(await capability.json()).toEqual({ version: "wearable_display_v1", available: true });
       const terms = { priceVersion: h.policies.display.priceVersion, credits: h.policies.display.credits,
         dispatchTtlSeconds: h.policies.display.dispatchTtlSeconds, undeliveredPolicy: h.policies.display.undeliveredPolicy };
       const draft = { version: 1, accountId: h.userId, agent: "display", terms, body };

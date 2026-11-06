@@ -14,6 +14,10 @@ export function createWearableTaskService(ports: {
 }) {
   const policy = captureAgentAppPolicy(ports.policy);
   return {
+    async availability() {
+      await ports.preflight();
+      return { version: "wearable_display_v1" as const, available: true as const };
+    },
     async create(user: string, body: unknown) {
       const userId = privateResultId(user), command = captureWearableAppCommand(body);
       const intent = captureWearableIntent(command.input.display_agent);

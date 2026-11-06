@@ -19,6 +19,13 @@ function task() {
     billing: { credits: terms.credits, priceVersion: terms.priceVersion, state: "reserved", undeliveredPolicy: terms.undeliveredPolicy } };
 }
 describe("wearable mobile command", () => {
+  it("only enables the UI when the versioned service capability is positively confirmed", async () => {
+    expect(await client({ version: "wearable_display_v1", available: true }, 200).api.wearableAvailability()).toEqual({ available: true });
+    await expect(client({ version: "wearable_display_v1", available: false }, 200).api.wearableAvailability())
+      .rejects.toMatchObject({ code: "AI_WEARABLE_UNAVAILABLE" });
+    await expect(client({ version: "unknown", available: true }, 200).api.wearableAvailability())
+      .rejects.toMatchObject({ code: "AI_WEARABLE_UNAVAILABLE" });
+  });
   it("retains the original ordered selection and validates parent views", () => {
     const mixed = { ...input(), view: "overall", items: [{ source: "favorite", id: id(4), slot: "hand" },
       { source: "work", id: id(6), slot: "top" }], overallGenerationId: null };
