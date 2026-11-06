@@ -23,6 +23,9 @@ import { createAiGenerationRoutes } from "./api/routes/ai-generation-routes.ts";
 import { createCommerceRoutes } from "./api/routes/commerce-routes.ts";
 import { createPaymentRoutes } from "./api/routes/payment-routes.ts";
 import { createContentCommunityRoutes } from "./api/routes/content-community-routes.ts";
+import { createMessageCenterService } from "./orchestration/message-center-service.ts";
+import { createMessageCenterRoutes } from "./api/routes/message-center-routes.ts";
+import { createMessageCenterRepository } from "./storage/postgres/message-center-repository.ts";
 import { createAfterSalesRoutes } from "./api/routes/after-sales-routes.ts";
 import { createRefundItemAllocationRoutes } from "./api/routes/refund-item-allocation-routes.ts";
 import { createRefundItemAllocationService } from "./orchestration/refund-item-allocation-service.ts";
@@ -672,6 +675,7 @@ const dispatchApiRoute = createRouter([
   async context => mobileNativeAuth ? mobileNativeAuth.dispatch(context) : false,
   createAiGenerationRoutes({ service:aiGenerationService,realUserTrafficAllowed:AI_REAL_USER_TRAFFIC_ALLOWED,authenticate:authenticateIdentity,readJsonBody,send }),
   ...(alipayRuntime ? [alipayRuntime.dispatch] : paymentService ? [createPaymentRoutes({ service:paymentService,authenticate:authenticateIdentity,readJsonBody,send })] : []),
+  ...(postgresRuntime ? [createMessageCenterRoutes({ service: createMessageCenterService(createMessageCenterRepository(postgresRuntime.database)), authenticate: authenticateIdentity, readJsonBody, send })] : []),
   ...(commerceService ? [createCommerceRoutes({ service:commerceService,authenticate:authenticateIdentity,readJsonBody,send })] : []),
   ...(contentCommunityService ? [createContentCommunityRoutes({ service:contentCommunityService,authenticate:authenticateIdentity,optionalAuthenticate:optionalAuthenticateIdentity,readJsonBody,send })] : []),
   ...(viewingHistoryService ? [createViewingHistoryRoutes({ service:viewingHistoryService,authenticate:authenticateIdentity,send })] : []),
