@@ -10,6 +10,7 @@ import { wearableItemsCandidate } from "../../server/storage/postgres/wearable-i
 import { wearableSourceGrantsCandidate } from "../../server/storage/postgres/wearable-source-grants-candidate.ts";
 import { createPostgresWearableSourceGrantRepository } from "../../server/storage/postgres/wearable-source-grant-repository.ts";
 import { createPostgresWearableSourceRepository } from "../../server/storage/postgres/wearable-source-repository.ts";
+import { createPostgresWearableAdmissionRepository } from "../../server/storage/postgres/wearable-admission-repository.ts";
 import { createSourceGrantService } from "../../server/orchestration/try-on-source-grant-service.ts";
 import { savedWorkRetentionChecksum, savedWorkRetentionSql } from "../../server/storage/postgres/saved-work-retention-schema.ts";
 import { assertWearableAdmission, resolveWearableSource } from "../../server/storage/postgres/display-try-on-repository.ts";
@@ -87,6 +88,27 @@ describe.skipIf(!url).sequential("wearable source classifier parity", () => {
         contentPath: `/api/ai/wearable/sources/favorite/${productId}/content`, unavailableReason: null }]);
       expect(JSON.stringify(listed)).not.toMatch(/sha256|snapshotJson|catalog.synthetic.invalid/u);
       await expect(library.inspectView(h.foreign, "favorite", productId)).rejects.toMatchObject({ code: "AI_TRY_ON_SOURCE_UNAVAILABLE" });
+      const admission = createPostgresWearableAdmissionRepository(database), taskId = randomUUID();
+      const request = { idempotencyKey: taskId, expectedPriceVersion: h.policies.display.priceVersion,
+        input: { mode: "wearable_v1", projectId: h.projectId, modelId: randomUUID(), scene: "自然光", view: "hand",
+          overallGenerationId: null, items: [{ source: "favorite", id: productId, slot: "hand" }] } };
+      const admitted = await Promise.all([admission.admit(h.userId, request, h.policies.display), admission.admit(h.userId, request, h.policies.display)]);
+      expect(admitted.map(value => value.replayed).sort()).toEqual([false, true]);
+      expect((await database.query("select count(*)::int n from ai_credit_reservations where generation_id=$1", [taskId])).rows[0]).toEqual({ n: 1 });
+      expect((await database.run(tx => assertWearableAdmission(tx, h.userId, taskId)))[0]!.snapshotJson).toBe(resolved.snapshotJson);
+      await expect(database.query("update ai_wearable_items set slot='ear' where generation_id=$1", [taskId])).rejects.toThrow("AI_WEARABLE_SNAPSHOT_IMMUTABLE");
+      await expect(admission.admit(h.userId, { ...request, input: { ...request.input, scene: "changed" } }, h.policies.display))
+        .rejects.toMatchObject({ code: "AI_AGENT_APP_IDEMPOTENCY_CONFLICT" });
+      const badId = randomUUID();
+      await expect(admission.admit(h.foreign, { ...request, idempotencyKey: badId }, h.policies.display)).rejects.toThrow();
+      expect((await database.query("select count(*)::int n from ai_credit_reservations where generation_id=$1", [badId])).rows[0]).toEqual({ n: 0 });
+      const shirtId = randomUUID(), detailId = randomUUID();
+      await database.query(`insert into products(id,store_id,category_id,name,category,status,base_price,cover_url,catalog_attributes)
+        values($1,$2,$3,'Shirt','服装','active',12,'https://catalog.synthetic.invalid/shirt.png','{"product_type":"shirt"}'::jsonb)`, [shirtId, storeId, categoryId]);
+      await database.query("insert into product_favorites(user_id,product_id) values($1,$2)", [h.userId, shirtId]);
+      await expect(admission.admit(h.userId, { ...request, idempotencyKey: detailId, input: { ...request.input,
+        overallGenerationId: randomUUID(), items: [{ source: "favorite", id: shirtId, slot: "top" }, { source: "favorite", id: productId, slot: "hand" }] } }, h.policies.display)).rejects.toThrow();
+      expect((await database.query("select count(*)::int n from ai_credit_reservations where generation_id=$1", [detailId])).rows[0]).toEqual({ n: 0 });
       await expect(database.run(tx => assertWearableAdmission(tx, h.userId, randomUUID())))
         .rejects.toMatchObject({ code: "AI_WEARABLE_ADMISSION_REQUIRED" });
       const valid = async (user = h.userId, snapshot = resolved.snapshotJson) => (await database.query<{ ok: boolean }>(
