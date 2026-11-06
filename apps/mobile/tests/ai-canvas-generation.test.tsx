@@ -330,6 +330,22 @@ it("opens a directly selected jewelry work as a single wearable product", async 
   expect(view.queryByText(canvasCopy.slotUnavailable)).toBeNull(); expect(writes()).toHaveLength(0);
 });
 
+it("keeps an owned car-wrap work on its vehicle path when wearable support is enabled", async () => {
+  const h = setup(), work = uuid(2601), project = uuid(2602);
+  h.tasks.set(work, designerTask(work, project)); h.complete(work); h.savedWorks.add(work); h.nonGarmentWorks.add(work);
+  h.profiles.set(work, { subject: "vehicle", placement: "vehicle_body" });
+  const fallback = harness.request.getMockImplementation()!;
+  harness.request.mockImplementation(async (path: string, options: MobileApiRequestOptions) => {
+    if (path === "/api/ai/wearable/capability") return { data: { version: "wearable_display_v1", available: true }, status: 200 };
+    if (path === `/api/ai/wearable/sources/work/${work}`) throw Object.assign(Error("not wearable"), { code: "AI_TRY_ON_SLOT_UNAVAILABLE", status: 409 });
+    if (path.startsWith("/api/ai/wearable/sources?")) return { data: { items: [], nextAfter: null }, status: 200 };
+    return fallback(path, options);
+  });
+  const view = render(<StudioScreen {...studioProps} source={{ version: 1, accountId: harness.accountId, projectId: project, agent: "creative", id: work }} />); await flush();
+  expect(view.getByRole("button", { name: "切换展示车辆" })).toBeDefined();
+  expect(writes()).toHaveLength(0);
+});
+
 it("does not cover a delivered outfit with a hidden model preview error, but restores that error when the model is visible", async () => {
   const h = setup(); h.sources.work.push(garment("work", 1201, "第一件上衣"), garment("work", 1202, "第二件上衣"));
   const handler = harness.request.getMockImplementation()!;
