@@ -67,6 +67,16 @@ import { createTryOnPreparationService } from "../orchestration/display-try-on-p
 import type { createDesignerReferenceService } from "../orchestration/designer-reference-service.ts";
 import { createDesignerReferenceRoutes } from "../api/routes/designer-reference-routes.ts";
 import { restoreAgentSubmissionInput } from "../context/creative-agent-submission.ts";
+import { createPostgresWearableSubmissionRepository } from "../storage/postgres/wearable-submission-repository.ts";
+import { createPostgresWearableAdmissionRepository } from "../storage/postgres/wearable-admission-repository.ts";
+import { readWearableTaskSource } from "../storage/postgres/wearable-task-source.ts";
+import { createWearableSubmissionService } from "../orchestration/wearable-submission-service.ts";
+import { createWearableTaskService } from "../orchestration/wearable-task-service.ts";
+import type { createWearablePreparationService } from "../orchestration/wearable-preparation-service.ts";
+import { createWearableSourceRoutes, type WearableSourceRouteServices } from "../api/routes/wearable-source-routes.ts";
+import { createWearableMediaRoutes, type WearableGrantReader } from "../api/routes/wearable-media-routes.ts";
+import { createWearableTaskRoutes } from "../api/routes/wearable-task-routes.ts";
+import { captureWearableIntent } from "../context/wearable-display.ts";
 
 import { createAgentDeliveryTiming, type AgentDeliveryTimingSink } from "../orchestration/agent-delivery-timing.ts";
 import type { AgentConfirmationTimingSink } from "../orchestration/agent-confirmation-timing.ts";
@@ -82,7 +92,7 @@ export interface AgentAppRuntimeOptions {
   readonly tryOnV2Enabled?: boolean;
   readonly database: Database; readonly workerId: string; readonly policies: Readonly<Record<AppAgentKind, AgentAppPolicy>>;
   readonly creative: AgentSubmissionPort & AgentSubmissionLookupPort; readonly creativeArtifacts: AgentPrivateArtifactPort;
-  readonly display: DisplayAgentPort & DisplayAgentResultPort; readonly displayArtifacts: DisplayResultArtifactPort;
+  readonly display: DisplayAgentPort & DisplayAgentResultPort & { preflightWearableDisplay?(): Promise<void> }; readonly displayArtifacts: DisplayResultArtifactPort;
   readonly review: AgentPrivateReviewPort; readonly storage: PrivateResultStore & PrivateObjectCleaner;
   readonly issuer: DisplayDesignAssetIssuer; readonly models: DisplayModelResolver;
   readonly vehicles?: ReturnType<typeof createDisplayVehicleReferenceService>;
@@ -95,6 +105,13 @@ export interface AgentAppRuntimeOptions {
     readonly media: ReturnType<typeof createTryOnMediaService>;
     readonly personal: ReturnType<typeof createTryOnPersonMediaService>;
     readonly sourceGrants: Pick<ReturnType<typeof createTryOnSourceGrantService>, "readGrant">;
+  };
+  /** Only supply after schema, retention, provider and release readiness have been verified. */
+  readonly wearable?: {
+    readonly preparation: ReturnType<typeof createWearablePreparationService>;
+    readonly sources: WearableSourceRouteServices;
+    readonly grants: WearableGrantReader;
+    pruneGrants(): Promise<number>;
   };
   readonly pruneMediaGrants?: () => Promise<number>;
   readonly cleanupCompanyAssets?: (signal: AbortSignal) => Promise<boolean>;
@@ -164,6 +181,17 @@ export function createAgentAppRuntime(options: AgentAppRuntimeOptions) {
   };
   const tryOn = options.tryOn ? createTryOnPreparationService(options.tryOn.sources, options.tryOn.media, options.tryOnV2Enabled) : undefined;
   const display = createDisplayAgentSubmissionService(displayRepository, preparation, options.display, tryOn);
+  if (options.wearable && !options.display.preflightWearableDisplay) throw agentAppError("AI_WEARABLE_CONFIGURATION_INVALID", 500);
+  const wearableRepository = options.wearable ? createPostgresWearableSubmissionRepository(database) : undefined;
+  const wearable = options.wearable && wearableRepository && options.display.preflightWearableDisplay
+    ? createWearableSubmissionService(wearableRepository, options.wearable.preparation,
+      { ...options.display, preflightWearableDisplay: options.display.preflightWearableDisplay }) : undefined;
+  const wearableAdmission = options.wearable ? createPostgresWearableAdmissionRepository(database, options.operationsEnabled) : undefined;
+  const wearableTasks = options.wearable && wearableAdmission && options.display.preflightWearableDisplay
+    ? createWearableTaskService({ policy: options.policies.display, find: repository.find, admit: wearableAdmission.admit,
+      readIntent: (user, id) => readWearableTaskSource(database, user, id),
+      async preflight() { await options.display.preflightSubmission(); await options.display.preflightWearableDisplay!(); },
+      assertModelAccess: options.wearable.preparation.assertModelAccess }) : undefined;
   const displayResults = createDisplayAgentResultService({ submissions: displayRepository, repository: displayResultsRepository, agent: options.display, artifacts: displayArtifacts, review, storage, onFailure: failures.record, onReviewUnavailable });
   const service = createAgentAppTaskService(repository, options.policies, { confirmationTimingSink: options.confirmationTimingSink, assertModelAccess: preparation.assertModelAccess, assertVehicleAccess: preparation.assertVehicleAccess,
     ...(options.display.preflightVehicleTransfer ? { preflightVehicleTransfer: options.display.preflightVehicleTransfer } : {}),
@@ -214,8 +242,15 @@ export function createAgentAppRuntime(options: AgentAppRuntimeOptions) {
         await displayResults.resume(job.user_id, job.id, fence.workerId, 300, signal); return "completed";
       }
       const submission = await displayRepository.find(job.user_id, job.id); signal.throwIfAborted();
-      if (!submission || submission.state === "prepared") await display.submit(fence, job.input.display_agent as DisplayAgentIntent);
-      const current = await display.reconcile(job.user_id, job.id, signal);
+      const raw = job.input.display_agent;
+      const isWearable = !!raw && typeof raw === "object" && "mode" in raw && raw.mode === "wearable_v1";
+      if (isWearable && !wearable) throw agentAppError("AI_WEARABLE_NOT_CONFIGURED", 503);
+      const submitter = isWearable ? wearable! : display;
+      if (!submission || submission.state === "prepared") {
+        if (isWearable) await wearable!.submit(fence, captureWearableIntent(raw));
+        else await display.submit(fence, raw as DisplayAgentIntent);
+      }
+      const current = await submitter.reconcile(job.user_id, job.id, signal);
       if (current.submission.state !== "bound" || !current.task) return "receipt_pending";
       if (current.task.status === "failed") { await failures.record(fence, failedAgentTask(current.submission, current.task)); return "upstream_failed"; }
       if (current.task.status !== "completed") return "pending";
@@ -228,6 +263,8 @@ export function createAgentAppRuntime(options: AgentAppRuntimeOptions) {
   let running = false;
   return Object.freeze({ service, progress,
     routes: [createCreativeMaterialRoutes({ authenticate, service: options.materials }), createAgentAppProgressRoutes({ authenticate, service: progress }), createTryOnRoutes({ authenticate, service: options.tryOn }),
+      ...(options.wearable && wearableTasks ? [createWearableSourceRoutes({ authenticate, service: options.wearable.sources }),
+        createWearableMediaRoutes(options.wearable.grants), createWearableTaskRoutes({ authenticate, service: wearableTasks })] : []),
       ...(options.vehicleCatalog ? [createDisplayVehicleRoutes({ authenticate, catalog: options.vehicleCatalog,
         async preflight(){if(!options.display.preflightVehicleTransfer)throw agentAppError("AI_DISPLAY_VEHICLE_UNAVAILABLE",503);await options.display.preflightVehicleTransfer();} })] : []),
       ...(options.designerReferences ? [createDesignerReferenceRoutes(options.designerReferences)] : []),
@@ -241,7 +278,7 @@ export function createAgentAppRuntime(options: AgentAppRuntimeOptions) {
     scheduler: { async runOnce(signal?: AbortSignal) {
       if (running) throw agentAppError("AI_AGENT_APP_WORKER_BUSY", 409); running = true;
       try {
-        const outcomes = await Promise.allSettled([execution.runOnce(signal), designer?.runOnce(), cleanup.processNext(`${options.workerId}-primary`, 120, signal), displayCleanup.processNext(`${options.workerId}-display`, 120, signal), drafts.prune(), options.pruneMediaGrants?.(), options.cleanupCompanyAssets?.(signal ?? new AbortController().signal), options.tryOn?.personal.cleanupNext(signal ?? new AbortController().signal), options.pruneTryOnSourceGrants?.(), options.designerReferences?.prune(), options.materials?.prune()]);
+        const outcomes = await Promise.allSettled([execution.runOnce(signal), designer?.runOnce(), cleanup.processNext(`${options.workerId}-primary`, 120, signal), displayCleanup.processNext(`${options.workerId}-display`, 120, signal), drafts.prune(), options.pruneMediaGrants?.(), options.cleanupCompanyAssets?.(signal ?? new AbortController().signal), options.tryOn?.personal.cleanupNext(signal ?? new AbortController().signal), options.pruneTryOnSourceGrants?.(), options.wearable?.pruneGrants(), options.designerReferences?.prune(), options.materials?.prune()]);
         const failures = outcomes.filter((result): result is PromiseRejectedResult => result.status === "rejected");
         if (failures.length) throw new AggregateError(failures.map(result => result.reason), "Agent runtime pass incomplete");
         return { processed: true };
