@@ -7,7 +7,8 @@ import { decodeTryOnSourceItem, decodeTryOnSourcePage, tryOnSources, type TryOnS
 import { createPersonalPhotoClient } from "./personPhotos.ts";
 import { decodeProgress } from "./progress.ts";
 import { decodeDisplayProductProfile } from "./displayProductProfile.ts";
-import { decodeWearableSourceItem, decodeWearableSourcePage, type WearableSourceItem } from "./wearable.ts";
+import { decodeWearableInput, decodeWearableSourceItem, decodeWearableSourcePage, type WearableSourceItem } from "./wearable.ts";
+import { restoreWearableCommand, wearableCommandReference, type WearableCommand } from "./wearableCommand.ts";
 
 const root = "/api/ai/agent-tasks";
 /** Account ownership comes from the authenticated server, never from parsing a token. */
@@ -153,6 +154,24 @@ export function createAgentAppClient(options: {
     taskImage(value: TaskReference, assetId: string, signal?: AbortSignal) { return images.task(reference(value), assetId, signal); },
     modelImage: images.model,
     modelCard: images.modelCard,
+    createWearable(value: WearableCommand, signal?: AbortSignal) {
+      const command = restoreWearableCommand(value); owner(command.accountId);
+      const ref = wearableCommandReference(command);
+      return request("/api/ai/wearable/tasks", data => {
+        const raw = record(data, ["item", "replayed"]), item = decodeTask(raw.item, ref);
+        if (item.billing.priceVersion !== command.terms.priceVersion || item.billing.credits !== command.terms.credits
+          || item.billing.undeliveredPolicy !== command.terms.undeliveredPolicy) return invalid("AI_AGENT_APP_TERMS_MISMATCH");
+        return Object.freeze({ item, replayed: boolean(raw.replayed), reference: ref });
+      }, signal, { body: command.body, key: command.body.idempotencyKey, status: 202 });
+    },
+    wearableTaskSource(value: TaskReference, signal?: AbortSignal) {
+      const ref = reference(value); if (ref.agent !== "display") return invalid();
+      return request(`/api/ai/wearable/tasks/${ref.id}/source`, data => {
+        const raw = record(data, ["id", "intent"]), intent = decodeWearableInput(raw.intent);
+        if (uuid(raw.id) !== ref.id || intent.projectId !== ref.projectId) return invalid("AI_AGENT_APP_TASK_BINDING_MISMATCH");
+        return Object.freeze({ id: ref.id, intent });
+      }, signal);
+    },
     wearableSources(source: TryOnSource, after?: string, signal?: AbortSignal) {
       const kind = choice(source, tryOnSources), cursor = after === undefined ? undefined : uuid(after);
       return request(`/api/ai/wearable/sources?source=${kind}${cursor ? `&after=${cursor}` : ""}`,

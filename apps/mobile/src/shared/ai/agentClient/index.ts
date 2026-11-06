@@ -3,7 +3,9 @@ export { commandReference, prepareCreative, prepareDisplay, prepareTryOn, prepar
 export { decodeTryOnInput, tryOnSlots, tryOnSources } from "./tryOn.ts";
 export type { TryOnInput, TryOnItem, TryOnSlot, TryOnSource, TryOnSourceItem } from "./tryOn.ts";
 export { wearableSlots } from "./wearable.ts";
-export type { WearableDetail, WearableSlot, WearableSourceItem } from "./wearable.ts";
+export type { WearableDetail, WearableInput, WearableSlot, WearableSourceItem, WearableView } from "./wearable.ts";
+export { prepareWearable, restoreWearableCommand, wearableCommandReference } from "./wearableCommand.ts";
+export type { WearableCommand } from "./wearableCommand.ts";
 export type { DisplayProductProfile } from "./displayProductProfile.ts";
 export { decodeReference, taskReference, visibleTaskAssets } from "./decoder.ts";
 export { AgentAppClientError } from "./validation.ts";
