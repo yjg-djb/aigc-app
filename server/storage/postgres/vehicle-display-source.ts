@@ -6,21 +6,10 @@ import { tryOnError, tryOnGarmentKey, tryOnSource, type TryOnSource } from "../.
 import { isRelativeCatalogImageAddress } from "../../context/catalog-image-address.ts";
 import { productPolicyAuthorityPredicate } from "./catalog-read-repository.ts";
 import { savedWorkReadTable } from "./saved-work-retention-schema.ts";
+import type { VehicleDisplaySource } from "../../context/vehicle-product-display.ts";
 
 type Row = Record<string, unknown>;
 const object = (v: unknown): Record<string, unknown> => v && typeof v === "object" && !Array.isArray(v) ? v as Record<string, unknown> : {};
-
-/** Internal, transaction-bound source. It must be frozen and re-authorized before paid dispatch. */
-export interface VehicleDisplaySource {
-  readonly source: TryOnSource;
-  readonly id: string;
-  readonly productKey: string;
-  readonly productId: string | null;
-  readonly variantId: string | null;
-  readonly title: string;
-  readonly asset: { readonly kind: "private_result"; readonly record: PrivateResultRecord } | { readonly kind: "catalog"; readonly url: string };
-  readonly snapshotJson: string;
-}
 
 /** The entry point determines authorization, never the display subject. Window film is excluded. */
 export async function resolveVehicleDisplaySource(tx: QueryExecutor, rawUserId: string,
