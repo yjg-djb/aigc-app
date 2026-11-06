@@ -7,6 +7,11 @@ export const wearableSlots = ["top", "bottom", "outerwear", "one_piece", "outerw
 export type WearableSlot = typeof wearableSlots[number];
 export type WearableDetail = "hand" | "ear" | "neck";
 export type WearableView = "overall" | WearableDetail;
+export interface WearableSourceView {
+  readonly source: TryOnSource; readonly id: string; readonly productKey: string;
+  readonly productId: string | null; readonly variantId: string | null; readonly title: string;
+  readonly slot: WearableSlot | null; readonly contentPath: string | null; readonly unavailableReason: string | null;
+}
 export interface WearableIntent {
   readonly mode: "wearable_v1";
   readonly projectId: string;

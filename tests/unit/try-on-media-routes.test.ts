@@ -8,6 +8,7 @@ import { createTryOnMediaService, createWearableMediaService } from "../../serve
 import { createTryOnSourceGrantService } from "../../server/orchestration/try-on-source-grant-service.ts";
 import { createWearablePreparationMedia } from "../../server/orchestration/wearable-media-adapter.ts";
 import { createWearableMediaRoutes } from "../../server/api/routes/wearable-media-routes.ts";
+import { createWearableSourceRoutes } from "../../server/api/routes/wearable-source-routes.ts";
 import type { TryOnSourceGrant } from "../../server/context/try-on-source-grant.ts";
 import { createTryOnCatalogImageReader } from "../../server/integrations/try-on-catalog-image.ts";
 import { loadTryOnConfiguration } from "../../server/candidates/try-on-configuration.ts";
@@ -75,6 +76,23 @@ function request(path: string, method = "GET", headers: Record<string, string> =
   return { req, res, recorded, url: new URL(path, "https://gateway.example.test") };
 }
 describe("try-on source authorization and immutable bytes", () => {
+  it("authenticates wearable source lists and projects only permitted fields", async () => {
+    const item = { source: "favorite" as const, id, productKey: randomUUID(), productId: id, variantId: null,
+      title: "戒指", slot: "hand" as const, contentPath: `/api/ai/wearable/sources/favorite/${id}/content`,
+      unavailableReason: null, internal: "must not leak" };
+    const authenticate = vi.fn(async () => ({ accountId: user }));
+    const service = { list: vi.fn(async () => ({ items: [item], nextAfter: null })), inspectView: vi.fn(async () => item),
+      readSource: vi.fn(async () => ({ bytes: safetyPng, contentType: "image/png" as const, expiresAt })) };
+    const route = createWearableSourceRoutes({ authenticate, service }), listed = request("/api/ai/wearable/sources?source=favorite");
+    expect(await route(listed)).toBe(true);
+    expect(JSON.parse(String(listed.recorded.body)).items[0]).not.toHaveProperty("internal");
+    expect(listed.recorded.headers.get("cache-control")).toContain("no-store");
+    const picture = request(`/api/ai/wearable/sources/favorite/${id}/content`);
+    expect(await route(picture)).toBe(true); expect(service.readSource).toHaveBeenCalledWith(user, "favorite", id, expect.any(AbortSignal));
+    const denied = createWearableSourceRoutes({ authenticate: async () => { throw Object.assign(Error("unauthorized"), { statusCode: 401 }); }, service });
+    await expect(denied(request("/api/ai/wearable/sources?source=favorite"))).rejects.toMatchObject({ statusCode: 401 });
+    await expect(route(request("/api/ai/wearable/sources?source=favorite&source=cart"))).rejects.toThrow();
+  });
   it("serves wearable bytes only through a valid capability with private cache headers", async () => {
     const readGrant = vi.fn(async () => ({ bytes: safetyPng, contentType: "image/png" as const, expiresAt }));
     const route = createWearableMediaRoutes({ readGrant });

@@ -9,6 +9,7 @@ import { wearableSlotsCandidate } from "../../server/storage/postgres/wearable-s
 import { wearableItemsCandidate } from "../../server/storage/postgres/wearable-items-candidate.ts";
 import { wearableSourceGrantsCandidate } from "../../server/storage/postgres/wearable-source-grants-candidate.ts";
 import { createPostgresWearableSourceGrantRepository } from "../../server/storage/postgres/wearable-source-grant-repository.ts";
+import { createPostgresWearableSourceRepository } from "../../server/storage/postgres/wearable-source-repository.ts";
 import { createSourceGrantService } from "../../server/orchestration/try-on-source-grant-service.ts";
 import { savedWorkRetentionChecksum, savedWorkRetentionSql } from "../../server/storage/postgres/saved-work-retention-schema.ts";
 import { assertWearableAdmission, resolveWearableSource } from "../../server/storage/postgres/display-try-on-repository.ts";
@@ -80,6 +81,12 @@ describe.skipIf(!url).sequential("wearable source classifier parity", () => {
         values($1,$2,$3,'Ring','首饰','active',12,'https://catalog.synthetic.invalid/ring.png','{"product_type":"戒指"}'::jsonb)`, [productId, storeId, categoryId]);
       await database.query("insert into product_favorites(user_id,product_id) values($1,$2)", [h.userId, productId]);
       const resolved = await database.run(tx => resolveWearableSource(tx, h.userId, { source: "favorite", id: productId, slot: "hand" }));
+      const library = createPostgresWearableSourceRepository(database);
+      const listed = await library.list(h.userId, "favorite");
+      expect(listed.items).toMatchObject([{ source: "favorite", id: productId, slot: "hand",
+        contentPath: `/api/ai/wearable/sources/favorite/${productId}/content`, unavailableReason: null }]);
+      expect(JSON.stringify(listed)).not.toMatch(/sha256|snapshotJson|catalog.synthetic.invalid/u);
+      await expect(library.inspectView(h.foreign, "favorite", productId)).rejects.toMatchObject({ code: "AI_TRY_ON_SOURCE_UNAVAILABLE" });
       await expect(database.run(tx => assertWearableAdmission(tx, h.userId, randomUUID())))
         .rejects.toMatchObject({ code: "AI_WEARABLE_ADMISSION_REQUIRED" });
       const valid = async (user = h.userId, snapshot = resolved.snapshotJson) => (await database.query<{ ok: boolean }>(
