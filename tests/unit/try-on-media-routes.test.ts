@@ -4,8 +4,10 @@ import { IncomingMessage, ServerResponse } from "node:http";
 import { Socket } from "node:net";
 import { describe, expect, it, vi } from "vitest";
 import { createTryOnRoutes, type TryOnRouteServices } from "../../server/api/routes/try-on-routes.ts";
-import { createTryOnMediaService } from "../../server/orchestration/try-on-media-service.ts";
+import { createTryOnMediaService, createWearableMediaService } from "../../server/orchestration/try-on-media-service.ts";
 import { createTryOnSourceGrantService } from "../../server/orchestration/try-on-source-grant-service.ts";
+import { createWearablePreparationMedia } from "../../server/orchestration/wearable-media-adapter.ts";
+import { createWearableMediaRoutes } from "../../server/api/routes/wearable-media-routes.ts";
 import type { TryOnSourceGrant } from "../../server/context/try-on-source-grant.ts";
 import { createTryOnCatalogImageReader } from "../../server/integrations/try-on-catalog-image.ts";
 import { loadTryOnConfiguration } from "../../server/candidates/try-on-configuration.ts";
@@ -73,6 +75,45 @@ function request(path: string, method = "GET", headers: Record<string, string> =
   return { req, res, recorded, url: new URL(path, "https://gateway.example.test") };
 }
 describe("try-on source authorization and immutable bytes", () => {
+  it("serves wearable bytes only through a valid capability with private cache headers", async () => {
+    const readGrant = vi.fn(async () => ({ bytes: safetyPng, contentType: "image/png" as const, expiresAt }));
+    const route = createWearableMediaRoutes({ readGrant });
+    const token = "w".repeat(43), result = request(`/api/ai/wearable/source-media/content?access_token=${token}`);
+    expect(await route(result)).toBe(true);
+    expect(readGrant).toHaveBeenCalledWith(token, expect.any(AbortSignal));
+    expect(result.recorded.statusCode).toBe(200);
+    expect(result.recorded.headers.get("cache-control")).toContain("no-store");
+    await expect(route(request(`/api/ai/wearable/source-media/content?access_token=${token}&extra=1`))).rejects.toThrow();
+    await expect(route(request("/api/ai/wearable/source-media/content?access_token=bad"))).rejects.toThrow();
+    await expect(createWearableMediaRoutes()(request(`/api/ai/wearable/source-media/content?access_token=${token}`))).rejects.toMatchObject({ statusCode: 503 });
+    expect(readGrant).toHaveBeenCalledOnce();
+  });
+  it("issues a distinct wearable capability after verifying the actual jewelry bytes", async () => {
+    const h = fixture("catalog"), source = { ...h.source, slot: "hand" as const };
+    const inspect = vi.fn(async () => source);
+    const issue = vi.fn(async () => ({ token: "w".repeat(43), sha256: digest, contentType: "image/png" as const, expiresAt }));
+    const media = createWearableMediaService({ inspect, storage: h.storage, catalog: h.catalog,
+      issueSourceGrant: issue, media: h.privateMedia, models: h.models, personal: h.personal,
+      origin: "https://gateway.example.test", pathPrefix: "/mobile-candidate/app-api", ttlMs: 60000 });
+    const ref = await media.materialize(user, source, signal());
+    expect(ref.url).toBe(`https://gateway.example.test/mobile-candidate/app-api/api/ai/wearable/source-media/content?access_token=${"w".repeat(43)}`);
+    expect(ref.sha256).toBe(digest);
+    expect(inspect).toHaveBeenCalledTimes(3);
+    inspect.mockRejectedValueOnce(tryOnError("AI_TRY_ON_SOURCE_UNAVAILABLE", 404));
+    await expect(media.materialize(user, source, signal())).rejects.toMatchObject({ statusCode: 404 });
+  });
+  it("grants the overall image only to its owner using the existing private media authority", async () => {
+    const h = fixture(), source = { ...h.source, slot: "hand" as const };
+    const media = createWearableMediaService({ inspect: async () => source, storage: h.storage, catalog: h.catalog,
+      issueSourceGrant: async () => ({ token: "w".repeat(43), sha256: digest, contentType: "image/png" as const, expiresAt }),
+      media: h.privateMedia, models: h.models, personal: h.personal,
+      origin: "https://gateway.example.test", pathPrefix: "/mobile-candidate/app-api", ttlMs: 60000 });
+    if (source.asset.kind !== "private_result") throw Error("private result required");
+    const ports = createWearablePreparationMedia(media, h.privateMedia);
+    expect(await ports.overall(user, source.asset.record, signal())).toMatchObject({ sha256: digest, contentType: "image/png" });
+    expect(h.privateMedia.issuer.issue).toHaveBeenCalledWith(source.asset.record);
+    await expect(ports.overall(randomUUID(), source.asset.record, signal())).rejects.toMatchObject({ code: "AI_WEARABLE_ANCHOR_CHANGED" });
+  });
   it("requires authentication and a dedicated capability service before exposing a display profile", async () => {
     const h = fixture(), path = `${root}/display-profile/work/${id}`;
     const authenticate = vi.fn(async () => ({ accountId: user }));
