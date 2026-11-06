@@ -55,6 +55,12 @@ async def test_catalog_film_uses_selected_vehicle_and_existing_review():
     assert requirements["vehicle_reference_url"] == refs[0]
     assert requirements["reference_image_url"] == refs[1]
     assert output.output["reviews"][0]["vehicle_transfer"]["same_vehicle"] is True
+    film = output.output["vehicle_catalog_film"]
+    assert film["item_id"] == body["vehicle_catalog_film"]["item_id"]
+    assert film["content_sha256"] == body["vehicle_catalog_film"]["content_sha256"]
+    assert film["image"]["url"] == body["vehicle_catalog_film"]["image"]["url"]
+    assert output.output["vehicle_transfer"]["content_sha256"] == body["vehicle_transfer"]["content_sha256"]
+    assert output.output["vehicle_transfer"]["asset"]["url"] == body["vehicle_transfer"]["asset"]["url"]
 
 
 @pytest.mark.asyncio

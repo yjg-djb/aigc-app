@@ -382,6 +382,8 @@ class PresentationAgentOutput(BaseModel):
     source: DesignAssetInput
     try_on: TryOnInput | None = None
     wearable: WearableDisplayInput | None = None
+    vehicle_catalog_film: VehicleCatalogFilmInput | None = None
+    vehicle_transfer: VehicleTransferInput | None = None
     plan: PresentationPlan
     completion_state: PresentationCompletionState
     generated_assets: list[PresentationAsset]
@@ -393,6 +395,25 @@ class PresentationAgentOutput(BaseModel):
 
     @model_validator(mode="after")
     def require_complete_try_on(self) -> Self:
+        if self.vehicle_catalog_film is not None:
+            if (self.vehicle_transfer is None or self.try_on is not None or self.wearable is not None
+                or self.source != self.vehicle_catalog_film.image
+                or self.plan.product_family != "vehicle_wrap" or self.plan.subcategory != "body_wrap"
+                or self.plan.output_kinds != [PresentationAssetKind.SCENE]
+                or self.plan.primary_kind != PresentationAssetKind.SCENE
+                or self.completion_state != PresentationCompletionState.COMPLETE or self.failed_assets
+                or len(self.generated_assets) != 1 or len(self.reviews) != 1):
+                raise ValueError("catalog film requires one complete vehicle scene")
+            asset, review = self.generated_assets[0], self.reviews[0]
+            proof = review.vehicle_transfer
+            if (asset.kind != PresentationAssetKind.SCENE or review.kind != asset.kind
+                or review.asset_id != asset.asset_id or not review.reviewed or not review.passed
+                or proof is None or not all((proof.same_vehicle, proof.vehicle_reference_sufficient,
+                                             proof.film_design_preserved, proof.film_placement_valid))):
+                raise ValueError("catalog film requires complete vehicle and film evidence")
+            return self
+        if self.vehicle_transfer is not None:
+            raise ValueError("catalog output must bind film and vehicle together")
         if self.wearable is not None:
             if (self.try_on is not None
                 or self.source.url != self.wearable.items[0].image.url
@@ -462,6 +483,10 @@ class PresentationAgentOutput(BaseModel):
             value.pop("try_on", None)
         if self.wearable is None:
             value.pop("wearable", None)
+        if self.vehicle_catalog_film is None:
+            value.pop("vehicle_catalog_film", None)
+        if self.vehicle_transfer is None:
+            value.pop("vehicle_transfer", None)
         return value
 
 

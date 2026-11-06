@@ -960,6 +960,7 @@ class PresentationAgent(BaseAgent):
         original_try_on = agent_input.try_on
         original_wearable = agent_input.wearable
         original_catalog_film = agent_input.vehicle_catalog_film
+        original_vehicle = agent_input.vehicle_transfer
         original_source = agent_input.source_asset
         if original_try_on is None and original_wearable is None and (
             self._freeze_source_reference or agent_input.vehicle_transfer
@@ -1242,6 +1243,8 @@ class PresentationAgent(BaseAgent):
             source=original_source,
             try_on=original_try_on,
             wearable=original_wearable,
+            vehicle_catalog_film=original_catalog_film,
+            vehicle_transfer=original_vehicle if original_catalog_film is not None else None,
             plan=plan,
             completion_state=(
                 PresentationCompletionState.PARTIAL

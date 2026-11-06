@@ -4,6 +4,7 @@ import { requireAgentScope } from "./creative-agent-submission.ts";
 import { displayIntentOutputs,validateDisplaySubmission,type DisplaySubmission } from "./display-agent-submission.ts";
 import { requirePrivateStorageIdentity } from "./ai-private-storage-identity.ts";
 import { validateWearableSubmission } from "./wearable-submission.ts";
+import { validateVehicleProductSubmission } from "./vehicle-product-submission.ts";
 
 export type DisplayOutputKind="model_display"|"scene"|"poster";
 export type DisplayResultReviewReason="AI_DISPLAY_PARTIAL_RESULT_REQUIRES_REVIEW"|"AI_DISPLAY_CONTENT_REVIEW_REQUIRED";
@@ -64,6 +65,9 @@ export function displaySubmissionOutputs(submission:DisplaySubmission):readonly 
  const raw:unknown=JSON.parse(submission.intentJson);
  if(raw&&typeof raw==="object"&&"mode" in raw&&raw.mode==="wearable_v1"){
   validateWearableSubmission(submission,submission.userId);return ["model_display"];
+ }
+ if(raw&&typeof raw==="object"&&"mode" in raw&&raw.mode==="vehicle_product_v1"){
+  validateVehicleProductSubmission(submission,submission.userId);return ["scene"];
  }
  return displayIntentOutputs(validateDisplaySubmission(submission,submission.userId));
 }
