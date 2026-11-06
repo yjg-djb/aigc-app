@@ -114,6 +114,10 @@ export function useStudioTryOn(live: Workspace, binding: string, source?: TaskRe
       if (initialized.current || edited.current) return false;
       initialized.current = true; setSourceReady(true); setModelId(model); setScene(restoredScene); setRestoreError(null); return true;
     },
+    restoreWearableDraft(model: string, restoredScene: string) {
+      if (edited.current) return false;
+      initialized.current = true; setSourceReady(true); setModelId(model); setScene(restoredScene); setRestoreError(null); return true;
+    },
     resetWearableRestore() { if (!edited.current) { initialized.current = false; setSourceReady(false); } },
     shownTask: canvasPending(live.task) || matchesTryOnSelection(live.task, catalog.selectedItems, modelId, scene) ? live.task : null,
     select(item: TryOnSourceItem) {

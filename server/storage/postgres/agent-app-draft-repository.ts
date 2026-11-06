@@ -28,6 +28,10 @@ export function createPostgresAgentAppDraftRepository(database: Database, scope:
           if (prior.expires_at.getTime() <= Date.now()) throw agentAppError("AI_AGENT_DRAFT_EXPIRED", 409);
           return view(prior);
         }
+        if (scope === "wearable" && (await tx.query(`select 1 from ai_agent_app_drafts d
+          where d.user_id=$1::uuid and d.expires_at>clock_timestamp() and ${predicate}
+            and not exists(select 1 from ai_agent_app_tasks a where a.generation_id=d.id and a.user_id=d.user_id) limit 1`, [userId])).rows.length)
+          throw agentAppError("AI_WEARABLE_DRAFT_UNRESOLVED", 409);
         const count = await tx.query<{ count: string }>("select count(*) from ai_agent_app_drafts where user_id=$1::uuid and expires_at>clock_timestamp()", [userId]);
         if (Number(count.rows[0]!.count) >= 100) throw agentAppError("AI_AGENT_DRAFT_LIMIT", 409);
         const rows = await tx.query<Row>(`insert into ai_agent_app_drafts(id,user_id,fingerprint,command_json) values($1,$2,$3,$4)

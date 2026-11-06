@@ -57,6 +57,18 @@ describe("wearable generation recovery", () => {
     await waitFor(() => expect(hook.result.current.busy).toBe(false));
     expect(hook.result.current.pending).toEqual(first);
   });
+  it("requires recovery when another device has an unsubmitted draft", async () => {
+    const save = vi.fn(async (command: WearableCommand) => { expect(command.accountId).toBe(id(10)); throw Object.assign(Error("draft"),
+      { kind: "server", status: 409, code: "AI_WEARABLE_DRAFT_UNRESOLVED" }); });
+    const client = { accountId: id(10), saveWearableDraft: save } as unknown as AgentWorkspaceClient;
+    const hook = renderHook(() => useWearableGeneration(client, "synthetic-session-binding-a", true, terms));
+    act(() => hook.result.current.start(input));
+    await waitFor(() => expect(hook.result.current.recoveryRequired).toBe(true));
+    expect(hook.result.current.pending).toBeNull();
+    act(() => hook.result.current.start(input)); expect(save).toHaveBeenCalledTimes(1);
+    act(() => hook.result.current.acknowledgeRecovery());
+    act(() => hook.result.current.start(input)); await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
+  });
   it("keeps the overall result when a detail completes and switches cached views without new submissions", async () => {
     const save = vi.fn(async (command: WearableCommand) => ({ command, createdAt: "2026-11-06T00:00:00Z", expiresAt: "2026-11-07T00:00:00Z" }));
     const submit = vi.fn(async (draft: Awaited<ReturnType<typeof save>>) => ({ item: { ...task(draft.command), state: "completed" as const,

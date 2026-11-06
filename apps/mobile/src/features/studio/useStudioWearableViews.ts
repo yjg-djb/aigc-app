@@ -15,9 +15,14 @@ export function useStudioWearableViews(options: { readonly catalog: ReturnType<t
   function select(view: WearableView) {
     const current = latest.current;
     if (current.disabled) return;
-    if (view === "overall") { current.generation.selectView(view); return; }
     const overall = current.generation.views.overall, cached = current.generation.views[view], items = current.catalog.getSelectedItems();
     if (!overall) return;
+    if (view === "overall") {
+      if (!overall.task.assets.some(asset => asset.kind === "model_display" && Date.parse(asset.expiresAt) > Date.now())) {
+        current.flash(copy.sourceUnavailable); return;
+      }
+      current.generation.selectView(view); return;
+    }
     if (cached && matchesWearableDetail(cached, overall, items, current.modelId, current.scene)
       && cached.task.state === "completed" && cached.task.assets.some(asset => Date.parse(asset.expiresAt) > Date.now())) {
       current.generation.selectView(view); return;

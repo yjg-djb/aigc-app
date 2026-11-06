@@ -38,6 +38,7 @@ export function agentWorkspaceError(error: unknown, operation: "read" | "write" 
   if (/CREDIT|BALANCE/u.test(code)) return copy.error.credits;
   if (code === "AI_AGENT_DESIGN_CONFIRMATION_UNAVAILABLE" || code === "AI_TRY_ON_SOURCE_UNAVAILABLE" || code === "AI_PRIVATE_RESULT_UNAVAILABLE") return copy.error.sourceUnavailable;
   if (code === "AI_AGENT_DRAFT_LIMIT") return copy.error.limit;
+  if (code === "AI_WEARABLE_DRAFT_UNRESOLVED") return copy.error.wearableRecovery;
   if (/DRAFT_(UNAVAILABLE|EXPIRED|CURSOR)|TASK_NOT_FOUND/u.test(code)) return copy.error.unavailable;
   return operation === "read" ? copy.error.read : copy.error.generic;
 }

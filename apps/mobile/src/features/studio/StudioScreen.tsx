@@ -54,6 +54,7 @@ import { useWearableCatalog } from "./useWearableCatalog.ts";
 import { useWearableGeneration } from "./useWearableGeneration.ts";
 import { useWearableTaskSource } from "./useWearableTaskSource.ts";
 import { useStudioWearableRestore } from "./useStudioWearableRestore.ts";
+import { useWearableDraftRecovery } from "./useWearableDraftRecovery.ts";
 import { useStudioWearableActions } from "./useStudioWearableActions.ts";
 import { useStudioWearableViews } from "./useStudioWearableViews.ts";
 import { StudioWearableViews } from "./StudioWearableViews.tsx";
@@ -104,15 +105,22 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
   const session = useMobileSession();
   const boundary = resolveAiTaskSession(session);
   const live = useAgentWorkspace(session.sessionBinding ?? "", "display", source, { canvas: true, restoreCanvasHistory: false, enabled: !localPreview && boundary.status === "ready" });
+  const recoveredAccount = live.client?.accountId, recoveredId = live.task?.id, recoveredProject = live.task?.projectId, recoveredAgent = live.task?.agent;
+  const recoveredSource = useMemo(() => recoveredAccount && recoveredId && recoveredProject && recoveredAgent === "display"
+    ? { version: 1 as const, accountId: recoveredAccount, id: recoveredId, projectId: recoveredProject, agent: "display" as const } : undefined,
+  [recoveredAccount, recoveredId, recoveredProject, recoveredAgent]);
+  const activeSource = source ?? recoveredSource;
   const capability = useWearableAvailability(live.client, session.sessionBinding ?? "", screenActive && !localPreview);
-  const wearableSource = useWearableTaskSource(live.client, session.sessionBinding ?? "", source, capability.status);
-  const tryOn = useStudioTryOn(live, session.sessionBinding ?? "", source, { autoSelectFirst: false,
+  const wearableSource = useWearableTaskSource(live.client, session.sessionBinding ?? "", activeSource, capability.status);
+  const tryOn = useStudioTryOn(live, session.sessionBinding ?? "", activeSource, { autoSelectFirst: false,
     deferDisplayRestore: wearableSource.status === "loading" || wearableSource.status === "wearable" || wearableSource.status === "error" });
   const wearableEnabled = capability.status === "available" && wearableSource.status !== "legacy";
   const wearableCatalog = useWearableCatalog(live.client, session.sessionBinding ?? "", wearableEnabled && screenActive);
   const wearable = useWearableGeneration(live.client, session.sessionBinding ?? "", wearableEnabled && screenActive, live.terms?.display ?? null);
   const wearableBusy = wearable.busy || !!wearable.pending || canvasPending(wearable.result?.task ?? null);
-  const wearableRestore = useStudioWearableRestore(live, source, wearableSource, wearableCatalog, wearable, tryOn);
+  const wearableRestore = useStudioWearableRestore(live, activeSource, wearableSource, wearableCatalog, wearable, tryOn);
+  const wearableRecovery = useWearableDraftRecovery(live.client, session.sessionBinding ?? "", wearableEnabled && screenActive && !activeSource,
+    wearableCatalog, wearable, tryOn);
   const wearableSourcePending = wearableRestore.pending;
   const personal = usePersonalPhoto();
   const [outputId, setOutputId] = useState<string | null>(null);
@@ -121,7 +129,7 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
   const sceneOnly = !live.loading && modelId === null && !(wearableEnabled && wearableCatalog.selectedItems.length);
   const singleWork = sceneOnly || tryOn.singleWork;
   // A direct creation source is not selected until its authoritative display profile has been checked.
-  const sceneSource = source?.agent === "creative" && tryOn.workId !== source.id ? undefined : source;
+  const sceneSource = activeSource?.agent === "creative" && tryOn.workId !== activeSource.id ? undefined : activeSource;
   const sceneState = useStudioScene(live, liveScene, sceneSource, modelId, tryOn.workId, tryOn.restoredSource, tryOn.sourceUnresolved, { autoSelectFirst: false, vehicle:tryOn.vehicle });
   const vehicle=useStudioVehicle({client:live.client,active:screenActive&&!localPreview,workId:sceneOnly?tryOn.workId:null,
     selected:tryOn.vehicle,onSelect:tryOn.selectVehicle});
@@ -163,7 +171,8 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
   // Keep the message and its recovery action together. Selected thumbnail errors
   // belong to the item, not to the generation status or its retry button.
   const displayIssue = wearableRestore.error ? { message: wearableRestore.error, retry: wearableRestore.retry }
-    : wearableEnabled && wearable.error ? { message: wearable.error, retry: wearable.pending ? wearable.resume : wearable.refresh }
+    : wearableRecovery.error ? { message: wearableRecovery.error, retry: wearableRecovery.retry }
+    : wearableEnabled && wearable.error ? { message: wearable.error, retry: wearable.recoveryRequired ? wearableRecovery.retry : wearable.pending ? wearable.resume : wearable.refresh }
     : capability.status === "error" ? { message: capability.error!, retry: capability.retry }
     : live.error ? { message: live.error, retry: live.refresh }
     : singleWork && sceneState.error ? { message: sceneState.error, retry: sceneState.retry }
@@ -268,14 +277,14 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
     openSelected: () => setMiniCardOpen(true), openPicker: () => setPickerOpen(true) });
   const { recommendation } = selectionActions;
   const wearableActions = useStudioWearableActions({ catalog: wearableCatalog, tryOn, scene: sceneState,
-    enabled: wearableEnabled, disabled: tryOn.disabled || removal.locked || recommendation.loading || wearableBusy, modelId, models: live.models,
+    enabled: wearableEnabled, disabled: tryOn.disabled || removal.locked || recommendation.loading || wearableBusy || wearableRecovery.loading || !!wearableRecovery.error, modelId, models: live.models,
     flash, dismiss: dismissNotice, openSelected: () => setMiniCardOpen(true), openPicker: () => setPickerOpen(true),
     selectWork: task => { void selectionActions.selectWork(task); } });
   const wearableViews = useStudioWearableViews({ catalog: wearableCatalog, generation: wearable, modelId, scene: liveScene,
     credits: live.terms?.display.credits, disabled: wearableBusy || tryOn.disabled || removal.locked, flash });
   const overall = wearable.views.overall;
   const visibleWearableViews = wearableEnabled && overall?.task.state === "completed" && overall.task.billing.state === "charged"
-    && overall.task.assets.some(asset => asset.kind === "model_display" && Date.parse(asset.expiresAt) > Date.now())
+    && overall.task.assets.some(asset => asset.kind === "model_display")
     && matchesWearableSelection(overall, wearableCatalog.selectedItems, modelId, liveScene)
     ? wearableViewChoices(wearableCatalog.selectedItems).details : [];
 
@@ -301,7 +310,7 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
     if (!localPreview) {
       if (session.status !== "authenticated") { onOpenAccount(); return; }
       if (boundary.status !== "ready") { flash(boundary.body); return; }
-      if (liveBusy || wearable.busy || removal.locked || personal.busy || recommendation.busy()) return;
+      if (liveBusy || wearable.busy || wearableRecovery.loading || wearableRecovery.error || removal.locked || personal.busy || recommendation.busy()) return;
       if (personalSelected && !personal.usable) { setPickerOpen(true); return; }
       if (canvasFailureHeld(live.task)) { flash(aiCopy.failureHeld); live.refresh(); return; }
       if (live.submissionUnconfirmed) { void live.resumeGeneration(singleWork ? sceneState.accept : undefined); return; }
@@ -373,7 +382,7 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
             {generationState === "generated" ? <CanvasActionButton label={`360度旋转，当前${angleLabel}`} onPress={rotate} icon="eye" /> : null}
             <StudioGenerateButton hint={localPreview ? zhCN.boundaries.localStudio : tryOn.sourceUnresolved ? aiCopy.loading : undefined}
               disabled={!localPreview && (tryOn.sourceUnresolved || wearableSourcePending || removal.locked || recommendation.loading || !!tryOn.vehicle&&!vehicle.ready
-                || capability.status === "loading" || capability.status === "error")}
+                || capability.status === "loading" || capability.status === "error" || wearableRecovery.loading || !!wearableRecovery.error)}
               label={!localPreview ? live.submissionUnconfirmed || wearableEnabled && wearable.pending ? aiCopy.resume : aiCopy.generate : generationState === "generated" ? "重新生成本地试穿预览" : "开始本地试穿预览"}
               completedKey={!localPreview && shownTask?.state === "completed" && shownTask.assets.length ? `${shownTask.id}:${shownTask.taskVersion}` : undefined}
               busy={localPreview ? generationState === "generating" : boundary.status === "ready" && (liveBusy || wearable.busy || canvasPending(wearable.result?.task ?? null)
@@ -426,7 +435,7 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
       {!localPreview ? <>
         {wearableEnabled ? <CanvasDisplayControls client={live.client} catalog={wearableCatalog} onOpenItem={openItem} onSelect={wearableActions.select} sceneMode={sceneOnly&&!tryOn.workId}
           onManageWork={removal.open} works={sceneState.works} selectedWorkId={tryOn.workId} onSelectWork={wearableActions.selectWork}
-          disabled={recommendation.loading || removal.locked || wearableBusy || wearableSourcePending || boundary.status === "ready" && tryOn.disabled}
+          disabled={recommendation.loading || removal.locked || wearableBusy || wearableSourcePending || wearableRecovery.loading || !!wearableRecovery.error || boundary.status === "ready" && tryOn.disabled}
           onCreate={onCreate} onMarket={onMarket} onOpenAccount={onOpenAccount} /> :
         <CanvasDisplayControls client={live.client} catalog={tryOn.catalog} onOpenItem={openItem} onSelect={selectionActions.selectItem} sceneMode={sceneOnly&&!tryOn.workId}
           onManageWork={removal.open} works={sceneState.works} selectedWorkId={tryOn.workId} onSelectWork={task => { void selectionActions.selectWork(task); }}

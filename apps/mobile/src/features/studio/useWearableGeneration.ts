@@ -8,8 +8,8 @@ import type { SelectableWearable } from "./wearableSelection.ts";
 
 type State = { readonly binding: string; readonly busy: boolean; readonly error: string | null;
   readonly pending: WearableCommand | null; readonly result: WearableResult | null;
-  readonly views: Readonly<Partial<Record<WearableView, WearableResult>>> };
-const initial = (binding: string): State => ({ binding, busy: false, error: null, pending: null, result: null, views: {} });
+  readonly views: Readonly<Partial<Record<WearableView, WearableResult>>>; readonly recoveryRequired: boolean };
+const initial = (binding: string): State => ({ binding, busy: false, error: null, pending: null, result: null, views: {}, recoveryRequired: false });
 
 /** Local screen state; the server draft is the durable owner of the exact paid command. */
 export function useWearableGeneration(client: AgentWorkspaceClient | null, binding: string, active: boolean, terms: AgentTerms | null) {
@@ -59,9 +59,12 @@ export function useWearableGeneration(client: AgentWorkspaceClient | null, bindi
     } catch (error) {
       if (owner.active) {
         const failure = error && typeof error === "object" ? error as { kind?: unknown; code?: unknown; status?: unknown } : {};
+        const blockedByDraft = stage === "save" && failure.kind === "server" && failure.status === 409 && failure.code === "AI_WEARABLE_DRAFT_UNRESOLVED";
         const definite = failure.kind === "server" && (failure.status === 409 && failure.code === "AI_AGENT_APP_PRICE_CHANGED"
           || stage === "submit" && failure.status === 429 && ["AI_CREDITS_INSUFFICIENT", "AI_CREDITS_EXPIRED", "AI_DAILY_QUOTA_EXCEEDED", "AI_ACTIVE_LIMIT_EXCEEDED"].includes(String(failure.code)));
-        if (!wasUncertain && definite) { uncertain.current.delete(key); pending.current = { binding, command: null }; patch(owner, { pending: null }); }
+        if (!wasUncertain && (definite || blockedByDraft)) {
+          uncertain.current.delete(key); pending.current = { binding, command: null }; patch(owner, { pending: null, recoveryRequired: blockedByDraft });
+        }
         patch(owner, { error: agentWorkspaceError(error) });
       }
     } finally { owner.busy = false; patch(owner, { busy: false }); }
@@ -90,7 +93,7 @@ export function useWearableGeneration(client: AgentWorkspaceClient | null, bindi
   return { ...state,
     start(input: WearableInput) {
       const owner = lease.current;
-      if (!owner?.active || owner.busy || pending.current.command || !terms || canvasPending(state.result?.task ?? null)) return;
+      if (!owner?.active || owner.busy || pending.current.command || state.recoveryRequired || !terms || canvasPending(state.result?.task ?? null)) return;
       const key = createSessionBoundIdempotencyKey(binding, "ai-agent-draft");
       const command = prepareWearable(owner.client.accountId, key, terms, input);
       void send(command);
@@ -142,5 +145,6 @@ export function useWearableGeneration(client: AgentWorkspaceClient | null, bindi
       finally { owner.busy = false; patch(owner, { busy: false }); }
     },
     clearError() { const owner = lease.current; if (owner?.active) patch(owner, { error: null }); },
+    acknowledgeRecovery() { const owner = lease.current; if (owner?.active) patch(owner, { recoveryRequired: false }); },
   };
 }

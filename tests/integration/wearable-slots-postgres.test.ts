@@ -125,6 +125,10 @@ describe.skipIf(!url).sequential("wearable source classifier parity", () => {
       const draft = { version: 1, accountId: h.userId, agent: "display", terms, body };
       const saved = await fetch(`${root}/api/ai/wearable/drafts`, { method: "POST", headers, body: JSON.stringify(draft) });
       expect(saved.status).toBe(200);
+      const competing = await fetch(`${root}/api/ai/wearable/drafts`, { method: "POST", headers,
+        body: JSON.stringify({ ...draft, body: { ...body, idempotencyKey: randomUUID() } }) });
+      expect(competing.status).toBe(409);
+      expect((await competing.json()).code).toBe("AI_WEARABLE_DRAFT_UNRESOLVED");
       const legacyDrafts = await fetch(`${root}/api/ai/agent-tasks/drafts`, { headers });
       expect((await legacyDrafts.json()).items).toEqual([]);
       const wearableDrafts = await fetch(`${root}/api/ai/wearable/drafts`, { headers });

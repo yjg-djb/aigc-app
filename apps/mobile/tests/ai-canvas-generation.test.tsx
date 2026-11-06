@@ -215,6 +215,7 @@ const writes = () => harness.request.mock.calls.filter(call => call[1].method ==
 
 it("uses the first wearable selection and confirms the cost before generating a mixed detail", async () => {
   const h = setup(), fallback = harness.request.getMockImplementation()!, saved = new Map<string, { command: { body: { idempotencyKey: string; input: { projectId: string; mode: string; view: string; overallGenerationId: string | null } }; terms: typeof terms.display }; createdAt: string; expiresAt: string }>();
+  let loseNextSubmit = false;
   const pieces = [
     { source: "favorite", id: uuid(2201), productKey: uuid(2301), productId: uuid(2201), variantId: null, title: "上衣", slot: "top",
       contentPath: `/api/ai/wearable/sources/favorite/${uuid(2201)}/content`, unavailableReason: null },
@@ -238,9 +239,12 @@ it("uses the first wearable selection and confirms the cost before generating a 
       const draft = { command, createdAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 604800000).toISOString() };
       saved.set(command.body.idempotencyKey, draft); return result(draft);
     }
+    if (path === "/api/ai/wearable/drafts" && options.method === "GET")
+      return result({ items: [...saved.values()].filter(draft => !h.tasks.has(draft.command.body.idempotencyKey)).reverse(), nextAfter: null });
     const submit = /^\/api\/ai\/wearable\/drafts\/([^/]+)\/submit$/u.exec(path);
     if (submit) {
       const command = saved.get(submit[1]!)!.command, id = command.body.idempotencyKey;
+      if (loseNextSubmit) { loseNextSubmit = false; throw Error("synthetic lost submit"); }
       const task: AgentTask = { id, agent: "display", projectId: command.body.input.projectId, state: "queued", canCancel: true,
         dispatchExpiresAt: new Date(Date.now() + 300000).toISOString(), reason: null, submissionState: null, taskVersion: null,
         updatedAt: new Date().toISOString(), assets: [], design: null,
@@ -276,9 +280,20 @@ it("uses the first wearable selection and confirms the cost before generating a 
   fireEvent.click(restored.getByRole("tab", { name: canvasCopy.favorites })); await flush();
   fireEvent.click(restored.getByRole("checkbox", { name: "选择展示：上衣" })); await flush();
   expect(restored.queryByAltText(canvasCopy.result)).toBeNull();
-  requestImage(restored); await flush();
+  loseNextSubmit = true; requestImage(restored); await flush();
   const single = [...saved.values()][2]!.command;
   expect(single.body.input).toMatchObject({ view: "hand", overallGenerationId: null });
+  expect(h.tasks.has(single.body.idempotencyKey)).toBe(false);
+  restored.unmount();
+  const recovered = render(<StudioScreen {...studioProps} />); await flush();
+  expect(recovered.getByRole("button", { name: canvasCopy.resume })).toBeDefined();
+  fireEvent.click(recovered.getByRole("button", { name: canvasCopy.resume })); await flush();
+  expect(h.tasks.has(single.body.idempotencyKey)).toBe(true); expect(saved.size).toBe(3);
+  recovered.unmount();
+  const reopened = render(<StudioScreen {...studioProps} />); await flush();
+  fireEvent.click(reopened.getByRole("tab", { name: canvasCopy.favorites })); await flush();
+  expect(reopened.getByRole("checkbox", { name: "选择展示：戒指" }).getAttribute("aria-checked")).toBe("true");
+  expect(saved.size).toBe(3);
 });
 
 it("restores an older clothing display when the wearable capability is available", async () => {
