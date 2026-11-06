@@ -3,7 +3,8 @@ import type { AgentWorkspaceClient } from "../agents/useAgentWorkspace.ts";
 import { agentWorkspaceError, canvasPending } from "../agents/useAgentWorkspace.ts";
 import { createSessionBoundIdempotencyKey } from "../../platform/network/idempotencyKey.ts";
 import { prepareWearable, wearableCommandReference, type AgentTerms, type WearableCommand, type WearableInput, type WearableView } from "../../shared/ai/agentClient/index.ts";
-import type { WearableResult } from "./wearableDisplayState.ts";
+import { matchesWearableDetail, matchesWearableSelection, type WearableResult } from "./wearableDisplayState.ts";
+import type { SelectableWearable } from "./wearableSelection.ts";
 
 type State = { readonly binding: string; readonly busy: boolean; readonly error: string | null;
   readonly pending: WearableCommand | null; readonly result: WearableResult | null;
@@ -114,6 +115,31 @@ export function useWearableGeneration(client: AgentWorkspaceClient | null, bindi
       const owner = lease.current, result = state.views[view];
       if (!owner?.active || owner.busy || !result || state.pending) return false;
       patch(owner, { result, error: null }); return true;
+    },
+    hydrate(result: WearableResult, parent: WearableResult | null, items: readonly SelectableWearable[]) {
+      const owner = lease.current;
+      if (!owner?.active || owner.busy || pending.current.command || result.task.agent !== "display"
+        || !matchesWearableSelection(result, items, result.intent.modelId, result.intent.scene)
+        || (result.intent.overallGenerationId === null ? parent !== null
+          : !matchesWearableDetail(result, parent, items, result.intent.modelId, result.intent.scene))) return false;
+      patch(owner, { result, views: { ...(parent ? { overall: parent } : {}), [result.intent.view]: result }, error: null });
+      return true;
+    },
+    async cancel() {
+      const owner = lease.current, result = state.result;
+      if (!owner?.active || owner.busy || !result?.task.canCancel) return;
+      owner.busy = true; patch(owner, { busy: true, error: null });
+      try {
+        const ref = { version: 1 as const, accountId: owner.client.accountId, projectId: result.task.projectId,
+          agent: "display" as const, id: result.task.id };
+        const receipt = await owner.client.cancel(ref, ref.id, owner.controller.signal);
+        if (owner.active) {
+          const updated = { ...result, task: receipt.item };
+          setStored(current => current.binding !== binding || current.result?.task.id !== ref.id ? current
+            : { ...current, result: updated, views: { ...current.views, [updated.intent.view]: updated } });
+        }
+      } catch (error) { if (owner.active) patch(owner, { error: agentWorkspaceError(error) }); }
+      finally { owner.busy = false; patch(owner, { busy: false }); }
     },
     clearError() { const owner = lease.current; if (owner?.active) patch(owner, { error: null }); },
   };

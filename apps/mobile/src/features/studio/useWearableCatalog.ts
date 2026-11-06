@@ -62,11 +62,13 @@ export function useWearableCatalog(client: AgentWorkspaceClient | null, binding:
     const resolved = await Promise.all(items.map(item => owner.client.wearableSource(item.source, item.id, owner.controller.signal)));
     wearableViewChoices(resolved);
     if (resolved.some((item, index) => item.slot !== items[index]?.slot)) throw Error("AI_TRY_ON_SOURCE_CHANGED");
-    if (owner.active && selectionVersion.current === turn) { selectionVersion.current++; update(resolved); }
+    if (!owner.active || selectionVersion.current !== turn) throw Error("AI_TRY_ON_SOURCE_CHANGED");
+    selectionVersion.current++; update(resolved); return resolved;
   }
   return { pages: view, activeSource, activePage: view[activeSource], selectedItems: current.current.items,
     getSelectedItems: () => current.current.binding === binding ? current.current.items : [],
     selectionVersion: () => selectionVersion.current, changeSource: setActiveSource, more, restore,
+    cancelRestore() { selectionVersion.current++; },
     refresh: () => setRevision(value => value + 1),
     clear() { if (!available()) return; selectionVersion.current++; update([]); },
     remove(productKey: string) {

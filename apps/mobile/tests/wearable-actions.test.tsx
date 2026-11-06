@@ -9,8 +9,8 @@ const item = (id: string, slot: WearableSourceItem["slot"]): WearableSourceItem 
   productKey: id, productId: id, variantId: null, title: id, slot, contentPath: "/private", unavailableReason: null });
 it("requires explicit confirmation before replacing a conflicting piece", () => {
   const ring = item("ring", "hand"), next = item("new", "hand"), replace = vi.fn(() => "replaced");
-  const options = { catalog: { getSelectedItems: () => [ring], selectionVersion: () => 1, replace },
-    tryOn: { singleWork: false }, scene: { edited: vi.fn() }, disabled: false, modelId: "model", models: [],
+  const options = { catalog: { selectedItems: [ring], getSelectedItems: () => [ring], selectionVersion: () => 1, replace },
+    tryOn: { singleWork: false }, scene: { edited: vi.fn() }, enabled: true, disabled: false, modelId: "model", models: [],
     flash: vi.fn(), dismiss: vi.fn(), openPicker: vi.fn(), openSelected: vi.fn(), selectWork: vi.fn() } as unknown as Parameters<typeof useStudioWearableActions>[0];
   const hook = renderHook(() => useStudioWearableActions(options));
   act(() => hook.result.current.select(next));
@@ -21,8 +21,8 @@ it("requires explicit confirmation before replacing a conflicting piece", () => 
 it("refuses replacement if selection has changed while the confirmation is open", () => {
   let version = 1;
   const ring = item("ring", "hand"), next = item("new", "hand"), replace = vi.fn((_item, expected) => expected === version ? "replaced" : "stale");
-  const options = { catalog: { getSelectedItems: () => [ring], selectionVersion: () => version, replace },
-    tryOn: { singleWork: false }, scene: { edited: vi.fn() }, disabled: false, modelId: "model", models: [],
+  const options = { catalog: { selectedItems: [ring], getSelectedItems: () => [ring], selectionVersion: () => version, replace },
+    tryOn: { singleWork: false }, scene: { edited: vi.fn() }, enabled: true, disabled: false, modelId: "model", models: [],
     flash: vi.fn(), dismiss: vi.fn(), openPicker: vi.fn(), openSelected: vi.fn(), selectWork: vi.fn() } as unknown as Parameters<typeof useStudioWearableActions>[0];
   const hook = renderHook(() => useStudioWearableActions(options));
   act(() => hook.result.current.select(next)); version++;

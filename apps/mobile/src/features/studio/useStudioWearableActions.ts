@@ -1,7 +1,8 @@
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { Alert } from "react-native";
 import type { AgentTask, SystemModel, WearableSourceItem } from "../../shared/ai/agentClient/index.ts";
 import { aiCanvasCopy as copy } from "../../shared/messages/aiCanvas.ts";
+import { studioWearableCopy } from "../../shared/messages/studioWearable.ts";
 import { assessWearableSelection, wearableSlotConflict } from "./wearableSelection.ts";
 import type { useWearableCatalog } from "./useWearableCatalog.ts";
 import type { useStudioTryOn } from "./useStudioTryOn.ts";
@@ -10,18 +11,21 @@ import type { useStudioScene } from "./useStudioScene.ts";
 /** Existing confirmation pattern; no selection conflict silently removes another item. */
 export function useStudioWearableActions(options: { readonly catalog: ReturnType<typeof useWearableCatalog>;
   readonly tryOn: ReturnType<typeof useStudioTryOn>; readonly scene: ReturnType<typeof useStudioScene>;
-  readonly disabled: boolean; readonly modelId: string | null; readonly models: readonly SystemModel[];
+  readonly enabled: boolean; readonly disabled: boolean; readonly modelId: string | null; readonly models: readonly SystemModel[];
   flash(message: string): void; dismiss(): void; openPicker(): void; openSelected(): void;
   selectWork(task: AgentTask): void;
 }) {
   const latest = useRef(options); useLayoutEffect(() => { latest.current = options; });
+  useEffect(() => {
+    if (options.enabled && options.tryOn.workId && options.catalog.selectedItems.length) latest.current.catalog.clear();
+  }, [options.enabled, options.tryOn.workId, options.catalog.selectedItems.length]);
   function select(item: WearableSourceItem) {
     const current = latest.current;
     if (current.disabled) return;
     const selected = current.catalog.getSelectedItems(), result = assessWearableSelection(selected, item);
     if (result === "unavailable") { current.flash(item.unavailableReason === "AI_TRY_ON_VARIANT_REQUIRED" ? copy.variantRequired
       : item.unavailableReason === "AI_TRY_ON_IMAGE_UNAVAILABLE" ? copy.catalogImageUnavailable : copy.displayUnavailable); return; }
-    if (result === "limit") { current.flash(copy.displayLimit); return; }
+    if (result === "limit") { current.flash(studioWearableCopy.limit); return; }
     if (current.tryOn.singleWork && result !== "remove") {
       const workId = current.tryOn.workId, version = current.catalog.selectionVersion();
       current.flash(copy.displayConflict);
@@ -32,9 +36,9 @@ export function useStudioWearableActions(options: { readonly catalog: ReturnType
           const now = latest.current;
           if (now.disabled || now.tryOn.workId !== workId || now.catalog.selectionVersion() !== version) { now.flash(copy.replaceStale); return; }
           if (now.modelId === null && !now.models[0]) { now.flash(copy.noModels); now.openPicker(); return; }
+          if (now.catalog.toggle(item) !== "add") { now.flash(copy.replaceStale); return; }
           now.tryOn.clearWork(); now.scene.clear();
           if (now.modelId === null) now.tryOn.selectModel(now.models[0]!.id);
-          if (now.catalog.toggle(item) !== "add") { now.flash(copy.replaceStale); return; }
           now.dismiss(); now.scene.edited();
         } },
       ]); return;
@@ -77,7 +81,8 @@ export function useStudioWearableActions(options: { readonly catalog: ReturnType
       { text: copy.replaceConfirm, onPress: () => {
         const now = latest.current;
         if (now.disabled || now.catalog.selectionVersion() !== version) { now.flash(copy.replaceStale); return; }
-        now.catalog.clear(); now.dismiss(); now.selectWork(task);
+        // The screen clears the old selection only after the work is actually resolved.
+        now.dismiss(); now.selectWork(task);
       } },
     ]);
   }

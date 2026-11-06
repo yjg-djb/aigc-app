@@ -67,6 +67,7 @@ function setup() {
     options.assertSessionBinding?.();
     expect(options.expectedSessionBinding).toBe(harness.binding);
     const result = (data: unknown, status = 200) => ({ data: structuredClone(data), status });
+    if (path === "/api/ai/wearable/capability") throw Object.assign(Error("old server"), { status: 404 });
     if (options.method === "DELETE" && path.startsWith("/api/ai/private-results/")) {
       const id = path.split("/").at(-1)!;
       if (controls.deleteDelay) await controls.deleteDelay;
@@ -211,6 +212,108 @@ function setup() {
   return { tasks, drafts, sessions, controls, complete, image, models, sources, nonGarmentWorks, displaySources, savedWorks, profiles };
 }
 const writes = () => harness.request.mock.calls.filter(call => call[1].method === "POST" && !call[0].endsWith("/draft"));
+
+it("uses the first wearable selection and confirms the cost before generating a mixed detail", async () => {
+  const h = setup(), fallback = harness.request.getMockImplementation()!, saved = new Map<string, { command: { body: { idempotencyKey: string; input: { projectId: string; mode: string; view: string; overallGenerationId: string | null } }; terms: typeof terms.display }; createdAt: string; expiresAt: string }>();
+  const pieces = [
+    { source: "favorite", id: uuid(2201), productKey: uuid(2301), productId: uuid(2201), variantId: null, title: "上衣", slot: "top",
+      contentPath: `/api/ai/wearable/sources/favorite/${uuid(2201)}/content`, unavailableReason: null },
+    { source: "favorite", id: uuid(2202), productKey: uuid(2302), productId: uuid(2202), variantId: null, title: "戒指", slot: "hand",
+      contentPath: `/api/ai/wearable/sources/favorite/${uuid(2202)}/content`, unavailableReason: null },
+  ];
+  harness.request.mockImplementation(async (path: string, options: MobileApiRequestOptions) => {
+    const result = (data: unknown, status = 200) => ({ data: structuredClone(data), status });
+    if (path === "/api/ai/wearable/capability") return result({ version: "wearable_display_v1", available: true });
+    if (path.startsWith("/api/ai/wearable/sources?")) return result({ items: path.includes("source=favorite") ? pieces : [], nextAfter: null });
+    const direct = /^\/api\/ai\/wearable\/sources\/favorite\/([^/]+)$/u.exec(path);
+    if (direct) return result(pieces.find(piece => piece.id === direct[1]));
+    const source = /^\/api\/ai\/wearable\/tasks\/([^/]+)\/source$/u.exec(path);
+    if (source) {
+      const command = saved.get(source[1]!)?.command;
+      if (!command) throw Object.assign(Error("missing source"), { status: 404 });
+      return result({ id: source[1], intent: command.body.input });
+    }
+    if (path === "/api/ai/wearable/drafts" && options.method === "POST") {
+      const command = options.body as (typeof saved extends Map<string, infer V> ? V : never)["command"];
+      const draft = { command, createdAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 604800000).toISOString() };
+      saved.set(command.body.idempotencyKey, draft); return result(draft);
+    }
+    const submit = /^\/api\/ai\/wearable\/drafts\/([^/]+)\/submit$/u.exec(path);
+    if (submit) {
+      const command = saved.get(submit[1]!)!.command, id = command.body.idempotencyKey;
+      const task: AgentTask = { id, agent: "display", projectId: command.body.input.projectId, state: "queued", canCancel: true,
+        dispatchExpiresAt: new Date(Date.now() + 300000).toISOString(), reason: null, submissionState: null, taskVersion: null,
+        updatedAt: new Date().toISOString(), assets: [], design: null,
+        billing: { priceVersion: terms.display.priceVersion, credits: terms.display.credits, undeliveredPolicy: terms.display.undeliveredPolicy, state: "reserved" } };
+      const prior = h.tasks.get(id); h.tasks.set(id, prior ?? task); return result({ item: h.tasks.get(id), replayed: !!prior }, 202);
+    }
+    return fallback(path, options);
+  });
+  const view = render(<StudioScreen {...studioProps} />); await flush();
+  fireEvent.click(view.getByRole("tab", { name: canvasCopy.favorites })); await flush();
+  fireEvent.click(view.getByRole("checkbox", { name: "选择展示：上衣" }));
+  fireEvent.click(view.getByRole("checkbox", { name: "选择展示：戒指" })); await flush();
+  requestImage(view); await flush();
+  const parent = [...saved.values()][0]!.command; expect(parent.body.input).toMatchObject({ view: "overall", overallGenerationId: null });
+  h.complete(parent.body.idempotencyKey); h.image.expiresAt = new Date(Date.now() + 60000).toISOString();
+  await act(async () => { await vi.advanceTimersByTimeAsync(2000); }); await flush();
+  expect(view.getByRole("tab", { name: "整体" })).toBeDefined();
+  fireEvent.click(view.getByRole("tab", { name: "手部" }));
+  expect(saved.size).toBe(1); expect(alertCalls).toHaveLength(1);
+  act(() => alertCalls[0]!.at(-1)?.onPress?.()); await flush();
+  const detail = [...saved.values()][1]!.command;
+  expect(detail.body.input).toMatchObject({ view: "hand", overallGenerationId: parent.body.idempotencyKey, projectId: parent.body.input.projectId });
+  h.complete(detail.body.idempotencyKey);
+  await act(async () => { await vi.advanceTimersByTimeAsync(2000); }); await flush();
+  view.unmount();
+  const restored = render(<StudioScreen {...studioProps} source={{ version: 1, accountId: harness.accountId, agent: "display",
+    projectId: detail.body.input.projectId, id: detail.body.idempotencyKey }} />); await flush();
+  expect(restored.getByRole("tab", { name: "手部" }).getAttribute("aria-selected")).toBe("true");
+  expect(restored.getByAltText(canvasCopy.result)).toBeDefined();
+  fireEvent.click(restored.getByRole("tab", { name: "整体" })); await flush();
+  expect(restored.getByRole("tab", { name: "整体" }).getAttribute("aria-selected")).toBe("true");
+  expect(saved.size).toBe(2);
+  fireEvent.click(restored.getByRole("tab", { name: canvasCopy.favorites })); await flush();
+  fireEvent.click(restored.getByRole("checkbox", { name: "选择展示：上衣" })); await flush();
+  expect(restored.queryByAltText(canvasCopy.result)).toBeNull();
+  requestImage(restored); await flush();
+  const single = [...saved.values()][2]!.command;
+  expect(single.body.input).toMatchObject({ view: "hand", overallGenerationId: null });
+});
+
+it("restores an older clothing display when the wearable capability is available", async () => {
+  const h = setup(), top = garment("favorite", 2401, "旧搭配上衣"), display = uuid(2402), project = uuid(2403);
+  h.sources.favorite.push(top);
+  h.tasks.set(display, { ...designerTask(display, project), agent: "display", design: null,
+    tryOn: { modelId: uuid(50), scene: canvasCopy.defaultScene, items: [{ source: top.source, id: top.id, slot: "top" }] } });
+  h.complete(display); const fallback = harness.request.getMockImplementation()!;
+  harness.request.mockImplementation(async (path: string, options: MobileApiRequestOptions) => {
+    if (path === "/api/ai/wearable/capability") return { data: { version: "wearable_display_v1", available: true }, status: 200 };
+    if (path.startsWith("/api/ai/wearable/tasks/")) throw Object.assign(Error("legacy"), { status: 404 });
+    if (path.startsWith("/api/ai/wearable/sources?")) return { data: { items: [], nextAfter: null }, status: 200 };
+    return fallback(path, options);
+  });
+  const view = render(<StudioScreen {...studioProps} source={displayReference(h)} />); await flush();
+  expect(view.getByAltText(canvasCopy.result)).toBeDefined();
+  expect(writes()).toHaveLength(0);
+});
+
+it("opens a directly selected jewelry work as a single wearable product", async () => {
+  const h = setup(), work = uuid(2501), project = uuid(2502);
+  h.tasks.set(work, designerTask(work, project)); h.complete(work); h.savedWorks.add(work);
+  const ring = { source: "work", id: work, productKey: uuid(2503), productId: null, variantId: null, title: "我的戒指", slot: "hand",
+    contentPath: `/api/ai/wearable/sources/work/${work}/content`, unavailableReason: null };
+  const fallback = harness.request.getMockImplementation()!;
+  harness.request.mockImplementation(async (path: string, options: MobileApiRequestOptions) => {
+    if (path === "/api/ai/wearable/capability") return { data: { version: "wearable_display_v1", available: true }, status: 200 };
+    if (path.startsWith("/api/ai/wearable/sources?")) return { data: { items: path.includes("source=work") ? [ring] : [], nextAfter: null }, status: 200 };
+    if (path === `/api/ai/wearable/sources/work/${work}`) return { data: ring, status: 200 };
+    return fallback(path, options);
+  });
+  const view = render(<StudioScreen {...studioProps} source={{ version: 1, accountId: harness.accountId, projectId: project, agent: "creative", id: work }} />); await flush();
+  expect(view.getByRole("checkbox", { name: "选择展示：我的戒指" }).getAttribute("aria-checked")).toBe("true");
+  expect(view.queryByText(canvasCopy.slotUnavailable)).toBeNull(); expect(writes()).toHaveLength(0);
+});
 
 it("does not cover a delivered outfit with a hidden model preview error, but restores that error when the model is visible", async () => {
   const h = setup(); h.sources.work.push(garment("work", 1201, "第一件上衣"), garment("work", 1202, "第二件上衣"));

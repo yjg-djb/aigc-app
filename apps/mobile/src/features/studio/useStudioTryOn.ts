@@ -16,7 +16,7 @@ export function matchesTryOnSelection(task: AgentTask | null, items: readonly Tr
 }
 
 /** Only selection and restoration; all task mutations remain in the existing workspace. */
-export function useStudioTryOn(live: Workspace, binding: string, source?: TaskReference, options: { autoSelectFirst?: boolean } = {}) {
+export function useStudioTryOn(live: Workspace, binding: string, source?: TaskReference, options: { autoSelectFirst?: boolean; deferDisplayRestore?: boolean } = {}) {
   const catalog = useTryOnCatalog(live.client, binding);
   const [chosenModelId, setModelId] = useState<string | null | undefined>();
   const [scene, setScene] = useState<string>(copy.defaultScene);
@@ -40,6 +40,7 @@ export function useStudioTryOn(live: Workspace, binding: string, source?: TaskRe
   useEffect(() => { catalogRef.current = catalog; });
   useEffect(() => {
     if (!live.client || live.loading || initialized.current || edited.current) return;
+    if (options.deferDisplayRestore && source?.agent) return;
     if (sceneDraft) {
       let active = true;
       // sourceTaskId is the upstream design ID, not an App generation/job ID.
@@ -101,14 +102,19 @@ export function useStudioTryOn(live: Workspace, binding: string, source?: TaskRe
       initialized.current = true; setSourceReady(true);
     }
     return () => { active = false; };
-  }, [live.client, live.loading, live.submissionUnconfirmed, live.task, saved, sceneDraft, source?.agent, source?.id, catalog.pages.work, restoreRevision, options.autoSelectFirst]);
+  }, [live.client, live.loading, live.submissionUnconfirmed, live.task, saved, sceneDraft, source?.agent, source?.id, catalog.pages.work, restoreRevision, options.autoSelectFirst, options.deferDisplayRestore]);
   const busy = live.loading || live.busy || canvasPending(live.task);
   const disabled = busy || live.submissionUnconfirmed || !live.client;
   const disabledRef = useRef(disabled);
   useLayoutEffect(() => { disabledRef.current = disabled; }, [disabled]);
   const sourceUnresolved = !sourceReady && !sceneDraft
     && live.task?.agent === "display" && !live.task.tryOn && source?.agent !== "creative";
-  return { catalog, modelId, scene, workId, vehicle, restoredSource, sourceUnresolved, singleWork: workId !== null || restoredWorkDisplay, restoreError, busy, disabled,
+  return { catalog, modelId, scene, workId, vehicle, restoredSource, sourceReady, sourceUnresolved, singleWork: workId !== null || restoredWorkDisplay, restoreError, busy, disabled,
+    restoreWearable(model: string | null, restoredScene: string) {
+      if (initialized.current || edited.current) return false;
+      initialized.current = true; setSourceReady(true); setModelId(model); setScene(restoredScene); setRestoreError(null); return true;
+    },
+    resetWearableRestore() { if (!edited.current) { initialized.current = false; setSourceReady(false); } },
     shownTask: canvasPending(live.task) || matchesTryOnSelection(live.task, catalog.selectedItems, modelId, scene) ? live.task : null,
     select(item: TryOnSourceItem) {
       if (disabled) return "inactive" as const;
