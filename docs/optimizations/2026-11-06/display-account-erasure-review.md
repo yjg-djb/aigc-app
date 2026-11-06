@@ -1,5 +1,7 @@
 # 展示新数据与账号注销核对（2026-11-06）
 
+后续状态：本文件保留最初缺口核对记录。执行器集成、完整注销、文件清理、失败恢复和发布包验证已完成，最新结论见 [display-erasure-integration-completed.md](display-erasure-integration-completed.md)。不能继续以本文早期“尚未接线”的状态作为当前结论。
+
 ## 已有运行证据及其范围
 
 - 2026-11-02 的旧交接曾记录另一套物理清理方案切换失败，但它不是最后的状态。用户随后确认采用常规注销流程；2026-11-03 的 `docs/handoff/2026-11-03-account-deletion-acceptance.md` 记录了预发布 review25 测试账号完成注销的验收。
