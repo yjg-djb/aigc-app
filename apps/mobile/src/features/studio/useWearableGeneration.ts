@@ -2,12 +2,13 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { AgentWorkspaceClient } from "../agents/useAgentWorkspace.ts";
 import { agentWorkspaceError, canvasPending } from "../agents/useAgentWorkspace.ts";
 import { createSessionBoundIdempotencyKey } from "../../platform/network/idempotencyKey.ts";
-import { prepareWearable, wearableCommandReference, type AgentTerms, type WearableCommand, type WearableInput } from "../../shared/ai/agentClient/index.ts";
+import { prepareWearable, wearableCommandReference, type AgentTerms, type WearableCommand, type WearableInput, type WearableView } from "../../shared/ai/agentClient/index.ts";
 import type { WearableResult } from "./wearableDisplayState.ts";
 
 type State = { readonly binding: string; readonly busy: boolean; readonly error: string | null;
-  readonly pending: WearableCommand | null; readonly result: WearableResult | null };
-const initial = (binding: string): State => ({ binding, busy: false, error: null, pending: null, result: null });
+  readonly pending: WearableCommand | null; readonly result: WearableResult | null;
+  readonly views: Readonly<Partial<Record<WearableView, WearableResult>>> };
+const initial = (binding: string): State => ({ binding, busy: false, error: null, pending: null, result: null, views: {} });
 
 /** Local screen state; the server draft is the durable owner of the exact paid command. */
 export function useWearableGeneration(client: AgentWorkspaceClient | null, binding: string, active: boolean, terms: AgentTerms | null) {
@@ -29,6 +30,16 @@ export function useWearableGeneration(client: AgentWorkspaceClient | null, bindi
   function patch(owner: NonNullable<typeof lease.current>, value: Partial<State>) {
     if (owner.active && lease.current === owner) setStored(current => ({ ...(current.binding === binding ? current : initial(binding)), ...value }));
   }
+  function accept(owner: NonNullable<typeof lease.current>, result: WearableResult) {
+    if (!owner.active || lease.current !== owner) return;
+    setStored(current => {
+      const previous = current.binding === binding ? current : initial(binding);
+      // A new primary result invalidates all cached details from the previous combination.
+      const primary = result.intent.overallGenerationId === null;
+      const views = primary ? { [result.intent.view]: result } : { ...previous.views, [result.intent.view]: result };
+      return { ...previous, pending: null, result, views, error: null };
+    });
+  }
   async function send(command: WearableCommand) {
     const owner = lease.current;
     if (!owner?.active || owner.client !== client || owner.binding !== binding || owner.busy) return;
@@ -43,7 +54,7 @@ export function useWearableGeneration(client: AgentWorkspaceClient | null, bindi
       if (!owner.active) return;
       uncertain.current.delete(key);
       pending.current = { binding, command: null };
-      patch(owner, { pending: null, result: { task: receipt.item, intent: command.body.input }, error: null });
+      accept(owner, { task: receipt.item, intent: command.body.input });
     } catch (error) {
       if (owner.active) {
         const failure = error && typeof error === "object" ? error as { kind?: unknown; code?: unknown; status?: unknown } : {};
@@ -62,7 +73,11 @@ export function useWearableGeneration(client: AgentWorkspaceClient | null, bindi
       const reference = { version: 1 as const, accountId: owner.client.accountId, projectId: result.task.projectId,
         agent: "display" as const, id: result.task.id };
       const task = await owner.client.get(reference, owner.controller.signal);
-      if (owner.active) patch(owner, { result: { ...result, task } });
+      if (owner.active) {
+        const updated = { ...result, task };
+        setStored(current => current.binding !== binding || current.result?.task.id !== task.id ? current
+          : { ...current, result: updated, views: { ...current.views, [updated.intent.view]: updated } });
+      }
     } catch (error) { if (owner.active) patch(owner, { error: agentWorkspaceError(error, "read") }); }
     finally { owner.busy = false; patch(owner, { busy: false }); }
   }
@@ -91,9 +106,14 @@ export function useWearableGeneration(client: AgentWorkspaceClient | null, bindi
         const task = await owner.client.get(reference, owner.controller.signal);
         if (!owner.active) return;
         pending.current = { binding, command: null };
-        patch(owner, { pending: null, result: { task, intent: command.body.input } });
+        accept(owner, { task, intent: command.body.input });
       } catch (error) { if (owner.active) patch(owner, { error: agentWorkspaceError(error, "read") }); }
       finally { owner.busy = false; patch(owner, { busy: false }); }
+    },
+    selectView(view: WearableView) {
+      const owner = lease.current, result = state.views[view];
+      if (!owner?.active || owner.busy || !result || state.pending) return false;
+      patch(owner, { result, error: null }); return true;
     },
     clearError() { const owner = lease.current; if (owner?.active) patch(owner, { error: null }); },
   };

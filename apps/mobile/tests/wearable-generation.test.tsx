@@ -57,4 +57,23 @@ describe("wearable generation recovery", () => {
     await waitFor(() => expect(hook.result.current.busy).toBe(false));
     expect(hook.result.current.pending).toEqual(first);
   });
+  it("keeps the overall result when a detail completes and switches cached views without new submissions", async () => {
+    const save = vi.fn(async (command: WearableCommand) => ({ command, createdAt: "2026-11-06T00:00:00Z", expiresAt: "2026-11-07T00:00:00Z" }));
+    const submit = vi.fn(async (draft: Awaited<ReturnType<typeof save>>) => ({ item: { ...task(draft.command), state: "completed" as const,
+      canCancel: false, billing: { ...task(draft.command).billing, state: "charged" as const } }, replayed: false }));
+    const client = { accountId: id(10), saveWearableDraft: save, submitWearableDraft: submit } as unknown as AgentWorkspaceClient;
+    const hook = renderHook(() => useWearableGeneration(client, "synthetic-session-binding-a", true, terms));
+    const mixed = decodeWearableInput({ ...input, view: "overall", items: [{ source: "favorite", id: id(3), slot: "hand" },
+      { source: "work", id: id(4), slot: "top" }] });
+    act(() => hook.result.current.start(mixed));
+    await waitFor(() => expect(hook.result.current.views.overall?.task.state).toBe("completed"));
+    const parent = hook.result.current.views.overall!.task.id;
+    act(() => hook.result.current.start(decodeWearableInput({ ...mixed, view: "hand", overallGenerationId: parent })));
+    await waitFor(() => expect(hook.result.current.views.hand?.task.state).toBe("completed"));
+    act(() => { expect(hook.result.current.selectView("overall")).toBe(true); });
+    expect(hook.result.current.result?.task.id).toBe(parent);
+    act(() => { expect(hook.result.current.selectView("hand")).toBe(true); });
+    expect(hook.result.current.result?.intent.overallGenerationId).toBe(parent);
+    expect(submit).toHaveBeenCalledTimes(2);
+  });
 });
