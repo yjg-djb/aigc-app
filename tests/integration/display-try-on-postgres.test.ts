@@ -22,6 +22,7 @@ import { createPostgresDisplayResultRepository } from "../../server/storage/post
 import { createDisplayAgentArtifactAdapter } from "../../server/integrations/display-agent-artifact-adapter.ts";
 import { agentAppFixture } from "../fixtures/agent-app-runtime.ts";
 import { displayResultWire } from "../fixtures/display-agent-result.ts";
+import { assertVehicleDisplaySource, resolveVehicleDisplaySource } from "../../server/storage/postgres/vehicle-display-source.ts";
 
 const url = process.env.TRY_ON_TEST_DATABASE_URL;
 // Windows may reserve 56437; both accepted endpoints remain fixed loopback-only synthetic databases.
@@ -180,6 +181,60 @@ describe.skipIf(!url).sequential("outfit immutable source and existing display a
     await database.query("insert into cart_items(id,user_id,product_id,variant_id,quantity,customization) values($1,$2,$3,$4,2,'{}')", [cartId, x.h.userId, productId, variantId]);
     return { storeId, categoryId, productId, cartId, variantId };
   }
+  it("resolves an owned vehicle work through the same vehicle source contract", async () => {
+    const x = await setup(), original = x.h.creative.createTask.getMockImplementation()!;
+    x.h.creative.createTask.mockImplementation(async (user, input) => {
+      const task = await original(user, input), result = task.result as { creative_agent: { design_brief: Record<string, unknown> } };
+      const brief = result.creative_agent.design_brief, identity = brief.identity_fingerprint as Record<string, unknown>;
+      brief.product_type = "车身改色膜"; identity.specialist_skill_id = "category.vehicle_wrap.body_wrap";
+      identity.product_form = "汽车车身贴膜";
+      brief.category_capability = { family: "vehicle_wrap", subcategory: "body_wrap", specialist_skill_id: "category.vehicle_wrap.body_wrap" };
+      return task;
+    });
+    const body = x.h.createInput(); await x.h.runtime().service.create(x.h.userId, "creative", body); await x.h.runtime().scheduler.runOnce();
+    const task = await x.h.runtime().service.get(x.h.userId, body.idempotencyKey);
+    expect((await x.h.request(`/api/ai/agent-tasks/${task.id}/confirm`, { ...task.design!, idempotencyKey: task.id })).status).toBe(200);
+    const source = { source: "work" as const, id: task.id };
+    const result = await database.run(tx => resolveVehicleDisplaySource(tx, x.h.userId, source));
+    expect(result.asset.kind).toBe("private_result"); expect(result.productId).toBeNull();
+    await expect(database.run(tx => resolveVehicleDisplaySource(tx, x.h.foreign, source))).rejects.toMatchObject({ code: "AI_TRY_ON_SOURCE_UNAVAILABLE" });
+    await x.h.request(`/api/ai/private-results/${task.id}`, undefined, x.h.userId, "DELETE");
+    await expect(database.run(tx => resolveVehicleDisplaySource(tx, x.h.userId, source))).rejects.toMatchObject({ code: "AI_TRY_ON_SOURCE_UNAVAILABLE" });
+  });
+  it("resolves one vehicle product consistently from favorite and cart with ownership and category checks", async () => {
+    const x = await setup(), product = await catalog(x);
+    await database.query("update products set category='汽车用品',catalog_attributes=$2::jsonb where id=$1",
+      [product.productId, JSON.stringify({ product_type: "车身改色膜" })]);
+    const favorite = { source: "favorite" as const, id: product.productId }, cart = { source: "cart" as const, id: product.cartId };
+    const a = await database.run(tx => resolveVehicleDisplaySource(tx, x.h.userId, favorite));
+    const b = await database.run(tx => resolveVehicleDisplaySource(tx, x.h.userId, cart));
+    expect(a.productKey).toBe(b.productKey); expect(a.productId).toBe(product.productId);
+    expect(a.asset).toEqual(b.asset); expect(JSON.parse(a.snapshotJson).source).toBe("favorite");
+    expect(JSON.parse(b.snapshotJson).source).toBe("cart");
+    await expect(database.run(tx => assertVehicleDisplaySource(tx, x.h.userId, favorite, a.snapshotJson))).resolves.toMatchObject({ productKey: a.productKey });
+    await database.query("update products set cover_url='https://catalog.synthetic.invalid/new-film.png',updated_at=clock_timestamp() where id=$1", [product.productId]);
+    await expect(database.run(tx => assertVehicleDisplaySource(tx, x.h.userId, favorite, a.snapshotJson))).rejects.toMatchObject({ code: "AI_TRY_ON_SOURCE_CHANGED" });
+    await expect(database.run(tx => resolveVehicleDisplaySource(tx, x.h.foreign, favorite)))
+      .rejects.toMatchObject({ code: "AI_TRY_ON_SOURCE_UNAVAILABLE" });
+    await database.query("update products set catalog_attributes=$2::jsonb where id=$1", [product.productId, JSON.stringify({ product_type: "汽车玻璃膜" })]);
+    for (const source of [favorite, cart]) await expect(database.run(tx => resolveVehicleDisplaySource(tx, x.h.userId, source)))
+      .rejects.toMatchObject({ code: "AI_VEHICLE_SOURCE_UNSUPPORTED" });
+    await database.query("update products set catalog_attributes=$2::jsonb,brand_rights_current=false where id=$1", [product.productId, JSON.stringify({ product_type: "车身改色膜" })]);
+    await expect(database.run(tx => resolveVehicleDisplaySource(tx, x.h.userId, cart)))
+      .rejects.toMatchObject({ code: "AI_TRY_ON_SOURCE_UNAVAILABLE" });
+    expect(x.agent.createTask).not.toHaveBeenCalled();
+  });
+  it("retains an exact vehicle cart variant and rejects mismatched or missing variants", async () => {
+    const x = await setup(), product = await catalog(x, true);
+    await database.query("update products set category='汽车用品',catalog_attributes=$2::jsonb where id=$1", [product.productId, JSON.stringify({ product_type: "车身改色膜" })]);
+    const cart = { source: "cart" as const, id: product.cartId };
+    const result = await database.run(tx => resolveVehicleDisplaySource(tx, x.h.userId, cart));
+    expect(result.variantId).toBe(product.variantId); expect(result.asset).toEqual({ kind: "catalog", url: "https://catalog.synthetic.invalid/blue.png" });
+    await database.query("update product_variants set attributes=$2::jsonb where id=$1", [product.variantId, JSON.stringify({ product_type: "汽车玻璃膜" })]);
+    await expect(database.run(tx => resolveVehicleDisplaySource(tx, x.h.userId, cart))).rejects.toMatchObject({ code: "AI_VEHICLE_SOURCE_UNSUPPORTED" });
+    await database.query("update cart_items set variant_id=null where id=$1", [product.cartId]);
+    await expect(database.run(tx => resolveVehicleDisplaySource(tx, x.h.userId, cart))).rejects.toMatchObject({ code: "AI_TRY_ON_VARIANT_REQUIRED" });
+  });
   it("resolves owned jewelry separately without changing the legacy clothing endpoint", async () => {
     const x = await setup(), product = await catalog(x);
     await database.query("update products set category='首饰',catalog_attributes=$2::jsonb where id=$1",
