@@ -2,7 +2,7 @@ import type { QueryExecutor } from "../../core/database.ts";
 import { privateResultId, privateResultKey, validatePrivateResult, type PrivateResultRecord } from "../../context/ai-private-result.ts";
 import { displayIdentityDigest } from "../../context/display-agent-command.ts";
 import { displayProductProfile } from "../../context/display-product-profile.ts";
-import { tryOnError, tryOnGarmentKey, tryOnSource, type TryOnSource } from "../../context/display-try-on.ts";
+import { tryOnError, tryOnGarmentKey, tryOnSlot, tryOnSource, type TryOnSource } from "../../context/display-try-on.ts";
 import { isRelativeCatalogImageAddress } from "../../context/catalog-image-address.ts";
 import { productPolicyAuthorityPredicate } from "./catalog-read-repository.ts";
 import { savedWorkReadTable } from "./saved-work-retention-schema.ts";
@@ -32,7 +32,10 @@ export async function resolveVehicleDisplaySource(tx: QueryExecutor, rawUserId: 
     const brief = object(JSON.parse(String(row.brief_json)));
     if (displayIdentityDigest(JSON.stringify(brief.identity_fingerprint)) !== row.identity_sha256) throw tryOnError("AI_TRY_ON_SOURCE_CHANGED", 409);
     const profile = displayProductProfile({ source, id, brief, garmentSlot: null, canSelectGarment: false });
-    if (profile.subject !== "vehicle" || profile.placement !== "vehicle_body") throw tryOnError("AI_VEHICLE_SOURCE_UNSUPPORTED", 409);
+    const attrs = object(brief.catalog_attributes), identity = object(brief.identity_fingerprint);
+    if (profile.subject !== "vehicle" || profile.placement !== "vehicle_body" || attrs.try_on_slot != null || brief.try_on_slot != null
+      || [brief.product_type, identity.product_form].some(clue => tryOnSlot(undefined, clue) !== null))
+      throw tryOnError("AI_VEHICLE_SOURCE_UNSUPPORTED", 409);
     const record: PrivateResultRecord = { ...validatePrivateResult({ generationId: id, userId, sha256: String(row.sha256), byteLength: Number(row.byte_length),
       contentType: String(row.content_type) as PrivateResultRecord["contentType"], expiresAt: new Date(String(row.expires_at)).toISOString(), storageIdentity: String(row.storage_identity) }), objectKey: String(row.object_key) };
     if (privateResultKey(record) !== record.objectKey) throw tryOnError("AI_TRY_ON_SOURCE_UNAVAILABLE", 404);
@@ -45,7 +48,7 @@ export async function resolveVehicleDisplaySource(tx: QueryExecutor, rawUserId: 
       : "join cart_items relation on relation.product_id=product.id and relation.user_id=$2::uuid";
     const variant = source === "cart" ? "left join product_variants variant on variant.id=relation.variant_id and variant.product_id=product.id" : "left join product_variants variant on false";
     const where = source === "favorite" ? "product.id=$1::uuid" : "relation.id=$1::uuid and (relation.variant_id is null or variant.id is not null)";
-    const row = (await tx.query<Row>(`select product.id product_id,product.name,product.catalog_attributes,product.category,
+    const row = (await tx.query<Row>(`select product.id product_id,product.name,product.catalog_attributes,product.metadata,product.category,
       product.updated_at::text product_updated_at,product.price_version,product.cover_url,variant.id variant_id,variant.image_url,
       variant.attributes variant_attributes,variant.updated_at::text variant_updated_at,variant.price_version variant_price_version,
       relation.created_at::text relation_created_at,${source === "cart" ? "relation.updated_at::text relation_updated_at,relation.customization," : ""}
@@ -60,9 +63,10 @@ export async function resolveVehicleDisplaySource(tx: QueryExecutor, rawUserId: 
       const locked = (await tx.query<{ updated_at: string }>("select updated_at::text from product_variants where id=$1::uuid and product_id=$2::uuid for share", [row.variant_id, row.product_id])).rows[0];
       if (!locked || locked.updated_at !== row.variant_updated_at) throw tryOnError("AI_TRY_ON_SOURCE_CHANGED", 409);
     }
-    const attrs = object(row.catalog_attributes), variantAttrs = object(row.variant_attributes);
+    const attrs = object(row.catalog_attributes), variantAttrs = object(row.variant_attributes), metadata = object(row.metadata);
     const profile = displayProductProfile({ source, id, attributes: attrs, category: row.category, garmentSlot: null, canSelectGarment: false });
-    if (profile.subject !== "vehicle" || profile.placement !== "vehicle_body" || attrs.try_on_slot != null || variantAttrs.try_on_slot != null)
+    if (profile.subject !== "vehicle" || profile.placement !== "vehicle_body" || attrs.try_on_slot != null || variantAttrs.try_on_slot != null
+      || metadata.try_on_slot != null || tryOnSlot(undefined, row.category) !== null)
       throw tryOnError("AI_VEHICLE_SOURCE_UNSUPPORTED", 409);
     if (variantAttrs.product_type !== undefined) {
       const v = displayProductProfile({ source, id, attributes: { product_type: variantAttrs.product_type }, garmentSlot: null, canSelectGarment: false });
