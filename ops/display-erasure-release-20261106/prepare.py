@@ -17,7 +17,7 @@ CORE = '2d2a29cf1'
 FILES = ['server/storage/postgres/account-deletion-execution.ts', 'server/orchestration/account-deletion-worker.ts',
     'server/storage/postgres/account-display-erasure.ts', 'server/storage/postgres/display-source-erasure-candidate.ts',
     'server/storage/postgres/display-payload-erasure-candidate.ts']
-FILENAME = 'display-erasure-api-20261106-v1.tar.gz'
+FILENAME = 'display-erasure-api-20261106-v2.tar.gz'
 
 def require(ok, code='ERASURE_EXPORT_REFUSED'):
     if not ok: raise ValueError(code)
@@ -36,6 +36,7 @@ def old_exporter():
 def verifier():
     raw = (ROOT/'ops/creation-review28-release-20261104/verify-api-image.mjs').read_text(encoding='utf-8')
     raw = raw.replace('review28-release-source.json', 'display-erasure-source.json').replace('ido-review28-release-overlay-v1', 'ido-display-erasure-release-overlay-v1')
+    raw = raw.replace('./verify-review28-auth-hardening.mjs', './verify-display-erasure-auth-hardening.mjs')
     raw = raw.replace("const PARENT_SOURCE = '8c3b532ae4a6ac1da212019ce3ea18ec67a333564d4238e5b5c3e361c407300f';", f"const PARENT_SOURCE = '{PARENT_SOURCE}';")
     needle = '  await verifyAuthHardening(root);'
     require(raw.count(needle) == 1)
@@ -51,6 +52,15 @@ def verifier():
 '''
     raw = raw.replace(needle, extra + needle).replace("status: 'review28-api-source-verified'", "displayErasureCompatibility: true, status: 'display-erasure-api-source-verified'")
     return raw.encode()
+
+def auth_verifier():
+    raw = (ROOT/'ops/creation-review28-release-20261104/verify-auth-hardening.mjs').read_text(encoding='utf-8')
+    needle = '        queries.push({ sql, params });'
+    require(raw.count(needle) == 1, 'ERASURE_AUTH_FIXTURE_ANCHOR')
+    # The old offline DB stub knew no display-catalog query. Represent the real 0138 catalog,
+    # preserving every auth/worker assertion and the production fail-closed check.
+    return raw.replace(needle, needle + '''
+        if (sql.includes("to_regclass('public.ai_wearable_items')")) return { rows: [{ items: false, grants: false, vehicle: false }], rowCount: 1 };''').encode()
 
 def builder():
     raw = (ROOT/'ops/creation-review28-release-20261104/build-images.py').read_text(encoding='utf-8')
@@ -89,7 +99,8 @@ def assemble(commit):
         parentImage=PARENT, parentSourceManifestSha256=PARENT_SOURCE, serverFiles=len(server), changedServerFiles=3, addedServerFiles=3,
         files={n: pin(b) for n,b in sorted(server.items())}, schemaChanges=0, nativeChanges=0, paymentProviderChanges=0))
     payload = {n: server[n] for n in changed+added}
-    payload.update({'display-erasure-source.json': manifest, 'verify-display-erasure-image.mjs': verifier()})
+    payload.update({'display-erasure-source.json': manifest, 'verify-display-erasure-image.mjs': verifier(),
+        'verify-display-erasure-auth-hardening.mjs': auth_verifier()})
     alias = 'ido-erasure-api-parent:' + PARENT[7:]
     labels = {'io.ido.display-erasure.source-commit': commit, 'io.ido.display-erasure.source-manifest': sha(manifest), 'io.ido.display-erasure.parent-image': PARENT}
     dockerfile = f'FROM {alias}\nUSER root\nCOPY --chown=1000:1000 payload/ /app/\nUSER 1000:1000\nRUN node /app/verify-display-erasure-image.mjs {sha(manifest)}\n'
@@ -122,7 +133,7 @@ def export(commit, destination, rehearsal=None):
     if rehearsal:
         folder=Path(rehearsal); require(not folder.exists(),'ERASURE_REHEARSAL_EXISTS'); folder.mkdir(parents=True)
         local={**server,'display-erasure-source.json':manifest,'verify-display-erasure-image.mjs':verifier(),
-            'verify-review28-auth-hardening.mjs':(ROOT/'ops/creation-review28-release-20261104/verify-auth-hardening.mjs').read_bytes(),
+            'verify-display-erasure-auth-hardening.mjs':auth_verifier(),
             'verify-checkout-bootstrap.mjs':(ROOT/'ops/checkout-direct/verify-bootstrap.mjs').read_bytes(), 'package.json':b'{"type":"module"}'}
         for name,raw in local.items():
             path=folder/name; path.parent.mkdir(parents=True,exist_ok=True); path.write_bytes(raw)
