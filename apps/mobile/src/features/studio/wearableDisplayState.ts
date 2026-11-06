@@ -3,6 +3,12 @@ import { decodeWearableInput, type WearableDetail, type WearableInput } from "..
 import { wearableViewChoices, type SelectableWearable } from "./wearableSelection.ts";
 
 export interface WearableResult { readonly task: AgentTask; readonly intent: WearableInput }
+/** The first item keeps its original position; only the product IDs and placements leave the device. */
+export function wearablePrimaryIntent(projectId: string, modelId: string, scene: string, items: readonly SelectableWearable[]): WearableInput {
+  const choices = wearableViewChoices(items);
+  return decodeWearableInput({ mode: "wearable_v1", projectId, modelId, scene: scene.trim(), view: choices.primary,
+    overallGenerationId: null, items: items.map(item => ({ source: item.source, id: item.id, slot: item.slot })) });
+}
 /** Selection changes immediately hide pixels generated for an earlier configuration. */
 export function matchesWearableSelection(result: WearableResult | null, items: readonly SelectableWearable[], modelId: string | null, scene: string): boolean {
   if (!result || !modelId || result.task.agent !== "display" || result.task.projectId !== result.intent.projectId

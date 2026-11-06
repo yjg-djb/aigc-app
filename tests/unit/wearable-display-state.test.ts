@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { decodeWearableInput } from "../../apps/mobile/src/shared/ai/agentClient/wearable.ts";
 import type { AgentTask } from "../../apps/mobile/src/shared/ai/agentClient/types.ts";
-import { matchesWearableDetail, matchesWearableSelection, wearableDetailIntent } from "../../apps/mobile/src/features/studio/wearableDisplayState.ts";
+import { matchesWearableDetail, matchesWearableSelection, wearableDetailIntent, wearablePrimaryIntent } from "../../apps/mobile/src/features/studio/wearableDisplayState.ts";
 import type { SelectableWearable } from "../../apps/mobile/src/features/studio/wearableSelection.ts";
 
 const id = (n: number) => `80000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -15,6 +15,11 @@ const task: AgentTask = { id: id(5), agent: "display", projectId: id(3), state: 
   assets: [{ id: id(6), kind: "model_display", contentPath: "/private", expiresAt: "2026-11-06T01:00:00.000Z" }] };
 const overall = { task, intent }, now = Date.parse("2026-11-06T00:30:00Z");
 describe("wearable display result binding", () => {
+  it("starts a single piece in its wearing area and keeps mixed selections overall", () => {
+    expect(wearablePrimaryIntent(id(3), id(4), "自然光", [items[1]!]).view).toBe("hand");
+    expect(wearablePrimaryIntent(id(3), id(4), "自然光", items)).toEqual(intent);
+    expect(() => wearablePrimaryIntent(id(3), id(4), "自然光", [])).toThrow();
+  });
   it("hides old output immediately when model, scene, product or selection order changes", () => {
     expect(matchesWearableSelection(overall, items, id(4), "自然光")).toBe(true);
     expect(matchesWearableSelection(overall, items, id(7), "自然光")).toBe(false);
