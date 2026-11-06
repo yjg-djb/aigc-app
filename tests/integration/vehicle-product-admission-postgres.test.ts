@@ -20,7 +20,7 @@ import { createPostgresVehicleProductAdmissionRepository } from "../../server/st
 import { createPostgresVehicleProductSubmissionRepository } from "../../server/storage/postgres/vehicle-product-submission-repository.ts";
 import { resolveVehicleDisplaySource } from "../../server/storage/postgres/vehicle-display-source.ts";
 import { agentAppFixture } from "../fixtures/agent-app-runtime.ts";
-import { expectAdmissionWaitsForDeactivation } from "../fixtures/account-deactivation-race.ts";
+import { expectAdmissionWaitsForDeactivation, expectOperationWaitsForDeactivation } from "../fixtures/account-deactivation-race.ts";
 import { captureVehicleProductIntent } from "../../server/context/vehicle-product-display.ts";
 import { createVehicleProductPreparationService } from "../../server/orchestration/vehicle-product-preparation-service.ts";
 import { createPostgresAgentAppTaskRepository } from "../../server/storage/postgres/agent-app-task-repository.ts";
@@ -68,6 +68,17 @@ describe.skipIf(!url).sequential("vehicle product admission", () => {
       const request = x.body("favorite", x.product);
       await expectAdmissionWaitsForDeactivation(database, x.h.userId, request.idempotencyKey,
         () => x.repository.admit(x.h.userId, request, x.h.policies.display));
+    } finally { await x.h.close(); }
+  });
+  it("does not issue a vehicle source grant while account deactivation commits", async () => {
+    const x = await setup();
+    try {
+      const source = await database.run(tx => resolveVehicleDisplaySource(tx, x.h.userId, { source: "favorite", id: x.product }));
+      const token = "b".repeat(64), grants = createPostgresTryOnSourceGrantRepository(database);
+      await expectOperationWaitsForDeactivation(database, x.h.userId, () => grants.create({ tokenSha256: token, ownerId: x.h.userId,
+        source: "favorite", sourceId: x.product, snapshotJson: source.snapshotJson, sha256: "c".repeat(64), contentType: "image/png",
+        expiresAt: new Date(Date.now() + 60_000).toISOString() }), "AI_TRY_ON_SOURCE_MEDIA_UNAVAILABLE");
+      expect((await database.query("select count(*)::int n from ai_try_on_source_grants where token_sha256=$1", [token])).rows[0]).toEqual({ n: 0 });
     } finally { await x.h.close(); }
   });
   it("admits once under concurrency and freezes the owned favorite source", async () => {

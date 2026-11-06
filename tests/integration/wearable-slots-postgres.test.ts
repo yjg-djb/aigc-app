@@ -18,7 +18,7 @@ import { createSourceGrantService } from "../../server/orchestration/try-on-sour
 import { savedWorkRetentionChecksum, savedWorkRetentionSql } from "../../server/storage/postgres/saved-work-retention-schema.ts";
 import { assertWearableAdmission, createPostgresTryOnSourceRepository, createPostgresWearablePreparationSources, resolveWearableSource } from "../../server/storage/postgres/display-try-on-repository.ts";
 import { agentAppFixture } from "../fixtures/agent-app-runtime.ts";
-import { expectAdmissionWaitsForDeactivation } from "../fixtures/account-deactivation-race.ts";
+import { expectAdmissionWaitsForDeactivation, expectOperationWaitsForDeactivation } from "../fixtures/account-deactivation-race.ts";
 import { wearableProductPlacement } from "../../server/context/wearable-product-profile.ts";
 import { captureWearableIntent } from "../../server/context/wearable-display.ts";
 import { createWearablePreparationService } from "../../server/orchestration/wearable-preparation-service.ts";
@@ -62,6 +62,17 @@ describe.skipIf(!url).sequential("wearable source classifier parity", () => {
           overallGenerationId: null, items: [{ source: "favorite", id: randomUUID(), slot: "hand" }] } };
       const admission = createPostgresWearableAdmissionRepository(database);
       await expectAdmissionWaitsForDeactivation(database, h.userId, taskId, () => admission.admit(h.userId, request, h.policies.display));
+    } finally { await h.close(); }
+  });
+  it("does not issue a wearable source grant while account deactivation commits", async () => {
+    const h = await agentAppFixture(database);
+    try {
+      const productId = randomUUID(), token = "d".repeat(64), grants = createPostgresWearableSourceGrantRepository(database);
+      const snapshotJson = JSON.stringify({ source: "favorite", id: productId });
+      await expectOperationWaitsForDeactivation(database, h.userId, () => grants.create({ tokenSha256: token, ownerId: h.userId,
+        source: "favorite", sourceId: productId, snapshotJson, sha256: "e".repeat(64), contentType: "image/png",
+        expiresAt: new Date(Date.now() + 60_000).toISOString() }), "AI_TRY_ON_SOURCE_MEDIA_UNAVAILABLE");
+      expect((await database.query("select count(*)::int n from ai_wearable_source_grants where token_sha256=$1", [token])).rows[0]).toEqual({ n: 0 });
     } finally { await h.close(); }
   });
   it("matches application decisions for owned work metadata", async () => {

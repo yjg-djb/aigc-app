@@ -5,9 +5,13 @@ export function createPostgresWearableSourceGrantRepository(database: Database):
   return {
     async create(input) {
       const value = captureTryOnSourceGrant(input);
-      await database.query(`insert into ai_wearable_source_grants(token_sha256,owner_id,source,source_id,snapshot_json,sha256,content_type,expires_at)
-        values($1,$2::uuid,$3,$4::uuid,$5,$6,$7,$8::timestamptz)`,
-      [value.tokenSha256, value.ownerId, value.source, value.sourceId, value.snapshotJson, value.sha256, value.contentType, value.expiresAt]);
+      await database.run(async tx => {
+        if (!(await tx.query("select id from profiles where id=$1::uuid and account_status='active' for share", [value.ownerId])).rows.length)
+          throw tryOnSourceGrantError();
+        await tx.query(`insert into ai_wearable_source_grants(token_sha256,owner_id,source,source_id,snapshot_json,sha256,content_type,expires_at)
+          values($1,$2::uuid,$3,$4::uuid,$5,$6,$7,$8::timestamptz)`,
+        [value.tokenSha256, value.ownerId, value.source, value.sourceId, value.snapshotJson, value.sha256, value.contentType, value.expiresAt]);
+      });
     },
     async authorize(tokenSha256) {
       if (typeof tokenSha256 !== "string" || !/^[a-f0-9]{64}$/u.test(tokenSha256)) throw tryOnSourceGrantError();
