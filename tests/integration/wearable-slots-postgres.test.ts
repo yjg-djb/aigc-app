@@ -1,0 +1,144 @@
+import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { Database } from "../../server/core/database.ts";
+import { tryOnAppRuntimeMigrations, tryOnV2AppRuntimeMigrations } from "../../server/candidates/agent-app-migrations.ts";
+import { createPostgresDatabase } from "../../server/storage/postgres/database.ts";
+import { applyPostgresMigrations } from "../../server/storage/postgres/migrations.ts";
+import { wearableSlotsCandidate } from "../../server/storage/postgres/wearable-slots-candidate.ts";
+import { wearableItemsCandidate } from "../../server/storage/postgres/wearable-items-candidate.ts";
+import { savedWorkRetentionChecksum, savedWorkRetentionSql } from "../../server/storage/postgres/saved-work-retention-schema.ts";
+import { resolveWearableSource } from "../../server/storage/postgres/display-try-on-repository.ts";
+import { agentAppFixture } from "../fixtures/agent-app-runtime.ts";
+import { wearableProductPlacement } from "../../server/context/wearable-product-profile.ts";
+import { tryOnSlot, tryOnSlotFromClues } from "../../server/context/display-try-on.ts";
+
+const url = process.env.TRY_ON_TEST_DATABASE_URL;
+if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_TRY_ON_DATABASE_REQUIRED");
+describe.skipIf(!url).sequential("wearable source classifier parity", () => {
+  let database: Database, admin: Database;
+  const name = `wearable_slots_${randomUUID().replaceAll("-", "")}`, id = randomUUID();
+  beforeAll(async () => {
+    admin = createPostgresDatabase({ connectionString: url! }); await admin.query(`create database ${name}`);
+    const target = new URL(url!); target.pathname = `/${name}`;
+    database = createPostgresDatabase({ connectionString: target.href });
+    await applyPostgresMigrations(database, tryOnAppRuntimeMigrations);
+    await database.query(await readFile("ido-ai-engine/backend/migrations/0003_durable_creative_tasks.sql", "utf8"));
+    await applyPostgresMigrations(database, [...tryOnV2AppRuntimeMigrations, wearableSlotsCandidate, wearableItemsCandidate]);
+  }, 30000);
+  afterAll(async () => { await database?.close(); if (admin) { await admin.query(`drop database if exists ${name}`); await admin.close(); } });
+  const jewelry = (kind: string) => ({ identity_fingerprint: { specialist_skill_id: `category.jewelry.${kind}`, product_form: kind },
+    category_capability: { specialist_skill_id: `category.jewelry.${kind}`, family: "jewelry", subcategory: kind } });
+  it("matches application decisions for owned work metadata", async () => {
+    const cases = [jewelry("ring"), jewelry("necklace"), jewelry("earwear"), jewelry("bracelet"),
+      { ...jewelry("ring"), product_type: "shirt" }, { ...jewelry("necklace"), try_on_slot: "top" },
+      { ...jewelry("ring"), category_capability: { specialist_skill_id: "category.jewelry.necklace", family: "jewelry", subcategory: "necklace" } },
+      { product_type: "shirt" }, { product_type: "pants" }, { product_type: "模糊产品" }];
+    for (const brief of cases) {
+      const raw = brief as { product_type?: unknown; try_on_slot?: unknown; identity_fingerprint?: { product_form?: unknown } };
+      const garmentSlot = tryOnSlotFromClues(raw.try_on_slot, raw.product_type, raw.identity_fingerprint?.product_form);
+      const expected = wearableProductPlacement({ source: "work", id, brief, garmentSlot, canSelectGarment: !!garmentSlot });
+      const actual = (await database.query<{ value: string | null }>("select wearable_work_slot($1::jsonb) value", [JSON.stringify(brief)])).rows[0]!.value;
+      expect(actual, JSON.stringify(brief)).toBe(expected);
+    }
+  });
+  it("matches application decisions for catalog metadata and explicit conflicts", async () => {
+    for (const productType of ["戒指", "耳环", "项链", "shirt", "pants", "constructor", "精美项链"]) {
+      for (const category of ["首饰", "T恤"]) {
+        const attrs = { product_type: productType }, slot = tryOnSlotFromClues(undefined, productType, category);
+        const expected = wearableProductPlacement({ source: "favorite", id, attributes: attrs, category, garmentSlot: slot, canSelectGarment: !!slot });
+        const actual = (await database.query<{ value: string | null }>("select wearable_catalog_slot($1::jsonb,'{}'::jsonb,'{}'::jsonb,$2) value", [JSON.stringify(attrs), category])).rows[0]!.value;
+        expect(actual, `${productType}/${category}`).toBe(expected);
+      }
+    }
+  });
+  it("rejects a variant with a conflicting or unknown product type", async () => {
+    for (const productType of ["戒指", "项链", "shirt"]) {
+      for (const variantType of ["戒指", "项链", "shirt", "pants", "未知"]) {
+        const attrs = { product_type: productType }, variant = { product_type: variantType }, category = "其他";
+        const garmentSlot = tryOnSlotFromClues(undefined, productType, category);
+        const base = wearableProductPlacement({ source: "cart", id, attributes: attrs, category, garmentSlot, canSelectGarment: !!garmentSlot });
+        const variantSlot = tryOnSlot(undefined, variantType) ?? wearableProductPlacement({ source: "cart", id,
+          attributes: variant, garmentSlot: null, canSelectGarment: false });
+        const expected = variantSlot && variantSlot === base ? base : null;
+        const actual = (await database.query<{ value: string | null }>("select wearable_catalog_slot($1::jsonb,$2::jsonb,'{}'::jsonb,$3) value",
+          [JSON.stringify(attrs), JSON.stringify(variant), category])).rows[0]!.value;
+        expect(actual, `${productType}/${variantType}`).toBe(expected);
+      }
+    }
+  });
+  it("enforces catalog ownership, rights, source version and immutable admission at database level", async () => {
+    const h = await agentAppFixture(database);
+    try {
+      const storeId = randomUUID(), categoryId = randomUUID(), productId = randomUUID();
+      await database.query("insert into stores(id,owner_id,name,slug,store_type,status,qualification_expires_at) values($1,$2,'Shop',$3,'merchant','active',clock_timestamp()+interval '1 day')", [storeId, h.foreign, storeId]);
+      await database.query("insert into product_categories(id,name,slug) values($1,'首饰',$2)", [categoryId, categoryId]);
+      await database.query(`insert into products(id,store_id,category_id,name,category,status,base_price,cover_url,catalog_attributes)
+        values($1,$2,$3,'Ring','首饰','active',12,'https://catalog.synthetic.invalid/ring.png','{"product_type":"戒指"}'::jsonb)`, [productId, storeId, categoryId]);
+      await database.query("insert into product_favorites(user_id,product_id) values($1,$2)", [h.userId, productId]);
+      const resolved = await database.run(tx => resolveWearableSource(tx, h.userId, { source: "favorite", id: productId, slot: "hand" }));
+      const valid = async (user = h.userId, snapshot = resolved.snapshotJson) => (await database.query<{ ok: boolean }>(
+        "select wearable_item_authorized(row($1::uuid,$2::uuid,0,'favorite',$3::uuid,'hand',$4::uuid,$5)::ai_wearable_items) ok",
+        [randomUUID(), user, productId, resolved.garmentKey, snapshot])).rows[0]!.ok;
+      expect(await valid()).toBe(true);
+      expect(await valid(h.foreign)).toBe(false);
+      await expect(database.query(`insert into ai_wearable_items(generation_id,user_id,position,source,source_id,slot,garment_key,snapshot_json)
+       values($1,$2,0,'favorite',$3,'hand',$4,$5)`, [randomUUID(), h.userId, productId, resolved.garmentKey, resolved.snapshotJson]))
+        .rejects.toThrow("AI_WEARABLE_ADMISSION_AUTHORITY_INVALID");
+      await database.query("update products set catalog_attributes=$2::jsonb where id=$1", [productId, JSON.stringify({ product_type: "项链" })]);
+      expect(await valid()).toBe(false);
+      await database.query("update products set catalog_attributes=$2::jsonb,brand_rights_current=false where id=$1", [productId, JSON.stringify({ product_type: "戒指" })]);
+      expect(await valid()).toBe(false);
+    } finally { await h.close(); }
+  });
+  it("enforces confirmed work ownership and revocation for jewelry", async () => {
+    const h = await agentAppFixture(database);
+    try {
+      const original = h.creative.createTask.getMockImplementation()!;
+      h.creative.createTask.mockImplementation(async (user, input) => {
+        const task = await original(user, input), result = task.result as { creative_agent: { design_brief: Record<string, unknown> } };
+        const brief = result.creative_agent.design_brief, identity = brief.identity_fingerprint as Record<string, unknown>;
+        brief.product_type = "戒指"; identity.specialist_skill_id = "category.jewelry.ring"; identity.product_form = "戒指";
+        brief.category_capability = { family: "jewelry", subcategory: "ring", specialist_skill_id: "category.jewelry.ring" };
+        return task;
+      });
+      const body = h.createInput(); await h.runtime().service.create(h.userId, "creative", body); await h.runtime().scheduler.runOnce();
+      const task = await h.runtime().service.get(h.userId, body.idempotencyKey);
+      expect(task.state).toBe("completed");
+      expect((await h.request(`/api/ai/agent-tasks/${task.id}/confirm`, { ...task.design!, idempotencyKey: task.id })).status).toBe(200);
+      const resolved = await database.run(tx => resolveWearableSource(tx, h.userId, { source: "work", id: task.id, slot: "hand" }));
+      const valid = async (user = h.userId) => (await database.query<{ ok: boolean }>(
+        "select wearable_item_authorized(row($1::uuid,$2::uuid,0,'work',$3::uuid,'hand',$4::uuid,$5)::ai_wearable_items) ok",
+        [randomUUID(), user, task.id, resolved.garmentKey, resolved.snapshotJson])).rows[0]!.ok;
+      expect(await valid()).toBe(true);
+      expect(await valid(h.foreign)).toBe(false);
+      await h.request(`/api/ai/private-results/${task.id}`, undefined, h.userId, "DELETE");
+      expect(await valid()).toBe(false);
+    } finally { await h.close(); }
+  });
+  it("requires the verified saved-work schema when retention is installed", async () => {
+    await database.query(savedWorkRetentionSql);
+    await database.query("insert into saved_work.schema_version values(1,$1)", [savedWorkRetentionChecksum]);
+    const h = await agentAppFixture(database);
+    try {
+      const original = h.creative.createTask.getMockImplementation()!;
+      h.creative.createTask.mockImplementation(async (user, input) => {
+        const task = await original(user, input), result = task.result as { creative_agent: { design_brief: Record<string, unknown> } };
+        const brief = result.creative_agent.design_brief, identity = brief.identity_fingerprint as Record<string, unknown>;
+        brief.product_type = "项链"; identity.specialist_skill_id = "category.jewelry.necklace"; identity.product_form = "项链";
+        brief.category_capability = { family: "jewelry", subcategory: "necklace", specialist_skill_id: "category.jewelry.necklace" };
+        return task;
+      });
+      const body = h.createInput(); await h.runtime().service.create(h.userId, "creative", body); await h.runtime().scheduler.runOnce();
+      const task = await h.runtime().service.get(h.userId, body.idempotencyKey);
+      expect((await h.request(`/api/ai/agent-tasks/${task.id}/confirm`, { ...task.design!, idempotencyKey: task.id })).status).toBe(200);
+      const resolved = await database.run(tx => resolveWearableSource(tx, h.userId, { source: "work", id: task.id, slot: "neck" }));
+      const valid = async () => (await database.query<{ ok: boolean }>(
+        "select wearable_item_authorized(row($1::uuid,$2::uuid,0,'work',$3::uuid,'neck',$4::uuid,$5)::ai_wearable_items) ok",
+        [randomUUID(), h.userId, task.id, resolved.garmentKey, resolved.snapshotJson])).rows[0]!.ok;
+      expect(await valid()).toBe(true);
+      await database.query("update saved_work.schema_version set checksum='wrong'");
+      expect(await valid()).toBe(false);
+    } finally { await h.close(); }
+  });
+});

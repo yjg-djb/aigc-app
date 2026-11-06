@@ -1,7 +1,7 @@
 import { savedWorkReadTable } from "./saved-work-retention-schema.ts";
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import { privateResultId, privateResultKey, validatePrivateResult, type PrivateResultRecord } from "../../context/ai-private-result.ts";
-import { TRY_ON_SLOTS, tryOnError, tryOnGarmentKey, tryOnSlotFromClues, tryOnSource, tryOnSourcePath, type TryOnItem, type TryOnResolvedSource, type TryOnSource, type TryOnSourceRepository, type TryOnSourceView } from "../../context/display-try-on.ts";
+import { TRY_ON_SLOTS, tryOnError, tryOnGarmentKey, tryOnSlot, tryOnSlotFromClues, tryOnSource, tryOnSourcePath, type TryOnItem, type TryOnResolvedSource, type TryOnSource, type TryOnSourceRepository, type TryOnSourceView } from "../../context/display-try-on.ts";
 import { productPolicyAuthorityPredicate } from "./catalog-read-repository.ts";
 import { isRelativeCatalogImageAddress } from "../../context/catalog-image-address.ts";
 import { displayProductProfile } from "../../context/display-product-profile.ts";
@@ -76,9 +76,11 @@ async function resolveDisplaySource(tx: QueryExecutor, userId: string, item: { r
     const slot = wearable ? wearableProductPlacement({ source, id,
       attributes: { ...attrs, ...(explicitSlot === undefined ? {} : { try_on_slot: explicitSlot }) },
       category: row.category, garmentSlot, canSelectGarment: !!garmentSlot }) : garmentSlot;
-    if (wearable && variantAttrs.product_type !== undefined && wearableProductPlacement({ source, id,
-      attributes: { ...attrs, product_type: variantAttrs.product_type, ...(explicitSlot === undefined ? {} : { try_on_slot: explicitSlot }) },
-      category: row.category, garmentSlot, canSelectGarment: !!garmentSlot }) !== slot) throw tryOnError("AI_TRY_ON_SLOT_UNAVAILABLE", 409);
+    if (wearable && variantAttrs.product_type !== undefined) {
+      const variantSlot = tryOnSlot(undefined, variantAttrs.product_type) ?? wearableProductPlacement({ source, id,
+        attributes: { product_type: variantAttrs.product_type }, garmentSlot: null, canSelectGarment: false });
+      if (!variantSlot || variantSlot !== slot) throw tryOnError("AI_TRY_ON_SLOT_UNAVAILABLE", 409);
+    }
     const url = String((row.variant_id ? row.image_url : row.cover_url) ?? "");
     let parsed: URL; try { parsed = isRelativeCatalogImageAddress(url) ? new URL(url, "https://catalog-relative.invalid") : new URL(url); } catch { throw tryOnError("AI_TRY_ON_IMAGE_UNAVAILABLE", 409); }
     if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.hash || url.length > 8192) throw tryOnError("AI_TRY_ON_IMAGE_UNAVAILABLE", 409);

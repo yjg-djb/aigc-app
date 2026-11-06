@@ -210,6 +210,13 @@ describe.skipIf(!url).sequential("outfit immutable source and existing display a
     await expect(database.run(tx => resolveWearableSource(tx, x.h.userId,
       { source: "cart", id: product.cartId, slot: "hand" })))
       .rejects.toMatchObject({ code: "AI_TRY_ON_SLOT_UNAVAILABLE" });
+    await database.query("update products set category='服装',catalog_attributes=$2::jsonb where id=$1",
+      [product.productId, JSON.stringify({ product_type: "shirt" })]);
+    await database.query("update product_variants set attributes=$2::jsonb where id=$1",
+      [product.variantId, JSON.stringify({ product_type: "pants" })]);
+    await expect(database.run(tx => resolveWearableSource(tx, x.h.userId,
+      { source: "cart", id: product.cartId, slot: "top" })))
+      .rejects.toMatchObject({ code: "AI_TRY_ON_SLOT_UNAVAILABLE" });
   });
   it("only recommends categories for owned valid sources, while leaving unsupported film unavailable", async () => {
     const x = await setup(), item = x.intent.items.find(value => value.slot === "top")!, product = await catalog(x);
