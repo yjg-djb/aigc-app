@@ -7,6 +7,8 @@ import { applyPostgresMigrations } from "../../server/storage/postgres/migration
 import { displayProductMigrations } from "../../server/candidates/display-product-migrations.ts";
 import { displaySourceErasureCandidate } from "../../server/storage/postgres/display-source-erasure-candidate.ts";
 import { displayPayloadErasureCandidate } from "../../server/storage/postgres/display-payload-erasure-candidate.ts";
+import { createPostgresPrivateCleanupRepository } from "../../server/storage/postgres/ai-private-cleanup-repository.ts";
+import { createPrivateCleanupService } from "../../server/orchestration/ai-private-cleanup-service.ts";
 
 const url = process.env.TRY_ON_TEST_DATABASE_URL;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_TRY_ON_DATABASE_REQUIRED");
@@ -152,7 +154,7 @@ describe.skipIf(!url).sequential("restricted display source erasure candidate", 
       [id, owner, project, JSON.stringify(input), `/api/ai/private-results/${id}/content`, key]);
       await tx.query(`insert into ai_agent_app_tasks(generation_id,user_id,project_id,agent,scope_hash,request_fingerprint,dispatch_expires_at,undelivered_policy)
         values($1,$2,$3,'display',repeat('b',64),repeat('a',64),now()+interval '1 hour','release_undelivered_v1')`, [id, owner, project]);
-      const expires = new Date(Date.now() + 3_600_000).toISOString();
+      const expires = new Date(Date.now() - 120_000).toISOString();
       await tx.query(`insert into ai_private_publications(generation_id,user_id,attempt_count,provider,model,sha256,byte_length,content_type,expires_at,storage_identity)
         values($1,$2,1,'synthetic','synthetic',$3,100,'image/png',$4,$5)`, [id, owner, sha, expires, identity]);
       await tx.query(`insert into ai_private_results(generation_id,user_id,state,object_key,sha256,byte_length,content_type,expires_at,storage_identity)
@@ -165,5 +167,11 @@ describe.skipIf(!url).sequential("restricted display source erasure candidate", 
     const resultRow = (await database.query("select state,object_key,storage_identity from ai_private_results where generation_id=$1", [id])).rows[0];
     expect(resultRow).toEqual({ state: "revoked", object_key: key, storage_identity: identity });
     expect((await database.query("select object_key from ai_private_cleanup_sources where generation_id=$1", [id])).rows).toEqual([{ object_key: key }]);
+    const objects = new Set([key]);
+    const cleanup = createPrivateCleanupService(createPostgresPrivateCleanupRepository(database), { storageIdentity: identity,
+      async remove(objectKey) { objects.delete(objectKey); return { objectKey, outcome: "absence_observed" as const }; } });
+    expect(await cleanup.processNext("display-erasure-test", 120)).toMatchObject({ objectKey: key, outcome: "absence_observed" });
+    expect(objects.has(key)).toBe(false);
+    expect((await database.query("select state from ai_private_cleanup_jobs where generation_id=$1", [id])).rows[0]).toEqual({ state: "absence_observed" });
   });
 });
