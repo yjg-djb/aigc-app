@@ -20,6 +20,7 @@ import { createPostgresVehicleProductAdmissionRepository } from "../../server/st
 import { createPostgresVehicleProductSubmissionRepository } from "../../server/storage/postgres/vehicle-product-submission-repository.ts";
 import { resolveVehicleDisplaySource } from "../../server/storage/postgres/vehicle-display-source.ts";
 import { agentAppFixture } from "../fixtures/agent-app-runtime.ts";
+import { expectAdmissionWaitsForDeactivation } from "../fixtures/account-deactivation-race.ts";
 import { captureVehicleProductIntent } from "../../server/context/vehicle-product-display.ts";
 import { createVehicleProductPreparationService } from "../../server/orchestration/vehicle-product-preparation-service.ts";
 import { createPostgresAgentAppTaskRepository } from "../../server/storage/postgres/agent-app-task-repository.ts";
@@ -61,6 +62,14 @@ describe.skipIf(!url).sequential("vehicle product admission", () => {
         vehicle: { id: randomUUID(), sha256: "a".repeat(64), revision: "v1" }, scene: "自然光" } });
     return { h, product, cart, body, repository: createPostgresVehicleProductAdmissionRepository(database) };
   }
+  it("does not admit a vehicle product while account deactivation commits", async () => {
+    const x = await setup();
+    try {
+      const request = x.body("favorite", x.product);
+      await expectAdmissionWaitsForDeactivation(database, x.h.userId, request.idempotencyKey,
+        () => x.repository.admit(x.h.userId, request, x.h.policies.display));
+    } finally { await x.h.close(); }
+  });
   it("admits once under concurrency and freezes the owned favorite source", async () => {
     const x = await setup();
     try {

@@ -19,7 +19,8 @@ export function createPostgresVehicleProductAdmissionRepository(database: Databa
       const intent = captureVehicleProductIntent(command.input.display_agent);
       return database.run(async tx => {
         await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))", [`ai-generation:${command.id}`]);
-        if (!(await tx.query("select id from profiles where id=$1::uuid and account_status='active'", [userId])).rows.length)
+        // Serialize admission with account deactivation so an older snapshot cannot write after deletion begins.
+        if (!(await tx.query("select id from profiles where id=$1::uuid and account_status='active' for share", [userId])).rows.length)
           throw agentAppError("AI_AGENT_APP_UNAVAILABLE", 404);
         const prior = (await tx.query<{ user_id: string; agent: string; request_fingerprint: string }>(
           "select user_id,agent,request_fingerprint from ai_agent_app_tasks where generation_id=$1::uuid", [command.id])).rows[0];

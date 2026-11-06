@@ -18,6 +18,7 @@ import { createSourceGrantService } from "../../server/orchestration/try-on-sour
 import { savedWorkRetentionChecksum, savedWorkRetentionSql } from "../../server/storage/postgres/saved-work-retention-schema.ts";
 import { assertWearableAdmission, createPostgresTryOnSourceRepository, createPostgresWearablePreparationSources, resolveWearableSource } from "../../server/storage/postgres/display-try-on-repository.ts";
 import { agentAppFixture } from "../fixtures/agent-app-runtime.ts";
+import { expectAdmissionWaitsForDeactivation } from "../fixtures/account-deactivation-race.ts";
 import { wearableProductPlacement } from "../../server/context/wearable-product-profile.ts";
 import { captureWearableIntent } from "../../server/context/wearable-display.ts";
 import { createWearablePreparationService } from "../../server/orchestration/wearable-preparation-service.ts";
@@ -53,6 +54,16 @@ describe.skipIf(!url).sequential("wearable source classifier parity", () => {
   afterAll(async () => { await database?.close(); if (admin) { await admin.query(`drop database if exists ${name}`); await admin.close(); } });
   const jewelry = (kind: string) => ({ identity_fingerprint: { specialist_skill_id: `category.jewelry.${kind}`, product_form: kind },
     category_capability: { specialist_skill_id: `category.jewelry.${kind}`, family: "jewelry", subcategory: kind } });
+  it("does not admit wearable products while account deactivation commits", async () => {
+    const h = await agentAppFixture(database);
+    try {
+      const taskId = randomUUID(), request = { idempotencyKey: taskId, expectedPriceVersion: h.policies.display.priceVersion,
+        input: { mode: "wearable_v1", projectId: h.projectId, modelId: randomUUID(), scene: "自然光", view: "hand",
+          overallGenerationId: null, items: [{ source: "favorite", id: randomUUID(), slot: "hand" }] } };
+      const admission = createPostgresWearableAdmissionRepository(database);
+      await expectAdmissionWaitsForDeactivation(database, h.userId, taskId, () => admission.admit(h.userId, request, h.policies.display));
+    } finally { await h.close(); }
+  });
   it("matches application decisions for owned work metadata", async () => {
     const cases = [jewelry("ring"), jewelry("necklace"), jewelry("earwear"), jewelry("bracelet"),
       { ...jewelry("ring"), product_type: "shirt" }, { ...jewelry("necklace"), try_on_slot: "top" },
