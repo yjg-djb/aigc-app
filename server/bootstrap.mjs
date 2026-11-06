@@ -544,6 +544,7 @@ const mobileNativeAuthReady = mobileNativeAuthConfiguration ? createMobileNative
   reportDeletion: event => {
     if (event.code === "ACCOUNT_DELETION_FAILED") apiLogger.warn("account_deletion_failed", { requestId: event.requestId, reason: event.reason });
     else if (event.code === "ACCOUNT_DELETION_BLOCKED") apiLogger.info("account_deletion_blocked", { requestId: event.requestId, blockers: event.blockers });
+    else if (event.code === "ACCOUNT_DELETION_DEFERRED") apiLogger.info("account_deletion_deferred", { requestId: event.requestId, reason: event.reason });
     else apiLogger.info("account_deletion_completed", { requestId: event.requestId, identity: event.identity, counts: event.counts });
   },
 }) : null;

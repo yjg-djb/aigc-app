@@ -70,3 +70,7 @@ export const displaySourceErasureCandidate: PostgresMigration = Object.freeze({
   id: "0147_display_source_erasure_candidate", checksum: createHash("sha256").update(sql).digest("hex"),
   async up(tx: QueryExecutor) { await tx.query(sql); },
 });
+
+// Check deployed function bodies as well as migration receipts before deleting any identity.
+export const displaySourceErasureFunctions = Object.freeze([...sql.matchAll(/create function public\.(\w+)\([\s\S]*? as \$\$([\s\S]*?)\$\$;/gu)]
+  .map(match => Object.freeze({ name: match[1]!, digest: createHash("sha256").update(match[2]!).digest("hex") })));
