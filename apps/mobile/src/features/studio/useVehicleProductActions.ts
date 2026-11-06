@@ -22,7 +22,7 @@ export function useVehicleProductActions(options: { readonly catalog: Catalog; r
       const ok = await start.selection.select(item.source, item.id, () => {
         const now = latest.current;
         return !now.disabled && now.catalog.selectionVersion() === version && now.selection.version() === selectedVersion && now.tryOn.workId === work;
-      });
+      }, key(item));
       if (!ok) { latest.current.flash(copy.replaceStale); return; }
       const now = latest.current; now.catalog.clear(); if (now.tryOn.workId) now.tryOn.clearWork(); now.scene.clear(); now.dismiss();
     } catch { latest.current.flash(copy.sourceUnavailable); }

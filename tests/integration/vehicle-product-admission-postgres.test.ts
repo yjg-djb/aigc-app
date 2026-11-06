@@ -30,6 +30,9 @@ import { displayResultWire } from "../fixtures/display-agent-result.ts";
 import { createAgentAppRuntime } from "../../server/candidates/agent-app-runtime.ts";
 import { sendError } from "../../server/api/http.mjs";
 import { createPostgresWearableSourceRepository } from "../../server/storage/postgres/wearable-source-repository.ts";
+import { createPostgresTryOnSourceRepository } from "../../server/storage/postgres/display-try-on-repository.ts";
+import { createVehicleProductResources } from "../../server/candidates/vehicle-product-resources.ts";
+import { createDisplayVehicleReferenceService } from "../../server/orchestration/display-vehicle-reference-service.ts";
 
 const url = process.env.TRY_ON_TEST_DATABASE_URL;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_TRY_ON_DATABASE_REQUIRED");
@@ -93,9 +96,11 @@ describe.skipIf(!url).sequential("vehicle product admission", () => {
     try {
       const enabled = createPostgresWearableSourceRepository(database, { vehicleProducts: true });
       const legacy = createPostgresWearableSourceRepository(database);
+      const clothingOnly = createPostgresTryOnSourceRepository(database, { vehicleProducts: true });
       for (const [source, id] of [["favorite", x.product], ["cart", x.cart]] as const) {
         const item = (await enabled.list(x.h.userId, source)).items.find(row => row.id === id);
         expect(item).toMatchObject({ source, id, productId: x.product, title: "车身贴膜", unavailableReason: "AI_VEHICLE_PRODUCT_READY" });
+        expect((await clothingOnly.list(x.h.userId, source)).items.find(row => row.id === id)).toMatchObject({ source, id, productId: x.product, unavailableReason: "AI_VEHICLE_PRODUCT_READY" });
         expect((await legacy.list(x.h.userId, source)).items.find(row => row.id === id)?.unavailableReason).toBe("AI_TRY_ON_SLOT_UNAVAILABLE");
       }
       await database.query("update products set catalog_attributes=$2::jsonb where id=$1", [x.product, JSON.stringify({ product_type: "汽车玻璃膜" })]);
@@ -170,6 +175,32 @@ describe.skipIf(!url).sequential("vehicle product admission", () => {
       expect((await grants.readGrant(issued.token, new AbortController().signal)).sha256).toBe(sha256);
       await database.query("update products set brand_rights_current=false where id=$1", [x.product]);
       await expect(grants.readGrant(issued.token, new AbortController().signal)).rejects.toThrow();
+    } finally { await x.h.close(); }
+  });
+  it("assembles the actual source media and grant services for an admitted product", async () => {
+    const x = await setup();
+    try {
+      const request = x.body("favorite", x.product), intent = captureVehicleProductIntent(request.input), bytes = Buffer.from("synthetic-film-image-bytes-for-test");
+      const sha256 = createHash("sha256").update(bytes).digest("hex"), expiresAt = new Date(Date.now() + 60000).toISOString();
+      const reference = { id: intent.vehicle.id, kind: "platform" as const, ownerId: null, revision: intent.vehicle.revision,
+        sha256: intent.vehicle.sha256, mimeType: "image/png" as const, byteLength: 30, expiresAt: null };
+      const vehicles = createDisplayVehicleReferenceService({ async resolve() { return reference; } },
+        { async issue() { return { url: "https://assets.example/vehicle", sha256: reference.sha256, expiresAt }; } });
+      type Resources = Parameters<typeof createVehicleProductResources>[0];
+      const options: Resources = { database, storage: x.h.object.storage, media: {} as Resources["media"], models: {} as Resources["models"],
+        personal: {} as Resources["personal"], catalog: async () => ({ bytes, sha256, contentType: "image/png" }),
+        vehicles, origin: "https://assets.example", pathPrefix: "", ttlMs: 30000 };
+      expect(() => createVehicleProductResources({ ...options, origin: "https://assets.example/path" })).toThrow();
+      const resources = createVehicleProductResources(options);
+      await x.repository.admit(x.h.userId, request, x.h.policies.display);
+      const prepared = await resources.preparation.prepare(x.h.userId, request.idempotencyKey, intent);
+      const body = JSON.parse(prepared.body), image = body.vehicle_catalog_film.image;
+      expect(image.url).toMatch(/^https:\/\/assets\.example\/api\/ai\/vehicle-product\/source-media\/content\?access_token=/u);
+      const token = new URL(image.url).searchParams.get("access_token")!;
+      const read = await resources.grants.readGrant(token, new AbortController().signal);
+      expect(read.bytes).toEqual(bytes); expect(body.vehicle_catalog_film.content_sha256).toBe(sha256);
+      await database.query("update products set brand_rights_current=false where id=$1", [x.product]);
+      await expect(resources.grants.readGrant(token, new AbortController().signal)).rejects.toThrow();
     } finally { await x.h.close(); }
   });
   it("runs the opted-in source, draft, worker and reviewed publication as one flow", async () => {

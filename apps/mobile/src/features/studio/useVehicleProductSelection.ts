@@ -20,11 +20,11 @@ export function useVehicleProductSelection(client: AgentWorkspaceClient | null, 
   return { ...state,
     current: () => current.current.binding === binding ? current.current : empty(binding),
     version: () => revision.current,
-    async select(source: TryOnSource, id: string, valid: () => boolean = () => true) {
+    async select(source: TryOnSource, id: string, valid: () => boolean = () => true, expectedProductKey?: string) {
       const owner = lease.current, turn = revision.current;
       if (!owner?.active || owner.client !== client) return false;
       const item = await owner.client.vehicleProductSource(source, id, owner.controller.signal);
-      if (!owner.active || lease.current !== owner || revision.current !== turn || !valid()) return false;
+      if (!owner.active || lease.current !== owner || revision.current !== turn || !valid() || (expectedProductKey && item.productKey !== expectedProductKey)) return false;
       revision.current++; update({ binding, item, vehicle: null }); return true;
     },
     async restore(intent: VehicleProductInput, valid: () => boolean = () => true) {

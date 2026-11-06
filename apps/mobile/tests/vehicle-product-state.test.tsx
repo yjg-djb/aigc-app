@@ -56,4 +56,10 @@ describe("vehicle product state", () => {
     act(() => { result = hook.result.current.select("favorite", id(2)); hook.result.current.clear(); });
     await act(async () => { finish(source); expect(await result).toBe(false); }); expect(hook.result.current.item).toBeNull();
   });
+  it("does not silently select a changed catalog product", async () => {
+    const client = { vehicleProductSource: vi.fn(async () => ({ ...source, productKey: id(5) })) } as unknown as AgentWorkspaceClient;
+    const hook = renderHook(() => useVehicleProductSelection(client, "one", true));
+    await act(async () => { expect(await hook.result.current.select("favorite", id(2), () => true, source.productKey)).toBe(false); });
+    expect(hook.result.current.item).toBeNull();
+  });
 });
