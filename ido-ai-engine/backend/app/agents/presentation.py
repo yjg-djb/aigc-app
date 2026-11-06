@@ -250,15 +250,16 @@ class PresentationAgent(BaseAgent):
         if agent_input.vehicle_transfer is not None:
             brief = agent_input.source_brief
             capability = brief.category_capability if brief else None
-            if capability is None:
+            if capability is None and agent_input.vehicle_catalog_film is None:
                 raise ValueError("vehicle transfer requires a verified film category")
-            window = capability.subcategory == "window_film"
+            film_type = capability.subcategory if capability else "body_wrap"
+            window = film_type == "window_film"
             return {
                 "review_mode": "vehicle_transfer_v1",
                 "output_stage": "approved_product_presentation",
                 "reference_image_url": agent_input.source_asset.url,
                 "vehicle_reference_url": agent_input.vehicle_transfer.asset.url,
-                "film_type": capability.subcategory,
+                "film_type": film_type,
                 "film_policy": (
                     "Compare the source window-film tint, transparency, color and reflections "
                     "with the corresponding windows of the selected vehicle. Preserve visibility."
@@ -958,6 +959,7 @@ class PresentationAgent(BaseAgent):
             raise ValueError("wearable display is unavailable for the configured model providers")
         original_try_on = agent_input.try_on
         original_wearable = agent_input.wearable
+        original_catalog_film = agent_input.vehicle_catalog_film
         original_source = agent_input.source_asset
         if original_try_on is None and original_wearable is None and (
             self._freeze_source_reference or agent_input.vehicle_transfer
@@ -970,17 +972,21 @@ class PresentationAgent(BaseAgent):
                     ImageAsset(
                         url=original_source.url,
                         mime_type=original_source.mime_type,
+                        content_sha256=(original_catalog_film.content_sha256
+                                        if original_catalog_film is not None else None),
                         provider="presentation-reference",
                         model="source-design",
                     )
                 )
-            agent_input = agent_input.model_copy(
-                update={
-                    "design_asset": original_source.model_copy(
-                        update={"url": source.review_image.url}
+            frozen_source = original_source.model_copy(update={"url": source.review_image.url})
+            if original_catalog_film is not None:
+                agent_input = agent_input.model_copy(update={
+                    "vehicle_catalog_film": original_catalog_film.model_copy(
+                        update={"image": frozen_source}
                     )
-                }
-            )
+                })
+            else:
+                agent_input = agent_input.model_copy(update={"design_asset": frozen_source})
         if agent_input.vehicle_transfer is not None:
             vehicle = agent_input.vehicle_transfer
             async with measure_asset_stage(context.task_id, "selected_vehicle"):
@@ -1097,6 +1103,10 @@ class PresentationAgent(BaseAgent):
             plan = try_on_plan(agent_input, fidelity)
         elif agent_input.vehicle_transfer is not None:
             plan = plan.model_copy(update={
+                **({"product_family": "vehicle_wrap", "subcategory": "body_wrap",
+                    "output_kinds": [PresentationAssetKind.SCENE],
+                    "primary_kind": PresentationAssetKind.SCENE}
+                   if agent_input.vehicle_catalog_film is not None else {}),
                 "scene_direction": "Apply the source film design to the selected target vehicle.",
                 "fidelity_rules": [
                     "Preserve the selected vehicle's visible shape, lights, wheels and trim.",

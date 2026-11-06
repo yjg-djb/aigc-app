@@ -69,6 +69,17 @@ class VehicleTransferInput(BaseModel):
     content_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
 
 
+class VehicleCatalogFilmInput(BaseModel):
+    """Independently authorized body-film image from a product catalog."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    contract_version: Literal["vehicle_catalog_film_v1"]
+    item_id: UUID
+    image: DesignAssetInput
+    content_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+
+
 class TryOnInput(BaseModel):
     """Only server-resolved references enter this contract; provenance is not authorization."""
 
@@ -292,6 +303,7 @@ class PresentationAgentInput(BaseModel):
     design_brief: DesignBrief | None = None
     try_on: TryOnInput | None = None
     vehicle_transfer: VehicleTransferInput | None = None
+    vehicle_catalog_film: VehicleCatalogFilmInput | None = None
     wearable: WearableDisplayInput | None = None
     options: PresentationOptions = Field(default_factory=PresentationOptions)
     provider: str | None = None
@@ -299,7 +311,12 @@ class PresentationAgentInput(BaseModel):
 
     @model_validator(mode="after")
     def require_one_source(self) -> Self:
-        if self.wearable is not None:
+        if self.vehicle_catalog_film is not None:
+            if (self.wearable is not None or self.try_on is not None
+                or self.design_asset is not None or self.design_brief is not None
+                or self.vehicle_transfer is None):
+                raise ValueError("catalog film requires one product image and one selected vehicle")
+        elif self.wearable is not None:
             if (self.try_on is not None or self.vehicle_transfer is not None
                 or self.design_asset is not None or self.design_brief is not None
                 or self.options.model_reference_url is not None):
@@ -315,9 +332,9 @@ class PresentationAgentInput(BaseModel):
             capability = self.design_brief.category_capability if self.design_brief else None
             if (
                 self.try_on is not None
-                or not capability
-                or capability.family != "vehicle_wrap"
-                or capability.subcategory not in {"body_wrap", "window_film"}
+                or (self.vehicle_catalog_film is None and (
+                    not capability or capability.family != "vehicle_wrap"
+                    or capability.subcategory not in {"body_wrap", "window_film"}))
                 or self.options.auto_select_outputs
                 or not self.options.generate_scene
                 or self.options.generate_model_display
@@ -329,6 +346,8 @@ class PresentationAgentInput(BaseModel):
 
     @property
     def source_asset(self) -> DesignAssetInput:
+        if self.vehicle_catalog_film is not None:
+            return self.vehicle_catalog_film.image
         if self.wearable is not None:
             image = self.wearable.items[0].image
             return DesignAssetInput(url=image.url, mime_type=image.mime_type)
@@ -350,6 +369,8 @@ class PresentationAgentInput(BaseModel):
             value.pop("try_on", None)
         if self.vehicle_transfer is None:
             value.pop("vehicle_transfer", None)
+        if self.vehicle_catalog_film is None:
+            value.pop("vehicle_catalog_film", None)
         if self.wearable is None:
             value.pop("wearable", None)
         return value
