@@ -5,7 +5,7 @@ import { tryOnAppRuntimeMigrations } from "../../server/candidates/agent-app-mig
 import { rollbackTryOnAppUpgrade, tryOnAppUpgradePlan } from "../../server/candidates/try-on-app-upgrade.ts";
 import { createPostgresDatabase } from "../../server/storage/postgres/database.ts";
 import { applyPostgresMigrations } from "../../server/storage/postgres/migrations.ts";
-import { createPostgresTryOnSourceRepository } from "../../server/storage/postgres/display-try-on-repository.ts";
+import { captureWearableSources, createPostgresTryOnSourceRepository, resolveWearableSource } from "../../server/storage/postgres/display-try-on-repository.ts";
 import { createPostgresTryOnSourceGrantRepository } from "../../server/storage/postgres/try-on-source-grant-repository.ts";
 import { createTryOnSourceGrantService } from "../../server/orchestration/try-on-source-grant-service.ts";
 import { tryOnSourceGrantHash } from "../../server/context/try-on-source-grant.ts";
@@ -180,6 +180,37 @@ describe.skipIf(!url).sequential("outfit immutable source and existing display a
     await database.query("insert into cart_items(id,user_id,product_id,variant_id,quantity,customization) values($1,$2,$3,$4,2,'{}')", [cartId, x.h.userId, productId, variantId]);
     return { storeId, categoryId, productId, cartId, variantId };
   }
+  it("resolves owned jewelry separately without changing the legacy clothing endpoint", async () => {
+    const x = await setup(), product = await catalog(x);
+    await database.query("update products set category='首饰',catalog_attributes=$2::jsonb where id=$1",
+      [product.productId, JSON.stringify({ product_type: "戒指" })]);
+    const favorite = { source: "favorite" as const, id: product.productId, slot: "hand" as const };
+    const cart = { source: "cart" as const, id: product.cartId, slot: "hand" as const };
+    const resolved = await database.run(tx => resolveWearableSource(tx, x.h.userId, favorite));
+    expect(resolved).toMatchObject({ slot: "hand", productId: product.productId });
+    await expect(x.sources.inspect(x.h.userId, "favorite", product.productId))
+      .rejects.toMatchObject({ code: "AI_TRY_ON_SLOT_UNAVAILABLE" });
+    await expect(database.run(tx => resolveWearableSource(tx, x.h.foreign, favorite)))
+      .rejects.toMatchObject({ code: "AI_TRY_ON_SOURCE_UNAVAILABLE" });
+    await expect(database.run(tx => resolveWearableSource(tx, x.h.userId, { ...favorite, slot: "ear" })))
+      .rejects.toMatchObject({ code: "AI_TRY_ON_SLOT_CHANGED" });
+    await expect(database.run(tx => captureWearableSources(tx, x.h.userId, [favorite, cart])))
+      .rejects.toMatchObject({ code: "AI_TRY_ON_DUPLICATE_GARMENT" });
+    await database.query("update products set brand_rights_current=false where id=$1", [product.productId]);
+    await expect(database.run(tx => resolveWearableSource(tx, x.h.userId, favorite)))
+      .rejects.toMatchObject({ code: "AI_TRY_ON_SOURCE_UNAVAILABLE" });
+    expect(x.agent.createTask).not.toHaveBeenCalled();
+  });
+  it("rejects a jewelry variant whose product category conflicts with its parent", async () => {
+    const x = await setup(), product = await catalog(x, true);
+    await database.query("update products set category='首饰',catalog_attributes=$2::jsonb where id=$1",
+      [product.productId, JSON.stringify({ product_type: "戒指" })]);
+    await database.query("update product_variants set attributes=$2::jsonb where id=$1",
+      [product.variantId, JSON.stringify({ product_type: "项链" })]);
+    await expect(database.run(tx => resolveWearableSource(tx, x.h.userId,
+      { source: "cart", id: product.cartId, slot: "hand" })))
+      .rejects.toMatchObject({ code: "AI_TRY_ON_SLOT_UNAVAILABLE" });
+  });
   it("only recommends categories for owned valid sources, while leaving unsupported film unavailable", async () => {
     const x = await setup(), item = x.intent.items.find(value => value.slot === "top")!, product = await catalog(x);
     expect(await x.sources.displayProfile!(x.h.userId, "work", item.id)).toMatchObject({ subject: "person", placement: "apparel", selectionRoute: "try_on", garmentSlot: "top" });

@@ -1,11 +1,13 @@
 import { savedWorkReadTable } from "./saved-work-retention-schema.ts";
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import { privateResultId, privateResultKey, validatePrivateResult, type PrivateResultRecord } from "../../context/ai-private-result.ts";
-import { tryOnError, tryOnGarmentKey, tryOnSlotFromClues, tryOnSource, tryOnSourcePath, type TryOnItem, type TryOnResolvedSource, type TryOnSource, type TryOnSourceRepository, type TryOnSourceView } from "../../context/display-try-on.ts";
+import { TRY_ON_SLOTS, tryOnError, tryOnGarmentKey, tryOnSlotFromClues, tryOnSource, tryOnSourcePath, type TryOnItem, type TryOnResolvedSource, type TryOnSource, type TryOnSourceRepository, type TryOnSourceView } from "../../context/display-try-on.ts";
 import { productPolicyAuthorityPredicate } from "./catalog-read-repository.ts";
 import { isRelativeCatalogImageAddress } from "../../context/catalog-image-address.ts";
 import { displayProductProfile } from "../../context/display-product-profile.ts";
 import { displayIdentityDigest } from "../../context/display-agent-command.ts";
+import { wearableProductPlacement } from "../../context/wearable-product-profile.ts";
+import type { WearableIntent, WearableSlot } from "../../context/wearable-display.ts";
 
 type Row = Record<string, unknown>;
 const obj = (value: unknown): Readonly<Record<string, unknown>> => value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
@@ -13,17 +15,19 @@ const iso = (value: unknown) => new Date(String(value)).toISOString();
 async function viewer(tx: QueryExecutor, userId: string) {
   if (!(await tx.query("select id from profiles where id=$1::uuid and account_status='active' for share", [privateResultId(userId)])).rows.length) throw tryOnError("AI_TRY_ON_SOURCE_UNAVAILABLE", 404);
 }
-function resolved(view: TryOnSourceView, asset: TryOnResolvedSource["asset"], version: unknown, designBrief?: Readonly<Record<string, unknown>>): TryOnResolvedSource {
+type WearableSource = Omit<TryOnResolvedSource, "slot"> & { readonly slot: WearableSlot };
+type WearableSourceView = Omit<TryOnSourceView, "slot"> & { readonly slot: WearableSlot | null };
+function resolved(view: WearableSourceView, asset: TryOnResolvedSource["asset"], version: unknown, designBrief?: Readonly<Record<string, unknown>>): WearableSource {
   if (!view.slot) throw tryOnError("AI_TRY_ON_SLOT_UNAVAILABLE", 409);
   const snapshotJson = JSON.stringify({ source: view.source, id: view.id, garmentKey: view.garmentKey, productId: view.productId, variantId: view.variantId,
     title: view.title, slot: view.slot, asset, version, ...(designBrief ? { designBrief } : {}) });
   if (Buffer.byteLength(snapshotJson) > 512 * 1024) throw tryOnError("AI_TRY_ON_SOURCE_TOO_LARGE", 413);
   return Object.freeze({ ...view, slot: view.slot, asset, snapshotJson, ...(designBrief ? { designBrief } : {}) });
 }
-/** Caller may share the admission/claim transaction; no model, storage request or mutation occurs here. */
-export async function resolveTryOnSource(tx: QueryExecutor, userId: string, item: Pick<TryOnItem, "source" | "id"> & { readonly slot?: TryOnItem["slot"] }): Promise<TryOnResolvedSource> {
+/** Caller must bind the resulting snapshot to an admission transaction before dispatch. */
+async function resolveDisplaySource(tx: QueryExecutor, userId: string, item: { readonly source: TryOnSource; readonly id: string; readonly slot?: WearableSlot }, wearable: boolean): Promise<WearableSource> {
   await viewer(tx, userId); const id = privateResultId(item.id), source = tryOnSource(item.source);
-  let value: TryOnResolvedSource;
+  let value: WearableSource;
   if (source === "work") {
     const row = (await tx.query<Row>(`select r.*,r.expires_at::text expires_at_exact,s.brief_json,s.task_id,s.task_version,s.identity_sha256,s.quality_review_id
       from ai_generation_jobs j join ai_agent_app_tasks a on a.generation_id=j.id and a.agent='creative'
@@ -35,7 +39,9 @@ export async function resolveTryOnSource(tx: QueryExecutor, userId: string, item
       for share of j,a,s,r`, [id, userId])).rows[0];
     if (!row) throw tryOnError("AI_TRY_ON_SOURCE_UNAVAILABLE", 404);
     const brief = obj(JSON.parse(String(row.brief_json))), attrs = obj(brief.catalog_attributes);
-    const slot = tryOnSlotFromClues(attrs.try_on_slot ?? brief.try_on_slot, brief.product_type, obj(brief.identity_fingerprint).product_form);
+    const garmentSlot = tryOnSlotFromClues(attrs.try_on_slot ?? brief.try_on_slot, brief.product_type, obj(brief.identity_fingerprint).product_form);
+    if (wearable && displayIdentityDigest(JSON.stringify(brief.identity_fingerprint)) !== row.identity_sha256) throw tryOnError("AI_TRY_ON_SOURCE_CHANGED", 409);
+    const slot = wearable ? wearableProductPlacement({ source, id, brief, garmentSlot, canSelectGarment: !!garmentSlot }) : garmentSlot;
     const record: PrivateResultRecord = { ...validatePrivateResult({ generationId: id, userId, sha256: String(row.sha256), byteLength: Number(row.byte_length),
       contentType: String(row.content_type) as PrivateResultRecord["contentType"], expiresAt: iso(row.expires_at), storageIdentity: String(row.storage_identity) }), objectKey: String(row.object_key) };
     if (privateResultKey(record) !== record.objectKey) throw tryOnError("AI_TRY_ON_SOURCE_UNAVAILABLE", 404);
@@ -65,7 +71,14 @@ export async function resolveTryOnSource(tx: QueryExecutor, userId: string, item
       if (!locked || locked.updated_at !== row.variant_updated_at) throw tryOnError("AI_TRY_ON_SOURCE_CHANGED", 409);
     }
     const attrs = obj(row.catalog_attributes), variantAttrs = obj(row.variant_attributes), metadata = obj(row.metadata);
-    const slot = tryOnSlotFromClues(variantAttrs.try_on_slot ?? attrs.try_on_slot ?? metadata.try_on_slot, attrs.product_type, row.category);
+    const explicitSlot = variantAttrs.try_on_slot ?? attrs.try_on_slot ?? metadata.try_on_slot;
+    const garmentSlot = tryOnSlotFromClues(explicitSlot, attrs.product_type, row.category);
+    const slot = wearable ? wearableProductPlacement({ source, id,
+      attributes: { ...attrs, ...(explicitSlot === undefined ? {} : { try_on_slot: explicitSlot }) },
+      category: row.category, garmentSlot, canSelectGarment: !!garmentSlot }) : garmentSlot;
+    if (wearable && variantAttrs.product_type !== undefined && wearableProductPlacement({ source, id,
+      attributes: { ...attrs, product_type: variantAttrs.product_type, ...(explicitSlot === undefined ? {} : { try_on_slot: explicitSlot }) },
+      category: row.category, garmentSlot, canSelectGarment: !!garmentSlot }) !== slot) throw tryOnError("AI_TRY_ON_SLOT_UNAVAILABLE", 409);
     const url = String((row.variant_id ? row.image_url : row.cover_url) ?? "");
     let parsed: URL; try { parsed = isRelativeCatalogImageAddress(url) ? new URL(url, "https://catalog-relative.invalid") : new URL(url); } catch { throw tryOnError("AI_TRY_ON_IMAGE_UNAVAILABLE", 409); }
     if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.hash || url.length > 8192) throw tryOnError("AI_TRY_ON_IMAGE_UNAVAILABLE", 409);
@@ -78,6 +91,22 @@ export async function resolveTryOnSource(tx: QueryExecutor, userId: string, item
   }
   if (item.slot !== undefined && value.slot !== item.slot) throw tryOnError("AI_TRY_ON_SLOT_CHANGED", 409);
   return value;
+}
+/** Preserve the installed client's clothing-only contract. */
+export async function resolveTryOnSource(tx: QueryExecutor, userId: string, item: Pick<TryOnItem, "source" | "id"> & { readonly slot?: TryOnItem["slot"] }): Promise<TryOnResolvedSource> {
+  const value = await resolveDisplaySource(tx, userId, item, false);
+  if (!(TRY_ON_SLOTS as readonly string[]).includes(value.slot)) throw tryOnError("AI_TRY_ON_SLOT_UNAVAILABLE", 409);
+  return Object.freeze({ ...value, slot: value.slot as TryOnItem["slot"] });
+}
+/** New contract; classification is based only on the server's locked source metadata. */
+export async function resolveWearableSource(tx: QueryExecutor, userId: string, item: WearableIntent["items"][number]): Promise<WearableSource> {
+  return resolveDisplaySource(tx, userId, item, true);
+}
+export async function captureWearableSources(tx: QueryExecutor, userId: string, items: WearableIntent["items"]): Promise<readonly WearableSource[]> {
+  const values: WearableSource[] = [];
+  for (const item of [...items].sort((a, b) => `${a.source}:${a.id}`.localeCompare(`${b.source}:${b.id}`))) values.push(await resolveWearableSource(tx, userId, item));
+  if (new Set(values.map(value => value.garmentKey)).size !== values.length) throw tryOnError("AI_TRY_ON_DUPLICATE_GARMENT", 409);
+  return items.map(item => values.find(value => value.source === item.source && value.id === item.id)!);
 }
 export async function captureTryOnSources(tx: QueryExecutor, userId: string, items: readonly TryOnItem[]): Promise<readonly TryOnResolvedSource[]> {
   const values: TryOnResolvedSource[] = [];
