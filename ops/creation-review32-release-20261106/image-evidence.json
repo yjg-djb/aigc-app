@@ -1,0 +1,9 @@
+{
+  "observedAt": "2026-11-06",
+  "evidence": "Operator screenshot codex-clipboard-cefa912f-bfa8-4aef-9820-13f578d4506b.png",
+  "unit": "ido-display-erasure-images-3f39f20b28bb",
+  "result": "success",
+  "exitCode": 0,
+  "proof": "Receipt normalized from observed fields and the pinned build inputs. The switch must compare it with the full root-owned server receipt.",
+  "archiveSha256": "b43418485d447d3da5e82043541bf3c6cab5f2332e7f3dfb20bcef9c6e2e578b"
+}
