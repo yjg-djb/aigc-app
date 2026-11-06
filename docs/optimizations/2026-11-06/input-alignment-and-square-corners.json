@@ -1,0 +1,26 @@
+{
+  "date": "2026-11-06",
+  "status": "source-implemented-and-locally-validated",
+  "userApproval": "行，先就这样优化修改好。",
+  "baselineCommit": "1ff6bc127f5edd0abc66497568fc3e3ea90bb968",
+  "baselineTag": "checkpoint/input-alignment-before-20261106",
+  "changes": {
+    "apps/mobile/src/features/content/PublicSearchScreen.tsx": "Search text occupies the existing field height, disables Android font padding and centers text vertically. Existing field size, border and icons remain unchanged.",
+    "apps/mobile/src/features/create/CreatePromptComposer.tsx": "Center Android text vertically and use matching font-padding settings for the input and its measurement text. Preserve height calculation, four-line scroll cap, font tokens, counter, plus icon and touch/keyboard behavior.",
+    "apps/mobile/src/features/create/CreateConversation.tsx": "Set only the two outer bottom corner radii from 26 to 0. Preserve divider, bottom spacing and all other presentation."
+  },
+  "sourceDiff": { "files": 3, "changedLines": 4, "jsxChanges": 0, "dependencyChanges": 0 },
+  "validation": {
+    "mobileTypecheck": "passed: node apps/mobile/node_modules/typescript/bin/tsc --noEmit -p apps/mobile/tsconfig.json",
+    "regression": "passed: 4 existing suites, 33 tests (composer, conversation scroll, keyboard dismiss, public search lifecycle)",
+    "lint": "passed: 0 errors; one unchanged react-refresh/only-export-components warning at CreateConversation.tsx:69",
+    "mobileGuardrails": "passed: node scripts/check-mobile-guardrails.mjs",
+    "mobileBuildBinding": "passed: node scripts/check-mobile-staging-build-binding.mjs",
+    "pnpmLauncher": "Runtime launcher is pnpm 11.25.0 while this repo pins 11.9.0. The launcher stopped on the engine check. Both original check:mobile-guardrails scripts were executed directly and passed; dependency and lock files remain unchanged.",
+    "diffCheck": "passed; only the four approved style lines changed"
+  },
+  "installationBuilds": 0,
+  "otaPublished": false,
+  "nativeDeviceValidation": "not performed for this change; local tests are not device evidence",
+  "rollback": "Revert the source change commit; baseline tag is checkpoint/input-alignment-before-20261106. No database or server changes."
+}
