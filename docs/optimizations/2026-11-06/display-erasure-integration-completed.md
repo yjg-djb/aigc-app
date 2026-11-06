@@ -2,6 +2,17 @@
 
 2026-11-06，接续 `display-account-erasure-review.md` 的服务器只读基线核对。
 
+## 当前上线结论
+
+2026-11-06，优先事项“新展示数据与实际账号注销机制的核对、兼容实现和补丁部署”已完成。服务器由 review31 切换至 review32，实际镜像为 `sha256:66515b6db4640850f968d6686823e6373e028b05b9eb5474516ff8d9398294e7`。用户提供的切换回执为 `creation-review32-service-live`、退出码 0，`displayErasureCompatibility`、`accountDeletionRoutesLive`、`accountErasureLegacySchemaVerified`、`admissionOpen` 均为 true。加密备份及隔离恢复演练已通过，原登录配置保持，日常保留期清理由 review32 定时任务接管。
+
+独立外网复核时间为 2026-11-06 18:23:24（北京时间）：健康/就绪与登录可用性接口均为 200，匿名账号与浏览记录接口均为 401。公开 health 的 releaseSha 仍是继承基础镜像的 a203f32d4，实际补丁身份以镜像摘要及切换源码回执为准。
+
+精确执行控制器提交 `0e860a26df5f74bdd2e3169f6f16b25ad29edd25`；切换包摘要 `4adf0da759b920d0f3269f032cf9aa921cca67fbba95e036ada78d6ce6072d0b`。本地 63 项发布/恢复检查通过。v1 摘要录入漏字导致的拒绝发生在运行目录暂存和服务操作之前，已修正并保留失败记录；v2 的完整回执校验通过后执行成功。
+
+证据见 `ops/creation-review32-release-20261106/observed-switch-live.json`、`public-live-verification.json` 和 `deliverables/display-erasure-switch-20261106-v2/server-switch-success.png`。本次没有创建或删除真实测试账号、构建手机安装包或安装展示新迁移；后续整套展示功能发布仍按下文迁移顺序执行。
+
+
 ## 完成的处理
 
 - 常规七天冷静期执行器已接入展示清理，不再对有完整支持的新展示结构一概阻断。原 0138 基线维持原有流程；部分迁移、迁移摘要变化、函数正文变化、清理角色权限或执行授权不满足时，在移除登录身份前拒绝执行。

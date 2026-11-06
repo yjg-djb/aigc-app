@@ -1,0 +1,98 @@
+{
+  "observedAt": "2026-11-06",
+  "environment": "staging",
+  "host": "ido-staging-app-01",
+  "evidence": {
+    "kind": "operator-screenshot",
+    "source": "codex-clipboard-b210ae59-7460-4c96-a0f6-b07e09e8d9eb.png",
+    "archived": "deliverables/display-erasure-switch-20261106-v2/server-switch-success.png",
+    "sha256": "24b8c93730d50101e46eb10aa84a02705f3725fba7cde900c95d2fe1ebe6590c"
+  },
+  "unit": {
+    "name": "ido-creation-review32-switch-0e860a26df5f.service",
+    "Result": "success",
+    "ExecMainStatus": 0,
+    "ActiveState": "inactive",
+    "SubState": "dead",
+    "interpretation": "Completed one-shot switch task; this is not the state of the application service."
+  },
+  "receiptSubset": {
+    "status": "creation-review32-service-live",
+    "controllerCommit": "0e860a26df5f74bdd2e3169f6f16b25ad29edd25",
+    "image": "sha256:66515b6db4640850f968d6686823e6373e028b05b9eb5474516ff8d9398294e7",
+    "previousImage": "sha256:447b1357990a2bcc63c86f461fda55bc09a9ee214d9a4cd8093a778198894d14",
+    "imageSourceCommit": "3f39f20b28bb82661c7a824e30d4eb6f2ad18bc6",
+    "admissionOpen": true,
+    "displayErasureCompatibility": true,
+    "accountDeletionRoutesLive": true,
+    "accountErasureLegacySchemaVerified": true,
+    "realmReconciled": true,
+    "nativeAvailability": "sms",
+    "mobileAuthInstalledNow": false,
+    "nativeAuthConfigurationChanged": false,
+    "retentionTimer": "ido-creation-review32-retention-34bcd68236c945dcaa6c181b1d505867.timer",
+    "agentImage": "sha256:78161170d217f959d7918144e1c190fe2654361a3c93f7d309080ecada944d23",
+    "agentChanged": false,
+    "servedWebManifestSha256": "348fd267fca772e0eba41a34d0c7af13e4e5f938483c527c1c2edd806db29367",
+    "webChanged": false,
+    "schemaChanges": 0,
+    "mobileBuilds": 0,
+    "paymentTested": false
+  },
+  "observedPhases": [
+    "close-and-check-idle",
+    "backup-and-restore-rehearsal",
+    "native-auth",
+    "stop-and-select",
+    "start-new"
+  ],
+  "runtime": {
+    "directory": "/srv/ido-mobile-candidate-v1/creation-review32-20261106-v1",
+    "manifestSha256": "b38d5af0c7157bfa56cea897fab162b30ffe7ca3df6fe24684edc12271e66501",
+    "templateSha256": "21024cc9e49d519e8a63724464c5e6138424eb224a0eb7b49b84308b885ddc66",
+    "evidence": "Sealed controller pins; successful execution checks the full runtime before switching."
+  },
+  "publicVerification": {
+    "checkedAt": "2026-11-06T10:23:24.150Z",
+    "baseUrl": "https://staging.fcztcx.com/mobile-candidate/app-api",
+    "status": "passed",
+    "checks": {
+      "serviceReady": true,
+      "nativeSignInAvailable": true,
+      "accountRequiresAuthentication": true,
+      "viewingHistoryRequiresAuthentication": true
+    },
+    "responses": [
+      {
+        "path": "/api/health",
+        "status": 200
+      },
+      {
+        "path": "/api/health/ready",
+        "status": 200
+      },
+      {
+        "path": "/api/mobile-auth/availability",
+        "status": 200
+      },
+      {
+        "path": "/api/account",
+        "status": 401
+      },
+      {
+        "path": "/api/me/viewing-history",
+        "status": 401
+      }
+    ],
+    "checkoutContract": "commerce-checkout-v2",
+    "baseReleaseSha": "a203f32d46aaf85ff95cb9488507e09f2d0ac470",
+    "identityEvidence": "The public release SHA identifies the inherited base; the operator switch receipt binds the exact overlay image.",
+    "readOnly": true,
+    "authenticatedAccountDeletionPerformed": false,
+    "databaseWrites": 0,
+    "mobileBuilds": 0
+  },
+  "scope": "Account deletion compatibility overlay on the existing 0138 service; no new display schema or client deployment.",
+  "authenticatedDeletionPerformedByThisVerification": false,
+  "serverExecutionPending": false
+}
