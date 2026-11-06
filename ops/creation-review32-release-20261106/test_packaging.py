@@ -46,4 +46,45 @@ class Packaging(unittest.TestCase):
         old={**self.old,'ai-deployment-manifest.json':self.old['ai-deployment-manifest.json']+b'\n'}
         with self.assertRaisesRegex(ValueError,'PARENT_MANIFEST_CHANGED'):P.assemble('f'*40,old,{})
 
+    def test_recorded_image_matches_both_wrapped_screenshot_lines(self):
+        RUN,_,value=self.sealed()
+        image='sha256:66515b6db4640850'+'f968d6686823e6373e028b05b9eb5474516ff8d9398294e7'
+        self.assertEqual(value['imageReceipt']['apiImage'],image)
+        RUN.validate_receipt_pins(value['imageReceipt'])
+
+    def test_original_62_digit_error_is_rejected_even_when_both_pins_agree(self):
+        original=P.blob
+        good=b'sha256:66515b6db4640850f968d6686823e6373e028b05b9eb5474516ff8d9398294e7'
+        bad=b'sha256:66515b6db4640850f968d66823e6373e028b05b9eb5474516ff8d9398294e7'
+        def corrupted(commit,name):
+            raw=original(commit,name)
+            return raw.replace(good,bad) if name.endswith(('observed-image-receipt.json','derive-runtime.py')) else raw
+        with patch.object(P,'blob',corrupted),self.assertRaisesRegex(ValueError,'IMAGE_DIGEST_INVALID'):
+            P.assemble('f'*40,self.old,{})
+
+    def test_every_image_pin_requires_exactly_64_lowercase_hex_digits(self):
+        RUN,_,value=self.sealed()
+        for field in ('apiImage','apiParentImage','agentImage','agentParentImage'):
+            for invalid in ('sha256:'+'a'*62,'sha256:'+'a'*65,'sha256:'+'G'*64,'sha256:'+'A'*64,None):
+                receipt={**value['imageReceipt'],field:invalid}
+                with self.subTest(field=field,invalid=invalid),self.assertRaisesRegex(ValueError,'IMAGE_DIGEST_INVALID'):
+                    RUN.validate_receipt_pins(receipt)
+
+    def test_mismatches_report_only_known_paths_and_reject_type_drift(self):
+        RUN,_,value=self.sealed();actual=copy.deepcopy(value['imageReceipt'])
+        actual['apiImage']='private-value';actual['apiProof']['accountDeletion']=False
+        actual['unknown-sensitive-field']='private-value'
+        with patch.object(RUN,'read_image_receipt',lambda:actual),patch('builtins.print') as out:
+            with self.assertRaisesRegex(ValueError,'BUILD_RECEIPT_CHANGED'):RUN.require_build_receipt(value['imageReceipt'])
+        message=json.loads(out.call_args.args[0])
+        self.assertEqual(set(message['fields']),{'receipt.$extraKeys','receipt.apiImage','receipt.apiProof.accountDeletion'})
+        self.assertNotIn('private-value',str(message));self.assertNotIn('unknown-sensitive-field',str(message))
+        actual=copy.deepcopy(value['imageReceipt']);actual['databaseWrites']=False
+        self.assertEqual(RUN.receipt_difference_paths(value['imageReceipt'],actual),['receipt.databaseWrites'])
+
+    def test_exact_successful_receipt_passes_before_continuing(self):
+        RUN,_,value=self.sealed()
+        with patch.object(RUN,'read_image_receipt',lambda:copy.deepcopy(value['imageReceipt'])):
+            RUN.require_build_receipt(value['imageReceipt'])
+
 if __name__=='__main__':unittest.main(verbosity=2)

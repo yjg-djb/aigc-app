@@ -20,6 +20,37 @@ def require(ok, code='MAINLINE_ENTRY_REFUSED'):
     if ok is not True: raise ValueError(code)
 
 
+def validate_receipt_pins(receipt):
+    for key in ('apiImage', 'apiParentImage', 'agentImage', 'agentParentImage'):
+        require(isinstance(receipt.get(key), str) and re.fullmatch(r'sha256:[a-f0-9]{64}', receipt[key]) is not None,
+                'MAINLINE_IMAGE_DIGEST_INVALID')
+    for value, length in ((receipt.get('sourceCommit'), 40), (receipt.get('apiProof', {}).get('sourceCommit'), 40),
+                          (receipt.get('agentProof', {}).get('sourceCommit'), 40),
+                          (receipt.get('runtime', {}).get('manifestSha256'), 64),
+                          (receipt.get('runtime', {}).get('templateSha256'), 64)):
+        require(isinstance(value, str) and re.fullmatch('[a-f0-9]{'+str(length)+'}', value) is not None,
+                'MAINLINE_RECEIPT_PIN_INVALID')
+
+
+def receipt_difference_paths(expected, actual, path='receipt'):
+    # Report known field names only, never unknown keys or receipt values.
+    if type(expected) is not type(actual): return [path]
+    if isinstance(expected, dict):
+        result = [path+'.$extraKeys'] if set(actual)-set(expected) else []
+        for key in sorted(expected):
+            result.extend([path+'.'+key] if key not in actual else receipt_difference_paths(expected[key], actual[key], path+'.'+key))
+        return result[:32]
+    return [] if expected == actual else [path]
+
+
+def require_build_receipt(expected):
+    actual = read_image_receipt()
+    differences = receipt_difference_paths(expected, actual)
+    if differences:
+        print(json.dumps(dict(status='build-receipt-mismatch', fields=differences, servicesChanged=False)), flush=True)
+    require(not differences, 'MAINLINE_BUILD_RECEIPT_CHANGED')
+
+
 def payload():
     raw = gzip.decompress(base64.b85decode(BUNDLE))
     require(hashlib.sha256(raw).hexdigest() == BUNDLE_SHA)
@@ -136,6 +167,7 @@ def main(action):
     D = load('mainline_derive', files['derive-runtime.py'], '/sealed-mainline-ai/derive-runtime.py')
     # Re-read the complete successful image build receipt before any service change.
     receipt = value['imageReceipt']
+    validate_receipt_pins(receipt)
     require(receipt['status'] == 'display-erasure-images-built-not-deployed' and receipt['apiImage'] == D.IMAGE != D.OLD_IMAGE == receipt['apiParentImage']
             and receipt['agentImage'] == D.AGENT_IMAGE == D.OLD_AGENT_IMAGE and receipt['apiProof']['sourceCommit'] == D.IMAGE_SOURCE, 'MAINLINE_IMAGE_CHANGED')
     web = {}  # The management web is unchanged (creation-review-30's).
@@ -148,7 +180,7 @@ def main(action):
     C = load('mainline_common', common, Path(D.BEFORE)/'operations/deployment-common.py')
     C.target()
     if action == 'switch-creation-review32-service':
-        require(read_image_receipt() == value['imageReceipt'], 'MAINLINE_BUILD_RECEIPT_CHANGED')
+        require_build_receipt(value['imageReceipt'])
         require(hashlib.sha256(C.read(Path(D.BEFORE)/'ai-deployment-manifest.json')).hexdigest() == D.PARENT)
         before = json.loads(C.read(Path(D.BEFORE)/'ai-deployment-manifest.json'))
         require(before['files']['operations/deployment-common.py']['sha256'] == hashlib.sha256(files['deployment-common.py']).hexdigest())
@@ -167,7 +199,7 @@ def main(action):
         require(D.sha(expected['ai-deployment-manifest.json']) == value['runtimeManifestSha256'])
         if action == 'preflight-creation-review32':
             # Read-only rehearsal: no staging, no intent, no gate, unit, service or database change.
-            require(read_image_receipt() == value['imageReceipt'], 'MAINLINE_BUILD_RECEIPT_CHANGED')
+            require_build_receipt(value['imageReceipt'])
             return preflight(C, D, expected, value, files)
     # Constructor takes a fresh lease and rechecks all staged/parent inputs;
     # another operator winning this small gap causes preflight refusal.

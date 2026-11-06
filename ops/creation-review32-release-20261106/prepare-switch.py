@@ -24,7 +24,7 @@ HERE = 'ops/creation-review32-release-20261106/'
 IMAGE_ARCHIVE = 'deliverables/display-erasure-release-20261106-v2/display-erasure-api-20261106-v2.tar.gz'
 IMAGE_ARCHIVE_SHA = 'b43418485d447d3da5e82043541bf3c6cab5f2332e7f3dfb20bcef9c6e2e578b'
 UNIT = 'ido-creation-review32-switch-'
-FILENAME = 'creation-review32-switch-20261106-v1.py.gz'
+FILENAME = 'creation-review32-switch-20261106-v2.py.gz'
 
 
 def sha(raw): return hashlib.sha256(raw).hexdigest()
@@ -56,6 +56,11 @@ def assemble(commit, old, web):
         inputs = json.loads(archive.extractfile('context/inputs.json').read())
         files['build-images.py'] = archive.extractfile('build-images.py').read()
     observed = json.loads(blob(commit, HERE+'observed-image-receipt.json'))
+    entry_raw = blob(commit, HERE+'run-template.py')
+    entry = load('run-template.py', entry_raw)
+    entry.validate_receipt_pins(observed)
+    require(all(isinstance(identifier, str) and re.fullmatch('sha256:[a-f0-9]{64}', identifier) is not None
+                for identifier in (D.IMAGE, D.OLD_IMAGE, D.AGENT_IMAGE, D.OLD_AGENT_IMAGE)), 'MAINLINE_IMAGE_DIGEST_INVALID')
     B = load('build-images.py', files['build-images.py'])
     require(observed['status'] == 'display-erasure-images-built-not-deployed'
         and observed['apiImage'] == D.IMAGE and observed['apiParentImage'] == D.OLD_IMAGE == B.API_PARENT
@@ -74,7 +79,7 @@ def assemble(commit, old, web):
     value = dict(files={n: base64.b64encode(b).decode() for n, b in files.items()}, pins={n: sha(b) for n, b in files.items()},
         runtimeManifestSha256=sha(expected['ai-deployment-manifest.json']), imageInputs=inputs, imageReceipt=observed)
     raw = canonical(value)
-    text = blob(commit, HERE+'run-template.py').decode()
+    text = entry_raw.decode()
     for k, v in dict(BUNDLE=base64.b85encode(gzip.compress(raw, mtime=0)).decode(), BUNDLE_SHA=sha(raw), SOURCE_COMMIT=commit,
                      RECEIPT_FOLDER='ido-display-erasure-images-'+D.IMAGE_SOURCE[:12]).items():
         marker = k+' = None'; require(text.count(marker) == 1); text = text.replace(marker, k+' = '+repr(v))
