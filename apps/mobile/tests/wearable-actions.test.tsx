@@ -29,3 +29,12 @@ it("refuses replacement if selection has changed while the confirmation is open"
   act(() => alertCalls[0]!.at(-1)?.onPress?.());
   expect(options.scene.edited).not.toHaveBeenCalled(); expect(options.flash).toHaveBeenCalledTimes(2);
 });
+it("keeps the first product selected when the user still needs to choose a person", () => {
+  const ring = item("ring", "hand"), toggle = vi.fn(() => "add"), openPicker = vi.fn();
+  const options = { catalog: { selectedItems: [], getSelectedItems: () => [], selectionVersion: () => 1, toggle },
+    tryOn: { singleWork: false, workId: null }, scene: { edited: vi.fn() }, enabled: true, disabled: false, modelId: null, models: [],
+    flash: vi.fn(), dismiss: vi.fn(), openPicker, openSelected: vi.fn(), selectWork: vi.fn() } as unknown as Parameters<typeof useStudioWearableActions>[0];
+  const hook = renderHook(() => useStudioWearableActions(options));
+  act(() => hook.result.current.select(ring));
+  expect(toggle).toHaveBeenCalledWith(ring); expect(openPicker).toHaveBeenCalledOnce();
+});

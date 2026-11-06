@@ -435,7 +435,7 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
 
 
       {!localPreview ? <>
-        {wearableEnabled ? <CanvasDisplayControls client={live.client} catalog={wearableCatalog} onOpenItem={openItem} onSelect={wearableActions.select} sceneMode={sceneOnly&&!tryOn.workId}
+        {wearableEnabled ? <CanvasDisplayControls client={live.client} catalog={wearableCatalog} onOpenItem={openItem} onSelect={wearableActions.select}
           onManageWork={removal.open} works={sceneState.works} selectedWorkId={tryOn.workId} onSelectWork={wearableActions.selectWork}
           disabled={recommendation.loading || removal.locked || wearableBusy || wearableSourcePending || wearableRecovery.loading || !!wearableRecovery.error || boundary.status === "ready" && tryOn.disabled}
           onCreate={onCreate} onMarket={onMarket} onOpenAccount={onOpenAccount} /> :

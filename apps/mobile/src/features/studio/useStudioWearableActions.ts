@@ -35,11 +35,11 @@ export function useStudioWearableActions(options: { readonly catalog: ReturnType
         { text: copy.replaceConfirm, onPress: () => {
           const now = latest.current;
           if (now.disabled || now.tryOn.workId !== workId || now.catalog.selectionVersion() !== version) { now.flash(copy.replaceStale); return; }
-          if (now.modelId === null && !now.models[0]) { now.flash(copy.noModels); now.openPicker(); return; }
           if (now.catalog.toggle(item) !== "add") { now.flash(copy.replaceStale); return; }
           now.tryOn.clearWork(); now.scene.clear();
-          if (now.modelId === null) now.tryOn.selectModel(now.models[0]!.id);
+          if (now.modelId === null && now.models[0]) now.tryOn.selectModel(now.models[0].id);
           now.dismiss(); now.scene.edited();
+          if (now.modelId === null && !now.models[0]) { now.flash(copy.noModels); now.openPicker(); }
         } },
       ]); return;
     }
@@ -59,14 +59,14 @@ export function useStudioWearableActions(options: { readonly catalog: ReturnType
       ]); return;
     }
     if (result === "add" && current.modelId === null) {
-      if (!current.models[0]) { current.flash(copy.noModels); current.openPicker(); return; }
-      current.tryOn.selectModel(current.models[0].id);
+      if (current.models[0]) current.tryOn.selectModel(current.models[0].id);
     }
     const outcome = current.catalog.toggle(item);
     if (outcome === "stale") { current.flash(copy.replaceStale); return; }
     if (outcome === "inactive") return;
     if (outcome !== "add" && outcome !== "remove") { current.flash(copy.displayUnavailable); return; }
     current.dismiss(); current.scene.edited();
+    if (result === "add" && current.modelId === null && !current.models[0]) { current.flash(copy.noModels); current.openPicker(); }
   }
   function selectWork(task: AgentTask) {
     const current = latest.current;
