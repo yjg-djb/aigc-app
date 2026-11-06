@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { requireCreativeAgentId } from "../context/creative-agent-task.ts";
-import { displaySubmissionError,validateDisplaySubmission,type DisplayAgentPort,type DisplayAgentTask,type DisplaySubmission } from "../context/display-agent-submission.ts";
+import { displaySubmissionError,type DisplayAgentPort,type DisplayAgentTask,type DisplaySubmission } from "../context/display-agent-submission.ts";
+import { displaySubmissionOutputs } from "../context/display-agent-result.ts";
 import { createCreativeAgentRequest } from "./creative-agent-http.ts";
 import type { DisplayAgentResultPort } from "../context/display-agent-result.ts";
 
@@ -18,10 +19,10 @@ function task(value:unknown,submission:DisplaySubmission):DisplayAgentTask {
 }
 
 /** Explicit pre-integration adapter for the independent PresentationAgent API. */
-export function createDisplayAgentStagingAdapter(environment:NodeJS.ProcessEnv=process.env,fetcher:typeof fetch=fetch):DisplayAgentPort&DisplayAgentResultPort {
+export function createDisplayAgentStagingAdapter(environment:NodeJS.ProcessEnv=process.env,fetcher:typeof fetch=fetch):DisplayAgentPort&DisplayAgentResultPort&{preflightWearableDisplay():Promise<void>} {
   if(enabled(environment.AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED))fail("AI_ENGINE_TRAFFIC_GATE_INVALID",500);
   if(!enabled(environment.AI_ENGINE_ENABLED))return {submissionScope:null,
-    async preflightSubmission(){fail("AI_ENGINE_DISABLED",503);},async createTask(){return fail("AI_ENGINE_DISABLED",503);},async findSubmission(){return fail("AI_ENGINE_DISABLED",503);},async completedResult(){return fail("AI_ENGINE_DISABLED",503);}};
+    async preflightSubmission(){fail("AI_ENGINE_DISABLED",503);},async preflightWearableDisplay(){fail("AI_ENGINE_DISABLED",503);},async createTask(){return fail("AI_ENGINE_DISABLED",503);},async findSubmission(){return fail("AI_ENGINE_DISABLED",503);},async completedResult(){return fail("AI_ENGINE_DISABLED",503);}};
   const contractVersion=String(environment.AI_ENGINE_CONTRACT_VERSION||"1.0.0"),releaseScope=String(environment.AI_ENGINE_RELEASE_SCOPE||"pre_integration_only");
   const token=String(environment.AI_ENGINE_API_TOKEN||"").trim();
   let base:URL;try{base=new URL(String(environment.AI_ENGINE_BASE_URL||""));}catch{return fail("AI_ENGINE_CONFIGURATION_INVALID",500);}
@@ -37,12 +38,17 @@ export function createDisplayAgentStagingAdapter(environment:NodeJS.ProcessEnv=p
     return manifest;
   }
   async function preflightSubmission(signal?:AbortSignal){await readManifest(signal);}
+  async function preflightWearableDisplay(){
+    await readManifest();
+    const wearable=object(await request("/mobile-contract/wearable-display"));
+    if(wearable.version!=="wearable_display_v1"||wearable.available!==true)fail("AI_WEARABLE_UNAVAILABLE",503);
+  }
   async function preflightVehicleTransfer(){
     const manifest=await readManifest(),vehicle=object(manifest.vehicle_transfer);
     if(vehicle.version!=="vehicle_transfer_v1"||vehicle.available!==true)fail("AI_DISPLAY_VEHICLE_UNAVAILABLE",503);
   }
   async function readSubmission(submission:DisplaySubmission,signal?:AbortSignal):Promise<Record<string,unknown>|null>{
-    validateDisplaySubmission(submission,submission.userId);
+    displaySubmissionOutputs(submission);
     if(submission.scopeHash!==submissionScope)fail("AI_DISPLAY_SCOPE_CONFLICT");
     signal?.throwIfAborted();await preflightSubmission(signal);
     let response:unknown;
@@ -57,12 +63,13 @@ export function createDisplayAgentStagingAdapter(environment:NodeJS.ProcessEnv=p
   async function findSubmission(submission:DisplaySubmission,signal?:AbortSignal):Promise<DisplayAgentTask|null>{
     const row=await readSubmission(submission,signal);return row?task(row,submission):null;
   }
-  return {submissionScope,preflightSubmission,preflightVehicleTransfer,
+  return {submissionScope,preflightSubmission,preflightVehicleTransfer,preflightWearableDisplay,
     async createTask(submission){
-      validateDisplaySubmission(submission,submission.userId);
+      displaySubmissionOutputs(submission);
       if(submission.scopeHash!==submissionScope)fail("AI_DISPLAY_SCOPE_CONFLICT");
       if(submission.state!=="dispatching"||!submission.dispatchToken||Date.parse(submission.designReferenceExpiresAt)<=Date.now())fail("AI_DISPLAY_DISPATCH_INVALID");
       await preflightSubmission();
+      if(JSON.parse(submission.intentJson).mode==="wearable_v1")await preflightWearableDisplay();
       if(Date.parse(submission.designReferenceExpiresAt)<=Date.now())fail("AI_DISPLAY_DISPATCH_INVALID");
       const created=task(await request("/presentations",{method:"POST",headers:{"Idempotency-Key":submission.idempotencyKey},body:submission.requestBody}),submission);
       // The POST response alone has no digest. Bind only after the durable scoped

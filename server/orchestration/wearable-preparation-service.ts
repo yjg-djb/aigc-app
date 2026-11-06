@@ -21,6 +21,12 @@ export interface WearablePreparationMedia {
 /** Creates dispatch bytes only after authenticated admission; this never calls a model. */
 export function createWearablePreparationService(sources: WearablePreparationSources, media: WearablePreparationMedia, now = Date.now) {
   return {
+    async assertModelAccess(user: string, model: string, signal?: AbortSignal) {
+      const userId = privateResultId(user), modelId = privateResultId(model);
+      signal?.throwIfAborted();
+      captureTryOnMedia(await media.model(userId, modelId, signal), now());
+      signal?.throwIfAborted();
+    },
     async prepare(user: string, generation: string, input: WearableIntent, signal?: AbortSignal) {
       const userId = privateResultId(user), generationId = privateResultId(generation), intent = captureWearableIntent(input);
       signal?.throwIfAborted();
