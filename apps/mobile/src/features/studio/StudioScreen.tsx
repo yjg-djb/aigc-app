@@ -377,7 +377,9 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
           disabled: live.busy || wearable.busy, onPress: () => { if (wearableMatches) void wearable.cancel(); else void live.cancel(); } } : undefined}
           active={canvasBusy} label={imagePending && !generatingCanvas ? experience.imagePreparing : taskProgressLabel(shownTask) ?? experience.generation} />
         <View style={styles.heroTop}>
-          <CanvasActionButton label={vehicle.isVehicle?vehicleCopy.title:"切换数字人"} onPress={() => { if(!vehicle.profileReady){flash(vehicleCopy.unavailable);vehicle.retry();return;} setPickerOpen(true); }} icon="user" />
+          <CanvasActionButton label={vehicle.isVehicle?vehicleCopy.title:"切换数字人"} onPress={() => {
+            if (wearableRecovery.loading || wearableRecovery.error || wearableSourcePending || wearableBusy) return;
+            if(!vehicle.profileReady){flash(vehicleCopy.unavailable);vehicle.retry();return;} setPickerOpen(true); }} icon="user" />
           <View style={styles.heroTopActions}>
             {generationState === "generated" ? <CanvasActionButton label={`360度旋转，当前${angleLabel}`} onPress={rotate} icon="eye" /> : null}
             <StudioGenerateButton hint={localPreview ? zhCN.boundaries.localStudio : tryOn.sourceUnresolved ? aiCopy.loading : undefined}
@@ -485,7 +487,8 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
       <StudioPreviewPicker
         visible={screenActive && pickerOpen}
         liveSettings={!localPreview ? <>{vehicle.isVehicle ? <StudioVehicleSettings vehicle={vehicle} disabled={tryOn.disabled||removal.locked}/> : <CanvasModelSettings client={live.client} personal={personal} models={live.models} modelId={modelId} onSelectModel={id => { if (id === null && selectedItems.length) { setPickerOpen(false); flash(aiCopy.displayConflict); return; } selectionActions.markManualModelChoice(); sceneState.edited(); tryOn.selectModel(id); }} scene={liveScene} onScene={value => { sceneState.edited(); tryOn.changeScene(value); }}
-          disabled={recommendation.loading || removal.locked || wearableBusy || boundary.status === "ready" && tryOn.disabled} moreModels={live.modelsAfter ? () => { void live.more("models"); } : undefined} />}
+          disabled={recommendation.loading || removal.locked || wearableBusy || wearableRecovery.loading || !!wearableRecovery.error || wearableSourcePending
+            || boundary.status === "ready" && tryOn.disabled} moreModels={live.modelsAfter ? () => { void live.more("models"); } : undefined} />}
           {shownTask?.state === "completed" && shownTask.assets.length > 1 ? <View style={styles.liveOutputs}>{shownTask.assets.map(asset => <Pressable key={asset.id} accessibilityRole="tab" accessibilityState={{ selected: output?.id === asset.id }} onPress={() => { setOutputId(asset.id); setPickerOpen(false); }} style={styles.liveOutput}><Text style={styles.liveCaption}>{asset.kind === "model_display" ? aiCopy.modelResult : asset.kind === "poster" ? aiCopy.posterResult : aiCopy.sceneResult}</Text></Pressable>)}</View> : null}</> : undefined}
         subjectId={subjectId}
         scene={scene}
@@ -519,9 +522,10 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
         onAddToCart={(product) => onAddToCart(product.id)}
       />
       <StudioDraftSheet loading={!localPreview && boundary.status === "ready" && live.loading} readError={live.error} onRetry={live.refresh} client={live.client} visible={screenActive && draftsVisible} localPreview={localPreview}
-        disabled={tryOn.disabled || removal.locked} onClose={() => setDraftsVisible(false)}
+        disabled={tryOn.disabled || wearableBusy || wearableRecovery.loading || !!wearableRecovery.error || removal.locked} onClose={() => setDraftsVisible(false)}
         onOpenAccount={() => { setDraftsVisible(false); onOpenAccount(); }}
-        onOpen={task => { if (live.client && !tryOn.disabled && !removal.locked) onOpenDisplay(taskReference(live.client.accountId, task)); }} />
+        onOpen={task => { if (live.client && !tryOn.disabled && !wearableBusy && !wearableRecovery.loading && !wearableRecovery.error && !removal.locked)
+          onOpenDisplay(taskReference(live.client.accountId, task)); }} />
     </View>
   );
 }

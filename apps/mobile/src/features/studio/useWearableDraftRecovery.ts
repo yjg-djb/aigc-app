@@ -32,7 +32,8 @@ export function useWearableDraftRecovery(client: AgentWorkspaceClient | null, bi
             parent = { task, intent: source.intent };
           }
           const items = await owner.restore(intent.items);
-          if (!active || !current.current.tryOn.restoreWearableDraft(intent.modelId, intent.scene)) return;
+          if (!active) return;
+          if (!current.current.tryOn.restoreWearableDraft(intent.modelId, intent.scene)) throw Error("AI_WEARABLE_SOURCE_CHANGED");
           if (parent && !current.current.generation.hydrate(parent, null, items)) throw Error("AI_WEARABLE_ANCHOR_CHANGED");
           await current.current.generation.restore(draft.command);
         }
