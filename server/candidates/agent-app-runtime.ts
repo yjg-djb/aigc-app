@@ -76,6 +76,8 @@ import type { createWearablePreparationService } from "../orchestration/wearable
 import { createWearableSourceRoutes, type WearableSourceRouteServices } from "../api/routes/wearable-source-routes.ts";
 import { createWearableMediaRoutes, type WearableGrantReader } from "../api/routes/wearable-media-routes.ts";
 import { createWearableTaskRoutes } from "../api/routes/wearable-task-routes.ts";
+import { createWearableDraftRoutes } from "../api/routes/wearable-draft-routes.ts";
+import { createWearableDraftService } from "../orchestration/wearable-draft-service.ts";
 import { captureWearableIntent } from "../context/wearable-display.ts";
 
 import { createAgentDeliveryTiming, type AgentDeliveryTimingSink } from "../orchestration/agent-delivery-timing.ts";
@@ -198,6 +200,8 @@ export function createAgentAppRuntime(options: AgentAppRuntimeOptions) {
     ...(tryOn ? { assertTryOnModelAccess: tryOn.assertModelAccess } : {}), readConfirmation: designs.read, confirm: designs.confirm, cancel: termination.cancel });
   const designer = options.designer ? createDesignerSessionService(database, options.policies.creative, {...options.designer,materialsEnabled:!!options.materials}) : undefined;
   const drafts = createPostgresAgentAppDraftRepository(database);
+  const wearableDrafts = wearableTasks ? createWearableDraftService(createPostgresAgentAppDraftRepository(database, "wearable"),
+    wearableTasks, service.policies().display) : undefined;
   const execution = createAgentAppTaskWorker(repository, {
     creative: timedLane("creative", { scopeHash: options.policies.creative.scopeHash, async execute(claim, signal) {
       const { job, fence } = claim;
@@ -263,8 +267,9 @@ export function createAgentAppRuntime(options: AgentAppRuntimeOptions) {
   let running = false;
   return Object.freeze({ service, progress,
     routes: [createCreativeMaterialRoutes({ authenticate, service: options.materials }), createAgentAppProgressRoutes({ authenticate, service: progress }), createTryOnRoutes({ authenticate, service: options.tryOn }),
-      ...(options.wearable && wearableTasks ? [createWearableSourceRoutes({ authenticate, service: options.wearable.sources }),
-        createWearableMediaRoutes(options.wearable.grants), createWearableTaskRoutes({ authenticate, service: wearableTasks })] : []),
+      ...(options.wearable && wearableTasks && wearableDrafts ? [createWearableSourceRoutes({ authenticate, service: options.wearable.sources }),
+        createWearableMediaRoutes(options.wearable.grants), createWearableTaskRoutes({ authenticate, service: wearableTasks }),
+        createWearableDraftRoutes({ authenticate, service: wearableDrafts })] : []),
       ...(options.vehicleCatalog ? [createDisplayVehicleRoutes({ authenticate, catalog: options.vehicleCatalog,
         async preflight(){if(!options.display.preflightVehicleTransfer)throw agentAppError("AI_DISPLAY_VEHICLE_UNAVAILABLE",503);await options.display.preflightVehicleTransfer();} })] : []),
       ...(options.designerReferences ? [createDesignerReferenceRoutes(options.designerReferences)] : []),

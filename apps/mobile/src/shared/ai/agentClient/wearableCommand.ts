@@ -1,5 +1,5 @@
 import { decodeReference, decodeTerms } from "./decoder.ts";
-import { invalid, record, uuid } from "./validation.ts";
+import { invalid, record, timestamp, uuid } from "./validation.ts";
 import { decodeWearableInput, type WearableInput } from "./wearable.ts";
 import type { AgentTerms, TaskReference } from "./types.ts";
 
@@ -7,6 +7,12 @@ import type { AgentTerms, TaskReference } from "./types.ts";
 export interface WearableCommand {
   readonly version: 1; readonly accountId: string; readonly agent: "display"; readonly terms: AgentTerms;
   readonly body: Readonly<{ idempotencyKey: string; expectedPriceVersion: string; input: WearableInput }>;
+}
+export interface WearableDraft { readonly command: WearableCommand; readonly createdAt: string; readonly expiresAt: string }
+export function decodeWearableDraft(value: unknown): WearableDraft {
+  const raw = record(value, ["command", "createdAt", "expiresAt"]), createdAt = timestamp(raw.createdAt), expiresAt = timestamp(raw.expiresAt);
+  if (Date.parse(expiresAt) <= Date.parse(createdAt)) return invalid();
+  return Object.freeze({ command: restoreWearableCommand(raw.command), createdAt, expiresAt });
 }
 export function restoreWearableCommand(value: unknown): WearableCommand {
   const raw = record(value, ["version", "accountId", "agent", "terms", "body"]);

@@ -46,4 +46,17 @@ describe("wearable mobile command", () => {
     const other = client({ id: id(5), intent: { ...input(), projectId: id(9) } }, 200);
     await expect(other.api.wearableTaskSource(ref)).rejects.toMatchObject({ code: "AI_AGENT_APP_TASK_BINDING_MISMATCH" });
   });
+  it("saves and submits the exact account-bound draft without a replayable write", async () => {
+    const command = prepareWearable(id(1), id(5), terms, input());
+    const draft = { command, createdAt: "2026-11-06T00:00:00.000Z", expiresAt: "2026-11-07T00:00:00.000Z" };
+    const saved = client(draft, 200);
+    expect(await saved.api.saveWearableDraft(command)).toEqual(draft);
+    expect(saved.request.mock.calls[0]![1]).toMatchObject({ body: command, replayPolicy: "never", idempotencyKey: id(5) });
+    const submit = client({ item: task(), replayed: true });
+    expect((await submit.api.submitWearableDraft(draft)).replayed).toBe(true);
+    expect(submit.request.mock.calls[0]![0]).toBe(`/api/ai/wearable/drafts/${id(5)}/submit`);
+    expect(submit.request.mock.calls[0]![1]).toMatchObject({ body: {}, replayPolicy: "never", idempotencyKey: id(5) });
+    const tampered = client({ ...draft, command: { ...command, accountId: id(9) } }, 200);
+    await expect(tampered.api.saveWearableDraft(command)).rejects.toMatchObject({ code: "AI_AGENT_APP_ACCOUNT_MISMATCH" });
+  });
 });

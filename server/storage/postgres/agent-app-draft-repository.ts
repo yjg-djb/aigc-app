@@ -10,7 +10,9 @@ async function active(tx: QueryExecutor, userId: string) {
   if (!(await tx.query("select id from profiles where id=$1::uuid and account_status='active' for share", [privateResultId(userId)])).rows.length)
     throw agentAppError("AI_AGENT_APP_UNAVAILABLE", 404);
 }
-export function createPostgresAgentAppDraftRepository(database: Database): AgentAppDraftRepository {
+export function createPostgresAgentAppDraftRepository(database: Database, scope: "legacy" | "wearable" = "legacy"): AgentAppDraftRepository {
+  const predicate = scope === "wearable" ? "d.command_json::jsonb->'body'->'input'->>'mode'='wearable_v1'"
+    : "d.command_json::jsonb->'body'->'input'->>'mode' is distinct from 'wearable_v1'";
   return {
     async session(userId) { await active(database, userId); return { accountId: userId }; },
     async save(userId, command, fingerprint) {
@@ -36,16 +38,16 @@ export function createPostgresAgentAppDraftRepository(database: Database): Agent
     },
     async get(userId, id) {
       const row = (await database.query<Row>(`select d.* from ai_agent_app_drafts d join profiles p on p.id=d.user_id and p.account_status='active'
-        where d.id=$1::uuid and d.user_id=$2::uuid and d.expires_at>clock_timestamp()`, [privateResultId(id), privateResultId(userId)])).rows[0];
+        where d.id=$1::uuid and d.user_id=$2::uuid and d.expires_at>clock_timestamp() and ${predicate}`, [privateResultId(id), privateResultId(userId)])).rows[0];
       if (!row) throw agentAppError("AI_AGENT_DRAFT_UNAVAILABLE", 404); return view(row);
     },
     async list(userId, after) {
       if (after !== undefined) privateResultId(after);
       return database.run(async tx => {
         await active(tx, userId);
-        if (after && !(await tx.query("select id from ai_agent_app_drafts where id=$1::uuid and user_id=$2::uuid and expires_at>clock_timestamp()", [privateResultId(after), userId])).rows.length)
+        if (after && !(await tx.query(`select d.id from ai_agent_app_drafts d where d.id=$1::uuid and d.user_id=$2::uuid and d.expires_at>clock_timestamp() and ${predicate}`, [privateResultId(after), userId])).rows.length)
           throw agentAppError("AI_AGENT_DRAFT_CURSOR_UNAVAILABLE", 404);
-        const rows = (await tx.query<Row>(`select d.* from ai_agent_app_drafts d where d.user_id=$1::uuid and d.expires_at>clock_timestamp()
+        const rows = (await tx.query<Row>(`select d.* from ai_agent_app_drafts d where d.user_id=$1::uuid and d.expires_at>clock_timestamp() and ${predicate}
           and not exists(select 1 from ai_agent_app_tasks a where a.generation_id=d.id and a.user_id=d.user_id)
           and ($2::uuid is null or (d.created_at,d.id)<(select created_at,id from ai_agent_app_drafts where id=$2::uuid and user_id=$1::uuid))
           order by d.created_at desc,d.id desc limit 51`, [userId, after ?? null])).rows;

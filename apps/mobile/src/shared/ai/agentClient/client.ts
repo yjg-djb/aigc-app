@@ -8,7 +8,7 @@ import { createPersonalPhotoClient } from "./personPhotos.ts";
 import { decodeProgress } from "./progress.ts";
 import { decodeDisplayProductProfile } from "./displayProductProfile.ts";
 import { decodeWearableInput, decodeWearableSourceItem, decodeWearableSourcePage, type WearableSourceItem } from "./wearable.ts";
-import { restoreWearableCommand, wearableCommandReference, type WearableCommand } from "./wearableCommand.ts";
+import { decodeWearableDraft, restoreWearableCommand, wearableCommandReference, type WearableCommand, type WearableDraft } from "./wearableCommand.ts";
 
 const root = "/api/ai/agent-tasks";
 /** Account ownership comes from the authenticated server, never from parsing a token. */
@@ -154,6 +154,35 @@ export function createAgentAppClient(options: {
     taskImage(value: TaskReference, assetId: string, signal?: AbortSignal) { return images.task(reference(value), assetId, signal); },
     modelImage: images.model,
     modelCard: images.modelCard,
+    saveWearableDraft(value: WearableCommand, signal?: AbortSignal) {
+      const command = restoreWearableCommand(value); owner(command.accountId);
+      return request("/api/ai/wearable/drafts", data => {
+        const draft = decodeWearableDraft(data); owner(draft.command.accountId);
+        if (JSON.stringify(draft.command) !== JSON.stringify(command)) return invalid("AI_AGENT_APP_DRAFT_MISMATCH");
+        return draft;
+      }, signal, { body: command, key: command.body.idempotencyKey, status: 200 });
+    },
+    wearableDrafts(after?: string, signal?: AbortSignal) {
+      const cursor = after === undefined ? undefined : uuid(after);
+      return request(`/api/ai/wearable/drafts${cursor ? `?after=${cursor}` : ""}`, data => {
+        const raw = record(data, ["items", "nextAfter"]), items = Object.freeze(array(raw.items, 50).map(value => {
+          const draft = decodeWearableDraft(value); owner(draft.command.accountId); return draft;
+        }));
+        const nextAfter = nullable(raw.nextAfter, uuid), ids = items.map(item => item.command.body.idempotencyKey);
+        if (new Set(ids).size !== ids.length || ids.includes(cursor ?? "") || nextAfter !== null && (items.length !== 50 || nextAfter !== ids.at(-1))) return invalid();
+        return Object.freeze({ items, nextAfter });
+      }, signal);
+    },
+    submitWearableDraft(value: WearableDraft, signal?: AbortSignal) {
+      const draft = decodeWearableDraft(value), command = draft.command; owner(command.accountId);
+      const ref = wearableCommandReference(command);
+      return request(`/api/ai/wearable/drafts/${command.body.idempotencyKey}/submit`, data => {
+        const raw = record(data, ["item", "replayed"]), item = decodeTask(raw.item, ref);
+        if (item.billing.priceVersion !== command.terms.priceVersion || item.billing.credits !== command.terms.credits
+          || item.billing.undeliveredPolicy !== command.terms.undeliveredPolicy) return invalid("AI_AGENT_APP_TERMS_MISMATCH");
+        return Object.freeze({ item, replayed: boolean(raw.replayed), reference: ref });
+      }, signal, { body: {}, key: command.body.idempotencyKey, status: 202 });
+    },
     createWearable(value: WearableCommand, signal?: AbortSignal) {
       const command = restoreWearableCommand(value); owner(command.accountId);
       const ref = wearableCommandReference(command);

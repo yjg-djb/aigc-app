@@ -116,9 +116,20 @@ describe.skipIf(!url).sequential("wearable source classifier parity", () => {
       const body = { idempotencyKey: taskId, expectedPriceVersion: h.policies.display.priceVersion,
         input: { mode: "wearable_v1", projectId: h.projectId, modelId: randomUUID(), scene: "自然光", view: "hand",
           overallGenerationId: null, items: [{ source: "favorite", id: productId, slot: "hand" }] } };
-      const response = await fetch(`${root}/api/ai/wearable/tasks`, { method: "POST", headers: { Authorization: `Bearer ${h.userId}`,
-        "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const headers = { Authorization: `Bearer ${h.userId}`, "Content-Type": "application/json" };
+      const terms = { priceVersion: h.policies.display.priceVersion, credits: h.policies.display.credits,
+        dispatchTtlSeconds: h.policies.display.dispatchTtlSeconds, undeliveredPolicy: h.policies.display.undeliveredPolicy };
+      const draft = { version: 1, accountId: h.userId, agent: "display", terms, body };
+      const saved = await fetch(`${root}/api/ai/wearable/drafts`, { method: "POST", headers, body: JSON.stringify(draft) });
+      expect(saved.status).toBe(200);
+      const legacyDrafts = await fetch(`${root}/api/ai/agent-tasks/drafts`, { headers });
+      expect((await legacyDrafts.json()).items).toEqual([]);
+      const wearableDrafts = await fetch(`${root}/api/ai/wearable/drafts`, { headers });
+      expect((await wearableDrafts.json()).items).toHaveLength(1);
+      const response = await fetch(`${root}/api/ai/wearable/drafts/${taskId}/submit`, { method: "POST", headers, body: "{}" });
       expect(response.status).toBe(202);
+      const replay = await fetch(`${root}/api/ai/wearable/drafts/${taskId}/submit`, { method: "POST", headers, body: "{}" });
+      expect(replay.status).toBe(202); expect((await replay.json()).replayed).toBe(true);
       await runtime.scheduler.runOnce();
       expect((await createPostgresAgentAppTaskRepository(database).find(h.userId, taskId))?.billing.state).toBe("charged");
       const source = await fetch(`${root}/api/ai/wearable/tasks/${taskId}/source`, { headers: { Authorization: `Bearer ${h.userId}` } });
