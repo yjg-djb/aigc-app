@@ -39,7 +39,7 @@ def build_mobile_integration_manifest() -> dict[str, object]:
             "version": "vehicle_transfer_v1",
             "available": bool(
                 get_settings().direct_ark_enabled
-                and get_settings().direct_ark_policy_version == 5
+                and get_settings().direct_ark_policy_version in (5, 6)
             ),
         },
         "task_statuses": [status.value for status in MobileTaskStatus],

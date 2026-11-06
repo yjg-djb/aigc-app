@@ -28,6 +28,11 @@ class ImageParameters(BaseModel):
     draft: Literal[True] = True
 
 
+class WearableImageParameters(ImageParameters):
+    # Only the separately versioned policy may opt into additional references.
+    reference_images: list[str] = Field(default_factory=list, max_length=7)
+
+
 class VisionParameters(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     image_url: str
@@ -105,6 +110,36 @@ class ArkVehicleTransferReview(ArkReview):
     vehicle_reference_sufficient: bool
     film_design_preserved: bool
     film_placement_valid: bool
+
+
+class ArkWearableItemEvidence(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    item_id: str = Field(
+        pattern=r"^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    )
+    slot: Literal[
+        "top", "bottom", "outerwear", "one_piece", "outerwear_bottom", "hand", "ear", "neck"
+    ]
+    present: bool
+    correct_placement: bool
+    evidence_sufficient: bool
+    design_preserved: bool
+
+
+class ArkWearableViewEvidence(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    view: Literal["overall", "hand", "ear", "neck"]
+    subject_evidence_sufficient: bool
+    subject_consistent: bool
+    anchor_evidence_sufficient: bool
+    anchor_consistent: bool
+    items: list[ArkWearableItemEvidence] = Field(min_length=1, max_length=6)
+
+
+class ArkWearableReview(ArkReview):
+    wearable: ArkWearableViewEvidence
 
 
 class ArkDesignReview(ArkReview):

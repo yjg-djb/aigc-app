@@ -121,6 +121,17 @@ class ModelGateway:
                 return False
         return True
 
+    def supports_wearable_display(self) -> bool:
+        """Both routed providers must support the complete wearable contract."""
+        for capability in (ModelCapability.IMAGE, ModelCapability.VISION):
+            provider_id = self._routes.get(capability)
+            if not provider_id:
+                return False
+            provider = self._require_provider(provider_id)
+            if capability not in provider.capabilities or not provider.supports_wearable_display:
+                return False
+        return True
+
     async def generate(self, request: ModelRequest) -> ModelResponse:
         provider_id = request.provider or self._routes.get(request.capability)
         if not provider_id:

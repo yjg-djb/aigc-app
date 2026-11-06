@@ -28,9 +28,9 @@ def ark_policy(
     reference_origins: list[str],
     image_origins: list[str],
     vision_max_output_tokens: int = 4000,
-    version: Literal[1, 2, 3, 4, 5] = 3,
+    version: Literal[1, 2, 3, 4, 5, 6] = 3,
 ) -> dict[str, object]:
-    if type(version) is not int or version not in (1, 2, 3, 4, 5):
+    if type(version) is not int or version not in (1, 2, 3, 4, 5, 6):
         raise ValueError("unsupported Ark policy version")
     for model in (image_model, vision_model):
         if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,199}", model):
@@ -71,5 +71,11 @@ def ark_policy(
     if version == 5:
         policy.update(
             adapter="ark-direct-v5", review_formats=review_format_policy(include_vehicle=True)
+        )
+    if version == 6:
+        policy.update(
+            adapter="ark-direct-v6",
+            review_formats=review_format_policy(include_vehicle=True, include_wearable=True),
+            max_image_references=7 if image_model == "doubao-seedream-5-0-pro-260628" else 4,
         )
     return policy

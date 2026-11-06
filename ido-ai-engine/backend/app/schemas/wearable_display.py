@@ -13,6 +13,7 @@ WearableSlot = Literal[
 ]
 WearableView = Literal["overall", "hand", "ear", "neck"]
 _DETAILS: tuple[Literal["hand", "ear", "neck"], ...] = ("hand", "ear", "neck")
+MAX_WEARABLE_REFERENCE_BYTES = 24 * 1024 * 1024
 
 
 class WearableImage(BaseModel):

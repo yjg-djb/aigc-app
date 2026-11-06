@@ -126,7 +126,7 @@ class ModelAllowanceOperations:
                 self._same_provision(await self._provision(session))
                 replayed = True
             else:
-                if self.manifest.version not in (3, 4, 5):
+                if self.manifest.version not in (3, 4, 5, 6):
                     raise AllowanceOperationError("MODEL_ALLOWANCE_POLICY_RETIRED")
                 now: datetime = (
                     await session.execute(text("SELECT clock_timestamp()"))

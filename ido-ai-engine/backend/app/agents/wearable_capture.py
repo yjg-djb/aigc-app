@@ -2,10 +2,11 @@
 
 from app.image_generation.capture import ImageAssetCapture, ImageCaptureError
 from app.schemas.image_generation import ImageAsset
-from app.schemas.wearable_display import WearableDisplayInput, WearableImage
-
-# The 48 MB provider wire limit must also fit the candidate and JSON/base64 overhead.
-MAX_WEARABLE_REFERENCE_BYTES = 24 * 1024 * 1024
+from app.schemas.wearable_display import (
+    MAX_WEARABLE_REFERENCE_BYTES,
+    WearableDisplayInput,
+    WearableImage,
+)
 
 
 async def capture_wearable(

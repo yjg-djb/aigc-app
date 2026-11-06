@@ -21,6 +21,11 @@ class ModelProvider(ABC):
         """Explicit opt-in to both-image vehicle transfer generation/review."""
         return False
 
+    @property
+    def supports_wearable_display(self) -> bool:
+        """Explicit opt-in to complete multi-item generation and review."""
+        return False
+
     @abstractmethod
     async def generate(self, request: ModelRequest) -> ModelResponse:
         """Translate a gateway request into one provider API call."""
