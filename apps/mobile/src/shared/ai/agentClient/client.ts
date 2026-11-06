@@ -9,6 +9,8 @@ import { decodeProgress } from "./progress.ts";
 import { decodeDisplayProductProfile } from "./displayProductProfile.ts";
 import { decodeWearableInput, decodeWearableSourceItem, decodeWearableSourcePage, type WearableSourceItem } from "./wearable.ts";
 import { decodeWearableDraft, restoreWearableCommand, wearableCommandReference, type WearableCommand, type WearableDraft } from "./wearableCommand.ts";
+import { decodeVehicleProductDraft, decodeVehicleProductInput, decodeVehicleProductSource, restoreVehicleProductCommand,
+  vehicleProductCommandReference, type VehicleProductCommand, type VehicleProductDraft, type VehicleProductSource } from "./vehicleProduct.ts";
 
 const root = "/api/ai/agent-tasks";
 /** Account ownership comes from the authenticated server, never from parsing a token. */
@@ -154,6 +156,63 @@ export function createAgentAppClient(options: {
     taskImage(value: TaskReference, assetId: string, signal?: AbortSignal) { return images.task(reference(value), assetId, signal); },
     modelImage: images.model,
     modelCard: images.modelCard,
+    vehicleProductAvailability(signal?: AbortSignal) {
+      return request("/api/ai/vehicle-product/capability", data => {
+        const raw = record(data, ["version", "available"]);
+        if (raw.version !== "vehicle_catalog_film_v1" || raw.available !== true) return invalid("AI_VEHICLE_PRODUCT_UNAVAILABLE");
+        return Object.freeze({ available: true as const });
+      }, signal);
+    },
+    vehicleProductSource(source: TryOnSource, id: string, signal?: AbortSignal) {
+      const kind = choice(source, tryOnSources), identifier = uuid(id);
+      return request(`/api/ai/vehicle-product/sources/${kind}/${identifier}`, data => {
+        const item = decodeVehicleProductSource(data);
+        if (item.source !== kind || item.id !== identifier) return invalid(); return item;
+      }, signal);
+    },
+    vehicleProductSourceImage(value: VehicleProductSource, signal?: AbortSignal) {
+      const item = decodeVehicleProductSource(value);
+      return request(item.contentPath, data => {
+        const preview = decodeImagePreview(data);
+        return Object.freeze({ ...preview, expiresAt: new Date(Math.min(Date.parse(preview.expiresAt), Date.now() + 60000)).toISOString() });
+      }, signal, undefined, "private-image");
+    },
+    saveVehicleProductDraft(value: VehicleProductCommand, signal?: AbortSignal) {
+      const command = restoreVehicleProductCommand(value); owner(command.accountId);
+      return request("/api/ai/vehicle-product/drafts", data => {
+        const draft = decodeVehicleProductDraft(data); owner(draft.command.accountId);
+        if (JSON.stringify(draft.command) !== JSON.stringify(command)) return invalid("AI_AGENT_APP_DRAFT_MISMATCH"); return draft;
+      }, signal, { body: command, key: command.body.idempotencyKey, status: 200 });
+    },
+    vehicleProductDrafts(after?: string, signal?: AbortSignal) {
+      const cursor = after === undefined ? undefined : uuid(after);
+      return request(`/api/ai/vehicle-product/drafts${cursor ? `?after=${cursor}` : ""}`, data => {
+        const raw = record(data, ["items", "nextAfter"]), items = Object.freeze(array(raw.items, 50).map(value => {
+          const draft = decodeVehicleProductDraft(value); owner(draft.command.accountId); return draft;
+        }));
+        const nextAfter = nullable(raw.nextAfter, uuid), ids = items.map(item => item.command.body.idempotencyKey);
+        if (new Set(ids).size !== ids.length || ids.includes(cursor ?? "") || nextAfter !== null && (items.length !== 50 || nextAfter !== ids.at(-1))) return invalid();
+        return Object.freeze({ items, nextAfter });
+      }, signal);
+    },
+    submitVehicleProductDraft(value: VehicleProductDraft, signal?: AbortSignal) {
+      const draft = decodeVehicleProductDraft(value), command = draft.command; owner(command.accountId);
+      const ref = vehicleProductCommandReference(command);
+      return request(`/api/ai/vehicle-product/drafts/${command.body.idempotencyKey}/submit`, data => {
+        const raw = record(data, ["item", "replayed"]), item = decodeTask(raw.item, ref);
+        if (item.billing.priceVersion !== command.terms.priceVersion || item.billing.credits !== command.terms.credits
+          || item.billing.undeliveredPolicy !== command.terms.undeliveredPolicy) return invalid("AI_AGENT_APP_TERMS_MISMATCH");
+        return Object.freeze({ item, replayed: boolean(raw.replayed), reference: ref });
+      }, signal, { body: {}, key: command.body.idempotencyKey, status: 202 });
+    },
+    vehicleProductTaskSource(value: TaskReference, signal?: AbortSignal) {
+      const ref = reference(value); if (ref.agent !== "display") return invalid();
+      return request(`/api/ai/vehicle-product/tasks/${ref.id}/source`, data => {
+        const raw = record(data, ["id", "intent"]), intent = decodeVehicleProductInput(raw.intent);
+        if (uuid(raw.id) !== ref.id || intent.projectId !== ref.projectId) return invalid("AI_AGENT_APP_TASK_BINDING_MISMATCH");
+        return Object.freeze({ id: ref.id, intent });
+      }, signal);
+    },
     wearableAvailability(signal?: AbortSignal) {
       return request("/api/ai/wearable/capability", data => {
         const raw = record(data, ["version", "available"]);

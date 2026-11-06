@@ -8,6 +8,7 @@ import { decodeTask } from "../../apps/mobile/src/shared/ai/agentClient/decoder.
 import { decodeTryOnSourcePage } from "../../apps/mobile/src/shared/ai/agentClient/tryOn.ts";
 import { decodeWearableSourcePage } from "../../apps/mobile/src/shared/ai/agentClient/wearable.ts";
 import { isAgentPrivateImagePath } from "../../apps/mobile/src/shared/ai/agentClient/images.ts";
+import { prepareVehicleProduct, restoreVehicleProductCommand } from "../../apps/mobile/src/shared/ai/agentClient/vehicleProduct.ts";
 const id = randomUUID(), accountId = randomUUID(), modelId = randomUUID(), projectId = randomUUID();
 const status = { id, state: "uploading", contentType: "image/png", byteLength: 16,
   expiresAt: new Date(Date.now() + 86400000).toISOString(), uploadExpiresAt: new Date(Date.now() + 900000).toISOString(),
@@ -24,6 +25,29 @@ function fixture(handler: TestFetch = async () => Response.json(status)) {
 }
 const bytes = () => new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0, 0, 0, 0, 0]);
 describe("try-on typed client and private photo transport", () => {
+  it("reads a vehicle product through an account-bound private endpoint", async () => {
+    const row = { source: "favorite", id, productKey: id, productId: id, variantId: null, title: "车身贴膜",
+      contentPath: `/api/ai/vehicle-product/sources/favorite/${id}/content` };
+    const f = fixture(async () => Response.json(row));
+    expect(await f.client.vehicleProductSource("favorite", id)).toEqual(row);
+    expect(new Headers(f.fetcher.mock.calls[0]![1]?.headers).get("Authorization")).toBe("Bearer fixture-only");
+    expect(isAgentPrivateImagePath(row.contentPath)).toBe(true);
+    expect(isAgentPrivateImagePath(`/api/ai/vehicle-product/source-media/content?access_token=${"a".repeat(43)}`)).toBe(false);
+    const foreign = fixture(async () => Response.json({ ...row, id: randomUUID() }));
+    await expect(foreign.client.vehicleProductSource("favorite", id)).rejects.toThrow();
+    f.dispose(); await expect(f.client.vehicleProductSource("favorite", id)).rejects.toThrow("SESSION_CHANGED");
+  });
+  it("freezes the vehicle product command and rejects altered account or terms", async () => {
+    const terms = { priceVersion: "v1", credits: 2, dispatchTtlSeconds: 60, undeliveredPolicy: "release_undelivered_v1" as const };
+    const input = { mode: "vehicle_product_v1" as const, projectId, item: { source: "cart" as const, id },
+      vehicle: { id: modelId, sha256: "a".repeat(64), revision: "v1" }, scene: "自然光" };
+    const command = prepareVehicleProduct(accountId, randomUUID(), terms, input);
+    expect(restoreVehicleProductCommand(command)).toEqual(command);
+    expect(() => restoreVehicleProductCommand({ ...command, body: { ...command.body, expectedPriceVersion: "wrong" } })).toThrow();
+    const other = prepareVehicleProduct(randomUUID(), randomUUID(), terms, input), f = fixture();
+    expect(() => f.client.saveVehicleProductDraft(other)).toThrow();
+    expect(f.fetcher).not.toHaveBeenCalled();
+  });
   it("reads wearable products using the authenticated versioned endpoint and strict decoder", async () => {
     const row = { source: "favorite", id, productKey: id, productId: id, variantId: null, title: "戒指", slot: "hand",
       contentPath: `/api/ai/wearable/sources/favorite/${id}/content`, unavailableReason: null };

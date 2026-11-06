@@ -6,6 +6,8 @@ export { wearableSlots } from "./wearable.ts";
 export type { WearableDetail, WearableInput, WearableSlot, WearableSourceItem, WearableView } from "./wearable.ts";
 export { prepareWearable, restoreWearableCommand, wearableCommandReference } from "./wearableCommand.ts";
 export type { WearableCommand, WearableDraft } from "./wearableCommand.ts";
+export { prepareVehicleProduct, restoreVehicleProductCommand, vehicleProductCommandReference } from "./vehicleProduct.ts";
+export type { VehicleProductInput, VehicleProductSource, VehicleProductCommand, VehicleProductDraft } from "./vehicleProduct.ts";
 export type { DisplayProductProfile } from "./displayProductProfile.ts";
 export { decodeReference, taskReference, visibleTaskAssets } from "./decoder.ts";
 export { AgentAppClientError } from "./validation.ts";
