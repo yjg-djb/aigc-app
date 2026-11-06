@@ -11,7 +11,7 @@ import { wearableSourceGrantsCandidate } from "../../server/storage/postgres/wea
 import { createPostgresWearableSourceGrantRepository } from "../../server/storage/postgres/wearable-source-grant-repository.ts";
 import { createSourceGrantService } from "../../server/orchestration/try-on-source-grant-service.ts";
 import { savedWorkRetentionChecksum, savedWorkRetentionSql } from "../../server/storage/postgres/saved-work-retention-schema.ts";
-import { resolveWearableSource } from "../../server/storage/postgres/display-try-on-repository.ts";
+import { assertWearableAdmission, resolveWearableSource } from "../../server/storage/postgres/display-try-on-repository.ts";
 import { agentAppFixture } from "../fixtures/agent-app-runtime.ts";
 import { wearableProductPlacement } from "../../server/context/wearable-product-profile.ts";
 import { tryOnSlot, tryOnSlotFromClues } from "../../server/context/display-try-on.ts";
@@ -80,6 +80,8 @@ describe.skipIf(!url).sequential("wearable source classifier parity", () => {
         values($1,$2,$3,'Ring','首饰','active',12,'https://catalog.synthetic.invalid/ring.png','{"product_type":"戒指"}'::jsonb)`, [productId, storeId, categoryId]);
       await database.query("insert into product_favorites(user_id,product_id) values($1,$2)", [h.userId, productId]);
       const resolved = await database.run(tx => resolveWearableSource(tx, h.userId, { source: "favorite", id: productId, slot: "hand" }));
+      await expect(database.run(tx => assertWearableAdmission(tx, h.userId, randomUUID())))
+        .rejects.toMatchObject({ code: "AI_WEARABLE_ADMISSION_REQUIRED" });
       const valid = async (user = h.userId, snapshot = resolved.snapshotJson) => (await database.query<{ ok: boolean }>(
         "select wearable_item_authorized(row($1::uuid,$2::uuid,0,'favorite',$3::uuid,'hand',$4::uuid,$5)::ai_wearable_items) ok",
         [randomUUID(), user, productId, resolved.garmentKey, snapshot])).rows[0]!.ok;

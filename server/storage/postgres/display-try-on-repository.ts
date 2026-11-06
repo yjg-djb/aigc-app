@@ -8,6 +8,8 @@ import { displayProductProfile } from "../../context/display-product-profile.ts"
 import { displayIdentityDigest } from "../../context/display-agent-command.ts";
 import { wearableProductPlacement } from "../../context/wearable-product-profile.ts";
 import type { WearableIntent, WearableSlot } from "../../context/wearable-display.ts";
+import type { WearablePreparationSources } from "../../orchestration/wearable-preparation-service.ts";
+import { readWearableOverall } from "./wearable-overall-repository.ts";
 
 type Row = Record<string, unknown>;
 const obj = (value: unknown): Readonly<Record<string, unknown>> => value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
@@ -109,6 +111,22 @@ export async function captureWearableSources(tx: QueryExecutor, userId: string, 
   for (const item of [...items].sort((a, b) => `${a.source}:${a.id}`.localeCompare(`${b.source}:${b.id}`))) values.push(await resolveWearableSource(tx, userId, item));
   if (new Set(values.map(value => value.garmentKey)).size !== values.length) throw tryOnError("AI_TRY_ON_DUPLICATE_GARMENT", 409);
   return items.map(item => values.find(value => value.source === item.source && value.id === item.id)!);
+}
+export async function assertWearableAdmission(tx: QueryExecutor, userId: string, generationId: string): Promise<readonly WearableSource[]> {
+  const rows = (await tx.query<{ source: TryOnSource; source_id: string; slot: WearableSlot; snapshot_json: string }>(
+    "select source,source_id,slot,snapshot_json from ai_wearable_items where generation_id=$1::uuid and user_id=$2::uuid order by position",
+    [privateResultId(generationId), privateResultId(userId)])).rows;
+  if (rows.length < 1 || rows.length > 6) throw tryOnError("AI_WEARABLE_ADMISSION_REQUIRED", 409);
+  const values = await captureWearableSources(tx, userId, rows.map(row => ({ source: row.source, id: row.source_id, slot: row.slot })));
+  if (values.some((value, index) => value.snapshotJson !== rows[index]!.snapshot_json)) throw tryOnError("AI_TRY_ON_SOURCE_CHANGED", 409);
+  return values;
+}
+export function createPostgresWearablePreparationSources(database: Database): WearablePreparationSources {
+  return {
+    admitted: (user, generation) => database.run(tx => assertWearableAdmission(tx, user, generation)),
+    resolve: (user, item) => database.run(tx => resolveWearableSource(tx, user, item)),
+    overall: (user, generation) => database.run(tx => readWearableOverall(tx, user, generation)),
+  };
 }
 export async function captureTryOnSources(tx: QueryExecutor, userId: string, items: readonly TryOnItem[]): Promise<readonly TryOnResolvedSource[]> {
   const values: TryOnResolvedSource[] = [];
