@@ -101,7 +101,7 @@ export async function resolveTryOnSource(tx: QueryExecutor, userId: string, item
   return Object.freeze({ ...value, slot: value.slot as TryOnItem["slot"] });
 }
 /** New contract; classification is based only on the server's locked source metadata. */
-export async function resolveWearableSource(tx: QueryExecutor, userId: string, item: WearableIntent["items"][number]): Promise<WearableSource> {
+export async function resolveWearableSource(tx: QueryExecutor, userId: string, item: { readonly source: TryOnSource; readonly id: string; readonly slot?: WearableSlot }): Promise<WearableSource> {
   return resolveDisplaySource(tx, userId, item, true);
 }
 export async function captureWearableSources(tx: QueryExecutor, userId: string, items: WearableIntent["items"]): Promise<readonly WearableSource[]> {

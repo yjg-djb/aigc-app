@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "../../server/core/database.ts";
@@ -7,6 +7,9 @@ import { createPostgresDatabase } from "../../server/storage/postgres/database.t
 import { applyPostgresMigrations } from "../../server/storage/postgres/migrations.ts";
 import { wearableSlotsCandidate } from "../../server/storage/postgres/wearable-slots-candidate.ts";
 import { wearableItemsCandidate } from "../../server/storage/postgres/wearable-items-candidate.ts";
+import { wearableSourceGrantsCandidate } from "../../server/storage/postgres/wearable-source-grants-candidate.ts";
+import { createPostgresWearableSourceGrantRepository } from "../../server/storage/postgres/wearable-source-grant-repository.ts";
+import { createSourceGrantService } from "../../server/orchestration/try-on-source-grant-service.ts";
 import { savedWorkRetentionChecksum, savedWorkRetentionSql } from "../../server/storage/postgres/saved-work-retention-schema.ts";
 import { resolveWearableSource } from "../../server/storage/postgres/display-try-on-repository.ts";
 import { agentAppFixture } from "../fixtures/agent-app-runtime.ts";
@@ -24,7 +27,7 @@ describe.skipIf(!url).sequential("wearable source classifier parity", () => {
     database = createPostgresDatabase({ connectionString: target.href });
     await applyPostgresMigrations(database, tryOnAppRuntimeMigrations);
     await database.query(await readFile("ido-ai-engine/backend/migrations/0003_durable_creative_tasks.sql", "utf8"));
-    await applyPostgresMigrations(database, [...tryOnV2AppRuntimeMigrations, wearableSlotsCandidate, wearableItemsCandidate]);
+    await applyPostgresMigrations(database, [...tryOnV2AppRuntimeMigrations, wearableSlotsCandidate, wearableItemsCandidate, wearableSourceGrantsCandidate]);
   }, 30000);
   afterAll(async () => { await database?.close(); if (admin) { await admin.query(`drop database if exists ${name}`); await admin.close(); } });
   const jewelry = (kind: string) => ({ identity_fingerprint: { specialist_skill_id: `category.jewelry.${kind}`, product_form: kind },
@@ -82,11 +85,31 @@ describe.skipIf(!url).sequential("wearable source classifier parity", () => {
         [randomUUID(), user, productId, resolved.garmentKey, snapshot])).rows[0]!.ok;
       expect(await valid()).toBe(true);
       expect(await valid(h.foreign)).toBe(false);
+      const grants = createPostgresWearableSourceGrantRepository(database), token = "a".repeat(64);
+      const bytes = Buffer.from("synthetic wearable source bytes"), digest = createHash("sha256").update(bytes).digest("hex");
+      const inspect = (user: string, source: "work" | "favorite" | "cart", id: string) =>
+        database.run(tx => resolveWearableSource(tx, user, { source, id }));
+      const sourceGrants = createSourceGrantService({ repository: grants, inspect, ttlMs: 60000,
+        async readSource(user, source, id) {
+          return { source: await inspect(user, source, id), bytes, sha256: digest, contentType: "image/png" as const,
+            expiresAt: new Date(Date.now() + 60000).toISOString() };
+        } });
+      const issued = await sourceGrants.issue(h.userId, resolved, { sha256: digest, contentType: "image/png",
+        expiresAt: new Date(Date.now() + 60000).toISOString() });
+      expect((await sourceGrants.readGrant(issued.token, new AbortController().signal)).sha256).toBe(digest);
+      await grants.create({ tokenSha256: token, ownerId: h.userId, source: "favorite", sourceId: productId,
+        snapshotJson: resolved.snapshotJson, sha256: "b".repeat(64), contentType: "image/png",
+        expiresAt: new Date(Date.now() + 60000).toISOString() });
+      expect((await grants.authorize(token)).sourceId).toBe(productId);
+      await expect(database.query("update ai_wearable_source_grants set sha256=$2 where token_sha256=$1", [token, "c".repeat(64)]))
+        .rejects.toThrow("AI_WEARABLE_SOURCE_GRANT_IMMUTABLE");
       await expect(database.query(`insert into ai_wearable_items(generation_id,user_id,position,source,source_id,slot,garment_key,snapshot_json)
        values($1,$2,0,'favorite',$3,'hand',$4,$5)`, [randomUUID(), h.userId, productId, resolved.garmentKey, resolved.snapshotJson]))
         .rejects.toThrow("AI_WEARABLE_ADMISSION_AUTHORITY_INVALID");
       await database.query("update products set catalog_attributes=$2::jsonb where id=$1", [productId, JSON.stringify({ product_type: "项链" })]);
       expect(await valid()).toBe(false);
+      await expect(grants.authorize(token)).rejects.toThrow();
+      await expect(sourceGrants.readGrant(issued.token, new AbortController().signal)).rejects.toThrow();
       await database.query("update products set catalog_attributes=$2::jsonb,brand_rights_current=false where id=$1", [productId, JSON.stringify({ product_type: "戒指" })]);
       expect(await valid()).toBe(false);
     } finally { await h.close(); }
