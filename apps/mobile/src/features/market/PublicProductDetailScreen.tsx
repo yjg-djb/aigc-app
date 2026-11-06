@@ -33,6 +33,7 @@ import { ProblemReference } from "../../shared/ui/ProblemReference.tsx";
 
 type Props = {
   readonly productId: string;
+  readonly onContact?: (productId: string) => void;
   readonly onOpenProduct?: (productId: string) => void;
   readonly onBack: () => void;
   readonly onOpenAccount: () => void;
@@ -40,7 +41,7 @@ type Props = {
   readonly onCustomize: (product: PublicProduct) => void;
 };
 
-export function PublicProductDetailScreen({ productId, onBack, onOpenAccount, onBuyNow, onCustomize, onOpenProduct }: Props) {
+export function PublicProductDetailScreen({ productId, onBack, onOpenAccount, onBuyNow, onCustomize, onOpenProduct, onContact }: Props) {
   const detail = usePublicProductDetail(productId);
   useRecordViewing("product", detail.state.status === "content" ? detail.state.data.detail.product.id : null);
   const title = detail.state.status === "content" ? detail.state.data.detail.product.name : "商品详情";
@@ -69,6 +70,7 @@ export function PublicProductDetailScreen({ productId, onBack, onOpenAccount, on
                 onOpenAccount={onOpenAccount}
                 onBuyNow={onBuyNow}
                 onCustomize={onCustomize}
+                onContact={onContact}
                 onOpenProduct={onOpenProduct}
                 onRefresh={detail.retry}
               />}
@@ -95,7 +97,7 @@ function ProductDetailState({ title, body, action, busy = false, onAction }: {
 
 function ProductDetailContent({
   detail,loadingMoreVariants,loadingMoreReviews,variantPageFailure,reviewPageFailure,
-  maxLoadedVariants,maxLoadedReviews,onLoadMoreVariants,onLoadMoreReviews,onOpenAccount,onBuyNow,onRefresh,onBack,onCustomize,onOpenProduct,
+  maxLoadedVariants,maxLoadedReviews,onLoadMoreVariants,onLoadMoreReviews,onOpenAccount,onBuyNow,onRefresh,onBack,onCustomize,onOpenProduct,onContact,
 }: {
   readonly detail: PublicProductDetailPageView;
   readonly onBack: () => void;
@@ -110,6 +112,7 @@ function ProductDetailContent({
   readonly onOpenAccount: () => void;
   readonly onBuyNow: (purchase: DirectPurchaseSelection) => void;
   readonly onCustomize: (product: PublicProduct) => void;
+  readonly onContact?: (productId: string) => void;
   readonly onRefresh: () => void;
   readonly onOpenProduct?: (productId: string) => void;
 }) {
@@ -149,7 +152,7 @@ function ProductDetailContent({
     <ProductDetailHeaderActions solid={headerSolid} onBack={onBack} onShare={() => setShareVisible(true)} onFavorite={favorite.toggle} saved={favorite.saved} favoriteBusy={favorite.busy} />
     {favorite.error ? <Pressable accessibilityRole="button" accessibilityLabel="重试收藏" onPress={favorite.toggle} disabled={favorite.busy} style={styles.favoriteFeedback}><Text accessibilityLiveRegion="polite" style={styles.noticeBody}>{favorite.error}</Text></Pressable> : null}
     <ProductDetailActions onStore={() => product.store ? setStoreVisible(true) : setNotice(copy.storeUnavailable)}
-      onSupport={() => setNotice(copy.supportUnavailable)} onCart={() => openSpecifications(false)}
+      onSupport={() => onContact ? onContact(product.id) : setNotice(copy.supportUnavailable)} onCart={() => openSpecifications(false)}
       customizeDisabled={product.customizable !== true} onCustomize={() => product.customizable ? onCustomize(product) : setNotice(copy.customizeUnavailable)} onBuy={() => openSpecifications(true)} />
     <ConsumerSheet title="选择规格" expanded fit visible={specificationsOpen} onClose={() => setSpecificationsOpen(false)}>
       <ProductVariantPicker product={product} presentation={variants} selected={selected} disabled={variantLocked}

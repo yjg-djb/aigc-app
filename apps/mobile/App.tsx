@@ -32,6 +32,13 @@ import { PublicProductDetailScreen } from "./src/features/market/PublicProductDe
 import { StoreDetailScreen } from "./src/features/market/StoreDetailScreen";
 import { OrderCenterScreen } from "./src/features/orders/OrderCenterScreen";
 import { ProfileScreen } from "./src/features/profile/ProfileScreen";
+import { MessageCenterProvider } from "./src/features/messages/MessageCenterProvider.tsx";
+import { MessageCenterScreen } from "./src/features/messages/MessageCenterScreen.tsx";
+import { ConversationScreen } from "./src/features/messages/ConversationScreen.tsx";
+import { MessageNoticeScreen } from "./src/features/messages/MessageNoticeScreen.tsx";
+import { MessageContextScreen } from "./src/features/messages/MessageContextScreen.tsx";
+import { MessageGenerationScreen } from "./src/features/messages/MessageGenerationScreen.tsx";
+import type { MessageContext } from "./src/shared/messages/messageCenterTypes.ts";
 import { ProfileDestinations } from "./src/features/profile/ProfileDestinations";
 import { StudioScreen } from "./src/features/studio/StudioScreen";
 import { ConsumerLinkReplayGuard, evaluateConsumerDeepLink } from "./src/platform/navigation/deepLinkPolicy";
@@ -95,7 +102,7 @@ function ConsumerSessionNavigation() {
     return true;
   }, []);
   return <AlipayCandidateSessionProvider key={owner ?? "anonymous"} binding={paymentRecoveryBinding(session)}>
-    <ConsumerApp loginNavigation={loginNavigation} linkReplayGuard={replayGuard} linkStorage={linkStorage} readInitialUrl={readInitialUrl} claimInitialUrl={claimInitialUrl} />
+    <MessageCenterProvider><ConsumerApp loginNavigation={loginNavigation} linkReplayGuard={replayGuard} linkStorage={linkStorage} readInitialUrl={readInitialUrl} claimInitialUrl={claimInitialUrl} /></MessageCenterProvider>
   </AlipayCandidateSessionProvider>;
 }
 
@@ -430,12 +437,30 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
               onOpenDestination={destination => pushRoute(destination === "wallet" ? "profile-wallet" : destination === "features" ? "profile-features" : "profile-messages")}
               savedIds={savedProductIds} onNavigate={navigateEntry} onOpenAccount={openAccount} onOpenAddresses={() => pushRoute("address-center")} onOpenHistory={() => pushRoute("viewing-history")} onOpenOrders={() => pushRoute("order-center")} onOpenPublishing={() => pushRoute("content-publishing")} onToggleSave={toggleSavedProduct} />;
 
+  const openMessageContext = (context: MessageContext) => {
+    const target = context.target;
+    if (target.kind === "content") openContent(target.id);
+    else if (target.kind === "product") openProduct(target.id);
+    else if (target.kind === "order") openOrder(target.id);
+    else if (target.kind === "after-sale" && context.orderId) pushRouteEntry({ route: "after-sales", orderId: context.orderId });
+    else if (target.kind === "generation") pushRouteEntry({ route: "message-generation", id: target.id });
+  };
   const detailScreen = activeRoute
     ? activeRoute === "login"
       ? <SignInPanel onBack={popRoute} />
     : activeRoute === "viewing-history"
       ? <ViewingHistoryScreen state={viewingHistoryState} onBack={popRoute} onChangeState={setViewingHistoryState} onOpenContent={() => pushRoute("content-detail")} onOpenProduct={openProduct} />
-      : activeRoute === "profile-wallet" || activeRoute === "profile-features" || activeRoute === "profile-messages"
+      : activeRoute === "profile-messages"
+        ? <MessageCenterScreen onBack={popRoute} onOpen={item => pushRouteEntry({ route: item.kind === "conversation" ? "message-conversation" : "message-notice", id: item.id })} />
+      : activeRouteEntry?.route === "message-conversation" && activeRouteEntry.id
+        ? <ConversationScreen key={activeRouteEntry.id} id={activeRouteEntry.id} onBack={popRoute} onOpenTarget={target => pushRouteEntry({ route: "message-context", target })} />
+      : activeRouteEntry?.route === "message-notice" && activeRouteEntry.id
+        ? <MessageNoticeScreen key={activeRouteEntry.id} id={activeRouteEntry.id} onBack={popRoute} onOpenTarget={(target, noticeId) => pushRouteEntry({ route: "message-context", target, noticeId })} />
+      : activeRouteEntry?.route === "message-context" && activeRouteEntry.target
+        ? <MessageContextScreen key={JSON.stringify(activeRouteEntry)} target={activeRouteEntry.target} noticeId={activeRouteEntry.noticeId} onBack={popRoute} onOpen={openMessageContext} onConversation={id => pushRouteEntry({ route: "message-conversation", id })} />
+      : activeRouteEntry?.route === "message-generation" && activeRouteEntry.id && session.sessionBinding
+        ? <MessageGenerationScreen key={activeRouteEntry.id} id={activeRouteEntry.id} binding={session.sessionBinding} onBack={popRoute} />
+      : activeRoute === "profile-wallet" || activeRoute === "profile-features"
         ? <ProfileDestinations destination={activeRoute === "profile-wallet" ? "wallet" : activeRoute === "profile-features" ? "features" : "messages"} onBack={popRoute}
             onFeature={feature => {
               if (feature === "wallet") pushRoute("profile-wallet");
@@ -450,7 +475,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
       : activeRoute === "store-detail"
         ? <StoreDetailScreen storeId={selectedStoreId} onBack={popRoute} onOpenProduct={openProduct} />
       : activeRoute === "public-product-detail" && selectedPublicProductId
-        ? <PublicProductDetailScreen onOpenProduct={openProduct} productId={selectedPublicProductId} onBack={popRoute} onOpenAccount={openAccount} onBuyNow={purchase => pushRouteEntry({ route: "checkout", purchase })}
+        ? <PublicProductDetailScreen onContact={id => pushRouteEntry({ route: "message-context", target: { kind: "product", id } })} onOpenProduct={openProduct} productId={selectedPublicProductId} onBack={popRoute} onOpenAccount={openAccount} onBuyNow={purchase => pushRouteEntry({ route: "checkout", purchase })}
             onCustomize={customizeProduct} />
       : activeRoute === "public-content-detail" && selectedPublicContentId
         ? <PublicContentDetailScreen onOpenContent={openContent} contentId={selectedPublicContentId} onBack={popRoute} onContentChange={() => setContentFeedRevision((current) => current + 1)} onOpenProduct={openProduct} />

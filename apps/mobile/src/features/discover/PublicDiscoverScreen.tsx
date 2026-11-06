@@ -1,3 +1,4 @@
+import { HomeMessageEntry } from "../messages/HomeMessageEntry.tsx";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, View, type ViewToken } from "react-native";
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
@@ -19,10 +20,11 @@ type Props = {
   readonly onOpenProduct: (productId: string) => void;
   readonly onOpenAccount: () => void;
   readonly onSearch: () => void;
+  readonly onOpenMessages: () => void;
   readonly onOpenPublishing: () => void;
 };
 
-export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpenProduct, onOpenAccount, onSearch, onOpenPublishing }: Props) {
+export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpenProduct, onOpenAccount, onSearch, onOpenPublishing, onOpenMessages }: Props) {
   const session = useMobileSession();
   const [mode, setMode] = useState<PublicContentFeedMode>("recommend");
   const [pageHeight, setPageHeight] = useState(0);
@@ -72,6 +74,7 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
           {mode === value ? <View style={styles.underline} /> : null}
         </Pressable>)}
       </ScrollView>
+      <HomeMessageEntry onPress={onOpenMessages} />
       <Pressable accessibilityLabel={copy.search} accessibilityRole="button" onPress={onSearch} style={({ pressed }) => [styles.search, pressed && styles.pressed]}><SearchGlyph color={colors.inverse} /></Pressable>
     </View>
     <View style={styles.feed} onLayout={event => { measuredHeight.current = event.nativeEvent.layout.height; settleHeight(); }}>

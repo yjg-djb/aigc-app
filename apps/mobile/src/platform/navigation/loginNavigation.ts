@@ -7,6 +7,7 @@ const protectedRoutes: readonly ConsumerRoute[] = [
   "account-center", "address-center", "cart", "checkout", "order-center",
   "order-detail", "after-sales", "content-publishing",
   "profile-wallet", "profile-features", "profile-messages",
+  "message-conversation", "message-notice", "message-context", "message-generation",
 ];
 
 export function routeRequiresLogin(route: ConsumerRoute): boolean {
@@ -20,6 +21,10 @@ export type LoginDestination = {
 
 function loginReturnEntry(entry: ConsumerRouteEntry): ConsumerRouteEntry {
   switch (entry.route) {
+    case "message-conversation":
+    case "message-notice":
+    case "message-context":
+    case "message-generation": return { route: "profile-messages" };
     // Only explicitly public resource selections survive the account-owned tree.
     case "public-product-detail": return { route: entry.route, publicProductId: entry.publicProductId };
     case "public-content-detail": return { route: entry.route, publicContentId: entry.publicContentId };
@@ -38,6 +43,7 @@ function loginReturnDestination(destination: LoginDestination): LoginDestination
   for (const entry of destination.routes) {
     if (entry.route === "login") continue;
     const next = loginReturnEntry(entry), previous = routes.at(-1);
+    if (next.route === "profile-messages" && previous?.route === "profile-messages") continue;
     // Reauthentication returns direct purchase to freshly read product details,
     // never to cart checkout or to an old price/address snapshot.
     if (entry.route === "checkout" && entry.purchase && previous?.route === "public-product-detail"
