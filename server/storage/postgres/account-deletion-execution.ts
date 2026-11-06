@@ -40,6 +40,17 @@ export type DeletionClaim =
   | { kind: "blocked"; requestId: string; userId: string; blockers: readonly DeletionBlocker[] }
   | { kind: "execute"; requestId: string; userId: string; identityIssuer: string | null; identitySubject: string | null };
 
+/** This executor has no reviewed deletion path for the display candidate's immutable snapshots.
+ * Stop before identity removal or completion until the active erasure implementation covers them. */
+async function assertDisplayErasureCoverage(tx: QueryExecutor): Promise<void> {
+  const result = await tx.query<{ unsupported: boolean }>(`select (
+    to_regclass('public.ai_wearable_items') is not null
+    or to_regclass('public.ai_wearable_source_grants') is not null
+    or to_regprocedure('public.vehicle_product_source_authorized(uuid,jsonb,text)') is not null
+  ) unsupported`);
+  if (result.rows[0]?.unsupported !== false) throw Error("ACCOUNT_DELETION_DISPLAY_COVERAGE_REQUIRED");
+}
+
 /** Anything that must be finished or handed over first. Checked when the request is made and again when it is due. */
 export async function accountDeletionBlockers(tx: QueryExecutor, userId: string): Promise<DeletionBlocker[]> {
   // The live schema (head 0138, enforced at startup) has both objects; the base-schema account suite has neither.
@@ -74,6 +85,7 @@ export async function claimDueAccountDeletion(database: Database): Promise<Delet
   return database.run(async tx => {
     await tx.query("set local lock_timeout='3s'");
     await tx.query("set local statement_timeout='30s'");
+    await assertDisplayErasureCoverage(tx);
     const lock = await tx.query<{ acquired: boolean }>("select pg_try_advisory_xact_lock(hashtextextended($1,0)) acquired", [ACCOUNT_DELETION_EXECUTION.lock]);
     if (!lock.rows[0]?.acquired) return { kind: "busy" } as const;
     const row = (await tx.query<{ id: string; user_id: string; status: string; identity_issuer: string | null; identity_subject: string | null }>(`
@@ -109,6 +121,7 @@ export async function eraseAccountData(database: Database, requestId: string, us
   return database.run(async tx => {
     await tx.query("set local lock_timeout='5s'");
     await tx.query("set local statement_timeout='60s'");
+    await assertDisplayErasureCoverage(tx);
     const current = (await tx.query("select 1 from account_deletion_requests r join profiles p on p.id=r.user_id where r.id=$1 and r.user_id=$2::uuid and r.status='executing' and p.account_status='deletion_executing' for update of r,p",
       [requestId, userId])).rows;
     if (current.length !== 1) throw Error("ACCOUNT_DELETION_STATE_CHANGED");
