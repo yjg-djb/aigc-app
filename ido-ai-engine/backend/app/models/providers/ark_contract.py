@@ -125,6 +125,7 @@ class ArkWearableItemEvidence(BaseModel):
     correct_placement: bool
     evidence_sufficient: bool
     design_preserved: bool
+    fidelity_score: Score
 
 
 class ArkWearableViewEvidence(BaseModel):

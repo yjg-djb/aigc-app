@@ -16,6 +16,7 @@ def evidence(request: WearableDisplayInput) -> tuple[WearableItemEvidence, ...]:
             correct_placement=True,
             evidence_sufficient=True,
             design_preserved=True,
+            fidelity_score=0.95,
         )
         for item in request.items
         if request.view == "overall" or item.slot == request.view

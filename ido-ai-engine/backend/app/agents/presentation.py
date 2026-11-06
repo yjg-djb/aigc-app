@@ -1,3 +1,4 @@
+import json
 import re
 from hashlib import sha256
 from typing import Any, cast
@@ -19,6 +20,8 @@ from app.agents.visual_review import (
     require_review_evidence,
     review_rationale,
 )
+from app.agents.wearable_capture import capture_wearable
+from app.agents.wearable_quality import wearable_quality
 from app.image_generation.capture import (
     ImageAssetCapture,
     ImageCaptureError,
@@ -33,6 +36,7 @@ from app.schemas.creative import ProductRiskTier
 from app.schemas.image_generation import ImageAsset
 from app.schemas.presentation import (
     UNREPAIRABLE_PRESENTATION_CHECKS,
+    DesignAssetInput,
     PresentationAgentInput,
     PresentationAgentOutput,
     PresentationAsset,
@@ -46,6 +50,7 @@ from app.schemas.presentation import (
     VehicleTransferReview,
 )
 from app.schemas.try_on_review import TryOnVisualReview
+from app.schemas.wearable_review import WearableViewReview, wearable_review_violations
 from app.skills.base import SkillContext
 from app.skills.presentation import (
     LayoutSkill,
@@ -56,6 +61,7 @@ from app.skills.presentation import (
     SceneSkill,
     VirtualTryOnSkill,
 )
+from app.skills.wearable_display import wearable_prompt
 
 PRESENTATION_AGENT_NAME = "presentation_agent"
 
@@ -208,6 +214,39 @@ class PresentationAgent(BaseAgent):
         agent_input: PresentationAgentInput,
         kind: PresentationAssetKind,
     ) -> dict[str, Any]:
+        if agent_input.wearable is not None:
+            wearable = agent_input.wearable
+            return {
+                "review_mode": "wearable_v1",
+                "wearable_references": wearable.model_dump(mode="json"),
+                "wearable_item_requirements": [
+                    {
+                        "item_id": str(item.item_id),
+                        "requirements": {
+                            key: value for key, value in self._review_requirements(
+                                PresentationAgentInput(
+                                    design_asset=DesignAssetInput(
+                                        url=item.image.url, mime_type=item.image.mime_type
+                                    ),
+                                    design_brief=item.design_brief,
+                                    options=agent_input.options,
+                                ), kind
+                            ).items() if key != "reference_image_url"
+                        },
+                    }
+                    for item in wearable.items
+                    if wearable.view == "overall" or item.slot == wearable.view
+                ],
+                "review_decision_policy": REVIEW_DECISION_POLICY,
+                "scene_description": wearable.scene,
+                "evidence_policy": (
+                    "Check every selected item visible in this requested view separately. "
+                    "Report true only if the exact item, its wearing position and design can be "
+                    "seen and verified from pixels. Do not infer hidden small details. "
+                    "The person and, for a detail, the overall-result reference must also be "
+                    "consistent with sufficient observable evidence."
+                ),
+            }
         if agent_input.vehicle_transfer is not None:
             brief = agent_input.source_brief
             capability = brief.category_capability if brief else None
@@ -471,7 +510,7 @@ class PresentationAgent(BaseAgent):
                             "the film design. Both must be verifiable. "
                             if agent_input.vehicle_transfer is not None
                             else "Compare the candidate with every supplied reference. "
-                            if agent_input.try_on is not None
+                            if agent_input.try_on is not None or agent_input.wearable is not None
                             else "Compare the presentation candidate with the source "
                             "product image. "
                         )
@@ -512,6 +551,7 @@ class PresentationAgent(BaseAgent):
                 asset.kind == PresentationAssetKind.MODEL_DISPLAY
                 and bool(agent_input.options.model_reference_url)
                 and agent_input.try_on is None
+                and agent_input.wearable is None
             )
             require_review_evidence(
                 raw,
@@ -554,6 +594,10 @@ class PresentationAgent(BaseAgent):
                     agent_input.try_on,
                     min_product_fidelity,
                     min_aesthetic,
+                )
+            if agent_input.wearable is not None:
+                min_product_fidelity, min_aesthetic, _ = wearable_quality(
+                    agent_input.wearable, min_product_fidelity, min_aesthetic
                 )
             score = float(raw.get("score", 0))
             aesthetic = float(raw.get("aesthetic_coherence", 0))
@@ -616,6 +660,22 @@ class PresentationAgent(BaseAgent):
                 violations.extend(outfit_violations)
                 if outfit_violations:
                     failed_checks.append("try_on_outfit")
+            wearable_review = None
+            if agent_input.wearable is not None:
+                wearable_review = WearableViewReview.model_validate_json(
+                    json.dumps(raw.get("wearable"))
+                )
+                wearable_violations = wearable_review_violations(
+                    agent_input.wearable, wearable_review, min_product_fidelity
+                )
+                violations.extend(wearable_violations)
+                if wearable_violations:
+                    failed_checks.append("wearable_outfit")
+                if not wearable_review.subject_evidence_sufficient or (
+                    agent_input.wearable.overall_anchor is not None
+                    and not wearable_review.anchor_evidence_sufficient
+                ):
+                    failed_checks.append("wearable_reference_insufficient")
             if score < min_overall_score:
                 recommendations.append(
                     "Optional polish: overall presentation score "
@@ -682,6 +742,7 @@ class PresentationAgent(BaseAgent):
                 auto_refine_count=auto_refine_count,
                 try_on=outfit_review,
                 vehicle_transfer=vehicle_review,
+                wearable=wearable_review,
                 failed_checks=list(dict.fromkeys(failed_checks)),
             )
         except (ModelGatewayError, RuntimeError, TypeError, ValueError) as exc:
@@ -730,6 +791,10 @@ class PresentationAgent(BaseAgent):
                 min_product_fidelity,
                 min_aesthetic,
             )
+        if agent_input is not None and agent_input.wearable is not None:
+            min_product_fidelity, min_aesthetic, _ = wearable_quality(
+                agent_input.wearable, min_product_fidelity, min_aesthetic
+            )
         corrections = [
             *[f"restore from source: {item}" for item in review.missing_requirements],
             *[f"remove or correct: {item}" for item in review.violations],
@@ -771,6 +836,11 @@ class PresentationAgent(BaseAgent):
             reference_correction = (
                 "Reference 1 is the selected vehicle; reference 2 is the source film design. "
                 "Preserve both, and do not substitute the car from the film source; "
+            )
+        if agent_input is not None and agent_input.wearable is not None:
+            reference_correction = (
+                "Retain the original reference order, the selected person's appearance and "
+                "the exact selected item identities and wearing positions; "
             )
         if (
             prompt.kind == PresentationAssetKind.MODEL_DISPLAY
@@ -884,9 +954,12 @@ class PresentationAgent(BaseAgent):
             self._gateway.supports_vehicle_transfer()
         ):
             raise ValueError("vehicle transfer is unavailable for the configured model providers")
+        if agent_input.wearable is not None and not self._gateway.supports_wearable_display():
+            raise ValueError("wearable display is unavailable for the configured model providers")
         original_try_on = agent_input.try_on
+        original_wearable = agent_input.wearable
         original_source = agent_input.source_asset
-        if original_try_on is None and (
+        if original_try_on is None and original_wearable is None and (
             self._freeze_source_reference or agent_input.vehicle_transfer
         ):
             # Source and selected person must be fixed before a paid generation.
@@ -929,6 +1002,7 @@ class PresentationAgent(BaseAgent):
             })
         if (
             original_try_on is None
+            and original_wearable is None
             and agent_input.options.generate_model_display
             and agent_input.options.model_reference_url
         ):
@@ -977,6 +1051,16 @@ class PresentationAgent(BaseAgent):
                     ),
                 }
             )
+        if original_wearable is not None:
+            frozen_wearable = await capture_wearable(original_wearable, self._reference_capture)
+            agent_input = agent_input.model_copy(update={
+                "wearable": frozen_wearable,
+                "options": agent_input.options.model_copy(update={
+                    "auto_select_outputs": False, "generate_model_display": True,
+                    "generate_scene": False, "generate_poster": False,
+                    "scene_description": original_wearable.scene,
+                }),
+            })
         skill_context = SkillContext(
             request_id=str(context.task_id), metadata={"project_id": str(context.project_id)}
         )
@@ -992,7 +1076,19 @@ class PresentationAgent(BaseAgent):
             agent_input.source_brief.category_capability if agent_input.source_brief else None
         )
         contract = capability.professional_contract if capability else None
-        if agent_input.try_on is not None:
+        if agent_input.wearable is not None:
+            fidelity, _, _ = wearable_quality(
+                agent_input.wearable, self._min_fidelity_score, self._min_aesthetic_score
+            )
+            plan = plan.model_copy(update={
+                "product_family": "wearable",
+                "output_kinds": [PresentationAssetKind.MODEL_DISPLAY],
+                "primary_kind": PresentationAssetKind.MODEL_DISPLAY,
+                "min_product_fidelity": fidelity,
+                "model_display_direction": "Show the selected products in the requested view.",
+                "fidelity_rules": ["Preserve each selected product and the person."],
+            })
+        elif agent_input.try_on is not None:
             fidelity, _, _ = try_on_quality(
                 agent_input.try_on,
                 self._min_fidelity_score,
@@ -1016,6 +1112,11 @@ class PresentationAgent(BaseAgent):
                 agent_input.try_on,
                 self._min_fidelity_score,
                 self._min_aesthetic_score,
+            )
+            needs_high_fidelity_refine = needs_high_fidelity_refine or additional_refine
+        if agent_input.wearable is not None:
+            _, _, additional_refine = wearable_quality(
+                agent_input.wearable, self._min_fidelity_score, self._min_aesthetic_score
             )
             needs_high_fidelity_refine = needs_high_fidelity_refine or additional_refine
         if (
@@ -1045,7 +1146,9 @@ class PresentationAgent(BaseAgent):
             PresentationAssetKind.POSTER: self._poster,
         }
         prompts = (
-            [try_on_prompt(agent_input, plan)]
+            [wearable_prompt(agent_input.wearable, plan)]
+            if agent_input.wearable is not None
+            else [try_on_prompt(agent_input, plan)]
             if agent_input.try_on is not None
             else [
                 await prompt_builders[kind].execute(skill_input, skill_context)
@@ -1079,6 +1182,7 @@ class PresentationAgent(BaseAgent):
             if review.passed or (
                 not self._require_visual_review
                 and agent_input.try_on is None
+                and agent_input.wearable is None
                 and agent_input.vehicle_transfer is None
                 and not (
                     asset.kind == PresentationAssetKind.MODEL_DISPLAY
@@ -1115,6 +1219,7 @@ class PresentationAgent(BaseAgent):
             PresentationAssetKind.MODEL_DISPLAY in plan.output_kinds
             and not agent_input.options.model_reference_url
             and agent_input.try_on is None
+            and agent_input.wearable is None
         ):
             warnings.append("未提供人物参考，系统已自动选择适合产品的展示人物。")
         if any(not review.passed for review in reviews):
@@ -1126,6 +1231,7 @@ class PresentationAgent(BaseAgent):
         output = PresentationAgentOutput(
             source=original_source,
             try_on=original_try_on,
+            wearable=original_wearable,
             plan=plan,
             completion_state=(
                 PresentationCompletionState.PARTIAL

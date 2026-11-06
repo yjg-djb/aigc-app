@@ -12,6 +12,7 @@ from app.schemas.wearable_display import (
 async def capture_wearable(
     request: WearableDisplayInput, capture: ImageAssetCapture
 ) -> WearableDisplayInput:
+    request = request.model_copy(deep=True)
     total = 0
 
     async def freeze(image: WearableImage) -> WearableImage:

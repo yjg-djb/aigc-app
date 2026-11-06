@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { captureTryOnMedia, tryOnError, type TryOnMediaReference, type TryOnResolvedSource } from "../context/display-try-on.ts";
 import { privateResultId, privateResultKey, type PrivateResultRecord } from "../context/ai-private-result.ts";
 import { captureWearableIntent, verifyWearableOverall, wearableSnapshotSha256,
@@ -33,8 +34,10 @@ export function createWearablePreparationService(sources: WearablePreparationSou
       };
       assertAdmitted(admitted);
       const person = captureTryOnMedia(await media.model(userId, intent.modelId, signal), now());
-      const refs: Array<{ item_id: string; slot: WearableSlot; image: { url: string; mime_type: string; content_sha256: string } }> = [];
-      const snapshots: Array<{ source: WearableIntent["items"][number]["source"]; id: string; slot: WearableSlot; productKey: string; contentSha256: string }> = [];
+      const refs: Array<{ item_id: string; slot: WearableSlot; image: { url: string; mime_type: string; content_sha256: string };
+        design_brief?: Readonly<Record<string, unknown>> }> = [];
+      const snapshots: Array<{ source: WearableIntent["items"][number]["source"]; id: string; slot: WearableSlot;
+        productKey: string; contentSha256: string; snapshotSha256: string }> = [];
       const expiries = [Date.parse(person.expiresAt)];
       for (const item of admitted) {
         signal?.throwIfAborted();
@@ -44,8 +47,10 @@ export function createWearablePreparationService(sources: WearablePreparationSou
         if ((await sources.resolve(userId, { source: item.source, id: item.id, slot: item.slot })).snapshotJson !== item.snapshotJson)
           throw tryOnError("AI_TRY_ON_SOURCE_CHANGED", 409);
         refs.push({ item_id: item.garmentKey, slot: item.slot,
-          image: { url: image.url, mime_type: image.contentType, content_sha256: image.sha256 } });
-        snapshots.push({ source: item.source, id: item.id, slot: item.slot, productKey: item.garmentKey, contentSha256: image.sha256 });
+          image: { url: image.url, mime_type: image.contentType, content_sha256: image.sha256 },
+          ...(item.designBrief ? { design_brief: item.designBrief } : {}) });
+        snapshots.push({ source: item.source, id: item.id, slot: item.slot, productKey: item.garmentKey,
+          contentSha256: image.sha256, snapshotSha256: createHash("sha256").update(item.snapshotJson).digest("hex") });
         expiries.push(Date.parse(image.expiresAt));
       }
       const snapshot = wearableSnapshotSha256(intent, person.sha256, snapshots);

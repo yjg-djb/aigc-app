@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import { captureWearableIntent, wearableSnapshotSha256 } from "../../server/context/wearable-display.ts";
 import { privateResultKey } from "../../server/context/ai-private-result.ts";
@@ -15,6 +16,7 @@ function setup(detail = false) {
   const sha = (index: number) => (index ? "d" : "c").repeat(64);
   const snapshot = wearableSnapshotSha256(intent, "b".repeat(64), items.map((item, index) => ({
     source: item.source, id: item.id, slot: item.slot, productKey: item.garmentKey, contentSha256: sha(index),
+    snapshotSha256: createHash("sha256").update(item.snapshotJson).digest("hex"),
   })));
   const descriptor = { userId, generationId: parentId, sha256: "a".repeat(64), byteLength: 50,
     contentType: "image/png" as const, expiresAt };
@@ -68,5 +70,11 @@ describe("wearable preparation", () => {
     const y = setup(true);
     y.media.overall.mockResolvedValueOnce({ url: "https://assets.example/changed", sha256: "f".repeat(64), contentType: "image/png", expiresAt });
     await expect(y.service.prepare(y.userId, id(20), y.intent)).rejects.toMatchObject({ code: "AI_WEARABLE_ANCHOR_CHANGED" });
+  });
+  it("carries the authorized work's design brief into the engine request", async () => {
+    const x = setup(), brief = { title: "锁定作品", user_request: "保留图案" };
+    x.items[0] = { ...x.items[0]!, designBrief: brief };
+    const output = await x.service.prepare(x.userId, id(20), x.intent);
+    expect(JSON.parse(output.body).wearable.items[0].design_brief).toEqual(brief);
   });
 });

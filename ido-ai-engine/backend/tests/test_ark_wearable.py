@@ -106,7 +106,7 @@ async def test_wearable_review_sends_exact_references_and_requires_structured_ev
     result["wearable"] = {"view": "hand", "subject_evidence_sufficient": True,
         "subject_consistent": True, "anchor_evidence_sufficient": True, "anchor_consistent": True,
         "items": [{"item_id": ITEM, "slot": "hand", "present": True, "correct_placement": True,
-                   "evidence_sufficient": True, "design_preserved": True}]}
+                   "evidence_sufficient": True, "design_preserved": True, "fidelity_score": 0.95}]}
     output = await provider(6)._parse(value, wire(result), None)
     assert output.output["wearable"]["items"][0]["item_id"] == ITEM
     del result["wearable"]["items"][0]["design_preserved"]

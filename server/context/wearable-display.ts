@@ -76,6 +76,7 @@ export interface ResolvedWearableSource {
   readonly slot: WearableSlot;
   readonly productKey: string;
   readonly contentSha256: string;
+  readonly snapshotSha256: string;
 }
 export function wearableSnapshotSha256(intent: WearableIntent, modelSha256: string, sources: readonly ResolvedWearableSource[]): string {
   const parsed = captureWearableIntent(intent);
@@ -84,11 +85,13 @@ export function wearableSnapshotSha256(intent: WearableIntent, modelSha256: stri
   const safeSources = sources.map((source, index) => {
     const expected = parsed.items[index]!;
     if (source.source !== expected.source || source.id !== expected.id || source.slot !== expected.slot
-      || !/^[a-f0-9]{64}$/u.test(source.contentSha256)) throw invalid();
+      || !/^[a-f0-9]{64}$/u.test(source.contentSha256)
+      || !/^[a-f0-9]{64}$/u.test(source.snapshotSha256)) throw invalid();
     const productKey = privateResultId(source.productKey);
     if (keys.has(productKey)) throw conflict();
     keys.add(productKey);
-    return { source: expected.source, id: expected.id, slot: expected.slot, productKey, contentSha256: source.contentSha256 };
+    return { source: expected.source, id: expected.id, slot: expected.slot, productKey,
+      contentSha256: source.contentSha256, snapshotSha256: source.snapshotSha256 };
   });
   return createHash("sha256").update(JSON.stringify({ version: "wearable_snapshot_v1", modelId: parsed.modelId,
     modelSha256, items: safeSources })).digest("hex");

@@ -3,7 +3,7 @@
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.schemas.wearable_display import WearableDisplayInput, WearableSlot
 
@@ -17,6 +17,17 @@ class WearableItemEvidence(BaseModel):
     correct_placement: bool
     evidence_sufficient: bool
     design_preserved: bool
+    fidelity_score: float = Field(ge=0, le=1, allow_inf_nan=False)
+
+    @field_validator("item_id", mode="before")
+    @classmethod
+    def canonical_item_id(cls, value: object) -> object:
+        if isinstance(value, str):
+            parsed = UUID(value)
+            if str(parsed) != value:
+                raise ValueError("canonical item ID required")
+            return parsed
+        return value
 
 
 class WearableViewReview(BaseModel):
@@ -29,9 +40,14 @@ class WearableViewReview(BaseModel):
     anchor_consistent: bool
     items: tuple[WearableItemEvidence, ...] = Field(min_length=1, max_length=6)
 
+    @field_validator("items", mode="before")
+    @classmethod
+    def freeze_json_items(cls, value: object) -> object:
+        return tuple(value) if isinstance(value, list) else value
+
 
 def wearable_review_violations(
-    request: WearableDisplayInput, review: WearableViewReview
+    request: WearableDisplayInput, review: WearableViewReview, minimum_fidelity: float = 0.80
 ) -> tuple[str, ...]:
     """Fail closed on missing, duplicate, mismatched, or unobservable evidence."""
     errors: list[str] = []
@@ -53,7 +69,7 @@ def wearable_review_violations(
         errors.append("item_evidence_mismatch")
     if any(
         not (item.present and item.correct_placement and item.evidence_sufficient
-             and item.design_preserved)
+             and item.design_preserved and item.fidelity_score >= minimum_fidelity)
         for item in review.items
     ):
         errors.append("item_unverified")

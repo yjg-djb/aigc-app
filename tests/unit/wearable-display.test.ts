@@ -53,11 +53,13 @@ describe("wearable display intent", () => {
   });
   it("freezes the authorized model and product bytes, rejecting cross-tab duplicates", () => {
     const intent = captureWearableIntent(input(["top", "hand"]));
-    const sources = intent.items.map((item, index) => ({ ...item, productKey: id(index + 40), contentSha256: "a".repeat(64) }));
+    const sources = intent.items.map((item, index) => ({ ...item, productKey: id(index + 40),
+      contentSha256: "a".repeat(64), snapshotSha256: "d".repeat(64) }));
     const digest = wearableSnapshotSha256(intent, "b".repeat(64), sources);
     expect(digest).toMatch(/^[a-f0-9]{64}$/u);
     expect(wearableSnapshotSha256(intent, "c".repeat(64), sources)).not.toBe(digest);
     expect(wearableSnapshotSha256(intent, "b".repeat(64), [sources[0]!, { ...sources[1]!, contentSha256: "c".repeat(64) }])).not.toBe(digest);
+    expect(wearableSnapshotSha256(intent, "b".repeat(64), [sources[0]!, { ...sources[1]!, snapshotSha256: "e".repeat(64) }])).not.toBe(digest);
     expect(() => wearableSnapshotSha256(intent, "b".repeat(64), [sources[0]!, { ...sources[1]!, productKey: sources[0]!.productKey }])).toThrow();
     expect(() => wearableSnapshotSha256(intent, "b".repeat(64), [...sources].reverse())).toThrow();
   });

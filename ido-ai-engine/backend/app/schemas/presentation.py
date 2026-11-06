@@ -15,6 +15,8 @@ from pydantic import (
 from app.schemas.creative import DesignBrief
 from app.schemas.image_generation import MAX_INLINE_IMAGE_REFERENCE_LENGTH
 from app.schemas.try_on_review import TryOnVisualReview
+from app.schemas.wearable_display import WearableDisplayInput
+from app.schemas.wearable_review import WearableViewReview, wearable_review_violations
 
 
 class PresentationStatus(StrEnum):
@@ -183,9 +185,13 @@ PresentationFailedCheck = Literal[
     "person_count",
     "person_reference_insufficient",
     "try_on_outfit",
+    "wearable_outfit",
+    "wearable_reference_insufficient",
 ]
 # A person photo that cannot evidence the selected person is not repaired by drawing again.
-UNREPAIRABLE_PRESENTATION_CHECKS: frozenset[str] = frozenset({"person_reference_insufficient"})
+UNREPAIRABLE_PRESENTATION_CHECKS: frozenset[str] = frozenset({
+    "person_reference_insufficient", "wearable_reference_insufficient"
+})
 
 
 class VehicleTransferReview(BaseModel):
@@ -224,6 +230,7 @@ class PresentationAssetReview(BaseModel):
     auto_refine_count: int = Field(default=0, ge=0, le=2)
     try_on: TryOnVisualReview | None = None
     vehicle_transfer: VehicleTransferReview | None = None
+    wearable: WearableViewReview | None = None
     failed_checks: list[PresentationFailedCheck] = Field(default_factory=list, max_length=12)
 
     @model_serializer(mode="wrap")
@@ -233,6 +240,8 @@ class PresentationAssetReview(BaseModel):
             value.pop("try_on", None)
         if self.vehicle_transfer is None:
             value.pop("vehicle_transfer", None)
+        if self.wearable is None:
+            value.pop("wearable", None)
         # Passing reviews serialize exactly as before; only failures carry the codes.
         if not self.failed_checks:
             value.pop("failed_checks", None)
@@ -283,13 +292,19 @@ class PresentationAgentInput(BaseModel):
     design_brief: DesignBrief | None = None
     try_on: TryOnInput | None = None
     vehicle_transfer: VehicleTransferInput | None = None
+    wearable: WearableDisplayInput | None = None
     options: PresentationOptions = Field(default_factory=PresentationOptions)
     provider: str | None = None
     model: str | None = None
 
     @model_validator(mode="after")
     def require_one_source(self) -> Self:
-        if self.try_on is None:
+        if self.wearable is not None:
+            if (self.try_on is not None or self.vehicle_transfer is not None
+                or self.design_asset is not None or self.design_brief is not None
+                or self.options.model_reference_url is not None):
+                raise ValueError("wearable references are the only presentation source")
+        elif self.try_on is None:
             if self.design_asset is None:
                 raise ValueError("presentation requires a design_asset or try_on")
         elif self.design_asset is not None or self.design_brief is not None:
@@ -314,6 +329,9 @@ class PresentationAgentInput(BaseModel):
 
     @property
     def source_asset(self) -> DesignAssetInput:
+        if self.wearable is not None:
+            image = self.wearable.items[0].image
+            return DesignAssetInput(url=image.url, mime_type=image.mime_type)
         if self.try_on is not None:
             return self.try_on.garments[0].asset
         assert self.design_asset is not None
@@ -321,6 +339,8 @@ class PresentationAgentInput(BaseModel):
 
     @property
     def source_brief(self) -> DesignBrief | None:
+        if self.wearable is not None:
+            return None
         return self.try_on.garments[0].design_brief if self.try_on else self.design_brief
 
     @model_serializer(mode="wrap")
@@ -330,6 +350,8 @@ class PresentationAgentInput(BaseModel):
             value.pop("try_on", None)
         if self.vehicle_transfer is None:
             value.pop("vehicle_transfer", None)
+        if self.wearable is None:
+            value.pop("wearable", None)
         return value
 
 
@@ -338,6 +360,7 @@ class PresentationAgentOutput(BaseModel):
 
     source: DesignAssetInput
     try_on: TryOnInput | None = None
+    wearable: WearableDisplayInput | None = None
     plan: PresentationPlan
     completion_state: PresentationCompletionState
     generated_assets: list[PresentationAsset]
@@ -349,6 +372,25 @@ class PresentationAgentOutput(BaseModel):
 
     @model_validator(mode="after")
     def require_complete_try_on(self) -> Self:
+        if self.wearable is not None:
+            if (self.try_on is not None
+                or self.source.url != self.wearable.items[0].image.url
+                or self.source.mime_type != self.wearable.items[0].image.mime_type
+                or self.plan.output_kinds != [PresentationAssetKind.MODEL_DISPLAY]
+                or self.plan.primary_kind != PresentationAssetKind.MODEL_DISPLAY
+                or self.completion_state != PresentationCompletionState.COMPLETE
+                or self.failed_assets
+                or len(self.generated_assets) != 1 or len(self.reviews) != 1):
+                raise ValueError("wearable requires one complete model display")
+            asset, review = self.generated_assets[0], self.reviews[0]
+            if (asset.kind != PresentationAssetKind.MODEL_DISPLAY or review.kind != asset.kind
+                or review.asset_id != asset.asset_id or not review.reviewed or not review.passed
+                or review.wearable is None
+                or wearable_review_violations(
+                    self.wearable, review.wearable, self.plan.min_product_fidelity
+                )):
+                raise ValueError("wearable requires complete matching review evidence")
+            return self
         if self.try_on is None:
             return self
         if (
@@ -397,6 +439,8 @@ class PresentationAgentOutput(BaseModel):
         value: dict[str, Any] = handler(self)
         if self.try_on is None:
             value.pop("try_on", None)
+        if self.wearable is None:
+            value.pop("wearable", None)
         return value
 
 

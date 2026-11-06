@@ -1,11 +1,19 @@
 """Versioned, independently authorized inputs for apparel and jewelry display."""
 
 from collections.abc import Sequence
-from typing import Literal, Self
+from typing import Any, Literal, Self
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SerializerFunctionWrapHandler,
+    model_serializer,
+    model_validator,
+)
 
+from app.schemas.creative import DesignBrief
 from app.schemas.image_generation import MAX_INLINE_IMAGE_REFERENCE_LENGTH
 
 WearableSlot = Literal[
@@ -32,6 +40,14 @@ class WearableItem(BaseModel):
     item_id: UUID
     slot: WearableSlot
     image: WearableImage
+    design_brief: DesignBrief | None = None
+
+    @model_serializer(mode="wrap")
+    def omit_empty_brief(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        value: dict[str, Any] = handler(self)
+        if self.design_brief is None:
+            value.pop("design_brief", None)
+        return value
 
 
 class WearableDisplayInput(BaseModel):
