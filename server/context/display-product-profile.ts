@@ -35,9 +35,10 @@ export function displayProductProfile(input: { source: TryOnSource; id: string; 
   const workConflict = !!fingerprintId && !!capabilityId && fingerprintId !== capabilityId
     || parts[0] === "category" && ((typeof capability.family === "string" && capability.family !== parts[1])
       || (typeof capability.subcategory === "string" && capability.subcategory !== parts[2]));
-  const specialist = input.source === "work" && !workConflict ? exact[fingerprintId || capabilityId] : undefined;
+  const specialistId = fingerprintId || capabilityId;
+  const specialist = input.source === "work" && !workConflict && Object.hasOwn(exact, specialistId) ? exact[specialistId] : undefined;
   const productType = typeof attrs.product_type === "string" ? attrs.product_type.trim().toLowerCase() : "";
-  const catalog = input.source === "work" ? undefined : catalogTypes[productType];
+  const catalog = input.source !== "work" && Object.hasOwn(catalogTypes, productType) ? catalogTypes[productType] : undefined;
   const categorySlot = tryOnSlotFromClues(attrs.try_on_slot ?? brief.try_on_slot, attrs.product_type, brief.product_type, fingerprint.product_form, input.category);
   const explicit = specialist ?? catalog;
   const contradiction = workConflict || !!explicit && (!!categorySlot || !!input.garmentSlot);
