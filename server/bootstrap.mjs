@@ -145,7 +145,7 @@ import { createPrivateOperationsRuntime, privateOperationsRuntimeMigrations } fr
 import { validatePrivateOperationsCandidateEnvironment } from "./candidates/private-operations-configuration.mjs";
 import { assertAgentAppApiProfileSupported, validateAgentAppApiEnvironment } from "./candidates/agent-app-api-configuration.mjs";
 import { selectDesignerOrderHostProfile } from "./candidates/designer-order-host-profile.ts";
-import { designerOrderIntentsMigrations } from "./candidates/designer-order-intents-migrations.ts";
+import { designerOrderLedger } from "./candidates/designer-order-ledger.ts";
 import { createDesignerOrderRuntimeFromEnvironment } from "./candidates/designer-order-resources.ts";
 import { managementAppRuntimeMigrations, agentAppRuntimeMigrations, designerAppRuntimeMigrations, tryOnAppRuntimeMigrations, heldAppRuntimeMigrations, tryOnV2AppRuntimeMigrations } from "./candidates/agent-app-migrations.ts";
 import { isManagedAgentPath, isAnonymousDesignerTemplateRead, isAnonymousMaterialRead } from "./api/agent-app-routing.ts";
@@ -800,7 +800,9 @@ export async function startServer(options = {}) {
     }
     const baseMigrations = companionConfiguration ? (PRIVATE_OPERATIONS_BOOTSTRAP_ENVIRONMENT.AGENT_APP_TRY_ON_V2_ENABLED==="true" ? tryOnV2AppRuntimeMigrations : PRIVATE_OPERATIONS_BOOTSTRAP_ENVIRONMENT.AGENT_APP_HELD_ADJUDICATION_ENABLED==="true" ? heldAppRuntimeMigrations : PRIVATE_OPERATIONS_BOOTSTRAP_ENVIRONMENT.AGENT_APP_TRY_ON_ENABLED==="true" ? tryOnAppRuntimeMigrations : PRIVATE_OPERATIONS_BOOTSTRAP_ENVIRONMENT.AGENT_APP_DESIGNER_ENABLED==="true" ? designerAppRuntimeMigrations : agentAppRuntimeMigrations)
       : candidateConfiguration ? privateOperationsRuntimeMigrations : postgresSchemaMigrations;
-    const selectedMigrations = orderProfile ? designerOrderIntentsMigrations : companionConfiguration && MANAGEMENT_ACCOUNTS_ENABLED ? managementAppRuntimeMigrations
+    // The order profile names its exact ledger: 0138 for designer-orders-0138, 0148 for display-products-0148.
+    // Hard-coding the 0138 ledger here made every 0148 start refuse (AGENT_APP_API_MIGRATION_REQUIRED, exit 64; 2026-11-07).
+    const selectedMigrations = orderProfile ? designerOrderLedger(orderProfile.schema) : companionConfiguration && MANAGEMENT_ACCOUNTS_ENABLED ? managementAppRuntimeMigrations
       : MANAGEMENT_SUPERVISION_ENABLED ? [...baseMigrations, platformSupervisionMigration, ...(MANAGEMENT_ACCOUNTS_ENABLED ? [managementAccountMigration] : [])] : baseMigrations;
     if (companionConfiguration && !(await readPostgresSchemaGate(postgresRuntime.database, selectedMigrations, APP_SCHEMA_VERSION)).compatible) {
       throw Error("AGENT_APP_API_MIGRATION_REQUIRED");
