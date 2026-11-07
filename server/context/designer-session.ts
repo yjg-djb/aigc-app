@@ -11,7 +11,7 @@ export interface DesignerTemplate {
 export interface DesignerMessage { readonly id: string; readonly role: "user" | "assistant"; readonly content: string; readonly createdAt: string }
 export interface DesignerGenerationIntent {
   readonly id: string; readonly state: "pending" | "admitted" | "rejected" | "needs_clarification";
-  readonly failureCode: string | null; readonly taskId: string | null;
+  readonly failureCode: string | null; readonly taskId: string | null; readonly retryAt?: string | null;
 }
 export interface DesignerSession {
   readonly id: string; readonly projectId: string; readonly template: DesignerTemplate;

@@ -38,7 +38,7 @@ export function decodeTask(value: unknown, expected?: Pick<TaskReference, "id" |
   const raw = record(value, ["id", "agent", "projectId", "state", "dispatchExpiresAt", "canCancel", "reason", "submissionState", "taskVersion", "updatedAt", "billing", "assets", "design", "tryOn"]);
   const id = uuid(raw.id), agent = choice(raw.agent, ["creative", "display"]), projectId = uuid(raw.projectId);
   if (expected && (id !== expected.id || agent !== expected.agent || projectId !== expected.projectId)) return invalid("AI_AGENT_APP_TASK_BINDING_MISMATCH");
-  const billing = record(raw.billing, ["credits", "priceVersion", "state", "undeliveredPolicy"]);
+  const billing = record(raw.billing, ["credits", "priceVersion", "state", "undeliveredPolicy", "failurePolicy"]);
   const design = nullable(raw.design, decodeDesign), taskVersion = nullable(raw.taskVersion, integer);
   const assets = array(raw.assets, agent === "creative" ? 1 : 3).map(item => {
     const asset = record(item, ["id", "kind", "contentPath", "expiresAt"]), assetId = uuid(asset.id);
@@ -67,7 +67,7 @@ export function decodeTask(value: unknown, expected?: Pick<TaskReference, "id" |
   return Object.freeze({ id, agent, projectId, state, canCancel, dispatchExpiresAt: nullable(raw.dispatchExpiresAt, timestamp),
     reason: nullable(raw.reason, code), submissionState: nullable(raw.submissionState, code), taskVersion, updatedAt: timestamp(raw.updatedAt),
     billing: Object.freeze({ credits: integer(billing.credits, 1, 10000), priceVersion: priceVersion(billing.priceVersion),
-      state: billingState, undeliveredPolicy: choice(billing.undeliveredPolicy, undeliveredPolicies) }),
+      state: billingState, undeliveredPolicy: choice(billing.undeliveredPolicy, undeliveredPolicies), ...(billing.failurePolicy === undefined ? {} : {failurePolicy:choice(billing.failurePolicy,["delivered"] as const)}) }),
     assets: Object.freeze(assets), design, ...(tryOn ? { tryOn } : {}) });
 }
 export function decodeTaskList(value: unknown, projectId: string): readonly AgentTask[] {

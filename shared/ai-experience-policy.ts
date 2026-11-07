@@ -22,7 +22,7 @@ export interface ExperienceSnapshot {
   scheduled: PolicyRevision | null;
   history: PolicyRevision[];
   checkedAt: string;
-  application: "configuration_only";
+  application: "configuration_only" | "generation_runtime";
 }
 export type ExperienceCommand = {
   expectedRevision: number;
@@ -70,4 +70,10 @@ export function validateExperiencePolicy(value: unknown): PolicyIssue[] {
   if (typeof read("purchase", "enabled") !== "boolean") issue("purchase.enabled", "购买赠送开关无效");
   if (read("purchase", "enabled") === true && read("purchase", "creation") === 0 && read("purchase", "display") === 0) issue("purchase.creation", "开启购买赠送时，至少一项赠送次数须大于 0");
   return errors;
+}
+
+export interface ExperienceAvailability {
+ version: number; feature: "creation" | "display"; dailyLimit: number; dailyRemaining: number; bonusRemaining: number;
+ resetsAt: string; activeCount: number; activeLimit: number;
+ blockedReason: "AI_ACTIVE_LIMIT_EXCEEDED" | "AI_EXPERIENCE_RATE_LIMIT" | null; retryAt: string | null;
 }

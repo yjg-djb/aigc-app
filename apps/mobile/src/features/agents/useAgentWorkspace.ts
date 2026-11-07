@@ -1,3 +1,4 @@
+import { experienceLimitMessage } from "../../shared/messages/experienceLimits.ts";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx";
 import { createSessionBoundIdempotencyKey } from "../../platform/network/idempotencyKey.ts";
@@ -23,6 +24,7 @@ type Lease = { client: AgentWorkspaceClient | null; active: boolean; busy: boole
 export function agentWorkspaceError(error: unknown, operation: "read" | "write" = "write"): string {
   const raw = error && typeof error === "object" ? error as { code?: unknown; kind?: unknown } : {};
   const code = typeof raw.code === "string" ? raw.code : "";
+  const experienceMessage = experienceLimitMessage(error); if (experienceMessage) return experienceMessage;
   if (code === "AI_REAL_USER_TRAFFIC_DISABLED") return copy.error.serviceDisabled;
   if (code === "AI_OPERATIONS_PAUSED") return copy.error.operationsPaused;
   if (code === "AI_OPERATIONS_MONTHLY_LIMIT") return copy.error.platformBudget;
@@ -242,7 +244,7 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
           && command.body.input.mode === "try_on" && failure.kind === "server"
           && Object.hasOwn(tryOnAdmissionRejections, code) && failure.status === tryOnAdmissionRejections[code];
         const rejectedQuota = stage === "submit" && failure.kind === "server" && failure.status === 429
-          && ["AI_CREDITS_EXPIRED", "AI_CREDITS_INSUFFICIENT", "AI_DAILY_QUOTA_EXCEEDED", "AI_ACTIVE_LIMIT_EXCEEDED", "AI_OPERATIONS_MONTHLY_LIMIT"].includes(code);
+          && ["AI_EXPERIENCE_LIMIT", "AI_EXPERIENCE_RATE_LIMIT", "AI_CREDITS_EXPIRED", "AI_CREDITS_INSUFFICIENT", "AI_DAILY_QUOTA_EXCEEDED", "AI_ACTIVE_LIMIT_EXCEEDED", "AI_OPERATIONS_MONTHLY_LIMIT"].includes(code);
         const rejectedPause = stage === "submit" && failure.kind === "server" && failure.status === 503 && code === "AI_OPERATIONS_PAUSED";
         // Lost receipts and errors from later reads never authorize a new command/key.
         if (!priorSubmissionUncertain && (refreshTerms || rejectedSelection || rejectedQuota || rejectedPause)) {

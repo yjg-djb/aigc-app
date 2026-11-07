@@ -23,14 +23,8 @@ export function AgentAction({ label, onPress, disabled = false, secondary = fals
     <Text style={[styles.actionText, secondary && styles.secondaryText]}>{label}{selected ? ` · ${copy.selected}` : ""}</Text>
   </Pressable>;
 }
-export function AgentTermsSummary({ terms }: { readonly terms: AgentTerms }) {
-  return <View style={styles.group}>
-    <Text style={styles.heading}>{copy.terms} · {terms.credits} {copy.credits}</Text>
-    <Text style={styles.body}>{terms.undeliveredPolicy === "hold_for_review_v1" ? copy.hold : copy.release}</Text>
-    <Text style={styles.small}>{copy.priceVersion} · {terms.priceVersion}</Text>
-    <Text style={styles.small}>{copy.dispatch} · {terms.dispatchTtlSeconds}</Text>
-  </View>;
-}
+// Terms still bind the request; generation cost is no longer a persistent consumer prompt.
+export function AgentTermsSummary(_props: { readonly terms: AgentTerms }) { void _props; return null; }
 export function AgentDraftSummary({ draft, models }: { readonly draft: AgentDraft; readonly models: readonly SystemModel[] }) {
   const command = draft.command;
   return <View style={styles.group}>

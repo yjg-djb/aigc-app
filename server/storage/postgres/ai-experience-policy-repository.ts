@@ -1,3 +1,4 @@
+import { experienceRuntimeInstalled } from "./ai-experience-runtime-schema.ts";
 import type { ExperiencePolicy, ExperienceSnapshot, PolicyRevision } from "../../../shared/ai-experience-policy.ts";
 import type { ExperiencePolicyRepository } from "../../context/ai-experience-policy.ts";
 import { governanceError, governanceFingerprint } from "../../context/platform-governance.ts";
@@ -16,7 +17,7 @@ async function snapshot(tx: QueryExecutor): Promise<ExperienceSnapshot> {
   const current = (await tx.query("select * from ai_experience_policy.releases where cancelled_at is null and effective_at <= $1 order by effective_at desc,version desc limit 1", [clock])).rows[0];
   const scheduled = (await tx.query("select * from ai_experience_policy.releases where cancelled_at is null and effective_at > $1 order by effective_at limit 1", [clock])).rows[0];
   const history = (await tx.query("select * from ai_experience_policy.releases where cancelled_at is null order by version desc limit 50")).rows.map(release);
-  return { revision: Number(state.revision), draft: state.draft as ExperiencePolicy | null, current: current ? release(current) : null, scheduled: scheduled ? release(scheduled) : null, history, checkedAt, application: "configuration_only" };
+  return { revision: Number(state.revision), draft: state.draft as ExperiencePolicy | null, current: current ? release(current) : null, scheduled: scheduled ? release(scheduled) : null, history, checkedAt, application: await experienceRuntimeInstalled(tx) ? "generation_runtime" : "configuration_only" };
 }
 export function createPostgresExperiencePolicyRepository(db: Database): ExperiencePolicyRepository {
   return {

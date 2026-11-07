@@ -39,7 +39,7 @@ export interface AgentTask {
   readonly submissionState: string | null;
   readonly taskVersion: number | null;
   readonly updatedAt: string;
-  readonly billing: Pick<AgentTerms, "credits" | "priceVersion" | "undeliveredPolicy"> & { readonly state: "reserved" | "charged" | "released" };
+  readonly billing: Pick<AgentTerms, "credits" | "priceVersion" | "undeliveredPolicy"> & { readonly failurePolicy?: "delivered"; readonly state: "reserved" | "charged" | "released" };
   readonly assets: readonly AgentAsset[];
   readonly design: DesignVersion | null;
   readonly tryOn?: Pick<TryOnInput, "modelId" | "items" | "scene">;

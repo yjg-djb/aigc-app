@@ -61,10 +61,14 @@ export function createAgentAppCandidateRoutes(dependencies: {
       }
       return true;
     } catch (cause) {
-      const source = cause && typeof cause === "object" ? cause as { statusCode?: unknown; code?: unknown } : {};
+      const source = cause && typeof cause === "object" ? cause as { statusCode?: unknown; code?: unknown; details?: unknown } : {};
       const status = cause instanceof SyntaxError ? 400 : typeof source.statusCode === "number" && source.statusCode >= 400 && source.statusCode <= 599 ? source.statusCode : 503;
       const code = typeof source.code === "string" && /^(AI_[A-Z0-9_]{1,90}|UNAUTHORIZED|ACCOUNT_ACCESS_DISABLED)$/u.test(source.code) ? source.code : "AI_AGENT_APP_REQUEST_FAILED";
-      throw Object.assign(new Error("Agent 请求未完成，请按原任务编号查询状态。", { cause }), { statusCode: status, code, retryable: false, expose: true });
+      const detail = source.details && typeof source.details === "object" ? source.details as Record<string, unknown> : {};
+      const recovery = (value: unknown) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}T[0-9:.]+Z$/u.test(value) && Number.isFinite(Date.parse(value)) ? value : null;
+      const details = status === 429 && ["AI_EXPERIENCE_LIMIT", "AI_EXPERIENCE_RATE_LIMIT"].includes(code)
+        ? { retryAt: recovery(detail.retryAt), resetsAt: recovery(detail.resetsAt) } : undefined;
+      throw Object.assign(new Error("Agent 请求未完成，请按原任务编号查询状态。", { cause }), { statusCode: status, code, retryable: false, expose: true, ...(details ? { details } : {}) });
     } finally { req.removeListener("aborted", stop); res.removeListener("close", stop); }
   };
 }
