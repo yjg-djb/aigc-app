@@ -1,0 +1,32 @@
+{
+  "kind": "local-docker-rehearsal-not-host-evidence",
+  "date": "2026-11-07",
+  "archiveSha256": "bf28d11d831dbdeb9dfe2ed2fdf669c5a89325509412dcadc87289232e757afa",
+  "standIns": {
+    "parent": "cached dependency image 5be3b16d + raw e6a90734 server/shared tree (not 66515b6d)",
+    "failed": "original sealed archive context/api built on that parent (verifier passed, 40 layers)"
+  },
+  "result": {
+    "status": "api-hotfix-image-built-not-deployed",
+    "layers": 40,
+    "layersSameAsFailedImage": true,
+    "changedPaths": [
+      "/app/server/bootstrap.mjs",
+      "/app/unified-release-source.json"
+    ],
+    "treePaths": 12751,
+    "ledger": {
+      "bootstrapSelectsProfileLedger": true,
+      "displayLedgerHead": "0148_display_payload_erasure_candidate",
+      "displayLedgerLength": 136,
+      "orderLedgerLength": 127
+    },
+    "sourceCommit": "4922e5a978c9719f4fb7e6d1a4da80885d4889c7",
+    "sourceManifestSha256": "997b4c773504fd1747aa62704456e8f057807f06523a475628d533e9063886fe",
+    "servicesChanged": false,
+    "databaseWrites": 0
+  },
+  "proofEqualToFailedExceptSourceCommit": true,
+  "launcher": "Linux container named ido-staging-app-01: upload size/sha checks and archive extraction passed (run.py + 123 context files), stopped at missing systemd-run as expected",
+  "regressionTest": "tests/integration/display-release-api-start-postgres.test.ts: 8147415d fails AGENT_APP_API_MIGRATION_REQUIRED; 95b6ae1e8 passes (ready 200)"
+}
