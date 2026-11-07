@@ -136,11 +136,10 @@ class SwitchTests(unittest.TestCase):
 
 class SchemaHelperTests(unittest.TestCase):
     def info(self,S):
-        return dict(Id='c'*64,Name='/'+S.NAME,Image=S.DB_IMAGE,Config={'Labels':{S.LABEL:S.ID}},
-            State={'Running':True,'OOMKilled':False},Mounts=[dict(Type='volume',Name=S.VOLUME,Destination='/var/lib/postgresql/data',RW=True),
-                dict(Type='tmpfs',Destination='/tmp'),dict(Type='tmpfs',Destination='/var/run/postgresql')],
+        return dict(Id='c'*64,Name='/'+S.NAME,Image=S.DB_IMAGE,Config={'Labels':{S.LABEL:S.ID},'Entrypoint':['/usr/local/bin/docker-entrypoint.sh'],'Cmd':['postgres','-c','listen_addresses=']},
+            State={'Running':True,'OOMKilled':False},Mounts=[dict(Type='volume',Name=S.VOLUME,Destination='/var/lib/postgresql/data',RW=True)],
             HostConfig=dict(NetworkMode='none',PortBindings={},Privileged=False,Binds=[],RestartPolicy={'Name':'no'},
-                LogConfig={'Type':'none'},Memory=512*1024*1024,PidsLimit=128,SecurityOpt=['no-new-privileges'],Tmpfs={'/tmp':'','/var/run/postgresql':''}))
+                LogConfig={'Type':'none'},Memory=512*1024*1024,PidsLimit=128,SecurityOpt=['no-new-privileges'],Tmpfs={'/tmp':'rw,nosuid,nodev,size=32m','/var/run/postgresql':'rw,nosuid,nodev,size=16m'}))
     def test_rejects_other_volume_container_or_published_network(self):
         S=load('schema.py');value=self.info(S);C=types.SimpleNamespace(inspect=lambda *a:value,docker=lambda *a:b'c'*64+b'\n')
         self.assertEqual(S.helper(C),value)

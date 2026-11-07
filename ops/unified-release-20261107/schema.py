@@ -52,15 +52,20 @@ def backup(host):
         installSqlSha256=sha(INSTALL),schema='0148_display_payload_erasure_candidate',liveDatabaseWrites=0))
     return proof
 
-def helper(C):
+def helper(C,readonly=False):
     value=C.inspect('container',NAME);h=value['HostConfig'];mounts=value['Mounts']
+    command=['postgres','-c','listen_addresses=']+(['-c','default_transaction_read_only=on'] if readonly else [])
     require(value['Name']=='/'+NAME and value['Image']==DB_IMAGE and value['Config']['Labels'].get(LABEL)==ID
+        and value['Config']['Entrypoint']==['/usr/local/bin/docker-entrypoint.sh'] and value['Config']['Cmd']==command
         and h['NetworkMode']=='none' and not h['PortBindings'] and not h['Privileged'] and not h.get('Binds')
         and h['RestartPolicy']['Name']=='no' and h['LogConfig']['Type']=='none'
         and h['Memory']==512*1024*1024 and h['PidsLimit']==128
-        and h['SecurityOpt']==['no-new-privileges'] and set(h['Tmpfs'])=={'/var/run/postgresql','/tmp'}
-        and len(mounts)==3 and sum(m['Type']=='volume' and m['Name']==VOLUME and m['Destination']=='/var/lib/postgresql/data' and m['RW'] is True for m in mounts)==1
-        and all(m['Type'] in ('tmpfs','volume') for m in mounts),'UNIFIED_SCHEMA_HELPER_CHANGED')
+        and h['SecurityOpt']==['no-new-privileges']
+        and h['Tmpfs']=={'/var/run/postgresql':'rw,nosuid,nodev,size=16m','/tmp':'rw,nosuid,nodev,size=32m'}
+        # Docker reports --tmpfs in HostConfig.Tmpfs, not in the Mounts array.
+        and len(mounts)==1 and mounts[0]['Type']=='volume' and mounts[0]['Name']==VOLUME
+        and mounts[0]['Destination']=='/var/lib/postgresql/data' and mounts[0]['RW'] is True,
+        'UNIFIED_SCHEMA_HELPER_CHANGED')
     require(C.docker(['container','ls','-aq','--no-trunc','--filter','volume='+VOLUME]).decode().split()==[value['Id']],'UNIFIED_SCHEMA_VOLUME_BUSY')
     return value
 
