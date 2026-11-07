@@ -208,8 +208,11 @@ def build(context, receipt):
         progress(phase='tree-compared', paths=len(after), changedCount=len(changed), changedPaths=changed[:20])
         require(changed == CHANGED_PATHS, 'HOTFIX_TREE_SCOPE')
     old_proof, new_proof = proof(FAILED, FAILED_SOURCE_MANIFEST), proof(built, HOTFIX_SOURCE_MANIFEST)
+    # Only the commit and the manifest's own file counts may differ (an added fix file raises changedServerFiles).
+    counts = {k: v for k, v in json.loads((context/'payload/unified-release-source.json').read_bytes()).items() if k in ('changedServerFiles', 'addedServerFiles')}
     require(old_proof.get('status') == 'unified-api-source-verified' and new_proof.get('sourceCommit') == HOTFIX_COMMIT
-        and dict(new_proof, sourceCommit=old_proof.get('sourceCommit')) == old_proof, 'HOTFIX_PROOF_CHANGED')
+        and len(counts) == 2 and all(new_proof.get(k) == v for k, v in counts.items())
+        and dict(new_proof, sourceCommit=old_proof.get('sourceCommit'), **{k: old_proof.get(k) for k in counts}) == old_proof, 'HOTFIX_PROOF_CHANGED')
     ledger = json.loads(run_node(built, ['--input-type=module', '-e', LEDGER_CHECK]))
     require(ledger.get('bootstrapSelectsProfileLedger') is True and ledger.get('displayLedgerHead') == DISPLAY_SCHEMA, 'HOTFIX_LEDGER_SELECTION')
     result = dict(status='api-hotfix-image-built-not-deployed', apiImage=built, failedApiImage=FAILED, parentImage=PARENT,
