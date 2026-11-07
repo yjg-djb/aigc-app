@@ -1,0 +1,153 @@
+"""Export the review33 forward recovery: recover.py from a commit, sealed with Codex's v2 controller (the one that ran
+ido-unified-switch-8147415d3844), the cross-checked hotfix receipt and the review33 v1/v2 runtime pins derived locally
+from the verified live review32 copy. Writes the operator's preflight, recovery and status commands. No host connection.
+
+Refuses unless the locally derived review33 v1 template equals the host's recorded state (efc86215...).
+"""
+import argparse
+import base64
+import gzip
+import hashlib
+import json
+from pathlib import Path
+import re
+import subprocess
+import types
+
+ROOT = Path(__file__).resolve().parents[2]
+HERE = 'ops/hotfix-0148-20261107/'
+CODEX_ARCHIVE_SHA = 'd645079b224244f563b380dd7b26845eef77810920fbcfdd6a113f263e6d542e'
+CODEX_SCRIPT_SHA = '9132969d856fbd4065afc2862048f9c4c21856216d89dbb47891bc55cbfdadc4'
+REVIEW32_MANIFEST = 'b38d5af0c7157bfa56cea897fab162b30ffe7ca3df6fe24684edc12271e66501'
+V1_TEMPLATE = 'efc8621592952ac2bd2c8c77f94b4f419b227ed153f71570236c15ad248ae71d'   # host state.json after the failed switch
+ORIGINAL = dict(apiParentImage='sha256:66515b6db4640850f968d6686823e6373e028b05b9eb5474516ff8d9398294e7',
+                agentParentImage='sha256:78161170d217f959d7918144e1c190fe2654361a3c93f7d309080ecada944d23',
+                sourceCommit='e6a90734c394ceb3b66236c9c619289207a2ab6d',
+                apiImage='sha256:ccf93ac3a37af9a2293150a6423e8ea1a59ed71b0ae1d3cc12d5caf4c42f40a3',
+                agentImage='sha256:d614d73b4d8583c44e2340c1d62c8d854bf06af6f51116be73f0fe21550e79f1')
+NAME = 'review33-recovery-20261107-v1'
+
+
+def require(ok, code='RECOVERY_EXPORT_REFUSED'):
+    if not ok: raise ValueError(code)
+
+
+def sha(raw): return hashlib.sha256(raw).hexdigest()
+
+
+def blob(commit, name): return subprocess.check_output(['git', 'show', commit + ':' + name], cwd=ROOT)
+
+
+def module(name, raw, path='/export/' + 'x'):
+    m = types.ModuleType(name); m.__file__ = path; exec(compile(raw, path, 'exec'), m.__dict__); return m
+
+
+def codex_script(archive):
+    packed = Path(archive).read_bytes(); require(sha(packed) == CODEX_ARCHIVE_SHA, 'RECOVERY_EXPORT_CODEX_ARCHIVE')
+    raw = gzip.decompress(packed); require(sha(raw) == CODEX_SCRIPT_SHA, 'RECOVERY_EXPORT_CODEX_SCRIPT')
+    return raw
+
+
+def local_derivation(recover_source, codex_raw, receipt, live32):
+    """Run the sealed module's own derivation code against the local verified review32 copy."""
+    M = module('recover_export', recover_source)
+    M.CODEX_ENTRY, M.CODEX_ENTRY_SHA, M.HOTFIX_RECEIPT = base64.b85encode(gzip.compress(codex_raw, mtime=0)).decode(), sha(codex_raw), receipt
+    U = M.sealed_codex(Path('/export/run.py'))
+    value, files = U.payload()
+    D1 = U.load('export_derive', files['derive-unified.py'], '/export/derive-unified.py')
+    D1.CORE = U.load('export_core', files['core-derive.py'], '/export/core-derive.py'); D1.bind(ORIGINAL)
+    live32 = Path(live32); require(sha((live32/'ai-deployment-manifest.json').read_bytes()) == REVIEW32_MANIFEST, 'RECOVERY_EXPORT_LIVE32')
+    read32 = lambda n: (live32/n).read_bytes()
+    web = {n.removeprefix('web/'): b for n, b in files.items() if n.startswith('web/')}
+    D2 = M.derive_v2(U, files, D1)
+    e1, e2 = D1.derive(read32, web.__getitem__), D2.derive(read32, web.__getitem__)
+    require(sha(e1['runtime/linux-runtime-template.json']) == V1_TEMPLATE, 'RECOVERY_EXPORT_V1_TEMPLATE')
+    pins = lambda e: dict(manifest=sha(e['ai-deployment-manifest.json']), template=sha(e['runtime/linux-runtime-template.json']))
+    return M, U, files, D1, D2, e1, e2, pins(e1), pins(e2)
+
+
+def seal(commit, codex_raw, receipt_record, live32):
+    source = blob(commit, HERE + 'recover.py')
+    receipt = receipt_record['receipt']
+    require(sha((json.dumps(receipt, sort_keys=True) + '\n').encode()) == receipt_record['receiptSha256'], 'RECOVERY_EXPORT_RECEIPT')
+    *_, v1, v2 = local_derivation(source, codex_raw, receipt, live32)
+    values = dict(CODEX_ENTRY=base64.b85encode(gzip.compress(codex_raw, mtime=0)).decode(), CODEX_ENTRY_SHA=sha(codex_raw),
+        HOTFIX_RECEIPT=receipt, HOTFIX_RECEIPT_SHA=receipt_record['receiptSha256'], HOTFIX_FOLDER=receipt_record['unit'],
+        V1=v1, V2=v2, SOURCE_COMMIT=commit)
+    text = source.decode()
+    for key, value in values.items():
+        marker = '\n' + key + ' = None'
+        require(text.count(marker) == 1, 'RECOVERY_PIN_' + key); text = text.replace(marker, '\n' + key + ' = ' + repr(value), 1)
+    raw = text.encode(); compile(raw, 'recover.py', 'exec')
+    return raw, v1, v2
+
+
+LAUNCH = '''# {title}
+# 上传 {filename} 到 /home/ecs-user/（{size} 字节）。本段只执行一次。
+sudo -n python3 -I -B - <<'IDO_REVIEW33_RECOVERY'
+import gzip,hashlib,json,os,socket,stat,subprocess
+from pathlib import Path
+if os.geteuid()!=0 or socket.gethostname().split('.')[0]!='ido-staging-app-01':raise SystemExit('STOP: wrong host')
+fd=os.open('/home/ecs-user/{filename}',os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK|os.O_CLOEXEC)
+try:
+    meta=os.fstat(fd)
+    if not stat.S_ISREG(meta.st_mode) or meta.st_nlink!=1 or meta.st_size!={size}:raise SystemExit('STOP: incomplete upload')
+    with os.fdopen(fd,'rb',closefd=False) as stream:packed=stream.read({size_plus})
+finally:os.close(fd)
+if hashlib.sha256(packed).hexdigest()!='{packed_sha}':raise SystemExit('STOP: upload changed')
+raw=gzip.decompress(packed)
+if hashlib.sha256(raw).hexdigest()!='{raw_sha}':raise SystemExit('STOP: source changed')
+compile(raw,'recover.py','exec')
+os.umask(0o077)
+private=Path('/var/lib/ido-ai-deployment-34bcd68236c945dcaa6c181b1d505867')
+for parent in [Path('/'),Path('/var'),Path('/var/lib'),private]:
+    meta=parent.lstat()
+    if not stat.S_ISDIR(meta.st_mode) or meta.st_uid!=0 or meta.st_mode&0o022:raise SystemExit('STOP: private directory changed')
+folder=private/'{unit}';folder.mkdir(mode=0o700)
+for name,data,mode in [('run.py',raw,0o400),('progress.log',b'',0o600)]:
+    fd=os.open(folder/name,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW|os.O_CLOEXEC,mode)
+    with os.fdopen(fd,'wb') as stream:stream.write(data);stream.flush();os.fsync(stream.fileno())
+result=subprocess.run(['/usr/bin/systemd-run','--unit={unit}','--property=Type=exec','--property=Restart=no','--property=UMask=0077',
+    '--property=StandardInput=null','--property=StandardOutput=append:'+str(folder/'progress.log'),
+    '--property=StandardError=append:'+str(folder/'progress.log'),'/usr/bin/python3','-I','-B','-u',
+    str(folder/'run.py'),'{action}'],capture_output=True,timeout=20)
+if result.returncode:raise SystemExit('STOP: launch unconfirmed; inspect unit; do not rerun')
+print(json.dumps(dict(status='review33-recovery-job-launched',unit='{unit}',action='{action}',log=str(folder/'progress.log'))))
+IDO_REVIEW33_RECOVERY
+'''
+
+
+def export(commit, codex_archive, receipt_path, live32, destination):
+    require(re.fullmatch('[a-f0-9]{40}', commit) is not None)
+    record = json.loads((ROOT/receipt_path).read_bytes()) if not Path(receipt_path).is_absolute() else json.loads(Path(receipt_path).read_bytes())
+    raw, v1, v2 = seal(commit, codex_script(codex_archive), record, live32)
+    packed = gzip.compress(raw, mtime=0); filename = NAME + '.py.gz'
+    jobs = {'preflight': ('ido-review33-recovery-preflight-' + commit[:12], 'preflight-review33-recovery',
+                          '第 1 步：恢复预检（只读核对；唯一写入是新建一个未被任何服务引用的 review33 v2 运行目录）'),
+            'recover': ('ido-review33-recovery-' + commit[:12], 'recover-review33-service',
+                        '第 2 步：向前恢复（预检通过后才执行）。换用修复镜像启动一次，逐项核验后开放入口；失败则停服并记录，不回退数据库、不重试。')}
+    assets = {filename: packed}
+    for key, (unit, action, title) in jobs.items():
+        command = LAUNCH.format(title=title, filename=filename, size=len(packed), size_plus=len(packed) + 1, packed_sha=sha(packed), raw_sha=sha(raw), unit=unit, action=action)
+        compile(command.split("<<'IDO_REVIEW33_RECOVERY'\n", 1)[1].split('\nIDO_REVIEW33_RECOVERY', 1)[0], '<launcher>', 'exec')
+        status = (f'sudo -n systemctl show {unit}.service --no-pager --property=ActiveState,SubState,Result,ExecMainStatus\n'
+                  f'sudo -n tail -n 15 /var/lib/ido-ai-deployment-34bcd68236c945dcaa6c181b1d505867/{unit}/progress.log\n')
+        number = '01' if key == 'preflight' else '03'
+        assets[f'{number}{"恢复预检" if key == "preflight" else "向前恢复"}.txt'] = command.encode()
+        assets[f'{int(number) + 1:02d}查看{"预检" if key == "preflight" else "恢复"}结果.txt'] = status.encode()
+    report = dict(controllerCommit=commit, archive=filename, archiveSha256=sha(packed), archiveBytes=len(packed), scriptSha256=sha(raw),
+        codexControllerSha256=CODEX_SCRIPT_SHA, hotfixReceiptSha256=record['receiptSha256'], hotfixImage=record['receipt']['apiImage'],
+        review33v1=v1, review33v2=v2, units={k: v[0] for k, v in jobs.items()}, migrationsExecuted=0, automaticDatabaseRestore=False,
+        remoteExecutionPending=True, mobileBuilds=0)
+    assets['recovery-handoff.json'] = (json.dumps(report, indent=2) + '\n').encode()
+    destination = Path(destination); destination.mkdir(parents=True, exist_ok=True)
+    for name, data in assets.items():
+        path = destination/name; require(not path.exists() or path.read_bytes() == data, 'RECOVERY_EXPORT_EXISTS'); path.write_bytes(data)
+    return report
+
+
+if __name__ == '__main__':
+    p = argparse.ArgumentParser()
+    for a in ('commit', 'codex_archive', 'receipt', 'live32', 'destination'): p.add_argument(a)
+    a = p.parse_args()
+    print(json.dumps(export(a.commit, a.codex_archive, a.receipt, a.live32, a.destination), indent=1))
