@@ -208,6 +208,7 @@ def recovery_class(Host, S, C, D1, D2, expected1, expected2, read32, web, files,
 
         def precheck(self):
             """Read-only. Everything that can be checked while the service is stopped."""
+            require(not self.folder.exists() and not self.folder.is_symlink(), 'REVIEW33_RECOVERY_ALREADY_CLAIMED')
             self.lease(); self.verify_delivery(); self.verify_failed_attempt()
             require(self.selected() == 'before', 'REVIEW33_RECOVERY_SELECTION_CHANGED')
             state = self.reader.read()
@@ -225,7 +226,6 @@ def recovery_class(Host, S, C, D1, D2, expected1, expected2, read32, web, files,
             R.verify_files(self, R.previous(self)); R.verify_files(self, self.failed_units())
             require(R.unit_state(self, R.NAME) == (b'disabled', b'inactive'), 'REVIEW33_RECOVERY_RETENTION_STATE')
             previous = R.unit_state(self, R.PREVIOUS)
-            require(not self.folder.exists() and not self.folder.is_symlink(), 'REVIEW33_RECOVERY_ALREADY_CLAIMED')
             return dict(status='review33-recovery-preflight-passed', failedAttemptVerified=True, selected='review33-v1', stopped=True,
                 gatesClosed=True, runtimeV2Staged=True, runtimeV2ManifestSha256=V2['manifest'], hotfix=images, nativeHost=native,
                 previousRetentionTimer=[x.decode() for x in previous], schema=SCHEMA_HEAD, servicesChanged=False, databaseWrites=0, mobileBuilds=0)
