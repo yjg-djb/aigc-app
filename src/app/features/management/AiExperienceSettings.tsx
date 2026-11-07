@@ -77,6 +77,13 @@ export function AiExperienceSettings({ canEdit, canPublish, client = experienceT
     {!snapshot ? <div className="experience-loading" role="status">{error ? "请确认配置服务部署后重新读取。" : "正在读取服务端配置…"}</div> : <>
       <div className="experience-status-line"><span><i />{dirty ? "未保存修改" : snapshot.draft ? "已保存草稿" : snapshot.current ? "已发布规则" : "未发布草稿（建议值）"}</span><span>修订 {snapshot.revision} · {dateText(snapshot.checkedAt)}</span></div>
       {snapshot.scheduled && <div className="experience-scheduled"><Clock3 size={18} /><span>v{snapshot.scheduled.version} · {dateText(snapshot.scheduled.effectiveAt)}（北京时间）发布</span>{canPublish && <button disabled={busy || !reasonValid} onClick={() => void execute({ action: "cancel_scheduled" })}>取消定时发布</button>}</div>}
+      <section className="experience-user-groups" aria-labelledby="experience-user-groups-title">
+        <div><h3 id="experience-user-groups-title">用户分类与等级</h3><span>当前统一规则</span></div>
+        <div className="experience-user-group-options" role="group" aria-label="预留用户分组" aria-describedby="experience-user-groups-note">
+          {["普通用户", "实名认证用户", "创作者", "等级用户"].map(label => <button key={label} type="button" disabled>{label}</button>)}
+        </div>
+        <p id="experience-user-groups-note">暂未启用分类设置，各类用户共用以下规则。</p>
+      </section>
       <nav className="experience-tabs" aria-label="规则设置分组">{tabs.map(item => <button key={item.id} aria-current={tab === item.id ? "page" : undefined} onClick={() => setTab(item.id)}><item.icon size={17} />{item.label}</button>)}</nav>
       <div className="experience-workspace"><div className="experience-main">
         {tab === "allowance" && <section className="experience-panel">
@@ -102,7 +109,7 @@ export function AiExperienceSettings({ canEdit, canPublish, client = experienceT
           <p className="experience-footnote">实付商品金额不含运费。</p></section>}
         {tab === "history" && <section className="experience-panel">{panelHeading("发布记录", "最近 50 个版本，完整记录见审计。")}
           {!snapshot.history.length ? <div className="experience-empty"><History size={28}/><h4>还没有发布记录</h4></div> : <div className="experience-history">{snapshot.history.map(item => <article key={item.version}><div><strong>v{item.version}</strong><span className="experience-pill">{snapshot.current?.version === item.version ? "当前配置" : snapshot.scheduled?.version === item.version ? "定时发布" : "历史版本"}</span><time>{dateText(item.effectiveAt)}</time></div><p>{item.reason}</p><small>创作 {item.policy.creation.daily} 次 / 展示 {item.policy.display.daily} 次 · 操作账号 {item.actor}{item.restoredFrom ? ` · 恢复自 v${item.restoredFrom}` : ""}</small>{canEdit && <button disabled={busy || !reasonValid || dirty} onClick={() => void execute({ action: "restore", sourceVersion: item.version })}>恢复为草稿</button>}</article>)}</div>}</section>}
-        {tab === "permissions" && <section className="experience-panel">{panelHeading("角色权限")}
+        {tab === "permissions" && <section className="experience-panel">{panelHeading("后台角色权限")}
           <div className="experience-table-wrap"><table><thead><tr><th>角色</th><th>查看规则</th><th>编辑草稿</th><th>发布 / 取消</th></tr></thead><tbody><tr><th>超级管理员</th><td>允许</td><td>允许</td><td>允许</td></tr><tr><th>AI 运营</th><td>允许</td><td>允许</td><td>无权限</td></tr><tr><th>审计员</th><td>允许</td><td>无权限</td><td>无权限</td></tr><tr><th>普通商家</th><td>无权限</td><td>无权限</td><td>无权限</td></tr></tbody></table></div>
           <div className="experience-guidance"><ShieldCheck size={20}/><p>当前权限：{canPublish ? "查看、编辑和发布" : canEdit ? "查看和编辑草稿" : "仅查看"}。在“平台管理账号”中调整。</p></div></section>}
       </div><aside className="experience-summary"><div><FileCheck2 size={19}/><h3>规则摘要</h3></div><p>{dirty ? "未保存的修改" : snapshot.draft ? "已保存草稿" : "当前表单"}</p><dl><dt>每日创作</dt><dd>{Number.isNaN(policy.creation.daily) ? "—" : policy.creation.daily}<small> 次</small></dd><dt>每日展示</dt><dd>{Number.isNaN(policy.display.daily) ? "—" : policy.display.daily}<small> 次</small></dd><dt>每天恢复</dt><dd className="experience-summary-text">{String(policy.reset.hour).padStart(2, "0")}:00<small> {policy.reset.timezone === "Asia/Shanghai" ? "北京时间" : "UTC"}</small></dd><dt>购买赠送</dt><dd className="experience-summary-text">{policy.purchase.enabled ? "规则开启" : "规则关闭"}</dd></dl></aside></div>

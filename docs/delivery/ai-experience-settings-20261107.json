@@ -15,9 +15,19 @@
     "实际 HTTP 与隔离 PostgreSQL 验证"
   ],
   "permissions": {
-    "super_admin": ["read", "edit", "publish", "cancel_scheduled"],
-    "ai_operator": ["read", "edit"],
-    "auditor": ["read"],
+    "super_admin": [
+      "read",
+      "edit",
+      "publish",
+      "cancel_scheduled"
+    ],
+    "ai_operator": [
+      "read",
+      "edit"
+    ],
+    "auditor": [
+      "read"
+    ],
     "merchant": []
   },
   "configurationBoundary": {
@@ -32,7 +42,13 @@
     "refundRewardAbuse": {
       "status": "recorded_not_implemented",
       "instruction": "这个退货刷额度先记下，先不用针对去优化",
-      "followUp": ["购买奖励何时发放", "退货后未用奖励处理", "部分退款", "已使用赠送成本", "异常行为复核"],
+      "followUp": [
+        "购买奖励何时发放",
+        "退货后未用奖励处理",
+        "部分退款",
+        "已使用赠送成本",
+        "异常行为复核"
+      ],
       "addedRefundHooks": false,
       "addedClawbackOrPenalty": false
     }
@@ -55,5 +71,22 @@
     "checkSyntax": "node scripts/manage-ai-experience-policy.ts check <预先核对的数据库名称>",
     "notes": "部署前保存服务、数据库基线，按现有流程更新 API 和管理端。HTTP 启动不自动迁移，数据库名称不匹配时拒绝安装。安装与发布配置不改变用户计次或赠送。"
   },
-  "rollback": "回退本次源代码提交并保留新增配置表与审计记录；不要把 Git 回退当作数据库回退，不删除历史配置。需要恢复规则时使用恢复草稿并重新发布。"
+  "rollback": "回退本次源代码提交并保留新增配置表与审计记录；不要把 Git 回退当作数据库回退，不删除历史配置。需要恢复规则时使用恢复草稿并重新发布。",
+  "reservedUserGroups": {
+    "labels": [
+      "普通用户",
+      "实名认证用户",
+      "创作者",
+      "等级用户"
+    ],
+    "presentation": "灰色禁用按钮",
+    "interactive": false,
+    "currentPolicyScope": "统一规则",
+    "consumerRoleDetection": false,
+    "verificationIntegration": false,
+    "creatorEntitlements": false,
+    "levelEntitlements": false,
+    "backendConfigurationFieldsAdded": false,
+    "note": "分类和等级可能重叠，此阶段不定义互斥关系或优先级；与后台管理员操作权限分开。"
+  }
 }
