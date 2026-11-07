@@ -84,7 +84,8 @@ const ok = ledger.DISPLAY_RELEASE_SCHEMA === '0148_display_payload_erasure_candi
   && display.length === order.length + 9 && typeof profile.selectDesignerOrderHostProfile === 'function'
   && boot.includes('orderProfile ? designerOrderLedger(orderProfile.schema) :') && !boot.includes('orderProfile ? designerOrderIntentsMigrations :')
   && boot.includes('import { designerOrderLedger } from "./candidates/designer-order-ledger.ts";')
-  && typeof rewrite?.after === 'string' && rewrite.after.includes("then 'release_undelivered_v1' else route.undelivered_policy end;") && rewrite.before === 'NEW.undelivered_policy:=route.undelivered_policy;';
+  && typeof rewrite?.after === 'string' && rewrite.after.includes("then 'release_undelivered_v1' else route.undelivered_policy end;") && rewrite.before === 'NEW.undelivered_policy:=route.undelivered_policy;'
+  && !readFileSync('/app/server/candidates/agent-app-resources.ts', 'utf8').includes('display.preflightWearableDisplay(),display.preflightVehicleProduct()');
 console.log(JSON.stringify({ displayLedgerHead: display.at(-1).id, displayLedgerLength: display.length, orderLedgerLength: order.length, bootstrapSelectsProfileLedger: ok }));
 """
 
