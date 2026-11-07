@@ -9,10 +9,11 @@ import ssl
 import stat
 import types
 
-FOLDER = 'creation-review33-switch-20261107-v1'
+FOLDER = 'creation-review33-switch-20261107-v2'
 PREVIOUS = 'creation-review32-switch-20261106-v1'
 DATABASE = None
 SCHEMA = None
+RETRY = None
 RETENTION = None
 NATIVE = None  # native.py: the in-app sign-in steps.
 IDENTITY_SQL = """SELECT json_build_object('database',current_database(),
@@ -75,6 +76,7 @@ def host_class(base, D, expected, web, sources, C, image_check, tls_program):
         beforeWeb=D.OLD_WEB, afterWeb=D.sha(expected['management-web/management-web-manifest.json']),
         schemaChanges=9, retentionTakeover=True, paidCalls=0, mobileBuilds=0,
         forwardStarts=1, recoveryStarts=1, windowSeconds=3600, automaticDatabaseRestore=False)
+    RETENTION.RECOVERY_VERIFY = lambda host: RETRY.verify(host,plan)
 
     class Host(base.Switch):
         def __init__(self):
@@ -231,6 +233,7 @@ def host_class(base, D, expected, web, sources, C, image_check, tls_program):
             require(all(not (self.previous_folder/name).exists() and not (self.previous_folder/name).is_symlink()
                 for name in ('failure.json','recovered-old.json','recovery-required.json')),
                 'MAINLINE_PARENT_SWITCH_CHANGED')
+            require(RETRY.verify(self,plan) is True, 'UNIFIED_PREVIOUS_ATTEMPT_NOT_RECOVERED')
             return True
 
         def check(self):

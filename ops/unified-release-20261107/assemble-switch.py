@@ -22,7 +22,7 @@ def assemble(fixture,commit,out):
     for k,v in dict(BUNDLE=base64.b85encode(gzip.compress(raw,mtime=0)).decode(),BUNDLE_SHA=sha(raw),SOURCE_COMMIT=commit).items():
         marker=k+'=None';assert text.count(marker)==1;text=text.replace(marker,k+'='+repr(v))
     source=text.encode();compile(source,'unified-service-switch.py','exec');packed=gzip.compress(source,mtime=0)
-    filename='unified-service-switch-20261107-v1.py.gz';(out/filename).write_bytes(packed)
+    filename='unified-service-switch-20261107-v2.py.gz';(out/filename).write_bytes(packed)
     report=dict(format='ido-unified-switch-handoff-v1',controllerCommit=commit,filename=filename,archiveBytes=len(packed),archiveSha256=sha(packed),scriptSha256=sha(source),
         imageBindings='read-and-verify-original-root-owned-server-receipt',originalReceiptSha256='0e789e656d863b67a31e69f05d42479f31638504fe96ccf16615f9a4abc8282f',
         sourceCommit='e6a90734c394ceb3b66236c9c619289207a2ab6d',webSourceCommit='24c4d59dc67fed6f196ae970b00685d5d9527761',

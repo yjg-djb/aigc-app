@@ -53,10 +53,19 @@ s=change(s,"                    if stop_claimed: self.restore_old()",`          
                     if stop_claimed: self.restore_old()`);
 s=change(s,'No schema/config change is performed; expired-record cleanup is not undone by service rollback.','The exact original ledger was confirmed before allowing a legacy restart.');
 s=change(s,'Only the six-file API overlay changes; live schema remains 0138.','Review33 adds the explicit 0148 ledger, message/policy schemas, management web and display engine.');
+s=change(s,"FOLDER = 'creation-review33-switch-20261107-v1'","FOLDER = 'creation-review33-switch-20261107-v2'");
+s=change(s,'SCHEMA = None','SCHEMA = None\nRETRY = None');
+s=change(s,'forwardStarts=1, recoveryStarts=1, windowSeconds=3600, automaticDatabaseRestore=False)','forwardStarts=1, recoveryStarts=1, windowSeconds=3600, automaticDatabaseRestore=False)\n    RETENTION.RECOVERY_VERIFY = lambda host: RETRY.verify(host,plan)');
+s=change(s,"                'MAINLINE_PARENT_SWITCH_CHANGED')","                'MAINLINE_PARENT_SWITCH_CHANGED')\n            require(RETRY.verify(self,plan) is True, 'UNIFIED_PREVIOUS_ATTEMPT_NOT_RECOVERED')");
 save('switch.py',s);
 let retention=get('retention.py');
 retention=retention.replaceAll('creation-review32','creation-review33').replaceAll('creation-review-32','creation-review-33');
 retention=retention.replaceAll('creation-review31','creation-review32').replaceAll('creation-review-31','creation-review-32');
+retention=change(retention,'EARLIER = ()  # First review32 attempt: existing units must be investigated, never overwritten.',"EARLIER = ('creation-review33-switch-20261107-v1',)\nRECOVERY_VERIFY = None  # Bound read-only recovery audit from the sealed host factory.");
+retention=change(retention,"                and not (folder/'complete.json').exists() and not (folder/'complete.json').is_symlink(), 'MAINLINE_AI_RETENTION_ALREADY_INSTALLED')",`                and not (folder/'complete.json').exists() and not (folder/'complete.json').is_symlink(), 'MAINLINE_AI_RETENTION_ALREADY_INSTALLED')
+        require(callable(RECOVERY_VERIFY) and RECOVERY_VERIFY(host) is True, 'UNIFIED_RETENTION_RECOVERY_UNCONFIRMED')
+        require(host.systemctl('show',NAME+'.service','--property=ActiveState','--value').strip() in (b'inactive',b'failed'),
+            'UNIFIED_RETENTION_JOB_STILL_RUNNING')`);
 save('retention.py',retention);
 save('database.py',change(get('database.py'),'crowdfundingInstallRehearsed=upgrade','unifiedSchemaInstallRehearsed=upgrade'));
 save('core-derive.py',get('derive-runtime.py'));

@@ -8,7 +8,8 @@ from pathlib import Path
 
 ID = '34bcd68236c945dcaa6c181b1d505867'
 NAME = 'ido-creation-review33-retention-' + ID
-EARLIER = ()  # First review32 attempt: existing units must be investigated, never overwritten.
+EARLIER = ('creation-review33-switch-20261107-v1',)
+RECOVERY_VERIFY = None  # Bound read-only recovery audit from the sealed host factory.
 PREVIOUS = 'ido-creation-review32-retention-' + ID
 ROOT = Path('/etc/systemd/system')
 ENTRY = None  # Sealed entry bytes (this switch's run.py), set by the loader.
@@ -104,6 +105,9 @@ def leftover(host):
         except (ValueError, OSError): continue
         require(unit_state(host, NAME) == (b'disabled', b'inactive') and (folder/'failure.json').is_file() and (folder/'recovered-old.json').is_file()
                 and not (folder/'complete.json').exists() and not (folder/'complete.json').is_symlink(), 'MAINLINE_AI_RETENTION_ALREADY_INSTALLED')
+        require(callable(RECOVERY_VERIFY) and RECOVERY_VERIFY(host) is True, 'UNIFIED_RETENTION_RECOVERY_UNCONFIRMED')
+        require(host.systemctl('show',NAME+'.service','--property=ActiveState','--value').strip() in (b'inactive',b'failed'),
+            'UNIFIED_RETENTION_JOB_STILL_RUNNING')
         return attempt
     raise ValueError('MAINLINE_AI_RETENTION_ALREADY_INSTALLED')
 

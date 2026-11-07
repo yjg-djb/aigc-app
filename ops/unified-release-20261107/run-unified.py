@@ -50,6 +50,7 @@ def prepare(value,files):
         m=original_load(name,raw,path)
         if name=='mainline_switch':
             m.PREVIOUS_COMPLETE=value['previousComplete'];m.SCHEMA=schema
+            m.RETRY=load('unified_retry',files['retry.py'],'/sealed-unified/retry.py')
             original=m.host_class
             def factory(*a,**k):
                 schema.DB=m.DATABASE
