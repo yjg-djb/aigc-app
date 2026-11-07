@@ -1,0 +1,64 @@
+{
+  "task": "核对并补齐真实消息业务链路",
+  "date": "2026-11-07",
+  "baseline": "6cbaf07b980a867df736ae20c770641789612419",
+  "checkpoint": "checkpoint/message-business-chain-before-20261107",
+  "status": "source-implemented-and-local-business-integration-verified",
+  "deploymentStatus": "not-deployed",
+  "verificationBoundary": "本机独立 PostgreSQL 16 + 真实业务 repository 事务 + 真实 outbox 分发 + 真实 HTTP 消息路由 + 移动端 typed client。测试鉴权是指定虚构账号边界；支付与退款渠道输入为本机夹具，不是外部支付验收。移动端使用实际 React 组件与 DOM 原生边界，不是真机验收。",
+  "verifiedChains": [
+    "作品点赞/收藏 -> 事务 outbox -> 作者互动通知 -> 正确作品上下文",
+    "评论/回复 -> 对应接收人通知 -> 精确评论读取 -> 双向同一会话 -> 实际发送与精确回读 -> 未读游标",
+    "评论待审核无通知，审核通过后通知，隐藏恢复不重复通知",
+    "真实创建订单 -> 订单通知 -> 权威订单详情；商家履约处理 -> 买家状态通知",
+    "真实售后申请及商家处理 -> 正确接收人 -> 精确售后及所属订单",
+    "售后参与者回复 -> 通知 -> 指定售后及沟通记录；内部备注不通知消费者",
+    "退款成功/失败 -> 事务通知；未验签拒绝、重复事件去重、延迟状态不回退",
+    "新消息页和旧通知接口双向同步已读；首页和我的共用 MessageCenterProvider",
+    "售后通知携带 requestId，按 ID 精确读取并展开，普通订单入口保留原有列表行为",
+    "账号隔离、会话授权、RLS、注销终态清除、并发全量已读、分页与隐私设置"
+  ],
+  "fixedGaps": [
+    "售后参与者新回复原先未写入通知 outbox",
+    "退款最终结果原先未生成消息中心通知",
+    "重复提交已生效的点赞/收藏状态原先重复提醒",
+    "待审核评论转为可见后原先缺少作者提醒",
+    "售后通知原先只进入订单售后列表，现在按售后 ID 定位并展开",
+    "payment_review 按订单通知分类"
+  ],
+  "tests": {
+    "uniquePassed": 167,
+    "businessPostgresHttp": 8,
+    "messagePostgresHttp": 11,
+    "messageUnit": 10,
+    "contentCommunityPostgres": 13,
+    "afterSalesSettlementPostgres": 24,
+    "notificationPostgres": 4,
+    "mobileMessageNavigationNotificationLifecycleIncludingExactAfterSale": 97,
+    "serverTypecheck": "passed",
+    "mobileTypecheck": "passed",
+    "newBackendLint": "passed: 0 errors",
+    "stagingBuildBinding": "passed: offline check",
+    "legacyContentReceiptSuite": "48 tests not counted; requires a separately hard-coded fixture URL, so this isolated database was rejected before collection. Guard was preserved.",
+    "mobileLintBaselineComparison": "AfterSalesScreen retains 1 pre-existing react-hooks/refs error; AfterSaleRequestCard retains 10 pre-existing react-hooks/refs errors. No new errors; the automatic load effect adds 2 advisory warnings. No suppression or disabled rule added.",
+    "mobileGuardrails": "Existing blockers remain: expo-video spike-required; short-video-feed not approved. No registry or dependency changes."
+  },
+  "scope": {
+    "externalMessagesSent": 0,
+    "liveDatabaseWrites": 0,
+    "externalPaymentCalls": 0,
+    "packageBuilds": 0,
+    "layoutOrIconChanges": false,
+    "databaseSchemaChangedThisFollowup": false,
+    "notificationSync": "Foreground unread polling 15 seconds and active conversation polling 8 seconds, plus refresh after reads/writes and foreground return. These are polling intervals, not delivery-time guarantees.",
+    "offlinePush": "Not implemented or validated by this change; no APNs/OEM push claim.",
+    "collectionMeaning": "Interaction notification covers saved works. Saving products to personal collections does not notify the merchant.",
+    "afterSaleMessages": "Remain in the existing authoritative after-sale communication thread; message-center notices navigate to that thread. They are not copied into a separate private chat.",
+    "merchantBackOfficeInbox": "This followup does not add a dedicated new-message-center UI to the independent merchant back office. Existing after-sale operations remain authoritative; normal direct conversations use the mobile participant accounts."
+  },
+  "rollout": {
+    "prerequisite": "The original message_center schema extension and API routes must be deployed using the previous delivery's exact-database installation and verification procedure; API and worker must both use the reviewed source.",
+    "liveAcceptance": "Use two designated test accounts to verify send/read and one real business notification on the deployed service, then verify the authorized installed mobile version. No live acceptance is claimed by local tests.",
+    "rollback": "Revert this followup source commit to the checkpoint. No database migration was added; retain existing notification/message records and erasure triggers."
+  }
+}

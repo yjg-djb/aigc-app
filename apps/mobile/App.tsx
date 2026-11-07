@@ -442,7 +442,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
     if (target.kind === "content") openContent(target.id);
     else if (target.kind === "product") openProduct(target.id);
     else if (target.kind === "order") openOrder(target.id);
-    else if (target.kind === "after-sale" && context.orderId) pushRouteEntry({ route: "after-sales", orderId: context.orderId });
+    else if (target.kind === "after-sale" && context.orderId) pushRouteEntry({ route: "after-sales", orderId: context.orderId, requestId: target.id });
     else if (target.kind === "generation") pushRouteEntry({ route: "message-generation", id: target.id });
   };
   const detailScreen = activeRoute
@@ -498,7 +498,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
           : activeRoute === "content-publishing"
             ? <ContentPublishingScreen onBack={popRoute} onPublished={() => setContentFeedRevision(value => value + 1)} />
             : activeRoute === "after-sales"
-              ? <AfterSalesScreen orderId={selectedOrderId} onBack={popRoute} />
+              ? <AfterSalesScreen orderId={selectedOrderId} requestId={activeRouteEntry?.route === "after-sales" ? activeRouteEntry.requestId : undefined} onBack={popRoute} />
               : <ContentFlowScreen creatorState={creatorDetailState} route={activeRoute} onBack={popRoute} onCreatorStateChange={setCreatorDetailState} onCheckout={() => startCheckout([])} onOpenContent={openContent} onOpenProduct={(id) => { if (id) openProduct(id); }} onOpenStore={() => undefined} onPush={pushRoute} onNavigate={navigateEntry} />
     : null;
 

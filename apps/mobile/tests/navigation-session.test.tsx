@@ -778,5 +778,5 @@ it("message routes preserve the homepage, exact targets and the complete return 
   invoke("product", "onContact", "60000000-0000-4000-8000-000000000099");
   expect(harness.props.messageContext?.target).toEqual({ kind: "product", id: "60000000-0000-4000-8000-000000000099" });
   invoke("messageContext", "onOpen", { target: { kind: "after-sale", id: "after-sale-a" }, orderId: order });
-  expect(harness.props.afterSales?.orderId).toBe(order);
+  expect(harness.props.afterSales).toMatchObject({ orderId: order, requestId: "after-sale-a" });
 });
