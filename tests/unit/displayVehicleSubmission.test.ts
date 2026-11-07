@@ -83,8 +83,8 @@ describe("vehicle display submissions", () => {
   });
   it("checks explicit upstream vehicle capability before accepting a switch", async () => {
     let available = false;
-    const fetcher = vi.fn<typeof fetch>(async () => Response.json({ ...displayManifest,
-      vehicle_transfer: { version: "vehicle_transfer_v1", available } }));
+    const fetcher: Parameters<typeof createDisplayAgentStagingAdapter>[1] = async () => Response.json({ ...displayManifest,
+      vehicle_transfer: { version: "vehicle_transfer_v1", available } });
     const agent = createDisplayAgentStagingAdapter({ AI_ENGINE_ENABLED: "true", AI_ENGINE_BASE_URL: "https://synthetic.invalid/api/v1",
       AI_ENGINE_API_TOKEN: "synthetic-service-token-32-characters" }, fetcher);
     await expect(agent.preflightVehicleTransfer!()).rejects.toMatchObject({ code: "AI_DISPLAY_VEHICLE_UNAVAILABLE" });

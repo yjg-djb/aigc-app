@@ -73,6 +73,7 @@
 @source '../app/features/crowdfunding/PlatformCrowdfundingPages.tsx';
 @source '../app/features/crowdfunding/StoreCrowdfundingPage.tsx';
 @source '../app/features/crowdfunding/api.ts';
+@source '../app/features/management/AiExperienceSettings.tsx';
 @source '../app/features/management/AiManualTasks.tsx';
 @source '../app/features/management/AiOperationsSettings.tsx';
 @source '../app/features/management/AiTaskList.tsx';
@@ -95,6 +96,7 @@
 @source '../app/features/management/StoreProfile.tsx';
 @source '../app/features/management/UserManagement.tsx';
 @source '../app/features/management/UserRoleEditor.tsx';
+@source '../app/features/management/ai-experience-client.ts';
 @source '../app/features/management/managementLabels.ts';
 @source '../app/features/management/storeOnboardingApi.ts';
 @source '../app/features/management/storeQualification.ts';

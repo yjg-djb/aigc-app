@@ -9,7 +9,7 @@ const terms: AgentTerms = { priceVersion: "display-v1", credits: 2, dispatchTtlS
 const input = () => decodeWearableInput({ mode: "wearable_v1", projectId: id(2), modelId: id(3), scene: "自然光", view: "hand",
   overallGenerationId: null, items: [{ source: "favorite", id: id(4), slot: "hand" }] });
 function client(response: unknown, status = 202) {
-  const request = vi.fn(async () => ({ status, data: response }));
+  const request = vi.fn(async (..._args: Parameters<AgentAppTransport["requestWithMetadata"]>) => ({ status, data: response }));
   const transport = { requestWithMetadata: request } as unknown as AgentAppTransport;
   return { request, api: createAgentAppClient({ accountId: id(1), transport, assertSessionBinding() {} }) };
 }
