@@ -23,32 +23,33 @@ def check(name, ok):
 
 
 def test_derivation(archive, live32):
+    import subprocess, tempfile as tf
     source = (HERE/'recover.py').read_bytes()
-    M, U, files, D1, Db, Da, e1, e2, e3, v1, v2, v3 = X.local_derivation(source, X.codex_script(archive), RECORD['receipt'],
+    M, U, files, D1, D3, D4, e1, e2, e3, e4, v1, v2, v3, v4 = X.local_derivation(source, X.codex_script(archive), RECORD['receipt'],
         dict(apiImage=BEFORE['apiImage'], sourceCommit=BEFORE['sourceCommit']), live32)
     check('v1 template equals host state at failure 1 (efc86215)', v1['template'] == X.V1_TEMPLATE)
-    check('v2 reproduces attempt 1 runtime (a15e8053 / 5af2c284)', v2 == X.V2_PINS)
-    check('same file set', set(e2) == set(e3))
-    moved = {n: b.replace(M.V2_ROOT.encode(), M.V3_ROOT.encode()).replace(b"'creation-review33-20261107-v2'", b"'creation-review33-20261107-v3'") for n, b in e2.items()}
-    differ = sorted(n for n in e2 if moved[n] != e3[n])
-    check('only contract, template, runtime pin and manifest differ: ' + str(differ),
-          differ == ['ai-deployment-manifest.json', M.CONTRACT, 'runtime/linux-runtime-template.json', 'runtime/linux-runtime.py'])
-    contract = M.api_contract((Path(live32)/M.CONTRACT).read_bytes())
-    check('v3 contract is the API byte order; v2 was not', e3[M.CONTRACT] == contract and e2[M.CONTRACT] != contract
-          and json.loads(e2[M.CONTRACT]) == json.loads(contract))
-    t2, t3 = json.loads(moved['runtime/linux-runtime-template.json']), json.loads(e3['runtime/linux-runtime-template.json'])
-    a2, a3 = t2['compose']['services']['api'], t3['compose']['services']['api']
-    check('template: API image and contract pin only', a3['image'] == Da.IMAGE == RECORD['receipt']['apiImage'] and a2['image'] == Db.IMAGE
-          and a3['environment']['DESIGNER_DEPLOYMENT_CONTRACT_SHA256'] == M.sha(contract)
-          and {k: v for k, v in a2['environment'].items() if k != 'DESIGNER_DEPLOYMENT_CONTRACT_SHA256'} == {k: v for k, v in a3['environment'].items() if k != 'DESIGNER_DEPLOYMENT_CONTRACT_SHA256'}
-          and {k: v for k, v in t2.items() if k not in ('compose', 'launchers')} == {k: v for k, v in t3.items() if k not in ('compose', 'launchers')}
-          and {k: v for k, v in t2['compose']['services'].items() if k != 'api'} == {k: v for k, v in t3['compose']['services'].items() if k != 'api'})
-    m2, m3 = json.loads(moved['ai-deployment-manifest.json']), json.loads(e3['ai-deployment-manifest.json'])
-    r2, r3 = m2['creationReview33Release'], m3['creationReview33Release']
-    check('manifest record: image and imageSourceCommit only', {k for k in r2 if r2[k] != r3.get(k)} == {'image', 'imageSourceCommit'}
-          and r3['imageSourceCommit'] == RECORD['receipt']['sourceCommit'] and set(r2) == set(r3))
-    rest = lambda m: {k: v for k, v in m.items() if k not in ('files', 'newTemplateSha256', 'creationReview33Release')}
-    check('manifest otherwise identical (schema, destination, parents)', rest(m2) == rest(m3) and m3['destination'] == M.V3_ROOT and m3['schema'] == M.SCHEMA_HEAD)
+    check('v2 reproduces attempt 1 runtime', v2 == X.V2_PINS)
+    check('v3 reproduces attempt 2 runtime (6044fd07 / afe18647)', v3 == X.V3_PINS)
+    check('same file set', set(e3) == set(e4))
+    moved = {n: b.replace(M.V3_ROOT.encode(), M.V4_ROOT.encode()).replace(b"'creation-review33-20261107-v3'", b"'creation-review33-20261107-v4'") for n, b in e3.items()}
+    differ = sorted(n for n in e3 if moved[n] != e4[n])
+    check('only edge, launcher, template, runtime pin and manifest differ: ' + str(differ),
+          differ == sorted(['ai-deployment-manifest.json', M.EDGE, M.LAUNCHER, 'runtime/linux-runtime-template.json', 'runtime/linux-runtime.py']))
+    check('edge admits exactly the two Agent paths', e4[M.EDGE] == moved[M.EDGE].replace(M.EDGE_OLD, M.EDGE_NEW) and e4[M.EDGE].count(M.EDGE_NEW) == 1)
+    check('launcher prints the error code only', e4[M.LAUNCHER] == moved[M.LAUNCHER].replace(M.LAUNCHER_OLD, M.LAUNCHER_NEW))
+    with tf.TemporaryDirectory() as d:
+        f = Path(d)/'api-start.mjs'; f.write_bytes(e4[M.LAUNCHER])
+        check('launcher passes node --check', subprocess.run(['node', '--check', str(f)], capture_output=True).returncode == 0)
+    check('contract unchanged from v3 (API order)', e4[M.CONTRACT] == e3[M.CONTRACT] == M.api_contract((Path(live32)/M.CONTRACT).read_bytes()))
+    t3, t4 = json.loads(moved['runtime/linux-runtime-template.json']), json.loads(e4['runtime/linux-runtime-template.json'])
+    names = lambda t: {l['name']: l for l in t['launchers']}
+    changed = sorted(n for n in names(t3) if names(t3)[n] != names(t4)[n])
+    check('template: services identical, only edge/launcher pins change ' + str(changed), t3['compose'] == t4['compose']
+          and {k: v for k, v in t3.items() if k != 'launchers'} == {k: v for k, v in t4.items() if k != 'launchers'}
+          and changed == sorted(n for n in names(t3) if n.endswith(('remote-edge.mjs', 'api-start.mjs'))))
+    m3, m4 = json.loads(moved['ai-deployment-manifest.json']), json.loads(e4['ai-deployment-manifest.json'])
+    rest = lambda m: {k: v for k, v in m.items() if k not in ('files', 'newTemplateSha256')}
+    check('manifest otherwise identical (record, schema, destination)', rest(m3) == rest(m4) and m4['destination'] == M.V4_ROOT)
     return M
 
 
@@ -71,7 +72,7 @@ class FakeC:
 
 
 def fake_world(M, tmp, fail_at=None):
-    C = FakeC(tmp, {M.V2_ROOT: b'2', M.V3_ROOT: b'3'}); root = tmp/'systemd'; root.mkdir()
+    C = FakeC(tmp, {M.V3_ROOT: b'3', M.V4_ROOT: b'4'}); root = tmp/'systemd'; root.mkdir()
     failed = C.PRIVATE/M.FAILED; failed.mkdir(); original = C.PRIVATE/'creation-review33-switch-20261107-v2'; original.mkdir()
     log = []
     R = types.SimpleNamespace(ROOT=root, NAME='ret', PREVIOUS='ret32', ENTRY=b'entry')
@@ -93,15 +94,15 @@ def fake_world(M, tmp, fail_at=None):
     rec = lambda folder, n, v: (folder/(n + '.json')).write_bytes(json.dumps(v).encode())
     manifest = 'ai-deployment-manifest.json'
     D1 = types.SimpleNamespace(AGENT_IMAGE='agent')
-    Db = types.SimpleNamespace(AFTER=M.V2_ROOT, IMAGE='img-v2', derive=lambda r, w: {manifest: b'2'})
-    Da = types.SimpleNamespace(AFTER=M.V3_ROOT, IMAGE='img-v3', AGENT_IMAGE='agent', IMAGE_SOURCE='hotfix3', derive=lambda r, w: {manifest: b'3'})
+    Db = types.SimpleNamespace(AFTER=M.V3_ROOT, IMAGE='img-v3', derive=lambda r, w: {manifest: b'3'})
+    Da = types.SimpleNamespace(AFTER=M.V4_ROOT, IMAGE='img-v3', AGENT_IMAGE='agent', IMAGE_SOURCE='hotfix3', derive=lambda r, w: {manifest: b'4'})
     initial = b'{"revision":289}'
-    (failed/'maintenance.py').write_bytes(b'attempt1')
-    rec(failed, 'intent', dict(scope=dict(operation=M.FAILED, beforeManifest=M.V1['manifest'], afterManifest=M.V2['manifest'], afterImage='img-v2'), progressSha256=M.sha(initial)))
-    rec(failed, 'failure', dict(phase='start-review33-v2', code='AI_DEPLOY_COMMAND_FAILED', automaticRetry=False))
+    (failed/'maintenance.py').write_bytes(b'attempt2')
+    rec(failed, 'intent', dict(scope=dict(operation=M.FAILED, beforeManifest=M.V2['manifest'], afterManifest=M.V3['manifest'], afterImage='img-v3'), progressSha256=M.sha(initial)))
+    rec(failed, 'failure', dict(phase='start-review33-v3', code='AI_DEPLOY_COMMAND_FAILED', automaticRetry=False))
     rec(failed, 'recovery-required', dict(admissionOpen=False, automaticRetry=False, volumesRemoved=False, databasesRestored=False))
     rec(failed, 'after-start-claim', dict(unit='ido-mobile-candidate-v1.service', runtime='after'))
-    rec(failed, 'new-selected', dict(state=dict(runtimeTemplateSha256=M.V2['template'])))
+    rec(failed, 'new-selected', dict(state=dict(runtimeTemplateSha256=M.V3['template'])))
     rec(original, 'schema-installed', dict(schema=M.SCHEMA_HEAD, migrations=9, sqlSha256=M.sha(b'SQL'), policyActivated=False, verified=True))
 
     class Gate:
@@ -114,7 +115,7 @@ def fake_world(M, tmp, fail_at=None):
             self.units = types.SimpleNamespace(UNITS=('main', 'recovery'))
             self.gates = {'before': Gate(), 'after': Gate()}
             self.health = types.SimpleNamespace(verify_all_stopped=lambda: True)
-            self.reader = types.SimpleNamespace(read=lambda: dict(runtimeTemplateSha256=M.V2['template'], resources=dict(volume={'app': 'v'})))
+            self.reader = types.SimpleNamespace(read=lambda: dict(runtimeTemplateSha256=M.V3['template'], resources=dict(volume={'app': 'v'})))
             self.binding = types.SimpleNamespace(verify_effective_units=lambda key: True)
             self.db = types.SimpleNamespace(binding=lambda state: ('db',))
             self.window = types.SimpleNamespace(clock=lambda: {'t': 0}, elapsed=lambda a, b: 10)
@@ -135,7 +136,7 @@ def fake_world(M, tmp, fail_at=None):
         def reopen(self, key): self.guard('finish'); assert key == 'after'; log.append('reopen')
         def close(self): pass
 
-    Recovery = M.recovery_class(FakeHost, S, C, D1, Db, Da, {manifest: b'2'}, {manifest: b'3'}, lambda n: b'', {}, files, lambda: {'apiImage': 'img-v3'})
+    Recovery = M.recovery_class(FakeHost, S, C, D1, Db, Da, {manifest: b'3'}, {manifest: b'4'}, lambda n: b'', {}, files, lambda: {'apiImage': 'img-v3'})
     return Recovery, C, log, failed, root, original
 
 
@@ -146,12 +147,12 @@ def refuses(fn, code):
 
 
 def test_flow(M):
-    M.V1, M.V2, M.V3 = dict(manifest='m1', template='t1'), dict(manifest='m2', template='t2'), dict(manifest='m3', template='t3')
-    M.FAILED_RUNNER_SHA, M.HOTFIX_RECEIPT_SHA = M.sha(b'attempt1'), 'r'
+    M.V1, M.V2, M.V3, M.V4 = (dict(manifest='m%d' % i, template='t%d' % i) for i in (1, 2, 3, 4))
+    M.FAILED_RUNNER_SHA, M.HOTFIX_RECEIPT_SHA = M.sha(b'attempt2'), 'r'
     with tempfile.TemporaryDirectory() as t:
         Recovery, C, log, failed, root, original = fake_world(M, Path(t))
         host = Recovery(); result = host.recover()
-        check('success: live result', result['status'] == 'creation-review33-service-live' and result['migrationsExecuted'] == 0 and result['contractKeyOrderFixed'] is True)
+        check('success: live result', result['status'] == 'creation-review33-service-live' and result['migrationsExecuted'] == 0 and result['edgeAgentPathsFixed'] is True)
         check('success: order ' + str(log), log == ['close-gates', 'select', 'start', 'schema-live', 'reopen'])
         names = sorted(p.name for p in host.folder.iterdir())
         check('success: records', names == sorted(['intent.json', 'failed-attempt-verified.json', 'retention-leftover-replaced.json',
@@ -162,13 +163,13 @@ def test_flow(M):
     with tempfile.TemporaryDirectory() as t:
         Recovery, C, log, failed, root, original = fake_world(M, Path(t), fail_at='start')
         host = Recovery(); result = host.recover()
-        check('failure: recovery-required result', result['status'] == 'review33-recovery-required' and result['failure']['phase'] == 'start-review33-v3'
+        check('failure: recovery-required result', result['status'] == 'review33-recovery-required' and result['failure']['phase'] == 'start-review33-v4'
               and result['failure']['code'] == 'AI_DEPLOY_COMMAND_FAILED' and result['automaticRetry'] is False)
         check('failure: stop path, no reopen/restore ' + str(log), log == ['close-gates', 'select', 'start', 'close-gates', 'disable-own', 'close-gates', 'stop'])
         check('failure: records', (host.folder/'failure.json').exists() and json.loads((host.folder/'recovery-required.json').read_bytes())['databasesRestored'] is False)
         check('failure: second recover refused (folder claimed)', refuses(lambda: Recovery().recover(), 'REVIEW33_RECOVERY_ALREADY_CLAIMED'))
     for name, mutate, code in (
-            ('other failure phase', lambda f, o: (f/'failure.json').write_text('{"phase":"select-review33-v2","code":"AI_DEPLOY_COMMAND_FAILED","automaticRetry":false}'), 'REVIEW33_RECOVERY_FAILURE_CHANGED'),
+            ('other failure phase', lambda f, o: (f/'failure.json').write_text('{"phase":"select-review33-v3","code":"AI_DEPLOY_COMMAND_FAILED","automaticRetry":false}'), 'REVIEW33_RECOVERY_FAILURE_CHANGED'),
             ('attempt 1 completed', lambda f, o: (f/'complete.json').write_text('{}'), 'REVIEW33_RECOVERY_FAILED_ATTEMPT_CHANGED'),
             ('attempt 1 reached schema check', lambda f, o: (f/'schema-verified.json').write_text('{}'), 'REVIEW33_RECOVERY_FAILED_ATTEMPT_CHANGED'),
             ('other runner', lambda f, o: (f/'maintenance.py').write_bytes(b'x'), 'REVIEW33_RECOVERY_FAILED_RUNNER_CHANGED'),
