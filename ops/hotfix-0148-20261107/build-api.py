@@ -74,7 +74,9 @@ const ok = ledger.DISPLAY_RELEASE_SCHEMA === '%s' && display.at(-1).id === ledge
   && boot.includes('orderProfile ? designerOrderLedger(orderProfile.schema) :') && !boot.includes('orderProfile ? designerOrderIntentsMigrations :')
   && boot.includes('import { designerOrderLedger } from "./candidates/designer-order-ledger.ts";')
   && typeof rewrite?.after === 'string' && rewrite.after.includes("then 'release_undelivered_v1' else route.undelivered_policy end;") && rewrite.before === 'NEW.undelivered_policy:=route.undelivered_policy;'
-  && !readFileSync('/app/server/candidates/agent-app-resources.ts', 'utf8').includes('display.preflightWearableDisplay(),display.preflightVehicleProduct()');
+  && !readFileSync('/app/server/candidates/agent-app-resources.ts', 'utf8').includes('display.preflightWearableDisplay(),display.preflightVehicleProduct()')
+  && readFileSync('/app/server/api/agent-app-routing.ts', 'utf8').includes('try-on|wearable|vehicle-product|display-vehicles)')
+  && readFileSync('/app/server/bootstrap.mjs', 'utf8').includes('"/api/ai/wearable/source-media/content", "/api/ai/vehicle-product/source-media/content"]');
 console.log(JSON.stringify({ displayLedgerHead: display.at(-1).id, displayLedgerLength: display.length, orderLedgerLength: order.length, bootstrapSelectsProfileLedger: ok }));
 """ % DISPLAY_SCHEMA
 
