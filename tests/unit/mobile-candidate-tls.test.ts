@@ -28,6 +28,16 @@ describe("local HTTPS candidate authority", () => {
     expect(candidateProxyRoute(`/mobile-candidate/auth/realms/ido-candidate-${id}/protocol/openid-connect/token`, id).service).toBe("identity");
     expect(candidateProxyRoute("/mobile-candidate/auth/resources/hash/login/theme.css", id).service).toBe("identity");
   });
+  // 2026-11-08: the 0148 Agent host preflights wearable-display and vehicle-catalog-film; the edge rejected both
+  // (CANDIDATE_TLS_PATH_REJECTED), the host refused to start and the API exited 64.
+  it.each(["mobile-contract/manifest", "mobile-contract/wearable-display", "mobile-contract/vehicle-catalog-film", "production/tasks",
+    "production/submissions/s1?user_id=u", "presentations", "presentations/submissions/s1?user_id=u", "tasks/card-thumbnail", "tasks/t1", "tasks/t1/progress"])(
+    "routes every Agent path the API requests: %s", path => {
+      expect(candidateProxyRoute(`/mobile-candidate/app-api/api/agent-runtime/api/v1/${path}`, id, true)).toEqual({ service: "agent", path: `/api/v1/${path}` });
+    });
+  it.each(["mobile-contract/other", "mobile-contract/wearable-display/extra", "admin/tasks"])("still rejects other Agent paths: %s", path => {
+    expect(() => candidateProxyRoute(`/mobile-candidate/app-api/api/agent-runtime/api/v1/${path}`, id, true)).toThrow("CANDIDATE_TLS_PATH_REJECTED");
+  });
   it.each(["/", "/api/account", "/mobile-candidate/auth/admin/", "/mobile-candidate/auth/realms/master/", "/mobile-candidate/auth/metrics",
     "/mobile-candidate/auth/health", "//unapproved.invalid/", "https://unapproved.invalid/", "/mobile-candidate/app-api/api/../admin/",
     "/mobile-candidate/app-api/api/%2e%2e/admin/", "/mobile-candidate/app-api/api/%252e%252e/admin/",
