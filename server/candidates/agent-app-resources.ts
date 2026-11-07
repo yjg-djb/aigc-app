@@ -231,7 +231,9 @@ export function createAgentAppResourceFactory(options: AgentAppResourceFactoryOp
         signal.throwIfAborted();
         const outcomes = await Promise.allSettled([
           verifyManagedCompanyAssets(database, true),
-          ...(productsEnabled?[display.preflightWearableDisplay(),display.preflightVehicleProduct()]:[]),
+          // Wearable display and vehicle catalog film are not host start conditions: each wearable or vehicle product
+          // submission checks its own Agent capability and refuses with AI_WEARABLE_UNAVAILABLE / AI_VEHICLE_PRODUCT_UNAVAILABLE.
+          // Gating start on them kept the whole 0148 stack down while the Agent's Ark policy is v3 (2026-11-08).
           ...(imageValidator ? [imageValidator.preflight(signal)] : []),
           Promise.resolve().then(async () => {
             const { snapshot } = await keys.read();

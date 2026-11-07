@@ -90,10 +90,10 @@ describe.skipIf(!url).sequential("actual 0138 to display release assembly",()=>{
     const policy={provider:"synthetic",model:"synthetic",credits:1,priceVersion:"test-v1",dispatchTtlSeconds:300,undeliveredPolicy:"hold_for_review_v1" as const};
     const host=loadAgentAppHostConfiguration({...agentAppHostEnvironment({creative:{...policy,scopeHash:input.creative.scopeHash},display:{...policy,scopeHash:input.display.scopeHash}}),
       ...environment,CANDIDATE_DESIGNER_ORDER_WORKER_ENABLED:"local-acceptance-only",AGENT_APP_WORKER_STALE_MS:"120000"});
-    let resources:Awaited<ReturnType<ReturnType<typeof createAgentAppResourceFactory>>>|undefined;
+    let resources:Awaited<ReturnType<ReturnType<typeof createAgentAppResourceFactory>>>|undefined;const agentCalls:string[]=[];
     try{
       resources=await createAgentAppResourceFactory({environment,services:{},transports:{...fixture.transports,oss:oss.fetcher,
-        agent:async()=>{throw Error("UNEXPECTED_MODEL_CALL");}}})(host);
+        agent:async(url:string|URL|Request)=>{agentCalls.push(String(url));throw Error("UNEXPECTED_MODEL_CALL");}}})(host);
       expect(resources.wearable?.preparation.prepare).toBeTypeOf("function");expect(resources.vehicleProduct?.preparation.prepare).toBeTypeOf("function");
       expect(resources.wearable?.grants.readGrant).toBeTypeOf("function");expect(resources.vehicleProduct?.grants.readGrant).toBeTypeOf("function");
       const user=randomUUID();await db.query("insert into profiles(id,display_name) values($1,'Synthetic host')",[user]);
@@ -101,6 +101,9 @@ describe.skipIf(!url).sequential("actual 0138 to display release assembly",()=>{
       expect(await resources.tryOn!.sources.list(user,"cart")).toEqual({items:[],nextAfter:null});
       expect((await resources.vehicleCatalog!.platform(user)).title).toBe("纯电轿跑");
       await expect(resources.preflight(new AbortController().signal)).rejects.toThrow();
+      // 2026-11-08: wearable/vehicle capability is checked per submission, never as a host start condition
+      // (the Agent's Ark policy v3 reports both unavailable and kept the whole 0148 stack down).
+      expect(agentCalls).toEqual([]);
     }finally{await resources?.close();fixture.close();}
   });
 });
