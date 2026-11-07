@@ -60,7 +60,7 @@ export function notificationCategory(type: string): "interaction" | "notificatio
 }
 export function notificationLabel(type: string): string {
   if (notificationCategory(type) === "interaction") return "互动";
-  if (["order", "order_status", "store_fulfillment", "payment", "payment_succeeded", "refund", "after_sale"].includes(type)) return "订单";
+  if (["order", "order_status", "store_fulfillment", "payment", "payment_succeeded", "payment_review", "refund", "after_sale"].includes(type)) return "订单";
   if (["content_publication", "content_moderation", "ai_generation", "ai_generation_completed", "creation", "generation_completed"].includes(type)) return "创作";
   return "系统";
 }
