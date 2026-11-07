@@ -25,7 +25,7 @@ HERE = 'ops/hotfix-0148-20261107/'
 ORIGINAL_ARCHIVE_SHA = '0f98c3155e01d5fd307d6ebebe3793f515435900eaf0e03f91ceb36df04bc03f'
 REVIEW33_TEMPLATE_SHA = 'efc8621592952ac2bd2c8c77f94b4f419b227ed153f71570236c15ad248ae71d'
 EXPECTED_CHANGED = ['Dockerfile', 'payload/server/bootstrap.mjs', 'payload/unified-release-source.json']
-NAME = 'hotfix-0148-api-20261107-v1'
+NAME = 'hotfix-0148-api-20261107-v2'
 
 
 def require(ok, code='HOTFIX_EXPORT_REFUSED'):
