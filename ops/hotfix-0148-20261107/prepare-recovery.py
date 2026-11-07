@@ -25,7 +25,9 @@ ORIGINAL = dict(apiParentImage='sha256:66515b6db4640850f968d6686823e6373e028b05b
                 sourceCommit='e6a90734c394ceb3b66236c9c619289207a2ab6d',
                 apiImage='sha256:ccf93ac3a37af9a2293150a6423e8ea1a59ed71b0ae1d3cc12d5caf4c42f40a3',
                 agentImage='sha256:d614d73b4d8583c44e2340c1d62c8d854bf06af6f51116be73f0fe21550e79f1')
-NAME = 'review33-recovery-20261107-v1'
+V2_PINS = dict(manifest='a15e8053562dbfbfb2f460dd7877d9059be0077957b9121e9ffe71e1ff42e668', template='5af2c2844c89e62e28c42f577cbc7c45fb3777a47045725f179c3e28af740a51')  # attempt 1, host-confirmed
+FAILED_RUNNER_SHA = '840da27ded6cc901c3b4625bd3ee255d7554bc1ae576384bb78d498a7b49a759'  # attempt 1 run.py (recovery-v1 handoff scriptSha256)
+NAME = 'review33-recovery-20261107-v2'
 
 
 def require(ok, code='RECOVERY_EXPORT_REFUSED'):
@@ -48,7 +50,7 @@ def codex_script(archive):
     return raw
 
 
-def local_derivation(recover_source, codex_raw, receipt, live32):
+def local_derivation(recover_source, codex_raw, receipt, before_image, live32):
     """Run the sealed module's own derivation code against the local verified review32 copy."""
     M = module('recover_export', recover_source)
     M.CODEX_ENTRY, M.CODEX_ENTRY_SHA, M.HOTFIX_RECEIPT = base64.b85encode(gzip.compress(codex_raw, mtime=0)).decode(), sha(codex_raw), receipt
@@ -59,27 +61,33 @@ def local_derivation(recover_source, codex_raw, receipt, live32):
     live32 = Path(live32); require(sha((live32/'ai-deployment-manifest.json').read_bytes()) == REVIEW32_MANIFEST, 'RECOVERY_EXPORT_LIVE32')
     read32 = lambda n: (live32/n).read_bytes()
     web = {n.removeprefix('web/'): b for n, b in files.items() if n.startswith('web/')}
-    D2 = M.derive_v2(U, files, D1)
-    e1, e2 = D1.derive(read32, web.__getitem__), D2.derive(read32, web.__getitem__)
-    require(sha(e1['runtime/linux-runtime-template.json']) == V1_TEMPLATE, 'RECOVERY_EXPORT_V1_TEMPLATE')
+    Db = M.derive_variant(U, files, D1, 'v2', M.V2_ROOT, before_image['sourceCommit'], before_image['apiImage'], False)
+    Da = M.derive_variant(U, files, D1, 'v3', M.V3_ROOT, receipt['sourceCommit'], receipt['apiImage'], True)
+    e1, e2, e3 = D1.derive(read32, web.__getitem__), Db.derive(read32, web.__getitem__), Da.derive(read32, web.__getitem__)
     pins = lambda e: dict(manifest=sha(e['ai-deployment-manifest.json']), template=sha(e['runtime/linux-runtime-template.json']))
-    return M, U, files, D1, D2, e1, e2, pins(e1), pins(e2)
+    require(pins(e1)['template'] == V1_TEMPLATE, 'RECOVERY_EXPORT_V1_TEMPLATE')
+    require(pins(e2) == V2_PINS, 'RECOVERY_EXPORT_V2_PINS')
+    M.V2, M.V3 = pins(e2), pins(e3)
+    M.derived(Db, Da, read32, web)   # contract order and pins, as the host will check
+    return M, U, files, D1, Db, Da, e1, e2, e3, pins(e1), pins(e2), pins(e3)
 
 
-def seal(commit, codex_raw, receipt_record, live32):
+def seal(commit, codex_raw, receipt_record, before_record, live32):
     source = blob(commit, HERE + 'recover.py')
     receipt = receipt_record['receipt']
     require(sha((json.dumps(receipt, sort_keys=True) + '\n').encode()) == receipt_record['receiptSha256'], 'RECOVERY_EXPORT_RECEIPT')
-    *_, v1, v2 = local_derivation(source, codex_raw, receipt, live32)
+    before_image = dict(apiImage=before_record['receipt']['apiImage'], sourceCommit=before_record['receipt']['sourceCommit'])
+    require(sha((json.dumps(before_record['receipt'], sort_keys=True) + '\n').encode()) == before_record['receiptSha256'], 'RECOVERY_EXPORT_BEFORE_RECEIPT')
+    *_, v1, v2, v3 = local_derivation(source, codex_raw, receipt, before_image, live32)
     values = dict(CODEX_ENTRY=base64.b85encode(gzip.compress(codex_raw, mtime=0)).decode(), CODEX_ENTRY_SHA=sha(codex_raw),
         HOTFIX_RECEIPT=receipt, HOTFIX_RECEIPT_SHA=receipt_record['receiptSha256'], HOTFIX_FOLDER=receipt_record['unit'],
-        V1=v1, V2=v2, SOURCE_COMMIT=commit)
+        BEFORE_IMAGE=before_image, V1=v1, V2=v2, V3=v3, FAILED_RUNNER_SHA=FAILED_RUNNER_SHA, SOURCE_COMMIT=commit)
     text = source.decode()
     for key, value in values.items():
         marker = '\n' + key + ' = None'
         require(text.count(marker) == 1, 'RECOVERY_PIN_' + key); text = text.replace(marker, '\n' + key + ' = ' + repr(value), 1)
     raw = text.encode(); compile(raw, 'recover.py', 'exec')
-    return raw, v1, v2
+    return raw, v1, v2, v3
 
 
 LAUNCH = '''# {title}
@@ -117,14 +125,15 @@ IDO_REVIEW33_RECOVERY
 '''
 
 
-def export(commit, codex_archive, receipt_path, live32, destination):
+def export(commit, codex_archive, receipt_path, before_path, live32, destination):
     require(re.fullmatch('[a-f0-9]{40}', commit) is not None)
     record = json.loads((ROOT/receipt_path).read_bytes()) if not Path(receipt_path).is_absolute() else json.loads(Path(receipt_path).read_bytes())
-    raw, v1, v2 = seal(commit, codex_script(codex_archive), record, live32)
+    before = json.loads((ROOT/before_path).read_bytes())
+    raw, v1, v2, v3 = seal(commit, codex_script(codex_archive), record, before, live32)
     packed = gzip.compress(raw, mtime=0); filename = NAME + '.py.gz'
-    jobs = {'preflight': ('ido-review33-recovery-preflight-' + commit[:12], 'preflight-review33-recovery',
-                          '第 1 步：恢复预检（只读核对；唯一写入是新建一个未被任何服务引用的 review33 v2 运行目录）'),
-            'recover': ('ido-review33-recovery-' + commit[:12], 'recover-review33-service',
+    jobs = {'preflight': ('ido-review33-recovery2-preflight-' + commit[:12], 'preflight-review33-recovery',
+                          '第 1 步：恢复预检（只读核对；唯一写入是新建一个未被任何服务引用的 review33 v3 运行目录）'),
+            'recover': ('ido-review33-recovery2-' + commit[:12], 'recover-review33-service',
                         '第 2 步：向前恢复（预检通过后才执行）。换用修复镜像启动一次，逐项核验后开放入口；失败则停服并记录，不回退数据库、不重试。')}
     assets = {filename: packed}
     for key, (unit, action, title) in jobs.items():
@@ -137,7 +146,7 @@ def export(commit, codex_archive, receipt_path, live32, destination):
         assets[f'{int(number) + 1:02d}查看{"预检" if key == "preflight" else "恢复"}结果.txt'] = status.encode()
     report = dict(controllerCommit=commit, archive=filename, archiveSha256=sha(packed), archiveBytes=len(packed), scriptSha256=sha(raw),
         codexControllerSha256=CODEX_SCRIPT_SHA, hotfixReceiptSha256=record['receiptSha256'], hotfixImage=record['receipt']['apiImage'],
-        review33v1=v1, review33v2=v2, units={k: v[0] for k, v in jobs.items()}, migrationsExecuted=0, automaticDatabaseRestore=False,
+        review33v1=v1, review33v2=v2, review33v3=v3, failedAttempt='creation-review33-recovery-20261107-v1', units={k: v[0] for k, v in jobs.items()}, migrationsExecuted=0, automaticDatabaseRestore=False,
         remoteExecutionPending=True, mobileBuilds=0)
     assets['recovery-handoff.json'] = (json.dumps(report, indent=2) + '\n').encode()
     destination = Path(destination); destination.mkdir(parents=True, exist_ok=True)
@@ -148,6 +157,6 @@ def export(commit, codex_archive, receipt_path, live32, destination):
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser()
-    for a in ('commit', 'codex_archive', 'receipt', 'live32', 'destination'): p.add_argument(a)
+    for a in ('commit', 'codex_archive', 'receipt', 'before_receipt', 'live32', 'destination'): p.add_argument(a)
     a = p.parse_args()
-    print(json.dumps(export(a.commit, a.codex_archive, a.receipt, a.live32, a.destination), indent=1))
+    print(json.dumps(export(a.commit, a.codex_archive, a.receipt, a.before_receipt, a.live32, a.destination), indent=1))

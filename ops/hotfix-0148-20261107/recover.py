@@ -1,24 +1,28 @@
-"""Forward recovery of creation-review33 after ido-unified-switch-8147415d3844 failed at start-new (2026-11-07).
+"""Forward recovery of creation-review33, attempt 2 (2026-11-08).
 
-State left by that switch (verified read-only before any change): schema 0148 installed and verified (9 migrations),
-review33 v1 selected, every container stopped, both gates closed, failure.json + recovery-required.json written.
-Cause: the review33 API image ccf93ac3 refused to start on 0148 (bootstrap checked the 0138 ledger). The hotfix image
-c77c82d6 differs from it only in server/bootstrap.mjs and its source manifest (host receipt faba3912...).
+History (each verified read-only before any change):
+- ido-unified-switch-8147415d3844 installed schema 0148 (verified) and failed at start-new: review33 v1 (API ccf93ac3)
+  refused because bootstrap checked the 0138 ledger.
+- recovery attempt 1 (creation-review33-recovery-20261107-v1) selected review33 v2 (API c77c82d6, ledger fix) and failed
+  at start: reproduced locally with the server's exact environment and Codex's own install.sql, two more defects:
+  the review33 deployment contract was re-serialized with sorted keys (the API requires JSON.stringify order), and the
+  0148 experience runtime rewrites the output review guard so the Agent host refused (fixed in API 1487fa7c).
+  With both fixed the server's startup path reached readiness 200 locally (external services simulated).
 
-This controller embeds that switch's exact sealed controller (Codex v2 run.py) and reuses its modules unchanged: the
-derivation, Host, health, units, state worker, schema verifier, retention and native checks. It adds one runtime,
-review33 v2 = Codex's own review33 derivation with a new directory and the hotfix API image, and a recovery Host whose
-"before" is review33 v1 (selected, stopped) and "after" is review33 v2. It never migrates, never restores a database,
-never selects or starts review32 or review33 v1, and starts the service at most once.
+This attempt: before = review33 v2 (selected, stopped), after = review33 v3 = Codex's own review33 derivation with a new
+directory, the API image 1487fa7c and the deployment contract written in the API's exact byte order. It embeds the
+exact sealed controller of the original switch (Codex v2 run.py) and reuses its derivation, Host, health, units, state
+worker, schema verifier, retention and native checks. It never migrates, never restores a database, never starts
+review32, review33 v1 or v2, and starts the service at most once.
 
 Actions:
-  preflight-review33-recovery   stage review33 v2 (a new inert directory, nothing points at it) if absent, compose the
-                                recovery Host and run every read-only check. No unit, gate, state, database or service change.
+  preflight-review33-recovery   stage review33 v3 (new inert directory) if absent, compose the recovery Host and run every
+                                read-only check. No unit, gate, state, database or service change.
   recover-review33-service      the same checks, then one intent: replace the failed attempt's disabled retention units,
-                                select review33 v2, start once, verify the live 0148 ledger and schema, run all of
-                                Codex's reopen checks, open admission, hand the daily retention over. On any failure:
-                                close gates, stop, record recovery-required (no automatic retry, no rollback).
-  prune-creation-review33       the daily retention job the recovery installs (Codex's maintain() on review33 v2).
+                                select review33 v3, start once, verify the live 0148 ledger and schema, run all of Codex's
+                                reopen checks, open admission, hand the daily retention over. On any failure: close gates,
+                                stop, record recovery-required (no automatic retry, no rollback).
+  prune-creation-review33       the daily retention job the recovery installs (Codex's maintain() on review33 v3).
 """
 import base64
 import gzip
@@ -32,19 +36,24 @@ import types
 
 CODEX_ENTRY = None          # base85(gzip(Codex v2 run.py)), the controller of ido-unified-switch-8147415d3844.
 CODEX_ENTRY_SHA = None
-HOTFIX_RECEIPT = None       # The host receipt of ido-hotfix-api-23cef8d04f73, cross-checked against its printed digest.
+HOTFIX_RECEIPT = None       # Host receipt of the API image for review33 v3, cross-checked against its printed digest.
 HOTFIX_RECEIPT_SHA = None
 HOTFIX_FOLDER = None
-V1 = None                   # review33 v1 {manifest, template}; template equals the host's state.json (efc86215...).
-V2 = None                   # review33 v2 {manifest, template}.
+BEFORE_IMAGE = None         # {apiImage, sourceCommit} of review33 v2's API image (receipt faba3912...).
+V1 = None                   # review33 v1 {manifest, template}: Codex's derivation; template equals the host state at failure 1.
+V2 = None                   # review33 v2 {manifest, template}: selected now (failed attempt 1).
+V3 = None                   # review33 v3 {manifest, template}.
+FAILED_RUNNER_SHA = None    # sha256 of attempt 1's run.py, kept as its maintenance.py.
 SOURCE_COMMIT = None
 
 ID = '34bcd68236c945dcaa6c181b1d505867'
-FAILED = 'creation-review33-switch-20261107-v2'
-FAILED_UNIT = 'ido-unified-switch-8147415d3844.service'
-FOLDER = 'creation-review33-recovery-20261107-v1'
+FAILED = 'creation-review33-recovery-20261107-v1'
+FAILED_UNIT = 'ido-review33-recovery-b9961979189c.service'
+FOLDER = 'creation-review33-recovery-20261107-v2'
 V1_ROOT = '/srv/ido-mobile-candidate-v1/creation-review33-20261107-v1'
 V2_ROOT = '/srv/ido-mobile-candidate-v1/creation-review33-20261107-v2'
+V3_ROOT = '/srv/ido-mobile-candidate-v1/creation-review33-20261107-v3'
+CONTRACT = 'release/' + ID + '/designer-deployment-contract.json'
 SCHEMA_HEAD = '0148_display_payload_erasure_candidate'
 REVIEW = dict(database='ido_mobile_candidate_' + ID, systemIdentifier='7683155203019587622', databaseOid='16384', schemaHead=SCHEMA_HEAD)
 ACTIONS = ('preflight-review33-recovery', 'recover-review33-service', 'prune-creation-review33')
@@ -94,68 +103,82 @@ def replace_once(raw, before, after):
     return raw.replace(before, after)
 
 
-def derive_v2(U, files, D1):
-    """Codex's review33 derivation with its own CORE, a new destination and the hotfix API image (and its source commit)."""
-    source = replace_once(files['derive-unified.py'], ("AFTER='" + V1_ROOT + "'").encode(), ("AFTER='" + V2_ROOT + "'").encode())
-    source = replace_once(source, ("IMAGE_SOURCE='" + D1.IMAGE_SOURCE + "'").encode(), ("IMAGE_SOURCE='" + HOTFIX_RECEIPT['sourceCommit'] + "'").encode())
-    D2 = U.load('review33_v2_derive', source, '/sealed-recovery/derive-review33-v2.py')
-    D2.CORE = U.load('review33_v2_core', files['core-derive.py'], '/sealed-recovery/core-derive.py')
-    D2.bind(dict(apiParentImage=D1.OLD_IMAGE, agentParentImage=D1.OLD_AGENT_IMAGE, sourceCommit=HOTFIX_RECEIPT['sourceCommit'],
-                 apiImage=HOTFIX_RECEIPT['apiImage'], agentImage=D1.AGENT_IMAGE))
-    require(D2.AFTER == V2_ROOT and D1.AFTER == V1_ROOT and D2.IMAGE != D1.IMAGE and D2.AGENT_IMAGE == D1.AGENT_IMAGE, 'REVIEW33_RECOVERY_DERIVATION_SCOPE')
-    return D2
+def derive_variant(U, files, D1, name, root, source_commit, image, ordered_contract):
+    """Codex's review33 derivation with its own CORE, another directory and API image, optionally writing the deployment
+    contract in the key order the API compares byte for byte (designer-deployment-profile.mjs JSON.stringify(expected))."""
+    source = replace_once(files['derive-unified.py'], ("AFTER='" + V1_ROOT + "'").encode(), ("AFTER='" + root + "'").encode())
+    source = replace_once(source, ("IMAGE_SOURCE='" + D1.IMAGE_SOURCE + "'").encode(), ("IMAGE_SOURCE='" + source_commit + "'").encode())
+    if ordered_contract:
+        source = replace_once(source, b"files[prefix+'designer-deployment-contract.json']=canonical(contract)",
+                              b"files[prefix+'designer-deployment-contract.json']=json.dumps(contract,separators=(',',':')).encode()")
+    D = U.load('review33_' + name + '_derive', source, '/sealed-recovery/derive-review33-' + name + '.py')
+    D.CORE = U.load('review33_' + name + '_core', files['core-derive.py'], '/sealed-recovery/core-derive-' + name + '.py')
+    D.bind(dict(apiParentImage=D1.OLD_IMAGE, agentParentImage=D1.OLD_AGENT_IMAGE, sourceCommit=source_commit, apiImage=image, agentImage=D1.AGENT_IMAGE))
+    require(D.AFTER == root and D.IMAGE == image and D.AGENT_IMAGE == D1.AGENT_IMAGE, 'REVIEW33_RECOVERY_DERIVATION_SCOPE')
+    return D
 
 
-def derived(D1, D2, read32, web):
-    expected1, expected2 = D1.derive(read32, web.__getitem__), D2.derive(read32, web.__getitem__)
-    for files, pins in ((expected1, V1), (expected2, V2)):
+def api_contract(parent_contract):
+    """The exact bytes designerDeploymentEnabled() accepts for the 0148 profile."""
+    p = json.loads(parent_contract)
+    return json.dumps(dict(format='ido-designer-edge-contract-v1', sourceCommit=p['sourceCommit'], submissionScope=p['submissionScope'], schema=SCHEMA_HEAD,
+        api=dict(host='0.0.0.0', port=8787, publishedPorts=[]), edge=dict(host='127.0.0.1', port=18443, admission='required')), separators=(',', ':')).encode()
+
+
+def derived(Db, Da, read32, web):
+    before, after = Db.derive(read32, web.__getitem__), Da.derive(read32, web.__getitem__)
+    for files, pins in ((before, V2), (after, V3)):
         require(sha(files['ai-deployment-manifest.json']) == pins['manifest'] and sha(files['runtime/linux-runtime-template.json']) == pins['template'],
                 'REVIEW33_RECOVERY_RUNTIME_PIN')
-    return expected1, expected2
+    contract = api_contract(read32(CONTRACT))
+    env = json.loads(after['runtime/linux-runtime-template.json'])['compose']['services']['api']['environment']
+    require(after[CONTRACT] == contract and env['DESIGNER_DEPLOYMENT_CONTRACT_SHA256'] == sha(contract) and before[CONTRACT] != contract,
+            'REVIEW33_RECOVERY_CONTRACT_ORDER')
+    return before, after
 
 
-def verify_hotfix(C, E, D1, D2):
-    """The hotfix receipt (root-owned, exact bytes) and the image itself: labels, layers, in-image proof and ledger selection."""
+def verify_hotfix(C, E, D1, Da):
+    """The image receipt (root-owned, exact bytes) and the image itself: labels, layers, in-image proof and checks."""
     E.RECEIPT_FOLDER = HOTFIX_FOLDER
     receipt = E.read_image_receipt()
     require(receipt == HOTFIX_RECEIPT and sha((json.dumps(receipt, sort_keys=True) + '\n').encode()) == HOTFIX_RECEIPT_SHA, 'REVIEW33_RECOVERY_RECEIPT_CHANGED')
-    require(receipt['status'] == 'api-hotfix-image-built-not-deployed' and receipt['apiImage'] == D2.IMAGE and receipt['failedApiImage'] == D1.IMAGE
-            and receipt['parentImage'] == D1.OLD_IMAGE and receipt['sourceCommit'] == D2.IMAGE_SOURCE, 'REVIEW33_RECOVERY_RECEIPT_SCOPE')
-    new, failed, parent = (C.inspect('image', i) for i in (D2.IMAGE, D1.IMAGE, D1.OLD_IMAGE))
-    require(new['Id'] == D2.IMAGE and failed['Id'] == D1.IMAGE and parent['Id'] == D1.OLD_IMAGE, 'REVIEW33_RECOVERY_IMAGE_MISSING')
+    require(receipt['status'] == 'api-hotfix-image-built-not-deployed' and receipt['apiImage'] == Da.IMAGE and receipt['failedApiImage'] == D1.IMAGE
+            and receipt['parentImage'] == D1.OLD_IMAGE and receipt['sourceCommit'] == Da.IMAGE_SOURCE, 'REVIEW33_RECOVERY_RECEIPT_SCOPE')
+    new, failed, parent = (C.inspect('image', i) for i in (Da.IMAGE, D1.IMAGE, D1.OLD_IMAGE))
+    require(new['Id'] == Da.IMAGE and failed['Id'] == D1.IMAGE and parent['Id'] == D1.OLD_IMAGE, 'REVIEW33_RECOVERY_IMAGE_MISSING')
     labels = new['Config'].get('Labels') or {}
     require({k: labels.get(k) for k in receipt['labels']} == receipt['labels']
             and new['RootFS']['Layers'][:len(parent['RootFS']['Layers'])] == parent['RootFS']['Layers']
             and len(new['RootFS']['Layers']) == len(failed['RootFS']['Layers']) == receipt['layers'], 'REVIEW33_RECOVERY_IMAGE_SHAPE')
     run = ['run', '--rm', '--pull=never', '--network=none', '--read-only', '--cap-drop=ALL', '--security-opt=no-new-privileges',
-           '--user=1000:1000', '--memory=512m', '--pids-limit=128', '--label', 'io.ido.ai-maintenance-execution=' + ID, '--entrypoint=node', D2.IMAGE]
-    proof = json.loads(C.transient([*run, '/app/verify-unified-image.mjs', receipt['sourceManifestSha256']], D2.IMAGE, timeout=180, limit=16384))
+           '--user=1000:1000', '--memory=512m', '--pids-limit=128', '--label', 'io.ido.ai-maintenance-execution=' + ID, '--entrypoint=node', Da.IMAGE]
+    proof = json.loads(C.transient([*run, '/app/verify-unified-image.mjs', receipt['sourceManifestSha256']], Da.IMAGE, timeout=180, limit=16384))
     require(D1.canonical(proof) == D1.canonical(receipt['apiProof']), 'REVIEW33_RECOVERY_IMAGE_PROOF_CHANGED')
-    ledger = json.loads(C.transient([*run, '--input-type=module', '-e', LEDGER_CHECK], D2.IMAGE, timeout=60, limit=4096))
-    require(ledger == receipt['ledger'] and ledger['bootstrapSelectsProfileLedger'] is True, 'REVIEW33_RECOVERY_LEDGER_SELECTION')
-    return dict(apiImage=D2.IMAGE, receiptSha256=HOTFIX_RECEIPT_SHA, proofVerified=True, ledgerSelection=ledger['displayLedgerHead'])
+    ledger = json.loads(C.transient([*run, '--input-type=module', '-e', LEDGER_CHECK], Da.IMAGE, timeout=60, limit=4096))
+    require(ledger == receipt['ledger'] and ledger['bootstrapSelectsProfileLedger'] is True, 'REVIEW33_RECOVERY_IMAGE_CHECKS')
+    return dict(apiImage=Da.IMAGE, receiptSha256=HOTFIX_RECEIPT_SHA, proofVerified=True, ledgerSelection=ledger['displayLedgerHead'])
 
 
-def view(D1, D2, expected1, read32):
-    """What Codex's host_class reads from its derivation, for the recovery: before = review33 v1, after = review33 v2."""
-    return types.SimpleNamespace(ID=D1.ID, BEFORE=D1.AFTER, AFTER=D2.AFTER, PARENT=V1['manifest'], OLD_TEMPLATE=V1['template'],
-        OLD_IMAGE=D1.IMAGE, IMAGE=D2.IMAGE, OLD_AGENT_IMAGE=D1.AGENT_IMAGE, AGENT_IMAGE=D2.AGENT_IMAGE, IMAGE_SOURCE=D2.IMAGE_SOURCE,
-        SOURCE=D1.SOURCE, OLD_WEB=sha(expected1['management-web/management-web-manifest.json']), AUTHORITY=D1.AUTHORITY,
-        OLD_AUTHORITY=D1.OLD_AUTHORITY, sha=D1.sha, canonical=D1.canonical, derive=lambda read, web_read: D2.derive(read32, web_read))
+def view(D1, Db, Da, expected_before, read32):
+    """What Codex's host_class reads from its derivation, for this recovery: before = review33 v2, after = review33 v3."""
+    return types.SimpleNamespace(ID=D1.ID, BEFORE=Db.AFTER, AFTER=Da.AFTER, PARENT=V2['manifest'], OLD_TEMPLATE=V2['template'],
+        OLD_IMAGE=Db.IMAGE, IMAGE=Da.IMAGE, OLD_AGENT_IMAGE=D1.AGENT_IMAGE, AGENT_IMAGE=Da.AGENT_IMAGE, IMAGE_SOURCE=Da.IMAGE_SOURCE,
+        SOURCE=D1.SOURCE, OLD_WEB=sha(expected_before['management-web/management-web-manifest.json']), AUTHORITY=D1.AUTHORITY,
+        OLD_AUTHORITY=D1.OLD_AUTHORITY, sha=D1.sha, canonical=D1.canonical, derive=lambda read, web_read: Da.derive(read32, web_read))
 
 
-def plan(R, expected2):
-    return dict(format='ido-review33-forward-recovery-v1', operation=FOLDER, failedOperation=FAILED, failedUnit=FAILED_UNIT,
-        beforeRuntime=R.BEFORE, afterRuntime=R.AFTER, beforeManifest=R.PARENT, afterManifest=sha(expected2['ai-deployment-manifest.json']),
+def plan(R, expected_after):
+    return dict(format='ido-review33-forward-recovery-v2', operation=FOLDER, failedOperation=FAILED, failedUnit=FAILED_UNIT,
+        beforeRuntime=R.BEFORE, afterRuntime=R.AFTER, beforeManifest=R.PARENT, afterManifest=sha(expected_after['ai-deployment-manifest.json']),
         beforeImage=R.OLD_IMAGE, afterImage=R.IMAGE, agentImage=R.AGENT_IMAGE, imageSourceCommit=R.IMAGE_SOURCE, schema=SCHEMA_HEAD,
-        migrationsExecuted=0, schemaChanges=0, startLimit=1, restoreOld=False, automaticDatabaseRestore=False, windowSeconds=3600,
-        paidCalls=0, mobileBuilds=0)
+        contractKeyOrderFixed=True, migrationsExecuted=0, schemaChanges=0, startLimit=1, restoreOld=False, automaticDatabaseRestore=False,
+        windowSeconds=3600, paidCalls=0, mobileBuilds=0)
 
 
-def recovery_class(Host, S, C, D1, D2, expected1, expected2, read32, web, files, check_images):
+def recovery_class(Host, S, C, D1, Db, Da, expected_before, expected_after, read32, web, files, check_images):
     R = S.RETENTION
-    PLAN = plan(types.SimpleNamespace(BEFORE=D1.AFTER, AFTER=D2.AFTER, PARENT=V1['manifest'], OLD_IMAGE=D1.IMAGE, IMAGE=D2.IMAGE,
-                                      AGENT_IMAGE=D2.AGENT_IMAGE, IMAGE_SOURCE=D2.IMAGE_SOURCE), expected2)
+    PLAN = plan(types.SimpleNamespace(BEFORE=Db.AFTER, AFTER=Da.AFTER, PARENT=V2['manifest'], OLD_IMAGE=Db.IMAGE, IMAGE=Da.IMAGE,
+                                      AGENT_IMAGE=Da.AGENT_IMAGE, IMAGE_SOURCE=Da.IMAGE_SOURCE), expected_after)
 
     class Recovery(Host):
         def __init__(self):
@@ -169,10 +192,11 @@ def recovery_class(Host, S, C, D1, D2, expected1, expected2, read32, web, files,
 
         def verify_delivery(self):
             self.lease()
-            require(D1.derive(read32, web.__getitem__) == expected1 and D2.derive(read32, web.__getitem__) == expected2, 'REVIEW33_RECOVERY_DERIVATION_CHANGED')
-            for root, files_ in ((D1.AFTER, expected1), (D2.AFTER, expected2)):
+            require(Db.derive(read32, web.__getitem__) == expected_before and Da.derive(read32, web.__getitem__) == expected_after,
+                    'REVIEW33_RECOVERY_DERIVATION_CHANGED')
+            for root, files_ in ((Db.AFTER, expected_before), (Da.AFTER, expected_after)):
                 require(all(C.read(Path(root) / n, mode=0o444) == b for n, b in files_.items()), 'REVIEW33_RECOVERY_RUNTIME_CHANGED')
-            require(all(C.inspect('image', i)['Id'] == i for i in (D2.IMAGE, D1.IMAGE, D1.AGENT_IMAGE)), 'REVIEW33_RECOVERY_IMAGE_MISSING')
+            require(all(C.inspect('image', i)['Id'] == i for i in (Da.IMAGE, Db.IMAGE, D1.AGENT_IMAGE)), 'REVIEW33_RECOVERY_IMAGE_MISSING')
             return True
 
         def guard(self, action='select'):
@@ -190,22 +214,25 @@ def recovery_class(Host, S, C, D1, D2, expected1, expected2, read32, web, files,
             return {p: v for p, v in R.own(self, self.failed_folder).items() if p.parent == R.ROOT}
 
         def verify_failed_attempt(self):
+            """Attempt 1 exactly as it ended: started v2 once, failed at start, stopped, recovery-required, nothing opened."""
             folder = self.failed_folder
             C.directory(folder)
             value = lambda n: json.loads(C.read(folder / (n + '.json'), mode=0o400))
-            require(sha(C.read(folder / 'maintenance.py', mode=0o400)) == CODEX_ENTRY_SHA, 'REVIEW33_RECOVERY_FAILED_RUNNER_CHANGED')
+            require(sha(C.read(folder / 'maintenance.py', mode=0o400)) == FAILED_RUNNER_SHA, 'REVIEW33_RECOVERY_FAILED_RUNNER_CHANGED')
             intent = value('intent')
-            require(intent['scope']['operation'] == FAILED and intent['scope']['afterManifest'] == V1['manifest']
-                    and intent['scope']['afterImage'] == D1.IMAGE and intent['progressSha256'] == sha(self.initial_raw), 'REVIEW33_RECOVERY_FAILED_INTENT')
-            require(value('failure') == dict(phase='start-new', code='AI_DEPLOY_COMMAND_FAILED', automaticRetry=False), 'REVIEW33_RECOVERY_FAILURE_CHANGED')
+            require(intent['scope']['operation'] == FAILED and intent['scope']['afterManifest'] == V2['manifest'] and intent['scope']['beforeManifest'] == V1['manifest']
+                    and intent['scope']['afterImage'] == Db.IMAGE and intent['progressSha256'] == sha(self.initial_raw), 'REVIEW33_RECOVERY_FAILED_INTENT')
+            require(value('failure') == dict(phase='start-review33-v2', code='AI_DEPLOY_COMMAND_FAILED', automaticRetry=False), 'REVIEW33_RECOVERY_FAILURE_CHANGED')
             require(value('recovery-required') == dict(admissionOpen=False, automaticRetry=False, volumesRemoved=False, databasesRestored=False),
                     'REVIEW33_RECOVERY_REQUIRED_CHANGED')
-            require(value('schema-installed') == dict(schema=SCHEMA_HEAD, migrations=9, sqlSha256=sha(files['install.sql']), policyActivated=False, verified=True),
-                    'REVIEW33_RECOVERY_SCHEMA_RECORD_CHANGED')
             require(value('after-start-claim') == dict(unit='ido-mobile-candidate-v1.service', runtime='after'), 'REVIEW33_RECOVERY_START_CLAIM_CHANGED')
-            require(value('new-selected')['state']['runtimeTemplateSha256'] == V1['template'], 'REVIEW33_RECOVERY_SELECTION_RECORD_CHANGED')
-            for name in ('complete', 'recovered-old', 'before-start-claim', 'retention-taken-over', 'retention-initial'):
+            require(value('new-selected')['state']['runtimeTemplateSha256'] == V2['template'], 'REVIEW33_RECOVERY_SELECTION_RECORD_CHANGED')
+            for name in ('complete', 'recovered-old', 'before-start-claim', 'retention-taken-over', 'retention-initial', 'schema-verified'):
                 require(not (folder / (name + '.json')).exists() and not (folder / (name + '.json')).is_symlink(), 'REVIEW33_RECOVERY_FAILED_ATTEMPT_CHANGED')
+            original = C.PRIVATE / 'creation-review33-switch-20261107-v2'
+            require(json.loads(C.read(original / 'schema-installed.json', mode=0o400)) == dict(schema=SCHEMA_HEAD, migrations=9,
+                    sqlSha256=sha(files['install.sql']), policyActivated=False, verified=True)
+                    and not (original / 'complete.json').exists(), 'REVIEW33_RECOVERY_SCHEMA_RECORD_CHANGED')
             require(self.systemctl('show', FAILED_UNIT, '--property=ActiveState', '--value').strip() in (b'inactive', b'failed'), 'REVIEW33_RECOVERY_FAILED_JOB_ACTIVE')
             return True
 
@@ -215,7 +242,7 @@ def recovery_class(Host, S, C, D1, D2, expected1, expected2, read32, web, files,
             self.lease(); self.verify_delivery(); self.verify_failed_attempt()
             require(self.selected() == 'before', 'REVIEW33_RECOVERY_SELECTION_CHANGED')
             state = self.reader.read()
-            require(state['runtimeTemplateSha256'] == V1['template'], 'REVIEW33_RECOVERY_STATE_CHANGED')
+            require(state['runtimeTemplateSha256'] == V2['template'], 'REVIEW33_RECOVERY_STATE_CHANGED')
             require(all(g.verify() is False for g in self.gates.values()), 'REVIEW33_RECOVERY_GATE_OPEN')
             require(self.health.verify_all_stopped() is True, 'REVIEW33_RECOVERY_NOT_STOPPED')
             for volume in state['resources']['volume'].values():
@@ -229,12 +256,13 @@ def recovery_class(Host, S, C, D1, D2, expected1, expected2, read32, web, files,
             R.verify_files(self, R.previous(self)); R.verify_files(self, self.failed_units())
             require(R.unit_state(self, R.NAME) == (b'disabled', b'inactive'), 'REVIEW33_RECOVERY_RETENTION_STATE')
             previous = R.unit_state(self, R.PREVIOUS)
-            return dict(status='review33-recovery-preflight-passed', failedAttemptVerified=True, selected='review33-v1', stopped=True,
-                gatesClosed=True, runtimeV2Staged=True, runtimeV2ManifestSha256=V2['manifest'], hotfix=images, nativeHost=native,
-                previousRetentionTimer=[x.decode() for x in previous], schema=SCHEMA_HEAD, servicesChanged=False, databaseWrites=0, mobileBuilds=0)
+            return dict(status='review33-recovery-preflight-passed', failedAttemptVerified=True, selected='review33-v2', stopped=True,
+                gatesClosed=True, runtimeV3Staged=True, runtimeV3ManifestSha256=V3['manifest'], contractKeyOrderFixed=True, hotfix=images,
+                nativeHost=native, previousRetentionTimer=[x.decode() for x in previous], schema=SCHEMA_HEAD, servicesChanged=False,
+                databaseWrites=0, mobileBuilds=0)
 
         def replace_retention(self):
-            """The failed attempt's units (disabled, inactive, its runner can never prune review33 v2) are replaced by ours."""
+            """The failed attempt's units (disabled, inactive, its runner can never prune review33 v3) are replaced by ours."""
             self.guard()
             old = self.failed_units(); R.verify_files(self, old)
             require(R.unit_state(self, R.NAME) == (b'disabled', b'inactive')
@@ -273,19 +301,19 @@ def recovery_class(Host, S, C, D1, D2, expected1, expected2, read32, web, files,
             phase = 'retention-units'
             try:
                 self.guard()
-                self.record('failed-attempt-verified', dict(attempt=FAILED, failure='start-new', hotfixReceiptSha256=HOTFIX_RECEIPT_SHA))
+                self.record('failed-attempt-verified', dict(attempt=FAILED, failure='start-review33-v2', hotfixReceiptSha256=HOTFIX_RECEIPT_SHA))
                 self.replace_retention()
-                for p in ('select-review33-v2', 'start-review33-v2', 'verify-live-schema', 'verify-and-open'):
+                for p in ('select-review33-v3', 'start-review33-v3', 'verify-live-schema', 'verify-and-open'):
                     phase = p
                     print(json.dumps(dict(status='review33-recovery-progress', phase=phase)), flush=True)
-                    if p == 'select-review33-v2': self.close_gates(); self.select()
-                    elif p == 'start-review33-v2': self.start('after')
+                    if p == 'select-review33-v3': self.close_gates(); self.select()
+                    elif p == 'start-review33-v3': self.start('after')
                     elif p == 'verify-live-schema': self.verify_live_schema()
                     else: self.reopen('after')
-                return dict(status='creation-review33-service-live', recovered=True, failedOperation=FAILED, image=D2.IMAGE, failedImage=D1.IMAGE,
-                    agentImage=D2.AGENT_IMAGE, imageSourceCommit=D2.IMAGE_SOURCE, runtime=D2.AFTER, runtimeManifestSha256=V2['manifest'],
-                    schema=SCHEMA_HEAD, migrationsExecuted=0, admissionOpen=True, retentionTimer=R.NAME + '.timer', preflight=pre['status'],
-                    automaticDatabaseRestore=False, mobileBuilds=0, paymentTested=False)
+                return dict(status='creation-review33-service-live', recovered=True, failedOperation=FAILED, image=Da.IMAGE, failedImage=Db.IMAGE,
+                    agentImage=Da.AGENT_IMAGE, imageSourceCommit=Da.IMAGE_SOURCE, runtime=Da.AFTER, runtimeManifestSha256=V3['manifest'],
+                    contractKeyOrderFixed=True, schema=SCHEMA_HEAD, migrationsExecuted=0, admissionOpen=True, retentionTimer=R.NAME + '.timer',
+                    preflight=pre['status'], automaticDatabaseRestore=False, mobileBuilds=0, paymentTested=False)
             except BaseException as error:
                 failure = dict(phase=phase, code=code(error), automaticRetry=False)
                 print(json.dumps(dict(status='review33-recovery-stopping', **failure)), flush=True)
@@ -314,17 +342,21 @@ def main(action):
     C = U.load('unified_common', common, Path(D1.BEFORE) / 'operations/deployment-common.py'); C.target()
     web = {n.removeprefix('web/'): b for n, b in files.items() if n.startswith('web/')}
     read32 = lambda n: C.read(Path(D1.BEFORE) / n)
-    D2 = derive_v2(U, files, D1)
-    expected1, expected2 = derived(D1, D2, read32, web)
-    E.verify_staged(C, types.SimpleNamespace(AFTER=D1.AFTER), expected1)   # review33 v1 exactly as derived, gate closed.
+    expected1 = D1.derive(read32, web.__getitem__)
+    require(sha(expected1['ai-deployment-manifest.json']) == V1['manifest'] and sha(expected1['runtime/linux-runtime-template.json']) == V1['template'],
+            'REVIEW33_RECOVERY_RUNTIME_PIN')
+    Db = derive_variant(U, files, D1, 'v2', V2_ROOT, BEFORE_IMAGE['sourceCommit'], BEFORE_IMAGE['apiImage'], False)
+    Da = derive_variant(U, files, D1, 'v3', V3_ROOT, HOTFIX_RECEIPT['sourceCommit'], HOTFIX_RECEIPT['apiImage'], True)
+    expected_before, expected_after = derived(Db, Da, read32, web)
+    E.verify_staged(C, types.SimpleNamespace(AFTER=V2_ROOT), expected_before)   # review33 v2 exactly as derived, gate closed.
     if action != 'prune-creation-review33':
         U.verify_images(C, D1, value, files)    # The original receipt and both original successor proofs, unchanged.
-        verify_hotfix(C, E, D1, D2)
+        verify_hotfix(C, E, D1, Da)
         initial = C.read(C.PRIVATE / 'progress.json', mode=0o600)
         lease = C.Progress(json.loads(initial)['manifestSha256'])
         try:
             require(C.read(C.PRIVATE / 'progress.json', mode=0o600) == initial, 'REVIEW33_RECOVERY_LEASE_CHANGED')
-            E.stage(C, D2, expected2)
+            E.stage(C, Da, expected_after)
         finally:
             lease.close()
     original = E.load
@@ -333,11 +365,11 @@ def main(action):
         m = original(name, raw, path)
         if name == 'mainline_switch':
             factory = m.host_class
-            m.host_class = lambda *a, **k: recovery_class(factory(*a, **k), m, C, D1, D2, expected1, expected2, read32, web, files,
-                                                          lambda: verify_hotfix(C, E, D1, D2))
+            m.host_class = lambda *a, **k: recovery_class(factory(*a, **k), m, C, D1, Db, Da, expected_before, expected_after, read32, web, files,
+                                                          lambda: verify_hotfix(C, E, D1, Da))
         return m
     E.load = components
-    host = E.compose(C, view(D1, D2, expected1, read32), expected2, web, value, files)
+    host = E.compose(C, view(D1, Db, Da, expected_before, read32), expected_after, web, value, files)
     try:
         if action == 'preflight-review33-recovery': result = host.precheck()
         elif action == 'recover-review33-service': result = host.recover()
