@@ -13,7 +13,7 @@ const icons: Record<string, typeof Gauge> = {
   overview: Gauge, profile: Store, "after-sales": Headset, products: Package, orders: ShoppingBag, settlements: Banknote,
   "store-accounts": KeyRound, "platform-accounts": UserCog, users: Users, publications: Sparkles, content: MessageSquareWarning,
   crowdfunding: Target, "community-settings": SlidersHorizontal,
-  stores: BadgeCheck, rights: ShieldCheck, ai: Wand2, "ai-operations": Settings2, "ai-tasks": Bot, finance: ReceiptText, governance: ScrollText, categories: FolderTree,
+  stores: BadgeCheck, rights: ShieldCheck, ai: Wand2, "ai-experience": SlidersHorizontal, "ai-operations": Settings2, "ai-tasks": Bot, finance: ReceiptText, governance: ScrollText, categories: FolderTree,
 };
 const groups: Record<"store" | "platform", readonly Group[]> = {
   store: [
@@ -26,7 +26,7 @@ const groups: Record<"store" | "platform", readonly Group[]> = {
     { title: "概览", ids: ["overview"] },
     { title: "审核", ids: ["stores", "products", "crowdfunding", "publications", "content", "after-sales"] },
     { title: "交易与财务", ids: ["orders", "finance"] },
-    { title: "运营", ids: ["categories", "rights", "community-settings", "users", "ai", "ai-tasks", "ai-operations"] },
+    { title: "运营", ids: ["categories", "rights", "community-settings", "users", "ai", "ai-tasks", "ai-operations", "ai-experience"] },
     { title: "系统", ids: ["store-accounts", "platform-accounts", "governance"] },
   ],
 };

@@ -1,0 +1,59 @@
+{
+  "date": "2026-11-07",
+  "scope": "平台后台的创作与展示规则配置，以及同一 React 组件的可交互预览",
+  "baselineCommit": "7345920abbcafe4e96d77a726ea4c09669c0ea9f",
+  "checkpoint": "checkpoint/ai-experience-settings-before-20261107",
+  "entry": "平台管理 / 运营 / 创作与展示规则",
+  "implemented": [
+    "创作、展示每日免费次数独立配置",
+    "每日恢复小时与时区配置",
+    "并发任务数、每分钟请求上限、两次生成间隔配置",
+    "购买赠送开关、实付门槛、赠送次数、每月奖励订单上限、有效期配置",
+    "草稿保存、立即发布、定时发布、取消定时发布",
+    "历史版本恢复为草稿，重新审核发布",
+    "服务端双重验证及角色授权、版本冲突保护、幂等重试、原子审计记录",
+    "实际 HTTP 与隔离 PostgreSQL 验证"
+  ],
+  "permissions": {
+    "super_admin": ["read", "edit", "publish", "cancel_scheduled"],
+    "ai_operator": ["read", "edit"],
+    "auditor": ["read"],
+    "merchant": []
+  },
+  "configurationBoundary": {
+    "application": "configuration_only",
+    "initialPublishedPolicy": null,
+    "numbersInPreview": "演示建议值，未经运营确认，不自动发布或影响真实用户",
+    "consumerCounterAndRewardExecutionChanged": false,
+    "existingCreditsChanged": false,
+    "costProtection": "沿用既有 AI 运营设置的平台调用上限，不虚构人民币成本硬停"
+  },
+  "deferredByUser": {
+    "refundRewardAbuse": {
+      "status": "recorded_not_implemented",
+      "instruction": "这个退货刷额度先记下，先不用针对去优化",
+      "followUp": ["购买奖励何时发放", "退货后未用奖励处理", "部分退款", "已使用赠送成本", "异常行为复核"],
+      "addedRefundHooks": false,
+      "addedClawbackOrPenalty": false
+    }
+  },
+  "validation": {
+    "unitPolicyCases": 13,
+    "adminUICases": 4,
+    "postgresHttpCases": 10,
+    "existingAiOperationsUICases": 3,
+    "browser": "Chromium: 修改、保存、发布确认、历史记录、角色切换、390px 横向无溢出",
+    "serverTypecheck": "0 errors",
+    "appTypecheck": "10 existing baseline diagnostics, 0 introduced diagnostics"
+  },
+  "deployment": {
+    "performed": false,
+    "installationPackagesBuilt": 0,
+    "schema": "ai_experience_policy/v1",
+    "operatorTool": "scripts/manage-ai-experience-policy.ts",
+    "installSyntax": "使用目标环境已有的 DATABASE_URL：node scripts/manage-ai-experience-policy.ts install <预先核对的数据库名称>",
+    "checkSyntax": "node scripts/manage-ai-experience-policy.ts check <预先核对的数据库名称>",
+    "notes": "部署前保存服务、数据库基线，按现有流程更新 API 和管理端。HTTP 启动不自动迁移，数据库名称不匹配时拒绝安装。安装与发布配置不改变用户计次或赠送。"
+  },
+  "rollback": "回退本次源代码提交并保留新增配置表与审计记录；不要把 Git 回退当作数据库回退，不删除历史配置。需要恢复规则时使用恢复草稿并重新发布。"
+}

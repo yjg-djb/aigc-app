@@ -44,6 +44,9 @@ import { createAccountRoutes } from "./api/routes/account-routes.ts";
 import { createMerchantCatalogRoutes } from "./api/routes/merchant-catalog-routes.ts";
 import { createManagementDashboardRoutes } from "./api/routes/management-dashboard-routes.ts";
 import { createPlatformSupervisionRoutes } from "./api/routes/platform-supervision-routes.ts";
+import { createExperiencePolicyRoutes } from "./api/routes/ai-experience-policy-routes.ts";
+import { createExperiencePolicyService } from "./orchestration/ai-experience-policy-service.ts";
+import { createPostgresExperiencePolicyRepository } from "./storage/postgres/ai-experience-policy-repository.ts";
 import { createAiOperationsRoutes } from "./api/routes/ai-operations-routes.ts";
 import { aiOperationsEnabled } from "./candidates/ai-operations-configuration.ts";
 import { createAiOperationsService } from "./orchestration/ai-operations-service.ts";
@@ -627,6 +630,7 @@ const dispatchApiRoute = createRouter([
   ...(managementAccountRepository && platformGovernanceRepository ? [createManagementAccountRoutes({service:createManagementAccountService(managementAccountRepository,platformGovernanceRepository,{store:String(process.env.STORE_OIDC_ISSUER_URL||"").replace(/\/+$/u,""),platform:String(process.env.PLATFORM_OIDC_ISSUER_URL||"").replace(/\/+$/u,"")}),authenticate:authenticateIdentity,readJsonBody,send})] : []),
   ...(platformGovernanceRepository ? [createManagementOperationsAuthorization({authenticate:authenticateIdentity,authorize:createPlatformAuthorizer(platformGovernanceRepository).authorize})] : []),
   ...(MANAGEMENT_SUPERVISION_ENABLED && platformSupervisionRepository && platformGovernanceRepository ? [createPlatformSupervisionRoutes({service:createPlatformSupervisionService(platformSupervisionRepository,platformGovernanceRepository),authenticate:authenticateIdentity,readJsonBody,send})] : []),
+  ...(MANAGEMENT_SUPERVISION_ENABLED && postgresRuntime && platformGovernanceRepository ? [createExperiencePolicyRoutes({service:createExperiencePolicyService(createPostgresExperiencePolicyRepository(postgresRuntime.database),platformGovernanceRepository),authenticate:authenticateIdentity,readJsonBody,send})] : []),
   ...(MANAGEMENT_SUPERVISION_ENABLED && postgresRuntime && platformGovernanceRepository ? [createAiOperationsRoutes({service:createAiOperationsService(createPostgresAiOperationsRepository(postgresRuntime.database),platformGovernanceRepository,aiOperationsEnabled(process.env)),authenticate:authenticateIdentity,readJsonBody,send})] : []),
   ...(platformGovernanceRepository ? [createManagementAiAuthorization({authenticate:authenticateIdentity,authorize:createPlatformAuthorizer(platformGovernanceRepository).authorize})] : []),
   createSystemRoutes(async () => ({
