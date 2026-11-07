@@ -24,8 +24,9 @@ ROOT = Path(__file__).resolve().parents[2]
 HERE = 'ops/hotfix-0148-20261107/'
 ORIGINAL_ARCHIVE_SHA = '0f98c3155e01d5fd307d6ebebe3793f515435900eaf0e03f91ceb36df04bc03f'
 REVIEW33_TEMPLATE_SHA = 'efc8621592952ac2bd2c8c77f94b4f419b227ed153f71570236c15ad248ae71d'
-EXPECTED_CHANGED = ['Dockerfile', 'payload/server/bootstrap.mjs', 'payload/unified-release-source.json']
-NAME = 'hotfix-0148-api-20261107-v2'
+EXPECTED_CHANGED = ['Dockerfile', 'payload/server/bootstrap.mjs', 'payload/server/storage/postgres/agent-output-review-schema.ts',
+                    'payload/unified-release-source.json']   # modified or added; nothing may be removed
+NAME = 'hotfix-0148-api-20261107-v3'
 
 
 def require(ok, code='HOTFIX_EXPORT_REFUSED'):
@@ -71,7 +72,8 @@ def assemble(commit, original_archive, review33_template, node):
     template = Path(review33_template).read_bytes(); require(sha(template) == REVIEW33_TEMPLATE_SHA, 'HOTFIX_EXPORT_REVIEW33_TEMPLATE')
     failed_image = json.loads(template)['compose']['services']['api']['image']
     old, new = api_context(original), exported_context(commit, node)
-    require(set(old) == set(new) and sorted(n for n in old if old[n] != new[n]) == EXPECTED_CHANGED, 'HOTFIX_EXPORT_SCOPE')
+    changes = sorted(n for n in set(old) | set(new) if old.get(n) != new.get(n))
+    require(set(old) <= set(new) and changes == EXPECTED_CHANGED, 'HOTFIX_EXPORT_SCOPE')
     old_alias, parent, old_manifest, old_labels = dockerfile_pins(old['Dockerfile'].decode())
     new_alias, new_parent, new_manifest, new_labels = dockerfile_pins(new['Dockerfile'].decode())
     require(old_alias == new_alias and parent == new_parent and old_labels['io.ido.unified.parent-image'] == parent, 'HOTFIX_EXPORT_PARENT')
@@ -80,7 +82,8 @@ def assemble(commit, original_archive, review33_template, node):
     blob = subprocess.check_output(['git', 'show', commit + ':server/bootstrap.mjs'], cwd=ROOT)
     require(new['payload/server/bootstrap.mjs'] == blob and b'designerOrderLedger(orderProfile.schema)' in blob, 'HOTFIX_EXPORT_BOOTSTRAP')
     pins = dict(PARENT=parent, FAILED=failed_image, FAILED_UNIFIED_LABELS=old_labels, FAILED_SOURCE_MANIFEST=old_manifest,
-        HOTFIX_COMMIT=commit, HOTFIX_SOURCE_MANIFEST=new_manifest, CONTEXT={n: pin(b) for n, b in sorted(new.items())}, ALIAS=new_alias)
+        HOTFIX_COMMIT=commit, HOTFIX_SOURCE_MANIFEST=new_manifest, CONTEXT={n: pin(b) for n, b in sorted(new.items())}, ALIAS=new_alias,
+        CHANGED_PATHS=sorted('/app/' + n[len('payload/'):] for n in changes if n.startswith('payload/')))
     text = subprocess.check_output(['git', 'show', commit + ':' + HERE + 'build-api.py'], cwd=ROOT).decode()
     for key, value in pins.items():
         marker = '\n' + key + ' = None'

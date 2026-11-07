@@ -53,10 +53,13 @@ const profile = await import('/app/server/candidates/designer-order-host-profile
 const { readFileSync } = await import('node:fs');
 const display = ledger.designerOrderLedger(ledger.DISPLAY_RELEASE_SCHEMA), order = ledger.designerOrderLedger(ledger.DESIGNER_ORDER_SCHEMA);
 const boot = readFileSync('/app/server/bootstrap.mjs', 'utf8');
+const review = await import('/app/server/storage/postgres/agent-output-review-schema.ts');
+const rewrite = review.EXPERIENCE_GUARD_REWRITE;
 const ok = ledger.DISPLAY_RELEASE_SCHEMA === '0148_display_payload_erasure_candidate' && display.at(-1).id === ledger.DISPLAY_RELEASE_SCHEMA && order.at(-1).id === ledger.DESIGNER_ORDER_SCHEMA
   && display.length === order.length + 9 && typeof profile.selectDesignerOrderHostProfile === 'function'
   && boot.includes('orderProfile ? designerOrderLedger(orderProfile.schema) :') && !boot.includes('orderProfile ? designerOrderIntentsMigrations :')
-  && boot.includes('import { designerOrderLedger } from "./candidates/designer-order-ledger.ts";');
+  && boot.includes('import { designerOrderLedger } from "./candidates/designer-order-ledger.ts";')
+  && typeof rewrite?.after === 'string' && rewrite.after.includes("then 'release_undelivered_v1' else route.undelivered_policy end;") && rewrite.before === 'NEW.undelivered_policy:=route.undelivered_policy;';
 console.log(JSON.stringify({ displayLedgerHead: display.at(-1).id, displayLedgerLength: display.length, orderLedgerLength: order.length, bootstrapSelectsProfileLedger: ok }));
 """
 
