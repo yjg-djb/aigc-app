@@ -27,7 +27,7 @@ describe("admin experience settings", () => {
     fireEvent.click(screen.getByRole("button", { name: "保存草稿" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("配置已被其他管理员修改");
     expect(input).toHaveValue(5);
-    expect(screen.queryByText("草稿已保存，已发布版本保持不变。")).not.toBeInTheDocument();
+    expect(screen.queryByText("草稿已保存。")).not.toBeInTheDocument();
   });
   it("reuses the same intent on uncertain retry and rereads the saved draft", async () => {
     let state = initial;
@@ -53,6 +53,6 @@ describe("admin experience settings", () => {
     fireEvent.change(screen.getByLabelText("变更原因"), { target: { value: "保存后回读验证" } });
     fireEvent.click(screen.getByRole("button", { name: "保存草稿" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("读取失败");
-    expect(screen.queryByText("草稿已保存，已发布版本保持不变。")).not.toBeInTheDocument();
+    expect(screen.queryByText("草稿已保存。")).not.toBeInTheDocument();
   });
 });
