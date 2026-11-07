@@ -1,0 +1,17 @@
+Review33 switch preparation — 2026-11-07
+
+API/engine payload stays at e6a90734c394ceb3b66236c9c619289207a2ab6d. Management web is built from 24c4d59dc67fed6f196ae970b00685d5d9527761 (58 files; manifest 9afafed482d8a2ca4ea05d6749bf1f0cc4ae25026f508b82e1c372e9694eec59).
+
+The controller never synthesizes a local observed-image-receipt.json. receipt.py reads the original /var/tmp/ido-unified-images-e6a90734c394-r2/receipt.json through held directory descriptors, checks root ownership, mode, inode stability, exact SHA-256 reported by the operator, complete expected source proofs and both parent images. New image digests come only from that verified file. Both actual Docker successors are then checked for preserved parent layers/config and rerun offline source/bootstrap verification before any service interruption.
+
+The exact 0138 ledger is checked before nine display migrations and three separately versioned extensions are installed in one transaction. A networkless clone of the encrypted backup rehearses the same SQL first. Live migration requires the full service to be stopped and no container to hold its database volume. A temporary, pinned PostgreSQL helper mounts only that exact volume, has no network or published ports and is stopped/removed before starting the new runtime. It verifies the original cluster system identifier and database OID before executing SQL. Neither credentials nor user rows are emitted.
+
+If the migration transaction is proven to have rolled back to the entire original ledger, the previous service can recover. If the new ledger committed or its status is uncertain, a 0138 restart is prohibited; gates remain closed and the encrypted backup is preserved for explicit recovery. No automatic production database restore or volume removal is implemented.
+
+The new runtime changes the pinned schema, deployment profile, API launcher and designer resource binding together; updates the engine image; installs the built management web; and preserves all other limits, login configuration, routes and native plugin bytes. Retention ownership transfers from review32 to review33. After startup, schema/erasure verification, management assets, message/policy/wearable/vehicle routes, prior public business routes and login configuration are checked before success is recorded.
+
+The AI policy schema is installed without an active policy release. This preserves old installed client compatibility until a separately approved new mobile binary is available. Role-specific grants and refund reward handling remain deferred as requested. No mobile package build is performed by this release.
+
+Validation: 3 real PostgreSQL tests cover the actual emitted SQL, late-transaction rollback (including cluster role and changed guards), exact API schema verification and duplicate refusal. 15 offline Linux controller tests cover original receipt safety, strict proof comparison, runtime pins, unchanged service configuration, migration/backup ordering, post-commit recovery refusal, volume isolation and schema drift. The actual new API launcher's trusted startup frame and resource binding pass in a read-only, networkless Linux container with synthetic credentials only. Server state still requires execution by the operator.
+
+Earlier broad frontend typecheck still reports two pre-existing mixed React Native/Node timer overload errors; the service typecheck, targeted UI tests and management build pass. The release does not change those server files or disable that check.
