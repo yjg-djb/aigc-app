@@ -849,7 +849,8 @@ export async function startServer(options = {}) {
           // Other managed App routes require the consumer JWT here and again inside the host.
           const grantReader = req.method === "GET" && req.headers.authorization === undefined
             && req.headers["x-ido-identity-scope"] === undefined
-            && ["/api/ai/agent-media/content", "/api/ai/try-on/person-media/content", "/api/ai/try-on/source-media/content", "/api/ai/designer-reference/content"].includes(requestUrl.pathname)
+            && ["/api/ai/agent-media/content", "/api/ai/try-on/person-media/content", "/api/ai/try-on/source-media/content", "/api/ai/designer-reference/content",
+              "/api/ai/wearable/source-media/content", "/api/ai/vehicle-product/source-media/content"].includes(requestUrl.pathname)
             && [...requestUrl.searchParams.keys()].join(",") === "access_token"
             && /^[A-Za-z0-9_-]{32,256}$/u.test(grantToken)
             && (requestUrl.pathname !== "/api/ai/designer-reference/content"

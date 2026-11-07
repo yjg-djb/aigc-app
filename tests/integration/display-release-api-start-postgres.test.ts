@@ -53,7 +53,8 @@ describe.skipIf(!url).sequential("display-products-0148 API start on an actual 0
       : fixture.transports.identity!(address, init)) as typeof fetch);
     vi.resetModules();
     // Stub agent host: this test proves the API's own ledger selection, not the agent worker.
-    const host = { handleRequest: async () => {}, snapshot: () => ({ status: "ready" }), shutdown: vi.fn(async () => {}),
+    const host = { handleRequest: async (_req: unknown, res: import("node:http").ServerResponse) => { res.writeHead(418); res.end(); },
+      snapshot: () => ({ status: "ready" }), shutdown: vi.fn(async () => {}),
       readiness: async () => ({ ok: true }), assertCompanionEnvironment: async () => {} };
     let api: import("../../server/api/server.ts").ApiServerRuntime | undefined;
     try {
@@ -64,6 +65,14 @@ describe.skipIf(!url).sequential("display-products-0148 API start on an actual 0
       const body = await ready.json();
       expect(ready.status).toBe(200);
       expect(JSON.stringify(body)).toContain(DISPLAY_RELEASE_SCHEMA);
+      // 2026-11-08: the Agent host mounts wearable / vehicle-product / display-vehicles; the ingress must route them to it
+      // (anonymous -> 401 before the host; token grant reads -> host without a JWT), not to the legacy AI traffic gate (503).
+      const base = `http://127.0.0.1:${(api!.server.address() as AddressInfo).port}`;
+      for (const path of ["/api/ai/wearable/capability", "/api/ai/vehicle-product/capability", "/api/ai/display-vehicles"])
+        expect((await fetch(base + path)).status, path).toBe(401);
+      const token = "A".repeat(42) + "w";
+      for (const path of ["/api/ai/wearable/source-media/content", "/api/ai/vehicle-product/source-media/content"])
+        expect((await fetch(`${base}${path}?access_token=${token}`)).status, path).toBe(418);
     } finally {
       await api?.shutdown(); fixture.close(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.resetModules();
     }

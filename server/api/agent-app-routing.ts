@@ -1,9 +1,11 @@
 import type { IncomingMessage } from "node:http";
 
-/** The managed Agent owns only these API families; account, commerce and admin stay on the ordinary API. */
+/** The managed Agent owns only these API families; account, commerce and admin stay on the ordinary API.
+ * wearable, vehicle-product and display-vehicles are mounted by the Agent host (0148); without them here they fell
+ * through to the legacy AI gate (503 AI_REAL_USER_TRAFFIC_DISABLED) and could never be reached (2026-11-08). */
 export function isManagedAgentPath(raw: string | undefined): boolean {
   const path = (raw ?? "").split("?", 1)[0]!;
-  return /^\/api\/ai\/(?:agent-tasks|system-models|agent-media|private-results|display-results|designer|designer-reference|materials|try-on)(?:\/|$)/u.test(path)
+  return /^\/api\/ai\/(?:agent-tasks|system-models|agent-media|private-results|display-results|designer|designer-reference|materials|try-on|wearable|vehicle-product|display-vehicles)(?:\/|$)/u.test(path)
     && !/[\\%#\s]/u.test(path) && !path.includes("//") && !path.split("/").some(part => part === "." || part === "..");
 }
 
