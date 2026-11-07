@@ -1,0 +1,95 @@
+{
+  "date": "2026-11-07",
+  "sourceCommit": "df504b619d002fa4e4115a4ab2461b9f6051f20d",
+  "baselineCommit": "a89699996cd6c41df86a6006349cd458619caf3a",
+  "checkpoint": "checkpoint/ai-experience-runtime-before-20261107",
+  "implementation": "complete",
+  "deployment": {
+    "liveDeployed": false,
+    "installPackageBuilds": 0,
+    "paidProviderCalls": 0,
+    "productionDatabaseWrites": 0
+  },
+  "validation": {
+    "targeted": {
+      "passed": 134,
+      "failed": 0,
+      "skipped": 0
+    },
+    "legacy": {
+      "passed": 227,
+      "failed": 0,
+      "skipped": 0,
+      "environment": "Node with a JSDOM browser origin for admin telemetry; actual PostgreSQL, real delay/lease checks, unchanged legacy assertions"
+    },
+    "totalPassed": 361,
+    "serverTypecheck": "passed",
+    "mobileTypecheck": "passed",
+    "webTypes": {
+      "baselineErrors": 10,
+      "currentErrors": 10,
+      "introducedErrors": 0
+    },
+    "eslint": {
+      "introducedErrors": 0,
+      "introducedWarnings": 0,
+      "baselineErrors": 1,
+      "existingIssue": "apps/mobile/src/shared/ai/designerClient/decoder.ts:5 no-control-regex; confirmed against baseline using eslint stdin"
+    },
+    "mobileGuardrails": {
+      "status": "blocked_by_existing_sdk_admission",
+      "reasons": [
+        "expo-video status spike-required",
+        "short-video-feed capability is not approved"
+      ],
+      "nativeDependenciesChanged": false,
+      "checksWeakened": false
+    },
+    "mobileStagingBuildBinding": "passed",
+    "gitDiffCheck": "passed"
+  },
+  "scope": {
+    "configurable": [
+      "creation daily allowance",
+      "display daily allowance",
+      "reset hour/timezone",
+      "concurrency",
+      "per-minute frequency",
+      "cooldown",
+      "purchase award threshold/count/cap/expiry"
+    ],
+    "serverAuthoritative": true,
+    "atomicReservationAndIdempotency": true,
+    "confirmedFailureOrCancellationReturnsAllowance": true,
+    "unknownOutcomeRemainsReserved": true,
+    "legacyBalancesPreserved": true,
+    "newAccountsDoNotReceiveLegacyStarterCredits": true,
+    "accountErasureCleansNewTables": true,
+    "consumerPersistentCostPromptsRemoved": true,
+    "immutableAgentQuoteChecksPreserved": true,
+    "disabledRolePlaceholders": [
+      "ordinary",
+      "verified",
+      "creator",
+      "level"
+    ],
+    "roleBasedAllowances": false,
+    "refundClawback": false
+  },
+  "releaseRequirements": [
+    "Release matching API and all generation/settlement workers before runtime schema activation",
+    "Coordinate compatible mobile clients before returning new billing failure policy",
+    "Explicit schema install with checked database name, backup and existing governance baseline",
+    "Publish reviewed policy through existing audited platform permissions; no automatic default policy",
+    "Retain ledger and compatible settlement code during rollback; never reset paid balances"
+  ],
+  "evidenceFiles": [
+    "tests.json",
+    "legacy-tests.json",
+    "tsconfig.app-verification.json",
+    "lint.json",
+    "lint-baseline.json",
+    "legacy.config.mjs",
+    "legacy-browser-location.mjs"
+  ]
+}
