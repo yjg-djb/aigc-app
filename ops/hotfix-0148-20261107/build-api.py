@@ -15,6 +15,7 @@ RUN and LABEL, so the layer count stays exactly that of ccf93ac3. Before writing
 Never switches, stops or starts services; no database, registry or network access; the recovery is a separate step.
 """
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -22,6 +23,7 @@ import re
 import socket
 import subprocess
 import sys
+import tarfile
 import tempfile
 
 PARENT = None           # review32 API image (parent of both the failed and the new image).
@@ -90,8 +92,8 @@ def progress(**fields):
     print(json.dumps(dict(status='api-hotfix-progress', **fields), sort_keys=True), flush=True)
 
 
-def command(args, timeout=60):
-    result = subprocess.run(args, env=ENV, capture_output=True, timeout=timeout)
+def command(args, timeout=60, data=None):
+    result = subprocess.run(args, env=ENV, capture_output=True, timeout=timeout, input=data)
     if result.returncode != 0:
         found = re.findall(rb'(?<![A-Z0-9_])((?:MAINLINE_AI|HOTFIX|COMPOSITION|PHOTOS|REVIEW)_[A-Z0-9_]{2,80})', result.stdout + result.stderr)
         raise ValueError(found[-1].decode() if found else 'HOTFIX_COMMAND_FAILED')
@@ -99,8 +101,24 @@ def command(args, timeout=60):
     return result.stdout
 
 
-def docker(*args, timeout=60):
-    return command(['/usr/bin/docker', '--host', 'unix:///var/run/docker.sock', *args], timeout)
+def docker(*args, timeout=60, data=None):
+    return command(['/usr/bin/docker', '--host', 'unix:///var/run/docker.sock', *args], timeout, data)
+
+
+def context_tar(folder):
+    """The build context as a tar stream with the modes ccf93ac3's context had on the host: the review12 launcher
+    (reused by the r2 resume) unpacked under umask 077 with directories 0700 and files 0400, and COPY keeps them.
+    The first hotfix run (2026-11-07, HOTFIX_TREE_SCOPE) built from 0755/0444 files and changed every payload mode."""
+    buffer = io.BytesIO()
+    with tarfile.open(fileobj=buffer, mode='w', format=tarfile.PAX_FORMAT) as archive:
+        for path in sorted(folder.rglob('*')):
+            rel = path.relative_to(folder).as_posix()
+            info = tarfile.TarInfo(rel); info.uid = info.gid = 0; info.uname = info.gname = 'root'; info.mtime = 0
+            if path.is_dir():
+                info.type, info.mode = tarfile.DIRTYPE, 0o700; archive.addfile(info)
+            else:
+                raw = path.read_bytes(); info.size, info.mode = len(raw), 0o400; archive.addfile(info, io.BytesIO(raw))
+    return buffer.getvalue()
 
 
 def image(name):
@@ -171,7 +189,7 @@ def build(context, receipt):
     progress(phase='inputs-verified', contextFiles=files, parentLayers=len(parent['RootFS']['Layers']), failedLayers=len(failed['RootFS']['Layers']))
     with tempfile.TemporaryDirectory(prefix='ido-hotfix-api-') as temp:
         iid = Path(temp)/'image-id'
-        docker('build', '--pull=false', '--network=none', '--no-cache', '--iidfile', str(iid), str(context), timeout=1800)
+        docker('build', '--pull=false', '--network=none', '--no-cache', '--iidfile', str(iid), '-', timeout=1800, data=context_tar(context))
         built = iid.read_text().strip()
         require(re.fullmatch('sha256:[a-f0-9]{64}', built) is not None and built not in (FAILED, PARENT), 'HOTFIX_IMAGE_ID')
         new = image(built)
@@ -184,7 +202,7 @@ def build(context, receipt):
         script = Path(temp)/'ido-tree-rows.mjs'; script.write_text(TREE_ROWS, encoding='utf-8'); os.chmod(script, 0o444); os.chmod(temp, 0o755)
         before, after = tree(FAILED, script), tree(built, script)
         changed = sorted(p for p in set(before) | set(after) if before.get(p) != after.get(p))
-        progress(phase='tree-compared', paths=len(after), changedPaths=changed[:20])
+        progress(phase='tree-compared', paths=len(after), changedCount=len(changed), changedPaths=changed[:20])
         require(changed == CHANGED_PATHS, 'HOTFIX_TREE_SCOPE')
     old_proof, new_proof = proof(FAILED, FAILED_SOURCE_MANIFEST), proof(built, HOTFIX_SOURCE_MANIFEST)
     require(old_proof.get('status') == 'unified-api-source-verified' and new_proof.get('sourceCommit') == HOTFIX_COMMIT
