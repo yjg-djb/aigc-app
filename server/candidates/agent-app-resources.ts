@@ -1,3 +1,8 @@
+import { selectDesignerOrderHostProfile } from "./designer-order-host-profile.ts";
+import { createDesignerOrderHostSchemaVerifier } from "./designer-order-host-schema.ts";
+import { assertDisplayErasureCoverage } from "../storage/postgres/account-display-erasure.ts";
+import { createWearableResources } from "./wearable-resources.ts";
+import { createVehicleProductResources } from "./vehicle-product-resources.ts";
 import { createMaterialRepository } from "../storage/postgres/creative-material-repository.ts";
 import { readFile } from "node:fs/promises";
 import { createDisplayVehicleMaterialAdapter } from "../orchestration/display-vehicle-material-adapter.ts";
@@ -94,6 +99,10 @@ export function createAgentAppResourceFactory(options: AgentAppResourceFactoryOp
   if (![undefined,"false","true"].includes(options.environment.VEHICLE_DISPLAY_ENABLED)
     || options.environment.VEHICLE_DISPLAY_ENABLED === "true" && options.environment.CREATIVE_MATERIALS_ENABLED !== "true")
     throw agentAppError("AI_DISPLAY_VEHICLE_CONFIGURATION_INVALID",500);
+  const productsEnabled=options.environment.DISPLAY_PRODUCTS_ENABLED==="true";
+  if(![undefined,"false","true"].includes(options.environment.DISPLAY_PRODUCTS_ENABLED)
+    || productsEnabled !== (selectDesignerOrderHostProfile(options.environment)?.id === "display-products-0148"))
+    throw agentAppError("AI_DISPLAY_PRODUCTS_CONFIGURATION_INVALID",500);
   const input = loadAgentAppResourceConfiguration(options.environment), services = Object.freeze({ ...options.services });
   const mediaConfiguration = options.environment.AGENT_APP_MEDIA_MODE === undefined ? undefined : loadAgentAppMediaConfiguration(options.environment);
   const safetyConfiguration = options.environment.AGENT_APP_REVIEW_MODE === undefined ? undefined : loadAgentSafetyConfiguration(options.environment);
@@ -149,9 +158,16 @@ export function createAgentAppResourceFactory(options: AgentAppResourceFactoryOp
     let vehicleCatalog: AgentAppHostResources["vehicleCatalog"];
     let vehicles: AgentAppHostResources["vehicles"];
     let tryOn: AgentAppHostResources["tryOn"];
+    let wearable:AgentAppHostResources["wearable"],vehicleProduct:AgentAppHostResources["vehicleProduct"];
     let designerReferences: AgentAppHostResources["designerReferences"];
     let pruneTryOnSourceGrants: AgentAppHostResources["pruneTryOnSourceGrants"];
     try {
+    if(productsEnabled){
+      const verifier=createDesignerOrderHostSchemaVerifier({environment:options.environment,database});
+      if(!verifier)throw agentAppError("AI_DISPLAY_PRODUCTS_CONFIGURATION_INVALID",500);
+      await verifier.verify();
+      if(!await assertDisplayErasureCoverage(database))throw agentAppError("AI_DISPLAY_ERASURE_REQUIRED",503);
+    }
     if (options.environment.CREATIVE_MATERIALS_ENABLED === "true") {
       if (input.storage.provider !== "aliyun-oss" || !mediaConfiguration) throw agentAppError("MATERIAL_CONFIGURATION_REQUIRED", 500);
       await verifyCreativeMaterialSchema(database);
@@ -179,7 +195,7 @@ export function createAgentAppResourceFactory(options: AgentAppResourceFactoryOp
       }
       if (tryOnConfiguration) {
         if (!media || !mediaRepository || !mediaConfiguration || !companyReview) throw agentAppError("AI_TRY_ON_CONFIGURATION_INVALID", 500);
-        const sources = createPostgresTryOnSourceRepository(database);
+        const sources = createPostgresTryOnSourceRepository(database,{vehicleProducts:productsEnabled});
         const personal = createTryOnPersonMediaService(createPostgresTryOnPersonMediaRepository(database), storage, companyReview,
           { retentionMs: tryOnConfiguration.personalRetentionMs, uploadTtlMs: tryOnConfiguration.personalUploadTtlMs,
             consentVersion: tryOnConfiguration.consentVersion, readTtlMs: mediaConfiguration.ttlMs, ...(imageValidator ? { imageValidator } : {}) });
@@ -190,12 +206,21 @@ export function createAgentAppResourceFactory(options: AgentAppResourceFactoryOp
           inspect: sources.inspect, readSource: imageMedia.readSource, ttlMs: mediaConfiguration.ttlMs });
         tryOn = { sources, personal, media: imageMedia, sourceGrants };
         pruneTryOnSourceGrants = sourceGrants.pruneExpired;
+        if(productsEnabled){
+          if(!vehicles)throw agentAppError("AI_DISPLAY_PRODUCTS_CONFIGURATION_INVALID",500);
+          const shared={database,storage,media,models:mediaRepository,personal,vehicles,
+            catalog:createTryOnCatalogImageReader(tryOnConfiguration.catalogOrigins,transports.catalog,mediaConfiguration.origin),
+            ...mediaConfiguration,pathPrefix:mediaConfiguration.pathPrefix??""};
+          wearable=createWearableResources(shared);vehicleProduct=createVehicleProductResources(shared);
+        }
       }
+    if(productsEnabled&&(!wearable||!vehicleProduct))throw agentAppError("AI_DISPLAY_PRODUCTS_CONFIGURATION_INVALID",500);
     } catch (error) { try { await database.close(); } finally { storage.close(); } throw error; }
     let closePromise: Promise<void> | undefined;
     return { database, operationsEnabled, creative, display, progress, creativeArtifacts, displayArtifacts, storage, review, issuer: media?.issuer ?? services.issuer!, models: tryOn ? { resolve: (userId, modelId) => tryOn!.media.resolveModel(userId, modelId) } : media?.models ?? services.models!,
       ...(designer ? { designer } : {}),
       ...(materials ? { materials } : {}),
+      ...(wearable&&vehicleProduct?{wearable,vehicleProduct}:{}),
       ...(vehicles && vehicleCatalog ? { vehicles, vehicleCatalog } : {}),
       ...(designerReferences ? { designerReferences } : {}),
       ...(tryOn ? { tryOn, pruneTryOnSourceGrants } : {}),
@@ -206,6 +231,7 @@ export function createAgentAppResourceFactory(options: AgentAppResourceFactoryOp
         signal.throwIfAborted();
         const outcomes = await Promise.allSettled([
           verifyManagedCompanyAssets(database, true),
+          ...(productsEnabled?[display.preflightWearableDisplay(),display.preflightVehicleProduct()]:[]),
           ...(imageValidator ? [imageValidator.preflight(signal)] : []),
           Promise.resolve().then(async () => {
             const { snapshot } = await keys.read();

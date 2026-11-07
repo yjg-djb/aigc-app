@@ -13,12 +13,14 @@ export function selectDesignerOrderHostProfile(environment:Readonly<Record<strin
   const selected=environment.CANDIDATE_DESIGNER_ORDER_HOST_PROFILE;
   if(selected===undefined||selected==="disabled")return null;
   try {
-    if(selected!=="designer-orders-0138"||Object.entries(required).some(([key,value])=>environment[key]!==value))throw invalid();
+    if(!["designer-orders-0138","display-products-0148"].includes(selected)||Object.entries(required).some(([key,value])=>environment[key]!==value))throw invalid();
+    if(selected==="display-products-0148" && ["DISPLAY_PRODUCTS_ENABLED","VEHICLE_DISPLAY_ENABLED","CREATIVE_MATERIALS_ENABLED"].some(key=>environment[key]!=="true"))throw invalid();
+    if(selected!=="display-products-0148" && environment.DISPLAY_PRODUCTS_ENABLED!==undefined && environment.DISPLAY_PRODUCTS_ENABLED!=="false")throw invalid();
     const runtime=loadDesignerOrderRuntimeConfiguration(environment);
     if(!runtime)throw invalid();
     // Source generation and order submission must refer to the same explicit
     // private destination in this candidate. No cross-storage fallback.
     assertPrivateStorageIdentity(runtime.storageIdentity,environment.AGENT_APP_STORAGE_IDENTITY);
-    return Object.freeze({id:"designer-orders-0138" as const,schema:runtime.schema,storageIdentity:runtime.storageIdentity});
+    return Object.freeze({id:selected as "designer-orders-0138"|"display-products-0148",schema:runtime.schema,storageIdentity:runtime.storageIdentity});
   }catch{throw invalid();}
 }

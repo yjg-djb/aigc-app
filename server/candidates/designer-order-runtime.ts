@@ -5,7 +5,7 @@ import type { PrivateResultReader } from "../context/ai-private-result.ts";
 import { assertPrivateStorageIdentity } from "../context/ai-private-storage-identity.ts";
 import { loadDesignerOrderRuntimeConfiguration } from "./designer-order-configuration.ts";
 import { readPostgresSchemaGate } from "../storage/postgres/runtime-schema-gate.ts";
-import { designerOrderIntentsMigrations } from "./designer-order-intents-migrations.ts";
+import { designerOrderLedger, type DesignerOrderSchema } from "./designer-order-ledger.ts";
 import { createDesignerOrderIntentsService } from "./designer-order-intents-service.ts";
 import { createDesignerOrderIntentRoutes } from "../api/routes/designer-order-intent-routes.ts";
 import { createDesignerMerchantDeliveryService } from "./designer-merchant-delivery-service.ts";
@@ -17,7 +17,6 @@ import { createDesignerDeliveryJobsService } from "./designer-delivery-jobs-serv
 
 import { inspectDesignerPurchaseSchema } from "./designer-purchase-schema-check.ts";
 
-const schema="0138_designer_order_intents";
 const unavailable=()=>Object.assign(Error("设计订单运行条件未满足"),{code:"AI_DESIGNER_ORDER_RUNTIME_UNAVAILABLE",statusCode:503});
 export interface DesignerOrderRuntimeResources {
   readonly database:Database;
@@ -33,11 +32,12 @@ export interface DesignerOrderRuntimeResources {
 /** Disabled by default. No sockets, workers, migrations, env-file loading or registration. */
 export async function createDesignerOrderRuntimeCandidate(options:{
   readonly environment:Readonly<Record<string,string|undefined>>;
-  openResources(configuration:Readonly<{schema:typeof schema;storageIdentity:string}>):Promise<DesignerOrderRuntimeResources>;
+  openResources(configuration:Readonly<{schema:DesignerOrderSchema;storageIdentity:string}>):Promise<DesignerOrderRuntimeResources>;
 }) {
   const configuration=loadDesignerOrderRuntimeConfiguration(options.environment);
   if(!configuration)return null;
-  const {storageIdentity}=configuration;
+  const {storageIdentity,schema}=configuration;
+  const migrations=designerOrderLedger(schema);
   let resources:DesignerOrderRuntimeResources;
   try{resources=await options.openResources(configuration);}catch{throw unavailable();}
   // Pin the handles once: admission and business operations must use the same
@@ -60,7 +60,7 @@ export async function createDesignerOrderRuntimeCandidate(options:{
       combined.throwIfAborted();
       assertPrivateStorageIdentity(storageIdentity,reader.storageIdentity);
       if(deliveryStorage)assertPrivateStorageIdentity(storageIdentity,deliveryStorage.storageIdentity);
-      if(!(await readPostgresSchemaGate(database,designerOrderIntentsMigrations,schema)).compatible)throw unavailable();
+      if(!(await readPostgresSchemaGate(database,migrations,schema)).compatible)throw unavailable();
       combined.throwIfAborted();await resources.preflight(combined);combined.throwIfAborted();
       // Recheck mutable adapter identity after preflight. Schema reads are exact
       // admission observations, not a lock held across all subsequent operations.
@@ -112,7 +112,7 @@ export async function createDesignerOrderRuntimeCandidate(options:{
     // Explicit diagnostics only. Startup/readiness keep their existing admission
     // contract; the probe owns no routes, business calls or schema installation.
     inspectPurchaseSchema:(signal?:AbortSignal)=>track(()=>inspectDesignerPurchaseSchema(database,
-      AbortSignal.any([termination.signal,AbortSignal.timeout(30000),...(signal?[signal]:[])]))),
+      AbortSignal.any([termination.signal,AbortSignal.timeout(30000),...(signal?[signal]:[])]),schema)),
     close,
   });
 }
