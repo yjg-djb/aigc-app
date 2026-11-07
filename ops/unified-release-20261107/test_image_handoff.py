@@ -9,6 +9,7 @@ runner=load('runner',FIXTURE/'bundle/build-images.py')
 launcher=load('launcher',FIXTURE/'launcher.py')
 INPUTS=json.loads((FIXTURE/'bundle/context/inputs.json').read_bytes())
 INPUT_SHA=hashlib.sha256((FIXTURE/'bundle/context/inputs.json').read_bytes()).hexdigest()
+OBSERVED=json.loads(Path('/observed-image-receipt.json').read_bytes())
 class ImageHandoff(unittest.TestCase):
  def setUp(self):self.tmp=tempfile.TemporaryDirectory();self.root=Path(self.tmp.name)
  def tearDown(self):self.tmp.cleanup()
@@ -28,6 +29,9 @@ class ImageHandoff(unittest.TestCase):
  def test_context_rejects_changed_file(self):
   path=self.context();(path/'api/Dockerfile').write_text('FROM malicious')
   with self.assertRaisesRegex(ValueError,'CONTEXT_CHANGED'):runner.context(path,INPUT_SHA)
+ def test_historical_parent_proofs_remain_exact_observed_receipts(self):
+  self.assertEqual(runner.API_PARENT_PROOF,OBSERVED['apiProof'])
+  self.assertEqual(runner.AGENT_PARENT_PROOF,OBSERVED['agentProof'])
  def test_context_rejects_missing_file(self):
   path=self.context();(path/'api/Dockerfile').unlink()
   with self.assertRaisesRegex(ValueError,'CONTEXT_MISSING'):runner.context(path,INPUT_SHA)
@@ -67,7 +71,7 @@ class ImageHandoff(unittest.TestCase):
   def image(identity):return {'Id':identity,'Config':{'User':'1000:1000'}}
   def offline(identity,entry,*args):
    events.append(('proof',identity))
-   return {runner.API_PARENT:runner.API_PARENT_PROOF,runner.AGENT_PARENT:runner.AGENT_PARENT_PROOF,
+   return {runner.API_PARENT:OBSERVED['apiProof'],runner.AGENT_PARENT:OBSERVED['agentProof'],
     result_images['api']:INPUTS['api']['expectedProof'],result_images['agent']:INPUTS['agent']['expectedProof']}[identity]
   def build(path):events.append(('build',path.name));return result_images[path.name]
   with patch.object(runner.socket,'gethostname',return_value='ido-staging-app-01'),patch.object(runner,'public_runtime',return_value=runtime),\

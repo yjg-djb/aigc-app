@@ -83,6 +83,9 @@ builder=replace(builder,"dict(sourceCommit=inputs['sourceCommit'], **AGENT_PROOF
 const start=builder.indexOf("    require(api_proof == dict(status='review12-api-source-verified'");const end=builder.indexOf("    require(public_runtime()",start);required(start>0&&end>start,'EXPORT_API_PROOF_ANCHOR');
 builder=builder.slice(0,start)+"    require(api_proof == inputs['api']['expectedProof'], 'MAINLINE_AI_API_PROOF')\n"+builder.slice(end);
 builder=builder.replace('(?:CREATION_REVIEW12|REVIEW|MAINLINE_AI|COMPOSITION|PHOTOS)','(?:UNIFIED|CREATION_REVIEW12|REVIEW|MAINLINE_AI|COMPOSITION|PHOTOS|CHECKOUT)');
+// Historical receipts are immutable data, never subject to release-name rewriting.
+builder=assign(builder,'API_PARENT_PROOF',observed.apiProof);
+builder=assign(builder,'AGENT_PARENT_PROOF',observed.agentProof);
 const archiveFiles={...Object.fromEntries(Object.entries(files).map(([n,b])=>['context/'+n,b])),'build-images.py':Buffer.from(builder)};
 const count=Object.keys(archiveFiles).length,total=Object.values(archiveFiles).reduce((s,b)=>s+b.length,0);required(count<=300&&total<=20_000_000,'EXPORT_LIMIT');
 const packed=pack(archiveFiles),unit='ido-unified-images-'+commit.slice(0,12),folder='/var/tmp/'+unit;

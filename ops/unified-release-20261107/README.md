@@ -1,5 +1,15 @@
 # Unified release image handoff — 2026-11-07
 
+## Parent proof repair (same application source)
+
+The first server job `ido-unified-images-e6a90734c394` refused with `MAINLINE_AI_AGENT_PARENT_PROOF` before tagging parents or building images. The exporter assigned the observed historical proof and then globally renamed `creation-review12-` to `unified-`, corrupting the expected proof's status only. The original tests reused the runner's own expected dictionary in their mock response and missed this defect.
+
+The exporter now re-pins both historical proof dictionaries after name rewriting. Tests compare against the independent review32 observed receipt. Both new regression checks fail against the original runner and pass against the repair. All 25 Linux handoff and recovery tests pass. API/engine payload bytes and expected successor proofs are unchanged.
+
+`resume-image-build.py` reuses the uploaded context after checking the exact failed job, original runner SHA-256 and all context hashes. It changes exactly the parent proof status, verifies the resulting runner SHA-256, preserves the original job, and launches `ido-unified-images-e6a90734c394-r2`. The new receipt path is `/var/tmp/ido-unified-images-e6a90734c394-r2/receipt.json`. It does not bypass either parent-image proof, start application services, read credentials, or write the database. The operator can execute `03修正并继续构建.txt` without uploading another archive, then run `04查看续跑结果.txt`.
+
+The old runner digest is `aad7ff33ecd0e6b6f39ad6725b96a0c0bb669ca46f4762a21bf08f85c790e94a`; the corrected digest is `74b2ec13150e500ef203e37b953668b16db232600b85e478063755ec7b5829de`. Do not retry the original launch command or overwrite the existing root-only job.
+
 The operator's read-only inventory confirms review32: API `66515b6d…`, engine `78161170…`, schema `0138_designer_order_intents`, system identifier `7683155203019587622`. The new display/message/experience schemas are absent. The image step deliberately does not migrate or switch the live service.
 
 Source commit: `e6a90734c394ceb3b66236c9c619289207a2ab6d`. This includes the approved changes through the explicit 0148 display host assembly, plus the earlier video audit repair. No package dependency changes are present relative to the installed API or engine bases.
