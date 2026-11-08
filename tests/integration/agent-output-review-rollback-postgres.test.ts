@@ -54,7 +54,8 @@ describe.skipIf(!url).sequential("e382 runtime rollback retains new output-revie
     snapshot = await mkdtemp(join(repo, ".tmp", "output-review-rollback-"));
     const archive = join(snapshot, "source.tar");
     git(["archive", "--format=tar", "--output=" + archive, OLD, "--", ...paths]);
-    execFileSync("tar", ["-xf", archive, "-C", snapshot], { timeout: 20000 });
+    // Relative to the snapshot: GNU tar reads "C:\..." as a remote host on Windows; both GNU and bsdtar accept this form.
+    execFileSync("tar", ["-xf", "source.tar"], { cwd: snapshot, timeout: 20000 });
     const load = (path: string) => import(/* @vite-ignore */ pathToFileURL(join(snapshot, path)).href);
     [oldRuntime, oldTasks, oldFailures, oldGate, oldMigrations, oldGeneration, oldWorkspace, oldSavedWork] = await Promise.all([
       load("server/candidates/agent-app-runtime.ts"), load("server/storage/postgres/agent-app-task-repository.ts"),
