@@ -36,20 +36,23 @@ type PickerProps = {
   onSelectScene: (scene: string) => void;
   onSelectSource: (source: "system" | "self") => void;
   liveSettings?: ReactNode;
+  /** User-approved 2026-11-08: the vehicle panel names itself; the person picker keeps its title. */
+  title?: string;
+  closeLabel?: string;
 };
 
-export function StudioPreviewPicker({ visible, subjectId, scene, sourceMode, onClose, onSelectSubject, onSelectScene, onSelectSource, liveSettings }: PickerProps) {
+export function StudioPreviewPicker({ visible, subjectId, scene, sourceMode, onClose, onSelectSubject, onSelectScene, onSelectSource, liveSettings, title = "选择数字人", closeLabel = "关闭人物选择" }: PickerProps) {
   const reducedMotion = useReducedMotion();
   const layoutPolicy = resolveMobileLayoutPolicy(useWindowDimensions());
   return (
     <Modal animationType={reducedMotion ? "none" : "slide"} onRequestClose={onClose} transparent visible={visible}>
       <View style={styles.modalRoot}>
-        <Pressable accessibilityLabel="关闭人物选择" accessibilityRole="button" onPress={onClose} style={styles.scrim} />
+        <Pressable accessibilityLabel={closeLabel} accessibilityRole="button" onPress={onClose} style={styles.scrim} />
         <SheetSurface accessibilityViewIsModal style={[styles.sheet, { maxHeight: layoutPolicy.sheetMaxHeight }]}>
           <View style={styles.handle} />
           <View style={[styles.sheetHeader, styles.pickerHeader]}>
             <View style={styles.headingCopy}>
-              <Text style={styles.sheetTitle}>选择数字人</Text>
+              <Text style={styles.sheetTitle}>{title}</Text>
             </View>
             <Pressable accessibilityRole="button" accessibilityLabel="关闭" onPress={onClose} style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}><AppIcon color={colors.secondaryInk} name="close" size={16} /></Pressable>
           </View>

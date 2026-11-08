@@ -1,5 +1,7 @@
 export const studioVehiclesCopy = {
   title: "切换展示车辆",
+  pickerTitle: "选择展示车辆",
+  closePicker: "关闭车辆选择",
   original: "作品原车",
   platform: "平台轿跑",
   upload: "上传我的车辆",

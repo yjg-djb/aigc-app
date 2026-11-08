@@ -27,6 +27,7 @@ const assets = {
   payment: require("../../../assets/control-outline/credit-card.png"),
   package: require("../../../assets/control-outline/package.png"),
   truck: require("../../../assets/control-outline/truck.png"),
+  car: require("../../../assets/control-outline/car.png"),
   review: require("../../../assets/control-outline/message-square.png"),
   refund: require("../../../assets/control-outline/rotate-ccw.png"),
 } as const;

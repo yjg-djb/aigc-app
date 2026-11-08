@@ -427,7 +427,7 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
         <View style={styles.heroTop}>
           <CanvasActionButton label={vehicle.isVehicle?vehicleCopy.title:"切换数字人"} onPress={() => {
             if (wearableRecovery.loading || wearableRecovery.error || wearableSourcePending || wearableBusy || vehicleRecovery.loading || vehicleRecovery.error || vehicleRestore.pending || vehicleBusy) return;
-            if(!vehicle.profileReady){flash(vehicleCopy.unavailable);vehicle.retry();return;} setPickerOpen(true); }} icon="user" />
+            if(!vehicle.profileReady){flash(vehicleCopy.unavailable);vehicle.retry();return;} setPickerOpen(true); }} icon={vehicle.isVehicle ? "car" : "user"} />
           <View style={styles.heroTopActions}>
             {generationState === "generated" ? <CanvasActionButton label={`360度旋转，当前${angleLabel}`} onPress={rotate} icon="eye" /> : null}
             <StudioGenerateButton hint={localPreview ? zhCN.boundaries.localStudio : tryOn.sourceUnresolved ? aiCopy.loading : undefined}
@@ -536,6 +536,7 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
       <SavedWorkActions removal={removal} active={screenActive} />
       <StudioPreviewPicker
         visible={screenActive && pickerOpen}
+        {...(vehicle.isVehicle && !localPreview ? { title: vehicleCopy.pickerTitle, closeLabel: vehicleCopy.closePicker } : {})}
         liveSettings={!localPreview ? <>{vehicle.isVehicle ? <StudioVehicleSettings vehicle={vehicle} disabled={tryOn.disabled||vehicleBusy||removal.locked}/> : <CanvasModelSettings client={live.client} personal={personal} models={live.models} modelId={modelId} onSelectModel={id => { if (id === null && selectedItems.length) { setPickerOpen(false); flash(aiCopy.displayConflict); return; } selectionActions.markManualModelChoice(); sceneState.edited(); tryOn.selectModel(id); }} scene={liveScene} onScene={value => { sceneState.edited(); tryOn.changeScene(value); }}
           disabled={recommendation.loading || removal.locked || wearableBusy || wearableRecovery.loading || !!wearableRecovery.error || wearableSourcePending
             || boundary.status === "ready" && tryOn.disabled} moreModels={live.modelsAfter ? () => { void live.more("models"); } : undefined} />}
