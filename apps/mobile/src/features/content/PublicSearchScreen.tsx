@@ -282,7 +282,7 @@ const styles = StyleSheet.create({
   content: { padding: spacing.md, paddingBottom: spacing.xxl },
   pressed: { opacity: 0.68 },
   searchBox: { minHeight: 52, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, borderRadius: radii.md, backgroundColor: colors.surface, paddingHorizontal: spacing.sm, flexDirection: "row", alignItems: "center", gap: spacing.xs },
-  searchInput: { flex: 1, minWidth: 0, paddingVertical: 0, ...typography.body, color: colors.ink },
+  searchInput: { flex: 1, minWidth: 0, alignSelf: "stretch", paddingVertical: 0, ...typography.body, color: colors.ink, includeFontPadding: false, textAlignVertical: "center" },
   clearButton: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center" },
   filters: { gap: spacing.xs, paddingVertical: spacing.sm },
   suggestionSection: { marginTop: spacing.xs },

@@ -271,7 +271,7 @@ def test_factory_propagates_explicit_protocol_version() -> None:
     assert actual.policy_sha256 == expected.policy_sha256
 
 
-@pytest.mark.parametrize("value", ["3", "4"])
+@pytest.mark.parametrize("value", ["3", "4", "5", "6"])
 def test_protocol_version_can_be_selected_by_the_real_environment(
     monkeypatch: pytest.MonkeyPatch,
     value: str,
@@ -280,7 +280,7 @@ def test_protocol_version_can_be_selected_by_the_real_environment(
     assert Settings(_env_file=None).direct_ark_policy_version == int(value)
 
 
-@pytest.mark.parametrize("value", ["4.0", "04", "true", "5", True, 4.0])
+@pytest.mark.parametrize("value", ["4.0", "04", "true", "7", True, 4.0])
 def test_protocol_version_rejects_ambiguous_or_unknown_values(value: object) -> None:
     with pytest.raises(ValidationError):
         Settings(_env_file=None, direct_ark_policy_version=value)

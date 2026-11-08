@@ -1,3 +1,4 @@
+import { experienceLimitMessage } from "../../shared/messages/experienceLimits.ts";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx";
 import { createSessionBoundIdempotencyKey } from "../../platform/network/idempotencyKey.ts";
@@ -23,6 +24,7 @@ type Lease = { client: AgentWorkspaceClient | null; active: boolean; busy: boole
 export function agentWorkspaceError(error: unknown, operation: "read" | "write" = "write"): string {
   const raw = error && typeof error === "object" ? error as { code?: unknown; kind?: unknown } : {};
   const code = typeof raw.code === "string" ? raw.code : "";
+  const experienceMessage = experienceLimitMessage(error); if (experienceMessage) return experienceMessage;
   if (code === "AI_REAL_USER_TRAFFIC_DISABLED") return copy.error.serviceDisabled;
   if (code === "AI_OPERATIONS_PAUSED") return copy.error.operationsPaused;
   if (code === "AI_OPERATIONS_MONTHLY_LIMIT") return copy.error.platformBudget;
@@ -38,6 +40,7 @@ export function agentWorkspaceError(error: unknown, operation: "read" | "write" 
   if (/CREDIT|BALANCE/u.test(code)) return copy.error.credits;
   if (code === "AI_AGENT_DESIGN_CONFIRMATION_UNAVAILABLE" || code === "AI_TRY_ON_SOURCE_UNAVAILABLE" || code === "AI_PRIVATE_RESULT_UNAVAILABLE") return copy.error.sourceUnavailable;
   if (code === "AI_AGENT_DRAFT_LIMIT") return copy.error.limit;
+  if (code === "AI_WEARABLE_DRAFT_UNRESOLVED") return copy.error.wearableRecovery;
   if (/DRAFT_(UNAVAILABLE|EXPIRED|CURSOR)|TASK_NOT_FOUND/u.test(code)) return copy.error.unavailable;
   return operation === "read" ? copy.error.read : copy.error.generic;
 }
@@ -241,7 +244,7 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
           && command.body.input.mode === "try_on" && failure.kind === "server"
           && Object.hasOwn(tryOnAdmissionRejections, code) && failure.status === tryOnAdmissionRejections[code];
         const rejectedQuota = stage === "submit" && failure.kind === "server" && failure.status === 429
-          && ["AI_CREDITS_EXPIRED", "AI_CREDITS_INSUFFICIENT", "AI_DAILY_QUOTA_EXCEEDED", "AI_ACTIVE_LIMIT_EXCEEDED", "AI_OPERATIONS_MONTHLY_LIMIT"].includes(code);
+          && ["AI_EXPERIENCE_LIMIT", "AI_EXPERIENCE_RATE_LIMIT", "AI_CREDITS_EXPIRED", "AI_CREDITS_INSUFFICIENT", "AI_DAILY_QUOTA_EXCEEDED", "AI_ACTIVE_LIMIT_EXCEEDED", "AI_OPERATIONS_MONTHLY_LIMIT"].includes(code);
         const rejectedPause = stage === "submit" && failure.kind === "server" && failure.status === 503 && code === "AI_OPERATIONS_PAUSED";
         // Lost receipts and errors from later reads never authorize a new command/key.
         if (!priorSubmissionUncertain && (refreshTerms || rejectedSelection || rejectedQuota || rejectedPause)) {
@@ -263,10 +266,10 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
     prepareCreative(client.accountId, createSessionBoundIdempotencyKey(binding, "ai-agent-draft"), state.terms!.creative,
       { projectId: createSessionBoundIdempotencyKey(binding, "ai-agent-project"), requestText: prompt.trim(),
         ...(productType.trim() ? { productType: productType.trim() } : {}), ...(constraints?.length ? { constraints } : {}) }));
-  const generateDisplay = (sourceTask: AgentTask, modelId: string | null, scene: string, onAccepted?: (task: AgentTask) => void) => generateCanvas(async (client, owner) => {
+  const generateDisplay = (sourceTask: AgentTask, modelId: string | null, scene: string, onAccepted?: (task: AgentTask) => void, vehicle?: import("../../shared/ai/agentClient/types.ts").DisplayVehicleSelection) => generateCanvas(async (client, owner) => {
     const { confirmed } = await client.getConfirmedWork(sourceTask.id); owner.fence();
     return prepareDisplay(createSessionBoundIdempotencyKey(binding, "ai-agent-draft"), state.terms!.display, confirmed,
-      { modelId, scene: scene.trim(), outputs: modelId ? ["model_display"] : ["scene"] });
+      { modelId, scene: scene.trim(), outputs: modelId ? ["model_display"] : ["scene"], ...(vehicle?{vehicle}:{}) });
   }, onAccepted);
   const confirm = (onConfirmed?: (design: ConfirmedDesign) => void) => run(async (client, owner) => {
     if (!selected.current) return;

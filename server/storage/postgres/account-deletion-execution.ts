@@ -1,12 +1,13 @@
 import { createHash } from "node:crypto";
 import type { Database, QueryExecutor } from "../../core/database.ts";
+import { assertDisplayErasureCoverage, displayTasksPending, eraseDisplayData } from "./account-display-erasure.ts";
 
 /** Executes consumer account deletion after the 7-day cooling-off period, the way common platforms do it:
  * the profile row stays as an anonymous key for records the law requires us to keep (orders, payments,
  * after-sales, settlement, AI billing and review evidence), personal and behavioural data is deleted,
  * works are withdrawn and private results are revoked so their existing cleanup removes the files.
- * No schema change and no guard trigger is touched: every statement is an ordinary UPDATE/DELETE that the
- * existing guards already allow (the same transitions a user can make on their own data).
+ * The display extension uses reviewed, narrowly scoped database functions; ordinary data keeps the
+ * accepted transitions. File absence is recorded separately by the existing durable cleanup workers.
  */
 export const ACCOUNT_DELETION_EXECUTION = Object.freeze({ intervalMs: 5 * 60_000, lock: "account-deletion-executor-v1", anonymousName: "已注销用户" });
 
@@ -37,6 +38,7 @@ export type DeletionBlocker = "non_consumer_account" | "privileged_role" | "stor
 export type DeletionClaim =
   | { kind: "none" }
   | { kind: "busy" }
+  | { kind: "deferred"; requestId: string; reason: "display_tasks_pending" }
   | { kind: "blocked"; requestId: string; userId: string; blockers: readonly DeletionBlocker[] }
   | { kind: "execute"; requestId: string; userId: string; identityIssuer: string | null; identitySubject: string | null };
 
@@ -74,6 +76,7 @@ export async function claimDueAccountDeletion(database: Database): Promise<Delet
   return database.run(async tx => {
     await tx.query("set local lock_timeout='3s'");
     await tx.query("set local statement_timeout='30s'");
+    const displayCovered = await assertDisplayErasureCoverage(tx);
     const lock = await tx.query<{ acquired: boolean }>("select pg_try_advisory_xact_lock(hashtextextended($1,0)) acquired", [ACCOUNT_DELETION_EXECUTION.lock]);
     if (!lock.rows[0]?.acquired) return { kind: "busy" } as const;
     const row = (await tx.query<{ id: string; user_id: string; status: string; identity_issuer: string | null; identity_subject: string | null }>(`
@@ -94,6 +97,12 @@ export async function claimDueAccountDeletion(database: Database): Promise<Delet
           [userId, `${blockers.map(b => BLOCKER_TEXT[b]).join("、")}，注销申请已自动撤销。处理完成后可以重新申请。`, JSON.stringify({ request_id: requestId }), `account-deletion-blocked:${requestId}`]);
         return { kind: "blocked", requestId, userId, blockers } as const;
       }
+    }
+    if (displayCovered && await displayTasksPending(tx, userId)) {
+      await tx.query("update account_deletion_requests set updated_at=clock_timestamp() where id=$1", [requestId]);
+      return { kind: "deferred", requestId, reason: "display_tasks_pending" } as const;
+    }
+    if (row.status === "scheduled") {
       await tx.query("update account_deletion_requests set status='executing',version=version+1,updated_at=now() where id=$1", [requestId]);
       await tx.query("update profiles set account_status='deletion_executing',updated_at=now() where id=$1", [userId]);
       await event(tx, userId, "deletion.executing", { request_id: requestId });
@@ -109,10 +118,11 @@ export async function eraseAccountData(database: Database, requestId: string, us
   return database.run(async tx => {
     await tx.query("set local lock_timeout='5s'");
     await tx.query("set local statement_timeout='60s'");
+    const displayCovered = await assertDisplayErasureCoverage(tx);
     const current = (await tx.query("select 1 from account_deletion_requests r join profiles p on p.id=r.user_id where r.id=$1 and r.user_id=$2::uuid and r.status='executing' and p.account_status='deletion_executing' for update of r,p",
       [requestId, userId])).rows;
     if (current.length !== 1) throw Error("ACCOUNT_DELETION_STATE_CHANGED");
-    const counts: Record<string, number> = {};
+    const counts: Record<string, number> = displayCovered ? await eraseDisplayData(tx, requestId, userId) : {};
     // Same transitions a user makes when deleting their own work or saved result; existing cleanup removes the files.
     counts.privateResultsRevoked = (await tx.query("update ai_private_results set state='revoked' where user_id=$1::uuid and state='active'", [userId])).rowCount;
     counts.worksWithdrawn = (await tx.query(`update creation_projects set publication_status='deleted',visibility='private',publication_version=publication_version+1,

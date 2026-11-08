@@ -1,0 +1,14 @@
+{
+  "status": "switch-package-v2-verified-locally",
+  "controllerCommit": "0e860a26df5f74bdd2e3169f6f16b25ad29edd25",
+  "archiveSha256": "4adf0da759b920d0f3269f032cf9aa921cca67fbba95e036ada78d6ce6072d0b",
+  "image": "sha256:66515b6db4640850f968d6686823e6373e028b05b9eb5474516ff8d9398294e7",
+  "linuxTestsPassed": 63,
+  "linuxTestsSkipped": 0,
+  "sealedFilesMatchTestedInputs": 31,
+  "receiptDigestLength": 64,
+  "servicesChanged": false,
+  "serverExecutionPending": true,
+  "supersedes": "display-erasure-switch-20261106-v1",
+  "previousFailure": "MAINLINE_BUILD_RECEIPT_CHANGED before runtime staging"
+}

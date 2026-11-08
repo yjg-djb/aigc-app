@@ -23,7 +23,8 @@ import { ProfileOwnedWorks } from "./ProfileOwnedWorks.tsx";
 import { ProfileConfirmedWorks } from "./ProfileConfirmedWorks.tsx";
 import { ProfileProductFavorites } from "./ProfileProductFavorites.tsx";
 import { useNotificationCenter } from "./useNotificationCenter.ts";
-import { profileUnreadCount, resolveProfileIdentity } from "./profilePresentation.ts";
+import { useMessageUnread } from "../messages/MessageCenterProvider.tsx";
+import { resolveProfileIdentity } from "./profilePresentation.ts";
 
 const copy = zhCN.entries.profile;
 const accountCopy = zhCN.profileAccount;
@@ -66,7 +67,7 @@ export function ProfileScreen({ activeTab, onTabChange, onOpenDestination, saved
   const identityReady = identity.status === "ready";
   const worksNeedVerification = identityReady && ownedWorks.state.status === "authentication-required";
   const stackedIdentity = layoutPolicy.isLargeText || identity.name.length > 16;
-  const unread = profileUnreadCount(notificationCenter.state, identityReady);
+  const unread = useMessageUnread();
   const unreadCount = unread.count;
   const allowLocalPreview = mobileApiConfiguration.status === "unavailable";
   const savedWorks = profileWorks.filter((work) => savedIds.includes(work.id));

@@ -20,11 +20,12 @@ export type AiGenerationJob = {
   readonly billing: {
     readonly estimatedCredits: number;
     readonly priceVersion: string;
-    readonly failurePolicy: "provider_invoked";
+    readonly failurePolicy: "provider_invoked" | "delivered";
   };
 };
 
 export type AiGenerationBudget = {
+  readonly experience?: import("../../../../../shared/ai-experience-policy.ts").ExperienceAvailability;
   readonly availableCredits: number;
   readonly reservedCredits: number;
   readonly lifetimeChargedCredits: number;
@@ -38,7 +39,7 @@ export type AiGenerationBudget = {
   readonly generationKind: AiGenerationKind;
   readonly estimatedCredits: number;
   readonly priceVersion: string;
-  readonly failurePolicy: "provider_invoked";
+  readonly failurePolicy: "provider_invoked" | "delivered";
   readonly provider: string;
   readonly model: string;
   readonly canGenerate: boolean;
@@ -46,6 +47,8 @@ export type AiGenerationBudget = {
     | "AI_CREDITS_INSUFFICIENT"
     | "AI_DAILY_QUOTA_EXCEEDED"
     | "AI_ACTIVE_LIMIT_EXCEEDED"
+    | "AI_EXPERIENCE_LIMIT"
+    | "AI_EXPERIENCE_RATE_LIMIT"
     | null;
   readonly refreshedAt: string;
 };

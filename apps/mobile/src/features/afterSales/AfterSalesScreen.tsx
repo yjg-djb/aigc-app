@@ -33,19 +33,19 @@ const reasonOptions: readonly { readonly value: string; readonly label: string }
   { value: "quality_issue", label: "质量问题" }, { value: "not_as_described", label: "与描述不符" },
   { value: "wrong_item", label: "商家发错货" }, { value: "not_received", label: "未收到货" }, { value: "other", label: "其他原因" },
 ];
-type Props = { readonly orderId: string; readonly onBack: () => void };
+type Props = { readonly orderId: string; readonly requestId?: string; readonly onBack: () => void };
 
-export function AfterSalesScreen({ orderId, onBack }: Props) {
+export function AfterSalesScreen({ orderId, requestId, onBack }: Props) {
   const session = useMobileSession();
-  return <AfterSalesSessionScreen key={(session.sessionBinding ?? "signed-out") + ":" + orderId} orderId={orderId} onBack={onBack} />;
+  return <AfterSalesSessionScreen key={(session.sessionBinding ?? "signed-out") + ":" + orderId + ":" + (requestId ?? "")} orderId={orderId} requestId={requestId} onBack={onBack} />;
 }
 
-function AfterSalesSessionScreen({ orderId, onBack }: Props) {
+function AfterSalesSessionScreen({ orderId, requestId, onBack }: Props) {
   const [selected, setSelected] = useState(orderId);
-  return <AfterSalesOrderScreen key={selected} orderId={selected} onBack={() => { if (!orderId && selected) setSelected(""); else onBack(); }} onSelectOrder={setSelected} />;
+  return <AfterSalesOrderScreen key={selected} orderId={selected} requestId={requestId} onBack={() => { if (!orderId && selected) setSelected(""); else onBack(); }} onSelectOrder={setSelected} />;
 }
 
-function AfterSalesOrderScreen({ orderId, onBack, onSelectOrder }: Props & { readonly onSelectOrder: (id: string) => void }) {
+function AfterSalesOrderScreen({ orderId, requestId, onBack, onSelectOrder }: Props & { readonly onSelectOrder: (id: string) => void }) {
   const session = useMobileSession();
   const gate = useScreenRequestGate();
   const mounted = useRef(false);
@@ -96,7 +96,7 @@ function AfterSalesOrderScreen({ orderId, onBack, onSelectOrder }: Props & { rea
     }
     let active = true;
     setReading(true); setListError(null);
-    void controller.list().then(page => {
+    void (requestId ? controller.get(requestId).then(item => ({ items: [item], next_cursor: null })) : controller.list()).then(page => {
       if (active) { setExisting(page.items); setListCursor(page.next_cursor); }
     }).catch(error => {
       if (active) setListError(error instanceof Error ? error.message : afterSalesLifecycle.readFailure);
@@ -104,7 +104,7 @@ function AfterSalesOrderScreen({ orderId, onBack, onSelectOrder }: Props & { rea
       if (active) setReading(false);
     });
     return () => { active = false; };
-  }, [controller, gate.revision]);
+  }, [controller, requestId, gate.revision]);
   useEffect(() => {
     if (!controller || !selectedFulfillment) {
       setEligibility(null);
@@ -124,7 +124,7 @@ function AfterSalesOrderScreen({ orderId, onBack, onSelectOrder }: Props & { rea
     if (!controller) return;
     setReading(true); setListError(null);
     try {
-      const page = await controller.list(older ? listCursor : null);
+      const page = requestId ? { items: [await controller.get(requestId)], next_cursor: null } : await controller.list(older ? listCursor : null);
       if (!mounted.current) return;
       if (older && page.next_cursor && page.next_cursor === listCursor) throw new Error(afterSalesLifecycle.readFailure);
       setExisting(current => older ? [...current, ...page.items.filter(item => !current.some(value => value.id === item.id))] : page.items);
@@ -188,7 +188,7 @@ function AfterSalesOrderScreen({ orderId, onBack, onSelectOrder }: Props & { rea
           <Pressable accessibilityRole="button" disabled={reading} onPress={() => void refresh()} style={styles.back}><Text style={styles.buttonText}>{reading ? copy.refreshing : afterSalesLifecycle.refresh}</Text></Pressable>
           {listError ? <Text accessibilityRole="alert" style={styles.caption}>{listError}</Text> : null}
           {!existing.length && !reading && !listError ? <Text style={styles.caption}>{afterSalesLifecycle.noRequests}</Text> : null}
-          {existing.map(item => <AfterSaleRequestCard key={item.id} item={item} currency={order?.currency ?? null} controller={controller} onUpdated={value => setExisting(current => current.map(row => row.id === value.id ? value : row))} onRefresh={() => refresh()} />)}
+          {existing.map(item => <AfterSaleRequestCard key={item.id} initiallyExpanded={item.id === requestId} item={item} currency={order?.currency ?? null} controller={controller} onUpdated={value => setExisting(current => current.map(row => row.id === value.id ? value : row))} onRefresh={() => refresh()} />)}
           {listCursor ? <Pressable accessibilityRole="button" disabled={reading} onPress={() => void refresh(true)} style={styles.back}><Text style={styles.buttonText}>{afterSalesLifecycle.more}</Text></Pressable> : null}
         </View> : null;
   return <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : "height"}>

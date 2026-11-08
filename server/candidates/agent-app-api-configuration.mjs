@@ -17,7 +17,7 @@ keys.push("CANDIDATE_DESIGNER_ORDER_HOST_PROFILE", "CANDIDATE_DESIGNER_ORDERS_EN
 keys.push("CANDIDATE_DESIGNER_ORDER_API_ENABLED", "API_HOST", "API_PORT", "ALIPAY_SERVER_CONFIG_PATH", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET");
 keys.push("CANDIDATE_DESIGNER_ORDER_WORKER_ENABLED", "CANDIDATE_AGENT_APP_ENABLED");
 keys.push("CANDIDATE_DESIGNER_ORDER_PAYMENT_PROFILE");
-keys.push(...deploymentKeys, "APP_RELEASE_SHA");
+keys.push(...deploymentKeys, "APP_RELEASE_SHA", "DISPLAY_PRODUCTS_ENABLED", "VEHICLE_DISPLAY_ENABLED", "CREATIVE_MATERIALS_ENABLED");
 const invalid = () => Object.assign(new Error("Agent App companion configuration is invalid."), { code: "AGENT_APP_API_CONFIGURATION_INVALID", statusCode: 500 });
 for (const domain of ["STORE", "PLATFORM"]) {
   for (const field of ["ISSUER_URL", "AUDIENCE", "CLIENT_ID", "JWKS_URL"]) keys.push(`${domain}_OIDC_${field}`);

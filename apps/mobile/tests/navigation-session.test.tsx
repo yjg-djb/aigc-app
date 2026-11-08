@@ -96,6 +96,11 @@ vi.mock("../src/features/market/PublicProductDetailScreen", () => ({ PublicProdu
 vi.mock("../src/features/market/StoreDetailScreen", () => ({ StoreDetailScreen: stub("store") }));
 vi.mock("../src/features/orders/OrderCenterScreen", () => ({ OrderCenterScreen: stub("orders") }));
 vi.mock("../src/features/profile/ProfileScreen", () => ({ ProfileScreen: stub("profile") }));
+vi.mock("../src/features/messages/MessageCenterScreen.tsx", () => ({ MessageCenterScreen: stub("messages") }));
+vi.mock("../src/features/messages/ConversationScreen.tsx", () => ({ ConversationScreen: stub("conversation") }));
+vi.mock("../src/features/messages/MessageNoticeScreen.tsx", () => ({ MessageNoticeScreen: stub("messageNotice") }));
+vi.mock("../src/features/messages/MessageContextScreen.tsx", () => ({ MessageContextScreen: stub("messageContext") }));
+vi.mock("../src/features/messages/MessageGenerationScreen.tsx", () => ({ MessageGenerationScreen: stub("messageGeneration") }));
 vi.mock("../src/features/profile/ProfileDestinations", () => ({ ProfileDestinations: stub("profileDestination") }));
 vi.mock("../src/features/studio/StudioScreen", () => ({ StudioScreen: stub("studio") }));
 vi.mock("../src/shared/ui/BottomEntryBar", () => ({ BottomEntryBar: stub("bar") }));
@@ -751,4 +756,27 @@ it("does not re-adopt a cancelled record when both deletion and its replacement 
   harness.deleteError = null;
   await link("fcztcx://app/market");
   expect(harness.data.size).toBe(0);
+});
+
+it("message routes preserve the homepage, exact targets and the complete return path", async () => {
+  harness.session = harness.createSession("authenticated", accountA);
+  const view = render(<App />); await flush();
+  invoke("discover", "onOpen", "profile-messages");
+  expect(view.container.querySelector('[data-screen="messages"]')).not.toBeNull();
+  invoke("messages", "onOpen", { kind: "notification", id: "notice-a" });
+  invoke("messageNotice", "onOpenTarget", { kind: "content", id: "content-a", commentId: "comment-a" }, "notice-a");
+  expect(harness.props.messageContext).toMatchObject({ target: { id: "content-a", commentId: "comment-a" }, noticeId: "notice-a" });
+  invoke("messageContext", "onOpen", { target: { kind: "content", id: "content-a" } });
+  expect(harness.props.publicContent?.contentId).toBe("content-a");
+  invoke("publicContent", "onBack"); invoke("messageContext", "onBack"); invoke("messageNotice", "onBack");
+  expect(view.container.querySelector('[data-screen="messages"]')).not.toBeNull();
+  invoke("messages", "onOpen", { kind: "conversation", id: "chat-a" });
+  expect(harness.props.conversation?.id).toBe("chat-a");
+  invoke("conversation", "onBack"); invoke("messages", "onBack");
+  expect(harness.props.discover?.focused).toBe(true);
+  invoke("discover", "onOpenProduct", "60000000-0000-4000-8000-000000000099");
+  invoke("product", "onContact", "60000000-0000-4000-8000-000000000099");
+  expect(harness.props.messageContext?.target).toEqual({ kind: "product", id: "60000000-0000-4000-8000-000000000099" });
+  invoke("messageContext", "onOpen", { target: { kind: "after-sale", id: "after-sale-a" }, orderId: order });
+  expect(harness.props.afterSales).toMatchObject({ orderId: order, requestId: "after-sale-a" });
 });

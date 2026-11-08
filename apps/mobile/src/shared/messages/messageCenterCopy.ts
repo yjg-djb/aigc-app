@@ -1,0 +1,17 @@
+export const messageCenterCopy = {
+  commentReply: "回复这条评论…", replyConfirmed: "回复已发布", replyReviewing: "回复已提交，审核通过后展示", replyUnconfirmed: "回复结果尚未确认，请重试核对。",
+  title: "消息", back: "返回", allRead: "全部已读", allReadBusy: "处理中…", loading: "正在加载消息…",
+  accountChecking: "账号状态尚未确认，请返回账号页重新验证。", accountUnavailable: "当前账号暂不可使用消息，请返回账号页查看状态。",
+  filters: { all: "全部", conversation: "会话", interaction: "互动", notification: "通知" },
+  intros: { all: "与你有关的沟通与提醒", conversation: "客户、创作者与商家的沟通", interaction: "作品收获的喜欢与回应", notification: "订单进展、创作结果与系统消息" },
+  empty: "暂时没有消息", emptyBody: "新的沟通、互动和通知会出现在这里。", retry: "重试", more: "加载更多", earlier: "查看更早消息",
+  readFailure: "消息读取失败，请检查网络后重试。", readStateFailure: "已读状态未同步，点击重试。", refreshFailure: "新消息暂时未同步，可下拉刷新。",
+  send: "发送", sending: "发送中…", reply: "输入消息…", replyLabel: "消息内容", resend: "重试发送", sendFailure: "发送结果未确认，请重试核对。",
+  unavailable: "对方账号暂时无法接收消息。", contextUnavailable: "关联内容已移除或暂时无法查看，仍可阅读会话。",
+  context: "正在沟通的内容", openTarget: "查看关联内容", startChat: "发起沟通", openingChat: "正在打开会话…",
+  notification: "通知详情", interaction: "互动详情", noTarget: "本条消息没有关联内容。", contextFailure: "关联内容暂时无法打开，请重试。",
+  signedOut: "登录后查看消息", signedOutBody: "请先登录或重新验证账号。", signIn: "登录 / 验证", noUnread: "消息，无未读消息", unknownUnread: "消息，未读数量暂未同步",
+  countLabel: (value: number) => `消息，${value} 条未读消息`, unread: (value: number) => `${value} 条未读`,
+  contact: (name: string) => `与${name}沟通`, roles: { creator: "创作者", customer: "客户", merchant: "商家" },
+  noticeAction: { content: "查看作品", product: "查看商品", order: "查看订单", "after-sale": "进入售后", generation: "查看创作结果" },
+} as const;

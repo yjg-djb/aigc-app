@@ -23,6 +23,9 @@ import { createAiGenerationRoutes } from "./api/routes/ai-generation-routes.ts";
 import { createCommerceRoutes } from "./api/routes/commerce-routes.ts";
 import { createPaymentRoutes } from "./api/routes/payment-routes.ts";
 import { createContentCommunityRoutes } from "./api/routes/content-community-routes.ts";
+import { createMessageCenterService } from "./orchestration/message-center-service.ts";
+import { createMessageCenterRoutes } from "./api/routes/message-center-routes.ts";
+import { createMessageCenterRepository } from "./storage/postgres/message-center-repository.ts";
 import { createAfterSalesRoutes } from "./api/routes/after-sales-routes.ts";
 import { createRefundItemAllocationRoutes } from "./api/routes/refund-item-allocation-routes.ts";
 import { createRefundItemAllocationService } from "./orchestration/refund-item-allocation-service.ts";
@@ -41,6 +44,9 @@ import { createAccountRoutes } from "./api/routes/account-routes.ts";
 import { createMerchantCatalogRoutes } from "./api/routes/merchant-catalog-routes.ts";
 import { createManagementDashboardRoutes } from "./api/routes/management-dashboard-routes.ts";
 import { createPlatformSupervisionRoutes } from "./api/routes/platform-supervision-routes.ts";
+import { createExperiencePolicyRoutes } from "./api/routes/ai-experience-policy-routes.ts";
+import { createExperiencePolicyService } from "./orchestration/ai-experience-policy-service.ts";
+import { createPostgresExperiencePolicyRepository } from "./storage/postgres/ai-experience-policy-repository.ts";
 import { createAiOperationsRoutes } from "./api/routes/ai-operations-routes.ts";
 import { aiOperationsEnabled } from "./candidates/ai-operations-configuration.ts";
 import { createAiOperationsService } from "./orchestration/ai-operations-service.ts";
@@ -139,7 +145,7 @@ import { createPrivateOperationsRuntime, privateOperationsRuntimeMigrations } fr
 import { validatePrivateOperationsCandidateEnvironment } from "./candidates/private-operations-configuration.mjs";
 import { assertAgentAppApiProfileSupported, validateAgentAppApiEnvironment } from "./candidates/agent-app-api-configuration.mjs";
 import { selectDesignerOrderHostProfile } from "./candidates/designer-order-host-profile.ts";
-import { designerOrderIntentsMigrations } from "./candidates/designer-order-intents-migrations.ts";
+import { designerOrderLedger } from "./candidates/designer-order-ledger.ts";
 import { createDesignerOrderRuntimeFromEnvironment } from "./candidates/designer-order-resources.ts";
 import { managementAppRuntimeMigrations, agentAppRuntimeMigrations, designerAppRuntimeMigrations, tryOnAppRuntimeMigrations, heldAppRuntimeMigrations, tryOnV2AppRuntimeMigrations } from "./candidates/agent-app-migrations.ts";
 import { isManagedAgentPath, isAnonymousDesignerTemplateRead, isAnonymousMaterialRead } from "./api/agent-app-routing.ts";
@@ -544,6 +550,7 @@ const mobileNativeAuthReady = mobileNativeAuthConfiguration ? createMobileNative
   reportDeletion: event => {
     if (event.code === "ACCOUNT_DELETION_FAILED") apiLogger.warn("account_deletion_failed", { requestId: event.requestId, reason: event.reason });
     else if (event.code === "ACCOUNT_DELETION_BLOCKED") apiLogger.info("account_deletion_blocked", { requestId: event.requestId, blockers: event.blockers });
+    else if (event.code === "ACCOUNT_DELETION_DEFERRED") apiLogger.info("account_deletion_deferred", { requestId: event.requestId, reason: event.reason });
     else apiLogger.info("account_deletion_completed", { requestId: event.requestId, identity: event.identity, counts: event.counts });
   },
 }) : null;
@@ -623,6 +630,7 @@ const dispatchApiRoute = createRouter([
   ...(managementAccountRepository && platformGovernanceRepository ? [createManagementAccountRoutes({service:createManagementAccountService(managementAccountRepository,platformGovernanceRepository,{store:String(process.env.STORE_OIDC_ISSUER_URL||"").replace(/\/+$/u,""),platform:String(process.env.PLATFORM_OIDC_ISSUER_URL||"").replace(/\/+$/u,"")}),authenticate:authenticateIdentity,readJsonBody,send})] : []),
   ...(platformGovernanceRepository ? [createManagementOperationsAuthorization({authenticate:authenticateIdentity,authorize:createPlatformAuthorizer(platformGovernanceRepository).authorize})] : []),
   ...(MANAGEMENT_SUPERVISION_ENABLED && platformSupervisionRepository && platformGovernanceRepository ? [createPlatformSupervisionRoutes({service:createPlatformSupervisionService(platformSupervisionRepository,platformGovernanceRepository),authenticate:authenticateIdentity,readJsonBody,send})] : []),
+  ...(MANAGEMENT_SUPERVISION_ENABLED && postgresRuntime && platformGovernanceRepository ? [createExperiencePolicyRoutes({service:createExperiencePolicyService(createPostgresExperiencePolicyRepository(postgresRuntime.database),platformGovernanceRepository),authenticate:authenticateIdentity,readJsonBody,send})] : []),
   ...(MANAGEMENT_SUPERVISION_ENABLED && postgresRuntime && platformGovernanceRepository ? [createAiOperationsRoutes({service:createAiOperationsService(createPostgresAiOperationsRepository(postgresRuntime.database),platformGovernanceRepository,aiOperationsEnabled(process.env)),authenticate:authenticateIdentity,readJsonBody,send})] : []),
   ...(platformGovernanceRepository ? [createManagementAiAuthorization({authenticate:authenticateIdentity,authorize:createPlatformAuthorizer(platformGovernanceRepository).authorize})] : []),
   createSystemRoutes(async () => ({
@@ -671,6 +679,7 @@ const dispatchApiRoute = createRouter([
   async context => mobileNativeAuth ? mobileNativeAuth.dispatch(context) : false,
   createAiGenerationRoutes({ service:aiGenerationService,realUserTrafficAllowed:AI_REAL_USER_TRAFFIC_ALLOWED,authenticate:authenticateIdentity,readJsonBody,send }),
   ...(alipayRuntime ? [alipayRuntime.dispatch] : paymentService ? [createPaymentRoutes({ service:paymentService,authenticate:authenticateIdentity,readJsonBody,send })] : []),
+  ...(postgresRuntime ? [createMessageCenterRoutes({ service: createMessageCenterService(createMessageCenterRepository(postgresRuntime.database)), authenticate: authenticateIdentity, readJsonBody, send })] : []),
   ...(commerceService ? [createCommerceRoutes({ service:commerceService,authenticate:authenticateIdentity,readJsonBody,send })] : []),
   ...(contentCommunityService ? [createContentCommunityRoutes({ service:contentCommunityService,authenticate:authenticateIdentity,optionalAuthenticate:optionalAuthenticateIdentity,readJsonBody,send })] : []),
   ...(viewingHistoryService ? [createViewingHistoryRoutes({ service:viewingHistoryService,authenticate:authenticateIdentity,send })] : []),
@@ -791,7 +800,9 @@ export async function startServer(options = {}) {
     }
     const baseMigrations = companionConfiguration ? (PRIVATE_OPERATIONS_BOOTSTRAP_ENVIRONMENT.AGENT_APP_TRY_ON_V2_ENABLED==="true" ? tryOnV2AppRuntimeMigrations : PRIVATE_OPERATIONS_BOOTSTRAP_ENVIRONMENT.AGENT_APP_HELD_ADJUDICATION_ENABLED==="true" ? heldAppRuntimeMigrations : PRIVATE_OPERATIONS_BOOTSTRAP_ENVIRONMENT.AGENT_APP_TRY_ON_ENABLED==="true" ? tryOnAppRuntimeMigrations : PRIVATE_OPERATIONS_BOOTSTRAP_ENVIRONMENT.AGENT_APP_DESIGNER_ENABLED==="true" ? designerAppRuntimeMigrations : agentAppRuntimeMigrations)
       : candidateConfiguration ? privateOperationsRuntimeMigrations : postgresSchemaMigrations;
-    const selectedMigrations = orderProfile ? designerOrderIntentsMigrations : companionConfiguration && MANAGEMENT_ACCOUNTS_ENABLED ? managementAppRuntimeMigrations
+    // The order profile names its exact ledger: 0138 for designer-orders-0138, 0148 for display-products-0148.
+    // Hard-coding the 0138 ledger here made every 0148 start refuse (AGENT_APP_API_MIGRATION_REQUIRED, exit 64; 2026-11-07).
+    const selectedMigrations = orderProfile ? designerOrderLedger(orderProfile.schema) : companionConfiguration && MANAGEMENT_ACCOUNTS_ENABLED ? managementAppRuntimeMigrations
       : MANAGEMENT_SUPERVISION_ENABLED ? [...baseMigrations, platformSupervisionMigration, ...(MANAGEMENT_ACCOUNTS_ENABLED ? [managementAccountMigration] : [])] : baseMigrations;
     if (companionConfiguration && !(await readPostgresSchemaGate(postgresRuntime.database, selectedMigrations, APP_SCHEMA_VERSION)).compatible) {
       throw Error("AGENT_APP_API_MIGRATION_REQUIRED");
@@ -838,7 +849,8 @@ export async function startServer(options = {}) {
           // Other managed App routes require the consumer JWT here and again inside the host.
           const grantReader = req.method === "GET" && req.headers.authorization === undefined
             && req.headers["x-ido-identity-scope"] === undefined
-            && ["/api/ai/agent-media/content", "/api/ai/try-on/person-media/content", "/api/ai/try-on/source-media/content", "/api/ai/designer-reference/content"].includes(requestUrl.pathname)
+            && ["/api/ai/agent-media/content", "/api/ai/try-on/person-media/content", "/api/ai/try-on/source-media/content", "/api/ai/designer-reference/content",
+              "/api/ai/wearable/source-media/content", "/api/ai/vehicle-product/source-media/content"].includes(requestUrl.pathname)
             && [...requestUrl.searchParams.keys()].join(",") === "access_token"
             && /^[A-Za-z0-9_-]{32,256}$/u.test(grantToken)
             && (requestUrl.pathname !== "/api/ai/designer-reference/content"

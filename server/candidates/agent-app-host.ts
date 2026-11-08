@@ -100,6 +100,8 @@ export async function startAgentAppHost(options: AgentAppHostOptions) {
     return shutdownPromise;
   }
   try {
+    if(Boolean(resources.wearable)!==(profile?.id==="display-products-0148")||Boolean(resources.vehicleProduct)!==(profile?.id==="display-products-0148"))
+      throw agentAppError("AI_DISPLAY_PRODUCTS_CONFIGURATION_INVALID",500);
     if (profile && resources.createGenericWorker) throw agentAppError("AI_AGENT_APP_HOST_GENERIC_WORKER_FORBIDDEN", 500);
     if(Boolean(resources.designer)!==configuration.designerEnabled)throw agentAppError("AI_DESIGNER_CONFIGURATION_INVALID",500);
     if(Boolean(resources.tryOn)!==configuration.tryOnEnabled)throw agentAppError("AI_TRY_ON_CONFIGURATION_INVALID",500);

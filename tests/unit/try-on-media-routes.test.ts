@@ -4,8 +4,11 @@ import { IncomingMessage, ServerResponse } from "node:http";
 import { Socket } from "node:net";
 import { describe, expect, it, vi } from "vitest";
 import { createTryOnRoutes, type TryOnRouteServices } from "../../server/api/routes/try-on-routes.ts";
-import { createTryOnMediaService } from "../../server/orchestration/try-on-media-service.ts";
+import { createTryOnMediaService, createWearableMediaService } from "../../server/orchestration/try-on-media-service.ts";
 import { createTryOnSourceGrantService } from "../../server/orchestration/try-on-source-grant-service.ts";
+import { createWearablePreparationMedia } from "../../server/orchestration/wearable-media-adapter.ts";
+import { createWearableMediaRoutes } from "../../server/api/routes/wearable-media-routes.ts";
+import { createWearableSourceRoutes } from "../../server/api/routes/wearable-source-routes.ts";
 import type { TryOnSourceGrant } from "../../server/context/try-on-source-grant.ts";
 import { createTryOnCatalogImageReader } from "../../server/integrations/try-on-catalog-image.ts";
 import { loadTryOnConfiguration } from "../../server/candidates/try-on-configuration.ts";
@@ -73,6 +76,81 @@ function request(path: string, method = "GET", headers: Record<string, string> =
   return { req, res, recorded, url: new URL(path, "https://gateway.example.test") };
 }
 describe("try-on source authorization and immutable bytes", () => {
+  it("authenticates wearable source lists and projects only permitted fields", async () => {
+    const item = { source: "favorite" as const, id, productKey: randomUUID(), productId: id, variantId: null,
+      title: "戒指", slot: "hand" as const, contentPath: `/api/ai/wearable/sources/favorite/${id}/content`,
+      unavailableReason: null, internal: "must not leak" };
+    const authenticate = vi.fn(async () => ({ accountId: user }));
+    const service = { list: vi.fn(async () => ({ items: [item], nextAfter: null })), inspectView: vi.fn(async () => item),
+      readSource: vi.fn(async () => ({ bytes: safetyPng, contentType: "image/png" as const, expiresAt })) };
+    const route = createWearableSourceRoutes({ authenticate, service }), listed = request("/api/ai/wearable/sources?source=favorite");
+    expect(await route(listed)).toBe(true);
+    expect(JSON.parse(String(listed.recorded.body)).items[0]).not.toHaveProperty("internal");
+    expect(listed.recorded.headers.get("cache-control")).toContain("no-store");
+    const picture = request(`/api/ai/wearable/sources/favorite/${id}/content`);
+    expect(await route(picture)).toBe(true); expect(service.readSource).toHaveBeenCalledWith(user, "favorite", id, expect.any(AbortSignal));
+    const denied = createWearableSourceRoutes({ authenticate: async () => { throw Object.assign(Error("unauthorized"), { statusCode: 401 }); }, service });
+    await expect(denied(request("/api/ai/wearable/sources?source=favorite"))).rejects.toMatchObject({ statusCode: 401 });
+    await expect(route(request("/api/ai/wearable/sources?source=favorite&source=cart"))).rejects.toThrow();
+  });
+  it("serves wearable bytes only through a valid capability with private cache headers", async () => {
+    const readGrant = vi.fn(async () => ({ bytes: safetyPng, contentType: "image/png" as const, expiresAt }));
+    const route = createWearableMediaRoutes({ readGrant });
+    const token = "w".repeat(43), result = request(`/api/ai/wearable/source-media/content?access_token=${token}`);
+    expect(await route(result)).toBe(true);
+    expect(readGrant).toHaveBeenCalledWith(token, expect.any(AbortSignal));
+    expect(result.recorded.statusCode).toBe(200);
+    expect(result.recorded.headers.get("cache-control")).toContain("no-store");
+    await expect(route(request(`/api/ai/wearable/source-media/content?access_token=${token}&extra=1`))).rejects.toThrow();
+    await expect(route(request("/api/ai/wearable/source-media/content?access_token=bad"))).rejects.toThrow();
+    await expect(createWearableMediaRoutes()(request(`/api/ai/wearable/source-media/content?access_token=${token}`))).rejects.toMatchObject({ statusCode: 503 });
+    expect(readGrant).toHaveBeenCalledOnce();
+  });
+  it("issues a distinct wearable capability after verifying the actual jewelry bytes", async () => {
+    const h = fixture("catalog"), source = { ...h.source, slot: "hand" as const };
+    const inspect = vi.fn(async () => source);
+    const issue = vi.fn(async () => ({ token: "w".repeat(43), sha256: digest, contentType: "image/png" as const, expiresAt }));
+    const media = createWearableMediaService({ inspect, storage: h.storage, catalog: h.catalog,
+      issueSourceGrant: issue, media: h.privateMedia, models: h.models, personal: h.personal,
+      origin: "https://gateway.example.test", pathPrefix: "/mobile-candidate/app-api", ttlMs: 60000 });
+    const ref = await media.materialize(user, source, signal());
+    expect(ref.url).toBe(`https://gateway.example.test/mobile-candidate/app-api/api/ai/wearable/source-media/content?access_token=${"w".repeat(43)}`);
+    expect(ref.sha256).toBe(digest);
+    expect(inspect).toHaveBeenCalledTimes(3);
+    inspect.mockRejectedValueOnce(tryOnError("AI_TRY_ON_SOURCE_UNAVAILABLE", 404));
+    await expect(media.materialize(user, source, signal())).rejects.toMatchObject({ statusCode: 404 });
+  });
+  it("grants the overall image only to its owner using the existing private media authority", async () => {
+    const h = fixture(), source = { ...h.source, slot: "hand" as const };
+    const media = createWearableMediaService({ inspect: async () => source, storage: h.storage, catalog: h.catalog,
+      issueSourceGrant: async () => ({ token: "w".repeat(43), sha256: digest, contentType: "image/png" as const, expiresAt }),
+      media: h.privateMedia, models: h.models, personal: h.personal,
+      origin: "https://gateway.example.test", pathPrefix: "/mobile-candidate/app-api", ttlMs: 60000 });
+    if (source.asset.kind !== "private_result") throw Error("private result required");
+    const ports = createWearablePreparationMedia(media, h.privateMedia);
+    expect(await ports.overall(user, source.asset.record, signal())).toMatchObject({ sha256: digest, contentType: "image/png" });
+    expect(h.privateMedia.issuer.issue).toHaveBeenCalledWith(source.asset.record);
+    await expect(ports.overall(randomUUID(), source.asset.record, signal())).rejects.toMatchObject({ code: "AI_WEARABLE_ANCHOR_CHANGED" });
+  });
+  it("requires authentication and a dedicated capability service before exposing a display profile", async () => {
+    const h = fixture(), path = `${root}/display-profile/work/${id}`;
+    const authenticate = vi.fn(async () => ({ accountId: user }));
+    const q = request(path);
+    await expect(createTryOnRoutes({ authenticate, service: h.service })(q)).rejects.toMatchObject({ code: "AI_DISPLAY_PROFILE_NOT_CONFIGURED" });
+    expect(authenticate).toHaveBeenCalledOnce();
+    const displayProfile = vi.fn(async () => ({ version: 1 as const, source: "work" as const, id, subject: "vehicle" as const, placement: "vehicle_body" as const, selectionRoute: "single_work" as const, garmentSlot: null }));
+    const denied = createTryOnRoutes({ authenticate: async () => { throw Object.assign(Error("unauthorized"), { statusCode: 401 }); }, service: { ...h.service, sources: { ...h.sources, displayProfile } } });
+    await expect(denied(request(path))).rejects.toMatchObject({ statusCode: 401 }); expect(displayProfile).not.toHaveBeenCalled();
+    const route = createTryOnRoutes({ authenticate, service: { ...h.service, sources: { ...h.sources, displayProfile } } });
+    const result = request(path); expect(await route(result)).toBe(true);
+    expect(displayProfile).toHaveBeenCalledWith(user, "work", id);
+    expect(result.recorded.statusCode).toBe(200);
+    expect(result.recorded.headers.get("cache-control")).toBe("no-store");
+    expect(JSON.parse(String(result.recorded.body))).toMatchObject({ subject: "vehicle", placement: "vehicle_body" });
+    displayProfile.mockResolvedValueOnce({ version: 1, source: "work", id: "80000000-0000-4000-8000-000000000099", subject: "vehicle", placement: "vehicle_body", selectionRoute: "single_work", garmentSlot: null });
+    await expect(route(request(path))).rejects.toMatchObject({ code: "AI_DISPLAY_PROFILE_MISMATCH" });
+    expect(await route(request(`${path}?source=other`))).toBe(false);
+  });
   it.each(["private_result", "catalog"] as const)("rechecks %s source after download and never returns revoked content", async kind => {
     const h = fixture(kind); h.inspect.mockRejectedValueOnce(tryOnError("AI_TRY_ON_SOURCE_UNAVAILABLE", 404));
     await expect(h.media.readSource(user, h.source.source, id, signal())).rejects.toMatchObject({ statusCode: 404 });

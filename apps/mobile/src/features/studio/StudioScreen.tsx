@@ -1,6 +1,6 @@
 import { useStudioEntryRetention } from "./useStudioEntryRetention.ts";
 import { useEffect, useMemo, useState } from "react";
-import { FlatList, Image, type ImageSourcePropType, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { FlatList, Image, type ImageSourcePropType, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { zhCN } from "../../shared/messages/zh-CN";
 import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
@@ -24,7 +24,7 @@ import { useCanvasImage } from "../agents/useCanvasImage.ts";
 import { CanvasGenerationStatus } from "../agents/CanvasGenerationStatus.tsx";
 import { CanvasDisplayControls, CanvasModelSettings } from "./CanvasDisplayControls.tsx";
 import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
-import type { ConfirmedDesign, TaskReference, TryOnSourceItem } from "../../shared/ai/agentClient/index.ts";
+import type { ConfirmedDesign, TaskReference, TryOnSourceItem, WearableSourceItem } from "../../shared/ai/agentClient/index.ts";
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import { useScreenActivity } from "../../platform/navigation/ScreenFocus.tsx";
 import { aiCanvasCopy as aiCopy } from "../../shared/messages/aiCanvas.ts";
@@ -33,15 +33,41 @@ import { useStudioTryOn } from "./useStudioTryOn.ts";
 import { useTryOnSourceImage } from "./useTryOnSourceImage.ts";
 import { selectedTryOnItems } from "./tryOnSelection.ts";
 import { designerPurchaseCopy } from "../../shared/messages/designerPurchase.ts";
-import { StudioSceneSources } from "./StudioSceneSources.tsx";
+import { useStudioSelectionActions } from "./useStudioSelectionActions.ts";
 import { useSavedWorkRemoval } from "./useSavedWorkRemoval.ts";
 import { SavedWorkActions } from "./SavedWorkActions.tsx";
 import { useStudioScene } from "./useStudioScene.ts";
+import { useStudioWorkProduct } from "./useStudioWorkProduct.ts";
+import { formatMoneyMinor } from "../../shared/commerce/money.ts";
+import { studioProductCopy } from "../../shared/messages/studioProducts.ts";
 import { useGenerationCostNotice } from "./useGenerationCostNotice";
 import { StudioGenerateButton } from "./StudioGenerateButton";
 import { StudioDraftSheet } from "./StudioDraftSheet";
+import { StudioVehicleSettings } from "./StudioVehicleSettings.tsx";
+import { useStudioVehicle } from "./useStudioVehicle.ts";
+import { studioVehiclesCopy as vehicleCopy } from "../../shared/messages/studioVehicles.ts";
 import { studioDraftCopy } from "../../shared/messages/studioDrafts";
 import { taskReference } from "../../shared/ai/agentClient";
+import { createSessionBoundIdempotencyKey } from "../../platform/network/idempotencyKey.ts";
+import { useWearableAvailability } from "./useWearableAvailability.ts";
+import { useWearableCatalog } from "./useWearableCatalog.ts";
+import { useWearableGeneration } from "./useWearableGeneration.ts";
+import { useWearableTaskSource } from "./useWearableTaskSource.ts";
+import { useStudioWearableRestore } from "./useStudioWearableRestore.ts";
+import { useWearableDraftRecovery } from "./useWearableDraftRecovery.ts";
+import { useStudioWearableActions } from "./useStudioWearableActions.ts";
+import { useStudioWearableViews } from "./useStudioWearableViews.ts";
+import { StudioWearableViews } from "./StudioWearableViews.tsx";
+import { matchesWearableSelection, wearablePrimaryIntent } from "./wearableDisplayState.ts";
+import { wearableViewChoices } from "./wearableSelection.ts";
+import { useVehicleProductAvailability } from "./useVehicleProductAvailability.ts";
+import { useVehicleProductTaskSource } from "./useVehicleProductTaskSource.ts";
+import { useVehicleProductSelection } from "./useVehicleProductSelection.ts";
+import { useVehicleProductGeneration } from "./useVehicleProductGeneration.ts";
+import { useVehicleProductActions } from "./useVehicleProductActions.ts";
+import { useVehicleProductDraftRecovery, useVehicleProductRestore } from "./useVehicleProductRecovery.ts";
+import { usePrivatePreview } from "../agents/usePrivatePreview.ts";
+import { agentWorkspaceCopy as workspaceCopy } from "../../shared/messages/agentWorkspace.ts";
 
 const copy = zhCN.entries.studio;
 const angles = ["front", "side", "back"] as const;
@@ -87,25 +113,62 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
   const session = useMobileSession();
   const boundary = resolveAiTaskSession(session);
   const live = useAgentWorkspace(session.sessionBinding ?? "", "display", source, { canvas: true, restoreCanvasHistory: false, enabled: !localPreview && boundary.status === "ready" });
-  const tryOn = useStudioTryOn(live, session.sessionBinding ?? "", source, { autoSelectFirst: false });
+  const recoveredAccount = live.client?.accountId, recoveredId = live.task?.id, recoveredProject = live.task?.projectId, recoveredAgent = live.task?.agent;
+  const recoveredSource = useMemo(() => recoveredAccount && recoveredId && recoveredProject && recoveredAgent === "display"
+    ? { version: 1 as const, accountId: recoveredAccount, id: recoveredId, projectId: recoveredProject, agent: "display" as const } : undefined,
+  [recoveredAccount, recoveredId, recoveredProject, recoveredAgent]);
+  const activeSource = source ?? recoveredSource;
+  const vehicleCapability = useVehicleProductAvailability(live.client, session.sessionBinding ?? "", screenActive && !localPreview);
+  const vehicleSource = useVehicleProductTaskSource(live.client, session.sessionBinding ?? "", activeSource, vehicleCapability.status);
+  const capability = useWearableAvailability(live.client, session.sessionBinding ?? "", screenActive && !localPreview);
+  const wearableSource = useWearableTaskSource(live.client, session.sessionBinding ?? "", activeSource, capability.status);
+  const tryOn = useStudioTryOn(live, session.sessionBinding ?? "", activeSource, { autoSelectFirst: false,
+    deferDisplayRestore: wearableSource.status === "loading" || wearableSource.status === "wearable" || wearableSource.status === "error"
+      || vehicleSource.status === "loading" || vehicleSource.status === "vehicle" || vehicleSource.status === "error" });
+  const wearableEnabled = capability.status === "available" && wearableSource.status !== "legacy";
+  const wearableCatalog = useWearableCatalog(live.client, session.sessionBinding ?? "", wearableEnabled && screenActive);
+  const wearable = useWearableGeneration(live.client, session.sessionBinding ?? "", wearableEnabled && screenActive, live.terms?.display ?? null);
+  const wearableBusy = wearable.busy || !!wearable.pending || canvasPending(wearable.result?.task ?? null);
+  const wearableRestore = useStudioWearableRestore(live, activeSource, wearableSource, wearableCatalog, wearable, tryOn);
+  const wearableRecovery = useWearableDraftRecovery(live.client, session.sessionBinding ?? "", wearableEnabled && screenActive && !activeSource,
+    wearableCatalog, wearable, tryOn);
+  const vehicleSessionActive = screenActive && !localPreview && (vehicleCapability.status === "available" || vehicleCapability.status === "error");
+  const vehicleSelection = useVehicleProductSelection(live.client, session.sessionBinding ?? "", vehicleSessionActive);
+  const vehicleGeneration = useVehicleProductGeneration(live.client, session.sessionBinding ?? "", vehicleSessionActive, live.terms?.display ?? null);
+  const vehicleRestore = useVehicleProductRestore(live, activeSource, vehicleSource, vehicleSelection, vehicleGeneration, tryOn);
+  const vehicleRecovery = useVehicleProductDraftRecovery(live.client, session.sessionBinding ?? "", screenActive && !localPreview && !activeSource
+    && vehicleCapability.status === "available" && !wearableRecovery.loading && !wearableRecovery.error && !wearableBusy,
+    vehicleSelection, vehicleGeneration, tryOn);
+  const vehicleBusy = vehicleGeneration.busy || !!vehicleGeneration.pending || canvasPending(vehicleGeneration.result?.task ?? null);
+  const wearableSourcePending = wearableRestore.pending;
   const personal = usePersonalPhoto();
   const [outputId, setOutputId] = useState<string | null>(null);
   const { modelId, scene: liveScene, busy: liveBusy } = tryOn;
   // An unread model list is not a user choice to switch to scene-only mode.
-  const sceneOnly = !live.loading && modelId === null;
+  const sceneOnly = !vehicleSelection.item && !live.loading && modelId === null && !(wearableEnabled && wearableCatalog.selectedItems.length);
   const singleWork = sceneOnly || tryOn.singleWork;
-  const sceneState = useStudioScene(live, liveScene, source, modelId, tryOn.workId, tryOn.restoredSource, tryOn.sourceUnresolved, { autoSelectFirst: false });
-  const removal = useSavedWorkRemoval(live.client, tryOn.disabled, (id, removed) => {
-    tryOn.reconcileWork(id, removed); sceneState.reconcileWork(id, removed); live.refresh();
+  // A direct creation source is not selected until its authoritative display profile has been checked.
+  const sceneSource = activeSource?.agent === "creative" && tryOn.workId !== activeSource.id ? undefined : activeSource;
+  const sceneState = useStudioScene(live, liveScene, sceneSource, modelId, tryOn.workId, tryOn.restoredSource, tryOn.sourceUnresolved, { autoSelectFirst: false, vehicle:tryOn.vehicle });
+  const vehicle=useStudioVehicle({client:live.client,active:screenActive&&!localPreview,workId:sceneOnly?tryOn.workId:null,
+    productKey:vehicleSelection.item?.productKey, selected:vehicleSelection.item?vehicleSelection.vehicle:tryOn.vehicle,
+    onSelect:vehicleSelection.item?vehicleSelection.selectVehicle:tryOn.selectVehicle});
+  const removal = useSavedWorkRemoval(live.client, tryOn.disabled || wearableBusy || vehicleBusy, (id, removed) => {
+    tryOn.reconcileWork(id, removed); if (wearableEnabled) wearableCatalog.reconcileWork(id);
+    sceneState.reconcileWork(id, removed); live.refresh();
   });
-  const shownTask = singleWork ? sceneState.shownTask : tryOn.shownTask;
-  const selectedItems = tryOn.catalog.selectedItems;
+  const selectedItems = wearableEnabled ? wearableCatalog.selectedItems : tryOn.catalog.selectedItems;
+  const wearableMatches = wearableEnabled && matchesWearableSelection(wearable.result, wearableCatalog.selectedItems, modelId, liveScene);
+  const vehicleMatches = !!vehicleSelection.item && !!vehicleSelection.vehicle && !!vehicleGeneration.result
+    && vehicleGeneration.result.intent.item.source === vehicleSelection.item.source && vehicleGeneration.result.intent.item.id === vehicleSelection.item.id
+    && JSON.stringify(vehicleGeneration.result.intent.vehicle) === JSON.stringify(vehicleSelection.vehicle) && vehicleGeneration.result.intent.scene === liveScene;
+  const shownTask = vehicleMatches ? vehicleGeneration.result!.task : vehicleSelection.item ? null : wearableMatches ? wearable.result!.task : singleWork ? sceneState.shownTask : wearableEnabled ? null : tryOn.shownTask;
   const selectedModel = live.models.find(model => model.id === modelId);
   useEffect(() => {
-    if (personal.wantsSelection && personal.usable && personal.photo && !tryOn.disabled && !removal.locked) {
+    if (!vehicleSelection.item && personal.wantsSelection && personal.usable && personal.photo && !tryOn.disabled && !wearableBusy && !vehicleBusy && !removal.locked) {
       sceneState.edited(); tryOn.selectModel(personal.photo.id); personal.acknowledgeSelection();
     }
-  }, [personal.wantsSelection, personal.usable, personal.photo?.id, tryOn.disabled, removal.locked]);
+  }, [personal.wantsSelection, personal.usable, personal.photo?.id, tryOn.disabled, wearableBusy, vehicleBusy, vehicleSelection.item, removal.locked]);
   useEffect(() => {
     if (!localPreview && live.client && !live.loading && modelId && !selectedModel && personal.photo?.id !== modelId) void personal.inspect(modelId);
   }, [modelId, live.client, live.loading]);
@@ -116,32 +179,53 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
   const systemPreview = useCanvasImage(live.client, undefined, undefined, selectedModel);
   const modelPreview = personalSelected ? personal.image : systemPreview;
   const scenePreview = useCanvasImage(singleWork ? live.client : null, sceneState.selected, sceneState.selected?.assets.find(asset => asset.kind === "design")?.id);
+  const sceneProduct = useStudioWorkProduct(live.client, singleWork ? sceneState.selected?.id : undefined);
+  const sceneAmount = sceneProduct.priceMinor === undefined ? "" : formatMoneyMinor(sceneProduct.priceMinor);
+  const scenePrice = sceneAmount && sceneProduct.priceKind === "from" ? studioProductCopy.fromPrice(sceneAmount) : sceneAmount;
   const firstImage = useTryOnSourceImage(live.client, selectedItems[0]);
   const secondImage = useTryOnSourceImage(live.client, selectedItems[1]);
   const thirdImage = useTryOnSourceImage(live.client, selectedItems[2]);
-  const selectedImages = [firstImage, secondImage, thirdImage];
-  const liveImage = result.preview ?? (sceneOnly ? scenePreview.preview : modelPreview.preview);
+  const fourthImage = useTryOnSourceImage(live.client, selectedItems[3]);
+  const fifthImage = useTryOnSourceImage(live.client, selectedItems[4]);
+  const sixthImage = useTryOnSourceImage(live.client, selectedItems[5]);
+  const selectedImages = [firstImage, secondImage, thirdImage, fourthImage, fifthImage, sixthImage];
+  const vehicleItem = vehicleSelection.item;
+  const vehicleItemImage = usePrivatePreview(live.client, vehicleItem ? `${vehicleItem.source}:${vehicleItem.id}:${vehicleItem.productKey}` : "",
+    signal => live.client!.vehicleProductSourceImage(vehicleItem!, signal), workspaceCopy.previewError);
+  const resultPreview=vehicle.selected&&!vehicle.ready?undefined:result.preview;
+  const liveImage = resultPreview ?? (vehicleItem ? undefined : sceneOnly ? scenePreview.preview : modelPreview.preview);
   // Keep the message and its recovery action together. Selected thumbnail errors
   // belong to the item, not to the generation status or its retry button.
-  const displayIssue = live.error ? { message: live.error, retry: live.refresh }
+  const displayIssue = vehicleRestore.error ? { message: vehicleRestore.error, retry: vehicleRestore.retry }
+    : vehicleRecovery.error ? { message: vehicleRecovery.error, retry: vehicleRecovery.retry }
+    : vehicleItem && vehicleCapability.status === "error" ? { message: vehicleCapability.error!, retry: vehicleCapability.retry }
+    : vehicleItem && vehicleGeneration.error ? { message: vehicleGeneration.error, retry: vehicleGeneration.recoveryRequired ? vehicleRecovery.retry : vehicleGeneration.pending ? vehicleGeneration.resume : vehicleGeneration.refresh }
+    : wearableRestore.error ? { message: wearableRestore.error, retry: wearableRestore.retry }
+    : wearableRecovery.error ? { message: wearableRecovery.error, retry: wearableRecovery.retry }
+    : wearableEnabled && wearable.error ? { message: wearable.error, retry: wearable.recoveryRequired ? wearableRecovery.retry : wearable.pending ? wearable.resume : wearable.refresh }
+    : capability.status === "error" ? { message: capability.error!, retry: capability.retry }
+    : live.error ? { message: live.error, retry: live.refresh }
     : singleWork && sceneState.error ? { message: sceneState.error, retry: sceneState.retry }
       : tryOn.restoreError ? { message: tryOn.restoreError, retry: tryOn.retryRestore }
         : result.error ? { message: result.error, retry: result.retry }
+          : vehicle.selected && vehicle.error ? { message: vehicle.error, retry: vehicle.retry }
           // Once the result is visible, hidden input previews cannot report its failure.
           // Their own errors remain available when a new selection shows them again.
-          : !result.preview && sceneOnly && scenePreview.error ? { message: scenePreview.error, retry: scenePreview.retry }
-            : !result.preview && !sceneOnly && modelPreview.error ? { message: modelPreview.error, retry: modelPreview.retry } : null;
-  const liveProducts = singleWork ? sceneState.selected ? [{ id: `scene:${sceneState.selected.id}`, title: aiCopy.design, price: "",
+          : !result.preview && !vehicle.selected && sceneOnly && scenePreview.error ? { message: scenePreview.error, retry: scenePreview.retry }
+            : !result.preview && !vehicleItem && !sceneOnly && modelPreview.error ? { message: modelPreview.error, retry: modelPreview.retry } : null;
+  const liveProducts = vehicleItem ? [{ id: `${vehicleItem.source}:${vehicleItem.id}`, title: vehicleItem.title, price: "",
+    source: vehicleItemImage.preview ? { uri: vehicleItemImage.preview.dataUri } : undefined, onImageError: vehicleItemImage.onImageError }]
+    : singleWork ? sceneState.selected ? [{ id: `scene:${sceneState.selected.id}`, title: sceneProduct.name ?? aiCopy.design, price: scenePrice,
     source: scenePreview.preview ? { uri: scenePreview.preview.dataUri } : undefined, onImageError: scenePreview.onImageError }] : [] : selectedItems.map((item, index) => ({ id: `${item.source}:${item.id}`, title: item.title, price: "",
     source: selectedImages[index]?.preview ? { uri: selectedImages[index]!.preview!.dataUri } : undefined,
     onImageError: selectedImages[index]?.onImageError }));
   const openWorkProduct = (generationId: string) => {
-    if (tryOn.disabled || removal.locked) return;
+    if (tryOn.disabled || wearableBusy || vehicleBusy || removal.locked) return;
     if (onOpenConfirmedProduct) void live.confirmWork(generationId, design => onOpenConfirmedProduct(design.source.id));
     else setNotice(aiCopy.productEntryUnavailable);
   };
-  const openItem = (item: TryOnSourceItem) => {
-    if (tryOn.disabled || removal.locked) return;
+  const openItem = (item: TryOnSourceItem | WearableSourceItem) => {
+    if (tryOn.disabled || wearableBusy || vehicleBusy || removal.locked) return;
     clearNoticeTimer();
     if (item.source === "work") { openWorkProduct(item.id); return; }
     if (item.productId && onOpenProduct) onOpenProduct(item.productId);
@@ -149,11 +233,17 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
   };
   const removeDisplayItem = (id: string) => {
     if (localPreview) { setSelectedIds(current => current.filter(value => value !== id)); resetGeneration(); return; }
-    if (tryOn.disabled || removal.locked) return;
+    if (tryOn.disabled || wearableBusy || vehicleBusy || removal.locked) return;
+    if (vehicleItem && id === `${vehicleItem.source}:${vehicleItem.id}`) { vehicleSelection.clear(); sceneState.edited(); return; }
     if (singleWork && sceneState.selected && id === "scene:" + sceneState.selected.id) {
       sceneState.clear(); tryOn.clearWork(); return;
     }
-    const item = selectedItems.find(value => value.source + ":" + value.id === id);
+    if (wearableEnabled) {
+      const item = wearableCatalog.selectedItems.find(value => value.source + ":" + value.id === id);
+      if (item) { sceneState.edited(); wearableCatalog.remove(item.productKey); }
+      return;
+    }
+    const item = tryOn.catalog.selectedItems.find(value => value.source + ":" + value.id === id);
     if (item) { sceneState.edited(); tryOn.select(item); }
   };
   const viewport = useWindowDimensions();
@@ -176,7 +266,9 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
   const [generationState, setGenerationState] = useState<"idle" | "generating" | "generated" | "error">("idle");
   const [notice, setNotice] = useState("");
   const [readyImage, setReadyImage] = useState<string>();
-  const generatingCanvas = localPreview ? generationState === "generating" : boundary.status === "ready" && !live.error && (live.busy || canvasPending(live.task));
+  const generatingCanvas = localPreview ? generationState === "generating" : boundary.status === "ready" && !live.error
+    && (live.busy || canvasPending(live.task) || vehicleGeneration.busy || canvasPending(vehicleGeneration.result?.task ?? null)
+      || wearableEnabled && (wearable.busy || canvasPending(wearable.result?.task ?? null)));
   const imagePending = !result.error && (result.loading || !!result.preview && readyImage !== result.preview.dataUri);
   const canvasBusy = screenActive && (generatingCanvas || imagePending);
   const heroHeight = layoutPolicy.studioHeroHeight;
@@ -201,7 +293,8 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
   };
   const flash = (message: string) => {
     setNotice(message);
-    clearNoticeAfter(1800);
+    if (message === aiCopy.displayConflict || message === aiCopy.displayLimit || message === aiCopy.profileLoading) clearNoticeTimer();
+    else clearNoticeAfter(message === aiCopy.displayUnavailable ? 5000 : 1800);
   };
   const resetGeneration = () => {
     clearGenerationTimer();
@@ -213,6 +306,27 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
     clearNoticeTimer();
     setNotice("");
   };
+  const selectionActions = useStudioSelectionActions({ client: live.client, active: screenActive, locked: tryOn.disabled || removal.locked,
+    tryOn, sceneState, sceneOnly, modelId, models: live.models, flash, dismiss: dismissNotice,
+    openSelected: () => setMiniCardOpen(true), openPicker: () => setPickerOpen(true) });
+  const { recommendation } = selectionActions;
+  const wearableActions = useStudioWearableActions({ catalog: wearableCatalog, tryOn, scene: sceneState,
+    enabled: wearableEnabled, disabled: tryOn.disabled || removal.locked || recommendation.loading || wearableBusy || wearableRecovery.loading || !!wearableRecovery.error, modelId, models: live.models,
+    flash, dismiss: dismissNotice, openSelected: () => setMiniCardOpen(true), openPicker: () => setPickerOpen(true),
+    selectWork: task => { void selectionActions.selectWork(task); } });
+  const vehicleActions = useVehicleProductActions({ catalog: wearableEnabled ? wearableCatalog : tryOn.catalog, selection: vehicleSelection,
+    tryOn, scene: sceneState, disabled: tryOn.disabled || removal.locked || recommendation.loading || wearableBusy || vehicleBusy
+      || wearableRecovery.loading || !!wearableRecovery.error || vehicleRecovery.loading || !!vehicleRecovery.error || vehicleRestore.pending,
+    flash, dismiss: dismissNotice, openSelected: () => setMiniCardOpen(true),
+    selectItem: item => { if (wearableEnabled) wearableActions.select(item as WearableSourceItem); else selectionActions.selectItem(item as TryOnSourceItem); },
+    selectWork: task => { if (wearableEnabled) wearableActions.selectWork(task); else void selectionActions.selectWork(task); } });
+  const wearableViews = useStudioWearableViews({ catalog: wearableCatalog, generation: wearable, modelId, scene: liveScene,
+    credits: live.terms?.display.credits, disabled: wearableBusy || tryOn.disabled || removal.locked, flash });
+  const overall = wearable.views.overall;
+  const visibleWearableViews = wearableEnabled && overall?.task.state === "completed" && overall.task.billing.state === "charged"
+    && overall.task.assets.some(asset => asset.kind === "model_display")
+    && matchesWearableSelection(overall, wearableCatalog.selectedItems, modelId, liveScene)
+    ? wearableViewChoices(wearableCatalog.selectedItems).details : [];
 
   const changeTab = (index: number) => {
     setActiveTab(index);
@@ -236,21 +350,36 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
     if (!localPreview) {
       if (session.status !== "authenticated") { onOpenAccount(); return; }
       if (boundary.status !== "ready") { flash(boundary.body); return; }
-      if (liveBusy || removal.locked || personal.busy) return;
-      if (personalSelected && !personal.usable) { setPickerOpen(true); return; }
+      if (liveBusy || wearable.busy || vehicleGeneration.busy || vehicleRecovery.loading || vehicleRecovery.error || wearableRecovery.loading || wearableRecovery.error || removal.locked || personal.busy || recommendation.busy()) return;
+      if (!vehicleItem && personalSelected && !personal.usable) { setPickerOpen(true); return; }
       if (canvasFailureHeld(live.task)) { flash(aiCopy.failureHeld); live.refresh(); return; }
       if (live.submissionUnconfirmed) { void live.resumeGeneration(singleWork ? sceneState.accept : undefined); return; }
-      if (tryOn.sourceUnresolved) return;
+      if (wearableEnabled && wearable.pending) { wearable.resume(); return; }
+      if (vehicleGeneration.pending) { vehicleGeneration.resume(); return; }
+      if (tryOn.sourceUnresolved || wearableSourcePending || vehicleRestore.pending) return;
+      if (tryOn.restoreError) { flash(tryOn.restoreError); return; }
       if (!liveScene.trim()) { flash(aiCopy.scenePlaceholder); return; }
+      if (vehicleItem) {
+        if (vehicleCapability.status !== "available") { flash(vehicleCopy.unavailable); return; }
+        if (!vehicleSelection.vehicle || !vehicle.ready) { flash(vehicleCopy.unavailable); return; }
+        costNotice.show(live.terms?.display.credits);
+        vehicleGeneration.start({ mode: "vehicle_product_v1", projectId: createSessionBoundIdempotencyKey(session.sessionBinding, "ai-agent-project"),
+          item: { source: vehicleItem.source, id: vehicleItem.id }, vehicle: vehicleSelection.vehicle, scene: liveScene }); return;
+      }
       if (singleWork) {
         if (!sceneState.selected) { flash(aiCopy.noSceneWork); return; }
+        if(tryOn.vehicle&&!vehicle.ready){flash(vehicleCopy.unavailable);return;}
         costNotice.show(live.terms?.display.credits);
         void sceneState.generate(); return;
       }
       if (!selectedItems.length) { flash(aiCopy.noDesign); return; }
       if (modelId === null) { setPickerOpen(true); return; }
       costNotice.show(live.terms?.display.credits);
-      try { void live.generateTryOn(selectedTryOnItems(selectedItems), modelId, liveScene); }
+      try {
+        if (wearableEnabled) wearable.start(wearablePrimaryIntent(createSessionBoundIdempotencyKey(session.sessionBinding, "ai-agent-project"),
+          modelId, liveScene, wearableCatalog.selectedItems));
+        else void live.generateTryOn(selectedTryOnItems(tryOn.catalog.selectedItems), modelId, liveScene);
+      }
       catch { flash(aiCopy.unavailable); }
       return;
     }
@@ -288,21 +417,30 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
       </Pressable> : null}
       {miniCardOpen ? <Pressable accessibilityRole="button" accessibilityLabel={createStudioOverlays.products.close} onPress={() => setMiniCardOpen(false)} style={[StyleSheet.absoluteFill, styles.cardDismiss]} /> : null}
       <View testID="studio-hero" style={[styles.hero, { height: heroHeight }, miniCardOpen && styles.heroAboveDismiss]}>
-        {localPreview ? <CanvasImage busy={canvasBusy} source={heroSource} /> : liveImage ? <CanvasImage busy={canvasBusy} onReady={() => setReadyImage(liveImage.dataUri)} onError={result.preview ? result.onImageError : sceneOnly ? scenePreview.onImageError : modelPreview.onImageError} accessibilityLabel={result.preview ? aiCopy.result : sceneOnly ? aiCopy.scenePreview : aiCopy.model} source={{ uri: liveImage.dataUri }} /> : null}
+        {localPreview ? <CanvasImage backgroundMode={Platform.OS === "android" ? "blurred" : "edges"} busy={canvasBusy} source={heroSource} />
+          : vehicle.selected&&!resultPreview ? vehicle.preview ? <CanvasImage backgroundMode={Platform.OS === "android" ? "blurred" : "edges"} busy={canvasBusy} onError={vehicle.onImageError} accessibilityLabel={vehicleCopy.preview} source={{uri:vehicle.preview}} /> : null
+          : liveImage ? <CanvasImage backgroundMode={Platform.OS === "android" ? "blurred" : "edges"} busy={canvasBusy} onReady={() => setReadyImage(liveImage.dataUri)} onError={result.preview ? result.onImageError : sceneOnly ? scenePreview.onImageError : modelPreview.onImageError} accessibilityLabel={result.preview ? aiCopy.result : sceneOnly ? aiCopy.scenePreview : aiCopy.model} source={{ uri: liveImage.dataUri }} /> : null}
         {miniCardOpen ? <Pressable accessibilityRole="button" accessibilityLabel={createStudioOverlays.products.close} onPress={() => setMiniCardOpen(false)} style={StyleSheet.absoluteFill} /> : null}
-        <CanvasProgress notice={generatingCanvas ? costNotice.label : undefined} cancel={!localPreview && shownTask?.canCancel ? { label: aiCopy.cancelWaiting, disabled: live.busy, onPress: () => { void live.cancel(); } } : undefined} active={canvasBusy} label={imagePending && !generatingCanvas ? experience.imagePreparing : taskProgressLabel(shownTask) ?? experience.generation} />
+        <CanvasProgress notice={generatingCanvas ? costNotice.label : undefined} cancel={!localPreview && shownTask?.canCancel ? { label: aiCopy.cancelWaiting,
+          disabled: live.busy || wearable.busy || vehicleGeneration.busy, onPress: () => { if (vehicleMatches) void vehicleGeneration.cancel(); else if (wearableMatches) void wearable.cancel(); else void live.cancel(); } } : undefined}
+          active={canvasBusy} label={imagePending && !generatingCanvas ? experience.imagePreparing : taskProgressLabel(shownTask) ?? experience.generation} />
         <View style={styles.heroTop}>
-          <CanvasActionButton label="切换数字人" onPress={() => setPickerOpen(true)} icon="user" />
+          <CanvasActionButton label={vehicle.isVehicle?vehicleCopy.title:"切换数字人"} onPress={() => {
+            if (wearableRecovery.loading || wearableRecovery.error || wearableSourcePending || wearableBusy || vehicleRecovery.loading || vehicleRecovery.error || vehicleRestore.pending || vehicleBusy) return;
+            if(!vehicle.profileReady){flash(vehicleCopy.unavailable);vehicle.retry();return;} setPickerOpen(true); }} icon="user" />
           <View style={styles.heroTopActions}>
             {generationState === "generated" ? <CanvasActionButton label={`360度旋转，当前${angleLabel}`} onPress={rotate} icon="eye" /> : null}
             <StudioGenerateButton hint={localPreview ? zhCN.boundaries.localStudio : tryOn.sourceUnresolved ? aiCopy.loading : undefined}
-              disabled={!localPreview && (tryOn.sourceUnresolved || removal.locked)}
-              label={!localPreview ? live.submissionUnconfirmed ? aiCopy.resume : aiCopy.generate : generationState === "generated" ? "重新生成本地试穿预览" : "开始本地试穿预览"}
+              disabled={!localPreview && (tryOn.sourceUnresolved || wearableSourcePending || vehicleRestore.pending || removal.locked || recommendation.loading || !!vehicle.selected&&!vehicle.ready
+                || !!vehicleItem && (!vehicle.ready || vehicleCapability.status !== "available") || capability.status === "loading" || capability.status === "error" || wearableRecovery.loading || !!wearableRecovery.error
+                || vehicleRecovery.loading || !!vehicleRecovery.error)}
+              label={!localPreview ? live.submissionUnconfirmed || wearableEnabled && wearable.pending || vehicleGeneration.pending ? aiCopy.resume : aiCopy.generate : generationState === "generated" ? "重新生成本地试穿预览" : "开始本地试穿预览"}
               completedKey={!localPreview && shownTask?.state === "completed" && shownTask.assets.length ? `${shownTask.id}:${shownTask.taskVersion}` : undefined}
-              busy={localPreview ? generationState === "generating" : boundary.status === "ready" && (liveBusy || tryOn.sourceUnresolved && !tryOn.restoreError)} onPress={generate} />
+              busy={localPreview ? generationState === "generating" : boundary.status === "ready" && (liveBusy || wearable.busy || vehicleGeneration.busy || canvasPending(vehicleGeneration.result?.task ?? null) || canvasPending(wearable.result?.task ?? null)
+                || tryOn.sourceUnresolved && !tryOn.restoreError)} onPress={generate} />
           </View>
         </View>
-        {!localPreview && sceneOnly && result.preview ? <Text style={styles.sceneResultLabel}>{aiCopy.latestResult}</Text> : null}
+        {!localPreview && sceneOnly && resultPreview ? <Text style={styles.sceneResultLabel}>{aiCopy.latestResult}</Text> : null}
         {generationState === "generated" ? (
           <View accessibilityRole="tablist" style={styles.angleTabs}>
             {angles.map((angle) => (
@@ -312,7 +450,11 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
             ))}
           </View>
         ) : null}
-        {notice ? <Pressable accessibilityHint="关闭提示" accessibilityLiveRegion="polite" accessibilityRole="button" onPress={dismissNotice} style={[styles.notice, layoutPolicy.isLargeText && styles.heroMessageLargeText]}><Text style={styles.noticeText}>{notice}</Text></Pressable> : null}
+        {visibleWearableViews.length > 0 && wearable.result ? <View style={styles.wearableViews}>
+          <StudioWearableViews details={visibleWearableViews} selected={wearable.result.intent.view}
+            disabled={wearableBusy || tryOn.disabled || removal.locked} onSelect={wearableViews.select} />
+        </View> : null}
+        {notice ? <Pressable accessibilityHint={notice === aiCopy.displayConflict || notice === aiCopy.displayLimit ? aiCopy.viewSelected : "关闭提示"} accessibilityLiveRegion="polite" accessibilityRole="button" onPress={() => { if (notice === aiCopy.displayConflict || notice === aiCopy.displayLimit) setMiniCardOpen(true); dismissNotice(); }} style={[styles.notice, layoutPolicy.isLargeText && styles.heroMessageLargeText]}><Text style={styles.noticeText}>{notice}{notice === aiCopy.displayConflict || notice === aiCopy.displayLimit ? ` ${aiCopy.viewSelected}` : ""}</Text></Pressable> : null}
         {generationState === "error" ? <Pressable accessibilityHint="关闭错误提示" accessibilityLiveRegion="assertive" accessibilityRole="button" onPress={resetGeneration} style={[styles.error, layoutPolicy.isLargeText && styles.heroMessageLargeText]}><Text style={styles.errorText}>真实试穿尚未接入，请先使用系统模特演示</Text></Pressable> : null}
         <View style={styles.heroBottom}>
           <CanvasActionButton expanded={miniCardOpen} label={`查看当前搭配商品，${localPreview ? previewWorks.length : liveProducts.length}件`} onPress={() => setMiniCardOpen(value => !value)} badge={<View style={[styles.matchBadge, generationState === "generated" && styles.matchBadgeDone]}>
@@ -325,28 +467,31 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
         products={localPreview ? previewWorks : liveProducts}
         onClose={() => setMiniCardOpen(false)}
         onRemoveProduct={removeDisplayItem}
-        removalDisabled={!localPreview && (tryOn.disabled || removal.locked)}
+        removalDisabled={!localPreview && (tryOn.disabled || wearableBusy || vehicleBusy || removal.locked)}
         onOpenProduct={id => { setMiniCardOpen(false); if (localPreview) setProductsOpen(true);
           else {
             clearNoticeTimer();
+            if (vehicleItem && id === `${vehicleItem.source}:${vehicleItem.id}`) { if (vehicleItem.productId && onOpenProduct) onOpenProduct(vehicleItem.productId); else setNotice(aiCopy.productEntryUnavailable); return; }
             if (singleWork && sceneState.selected && id === `scene:${sceneState.selected.id}`) { openWorkProduct(sceneState.selected.id); return; }
             const item = selectedItems.find(item => `${item.source}:${item.id}` === id);
             if (item) openItem(item); else setNotice(aiCopy.productEntryUnavailable);
           } }}
       />
-      {!localPreview && boundary.status === "ready" ? <CanvasGenerationStatus loading={live.loading} busy={live.busy} showProgress={false} onCancel={() => { void live.cancel(); }}
-        error={displayIssue?.message ?? null} task={shownTask} uncertain={live.submissionUnconfirmed}
-        onTaskReload={live.refresh} onReload={displayIssue?.retry ?? live.refresh} /> : null}
+      {!localPreview && boundary.status === "ready" ? <CanvasGenerationStatus loading={live.loading} busy={live.busy || wearable.busy || vehicleGeneration.busy} showProgress={false}
+        onCancel={() => { if (vehicleMatches) void vehicleGeneration.cancel(); else if (wearableMatches) void wearable.cancel(); else void live.cancel(); }}
+        error={displayIssue?.message ?? null} task={shownTask} uncertain={live.submissionUnconfirmed || !!wearable.pending || !!vehicleGeneration.pending}
+        onTaskReload={vehicleMatches ? vehicleGeneration.refresh : wearableMatches ? wearable.refresh : live.refresh} onReload={displayIssue?.retry ?? (vehicleMatches ? vehicleGeneration.refresh : wearableMatches ? wearable.refresh : live.refresh)} /> : null}
       </View>
 
 
       {!localPreview ? <>
-        {sceneOnly ? <StudioSceneSources client={live.client} works={sceneState.works} selectedId={sceneState.selected?.id}
-          onManageWork={removal.open} disabled={tryOn.disabled || removal.locked} loading={live.loading} onOpen={task => { openWorkProduct(task.id); }} onSelect={task => { sceneState.select(task); tryOn.selectWork(task.id); }} onCreate={onCreate}
-          onMore={live.historyAfter ? () => { void live.more("history"); } : undefined} onRetry={boundary.status === "ready" ? live.refresh : onOpenAccount} />
-          : <CanvasDisplayControls client={live.client} catalog={tryOn.catalog} onOpenItem={openItem} onSelect={item => { sceneState.edited(); tryOn.select(item); }}
-          onManageWork={removal.open} works={sceneState.works} selectedWorkId={tryOn.workId} onSelectWork={task => { sceneState.select(task); tryOn.selectWork(task.id); }}
-          disabled={removal.locked || boundary.status === "ready" && tryOn.disabled}
+        {wearableEnabled ? <CanvasDisplayControls client={live.client} catalog={wearableCatalog} onOpenItem={openItem} onSelect={vehicleActions.select}
+          onManageWork={removal.open} works={sceneState.works} selectedWorkId={tryOn.workId} selectedProductKey={vehicleItem?.productKey} onSelectWork={vehicleActions.selectWork}
+          disabled={recommendation.loading || removal.locked || wearableBusy || vehicleBusy || vehicleRestore.pending || vehicleRecovery.loading || !!vehicleRecovery.error || wearableSourcePending || wearableRecovery.loading || !!wearableRecovery.error || boundary.status === "ready" && tryOn.disabled}
+          onCreate={onCreate} onMarket={onMarket} onOpenAccount={onOpenAccount} /> :
+        <CanvasDisplayControls client={live.client} catalog={tryOn.catalog} onOpenItem={openItem} onSelect={vehicleActions.select} sceneMode={sceneOnly&&!tryOn.workId}
+          onManageWork={removal.open} works={sceneState.works} selectedWorkId={tryOn.workId} selectedProductKey={vehicleItem?.productKey} onSelectWork={vehicleActions.selectWork}
+          disabled={recommendation.loading || removal.locked || vehicleBusy || vehicleRestore.pending || vehicleRecovery.loading || !!vehicleRecovery.error || boundary.status === "ready" && (tryOn.disabled || capability.status === "loading" || capability.status === "error")}
           onCreate={onCreate} onMarket={onMarket} onOpenAccount={onOpenAccount} />}
       </> : <><View accessibilityRole="tablist" style={styles.tabs}>
         {copy.tabs.map((tab, index) => (
@@ -391,8 +536,9 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
       <SavedWorkActions removal={removal} active={screenActive} />
       <StudioPreviewPicker
         visible={screenActive && pickerOpen}
-        liveSettings={!localPreview ? <><CanvasModelSettings client={live.client} personal={personal} models={live.models} modelId={modelId} onSelectModel={id => { sceneState.edited(); tryOn.selectModel(id); }} scene={liveScene} onScene={value => { sceneState.edited(); tryOn.changeScene(value); }}
-          disabled={removal.locked || boundary.status === "ready" && tryOn.disabled} moreModels={live.modelsAfter ? () => { void live.more("models"); } : undefined} />
+        liveSettings={!localPreview ? <>{vehicle.isVehicle ? <StudioVehicleSettings vehicle={vehicle} disabled={tryOn.disabled||vehicleBusy||removal.locked}/> : <CanvasModelSettings client={live.client} personal={personal} models={live.models} modelId={modelId} onSelectModel={id => { if (id === null && selectedItems.length) { setPickerOpen(false); flash(aiCopy.displayConflict); return; } selectionActions.markManualModelChoice(); sceneState.edited(); tryOn.selectModel(id); }} scene={liveScene} onScene={value => { sceneState.edited(); tryOn.changeScene(value); }}
+          disabled={recommendation.loading || removal.locked || wearableBusy || wearableRecovery.loading || !!wearableRecovery.error || wearableSourcePending
+            || boundary.status === "ready" && tryOn.disabled} moreModels={live.modelsAfter ? () => { void live.more("models"); } : undefined} />}
           {shownTask?.state === "completed" && shownTask.assets.length > 1 ? <View style={styles.liveOutputs}>{shownTask.assets.map(asset => <Pressable key={asset.id} accessibilityRole="tab" accessibilityState={{ selected: output?.id === asset.id }} onPress={() => { setOutputId(asset.id); setPickerOpen(false); }} style={styles.liveOutput}><Text style={styles.liveCaption}>{asset.kind === "model_display" ? aiCopy.modelResult : asset.kind === "poster" ? aiCopy.posterResult : aiCopy.sceneResult}</Text></Pressable>)}</View> : null}</> : undefined}
         subjectId={subjectId}
         scene={scene}
@@ -426,9 +572,10 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
         onAddToCart={(product) => onAddToCart(product.id)}
       />
       <StudioDraftSheet loading={!localPreview && boundary.status === "ready" && live.loading} readError={live.error} onRetry={live.refresh} client={live.client} visible={screenActive && draftsVisible} localPreview={localPreview}
-        disabled={tryOn.disabled || removal.locked} onClose={() => setDraftsVisible(false)}
+        disabled={tryOn.disabled || wearableBusy || wearableRecovery.loading || !!wearableRecovery.error || removal.locked} onClose={() => setDraftsVisible(false)}
         onOpenAccount={() => { setDraftsVisible(false); onOpenAccount(); }}
-        onOpen={task => { if (live.client && !tryOn.disabled && !removal.locked) onOpenDisplay(taskReference(live.client.accountId, task)); }} />
+        onOpen={task => { if (live.client && !tryOn.disabled && !wearableBusy && !wearableRecovery.loading && !wearableRecovery.error && !removal.locked)
+          onOpenDisplay(taskReference(live.client.accountId, task)); }} />
     </View>
   );
 }
@@ -443,6 +590,7 @@ const styles = StyleSheet.create({
   previewBoundary: { marginTop: 7 },
   heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   heroTopActions: { flexShrink: 1, flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  wearableViews: { position: "absolute", left: 54, right: 54, bottom: 8, alignItems: "center" },
   angleTabs: { position: "absolute", left: 54, top: 11, flexDirection: "row", borderRadius: radii.pill, backgroundColor: colors.darkGlass, padding: 3 },
   angleTab: { minWidth: touchTargets.minimum, minHeight: touchTargets.minimum, borderRadius: radii.pill, alignItems: "center", justifyContent: "center" },
   angleTabActive: { backgroundColor: colors.surface },

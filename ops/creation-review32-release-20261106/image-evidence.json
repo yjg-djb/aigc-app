@@ -1,0 +1,18 @@
+{
+  "observedAt": "2026-11-06",
+  "evidence": "Operator screenshot codex-clipboard-cefa912f-bfa8-4aef-9820-13f578d4506b.png",
+  "unit": "ido-display-erasure-images-3f39f20b28bb",
+  "result": "success",
+  "exitCode": 0,
+  "proof": "Receipt normalized from observed fields and the pinned build inputs. The switch must compare it with the full root-owned server receipt.",
+  "archiveSha256": "b43418485d447d3da5e82043541bf3c6cab5f2332e7f3dfb20bcef9c6e2e578b",
+  "apiImage": "sha256:66515b6db4640850f968d6686823e6373e028b05b9eb5474516ff8d9398294e7",
+  "correction": {
+    "previousValue": "sha256:66515b6db4640850f968d66823e6373e028b05b9eb5474516ff8d9398294e7",
+    "reason": "Two hexadecimal characters (68) omitted while transcribing the operator screenshot. Both displayed receipt copies contain the full 64-character value.",
+    "failedSwitch": "ido-creation-review32-switch-df83a3c55483",
+    "failureCode": "MAINLINE_BUILD_RECEIPT_CHANGED",
+    "failureEvidence": "codex-clipboard-0ff31d84-f68e-4241-9185-a9e07076666c.png",
+    "stage": "before runtime staging, database work or service switch"
+  }
+}

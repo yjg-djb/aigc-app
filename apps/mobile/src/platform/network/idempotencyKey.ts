@@ -36,6 +36,9 @@ export type MobileMutationOperation =
   | "content-draft-create"
   | "content-publication-publish"
   | "content-publication-withdraw"
+  | "message-read"
+  | "message-send"
+  | "message-open"
   | "notification-read"
   | "notification-preferences";
 

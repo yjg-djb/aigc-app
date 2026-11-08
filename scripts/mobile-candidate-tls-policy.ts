@@ -37,7 +37,7 @@ export function candidateProxyRoute(raw: string, id: string, agentRuntime = fals
     throw Error("CANDIDATE_TLS_PATH_REJECTED");
   for (const agentPrefix of [CANDIDATE_AGENT_PREFIX, "/mobile-candidate/agent-api"]) {
     if (path === agentPrefix || path.startsWith(`${agentPrefix}/`)) {
-      if (agentRuntime && /^\/api\/v1\/(?:health\/(?:live|ready)|mobile-contract\/(?:manifest|schemas)|production\/(?:tasks(?:\/[^/]+)*|submissions\/[^/]+)|tasks(?:\/[^/]+)*|presentations(?:\/[^/]+)*)$/u.test(path.slice(agentPrefix.length)))
+      if (agentRuntime && /^\/api\/v1\/(?:health\/(?:live|ready)|mobile-contract\/(?:manifest|schemas|wearable-display|vehicle-catalog-film)|production\/(?:tasks(?:\/[^/]+)*|submissions\/[^/]+)|tasks(?:\/[^/]+)*|presentations(?:\/[^/]+)*)$/u.test(path.slice(agentPrefix.length)))
         return { service: "agent" as const, path: raw.slice(agentPrefix.length) };
       throw Error("CANDIDATE_TLS_PATH_REJECTED");
     }

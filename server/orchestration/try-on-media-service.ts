@@ -1,23 +1,37 @@
 import { createHash } from "node:crypto";
 import { agentMediaSnapshot, type AgentMediaRepository } from "../context/agent-app-media.ts";
-import { tryOnError, type TryOnMediaPorts, type TryOnResolvedSource, type TryOnSource } from "../context/display-try-on.ts";
+import { tryOnError, type TryOnResolvedSource, type TryOnSource } from "../context/display-try-on.ts";
 import type { PrivateResultReader } from "../context/ai-private-result.ts";
 import type { createAgentMediaService } from "./agent-app-media-service.ts";
 import type { createTryOnPersonMediaService } from "./try-on-person-media-service.ts";
 import type { createTryOnCatalogImageReader } from "../integrations/try-on-catalog-image.ts";
 import type { createTryOnSourceGrantService } from "./try-on-source-grant-service.ts";
+import type { WearableResolvedSource } from "./wearable-preparation-service.ts";
+import type { VehicleDisplaySource } from "../context/vehicle-product-display.ts";
 
 type PrivateMedia = ReturnType<typeof createAgentMediaService>;
-export function createTryOnMediaService(options: {
-  readonly inspect: (user: string, source: TryOnSource, id: string) => Promise<TryOnResolvedSource>;
+type MediaSource = Pick<TryOnResolvedSource, "source" | "id" | "snapshotJson" | "asset">;
+interface SourceMediaOptions<T extends MediaSource> {
+  readonly inspect: (user: string, source: TryOnSource, id: string) => Promise<T>;
   readonly storage: PrivateResultReader;
   readonly media: PrivateMedia;
   readonly models: Pick<AgentMediaRepository, "model">;
   readonly personal: ReturnType<typeof createTryOnPersonMediaService>;
   readonly catalog: ReturnType<typeof createTryOnCatalogImageReader>;
-  readonly issueSourceGrant: ReturnType<typeof createTryOnSourceGrantService>["issue"];
+  readonly issueSourceGrant: (user: string, source: T, reference: { readonly sha256: string;
+    readonly contentType: "image/jpeg" | "image/png" | "image/webp"; readonly expiresAt: string }) => ReturnType<ReturnType<typeof createTryOnSourceGrantService>["issue"]>;
   readonly origin: string; readonly pathPrefix: string; readonly ttlMs: number;
-}) {
+}
+export function createTryOnMediaService(options: SourceMediaOptions<TryOnResolvedSource>) {
+  return createSourceMediaService(options, "/api/ai/try-on/source-media/content");
+}
+export function createWearableMediaService(options: SourceMediaOptions<WearableResolvedSource>) {
+  return createSourceMediaService(options, "/api/ai/wearable/source-media/content");
+}
+export function createVehicleProductMediaService(options: SourceMediaOptions<VehicleDisplaySource>) {
+  return createSourceMediaService(options, "/api/ai/vehicle-product/source-media/content");
+}
+function createSourceMediaService<T extends MediaSource>(options: SourceMediaOptions<T>, grantPath: string) {
   const changed = () => tryOnError("AI_TRY_ON_SOURCE_CHANGED", 409);
   async function readSource(user: string, source: TryOnSource, id: string, signal: AbortSignal) {
     signal.throwIfAborted();
@@ -33,8 +47,8 @@ export function createTryOnMediaService(options: {
     if (before.snapshotJson !== after.snapshotJson || Date.parse(result.expiresAt) <= Date.now()) throw changed();
     return { ...result, source: after };
   }
-  const ports: TryOnMediaPorts = {
-    async materialize(user, source, signal = AbortSignal.timeout(30000)) {
+  const ports = {
+    async materialize(user: string, source: T, signal = AbortSignal.timeout(30000)) {
       const read = await readSource(user, source.source, source.id, signal);
       if (source.snapshotJson !== read.source.snapshotJson) throw changed();
       const issued = await options.issueSourceGrant(user, read.source, read);
@@ -42,10 +56,10 @@ export function createTryOnMediaService(options: {
       if (issued.sha256 !== read.sha256 || issued.contentType !== read.contentType) throw changed();
       if ((await options.inspect(user, source.source, source.id)).snapshotJson !== source.snapshotJson) throw changed();
       signal.throwIfAborted();
-      return { url: `${options.origin}${options.pathPrefix}/api/ai/try-on/source-media/content?access_token=${issued.token}`,
+      return { url: `${options.origin}${options.pathPrefix}${grantPath}?access_token=${issued.token}`,
         expiresAt: issued.expiresAt, sha256: read.sha256, contentType: read.contentType };
     },
-    async resolveModel(user, id, signal = AbortSignal.timeout(30000)) {
+    async resolveModel(user: string, id: string, signal = AbortSignal.timeout(30000)) {
       signal.throwIfAborted();
       const model = await options.models.model(user, id); signal.throwIfAborted();
       if (model) {

@@ -1,0 +1,58 @@
+{
+  "feature": "首页 B 消息入口及完整消息中心",
+  "approval": "用户于 2026-11-06 确认可点击预览并要求按方案实现",
+  "implementationStatus": "implemented-and-locally-verified",
+  "deploymentStatus": "not-deployed",
+  "baseline": "b07f4bec8db63be691c4a172a1714262347dc2fb",
+  "checkpoint": "checkpoint/message-center-before-20261106",
+  "implemented": [
+    "首页使用现有 24px messageSquare 图标与未读角标；保留其他首页控件",
+    "首页和我的共用服务端未读汇总，0 隐藏、99 以上显示 99+，读取失败显示未知状态",
+    "全部、会话、互动、通知分类；返回保留分类、加载范围及滚动位置",
+    "参与者授权的真实会话、分页历史、发送幂等、失败重试与权威结果读取",
+    "商品页既有客服入口连接真实商品上下文会话，原图标和布局不变",
+    "评论定位与真实回复；审核中的回复如实展示状态",
+    "订单、售后、作品、私有生成结果和系统通知详情；已删除或无权限内容显示错误",
+    "服务器生成完成事件通过既有事务事件队列生成通知，演示数据不进入正式功能",
+    "服务端全量已读与会话游标，保护并发到达的新消息",
+    "前台未读每15秒、当前会话每8秒同步；后台停止请求，账号切换清除缓存与发送意图",
+    "消息预览遵守既有预览隐私开关；账号注销终态触发双向会话和回执清理"
+  ],
+  "verification": {
+    "serverTypecheck": "passed: node node_modules/typescript/bin/tsc --noEmit -p tsconfig.server.json",
+    "mobileTypecheck": "passed: node apps/mobile/node_modules/typescript/bin/tsc --noEmit -p apps/mobile/tsconfig.json",
+    "contractUnitTests": { "file": "tests/unit/message-center.test.ts", "passed": 10 },
+    "realPostgresAndHttp": { "file": "tests/integration/message-center-postgres.test.ts", "passed": 11, "database": "dedicated loopback PostgreSQL 16", "includes": ["typed mobile HTTP send + exact GET", "idempotency", "authorization", "RLS", "pagination", "in-flight read-all arrivals", "notification outbox", "preview privacy", "executor terminal-profile erasure transition"] },
+    "mobileMessageLifecycle": { "file": "apps/mobile/tests/message-center-lifecycle.test.tsx", "passed": 9 },
+    "affectedMobileRegression": { "passed": 90, "files": ["notification-recovery-lifecycle.test.tsx", "notification-credential-binding.test.tsx", "profile-owned-works.test.tsx", "discover-market-presentation.test.tsx", "public-entity-lifecycle.test.tsx"] },
+    "navigationRegression": { "passed": 57, "files": ["navigation-session.test.tsx", "login-navigation.test.tsx"], "includes": "Actual App navigation from homepage through message context, detail, return path and existing product support" },
+    "uniquePassingTests": 177,
+    "runtimeDependencyLock": "passed; no dependency changes",
+    "mobileStagingBuildBinding": "passed; offline contract check only",
+    "lint": "new message source: 0 errors; React hook/fast-refresh advisory warnings recorded separately",
+    "newArchitectureViolations": 0,
+    "nativeDeviceAcceptance": "not performed; DOM lifecycle tests are not native layout, keyboard or push acceptance",
+    "buildsStarted": 0,
+    "externalMessagesSent": 0
+  },
+  "preExistingReleaseGates": {
+    "mobileGuardrails": ["expo-video registry status remains spike-required", "short-video-feed capability is not approved"],
+    "architectureGuardrails": "31 existing import/cycle violations remain; no message-center module appears in the violations",
+    "policy": "No registry approval, exception, lint suppression or check disabling was added to bypass these gates. Clear the existing release gates before a mobile release."
+  },
+  "serverRollout": {
+    "schema": "Separately versioned message_center extension, leaving the historical 0093/0138 migration ledger unchanged",
+    "preparation": "Use the reviewed source commit, back up the exact candidate database and verify the currently running service baseline before any service switch.",
+    "install": "With DATABASE_URL supplied by the trusted runtime: node scripts/message-center-schema.mjs install --database EXACT_DATABASE_NAME",
+    "verify": "node scripts/message-center-schema.mjs verify --database EXACT_DATABASE_NAME",
+    "sequence": ["Install and verify schema with the API database role", "Deploy the API from the reviewed source commit", "Check authenticated summary/inbox, use two designated test accounts for a send/read round trip, verify transactional outbox worker", "Then distribute the separately authorized mobile build and verify iOS/Android keyboard, font scaling and return paths"],
+    "failureBehavior": "Missing or mismatched schema fails closed with MESSAGE_CENTER_SCHEMA_REQUIRED/MISMATCH, never an empty success",
+    "rollback": "Revert the reviewed source commits and stop new-client rollout. Retain the additive tables and erasure trigger to preserve messages and deletion safety. An older API cannot serve new message routes; this must be treated as service unavailability rather than success. Do not drop the schema or restore an old database over new messages."
+  },
+  "scopeLimits": [
+    "Text conversations only; no attachment, voice or native push capability added",
+    "Do not claim offline push delivery, peer online status or peer-read receipts",
+    "No APK, IPA or EAS job started; each package build requires the user's individual approval under AGENTS.md",
+    "No live database migration or server deployment occurred in this implementation turn"
+  ]
+}

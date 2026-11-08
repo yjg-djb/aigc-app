@@ -1,6 +1,6 @@
 import { studioProductCopy } from "../../shared/messages/studioProducts.ts";
 import { ActivityIndicator, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import type { AgentTask, TryOnSourceItem } from "../../shared/ai/agentClient/index.ts";
+import type { AgentTask, TryOnSource, TryOnSourceItem, WearableSourceItem } from "../../shared/ai/agentClient/index.ts";
 import { useCanvasImage } from "../agents/useCanvasImage.ts";
 import { useDisplayWork } from "./useDisplayWork.ts";
 import { tryOnSources } from "../../shared/ai/agentClient/tryOn.ts";
@@ -8,8 +8,6 @@ import { aiCanvasCopy as copy } from "../../shared/messages/aiCanvas.ts";
 import { colors, productCards, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import type { AgentWorkspaceClient } from "../agents/useAgentWorkspace.ts";
 import { useTryOnSourceImage } from "./useTryOnSourceImage.ts";
-import type { useTryOnCatalog } from "./useTryOnCatalog.ts";
-import { selectionContains } from "./tryOnSelection.ts";
 import { AppIcon } from "../../shared/ui/AppIcon";
 import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
 import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
@@ -21,30 +19,38 @@ import { useProductGrid } from "../../shared/layout/useProductGrid";
 import { StudioProductInformation } from "./StudioProductInformation.tsx";
 import { formatMoneyMinor } from "../../shared/commerce/money.ts";
 
-function DesignChoice({ client, item, work: knownWork, onSelectWork, onManageWork, selected, disabled, onSelect, onOpen }: {
-  client: AgentWorkspaceClient | null; item: TryOnSourceItem; work?: AgentTask; onSelectWork?: (task: AgentTask) => void;
-  selected: boolean; disabled: boolean; onSelect: () => void; onOpen?: () => void; onManageWork?: (id: string, title: string) => void;
+type DisplayItem = TryOnSourceItem | WearableSourceItem;
+type Page<T> = { readonly items: readonly T[]; readonly nextAfter: string | null; readonly loading: boolean; readonly error: string | null };
+type Catalog<T> = { readonly pages: Readonly<Record<TryOnSource, Page<T>>>; readonly activeSource: TryOnSource;
+  readonly activePage: Page<T>; readonly selectedItems: readonly T[]; changeSource(source: TryOnSource): void;
+  more(source: TryOnSource): Promise<void>; refresh(): void };
+const productKey = (item: DisplayItem) => "productKey" in item ? item.productKey : item.garmentKey;
+
+function DesignChoice({ client, item, work: knownWork, onSelectWork, onManageWork, selected, disabled, onSelect, onOpen, sceneMode }: {
+  client: AgentWorkspaceClient | null; item: DisplayItem; work?: AgentTask; onSelectWork?: (task: AgentTask) => void;
+  selected: boolean; disabled: boolean; onSelect: () => void; onOpen?: () => void; onManageWork?: (id: string, title: string) => void; sceneMode: boolean;
 }) {
-  const singleWork = item.source === "work" && item.unavailableReason === "AI_TRY_ON_SLOT_UNAVAILABLE" && !!onSelectWork;
+  const singleWork = item.source === "work" && (sceneMode || item.unavailableReason === "AI_TRY_ON_SLOT_UNAVAILABLE") && !!onSelectWork;
   const detail = useDisplayWork(client, singleWork ? item.id : undefined, knownWork);
   const work = singleWork ? detail.task : undefined;
   const favorite = item.source === "favorite";
-  const product = useFavoriteProductPreview(client, favorite ? item.productId ?? item.id : undefined);
+  const vehicleProduct = item.unavailableReason === "AI_VEHICLE_PRODUCT_READY";
+  const product = useFavoriteProductPreview(client, favorite ? item.productId ?? item.id : vehicleProduct ? item.productId ?? undefined : undefined);
   const workProduct = useStudioWorkProduct(client, item.source === "work" ? item.id : undefined);
   const garmentImage = useTryOnSourceImage(work || favorite ? null : client, item);
   const workImage = useCanvasImage(work ? client : null, work, work?.assets.find(asset => asset.kind === "design")?.id);
   const image = work ? workImage : garmentImage;
   const amount = workProduct.priceMinor === undefined ? undefined : formatMoneyMinor(workProduct.priceMinor);
   const workPrice = amount && workProduct.priceKind === "from" ? studioProductCopy.fromPrice(amount) : amount;
-  const unavailable = !work && (item.unavailableReason !== null || item.slot === null);
+  const unavailable = !work && !vehicleProduct && (item.unavailableReason !== null || item.slot === null);
   const title = workProduct.name ?? product.name ?? (work && item.unavailableReason ? copy.sceneWork(new Date(work.updatedAt).toLocaleString()) : item.title);
   const unavailableLabel = item.unavailableReason === "AI_TRY_ON_SLOT_UNAVAILABLE" ? copy.slotUnavailable
     : item.unavailableReason === "AI_TRY_ON_VARIANT_REQUIRED" ? copy.variantRequired
       : item.unavailableReason === "AI_TRY_ON_IMAGE_UNAVAILABLE" ? copy.catalogImageUnavailable : copy.sourceUnavailable;
   const manage = item.source === "work" && onManageWork && !disabled ? () => onManageWork(item.id, title) : undefined;
-  const blocked = disabled || !manage && detail.loading || !manage && unavailable && !selected && !detail.error && !product.error;
+  const blocked = disabled || detail.loading;
   const retryPreview = product.error ? product.retry : image.error ? image.retry : null;
-  const select = () => { if (detail.error) detail.retry(); else if (work) onSelectWork?.(work); else if (!unavailable || selected) onSelect(); };
+  const select = () => { if (detail.error) detail.retry(); else if (work) onSelectWork?.(work); else onSelect(); };
   return <View style={styles.work}>
     <Pressable accessibilityRole="button" {...savedWorkGestures(manage)} accessibilityLabel={studioProductCopy.view(title)}
       accessibilityState={{ selected, disabled: disabled || !onOpen }} disabled={disabled || !onOpen} onPress={onOpen} style={({ pressed }) => pressed && styles.pressed}>
@@ -57,24 +63,25 @@ function DesignChoice({ client, item, work: knownWork, onSelectWork, onManageWor
     <StudioProductInformation title={title} storeName={workProduct.storeName ?? product.storeName}
       price={workPrice ?? product.price}
       loading={workProduct.loading || workProduct.priceLoading || product.loading} error={workProduct.priceError || workProduct.error || product.error} onRetry={item.source === "work" ? workProduct.retry : product.retry}>
-      {detail.error || unavailable ? <Text style={styles.workAction}>{detail.error ?? unavailableLabel}</Text> : null}
+      {detail.error || unavailable && item.unavailableReason !== "AI_TRY_ON_SLOT_UNAVAILABLE" ? <Text style={styles.workAction}>{detail.error ?? unavailableLabel}</Text> : null}
     </StudioProductInformation>
     </Pressable>
     <View pointerEvents="none" style={[styles.cardOutline, selected && styles.selectedOutline]} />
-    {!unavailable || selected || work ? <Pressable accessibilityRole="checkbox" accessibilityLabel={studioProductCopy.select(title)}
+    <Pressable accessibilityRole="checkbox" accessibilityLabel={studioProductCopy.select(title)}
       accessibilityState={{ checked: selected, disabled: blocked }} disabled={blocked} onPress={select} style={({ pressed }) => [styles.selectTarget, pressed && styles.pressed]}>
       <View style={[styles.selectMark, selected && styles.selectMarkActive]}><AppIcon color={selected ? colors.inverse : colors.ink} name={selected ? "check" : "plus"} size={15} /></View>
-    </Pressable> : null}
+    </Pressable>
   </View>;
 }
 
 /** The original three tabs and two-column cards also own the real account data. */
-export function CanvasDisplayControls({ client, catalog, onSelect, works = [], selectedWorkId, onSelectWork, onManageWork, onOpenItem, disabled, onCreate, onMarket, onOpenAccount }: {
-  client: AgentWorkspaceClient | null; catalog: ReturnType<typeof useTryOnCatalog>; onSelect: (item: TryOnSourceItem) => void;
+export function CanvasDisplayControls<T extends DisplayItem>({ client, catalog, onSelect, works = [], selectedWorkId, selectedProductKey, onSelectWork, onManageWork, onOpenItem, disabled, onCreate, onMarket, onOpenAccount, sceneMode = false }: {
+  client: AgentWorkspaceClient | null; catalog: Catalog<T>; onSelect: (item: T) => void;
   disabled: boolean; onCreate: () => void; onMarket: () => void; onOpenAccount: () => void;
   onManageWork?: (id: string, title: string) => void;
-  onOpenItem?: (item: TryOnSourceItem) => void;
-  works?: readonly AgentTask[]; selectedWorkId?: string | null; onSelectWork?: (task: AgentTask) => void;
+  onOpenItem?: (item: T) => void;
+  works?: readonly AgentTask[]; selectedWorkId?: string | null; selectedProductKey?: string | null; onSelectWork?: (task: AgentTask) => void;
+  sceneMode?: boolean;
 }) {
   const layout = resolveMobileLayoutPolicy(useWindowDimensions());
   const tab = tryOnSources.indexOf(catalog.activeSource), page = catalog.activePage;
@@ -88,13 +95,13 @@ export function CanvasDisplayControls({ client, catalog, onSelect, works = [], s
       <Text style={[styles.tabText, tab === index && styles.activeText]}>{name}</Text><Text style={[styles.count, tab === index && styles.activeText]}>{counts[index]}</Text>
     </Pressable>)}</View>;
   return <>{layout.isLargeText ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabScroller}>{sourceTabs}</ScrollView> : sourceTabs}
-    <FlatList<TryOnSourceItem> onLayout={grid.onLayout} key={`${catalog.activeSource}-${columns}`} style={styles.scroll} contentContainerStyle={styles.content} data={page.items} numColumns={columns} keyExtractor={item => item.id}
+    <FlatList<T> onLayout={grid.onLayout} key={`${catalog.activeSource}-${columns}`} style={styles.scroll} contentContainerStyle={styles.content} data={page.items} numColumns={columns} keyExtractor={item => item.id}
       columnWrapperStyle={columns === 2 ? styles.workRow : undefined} initialNumToRender={4} windowSize={3}
       renderItem={({ item }) => {
-        const work = item.source === "work" && item.unavailableReason === "AI_TRY_ON_SLOT_UNAVAILABLE" && onSelectWork
+        const work = item.source === "work" && (sceneMode || item.unavailableReason === "AI_TRY_ON_SLOT_UNAVAILABLE") && onSelectWork
           ? works.find(task => task.id === item.id) : undefined;
-        return <View style={[{ width: grid.cardWidth }, columns === 1 && styles.cellLargeText]}><DesignChoice client={client} item={item} work={work} onSelectWork={onSelectWork} onManageWork={onManageWork}
-          selected={selectedWorkId ? selectedWorkId === item.id && item.source === "work" : selectionContains(catalog.selectedItems, item)} disabled={disabled}
+        return <View style={[{ width: grid.cardWidth }, columns === 1 && styles.cellLargeText]}><DesignChoice client={client} item={item} work={work} onSelectWork={onSelectWork} onManageWork={onManageWork} sceneMode={sceneMode}
+          selected={selectedProductKey ? selectedProductKey === productKey(item) : selectedWorkId ? selectedWorkId === item.id && item.source === "work" : catalog.selectedItems.some(value => productKey(value) === productKey(item))} disabled={disabled}
           onSelect={() => onSelect(item)} onOpen={onOpenItem ? () => onOpenItem(item) : undefined} /></View>;
       }}
       ListEmptyComponent={<View style={styles.empty}>{page.loading && client ? <ActivityIndicator color={colors.muted} /> : <>

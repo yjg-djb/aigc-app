@@ -43,6 +43,7 @@ export function createAfterSaleApplicationController(client: AfterSaleClient, op
     }
   }
   return {
+    async get(id: string) { check(); const value = await client.get(id); check(); return value; },
     async readEligibility(fulfillmentId: string) { check(); const value = await client.eligibility(fulfillmentId); check(); return value; },
     async list(cursor: string | null = null) { check(); const value = await client.list(cursor); check(); return value; },
     async messages(id: string, cursor: string | null = null) { check(); const value = await client.messages(id, cursor); check(); return value; },

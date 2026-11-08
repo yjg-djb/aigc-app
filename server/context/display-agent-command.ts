@@ -60,6 +60,7 @@ export function displayConfirmationSnapshot(serialized:string):string {
 export function captureDisplayAgentCommand(options:{
   readonly userId:string;readonly projectId:string;readonly selection:DisplayAgentSelection;
   readonly confirmedRecordJson:string;readonly modelReferenceUrl?:string;readonly now?:number;
+  readonly vehicleReference?:Readonly<{url:string;sha256:string;mimeType:"image/png"|"image/jpeg"|"image/webp"}>;
 }):Readonly<{body:string;confirmationId:string;sourceTaskId:string;sourceTaskVersion:number;identityFingerprintSha256:string;designReferenceExpiresAt:string}> {
   const userId=requireCreativeAgentId(options.userId,"用户"),projectId=requireCreativeAgentId(options.projectId,"项目");
   if(typeof options.confirmedRecordJson!=="string"||Buffer.byteLength(options.confirmedRecordJson)>512*1024)throw invalid();
@@ -86,8 +87,14 @@ export function captureDisplayAgentCommand(options:{
   const model=options.modelReferenceUrl===undefined?undefined:https(options.modelReferenceUrl);
   if(outputs.includes("model_display")&&!model)throw invalid("AI_DISPLAY_MODEL_REQUIRED");
   if(!outputs.includes("model_display")&&model)throw invalid();
+  const vehicle=options.vehicleReference;
+  if(vehicle && (!/^[a-f0-9]{64}$/u.test(vehicle.sha256)
+    ||!["image/png","image/jpeg","image/webp"].includes(vehicle.mimeType)
+    ||model!==undefined||outputs.length!==1||outputs[0]!=="scene"
+    ||!["category.vehicle_wrap.body_wrap","category.vehicle_wrap.window_film"].includes(String(object(record.identity_fingerprint).specialist_skill_id))))throw invalid();
   const body=JSON.stringify({user_id:userId,project_id:projectId,
     design_asset:{url:https(asset.url),mime_type:asset.mime_type},design_brief:brief,
+    ...(vehicle===undefined?{}:{vehicle_transfer:{contract_version:"vehicle_transfer_v1",asset:{url:https(vehicle.url),mime_type:vehicle.mimeType},content_sha256:vehicle.sha256}}),
     options:{auto_select_outputs:false,generate_model_display:outputs.includes("model_display"),generate_scene:outputs.includes("scene"),generate_poster:outputs.includes("poster"),
       scene_description:text(selection.scene,1_000),...(selection.headline===undefined?{}:{headline:text(selection.headline,160)}),
       ...(model===undefined?{}:{model_reference_url:model})}});

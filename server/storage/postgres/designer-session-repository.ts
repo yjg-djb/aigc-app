@@ -1,3 +1,4 @@
+import { rememberExperienceRefusal, experienceRefusalTime } from "./ai-experience-runtime.ts";
 import { requireMaterialAccess } from "./creative-material-repository.ts";
 import { materialIds } from "../../context/creative-material.ts";
 import { randomUUID } from "node:crypto";
@@ -51,7 +52,7 @@ export function createPostgresDesignerRepository(database: Database, operationsE
           content:turn.result.reply+(turn.result.nextQuestion&&!turn.result.reply.includes(turn.result.nextQuestion)?`\n${turn.result.nextQuestion}`:""),createdAt:turn.finished_at!.toISOString()}] : []) ]),
       design:row.design?normalizeAiGuideResult(row.design):null,failureCode:latest?.failure_code??null,updatedAt:row.updated_at.toISOString(),
       latestGeneration:generation?{id:generation.id,sessionVersion:generation.session_version}:null,
-      ...(generationFlowEnabled?{generationContinuationEnabled:true,generationIntent:intent?{id:intent.id,state:intent.state,failureCode:intent.failure_code,taskId:intent.task_id}:null}:{}) };
+      ...(generationFlowEnabled?{generationContinuationEnabled:true,generationIntent:intent?{id:intent.id,state:intent.state,failureCode:intent.failure_code,taskId:intent.task_id,...(["AI_EXPERIENCE_LIMIT","AI_EXPERIENCE_RATE_LIMIT"].includes(intent.failure_code??"")?{retryAt:await experienceRefusalTime(tx,row.user_id,intent.id)}:{})}:null}:{}) };
   }
   async function resolveTemplate(tx: QueryExecutor, input: ReturnType<typeof captureDesignerCreate>["template"]): Promise<DesignerTemplate> {
     if (!input.productId) return {...input,storeId:null,storeName:null};
@@ -219,6 +220,7 @@ export function createPostgresDesignerRepository(database: Database, operationsE
           // transaction uncertainty leaves the durable intent pending for recovery.
           if(typeof code!=="string"||!/^AI_[A-Z0-9_]+$/u.test(code)
             || !(typeof statusCode==="number"&&statusCode>=400&&statusCode<500||terminalGenerationRefusals.has(code)))throw cause;
+          await rememberExperienceRefusal(tx,intent.user_id,intent.id,cause);
           await finish("rejected",code);
         }
         return true;

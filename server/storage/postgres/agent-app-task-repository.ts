@@ -16,10 +16,10 @@ type Row = { generation_id: string; user_id: string; project_id: string; agent: 
   status: string; reason: string | null; submission_state: string | null; updated_at: Date; estimated_credits: number; billing_price_version: string;
   billing_state: "reserved" | "charged" | "released"; usable: boolean; expires_at: Date | null; manifest_json: string | null;
   review_reason: string | null; task_id: string | null; task_version: number | null; identity_sha256: string | null; publication: boolean;
-  dispatch_expires_at: Date | null; can_cancel: boolean; termination_reason: string | null; failure_reason: string | null; undelivered_policy: AgentUndeliveredPolicy };
+  dispatch_expires_at: Date | null; can_cancel: boolean; termination_reason: string | null; failure_reason: string | null; undelivered_policy: AgentUndeliveredPolicy; billing_failure_policy: string | null };
 const viewSql = (table: "ai_private_results" | "saved_work.private_results", includeInput = true) => `select a.*,${includeInput ? "j.input job_input," : ""}j.status,j.updated_at,j.estimated_credits,j.billing_price_version,c.status billing_state,
  coalesce(ds.state,cs.state) submission_state,dr.reason review_reason,dp.manifest_json,f.reason failure_reason,
- s.task_id,s.task_version,s.identity_sha256,r.expires_at,t.reason termination_reason,agent_app_can_cancel(j.id) can_cancel,
+ s.task_id,s.task_version,s.identity_sha256,r.expires_at,t.reason termination_reason,to_jsonb(j)->>'billing_failure_policy' billing_failure_policy,agent_app_can_cancel(j.id) can_cancel,
  exists(select 1 from ai_private_publications p where p.generation_id=j.id) publication,
  coalesce(j.status='completed' and r.state='active' and r.expires_at>clock_timestamp()
   and j.storage_path=r.object_key and j.image_url='/api/ai/private-results/'||j.id::text||'/content'
@@ -60,7 +60,7 @@ function publicView(row: Row): AgentAppTaskView {
   }
   return { id: row.generation_id, agent: row.agent, projectId: row.project_id, state, reason, submissionState: row.submission_state,
     dispatchExpiresAt: row.dispatch_expires_at?.toISOString() ?? null, canCancel: row.can_cancel,
-    taskVersion, updatedAt: row.updated_at.toISOString(), billing: { credits: Number(row.estimated_credits), priceVersion: row.billing_price_version, state: row.billing_state, undeliveredPolicy: row.undelivered_policy }, assets,
+    taskVersion, updatedAt: row.updated_at.toISOString(), billing: { credits: Number(row.estimated_credits), priceVersion: row.billing_price_version, state: row.billing_state, undeliveredPolicy: row.undelivered_policy, ...(row.billing_failure_policy === "delivered" ? {failurePolicy:"delivered" as const} : {}) }, assets,
     design: row.usable && row.task_id && row.task_version && row.identity_sha256 ? { taskId: row.task_id, taskVersion: row.task_version, identitySha256: row.identity_sha256 } : null,
     ...(tryOn ? { tryOn: { modelId: tryOn.modelId, items: tryOn.items, scene: tryOn.scene } } : {}) };
 }

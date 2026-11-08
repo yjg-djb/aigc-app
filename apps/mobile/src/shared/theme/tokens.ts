@@ -58,6 +58,7 @@ export const canvasMedia = {
   transparent: "rgba(255,255,255,0)",
   transition: spacing.md,
   generationBlur: 12,
+  backgroundBlur: 12,
   edgeSample: 1,
   edgeOverlap: 1,
   // Exact edge pixels keep the photograph and extension in the same color plane.

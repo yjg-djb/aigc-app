@@ -123,8 +123,8 @@ const styles = StyleSheet.create({
   // Independent native text measurement avoids the fixed-height iOS TextInput
   // reporting its old viewport instead of the wrapped text's natural height.
   measureLayer: { position: "absolute", left: 0, right: 0, top: 0, opacity: 0 },
-  measure: { ...typography.input },
-  input: { minWidth: 0, ...typography.input, color: colors.ink, paddingHorizontal: 0, paddingVertical: spacing.md / 2, textAlignVertical: "top" },
+  measure: { ...typography.input, includeFontPadding: false },
+  input: { minWidth: 0, ...typography.input, color: colors.ink, paddingHorizontal: 0, paddingVertical: spacing.md / 2, includeFontPadding: false, textAlignVertical: "center" },
   lockedInput: { flex: 1, minWidth: 0, justifyContent: "center" },
   placeholder: { ...typography.input, color: colors.quiet },
   counter: { ...typography.caption, color: colors.muted, marginLeft: spacing.xs },

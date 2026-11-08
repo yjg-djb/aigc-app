@@ -28,7 +28,7 @@ export interface AgentAppTaskView {
   readonly dispatchExpiresAt: string | null; readonly canCancel: boolean;
   readonly reason: string | null; readonly submissionState: string | null;
   readonly taskVersion: number | null; readonly updatedAt: string;
-  readonly billing: { readonly credits: number; readonly priceVersion: string; readonly state: "reserved" | "charged" | "released"; readonly undeliveredPolicy: AgentUndeliveredPolicy };
+  readonly billing: { readonly failurePolicy?: "delivered"; readonly credits: number; readonly priceVersion: string; readonly state: "reserved" | "charged" | "released"; readonly undeliveredPolicy: AgentUndeliveredPolicy };
   readonly assets: readonly { readonly id: string; readonly kind: string; readonly contentPath: string; readonly expiresAt: string }[];
   readonly design: { readonly taskId: string; readonly taskVersion: number; readonly identitySha256: string } | null;
   readonly tryOn?: Pick<TryOnIntent, "modelId" | "items" | "scene">;
@@ -52,6 +52,7 @@ export interface AgentDisplaySource {
   readonly id: string; readonly projectId: string; readonly workId: string;
   readonly design: NonNullable<AgentAppTaskView["design"]>;
   readonly modelId: string | null; readonly scene: string;
+  readonly vehicle?: Readonly<{id:string;sha256:string;revision:string}>;
 }
 export interface AgentAppHistoryQuery { readonly projectId?: string; readonly after?: string; readonly creative?: "confirmed" }
 export interface AgentAppHistoryPage { readonly items: readonly AgentAppTaskView[]; readonly nextAfter: string | null }
@@ -79,7 +80,7 @@ export function captureAgentAppCommand(agent: AppAgentKind, value: unknown): Age
     const command = captureCreativeAgentDesignInput({ ...raw, idempotencyKey: id });
     projectId = privateResultId(command.project_id); input = Object.freeze({ creative_agent: command });
   } else {
-    const raw = agentAppObject(body.input, isTryOnIntent(body.input) ? ["projectId", "mode", "modelId", "items", "scene"] : ["projectId", "selection", "modelId"]);
+    const raw = agentAppObject(body.input, isTryOnIntent(body.input) ? ["projectId", "mode", "modelId", "items", "scene"] : ["projectId", "selection", "modelId", "vehicle"]);
     if(!isTryOnIntent(raw))agentAppObject(raw.selection, ["confirmationId", "sourceTaskId", "sourceTaskVersion", "identityFingerprintSha256", "outputs", "scene", "headline"]);
     const intent = captureDisplayIntent(raw as unknown as DisplayAgentIntent);
     projectId = intent.projectId; input = Object.freeze({ display_agent: intent });

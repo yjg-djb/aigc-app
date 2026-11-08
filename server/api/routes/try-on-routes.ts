@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { readJsonBody, send } from "../http.mjs";
+import type { DisplayProductProfile } from "../../context/display-product-profile.ts";
 type Source = "work" | "favorite" | "cart";
 type ImageResult = { bytes: Uint8Array; contentType: string; expiresAt: string };
 const PERSON_PHOTO_MAX_BYTES = 7_000_000;
@@ -11,6 +12,7 @@ export interface TryOnRouteServices {
   readonly sources: {
     list(user: string, source: Source, after?: string): Promise<unknown>;
     inspect(user: string, source: Source, id: string): Promise<Readonly<Record<"source" | "id" | "garmentKey" | "productId" | "variantId" | "title" | "slot" | "contentPath" | "unavailableReason", unknown>>>;
+    displayProfile?(user: string, source: Source, id: string): Promise<DisplayProductProfile>;
   };
   readonly media: { readSource(user: string, source: Source, id: string, signal: AbortSignal): Promise<ImageResult> };
   readonly personal: {
@@ -76,6 +78,15 @@ export function createTryOnRoutes(options: {
       }
       const { accountId } = await options.authenticate(req);
       controller.signal.throwIfAborted();
+      const profile = /^\/api\/ai\/try-on\/display-profile\/(work|favorite|cart)\/([0-9a-f-]{36})$/u.exec(path);
+      if (profile && req.method === "GET" && !url.search) {
+        if (!service.sources.displayProfile) throw tryOnError("AI_DISPLAY_PROFILE_NOT_CONFIGURED", 503);
+        const source = tryOnSource(profile[1]), id = personPhotoId(profile[2]);
+        const value = await service.sources.displayProfile(accountId, source, id);
+        controller.signal.throwIfAborted();
+        if (value.source !== source || value.id !== id || value.version !== 1) throw tryOnError("AI_DISPLAY_PROFILE_MISMATCH", 502);
+        send(res, 200, value); return true;
+      }
       if (path === `${root}/sources` && req.method === "GET") {
         if (url.searchParams.getAll("source").length !== 1 || url.searchParams.getAll("after").length > 1
           || [...url.searchParams.keys()].some(key => key !== "source" && key !== "after")) throw tryOnError();

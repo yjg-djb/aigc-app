@@ -14,8 +14,11 @@ export interface TryOnSourceGrantRepository {
   authorize(tokenSha256: string): Promise<TryOnSourceGrant>;
   pruneExpired(): Promise<number>;
 }
-export type TryOnSourceRead = (userId: string, source: TryOnSource, id: string, signal: AbortSignal) => Promise<
-  TryOnSourceReadReference & { readonly bytes: Uint8Array; readonly source: TryOnResolvedSource }>;
+export interface GrantSourceIdentity {
+  readonly source: TryOnSource; readonly id: string; readonly snapshotJson: string;
+}
+export type TryOnSourceRead<T extends GrantSourceIdentity = TryOnResolvedSource> = (userId: string, source: TryOnSource, id: string, signal: AbortSignal) => Promise<
+  TryOnSourceReadReference & { readonly bytes: Uint8Array; readonly source: T }>;
 export const tryOnSourceGrantHash = (input: Uint8Array | string) => createHash("sha256").update(input).digest("hex");
 export const tryOnSourceGrantError = () => tryOnError("AI_TRY_ON_SOURCE_MEDIA_UNAVAILABLE", 404);
 export function captureTryOnSourceGrant(input: TryOnSourceGrant): TryOnSourceGrant {

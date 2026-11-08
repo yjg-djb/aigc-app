@@ -1,0 +1,40 @@
+{
+  "checkedAt": "2026-11-06T10:23:24.150Z",
+  "baseUrl": "https://staging.fcztcx.com/mobile-candidate/app-api",
+  "status": "passed",
+  "checks": {
+    "serviceReady": true,
+    "nativeSignInAvailable": true,
+    "accountRequiresAuthentication": true,
+    "viewingHistoryRequiresAuthentication": true
+  },
+  "responses": [
+    {
+      "path": "/api/health",
+      "status": 200
+    },
+    {
+      "path": "/api/health/ready",
+      "status": 200
+    },
+    {
+      "path": "/api/mobile-auth/availability",
+      "status": 200
+    },
+    {
+      "path": "/api/account",
+      "status": 401
+    },
+    {
+      "path": "/api/me/viewing-history",
+      "status": 401
+    }
+  ],
+  "checkoutContract": "commerce-checkout-v2",
+  "baseReleaseSha": "a203f32d46aaf85ff95cb9488507e09f2d0ac470",
+  "identityEvidence": "The public release SHA identifies the inherited base; the operator switch receipt binds the exact overlay image.",
+  "readOnly": true,
+  "authenticatedAccountDeletionPerformed": false,
+  "databaseWrites": 0,
+  "mobileBuilds": 0
+}

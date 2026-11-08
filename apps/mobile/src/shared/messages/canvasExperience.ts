@@ -14,5 +14,5 @@ export const canvasExperienceCopy = {
   previousView: "上一张视图",
   nextView: "下一张视图",
   viewPosition: (index: number, count: number) => `视图 ${index + 1} / ${count}`,
-  consumption: (credits?: number) => credits === undefined ? "" : ` · 消耗 ${credits} 积分`,
+  consumption: (_credits?: number) => { void _credits; return ""; },
 } as const;

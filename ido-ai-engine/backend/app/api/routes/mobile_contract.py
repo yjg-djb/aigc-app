@@ -3,6 +3,7 @@ from typing import Any
 from fastapi import APIRouter
 
 from app.mobile_contract.manifest import build_mobile_integration_manifest
+from app.models.dependencies import get_model_gateway
 from app.schemas.mobile_contract import (
     ConfirmedDesignRecord,
     MobileCancelTaskRequest,
@@ -13,6 +14,26 @@ from app.schemas.mobile_contract import (
 )
 
 router = APIRouter()
+
+
+@router.get("/wearable-display", response_model=dict[str, Any])
+async def get_wearable_display_capability() -> dict[str, object]:
+    """Report actual routed adapter support; this does not activate real traffic."""
+
+    return {
+        "version": "wearable_display_v1",
+        "available": get_model_gateway().supports_wearable_display(),
+    }
+
+
+@router.get("/vehicle-catalog-film", response_model=dict[str, Any])
+async def get_vehicle_catalog_film_capability() -> dict[str, object]:
+    """An independently versioned capability; old vehicle-transfer hosts do not advertise it."""
+
+    return {
+        "version": "vehicle_catalog_film_v1",
+        "available": get_model_gateway().supports_vehicle_transfer(),
+    }
 
 
 @router.get("/manifest", response_model=dict[str, Any])

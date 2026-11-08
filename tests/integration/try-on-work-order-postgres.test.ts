@@ -73,6 +73,13 @@ describe.skipIf(!url).sequential("recent completed works and stable source pagin
     }
     return { h, sources, client, work, list: (after?: string) => client.tryOnSources("work", after) };
   }
+  it("reads an owned work's category through the authenticated mobile client and new profile route", async () => {
+    const x = await setup(), id = await x.work(1), before = await x.h.credit();
+    expect(await x.client.displayProductProfile("work", id)).toMatchObject({ version: 1, source: "work", id,
+      subject: "person", placement: "apparel", selectionRoute: "try_on", garmentSlot: "top" });
+    expect(await x.h.credit()).toEqual(before);
+    expect(x.h.display.createTask).not.toHaveBeenCalled();
+  });
   it("keeps a reviewed but unconfirmed result out of the work library without hiding its creation preview", async () => {
     const x = await setup(), id = await x.work(1, false), before = await x.h.credit();
     expect((await x.list()).items).toEqual([]);

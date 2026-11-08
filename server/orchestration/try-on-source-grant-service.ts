@@ -2,12 +2,19 @@ import { randomBytes } from "node:crypto";
 import { isUint8Array } from "node:util/types";
 import { AI_PRIVATE_RESULT_MAX_BYTES } from "../context/ai-private-result.ts";
 import { captureTryOnSourceGrant, tryOnSourceGrantError, tryOnSourceGrantHash,
-  type TryOnSourceGrant, type TryOnSourceGrantRepository, type TryOnSourceRead, type TryOnSourceReadReference } from "../context/try-on-source-grant.ts";
-import type { TryOnResolvedSource, TryOnSourceRepository } from "../context/display-try-on.ts";
+  type GrantSourceIdentity, type TryOnSourceGrant, type TryOnSourceGrantRepository, type TryOnSourceRead, type TryOnSourceReadReference } from "../context/try-on-source-grant.ts";
+import type { TryOnResolvedSource, TryOnSource, TryOnSourceRepository } from "../context/display-try-on.ts";
 
 export function createTryOnSourceGrantService(options: {
   readonly repository: TryOnSourceGrantRepository; readonly inspect: TryOnSourceRepository["inspect"];
   readonly readSource: TryOnSourceRead; readonly ttlMs: number; readonly now?: () => number;
+}) {
+  return createSourceGrantService<TryOnResolvedSource>(options);
+}
+
+export function createSourceGrantService<T extends GrantSourceIdentity>(options: {
+  readonly repository: TryOnSourceGrantRepository; readonly inspect: (userId: string, source: TryOnSource, id: string) => Promise<T>;
+  readonly readSource: TryOnSourceRead<T>; readonly ttlMs: number; readonly now?: () => number;
 }) {
   const { repository, inspect, readSource, ttlMs } = options, now = options.now ?? Date.now;
   if (!Number.isSafeInteger(ttlMs) || ttlMs < 1000 || ttlMs > 3600_000) throw tryOnSourceGrantError();
@@ -19,7 +26,7 @@ export function createTryOnSourceGrantService(options: {
   }
   return {
     pruneExpired: () => repository.pruneExpired(),
-    async issue(user: string, source: TryOnResolvedSource, readReference: TryOnSourceReadReference) {
+    async issue(user: string, source: T, readReference: TryOnSourceReadReference) {
       // Only stable strings leave the caller's objects before the first await.
       const token = randomBytes(32).toString("base64url"), expiry = Math.min(Date.parse(readReference.expiresAt), now() + ttlMs);
       if (!Number.isFinite(expiry) || expiry <= now()) throw tryOnSourceGrantError();

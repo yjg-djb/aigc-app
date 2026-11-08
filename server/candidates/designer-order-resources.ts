@@ -1,3 +1,4 @@
+import { designerOrderLedger } from "./designer-order-ledger.ts";
 import { captureDesignerOrderIdentityConfiguration,loadDesignerOrderResourceConfiguration,type DesignerOrderResourceConfiguration } from "./designer-order-configuration.ts";
 import { createDesignerOrderRuntimeCandidate, type DesignerOrderRuntimeResources } from "./designer-order-runtime.ts";
 import { assertPrivateStorageIdentity, ossPrivateStorageIdentity, privateStorageIdentity } from "../context/ai-private-storage-identity.ts";
@@ -32,7 +33,7 @@ export function createDesignerOrderResourceFactory(options:DesignerOrderResource
     let storage:ReturnType<typeof createPrivateResultStorage>|ReturnType<typeof createOssPrivateResultStorage>|undefined;
     let database:ReturnType<typeof createPostgresDatabase>|undefined;
     try {
-      if(configuration.schema!=="0138_designer_order_intents")throw unavailable();
+      designerOrderLedger(configuration.schema);
       assertPrivateStorageIdentity(configuration.storageIdentity,input.storage.provider==="aliyun-oss"?ossPrivateStorageIdentity(input.storage):privateStorageIdentity(input.storage));
       const identityFetch:typeof fetch=(url,init)=>(transports.identity??fetch)(url,{...init,redirect:"error"});
       const identity=createJwtIdentityProvider({...input.identity,fetch:identityFetch});

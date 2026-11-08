@@ -3,6 +3,7 @@ import { ACCOUNT_DELETION_EXECUTION, type DeletionClaim, type ErasureCounts } fr
 export type AccountDeletionEvent =
   | { code: "ACCOUNT_DELETION_COMPLETED"; requestId: string; identity: "removed" | "absent" | "unlinked"; counts: ErasureCounts }
   | { code: "ACCOUNT_DELETION_BLOCKED"; requestId: string; blockers: readonly string[] }
+  | { code: "ACCOUNT_DELETION_DEFERRED"; requestId: string; reason: "display_tasks_pending" }
   | { code: "ACCOUNT_DELETION_FAILED"; requestId: string | null; reason: string };
 
 /** Owned by the API lifecycle, like the sign-in retention worker. Each due request: claim (re-checks blockers and
@@ -49,6 +50,7 @@ export function createAccountDeletionWorker(options: {
       if (claim.kind === "none" || claim.kind === "busy") break;
       worked = true;
       if (claim.kind === "blocked") { emit({ code: "ACCOUNT_DELETION_BLOCKED", requestId: claim.requestId, blockers: claim.blockers }); continue; }
+      if (claim.kind === "deferred") { emit({ code: "ACCOUNT_DELETION_DEFERRED", requestId: claim.requestId, reason: claim.reason }); continue; }
       try { await executeOne(claim); }
       catch (error) {
         lastResult = "failed";

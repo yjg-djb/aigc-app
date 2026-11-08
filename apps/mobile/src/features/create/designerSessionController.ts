@@ -22,7 +22,7 @@ const codeOf = (error: unknown) => error && typeof error === "object" && "code" 
 // documented HTTP status proves that admission rolled back.
 const generationRejections: Readonly<Record<string, number>> = {
   AI_AGENT_INPUT_REVIEW_REQUIRED: 422, AI_AGENT_PRICE_POLICY_CONFLICT: 409,
-  AI_CREDITS_EXPIRED: 429, AI_DAILY_QUOTA_EXCEEDED: 429, AI_ACTIVE_LIMIT_EXCEEDED: 429,
+  AI_EXPERIENCE_LIMIT: 429, AI_EXPERIENCE_RATE_LIMIT: 429, AI_CREDITS_EXPIRED: 429, AI_DAILY_QUOTA_EXCEEDED: 429, AI_ACTIVE_LIMIT_EXCEEDED: 429,
 };
 const generationRejected = (error: unknown) => !!error && typeof error === "object" && "status" in error
   && generationRejections[codeOf(error)] !== undefined && generationRejections[codeOf(error)] === error.status;
@@ -79,7 +79,7 @@ export function createDesignerSessionController(binding: string, template: Desig
     if (state.outgoingMessage && session.messages.some(message => message.role === "user" && message.id === state.outgoingMessage?.id)) update({ outgoingMessage: null });
     if (pending?.kind === "create" || admittedTurn
       || pending?.kind === "generate" && session.latestGeneration?.id === pending.key) pending = null;
-    const failure = intent?.state === "rejected" ? errorMessage({ code: intent.failureCode })
+    const failure = intent?.state === "rejected" ? errorMessage({ code: intent.failureCode, details: {retryAt:intent.retryAt} })
       : session.status === "failed" ? copy.failed : session.status === "outcome_unknown" || pending || serverIntentTurnId ? copy.unknown : null;
     update({ session, loading: false, uncertain: !!pending || !!serverIntentTurnId || session.status === "outcome_unknown", error: failure,
       ...(!dirtyAttributes ? { attributes: session.attributes } : {}),

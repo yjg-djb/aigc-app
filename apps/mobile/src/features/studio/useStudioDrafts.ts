@@ -19,7 +19,7 @@ export function useStudioDrafts(client: DraftClient | null) {
       owner.busy = false;
       setStored(previous => {
         const items = new Map((after && previous.client === client ? previous.items : []).map(task => [task.id, task]));
-        for (const task of page.items) if (task.agent === "display" && ["completed", "unavailable"].includes(task.state)) items.set(task.id, task);
+        for (const task of page.items) if (task.agent === "display" && ["queued", "processing", "delivering", "needs_review", "completed", "unavailable"].includes(task.state)) items.set(task.id, task);
         return { client, items: [...items.values()].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)), nextAfter: page.nextAfter, loading: false, error: null };
       });
     }, error => {

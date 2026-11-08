@@ -5,17 +5,17 @@ import { useReducedMotion } from "../accessibility/useReducedMotion";
 import { useScreenActivity } from "../../platform/navigation/ScreenFocus";
 import { canvasMedia, colors, motion } from "../theme/tokens.ts";
 
-type Props = Pick<ImageProps, "source" | "accessibilityLabel" | "onLoad" | "onError"> & { busy?: boolean; onReady?: () => void };
+type Props = Pick<ImageProps, "source" | "accessibilityLabel" | "onLoad" | "onError"> & { busy?: boolean; onReady?: () => void; backgroundMode?: "edges" | "blurred" };
 const AnimatedImage = Animated.createAnimatedComponent(Image);
 
-/** Preserve the full photograph; extend only its outermost pixels into empty space. */
+/** Preserve the full photograph with edge extensions or a blurred background. */
 export function CanvasImage(props: Props) {
   const { source } = props;
   const identity = typeof source === "number" ? source : Array.isArray(source) ? source.map(item => item.uri).join("\n") : source?.uri;
   return <CanvasImageAttempt key={identity} {...props} />;
 }
 
-function CanvasImageAttempt({ source, accessibilityLabel, onLoad, onError, busy = false, onReady }: Props) {
+function CanvasImageAttempt({ source, accessibilityLabel, onLoad, onError, busy = false, onReady, backgroundMode = "edges" }: Props) {
   const active = useRef(true);
   useLayoutEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
   const [frame, setFrame] = useState<Size>({ width: 0, height: 0 });
@@ -32,7 +32,7 @@ function CanvasImageAttempt({ source, accessibilityLabel, onLoad, onError, busy 
   const transition = Math.min(canvasMedia.transition, frame.height / 8);
   const bounds = image ? containedImageBounds({ width: frame.width, height: frame.height - transition }, image) : null;
   const overlap = canvasMedia.edgeOverlap;
-  const needed = bounds ? ["bottom", ...(bounds.left > 0 ? ["left", "right"] : []), ...(bounds.top > 0 ? ["top"] : [])] : [];
+  const needed = bounds ? backgroundMode === "blurred" ? ["backdrop"] : ["bottom", ...(bounds.left > 0 ? ["left", "right"] : []), ...(bounds.top > 0 ? ["top"] : [])] : [];
   const [decorationTimedOut, setDecorationTimedOut] = useState(false);
   const decorationFailed = decorationTimedOut || needed.some(edge => edges[edge] === false);
   const composed = !!bounds && (decorationFailed || needed.every(edge => edges[edge] === true));
@@ -64,15 +64,18 @@ function CanvasImageAttempt({ source, accessibilityLabel, onLoad, onError, busy 
   }}>
     <View testID="canvas-image-composition" style={[StyleSheet.absoluteFill, { opacity: composed ? 1 : 0 }]} >
     {bounds && !decorationFailed ? <View testID="canvas-image-background" pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill}>
+      {backgroundMode === "blurred" ? <Image testID="canvas-image-backdrop" source={decorationSource} accessible={false} resizeMode="cover" resizeMethod="resize" fadeDuration={0} blurRadius={canvasMedia.backgroundBlur}
+        onLoad={() => edgeReady("backdrop", true)} onError={() => { edgeReady("backdrop", false); console.warn("canvas_background_unavailable", { edge: "backdrop" }); }} style={StyleSheet.absoluteFill} /> : <>
       {bounds.left > 0 ? <>
         <EdgeExtension onReady={edgeReady} edge="left" source={decorationSource} image={bounds} area={{ left: 0, top: bounds.top, width: bounds.left + overlap, height: bounds.height }} />
         <EdgeExtension onReady={edgeReady} edge="right" source={decorationSource} image={bounds} area={{ left: bounds.left + bounds.width - overlap, top: bounds.top, width: frame.width - bounds.left - bounds.width + overlap, height: bounds.height }} />
       </> : null}
       {bounds.top > 0 ? <EdgeExtension onReady={edgeReady} edge="top" source={decorationSource} image={bounds} area={{ left: 0, top: 0, width: frame.width, height: bounds.top + overlap }} /> : null}
       <EdgeExtension onReady={edgeReady} edge="bottom" source={decorationSource} image={{ width: frame.width, height: bounds.height }} area={{ left: 0, top: bounds.top + bounds.height - overlap, width: frame.width, height: frame.height - bounds.top - bounds.height + overlap }} />
+      </>}
     </View> : null}
     <AnimatedImage source={source} accessibilityLabel={accessibilityLabel} fadeDuration={0} blurRadius={blur}
-      resizeMode={decorationFailed ? "cover" : "contain"} style={[styles.image, { bottom: decorationFailed ? 0 : transition }]}
+      resizeMode={decorationFailed && backgroundMode === "edges" ? "cover" : "contain"} style={[styles.image, { bottom: decorationFailed && backgroundMode === "edges" ? 0 : transition }]}
       onLoad={event => {
         if (!active.current) return;
         const dimensions = event?.nativeEvent?.source;

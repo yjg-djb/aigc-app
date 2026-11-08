@@ -66,9 +66,9 @@ export function decodeDesignerSession(value: unknown, template: DesignerTemplate
     }),
     ...(raw.generationContinuationEnabled === undefined ? {} : { generationContinuationEnabled: boolean(raw.generationContinuationEnabled) }),
     ...(raw.generationIntent === undefined ? {} : { generationIntent: nullable(raw.generationIntent, value => {
-      const intent = record(value, ["id", "state", "failureCode", "taskId"]);
+      const intent = record(value, ["id", "state", "failureCode", "taskId", "retryAt"]);
       const decoded = { id: uuid(intent.id), state: choice(intent.state, ["pending", "admitted", "rejected", "needs_clarification"]),
-        failureCode: nullable(intent.failureCode, value => text(value, 120)), taskId: nullable(intent.taskId, uuid) };
+        failureCode: nullable(intent.failureCode, value => text(value, 120)), taskId: nullable(intent.taskId, uuid), ...(intent.retryAt === undefined ? {} : {retryAt: nullable(intent.retryAt, timestamp)}) };
       if (!messages.some(message => message.role === "user" && message.id === decoded.id)
         || (decoded.state === "admitted" ? decoded.taskId !== decoded.id : decoded.taskId !== null)
         || (decoded.state === "rejected" ? !decoded.failureCode : decoded.failureCode !== null)) return invalid("AI_DESIGNER_RESPONSE_INVALID");

@@ -1,4 +1,13 @@
+import { selectDesignerOrderHostProfile } from "./designer-order-host-profile.ts";
+import { createDesignerOrderHostSchemaVerifier } from "./designer-order-host-schema.ts";
+import { assertDisplayErasureCoverage } from "../storage/postgres/account-display-erasure.ts";
+import { createWearableResources } from "./wearable-resources.ts";
+import { createVehicleProductResources } from "./vehicle-product-resources.ts";
 import { createMaterialRepository } from "../storage/postgres/creative-material-repository.ts";
+import { readFile } from "node:fs/promises";
+import { createDisplayVehicleMaterialAdapter } from "../orchestration/display-vehicle-material-adapter.ts";
+import { createDisplayVehicleCatalog } from "../orchestration/display-vehicle-catalog.ts";
+import { createDisplayVehicleReferenceService } from "../orchestration/display-vehicle-reference-service.ts";
 import { verifyCreativeMaterialSchema } from "../storage/postgres/creative-material-migration.ts";
 import { createCreativeMaterialService } from "../orchestration/creative-material-service.ts";
 import { createMaterialOssStore } from "../engines/creative-material-oss.ts";
@@ -87,6 +96,13 @@ export function diagnoseAgentAppResourceFactory(options: AgentAppResourceFactory
 export function createAgentAppResourceFactory(options: AgentAppResourceFactoryOptions) {
   if (!diagnoseAgentAppResourceFactory(options).ready) throw agentAppError("AI_AGENT_APP_RESOURCE_CONFIGURATION_INVALID", 500);
   if (![undefined,"false","true"].includes(options.environment.CREATIVE_MATERIALS_ENABLED)) throw agentAppError("MATERIAL_CONFIGURATION_INVALID",500);
+  if (![undefined,"false","true"].includes(options.environment.VEHICLE_DISPLAY_ENABLED)
+    || options.environment.VEHICLE_DISPLAY_ENABLED === "true" && options.environment.CREATIVE_MATERIALS_ENABLED !== "true")
+    throw agentAppError("AI_DISPLAY_VEHICLE_CONFIGURATION_INVALID",500);
+  const productsEnabled=options.environment.DISPLAY_PRODUCTS_ENABLED==="true";
+  if(![undefined,"false","true"].includes(options.environment.DISPLAY_PRODUCTS_ENABLED)
+    || productsEnabled !== (selectDesignerOrderHostProfile(options.environment)?.id === "display-products-0148"))
+    throw agentAppError("AI_DISPLAY_PRODUCTS_CONFIGURATION_INVALID",500);
   const input = loadAgentAppResourceConfiguration(options.environment), services = Object.freeze({ ...options.services });
   const mediaConfiguration = options.environment.AGENT_APP_MEDIA_MODE === undefined ? undefined : loadAgentAppMediaConfiguration(options.environment);
   const safetyConfiguration = options.environment.AGENT_APP_REVIEW_MODE === undefined ? undefined : loadAgentSafetyConfiguration(options.environment);
@@ -139,17 +155,36 @@ export function createAgentAppResourceFactory(options: AgentAppResourceFactoryOp
     const review = companyReview ?? services.review!;
     const companyAssets = companyReview ? createAgentCompanyAssetOperations(database, storage, companyReview) : undefined;
     let materials: AgentAppHostResources["materials"];
+    let vehicleCatalog: AgentAppHostResources["vehicleCatalog"];
+    let vehicles: AgentAppHostResources["vehicles"];
     let tryOn: AgentAppHostResources["tryOn"];
+    let wearable:AgentAppHostResources["wearable"],vehicleProduct:AgentAppHostResources["vehicleProduct"];
     let designerReferences: AgentAppHostResources["designerReferences"];
     let pruneTryOnSourceGrants: AgentAppHostResources["pruneTryOnSourceGrants"];
     try {
+    if(productsEnabled){
+      const verifier=createDesignerOrderHostSchemaVerifier({environment:options.environment,database});
+      if(!verifier)throw agentAppError("AI_DISPLAY_PRODUCTS_CONFIGURATION_INVALID",500);
+      await verifier.verify();
+      if(!await assertDisplayErasureCoverage(database))throw agentAppError("AI_DISPLAY_ERASURE_REQUIRED",503);
+    }
     if (options.environment.CREATIVE_MATERIALS_ENABLED === "true") {
       if (input.storage.provider !== "aliyun-oss" || !mediaConfiguration) throw agentAppError("MATERIAL_CONFIGURATION_REQUIRED", 500);
       await verifyCreativeMaterialSchema(database);
-      materials = createCreativeMaterialService({ repository:createMaterialRepository(database,mediaConfiguration.origin+(mediaConfiguration.pathPrefix??"")), privateStorage: storage,
+      const materialRepository=createMaterialRepository(database,mediaConfiguration.origin+(mediaConfiguration.pathPrefix??""));
+      materials = createCreativeMaterialService({ repository:materialRepository, privateStorage: storage,
         publicBase: mediaConfiguration.origin + (mediaConfiguration.pathPrefix ?? ""),
         store: createMaterialOssStore(input.storage, storage.preflight, transports.oss) });
+      if(options.environment.VEHICLE_DISPLAY_ENABLED === "true"){
+        if(!mediaRepository)throw agentAppError("AI_DISPLAY_VEHICLE_CONFIGURATION_INVALID",500);
+        const bytes=await readFile(new URL("../assets/display-reference/default-electric-fastback-v1.png",import.meta.url));
+        const personal=createDisplayVehicleMaterialAdapter(materialRepository,materials);
+        vehicleCatalog=createDisplayVehicleCatalog({origin:mediaConfiguration.origin,pathPrefix:mediaConfiguration.pathPrefix,
+          bytes,assertViewer:mediaRepository.assertViewer,personal});
+        vehicles=createDisplayVehicleReferenceService(vehicleCatalog.repository,vehicleCatalog.issuer);
+      }
     }
+    if(options.environment.VEHICLE_DISPLAY_ENABLED === "true"&&!vehicles)throw agentAppError("AI_DISPLAY_VEHICLE_CONFIGURATION_INVALID",500);
       if (designer?.generationFlowEnabled) {
         if (!tryOnConfiguration || !mediaConfiguration) throw agentAppError("AI_DESIGNER_REFERENCE_CONFIGURATION_INVALID", 500);
         await verifyDesignerGenerationSchema(database);
@@ -160,7 +195,7 @@ export function createAgentAppResourceFactory(options: AgentAppResourceFactoryOp
       }
       if (tryOnConfiguration) {
         if (!media || !mediaRepository || !mediaConfiguration || !companyReview) throw agentAppError("AI_TRY_ON_CONFIGURATION_INVALID", 500);
-        const sources = createPostgresTryOnSourceRepository(database);
+        const sources = createPostgresTryOnSourceRepository(database,{vehicleProducts:productsEnabled});
         const personal = createTryOnPersonMediaService(createPostgresTryOnPersonMediaRepository(database), storage, companyReview,
           { retentionMs: tryOnConfiguration.personalRetentionMs, uploadTtlMs: tryOnConfiguration.personalUploadTtlMs,
             consentVersion: tryOnConfiguration.consentVersion, readTtlMs: mediaConfiguration.ttlMs, ...(imageValidator ? { imageValidator } : {}) });
@@ -171,12 +206,22 @@ export function createAgentAppResourceFactory(options: AgentAppResourceFactoryOp
           inspect: sources.inspect, readSource: imageMedia.readSource, ttlMs: mediaConfiguration.ttlMs });
         tryOn = { sources, personal, media: imageMedia, sourceGrants };
         pruneTryOnSourceGrants = sourceGrants.pruneExpired;
+        if(productsEnabled){
+          if(!vehicles)throw agentAppError("AI_DISPLAY_PRODUCTS_CONFIGURATION_INVALID",500);
+          const shared={database,storage,media,models:mediaRepository,personal,vehicles,
+            catalog:createTryOnCatalogImageReader(tryOnConfiguration.catalogOrigins,transports.catalog,mediaConfiguration.origin),
+            ...mediaConfiguration,pathPrefix:mediaConfiguration.pathPrefix??""};
+          wearable=createWearableResources(shared);vehicleProduct=createVehicleProductResources(shared);
+        }
       }
+    if(productsEnabled&&(!wearable||!vehicleProduct))throw agentAppError("AI_DISPLAY_PRODUCTS_CONFIGURATION_INVALID",500);
     } catch (error) { try { await database.close(); } finally { storage.close(); } throw error; }
     let closePromise: Promise<void> | undefined;
     return { database, operationsEnabled, creative, display, progress, creativeArtifacts, displayArtifacts, storage, review, issuer: media?.issuer ?? services.issuer!, models: tryOn ? { resolve: (userId, modelId) => tryOn!.media.resolveModel(userId, modelId) } : media?.models ?? services.models!,
       ...(designer ? { designer } : {}),
       ...(materials ? { materials } : {}),
+      ...(wearable&&vehicleProduct?{wearable,vehicleProduct}:{}),
+      ...(vehicles && vehicleCatalog ? { vehicles, vehicleCatalog } : {}),
       ...(designerReferences ? { designerReferences } : {}),
       ...(tryOn ? { tryOn, pruneTryOnSourceGrants } : {}),
       ...(media ? { media, pruneMediaGrants: mediaRepository!.pruneExpiredGrants } : {}),
@@ -186,6 +231,9 @@ export function createAgentAppResourceFactory(options: AgentAppResourceFactoryOp
         signal.throwIfAborted();
         const outcomes = await Promise.allSettled([
           verifyManagedCompanyAssets(database, true),
+          // Wearable display and vehicle catalog film are not host start conditions: each wearable or vehicle product
+          // submission checks its own Agent capability and refuses with AI_WEARABLE_UNAVAILABLE / AI_VEHICLE_PRODUCT_UNAVAILABLE.
+          // Gating start on them kept the whole 0148 stack down while the Agent's Ark policy is v3 (2026-11-08).
           ...(imageValidator ? [imageValidator.preflight(signal)] : []),
           Promise.resolve().then(async () => {
             const { snapshot } = await keys.read();

@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { aiGenerationError } from "./ai-generation.ts";
 import { privateResultId, type PrivateResultRecord } from "./ai-private-result.ts";
+import type { DisplayProductProfile } from "./display-product-profile.ts";
 
 export const TRY_ON_SLOTS = ["top", "bottom", "outerwear", "one_piece", "outerwear_bottom"] as const;
 export type TryOnSlot = typeof TRY_ON_SLOTS[number];
@@ -33,6 +34,7 @@ export interface TryOnSourceRepository {
   resolve(userId: string, item: TryOnItem): Promise<TryOnResolvedSource>;
   inspect(userId: string, source: TryOnSource, id: string): Promise<TryOnResolvedSource>;
   admitted(userId: string, generationId: string): Promise<readonly TryOnResolvedSource[]>;
+  displayProfile?(userId: string, source: TryOnSource, id: string): Promise<DisplayProductProfile>;
 }
 /** The implementation reads only server-authorized bytes and signs a bounded private grant. */
 export interface TryOnMediaReference {

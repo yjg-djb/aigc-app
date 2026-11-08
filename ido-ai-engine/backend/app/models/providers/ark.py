@@ -27,10 +27,13 @@ from app.models.providers.ark_contract import (
     ArkModelDisplayReview,
     ArkReview,
     ArkTryOnReview,
+    ArkVehicleTransferReview,
+    ArkWearableReview,
     ChatWireResponse,
     ImageParameters,
     ImageWireResponse,
     VisionParameters,
+    WearableImageParameters,
 )
 from app.models.providers.ark_policy import (
     ARK_ORIGIN,
@@ -46,6 +49,7 @@ from app.models.types import ModelCapability, ModelRequest, ModelResponse, Model
 from app.prompts.presentation_policy import PRESENTATION_STAGE_POLICY
 from app.schemas.image_generation import ImageAsset
 from app.schemas.presentation import TryOnInput
+from app.schemas.wearable_display import MAX_WEARABLE_REFERENCE_BYTES, WearableDisplayInput
 
 
 class ArkProviderError(ModelInvocationError):
@@ -73,7 +77,7 @@ class ArkModelProvider(ModelProvider):
         reference_origins: list[str],
         image_origins: list[str],
         vision_max_output_tokens: int = 4000,
-        policy_version: Literal[3, 4] = 3,
+        policy_version: Literal[3, 4, 5, 6] = 3,
         timeout_seconds: float = 120,
         image_timeout_seconds: float | None = None,
         transport: httpx.AsyncBaseTransport | None = None,
@@ -94,9 +98,9 @@ class ArkModelProvider(ModelProvider):
         self._timeout = timeout_seconds
         self._image_timeout = image_timeout_seconds or timeout_seconds
         self._transport = transport
-        if type(policy_version) is not int or policy_version not in (3, 4):
+        if type(policy_version) is not int or policy_version not in (3, 4, 5, 6):
             raise ValueError("unsupported runtime Ark policy version")
-        self._policy_version: Literal[3, 4] = policy_version
+        self._policy_version: Literal[3, 4, 5, 6] = policy_version
         self.policy_sha256: str = digest(
             ark_policy(
                 image_model=image_model,
@@ -115,6 +119,17 @@ class ArkModelProvider(ModelProvider):
     @property
     def capabilities(self) -> frozenset[ModelCapability]:
         return frozenset(self._models)
+
+    @property
+    def supports_vehicle_transfer(self) -> bool:
+        return self._policy_version in (5, 6)
+
+    @property
+    def supports_wearable_display(self) -> bool:
+        return (
+            self._policy_version == 6
+            and self._models[ModelCapability.IMAGE] == "doubao-seedream-5-0-pro-260628"
+        )
 
     async def _reference(self, value: str) -> str:
         if value.startswith("data:"):
@@ -141,7 +156,12 @@ class ArkModelProvider(ModelProvider):
         if request.model not in (None, model) or request.provider not in (None, self.provider_id):
             raise ArkProviderError("model/provider override differs from provisioned policy")
         if request.capability == ModelCapability.IMAGE:
-            params = ImageParameters.model_validate(request.parameters)
+            parameter_type = (
+                WearableImageParameters
+                if self._policy_version == 6 and model == "doubao-seedream-5-0-pro-260628"
+                else ImageParameters
+            )
+            params = parameter_type.model_validate(request.parameters)
             prompt = request.prompt
             if params.negative_prompt:
                 prompt += "\nAvoid these elements:\n" + params.negative_prompt
@@ -164,11 +184,19 @@ class ArkModelProvider(ModelProvider):
             requirements = dict(params_v.requirements)
             reference = requirements.pop("reference_image_url", None)
             person_reference = requirements.pop("person_reference_url", None)
+            vehicle_reference = requirements.pop("vehicle_reference_url", None)
+            if (
+                requirements.get("review_mode") == "vehicle_transfer_v1"
+                and self._policy_version not in (5, 6)
+            ):
+                raise ArkProviderError("vehicle transfer requires Ark policy version 5")
             try_on = requirements.pop("try_on_references", None)
+            wearable = requirements.pop("wearable_references", None)
             review_schema: type[ArkReview] = ArkReview
             design_source = requirements.get("output_stage") == "creative_design_source"
             presentation_source = (
                 requirements.get("output_stage") == "approved_product_presentation"
+                and requirements.get("review_mode") not in ("vehicle_transfer_v1", "wearable_v1")
             )
             if design_source:
                 review_schema = ArkDesignReview
@@ -179,6 +207,47 @@ class ArkModelProvider(ModelProvider):
                     "image_url": {"url": await self._reference(params_v.image_url)},
                 },
             ]
+            if requirements.get("review_mode") == "wearable_v1":
+                if self._policy_version != 6 or not isinstance(wearable, dict) or any(
+                    value is not None
+                    for value in (reference, person_reference, vehicle_reference, try_on)
+                ):
+                    raise ArkProviderError("wearable review requires its versioned reference set")
+                wearable_outfit = WearableDisplayInput.model_validate(wearable)
+                selected = [
+                    item for item in wearable_outfit.items
+                    if wearable_outfit.view == "overall" or item.slot == wearable_outfit.view
+                ]
+                images = (
+                    ([wearable_outfit.overall_anchor] if wearable_outfit.overall_anchor else [])
+                    + [wearable_outfit.person] + [item.image for item in selected]
+                )
+                total_reference_bytes = 0
+                for index, image in enumerate(images):
+                    captured = await ImageAssetCapture([]).capture(ImageAsset(
+                        url=image.url, mime_type=image.mime_type,
+                        content_sha256=image.content_sha256,
+                        provider=self.provider_id, model="wearable-review-reference",
+                    ))
+                    total_reference_bytes += captured.byte_length
+                    if total_reference_bytes > MAX_WEARABLE_REFERENCE_BYTES:
+                        raise ArkProviderError("wearable references exceed aggregate byte limit")
+                    content.extend([
+                        {"type": "text", "text": f"Authorized wearable reference {index + 1}:"},
+                        {"type": "image_url", "image_url": {"url": captured.review_image.url}},
+                    ])
+                requirements["selected_items"] = [
+                    {"item_id": str(item.item_id), "slot": item.slot,
+                     "content_sha256": item.image.content_sha256} for item in selected
+                ]
+                requirements["view"] = wearable_outfit.view
+                requirements["reference_order"] = (
+                    "overall result, person, selected items" if wearable_outfit.overall_anchor
+                    else "person, selected items"
+                )
+                review_schema = ArkWearableReview
+            elif wearable is not None:
+                raise ArkProviderError("wearable references require wearable review mode")
             if requirements.get("review_mode") == "presentation_fidelity" and not reference:
                 raise ArkProviderError("presentation review requires the source image")
             if requirements.get("review_mode") == "try_on_fidelity":
@@ -280,11 +349,31 @@ class ArkModelProvider(ModelProvider):
                         },
                     ]
                 )
+            if vehicle_reference is not None:
+                if (
+                    not isinstance(vehicle_reference, str)
+                    or requirements.get("review_mode") != "vehicle_transfer_v1"
+                    or not reference
+                    or person_reference is not None
+                    or try_on is not None
+                ):
+                    raise ArkProviderError("invalid selected vehicle review reference")
+                review_schema = ArkVehicleTransferReview
+                content.extend([
+                    {"type": "text", "text": "Selected target vehicle: compare its visible "
+                     "shape, lights, wheels and trim. The car in the source product is not "
+                     "the target. If the target cannot be compared, vehicle_reference_sufficient "
+                     "is false."},
+                    {"type": "image_url",
+                     "image_url": {"url": await self._reference(vehicle_reference)}},
+                ])
+            elif requirements.get("review_mode") == "vehicle_transfer_v1":
+                raise ArkProviderError("vehicle transfer review requires target vehicle")
             criteria = canonical(requirements)
             if len(criteria.encode()) > 100000:
                 raise ArkProviderError("review requirements exceed bound")
             content.append({"type": "text", "text": request.prompt + "\nCriteria: " + criteria})
-            if self._policy_version == 4:
+            if self._policy_version >= 4:
                 review_schema = structured_review_type(review_schema)
             body = {
                 "model": model,
@@ -294,7 +383,7 @@ class ArkModelProvider(ModelProvider):
                 "thinking": {"type": "disabled"},
                 "response_format": (
                     review_response_format(review_schema)
-                    if self._policy_version == 4
+                    if self._policy_version >= 4
                     else {"type": "json_object"}
                 ),
                 "messages": [
@@ -510,8 +599,13 @@ class ArkModelProvider(ModelProvider):
         if chat.usage.completion_tokens > self._tokens:
             raise ArkProviderError("Ark output usage exceeds configured bound")
         review_type = (
-            ArkTryOnReview
+            ArkWearableReview
+            if request.parameters.get("requirements", {}).get("review_mode") == "wearable_v1"
+            else ArkTryOnReview
             if request.parameters.get("requirements", {}).get("review_mode") == "try_on_fidelity"
+            else ArkVehicleTransferReview
+            if (request.parameters.get("requirements", {}).get("review_mode")
+                == "vehicle_transfer_v1")
             else ArkModelDisplayReview
             if request.parameters.get("requirements", {}).get("person_reference_url")
             else ArkDesignReview
@@ -519,7 +613,7 @@ class ArkModelProvider(ModelProvider):
             == "creative_design_source"
             else ArkReview
         )
-        if self._policy_version == 4:
+        if self._policy_version >= 4:
             review_type = structured_review_type(review_type)
         try:
             review = review_type.model_validate_json(message.content)

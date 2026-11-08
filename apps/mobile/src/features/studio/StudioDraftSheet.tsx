@@ -6,11 +6,13 @@ import { ConsumerSheet } from "../../shared/ui/ConsumerSheet";
 import { OutlineIcon } from "../../shared/ui/OutlineIcon";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { studioDraftCopy as copy } from "../../shared/messages/studioDrafts";
+import { aiCanvasCopy } from "../../shared/messages/aiCanvas.ts";
 import { useStudioDrafts } from "./useStudioDrafts";
 
 function DraftRow({ client, task, disabled, onOpen }: { client: AgentWorkspaceClient | null; task: AgentTask; disabled: boolean; onOpen: () => void }) {
   const asset = task.assets[0], image = useCanvasImage(client, task, asset?.id);
-  const available = task.state === "completed" && !!asset;
+  const inProgress = ["queued", "processing", "delivering", "needs_review"].includes(task.state);
+  const available = task.state === "completed" && !!asset || inProgress;
   const title = task.tryOn?.scene || (asset?.kind === "scene" ? copy.scene : copy.result);
   return <View style={styles.row}>
     <Pressable accessibilityRole="button" accessibilityLabel={copy.openWork(title)} disabled={disabled || !available}
@@ -18,7 +20,7 @@ function DraftRow({ client, task, disabled, onOpen }: { client: AgentWorkspaceCl
       {image.preview ? <Image source={{ uri: image.preview.dataUri }} onError={image.onImageError} resizeMode="cover" style={styles.image} />
         : <View style={styles.image}>{image.loading ? <ActivityIndicator color={colors.muted} /> : <OutlineIcon name="draft" />}</View>}
       <View style={styles.body}><Text style={styles.title}>{title}</Text><Text style={styles.meta}>{new Date(task.updatedAt).toLocaleString("zh-CN")}</Text>
-        {!available ? <Text style={styles.meta}>{copy.unavailable}</Text> : null}</View>
+        {inProgress ? <Text style={styles.meta}>{task.state === "needs_review" ? aiCanvasCopy.needs_review : copy.generating}</Text> : !available ? <Text style={styles.meta}>{copy.unavailable}</Text> : null}</View>
     </Pressable>
     {available && image.error ? <Pressable accessibilityRole="button" accessibilityLabel={`${copy.retry} · ${title}`} onPress={image.retry} style={styles.action}><Text style={styles.meta}>{copy.retry}</Text></Pressable> : null}
   </View>;

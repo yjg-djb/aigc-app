@@ -118,14 +118,24 @@ export function decodeAiGenerationJob(value: unknown, path = "generation"): AiGe
     billing: {
       estimatedCredits: integer(billing.estimatedCredits, `${path}.billing.estimatedCredits`),
       priceVersion: nonEmptyText(billing.priceVersion, `${path}.billing.priceVersion`),
-      failurePolicy: enumValue(billing.failurePolicy, ["provider_invoked"], `${path}.billing.failurePolicy`),
+      failurePolicy: enumValue(billing.failurePolicy, ["provider_invoked", "delivered"], `${path}.billing.failurePolicy`),
     },
   };
 }
 
 export function decodeAiGenerationBudget(value: unknown): AiGenerationBudget {
   const source = record(value, "budget");
+  const allowance = source.experience === undefined ? null : record(source.experience, "budget.experience");
+  const experience: AiGenerationBudget["experience"] = allowance ? {
+    version: integer(allowance.version, "experience.version", 1), feature: enumValue(allowance.feature, ["creation", "display"], "experience.feature"),
+    dailyLimit: integer(allowance.dailyLimit, "experience.dailyLimit"),
+    dailyRemaining: integer(allowance.dailyRemaining, "experience.dailyRemaining"), bonusRemaining: integer(allowance.bonusRemaining, "experience.bonusRemaining"),
+    resetsAt: dateText(allowance.resetsAt, "experience.resetsAt"), activeCount: integer(allowance.activeCount, "experience.activeCount"), activeLimit: integer(allowance.activeLimit, "experience.activeLimit", 1),
+    blockedReason: allowance.blockedReason === null ? null : enumValue<"AI_ACTIVE_LIMIT_EXCEEDED" | "AI_EXPERIENCE_RATE_LIMIT">(allowance.blockedReason, ["AI_ACTIVE_LIMIT_EXCEEDED", "AI_EXPERIENCE_RATE_LIMIT"], "experience.blockedReason"),
+    retryAt: allowance.retryAt === null ? null : dateText(allowance.retryAt, "experience.retryAt"),
+  } : undefined;
   const budget: AiGenerationBudget = {
+    ...(experience ? {experience} : {}),
     availableCredits: integer(source.availableCredits, "budget.availableCredits"),
     reservedCredits: integer(source.reservedCredits, "budget.reservedCredits"),
     lifetimeChargedCredits: integer(source.lifetimeChargedCredits, "budget.lifetimeChargedCredits"),
@@ -139,7 +149,7 @@ export function decodeAiGenerationBudget(value: unknown): AiGenerationBudget {
     generationKind: enumValue<AiGenerationKind>(source.generationKind, ["product", "scene"], "budget.generationKind"),
     estimatedCredits: integer(source.estimatedCredits, "budget.estimatedCredits", 1),
     priceVersion: nonEmptyText(source.priceVersion, "budget.priceVersion"),
-    failurePolicy: enumValue(source.failurePolicy, ["provider_invoked"], "budget.failurePolicy"),
+    failurePolicy: enumValue(source.failurePolicy, ["provider_invoked", "delivered"], "budget.failurePolicy"),
     provider: nonEmptyText(source.provider, "budget.provider"),
     model: nonEmptyText(source.model, "budget.model"),
     canGenerate: booleanValue(source.canGenerate, "budget.canGenerate"),
@@ -147,19 +157,24 @@ export function decodeAiGenerationBudget(value: unknown): AiGenerationBudget {
       ? null
       : enumValue<NonNullable<AiGenerationBudget["blockedReason"]>>(
           source.blockedReason,
-          ["AI_CREDITS_INSUFFICIENT", "AI_DAILY_QUOTA_EXCEEDED", "AI_ACTIVE_LIMIT_EXCEEDED"],
+          ["AI_CREDITS_INSUFFICIENT", "AI_DAILY_QUOTA_EXCEEDED", "AI_ACTIVE_LIMIT_EXCEEDED", "AI_EXPERIENCE_LIMIT", "AI_EXPERIENCE_RATE_LIMIT"],
           "budget.blockedReason",
         ),
     refreshedAt: dateText(source.refreshedAt, "budget.refreshedAt"),
   };
-  const expectedBlockedReason = budget.availableCredits < budget.estimatedCredits
+  if (experience && (experience.dailyRemaining > experience.dailyLimit || experience.feature !== (budget.generationKind === "product" ? "creation" : "display")
+    || (experience.activeCount >= experience.activeLimit) !== (experience.blockedReason === "AI_ACTIVE_LIMIT_EXCEEDED")
+    || (experience.blockedReason === "AI_EXPERIENCE_RATE_LIMIT" && experience.retryAt === null)
+    || Date.parse(experience.resetsAt) <= Date.parse(budget.refreshedAt))) invalid("budget.experience.authority");
+  const expectedBlockedReason = experience ? experience.blockedReason ?? (experience.dailyRemaining + experience.bonusRemaining > 0
+    || budget.availableCredits >= budget.estimatedCredits && Date.parse(budget.cycleEndsAt) > Date.parse(budget.refreshedAt) ? null : "AI_EXPERIENCE_LIMIT") : budget.availableCredits < budget.estimatedCredits
     ? "AI_CREDITS_INSUFFICIENT"
     : budget.dailyUsed >= budget.dailyLimit
       ? "AI_DAILY_QUOTA_EXCEEDED"
       : budget.activeCount >= budget.activeLimit
         ? "AI_ACTIVE_LIMIT_EXCEEDED"
         : null;
-  if (budget.blockedReason !== expectedBlockedReason || budget.canGenerate !== (expectedBlockedReason === null) || new Date(budget.cycleEndsAt).getTime() <= new Date(budget.refreshedAt).getTime()) {
+  if (budget.blockedReason !== expectedBlockedReason || budget.canGenerate !== (expectedBlockedReason === null) || !experience && new Date(budget.cycleEndsAt).getTime() <= new Date(budget.refreshedAt).getTime()) {
     invalid("budget.authority");
   }
   return budget;

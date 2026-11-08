@@ -10,7 +10,7 @@ it("sends the template and three authorized material images to both generation s
  const repo:DesignerReferenceRepository={resolve:async()=>({kind:"catalog",productId:randomUUID(),storeId:randomUUID(),address:"https://catalog.example/a.png"}),resolveMaterials:async()=>extra,save:async(k,v)=>{grants.set(k,v);},find:async k=>grants.get(k)??null,prune:async()=>0};
  const main:DesignerReferenceSource={kind:"catalog",productId:randomUUID(),storeId:randomUUID(),address:"https://catalog.example/a.png"};repo.resolve=async()=>main;
  const service=createDesignerReferenceService({repository:repo,storage:{storageIdentity:"synthetic",read:vi.fn()},catalog:async()=>({bytes,sha256:sha,contentType:"image/png"}),origin:"https://app.example",ttlMs:60000,
-  materialStore:{read:async()=>bytes,sign:vi.fn(),write:vi.fn()}});
+  materialStore:{read:async()=>bytes,sign:vi.fn(),write:vi.fn(),remove:vi.fn()}});
  const signal=new AbortController().signal,input={creative:{text:"设计"},skip_presentation:true};
  const prepared=await service.prepare(owner,id,input,signal);
  const urls=(prepared.image as {reference_images:string[]}).reference_images;

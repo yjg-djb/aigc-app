@@ -59,7 +59,7 @@ export function AgentWorkspace({ binding, ...props }: AgentWorkspaceProps & { re
           <Text accessibilityRole="header" style={styles.heading}>{copy.title[task.agent]} · {copy.state[task.state]}</Text>
           <Text style={styles.body}>{copy.stateBody[task.state]}</Text>
           <Text selectable style={styles.small}>{copy.requestId} · {task.id}</Text>
-          <Text style={styles.body}>{copy.billing[task.billing.state]} · {task.billing.credits} {copy.credits}</Text>
+          {task.billing.failurePolicy !== "delivered" ? <Text style={styles.body}>{copy.billing[task.billing.state]} · {task.billing.credits} {copy.credits}</Text> : null}
           {task.state === "completed" ? <Text style={styles.small}>{copy.generated}</Text> : null}
           {task.assets.map(asset => <AgentPrivateImage key={`${task.id}:${asset.id}`} client={work.client!} task={task} assetId={asset.id} label={copy.asset[asset.kind]} />)}
           <AgentAction label={copy.refreshTask} disabled={disabled} onPress={() => void work.readTask()} secondary />

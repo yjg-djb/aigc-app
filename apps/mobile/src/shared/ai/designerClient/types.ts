@@ -49,6 +49,7 @@ export interface DesignerSession {
     readonly id: string;
     readonly state: "pending" | "admitted" | "rejected" | "needs_clarification";
     readonly failureCode: string | null;
+    readonly retryAt?: string | null;
     readonly taskId: string | null;
   } | null;
   readonly updatedAt: string;

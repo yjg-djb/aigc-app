@@ -26,13 +26,17 @@ export function createDisplayAgentSubmissionService(repository:DisplaySubmission
         await agent.preflightSubmission();
         if(isTryOnIntent(intent)&&!tryOn)throw displaySubmissionError("AI_TRY_ON_UNAVAILABLE",503);
         const command=isTryOnIntent(intent)?await tryOn!.prepare(fence.userId,fence.generationId,intent)
-          :await preparation.prepare(fence.userId,intent.projectId,intent.selection,intent.modelId??undefined);
+          :await preparation.prepare(fence.userId,intent.projectId,intent.selection,intent.modelId??undefined,undefined,intent.vehicle);
         prepared=await repository.prepare(fence,{scopeHash,idempotencyKey:fence.generationId,intentJson,requestBody:command.body,
           requestFingerprint:displayRequestFingerprint(command.body),designReferenceExpiresAt:command.designReferenceExpiresAt});
       }
       if(prepared.state!=="prepared")return {submission:prepared,dispatched:false};
       if(Date.parse(prepared.designReferenceExpiresAt)<=Date.now())throw displaySubmissionError("AI_DISPLAY_DESIGN_REFERENCE_EXPIRED");
       await agent.preflightSubmission();
+      if(!isTryOnIntent(intent)&&intent.vehicle){
+        if(!agent.preflightVehicleTransfer)throw displaySubmissionError("AI_DISPLAY_VEHICLE_UNAVAILABLE",503);
+        await agent.preflightVehicleTransfer();await preparation.assertVehicleAccess(fence.userId,intent.vehicle);
+      }
       if(intent.modelId){
         if(isTryOnIntent(intent)){if(!tryOn)throw displaySubmissionError("AI_TRY_ON_UNAVAILABLE",503);await tryOn.assertModelAccess(fence.userId,intent.modelId);}
         else await preparation.assertModelAccess(fence.userId,intent.modelId);

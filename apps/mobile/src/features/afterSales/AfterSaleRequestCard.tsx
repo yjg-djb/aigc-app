@@ -8,7 +8,7 @@ import { pickAlbumFile, readAlbumImageBytes } from "../../platform/media/materia
 import { formatMoney } from "../../shared/commerce/money.ts";
 
 type Controller = ReturnType<typeof createMobileAfterSaleApplication>;
-type Props = { readonly item: AfterSaleRequest; readonly currency: string | null; readonly controller: Controller;
+type Props = { readonly initiallyExpanded?: boolean; readonly item: AfterSaleRequest; readonly currency: string | null; readonly controller: Controller;
   readonly onUpdated: (item: AfterSaleRequest) => void; readonly onRefresh: () => Promise<void> };
 const withdrawalStatuses: readonly AfterSaleRequest["status"][] = ["pending_merchant", "awaiting_consumer", "merchant_rejected", "pending_platform"];
 
@@ -22,8 +22,8 @@ function deadline(item: AfterSaleRequest) {
   return null;
 }
 
-export function AfterSaleRequestCard({ item, currency, controller, onUpdated, onRefresh }: Props) {
-  const [expanded, setExpanded] = useState(false), [note, setNote] = useState("");
+export function AfterSaleRequestCard({ item, currency, controller, onUpdated, onRefresh, initiallyExpanded = false }: Props) {
+  const [expanded, setExpanded] = useState(initiallyExpanded), [note, setNote] = useState("");
   const [carrier, setCarrier] = useState(""), [trackingNo, setTrackingNo] = useState("");
   const [confirmWithdraw, setConfirmWithdraw] = useState(false), [busy, setBusy] = useState(false);
   const [evidenceBusy, setEvidenceBusy] = useState(false), [evidenceNames, setEvidenceNames] = useState<readonly string[]>([]);
@@ -31,7 +31,7 @@ export function AfterSaleRequestCard({ item, currency, controller, onUpdated, on
   const [messages, setMessages] = useState<readonly AfterSaleMessage[]>([]), [cursor, setCursor] = useState<string | null>(null);
   const [reading, setReading] = useState(false), [readError, setReadError] = useState<string | null>(null);
   const alive = useRef(true), flight = useRef(false), readFlight = useRef(false), readVersion = useRef(0);
-  useEffect(() => { alive.current = true; return () => { alive.current = false; readVersion.current++; }; }, []);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; readVersion.current++; readFlight.current = false; }; }, []);
 
   async function load(older = false) {
     if (readFlight.current) return;
@@ -46,6 +46,7 @@ export function AfterSaleRequestCard({ item, currency, controller, onUpdated, on
     } catch (error) { if (alive.current && version === readVersion.current) setReadError(error instanceof Error ? error.message : copy.messageFailure); }
     finally { readFlight.current = false; if (alive.current && version === readVersion.current) setReading(false); }
   }
+  useEffect(() => { if (initiallyExpanded) void load(); }, [controller, item.id, initiallyExpanded]);
   async function run(input?: AfterSaleActionInput) {
     if (flight.current) return;
     flight.current = true; setBusy(true); setFeedback(null);

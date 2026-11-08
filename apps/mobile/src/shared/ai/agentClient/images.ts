@@ -4,7 +4,7 @@ import { decodeSystemModel } from "./decoder.ts";
 import { assertNotAborted } from "../../../platform/network/assertNotAborted.ts";
 
 const uuidPart = "[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}";
-const imagePath = new RegExp(`^/api/ai/(?:private-results/${uuidPart}/content|display-results/${uuidPart}/assets/${uuidPart}/content|system-models/${uuidPart}/(?:content|card)|try-on/sources/(?:work|favorite|cart)/${uuidPart}/content|try-on/person-photos/${uuidPart}/content)$`, "u");
+const imagePath = new RegExp(`^/api/ai/(?:private-results/${uuidPart}/content|display-results/${uuidPart}/assets/${uuidPart}/content|system-models/${uuidPart}/(?:content|card)|try-on/sources/(?:work|favorite|cart)/${uuidPart}/content|wearable/sources/(?:work|favorite|cart)/${uuidPart}/content|vehicle-product/sources/(?:work|favorite|cart)/${uuidPart}/content|try-on/person-photos/${uuidPart}/content)$`, "u");
 /** For the single platform network boundary. Capability URLs and external URLs are excluded. */
 export function isAgentPrivateImagePath(value: unknown): value is string {
   return typeof value === "string" && value.length <= 160 && (value.endsWith("/content") || value.endsWith("/card")) && imagePath.test(value);

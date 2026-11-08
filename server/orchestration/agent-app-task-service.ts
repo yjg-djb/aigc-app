@@ -10,6 +10,8 @@ export function createAgentAppTaskService(repository: AgentAppTaskRepository, po
   cancel: AgentAppTerminationRepository["cancel"];
   assertModelAccess(userId: string, modelId: string): Promise<void>;
   assertTryOnModelAccess?(userId: string, modelId: string): Promise<void>;
+  assertVehicleAccess?(userId: string, selection: Readonly<{id:string;sha256:string;revision:string}>): Promise<void>;
+  preflightVehicleTransfer?(): Promise<void>;
   readConfirmation(userId: string, generationId: string): Promise<{ confirmationId: string; design: { taskId: string; taskVersion: number; identitySha256: string } } | null>;
   confirm(userId: string, choice: { generationId: string; taskId: string; taskVersion: number; identitySha256: string; idempotencyKey: string }): Promise<{ confirmationId: string; replayed: boolean }>;
 }) {
@@ -34,7 +36,14 @@ export function createAgentAppTaskService(repository: AgentAppTaskRepository, po
         if (isTryOnIntent(intent)) {
           if (!ports.assertTryOnModelAccess) throw agentAppError("AI_TRY_ON_NOT_CONFIGURED", 503);
           await ports.assertTryOnModelAccess(userId, intent.modelId);
-        } else if (intent.modelId) await ports.assertModelAccess(userId, intent.modelId);
+        } else {
+          if (intent.modelId) await ports.assertModelAccess(userId, intent.modelId);
+          if (intent.vehicle) {
+            if (!ports.assertVehicleAccess || !ports.preflightVehicleTransfer) throw agentAppError("AI_DISPLAY_VEHICLE_UNAVAILABLE", 503);
+            await ports.preflightVehicleTransfer();
+            await ports.assertVehicleAccess(userId, intent.vehicle);
+          }
+        }
       }
       const receipt = await repository.admit(userId, command, captured[kind]);
       return { item: await service.get(userId, receipt.id), replayed: receipt.replayed };
