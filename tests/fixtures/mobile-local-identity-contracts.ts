@@ -98,7 +98,9 @@ export function registerMobileLocalIdentityContracts() {
       expect(await a.request(`/api/orders/by-idempotency/${orderKey}`)).toMatchObject({ id: orderId });
       for (const path of [`/api/orders/${orderId}`, `/api/orders/by-idempotency/${orderKey}`]) await expect(b.request(path)).rejects.toMatchObject({ status: 404 });
       expect(await b.request("/api/orders")).toMatchObject({ items: [] });
-      await expect(a.request("/api/admin/orders")).rejects.toMatchObject({ status: 403 });
+      // Since the separate management identity (09-13), /api/admin authenticates only with that provider; this consumer
+      // candidate has none, so a consumer token is refused before any admin route (503). Was 403 before; stale since.
+      await expect(a.request("/api/admin/orders")).rejects.toMatchObject({ status: 503, code: "MANAGEMENT_IDENTITY_NOT_CONFIGURED" });
     });
     it("replays seed without resetting reservations, refuses foreign/drifted content and preserves authority across restart", async () => {
       await seedLocalCandidateCatalog(database, seed);

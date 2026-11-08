@@ -4,6 +4,10 @@ import physicalCommerceMobileConfig from './tests/fixtures/physical-commerce-mob
 import agentAppClientConfig, { agentAppClientEntries } from './tests/fixtures/agent-app-client.config.ts';
 
 const mobilePostgresEntry = 'tests/integration/physical-commerce-mobile-postgres.test.ts';
+// These render a web page (jsdom) AND load server modules that read SQL via new URL(..., import.meta.url). Under the
+// built-in jsdom environment Vite rewrites that into a browser http: URL; jsdom-ssr keeps the DOM with SSR transforms.
+// A file docblock cannot select a path environment (vitest only accepts [\w-]+ names), hence a project.
+const domPostgresEntries = ['tests/integration/ai-generation-postgres.test.ts', 'tests/integration/ai-private-ownership-operations-postgres.test.ts'];
 
 export default defineConfig({
   test: {
@@ -51,8 +55,10 @@ export default defineConfig({
           ...agentAppClientEntries,
           '.pnpm-store/**',
           '**/apps/mobile/**/scripts/**/*.test.mjs',
+          ...domPostgresEntries,
           // Node's own test runner (node:test), not vitest suites: run by test:node-suites (in test:unit) or by each spike's own
-          // package. The last two need local inputs (a historical .tmp runtime snapshot; the undeclared 'marked' package).
+          // package. The last two need local inputs: a historical .tmp runtime snapshot; and IDO_MARKED_PATH, the desktop
+          // runtime's marked renderer (by design not a project dependency), run via test:legal-release.
           'apps/mobile/spikes/**',
           'tests/integration/designer-maintenance-channel.test.ts',
           'tests/integration/designer-maintenance-input.test.ts',
@@ -78,6 +84,16 @@ export default defineConfig({
         // Replace the standalone TSX include; inheriting/merging it would collect twice.
         include: [mobilePostgresEntry],
         exclude: [...configDefaults.exclude, '.tmp/**'],
+      },
+    }, {
+      resolve: { alias: [{ find: /^\/app\/server\//, replacement: fileURLToPath(new URL('./server/', import.meta.url)) }] },
+      test: {
+        name: 'dom-postgres',
+        environment: './tests/fixtures/jsdom-ssr-environment.ts',
+        include: domPostgresEntries,
+        exclude: [...configDefaults.exclude, '.tmp/**'],
+        globals: true,
+        setupFiles: ['./tests/setup.ts'],
       },
     }, agentAppClientConfig],
   },

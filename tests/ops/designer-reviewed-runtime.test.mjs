@@ -1,12 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { deriveReviewedRuntime, destination } from '../../ops/designer-orders/prepare-reviewed-runtime.mjs';
 import { designerReview, designerAcceptanceId } from '../../ops/designer-orders/review-binding.mjs';
 
 // Requires the previously verified public v5 fixture; never download or skip it.
 const root = new URL('../../.tmp/business-release/designer-runtime-20260922-v5/', import.meta.url);
+// 2026-11-08: a copy (86 files) exists in the Codex worktree .codex/worktrees/ce29/app-ui-opt/.tmp/business-release/.
+if (!existsSync(new URL('ai-deployment-manifest.json', root))) throw new Error('DESIGNER_V5_FIXTURE_REQUIRED: copy the verified designer-runtime-20260922-v5 into .tmp/business-release/');
 const read = name => readFileSync(new URL(name, root));
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 test('actual fixed v5 deterministically derives an internally consistent new proof delivery', () => {

@@ -8,6 +8,9 @@ import { JSDOM } from "jsdom";
 import { build,validateFacts } from "../../ops/legal-release-20261102/build.mjs";
 const root=resolve(import.meta.dirname,"../.."),source=join(root,"docs/legal/2026-11-02"),version="2026-11-02-v1";
 const rendererPath=process.env.IDO_MARKED_PATH;
+// The renderer is the desktop runtime's marked (deliberately not a project dependency; docs/legal/2026-11-01/README.md).
+// Fail with the instruction instead of an opaque ERR_MODULE_NOT_FOUND. Run: pnpm test:legal-release with IDO_MARKED_PATH set.
+if(!rendererPath)throw Error("IDO_MARKED_PATH_REQUIRED: set it to the desktop runtime marked entry (…/node_modules/marked/lib/marked.esm.js)");
 const kinds=["provider-contracts","provider-retention","backup-retention","sdk-inventory","erasure-acceptance","phone-display-audit"];
 const example=()=>({format:"ido-legal-deployment-facts-v1",version,publishedDate:"2026-11-02",effectiveDate:"2026-11-17",securityLogMonths:6,complaintDays:180,backupDays:30,aiContractSubject:"Synthetic provider - test only",reviewContractSubject:"Synthetic provider - test only",storageContractSubject:"Synthetic provider - test only",aiProviderRetention:"Synthetic test only, not a production disclosure",reviewCopyRetention:"Synthetic test only",sdkDisclosure:"Synthetic no-real-device test fixture only",privateTrainingAuthorization:"not-granted",supplierAdditionalDataAuthorization:"disabled-verified",evidence:kinds.map(kind=>({kind,path:"evidence/"+kind+".json",sha256:"a".repeat(64)}))});
 async function context(){const base=await mkdtemp(join(tmpdir(),"ido-legal-source-test-"));await mkdir(join(base,"evidence"));const facts=example();for(const e of facts.evidence){const bytes=JSON.stringify({synthetic:true,kind:e.kind});await writeFile(join(base,e.path),bytes);e.sha256=createHash("sha256").update(bytes).digest("hex");}facts.__sourcePath=join(base,"facts.json");return {base,facts};}
