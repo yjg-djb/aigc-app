@@ -192,7 +192,12 @@ suite.sequential("order-item refund amount authority", () => {
     expect(await stripePrepare(s.saleId, body)).toBe(refundId); expect(await facts(s.saleId)).toEqual(before);
   });
   it("does not reject projection of already-authorized provider money after another reservation", async () => {
-    const s = await setup(), refundId = await s.authorize(); await reserve(s, 10);
+    const s = await setup(), refundId = await s.authorize(), prior = await reserve(s, 10);
+    // The earlier refund as production records it (same provider as the payment, its after-sale confirmed). The
+    // order projection (8fbfeae9d, 2026-10-05) deliberately refuses an ambiguous history, e.g. a refund under another
+    // provider label on an after-sale that was never refund_confirmed; that synthetic shape does not occur live.
+    await db.query("update payment_refunds set provider='stripe' where id=$1", [prior.refundId]);
+    await db.query("update after_sale_requests set status='refund_confirmed',refund_confirmed_at=now() where id=$1", [prior.saleId]);
     await expect(stripeResult(refundId, 20)).resolves.toMatchObject({ applied: true });
     expect((await db.query("select status from payment_refunds where id=$1", [refundId])).rows[0]).toEqual({ status: "succeeded" });
   });
