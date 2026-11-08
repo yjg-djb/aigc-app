@@ -10,7 +10,7 @@ describe("admin experience settings", () => {
   it("renders read-only controls and permission explanation without mutation buttons", async () => {
     const client: ExperienceTransport = { read: async () => initial, update: vi.fn() };
     render(<AiExperienceSettings client={client} canEdit={false} canPublish={false}/>);
-    expect(await screen.findByLabelText(/每日免费创作/)).toBeDisabled();
+    expect(await screen.findByLabelText(/每人每日 AI 次数/)).toBeDisabled();
     expect(screen.queryByRole("button", { name: "保存草稿" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "核对并发布" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "权限说明" }));
@@ -19,7 +19,7 @@ describe("admin experience settings", () => {
   it("validates inputs and preserves values after a failed save", async () => {
     const update = vi.fn().mockRejectedValue(new Error("配置已被其他管理员修改，请刷新后重新核对"));
     render(<AiExperienceSettings client={{ read: async () => initial, update }} canEdit canPublish/>);
-    const input = await screen.findByLabelText(/每日免费创作/);
+    const input = await screen.findByLabelText(/每人每日 AI 次数/);
     fireEvent.change(screen.getByLabelText("变更原因"), { target: { value: "依据近期反馈调整" } });
     fireEvent.change(input, { target: { value: "-1" } });
     expect(screen.getByRole("button", { name: "保存草稿" })).toBeDisabled();
@@ -37,7 +37,7 @@ describe("admin experience settings", () => {
       return { replayed: false, snapshot: state };
     });
     render(<AiExperienceSettings client={{ read: async () => state, update }} canEdit canPublish={false}/>);
-    await screen.findByLabelText(/每日免费创作/);
+    await screen.findByLabelText(/每人每日 AI 次数/);
     fireEvent.change(screen.getByLabelText("变更原因"), { target: { value: "设置初始体验规则" } });
     fireEvent.click(screen.getByRole("button", { name: "保存草稿" }));
     await screen.findByRole("alert");
@@ -49,7 +49,7 @@ describe("admin experience settings", () => {
   it("does not fabricate saved success when the verification read fails", async () => {
     const read = vi.fn().mockResolvedValueOnce(initial).mockRejectedValueOnce(new Error("读取失败"));
     render(<AiExperienceSettings client={{ read, update: async () => ({ replayed: false, snapshot: { ...initial, revision: 1 } }) }} canEdit canPublish/>);
-    await screen.findByLabelText(/每日免费创作/);
+    await screen.findByLabelText(/每人每日 AI 次数/);
     fireEvent.change(screen.getByLabelText("变更原因"), { target: { value: "保存后回读验证" } });
     fireEvent.click(screen.getByRole("button", { name: "保存草稿" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("读取失败");

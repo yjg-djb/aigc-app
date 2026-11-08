@@ -1,6 +1,6 @@
 import type { QueryExecutor } from "../../core/database.ts";
 import { aiGenerationError, type GenerationKind } from "../../context/ai-generation.ts";
-import { validateExperiencePolicy, type ExperiencePolicy, type ExperienceAvailability } from "../../../shared/ai-experience-policy.ts";
+import { normalizeExperiencePolicy, validateExperiencePolicy, type ExperiencePolicy, type ExperienceAvailability } from "../../../shared/ai-experience-policy.ts";
 import { experienceRuntimeInstalled } from "./ai-experience-runtime-schema.ts";
 
 export type ExperienceFeature = "creation" | "display";
@@ -16,8 +16,10 @@ async function current(tx: QueryExecutor) {
   const row = (await tx.query<{ version: number; policy: ExperiencePolicy; at: Date }>(`select version,policy,clock_timestamp() at
     from ai_experience_policy.releases where cancelled_at is null and effective_at<=clock_timestamp()
     order by effective_at desc,version desc limit 1`)).rows[0];
-  if (row && validateExperiencePolicy(row.policy).length) throw Error("EXPERIENCE_RUNTIME_POLICY_INVALID");
-  return row ?? null;
+  if (!row) return null;
+  const policy = normalizeExperiencePolicy(row.policy);
+  if (validateExperiencePolicy(policy).length) throw Error("EXPERIENCE_RUNTIME_POLICY_INVALID");
+  return { ...row, policy: policy as ExperiencePolicy };
 }
 export async function experiencePolicyActive(tx: QueryExecutor) { return await current(tx) !== null; }
 export async function sponsoredExperience(tx: QueryExecutor, id: string, attempt: number): Promise<boolean> {
@@ -36,8 +38,10 @@ async function inspect(tx: QueryExecutor, user: string, kind: GenerationKind) {
   // A reset-time edit never mints a second daily grant in the existing cycle.
   if (cycle && cycle.ends_at > clock.at) { clock.starts = cycle.starts_at; clock.ends = cycle.ends_at; }
   else if (cycle && cycle.ends_at > clock.starts) clock.starts = cycle.ends_at;
+  // One daily allowance shared by creation and display (user decision 2026-11-08): count both features together.
+  // Purchase grants keep their per-feature counts (the installed grant trigger stores creation/display separately).
   const used = Number((await tx.query(`select count(*)::integer n from ai_experience_runtime.reservations
-    where user_id=$1 and feature=$2 and source='daily' and state<>'released' and admitted_at >= $3`, [user, feature, clock.starts])).rows[0]?.n ?? 0);
+    where user_id=$1 and source='daily' and state<>'released' and admitted_at >= $2`, [user, clock.starts])).rows[0]?.n ?? 0);
   const grants = (await tx.query<{ order_id: string; remaining: number }>(`select g.order_id,
     (case when $2='creation' then g.creation else g.display end - (select count(*) from ai_experience_runtime.reservations r
       where r.order_id=g.order_id and r.feature=$2 and r.state<>'released'))::integer remaining
@@ -55,7 +59,7 @@ async function inspect(tx: QueryExecutor, user: string, kind: GenerationKind) {
     blockedReason = "AI_EXPERIENCE_RATE_LIMIT";
     retryAt = new Date(Math.max(cooldownUntil, usage.recent >= policy.protection.requestsPerMinute && usage.oldest_at ? usage.oldest_at.getTime() + 60000 : 0)).toISOString();
   }
-  const availability: ExperienceAvailability = { version, feature, dailyLimit: policy[feature].daily, dailyRemaining: Math.max(0, policy[feature].daily - used),
+  const availability: ExperienceAvailability = { version, feature, dailyLimit: policy.daily.total, dailyRemaining: Math.max(0, policy.daily.total - used),
     bonusRemaining: grants.reduce((sum, g) => sum + Math.max(0, g.remaining), 0), resetsAt: clock.ends.toISOString(),
     activeCount: usage.active, activeLimit: policy.protection.concurrent, blockedReason, retryAt };
   return { availability, grants, clock };

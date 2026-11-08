@@ -17,7 +17,7 @@ import { createExperiencePolicyRoutes } from "../../server/api/routes/ai-experie
 import { readJsonBody, send, sendError } from "../../server/api/http.mjs";
 const connection = process.env.EXPERIENCE_POLICY_TEST_DATABASE_URL;
 if (connection !== undefined && connection !== "postgresql://experience_test:synthetic_only@127.0.0.1:56448/experience_test") throw Error("ISOLATED_EXPERIENCE_DATABASE_REQUIRED");
-const sample: ExperiencePolicy = { creation: { daily: 3 }, display: { daily: 6 }, reset: { hour: 0, timezone: "Asia/Shanghai" }, protection: { concurrent: 1, requestsPerMinute: 6, cooldownSeconds: 10 }, purchase: { enabled: false, minimumPaidFen: 10000, creation: 5, display: 10, monthlyOrderCap: 3, expiresDays: 30 } };
+const sample: ExperiencePolicy = { daily: { total: 9 }, reset: { hour: 0, timezone: "Asia/Shanghai" }, protection: { concurrent: 1, requestsPerMinute: 6, cooldownSeconds: 10 }, purchase: { enabled: false, minimumPaidFen: 10000, creation: 5, display: 10, monthlyOrderCap: 3, expiresDays: 30 } };
 describe.skipIf(!connection).sequential("experience configuration through authenticated HTTP and PostgreSQL", () => {
   let adminDb: Database, db: Database, base: string;
   let close: (() => Promise<void>) | undefined;
@@ -62,10 +62,10 @@ describe.skipIf(!connection).sequential("experience configuration through authen
     expect(events).toHaveLength(1); expect(events[0]?.reason).toBe("后台规则集成验证");
   });
   it("deduplicates retries and rejects an altered intent without extra history", async () => {
-    const body = await command("save_draft", { policy: { ...sample, creation: { daily: 5 } } });
+    const body = await command("save_draft", { policy: { ...sample, daily: { total: 5 } } });
     expect((await request(body)).status).toBe(200); expect(await (await request(body)).json()).toMatchObject({ replayed: true });
     expect((await request({ ...body, reason: "不同的规则验证" })).status).toBe(409);
-    expect((await read()).current?.policy.creation.daily).toBe(3);
+    expect((await read()).current?.policy.daily.total).toBe(9);
   });
   it("allows only one of two concurrent edits with the same revision", async () => {
     const body = await command("save_draft", { policy: sample });
@@ -74,14 +74,14 @@ describe.skipIf(!connection).sequential("experience configuration through authen
   });
   it("rejects malformed and out-of-range configuration transactionally", async () => {
     const before = await read();
-    expect((await request(await command("save_draft", { policy: { ...sample, creation: { daily: -1 } } }))).status).toBe(400);
+    expect((await request(await command("save_draft", { policy: { ...sample, daily: { total: -1 } } }))).status).toBe(400);
     expect((await read()).revision).toBe(before.revision);
     expect((await request(await command("publish", { effectiveAt: "2000-01-01T00:00:00.000Z" }))).status).toBe(400);
   });
   it("keeps current settings until schedule is due and prevents competing schedules", async () => {
-    await request(await command("save_draft", { policy: { ...sample, display: { daily: 9 } } }));
+    await request(await command("save_draft", { policy: { ...sample, daily: { total: 12 } } }));
     expect((await request(await command("publish", { effectiveAt: new Date(Date.now() + 3600_000).toISOString() }))).status).toBe(200);
-    expect(await read()).toMatchObject({ current: { policy: { display: { daily: 6 } } }, scheduled: { policy: { display: { daily: 9 } } } });
+    expect(await read()).toMatchObject({ current: { policy: { daily: { total: 9 } } }, scheduled: { policy: { daily: { total: 12 } } } });
     await request(await command("save_draft", { policy: sample }));
     expect((await request(await command("publish", { effectiveAt: null }))).status).toBe(409);
     expect((await request(await command("cancel_scheduled"))).status).toBe(200);

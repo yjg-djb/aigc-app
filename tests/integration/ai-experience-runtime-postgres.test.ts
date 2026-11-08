@@ -16,7 +16,7 @@ import { createMobileApiClient } from "../../apps/mobile/src/platform/network/ap
 import { createAgentAppClient, prepareCreative } from "../../apps/mobile/src/shared/ai/agentClient/index.ts";
 const connection = process.env.EXPERIENCE_POLICY_TEST_DATABASE_URL;
 if (connection !== undefined && connection !== "postgresql://experience_test:synthetic_only@127.0.0.1:56448/experience_test") throw Error("ISOLATED_EXPERIENCE_DATABASE_REQUIRED");
-const sample = (): ExperiencePolicy => ({ creation: { daily: 2 }, display: { daily: 2 }, reset: { hour: 0, timezone: "Asia/Shanghai" },
+const sample = (): ExperiencePolicy => ({ daily: { total: 2 }, reset: { hour: 0, timezone: "Asia/Shanghai" },
   protection: { concurrent: 1, requestsPerMinute: 6, cooldownSeconds: 0 },
   purchase: { enabled: false, minimumPaidFen: 10000, creation: 2, display: 3, monthlyOrderCap: 2, expiresDays: 30 } });
 type Harness = Awaited<ReturnType<typeof agentAppFixture>>;
@@ -59,12 +59,26 @@ describe.skipIf(!connection).sequential("live generation allowance and purchase 
     expect(await app.create(command)).toMatchObject({replayed:true});
   });
   it("delivers the recovery time through the mobile network error mapping",async()=>{
-    const p=sample();p.creation.daily=0;await publish(p);const h=await setup(),app=client(h),terms=await app.policies();
+    const p=sample();p.daily.total=0;await publish(p);const h=await setup(),app=client(h),terms=await app.policies();
     await expect(app.create(prepareCreative(h.userId,randomUUID(),terms.creative,{projectId:h.projectId,requestText:"蓝色滑雪服"})))
       .rejects.toMatchObject({code:"AI_EXPERIENCE_LIMIT",status:429,details:{retryAt:null}});
-    p.creation.daily=1;await publish(p);await create(h);await finish(h);
+    p.daily.total=1;await publish(p);await create(h);await finish(h);
     await expect(app.create(prepareCreative(h.userId,randomUUID(),terms.creative,{projectId:h.projectId,requestText:"蓝色滑雪服"})))
       .rejects.toMatchObject({code:"AI_EXPERIENCE_LIMIT",status:429,details:{retryAt:expect.any(String)}});
+  });
+  // User decision 2026-11-08: one daily allowance per user, shared by creation and display.
+  it("draws creation and display from one shared daily allowance", async () => {
+    const p = sample(); p.daily.total = 2; p.protection.concurrent = 10; await publish(p); const h = await setup();
+    const input = h.createInput(); expect((await create(h, input)).status).toBe(202); await finish(h);
+    expect(await readExperienceAvailability(db, h.userId, "scene")).toMatchObject({ feature: "display", dailyLimit: 2, dailyRemaining: 1 });
+    const task = await h.runtime().service.get(h.userId, input.idempotencyKey);
+    const confirmation = await h.runtime().service.confirm(h.userId, input.idempotencyKey, { ...task.design!, idempotencyKey: randomUUID() });
+    expect((await h.request("/api/ai/agent-tasks/display", { idempotencyKey: randomUUID(), expectedPriceVersion: h.policies.display.priceVersion,
+      input: { projectId: h.projectId, modelId: randomUUID(), selection: { confirmationId: confirmation.confirmationId, sourceTaskId: task.design!.taskId,
+        sourceTaskVersion: task.design!.taskVersion, identityFingerprintSha256: task.design!.identitySha256, outputs: ["model_display", "scene"], scene: "snow" } } })).status).toBe(202);
+    expect(await allowance(h)).toMatchObject({ feature: "creation", dailyLimit: 2, dailyRemaining: 0 });
+    expect(await readExperienceAvailability(db, h.userId, "scene")).toMatchObject({ feature: "display", dailyRemaining: 0 });
+    expect((await create(h)).status).toBe(429);
   });
   it("does not seed the former 100-credit starter pool for a new account", async()=>{
     const h=await agentAppFixture(db);fixtures.push(h);expect((await create(h)).status).toBe(202);
@@ -102,7 +116,7 @@ describe.skipIf(!connection).sequential("live generation allowance and purchase 
   });
   it("applies a cooldown longer than a minute and keeps existing daily usage after policy edits", async () => {
     const h = await setup(), input=h.createInput(); await create(h,input); await finish(h);
-    const p=sample(); p.protection.cooldownSeconds=300; p.creation.daily=1; await publish(p);
+    const p=sample(); p.protection.cooldownSeconds=300; p.daily.total=1; await publish(p);
     await db.query("update ai_experience_runtime.reservations set admitted_at=clock_timestamp()-interval '2 minutes' where user_id=$1",[h.userId]);
     expect(await allowance(h)).toMatchObject({ dailyRemaining: 0, blockedReason: "AI_EXPERIENCE_RATE_LIMIT" });
   });
@@ -119,27 +133,28 @@ describe.skipIf(!connection).sequential("live generation allowance and purchase 
     await create(h);await finish(h);expect(await allowance(h)).toMatchObject({dailyRemaining:1});
   });
   it("serializes competing admissions for the final daily use without overspending",async()=>{
-    const p=sample();p.creation.daily=1;p.protection.concurrent=10;await publish(p);const h=await setup();
+    const p=sample();p.daily.total=1;p.protection.concurrent=10;await publish(p);const h=await setup();
     const results=await Promise.all([create(h),create(h)]);expect(results.map(r=>r.status).sort()).toEqual([202,429]);await finish(h);
     expect(await h.credit()).toMatchObject({available_credits:0,reserved_credits:0});
   });
   it("retains paid credits and uses them only after free and purchase uses", async () => {
-    const p=sample();p.creation.daily=1;await publish(p); const h=await setup(7);
+    const p=sample();p.daily.total=1;await publish(p); const h=await setup(7);
     await create(h);await finish(h);expect(await h.credit()).toMatchObject({available_credits:7});
     const second=h.createInput();await create(h,second);await finish(h);expect(await h.credit()).toMatchObject({available_credits:6,lifetime_charged_credits:1});
   });
   it("exposes the next recovery time when daily allowance is exhausted", async () => {
-    const p=sample();p.creation.daily=1;await publish(p);const h=await setup(); await create(h);await finish(h);
+    const p=sample();p.daily.total=1;await publish(p);const h=await setup(); await create(h);await finish(h);
     const response=await create(h);expect(response.status).toBe(429); expect(await response.json()).toMatchObject({code:"AI_EXPERIENCE_LIMIT",details:{retryAt:expect.any(String)}});
     expect(decodeAiGenerationBudget(await h.generations.getBudget(h.userId,"product","test","test"))).toMatchObject({canGenerate:false,blockedReason:"AI_EXPERIENCE_LIMIT"});
   });
-  it("accounts for display separately through the actual display dispatch and completion", async () => {
+  // Shared allowance (user decision 2026-11-08): the creation and the display each use one of the 2 daily generations.
+  it("accounts for display against the shared allowance through the actual display dispatch and completion", async () => {
     const h=await setup(), source=h.createInput();await create(h,source);await finish(h);
     const task=await h.runtime().service.get(h.userId,source.idempotencyKey);
     const confirmation=await h.runtime().service.confirm(h.userId,task.id,{...task.design!,idempotencyKey:randomUUID()});
     const id=randomUUID(),response=await h.request('/api/ai/agent-tasks/display',{idempotencyKey:id,expectedPriceVersion:h.policies.display.priceVersion,input:{projectId:h.projectId,modelId:randomUUID(),selection:{confirmationId:confirmation.confirmationId,sourceTaskId:task.design!.taskId,sourceTaskVersion:task.design!.taskVersion,identityFingerprintSha256:task.design!.identitySha256,outputs:['model_display','scene'],scene:'snow'}}});
     expect(response.status).toBe(202);await finish(h);expect((await h.runtime().service.get(h.userId,id)).state).toBe('completed');
-    expect(await readExperienceAvailability(db,h.userId,'scene')).toMatchObject({dailyRemaining:1});expect(await allowance(h)).toMatchObject({dailyRemaining:1});
+    expect(await readExperienceAvailability(db,h.userId,'scene')).toMatchObject({dailyRemaining:0});expect(await allowance(h)).toMatchObject({dailyRemaining:0});
   });
   async function order(h:Harness, paid=true,total=150,shipping=10) {
     const id=randomUUID();await db.query(`insert into orders(id,order_no,user_id,status,payment_status,subtotal,shipping_fee,total,idempotency_key,checkout_request_fingerprint,paid_at)
@@ -154,14 +169,14 @@ describe.skipIf(!connection).sequential("live generation allowance and purchase 
     await db.query("update orders set status='completed',completed_at=clock_timestamp() where id=$1",[id]);return id;
   }
   it("grants only verified completed purchases once, uses amount excluding shipping, and caps by order",async()=>{
-    const p=sample();p.purchase.enabled=true;p.creation.daily=0;await publish(p);const h=await setup();
+    const p=sample();p.purchase.enabled=true;p.daily.total=0;await publish(p);const h=await setup();
     await order(h,false);await order(h,true,105,10);expect((await allowance(h))!.bonusRemaining).toBe(0);
     const id=await order(h);await db.query("update orders set status='completed' where id=$1",[id]);await order(h);await order(h);
     expect(await allowance(h)).toMatchObject({bonusRemaining:4});
     await create(h);await finish(h);expect(await allowance(h)).toMatchObject({bonusRemaining:3});expect(await h.credit()).toMatchObject({available_credits:0,lifetime_charged_credits:0});
   });
   it("preserves already granted rewards after config changes and expires them",async()=>{
-    const p=sample();p.purchase.enabled=true;p.creation.daily=0;await publish(p);const h=await setup();await order(h);
+    const p=sample();p.purchase.enabled=true;p.daily.total=0;await publish(p);const h=await setup();await order(h);
     p.purchase.enabled=false;await publish(p);expect(await allowance(h)).toMatchObject({bonusRemaining:2});
     await db.query("update ai_experience_runtime.grants set expires_at=clock_timestamp()-interval '1 second' where user_id=$1",[h.userId]);expect(await allowance(h)).toMatchObject({bonusRemaining:0});
   });

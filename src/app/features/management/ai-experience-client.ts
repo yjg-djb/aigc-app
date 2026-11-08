@@ -10,7 +10,7 @@ export const experienceTransport: ExperienceTransport = {
 };
 // Suggestions only: the schema installs no active policy and does not grant any allowance.
 export const suggestedExperiencePolicy: ExperiencePolicy = {
-  creation: { daily: 3 }, display: { daily: 6 }, reset: { hour: 0, timezone: "Asia/Shanghai" },
+  daily: { total: 30 }, reset: { hour: 0, timezone: "Asia/Shanghai" },
   protection: { concurrent: 1, requestsPerMinute: 6, cooldownSeconds: 10 },
   purchase: { enabled: false, minimumPaidFen: 10_000, creation: 5, display: 10, monthlyOrderCap: 3, expiresDays: 30 },
 };

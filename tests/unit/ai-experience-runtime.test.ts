@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { experienceWindow } from "../../server/storage/postgres/ai-experience-runtime.ts";
 import { experienceLimitMessage } from "../../apps/mobile/src/shared/messages/experienceLimits.ts";
 import { validateExperiencePolicy, type ExperiencePolicy } from "../../shared/ai-experience-policy.ts";
-const policy: ExperiencePolicy = { creation: { daily: 3 }, display: { daily: 6 }, reset: { hour: 0, timezone: "Asia/Shanghai" }, protection: { concurrent: 1, requestsPerMinute: 6, cooldownSeconds: 10 }, purchase: { enabled: false, minimumPaidFen: 10000, creation: 5, display: 10, monthlyOrderCap: 3, expiresDays: 30 } };
+const policy: ExperiencePolicy = { daily: { total: 30 }, reset: { hour: 0, timezone: "Asia/Shanghai" }, protection: { concurrent: 1, requestsPerMinute: 6, cooldownSeconds: 10 }, purchase: { enabled: false, minimumPaidFen: 10000, creation: 5, display: 10, monthlyOrderCap: 3, expiresDays: 30 } };
 describe("experience boundaries and consumer recovery copy", () => {
   it.each([
     ["2026-11-07T15:59:59.999Z", "2026-11-06T16:00:00.000Z", "2026-11-07T16:00:00.000Z"],
