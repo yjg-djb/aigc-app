@@ -1,17 +1,8 @@
-import { tryOnSlotFromClues, type TryOnSlot, type TryOnSource } from "./display-try-on.ts";
+// The profile types live with the TryOnSourceRepository port in display-try-on.ts (no context import cycle).
+import { tryOnSlotFromClues, type DisplayPlacement, type DisplayProductProfile, type DisplaySubject, type TryOnSlot, type TryOnSource } from "./display-try-on.ts";
 
-export type DisplaySubject = "person" | "vehicle" | "object" | "unknown";
-export type DisplayPlacement = "apparel" | "hand" | "ear" | "vehicle_body" | "vehicle_window" | "object" | "unknown";
-export interface DisplayProductProfile {
-  readonly version: 1;
-  readonly source: TryOnSource;
-  readonly id: string;
-  /** A recommendation, not evidence that a model successfully generated the product. */
-  readonly subject: DisplaySubject;
-  readonly placement: DisplayPlacement;
-  readonly selectionRoute: "try_on" | "single_work" | "unavailable";
-  readonly garmentSlot: TryOnSlot | null;
-}
+export type { DisplayPlacement, DisplayProductProfile, DisplaySubject };
+
 const record = (value: unknown): Record<string, unknown> => value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
 const exact: Readonly<Record<string, readonly [DisplaySubject, DisplayPlacement]>> = {
   "category.vehicle_wrap.body_wrap": ["vehicle", "vehicle_body"],

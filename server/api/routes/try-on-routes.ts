@@ -1,6 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { readJsonBody, send } from "../http.mjs";
-import type { DisplayProductProfile } from "../../context/display-product-profile.ts";
 type Source = "work" | "favorite" | "cart";
 type ImageResult = { bytes: Uint8Array; contentType: string; expiresAt: string };
 const PERSON_PHOTO_MAX_BYTES = 7_000_000;
@@ -12,7 +11,8 @@ export interface TryOnRouteServices {
   readonly sources: {
     list(user: string, source: Source, after?: string): Promise<unknown>;
     inspect(user: string, source: Source, id: string): Promise<Readonly<Record<"source" | "id" | "garmentKey" | "productId" | "variantId" | "title" | "slot" | "contentPath" | "unavailableReason", unknown>>>;
-    displayProfile?(user: string, source: Source, id: string): Promise<DisplayProductProfile>;
+    // Structural: the route checks these fields and returns the service's context/display-product-profile.ts value as is.
+    displayProfile?(user: string, source: Source, id: string): Promise<{ readonly source: Source; readonly id: string; readonly version: number }>;
   };
   readonly media: { readSource(user: string, source: Source, id: string, signal: AbortSignal): Promise<ImageResult> };
   readonly personal: {

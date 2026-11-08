@@ -1,4 +1,4 @@
-import { ACCOUNT_DELETION_EXECUTION, type DeletionClaim, type ErasureCounts } from "../storage/postgres/account-deletion-execution.ts";
+import { ACCOUNT_DELETION_EXECUTION, type DeletionClaim, type ErasureCounts } from "../context/account-deletion-execution.ts";
 
 export type AccountDeletionEvent =
   | { code: "ACCOUNT_DELETION_COMPLETED"; requestId: string; identity: "removed" | "absent" | "unlinked"; counts: ErasureCounts }

@@ -8,7 +8,7 @@ import { displayProductProfile } from "../../context/display-product-profile.ts"
 import { displayIdentityDigest } from "../../context/display-agent-command.ts";
 import { wearableProductPlacement } from "../../context/wearable-product-profile.ts";
 import type { WearableIntent, WearableSlot } from "../../context/wearable-display.ts";
-import type { WearablePreparationSources } from "../../orchestration/wearable-preparation-service.ts";
+import type { WearablePreparationSources } from "../../context/wearable-preparation.ts";
 import { readWearableOverall } from "./wearable-overall-repository.ts";
 import { resolveVehicleDisplaySource } from "./vehicle-display-source.ts";
 

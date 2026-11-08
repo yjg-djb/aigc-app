@@ -1,7 +1,6 @@
 import { createHash } from "node:crypto";
 import { aiGenerationError } from "./ai-generation.ts";
 import { privateResultId, type PrivateResultRecord } from "./ai-private-result.ts";
-import type { DisplayProductProfile } from "./display-product-profile.ts";
 
 export const TRY_ON_SLOTS = ["top", "bottom", "outerwear", "one_piece", "outerwear_bottom"] as const;
 export type TryOnSlot = typeof TRY_ON_SLOTS[number];
@@ -28,6 +27,19 @@ export interface TryOnResolvedSource extends TryOnSourceView {
   readonly asset: { readonly kind: "private_result"; readonly record: PrivateResultRecord }
     | { readonly kind: "catalog"; readonly url: string };
   readonly designBrief?: Readonly<Record<string, unknown>>;
+}
+/** Returned by TryOnSourceRepository.displayProfile; derived in display-product-profile.ts. */
+export type DisplaySubject = "person" | "vehicle" | "object" | "unknown";
+export type DisplayPlacement = "apparel" | "hand" | "ear" | "vehicle_body" | "vehicle_window" | "object" | "unknown";
+export interface DisplayProductProfile {
+  readonly version: 1;
+  readonly source: TryOnSource;
+  readonly id: string;
+  /** A recommendation, not evidence that a model successfully generated the product. */
+  readonly subject: DisplaySubject;
+  readonly placement: DisplayPlacement;
+  readonly selectionRoute: "try_on" | "single_work" | "unavailable";
+  readonly garmentSlot: TryOnSlot | null;
 }
 export interface TryOnSourceRepository {
   list(userId: string, source: TryOnSource, after?: string): Promise<{ readonly items: readonly TryOnSourceView[]; readonly nextAfter: string | null }>;

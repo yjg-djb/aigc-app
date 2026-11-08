@@ -1,8 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { send } from "../http.mjs";
-import { privateResultId, AI_PRIVATE_RESULT_MAX_BYTES } from "../../context/ai-private-result.ts";
-import { tryOnError, tryOnSource, type TryOnSource } from "../../context/display-try-on.ts";
-import { wearableSlots, type WearableSourceView } from "../../context/wearable-display.ts";
+import { AI_PRIVATE_RESULT_MAX_BYTES, privateResultId, tryOnError, tryOnSource, wearableSlots, type TryOnSource, type WearableSourceView } from "./agent-display-boundary.ts";
 
 export interface WearableSourceRouteServices {
   readonly list: (user: string, source: TryOnSource, after?: string) => Promise<{ readonly items: readonly WearableSourceView[]; readonly nextAfter: string | null }>;

@@ -1,16 +1,21 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 
-import type { IdentityPrincipal } from "../../context/account.ts";
-import type { ViewingHistoryService } from "../../orchestration/viewing-history-service.ts";
-
-interface Dependencies {
-  readonly service: Pick<ViewingHistoryService, "record" | "list" | "clear" | "remove">;
-  authenticate(req: IncomingMessage): Promise<IdentityPrincipal>;
+// The api layer imports only the api layer: the principal (P) is opaque here and the service is the structural surface
+// this route calls; the composition root passes the orchestration service and the account principal.
+export interface ViewingHistoryRouteService<P> {
+  list(principal: P, query: { readonly type: unknown; readonly cursor: unknown; readonly limit: unknown }): Promise<unknown>;
+  clear(principal: P): Promise<unknown>;
+  record(principal: P, type: string, id: string): Promise<unknown>;
+  remove(principal: P, type: string, id: string): Promise<unknown>;
+}
+interface Dependencies<P> {
+  readonly service: ViewingHistoryRouteService<P>;
+  authenticate(req: IncomingMessage): Promise<P>;
   send(res: ServerResponse, status: number, payload: unknown): void;
 }
 
 /** GET/DELETE /api/me/viewing-history and PUT/DELETE /api/me/viewing-history/:type/:id (approved UI items C, H5). */
-export function createViewingHistoryRoutes({ service, authenticate, send }: Dependencies) {
+export function createViewingHistoryRoutes<P>({ service, authenticate, send }: Dependencies<P>) {
   return async ({ req, res, url }: { readonly req: IncomingMessage; readonly res: ServerResponse; readonly url: URL }): Promise<boolean> => {
     if (url.pathname === "/api/me/viewing-history") {
       if (req.method === "GET") {

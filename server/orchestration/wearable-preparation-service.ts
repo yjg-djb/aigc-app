@@ -4,14 +4,9 @@ import { privateResultId, privateResultKey, type PrivateResultRecord } from "../
 import { captureWearableIntent, verifyWearableOverall, wearableSnapshotSha256,
   type WearableIntent, type WearableOverallRecord, type WearableSlot } from "../context/wearable-display.ts";
 
-export type WearableResolvedSource = Omit<TryOnResolvedSource, "slot"> & { readonly slot: WearableSlot };
-export interface WearablePreparationSources {
-  /** Rechecks the persisted admission and all locked source snapshots. */
-  admitted(userId: string, generationId: string): Promise<readonly WearableResolvedSource[]>;
-  resolve(userId: string, item: WearableIntent["items"][number]): Promise<WearableResolvedSource>;
-  /** Returns only an owned, unexpired private result with its authoritative parent snapshot. */
-  overall(userId: string, generationId: string): Promise<{ readonly record: WearableOverallRecord; readonly asset: PrivateResultRecord }>;
-}
+import type { WearablePreparationSources, WearableResolvedSource } from "../context/wearable-preparation.ts";
+
+export type { WearablePreparationSources, WearableResolvedSource };
 export interface WearablePreparationMedia {
   model(userId: string, modelId: string, signal?: AbortSignal): Promise<TryOnMediaReference>;
   source(userId: string, item: WearableResolvedSource, signal?: AbortSignal): Promise<TryOnMediaReference>;

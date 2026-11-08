@@ -2,7 +2,7 @@ import type { Database } from "../../core/database.ts";
 import { privateResultId } from "../../context/ai-private-result.ts";
 import { tryOnError, tryOnGarmentKey, tryOnSource, type TryOnSource } from "../../context/display-try-on.ts";
 import { resolveWearableSource } from "./display-try-on-repository.ts";
-import type { WearableResolvedSource } from "../../orchestration/wearable-preparation-service.ts";
+import type { WearableResolvedSource } from "../../context/wearable-preparation.ts";
 import type { WearableSourceView } from "../../context/wearable-display.ts";
 import { resolveVehicleDisplaySource } from "./vehicle-display-source.ts";
 

@@ -1,10 +1,13 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { readJsonBody, send } from "../http.mjs";
-import type { createWearableTaskService } from "../../orchestration/wearable-task-service.ts";
-import { agentAppError } from "../../context/agent-app-task.ts";
+import { agentAppError } from "./agent-display-boundary.ts";
 
 export function createWearableTaskRoutes(options: { authenticate(req: IncomingMessage): Promise<{ readonly accountId: string }>;
-  readonly service?: ReturnType<typeof createWearableTaskService> }) {
+  readonly service?: {
+    availability(): Promise<unknown>;
+    source(accountId: string, taskId: string): Promise<unknown>;
+    create(accountId: string, body: unknown): Promise<unknown>;
+  } }) {
   return async ({ req, res, url }: { req: IncomingMessage; res: ServerResponse; url: URL }) => {
     const root = "/api/ai/wearable/tasks", capability = url.pathname === "/api/ai/wearable/capability";
     const source = /^\/api\/ai\/wearable\/tasks\/([0-9a-f-]{36})\/source$/u.exec(url.pathname);

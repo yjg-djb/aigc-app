@@ -1,4 +1,4 @@
-import { MOBILE_AUTH_RETENTION, type MobileAuthRetentionResult } from "../storage/postgres/mobile-auth-retention.ts";
+import { MOBILE_AUTH_RETENTION, type MobileAuthRetentionResult } from "../context/mobile-auth-retention.ts";
 
 export type MobileAuthRetentionEvent =
   | { code: "MOBILE_AUTH_RETENTION_COMPLETED"; counts: MobileAuthRetentionResult }

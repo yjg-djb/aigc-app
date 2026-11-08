@@ -1,6 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { tryOnError } from "../../context/display-try-on.ts";
-import { AI_PRIVATE_RESULT_MAX_BYTES } from "../../context/ai-private-result.ts";
+import { AI_PRIVATE_RESULT_MAX_BYTES, tryOnError } from "./agent-display-boundary.ts";
 import type { WearableGrantReader } from "./wearable-media-routes.ts";
 
 /** Only an expiring opaque grant is public; its owner and source are rechecked. */

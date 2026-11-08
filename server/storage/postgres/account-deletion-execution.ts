@@ -1,6 +1,9 @@
 import { createHash } from "node:crypto";
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import { assertDisplayErasureCoverage, displayTasksPending, eraseDisplayData } from "./account-display-erasure.ts";
+import { ACCOUNT_DELETION_EXECUTION, type DeletionBlocker, type DeletionClaim, type ErasureCounts } from "../../context/account-deletion-execution.ts";
+
+export { ACCOUNT_DELETION_EXECUTION, type DeletionBlocker, type DeletionClaim, type ErasureCounts };
 
 /** Executes consumer account deletion after the 7-day cooling-off period, the way common platforms do it:
  * the profile row stays as an anonymous key for records the law requires us to keep (orders, payments,
@@ -9,8 +12,6 @@ import { assertDisplayErasureCoverage, displayTasksPending, eraseDisplayData } f
  * The display extension uses reviewed, narrowly scoped database functions; ordinary data keeps the
  * accepted transitions. File absence is recorded separately by the existing durable cleanup workers.
  */
-export const ACCOUNT_DELETION_EXECUTION = Object.freeze({ intervalMs: 5 * 60_000, lock: "account-deletion-executor-v1", anonymousName: "已注销用户" });
-
 /** Deleted in order. Each is plain personal or behavioural data with an ON DELETE CASCADE/no-guard FK to profiles. */
 export const ACCOUNT_DELETION_TABLES: readonly { readonly table: string; readonly owner: readonly string[] }[] = Object.freeze([
   { table: "public.addresses", owner: ["user_id"] },
@@ -33,14 +34,6 @@ export const ACCOUNT_DELETION_TABLES: readonly { readonly table: string; readonl
   { table: "public.viewing_history", owner: ["user_id"] },
   { table: "public.creative_user_profiles", owner: ["user_id"] },
 ]);
-
-export type DeletionBlocker = "non_consumer_account" | "privileged_role" | "store_owner" | "open_order" | "open_after_sale" | "open_refund";
-export type DeletionClaim =
-  | { kind: "none" }
-  | { kind: "busy" }
-  | { kind: "deferred"; requestId: string; reason: "display_tasks_pending" }
-  | { kind: "blocked"; requestId: string; userId: string; blockers: readonly DeletionBlocker[] }
-  | { kind: "execute"; requestId: string; userId: string; identityIssuer: string | null; identitySubject: string | null };
 
 /** Anything that must be finished or handed over first. Checked when the request is made and again when it is due. */
 export async function accountDeletionBlockers(tx: QueryExecutor, userId: string): Promise<DeletionBlocker[]> {
@@ -110,8 +103,6 @@ export async function claimDueAccountDeletion(database: Database): Promise<Delet
     return { kind: "execute", requestId, userId, identityIssuer: row.identity_issuer, identitySubject: row.identity_subject } as const;
   });
 }
-
-export type ErasureCounts = Readonly<Record<string, number>>;
 
 /** Called only after the login identity is gone. One transaction; repeatable after a failure. */
 export async function eraseAccountData(database: Database, requestId: string, userId: string): Promise<ErasureCounts> {

@@ -7,26 +7,13 @@
  * store profile, else the platform category requirements (generic guidance, not verified store
  * capability), else none.
  */
-import { designZones, type DesignZoneSpec } from "./design-zones.ts";
+import { designZones } from "./design-zones.ts";
+import type { DesignZoneSpec, ManufacturingAttributeConstraint, ManufacturingConstraintSource, ManufacturingConstraints } from "./manufacturing-constraint-types.ts";
 
-export type ManufacturingConstraintSource = "product_template" | "store_profile" | "platform_category" | "none";
+export type { ManufacturingAttributeConstraint, ManufacturingConstraintSource, ManufacturingConstraints };
 
-export interface ManufacturingAttributeConstraint { readonly label: string; readonly value?: string; readonly options?: readonly string[] }
 
-export interface ManufacturingConstraints {
-  readonly source: ManufacturingConstraintSource;
-  /** True only for capability the store itself declared (template or profile). */
-  readonly verifiedByStore: boolean;
-  readonly allowedProcesses: readonly string[];
-  readonly materials: readonly string[];
-  readonly materialsRequired: boolean;
-  readonly fixedAttributes: readonly ManufacturingAttributeConstraint[];
-  readonly editableAttributes: readonly ManufacturingAttributeConstraint[];
-  readonly forbiddenChanges: readonly string[];
-  readonly limitations: readonly string[];
-  /** Store-measured placement zones (product templates only); absent when the template has none. */
-  readonly designZones?: readonly DesignZoneSpec[];
-}
+
 
 export interface ManufacturingSourceRows {
   readonly template: {

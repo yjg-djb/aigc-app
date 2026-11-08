@@ -11,7 +11,9 @@
  */
 import { DESIGN_QUALITY_LINE, DESIGN_QUALITY_NEGATIVE, designStyle, styleRecipe } from "./design-styles.ts";
 import { textCommand, type CompositionText } from "./design-text.ts";
-import type { ManufacturingAttributeConstraint } from "./manufacturing-constraints.ts";
+import type { DesignZonePhoto, DesignZoneSpec, ManufacturingAttributeConstraint } from "./manufacturing-constraint-types.ts";
+
+export type { DesignZonePhoto, DesignZoneSpec };
 
 export const CUSTOM_ATTRIBUTE_PREFIX = "定制·";
 const PROCESS_ATTRIBUTE = CUSTOM_ATTRIBUTE_PREFIX + "工艺";
@@ -27,19 +29,6 @@ const LETTERING_PROCESSES = new Set(["激光刻字"]);
 const AREA_PROCESSES = new Set(["数码直喷", "热转印", "电脑刺绣", "贴片刺绣", "反光贴膜",
   "UV 打印", "热升华", "丝网印刷", "烫金", "激光雕刻图案"]);
 
-export interface DesignZonePhoto {
-  readonly url: string; readonly sha256: string; readonly mime_type: "image/png" | "image/jpeg" | "image/webp";
-  /** The photo is itself AI-generated and already labelled "AI生成" (a generated back view). */
-  readonly provenance_marked?: true;
-}
-export interface DesignZoneSpec {
-  readonly kind: "area" | "band" | "plate";
-  readonly option: string;
-  readonly processes: readonly string[];
-  readonly photo: DesignZonePhoto;
-  /** The geometry exactly as the engine's zone contract expects it (validated again there). */
-  readonly geometry: Readonly<Record<string, string | number | readonly unknown[]>>;
-}
 
 const record = (value: unknown): Record<string, unknown> | null =>
   value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;

@@ -6,7 +6,7 @@
  * look, never a living artist or a protected work. Only for store-measured area zones (surface graphics);
  * other products keep the whole-image path unchanged.
  */
-import type { ManufacturingConstraints } from "./manufacturing-constraints.ts";
+import type { ManufacturingConstraints } from "./manufacturing-constraint-types.ts";
 
 const PRINT = ["数码直喷", "热转印", "UV 打印", "热升华"] as const;
 const SPOT = ["丝网印刷"] as const;

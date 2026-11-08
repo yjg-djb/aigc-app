@@ -1,10 +1,13 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { readJsonBody, send } from "../http.mjs";
-import type { createVehicleProductTaskService } from "../../orchestration/vehicle-product-task-service.ts";
-import { agentAppError } from "../../context/agent-app-task.ts";
+import { agentAppError } from "./agent-display-boundary.ts";
 
 export function createVehicleProductTaskRoutes(options: { authenticate(req: IncomingMessage): Promise<{ readonly accountId: string }>;
-  readonly service?: ReturnType<typeof createVehicleProductTaskService> }) {
+  readonly service?: {
+    availability(): Promise<unknown>;
+    source(accountId: string, taskId: string): Promise<unknown>;
+    create(accountId: string, body: unknown): Promise<unknown>;
+  } }) {
   return async ({ req, res, url }: { req: IncomingMessage; res: ServerResponse; url: URL }) => {
     const root = "/api/ai/vehicle-product/tasks", capability = url.pathname === "/api/ai/vehicle-product/capability";
     const source = /^\/api\/ai\/vehicle-product\/tasks\/([0-9a-f-]{36})\/source$/u.exec(url.pathname);

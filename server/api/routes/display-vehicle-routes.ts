@@ -1,9 +1,8 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import type { createDisplayVehicleCatalog } from "../../orchestration/display-vehicle-catalog.ts";
 
 export function createDisplayVehicleRoutes(options: {
   authenticate(req:IncomingMessage):Promise<{accountId:string}>;
-  catalog:ReturnType<typeof createDisplayVehicleCatalog>;
+  catalog:{ content():{ readonly bytes:Uint8Array; readonly contentType:string }; personal(owner:string,id:string):Promise<unknown>; platform(owner:string):Promise<unknown> };
   preflight():Promise<void>;
 }) {
   return async ({req,res,url}:{req:IncomingMessage;res:ServerResponse;url:URL}) => {

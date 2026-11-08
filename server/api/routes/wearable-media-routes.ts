@@ -1,6 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { tryOnError } from "../../context/display-try-on.ts";
-import { AI_PRIVATE_RESULT_MAX_BYTES } from "../../context/ai-private-result.ts";
+import { AI_PRIVATE_RESULT_MAX_BYTES, tryOnError } from "./agent-display-boundary.ts";
 
 export interface WearableGrantReader {
   readGrant(token: string, signal: AbortSignal): Promise<{ readonly bytes: Uint8Array;

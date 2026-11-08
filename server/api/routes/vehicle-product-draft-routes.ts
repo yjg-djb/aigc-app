@@ -1,10 +1,13 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { readJsonBody, send } from "../http.mjs";
-import { agentAppError } from "../../context/agent-app-task.ts";
-import type { createVehicleProductDraftService } from "../../orchestration/vehicle-product-draft-service.ts";
+import { agentAppError } from "./agent-display-boundary.ts";
 
 export function createVehicleProductDraftRoutes(options: { authenticate(req: IncomingMessage): Promise<{ readonly accountId: string }>;
-  readonly service: ReturnType<typeof createVehicleProductDraftService> }) {
+  readonly service: {
+    list(accountId: string, after?: string): Promise<unknown>;
+    save(accountId: string, body: unknown): Promise<unknown>;
+    submit(accountId: string, id: string, body: unknown): Promise<unknown>;
+  } }) {
   return async ({ req, res, url }: { req: IncomingMessage; res: ServerResponse; url: URL }) => {
     const root = "/api/ai/vehicle-product/drafts", list = url.pathname === root;
     const submit = /^\/api\/ai\/vehicle-product\/drafts\/([0-9a-f-]{36})\/submit$/u.exec(url.pathname);

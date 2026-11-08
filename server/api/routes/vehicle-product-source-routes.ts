@@ -1,11 +1,9 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { send } from "../http.mjs";
-import { privateResultId, AI_PRIVATE_RESULT_MAX_BYTES } from "../../context/ai-private-result.ts";
-import { tryOnError, tryOnSource, type TryOnSource } from "../../context/display-try-on.ts";
-import type { VehicleDisplaySource } from "../../context/vehicle-product-display.ts";
+import { AI_PRIVATE_RESULT_MAX_BYTES, privateResultId, tryOnError, tryOnSource, type TryOnSource, type VehicleDisplaySourceView } from "./agent-display-boundary.ts";
 
 export interface VehicleProductSourceServices {
-  resolve(user: string, item: { source: TryOnSource; id: string }): Promise<VehicleDisplaySource>;
+  resolve(user: string, item: { source: TryOnSource; id: string }): Promise<VehicleDisplaySourceView>;
     readSource(user: string, source: TryOnSource, id: string, signal: AbortSignal): Promise<{ readonly bytes: Uint8Array;
       readonly contentType: "image/jpeg" | "image/png" | "image/webp"; readonly expiresAt: string }>;
 }

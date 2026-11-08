@@ -1,18 +1,35 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 
-import type { IdentityPrincipal } from "../../context/account.ts";
-import type { CrowdfundingService } from "../../orchestration/crowdfunding-service.ts";
-
-interface Dependencies {
-  readonly service: Omit<CrowdfundingService, "settle" | "creatorQualified">;
-  authenticate(req: IncomingMessage): Promise<IdentityPrincipal>;
-  optionalAuthenticate(req: IncomingMessage): Promise<IdentityPrincipal | null>;
+// The api layer imports only the api layer: the principal (P) is opaque here and the service is the structural surface
+// this route calls; the composition root passes the orchestration service and the account principal.
+export interface CrowdfundingRouteService<P> {
+  listPublic(principal: P | null, query: { readonly filter: unknown; readonly cursor: unknown; readonly limit: unknown }): Promise<unknown>;
+  getPublic(principal: P | null, id: string): Promise<unknown>;
+  reserve(principal: P, id: string, body: unknown): Promise<unknown>;
+  myReservations(principal: P): Promise<unknown>;
+  listStore(principal: P): Promise<unknown>;
+  createDraft(principal: P, body: unknown, rawKey: unknown): Promise<{ readonly replayed: boolean; readonly item: unknown }>;
+  getStore(principal: P, id: string): Promise<unknown>;
+  updateDraft(principal: P, id: string, body: unknown): Promise<unknown>;
+  submit(principal: P, id: string, body: unknown): Promise<unknown>;
+  withdraw(principal: P, id: string, body: unknown): Promise<unknown>;
+  endEarly(principal: P, id: string, body: unknown): Promise<unknown>;
+  price(principal: P, id: string, body: unknown): Promise<unknown>;
+  reviewQueue(principal: P): Promise<unknown>;
+  review(principal: P, id: string, body: unknown): Promise<unknown>;
+  readSettings(principal: P): Promise<unknown>;
+  saveSettings(principal: P, body: unknown): Promise<unknown>;
+}
+interface Dependencies<P> {
+  readonly service: CrowdfundingRouteService<P>;
+  authenticate(req: IncomingMessage): Promise<P>;
+  optionalAuthenticate(req: IncomingMessage): Promise<P | null>;
   readJsonBody(req: IncomingMessage): Promise<unknown>;
   send(res: ServerResponse, status: number, payload: unknown): void;
 }
 
 /** Crowdfunding phase 1 (user-approved 2026-11-04): public reads, reservations, the store back office, platform review and settings. */
-export function createCrowdfundingRoutes({ service, authenticate, optionalAuthenticate, readJsonBody, send }: Dependencies) {
+export function createCrowdfundingRoutes<P>({ service, authenticate, optionalAuthenticate, readJsonBody, send }: Dependencies<P>) {
   return async ({ req, res, url }: { readonly req: IncomingMessage; readonly res: ServerResponse; readonly url: URL }): Promise<boolean> => {
     const path = url.pathname, method = req.method, decode = (value: string | undefined) => decodeURIComponent(value ?? "");
     if (path === "/api/crowdfunding" && method === "GET") {
