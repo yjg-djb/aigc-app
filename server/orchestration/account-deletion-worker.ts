@@ -65,7 +65,7 @@ export function createAccountDeletionWorker(options: {
     if (stopped || running) return;
     running = pass().finally(() => {
       running = null;
-      if (!stopped) { timer = setTimeout(tick, intervalMs); timer.unref(); }
+      if (!stopped) { timer = setTimeout(tick, intervalMs); (timer as unknown as { unref?: () => void }).unref?.(); }
     });
   }
   return Object.freeze({

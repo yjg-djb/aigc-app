@@ -34,7 +34,7 @@ export function createMobileAuthRetentionWorker(options: {
       running = null;
       if (!stopped) {
         timer = setTimeout(tick, MOBILE_AUTH_RETENTION.intervalMs);
-        timer.unref();
+        (timer as unknown as { unref?: () => void }).unref?.();
       }
     });
   }
