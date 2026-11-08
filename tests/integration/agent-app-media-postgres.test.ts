@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Database } from "../../server/core/database.ts";

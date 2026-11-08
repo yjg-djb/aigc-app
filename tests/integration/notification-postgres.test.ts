@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { afterAll,beforeAll,describe,expect,it } from "vitest";
 
 import type { IdentityPrincipal } from "../../server/context/account.ts";

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { captureAgentAppCommand } from "../../server/context/agent-app-task.ts";
 import { createPostgresAgentAppTaskRepository } from "../../server/storage/postgres/agent-app-task-repository.ts";
 import { createHash, randomUUID } from "node:crypto";

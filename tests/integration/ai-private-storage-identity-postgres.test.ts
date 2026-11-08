@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { parallelPostgresUrl } from "../fixtures/parallel-postgres-url.ts";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "../../server/core/database.ts";

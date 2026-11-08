@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { randomUUID } from "node:crypto";
 import { runOutputReviewOperator } from "../fixtures/output-review-operator.ts";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";

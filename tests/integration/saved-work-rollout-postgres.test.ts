@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { createHash, randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";

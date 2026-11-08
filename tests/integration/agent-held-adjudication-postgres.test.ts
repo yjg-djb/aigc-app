@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import { startAgentApiFixture } from "../fixtures/agent-app-api.ts";

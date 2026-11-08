@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { agentAppRuntimeMigrations } from "../../server/candidates/agent-app-migrations.ts";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -104,7 +105,11 @@ describe.skipIf(!url).sequential("Agent App cancellation and undispatched expiry
     expect((await h.request(`/api/ai/agent-tasks/${first}/cancel`, { idempotencyKey: key, credits: 100 })).status).toBe(400);
     expect((await cancel(h, first, key)).status).toBe(200); expect((await cancel(h, second, key)).status).toBe(409);
     await database.query("update profiles set account_status='deleted' where id=$1::uuid", [h.userId]);
-    expect((await cancel(h, second)).status).toBe(404); expect((await cancel(h, first, key)).status).toBe(404);
+    // Since eac299bea (2026-09-13) every Agent request first passes platform supervision: a deleted account is refused
+    // before any task lookup (403 ACCOUNT_ACCESS_DISABLED), so it cannot probe its tasks or replay a cancellation.
+    for (const response of [await cancel(h, second), await cancel(h, first, key)]) {
+      expect(response.status).toBe(403); expect((await response.json() as { code: string }).code).toBe("ACCOUNT_ACCESS_DISABLED");
+    }
   });
   it("replays the original create key as cancelled without another reservation", async () => {
     const h = await setup(), input = h.createInput(); await h.request("/api/ai/agent-tasks/creative", input);

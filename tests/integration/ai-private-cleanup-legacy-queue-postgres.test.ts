@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { parallelPostgresUrl } from "../fixtures/parallel-postgres-url.ts";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
