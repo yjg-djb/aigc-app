@@ -4,6 +4,7 @@ import { createServer } from "node:http";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createPostgresDatabase } from "../../server/storage/postgres/database.ts";
 import { applyPostgresMigrations } from "../../server/storage/postgres/migrations.ts";
+import { installContentMutationReceiptSchema } from "../../server/storage/postgres/content-mutation-receipt-schema.ts";
 import { privateOperationsRuntimeMigrations } from "../../server/candidates/private-operations-runtime.ts";
 import { agentAppUpgradePlan, runAgentAppUpgrade } from "../../server/candidates/agent-app-upgrade.ts";
 import { agentAppRuntimeMigrations, AGENT_APP_SCHEMA, designerAppRuntimeMigrations, DESIGNER_APP_SCHEMA, tryOnAppRuntimeMigrations, TRY_ON_APP_SCHEMA } from "../../server/candidates/agent-app-migrations.ts";
@@ -33,6 +34,8 @@ describe.skipIf(!url).sequential("ordinary account and owned works API companion
     admin = createPostgresDatabase({ connectionString: url! }); await admin.query(`create database ${name}`);
     const connection = new URL(url!); connection.pathname = `/${name}`; databaseUrl = connection.href;
     database = createPostgresDatabase({ connectionString: databaseUrl }); await applyPostgresMigrations(database, privateOperationsRuntimeMigrations);
+    // Creating a work requires the original-mutation receipt schema since af10ad168 (2026-10-05); installed live.
+    await installContentMutationReceiptSchema(database);
     await new Promise<void>(resolve => jwks.listen(0, "127.0.0.1", resolve));
     const address = jwks.address(); if (!address || typeof address === "string") throw Error("FIXTURE_JWKS_ADDRESS_INVALID");
     issuer = `http://127.0.0.1:${address.port}/synthetic-issuer`;
