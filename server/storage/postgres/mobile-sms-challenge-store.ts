@@ -42,9 +42,10 @@ export function createPostgresMobileSmsChallengeStore(database: Database, rateKe
       });
     },
     async put(input) {
+      // Creation, verification and cleanup must use the same clock even when the API host clock drifts.
       await database.query(
-        "INSERT INTO mobile_auth.sms_challenges (id, phone, digest, binding, expires_at, attempts_left) VALUES ($1, $2, $3, $4, $5, $6)",
-        [input.id, input.phone, input.digest, input.binding, new Date(input.expiresAt), input.attempts],
+        "INSERT INTO mobile_auth.sms_challenges (id, phone, digest, binding, expires_at, attempts_left) VALUES ($1, $2, $3, $4, clock_timestamp() + ($5::integer * interval '1 millisecond'), $6)",
+        [input.id, input.phone, input.digest, input.binding, input.ttlMs, input.attempts],
       );
     },
     consume(input) {

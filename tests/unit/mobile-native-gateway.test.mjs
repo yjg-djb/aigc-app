@@ -56,7 +56,7 @@ async function smsFixture(t, provider) {
   const challenges = new Map(), sent = [], registered = [], resets = [], calls = [];
   const store = {
     reserve: async () => true,
-    put: async input => { challenges.set(input.id, { ...input }); },
+    put: async input => { challenges.set(input.id, { ...input, expiresAt: Date.now() + input.ttlMs }); },
     consume: async ({ id, digest, binding, now }) => {
       const row = challenges.get(id); if (!row) return null;
       if (row.expiresAt <= now || row.digest !== digest || row.binding !== binding) { if (--row.attempts <= 0) challenges.delete(id); return null; }

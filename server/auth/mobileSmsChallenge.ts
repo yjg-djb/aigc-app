@@ -6,7 +6,7 @@ import { createHmac, randomBytes, randomInt } from "node:crypto";
  */
 export interface MobileSmsChallengeStore {
   reserve(input: { phone: string; networkKey: string; now: number }): Promise<boolean>;
-  put(input: { id: string; phone: string; digest: string; binding: string; expiresAt: number; attempts: number }): Promise<void>;
+  put(input: { id: string; phone: string; digest: string; binding: string; ttlMs: number; attempts: number }): Promise<void>;
   consume(input: { id: string; digest: string; binding: string; now: number }): Promise<{ phone: string } | null>;
   remove(id: string): Promise<void>;
 }
@@ -52,7 +52,7 @@ export function createMobileSmsChallengeService(options: {
       const code = randomInt(0, 1_000_000).toString().padStart(6, "0");
       try {
         if (!await options.store.reserve({ phone, networkKey, now: now() })) throw new MobileSmsError("RATE_LIMITED");
-        await options.store.put({ id, phone, digest: digest(id, code), binding, expiresAt: now() + 300_000, attempts: 5 });
+        await options.store.put({ id, phone, digest: digest(id, code), binding, ttlMs: 300_000, attempts: 5 });
         try {
           await options.delivery.sendVerificationCode({ phone, code, expiresInSeconds: 300 });
         } catch {

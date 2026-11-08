@@ -7,7 +7,7 @@ function fixture() {
   const rows = new Map(); let delivered, time = 0, allowed = true;
   const store = {
     async reserve() { return allowed; },
-    async put(row) { rows.set(row.id, row); },
+    async put(row) { rows.set(row.id, { ...row, expiresAt: time + row.ttlMs }); },
     async remove(id) { rows.delete(id); },
     async consume({ id, digest, binding, now }) {
       const row = rows.get(id);
@@ -20,7 +20,7 @@ function fixture() {
   };
   const delivery = { async sendVerificationCode(input) { delivered = input; } };
   const service = createMobileSmsChallengeService({ store, delivery, pepper: new Uint8Array(32).fill(9), now: () => time });
-  return { service, store, delivery, rows, delivered: () => delivered, expire: () => { time = 300000; }, limit: () => { allowed = false; } };
+  return { service, store, delivery, rows, delivered: () => delivered, setTime: value => { time = value; }, expire: () => { time = 300000; }, limit: () => { allowed = false; } };
 }
 const binding = "a".repeat(43);
 test("phone normalization never turns an internal account name into a phone", () => {
@@ -43,6 +43,18 @@ test("expired, wrong binding and exhausted attempts fail closed", async () => {
   await assert.rejects(f.service.verify(r.challengeId, f.delivered().code, binding), { code: "INVALID_CODE" });
   const next = await f.service.request("13800138000", binding, "test-network"); f.expire();
   await assert.rejects(f.service.verify(next.challengeId, f.delivered().code, binding), { code: "INVALID_CODE" });
+});
+test("the correct code is accepted just before five minutes and rejected at expiry", async () => {
+  const f = fixture();
+  const valid = await f.service.request("13800138000", binding, "test-network");
+  const validCode = f.delivered().code;
+  f.setTime(299999);
+  assert.deepEqual(await f.service.verify(valid.challengeId, validCode, binding), { verifiedPhone: "+8613800138000" });
+  f.setTime(0);
+  const expired = await f.service.request("13800138000", binding, "test-network");
+  const expiredCode = f.delivered().code;
+  f.setTime(300000);
+  await assert.rejects(f.service.verify(expired.challengeId, expiredCode, binding), { code: "INVALID_CODE" });
 });
 test("rate limit precedes delivery", async () => {
   const f = fixture(); f.limit();
