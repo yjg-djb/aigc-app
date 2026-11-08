@@ -973,7 +973,7 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
     await expect(service.read(t.principal,item,signal)).rejects.toMatchObject({statusCode:404});expect(read).not.toHaveBeenCalled();
     await t.pay();
     for(const p of [{...t.principal,accountDomain:"consumer" as const},{...t.principal,accountDomain:"platform" as const},{...t.principal,subject:randomUUID()}])await expect(service.read(p,item,signal)).rejects.toMatchObject({statusCode:404});await expect(service.read({...t.principal,assuranceLevel:"aal1" as const},item,signal)).resolves.toBeTruthy();
-    expect(read).not.toHaveBeenCalled();
+    expect(read).toHaveBeenCalledTimes(1); // the aal1 store read above (no aal2 since 3057bc2ce, user-approved 2026-10-29)
     const snapshots=(await t.rows()).rows.map(row=>JSON.parse(String(row.snapshot_json)) as {orderItemId:string;source:{generationId:string};copy:{objectKey:string;sha256:string}});
     for(const snapshot of snapshots)await createPostgresPrivateResultRepository(database).revoke(t.h.userId,snapshot.source.generationId);
     for(const snapshot of snapshots){const result=await service.read(t.principal,snapshot.orderItemId,signal);expect(createHash("sha256").update(result.bytes).digest("hex")).toBe(snapshot.copy.sha256);expect(Object.keys(result).sort()).toEqual(["bytes","contentType"]);}
@@ -1035,17 +1035,18 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
       await expect(download()).rejects.toMatchObject({status:404});expect(read).not.toHaveBeenCalled();
       await t.pay();
       await expect(download(fixture.token(t.principal.subject,{acr:"2",aud:"foreign-audience"}))).rejects.toMatchObject({status:401});
-      await expect(download(fixture.token(t.principal.subject,{acr:"1"}))).rejects.toMatchObject({status:404});
+      // Since 3057bc2ce (user-approved 2026-10-29) the store signs in without a one-time code: acr 1 downloads its paid copy.
+      await expect(download(fixture.token(t.principal.subject,{acr:"1"}))).resolves.toMatchObject({filename:expect.stringMatching(new RegExp(`^order-design-${item}\.`))});
       await expect(download(fixture.token(randomUUID(),{acr:"2"}))).rejects.toMatchObject({status:404});
-      expect(read).not.toHaveBeenCalled();
+      expect(read).toHaveBeenCalledTimes(1);
       const snapshots=await t.rows(),snapshot=JSON.parse(String(snapshots.rows.find(row=>row.order_item_id===item)!.snapshot_json)) as {copy:{sha256:string;byteLength:number}};
       const file=await download();
       expect(file.filename).toBe(`order-design-${item}.${file.extension}`);
       expect(file.blob.size).toBe(snapshot.copy.byteLength);
       expect(createHash("sha256").update(new Uint8Array(await file.blob.arrayBuffer())).digest("hex")).toBe(snapshot.copy.sha256);
-      expect(read).toHaveBeenCalledTimes(1);
+      expect(read).toHaveBeenCalledTimes(2);
       await database.query("update orders set status='refunded',payment_status='refunded' where id=$1",[t.orderId]);
-      await expect(download()).rejects.toMatchObject({status:404});expect(read).toHaveBeenCalledTimes(1);
+      await expect(download()).rejects.toMatchObject({status:404});expect(read).toHaveBeenCalledTimes(2);
       expect((await t.rows()).rows).toEqual(snapshots.rows);
       expect(transport.mock.calls.every(([,init])=>init?.cache==="no-store"&&init.redirect==="error"&&init.credentials==="omit")).toBe(true);
     }finally{transport.mockRestore();await runtime!.close();await fixture.close();await new Promise<void>((resolve,reject)=>server.close(error=>error?reject(error):resolve()));}
@@ -1289,11 +1290,13 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
       expect((await request(`/api/ai/designer/order-intents/${t.input.idempotencyKey}/commit`,{})).status).toBe(200);
       expect((await t.state()).rows[0]).toMatchObject({orders:1,snapshots:2});
       fail=true;await expect.poll(()=>t.host.snapshot().status).toBe("degraded");
-      const degraded=await request("/api/health/ready");expect(degraded.status).toBe(503);expect(await degraded.json()).toMatchObject({code:"INTERNAL_ERROR",retryable:true});
+      // Since 94ffa641c (2026-10-19 outage) a failing AI worker is reported, never gating readiness (login, consoles and orders stay up).
+      const degraded=await request("/api/health/ready");expect(degraded.status).toBe(200);expect(await degraded.json()).toMatchObject({agentApp:{ok:false,status:"degraded"},designerOrders:{ready:true}});
       fail=false;await expect.poll(()=>t.host.snapshot().status).toBe("ready");expect((await request("/api/health/ready")).status).toBe(200);
-      // An isolated worker database health failure must also make the combined API unavailable.
+      // The worker's own database connection failing is an AI-worker failure: since 94ffa641c (2026-10-19) it is reported
+      // in details and AI submissions refuse, but login, consoles and orders stay ready (the API's own database still gates).
       const health=database.health;database.health=async()=>{throw Error("synthetic unavailable worker connection");};
-      try {const response=await request("/api/health/ready");expect(response.status).toBe(503);expect(await response.json()).toMatchObject({code:"INTERNAL_ERROR",retryable:true});}
+      try {const response=await request("/api/health/ready");expect(response.status).toBe(200);expect(await response.json()).toMatchObject({agentApp:{ok:false,status:"degraded"},designerOrders:{ready:true}});}
       finally {database.health=health;}
       await api.shutdown();expect(t.host.snapshot().status).toBe("stopped");expect(t.worker.closed).toHaveBeenCalledOnce();
     } finally {await api?.shutdown();await t.host.shutdown();t.restore();}
@@ -1389,10 +1392,13 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
       const list=await request("/api/merchant/orders?limit=20");expect(list.status).toBe(200);expect(await list.json()).toMatchObject({items:expect.arrayContaining([expect.objectContaining({id:item.fulfillment_id})])});
       const detail=await request(`/api/merchant/orders/${item.fulfillment_id}`);expect(detail.status).toBe(200);
       expect(await detail.json()).toMatchObject({store_id:t.store,orders:{payment_status:"paid"},order_items:expect.arrayContaining([expect.objectContaining({id:item.id,customization:{designer_purchase:expect.any(Object)}})])});
-      for(const [bearer,scope,status] of [[t.fixture.token(t.h.userId),"store",401],[token("platform"),"store",401],[token("store"),"platform",403],[token("store",foreignSubject),"store",404],[token("store",subject,{acr:"1",amr:[]}),"store",404]] as const){
+      for(const [bearer,scope,status] of [[t.fixture.token(t.h.userId),"store",401],[token("platform"),"store",401],[token("store"),"platform",403],[token("store",foreignSubject),"store",404]] as const){
         const denied=await request(path,bearer,scope);expect(denied.status).toBe(status);expect(await denied.text()).not.toContain("designer-delivery-copies/");
       }
       const snapshot=JSON.parse(String((await database.query("select snapshot_json from designer_order_deliveries where order_item_id=$1",[item.id])).rows[0]!.snapshot_json)) as {copy:{sha256:string}};
+      // Since 3057bc2ce (user-approved 2026-10-29) the store signs in with a password only (acr 1): same paid copy.
+      const passwordOnly=await request(path,token("store",subject,{acr:"1",amr:[]}),"store");expect(passwordOnly.status).toBe(200);
+      expect(createHash("sha256").update(new Uint8Array(await passwordOnly.arrayBuffer())).digest("hex")).toBe(snapshot.copy.sha256);
       const downloaded=await request(path);expect(downloaded.status).toBe(200);expect(downloaded.headers.get("cache-control")).toBe("private, no-store");
       expect(createHash("sha256").update(new Uint8Array(await downloaded.arrayBuffer())).digest("hex")).toBe(snapshot.copy.sha256);
       await database.query("update management_accounts set status='suspended' where id=$1",[accountId]);

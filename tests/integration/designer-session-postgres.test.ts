@@ -294,7 +294,7 @@ describe.skipIf(!url).sequential("persistent designer dialogue → explicit priv
   },30000);
   it.each([false,true])("keeps native negative-appearance wording through dialogue admission and settlement (qualified mark: %s)",async qualified=>{
     const t=await setup(10,true),credit=await t.h.credit(),guide=designerGuide();
-    const prompt="保持灰色T恤版型，左胸使用原创白色几何山峰，无文字、无商标感、无复杂细节。"+(qualified?"但保留原商标。":"");
+    const prompt="保持灰色T恤版型，左胸使用原创白色几何山峰，无文字、无商标感、无复杂细节。"+(qualified?"但要仿制品牌商标。":""); // v7 (user-approved 2026-10-03) reviews explicit deceptive conduct, not a plain "keep the mark".
     t.engine.guide.mockResolvedValueOnce({...guide,generationPrompt:prompt,brief:{...guide.brief,designElements:["原创几何山峰"],constraints:["无文字、无商标感、无复杂细节"]}});
     const turn={...t.turn("左胸加入原创白色几何山峰"),generation:{expectedPriceVersion:t.h.policies.creative.priceVersion}};
     expect((await t.request(`/${t.session.id}/turns`,turn)).status).toBe(202);

@@ -289,7 +289,9 @@ describe.skipIf(!url).sequential("purchase-only source compatibility", () => {
         const patch = commerceRulePatch({ mode: "fixed", fee: "3.00", scope: "正面刻字", dirty: true, unsupported: false }, approved.customization_schema);
         const pending = await management.request("store", `/api/merchant/products/${created.id}`, "PATCH", { ...patch, status: "pending_review", expected_updated_at: approved.updated_at, idempotency_key: randomUUID() }) as MerchantProduct;
         expect(pending.current_review_version_id).not.toBe(created.current_review_version_id);
-        await http.post("purchase-quote", line, 409);
+        // Rule confirmed by the user 2026-10-14 (c1210915a): while a change to a live product is under review, the approved
+        // version stays on sale at its approved price; the new fee applies only after approval.
+        expect(await http.post("purchase-quote", line)).toMatchObject({ quote: { quoteVersion: old.quote.quoteVersion } });
         await management.approve(created, 409);
         const reapproved = await management.approve(pending);
         const fresh = await http.post("purchase-quote", line) as { quote: { quoteVersion: string } };

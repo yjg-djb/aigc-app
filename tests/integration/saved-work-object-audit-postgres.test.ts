@@ -81,5 +81,5 @@ describe.skipIf(!url).sequential("saved-work audit query on real isolated Postgr
     const after = (await db.query<{ expires_at: Date }>("select expires_at from ai_private_results where generation_id=$1", [task.id])).rows[0]!;
     expect(after.expires_at.toISOString()).toBe(original.expires_at.toISOString());
     await expect(createPostgresPrivateResultRepository(db).authorize(h.userId, task.id)).rejects.toMatchObject({ statusCode: 404 });
-  });
+  }, 20000); // Waits for the result to expire (~6-7s) on purpose.
 });

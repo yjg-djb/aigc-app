@@ -46,12 +46,14 @@ const connection = process.env.REGISTRATION_TEST_DATABASE_URL;
   afterAll(async () => { await db.close(); await root.query(`DROP DATABASE IF EXISTS ${name}`); await root.close(); });
   const read = async () => await onboard.read(shop) as StoreOnboardingState;
   const review = async (decision: string, p = admin) => { const key = randomUUID(); return catalog.transitionStore(p, state.store!.id, { decision, reason: "测试审核意见", idempotency_key: key }, key); };
-  it("permits only the independent store identity with MFA; registration grants nothing", async () => {
+  // User-approved 2026-10-29 (3057bc2ce): store accounts sign in with phone and password; onboarding no longer requires aal2.
+  it("permits only the independent store identity; registration grants nothing", async () => {
     expect(await read()).toEqual({ store: null, revision: null, authorized: false });
     await expect(accounts.assertAccess(shop)).rejects.toMatchObject({ statusCode: 403 });
-    for (const p of [admin, { ...shop, accountDomain: "consumer" as const }, { ...shop, accountId: randomUUID() }, { ...shop, assuranceLevel: "aal1" as const }]) {
+    for (const p of [admin, { ...shop, accountDomain: "consumer" as const }, { ...shop, accountId: randomUUID() }]) {
       expect(() => onboard.read(p)).toThrow();
     }
+    expect(await onboard.read({ ...shop, assuranceLevel: "aal1" as const })).toEqual({ store: null, revision: null, authorized: false });
     expect(() => onboard.submit(shop, { ...form, role: "admin" }, randomUUID())).toThrow();
   });
   it("submits once under parallel retries and appears in the real platform review queue", async () => {

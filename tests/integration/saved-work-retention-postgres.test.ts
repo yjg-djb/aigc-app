@@ -92,7 +92,7 @@ describe.skipIf(!url).sequential("saved works survive temporary expiry until own
       expect(result.code).not.toBe(0);
       expect(await savedWorkReadTable(db)).toBe("ai_private_results");
     });
-  });
+  }, 20000); // The operator waits its full lock_timeout (5s) before refusing, plus a process start.
   it("reproduces the legacy expiry and does not resurrect old confirmations on installation", async () => {
     const h = await setup(), task = await creative(h), sources = createPostgresTryOnSourceRepository(db);
     const legacyOwner = await setup(3600000), legacy = await creative(legacyOwner);
