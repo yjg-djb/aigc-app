@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import time
 import unittest
 import uuid
 
@@ -209,6 +210,50 @@ class LiveShapedDatabase(TransitionCases, unittest.TestCase):
 @unittest.skipUnless(CONTAINER and engine(), 'needs PLAN_B_TEST_CONTAINER and the engine dependencies')
 class WithProvisionsTable(TransitionCases, unittest.TestCase):
     WITH_PROVISIONS = True
+
+
+@unittest.skipUnless(CONTAINER, 'needs PLAN_B_TEST_CONTAINER')
+class RestoreFixture(unittest.TestCase):
+    """2026-11-09 switch attempt 1: Codex's restore fixture (only its superuser) could not restore the 0148 dump
+    (role ido_display_source_eraser_v1 owns erase_display_payloads_v1). With the source's roles created first, the
+    exact pg_restore of Codex's backup succeeds and keeps the owner."""
+
+    def test_codex_restore_needs_the_source_roles_first(self):
+        env = dict(os.environ, MSYS_NO_PATHCONV='1')
+        image = subprocess.run(['docker', 'inspect', CONTAINER, '--format', '{{.Config.Image}}'], capture_output=True, env=env).stdout.decode().strip()
+        dump = subprocess.run(['docker', 'exec', CONTAINER, 'pg_dump', '--no-password', '-U', 'postgres', '-d', TEMPLATE, '--format=custom'],
+                              capture_output=True, env=env, timeout=300).stdout
+        roles = json.loads(psql(TEMPLATE, switch.ROLES_SQL).stdout.decode().strip())['roles']
+        self.assertIn('ido_display_source_eraser_v1', roles)
+        name = 'planb-restore-' + uuid.uuid4().hex[:8]
+        run = lambda *a, data=None: subprocess.run(['docker', *a], input=data, capture_output=True, env=env, timeout=300)
+        restore = ['exec', '-i', name, 'pg_restore', '--no-password', '--exit-on-error', '--single-transaction', '-U', 'postgres', '-d', TEMPLATE]
+        def fresh():   # Codex's fixture: empty database, only its superuser, no network
+            run('rm', '-f', name)
+            run('run', '-d', '--name', name, '--network', 'none', '-e', 'POSTGRES_HOST_AUTH_METHOD=trust', '-e', 'POSTGRES_USER=postgres',
+                '-e', 'POSTGRES_DB=' + TEMPLATE, image)
+            for _ in range(60):
+                ready = run('exec', name, 'pg_isready', '-U', 'postgres', '-d', TEMPLATE).returncode == 0
+                if ready and run('exec', name, '/bin/sh', '-c', 'test "$(cat /proc/1/comm)" = postgres').returncode == 0: return
+                time.sleep(1)
+            self.fail('fixture did not start')
+        try:
+            fresh()
+            failed = run(*restore, data=dump)   # Codex's restore as it ran: refused on the missing role
+            self.assertNotEqual(failed.returncode, 0)
+            self.assertIn(b'role "ido_display_source_eraser_v1" does not exist', failed.stderr)
+            fresh()
+            for role in roles:   # the patched step: same command form as switch.RESTORE_ROLES
+                created = run('exec', '-i', name, 'psql', '-X', '--no-password', '-v', 'ON_ERROR_STOP=1', '-qAt', '-U', 'postgres', '-d', TEMPLATE,
+                              data=('CREATE ROLE "' + role + '" NOLOGIN;\n').encode())
+                self.assertEqual(created.returncode, 0, created.stderr)
+            restored = run(*restore, data=dump)
+            self.assertEqual(restored.returncode, 0, restored.stderr[-800:])
+            owner = run('exec', name, 'psql', '-X', '-U', 'postgres', '-d', TEMPLATE, '-qAt', '-c',
+                        "select max(id) from app_schema_migrations; select pg_get_userbyid(proowner) from pg_proc where proname='erase_display_payloads_v1';")
+            self.assertEqual(owner.stdout.decode().split(), ['0148_display_payload_erasure_candidate', 'ido_display_source_eraser_v1'])
+        finally:
+            run('rm', '-f', name)
 
 
 class Inputs(unittest.TestCase):

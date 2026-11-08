@@ -47,6 +47,14 @@ daily allowance (30, creation + display) is separate and stays inactive until a 
   can never resume. Only unresolved calls of queued/running (or missing) tasks block now; ended ones are counted
   (`endedUnresolvedCalls`) and must not change. A refusal now prints which fields differ. Lesson E22. Package v3.
 
+- Switch attempt 1 (package v3, eeac70bcf, folder `creation-review33-plan-b-20261108-v1`) failed in backup-and-rehearsal
+  with `BrokenPipeError`: no stop, no database change, v6 reopened (`plan-b-restored-v6`). Codex's restore fixture has
+  only its superuser, and the 0148 dump names role `ido_display_source_eraser_v1` (owner of `erase_display_payloads_v1`),
+  so `pg_restore --exit-on-error` stopped while the dump was still being written. Reproduced locally. The controller now
+  reads the live roles (`ROLES_SQL`) and creates them `NOLOGIN` in the disposable fixture before `pg_restore` (a
+  one-step patch of Codex's restore, `RESTORE_ROLES`); attempt 2 uses folder `creation-review33-plan-b-20261109-v2` and
+  the preflight verifies attempt 1 ended before the stop and that no restore fixture is left. Lesson E23. Package v4.
+
 ## Switch (`switch.py`, sealed by `prepare-switch.py`)
 
 Embeds the exact sealed recovery-v5 controller (`3bbd67e0…`, which embeds Codex v2 `9132969d…`) and reuses its

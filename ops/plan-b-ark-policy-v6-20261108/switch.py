@@ -44,7 +44,8 @@ SOURCE_COMMIT = None
 RECOVERY_SCRIPT_SHA = '3bbd67e0b59b18cdbbacd7fd3c7d4b3ea9aa705c230fa6a69090a11f6d303936'
 ID = '34bcd68236c945dcaa6c181b1d505867'
 DATABASE = 'ido_mobile_candidate_' + ID
-FOLDER = 'creation-review33-plan-b-20261108-v1'
+FOLDER = 'creation-review33-plan-b-20261109-v2'
+EARLIER = ('creation-review33-plan-b-20261108-v1',)   # attempt 1: refused in backup-and-rehearsal (restore lacked the 0148 role), v6 reopened
 RECOVERY_FOLDER = 'creation-review33-recovery-20261107-v5'
 V6_ROOT = '/srv/ido-mobile-candidate-v1/creation-review33-20261107-v6'
 V7_ROOT = '/srv/ido-mobile-candidate-v1/creation-review33-20261108-v7'
@@ -77,6 +78,16 @@ for name in ('wearable-display','vehicle-catalog-film'):
     with urllib.request.urlopen('http://127.0.0.1:8000/api/v1/mobile-contract/'+name,timeout=10) as r:out[name]=json.loads(r.read(4096))
 print(json.dumps(out,sort_keys=True))
 """
+# Roles the dump names (OWNER TO / GRANT). Codex's restore fixture has only its superuser; 0148 added
+# ido_display_source_eraser_v1 (owner of erase_display_payloads_v1), so pg_restore --exit-on-error stopped (BrokenPipeError).
+ROLES_SQL = ("SELECT json_build_object('roles',(SELECT coalesce(json_agg(rolname ORDER BY rolname),'[]'::json) FROM pg_roles "
+             "WHERE rolname !~ '^pg_' AND rolname <> current_user));")
+RESTORE_ANCHOR = b"        command(DOCKER + ['exec', '-i', name, 'pg_restore', '--no-password', '--exit-on-error',"
+RESTORE_ROLES = rb"""        for role in PLAN_B_ROLES:   # plan B: the source's roles, before pg_restore (fixture has only its superuser)
+            command(DOCKER + ['exec', '-i', name, 'psql', '-X', '--no-password', '-v', 'ON_ERROR_STOP=1', '-qAt', '-U', user, '-d', database],
+                    ('CREATE ROLE "' + role + '" NOLOGIN;\n').encode(), limit=4096)
+"""
+
 AI_STATE_SQL = ("SELECT json_build_object("
     "'schemaHead',(SELECT max(id) FROM public.app_schema_migrations),"
     "'previousAllowance',(SELECT json_build_object('policy',policy_sha256,'revoked',revoked) FROM public.agent_model_allowances WHERE id='" + OLD_ALLOWANCE + "'),"
@@ -336,7 +347,8 @@ def plan_b_class(Host, S, C, D1, Dv6, Dv7, e6, e7, v7_pins, read32, web, check_i
         def precheck(self):
             """Read-only. v6 live exactly as recorded; nothing is changed except staging v7 (done by main)."""
             require(not self.folder.exists() and not self.folder.is_symlink(), 'PLAN_B_ALREADY_CLAIMED')
-            self.lease(); self.verify_delivery(); self.verify_recovery(); self.verify_retention('recovery')
+            self.lease(); self.verify_delivery(); self.verify_recovery(); self.verify_retention('recovery'); self.verify_earlier()
+            require(C.docker(['container', 'ls', '-aq', '--filter', 'label=io.ido.management-backup-rehearsal']).strip() == b'', 'PLAN_B_RESTORE_LEFTOVER')
             require(self.selected() == 'before' and self.health.verify_ready('before', True) is True, 'PLAN_B_V6_NOT_LIVE')
             require(self.gates['after'].verify() is False, 'PLAN_B_V7_GATE_OPEN')
             require(self.binding.verify_effective_units('before') is True, 'PLAN_B_UNITS_CHANGED')
@@ -348,12 +360,32 @@ def plan_b_class(Host, S, C, D1, Dv6, Dv7, e6, e7, v7_pins, read32, web, check_i
             S.SCHEMA.live(self)
             self.live_database()
             state = self.ai_state(False)
+            roles = self.restore_roles()
             self.agent_capabilities(False)
-            return dict(status='plan-b-preflight-passed', selected='review33-v6', runtimeV7Staged=True, runtimeV7=v7_pins,
+            return dict(status='plan-b-preflight-passed', restoreRoles=list(roles), earlierAttempts=list(EARLIER), selected='review33-v6', runtimeV7Staged=True, runtimeV7=v7_pins,
                 policy=dict(previous=OLD_POLICY, new=NEW_POLICY, plan=PLAN_SHA, computedInAgentImage=True),
                 allowanceProvisionTable=state['provisions'], endedUnresolvedCalls=state['endedUnresolvedCalls'], agentReportsUnavailable=True, recoveryV5Complete=True,
                 retentionOwner=RECOVERY_FOLDER, hotfix=images, nativeHost=native, schema=SCHEMA_HEAD, servicesChanged=False,
                 databaseWrites=0, paidCalls=0, mobileBuilds=0)
+
+        def verify_earlier(self):
+            """Each earlier attempt failed before the stop and reopened v6: no transaction claim, no retention handover."""
+            for name in EARLIER:
+                folder = C.PRIVATE / name
+                C.directory(folder)
+                failure = json.loads(C.read(folder / 'failure.json', mode=0o400))
+                require(failure.get('phase') in ('close-and-check-idle', 'backup-and-rehearsal')
+                        and (folder / 'recovered-v6.json').is_file(), 'PLAN_B_EARLIER_ATTEMPT_CHANGED')
+                for record in ('stop-claim', 'forward-transaction-claim', 'retention-handover-claim', 'complete', 'recovery-required'):
+                    require(not (folder / (record + '.json')).exists() and not (folder / (record + '.json')).is_symlink(), 'PLAN_B_EARLIER_ATTEMPT_CHANGED')
+            return True
+
+        def restore_roles(self):
+            value = S.DATABASE.query(self, ROLES_SQL)
+            roles = value.get('roles') if type(value) is dict else None
+            require(type(roles) is list and len(roles) <= 50 and all(type(r) is str and re.fullmatch('[a-z_][a-z0-9_]{0,62}', r) for r in roles),
+                    'PLAN_B_ROLE_NAMES')
+            return tuple(roles)
 
         # ---- database ---------------------------------------------------------------------------------------------
         def rehearsal(self, container, user, database, restored):
@@ -374,6 +406,9 @@ def plan_b_class(Host, S, C, D1, Dv6, Dv7, e6, e7, v7_pins, read32, web, check_i
 
         def backup(self):
             self.rehearsed = False
+            roles = self.restore_roles()
+            self.record('restore-roles', dict(roles=list(roles)))
+            S.DATABASE.B.PLAN_B_ROLES = roles
             S.DATABASE.rehearse_upgrade = self.rehearsal
             proof = S.DATABASE.backup(self, upgrade=True)   # Codex: encrypted dump, isolated restore, fingerprints, then our hook.
             require(self.rehearsed is True, 'PLAN_B_REHEARSAL_SKIPPED')
@@ -648,7 +683,9 @@ def main(action):
     original = E.load
 
     def components(name, raw, path):
+        if name == 'mainline_backup': raw = R.replace_once(raw, RESTORE_ANCHOR, RESTORE_ROLES + RESTORE_ANCHOR)
         m = original(name, raw, path)
+        if name == 'mainline_backup': m.PLAN_B_ROLES = ()   # set from the live database right before the backup
         if name == 'mainline_switch':
             factory = m.host_class
             def host_class(*a, **k):

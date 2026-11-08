@@ -62,7 +62,38 @@ def test_derivation(archive, live32):
         except (ValueError, KeyError) as error: print('  got', error, out.stderr[-400:]); verified = False
         check('the in-image policy program verifies against the pins', out.returncode == 0 and verified)
         X.PLAN_SHA = None
+    test_restore_patch(X, R, files)
     return X
+
+
+def test_restore_patch(X, R, files):
+    """Codex's restore() with the plan B step: roles are created in the fixture before pg_restore, nothing else changes."""
+    raw = files['management/backup-rehearsal.py']
+    patched = R.replace_once(raw, X.RESTORE_ANCHOR, X.RESTORE_ROLES + X.RESTORE_ANCHOR)
+    check('restore patch: only the role step added', patched.replace(X.RESTORE_ROLES, b'') == raw)
+    if 'cryptography' not in sys.modules:   # Only the import is needed: restore() is driven with a stubbed decrypt.
+        for name in ('cryptography', 'cryptography.hazmat', 'cryptography.hazmat.primitives', 'cryptography.hazmat.primitives.ciphers',
+                     'cryptography.hazmat.primitives.ciphers.aead'):
+            sys.modules.setdefault(name, types.ModuleType(name))
+        sys.modules['cryptography.hazmat.primitives.ciphers.aead'].AESGCM = None
+    B = P.module('patched_backup', patched, '/test/backup.py')
+    B.PLAN_B_ROLES = ('ido_display_source_eraser_v1',)
+    calls = []
+    B.command = lambda args, data=None, timeout=90, limit=0: calls.append((args[6] if args[3] == 'exec' else args[3], data)) or b''
+    B.decrypt = lambda *a: b'DUMP'
+    B.private_file = B.verify_fixture = lambda *a: None
+    B.inspect_container = lambda name: {}
+    B.subprocess = types.SimpleNamespace(run=lambda *a, **k: types.SimpleNamespace(returncode=0), DEVNULL=None)
+    class Snapshot:
+        def __init__(self, *a): pass
+        def __enter__(self): return self
+        def __exit__(self, *a): pass
+    B.Snapshot, B.fingerprint = Snapshot, (lambda snapshot: {'fp': 1})
+    with tempfile.TemporaryDirectory() as t:
+        result = B.restore(b'x', b'k', b'a', 'app', 'a' * 32, Path(t), verify_upgrade=lambda *a: a[-1])
+    steps = [c[0] for c in calls]
+    check('restore patch: create, start, CREATE ROLE, pg_restore, rm ' + str(steps), steps == ['create', 'start', 'psql', 'pg_restore', 'rm']
+          and calls[2][1] == b'CREATE ROLE "ido_display_source_eraser_v1" NOLOGIN;\n' and calls[3][1] == b'DUMP' and result == {'fp': 1})
 
 
 def test_export(archive, live32):
@@ -92,6 +123,7 @@ class World:
         self.log, self.fail, self.elapsed = [], set(), 10
         self.units = {'ret': (b'enabled', b'active'), 'ret32': (b'disabled', b'inactive')}
         self.helper = None   # None | 'created' | 'running' | 'stopped'
+        self.leftover = False
         self.copy = None
 
     def state(self, committed=None):
@@ -158,6 +190,7 @@ def fake_world(X, tmp, world):
         def command(self, args, timeout=60, limit=65536): return b''
 
         def docker(self, args, raw=None, timeout=60, limit=65536):
+            if args[:2] == ['container', 'ls'] and args[-1] == 'label=io.ido.management-backup-rehearsal': return b'leftover' if world.leftover else b''
             if args[:2] == ['container', 'ls']: return b'helper' if world.helper else b''
             if args[0] == 'create': assert world.helper is None; world.helper = 'created'; return b''
             if args[0] == 'start': world.helper = 'running'; return b''
@@ -191,11 +224,12 @@ def fake_world(X, tmp, world):
     R.verify = lambda host, enabled=False: verify_files(host, own(host)) and (not enabled or world.units['ret'] == (b'enabled', b'active'))
 
     def query(host, sql):
-        assert sql == X.AI_STATE_SQL and world.running
-        return world.state()
+        assert sql in (X.AI_STATE_SQL, X.ROLES_SQL) and world.running
+        return world.state() if sql == X.AI_STATE_SQL else {'roles': ['ido_display_source_eraser_v1']}
 
     def backup(host, upgrade=False):
         world.log.append('backup'); world.maybe('backup')
+        assert S.DATABASE.B.PLAN_B_ROLES == ('ido_display_source_eraser_v1',)
         world.copy = world.committed
         assert S.DATABASE.rehearse_upgrade('restore-x', 'postgres', X.DATABASE, {'fp': 1}) == {'fp': 1}
         return {}
@@ -212,6 +246,9 @@ def fake_world(X, tmp, world):
     (recovery / 'complete.json').write_text(json.dumps({**complete('after'), 'manifestSha256': X.V6['manifest']}))
     (recovery / 'retention-taken-over.json').write_text(json.dumps(dict(previousTimer='ret32.timer', timer='ret.timer', retentionDays=30)))
     (private / 'review32').mkdir()
+    earlier = private / X.EARLIER[0]; earlier.mkdir()   # attempt 1 exactly as it ended on 2026-11-09
+    for name in ('intent', 'database-backup', 'recovered-v6'): (earlier / (name + '.json')).write_text('{}')
+    (earlier / 'failure.json').write_text(json.dumps(dict(phase='backup-and-rehearsal', code='BrokenPipeError', automaticRetry=False)))
 
     class Gate:
         def __init__(self, key):
@@ -333,7 +370,7 @@ def test_flow(X):
           and (host.folder / 'maintenance.py').read_bytes() == b'plan-b-entry')
     names = sorted(p.name for p in host.folder.iterdir())
     check('success: records', names == sorted(['intent.json', 'policy-rehearsal.json', 'stop-claim.json', 'forward-transaction-claim.json',
-          'forward-transaction-committed.json', 'after-start-claim.json', 'retention-handover-claim.json', 'retention-installed.json',
+          'forward-transaction-committed.json', 'after-start-claim.json', 'restore-roles.json', 'retention-handover-claim.json', 'retention-installed.json',
           'maintenance.py', 'complete.json']))
     check('success: recovery-v5 folder untouched', sorted(p.name for p in recovery.iterdir()) == ['complete.json', 'maintenance.py', 'retention-taken-over.json'])
 
@@ -383,7 +420,10 @@ def test_flow(X):
             ('retention timer disabled', lambda w, r, s: w.units.update(ret=(b'disabled', b'inactive')), 'PLAN_B_RETENTION_STATE'),
             ('a binding changed', lambda w, r, s: setattr(w, 'committed', True), 'PLAN_B_AI_STATE_CHANGED'),
             ('new allowance already used', lambda w, r, s: setattr(w, 'new_calls', 1), 'PLAN_B_AI_STATE_CHANGED'),
-            ('v7 selected already', lambda w, r, s: setattr(w, 'selected', 'after'), 'PLAN_B_V6_NOT_LIVE')):
+            ('v7 selected already', lambda w, r, s: setattr(w, 'selected', 'after'), 'PLAN_B_V6_NOT_LIVE'),
+            ('a restore container left over', lambda w, r, s: setattr(w, 'leftover', True), 'PLAN_B_RESTORE_LEFTOVER'),
+            ('attempt 1 claimed the transaction', lambda w, r, s: (r.parent / X.EARLIER[0] / 'forward-transaction-claim.json').write_text('{}'), 'PLAN_B_EARLIER_ATTEMPT_CHANGED'),
+            ('attempt 1 did not reopen v6', lambda w, r, s: (r.parent / X.EARLIER[0] / 'recovered-v6.json').unlink(), 'PLAN_B_EARLIER_ATTEMPT_CHANGED')):
         tmp = tempfile.mkdtemp(); world = World(X)
         PlanB, C, systemd, recovery = fake_world(X, tmp, world); mutate(world, recovery, systemd)
         host = PlanB()
