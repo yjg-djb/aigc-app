@@ -26,7 +26,7 @@ NODE = os.environ.get("LANE_NODE", "node")
 PY = os.environ.get("LANE_PYTHON", sys.executable)
 PORT = os.environ.get("LANE_PORT", "56438")
 CONTAINER = os.environ.get("LANE_CONTAINER", "ido-deletion-pg")
-PINNED = re.compile(rb"postgresql://([a-z0-9_]+):([a-z0-9_]+)@127\.0\.0\.1:(\d+)(/[a-z0-9_]*)?")
+PINNED = re.compile(rb"postgresql(?:\+asyncpg)?://([a-z0-9_]+):([a-z0-9_]+)@127\.0\.0\.1:(\d+)(/[a-z0-9_]*)?")
 ENVVAR = re.compile(r"process\.env\.([A-Z0-9_]+)")
 SKIP_ENV = {"DOCKER_HOST", "DOCKER_CONTEXT", "SAVED_WORK_REHEARSAL_CONTAINER", "NODE_ENV"}
 
@@ -50,7 +50,7 @@ def fresh(role, password, db):
         psql(f"create database {db} owner {role}")
 
 def main():
-    fixtures = sorted((REPO / "tests/fixtures").glob("*.ts"))
+    fixtures = sorted([*(REPO / "tests/fixtures").glob("*.ts"), *(REPO / "tests/fixtures").glob("*.py")])
     results = json.loads(OUT.read_text()) if OUT.exists() else {}
     for suite in (sorted(ONLY) if ONLY else standalone()):
         if suite in results and not ONLY: continue

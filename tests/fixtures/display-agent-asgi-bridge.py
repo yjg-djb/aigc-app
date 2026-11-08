@@ -42,7 +42,8 @@ async def main() -> None:
     from app.tasks.postgres_store import PostgresTaskStore
     from app.tasks.queue import TaskQueueWorker
     from tests.test_presentation_agent import build_presentation_gateway
-    from tests.test_presentation_capture import png_bytes
+    # Moved here in 2b13ed2a0 (2026-09-09); captured assets must decode to the size their URL declares.
+    from tests.image_fixtures import generated_png_bytes, png_bytes
 
     schema = "display_bridge_" + uuid4().hex
     engine = create_async_engine(
@@ -65,12 +66,22 @@ async def main() -> None:
         transport=httpx.MockTransport(
             lambda request: httpx.Response(
                 200,
-                content=png_bytes(str(request.url)),
+                content=generated_png_bytes(str(request.url)),
                 headers={"content-type": "image/png"},
             )
         ),
     )
-    manager.register(PresentationAgent(gateway, asset_capture=capture))
+    # The Agent captures the platform's reference images itself (reference_capture), limited to the reference
+    # origins (live: the platform domain). Here the platform is https://synthetic.invalid (design tickets, model).
+    reference = ImageAssetCapture(
+        ["https://synthetic.invalid"],
+        transport=httpx.MockTransport(
+            lambda request: httpx.Response(
+                200, content=png_bytes(str(request.url)), headers={"content-type": "image/png"}
+            )
+        ),
+    )
+    manager.register(PresentationAgent(gateway, asset_capture=capture, reference_capture=reference))
 
     def service() -> PresentationService:
         store = PostgresTaskStore(async_sessionmaker(engine, expire_on_commit=False))
@@ -89,7 +100,7 @@ async def main() -> None:
                     break
                 if command.get("image"):
                     output = {
-                        "bytes": base64.b64encode(png_bytes(command["image"])).decode()
+                        "bytes": base64.b64encode(generated_png_bytes(command["image"])).decode()
                     }
                 elif command.get("drain"):
                     tick = await TaskQueueWorker("display-bridge", service()).run_once()
