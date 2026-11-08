@@ -9,11 +9,13 @@ import { AppIcon } from "../../shared/ui/AppIcon.tsx";
 import { LogoRevealLoading } from "../../shared/ui/LogoRevealLoading.tsx";
 import { usePublicContentFeed, type PublicContentFeedMode } from "../content/usePublicContentFeed.ts";
 import { PublicStoryPage } from "./PublicStoryPage.tsx";
+import { useRecordViewing } from "../history/useRecordViewing.ts";
 import { discoverMessages as copy } from "./discoverMessages.ts";
 
 import type { FeedPlaybackMemory } from "../../shared/content/recommendationFeedback.ts";
 import { inVideoWindow, visibleVideoIndex } from "../../platform/media/videoWindow.ts";
 const viewabilityConfig = { itemVisiblePercentThreshold: 80 };
+const HISTORY_MINIMUM_VISIBLE_MS = 2_000;
 type Props = {
   readonly contentFeedRevision: number;
   readonly onOpenContent: (contentId: string) => void;
@@ -28,6 +30,7 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
   const session = useMobileSession();
   const [mode, setMode] = useState<PublicContentFeedMode>("recommend");
   const [pageHeight, setPageHeight] = useState(0);
+  const [panelOpen, setPanelOpen] = useState(false);
   // The list is keyed by page height, so a new height rebuilds every page and drops their open panels. The App's
   // keyboard-avoiding root shrinks this view while a comment box has the keyboard; hold the height while the
   // keyboard or any page panel is open and apply the measured height once both are closed.
@@ -42,10 +45,13 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
   }, []);
   const onPanelChange = useCallback((id: string, open: boolean) => {
     if (open) openPanels.current.add(id); else { openPanels.current.delete(id); settleHeight(); }
+    setPanelOpen(openPanels.current.size > 0);
   }, [settleHeight]);
   const [activeIndex, setActiveIndex] = useState(-1);
+  const [visibleIndex, setVisibleIndex] = useState<number | null>(null);
   const onViewableItemsChanged = useCallback(({ viewableItems }: { viewableItems: ViewToken[] }) => {
     const next = viewableItems.find(item => item.isViewable)?.index;
+    setVisibleIndex(next ?? null);
     if (next != null) setActiveIndex(next);
   }, []);
   const [scrolling, setScrolling] = useState(false);
@@ -59,6 +65,8 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
   useEffect(() => { setProductMode(null); setActiveIndex(-1); setScrolling(false); }, [mode, session.sessionBinding, session.status]);
   const resumeContentId=resume?.scope===resumeScope?resume.id:null;
   const feed = usePublicContentFeed(mode, contentFeedRevision,resumeContentId);
+  const visibleContentId = !scrolling && !panelOpen && activeIndex >= 0 && visibleIndex === activeIndex && feed.state.status === "content" ? feed.state.data.items[activeIndex]?.id ?? null : null;
+  useRecordViewing("content", visibleContentId, HISTORY_MINIMUM_VISIBLE_MS);
   const refresh=()=>{setResume(null);setActiveIndex(-1);setScrolling(false);feed.retry();};
   const relatedContent=feed.state.status==="content"?feed.state.data.items.find(item=>item.id===relatedContentId):undefined;
   if(productMode&&(!relatedContent||!relatedContent.relatedProductIds.length))setProductMode(null);
