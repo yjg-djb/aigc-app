@@ -8,7 +8,8 @@ import { verifySavedWorkPurchaseSchema } from "../../server/storage/postgres/sav
 import { verifyDesignerCartSchema } from "../../server/storage/postgres/designer-cart-schema.ts";
 import { verifyDesignerOrderInvalidationSchema } from "../../server/storage/postgres/designer-order-invalidation-schema.ts";
 
-vi.mock("../../server/storage/postgres/saved-work-retention-schema.ts", () => ({ verifySavedWorkRetentionSchema: vi.fn() }));
+// Partial: the 0148 wearable candidate also reads savedWorkRetentionChecksum from this module at import time.
+vi.mock("../../server/storage/postgres/saved-work-retention-schema.ts", async importOriginal => ({ ...(await importOriginal<object>()), verifySavedWorkRetentionSchema: vi.fn() }));
 vi.mock("../../server/storage/postgres/saved-work-purchase-schema.ts", () => ({ verifySavedWorkPurchaseSchema: vi.fn() }));
 vi.mock("../../server/storage/postgres/designer-cart-schema.ts", () => ({ verifyDesignerCartSchema: vi.fn() }));
 vi.mock("../../server/storage/postgres/designer-order-invalidation-schema.ts", () => ({ verifyDesignerOrderInvalidationSchema: vi.fn() }));

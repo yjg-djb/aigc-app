@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { decodeTryOnInput } from "../../apps/mobile/src/shared/ai/agentClient/tryOn.ts";
 import { prepareTryOn, restoreCreateCommand } from "../../apps/mobile/src/shared/ai/agentClient/commands.ts";
-import { selectedTryOnItems, toggleTryOnGarment, type SelectableGarment } from "../../apps/mobile/src/features/studio/tryOnSelection.ts";
+import { assessTryOnSelection, replaceTryOnGarment, selectedTryOnItems, toggleTryOnGarment, type SelectableGarment } from "../../apps/mobile/src/features/studio/tryOnSelection.ts";
 const ids = Array.from({ length: 10 }, (_, i) => `00000000-0000-4000-8000-${String(i + 1).padStart(12, "0")}`);
 const top: SelectableGarment = { source: "work", id: ids[0]!, slot: "top", garmentKey: ids[0]!, unavailableReason: null };
 const bottom: SelectableGarment = { source: "favorite", id: ids[1]!, slot: "bottom", garmentKey: ids[1]!, unavailableReason: null };
@@ -13,16 +13,21 @@ describe("same-person try-on selection", () => {
     const selected = toggleTryOnGarment(toggleTryOnGarment([top], bottom), outer);
     expect(decodeTryOnInput({ ...input, items: selectedTryOnItems(selected) }).items.map(item => item.source)).toEqual(["work", "favorite", "cart"]);
   });
-  it("deduplicates the same garment across tabs and replaces the same clothing slot", () => {
+  // Since dc7727da2/c1bef2d11 a same-slot conflict is never replaced silently: toggling reports "conflict" and keeps the
+  // selection; the studio replaces only after explicit confirmation (replaceTryOnGarment), in the conflicting item's place.
+  it("deduplicates the same garment across tabs and replaces the same clothing slot only on confirmation", () => {
     expect(toggleTryOnGarment([top, bottom], { ...top, source: "cart" }).map(item => item.id)).toEqual([bottom.id]);
     const replacement = { ...top, id: ids[3]!, garmentKey: ids[3]! };
-    expect(toggleTryOnGarment([top, bottom], replacement).map(item => item.id)).toEqual([bottom.id, replacement.id]);
+    expect(assessTryOnSelection([top, bottom], replacement)).toBe("conflict");
+    expect(toggleTryOnGarment([top, bottom], replacement).map(item => item.id)).toEqual([top.id, bottom.id]);
+    expect(replaceTryOnGarment([top, bottom], replacement).map(item => item.id)).toEqual([replacement.id, bottom.id]);
   });
-  it("replaces tops and bottoms with a one-piece while preserving the outer layer", () => {
+  it("replaces tops and bottoms with a one-piece while preserving the outer layer, on confirmation", () => {
     const outer = { ...top, id: ids[2]!, garmentKey: ids[2]!, slot: "outerwear" as const };
     const dress = { ...top, id: ids[3]!, garmentKey: ids[3]!, slot: "one_piece" as const };
-    expect(toggleTryOnGarment([top, bottom, outer], dress).map(item => item.slot)).toEqual(["outerwear", "one_piece"]);
-    expect(toggleTryOnGarment([dress, outer], bottom).map(item => item.slot)).toEqual(["outerwear", "bottom"]);
+    expect(toggleTryOnGarment([top, bottom, outer], dress).map(item => item.slot)).toEqual(["top", "bottom", "outerwear"]);
+    expect(replaceTryOnGarment([top, bottom, outer], dress).map(item => item.slot)).toEqual(["one_piece", "outerwear"]);
+    expect(replaceTryOnGarment([dress, outer], bottom).map(item => item.slot)).toEqual(["bottom", "outerwear"]);
   });
   it("does not select unready/unclassified source images", () => {
     expect(toggleTryOnGarment([top], { ...bottom, unavailableReason: "image_unavailable" })).toEqual([top]);

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { createHash, randomUUID } from "node:crypto";
 import { readFile, mkdtemp, mkdir, writeFile, unlink, access, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";

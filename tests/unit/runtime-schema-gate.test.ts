@@ -104,7 +104,8 @@ describe("live PostgreSQL runtime schema gate", () => {
   it("wires the actual bootstrap to startup and live-readiness gates without changing the generic executor", () => {
     const bootstrap = readFileSync("server/bootstrap.mjs", "utf8");
     expect(bootstrap).toContain(": candidateConfiguration ? privateOperationsRuntimeMigrations : postgresSchemaMigrations;");
-    expect(bootstrap).toContain("const selectedMigrations = orderProfile ? designerOrderIntentsMigrations : companionConfiguration && MANAGEMENT_ACCOUNTS_ENABLED ? managementAppRuntimeMigrations");
+    // 2026-11-08 (E1): each order profile selects its own ledger (0138 or 0148), never a fixed 0138 list.
+    expect(bootstrap).toContain("const selectedMigrations = orderProfile ? designerOrderLedger(orderProfile.schema) : companionConfiguration && MANAGEMENT_ACCOUNTS_ENABLED ? managementAppRuntimeMigrations");
     expect(bootstrap).toContain(": MANAGEMENT_SUPERVISION_ENABLED ? [...baseMigrations, platformSupervisionMigration, ...(MANAGEMENT_ACCOUNTS_ENABLED ? [managementAccountMigration] : [])] : baseMigrations;");
     // Companion APIs never migrate; they must find an exact ledger before serving.
     expect(bootstrap).toContain("if (companionConfiguration && !(await readPostgresSchemaGate(postgresRuntime.database, selectedMigrations, APP_SCHEMA_VERSION)).compatible)");
