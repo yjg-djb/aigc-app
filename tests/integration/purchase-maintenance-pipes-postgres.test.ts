@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { readFile } from "node:fs/promises";
+import { statSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "../../server/core/database.ts";
 import { createPostgresDatabase } from "../../server/storage/postgres/database.ts";
@@ -39,6 +40,9 @@ suite.sequential("purchase core with real Linux journal and PostgreSQL, syntheti
    const plan={executionId:"a".repeat(32),databaseIdentity:await readDesignerMaintenanceDatabaseIdentity(db),deliverySha256:"b".repeat(64),
      image:"sha256:"+"e".repeat(64),backupSha256:"d".repeat(64),configurationSha256:"f".repeat(64),restoreReceiptSha256:"d".repeat(64)};
    const root=resolve(".").replaceAll("\\","/");
+   // Docker creates a missing bind-mount source as an empty directory and the channel then fails as PURCHASE_PRIVATE_INPUT_REFUSED.
+   const fixture=`${root}/.tmp/business-release/expiry-runtime-20260921-v1/runtime/operations/deployment-common.py`;
+   if(!(() => { try { return statSync(fixture).isFile(); } catch { return false; } })())throw Error("EXPIRY_RUNTIME_FIXTURE_REQUIRED: copy the verified expiry-runtime-20260921-v1 into .tmp/business-release/");
    const args=["run","--rm","-i","--network","none","--read-only","--user","0:0","--cap-drop","ALL","--security-opt","no-new-privileges","--tmpfs","/run:rw,mode=755",
      "--mount",`type=bind,source=${root}/ops/designer-orders,target=/work/ops/designer-orders,readonly`,
      "--mount",`type=bind,source=${root}/tests/ops,target=/work/tests/ops,readonly`,
