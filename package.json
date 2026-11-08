@@ -13,6 +13,7 @@
     "api:app-gateway": "node server/api/app-api.mjs",
     "build": "vite build",
     "check:architecture": "node scripts/check-architecture.mjs",
+    "check:release-consistency": "node scripts/check-release-consistency.mjs",
     "check:app-gateway-runtime-lock": "node scripts/check-app-gateway-runtime-lock.mjs",
     "check:mobile-checkout-readiness": "node scripts/check-mobile-checkout-readiness.mjs",
     "check:mobile-guardrails": "node scripts/check-mobile-guardrails.mjs && node scripts/check-mobile-staging-build-binding.mjs",
