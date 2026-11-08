@@ -83,7 +83,10 @@ AI_STATE_SQL = ("SELECT json_build_object("
     "'newAllowance',(SELECT json_build_object('policy',policy_sha256,'revoked',revoked) FROM public.agent_model_allowances WHERE id='" + NEW_ALLOWANCE + "'),"
     "'bindings',(SELECT json_object_agg(capability,json_build_object('scope',scope,'policy',policy_sha256) ORDER BY capability) FROM ai_operations.bindings WHERE capability IN('image','vision')),"
     "'newAllowanceCalls',(SELECT count(*) FROM public.agent_model_invocations WHERE allowance_id='" + NEW_ALLOWANCE + "')+(SELECT count(*) FROM ai_operations.calls WHERE scope='" + NEW_ALLOWANCE + "'),"
-    "'unresolvedCalls',(SELECT count(*) FROM public.agent_model_invocations WHERE receipt IS NULL),"
+    "'activeUnresolvedCalls',(SELECT count(*) FROM public.agent_model_invocations i WHERE i.receipt IS NULL AND NOT EXISTS("
+    "SELECT 1 FROM public.agent_runtime_tasks t WHERE t.id=i.task_id AND t.status IN('completed','failed'))),"
+    "'endedUnresolvedCalls',(SELECT count(*) FROM public.agent_model_invocations i WHERE i.receipt IS NULL AND EXISTS("
+    "SELECT 1 FROM public.agent_runtime_tasks t WHERE t.id=i.task_id AND t.status IN('completed','failed'))),"
     "'activeJobs',(SELECT count(*) FROM public.ai_generation_jobs WHERE status IN('queued','processing','cancel_requested')),"
     "'operationsEnabled',(SELECT enabled FROM ai_operations.settings),"
     "'provisions',to_regclass('public.agent_model_allowance_provisions') IS NOT NULL);")
@@ -123,11 +126,13 @@ def capabilities(available):
             'wearable-display': dict(available=available, version='wearable_display_v1')}
 
 
-def ai_state(committed, provisions):
+def ai_state(committed, provisions, ended=0):
+    """ended: unresolved calls of completed/failed tasks (immutable, can never resume; 4 live on 2026-11-08), fixed at
+    the first read and required unchanged."""
     pair = (lambda: dict(scope=NEW_ALLOWANCE, policy=NEW_POLICY)) if committed else (lambda: dict(scope=OLD_ALLOWANCE, policy=OLD_POLICY))
     return dict(schemaHead=SCHEMA_HEAD, previousAllowance=dict(policy=OLD_POLICY, revoked=False),
                 newAllowance=dict(policy=NEW_POLICY, revoked=False) if committed else None, bindings=dict(image=pair(), vision=pair()),
-                newAllowanceCalls=0, unresolvedCalls=0, activeJobs=0, operationsEnabled=True, provisions=provisions)
+                newAllowanceCalls=0, activeUnresolvedCalls=0, endedUnresolvedCalls=ended, activeJobs=0, operationsEnabled=True, provisions=provisions)
 
 
 def forward_result(provisions):
@@ -253,6 +258,7 @@ def plan_b_class(Host, S, C, D1, Dv6, Dv7, e6, e7, v7_pins, read32, web, check_i
                 self.policy_committed = False
                 self.retention_swapped = False
                 self.provisions = None
+                self.ended = None
             except BaseException:
                 self.progress.close(); raise
 
@@ -319,7 +325,12 @@ def plan_b_class(Host, S, C, D1, Dv6, Dv7, e6, e7, v7_pins, read32, web, check_i
         def ai_state(self, committed):
             value = S.DATABASE.query(self, AI_STATE_SQL)
             if self.provisions is None and type(value) is dict and type(value.get('provisions')) is bool: self.provisions = value['provisions']
-            require(value == ai_state(committed, self.provisions), 'PLAN_B_AI_STATE_CHANGED')
+            if self.ended is None and type(value) is dict and type(value.get('endedUnresolvedCalls')) is int: self.ended = value['endedUnresolvedCalls']
+            expected = ai_state(committed, self.provisions, self.ended)
+            if value != expected:   # Name the differing fields (no values: ids and digests only live in the database).
+                print(json.dumps(dict(status='plan-b-ai-state-difference', committedExpected=committed,
+                    fields=sorted(k for k in set(expected) | set(value if type(value) is dict else {}) if (value or {}).get(k) != expected.get(k)))), flush=True)
+                raise ValueError('PLAN_B_AI_STATE_CHANGED')
             return value
 
         def precheck(self):
@@ -340,7 +351,7 @@ def plan_b_class(Host, S, C, D1, Dv6, Dv7, e6, e7, v7_pins, read32, web, check_i
             self.agent_capabilities(False)
             return dict(status='plan-b-preflight-passed', selected='review33-v6', runtimeV7Staged=True, runtimeV7=v7_pins,
                 policy=dict(previous=OLD_POLICY, new=NEW_POLICY, plan=PLAN_SHA, computedInAgentImage=True),
-                allowanceProvisionTable=state['provisions'], agentReportsUnavailable=True, recoveryV5Complete=True,
+                allowanceProvisionTable=state['provisions'], endedUnresolvedCalls=state['endedUnresolvedCalls'], agentReportsUnavailable=True, recoveryV5Complete=True,
                 retentionOwner=RECOVERY_FOLDER, hotfix=images, nativeHost=native, schema=SCHEMA_HEAD, servicesChanged=False,
                 databaseWrites=0, paidCalls=0, mobileBuilds=0)
 
@@ -353,11 +364,11 @@ def plan_b_class(Host, S, C, D1, Dv6, Dv7, e6, e7, v7_pins, read32, web, check_i
                 def docker(args, data=None, **kw): return S.DATABASE.B.command(S.DATABASE.B.DOCKER + args, data, **kw)
             state = lambda: H.decode(H.execute(Transport, container, read_only(AI_STATE_SQL)))
             require(H.ledger(Transport, container) == H.INPUTS['after'], 'PLAN_B_REHEARSAL_BASELINE')
-            require(state() == ai_state(False, self.provisions), 'PLAN_B_REHEARSAL_BASELINE')
+            require(state() == ai_state(False, self.provisions, self.ended), 'PLAN_B_REHEARSAL_BASELINE')
             require(H.decode(H.execute(Transport, container, forward_sql().encode())) == forward_result(self.provisions), 'PLAN_B_REHEARSAL_FORWARD')
-            require(state() == ai_state(True, self.provisions), 'PLAN_B_REHEARSAL_FORWARD')
+            require(state() == ai_state(True, self.provisions, self.ended), 'PLAN_B_REHEARSAL_FORWARD')
             require(H.decode(H.execute(Transport, container, reverse_sql().encode())) == REVERSE_RESULT, 'PLAN_B_REHEARSAL_REVERSE')
-            require(state() == ai_state(False, self.provisions), 'PLAN_B_REHEARSAL_REVERSE')
+            require(state() == ai_state(False, self.provisions, self.ended), 'PLAN_B_REHEARSAL_REVERSE')
             self.rehearsed = True
             return restored
 
@@ -401,16 +412,16 @@ def plan_b_class(Host, S, C, D1, Dv6, Dv7, e6, e7, v7_pins, read32, web, check_i
                     except C.DeployError:
                         require(self.clock() < deadline, 'PLAN_B_DATABASE_START_TIMEOUT'); self.sleep(0.5)
                 require(actual == H.IDENTITY and H.ledger(C, H.NAME) == H.INPUTS['after'], 'PLAN_B_DATABASE_IDENTITY')
-                require(state() == ai_state(kind == 'reverse', self.provisions), 'PLAN_B_AI_STATE_CHANGED')
+                require(state() == ai_state(kind == 'reverse', self.provisions, self.ended), 'PLAN_B_AI_STATE_CHANGED')
                 self.guard(); H.helper(C)
                 if kind == 'forward': self.policy_committed = True   # From here a missing acknowledgement may mean COMMIT succeeded.
                 try:
                     require(H.decode(H.execute(C, H.NAME, sql)) == expected, 'PLAN_B_TRANSACTION_UNCONFIRMED')
-                    require(state() == ai_state(kind == 'forward', self.provisions), 'PLAN_B_TRANSACTION_UNCONFIRMED')
+                    require(state() == ai_state(kind == 'forward', self.provisions, self.ended), 'PLAN_B_TRANSACTION_UNCONFIRMED')
                 except BaseException:
                     try:
                         H.helper(C)
-                        if state() == ai_state(kind == 'reverse', self.provisions):
+                        if state() == ai_state(kind == 'reverse', self.provisions, self.ended):
                             self.policy_committed = kind == 'reverse'
                             self.record(kind + '-transaction-rolled-back', dict(stateVerified=True))
                     except BaseException:
@@ -522,7 +533,7 @@ def plan_b_class(Host, S, C, D1, Dv6, Dv7, e6, e7, v7_pins, read32, web, check_i
         def switch(self):
             pre = self.precheck()
             self.intent = dict(scope=PLAN, started=self.window.clock(), review=self.live_review(), progressSha256=sha(self.initial_raw),
-                               state=self.reader.read(), provisions=self.provisions, expiredUnpayablePaymentsTolerated=self.stale_payments)
+                               state=self.reader.read(), provisions=self.provisions, endedUnresolvedCalls=self.ended, expiredUnpayablePaymentsTolerated=self.stale_payments)
             self.folder.mkdir(mode=0o700); C.fsync_directory(self.folder.parent)
             self.record('intent', self.intent)
             stop_claimed = False

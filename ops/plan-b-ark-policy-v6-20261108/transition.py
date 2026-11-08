@@ -5,7 +5,7 @@ database helper (psql -qAt, ON_ERROR_STOP) while the service is stopped. It prin
 
 The transaction refuses unless the database is exactly as the preflight read it: schema head 0148; the old allowance
 carries the v3 digest and is not revoked; the new allowance id is unused; exactly the image and vision bindings point at
-the old allowance with v3; no model call is unresolved; no AI job is queued or running. It then provisions the new
+the old allowance with v3; no model call of a task that can still run is unresolved; no AI job is queued or running. It then provisions the new
 allowance exactly like `app.models.allowance_cli apply` (allowance row + provision row with the canonical v6 manifest and
 plan digest), repoints the two bindings and records a platform audit event like Codex's AI activation.
 """
@@ -65,7 +65,11 @@ begin
   end if;
   if (select count(*) from ai_operations.bindings where capability in ('image','vision') and scope={q(old_id)} and policy_sha256={q(old_policy)}) <> 2
     then raise exception 'PLAN_B_BINDINGS_CHANGED'; end if;
-  if exists (select 1 from public.agent_model_invocations where receipt is null) then raise exception 'PLAN_B_MODEL_CALL_UNRESOLVED'; end if;
+  -- A call without receipt matters only while its task can still run: completed/failed tasks are immutable
+  -- (agent_runtime_task_guard), so their unresolved calls can never resume. A missing task counts as active.
+  if exists (select 1 from public.agent_model_invocations i where i.receipt is null and not exists (
+      select 1 from public.agent_runtime_tasks t where t.id=i.task_id and t.status in ('completed','failed')))
+    then raise exception 'PLAN_B_MODEL_CALL_UNRESOLVED'; end if;
   if exists (select 1 from public.ai_generation_jobs where status in ('queued','processing','cancel_requested')) then raise exception 'PLAN_B_AI_JOBS_ACTIVE'; end if;
 end {TAG.replace('plan_b_v6', 'checks')};
 insert into public.agent_model_allowances (id,policy_sha256,image_limit,vision_limit,expires_at)

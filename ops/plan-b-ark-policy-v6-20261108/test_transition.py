@@ -161,6 +161,31 @@ class TransitionCases:
         self.assertEqual(json.loads(psql(self.db, self.reverse()).stdout.decode().strip()), switch.REVERSE_RESULT)
         self.assertEqual(read(), switch.ai_state(False, self.WITH_PROVISIONS))
 
+    def unresolved(self, status, capability='image'):
+        """An unresolved model call under the old allowance whose task has the given status (None: no task row)."""
+        task, user, project = (str(uuid.uuid4()) for _ in range(3))
+        if status:
+            snapshot = json.dumps(dict(task_id=task, task_version=1, status=status, context=dict(user_id=user, project_id=project)))
+            psql(self.db, f"insert into agent_runtime_tasks(id,user_id,project_id,task_version,status,snapshot) values('{task}','{user}','{project}',1,'{status}','{snapshot}'::jsonb);")
+        psql(self.db, f"""insert into agent_model_invocations(allowance_id,invocation_sha256,task_id,user_id,project_id,capability,request_sha256,claim_token)
+            values('{OLD_ID}','{uuid.uuid4().hex * 2}','{task}','{user}','{project}','{capability}','{'2' * 64}',gen_random_uuid());""")
+
+    def test_live_shape_unresolved_calls_of_failed_tasks_do_not_block(self):
+        """2026-11-08 live: 4 calls without receipt, all under failed tasks (immutable, can never resume)."""
+        for capability in ('image', 'image', 'vision', 'vision'): self.unresolved('failed', capability)
+        read = lambda: json.loads(psql(self.db, 'begin isolation level repeatable read read only;\n' + switch.AI_STATE_SQL + '\nrollback;\n').stdout.decode().strip())
+        self.assertEqual(read(), switch.ai_state(False, self.WITH_PROVISIONS, 4))
+        self.assertEqual(json.loads(psql(self.db, self.sql()).stdout.decode().strip()), switch.forward_result(self.WITH_PROVISIONS))
+        self.assertEqual(read(), switch.ai_state(True, self.WITH_PROVISIONS, 4))
+        self.assertEqual(json.loads(psql(self.db, self.reverse()).stdout.decode().strip()), switch.REVERSE_RESULT)
+        self.assertEqual(read(), switch.ai_state(False, self.WITH_PROVISIONS, 4))
+
+    def test_refuses_with_an_unresolved_call_of_a_running_task(self):
+        self.unresolved('failed'); self.unresolved('running')
+        before = self.state()
+        self.assertIn('PLAN_B_MODEL_CALL_UNRESOLVED', psql(self.db, self.sql(), check=False).stderr.decode())
+        self.assertEqual(self.state(), before)
+
     def test_refuses_with_an_unresolved_model_call_and_changes_nothing(self):
         psql(self.db, f"""insert into agent_model_invocations(allowance_id,invocation_sha256,task_id,user_id,project_id,capability,request_sha256,claim_token)
             values('{OLD_ID}','{'1' * 64}',gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),'image','{'2' * 64}',gen_random_uuid());""")

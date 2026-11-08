@@ -40,6 +40,13 @@ daily allowance (30, creation + display) is separate and stays inactive until a 
   before it passed on the host (the host-derived v6 equals the live pins; v7 pins equal the exporter's). Fixed with
   `live_tree` (derived files byte for byte, other files reported as `v6NonDerivedFiles`); lesson E21. Package v2.
 
+- Second server preflight (package v2, a5d4dbd68) refused with `PLAN_B_AI_STATE_CHANGED`, no change. A read-only query
+  (`05只读排查-AI状态.txt`) showed everything as expected (v3 allowance, v3 bindings, master switch on, provisions table
+  with rows for all three allowances, no active job) except 4 calls without receipt (image 09-13, 10-19; vision 09-24,
+  09-27), all under `failed` tasks. Completed/failed tasks are immutable (`agent_runtime_task_guard`), so those calls
+  can never resume. Only unresolved calls of queued/running (or missing) tasks block now; ended ones are counted
+  (`endedUnresolvedCalls`) and must not change. A refusal now prints which fields differ. Lesson E22. Package v3.
+
 ## Switch (`switch.py`, sealed by `prepare-switch.py`)
 
 Embeds the exact sealed recovery-v5 controller (`3bbd67e0…`, which embeds Codex v2 `9132969d…`) and reuses its

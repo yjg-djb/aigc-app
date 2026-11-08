@@ -86,8 +86,8 @@ class DeployError(Exception):
 
 class World:
     """Fake service + database. committed: the policy transaction's state in the live database."""
-    def __init__(self, X, provisions=True):
-        self.X, self.provisions = X, provisions
+    def __init__(self, X, provisions=True, ended=4):   # 4: the live count on 2026-11-08
+        self.X, self.provisions, self.ended = X, provisions, ended
         self.committed, self.new_calls, self.selected, self.running = False, 0, 'before', True
         self.log, self.fail, self.elapsed = [], set(), 10
         self.units = {'ret': (b'enabled', b'active'), 'ret32': (b'disabled', b'inactive')}
@@ -95,7 +95,7 @@ class World:
         self.copy = None
 
     def state(self, committed=None):
-        value = self.X.ai_state(self.committed if committed is None else committed, self.provisions)
+        value = self.X.ai_state(self.committed if committed is None else committed, self.provisions, self.ended)
         if self.new_calls: value['newAllowanceCalls'] = self.new_calls
         return value
 
@@ -117,7 +117,7 @@ def fake_world(X, tmp, world):
         if live and world.helper != 'running': raise DeployError('not running')
         committed = world.committed if live else world.copy
         if 'read only' in text:
-            return json.dumps(world.state(committed) if live else X.ai_state(committed, world.provisions)).encode()
+            return json.dumps(world.state(committed) if live else X.ai_state(committed, world.provisions, world.ended)).encode()
         if 'plan-b-policy-transition-committed' in text:
             if live: world.maybe('forward-error')
             if committed or (world.new_calls and False): raise DeployError('PLAN_B_NEW_ALLOWANCE_EXISTS')
@@ -337,6 +337,8 @@ def test_flow(X):
           'maintenance.py', 'complete.json']))
     check('success: recovery-v5 folder untouched', sorted(p.name for p in recovery.iterdir()) == ['complete.json', 'maintenance.py', 'retention-taken-over.json'])
 
+    result, w, host, systemd, recovery = run(X, mutate=lambda w, r, s: setattr(w, 'ended', 0))
+    check('success with no ended unresolved calls', result['status'] == 'creation-review33-plan-b-live')
     result, w, host, systemd, recovery = run(X, provisions=False)
     check('success without the provisions table', result['status'] == 'creation-review33-plan-b-live' and result['provisionRecorded'] is False)
 
