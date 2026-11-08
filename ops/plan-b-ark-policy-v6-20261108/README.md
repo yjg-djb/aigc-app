@@ -1,4 +1,4 @@
-# Plan B: Agent Ark policy v3 → v6 (design, 2026-11-08)
+# Plan B: Agent Ark policy v3 → v6 (2026-11-08)
 
 User decisions 2026-11-08: upgrade the Agent's Ark policy so wearable display and vehicle film become available; monthly
 caps images 500 / vision review 2000 / alert 80 % (set afterwards on the platform page「AI 运营设置」); the shared per-user
@@ -7,54 +7,68 @@ daily allowance (30, creation + display) is separate and stays inactive until a 
 ## What binds the policy (verified in source)
 
 - `agent_model_allowances.policy_sha256` — `app/models/invocations.py` refuses every model call unless the row of
-  `DIRECT_ARK_ALLOWANCE_ID` carries exactly the provider's policy digest. The provider digest is
-  `digest(ark_policy(config, version=DIRECT_ARK_POLICY_VERSION))`.
+  `DIRECT_ARK_ALLOWANCE_ID` carries exactly the provider's policy digest, `digest(ark_policy(config, version=DIRECT_ARK_POLICY_VERSION))`.
 - `ai_operations.bindings` rows `image` and `vision` (`scope`, `policy_sha256`) — continuous mode is ON in the live Agent
-  (`AI_OPERATIONS_ENABLED=true`); `ai_operations.reserve` raises `AI_OPERATIONS_BINDING_CONFLICT` unless scope and policy
-  match. `dialogue` and `review` bindings are unrelated to Ark image/vision and stay untouched.
+  (`AI_OPERATIONS_ENABLED=true`); `ai_operations.reserve` raises `AI_OPERATIONS_BINDING_CONFLICT` unless both match.
+  `dialogue` and `review` bindings are unrelated and stay untouched.
 - In continuous mode the allowance's limits/expiry are not enforced (only `revoked` and the digest); monthly caps come
-  from `ai_operations.settings` (platform page). Monthly usage is counted per capability and month, not per scope, so this
-  month's usage carries over.
-- Live configuration (review33 v6 template): image `doubao-seedream-5-0-pro-260628` (the model v6 requires for wearable),
-  vision `doubao-seed-2-1-pro-260628`, reference origin `https://staging.fcztcx.com`, image origin
-  `https://ark-acg-cn-beijing.tos-cn-beijing.volces.com`, vision max output tokens 4000. v3 digest
-  `b9d045b128adb358b828040950b73d06d2fd894fae899caf86e663ab8e54ee42` (pinned by the engine test and Codex's activation).
-- Agent tables and `ai_operations` live in the same database (`app-db`, `ido_mobile_candidate_34bcd682…`): one
-  transaction can change all three rows.
+  from `ai_operations.settings` (platform page). Monthly usage is counted per capability and month, so it carries over.
+- Wearable display needs policy 6 and image model `doubao-seedream-5-0-pro-260628` (`ArkModelProvider.supports_wearable_display`);
+  vehicle film needs policy 5 or 6. The live configuration already uses that image model.
+- Live configuration (review33 v6 template): vision `doubao-seed-2-1-pro-260628`, reference origin `https://staging.fcztcx.com`,
+  image origin `https://ark-acg-cn-beijing.tos-cn-beijing.volces.com`, vision max output tokens 4000. Digests: v3
+  `b9d045b1…` (the recorded live value), v6 `4dff895bf24c4298ce7c41f67b4d702bbbbe8a511957b175ea76875d4c73381d`.
+- Agent tables and `ai_operations` live in the same database (`app-db`, `ido_mobile_candidate_34bcd682…`), so one
+  transaction changes all rows. The Agent connects as `postgres` (agent-start.py), which is the manifest's target role.
 
-## Why a new allowance instead of re-binding the old one
+## Findings while building it
 
-`agent_model_allowance_provisions` keeps the original v3 manifest; re-binding the old id in place would leave it
-inconsistent with the official `allowance_cli` (inspect/apply/revoke). A new id provisioned exactly like
-`allowance_cli apply` (allowance row + provision row with the canonical v6 manifest and plan digest) keeps the official
-tooling valid; the old allowance stays (unused, not revoked, history intact).
+- **Correction:** the live database *does* have `agent_model_allowance_provisions` (engine migration 0006):
+  `agent-start.py` refuses to start without it, and the live Agent runs. Only the local repro copy lacks it. The
+  transaction records the provision row when the table exists (`provisionRecorded`), so it is right for both layouts;
+  the preflight reports which one the live database has.
+- A new allowance id instead of re-binding the old one: the old row (and its provision, if any) keep the v3 history; a
+  new id provisioned like `allowance_cli apply` keeps the official tooling consistent. The old allowance is not revoked.
+- review33 v7 derives with Codex's own derivation plus one step after its `UNIFIED_UNEXPECTED_TEMPLATE_CHANGE` check:
+  only `DIRECT_ARK_POLICY_VERSION=6` and `DIRECT_ARK_ALLOWANCE_ID=ai-staging-20261108-v6-34bcd682` change (v7 manifest
+  `0ff16fc3…`, template `5b88dbe9…` from the verified live review32 copy; v6 reproduces the live `c6e71c59…/89c7bfa1…`).
+- The recovery-v5 retention timer only prunes while v6 is selected; after v7 the same unit names must run plan B's
+  controller (Codex's `RETENTION.disable_own`/`restore_previous` would touch the wrong units, so plan B overrides them).
 
-## Findings while building it (2026-11-08)
+## Switch (`switch.py`, sealed by `prepare-switch.py`)
 
-- The live-shaped 0148 database has no `agent_model_allowance_provisions` (engine migration 0006): the v3 allowance was
-  provisioned without `allowance_cli`, so `allowance_cli apply` would fail live. `transition.py` records the provision
-  row only where that table exists and reports `provisionRecorded`; the preflight takes the old configuration from the
-  live Agent environment and proves it by reproducing the v3 digest in the Agent image.
-- Digests (engine code, live configuration): v3 `b9d045b1…` (matches the recorded live value), v6
-  `4dff895bf24c4298ce7c41f67b4d702bbbbe8a511957b175ea76875d4c73381d`. The host recomputes both in the exact Agent image.
-- `test_transition.py` (7 cases, both table layouts) rehearses the transaction on the production-shaped repro database:
-  commits once; the v6 Agent pair passes `ai_operations.reserve`, the old pair is refused; reruns, an unresolved model
-  call or a changed binding refuse with nothing changed.
+Embeds the exact sealed recovery-v5 controller (`3bbd67e0…`, which embeds Codex v2 `9132969d…`) and reuses its
+derivation, Host, health, unit selection, state worker, backup/restore rehearsal, schema verifier, native checks.
 
-## Switch (same proven pattern as review33 recovery attempt 5)
+1. `preflight-plan-b` (read-only; only writes the inert v7 directory): v6 selected, ready and open as recorded;
+   recovery-v5 `complete.json` and retention take-over intact, its timer enabled; images and receipts; in the exact Agent
+   image, offline, the engine computes the v3 digest from the live configuration (must be `b9d045b1…`), the v6 digest,
+   the plan digest, and confirms its settings accept version 6; the live allowance/bindings are the v3 pair, the new id
+   is unused, no unresolved model call, no active AI job; the running Agent reports both capabilities unavailable.
+2. `switch-plan-b` (one intent, window 3600 s): close admission → idle → encrypted backup whose isolated restore
+   rehearses the forward transaction *and its reverse* on the copy → stop → one transaction in a network-less database
+   container on the volume → select v7 → start once → the Agent reports both capabilities available and carries the two
+   variables → retention units handed to plan B's runner → Codex's reopen (all post-start checks, open, more checks,
+   timer enabled, `complete.json`).
+3. Failure handling (never a retry, never a database restore):
+   - before the stop: reopen v6 as it is (no restart);
+   - after the stop, transaction not committed: select/start v6 once, reopen;
+   - committed (or a lost acknowledgement that reads back as committed), and no model call or reservation used the new
+     allowance: the reverse transaction (exact inverse, refused otherwise), retention units back to recovery-v5, v6 again;
+   - anything else (new allowance already used, unknown commit state, window expired): closed, stopped,
+     `recovery-required`.
+4. After success: one real paid generation each for wearable and vehicle (separate user approval); the user sets the
+   monthly caps on「AI 运营设置」.
 
-1. Preflight (read-only): v6 live and healthy exactly as recorded; inside the exact Agent image (no network) compute the
-   v3 digest from the live configuration and require `b9d045b1…`, then compute the v6 digest; the allowance row and both
-   bindings carry the v3 digest and the old scope; no unresolved model invocation and no non-terminal AI job; the new
-   allowance id is unused.
-2. Switch (one operator command, one start): close admission, stop; backup with restore rehearsal (Codex `DB.backup`);
-   temporary network-less database container on the volume; one transaction: verify identity, ledger head 0148, digests,
-   drained state; insert the v6 allowance + provision; repoint `image`/`vision` bindings; return one status line;
-   unknown commit state is treated as committed. Select review33 v7 = v6 with only the Agent environment changed
-   (`DIRECT_ARK_POLICY_VERSION=6`, `DIRECT_ARK_ALLOWANCE_ID=<new id>`); start once; Codex's reopen checks; open admission.
-   On failure: closed and stopped, `recovery-required`, no automatic retry or restore.
-3. After: Agent manifest reports wearable display / vehicle film available; one real paid generation each (separate
-   user approval); the user sets the monthly caps on「AI 运营设置」.
+## Tests
+
+- `test_transition.py` (15, needs the repro container): both table layouts; commit once; the v6 Agent pair reserves,
+  the old pair is refused; reruns, unresolved calls, changed bindings refuse with nothing changed; the reverse restores
+  the exact v3 state and refuses once a reservation used the new pair; the controller's own state query reads each state.
+  `PLAN_B_TEST_CONTAINER=ido-repro0148-pg <engine-venv python> -B -m unittest ops/plan-b-ark-policy-v6-20261108/test_transition.py`
+- `test_switch.py` (31): derivation vs the live copies, engine digests, the exact in-image program, the sealed export,
+  and the control flow with a fake host (success order and every failure branch; preflight refusals change nothing).
+  `<engine-venv python> -I -B ops/plan-b-ark-policy-v6-20261108/test_switch.py <recovery-v5 archive> .tmp/live-runtime/live-review32`
 
 ## Not changed
 

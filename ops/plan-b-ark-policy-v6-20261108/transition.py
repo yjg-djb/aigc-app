@@ -95,3 +95,55 @@ select json_build_object('status','plan-b-policy-transition-committed','allowanc
   'provisionRecorded',to_regclass('public.agent_model_allowance_provisions') is not null)::text;
 commit;
 """
+
+
+def build_reverse(*, operation, old_id, new_id, old_policy, new_policy):
+    """Undo build() exactly, only while the new allowance was never used: v7 failed before any model call, so review33 v6
+    (policy v3) can run again with its bindings. Refuses (nothing changed) once any call or reservation used the new pair;
+    the call ledgers are immutable and such a state is left for review."""
+    require(type(operation) is str and _OPERATION.fullmatch(operation) is not None)
+    require(all(type(v) is str and _ID.fullmatch(v) is not None for v in (old_id, new_id)) and old_id != new_id)
+    require(all(type(v) is str and _SHA.fullmatch(v) is not None for v in (old_policy, new_policy)) and old_policy != new_policy)
+    before = canonical(dict(scope=new_id, policySha256=new_policy, capabilities=['image', 'vision']))
+    after = canonical(dict(scope=old_id, policySha256=old_policy, capabilities=['image', 'vision']))
+    metadata = canonical(dict(operation=operation, policyVersion=dict(before=6, after=3), actorKind='maintenance', reason='plan-b-v7-start-failed'))
+    q = lambda value: TAG + value + TAG
+    return f"""begin;
+set local lock_timeout='5s';
+set local statement_timeout='60s';
+lock table public.agent_model_allowances, ai_operations.bindings, ai_operations.calls, public.agent_model_invocations in share row exclusive mode;
+do {TAG.replace('plan_b_v6', 'checks')}
+begin
+  if (select max(id) from public.app_schema_migrations) is distinct from {q(SCHEMA_HEAD)} then raise exception 'PLAN_B_SCHEMA_CHANGED'; end if;
+  if not exists (select 1 from public.agent_model_allowances where id={q(old_id)} and policy_sha256={q(old_policy)} and not revoked)
+    then raise exception 'PLAN_B_OLD_ALLOWANCE_CHANGED'; end if;
+  if not exists (select 1 from public.agent_model_allowances where id={q(new_id)} and policy_sha256={q(new_policy)} and not revoked)
+    then raise exception 'PLAN_B_NEW_ALLOWANCE_CHANGED'; end if;
+  if (select count(*) from ai_operations.bindings where capability in ('image','vision') and scope={q(new_id)} and policy_sha256={q(new_policy)}) <> 2
+    then raise exception 'PLAN_B_BINDINGS_CHANGED'; end if;
+  if exists (select 1 from public.agent_model_invocations where allowance_id={q(new_id)})
+    or exists (select 1 from ai_operations.calls where scope={q(new_id)})
+    then raise exception 'PLAN_B_NEW_ALLOWANCE_USED'; end if;
+end {TAG.replace('plan_b_v6', 'checks')};
+update ai_operations.bindings set scope={q(old_id)}, policy_sha256={q(old_policy)}
+  where capability in ('image','vision') and scope={q(new_id)} and policy_sha256={q(new_policy)};
+do {TAG.replace('plan_b_v6', 'provision')}
+begin
+  if to_regclass('public.agent_model_allowance_provisions') is not null then
+    execute 'delete from public.agent_model_allowance_provisions where allowance_id=$1' using {q(new_id)};
+  end if;
+end {TAG.replace('plan_b_v6', 'provision')};
+delete from public.agent_model_allowances where id={q(new_id)};
+do {TAG.replace('plan_b_v6', 'verify')}
+begin
+  if (select count(*) from ai_operations.bindings where capability in ('image','vision') and scope={q(old_id)} and policy_sha256={q(old_policy)}) <> 2
+    or exists (select 1 from public.agent_model_allowances where id={q(new_id)})
+    then raise exception 'PLAN_B_REVERSE_INCOMPLETE'; end if;
+end {TAG.replace('plan_b_v6', 'verify')};
+insert into platform_admin_audit_events (actor_id,permission,action,resource_type,resource_id,source_event_key,reason,before_state,after_state,metadata)
+  values (null,'maintenance.ai.activate','ai.operations.policy-reverted','ai_operations',{q(old_id)},{q('plan-b-policy-v6-revert:' + operation)},
+    'Agent Ark policy v6 to v3 (v7 start failed before any model call)',{q(before)}::jsonb,{q(after)}::jsonb,{q(metadata)}::jsonb);
+select json_build_object('status','plan-b-policy-transition-reverted','allowance',{q(old_id)},'policySha256',{q(old_policy)},
+  'reboundCapabilities',(select json_agg(capability order by capability) from ai_operations.bindings where scope={q(old_id)}))::text;
+commit;
+"""

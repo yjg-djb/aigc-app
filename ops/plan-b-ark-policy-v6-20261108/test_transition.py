@@ -17,6 +17,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE)); sys.path.insert(0, str(ROOT / 'ido-ai-engine' / 'backend'))
 import transition  # noqa: E402
+import switch  # noqa: E402  (stdlib only; its sealed pins stay None here)
 
 CONTAINER = os.environ.get('PLAN_B_TEST_CONTAINER', '')
 TEMPLATE = 'ido_mobile_candidate_34bcd68236c945dcaa6c181b1d505867'
@@ -25,7 +26,7 @@ V3 = 'b9d045b128adb358b828040950b73d06d2fd894fae899caf86e663ab8e54ee42'
 CONFIG = dict(image_model='doubao-seedream-5-0-pro-260628', vision_model='doubao-seed-2-1-pro-260628',
               reference_origins=['https://staging.fcztcx.com'], image_origins=['https://ark-acg-cn-beijing.tos-cn-beijing.volces.com'],
               vision_max_output_tokens=4000)
-TARGET = dict(hostname='app-db', port=5432, database=TEMPLATE, role='ido_agent_operator', schema_name='public')
+TARGET = dict(hostname='app-db', port=5432, database=TEMPLATE, role='postgres', schema_name='public')
 
 
 def engine():
@@ -75,9 +76,9 @@ class TransitionCases:
     def tearDown(self):
         psql('postgres', f'drop database if exists {self.db} with (force);')
 
-    def sql(self):
+    def sql(self, operation='plan-b-test'):
         m = self.new
-        return transition.build(operation='plan-b-test', old_id=OLD_ID, new_id=m.allowance_id, old_policy=V3,
+        return transition.build(operation=operation, old_id=OLD_ID, new_id=m.allowance_id, old_policy=V3,
                                 new_policy=self.prepared['policy_sha256'], plan_sha256=self.prepared['plan_sha256'],
                                 manifest=self.prepared['manifest'], image_limit=m.image_limit, vision_limit=m.vision_limit, expires_at=m.expires_at)
 
@@ -117,6 +118,48 @@ class TransitionCases:
         again = psql(self.db, self.sql(), check=False)
         self.assertIn('PLAN_B_NEW_ALLOWANCE_EXISTS', again.stderr.decode())
         self.assertEqual(self.state(), before)
+
+    def reverse(self):
+        return transition.build_reverse(operation='plan-b-test', old_id=OLD_ID, new_id=self.new.allowance_id, old_policy=V3,
+                                        new_policy=self.prepared['policy_sha256'])
+
+    def test_reverse_restores_the_v3_pair_while_the_new_allowance_is_unused(self):
+        original = json.loads(self.state())
+        psql(self.db, self.sql())
+        out = [l for l in psql(self.db, self.reverse()).stdout.decode().splitlines() if l.strip()]
+        self.assertEqual(len(out), 1)
+        self.assertEqual(json.loads(out[0]), dict(status='plan-b-policy-transition-reverted', allowance=OLD_ID, policySha256=V3,
+                                                  reboundCapabilities=['image', 'vision']))
+        state = json.loads(self.state())
+        self.assertEqual({k: v for k, v in state.items() if k != 'audit'}, {k: v for k, v in original.items() if k != 'audit'})
+        self.assertEqual(state['audit'], 1)   # the forward event stays; the reverse has its own action
+        self.assertEqual(psql(self.db, "select count(*) from platform_admin_audit_events where action='ai.operations.policy-reverted'").stdout.decode().strip(), '1')
+        ok = psql(self.db, f"select ai_operations.reserve('image','{OLD_ID}','{V3}','intent-r','{'f' * 64}');")
+        self.assertEqual(ok.stdout.decode().strip(), 't')
+        # The forward transaction can run again afterwards (same new id).
+        self.assertEqual(json.loads(psql(self.db, self.sql('plan-b-test-2')).stdout.decode().strip().splitlines()[-1])['status'], 'plan-b-policy-transition-committed')
+
+    def test_reverse_refuses_once_the_new_pair_reserved_a_call(self):
+        psql(self.db, self.sql())
+        psql(self.db, f"select ai_operations.reserve('vision','{self.new.allowance_id}','{self.prepared['policy_sha256']}','intent-v','{'f' * 64}');")
+        before = self.state()
+        self.assertIn('PLAN_B_NEW_ALLOWANCE_USED', psql(self.db, self.reverse(), check=False).stderr.decode())
+        self.assertEqual(self.state(), before)
+
+    def test_reverse_refuses_before_the_forward_transaction(self):
+        before = self.state()
+        self.assertIn('PLAN_B_NEW_ALLOWANCE_CHANGED', psql(self.db, self.reverse(), check=False).stderr.decode())
+        self.assertEqual(self.state(), before)
+
+    def test_the_controller_state_query_reads_each_state_exactly(self):
+        """switch.AI_STATE_SQL on the real schema, wrapped as the controller's helper reads it, before/after/reverted."""
+        read = lambda: json.loads(psql(self.db, 'begin isolation level repeatable read read only;\n' + switch.AI_STATE_SQL + '\nrollback;\n').stdout.decode().strip())
+        self.assertEqual(read(), switch.ai_state(False, self.WITH_PROVISIONS))
+        out = json.loads(psql(self.db, self.sql()).stdout.decode().strip())
+        self.assertEqual(out, switch.forward_result(self.WITH_PROVISIONS))
+        self.assertEqual(read(), switch.ai_state(True, self.WITH_PROVISIONS))
+        self.assertEqual(json.loads(psql(self.db, self.reverse()).stdout.decode().strip()), switch.REVERSE_RESULT)
+        self.assertEqual(read(), switch.ai_state(False, self.WITH_PROVISIONS))
 
     def test_refuses_with_an_unresolved_model_call_and_changes_nothing(self):
         psql(self.db, f"""insert into agent_model_invocations(allowance_id,invocation_sha256,task_id,user_id,project_id,capability,request_sha256,claim_token)
