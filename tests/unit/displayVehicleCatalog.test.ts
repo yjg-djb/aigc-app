@@ -18,7 +18,7 @@ describe("display vehicle catalog",()=>{
     const grant=await h.catalog.issuer.issue(owner,ref!);
     expect(grant.url).toBe("https://assets.example/api/ai/display-vehicles/platform-v1/content");
     expect(h.assertViewer).toHaveBeenCalledTimes(2);expect(h.catalog.content().bytes).toEqual(h.bytes);
-  });
+  },20000); // Decodes and verifies the real reference PNG (~3.3s alone; over 5s under full-suite load).
   it("rejects changed asset bytes at startup",async()=>{
     const h=await harness();h.bytes[100]^=1;
     expect(()=>createDisplayVehicleCatalog({origin:"https://assets.example",bytes:h.bytes,

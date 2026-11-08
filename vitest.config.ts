@@ -23,6 +23,8 @@ export default defineConfig({
           ...configDefaults.exclude,
           // Handoff and release snapshots are inputs, not additional suites.
           '.tmp/**',
+          // docs/ keeps diagnosis reproductions and evidence snapshots; they are records, not suites.
+          'docs/**',
           'tests/e2e/**',
           // Registered by test:app-api-contract with Node's own test runner.
           'tests/contract/app-api-gateway.contract.test.mjs',

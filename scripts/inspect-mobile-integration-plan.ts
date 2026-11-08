@@ -83,7 +83,9 @@ export function inspectCompatibility(sources: SourceInputs, targetSchema: string
     && sources.postgresRunner.includes("runPostgresVerification(")
     && sources.postgresRunner.includes("assertOwnedContainer(await inspect(owned.id), owned)")
     && sources.postgresRunner.includes("validatePostgresInventory(input.discoveredSuites)");
-  const listed = new Set([...sources.postgresPolicy.matchAll(/tests\/integration\/([a-z0-9-]+\.test\.ts)/gu)].map(match => match[1]));
+  // Only the isolated runner's own suites count as runner coverage; standaloneSuites are reviewed but run elsewhere.
+  const runnerList = /\n  suites: \[([^\]]*)\]/u.exec(sources.postgresPolicy.replaceAll("\r\n", "\n"))?.[1] ?? "";
+  const listed = new Set([...runnerList.matchAll(/tests\/integration\/([a-z0-9-]+\.test\.ts)/gu)].map(match => match[1]));
   const omittedSuites = sources.postgresSuites.filter(path => !listed.has(path)).sort();
   const blockers = [];
   if (mobileApiVersion !== apiVersion) blockers.push("MOBILE_SERVER_API_CONTRACT_MISMATCH");
