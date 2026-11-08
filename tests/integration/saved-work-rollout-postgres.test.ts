@@ -17,7 +17,8 @@ const url = process.env.DESIGNER_TEST_DATABASE_URL;
 const container = process.env.SAVED_WORK_REHEARSAL_CONTAINER;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:25437/agent_app") throw Error("ISOLATED_DESIGNER_DATABASE_REQUIRED");
 type Harness = Awaited<ReturnType<typeof agentAppFixture>>;
-describe.skipIf(!url).sequential("saved-work maintenance readiness and real backup restoration", () => {
+// Real pg_dump/pg_restore through docker exec in several tests: I/O-bound, often over the 5s default.
+describe.skipIf(!url).sequential("saved-work maintenance readiness and real backup restoration", { timeout: 30000 }, () => {
   let admin: Database, db: Database, baseline: Buffer, protectedDump: Buffer, h: Harness;
   const databases: string[] = [], clients: Database[] = [];
   let saved: string, deleted: string, temporary: string, beforeRows: string, beforeCatalog: string;
