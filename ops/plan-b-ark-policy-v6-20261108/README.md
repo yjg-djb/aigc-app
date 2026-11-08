@@ -29,6 +29,18 @@ inconsistent with the official `allowance_cli` (inspect/apply/revoke). A new id 
 `allowance_cli apply` (allowance row + provision row with the canonical v6 manifest and plan digest) keeps the official
 tooling valid; the old allowance stays (unused, not revoked, history intact).
 
+## Findings while building it (2026-11-08)
+
+- The live-shaped 0148 database has no `agent_model_allowance_provisions` (engine migration 0006): the v3 allowance was
+  provisioned without `allowance_cli`, so `allowance_cli apply` would fail live. `transition.py` records the provision
+  row only where that table exists and reports `provisionRecorded`; the preflight takes the old configuration from the
+  live Agent environment and proves it by reproducing the v3 digest in the Agent image.
+- Digests (engine code, live configuration): v3 `b9d045b1…` (matches the recorded live value), v6
+  `4dff895bf24c4298ce7c41f67b4d702bbbbe8a511957b175ea76875d4c73381d`. The host recomputes both in the exact Agent image.
+- `test_transition.py` (7 cases, both table layouts) rehearses the transaction on the production-shaped repro database:
+  commits once; the v6 Agent pair passes `ai_operations.reserve`, the old pair is refused; reruns, an unresolved model
+  call or a changed binding refuse with nothing changed.
+
 ## Switch (same proven pattern as review33 recovery attempt 5)
 
 1. Preflight (read-only): v6 live and healthy exactly as recorded; inside the exact Agent image (no network) compute the
