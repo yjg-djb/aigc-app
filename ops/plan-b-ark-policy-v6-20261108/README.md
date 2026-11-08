@@ -35,6 +35,11 @@ daily allowance (30, creation + display) is separate and stays inactive until a 
 - The recovery-v5 retention timer only prunes while v6 is selected; after v7 the same unit names must run plan B's
   controller (Codex's `RETENTION.disable_own`/`restore_previous` would touch the wrong units, so plan B overrides them).
 
+- First server preflight (package v1, commit 5069b67b7) refused with `MAINLINE_STAGED_EXTRA_FILE` before any change: it
+  applied Codex's inert-tree check `verify_staged` to the live v6 directory, whose admission gate is open. The checks
+  before it passed on the host (the host-derived v6 equals the live pins; v7 pins equal the exporter's). Fixed with
+  `live_tree` (derived files byte for byte, other files reported as `v6NonDerivedFiles`); lesson E21. Package v2.
+
 ## Switch (`switch.py`, sealed by `prepare-switch.py`)
 
 Embeds the exact sealed recovery-v5 controller (`3bbd67e0…`, which embeds Codex v2 `9132969d…`) and reuses its

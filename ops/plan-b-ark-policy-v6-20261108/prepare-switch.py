@@ -21,7 +21,7 @@ import types
 ROOT = Path(__file__).resolve().parents[2]
 HERE = 'ops/plan-b-ark-policy-v6-20261108/'
 RECOVERY_ARCHIVE_SHA = '3b9bf6ae282cf07e101f02113e5813c08eac42e466c76d28d8d6b307974d971a'
-NAME = 'review33-plan-b-20261108-v1'
+NAME = 'review33-plan-b-20261108-v2'   # v1 (5069b67b7) refused at preflight: E21
 PRIVATE = '/var/lib/ido-ai-deployment-34bcd68236c945dcaa6c181b1d505867'
 
 

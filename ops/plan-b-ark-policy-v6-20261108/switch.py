@@ -201,6 +201,18 @@ def derive_both(R, U, files, D1, read32, web):
     return Dv6, Dv7, e6, e7, pins(e7)
 
 
+def live_tree(C, root, expected):
+    """A runtime directory that is (or was) live: every derived file exact. Codex's verify_staged is only for an inert
+    tree (no file besides the derived ones, closed gate); a live tree also holds its open gate (admission/open.json), so
+    anything else is reported by name, not refused."""
+    destination = Path(root)
+    C.directory(destination)
+    require(all(C.read(destination / n, mode=0o444) == b for n, b in expected.items()), 'PLAN_B_RUNTIME_CHANGED')
+    extra = sorted(p.relative_to(destination).as_posix() for p in destination.rglob('*')
+                   if (p.is_file() or p.is_symlink()) and p.relative_to(destination).as_posix() not in expected)
+    return dict(count=len(extra), names=extra[:20])
+
+
 def view(D1, Dv6, Dv7, e6, read32):
     """What Codex's host_class reads from its derivation: before = review33 v6 (live), after = review33 v7."""
     return types.SimpleNamespace(ID=D1.ID, BEFORE=V6_ROOT, AFTER=V7_ROOT, PARENT=V6['manifest'], OLD_TEMPLATE=V6['template'],
@@ -607,10 +619,10 @@ def main(action):
             'PLAN_B_RUNTIME_PIN')
     Dv6, Dv7, e6, e7, v7_pins = derive_both(R, U, files, D1, read32, web)
     require(v7_pins == V7, 'PLAN_B_V7_PINS')
-    E.verify_staged(C, types.SimpleNamespace(AFTER=V6_ROOT), e6)
+    v6_tree = live_tree(C, V6_ROOT, e6)   # Live v6: its gate is open (lesson E21: verify_staged is for inert trees only).
     policy = None
     if action == 'prune-creation-review33':
-        E.verify_staged(C, types.SimpleNamespace(AFTER=V7_ROOT), e7)
+        live_tree(C, V7_ROOT, e7)          # Live v7 after the switch, gate open.
     else:
         U.verify_images(C, D1, value, files)   # The original receipt and both original successor proofs, unchanged.
         R.verify_hotfix(C, E, D1, Dv6)          # The API image both runtimes use (17a8c19a).
@@ -641,6 +653,7 @@ def main(action):
         elif action == 'switch-plan-b': result = host.switch()
         else: result = host.maintain()
         result['controllerCommit'] = SOURCE_COMMIT
+        if action == 'preflight-plan-b': result['v6NonDerivedFiles'] = v6_tree
         print(json.dumps(result, sort_keys=True), flush=True)
         return 0 if result['status'] in ('plan-b-preflight-passed', 'creation-review33-plan-b-live', 'creation-review33-retention-complete') else 2
     finally:

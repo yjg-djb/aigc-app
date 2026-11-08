@@ -291,6 +291,22 @@ def fake_world(X, tmp, world):
     return PlanB, C, systemd, recovery
 
 
+def test_live_tree(X):
+    """2026-11-08 preflight refusal MAINLINE_STAGED_EXTRA_FILE: the live v6 tree holds its open gate. Reproduce that shape."""
+    with tempfile.TemporaryDirectory() as t:
+        root = Path(t) / 'v6'; (root / 'runtime').mkdir(parents=True); (root / 'admission').mkdir()
+        (root / 'runtime/a.py').write_bytes(b'a'); (root / 'admission/open.json').write_bytes(b'{}')
+        C = types.SimpleNamespace(directory=lambda p: None, read=lambda p, mode=None: Path(p).read_bytes())
+        check('live tree: open gate reported, not refused', X.live_tree(C, root, {'runtime/a.py': b'a'}) == dict(count=1, names=['admission/open.json']))
+        try: X.live_tree(C, root, {'runtime/a.py': b'b'}); changed = False
+        except ValueError as error: changed = str(error) == 'PLAN_B_RUNTIME_CHANGED'
+        check('live tree: a changed derived file is refused', changed)
+    import ast
+    source = (HERE / 'switch.py').read_text(encoding='utf-8')
+    main = ast.get_source_segment(source, next(n for n in ast.parse(source).body if isinstance(n, ast.FunctionDef) and n.name == 'main'))
+    check('main never applies verify_staged (inert-tree check) to a live runtime', '.verify_staged(' not in main)
+
+
 def run(X, fail=(), provisions=True, elapsed=10, mutate=None):
     tmp = tempfile.mkdtemp()
     world = World(X, provisions); world.fail = set(fail); world.elapsed = elapsed
@@ -379,4 +395,5 @@ if __name__ == '__main__':
     test_export(sys.argv[1], sys.argv[2])
     X = P.module('plan_b_flow', (HERE / 'switch.py').read_bytes(), '/test/switch.py')
     test_flow(X)
+    test_live_tree(X)
     print('FAILED' if failures else 'ALL PASSED', len(failures)); sys.exit(1 if failures else 0)
