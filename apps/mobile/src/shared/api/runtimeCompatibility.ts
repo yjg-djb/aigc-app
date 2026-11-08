@@ -26,4 +26,9 @@ export const MOBILE_SUPPORTED_DATABASE_SCHEMA_VERSIONS = Object.freeze([
   // Unified host + actual mobile purchase/readiness clients over isolated PostgreSQL:
   // designer-purchase-source-postgres.test.ts (0138 exact ledger, no intermediate heads).
   "0138_designer_order_intents",
+  // 0148 display release (live since 2026-11-08): additive server contracts (message center routes, optional
+  // billing/experience fields sent only while an AI experience policy is active, which stays inactive until a
+  // client decoding them ships). Cross-end proof: display-release-api-start-postgres.test.ts boots the real API on
+  // a 0148 database and this client's readiness repository assesses it ready.
+  "0148_display_payload_erasure_candidate",
 ] as const);

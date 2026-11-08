@@ -20,6 +20,8 @@ import { validateAgentAppApiEnvironment } from "../../server/candidates/agent-ap
 import { isolatedProcessEnvironment } from "../../scripts/postgres-verification-policy.ts";
 import { agentAppResourceFixture } from "../fixtures/agent-app-resources.ts";
 import { designerOrderApiCompanionEnvironment } from "../fixtures/designer-order-api-companion.ts";
+import { createMobileApiClient } from "../../apps/mobile/src/platform/network/apiClient.ts";
+import { createRuntimeReadinessRepository, assessRuntimeReadiness } from "../../apps/mobile/src/shared/api/runtimeReadinessRepository.ts";
 
 const url = process.env.TRY_ON_TEST_DATABASE_URL;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_TRY_ON_DATABASE_REQUIRED");
@@ -73,6 +75,15 @@ describe.skipIf(!url).sequential("display-products-0148 API start on an actual 0
       const token = "A".repeat(42) + "w";
       for (const path of ["/api/ai/wearable/source-media/content", "/api/ai/vehicle-product/source-media/content"])
         expect((await fetch(`${base}${path}?access_token=${token}`)).status, path).toBe(418);
+      // 2026-11-08: the installed APP (supported schemas ending at 0138) blocked feed, market and checkout against the
+      // live 0148 API. The mobile client's own readiness repository must assess this exact API as ready.
+      const session = { accessToken: "synthetic-unused", sessionBinding: "synthetic-mobile-consumer" };
+      const client = createMobileApiClient({ configuration: { status: "configured", baseUrl: base, timeoutMs: 10000 },
+        metadata: { platform: "unknown", version: "synthetic" }, fetchImplementation: fetch,
+        sessionProvider: { readAccessSession: async () => session, recoverAccessSession: async () => session } });
+      const snapshots = await createRuntimeReadinessRepository(client).getSnapshots();
+      expect(snapshots.readiness.databaseSchemaVersion).toBe(DISPLAY_RELEASE_SCHEMA);
+      expect(assessRuntimeReadiness(snapshots, "protected-core").status).toBe("ready");
     } finally {
       await api?.shutdown(); fixture.close(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.resetModules();
     }
