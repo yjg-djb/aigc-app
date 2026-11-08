@@ -12,11 +12,14 @@ function task(id: string, state: AgentTask["state"] = "completed", agent: AgentT
 const client = () => ({ history: vi.fn<AgentWorkspaceClient["history"]>() });
 afterEach(cleanup);
 
-it("reads generated display records without including creative sources or unfinished generations", async () => {
-  const api = client(); api.history.mockResolvedValue({ items: [task("display"), task("expired", "unavailable"), task("design", "completed", "creative"), task("pending", "queued")], nextAfter: null });
+// User decision 2026-11-08 (preview item 6, kept): unfinished display requests stay listed so a paid request can be
+// resumed after leaving the page (033467ccb); they are labelled in progress, never shown as completed.
+it("reads display records, including unfinished ones, without creative sources or cancelled/failed tasks", async () => {
+  const api = client(); api.history.mockResolvedValue({ items: [task("display"), task("expired", "unavailable"), task("design", "completed", "creative"),
+    task("pending", "queued"), task("running", "processing"), task("review", "needs_review"), task("stopped", "cancelled"), task("broken", "failed")], nextAfter: null });
   const hook = renderHook(() => useStudioDrafts(api));
   await waitFor(() => expect(hook.result.current.loading).toBe(false));
-  expect(hook.result.current.items.map(item => item.id)).toEqual(["display", "expired"]);
+  expect(hook.result.current.items.map(item => item.id)).toEqual(["display", "expired", "pending", "running", "review"]);
   expect(api.history).toHaveBeenCalledOnce();
 });
 
