@@ -1,0 +1,22 @@
+{
+  "status": "creation-review33-service-live",
+  "date": "2026-11-08",
+  "admissionOpen": true,
+  "recovered": true,
+  "runtime": "/srv/ido-mobile-candidate-v1/creation-review33-20261107-v6",
+  "runtimeManifestSha256": "c6e71c593c9de1f49664155a99b63817bd249c913657944152ff13ea86c20d47",
+  "runtimeTemplateSha256": "89c7bfa1e52a4736db9ab074a811969ce2cdd6394243d91fcd874c3937677d13",
+  "apiImage": "sha256:17a8c19a338584a7e7d0694ca4ca29dcd0f658bd30f032a1a1c5e5d0c0b589e5",
+  "apiImageReceiptSha256": "eb86feadd4fe3d28eb05adecdfd31f2772760285c123ad36d61477e53d44d188",
+  "apiSourceCommit": "dcb1043d07d2994dca8b01fc9b9dd8cc0d995e7b",
+  "agentImage": "sha256:d614d73b4d8583c44e2340c1d62c8d854bf06af6f51116be73f0fe21550e79f1",
+  "schema": "0148_display_payload_erasure_candidate",
+  "migrationsExecuted": 0,
+  "automaticDatabaseRestore": false,
+  "retentionTimer": "ido-creation-review33-retention-34bcd68236c945dcaa6c181b1d505867.timer",
+  "recoveryFolder": "creation-review33-recovery-20261107-v5",
+  "controllerCommit": "307d3a386d94cb3e8f9861546260356a09c6e42e",
+  "wearableAndVehicleAvailable": false,
+  "agentArkPolicy": 3,
+  "evidence": "User screenshot 2026-11-08 of 04\u67e5\u770b\u6062\u590d\u7ed3\u679c (Result=success, status creation-review33-service-live). Images/commits match the cross-checked receipts; manifest/template are the exporter values whose v6 manifest the host preflight printed (c6e71c59...). The printed result line runtimeManifestSha256 6044fd07 was a stale field in recover.py (V3), fixed afterwards; Codex complete.json uses the real v6 manifest."
+}

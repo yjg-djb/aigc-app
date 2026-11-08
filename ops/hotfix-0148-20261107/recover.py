@@ -384,7 +384,7 @@ def recovery_class(Host, S, C, D1, Db, Da, expected_before, expected_after, read
                     elif p == 'verify-live-schema': self.verify_live_schema()
                     else: self.reopen('after')
                 return dict(status='creation-review33-service-live', recovered=True, failedOperation=FAILED, image=Da.IMAGE, failedImage=Db.IMAGE,
-                    agentImage=Da.AGENT_IMAGE, imageSourceCommit=Da.IMAGE_SOURCE, runtime=Da.AFTER, runtimeManifestSha256=V3['manifest'],
+                    agentImage=Da.AGENT_IMAGE, imageSourceCommit=Da.IMAGE_SOURCE, runtime=Da.AFTER, runtimeManifestSha256=sha(expected_after['ai-deployment-manifest.json']),
                     contractKeyOrderFixed=True, edgeAgentPathsFixed=True, displayProductsGateStart=False, agentFamiliesManaged=True, wearableAndVehicleAvailable=False,
                     schema=SCHEMA_HEAD, migrationsExecuted=0, admissionOpen=True, retentionTimer=R.NAME + '.timer',
                     preflight=pre['status'], automaticDatabaseRestore=False, mobileBuilds=0, paymentTested=False)
