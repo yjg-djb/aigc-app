@@ -48,3 +48,8 @@ ops/composition-trial-20261018/** -text whitespace=trailing-space,space-before-t
 deliverables/composition-trial-20261018-v1/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
 ops/composition-tuning-20261018/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
 deliverables/composition-tuning-20261018-v1/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+
+# Migration checksums and sealed release SQL hash exact bytes; production builds use Git's LF bytes (2026-11-08).
+server/**/*.sql text eol=lf
+ops/unified-release-20261107/*.sql text eol=lf
+ops/unified-release-20261107/*.json text eol=lf

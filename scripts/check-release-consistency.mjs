@@ -15,6 +15,7 @@
  *   policy      Agent features enabled in the API need the Agent's Ark policy version (warning only)      (E5)
  *   managed     every route family the Agent host mounts is routed to it by isManagedAgentPath           (E13)
  *   client      the reviewed mobile client supports the runtime's database schema                        (E16)
+ *   checksums   the code migration ledger equals the sealed database ledger (ids + checksums)           (E17)
  * Exit 1 on any FAIL. It reads files only: no network, server, database or build.
  */
 import { createHash } from "node:crypto";
@@ -59,6 +60,21 @@ try {
       `profile ${profile.id} -> ledger head ${last}; APP_SCHEMA_VERSION ${api.APP_SCHEMA_VERSION}`
       + (bootstrapUsesProfileLedger ? "" : "; bootstrap.mjs does NOT select designerOrderLedger(orderProfile.schema)")
       + (hostSecret ? " (order storage identity from host secrets)" : ""));
+    // checksums: the code ledger must equal, id for id and checksum for checksum, the ledger the database holds. The
+    // sealed migration inputs record it ("after"). Catches a migration edited after the seal and a checkout whose
+    // checksummed .sql files differ from Git's LF bytes (Windows autocrlf), which the image would not reproduce.
+    const sealedPath = args.includes("--sealed-ledger") ? resolve(args[args.indexOf("--sealed-ledger") + 1])
+      : join(ROOT, "ops/unified-release-20261107/migration-inputs.json");
+    const sealed = existsSync(sealedPath) ? JSON.parse(readFileSync(sealedPath, "utf8")).after : null;
+    if (!sealed || sealed.at(-1)?.id !== api.APP_SCHEMA_VERSION) report("checksums", "WARN", `no sealed ledger for ${api.APP_SCHEMA_VERSION} (pass --sealed-ledger <migration-inputs.json>)`);
+    else {
+      const code = designerOrderLedger(profile.schema), differ = [];
+      for (let index = 0; index < Math.max(code.length, sealed.length); index++)
+        if (code[index]?.id !== sealed[index]?.id || code[index]?.checksum !== sealed[index]?.checksum) differ.push(code[index]?.id ?? sealed[index]?.id);
+      report("checksums", differ.length ? "FAIL" : "PASS", differ.length
+        ? `code ledger differs from the sealed database ledger at: ${differ.join(", ")} (edited migration, or CRLF checkout: see .gitattributes)`
+        : `${code.length} migrations equal the sealed database ledger`);
+    }
   }
 } catch (error) { report("ledger", "FAIL", `profile/ledger selection threw: ${error.message}`); }
 
