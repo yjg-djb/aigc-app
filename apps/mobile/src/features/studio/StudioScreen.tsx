@@ -1,6 +1,6 @@
 import { useStudioEntryRetention } from "./useStudioEntryRetention.ts";
 import { useEffect, useMemo, useState } from "react";
-import { FlatList, Image, type ImageSourcePropType, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { FlatList, Image, type ImageSourcePropType, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { zhCN } from "../../shared/messages/zh-CN";
 import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
@@ -417,9 +417,9 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
       </Pressable> : null}
       {miniCardOpen ? <Pressable accessibilityRole="button" accessibilityLabel={createStudioOverlays.products.close} onPress={() => setMiniCardOpen(false)} style={[StyleSheet.absoluteFill, styles.cardDismiss]} /> : null}
       <View testID="studio-hero" style={[styles.hero, { height: heroHeight }, miniCardOpen && styles.heroAboveDismiss]}>
-        {localPreview ? <CanvasImage backgroundMode={Platform.OS === "android" ? "blurred" : "edges"} busy={canvasBusy} source={heroSource} />
-          : vehicle.selected&&!resultPreview ? vehicle.preview ? <CanvasImage backgroundMode={Platform.OS === "android" ? "blurred" : "edges"} busy={canvasBusy} onError={vehicle.onImageError} accessibilityLabel={vehicleCopy.preview} source={{uri:vehicle.preview}} /> : null
-          : liveImage ? <CanvasImage backgroundMode={Platform.OS === "android" ? "blurred" : "edges"} busy={canvasBusy} onReady={() => setReadyImage(liveImage.dataUri)} onError={result.preview ? result.onImageError : sceneOnly ? scenePreview.onImageError : modelPreview.onImageError} accessibilityLabel={result.preview ? aiCopy.result : sceneOnly ? aiCopy.scenePreview : aiCopy.model} source={{ uri: liveImage.dataUri }} /> : null}
+        {localPreview ? <CanvasImage busy={canvasBusy} source={heroSource} />
+          : vehicle.selected&&!resultPreview ? vehicle.preview ? <CanvasImage busy={canvasBusy} onError={vehicle.onImageError} accessibilityLabel={vehicleCopy.preview} source={{uri:vehicle.preview}} /> : null
+          : liveImage ? <CanvasImage busy={canvasBusy} onReady={() => setReadyImage(liveImage.dataUri)} onError={result.preview ? result.onImageError : sceneOnly ? scenePreview.onImageError : modelPreview.onImageError} accessibilityLabel={result.preview ? aiCopy.result : sceneOnly ? aiCopy.scenePreview : aiCopy.model} source={{ uri: liveImage.dataUri }} /> : null}
         {miniCardOpen ? <Pressable accessibilityRole="button" accessibilityLabel={createStudioOverlays.products.close} onPress={() => setMiniCardOpen(false)} style={StyleSheet.absoluteFill} /> : null}
         <CanvasProgress notice={generatingCanvas ? costNotice.label : undefined} cancel={!localPreview && shownTask?.canCancel ? { label: aiCopy.cancelWaiting,
           disabled: live.busy || wearable.busy || vehicleGeneration.busy, onPress: () => { if (vehicleMatches) void vehicleGeneration.cancel(); else if (wearableMatches) void wearable.cancel(); else void live.cancel(); } } : undefined}

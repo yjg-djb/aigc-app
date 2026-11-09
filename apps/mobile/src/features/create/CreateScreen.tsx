@@ -32,6 +32,7 @@ import { CreateViewSwipe } from "./CreateViewSwipe";
 import { CanvasProgress } from "../../shared/ui/CanvasProgress";
 import { canvasExperienceCopy as experience } from "../../shared/messages/canvasExperience";
 import { useKeyboardVisible } from "../../shared/layout/useKeyboardVisible";
+import { useAndroidKeyboardGap } from "../../shared/layout/useKeyboardHeight.ts";
 import { CreateCanvasPreview } from "./CreateCanvasPreview";
 import { useCreationKeyboardDismiss } from "./useCreationKeyboardDismiss";
 import { RoundButton } from "../../shared/ui/Primitives";
@@ -125,6 +126,8 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
   const visiblePreview = result.preview ?? retained.preview;
   const liveBusy = live.loading || live.busy || canvasPending(live.task) || designer.loading || designer.busy || !designer.error && (designer.session?.status === "queued" || designer.session?.status === "running" || designer.session?.generationIntent?.state === "pending");
   const keyboardVisible = useKeyboardVisible();
+  // Android (build 24): the root avoidance left the prompt partly under the keyboard; this lifts it clear.
+  const keyboardGap = useAndroidKeyboardGap();
   const viewport = useWindowDimensions();
   const layoutPolicy = resolveMobileLayoutPolicy(viewport);
   const reducedMotion = useReducedMotion();
@@ -319,8 +322,8 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
   };
 
   return (
-    <View {...keyboardDismiss.panHandlers} onAccessibilityEscape={keyboardDismiss.dismiss}
-      style={styles.screen}>
+    <View {...keyboardDismiss.panHandlers} onAccessibilityEscape={keyboardDismiss.dismiss} ref={keyboardGap.ref} collapsable={false} onLayout={keyboardGap.onLayout}
+      style={[styles.screen, keyboardGap.gap > 0 && { paddingBottom: keyboardGap.gap }]}>
       {draftNotice ? <View accessibilityLiveRegion="polite" accessibilityRole="text" style={styles.notice}>{draftNotice === aiCopy.designSaved ? <AppIcon color={colors.inverse} name="check" size={13} /> : null}<Text style={styles.noticeText}>{draftNotice}</Text></View> : null}
       <View onLayout={event => setAvailableHeight(event.nativeEvent.layout.height)} style={styles.content}>
         <CreateCanvasPreview label={canvasCopy.canvasOnly} width={previewSize.width} height={previewSize.height} availableHeight={availableHeight}

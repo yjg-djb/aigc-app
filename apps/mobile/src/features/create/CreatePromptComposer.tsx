@@ -97,7 +97,11 @@ export function CreatePromptComposer({ toolsExpanded, onToolsExpanded, inputLock
         onTouchEnd={finishTouch}>
         {onRequestLogin ? <Pressable accessibilityLabel={zhCN.createCanvas.signInToDescribe} accessibilityRole="button" onPress={onRequestLogin}
           style={[styles.lockedInput, { minHeight: minimumHeight }]}><Text numberOfLines={1} style={styles.placeholder}>{zhCN.createCanvas.signInToDescribe}</Text></Pressable>
-          : <View pointerEvents={ownsTouch ? "box-only" : "auto"} style={styles.inputContainer}>
+          : /* collapsable={false} (root cause of "a tap never raises the keyboard", iOS 29-32): Fabric keeps a
+               "box-only"/"none" view but flattens a plain "auto" one. Focusing switched this container to "auto", so
+               it was flattened in the same commit, its text view removed and re-inserted, and it lost first
+               responder: the keyboard started to rise and dropped at once. A fixed native view keeps the input. */
+            <View collapsable={false} pointerEvents={ownsTouch ? "box-only" : "auto"} style={styles.inputContainer}>
             <View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.measureLayer}>
               <Text accessible={false}
                 onTextLayout={event => { const lines = event.nativeEvent.lines; setContentHeight(lines.reduce((height, line) => Math.max(height, line.y + line.height), 0)); }}

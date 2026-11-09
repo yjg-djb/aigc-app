@@ -11,7 +11,9 @@ export function RetainedEntry({ selected, focused, children }: {
   const [visited, setVisited] = useState(selected);
   if (selected && !visited) setVisited(true);
   if (!selected && !visited) return null;
-  return <View style={selected ? styles.visible : styles.hidden}
+  // collapsable={false}: switching pointerEvents between "none" and "auto" would otherwise let Fabric flatten this
+  // view on focus and rebuild the whole retained screen natively (inputs lose focus, media restarts).
+  return <View collapsable={false} style={selected ? styles.visible : styles.hidden}
     pointerEvents={focused ? "auto" : "none"} accessibilityElementsHidden={!focused}
     importantForAccessibility={focused ? "auto" : "no-hide-descendants"}>
     <ScreenFocusContext.Provider value={focused}>{children}</ScreenFocusContext.Provider>

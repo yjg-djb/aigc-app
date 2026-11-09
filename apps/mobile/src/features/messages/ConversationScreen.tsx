@@ -3,6 +3,7 @@ import { FlatList, StyleSheet, Text, TextInput, View } from "react-native";
 import { createSessionBoundFingerprintIdempotencyKey, createSessionBoundIdempotencyKey } from "../../platform/network/idempotencyKey.ts";
 import { isMobileApiError } from "../../platform/network/apiError.ts";
 import { DetailHeader } from "../../shared/ui/DetailHeader.tsx";
+import { useAndroidKeyboardGap } from "../../shared/layout/useKeyboardHeight.ts";
 import { colors, radii, spacing, typography } from "../../shared/theme/tokens.ts";
 import { messageCenterCopy as copy } from "../../shared/messages/messageCenterCopy.ts";
 import type { ConversationMessage, ConversationPage, MessageTarget } from "../../shared/messages/messageCenterTypes.ts";
@@ -25,6 +26,8 @@ export function ConversationScreen({ id, onBack, onOpenTarget }: { readonly id: 
   const [scrollRevision, setScrollRevision] = useState(0);
   const [sending, setSending] = useState(false);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  // Android: lifts the reply bar clear of the keyboard where the root avoidance falls short (main window).
+  const keyboardGap = useAndroidKeyboardGap();
   const markRead = useCallback(async () => {
     const through = pages.current?.throughSequence ?? 0;
     if (!active || !atBottom.current || readFlight.current || through <= readThrough.current) return;
@@ -70,7 +73,7 @@ export function ConversationScreen({ id, onBack, onOpenTarget }: { readonly id: 
   };
   const detail = query.value?.detail, messages = query.value?.page.items ?? [];
   if (!active) return <View style={messageStyles.screen}><DetailHeader title={copy.filters.conversation} backLabel={copy.back} onBack={onBack} /><MessageFeedback error={center.disabledReason} /></View>;
-  return <View style={messageStyles.screen}>
+  return <View ref={keyboardGap.ref} collapsable={false} onLayout={keyboardGap.onLayout} style={[messageStyles.screen, keyboardGap.gap > 0 && { paddingBottom: keyboardGap.gap }]}>
     <DetailHeader title={detail?.peer.name ?? copy.filters.conversation} subtitle={detail ? copy.roles[detail.peer.role] : undefined} backLabel={copy.back} onBack={onBack} />
     <MessageFeedback loading={query.loading} error={query.error} onRetry={() => { void query.refresh(); }} />
     <MessageFeedback error={readError} onRetry={() => { void markRead(); }} />

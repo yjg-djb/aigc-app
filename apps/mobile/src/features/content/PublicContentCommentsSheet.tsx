@@ -89,7 +89,7 @@ export function PublicContentCommentsSheet({ content, visible, onClose, onConten
 
   return (
     <Modal animationType="none" onRequestClose={onClose} transparent visible={shown}>
-      <View onLayout={keyboard.onRootLayout} style={[styles.modalRoot, behind && styles.modalRootBehind]}>
+      <View ref={keyboard.rootRef} collapsable={false} onLayout={keyboard.onRootLayout} style={[styles.modalRoot, behind && styles.modalRootBehind]}>
         <Pressable accessibilityLabel="关闭评论面板" accessibilityRole="button" onPress={onClose} style={[styles.scrim, behind && styles.scrimBehind]} />
         {roomy && !behind ? <Animated.View pointerEvents="none" style={[styles.coverLayer, { transform: [{ translateY: coverShift }, { scale: coverScale }] }]}>
           {/* Same fit as the feed and detail pictures: a product is shown whole, so the copy is never larger than them. */}

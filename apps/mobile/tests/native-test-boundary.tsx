@@ -39,9 +39,9 @@ export const Keyboard = {
   },
 };
 /** `height` is the reported keyboard frame height (iOS endCoordinates) for listeners that read it. */
-export function emitKeyboard(visible: boolean, height = 300) {
+export function emitKeyboard(visible: boolean, height = 300, screenY?: number) {
   Keyboard.visible = visible;
-  const payload = { endCoordinates: { height: visible ? height : 0 }, duration: 0 };
+  const payload = { endCoordinates: { height: visible ? height : 0, ...(screenY === undefined ? {} : { screenY }) }, duration: 0 };
   for (const event of visible ? ["keyboardWillShow", "keyboardDidShow"] : ["keyboardWillHide", "keyboardDidHide"]) {
     for (const callback of keyboardListeners.get(event) ?? []) callback(payload);
   }
@@ -57,6 +57,9 @@ export function FlatList<T>({ data, renderItem, keyExtractor, numColumns, ListEm
   numColumns?: number; ListEmptyComponent?: ReactNode; ListFooterComponent?: ReactNode;
 }) { return createElement("div", { "data-columns": numColumns }, data.length ? data.map((item, index) => createElement("div", { key: keyExtractor(item, index) }, renderItem({ item, index }))) : ListEmptyComponent, ListFooterComponent); }
 export function useWindowDimensions() { return { width: 390, height: 844, fontScale: 1 }; }
+/** Mutable in tests: `screen` minus `window` (minus the status bar) is the Android bottom bar estimate. */
+export const Dimensions = { metrics: { screen: { width: 390, height: 844 }, window: { width: 390, height: 844 } } as Record<string, { width: number; height: number }>,
+  get(name: string) { return this.metrics[name] ?? this.metrics.window!; } };
 export function Text({ children, testID }: { children?: ReactNode; testID?: string }) { return createElement("span", { "data-testid": testID }, children); }
 export function Pressable({ children, onPress, disabled, accessibilityLabel }: { children?: ReactNode; onPress?: () => void; disabled?: boolean; accessibilityLabel?: string }) {
   return createElement("button", { onClick: onPress, disabled, "aria-label": accessibilityLabel }, children);

@@ -68,11 +68,16 @@ export const PublicStoryPage = memo(function PublicStoryPage({ playbackMemory, o
     return () => onCommentsChange?.(false);  // Also when the page goes away with the panel open.
   }, [commentsVisible, onCommentsChange]);
   const shrink = mediaFrame ? Math.max(0.2, (coverTop - 2 * spacing.sm) / mediaFrame.height) : 1;
-  const mediaStyle = mediaFrame ? { overflow: "hidden" as const, borderRadius: radii.sm / shrink, transform: [
-    { translateX: commentsProgress.interpolate({ inputRange: [0, 1], outputRange: [0, window.width / 2 - (mediaFrame.x + mediaFrame.width / 2)] }) },
-    { translateY: commentsProgress.interpolate({ inputRange: [0, 1], outputRange: [0, coverTop / 2 - (mediaFrame.y + mediaFrame.height / 2)] }) },
-    { scale: commentsProgress.interpolate({ inputRange: [0, 1], outputRange: [1, shrink] }) }] } : null;
-  const overlayOpacity = mediaFrame ? commentsProgress.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) : 1;
+  // Always the same animated nodes (identity while closed), never swapped for plain values: dropping an animated
+  // opacity let Fabric flatten the overlay layer, which rebuilt the rail, caption and thumbnails at the very end of
+  // closing (the flash in iOS 32, 2026-11-09). Both layers are also collapsable={false}.
+  const shiftX = mediaFrame ? window.width / 2 - (mediaFrame.x + mediaFrame.width / 2) : 0;
+  const shiftY = mediaFrame ? coverTop / 2 - (mediaFrame.y + mediaFrame.height / 2) : 0;
+  const mediaStyle = { overflow: "hidden" as const, borderRadius: mediaFrame ? radii.sm / shrink : 0, transform: [
+    { translateX: commentsProgress.interpolate({ inputRange: [0, 1], outputRange: [0, shiftX] }) },
+    { translateY: commentsProgress.interpolate({ inputRange: [0, 1], outputRange: [0, shiftY] }) },
+    { scale: commentsProgress.interpolate({ inputRange: [0, 1], outputRange: [1, shrink] }) }] };
+  const overlayOpacity = commentsProgress.interpolate({ inputRange: [0, 1], outputRange: [1, mediaFrame ? 0 : 1] });
   // A shrunk, visible video keeps playing; behind the opaque panel (large text, short screens) it pauses as before.
   const mediaObscured=relatedProductsOpen||(commentsVisible&&!mediaFrame)||authorVisible||shareVisible||feedbackVisible||optionsVisible;
   useEffect(()=>{if(!onPanelChange)return;onPanelChange(content.id,obscured);return()=>onPanelChange(content.id,false);},[content.id,obscured,onPanelChange]);
@@ -96,10 +101,10 @@ export const PublicStoryPage = memo(function PublicStoryPage({ playbackMemory, o
     void operation();
   };
   return <View ref={page} collapsable={false} style={[styles.page, { height }]} testID="public-story-page">
-    <Animated.View testID="story-media-frame" style={[StyleSheet.absoluteFill, mediaStyle]}>
+    <Animated.View testID="story-media-frame" collapsable={false} style={[StyleSheet.absoluteFill, mediaStyle]}>
       <StoryMedia key={`${content.id}:${content.publicationVersion}:${content.videoUrl}`} content={content} active={active} current={current} inWindow={inWindow} obscured={mediaObscured} memory={playbackMemory} onProgress={recommendation.onProgress} onFeedback={content.recommendation&&onDismissed?()=>setOptionsVisible(true):undefined} />
     </Animated.View>
-    <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { opacity: overlayOpacity }]}>
+    <Animated.View collapsable={false} pointerEvents="box-none" style={[StyleSheet.absoluteFill, { opacity: overlayOpacity }]}>
     <View pointerEvents="none" style={styles.shade} />
     <ScrollView testID="story-action-rail" accessibilityElementsHidden={relatedProductsOpen} importantForAccessibility={relatedProductsOpen ? "no-hide-descendants" : "auto"} contentContainerStyle={styles.rail} style={[styles.railScroll, { bottom: content.relatedProductIds.length ? barHeight + spacing.xs : spacing.xs }]} showsVerticalScrollIndicator={false}>
       <View style={styles.avatarAction}>

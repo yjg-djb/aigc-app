@@ -4,14 +4,14 @@ import { afterEach, expect, it, vi } from "vitest";
 import { nativeEvents, Platform } from "./native-test-boundary";
 import { zhCN } from "../src/shared/messages/zh-CN";
 
-const native = vi.hoisted(() => { vi.stubGlobal("require", () => 1); return { dismiss: vi.fn(), fontScale: 1, measure: null as null | ((event: { nativeEvent: { lines: { y: number; height: number }[] } }) => void), inputStyle: {} as Record<string, unknown>, scrollEnabled: false, touchField: null as null | ((drag?: boolean) => void), touch: null as null | { start: (y: number) => void; move: (y: number) => void; end: () => void }, softKeyboard: false, measurementIgnoresTouches: false, inputPointerEvents: undefined as string | undefined, editable: true as boolean | undefined, field: null as null | { collapsable?: boolean; claims: () => unknown; yields: () => unknown } }; });
+const native = vi.hoisted(() => { vi.stubGlobal("require", () => 1); return { dismiss: vi.fn(), fontScale: 1, measure: null as null | ((event: { nativeEvent: { lines: { y: number; height: number }[] } }) => void), inputStyle: {} as Record<string, unknown>, scrollEnabled: false, touchField: null as null | ((drag?: boolean) => void), touch: null as null | { start: (y: number) => void; move: (y: number) => void; end: () => void }, softKeyboard: false, measurementIgnoresTouches: false, inputPointerEvents: undefined as string | undefined, inputCollapsable: undefined as boolean | undefined, editable: true as boolean | undefined, field: null as null | { collapsable?: boolean; claims: () => unknown; yields: () => unknown } }; });
 vi.mock("../src/shared/accessibility/useReducedMotion", () => ({ useReducedMotion: () => true }));
 vi.mock("react-native", async original => {
   const boundary = await original<typeof import("./native-test-boundary")>();
   return { ...boundary,
     View: ({ children, onTouchStart, onTouchMove, onTouchEnd, pointerEvents, style, accessibilityElementsHidden, collapsable, onStartShouldSetResponder, onResponderTerminationRequest }: ComponentProps<typeof import("react-native").View>) => {
       // The input container: flex and minWidth like the field, but no touch handlers and no row direction.
-      if (!onTouchEnd && style && !Array.isArray(style) && typeof style === "object" && "minWidth" in style && "flex" in style && !("flexDirection" in style)) native.inputPointerEvents = pointerEvents;
+      if (!onTouchEnd && style && !Array.isArray(style) && typeof style === "object" && "minWidth" in style && "flex" in style && !("flexDirection" in style)) { native.inputPointerEvents = pointerEvents; native.inputCollapsable = collapsable; }
       if (onTouchEnd) native.field = { collapsable, claims: () => onStartShouldSetResponder?.({} as never), yields: () => onResponderTerminationRequest?.({} as never) };
       if (onTouchEnd) native.touch ={ start: y => onTouchStart?.({ nativeEvent: { pageX: 50, pageY: y } } as never), move: y => onTouchMove?.({ nativeEvent: { pageX: 50, pageY: y } } as never), end: () => onTouchEnd({} as never) };
       if (onTouchEnd) native.touchField = (drag = false) => {
@@ -117,9 +117,13 @@ it("the field view is never flattened and owns the unfocused touch, so a tap rea
 it("iOS keeps the unfocused input container interactive (box-only, never none), so a tap can raise the keyboard (iOS 31, 2026-11-09)", () => {
   const view = setup({ voiceHold: { begin: vi.fn(), move: vi.fn(), release: vi.fn() } });
   expect(native.inputPointerEvents).toBe("box-only");  // "none" turned off UIKit interaction and focus() could not take.
+  expect(native.inputCollapsable).toBe(false);
   act(() => native.touchField?.());
   expect(document.activeElement).toBe(view.getByRole("textbox"));
   expect(native.inputPointerEvents).toBe("auto");
+  // Root cause (iOS 29-32): focusing turned the container into a plain "auto" view that Fabric flattens in the same
+  // commit, which removed the text view and dropped its keyboard. It must stay a fixed native view when focused.
+  expect(native.inputCollapsable).toBe(false);
 });
 
 it("while a hold is talking the input is not editable, and it is editable again after release", () => {
