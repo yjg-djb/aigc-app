@@ -63,7 +63,7 @@ export function MarketFollowingSection({ onOpenStore, onOpenProduct, onFindStore
     {view.products.length === 0 ? <Text style={styles.empty}>{source === "stores" ? copy.storesEmpty : copy.favoritesEmpty}</Text>
       : <View onLayout={grid.onLayout} style={styles.grid}>{rows.map(row => <MarketProductRow key={row[0]!.id} single={columns === 1}>{row.map(product => <MarketProductCard key={product.id}
         name={product.name} imageUrl={product.coverUrl} storeName={product.storeName} price={formatMarketPrice(product.basePrice, product.currency)}
-        customizable={product.customizable} width={grid.cardWidth} badge={source === "stores" && product.isNew ? copy.newBadge : undefined} onOpen={() => onOpenProduct(product.id)} />)}</MarketProductRow>)}</View>}
+        customizable={product.customizable} width={grid.cardWidth} badge={source === "stores" && product.isNew ? copy.newBadge : undefined} productId={product.id} onOpen={() => onOpenProduct(product.id)} />)}</MarketProductRow>)}</View>}
     {following.pageFailure ? <Text accessibilityRole="alert" style={styles.empty}>{copy.moreFailed}</Text> : null}
     {following.capped ? <Text style={styles.empty}>{copy.capped}</Text>
       : view.nextCursor ? <Pressable accessibilityRole="button" disabled={following.loadingMore} onPress={following.loadMore} style={({ pressed }) => [styles.loadMore, pressed && styles.pressed]}>

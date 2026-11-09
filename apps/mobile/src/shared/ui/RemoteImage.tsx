@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { CanvasImage } from "./CanvasImage.tsx";
-import { ActivityIndicator, Image, PixelRatio, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
-import { colors, spacing, touchTargets, typography } from "../theme/tokens.ts";
+import { ActivityIndicator, Animated, Image, PixelRatio, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
+import { colors, motion, spacing, touchTargets, typography } from "../theme/tokens.ts";
+import { useReducedMotion } from "../accessibility/useReducedMotion.ts";
 import { mediaMessages as copy } from "../messages/media.ts";
 import { publicImageForDisplay, type PublicImageUsage } from "../api/publicAssetUrl.ts";
 import { mobileApiConfiguration } from "../config/mobileRuntime.ts";
@@ -32,6 +33,23 @@ function RemoteImageAttempt({ uri, label, style, resizeMode, dark, usage = "orig
   const imageUri = useOriginal ? uri : publicImageForDisplay(uri, publicOrigin, usage, size.width * PixelRatio.get(), size.height * PixelRatio.get());
   useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
   const foreground = dark ? colors.inverse : colors.muted;
+  // Loading plan (user-approved 2026-11-09): no spinner and "加载中" on every picture. The frame stays as it is, the
+  // picture fades in when it arrives, and only a load still running after 1.5 s shows a small spinner (no text).
+  const reducedMotion = useReducedMotion();
+  const [reveal] = useState(() => new Animated.Value(0));
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (status !== "loading") { setSlow(false); return; }
+    const timer = setTimeout(() => setSlow(true), SLOW_IMAGE_MS);
+    return () => clearTimeout(timer);
+  }, [status, attempt]);
+  useEffect(() => {
+    if (status !== "ready") return;
+    if (reducedMotion) { reveal.setValue(1); return; }
+    const animation = Animated.timing(reveal, { toValue: 1, duration: motion.quickFeedback, useNativeDriver: true });
+    animation.start();
+    return () => animation.stop();
+  }, [reveal, reducedMotion, status]);
   useEffect(() => {
     if (status !== "loading" || !size.width || !size.height) return;
     const timer = setTimeout(() => {
@@ -53,7 +71,7 @@ function RemoteImageAttempt({ uri, label, style, resizeMode, dark, usage = "orig
     }
     setSize(prior => prior.width === width && prior.height === height ? prior : { width, height });
   }}>
-    {size.width > 0 && size.height > 0 ? <MediaImage key={`${attempt}:${imageUri}`} accessibilityLabel={label} source={{ uri: imageUri, cache: reloadCache ? "reload" : "default" }} resizeMode={resizeMode} {...(canvas ? { busy, fade: canvasFade } : {})} fadeDuration={0}
+    {size.width > 0 && size.height > 0 ? <Animated.View pointerEvents="box-none" style={[styles.image, size, { opacity: reveal }]}><MediaImage key={`${attempt}:${imageUri}`} accessibilityLabel={label} source={{ uri: imageUri, cache: reloadCache ? "reload" : "default" }} resizeMode={resizeMode} {...(canvas ? { busy, fade: canvasFade } : {})} fadeDuration={0}
       onLoad={() => { if (live.current && generation.current === attempt) {
         setStatus("ready");
         recordPublicImageSample({ result: "loaded", failure: null, ...size, elapsedMs: Date.now() - startedAt.current, usage: imageUri === uri ? "original" : "thumbnail" });
@@ -67,15 +85,16 @@ function RemoteImageAttempt({ uri, label, style, resizeMode, dark, usage = "orig
           generation.current++; startedAt.current = Date.now(); setAttempt(generation.current); setUseOriginal(true); setStatus("loading"); setReloadCache(false);
         } else setStatus("error");
       }}
-      style={[styles.image, size]} /> : null}
-    {status !== "ready" ? <View style={styles.state} accessibilityLiveRegion="polite">
-      {status === "loading" ? <><ActivityIndicator color={foreground} /><Text style={[styles.label, { color: foreground }]}>{copy.loading}</Text></>
+      style={[styles.image, size]} /></Animated.View> : null}
+    {status !== "ready" ? <View style={styles.state} accessibilityLiveRegion="polite" accessible={status === "loading"} accessibilityLabel={status === "loading" ? copy.loading : undefined}>
+      {status === "loading" ? slow ? <ActivityIndicator size="small" color={foreground} /> : null
         : <><Text style={[styles.label, { color: foreground }]}>{copy.failed}</Text><Pressable accessibilityRole="button" accessibilityLabel={`${copy.retry}：${label}`}
           onPress={event => { event.stopPropagation(); generation.current++; startedAt.current = Date.now(); setStatus("loading"); setAttempt(generation.current); setReloadCache(true); }} style={styles.retry}><Text style={[styles.label, { color: foreground }]}>{copy.retry}</Text></Pressable></>}
     </View> : null}
   </View>;
 }
 
+const SLOW_IMAGE_MS = 1500;
 const styles = StyleSheet.create({
   frame: { overflow: "hidden" }, image: { position: "absolute", top: 0, left: 0 },
   state: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center", gap: spacing.xs },

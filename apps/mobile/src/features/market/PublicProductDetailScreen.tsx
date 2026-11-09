@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 
 import type { DirectPurchaseSelection } from "../../shared/commerce/directPurchase.ts";
@@ -29,6 +29,8 @@ import { ProductVariantPicker } from "./ProductVariantPicker";
 import { useProductVariantPresentation } from "./useProductVariantPresentation";
 import { productVariantCopy } from "../../shared/messages/productVariants.zh-CN";
 import { formatMoney } from "../../shared/commerce/money.ts";
+import { productPreview } from "../../shared/catalog/productPreviews.ts";
+import { Bone, Skeleton } from "../../shared/ui/Skeleton.tsx";
 import { ProblemReference } from "../../shared/ui/ProblemReference.tsx";
 
 type Props = {
@@ -48,9 +50,9 @@ export function PublicProductDetailScreen({ productId, onBack, onOpenAccount, on
 
   return (
     <View style={styles.screen}>
-      {detail.state.status !== "content" ? <DetailHeader backLabel="返回市场" title={title} onBack={onBack} /> : null}
+      {detail.state.status !== "content" && detail.state.status !== "loading" ? <DetailHeader backLabel="返回市场" title={title} onBack={onBack} /> : null}
       {detail.state.status === "loading"
-        ? <ProductDetailState busy title="正在读取商品详情" body="正在核对价格、规格与交付信息。" />
+        ? <ProductDetailLoading productId={productId} onBack={onBack} />
         : detail.state.status === "error"
           ? <ProductDetailState title="商品详情暂时无法读取" body={detail.state.error.message} action="重新加载" onAction={detail.retry} />
           : detail.state.status === "empty"
@@ -69,6 +71,7 @@ export function PublicProductDetailScreen({ productId, onBack, onOpenAccount, on
                 onLoadMoreVariants={detail.loadMoreVariants}
                 onOpenAccount={onOpenAccount}
                 onBuyNow={onBuyNow}
+                verifying={detail.verifying}
                 onCustomize={onCustomize}
                 onContact={onContact}
                 onOpenProduct={onOpenProduct}
@@ -95,11 +98,39 @@ function ProductDetailState({ title, body, action, busy = false, onAction }: {
   );
 }
 
+/** Plan B, "首屏直出" (user-approved 2026-11-09): the page's own frame at once, with the name and main picture the list
+ * already showed; the price and the rest wait as skeletons until the server has confirmed them, and nothing can be
+ * pressed before. Without a known preview the picture and name are skeletons too. */
+function ProductDetailLoading({ productId, onBack }: { readonly productId: string; readonly onBack: () => void }) {
+  const preview = productPreview(productId);
+  return <>
+    <ScrollView contentContainerStyle={styles.content} scrollEnabled={false}>
+      <View testID="product-detail-media" style={styles.mediaGroup}>
+        <View testID="product-detail-hero" style={styles.hero}>
+          {preview?.coverUrl ? <RemoteImage uri={preview.coverUrl} label={`${preview.name}商品图`} usage="display" canvas canvasFade={false} style={styles.heroImage} /> : null}
+        </View>
+      </View>
+      <View testID="product-detail-summary" style={styles.summaryCard}>
+        <Skeleton label="正在读取商品详情"><Bone width="34%" height={typography.title.lineHeight} /></Skeleton>
+        {preview ? <Text accessibilityRole="header" style={styles.productName}>{preview.name}</Text>
+          : <Skeleton label="正在读取商品名称"><Bone width="62%" height={typography.heading.lineHeight} /></Skeleton>}
+        <Skeleton label="正在读取商品介绍" style={styles.loadingLines}><Bone width="92%" /><Bone width="70%" /></Skeleton>
+      </View>
+      <Skeleton label="正在读取规格与交付信息" style={styles.loadingInfo}><Bone width="30%" height={14} /><Bone width="80%" /><Bone width="60%" /></Skeleton>
+    </ScrollView>
+    <ProductDetailHeaderActions solid={false} onBack={onBack} />
+    <ProductDetailActions inactive cartDisabled customizeDisabled buyDisabled
+      onStore={() => undefined} onSupport={() => undefined} onCart={() => undefined} onCustomize={() => undefined} onBuy={() => undefined} />
+  </>;
+}
+
 function ProductDetailContent({
-  detail,loadingMoreVariants,loadingMoreReviews,variantPageFailure,reviewPageFailure,
+  detail,verifying = false,loadingMoreVariants,loadingMoreReviews,variantPageFailure,reviewPageFailure,
   maxLoadedVariants,maxLoadedReviews,onLoadMoreVariants,onLoadMoreReviews,onOpenAccount,onBuyNow,onRefresh,onBack,onCustomize,onOpenProduct,onContact,
 }: {
   readonly detail: PublicProductDetailPageView;
+  /** A recent read is shown while the current one is confirmed: purchase waits for it. */
+  readonly verifying?: boolean;
   readonly onBack: () => void;
   readonly loadingMoreVariants: boolean;
   readonly loadingMoreReviews: boolean;
@@ -153,7 +184,8 @@ function ProductDetailContent({
     {favorite.error ? <Pressable accessibilityRole="button" accessibilityLabel="重试收藏" onPress={favorite.toggle} disabled={favorite.busy} style={styles.favoriteFeedback}><Text accessibilityLiveRegion="polite" style={styles.noticeBody}>{favorite.error}</Text></Pressable> : null}
     <ProductDetailActions onStore={() => product.store ? setStoreVisible(true) : setNotice(copy.storeUnavailable)}
       onSupport={() => onContact ? onContact(product.id) : setNotice(copy.supportUnavailable)} onCart={() => openSpecifications(false)}
-      customizeDisabled={product.customizable !== true} onCustomize={() => product.customizable ? onCustomize(product) : setNotice(copy.customizeUnavailable)} onBuy={() => openSpecifications(true)} />
+      customizeDisabled={verifying || product.customizable !== true} onCustomize={() => product.customizable ? onCustomize(product) : setNotice(copy.customizeUnavailable)} onBuy={() => openSpecifications(true)}
+      buyDisabled={verifying} cartDisabled={verifying} />
     <ConsumerSheet title="选择规格" expanded fit visible={specificationsOpen} onClose={() => setSpecificationsOpen(false)}>
       <ProductVariantPicker product={product} presentation={variants} selected={selected} disabled={variantLocked}
         footer={<VariantPagination capped={detail.variants.capped} count={detail.variants.items.length} failure={variantPageFailure} loading={loadingMoreVariants} maxLoaded={maxLoadedVariants} nextCursor={detail.variants.nextCursor} total={detail.variants.total} onLoadMore={onLoadMoreVariants} onRestart={onRefresh} />} />
@@ -306,6 +338,8 @@ const styles = StyleSheet.create({
   heroPlaceholderText: { ...typography.display, color: colors.quiet },
   heroPlaceholderMeta: { ...typography.small, color: colors.muted, marginTop: spacing.xs },
   summaryCard: { padding: spacing.md, marginHorizontal: -spacing.md, backgroundColor: colors.surface, gap: spacing.xs },
+  loadingLines: { gap: spacing.xs, marginTop: spacing.xxs },
+  loadingInfo: { marginTop: spacing.sm, marginHorizontal: -spacing.md, padding: spacing.md, backgroundColor: colors.surface, gap: spacing.sm },
   productName: { ...typography.heading, color: colors.ink },
   productPrice: { ...typography.title, color: colors.ink },
   description: { ...typography.body, color: colors.muted },

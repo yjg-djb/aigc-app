@@ -1,6 +1,7 @@
 import type { MobileApiClient } from "../../platform/network/apiClient.ts";
 import { isMobileApiError, MobileApiError } from "../../platform/network/apiError.ts";
 import { normalizePublicAssetOrigin, normalizePublicAssetUrl } from "../api/publicAssetUrl.ts";
+import { rememberProductPreview } from "./productPreviews.ts";
 import {
   decodePublicMarketExperience,
   decodePublicProductDetail,
@@ -134,6 +135,7 @@ function normalizedLimit(value: number | undefined, fallback: number, maximum: n
 }
 
 function normalizedProductDetailAssets(detail: PublicProductDetail, origin: string | null): PublicProductDetail {
+  rememberProductPreview({ id: detail.product.id, name: detail.product.name, coverUrl: normalizePublicAssetUrl(detail.product.coverUrl, origin) });
   return {
     ...detail,
     product:{
@@ -151,6 +153,7 @@ function normalizedProductDetailAssets(detail: PublicProductDetail, origin: stri
 }
 
 function normalizedProductListAssets(product: PublicProductListItem, origin: string | null): PublicProductListItem {
+  rememberProductPreview({ id: product.id, name: product.name, coverUrl: normalizePublicAssetUrl(product.coverUrl, origin) });
   return {
     ...product,
     coverUrl: normalizePublicAssetUrl(product.coverUrl, origin),

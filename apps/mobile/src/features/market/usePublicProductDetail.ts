@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { MobileApiError } from "../../platform/network/apiError.ts";
 import type { PublicReadState } from "../../shared/api/publicReadState.ts";
@@ -6,6 +6,7 @@ import { classifyPublicReadFailure, publicReadLoading, settlePublicRead } from "
 import { runtimeReadinessRepository } from "../../shared/api/runtimeReadiness.ts";
 import { assessRuntimeReadiness } from "../../shared/api/runtimeReadinessRepository.ts";
 import { publicCatalog } from "../../shared/catalog/publicCatalog.ts";
+import { rememberProductPreview } from "../../shared/catalog/productPreviews.ts";
 import type { PublicCatalogPresentationEvidence, PublicCatalogPresentationRead } from "../../shared/catalog/publicCatalogTypes.ts";
 import {
   initialPublicProductDetailView,
@@ -20,6 +21,43 @@ export type PublicProductDetailView = {
 };
 
 const PAGE_SIZE = 20;
+/** Plan B (user-approved 2026-11-09): a product seen in the last few minutes reopens complete at once while it is read
+ * again; purchase waits for that fresh read (`verifying`), so a price is never acted on unconfirmed. Memory only. */
+const RECENT_MS = 10 * 60_000;
+const RECENT_LIMIT = 30;
+const recentDetails = new Map<string, { readonly at: number; readonly view: PublicProductDetailView }>();
+function rememberDetail(productId: string, view: PublicProductDetailView) {
+  recentDetails.delete(productId);
+  recentDetails.set(productId, { at: Date.now(), view });
+  while (recentDetails.size > RECENT_LIMIT) recentDetails.delete(recentDetails.keys().next().value!);
+}
+function recentDetail(productId: string): PublicProductDetailView | null {
+  const entry = recentDetails.get(productId);
+  if (!entry || Date.now() - entry.at > RECENT_MS) return null;
+  return entry.view;
+}
+/** Tests only. */
+export function clearRecentProductDetails() { recentDetails.clear(); prefetching.clear(); prefetchCount = 0; }
+
+/** Starts reading a product's detail when a finger touches its card (100-200 ms before the tap completes), as
+ * marketplace apps do, so the page often opens complete. Bounded: two at a time, 60 per app run, never for a product
+ * read in the last minutes. A failure only means the page reads it itself, so it is logged and otherwise ignored. */
+const prefetching = new Set<string>();
+let prefetchCount = 0;
+/** A finger on a product card: keep its public name and picture for the opening frame, and start reading it. */
+export function touchProduct(product: { readonly id: string; readonly name: string; readonly coverUrl: string | null }) {
+  rememberProductPreview(product);
+  prefetchProductDetail(product.id);
+}
+export function prefetchProductDetail(productId: string) {
+  if (!productId || recentDetail(productId) || prefetching.has(productId) || prefetching.size >= 2 || prefetchCount >= 60) return;
+  prefetching.add(productId); prefetchCount += 1;
+  void publicCatalog.getProductDetail(productId, { variantLimit: PAGE_SIZE, reviewLimit: PAGE_SIZE }).then(read => {
+    rememberDetail(productId, { detail: initialPublicProductDetailView(read.value), presentationEvidence: presentationEvidence(read) });
+  }, (error: unknown) => {
+    console.warn("product_prefetch_failed", { code: error instanceof MobileApiError ? error.code : "UNKNOWN" });
+  }).finally(() => { prefetching.delete(productId); });
+}
 const MAX_LOADED_REVIEWS = 100;
 const MAX_LOADED_VARIANTS = 500;
 
@@ -38,6 +76,8 @@ export function usePublicProductDetail(productId: string): {
   readonly reviewPageFailure: MobileApiError | null;
   readonly maxLoadedVariants: number;
   readonly maxLoadedReviews: number;
+  /** Showing a recent read while the current one is confirmed: purchase actions wait. */
+  readonly verifying: boolean;
 } {
   const [attempt, setAttempt] = useState(0);
   const requestKey = `${productId}:${attempt}`;
@@ -66,6 +106,7 @@ export function usePublicProductDetail(productId: string): {
       const read = await publicCatalog.getProductDetail(productId,{ variantLimit:PAGE_SIZE,reviewLimit:PAGE_SIZE });
       return { detail:initialPublicProductDetailView(read.value),presentationEvidence:presentationEvidence(read) };
     }, () => false).then((nextState) => {
+      if (nextState.status === "content") rememberDetail(productId, nextState.data);
       if (active) setResult({ key:requestKey,state:nextState });
     });
 
@@ -78,7 +119,10 @@ export function usePublicProductDetail(productId: string): {
     paginationOwner.current = null;
     setAttempt((current) => current + 1);
   }, []);
-  const state = result.key === requestKey ? result.state : publicReadLoading;
+  const live = result.key === requestKey ? result.state : publicReadLoading;
+  const recent = useMemo(() => recentDetail(productId), [productId]);
+  const verifying = live.status === "loading" && recent !== null && attempt === 0;
+  const state: PublicReadState<PublicProductDetailView> = verifying && recent ? { status: "content", data: recent } : live;
   const loadMoreVariants = useCallback(() => {
     if (result.key !== requestKey || state.status !== "content" || state.data.detail.variants.capped
       || !state.data.detail.variants.nextCursor || paginationOwner.current?.key === requestKey) return;
@@ -139,6 +183,7 @@ export function usePublicProductDetail(productId: string): {
     });
   }, [productId,requestKey,result.key,state]);
   return {
+    verifying,
     state,
     retry,
     loadMoreVariants,

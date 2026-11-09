@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { touchProduct } from "./usePublicProductDetail.ts";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors, productCards, radii, typography, spacing } from "../../shared/theme/tokens";
@@ -15,11 +16,14 @@ export function formatMarketPrice(amount: number, currency: string): string {
 /** The market's product card, shared with the store page so both grids look the same. */
 /** showStore=false on a store's own page, where every card would repeat the same store name. */
 /** badge (e.g. "新" for a followed store's new product) sits after the store name; absent by default. */
-export function MarketProductCard({ name, imageUrl, storeName, price, customizable, width, onOpen, showStore = true, badge }: {
+export function MarketProductCard({ name, imageUrl, storeName, price, customizable, width, onOpen, showStore = true, badge, productId }: {
   readonly name: string; readonly imageUrl: string | null; readonly storeName: string | null; readonly price: string; readonly showStore?: boolean; readonly badge?: string;
   readonly customizable: boolean; readonly width: number; readonly onOpen: () => void;
+  /** When given, touching the card starts reading the product (loading plan B). */
+  readonly productId?: string;
 }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={`查看${name}商品详情`} onPress={onOpen} style={({ pressed }) => [styles.productCard,{ width },pressed && styles.pressed]}>
+  return <Pressable accessibilityRole="button" accessibilityLabel={`查看${name}商品详情`} onPress={onOpen}
+    onPressIn={productId ? () => touchProduct({ id: productId, name, coverUrl: imageUrl }) : undefined} style={({ pressed }) => [styles.productCard,{ width },pressed && styles.pressed]}>
     <View style={styles.productImageWrap}>
       {imageUrl ? <RemoteImage uri={imageUrl} label={`${name}商品图片`} usage="thumbnail" resizeMode="cover" style={styles.productImage} /> : <View style={styles.assetPlaceholder}><Text style={styles.assetPlaceholderText}>IDO</Text></View>}
     </View>

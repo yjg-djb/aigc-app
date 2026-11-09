@@ -18,6 +18,7 @@ import { discoverMessages as copy } from "./discoverMessages.ts";
 
 import { StoryMedia } from "./StoryMedia.tsx";
 import { RelatedProductsSheet } from "./RelatedProductsSheet";
+import { prefetchProductDetail } from "../market/usePublicProductDetail.ts";
 
 type Props = {
   readonly playbackMemory?: FeedPlaybackMemory; readonly onDismissed?: (id:string)=>void;
@@ -82,6 +83,13 @@ export const PublicStoryPage = memo(function PublicStoryPage({ playbackMemory, o
   const mediaObscured=relatedProductsOpen||(commentsVisible&&!mediaFrame)||authorVisible||shareVisible||feedbackVisible||optionsVisible;
   useEffect(()=>{if(!onPanelChange)return;onPanelChange(content.id,obscured);return()=>onPanelChange(content.id,false);},[content.id,obscured,onPanelChange]);
   const recommendation=useRecommendationFeedback(content,active&&foreground&&!obscured,active&&foreground);
+  // Loading plan B: a work watched for a second has its first related product read ahead, so opening it is instant.
+  const firstProductId = content.relatedProductIds[0];
+  useEffect(() => {
+    if (!active || !foreground || !firstProductId) return;
+    const timer = setTimeout(() => prefetchProductDetail(firstProductId), 1000);
+    return () => clearTimeout(timer);
+  }, [active, foreground, firstProductId]);
   const dismiss=async()=>{if(dismissing)return;if(actions.sessionStatus!=="authenticated"){setOptionsVisible(false);onOpenAccount();return;}
     setDismissing(true);setDismissError(false);
     try{await recommendation.dismiss();setOptionsVisible(false);onDismissed?.(content.id);}catch{setDismissError(true);}finally{setDismissing(false);}

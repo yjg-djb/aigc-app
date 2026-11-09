@@ -6,6 +6,7 @@ import { colors, radii, spacing, touchTargets, typography } from "../../shared/t
 import { AppIcon } from "../../shared/ui/AppIcon.tsx";
 import { useContentRelatedProducts } from "./useContentRelatedProducts.ts";
 import { formatMoney } from "../../shared/commerce/money.ts";
+import { prefetchProductDetail, touchProduct } from "../market/usePublicProductDetail.ts";
 
 export function ContentRelatedProducts({ productIds, onOpenProduct, showHeading = true }: {
   readonly productIds: readonly string[];
@@ -21,7 +22,8 @@ export function ContentRelatedProducts({ productIds, onOpenProduct, showHeading 
     {ids.map((id, index) => {
       const result = products.items[id];
       const product = result?.status === "content" ? result.data : null;
-      return <Pressable key={id} accessibilityRole="button" accessibilityLabel={product ? `查看商品${product.name}` : `查看关联商品${index + 1}`} onPress={() => onOpenProduct(id)} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+      return <Pressable key={id} accessibilityRole="button" accessibilityLabel={product ? `查看商品${product.name}` : `查看关联商品${index + 1}`} onPress={() => onOpenProduct(id)}
+        onPressIn={() => product ? touchProduct({ id, name: product.name, coverUrl: product.coverUrl }) : prefetchProductDetail(id)} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
         {product?.coverUrl ? <RemoteImage uri={product.coverUrl} label={`${product.name}图片`} usage="thumbnail" style={styles.image} />
           : <View style={styles.imagePlaceholder}>{!result ? <ActivityIndicator color={colors.muted} /> : <Text style={styles.placeholderText}>IDO</Text>}</View>}
         <View style={styles.copy}>

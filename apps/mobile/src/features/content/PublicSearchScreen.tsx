@@ -1,4 +1,5 @@
 import { SearchInputOptions } from "./SearchInputOptions";
+import { touchProduct } from "../market/usePublicProductDetail.ts";
 import { useState } from "react";
 import type { PublicContent } from "../../shared/content/publicContentTypes.ts";
 import { SearchLandingPanel, type SearchVisit } from "./SearchLandingPanel.tsx";
@@ -253,7 +254,8 @@ function PublicSearchResultCard({ item, onOpenContent, onOpenProduct, onOpenEnti
     return <Pressable accessibilityRole="button" accessibilityLabel={`查看作品${item.title}`} onPress={() => { onOpenResult(); onOpenContent(item.contentId ?? item.target.resourceId); }} style={({ pressed }) => [styles.resultCard, pressed && styles.pressed]}>{content}</Pressable>;
   }
   return item.type === "product"
-    ? <Pressable accessibilityRole="button" accessibilityLabel={`查看商品${item.title}`} onPress={() => { onOpenResult(); onOpenProduct(item.target.resourceId); }} style={({ pressed }) => [styles.resultCard, pressed && styles.pressed]}>{content}</Pressable>
+    ? <Pressable accessibilityRole="button" accessibilityLabel={`查看商品${item.title}`} onPress={() => { onOpenResult(); onOpenProduct(item.target.resourceId); }}
+      onPressIn={() => touchProduct({ id: item.target.resourceId, name: item.title, coverUrl: item.imageUrl ?? null })} style={({ pressed }) => [styles.resultCard, pressed && styles.pressed]}>{content}</Pressable>
     : <Pressable accessibilityRole="button" accessibilityLabel={`查看${typeLabel(item.type)}${item.title}`} onPress={() => { onOpenResult(); onOpenEntity(item); }} style={({ pressed }) => [styles.resultCard, pressed && styles.pressed]}>{content}</Pressable>;
 }
 

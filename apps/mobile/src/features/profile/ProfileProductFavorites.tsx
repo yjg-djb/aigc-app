@@ -1,4 +1,5 @@
 import { productFavoritesCopy as copy } from "../../shared/messages/productFavorites.zh-CN.ts";
+import { touchProduct } from "../market/usePublicProductDetail.ts";
 import { useLayoutEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
@@ -54,7 +55,8 @@ export function ProfileProductFavorites({ onOpenProduct, onOpenAccount }: { onOp
   if (!binding) return <Pressable accessibilityRole="button" onPress={onOpenAccount} style={styles.action}><Text style={styles.body}>{copy.signIn}</Text></Pressable>;
   const current = state.binding === binding ? state : { items: [], busy: true, error: false, cursor: null };
   return <View onLayout={grid.onLayout} style={styles.root}>
-    {current.items.map(item => <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={copy.view(item.name)} onPress={() => onOpenProduct(item.id)} style={[styles.item, { width: grid.cardWidth }]}>
+    {current.items.map(item => <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={copy.view(item.name)} onPress={() => onOpenProduct(item.id)}
+      onPressIn={() => touchProduct({ id: item.id, name: item.name, coverUrl: item.cover ?? null })} style={[styles.item, { width: grid.cardWidth }]}>
       {item.cover ? <RemoteImage uri={item.cover} label={item.name} usage="thumbnail" resizeMode="cover" style={styles.image} /> : <View style={styles.image} />}<Text style={styles.title}>{item.name}</Text>
     </Pressable>)}
     {current.busy ? <ActivityIndicator accessibilityLabel={copy.loading} /> : current.error

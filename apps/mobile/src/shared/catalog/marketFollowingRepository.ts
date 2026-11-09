@@ -1,4 +1,5 @@
 import type { MobileApiClient } from "../../platform/network/apiClient.ts";
+import { rememberProductPreview } from "./productPreviews.ts";
 import { MobileApiError } from "../../platform/network/apiError.ts";
 import { normalizePublicAssetOrigin, normalizePublicAssetUrl } from "../api/publicAssetUrl.ts";
 
@@ -40,10 +41,12 @@ function decodeProduct(value: unknown, path: string, origin: Origin): FollowingP
   const price = item.base_price;
   if (typeof price !== "number" || !Number.isFinite(price) || price < 0) invalid(`${path}.base_price`);
   if (typeof item.customizable !== "boolean" || typeof item.is_new !== "boolean") invalid(`${path}.flags`);
-  return { id: id(item.id, `${path}.id`), name: text(item.name, `${path}.name`), category: text(item.category, `${path}.category`),
+  const product = { id: id(item.id, `${path}.id`), name: text(item.name, `${path}.name`), category: text(item.category, `${path}.category`),
     coverUrl: item.cover_url === null ? null : normalizePublicAssetUrl(text(item.cover_url, `${path}.cover_url`), origin),
     basePrice: price, currency: text(item.currency, `${path}.currency`), customizable: item.customizable,
     storeId: id(store.id, `${path}.store.id`), storeName: text(store.name, `${path}.store.name`), isNew: item.is_new };
+  rememberProductPreview(product);
+  return product;
 }
 
 /** The market's "关注" reads: followed stores (store follow = its owner) and on-sale products from them or saved by the caller. */

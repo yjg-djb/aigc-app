@@ -12,7 +12,7 @@ const utilityAssets = {
 };
 
 export function ProductDetailHeaderActions({ onBack, onShare, onFavorite, saved = false, favoriteBusy = false, solid = false }: {
-  onBack: () => void; onShare: () => void; onFavorite?: () => void; saved?: boolean; favoriteBusy?: boolean; solid?: boolean;
+  onBack: () => void; onShare?: () => void; onFavorite?: () => void; saved?: boolean; favoriteBusy?: boolean; solid?: boolean;
 }) {
   return <View pointerEvents="box-none" style={[styles.header, solid && styles.headerSolid]}>
     <Pressable accessibilityRole="button" accessibilityLabel={copy.back} onPress={onBack} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}><OutlineIcon name="back" size={24} /></Pressable>
@@ -22,14 +22,16 @@ export function ProductDetailHeaderActions({ onBack, onShare, onFavorite, saved 
         style={({ pressed }) => [styles.headerButton, (pressed || favoriteBusy) && styles.pressed]}>
         {saved ? <FigmaIcon name="star" size={24} color={colors.teal} /> : <Image accessible={false} source={utilityAssets.favorite} resizeMode="contain" style={styles.favoriteIcon} />}
       </Pressable> : null}
-      <Pressable accessibilityRole="button" accessibilityLabel={copy.share} onPress={onShare} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}><OutlineIcon name="productShare" size={24} color={colors.ink} /></Pressable>
+      {onShare ? <Pressable accessibilityRole="button" accessibilityLabel={copy.share} onPress={onShare} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}><OutlineIcon name="productShare" size={24} color={colors.ink} /></Pressable> : null}
     </View>
   </View>;
 }
 
-export function ProductDetailActions({ onStore, onSupport, onCart, onCustomize, onBuy, customizeDisabled = false, buyDisabled = false, cartDisabled = false }: {
+export function ProductDetailActions({ onStore, onSupport, onCart, onCustomize, onBuy, customizeDisabled = false, buyDisabled = false, cartDisabled = false, inactive = false }: {
   onStore: () => void; onSupport: () => void; onCart: () => void;
   onCustomize: () => void; onBuy: () => void; customizeDisabled?: boolean; buyDisabled?: boolean; cartDisabled?: boolean;
+  /** The product is still being read: the bar keeps its place but nothing can be pressed. */
+  inactive?: boolean;
 }) {
   const { width, fontScale } = useWindowDimensions();
   const stacked = width < 375 || fontScale >= 1.5;
@@ -38,7 +40,7 @@ export function ProductDetailActions({ onStore, onSupport, onCart, onCustomize, 
       {([
         ["store", copy.store, onStore], ["support", copy.support, onSupport], ["cart", copy.add, onCart],
       ] as const).map(([icon, label, action]) => <Pressable key={icon} accessibilityRole="button" accessibilityLabel={label}
-        onPress={action} disabled={icon === "cart" && cartDisabled} accessibilityState={{ disabled: icon === "cart" && cartDisabled }}
+        onPress={action} disabled={inactive || icon === "cart" && cartDisabled} accessibilityState={{ disabled: inactive || icon === "cart" && cartDisabled }}
         style={({ pressed }) => [styles.utility, stacked && styles.utilityStacked, (pressed || icon === "cart" && cartDisabled) && styles.pressed]}>
         <View style={styles.iconFrame}><Image accessible={false} source={utilityAssets[icon]} resizeMode="contain" style={styles.utilityIcon} />{icon === "cart" ? <View testID="add-cart-plus" accessible={false} style={styles.plusBadge}><Text style={styles.plusMark}>+</Text></View> : null}</View>
         <Text style={styles.utilityLabel}>{icon === "cart" ? copy.addShort : label}</Text>

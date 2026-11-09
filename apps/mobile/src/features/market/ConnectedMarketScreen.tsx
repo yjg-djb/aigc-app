@@ -183,7 +183,7 @@ function ConnectedMarketRowView({ row, productColumns, cardWidth, onOpenProduct 
 }) {
   if (row.kind !== "product-row") return null;
   return <MarketProductRow single={productColumns === 1}>{row.products.map(product => <MarketProductCard key={product.id} name={product.name} imageUrl={product.coverUrl} storeName={product.store?.name ?? null}
-    price={formatMarketPrice(product.basePrice, product.currency)} customizable={product.customizable} width={cardWidth} onOpen={() => onOpenProduct(product.id)} />)}</MarketProductRow>;
+    price={formatMarketPrice(product.basePrice, product.currency)} customizable={product.customizable} width={cardWidth} productId={product.id} onOpen={() => onOpenProduct(product.id)} />)}</MarketProductRow>;
 }
 
 function ExperiencePagination({ count, nextCursor, capped, maxLoaded, loading, failure, onLoadMore, onRestart }: {
