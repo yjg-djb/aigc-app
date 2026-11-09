@@ -37,6 +37,9 @@ function RemoteImageAttempt({ uri, label, style, resizeMode, dark, usage = "orig
   // picture fades in when it arrives, and only a load still running after 1.5 s shows a small spinner (no text).
   const reducedMotion = useReducedMotion();
   const [reveal] = useState(() => new Animated.Value(0));
+  // A picture already in the image cache arrives within a few frames: it is shown at once, as before the fade, so a
+  // revisited screen does not "blink" its pictures (2026-11-09). Only a real download fades in.
+  const instant = useRef(false);
   // The attempt that has been loading for 1.5 s (a later attempt or a finished load is not slow).
   const [slowAttempt, setSlowAttempt] = useState<number | null>(null);
   const slow = status === "loading" && slowAttempt === attempt;
@@ -47,7 +50,7 @@ function RemoteImageAttempt({ uri, label, style, resizeMode, dark, usage = "orig
   }, [status, attempt]);
   useEffect(() => {
     if (status !== "ready") return;
-    if (reducedMotion) { reveal.setValue(1); return; }
+    if (reducedMotion || instant.current) { reveal.setValue(1); return; }
     const animation = Animated.timing(reveal, { toValue: 1, duration: motion.quickFeedback, useNativeDriver: true });
     animation.start();
     return () => animation.stop();
@@ -75,6 +78,7 @@ function RemoteImageAttempt({ uri, label, style, resizeMode, dark, usage = "orig
   }}>
     {size.width > 0 && size.height > 0 ? <Animated.View pointerEvents="box-none" style={[styles.image, size, { opacity: reveal }]}><MediaImage key={`${attempt}:${imageUri}`} accessibilityLabel={label} source={{ uri: imageUri, cache: reloadCache ? "reload" : "default" }} resizeMode={resizeMode} {...(canvas ? { busy, fade: canvasFade } : {})} fadeDuration={0}
       onLoad={() => { if (live.current && generation.current === attempt) {
+        instant.current = Date.now() - startedAt.current < CACHED_IMAGE_MS;
         setStatus("ready");
         recordPublicImageSample({ result: "loaded", failure: null, ...size, elapsedMs: Date.now() - startedAt.current, usage: imageUri === uri ? "original" : "thumbnail" });
       } }}
@@ -97,6 +101,7 @@ function RemoteImageAttempt({ uri, label, style, resizeMode, dark, usage = "orig
 }
 
 const SLOW_IMAGE_MS = 1500;
+const CACHED_IMAGE_MS = 120;
 const styles = StyleSheet.create({
   frame: { overflow: "hidden" }, image: { position: "absolute", top: 0, left: 0 },
   state: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center", gap: spacing.xs },

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useScreenActivity } from "../../platform/navigation/ScreenFocus.tsx";
 import { Animated, BackHandler, PanResponder, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
 import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
@@ -39,14 +40,16 @@ export function RelatedProductsSheet({ mode, productIds, onChangeMode, onClose, 
     animation.start();
     return () => animation.stop();
   }, [open, targetProgress, progress, reduced]);
+  // Tabs stay mounted while hidden (2026-11-09): only the visible one answers the Android back button.
+  const backActive = useScreenActivity();
   useEffect(() => {
-    if (!open) return;
+    if (!open || !backActive) return;
     const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
       if (full) onChangeMode("half"); else onClose();
       return true;
     });
     return () => subscription.remove();
-  }, [open, full, onChangeMode, onClose]);
+  }, [open, full, onChangeMode, onClose, backActive]);
   const gesture = useMemo(() => PanResponder.create({
     onMoveShouldSetPanResponder: (_, state) => Math.abs(state.dy) > 10 && Math.abs(state.dy) > Math.abs(state.dx),
     onPanResponderRelease: (_, state) => {

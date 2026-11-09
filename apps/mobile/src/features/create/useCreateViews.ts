@@ -13,16 +13,18 @@ export function useCreateViews(template: CreateTemplate, task: AgentTask | null,
   const repository = useMemo(() => createPublicCatalogRepository(gate.client, { publicAssetOrigin: origin }), [gate.client, origin]);
   const [attempt, setAttempt] = useState(0);
   const queryKey = `${template.productId}:${gate.revision}:${attempt}`;
-  const [gallery, setGallery] = useState<{ key: string; urls: readonly string[]; error: boolean } | null>(null);
+  const [gallery, setGallery] = useState<{ key: string; productId: string; urls: readonly string[]; error: boolean } | null>(null);
   useEffect(() => {
     if (!requestActive || !template.productId) return;
     let active = true;
     void repository.getProductDetail(template.productId, { variantLimit: 1, reviewLimit: 1 }).then(({ value }) => {
-      if (active && isActive()) setGallery({ key: queryKey, urls: [...new Set([value.product.coverUrl, ...value.product.gallery].filter((uri): uri is string => !!uri))], error: false });
-    }).catch(() => { if (active && isActive()) setGallery({ key: queryKey, urls: [], error: true }); });
+      if (active && isActive()) setGallery({ key: queryKey, productId: template.productId!, urls: [...new Set([value.product.coverUrl, ...value.product.gallery].filter((uri): uri is string => !!uri))], error: false });
+    }).catch(() => { if (active && isActive()) setGallery({ key: queryKey, productId: template.productId!, urls: [], error: true }); });
     return () => { active = false; };
   }, [requestActive, isActive, queryKey, repository, template.productId]);
-  const current = gallery?.key === queryKey ? gallery : null;
+  // Back on the create tab the product is read again; its views stay meanwhile instead of falling back to the cover
+  // and swapping back (2026-11-09). Another product never reuses them.
+  const current = gallery?.key === queryKey ? gallery : gallery && !gallery.error && gallery.productId === template.productId ? gallery : null;
   const cover = typeof template.image === "object" && "uri" in template.image ? template.image.uri : undefined;
   const urls = [...new Set([cover, ...(current?.urls ?? [])].filter((uri): uri is string => !!uri))];
   const assets = task?.state === "completed" ? task.assets.filter(asset => asset.kind === "design") : [];

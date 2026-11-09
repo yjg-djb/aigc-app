@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useKeepWhileLoading } from "../../shared/api/useKeepWhileLoading.ts";
 import { useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx";
 import { createPublicCatalogRepository } from "../../shared/catalog/publicCatalogRepository.ts";
 import { createDesignerWorkspaceClient, type TemplateMode } from "../../shared/ai/designerWorkspaceClient.ts";
@@ -38,7 +39,12 @@ export function useShopTemplates(enabled: boolean, binding?: string) {
     initial: { items: [], nextCursor: null, loading: gate.active && !requiresLogin, error: null } as TemplateState,
   }), [read, gate.active, gate.revision, revision, requiresLogin]);
   const visible = snapshot?.owner.active && snapshot.owner.scope === scope ? snapshot : null;
-  const state = visible?.state ?? scope.initial;
+  const fresh = visible?.state ?? scope.initial;
+  // Back on the create tab the list is read again; the templates it showed stay until the fresh page lands, so the
+  // canvas does not fall back to "正在读取店铺模板" (2026-11-09). Another account, mode, search or retry starts clean.
+  const templateView = useMemo(() => ({ status: fresh.loading && !fresh.items.length ? "loading" : fresh.error ? "error" : "content", value: fresh }), [fresh]);
+  const state = useKeepWhileLoading(templateView, JSON.stringify([binding ?? "", mode, search, revision, requiresLogin]),
+    value => value.status === "loading", value => value.status === "content").state.value;
   const publish = useCallback((current: TemplateOwner, next: TemplateState) => {
     if (owner.current !== current || !current.active) return;
     current.state = next;

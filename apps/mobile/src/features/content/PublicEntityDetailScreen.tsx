@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useScreenActivity } from "../../platform/navigation/ScreenFocus.tsx";
 import { CardsSkeleton } from "../../shared/ui/Skeleton.tsx";
 import { ActivityIndicator, BackHandler, Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
@@ -45,10 +46,13 @@ function CreatorEntityDetail({ entity, onBack, onOpenContent, onOpenProduct, bac
   const grid = useProductGrid(columns);
   // A store shows its products in the market grid (2026-10-20); a creator keeps the list.
   const storeProducts = !creator && tab === "product" ? (page?.items ?? []).filter((item) => item.type === "product") : null;
+  // Tabs stay mounted while hidden (2026-11-09): only the visible one answers the Android back button.
+  const backActive = useScreenActivity();
   useEffect(() => {
+    if (!backActive) return;
     const subscription = BackHandler.addEventListener("hardwareBackPress", () => { if (shareVisible) setShareVisible(false); else onBack(); return true; });
     return () => subscription.remove();
-  }, [onBack, shareVisible]);
+  }, [onBack, shareVisible, backActive]);
   const readStatus = directory.state.status === "loading" ? <CardsSkeleton label={copy.loading} count={4} imageHeight={140} style={{ marginTop: spacing.sm }} />
     : directory.state.status === "error" ? <View style={styles.state}><Text style={styles.body}>{copy.unavailable}</Text><Pressable accessibilityRole="button" onPress={directory.retry} style={styles.retry}><Text style={styles.label}>{copy.retry}</Text></Pressable></View> : null;
   return <View style={styles.screen}>

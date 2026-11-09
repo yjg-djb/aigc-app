@@ -44,7 +44,6 @@ import { StudioScreen } from "./src/features/studio/StudioScreen";
 import { ConsumerLinkReplayGuard, evaluateConsumerDeepLink } from "./src/platform/navigation/deepLinkPolicy";
 import { createConsumerRouteEntry, popConsumerRoute, pushConsumerRoute, replaceConsumerRouteStack, resolveConsumerSystemBack, type ConsumerRouteEntry } from "./src/platform/navigation/consumerNavigationStack";
 import { createProtectedLinkOperations } from "./src/platform/navigation/protectedLinkOperations.ts";
-import { ScreenFocusContext } from "./src/platform/navigation/ScreenFocus.tsx";
 import { RetainedEntry } from "./src/platform/navigation/RetainedEntry.tsx";
 import type { ProductEntryKey } from "./src/platform/navigation/contract";
 import { MobileSessionProvider, useMobileSession } from "./src/platform/auth/MobileSessionProvider";
@@ -428,12 +427,11 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
     if (session.status !== "authenticated" || !session.sessionBinding) { openAccount(); return; }
     setRouteStack(current => pushConsumerRoute(current, { route: "confirmed-product", generationId, ...(cartItem ? { cartItem } : {}) }));
   };
-  const mainScreen = activeEntry === "discover"
-    ? <DiscoverScreen contentFeedRevision={contentFeedRevision} onCheckout={(id) => startCheckout([id])} onCustomize={() => navigateEntry("create")} onOpen={route => route === "account-center" ? openAccount() : pushRoute(route)} onOpenContent={openContent} onOpenProduct={openProduct} />
-    : activeEntry === "create" || activeEntry === "studio" ? null
-        : activeEntry === "market"
-          ? <MarketScreen cartCount={cartCount} cartIds={cartItemIds} savedIds={savedProductIds} onAddToCart={addToCart} onNavigate={navigateEntry} onOpen={pushRoute} onOpenProduct={openProduct} onOpenStore={openStore} onToggleSave={toggleSavedProduct} />
-          : <ProfileScreen activeTab={profileInitialTab} onTabChange={setProfileInitialTab} onOpenProduct={openProduct} onOpenConfirmedProduct={openConfirmedProduct} onOpenSharedWork={openContent}
+  // Every tab stays mounted once visited and is only shown or hidden (user, 2026-11-09: switching tabs rebuilt home,
+  // market and profile, which reloaded them with a black loading screen and refetched everything).
+  const discoverScreen = <DiscoverScreen contentFeedRevision={contentFeedRevision} onCheckout={(id) => startCheckout([id])} onCustomize={() => navigateEntry("create")} onOpen={route => route === "account-center" ? openAccount() : pushRoute(route)} onOpenContent={openContent} onOpenProduct={openProduct} />;
+  const marketScreen = <MarketScreen cartCount={cartCount} cartIds={cartItemIds} savedIds={savedProductIds} onAddToCart={addToCart} onNavigate={navigateEntry} onOpen={pushRoute} onOpenProduct={openProduct} onOpenStore={openStore} onToggleSave={toggleSavedProduct} />;
+  const profileScreen = <ProfileScreen activeTab={profileInitialTab} onTabChange={setProfileInitialTab} onOpenProduct={openProduct} onOpenConfirmedProduct={openConfirmedProduct} onOpenSharedWork={openContent}
               onOpenDestination={destination => pushRoute(destination === "wallet" ? "profile-wallet" : destination === "features" ? "profile-features" : "profile-messages")}
               savedIds={savedProductIds} onNavigate={navigateEntry} onOpenAccount={openAccount} onOpenAddresses={() => pushRoute("address-center")} onOpenHistory={() => pushRoute("viewing-history")} onOpenOrders={() => pushRoute("order-center")} onOpenPublishing={() => pushRoute("content-publishing")} onToggleSave={toggleSavedProduct} />;
 
@@ -512,7 +510,9 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
       />
       <KeyboardAvoidingView keyboardVerticalOffset={keyboardVerticalOffset} behavior={Platform.OS === "ios" ? "padding" : "height"} style={[styles.root, immersive && styles.immersiveRoot]}>
         <View pointerEvents={activeRoute ? "none" : "auto"} accessibilityElementsHidden={Boolean(activeRoute)} importantForAccessibility={activeRoute ? "no-hide-descendants" : "auto"} style={styles.screen}>
-          <ScreenFocusContext.Provider value={!activeRoute}>{mainScreen}</ScreenFocusContext.Provider>
+          <RetainedEntry selected={activeEntry === "discover"} focused={activeEntry === "discover" && !activeRoute}>{discoverScreen}</RetainedEntry>
+          <RetainedEntry selected={activeEntry === "market"} focused={activeEntry === "market" && !activeRoute}>{marketScreen}</RetainedEntry>
+          <RetainedEntry selected={activeEntry === "profile"} focused={activeEntry === "profile" && !activeRoute}>{profileScreen}</RetainedEntry>
           <RetainedEntry selected={activeEntry === "create"} focused={activeEntry === "create" && !activeRoute}>
             <CreateScreen initialTemplate={creationReference} onComplete={() => undefined} onOpenAccount={openAccount}
               onConfirmedProduct={design => openConfirmedProduct(design.source.id)}

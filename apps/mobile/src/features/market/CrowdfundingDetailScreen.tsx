@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useScreenActivity } from "../../platform/navigation/ScreenFocus.tsx";
 import { Bone, Skeleton } from "../../shared/ui/Skeleton.tsx";
 import { BackHandler, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
@@ -26,10 +27,13 @@ export function CrowdfundingDetailScreen({ campaignId, onBack, onOpenProduct, on
   const session = useMobileSession();
   const requestLogin = useLoginRedirect();
   const [sheet, setSheet] = useState(false), [share, setShare] = useState(false);
+  // Tabs stay mounted while hidden (2026-11-09): only the visible one answers the Android back button.
+  const backActive = useScreenActivity();
   useEffect(() => {
+    if (!backActive) return;
     const subscription = BackHandler.addEventListener("hardwareBackPress", () => { if (sheet) setSheet(false); else if (share) setShare(false); else onBack(); return true; });
     return () => subscription.remove();
-  }, [onBack, share, sheet]);
+  }, [onBack, share, sheet, backActive]);
   const header = (overImage: boolean) => <View pointerEvents="box-none" style={[styles.header, !overImage && styles.headerSolid]}>
     <Pressable accessibilityRole="button" accessibilityLabel={copy.back} onPress={onBack} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}><OutlineIcon name="back" size={24} /></Pressable>
     {overImage ? <Pressable accessibilityRole="button" accessibilityLabel={copy.share} onPress={() => setShare(true)} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}><OutlineIcon name="productShare" size={24} /></Pressable> : null}

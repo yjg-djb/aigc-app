@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useScreenActivity } from "../../platform/navigation/ScreenFocus.tsx";
 import { CardsSkeleton } from "../../shared/ui/Skeleton.tsx";
 import { ActivityIndicator, BackHandler, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 
@@ -42,7 +43,10 @@ export function StoreEntityDetail({ entity, onBack, onOpenContent, onOpenProduct
   const viewport = useWindowDimensions();
   const columns = viewport.fontScale >= 1.6 || viewport.width < 360 ? 1 : 2;
   const grid = useProductGrid(columns);
+  // Tabs stay mounted while hidden (2026-11-09): only the visible one answers the Android back button.
+  const backActive = useScreenActivity();
   useEffect(() => {
+    if (!backActive) return;
     const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
       if (shareVisible) setShareVisible(false); else if (searching) closeSearch(); else onBack();
       return true;

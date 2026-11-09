@@ -193,7 +193,9 @@ it("does not let a suspended, uncommitted filter replace the visible request own
   expect(committed().items.map(row => row.id)).toEqual([item(1).id, item(2).id]);
 });
 
-it("hides the closed owner's snapshot while Suspense reconnects the same query", async () => {
+// User decision 2026-11-09 (flash on tab return): the same account and query keep their templates on screen while the
+// fresh read runs, instead of blanking and replaying the loading state. Another account never sees them (tests above).
+it("keeps the same account's templates while Suspense reconnects the same query, then shows the fresh read", async () => {
   const blocked = new Promise<never>(() => undefined), freshRead = deferred();
   requests.templates.mockResolvedValueOnce(page([1], "closed-cursor")).mockImplementationOnce(() => freshRead.promise);
   function Probe({ hidden }: { hidden: boolean }) {
@@ -208,8 +210,8 @@ it("hides the closed owner's snapshot while Suspense reconnects the same query",
   expect(view.getByText("hidden template screen")).toBeDefined();
   view.rerender(tree(false));
   expect(requests.templates).toHaveBeenCalledTimes(2);
-  expect(view.getByTestId("items").textContent).toBe("");
-  expect(view.getByTestId("loading").textContent).toBe("true");
+  expect(view.getByTestId("items").textContent).toBe(item(1).id);
+  expect(view.getByTestId("loading").textContent).toBe("false");
   await act(async () => freshRead.resolve(page([2])));
   expect(view.getByTestId("items").textContent).toBe(item(2).id);
   expect(view.getByTestId("loading").textContent).toBe("false");
