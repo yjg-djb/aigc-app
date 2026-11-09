@@ -1,0 +1,37 @@
+{
+  "status": "both-finished",
+  "sourceCommit": "aa0743e6ad762099b48224e232b865c6f498c1a1",
+  "launcherSealCommit": "a246331e8",
+  "branch": "claude/unified-mainline",
+  "uploadManifestSha256": "e005bc070534a0c835efed329d80f7be1b3aad4e9f19a9b1bcbce7fdde5c3db8",
+  "files": 979,
+  "approval": "构建新的APP安装包 (2026-11-09); candidate renewal ADR-0015 先续期 7 天再构建",
+  "gates": {
+    "checkoutReadiness": "passed 2026-11-09T06:20:44.458Z commerce-checkout-v2 (read-only)",
+    "displayImages": "display-images-ready 30/30",
+    "localBundle": "expo export ios 1219 / android 1216 modules"
+  },
+  "builds": {
+    "ios": {
+      "id": "b00559c7-c666-4e78-8480-589282df9b87",
+      "buildNumber": 31,
+      "file": "IDO-iOS-31.ipa",
+      "bytes": 14167992,
+      "sha256": "d5e76a0a351ee7d01618c21538a4e3d85729e6110a31156b8d12c705126e575b",
+      "checked": "bundle com.fcztcx.mobile, CFBundleVersion 31, Info.plist Alipay candidate alipay-ios-internal-20261109-v1 until 2026-11-16T03:00Z, IdoVoiceInput in binary, microphone and speech usage strings, JS supports schema 0148"
+    },
+    "android": {
+      "id": "90bf86a2-c0aa-4db5-b70c-b7ba1c933aa2",
+      "versionCode": 23,
+      "file": "IDO-Android-23.apk",
+      "bytes": 78369762,
+      "sha256": "43b1010d4d7537d19df653bb0b688b13e0f0fefb030486d562ae330932f59f6e",
+      "checked": "package com.fcztcx.mobile, RECORD_AUDIO, voice and Alipay modules in dex with alipay-android-internal-20261109-v1, JS supports schema 0148; signature scheme not inspected"
+    }
+  },
+  "localAttempts": "first iOS --execute failed locally at expo config (no node on PATH); nothing uploaded, no job created",
+  "jobsPerPlatform": 1,
+  "retries": 0,
+  "deviceAccepted": false,
+  "candidateWindow": "ADR-0015 until 2026-11-16T03:00:00Z"
+}
