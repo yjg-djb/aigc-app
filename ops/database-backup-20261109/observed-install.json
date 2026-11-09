@@ -1,0 +1,14 @@
+{
+  "status": "db-backup-verified",
+  "date": "2026-11-09",
+  "unit": "ido-db-backup-install-05acd84fef5c",
+  "sourceCommit": "05acd84fef5c30fe127f8c8d16ac541a3faa9830",
+  "firstBackupFolder": "20261109T024018Z-fb219aac",
+  "databases": {
+    "app": {"encryptedBytes": 4898568, "tables": 236, "rows": 26431, "roles": ["ido_display_source_eraser_v1"], "restoreVerified": true},
+    "identity": {"encryptedBytes": 293722, "tables": 100, "rows": 3216, "roles": [], "restoreVerified": true}
+  },
+  "timer": "ido-db-backup-34bcd68236c945dcaa6c181b1d505867.timer (03:40 Asia/Shanghai, enabled)",
+  "runner": "/var/lib/ido-db-backups-34bcd68236c945dcaa6c181b1d505867/backup.py",
+  "evidence": "User screenshot 2026-11-09 of 02查看安装结果 (Result=success). Counts as printed; no digests transcribed."
+}
