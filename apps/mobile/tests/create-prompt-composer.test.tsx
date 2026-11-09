@@ -1,15 +1,17 @@
 import { forwardRef, useImperativeHandle, useRef, useState, type ComponentProps } from "react";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { nativeEvents } from "./native-test-boundary";
+import { nativeEvents, Platform } from "./native-test-boundary";
 import { zhCN } from "../src/shared/messages/zh-CN";
 
-const native = vi.hoisted(() => { vi.stubGlobal("require", () => 1); return { dismiss: vi.fn(), fontScale: 1, measure: null as null | ((event: { nativeEvent: { lines: { y: number; height: number }[] } }) => void), inputStyle: {} as Record<string, unknown>, scrollEnabled: false, touchField: null as null | ((drag?: boolean) => void), touch: null as null | { start: (y: number) => void; move: (y: number) => void; end: () => void }, softKeyboard: false, measurementIgnoresTouches: false, field: null as null | { collapsable?: boolean; claims: () => unknown; yields: () => unknown } }; });
+const native = vi.hoisted(() => { vi.stubGlobal("require", () => 1); return { dismiss: vi.fn(), fontScale: 1, measure: null as null | ((event: { nativeEvent: { lines: { y: number; height: number }[] } }) => void), inputStyle: {} as Record<string, unknown>, scrollEnabled: false, touchField: null as null | ((drag?: boolean) => void), touch: null as null | { start: (y: number) => void; move: (y: number) => void; end: () => void }, softKeyboard: false, measurementIgnoresTouches: false, inputPointerEvents: undefined as string | undefined, editable: true as boolean | undefined, field: null as null | { collapsable?: boolean; claims: () => unknown; yields: () => unknown } }; });
 vi.mock("../src/shared/accessibility/useReducedMotion", () => ({ useReducedMotion: () => true }));
 vi.mock("react-native", async original => {
   const boundary = await original<typeof import("./native-test-boundary")>();
   return { ...boundary,
-    View: ({ children, onTouchStart, onTouchMove, onTouchEnd, pointerEvents, accessibilityElementsHidden, collapsable, onStartShouldSetResponder, onResponderTerminationRequest }: ComponentProps<typeof import("react-native").View>) => {
+    View: ({ children, onTouchStart, onTouchMove, onTouchEnd, pointerEvents, style, accessibilityElementsHidden, collapsable, onStartShouldSetResponder, onResponderTerminationRequest }: ComponentProps<typeof import("react-native").View>) => {
+      // The input container: flex and minWidth like the field, but no touch handlers and no row direction.
+      if (!onTouchEnd && style && !Array.isArray(style) && typeof style === "object" && "minWidth" in style && "flex" in style && !("flexDirection" in style)) native.inputPointerEvents = pointerEvents;
       if (onTouchEnd) native.field = { collapsable, claims: () => onStartShouldSetResponder?.({} as never), yields: () => onResponderTerminationRequest?.({} as never) };
       if (onTouchEnd) native.touch ={ start: y => onTouchStart?.({ nativeEvent: { pageX: 50, pageY: y } } as never), move: y => onTouchMove?.({ nativeEvent: { pageX: 50, pageY: y } } as never), end: () => onTouchEnd({} as never) };
       if (onTouchEnd) native.touchField = (drag = false) => {
@@ -27,13 +29,13 @@ vi.mock("react-native", async original => {
     }, Keyboard: { ...boundary.Keyboard, dismiss: native.dismiss },
     Pressable: ({ accessibilityLabel, accessibilityState, onPress, children, disabled }: ComponentProps<typeof import("react-native").Pressable>) =>
       <button aria-label={accessibilityLabel} aria-expanded={accessibilityState?.expanded} disabled={disabled} onClick={() => onPress?.({} as never)}>{typeof children === "function" ? children({ pressed: false }) : children}</button>,
-    TextInput: forwardRef<import("react-native").TextInput, ComponentProps<typeof import("react-native").TextInput>>(({ showSoftInputOnFocus, accessibilityLabel, accessibilityHint, value, onChangeText, onFocus, onSubmitEditing, maxLength, returnKeyType, submitBehavior, style, scrollEnabled }, ref) => {
+    TextInput: forwardRef<import("react-native").TextInput, ComponentProps<typeof import("react-native").TextInput>>(({ showSoftInputOnFocus, editable, accessibilityLabel, accessibilityHint, value, onChangeText, onFocus, onBlur, onSubmitEditing, maxLength, returnKeyType, submitBehavior, style, scrollEnabled }, ref) => {
       const element = useRef<HTMLTextAreaElement>(null);
-      useImperativeHandle(ref, () => ({ focus: () => element.current?.focus(), isFocused: () => document.activeElement === element.current }) as import("react-native").TextInput);
-      native.softKeyboard = showSoftInputOnFocus === true;
+      useImperativeHandle(ref, () => ({ focus: () => element.current?.focus(), blur: () => element.current?.blur(), isFocused: () => document.activeElement === element.current }) as import("react-native").TextInput);
+      native.softKeyboard = showSoftInputOnFocus === true; native.editable = editable;
       return (native.inputStyle = Object.assign({}, ...[style].flat(Infinity)), native.scrollEnabled = scrollEnabled === true, <textarea ref={element} aria-label={accessibilityLabel} aria-description={accessibilityHint} value={value} maxLength={maxLength}
         data-return-key={returnKeyType} data-submit-behavior={submitBehavior} onChange={event => onChangeText?.(event.target.value)}
-        onFocus={() => onFocus?.({} as never)} onKeyDown={event => { if (event.key === "Enter") onSubmitEditing?.({} as never); }} />);
+        onFocus={() => onFocus?.({} as never)} onBlur={() => onBlur?.({} as never)} onKeyDown={event => { if (event.key === "Enter") onSubmitEditing?.({} as never); }} />);
     }),
   };
 });
@@ -48,7 +50,7 @@ function setup(overrides: Partial<ComponentProps<typeof CreatePromptComposer>> =
   }
   return { ...render(<Harness />), callbacks, Harness };
 }
-afterEach(() => { cleanup(); vi.clearAllMocks(); native.fontScale = 1; });
+afterEach(() => { cleanup(); vi.clearAllMocks(); native.fontScale = 1; Platform.OS = "ios"; });
 
 it("keeps only input/plus in the row (no microphone button) and opens only image and IP tools without a keyboard or generation", () => {
   const view = setup({ prompt: "保留我的描述" });
@@ -110,6 +112,48 @@ it("the field view is never flattened and owns the unfocused touch, so a tap rea
   expect(native.field?.yields()).toBe(false);
   fireEvent.focus(view.getByRole("textbox"));
   expect(native.field?.claims()).toBe(false);  // Focused: the text input keeps its own selection and paste gestures.
+});
+
+it("iOS keeps the unfocused input container interactive (box-only, never none), so a tap can raise the keyboard (iOS 31, 2026-11-09)", () => {
+  const view = setup({ voiceHold: { begin: vi.fn(), move: vi.fn(), release: vi.fn() } });
+  expect(native.inputPointerEvents).toBe("box-only");  // "none" turned off UIKit interaction and focus() could not take.
+  act(() => native.touchField?.());
+  expect(document.activeElement).toBe(view.getByRole("textbox"));
+  expect(native.inputPointerEvents).toBe("auto");
+});
+
+it("while a hold is talking the input is not editable, and it is editable again after release", () => {
+  vi.useFakeTimers();
+  try {
+    const voiceHold = { begin: vi.fn(), move: vi.fn(), release: vi.fn() };
+    setup({ voiceHold });
+    expect(native.editable).toBe(true);
+    act(() => { native.touch!.start(600); vi.advanceTimersByTime(300); });
+    expect(voiceHold.begin).toHaveBeenCalledOnce();
+    expect(native.editable).toBe(false);  // The platform's own long press cannot focus it or open the paste menu.
+    act(() => native.touch!.end());
+    expect(native.editable).toBe(true);
+  } finally { vi.useRealTimers(); }
+});
+
+it("Android: the tap goes to the native input (the field does not claim it); a tap on the padding still focuses it (build 23)", () => {
+  Platform.OS = "android";
+  vi.useFakeTimers();
+  try {
+    const voiceHold = { begin: vi.fn(), move: vi.fn(), release: vi.fn() };
+    const view = setup({ voiceHold });
+    expect(native.inputPointerEvents).toBe("auto");
+    expect(native.field?.claims()).toBe(false);
+    act(() => { native.touch!.start(600); vi.advanceTimersByTime(100); native.touch!.end(); vi.advanceTimersByTime(50); });
+    expect(document.activeElement).toBe(view.getByRole("textbox"));
+    expect(voiceHold.begin).not.toHaveBeenCalled();
+    act(() => { (document.activeElement as HTMLElement).blur(); fireEvent.blur(view.getByRole("textbox")); });
+    act(() => { native.touch!.start(600); vi.advanceTimersByTime(300); });
+    expect(voiceHold.begin).toHaveBeenCalledOnce();  // The hold still works from the bubbled touches.
+    act(() => { native.touch!.end(); vi.advanceTimersByTime(50); });
+    expect(voiceHold.release).toHaveBeenCalledOnce();
+    expect(document.activeElement).not.toBe(view.getByRole("textbox"));
+  } finally { vi.useRealTimers(); }
 });
 
 it("has no hold to talk while sign-in is required", () => {

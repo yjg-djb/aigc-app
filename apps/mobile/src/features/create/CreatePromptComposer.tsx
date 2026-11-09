@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Animated, BackHandler, Keyboard, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
+import { Animated, BackHandler, Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
 import { zhCN } from "../../shared/messages/zh-CN";
 import { colors, motion, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens";
@@ -33,8 +33,27 @@ export function CreatePromptComposer({ toolsExpanded, onToolsExpanded, inputLock
   const inputRef = useRef<TextInput>(null);
   const fieldTouch = useRef<{ x: number; y: number } | null>(null);
   const [focused, setFocused] = useState(false);
+  // While a hold is talking the text input is not editable, so the platform's own long press cannot focus it,
+  // raise the keyboard or open the paste menu under the voice panel.
+  const [holding, setHolding] = useState(false);
   // Only the unfocused field turns a long press into voice; once typing, a long press selects and pastes as usual.
-  const gesture = useHoldGesture(voiceHold, !onRequestLogin && !inputLocked && !focused, () => { fieldTouch.current = null; setExpanded(false); Keyboard.dismiss(); });
+  const gesture = useHoldGesture(voiceHold, !onRequestLogin && !inputLocked && !focused, () => {
+    fieldTouch.current = null; setHolding(true); setExpanded(false); inputRef.current?.blur(); Keyboard.dismiss();
+  });
+  // iOS: the field owns the unfocused touch and focuses the input itself. Its container must stay interactive
+  // ("box-only", not "none"): "none" turns off UIKit user interaction for the whole subtree and the input could then
+  // not become first responder, so a tap never raised the keyboard (iOS 29-31).
+  // Android: a programmatic focus from the field did not hold (no keyboard, or it flashed and closed; build 22-23),
+  // so the tap goes to the native input as in every other text field; raw touches still bubble to the field for the hold.
+  const ownsTouch = Platform.OS === "ios" && !!voiceHold && !focused;
+  const finishTouch = () => {
+    const tap = fieldTouch.current; fieldTouch.current = null;
+    if (gesture.end()) { setHolding(false); return; }
+    if (!tap || onRequestLogin) return;
+    if (Platform.OS === "ios") { if (!inputRef.current?.isFocused()) inputRef.current?.focus(); return; }
+    // Android: the native input focuses itself; a tap on the field's padding or counter still reaches the input.
+    setTimeout(() => { if (!inputRef.current?.isFocused()) inputRef.current?.focus(); }, 50);
+  };
   const [contentHeight, setContentHeight] = useState(0);
   const [reveal] = useState(() => new Animated.Value(0));
   const reducedMotion = useReducedMotion();
@@ -70,21 +89,21 @@ export function CreatePromptComposer({ toolsExpanded, onToolsExpanded, inputLock
       {/* collapsable={false}: a layout-only view is flattened away natively, so its touch handlers never ran and a tap
           did not focus the field on iOS 29 (2026-11-04). Owning the touch also keeps ancestors from taking the tap. */}
       <View style={styles.field} collapsable={false}
-        onStartShouldSetResponder={() => !!voiceHold && !focused && !onRequestLogin}
+        onStartShouldSetResponder={() => ownsTouch && !onRequestLogin}
         onResponderTerminationRequest={() => false}
         onTouchStart={event => { fieldTouch.current = { x: event.nativeEvent.pageX, y: event.nativeEvent.pageY }; gesture.start(event.nativeEvent.pageY); }}
         onTouchMove={event => { const start = fieldTouch.current; if (gesture.move(event.nativeEvent.pageY, start?.y ?? null)) return; if (start && Math.hypot(event.nativeEvent.pageX - start.x, event.nativeEvent.pageY - start.y) > 8) fieldTouch.current = null; }}
-        onTouchCancel={() => { fieldTouch.current = null; gesture.end(); }}
-        onTouchEnd={() => { const tap = fieldTouch.current; fieldTouch.current = null; if (gesture.end()) return; if (tap && !onRequestLogin && !inputRef.current?.isFocused()) inputRef.current?.focus(); }}>
+        onTouchCancel={() => { fieldTouch.current = null; if (gesture.end()) setHolding(false); }}
+        onTouchEnd={finishTouch}>
         {onRequestLogin ? <Pressable accessibilityLabel={zhCN.createCanvas.signInToDescribe} accessibilityRole="button" onPress={onRequestLogin}
           style={[styles.lockedInput, { minHeight: minimumHeight }]}><Text numberOfLines={1} style={styles.placeholder}>{zhCN.createCanvas.signInToDescribe}</Text></Pressable>
-          : <View pointerEvents={voiceHold && !focused ? "none" : "auto"} style={styles.inputContainer}>
+          : <View pointerEvents={ownsTouch ? "box-only" : "auto"} style={styles.inputContainer}>
             <View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.measureLayer}>
               <Text accessible={false}
                 onTextLayout={event => { const lines = event.nativeEvent.lines; setContentHeight(lines.reduce((height, line) => Math.max(height, line.y + line.height), 0)); }}
                 style={styles.measure}>{prompt + "\u200b"}</Text>
             </View>
-            <TextInput editable={!inputLocked} ref={inputRef} showSoftInputOnFocus accessibilityLabel={copy.description} accessibilityHint={voiceHold ? `${copy.sendHint}；${mediaCopy.voice.holdHint}` : copy.sendHint} multiline maxLength={240} value={prompt}
+            <TextInput editable={!inputLocked && !holding} ref={inputRef} showSoftInputOnFocus accessibilityLabel={copy.description} accessibilityHint={voiceHold ? `${copy.sendHint}；${mediaCopy.voice.holdHint}` : copy.sendHint} multiline maxLength={240} value={prompt}
             accessibilityActions={voiceHold && !inputLocked ? [{ name: "voice", label: mediaCopy.voice.holdAction }] : undefined}
             onAccessibilityAction={event => { if (event.nativeEvent.actionName === "voice" && voiceHold) { Keyboard.dismiss(); voiceHold.begin(true); } }}
             returnKeyType="send" submitBehavior="submit" onSubmitEditing={() => { if (!disabled) { fieldTouch.current = null; Keyboard.dismiss(); onSubmit(); } }}

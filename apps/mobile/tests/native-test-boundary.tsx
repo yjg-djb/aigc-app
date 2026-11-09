@@ -93,6 +93,8 @@ export const Animated = {
     stop() {},
   }),
 };
-export const Easing = { linear: (value: number) => value };
+export const Easing = { linear: (value: number) => value, cubic: (value: number) => value ** 3,
+  out: (easing: (value: number) => number) => (value: number) => 1 - easing(1 - value),
+  bezier: () => (value: number) => value };
 
 export const AccessibilityInfo = { isReduceMotionEnabled: async () => false, addEventListener: () => ({ remove() {} }) };

@@ -2,13 +2,13 @@ import { AppModal as Modal } from "../../shared/ui/AppModal";
 import { SheetKeyboardSurface } from "../../shared/ui/AppModal";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { searchPages } from "../../shared/messages/searchPages.ts";
-import { ActivityIndicator, Animated, Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Animated, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 
 import { isMobileApiError } from "../../platform/network/apiError.ts";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion.ts";
 import type { PublicContent } from "../../shared/content/publicContentTypes.ts";
 import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy.ts";
-import { useKeyboardHeight } from "../../shared/layout/useKeyboardHeight.ts";
+import { useKeyboardLift } from "../../shared/layout/useKeyboardHeight.ts";
 import { colors, motion, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { FigmaIcon } from "../../shared/ui/FigmaIcon.tsx";
 import { AppIcon } from "../../shared/ui/AppIcon.tsx";
@@ -43,7 +43,8 @@ export function PublicContentCommentsSheet({ content, visible, onClose, onConten
   const coverScale = progress.interpolate({ inputRange: [0, 1], outputRange: [1, Math.max(0.2, (coverTop - 2 * spacing.sm) / window.height)] });
   const coverShift = progress.interpolate({ inputRange: [0, 1], outputRange: [0, (coverTop - window.height) / 2] });
   const sheetShift = progress.interpolate({ inputRange: [0, 1], outputRange: [sheetHeight, 0] });
-  const keyboardHeight = useKeyboardHeight();
+  // The sheet's bottom padding already separates the composer from the screen edge.
+  const keyboard = useKeyboardLift(spacing.md);
   const comments = usePublicContentComments(content.id, visible, onContentChange);
   const draftScope=`${content.id}:${comments.sessionStatus}:${comments.sessionBinding??"anonymous"}`;
   const [draftState,setDraftState]=useState({scope:draftScope,value:""});
@@ -80,16 +81,16 @@ export function PublicContentCommentsSheet({ content, visible, onClose, onConten
 
   return (
     <Modal animationType="none" onRequestClose={onClose} transparent visible={shown}>
-      <View style={styles.modalRoot}>
+      <View onLayout={keyboard.onRootLayout} style={styles.modalRoot}>
         <Pressable accessibilityLabel="关闭评论面板" accessibilityRole="button" onPress={onClose} style={styles.scrim} />
         {roomy ? <Animated.View pointerEvents="none" style={[styles.coverLayer, { transform: [{ translateY: coverShift }, { scale: coverScale }] }]}>
           {content.coverUrl ? <RemoteImage uri={content.coverUrl} label={`${content.title} · ${searchPages.staticCover}`} usage="thumbnail" resizeMode="cover" style={styles.coverFrame} /> : <View style={styles.coverPlaceholder}><Text style={styles.coverTitle}>{content.title}</Text></View>}
         </Animated.View> : null}
-        {/* iOS: the sheet stays where it is and only the composer rides on the keyboard's top edge, as in common comment
-            UIs (user, 2026-11-04). KeyboardAvoidingView mis-measured inside this animated layer, so it is off on iOS;
-            Android keeps its resize-based avoidance. */}
+        {/* The sheet stays where it is and only the composer rides on the keyboard's top edge, as in common comment UIs
+            (user, 2026-11-04). KeyboardAvoidingView is off on both platforms: on iOS it mis-measured inside this animated
+            layer; on Android it shrank the sheet a second time after the window resize and the sheet vanished (build 23). */}
         <Animated.View pointerEvents="box-none" style={[styles.sheetLayer, { transform: [{ translateY: sheetShift }] }]}>
-        <SheetKeyboardSurface enabled={Platform.OS !== "ios"} behavior={Platform.OS === "ios" ? undefined : "height"} accessibilityViewIsModal
+        <SheetKeyboardSurface enabled={false} accessibilityViewIsModal
           style={[styles.sheet, { height: roomy ? "62%" : "90%", maxHeight: layout.sheetMaxHeight }]}>
           <View style={styles.safeContent}>
           <View style={styles.handle} />
@@ -100,7 +101,7 @@ export function PublicContentCommentsSheet({ content, visible, onClose, onConten
 
           {comments.mutation.feedback.status === "failure" ? <ContentMutationFeedbackView feedback={comments.mutation.feedback} onAuthenticate={() => { onClose(); void comments.authenticate(); }} onRetry={() => void retryMutation()} /> : null}
 
-          <ScrollView contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={styles.scroll}>
+          <ScrollView contentContainerStyle={[styles.list, keyboard.inset > 0 && { paddingBottom: spacing.md + keyboard.inset }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={styles.scroll}>
             {comments.state.status === "loading" ? <View accessibilityLiveRegion="polite" accessibilityState={{ busy: true }} style={styles.state}><ActivityIndicator color={colors.ink} /><Text style={styles.stateText}>正在加载评论…</Text></View> : null}
             {comments.state.status === "error" ? <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.state}><Text style={styles.stateTitle}>评论暂时无法读取</Text><Text style={styles.stateText}>{comments.state.error.message}</Text>{isMobileApiError(comments.state.error) ? <ProblemReference code={comments.state.error.code} traceId={comments.state.error.traceId} style={styles.stateMeta} /> : null}<Pressable accessibilityRole="button" onPress={comments.retryRead} style={styles.stateAction}><Text style={styles.stateActionText}>重新读取</Text></Pressable></View> : null}
             {comments.state.status === "empty" ? <View accessibilityLiveRegion="polite" style={styles.state}><Text style={styles.stateTitle}>还没有评论</Text></View> : null}
@@ -121,14 +122,16 @@ export function PublicContentCommentsSheet({ content, visible, onClose, onConten
             {comments.state.status === "content" && comments.state.data.capped ? <Text accessibilityLiveRegion="polite" style={styles.capNotice}>已显示 {comments.maxLoaded} 条评论，重新进入查看最新内容。</Text> : null}
           </ScrollView>
 
-          {/* A layout margin (animated with the keyboard): the list above shortens, the sheet itself does not move.
-              The sheet's bottom padding already separates the composer from the screen edge. */}
-          <View style={[styles.composer, keyboardHeight > 0 && { marginBottom: Math.max(0, keyboardHeight - spacing.md) }]}>
+          {/* Rises with the keyboard on the native driver (no layout pass, so it keeps pace with the keyboard). The list
+              keeps its frame; its content gains the same bottom padding so the last comments scroll clear of the composer,
+              and the backdrop below the composer keeps the list from showing between it and the keyboard. */}
+          <Animated.View style={[styles.composer, { transform: [{ translateY: keyboard.lift }] }]}>
+            <View pointerEvents="none" style={styles.composerBackdrop} />
             <TextInput accessibilityLabel="评论内容" editable={authenticated && !busy && !retryPendingComment} maxLength={1_000} multiline onChangeText={setDraft} placeholder={authenticated ? "说点什么…" : "登录后评论"} placeholderTextColor={colors.quiet} style={styles.input} value={draft} />
             {authenticated
               ? <Pressable accessibilityRole="button" accessibilityState={{ disabled: !draft.trim() || busy }} disabled={!draft.trim() || busy} onPress={() => void submit()} accessibilityLabel={comments.mutation.busy ? "提交中" : retryPendingComment ? "重试发送评论" : "提交评论"} style={[styles.sendTarget, (!draft.trim() || busy) && styles.sendDisabled]}><View style={styles.sendSurface}>{comments.mutation.busy ? <ActivityIndicator color={colors.inverse} /> : <FigmaIcon name="send-glyph" size={20} color={colors.inverse} />}</View></Pressable>
               : <Pressable accessibilityRole="button" disabled={comments.sessionBusy} onPress={() => { onClose(); void comments.authenticate(); }} style={[styles.send, comments.sessionBusy && styles.sendDisabled]}><Text style={styles.sendText}>登录</Text></Pressable>}
-          </View>
+          </Animated.View>
         </View>
         </SheetKeyboardSurface>
         </Animated.View>
@@ -184,7 +187,8 @@ const styles = StyleSheet.create({
   reviewing: { ...typography.utility, color: colors.info, marginTop: spacing.xxs },
   deleteAction: { minHeight: touchTargets.minimum, alignSelf: "flex-start", justifyContent: "center", marginTop: spacing.xxs },
   deleteText: { ...typography.label, color: colors.rose },
-  composer: { flexDirection: "row", alignItems: "flex-end", gap: spacing.xs, paddingTop: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
+  composer: { flexDirection: "row", alignItems: "flex-end", gap: spacing.xs, paddingTop: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, backgroundColor: colors.surface },
+  composerBackdrop: { position: "absolute", top: "100%", left: -spacing.md, right: -spacing.md, height: 1200, backgroundColor: colors.surface },
   input: { flex: 1, minHeight: touchTargets.minimum, maxHeight: 110, borderRadius: radii.sm, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, backgroundColor: colors.surface, paddingHorizontal: spacing.sm, paddingVertical: spacing.sm, ...typography.body, color: colors.ink },
   send: { minWidth: touchTargets.minimum, minHeight: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.sm },
   sendTarget: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center" },

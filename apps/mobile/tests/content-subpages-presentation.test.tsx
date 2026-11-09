@@ -17,14 +17,14 @@ const boundary = vi.hoisted(() => {
 
 // Render actual TSX and controllers with only the native surface and service boundaries replaced.
 vi.mock("react-native", async importOriginal => {
-  const { PanResponder, Animated, PixelRatio, AppState } = await importOriginal<typeof import("react-native")>();
+  const { PanResponder, Animated, Easing, PixelRatio, AppState } = await importOriginal<typeof import("react-native")>();
   const View = ({ children, onLayout, testID }: { children?: ReactNode; onLayout?: (event: { nativeEvent: { layout: { width: number; height: number } } }) => void; testID?: string }) => {
     useEffect(() => { onLayout?.({ nativeEvent: { layout: { width: 390, height: 760 } } }); }, []);
     return createElement("div", { "data-testid": testID }, children);
   };
   const Pressable = ({ children, onPress, disabled, accessibilityLabel, accessibilityState }: { children?: ReactNode; onPress?: () => void; disabled?: boolean; accessibilityLabel?: string; accessibilityState?: { selected?: boolean; expanded?: boolean } }) => createElement("button", { onClick: onPress, disabled, "aria-label": accessibilityLabel, "aria-pressed": accessibilityState?.selected, "aria-expanded": accessibilityState?.expanded }, children);
   return { Keyboard: { isVisible: () => false, addListener: () => ({ remove() {} }) },
-    View, ScrollView: View, SafeAreaView: View, KeyboardAvoidingView: View, PanResponder, Animated, PixelRatio, AppState,
+    View, ScrollView: View, SafeAreaView: View, KeyboardAvoidingView: View, PanResponder, Animated, Easing, PixelRatio, AppState,
     Text: ({ children }: { children?: ReactNode }) => createElement("span", null, children), Pressable,
     Image: ({ accessibilityLabel, source }: { accessibilityLabel?: string; source?: { uri?: string } }) => createElement("img", { alt: accessibilityLabel ?? "", src: source?.uri }),
     ActivityIndicator: () => createElement("span", null, "loading"),
