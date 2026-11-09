@@ -27,6 +27,9 @@ SHARED_CLIENTS = {
 } | {
     "clients/after-sales/" + name: "shared-clients/after-sales/" + name
     for name in ("contract.ts", "client.ts", "controller.ts")
+} | {
+    # Type-only contract of the AI experience policy (no imports of its own); the APP reads ExperienceAvailability from it.
+    "shared/ai-experience-policy.ts": "shared-clients/ai-experience/ai-experience-policy.ts",
 }
 
 

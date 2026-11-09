@@ -47,6 +47,20 @@ class BuildInputTest(unittest.TestCase):
         self.assertTrue(all(call[1] == 'b'*40 for call in reads if call[0] == 'ls-tree'))
         self.assertEqual(files['src/shared/afterSales/afterSalesRepository.ts'][0], data)
 
+    def test_ai_experience_policy_type_import_is_relocated(self):
+        data = b'  readonly experience?: import("../../../../../shared/ai-experience-policy.ts").ExperienceAvailability;\n'
+        blob = b'export interface ExperienceAvailability { remaining: number }\n'
+        def fake_git(repo, *args):
+            if args[0] == 'ls-tree':
+                return ('100644 blob ' + 'c'*40 + '\t' + args[-1]).encode()
+            return blob
+        files = {'src/shared/ai/aiTypes.ts': (data, 0o100644)}
+        with patch.object(KIT, 'git', side_effect=fake_git):
+            result = KIT.include_shared_clients('repo', 'c'*40, files)
+        self.assertIn(b'import("../../../shared-clients/ai-experience/ai-experience-policy.ts")', result['src/shared/ai/aiTypes.ts'][0])
+        self.assertEqual(set(result) - set(files), {'shared-clients/ai-experience/ai-experience-policy.ts'})
+        self.assertEqual(result['shared-clients/ai-experience/ai-experience-policy.ts'][0], blob)
+
     def test_shared_client_symlink_or_missing_source_is_rejected(self):
         files={'src/platform/auth/phoneRegistration.ts':(b'export * from "../../../../../clients/phone-registration/contract.ts";',0o100644)}
         for entry in (b'',b'120000 blob abc\tclients/phone-registration/contract.ts'):
