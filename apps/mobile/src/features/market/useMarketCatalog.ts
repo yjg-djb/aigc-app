@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useKeepWhileLoading } from "../../shared/api/useKeepWhileLoading.ts";
 
 import { MobileApiError } from "../../platform/network/apiError.ts";
 import type { PublicReadState } from "../../shared/api/publicReadState.ts";
@@ -190,8 +191,10 @@ export function useMarketCatalog(): {
       }
     });
   }, [isActive,publicCatalog,scope,state]);
+  // Back from a product: the market keeps what it showed while it re-reads; a retry starts clean.
+  const shown = useKeepWhileLoading(state, String(attempt), value => value.status === "loading", value => value.status === "content" || value.status === "empty");
   return {
-    state,
+    state: shown.state,
     retry,
     loadMoreProducts,
     loadingMoreProducts:productPageActivity.scope === scope && productPageActivity.loading,

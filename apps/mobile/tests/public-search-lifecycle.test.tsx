@@ -74,6 +74,7 @@ it("clearing and resubmitting the same query starts a fresh read instead of expo
 
 for (const event of ["blur", "background"] as const) it(`cancels pending pagination on ${event} and only rereads on return`, async () => {
   const hook = renderHook(() => usePublicSearch("上衣", "all"), { wrapper }); await flush();
+  const before = ids(hook.result.current);
   const page = deferred<ReturnType<typeof response>>(); transport.requestWithMetadata.mockImplementationOnce(() => page.promise);
   act(() => hook.result.current.loadMore());
   const options = transport.requestWithMetadata.mock.calls.at(-1)![1] as MobileApiRequestOptions;
@@ -84,7 +85,8 @@ for (const event of ["blur", "background"] as const) it(`cancels pending paginat
   page.resolve(response("上衣", ["obsolete-second"], null)); await flush();
   act(() => oldMore()); await flush();
   expect(options.signal?.aborted).toBe(true); expect(transport.requestWithMetadata).toHaveBeenCalledTimes(count);
-  expect(ids(hook.result.current)).toEqual([]);
+  // The late page is rejected; the results keep what they showed until the fresh read (2026-11-09).
+  expect(ids(hook.result.current)).toEqual(before); expect(ids(hook.result.current)).not.toContain("obsolete-second");
   transport.requestWithMetadata.mockResolvedValueOnce(response("上衣", ["fresh-first"]));
   if (event === "blur") { focused = true; hook.rerender(); }
   else act(() => { AppState.currentState = "active"; nativeEvents.activity.forEach(listener => listener("active")); });

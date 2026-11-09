@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useKeepWhileLoading } from "../../shared/api/useKeepWhileLoading.ts";
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import { useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx";
 import { createScreenRequestGate } from "../../platform/navigation/screenRequestGate.ts";
@@ -48,7 +49,9 @@ export function useCrowdfundingList(filter: CampaignFilter) {
     }, () => { if (owner.isActive() && pending.current === cursor) setMore({ owner, loading: false, failed: true }); })
       .finally(() => { if (pending.current === cursor) pending.current = null; });
   }, [filter, owner, read, repository]);
-  return { read, retry: () => setAttempt(value => value + 1), loadMore, loadingMore: more.owner === owner && more.loading, moreFailed: more.owner === owner && more.failed,
+  // Back from a campaign: the list keeps what it showed while it re-reads (same filter and account).
+  const shown = useKeepWhileLoading(read, JSON.stringify([filter, session.status, session.sessionBinding, attempt]), value => value.status === "loading", value => value.status === "ready");
+  return { read: shown.state, retry: () => setAttempt(value => value + 1), loadMore, loadingMore: more.owner === owner && more.loading, moreFailed: more.owner === owner && more.failed,
     capped: read.status === "ready" && read.data.items.length >= MAX_LOADED };
 }
 
@@ -85,5 +88,6 @@ export function useCrowdfundingDetail(campaignId: string) {
       return false;
     }
   }, [campaignId, owner, repository, saving.busy]);
-  return { read, retry: () => setAttempt(value => value + 1), reserve, saving: saving.busy, saveError: saving.error, signedIn: session.status === "authenticated" };
+  const shown = useKeepWhileLoading(read, JSON.stringify([campaignId, session.status, session.sessionBinding, attempt]), value => value.status === "loading", value => value.status === "ready");
+  return { read: shown.state, retry: () => setAttempt(value => value + 1), reserve, saving: saving.busy, saveError: saving.error, signedIn: session.status === "authenticated" };
 }

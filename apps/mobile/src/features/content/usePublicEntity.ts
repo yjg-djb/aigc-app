@@ -4,6 +4,7 @@ import { useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx"
 import { createScreenRequestGate } from "../../platform/navigation/screenRequestGate.ts";
 import { MobileApiError } from "../../platform/network/apiError.ts";
 import { classifyPublicReadFailure, publicReadLoading, settlePublicRead, type PublicReadState } from "../../shared/api/publicReadState.ts";
+import { useKeepWhileLoading } from "../../shared/api/useKeepWhileLoading.ts";
 import { assessRuntimeReadiness, createRuntimeReadinessRepository } from "../../shared/api/runtimeReadinessRepository.ts";
 import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
 import { createPublicEntityRepository, mergePublicEntityPages } from "../../shared/content/publicEntityRepository.ts";
@@ -40,7 +41,10 @@ export function usePublicEntity(type: PublicEntityType, entityId: string, tab: P
     });
     return () => { current = false; owner.close(); if (pending.current?.owner === owner) pending.current = null; };
   }, [activity.active, entityId, owner, q, readiness, repository, sort, tab, type]);
-  const state = result.owner === owner ? result.state : publicReadLoading;
+  // Back from a product or work: the page keeps what it showed while it re-reads (same entity, tab, order, account).
+  const identity = JSON.stringify([type, entityId, tab, sort ?? null, q ?? null, session.status, session.sessionBinding, attempt]);
+  const { state } = useKeepWhileLoading(result.owner === owner ? result.state : publicReadLoading, identity,
+    value => value.status === "loading", value => value.status === "content" || value.status === "empty");
   const retry = useCallback(() => setAttempt(value => value + 1), []);
   const loadMore = useCallback(() => {
     if (!owner.isActive() || result.owner !== owner || state.status !== "content" || state.data.capped || !state.data.nextCursor || pending.current?.owner === owner) return;

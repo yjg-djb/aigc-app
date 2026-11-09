@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useKeepWhileLoading } from "../../shared/api/useKeepWhileLoading.ts";
 import { AppState } from "react-native";
 
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
@@ -216,11 +217,14 @@ export function useOwnedContentPublications() {
     commit(lifetime, { status: "content", items: ordered.slice(0, MAX_LOADED), nextCursor: capped ? null : state.nextCursor, capped, authority });
   }, [commit, isCurrent, lifetime]);
 
-  const state: OwnedContentReadState = session.status === "booting" ? { status: "loading" }
+  const read: OwnedContentReadState = session.status === "booting" ? { status: "loading" }
     : session.status !== "authenticated" ? { status: "authentication-required",
       code: session.status === "unverified" ? "ACCOUNT_SESSION_UNVERIFIED" : "AUTHENTICATION_REQUIRED",
       message: session.status === "unverified" ? "请重新验证账号后读取个人作品。" : "请先完成安全登录，再读取个人作品与发布状态。", traceId: session.traceId }
       : lifetime && snapshot ? snapshot.state : { status: "loading" };
+  // Back from a work: the list keeps what it showed while it re-reads (same account); a retry starts clean.
+  const { state } = useKeepWhileLoading(read, JSON.stringify([session.status, session.sessionBinding, attempt]),
+    value => value.status === "loading", value => value.status === "content" || value.status === "empty");
   return { session, state, retry, loadMore, loadingMore: lifetime !== null && pageActivity?.lifetime === lifetime && pageActivity.loading,
     pageFailure: lifetime !== null && pageActivity?.lifetime === lifetime ? pageActivity.failure : null, acceptAuthoritative, maxLoaded: MAX_LOADED };
 }

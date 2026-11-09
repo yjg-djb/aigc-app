@@ -4,6 +4,7 @@ import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx"
 import { MobileApiError } from "../../platform/network/apiError.ts";
 import type { PublicReadState } from "../../shared/api/publicReadState.ts";
 import { classifyPublicReadFailure, publicReadLoading, settlePublicRead } from "../../shared/api/publicReadState.ts";
+import { useKeepWhileLoading } from "../../shared/api/useKeepWhileLoading.ts";
 import { assessRuntimeReadiness, createRuntimeReadinessRepository } from "../../shared/api/runtimeReadinessRepository.ts";
 import { createPublicCatalogRepository } from "../../shared/catalog/publicCatalogRepository.ts";
 import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
@@ -77,9 +78,13 @@ export function usePublicSearch(query: string, type: PublicCatalogSearchType): {
   }, [activity.active,publicCatalog,query,runtimeReadinessRepository,scope,type]);
 
   const retry = useCallback(() => setAttempt((current) => current + 1), []);
-  const state: PublicSearchState = useMemo(() => !query
+  const read: PublicSearchState = useMemo(() => !query
     ? publicSearchIdle
     : result.scope === scope ? result.state : publicReadLoading, [query,result,scope]);
+  // Returning from a result, or refining the words, keeps the last results on screen until the new ones land
+  // (2026-11-09); clearing the words, another type, another account or a retry starts clean.
+  const { state } = useKeepWhileLoading(read, JSON.stringify([type, session.status, session.sessionBinding, attempt]),
+    value => value.status === "loading", value => value.status === "content" || value.status === "empty");
   const loadMore = useCallback(() => {
     if (!scope.isActive() || result.scope !== scope || state.status !== "content" || state.data.capped || !state.data.nextCursor
       || paginationOwner.current?.scope === scope) return;

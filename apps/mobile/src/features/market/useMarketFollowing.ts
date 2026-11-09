@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useKeepWhileLoading } from "../../shared/api/useKeepWhileLoading.ts";
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import { useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx";
 import { createScreenRequestGate } from "../../platform/navigation/screenRequestGate.ts";
@@ -65,6 +66,8 @@ export function useMarketFollowing(source: MarketFollowingSource, visible: boole
     const [stores, page] = await Promise.all([repository.stores(), repository.products(source)]);
     if (owner.isActive()) setResult(current => current.owner === owner ? { owner, view: { status: "ready", stores: stores.items, suggestions: stores.suggestions, products: page.items, nextCursor: page.nextCursor } } : current);
   }, [owner, repository, result.owner, source]);
-  return { view, retry, refresh, loadMore, loadingMore: more.owner === owner && more.loading, pageFailure: more.owner === owner ? more.failure : null,
+  // Back from a store or product: the tab keeps what it showed while it re-reads (same source and account).
+  const shown = useKeepWhileLoading(view, JSON.stringify([source, session.sessionBinding, attempt]), value => value.status === "loading", value => value.status === "ready");
+  return { view: shown.state, retry, refresh, loadMore, loadingMore: more.owner === owner && more.loading, pageFailure: more.owner === owner ? more.failure : null,
     capped: view.status === "ready" && view.products.length >= MAX_LOADED };
 }

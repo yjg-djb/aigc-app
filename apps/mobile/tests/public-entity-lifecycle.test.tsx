@@ -47,11 +47,13 @@ it("cancels stale identity and A-B-A account reads before publishing results", a
 });
 for (const event of ["blur", "background"] as const) it(`rereads counts after ${event} and rejects an old pagination completion`, async () => {
   const hook = renderHook(() => usePublicEntity("creator", id(1), "content"), { wrapper }); await flush();
+  const before = items(hook.result.current);
   const page = deferred<ReturnType<typeof response>>(); transport.requestWithMetadata.mockImplementationOnce(() => page.promise);
   act(() => hook.result.current.loadMore());
   if (event === "blur") { focused = false; hook.rerender(); }
   else act(() => { AppState.currentState = "background"; nativeEvents.activity.forEach(listener => listener("background")); });
-  page.resolve(response(id(1), "content", id(99))); await flush(); expect(items(hook.result.current)).toEqual([]);
+  // The late page is rejected; the page keeps what it showed (no blank screen on return, 2026-11-09).
+  page.resolve(response(id(1), "content", id(99))); await flush(); expect(items(hook.result.current)).toEqual(before); expect(items(hook.result.current)).not.toContain(id(99));
   transport.requestWithMetadata.mockResolvedValueOnce(response(id(1), "content", id(11), null, 6));
   if (event === "blur") { focused = true; hook.rerender(); }
   else act(() => { AppState.currentState = "active"; nativeEvents.activity.forEach(listener => listener("active")); });
