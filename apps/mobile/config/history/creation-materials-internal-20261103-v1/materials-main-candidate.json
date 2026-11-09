@@ -1,0 +1,50 @@
+{
+  "id": "creation-materials-internal-20261103-v1",
+  "status": "accepted-internal-candidate-only",
+  "productionEligible": false,
+  "acceptedAt": "2026-11-03T03:00:00.000Z",
+  "expiresAt": "2026-11-10T03:00:00.000Z",
+  "packages": [
+    {
+      "name": "expo-image-picker",
+      "version": "57.0.7",
+      "publishedAt": "2026-07-29T19:31:40.073Z",
+      "license": "MIT",
+      "integrity": "sha512-aPZis1VeeAOeWrM/VID/As7/hF/WM6egtN2AUY+ODV97oBKfAZcGHMw7MR/5BoEy3HXzR5n1ZSYMEwnHBhICvg==",
+      "dependencies": {
+        "expo-image-loader": "~57.0.1"
+      }
+    },
+    {
+      "name": "expo-file-system",
+      "version": "57.0.1",
+      "publishedAt": "2026-07-15T10:00:51.851Z",
+      "license": "MIT",
+      "integrity": "sha512-w7/ERvQFrGP2apTO9lDtZ+O6JQIhfakL7+Xqzh+rfMO9B4LB4qwrz+YvLgir8KFRVX64JHBnRuYBVLY1oQZcqw==",
+      "dependencies": {}
+    },
+    {
+      "name": "expo-image-loader",
+      "version": "57.0.1",
+      "publishedAt": "2026-07-15T09:59:04.969Z",
+      "license": "MIT",
+      "integrity": "sha512-uhrZKLT/cTl2mXyR28kPpVkS5O+PK9N1QA/07IFM4f5T4g0lTW1JHT3NEWwEEsGFldPmVX4j7LwUVVZxE+woug==",
+      "dependencies": {}
+    }
+  ],
+  "camera": false,
+  "microphone": false,
+  "backgroundUpload": false,
+  "buildAuthorized": false,
+  "apiBaseUrl": "https://staging.fcztcx.com/mobile-candidate/app-api",
+  "platforms": [
+    "ios",
+    "android"
+  ],
+  "profiles": [
+    "development",
+    "internal-release",
+    "internal-video-android"
+  ],
+  "adr": "docs/adr/ADR-0013-支付宝素材视频内部候选第四窗口续期.md"
+}

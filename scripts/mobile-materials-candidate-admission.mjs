@@ -8,13 +8,13 @@ export const materialsCandidateFiles=["app.config.mjs","package.json","pnpm-lock
 export async function admittedMaterialsInternalSource(root,mobileRoot,entry,now=Date.now()){
   const e=entry.internalCandidateException,versions={"expo-image-picker":"57.0.7","expo-file-system":"57.0.1","expo-image-loader":"57.0.1"};
   if(entry.status!=="spike-required"||!(entry.id==="camera-gallery-upload"||Object.hasOwn(versions,entry.name)&&versions[entry.name]===entry.candidateSpec)
-    ||e?.id!=="creation-materials-internal-20261103-v1"||e.productionEligible!==false
-    ||e.acceptedAt!=="2026-11-03T03:00:00.000Z"||e.expiresAt!=="2026-11-10T03:00:00.000Z"
+    ||e?.id!=="creation-materials-internal-20261109-v1"||e.productionEligible!==false
+    ||e.acceptedAt!=="2026-11-09T03:00:00.000Z"||e.expiresAt!=="2026-11-16T03:00:00.000Z"
     ||e.manifest!=="config/materials-main-candidate.json"||e.sourceAudit!=="config/materials-main-source-audit.json"
-    ||e.adr!=="docs/adr/ADR-0013-支付宝素材视频内部候选第四窗口续期.md")return false;
+    ||e.adr!=="docs/adr/ADR-0015-支付宝素材视频语音内部候选第五窗口续期.md")return false;
   try{
     const adr=await readFile(path.join(root,e.adr),"utf8");
-    if(!adr.includes("状态：Accepted，第四个内部窗口：iOS 与安卓支付宝、素材、视频内部候选续期（测试环境）")||!adr.includes("同意续期"))return false;
+    if(!adr.includes("状态：Accepted，第五个内部窗口：iOS 与安卓支付宝、素材、视频、语音内部候选续期（测试环境）")||!adr.includes("先续期 7 天再构建"))return false;
     const manifest=JSON.parse(await readFile(path.join(mobileRoot,e.manifest),"utf8"));
     createRequire(import.meta.url)(path.join(mobileRoot,"config/materials-main-candidate.cjs")).assertMaterialsCandidate(manifest,now);
     const pkg=JSON.parse(await readFile(path.join(mobileRoot,"package.json"),"utf8"));

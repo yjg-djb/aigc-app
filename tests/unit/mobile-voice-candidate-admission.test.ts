@@ -9,7 +9,7 @@ const root = fileURLToPath(new URL("../../", import.meta.url));
 const mobile = path.join(root, "apps/mobile");
 const registry = JSON.parse(await readFile(path.join(root, "config/mobile-sdk-registry.json"), "utf8"));
 const capability = registry.capabilities.find((item: { id: string }) => item.id === "system-speech-input");
-const now = Date.parse("2026-11-03T14:00:01.000Z");
+const now = Date.parse("2026-11-09T03:00:01.000Z");
 const gate = createRequire(import.meta.url)(path.join(mobile, "config/voice-main-candidate.cjs"));
 const eas = JSON.parse(await readFile(path.join(mobile, "eas.json"), "utf8"));
 const temporaryRoot = path.join(root, ".tmp/voice-admission-fixtures");
@@ -40,8 +40,8 @@ describe("exact voice module admission (ADR-0014)", () => {
     expect(await admittedVoiceInternalSource(root, mobile, { ...capability, id: "clipboard-poster-sharing" }, now)).toBe(false);
     expect(await admittedVoiceInternalSource(root, mobile, { ...capability, status: "approved" }, now)).toBe(false);
     expect(await admittedVoiceInternalSource(root, mobile, { ...capability, internalCandidateException: undefined }, now)).toBe(false);
-    expect(await admittedVoiceInternalSource(root, mobile, capability, Date.parse("2026-11-03T13:59:59.000Z"))).toBe(false);
-    expect(await admittedVoiceInternalSource(root, mobile, capability, Date.parse("2026-11-10T03:00:00.000Z"))).toBe(false);
+    expect(await admittedVoiceInternalSource(root, mobile, capability, Date.parse("2026-11-09T02:59:59.000Z"))).toBe(false);
+    expect(await admittedVoiceInternalSource(root, mobile, capability, Date.parse("2026-11-16T03:00:00.000Z"))).toBe(false);
   });
 
   it("does not renew approval when timestamps or production eligibility are edited", async () => {
@@ -67,12 +67,12 @@ describe("exact voice module admission (ADR-0014)", () => {
 
   it("gates every build: internal staging profiles inside the window only, never auto-submit or stored audio", () => {
     const env = { ...eas.build["internal-release"].env };
-    expect(gate.voiceCandidateForBuild(env, eas, now).id).toBe("voice-input-internal-20261103-v1");
-    expect(gate.voiceCandidateForBuild({ ...eas.build["internal-video-android"].env }, eas, now).id).toBe("voice-input-internal-20261103-v1");
+    expect(gate.voiceCandidateForBuild(env, eas, now).id).toBe("voice-input-internal-20261109-v1");
+    expect(gate.voiceCandidateForBuild({ ...eas.build["internal-video-android"].env }, eas, now).id).toBe("voice-input-internal-20261109-v1");
     expect(() => gate.voiceCandidateForBuild({ ...env, MOBILE_ENV: "production" }, eas, now)).toThrow("VOICE_INTERNAL_CANDIDATE_DENIED");
     expect(() => gate.voiceCandidateForBuild({ ...env, EAS_BUILD_PROFILE: "production" }, eas, now)).toThrow("VOICE_INTERNAL_CANDIDATE_DENIED");
     expect(() => gate.voiceCandidateForBuild({ ...env, EXPO_PUBLIC_API_BASE_URL: "https://api.example" }, eas, now)).toThrow("VOICE_INTERNAL_CANDIDATE_DENIED");
-    expect(() => gate.voiceCandidateForBuild(env, eas, Date.parse("2026-11-10T03:00:00.000Z"))).toThrow("VOICE_INTERNAL_CANDIDATE_DENIED");
+    expect(() => gate.voiceCandidateForBuild(env, eas, Date.parse("2026-11-16T03:00:00.000Z"))).toThrow("VOICE_INTERNAL_CANDIDATE_DENIED");
     for (const changed of [{ autoSubmit: true }, { storesAudio: true }, { thirdPartyProvider: true }, { productionEligible: true }, { buildAuthorized: true }]) {
       expect(() => gate.assertVoiceCandidate({ ...gate.candidate, ...changed }, now)).toThrow("VOICE_INTERNAL_CANDIDATE_DENIED");
     }

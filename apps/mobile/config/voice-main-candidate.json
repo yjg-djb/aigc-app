@@ -1,10 +1,10 @@
 {
-  "id": "voice-input-internal-20261103-v1",
+  "id": "voice-input-internal-20261109-v1",
   "status": "accepted-internal-candidate-only",
   "capabilityId": "system-speech-input",
   "productionEligible": false,
-  "acceptedAt": "2026-11-03T14:00:00.000Z",
-  "expiresAt": "2026-11-10T03:00:00.000Z",
+  "acceptedAt": "2026-11-09T03:00:00.000Z",
+  "expiresAt": "2026-11-16T03:00:00.000Z",
   "platforms": [
     "ios",
     "android"
@@ -32,5 +32,5 @@
   "androidPackage": "com.fcztcx.mobile",
   "otaEnabled": false,
   "buildAuthorized": false,
-  "adr": "docs/adr/ADR-0014-系统语音输入内部候选.md"
+  "adr": "docs/adr/ADR-0015-支付宝素材视频语音内部候选第五窗口续期.md"
 }

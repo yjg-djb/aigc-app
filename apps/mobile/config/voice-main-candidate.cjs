@@ -1,8 +1,8 @@
 const manifest = require('./voice-main-candidate.json');
 const candidate = Object.freeze({ ...manifest });
-const ID = 'voice-input-internal-20261103-v1';
-const ACCEPTED = '2026-11-03T14:00:00.000Z';
-const EXPIRES = '2026-11-10T03:00:00.000Z';
+const ID = 'voice-input-internal-20261109-v1';
+const ACCEPTED = '2026-11-09T03:00:00.000Z';
+const EXPIRES = '2026-11-16T03:00:00.000Z';
 const fail = () => { throw new Error('VOICE_INTERNAL_CANDIDATE_DENIED'); };
 
 function assertVoiceCandidate(value = candidate, now = Date.now()) {
@@ -18,7 +18,7 @@ function assertVoiceCandidate(value = candidate, now = Date.now()) {
     || value.otaEnabled !== false || value.buildAuthorized !== false
     || value.bundleId !== 'com.fcztcx.mobile' || value.androidPackage !== 'com.fcztcx.mobile'
     || value.apiBaseUrl !== 'https://staging.fcztcx.com/mobile-candidate/app-api'
-    || value.adr !== 'docs/adr/ADR-0014-系统语音输入内部候选.md') fail();
+    || value.adr !== 'docs/adr/ADR-0015-支付宝素材视频语音内部候选第五窗口续期.md') fail();
   return value;
 }
 

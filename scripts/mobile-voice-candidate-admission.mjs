@@ -19,14 +19,14 @@ export const voiceCandidateFiles = [
 export async function admittedVoiceInternalSource(root, mobileRoot, entry, now = Date.now()) {
   const e = entry.internalCandidateException;
   if (entry.id !== "system-speech-input" || entry.ownedModulePath !== "modules/voice" || entry.status !== "spike-required"
-    || e?.id !== "voice-input-internal-20261103-v1" || e.productionEligible !== false
+    || e?.id !== "voice-input-internal-20261109-v1" || e.productionEligible !== false
     || e.manifest !== "config/voice-main-candidate.json" || e.sourceAudit !== "config/voice-main-source-audit.json"
-    || e.acceptedAt !== "2026-11-03T14:00:00.000Z" || e.expiresAt !== "2026-11-10T03:00:00.000Z"
-    || e.adr !== "docs/adr/ADR-0014-系统语音输入内部候选.md") return false;
+    || e.acceptedAt !== "2026-11-09T03:00:00.000Z" || e.expiresAt !== "2026-11-16T03:00:00.000Z"
+    || e.adr !== "docs/adr/ADR-0015-支付宝素材视频语音内部候选第五窗口续期.md") return false;
   try {
     const adr = await readFile(path.join(root, e.adr), "utf8");
-    if (!adr.includes("状态：Accepted，单个内部窗口：iOS 与安卓系统语音输入内部候选（测试环境）")
-      || !adr.includes("然后把语音模块也放进去吧")) return false;
+    if (!adr.includes("状态：Accepted，第五个内部窗口：iOS 与安卓支付宝、素材、视频、语音内部候选续期（测试环境）")
+      || !adr.includes("先续期 7 天再构建")) return false;
     const manifest = JSON.parse(await readFile(path.join(mobileRoot, e.manifest), "utf8"));
     const { assertVoiceCandidate } = createRequire(import.meta.url)(path.join(mobileRoot, "config/voice-main-candidate.cjs"));
     assertVoiceCandidate(manifest, now);
