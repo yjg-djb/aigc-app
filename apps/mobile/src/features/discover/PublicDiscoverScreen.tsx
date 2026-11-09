@@ -1,9 +1,10 @@
 import { HomeMessageEntry } from "../messages/HomeMessageEntry.tsx";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, FlatList, Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, View, type ViewToken } from "react-native";
+import { ActivityIndicator, Animated, FlatList, Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, View, type ViewToken } from "react-native";
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import { isMobileApiError } from "../../platform/network/apiError.ts";
-import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
+import { colors, motion, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
+import { useReducedMotion } from "../../shared/accessibility/useReducedMotion.ts";
 import { SearchGlyph } from "../../shared/ui/Primitives.tsx";
 import { AppIcon } from "../../shared/ui/AppIcon.tsx";
 import { LogoRevealLoading } from "../../shared/ui/LogoRevealLoading.tsx";
@@ -47,6 +48,15 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
     if (open) openPanels.current.add(id); else { openPanels.current.delete(id); settleHeight(); }
     setPanelOpen(openPanels.current.size > 0);
   }, [settleHeight]);
+  // The comment panel shrinks a page's video into the top of the screen; this header fades out of its way meanwhile.
+  const reducedMotion = useReducedMotion();
+  const [commentsOpen, setCommentsOpen] = useState(false);
+  const [headerOpacity] = useState(() => new Animated.Value(1));
+  useEffect(() => {
+    const animation = Animated.timing(headerOpacity, { toValue: commentsOpen ? 0 : 1, duration: reducedMotion ? 0 : motion.shareSheet, useNativeDriver: true });
+    animation.start();
+    return () => animation.stop();
+  }, [commentsOpen, headerOpacity, reducedMotion]);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [visibleIndex, setVisibleIndex] = useState<number | null>(null);
   const onViewableItemsChanged = useCallback(({ viewableItems }: { viewableItems: ViewToken[] }) => {
@@ -72,7 +82,7 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
   if(productMode&&(!relatedContent||!relatedContent.relatedProductIds.length))setProductMode(null);
   const authenticationRequired = feed.state.status === "error" && (feed.state.error.kind === "authentication" || feed.state.error.status === 401);
   return <View style={styles.screen} testID="public-discover-immersive">
-    <View style={styles.header} accessibilityElementsHidden={productMode !== null} importantForAccessibility={productMode ? "no-hide-descendants" : "auto"}>
+    <Animated.View pointerEvents={commentsOpen ? "none" : "auto"} style={[styles.header, { opacity: headerOpacity }]} accessibilityElementsHidden={productMode !== null || commentsOpen} importantForAccessibility={productMode ? "no-hide-descendants" : "auto"}>
       <Pressable accessibilityLabel={copy.publish} accessibilityRole="button" onPress={onOpenPublishing} style={({ pressed }) => [styles.publish, pressed && styles.pressed]}>
         <View style={styles.publishFrame}><AppIcon name="plus" size={24} color={colors.inverse} /></View>
       </Pressable>
@@ -84,7 +94,7 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
       </ScrollView>
       <HomeMessageEntry onPress={onOpenMessages} />
       <Pressable accessibilityLabel={copy.search} accessibilityRole="button" onPress={onSearch} style={({ pressed }) => [styles.search, pressed && styles.pressed]}><SearchGlyph color={colors.inverse} /></Pressable>
-    </View>
+    </Animated.View>
     <View style={styles.feed} onLayout={event => { measuredHeight.current = event.nativeEvent.layout.height; settleHeight(); }}>
       {feed.state.status === "loading" ? <View style={styles.loadingState}><LogoRevealLoading label={copy.loading} width={112} /></View> : null}
       {feed.state.status === "error" ? <FeedState title={authenticationRequired ? copy.signInTitle : copy.errorTitle} body={authenticationRequired ? copy.signInBody : copy.errorBody} action={authenticationRequired ? (session.status === "unverified" ? copy.verify : copy.signIn) : copy.retry} busy={authenticationRequired && session.busy} onAction={authenticationRequired ? onOpenAccount : refresh} details={errorMeta(feed.state.error)} /> : null}
@@ -110,7 +120,7 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
         onEndReachedThreshold={0.4}
         onRefresh={refresh}
         refreshing={false}
-        renderItem={({ item, index }) => <PublicStoryPage onPanelChange={onPanelChange} playbackMemory={playbackMemory.items} onDismissed={feed.removeRecommendation} active={index === activeIndex && !scrolling} inWindow={inVideoWindow(index, activeIndex)} content={item} height={pageHeight} onContentChange={feed.acceptAuthoritative} onOpenContent={id=>{setResume({scope:resumeScope,id:item.id});onOpenContent(id);}} onOpenAccount={onOpenAccount}
+        renderItem={({ item, index }) => <PublicStoryPage onPanelChange={onPanelChange} current={index === activeIndex} onCommentsChange={setCommentsOpen} playbackMemory={playbackMemory.items} onDismissed={feed.removeRecommendation} active={index === activeIndex && !scrolling} inWindow={inVideoWindow(index, activeIndex)} content={item} height={pageHeight} onContentChange={feed.acceptAuthoritative} onOpenContent={id=>{setResume({scope:resumeScope,id:item.id});onOpenContent(id);}} onOpenAccount={onOpenAccount}
           relatedProductsMode={relatedContentId === item.id ? productMode : null}
           onChangeRelatedMode={next => { setRelatedContentId(item.id); setProductMode(next); }}
           onCloseRelatedProducts={() => setProductMode(null)}

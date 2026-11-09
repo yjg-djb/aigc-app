@@ -265,6 +265,15 @@ it("rotates recommendation words with feedback and opens real feed cards without
   expect(boundary.queries.some(query => query.query === "机能穿搭设计")).toBe(true);
 });
 
+it("on the feed the page's own media shows behind the panel: no copied cover image, closing reports when it is gone (2026-11-09)", () => {
+  const closed = vi.fn();
+  const view = render(<PublicContentCommentsSheet content={{ ...content, kind: "video", videoUrl: "https://assets.example/clip.mp4" }} visible mediaBehind onClosed={closed} onClose={vi.fn()} onContentChange={vi.fn()} />);
+  expect(view.queryByAltText(`${content.title} · 作品静态封面`)).toBeNull();
+  expect(view.getByText("评论 2")).toBeTruthy();
+  view.rerender(<PublicContentCommentsSheet content={{ ...content, kind: "video", videoUrl: "https://assets.example/clip.mp4" }} visible={false} mediaBehind onClosed={closed} onClose={vi.fn()} onContentChange={vi.fn()} />);
+  expect(closed).toHaveBeenCalledOnce();
+});
+
 it("shows the actual static cover above comments without claiming video playback", () => {
   const view = render(<PublicContentCommentsSheet content={{ ...content, kind: "video", videoUrl: "https://assets.example/clip.mp4" }} visible onClose={vi.fn()} onContentChange={vi.fn()} />);
   const cover = view.getByAltText(`${content.title} · 作品静态封面`);

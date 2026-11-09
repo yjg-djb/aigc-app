@@ -7,7 +7,7 @@ import { ActivityIndicator, Animated, Image, Pressable, ScrollView, StyleSheet, 
 import { isMobileApiError } from "../../platform/network/apiError.ts";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion.ts";
 import type { PublicContent } from "../../shared/content/publicContentTypes.ts";
-import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy.ts";
+import { commentsMediaLayout } from "./commentsMediaLayout.ts";
 import { useKeyboardLift } from "../../shared/layout/useKeyboardHeight.ts";
 import { colors, motion, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { FigmaIcon } from "../../shared/ui/FigmaIcon.tsx";
@@ -17,29 +17,37 @@ import { usePublicContentComments } from "./usePublicContentComments.ts";
 import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 import { ProblemReference } from "../../shared/ui/ProblemReference.tsx";
 
-export function PublicContentCommentsSheet({ content, visible, onClose, onContentChange }: {
+export function PublicContentCommentsSheet({ content, visible, onClose, onContentChange, progress: sharedProgress, mediaBehind = false, onClosed }: {
   readonly content: PublicContent;
   readonly visible: boolean;
   readonly onClose: () => void;
   readonly onContentChange: (content: PublicContent) => void;
+  /** Shared with the caller so its own media can move in step with the panel (feed: the real video shrinks). */
+  readonly progress?: Animated.Value;
+  /** The caller's media is visible behind the panel and moves itself (feed): no copied cover, a see-through top. */
+  readonly mediaBehind?: boolean;
+  /** After the closing motion has ended and the panel is gone. */
+  readonly onClosed?: () => void;
 }) {
   const reducedMotion = useReducedMotion();
   const window = useWindowDimensions();
-  const layout = resolveMobileLayoutPolicy(window);
-  const roomy = !(layout.isLargeText || layout.isShortScreen);
-  const sheetHeight = window.height * (roomy ? 0.62 : 0.9);
+  const { layout, roomy, sheetHeight, coverTop } = commentsMediaLayout(window);
   // Opening slides the panel up while the full-screen video frame moves up and shrinks into the space above it;
   // closing plays it back. The Modal stays mounted until the closing motion ends.
-  const [progress] = useState(() => new Animated.Value(0));
+  const [ownProgress] = useState(() => new Animated.Value(0));
+  const progress = sharedProgress ?? ownProgress;
+  const closed = useRef(onClosed); closed.current = onClosed;
   const [shown, setShown] = useState(visible);
   if (visible && !shown) setShown(true);
   useEffect(() => {
     if (!shown) return;
     const animation = Animated.timing(progress, { toValue: visible ? 1 : 0, duration: reducedMotion ? 0 : motion.shareSheet, easing: easeOutCubic, useNativeDriver: true });
-    animation.start(({ finished }) => { if (finished && !visible) setShown(false); });
+    animation.start(({ finished }) => { if (finished && !visible) { setShown(false); closed.current?.(); } });
     return () => animation.stop();
   }, [progress, reducedMotion, shown, visible]);
-  const coverTop = window.height - sheetHeight;
+  // Feed (user, 2026-11-09): the panel showed the cover image, not the paused video frame, and on closing the copy
+  // grew larger than the feed's own picture and jumped. There the real media shrinks behind a see-through top.
+  const behind = mediaBehind && roomy;
   const coverScale = progress.interpolate({ inputRange: [0, 1], outputRange: [1, Math.max(0.2, (coverTop - 2 * spacing.sm) / window.height)] });
   const coverShift = progress.interpolate({ inputRange: [0, 1], outputRange: [0, (coverTop - window.height) / 2] });
   const sheetShift = progress.interpolate({ inputRange: [0, 1], outputRange: [sheetHeight, 0] });
@@ -81,10 +89,11 @@ export function PublicContentCommentsSheet({ content, visible, onClose, onConten
 
   return (
     <Modal animationType="none" onRequestClose={onClose} transparent visible={shown}>
-      <View onLayout={keyboard.onRootLayout} style={styles.modalRoot}>
-        <Pressable accessibilityLabel="关闭评论面板" accessibilityRole="button" onPress={onClose} style={styles.scrim} />
-        {roomy ? <Animated.View pointerEvents="none" style={[styles.coverLayer, { transform: [{ translateY: coverShift }, { scale: coverScale }] }]}>
-          {content.coverUrl ? <RemoteImage uri={content.coverUrl} label={`${content.title} · ${searchPages.staticCover}`} usage="thumbnail" resizeMode="cover" style={styles.coverFrame} /> : <View style={styles.coverPlaceholder}><Text style={styles.coverTitle}>{content.title}</Text></View>}
+      <View onLayout={keyboard.onRootLayout} style={[styles.modalRoot, behind && styles.modalRootBehind]}>
+        <Pressable accessibilityLabel="关闭评论面板" accessibilityRole="button" onPress={onClose} style={[styles.scrim, behind && styles.scrimBehind]} />
+        {roomy && !behind ? <Animated.View pointerEvents="none" style={[styles.coverLayer, { transform: [{ translateY: coverShift }, { scale: coverScale }] }]}>
+          {/* Same fit as the feed and detail pictures: a product is shown whole, so the copy is never larger than them. */}
+          {content.coverUrl ? <RemoteImage uri={content.coverUrl} label={`${content.title} · ${searchPages.staticCover}`} usage="thumbnail" resizeMode={content.kind === "product" ? "contain" : "cover"} style={styles.coverFrame} /> : <View style={styles.coverPlaceholder}><Text style={styles.coverTitle}>{content.title}</Text></View>}
         </Animated.View> : null}
         {/* The sheet stays where it is and only the composer rides on the keyboard's top edge, as in common comment UIs
             (user, 2026-11-04). KeyboardAvoidingView is off on both platforms: on iOS it mis-measured inside this animated
@@ -149,6 +158,8 @@ function formatDate(value: string): string {
 
 const styles = StyleSheet.create({
   modalRoot: { flex: 1, justifyContent: "flex-end", backgroundColor: colors.ink },
+  modalRootBehind: { backgroundColor: "transparent" },
+  scrimBehind: { backgroundColor: "transparent" },
   coverLayer: { ...StyleSheet.absoluteFill, overflow: "hidden", borderRadius: radii.sm },
   coverFrame: { width: "100%", height: "100%" },
   coverPlaceholder: { flex: 1, alignItems: "center", justifyContent: "center", padding: spacing.md },

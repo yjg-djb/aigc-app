@@ -169,6 +169,30 @@ describe("feed player ownership", () => {
     expect(players.size).toBe(3); expect([...players.values()].filter(Boolean)).toHaveLength(1);
     activity("background"); expect(view.queryByText("https://cdn.example/2.mp4")).toBeNull();
   });
+  it("a tap pause ends when the page stops being current, so a video swiped back to plays on from its position (2026-11-09)", () => {
+    let props: FeedVideoProps | null = null;
+    function Video(next: FeedVideoProps) { props = next; return <span>video</span>; }
+    const item = { id: "p", kind: "video", coverUrl: null, title: "视频", videoUrl: "https://cdn.example/p.mp4", publicationVersion: 1 } as PublicContent;
+    const memory = new Map<string, { paused: boolean; position: number }>();
+    const media = (current: boolean) => <ConsumerMediaProvider runtime={{ Video, voice: null, sharing: null }}>
+      <StoryMedia content={item} inWindow active={current} current={current} obscured={false} memory={memory} /></ConsumerMediaProvider>;
+    const view = render(media(true));
+    act(() => props!.onProgress?.(4, true));
+    act(() => view.getByRole("button", { name: "暂停视频" }).click());
+    expect(props!.playing).toBe(false);
+    expect(memory.get("p:1:https://cdn.example/p.mp4")).toEqual({ paused: true, position: 4 });
+    view.rerender(media(false));  // Swiped away.
+    expect(memory.get("p:1:https://cdn.example/p.mp4")).toEqual({ paused: false, position: 4 });
+    view.rerender(media(true));   // Swiped back: playing again, from the same position.
+    expect(props!.playing).toBe(true);
+    // Outside the feed (no `current`), a pause is kept as before.
+    cleanup(); memory.clear();
+    const kept = (active: boolean) => <ConsumerMediaProvider runtime={{ Video, voice: null, sharing: null }}><StoryMedia content={item} inWindow active={active} obscured={false} memory={memory} /></ConsumerMediaProvider>;
+    const other = render(kept(true));
+    act(() => other.getByRole("button", { name: "暂停视频" }).click());
+    other.rerender(kept(false)); other.rerender(kept(true));
+    expect(props!.playing).toBe(false);
+  });
   it("keeps the cover over a video until playback is past its black opening frame (iOS 29, 2026-11-04)", () => {
     vi.useFakeTimers();
     try {

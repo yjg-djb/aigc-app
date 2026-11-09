@@ -11,8 +11,11 @@ import type { FeedPlaybackMemory } from "../../shared/content/recommendationFeed
 import type { PublicContent } from "../../shared/content/publicContentTypes.ts";
 import { discoverMessages } from "./discoverMessages.ts";
 
-export function StoryMedia({ content, inWindow, active, obscured, memory, onProgress, onFeedback }: {
+export function StoryMedia({ content, inWindow, active, current, obscured, memory, onProgress, onFeedback }: {
  content:PublicContent;inWindow:boolean;active:boolean;obscured:boolean;memory?:FeedPlaybackMemory;
+ /** The feed's current page. A tap pause belongs to this visit only: once another page is current it ends, so a video
+  * swiped back to plays again from where it was (user, 2026-11-09). Undefined (outside the feed) keeps the pause. */
+ current?:boolean;
  onProgress?:(position:number,playing:boolean)=>void;onFeedback?:()=>void;
 }) {
  const { Video }=useConsumerMedia(), foreground=useScreenActivity(),reducedMotion=useReducedMotion();
@@ -31,6 +34,12 @@ export function StoryMedia({ content, inWindow, active, obscured, memory, onProg
  const remember=(nextPaused:boolean)=>{if(playbackMemory){if(playbackMemory.size>=100&&!playbackMemory.has(identity))playbackMemory.delete(playbackMemory.keys().next().value!);playbackMemory.set(identity,{paused:nextPaused,position:position.current});}};
  useEffect(()=>{const animation=Animated.timing(opacity,{toValue:paused?0.65:0,duration:reducedMotion?0:motion.quickFeedback,useNativeDriver:true});animation.start();return()=>animation.stop();},[opacity,paused,reducedMotion]);
  useEffect(()=>{if(!playing)onProgress?.(position.current,false);},[playing,onProgress]);
+ useEffect(()=>{
+  if(current!==false||!callbacks.current.paused)return;
+  setPaused(false);
+  if(!playbackMemory.has(identity)&&playbackMemory.size>=100)playbackMemory.delete(playbackMemory.keys().next().value!);
+  playbackMemory.set(identity,{paused:false,position:position.current});
+ },[current,identity,playbackMemory]);
  const progress=(next:number,actuallyPlaying:boolean)=>{if(Number.isFinite(next)&&next>=0)position.current=next;remember(callbacks.current.paused);callbacks.current.onProgress?.(next,actuallyPlaying&&callbacks.current.playing);};
  const message=!Video?mediaCopy.video.unavailable:!content.videoUrl?mediaCopy.video.missing:failed?mediaCopy.video.retry:"";
  return <>

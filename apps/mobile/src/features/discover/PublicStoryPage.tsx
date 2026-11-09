@@ -2,14 +2,15 @@ import { AppModal as Modal } from "../../shared/ui/AppModal";
 import { useScreenActivity } from "../../platform/navigation/ScreenFocus.tsx";
 import type { FeedPlaybackMemory } from "../../shared/content/recommendationFeedback.ts";
 import { useRecommendationFeedback } from "./useRecommendationFeedback.ts";
-import { memo, useEffect, useState } from "react";
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { memo, useEffect, useRef, useState } from "react";
+import { Animated, Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import type { PublicContent } from "../../shared/content/publicContentTypes.ts";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion.ts";
 import { brandGradients, colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { AppIcon, type AppIconName } from "../../shared/ui/AppIcon.tsx";
 import { ShareSheet } from "../../shared/ui/ShareSheet.tsx";
 import { PublicContentCommentsSheet } from "../content/PublicContentCommentsSheet.tsx";
+import { commentsMediaLayout } from "../content/commentsMediaLayout.ts";
 import { ContentMutationFeedbackView } from "../content/ContentMutationFeedbackView.tsx";
 import { contentAuthorSummary, PublicEntityDetailScreen } from "../content/PublicEntityDetailScreen.tsx";
 import { usePublicContentActions } from "../content/usePublicContentActions.ts";
@@ -24,6 +25,10 @@ type Props = {
   readonly onPanelChange?: (id: string, open: boolean) => void;
   readonly content: PublicContent; readonly height: number;
   readonly active?: boolean; readonly inWindow?: boolean;
+  /** This is the feed's current page (false while another page is current); a pause ends when the page stops being current. */
+  readonly current?: boolean;
+  /** The comment panel opened or closed on this page (the feed fades its own header with it). */
+  readonly onCommentsChange?: (open: boolean) => void;
   readonly onContentChange: (content: PublicContent) => void;
   readonly onOpenContent: (id: string) => void;
   readonly onOpenAccount: () => void;
@@ -33,7 +38,7 @@ type Props = {
   readonly onOpenProduct: (id: string) => void;
 };
 
-export const PublicStoryPage = memo(function PublicStoryPage({ playbackMemory, onDismissed, onPanelChange, content, height, active = false, inWindow = false, onContentChange, onOpenContent, onOpenAccount, relatedProductsMode, onChangeRelatedMode, onCloseRelatedProducts, onOpenProduct }: Props) {
+export const PublicStoryPage = memo(function PublicStoryPage({ playbackMemory, onDismissed, onPanelChange, content, height, active = false, inWindow = false, current, onCommentsChange, onContentChange, onOpenContent, onOpenAccount, relatedProductsMode, onChangeRelatedMode, onCloseRelatedProducts, onOpenProduct }: Props) {
   const relatedProductsOpen = relatedProductsMode !== null;
   const [barHeight, setBarHeight] = useState<number>(touchTargets.minimum);
   const [commentsVisible, setCommentsVisible] = useState(false);
@@ -44,6 +49,32 @@ export const PublicStoryPage = memo(function PublicStoryPage({ playbackMemory, o
   const foreground=useScreenActivity();
   const [optionsVisible,setOptionsVisible]=useState(false),[dismissing,setDismissing]=useState(false),[dismissError,setDismissError]=useState(false);
   const obscured=relatedProductsOpen||commentsVisible||authorVisible||shareVisible||feedbackVisible||optionsVisible;
+  // Comments (user, 2026-11-09): the page's own video shrinks into the space above the panel and keeps its exact frame
+  // (playing on, or paused where it was) instead of a copied cover image; closing returns it to exactly this frame.
+  const window = useWindowDimensions();
+  const { roomy, coverTop } = commentsMediaLayout(window);
+  const page = useRef<View>(null);
+  const [commentsProgress] = useState(() => new Animated.Value(0));
+  const [mediaFrame, setMediaFrame] = useState<{ x: number; y: number; width: number; height: number } | null>(null);
+  const openComments = () => {
+    const show = (frame: typeof mediaFrame) => { setMediaFrame(frame); setCommentsVisible(true); };
+    if (!roomy || !page.current?.measureInWindow) { show(null); return; }
+    page.current.measureInWindow((x, y, width, frameHeight) => show(Number.isFinite(y) && width > 0 && frameHeight > 0 ? { x, y, width, height: frameHeight } : null));
+  };
+  const closeComments = () => setCommentsVisible(false);
+  useEffect(() => {
+    if (!commentsVisible) return;
+    onCommentsChange?.(true);
+    return () => onCommentsChange?.(false);  // Also when the page goes away with the panel open.
+  }, [commentsVisible, onCommentsChange]);
+  const shrink = mediaFrame ? Math.max(0.2, (coverTop - 2 * spacing.sm) / mediaFrame.height) : 1;
+  const mediaStyle = mediaFrame ? { overflow: "hidden" as const, borderRadius: radii.sm / shrink, transform: [
+    { translateX: commentsProgress.interpolate({ inputRange: [0, 1], outputRange: [0, window.width / 2 - (mediaFrame.x + mediaFrame.width / 2)] }) },
+    { translateY: commentsProgress.interpolate({ inputRange: [0, 1], outputRange: [0, coverTop / 2 - (mediaFrame.y + mediaFrame.height / 2)] }) },
+    { scale: commentsProgress.interpolate({ inputRange: [0, 1], outputRange: [1, shrink] }) }] } : null;
+  const overlayOpacity = mediaFrame ? commentsProgress.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) : 1;
+  // A shrunk, visible video keeps playing; behind the opaque panel (large text, short screens) it pauses as before.
+  const mediaObscured=relatedProductsOpen||(commentsVisible&&!mediaFrame)||authorVisible||shareVisible||feedbackVisible||optionsVisible;
   useEffect(()=>{if(!onPanelChange)return;onPanelChange(content.id,obscured);return()=>onPanelChange(content.id,false);},[content.id,obscured,onPanelChange]);
   const recommendation=useRecommendationFeedback(content,active&&foreground&&!obscured,active&&foreground);
   const dismiss=async()=>{if(dismissing)return;if(actions.sessionStatus!=="authenticated"){setOptionsVisible(false);onOpenAccount();return;}
@@ -64,8 +95,11 @@ export const PublicStoryPage = memo(function PublicStoryPage({ playbackMemory, o
     setFeedbackVisible(false);
     void operation();
   };
-  return <View style={[styles.page, { height }]} testID="public-story-page">
-    <StoryMedia key={`${content.id}:${content.publicationVersion}:${content.videoUrl}`} content={content} active={active} inWindow={inWindow} obscured={obscured} memory={playbackMemory} onProgress={recommendation.onProgress} onFeedback={content.recommendation&&onDismissed?()=>setOptionsVisible(true):undefined} />
+  return <View ref={page} collapsable={false} style={[styles.page, { height }]} testID="public-story-page">
+    <Animated.View testID="story-media-frame" style={[StyleSheet.absoluteFill, mediaStyle]}>
+      <StoryMedia key={`${content.id}:${content.publicationVersion}:${content.videoUrl}`} content={content} active={active} current={current} inWindow={inWindow} obscured={mediaObscured} memory={playbackMemory} onProgress={recommendation.onProgress} onFeedback={content.recommendation&&onDismissed?()=>setOptionsVisible(true):undefined} />
+    </Animated.View>
+    <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { opacity: overlayOpacity }]}>
     <View pointerEvents="none" style={styles.shade} />
     <ScrollView testID="story-action-rail" accessibilityElementsHidden={relatedProductsOpen} importantForAccessibility={relatedProductsOpen ? "no-hide-descendants" : "auto"} contentContainerStyle={styles.rail} style={[styles.railScroll, { bottom: content.relatedProductIds.length ? barHeight + spacing.xs : spacing.xs }]} showsVerticalScrollIndicator={false}>
       <View style={styles.avatarAction}>
@@ -75,7 +109,7 @@ export const PublicStoryPage = memo(function PublicStoryPage({ playbackMemory, o
       <Pressable accessibilityRole="button" accessibilityLabel={content.viewer.followingAuthor ? copy.followed : copy.follow} accessibilityState={{ disabled: followDisabled, selected: content.viewer.followingAuthor }} disabled={followDisabled} onPress={() => run(actions.toggleFollow)} style={styles.followAction}><View style={styles.followBadge}><AppIcon name={content.viewer.followingAuthor ? "check" : "plus"} color={colors.inverse} size={14} /></View></Pressable>
       </View>
       <RailAction name="favorite" label={content.viewer.liked ? copy.unlike : copy.like} count={content.metrics.likes} word={copy.like} selected={content.viewer.liked} disabled={likeDisabled} onPress={() => run(actions.toggleLike)} />
-      <RailAction name="comment" label={copy.comment} count={content.metrics.comments} word={copy.comment} onPress={() => setCommentsVisible(true)} />
+      <RailAction name="comment" label={copy.comment} count={content.metrics.comments} word={copy.comment} onPress={openComments} />
       <RailAction name="bookmark" label={content.viewer.saved ? copy.unsave : copy.save} count={content.metrics.saves} word={copy.save} selected={content.viewer.saved} disabled={saveDisabled} onPress={() => run(actions.toggleSave)} />
       <RailAction name="share" label={copy.share} count={content.metrics.shares} word={copy.share} onPress={() => setShareVisible(true)} />
     </ScrollView>
@@ -94,13 +128,15 @@ export const PublicStoryPage = memo(function PublicStoryPage({ playbackMemory, o
       productIds={content.relatedProductIds} onBarHeight={setBarHeight}
       onChangeMode={onChangeRelatedMode} onClose={onCloseRelatedProducts}
       onOpenProduct={id=>{recommendation.onProductOpened();onOpenProduct(id);}} /> : null}
+    </Animated.View>
     <Modal visible={authorVisible} animationType={reducedMotion ? "none" : "slide"} onRequestClose={() => setAuthorVisible(false)}>
       {authorVisible ? <View style={styles.authorScreen}><PublicEntityDetailScreen entity={contentAuthorSummary(content.author)} backLabel="返回首页" onBack={() => setAuthorVisible(false)} onOpenContent={(id) => { setAuthorVisible(false); onOpenContent(id); }} onOpenProduct={(id) => { setAuthorVisible(false); onOpenProduct(id); }} /></View> : null}
     </Modal>
     <Modal transparent visible={feedbackVisible && actions.mutation.feedback.status === "failure"} animationType="none" onRequestClose={() => setFeedbackVisible(false)}>
       <View style={styles.modalRoot}><Pressable accessibilityRole="button" accessibilityLabel={copy.close} onPress={() => setFeedbackVisible(false)} style={styles.scrim} /><View accessibilityViewIsModal style={styles.sheet}><Pressable accessibilityRole="button" onPress={() => setFeedbackVisible(false)} style={styles.close}><Text>{copy.close}</Text></Pressable><ScrollView><ContentMutationFeedbackView feedback={actions.mutation.feedback} onAuthenticate={() => { setFeedbackVisible(false); onOpenAccount(); }} onRetry={() => void actions.mutation.retry()} /></ScrollView></View></View>
     </Modal>
-    <PublicContentCommentsSheet content={content} onClose={() => setCommentsVisible(false)} onContentChange={onContentChange} visible={commentsVisible} />
+    <PublicContentCommentsSheet content={content} onClose={closeComments} onContentChange={onContentChange} visible={commentsVisible}
+      progress={commentsProgress} mediaBehind={mediaFrame !== null} onClosed={() => setMediaFrame(null)} />
     <Modal transparent visible={optionsVisible} animationType={reducedMotion?"none":"fade"} onRequestClose={()=>{if(!dismissing)setOptionsVisible(false);}}>
       <View style={styles.modalRoot}><Pressable accessibilityRole="button" accessibilityLabel={copy.close} disabled={dismissing} onPress={()=>setOptionsVisible(false)} style={styles.scrim}/>
         <View accessibilityViewIsModal style={styles.sheet}>
