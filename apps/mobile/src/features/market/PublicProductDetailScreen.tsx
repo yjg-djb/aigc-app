@@ -178,7 +178,9 @@ export function ProductDetailOverview({ detail, preview, selectedPrice, children
     <View testID="product-detail-media" style={styles.mediaGroup}>
       <View testID="product-detail-hero" style={styles.hero}>
         {imageUrl
-          ? <RemoteImage uri={imageUrl} label={preview?.label || `${product.name}商品图`} usage="display" style={styles.heroImage} />
+          // A picture narrower than the square frame (suits, 2026-11-09) left lighter bands at the sides; its own edge
+          // colours are extended into them, as on the create and studio canvases.
+          ? <RemoteImage uri={imageUrl} label={preview?.label || `${product.name}商品图`} usage="display" canvas canvasFade={false} style={styles.heroImage} />
           : <View accessibilityLabel="商品图片待补充" style={styles.heroPlaceholder}><Text style={styles.heroPlaceholderText}>IDO</Text><Text style={styles.heroPlaceholderMeta}>{preview ? productVariantCopy.noImage : "商品图片待补充"}</Text></View>}
 
       </View>

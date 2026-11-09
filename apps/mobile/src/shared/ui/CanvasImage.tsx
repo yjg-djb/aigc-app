@@ -5,7 +5,9 @@ import { useReducedMotion } from "../accessibility/useReducedMotion";
 import { useScreenActivity } from "../../platform/navigation/ScreenFocus";
 import { canvasMedia, colors, motion } from "../theme/tokens.ts";
 
-type Props = Pick<ImageProps, "source" | "accessibilityLabel" | "onLoad" | "onError"> & { busy?: boolean; onReady?: () => void; backgroundMode?: "edges" | "blurred" };
+type Props = Pick<ImageProps, "source" | "accessibilityLabel" | "onLoad" | "onError"> & { busy?: boolean; onReady?: () => void; backgroundMode?: "edges" | "blurred";
+  /** The canvas fades its lower edge into the panel below; a plain picture (product detail) keeps its own edge. */
+  fade?: boolean };
 const AnimatedImage = Animated.createAnimatedComponent(Image);
 
 /** Preserve the full photograph with edge extensions or a blurred background. */
@@ -15,7 +17,7 @@ export function CanvasImage(props: Props) {
   return <CanvasImageAttempt key={identity} {...props} />;
 }
 
-function CanvasImageAttempt({ source, accessibilityLabel, onLoad, onError, busy = false, onReady, backgroundMode = "edges" }: Props) {
+function CanvasImageAttempt({ source, accessibilityLabel, onLoad, onError, busy = false, onReady, backgroundMode = "edges", fade = true }: Props) {
   const active = useRef(true);
   useLayoutEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
   const [frame, setFrame] = useState<Size>({ width: 0, height: 0 });
@@ -29,7 +31,7 @@ function CanvasImageAttempt({ source, accessibilityLabel, onLoad, onError, busy 
     if (active.current) setEdges(previous => previous[edge] === ok ? previous : { ...previous, [edge]: ok });
   }, []);
   // The transition lives below the image, so it cannot wash out a product or a model's feet.
-  const transition = Math.min(canvasMedia.transition, frame.height / 8);
+  const transition = fade ? Math.min(canvasMedia.transition, frame.height / 8) : 0;
   const bounds = image ? containedImageBounds({ width: frame.width, height: frame.height - transition }, image) : null;
   const overlap = canvasMedia.edgeOverlap;
   const needed = bounds ? backgroundMode === "blurred" ? ["backdrop"] : ["bottom", ...(bounds.left > 0 ? ["left", "right"] : []), ...(bounds.top > 0 ? ["top"] : [])] : [];

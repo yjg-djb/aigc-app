@@ -57,6 +57,8 @@ export function usePublicContentFeed(mode: PublicContentFeedMode, authorityRevis
   readonly loadingMore: boolean;
   readonly loadMoreError: MobileApiError | null;
   readonly maxLoaded: number;
+  /** The shown feed is the previous one while it is revalidated on return (actions wait for the fresh read). */
+  readonly revalidating: boolean;
 } {
   const session = useMobileSession();
   const activity = useScreenRequestGate();
@@ -129,7 +131,16 @@ export function usePublicContentFeed(mode: PublicContentFeedMode, authorityRevis
     lifetime.invalidate();
     setAttempt((current) => current + 1);
   }, [isCurrent, lifetime]);
-  const state = lifetime && result ? result.state : publicReadLoading;
+  const fresh = lifetime && result ? result.state : publicReadLoading;
+  // Coming back to the feed revalidates it (new focus revision), which used to blank it to the loading animation and
+  // rebuild the video list (iOS 32, 2026-11-09: "返回会跳一下"). The same feed identity keeps showing what it showed
+  // until the fresh read replaces it; a different mode, account, preference, authority or retry never reuses it.
+  const identity = JSON.stringify([mode, session.status, session.sessionBinding, session.account?.preferences.version, authorityRevision, attempt]);
+  const [shown, setShown] = useState<{ readonly identity: string; readonly state: PublicReadState<PublicContentFeedView> } | null>(null);
+  if ((fresh.status === "content" || fresh.status === "empty") && (shown?.state !== fresh || shown.identity !== identity)) setShown({ identity, state: fresh });
+  else if (shown !== null && (fresh.status === "error" || shown.identity !== identity)) setShown(null);
+  const revalidating = fresh.status === "loading" && shown?.identity === identity;
+  const state = revalidating && shown ? shown.state : fresh;
   const loadingMore = lifetime !== null && pageActivity?.lifetime === lifetime && pageActivity.loading;
   const loadMoreError = lifetime !== null && pageActivity?.lifetime === lifetime ? pageActivity.error : null;
   const loadMore = useCallback(() => {
@@ -184,5 +195,5 @@ export function usePublicContentFeed(mode: PublicContentFeedMode, authorityRevis
       return {lifetime,authorityRevision:revision,state:{status:data.items.length?"content":"empty",data}};
     });
   },[isCurrent,lifetime]);
-  return { state, retry, acceptAuthoritative, removeRecommendation, loadMore, loadingMore, loadMoreError, maxLoaded: MAX_LOADED };
+  return { state, retry, acceptAuthoritative, removeRecommendation, loadMore, loadingMore, loadMoreError, maxLoaded: MAX_LOADED, revalidating };
 }

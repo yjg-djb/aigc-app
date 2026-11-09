@@ -12,13 +12,15 @@ const publicOrigin = mobileApiConfiguration.status === "configured" ? new URL(mo
 type Props = {
   uri: string; label: string; style?: StyleProp<ViewStyle>; resizeMode?: "contain" | "cover"; dark?: boolean;
   usage?: PublicImageUsage; canvas?: boolean; busy?: boolean;
+  /** With `canvas`: false keeps the picture's lower edge (no fade into the panel below). */
+  canvasFade?: boolean;
 };
 /** Public media only. Private generated images retain their authenticated expiry boundary. */
-export function RemoteImage({ uri, label, style, resizeMode = "contain", dark = false, usage = "original", canvas = false, busy = false }: Props) {
-  return <RemoteImageAttempt key={`${uri}:${usage}`} uri={uri} label={label} style={style} resizeMode={resizeMode} dark={dark} usage={usage} canvas={canvas} busy={busy} />;
+export function RemoteImage({ uri, label, style, resizeMode = "contain", dark = false, usage = "original", canvas = false, busy = false, canvasFade = true }: Props) {
+  return <RemoteImageAttempt key={`${uri}:${usage}`} uri={uri} label={label} style={style} resizeMode={resizeMode} dark={dark} usage={usage} canvas={canvas} busy={busy} canvasFade={canvasFade} />;
 }
 
-function RemoteImageAttempt({ uri, label, style, resizeMode, dark, usage = "original", canvas = false, busy = false }: Props) {
+function RemoteImageAttempt({ uri, label, style, resizeMode, dark, usage = "original", canvas = false, busy = false, canvasFade = true }: Props) {
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [attempt, setAttempt] = useState(0);
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -51,7 +53,7 @@ function RemoteImageAttempt({ uri, label, style, resizeMode, dark, usage = "orig
     }
     setSize(prior => prior.width === width && prior.height === height ? prior : { width, height });
   }}>
-    {size.width > 0 && size.height > 0 ? <MediaImage key={`${attempt}:${imageUri}`} accessibilityLabel={label} source={{ uri: imageUri, cache: reloadCache ? "reload" : "default" }} resizeMode={resizeMode} {...(canvas ? { busy } : {})} fadeDuration={0}
+    {size.width > 0 && size.height > 0 ? <MediaImage key={`${attempt}:${imageUri}`} accessibilityLabel={label} source={{ uri: imageUri, cache: reloadCache ? "reload" : "default" }} resizeMode={resizeMode} {...(canvas ? { busy, fade: canvasFade } : {})} fadeDuration={0}
       onLoad={() => { if (live.current && generation.current === attempt) {
         setStatus("ready");
         recordPublicImageSample({ result: "loaded", failure: null, ...size, elapsedMs: Date.now() - startedAt.current, usage: imageUri === uri ? "original" : "thumbnail" });

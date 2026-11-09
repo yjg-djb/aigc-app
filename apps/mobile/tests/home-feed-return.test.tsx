@@ -16,9 +16,10 @@ it("returns to a later work using fresh pages and never fetches while hidden",as
   state.list.mockImplementation(({cursor}:{cursor?:string})=>Promise.resolve(cursor?read(21,null):read(1,"page-2")));
   const hook=renderHook(()=>usePublicContentFeed("recommend",0,"25"));
   await waitFor(()=>expect(hook.result.current.state.status).toBe("content"));expect(state.list).toHaveBeenCalledTimes(2);
-  state.active=false;state.revision+=1;hook.rerender();expect(hook.result.current.state.status).toBe("loading");expect(state.list).toHaveBeenCalledTimes(2);
+  // Hidden: nothing is fetched; the feed it showed stays (no blank loading screen on return, iOS 32 2026-11-09), marked as revalidating.
+  state.active=false;state.revision+=1;hook.rerender();expect(hook.result.current.state.status).toBe("content");expect(hook.result.current.revalidating).toBe(true);expect(state.list).toHaveBeenCalledTimes(2);
   state.active=true;state.revision+=1;hook.rerender();await waitFor(()=>expect(state.list).toHaveBeenCalledTimes(4));
-  await waitFor(()=>expect(hook.result.current.state.status).toBe("content"));
+  await waitFor(()=>expect(hook.result.current.revalidating).toBe(false));
   const current=hook.result.current.state;if(current.status!=="content")throw new Error("missing fresh feed");expect(current.data.items[24]?.id).toBe("25");
 });
 it("bounds a missing or removed return target to five reads and 100 current works",async()=>{

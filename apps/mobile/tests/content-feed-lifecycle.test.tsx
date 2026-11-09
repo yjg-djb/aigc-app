@@ -256,7 +256,8 @@ it.each(["blur", "background"] as const)("aborts pagination on %s and fences lat
   const pending = options(1);
   if (reason === "blur") { focused = false; hook.rerender(); }
   else act(() => { AppState.currentState = "background"; for (const listener of nativeEvents.activity) listener("background"); });
-  await flush(); expect(pending.signal?.aborted).toBe(true); expect(hook.result.current.state.status).toBe("loading");
+  // The page read is aborted; the feed it showed stays visible but inert while it revalidates (no blank screen).
+  await flush(); expect(pending.signal?.aborted).toBe(true); expect(hook.result.current.state.status).toBe("content"); expect(hook.result.current.revalidating).toBe(true);
   act(() => { old.loadMore(); old.retry(); old.acceptAuthoritative(oldItem); }); await flush(); expect(requests()).toHaveLength(2);
   if (reason === "blur") { focused = true; hook.rerender(); }
   else act(() => { AppState.currentState = "active"; for (const listener of nativeEvents.activity) listener("active"); });

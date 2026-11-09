@@ -1,4 +1,4 @@
-import { createElement, useEffect, type ReactNode } from "react";
+import { createElement, forwardRef, useEffect, type ReactNode } from "react";
 import { act, cleanup, render, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ScreenFocusContext } from "../src/platform/navigation/ScreenFocus.tsx";
@@ -17,10 +17,11 @@ vi.mock("react-native", async original => {
     useEffect(() => { onLayout?.({ nativeEvent: { layout: { height: 640, width: 390 } } }); }, []);
     return createElement("div", null, children);
   }
-  function FlatList(props: NonNullable<typeof boundary.list> & { data: readonly unknown[]; renderItem: (v: { item: unknown; index: number }) => ReactNode }) {
+  // Takes a ref like the real list (the feed re-anchors it on return).
+  const FlatList = forwardRef(function FlatList(props: NonNullable<typeof boundary.list> & { data: readonly unknown[]; renderItem: (v: { item: unknown; index: number }) => ReactNode }, _ref) {
     boundary.list = props;
     return createElement("div", null, props.data.map((item, index) => createElement("div", { key: index }, props.renderItem({ item, index }))));
-  }
+  });
   return { ...native, View, ScrollView: View, FlatList };
 });
 vi.mock("../src/platform/auth/MobileSessionProvider.tsx", () => ({ useMobileSession: () => boundary.session }));

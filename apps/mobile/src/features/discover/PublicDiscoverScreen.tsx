@@ -14,6 +14,7 @@ import { useRecordViewing } from "../history/useRecordViewing.ts";
 import { discoverMessages as copy } from "./discoverMessages.ts";
 
 import type { FeedPlaybackMemory } from "../../shared/content/recommendationFeedback.ts";
+import type { PublicContent } from "../../shared/content/publicContentTypes.ts";
 import { inVideoWindow, visibleVideoIndex } from "../../platform/media/videoWindow.ts";
 const viewabilityConfig = { itemVisiblePercentThreshold: 80 };
 const HISTORY_MINIMUM_VISIBLE_MS = 2_000;
@@ -75,6 +76,20 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
   useEffect(() => { setProductMode(null); setActiveIndex(-1); setScrolling(false); }, [mode, session.sessionBinding, session.status]);
   const resumeContentId=resume?.scope===resumeScope?resume.id:null;
   const feed = usePublicContentFeed(mode, contentFeedRevision,resumeContentId);
+  // On return the list stays mounted while the feed revalidates; when the fresh read lands, re-anchor once on the
+  // item the person left from (it may have moved), without remounting the list or its videos.
+  const list = useRef<FlatList<PublicContent>>(null);
+  const [anchorPending, setAnchorPending] = useState(false);
+  if (feed.revalidating && !anchorPending) setAnchorPending(true);
+  useEffect(() => {
+    if (!anchorPending || feed.revalidating) return;
+    setAnchorPending(false);
+    if (feed.state.status !== "content" || !resumeContentId) return;
+    const index = feed.state.data.items.findIndex(item => item.id === resumeContentId);
+    if (index < 0 || index === activeIndex) return;
+    list.current?.scrollToIndex({ index, animated: false });
+    setActiveIndex(index);
+  }, [anchorPending, feed.revalidating, feed.state, resumeContentId, activeIndex]);
   const visibleContentId = !scrolling && !panelOpen && activeIndex >= 0 && visibleIndex === activeIndex && feed.state.status === "content" ? feed.state.data.items[activeIndex]?.id ?? null : null;
   useRecordViewing("content", visibleContentId, HISTORY_MINIMUM_VISIBLE_MS);
   const refresh=()=>{setResume(null);setActiveIndex(-1);setScrolling(false);feed.retry();};
@@ -100,6 +115,7 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
       {feed.state.status === "error" ? <FeedState title={authenticationRequired ? copy.signInTitle : copy.errorTitle} body={authenticationRequired ? copy.signInBody : copy.errorBody} action={authenticationRequired ? (session.status === "unverified" ? copy.verify : copy.signIn) : copy.retry} busy={authenticationRequired && session.busy} onAction={authenticationRequired ? onOpenAccount : refresh} details={errorMeta(feed.state.error)} /> : null}
       {feed.state.status === "empty" ? <FeedState title={mode === "following" ? copy.followingEmpty : copy.empty} body={mode === "following" ? copy.followingEmptyBody : copy.emptyBody} action={mode === "following" ? copy.backToRecommend : copy.retry} onAction={() => mode === "following" ? setMode("recommend") : feed.retry()} /> : null}
       {feed.state.status === "content" && pageHeight > 0 ? <FlatList
+        ref={list}
         key={`${mode}:${session.sessionBinding ?? session.status}:${pageHeight}`}
         data={feed.state.data.items}
         keyExtractor={item => item.id}
