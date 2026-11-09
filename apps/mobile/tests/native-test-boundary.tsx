@@ -90,7 +90,11 @@ export const Animated = {
   loop: (animation: { start: () => void; stop: () => void }) => ({ start: () => animation.start(), stop: () => animation.stop() }),
   Value: TestAnimatedValue,
   createAnimatedComponent: <T,>(component: T): T => component,
-  View: ({ children, testID, accessibilityViewIsModal, accessibilityElementsHidden }: { children?: ReactNode; testID?: string; accessibilityViewIsModal?: boolean; accessibilityElementsHidden?: boolean }) => createElement("div", { "data-testid": testID, role: accessibilityViewIsModal ? "dialog" : undefined, hidden: accessibilityElementsHidden }, children),
+  View: ({ children, testID, accessibilityViewIsModal, accessibilityElementsHidden, accessibilityRole, accessibilityLabel }: { children?: ReactNode; testID?: string; accessibilityViewIsModal?: boolean; accessibilityElementsHidden?: boolean; accessibilityRole?: string; accessibilityLabel?: string }) => createElement("div", { "data-testid": testID, role: accessibilityViewIsModal ? "dialog" : accessibilityRole, "aria-label": accessibilityLabel, hidden: accessibilityElementsHidden }, children),
+  sequence: (animations: { start: () => void; stop: () => void }[]) => ({
+    start(callback?: (result: { finished: boolean }) => void) { for (const animation of animations) animation.start(); callback?.({ finished: true }); },
+    stop() { for (const animation of animations) animation.stop(); },
+  }),
   timing: (value: TestAnimatedValue, options: { toValue: number }) => ({
     start(callback?: (result: { finished: boolean }) => void) { value.current = options.toValue; callback?.({ finished: true }); },
     stop() {},
@@ -98,6 +102,7 @@ export const Animated = {
 };
 export const Easing = { linear: (value: number) => value, cubic: (value: number) => value ** 3,
   out: (easing: (value: number) => number) => (value: number) => 1 - easing(1 - value),
-  bezier: () => (value: number) => value };
+  bezier: () => (value: number) => value, quad: (value: number) => value * value,
+  inOut: (easing: (value: number) => number) => easing };
 
 export const AccessibilityInfo = { isReduceMotionEnabled: async () => false, addEventListener: () => ({ remove() {} }) };

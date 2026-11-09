@@ -1,4 +1,5 @@
 import { SearchInputOptions } from "./SearchInputOptions";
+import { RowsSkeleton } from "../../shared/ui/Skeleton.tsx";
 import { touchProduct } from "../market/usePublicProductDetail.ts";
 import { useState } from "react";
 import type { PublicContent } from "../../shared/content/publicContentTypes.ts";
@@ -81,7 +82,7 @@ export function PublicSearchScreen({ onBack, onOpenContent, onOpenProduct }: Pro
         keyboardShouldPersistTaps="handled"
         keyExtractor={(item) => `${item.type}:${item.id}`}
         ListEmptyComponent={search.state.status === "loading"
-          ? <SearchState busy title="正在搜索…" body="" />
+          ? <RowsSkeleton label="正在搜索…" count={5} avatar={64} style={{ paddingHorizontal: spacing.md }} />
           : search.state.status === "error"
             ? <SearchState alert title="搜索暂时不可用" body={search.state.error.message} meta={errorMeta(search.state.error)} action="重新搜索" onAction={search.retry} />
             : search.state.status === "empty"

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { OrdersSkeleton } from "../../shared/ui/Skeleton.tsx";
 import { FlatList, Keyboard, Pressable, RefreshControl, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
@@ -145,7 +146,7 @@ function OrderReadState({ state, sessionStatus, onAuthenticate, onRetry, onBack 
   readonly onRetry: () => void;
   readonly onBack: () => void;
 }) {
-  if (state.status === "loading") return <CommerceReadStateView busy title="正在读取订单" body="请稍候。" />;
+  if (state.status === "loading") return <OrdersSkeleton label="正在读取订单" count={3} style={{ padding: spacing.md }} />;
   if (state.status === "content" || state.status === "empty") return null;
   const authenticationRequired = state.status === "authentication-required";
   const title = authenticationRequired ? "需要安全登录" : state.status === "offline" ? "当前网络不可用" : "订单读取失败";

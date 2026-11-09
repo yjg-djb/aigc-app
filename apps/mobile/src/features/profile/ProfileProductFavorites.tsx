@@ -1,4 +1,5 @@
 import { productFavoritesCopy as copy } from "../../shared/messages/productFavorites.zh-CN.ts";
+import { CardsSkeleton } from "../../shared/ui/Skeleton.tsx";
 import { touchProduct } from "../market/usePublicProductDetail.ts";
 import { useLayoutEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
@@ -59,7 +60,7 @@ export function ProfileProductFavorites({ onOpenProduct, onOpenAccount }: { onOp
       onPressIn={() => touchProduct({ id: item.id, name: item.name, coverUrl: item.cover ?? null })} style={[styles.item, { width: grid.cardWidth }]}>
       {item.cover ? <RemoteImage uri={item.cover} label={item.name} usage="thumbnail" resizeMode="cover" style={styles.image} /> : <View style={styles.image} />}<Text style={styles.title}>{item.name}</Text>
     </Pressable>)}
-    {current.busy ? <ActivityIndicator accessibilityLabel={copy.loading} /> : current.error
+    {current.busy ? (current.items.length ? <ActivityIndicator accessibilityLabel={copy.loading} /> : <CardsSkeleton label={copy.loading} count={4} imageHeight={150} style={{ width: "100%" }} />) : current.error
       ? <Pressable accessibilityRole="button" onPress={() => setRetry(value => value + 1)} style={styles.action}><Text style={styles.body}>{copy.listError}</Text></Pressable>
       : !current.items.length ? <Text style={styles.body}>{copy.empty}</Text> : null}
     {current.cursor && !current.error ? <Pressable accessibilityRole="button" disabled={current.busy} onPress={() => loadNext.current?.()} style={styles.action}><Text style={styles.body}>{copy.more}</Text></Pressable> : null}

@@ -37,10 +37,12 @@ function RemoteImageAttempt({ uri, label, style, resizeMode, dark, usage = "orig
   // picture fades in when it arrives, and only a load still running after 1.5 s shows a small spinner (no text).
   const reducedMotion = useReducedMotion();
   const [reveal] = useState(() => new Animated.Value(0));
-  const [slow, setSlow] = useState(false);
+  // The attempt that has been loading for 1.5 s (a later attempt or a finished load is not slow).
+  const [slowAttempt, setSlowAttempt] = useState<number | null>(null);
+  const slow = status === "loading" && slowAttempt === attempt;
   useEffect(() => {
-    if (status !== "loading") { setSlow(false); return; }
-    const timer = setTimeout(() => setSlow(true), SLOW_IMAGE_MS);
+    if (status !== "loading") return;
+    const timer = setTimeout(() => setSlowAttempt(attempt), SLOW_IMAGE_MS);
     return () => clearTimeout(timer);
   }, [status, attempt]);
   useEffect(() => {

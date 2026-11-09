@@ -1,4 +1,5 @@
 import { AppModal as Modal } from "../../shared/ui/AppModal";
+import { RowsSkeleton } from "../../shared/ui/Skeleton.tsx";
 import { SheetKeyboardSurface } from "../../shared/ui/AppModal";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { searchPages } from "../../shared/messages/searchPages.ts";
@@ -36,7 +37,8 @@ export function PublicContentCommentsSheet({ content, visible, onClose, onConten
   // closing plays it back. The Modal stays mounted until the closing motion ends.
   const [ownProgress] = useState(() => new Animated.Value(0));
   const progress = sharedProgress ?? ownProgress;
-  const closed = useRef(onClosed); closed.current = onClosed;
+  const closed = useRef(onClosed);
+  useLayoutEffect(() => { closed.current = onClosed; }, [onClosed]);
   const [shown, setShown] = useState(visible);
   if (visible && !shown) setShown(true);
   useEffect(() => {
@@ -52,7 +54,7 @@ export function PublicContentCommentsSheet({ content, visible, onClose, onConten
   const coverShift = progress.interpolate({ inputRange: [0, 1], outputRange: [0, (coverTop - window.height) / 2] });
   const sheetShift = progress.interpolate({ inputRange: [0, 1], outputRange: [sheetHeight, 0] });
   // The sheet's bottom padding already separates the composer from the screen edge.
-  const keyboard = useKeyboardLift(spacing.md);
+  const { lift: keyboardLift, inset: keyboardInset, rootRef: keyboardRootRef, onRootLayout: onKeyboardRootLayout } = useKeyboardLift(spacing.md);
   const comments = usePublicContentComments(content.id, visible, onContentChange);
   const draftScope=`${content.id}:${comments.sessionStatus}:${comments.sessionBinding??"anonymous"}`;
   const [draftState,setDraftState]=useState({scope:draftScope,value:""});
@@ -89,7 +91,7 @@ export function PublicContentCommentsSheet({ content, visible, onClose, onConten
 
   return (
     <Modal animationType="none" onRequestClose={onClose} transparent visible={shown}>
-      <View ref={keyboard.rootRef} collapsable={false} onLayout={keyboard.onRootLayout} style={[styles.modalRoot, behind && styles.modalRootBehind]}>
+      <View ref={keyboardRootRef} collapsable={false} onLayout={onKeyboardRootLayout} style={[styles.modalRoot, behind && styles.modalRootBehind]}>
         <Pressable accessibilityLabel="关闭评论面板" accessibilityRole="button" onPress={onClose} style={[styles.scrim, behind && styles.scrimBehind]} />
         {roomy && !behind ? <Animated.View pointerEvents="none" style={[styles.coverLayer, { transform: [{ translateY: coverShift }, { scale: coverScale }] }]}>
           {/* Same fit as the feed and detail pictures: a product is shown whole, so the copy is never larger than them. */}
@@ -110,8 +112,8 @@ export function PublicContentCommentsSheet({ content, visible, onClose, onConten
 
           {comments.mutation.feedback.status === "failure" ? <ContentMutationFeedbackView feedback={comments.mutation.feedback} onAuthenticate={() => { onClose(); void comments.authenticate(); }} onRetry={() => void retryMutation()} /> : null}
 
-          <ScrollView contentContainerStyle={[styles.list, keyboard.inset > 0 && { paddingBottom: spacing.md + keyboard.inset }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={styles.scroll}>
-            {comments.state.status === "loading" ? <View accessibilityLiveRegion="polite" accessibilityState={{ busy: true }} style={styles.state}><ActivityIndicator color={colors.ink} /><Text style={styles.stateText}>正在加载评论…</Text></View> : null}
+          <ScrollView contentContainerStyle={[styles.list, keyboardInset > 0 && { paddingBottom: spacing.md + keyboardInset }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={styles.scroll}>
+            {comments.state.status === "loading" ? <RowsSkeleton label="正在加载评论…" count={3} /> : null}
             {comments.state.status === "error" ? <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.state}><Text style={styles.stateTitle}>评论暂时无法读取</Text><Text style={styles.stateText}>{comments.state.error.message}</Text>{isMobileApiError(comments.state.error) ? <ProblemReference code={comments.state.error.code} traceId={comments.state.error.traceId} style={styles.stateMeta} /> : null}<Pressable accessibilityRole="button" onPress={comments.retryRead} style={styles.stateAction}><Text style={styles.stateActionText}>重新读取</Text></Pressable></View> : null}
             {comments.state.status === "empty" ? <View accessibilityLiveRegion="polite" style={styles.state}><Text style={styles.stateTitle}>还没有评论</Text></View> : null}
             {comments.state.status === "content" ? comments.state.data.items.map((comment) => (
@@ -134,7 +136,7 @@ export function PublicContentCommentsSheet({ content, visible, onClose, onConten
           {/* Rises with the keyboard on the native driver (no layout pass, so it keeps pace with the keyboard). The list
               keeps its frame; its content gains the same bottom padding so the last comments scroll clear of the composer,
               and the backdrop below the composer keeps the list from showing between it and the keyboard. */}
-          <Animated.View style={[styles.composer, { transform: [{ translateY: keyboard.lift }] }]}>
+          <Animated.View style={[styles.composer, { transform: [{ translateY: keyboardLift }] }]}>
             <View pointerEvents="none" style={styles.composerBackdrop} />
             <TextInput accessibilityLabel="评论内容" editable={authenticated && !busy && !retryPendingComment} maxLength={1_000} multiline onChangeText={setDraft} placeholder={authenticated ? "说点什么…" : "登录后评论"} placeholderTextColor={colors.quiet} style={styles.input} value={draft} />
             {authenticated

@@ -1,4 +1,5 @@
 import { Component, useState, type ReactNode } from "react";
+import { CardsSkeleton } from "../../shared/ui/Skeleton.tsx";
 import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider";
@@ -162,7 +163,7 @@ function MarketHeader({ onOpenSearch, section, onSection, onOpenStore, onOpenCam
     {section === "following" ? <MarketFollowingSection onOpenStore={onOpenStore} onOpenProduct={onOpenProduct} onFindStores={() => onSection("recommended")} />
       : section === "crowdfunding" ? <MarketCrowdfundingSection onOpenCampaign={onOpenCampaign} /> : <>
     <Pressable accessibilityRole="button" accessibilityLabel={copy.search} onPress={onOpenSearch} style={styles.search}><SearchGlyph /><Text style={styles.searchPlaceholder}>{copy.search}</Text></Pressable>
-    {state.status === "loading" ? <MarketStateCard title={messages.loading} body="" busy /> : state.status === "error" ? <MarketStateCard alert title={messages.error} body={messages.errorBody} action={messages.retry} onAction={onRetry} /> : state.status === "empty" ? <MarketStateCard title={messages.empty} body={messages.emptyBody} action={messages.retry} onAction={onRetry} /> : null}
+    {state.status === "loading" ? <CardsSkeleton label={messages.loading} count={4} imageHeight={170} style={{ marginTop: spacing.sm }} /> : state.status === "error" ? <MarketStateCard alert title={messages.error} body={messages.errorBody} action={messages.retry} onAction={onRetry} /> : state.status === "empty" ? <MarketStateCard title={messages.empty} body={messages.emptyBody} action={messages.retry} onAction={onRetry} /> : null}
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryChips}>
       {[null, ...presentation.categories].map(value => <Pressable key={value ?? "all"} accessibilityRole="button" accessibilityState={{ selected: category === value }} onPress={() => onCategory(value)} style={styles.categoryChip}><View style={[styles.categoryChipSurface, category === value && styles.categoryChipSelected]}><Text style={[styles.categoryChipText, category === value && styles.categoryChipTextSelected]}>{value ?? messages.all}</Text></View></Pressable>)}
     </ScrollView>

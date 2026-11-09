@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { ActivityIndicator, BackHandler, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Bone, Skeleton } from "../../shared/ui/Skeleton.tsx";
+import { BackHandler, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import { useLoginRedirect } from "../../platform/navigation/LoginRedirect.tsx";
@@ -34,7 +35,7 @@ export function CrowdfundingDetailScreen({ campaignId, onBack, onOpenProduct, on
     {overImage ? <Pressable accessibilityRole="button" accessibilityLabel={copy.share} onPress={() => setShare(true)} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}><OutlineIcon name="productShare" size={24} /></Pressable> : null}
   </View>;
   if (detail.read.status !== "ready") return <View style={styles.screen}>{header(false)}
-    {detail.read.status === "loading" ? <ActivityIndicator accessibilityLabel={copy.loading} color={colors.ink} style={styles.loading} />
+    {detail.read.status === "loading" ? <Skeleton label={copy.loading} style={{ padding: spacing.md, gap: spacing.sm }}><Bone height={220} radius={12} /><Bone width="70%" height={20} /><Bone width="45%" /><Bone height={10} radius={5} /><Bone width="85%" /><Bone width="60%" /></Skeleton>
       : <MarketStateCard alert title={copy.error} body={copy.errorBody} action={copy.retry} onAction={detail.retry} />}</View>;
   const campaign = detail.read.data;
   const live = campaign.status === "live";

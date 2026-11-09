@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { OrdersSkeleton } from "../../shared/ui/Skeleton.tsx";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import type { Campaign, CampaignFilter } from "../../shared/catalog/crowdfundingRepository.ts";
@@ -18,7 +19,7 @@ export function MarketCrowdfundingSection({ onOpenCampaign }: { readonly onOpenC
     <View accessibilityRole="tablist" style={styles.chips}>{(["live", "ending", "succeeded"] as const).map(value =>
       <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: filter === value }} onPress={() => setFilter(value)} style={[styles.chip, filter === value && styles.chipActive]}>
         <Text style={filter === value ? styles.chipTextActive : styles.chipText}>{copy.filters[value]}</Text></Pressable>)}</View>
-    {read.status === "loading" ? <MarketStateCard title={copy.loading} body="" busy />
+    {read.status === "loading" ? <OrdersSkeleton label={copy.loading} count={2} style={{ marginTop: spacing.sm }} />
       : read.status === "error" ? <MarketStateCard alert title={copy.error} body={copy.errorBody} action={copy.retry} onAction={list.retry} />
       : read.data.items.length === 0 ? <Text style={styles.empty}>{copy.empty[filter]}</Text>
       : read.data.items.map(campaign => <CampaignCard key={campaign.id} campaign={campaign} onOpen={() => onOpenCampaign(campaign)} />)}

@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { Bone, RowsSkeleton, Skeleton } from "../../shared/ui/Skeleton.tsx";
+import { contentPreview } from "../../shared/content/contentPreviews.ts";
 import { useRecordViewing } from "../history/useRecordViewing.ts";
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
@@ -28,11 +30,31 @@ export function PublicContentDetailScreen({ contentId, onBack, onContentChange, 
   const detail = usePublicContentDetail(contentId);
   useRecordViewing("content", detail.state.status === "content" ? detail.state.data.content.id : null);
   if (detail.state.status === "content") return <ContentDetailContent key={contentId} content={detail.state.data.content} onBack={onBack} onOpenProduct={onOpenProduct} onOpenContent={onOpenContent} onContentChange={(content) => { detail.acceptAuthoritative(content); onContentChange(); }} />;
+  if (detail.state.status === "loading") return <ContentDetailLoading contentId={contentId} onBack={onBack} />;
   return <View style={styles.screen}>
     <DetailHeader backLabel="返回" title="作品详情" onBack={onBack} />
-    {detail.state.status === "loading" ? <ContentDetailState busy title="正在加载作品…" />
-      : detail.state.status === "error" ? <ContentDetailState title="作品暂时无法加载" body={detail.state.error.message} error={detail.state.error} action="重新加载" onAction={detail.retry} />
+    {detail.state.status === "error" ? <ContentDetailState title="作品暂时无法加载" body={detail.state.error.message} error={detail.state.error} action="重新加载" onAction={detail.retry} />
         : <ContentDetailState title="作品暂未发布" body="这个作品目前无法公开查看。" action="重新加载" onAction={detail.retry} />}
+  </View>;
+}
+
+/** Loading plan (user-approved 2026-11-09): the work's own hero at once, with the cover, title and author the list
+ * already showed; the rest waits as skeletons. Without a known preview the caption is a skeleton too. */
+function ContentDetailLoading({ contentId, onBack }: { readonly contentId: string; readonly onBack: () => void }) {
+  const preview = contentPreview(contentId);
+  return <View style={styles.screen}>
+    <ScrollView contentContainerStyle={styles.content} scrollEnabled={false}>
+      <View style={styles.hero}>
+        {preview?.coverUrl ? <RemoteImage uri={preview.coverUrl} label={`${preview.title}作品封面`} usage="display" resizeMode={preview.kind === "product" ? "contain" : "cover"} dark style={styles.heroImage} /> : null}
+        <View pointerEvents="none" style={styles.heroShade} />
+        <View style={styles.heroCaption}>
+          {preview ? <><Text accessibilityRole="header" style={styles.heroTitle}>{preview.title}</Text><Text style={styles.heroMeta}>{preview.authorName}</Text></>
+            : <Skeleton label="正在加载作品…" style={styles.loadingCaption}><Bone width="70%" height={22} /><Bone width="40%" height={12} /></Skeleton>}
+        </View>
+        <Pressable accessibilityLabel="返回" accessibilityRole="button" onPress={onBack} style={[styles.heroAction, styles.back]}><AppIcon name="back" color={colors.inverse} size={20} /></Pressable>
+      </View>
+      <RowsSkeleton label="正在加载作品详情" count={2} avatar={40} style={styles.loadingRows} />
+    </ScrollView>
   </View>;
 }
 
@@ -126,6 +148,8 @@ const styles = StyleSheet.create({
   diagnostics: { minHeight: touchTargets.minimum, justifyContent: "center" },
   hero: { minHeight: 298, backgroundColor: colors.ink, overflow: "hidden", justifyContent: "flex-end" },
   heroLargeText: { minHeight: 360 },
+  loadingCaption: { gap: spacing.xs },
+  loadingRows: { paddingHorizontal: spacing.md, paddingTop: spacing.sm },
   heroImage: { ...StyleSheet.absoluteFill, width: undefined, height: undefined },
   heroPlaceholder: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center" },
   placeholderMark: { ...typography.display, color: colors.inverseQuiet },

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { RowsSkeleton } from "../../shared/ui/Skeleton.tsx";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
@@ -29,7 +30,7 @@ function mutationStatus(controller:Controller){
 
 export function ProfileNotifications({controller}:{readonly controller:Controller}){
   const [selected,setSelected]=useState<Category>("全部"),state=controller.state;
-  if(state.status==="loading")return <View accessibilityLiveRegion="polite" style={styles.state}><ActivityIndicator accessibilityLabel="正在读取通知中心" color={colors.info}/><Text style={styles.stateText}>正在加载消息…</Text></View>;
+  if(state.status==="loading")return <RowsSkeleton label="正在读取通知中心" count={4} style={{ paddingHorizontal: spacing.md }}/>;
   if(state.status==="authentication-required"||state.status==="offline"||state.status==="error"){
     const signIn=state.status==="authentication-required";
     return <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.state}><Text accessibilityRole="header" style={styles.stateTitle}>{signIn?"登录后查看通知":state.status==="offline"?"网络不可用":"通知读取失败"}</Text><Text style={styles.stateText}>{state.failure.message}</Text><ProblemReference code={state.failure.code} traceId={state.failure.traceId} style={styles.meta} /><Pressable accessibilityRole="button" accessibilityState={{disabled:controller.session.busy}} disabled={controller.session.busy} onPress={signIn?()=>void controller.session.signIn():controller.retry} style={({pressed})=>[styles.action,controller.session.busy&&styles.disabled,pressed&&!controller.session.busy&&styles.pressed]}><Text style={styles.actionText}>{signIn?"重新登录":"重新读取"}</Text></Pressable></View>;

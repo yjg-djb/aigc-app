@@ -122,7 +122,7 @@ export function usePublicProductDetail(productId: string): {
   const live = result.key === requestKey ? result.state : publicReadLoading;
   const recent = useMemo(() => recentDetail(productId), [productId]);
   const verifying = live.status === "loading" && recent !== null && attempt === 0;
-  const state: PublicReadState<PublicProductDetailView> = verifying && recent ? { status: "content", data: recent } : live;
+  const state: PublicReadState<PublicProductDetailView> = useMemo(() => verifying && recent ? { status: "content", data: recent } : live, [verifying, recent, live]);
   const loadMoreVariants = useCallback(() => {
     if (result.key !== requestKey || state.status !== "content" || state.data.detail.variants.capped
       || !state.data.detail.variants.nextCursor || paginationOwner.current?.key === requestKey) return;

@@ -1,6 +1,7 @@
 import type { MobileApiClient, MobileApiRequestOptions } from "../../platform/network/apiClient.ts";
 import { isMobileApiError, MobileApiError } from "../../platform/network/apiError.ts";
 import { normalizePublicAssetOrigin, normalizePublicAssetUrl } from "../api/publicAssetUrl.ts";
+import { rememberContentPreview } from "./contentPreviews.ts";
 import {
   decodeContentActiveReceipt,
   decodeContentReactionReceipt,
@@ -274,7 +275,7 @@ function validatedFeedPage(
 }
 
 function normalizeContentAssets(content: PublicContent, origin: string | null): PublicContent {
-  return {
+  const normalized = {
     ...content,
     coverUrl: normalizePublicAssetUrl(content.coverUrl, origin),
     videoUrl: normalizePublicAssetUrl(content.videoUrl, origin),
@@ -283,6 +284,8 @@ function normalizeContentAssets(content: PublicContent, origin: string | null): 
       avatarUrl: normalizePublicAssetUrl(content.author.avatarUrl, origin),
     },
   };
+  rememberContentPreview(normalized);
+  return normalized;
 }
 
 export function createPublicContentRepository(

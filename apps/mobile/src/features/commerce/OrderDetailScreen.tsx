@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { OrdersSkeleton } from "../../shared/ui/Skeleton.tsx";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
@@ -41,7 +42,7 @@ export function OrderDetailScreen({ orderId, onAfterSales, onBack }: Props) {
     <View style={styles.screen}>
       <DetailHeader backLabel="我的订单" title="订单详情" subtitle={subtitle} onBack={onBack} />
       {order.state.status === "loading"
-        ? <CommerceReadStateView busy title="正在读取订单" body="请稍候。" />
+        ? <OrdersSkeleton label="正在读取订单" count={1} style={{ padding: spacing.md }} />
         : order.state.status === "authentication-required"
           ? <CommerceReadStateView title="需要重新登录" body={order.state.message} failure={order.state} actionLabel={session.status === "unverified" ? "重新验证" : "重新登录"} onAction={() => void authenticate()} />
           : order.state.status === "offline"

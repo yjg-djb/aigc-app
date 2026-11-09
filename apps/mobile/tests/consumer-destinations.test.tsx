@@ -116,8 +116,9 @@ it("opens the wallet and message pages, keeps missing balances unknown, and clos
   expect(view.getByText("暂无可查看的交易记录")).toBeDefined(); expect(view.queryByText(/¥\s*0|0\.00|充值成功/)).toBeNull();
   fireEvent.click(view.getByRole("button", { name: "返回" })); expect(view.queryByRole("dialog")).toBeNull();
   fireEvent.click(view.getByRole("button", { name: "打开功能" })); fireEvent.click(view.getByRole("button", { name: "消息中心" }));
-  expect(view.getByRole("status", { name: "正在读取通知中心" })).toBeDefined();
-  fireEvent.click(view.getByRole("button", { name: "返回" })); expect(view.queryByRole("status")).toBeNull();
+  // The first read shows the notification rows' shape (loading plan, 2026-11-09), announced as busy progress.
+  expect(view.getByRole("progressbar", { name: "正在读取通知中心" })).toBeDefined();
+  fireEvent.click(view.getByRole("button", { name: "返回" })); expect(view.queryByRole("progressbar", { name: "正在读取通知中心" })).toBeNull();
 });
 
 it("edits an after-sales draft but cannot submit or invent a refund while the service is unavailable", () => {

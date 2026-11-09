@@ -1,4 +1,5 @@
-import { ActivityIndicator, Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { CardsSkeleton } from "../../shared/ui/Skeleton.tsx";
 
 import { publicOwnedCover } from "../../shared/content/publicOwnedCover";
 import { zhCN } from "../../shared/messages/zh-CN.ts";
@@ -22,7 +23,7 @@ export function ProfileOwnedWorks({ state, busy, onOpenPublishing, onRetry, onSi
 }) {
   const viewport = useWindowDimensions();
   const grid = useProductGrid(viewport.fontScale >= 1.6 || viewport.width < 360 ? 1 : 2);
-  if (state.status === "loading") return <View accessibilityLiveRegion="polite" style={styles.state}><ActivityIndicator accessibilityLabel={copy.loadingLabel} color={colors.info} /><Text style={styles.stateText}>{copy.loading}</Text></View>;
+  if (state.status === "loading") return <CardsSkeleton label={copy.loadingLabel} count={4} imageHeight={150} />;
   if (state.status === "authentication-required" || state.status === "offline" || state.status === "error") {
     const signIn = state.status === "authentication-required";
     const sessionReadFailed = signIn && sessionAuthenticated;

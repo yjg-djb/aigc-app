@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { CardsSkeleton } from "../../shared/ui/Skeleton.tsx";
 import { ActivityIndicator, BackHandler, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 
 import { PUBLIC_ENTITY_SEARCH_MAX, type PublicEntitySort } from "../../shared/content/publicEntityTypes.ts";
@@ -54,7 +55,7 @@ export function StoreEntityDetail({ entity, onBack, onOpenContent, onOpenProduct
   const counts = profile?.counts;
   const products = tab === "product" ? (page?.items ?? []).filter(item => item.type === "product") : [];
   const works = tab === "content" ? (page?.items ?? []).filter(item => item.type === "content") : [];
-  const readStatus = directory.state.status === "loading" ? <ActivityIndicator accessibilityLabel={copy.loading} color={colors.ink} style={styles.loading} />
+  const readStatus = directory.state.status === "loading" ? <CardsSkeleton label={copy.loading} count={4} imageHeight={140} style={{ marginTop: spacing.sm }} />
     : directory.state.status === "error" ? <View style={styles.state}><Text style={styles.body}>{copy.unavailable}</Text>
       <Pressable accessibilityRole="button" onPress={directory.retry} style={styles.retry}><Text style={styles.label}>{copy.retry}</Text></Pressable></View> : null;
 

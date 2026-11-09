@@ -1,7 +1,7 @@
 import { AppModal as Modal } from "../../shared/ui/AppModal";
+import { CardsSkeleton } from "../../shared/ui/Skeleton.tsx";
 import { useMemo, useState } from "react";
 import {
-  ActivityIndicator,
   Keyboard,
   Pressable,
   ScrollView,
@@ -165,7 +165,7 @@ export function ViewingHistoryScreen({ state, onBack, onChangeState, onOpenProdu
       <ScrollView contentContainerStyle={[styles.content, { paddingHorizontal: horizontalPadding }]} keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {groups.map(group => <HistorySectionView key={group.key} cardWidth={cardWidth} entries={group.entries} now={now} onOpen={openEntry} title={group.title}
           showBadge={state.primary === "all"} managing={managing} chosen={chosen} />)}
-        {history.view.status === "loading" ? <View accessibilityLabel={copy.loading} style={styles.emptyState}><ActivityIndicator color={colors.ink} /></View> : null}
+        {history.view.status === "loading" ? <CardsSkeleton label={copy.loading} count={4} imageHeight={120} style={{ padding: spacing.sm }} /> : null}
         {history.view.status === "signed-out" ? <HistoryStateCard title={copy.empty.signInTitle} body={copy.empty.signInBody} action={requestLogin ? copy.empty.signInAction : undefined} onAction={requestLogin ?? undefined} />
           : history.view.status === "error" ? <HistoryStateCard alert title={copy.empty.errorTitle} body={copy.empty.errorBody} action={copy.empty.retry} onAction={history.retry} />
             : empty ? <HistoryStateCard title={copy.empty.emptyTitle} body={copy.empty.emptyBody} />

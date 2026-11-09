@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { CardsSkeleton } from "../../shared/ui/Skeleton.tsx";
 import { ActivityIndicator, BackHandler, Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import type { PublicSearchResult } from "../../shared/catalog/publicCatalogTypes.ts";
@@ -48,7 +49,7 @@ function CreatorEntityDetail({ entity, onBack, onOpenContent, onOpenProduct, bac
     const subscription = BackHandler.addEventListener("hardwareBackPress", () => { if (shareVisible) setShareVisible(false); else onBack(); return true; });
     return () => subscription.remove();
   }, [onBack, shareVisible]);
-  const readStatus = directory.state.status === "loading" ? <ActivityIndicator accessibilityLabel={copy.loading} color={colors.ink} />
+  const readStatus = directory.state.status === "loading" ? <CardsSkeleton label={copy.loading} count={4} imageHeight={140} style={{ marginTop: spacing.sm }} />
     : directory.state.status === "error" ? <View style={styles.state}><Text style={styles.body}>{copy.unavailable}</Text><Pressable accessibilityRole="button" onPress={directory.retry} style={styles.retry}><Text style={styles.label}>{copy.retry}</Text></Pressable></View> : null;
   return <View style={styles.screen}>
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>

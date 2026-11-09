@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { Bone, Skeleton } from "../../shared/ui/Skeleton.tsx";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
@@ -25,9 +26,10 @@ export function ContentRelatedProducts({ productIds, onOpenProduct, showHeading 
       return <Pressable key={id} accessibilityRole="button" accessibilityLabel={product ? `查看商品${product.name}` : `查看关联商品${index + 1}`} onPress={() => onOpenProduct(id)}
         onPressIn={() => product ? touchProduct({ id, name: product.name, coverUrl: product.coverUrl }) : prefetchProductDetail(id)} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
         {product?.coverUrl ? <RemoteImage uri={product.coverUrl} label={`${product.name}图片`} usage="thumbnail" style={styles.image} />
-          : <View style={styles.imagePlaceholder}>{!result ? <ActivityIndicator color={colors.muted} /> : <Text style={styles.placeholderText}>IDO</Text>}</View>}
+          : <View style={styles.imagePlaceholder}>{!result ? null : <Text style={styles.placeholderText}>IDO</Text>}</View>}
         <View style={styles.copy}>
-          <Text style={styles.name}>{product?.name ?? (result?.status === "error" ? "商品暂时无法加载" : "正在加载商品…")}</Text>
+          {product || result?.status === "error" ? <Text style={styles.name}>{product?.name ?? "商品暂时无法加载"}</Text>
+            : <Skeleton label="正在加载商品…" style={{ gap: spacing.xs }}><Bone width="70%" height={14} /><Bone width="40%" height={10} /></Skeleton>}
           {product ? <><Text style={styles.meta}>{product.category}{product.customizable ? " · 可定制" : ""}</Text><Text style={styles.price}>{formatMoney(product.basePrice, product.currency)}</Text></> : <Text style={styles.meta}>查看详情</Text>}
         </View>
         <AppIcon name="chevron-right" color={colors.muted} size={16} />

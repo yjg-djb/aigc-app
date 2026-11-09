@@ -1,6 +1,7 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { OutlineIcon, type OutlineIconName } from "../../shared/ui/OutlineIcon.tsx";
 import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
+import { useDelayedFlag } from "../../shared/ui/useDelayedFlag.ts";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { messageCenterCopy as copy } from "../../shared/messages/messageCenterCopy.ts";
 import type { MessageContext, MessageTarget } from "../../shared/messages/messageCenterTypes.ts";
@@ -8,7 +9,9 @@ import type { MessageContext, MessageTarget } from "../../shared/messages/messag
 export function MessageButton({ label, onPress, disabled = false, primary = false }: { readonly label: string; readonly onPress: () => void; readonly disabled?: boolean; readonly primary?: boolean }) {
   return <Pressable accessibilityRole="button" disabled={disabled} accessibilityState={{ disabled }} onPress={onPress} style={({ pressed }) => [messageStyles.action, primary && messageStyles.primary, disabled && messageStyles.disabled, pressed && messageStyles.pressed]}><Text style={[messageStyles.label, primary && messageStyles.inverse]}>{label}</Text></Pressable>;
 }
-export function MessageFeedback({ loading = false, error, onRetry }: { readonly loading?: boolean; readonly error?: string | null; readonly onRetry?: () => void }) {
+export function MessageFeedback({ loading: busy = false, error, onRetry }: { readonly loading?: boolean; readonly error?: string | null; readonly onRetry?: () => void }) {
+  // A read that finishes within 0.3 s shows no loading notice (loading plan, 2026-11-09).
+  const loading = useDelayedFlag(busy);
   if (!loading && !error) return null;
   return <View style={messageStyles.feedback} accessibilityLiveRegion="polite"><View style={messageStyles.feedbackText}>{loading ? <ActivityIndicator color={colors.ink} /> : null}<Text style={messageStyles.muted}>{loading ? copy.loading : error}</Text></View>{!loading && onRetry ? <MessageButton label={copy.retry} onPress={onRetry} /> : null}</View>;
 }
