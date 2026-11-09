@@ -18,6 +18,7 @@ vi.mock("../src/shared/api/mobileApi", () => ({ mobileApi: {
 } }));
 import { ScreenFocusContext } from "../src/platform/navigation/ScreenFocus";
 import { useAgentWorkspace } from "../src/features/agents/useAgentWorkspace";
+import { clearAgentReads } from "../src/shared/ai/agentReadCache";
 
 // The workspace, screen gate, agent protocol decoder and mobile API client are real.
 // Only the network/native event boundaries use synthetic local data.
@@ -320,6 +321,7 @@ it("does not re-expose a disposed client while a hidden Suspense tree reconnects
   function Host() { const [hidden, set] = useState(false); useLayoutEffect(() => { setters.push(set); }, [set]); return <Suspense fallback={<span>hidden</span>}><Consumer hidden={hidden} /></Suspense>; }
   render(<Host />); await flush(); expect(latest().client).not.toBeNull();
   act(() => requireValue(setters.at(-1))(true)); await flush();
+  clearAgentReads();  // The 30 s session cache (2026-11-09) has expired: the reconnect must read the session again.
   fetcher.mockImplementation((input, options) => String(input).endsWith("/session") ? connection.promise : server(input, options));
   act(() => requireValue(setters.at(-1))(false)); await flush(); expect(latest().client).toBeNull();
   await act(async () => connection.resolve(json({ accountId: id(1) }))); await flush(); expect(latest().client).not.toBeNull();

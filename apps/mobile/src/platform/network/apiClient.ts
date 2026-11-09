@@ -181,6 +181,14 @@ async function parsedResponse(response: Response): Promise<unknown> {
   }
 }
 
+const MAX_RATE_LIMIT_WAIT_MS = 10_000;
+/** Seconds from Retry-After (the API sends seconds), bounded; 2 s when absent or unreadable. */
+export function rateLimitWaitMs(value: string | null): number {
+  const seconds = value === null ? NaN : Number(value.trim());
+  if (!Number.isFinite(seconds) || seconds < 0) return 2_000;
+  return Math.min(MAX_RATE_LIMIT_WAIT_MS, Math.max(250, Math.round(seconds * 1000)));
+}
+
 async function throwResponseError(response: Response): Promise<never> {
   const payload = errorPayload(await parsedResponse(response));
   const traceId = safeText(payload.traceId) ?? response.headers.get("X-Trace-Id");
@@ -444,6 +452,15 @@ export function createMobileApiClient(options: CreateMobileApiClientOptions): Mo
         if (privateImage) await lifetime.wait(async () => { await response.body?.cancel(); });
         const recoveredSession = await lifetime.wait(() => recoverAccessSession(initialSession));
         if (recoveredSession) response = await send(recoveredSession);
+      }
+      // Rate limited (2026-11-09: tab switching tripped 180/min and every screen said "无法连接"): a safe read waits
+      // the server's Retry-After (at most 10 s) and tries once more; writes are never repeated here.
+      if (response.status === 429 && (method === "GET" || method === "HEAD") && requestOptions.replayPolicy !== "never") {
+        const waitMs = rateLimitWaitMs(response.headers.get("Retry-After"));
+        await lifetime.wait(async () => { await response.body?.cancel(); });
+        await lifetime.wait(() => new Promise<void>(resolve => setTimeout(resolve, waitMs)));
+        lifetime.assertActive();
+        response = await send(initialSession);
       }
       if (!response.ok) {
         if (privateImage) {

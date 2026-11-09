@@ -15,7 +15,7 @@ export function useDisplayWork(client: AgentWorkspaceClient | null, id: string |
   useLayoutEffect(() => {
     if (!client || !id) return;
     const abort = new AbortController(); let active = true;
-    void client.getConfirmedWork(id, abort.signal).then(({ item: task }) => {
+    void client.getConfirmedWork(id, abort.signal, { recent: true }).then(({ item: task }) => {
       if (active) setValue({ client, id, revision, ...(sceneWorks([task]).length ? { task } : { error: aiCanvasCopy.sourceUnavailable }) });
     }, error => { if (active) setValue({ client, id, revision, error: agentWorkspaceError(error, "read") }); });
     return () => { active = false; abort.abort(); };

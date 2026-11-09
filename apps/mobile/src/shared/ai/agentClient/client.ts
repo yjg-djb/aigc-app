@@ -5,6 +5,7 @@ import { decodeDisplaySource, decodeHistory, decodeHistoryQuery, decodeModels, d
 import { array, boolean, choice, integer, invalid, nullable, record, text, timestamp, uuid } from "./validation.ts";
 import { decodeTryOnSourceItem, decodeTryOnSourcePage, tryOnSources, type TryOnSource, type TryOnSourceItem } from "./tryOn.ts";
 import { createPersonalPhotoClient } from "./personPhotos.ts";
+import { agentReadCacheable, cachedAgentRead, clearAgentReads, rememberAgentRead } from "../agentReadCache.ts";
 import { decodeProgress } from "./progress.ts";
 import { decodeDisplayProductProfile } from "./displayProductProfile.ts";
 import { decodeWearableInput, decodeWearableSourceItem, decodeWearableSourcePage, type WearableSourceItem } from "./wearable.ts";
@@ -16,15 +17,27 @@ const root = "/api/ai/agent-tasks";
 /** Account ownership comes from the authenticated server, never from parsing a token. */
 export async function connectAgentAppClient(options: {
   readonly transport: AgentAppTransport; readonly assertSessionBinding: () => void;
+  /** The sign-in session this client serves; lets a return to a screen reuse the session read of the last 30 s. */
+  readonly sessionScope?: string;
 }, signal?: AbortSignal) {
   const fence = options.assertSessionBinding;
   fence();
-  const response = await options.transport.requestWithMetadata<unknown>(`${root}/session`, {
-    method: "GET", auth: "required", replayPolicy: "safe-read", assertSessionBinding: fence, signal,
-  });
+  const cacheKey = options.sessionScope ? `session:${options.sessionScope}:${root}/session` : null;
+  const cached = cacheKey ? cachedAgentRead(cacheKey) : null;
+  let data: unknown;
+  if (cached) data = cached.data;
+  else {
+    const response = await options.transport.requestWithMetadata<unknown>(`${root}/session`, {
+      method: "GET", auth: "required", replayPolicy: "safe-read", assertSessionBinding: fence, signal,
+    });
+    fence();
+    if (response.status !== 200) return invalid();
+    data = response.data;
+  }
   fence();
-  if (response.status !== 200) return invalid();
-  return createAgentAppClient({ ...options, accountId: uuid(record(response.data, ["accountId"]).accountId) });
+  const client = createAgentAppClient({ transport: options.transport, assertSessionBinding: options.assertSessionBinding, accountId: uuid(record(data, ["accountId"]).accountId) });
+  if (cacheKey && !cached) rememberAgentRead(cacheKey, data);
+  return client;
 }
 export function createAgentAppClient(options: {
   readonly accountId: string;
@@ -51,16 +64,22 @@ export function createAgentAppClient(options: {
       || item.billing.undeliveredPolicy !== command.terms.undeliveredPolicy) return invalid("AI_AGENT_APP_TERMS_MISMATCH");
     return Object.freeze({ item, replayed: boolean(raw.replayed), reference: ref });
   }
-  async function request<T>(path: string, decode: (data: unknown) => T, signal?: AbortSignal, write?: { body: unknown; key: string; status: number }, responseType?: "private-image"): Promise<T> {
+  async function request<T>(path: string, decode: (data: unknown) => T, signal?: AbortSignal, write?: { body: unknown; key: string; status: number }, responseType?: "private-image", recent = false): Promise<T> {
     fence();
+    const cacheKey = !write && !responseType && (recent || agentReadCacheable(path)) ? `${accountId}:${path}` : null;
+    const cached = cacheKey ? cachedAgentRead(cacheKey) : null;
+    if (cached) return decode(cached.data);
     try {
       const result = await transport.requestWithMetadata<unknown>(path, { method: write ? "POST" : "GET", auth: "required",
         replayPolicy: write ? "never" : "safe-read", assertSessionBinding: fence, signal, ...(responseType ? { responseType } : {}),
         ...(write ? { body: write.body, idempotencyKey: write.key } : {}) });
       fence();
+      if (write) clearAgentReads();
       if (result.status !== (write?.status ?? 200)) return invalid();
-      return decode(result.data);
-    } catch (error) { fence(); throw error; }
+      const value = decode(result.data);
+      if (cacheKey) rememberAgentRead(cacheKey, result.data);
+      return value;
+    } catch (error) { if (write) clearAgentReads(); fence(); throw error; }
   }
   function get(value: TaskReference, signal?: AbortSignal) {
     const ref = reference(value); return request(`${root}/${ref.id}`, data => decodeTask(data, ref), signal);
@@ -131,7 +150,8 @@ export function createAgentAppClient(options: {
         return task;
       }, signal);
     },
-    getConfirmedWork(id: string, signal?: AbortSignal) {
+    /** `recent`: a display-only reader may reuse a confirmation read in the last 30 s; submissions never do. */
+    getConfirmedWork(id: string, signal?: AbortSignal, options?: { readonly recent?: boolean }) {
       const identifier = uuid(id);
       return request(`${root}/${identifier}/confirmation`, data => {
         const raw = record(data, ["item", "confirmationId"]), item = decodeTask(raw.item);
@@ -139,7 +159,7 @@ export function createAgentAppClient(options: {
           || !item.assets.some(asset => asset.kind === "design" && Date.parse(asset.expiresAt) > Date.now())) return invalid("AI_AGENT_DESIGN_CONFIRMATION_UNAVAILABLE");
         const source: TaskReference = Object.freeze({ version: 1, accountId, agent: "creative", projectId: item.projectId, id: item.id });
         return Object.freeze({ item, confirmed: Object.freeze({ source, design: item.design, confirmationId: uuid(raw.confirmationId), replayed: true }) });
-      }, signal);
+      }, signal, undefined, undefined, options?.recent === true);
     },
     /** Explicit user deletion by App generation ID. Revocation is idempotent on the server. */
     async removeWork(id: string, signal?: AbortSignal): Promise<void> {
@@ -148,7 +168,7 @@ export function createAgentAppClient(options: {
       try {
         const response = await transport.requestWithMetadata<unknown>(`/api/ai/private-results/${identifier}`, {
           method: "DELETE", auth: "required", replayPolicy: "never", assertSessionBinding: fence, signal,
-        });
+        }).finally(clearAgentReads);
         fence();
         if (response.status !== 204 || response.data !== undefined) return invalid();
       } catch (error) { fence(); throw error; }

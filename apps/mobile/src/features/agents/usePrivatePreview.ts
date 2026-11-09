@@ -25,8 +25,21 @@ function createPreviewScope(notify: (value: PreviewValue) => void): PreviewScope
   return scope;
 }
 
-/** View-owned bytes: renew before expiry without blanking a valid frame. Never cache across owners. */
-export function usePrivatePreview(owner: object | null, key: string, read: (signal: AbortSignal) => Promise<AgentImagePreview>, errorText: string) {
+// One owner identity per account: a return to the studio connects a new client object for the same account, which
+// used to drop the shown pixels and download them again (blank studio canvas, 2026-11-09). Different accounts never
+// share an identity, so pixels still never cross accounts.
+const accountOwners = new Map<string, object>();
+function previewOwner(source: object | null): object | null {
+  const accountId = source && "accountId" in source && typeof source.accountId === "string" ? source.accountId : null;
+  if (!accountId) return source;
+  let token = accountOwners.get(accountId);
+  if (!token) { token = Object.freeze({ accountId }); accountOwners.set(accountId, token); }
+  return token;
+}
+
+/** View-owned bytes: renew before expiry without blanking a valid frame. Never cache across owners (accounts). */
+export function usePrivatePreview(source: object | null, key: string, read: (signal: AbortSignal) => Promise<AgentImagePreview>, errorText: string) {
+  const owner = previewOwner(source);
   const reader = useRef(read);
   const [attempt, setAttempt] = useState(0);
   const [value, setValue] = useState<PreviewValue | null>(null);

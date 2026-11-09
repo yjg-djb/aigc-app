@@ -19,7 +19,7 @@ export function useConfirmedWorks(binding: string | null) {
     const fence = () => { if (epoch.current !== ticket || !isActive()) throw Error("WORKS_SCOPE_CHANGED"); };
     if (binding && focused) {
       void (async () => {
-        const client = await connectAgentAppClient({ transport: { requestWithMetadata: (path, options) => apiClient.requestWithMetadata(path, { ...options, expectedSessionBinding: binding }) }, assertSessionBinding: fence }, controller.signal);
+        const client = await connectAgentAppClient({ transport: { requestWithMetadata: (path, options) => apiClient.requestWithMetadata(path, { ...options, expectedSessionBinding: binding }) }, assertSessionBinding: fence, sessionScope: binding }, controller.signal);
         const next = await client.history({ creative: "confirmed" }, controller.signal); fence();
         setPage({ client, items: next.items.filter(isAvailableWork), nextAfter: next.nextAfter });
       })().catch(() => { if (ticket === epoch.current && isActive()) setError(true); })

@@ -24,7 +24,7 @@ export function ConfirmedProductScreen({ binding, generationId, cartItem, onBack
     const ticket = ++epoch.current, abort = new AbortController();
     const fence = () => { if (ticket !== epoch.current || !isActive()) throw Error("CONFIRMED_PRODUCT_SCOPE_CHANGED"); };
     if (focused) void (async () => {
-      const client = await connectAgentAppClient({ transport: { requestWithMetadata: (path, options) => apiClient.requestWithMetadata(path, { ...options, expectedSessionBinding: binding }) }, assertSessionBinding: fence }, abort.signal);
+      const client = await connectAgentAppClient({ transport: { requestWithMetadata: (path, options) => apiClient.requestWithMetadata(path, { ...options, expectedSessionBinding: binding }) }, assertSessionBinding: fence, sessionScope: binding }, abort.signal);
       const result = await client.getConfirmedWork(generationId, abort.signal); fence(); setSource({ client, ...result });
     })().catch(() => { if (ticket === epoch.current && isActive()) setError(true); });
     const counter = epoch; return () => { counter.current++; abort.abort(); };

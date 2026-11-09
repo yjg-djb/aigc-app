@@ -1,6 +1,7 @@
 import type { AgentAppTransport, ConfirmedDesign } from "./agentClient/types.ts";
 import { restoreConfirmedDesign } from "./agentClient/commands.ts";
 import { array, boolean, choice, hash, integer, invalid, record, text, uuid } from "./agentClient/validation.ts";
+import { cachedAgentRead, rememberAgentRead } from "./agentReadCache.ts";
 
 export type PurchaseContext = { designVersionId: string; confirmationId: string; productId: string; storeId: string;
   variants: readonly { id: string; name: string }[]; variantRequired: boolean; validity: "quote_required" };
@@ -18,13 +19,20 @@ function decodeContext(value: unknown, confirmed: ConfirmedDesign): PurchaseCont
   return { designVersionId: uuid(raw.designVersionId), confirmationId: confirmed.confirmationId, productId: uuid(raw.productId), storeId: uuid(raw.storeId), variants, variantRequired, validity: choice(raw.validity, ["quote_required"]) };
 }
 
-export function createDesignerPurchaseClient(transport: AgentAppTransport, fence: () => void) {
+/** `cacheScope` (the sign-in session): the read-only product and price summary answers are reused for 30 s, so a
+ * return to the studio does not re-ask for every saved work (2026-11-09). Quotes are never reused. */
+export function createDesignerPurchaseClient(transport: AgentAppTransport, fence: () => void, cacheScope?: string) {
   async function request(path: string, body: unknown) {
     fence();
+    const cacheKey = cacheScope && (path === "product" || path === "summary") ? `purchase:${cacheScope}:${path}:${JSON.stringify(body)}` : null;
+    const cached = cacheKey ? cachedAgentRead(cacheKey) : null;
+    if (cached) return cached.data;
     try {
       const response = await transport.requestWithMetadata<unknown>(`/api/ai/designer/purchase-${path}`, {
         method: "POST", auth: "required", replayPolicy: "never", assertSessionBinding: fence, body });
-      fence(); if (response.status !== 200) return invalid(); return response.data;
+      fence(); if (response.status !== 200) return invalid();
+      if (cacheKey) rememberAgentRead(cacheKey, response.data);
+      return response.data;
     } catch (error) { fence(); throw error; }
   }
   return {

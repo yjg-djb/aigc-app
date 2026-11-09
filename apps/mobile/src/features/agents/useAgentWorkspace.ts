@@ -1,6 +1,7 @@
 import { experienceLimitMessage } from "../../shared/messages/experienceLimits.ts";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx";
+import { clearAgentReads } from "../../shared/ai/agentReadCache.ts";
 import { createSessionBoundIdempotencyKey } from "../../platform/network/idempotencyKey.ts";
 import { connectAgentAppClient, commandReference, prepareConfirmation, prepareCreative, prepareDisplay, prepareTryOn, taskReference,
   type AgentDraft, type AgentKind, type AgentTask, type AgentTaskProgress, type AgentTerms, type ConfirmedDesign, type CreateCommand, type SystemModel, type TaskReference, type TryOnItem } from "../../shared/ai/agentClient/index.ts";
@@ -107,7 +108,7 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
       try {
         const client = await connectAgentAppClient({ transport: {
           requestWithMetadata: (path, options) => transport.requestWithMetadata(path, { ...options, expectedSessionBinding: binding }),
-        }, assertSessionBinding: owner.fence });
+        }, assertSessionBinding: owner.fence, sessionScope: binding });
         owner.fence(); owner.client = client;
         if (projectScoped) selected.current = projectId && taskId ? { version: 1, accountId: client.accountId, projectId, agent, id: taskId } : null;
         const [terms, history, drafts, models, observed] = await Promise.all([
@@ -324,7 +325,8 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
     dismissError() { const owner = currentOwner(); if (owner && state.error !== null) update(owner, { error: null }); },
     refresh() { const owner = currentOwner(); if (!owner || owner.busy) return;
       if (!state.submissionUnconfirmed) selected.current = state.task && state.client ? taskReference(state.client.accountId, state.task) : null;
-      owner.eventVersion++; setRevision(value => value + 1); },
+      // An explicit refresh (pull or retry) always reads fresh answers, never the 30 s cache.
+      clearAgentReads(); owner.eventVersion++; setRevision(value => value + 1); },
     openDraft(draft: AgentDraft) { const owner = currentOwner(); if (!owner || owner.busy || state.submissionUnconfirmed) return;
       selected.current = null; update(owner, { draft, task: null, confirmed: null }); },
     newRequest() { const owner = currentOwner(); if (!owner || owner.busy || state.submissionUnconfirmed) return;

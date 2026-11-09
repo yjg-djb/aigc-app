@@ -9,7 +9,7 @@ export default defineConfig({
     react: fileURLToPath(new URL("../../../node_modules/react", import.meta.url)),
   } },
   esbuild: { jsx: "automatic" },
-  test: { environment: "jsdom", include: ["apps/mobile/tests/*.test.tsx"],
+  test: { environment: "jsdom", include: ["apps/mobile/tests/*.test.tsx"], setupFiles: ["apps/mobile/tests/memory-caches.setup.ts"],
     // Registered once through the root PostgreSQL project and its discoverable .ts entry.
     exclude: [...configDefaults.exclude, "apps/mobile/tests/physical-commerce-mobile-postgres.test.tsx"], fileParallelism: false },
 });
