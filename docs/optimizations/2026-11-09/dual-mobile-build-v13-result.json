@@ -1,0 +1,25 @@
+{
+  "status": "both-finished",
+  "sourceCommit": "a0c168e7a1dabd1c2c901cc8f414db27ac8aff5a",
+  "launcherSealCommit": "d0662de62",
+  "branch": "claude/unified-mainline",
+  "uploadManifestSha256": "e244cbb954e04c712d0555091151406085d3bda732ea2ad4326445285460caf9",
+  "files": 985,
+  "approval": "构建 (2026-11-09)",
+  "includes": ["2a01b287e view-flattening root causes + Android keyboard lifts + studio edges", "c7e0e957a feed keeps content on return + product detail side bands", "009479f3f, d129c94a4, ec7b44226 approved loading plan"],
+  "gates": {
+    "checkoutReadiness": "passed 2026-11-09T11:30:09.196Z commerce-checkout-v2 (read-only)",
+    "displayImages": "display-images-ready 30/30",
+    "localBundle": "expo export ios 1225 / android 1222 modules"
+  },
+  "builds": {
+    "ios": { "id": "2cbab581-e380-4b97-b513-85a7003fd9a4", "buildNumber": 33, "file": "IDO-iOS-33.ipa", "bytes": 14182041,
+      "sha256": "1b5f19c1de7621e6babb0fb3dd417b709eecac2264f8bdb1741debd1116b9206",
+      "checked": "bundle com.fcztcx.mobile, CFBundleVersion 33, Alipay alipay-ios-internal-20261109-v1 until 2026-11-16T03:00Z, IdoVoiceInput, JS has schema 0148, story media frame and the product loading frame" },
+    "android": { "id": "825503ce-7137-4d40-b2fe-d9186b856d04", "versionCode": 25, "file": "IDO-Android-25.apk", "bytes": 78391678,
+      "sha256": "197619bd357b5510e227203c0e826e8675711fad77b60ca4357d45d15c37acb3",
+      "checked": "voice and Alipay (20261109) modules in dex, JS has schema 0148, story media frame and the product loading frame; signature scheme not inspected" }
+  },
+  "jobsPerPlatform": 1, "retries": 0, "deviceAccepted": false,
+  "candidateWindow": "ADR-0015 until 2026-11-16T03:00:00Z"
+}
