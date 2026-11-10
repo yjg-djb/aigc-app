@@ -2,12 +2,12 @@ import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { ComponentProps, ReactNode } from "react";
 
-const scroll = vi.hoisted(() => ({ end: vi.fn(), props: {} as Record<string, (...args: unknown[]) => void> }));
+const scroll = vi.hoisted(() => ({ end: vi.fn(), to: vi.fn(), props: {} as Record<string, (...args: unknown[]) => void> }));
 vi.mock("react-native", async original => {
   const React = await import("react");
   return { ...await original<object>(), ScrollView: React.forwardRef((props: { children?: ReactNode }, ref) => {
     scroll.props = props as typeof scroll.props;
-    React.useImperativeHandle(ref, () => ({ scrollToEnd: scroll.end }));
+    React.useImperativeHandle(ref, () => ({ scrollToEnd: scroll.end, scrollTo: scroll.to }));
     return <div>{props.children}</div>;
   }) };
 });
@@ -23,19 +23,22 @@ const props: ComponentProps<typeof CreateConversation> = {
   onEditDesigner: vi.fn(), onOpenDrafts: vi.fn(), onPromptChange: vi.fn(), onSubmit: vi.fn(), onSelectConcept: vi.fn(),
   onQuote: vi.fn(), onClearQuote: vi.fn(), onApply: vi.fn(), onReference: vi.fn(), onClearReference: vi.fn(), onVoice: vi.fn(), onIP: vi.fn(),
 };
-afterEach(() => { cleanup(); scroll.end.mockClear(); });
+afterEach(() => { cleanup(); scroll.end.mockClear(); scroll.to.mockClear(); });
 const user = { id: "user-1", role: "user" as const, content: "灰色外套" };
 const answer = { id: "assistant-1", role: "assistant" as const, kind: "text" as const, content: "保留版型，调整颜色" };
 
-it("reveals the submitted text after the keyboard closes and follows the final answer even after generation stops", () => {
+// User, 2026-11-10: the reply opens at its first line; the view no longer jumps to the end of a long reply.
+it("reveals the submitted text after the keyboard closes, then opens the reply at its start instead of its end", () => {
   const view = render(<CreateConversation {...props} composing items={[user]} generating />);
   expect(scroll.end).not.toHaveBeenCalled();
   view.rerender(<CreateConversation {...props} items={[user]} generating />);
   expect(scroll.end).toHaveBeenCalled(); scroll.end.mockClear();
   view.rerender(<CreateConversation {...props} items={[user, answer]} generating={false} />);
-  expect(scroll.end).toHaveBeenCalled(); scroll.end.mockClear();
+  expect(scroll.end).not.toHaveBeenCalled();
   act(() => { scroll.props.onContentSizeChange?.(390, 960); scroll.props.onLayout?.(); });
-  expect(scroll.end).toHaveBeenCalledTimes(2);
+  expect(scroll.end).not.toHaveBeenCalled();
+  view.rerender(<CreateConversation {...props} items={[user, answer, { ...user, id: "user-2", content: "袖口改蓝色" }]} generating />);
+  expect(scroll.end).toHaveBeenCalled();
 });
 
 it("leaves a reader at their history position until they return to the bottom or send a new message", () => {

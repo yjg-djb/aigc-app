@@ -171,8 +171,10 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
     savedAction.current = null; saveOwner.current = null; setSaveState("idle");
     if (screenActive) action?.();
   };
+  // User, 2026-11-10: while the designer is only thinking or offering directions, progress shows in the conversation
+  // alone; the canvas shows progress once a generation is actually sent (a picked direction or a confirmed change).
   const waitingForGeneration = !localPreview && boundary.status === "ready" && !designer.error && !live.error
-    && (canvasPending(live.task) || designer.session?.generationIntent?.state === "pending");
+    && (canvasPending(live.task) || designer.startingGeneration);
   const [readyImage, setReadyImage] = useState<string>();
   const imagePending = !result.error && (result.loading || !!result.preview && readyImage !== result.preview.dataUri);
   const canvasBusy = screenActive && (localPreview ? generating : waitingForGeneration || saveState === "saving" || imagePending);

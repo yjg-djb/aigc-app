@@ -57,3 +57,24 @@ it("generates exactly the picked direction, replays a repeated pick and never pi
   await controller.refresh(); await controller.chooseConcept("creative-v1", "direction-1");
   expect(client.generate).toHaveBeenCalledTimes(2);  // Already admitted by the server: nothing to pick.
 });
+
+// User, 2026-11-10: the canvas shows progress only once a generation is sent, never while the designer only thinks.
+it("marks a generation as starting only while the picked direction is being sent", async () => {
+  let session = offer(), release!: () => void;
+  const client = {
+    latest: vi.fn(async () => session), get: vi.fn(async () => session),
+    create: vi.fn(async () => session), turn: vi.fn(async () => session),
+    generate: vi.fn(async (_session, input) => {
+      await new Promise<void>(resolve => { release = resolve; });
+      session = { ...session, latestGeneration: { id: input.idempotencyKey, sessionVersion: session.version } };
+      return designerTask(input.idempotencyKey);
+    }), generation: vi.fn(async (_session, id) => designerTask(id)),
+  } satisfies DesignerClient;
+  const controller = createDesignerSessionController("synthetic-session-account-A", designerTemplate, {}); controllers.push(controller);
+  controller.activate(client); await flush();
+  expect(controller.snapshot().startingGeneration).toBe(false);  // Directions offered: thinking is over, nothing sent.
+  const picked = controller.chooseConcept("creative-v1", "direction-2"); await flush();
+  expect(controller.snapshot().startingGeneration).toBe(true);
+  release(); await picked; await flush();
+  expect(controller.snapshot().startingGeneration).toBe(false);
+});

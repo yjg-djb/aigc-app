@@ -14,6 +14,8 @@ export interface DesignerSnapshot {
   readonly draft: string;
   readonly attributes: DesignerAttributes;
   readonly generationTaskId: string | null;
+  /** A generation command (a picked direction or a ready design) is being sent. Thinking alone never sets it. */
+  readonly startingGeneration: boolean;
 }
 const waiting = (session: DesignerSession | null) => session?.status === "queued" || session?.status === "running" || session?.generationIntent?.state === "pending";
 const sameAttributes = (a: DesignerAttributes, b: DesignerAttributes) => Object.keys({ ...a, ...b }).every(key => (a[key] ?? "") === (b[key] ?? ""));
@@ -49,7 +51,7 @@ export function createDesignerSessionController(binding: string, template: Desig
   read(): Promise<DesignerSession | null>; ensure(): Promise<DesignerSession>;
 }) {
   let state: DesignerSnapshot = { session: null, loading: true, busy: false, error: null, uncertain: false,
-    draft: "", attributes: defaults, generationTaskId: null, outgoingMessage: null };
+    draft: "", attributes: defaults, generationTaskId: null, outgoingMessage: null, startingGeneration: false };
   let lease: { client: DesignerClient; active: boolean } | null = null;
   let pending: Pending | null = null;
   let imageIntent: { turnId: string; priceVersion: string; attributes: DesignerAttributes } | null = null;
@@ -61,7 +63,7 @@ export function createDesignerSessionController(binding: string, template: Desig
   let timer: ReturnType<typeof setTimeout> | undefined;
   let cancelDelay: (() => void) | undefined;
   const listeners = new Set<() => void>();
-  const update = (patch: Partial<DesignerSnapshot>) => { state = { ...state, ...patch }; listeners.forEach(listener => listener()); };
+  const update = (patch: Partial<DesignerSnapshot>) => { state = { ...state, ...patch, startingGeneration: pending?.kind === "generate" }; listeners.forEach(listener => listener()); };
   const key = () => createSessionBoundIdempotencyKey(binding, "ai-design-intent");
   // One key per offered direction: a retry or a second tap of the same card replays, never pays twice.
   const conceptKeys = new Map<string, string>();

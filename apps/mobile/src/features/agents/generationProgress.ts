@@ -36,7 +36,8 @@ export function taskProgressLabel(task: AgentTask | null, progress: AgentTaskPro
   }
 }
 
-type DesignerProgress = Pick<DesignerSnapshot, "session" | "busy" | "loading" | "uncertain" | "error" | "generationTaskId" | "outgoingMessage">;
+type DesignerProgress = Pick<DesignerSnapshot, "session" | "busy" | "loading" | "uncertain" | "error" | "generationTaskId" | "outgoingMessage">
+  & Partial<Pick<DesignerSnapshot, "startingGeneration">>;
 export function creationProgressLabel(designer: DesignerProgress, task: AgentTask | null, readError: string | null,
   progress: AgentTaskProgress | null = null): string {
   if (designer.uncertain || designer.session?.status === "outcome_unknown") return copy.confirmingSubmission;
@@ -46,6 +47,7 @@ export function creationProgressLabel(designer: DesignerProgress, task: AgentTas
   if (designer.session?.status === "queued") return copy.designerQueued;
   if (designer.session?.status === "running") return copy.organizingDesign;
   if (designer.session?.generationIntent?.state === "pending") return copy.admittingGeneration;
+  if (designer.startingGeneration && task?.id !== designer.generationTaskId) return copy.admittingGeneration;
   if (task?.id === designer.generationTaskId) {
     const label = taskProgressLabel(task, progress);
     if (label) return label;

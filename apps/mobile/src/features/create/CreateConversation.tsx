@@ -135,16 +135,34 @@ export function CreateConversation({
   const lastAssistantId = items.findLast(item => item.role === "assistant")?.id;
   const lastUserId = items.findLast(item => item.role === "user")?.id;
   const previousUserId = useRef(lastUserId);
+  // User, 2026-11-10: a new reply opens at its first line, not at the end of the reply.
+  const lastUserIndex = items.findLastIndex(item => item.role === "user");
+  const replyId = items.slice(lastUserIndex + 1).find(item => item.role === "assistant")?.id;
+  const previousReplyId = useRef(replyId);
+  const replyAnchor = useRef<string | null>(null);
+  const listY = useRef(0);
+  const rowY = useRef(new Map<string, number>());
+  const revealReply = (id: string) => {
+    const y = rowY.current.get(id);
+    if (y === undefined || replyAnchor.current !== id || composing) return;
+    replyAnchor.current = null;
+    conversation.current?.scrollTo({ y: Math.max(0, listY.current + y - 8), animated: true });
+  };
   const scrollToLatest = () => {
     if (hasMessages && followTail.current && !composing) conversation.current?.scrollToEnd({ animated: false });
   };
   useLayoutEffect(() => {
     // Sending a new message resumes following. Reading older replies must not
     // be interrupted by a background answer or a loading animation.
-    if (previousUserId.current !== lastUserId) followTail.current = true;
+    if (previousUserId.current !== lastUserId) { followTail.current = true; replyAnchor.current = null; }
     previousUserId.current = lastUserId;
+    if (replyId && previousReplyId.current !== replyId && followTail.current) {
+      // Stop following the tail so the rest of the reply (directions, images) grows below without moving the view.
+      followTail.current = false; replyAnchor.current = replyId; revealReply(replyId);
+    }
+    previousReplyId.current = replyId;
     if (hasMessages && followTail.current && !composing) conversation.current?.scrollToEnd({ animated: false });
-  }, [composing, hasMessages, lastUserId, lastItemId]);
+  }, [composing, hasMessages, lastUserId, lastItemId, replyId]);
   return (
     <View style={[styles.shell, composing && styles.composingShell]}>
       <View style={[styles.header, composing && styles.conversationHidden]}>
@@ -194,7 +212,7 @@ export function CreateConversation({
             </View>
           </View>
         ) : (
-          <View style={styles.messageList}>
+          <View style={styles.messageList} onLayout={event => { listY.current = event.nativeEvent.layout.y; }}>
             {items.map((item) => item.role === "user" ? (
               <View key={item.id} style={styles.userBubble}>
                 {item.quote ? <Text style={styles.quoteText}>引用：{item.quote}</Text> : null}
@@ -202,7 +220,7 @@ export function CreateConversation({
                 {item.delivery ? <Text accessibilityLiveRegion="polite" style={styles.deliveryText}>{item.delivery === "sending" ? designerSessionCopy.sending : item.delivery === "unknown" ? designerSessionCopy.sendUnknown : designerSessionCopy.sendFailed}</Text> : null}
               </View>
             ) : (
-              <View key={item.id} style={styles.assistantRow}>
+              <View key={item.id} style={styles.assistantRow} onLayout={event => { rowY.current.set(item.id, event.nativeEvent.layout.y); revealReply(item.id); }}>
                 <Image source={designerAvatar} style={styles.messageAvatar} />
                 <View style={styles.assistantMessage}>
                   <Text style={styles.messageLabel}>{designerName}<Text style={styles.assistantRole}>{!localPreview && item.id === lastAssistantId ? experience.consumption(generationCredits) : ""}</Text></Text>
