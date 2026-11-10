@@ -1,3 +1,4 @@
+import { ensureAiCreditAccount } from "./ai-credit-account.ts";
 import { createHash } from "node:crypto";
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import { governanceError } from "../../context/platform-governance.ts";
@@ -9,6 +10,7 @@ const iso = (value: unknown) => value ? new Date(String(value)).toISOString() : 
 function userView(row: Row) { return { id: String(row.id), display_name: String(row.display_name || ""), account_status: String(row.account_status), created_at: iso(row.created_at), management_version: numeric(row.management_version), ...(row.ai_month === undefined ? {} : { ai_month: numeric(row.ai_month), order_count: numeric(row.order_count) }) }; }
 function quotaView(row: Row) { return { available_credits: numeric(row.available_credits), reserved_credits: numeric(row.reserved_credits), lifetime_charged_credits: numeric(row.lifetime_charged_credits), daily_limit: numeric(row.daily_limit), active_limit: numeric(row.active_limit), quota_version: numeric(row.quota_version), cycle_ends_at: iso(row.cycle_ends_at), daily_used: numeric(row.daily_used), active_count: numeric(row.active_count), plan_key: String(row.plan_key || "") }; }
 async function detail(tx: QueryExecutor, id: string) {
+  await ensureAiCreditAccount(tx, id);
   const user = (await tx.query<Row>("select id,display_name,account_status,created_at,management_version from profiles where id=$1 and coalesce(to_jsonb(profiles)->>'account_domain','consumer')='consumer'", [id])).rows[0];
   if (!user) throw governanceError("用户不存在", 404);
   const credit = (await tx.query<Row>(`select c.*,(select count(*) from ai_generation_jobs j where j.user_id=c.user_id and j.created_at>=date_trunc('day',now())) daily_used,(select count(*) from ai_generation_jobs j where j.user_id=c.user_id and j.status in('queued','processing','cancel_requested')) active_count from ai_credit_accounts c where user_id=$1`, [id])).rows[0];
@@ -38,6 +40,7 @@ export function createPostgresPlatformSupervisionRepository(database: Database):
       await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))", [eventKey]);
       const prior = (await tx.query<Row>("select metadata from platform_admin_audit_events where source_event_key=$1", [eventKey])).rows[0];
       if (prior) { const metadata = prior.metadata as Row; if (metadata.fingerprint !== fingerprint) throw governanceError("幂等键已用于其他操作", 409, "SUPERVISION_IDEMPOTENCY_CONFLICT"); return { replayed: true, snapshot: metadata.snapshot }; }
+      await ensureAiCreditAccount(tx, target);
       // Match AI admission's credit-before-profile lock order; profile key remains stable.
       const credit = (await tx.query<Row>("select * from ai_credit_accounts where user_id=$1 for update", [target])).rows[0];
       const user = (await tx.query<Row>("select * from profiles where id=$1 and coalesce(to_jsonb(profiles)->>'account_domain','consumer')='consumer' for no key update", [target])).rows[0];
@@ -45,7 +48,7 @@ export function createPostgresPlatformSupervisionRepository(database: Database):
       let before: unknown;
       if (input.action === "quota") {
         if (user.account_status !== "active") throw governanceError("只能调整正常账号的 AI 额度", 409);
-        if (!credit) throw governanceError("该用户尚未建立 AI 额度账户，请先由正常 AI 预算接口初始化", 409, "AI_ACCOUNT_NOT_INITIALIZED");
+        if (!credit) throw governanceError("AI 额度资料暂不可用，请刷新后重试", 503, "AI_CREDIT_ACCOUNT_UNAVAILABLE");
         if (numeric(credit.quota_version) !== input.version) throw governanceError("额度规则已变化，请刷新", 409, "SUPERVISION_VERSION_CONFLICT");
         if (numeric(credit.available_credits) + input.creditDelta < 0 || numeric(credit.available_credits) + input.creditDelta > 1_000_000) throw governanceError("可用积分调整结果超出范围，不能扣减已预留积分", 409);
         before = quotaView(credit);

@@ -1,3 +1,4 @@
+import { ensureAiCreditAccount } from "./ai-credit-account.ts";
 import { lockIdentityProfile } from "./identity-profile-sync.ts";
 import { storeAccountPredicate } from "./management-store-scope.ts";
 import { authorizeStoreApplicant } from "./management-account-repository.ts";
@@ -137,6 +138,7 @@ async function ensureActor(executor: QueryExecutor,principal: IdentityPrincipal)
       email=excluded.email,avatar_url=coalesce(excluded.avatar_url,profiles.avatar_url),updated_at=now()
   `,[principal.accountId,principal.issuer,principal.subject,principal.email,principal.displayName,principal.avatarUrl]);
   await synchronizeIdentityRole(executor,principal.accountId,principal.role);
+  await ensureAiCreditAccount(executor,principal.accountId);
 }
 
 function slug(name: string,accountId: string): string {

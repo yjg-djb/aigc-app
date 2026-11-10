@@ -63,6 +63,7 @@ export const POSTGRES_VERIFICATION_POLICY = Object.freeze({
     "tests/integration/ai-operations-installation-postgres.test.ts",
     "tests/integration/ai-operations-postgres.test.ts",
     "tests/integration/ai-private-capabilities-postgres.test.ts",
+    "tests/integration/ai-quota-lifecycle-postgres.test.ts",
     "tests/integration/ai-worker-private-scope-postgres.test.ts",
     "tests/integration/category-governance-postgres.test.ts",
     "tests/integration/confirmed-design-postgres.test.ts",

@@ -1,3 +1,4 @@
+import { ensureAiCreditAccount } from "./ai-credit-account.ts";
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import { agentAppObject } from "../../context/agent-app-task.ts";
 import { privateResultId } from "../../context/ai-private-result.ts";
@@ -28,7 +29,7 @@ function cursor(value:unknown): {at:string;id:string}|null {
 const encode=(at:string,id:string)=>Buffer.from(JSON.stringify({at,id})).toString("base64url");
 export function createDesignerWorkspaceRepository(database:Database) {
  return {
-  async credits(user:string) {privateResultId(user);return database.run(async tx=>{await actor(tx,user);
+  async credits(user:string) {privateResultId(user);return database.run(async tx=>{await ensureAiCreditAccount(tx,user);await actor(tx,user);
     const row=(await tx.query<{available_credits:number;cycle_ends_at:Date}>("select available_credits,cycle_ends_at from ai_credit_accounts where user_id=$1::uuid",[user])).rows[0];
     return {availableCredits:row&&row.cycle_ends_at>new Date()?row.available_credits:null};});},
   async readDraft(user:string,id:string) {privateResultId(user);privateResultId(id);return database.run(async tx=>{

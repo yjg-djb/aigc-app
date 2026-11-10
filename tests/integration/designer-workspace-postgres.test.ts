@@ -334,8 +334,8 @@ describe.skipIf(!url).sequential("designer workspace persistence and account fil
     await expect(t.service.templates(null, query("saved"))).rejects.toMatchObject({ statusCode: 401 });
     await database.query("update products set status='inactive' where id=$1::uuid", [product]);
     expect((await t.service.templates(t.h.userId, query("saved"))).items).toEqual([]);
-    expect(await t.service.credits(t.h.userId)).toEqual({ availableCredits: null });
-    await database.query("insert into ai_credit_accounts(user_id,available_credits) values($1::uuid,42)", [t.h.userId]);
+    expect(await t.service.credits(t.h.userId)).toEqual({ availableCredits: 100 });
+    await database.query("update ai_credit_accounts set available_credits=42 where user_id=$1::uuid", [t.h.userId]);
     expect((await t.service.credits(t.h.userId)).availableCredits).toBe(42);
     await database.query("update ai_credit_accounts set available_credits=0 where user_id=$1::uuid", [t.h.userId]);
     expect((await t.service.credits(t.h.userId)).availableCredits).toBe(0);

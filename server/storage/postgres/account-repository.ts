@@ -1,3 +1,4 @@
+import { ensureAiCreditAccount } from "./ai-credit-account.ts";
 import { lockIdentityProfile } from "./identity-profile-sync.ts";
 import { createHash } from "node:crypto";
 
@@ -187,6 +188,7 @@ export function createPostgresAccountRepository(database: Database): AccountRepo
           on conflict(user_id) do nothing
         `,[principal.accountId]);
         await synchronizeIdentityRole(transaction,principal.accountId,principal.role,true);
+        await ensureAiCreditAccount(transaction,principal.accountId);
       });
     },
 

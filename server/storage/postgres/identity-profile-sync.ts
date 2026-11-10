@@ -1,3 +1,4 @@
+import { ensureAiCreditAccount } from "./ai-credit-account.ts";
 import type { QueryExecutor } from "../../core/database.ts";
 import { accountError, type IdentityPrincipal } from "../../context/account.ts";
 import { managementAccountId } from "../../context/management-account.ts";
@@ -18,6 +19,7 @@ export async function lockIdentityProfile(transaction: QueryExecutor, principal:
   const conflict = () => accountError("账号身份与已登记资料不一致", 409, "ACCOUNT_IDENTITY_CONFLICT");
   if (domain !== "consumer" && principal.accountId !== managementAccountId(domain, principal.issuer, principal.subject)) throw conflict();
   await lockIdentityProfileKeys(transaction, principal);
+  await ensureAiCreditAccount(transaction, principal.accountId);
   const profile = (await transaction.query<{
     domain: string; identity_issuer: string | null; identity_subject: string | null;
   }>(`select coalesce(to_jsonb(p)->>'account_domain','consumer') as domain,identity_issuer,identity_subject

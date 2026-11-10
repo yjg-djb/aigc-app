@@ -1,3 +1,4 @@
+import { ensureAiCreditAccount } from "./ai-credit-account.ts";
 import { rememberExperienceRefusal, experienceRefusalTime } from "./ai-experience-runtime.ts";
 import { requireMaterialAccess } from "./creative-material-repository.ts";
 import { materialIds } from "../../context/creative-material.ts";
@@ -31,6 +32,7 @@ const terminalGenerationRefusals = new Set(["AI_DESIGNER_GENERATION_DISABLED", "
 export function createPostgresDesignerRepository(database: Database, operationsEnabled = false, generationFlowEnabled = false) {
   async function actor(tx: QueryExecutor, user: string) {
     // Match quota/suspension and image admission: credit row before profile row.
+    await ensureAiCreditAccount(tx,user);
     await tx.query("select user_id from ai_credit_accounts where user_id=$1::uuid for update", [user]);
     if (!(await tx.query("select id from profiles where id=$1::uuid and account_status='active' for share", [user])).rows.length) throw designerError("NOT_FOUND",404);
   }

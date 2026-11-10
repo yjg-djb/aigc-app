@@ -1,3 +1,4 @@
+import { ensureAiCreditAccount } from "./ai-credit-account.ts";
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import type { IdentityPrincipal } from "../../context/account.ts";
 import { lockIdentityProfile } from "./identity-profile-sync.ts";
@@ -27,6 +28,7 @@ async function ensureActor(tx: QueryExecutor, principal: IdentityPrincipal): Pro
     on conflict(id) do update set identity_issuer=excluded.identity_issuer,identity_subject=excluded.identity_subject,email=excluded.email,updated_at=now()`,
   [principal.accountId, principal.issuer, principal.subject, principal.email, principal.displayName, principal.avatarUrl]);
   await synchronizeIdentityRole(tx, principal.accountId, principal.role);
+  await ensureAiCreditAccount(tx,principal.accountId);
 }
 
 type Row = { type: ViewingResourceType; id: string; title: string; image_url: string | null; viewed_at: string;
