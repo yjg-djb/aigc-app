@@ -1,0 +1,10 @@
+{
+  "status": "local-runtime-only",
+  "pins": {
+    "manifest": "b6d9f079afcfb7ed9ae011018b68faf5ce6b13f3db0e80db914e72c06df129c2",
+    "template": "a2bbe33d8d9661251fee4cd83f2b3ecc7dfbaee9fd501c3823177a1a7d027d8b"
+  },
+  "image": "sha256:af996e4790b799bbfae11602fe17fc160c8881eca3f68423c91eae149b5e289b",
+  "beforeImage": "sha256:4722b8de471adff58637c3c913bfe7a6c5590721dc4f592e8d14580cc06a5869",
+  "files": 110
+}

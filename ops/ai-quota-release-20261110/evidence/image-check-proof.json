@@ -1,0 +1,10 @@
+{
+  "status": "quota-exact-image-check-passed",
+  "checks": [
+    "exact quota nested precheck passed real Docker metadata and offline image verifier",
+    "all full labels, both image IDs, layer count and receipt provenance reject mutations",
+    "exact nested precheck rejects altered receipt bytes and image verifier output"
+  ],
+  "fullLabelMutationsRejected": 35,
+  "serverChanged": false
+}

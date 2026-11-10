@@ -1,0 +1,9 @@
+{
+  "status": "quota-entry-sealing-verified",
+  "actualBuildReceipt": true,
+  "derivedPinsMatch": true,
+  "maintenanceControllerSealedBeforeSwitch": true,
+  "files": 145,
+  "sourceSha256": "7dd4b6a9961d7bb63ffb7aa47e5b21e0ac53a8a9efdd8083a5877ac1b2b87704",
+  "serverChanged": false
+}

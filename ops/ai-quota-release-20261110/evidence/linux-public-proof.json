@@ -1,0 +1,1 @@
+{"status": "linux-public-inputs-and-receipt-reader-passed", "runtimes": ["before", "after"], "liveBaselineGateOpen": true, "serviceUid": 1000, "stickyTmpAccepted": true, "unsafeReceiptModeRejected": true, "credentialsRead": false, "serverChanged": false}

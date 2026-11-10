@@ -1,0 +1,52 @@
+{
+  "status": "selective-quota-context-prepared",
+  "fixCommit": "4592d90035abd9f7f0361ad7dbf8b53b0c76caa0",
+  "baselineImage": "sha256:4722b8de471adff58637c3c913bfe7a6c5590721dc4f592e8d14580cc06a5869",
+  "baselineManifest": "b17925e1b7ccf473f0228581651e06693aa050e97851bd935d9e9a4f0aa4e5f8",
+  "sourceManifestSha256": "b6b687353fa5126c5d242ca9f3458682ce16bc685653f65f5862439170519718",
+  "files": [
+    "server/storage/postgres/account-repository.ts",
+    "server/storage/postgres/after-sales-repository.ts",
+    "server/storage/postgres/ai-credit-account.ts",
+    "server/storage/postgres/ai-generation-repository.ts",
+    "server/storage/postgres/commerce-repository.ts",
+    "server/storage/postgres/content-community-repository.ts",
+    "server/storage/postgres/designer-session-repository.ts",
+    "server/storage/postgres/designer-workspace-repository.ts",
+    "server/storage/postgres/identity-profile-sync.ts",
+    "server/storage/postgres/merchant-catalog-repository.ts",
+    "server/storage/postgres/payment-repository.ts",
+    "server/storage/postgres/platform-governance-repository.ts",
+    "server/storage/postgres/platform-supervision-repository.ts",
+    "server/storage/postgres/product-governance-repository.ts",
+    "server/storage/postgres/settlement-repository.ts",
+    "server/storage/postgres/viewing-history-repository.ts"
+  ],
+  "changedPaths": [
+    "/app/server/storage/postgres/account-repository.ts",
+    "/app/server/storage/postgres/after-sales-repository.ts",
+    "/app/server/storage/postgres/ai-credit-account.ts",
+    "/app/server/storage/postgres/ai-generation-repository.ts",
+    "/app/server/storage/postgres/commerce-repository.ts",
+    "/app/server/storage/postgres/content-community-repository.ts",
+    "/app/server/storage/postgres/designer-session-repository.ts",
+    "/app/server/storage/postgres/designer-workspace-repository.ts",
+    "/app/server/storage/postgres/identity-profile-sync.ts",
+    "/app/server/storage/postgres/merchant-catalog-repository.ts",
+    "/app/server/storage/postgres/payment-repository.ts",
+    "/app/server/storage/postgres/platform-governance-repository.ts",
+    "/app/server/storage/postgres/platform-supervision-repository.ts",
+    "/app/server/storage/postgres/product-governance-repository.ts",
+    "/app/server/storage/postgres/settlement-repository.ts",
+    "/app/server/storage/postgres/viewing-history-repository.ts",
+    "/app/unified-release-source.json"
+  ],
+  "counts": {
+    "serverFiles": 680,
+    "addedServerFiles": 73,
+    "changedServerFiles": 60
+  },
+  "webChanged": false,
+  "schemaChanges": 0,
+  "mobileBuilds": 0
+}

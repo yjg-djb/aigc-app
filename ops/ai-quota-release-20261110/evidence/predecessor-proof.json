@@ -1,0 +1,9 @@
+{
+  "status": "quota-previous-success-check-passed",
+  "checks": [
+    "actual cover completion shape and sealed maintenance bytes accepted",
+    "six completion changes, maintenance tampering and predecessor failure rejected"
+  ],
+  "serverChanged": false,
+  "fixture": "local synthetic state, not a host receipt"
+}

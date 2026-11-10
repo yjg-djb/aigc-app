@@ -1,0 +1,20 @@
+{
+  "origin": "Observed successful local Docker execution stdout; not a server receipt",
+  "result": {
+    "status": "quota-real-http-and-0148-smoke-passed",
+    "freshIdentity": true,
+    "historicalAdminRead": true,
+    "versionedEdit": true,
+    "idempotentReplay": true,
+    "appCredits": true,
+    "consumerCannotAdmin": true,
+    "managementDomainIsolated": true,
+    "creationAndDisplayShareAccount": true,
+    "activeLimitEnforced": true,
+    "realApi": true,
+    "realEdge": true,
+    "syntheticIdentity": true,
+    "providerCalls": 0,
+    "serverChanged": false
+  }
+}
