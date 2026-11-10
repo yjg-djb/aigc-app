@@ -60,6 +60,7 @@ export function createDesignerSessionController(binding: string, template: Desig
   let serverIntentTurnId: string | null = null;
   const currentCommand = (): Pending | null => pending;
   let dirtyAttributes = false, reading = false, restored = false, attempt = 0;
+  let readingCompletion = Promise.resolve();
   let timer: ReturnType<typeof setTimeout> | undefined;
   let cancelDelay: (() => void) | undefined;
   const listeners = new Set<() => void>();
@@ -85,7 +86,13 @@ export function createDesignerSessionController(binding: string, template: Desig
       : session.status === "failed" ? copy.failed : session.status === "outcome_unknown" || pending || serverIntentTurnId ? copy.unknown : null;
     update({ session, loading: false, uncertain: !!pending || !!serverIntentTurnId || session.status === "outcome_unknown", error: failure,
       ...(!dirtyAttributes ? { attributes: session.attributes } : {}),
-      generationTaskId: intent ? intent.taskId : pending?.kind === "generate" ? pending.key : session.latestGeneration?.id ?? state.generationTaskId });
+      // Explicit direction picks have their own generation receipt. The older
+      // dialogue intent remains needs_clarification with no task ID. Only a receipt
+      // for this exact design version may fill that gap; never resurrect an older task.
+      generationTaskId: pending?.kind === "generate" ? pending.key : intent
+        ? intent.taskId ?? (intent.state === "needs_clarification" && session.latestGeneration?.sessionVersion === session.version
+          ? session.latestGeneration.id : null)
+        : session.latestGeneration?.id ?? state.generationTaskId });
   }
   async function read(owner: NonNullable<typeof lease>) {
     const session = state.session ? await owner.client.get(state.session.id, template) : workspace ? await workspace.read() : await owner.client.latest(template);
@@ -112,12 +119,14 @@ export function createDesignerSessionController(binding: string, template: Desig
     if (!owner?.active || state.busy || reading) return;
     stopTimer(); if (reset) attempt = 0;
     reading = true;
+    let finishRead!: () => void;
+    readingCompletion = new Promise<void>(resolve => { finishRead = resolve; });
     try { await read(owner); await generateReadyTurn(owner); }
     catch (error) { if (owner.active && lease === owner) {
       if (rejected(error)) { pending = null; imageIntent = null; serverIntentTurnId = null; update({ generationTaskId: state.session?.latestGeneration?.id ?? null }); }
       update({ loading: false, uncertain: !!pending || !!serverIntentTurnId, error: pending || serverIntentTurnId ? copy.unknown : errorMessage(error, "read") });
     } }
-    finally { if (owner.active && lease === owner) { reading = false; schedule(owner); } }
+    finally { finishRead(); if (owner.active && lease === owner) { reading = false; schedule(owner); } }
   }
   async function readySession(owner: NonNullable<typeof lease>) {
     if (state.session) return state.session;
@@ -180,9 +189,18 @@ export function createDesignerSessionController(binding: string, template: Desig
     if (waiting(state.session)) { attempt = 8; update({ error: copy.unknown }); }
     return state.session;
   }
-  async function run(operation: (owner: NonNullable<typeof lease>) => Promise<void>) {
+  async function run(operation: (owner: NonNullable<typeof lease>) => Promise<void>, waitForObservation = false) {
     const owner = lease;
-    if (!owner?.active || state.busy || reading || state.loading) return;
+    if (!owner?.active || state.busy) return;
+    if (reading && waitForObservation) {
+      // An explicit pick must not disappear behind an in-flight refresh. Revalidate
+      // its session/version after the read; never apply an old tap to a new offer.
+      const selectedSession = state.session;
+      await readingCompletion;
+      if (!owner.active || lease !== owner || state.error || !selectedSession
+        || state.session?.id !== selectedSession.id || state.session.version !== selectedSession.version) return;
+    }
+    if (state.busy || reading || state.loading) return;
     if (!restored) { await refresh(); return; }
     if (pending || serverIntentTurnId || state.session?.status === "outcome_unknown") { await refresh(); return; }
     stopTimer(); attempt = 0; update({ busy: true, error: null });
@@ -232,7 +250,7 @@ export function createDesignerSessionController(binding: string, template: Desig
         assertOwner(owner);
         pending = null; update({ generationTaskId: task.id, uncertain: false });
         await read(owner);
-      });
+      }, true);
     },
     submit(priceVersion: string | undefined, override?: string, referenceMaterialIds?: readonly string[], onAccepted?: () => void) {
       const message = (override ?? state.draft).trim(), attributes = state.attributes;

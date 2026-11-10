@@ -20,8 +20,7 @@ export function designStageLabel(progress: AgentTaskProgress | null): string | n
     else if (last.capability === "image") stage = last.assetIndex === 1 ? copy.stageRender : copy.stagePlace;
     else stage = last.assetIndex === 1 ? copy.stageFinishing : copy.stageCheck;
   }
-  const seconds = progress.elapsedMs === null ? null : Math.max(0, Math.round(progress.elapsedMs / 1000));
-  return seconds === null ? stage : `${stage} · ${copy.elapsed(seconds)}`;
+  return stage;
 }
 
 /** The public task contract does not expose model stages; the progress view adds them when available. */

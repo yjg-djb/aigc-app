@@ -48,6 +48,14 @@ it("generates exactly the picked direction, replays a repeated pick and never pi
   expect(client.generate).toHaveBeenCalledOnce();
   const first = client.generate.mock.calls[0]![1];
   expect(first).toMatchObject({ expectedVersion: 2, expectedPriceVersion: "creative-v1", conceptId: "direction-2" });
+  // The server keeps the dialogue intent in needs_clarification, and records the
+  // explicit selection separately in latestGeneration. It must remain observable.
+  expect(controller.snapshot().generationTaskId).toBe(first.idempotencyKey);
+  await controller.refresh();
+  expect(controller.snapshot().generationTaskId).toBe(first.idempotencyKey);
+  controller.suspend(); controller.activate(client); await flush();
+  expect(controller.snapshot().generationTaskId).toBe(first.idempotencyKey);
+  expect(client.generate).toHaveBeenCalledOnce();
   expect(first.idempotencyKey).not.toBe(turnId);  // The held intent keeps its own id.
   await controller.chooseConcept("creative-v1", "direction-2");
   expect(client.generate.mock.calls[1]![1].idempotencyKey).toBe(first.idempotencyKey);  // Same pick, same key: replays.
@@ -77,4 +85,46 @@ it("marks a generation as starting only while the picked direction is being sent
   expect(controller.snapshot().startingGeneration).toBe(true);
   release(); await picked; await flush();
   expect(controller.snapshot().startingGeneration).toBe(false);
+});
+
+
+it.each(["same", "new-version", "hidden", "failed"] as const)("handles a pick during an observation (%s)", async outcome => {
+  let session = offer(), finish!: (value: DesignerSession) => void, fail!: (cause: Error) => void;
+  const client = {
+    latest: vi.fn(async () => session), get: vi.fn(async () => session),
+    create: vi.fn(async () => session), turn: vi.fn(async () => session),
+    generate: vi.fn(async (_session, input) => {
+      session = { ...session, latestGeneration: { id: input.idempotencyKey, sessionVersion: session.version } };
+      return designerTask(input.idempotencyKey);
+    }), generation: vi.fn(async (_session, id) => designerTask(id)),
+  } satisfies DesignerClient;
+  const controller = createDesignerSessionController("synthetic-session-account-A", designerTemplate, {}); controllers.push(controller);
+  controller.activate(client); await flush();
+  client.get.mockImplementationOnce(() => new Promise<DesignerSession>((resolve, reject) => { finish = resolve; fail = reject; }));
+  const refreshing = controller.refresh(); await flush();
+  const picked = controller.chooseConcept("creative-v1", "direction-2"); await flush();
+  expect(client.generate).not.toHaveBeenCalled();
+  if (outcome === "hidden") controller.suspend();
+  if (outcome === "failed") fail(new Error("offline"));
+  else finish(outcome === "new-version" ? offer({ version: 3 }) : session);
+  await refreshing; await picked;
+  if (outcome === "same") {
+    expect(client.generate).toHaveBeenCalledOnce();
+    expect(controller.snapshot().generationTaskId).toBe(client.generate.mock.calls[0]![1].idempotencyKey);
+  } else expect(client.generate).not.toHaveBeenCalled();
+});
+
+it.each(["pending", "rejected", "needs_clarification"] as const)("does not show a previous version's task for a %s intent", async intentState => {
+  const session = offer({ latestGeneration: { id: designerUuid(888), sessionVersion: 1 },
+    generationIntent: { id: turnId, state: intentState, taskId: null, failureCode: intentState === "rejected" ? "AI_AGENT_INPUT_REVIEW_REQUIRED" : null } });
+  const client = {
+    latest: vi.fn(async () => session), get: vi.fn(async () => session),
+    create: vi.fn(async () => session), turn: vi.fn(async () => session),
+    generate: vi.fn(async (_session, input) => designerTask(input.idempotencyKey)),
+    generation: vi.fn(async (_session, id) => designerTask(id)),
+  } satisfies DesignerClient;
+  const controller = createDesignerSessionController("synthetic-session-account-A", designerTemplate, {}); controllers.push(controller);
+  controller.activate(client); await flush();
+  expect(controller.snapshot().generationTaskId).toBeNull();
+  expect(client.generate).not.toHaveBeenCalled();
 });

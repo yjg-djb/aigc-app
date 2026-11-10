@@ -85,8 +85,8 @@ it.each([
   [[stage("image", 0, "completed"), stage("vision", 0, "completed"), stage("image", 1, "completed"), stage("vision", 1, "completed")], copy.stageFinishing],
 ] as const)("names the model step a running design is on (%#)", (stages, label) => {
   const processing = { ...task, state: "processing" as const };
-  expect(taskProgressLabel(processing, running([...stages]))).toBe(`${label} · ${copy.elapsed(42)}`);
-  expect(creationProgressLabel(snapshot(), processing, null, running([...stages]))).toBe(`${label} · ${copy.elapsed(42)}`);
+  expect(taskProgressLabel(processing, running([...stages]))).toBe(label);
+  expect(creationProgressLabel(snapshot(), processing, null, running([...stages]))).toBe(label);
 });
 
 it("keeps the generic text without a step view, or with another task's", () => {
@@ -94,5 +94,5 @@ it("keeps the generic text without a step view, or with another task's", () => {
   expect(taskProgressLabel(processing, null)).toBe(copy.processing);
   expect(taskProgressLabel(processing, { ...running([]), id: designerUuid(9) })).toBe(copy.processing);
   expect(taskProgressLabel(processing, { id: task.id, runtimeState: null, elapsedMs: null, stages: [] })).toBe(copy.processing);
-  expect(taskProgressLabel(processing, running([], 5_000, "completed"))).toBe(`${copy.stageFinishing} · ${copy.elapsed(5)}`);
+  expect(taskProgressLabel(processing, running([], 5_000, "completed"))).toBe(copy.stageFinishing);
 });
