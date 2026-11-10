@@ -5,6 +5,7 @@ import { createMobileApiClient, type MobileApiClient, type MobileApiRequestOptio
 import type { PublicContent } from "../src/shared/content/publicContentTypes";
 import type { PublicContentRepository } from "../src/shared/content/publicContentRepository";
 import { MobileApiError } from "../src/platform/network/apiError";
+import { Animated } from "react-native";
 import { AppState } from "./native-test-boundary";
 
 const boundary = vi.hoisted(() => ({
@@ -73,7 +74,7 @@ beforeEach(() => {
     metadata: { platform: "ios", version: "synthetic-home-comments" }, fetchImplementation: fetcher,
     sessionProvider: { readAccessSession: async () => ({ accessToken: "synthetic-comment-token", sessionBinding: boundary.session.sessionBinding }), recoverAccessSession: async () => null } });
 });
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 it("does not show or retry a previous work's mutation after the work changes in the same account", async () => {
   boundary.detail.mockReset().mockImplementation(async contentId => response(contentWire(contentId)));
@@ -135,4 +136,53 @@ it.each(["重试发送评论", "重试"])("recovers a genuinely unknown comment 
   expect(boundary.create.mock.calls[1]).toEqual(original); expect(boundary.comments).toHaveBeenCalledTimes(1); expect(boundary.detail).toHaveBeenCalledTimes(1);
   expect(view.queryByText("正在加载评论…")).toBeNull(); expect(view.getAllByText("保留原评论")).toHaveLength(1);
   expect(accept).toHaveBeenCalledWith(expect.objectContaining({ metrics: expect.objectContaining({ comments: 1 }) }));
+});
+
+it("keeps the last comment presentation during exit but disables its actions and re-reads on reopening", async () => {
+  const view = render(sheet()); await view.findByText("还没有评论");
+  let finish: ((result: { finished: boolean }) => void) | undefined;
+  vi.spyOn(Animated, "timing").mockImplementation((_value, options) => ({
+    start(callback) { if (options.toValue === 0) finish = callback; else callback?.({ finished: true }); },
+    stop() {}, reset() {},
+  }));
+  view.rerender(sheet(false));
+  expect(view.getByRole("dialog").textContent).toContain("还没有评论");
+  expect(view.queryByText("正在加载评论…")).toBeNull();
+  expect(boundary.list).toHaveBeenCalledTimes(1);
+  act(() => finish?.({ finished: true }));
+  expect(view.queryByRole("dialog")).toBeNull();
+  const held = deferred<Awaited<ReturnType<PublicContentRepository["listComments"]>>>();
+  boundary.list.mockReturnValueOnce(held.promise);
+  view.rerender(sheet());
+  expect(view.queryByText("还没有评论")).toBeNull();
+  expect(boundary.list).toHaveBeenCalledTimes(2);
+  await act(async () => held.resolve({ value: { items: [], nextCursor: null }, scope: "public-content-comments", auth: "optional", clientRequestId: "client-B", requestId: "read-B", traceId: null }));
+  expect(view.getByText("还没有评论")).toBeDefined();
+});
+
+it("ignores an old close completion after a rapid reopen", async () => {
+  const closed = vi.fn();
+  const tree = (visible: boolean) => <PublicContentCommentsSheet content={content} visible={visible} onClose={vi.fn()} onClosed={closed} onContentChange={accept} />;
+  const view = render(tree(true)); await view.findByText("还没有评论");
+  let staleFinish: ((result: { finished: boolean }) => void) | undefined;
+  vi.spyOn(Animated, "timing").mockImplementation((_value, options) => ({
+    start(callback) { if (options.toValue === 0) staleFinish = callback; else callback?.({ finished: true }); },
+    stop() {}, reset() {},
+  }));
+  view.rerender(tree(false));
+  view.rerender(tree(true)); await view.findByText("还没有评论");
+  act(() => staleFinish?.({ finished: true }));
+  expect(closed).not.toHaveBeenCalled();
+  expect(view.getByRole("dialog")).toBeDefined();
+});
+
+it("does not retain a closing presentation across an account or work replacement", async () => {
+  const view = render(sheet()); await view.findByText("还没有评论");
+  vi.spyOn(Animated, "timing").mockImplementation(() => ({ start() {}, stop() {}, reset() {} }));
+  view.rerender(sheet(false));
+  expect(view.getByText("还没有评论")).toBeDefined();
+  boundary.session.sessionBinding = "synthetic-account-B";
+  view.rerender(sheet(false, { ...content, id: id(2) }));
+  expect(view.queryByText("还没有评论")).toBeNull();
+  expect(boundary.list).toHaveBeenCalledTimes(1);
 });

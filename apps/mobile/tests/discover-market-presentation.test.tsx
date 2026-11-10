@@ -1,5 +1,5 @@
-import { createElement, useEffect, type ReactNode } from "react";
-import { cleanup, fireEvent, render, within } from "@testing-library/react";
+import { createElement, forwardRef, useEffect, useImperativeHandle, type Ref, type ReactNode } from "react";
+import { act, cleanup, fireEvent, render, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { PublicContent } from "../src/shared/content/publicContentTypes.ts";
 import type { PublicReadState } from "../src/shared/api/publicReadState.ts";
@@ -11,6 +11,8 @@ import { MobileApiError } from "../src/platform/network/apiError.ts";
 const boundary = vi.hoisted(() => ({
   feed: { status: "loading" } as PublicReadState<PublicContentFeedView>,
   feedback: "idle", pageError: null as MobileApiError|null, endReached: null as null|(()=>void),
+  listMounts: 0, scrollToIndex: vi.fn(), anchor: null as string | null,
+  viewable: null as null | ((event: { viewableItems: { index: number; isViewable: boolean }[] }) => void),
   layoutHeight: 640, keyboard: new Map<string, Set<() => void>>(),
   status: "signed-out", retry: vi.fn(), loadMore: vi.fn(), signIn: vi.fn(), verify: vi.fn(), accept: vi.fn(), like: vi.fn(), save: vi.fn(), follow: vi.fn(),
 }));
@@ -24,10 +26,17 @@ vi.mock("react-native", async importOriginal => {
   function Pressable({ children, onPress, disabled, accessibilityLabel, accessibilityState }: { children?: ReactNode; onPress?: () => void; disabled?: boolean; accessibilityLabel?: string; accessibilityState?: { selected?: boolean; expanded?: boolean } }) {
     return createElement("button", { onClick: onPress, disabled, "aria-label": accessibilityLabel, "aria-pressed": accessibilityState?.selected, "aria-expanded": accessibilityState?.expanded }, children);
   }
-  function FlatList({ data, renderItem, ListHeaderComponent, ListFooterComponent, pagingEnabled, onEndReached, initialScrollIndex }: { data: readonly unknown[]; renderItem: (value: { item: unknown }) => ReactNode; ListHeaderComponent?: ReactNode; ListFooterComponent?: ReactNode; pagingEnabled?: boolean; initialScrollIndex?:number; onEndReached?:()=>void }) {
-    if(pagingEnabled)boundary.endReached=onEndReached??null;
-    return createElement("div", { "data-testid": pagingEnabled ? "paged-feed" : "catalog-list", "data-initial-index":initialScrollIndex }, ListHeaderComponent, data.map((item, i) => createElement("div", { key: i }, renderItem({ item }))), ListFooterComponent);
-  }
+  const FlatList = forwardRef(function FlatList({ data, renderItem, ListHeaderComponent, ListFooterComponent, pagingEnabled, onEndReached, initialScrollIndex, onViewableItemsChanged }: {
+    data: readonly unknown[]; renderItem: (value: { item: unknown; index: number }) => ReactNode;
+    ListHeaderComponent?: ReactNode; ListFooterComponent?: ReactNode; pagingEnabled?: boolean; initialScrollIndex?: number;
+    onEndReached?: () => void; onViewableItemsChanged?: NonNullable<typeof boundary.viewable>;
+  }, ref: Ref<{ scrollToIndex: typeof boundary.scrollToIndex }>) {
+    if (pagingEnabled) { boundary.endReached = onEndReached ?? null; boundary.viewable = onViewableItemsChanged ?? null; }
+    useEffect(() => { if (pagingEnabled) boundary.listMounts++; }, [pagingEnabled]);
+    useImperativeHandle(ref, () => ({ scrollToIndex: boundary.scrollToIndex }), []);
+    return createElement("div", { "data-testid": pagingEnabled ? "paged-feed" : "catalog-list", "data-initial-index": initialScrollIndex },
+      ListHeaderComponent, data.map((item, i) => createElement("div", { key: i }, renderItem({ item, index: i }))), ListFooterComponent);
+  });
   const Keyboard = { isVisible: () => false, addListener: (name: string, callback: () => void) => {
     const listeners = boundary.keyboard.get(name) ?? new Set<() => void>(); boundary.keyboard.set(name, listeners); listeners.add(callback);
     return { remove: () => { listeners.delete(callback); } };
@@ -47,13 +56,14 @@ vi.mock("react-native", async importOriginal => {
 vi.mock("../src/shared/accessibility/useReducedMotion.ts", () => ({ useReducedMotion: () => true }));
 vi.mock("../src/shared/config/mobileRuntime.ts", () => ({ mobileApiConfiguration: { status: "configured", baseUrl: "https://synthetic.invalid/api" } }));
 vi.mock("../src/platform/auth/MobileSessionProvider.tsx", () => ({ useMobileSession: () => ({ status: boundary.status, sessionBinding: null, busy: false, signIn: boundary.signIn, verify: boundary.verify }) }));
-vi.mock("../src/features/content/usePublicContentFeed.ts", () => ({ usePublicContentFeed: () => ({ state: boundary.feed, retry: boundary.retry, loadMore: boundary.loadMore, acceptAuthoritative: boundary.accept, loadingMore: false, loadMoreError: boundary.pageError, maxLoaded: 100 }) }));
+vi.mock("../src/features/content/usePublicContentFeed.ts", () => ({ usePublicContentFeed: (_mode: string, _revision: number, anchor: string | null) => (boundary.anchor = anchor, { state: boundary.feed, retry: boundary.retry, loadMore: boundary.loadMore, acceptAuthoritative: boundary.accept, loadingMore: false, loadMoreError: boundary.pageError, maxLoaded: 100 }) }));
 vi.mock("../src/features/content/usePublicContentActions.ts", () => ({ usePublicContentActions: () => ({ sessionStatus: boundary.status, sessionBusy: false, authenticate: boundary.signIn, toggleLike: boundary.like, toggleSave: boundary.save, toggleFollow: boundary.follow, mutation: { busy: false, feedback: { status: boundary.feedback, message:"已点赞" }, retry: vi.fn() } }) }));
 vi.mock("../src/features/content/PublicContentCommentsSheet.tsx", () => ({ PublicContentCommentsSheet: ({ visible }: { visible: boolean }) => visible ? <div>评论面板</div> : null }));
 vi.mock("../src/features/content/useContentRelatedProducts.ts", () => ({ useContentRelatedProducts: () => ({ items: { "product-A": { status: "error", error: new MobileApiError({ kind: "network", code: "OFFLINE", message: "商品暂时无法加载。" }) } }, retry: vi.fn() }) }));
 vi.mock("../src/features/content/usePublicSearch.ts", () => ({ usePublicSearch: () => ({ state: { status: "empty" }, retry: vi.fn() }) }));
 vi.mock("../src/features/content/ContentMutationFeedbackView.tsx", () => ({ ContentMutationFeedbackView: ({ onAuthenticate }: { onAuthenticate: () => void }) => <button onClick={onAuthenticate}>登录反馈</button> }));
 vi.mock("../src/shared/ui/ShareSheet.tsx", () => ({ ShareSheet: () => null }));
+import { ScreenFocusContext } from "../src/platform/navigation/ScreenFocus.tsx";
 import { PublicDiscoverScreen } from "../src/features/discover/PublicDiscoverScreen.tsx";
 import { ConnectedMarketScreen } from "../src/features/market/ConnectedMarketScreen.tsx";
 import { MarketProductCard } from "../src/features/market/MarketProductCard.tsx";
@@ -69,7 +79,7 @@ const openAccount = vi.fn();
 const openSearch = vi.fn();
 function market(state: Parameters<typeof ConnectedMarketScreen>[0]["state"]) { return <ConnectedMarketScreen state={state} loadingMoreProducts={false} productPageFailure={null} loadingMoreExperience={false} experiencePageFailure={null} maxLoaded={100} onLoadMoreProducts={boundary.loadMore} onLoadMoreExperience={vi.fn()} onOpenProduct={openProduct} onRetry={boundary.retry} onOpenCart={boundary.signIn} onOpenSearch={openSearch} />; }
 function discover() { return <PublicDiscoverScreen onOpenPublishing={vi.fn()} contentFeedRevision={0} onOpenContent={vi.fn()} onOpenProduct={openProduct} onOpenAccount={openAccount} onSearch={vi.fn()} />; }
-beforeEach(() => { vi.clearAllMocks(); vi.stubGlobal("require", () => 1); boundary.layoutHeight = 640; boundary.keyboard.clear(); boundary.feed = { status: "loading" }; boundary.status = "signed-out"; boundary.feedback = "idle"; boundary.pageError=null; boundary.endReached=null; });
+beforeEach(() => { vi.clearAllMocks(); vi.stubGlobal("require", () => 1); boundary.layoutHeight = 640; boundary.listMounts = 0; boundary.anchor = null; boundary.viewable = null; boundary.keyboard.clear(); boundary.feed = { status: "loading" }; boundary.status = "signed-out"; boundary.feedback = "idle"; boundary.pageError=null; boundary.endReached=null; });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 it("keeps the immersive shell and retry instead of demo stories when the API fails", () => {
@@ -228,4 +238,33 @@ it("keeps a page's open comments when the keyboard shrinks the feed, and applies
   expect(view.getByText("评论面板")).toBeDefined();  // Previously the list was rebuilt here and the panel vanished.
   emit("keyboardDidHide"); boundary.layoutHeight = 640; view.rerender(discover());
   expect(view.getByText("评论面板")).toBeDefined();
+});
+
+it("keeps the same feed list and current work while a covered home gains and loses the bottom-bar height", () => {
+  const items = Array.from({ length: 4 }, (_, i) => ({ ...content, id: `work-${i}`, relatedProductIds: [] }));
+  boundary.feed = { status: "content", data: { items, nextCursor: null, capped: false, presentationEvidence: { ...evidence, scope: "public-content-feed-recommend" } } };
+  const tree = (focused: boolean) => <ScreenFocusContext.Provider value={focused}>{discover()}</ScreenFocusContext.Provider>;
+  const view = render(tree(true));
+  act(() => boundary.viewable?.({ viewableItems: [{ index: 3, isViewable: true }] }));
+  const original = view.getByTestId("paged-feed");
+  boundary.layoutHeight = 700; view.rerender(tree(false));
+  expect(view.getByTestId("paged-feed")).toBe(original);
+  expect(boundary.listMounts).toBe(1);
+  expect(boundary.anchor).toBe("work-3");
+  boundary.layoutHeight = 640; view.rerender(tree(true));
+  expect(view.getByTestId("paged-feed")).toBe(original);
+  expect(boundary.listMounts).toBe(1);
+  expect(boundary.anchor).toBe("work-3");
+});
+
+it("resizes the focused feed without recreating its rows and repositions to the current work", () => {
+  const items = Array.from({ length: 4 }, (_, i) => ({ ...content, id: `work-${i}`, relatedProductIds: [] }));
+  boundary.feed = { status: "content", data: { items, nextCursor: null, capped: false, presentationEvidence: { ...evidence, scope: "public-content-feed-recommend" } } };
+  const view = render(discover());
+  act(() => boundary.viewable?.({ viewableItems: [{ index: 2, isViewable: true }] }));
+  const original = view.getByTestId("paged-feed");
+  boundary.layoutHeight = 680; view.rerender(discover());
+  expect(view.getByTestId("paged-feed")).toBe(original);
+  expect(boundary.scrollToIndex).toHaveBeenCalledWith({ index: 2, animated: false });
+  expect(boundary.listMounts).toBe(1);
 });

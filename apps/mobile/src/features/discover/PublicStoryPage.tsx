@@ -2,7 +2,7 @@ import { AppModal as Modal } from "../../shared/ui/AppModal";
 import { useScreenActivity } from "../../platform/navigation/ScreenFocus.tsx";
 import type { FeedPlaybackMemory } from "../../shared/content/recommendationFeedback.ts";
 import { useRecommendationFeedback } from "./useRecommendationFeedback.ts";
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import type { PublicContent } from "../../shared/content/publicContentTypes.ts";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion.ts";
@@ -43,13 +43,14 @@ export const PublicStoryPage = memo(function PublicStoryPage({ playbackMemory, o
   const relatedProductsOpen = relatedProductsMode !== null;
   const [barHeight, setBarHeight] = useState<number>(touchTargets.minimum);
   const [commentsVisible, setCommentsVisible] = useState(false);
+  const [commentsPresented, setCommentsPresented] = useState(false);
   const [authorVisible, setAuthorVisible] = useState(false);
   const [shareVisible, setShareVisible] = useState(false);
   const [feedbackVisible, setFeedbackVisible] = useState(false);
   const reducedMotion = useReducedMotion();
   const foreground=useScreenActivity();
   const [optionsVisible,setOptionsVisible]=useState(false),[dismissing,setDismissing]=useState(false),[dismissError,setDismissError]=useState(false);
-  const obscured=relatedProductsOpen||commentsVisible||authorVisible||shareVisible||feedbackVisible||optionsVisible;
+  const obscured=relatedProductsOpen||commentsPresented||authorVisible||shareVisible||feedbackVisible||optionsVisible;
   // Comments (user, 2026-11-09): the page's own video shrinks into the space above the panel and keeps its exact frame
   // (playing on, or paused where it was) instead of a copied cover image; closing returns it to exactly this frame.
   const window = useWindowDimensions();
@@ -58,7 +59,7 @@ export const PublicStoryPage = memo(function PublicStoryPage({ playbackMemory, o
   const [commentsProgress] = useState(() => new Animated.Value(0));
   const [mediaFrame, setMediaFrame] = useState<{ x: number; y: number; width: number; height: number } | null>(null);
   const openComments = () => {
-    const show = (frame: typeof mediaFrame) => { setMediaFrame(frame); setCommentsVisible(true); };
+    const show = (frame: typeof mediaFrame) => { setMediaFrame(frame); setCommentsPresented(true); setCommentsVisible(true); };
     if (!roomy || !page.current?.measureInWindow) { show(null); return; }
     page.current.measureInWindow((x, y, width, frameHeight) => show(Number.isFinite(y) && width > 0 && frameHeight > 0 ? { x, y, width, height: frameHeight } : null));
   };
@@ -74,13 +75,19 @@ export const PublicStoryPage = memo(function PublicStoryPage({ playbackMemory, o
   // closing (the flash in iOS 32, 2026-11-09). Both layers are also collapsable={false}.
   const shiftX = mediaFrame ? window.width / 2 - (mediaFrame.x + mediaFrame.width / 2) : 0;
   const shiftY = mediaFrame ? coverTop / 2 - (mediaFrame.y + mediaFrame.height / 2) : 0;
-  const mediaStyle = { overflow: "hidden" as const, borderRadius: mediaFrame ? radii.sm / shrink : 0, transform: [
-    { translateX: commentsProgress.interpolate({ inputRange: [0, 1], outputRange: [0, shiftX] }) },
-    { translateY: commentsProgress.interpolate({ inputRange: [0, 1], outputRange: [0, shiftY] }) },
-    { scale: commentsProgress.interpolate({ inputRange: [0, 1], outputRange: [1, shrink] }) }] };
-  const overlayOpacity = commentsProgress.interpolate({ inputRange: [0, 1], outputRange: [1, mediaFrame ? 0 : 1] });
+  // Preserve the native interpolation graph through closing and unrelated renders. Keep the measured endpoints
+  // after exit: progress=0 already restores the full-size frame, with zero corner radius and full overlay opacity.
+  const mediaStyle = useMemo(() => ({ overflow: "hidden" as const,
+    borderRadius: commentsProgress.interpolate({ inputRange: [0, 1], outputRange: [0, radii.sm / shrink] }),
+    transform: [
+      { translateX: commentsProgress.interpolate({ inputRange: [0, 1], outputRange: [0, shiftX] }) },
+      { translateY: commentsProgress.interpolate({ inputRange: [0, 1], outputRange: [0, shiftY] }) },
+      { scale: commentsProgress.interpolate({ inputRange: [0, 1], outputRange: [1, shrink] }) }],
+  }), [commentsProgress, shiftX, shiftY, shrink]);
+  const hasMediaFrame = mediaFrame !== null;
+  const overlayOpacity = useMemo(() => commentsProgress.interpolate({ inputRange: [0, 1], outputRange: [1, hasMediaFrame ? 0 : 1] }), [commentsProgress, hasMediaFrame]);
   // A shrunk, visible video keeps playing; behind the opaque panel (large text, short screens) it pauses as before.
-  const mediaObscured=relatedProductsOpen||(commentsVisible&&!mediaFrame)||authorVisible||shareVisible||feedbackVisible||optionsVisible;
+  const mediaObscured=relatedProductsOpen||(commentsPresented&&!mediaFrame)||authorVisible||shareVisible||feedbackVisible||optionsVisible;
   useEffect(()=>{if(!onPanelChange)return;onPanelChange(content.id,obscured);return()=>onPanelChange(content.id,false);},[content.id,obscured,onPanelChange]);
   const recommendation=useRecommendationFeedback(content,active&&foreground&&!obscured,active&&foreground);
   // Loading plan B: a work watched for a second has its first related product read ahead, so opening it is instant.
@@ -149,7 +156,7 @@ export const PublicStoryPage = memo(function PublicStoryPage({ playbackMemory, o
       <View style={styles.modalRoot}><Pressable accessibilityRole="button" accessibilityLabel={copy.close} onPress={() => setFeedbackVisible(false)} style={styles.scrim} /><View accessibilityViewIsModal style={styles.sheet}><Pressable accessibilityRole="button" onPress={() => setFeedbackVisible(false)} style={styles.close}><Text>{copy.close}</Text></Pressable><ScrollView><ContentMutationFeedbackView feedback={actions.mutation.feedback} onAuthenticate={() => { setFeedbackVisible(false); onOpenAccount(); }} onRetry={() => void actions.mutation.retry()} /></ScrollView></View></View>
     </Modal>
     <PublicContentCommentsSheet content={content} onClose={closeComments} onContentChange={onContentChange} visible={commentsVisible}
-      progress={commentsProgress} mediaBehind={mediaFrame !== null} onClosed={() => setMediaFrame(null)} />
+      progress={commentsProgress} mediaBehind={mediaFrame !== null} onClosed={() => setCommentsPresented(false)} />
     <Modal transparent visible={optionsVisible} animationType={reducedMotion?"none":"fade"} onRequestClose={()=>{if(!dismissing)setOptionsVisible(false);}}>
       <View style={styles.modalRoot}><Pressable accessibilityRole="button" accessibilityLabel={copy.close} disabled={dismissing} onPress={()=>setOptionsVisible(false)} style={styles.scrim}/>
         <View accessibilityViewIsModal style={styles.sheet}>

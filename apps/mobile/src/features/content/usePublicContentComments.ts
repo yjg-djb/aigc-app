@@ -61,6 +61,9 @@ export function usePublicContentComments(contentId: string, visible: boolean, ac
   const paginationInFlight = useRef<string | null>(null);
   const acceptedAuthorityRevision = useRef(0);
   const [result, setResult] = useState<{ readonly key: string; readonly state: PublicReadState<PublicContentCommentListView> }>({ key:requestKey,state:publicReadLoading });
+  // A future opening is a new read, even when its boolean request key matches the last opening.
+  // The sheet owns its short-lived exit presentation; the controller must not reuse a closed read.
+  if (result.key !== requestKey) setResult({ key: requestKey, state: publicReadLoading });
   const [pageActivity, setPageActivity] = useState<{ readonly key: string; readonly loading: boolean; readonly error: MobileApiError | null }>({ key:requestKey,loading:false,error:null });
 
   const readAuthority = useCallback(async (repository: PublicContentRepository): Promise<CommentsAuthority> => {

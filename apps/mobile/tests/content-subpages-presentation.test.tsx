@@ -47,7 +47,11 @@ vi.mock("../src/shared/api/runtimeReadinessRepository.ts", () => ({ assessRuntim
 vi.mock("../src/shared/catalog/publicCatalog.ts", () => ({ publicCatalog: { getProductDetail: boundary.catalog } }));
 vi.mock("../src/features/content/usePublicContentDetail.ts", () => ({ usePublicContentDetail: () => ({ state: boundary.detail ? { status: "content", data: { content: boundary.detail } } : { status: "loading" }, retry: boundary.retry, acceptAuthoritative: boundary.accept }) }));
 vi.mock("../src/features/content/usePublicContentActions.ts", () => ({ usePublicContentActions: () => ({ sessionStatus: boundary.status, sessionBusy: false, authenticate: boundary.authenticate, toggleLike: boundary.like, toggleSave: boundary.save, toggleFollow: boundary.follow, mutation: { busy: false, feedback: { status: "idle" }, retry: boundary.retry } }) }));
-vi.mock("../src/features/content/usePublicContentComments.ts", () => ({ usePublicContentComments: () => ({ sessionStatus: boundary.status, sessionBusy: false, authenticate: boundary.authenticate, loadingMore: false, loadMoreError: null, maxLoaded: 100, mutation: { busy: false, feedback: { status: "idle" }, retry: boundary.retry }, createComment: boundary.createComment, deleteComment: boundary.deleteComment, retryRead: boundary.retry, state: { status: "empty", data: { items: [], nextCursor: null } } }) }));
+vi.mock("../src/features/content/usePublicContentComments.ts", () => {
+  // Match the real controller's immutable read result: rerendering does not manufacture a new server result.
+  const state = { status: "empty", data: { items: [], nextCursor: null } };
+  return { usePublicContentComments: () => ({ sessionStatus: boundary.status, sessionBusy: false, authenticate: boundary.authenticate, loadingMore: false, loadMoreError: null, maxLoaded: 100, mutation: { busy: false, feedback: { status: "idle" }, retry: boundary.retry }, createComment: boundary.createComment, deleteComment: boundary.deleteComment, retryRead: boundary.retry, state }) };
+});
 vi.mock("../src/features/content/usePublicContentFeed.ts", () => ({ usePublicContentFeed: () => ({ state: boundary.recommendations.length ? { status: "content", data: { items: boundary.recommendations } } : { status: "empty", data: { items: [] } }, retry: boundary.recommendationRetry }) }));
 vi.mock("../src/features/content/usePublicSearch.ts", () => ({ usePublicSearch: (query: string, type: string) => {
   boundary.queries.push({ query, type });

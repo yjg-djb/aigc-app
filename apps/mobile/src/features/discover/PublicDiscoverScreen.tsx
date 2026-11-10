@@ -1,5 +1,6 @@
+import { useScreenActivity } from "../../platform/navigation/ScreenFocus.tsx";
 import { HomeMessageEntry } from "../messages/HomeMessageEntry.tsx";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Animated, FlatList, Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, View, type ViewToken } from "react-native";
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import { isMobileApiError } from "../../platform/network/apiError.ts";
@@ -30,15 +31,17 @@ type Props = {
 
 export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpenProduct, onOpenAccount, onSearch, onOpenPublishing, onOpenMessages }: Props) {
   const session = useMobileSession();
+  const foreground = useScreenActivity();
+  const foregroundRef = useRef(foreground);
+  useLayoutEffect(() => { foregroundRef.current = foreground; }, [foreground]);
   const [mode, setMode] = useState<PublicContentFeedMode>("recommend");
   const [pageHeight, setPageHeight] = useState(0);
   const [panelOpen, setPanelOpen] = useState(false);
-  // The list is keyed by page height, so a new height rebuilds every page and drops their open panels. The App's
-  // keyboard-avoiding root shrinks this view while a comment box has the keyboard; hold the height while the
-  // keyboard or any page panel is open and apply the measured height once both are closed.
+  // A covering route hides the bottom bar and changes the retained home's viewport. Keep the page geometry
+  // while hidden (and throughout a panel/keyboard transition); height must never be a React list identity.
   const measuredHeight = useRef(0), keyboardOpen = useRef(Keyboard.isVisible()), openPanels = useRef(new Set<string>());
   const settleHeight = useCallback(() => {
-    if (!keyboardOpen.current && openPanels.current.size === 0 && measuredHeight.current > 0) setPageHeight(measuredHeight.current);
+    if (foregroundRef.current && !keyboardOpen.current && openPanels.current.size === 0 && measuredHeight.current > 0) setPageHeight(measuredHeight.current);
   }, []);
   useEffect(() => {
     const show = Keyboard.addListener(Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow", () => { keyboardOpen.current = true; });
@@ -61,6 +64,7 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
   const [activeIndex, setActiveIndex] = useState(-1);
   const [visibleIndex, setVisibleIndex] = useState<number | null>(null);
   const onViewableItemsChanged = useCallback(({ viewableItems }: { viewableItems: ViewToken[] }) => {
+    if (!foregroundRef.current) return;
     const next = viewableItems.find(item => item.isViewable)?.index;
     setVisibleIndex(next ?? null);
     if (next != null) setActiveIndex(next);
@@ -76,9 +80,27 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
   useEffect(() => { setProductMode(null); setActiveIndex(-1); setScrolling(false); }, [mode, session.sessionBinding, session.status]);
   const resumeContentId=resume?.scope===resumeScope?resume.id:null;
   const feed = usePublicContentFeed(mode, contentFeedRevision,resumeContentId);
+  // Capture every departure, including the header's publish/messages/search actions and tab switches.
+  // Updating the request anchor only on departure avoids a feed request on every swipe.
+  const lastViewed = useRef<{ scope: string; id: string } | null>(null);
+  useLayoutEffect(() => {
+    if (foreground) {
+      const item = feed.state.status === "content" ? feed.state.data.items[activeIndex] : undefined;
+      if (item && !feed.revalidating) lastViewed.current = { scope: resumeScope, id: item.id };
+      return;
+    }
+    const anchor = lastViewed.current;
+    if (anchor?.scope === resumeScope) setResume(prior => prior?.scope === anchor.scope && prior.id === anchor.id ? prior : anchor);
+  }, [foreground, feed.state, feed.revalidating, activeIndex, resumeScope]);
   // On return the list stays mounted while the feed revalidates; when the fresh read lands, re-anchor once on the
   // item the person left from (it may have moved), without remounting the list or its videos.
   const list = useRef<FlatList<PublicContent>>(null);
+  const previousHeight = useRef(pageHeight);
+  useLayoutEffect(() => {
+    const resized = previousHeight.current > 0 && previousHeight.current !== pageHeight;
+    previousHeight.current = pageHeight;
+    if (resized && activeIndex >= 0) list.current?.scrollToIndex({ index: activeIndex, animated: false });
+  }, [pageHeight, activeIndex]);
   const [anchorPending, setAnchorPending] = useState(false);
   if (feed.revalidating && !anchorPending) setAnchorPending(true);
   useEffect(() => {
@@ -116,7 +138,7 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
       {feed.state.status === "empty" ? <FeedState title={mode === "following" ? copy.followingEmpty : copy.empty} body={mode === "following" ? copy.followingEmptyBody : copy.emptyBody} action={mode === "following" ? copy.backToRecommend : copy.retry} onAction={() => mode === "following" ? setMode("recommend") : feed.retry()} /> : null}
       {feed.state.status === "content" && pageHeight > 0 ? <FlatList
         ref={list}
-        key={`${mode}:${session.sessionBinding ?? session.status}:${pageHeight}`}
+        key={resumeScope}
         data={feed.state.data.items}
         keyExtractor={item => item.id}
         pagingEnabled

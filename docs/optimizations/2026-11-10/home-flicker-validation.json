@@ -1,0 +1,30 @@
+{
+  "date": "2026-11-10",
+  "baseline": "a9a0a1845cb08658332a465a3d2dc6adf12d8204",
+  "testCommand": "node node_modules/vitest/vitest.mjs run --config apps/mobile/tests/navigation-lifecycle.config.ts --reporter=default --reporter=json --outputFile.json=.tmp/home-flicker-final-mobile.json",
+  "success": true,
+  "testFilesPassed": 148,
+  "testsPassed": 1610,
+  "testsFailed": 0,
+  "testStartEpochMilliseconds": 1794288209949,
+  "rawResultSha256": "895b4796648c538cd8b75ce269b8a95a9e0c7c194989eac76ca6e2b08530b4c3",
+  "sourceDigestConvention": "SHA-256 of UTF-8 source normalized to LF (independent of Git autocrlf)",
+  "sourceSha256": {
+    "apps/mobile/src/features/content/PublicContentCommentsSheet.tsx": "e84ddab7985125ecc46dca8740a432199267b7c444241e5b7c326a5ede6b6efd",
+    "apps/mobile/src/features/content/usePublicContentComments.ts": "8b06703b42875d4c9b234eefd222dffe5341cfc336a6795eeda6a98076fe01ef",
+    "apps/mobile/src/features/discover/PublicDiscoverScreen.tsx": "c5c3aa2cd6f8496eb8afe0198defdc78a7546a79cd997eadb6aab0bee7793e6f",
+    "apps/mobile/src/features/discover/PublicStoryPage.tsx": "b4e319f66c87fccb1fd8dd9610681eef46ff647d7e5acd97f562a005f0724cce",
+    "apps/mobile/tests/content-subpages-presentation.test.tsx": "2d6a6707b7c5c3d049adbbe62bf881aee5c968a6f766300428ee4c77027d2224",
+    "apps/mobile/tests/discover-market-presentation.test.tsx": "844415d44cf3c70384e6eddb6478550ef5abc8694e490157c2c7af826e478ce9",
+    "apps/mobile/tests/home-comments-recovery.test.tsx": "194914c5321c705c5708ec796c4e1bd97ead5c824e9b1837d8af0b4424a6a8fe",
+    "apps/mobile/tests/story-transition-continuity.test.tsx": "9479e132b8574d882d16ef1c0dfa1131a94e09584968343394f92f8631b6a1d9"
+  },
+  "typecheck": "passed",
+  "scopedEslint": {
+    "errors": 0,
+    "preExistingWarnings": 5
+  },
+  "mobileGuardrailsAndStagingBinding": "passed with pre-existing candidate exceptions and size warnings",
+  "installationPackageBuilt": false,
+  "realDeviceVerified": false
+}

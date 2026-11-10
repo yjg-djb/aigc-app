@@ -1,7 +1,7 @@
 import { AppModal as Modal } from "../../shared/ui/AppModal";
 import { RowsSkeleton } from "../../shared/ui/Skeleton.tsx";
 import { SheetKeyboardSurface } from "../../shared/ui/AppModal";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { searchPages } from "../../shared/messages/searchPages.ts";
 import { ActivityIndicator, Animated, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 
@@ -43,20 +43,30 @@ export function PublicContentCommentsSheet({ content, visible, onClose, onConten
   if (visible && !shown) setShown(true);
   useEffect(() => {
     if (!shown) return;
+    let current = true;
     const animation = Animated.timing(progress, { toValue: visible ? 1 : 0, duration: reducedMotion ? 0 : motion.shareSheet, easing: easeOutCubic, useNativeDriver: true });
-    animation.start(({ finished }) => { if (finished && !visible) { setShown(false); closed.current?.(); } });
-    return () => animation.stop();
+    animation.start(({ finished }) => { if (current && finished && !visible) { setShown(false); closed.current?.(); } });
+    return () => { current = false; animation.stop(); };
   }, [progress, reducedMotion, shown, visible]);
   // Feed (user, 2026-11-09): the panel showed the cover image, not the paused video frame, and on closing the copy
   // grew larger than the feed's own picture and jumped. There the real media shrinks behind a see-through top.
   const behind = mediaBehind && roomy;
-  const coverScale = progress.interpolate({ inputRange: [0, 1], outputRange: [1, Math.max(0.2, (coverTop - 2 * spacing.sm) / window.height)] });
-  const coverShift = progress.interpolate({ inputRange: [0, 1], outputRange: [0, (coverTop - window.height) / 2] });
-  const sheetShift = progress.interpolate({ inputRange: [0, 1], outputRange: [sheetHeight, 0] });
+  const coverScale = useMemo(() => progress.interpolate({ inputRange: [0, 1], outputRange: [1, Math.max(0.2, (coverTop - 2 * spacing.sm) / window.height)] }), [progress, coverTop, window.height]);
+  const coverShift = useMemo(() => progress.interpolate({ inputRange: [0, 1], outputRange: [0, (coverTop - window.height) / 2] }), [progress, coverTop, window.height]);
+  const sheetShift = useMemo(() => progress.interpolate({ inputRange: [0, 1], outputRange: [sheetHeight, 0] }), [progress, sheetHeight]);
   // The sheet's bottom padding already separates the composer from the screen edge.
   const { lift: keyboardLift, inset: keyboardInset, rootRef: keyboardRootRef, onRootLayout: onKeyboardRootLayout } = useKeyboardLift(spacing.md);
   const comments = usePublicContentComments(content.id, visible, onContentChange);
   const draftScope=`${content.id}:${comments.sessionStatus}:${comments.sessionBinding??"anonymous"}`;
+  // Closing invalidates reads/writes immediately, but the native exit animation still displays this sheet.
+  // Retain only its presentation until exit finishes; a new work/account or reopening uses fresh state.
+  const [presentation, setPresentation] = useState<{ scope: string; state: typeof comments.state } | null>(null);
+  if (visible && (presentation?.scope !== draftScope || presentation.state !== comments.state)) {
+    setPresentation({ scope: draftScope, state: comments.state });
+  } else if (presentation && (!shown || presentation.scope !== draftScope)) {
+    setPresentation(null);
+  }
+  const commentState = !visible && presentation?.scope === draftScope ? presentation.state : comments.state;
   const [draftState,setDraftState]=useState({scope:draftScope,value:""});
   const draft=draftState.scope===draftScope?draftState.value:"";
   if(draftState.scope!==draftScope)setDraftState({scope:draftScope,value:""});
@@ -91,7 +101,7 @@ export function PublicContentCommentsSheet({ content, visible, onClose, onConten
 
   return (
     <Modal animationType="none" onRequestClose={onClose} transparent visible={shown}>
-      <View ref={keyboardRootRef} collapsable={false} onLayout={onKeyboardRootLayout} style={[styles.modalRoot, behind && styles.modalRootBehind]}>
+      <View ref={keyboardRootRef} collapsable={false} pointerEvents={visible ? "auto" : "none"} accessibilityElementsHidden={!visible} importantForAccessibility={visible ? "auto" : "no-hide-descendants"} onLayout={onKeyboardRootLayout} style={[styles.modalRoot, behind && styles.modalRootBehind]}>
         <Pressable accessibilityLabel="关闭评论面板" accessibilityRole="button" onPress={onClose} style={[styles.scrim, behind && styles.scrimBehind]} />
         {roomy && !behind ? <Animated.View pointerEvents="none" style={[styles.coverLayer, { transform: [{ translateY: coverShift }, { scale: coverScale }] }]}>
           {/* Same fit as the feed and detail pictures: a product is shown whole, so the copy is never larger than them. */}
@@ -113,10 +123,10 @@ export function PublicContentCommentsSheet({ content, visible, onClose, onConten
           {comments.mutation.feedback.status === "failure" ? <ContentMutationFeedbackView feedback={comments.mutation.feedback} onAuthenticate={() => { onClose(); void comments.authenticate(); }} onRetry={() => void retryMutation()} /> : null}
 
           <ScrollView contentContainerStyle={[styles.list, keyboardInset > 0 && { paddingBottom: spacing.md + keyboardInset }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={styles.scroll}>
-            {comments.state.status === "loading" ? <RowsSkeleton label="正在加载评论…" count={3} /> : null}
-            {comments.state.status === "error" ? <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.state}><Text style={styles.stateTitle}>评论暂时无法读取</Text><Text style={styles.stateText}>{comments.state.error.message}</Text>{isMobileApiError(comments.state.error) ? <ProblemReference code={comments.state.error.code} traceId={comments.state.error.traceId} style={styles.stateMeta} /> : null}<Pressable accessibilityRole="button" onPress={comments.retryRead} style={styles.stateAction}><Text style={styles.stateActionText}>重新读取</Text></Pressable></View> : null}
-            {comments.state.status === "empty" ? <View accessibilityLiveRegion="polite" style={styles.state}><Text style={styles.stateTitle}>还没有评论</Text></View> : null}
-            {comments.state.status === "content" ? comments.state.data.items.map((comment) => (
+            {commentState.status === "loading" ? <RowsSkeleton label="正在加载评论…" count={3} /> : null}
+            {commentState.status === "error" ? <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.state}><Text style={styles.stateTitle}>评论暂时无法读取</Text><Text style={styles.stateText}>{commentState.error.message}</Text>{isMobileApiError(commentState.error) ? <ProblemReference code={commentState.error.code} traceId={commentState.error.traceId} style={styles.stateMeta} /> : null}<Pressable accessibilityRole="button" onPress={comments.retryRead} style={styles.stateAction}><Text style={styles.stateActionText}>重新读取</Text></Pressable></View> : null}
+            {commentState.status === "empty" ? <View accessibilityLiveRegion="polite" style={styles.state}><Text style={styles.stateTitle}>还没有评论</Text></View> : null}
+            {commentState.status === "content" ? commentState.data.items.map((comment) => (
               <View key={comment.id} style={styles.comment}>
                 {comment.author.avatarUrl ? <Image accessibilityLabel={`${comment.author.name}头像`} source={{ uri: comment.author.avatarUrl }} style={styles.avatar} /> : <View style={styles.avatarPlaceholder}><Text style={styles.avatarText}>ID</Text></View>}
                 <View style={styles.commentCopy}>
@@ -128,9 +138,9 @@ export function PublicContentCommentsSheet({ content, visible, onClose, onConten
                 </View>
               </View>
             )) : null}
-            {comments.state.status === "content" && comments.loadMoreError ? <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.pageState}><Text style={styles.stateTitle}>更多评论暂时无法读取</Text><Text style={styles.stateText}>{comments.loadMoreError.message}</Text>{isMobileApiError(comments.loadMoreError) ? <ProblemReference code={comments.loadMoreError.code} traceId={comments.loadMoreError.traceId} style={styles.stateMeta} /> : null}<Pressable accessibilityRole="button" disabled={busy} onPress={comments.loadMore} style={[styles.stateAction, busy && styles.actionDisabled]}><Text style={styles.stateActionText}>重试加载更多</Text></Pressable></View> : null}
-            {comments.state.status === "content" && comments.state.data.nextCursor && !comments.state.data.capped && !comments.loadMoreError ? <Pressable accessibilityHint="加载更多评论" accessibilityRole="button" accessibilityState={{ busy: comments.loadingMore, disabled: busy }} disabled={busy} onPress={comments.loadMore} style={[styles.loadMore, busy && styles.actionDisabled]}>{comments.loadingMore ? <><ActivityIndicator color={colors.ink} /><Text style={styles.loadMoreText}>正在读取更多评论…</Text></> : <Text style={styles.loadMoreText}>加载更多评论</Text>}</Pressable> : null}
-            {comments.state.status === "content" && comments.state.data.capped ? <Text accessibilityLiveRegion="polite" style={styles.capNotice}>已显示 {comments.maxLoaded} 条评论，重新进入查看最新内容。</Text> : null}
+            {commentState.status === "content" && comments.loadMoreError ? <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.pageState}><Text style={styles.stateTitle}>更多评论暂时无法读取</Text><Text style={styles.stateText}>{comments.loadMoreError.message}</Text>{isMobileApiError(comments.loadMoreError) ? <ProblemReference code={comments.loadMoreError.code} traceId={comments.loadMoreError.traceId} style={styles.stateMeta} /> : null}<Pressable accessibilityRole="button" disabled={busy} onPress={comments.loadMore} style={[styles.stateAction, busy && styles.actionDisabled]}><Text style={styles.stateActionText}>重试加载更多</Text></Pressable></View> : null}
+            {commentState.status === "content" && commentState.data.nextCursor && !commentState.data.capped && !comments.loadMoreError ? <Pressable accessibilityHint="加载更多评论" accessibilityRole="button" accessibilityState={{ busy: comments.loadingMore, disabled: busy }} disabled={busy} onPress={comments.loadMore} style={[styles.loadMore, busy && styles.actionDisabled]}>{comments.loadingMore ? <><ActivityIndicator color={colors.ink} /><Text style={styles.loadMoreText}>正在读取更多评论…</Text></> : <Text style={styles.loadMoreText}>加载更多评论</Text>}</Pressable> : null}
+            {commentState.status === "content" && commentState.data.capped ? <Text accessibilityLiveRegion="polite" style={styles.capNotice}>已显示 {comments.maxLoaded} 条评论，重新进入查看最新内容。</Text> : null}
           </ScrollView>
 
           {/* Rises with the keyboard on the native driver (no layout pass, so it keeps pace with the keyboard). The list
