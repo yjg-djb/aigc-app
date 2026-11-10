@@ -1,0 +1,6 @@
+{
+  "status": "real-edge-all-web-files-passed",
+  "requests": 60,
+  "serverChanged": false,
+  "evidence": "Observed successful docker exec of fixtures/check-web.mjs on 2026-11-10"
+}

@@ -1,0 +1,176 @@
+{
+  "status": "real-local-startup-and-edge-checks-passed",
+  "source": "sealed switch HTTP assertions unchanged",
+  "checks": [
+    "checkout_health",
+    "account_deletion_health",
+    "unified_route_health",
+    "material_edge_health",
+    "recommendation_health",
+    "management_domain_health",
+    "mainline_route_health",
+    "customization_health",
+    "photo_route_health",
+    "viewing_history_health",
+    "crowdfunding_health",
+    "model_card_edge_health",
+    "native.route_health"
+  ],
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/api/crowdfunding?filter=live&limit=1",
+      "status": 503
+    },
+    {
+      "method": "GET",
+      "path": "/api/health",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/health/ready",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent-runtime/api/v1/mobile-contract/wearable-display",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent-runtime/api/v1/mobile-contract/vehicle-catalog-film",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/health",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/health/ready",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/account",
+      "status": 401
+    },
+    {
+      "method": "POST",
+      "path": "/api/account/deletion",
+      "status": 401
+    },
+    {
+      "method": "GET",
+      "path": "/api/messages/summary",
+      "status": 401
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/ai-experience-policy",
+      "status": 401
+    },
+    {
+      "method": "GET",
+      "path": "/api/ai/wearable/capability",
+      "status": 401
+    },
+    {
+      "method": "GET",
+      "path": "/api/ai/vehicle-product/capability",
+      "status": 401
+    },
+    {
+      "method": "GET",
+      "path": "/api/ai/materials/preview?token=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "status": 404
+    },
+    {
+      "method": "GET",
+      "path": "/api/content/feed?feed=recommend&limit=2",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/product-categories?limit=1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/product-categories?limit=1",
+      "status": 401
+    },
+    {
+      "method": "POST",
+      "path": "/api/products",
+      "status": 403
+    },
+    {
+      "method": "POST",
+      "path": "/api/products",
+      "status": 401
+    },
+    {
+      "method": "POST",
+      "path": "/api/order-fulfillments/00000000-0000-4000-8000-000000000000/receipt-confirmation",
+      "status": 401
+    },
+    {
+      "method": "GET",
+      "path": "/api/products?limit=1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/products/10000000-0000-4000-8000-000000000004/detail?variantLimit=1&reviewLimit=1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/store-product-photos/00000000-0000-4000-8000-000000000000/0000000000000000000000000000000000000000000000000000000000000000.jpg?probe=1",
+      "status": 404
+    },
+    {
+      "method": "GET",
+      "path": "/api/me/viewing-history?limit=1",
+      "status": 401
+    },
+    {
+      "method": "GET",
+      "path": "/api/crowdfunding?filter=live&limit=1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/community-settings",
+      "status": 401
+    },
+    {
+      "method": "GET",
+      "path": "/api/ai/system-models/00000000-0000-4000-8000-000000000000/content",
+      "status": 401
+    },
+    {
+      "method": "GET",
+      "path": "/api/ai/system-models/00000000-0000-4000-8000-000000000000/card",
+      "status": 401
+    },
+    {
+      "method": "GET",
+      "path": "/api/mobile-auth/availability",
+      "status": 200
+    }
+  ],
+  "realApi": true,
+  "realAgent": true,
+  "realLaunchers": true,
+  "realEdge": true,
+  "fullRuntimeEnvironment": true,
+  "realSealedSql": true,
+  "externalProviders": "isolated synthetic services",
+  "paidCalls": 0,
+  "serverChanged": false,
+  "mobileBuilds": 0
+}
