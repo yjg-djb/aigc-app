@@ -3,8 +3,10 @@ import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { nativeEvents, Platform } from "./native-test-boundary";
 import { zhCN } from "../src/shared/messages/zh-CN";
+import { colors } from "../src/shared/theme/tokens";
 
 const native = vi.hoisted(() => { vi.stubGlobal("require", () => 1); return { dismiss: vi.fn(), fontScale: 1, measure: null as null | ((event: { nativeEvent: { lines: { y: number; height: number }[] } }) => void), inputStyle: {} as Record<string, unknown>, scrollEnabled: false, touchField: null as null | ((drag?: boolean) => void), touch: null as null | { start: (y: number) => void; move: (y: number) => void; end: () => void }, softKeyboard: false, measurementIgnoresTouches: false, inputPointerEvents: undefined as string | undefined, inputCollapsable: undefined as boolean | undefined, editable: true as boolean | undefined, field: null as null | { collapsable?: boolean; claims: () => unknown; yields: () => unknown } }; });
+const caret = vi.hoisted(() => ({ color: undefined as unknown, hidden: undefined as boolean | undefined, selection: undefined as { start: number; end?: number } | undefined }));
 vi.mock("../src/shared/accessibility/useReducedMotion", () => ({ useReducedMotion: () => true }));
 vi.mock("react-native", async original => {
   const boundary = await original<typeof import("./native-test-boundary")>();
@@ -29,10 +31,11 @@ vi.mock("react-native", async original => {
     }, Keyboard: { ...boundary.Keyboard, dismiss: native.dismiss },
     Pressable: ({ accessibilityLabel, accessibilityState, onPress, children, disabled }: ComponentProps<typeof import("react-native").Pressable>) =>
       <button aria-label={accessibilityLabel} aria-expanded={accessibilityState?.expanded} disabled={disabled} onClick={() => onPress?.({} as never)}>{typeof children === "function" ? children({ pressed: false }) : children}</button>,
-    TextInput: forwardRef<import("react-native").TextInput, ComponentProps<typeof import("react-native").TextInput>>(({ showSoftInputOnFocus, editable, accessibilityLabel, accessibilityHint, value, onChangeText, onFocus, onBlur, onSubmitEditing, maxLength, returnKeyType, submitBehavior, style, scrollEnabled }, ref) => {
+    TextInput: forwardRef<import("react-native").TextInput, ComponentProps<typeof import("react-native").TextInput>>(({ showSoftInputOnFocus, editable, accessibilityLabel, accessibilityHint, value, onChangeText, onFocus, onBlur, onSubmitEditing, maxLength, returnKeyType, submitBehavior, style, scrollEnabled, cursorColor, caretHidden, selection }, ref) => {
       const element = useRef<HTMLTextAreaElement>(null);
       useImperativeHandle(ref, () => ({ focus: () => element.current?.focus(), blur: () => element.current?.blur(), isFocused: () => document.activeElement === element.current }) as import("react-native").TextInput);
       native.softKeyboard = showSoftInputOnFocus === true; native.editable = editable;
+      caret.color = cursorColor; caret.hidden = caretHidden; caret.selection = selection;
       return (native.inputStyle = Object.assign({}, ...[style].flat(Infinity)), native.scrollEnabled = scrollEnabled === true, <textarea ref={element} aria-label={accessibilityLabel} aria-description={accessibilityHint} value={value} maxLength={maxLength}
         data-return-key={returnKeyType} data-submit-behavior={submitBehavior} onChange={event => onChangeText?.(event.target.value)}
         onFocus={() => onFocus?.({} as never)} onBlur={() => onBlur?.({} as never)} onKeyDown={event => { if (event.key === "Enter") onSubmitEditing?.({} as never); }} />);
@@ -168,6 +171,45 @@ it("has no hold to talk while sign-in is required", () => {
     act(() => { native.touch!.start(600); vi.advanceTimersByTime(500); native.touch!.end(); });
     expect(voiceHold.begin).not.toHaveBeenCalled();
   } finally { vi.useRealTimers(); }
+});
+
+it("Android first focus establishes an empty caret without remounting or controlling nonempty text selection", () => {
+  Platform.OS = "android"; vi.useFakeTimers();
+  try {
+    const view = setup({ voiceHold: { begin: vi.fn(), move: vi.fn(), release: vi.fn() } }), input = view.getByRole("textbox");
+    const originalStyle = native.inputStyle;
+    act(() => { native.touchField?.(); vi.advanceTimersByTime(50); });
+    expect(document.activeElement).toBe(input); expect(view.callbacks.onFocus).toHaveBeenCalledOnce();
+    expect(caret).toEqual({ color: colors.ink, hidden: false, selection: { start: 0, end: 0 } });
+    expect(native.inputStyle).toEqual(originalStyle);
+    fireEvent.change(input, { target: { value: "戒指刻字" } });
+    expect(caret.selection).toBeUndefined();
+    (input as HTMLTextAreaElement).setSelectionRange(2, 2);
+    view.rerender(<view.Harness generating />);
+    expect(view.getByRole("textbox")).toBe(input); expect(document.activeElement).toBe(input);
+    expect((input as HTMLTextAreaElement).selectionStart).toBe(2); expect(caret.selection).toBeUndefined();
+    expect(native.dismiss).not.toHaveBeenCalled();
+  } finally { vi.useRealTimers(); }
+});
+
+it.each(["blur", "tools", "unmount"] as const)("Android cancels the delayed padding focus on %s", action => {
+  Platform.OS = "android"; vi.useFakeTimers();
+  try {
+    const view = setup(), input = view.getByRole("textbox");
+    act(() => native.touchField?.());
+    if (action === "blur") fireEvent.blur(input);
+    else if (action === "tools") fireEvent.click(view.getByRole("button", { name: copy.expand }));
+    else view.unmount();
+    act(() => vi.advanceTimersByTime(100));
+    expect(document.activeElement).not.toBe(input); expect(view.callbacks.onFocus).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+  } finally { vi.useRealTimers(); }
+});
+
+it("iOS keeps the existing native caret and selection behavior", () => {
+  const view = setup(); act(() => native.touchField?.());
+  expect(document.activeElement).toBe(view.getByRole("textbox"));
+  expect(caret).toEqual({ color: undefined, hidden: undefined, selection: undefined });
 });
 
 it.each([[copy.addReference, "onReference"], [copy.ip, "onIP"]] as const)("%s keeps its own action and collapses tools", (label, action) => {

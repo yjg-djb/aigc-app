@@ -54,8 +54,10 @@ export function PublicContentCommentsSheet({ content, visible, onClose, onConten
   const coverScale = useMemo(() => progress.interpolate({ inputRange: [0, 1], outputRange: [1, Math.max(0.2, (coverTop - 2 * spacing.sm) / window.height)] }), [progress, coverTop, window.height]);
   const coverShift = useMemo(() => progress.interpolate({ inputRange: [0, 1], outputRange: [0, (coverTop - window.height) / 2] }), [progress, coverTop, window.height]);
   const sheetShift = useMemo(() => progress.interpolate({ inputRange: [0, 1], outputRange: [sheetHeight, 0] }), [progress, sheetHeight]);
-  // The sheet's bottom padding already separates the composer from the screen edge.
-  const { lift: keyboardLift, inset: keyboardInset, rootRef: keyboardRootRef, onRootLayout: onKeyboardRootLayout } = useKeyboardLift(spacing.md);
+  // Match the creation composer's keyboard gap: screen bottom padding + composer padding.
+  // Keep the comment field's own size and the keyboard-hidden sheet layout unchanged.
+  const composerKeyboardGap = spacing.xxs + spacing.xs;
+  const { lift: keyboardLift, inset: keyboardInset, rootRef: keyboardRootRef, onRootLayout: onKeyboardRootLayout } = useKeyboardLift(spacing.md - composerKeyboardGap);
   const comments = usePublicContentComments(content.id, visible, onContentChange);
   const draftScope=`${content.id}:${comments.sessionStatus}:${comments.sessionBinding??"anonymous"}`;
   // Closing invalidates reads/writes immediately, but the native exit animation still displays this sheet.

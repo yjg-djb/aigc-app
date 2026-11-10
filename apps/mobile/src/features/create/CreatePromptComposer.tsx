@@ -31,6 +31,12 @@ export function CreatePromptComposer({ toolsExpanded, onToolsExpanded, inputLock
   const [toolsHeight, setToolsHeight] = useState(touchTargets.minimum + spacing.md * 2 + typography.utility.lineHeight + spacing.xs * 2);
   if (expanded && !toolsMounted) setToolsMounted(true);
   const inputRef = useRef<TextInput>(null);
+  const pendingFocus = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancelPendingFocus = useCallback(() => {
+    if (pendingFocus.current !== null) clearTimeout(pendingFocus.current);
+    pendingFocus.current = null;
+  }, []);
+  useEffect(() => cancelPendingFocus, [cancelPendingFocus]);
   const fieldTouch = useRef<{ x: number; y: number } | null>(null);
   const [focused, setFocused] = useState(false);
   // While a hold is talking the text input is not editable, so the platform's own long press cannot focus it,
@@ -38,8 +44,9 @@ export function CreatePromptComposer({ toolsExpanded, onToolsExpanded, inputLock
   const [holding, setHolding] = useState(false);
   // Only the unfocused field turns a long press into voice; once typing, a long press selects and pastes as usual.
   const gesture = useHoldGesture(voiceHold, !onRequestLogin && !inputLocked && !focused, () => {
-    fieldTouch.current = null; setHolding(true); setExpanded(false); inputRef.current?.blur(); Keyboard.dismiss();
+    cancelPendingFocus(); fieldTouch.current = null; setHolding(true); setExpanded(false); inputRef.current?.blur(); Keyboard.dismiss();
   });
+  useEffect(() => { if (inputLocked || onRequestLogin || holding) cancelPendingFocus(); }, [inputLocked, onRequestLogin, holding, cancelPendingFocus]);
   // iOS: the field owns the unfocused touch and focuses the input itself. Its container must stay interactive
   // ("box-only", not "none"): "none" turns off UIKit user interaction for the whole subtree and the input could then
   // not become first responder, so a tap never raised the keyboard (iOS 29-31).
@@ -49,10 +56,14 @@ export function CreatePromptComposer({ toolsExpanded, onToolsExpanded, inputLock
   const finishTouch = () => {
     const tap = fieldTouch.current; fieldTouch.current = null;
     if (gesture.end()) { setHolding(false); return; }
-    if (!tap || onRequestLogin) return;
+    if (!tap || onRequestLogin || inputLocked) return;
     if (Platform.OS === "ios") { if (!inputRef.current?.isFocused()) inputRef.current?.focus(); return; }
     // Android: the native input focuses itself; a tap on the field's padding or counter still reaches the input.
-    setTimeout(() => { if (!inputRef.current?.isFocused()) inputRef.current?.focus(); }, 50);
+    cancelPendingFocus();
+    pendingFocus.current = setTimeout(() => {
+      pendingFocus.current = null;
+      if (!inputRef.current?.isFocused()) inputRef.current?.focus();
+    }, 50);
   };
   const [contentHeight, setContentHeight] = useState(0);
   const [reveal] = useState(() => new Animated.Value(0));
@@ -76,7 +87,7 @@ export function CreatePromptComposer({ toolsExpanded, onToolsExpanded, inputLock
     const back = BackHandler.addEventListener("hardwareBackPress", () => { setExpanded(false); return true; });
     return () => back.remove();
   }, [expanded, setExpanded]);
-  const openTool = (action: () => void) => { setExpanded(false); Keyboard.dismiss(); action(); };
+  const openTool = (action: () => void) => { cancelPendingFocus(); setExpanded(false); Keyboard.dismiss(); action(); };
 
   return <View testID="create-composer" onLayout={event => onLayout?.(event.nativeEvent.layout.height)}
     onAccessibilityEscape={() => setExpanded(false)} style={styles.area}>
@@ -91,9 +102,9 @@ export function CreatePromptComposer({ toolsExpanded, onToolsExpanded, inputLock
       <View style={styles.field} collapsable={false}
         onStartShouldSetResponder={() => ownsTouch && !onRequestLogin}
         onResponderTerminationRequest={() => false}
-        onTouchStart={event => { fieldTouch.current = { x: event.nativeEvent.pageX, y: event.nativeEvent.pageY }; gesture.start(event.nativeEvent.pageY); }}
+        onTouchStart={event => { cancelPendingFocus(); fieldTouch.current = { x: event.nativeEvent.pageX, y: event.nativeEvent.pageY }; gesture.start(event.nativeEvent.pageY); }}
         onTouchMove={event => { const start = fieldTouch.current; if (gesture.move(event.nativeEvent.pageY, start?.y ?? null)) return; if (start && Math.hypot(event.nativeEvent.pageX - start.x, event.nativeEvent.pageY - start.y) > 8) fieldTouch.current = null; }}
-        onTouchCancel={() => { fieldTouch.current = null; if (gesture.end()) setHolding(false); }}
+        onTouchCancel={() => { cancelPendingFocus(); fieldTouch.current = null; if (gesture.end()) setHolding(false); }}
         onTouchEnd={finishTouch}>
         {onRequestLogin ? <Pressable accessibilityLabel={zhCN.createCanvas.signInToDescribe} accessibilityRole="button" onPress={onRequestLogin}
           style={[styles.lockedInput, { minHeight: minimumHeight }]}><Text numberOfLines={1} style={styles.placeholder}>{zhCN.createCanvas.signInToDescribe}</Text></Pressable>
@@ -108,16 +119,22 @@ export function CreatePromptComposer({ toolsExpanded, onToolsExpanded, inputLock
                 style={styles.measure}>{prompt + "\u200b"}</Text>
             </View>
             <TextInput editable={!inputLocked && !holding} ref={inputRef} showSoftInputOnFocus accessibilityLabel={copy.description} accessibilityHint={voiceHold ? `${copy.sendHint}；${mediaCopy.voice.holdHint}` : copy.sendHint} multiline maxLength={240} value={prompt}
+            // Establish the empty Android caret explicitly; a visible keyboard alone
+            // does not establish its range or contrast. Leave nonempty selection to
+            // the native editor so Chinese composition, paste and cursor moves work.
+            cursorColor={Platform.OS === "android" ? colors.ink : undefined}
+            caretHidden={Platform.OS === "android" ? false : undefined}
+            selection={Platform.OS === "android" && focused && !prompt ? { start: 0, end: 0 } : undefined}
             accessibilityActions={voiceHold && !inputLocked ? [{ name: "voice", label: mediaCopy.voice.holdAction }] : undefined}
-            onAccessibilityAction={event => { if (event.nativeEvent.actionName === "voice" && voiceHold) { Keyboard.dismiss(); voiceHold.begin(true); } }}
-            returnKeyType="send" submitBehavior="submit" onSubmitEditing={() => { if (!disabled) { fieldTouch.current = null; Keyboard.dismiss(); onSubmit(); } }}
-            onFocus={() => { setFocused(true); setExpanded(false); onFocus?.(); }} onBlur={() => setFocused(false)} onChangeText={onChange}
+            onAccessibilityAction={event => { if (event.nativeEvent.actionName === "voice" && voiceHold) { cancelPendingFocus(); Keyboard.dismiss(); voiceHold.begin(true); } }}
+            returnKeyType="send" submitBehavior="submit" onSubmitEditing={() => { if (!disabled) { cancelPendingFocus(); fieldTouch.current = null; Keyboard.dismiss(); onSubmit(); } }}
+            onFocus={() => { cancelPendingFocus(); setFocused(true); setExpanded(false); onFocus?.(); }} onBlur={() => { cancelPendingFocus(); setFocused(false); }} onChangeText={onChange}
             placeholder={fontScale >= 1.5 ? copy.description : quotedText ? copy.quotePlaceholder : copy.placeholder} placeholderTextColor={colors.quiet}
             scrollEnabled={contentHeight + spacing.md > maximumHeight} style={[styles.input, { height: inputHeight }]} /></View>}
         <Text accessibilityLabel={copy.count(prompt.length)} style={styles.counter}>{prompt.length}/240</Text>
       </View>
       <Pressable accessibilityLabel={expanded ? copy.collapse : copy.expand} accessibilityRole="button" accessibilityState={{ expanded }}
-        onPress={() => { if (!expanded) Keyboard.dismiss(); setExpanded(!expanded); }} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
+        onPress={() => { cancelPendingFocus(); if (!expanded) Keyboard.dismiss(); setExpanded(!expanded); }} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
         <AppIcon name="plus" color={colors.ink} size={26} />
       </Pressable>
     </View>

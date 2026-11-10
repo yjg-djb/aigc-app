@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
-import { Dimensions, emitKeyboard, Platform } from "./native-test-boundary.tsx";
+import { Dimensions, emitKeyboard, keyboardListeners, Platform } from "./native-test-boundary.tsx";
 import { useAndroidKeyboardGap, useKeyboardLift } from "../src/shared/layout/useKeyboardHeight.ts";
 
 type Measured = { current: unknown };
@@ -55,8 +55,9 @@ it("Android modal resized by the system: no second lift", () => {
   act(() => emitKeyboard(true, 300, 504));
   lift(hook).rootRef.current = view(0, 504);  // The window now ends at the keyboard.
   act(() => lift(hook).onRootLayout(layout(504)));
-  expect(lift(hook).lift.current).toBe(0);
+  expect(lift(hook).lift.current).toBe(16); // Uses only the existing 16 bottom padding; no second upward lift.
   expect(lift(hook).inset).toBe(0);
+  expect(504 - 16 + lift(hook).lift.current).toBe(504);
   hook.unmount();
 });
 
@@ -77,5 +78,76 @@ it("iOS main window: no extra padding (its avoidance is exact)", () => {
   (hook.result.current.ref as Measured).current = view(24, 504);
   act(() => emitKeyboard(true, 300, 504));
   expect((hook.result.current as unknown as { gap: number }).gap).toBe(0);
+  hook.unmount();
+});
+
+
+// Compare the visible field bottom with the keyboard edge, not just an internal lift constant.
+const sheetPadding = 16, creationGap = 10;
+it.each([0, 21, 34])("iOS comments match the creation gap with %i bottom safe-area inset", safeBottom => {
+  const hook = renderHook(() => useKeyboardLift(sheetPadding - creationGap));
+  const bottom = 844 - safeBottom;
+  lift(hook).rootRef.current = view(47, bottom - 47);
+  act(() => lift(hook).onRootLayout(layout(bottom - 47)));
+  act(() => emitKeyboard(true, 336, 508));
+  expect(bottom - sheetPadding + lift(hook).lift.current).toBe(508 - creationGap);
+  const tallerKeyboard = { endCoordinates: { height: 380, screenY: 464 }, duration: 200 };
+  act(() => { for (const listener of keyboardListeners.get("keyboardWillChangeFrame") ?? []) listener(tallerKeyboard); });
+  expect(bottom - sheetPadding + lift(hook).lift.current).toBe(464 - creationGap);
+  act(() => emitKeyboard(false));
+  expect(lift(hook).lift.current).toBe(0);
+  expect(lift(hook).inset).toBe(0);
+  hook.unmount();
+});
+
+it("Android comments keep the same gap before and after the modal is fully resized", () => {
+  Platform.OS = "android";
+  const hook = renderHook(() => useKeyboardLift(sheetPadding - creationGap));
+  lift(hook).rootRef.current = view(0, 844);
+  act(() => lift(hook).onRootLayout(layout(844)));
+  act(() => emitKeyboard(true, 300, 504));
+  expect(844 - sheetPadding + lift(hook).lift.current).toBe(504 - creationGap);
+  lift(hook).rootRef.current = view(0, 504);
+  act(() => lift(hook).onRootLayout(layout(504)));
+  expect(504 - sheetPadding + lift(hook).lift.current).toBe(504 - creationGap);
+  expect(lift(hook).inset).toBe(0); // Downward movement consumes padding, not list space.
+  act(() => emitKeyboard(false));
+  expect(lift(hook).lift.current).toBe(0);
+  hook.unmount();
+});
+
+it("late iOS root measurement corrects the safe-area gap and an older callback cannot replace it", () => {
+  const hook = renderHook(() => useKeyboardLift(sheetPadding - creationGap));
+  type Measure = (x: number, y: number, width: number, height: number) => void;
+  const callbacks: Measure[] = [];
+  lift(hook).rootRef.current = { measureInWindow: (callback: Measure) => callbacks.push(callback) };
+  act(() => lift(hook).onRootLayout(layout(750)));
+  act(() => emitKeyboard(true, 336, 508));
+  act(() => lift(hook).onRootLayout(layout(763)));
+  act(() => callbacks[1]!(0, 47, 390, 763));
+  expect(810 - sheetPadding + lift(hook).lift.current).toBe(508 - creationGap);
+  act(() => callbacks[0]!(0, 0, 390, 844));
+  expect(810 - sheetPadding + lift(hook).lift.current).toBe(508 - creationGap);
+  act(() => emitKeyboard(false));
+  act(() => callbacks[1]!(0, 47, 390, 763));
+  expect(lift(hook).lift.current).toBe(0);
+  hook.unmount();
+  act(() => callbacks[1]!(0, 0, 390, 844));
+});
+
+
+it("iOS hide stays at rest when a trailing frame change arrives before keyboardDidHide", () => {
+  const hook = renderHook(() => useKeyboardLift(sheetPadding - creationGap));
+  lift(hook).rootRef.current = view(47, 763);
+  act(() => lift(hook).onRootLayout(layout(763)));
+  act(() => emitKeyboard(true, 336, 508));
+  const hiding = { endCoordinates: { height: 336, screenY: 844 }, duration: 200 };
+  act(() => { for (const listener of keyboardListeners.get("keyboardWillHide") ?? []) listener(hiding); });
+  act(() => { for (const listener of keyboardListeners.get("keyboardWillChangeFrame") ?? []) listener(hiding); });
+  lift(hook).rootRef.current = view(0, 844);
+  act(() => lift(hook).onRootLayout(layout(844)));
+  expect(lift(hook).lift.current).toBe(0);
+  expect(lift(hook).inset).toBe(0);
+  act(() => emitKeyboard(false));
   hook.unmount();
 });
