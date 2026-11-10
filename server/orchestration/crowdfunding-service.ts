@@ -1,7 +1,7 @@
 import type { IdentityPrincipal } from "../context/account.ts";
 import { normalizeSettingsChange } from "../context/community-settings.ts";
 import {
-  checkAgainstRules, crowdfundingError, decodeCampaignCursor, encodeCampaignCursor, normalizeCampaignDraft, normalizeCampaignLimit, normalizeFinalPrice,
+  campaignImageAddress, checkAgainstRules, crowdfundingError, decodeCampaignCursor, encodeCampaignCursor, normalizeCampaignDraft, normalizeCampaignLimit, normalizeFinalPrice,
   normalizePublicFilter, normalizeReservation, normalizeReview, requireCampaignId, requireExpectedVersion,
   type CampaignDraft, type CampaignOption, type CrowdfundingRepository,
 } from "../context/crowdfunding.ts";
@@ -9,15 +9,16 @@ import type { PlatformAuthorizer } from "./platform-authorizer.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u;
 type Row = Readonly<Record<string, unknown>>;
-function draftOf(row: Row): CampaignDraft {
+function draftOf(row: Row, publicPhotoBaseUrl?: string): CampaignDraft {
   return normalizeCampaignDraft({ title: row.title, description: row.description, category: row.category, cover_url: row.cover_url, image_urls: row.image_urls,
     target_quantity: row.target_quantity, price_min: Number(row.price_min), price_max: Number(row.price_max), duration_days: row.duration_days,
-    ship_days: row.ship_days, per_user_limit: row.per_user_limit, options: row.options });
+    ship_days: row.ship_days, per_user_limit: row.per_user_limit, options: row.options }, publicPhotoBaseUrl);
 }
 
 /** Phase 1 crowdfunding and the platform community settings. Store actions need the store owner (merchant role);
  * review and settings need platform market permissions with AAL2; reading is public, reserving needs sign-in. */
-export function createCrowdfundingService(repository: CrowdfundingRepository, ensurePrincipal: (principal: IdentityPrincipal) => Promise<void>, platformAuthorizer: PlatformAuthorizer | null) {
+export function createCrowdfundingService(repository: CrowdfundingRepository, ensurePrincipal: (principal: IdentityPrincipal) => Promise<void>, platformAuthorizer: PlatformAuthorizer | null,
+  options: { readonly publicPhotoBaseUrl?: string } = {}) {
   async function store(principal: IdentityPrincipal) {
     if (principal.role !== "merchant" && principal.role !== "admin") throw crowdfundingError("当前账号没有店铺权限", 403, "MERCHANT_ROLE_REQUIRED");
     await ensurePrincipal(principal);
@@ -31,8 +32,9 @@ export function createCrowdfundingService(repository: CrowdfundingRepository, en
   }
   /** Campaign images must be the store's own uploads (served from the platform at /api/store-product-photos/<store>/). */
   function ownImages(storeId: string, draft: CampaignDraft): CampaignDraft {
-    const prefix = `/api/store-product-photos/${storeId}/`;
-    if ([draft.cover_url, ...draft.image_urls].some(url => url !== null && !url.startsWith(prefix))) throw crowdfundingError("请使用本店上传的图片", 422, "CROWDFUNDING_IMAGE_NOT_OWNED");
+    if ([draft.cover_url, ...draft.image_urls].some(url => url !== null && campaignImageAddress(url, options.publicPhotoBaseUrl)?.storeId !== storeId)) {
+      throw crowdfundingError("请通过“＋ 图片”上传本店图片，不能使用其他店铺的图片", 422, "CROWDFUNDING_IMAGE_NOT_OWNED");
+    }
     return draft;
   }
   async function owned(storeId: string, id: string) {
@@ -58,17 +60,17 @@ export function createCrowdfundingService(repository: CrowdfundingRepository, en
     async createDraft(principal: IdentityPrincipal, body: unknown, rawKey: unknown) {
       const owner = await store(principal), key = String(rawKey ?? "").trim().toLowerCase();
       if (!UUID.test(key)) throw crowdfundingError("缺少有效的请求标识", 400, "IDEMPOTENCY_KEY_REQUIRED");
-      return repository.createDraft(owner.id, ownImages(owner.id, normalizeCampaignDraft(body)), key);
+      return repository.createDraft(owner.id, ownImages(owner.id, normalizeCampaignDraft(body, options.publicPhotoBaseUrl)), key);
     },
     async updateDraft(principal: IdentityPrincipal, rawId: string, body: unknown) {
       const owner = await store(principal), source = (body ?? {}) as Row;
-      return repository.updateDraft(owner.id, requireCampaignId(rawId), ownImages(owner.id, normalizeCampaignDraft(source.campaign)), requireExpectedVersion(body));
+      return repository.updateDraft(owner.id, requireCampaignId(rawId), ownImages(owner.id, normalizeCampaignDraft(source.campaign, options.publicPhotoBaseUrl)), requireExpectedVersion(body));
     },
     /** The platform's current ranges are checked here, before review; approval snapshots the rules in force then. */
     async submit(principal: IdentityPrincipal, rawId: string, body: unknown) {
       const owner = await store(principal), id = requireCampaignId(rawId), version = requireExpectedVersion(body);
       const settings = (await repository.readSettings()).settings;
-      checkAgainstRules(draftOf(await owned(owner.id, id)), settings.crowdfunding);
+      checkAgainstRules(ownImages(owner.id, draftOf(await owned(owner.id, id), options.publicPhotoBaseUrl)), settings.crowdfunding);
       return repository.submit(owner.id, id, version, settings, principal.accountId);
     },
     async withdraw(principal: IdentityPrincipal, rawId: string, body: unknown) {
@@ -90,7 +92,7 @@ export function createCrowdfundingService(repository: CrowdfundingRepository, en
       const settings = (await repository.readSettings()).settings;
       return { items: (await repository.listReviewQueue()).map(item => {
         let rulesMet = true, rulesMessage = "";
-        try { checkAgainstRules(draftOf(item), settings.crowdfunding); } catch (error) { rulesMet = false; rulesMessage = (error as Error).message; }
+        try { checkAgainstRules(draftOf(item, options.publicPhotoBaseUrl), settings.crowdfunding); } catch (error) { rulesMet = false; rulesMessage = (error as Error).message; }
         const checks = (item.checks ?? {}) as Row;
         return { ...item, checks: { ...checks, rules_met: rulesMet, rules_message: rulesMessage,
           live_below_limit: Number(checks.store_live ?? 0) < settings.crowdfunding.maxLivePerStore, live_limit: settings.crowdfunding.maxLivePerStore } };

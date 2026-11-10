@@ -74,7 +74,8 @@ export function createPostgresCrowdfundingRepository(database: Database, indepen
     },
     async campaignPhotoInUse(storeId, photoPath) {
       return (await database.query<{ used: boolean }>(`select exists(select 1 from public.crowdfunding_campaigns campaign where campaign.store_id=$1::uuid
-        and (campaign.cover_url=$2 or campaign.image_urls ? $2)) used`, [storeId, photoPath])).rows[0]?.used === true;
+        and (right(coalesce(campaign.cover_url,''),length($2))=$2
+          or exists(select 1 from jsonb_array_elements_text(campaign.image_urls) image(url) where right(image.url,length($2))=$2))) used`, [storeId, photoPath])).rows[0]?.used === true;
     },
     createDraft(storeId, draft, key) {
       return database.run(async tx => {

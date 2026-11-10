@@ -3,7 +3,7 @@ import { DEFAULT_COMMUNITY_SETTINGS, normalizeCommunitySettings, normalizeSettin
 import { checkAgainstRules, decodeCampaignCursor, encodeCampaignCursor, normalizeCampaignDraft, normalizeReservation, normalizeReview } from "../../server/context/crowdfunding.ts";
 import { createCrowdfundingRoutes } from "../../server/api/routes/crowdfunding-routes.ts";
 
-const base = { title: "珊瑚橙滑雪服", description: "小批量染色需要至少一百件才能开缸。", category: "滑雪服", cover_url: "/uploads/a.webp", image_urls: [],
+const base = { title: "珊瑚橙滑雪服", description: "小批量染色需要至少一百件才能开缸。", category: "滑雪服", cover_url: `/api/store-product-photos/81000000-0000-4000-8000-000000000001/${"a".repeat(64)}.webp`, image_urls: [],
   target_quantity: 100, price_min: 1099, price_max: 1299, duration_days: 14, ship_days: 45, per_user_limit: 5, options: [{ name: "尺码", values: ["M", "L"] }] };
 const viewer = "81000000-0000-4000-8000-000000000001", other = "81000000-0000-4000-8000-000000000002";
 
@@ -19,6 +19,31 @@ describe("community settings", () => {
 });
 
 describe("campaign input", () => {
+  it("accepts the actual upload URL with its configured public prefix for both cover and gallery", () => {
+    const publicBase = "https://staging.fcztcx.com/mobile-candidate/app-api";
+    const uploaded = publicBase + base.cover_url;
+    expect(normalizeCampaignDraft({ ...base, cover_url: uploaded, image_urls: [uploaded] }, publicBase))
+      .toMatchObject({ cover_url: uploaded, image_urls: [uploaded] });
+    expect(normalizeCampaignDraft(base, publicBase).cover_url).toBe(base.cover_url);
+    expect(() => normalizeCampaignDraft({ ...base, cover_url: uploaded })).toThrow();
+  });
+
+  it("rejects external hosts, wrong prefixes and malformed photo addresses without turning them into local paths", () => {
+    const publicBase = "https://staging.fcztcx.com/mobile-candidate/app-api";
+    const path = base.cover_url;
+    const invalid = [
+      `https://evil.example${path}`, `https://staging.fcztcx.com.evil.example/mobile-candidate/app-api${path}`,
+      `https://staging.fcztcx.com@evil.example/mobile-candidate/app-api${path}`,
+      `https://staging.fcztcx.com/other${path}`, `http://staging.fcztcx.com/mobile-candidate/app-api${path}`,
+      `//staging.fcztcx.com/mobile-candidate/app-api${path}`, `${publicBase}${path}?token=x`, `${publicBase}${path}#x`,
+      `${publicBase}${path.replace('/api/', '/%61pi/')}`, `${publicBase}${path.replace('/api/', '/a/../api/')}`,
+      path.replace('/api/', '/api/../'), path + '/extra', '/uploads/untracked.jpg', '/api/store-product-photos/other/fake.jpg',
+    ];
+    for (const url of invalid) {
+      expect(() => normalizeCampaignDraft({ ...base, cover_url: url }, publicBase)).toThrow();
+      expect(() => normalizeCampaignDraft({ ...base, image_urls: [url] }, publicBase)).toThrow();
+    }
+  });
   it("keeps only platform-hosted images and checks the current ranges at submission", () => {
     expect(normalizeCampaignDraft(base)).toMatchObject({ title: "珊瑚橙滑雪服", price_max: 1299 });
     for (const cover_url of ["https://evil.example/x.png", "//evil.example/x.png", "/a b.png"]) expect(() => normalizeCampaignDraft({ ...base, cover_url })).toThrow();

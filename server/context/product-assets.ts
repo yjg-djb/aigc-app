@@ -1,5 +1,7 @@
 export interface ProductAssetInput{readonly contentType:"image/jpeg"|"image/png"|"image/webp";readonly extension:"jpg"|"png"|"webp";readonly bytes:Buffer}
 export interface ProductAssetStorage{readonly configured:boolean;readonly provider:string;store(input:{readonly key:string;readonly contentType:string;readonly bytes:Buffer}):Promise<{readonly path:string;readonly url:string}>;
+  /** Exact public base emitted by platform photo uploads, including the reverse-proxy prefix. */
+  readonly publicPhotoBaseUrl?: string;
   /** Present when photos are served through the platform API (private storage); absent for a public bucket/CDN. */
   read?(key:string,signal:AbortSignal):Promise<{readonly bytes:Buffer;readonly contentType:string;readonly lastModified:Date|null}|null>}
 

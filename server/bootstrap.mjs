@@ -585,7 +585,7 @@ if (crowdfundingEnabled) await verifyCrowdfundingSchema(postgresRuntime.database
 const crowdfundingRepository = crowdfundingEnabled ? createPostgresCrowdfundingRepository(postgresRuntime.database,MANAGEMENT_ACCOUNTS_ENABLED) : null;
 if (crowdfundingRepository) crowdfundingPhotoInUse = (storeId,path) => crowdfundingRepository.campaignPhotoInUse(storeId,path);
 const crowdfundingService = crowdfundingRepository
-  ? createCrowdfundingService(crowdfundingRepository,principal=>contentRepository.ensurePrincipal(principal),createPlatformAuthorizer(platformGovernanceRepository))
+  ? createCrowdfundingService(crowdfundingRepository,principal=>contentRepository.ensurePrincipal(principal),createPlatformAuthorizer(platformGovernanceRepository),{publicPhotoBaseUrl:productAssetStorage.publicPhotoBaseUrl})
   : null;
 const contentCommunityService = contentRepository
   ? createContentCommunityService(contentRepository,platformGovernanceRepository,contentRecommendations,crowdfundingService ? { creatorQualified:id=>crowdfundingService.creatorQualified(id) } : undefined)

@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { normalizeCampaignDraft } from "../../server/context/crowdfunding.ts";
 import { describe, expect, it, vi } from "vitest";
 import { imageDimensions, parseProductPhotoKey, parseProductPhotoPath, productPhotoKey, productPhotoPath, type ProductAssetStorage } from "../../server/context/product-assets.ts";
 import { createProductPhotoOssStorage } from "../../server/engines/product-photo-oss-storage.ts";
@@ -58,6 +59,12 @@ describe("store product photos on the platform's private OSS", () => {
     const bytes = png(800, 600), key = productPhotoKey(STORE, sha(bytes), "png");
     const first = await storage.store({ key, contentType: "image/png", bytes });
     expect(first.url).toBe(`https://staging.fcztcx.com/mobile-candidate/app-api/api/store-product-photos/${STORE}/${sha(bytes)}.png`);
+    // Feed the real upload adapter result into the campaign validator, including its reverse-proxy prefix.
+    expect(storage.publicPhotoBaseUrl).toBe("https://staging.fcztcx.com/mobile-candidate/app-api");
+    expect(normalizeCampaignDraft({ title: "店铺众筹", description: "店铺上传封面后创建众筹草稿。", category: "滑雪服",
+      cover_url: first.url, image_urls: [first.url], target_quantity: 100, price_min: 600, price_max: 900,
+      duration_days: 14, ship_days: 45, per_user_limit: 5, options: [] }, storage.publicPhotoBaseUrl))
+      .toMatchObject({ cover_url: first.url, image_urls: [first.url] });
     const put = oss.calls.find(call => call.method === "PUT")!;
     expect(put.headers).toMatchObject({ "x-oss-object-acl": "private", "x-oss-server-side-encryption": "AES256", "x-oss-forbid-overwrite": "true", "cache-control": "private, no-store" });
     expect(privacy).toHaveBeenCalledOnce();

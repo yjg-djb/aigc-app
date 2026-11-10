@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const api = vi.hoisted(() => ({ calls: [] as { path: string; init?: RequestInit }[], responses: new Map<string, unknown>() }));
+const api = vi.hoisted(() => ({ calls: [] as { path: string; init?: RequestInit }[], responses: new Map<string, unknown>(), uploadUrl: `https://staging.fcztcx.com/mobile-candidate/app-api/api/store-product-photos/81000000-0000-4000-8000-000000000001/${"a".repeat(64)}.webp` }));
 vi.mock("../../src/app/services/httpClient", () => {
   const respond = async (path: string, init?: RequestInit) => {
     api.calls.push({ path, init });
@@ -14,7 +14,7 @@ vi.mock("../../src/app/services/httpClient", () => {
 });
 vi.mock("../../src/app/features/catalog/api", () => ({
   listMerchantProducts: async () => ({ items: [{ id: "p-ok", name: "珊瑚橙正式款", base_price: 1199 }, { id: "p-high", name: "高配款", base_price: 1399 }], next_cursor: null, has_more: false }),
-  uploadProductImage: async () => ({ path: "x", url: "/api/store-product-photos/s1/abc.webp" }),
+  uploadProductImage: async () => ({ path: "creation-materials/store-product-photos/uploaded.webp", url: api.uploadUrl }),
 }));
 import { StoreCrowdfundingPage } from "../../src/app/features/crowdfunding/StoreCrowdfundingPage";
 import { CommunitySettingsPage, PlatformCrowdfundingReview } from "../../src/app/features/crowdfunding/PlatformCrowdfundingPages";
@@ -57,12 +57,12 @@ describe("store back office · 众筹", () => {
     fireEvent.change(fields.getByLabelText(/预计最高价/u), { target: { value: "1299" } });
     fireEvent.change(fields.getByLabelText(/可选规格/u), { target: { value: "尺码：S、M、L\n颜色：珊瑚橙" } });
     fireEvent.change(form.querySelector("input[type=file]")!, { target: { files: [new File(["x"], "a.webp", { type: "image/webp" })] } });
-    await fields.findByRole("img", { name: "封面" });
+    expect(await fields.findByRole("img", { name: "封面" })).toHaveAttribute("src", api.uploadUrl);
     fireEvent.click(fields.getByRole("button", { name: "保存草稿" }));
     await waitFor(() => expect(api.calls.some(call => call.init?.method === "POST" && call.path === "/api/merchant/crowdfunding")).toBe(true));
     const post = api.calls.find(call => call.init?.method === "POST")!;
     expect((post.init!.headers as Record<string, string>)["Idempotency-Key"]).toMatch(/^[0-9a-f-]{36}$/u);
-    expect(JSON.parse(String(post.init!.body))).toMatchObject({ title: "珊瑚橙滑雪服", cover_url: "/api/store-product-photos/s1/abc.webp", price_min: 1099, price_max: 1299,
+    expect(JSON.parse(String(post.init!.body))).toMatchObject({ title: "珊瑚橙滑雪服", cover_url: api.uploadUrl, price_min: 1099, price_max: 1299,
       options: [{ name: "尺码", values: ["S", "M", "L"] }, { name: "颜色", values: ["珊瑚橙"] }] });
   });
 

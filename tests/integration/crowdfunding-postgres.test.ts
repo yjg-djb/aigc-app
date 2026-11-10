@@ -1,5 +1,8 @@
 // @vitest-environment node
 import { randomUUID } from "node:crypto";
+import { createProductAssetService } from "../../server/orchestration/product-asset-service.ts";
+import { productPhotoPath } from "../../server/context/product-assets.ts";
+import type { ProductGovernanceRepository } from "../../server/context/product-governance.ts";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { IdentityPrincipal } from "../../server/context/account.ts";
 import { DEFAULT_COMMUNITY_SETTINGS } from "../../server/context/community-settings.ts";
@@ -12,6 +15,7 @@ import { createPostgresDatabase } from "../../server/storage/postgres/database.t
 import { applyPostgresMigrations } from "../../server/storage/postgres/migrations.ts";
 import { postgresSchemaMigrations } from "../../server/storage/postgres/schema-migrations.ts";
 
+const publicPhotoBaseUrl = "https://staging.fcztcx.com/mobile-candidate/app-api";
 const url = process.env.AGENT_APP_TEST_DATABASE_URL;
 const suite = url ? describe : describe.skip;
 const name = "crowdfunding_test_" + randomUUID().replaceAll("-", "");
@@ -21,7 +25,7 @@ const principal = (id: string, role: IdentityPrincipal["role"] = "consumer"): Id
   email: null, displayName: "众筹测试", avatarUrl: null, role, assuranceLevel: "aal2", authenticationMethods: [] });
 const owner = principal(ids.owner, "merchant"), rival = principal(ids.rival, "merchant"), fan = principal(ids.fan), fan2 = principal(ids.fan2), admin = principal(ids.admin, "admin");
 const draft = (overrides: Record<string, unknown> = {}, store = ids.store) => ({ title: "珊瑚橙滑雪服 · 限量配色", description: "在冰川蓝版型基础上推出珊瑚橙配色，小批量染色需要至少 100 件。",
-  category: "滑雪服", cover_url: `/api/store-product-photos/${store}/coral.webp`, image_urls: [`/api/store-product-photos/${store}/coral2.webp`], target_quantity: 3, price_min: 1099, price_max: 1299,
+  category: "滑雪服", cover_url: productPhotoPath(store, "a".repeat(64), "webp"), image_urls: [productPhotoPath(store, "b".repeat(64), "webp")], target_quantity: 3, price_min: 1099, price_max: 1299,
   duration_days: 14, ship_days: 45, per_user_limit: 2, options: [{ name: "尺码", values: ["M", "L"] }], ...overrides });
 let admin_db: ReturnType<typeof createPostgresDatabase>, db: ReturnType<typeof createPostgresDatabase>;
 let service: ReturnType<typeof createCrowdfundingService>, content: ReturnType<typeof createPostgresContentRepository>;
@@ -35,7 +39,7 @@ suite.sequential("crowdfunding phase 1 (PostgreSQL)", () => {
     await applyPostgresMigrations(db, postgresSchemaMigrations);
     await installCrowdfundingSchema(db); await installCrowdfundingSchema(db);  // Idempotent.
     content = createPostgresContentRepository(db);
-    service = createCrowdfundingService(createPostgresCrowdfundingRepository(db), p => content.ensurePrincipal(p), { authorize: async () => ({}) } as never);
+    service = createCrowdfundingService(createPostgresCrowdfundingRepository(db), p => content.ensurePrincipal(p), { authorize: async () => ({}) } as never, { publicPhotoBaseUrl });
     for (const p of [owner, rival, fan, fan2, admin, principal(ids.creator)]) await content.ensurePrincipal(p);
     await db.query(`insert into stores(id,owner_id,name,slug,store_type,status,qualification_expires_at) values
       ($1,$2,'雪线户外','cf-snow','merchant','active','2099-01-01'),($3,$4,'别家店','cf-rival','merchant','active','2099-01-01')`, [ids.store, ids.owner, ids.rivalStore, ids.rival]);
@@ -63,6 +67,42 @@ suite.sequential("crowdfunding phase 1 (PostgreSQL)", () => {
     await expect(guarded.saveSettings(admin, { settings: changed, expected_version: 1, reason: "越权" })).rejects.toMatchObject({ code: "PLATFORM_PERMISSION_DENIED" });
   });
 
+  it("saves full upload URLs, checks ownership, submits for review and retains old cover/gallery uploads", async () => {
+    const cover = productPhotoPath(ids.store, "c".repeat(64), "png");
+    const gallery = productPhotoPath(ids.store, "d".repeat(64), "png");
+    const images = { cover_url: publicPhotoBaseUrl + cover, image_urls: [publicPhotoBaseUrl + gallery] };
+    const created = await service.createDraft(owner, draft(images), randomUUID());
+    const id = String(created.item.id);
+    expect(created.item).toMatchObject(images);
+    const changed = await service.updateDraft(owner, id, { campaign: draft({ ...images, title: "完整图片地址众筹" }), expected_version: Number(created.item.version) });
+    const submitted = await service.submit(owner, id, { expected_version: Number(changed.version) });
+    expect(submitted).toMatchObject({ status: "reviewing", ...images });
+    expect((await service.reviewQueue(admin)).items.find(item => item.id === id)).toMatchObject({ checks: { rules_met: true }, ...images });
+    expect(await service.getStore(owner, id)).toMatchObject(images);
+    const repository = createPostgresCrowdfundingRepository(db);
+    expect(await repository.campaignPhotoInUse(ids.store, cover)).toBe(true);
+    expect(await repository.campaignPhotoInUse(ids.store, gallery)).toBe(true);
+    expect(await repository.campaignPhotoInUse(ids.rivalStore, cover)).toBe(false);
+    expect(await repository.campaignPhotoInUse(ids.store, productPhotoPath(ids.store, "e".repeat(64), "png"))).toBe(false);
+    const assets = createProductAssetService({ isProductPhotoInUse: async () => false } as ProductGovernanceRepository, {
+      configured: true, provider: "synthetic-test-storage", publicPhotoBaseUrl,
+      store: async () => { throw new Error("No upload is performed in this retention test"); },
+      read: async () => ({ bytes: Buffer.from("synthetic image bytes"), contentType: "image/png", lastModified: new Date(Date.now() - 25 * 3600 * 1000) }),
+    }, { photoInUse: (storeId, path) => repository.campaignPhotoInUse(storeId, path) });
+    for (const path of [cover, gallery]) {
+      await expect(assets.readPublicPhoto(path, AbortSignal.timeout(1000))).resolves.toMatchObject({ contentType: "image/png" });
+    }
+    const otherStore = publicPhotoBaseUrl + productPhotoPath(ids.rivalStore, "c".repeat(64), "png");
+    await expect(service.createDraft(owner, draft({ ...images, cover_url: otherStore }), randomUUID())).rejects.toMatchObject({ code: "CROWDFUNDING_IMAGE_NOT_OWNED" });
+    await expect(service.updateDraft(owner, id, { campaign: draft({ ...images, image_urls: [otherStore] }), expected_version: Number(submitted.version) })).rejects.toMatchObject({ code: "CROWDFUNDING_IMAGE_NOT_OWNED" });
+    await expect(service.createDraft(owner, draft({ cover_url: "https://evil.example" + cover }), randomUUID())).rejects.toMatchObject({ code: "CROWDFUNDING_INPUT_INVALID" });
+    const live = await service.review(admin, id, { action: "approve", note: "", expected_version: Number(submitted.version) });
+    expect(await service.getPublic(null, id)).toMatchObject(images);
+    expect((await service.listPublic(null, { filter: "live", cursor: null, limit: null })).items.find(item => item.id === id)).toMatchObject(images);
+    // End this zero-reservation campaign so later scenarios retain the platform's one-live-campaign limit.
+    await service.endEarly(owner, id, { expected_version: Number(live.version) });
+  });
+
   let campaign: string, version: number;
   it("lets only a store owner create a draft, replays the same key and refuses a reused one", async () => {
     await expect(service.createDraft(fan, draft(), randomUUID())).rejects.toMatchObject({ code: "MERCHANT_ROLE_REQUIRED" });
@@ -74,8 +114,8 @@ suite.sequential("crowdfunding phase 1 (PostgreSQL)", () => {
     campaign = String(first.item.id); version = Number(first.item.version);
     await expect(service.createDraft(owner, draft({}, ids.rivalStore), randomUUID())).rejects.toMatchObject({ code: "CROWDFUNDING_IMAGE_NOT_OWNED" });
     const repository = createPostgresCrowdfundingRepository(db);
-    expect(await repository.campaignPhotoInUse(ids.store, `/api/store-product-photos/${ids.store}/coral2.webp`)).toBe(true);
-    expect(await repository.campaignPhotoInUse(ids.rivalStore, `/api/store-product-photos/${ids.store}/coral2.webp`)).toBe(false);
+    expect(await repository.campaignPhotoInUse(ids.store, productPhotoPath(ids.store, "b".repeat(64), "webp"))).toBe(true);
+    expect(await repository.campaignPhotoInUse(ids.rivalStore, productPhotoPath(ids.store, "b".repeat(64), "webp"))).toBe(false);
     await expect(service.getStore(rival, campaign)).rejects.toMatchObject({ code: "CROWDFUNDING_NOT_FOUND" });
   });
 

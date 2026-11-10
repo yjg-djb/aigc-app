@@ -48,6 +48,7 @@ export function createProductPhotoOssStorage(config: OssPrivateResultStorageConf
   return {
     configured: true,
     provider: "aliyun-oss-platform",
+    publicPhotoBaseUrl: base,
     async store({ key, contentType, bytes }) {
       const parsed = parseProductPhotoKey(key);
       if (!parsed || parsed.contentType !== contentType || createHash("sha256").update(bytes).digest("hex") !== parsed.sha256) throw failure("PRODUCT_PHOTO_KEY_INVALID", 400);

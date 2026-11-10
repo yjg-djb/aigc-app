@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { parseProductPhotoPath, type ProductPhotoAddress } from "./product-assets.ts";
 import type { CommunitySettings, CrowdfundingRules } from "./community-settings.ts";
 
 /** Reservation-style crowdfunding, phase 1 (user-approved 2026-11-04): a store proposes a product that is not yet made;
@@ -42,15 +43,33 @@ function money(value: unknown, label: string): number {
   if (typeof value !== "number" || !Number.isFinite(value) || value <= 0 || value > 1_000_000 || Math.abs(value * 100 - Math.round(value * 100)) > 1e-6) throw crowdfundingError(`${label}需为大于 0 的金额，最多两位小数`);
   return Math.round(value * 100) / 100;
 }
-function imageUrl(value: unknown, label: string): string {
+/** Accept the exact upload service address, not an arbitrary host with a familiar-looking path. */
+export function campaignImageAddress(url: string, publicPhotoBaseUrl?: string): ProductPhotoAddress | null {
+  if (url.length > 500 || /[\s"'<>\\]/u.test(url)) return null;
+  let path = url;
+  if (!url.startsWith("/")) {
+    const base = publicPhotoBaseUrl?.replace(/\/+$/u, "");
+    if (!base) return null;
+    try {
+      const parsed = new URL(base);
+      if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.search || parsed.hash
+        || parsed.href.replace(/\/+$/u, "") !== base) return null;
+    } catch { return null; }
+    if (!url.startsWith(`${base}/api/store-product-photos/`)) return null;
+    path = url.slice(base.length);
+  }
+  // Do not URL-normalize input: traversal, encoded paths, queries and fragments must be rejected, not repaired.
+  return parseProductPhotoPath(path);
+}
+function imageUrl(value: unknown, label: string, publicPhotoBaseUrl?: string): string {
   const url = typeof value === "string" ? value.trim() : "";
-  // Store uploads are served from the platform's own origin; anything else could leak viewers to a third party.
-  if (url.length < 2 || url.length > 500 || !(url.startsWith("/") && !url.startsWith("//")) || /[\s"'<>\\]/u.test(url)) throw crowdfundingError(`${label}需为平台上传的图片`);
+  if (!campaignImageAddress(url, publicPhotoBaseUrl)) throw crowdfundingError(`${label}地址无效，请通过“＋ 图片”重新上传本店图片`);
+  // Preserve the public prefix so the saved cover also displays correctly in the console and APP.
   return url;
 }
 
 /** Shape only; the platform's current ranges are checked when the store submits (checkAgainstRules). */
-export function normalizeCampaignDraft(input: unknown): CampaignDraft {
+export function normalizeCampaignDraft(input: unknown, publicPhotoBaseUrl?: string): CampaignDraft {
   const source = record(input, "众筹内容");
   const images = Array.isArray(source.image_urls) ? source.image_urls : source.image_urls == null ? [] : null;
   if (!images || images.length > 6) throw crowdfundingError("图片最多 6 张");
@@ -68,8 +87,8 @@ export function normalizeCampaignDraft(input: unknown): CampaignDraft {
   if (price_max < price_min) throw crowdfundingError("预计最高价不能低于最低价");
   return {
     title: text(source.title, "项目名称", 2, 40), description: text(source.description, "项目介绍", 10, 2000), category: text(source.category, "品类", 1, 20),
-    cover_url: source.cover_url == null || source.cover_url === "" ? null : imageUrl(source.cover_url, "封面"),
-    image_urls: images.map((url, index) => imageUrl(url, `图片 ${index + 1}`)),
+    cover_url: source.cover_url == null || source.cover_url === "" ? null : imageUrl(source.cover_url, "封面", publicPhotoBaseUrl),
+    image_urls: images.map((url, index) => imageUrl(url, `图片 ${index + 1}`, publicPhotoBaseUrl)),
     target_quantity: whole(source.target_quantity, "目标件数", 1, 100000), price_min, price_max,
     duration_days: whole(source.duration_days, "众筹时长", 1, 90), ship_days: whole(source.ship_days, "达成后发货天数", 1, 180),
     per_user_limit: whole(source.per_user_limit, "每人最多预约", 1, 100), options: normalizedOptions,
