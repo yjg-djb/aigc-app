@@ -162,6 +162,52 @@ describe.skipIf(!url).sequential("persistent designer dialogue → explicit priv
     await database.query("update product_templates set manufacturing_rules=manufacturing_rules||'{\"forbidden_changes\":[\"版型\",\"领口\"]}'::jsonb where product_id=$1::uuid",[product]);
     const second=t.generate(3);await t.service().generate(t.h.userId,created.item.id,second);
     expect((await job(second.idempotencyKey)).creative_agent.image?.composition).toBeUndefined();
+    const routing=async(id:string)=>(await database.query<{snapshot:{compositionRouting:unknown}}>("select snapshot from ai_designer_generations where id=$1::uuid",[id])).rows[0]!.snapshot.compositionRouting;
+    expect(await routing(first.idempotencyKey)).toEqual({version:1,mode:"composition",reason:"STORE_MEASURED_ZONE"});
+    expect(await routing(second.idempotencyKey)).toEqual({version:1,mode:"whole_image",reason:"MANUFACTURING_BOUNDARY_CHANGED"});
+  },30000);
+  it("keeps the chosen lettering direction through admission and records why a different font or position cannot use local composition",async()=>{
+    const t=await setup(),store=randomUUID(),product=randomUUID(),category=randomUUID();
+    await database.query("insert into product_categories(id,name,slug) values($1::uuid,'戒指',$2)",[category,category]);
+    await database.query("insert into stores(id,owner_id,name,slug,store_type,status,qualification_expires_at) values($1::uuid,$2::uuid,'刻字回归店',$3,'merchant','active',clock_timestamp()+interval '1 day')",[store,t.h.userId,store]);
+    await database.query("insert into products(id,store_id,category_id,name,category,base_price,status) values($1::uuid,$2::uuid,$3::uuid,'交叠戒指','戒指',10,'active')",[product,store,category]);
+    await database.query(`insert into manufacturing_profiles(store_id,materials,process,limitations,status)
+      values($1::uuid,'["925 银"]','["激光刻字"]','["不改变主体结构"]','active')`,[store]);
+    const zone={kind:"band",option:"内侧",side:"inner",view:"front",center_x:575,center_y:586,radius_x:350,radius_y:158,
+      max_characters:10,max_arc_degrees:50,letter_height_mm:1,letter_height_px:36,processes:["激光刻字"],
+      photo:{url:"https://staging.fcztcx.com/mobile-candidate/static/experience-catalog-v1/ring-05.png",sha256:"a".repeat(64)}};
+    await database.query(`insert into product_templates(store_id,product_id,template_key,title,category,base_model,fixed_attributes,editable_attributes,manufacturing_rules,status)
+      values($1::uuid,$2::uuid,$3,'戒指定制','戒指','原款','[]',$4::jsonb,$5::jsonb,'active')`,[store,product,`ring-${product}`,
+      JSON.stringify([{label:"刻字位置",options:["内侧","外侧"]},{label:"刻字字体",options:["无衬线","手写"]}]),
+      JSON.stringify({allowed_processes:["激光刻字"],required_materials:["925 银"],forbidden_changes:["戒圈结构"],design_zones:[zone]})]);
+    const prompt="内侧无衬线刻字平安，保持原戒圈结构",guide=designerGuide();
+    const sans={id:"sans",title:"无衬线刻字",summary:"清晰",keywords:["无衬线"],palette:["银色"],
+      designMoves:["刻字：平安","刻字字体：无衬线","位置：内侧"],generationPrompt:prompt};
+    const hand={...sans,id:"hand",title:"手写刻字",designMoves:["刻字：安宁","刻字字体：手写","位置：内侧"],generationPrompt:"内侧手写刻字安宁，保持原戒圈结构"};
+    const outer={...sans,id:"outer",title:"外侧刻字",designMoves:["刻字：平安","刻字字体：无衬线","位置：外侧"],generationPrompt:"外侧无衬线刻字平安，保持原戒圈结构"};
+    t.engine.guide.mockResolvedValueOnce({...guide,brief:{...guide.brief,theme:"戒指刻字",style:"简约",colors:["银色"],useCase:"纪念戒指",constraints:["保留原戒圈结构"],personalization:["刻字：平安"],designElements:["位置：内侧","刻字字体：无衬线"]},concepts:[sans,hand,outer],generationPrompt:prompt});
+    const created=await t.service().create(t.h.userId,{idempotencyKey:randomUUID(),template:{id:product,productId:product,title:"交叠戒指",productType:"戒指"},attributes:{}});
+    await t.service().turn(t.h.userId,created.item.id,t.turn("刻上平安，看看不同方案"));await t.service().runOnce();
+    const admit=async(conceptId:string)=>{
+      const input={...t.generate(),conceptId};await t.service().generate(t.h.userId,created.item.id,input);
+      const job=(await database.query<{input:{creative_agent:{image?:{composition?:unknown};creative:{request_text?:string;preferences:{elements:string[]}}};designer_origin:{brief:Record<string,unknown>}}}>("select input from ai_generation_jobs where id=$1::uuid",[input.idempotencyKey])).rows[0]!.input;
+      const snapshot=(await database.query<{snapshot:{compositionRouting:unknown;command:unknown}}>("select snapshot from ai_designer_generations where id=$1::uuid",[input.idempotencyKey])).rows[0]!.snapshot;
+      return {input,job,snapshot};
+    };
+    const local=await admit("sans");
+    expect(local.job.creative_agent.image?.composition).toMatchObject({zone:{option:"内侧"},lettering:{text:"平安",font:"smiley-sans"}});
+    expect(local.snapshot.compositionRouting).toEqual({version:1,mode:"composition",reason:"STORE_MEASURED_ZONE"});
+    const handwriting=await admit("hand");
+    expect(handwriting.job.creative_agent.image?.composition).toBeUndefined();
+    expect(handwriting.job.designer_origin.brief).toMatchObject({personalization:["刻字：安宁"],designElements:expect.arrayContaining(["刻字字体：手写","位置：内侧"])});
+    expect(handwriting.job.creative_agent.creative.preferences.elements).toContain("刻字字体：手写");
+    expect(JSON.stringify(handwriting.job.creative_agent)).toContain(hand.generationPrompt);
+    expect(handwriting.snapshot.compositionRouting).toEqual({version:1,mode:"whole_image",reason:"FONT_NOT_INSTALLED"});
+    const unmeasured=await admit("outer");
+    expect(unmeasured.job.creative_agent.image?.composition).toBeUndefined();
+    expect(unmeasured.snapshot.compositionRouting).toEqual({version:1,mode:"whole_image",reason:"POSITION_NOT_MEASURED"});
+    expect((await t.service().generate(t.h.userId,created.item.id,local.input)).replayed).toBe(true);
+    expect((await database.query("select id from ai_designer_generations where session_id=$1::uuid",[created.item.id])).rows).toHaveLength(3);
   },30000);
   it("rejects stale edits, wrong owner, price mismatch and unverified shop origins before charging",async()=>{
     const t=await setup();await t.service().turn(t.h.userId,t.session.id,t.turn());await t.service().runOnce();

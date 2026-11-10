@@ -118,11 +118,11 @@ describe("composition decision", () => {
       attributes: stale, brief, generationPrompt: "", productType: "T恤", briefSawAttributes: true });
     expect(seen).toMatchObject({ command: { zone: { option: "后背" } } });
     expect((seen as { command: { artwork: { prompt: string } } }).command.artwork.prompt).not.toContain("后背");  // The motif only.
-    // Choices the designer did not see, or an unmeasured position line, keep the user's own choice.
+    // Choices the designer did not see keep the user's own choice; a trusted unmeasured position never moves elsewhere.
     expect(decide(brief, stale)).toMatchObject({ command: { zone: { option: "左胸" } } });
     expect(chooseComposition({ zones: value.designZones!, allowedProcesses: value.allowedProcesses, editableAttributes: value.editableAttributes,
       attributes: stale, brief: { ...brief, designElements: ["图案：九尾狐", "位置：袖口"] }, generationPrompt: "", productType: "T恤",
-      briefSawAttributes: true })).toMatchObject({ command: { zone: { option: "左胸" } } });
+      briefSawAttributes: true })).toEqual({ fallback: "POSITION_NOT_MEASURED" });
   });
 
   it("falls back to the whole-image path instead of guessing", () => {

@@ -1,4 +1,4 @@
-import type { CompositionCommand } from "./design-zones.ts";
+import { conceptBrief, type CompositionCommand } from "./design-zones.ts";
 import { captureAgentAppCommand, type AgentAppCommand } from "./agent-app-task.ts";
 import { captureDesignerGenerate, designerError, designerFingerprint, type DesignerSession } from "./designer-session.ts";
 import { manufacturingConstraintLines, type ManufacturingConstraints } from "./manufacturing-constraints.ts";
@@ -13,7 +13,8 @@ export function compileDesignerGeneration(session: DesignerSession, input: Retur
   if(input.conceptId&&!selected)throw designerError("CONCEPT_NOT_FOUND");
   const prompt=String(selected?.generationPrompt??design.generationPrompt);
   if(!prompt.trim()||prompt.length>5000)throw designerError("RESPONSE_INVALID",502);
-  const list=(key:string):string[]=>Array.isArray(design.brief[key])?(design.brief[key] as readonly string[]).map(String):[];
+  const brief=conceptBrief(design,input.conceptId);
+  const list=(key:string):string[]=>Array.isArray(brief[key])?(brief[key] as readonly string[]).map(String):[];
   // The cumulative brief reconciles text and attribute edits. Re-appending raw UI
   // attributes here would silently override a later textual change (red → blue).
   // Manufacturing lines are hard constraints compiled by code, never left to the model to copy.
@@ -25,9 +26,9 @@ export function compileDesignerGeneration(session: DesignerSession, input: Retur
   // Composition keeps the store photo and designs only the store-measured zone (see design-zones.ts).
   const enhanced=Object.freeze({creative_agent:{...upstream,...(composition?{image:{composition}}:{}),creative:{...creative,title:session.template.title,
     ...(previous?{source_task_id:previous.taskId,base_brief:previous.brief,revision_instruction:previous.instruction,revision_mode:"cumulative"}:{}),
-    preferences:{styles:design.brief.style?[String(design.brief.style)]:[],colors:list("colors"),elements:list("designElements"),
-      scenes:design.brief.useCase?[String(design.brief.useCase)]:[]}}},
+    preferences:{styles:brief.style?[String(brief.style)]:[],colors:list("colors"),elements:list("designElements"),
+      scenes:brief.useCase?[String(brief.useCase)]:[]}}},
     designer_origin:{session_id:session.id,version:session.version,template_id:session.template.id,
-      product_id:session.template.productId,store_id:session.template.storeId,brief:design.brief}});
+      product_id:session.template.productId,store_id:session.template.storeId,brief}});
   return Object.freeze({...command,input:enhanced,fingerprint:designerFingerprint([command.agent,command.projectId,command.expectedPriceVersion,enhanced])});
 }

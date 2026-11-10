@@ -287,16 +287,23 @@ export function createPostgresDesignerRepository(database: Database, operationsE
         const live=row.template.productId?await readManufacturingConstraints(tx,row.template.productId):null;
         // jsonb reorders object keys, so compare in a key-order-independent form.
         const sameBoundary=live!==null&&canonicalJson(manufacturingGuideView(live))===canonicalJson(materialTurn?.input.manufacturing??null);
-        const decision=sameBoundary&&live.designZones?.length&&current.design?chooseComposition({zones:live.designZones,
+        const selected=input.conceptId?current.design.concepts.find(item=>item.id===input.conceptId):undefined;
+        const decision=!live?{fallback:"NO_PRODUCT_BOUNDARY"}:!sameBoundary?{fallback:"MANUFACTURING_BOUNDARY_CHANGED"}
+          :!live.designZones?.length?{fallback:"NO_DESIGN_ZONES"}:chooseComposition({zones:live.designZones,
           allowedProcesses:live.allowedProcesses,editableAttributes:live.editableAttributes,attributes:current.attributes,
-          brief:conceptBrief(current.design,input.conceptId),generationPrompt:String(current.design.generationPrompt),productType:generationProductType,
-          briefSawAttributes:canonicalJson(materialTurn?.input.attributes??null)===canonicalJson(current.attributes)}):null;
-        const composition=decision&&"command" in decision?decision.command:undefined;
+          brief:conceptBrief(current.design,input.conceptId),generationPrompt:String(selected?.generationPrompt??current.design.generationPrompt),productType:generationProductType,
+          requireExplicitLetteringFont:Boolean(input.conceptId),
+          briefSawAttributes:canonicalJson(materialTurn?.input.attributes??null)===canonicalJson(current.attributes)});
+        const composition="command" in decision?decision.command:undefined;
+        // Preserve the actual admission decision; historical records without this field stay valid.
+        // Diagnostics use bounded codes, never model prose, private image URLs or font guesses.
+        const compositionRouting={version:1,mode:composition?"composition":"whole_image",
+          reason:"command" in decision?"STORE_MEASURED_ZONE":decision.fallback};
         const command=compileDesignerGeneration({...current,template:{...current.template,productType:generationProductType}},input,previous,manufacturing,composition);
         captureCreativeAgentCommand(user,command.input.creative_agent);
         const receipt=await admit(tx,command);
         await tx.query(`insert into ai_designer_generations(id,user_id,session_id,session_version,fingerprint,snapshot)
-          values($1::uuid,$2::uuid,$3::uuid,$4,$5,$6::jsonb)`,[receipt.id,user,id,row.version,fingerprint,JSON.stringify({template:row.template,attributes:row.attributes,design:row.design,command,referenceCatalog,referenceMaterialIds})]);
+          values($1::uuid,$2::uuid,$3::uuid,$4,$5,$6::jsonb)`,[receipt.id,user,id,row.version,fingerprint,JSON.stringify({template:row.template,attributes:row.attributes,design:row.design,command,referenceCatalog,referenceMaterialIds,compositionRouting})]);
         return receipt;
       });
     },

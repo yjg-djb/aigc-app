@@ -175,7 +175,7 @@ function chosenOption(zones: readonly DesignZoneSpec[], attributes: Readonly<Rec
                       editable: readonly ManufacturingAttributeConstraint[], fallbackText: string,
                       designerPosition: string | null): string | null {
   const options = new Set(zones.map(zone => zone.option));
-  if (designerPosition && options.has(designerPosition)) return designerPosition;
+  if (designerPosition) return options.has(designerPosition) ? designerPosition : null;
   for (const attribute of editable) {
     if (!(attribute.options ?? []).some(option => options.has(option))) continue;
     const value = attributes[CUSTOM_ATTRIBUTE_PREFIX + attribute.label];
@@ -207,15 +207,27 @@ function renderPrompt(process: string, productType: string): { prompt: string } 
     "商品的面料、材质、颜色、褶皱、缝线和光线全部保持原样，不新增任何元素、文字、阴影或纹理。" };
 }
 
-/** The brief a chosen direction is drawn with: its own "风格：" line replaces the brief's (2026-10-20: for a vague
- * request the designer offers 2-3 directions in different library styles and the user picks one). */
+/** Resolve the selected direction once for both composition and the generation compiler.
+ * Only exact, structured designMoves tags carry choices; titles and prose never choose a font. */
 export function conceptBrief(design: { readonly brief: Readonly<Record<string, unknown>>; readonly concepts: readonly Readonly<Record<string, unknown>>[] },
                              conceptId?: string): Readonly<Record<string, unknown>> {
   const concept = conceptId ? design.concepts.find(item => item.id === conceptId) : undefined;
-  const style = concept ? tagged(concept.designMoves, "风格") : null;
-  if (!style) return design.brief;
-  const elements = strings(design.brief.designElements).filter(item => !/^\s*风格\s*[:：]/u.test(item));
-  return Object.freeze({ ...design.brief, designElements: [...elements, `风格：${style}`], style });
+  if (!concept) return design.brief;
+  const updates = ["风格", "位置", "刻字字体", "工艺"].flatMap(tag => {
+    const value = tagged(concept.designMoves, tag);
+    return value ? [[tag, value] as const] : [];
+  });
+  const lettering = tagged(concept.designMoves, "刻字");
+  // A legacy direction may mention a different face in its prompt. Do not inherit
+  // the first direction's face and silently turn that selected direction into sans.
+  const replaced = new Set(["刻字字体", ...updates.map(([tag]) => tag)]);
+  const existing = strings(design.brief.designElements);
+  const elements = existing.filter(item => ![...replaced].some(tag => new RegExp(`^\\s*${tag}\\s*[:：]`, "u").test(item)));
+  if (!updates.length && !lettering && elements.length === existing.length) return design.brief;
+  const style = updates.find(([tag]) => tag === "风格")?.[1];
+  return Object.freeze({ ...design.brief, designElements: [...elements, ...updates.map(([tag, value]) => `${tag}：${value}`)],
+    ...(style ? { style } : {}),
+    ...(lettering ? { personalization: [...strings(design.brief.personalization).filter(item => !/^\s*刻字\s*[:：]/u.test(item)), `刻字：${lettering}`] } : {}) });
 }
 
 export function chooseComposition(input: {
@@ -228,6 +240,8 @@ export function chooseComposition(input: {
   readonly productType: string;
   /** True when the customization choices are exactly those the designer saw for this brief. */
   readonly briefSawAttributes?: boolean;
+  /** A selected direction must name a font or retain an explicit user choice; never guess from its title. */
+  readonly requireExplicitLetteringFont?: boolean;
 }): CompositionDecision {
   if (!input.zones.length) return { fallback: "NO_DESIGN_ZONES" };
   const lettering = tagged(input.brief.personalization, "刻字");
@@ -243,9 +257,11 @@ export function chooseComposition(input: {
   const zone = candidates.find(item => item.option === option);
   if (!zone) return { fallback: "POSITION_NOT_MEASURED" };
   const allowed = zone.processes.filter(process => input.allowedProcesses.includes(process));
-  const requested = input.attributes[PROCESS_ATTRIBUTE];
+  const requested = (input.briefSawAttributes ? tagged(input.brief.designElements, "工艺") : null) || input.attributes[PROCESS_ATTRIBUTE];
   // Never replace an explicit process with the first available one when a store changes its capabilities.
   if (requested && !allowed.includes(requested)) return { fallback: "PROCESS_NOT_ALLOWED" };
+  const processOptions = input.editableAttributes.find(attribute => attribute.label === "工艺")?.options;
+  if (requested && processOptions?.length && !processOptions.includes(requested)) return { fallback: "PROCESS_NOT_ALLOWED" };
   const named = allowed.find(process => input.generationPrompt.includes(process));
   const process = requested && allowed.includes(requested) ? requested : named ?? allowed[0];
   if (!process) return { fallback: "PROCESS_NOT_ALLOWED" };
@@ -261,7 +277,11 @@ export function chooseComposition(input: {
     return { command: Object.freeze({ ...base, text }) };
   }
   if (kind === "lettering") {
-    const label = input.attributes[FONT_ATTRIBUTE] || "无衬线";
+    const explicit = (input.briefSawAttributes ? tagged(input.brief.designElements, "刻字字体") : null) || input.attributes[FONT_ATTRIBUTE];
+    if (!explicit && input.requireExplicitLetteringFont) return { fallback: "LETTERING_FONT_UNSPECIFIED" };
+    const label = explicit || "无衬线";
+    const fontOptions = input.editableAttributes.find(attribute => attribute.label === "刻字字体")?.options;
+    if (fontOptions?.length && !fontOptions.includes(label)) return { fallback: "FONT_NOT_ALLOWED" };
     const font = COMPOSITION_FONTS[label];
     if (!font) return { fallback: "FONT_NOT_INSTALLED" };
     let fontId = font.id;
