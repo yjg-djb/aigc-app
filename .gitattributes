@@ -53,3 +53,4 @@ deliverables/composition-tuning-20261018-v1/** -text whitespace=trailing-space,s
 server/**/*.sql text eol=lf
 ops/unified-release-20261107/*.sql text eol=lf
 ops/unified-release-20261107/*.json text eol=lf
+ops/crowdfunding-cover-20261110/** text eol=lf

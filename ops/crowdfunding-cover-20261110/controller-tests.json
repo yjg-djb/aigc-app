@@ -1,0 +1,12 @@
+{
+  "status": "cover-controller-tests-passed",
+  "checks": [
+    "exact live baseline and only new API binding",
+    "already used allowance accepted and history preserved",
+    "active work and policy changes rejected",
+    "success and seven failure branches: single start, no database/policy changes, no automatic restart"
+  ],
+  "realStartupEvidence": "startup-routes-proof.json",
+  "realBackupEvidence": "backup-rehearsal-proof.json",
+  "limitations": "service state transitions are simulated locally; server-only precheck is executed before any stop"
+}

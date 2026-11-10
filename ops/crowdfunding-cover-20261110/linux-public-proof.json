@@ -1,0 +1,14 @@
+{
+  "status": "linux-public-inputs-and-receipt-reader-passed",
+  "runtimes": [
+    "before",
+    "after"
+  ],
+  "liveBaselineGateOpen": true,
+  "serviceUid": 1000,
+  "stickyTmpAccepted": true,
+  "unsafeReceiptModeRejected": true,
+  "credentialsRead": false,
+  "serverChanged": false,
+  "evidence": "Observed successful local Docker command on 2026-11-10; script linux-public-check.py"
+}
