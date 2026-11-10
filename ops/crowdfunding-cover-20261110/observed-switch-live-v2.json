@@ -1,0 +1,41 @@
+{
+  "status": "cover-live-observed-from-user-screenshot",
+  "observedOn": "2026-11-10",
+  "timezone": "Asia/Shanghai",
+  "evidence": {
+    "kind": "user-provided-terminal-screenshot",
+    "file": "evidence/switch-v2-live-20261110.png",
+    "sha256": "c029131be406da5b1ef4036ff2a7fb502f023ad4a1f5aac754e1446d4f1100e1"
+  },
+  "observedFields": {
+    "jobResult": "success",
+    "exitStatus": 0,
+    "jobActiveState": "inactive",
+    "jobSubState": "dead",
+    "finalStatus": "crowdfunding-cover-live",
+    "completeRecordPrinted": true,
+    "admissionOpen": true,
+    "servicesHealthy": true,
+    "crowdfundingCoverFixLive": true,
+    "agentPolicyChanged": false,
+    "schemaChanges": 0,
+    "migrationsExecuted": 0,
+    "mobileBuilds": 0
+  },
+  "expectedDeploymentFromSealedHandoff": {
+    "sourceCommit": "bafafe50257374895800e0f84a6ac3728dfc2f3c",
+    "apiImage": "sha256:4722b8de471adff58637c3c913bfe7a6c5590721dc4f592e8d14580cc06a5869",
+    "runtime": "/srv/ido-mobile-candidate-v1/crowdfunding-cover-20261110-v1",
+    "manifest": "b3815a9adcacafc87a96bec31a01c967588bd8f14a342b28d89edae7cb6085db",
+    "template": "9f266664b6dd2de14ce54233bb8bfbe95c379212c63e821535b6842aeb5239fc",
+    "unit": "ido-cover-switch-20261110-v2",
+    "operation": "/var/lib/ido-ai-deployment-34bcd68236c945dcaa6c181b1d505867/crowdfunding-cover-switch-20261110-v2",
+    "sha256": "2899bf56eaa7b3d404644772e053ed927856d2de514355152dec4877c32713c5"
+  },
+  "limitations": [
+    "This is an observation record, not a reconstruction of server complete.json or progress.log.",
+    "Screenshot hash authenticates the saved local image only; no raw server completion-file digest has been obtained.",
+    "Store upload/save/reopen/submit acceptance and C01/C02 mobile acceptance remain pending user testing."
+  ],
+  "assistantServerCommandsExecuted": false
+}
