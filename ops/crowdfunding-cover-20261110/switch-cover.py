@@ -9,7 +9,9 @@ HOST_RECEIPT=None
 HOST_RECEIPT_SHA='aa78dfab3c0cebc00ca972c84dd4c99f81194ad64bbb1317e3d8d77fe2cdb2d4'
 PINS=None
 CONTROLLER_SOURCE=None
-FOLDER='crowdfunding-cover-switch-20261110-v1'
+FOLDER='crowdfunding-cover-switch-20261110-v2'
+PREVIOUS_JOB='ido-cover-switch-20261110-v1'
+PREVIOUS_SCRIPT_SHA='0deb0a0f22e77747e10992a3b4dea0868e2b7850e97a039638268395fde2250a'
 AFTER='/srv/ido-mobile-candidate-v1/crowdfunding-cover-20261110-v1'
 RECEIPT_FOLDER='ido-crowdfunding-api-20261110-v2'
 def sha(b):return hashlib.sha256(b).hexdigest()
@@ -163,6 +165,31 @@ def cover_class(Host,S,C,X,E,D7,D8,e7,e8,check_images):
     self.record('recovery-required',dict(admissionOpen=False,automaticRetry=False,automaticDatabaseRestore=False))
     return dict(status='cover-switch-recovery-required',phase=phase,code=code(error),admissionOpen=False,automaticRetry=False)
  return Cover
+def verify_image_metadata(image,baseline,receipt):
+ # The builder records only unified labels in its receipt, while Docker retains
+ # all inherited labels. Reproduce its FULL-label check against the pinned baseline.
+ require(image['Id']==receipt['apiImage'] and baseline['Id']==receipt['failedApiImage'],'COVER_IMAGE_ID_CHANGED')
+ expected=dict(baseline['Config'].get('Labels') or {})
+ expected.update({'io.ido.unified.source-commit':receipt['sourceCommit'],'io.ido.unified.source-manifest':receipt['sourceManifestSha256']})
+ require({k:v for k,v in expected.items() if k.startswith('io.ido.unified.')}==receipt['labels'],'COVER_IMAGE_PROVENANCE_CHANGED')
+ require(image['Config'].get('Labels')==expected,'COVER_IMAGE_LABELS_CHANGED')
+ require(len(image['RootFS']['Layers'])==len(baseline['RootFS']['Layers'])==receipt['layers'],'COVER_IMAGE_LAYERS_CHANGED')
+ return True
+
+def verify_previous_refusal(C):
+ folder=C.PRIVATE/PREVIOUS_JOB
+ require(sha(C.read(folder/'run.py',mode=0o400))==PREVIOUS_SCRIPT_SHA,'COVER_PREVIOUS_SCRIPT_CHANGED')
+ raw=C.read(folder/'progress.log',limit=16384,mode=0o600)
+ rows=[json.loads(line) for line in raw.splitlines() if line.strip()]
+ require(rows==[dict(status='cover-switch-refused',code='COVER_IMAGE_LABELS_CHANGED',automaticRetry=False,mobileBuilds=0)],'COVER_PREVIOUS_RESULT_CHANGED')
+ require({p.name for p in folder.iterdir()}=={'run.py','progress.log'},'COVER_PREVIOUS_JOB_CHANGED')
+ state=dict(line.split('=',1) for line in C.command(['/usr/bin/systemctl','show',PREVIOUS_JOB+'.service','--no-pager','--property=ActiveState,SubState,Result,ExecMainStatus'],timeout=20).decode().splitlines())
+ require(state==dict(ActiveState='failed',SubState='failed',Result='exit-code',ExecMainStatus='1'),'COVER_PREVIOUS_UNIT_CHANGED')
+ for path in (C.PRIVATE/'crowdfunding-cover-switch-20261110-v1',Path(AFTER)):
+  require(not path.exists() and not path.is_symlink(),'COVER_PREVIOUS_MUTATION_DETECTED')
+ print(json.dumps(dict(status='cover-previous-refusal-verified',previousJob=PREVIOUS_JOB,logSha256=sha(raw),servicesChanged=False)),flush=True)
+ return True
+
 def main(action):
  require(action in ('preflight-cover','switch-cover','prune-creation-review33'),'COVER_ACTION_REQUIRED')
  import resource
@@ -181,14 +208,14 @@ def main(action):
   reader=U.load('cover_receipt_reader',receipt_reader,'/sealed-cover/receipt.py');reader.RECEIPT_FOLDER=RECEIPT_FOLDER
   receipt_raw=reader.read_image_receipt()
   require(sha(receipt_raw)==HOST_RECEIPT_SHA and json.loads(receipt_raw)==HOST_RECEIPT,'COVER_HOST_RECEIPT_CHANGED')
-  image=C.inspect('image',D8.IMAGE);require(image['Id']==D8.IMAGE and image['Config']['Labels']==HOST_RECEIPT['labels'],'COVER_IMAGE_LABELS_CHANGED')
-  require(len(image['RootFS']['Layers'])==HOST_RECEIPT['layers'],'COVER_IMAGE_LAYERS_CHANGED')
+  require(D8.IMAGE==HOST_RECEIPT['apiImage'],'COVER_IMAGE_BINDING_CHANGED')
+  verify_image_metadata(C.inspect('image',D8.IMAGE),C.inspect('image',HOST_RECEIPT['failedApiImage']),HOST_RECEIPT)
   proof=C.transient(['run','--rm','--pull=never','--network=none','--read-only','--cap-drop=ALL','--security-opt=no-new-privileges','--user=1000:1000','--memory=768m','--pids-limit=128','--label','io.ido.ai-maintenance-execution='+X.ID,'--entrypoint=node',D8.IMAGE,'/app/verify-unified-image.mjs',HOST_RECEIPT['sourceManifestSha256']],D8.IMAGE,timeout=180,limit=16384)
   require(json.loads(proof)==HOST_RECEIPT['apiProof'],'COVER_IMAGE_PROOF_CHANGED');return True
  X.live_tree(C,X.V7_ROOT,e7)
  if action=='prune-creation-review33':X.live_tree(C,AFTER,e8)
  else:
-  check_images();initial=C.read(C.PRIVATE/'progress.json',mode=0o600);lease=C.Progress(json.loads(initial)['manifestSha256'])
+  verify_previous_refusal(C);check_images();initial=C.read(C.PRIVATE/'progress.json',mode=0o600);lease=C.Progress(json.loads(initial)['manifestSha256'])
   try:require(C.read(C.PRIVATE/'progress.json',mode=0o600)==initial,'COVER_LEASE_CHANGED');E.stage(C,types.SimpleNamespace(AFTER=AFTER),e8)
   finally:lease.close()
  view=types.SimpleNamespace(ID=D1.ID,BEFORE=X.V7_ROOT,AFTER=AFTER,PARENT=X.V7['manifest'],OLD_TEMPLATE=X.V7['template'],OLD_IMAGE=D7.IMAGE,IMAGE=D8.IMAGE,OLD_AGENT_IMAGE=D7.AGENT_IMAGE,AGENT_IMAGE=D8.AGENT_IMAGE,IMAGE_SOURCE=D8.IMAGE_SOURCE,SOURCE=D1.SOURCE,OLD_WEB=sha(e7['management-web/management-web-manifest.json']),AUTHORITY=D1.AUTHORITY,OLD_AUTHORITY=D1.OLD_AUTHORITY,sha=D1.sha,canonical=D1.canonical,derive=lambda read,web_read:e8)

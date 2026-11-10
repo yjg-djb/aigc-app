@@ -1,0 +1,15 @@
+{
+  "status": "switch-v1-refusal-observed",
+  "evidenceKind": "user-screenshot-not-raw-server-receipt",
+  "screenshot": "C:/Users/pp/AppData/Local/Temp/codex-clipboard-05085f16-9c6e-421b-b367-48fdbf8b9155.png",
+  "observed": {
+    "Result": "exit-code",
+    "ExecMainStatus": 1,
+    "ActiveState": "failed",
+    "SubState": "failed",
+    "code": "COVER_IMAGE_LABELS_CHANGED"
+  },
+  "inference": "The pinned v1 script raises this code before staging, closing admission or stopping services. v2 must confirm actual prior unit/log/script and absent operation/runtime before proceeding.",
+  "rawServerLogCollected": false,
+  "serverModifiedByAssistant": false
+}

@@ -1,0 +1,20 @@
+{
+  "status": "cover-switch-image-v2-passed",
+  "kind": "local-real-docker-regression-not-server-evidence",
+  "image": "sha256:9a0e5ed707ed57725f1fcf6a5859c67dabaf74c57db5f85cf350467f23fb2b8d",
+  "baseline": "sha256:00e113a7468a2892b2cb3d89efa08c329907f43fd9cf94907a2195d9c5b1fdf8",
+  "fullLabels": 17,
+  "receiptLabels": 3,
+  "mutatedLabelsRejected": 35,
+  "checks": [
+    "exact v1 nested precheck rejected real image with inherited labels",
+    "exact v2 nested precheck passed real Docker metadata and real offline image verifier",
+    "all full labels, both image IDs, layer count and receipt provenance reject mutations",
+    "exact nested precheck rejects altered receipt bytes and image verifier output",
+    "history guard rejects changed scripts/logs, running prior unit and evidence of staged runtime or switch intent",
+    "all 110 derived runtime files identical to already rehearsed v1 runtime"
+  ],
+  "serverChanged": false,
+  "mobileBuilds": 0,
+  "limitations": "local image IDs and layer counts differ from server; history/systemd fixtures are synthetic; actual server history is checked before staging or switching"
+}

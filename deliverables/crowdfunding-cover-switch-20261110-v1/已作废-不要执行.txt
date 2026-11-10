@@ -1,0 +1,1 @@
+切换 v1 已作废：2026-11-10 服务器在停服前返回 COVER_IMAGE_LABELS_CHANGED。发布脚本错误地将完整镜像标签与回执的 3 个摘要标签比较。保留原包和命令作为历史证据，不重跑。后续使用 crowdfunding-cover-switch-20261110-v2。
