@@ -1,0 +1,38 @@
+{
+  "build": "v14",
+  "date": "2026-11-10",
+  "userRequest": "构建，然后把我要做的工作以及真机验证和上线计划给我，我一步步来完成",
+  "sourceCommit": "2147930e1a977846fc28e55ea5d964d7bb7f7a71",
+  "launcherCommit": "1c30ccbf0",
+  "uploadManifestSha256": "9293f8e2aa09e7cb6df8afc699186c99a28e09f8d3762fbe31ad428268c14c42",
+  "gates": {
+    "checkoutReadiness": "passed 2026-11-10T04:19:16.072Z (read-only)",
+    "displayImages": "display-images-ready 30/30",
+    "offlineCheck": "ios + android offline-source-verified",
+    "launcherRegression": "7/7",
+    "localBundle": "ios 1226 / android 1223 modules"
+  },
+  "ios": {
+    "jobId": "219fb7c5-b75a-4439-a260-d3dc17b75f14",
+    "status": "FINISHED",
+    "buildNumber": "34",
+    "bundleId": "com.fcztcx.mobile",
+    "completedAt": "2026-11-10T04:26:58.804Z",
+    "file": "IDO-iOS-34.ipa",
+    "bytes": 14185556,
+    "sha256": "25ea79b7deaf2e3c2e900cb42468ffc8e85c1edfff04490345e4a6b6d9debd2f"
+  },
+  "android": {
+    "jobId": "bcea74f6-3f2f-4ff7-903f-166f62bd414b",
+    "status": "FINISHED",
+    "versionCode": "26",
+    "completedAt": "2026-11-10T04:30:47.680Z",
+    "file": "IDO-Android-26.apk",
+    "bytes": 78397978,
+    "sha256": "79c841cb3d5115cdfa5c9cef750c854720eda475bdfe7926568d09e1a0cc15cc"
+  },
+  "files": "C:/Users/pp/Documents/Codex/ido-claude-full-20261013/deliverables/mobile-build-20261110-v1",
+  "candidateWindowEnds": "2026-11-16T03:00:00.000Z",
+  "deviceAccepted": false,
+  "nextBuild": "iOS 35 / Android 27"
+}
