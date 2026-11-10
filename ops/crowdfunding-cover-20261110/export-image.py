@@ -5,8 +5,8 @@ from pathlib import Path
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
-WORK = ROOT / '.tmp/crowdfunding-release-20261110'
-OUT = Path('C:/Users/pp/Documents/Codex/ido-claude-full-20261013/deliverables/crowdfunding-cover-release-20261110-v1')
+WORK = ROOT / '.tmp/crowdfunding-release-20261110-v2'
+OUT = Path('C:/Users/pp/Documents/Codex/ido-claude-full-20261013/deliverables/crowdfunding-cover-release-20261110-v2')
 spec = importlib.util.spec_from_file_location('old_prepare', ROOT / 'ops/hotfix-0148-20261107/prepare-build.py')
 P = importlib.util.module_from_spec(spec); spec.loader.exec_module(P)
 scope = json.loads((OUT / 'release-scope.json').read_bytes())
@@ -25,8 +25,8 @@ for key, value in pins.items():
     script = script.replace(marker, '\n' + key + ' = ' + repr(value), 1)
 compile(script, 'run.py', 'exec')
 packed = P.pack({'run.py': script.encode(), **{'context/' + n: b for n, b in context.items()}})
-unit = 'ido-crowdfunding-api-20261110-v1'
-filename = 'crowdfunding-cover-api-20261110-v1.tar.gz'
+unit = 'ido-crowdfunding-api-20261110-v2'
+filename = 'crowdfunding-cover-api-20261110-v2.tar.gz'
 launch = P.LAUNCH.format(filename=filename, size=len(packed), size_plus=len(packed) + 1,
                         packed_sha=P.sha(packed), script_sha=P.sha(script.encode()), unit=unit)
 lines = launch.splitlines()
@@ -40,7 +40,7 @@ sudo -n test ! -f /var/tmp/{unit}/receipt.json || sudo -n sha256sum /var/tmp/{un
 handoff = dict(status='image-package-ready-not-deployed', filename=filename, bytes=len(packed), sha256=P.sha(packed),
                scriptSha256=P.sha(script.encode()), unit=unit, receipt='/var/tmp/' + unit + '/receipt.json',
                sourceManifestSha256=scope['sourceManifestSha256'], baselineImage=baseline['apiImage'], parentImage=baseline['parentImage'],
-               fixCommit=scope['fixCommit'], baselineSourceCommit=scope['baselineSourceCommit'], changedPaths=local['changedPaths'],
+               fixCommit=scope['fixCommit'], baselineSourceCommit=scope['baselineSourceCommit'], previousAttempt='v1-refused-HOTFIX_TREE_SCOPE', changedPaths=local['changedPaths'],
                switchIncluded=False, servicesChanged=False, mobileBuilds=0)
 for name, raw in {filename: packed, '02构建店铺修复镜像.txt': launch.encode(), '03查看镜像结果.txt': status.encode(),
                   'image-handoff.json': json.dumps(handoff, indent=2, ensure_ascii=False).encode() + b'\n'}.items():

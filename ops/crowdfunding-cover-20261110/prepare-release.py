@@ -8,8 +8,9 @@ import tarfile
 
 ROOT = Path(__file__).resolve().parents[2]
 HERE = ROOT / 'ops/crowdfunding-cover-20261110'
-WORK = ROOT / '.tmp/crowdfunding-release-20261110'
-OUT = Path('C:/Users/pp/Documents/Codex/ido-claude-full-20261013/deliverables/crowdfunding-cover-release-20261110-v1')
+BASELINE_WORK = ROOT / '.tmp/crowdfunding-release-20261110'
+WORK = ROOT / '.tmp/crowdfunding-release-20261110-v2'
+OUT = Path('C:/Users/pp/Documents/Codex/ido-claude-full-20261013/deliverables/crowdfunding-cover-release-20261110-v2')
 BASELINE = 'dcb1043d07d2994dca8b01fc9b9dd8cc0d995e7b'
 FIX = '7a15b1a89dbf007fd0ef470c357452be3c969aa7'
 BEFORE = 'b17da62af8c2cd492d505c1e0be274793142a4aa'
@@ -31,7 +32,7 @@ def write(path, data):
 def main():
     observed = json.loads((ROOT / 'ops/hotfix-0148-20261107/observed-image-receipt-v5.json').read_bytes())['receipt']
     live = json.loads((ROOT / 'ops/plan-b-ark-policy-v6-20261108/observed-plan-b-live.json').read_bytes())
-    folder = WORK / 'baseline-rehearsal/bundle/context/api'
+    folder = BASELINE_WORK / 'baseline-rehearsal/bundle/context/api'
     old = {p.relative_to(folder).as_posix(): p.read_bytes() for p in folder.rglob('*') if p.is_file()}
     # Historical exporter read this file from the Windows checkout. The live image has committed LF bytes.
     old['payload/verify-unified-extensions.mjs'] = blob(BASELINE, 'ops/unified-release-20261107/verify-extensions.mjs')
@@ -46,7 +47,7 @@ def main():
         assert before != after
         new['payload/' + name] = after
         manifest['files'][name] = {'bytes': len(after), 'sha256': sha(after)}
-    parent = json.loads((WORK / 'baseline-rehearsal/api/display-erasure-source.json').read_bytes()) if (WORK / 'baseline-rehearsal/api/display-erasure-source.json').exists() else None
+    parent = json.loads((BASELINE_WORK / 'baseline-rehearsal/api/display-erasure-source.json').read_bytes()) if (BASELINE_WORK / 'baseline-rehearsal/api/display-erasure-source.json').exists() else None
     if parent is None:
         with tarfile.open(ROOT / 'deliverables/display-erasure-release-20261106-v2/display-erasure-api-20261106-v2.tar.gz') as archive:
             parent = json.load(archive.extractfile('context/api/payload/display-erasure-source.json'))
@@ -80,17 +81,25 @@ def main():
     assert set(new) - set(old) <= {'payload/' + n for n in FILES}
     for name, data in new.items(): write(WORK / 'selective-context' / name, data)
     builder = blob(FIX, 'ops/hotfix-0148-20261107/build-api.py').decode()
-    mode = 'info.type, info.mode = tarfile.DIRTYPE, 0o700; archive.addfile(info)'
-    assert builder.count(mode) == 1
-    # This is the only newly overlaid existing directory. Preserve its parent-image 0755 mode (no extra layer).
-    builder = builder.replace(mode, "info.type, info.mode = tarfile.DIRTYPE, (0o755 if rel == 'payload/server/engines' else 0o700); archive.addfile(info)")
+    # Keep the proven original 0700 directories / 0400 files tar rules. The server confirmed both, uid/gid 1000.
+    extra = (HERE / 'image-preflight-v2.py').read_text(encoding='utf-8').replace('\r\n', '\n')
+    builder = builder.replace('\ndef build(context, receipt):', '\n' + extra + '\ndef build(context, receipt):', 1)
+    anchor = "    files = verify_context(context)"
+    assert builder.count(anchor) == 1
+    builder = builder.replace(anchor, anchor + "\n    previous_attempt = verify_previous_attempt()\n    engine_metadata = verify_metadata(FAILED)", 1)
+    anchor = "    old_proof, new_proof = proof(FAILED, FAILED_SOURCE_MANIFEST), proof(built, HOTFIX_SOURCE_MANIFEST)"
+    assert builder.count(anchor) == 1
+    builder = builder.replace(anchor, "    require(verify_metadata(built) == engine_metadata, 'HOTFIX_ENGINE_METADATA_CHANGED')\n" + anchor, 1)
+    anchor = '    write_receipt(receipt, result)'
+    assert builder.count(anchor) == 1
+    builder = builder.replace(anchor, "    require(verify_previous_attempt() == previous_attempt, 'HOTFIX_PREVIOUS_ATTEMPT_CHANGED')\n    result.update(previousAttempt=previous_attempt, engineMetadata=engine_metadata)\n" + anchor, 1)
     write(WORK / 'build-image-template.py', builder.encode())
     # Mirror the selected API source for the existing image verifier and compatibility tests.
-    for directory, dirs, files in os.walk(WORK / 'baseline-rehearsal/api', followlinks=False):
+    for directory, dirs, files in os.walk(BASELINE_WORK / 'baseline-rehearsal/api', followlinks=False):
         dirs[:] = [name for name in dirs if name != 'node_modules']
         for filename in files:
             path = Path(directory) / filename
-            name = path.relative_to(WORK / 'baseline-rehearsal/api').as_posix()
+            name = path.relative_to(BASELINE_WORK / 'baseline-rehearsal/api').as_posix()
             write(WORK / 'selective-api' / name, new.get('payload/' + name, path.read_bytes()))
     for name in FILES: write(WORK / 'selective-api' / name, new['payload/' + name])
     expected = dict(manifestSha256=live['runtimeManifestSha256'], templateSha256=live['runtimeTemplateSha256'],

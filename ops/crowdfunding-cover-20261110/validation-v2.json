@@ -1,0 +1,38 @@
+{
+  "status": "v2-image-package-locally-verified-not-deployed",
+  "packageSha256": "c1027e05976c09ead1069c6aa347d78cd5395900044eb5f2e9016d3e50d501aa",
+  "checks": [
+    {
+      "name": "v2-guards",
+      "exitCode": 0,
+      "logSha256": "731f3a08495ba50ddf2eebdcc613db05f46bded4f36501333f0e1894560f1836"
+    },
+    {
+      "name": "release-consistency",
+      "exitCode": 0,
+      "logSha256": "308943cd46f93368fd0b53c14e33752d2ba93bedc730dc8ea5317a45c3c68fe3"
+    }
+  ],
+  "archiveMembers": 131,
+  "contextFilesIdenticalToV1": 130,
+  "changedArchiveFiles": [
+    "run.py"
+  ],
+  "launcherSyntaxValid": true,
+  "builderSyntaxValid": true,
+  "originalFailureReproduced": true,
+  "imageChangedPaths": [
+    "/app/server/bootstrap.mjs",
+    "/app/server/context/crowdfunding.ts",
+    "/app/server/context/product-assets.ts",
+    "/app/server/engines/product-photo-oss-storage.ts",
+    "/app/server/orchestration/crowdfunding-service.ts",
+    "/app/server/storage/postgres/crowdfunding-repository.ts",
+    "/app/unified-release-source.json",
+    "/app/verify-unified-image.mjs"
+  ],
+  "localTreePaths": 12751,
+  "actualHostStartupVerified": false,
+  "serviceSwitchIncluded": false,
+  "mobileBuilds": 0
+}

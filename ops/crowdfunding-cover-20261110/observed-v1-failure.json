@@ -1,0 +1,22 @@
+{
+  "date": "2026-11-10",
+  "status": "v1-image-refused-not-deployed",
+  "failure": "HOTFIX_TREE_SCOPE",
+  "additionalChangedPath": "/app/server/engines",
+  "observedDirectory": {
+    "mode": "700",
+    "uid": 1000,
+    "gid": 1000
+  },
+  "observedFile": {
+    "mode": "400",
+    "uid": 1000,
+    "gid": 1000
+  },
+  "liveParentLayers": 3,
+  "liveApiLayers": 4,
+  "servicesChanged": false,
+  "databaseWrites": 0,
+  "mobileBuilds": 0,
+  "evidence": "User screenshots 96158160 (failed build) and 37747e0a (read-only live metadata). Hashes are not synthesized; v2 rereads and validates the actual v1 log before building. Diagnostic 516f0d7a failed because root with cap-drop=ALL cannot traverse a directory owned by uid 1000; reproduced locally as EACCES."
+}
