@@ -1,0 +1,108 @@
+{
+  "status": "local-fix-verified-not-deployed",
+  "sourceCommit": "4592d90035abd9f7f0361ad7dbf8b53b0c76caa0",
+  "checkpoint": "checkpoint/ai-quota-chain-before-20261110-851a4ae",
+  "businessTestsPassed": 183,
+  "tests": [
+    {
+      "name": "AI quota lifecycle",
+      "passed": 13,
+      "skipped": 0,
+      "result": "passed",
+      "log": ".tmp/ai-quota-chain-20261110/boundaries-0.log",
+      "sha256": "bbaba2ca92ac1d807db1225ad1a5a59d01aafcbdddca679d8d90e238d4014442"
+    },
+    {
+      "name": "Platform supervision",
+      "passed": 9,
+      "skipped": 0,
+      "result": "passed",
+      "log": ".tmp/ai-quota-chain-20261110/related-0.log",
+      "sha256": "a1982c24d30c993bb55041318f7ca1ee4b71741d356f89410aa0bc882aa28347"
+    },
+    {
+      "name": "Consumer accounts",
+      "passed": 53,
+      "skipped": 0,
+      "result": "passed",
+      "log": ".tmp/ai-quota-chain-20261110/related-1.log",
+      "sha256": "5af57b62e31cea3243f06268a577682fe9f2eae50edf84e34f99b8eb2d93792e"
+    },
+    {
+      "name": "Management account domains",
+      "passed": 7,
+      "skipped": 0,
+      "result": "passed",
+      "log": ".tmp/ai-quota-chain-20261110/related-2.log",
+      "sha256": "61cdd033e3673e1022f18df592d52ffe0e163d81d417d608f0b4474589744b6b"
+    },
+    {
+      "name": "AI generation main contract (selected group)",
+      "passed": 20,
+      "skipped": 207,
+      "result": "passed",
+      "log": ".tmp/ai-quota-chain-20261110/ai_contract-0.log",
+      "sha256": "8771dadbb18041df005aee9ef4848cc4b6498928ee9a3c86e898eb95d17c3973"
+    },
+    {
+      "name": "tests/integration/ai-experience-runtime-postgres.test.ts",
+      "passed": 18,
+      "skipped": 0,
+      "result": "passed",
+      "log": ".tmp/ai-quota-chain-20261110/logs/ai-experience-runtime-postgres.test.ts.log",
+      "sha256": "4d974f8e3cf2c9a6ec175507d06a69655632d033bea8db7f3e1e2086eb98baae"
+    },
+    {
+      "name": "tests/integration/designer-workspace-postgres.test.ts",
+      "passed": 32,
+      "skipped": 0,
+      "result": "passed",
+      "log": ".tmp/ai-quota-chain-20261110/logs/designer-workspace-postgres.test.ts.log",
+      "sha256": "b683d78d9d939a8f1a2e3cd52eecf2e61081ed3dfa285e9c72011f696e417bc6"
+    },
+    {
+      "name": "tests/integration/identity-profile-sync-postgres.test.ts",
+      "passed": 24,
+      "skipped": 0,
+      "result": "passed",
+      "log": ".tmp/ai-quota-chain-20261110/logs/identity-profile-sync-postgres.test.ts.log",
+      "sha256": "b21312844e537b6a5f7a8f0f7faeb9e77b208543bbf5d68d7ed00915d5c7f5eb"
+    },
+    {
+      "name": "Management accounts UI",
+      "passed": 4,
+      "skipped": 0,
+      "result": "passed",
+      "evidence": "Observed local Vitest tool result 2026-11-10 18:21"
+    },
+    {
+      "name": "AI quota UI",
+      "passed": 3,
+      "skipped": 0,
+      "result": "passed",
+      "evidence": "Observed local Vitest tool result 2026-11-10 18:21"
+    }
+  ],
+  "tooling": {
+    "postgresInventoryUnitTestsPassed": 53,
+    "typescript": "passed",
+    "changedFilesEslint": "passed",
+    "architectureModules": 652,
+    "diffCheck": "passed"
+  },
+  "incompleteChecks": [
+    {
+      "name": "Unfiltered 227-case AI generation file",
+      "result": "local-harness-timeout",
+      "timeoutSeconds": 240,
+      "countedAsFullPass": false,
+      "reason": "Includes independent private storage lifecycle tests with real database time waits; selected 20 generation contract cases completed separately"
+    }
+  ],
+  "schemaChanges": 0,
+  "serverCommandsExecuted": 0,
+  "liveAccountWrites": 0,
+  "paidCalls": 0,
+  "mobileBuilds": 0,
+  "consumerAppFilesChanged": 0
+}
