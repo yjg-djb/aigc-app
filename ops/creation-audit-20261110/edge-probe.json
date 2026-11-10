@@ -1,0 +1,46 @@
+{
+  "status": "release-bundle-private-image-mismatch-reproduced",
+  "artifact": "C:/Users/pp/Documents/Codex/ido-account-deletion/.tmp/ai-quota-release-20261110-v1/runtime/release/34bcd68236c945dcaa6c181b1d505867/remote-edge.mjs",
+  "sha256": "4ca7b67c967a9dc5af86ca9b097cc5646678535a7ffa5b55e9ea57f897c9efb7",
+  "source": "local quota release artifact, not a fresh server read",
+  "syntheticBytes": true,
+  "networkRequests": 0,
+  "paidCalls": 0,
+  "rows": [
+    {
+      "path": "/api/ai/system-models/11111111-1111-4111-8111-111111111111/content",
+      "cache": "private, no-store",
+      "maxBytes": 8388608,
+      "timeoutMs": 30000,
+      "clientResult": "accepted"
+    },
+    {
+      "path": "/api/ai/private-results/11111111-1111-4111-8111-111111111111/content",
+      "cache": "private, no-store",
+      "maxBytes": 8388608,
+      "timeoutMs": 30000,
+      "clientResult": "accepted"
+    },
+    {
+      "path": "/api/ai/try-on/sources/work/11111111-1111-4111-8111-111111111111/content",
+      "cache": "private, no-store",
+      "maxBytes": 8388608,
+      "timeoutMs": 30000,
+      "clientResult": "accepted"
+    },
+    {
+      "path": "/api/ai/wearable/sources/work/11111111-1111-4111-8111-111111111111/content",
+      "cache": "no-store",
+      "maxBytes": 1048576,
+      "timeoutMs": 8000,
+      "clientResult": "PRIVATE_IMAGE_RESPONSE_INVALID"
+    },
+    {
+      "path": "/api/ai/vehicle-product/sources/work/11111111-1111-4111-8111-111111111111/content",
+      "cache": "no-store",
+      "maxBytes": 1048576,
+      "timeoutMs": 8000,
+      "clientResult": "PRIVATE_IMAGE_RESPONSE_INVALID"
+    }
+  ]
+}
