@@ -1,6 +1,6 @@
 # AI 额度账户链路发布（2026-11-10）
 
-状态：已完成本地验证，发布包待用户在服务器执行。没有操作线上服务、真实用户积分或付费 AI，没有构建 APP。
+状态：2026-11-10 用户在服务器执行发布后，提供的输出截图显示 `quota-accounts-live`、退出码 0，`aiQuotaAccountsLive`、`servicesHealthy`、`admissionOpen` 均为 true。服务端发布成功，后台和 APP 业务验收待用户继续。证据见 [上线观察记录](observed-live.json) 和 [原始截图](evidence/user-server-success.png)。未直接操作服务器、未构建 APP。
 
 业务源码 `4592d90035abd9f7f0361ad7dbf8b53b0c76caa0`。沿用当前已上线众筹修复基线，选择 16 个服务端文件及来源清单；源码范围与完整哈希见 scope.json。API 同父镜像、同层数重建，权限、完整镜像标签和全部文件树逐项校验。后台已上线的额度表单支持新的非空返回，本批无需网页构建。源码中的空状态文案调整留待下一批网页发布。
 
@@ -32,3 +32,9 @@ export.py 从已提交控制器封装单文件、单次执行发布包。release
 服务器操作由用户执行，遵守 docs/handoff/经验教训与规则.md 的 R3 及既有发布要求。最终文件与命令位于 deliverables/ai-quota-release-20261110-v1，压缩包与入口 SHA 见 handoff.json。
 
 发布成功须同时看到退出码 0、quota-accounts-live 和 complete.json 中 aiQuotaAccountsLive/servicesHealthy/admissionOpen 为 true。随后后台刷新目标消费者账号、保存额度/有效期，APP 重进创作读取新额度，并继续验收创作和展示。
+
+## 上线后记录
+
+一次性发布任务的 inactive/dead 是执行成功后退出；以 Result=success、ExecMainStatus=0、完整切换状态及服务健康标志共同确认。用户无需重复发布。当前 API 的截图观察值为 `sha256:286bd20af11a88e49fadcbe7799bba903793de2d941cc0cede5afecc391e304b`，未拿到原始服务器 JSON，不将观察记录用作下一次发布的封存回执。handoff.json 和 deliverables 中的 ready-not-deployed 保留交付时的历史状态，当前状态以本节为准。
+
+后台刷新原先没有额度的消费者账号，确认设置表单出现；保存额度和有效期后重新查询确认，再在现有 APP 中重进创作/展示页面验证。不要把已部署等同于真实 AI 效果已验收。

@@ -1,0 +1,34 @@
+{
+  "status": "quota-live-observed-from-user-screenshot",
+  "observedDate": "2026-11-10",
+  "evidence": {
+    "kind": "user-provided-server-terminal-screenshot",
+    "path": "evidence/user-server-success.png",
+    "sha256": "f7175f8067e1ce5fd1ed7425714daab7e69fc53e1191f9c585847feb0b5dbf38"
+  },
+  "service": "ido-ai-quota-release-20261110-v1.service",
+  "observed": {
+    "result": "success",
+    "exitStatus": 0,
+    "activeState": "inactive",
+    "subState": "dead",
+    "releaseStatus": "quota-accounts-live",
+    "runtime": "/srv/ido-mobile-candidate-v1/ai-quota-accounts-20261110-v1",
+    "apiImage": "sha256:286bd20af11a88e49fadcbe7799bba903793de2d941cc0cede5afecc391e304b",
+    "aiQuotaAccountsLive": true,
+    "servicesHealthy": true,
+    "admissionOpen": true,
+    "crowdfundingCoverFixLive": true,
+    "schema": "0148_display_payload_erasure_candidate",
+    "schemaChanges": 0,
+    "mobileBuilds": 0,
+    "policyChanges": 0
+  },
+  "rawServerReceiptCaptured": false,
+  "notUsableAsSealedServerReceipt": true,
+  "remaining": [
+    "User verifies platform quota form and save",
+    "User verifies installed APP creation and display quota/effect"
+  ],
+  "note": "Observed fields only, not a reconstructed complete.json or image receipt. inactive/dead belongs to the completed one-shot release job, not the app services."
+}
