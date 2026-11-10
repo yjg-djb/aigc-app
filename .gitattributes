@@ -54,3 +54,4 @@ server/**/*.sql text eol=lf
 ops/unified-release-20261107/*.sql text eol=lf
 ops/unified-release-20261107/*.json text eol=lf
 ops/crowdfunding-cover-20261110/** text eol=lf
+ops/crowdfunding-cover-20261110/evidence/*.png binary
