@@ -6,6 +6,7 @@ import { aiCanvasCopy as copy } from "../../shared/messages/aiCanvas.ts";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { OutlineIcon } from "../../shared/ui/OutlineIcon";
 import { canvasFailureHeld } from "./useAgentWorkspace";
+import { canvasTaskFailureMessage } from "./canvasTaskFeedback.ts";
 
 /** Only actionable failures use the existing canvas overlay. Progress never adds a layout row. */
 export function CanvasGenerationStatus({ busy, error, primaryError, task, uncertain, onReload, onTaskReload = onReload, showProgress = false, onCancel, awaitingNewTask = false, primaryErrorCanReload = true }: {
@@ -18,14 +19,9 @@ export function CanvasGenerationStatus({ busy, error, primaryError, task, uncert
   const progress = showProgress && !awaitingNewTask ? taskProgressLabel(task) : null;
   const terminal = !awaitingNewTask && task && ["failed", "unavailable", "cancelled"].includes(task.state);
   const taskFailure = heldFailure || !primaryError && terminal;
-  const referenceFailure = task?.reason === "AI_DESIGNER_REFERENCE_UNAVAILABLE"
-    ? task.billing.state === "released" ? copy.referenceUnavailableReleased : copy.referenceUnavailable : null;
-  const reviewFailure = task?.reason === "AI_AGENT_OUTPUT_REVIEW_UNAVAILABLE"
-    ? task.billing.state === "released" ? copy.outputReviewUnavailableReleased : copy.outputReviewUnavailable : null;
-  const upstreamFailure = task?.reason === "AI_AGENT_UPSTREAM_FAILED" ? copy.upstreamFailed : null;
   // A new command's explicit rejection must not be hidden by an older task.
   // Unrelated preview errors, in contrast, never mask the task's terminal state.
-  const message = heldFailure ? copy.failureHeld : primaryError ?? (terminal ? referenceFailure ?? reviewFailure ?? upstreamFailure ?? copy[task!.state] : error ?? (uncertain ? copy.confirmingSubmission : progress));
+  const message = heldFailure ? copy.failureHeld : primaryError ?? (terminal ? canvasTaskFailureMessage(task) ?? copy[task!.state] : error ?? (uncertain ? copy.confirmingSubmission : progress));
   const canReload = taskFailure || (primaryError ? primaryErrorCanReload : !!error || uncertain && !busy);
   const key = `${task?.id ?? ""}:${task?.state ?? ""}:${message}`;
   if (!message || dismissed === key) return null;

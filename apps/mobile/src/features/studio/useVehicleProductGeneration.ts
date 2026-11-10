@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { AgentWorkspaceClient } from "../agents/useAgentWorkspace.ts";
 import { agentWorkspaceError, canvasPending } from "../agents/useAgentWorkspace.ts";
 import { createSessionBoundIdempotencyKey } from "../../platform/network/idempotencyKey.ts";
+import { displayAdmissionRejected } from "../agents/displayAdmission.ts";
 import { prepareVehicleProduct, vehicleProductCommandReference, type AgentTask, type AgentTerms,
   type VehicleProductCommand, type VehicleProductInput } from "../../shared/ai/agentClient/index.ts";
 
@@ -20,6 +21,11 @@ export function useVehicleProductGeneration(client: AgentWorkspaceClient | null,
     if (pending.current.binding !== binding) { pending.current = { binding, command: null }; uncertain.current.clear(); }
     if (!client || !active) return;
     const owner = { client, binding, active: true, busy: false, controller: new AbortController() }; lease.current = owner;
+    // Reads/submissions from the previous visit were fenced on blur. Their busy
+    // flag must not stop this visit from observing the retained task or draft.
+    void Promise.resolve().then(() => {
+      if (owner.active && !owner.busy) setStored(current => current.binding === binding ? { ...current, busy: false } : initial(binding));
+    });
     return () => { owner.active = false; owner.controller.abort(); if (lease.current === owner) lease.current = null; };
   }, [client, binding, active]);
   function patch(owner: NonNullable<typeof lease.current>, value: Partial<State>) {
@@ -43,7 +49,8 @@ export function useVehicleProductGeneration(client: AgentWorkspaceClient | null,
         const failure = error && typeof error === "object" ? error as { kind?: unknown; code?: unknown; status?: unknown } : {};
         const blocked = stage === "save" && failure.kind === "server" && failure.status === 409 && failure.code === "AI_VEHICLE_DRAFT_UNRESOLVED";
         const definite = failure.kind === "server" && (failure.status === 409 && failure.code === "AI_AGENT_APP_PRICE_CHANGED"
-          || stage === "submit" && failure.status === 429 && ["AI_EXPERIENCE_LIMIT", "AI_EXPERIENCE_RATE_LIMIT", "AI_CREDITS_INSUFFICIENT", "AI_CREDITS_EXPIRED", "AI_DAILY_QUOTA_EXCEEDED", "AI_ACTIVE_LIMIT_EXCEEDED"].includes(String(failure.code)));
+          || stage === "submit" && (displayAdmissionRejected(error, "vehicle")
+            || failure.status === 429 && ["AI_EXPERIENCE_LIMIT", "AI_EXPERIENCE_RATE_LIMIT", "AI_CREDITS_INSUFFICIENT", "AI_CREDITS_EXPIRED", "AI_DAILY_QUOTA_EXCEEDED", "AI_ACTIVE_LIMIT_EXCEEDED"].includes(String(failure.code))));
         if (!wasUncertain && (definite || blocked)) { uncertain.current.delete(key); pending.current = { binding, command: null }; patch(owner, { pending: null, recoveryRequired: blocked }); }
         patch(owner, { error: agentWorkspaceError(error) });
       }

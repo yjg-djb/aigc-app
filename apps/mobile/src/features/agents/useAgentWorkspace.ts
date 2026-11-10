@@ -6,6 +6,7 @@ import { createSessionBoundIdempotencyKey } from "../../platform/network/idempot
 import { connectAgentAppClient, commandReference, prepareConfirmation, prepareCreative, prepareDisplay, prepareTryOn, taskReference,
   type AgentDraft, type AgentKind, type AgentTask, type AgentTaskProgress, type AgentTerms, type ConfirmedDesign, type CreateCommand, type SystemModel, type TaskReference, type TryOnItem } from "../../shared/ai/agentClient/index.ts";
 import { agentWorkspaceCopy as copy } from "../../shared/messages/agentWorkspace.ts";
+import { displayAdmissionRejected } from "./displayAdmission.ts";
 
 export type AgentWorkspaceClient = Awaited<ReturnType<typeof connectAgentAppClient>>;
 type State = {
@@ -39,6 +40,22 @@ export function agentWorkspaceError(error: unknown, operation: "read" | "write" 
   if (code === "AI_ACTIVE_LIMIT_EXCEEDED") return copy.error.activeLimit;
   if (/AI_SAFETY_BUDGET|MODEL_ALLOWANCE/u.test(code)) return copy.error.platformBudget;
   if (/CREDIT|BALANCE/u.test(code)) return copy.error.credits;
+  if (code === "AI_TRY_ON_SLOT_UNAVAILABLE") return copy.error.displayUnsupported;
+  if (["AI_TRY_ON_IMAGE_UNAVAILABLE", "AI_TRY_ON_IMAGE_INVALID", "AI_TRY_ON_IMAGE_ORIGIN_UNAVAILABLE", "AI_TRY_ON_IMAGE_TOO_LARGE", "AI_TRY_ON_SOURCE_TOO_LARGE"].includes(code)) return copy.error.displayImageUnavailable;
+  if (code === "AI_TRY_ON_VARIANT_REQUIRED") return copy.error.displayVariantRequired;
+  if (["AI_TRY_ON_SOURCE_CHANGED", "AI_TRY_ON_SLOT_CHANGED"].includes(code)) return copy.error.displaySourceChanged;
+  if (code === "AI_TRY_ON_DUPLICATE_GARMENT") return copy.error.displayDuplicate;
+  if (code === "AI_TRY_ON_SOURCE_CHECK_TIMEOUT") return copy.error.displayCheckTimeout;
+  if (code === "AI_TRY_ON_SOURCE_CHECK_UNAVAILABLE") return copy.error.displayCheckUnavailable;
+  if (code === "AI_WEARABLE_ITEM_CONFLICT") return copy.error.displayConflict;
+  if (code === "AI_WEARABLE_INPUT_INVALID") return copy.error.displaySelectionInvalid;
+  if (code === "AI_WEARABLE_ANCHOR_CHANGED") return copy.error.displayAnchorChanged;
+  if (["AI_PERSON_PHOTO_UNAVAILABLE", "AI_PERSON_PHOTO_STORAGE_CHANGED", "AI_PERSON_PHOTO_CONTENT_INVALID"].includes(code)) return copy.error.displayModelUnavailable;
+  if (code === "AI_VEHICLE_INPUT_INVALID") return copy.error.displaySelectionInvalid;
+  if (code === "AI_VEHICLE_SOURCE_UNSUPPORTED") return copy.error.displayVehicleUnsupported;
+  if (code === "AI_DISPLAY_VEHICLE_UNAVAILABLE") return copy.error.displayVehicleUnavailable;
+  if (code === "AI_AGENT_INPUT_REVIEW_REQUIRED") return copy.error.inputReviewRequired;
+  if (code === "AI_DISPLAY_DESIGN_UNAVAILABLE") return copy.error.displayWorkUnavailable;
   if (code === "AI_AGENT_DESIGN_CONFIRMATION_UNAVAILABLE" || code === "AI_TRY_ON_SOURCE_UNAVAILABLE" || code === "AI_PRIVATE_RESULT_UNAVAILABLE") return copy.error.sourceUnavailable;
   if (code === "AI_AGENT_DRAFT_LIMIT") return copy.error.limit;
   if (code === "AI_WEARABLE_DRAFT_UNRESOLVED") return copy.error.wearableRecovery;
@@ -49,14 +66,6 @@ const pending = (task: AgentTask | null) => task && ["queued", "processing", "de
 // A held upstream failure needs reconciliation, not a generation spinner or automatic retry.
 export const canvasFailureHeld = (task: AgentTask | null) => task?.reason === "AI_AGENT_UPSTREAM_FAILED" && task.billing.state === "reserved";
 export const canvasPending = (task: AgentTask | null) => !!task && task.reason !== "AI_AGENT_UPSTREAM_FAILED" && ["queued", "processing", "delivering", "needs_review"].includes(task.state);
-// Exact submit-route rejections from model authorization or the rolled-back source admission.
-// Input parsing also runs on saved task views, so INPUT_INVALID is not proof of non-admission.
-const tryOnAdmissionRejections: Readonly<Record<string, number>> = {
-  AI_TRY_ON_SOURCE_UNAVAILABLE: 404, AI_TRY_ON_SLOT_UNAVAILABLE: 409, AI_TRY_ON_SLOT_CHANGED: 409,
-  AI_TRY_ON_IMAGE_UNAVAILABLE: 409, AI_TRY_ON_VARIANT_REQUIRED: 409, AI_TRY_ON_DUPLICATE_GARMENT: 409,
-  AI_TRY_ON_SOURCE_CHANGED: 409, AI_TRY_ON_SOURCE_TOO_LARGE: 413, AI_TRY_ON_MEDIA_UNAVAILABLE: 404,
-  AI_PERSON_PHOTO_UNAVAILABLE: 404, AI_PRIVATE_RESULT_UNAVAILABLE: 404,
-};
 
 /** One visible account view owns read snapshots. Only explicit user actions send mutations. */
 export function useAgentWorkspace(binding: string, agent: AgentKind, source?: TaskReference, options: {
@@ -241,9 +250,8 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
         const failure = error && typeof error === "object" ? error as { code?: unknown; kind?: unknown; status?: unknown } : {};
         const code = typeof failure.code === "string" ? failure.code : "";
         const refreshTerms = stage !== "observe" && ["AI_AGENT_APP_PRICE_CHANGED", "AI_AGENT_DRAFT_EXPIRED"].includes(code);
-        const rejectedSelection = stage === "submit" && command.agent === "display" && "mode" in command.body.input
-          && command.body.input.mode === "try_on" && failure.kind === "server"
-          && Object.hasOwn(tryOnAdmissionRejections, code) && failure.status === tryOnAdmissionRejections[code];
+        const rejectedSelection = stage === "submit" && command.agent === "display"
+          && displayAdmissionRejected(error, "mode" in command.body.input ? "try_on" : "work");
         const rejectedQuota = stage === "submit" && failure.kind === "server" && failure.status === 429
           && ["AI_EXPERIENCE_LIMIT", "AI_EXPERIENCE_RATE_LIMIT", "AI_CREDITS_EXPIRED", "AI_CREDITS_INSUFFICIENT", "AI_DAILY_QUOTA_EXCEEDED", "AI_ACTIVE_LIMIT_EXCEEDED", "AI_OPERATIONS_MONTHLY_LIMIT"].includes(code);
         const rejectedPause = stage === "submit" && failure.kind === "server" && failure.status === 503 && code === "AI_OPERATIONS_PAUSED";

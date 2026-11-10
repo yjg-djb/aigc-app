@@ -28,6 +28,11 @@ const generationRejections: Readonly<Record<string, number>> = {
 };
 const generationRejected = (error: unknown) => !!error && typeof error === "object" && "status" in error
   && generationRejections[codeOf(error)] !== undefined && generationRejections[codeOf(error)] === error.status;
+const generationGuidanceResult = (error: unknown) => {
+  if (!error || typeof error !== "object" || !("status" in error) || error.status !== 409) return null;
+  return codeOf(error) === "AI_DESIGNER_GUIDANCE_REQUIRED" ? "saved"
+    : codeOf(error) === "AI_DESIGNER_GUIDANCE_HISTORY_FULL" ? "history_full" : null;
+};
 const continuationRejected = (error: unknown) => !!error && typeof error === "object" && "status" in error
   && (codeOf(error) === "AI_DESIGNER_GENERATION_PENDING" && error.status === 409
     || codeOf(error) === "AI_DESIGNER_GENERATION_FLOW_UNAVAILABLE" && error.status === 503
@@ -92,7 +97,9 @@ export function createDesignerSessionController(binding: string, template: Desig
       generationTaskId: pending?.kind === "generate" ? pending.key : intent
         ? intent.taskId ?? (intent.state === "needs_clarification" && session.latestGeneration?.sessionVersion === session.version
           ? session.latestGeneration.id : null)
-        : session.latestGeneration?.id ?? state.generationTaskId });
+        : session.latestGeneration?.sessionVersion === session.version ? session.latestGeneration.id
+          : !session.latestGeneration && session.version === state.session?.version && session.design?.status !== "needs_clarification"
+            ? state.generationTaskId : null });
   }
   async function read(owner: NonNullable<typeof lease>) {
     const session = state.session ? await owner.client.get(state.session.id, template) : workspace ? await workspace.read() : await owner.client.latest(template);
@@ -104,6 +111,39 @@ export function createDesignerSessionController(binding: string, template: Desig
       pending = null; update({ generationTaskId: task.id, uncertain: false, error: null });
     }
     return session;
+  }
+  async function receiveGenerationGuidance(owner: NonNullable<typeof lease>, error: unknown, command: Pending) {
+    // This exact submit response proves no image task was admitted. The server has
+    // already saved its explanation as an assistant message; read that authoritative
+    // dialogue instead of retrying generation or inventing a local AI response.
+    const guidance = generationGuidanceResult(error);
+    if (!guidance || pending !== command) return false;
+    pending = null; imageIntent = null; serverIntentTurnId = null;
+    update({ generationTaskId: null, uncertain: false, error: guidance === "history_full" ? copy.guidanceHistoryFull : null });
+    if (guidance === "history_full") return true;
+    // A definitive receipt can arrive after leaving. It still resolves its exact
+    // command, but only the current visit may read/render the saved explanation.
+    const observer = lease;
+    if (!observer?.active) return true;
+    if (observer !== owner && reading) await readingCompletion;
+    if (!observer.active || lease !== observer) return true;
+    // A late receipt may target a returned page after its initial read finished.
+    // Hold its observation gate while loading the newer guidance version, so a
+    // new turn cannot race ahead with the old expectedVersion.
+    const ownsRead = !reading;
+    let finishGuidanceRead: (() => void) | undefined;
+    if (ownsRead) {
+      stopTimer(); reading = true; update({ loading: true });
+      readingCompletion = new Promise<void>(resolve => { finishGuidanceRead = resolve; });
+    }
+    try { await read(observer); }
+    catch {
+      if (observer.active && lease === observer) update({ loading: false, error: copy.guidanceReadFailed });
+    } finally {
+      finishGuidanceRead?.();
+      if (ownsRead && observer.active && lease === observer) { reading = false; update({ loading: false }); schedule(observer); }
+    }
+    return true;
   }
   function stopTimer() { if (timer !== undefined) clearTimeout(timer); timer = undefined; cancelDelay?.(); cancelDelay = undefined; }
   function schedule(owner: NonNullable<typeof lease>) {
@@ -169,6 +209,7 @@ export function createDesignerSessionController(binding: string, template: Desig
     try { task = await owner.client.generate(session, { idempotencyKey: command.key, expectedVersion: command.version,
       expectedPriceVersion: intent.priceVersion }); }
     catch (error) {
+      if (await receiveGenerationGuidance(owner, error, command)) return;
       assertOwner(owner);
       if (generationRejected(error)) { pending = null; update({ generationTaskId: state.session?.latestGeneration?.id ?? null }); }
       throw error;
@@ -243,6 +284,7 @@ export function createDesignerSessionController(binding: string, template: Desig
         let task;
         try { task = await owner.client.generate(session, { idempotencyKey: command.key, expectedVersion: command.version, expectedPriceVersion: priceVersion, conceptId }); }
         catch (error) {
+          if (await receiveGenerationGuidance(owner, error, command)) return;
           assertOwner(owner);
           if (generationRejected(error)) { pending = null; update({ generationTaskId: state.session?.latestGeneration?.id ?? null }); }
           throw error;

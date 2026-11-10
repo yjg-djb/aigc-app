@@ -96,3 +96,26 @@ it("does not ask users to change their design for a settled upstream failure or 
   expect(view.getByText(copy.upstreamFailed)).toBeDefined(); expect(view.queryByText(/调整/)).toBeNull(); expect(onReload).not.toHaveBeenCalled();
   fireEvent.click(view.getByRole("button", { name: copy.retryRead })); expect(onReload).toHaveBeenCalledOnce();
 });
+
+it.each([
+  ["AI_AGENT_CONTENT_REVIEW_REQUIRED", copy.contentReviewFailed],
+  ["AI_DISPLAY_CONTENT_REVIEW_REQUIRED", copy.contentReviewFailed],
+  ["AI_DISPLAY_PARTIAL_RESULT_REQUIRES_REVIEW", copy.partialDisplayFailed],
+])("provides an actionable terminal message for %s and only reads when reloading", (reason, message) => {
+  const task = designerTask("80000000-0000-4000-8000-000000000001"), onTaskReload = vi.fn(), onReload = vi.fn();
+  const view = render(<CanvasGenerationStatus loading={false} busy={false} uncertain={false} error={null}
+    task={{ ...task, state: "failed", reason, billing: { ...task.billing, state: "reserved" } }}
+    onReload={onReload} onTaskReload={onTaskReload} />);
+  expect(view.getByText(message)).toBeDefined();
+  expect(view.queryByText(/积分已退回|本次未扣积分/u)).toBeNull();
+  fireEvent.click(view.getByRole("button", { name: copy.retryRead }));
+  expect(onTaskReload).toHaveBeenCalledOnce(); expect(onReload).not.toHaveBeenCalled();
+});
+
+it("never displays arbitrary provider diagnostics as task guidance", () => {
+  const task = designerTask("80000000-0000-4000-8000-000000000001");
+  const view = render(<CanvasGenerationStatus loading={false} busy={false} uncertain={false} error={null}
+    task={{ ...task, state: "failed", reason: "provider-secret-or-free-text-diagnostic" }} onReload={vi.fn()} />);
+  expect(view.getByText(copy.failed)).toBeDefined();
+  expect(view.queryByText("provider-secret-or-free-text-diagnostic")).toBeNull();
+});

@@ -14,6 +14,33 @@ function task(command: WearableCommand): AgentTask { return { id: command.body.i
   dispatchExpiresAt: null, canCancel: true, reason: null, submissionState: null, taskVersion: null, updatedAt: "2026-11-06T00:00:00Z",
   design: null, assets: [], billing: { credits: 2, priceVersion: "v1", state: "reserved", undeliveredPolicy: "release_undelivered_v1" } }; }
 describe("wearable generation recovery", () => {
+  it.each([
+    ["AI_WEARABLE_INPUT_INVALID", 400], ["AI_WEARABLE_ITEM_CONFLICT", 409], ["AI_WEARABLE_ANCHOR_CHANGED", 409],
+    ["AI_TRY_ON_VARIANT_REQUIRED", 409], ["AI_TRY_ON_SOURCE_UNAVAILABLE", 404], ["AI_PERSON_PHOTO_CONTENT_INVALID", 422],
+    ["AI_AGENT_INPUT_REVIEW_REQUIRED", 422], ["AI_OPERATIONS_PAUSED", 503],
+    ["AI_TRY_ON_SOURCE_CHECK_TIMEOUT", 503], ["AI_TRY_ON_SOURCE_CHECK_UNAVAILABLE", 503],
+  ])("releases a first confirmed %s rejection so the selection can be corrected", async (code, status) => {
+    const save = vi.fn(async (command: WearableCommand) => ({ command, createdAt: "2026-11-06T00:00:00Z", expiresAt: "2026-11-07T00:00:00Z" }));
+    const submit = vi.fn(async () => { throw Object.assign(Error("not admitted"), { kind: "server", code, status }); });
+    const client = { accountId: id(10), saveWearableDraft: save, submitWearableDraft: submit } as unknown as AgentWorkspaceClient;
+    const hook = renderHook(() => useWearableGeneration(client, "synthetic-session-binding-a", true, terms));
+    act(() => hook.result.current.start(input)); await waitFor(() => expect(hook.result.current.error).not.toBeNull());
+    expect(hook.result.current).toMatchObject({ pending: null, busy: false, result: null });
+    act(() => hook.result.current.start({ ...input, scene: "调整后的场景" }));
+    await waitFor(() => expect(submit).toHaveBeenCalledTimes(2));
+    expect(save.mock.calls[1]![0].body.idempotencyKey).not.toBe(save.mock.calls[0]![0].body.idempotencyKey);
+  });
+  it("retains a lost wearable command when a later source rejection cannot disprove its earlier admission", async () => {
+    const save = vi.fn(async (command: WearableCommand) => ({ command, createdAt: "2026-11-06T00:00:00Z", expiresAt: "2026-11-07T00:00:00Z" }));
+    const submit = vi.fn(async () => { throw Object.assign(Error("source changed"), { kind: "server", code: "AI_TRY_ON_SOURCE_CHANGED", status: 409 }); });
+    submit.mockRejectedValueOnce(Error("lost receipt"));
+    const client = { accountId: id(10), saveWearableDraft: save, submitWearableDraft: submit } as unknown as AgentWorkspaceClient;
+    const hook = renderHook(() => useWearableGeneration(client, "synthetic-session-binding-a", true, terms));
+    act(() => hook.result.current.start(input)); await waitFor(() => expect(hook.result.current.error).not.toBeNull());
+    const command = hook.result.current.pending!; act(() => hook.result.current.resume());
+    await waitFor(() => expect(submit).toHaveBeenCalledTimes(2)); await waitFor(() => expect(hook.result.current.busy).toBe(false));
+    expect(hook.result.current.pending).toEqual(command);
+  });
   it("saves first, retains the original key after a lost receipt, and retries the same draft", async () => {
     const save = vi.fn(async (command: WearableCommand) => ({ command, createdAt: "2026-11-06T00:00:00Z", expiresAt: "2026-11-07T00:00:00Z" }));
     const submit = vi.fn(async (draft: Awaited<ReturnType<typeof save>>) => ({ item: task(draft.command), replayed: true }));

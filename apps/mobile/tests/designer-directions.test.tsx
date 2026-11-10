@@ -24,7 +24,8 @@ it("shows the offered directions only while the server holds generation for this
   expect(offeredDirections(offer())).toEqual({ messageId: replyId, concepts: [
     { id: "direction-1", title: "极简线描", summary: "适合这个主题", keywords: ["对比", "利落", "克制", "现代"], palette: "墨黑、朱红" },
     { id: "direction-2", title: "复古徽章", summary: "适合这个主题", keywords: ["对比", "利落", "克制", "现代"], palette: "墨黑、朱红" }] });
-  expect(offeredDirections(offer({ design: readyDesign() }))).toBeNull();  // One direction: generated directly.
+  expect(offeredDirections(offer({ design: readyDesign() }))?.concepts).toHaveLength(1);  // One supported direction may still need a deliberate pick.
+  expect(offeredDirections(offer({ design: readyDesign(), generationIntent: { id: turnId, state: "admitted", failureCode: null, taskId: turnId } }))).toBeNull();
   expect(offeredDirections(offer({ generationIntent: { id: turnId, state: "admitted", failureCode: null, taskId: turnId } }))).toBeNull();
   expect(offeredDirections(offer({ generationIntent: { id: designerUuid(9), state: "needs_clarification", failureCode: null, taskId: null } }))).toBeNull();
   expect(offeredDirections(offer({ messages: offer().messages.slice(0, 1) }))).toBeNull();
@@ -64,6 +65,25 @@ it("generates exactly the picked direction, replays a repeated pick and never pi
   session = offer({ generationIntent: { id: turnId, state: "admitted", failureCode: null, taskId: turnId } });
   await controller.refresh(); await controller.chooseConcept("creative-v1", "direction-1");
   expect(client.generate).toHaveBeenCalledTimes(2);  // Already admitted by the server: nothing to pick.
+});
+
+it("keeps a single supported direction selectable without generating automatically", async () => {
+  let session = offer({ design: readyDesign() });
+  const client = {
+    latest: vi.fn(async () => session), get: vi.fn(async () => session),
+    create: vi.fn(async () => session), turn: vi.fn(async () => session),
+    generate: vi.fn(async (_session, input) => {
+      session = { ...session, latestGeneration: { id: input.idempotencyKey, sessionVersion: session.version } };
+      return designerTask(input.idempotencyKey);
+    }), generation: vi.fn(async (_session, id) => designerTask(id)),
+  } satisfies DesignerClient;
+  const controller = createDesignerSessionController("synthetic-session-account-A", designerTemplate, {}); controllers.push(controller);
+  controller.activate(client); await flush();
+  expect(offeredDirections(controller.snapshot().session)?.concepts).toHaveLength(1);
+  expect(client.generate).not.toHaveBeenCalled();
+  await controller.chooseConcept("creative-v1", readyDesign().concepts[0]!.id);
+  expect(client.generate).toHaveBeenCalledOnce();
+  expect(controller.snapshot().generationTaskId).toBe(client.generate.mock.calls[0]![1].idempotencyKey);
 });
 
 // User, 2026-11-10: the canvas shows progress only once a generation is sent, never while the designer only thinks.

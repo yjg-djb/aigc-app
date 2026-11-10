@@ -7,6 +7,8 @@ export const designerSessionCopy = {
   sessionLimit: "这段设计对话已达到轮数上限，请切换产品后开始新的设计。",
   generationDisabled: "当前环境尚未开放生成图片，你的设计描述已保留。",
   inputReviewRequired: "出图请求未通过内容检查，请修改描述后重试。",
+  guidanceReadFailed: "这项要求需要调整，尚未开始出图。请重新加载，查看 AI 给出的可行建议后继续。",
+  guidanceHistoryFull: "这段创作对话的调整记录已满，仍可继续文字讨论；请新建创作对话后生成。",
   failed: "设计师暂未完成这轮回复，请重新加载核对。",
   responseInvalid: "这轮回复未完成，尚未开始出图。对话已保留，请重试。",
   unknown: "上次操作结果待确认，请重新加载。",

@@ -19,6 +19,7 @@ vi.mock("../src/shared/api/mobileApi", () => ({ mobileApi: {
 import { ScreenFocusContext } from "../src/platform/navigation/ScreenFocus";
 import { useAgentWorkspace } from "../src/features/agents/useAgentWorkspace";
 import { clearAgentReads } from "../src/shared/ai/agentReadCache";
+import { agentWorkspaceCopy } from "../src/shared/messages/agentWorkspace.ts";
 
 // The workspace, screen gate, agent protocol decoder and mobile API client are real.
 // Only the network/native event boundaries use synthetic local data.
@@ -109,6 +110,65 @@ beforeEach(() => {
     }, fetchImplementation: fetcher });
 });
 afterEach(async () => { cleanup(); await flush(); expect(nativeEvents.activity.size).toBe(0); expect(vi.getTimerCount()).toBe(0); vi.useRealTimers(); });
+
+it.each([
+  ["AI_TRY_ON_SOURCE_CHECK_TIMEOUT", agentWorkspaceCopy.error.displayCheckTimeout],
+  ["AI_TRY_ON_SOURCE_CHECK_UNAVAILABLE", agentWorkspaceCopy.error.displayCheckUnavailable],
+] as const)("releases a first pre-admission %s response and lets the user change the display selection", async (code, message) => {
+  tasks.clear();
+  fetcher.mockImplementation((input, options) => String(input).endsWith("/submit") ? Promise.resolve(json({ code }, 503)) : server(input, options));
+  const hook = renderHook(() => useAgentWorkspace(bindingA, "display", undefined, { canvas: true }), { wrapper }); await flush();
+  await act(() => hook.result.current.generateTryOn([{ source: "favorite", id: id(70), slot: "top" }], id(80), "自然光")); await flush();
+  expect(hook.result.current).toMatchObject({ busy: false, submissionUnconfirmed: false, draft: null, task: null, error: message });
+  act(() => hook.result.current.refresh()); await flush();
+  expect(hook.result.current.submissionUnconfirmed).toBe(false);
+  expect(calls("/submit", "POST")).toHaveLength(1);
+  await act(() => hook.result.current.generateTryOn([{ source: "favorite", id: id(71), slot: "bottom" }], id(80), "室外")); await flush();
+  expect(calls("/submit", "POST")).toHaveLength(2);
+  const saves = calls("/drafts", "POST").filter(([input]) => !String(input).includes("/submit"));
+  expect(saves[1]?.[1]?.body).not.toBe(saves[0]?.[1]?.body);
+});
+
+it.each([
+  ["AI_DISPLAY_DESIGN_UNAVAILABLE", 404, agentWorkspaceCopy.error.displayWorkUnavailable],
+  ["AI_AGENT_DESIGN_CONFIRMATION_UNAVAILABLE", 404, agentWorkspaceCopy.error.sourceUnavailable],
+  ["AI_TRY_ON_SOURCE_CHANGED", 409, agentWorkspaceCopy.error.displaySourceChanged],
+  ["AI_TRY_ON_SOURCE_CHECK_UNAVAILABLE", 503, agentWorkspaceCopy.error.displayCheckUnavailable],
+] as const)("lets a confirmed-work display replace its selection after first %s rejection", async (code, status, message) => {
+  tasks.clear(); const source = makeTask(taskA);
+  fetcher.mockImplementation((input, options) => String(input).endsWith("/confirmation")
+    ? Promise.resolve(json({ item: source, confirmationId: id(60) }))
+    : String(input).endsWith("/submit") ? Promise.resolve(json({ code }, status)) : server(input, options));
+  const hook = renderHook(() => useAgentWorkspace(bindingA, "display", undefined, { canvas: true }), { wrapper }); await flush();
+  await act(() => hook.result.current.generateDisplay(source, id(80), "自然光")); await flush();
+  expect(hook.result.current).toMatchObject({ busy: false, submissionUnconfirmed: false, draft: null, task: null, error: message });
+  act(() => hook.result.current.refresh()); await flush(); expect(calls("/submit", "POST")).toHaveLength(1);
+  await act(() => hook.result.current.generateDisplay(source, null, "换成无模特的场景")); await flush();
+  const saves = calls("/drafts", "POST").filter(([input]) => !String(input).includes("/submit"));
+  expect(saves).toHaveLength(2); expect(saves[1]?.[1]?.body).not.toBe(saves[0]?.[1]?.body);
+  expect(calls("/submit", "POST")).toHaveLength(2);
+});
+
+it.each([false, true])("keeps the original display command after earlier lost receipt, confirmed work=%s", async confirmedWork => {
+  tasks.clear(); let attempts = 0;
+  const source = makeTask(taskA);
+  fetcher.mockImplementation(async (input, options) => {
+    if (String(input).endsWith("/confirmation")) return json({ item: source, confirmationId: id(60) });
+    if (String(input).endsWith("/submit")) {
+      if (++attempts === 1) throw Error("lost submit receipt");
+      return json({ code: "AI_TRY_ON_SOURCE_CHECK_TIMEOUT" }, 503);
+    }
+    return server(input, options);
+  });
+  const hook = renderHook(() => useAgentWorkspace(bindingA, "display", undefined, { canvas: true }), { wrapper }); await flush();
+  await act(() => confirmedWork ? hook.result.current.generateDisplay(source, null, "自然光")
+    : hook.result.current.generateTryOn([{ source: "favorite", id: id(70), slot: "top" }], id(80), "自然光")); await flush();
+  const original = hook.result.current.draft?.command;
+  expect(hook.result.current.submissionUnconfirmed).toBe(true);
+  await act(() => hook.result.current.resumeGeneration()); await flush();
+  expect(hook.result.current.submissionUnconfirmed).toBe(true);
+  expect(hook.result.current.draft?.command).toEqual(original);
+});
 
 it("does not confirm a new project task through a retained valid old confirm", async () => {
   const hook = mount(); await flush(); expect(hook.result.current.task?.id).toBe(taskA); const old = hook.result.current;

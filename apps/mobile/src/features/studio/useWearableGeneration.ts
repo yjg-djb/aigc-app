@@ -5,6 +5,7 @@ import { createSessionBoundIdempotencyKey } from "../../platform/network/idempot
 import { prepareWearable, wearableCommandReference, type AgentTerms, type WearableCommand, type WearableInput, type WearableView } from "../../shared/ai/agentClient/index.ts";
 import { matchesWearableDetail, matchesWearableSelection, type WearableResult } from "./wearableDisplayState.ts";
 import type { SelectableWearable } from "./wearableSelection.ts";
+import { displayAdmissionRejected } from "../agents/displayAdmission.ts";
 
 type State = { readonly binding: string; readonly busy: boolean; readonly error: string | null;
   readonly pending: WearableCommand | null; readonly result: WearableResult | null;
@@ -61,7 +62,8 @@ export function useWearableGeneration(client: AgentWorkspaceClient | null, bindi
         const failure = error && typeof error === "object" ? error as { kind?: unknown; code?: unknown; status?: unknown } : {};
         const blockedByDraft = stage === "save" && failure.kind === "server" && failure.status === 409 && failure.code === "AI_WEARABLE_DRAFT_UNRESOLVED";
         const definite = failure.kind === "server" && (failure.status === 409 && failure.code === "AI_AGENT_APP_PRICE_CHANGED"
-          || stage === "submit" && failure.status === 429 && ["AI_EXPERIENCE_LIMIT", "AI_EXPERIENCE_RATE_LIMIT", "AI_CREDITS_INSUFFICIENT", "AI_CREDITS_EXPIRED", "AI_DAILY_QUOTA_EXCEEDED", "AI_ACTIVE_LIMIT_EXCEEDED"].includes(String(failure.code)));
+          || stage === "submit" && (displayAdmissionRejected(error, "wearable")
+            || failure.status === 429 && ["AI_EXPERIENCE_LIMIT", "AI_EXPERIENCE_RATE_LIMIT", "AI_CREDITS_INSUFFICIENT", "AI_CREDITS_EXPIRED", "AI_DAILY_QUOTA_EXCEEDED", "AI_ACTIVE_LIMIT_EXCEEDED"].includes(String(failure.code))));
         if (!wasUncertain && (definite || blockedByDraft)) {
           uncertain.current.delete(key); pending.current = { binding, command: null }; patch(owner, { pending: null, recoveryRequired: blockedByDraft });
         }
