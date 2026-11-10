@@ -5,7 +5,7 @@ import { requireJsonTree } from "./creative-agent-task.ts";
 import { captureDisplayIntent, type DisplayAgentIntent } from "./display-agent-submission.ts";
 import { privateResultId } from "./ai-private-result.ts";
 import { requireAgentScope } from "./creative-agent-submission.ts";
-import { isTryOnIntent, type TryOnIntent } from "./display-try-on.ts";
+import { isTryOnIntent, type DisplaySourceProof, type TryOnIntent } from "./display-try-on.ts";
 
 export type AppAgentKind = "creative" | "display";
 export type AgentUndeliveredPolicy = "hold_for_review_v1" | "release_undelivered_v1";
@@ -40,7 +40,7 @@ export interface AgentAppTaskObservation {
 export interface AgentAppTaskRepository {
   observe(userId: string, id: string): Promise<AgentAppTaskObservation | null>;
   displaySource(userId: string, id: string): Promise<AgentDisplaySource | null>;
-  admit(userId: string, command: AgentAppCommand, policy: AgentAppPolicy): Promise<{ readonly id: string; readonly replayed: boolean }>;
+  admit(userId: string, command: AgentAppCommand, policy: AgentAppPolicy, sourceProof?: readonly DisplaySourceProof[], requireDraft?: boolean): Promise<{ readonly id: string; readonly replayed: boolean }>;
   find(userId: string, id: string): Promise<AgentAppTaskView | null>;
   list(userId: string, projectId: string): Promise<readonly AgentAppTaskView[]>;
   history(userId: string, query: AgentAppHistoryQuery): Promise<AgentAppHistoryPage>;

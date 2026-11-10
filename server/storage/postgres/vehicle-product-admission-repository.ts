@@ -1,3 +1,4 @@
+import { assertAdmissionDraft } from "./agent-app-draft-repository.ts";
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import { assessGenerationSafety } from "../../context/ai-generation.ts";
 import { agentAppError, captureAgentAppPolicy, type AgentAppPolicy } from "../../context/agent-app-task.ts";
@@ -14,7 +15,7 @@ export function createPostgresVehicleProductAdmissionRepository(database: Databa
   const scoped = (tx: QueryExecutor): Database => ({ query: (sql, params) => tx.query(sql, params), run: fn => fn(tx),
     health: () => database.health(), close: async () => {} });
   return {
-    async admit(user: string, request: unknown, rawPolicy: AgentAppPolicy) {
+    async admit(user: string, request: unknown, rawPolicy: AgentAppPolicy, requireDraft = false) {
       const userId = privateResultId(user), command = captureVehicleProductAppCommand(request), policy = captureAgentAppPolicy(rawPolicy);
       const intent = captureVehicleProductIntent(command.input.display_agent);
       return database.run(async tx => {
@@ -29,6 +30,7 @@ export function createPostgresVehicleProductAdmissionRepository(database: Databa
             throw agentAppError("AI_AGENT_APP_IDEMPOTENCY_CONFLICT", 409);
           return { id: command.id, replayed: true };
         }
+        await assertAdmissionDraft(tx, userId, command.id, command.fingerprint, requireDraft);
         if (command.expectedPriceVersion !== policy.priceVersion) throw agentAppError("AI_AGENT_APP_PRICE_CHANGED", 409);
         if ((await tx.query("select id from ai_generation_jobs where id=$1::uuid", [command.id])).rows.length)
           throw agentAppError("AI_AGENT_APP_IDEMPOTENCY_CONFLICT", 409);

@@ -1,3 +1,4 @@
+import { assertAdmissionDraft } from "./agent-app-draft-repository.ts";
 import { savedWorkReadTable } from "./saved-work-retention-schema.ts";
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import { assessGenerationSafety, requireAiGenerationLeaseSeconds, requireAiWorkerId } from "../../context/ai-generation.ts";
@@ -6,7 +7,7 @@ import { captureDisplayManifest, displayAssetPath } from "../../context/display-
 import { privateResultId, privateResultPath } from "../../context/ai-private-result.ts";
 import { requireAgentScope } from "../../context/creative-agent-submission.ts";
 import { createPostgresAiGenerationRepository } from "./ai-generation-repository.ts";
-import { captureTryOnIntent, isTryOnIntent, type TryOnResolvedSource } from "../../context/display-try-on.ts";
+import { captureTryOnIntent, isTryOnIntent, assertDisplaySourceProof, type TryOnResolvedSource } from "../../context/display-try-on.ts";
 import { captureTryOnSources } from "./display-try-on-repository.ts";
 import { assertGenerationOperations } from "./ai-operations-repository.ts";
 import { readAgentDisplaySource } from "./agent-display-source.ts";
@@ -83,7 +84,7 @@ export function createPostgresAgentAppTaskRepository(database: Database, operati
         binding: row.runtime_task_id ? { userId: row.user_id, projectId: row.project_id, taskId: row.runtime_task_id, scopeHash: row.scope_hash } : null } : null;
     },
     displaySource: (user, id) => readAgentDisplaySource(database, user, id),
-    async admit(user, command, policy) {
+    async admit(user, command, policy, sourceProof, requireDraft = false) {
       const userId = privateResultId(user);
       return database.run(async tx => {
         await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))", [`ai-generation:${command.id}`]);
@@ -94,6 +95,7 @@ export function createPostgresAgentAppTaskRepository(database: Database, operati
           if (prior.user_id !== userId || prior.agent !== command.agent || prior.request_fingerprint !== command.fingerprint) throw agentAppError("AI_AGENT_APP_IDEMPOTENCY_CONFLICT", 409);
           return { id: command.id, replayed: true };
         }
+        await assertAdmissionDraft(tx, userId, command.id, command.fingerprint, requireDraft);
         if (command.expectedPriceVersion !== policy.priceVersion) throw agentAppError("AI_AGENT_APP_PRICE_CHANGED", 409);
         await tx.query(`insert into ai_agent_app_prices(agent,scope_hash,price_version,credits,provider,model,undelivered_policy)
          values($1,$2,$3,$4,$5,$6,$7) on conflict do nothing`, [command.agent, policy.scopeHash, policy.priceVersion, policy.credits, policy.provider, policy.model, policy.undeliveredPolicy]);
@@ -104,13 +106,14 @@ export function createPostgresAgentAppTaskRepository(database: Database, operati
         let tryOnSources: readonly TryOnResolvedSource[] | null = null;
         if (command.agent === "display" && isTryOnIntent(command.input.display_agent)) {
           tryOnSources = await captureTryOnSources(tx, userId, command.input.display_agent.items);
+          assertDisplaySourceProof(tryOnSources, sourceProof);
         } else if (command.agent === "display") {
           const intent = command.input.display_agent as { selection: { confirmationId: string; sourceTaskId: string; sourceTaskVersion: number; identityFingerprintSha256: string } };
           const choice = intent.selection;
           const valid = await tx.query(`select c.id from ai_design_confirmations c join ai_confirmed_design_sources s on s.generation_id=c.generation_id and s.user_id=c.user_id
            join ${await savedWorkReadTable(tx)} r on r.generation_id=s.generation_id and r.user_id=s.user_id join ai_generation_jobs j on j.id=s.generation_id
            where c.id=$1::uuid and c.user_id=$2::uuid and s.project_id=$3::uuid and s.task_id=$4::uuid and s.task_version=$5 and s.identity_sha256=$6
-            and r.state='active' and r.expires_at>clock_timestamp() and j.status='completed' and j.storage_path=r.object_key
+            and r.state='active' and r.expires_at>clock_timestamp() and r.sha256=s.asset_sha256 and j.status='completed' and j.storage_path=r.object_key
             and j.image_url='/api/ai/private-results/'||j.id::text||'/content' for share of c,s,r,j`,
           [choice.confirmationId, userId, command.projectId, choice.sourceTaskId, choice.sourceTaskVersion, choice.identityFingerprintSha256]);
           if (!valid.rows.length) throw agentAppError("AI_AGENT_DESIGN_CONFIRMATION_UNAVAILABLE", 404);

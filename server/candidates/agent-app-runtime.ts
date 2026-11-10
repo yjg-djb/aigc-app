@@ -59,7 +59,7 @@ import { createAgentAppDraftService } from "../orchestration/agent-app-draft-ser
 import { createDesignerSessionService, type DesignerRuntimeOptions } from "../candidates/designer-session-service.ts";
 import { createDesignerSessionRoutes } from "../api/routes/designer-session-routes.ts";
 import { createTryOnRoutes } from "../api/routes/try-on-routes.ts";
-import type { TryOnSourceRepository } from "../context/display-try-on.ts";
+import type { DisplaySourceProof, TryOnSourceRepository } from "../context/display-try-on.ts";
 import type { createTryOnPersonMediaService } from "../orchestration/try-on-person-media-service.ts";
 import type { createTryOnMediaService } from "../orchestration/try-on-media-service.ts";
 import type { createTryOnSourceGrantService } from "../orchestration/try-on-source-grant-service.ts";
@@ -78,7 +78,7 @@ import { createWearableMediaRoutes, type WearableGrantReader } from "../api/rout
 import { createWearableTaskRoutes } from "../api/routes/wearable-task-routes.ts";
 import { createWearableDraftRoutes } from "../api/routes/wearable-draft-routes.ts";
 import { createWearableDraftService } from "../orchestration/wearable-draft-service.ts";
-import { captureWearableIntent } from "../context/wearable-display.ts";
+import { captureWearableIntent, type WearableIntent } from "../context/wearable-display.ts";
 import { captureVehicleProductIntent } from "../context/vehicle-product-display.ts";
 import { createPostgresVehicleProductSubmissionRepository } from "../storage/postgres/vehicle-product-submission-repository.ts";
 import { createPostgresVehicleProductAdmissionRepository } from "../storage/postgres/vehicle-product-admission-repository.ts";
@@ -95,6 +95,8 @@ import { createVehicleProductDraftRoutes } from "../api/routes/vehicle-product-d
 import { createAgentDeliveryTiming, type AgentDeliveryTimingSink } from "../orchestration/agent-delivery-timing.ts";
 import type { AgentConfirmationTimingSink } from "../orchestration/agent-confirmation-timing.ts";
 import type { AgentAppExecutionLane } from "../orchestration/agent-app-task-worker.ts";
+
+import { createConfirmedDisplaySourcePreflight, createDisplaySourcePreflight } from "../orchestration/display-source-preflight.ts";
 
 export interface AgentAppRuntimeOptions {
   readonly materials?: ReturnType<typeof createCreativeMaterialService>;
@@ -122,6 +124,7 @@ export interface AgentAppRuntimeOptions {
   };
   /** Only supply after schema, retention, provider and release readiness have been verified. */
   readonly wearable?: {
+    verifySources(user: string, intent: WearableIntent): Promise<readonly DisplaySourceProof[]>;
     readonly preparation: ReturnType<typeof createWearablePreparationService>;
     readonly sources: WearableSourceRouteServices;
     readonly grants: WearableGrantReader;
@@ -212,7 +215,7 @@ export function createAgentAppRuntime(options: AgentAppRuntimeOptions) {
     ? createWearableTaskService({ policy: options.policies.display, find: repository.find, admit: wearableAdmission.admit,
       readIntent: (user, id) => readWearableTaskSource(database, user, id),
       async preflight() { await options.display.preflightSubmission(); await options.display.preflightWearableDisplay!(); },
-      assertModelAccess: options.wearable.preparation.assertModelAccess }) : undefined;
+      verifySources: options.wearable.verifySources, assertModelAccess: options.wearable.preparation.assertModelAccess }) : undefined;
   if (options.vehicleProduct && !options.display.preflightVehicleProduct) throw agentAppError("AI_VEHICLE_PRODUCT_CONFIGURATION_INVALID", 500);
   const vehicleRepository = options.vehicleProduct ? createPostgresVehicleProductSubmissionRepository(database) : undefined;
   const vehicleProduct = options.vehicleProduct && vehicleRepository && options.display.preflightVehicleProduct
@@ -225,9 +228,11 @@ export function createAgentAppRuntime(options: AgentAppRuntimeOptions) {
       async preflight() { await options.display.preflightSubmission(); await options.display.preflightVehicleProduct!(); },
       assertVehicleAccess: options.vehicleProduct.preparation.assertVehicleAccess }) : undefined;
   const displayResults = createDisplayAgentResultService({ submissions: displayRepository, repository: displayResultsRepository, agent: options.display, artifacts: displayArtifacts, review, storage, onFailure: failures.record, onReviewUnavailable });
-  const service = createAgentAppTaskService(repository, options.policies, { confirmationTimingSink: options.confirmationTimingSink, assertModelAccess: preparation.assertModelAccess, assertVehicleAccess: preparation.assertVehicleAccess,
+  const verifyTryOnSources = options.tryOn ? createDisplaySourcePreflight({ resolve: (user, item) => options.tryOn!.sources.inspect(user, item.source, item.id), readSource: options.tryOn.media.readSource }) : undefined;
+  const verifyDesignSource = createConfirmedDisplaySourcePreflight({ find: designs.find, read: createPrivateResultService(results, storage).read });
+  const service = createAgentAppTaskService(repository, options.policies, { verifyDesignSource, confirmationTimingSink: options.confirmationTimingSink, assertModelAccess: preparation.assertModelAccess, assertVehicleAccess: preparation.assertVehicleAccess,
     ...(options.display.preflightVehicleTransfer ? { preflightVehicleTransfer: options.display.preflightVehicleTransfer } : {}),
-    ...(tryOn ? { assertTryOnModelAccess: tryOn.assertModelAccess } : {}), readConfirmation: designs.read, confirm: designs.confirm, cancel: termination.cancel });
+    ...(tryOn && verifyTryOnSources ? { assertTryOnModelAccess: tryOn.assertModelAccess, verifyTryOnSources: (user, intent) => verifyTryOnSources(user, intent.items) } : {}), readConfirmation: designs.read, confirm: designs.confirm, cancel: termination.cancel });
   const designer = options.designer ? createDesignerSessionService(database, options.policies.creative, {...options.designer,materialsEnabled:!!options.materials}) : undefined;
   const drafts = createPostgresAgentAppDraftRepository(database);
   const wearableDrafts = wearableTasks ? createWearableDraftService(createPostgresAgentAppDraftRepository(database, "wearable"),

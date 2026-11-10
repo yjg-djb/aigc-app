@@ -12,6 +12,13 @@ export function tryOnSlotsConflict(a: TryOnSlot, b: TryOnSlot): boolean {
   return coverage[a].some(position => (coverage[b] as readonly string[]).includes(position));
 }
 export type TryOnSource = "work" | "favorite" | "cart";
+/** Internal read proof, never accepted from the request body. */
+export interface DisplaySourceProof { readonly source: TryOnSource; readonly id: string; readonly snapshotJson: string }
+export function assertDisplaySourceProof(sources: readonly DisplaySourceProof[], proof?: readonly DisplaySourceProof[]): void {
+  if (proof !== undefined && (sources.length !== proof.length || sources.some((source, index) =>
+    source.source !== proof[index]?.source || source.id !== proof[index]?.id || source.snapshotJson !== proof[index]?.snapshotJson)))
+    throw tryOnError("AI_TRY_ON_SOURCE_CHANGED", 409);
+}
 export interface TryOnItem { readonly source: TryOnSource; readonly id: string; readonly slot: TryOnSlot }
 export interface TryOnIntent {
   readonly projectId: string; readonly mode: "try_on"; readonly modelId: string;
@@ -56,7 +63,21 @@ export interface TryOnMediaPorts {
   materialize(userId: string, source: TryOnResolvedSource, signal?: AbortSignal): Promise<TryOnMediaReference>;
   resolveModel(userId: string, modelId: string, signal?: AbortSignal): Promise<TryOnMediaReference>;
 }
-export const tryOnError = (code = "AI_TRY_ON_INPUT_INVALID", statusCode = 400) => aiGenerationError("试穿素材需要刷新后重新选择", statusCode, code);
+const sourceErrorMessages: Readonly<Record<string, string>> = {
+  AI_TRY_ON_SLOT_UNAVAILABLE: "该商品类型暂不支持展示，请选择支持试穿或穿戴的商品",
+  AI_TRY_ON_IMAGE_UNAVAILABLE: "商品图片暂不可用，请刷新或重新选择",
+  AI_TRY_ON_IMAGE_INVALID: "商品图片无法读取，请重新选择",
+  AI_TRY_ON_IMAGE_ORIGIN_UNAVAILABLE: "商品图片暂不可读取，请重新选择",
+  AI_TRY_ON_IMAGE_TOO_LARGE: "商品图片过大，请更换图片后重试",
+  AI_TRY_ON_VARIANT_REQUIRED: "请先选择商品规格，再生成展示",
+  AI_TRY_ON_SOURCE_UNAVAILABLE: "作品或商品已失效，或当前账号无权访问，请重新选择",
+  AI_TRY_ON_SOURCE_CHANGED: "作品或商品已更新，请刷新后重新选择",
+  AI_TRY_ON_SLOT_CHANGED: "商品的展示部位已更新，请刷新后重新选择",
+  AI_TRY_ON_SOURCE_CHECK_TIMEOUT: "图片检查超时，请稍后重试",
+  AI_TRY_ON_SOURCE_CHECK_UNAVAILABLE: "暂时无法读取展示图片，请稍后重试",
+};
+export const tryOnError = (code = "AI_TRY_ON_INPUT_INVALID", statusCode = 400) =>
+  aiGenerationError(sourceErrorMessages[code] ?? "试穿素材需要刷新后重新选择", statusCode, code);
 function object(value: unknown, keys: readonly string[]): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).some(key => !keys.includes(key))) throw tryOnError();
   return value as Record<string, unknown>;

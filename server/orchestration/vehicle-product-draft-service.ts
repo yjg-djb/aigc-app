@@ -1,3 +1,4 @@
+import { submitRecoverableDraft } from "./agent-draft-submission.ts";
 import { agentAppError, agentAppObject } from "../context/agent-app-task.ts";
 import type { AgentAppDraftRepository } from "../context/agent-app-draft.ts";
 import { privateResultId } from "../context/ai-private-result.ts";
@@ -23,9 +24,11 @@ export function createVehicleProductDraftService(drafts: AgentAppDraftRepository
     async submit(account: string, id: string, body: unknown) {
       agentAppObject(body, []);
       const userId = privateResultId(account), saved = await drafts.get(userId, privateResultId(id));
-      if (Object.entries(policy).some(([key, value]) => saved.command.terms[key as keyof typeof policy] !== value))
-        throw agentAppError("AI_AGENT_APP_PRICE_CHANGED", 409);
-      return tasks.create(userId, saved.command.body);
+      return submitRecoverableDraft(drafts, userId, id, async () => {
+        if (Object.entries(policy).some(([key, value]) => saved.command.terms[key as keyof typeof policy] !== value))
+          throw agentAppError("AI_AGENT_APP_PRICE_CHANGED", 409);
+        return tasks.create(userId, saved.command.body, true);
+      }, () => tasks.create(userId, saved.command.body, true));
     },
   };
 }

@@ -1,14 +1,16 @@
 import { agentAppError, agentAppObject, captureAgentAppCommand, captureAgentAppHistoryQuery, captureAgentAppPolicy, type AgentAppPolicy, type AgentAppTaskRepository, type AppAgentKind } from "../context/agent-app-task.ts";
 import { privateResultId } from "../context/ai-private-result.ts";
-import type { DisplayAgentIntent } from "../context/display-agent-submission.ts";
+import type { ConfirmedDisplayAgentIntent, DisplayAgentIntent } from "../context/display-agent-submission.ts";
 import { captureAgentAppCancellation, type AgentAppTerminationRepository } from "../context/agent-app-termination.ts";
 import { createAgentConfirmationTiming, type AgentConfirmationTimingSink } from "./agent-confirmation-timing.ts";
-import { isTryOnIntent } from "../context/display-try-on.ts";
+import { isTryOnIntent, type DisplaySourceProof, type TryOnIntent } from "../context/display-try-on.ts";
 
 export function createAgentAppTaskService(repository: AgentAppTaskRepository, policies: Readonly<Record<AppAgentKind, AgentAppPolicy>>, ports: {
   confirmationTimingSink?: AgentConfirmationTimingSink;
   cancel: AgentAppTerminationRepository["cancel"];
   assertModelAccess(userId: string, modelId: string): Promise<void>;
+  verifyDesignSource(userId: string, intent: ConfirmedDisplayAgentIntent): Promise<void>;
+  verifyTryOnSources?(userId: string, intent: TryOnIntent): Promise<readonly DisplaySourceProof[]>;
   assertTryOnModelAccess?(userId: string, modelId: string): Promise<void>;
   assertVehicleAccess?(userId: string, selection: Readonly<{id:string;sha256:string;revision:string}>): Promise<void>;
   preflightVehicleTransfer?(): Promise<void>;
@@ -27,15 +29,17 @@ export function createAgentAppTaskService(repository: AgentAppTaskRepository, po
       const receipt = await ports.cancel(userId, generationId, key);
       return { ...receipt, item: await service.get(userId, generationId) };
     },
-    async create(user: string, kind: AppAgentKind, body: unknown) {
+    async create(user: string, kind: AppAgentKind, body: unknown, requireDraft = false) {
       const userId = privateResultId(user), command = captureAgentAppCommand(kind, body);
       // Replays use the immutable admission even after processing; they never recreate a task.
       const prior = await repository.find(userId, command.id);
+      let sourceProof: readonly DisplaySourceProof[] | undefined;
       if (!prior && kind === "display") {
         const intent = command.input.display_agent as DisplayAgentIntent;
         if (isTryOnIntent(intent)) {
-          if (!ports.assertTryOnModelAccess) throw agentAppError("AI_TRY_ON_NOT_CONFIGURED", 503);
+          if (!ports.assertTryOnModelAccess || !ports.verifyTryOnSources) throw agentAppError("AI_TRY_ON_NOT_CONFIGURED", 503);
           await ports.assertTryOnModelAccess(userId, intent.modelId);
+          sourceProof = await ports.verifyTryOnSources(userId, intent);
         } else {
           if (intent.modelId) await ports.assertModelAccess(userId, intent.modelId);
           if (intent.vehicle) {
@@ -43,9 +47,10 @@ export function createAgentAppTaskService(repository: AgentAppTaskRepository, po
             await ports.preflightVehicleTransfer();
             await ports.assertVehicleAccess(userId, intent.vehicle);
           }
+          await ports.verifyDesignSource(userId, intent);
         }
       }
-      const receipt = await repository.admit(userId, command, captured[kind]);
+      const receipt = await repository.admit(userId, command, captured[kind], sourceProof, requireDraft);
       return { item: await service.get(userId, receipt.id), replayed: receipt.replayed };
     },
     async get(user: string, id: string) {

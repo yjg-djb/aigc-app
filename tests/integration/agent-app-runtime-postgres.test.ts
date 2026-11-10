@@ -7,6 +7,7 @@ import { createPostgresDatabase } from "../../server/storage/postgres/database.t
 import { applyPostgresMigrations } from "../../server/storage/postgres/migrations.ts";
 import { createPostgresAiGenerationRepository } from "../../server/storage/postgres/ai-generation-repository.ts";
 import { createPostgresAgentAppTaskRepository } from "../../server/storage/postgres/agent-app-task-repository.ts";
+import { createPostgresAgentAppDraftRepository } from "../../server/storage/postgres/agent-app-draft-repository.ts";
 import { captureAgentAppCommand } from "../../server/context/agent-app-task.ts";
 import { agentAppFixture } from "../fixtures/agent-app-runtime.ts";
 import { connectAgentAppClient, prepareConfirmation, prepareDisplay } from "../../apps/mobile/src/shared/ai/agentClient/index.ts";
@@ -77,6 +78,40 @@ describe.skipIf(!url).sequential("Agent App admission, routing and private resul
     await h.runtime().scheduler.runOnce(); expect(await h.credit()).toEqual(paid);
     expect(paid).toMatchObject({ reserved_credits: 0, lifetime_charged_credits: 3 });
     expect(h.display.createTask).toHaveBeenCalledOnce();
+  });
+  it("retires a confirmed-work draft after source loss, keeps reload empty and accepts a replacement", async () => {
+    const h = await setup(), x = await scene(h), id = x.command.body.idempotencyKey, before = await h.credit();
+    expect((await h.request(`/api/ai/private-results/${x.work.id}`, undefined, h.userId, "DELETE")).status).toBe(204);
+    const rejected = await h.request(`/api/ai/agent-tasks/drafts/${id}/submit`, {});
+    expect(rejected.status).toBe(404); expect(await rejected.json()).toMatchObject({ code: "AI_TRY_ON_SOURCE_UNAVAILABLE" });
+    expect(await (await h.request("/api/ai/agent-tasks/drafts")).json()).toEqual({ items: [], nextAfter: null });
+    h.restart();
+    expect(await (await h.request("/api/ai/agent-tasks/drafts")).json()).toEqual({ items: [], nextAfter: null });
+    const replay = await h.request(`/api/ai/agent-tasks/drafts/${id}/submit`, {});
+    expect(replay.status).toBe(404); expect(await replay.json()).toMatchObject({ code: "AI_AGENT_DRAFT_UNAVAILABLE" });
+    expect((await database.query("select id from ai_generation_jobs where id=$1::uuid", [id])).rows).toEqual([]);
+    expect((await database.query("select generation_id from ai_credit_reservations where generation_id=$1::uuid", [id])).rows).toEqual([]);
+    expect(await h.credit()).toEqual(before); expect(h.display.createTask).not.toHaveBeenCalled();
+    const replacement = await scene(h);
+    const listed = await (await h.request("/api/ai/agent-tasks/drafts")).json();
+    expect(listed.items.map((item: { command: { body: { idempotencyKey: string } } }) => item.command.body.idempotencyKey))
+      .toEqual([replacement.command.body.idempotencyKey]);
+    expect((await replacement.client.submitDraft(replacement.draft)).item.state).toBe("queued");
+    expect(await (await h.request("/api/ai/agent-tasks/drafts")).json()).toEqual({ items: [], nextAfter: null });
+  });
+  it("counts retired drafts until their original retention deadline so repeated rejection stays bounded", async () => {
+    const h = await setup(), x = await scene(h), drafts = createPostgresAgentAppDraftRepository(database);
+    expect(await drafts.retireUnadmitted(h.userId, x.command.body.idempotencyKey)).toBe("retired");
+    for (let index = 1; index < 100; index += 1) {
+      const command = { ...x.command, body: { ...x.command.body, idempotencyKey: randomUUID() } };
+      expect((await h.request("/api/ai/agent-tasks/drafts", command)).status).toBe(200);
+      expect(await drafts.retireUnadmitted(h.userId, command.body.idempotencyKey)).toBe("retired");
+    }
+    await drafts.prune();
+    const blocked = await h.request("/api/ai/agent-tasks/drafts", { ...x.command, body: { ...x.command.body, idempotencyKey: randomUUID() } });
+    expect(blocked.status).toBe(409); expect(await blocked.json()).toMatchObject({ code: "AI_AGENT_DRAFT_LIMIT" });
+    expect((await database.query<{ count: string }>("select count(*) from ai_agent_app_drafts where user_id=$1::uuid", [h.userId])).rows[0]?.count).toBe("100");
+    expect(await drafts.list(h.userId)).toEqual({ items: [], nextAfter: null });
   });
   it("cancels the queued mobile scene and releases its reservation without invoking a model", async () => {
     const h = await setup(), x = await scene(h), before = await h.credit();

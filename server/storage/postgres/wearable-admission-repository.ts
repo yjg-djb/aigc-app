@@ -1,3 +1,4 @@
+import { assertAdmissionDraft } from "./agent-app-draft-repository.ts";
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import { assessGenerationSafety } from "../../context/ai-generation.ts";
 import { agentAppError, captureAgentAppPolicy, type AgentAppPolicy } from "../../context/agent-app-task.ts";
@@ -9,12 +10,14 @@ import { assertGenerationOperations } from "./ai-operations-repository.ts";
 import { captureWearableSources } from "./display-try-on-repository.ts";
 import { readWearableOverall } from "./wearable-overall-repository.ts";
 
+import { assertDisplaySourceProof, type DisplaySourceProof } from "../../context/display-try-on.ts";
+
 /** Candidate admission entry; callers must feature-gate on schema, model and billing readiness. */
 export function createPostgresWearableAdmissionRepository(database: Database, operationsEnabled = false) {
   const scoped = (tx: QueryExecutor): Database => ({ query: (sql, params) => tx.query(sql, params), run: fn => fn(tx),
     health: () => database.health(), close: async () => {} });
   return {
-    async admit(user: string, request: unknown, rawPolicy: AgentAppPolicy) {
+    async admit(user: string, request: unknown, rawPolicy: AgentAppPolicy, sourceProof?: readonly DisplaySourceProof[], requireDraft = false) {
       const userId = privateResultId(user), command = captureWearableAppCommand(request), policy = captureAgentAppPolicy(rawPolicy);
       const intent = captureWearableIntent(command.input.display_agent);
       return database.run(async tx => {
@@ -29,10 +32,12 @@ export function createPostgresWearableAdmissionRepository(database: Database, op
             throw agentAppError("AI_AGENT_APP_IDEMPOTENCY_CONFLICT", 409);
           return { id: command.id, replayed: true };
         }
+        await assertAdmissionDraft(tx, userId, command.id, command.fingerprint, requireDraft);
         if (command.expectedPriceVersion !== policy.priceVersion) throw agentAppError("AI_AGENT_APP_PRICE_CHANGED", 409);
         if ((await tx.query("select id from ai_generation_jobs where id=$1::uuid", [command.id])).rows.length)
           throw agentAppError("AI_AGENT_APP_IDEMPOTENCY_CONFLICT", 409);
         const sources = await captureWearableSources(tx, userId, intent.items);
+        assertDisplaySourceProof(sources, sourceProof);
         if (intent.overallGenerationId !== null) {
           const parent = await readWearableOverall(tx, userId, intent.overallGenerationId);
           const priorIntent = parent.record.intent;

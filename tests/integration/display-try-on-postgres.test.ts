@@ -314,6 +314,12 @@ describe.skipIf(!url).sequential("outfit immutable source and existing display a
       input: { ...x.intent, items: [{ source: "favorite", id: product.productId, slot: "top" }] } });
     await x.tasks.admit(x.h.userId, command, x.h.policies.display);
     expect((await x.sources.admitted(x.h.userId, command.id))[0]!.snapshotJson).toBe(favorite.snapshotJson);
+    const changedCommand = { ...command, id: randomUUID() };
+    await expect(x.tasks.admit(x.h.userId, changedCommand, x.h.policies.display,
+      [{ source: favorite.source, id: favorite.id, snapshotJson: "stale-read-before-admission" }]))
+      .rejects.toMatchObject({ code: "AI_TRY_ON_SOURCE_CHANGED" });
+    expect((await database.query("select count(*)::int n from ai_credit_reservations where generation_id=$1", [changedCommand.id])).rows[0]).toEqual({ n: 0 });
+    expect((await database.query("select count(*)::int n from ai_generation_jobs where id=$1", [changedCommand.id])).rows[0]).toEqual({ n: 0 });
     expect((await database.query("select row_to_json(c) state from cart_items c where id=$1", [product.cartId])).rows[0]).toEqual(before);
     expect((await database.query("select count(*)::int amount from orders where user_id=$1", [x.h.userId])).rows[0]).toEqual({ amount: 0 });
     await expect(x.sources.inspect(x.h.foreign, "cart", product.cartId)).rejects.toMatchObject({ code: "AI_TRY_ON_SOURCE_UNAVAILABLE" });

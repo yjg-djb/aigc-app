@@ -10,6 +10,13 @@ async function active(tx: QueryExecutor, userId: string) {
   if (!(await tx.query("select id from profiles where id=$1::uuid and account_status='active' for share", [privateResultId(userId)])).rows.length)
     throw agentAppError("AI_AGENT_APP_UNAVAILABLE", 404);
 }
+/** Called under the generation advisory lock, after accepted-task replay handling. */
+export async function assertAdmissionDraft(tx: QueryExecutor, userId: string, id: string, fingerprint: string, required: boolean) {
+  const row = (await tx.query<{ user_id: string; fingerprint: string; usable: boolean }>(
+    "select user_id,fingerprint,expires_at>clock_timestamp() usable from ai_agent_app_drafts where id=$1::uuid for share", [id])).rows[0];
+  if (row ? row.user_id !== userId || row.fingerprint !== fingerprint || !row.usable : required)
+    throw agentAppError("AI_AGENT_DRAFT_UNAVAILABLE", 404);
+}
 export function createPostgresAgentAppDraftRepository(database: Database, scope: "legacy" | "wearable" | "vehicle_product" = "legacy"): AgentAppDraftRepository {
   const predicate = scope === "wearable" ? "d.command_json::jsonb->'body'->'input'->>'mode'='wearable_v1'"
     : scope === "vehicle_product" ? "d.command_json::jsonb->'body'->'input'->>'mode'='vehicle_product_v1'"
@@ -33,7 +40,8 @@ export function createPostgresAgentAppDraftRepository(database: Database, scope:
           where d.user_id=$1::uuid and d.expires_at>clock_timestamp() and ${predicate}
             and not exists(select 1 from ai_agent_app_tasks a where a.generation_id=d.id and a.user_id=d.user_id) limit 1`, [userId])).rows.length)
           throw agentAppError(scope === "wearable" ? "AI_WEARABLE_DRAFT_UNRESOLVED" : "AI_VEHICLE_DRAFT_UNRESOLVED", 409);
-        const count = await tx.query<{ count: string }>("select count(*) from ai_agent_app_drafts where user_id=$1::uuid and expires_at>clock_timestamp()", [userId]);
+        const count = await tx.query<{ count: string }>(`select count(*) from ai_agent_app_drafts where user_id=$1::uuid
+          and (expires_at>clock_timestamp() or (expires_at=created_at and created_at>clock_timestamp()-interval '7 days'))`, [userId]);
         if (Number(count.rows[0]!.count) >= 100) throw agentAppError("AI_AGENT_DRAFT_LIMIT", 409);
         const rows = await tx.query<Row>(`insert into ai_agent_app_drafts(id,user_id,fingerprint,command_json) values($1,$2,$3,$4)
           on conflict do nothing returning *`, [id, userId, fingerprint, serialized]);
@@ -59,8 +67,25 @@ export function createPostgresAgentAppDraftRepository(database: Database, scope:
         return { items: rows.slice(0, 50).map(view), nextAfter: rows.length > 50 ? rows[49]!.id : null };
       });
     },
+    async retireUnadmitted(userId, id) {
+      return database.run(async tx => {
+        await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))", [`ai-generation:${privateResultId(id)}`]);
+        await active(tx, userId);
+        const job = (await tx.query<{ owned: boolean }>(`select exists(select 1 from ai_agent_app_tasks a
+          join ai_agent_app_drafts d on d.id=a.generation_id and d.user_id=a.user_id
+          where a.generation_id=j.id and a.user_id=$2::uuid and a.request_fingerprint=d.fingerprint) owned
+          from ai_generation_jobs j where j.id=$1::uuid`, [id, userId])).rows[0];
+        if (job) return job.owned ? "admitted" as const : "unchanged" as const;
+        // Keep a rejected key until its original seven-day retention deadline so a
+        // previously started direct-create request cannot revive it after pruning.
+        await tx.query(`update ai_agent_app_drafts d set expires_at=created_at
+          where d.id=$1::uuid and d.user_id=$2::uuid and ${predicate}`, [id, userId]);
+        return "retired" as const;
+      });
+    },
     async prune() {
-      return (await database.query(`delete from ai_agent_app_drafts where expires_at<=clock_timestamp()
+      return (await database.query(`delete from ai_agent_app_drafts where (expires_at<=clock_timestamp()
+          and (expires_at<>created_at or created_at<=clock_timestamp()-interval '7 days'))
         or exists(select 1 from profiles p where p.id=user_id and p.account_status in ('deletion_executing','deleted'))`)).rowCount;
     },
   };

@@ -75,7 +75,7 @@ describe("vehicle display submissions", () => {
     const policy = { scopeHash: "a".repeat(64), provider: "provider", model: "model", priceVersion: "v1",
       credits: 1, dispatchTtlSeconds: 60, undeliveredPolicy: "hold_for_review_v1" as const };
     const service = createAgentAppTaskService(repository, { creative: policy, display: policy }, {
-      assertModelAccess: vi.fn(), cancel: vi.fn(), readConfirmation: vi.fn(), confirm: vi.fn(),
+      verifyDesignSource: vi.fn(), assertModelAccess: vi.fn(), cancel: vi.fn(), readConfirmation: vi.fn(), confirm: vi.fn(),
     });
     await expect(service.create(h.submission.userId, "display", { idempotencyKey: randomUUID(),
       expectedPriceVersion: "v1", input: h.intent })).rejects.toMatchObject({ code: "AI_DISPLAY_VEHICLE_UNAVAILABLE" });

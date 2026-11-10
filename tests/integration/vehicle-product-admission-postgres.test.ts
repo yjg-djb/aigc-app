@@ -17,6 +17,8 @@ import { wearableSlotsCandidate } from "../../server/storage/postgres/wearable-s
 import { wearableItemsCandidate } from "../../server/storage/postgres/wearable-items-candidate.ts";
 import { wearableSourceGrantsCandidate } from "../../server/storage/postgres/wearable-source-grants-candidate.ts";
 import { wearableSubmissionCandidate } from "../../server/storage/postgres/wearable-submission-candidate.ts";
+import { createPostgresAgentAppDraftRepository } from "../../server/storage/postgres/agent-app-draft-repository.ts";
+import { captureVehicleProductAppCommand } from "../../server/context/vehicle-product-command.ts";
 import { createPostgresVehicleProductAdmissionRepository } from "../../server/storage/postgres/vehicle-product-admission-repository.ts";
 import { createPostgresVehicleProductSubmissionRepository } from "../../server/storage/postgres/vehicle-product-submission-repository.ts";
 import { resolveVehicleDisplaySource } from "../../server/storage/postgres/vehicle-display-source.ts";
@@ -63,6 +65,25 @@ describe.skipIf(!url).sequential("vehicle product admission", () => {
         vehicle: { id: randomUUID(), sha256: "a".repeat(64), revision: "v1" }, scene: "自然光" } });
     return { h, product, cart, body, repository: createPostgresVehicleProductAdmissionRepository(database) };
   }
+  it("retires only an unadmitted draft and fences both old submit and direct-create before accepting a replacement", async () => {
+    const x = await setup();
+    try {
+      const drafts = createPostgresAgentAppDraftRepository(database, "vehicle_product"), request = x.body("favorite", x.product);
+      const command = captureVehicleProductAppCommand(request), policy = x.h.policies.display;
+      const terms = { priceVersion: policy.priceVersion, credits: policy.credits, dispatchTtlSeconds: policy.dispatchTtlSeconds, undeliveredPolicy: policy.undeliveredPolicy };
+      await drafts.save(x.h.userId, { version: 1, accountId: x.h.userId, agent: "display", terms, body: request }, command.fingerprint);
+      expect(await drafts.retireUnadmitted(x.h.userId, command.id)).toBe("retired"); await drafts.prune();
+      for (const required of [true, false]) await expect(x.repository.admit(x.h.userId, request, policy, required))
+        .rejects.toMatchObject({ code: "AI_AGENT_DRAFT_UNAVAILABLE" });
+      const next = x.body("favorite", x.product), nextCommand = captureVehicleProductAppCommand(next);
+      await drafts.save(x.h.userId, { version: 1, accountId: x.h.userId, agent: "display", terms, body: next }, nextCommand.fingerprint);
+      const results = await Promise.all([x.repository.admit(x.h.userId, next, policy, true), x.repository.admit(x.h.userId, next, policy, true)]);
+      expect(results.map(value => value.replayed).sort()).toEqual([false, true]);
+      expect(await drafts.retireUnadmitted(x.h.userId, next.idempotencyKey)).toBe("admitted");
+      expect((await database.query("select count(*)::int n from ai_generation_jobs where id=any($1::uuid[])", [[command.id, next.idempotencyKey]])).rows[0]).toEqual({ n: 1 });
+      expect((await database.query("select count(*)::int n from ai_credit_reservations where generation_id=any($1::uuid[])", [[command.id, next.idempotencyKey]])).rows[0]).toEqual({ n: 1 });
+    } finally { await x.h.close(); }
+  });
   it("does not admit a vehicle product while account deactivation commits", async () => {
     const x = await setup();
     try {

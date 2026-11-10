@@ -13,6 +13,7 @@ export interface AgentAppDraftRepository {
   save(userId: string, draft: AgentAppDraft["command"], fingerprint: string): Promise<AgentAppDraft>;
   get(userId: string, id: string): Promise<AgentAppDraft>;
   list(userId: string, after?: string): Promise<{ items: readonly AgentAppDraft[]; nextAfter: string | null }>;
+  retireUnadmitted(userId: string, id: string): Promise<"retired" | "admitted" | "unchanged">;
   prune(): Promise<number>;
 }
 /** Capture the public command, never provider configuration or an account from the body. */
