@@ -1,0 +1,4 @@
+# Preserve the exact tool bytes pinned by the prepared candidate manifest.
+edge-private-image-patch.mjs -text
+verify-edge-private-images.mjs -text
+edge-private-image-patch.test.mjs -text

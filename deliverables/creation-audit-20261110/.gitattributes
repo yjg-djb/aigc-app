@@ -1,0 +1,4 @@
+# Preserve candidate and verification bytes covered by SHA-256.
+remote-edge-private-images-v1.mjs -text
+edge-private-images-v1-manifest.json -text
+edge-private-images-v1-verification.json -text

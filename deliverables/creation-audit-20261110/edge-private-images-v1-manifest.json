@@ -1,0 +1,37 @@
+{
+  "status": "prepared-not-deployed",
+  "baseline": {
+    "path": ".tmp/ai-quota-release-20261110-v1/runtime/release/34bcd68236c945dcaa6c181b1d505867/remote-edge.mjs",
+    "sha256": "4ca7b67c967a9dc5af86ca9b097cc5646678535a7ffa5b55e9ea57f897c9efb7",
+    "bytes": 15863
+  },
+  "candidate": {
+    "filename": "remote-edge-private-images-v1.mjs",
+    "sha256": "91c557035f044f8006062e42512064371177f0cf1cf225081438c16f7376c9b0",
+    "bytes": 15975
+  },
+  "patch": {
+    "filename": "ops/creation-audit-20261110/edge-private-image-patch.mjs",
+    "sha256": "d199a1094e018cbe1d8e0e2db1df46aab152451a8c2d971cba941b449c450a91"
+  },
+  "verification": {
+    "filename": "edge-private-images-v1-verification.json",
+    "sha256": "8d759c68435e1a3311d0750cfcaa7e1512bd14c33a09f9176883f5cc8a155a60",
+    "cases": 260,
+    "changedCases": 8
+  },
+  "scope": {
+    "kind": "insert-one-regexp-alternative",
+    "function": "B",
+    "insertionByte": 6671,
+    "insertedBytes": 112,
+    "insertedText": "|(?:wearable|vehicle-product)\\/(?:sources\\/(?:work|favorite|cart)\\/[a-f0-9-]{36}\\/content|source-media\\/content)",
+    "prefixSha256": "8ad9149854fe8a10fd190ac7ea80bd5d4f56c56a956497ccadfdada416cb72c7",
+    "suffixSha256": "a1a305074813b69dc07108528cfce978f360cbed6a8e5b1ce4504ab8bd6c377f"
+  },
+  "servicesChanged": false,
+  "imagesBuilt": 0,
+  "mobileBuilds": 0,
+  "paidCalls": 0,
+  "prerequisite": "Before release, the operator must read and confirm the actual running edge bundle SHA-256; a different hash must be investigated, never overwritten."
+}

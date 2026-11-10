@@ -1,0 +1,4189 @@
+{
+  "status": "private-image-edge-patch-locally-verified",
+  "baselineSha256": "4ca7b67c967a9dc5af86ca9b097cc5646678535a7ffa5b55e9ea57f897c9efb7",
+  "candidateSha256": "91c557035f044f8006062e42512064371177f0cf1cf225081438c16f7376c9b0",
+  "baselineBytes": 15863,
+  "candidateBytes": 15975,
+  "change": {
+    "kind": "insert-one-regexp-alternative",
+    "function": "B",
+    "insertionByte": 6671,
+    "insertedBytes": 112,
+    "insertedText": "|(?:wearable|vehicle-product)\\/(?:sources\\/(?:work|favorite|cart)\\/[a-f0-9-]{36}\\/content|source-media\\/content)",
+    "prefixSha256": "8ad9149854fe8a10fd190ac7ea80bd5d4f56c56a956497ccadfdada416cb72c7",
+    "suffixSha256": "a1a305074813b69dc07108528cfce978f360cbed6a8e5b1ce4504ab8bd6c377f"
+  },
+  "preservedOutsideInsertion": true,
+  "materialStreamingPreserved": true,
+  "storePhotoPolicyPreserved": true,
+  "caseCount": 260,
+  "changedCaseCount": 8,
+  "cases": [
+    {
+      "category": "preserved-image",
+      "path": "/api/ai/private-results/11111111-1111-4111-8111-111111111111/content",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "private, no-store",
+        "maxBytes": 8388608,
+        "timeoutMs": 30000
+      },
+      "candidate": {
+        "cache": "private, no-store",
+        "maxBytes": 8388608,
+        "timeoutMs": 30000
+      }
+    },
+    {
+      "category": "preserved-image",
+      "path": "/api/ai/display-results/11111111-1111-4111-8111-111111111111/assets/11111111-1111-4111-8111-111111111111/content",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "private, no-store",
+        "maxBytes": 8388608,
+        "timeoutMs": 30000
+      },
+      "candidate": {
+        "cache": "private, no-store",
+        "maxBytes": 8388608,
+        "timeoutMs": 30000
+      }
+    },
+    {
+      "category": "preserved-image",
+      "path": "/api/ai/system-models/11111111-1111-4111-8111-111111111111/content",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "private, no-store",
+        "maxBytes": 8388608,
+        "timeoutMs": 30000
+      },
+      "candidate": {
+        "cache": "private, no-store",
+        "maxBytes": 8388608,
+        "timeoutMs": 30000
+      }
+    },
+    {
+      "category": "preserved-image",
+      "path": "/api/ai/system-models/11111111-1111-4111-8111-111111111111/card",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "private, no-store",
+        "maxBytes": 8388608,
+        "timeoutMs": 30000
+      },
+      "candidate": {
+        "cache": "private, no-store",
+        "maxBytes": 8388608,
+        "timeoutMs": 30000
+      }
+    },
+    {
+      "category": "preserved-image",
+      "path": "/api/ai/agent-media/content?access_token=synthetic",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "private, no-store",
+        "maxBytes": 8388608,
+        "timeoutMs": 30000
+      },
+      "candidate": {
+        "cache": "private, no-store",
+        "maxBytes": 8388608,
+        "timeoutMs": 30000
+      }
+    },
+    {
+      "category": "preserved-image",
+      "path": "/api/ai/designer-reference/content?token=synthetic",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "private, no-store",
+        "maxBytes": 8388608,
+        "timeoutMs": 30000
+      },
+      "candidate": {
+        "cache": "private, no-store",
+        "maxBytes": 8388608,
+        "timeoutMs": 30000
+      }
+    },
+    {
+      "category": "preserved-image",
+      "path": "/api/ai/try-on/sources/work/11111111-1111-4111-8111-111111111111/content",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "private, no-store",
+        "maxBytes": 8388608,
+        "timeoutMs": 30000
+      },
+      "candidate": {
+        "cache": "private, no-store",
+        "maxBytes": 8388608,
+        "timeoutMs": 30000
+      }
+    },
+    {
+      "category": "preserved-image",
+      "path": "/api/ai/try-on/sources/favorite/11111111-1111-4111-8111-111111111111/content",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "private, no-store",
+        "maxBytes": 8388608,
+        "timeoutMs": 30000
+      },
+      "candidate": {
+        "cache": "private, no-store",
+        "maxBytes": 8388608,
+        "timeoutMs": 30000
+      }
+    },
+    {
+      "category": "preserved-image",
+      "path": "/api/ai/try-on/sources/cart/11111111-1111-4111-8111-111111111111/content",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "private, no-store",
+        "maxBytes": 8388608,
+        "timeoutMs": 30000
+      },
+      "candidate": {
+        "cache": "private, no-store",
+        "maxBytes": 8388608,
+        "timeoutMs": 30000
+      }
+    },
+    {
+      "category": "preserved-image",
+      "path": "/api/ai/try-on/person-photos/11111111-1111-4111-8111-111111111111/content",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "private, no-store",
+        "maxBytes": 8388608,
+        "timeoutMs": 30000
+      },
+      "candidate": {
+        "cache": "private, no-store",
+        "maxBytes": 8388608,
+        "timeoutMs": 30000
+      }
+    },
+    {
+      "category": "preserved-image",
+      "path": "/api/ai/try-on/person-media/content?access_token=synthetic",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "private, no-store",
+        "maxBytes": 8388608,
+        "timeoutMs": 30000
+      },
+      "candidate": {
+        "cache": "private, no-store",
+        "maxBytes": 8388608,
+        "timeoutMs": 30000
+      }
+    },
+    {
+      "category": "preserved-image",
+      "path": "/api/ai/try-on/source-media/content?access_token=synthetic",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "private, no-store",
+        "maxBytes": 8388608,
+        "timeoutMs": 30000
+      },
+      "candidate": {
+        "cache": "private, no-store",
+        "maxBytes": 8388608,
+        "timeoutMs": 30000
+      }
+    },
+    {
+      "category": "preserved-image",
+      "path": "/api/store-product-photos/11111111-1111-4111-8111-111111111111/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "private, no-store",
+        "maxBytes": 8388608,
+        "timeoutMs": 30000
+      },
+      "candidate": {
+        "cache": "private, no-store",
+        "maxBytes": 8388608,
+        "timeoutMs": 30000
+      }
+    },
+    {
+      "category": "preserved-image",
+      "path": "/api/store-product-photos/11111111-1111-4111-8111-111111111111/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "private, no-store",
+        "maxBytes": 8388608,
+        "timeoutMs": 30000
+      },
+      "candidate": {
+        "cache": "private, no-store",
+        "maxBytes": 8388608,
+        "timeoutMs": 30000
+      }
+    },
+    {
+      "category": "preserved-image",
+      "path": "/api/store-product-photos/11111111-1111-4111-8111-111111111111/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "private, no-store",
+        "maxBytes": 8388608,
+        "timeoutMs": 30000
+      },
+      "candidate": {
+        "cache": "private, no-store",
+        "maxBytes": 8388608,
+        "timeoutMs": 30000
+      }
+    },
+    {
+      "category": "repaired-image",
+      "path": "/api/ai/wearable/sources/work/11111111-1111-4111-8111-111111111111/content",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "private, no-store",
+        "maxBytes": 8388608,
+        "timeoutMs": 30000
+      }
+    },
+    {
+      "category": "repaired-image",
+      "path": "/api/ai/wearable/sources/favorite/11111111-1111-4111-8111-111111111111/content",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "private, no-store",
+        "maxBytes": 8388608,
+        "timeoutMs": 30000
+      }
+    },
+    {
+      "category": "repaired-image",
+      "path": "/api/ai/wearable/sources/cart/11111111-1111-4111-8111-111111111111/content",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "private, no-store",
+        "maxBytes": 8388608,
+        "timeoutMs": 30000
+      }
+    },
+    {
+      "category": "repaired-image",
+      "path": "/api/ai/wearable/source-media/content?access_token=synthetic",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "private, no-store",
+        "maxBytes": 8388608,
+        "timeoutMs": 30000
+      }
+    },
+    {
+      "category": "repaired-image",
+      "path": "/api/ai/vehicle-product/sources/work/11111111-1111-4111-8111-111111111111/content",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "private, no-store",
+        "maxBytes": 8388608,
+        "timeoutMs": 30000
+      }
+    },
+    {
+      "category": "repaired-image",
+      "path": "/api/ai/vehicle-product/sources/favorite/11111111-1111-4111-8111-111111111111/content",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "private, no-store",
+        "maxBytes": 8388608,
+        "timeoutMs": 30000
+      }
+    },
+    {
+      "category": "repaired-image",
+      "path": "/api/ai/vehicle-product/sources/cart/11111111-1111-4111-8111-111111111111/content",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "private, no-store",
+        "maxBytes": 8388608,
+        "timeoutMs": 30000
+      }
+    },
+    {
+      "category": "repaired-image",
+      "path": "/api/ai/vehicle-product/source-media/content?access_token=synthetic",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "private, no-store",
+        "maxBytes": 8388608,
+        "timeoutMs": 30000
+      }
+    },
+    {
+      "category": "preserved-ordinary",
+      "path": "/api/catalog/products",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-ordinary",
+      "path": "/api/ai/wearable/tasks",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-ordinary",
+      "path": "/api/ai/vehicle-product/policy",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-ordinary",
+      "path": "/api/health",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-ordinary",
+      "path": "/api/ai/wearable/sources",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-ordinary",
+      "path": "/api/ai/wearable/sources/work/11111111-1111-4111-8111-111111111111",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-ordinary",
+      "path": "/api/ai/wearable/sources/unknown/11111111-1111-4111-8111-111111111111/content",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-ordinary",
+      "path": "/api/ai/wearable/sources/work/invalid/content",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-ordinary",
+      "path": "/api/ai/wearable/sources/work/11111111-1111-4111-8111-111111111111/content/extra",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-ordinary",
+      "path": "/api/ai/wearable/source-media/content/extra",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-ordinary",
+      "path": "/api/ai/wearable/person-photos/11111111-1111-4111-8111-111111111111/content",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-ordinary",
+      "path": "/api/ai/wearable/person-media/content",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-ordinary",
+      "path": "/api/ai/wearable/sources/work/11111111-1111-4111-8111-111111111111/contents",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-ordinary",
+      "path": "/api/ai/wearable/source-media",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-ordinary",
+      "path": "/api/ai/wearable/sources/work/11111111-1111-4111-8111-111111111111/%63ontent",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-ordinary",
+      "path": "/api/ai/vehicle-product/sources",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-ordinary",
+      "path": "/api/ai/vehicle-product/sources/work/11111111-1111-4111-8111-111111111111",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-ordinary",
+      "path": "/api/ai/vehicle-product/sources/unknown/11111111-1111-4111-8111-111111111111/content",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-ordinary",
+      "path": "/api/ai/vehicle-product/sources/work/invalid/content",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-ordinary",
+      "path": "/api/ai/vehicle-product/sources/work/11111111-1111-4111-8111-111111111111/content/extra",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-ordinary",
+      "path": "/api/ai/vehicle-product/source-media/content/extra",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-ordinary",
+      "path": "/api/ai/vehicle-product/person-photos/11111111-1111-4111-8111-111111111111/content",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-ordinary",
+      "path": "/api/ai/vehicle-product/person-media/content",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-ordinary",
+      "path": "/api/ai/vehicle-product/sources/work/11111111-1111-4111-8111-111111111111/contents",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-ordinary",
+      "path": "/api/ai/vehicle-product/source-media",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-ordinary",
+      "path": "/api/ai/vehicle-product/sources/work/11111111-1111-4111-8111-111111111111/%63ontent",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-ordinary",
+      "path": "/api/ai/wearable-unknown/source-media/content",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-ordinary",
+      "path": "/api/store-product-photos/11111111-1111-4111-8111-111111111111/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.exe",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-ordinary",
+      "path": "/api/ai/materials/11111111-1111-4111-8111-111111111111/content",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-ordinary",
+      "path": "/api/ai/materials/11111111-1111-4111-8111-111111111111/upload",
+      "method": "GET",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/private-results/11111111-1111-4111-8111-111111111111/content",
+      "method": "POST",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/private-results/11111111-1111-4111-8111-111111111111/content",
+      "method": "PUT",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/private-results/11111111-1111-4111-8111-111111111111/content",
+      "method": "PATCH",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/private-results/11111111-1111-4111-8111-111111111111/content",
+      "method": "DELETE",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/private-results/11111111-1111-4111-8111-111111111111/content",
+      "method": "HEAD",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/private-results/11111111-1111-4111-8111-111111111111/content",
+      "method": "OPTIONS",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/private-results/11111111-1111-4111-8111-111111111111/content",
+      "method": null,
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-other-service",
+      "path": "/api/ai/private-results/11111111-1111-4111-8111-111111111111/content",
+      "method": "GET",
+      "service": "agent",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-other-service",
+      "path": "/api/ai/private-results/11111111-1111-4111-8111-111111111111/content",
+      "method": "GET",
+      "service": "identity",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/display-results/11111111-1111-4111-8111-111111111111/assets/11111111-1111-4111-8111-111111111111/content",
+      "method": "POST",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/display-results/11111111-1111-4111-8111-111111111111/assets/11111111-1111-4111-8111-111111111111/content",
+      "method": "PUT",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/display-results/11111111-1111-4111-8111-111111111111/assets/11111111-1111-4111-8111-111111111111/content",
+      "method": "PATCH",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/display-results/11111111-1111-4111-8111-111111111111/assets/11111111-1111-4111-8111-111111111111/content",
+      "method": "DELETE",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/display-results/11111111-1111-4111-8111-111111111111/assets/11111111-1111-4111-8111-111111111111/content",
+      "method": "HEAD",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/display-results/11111111-1111-4111-8111-111111111111/assets/11111111-1111-4111-8111-111111111111/content",
+      "method": "OPTIONS",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/display-results/11111111-1111-4111-8111-111111111111/assets/11111111-1111-4111-8111-111111111111/content",
+      "method": null,
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-other-service",
+      "path": "/api/ai/display-results/11111111-1111-4111-8111-111111111111/assets/11111111-1111-4111-8111-111111111111/content",
+      "method": "GET",
+      "service": "agent",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-other-service",
+      "path": "/api/ai/display-results/11111111-1111-4111-8111-111111111111/assets/11111111-1111-4111-8111-111111111111/content",
+      "method": "GET",
+      "service": "identity",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/system-models/11111111-1111-4111-8111-111111111111/content",
+      "method": "POST",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/system-models/11111111-1111-4111-8111-111111111111/content",
+      "method": "PUT",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/system-models/11111111-1111-4111-8111-111111111111/content",
+      "method": "PATCH",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/system-models/11111111-1111-4111-8111-111111111111/content",
+      "method": "DELETE",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/system-models/11111111-1111-4111-8111-111111111111/content",
+      "method": "HEAD",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/system-models/11111111-1111-4111-8111-111111111111/content",
+      "method": "OPTIONS",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/system-models/11111111-1111-4111-8111-111111111111/content",
+      "method": null,
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-other-service",
+      "path": "/api/ai/system-models/11111111-1111-4111-8111-111111111111/content",
+      "method": "GET",
+      "service": "agent",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-other-service",
+      "path": "/api/ai/system-models/11111111-1111-4111-8111-111111111111/content",
+      "method": "GET",
+      "service": "identity",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/system-models/11111111-1111-4111-8111-111111111111/card",
+      "method": "POST",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/system-models/11111111-1111-4111-8111-111111111111/card",
+      "method": "PUT",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/system-models/11111111-1111-4111-8111-111111111111/card",
+      "method": "PATCH",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/system-models/11111111-1111-4111-8111-111111111111/card",
+      "method": "DELETE",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/system-models/11111111-1111-4111-8111-111111111111/card",
+      "method": "HEAD",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/system-models/11111111-1111-4111-8111-111111111111/card",
+      "method": "OPTIONS",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/system-models/11111111-1111-4111-8111-111111111111/card",
+      "method": null,
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-other-service",
+      "path": "/api/ai/system-models/11111111-1111-4111-8111-111111111111/card",
+      "method": "GET",
+      "service": "agent",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-other-service",
+      "path": "/api/ai/system-models/11111111-1111-4111-8111-111111111111/card",
+      "method": "GET",
+      "service": "identity",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/agent-media/content?access_token=synthetic",
+      "method": "POST",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/agent-media/content?access_token=synthetic",
+      "method": "PUT",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/agent-media/content?access_token=synthetic",
+      "method": "PATCH",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/agent-media/content?access_token=synthetic",
+      "method": "DELETE",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/agent-media/content?access_token=synthetic",
+      "method": "HEAD",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/agent-media/content?access_token=synthetic",
+      "method": "OPTIONS",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/agent-media/content?access_token=synthetic",
+      "method": null,
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-other-service",
+      "path": "/api/ai/agent-media/content?access_token=synthetic",
+      "method": "GET",
+      "service": "agent",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-other-service",
+      "path": "/api/ai/agent-media/content?access_token=synthetic",
+      "method": "GET",
+      "service": "identity",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/designer-reference/content?token=synthetic",
+      "method": "POST",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/designer-reference/content?token=synthetic",
+      "method": "PUT",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/designer-reference/content?token=synthetic",
+      "method": "PATCH",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/designer-reference/content?token=synthetic",
+      "method": "DELETE",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/designer-reference/content?token=synthetic",
+      "method": "HEAD",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/designer-reference/content?token=synthetic",
+      "method": "OPTIONS",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/designer-reference/content?token=synthetic",
+      "method": null,
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-other-service",
+      "path": "/api/ai/designer-reference/content?token=synthetic",
+      "method": "GET",
+      "service": "agent",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-other-service",
+      "path": "/api/ai/designer-reference/content?token=synthetic",
+      "method": "GET",
+      "service": "identity",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/try-on/sources/work/11111111-1111-4111-8111-111111111111/content",
+      "method": "POST",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/try-on/sources/work/11111111-1111-4111-8111-111111111111/content",
+      "method": "PUT",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/try-on/sources/work/11111111-1111-4111-8111-111111111111/content",
+      "method": "PATCH",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/try-on/sources/work/11111111-1111-4111-8111-111111111111/content",
+      "method": "DELETE",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/try-on/sources/work/11111111-1111-4111-8111-111111111111/content",
+      "method": "HEAD",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/try-on/sources/work/11111111-1111-4111-8111-111111111111/content",
+      "method": "OPTIONS",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/try-on/sources/work/11111111-1111-4111-8111-111111111111/content",
+      "method": null,
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-other-service",
+      "path": "/api/ai/try-on/sources/work/11111111-1111-4111-8111-111111111111/content",
+      "method": "GET",
+      "service": "agent",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-other-service",
+      "path": "/api/ai/try-on/sources/work/11111111-1111-4111-8111-111111111111/content",
+      "method": "GET",
+      "service": "identity",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/try-on/sources/favorite/11111111-1111-4111-8111-111111111111/content",
+      "method": "POST",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/try-on/sources/favorite/11111111-1111-4111-8111-111111111111/content",
+      "method": "PUT",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/try-on/sources/favorite/11111111-1111-4111-8111-111111111111/content",
+      "method": "PATCH",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/try-on/sources/favorite/11111111-1111-4111-8111-111111111111/content",
+      "method": "DELETE",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/try-on/sources/favorite/11111111-1111-4111-8111-111111111111/content",
+      "method": "HEAD",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/try-on/sources/favorite/11111111-1111-4111-8111-111111111111/content",
+      "method": "OPTIONS",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/try-on/sources/favorite/11111111-1111-4111-8111-111111111111/content",
+      "method": null,
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-other-service",
+      "path": "/api/ai/try-on/sources/favorite/11111111-1111-4111-8111-111111111111/content",
+      "method": "GET",
+      "service": "agent",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-other-service",
+      "path": "/api/ai/try-on/sources/favorite/11111111-1111-4111-8111-111111111111/content",
+      "method": "GET",
+      "service": "identity",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/try-on/sources/cart/11111111-1111-4111-8111-111111111111/content",
+      "method": "POST",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/try-on/sources/cart/11111111-1111-4111-8111-111111111111/content",
+      "method": "PUT",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/try-on/sources/cart/11111111-1111-4111-8111-111111111111/content",
+      "method": "PATCH",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/try-on/sources/cart/11111111-1111-4111-8111-111111111111/content",
+      "method": "DELETE",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/try-on/sources/cart/11111111-1111-4111-8111-111111111111/content",
+      "method": "HEAD",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/try-on/sources/cart/11111111-1111-4111-8111-111111111111/content",
+      "method": "OPTIONS",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/try-on/sources/cart/11111111-1111-4111-8111-111111111111/content",
+      "method": null,
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-other-service",
+      "path": "/api/ai/try-on/sources/cart/11111111-1111-4111-8111-111111111111/content",
+      "method": "GET",
+      "service": "agent",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-other-service",
+      "path": "/api/ai/try-on/sources/cart/11111111-1111-4111-8111-111111111111/content",
+      "method": "GET",
+      "service": "identity",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/try-on/person-photos/11111111-1111-4111-8111-111111111111/content",
+      "method": "POST",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/try-on/person-photos/11111111-1111-4111-8111-111111111111/content",
+      "method": "PUT",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/try-on/person-photos/11111111-1111-4111-8111-111111111111/content",
+      "method": "PATCH",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/try-on/person-photos/11111111-1111-4111-8111-111111111111/content",
+      "method": "DELETE",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/try-on/person-photos/11111111-1111-4111-8111-111111111111/content",
+      "method": "HEAD",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/try-on/person-photos/11111111-1111-4111-8111-111111111111/content",
+      "method": "OPTIONS",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/try-on/person-photos/11111111-1111-4111-8111-111111111111/content",
+      "method": null,
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-other-service",
+      "path": "/api/ai/try-on/person-photos/11111111-1111-4111-8111-111111111111/content",
+      "method": "GET",
+      "service": "agent",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-other-service",
+      "path": "/api/ai/try-on/person-photos/11111111-1111-4111-8111-111111111111/content",
+      "method": "GET",
+      "service": "identity",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/try-on/person-media/content?access_token=synthetic",
+      "method": "POST",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/try-on/person-media/content?access_token=synthetic",
+      "method": "PUT",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/try-on/person-media/content?access_token=synthetic",
+      "method": "PATCH",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/try-on/person-media/content?access_token=synthetic",
+      "method": "DELETE",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/try-on/person-media/content?access_token=synthetic",
+      "method": "HEAD",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/try-on/person-media/content?access_token=synthetic",
+      "method": "OPTIONS",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/try-on/person-media/content?access_token=synthetic",
+      "method": null,
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-other-service",
+      "path": "/api/ai/try-on/person-media/content?access_token=synthetic",
+      "method": "GET",
+      "service": "agent",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-other-service",
+      "path": "/api/ai/try-on/person-media/content?access_token=synthetic",
+      "method": "GET",
+      "service": "identity",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/try-on/source-media/content?access_token=synthetic",
+      "method": "POST",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/try-on/source-media/content?access_token=synthetic",
+      "method": "PUT",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/try-on/source-media/content?access_token=synthetic",
+      "method": "PATCH",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/try-on/source-media/content?access_token=synthetic",
+      "method": "DELETE",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/try-on/source-media/content?access_token=synthetic",
+      "method": "HEAD",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/try-on/source-media/content?access_token=synthetic",
+      "method": "OPTIONS",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/try-on/source-media/content?access_token=synthetic",
+      "method": null,
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-other-service",
+      "path": "/api/ai/try-on/source-media/content?access_token=synthetic",
+      "method": "GET",
+      "service": "agent",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-other-service",
+      "path": "/api/ai/try-on/source-media/content?access_token=synthetic",
+      "method": "GET",
+      "service": "identity",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/store-product-photos/11111111-1111-4111-8111-111111111111/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg",
+      "method": "POST",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/store-product-photos/11111111-1111-4111-8111-111111111111/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg",
+      "method": "PUT",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/store-product-photos/11111111-1111-4111-8111-111111111111/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg",
+      "method": "PATCH",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/store-product-photos/11111111-1111-4111-8111-111111111111/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg",
+      "method": "DELETE",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/store-product-photos/11111111-1111-4111-8111-111111111111/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg",
+      "method": "HEAD",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/store-product-photos/11111111-1111-4111-8111-111111111111/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg",
+      "method": "OPTIONS",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/store-product-photos/11111111-1111-4111-8111-111111111111/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg",
+      "method": null,
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-other-service",
+      "path": "/api/store-product-photos/11111111-1111-4111-8111-111111111111/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg",
+      "method": "GET",
+      "service": "agent",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-other-service",
+      "path": "/api/store-product-photos/11111111-1111-4111-8111-111111111111/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg",
+      "method": "GET",
+      "service": "identity",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/store-product-photos/11111111-1111-4111-8111-111111111111/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png",
+      "method": "POST",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/store-product-photos/11111111-1111-4111-8111-111111111111/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png",
+      "method": "PUT",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/store-product-photos/11111111-1111-4111-8111-111111111111/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png",
+      "method": "PATCH",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/store-product-photos/11111111-1111-4111-8111-111111111111/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png",
+      "method": "DELETE",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/store-product-photos/11111111-1111-4111-8111-111111111111/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png",
+      "method": "HEAD",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/store-product-photos/11111111-1111-4111-8111-111111111111/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png",
+      "method": "OPTIONS",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/store-product-photos/11111111-1111-4111-8111-111111111111/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png",
+      "method": null,
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-other-service",
+      "path": "/api/store-product-photos/11111111-1111-4111-8111-111111111111/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png",
+      "method": "GET",
+      "service": "agent",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-other-service",
+      "path": "/api/store-product-photos/11111111-1111-4111-8111-111111111111/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png",
+      "method": "GET",
+      "service": "identity",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/store-product-photos/11111111-1111-4111-8111-111111111111/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp",
+      "method": "POST",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/store-product-photos/11111111-1111-4111-8111-111111111111/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp",
+      "method": "PUT",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/store-product-photos/11111111-1111-4111-8111-111111111111/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp",
+      "method": "PATCH",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/store-product-photos/11111111-1111-4111-8111-111111111111/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp",
+      "method": "DELETE",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/store-product-photos/11111111-1111-4111-8111-111111111111/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp",
+      "method": "HEAD",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/store-product-photos/11111111-1111-4111-8111-111111111111/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp",
+      "method": "OPTIONS",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/store-product-photos/11111111-1111-4111-8111-111111111111/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp",
+      "method": null,
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-other-service",
+      "path": "/api/store-product-photos/11111111-1111-4111-8111-111111111111/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp",
+      "method": "GET",
+      "service": "agent",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-other-service",
+      "path": "/api/store-product-photos/11111111-1111-4111-8111-111111111111/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp",
+      "method": "GET",
+      "service": "identity",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/wearable/sources/work/11111111-1111-4111-8111-111111111111/content",
+      "method": "POST",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/wearable/sources/work/11111111-1111-4111-8111-111111111111/content",
+      "method": "PUT",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/wearable/sources/work/11111111-1111-4111-8111-111111111111/content",
+      "method": "PATCH",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/wearable/sources/work/11111111-1111-4111-8111-111111111111/content",
+      "method": "DELETE",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/wearable/sources/work/11111111-1111-4111-8111-111111111111/content",
+      "method": "HEAD",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/wearable/sources/work/11111111-1111-4111-8111-111111111111/content",
+      "method": "OPTIONS",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/wearable/sources/work/11111111-1111-4111-8111-111111111111/content",
+      "method": null,
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-other-service",
+      "path": "/api/ai/wearable/sources/work/11111111-1111-4111-8111-111111111111/content",
+      "method": "GET",
+      "service": "agent",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-other-service",
+      "path": "/api/ai/wearable/sources/work/11111111-1111-4111-8111-111111111111/content",
+      "method": "GET",
+      "service": "identity",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/wearable/sources/favorite/11111111-1111-4111-8111-111111111111/content",
+      "method": "POST",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/wearable/sources/favorite/11111111-1111-4111-8111-111111111111/content",
+      "method": "PUT",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/wearable/sources/favorite/11111111-1111-4111-8111-111111111111/content",
+      "method": "PATCH",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/wearable/sources/favorite/11111111-1111-4111-8111-111111111111/content",
+      "method": "DELETE",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/wearable/sources/favorite/11111111-1111-4111-8111-111111111111/content",
+      "method": "HEAD",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/wearable/sources/favorite/11111111-1111-4111-8111-111111111111/content",
+      "method": "OPTIONS",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/wearable/sources/favorite/11111111-1111-4111-8111-111111111111/content",
+      "method": null,
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-other-service",
+      "path": "/api/ai/wearable/sources/favorite/11111111-1111-4111-8111-111111111111/content",
+      "method": "GET",
+      "service": "agent",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-other-service",
+      "path": "/api/ai/wearable/sources/favorite/11111111-1111-4111-8111-111111111111/content",
+      "method": "GET",
+      "service": "identity",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/wearable/sources/cart/11111111-1111-4111-8111-111111111111/content",
+      "method": "POST",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/wearable/sources/cart/11111111-1111-4111-8111-111111111111/content",
+      "method": "PUT",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/wearable/sources/cart/11111111-1111-4111-8111-111111111111/content",
+      "method": "PATCH",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/wearable/sources/cart/11111111-1111-4111-8111-111111111111/content",
+      "method": "DELETE",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/wearable/sources/cart/11111111-1111-4111-8111-111111111111/content",
+      "method": "HEAD",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/wearable/sources/cart/11111111-1111-4111-8111-111111111111/content",
+      "method": "OPTIONS",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/wearable/sources/cart/11111111-1111-4111-8111-111111111111/content",
+      "method": null,
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-other-service",
+      "path": "/api/ai/wearable/sources/cart/11111111-1111-4111-8111-111111111111/content",
+      "method": "GET",
+      "service": "agent",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-other-service",
+      "path": "/api/ai/wearable/sources/cart/11111111-1111-4111-8111-111111111111/content",
+      "method": "GET",
+      "service": "identity",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/wearable/source-media/content?access_token=synthetic",
+      "method": "POST",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/wearable/source-media/content?access_token=synthetic",
+      "method": "PUT",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/wearable/source-media/content?access_token=synthetic",
+      "method": "PATCH",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/wearable/source-media/content?access_token=synthetic",
+      "method": "DELETE",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/wearable/source-media/content?access_token=synthetic",
+      "method": "HEAD",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/wearable/source-media/content?access_token=synthetic",
+      "method": "OPTIONS",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/wearable/source-media/content?access_token=synthetic",
+      "method": null,
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-other-service",
+      "path": "/api/ai/wearable/source-media/content?access_token=synthetic",
+      "method": "GET",
+      "service": "agent",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-other-service",
+      "path": "/api/ai/wearable/source-media/content?access_token=synthetic",
+      "method": "GET",
+      "service": "identity",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/vehicle-product/sources/work/11111111-1111-4111-8111-111111111111/content",
+      "method": "POST",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/vehicle-product/sources/work/11111111-1111-4111-8111-111111111111/content",
+      "method": "PUT",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/vehicle-product/sources/work/11111111-1111-4111-8111-111111111111/content",
+      "method": "PATCH",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/vehicle-product/sources/work/11111111-1111-4111-8111-111111111111/content",
+      "method": "DELETE",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/vehicle-product/sources/work/11111111-1111-4111-8111-111111111111/content",
+      "method": "HEAD",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/vehicle-product/sources/work/11111111-1111-4111-8111-111111111111/content",
+      "method": "OPTIONS",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/vehicle-product/sources/work/11111111-1111-4111-8111-111111111111/content",
+      "method": null,
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-other-service",
+      "path": "/api/ai/vehicle-product/sources/work/11111111-1111-4111-8111-111111111111/content",
+      "method": "GET",
+      "service": "agent",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-other-service",
+      "path": "/api/ai/vehicle-product/sources/work/11111111-1111-4111-8111-111111111111/content",
+      "method": "GET",
+      "service": "identity",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/vehicle-product/sources/favorite/11111111-1111-4111-8111-111111111111/content",
+      "method": "POST",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/vehicle-product/sources/favorite/11111111-1111-4111-8111-111111111111/content",
+      "method": "PUT",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/vehicle-product/sources/favorite/11111111-1111-4111-8111-111111111111/content",
+      "method": "PATCH",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/vehicle-product/sources/favorite/11111111-1111-4111-8111-111111111111/content",
+      "method": "DELETE",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/vehicle-product/sources/favorite/11111111-1111-4111-8111-111111111111/content",
+      "method": "HEAD",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/vehicle-product/sources/favorite/11111111-1111-4111-8111-111111111111/content",
+      "method": "OPTIONS",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/vehicle-product/sources/favorite/11111111-1111-4111-8111-111111111111/content",
+      "method": null,
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-other-service",
+      "path": "/api/ai/vehicle-product/sources/favorite/11111111-1111-4111-8111-111111111111/content",
+      "method": "GET",
+      "service": "agent",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-other-service",
+      "path": "/api/ai/vehicle-product/sources/favorite/11111111-1111-4111-8111-111111111111/content",
+      "method": "GET",
+      "service": "identity",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/vehicle-product/sources/cart/11111111-1111-4111-8111-111111111111/content",
+      "method": "POST",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/vehicle-product/sources/cart/11111111-1111-4111-8111-111111111111/content",
+      "method": "PUT",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/vehicle-product/sources/cart/11111111-1111-4111-8111-111111111111/content",
+      "method": "PATCH",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/vehicle-product/sources/cart/11111111-1111-4111-8111-111111111111/content",
+      "method": "DELETE",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/vehicle-product/sources/cart/11111111-1111-4111-8111-111111111111/content",
+      "method": "HEAD",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/vehicle-product/sources/cart/11111111-1111-4111-8111-111111111111/content",
+      "method": "OPTIONS",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/vehicle-product/sources/cart/11111111-1111-4111-8111-111111111111/content",
+      "method": null,
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-other-service",
+      "path": "/api/ai/vehicle-product/sources/cart/11111111-1111-4111-8111-111111111111/content",
+      "method": "GET",
+      "service": "agent",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-other-service",
+      "path": "/api/ai/vehicle-product/sources/cart/11111111-1111-4111-8111-111111111111/content",
+      "method": "GET",
+      "service": "identity",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/vehicle-product/source-media/content?access_token=synthetic",
+      "method": "POST",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/vehicle-product/source-media/content?access_token=synthetic",
+      "method": "PUT",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/vehicle-product/source-media/content?access_token=synthetic",
+      "method": "PATCH",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/vehicle-product/source-media/content?access_token=synthetic",
+      "method": "DELETE",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/vehicle-product/source-media/content?access_token=synthetic",
+      "method": "HEAD",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/vehicle-product/source-media/content?access_token=synthetic",
+      "method": "OPTIONS",
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-non-get",
+      "path": "/api/ai/vehicle-product/source-media/content?access_token=synthetic",
+      "method": null,
+      "service": "api",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-other-service",
+      "path": "/api/ai/vehicle-product/source-media/content?access_token=synthetic",
+      "method": "GET",
+      "service": "agent",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    },
+    {
+      "category": "preserved-other-service",
+      "path": "/api/ai/vehicle-product/source-media/content?access_token=synthetic",
+      "method": "GET",
+      "service": "identity",
+      "previous": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      },
+      "candidate": {
+        "cache": "no-store",
+        "maxBytes": 1048576,
+        "timeoutMs": 8000
+      }
+    }
+  ],
+  "networkRequests": 0,
+  "servicesChanged": false,
+  "imagesBuilt": 0,
+  "mobileBuilds": 0,
+  "paidCalls": 0,
+  "limitation": "Local derivation only. No fresh server file/hash observation and no deployment performed."
+}
