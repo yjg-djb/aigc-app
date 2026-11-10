@@ -140,7 +140,14 @@ describe("composition decision", () => {
       allowedProcesses: ring.allowedProcesses, editableAttributes: ring.editableAttributes, attributes,
       brief: { personalization: [`刻字：${text}`] }, generationPrompt: "", productType: "戒指" });
     expect(letter("Ruby")).toMatchObject({ command: { lettering: { text: "Ruby", font: "builtin-latin" }, process: "激光刻字" } });
-    expect(letter("爱你")).toEqual({ fallback: "FONT_LACKS_SCRIPT" });
+    expect(letter("爱你")).toMatchObject({ command: { lettering: { text: "爱你", font: "smiley-sans" } } });
+    expect(letter("平安Ab12", { "定制·刻字字体": "无衬线" })).toMatchObject({ command: { lettering: { text: "平安Ab12", font: "smiley-sans" } } });
+    expect(letter("爱你", { "定制·刻字字体": "手写" })).toEqual({ fallback: "FONT_NOT_INSTALLED" });
+    expect(letter("爱你", { "定制·刻字字体": "衬线" })).toEqual({ fallback: "FONT_NOT_INSTALLED" });
+    expect(letter("爱你", { "定制·刻字字体": "中文无衬线" })).toEqual({ fallback: "FONT_NOT_INSTALLED" });
+    expect(letter("Café")).toEqual({ fallback: "FONT_LACKS_SCRIPT" });
+    expect(letter("🙂")).toEqual({ fallback: "FONT_LACKS_SCRIPT" });
+    expect(letter("爱".repeat(13))).toEqual({ fallback: "LETTERING_TOO_LONG" });
     expect(letter("Ruby", { "定制·刻字字体": "手写" })).toEqual({ fallback: "FONT_NOT_INSTALLED" });
     expect(letter("A".repeat(13))).toEqual({ fallback: "LETTERING_TOO_LONG" });
   });

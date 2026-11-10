@@ -22,8 +22,10 @@ const PHOTO_ORIGIN = "https://staging.fcztcx.com";
 const MAX_ZONES = 12;
 
 /** Lettering faces the engine has installed, by the store's font option label. */
-export const COMPOSITION_FONTS: Readonly<Record<string, { readonly id: string; readonly script: "latin" | "any" }>> = Object.freeze({
-  "无衬线": { id: "builtin-latin", script: "latin" },
+export const COMPOSITION_FONTS: Readonly<Record<string, { readonly id: string; readonly script: "latin" | "any"; readonly cjkId?: string }>> = Object.freeze({
+  // The engine already ships this licensed Chinese sans face for typesetting.
+  // Latin keeps its existing face; explicit handwriting/serif choices are never replaced.
+  "无衬线": { id: "builtin-latin", script: "latin", cjkId: "smiley-sans" },
 });
 const LETTERING_PROCESSES = new Set(["激光刻字"]);
 const AREA_PROCESSES = new Set(["数码直喷", "热转印", "电脑刺绣", "贴片刺绣", "反光贴膜",
@@ -262,9 +264,16 @@ export function chooseComposition(input: {
     const label = input.attributes[FONT_ATTRIBUTE] || "无衬线";
     const font = COMPOSITION_FONTS[label];
     if (!font) return { fallback: "FONT_NOT_INSTALLED" };
-    if (font.script === "latin" && !/^[\x20-\x7e]+$/u.test(lettering!)) return { fallback: "FONT_LACKS_SCRIPT" };
+    let fontId = font.id;
+    if (font.script === "latin" && !/^[\x20-\x7e]+$/u.test(lettering!)) {
+      // Bound the advertised scripts. The compositor still verifies each glyph;
+      // unsupported characters must never become boxes engraved onto a product.
+      if (!font.cjkId || !/^[\x20-\x7e\u3000-\u303f\u3400-\u9fff\uff00-\uffef]+$/u.test(lettering!))
+        return { fallback: "FONT_LACKS_SCRIPT" };
+      fontId = font.cjkId;
+    }
     if (lettering!.length > Number(zone.geometry.max_characters ?? 0)) return { fallback: "LETTERING_TOO_LONG" };
-    return { command: Object.freeze({ ...base, lettering: { text: lettering!, font: font.id } }) };
+    return { command: Object.freeze({ ...base, lettering: { text: lettering!, font: fontId } }) };
   }
   const colors = strings(input.brief.colors), style = typeof input.brief.style === "string" ? input.brief.style.trim() : "";
   // A library style the designer chose ("风格：…") becomes its tested recipe; any other style stays the user's words.
