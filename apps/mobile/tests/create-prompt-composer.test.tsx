@@ -6,7 +6,7 @@ import { zhCN } from "../src/shared/messages/zh-CN";
 import { colors } from "../src/shared/theme/tokens";
 
 const native = vi.hoisted(() => { vi.stubGlobal("require", () => 1); return { dismiss: vi.fn(), fontScale: 1, measure: null as null | ((event: { nativeEvent: { lines: { y: number; height: number }[] } }) => void), inputStyle: {} as Record<string, unknown>, scrollEnabled: false, touchField: null as null | ((drag?: boolean) => void), touch: null as null | { start: (y: number) => void; move: (y: number) => void; end: () => void }, softKeyboard: false, measurementIgnoresTouches: false, inputPointerEvents: undefined as string | undefined, inputCollapsable: undefined as boolean | undefined, editable: true as boolean | undefined, field: null as null | { collapsable?: boolean; claims: () => unknown; yields: () => unknown } }; });
-const caret = vi.hoisted(() => ({ color: undefined as unknown, hidden: undefined as boolean | undefined, selection: undefined as { start: number; end?: number } | undefined }));
+const caret = vi.hoisted(() => ({ commands: vi.fn(), color: undefined as unknown, hidden: undefined as boolean | undefined, selection: undefined as { start: number; end?: number } | undefined }));
 vi.mock("../src/shared/accessibility/useReducedMotion", () => ({ useReducedMotion: () => true }));
 vi.mock("react-native", async original => {
   const boundary = await original<typeof import("./native-test-boundary")>();
@@ -33,7 +33,7 @@ vi.mock("react-native", async original => {
       <button aria-label={accessibilityLabel} aria-expanded={accessibilityState?.expanded} disabled={disabled} onClick={() => onPress?.({} as never)}>{typeof children === "function" ? children({ pressed: false }) : children}</button>,
     TextInput: forwardRef<import("react-native").TextInput, ComponentProps<typeof import("react-native").TextInput>>(({ showSoftInputOnFocus, editable, accessibilityLabel, accessibilityHint, value, onChangeText, onFocus, onBlur, onSubmitEditing, maxLength, returnKeyType, submitBehavior, style, scrollEnabled, cursorColor, caretHidden, selection }, ref) => {
       const element = useRef<HTMLTextAreaElement>(null);
-      useImperativeHandle(ref, () => ({ focus: () => element.current?.focus(), blur: () => element.current?.blur(), isFocused: () => document.activeElement === element.current }) as import("react-native").TextInput);
+      useImperativeHandle(ref, () => ({ focus: () => element.current?.focus(), blur: () => element.current?.blur(), isFocused: () => document.activeElement === element.current, setSelection: (start: number, end: number) => { caret.commands(start, end); element.current?.setSelectionRange(start, end); } }) as import("react-native").TextInput);
       native.softKeyboard = showSoftInputOnFocus === true; native.editable = editable;
       caret.color = cursorColor; caret.hidden = caretHidden; caret.selection = selection;
       return (native.inputStyle = Object.assign({}, ...[style].flat(Infinity)), native.scrollEnabled = scrollEnabled === true, <textarea ref={element} aria-label={accessibilityLabel} aria-description={accessibilityHint} value={value} maxLength={maxLength}
@@ -180,7 +180,8 @@ it("Android first focus establishes an empty caret without remounting or control
     const originalStyle = native.inputStyle;
     act(() => { native.touchField?.(); vi.advanceTimersByTime(50); });
     expect(document.activeElement).toBe(input); expect(view.callbacks.onFocus).toHaveBeenCalledOnce();
-    expect(caret).toEqual({ color: colors.ink, hidden: false, selection: { start: 0, end: 0 } });
+    expect(caret).toMatchObject({ color: colors.ink, hidden: false, selection: undefined });
+    expect(caret.commands).toHaveBeenCalledWith(0, 0);
     expect(native.inputStyle).toEqual(originalStyle);
     fireEvent.change(input, { target: { value: "戒指刻字" } });
     expect(caret.selection).toBeUndefined();
@@ -209,7 +210,8 @@ it.each(["blur", "tools", "unmount"] as const)("Android cancels the delayed padd
 it("iOS keeps the existing native caret and selection behavior", () => {
   const view = setup(); act(() => native.touchField?.());
   expect(document.activeElement).toBe(view.getByRole("textbox"));
-  expect(caret).toEqual({ color: undefined, hidden: undefined, selection: undefined });
+  expect(caret).toMatchObject({ color: undefined, hidden: undefined, selection: undefined });
+  expect(caret.commands).not.toHaveBeenCalled();
 });
 
 it.each([[copy.addReference, "onReference"], [copy.ip, "onIP"]] as const)("%s keeps its own action and collapses tools", (label, action) => {
