@@ -1,3 +1,4 @@
+import type { GenerationCapabilities } from "./designer-generation-preflight.ts";
 type GuideMode="live"|"demo";
 type GuideStatus="needs_clarification"|"ready_to_generate";
 
@@ -12,7 +13,7 @@ function brief(value:unknown):Record<string,unknown>{const source=outputRecord(v
 function concept(value:unknown):Record<string,unknown>{const source=outputRecord(value,"AI 设计方向"),id=outputText(source.id,"AI 设计方向标识",64);if(!/^[a-z0-9](?:[a-z0-9_-]*[a-z0-9])?$/u.test(id))throw guideError("AI 设计方向标识格式无效",502,"AI_PROVIDER_INVALID_RESPONSE");return{id,title:outputText(source.title,"AI 设计方向标题",160),summary:outputText(source.summary,"AI 设计方向摘要",1_000),keywords:list(source.keywords,"AI 设计方向关键词",12,100),palette:list(source.palette,"AI 设计方向配色",12,100),designMoves:list(source.designMoves,"AI 设计动作",12,300),generationPrompt:outputText(source.generationPrompt,"AI 设计生成提示",8_000)};}
 function boundedInputText(value:unknown,label:string,maximum:number):string{if(typeof value!=="string")throw guideError(`${label}类型无效`);const result=value.trim();if(!result||result.length>maximum)throw guideError(`${label}不能为空且不能超过 ${maximum} 个字符`);return result;}
 
-export interface AiGuideInput extends Readonly<Record<string,unknown>>{readonly templateId:string;readonly title:string;readonly productType:string;readonly source:string;readonly prompt:string;readonly attributes:Readonly<Record<string,string>>;readonly history:readonly {readonly role:"user"|"assistant";readonly content:string}[];readonly previousDesign?:AiGuideResult;}
+export interface AiGuideInput extends Readonly<Record<string,unknown>>{readonly generationCapabilities?:GenerationCapabilities;readonly templateId:string;readonly title:string;readonly productType:string;readonly source:string;readonly prompt:string;readonly attributes:Readonly<Record<string,string>>;readonly history:readonly {readonly role:"user"|"assistant";readonly content:string}[];readonly previousDesign?:AiGuideResult;}
 export interface AiGuideResult{readonly mode:GuideMode;readonly status:GuideStatus;readonly reply:string;readonly nextQuestion:string;readonly missingFields:readonly string[];readonly brief:Readonly<Record<string,unknown>>;readonly concepts:readonly Readonly<Record<string,unknown>>[];readonly generationPrompt:string;readonly responseId?:string;}
 export type AiGuideCommandStatus="processing"|"completed"|"failed"|"outcome_unknown";
 export interface AiGuideCommand{readonly idempotencyKey:string;readonly userId:string;readonly requestFingerprint:string;readonly status:AiGuideCommandStatus;readonly provider:string;readonly model:string;readonly providerInvoked:boolean;readonly result:AiGuideResult|null;readonly failureCode:string|null;readonly createdAt:string;readonly completedAt:string|null;readonly updatedAt:string;}

@@ -1,3 +1,4 @@
+import { clarificationGuide, generationCapabilities, generationGuidanceFits, generationGuidanceMessageId, generationGuidanceRecords, guidanceForComposition, MAX_GENERATION_GUIDANCE_RECORDS, preflightGuide, withGenerationGuidance, type GenerationGuidance } from "../../context/designer-generation-preflight.ts";
 import { ensureAiCreditAccount } from "./ai-credit-account.ts";
 import { rememberExperienceRefusal, experienceRefusalTime } from "./ai-experience-runtime.ts";
 import { requireMaterialAccess } from "./creative-material-repository.ts";
@@ -47,11 +48,14 @@ export function createPostgresDesignerRepository(database: Database, operationsE
     const turns=(await tx.query<TurnRow>("select * from (select * from ai_designer_turns where session_id=$1::uuid and user_id=$2::uuid order by created_at desc,id desc limit 100) recent order by created_at,id",[row.id,row.user_id])).rows;
     const latest=turns.at(-1), generation=(await tx.query<{id:string;session_version:number}>("select id,session_version from ai_designer_generations where session_id=$1::uuid and user_id=$2::uuid order by created_at desc,id desc limit 1",[row.id,row.user_id])).rows[0];
     const intent=generationFlowEnabled&&latest?(await tx.query<IntentRow>("select * from designer_generation.intents where id=$1::uuid and user_id=$2::uuid and session_id=$3::uuid",[latest.id,row.user_id,row.id])).rows[0]:undefined;
+    const guidanceMessages=generationGuidanceRecords(row.design).map(record=>({id:generationGuidanceMessageId(record.requestId),role:"assistant" as const,content:record.content,createdAt:record.createdAt}));
+    const messages=[...turns.flatMap(turn=>[ {id:turn.id,role:"user" as const,content:turn.message,createdAt:turn.created_at.toISOString()},
+      ...(turn.state==="completed"&&turn.result ? [{id:`${turn.id}:assistant`,role:"assistant" as const,
+        content:turn.result.reply+(turn.result.nextQuestion&&!turn.result.reply.includes(turn.result.nextQuestion)?`\n${turn.result.nextQuestion}`:""),createdAt:turn.finished_at!.toISOString()}] : []) ]),...guidanceMessages]
+      .sort((a,b)=>a.createdAt.localeCompare(b.createdAt)||a.id.localeCompare(b.id)).slice(-200);
     return { id:row.id,projectId:row.id,template:row.template,attributes:row.attributes,version:row.version,
       status:!latest || latest.state==="completed" ? "idle" : latest.state as DesignerSession["status"],
-      messages:turns.flatMap(turn=>[ {id:turn.id,role:"user" as const,content:turn.message,createdAt:turn.created_at.toISOString()},
-        ...(turn.state==="completed"&&turn.result ? [{id:`${turn.id}:assistant`,role:"assistant" as const,
-          content:turn.result.reply+(turn.result.nextQuestion&&!turn.result.reply.includes(turn.result.nextQuestion)?`\n${turn.result.nextQuestion}`:""),createdAt:turn.finished_at!.toISOString()}] : []) ]),
+      messages,
       design:row.design?normalizeAiGuideResult(row.design):null,failureCode:latest?.failure_code??null,updatedAt:row.updated_at.toISOString(),
       latestGeneration:generation?{id:generation.id,sessionVersion:generation.session_version}:null,
       ...(generationFlowEnabled?{generationContinuationEnabled:true,generationIntent:intent?{id:intent.id,state:intent.state,failureCode:intent.failure_code,taskId:intent.task_id,...(["AI_EXPERIENCE_LIMIT","AI_EXPERIENCE_RATE_LIMIT"].includes(intent.failure_code??"")?{retryAt:await experienceRefusalTime(tx,row.user_id,intent.id)}:{})}:null}:{}) };
@@ -64,6 +68,18 @@ export function createPostgresDesignerRepository(database: Database, operationsE
       ${productPolicyAuthorityPredicate} for share of product,store`,[input.productId])).rows[0];
     if (!row) throw designerError("PRODUCT_UNAVAILABLE",404);
     return {id:input.id,title:row.name,productType:row.category||"product",productId:row.id,storeId:row.store_id,storeName:row.store_name};
+  }
+  async function saveGuidance(tx:QueryExecutor,row:SessionRow,input:ReturnType<typeof captureDesignerGenerate>,fingerprint:string,guidance:GenerationGuidance) {
+    const records=generationGuidanceRecords(row.design);
+    if(records.length>=MAX_GENERATION_GUIDANCE_RECORDS)throw Object.assign(designerError("GUIDANCE_HISTORY_FULL",409),{message:"这段创作对话的调整记录已满，仍可继续文字讨论；请新建创作对话后生成。"});
+    if(!row.design)throw designerError("DESIGN_NOT_READY");
+    const version=row.version+1,createdAt=new Date().toISOString();
+    const content=`${guidance.reply}\n${guidance.nextQuestion}`+(records.length===MAX_GENERATION_GUIDANCE_RECORDS-1?"\n这段对话的调整记录已达到上限；后续调整请新建一段创作对话。":"");
+    const nextRecords=[...records,{requestId:input.idempotencyKey,fingerprint,version,reason:guidance.reason,content,createdAt}];
+    if(!generationGuidanceFits(nextRecords))throw Object.assign(designerError("GUIDANCE_HISTORY_FULL",409),{message:"这段创作对话的调整记录已满，仍可继续文字讨论；请新建创作对话后生成。"});
+    const design=withGenerationGuidance(clarificationGuide(normalizeAiGuideResult(row.design),guidance),nextRecords);
+    await tx.query("update ai_designer_sessions set version=$3,design=$4::jsonb,updated_at=clock_timestamp() where id=$1::uuid and user_id=$2::uuid",[row.id,row.user_id,version,JSON.stringify(design)]);
+    return {guidanceRequired:true as const,replayed:false};
   }
   const repository={
     async create(user: string, input: ReturnType<typeof captureDesignerCreate>) {
@@ -122,7 +138,7 @@ export function createPostgresDesignerRepository(database: Database, operationsE
         const constraints=await readManufacturingConstraints(tx,row.template.productId);
         const manufacturing=manufacturingGuideView(constraints),compositionLimits=compositionLimitsView(constraints),styleOptions=designStyleOptions(constraints);
         const guideInput:AiGuideInput={templateId:row.template.id,title:row.template.title,productType:row.template.productType,
-          ...(manufacturing?{manufacturing}:{}),...(compositionLimits.length?{compositionLimits}:{}),...(styleOptions.length?{styleOptions}:{}),
+          ...(manufacturing?{manufacturing,generationCapabilities:generationCapabilities(constraints)}:{}),...(compositionLimits.length?{compositionLimits}:{}),...(styleOptions.length?{styleOptions}:{}),
           source:row.template.productId?"verified_product":"local_template",prompt:input.message,
           ...(input.referenceMaterialIds ? {referenceMaterialIds:input.referenceMaterialIds} : {}),...(input.generation?.directions?{directionChoice:true}:{}),attributes:input.attributes,previousAttributes:row.attributes,
           history:history.filter(turn=>turn.state==="completed"&&turn.result).slice(-5).flatMap(turn=>[
@@ -161,10 +177,18 @@ export function createPostgresDesignerRepository(database: Database, operationsE
       return database.run(async tx=>{
         const row=await session(tx,claim.userId,claim.sessionId);
         if(row.version!==claim.version)throw designerError("VERSION_CONFLICT");
+        const constraints=await readManufacturingConstraints(tx,row.template.productId);
+        const checked=preflightGuide(result,constraints,{manufacturing:claim.input.manufacturing,attributes:claim.input.attributes,productType:claim.input.productType,source:claim.input.source});
+        // Keep the real provider result beside deterministic capability guidance;
+        // the public normalizer exposes only the valid, actionable dialogue.
+        const requiresDirectionChoice=claim.input.directionChoice===true&&result.concepts.length>1&&checked.result.status==="ready_to_generate"&&checked.result.concepts.length<result.concepts.length;
+        const storedResult=checked.guidance?{...checked.result,_providerResult:result,_preflightReason:checked.guidance.reason,
+          ...(requiresDirectionChoice?{_requiresDirectionChoice:true}:{})}:result;
         const updated=await tx.query(`update ai_designer_turns set state='completed',result=$4::jsonb,finished_at=clock_timestamp()
-          where id=$1::uuid and user_id=$2::uuid and claim_token=$3::uuid and state='running' returning id`,[claim.id,claim.userId,claim.claimToken,JSON.stringify(result)]);
+          where id=$1::uuid and user_id=$2::uuid and claim_token=$3::uuid and state='running' returning id`,[claim.id,claim.userId,claim.claimToken,JSON.stringify(storedResult)]);
         if(!updated.rows.length)throw designerError("TURN_RECEIPT_CONFLICT");
-        await tx.query("update ai_designer_sessions set version=version+1,design=$3::jsonb,updated_at=clock_timestamp() where id=$1::uuid and user_id=$2::uuid",[claim.sessionId,claim.userId,JSON.stringify(result)]);
+        const design=withGenerationGuidance(checked.result,generationGuidanceRecords(row.design));
+        await tx.query("update ai_designer_sessions set version=version+1,design=$3::jsonb,updated_at=clock_timestamp() where id=$1::uuid and user_id=$2::uuid",[claim.sessionId,claim.userId,JSON.stringify(design)]);
       });
     },
     async fail(claim:DesignerClaim,unknown:boolean) {
@@ -190,6 +214,8 @@ export function createPostgresDesignerRepository(database: Database, operationsE
         order by i.created_at,i.id limit 1`,[requireAgentScope(binding.scopeHash),binding.allowanceId,binding.provider,binding.model])).rows[0];
       if(!candidate)return false;
       return database.run(async tx=>{
+        // Match explicit admission's global request lock before account/session locks.
+        await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))",[`designer-generate:${candidate.id}`]);
         const row=await session(tx,candidate.user_id,candidate.session_id);
         const intent=(await tx.query<IntentRow>("select * from designer_generation.intents where id=$1::uuid and state='pending' for update",[candidate.id])).rows[0];
         if(!intent)return false;
@@ -202,7 +228,8 @@ export function createPostgresDesignerRepository(database: Database, operationsE
         if(turn.state!=="completed")return false;
         if(turn.result?.status==="needs_clarification") {await finish("needs_clarification");return true;}
         // Directions offered for the user to choose (2026-10-20): wait for the pick; the APP then generates that direction.
-        if(turn.input?.directionChoice===true&&turn.result?.status==="ready_to_generate"&&Array.isArray(turn.result.concepts)&&turn.result.concepts.length>=2) {await finish("needs_clarification");return true;}
+        if(turn.result?.status==="ready_to_generate"&&((turn.input?.directionChoice===true&&Array.isArray(turn.result.concepts)&&turn.result.concepts.length>=2)
+          || ("_requiresDirectionChoice" in turn.result&&turn.result._requiresDirectionChoice===true))) {await finish("needs_clarification");return true;}
         if(row.version!==intent.expected_version+1) {await finish("rejected","AI_DESIGNER_VERSION_CONFLICT");return true;}
         // Nested admission uses this exact transaction. Either credit reservation,
         // job, designer snapshot and intent receipt all commit, or none do. A
@@ -213,7 +240,8 @@ export function createPostgresDesignerRepository(database: Database, operationsE
           const receipt=await createPostgresDesignerRepository(scoped,operationsEnabled).generate(intent.user_id,intent.session_id,{
             idempotencyKey:intent.id,expectedVersion:intent.expected_version+1,expectedPriceVersion:intent.expected_price_version,
           },(transaction,command)=>admit(intent.user_id,transaction,command));
-          await finish("admitted",null,receipt.id);
+          if("guidanceRequired" in receipt)await finish("needs_clarification");
+          else await finish("admitted",null,receipt.id);
           await tx.query("release savepoint designer_generation_admission");
         } catch(cause) {
           await tx.query("rollback to savepoint designer_generation_admission");
@@ -231,9 +259,20 @@ export function createPostgresDesignerRepository(database: Database, operationsE
     async generate(user:string,id:string,input:ReturnType<typeof captureDesignerGenerate>,admit:(tx:QueryExecutor,command:AgentAppCommand)=>Promise<{id:string;replayed:boolean}>) {
       const fingerprint=designerFingerprint({sessionId:id,...input});
       return database.run(async tx=>{
+        await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))",[`designer-generate:${input.idempotencyKey}`]);
         const row=await session(tx,user,id);
         const prior=(await tx.query<{user_id:string;session_id:string;fingerprint:string}>("select * from ai_designer_generations where id=$1::uuid",[input.idempotencyKey])).rows[0];
-        if(prior) {if(prior.user_id!==user||prior.session_id!==id||prior.fingerprint!==fingerprint)throw designerError("IDEMPOTENCY_CONFLICT");return{id:input.idempotencyKey,replayed:true};}
+        if(prior&&prior.user_id===user&&prior.session_id===id&&prior.fingerprint===fingerprint)return{id:input.idempotencyKey,replayed:true};
+        // Business refusals are account-scoped: use the existing user_id index,
+        // never scan other accounts' JSON. A foreign account's later job cannot
+        // erase this account's own previously committed refusal replay.
+        const refusals=(await tx.query<Pick<SessionRow,"id"|"user_id"|"design">>("select id,user_id,design from ai_designer_sessions where user_id=$1::uuid and design->'_generationGuidance'->'records' @> $2::jsonb limit 2",[user,JSON.stringify([{requestId:input.idempotencyKey}])])).rows;
+        if(refusals.length){
+          const owner=refusals[0]!,record=generationGuidanceRecords(owner.design).find(item=>item.requestId===input.idempotencyKey);
+          if(refusals.length!==1||owner.user_id!==user||owner.id!==id||!record||record.fingerprint!==fingerprint)throw designerError("IDEMPOTENCY_CONFLICT");
+          return {guidanceRequired:true as const,replayed:true};
+        }
+        if(prior)throw designerError("IDEMPOTENCY_CONFLICT");
         if(row.version!==input.expectedVersion)throw designerError("VERSION_CONFLICT");
         if(generationFlowEnabled){
           // Intent UUIDs belong to the durable worker, including refused intents.
@@ -294,6 +333,11 @@ export function createPostgresDesignerRepository(database: Database, operationsE
           brief:conceptBrief(current.design,input.conceptId),generationPrompt:String(selected?.generationPrompt??current.design.generationPrompt),productType:generationProductType,
           requireExplicitLetteringFont:Boolean(input.conceptId),
           briefSawAttributes:canonicalJson(materialTurn?.input.attributes??null)===canonicalJson(current.attributes)});
+        // This happens before image admission/credit reservation. Free creation
+        // and ordinary whole-image design remain available; only known limits stop.
+        if(input.conceptId&&!selected)throw designerError("CONCEPT_NOT_FOUND");
+        const guidance=guidanceForComposition(decision,live,conceptBrief(current.design,input.conceptId),current.attributes);
+        if(guidance)return saveGuidance(tx,row,input,fingerprint,guidance);
         const composition="command" in decision?decision.command:undefined;
         // Preserve the actual admission decision; historical records without this field stay valid.
         // Diagnostics use bounded codes, never model prose, private image URLs or font guesses.

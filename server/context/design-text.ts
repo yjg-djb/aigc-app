@@ -44,7 +44,7 @@ export interface CompositionText {
 const DEFAULT_INK: Rgb = Object.freeze([34, 34, 38] as const);
 const QUOTES = /^["'“”‘’「」『』《》]+|["'“”‘’「」『』《》]+$/gu;
 
-/** The engine's text command, or why the brief's text cannot be typeset (then generation keeps the drawn path). */
+/** The engine's text command, or a bounded reason for designer preflight to explain before generation. */
 export function textCommand(lines: { readonly text: string; readonly font: string | null; readonly color: string | null; readonly effect: string | null })
   : CompositionText | { readonly fallback: string } {
   const text = lines.text.replace(QUOTES, "").trim();

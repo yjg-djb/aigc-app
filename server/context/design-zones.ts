@@ -6,8 +6,9 @@
  * the user's customization choices; the motif and the lettering text come from the designer brief
  * ("图案：…", "刻字：…"), a library style it names ("风格：…") is expanded by code from
  * design-styles.ts, and text-only designs ("文字：…") are typeset by the engine (design-text.ts); every
- * limit comes from the zone. When a composition cannot be made
- * safely, chooseComposition returns a reason and generation keeps the whole-image path.
+ * limit comes from the zone. When composition cannot be made safely, return a
+ * reason; designer preflight turns known capability limits into conversational
+ * guidance before admission. Other whole-image creation paths remain available.
  */
 import { DESIGN_QUALITY_LINE, DESIGN_QUALITY_NEGATIVE, designStyle, styleRecipe } from "./design-styles.ts";
 import { textCommand, type CompositionText } from "./design-text.ts";

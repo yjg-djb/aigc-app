@@ -160,14 +160,15 @@ describe.skipIf(!url).sequential("persistent designer dialogue → explicit priv
     t.engine.guide.mockResolvedValueOnce({...guide,brief});
     await t.service().turn(t.h.userId,created.item.id,{...t.turn("颜色不变",2),attributes:{"定制·图案位置":"后背"}});await t.service().runOnce();
     await database.query("update product_templates set manufacturing_rules=manufacturing_rules||'{\"forbidden_changes\":[\"版型\",\"领口\"]}'::jsonb where product_id=$1::uuid",[product]);
-    const second=t.generate(3);await t.service().generate(t.h.userId,created.item.id,second);
-    expect((await job(second.idempotencyKey)).creative_agent.image?.composition).toBeUndefined();
+    const second=t.generate(3);await expect(t.service().generate(t.h.userId,created.item.id,second)).rejects.toMatchObject({code:"AI_DESIGNER_GUIDANCE_REQUIRED",statusCode:409});
+    expect((await database.query("select id from ai_generation_jobs where id=$1::uuid",[second.idempotencyKey])).rows).toHaveLength(0);
+    expect(await t.service().get(t.h.userId,created.item.id)).toMatchObject({version:4,design:{status:"needs_clarification"}});
     const routing=async(id:string)=>(await database.query<{snapshot:{compositionRouting:unknown}}>("select snapshot from ai_designer_generations where id=$1::uuid",[id])).rows[0]!.snapshot.compositionRouting;
     expect(await routing(first.idempotencyKey)).toEqual({version:1,mode:"composition",reason:"STORE_MEASURED_ZONE"});
-    expect(await routing(second.idempotencyKey)).toEqual({version:1,mode:"whole_image",reason:"MANUFACTURING_BOUNDARY_CHANGED"});
+    expect((await database.query("select id from ai_designer_generations where id=$1::uuid",[second.idempotencyKey])).rows).toHaveLength(0);
   },30000);
-  it("keeps the chosen lettering direction through admission and records why a different font or position cannot use local composition",async()=>{
-    const t=await setup(),store=randomUUID(),product=randomUUID(),category=randomUUID();
+  async function setupRing(generationFlowEnabled=false){
+    const t=await setup(50,generationFlowEnabled),store=randomUUID(),product=randomUUID(),category=randomUUID();
     await database.query("insert into product_categories(id,name,slug) values($1::uuid,'戒指',$2)",[category,category]);
     await database.query("insert into stores(id,owner_id,name,slug,store_type,status,qualification_expires_at) values($1::uuid,$2::uuid,'刻字回归店',$3,'merchant','active',clock_timestamp()+interval '1 day')",[store,t.h.userId,store]);
     await database.query("insert into products(id,store_id,category_id,name,category,base_price,status) values($1::uuid,$2::uuid,$3::uuid,'交叠戒指','戒指',10,'active')",[product,store,category]);
@@ -185,29 +186,107 @@ describe.skipIf(!url).sequential("persistent designer dialogue → explicit priv
       designMoves:["刻字：平安","刻字字体：无衬线","位置：内侧"],generationPrompt:prompt};
     const hand={...sans,id:"hand",title:"手写刻字",designMoves:["刻字：安宁","刻字字体：手写","位置：内侧"],generationPrompt:"内侧手写刻字安宁，保持原戒圈结构"};
     const outer={...sans,id:"outer",title:"外侧刻字",designMoves:["刻字：平安","刻字字体：无衬线","位置：外侧"],generationPrompt:"外侧无衬线刻字平安，保持原戒圈结构"};
-    t.engine.guide.mockResolvedValueOnce({...guide,brief:{...guide.brief,theme:"戒指刻字",style:"简约",colors:["银色"],useCase:"纪念戒指",constraints:["保留原戒圈结构"],personalization:["刻字：平安"],designElements:["位置：内侧","刻字字体：无衬线"]},concepts:[sans,hand,outer],generationPrompt:prompt});
+    const ready={...guide,brief:{...guide.brief,theme:"戒指刻字",style:"简约",colors:["银色"],useCase:"纪念戒指",constraints:["保留原戒圈结构"],personalization:["刻字：平安"],designElements:["位置：内侧","刻字字体：无衬线"]},concepts:[sans],generationPrompt:prompt};
     const created=await t.service().create(t.h.userId,{idempotencyKey:randomUUID(),template:{id:product,productId:product,title:"交叠戒指",productType:"戒指"},attributes:{}});
-    await t.service().turn(t.h.userId,created.item.id,t.turn("刻上平安，看看不同方案"));await t.service().runOnce();
-    const admit=async(conceptId:string)=>{
-      const input={...t.generate(),conceptId};await t.service().generate(t.h.userId,created.item.id,input);
-      const job=(await database.query<{input:{creative_agent:{image?:{composition?:unknown};creative:{request_text?:string;preferences:{elements:string[]}}};designer_origin:{brief:Record<string,unknown>}}}>("select input from ai_generation_jobs where id=$1::uuid",[input.idempotencyKey])).rows[0]!.input;
-      const snapshot=(await database.query<{snapshot:{compositionRouting:unknown;command:unknown}}>("select snapshot from ai_designer_generations where id=$1::uuid",[input.idempotencyKey])).rows[0]!.snapshot;
-      return {input,job,snapshot};
-    };
-    const local=await admit("sans");
-    expect(local.job.creative_agent.image?.composition).toMatchObject({zone:{option:"内侧"},lettering:{text:"平安",font:"smiley-sans"}});
-    expect(local.snapshot.compositionRouting).toEqual({version:1,mode:"composition",reason:"STORE_MEASURED_ZONE"});
-    const handwriting=await admit("hand");
-    expect(handwriting.job.creative_agent.image?.composition).toBeUndefined();
-    expect(handwriting.job.designer_origin.brief).toMatchObject({personalization:["刻字：安宁"],designElements:expect.arrayContaining(["刻字字体：手写","位置：内侧"])});
-    expect(handwriting.job.creative_agent.creative.preferences.elements).toContain("刻字字体：手写");
-    expect(JSON.stringify(handwriting.job.creative_agent)).toContain(hand.generationPrompt);
-    expect(handwriting.snapshot.compositionRouting).toEqual({version:1,mode:"whole_image",reason:"FONT_NOT_INSTALLED"});
-    const unmeasured=await admit("outer");
-    expect(unmeasured.job.creative_agent.image?.composition).toBeUndefined();
-    expect(unmeasured.snapshot.compositionRouting).toEqual({version:1,mode:"whole_image",reason:"POSITION_NOT_MEASURED"});
-    expect((await t.service().generate(t.h.userId,created.item.id,local.input)).replayed).toBe(true);
-    expect((await database.query("select id from ai_designer_generations where session_id=$1::uuid",[created.item.id])).rows).toHaveLength(3);
+    const sessionId=created.item.id;
+    async function legacy(concept:typeof sans){
+      t.engine.guide.mockResolvedValueOnce(ready);
+      await t.service().turn(t.h.userId,sessionId,t.turn("刻上平安"));await t.service().runOnce();
+      // Simulate a ready conversation persisted by the older server. Do not
+      // rewrite its immutable paid-task evidence or manufacture a model call.
+      const old={...ready,concepts:[sans,hand,outer]};
+      await database.query("update ai_designer_sessions set design=$2::jsonb where id=$1::uuid",[sessionId,JSON.stringify(old)]);
+      return {...t.generate(),conceptId:concept.id};
+    }
+    return {t,store,product,sessionId,ready,sans,hand,outer,legacy};
+  }
+  it("keeps a usable direction when other offered fonts or positions are unavailable",async()=>{
+    const {t,sessionId,ready,sans,hand,outer}=await setupRing(true),credit=await t.h.credit();
+    t.engine.guide.mockResolvedValueOnce({...ready,concepts:[sans,hand,outer]});
+    const turn={...t.turn("刻上平安，看看不同方案"),generation:{expectedPriceVersion:t.h.policies.creative.priceVersion,directions:true as const}};
+    await t.service().turn(t.h.userId,sessionId,turn);await t.service().runOnce();
+    const waiting=await t.service().get(t.h.userId,sessionId);
+    expect(waiting.design?.status).toBe("ready_to_generate");
+    expect(waiting.design?.concepts.map(item=>item.id)).toEqual(["sans"]);
+    expect(waiting.design?.reply).toContain("其余方案暂不能按原要求完成");
+    expect(waiting.generationIntent?.state).toBe("needs_clarification");
+    expect(JSON.stringify(waiting)).not.toContain("_providerResult");
+    expect((await database.query<{result:{_providerResult:{concepts:unknown[]}}}>("select result from ai_designer_turns where id=$1::uuid",[turn.idempotencyKey])).rows[0]?.result._providerResult.concepts).toHaveLength(3);
+    expect((await database.query("select id from ai_generation_jobs where user_id=$1::uuid",[t.h.userId])).rows).toHaveLength(0);
+    expect(await t.h.credit()).toEqual(credit);
+    const chosen={...t.generate(),conceptId:"sans"};
+    await t.service().generate(t.h.userId,sessionId,chosen);
+    const job=(await database.query<{input:{creative_agent:{image:{composition:unknown}}}}>("select input from ai_generation_jobs where id=$1::uuid",[chosen.idempotencyKey])).rows[0]!;
+    expect(job.input.creative_agent.image.composition).toMatchObject({zone:{option:"内侧"},lettering:{text:"平安",font:"smiley-sans"}});
+    expect((await t.service().generate(t.h.userId,sessionId,chosen)).replayed).toBe(true);
+  },30000);
+
+  it.each(["font","position","length"])("explains a known %s limit in dialogue without reserving an image credit",async(kind)=>{
+    const {t,sessionId,ready}=await setupRing(true),credit=await t.h.credit();
+    const brief={...ready.brief,personalization:[`刻字：${kind==="length"?"安".repeat(11):"平安"}`],
+      designElements:[`位置：${kind==="position"?"外侧":"内侧"}`,`刻字字体：${kind==="font"?"手写":"无衬线"}`]};
+    t.engine.guide.mockResolvedValueOnce({...ready,brief});
+    const turn={...t.turn("刻字"),generation:{expectedPriceVersion:t.h.policies.creative.priceVersion}};
+    await t.service().turn(t.h.userId,sessionId,turn);await t.service().runOnce();
+    const current=await t.service().get(t.h.userId,sessionId);
+    expect(current).toMatchObject({version:2,status:"idle",design:{status:"needs_clarification",concepts:[],generationPrompt:""},generationIntent:{state:"needs_clarification",taskId:null}});
+    expect(current.messages.at(-1)?.content).toContain(current.design!.nextQuestion);
+    expect((await database.query("select id from ai_generation_jobs where user_id=$1::uuid",[t.h.userId])).rows).toHaveLength(0);
+    expect((await database.query("select generation_id from ai_credit_reservations where user_id=$1::uuid",[t.h.userId])).rows).toHaveLength(0);
+    expect(await t.h.credit()).toEqual(credit);
+    t.restart();await t.service().runOnce();expect(t.engine.guide).toHaveBeenCalledOnce();
+  },30000);
+
+  it("commits legacy-choice guidance once, rejects changed replays and continues after a new dialogue turn",async()=>{
+    const {t,sessionId,ready,hand,product,legacy}=await setupRing(),credit=await t.h.credit(),request=await legacy(hand);
+    await expect(t.service().generate(t.h.userId,sessionId,request)).rejects.toMatchObject({code:"AI_DESIGNER_GUIDANCE_REQUIRED",statusCode:409});
+    const first=await t.service().get(t.h.userId,sessionId);
+    expect(first).toMatchObject({version:3,design:{status:"needs_clarification"}});
+    expect(first.messages.at(-1)?.content).toContain("无衬线");
+    expect(first.messages.at(-1)?.id).toMatch(/^[0-9a-f-]{36}:assistant$/u);
+    expect(JSON.stringify(first)).not.toMatch(/_generationGuidance|fingerprint|_providerResult/u);
+    t.restart();
+    await expect(t.service().generate(t.h.userId,sessionId,request)).rejects.toMatchObject({code:"AI_DESIGNER_GUIDANCE_REQUIRED"});
+    expect(await t.service().get(t.h.userId,sessionId)).toEqual(first);
+    await expect(t.service().generate(t.h.userId,sessionId,{...request,conceptId:"outer"})).rejects.toMatchObject({code:"AI_DESIGNER_IDEMPOTENCY_CONFLICT"});
+    const other=await t.service().create(t.h.userId,{idempotencyKey:randomUUID(),template:{id:product,productId:product,title:"戒指",productType:"戒指"},attributes:{}});
+    await expect(t.service().generate(t.h.userId,other.item.id,request)).rejects.toMatchObject({code:"AI_DESIGNER_IDEMPOTENCY_CONFLICT"});
+    expect(await t.h.credit()).toEqual(credit);
+    expect((await database.query("select id from ai_generation_jobs where user_id=$1::uuid",[t.h.userId])).rows).toHaveLength(0);
+    t.engine.guide.mockResolvedValueOnce(ready);
+    await t.service().turn(t.h.userId,sessionId,t.turn("改用无衬线",3));await t.service().runOnce();
+    const resumed=await t.service().get(t.h.userId,sessionId);
+    expect(resumed.version).toBe(4);expect(resumed.design?.status).toBe("ready_to_generate");
+    expect(resumed.messages).toEqual(expect.arrayContaining([first.messages.at(-1)]));
+    await t.service().generate(t.h.userId,sessionId,{...t.generate(4),conceptId:"sans"});
+  },30000);
+
+  it("scopes refusal UUIDs to an account without exposing another account or breaking successful task replays",async()=>{
+    const a=await setupRing(),b=await setupRing(),c=await setupRing(),shared=randomUUID();
+    const first={...await a.legacy(a.hand),idempotencyKey:shared},second={...await b.legacy(b.outer),idempotencyKey:shared};
+    await expect(a.t.service().generate(a.t.h.userId,a.sessionId,first)).rejects.toMatchObject({code:"AI_DESIGNER_GUIDANCE_REQUIRED"});
+    await expect(b.t.service().generate(b.t.h.userId,b.sessionId,second)).rejects.toMatchObject({code:"AI_DESIGNER_GUIDANCE_REQUIRED"});
+    expect((await a.t.service().get(a.t.h.userId,a.sessionId)).messages.at(-1)?.content).toContain("字体");
+    expect((await b.t.service().get(b.t.h.userId,b.sessionId)).messages.at(-1)?.content).toContain("位置");
+    c.t.engine.guide.mockResolvedValueOnce(c.ready);await c.t.service().turn(c.t.h.userId,c.sessionId,c.t.turn("刻平安"));await c.t.service().runOnce();
+    const successful={...c.t.generate(),idempotencyKey:shared,conceptId:"sans"};
+    await c.t.service().generate(c.t.h.userId,c.sessionId,successful);
+    expect((await c.t.service().generate(c.t.h.userId,c.sessionId,successful)).replayed).toBe(true);
+    await expect(a.t.service().generate(a.t.h.userId,a.sessionId,first)).rejects.toMatchObject({code:"AI_DESIGNER_GUIDANCE_REQUIRED"});
+    await expect(b.t.service().generate(b.t.h.userId,b.sessionId,second)).rejects.toMatchObject({code:"AI_DESIGNER_GUIDANCE_REQUIRED"});
+    await expect(a.t.service().generate(a.t.h.userId,a.sessionId,{...first,conceptId:"sans"})).rejects.toMatchObject({code:"AI_DESIGNER_IDEMPOTENCY_CONFLICT"});
+  },30000);
+
+  it("bounds refusal storage and public messages while ordinary dialogue remains available",async()=>{
+    const {t,sessionId,ready,hand,legacy}=await setupRing(),request=await legacy(hand);
+    const records=Array.from({length:256},()=>({requestId:randomUUID(),fingerprint:"f".repeat(64),version:2,reason:"FONT_NOT_INSTALLED",content:"请选择可用字体",createdAt:"2026-01-01T00:00:00.000Z"}));
+    await database.query("update ai_designer_sessions set design=design||$2::jsonb where id=$1::uuid",[sessionId,JSON.stringify({_generationGuidance:{version:1,records}})]);
+    await expect(t.service().generate(t.h.userId,sessionId,request)).rejects.toMatchObject({code:"AI_DESIGNER_GUIDANCE_HISTORY_FULL",statusCode:409});
+    const current=await t.service().get(t.h.userId,sessionId);expect(current.messages).toHaveLength(200);expect(current.version).toBe(2);
+    t.engine.guide.mockResolvedValueOnce(ready);await t.service().turn(t.h.userId,sessionId,t.turn("改成无衬线",2));await t.service().runOnce();
+    expect((await t.service().get(t.h.userId,sessionId)).version).toBe(3);
+    expect((await database.query<{count:number}>("select jsonb_array_length(design->'_generationGuidance'->'records') count from ai_designer_sessions where id=$1::uuid",[sessionId])).rows[0]?.count).toBe(256);
+    await t.service().generate(t.h.userId,sessionId,{...t.generate(3),conceptId:"sans"});
   },30000);
   it("rejects stale edits, wrong owner, price mismatch and unverified shop origins before charging",async()=>{
     const t=await setup();await t.service().turn(t.h.userId,t.session.id,t.turn());await t.service().runOnce();

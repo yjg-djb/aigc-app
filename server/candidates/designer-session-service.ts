@@ -38,6 +38,9 @@ export function createDesignerSessionService(database:Database,creativePolicy:Ag
     async generate(user:string,id:string,body:unknown){
       const owner=privateResultId(user),input=captureDesignerGenerate(body);
       const receipt=await repository.generate(owner,privateResultId(id),input,(tx,command)=>admit(owner,tx,command));
+      // The repository has committed the conversation/version before this 409.
+      // It is a business clarification, never a successful or uncertain image task.
+      if("guidanceRequired" in receipt)throw Object.assign(designerError("GUIDANCE_REQUIRED",409),{message:"请查看 AI 对话中的说明，调整后再继续创作。"});
       const task=await createPostgresAgentAppTaskRepository(database).find(owner,receipt.id);
       if(!task)throw designerError("GENERATION_RECEIPT_UNKNOWN",503);
       return {item:task,replayed:receipt.replayed};
