@@ -1,0 +1,27 @@
+{
+  "status": "image-package-ready-not-deployed",
+  "filename": "crowdfunding-cover-api-20261110-v1.tar.gz",
+  "bytes": 2146246,
+  "sha256": "472b38b9102496b15fa390ed55546cb78ac0da47c335e77cb7e03a3909ac42c2",
+  "scriptSha256": "fb82ad8056611422d38cf77decec5e015a33fc5306596ccea5cb9fab339c2b90",
+  "unit": "ido-crowdfunding-api-20261110-v1",
+  "receipt": "/var/tmp/ido-crowdfunding-api-20261110-v1/receipt.json",
+  "sourceManifestSha256": "b17925e1b7ccf473f0228581651e06693aa050e97851bd935d9e9a4f0aa4e5f8",
+  "baselineImage": "sha256:17a8c19a338584a7e7d0694ca4ca29dcd0f658bd30f032a1a1c5e5d0c0b589e5",
+  "parentImage": "sha256:66515b6db4640850f968d6686823e6373e028b05b9eb5474516ff8d9398294e7",
+  "fixCommit": "7a15b1a89dbf007fd0ef470c357452be3c969aa7",
+  "baselineSourceCommit": "dcb1043d07d2994dca8b01fc9b9dd8cc0d995e7b",
+  "changedPaths": [
+    "/app/server/bootstrap.mjs",
+    "/app/server/context/crowdfunding.ts",
+    "/app/server/context/product-assets.ts",
+    "/app/server/engines/product-photo-oss-storage.ts",
+    "/app/server/orchestration/crowdfunding-service.ts",
+    "/app/server/storage/postgres/crowdfunding-repository.ts",
+    "/app/unified-release-source.json",
+    "/app/verify-unified-image.mjs"
+  ],
+  "switchIncluded": false,
+  "servicesChanged": false,
+  "mobileBuilds": 0
+}

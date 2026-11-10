@@ -1,0 +1,21 @@
+{
+  "date": "2026-11-10",
+  "status": "crowdfunding-baseline-matched",
+  "evidence": "User-provided screenshot codex-clipboard-af666422-c00a-494c-9425-f3a2b26b3846.png of the sealed read-only probe. No host receipt or new digest is synthesized from the screenshot.",
+  "runtime": "/srv/ido-mobile-candidate-v1/creation-review33-20261108-v7",
+  "expectedPinsSource": "ops/plan-b-ark-policy-v6-20261108/observed-plan-b-live.json",
+  "apiAgentDatabaseRunning": true,
+  "restartCounts": [
+    0,
+    0,
+    0
+  ],
+  "activeAiJobs": 0,
+  "admissionOpen": true,
+  "previousSwitchComplete": true,
+  "previousSwitchFailures": [],
+  "policyV6Ready": true,
+  "schema": "0148_display_payload_erasure_candidate",
+  "serverChanged": false,
+  "mobileBuilds": 0
+}
