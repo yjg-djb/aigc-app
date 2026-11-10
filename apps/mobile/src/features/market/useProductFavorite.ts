@@ -3,13 +3,15 @@ import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx"
 import { useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx";
 import { resolveCommerceReadSession } from "../../shared/commerce/commerceReadSession.ts";
 import { createProductFavorites } from "../../shared/commerce/productFavorites.ts";
+import { useInvalidateMarket } from "../../shared/catalog/MarketInvalidationProvider.tsx";
 import { createProductFavoriteController } from "./productFavoriteController.ts";
 
 export function useProductFavorite(productId: string | undefined, onOpenAccount: () => void) {
   const session = useMobileSession(), binding = resolveCommerceReadSession(session).binding;
   const ownerBinding = session.sessionBinding;
+  const invalidate = useInvalidateMarket();
   const { active, revision, client, isActive } = useScreenRequestGate(!!binding && !!productId);
-  const controller = useMemo(() => createProductFavoriteController(ownerBinding ?? "", productId ?? ""), [ownerBinding, productId]);
+  const controller = useMemo(() => createProductFavoriteController(ownerBinding ?? "", productId ?? "", () => invalidate("favorites")), [ownerBinding, productId, invalidate]);
   const state = useSyncExternalStore(controller.subscribe, controller.snapshot);
   useLayoutEffect(() => {
     if (!binding || !active || !productId) return;

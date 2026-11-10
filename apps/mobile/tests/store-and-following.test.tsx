@@ -1,6 +1,8 @@
 import { act, cleanup, fireEvent, render, renderHook, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("react-native", async importOriginal => ({ ...await importOriginal<typeof import("react-native")>(), ...await import("./market-test-native.tsx") }));
+
 const h = vi.hoisted(() => ({
   session: { status: "authenticated", sessionBinding: "binding-for-follow-tests-0001", signIn: vi.fn(), verify: vi.fn() } as Record<string, unknown>,
   login: null as null | (() => void),
@@ -13,7 +15,7 @@ const h = vi.hoisted(() => ({
 }));
 vi.mock("../src/platform/auth/MobileSessionProvider.tsx", () => ({ useMobileSession: () => h.session }));
 vi.mock("../src/platform/navigation/LoginRedirect.tsx", () => ({ useLoginRedirect: () => h.login }));
-vi.mock("../src/platform/navigation/ScreenFocus.tsx", () => ({ useScreenRequestGate: () => ({ client: {}, active: true, revision: 0 }), useScreenActivity: () => true }));
+vi.mock("../src/platform/navigation/ScreenFocus.tsx", async importOriginal => ({ ...await importOriginal<typeof import("../src/platform/navigation/ScreenFocus.tsx")>(), useScreenRequestGate: () => ({ client: {}, active: true, revision: 0 }) }));
 vi.mock("../src/shared/config/mobileRuntime.ts", () => ({ mobileApiConfiguration: { status: "configured", baseUrl: "https://api.example" } }));
 vi.mock("../src/shared/content/publicContentRepository.ts", () => ({ createPublicContentRepository: () => ({ setFollow: h.setFollow }) }));
 vi.mock("../src/shared/ui/ShareSheet.tsx", () => ({ ShareSheet: () => null }));
@@ -25,7 +27,7 @@ vi.mock("../src/features/content/usePublicEntity.ts", () => ({ usePublicEntity: 
   const items = tab === "product" ? [{ type: "product", id: P1, title: "圆月吊坠项链", subtitle: "", imageUrl: null, badge: "", score: 0, target: { type: "product", resourceId: P1 }, product: { category: "首饰", basePrice: 199, currency: "CNY", customizable: true } }] : [];
   return { state: { status: items.length ? "content" : "empty", data: { profile: h.profile, items, nextCursor: null, capped: false } }, retry: vi.fn(), refresh: h.refresh, loadMore: vi.fn(), pageFailure: null, loadingMore: false };
 } }));
-vi.mock("../src/features/market/useMarketFollowing.ts", () => ({ useMarketFollowing: (source: string) => { h.followingSources.push(source); return h.following; } }));
+vi.mock("../src/features/market/useMarketFollowing.ts", () => ({ useMarketFollowing: (source: string) => { h.followingSources.push(source); const view = h.following?.view as { stores?: unknown[]; suggestions?: unknown[] }; return { ...h.following, stores: view?.stores ?? [], suggestions: view?.suggestions ?? [], storesLoading: false, storesError: null, refreshing: false, refreshError: null }; } }));
 
 import { StoreEntityDetail } from "../src/features/content/StoreEntityDetail.tsx";
 import { useCreatorFollow } from "../src/features/content/useCreatorFollow.ts";

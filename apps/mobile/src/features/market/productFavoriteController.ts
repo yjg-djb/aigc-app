@@ -3,7 +3,7 @@ import { createSessionBoundIdempotencyKey } from "../../platform/network/idempot
 import { isMobileApiError } from "../../platform/network/apiError.ts";
 import type { ProductFavorite, ProductFavoritesClient } from "../../shared/commerce/productFavorites.ts";
 
-export function createProductFavoriteController(binding: string, productId: string) {
+export function createProductFavoriteController(binding: string, productId: string, invalidate: () => void = () => undefined) {
   type Lease = { client: ProductFavoritesClient; active: boolean; writing: boolean };
   type Pending = { readonly key: string; readonly active: boolean; receipt: ProductFavorite | null; uncertain: boolean };
   let state: { saved: boolean | null; busy: boolean; error: string | null; pending: boolean; toggle: () => Promise<void> } = {
@@ -16,6 +16,7 @@ export function createProductFavoriteController(binding: string, productId: stri
     const current = () => owner.active && owner === lease;
     if (!current() || state.busy) return;
     update({ busy: true, error: null });
+    let invalidateOnFinish = false;
     try {
       if (write) {
         if (!pending) {
@@ -26,6 +27,7 @@ export function createProductFavoriteController(binding: string, productId: stri
           pending = { key: createSessionBoundIdempotencyKey(binding, "product-favorite"), active: !saved, receipt: null, uncertain: false };
         }
         update({ pending: true });
+        invalidateOnFinish = true; invalidate();
         if (!pending.receipt) {
           owner.writing = true;
           const receipt = await owner.client.set(productId, pending.active, pending.key); if (!current()) return;
@@ -42,16 +44,20 @@ export function createProductFavoriteController(binding: string, productId: stri
       const refused = isMobileApiError(error) && ["server", "authentication"].includes(error.kind)
         && error.status !== null && error.status >= 400 && error.status < 500 && ![408, 429].includes(error.status);
       if (pending) {
-        if (owner.writing && refused && !pending.uncertain && !pending.receipt) pending = null;
+        if (owner.writing && refused && !pending.uncertain && !pending.receipt) { pending = null; invalidateOnFinish = false; }
         else pending.uncertain = true;
       }
       update({ pending: !!pending, error: isMobileApiError(error) && error.kind === "authentication"
         ? copy.signInToSave : pending ? copy.uncertain : copy.readError });
-    } finally { if (current()) { owner.writing = false; update({ busy: false }); } }
+    } finally {
+      if (invalidateOnFinish) invalidate();
+      if (current()) { owner.writing = false; update({ busy: false }); }
+    }
   }
   const suspend = () => {
     if (lease) {
       lease.active = false;
+      if (state.busy && pending) invalidate();
       if (lease.writing && pending && !pending.receipt) pending.uncertain = true;
     }
     lease = null;

@@ -1,6 +1,8 @@
 import { act, cleanup, fireEvent, render, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("react-native", async importOriginal => ({ ...await importOriginal<typeof import("react-native")>(), ...await import("./market-test-native.tsx") }));
+
 const h = vi.hoisted(() => ({
   session: { status: "authenticated", sessionBinding: "binding-crowdfunding-tests-01", signIn: vi.fn(), verify: vi.fn() } as Record<string, unknown>,
   login: null as null | (() => void),

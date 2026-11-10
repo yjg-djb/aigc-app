@@ -11,6 +11,7 @@ import { classifyContentMutationFailure, type ContentMutationFailure } from "../
 import { createPublicContentRepository, type PublicContentRepository } from "../../shared/content/publicContentRepository.ts";
 import type { PublicContentAuthorityEvidence } from "../../shared/content/publicContentTypes.ts";
 import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
+import { useInvalidateMarket } from "../../shared/catalog/MarketInvalidationProvider.tsx";
 import { zhCN } from "../../shared/messages/zh-CN.ts";
 
 export type ContentMutationOperation = Extract<MobileMutationOperation,
@@ -83,7 +84,7 @@ function interrupted(command: CapturedCommand): ContentMutationFeedback {
 }
 
 /** Local to one hook/account/target. Only committed visibility leases can send. */
-function createMutationStore(binding: string | null, upstream: MobileApiClient) {
+function createMutationStore(binding: string | null, upstream: MobileApiClient, invalidateFollowing: () => void) {
   let owner: MutationOwner | null = null, snapshot = initialSnapshot, suspendedPending: PendingOperation | null = null;
   const listeners = new Set<() => void>();
   const notify = () => { for (const listener of listeners) listener(); };
@@ -115,6 +116,8 @@ function createMutationStore(binding: string | null, upstream: MobileApiClient) 
     const currentFlight = () => current(lease) && currentOwner.flight === ticket;
     const repository = repositoryFor(lease);
     let authorityReads: readonly PublicContentAuthorityEvidence[] = [];
+    let invalidateOnFinish = command.operation === "content-follow";
+    if (invalidateOnFinish) invalidateFollowing();
     try {
       if (!pending.receipt) {
         const receipt = await command.mutate(pending.idempotencyKey, repository);
@@ -149,7 +152,7 @@ function createMutationStore(binding: string | null, upstream: MobileApiClient) 
       pending.uncertain = pending.uncertain || pending.receipt !== null || classified.retryPolicy === "same-key"
         || (isMobileApiError(error) && (error.kind === "protocol" || error.kind === "cancelled"));
       const failure = pending.uncertain && classified.retryPolicy !== "sign-in" ? { ...classified, retryPolicy: "same-key" as const } : classified;
-      if (!pending.uncertain) currentOwner.pending = null;
+      if (!pending.uncertain) { currentOwner.pending = null; invalidateOnFinish = false; }
       // Settle the refusal before its optional read: losing focus cannot leave
       // submitting feedback when there is no pending write left to recover.
       currentOwner.feedback = failureFeedback(command, failure, authorityReads); publish(currentOwner);
@@ -169,6 +172,7 @@ function createMutationStore(binding: string | null, upstream: MobileApiClient) 
       currentOwner.feedback = failureFeedback(command, failure, authorityReads, authorityRefreshed, authorityRefreshReads, authorityRefreshFailure);
       publish(currentOwner); return authorityRefreshed ? "conflict-refreshed" : "failure";
     } finally {
+      if (invalidateOnFinish) invalidateFollowing();
       if (current(lease) && currentOwner.flight === ticket) currentOwner.flight = null;
     }
   }
@@ -180,6 +184,7 @@ function createMutationStore(binding: string | null, upstream: MobileApiClient) 
         feedback: suspendedPending ? interrupted(suspendedPending.command) : { status: "idle" } };
       suspendedPending = null; owner = currentOwner; publish(currentOwner);
       return () => {
+        if (currentOwner.flight && currentOwner.pending?.command.operation === "content-follow") invalidateFollowing();
         currentOwner.active = false; currentOwner.lease?.gate.close();
         if (owner === currentOwner) {
           suspendedPending = currentOwner.pending;
@@ -194,6 +199,7 @@ function createMutationStore(binding: string | null, upstream: MobileApiClient) 
       const lease: MutationLease = { owner: currentOwner, gate: createScreenRequestGate(upstream), active: true };
       currentOwner.lease = lease; lease.gate.open(); publish(currentOwner);
       return () => {
+        if (currentOwner.flight && currentOwner.pending?.command.operation === "content-follow") invalidateFollowing();
         lease.active = false; lease.gate.close();
         if (!currentOwner.active || currentOwner !== owner || currentOwner.lease !== lease) return;
         currentOwner.lease = null; currentOwner.flight = null;
@@ -220,8 +226,9 @@ function createMutationStore(binding: string | null, upstream: MobileApiClient) 
 
 export function useContentMutationController(sessionBinding: string | null, targetScope = "", visible = true) {
   const activity = useScreenRequestGate(visible);
+  const invalidate = useInvalidateMarket();
   const identity = useMemo(() => ({ sessionBinding, targetScope }), [sessionBinding, targetScope]);
-  const store = useMemo(() => createMutationStore(identity.sessionBinding, activity.client), [activity.client, identity]);
+  const store = useMemo(() => createMutationStore(identity.sessionBinding, activity.client, () => invalidate("following")), [activity.client, identity, invalidate]);
   const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
   useLayoutEffect(() => store.connect(), [store]);
   useLayoutEffect(() => store.observe(activity.active), [activity.active, activity.revision, store]);

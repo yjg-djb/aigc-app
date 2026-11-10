@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { OrdersSkeleton } from "../../shared/ui/Skeleton.tsx";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -8,26 +8,45 @@ import { brandGradients, colors, radii, spacing, touchTargets, typography } from
 import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 import { crowdfundingMessages as copy } from "./crowdfundingMessages.ts";
 import { MarketStateCard } from "./MarketStateCard.tsx";
+import { MarketList } from "./MarketList.tsx";
+import { MarketRetainedPane } from "./MarketRetainedPane.tsx";
+import { MarketRefreshNotice } from "./MarketRefreshNotice.tsx";
 import { useCrowdfundingList } from "./useCrowdfunding.ts";
 
-/** Market 众筹 (user-approved preview 2026-11-03): campaigns with progress, reservations, what is still missing and the estimated price. */
-export function MarketCrowdfundingSection({ onOpenCampaign }: { readonly onOpenCampaign: (campaign: Campaign) => void }) {
+type CrowdfundingSectionProps = { readonly onOpenCampaign: (campaign: Campaign) => void; readonly header?: ReactNode };
+
+/** A bounded pane per filter preserves the loaded window and scroll position on return. */
+export function MarketCrowdfundingSection(props: CrowdfundingSectionProps) {
   const [filter, setFilter] = useState<CampaignFilter>("live");
-  const list = useCrowdfundingList(filter);
+  return <View style={styles.panes}>{(["live", "ending", "succeeded"] as const).map(value =>
+    <MarketRetainedPane key={value} selected={filter === value}>
+      <CampaignList {...props} filter={value} onFilter={setFilter} />
+    </MarketRetainedPane>)}</View>;
+}
+
+function CampaignList({ filter, onFilter, header, onOpenCampaign }: CrowdfundingSectionProps & {
+  readonly filter: CampaignFilter; readonly onFilter: (value: CampaignFilter) => void;
+}) {
+  const list = useCrowdfundingList(filter, true);
   const read = list.read;
-  return <View>
-    <View accessibilityRole="tablist" style={styles.chips}>{(["live", "ending", "succeeded"] as const).map(value =>
-      <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: filter === value }} onPress={() => setFilter(value)} style={[styles.chip, filter === value && styles.chipActive]}>
-        <Text style={filter === value ? styles.chipTextActive : styles.chipText}>{copy.filters[value]}</Text></Pressable>)}</View>
-    {read.status === "loading" ? <OrdersSkeleton label={copy.loading} count={2} style={{ marginTop: spacing.sm }} />
+  return <MarketList<Campaign> testID={`market-crowdfunding-${filter}-list`} data={read.status === "ready" ? read.data.items : []} keyExtractor={campaign => campaign.id}
+    ListHeaderComponent={<>
+      {header}
+      <View accessibilityRole="tablist" style={styles.chips}>{(["live", "ending", "succeeded"] as const).map(value =>
+        <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: filter === value }} onPress={() => onFilter(value)} style={[styles.chip, filter === value && styles.chipActive]}>
+          <Text style={filter === value ? styles.chipTextActive : styles.chipText}>{copy.filters[value]}</Text></Pressable>)}</View>
+      <MarketRefreshNotice visible={Boolean(list.refreshError && read.status === "ready")} busy={list.refreshing} onRetry={list.retry} />
+    </>}
+    ListEmptyComponent={read.status === "loading" ? <OrdersSkeleton label={copy.loading} count={2} style={{ marginTop: spacing.sm }} />
       : read.status === "error" ? <MarketStateCard alert title={copy.error} body={copy.errorBody} action={copy.retry} onAction={list.retry} />
-      : read.data.items.length === 0 ? <Text style={styles.empty}>{copy.empty[filter]}</Text>
-      : read.data.items.map(campaign => <CampaignCard key={campaign.id} campaign={campaign} onOpen={() => onOpenCampaign(campaign)} />)}
-    {list.moreFailed ? <Text accessibilityRole="alert" style={styles.empty}>{copy.moreFailed}</Text> : null}
-    {list.capped ? <Text style={styles.empty}>{copy.capped}</Text> : read.status === "ready" && read.data.nextCursor
-      ? <Pressable accessibilityRole="button" disabled={list.loadingMore} onPress={list.loadMore} style={({ pressed }) => [styles.more, pressed && styles.pressed]}>
-        <Text style={styles.label}>{list.loadingMore ? copy.loadingMore : copy.more}</Text></Pressable> : null}
-  </View>;
+      : <Text style={styles.empty}>{copy.empty[filter]}</Text>}
+    renderItem={({ item: campaign }) => <CampaignCard campaign={campaign} onOpen={() => onOpenCampaign(campaign)} />}
+    ListFooterComponent={<>
+      {list.moreFailed ? <Text accessibilityRole="alert" style={styles.empty}>{copy.moreFailed}</Text> : null}
+      {list.capped ? <Text style={styles.empty}>{copy.capped}</Text> : read.status === "ready" && read.data.nextCursor
+        ? <Pressable accessibilityRole="button" disabled={list.loadingMore || list.refreshing} onPress={list.loadMore} style={({ pressed }) => [styles.more, pressed && styles.pressed]}>
+          <Text style={styles.label}>{list.loadingMore && !list.refreshing ? copy.loadingMore : copy.more}</Text></Pressable> : null}
+    </>} />;
 }
 
 export function CampaignProgress({ campaign, thick = false }: { readonly campaign: Campaign; readonly thick?: boolean }) {
@@ -65,6 +84,7 @@ function CampaignCard({ campaign, onOpen }: { readonly campaign: Campaign; reado
 }
 
 const styles = StyleSheet.create({
+  panes: { flex: 1 },
   chips: { flexDirection: "row", gap: spacing.xs, marginTop: spacing.md, marginBottom: spacing.sm },
   chip: { minHeight: 34, paddingHorizontal: spacing.md, borderRadius: radii.pill, backgroundColor: colors.surface, justifyContent: "center" },
   chipActive: { backgroundColor: colors.ink },

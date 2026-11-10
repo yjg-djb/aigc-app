@@ -70,6 +70,8 @@ import { NavigationStatusNotice, type NavigationStatusMessage } from "./src/shar
 import { privateImageFetch } from "./src/platform/network/privateImageFetch.ts";
 import { registerPrivateImageTransport } from "./src/shared/api/mobileApi.ts";
 
+import { MarketBrowseCacheProvider } from "./src/shared/catalog/MarketBrowseCacheProvider.tsx";
+import { MarketInvalidationProvider } from "./src/shared/catalog/MarketInvalidationProvider.tsx";
 import { MainVideoProvider } from "./src/platform/media/video/MainVideoProvider.tsx";
 
 registerPrivateImageTransport(privateImageFetch);
@@ -101,7 +103,11 @@ function ConsumerSessionNavigation() {
     return true;
   }, []);
   return <AlipayCandidateSessionProvider key={owner ?? "anonymous"} binding={paymentRecoveryBinding(session)}>
-    <MessageCenterProvider><ConsumerApp loginNavigation={loginNavigation} linkReplayGuard={replayGuard} linkStorage={linkStorage} readInitialUrl={readInitialUrl} claimInitialUrl={claimInitialUrl} /></MessageCenterProvider>
+    <MarketInvalidationProvider>
+      <MarketBrowseCacheProvider>
+        <MessageCenterProvider><ConsumerApp loginNavigation={loginNavigation} linkReplayGuard={replayGuard} linkStorage={linkStorage} readInitialUrl={readInitialUrl} claimInitialUrl={claimInitialUrl} /></MessageCenterProvider>
+      </MarketBrowseCacheProvider>
+    </MarketInvalidationProvider>
   </AlipayCandidateSessionProvider>;
 }
 

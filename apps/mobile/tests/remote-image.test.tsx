@@ -128,3 +128,18 @@ it("shows no spinner for a quick load and a small one only after 1.5 s (loading 
   act(() => captured.images.at(-1)!.onLoad());
   expect(view.queryByLabelText("图片加载中…")).toBeNull();
 });
+
+it("retains the loaded image through hidden zero-size layouts without creating another attempt", () => {
+  const uri = "https://synthetic.invalid/mobile-candidate/static/experience-catalog-v1/ski-03.png";
+  const view = render(<RemoteImage uri={uri} label="保留的商品图" usage="thumbnail" />);
+  fireEvent.click(view.getByTestId("image-frame"));
+  const original = view.getByAltText("保留的商品图");
+  fireEvent.load(original);
+  for (const layout of [{ width: 0, height: 0 }, { width: 390, height: 0 }, { width: NaN, height: 720 }, { width: 390, height: 720 }]) {
+    captured.layout = layout;
+    fireEvent.click(view.getByTestId("image-frame"));
+    expect(view.getByAltText("保留的商品图")).toBe(original);
+    expect(view.queryByLabelText("图片加载中…")).toBeNull();
+    expect(original.getAttribute("data-size")).toBe(JSON.stringify({ width: 390, height: 720 }));
+  }
+});

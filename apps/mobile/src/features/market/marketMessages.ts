@@ -1,4 +1,5 @@
 export const marketMessages = {
+  refreshFailed: "刷新失败，暂时显示上次内容。",
   storeUnavailable: "店铺信息暂缺",
   sections: { recommended: "推荐", following: "关注", crowdfunding: "众筹" },
   followingUnavailable: "店铺关注暂未开放", crowdfundingUnavailable: "众筹暂未开放", backToRecommended: "浏览推荐商品",

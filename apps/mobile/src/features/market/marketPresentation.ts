@@ -8,7 +8,7 @@ export function selectMarketPresentation(data: ConnectedMarketData | null, query
     (!category || product.category === category) && (filter !== "customizable" || product.customizable)
     && (filter !== "template" || product.resourceType === "template" && product.customizable)
     && matches(`${product.name} ${product.category} ${product.description ?? ""}`));
-  const experience = (data?.experience.items ?? []).filter(item => matches(`${item.title} ${item.subtitle}`));
+  const experience = (data?.experience?.items ?? []).filter(item => matches(`${item.title} ${item.subtitle}`));
   return {
     categories: [...new Set((data?.products ?? []).map(product => product.category))],
     products,

@@ -49,16 +49,17 @@ export function MarketScreen({ cartCount, cartIds, savedIds, onAddToCart, onNavi
   const [activeStyle, setActiveStyle] = useState(0);
   const [query, setQuery] = useState("");
   const [savedFeatures, setSavedFeatures] = useState<number[]>([]);
-  const connectedMarket = useMarketCatalog();
+  const [recommendedVisible, setRecommendedVisible] = useState(true);
+  const connectedMarket = useMarketCatalog(recommendedVisible);
   if (connectedMarket.state.status !== "preview") {
     return <ConnectedMarketScreen
-      experiencePageFailure={connectedMarket.experiencePageFailure}
+      onRecommendedVisibleChange={setRecommendedVisible}
+      refreshing={connectedMarket.refreshing}
+      refreshError={connectedMarket.refreshError}
       loadingMoreProducts={connectedMarket.loadingMoreProducts}
-      loadingMoreExperience={connectedMarket.loadingMoreExperience}
       maxLoaded={connectedMarket.maxLoaded}
       productPageFailure={connectedMarket.productPageFailure}
       state={connectedMarket.state}
-      onLoadMoreExperience={connectedMarket.loadMoreExperience}
       onLoadMoreProducts={connectedMarket.loadMoreProducts}
       onOpenProduct={onOpenProduct}
       onRetry={connectedMarket.retry}

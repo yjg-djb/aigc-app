@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import { useLoginRedirect } from "../../platform/navigation/LoginRedirect.tsx";
-import type { FollowedStore, MarketFollowingSource } from "../../shared/catalog/marketFollowingRepository.ts";
+import type { FollowedStore, FollowingProduct, MarketFollowingSource } from "../../shared/catalog/marketFollowingRepository.ts";
 import { useProductGrid } from "../../shared/layout/useProductGrid.ts";
 import { publicEntityCopy } from "../../shared/messages/publicEntity.ts";
 import { colors, productCards, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
@@ -12,69 +12,100 @@ import { useCreatorFollow } from "../content/useCreatorFollow.ts";
 import { marketMessages } from "./marketMessages.ts";
 import { formatMarketPrice, MarketProductCard, MarketProductRow } from "./MarketProductCard.tsx";
 import { MarketStateCard } from "./MarketStateCard.tsx";
+import { useScreenActivity } from "../../platform/navigation/ScreenFocus.tsx";
+import { MarketRetainedPane } from "./MarketRetainedPane.tsx";
+import { MarketList } from "./MarketList.tsx";
+import { MarketRefreshNotice } from "./MarketRefreshNotice.tsx";
 import { useMarketFollowing } from "./useMarketFollowing.ts";
 
 const copy = marketMessages.following;
 
-/** Market "关注" (user-approved 2026-11-03): followed stores across the top, then new products from them or the caller's saved products. */
-export function MarketFollowingSection({ onOpenStore, onOpenProduct, onFindStores }: {
+type FollowingSectionProps = {
   readonly onOpenStore: (store: FollowedStore) => void;
   readonly onOpenProduct: (id: string) => void;
   readonly onFindStores: () => void;
-}) {
+  readonly header?: ReactNode;
+};
+
+/** Each source retains its visited list; the shared stores snapshot remains owned by the data cache. */
+export function MarketFollowingSection(props: FollowingSectionProps) {
   const [source, setSource] = useState<MarketFollowingSource>("stores");
+  return <View style={styles.panes}>{(["stores", "favorites"] as const).map(value =>
+    <MarketRetainedPane key={value} selected={source === value}>
+      <FollowingSourceList {...props} source={value} onSource={setSource} />
+    </MarketRetainedPane>)}</View>;
+}
+
+function FollowingSourceList({ source, onSource, header, onOpenStore, onOpenProduct, onFindStores }: FollowingSectionProps & {
+  readonly source: MarketFollowingSource; readonly onSource: (value: MarketFollowingSource) => void;
+}) {
   const [allVisible, setAllVisible] = useState(false);
   const following = useMarketFollowing(source, true);
+  const active = useScreenActivity();
   const session = useMobileSession();
   const requestLogin = useLoginRedirect();
   const viewport = useWindowDimensions();
   const columns = viewport.fontScale >= 1.6 || viewport.width < 360 ? 1 : 2;
   const grid = useProductGrid(columns, productCards.gutter * 2);
   const view = following.view;
-  if (view.status === "signed-out") return <MarketStateCard title={copy.signInTitle} body={copy.signInBody} action={copy.signIn}
-    onAction={requestLogin ?? (session.status === "unverified" ? session.verify : session.signIn)} />;
-  if (view.status === "loading") return <MarketStateCard title={copy.loading} body="" busy />;
-  if (view.status === "error") return <MarketStateCard alert title={copy.error} body={copy.errorBody} action={marketMessages.retry} onAction={following.retry} />;
-  const rows: (typeof view.products)[number][][] = [];
-  for (let index = 0; index < view.products.length; index += columns) rows.push(view.products.slice(index, index + columns));
-  return <View>
-    {view.stores.length ? <>
-      <View style={styles.sectionHead}><Text accessibilityRole="header" style={styles.heading}>{copy.stores}</Text>
-        <Pressable accessibilityRole="button" onPress={() => setAllVisible(true)} style={styles.more}><Text style={styles.meta}>{copy.all(view.stores.length)}</Text></Pressable></View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip}>
-        {view.stores.map(store => <Pressable key={store.id} accessibilityRole="button" accessibilityLabel={copy.openStore(store.name)} onPress={() => onOpenStore(store)} style={({ pressed }) => [styles.storeTile, pressed && styles.pressed]}>
-          <StoreAvatar store={store} ring={store.newProducts > 0} />
-          <Text numberOfLines={1} style={styles.storeName}>{store.name}</Text>
-          <Text numberOfLines={1} style={store.newProducts ? styles.storeNew : styles.storeQuiet}>{store.newProducts ? copy.newCount(store.newProducts) : copy.noNew}</Text>
-        </Pressable>)}
-        <Pressable accessibilityRole="button" accessibilityLabel={copy.findStores} onPress={onFindStores} style={({ pressed }) => [styles.storeTile, pressed && styles.pressed]}>
-          <View style={[styles.avatar, styles.findAvatar]}><Text style={styles.findPlus}>＋</Text></View>
-          <Text numberOfLines={1} style={styles.storeQuiet}>{copy.findStores}</Text>
-        </Pressable>
-      </ScrollView>
-    </> : <View style={styles.emptyStores}>
-      <Text style={styles.heading}>{copy.emptyTitle}</Text><Text style={styles.meta}>{copy.emptyBody}</Text>
-      {view.suggestions.length ? <Text style={[styles.label, styles.suggestionsTitle]}>{copy.suggestions}</Text> : null}
-      {view.suggestions.map(store => <FollowRow key={store.id} store={store} following={false} onOpen={() => onOpenStore(store)} onSettled={following.refresh} />)}
-    </View>}
-    <View accessibilityRole="tablist" style={styles.chips}>{(["stores", "favorites"] as const).map(value =>
-      <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: source === value }} onPress={() => setSource(value)} style={[styles.chip, source === value && styles.chipActive]}>
-        <Text style={source === value ? styles.chipTextActive : styles.chipText}>{copy.sources[value]}</Text></Pressable>)}</View>
-    {view.products.length === 0 ? <Text style={styles.empty}>{source === "stores" ? copy.storesEmpty : copy.favoritesEmpty}</Text>
-      : <View onLayout={grid.onLayout} style={styles.grid}>{rows.map(row => <MarketProductRow key={row[0]!.id} single={columns === 1}>{row.map(product => <MarketProductCard key={product.id}
+  const stores = following.stores;
+  const suggestions = following.suggestions;
+  const rows: FollowingProduct[][] = [];
+  if (view.status === "ready") for (let index = 0; index < view.products.length; index += columns) rows.push(view.products.slice(index, index + columns));
+  return <View style={styles.panes}>
+    <MarketList<FollowingProduct[]> testID={`market-following-${source}-list`} data={rows} keyExtractor={row => row[0]!.id}
+      ListHeaderComponent={<View onLayout={grid.onLayout}>
+        {header}
+        {view.status !== "signed-out" ? <>
+          {stores.length ? <>
+            <View style={styles.sectionHead}><Text accessibilityRole="header" style={styles.heading}>{copy.stores}</Text>
+              <Pressable accessibilityRole="button" onPress={() => setAllVisible(true)} style={styles.more}><Text style={styles.meta}>{copy.all(stores.length)}</Text></Pressable></View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip}>
+              {stores.map(store => <Pressable key={store.id} accessibilityRole="button" accessibilityLabel={copy.openStore(store.name)} onPress={() => onOpenStore(store)} style={({ pressed }) => [styles.storeTile, pressed && styles.pressed]}>
+                <StoreAvatar store={store} ring={store.newProducts > 0} />
+                <Text numberOfLines={1} style={styles.storeName}>{store.name}</Text>
+                <Text numberOfLines={1} style={store.newProducts ? styles.storeNew : styles.storeQuiet}>{store.newProducts ? copy.newCount(store.newProducts) : copy.noNew}</Text>
+              </Pressable>)}
+              <Pressable accessibilityRole="button" accessibilityLabel={copy.findStores} onPress={onFindStores} style={({ pressed }) => [styles.storeTile, pressed && styles.pressed]}>
+                <View style={[styles.avatar, styles.findAvatar]}><Text style={styles.findPlus}>＋</Text></View>
+                <Text numberOfLines={1} style={styles.storeQuiet}>{copy.findStores}</Text>
+              </Pressable>
+            </ScrollView>
+          </> : !following.storesLoading && !following.storesError ? <View style={styles.emptyStores}>
+            <Text style={styles.heading}>{copy.emptyTitle}</Text><Text style={styles.meta}>{copy.emptyBody}</Text>
+            {suggestions.length ? <Text style={[styles.label, styles.suggestionsTitle]}>{copy.suggestions}</Text> : null}
+            {suggestions.map(store => <FollowRow key={store.id} store={store} following={false} onOpen={() => onOpenStore(store)} onSettled={following.refresh} />)}
+          </View> : null}
+          <View accessibilityRole="tablist" style={styles.chips}>{(["stores", "favorites"] as const).map(value =>
+            <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: source === value }} onPress={() => onSource(value)} style={[styles.chip, source === value && styles.chipActive]}>
+              <Text style={source === value ? styles.chipTextActive : styles.chipText}>{copy.sources[value]}</Text></Pressable>)}</View>
+          <MarketRefreshNotice visible={Boolean(following.refreshError && view.status === "ready")} busy={following.refreshing} onRetry={following.retry} />
+        </> : null}
+      </View>}
+      ListEmptyComponent={view.status === "signed-out" ? <MarketStateCard title={copy.signInTitle} body={copy.signInBody} action={copy.signIn}
+        onAction={requestLogin ?? (session.status === "unverified" ? session.verify : session.signIn)} />
+        : view.status === "loading" ? <MarketStateCard title={copy.loading} body="" busy />
+        : view.status === "error" ? <MarketStateCard alert title={copy.error} body={copy.errorBody} action={marketMessages.retry} onAction={following.retry} />
+        : <Text style={styles.empty}>{source === "stores" ? copy.storesEmpty : copy.favoritesEmpty}</Text>}
+      renderItem={({ item: row }) => <MarketProductRow single={columns === 1}>{row.map(product => <MarketProductCard key={product.id}
         name={product.name} imageUrl={product.coverUrl} storeName={product.storeName} price={formatMarketPrice(product.basePrice, product.currency)}
-        customizable={product.customizable} width={grid.cardWidth} badge={source === "stores" && product.isNew ? copy.newBadge : undefined} productId={product.id} onOpen={() => onOpenProduct(product.id)} />)}</MarketProductRow>)}</View>}
-    {following.pageFailure ? <Text accessibilityRole="alert" style={styles.empty}>{copy.moreFailed}</Text> : null}
-    {following.capped ? <Text style={styles.empty}>{copy.capped}</Text>
-      : view.nextCursor ? <Pressable accessibilityRole="button" disabled={following.loadingMore} onPress={following.loadMore} style={({ pressed }) => [styles.loadMore, pressed && styles.pressed]}>
-        <Text style={styles.label}>{following.loadingMore ? copy.loadingMore : copy.more}</Text></Pressable> : null}
-    <ConsumerSheet visible={allVisible} onClose={() => setAllVisible(false)} title={copy.allTitle} expanded>
+        customizable={product.customizable} width={grid.cardWidth} badge={source === "stores" && product.isNew ? copy.newBadge : undefined} productId={product.id} onOpen={() => onOpenProduct(product.id)} />)}</MarketProductRow>}
+      ItemSeparatorComponent={ProductRowGap}
+      ListFooterComponent={view.status === "ready" ? <>
+        {following.pageFailure ? <Text accessibilityRole="alert" style={styles.empty}>{copy.moreFailed}</Text> : null}
+        {following.capped ? <Text style={styles.empty}>{copy.capped}</Text>
+          : view.nextCursor ? <Pressable accessibilityRole="button" disabled={following.loadingMore || following.refreshing} onPress={following.loadMore} style={({ pressed }) => [styles.loadMore, pressed && styles.pressed]}>
+            <Text style={styles.label}>{following.loadingMore && !following.refreshing ? copy.loadingMore : copy.more}</Text></Pressable> : null}
+      </> : null} />
+    <ConsumerSheet visible={active && allVisible} onClose={() => setAllVisible(false)} title={copy.allTitle} expanded>
       <ScrollView contentContainerStyle={styles.sheetList}>
-        {view.stores.map(store => <FollowRow key={store.id} store={store} following onOpen={() => { setAllVisible(false); onOpenStore(store); }} onSettled={following.refresh} />)}
+        {stores.map(store => <FollowRow key={store.id} store={store} following onOpen={() => { setAllVisible(false); onOpenStore(store); }} onSettled={following.refresh} />)}
       </ScrollView>
     </ConsumerSheet>
   </View>;
 }
+
+function ProductRowGap() { return <View style={styles.rowGap} />; }
 
 function StoreAvatar({ store, ring = false }: { readonly store: FollowedStore; readonly ring?: boolean }) {
   return <View style={[styles.avatar, ring && styles.avatarRing]}>
@@ -100,6 +131,7 @@ function FollowRow({ store, following, onOpen, onSettled }: { readonly store: Fo
 }
 
 const styles = StyleSheet.create({
+  panes: { flex: 1 }, rowGap: { height: productCards.gap },
   sectionHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: spacing.sm },
   heading: { ...typography.heading, color: colors.ink }, meta: { ...typography.small, color: colors.muted },
   label: { ...typography.label, color: colors.ink }, inverseLabel: { ...typography.label, color: colors.inverse },

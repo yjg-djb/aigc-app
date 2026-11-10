@@ -69,6 +69,9 @@ function RemoteImageAttempt({ uri, label, style, resizeMode, dark, usage = "orig
   const MediaImage = canvas ? CanvasImage : Image;
   return <View style={[styles.frame, style]} onLayout={event => {
     const { width, height } = event.nativeEvent.layout;
+    // A retained screen can report zero layout while hidden. Keep the last real
+    // image instance and derivative; only another positive measurement can replace it.
+    if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return;
     if (!startedAt.current && width > 0 && height > 0) startedAt.current = Date.now();
     const nextUri = useOriginal ? uri : publicImageForDisplay(uri, publicOrigin, usage, width * PixelRatio.get(), height * PixelRatio.get());
     if (size.width > 0 && size.height > 0 && nextUri !== imageUri) {

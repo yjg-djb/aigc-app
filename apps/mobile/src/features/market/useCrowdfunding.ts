@@ -7,56 +7,32 @@ import { MobileApiError } from "../../platform/network/apiError.ts";
 import { classifyPublicReadFailure } from "../../shared/api/publicReadState.ts";
 import { createCrowdfundingRepository, type Campaign, type CampaignFilter, type Reservation } from "../../shared/catalog/crowdfundingRepository.ts";
 import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
+import { useMarketBrowseRead } from "../../shared/catalog/MarketBrowseCacheProvider.tsx";
+import { useInvalidateMarket, useMarketInvalidationRevision } from "../../shared/catalog/MarketInvalidationProvider.tsx";
+import { loadMoreMarketPages, reloadMarketPages, type MarketPagedData } from "../../shared/catalog/marketBrowsePagination.ts";
 
-const MAX_LOADED = 100;
 const origin = () => mobileApiConfiguration.status === "configured" ? new URL(mobileApiConfiguration.baseUrl).origin : undefined;
 type Read<T> = { readonly status: "loading" } | { readonly status: "error"; readonly error: MobileApiError } | { readonly status: "ready"; readonly data: T };
 
-/** The market's 众筹 list, reread on every visit, filter change, sign-in change and foreground return. */
-export function useCrowdfundingList(filter: CampaignFilter) {
-  const session = useMobileSession();
-  const activity = useScreenRequestGate();
-  const [attempt, setAttempt] = useState(0);
-  const key = JSON.stringify([filter, session.status, session.sessionBinding, attempt, activity.revision]);
-  const owner = useMemo(() => ({ key, ...createScreenRequestGate(activity.client) }), [activity.client, key]);
-  const repository = useMemo(() => createCrowdfundingRepository(owner.client, { publicAssetOrigin: origin() }), [owner]);
-  const [result, setResult] = useState<{ readonly owner: typeof owner | null; readonly read: Read<{ readonly items: readonly Campaign[]; readonly nextCursor: string | null }> }>({ owner: null, read: { status: "loading" } });
-  const [more, setMore] = useState<{ readonly owner: typeof owner | null; readonly loading: boolean; readonly failed: boolean }>({ owner: null, loading: false, failed: false });
-  const pending = useRef<string | null>(null);
-  useLayoutEffect(() => {
-    pending.current = null;
-    if (!activity.active) return () => owner.close();
-    owner.open();
-    let current = true;
-    void repository.list(filter).then(page => { if (current && owner.isActive()) setResult({ owner, read: { status: "ready", data: page } }); },
-      (error: unknown) => { if (current && owner.isActive()) setResult({ owner, read: { status: "error", error: classifyPublicReadFailure(error) } }); });
-    return () => { current = false; owner.close(); };
-  }, [activity.active, filter, owner, repository]);
-  const read = result.owner === owner ? result.read : { status: "loading" } as const;
+/** Each filter retains its bounded, authoritative cursor window while a fresh window is read atomically. */
+export function useCrowdfundingList(filter: CampaignFilter, visible = true) {
+  const revision = useMarketInvalidationRevision("crowdfunding");
+  const query = useMarketBrowseRead<MarketPagedData<Campaign>>({ cacheKey: `crowdfunding:${filter}`, visible, revision,
+    load: (client, previous) => reloadMarketPages(cursor => createCrowdfundingRepository(client, { publicAssetOrigin: origin() }).list(filter, cursor), previous) });
+  const { refresh, update } = query;
+  const retry = useCallback(() => { void refresh().catch(() => undefined); }, [refresh]);
   const loadMore = useCallback(() => {
-    if (read.status !== "ready" || !read.data.nextCursor || read.data.items.length >= MAX_LOADED || pending.current || !owner.isActive()) return;
-    const cursor = read.data.nextCursor; pending.current = cursor;
-    setMore({ owner, loading: true, failed: false });
-    void repository.list(filter, cursor).then(page => {
-      if (!owner.isActive() || pending.current !== cursor) return;
-      setResult(current => {
-        const shown = current.read;
-        if (current.owner !== owner || shown.status !== "ready" || shown.data.nextCursor !== cursor) return current;
-        const seen = new Set(shown.data.items.map(item => item.id));
-        return { owner, read: { status: "ready", data: { items: [...shown.data.items, ...page.items.filter(item => !seen.has(item.id))], nextCursor: page.nextCursor } } };
-      });
-      setMore({ owner, loading: false, failed: false });
-    }, () => { if (owner.isActive() && pending.current === cursor) setMore({ owner, loading: false, failed: true }); })
-      .finally(() => { if (pending.current === cursor) pending.current = null; });
-  }, [filter, owner, read, repository]);
-  // Back from a campaign: the list keeps what it showed while it re-reads (same filter and account).
-  const shown = useKeepWhileLoading(read, JSON.stringify([filter, session.status, session.sessionBinding, attempt]), value => value.status === "loading", value => value.status === "ready");
-  return { read: shown.state, retry: () => setAttempt(value => value + 1), loadMore, loadingMore: more.owner === owner && more.loading, moreFailed: more.owner === owner && more.failed,
-    capped: read.status === "ready" && read.data.items.length >= MAX_LOADED };
+    void update((client, current) => loadMoreMarketPages(cursor => createCrowdfundingRepository(client, { publicAssetOrigin: origin() }).list(filter, cursor), current))
+      .catch(() => undefined);
+  }, [filter, update]);
+  return { read: query.read, retry, loadMore, loadingMore: query.updating, moreFailed: query.updateError !== null,
+    capped: query.read.status === "ready" && query.read.data.capped, refreshing: query.refreshing, refreshError: query.refreshError };
 }
 
 /** One campaign. A reservation change is sent, then the campaign is reread: the server's totals and state are the authority. */
 export function useCrowdfundingDetail(campaignId: string) {
+  const invalidate = useInvalidateMarket();
+  const reservationPending = useRef<object | null>(null);
   const session = useMobileSession();
   const activity = useScreenRequestGate();
   const [attempt, setAttempt] = useState(0);
@@ -75,7 +51,9 @@ export function useCrowdfundingDetail(campaignId: string) {
   }, [activity.active, campaignId, owner, repository]);
   const read = result.owner === owner ? result.read : { status: "loading" } as const;
   const reserve = useCallback(async (wanted: Reservation | null): Promise<boolean> => {
-    if (!owner.isActive() || saving.busy) return false;
+    if (!owner.isActive() || saving.busy || reservationPending.current) return false;
+    const operation = {}; reservationPending.current = operation;
+    invalidate("crowdfunding");
     setSaving({ busy: true, error: null });
     try {
       await repository.reserve(campaignId, wanted);
@@ -86,8 +64,13 @@ export function useCrowdfundingDetail(campaignId: string) {
     } catch (error) {
       setSaving({ busy: false, error: error instanceof MobileApiError && error.kind !== "protocol" ? error.message : "预约暂未确认，请稍后重试。" });
       return false;
+    } finally {
+      // A started request can commit even if the screen closes or the response is uncertain.
+      // The completion invalidation prevents an early refresh from marking the old reservation fresh.
+      invalidate("crowdfunding");
+      if (reservationPending.current === operation) reservationPending.current = null;
     }
-  }, [campaignId, owner, repository, saving.busy]);
+  }, [campaignId, invalidate, owner, repository, saving.busy]);
   const shown = useKeepWhileLoading(read, JSON.stringify([campaignId, session.status, session.sessionBinding, attempt]), value => value.status === "loading", value => value.status === "ready");
   return { read: shown.state, retry: () => setAttempt(value => value + 1), reserve, saving: saving.busy, saveError: saving.error, signedIn: session.status === "authenticated" };
 }

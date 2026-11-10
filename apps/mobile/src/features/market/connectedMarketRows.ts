@@ -17,7 +17,7 @@ export function buildConnectedMarketRows(
   productColumns: 1 | 2,
 ): readonly ConnectedMarketRow[] {
   const normalized = query.normalize("NFKC").trim().toLocaleLowerCase("zh-CN");
-  const experience = data.experience.items.filter(item => !normalized
+  const experience = (data.experience?.items ?? []).filter(item => !normalized
     || `${item.title}${item.subtitle}`.toLocaleLowerCase("zh-CN").includes(normalized));
   const products = data.products.filter(product => !normalized
     || `${product.name}${product.category}${product.description ?? ""}`.toLocaleLowerCase("zh-CN").includes(normalized));
@@ -26,7 +26,7 @@ export function buildConnectedMarketRows(
     rows.push({ kind:"experience-heading",id:"experience-heading",visibleCount:experience.length });
     rows.push(...experience.map(item => ({ kind:"experience" as const,id:`experience:${item.id}`,item })));
   }
-  if (data.experience.items.length || data.experience.nextCursor) {
+  if (data.experience && (data.experience.items.length || data.experience.nextCursor)) {
     rows.push({ kind:"experience-pagination",id:"experience-pagination" });
   }
   rows.push({ kind:"catalog-heading",id:"catalog-heading",visibleCount:products.length });

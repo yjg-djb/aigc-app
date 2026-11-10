@@ -1,11 +1,10 @@
-import { Component, useState, type ReactNode } from "react";
+import { Component, useEffect, useState, type ReactNode } from "react";
 import { CardsSkeleton } from "../../shared/ui/Skeleton.tsx";
-import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider";
 import { useLoginRedirect } from "../../platform/navigation/LoginRedirect";
 import type { MobileApiError } from "../../platform/network/apiError";
-import type { PublicProductListItem } from "../../shared/catalog/publicCatalogTypes";
 import { zhCN } from "../../shared/messages/zh-CN";
 import { colors, productCards, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { AppIcon } from "../../shared/ui/AppIcon";
@@ -16,6 +15,10 @@ import { selectMarketPresentation, type MarketProductFilter } from "./marketPres
 import { useProductGrid } from "../../shared/layout/useProductGrid";
 import { marketMessages as messages } from "./marketMessages.ts";
 import { MarketStateCard } from "./MarketStateCard.tsx";
+import { useScreenActivity } from "../../platform/navigation/ScreenFocus.tsx";
+import { MarketRetainedPane } from "./MarketRetainedPane.tsx";
+import { MarketList } from "./MarketList.tsx";
+import { MarketRefreshNotice } from "./MarketRefreshNotice.tsx";
 import { MarketFollowingSection } from "./MarketFollowingSection.tsx";
 import { MarketCrowdfundingSection } from "./MarketCrowdfundingSection.tsx";
 import { CrowdfundingDetailScreen } from "./CrowdfundingDetailScreen.tsx";
@@ -31,15 +34,18 @@ type Props = {
   readonly state: ConnectedMarketState;
   readonly loadingMoreProducts: boolean;
   readonly productPageFailure: MobileApiError | null;
-  readonly loadingMoreExperience: boolean;
-  readonly experiencePageFailure: MobileApiError | null;
+  readonly loadingMoreExperience?: boolean;
+  readonly experiencePageFailure?: MobileApiError | null;
   readonly maxLoaded: number;
   readonly onLoadMoreProducts: () => void;
-  readonly onLoadMoreExperience: () => void;
+  readonly onLoadMoreExperience?: () => void;
   readonly onOpenProduct: (id: string) => void;
   readonly onRetry: () => void;
   readonly onOpenCart: () => void;
   readonly onOpenSearch: () => void;
+  readonly onRecommendedVisibleChange?: (visible: boolean) => void;
+  readonly refreshing?: boolean;
+  readonly refreshError?: MobileApiError | null;
 };
 
 export function ConnectedMarketScreen(props: Props) {
@@ -68,7 +74,7 @@ class MarketFeatureBoundary extends Component<{
   }
 }
 
-function ConnectedMarketContent({ state, loadingMoreProducts, productPageFailure, loadingMoreExperience, experiencePageFailure, maxLoaded, onLoadMoreProducts, onLoadMoreExperience, onOpenProduct, onRetry, onOpenCart, onOpenSearch }: Props) {
+function ConnectedMarketContent({ state, loadingMoreProducts, productPageFailure, maxLoaded, onLoadMoreProducts, onOpenProduct, onRetry, onOpenCart, onOpenSearch, onRecommendedVisibleChange, refreshing, refreshError }: Props) {
   const [query,setQuery] = useState("");
   const [category, setCategory] = useState<string | null>(null);
   const [filter, setFilter] = useState<MarketProductFilter>("all");
@@ -88,23 +94,25 @@ function ConnectedMarketContent({ state, loadingMoreProducts, productPageFailure
   const presentation = selectMarketPresentation(data, query, category, filter);
   const singleColumn = viewport.fontScale >= 1.6 || viewport.width < 360;
   const grid = useProductGrid(singleColumn ? 1 : 2, productCards.gutter * 2);
-  if (openedCampaign && !openedStore) return <CrowdfundingDetailScreen campaignId={openedCampaign} onBack={() => setOpenedCampaign(null)} onOpenProduct={onOpenProduct}
-    onOpenStore={store => setOpenedStore({ type: "store", id: store.id, title: store.name, subtitle: "", imageUrl: store.logoUrl, badge: "" })} />;
-  if (openedStore) return <PublicEntityDetailScreen entity={openedStore} backLabel={messages.following.backToMarket} onBack={() => setOpenedStore(null)} onOpenProduct={onOpenProduct} />;
+  const active = useScreenActivity();
+  const listVisible = !openedStore && !openedCampaign;
+  const recommendedVisible = active && listVisible && section === "recommended";
+  useEffect(() => { onRecommendedVisibleChange?.(recommendedVisible); }, [onRecommendedVisibleChange, recommendedVisible]);
+  useEffect(() => () => { onRecommendedVisibleChange?.(false); }, [onRecommendedVisibleChange]);
   const rows = data ? buildConnectedMarketRows({ ...data, products: presentation.products }, "", singleColumn ? 1 : 2).filter(row => row.kind === "product-row") : [];
-  return <FlatList<ConnectedMarketRow> onLayout={grid.onLayout}
-    initialNumToRender={3}
-    maxToRenderPerBatch={3}
-    windowSize={5}
-    contentContainerStyle={styles.content}
-    data={section === "recommended" ? rows : []}
-    extraData={`${state.status}:${query}:${category}:${filter}:${singleColumn}:${loadingMoreExperience}:${experiencePageFailure?.code ?? "none"}:${loadingMoreProducts}:${productPageFailure?.code ?? "none"}`}
+  const tabs = <MarketTabs section={section} onSection={selectSection} onOpenCart={onOpenCart} />;
+  return <View style={styles.panes}>
+    <MarketRetainedPane selected={listVisible && section === "recommended"}>
+    <MarketList<ConnectedMarketRow> testID="market-recommended-list" onLayout={grid.onLayout}
+    data={rows}
+    extraData={`${state.status}:${query}:${category}:${filter}:${singleColumn}:${loadingMoreProducts}:${productPageFailure?.code ?? "none"}`}
     keyboardDismissMode="on-drag"
     keyboardShouldPersistTaps="handled"
     keyExtractor={(row) => row.id}
-    ListFooterComponent={data && section === "recommended" ? <ProductPagination
+    ListFooterComponent={data ? <ProductPagination
       failure={productPageFailure}
       loading={loadingMoreProducts}
+      refreshing={refreshing}
       nextCursor={data.nextProductCursor}
       productCount={data.products.length}
       capped={data.productsCapped}
@@ -112,9 +120,7 @@ function ConnectedMarketContent({ state, loadingMoreProducts, productPageFailure
       onLoadMore={onLoadMoreProducts}
       onRestart={onRetry}
     /> : null}
-    ListHeaderComponent={<MarketHeader onOpenSearch={onOpenSearch} section={section} onSection={selectSection}
-      onOpenStore={store => setOpenedStore({ type: "store", id: store.id, title: store.name, subtitle: "", imageUrl: store.logoUrl, badge: "" })}
-      onOpenCampaign={campaign => setOpenedCampaign(campaign.id)}
+    ListHeaderComponent={<MarketHeader tabs={tabs} onOpenSearch={onOpenSearch} refreshing={refreshing} refreshError={refreshError}
       data={data}
       query={query}
       state={state}
@@ -125,33 +131,33 @@ function ConnectedMarketContent({ state, loadingMoreProducts, productPageFailure
       filter={filter}
       onCategory={setCategory}
       onFilter={setFilter}
-      onOpenProduct={onOpenProduct}
-      onOpenCart={onOpenCart}
-      experiencePagination={data ? <ExperiencePagination count={data.experience.items.length} nextCursor={data.experience.nextCursor} capped={data.experience.capped} maxLoaded={maxLoaded} loading={loadingMoreExperience} failure={experiencePageFailure} onLoadMore={onLoadMoreExperience} onRestart={onRetry} /> : null}
     />}
     renderItem={({ item }) => <ConnectedMarketRowView
       cardWidth={grid.cardWidth} productColumns={singleColumn ? 1 : 2}
       row={item}
       onOpenProduct={onOpenProduct}
     />}
-    showsVerticalScrollIndicator={false}
-  />;
+    />
+    </MarketRetainedPane>
+    <MarketRetainedPane selected={listVisible && section === "following"}>
+      <MarketFollowingSection header={tabs} onOpenStore={store => setOpenedStore({ type: "store", id: store.id, title: store.name, subtitle: "", imageUrl: store.logoUrl, badge: "" })}
+        onOpenProduct={onOpenProduct} onFindStores={() => selectSection("recommended")} />
+    </MarketRetainedPane>
+    <MarketRetainedPane selected={listVisible && section === "crowdfunding"}>
+      <MarketCrowdfundingSection header={tabs} onOpenCampaign={campaign => setOpenedCampaign(campaign.id)} />
+    </MarketRetainedPane>
+    {openedCampaign ? <MarketRetainedPane key={openedCampaign} selected={!openedStore}>
+      <CrowdfundingDetailScreen campaignId={openedCampaign} onBack={() => setOpenedCampaign(null)} onOpenProduct={onOpenProduct}
+        onOpenStore={store => setOpenedStore({ type: "store", id: store.id, title: store.name, subtitle: "", imageUrl: store.logoUrl, badge: "" })} />
+    </MarketRetainedPane> : null}
+    {openedStore ? <MarketRetainedPane key={openedStore.id} selected>
+      <PublicEntityDetailScreen entity={openedStore} backLabel={messages.following.backToMarket} onBack={() => setOpenedStore(null)} onOpenProduct={onOpenProduct} />
+    </MarketRetainedPane> : null}
+  </View>;
 }
 
-function MarketHeader({ onOpenSearch, section, onSection, onOpenStore, onOpenCampaign, state, data, query, onQueryChange, onRetry, presentation, category, filter, onCategory, onFilter, onOpenProduct, onOpenCart, experiencePagination }: {
-  readonly onOpenSearch: () => void;
-  readonly section: MarketSection; readonly onSection: (value: MarketSection) => void;
-  readonly onOpenStore: (store: import("../../shared/catalog/marketFollowingRepository.ts").FollowedStore) => void;
-  readonly onOpenCampaign: (campaign: import("../../shared/catalog/crowdfundingRepository.ts").Campaign) => void;
-  readonly state: ConnectedMarketState; readonly data: ConnectedMarketData | null; readonly query: string;
-  readonly onQueryChange: (value: string) => void; readonly onRetry: () => void;
-  readonly presentation: ReturnType<typeof selectMarketPresentation>;
-  readonly category: string | null; readonly filter: MarketProductFilter;
-  readonly onCategory: (value: string | null) => void; readonly onFilter: (value: MarketProductFilter) => void;
-  readonly onOpenProduct: (id: string) => void; readonly onOpenCart: () => void; readonly experiencePagination: ReactNode;
-}) {
-  const [details, setDetails] = useState(false);
-  return <>
+function MarketTabs({ section, onSection, onOpenCart }: { readonly section: MarketSection; readonly onSection: (value: MarketSection) => void; readonly onOpenCart: () => void }) {
+  return (
     <View style={styles.headerRow}>
       <View accessibilityRole="tablist" style={styles.topTabs}>{(["recommended", "following", "crowdfunding"] as const).map(value => <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: section === value }} onPress={() => onSection(value)} style={styles.topTab}><Text style={[styles.topTabText, section === value && styles.topTabSelected]}>{messages.sections[value]}</Text>{section === value ? <View style={styles.topUnderline} /> : null}</Pressable>)}</View>
       {/* Account responses currently carry no verified store-management grant.
@@ -160,8 +166,22 @@ function MarketHeader({ onOpenSearch, section, onSection, onOpenStore, onOpenCam
         <Pressable accessibilityLabel={messages.cart} accessibilityRole="button" onPress={onOpenCart} style={styles.headerAction}><AppIcon name="cart" color={colors.ink} size={24} /></Pressable>
       </View>
     </View>
-    {section === "following" ? <MarketFollowingSection onOpenStore={onOpenStore} onOpenProduct={onOpenProduct} onFindStores={() => onSection("recommended")} />
-      : section === "crowdfunding" ? <MarketCrowdfundingSection onOpenCampaign={onOpenCampaign} /> : <>
+  );
+}
+
+function MarketHeader({ tabs, onOpenSearch, state, data, query, onQueryChange, onRetry, presentation, category, onCategory, filter, onFilter, refreshing, refreshError }: {
+  readonly tabs: ReactNode; readonly onOpenSearch: () => void;
+  readonly state: ConnectedMarketState; readonly data: ConnectedMarketData | null; readonly query: string;
+  readonly onQueryChange: (value: string) => void; readonly onRetry: () => void;
+  readonly presentation: ReturnType<typeof selectMarketPresentation>;
+  readonly category: string | null; readonly filter: MarketProductFilter;
+  readonly onCategory: (value: string | null) => void; readonly onFilter: (value: MarketProductFilter) => void;
+  readonly refreshing?: boolean; readonly refreshError?: MobileApiError | null;
+}) {
+  const [details, setDetails] = useState(false);
+  return <>
+    {tabs}
+    <MarketRefreshNotice visible={Boolean(refreshError && data)} busy={refreshing} onRetry={onRetry} />
     <Pressable accessibilityRole="button" accessibilityLabel={copy.search} onPress={onOpenSearch} style={styles.search}><SearchGlyph /><Text style={styles.searchPlaceholder}>{copy.search}</Text></Pressable>
     {state.status === "loading" ? <CardsSkeleton label={messages.loading} count={4} imageHeight={170} style={{ marginTop: spacing.sm }} /> : state.status === "error" ? <MarketStateCard alert title={messages.error} body={messages.errorBody} action={messages.retry} onAction={onRetry} /> : state.status === "empty" ? <MarketStateCard title={messages.empty} body={messages.emptyBody} action={messages.retry} onAction={onRetry} /> : null}
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryChips}>
@@ -175,7 +195,6 @@ function MarketHeader({ onOpenSearch, section, onSection, onOpenStore, onOpenCam
       {data ? <><></><></></> : null}
       <Pressable accessibilityRole="button" onPress={onRetry} style={styles.headerAction}><Text style={styles.loadedScope}>{messages.refresh}</Text></Pressable>
     </View> : null}
-    </>}
   </>;
 }
 
@@ -187,44 +206,13 @@ function ConnectedMarketRowView({ row, productColumns, cardWidth, onOpenProduct 
     price={formatMarketPrice(product.basePrice, product.currency)} customizable={product.customizable} width={cardWidth} productId={product.id} onOpen={() => onOpenProduct(product.id)} />)}</MarketProductRow>;
 }
 
-function ExperiencePagination({ count, nextCursor, capped, maxLoaded, loading, failure, onLoadMore, onRestart }: {
-  readonly count: number;
-  readonly nextCursor: string | null;
-  readonly capped: boolean;
-  readonly maxLoaded: number;
-  readonly loading: boolean;
-  readonly failure: MobileApiError | null;
-  readonly onLoadMore: () => void;
-  readonly onRestart: () => void;
-}) {
-  const restart = Boolean(failure && !failure.retryable);
-  const [details, setDetails] = useState(false);
-  return <View style={styles.pagination}>
-    <Pressable accessibilityRole="button" accessibilityState={{ expanded: details }} onPress={() => setDetails(value => !value)} style={styles.connectionDetails}><Text style={styles.loadedScope}>{details ? messages.hideDetails : messages.details}</Text></Pressable>
-    {details ? <Text accessibilityLiveRegion="polite" style={styles.loadedScope}>{capped ? `当前最多保留前 ${maxLoaded} 个市场栏目；刷新可获取最新发布排序。` : nextCursor ? `已加载 ${count} 个市场栏目，还有更多` : `共 ${count} 个市场栏目`}</Text> : null}
-    {failure ? <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.pageFailure}>
-      <Text accessibilityRole="header" style={styles.pageFailureTitle}>更多市场栏目读取失败</Text>
-      <Text style={styles.pageFailureBody}>{messages.errorBody}</Text>
-      {details ? <Text selectable style={styles.pageFailureMeta}>错误代码：{failure.code}{failure.traceId ? ` · Trace ID：${failure.traceId}` : ""}</Text> : null}
-    </View> : null}
-    {nextCursor ? <Pressable
-      accessibilityHint={restart ? "刷新市场" : failure ? "重试加载更多栏目" : "读取市场精选的下一页"}
-      accessibilityLabel={loading ? "正在读取更多市场栏目" : restart ? "重新读取市场" : failure ? "重试读取更多市场栏目" : "读取更多市场栏目"}
-      accessibilityRole="button"
-      accessibilityState={{ busy:loading,disabled:loading }}
-      disabled={loading}
-      onPress={restart ? onRestart : onLoadMore}
-      style={({ pressed }) => [styles.loadMore,loading && styles.disabled,pressed && !loading && styles.pressed]}
-    >{loading ? <ActivityIndicator color={colors.inverse} /> : null}<Text style={styles.loadMoreText}>{loading ? "正在读取更多…" : restart ? "重新读取市场" : failure ? "重试读取更多" : "读取更多精选"}</Text></Pressable> : null}
-  </View>;
-}
-
-function ProductPagination({ productCount, nextCursor, capped, maxLoaded, loading, failure, onLoadMore, onRestart }: {
+function ProductPagination({ productCount, nextCursor, capped, maxLoaded, loading, refreshing = false, failure, onLoadMore, onRestart }: {
   readonly productCount: number;
   readonly nextCursor: string | null;
   readonly capped: boolean;
   readonly maxLoaded: number;
   readonly loading: boolean;
+  readonly refreshing?: boolean;
   readonly failure: MobileApiError | null;
   readonly onLoadMore: () => void;
   readonly onRestart: () => void;
@@ -243,10 +231,10 @@ function ProductPagination({ productCount, nextCursor, capped, maxLoaded, loadin
       accessibilityHint={restart ? "刷新商品列表" : failure ? "重试加载更多商品" : "读取商品目录的下一页"}
       accessibilityLabel={loading ? "正在读取更多商品" : restart ? "重新读取商品目录" : failure ? "重试读取更多商品" : "读取更多商品"}
       accessibilityRole="button"
-      accessibilityState={{ busy:loading,disabled:loading }}
-      disabled={loading}
+      accessibilityState={{ busy:loading || refreshing,disabled:loading || refreshing }}
+      disabled={loading || refreshing}
       onPress={restart ? onRestart : onLoadMore}
-      style={({ pressed }) => [styles.loadMore, loading && styles.disabled, pressed && !loading && styles.pressed]}
+      style={({ pressed }) => [styles.loadMore, (loading || refreshing) && styles.disabled, pressed && !loading && !refreshing && styles.pressed]}
     >{loading ? <ActivityIndicator color={colors.inverse} /> : null}<Text style={styles.loadMoreText}>{loading ? "正在读取更多…" : restart ? "重新读取目录" : failure ? "重试读取更多" : "读取更多"}</Text></Pressable> : null}
   </View>;
 }
@@ -256,6 +244,7 @@ function failureMeta(error: MobileApiError): string {
 }
 
 const styles = StyleSheet.create({
+  panes: { flex: 1 },
   searchPlaceholder: { ...typography.body, color: colors.quiet, flex: 1 },
   topTabs: { flexDirection: "row", gap: spacing.xxs },
   topTab: { minHeight: touchTargets.minimum, minWidth: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
