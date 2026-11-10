@@ -59,3 +59,4 @@ ops/crowdfunding-cover-20261110/evidence/*.png binary
 # Quota release seals exact source and uploaded archive bytes.
 ops/ai-quota-release-20261110/** text eol=lf
 deliverables/ai-quota-release-20261110-v1/** -text
+ops/ai-quota-release-20261110/evidence/local-image-receipt.json -text

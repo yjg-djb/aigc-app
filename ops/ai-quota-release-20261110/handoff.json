@@ -1,0 +1,19 @@
+{
+  "status": "quota-release-package-ready-not-deployed",
+  "controllerSource": "5f391da6ca6d6ef39ba4fe18f5a0f143d0b1fab9",
+  "fixCommit": "4592d90035abd9f7f0361ad7dbf8b53b0c76caa0",
+  "filename": "ai-quota-release-20261110-v1.py.gz",
+  "bytes": 3796248,
+  "sha256": "acdac86eedaa643f50a2c4f884893695d05376428f52943e7c149656170bb6c5",
+  "entrySha256": "90ff63d76e4e8f3df526246e3b3788fb56599251c46bf5b33e0cdde4933111af",
+  "unit": "ido-ai-quota-release-20261110-v1",
+  "log": "/var/lib/ido-ai-deployment-34bcd68236c945dcaa6c181b1d505867/ido-ai-quota-release-20261110-v1/progress.log",
+  "operation": "/var/lib/ido-ai-deployment-34bcd68236c945dcaa6c181b1d505867/ai-quota-switch-20261110-v1",
+  "baselineApi": "sha256:4722b8de471adff58637c3c913bfe7a6c5590721dc4f592e8d14580cc06a5869",
+  "sourceManifestSha256": "b6b687353fa5126c5d242ca9f3458682ce16bc685653f65f5862439170519718",
+  "oneUpload": true,
+  "oneLaunch": true,
+  "webChanged": false,
+  "schemaChanges": 0,
+  "mobileBuilds": 0
+}
