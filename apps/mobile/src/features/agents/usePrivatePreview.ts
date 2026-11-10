@@ -53,7 +53,7 @@ export function usePrivatePreview(source: object | null, key: string, read: (sig
     if (!owner || !key) return;
     const abort = new AbortController();
     const scope = createPreviewScope(setValue), publish = scope.publish;
-    let live = true, deadline = 0, transientRetries = 0, renew: ReturnType<typeof setTimeout> | undefined, expiry: ReturnType<typeof setTimeout> | undefined;
+    let live = true, deadline = 0, transientRetries = 0, gateRetries = 0, renew: ReturnType<typeof setTimeout> | undefined, expiry: ReturnType<typeof setTimeout> | undefined;
     // Manual refresh may start a new effect, but never grants a new lifetime to
     // the current pixels. Keep their original hard deadline while replacement loads.
     const retained = latest.current;
@@ -74,7 +74,7 @@ export function usePrivatePreview(source: object | null, key: string, read: (sig
         const remaining = nextDeadline - Date.now();
         if (!Number.isFinite(remaining) || remaining <= 0) throw Error("IMAGE_EXPIRED");
         clearTimeout(expiry);
-        transientRetries = 0;
+        transientRetries = 0; gateRetries = 0;
         publish({ owner: owner!, key, preview });
         // Keep the hard authorization deadline even if renewal hangs or fails.
         expiry = setTimeout(() => publish({ owner: owner!, key, error: errorText }), remaining);
@@ -86,6 +86,13 @@ export function usePrivatePreview(source: object | null, key: string, read: (sig
       } catch (error) {
         if (!live) return;
         const kind = error && typeof error === "object" && "kind" in error ? error.kind : null;
+        const code = error && typeof error === "object" && "code" in error ? error.code : null;
+        if (kind === "cancelled" && code === "SCREEN_NOT_ACTIVE" && gateRetries++ < 3) {
+          // The screen's request gate was closed for a moment (it reopens in the parent's effect, after this one):
+          // not a failed image. Keep any still-valid frame and read again shortly.
+          renew = setTimeout(() => { void load(); }, 300);
+          return;
+        }
         if (["network", "timeout", "offline"].includes(String(kind)) && deadline > Date.now()) {
           // A brief connection loss may keep only the still-authorized frame, never past expiry.
           if (transientRetries++ === 0 && deadline - Date.now() > 2_000) renew = setTimeout(() => { void load(); }, 2_000);
@@ -95,7 +102,9 @@ export function usePrivatePreview(source: object | null, key: string, read: (sig
         clearTimeout(expiry); publish({ owner: owner!, key, error: errorText });
       }
     }
-    void load();
+    // Start after the commit: a parent screen reopens its request gate in its own layout effect, which runs after
+    // this child's (display cards showed "重新加载图片" on iOS 33, 2026-11-10).
+    void Promise.resolve().then(() => { if (live) return load(); });
     return () => { live = false; scope.dispose(); abort.abort(); clearTimeout(renew); clearTimeout(expiry); };
   }, [owner, key, attempt, errorText]);
   return { preview: current?.preview, error: current?.error, loading: !!owner && !!key && !current,

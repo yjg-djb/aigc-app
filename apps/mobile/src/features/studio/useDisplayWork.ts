@@ -15,8 +15,10 @@ export function useDisplayWork(client: AgentWorkspaceClient | null, id: string |
   useLayoutEffect(() => {
     if (!client || !id) return;
     const abort = new AbortController(); let active = true;
-    void client.getConfirmedWork(id, abort.signal, { recent: true }).then(({ item: task }) => {
-      if (active) setValue({ client, id, revision, ...(sceneWorks([task]).length ? { task } : { error: aiCanvasCopy.sourceUnavailable }) });
+    // Start after the commit: the parent screen reopens the client's request gate in its own layout effect, which
+    // runs after this child's (cards read too early and failed on iOS 33, 2026-11-10).
+    void Promise.resolve().then(() => active ? client.getConfirmedWork(id, abort.signal, { recent: true }) : null).then(read => {
+      if (active && read) setValue({ client, id, revision, ...(sceneWorks([read.item]).length ? { task: read.item } : { error: aiCanvasCopy.sourceUnavailable }) });
     }, error => { if (active) setValue({ client, id, revision, error: agentWorkspaceError(error, "read") }); });
     return () => { active = false; abort.abort(); };
   }, [client, id, revision]);

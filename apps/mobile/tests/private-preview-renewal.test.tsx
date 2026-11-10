@@ -152,3 +152,37 @@ it.each(["owner", "key"] as const)("rejects a late previous renewal after changi
   await act(async () => finish(preview()));
   expect(hook.result.current.preview).toBe(replacement);
 });
+
+// Display "我的作品" cards showed "重新加载图片" on iOS 33 (2026-11-10): a card's layout effect read the image before
+// its parent screen's layout effect reopened the request gate, and the gate's "screen not active" refusal was
+// treated as a failed image. The read now starts after the commit, and a gate refusal is retried, never shown.
+it("reads after the parent screen opens its request gate in the same commit", async () => {
+  vi.useRealTimers();
+  const { render } = await import("@testing-library/react");
+  const { useLayoutEffect } = await import("react");
+  let open = false;
+  const read = vi.fn(async () => {
+    if (!open) throw Object.assign(Error("closed"), { kind: "cancelled", code: "SCREEN_NOT_ACTIVE" });
+    return preview();
+  });
+  let seen: ReturnType<typeof usePrivatePreview> | null = null;
+  function Card() { seen = usePrivatePreview(owner, "work-1", read, "failed"); return null; }
+  function Screen() { useLayoutEffect(() => { open = true; return () => { open = false; }; }, []); return <Card />; }
+  render(<Screen />);
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); });
+  expect(seen!.error).toBeUndefined();
+  expect(seen!.preview).toBeDefined();
+});
+
+it("retries a gate refusal quietly instead of showing a failed image", async () => {
+  const read = vi.fn()
+    .mockRejectedValueOnce(Object.assign(Error("closed"), { kind: "cancelled", code: "SCREEN_NOT_ACTIVE" }))
+    .mockResolvedValueOnce(preview());
+  const hook = renderHook(() => usePrivatePreview(owner, "work-2", read, "failed")); await flush();
+  expect(hook.result.current.error).toBeUndefined();
+  expect(hook.result.current.loading).toBe(true);
+  await act(() => vi.advanceTimersByTimeAsync(400));
+  expect(read).toHaveBeenCalledTimes(2);
+  expect(hook.result.current.preview).toBeDefined();
+  expect(hook.result.current.error).toBeUndefined();
+});
