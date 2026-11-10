@@ -1,0 +1,17 @@
+{
+  "status": "switch-package-ready-not-deployed",
+  "sourceCommit": "71cc43296b624ebe128e3da5d0669df2e6302460",
+  "filename": "crowdfunding-cover-switch-20261110-v1.py.gz",
+  "bytes": 745536,
+  "sha256": "2a91a63de9ffcf582c1701752355dda1ea4d9d43aeb6bb62d800d0a3f0b0b1b4",
+  "scriptSha256": "0deb0a0f22e77747e10992a3b4dea0868e2b7850e97a039638268395fde2250a",
+  "apiImage": "sha256:4722b8de471adff58637c3c913bfe7a6c5590721dc4f592e8d14580cc06a5869",
+  "receiptSha256": "aa78dfab3c0cebc00ca972c84dd4c99f81194ad64bbb1317e3d8d77fe2cdb2d4",
+  "runtime": "/srv/ido-mobile-candidate-v1/crowdfunding-cover-20261110-v1",
+  "manifest": "b3815a9adcacafc87a96bec31a01c967588bd8f14a342b28d89edae7cb6085db",
+  "template": "9f266664b6dd2de14ce54233bb8bfbe95c379212c63e821535b6842aeb5239fc",
+  "unit": "ido-cover-switch-20261110-v1",
+  "log": "/var/lib/ido-ai-deployment-34bcd68236c945dcaa6c181b1d505867/ido-cover-switch-20261110-v1/progress.log",
+  "operation": "/var/lib/ido-ai-deployment-34bcd68236c945dcaa6c181b1d505867/crowdfunding-cover-switch-20261110-v1",
+  "mobileBuilds": 0
+}

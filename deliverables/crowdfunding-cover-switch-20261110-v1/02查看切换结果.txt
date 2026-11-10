@@ -1,0 +1,3 @@
+sudo -n systemctl show ido-cover-switch-20261110-v1.service --no-pager --property=ActiveState,SubState,Result,ExecMainStatus
+sudo -n tail -n 12 /var/lib/ido-ai-deployment-34bcd68236c945dcaa6c181b1d505867/ido-cover-switch-20261110-v1/progress.log
+sudo -n test ! -f /var/lib/ido-ai-deployment-34bcd68236c945dcaa6c181b1d505867/crowdfunding-cover-switch-20261110-v1/complete.json || sudo -n cat /var/lib/ido-ai-deployment-34bcd68236c945dcaa6c181b1d505867/crowdfunding-cover-switch-20261110-v1/complete.json

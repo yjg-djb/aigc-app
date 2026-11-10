@@ -1,0 +1,15 @@
+{
+  "status": "local-encrypted-0148-restore-passed",
+  "tables": 230,
+  "rows": 164,
+  "sha256": "fa159e851725939623626bbf2d4684da591d474cc6008a9ff35f58289d6edb1b",
+  "roles": [
+    "ido_display_source_eraser_v1"
+  ],
+  "allTablesEqual": true,
+  "sourceUnchanged": true,
+  "encrypted": true,
+  "tamperedEnvelopeRejected": true,
+  "serverChanged": false,
+  "windowsAdaptation": "subprocess pipe reader only"
+}
