@@ -1,0 +1,2 @@
+sudo -n grep -H -E '^[[:space:]]*(authenticator|installer|webroot_path)[[:space:]]*=' /etc/letsencrypt/renewal/staging.fcztcx.com.conf /etc/letsencrypt/renewal/fcztcx-official.conf
+sudo -n systemctl show certbot.service --no-pager --property=Result,ExecMainStatus,ExecMainExitTimestamp

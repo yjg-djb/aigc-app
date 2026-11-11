@@ -60,12 +60,18 @@
       "kind": "certV2Uploaded",
       "attachment": "codex-clipboard-018ac03d-b6bf-45fe-811c-ae1740dde80c.png",
       "rawSha256": "329027bd138e1e81f1a5ce8f0cc97aec2ec06773b5a115516c89aace79c8d9a8"
+    },
+    {
+      "kind": "hostNginxAndRenewalInventory",
+      "attachment": "codex-clipboard-418e819b-8d3e-4989-9bf5-0a5e346a7271.png",
+      "rawSha256": "eddf74e261416f612e1b4789a3f0b81d7c1f22800894ad8c54d46afc4f834061"
     }
   ],
   "remaining": [
-    "Current host Nginx and issuance/renewal configuration",
-    "Dedicated API certificate issuance and automatic renewal strategy",
-    "Current configuration bindings, unique installation package, actual business stack rehearsal"
+    "Current renewal authenticator and last Certbot service result; timer presence is insufficient",
+    "Current effective Nginx configuration, loopback upstream and trusted CA binding",
+    "Dedicated API certificate issuance, deployment, automatic renewal and reload verification",
+    "Unique installation package and actual business stack rehearsal"
   ],
   "mutations": {
     "dns": false,
@@ -78,5 +84,24 @@
     "Certificate inventory is not exhaustive; do not infer no other certificate exists",
     "Public TLS observation does not prove renewal automation or server file paths",
     "No api DNS record has been created and formal entry is not deployed"
-  ]
+  ],
+  "updatedAt": "2026-11-11T10:01:57.484633+00:00",
+  "hostRenewalObservation": {
+    "source": "user-terminal-screenshot",
+    "hostname": "ido-staging-app-01",
+    "nginxVersion": "1.24.0 (Ubuntu)",
+    "timerUnit": "certbot.timer",
+    "serviceUnit": "certbot.service",
+    "timerLastTriggeredAt": "2026-11-11T13:01:18+08:00",
+    "timerNextTriggerAt": "2026-11-12T00:10:53+08:00",
+    "renewalFiles": [
+      "fcztcx-official.conf",
+      "staging.fcztcx.com.conf"
+    ],
+    "authenticatorVerified": false,
+    "lastServiceResultVerified": false,
+    "successfulRenewalVerified": false,
+    "effectiveNginxConfigBound": false,
+    "sealedRawReceipt": false
+  }
 }

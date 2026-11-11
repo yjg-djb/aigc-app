@@ -9,6 +9,7 @@ API_HOST = "api.fcztcx.com"
 LEGACY_HOST = "staging.fcztcx.com"
 UPSTREAM = "https://127.0.0.1:18443"
 PREFIX = "/mobile-candidate/app-api"
+ACME_WEBROOT = "/var/lib/letsencrypt/ido-production-api"
 
 
 def certificate_path(value):
@@ -46,7 +47,8 @@ def main():
     with args.output.open("xb") as stream:
         stream.write(raw)
     print(json.dumps({"status": "entry-rendered-not-installed", "sha256": hashlib.sha256(raw).hexdigest(),
-                      "apiBaseUrl": "https://" + API_HOST, "upstream": UPSTREAM,
+                      "apiBaseUrl": "https://" + API_HOST, "upstream": UPSTREAM, "acmeWebroot": ACME_WEBROOT,
+                      "certificateIssued": False, "renewalInstalled": False,
                       "legacyIssuerChanged": False, "notifyUrlChanged": False,
                       "servicesChanged": False, "publicAdmissionApproved": False}))
 

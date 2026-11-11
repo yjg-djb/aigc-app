@@ -65,6 +65,37 @@ def errors():
     assert request('/api/cors',headers={'Origin':'https://staging.fcztcx.com'})[0]==200
     assert request('/api/transport','POST',b'a'*1048577)[0]==413
     c=http.client.HTTPConnection('127.0.0.1',80,timeout=5);c.request('POST','/api/payments/provider-events/alipay',b'synthetic',{'Host':'api.fcztcx.com'});r=c.getresponse();assert r.status==426 and r.getheader('Location') is None;r.read();c.close()
+def plain(path,method='GET',headers=None,body=None):
+    c=http.client.HTTPConnection('127.0.0.1',80,timeout=5)
+    c.request(method,path,body,headers or {'Host':'api.fcztcx.com'})
+    r=c.getresponse();data=r.read();h=dict(r.getheaders());status=r.status;c.close();return status,h,data
+
+def acme():
+    token='Synthetic_ChallengeToken_0123456789012345678901'
+    path='/.well-known/acme-challenge/'+token
+    expected=b'Synthetic-key-authorization.not-a-real-account-key'
+    s,h,b=plain(path);assert s==200 and b==expected and h['Content-Type'].startswith('text/plain') and h['Cache-Control']=='no-store'
+    s,h,b=plain(path,'HEAD',{'Host':'api.fcztcx.com:80'});assert s==200 and b==b'' and h['Content-Length']==str(len(expected))
+    for method in ('POST','PUT','PATCH','DELETE','OPTIONS'):
+        s,h,b=plain(path,method,body=b'overwrite-denied');assert s==405 and h.get('Cache-Control')=='no-store',(method,s)
+    assert plain(path)[2]==expected
+    s,h,b=plain(path,headers={'Host':'other.invalid'});assert s==421 and h.get('Cache-Control')=='no-store'
+    assert plain(path,headers={'Host':'api.fcztcx.com:443'})[0]==421
+    # Exactly one public file namespace; no listing, arbitrary filenames, symlinks,
+    # decoded/normalized path admission or query-string ambiguity.
+    for invalid in ('/.well-known/acme-challenge/','/.well-known/acme-challenge/private.pem',
+        '/.well-known/acme-challenge/'+token+'?x=1','/.well-known/acme-challenge/%53'+token[1:],
+        '/.well-known//acme-challenge/'+token,'/x/../.well-known/acme-challenge/'+token,
+        '/.well-known/acme-challenge/../'+token,'/.well-known/acme-challenge/'+token+'%2fsecret',
+        '/.well-known/acme-challenge/'+token+'%00','/.well-known/acme-challenge/'+'a'*257,
+        '/.well-known/acme-challenge/Linked_ChallengeToken_012345678901234567890123',
+        '/.well-known/acme-challenge/Missing_ChallengeToken_01234567890123456789012',
+        '/private.pem'):
+        s,h,b=plain(invalid);assert s in (400,403,404,426), (invalid,s,b[:100])
+        assert b!=expected and b'BEGIN CERTIFICATE' not in b and h.get('Cache-Control')=='no-store',invalid
+    assert request(path)[0]==404
+    s,h,b=plain('/api/health');assert s==426 and 'Location' not in h
+
 if '--unavailable' in sys.argv:
     for _ in range(20):
         s,h,b=request('/api/health')
@@ -73,5 +104,5 @@ if '--unavailable' in sys.argv:
     assert s==503 and json.loads(b)['error']=='API_ENTRY_UNAVAILABLE' and h.get('Cache-Control')=='no-store',(s,h,b[:300])
     print('TLS failure rejected without fallback');sys.exit(0)
 probe()
-for name,action in [('raw-path-and-query',route),('post-bytes-and-authority',post),('write-methods',methods),('rejected-paths-and-hosts',paths),('private-images-no-cache',private),('materials-range-head-10MiB-36s',material),('errors-cors-size-no-retry-no-redirect',errors)]:check(name,action)
+for name,action in [('raw-path-and-query',route),('post-bytes-and-authority',post),('write-methods',methods),('rejected-paths-and-hosts',paths),('private-images-no-cache',private),('materials-range-head-10MiB-36s',material),('errors-cors-size-no-retry-no-redirect',errors),('http-acme-token-host-method-traversal-symlink',acme)]:check(name,action)
 print(json.dumps({'checks':passed,'status':'transport-passed','realNginx':True,'realTls':True,'upstream':'synthetic-transport-only','businessAcceptance':False,'paidCalls':0}))

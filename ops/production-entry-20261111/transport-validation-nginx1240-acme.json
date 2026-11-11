@@ -1,0 +1,41 @@
+{
+  "checks": [
+    "raw-path-and-query",
+    "post-bytes-and-authority",
+    "write-methods",
+    "rejected-paths-and-hosts",
+    "private-images-no-cache",
+    "materials-range-head-10MiB-36s",
+    "errors-cors-size-no-retry-no-redirect",
+    "http-acme-token-host-method-traversal-symlink",
+    "upstream-tls-wrong-host-rejected",
+    "upstream-tls-wrong-ca-rejected"
+  ],
+  "status": "transport-passed",
+  "realNginx": true,
+  "realTls": true,
+  "upstream": "synthetic-transport-only",
+  "businessAcceptance": false,
+  "paidCalls": 0,
+  "observedAt": "2026-11-11T10:00:19.123280+00:00",
+  "nginxImage": "nginx@sha256:77e5d4a6ad906c5d3793764085706577fa705b1dc6f244ea0241c4b5e2155385",
+  "nginxVersion": "nginx version: nginx/1.24.0",
+  "sourceFiles": {
+    "entry.conf.in": "c930bfeacab7efb41db71fca4a90478d8eb6943527562c722a993ace4fe1807b",
+    "fixture_client.py": "3439d09c5239bccddeec049c972c0c8a2508d835df7eaea963502e99965d5202",
+    "fixture_upstream.py": "ea7ad2322fc2d96b7181db900be38f2ff8f5bbfaa9ac21145ca75b69209ec910",
+    "rehearse.py": "b9c9362256fa6530920a8b8e82a38b247ef822c48408c24e55578ee47f4014a6",
+    "render.py": "178bd4227042950909dcb2e17368942eb5003f9adbb94ce65902660b7a412d19",
+    "test_render.py": "cdd61c0197ed14b7c45861b0b6b5f3be60e540d290986b7b53741844e464fcc5"
+  },
+  "servicesChanged": false,
+  "mobileBuilds": 0,
+  "isolatedNetwork": "none",
+  "publicHostPorts": 0,
+  "actualHostNginxVerified": false,
+  "liveDnsAndCertificateVerified": false,
+  "distribution": "official-alpine-container; not Ubuntu host package",
+  "acmeCertificateIssued": false,
+  "renewalJobInstalled": false,
+  "webroot": "/var/lib/letsencrypt/ido-production-api"
+}

@@ -9,6 +9,15 @@ map "$ssl_server_name:$http_host" $ido_production_api_authority {
     "api.fcztcx.com:api.fcztcx.com" 1;
     "api.fcztcx.com:api.fcztcx.com:443" 1;
 }
+map $http_host $ido_production_api_http_authority {
+    default 0;
+    "api.fcztcx.com" 1;
+    "api.fcztcx.com:80" 1;
+}
+map $request_uri $ido_production_api_acme_path {
+    default 0;
+    "~^/\.well-known/acme-challenge/[A-Za-z0-9_-]{22,256}$" 1;
+}
 map $upstream_status $ido_production_api_local_cache {
     default "";
     "" "no-store";
@@ -24,7 +33,23 @@ server {
     error_log /var/log/nginx/ido-production-api.error.log error;
     default_type application/json;
     add_header Cache-Control no-store always;
-    return 426 '{"error":"HTTPS_REQUIRED"}';
+    if ($ido_production_api_http_authority = 0) {
+        return 421 '{"error":"ENTRY_AUTHORITY_REJECTED"}';
+    }
+    # Dedicated public challenge files only. Raw-URI validation prevents nginx
+    # normalization from admitting encoded names, traversal or duplicate slashes.
+    location ~ "^/\.well-known/acme-challenge/[A-Za-z0-9_-]{22,256}$" {
+        if ($ido_production_api_acme_path = 0) { return 404; }
+        if ($request_method !~ "^(GET|HEAD)$") { return 405; }
+        root /var/lib/letsencrypt/ido-production-api;
+        default_type text/plain;
+        autoindex off;
+        disable_symlinks on;
+        open_file_cache off;
+        try_files $uri =404;
+    }
+    location /.well-known/acme-challenge/ { return 404; }
+    location / { return 426 '{"error":"HTTPS_REQUIRED"}'; }
 }
 server {
     listen 443 ssl;

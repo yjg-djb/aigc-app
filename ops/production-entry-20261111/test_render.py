@@ -9,6 +9,16 @@ class RenderTests(unittest.TestCase):
         result=mod.render("/etc/nginx/api/fullchain.pem","/etc/nginx/api/key.pem","/etc/nginx/ido-mobile-candidate/authority.pem")
         self.assertNotIn("@@",result)
         self.assertIn("proxy_ssl_verify on;",result)
+    def test_challenge_is_fixed_webroot_without_issuance_or_http_api_redirect(self):
+        result=mod.render("/etc/nginx/api/fullchain.pem","/etc/nginx/api/key.pem","/etc/nginx/ido-mobile-candidate/authority.pem")
+        self.assertIn("root "+mod.ACME_WEBROOT+";",result)
+        self.assertIn("disable_symlinks on;",result)
+        self.assertIn("open_file_cache off;",result)
+        self.assertIn('if ($ido_production_api_acme_path = 0) { return 404; }',result)
+        self.assertIn('if ($request_method !~ "^(GET|HEAD)$") { return 405; }',result)
+        self.assertIn('location / { return 426',result)
+        self.assertNotIn("return 301",result)
+        self.assertNotIn("return 302",result)
     def test_rejects_nginx_injection_and_path_ambiguity(self):
         for path in ["/tmp/key.pem","/etc/nginx/a/../key.pem","/etc/nginx/./key.pem","/etc/nginx//key.pem",
                      "/etc/nginx/$key.pem","/etc/nginx/key.pem; return 200;", "/etc/nginx/key.pem\n}", "key.pem", "/etc/nginx/a.key", None]:
