@@ -1,6 +1,8 @@
 import json
+from datetime import UTC, datetime
 from pathlib import Path
 
+from app.config.ai_service_admission import current_ai_service_admission
 from app.config.settings import get_settings
 from app.schemas.mobile_contract import (
     CategoryCapabilityManifest,
@@ -21,10 +23,15 @@ def build_mobile_integration_manifest() -> dict[str, object]:
     """Return a non-secret hand-off descriptor for mobile pre-integration work."""
 
     capabilities = load_capabilities()
+    admission = current_ai_service_admission(require_current=False)
+    public_allowed = admission["mode"] == "public" and datetime.fromisoformat(
+        str(admission["expires_at"]).replace("Z", "+00:00")
+    ) > datetime.now(UTC)
     return {
         "contract_version": "1.0.0",
         "release_scope": "pre_integration_only",
-        "real_user_traffic_allowed": False,
+        "real_user_traffic_allowed": public_allowed,
+        "managed_service_admission": admission,
         "creative_submission_lookup": {
             "version": "1.0.0",
             "durable": get_settings().task_store_backend == "postgres",

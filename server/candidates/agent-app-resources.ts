@@ -1,3 +1,4 @@
+import { loadAiServiceAdmission } from "./ai-service-admission.ts";
 import { selectDesignerOrderHostProfile } from "./designer-order-host-profile.ts";
 import { createDesignerOrderHostSchemaVerifier } from "./designer-order-host-schema.ts";
 import { assertDisplayErasureCoverage } from "../storage/postgres/account-display-erasure.ts";
@@ -94,6 +95,7 @@ export function diagnoseAgentAppResourceFactory(options: AgentAppResourceFactory
 
 /** Captures deployment inputs once, then creates the host's real database/SDK/identity/Agent adapters as one unit. */
 export function createAgentAppResourceFactory(options: AgentAppResourceFactoryOptions) {
+  const serviceAdmission = loadAiServiceAdmission(options.environment);
   if (!diagnoseAgentAppResourceFactory(options).ready) throw agentAppError("AI_AGENT_APP_RESOURCE_CONFIGURATION_INVALID", 500);
   if (![undefined,"false","true"].includes(options.environment.CREATIVE_MATERIALS_ENABLED)) throw agentAppError("MATERIAL_CONFIGURATION_INVALID",500);
   if (![undefined,"false","true"].includes(options.environment.VEHICLE_DISPLAY_ENABLED)
@@ -101,7 +103,7 @@ export function createAgentAppResourceFactory(options: AgentAppResourceFactoryOp
     throw agentAppError("AI_DISPLAY_VEHICLE_CONFIGURATION_INVALID",500);
   const productsEnabled=options.environment.DISPLAY_PRODUCTS_ENABLED==="true";
   if(![undefined,"false","true"].includes(options.environment.DISPLAY_PRODUCTS_ENABLED)
-    || productsEnabled !== (selectDesignerOrderHostProfile(options.environment)?.id === "display-products-0148"))
+    || productsEnabled !== (["display-products-0148", "display-products-0149"].includes(selectDesignerOrderHostProfile(options.environment)?.id ?? "")))
     throw agentAppError("AI_DISPLAY_PRODUCTS_CONFIGURATION_INVALID",500);
   const input = loadAgentAppResourceConfiguration(options.environment), services = Object.freeze({ ...options.services });
   const mediaConfiguration = options.environment.AGENT_APP_MEDIA_MODE === undefined ? undefined : loadAgentAppMediaConfiguration(options.environment);
@@ -115,12 +117,13 @@ export function createAgentAppResourceFactory(options: AgentAppResourceFactoryOp
   const imageValidationMode = options.environment.AGENT_APP_PERSON_PHOTO_IMAGE_VALIDATION ?? "disabled";
   if (imageValidationMode !== "agent" && imageValidationMode !== "disabled") throw agentAppError("AI_AGENT_APP_IMAGE_VALIDATION_MODE_INVALID", 500);
   return async (configuration: AgentAppHostConfiguration): Promise<AgentAppHostResources> => {
+    if (JSON.stringify(serviceAdmission) !== JSON.stringify(configuration.serviceAdmission)) throw agentAppError("AI_PUBLIC_COMPANION_MISMATCH", 503);
     if (input.creative.scopeHash !== configuration.policies.creative.scopeHash || input.display.scopeHash !== configuration.policies.display.scopeHash) throw agentAppError("AI_AGENT_APP_SCOPE_CONFLICT", 500);
     assertPrivateStorageIdentity(configuration.storageIdentity, input.storage.provider === "aliyun-oss" ? ossPrivateStorageIdentity(input.storage) : privateStorageIdentity(input.storage));
     const engineEnvironment = (lane: typeof input.creative) => ({ AI_ENGINE_ENABLED: "true", AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: "false",
       AI_ENGINE_BASE_URL: lane.baseUrl, AI_ENGINE_API_TOKEN: lane.token, AI_ENGINE_TIMEOUT_MS: String(input.timeoutMs), AI_ENGINE_CONTRACT_VERSION: "1.0.0", AI_ENGINE_RELEASE_SCOPE: "pre_integration_only" });
-    const creativeAdapter = createAiEngineStagingAdapter(engineEnvironment(input.creative), transports.agent);
-    const displayAdapter = createDisplayAgentStagingAdapter(engineEnvironment(input.display), transports.agent);
+    const creativeAdapter = createAiEngineStagingAdapter(engineEnvironment(input.creative), transports.agent, serviceAdmission);
+    const displayAdapter = createDisplayAgentStagingAdapter(engineEnvironment(input.display), transports.agent, serviceAdmission);
     const creative = { ...creativeAdapter, async preflightSubmission() {
       // A public manifest does not prove service authentication or durable lookup support.
       if (await creativeAdapter.findSubmission(randomUUID(), randomUUID(), randomUUID()) !== null) throw agentAppError("AI_AGENT_APP_HOST_PREFLIGHT_REQUIRED", 503);

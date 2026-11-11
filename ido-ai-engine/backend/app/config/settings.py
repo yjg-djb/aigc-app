@@ -16,6 +16,13 @@ class Settings(BaseSettings):
     service_name: str = "IDO AI Creative Engine"
     service_version: str = "0.5.0"
     environment: Literal["development", "test", "staging", "production"] = "development"
+    ai_service_mode: Literal["internal-test", "public"] = "internal-test"
+    ai_service_readiness_path: str | None = None
+    ai_service_readiness_sha256: str | None = None
+    ai_service_release_sha: str | None = None
+    ai_service_schema_version: str | None = None
+    ai_service_app_origin: str | None = None
+    ai_service_text_model: str | None = None
     debug: bool = False
     api_v1_prefix: str = "/api/v1"
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])

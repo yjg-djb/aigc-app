@@ -1,4 +1,5 @@
 import { pathToFileURL } from "node:url";
+import { loadAiServiceAdmission } from "../candidates/ai-service-admission.ts";
 
 import { createAiEngineStagingAdapter } from "../integrations/ai-engine-staging-adapter.ts";
 
@@ -16,6 +17,7 @@ function configurationError(message, code = "APP_API_GATEWAY_CONFIGURATION_INVAL
  */
 export async function startAppApi(options = {}) {
   const environment = options.environment ?? process.env;
+  loadAiServiceAdmission(environment);
   const realUserTrafficGate = String(
     environment.AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED ?? "",
   ).trim().toLowerCase();

@@ -149,6 +149,7 @@ import { designerOrderLedger } from "./candidates/designer-order-ledger.ts";
 import { createDesignerOrderRuntimeFromEnvironment } from "./candidates/designer-order-resources.ts";
 import { managementAppRuntimeMigrations, agentAppRuntimeMigrations, designerAppRuntimeMigrations, tryOnAppRuntimeMigrations, heldAppRuntimeMigrations, tryOnV2AppRuntimeMigrations } from "./candidates/agent-app-migrations.ts";
 import { isManagedAgentPath, isAnonymousDesignerTemplateRead, isAnonymousMaterialRead } from "./api/agent-app-routing.ts";
+import { assertManagedPublicAiHost, loadAiServiceAdmission } from "./candidates/ai-service-admission.ts";
 import { loadAlipayServerConfiguration } from "./candidates/alipay-server-configuration.ts";
 import { createAlipayServerRuntime } from "./candidates/alipay-server-runtime.ts";
 import { loadMobileNativeAuthConfiguration, createMobileNativeAuthRuntime } from "./candidates/mobile-native-auth-runtime.ts";
@@ -175,6 +176,7 @@ loadEnvFile();
 assertAgentAppApiProfileSupported(process.env);
 if (selectDesignerOrderHostProfile(process.env)) validateAgentAppApiEnvironment(process.env, undefined, PRIVATE_OPERATIONS_BOOTSTRAP_ENVIRONMENT);
 
+const AI_SERVICE_ADMISSION = loadAiServiceAdmission(process.env);
 const APP_RUNTIME_MODE = resolveServerRuntimeMode(process.env.APP_RUNTIME_MODE, process.env.NODE_ENV);
 const AI_REAL_USER_TRAFFIC_ALLOWED = isLocalAdapterAllowed(APP_RUNTIME_MODE)
   || /^(1|true|yes)$/iu.test(String(process.env.AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED || "").trim());
@@ -793,6 +795,7 @@ export async function startServer(options = {}) {
         await agentApp.assertCompanionEnvironment(PRIVATE_OPERATIONS_BOOTSTRAP_ENVIRONMENT);
       }
     }
+    assertManagedPublicAiHost(AI_SERVICE_ADMISSION, agentApp, companionConfiguration);
     const candidateConfiguration = companionConfiguration ?? (options.privateOperationsCandidate === undefined ? null
       : validatePrivateOperationsCandidateEnvironment(process.env, options.privateOperationsCandidate, PRIVATE_OPERATIONS_BOOTSTRAP_ENVIRONMENT));
     if (candidateConfiguration && (!postgresRuntime || !identityProvider)) {

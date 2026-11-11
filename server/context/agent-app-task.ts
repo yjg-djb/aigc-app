@@ -28,7 +28,7 @@ export interface AgentAppTaskView {
   readonly dispatchExpiresAt: string | null; readonly canCancel: boolean;
   readonly reason: string | null; readonly submissionState: string | null;
   readonly taskVersion: number | null; readonly updatedAt: string;
-  readonly billing: { readonly failurePolicy?: "delivered"; readonly credits: number; readonly priceVersion: string; readonly state: "reserved" | "charged" | "released"; readonly undeliveredPolicy: AgentUndeliveredPolicy };
+  readonly billing: { readonly funding?: { readonly source: "daily" | "purchase" | "credits"; readonly reservedCredits: number; readonly chargedCredits: number }; readonly failurePolicy?: "delivered"; readonly credits: number; readonly priceVersion: string; readonly state: "reserved" | "charged" | "released"; readonly undeliveredPolicy: AgentUndeliveredPolicy };
   readonly assets: readonly { readonly id: string; readonly kind: string; readonly contentPath: string; readonly expiresAt: string }[];
   readonly design: { readonly taskId: string; readonly taskVersion: number; readonly identitySha256: string } | null;
   readonly tryOn?: Pick<TryOnIntent, "modelId" | "items" | "scene">;

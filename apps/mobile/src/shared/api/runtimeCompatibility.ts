@@ -31,4 +31,6 @@ export const MOBILE_SUPPORTED_DATABASE_SCHEMA_VERSIONS = Object.freeze([
   // client decoding them ships). Cross-end proof: display-release-api-start-postgres.test.ts boots the real API on
   // a 0148 database and this client's readiness repository assesses it ready.
   "0148_display_payload_erasure_candidate",
+  // 0149 changes admission only; quota-30 integration exercises the actual mobile decoder and API readiness.
+  "0149_ai_experience_admission",
 ] as const);

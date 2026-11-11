@@ -66,11 +66,11 @@ export function createAgentAppClient(options: {
   }
   async function request<T>(path: string, decode: (data: unknown) => T, signal?: AbortSignal, write?: { body: unknown; key: string; status: number }, responseType?: "private-image", recent = false): Promise<T> {
     fence();
-    const cacheKey = !write && !responseType && (recent || agentReadCacheable(path)) ? `${accountId}:${path}` : null;
+    const cacheKey = !write && !responseType && (recent || agentReadCacheable(path)) ? `${accountId}:billing-v1:${path}` : null;
     const cached = cacheKey ? cachedAgentRead(cacheKey) : null;
     if (cached) return decode(cached.data);
     try {
-      const result = await transport.requestWithMetadata<unknown>(path, { method: write ? "POST" : "GET", auth: "required",
+      const result = await transport.requestWithMetadata<unknown>(path, { method: write ? "POST" : "GET", auth: "required", headers: { "X-IDO-Agent-Billing": "1" },
         replayPolicy: write ? "never" : "safe-read", assertSessionBinding: fence, signal, ...(responseType ? { responseType } : {}),
         ...(write ? { body: write.body, idempotencyKey: write.key } : {}) });
       fence();

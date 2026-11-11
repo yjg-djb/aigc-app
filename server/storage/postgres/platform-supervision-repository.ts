@@ -1,3 +1,5 @@
+import { experiencePolicyActive, readExperienceAvailability } from "./ai-experience-runtime.ts";
+import { experienceRuntimeInstalled } from "./ai-experience-runtime-schema.ts";
 import { ensureAiCreditAccount } from "./ai-credit-account.ts";
 import { createHash } from "node:crypto";
 import type { Database, QueryExecutor } from "../../core/database.ts";
@@ -16,7 +18,8 @@ async function detail(tx: QueryExecutor, id: string) {
   const credit = (await tx.query<Row>(`select c.*,(select count(*) from ai_generation_jobs j where j.user_id=c.user_id and j.created_at>=date_trunc('day',now())) daily_used,(select count(*) from ai_generation_jobs j where j.user_id=c.user_id and j.status in('queued','processing','cancel_requested')) active_count from ai_credit_accounts c where user_id=$1`, [id])).rows[0];
   const roles = (await tx.query<Row>("select role,status,expires_at from platform_admin_role_assignments where user_id=$1 order by role", [id])).rows;
   const deletion = (await tx.query<Row>("select id,status,scheduled_for from account_deletion_requests where user_id=$1 order by requested_at desc limit 1", [id])).rows[0] || null;
-  return { user: userView(user), quota: credit ? quotaView(credit) : null, platform_roles: roles, deletion, checked_at: new Date().toISOString() };
+  const experience = credit && !["deletion_executing", "deleted"].includes(String(user.account_status)) ? await readExperienceAvailability(tx, id, "product") : null;
+  return { user: userView(user), quota: credit ? quotaView(credit) : null, ...(experience ? { experience } : {}), platform_roles: roles, deletion, checked_at: new Date().toISOString() };
 }
 export function createPostgresPlatformSupervisionRepository(database: Database): PlatformSupervisionRepository {
   return {
@@ -51,6 +54,12 @@ export function createPostgresPlatformSupervisionRepository(database: Database):
         if (!credit) throw governanceError("AI 额度资料暂不可用，请刷新后重试", 503, "AI_CREDIT_ACCOUNT_UNAVAILABLE");
         if (numeric(credit.quota_version) !== input.version) throw governanceError("额度规则已变化，请刷新", 409, "SUPERVISION_VERSION_CONFLICT");
         if (numeric(credit.available_credits) + input.creditDelta < 0 || numeric(credit.available_credits) + input.creditDelta > 1_000_000) throw governanceError("可用积分调整结果超出范围，不能扣减已预留积分", 409);
+        if (input.dailyLimit !== numeric(credit.daily_limit) && await experienceRuntimeInstalled(tx)) {
+          // Policy publication owns this row too. A stale legacy form cannot silently
+          // save a daily limit which no longer controls free generation admissions.
+          await tx.query("select singleton from ai_experience_policy.state where singleton=true for share");
+          if (await experiencePolicyActive(tx)) throw governanceError("当前已启用创作与展示共用的每日免费次数，旧每日上限不再生效。请刷新后到“创作与展示规则”调整。", 409, "SUPERVISION_LEGACY_DAILY_LIMIT_INACTIVE");
+        }
         before = quotaView(credit);
         await tx.query("update ai_credit_accounts set daily_limit=$2,active_limit=$3,available_credits=available_credits+$4,cycle_ends_at=$5,quota_version=quota_version+1,updated_at=now() where user_id=$1", [target, input.dailyLimit, input.activeLimit, input.creditDelta, input.expiresAt]);
       } else {

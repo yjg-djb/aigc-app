@@ -1,4 +1,4 @@
-import type { GenerationCapabilities } from "./designer-generation-preflight.ts";
+import type { GenerationCapabilities } from "./generation-capabilities.ts";
 type GuideMode="live"|"demo";
 type GuideStatus="needs_clarification"|"ready_to_generate";
 

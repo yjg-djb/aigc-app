@@ -1,3 +1,4 @@
+import { aiServiceAdmissionKeys, assertAiServiceAdmissionCurrent } from "./ai-service-admission.ts";
 import { MANAGEMENT_APP_SCHEMA } from "./management-app-configuration.mjs";
 import type { AddressInfo } from "node:net";
 import type { IncomingMessage, ServerResponse } from "node:http";
@@ -21,7 +22,7 @@ type Runtime = ReturnType<typeof createAgentAppRuntime>;
 function publicHostFailure(error: unknown) {
   const value = error && typeof error === "object" ? error as { statusCode?: unknown; code?: unknown } : {};
   const status = Number(value.statusCode ?? 500);
-  if (status === 503 && value.code === "AI_OPERATIONS_PAUSED") return agentAppError("AI_OPERATIONS_PAUSED", 503);
+  if (status === 503 && (value.code === "AI_OPERATIONS_PAUSED" || value.code === "AI_PUBLIC_READINESS_EXPIRED")) return agentAppError(String(value.code), 503);
   return status >= 500 || !Number.isInteger(status) ? agentAppError("AI_AGENT_APP_HOST_REQUEST_UNAVAILABLE", 503) : error;
 }
 export interface AgentAppHostResources extends Omit<AgentAppRuntimeOptions, "workerId" | "policies"> {
@@ -100,7 +101,7 @@ export async function startAgentAppHost(options: AgentAppHostOptions) {
     return shutdownPromise;
   }
   try {
-    if(Boolean(resources.wearable)!==(profile?.id==="display-products-0148")||Boolean(resources.vehicleProduct)!==(profile?.id==="display-products-0148"))
+    if(Boolean(resources.wearable)!==["display-products-0148","display-products-0149"].includes(profile?.id??"")||Boolean(resources.vehicleProduct)!==["display-products-0148","display-products-0149"].includes(profile?.id??""))
       throw agentAppError("AI_DISPLAY_PRODUCTS_CONFIGURATION_INVALID",500);
     if (profile && resources.createGenericWorker) throw agentAppError("AI_AGENT_APP_HOST_GENERIC_WORKER_FORBIDDEN", 500);
     if(Boolean(resources.designer)!==configuration.designerEnabled)throw agentAppError("AI_DESIGNER_CONFIGURATION_INVALID",500);
@@ -165,6 +166,7 @@ export async function startAgentAppHost(options: AgentAppHostOptions) {
         const url = new URL(req.url ?? "/", "http://127.0.0.1");
         if (req.method === "GET" && url.pathname === "/api/health") { send(res, 200, { ok: true, status: stopping ? "stopping" : "alive" }); return; }
         if (stopping || stopped) throw agentAppError("AI_AGENT_APP_HOST_STOPPING", 503);
+        if (!["GET", "HEAD", "OPTIONS", "DELETE"].includes(req.method ?? "")) assertAiServiceAdmissionCurrent(configuration.serviceAdmission);
         if (req.method === "POST" && /^\/api\/ai\/agent-tasks\/(creative|display|drafts\/[0-9a-f-]{36}\/submit)$/u.test(url.pathname) && !snapshot().ok) {
           throw agentAppError("AI_AGENT_APP_HOST_WORKER_UNAVAILABLE", 503);
         }
@@ -200,6 +202,7 @@ export async function startAgentAppHost(options: AgentAppHostOptions) {
         const targets = ["DATABASE_URL", "OIDC_ISSUER_URL", "OIDC_AUDIENCE", "OIDC_JWKS_URL"];
         if (targets.some(key => !environment[key] || environment[key] !== companion[key])) throw Error();
         if(aiOperationsEnabled(environment)!==aiOperationsEnabled(companion))throw Error();
+        if (aiServiceAdmissionKeys.some(key => environment[key] !== companion[key])) throw Error();
         if ([...new Set([...Object.keys(environment), ...Object.keys(companion)])]
           .some(key => key.startsWith("AGENT_APP_") && environment[key] !== companion[key])) throw Error();
       } catch { throw agentAppError("AI_AGENT_APP_COMPANION_TARGET_MISMATCH", 503); }

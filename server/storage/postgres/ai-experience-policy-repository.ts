@@ -1,3 +1,4 @@
+import { verifyExperienceAdmission } from "./ai-experience-admission-schema.ts";
 import { experienceRuntimeInstalled } from "./ai-experience-runtime-schema.ts";
 import { normalizeExperiencePolicy, validateExperiencePolicy, type ExperiencePolicy, type ExperienceSnapshot, type PolicyRevision } from "../../../shared/ai-experience-policy.ts";
 import type { ExperiencePolicyRepository } from "../../context/ai-experience-policy.ts";
@@ -46,6 +47,7 @@ export function createPostgresExperiencePolicyRepository(db: Database): Experien
           if (!source) throw governanceError("没有可恢复的版本", 404);
           await tx.query("update ai_experience_policy.state set draft=$1::jsonb,restored_from=$2 where singleton=true", [JSON.stringify(normalizeExperiencePolicy(source.policy)), command.sourceVersion]);
         } else if (command.action === "publish") {
+          if (await experienceRuntimeInstalled(tx)) await verifyExperienceAdmission(tx);
           if (!state.draft) throw governanceError("请先保存草稿再发布", 409);
           // Publish exactly a valid current-shape policy (a draft saved before the shared allowance is converted first).
           const draft = normalizeExperiencePolicy(state.draft);

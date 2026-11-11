@@ -38,7 +38,7 @@ export function decodeTask(value: unknown, expected?: Pick<TaskReference, "id" |
   const raw = record(value, ["id", "agent", "projectId", "state", "dispatchExpiresAt", "canCancel", "reason", "submissionState", "taskVersion", "updatedAt", "billing", "assets", "design", "tryOn"]);
   const id = uuid(raw.id), agent = choice(raw.agent, ["creative", "display"]), projectId = uuid(raw.projectId);
   if (expected && (id !== expected.id || agent !== expected.agent || projectId !== expected.projectId)) return invalid("AI_AGENT_APP_TASK_BINDING_MISMATCH");
-  const billing = record(raw.billing, ["credits", "priceVersion", "state", "undeliveredPolicy", "failurePolicy"]);
+  const billing = record(raw.billing, ["credits", "priceVersion", "state", "undeliveredPolicy", "failurePolicy", "funding"]);
   const design = nullable(raw.design, decodeDesign), taskVersion = nullable(raw.taskVersion, integer);
   const assets = array(raw.assets, agent === "creative" ? 1 : 3).map(item => {
     const asset = record(item, ["id", "kind", "contentPath", "expiresAt"]), assetId = uuid(asset.id);
@@ -53,6 +53,16 @@ export function decodeTask(value: unknown, expected?: Pick<TaskReference, "id" |
   if (design && (agent !== "creative" || design.taskVersion !== taskVersion)) return invalid();
   const state = choice(raw.state, ["queued", "processing", "delivering", "needs_review", "completed", "unavailable", "cancelled", "failed"]);
   const canCancel = boolean(raw.canCancel), billingState = choice(billing.state, ["reserved", "charged", "released"]);
+  const credits = integer(billing.credits, 1, 10000);
+  let funding: AgentTask["billing"]["funding"];
+  if (billing.funding !== undefined) {
+    const source = record(billing.funding, ["source", "reservedCredits", "chargedCredits"]);
+    funding = Object.freeze({ source: choice(source.source, ["daily", "purchase", "credits"]),
+      reservedCredits: integer(source.reservedCredits, 0, credits), chargedCredits: integer(source.chargedCredits, 0, credits) });
+    const paid = funding.source === "credits";
+    if (funding.reservedCredits !== (paid && billingState === "reserved" ? credits : 0)
+      || funding.chargedCredits !== (paid && billingState === "charged" ? credits : 0)) return invalid();
+  }
   if (state === "completed" && (!assets.length || billingState !== "charged" || canCancel || agent === "creative" && !design)) return invalid();
   if (state === "cancelled" && (billingState !== "released" || assets.length || design || canCancel)) return invalid();
   let tryOn: AgentTask["tryOn"];
@@ -66,7 +76,7 @@ export function decodeTask(value: unknown, expected?: Pick<TaskReference, "id" |
   const code = (value: unknown) => { const result = text(value, 120); return /^[A-Za-z0-9_.:-]+$/u.test(result) ? result : invalid(); };
   return Object.freeze({ id, agent, projectId, state, canCancel, dispatchExpiresAt: nullable(raw.dispatchExpiresAt, timestamp),
     reason: nullable(raw.reason, code), submissionState: nullable(raw.submissionState, code), taskVersion, updatedAt: timestamp(raw.updatedAt),
-    billing: Object.freeze({ credits: integer(billing.credits, 1, 10000), priceVersion: priceVersion(billing.priceVersion),
+    billing: Object.freeze({ credits, ...(funding ? { funding } : {}), priceVersion: priceVersion(billing.priceVersion),
       state: billingState, undeliveredPolicy: choice(billing.undeliveredPolicy, undeliveredPolicies), ...(billing.failurePolicy === undefined ? {} : {failurePolicy:choice(billing.failurePolicy,["delivered"] as const)}) }),
     assets: Object.freeze(assets), design, ...(tryOn ? { tryOn } : {}) });
 }

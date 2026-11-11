@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { readJsonBody, send } from "../http.mjs";
+import { readJsonBody } from "../http.mjs";
+import { sendAgentTask } from "./agent-billing-response.ts";
 import { agentAppError } from "./agent-display-boundary.ts";
 
 export function createWearableDraftRoutes(options: { authenticate(req: IncomingMessage): Promise<{ readonly accountId: string }>;
@@ -17,12 +18,12 @@ export function createWearableDraftRoutes(options: { authenticate(req: IncomingM
     const { accountId } = await options.authenticate(req);
     if (req.aborted || res.destroyed) throw agentAppError();
     res.setHeader("Cache-Control", "no-store, private"); res.setHeader("Pragma", "no-cache"); res.setHeader("X-Content-Type-Options", "nosniff");
-    if (req.method === "GET") send(res, 200, await options.service.list(accountId, url.searchParams.get("after") ?? undefined));
+    if (req.method === "GET") sendAgentTask(req, res, 200, await options.service.list(accountId, url.searchParams.get("after") ?? undefined));
     else {
       const body = await readJsonBody(req, 65536);
       if (req.aborted || res.destroyed) throw agentAppError();
-      if (submit) send(res, 202, await options.service.submit(accountId, submit[1]!, body));
-      else send(res, 200, await options.service.save(accountId, body));
+      if (submit) sendAgentTask(req, res, 202, await options.service.submit(accountId, submit[1]!, body));
+      else sendAgentTask(req, res, 200, await options.service.save(accountId, body));
     }
     return true;
   };

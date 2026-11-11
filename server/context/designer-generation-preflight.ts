@@ -1,3 +1,5 @@
+import type { GenerationCapabilities } from "./generation-capabilities.ts";
+export type { GenerationCapabilities } from "./generation-capabilities.ts";
 import { createHash } from "node:crypto";
 import { normalizeAiGuideResult, type AiGuideResult } from "./ai-guide.ts";
 import { canonicalJson, chooseComposition, COMPOSITION_FONTS, conceptBrief, type CompositionDecision } from "./design-zones.ts";
@@ -14,11 +16,7 @@ export interface GenerationGuidanceRecord {
   readonly requestId: string; readonly fingerprint: string; readonly version: number;
   readonly reason: string; readonly content: string; readonly createdAt: string;
 }
-export interface GenerationCapabilities {
-  readonly measuredPositions: readonly { readonly position: string; readonly kind: string; readonly processes: readonly string[]; readonly maxCharacters?: number }[];
-  readonly letteringFonts: readonly string[];
-  readonly textFonts: readonly { readonly label: string; readonly scripts: "latin" | "latin_and_chinese" }[];
-}
+
 const object = (value: unknown): Record<string, unknown> | null => value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
 const tag = (items: unknown, name: string): string | null => {
   if (!Array.isArray(items)) return null;

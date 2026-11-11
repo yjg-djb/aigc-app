@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { readJsonBody, send } from "../http.mjs";
+import { readJsonBody } from "../http.mjs";
+import { sendAgentTask } from "./agent-billing-response.ts";
 
 const failure = () => Object.assign(new Error("Agent 请求参数无效"), { code: "AI_AGENT_APP_INPUT_INVALID", statusCode: 400, expose: true });
 const extensions = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" } as const;
@@ -47,17 +48,17 @@ export function createAgentAppCandidateRoutes(dependencies: {
         res.setHeader("X-AI-Result-Expires-At", result.expiresAt);
         res.setHeader("Content-Disposition", `inline; filename="${image[2]}.${extensions[result.contentType]}"`);
         res.statusCode = 200; res.end(result.bytes);
-      } else if (policy) send(res, 200, dependencies.service.policies());
-      else if (history) send(res, 200, await dependencies.service.history(actor.accountId, Object.fromEntries(url.searchParams)));
-      else if (path === root) send(res, 200, await dependencies.service.list(actor.accountId, url.searchParams.get("projectId")!));
-      else if (confirmation) send(res, 200, await dependencies.service.confirmation(actor.accountId, confirmation[1]!));
-      else if (source) send(res, 200, await dependencies.service.displaySource(actor.accountId, source[1]!));
-      else if (req.method === "GET" && task) send(res, 200, await dependencies.service.get(actor.accountId, task[1]!));
+      } else if (policy) sendAgentTask(req, res, 200, dependencies.service.policies());
+      else if (history) sendAgentTask(req, res, 200, await dependencies.service.history(actor.accountId, Object.fromEntries(url.searchParams)));
+      else if (path === root) sendAgentTask(req, res, 200, await dependencies.service.list(actor.accountId, url.searchParams.get("projectId")!));
+      else if (confirmation) sendAgentTask(req, res, 200, await dependencies.service.confirmation(actor.accountId, confirmation[1]!));
+      else if (source) sendAgentTask(req, res, 200, await dependencies.service.displaySource(actor.accountId, source[1]!));
+      else if (req.method === "GET" && task) sendAgentTask(req, res, 200, await dependencies.service.get(actor.accountId, task[1]!));
       else {
         const body = await readJsonBody(req, 65536); controller.signal.throwIfAborted();
         // Await command acknowledgement. Disconnecting cannot undo a committed command.
-        if (create) send(res, 202, await dependencies.service.create(actor.accountId, create[1] as "creative" | "display", body));
-        else if (task) send(res, 200, await dependencies.service[task[2] === "/cancel" ? "cancel" : "confirm"](actor.accountId, task[1]!, body));
+        if (create) sendAgentTask(req, res, 202, await dependencies.service.create(actor.accountId, create[1] as "creative" | "display", body));
+        else if (task) sendAgentTask(req, res, 200, await dependencies.service[task[2] === "/cancel" ? "cancel" : "confirm"](actor.accountId, task[1]!, body));
       }
       return true;
     } catch (cause) {

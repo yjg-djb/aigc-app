@@ -1,4 +1,4 @@
-import { DESIGNER_ORDER_SCHEMA, DISPLAY_RELEASE_SCHEMA } from "./designer-order-ledger.ts";
+import { DESIGNER_ORDER_SCHEMA, DISPLAY_RELEASE_SCHEMA, AI_EXPERIENCE_RELEASE_SCHEMA } from "./designer-order-ledger.ts";
 import { createHash } from 'node:crypto';
 import { openSync, closeSync, fstatSync, readFileSync, constants } from 'node:fs';
 import { isAbsolute } from 'node:path';
@@ -8,10 +8,11 @@ const invalid = () => Error('DESIGNER_DEPLOYMENT_CONTRACT_REQUIRED');
 /** Separate staging lane. A pinned, installer-owned contract is necessary, never sufficient for release. */
 export function designerDeploymentEnabled(environment) {
   if (deploymentKeys.every(key => environment[key] === undefined)) return false;
+  const experience = environment.CANDIDATE_DESIGNER_ORDER_HOST_PROFILE === 'display-products-0149';
   const display = environment.CANDIDATE_DESIGNER_ORDER_HOST_PROFILE === 'display-products-0148';
-  const schema = display ? DISPLAY_RELEASE_SCHEMA : DESIGNER_ORDER_SCHEMA;
-  if (environment.CANDIDATE_DESIGNER_DEPLOYMENT_PROFILE !== (display ? 'staging-edge-0148' : 'staging-edge-0138')
-    || environment.CANDIDATE_DESIGNER_ORDER_HOST_PROFILE !== (display ? 'display-products-0148' : 'designer-orders-0138')
+  const schema = experience ? AI_EXPERIENCE_RELEASE_SCHEMA : display ? DISPLAY_RELEASE_SCHEMA : DESIGNER_ORDER_SCHEMA;
+  if (environment.CANDIDATE_DESIGNER_DEPLOYMENT_PROFILE !== (experience ? 'staging-edge-0149' : display ? 'staging-edge-0148' : 'staging-edge-0138')
+    || environment.CANDIDATE_DESIGNER_ORDER_HOST_PROFILE !== (experience ? 'display-products-0149' : display ? 'display-products-0148' : 'designer-orders-0138')
     || environment.APP_SCHEMA_VERSION !== schema
     || environment.APP_RUNTIME_MODE !== 'staging' || environment.API_HOST !== '0.0.0.0' || environment.API_PORT !== '8787'
     || environment.CANDIDATE_DESIGNER_ORDER_PAYMENT_PROFILE !== 'alipay-edge-acceptance'

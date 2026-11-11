@@ -1,3 +1,4 @@
+import { assertAgentServiceAdmission, assertAiServiceAdmissionCurrent, aiSubmissionHeaders, internalAiAdmission, type AiServiceAdmission } from "../candidates/ai-service-admission.ts";
 import { createHash } from "node:crypto";
 import { aiGenerationError,requireAiUuid } from "../context/ai-generation.ts";
 import { captureCreativeAgentCommand,normalizeCreativeAgentTask,requireCreativeAgentId,type CreativeAgentTask } from "./creative-agent-task.ts";
@@ -10,7 +11,7 @@ type AgentContract={
   readonly contractVersion:string;
   readonly schemaVersion:string;
   readonly releaseScope:string;
-  readonly realUserTrafficAllowed:false;
+  readonly realUserTrafficAllowed:boolean;
   readonly capabilities:{readonly create:true;readonly query:true;readonly cancel:false;readonly resume:false};
 };
 export interface AiEngineStagingAdapter extends AgentSubmissionLookupPort{
@@ -28,7 +29,7 @@ function object(value:unknown):Record<string,unknown>{return value&&typeof value
 function enabled(value:unknown):boolean{return /^(1|true|yes)$/iu.test(String(value||"").trim());}
 function stagingDisabled():Error{return aiGenerationError("Creative Agent staging 未启用",503,"AI_ENGINE_DISABLED");}
 
-export function createAiEngineStagingAdapter(environment:NodeJS.ProcessEnv=process.env,fetchImpl:FetchLike=fetch):AiEngineStagingAdapter{
+export function createAiEngineStagingAdapter(environment:NodeJS.ProcessEnv=process.env,fetchImpl:FetchLike=fetch,admission:AiServiceAdmission=internalAiAdmission):AiEngineStagingAdapter{
   const isEnabled=enabled(environment.AI_ENGINE_ENABLED);
   if(enabled(environment.AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED))throw aiGenerationError("Creative Agent staging 禁止真实用户流量",500,"AI_ENGINE_TRAFFIC_GATE_INVALID");
   if(!isEnabled){return{submissionScope:null,async contract(){throw stagingDisabled();},async preflightSubmission(){throw stagingDisabled();},async createTask(){throw stagingDisabled();},async task(){throw stagingDisabled();},async findSubmission(){throw stagingDisabled();},async control(){throw stagingDisabled();}};}
@@ -47,28 +48,30 @@ export function createAiEngineStagingAdapter(environment:NodeJS.ProcessEnv=proce
 
   let verifiedContract:Promise<AgentContract>|undefined;
   let durableLookup=false;
-  async function contract():Promise<AgentContract>{
-    if(verifiedContract)return verifiedContract;
+  async function contract(forSubmission=true):Promise<AgentContract>{
+    if(forSubmission)assertAiServiceAdmissionCurrent(admission);
+    if(admission.mode==="internal-test"&&verifiedContract)return verifiedContract;
     const pending=(async():Promise<AgentContract>=>{
       const manifest=object(await request("/mobile-contract/manifest"));
-      if(manifest.contract_version!==contractVersion||manifest.release_scope!==releaseScope||manifest.real_user_traffic_allowed!==false){
+      if(manifest.contract_version!==contractVersion||manifest.release_scope!==releaseScope){
         throw aiGenerationError("Creative Agent 合同与 staging 门禁不匹配",502,"AI_ENGINE_CONTRACT_MISMATCH");
       }
+      assertAgentServiceAdmission(manifest,admission,forSubmission);
       const lookup=object(manifest.creative_submission_lookup);
       durableLookup=lookup.version==="1.0.0"&&lookup.durable===true&&lookup.request_digest==="sha256_raw_http_body";
-      return Object.freeze({contractVersion,schemaVersion:contractVersion,releaseScope,realUserTrafficAllowed:false,capabilities:Object.freeze({create:true,query:true,cancel:false,resume:false})});
+      return Object.freeze({contractVersion,schemaVersion:contractVersion,releaseScope,realUserTrafficAllowed:manifest.real_user_traffic_allowed===true,capabilities:Object.freeze({create:true,query:true,cancel:false,resume:false})});
     })();
-    verifiedContract=pending;
+    if(admission.mode==="internal-test")verifiedContract=pending;
     try{return await pending;}catch(error){if(verifiedContract===pending)verifiedContract=undefined;throw error;}
   }
 
   async function waitForReadContract(signal?:AbortSignal):Promise<void>{
     signal?.throwIfAborted();
-    if(!signal){await contract();return;}
+    if(!signal){await contract(false);return;}
     let onAbort!:()=>void;
     const cancelled=new Promise<never>((_resolve,reject)=>{onAbort=()=>reject(signal.reason);});
     signal.addEventListener("abort",onAbort,{once:true});
-    try{await Promise.race([contract(),cancelled]);signal.throwIfAborted();}
+    try{await Promise.race([contract(false),cancelled]);signal.throwIfAborted();}
     finally{signal.removeEventListener("abort",onAbort);}
     // Only this caller stops waiting. Shared verification retains its own timeout and cache lifecycle.
   }
@@ -80,7 +83,7 @@ export function createAiEngineStagingAdapter(environment:NodeJS.ProcessEnv=proce
     async createTask(userId:string,input:Record<string,unknown>){
       const command=captureCreativeAgentCommand(userId,input);
       await contract();
-      const response=await request("/production/tasks",{method:"POST",headers:{"Idempotency-Key":command.idempotencyKey},body:command.body});
+      const response=await request("/production/tasks",{method:"POST",headers:{"Idempotency-Key":command.idempotencyKey,...aiSubmissionHeaders(admission)},body:command.body});
       return normalizeCreativeAgentTask(response);
     },
     async task(taskId:string,signal?:AbortSignal){

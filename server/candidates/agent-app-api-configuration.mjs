@@ -1,3 +1,4 @@
+import { aiServiceAdmissionKeys, loadAiServiceAdmission } from "./ai-service-admission.ts";
 import { managementAppEnabled, MANAGEMENT_APP_SCHEMA } from "./management-app-configuration.mjs";
 import { selectDesignerOrderHostProfile } from "./designer-order-host-profile.ts";
 import { loadDesignerOrderResourceConfiguration } from "./designer-order-configuration.ts";
@@ -17,6 +18,7 @@ keys.push("CANDIDATE_DESIGNER_ORDER_HOST_PROFILE", "CANDIDATE_DESIGNER_ORDERS_EN
 keys.push("CANDIDATE_DESIGNER_ORDER_API_ENABLED", "API_HOST", "API_PORT", "ALIPAY_SERVER_CONFIG_PATH", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET");
 keys.push("CANDIDATE_DESIGNER_ORDER_WORKER_ENABLED", "CANDIDATE_AGENT_APP_ENABLED");
 keys.push("CANDIDATE_DESIGNER_ORDER_PAYMENT_PROFILE");
+keys.push(...aiServiceAdmissionKeys);
 keys.push(...deploymentKeys, "APP_RELEASE_SHA", "DISPLAY_PRODUCTS_ENABLED", "VEHICLE_DISPLAY_ENABLED", "CREATIVE_MATERIALS_ENABLED");
 const invalid = () => Object.assign(new Error("Agent App companion configuration is invalid."), { code: "AGENT_APP_API_CONFIGURATION_INVALID", statusCode: 500 });
 for (const domain of ["STORE", "PLATFORM"]) {
@@ -26,6 +28,7 @@ for (const domain of ["STORE", "PLATFORM"]) {
 /** Explicit API opt-in is separate from the Agent worker host opt-in.
  * Call before environment-file loading and before allocating runtime resources. */
 export function assertAgentAppApiProfileSupported(environment) {
+  loadAiServiceAdmission(environment);
   const profile = selectDesignerOrderHostProfile(environment);
   const enabled = environment.CANDIDATE_DESIGNER_ORDER_API_ENABLED;
   const paymentProfile = environment.CANDIDATE_DESIGNER_ORDER_PAYMENT_PROFILE;

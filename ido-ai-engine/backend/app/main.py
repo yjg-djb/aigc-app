@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.router import api_router
 from app.cache.redis import close_redis
+from app.config.ai_service_admission import current_ai_service_admission
 from app.config.settings import get_settings
 from app.database.session import close_database
 from app.image_generation.validation_owner import ImageValidationOwner
@@ -15,6 +16,7 @@ from app.tasks.queue import configured_task_queues
 
 @asynccontextmanager
 async def lifespan(application: FastAPI) -> AsyncIterator[None]:
+    current_ai_service_admission(require_current=False)
     validation_owner = ImageValidationOwner()
     application.state.image_validation_owner = validation_owner
     try:

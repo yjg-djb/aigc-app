@@ -10,7 +10,8 @@ import { createPostgresDatabase } from "../../server/storage/postgres/database.t
 import { applyPostgresMigrations } from "../../server/storage/postgres/migrations.ts";
 import { designerOrderIntentsMigrations } from "../../server/candidates/designer-order-intents-migrations.ts";
 import { displayAccountErasureMigrations } from "../../server/candidates/display-account-erasure-migrations.ts";
-import { DISPLAY_RELEASE_SCHEMA } from "../../server/candidates/designer-order-ledger.ts";
+import { aiExperienceReleaseMigrations } from "../../server/candidates/ai-experience-release-migrations.ts";
+import { AI_EXPERIENCE_RELEASE_SCHEMA, DISPLAY_RELEASE_SCHEMA } from "../../server/candidates/designer-order-ledger.ts";
 import { installDesignerGenerationSchema } from "../../server/storage/postgres/designer-generation-schema.ts";
 import { installCreativeMaterialSchema } from "../../server/storage/postgres/creative-material-migration.ts";
 import { installMessageCenterSchema } from "../../server/storage/postgres/message-center-schema.ts";
@@ -26,7 +27,7 @@ import { createRuntimeReadinessRepository, assessRuntimeReadiness } from "../../
 const url = process.env.TRY_ON_TEST_DATABASE_URL;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_TRY_ON_DATABASE_REQUIRED");
 
-describe.skipIf(!url).sequential("display-products-0148 API start on an actual 0148 database", () => {
+describe.skipIf(!url).sequential.each([DISPLAY_RELEASE_SCHEMA,AI_EXPERIENCE_RELEASE_SCHEMA])("display API start on exact database %s", (schema) => {
   const name = `display_api_${randomUUID().replaceAll("-", "")}`;
   let admin: ReturnType<typeof createPostgresDatabase>, db: ReturnType<typeof createPostgresDatabase>, target: URL;
   beforeAll(async () => {
@@ -35,7 +36,7 @@ describe.skipIf(!url).sequential("display-products-0148 API start on an actual 0
     for (const f of ["0002_creative_profiles.sql", "0003_durable_creative_tasks.sql", "0005_model_invocation_allowances.sql"])
       await db.query((await readFile(`ido-ai-engine/backend/migrations/${f}`, "utf8")).replaceAll("\r\n", "\n"));
     await applyPostgresMigrations(db, designerOrderIntentsMigrations); await installDesignerGenerationSchema(db); await installCreativeMaterialSchema(db);
-    expect((await applyPostgresMigrations(db, displayAccountErasureMigrations)).applied.at(-1)).toBe(DISPLAY_RELEASE_SCHEMA);
+    expect((await applyPostgresMigrations(db, schema===AI_EXPERIENCE_RELEASE_SCHEMA?aiExperienceReleaseMigrations:displayAccountErasureMigrations)).applied.at(-1)).toBe(schema);
     await installMessageCenterSchema(db); await installExperiencePolicySchema(db); await installExperienceRuntime(db);
   }, 60000);
   afterAll(async () => {
@@ -43,10 +44,10 @@ describe.skipIf(!url).sequential("display-products-0148 API start on an actual 0
     if (admin) { await admin.query(`drop database if exists ${name} with (force)`); await admin.query("drop role if exists ido_display_source_eraser_v1"); await admin.close(); }
   });
 
-  it("starts, reports the 0148 ledger ready and stops", async () => {
+  it("starts, reports its exact ledger ready and stops", async () => {
     const fixture = agentAppResourceFixture(target.href, "https://synthetic.invalid"), nativeFetch = globalThis.fetch;
     const environment: NodeJS.ProcessEnv = { ...designerOrderApiCompanionEnvironment(fixture.environment),
-      CANDIDATE_DESIGNER_ORDER_HOST_PROFILE: "display-products-0148", APP_SCHEMA_VERSION: DISPLAY_RELEASE_SCHEMA,
+      CANDIDATE_DESIGNER_ORDER_HOST_PROFILE: schema===AI_EXPERIENCE_RELEASE_SCHEMA?"display-products-0149":"display-products-0148", APP_SCHEMA_VERSION: schema,
       DISPLAY_PRODUCTS_ENABLED: "true", VEHICLE_DISPLAY_ENABLED: "true", CREATIVE_MATERIALS_ENABLED: "true" };
     const os = isolatedProcessEnvironment(process.env);
     for (const key of Object.keys(process.env)) if (!(key in os)) vi.stubEnv(key, undefined);
@@ -66,7 +67,7 @@ describe.skipIf(!url).sequential("display-products-0148 API start on an actual 0
       const ready = await fetch(`http://127.0.0.1:${(api!.server.address() as AddressInfo).port}/api/health/ready`);
       const body = await ready.json();
       expect(ready.status).toBe(200);
-      expect(JSON.stringify(body)).toContain(DISPLAY_RELEASE_SCHEMA);
+      expect(JSON.stringify(body)).toContain(schema);
       // 2026-11-08: the Agent host mounts wearable / vehicle-product / display-vehicles; the ingress must route them to it
       // (anonymous -> 401 before the host; token grant reads -> host without a JWT), not to the legacy AI traffic gate (503).
       const base = `http://127.0.0.1:${(api!.server.address() as AddressInfo).port}`;
@@ -82,7 +83,7 @@ describe.skipIf(!url).sequential("display-products-0148 API start on an actual 0
         metadata: { platform: "unknown", version: "synthetic" }, fetchImplementation: fetch,
         sessionProvider: { readAccessSession: async () => session, recoverAccessSession: async () => session } });
       const snapshots = await createRuntimeReadinessRepository(client).getSnapshots();
-      expect(snapshots.readiness.databaseSchemaVersion).toBe(DISPLAY_RELEASE_SCHEMA);
+      expect(snapshots.readiness.databaseSchemaVersion).toBe(schema);
       expect(assessRuntimeReadiness(snapshots, "protected-core").status).toBe("ready");
     } finally {
       await api?.shutdown(); fixture.close(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.resetModules();

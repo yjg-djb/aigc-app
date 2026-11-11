@@ -39,7 +39,7 @@ export interface AgentTask {
   readonly submissionState: string | null;
   readonly taskVersion: number | null;
   readonly updatedAt: string;
-  readonly billing: Pick<AgentTerms, "credits" | "priceVersion" | "undeliveredPolicy"> & { readonly failurePolicy?: "delivered"; readonly state: "reserved" | "charged" | "released" };
+  readonly billing: Pick<AgentTerms, "credits" | "priceVersion" | "undeliveredPolicy"> & { readonly funding?: { readonly source: "daily" | "purchase" | "credits"; readonly reservedCredits: number; readonly chargedCredits: number }; readonly failurePolicy?: "delivered"; readonly state: "reserved" | "charged" | "released" };
   readonly assets: readonly AgentAsset[];
   readonly design: DesignVersion | null;
   readonly tryOn?: Pick<TryOnInput, "modelId" | "items" | "scene">;
@@ -112,6 +112,7 @@ export interface AgentAppTransport {
     readonly method: "GET" | "POST" | "DELETE";
     readonly auth: "required";
     readonly replayPolicy: "never" | "safe-read";
+    readonly headers?: Readonly<Record<string, string>>;
     readonly responseType?: "private-image";
     readonly signal?: AbortSignal;
     readonly body?: unknown;

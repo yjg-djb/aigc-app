@@ -1,3 +1,4 @@
+import { creationTaskCredits } from "./creationTaskCredits.ts";
 import { useCreativeMaterials } from "../materials/useCreativeMaterials.ts";
 import { MaterialSelection } from "../materials/MaterialSelection.tsx";
 import { ProductAttributePanel } from "./ProductAttributePanel.tsx";
@@ -383,7 +384,7 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
           attachments={<MaterialSelection controller={materials} composer/>}
           generating={localPreview ? generating : boundary.status === "ready" && !designer.error && !live.error && (designer.busy || designer.session?.status === "queued" || designer.session?.status === "running" || waitingForGeneration)}
           stageLabel={localPreview ? stageLabel : creationProgressLabel(designer, live.task, live.error, live.progress)}
-          generationCredits={localPreview ? undefined : live.task?.billing.credits ?? live.terms?.creative.credits}
+          generationCredits={localPreview ? undefined : creationTaskCredits(live.task)}
           remainingCredits={remainingCredits}
           onEditDesigner={() => setPanel("designer")}
           onPromptChange={setPrompt}

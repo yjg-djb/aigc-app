@@ -5,6 +5,7 @@ from uuid import UUID
 
 from fastapi import BackgroundTasks, Depends, Header, HTTPException
 
+from app.config.ai_service_admission import PublicAiAdmissionError, current_ai_service_admission
 from app.config.settings import get_settings
 from app.schemas.tasks import CreateTaskRequest, TaskResponse
 from app.tasks.orchestrator import TaskOrchestrator
@@ -28,6 +29,31 @@ def require_task_service(authorization: Annotated[str | None, Header()] = None) 
         raise HTTPException(503, "Task service authentication is not configured")
     if not compare_digest((authorization or "").encode(), f"Bearer {expected}".encode()):
         raise HTTPException(401, "Task service authentication required")
+
+
+def require_ai_submission_admission() -> None:
+    try:
+        current_ai_service_admission()
+    except PublicAiAdmissionError as exc:
+        raise HTTPException(
+            503, {"code": str(exc), "message": "Public AI admission requirements are not satisfied"}
+        ) from exc
+
+
+def require_ai_submission_binding(
+    readiness_sha256: Annotated[str | None, Header(alias="X-IDO-AI-Readiness-SHA256")] = None,
+) -> None:
+    try:
+        value = current_ai_service_admission()
+        expected = value.get("readiness_sha256")
+        if (value["mode"] == "public" and readiness_sha256 != expected) or (
+            value["mode"] == "internal-test" and readiness_sha256 is not None
+        ):
+            raise PublicAiAdmissionError("AI_PUBLIC_ENGINE_CONTRACT_MISMATCH")
+    except PublicAiAdmissionError as exc:
+        raise HTTPException(
+            503, {"code": str(exc), "message": "Public AI admission requirements are not satisfied"}
+        ) from exc
 
 
 def require_submission_key(
@@ -61,6 +87,7 @@ async def submit_task(
     operation: str,
     request_sha256: str | None = None,
 ) -> TaskResponse:
+    require_ai_submission_admission()
     try:
         return await orchestrator.submit(
             request, idempotency_key=key, operation=operation, request_sha256=request_sha256

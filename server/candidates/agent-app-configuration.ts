@@ -1,3 +1,4 @@
+import { loadAiServiceAdmission, type AiServiceAdmission } from "./ai-service-admission.ts";
 import { agentAppError, captureAgentAppPolicy, type AgentAppPolicy } from "../context/agent-app-task.ts";
 import { requirePrivateStorageIdentity } from "../context/ai-private-storage-identity.ts";
 import { AGENT_APP_SCHEMA, DESIGNER_APP_SCHEMA, TRY_ON_APP_SCHEMA, HELD_APP_SCHEMA, TRY_ON_V2_APP_SCHEMA } from "./agent-app-migrations.ts";
@@ -6,6 +7,7 @@ import { managementAppEnabled, MANAGEMENT_APP_SCHEMA } from "./management-app-co
 import { selectDesignerOrderHostProfile } from "./designer-order-host-profile.ts";
 
 export interface AgentAppHostConfiguration {
+  readonly serviceAdmission: AiServiceAdmission;
   readonly managementEnabled: boolean;
   readonly outputReviewResolutionEnabled: boolean;
   readonly tryOnV2Enabled: boolean;
@@ -31,6 +33,7 @@ const required = Object.freeze({
 
 /** Explicit public configuration only. Never loads .env, opens resources, or returns secrets. */
 export function loadAgentAppHostConfiguration(environment: Readonly<Record<string, string | undefined>>): AgentAppHostConfiguration {
+  const serviceAdmission = loadAiServiceAdmission(environment);
   try {
     if (Object.entries(required).some(([name, value]) => environment[name] !== value)) throw invalid();
     const profile = selectDesignerOrderHostProfile(environment);
@@ -72,7 +75,7 @@ export function loadAgentAppHostConfiguration(environment: Readonly<Record<strin
     const raw: unknown = JSON.parse(environment.AGENT_APP_POLICIES ?? "");
     if (!raw || typeof raw !== "object" || Array.isArray(raw) || Object.keys(raw).sort().join(",") !== "creative,display") throw invalid();
     const policies = raw as { creative: AgentAppPolicy; display: AgentAppPolicy };
-    return Object.freeze({ host, outputReviewResolutionEnabled, managementEnabled, heldAdjudicationEnabled, tryOnV2Enabled, port: integer("API_PORT", 0, 65535), appOrigin: origin.origin, workerId, pollIntervalMs, workerStaleMs,
+    return Object.freeze({ serviceAdmission, host, outputReviewResolutionEnabled, managementEnabled, heldAdjudicationEnabled, tryOnV2Enabled, port: integer("API_PORT", 0, 65535), appOrigin: origin.origin, workerId, pollIntervalMs, workerStaleMs,
       shutdownTimeoutMs: integer("API_SHUTDOWN_TIMEOUT_MS", 100, 30000), storageIdentity: requirePrivateStorageIdentity(environment.AGENT_APP_STORAGE_IDENTITY), designerEnabled, tryOnEnabled,
       policies: Object.freeze({ creative: captureAgentAppPolicy(policies.creative), display: captureAgentAppPolicy(policies.display) }),
     });

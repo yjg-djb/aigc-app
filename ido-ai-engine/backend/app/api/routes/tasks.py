@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.task_access import (
     SubmissionKeyDependency,
+    require_ai_submission_binding,
     require_task_service,
     schedule_task,
     submit_task,
@@ -121,7 +122,12 @@ async def create_card_thumbnail(request: Request, response: Response) -> CardThu
     )
 
 
-@router.post("", response_model=TaskResponse, status_code=status.HTTP_202_ACCEPTED)
+@router.post(
+    "",
+    response_model=TaskResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[Depends(require_ai_submission_binding)],
+)
 async def create_task(
     request: CreateTaskRequest,
     background_tasks: BackgroundTasks,

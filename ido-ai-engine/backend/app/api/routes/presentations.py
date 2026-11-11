@@ -13,7 +13,13 @@ from fastapi import (
     status,
 )
 
-from app.api.task_access import SubmissionKeyDependency, require_task_service, schedule_task
+from app.api.task_access import (
+    SubmissionKeyDependency,
+    require_ai_submission_admission,
+    require_ai_submission_binding,
+    require_task_service,
+    schedule_task,
+)
 from app.presentation.dependencies import get_presentation_service
 from app.presentation.service import PresentationService
 from app.presentation.store import PresentationSubmissionLookup, PresentationTaskNotFoundError
@@ -25,7 +31,12 @@ router = APIRouter(dependencies=[Depends(require_task_service)])
 PresentationServiceDependency = Annotated[PresentationService, Depends(get_presentation_service)]
 
 
-@router.post("", response_model=PresentationTask, status_code=status.HTTP_202_ACCEPTED)
+@router.post(
+    "",
+    response_model=PresentationTask,
+    status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[Depends(require_ai_submission_binding)],
+)
 async def create_presentation(
     request: CreatePresentationRequest,
     http_request: Request,
@@ -33,6 +44,7 @@ async def create_presentation(
     service: PresentationServiceDependency,
     submission_key: SubmissionKeyDependency,
 ) -> PresentationTask:
+    require_ai_submission_admission()
     try:
         task = await service.submit(
             request,

@@ -52,16 +52,18 @@ async function inspect(tx: QueryExecutor, user: string, kind: GenerationKind) {
     where user_id=$1 and admitted_at>$2::timestamptz-interval '1 minute'`, [user, clock.at])).rows[0]!;
   // Cooldowns can exceed the per-minute window.
   const last = (await tx.query<{ at: Date | null }>("select max(admitted_at) at from ai_experience_runtime.reservations where user_id=$1", [user])).rows[0]?.at;
+  const accountLimit = (await tx.query<{ active_limit?: number }>("select to_jsonb(a)->>'active_limit' active_limit from ai_credit_accounts a where user_id=$1", [user])).rows[0]?.active_limit;
+  const activeLimit = accountLimit == null ? policy.protection.concurrent : Math.min(policy.protection.concurrent, Number(accountLimit));
   const cooldownUntil = last ? last.getTime() + policy.protection.cooldownSeconds * 1000 : 0;
   let blockedReason: ExperienceAvailability["blockedReason"] = null, retryAt: string | null = null;
-  if (usage.active >= policy.protection.concurrent) blockedReason = "AI_ACTIVE_LIMIT_EXCEEDED";
+  if (usage.active >= activeLimit) blockedReason = "AI_ACTIVE_LIMIT_EXCEEDED";
   else if (usage.recent >= policy.protection.requestsPerMinute || cooldownUntil > clock.at.getTime()) {
     blockedReason = "AI_EXPERIENCE_RATE_LIMIT";
     retryAt = new Date(Math.max(cooldownUntil, usage.recent >= policy.protection.requestsPerMinute && usage.oldest_at ? usage.oldest_at.getTime() + 60000 : 0)).toISOString();
   }
   const availability: ExperienceAvailability = { version, feature, dailyLimit: policy.daily.total, dailyRemaining: Math.max(0, policy.daily.total - used),
     bonusRemaining: grants.reduce((sum, g) => sum + Math.max(0, g.remaining), 0), resetsAt: clock.ends.toISOString(),
-    activeCount: usage.active, activeLimit: policy.protection.concurrent, blockedReason, retryAt };
+    activeCount: usage.active, activeLimit, blockedReason, retryAt };
   return { availability, grants, clock };
 }
 export async function readExperienceAvailability(tx: QueryExecutor, user: string, kind: GenerationKind) {

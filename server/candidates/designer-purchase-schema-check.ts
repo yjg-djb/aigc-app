@@ -4,10 +4,10 @@ import { verifySavedWorkRetentionSchema } from "../storage/postgres/saved-work-r
 import { verifySavedWorkPurchaseSchema } from "../storage/postgres/saved-work-purchase-schema.ts";
 import { verifyDesignerCartSchema } from "../storage/postgres/designer-cart-schema.ts";
 import { verifyDesignerOrderInvalidationSchema } from "../storage/postgres/designer-order-invalidation-schema.ts";
-import { designerOrderLedger, DESIGNER_ORDER_SCHEMA, type DesignerOrderSchema } from "./designer-order-ledger.ts";
+import { designerOrderLedger, DESIGNER_ORDER_SCHEMA, AI_EXPERIENCE_RELEASE_SCHEMA, type DesignerOrderSchema } from "./designer-order-ledger.ts";
 
 const components = ["database_schema_0138", "saved_work_retention", "saved_work_purchase", "designer_cart", "designer_order_invalidation"] as const;
-export type DesignerPurchaseSchemaComponent = typeof components[number] | "database_schema_0148";
+export type DesignerPurchaseSchemaComponent = typeof components[number] | "database_schema_0148" | "database_schema_0149";
 export type DesignerPurchaseSchemaStatus = "verified" | "absent" | "not_confirmed" | "not_checked";
 export type DesignerPurchaseSchemaCheck = Readonly<{
   component: DesignerPurchaseSchemaComponent;
@@ -23,7 +23,7 @@ export type DesignerPurchaseSchemaReport = Readonly<{
 }>;
 
 function report(statuses: ReadonlyMap<DesignerPurchaseSchemaComponent, DesignerPurchaseSchemaStatus>, schema:DesignerOrderSchema=DESIGNER_ORDER_SCHEMA): DesignerPurchaseSchemaReport {
-  const checks = components.map(component => Object.freeze({ component:component==="database_schema_0138" && schema!==DESIGNER_ORDER_SCHEMA ? "database_schema_0148" as const : component, status: statuses.get(component) ?? "not_checked",
+  const checks = components.map(component => Object.freeze({ component:component==="database_schema_0138" && schema!==DESIGNER_ORDER_SCHEMA ? (schema===AI_EXPERIENCE_RELEASE_SCHEMA ? "database_schema_0149" as const : "database_schema_0148" as const) : component, status: statuses.get(component) ?? "not_checked",
     level: component === "database_schema_0138" ? "migration_ledger" as const : "structural_checks" as const }));
   return Object.freeze({ scope: "designer_purchase_schema_preflight", ready: checks.every(check => check.status === "verified"),
     releaseReady: false, businessFlowsTested: false, checks: Object.freeze(checks) });

@@ -28,7 +28,7 @@ export function send(res, status, payload) {
   res.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization, Idempotency-Key, X-Request-Id, X-File-Name, X-Zdy-Presentation-Demo, X-IDO-Identity-Scope",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization, Idempotency-Key, X-Request-Id, X-File-Name, X-Zdy-Presentation-Demo, X-IDO-Identity-Scope, X-IDO-Agent-Billing",
     "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
     "Access-Control-Expose-Headers": "X-Request-Id, X-Trace-Id, X-Idempotency-Key, X-Idempotency-Replayed",
     "X-Trace-Id": traceId,

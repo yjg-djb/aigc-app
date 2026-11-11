@@ -8,6 +8,7 @@ from app.agents.creative import CREATIVE_AGENT_NAME
 from app.agents.image import IMAGE_AGENT_NAME
 from app.api.task_access import (
     SubmissionKeyDependency,
+    require_ai_submission_binding,
     require_task_service,
     schedule_task,
     submit_task,
@@ -30,7 +31,12 @@ router = APIRouter(dependencies=[Depends(require_task_service)])
 TaskOrchestratorDependency = Annotated[TaskOrchestrator, Depends(get_task_orchestrator)]
 
 
-@router.post("/tasks", response_model=TaskResponse, status_code=status.HTTP_202_ACCEPTED)
+@router.post(
+    "/tasks",
+    response_model=TaskResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[Depends(require_ai_submission_binding)],
+)
 async def create_production_task(
     request: CreateCreativeProductionRequest,
     http_request: Request,
@@ -81,6 +87,7 @@ async def find_production_submission(
 
 @router.post(
     "/tasks/{source_task_id}/revisions",
+    dependencies=[Depends(require_ai_submission_binding)],
     response_model=TaskResponse,
     status_code=status.HTTP_202_ACCEPTED,
 )
