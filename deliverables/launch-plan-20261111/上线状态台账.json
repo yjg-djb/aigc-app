@@ -193,11 +193,12 @@
     "domainApprovalQuote": "可以，那就按照你推荐的方案吧",
     "legacyDomainRetirement": "path-by-path; retain identity issuer and historical assets while depended upon; no whole-domain removal based only on new API success",
     "formalApiBaseUrl": "https://api.fcztcx.com",
-    "formalApiStatus": "compatibility-source-and-transport-rehearsed; DNS-certificate-and-host-config-unverified",
-    "domainStatusUserReply": "我查看后告诉你"
+    "formalApiStatus": "local-preparation-verified; api-DNS-absent-in-console; existing-staging-certificate-does-not-cover-api; host-issuance-renewal-binding-pending",
+    "domainStatusUserReply": "已提供DNS全部13条及V2.0正式/个人测试/上传证书列表截图",
+    "dnsCertificateObservation": "域名与证书观察-20261111.json"
   },
   "executionPlan": "并行执行计划.md",
-  "executionPlanStatus": "step-1-local-preparation-verified; DNS-certificate-and-host-binding-pending; full-business-release-rehearsal-pending",
+  "executionPlanStatus": "step-1-local-preparation-verified; DNS-console-observed; dedicated-api-certificate-and-host-binding-pending; full-business-release-rehearsal-pending",
   "implementationStep1": {
     "checkpoint": "a2d63b84f4ee011c6c4d33aabc20ba83a9592afd",
     "gateway": "ops/production-entry-20261111/transport-validation.json",

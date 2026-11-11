@@ -1,0 +1,82 @@
+{
+  "format": "ido-formal-entry-observation-v1",
+  "recordedAt": "2026-11-11T09:46:45.691159+00:00",
+  "evidenceKind": "user-console-screenshots-and-direct-public-TLS-handshake",
+  "dns": {
+    "zone": "fcztcx.com",
+    "observedRecordCount": 13,
+    "allPagesObserved": true,
+    "apiHostRecordPresent": false,
+    "wildcardHostRecordPresent": false,
+    "activeStagingA": "47.115.73.81",
+    "activeWebsiteA": "47.115.73.81",
+    "ttlSeconds": 600,
+    "authoritativeDnsConfigurationReportedCorrect": true,
+    "liveDnsChanged": false
+  },
+  "aliyunCertificates": {
+    "v2FormalCount": 0,
+    "v2PersonalTestCount": 0,
+    "v2UploadedCount": 0,
+    "v1Checked": false,
+    "otherAccountsOrServerCertificatesInventoried": false
+  },
+  "publicStagingTls": {
+    "host": "staging.fcztcx.com",
+    "verifiedTrustAndHostname": true,
+    "tlsVersion": "TLSv1.3",
+    "issuerOrganization": "Let's Encrypt",
+    "issuerCommonName": "YE2",
+    "dnsNames": [
+      "staging.fcztcx.com"
+    ],
+    "notBefore": "2026-10-23T09:35:23Z",
+    "notAfter": "2027-01-21T09:35:22Z",
+    "coversProposedApiHostname": false,
+    "renewalConfigurationVerified": false
+  },
+  "screenshots": [
+    {
+      "kind": "dnsPage1",
+      "attachment": "codex-clipboard-c985434c-1de2-4631-b87d-9eab8f87ea87.png",
+      "rawSha256": "046f41cc6dd546336e9c7cef582044060a597b87247c37b8e0fce5b779ed5ce1"
+    },
+    {
+      "kind": "dnsPage2",
+      "attachment": "codex-clipboard-3d874df8-b28d-42bb-b750-62e6badf22f2.png",
+      "rawSha256": "f86ad411fb5459d3274d197737c8d939afd667e906ed81e53001c78adadd5684"
+    },
+    {
+      "kind": "certV2Formal",
+      "attachment": "codex-clipboard-57dfcc83-c4db-4b2b-abc9-d41dc3880b26.png",
+      "rawSha256": "dddb77572d1807261d31ba05f66485446e5b89b5a96276f45972aea250f256a4"
+    },
+    {
+      "kind": "certV2Personal",
+      "attachment": "codex-clipboard-b9f0463b-d432-413d-b608-cbfe529080d5.png",
+      "rawSha256": "6d069fb4552e907dee2b28c7703893cb23574837e44127a3cf7e6fb48580754c"
+    },
+    {
+      "kind": "certV2Uploaded",
+      "attachment": "codex-clipboard-018ac03d-b6bf-45fe-811c-ae1740dde80c.png",
+      "rawSha256": "329027bd138e1e81f1a5ce8f0cc97aec2ec06773b5a115516c89aace79c8d9a8"
+    }
+  ],
+  "remaining": [
+    "Current host Nginx and issuance/renewal configuration",
+    "Dedicated API certificate issuance and automatic renewal strategy",
+    "Current configuration bindings, unique installation package, actual business stack rehearsal"
+  ],
+  "mutations": {
+    "dns": false,
+    "certificates": false,
+    "onlineServices": false,
+    "mobileBuilds": 0,
+    "purchases": 0
+  },
+  "limitations": [
+    "Certificate inventory is not exhaustive; do not infer no other certificate exists",
+    "Public TLS observation does not prove renewal automation or server file paths",
+    "No api DNS record has been created and formal entry is not deployed"
+  ]
+}
