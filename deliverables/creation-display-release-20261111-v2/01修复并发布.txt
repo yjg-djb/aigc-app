@@ -1,0 +1,34 @@
+sudo -n python3 -I -B - <<'IDO_CREATION_V2'
+import base64,gzip,hashlib,json,os,socket,stat,subprocess,types
+from pathlib import Path
+def require(ok,code):
+ if not ok:raise SystemExit(code)
+require(os.geteuid()==0 and socket.gethostname().split('.')[0]=='ido-staging-app-01','STOP: wrong host')
+private=Path('/var/lib/ido-ai-deployment-34bcd68236c945dcaa6c181b1d505867')
+for p in (Path('/'),Path('/var'),Path('/var/lib'),private):
+ s=p.lstat();require(stat.S_ISDIR(s.st_mode) and s.st_uid==0 and s.st_gid==0 and not s.st_mode&0o022,'STOP: directory changed')
+oldpath=private/'ido-creation-display-release-20261111-v1'/'run.py'
+fd=os.open(oldpath,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK|os.O_CLOEXEC)
+try:
+ s=os.fstat(fd);require(stat.S_ISREG(s.st_mode) and s.st_uid==0 and s.st_gid==0 and s.st_nlink==1 and stat.S_IMODE(s.st_mode)==0o400 and s.st_size==4758540,'STOP: original entry changed')
+ with os.fdopen(fd,'rb',closefd=False) as stream:old=stream.read(4758540+1)
+finally:os.close(fd)
+require(hashlib.sha256(old).hexdigest()=='d94e34e88519d57e17f8aecc5b2f7e8ea6364f7ca9bc3572ca5eac9674a33a1d','STOP: original source changed')
+patches=json.loads(gzip.decompress(base64.b64decode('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')))
+lines=old.decode().splitlines(keepends=True);out=[];cursor=0
+for start,end,value in patches:
+ require(type(start)==type(end)==int and cursor<=start<=end<=len(lines) and type(value)==str,'STOP: patch changed')
+ out.extend(lines[cursor:start]);out.append(value);cursor=end
+out.extend(lines[cursor:]);raw=''.join(out).encode()
+require(hashlib.sha256(raw).hexdigest()=='55e6aed0720b8f7998bf08b6efa0bb4c9effe47ca4718e403f77cfb081f01c7b','STOP: repaired source changed')
+check=types.ModuleType('verified_repair');check.__file__=str(private/'ido-creation-display-release-20261111-v2'/'run.py')
+exec(compile(raw,check.__file__,'exec'),check.__dict__)
+check.verify_previous_refusal()
+os.umask(0o077);folder=private/'ido-creation-display-release-20261111-v2';folder.mkdir(mode=0o700)
+for name,data,mode in [('run.py',raw,0o400),('progress.log',b'',0o600)]:
+ fd=os.open(folder/name,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW|os.O_CLOEXEC,mode)
+ with os.fdopen(fd,'wb') as stream:stream.write(data);stream.flush();os.fsync(stream.fileno())
+r=subprocess.run(['/usr/bin/systemd-run','--unit=ido-creation-display-release-20261111-v2','--property=Type=exec','--property=Restart=no','--property=UMask=0077','--property=StandardInput=null','--property=StandardOutput=append:'+str(folder/'progress.log'),'--property=StandardError=append:'+str(folder/'progress.log'),'/usr/bin/python3','-I','-B','-u',str(folder/'run.py'),'release-creation'],capture_output=True,timeout=20)
+require(r.returncode==0,'STOP: launch unconfirmed; inspect status; do not rerun')
+print(json.dumps(dict(status='creation-release-v2-launched',unit='ido-creation-display-release-20261111-v2',oldServicesChanged=False)))
+IDO_CREATION_V2

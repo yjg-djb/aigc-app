@@ -1,0 +1,17 @@
+{
+  "status": "creation-release-v2-ready-not-deployed",
+  "entryPatchSource": "046051e33f40667b0aaf0ebcbd9f20ae78e33d01",
+  "innerControllerSource": "e7a0c5975e63e80aaeba0a899c679139a3fdb1b2",
+  "fixCommit": "3b34e5c7dfa5665bcf90ba42358bad9dc510f546",
+  "oldEntrySha256": "d94e34e88519d57e17f8aecc5b2f7e8ea6364f7ca9bc3572ca5eac9674a33a1d",
+  "entrySha256": "55e6aed0720b8f7998bf08b6efa0bb4c9effe47ca4718e403f77cfb081f01c7b",
+  "payloadUnchanged": true,
+  "unit": "ido-creation-display-release-20261111-v2",
+  "operation": "/var/lib/ido-ai-deployment-34bcd68236c945dcaa6c181b1d505867/creation-display-switch-20261111-v1",
+  "originalFailure": "CREATION_PRIOR_BINDING_CHANGED",
+  "requiresUpload": false,
+  "entryProofSha256": "2b212b7aadc9967880996c411be6bcc51f687362fbb87bb7f4bb1bdc0a8c80b6",
+  "repairProofSha256": "5911e6da832c16b824be1d74b021fc9d54707039b34ff26bafe8223a3a6c8f80",
+  "serverChanged": false,
+  "mobileBuilds": 0
+}

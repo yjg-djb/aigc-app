@@ -69,3 +69,4 @@ docs/optimizations/2026-11-11/dual-mobile-build-v15-*.json text eol=lf
 scripts/eas-dual-mobile-build-20261111-v1*.cjs text eol=lf
 scripts/verify-mobile-artifact-20261111.py text eol=lf
 deliverables/creation-display-release-20261111-v2/** -text
+ops/creation-display-release-20261111/**/*.png -text

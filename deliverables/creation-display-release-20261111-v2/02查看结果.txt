@@ -1,0 +1,16 @@
+sudo -n systemctl show ido-creation-display-release-20261111-v2.service --no-pager --property=ActiveState,SubState,Result,ExecMainStatus
+sudo -n python3 -I -B - <<'IDO_CREATION_STATUS'
+import json
+from pathlib import Path
+log=Path('/var/lib/ido-ai-deployment-34bcd68236c945dcaa6c181b1d505867/ido-creation-display-release-20261111-v2/progress.log')
+if log.exists():
+ for line in log.read_text().splitlines()[-12:]:
+  try: value=json.loads(line)
+  except ValueError: continue
+  print(json.dumps({k:value[k] for k in ('status','phase','code','changedCount') if k in value}))
+complete=Path('/var/lib/ido-ai-deployment-34bcd68236c945dcaa6c181b1d505867/creation-display-switch-20261111-v1/complete.json')
+if complete.exists():
+ value=json.loads(complete.read_bytes())
+ print(json.dumps({k:value.get(k) for k in ('creationDisplayFixLive','privateImageGatewayLive','servicesHealthy','admissionOpen','apiImage','schemaChanges','mobileBuilds')}))
+else: print('complete.json: pending')
+IDO_CREATION_STATUS
