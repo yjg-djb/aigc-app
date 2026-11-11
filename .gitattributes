@@ -73,3 +73,6 @@ ops/creation-display-release-20261111/**/*.png -text
 
 # Production API entry transport evidence pins exact source bytes.
 ops/production-entry-20261111/** text eol=lf
+
+# Uploaded HTTP bootstrap and command checksums cover exact bytes.
+deliverables/production-api-http-20261111-v1/** -text
