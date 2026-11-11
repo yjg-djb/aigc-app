@@ -38,7 +38,7 @@
       "id": "wechat_pay",
       "title": "微信支付",
       "status": "integration_incomplete",
-      "note": "未完全接通；接续已有工作",
+      "note": "用户11-11明确：支付宝先首发；微信接通并验收通过后再开放，不作为支付宝首发范围的阻断项。",
       "publicNumber": null
     },
     {
@@ -176,7 +176,20 @@
     "上线现状与下一步推进.md",
     "AI服务登记-办理与材料清单.md",
     "../launch-readiness-20261111-v1/上线准备与发布顺序.md",
-    "../../ops/production-readiness-20261111/正式环境方案.md"
+    "../../ops/production-readiness-20261111/正式环境方案.md",
+    "并行执行计划.md"
   ],
-  "sourceCommitMeaning": "本轮上线准备开始前检查点；最终实现提交见本轮交付记录"
+  "sourceCommitMeaning": "本轮上线准备开始前检查点；最终实现提交见本轮交付记录",
+  "launchDecisions": {
+    "productionApproach": "existing-stack-promotion",
+    "firstPaymentChannel": "alipay",
+    "wechatPolicy": "open-after-acceptance",
+    "domainProposal": "dedicated-production-subdomain-on-existing-server",
+    "domainDecision": "advantages-and-disadvantages-requested; exact-mapping-not-confirmed",
+    "domainDnsChanged": false,
+    "dailyFreeSharedTotal": 30,
+    "identityRecommendation": "retain-existing-issuer-in-first-stage; no identity rebuild"
+  },
+  "executionPlan": "并行执行计划.md",
+  "executionPlanStatus": "detailed-plan-recorded; release-package-and-recovery-implementation-next"
 }
