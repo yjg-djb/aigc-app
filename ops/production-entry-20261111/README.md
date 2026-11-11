@@ -1,6 +1,6 @@
 # 正式 API 入口：本地兼容准备
 
-用户已选择复用现有服务器、账号和业务栈，新增稳定正式 API 域名。本步骤固定目标为 `https://api.fcztcx.com`，只新增入口；已有 `staging.fcztcx.com` 的登录 issuer、支付通知和历史素材继续使用。HTTP 验证入口已由用户安装并回传结果；用户已新增 API DNS，助手公网解析及 HTTP 检查通过。当前准备独立证书申请，尚未签发新证书、启用新 HTTPS 业务入口或构建新 APP。正式业务入口与证书续期按后续阶段验收。
+用户已选择复用现有服务器、账号和业务栈，新增稳定正式 API 域名。本步骤固定目标为 `https://api.fcztcx.com`，只新增入口；已有 `staging.fcztcx.com` 的登录 issuer、支付通知和历史素材继续使用。HTTP 验证入口已由用户安装并回传结果；用户已新增 API DNS，助手公网解析及 HTTP 检查通过。独立证书已由用户签发并回传成功结果，SAN 为 api.fcztcx.com，2027-02-09 到期。当前准备 HTTPS 激活，尚未启用新 HTTPS 业务入口或构建新 APP。正式业务入口与证书续期按后续阶段验收。
 
 ## HTTP 验证入口单文件安装包
 
@@ -80,3 +80,18 @@ python -I -B ops/production-entry-20261111/render.py --mode full --certificate /
 日志仅记录状态、耗时和字节数。错误日志可能带请求上下文，安装器还须落实root受限权限、轮转和短期保留，不能把调试错误日志公开。保留旧域所依赖的证书和续期；日后API入口、身份、媒体分别满足迁移条件后再逐项退役。
 
 参考：[Nginx反向代理官方说明](https://nginx.org/en/docs/http/ngx_http_proxy_module.html)、[Certbot证书路径与续期说明](https://eff-certbot.readthedocs.io/en/stable/using.html)。项目规则：[经验教训与规则](../../docs/handoff/经验教训与规则.md)。
+
+
+## HTTPS 激活单文件交付
+
+`install-https.py` 复用已验证的HTTP安装器文件边界、原始快照和请求工具，`package-https.py` 将实际提交的实现、工具和模板嵌入一个文件。服务器不用上传源码目录。它要求原HTTP成功记录及完整配置字节匹配；检查证书SAN/期限、Certbot受控live→archive链接、密钥权限，并先对18443执行真实CA/SNI与就绪检查。私钥不会被读取到Python变量或打印。
+
+本阶段保留原HTTP文件，在 `/etc/nginx/sites-enabled/zz-ido-production-api-https.conf` 独立追加HTTPS部分，不能直接安装包含HTTP部分的render完整结果。已有IPv4通配443声明必须位于同一sites-enabled通配include中排序更早的独立文件；不支持的主配置内联/嵌套形态明确拒绝，不能用nginx-T文件打印顺序冒充真实指令展开顺序。保存旧配置原始快照、旧公网状态和未知SNI默认TLS结果；安装前后旧配置逐文件不变，默认TLS结果不变。
+
+`nginx -t`及实际加载集合/顺序检查通过后仅reload一次。等待三组新证书/TLS/健康路由连续通过，再验证HTTP challenge、官网与旧APP入口。新专属hook脚本为root:root/0700，仅创建在 `/etc/nginx/ido-production-api/renew-api-certificate.sh`，此时尚未绑定到Certbot。完成状态 `https-entry-installed` 表示入口验收通过，不表示真实用户业务、公众AI或支付验收通过。
+
+失败恢复按实际阶段区分：reload前仅精确删除本次创建且inode/字节未变的新配置和hook，移除本次创建的空目录；不动旧站。reload发出后保持现场，禁止自动重跑或回退；先看私有操作目录 `/var/lib/ido-api-https-20261111-v1/` 中failure.json、nginx-t/reload日志及原始before快照，再制定针对性恢复。没有数据库或证书回滚。成功后重跑仅只读复核，既有失败/未完成记录拒绝再次执行。
+
+HTTPS真实验收后通过Certbot2.9官方 `reconfigure --cert-name ido-production-api --deploy-hook <专属脚本> --run-deploy-hooks --no-directory-hooks --config /dev/null` 单独配置和模拟续期。继续检查默认cli.ini；不显式覆盖account/server，也不执行全量renew。内部持久化键是renew_hook；不能手写deploy_hook后宣称已绑定。Certbot零退出码不足以证明hook成功，还需核对hook成功输出、renew_hook读回、生产证书未被测试证书替换、实际TLS健康和计时器。该阶段预计另有一次reload；本安装器不执行它。
+
+本地HTTPS安装13项验证通过，0跳过，包含实际单文件打包器输出的独立安装与只读重复；证据见 `https-install-validation-v1.json`。隔离合成证书/上游、真实Linux权限和真实Nginx不能替代Ubuntu宿主或真实业务验收。旧传输验证12组仍用于对应模板；本轮未改模板协议。

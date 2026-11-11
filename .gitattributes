@@ -77,3 +77,4 @@ ops/production-entry-20261111/** text eol=lf
 # Uploaded HTTP bootstrap and command checksums cover exact bytes.
 deliverables/production-api-http-20261111-v1/** -text
 deliverables/production-api-certificate-20261111-v1/** -text
+deliverables/production-api-https-20261111-v1/** -text
