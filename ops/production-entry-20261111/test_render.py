@@ -9,6 +9,28 @@ class RenderTests(unittest.TestCase):
         result=mod.render("/etc/nginx/api/fullchain.pem","/etc/nginx/api/key.pem","/etc/nginx/ido-mobile-candidate/authority.pem")
         self.assertNotIn("@@",result)
         self.assertIn("proxy_ssl_verify on;",result)
+    def test_bootstrap_needs_no_certificates_and_is_shared_once(self):
+        bootstrap=mod.render_bootstrap()
+        complete=mod.render(mod.LINEAGE_PATHS["CERTIFICATE"],mod.LINEAGE_PATHS["PRIVATE_KEY"],"/etc/nginx/ca.pem")
+        self.assertTrue(complete.startswith(bootstrap+"\n"))
+        self.assertEqual(complete.count("listen 80;"),1)
+        self.assertEqual(complete.count("log_format ido_production_api_safe"),1)
+        self.assertEqual(complete.count("listen 443 ssl;"),1)
+        for directive in ("ssl_certificate", "listen 443", "proxy_pass", "@@"):
+            self.assertNotIn(directive,bootstrap)
+    def test_certbot_lineage_paths_are_exact_and_role_specific(self):
+        self.assertIn("ssl_certificate "+mod.LINEAGE_PATHS["CERTIFICATE"]+";",
+            mod.render(mod.LINEAGE_PATHS["CERTIFICATE"],mod.LINEAGE_PATHS["PRIVATE_KEY"],"/etc/nginx/ca.pem"))
+        for role,path in (("CERTIFICATE",mod.LINEAGE_PATHS["PRIVATE_KEY"]),
+                          ("PRIVATE_KEY",mod.LINEAGE_PATHS["CERTIFICATE"]),
+                          ("AUTHORITY",mod.LINEAGE_PATHS["CERTIFICATE"]),
+                          ("CERTIFICATE","/etc/letsencrypt/live/staging.fcztcx.com/fullchain.pem"),
+                          ("PRIVATE_KEY","/etc/letsencrypt/live/ido-production-api-0001/privkey.pem"),
+                          ("CERTIFICATE","/etc/letsencrypt/archive/ido-production-api/fullchain1.pem")):
+            with self.subTest(role=role,path=path),self.assertRaisesRegex(ValueError,"PATH_INVALID"):
+                mod.certificate_path(path,role)
+        with self.assertRaisesRegex(ValueError,"LINEAGE_PAIR_REQUIRED"):
+            mod.render(mod.LINEAGE_PATHS["CERTIFICATE"],"/etc/nginx/key.pem","/etc/nginx/ca.pem")
     def test_challenge_is_fixed_webroot_without_issuance_or_http_api_redirect(self):
         result=mod.render("/etc/nginx/api/fullchain.pem","/etc/nginx/api/key.pem","/etc/nginx/ido-mobile-candidate/authority.pem")
         self.assertIn("root "+mod.ACME_WEBROOT+";",result)

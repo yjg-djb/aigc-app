@@ -193,15 +193,15 @@
     "domainApprovalQuote": "可以，那就按照你推荐的方案吧",
     "legacyDomainRetirement": "path-by-path; retain identity issuer and historical assets while depended upon; no whole-domain removal based only on new API success",
     "formalApiBaseUrl": "https://api.fcztcx.com",
-    "formalApiStatus": "local-preparation; api-DNS-absent-in-console; host-nginx-1.24.0-and-certbot-timer-observed; renewal-method-and-entry-binding-pending",
-    "domainStatusUserReply": "已提供DNS全部13条、V2.0三类证书列表及服务器Nginx1.24.0/Certbot定时任务/两份续期文件截图",
+    "formalApiStatus": "local-preparation; host-nginx-1.24.0-and-renewal-methods-observed; last-certbot-service-success; current-host-config-and-upstream-binding-pending",
+    "domainStatusUserReply": "已提供DNS全部13条、V2.0三类证书列表、Nginx1.24.0、Certbot任务和两份续期配置方式；最新服务退出为success/0",
     "dnsCertificateObservation": "域名与证书观察-20261111.json"
   },
   "executionPlan": "并行执行计划.md",
-  "executionPlanStatus": "step-1-local-preparation-verified; host-version-and-certbot-inventory-observed; renewal-method-and-host-binding-pending; full-business-release-rehearsal-pending",
+  "executionPlanStatus": "step-1-local-preparation; renewal-methods-and-service-result-observed; host-config-and-upstream-TLS-binding-pending; full-business-release-rehearsal-pending",
   "implementationStep1": {
     "checkpoint": "a2d63b84f4ee011c6c4d33aabc20ba83a9592afd",
-    "gateway": "ops/production-entry-20261111/transport-validation-nginx1240-acme.json",
+    "gateway": "ops/production-entry-20261111/transport-validation-nginx1240-bootstrap-v1.json",
     "migration": "ops/launch-readiness-20261111/migration0149-validation.json",
     "mobilePurpose": "MOBILE_ENV with strict public mirror; current three profiles remain staging",
     "legacyStaticMedia": "new API resolves historical relative static media at old origin; private API is not redirected",
@@ -227,8 +227,10 @@
     "localValidation": "第一阶段本地验证.json",
     "gatewayHistorical": "ops/production-entry-20261111/transport-validation.json",
     "gatewayNginxVersion": "1.24.0 official Alpine; actual Ubuntu host nginx -t pending",
-    "gatewayTransportGroupsPassed": 10,
-    "gatewayRenderTestsPassed": 4,
-    "gatewayAcmeSupport": "local dedicated HTTP-01 webroot only; no certificate issued or renewal installed"
+    "gatewayTransportGroupsPassed": 12,
+    "gatewayRenderTestsPassed": 6,
+    "gatewayAcmeSupport": "local HTTP-only bootstrap and full HTTPS transition; independent lineage template; no certificate issued or hook installed",
+    "gatewayRenewalHookControlTestsPassed": 8,
+    "gatewayRenewalHookControlTestScope": "POSIX command stubs only; not actual renewal or host reload acceptance"
   }
 }

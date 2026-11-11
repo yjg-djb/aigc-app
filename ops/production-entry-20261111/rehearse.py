@@ -12,7 +12,7 @@ IMAGES={
     "1.24.0":"nginx@sha256:77e5d4a6ad906c5d3793764085706577fa705b1dc6f244ea0241c4b5e2155385",
     "1.30.6":"nginx@sha256:583b7f2fce1cdb8da5ad5c39ebd3c33b98b87d493190e548bdee1fa8c619c311",
 }
-SOURCE_FILES=('entry.conf.in','fixture_client.py','fixture_upstream.py','rehearse.py','render.py','test_render.py')
+SOURCE_FILES=('http-entry.conf.in','entry.conf.in','fixture_client.py','fixture_upstream.py','rehearse.py','render.py','test_render.py')
 PYTHON="python:3.12-slim"
 RUN=uuid.uuid4().hex[:12]
 WORK=ROOT/'.tmp'/('production-entry-'+RUN)
@@ -58,23 +58,36 @@ def main():
     parser.add_argument('--nginx-version',choices=tuple(IMAGES),default='1.24.0')
     args=parser.parse_args()
     nginx=IMAGES[args.nginx_version]
-    evidence=HERE/('transport-validation-nginx'+args.nginx_version.replace('.','')+'-acme.json')
+    evidence=HERE/('transport-validation-nginx'+args.nginx_version.replace('.','')+'-bootstrap-v1.json')
     WORK.mkdir(parents=True,exist_ok=False)
-    certs()
     spec=importlib.util.spec_from_file_location('render',HERE/'render.py');mod=importlib.util.module_from_spec(spec);spec.loader.exec_module(mod)
     text=mod.render('/etc/nginx/ido-entry-rehearsal/public.pem','/etc/nginx/ido-entry-rehearsal/public-key.pem','/etc/nginx/ido-entry-rehearsal/ca.pem')
-    (WORK/'entry.conf').write_text(text,encoding='utf-8',newline='\n')
+    (WORK/'entry.conf').write_text(mod.render_bootstrap(),encoding='utf-8',newline='\n')
     (WORK/'nginx.conf').write_text('pid /tmp/nginx.pid;\nerror_log /dev/stderr warn;\nevents { worker_connections 128; }\nhttp { client_body_temp_path /tmp/client-body; proxy_temp_path /tmp/proxy; include /etc/nginx/ido-entry-rehearsal/entry.conf; }\n',encoding='utf-8',newline='\n')
     for filename in ('fixture_upstream.py','fixture_client.py'):(WORK/filename).write_bytes((HERE/filename).read_bytes())
     # No host publication or external route exists; nginx joins the synthetic target namespace.
-    target=create('target',PYTHON,([],['python','-I','-B','/fixture/fixture_upstream.py']))
+    target=create('target',PYTHON,([],['python','-I','-B','-c','import time; time.sleep(300)']))
     gateway=create('nginx',nginx,(['--tmpfs','/var/lib/letsencrypt/ido-production-api:rw,noexec,nosuid,size=1m,uid=101,gid=101','--tmpfs','/var/cache/nginx:rw,noexec,nosuid,size=16m,uid=101,gid=101','--tmpfs','/tmp:rw,noexec,nosuid,size=16m,uid=101,gid=101','--tmpfs','/var/log/nginx:rw,noexec,nosuid,size=4m,uid=101,gid=101','--entrypoint','nginx'],['-c','/etc/nginx/ido-entry-rehearsal/nginx.conf','-g','daemon off;']),network='container:'+target,mount='/etc/nginx/ido-entry-rehearsal',user='101:101')
     acme_archive()
     run(['exec',gateway,'tar','-xf','/etc/nginx/ido-entry-rehearsal/synthetic-acme.tar','-C','/var/lib/letsencrypt/ido-production-api','--no-same-owner'])
     tested=run(['exec',gateway,'nginx','-t','-c','/etc/nginx/ido-entry-rehearsal/nginx.conf']);print(tested.stderr.strip(),flush=True)
+    bootstrap_result=run(['exec',target,'python','-I','-B','/fixture/fixture_client.py','--bootstrap'])
+    print(bootstrap_result.stdout,flush=True)
+    bootstrap=json.loads(bootstrap_result.stdout.strip().splitlines()[-1])
+    # Only after HTTP-only acceptance do synthetic certificates/upstream exist.
+    certs()
+    run(['exec','-d',target,'python','-I','-B','/fixture/fixture_upstream.py'])
+    (WORK/'entry.conf').write_text(text,encoding='utf-8',newline='\n')
+    tested=run(['exec',gateway,'nginx','-t','-c','/etc/nginx/ido-entry-rehearsal/nginx.conf']);print(tested.stderr.strip(),flush=True)
+    run(['exec',gateway,'nginx','-s','reload','-c','/etc/nginx/ido-entry-rehearsal/nginx.conf'])
     result=run(['exec',target,'python','-I','-B','/fixture/fixture_client.py'],timeout=100)
     print(result.stdout,flush=True)
     proof=json.loads(result.stdout.strip().splitlines()[-1])
+    proof['checks']=['bootstrap/'+name for name in bootstrap['checks']]+proof['checks']
+    proof['bootstrap']=bootstrap
+    proof['transition']='same-config-path: http-only -> full after synthetic certificate creation'
+    proof['realCertbotInvoked']=False
+    proof['renewalHookAcceptance']=False
     for marker in ('wrong-host','wrong-ca'):
         flag=WORK/marker;flag.write_text('synthetic',encoding='ascii')
         try:

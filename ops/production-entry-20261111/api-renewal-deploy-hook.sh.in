@@ -1,0 +1,43 @@
+#!/bin/sh
+# TEMPLATE ONLY: bind @@EXPECTED_HOST@@ after actual host/HTTPS configuration checks.
+# Attach only to Certbot lineage ido-production-api AFTER the HTTPS entry is installed.
+# Do not install this as a global hook or attach it to the first certificate issuance.
+set -eu
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+umask 077
+EXPECTED_HOST='@@EXPECTED_HOST@@'
+EXPECTED_LINEAGE='/etc/letsencrypt/live/ido-production-api'
+EXPECTED_DOMAINS='api.fcztcx.com'
+
+if [ "${RENEWED_LINEAGE:-}" != "$EXPECTED_LINEAGE" ]; then
+    printf '%s\n' 'IDO_API_CERT_HOOK_SKIPPED_OTHER_LINEAGE' >&2
+    exit 0
+fi
+if [ "${RENEWED_DOMAINS:-}" != "$EXPECTED_DOMAINS" ]; then
+    printf '%s\n' 'IDO_API_CERT_HOOK_REFUSED_DOMAINS' >&2
+    exit 64
+fi
+case "$EXPECTED_HOST" in
+    ''|*[!a-zA-Z0-9.-]*)
+        printf '%s\n' 'IDO_API_CERT_HOOK_UNBOUND_HOST' >&2
+        exit 78
+        ;;
+esac
+if ! actual_host=$(/usr/bin/hostname -s); then
+    printf '%s\n' 'IDO_API_CERT_HOOK_HOST_READ_FAILED' >&2
+    exit 1
+fi
+if [ "$actual_host" != "$EXPECTED_HOST" ]; then
+    printf '%s\n' 'IDO_API_CERT_HOOK_REFUSED_HOST' >&2
+    exit 78
+fi
+if ! /usr/sbin/nginx -t; then
+    printf '%s\n' 'IDO_API_CERT_HOOK_NGINX_TEST_FAILED_NO_RELOAD' >&2
+    exit 1
+fi
+if ! /usr/bin/systemctl reload nginx; then
+    printf '%s\n' 'IDO_API_CERT_HOOK_RELOAD_FAILED' >&2
+    exit 1
+fi
+printf '%s\n' 'IDO_API_CERT_HOOK_RELOADED'

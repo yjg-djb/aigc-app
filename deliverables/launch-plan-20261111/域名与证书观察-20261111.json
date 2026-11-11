@@ -65,12 +65,17 @@
       "kind": "hostNginxAndRenewalInventory",
       "attachment": "codex-clipboard-418e819b-8d3e-4989-9bf5-0a5e346a7271.png",
       "rawSha256": "eddf74e261416f612e1b4789a3f0b81d7c1f22800894ad8c54d46afc4f834061"
+    },
+    {
+      "kind": "hostRenewalMethodsAndServiceResult",
+      "attachment": "codex-clipboard-cb2b5c16-0b2e-4b6f-9f24-f58ce10eea99.png",
+      "rawSha256": "4a9bf3eeb8567460cb6710eedf81d3ee5fccba567c1b96fd967972cb5145ea50"
     }
   ],
   "remaining": [
-    "Current renewal authenticator and last Certbot service result; timer presence is insufficient",
-    "Current effective Nginx configuration, loopback upstream and trusted CA binding",
-    "Dedicated API certificate issuance, deployment, automatic renewal and reload verification",
+    "Current on-disk Nginx configuration graph, paths and loopback upstream/CA binding",
+    "Dedicated API HTTP bootstrap, DNS, certificate issuance and HTTPS activation",
+    "Independent API certificate automatic renewal and controlled reload verification",
     "Unique installation package and actual business stack rehearsal"
   ],
   "mutations": {
@@ -85,7 +90,7 @@
     "Public TLS observation does not prove renewal automation or server file paths",
     "No api DNS record has been created and formal entry is not deployed"
   ],
-  "updatedAt": "2026-11-11T10:01:57.484633+00:00",
+  "updatedAt": "2026-11-11T10:19:46.480626+00:00",
   "hostRenewalObservation": {
     "source": "user-terminal-screenshot",
     "hostname": "ido-staging-app-01",
@@ -98,10 +103,26 @@
       "fcztcx-official.conf",
       "staging.fcztcx.com.conf"
     ],
-    "authenticatorVerified": false,
-    "lastServiceResultVerified": false,
+    "authenticatorVerified": true,
+    "lastServiceResultVerified": true,
     "successfulRenewalVerified": false,
     "effectiveNginxConfigBound": false,
-    "sealedRawReceipt": false
+    "sealedRawReceipt": false,
+    "lastServiceResult": "success",
+    "lastServiceExitStatus": 0,
+    "lastServiceExitedAt": "2026-11-11T13:01:19+08:00",
+    "lineages": [
+      {
+        "name": "staging.fcztcx.com",
+        "authenticator": "nginx",
+        "installer": "nginx"
+      },
+      {
+        "name": "fcztcx-official",
+        "authenticator": "webroot",
+        "webroot": "/var/lib/letsencrypt/fcztcx-official"
+      }
+    ],
+    "meaning": "Last certbot service run succeeded; this does not prove any individual certificate was due, renewed or loaded by nginx."
   }
 }

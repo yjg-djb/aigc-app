@@ -1,7 +1,8 @@
 """Transport assertions through real TLS nginx; no business success is fabricated."""
 import hashlib,http.client,json,socket,ssl,time,sys
 from pathlib import Path
-context=ssl.create_default_context(cafile='/fixture/ca.pem')
+BOOTSTRAP='--bootstrap' in sys.argv
+context=None if BOOTSTRAP else ssl.create_default_context(cafile='/fixture/ca.pem')
 class Connection(http.client.HTTPSConnection):
     def connect(self):
         self.sock=context.wrap_socket(socket.create_connection(('127.0.0.1',443),timeout=70),server_hostname='api.fcztcx.com')
@@ -70,7 +71,7 @@ def plain(path,method='GET',headers=None,body=None):
     c.request(method,path,body,headers or {'Host':'api.fcztcx.com'})
     r=c.getresponse();data=r.read();h=dict(r.getheaders());status=r.status;c.close();return status,h,data
 
-def acme():
+def acme(https_available=True):
     token='Synthetic_ChallengeToken_0123456789012345678901'
     path='/.well-known/acme-challenge/'+token
     expected=b'Synthetic-key-authorization.not-a-real-account-key'
@@ -93,8 +94,28 @@ def acme():
         '/private.pem'):
         s,h,b=plain(invalid);assert s in (400,403,404,426), (invalid,s,b[:100])
         assert b!=expected and b'BEGIN CERTIFICATE' not in b and h.get('Cache-Control')=='no-store',invalid
-    assert request(path)[0]==404
+    if https_available:assert request(path)[0]==404
     s,h,b=plain('/api/health');assert s==426 and 'Location' not in h
+
+if BOOTSTRAP:
+    # The first gateway start must not depend on even synthetic TLS material.
+    assert not any(Path('/fixture').glob('*.pem'))
+    for _ in range(40):
+        try:
+            if plain('/api/health')[0]==426:break
+        except OSError:pass
+        time.sleep(.15)
+    else:raise AssertionError('BOOTSTRAP_NOT_READY')
+    try:
+        connection=socket.create_connection(('127.0.0.1',443),timeout=1)
+    except ConnectionRefusedError:pass
+    else:
+        connection.close();raise AssertionError('BOOTSTRAP_EXPOSED_TLS')
+    check('bootstrap-no-certificate-no-tls-listener',lambda:None)
+    check('http-acme-token-host-method-traversal-symlink',lambda:acme(False))
+    print(json.dumps({'checks':passed,'status':'bootstrap-passed','certificateFilesPresent':False,
+                      'tls443Listening':False,'businessAcceptance':False}))
+    sys.exit(0)
 
 if '--unavailable' in sys.argv:
     for _ in range(20):

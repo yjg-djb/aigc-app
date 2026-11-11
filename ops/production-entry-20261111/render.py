@@ -10,10 +10,15 @@ LEGACY_HOST = "staging.fcztcx.com"
 UPSTREAM = "https://127.0.0.1:18443"
 PREFIX = "/mobile-candidate/app-api"
 ACME_WEBROOT = "/var/lib/letsencrypt/ido-production-api"
+CERTIFICATE_LINEAGE = "/etc/letsencrypt/live/ido-production-api"
+LINEAGE_PATHS = {"CERTIFICATE": CERTIFICATE_LINEAGE + "/fullchain.pem",
+                 "PRIVATE_KEY": CERTIFICATE_LINEAGE + "/privkey.pem"}
 
 
-def certificate_path(value):
+def certificate_path(value, role=None):
     # References only. nginx metacharacters, substitutions and traversal are not inputs.
+    if role in LINEAGE_PATHS and value == LINEAGE_PATHS[role]:
+        return value
     if not isinstance(value, str) or not re.fullmatch(r"/etc/nginx/[A-Za-z0-9_./-]+", value):
         raise ValueError("ENTRY_CERTIFICATE_PATH_INVALID")
     if str(PurePosixPath(value)) != value or any(p in (".", "..") for p in value.split("/")):
@@ -24,10 +29,13 @@ def certificate_path(value):
 
 
 def render(certificate, private_key, authority):
-    paths = [certificate_path(p) for p in (certificate, private_key, authority)]
+    roles = ("CERTIFICATE", "PRIVATE_KEY", "AUTHORITY")
+    paths = [certificate_path(p, role) for p, role in zip((certificate, private_key, authority), roles)]
+    if (certificate == LINEAGE_PATHS["CERTIFICATE"]) != (private_key == LINEAGE_PATHS["PRIVATE_KEY"]):
+        raise ValueError("ENTRY_CERTIFICATE_LINEAGE_PAIR_REQUIRED")
     if len(set(paths)) != 3:
         raise ValueError("ENTRY_CERTIFICATE_PATH_COLLISION")
-    text = (Path(__file__).parent / "entry.conf.in").read_text(encoding="utf-8")
+    text = render_bootstrap() + "\n" + (Path(__file__).parent / "entry.conf.in").read_text(encoding="utf-8")
     for key, value in zip(("CERTIFICATE", "PRIVATE_KEY", "AUTHORITY"), paths):
         text = text.replace("@@" + key + "@@", value)
     if "@@" in text:
@@ -35,19 +43,35 @@ def render(certificate, private_key, authority):
     return text
 
 
+def render_bootstrap():
+    text = (Path(__file__).parent / "http-entry.conf.in").read_text(encoding="utf-8")
+    if "@@" in text:
+        raise ValueError("ENTRY_TEMPLATE_UNRESOLVED")
+    return text
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--certificate", required=True)
-    parser.add_argument("--private-key", required=True)
-    parser.add_argument("--authority", required=True)
+    parser.add_argument("--mode", choices=("bootstrap", "full"), default="full")
+    parser.add_argument("--certificate")
+    parser.add_argument("--private-key")
+    parser.add_argument("--authority")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    raw = render(args.certificate, args.private_key, args.authority).encode()
+    paths = (args.certificate, args.private_key, args.authority)
+    if args.mode == "bootstrap":
+        if any(p is not None for p in paths):
+            parser.error("bootstrap accepts no certificate, private key or authority")
+        raw = render_bootstrap().encode()
+    else:
+        if not all(paths):
+            parser.error("full requires certificate, private key and authority")
+        raw = render(*paths).encode()
     # No overwrite or installation behavior. The caller chooses a new local review file.
     with args.output.open("xb") as stream:
         stream.write(raw)
     print(json.dumps({"status": "entry-rendered-not-installed", "sha256": hashlib.sha256(raw).hexdigest(),
-                      "apiBaseUrl": "https://" + API_HOST, "upstream": UPSTREAM, "acmeWebroot": ACME_WEBROOT,
+                      "mode": args.mode, "apiBaseUrl": "https://" + API_HOST, "upstream": UPSTREAM, "acmeWebroot": ACME_WEBROOT,
                       "certificateIssued": False, "renewalInstalled": False,
                       "legacyIssuerChanged": False, "notifyUrlChanged": False,
                       "servicesChanged": False, "publicAdmissionApproved": False}))

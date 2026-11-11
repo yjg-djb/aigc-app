@@ -1,0 +1,57 @@
+{
+  "checks": [
+    "bootstrap/bootstrap-no-certificate-no-tls-listener",
+    "bootstrap/http-acme-token-host-method-traversal-symlink",
+    "raw-path-and-query",
+    "post-bytes-and-authority",
+    "write-methods",
+    "rejected-paths-and-hosts",
+    "private-images-no-cache",
+    "materials-range-head-10MiB-36s",
+    "errors-cors-size-no-retry-no-redirect",
+    "http-acme-token-host-method-traversal-symlink",
+    "upstream-tls-wrong-host-rejected",
+    "upstream-tls-wrong-ca-rejected"
+  ],
+  "status": "transport-passed",
+  "realNginx": true,
+  "realTls": true,
+  "upstream": "synthetic-transport-only",
+  "businessAcceptance": false,
+  "paidCalls": 0,
+  "bootstrap": {
+    "checks": [
+      "bootstrap-no-certificate-no-tls-listener",
+      "http-acme-token-host-method-traversal-symlink"
+    ],
+    "status": "bootstrap-passed",
+    "certificateFilesPresent": false,
+    "tls443Listening": false,
+    "businessAcceptance": false
+  },
+  "transition": "same-config-path: http-only -> full after synthetic certificate creation",
+  "realCertbotInvoked": false,
+  "renewalHookAcceptance": false,
+  "observedAt": "2026-11-11T10:19:45.076360+00:00",
+  "nginxImage": "nginx@sha256:77e5d4a6ad906c5d3793764085706577fa705b1dc6f244ea0241c4b5e2155385",
+  "nginxVersion": "nginx version: nginx/1.24.0",
+  "sourceFiles": {
+    "http-entry.conf.in": "060412403a5f50d6f8f0613ed6e9031743f3d22d9addd79193dc6188d063107d",
+    "entry.conf.in": "5137f3116100ad8031873784cf6addfec230903e6a440b1beb59419482bf376d",
+    "fixture_client.py": "d69b057c672567dd89a73b19795e68f69f01aeed9844c7076bb8148b66e35812",
+    "fixture_upstream.py": "ea7ad2322fc2d96b7181db900be38f2ff8f5bbfaa9ac21145ca75b69209ec910",
+    "rehearse.py": "628c7cdfd469b66a584743ee6161e6f7e06f42bdf0b11f5f38d30b84734c4e0b",
+    "render.py": "d8273c51ac2cd7ce0d3541a9252f6fceb9c3fab7d843fc79f7a33e0d8602871c",
+    "test_render.py": "814bddf5b5c5e1dfab3ed80183a86dec1874bf97144c8a88edc1bffce65dce29"
+  },
+  "servicesChanged": false,
+  "mobileBuilds": 0,
+  "isolatedNetwork": "none",
+  "publicHostPorts": 0,
+  "actualHostNginxVerified": false,
+  "liveDnsAndCertificateVerified": false,
+  "distribution": "official-alpine-container; not Ubuntu host package",
+  "acmeCertificateIssued": false,
+  "renewalJobInstalled": false,
+  "webroot": "/var/lib/letsencrypt/ido-production-api"
+}
