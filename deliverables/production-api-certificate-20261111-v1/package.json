@@ -1,0 +1,20 @@
+{
+  "format": "ido-api-certificate-package-v1",
+  "preparedAt": "2026-11-11T11:37:19.067959+00:00",
+  "sourceCommit": "5eb5263829267b80dfc6b04db3f7f6b653ddd7d3",
+  "source": "ops/production-entry-20261111/issue-certificate.py",
+  "sourceSha256": "5f67af41d3153e35a411d3253a4f1e28cedbdc3633c13762593d88076d8a9cf5",
+  "artifact": "ido-api-certificate-20261111-v1.py",
+  "artifactBytes": 4639,
+  "artifactSha256": "98c67fa4c41096d16cdbf4e705006d8b218fbfb72ce62e59d7b03fb463dfae0f",
+  "commandSha256": "cd119e7723daf5918cace14150d5391f2e466650416e5e9fc1c45a39f10e39e8",
+  "validation": "ops/production-entry-20261111/certificate-issue-validation-v1.json",
+  "validationSha256": "60340547991ef7fd81603cd6e706b757ebaca93f55a5628efc390a7e99c016d2",
+  "testsPassed": 14,
+  "skipped": 0,
+  "status": "prepared-not-executed",
+  "scope": "issue independent api.fcztcx.com certificate with existing account and webroot; HTTPS activation remains separate",
+  "certificatesIssuedByAssistant": 0,
+  "serverCommandsByAssistant": 0,
+  "mobileBuilds": 0
+}

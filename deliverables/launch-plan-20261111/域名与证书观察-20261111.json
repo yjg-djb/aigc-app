@@ -4,15 +4,18 @@
   "evidenceKind": "user-console-screenshots-and-direct-public-TLS-handshake",
   "dns": {
     "zone": "fcztcx.com",
-    "observedRecordCount": 13,
+    "observedRecordCount": 14,
     "allPagesObserved": true,
-    "apiHostRecordPresent": false,
+    "apiHostRecordPresent": true,
     "wildcardHostRecordPresent": false,
     "activeStagingA": "47.115.73.81",
     "activeWebsiteA": "47.115.73.81",
     "ttlSeconds": 600,
     "authoritativeDnsConfigurationReportedCorrect": true,
-    "liveDnsChanged": false
+    "liveDnsChanged": true,
+    "apiA": "47.115.73.81",
+    "apiRecordEnabled": true,
+    "apiTtlSeconds": 600
   },
   "aliyunCertificates": {
     "v2FormalCount": 0,
@@ -80,14 +83,19 @@
       "kind": "httpBootstrapInstalled",
       "attachment": "codex-clipboard-55470c80-d50b-4dea-97b1-fdd16684b8b1.png",
       "rawSha256": "2ff09e70200d7c8dcd71104760d7ebc86ef3fa77c810289ba8682b77e0bfbdf2"
+    },
+    {
+      "kind": "apiDnsRecordAdded",
+      "attachment": "codex-clipboard-a23892db-0861-46f3-ba77-c737828ae447.png",
+      "rawSha256": "45607a9503f5df25355c9d75ba3f9bdae061a31f176b3a7ae739a1b5bfd2d132"
     }
   ],
   "remaining": [
-    "User adds API A record, then verify DNS/HTTP challenge reachability and issue dedicated certificate",
-    "HTTPS API compatibility, independent renewal/reload acceptance and full business release rehearsal"
+    "Issue dedicated api certificate after guarded Certbot configuration check",
+    "Enable HTTPS, verify independent renewal/reload, then real business compatibility acceptance"
   ],
   "mutations": {
-    "dns": false,
+    "dns": true,
     "certificates": false,
     "onlineServices": true,
     "mobileBuilds": 0,
@@ -97,9 +105,9 @@
   "limitations": [
     "Certificate inventory is not exhaustive; do not infer no other certificate exists",
     "Public TLS observation does not prove renewal automation or server file paths",
-    "HTTP-only entry observed installed; current local DNS lookup unresolved; new API certificate/HTTPS/business release still pending"
+    "New API DNS/HTTP verified from current vantage point; HTTPS certificate issuance and activation still pending"
   ],
-  "updatedAt": "2026-11-11T11:03:48.299978+00:00",
+  "updatedAt": "2026-11-11T11:37:19.067959+00:00",
   "hostRenewalObservation": {
     "source": "user-terminal-screenshot",
     "hostname": "ido-staging-app-01",
@@ -235,5 +243,30 @@
       "resolverError": 11001
     },
     "meaning": "HTTP validation entry installed as reported; public Host probe matches expected 426 for business HTTP. Not certificate/HTTPS/business acceptance. No sealed raw receipt reconstructed from screenshot."
+  },
+  "dnsAfterAddition": {
+    "observedAt": "2026-11-11T11:19:41.250608+00:00",
+    "source": "system-resolver-and-direct-public-HTTP",
+    "host": "api.fcztcx.com",
+    "A": [
+      "47.115.73.81"
+    ],
+    "AAAA": [],
+    "AAAAResolverError": 11001,
+    "httpBusinessStatus": 426,
+    "missingChallengeStatus": 404,
+    "positivePublicChallengeReadback": false,
+    "meaning": "DNS and HTTP route reachable; no positive challenge file was created by assistant and no real ACME issuance performed."
+  },
+  "certificatePreparation": {
+    "package": "deliverables/production-api-certificate-20261111-v1/package.json",
+    "sourceCommit": "5eb5263829267b80dfc6b04db3f7f6b653ddd7d3",
+    "artifactSha256": "98c67fa4c41096d16cdbf4e705006d8b218fbfb72ce62e59d7b03fb463dfae0f",
+    "testsPassed": 14,
+    "status": "prepared-pending-user-execution",
+    "certificateIssued": false,
+    "httpsEnabled": false,
+    "serverCommandsByAssistant": 0,
+    "mobileBuilds": 0
   }
 }

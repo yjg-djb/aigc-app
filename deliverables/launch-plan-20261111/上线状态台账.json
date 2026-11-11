@@ -172,7 +172,8 @@
     "free30EnabledOnline": false,
     "productionPromoted": false,
     "onlineServiceChangeActor": "user",
-    "onlineServiceChangeScope": "HTTP challenge entry only; one nginx reload; old public routes checked"
+    "onlineServiceChangeScope": "HTTP challenge entry only; one nginx reload; old public routes checked",
+    "dnsChangeActor": "user"
   },
   "guides": [
     "上线现状与下一步推进.md",
@@ -189,18 +190,18 @@
     "wechatPolicy": "open-after-acceptance",
     "domainProposal": "dedicated-production-subdomain-on-existing-server",
     "domainDecision": "user-approved recommended production API entry on existing stack; exact mappings require technical verification",
-    "domainDnsChanged": false,
+    "domainDnsChanged": true,
     "dailyFreeSharedTotal": 30,
     "identityRecommendation": "retain-existing-issuer-in-first-stage; no identity rebuild",
     "domainApprovalQuote": "可以，那就按照你推荐的方案吧",
     "legacyDomainRetirement": "path-by-path; retain identity issuer and historical assets while depended upon; no whole-domain removal based only on new API success",
     "formalApiBaseUrl": "https://api.fcztcx.com",
-    "formalApiStatus": "HTTP-challenge-installed-user-observed-and-public-426-verified; API-DNS-certificate-HTTPS-pending",
-    "domainStatusUserReply": "用户回传 http-bootstrap-installed；旧配置/旧入口检查通过，HTTP验证入口已装，新证书与DNS未操作。",
+    "formalApiStatus": "API-DNS-A-and-HTTP-verified; certificate-issuance-and-HTTPS-pending",
+    "domainStatusUserReply": "api A记录47.115.73.81默认线路/TTL10分钟已添加启用；助手公网解析及HTTP检查通过。",
     "dnsCertificateObservation": "域名与证书观察-20261111.json"
   },
   "executionPlan": "并行执行计划.md",
-  "executionPlanStatus": "step-1-HTTP-bootstrap-installed; awaiting-user-API-A-record; certificate-and-HTTPS-pending",
+  "executionPlanStatus": "step-1-DNS-and-HTTP-ready; certificate-package-delivered-pending-user-execution",
   "implementationStep1": {
     "checkpoint": "a2d63b84f4ee011c6c4d33aabc20ba83a9592afd",
     "gateway": "ops/production-entry-20261111/transport-validation-nginx1240-bootstrap-v1.json",
@@ -212,7 +213,7 @@
     "currentPayloadRegression": "5/5 passed",
     "onlineChanged": false,
     "newBinariesBuilt": false,
-    "dnsChanged": false,
+    "dnsChanged": true,
     "migrationDeployed": false,
     "free30Enabled": false,
     "sourceCommits": {
@@ -246,6 +247,17 @@
       "certificateIssued": false,
       "dnsChanged": false,
       "installationObservation": "deliverables/launch-plan-20261111/域名与证书观察-20261111.json#httpBootstrapInstallationObservation"
+    },
+    "certificateIssuance": {
+      "package": "deliverables/production-api-certificate-20261111-v1/package.json",
+      "sourceCommit": "5eb5263829267b80dfc6b04db3f7f6b653ddd7d3",
+      "artifactSha256": "98c67fa4c41096d16cdbf4e705006d8b218fbfb72ce62e59d7b03fb463dfae0f",
+      "testsPassed": 14,
+      "status": "prepared-pending-user-execution",
+      "certificateIssued": false,
+      "httpsEnabled": false,
+      "serverCommandsByAssistant": 0,
+      "mobileBuilds": 0
     }
   }
 }
