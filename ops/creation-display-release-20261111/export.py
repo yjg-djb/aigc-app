@@ -1,5 +1,5 @@
 """Export a committed one-upload, one-launch release. Host originals bind the image."""
-import base64,gzip,hashlib,importlib.util,json,re,subprocess,sys
+import ast,base64,gzip,hashlib,importlib.util,json,re,subprocess,sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
 HERE=ROOT/'ops/creation-display-release-20261111'
@@ -7,6 +7,21 @@ WORK=ROOT/'.tmp/creation-display-release-20261111-v1'
 NAME='creation-display-release-20261111-v1';OUT=ROOT/'deliverables'/NAME
 
 def sha(raw):return hashlib.sha256(raw).hexdigest()
+
+def host_path(path):
+ value=path.as_posix()
+ assert value.startswith(('/var/','/srv/')) and all(ord(c)>=32 for c in value) and chr(92) not in value
+ return value
+
+def check_host_paths(raw):
+ # Compile alone accepts Windows separators and control-character escapes.
+ paths=[]
+ for node in ast.walk(ast.parse(raw)):
+  if isinstance(node,ast.Call) and isinstance(node.func,ast.Name) and node.func.id=='Path' and node.args and isinstance(node.args[0],ast.Constant):
+   value=node.args[0].value
+   assert isinstance(value,str) and value.startswith('/') and chr(92) not in value and all(ord(c)>=32 for c in value),repr(value)
+   paths.append(value)
+ return paths
 
 def load(name,path):
  s=importlib.util.spec_from_file_location(name,path);m=importlib.util.module_from_spec(s);s.loader.exec_module(m);return m
@@ -37,10 +52,11 @@ def assets(commit=None):
  assert builder.PARENT is None and builder.FAILED is None and builder.FAILED_UNIFIED_LABELS is None
  switch=E.inject(source(commit,'switch-creation.py'),dict(PLAN_B_ENTRY=old_switch.PLAN_B_ENTRY,CONTROLLER_SOURCE=commit or scope['fixCommit']))
  preflight=repo_source(commit,'ops/crowdfunding-cover-20261110/host-preflight.py')
- preflight=preflight.replace(b'/srv/ido-mobile-candidate-v1/creation-review33-20261108-v7',str(E.BEFORE).encode())
+ preflight=preflight.replace(b'/srv/ido-mobile-candidate-v1/creation-review33-20261108-v7',host_path(E.BEFORE).encode())
  preflight=preflight.replace(b"PRIVATE / 'creation-review33-plan-b-20261109-v2'",("PRIVATE / '"+E.PRIOR_OPERATION+"'").encode())
  preflight=preflight.replace(b'crowdfunding-baseline-',b'creation-baseline-').replace(b'crowdfunding-preflight-',b'creation-preflight-')
  assert b'EXPECTED = None' in preflight
+ assert host_path(E.BEFORE) in check_host_paths(preflight)
  result={'switch-creation.py':switch,'preflight.py':preflight,'build-template.py':builder_raw,'scope.json':source(commit,'scope.json')}
  result.update({'context/'+p.relative_to(WORK/'context').as_posix():p.read_bytes() for p in (WORK/'context').rglob('*') if p.is_file()})
  context={n.removeprefix('context/'):dict(bytes=len(raw),sha256=sha(raw)) for n,raw in result.items() if n.startswith('context/')}
@@ -84,11 +100,12 @@ def export():
  packed=gzip.compress(entry,mtime=0);filename=NAME+'.py.gz'
  launcher='ops/plan-b-ark-policy-v6-20261108/prepare-switch.py'
  P=E.module('creation_launch',repo_source(commit,launcher),ROOT/launcher)
- private=str(E.PRIVATE);unit=E.JOB
+ private=host_path(E.PRIVATE);unit=E.JOB
  launch=P.LAUNCH.format(title='发布创作与展示链路修复：原始回执预检、镜像校验、备份切换',filename=filename,
   size=len(packed),size_plus=len(packed)+1,packed_sha=sha(packed),raw_sha=sha(entry),private=private,unit=unit,action='release-creation')
  launch=launch.replace('IDO_REVIEW33_PLAN_B','IDO_CREATION_RELEASE').replace('plan-b-job-launched','creation-release-job-launched')
- compile(launch.split("<<'IDO_CREATION_RELEASE'\n",1)[1].rsplit('\nIDO_CREATION_RELEASE',1)[0],'launch.py','exec')
+ launch_py=launch.split("<<'IDO_CREATION_RELEASE'\n",1)[1].rsplit('\nIDO_CREATION_RELEASE',1)[0]
+ compile(launch_py,'launch.py','exec');assert private in check_host_paths(launch_py)
  log=private+'/'+unit+'/progress.log';operation=private+'/creation-display-switch-20261111-v1'
  status=f"""sudo -n systemctl show {unit}.service --no-pager --property=ActiveState,SubState,Result,ExecMainStatus
 sudo -n python3 -I -B - <<'IDO_CREATION_STATUS'
@@ -107,7 +124,8 @@ if complete.exists():
 else: print('complete.json: pending')
 IDO_CREATION_STATUS
 """
- compile(status.split("<<'IDO_CREATION_STATUS'\n",1)[1].rsplit('\nIDO_CREATION_STATUS',1)[0],'status.py','exec')
+ status_py=status.split("<<'IDO_CREATION_STATUS'\n",1)[1].rsplit('\nIDO_CREATION_STATUS',1)[0]
+ compile(status_py,'status.py','exec');assert check_host_paths(status_py)==[log,operation+'/complete.json']
  scope=json.loads(a['scope.json'])
  note=f'''创作与展示链路发布包
 
