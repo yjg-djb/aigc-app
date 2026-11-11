@@ -330,5 +330,29 @@
     "status": 200,
     "bodyRead": false,
     "path": "/api/health/ready"
-  }
+  },
+  "certificateRenewalObservation": {
+    "source": "user-terminal-screenshot",
+    "recordedAt": "2026-11-11T14:12:24.297030+00:00",
+    "attachment": "codex-clipboard-3ff06571-64aa-4cf9-a193-c7653f687ad8.png",
+    "attachmentSha256": "00209fcde2b1eaf5dc04479a68cf6217028476da2d81082403360f334d1b799d",
+    "reportedStatus": "api-renewal-configured-and-tested",
+    "reportedCertificate": "ido-production-api",
+    "reportedSimulationPassed": true,
+    "reportedHookReloadObserved": true,
+    "reportedHttpsVerified": true,
+    "reportedProductionCertificateUnchanged": true,
+    "reportedOldRenewalConfigurationsUnchanged": true,
+    "reportedTimer": {
+      "ActiveState": "active",
+      "UnitFileState": "enabled",
+      "NextElapseUSecRealtime": "Thu 2026-11-12 00:10:53 CST"
+    },
+    "reportedBusinessAccepted": false,
+    "reportedMobileBuilds": 0,
+    "rawMachineReceiptRetainedLocally": false,
+    "serverReceiptPath": "/var/lib/ido-api-renewal-20261111-v1/complete.json",
+    "meaning": "User execution reports actual test-CA renewal and hook reload success. This is a screenshot observation, not a reconstructed server receipt, not a production certificate replacement, and not real-account business acceptance."
+  },
+  "publicCompatibilityObservation": "正式入口公开兼容检查-20261111.json"
 }

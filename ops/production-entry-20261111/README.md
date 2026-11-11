@@ -1,6 +1,6 @@
 # 正式 API 入口：本地兼容准备
 
-用户已选择复用现有服务器、账号和业务栈，新增稳定正式 API 域名。本步骤固定目标为 `https://api.fcztcx.com`，只新增入口；已有 `staging.fcztcx.com` 的登录 issuer、支付通知和历史素材继续使用。HTTP 验证入口已由用户安装并回传结果；用户已新增 API DNS，助手公网解析及 HTTP 检查通过。独立证书已由用户签发并回传成功结果，SAN 为 api.fcztcx.com，2027-02-09 到期。HTTPS 已由用户激活，助手公网证书链/域名校验与 /api/health/ready=200 通过。当前准备专属续期加载演练；未构建新 APP，也未宣称真实业务验收完成。正式业务入口与证书续期按后续阶段验收。
+用户已选择复用现有服务器、账号和业务栈，新增稳定正式 API 域名。本步骤固定目标为 `https://api.fcztcx.com`，只新增入口；已有 `staging.fcztcx.com` 的登录 issuer、支付通知和历史素材继续使用。HTTP 验证入口已由用户安装并回传结果；用户已新增 API DNS，助手公网解析及 HTTP 检查通过。独立证书已由用户签发并回传成功结果，SAN 为 api.fcztcx.com，2027-02-09 到期。HTTPS 已由用户激活，助手公网证书链/域名校验与 /api/health/ready=200 通过。用户已完成专属续期加载演练，timer持续启用；11项新旧公网入口只读检查通过。未构建新 APP，真实登录/私图内容/支付与整体生产资格仍待验收。
 
 ## HTTP 验证入口单文件安装包
 
@@ -105,4 +105,11 @@ HTTPS真实验收后通过Certbot2.9官方 `reconfigure --cert-name ido-producti
 
 Certbot退出码0仍不够：输出必须包含 `IDO_API_CERT_HOOK_RELOADED`，之后HTTPS复核通过，已有timer处于active/enabled且有下一触发时间，才记录 `api-renewal-configured-and-tested`。本步hook会平滑reload一次Nginx。stdout/stderr保存在 `/var/lib/ido-api-renewal-20261111-v1/certbot.log`，失败/超时保存原因及部分输出，不自动重复申请、重试或回退。
 
-9项本地验证已通过：真实Certbot2.9/ConfigObj解析及模拟外部命令、旧renewal保持、缺hook成功标记/生产证书变化/其他配置变化拒绝，见renewal-configure-validation-v1.json。外部Certbot、systemd与HTTPS主流程在这些用例中使用明确测试替身；它们不等于真实ACME模拟续期或宿主验收。服务器结果待用户执行后独立记录。
+9项本地验证已通过：真实Certbot2.9/ConfigObj解析及模拟外部命令、旧renewal保持、缺hook成功标记/生产证书变化/其他配置变化拒绝，见renewal-configure-validation-v1.json。外部Certbot、systemd与HTTPS主流程在这些用例中使用明确测试替身；它们不等于真实ACME模拟续期或宿主验收。用户已回传服务器模拟续期成功；截图观察独立记于deliverables/launch-plan-20261111/域名与证书观察-20261111.json，不由截图重建原始服务器回执。
+
+
+## 公网入口只读兼容检查
+
+`node ops/production-entry-20261111/check-public-entry.mjs` 仅对固定新旧域执行GET/HEAD。复用既有JSON/TLS/checkout和OIDC解析器，独立有界metadata读取器检查私图匿名拒绝、no-store及旧公开商品图。无令牌、无重定向、无付费调用、无服务器命令；输出至既有上线台账目录，报告绑定检查器SHA。健康版本对齐只能证明两入口报告一致版本，不能据此证明数据库物理身份、真实账号登录、AI宿主就绪或支付完成。
+
+11项实际公网检查通过，报告为deliverables/launch-plan-20261111/正式入口公开兼容检查-20261111.json。现服0148/staging；workerReleaseCompatible返回null如实保留，不能将其写成AI通过。现EAS三个profile仍是旧API，下一包新地址/用途及0149兼容须先冻结、按单次构建授权执行。

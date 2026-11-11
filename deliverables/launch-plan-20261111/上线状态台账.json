@@ -30,8 +30,8 @@
     {
       "id": "alipay_quota",
       "title": "支付宝收款额度",
-      "status": "application_needed",
-      "note": "待申请恢复；真实收退款待验收",
+      "status": "pending_store_listing_evidence_user_reported",
+      "note": "用户11-11已咨询：恢复额度需要正式上架截图和上架链接；对方未说明商店限制。先推进具备资格的首个商店正式上架并提交材料，具体接受范围/恢复结果仍以支付宝审核为准；真实支付、退款、对账及交易开放在额度恢复后验收。",
       "publicNumber": null
     },
     {
@@ -94,7 +94,7 @@
       "id": "mobile_v15",
       "title": "iOS35安卓27",
       "status": "built_verified_device_pending",
-      "note": "安装包交付完成；新包真机待验收",
+      "note": "安装包交付完成；用户11-11明确尚未复测，稍后反馈。安装状态未额外确认；不将旧34/26结果当作35/27通过。",
       "publicNumber": null
     },
     {
@@ -108,7 +108,7 @@
       "id": "production",
       "title": "正式环境告警恢复",
       "status": "existing_stack_promotion_assessment",
-      "note": "按用户最新意见评估将现有测试服务器和业务栈升级正式，不要求长期同时运行两套。已收集4核/约7.1GiB内存/60GB可用磁盘截图；准备晋升、告警和恢复方案，尚未生产装配或容量验收。",
+      "note": "复用原机原栈；api域DNS、HTTPS和专属证书模拟续期/加载已完成，公开新旧入口11项检查通过。真实账号业务、生产SDK资格、正式装配/告警和恢复验收仍待完成；当前服务仍0148/staging。",
       "publicNumber": null
     },
     {
@@ -163,7 +163,7 @@
   },
   "operationsThisTurn": {
     "serverCommandsByAssistant": 0,
-    "serverReadOnlyObservationByUser": true,
+    "serverReadOnlyObservationByUser": false,
     "onlineServiceChanges": 1,
     "cloudBuilds": 0,
     "externalSubmissions": 0,
@@ -172,8 +172,11 @@
     "free30EnabledOnline": false,
     "productionPromoted": false,
     "onlineServiceChangeActor": "user",
-    "onlineServiceChangeScope": "HTTP challenge entry only; one nginx reload; old public routes checked",
-    "dnsChangeActor": "user"
+    "onlineServiceChangeScope": "User configured dedicated API certificate renewal and tested hook reload; no business release or database migration",
+    "dnsChangeActor": "user",
+    "serverResultObservedFromUserScreenshot": true,
+    "onlineBusinessServiceChanges": 0,
+    "publicReadOnlyProbesByAssistant": true
   },
   "guides": [
     "上线现状与下一步推进.md",
@@ -196,12 +199,20 @@
     "domainApprovalQuote": "可以，那就按照你推荐的方案吧",
     "legacyDomainRetirement": "path-by-path; retain identity issuer and historical assets while depended upon; no whole-domain removal based only on new API success",
     "formalApiBaseUrl": "https://api.fcztcx.com",
-    "formalApiStatus": "HTTPS-installed-and-public-health-verified; renewal-test-and-business-acceptance-pending",
+    "formalApiStatus": "HTTPS-and-dedicated-renewal-verified; public-compatibility-passed; authenticated-business-acceptance-pending",
     "domainStatusUserReply": "api A记录47.115.73.81默认线路/TTL10分钟已添加启用；助手公网解析及HTTP检查通过。",
-    "dnsCertificateObservation": "域名与证书观察-20261111.json"
+    "dnsCertificateObservation": "域名与证书观察-20261111.json",
+    "paymentActivationSequence": [
+      "eligible-first-store-public-listing",
+      "submit-listing-screenshot-and-link-to-alipay",
+      "alipay-quota-restored",
+      "real-payment-refund-reconciliation-acceptance",
+      "transaction-opening-after-required-store-review"
+    ],
+    "initialStoreScope": "proposal-pending: complete eligible non-transaction scope if merchant cannot enable reviewed pre-listing payment; disclose scope to store; no automatic UI change"
   },
   "executionPlan": "并行执行计划.md",
-  "executionPlanStatus": "step-1-HTTPS-enabled; renewal-package-delivered-pending-user-execution",
+  "executionPlanStatus": "entry-and-renewal-completed; business-acceptance-and-store-scope-next",
   "implementationStep1": {
     "checkpoint": "a2d63b84f4ee011c6c4d33aabc20ba83a9592afd",
     "gateway": "ops/production-entry-20261111/transport-validation-nginx1240-bootstrap-v1.json",
@@ -278,10 +289,31 @@
       "package": "deliverables/production-api-renewal-20261111-v1/package.json",
       "sourceCommit": "8fcb90a9f3e35e64db7287283e0d20ef75f38a37",
       "artifactSha256": "4cf7063a02ef09928b0f035a265b7045a222ad33680cdd5fbb02acb058b968c8",
-      "status": "prepared-pending-user-execution",
+      "status": "configured-and-simulation-tested-user-observed",
       "localTestsPassed": 9,
-      "actualAcmeAcceptance": false,
-      "serverCommandsByAssistant": 0
+      "actualAcmeAcceptance": true,
+      "serverCommandsByAssistant": 0,
+      "actualAcmeAcceptanceMeaning": "Test-CA renewal simulation reported by user; production certificate unchanged",
+      "renewalHookVerified": true,
+      "timerActiveAndEnabled": true,
+      "observation": "域名与证书观察-20261111.json#certificateRenewalObservation"
+    },
+    "publicEntryCompatibility": {
+      "report": "正式入口公开兼容检查-20261111.json",
+      "checksPassed": 11,
+      "sameAdvertisedRelease": true,
+      "databaseSchemaVersion": "0148_display_payload_erasure_candidate",
+      "credentialsUsed": false,
+      "authenticatedBusinessAccepted": false,
+      "paymentAccepted": false,
+      "note": "Health/checkout contract, preserved OIDC discovery/JWKS, anonymous private-image denial/no-store, legacy public image HEAD only."
     }
+  },
+  "latestUserUpdates": {
+    "recordedAt": "2026-11-11T14:12:24.297030+00:00",
+    "deviceTestingQuote": "还没测试呢，等会测试了告诉你",
+    "alipayQuotaQuote": "支付宝额度我去问了，必须要要有上架的截图和上架链接才能够有额度",
+    "alipayStoreRestrictionQuote": "没有说明限制",
+    "storeAcceptanceConfirmed": false
   }
 }
