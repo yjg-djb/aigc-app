@@ -1,0 +1,61 @@
+{
+  "format": "ido-launch-step1-local-validation-v1",
+  "recordedAt": "2026-11-11T08:54:14.670028+00:00",
+  "sourceCommit": "0d5ca811b",
+  "status": "local-preparation-verified-not-deployed",
+  "testCounts": {
+    "mobileContracts": 941,
+    "correspondingBehavior": 114,
+    "currentApiPayload": 5,
+    "mobileRegressionTotal": 1060,
+    "migrationAndDaily30Combined": 53,
+    "gatewayRendererUnit": 3,
+    "gatewayTransportGroups": 9
+  },
+  "sourceLfSha256": {
+    "apps/mobile/scripts/mobile-contracts.test.mjs": "46652e1b769268252201b48a122330e71938cea99c93d7b9cbd8e0973d17f42e",
+    "apps/mobile/scripts/profile-presentation.test.mjs": "8dc0c36ae8075d70327879527d21c3e91e5d7947bf6768271778ae026ebc6f30",
+    "tests/unit/mobile-current-api-payloads.test.ts": "6f82361b0a67271f9abaaa4ebde67c46e9eb88377d9b20756bdf40ff9b51ea0b"
+  },
+  "testLogRawSha256": {
+    ".tmp/mobile-contracts-cleanup-full.log": "bfc050ba8824cdbc3675af709c01eb2726b7b50598ab9325d9081b0a0ad02381",
+    ".tmp/mobile-contracts-cleanup-behavior.log": "a3b11869d27627ac31d1b0433d184840da4d3f54ba1d83936bdb5e3dd108a46c",
+    ".tmp/mobile-contracts-cleanup-payload.log": "b34a366586d680ee2dc46483a64e4cd73842b0a2482fc6aac951ff1b07105924"
+  },
+  "commands": [
+    "node --test --test-reporter=spec apps/mobile/scripts/mobile-contracts.test.mjs",
+    "node node_modules/vitest/vitest.mjs run --config apps/mobile/tests/navigation-lifecycle.config.ts apps/mobile/tests/market-catalog-refresh.test.tsx apps/mobile/tests/market-browse-cache.test.tsx apps/mobile/tests/market-retained-navigation.test.tsx apps/mobile/tests/message-center-lifecycle.test.tsx apps/mobile/tests/public-content-mutation-recovery.test.tsx apps/mobile/tests/viewing-history.test.tsx apps/mobile/tests/product-detail-loading.test.tsx apps/mobile/tests/account-rights-actions.test.tsx apps/mobile/tests/account-rights-provider.test.tsx",
+    "node node_modules/vitest/vitest.mjs run tests/unit/mobile-current-api-payloads.test.ts"
+  ],
+  "additionalChecks": {
+    "projectTypeScript": true,
+    "mobileTypeScript": true,
+    "modifiedFilesEslint": true,
+    "mobileGuardrails": true,
+    "currentStagingBuildBinding": true
+  },
+  "relatedEvidence": [
+    "ops/production-entry-20261111/transport-validation.json",
+    "ops/launch-readiness-20261111/migration0149-validation.json",
+    "ops/launch-readiness-20261111/validation.json"
+  ],
+  "scope": {
+    "gatewayUpstream": "synthetic-transport-fixture",
+    "migrationDatabase": "isolated-actual-PostgreSQL-synthetic-data",
+    "aiModelInvoked": false,
+    "paymentProviderInvoked": false,
+    "onlineServicesChanged": false,
+    "dnsChanged": false,
+    "newBinaryBuilt": false,
+    "free30EnabledOnline": false,
+    "current35And27AcceptedFor0149": false,
+    "publicAiAdmissionGranted": false,
+    "fullBusinessStackReleaseRehearsed": false
+  },
+  "remaining": [
+    "User DNS/certificate status and current host bindings",
+    "Unique-version actual installation/release controller and complete business-stack rehearsal",
+    "Next compatible client build scope and installed-device evidence",
+    "A3 restoration erasure replay, A4 alert wiring/capacity, A5 external registration per launch plan"
+  ]
+}

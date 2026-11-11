@@ -191,8 +191,38 @@
     "dailyFreeSharedTotal": 30,
     "identityRecommendation": "retain-existing-issuer-in-first-stage; no identity rebuild",
     "domainApprovalQuote": "可以，那就按照你推荐的方案吧",
-    "legacyDomainRetirement": "path-by-path; retain identity issuer and historical assets while depended upon; no whole-domain removal based only on new API success"
+    "legacyDomainRetirement": "path-by-path; retain identity issuer and historical assets while depended upon; no whole-domain removal based only on new API success",
+    "formalApiBaseUrl": "https://api.fcztcx.com",
+    "formalApiStatus": "compatibility-source-and-transport-rehearsed; DNS-certificate-and-host-config-unverified",
+    "domainStatusUserReply": "我查看后告诉你"
   },
   "executionPlan": "并行执行计划.md",
-  "executionPlanStatus": "detailed-plan-recorded; release-package-and-recovery-implementation-next"
+  "executionPlanStatus": "step-1-local-preparation-verified; DNS-certificate-and-host-binding-pending; full-business-release-rehearsal-pending",
+  "implementationStep1": {
+    "checkpoint": "a2d63b84f4ee011c6c4d33aabc20ba83a9592afd",
+    "gateway": "ops/production-entry-20261111/transport-validation.json",
+    "migration": "ops/launch-readiness-20261111/migration0149-validation.json",
+    "mobilePurpose": "MOBILE_ENV with strict public mirror; current three profiles remain staging",
+    "legacyStaticMedia": "new API resolves historical relative static media at old origin; private API is not redirected",
+    "mobileTargetedTestsPassed": 93,
+    "fullContractRegression": "941/941 passed; zero skipped",
+    "currentPayloadRegression": "5/5 passed",
+    "onlineChanged": false,
+    "newBinariesBuilt": false,
+    "dnsChanged": false,
+    "migrationDeployed": false,
+    "free30Enabled": false,
+    "sourceCommits": {
+      "mobileCompatibility": "cc4bc44c4",
+      "formalEntryTransport": "4b1f43a84",
+      "migration0149": "45941e2f8",
+      "mobileRegressionRepair": "c4ecd4e3a",
+      "daily30OutcomeHandling": "0d5ca811b"
+    },
+    "correspondingBehaviorRegression": "114/114 passed",
+    "baselineFailuresResolved": "8 stale source assertions and 2 quota fixture gaps reproduced at baseline, repaired without product changes",
+    "migrationAndPolicyCombinedTestsPassed": 53,
+    "daily30Publication": "ops/launch-readiness-20261111/validation.json",
+    "localValidation": "第一阶段本地验证.json"
+  }
 }
