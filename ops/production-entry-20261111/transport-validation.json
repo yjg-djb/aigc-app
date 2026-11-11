@@ -1,0 +1,36 @@
+{
+  "checks": [
+    "raw-path-and-query",
+    "post-bytes-and-authority",
+    "write-methods",
+    "rejected-paths-and-hosts",
+    "private-images-no-cache",
+    "materials-range-head-10MiB-36s",
+    "errors-cors-size-no-retry-no-redirect",
+    "upstream-tls-wrong-host-rejected",
+    "upstream-tls-wrong-ca-rejected"
+  ],
+  "status": "transport-passed",
+  "realNginx": true,
+  "realTls": true,
+  "upstream": "synthetic-transport-only",
+  "businessAcceptance": false,
+  "paidCalls": 0,
+  "observedAt": "2026-11-11T08:30:29.102667+00:00",
+  "nginxImage": "nginx@sha256:583b7f2fce1cdb8da5ad5c39ebd3c33b98b87d493190e548bdee1fa8c619c311",
+  "nginxVersion": "nginx version: nginx/1.30.6",
+  "sourceFiles": {
+    "entry.conf.in": "25bbfac34272b95dc290a91094c907dacb2dc4327f9b3aea4dd8edede8520c70",
+    "fixture_client.py": "5e23d69ea111b5ce93eca1abb23c77268b70c576912a8c7216ed98375ea07004",
+    "fixture_upstream.py": "ea7ad2322fc2d96b7181db900be38f2ff8f5bbfaa9ac21145ca75b69209ec910",
+    "rehearse.py": "0b2a369de297773b86d654396eed016035110cb68986b6b0f135cb20ba8322c8",
+    "render.py": "3b564fd7efee575b3488864b003293e2a5849ee6e77fadc120faa789a7ce6681",
+    "test_render.py": "42bfec64c0cd044ac5f050eb96191d4248e69ddf4d761aafef01b8966e993723"
+  },
+  "servicesChanged": false,
+  "mobileBuilds": 0,
+  "isolatedNetwork": "none",
+  "publicHostPorts": 0,
+  "actualHostNginxVerified": false,
+  "liveDnsAndCertificateVerified": false
+}

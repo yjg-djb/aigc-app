@@ -1,0 +1,102 @@
+# ADDITIVE API ENTRY. Include at http{} level only after host/certificate/CA preflight.
+# No production admission, DNS, issuer or existing-site mutation is implied by this file.
+map $request_uri $ido_production_api_canonical {
+    default 0;
+    "~^/api/(?!/)(?![^?]*//)(?!(?:[^?]*/)?\\.\\.?(?:/|\\?|$))[A-Za-z0-9_~./-]*(?:\\?.*)?$" 1;
+}
+map "$ssl_server_name:$http_host" $ido_production_api_authority {
+    default 0;
+    "api.fcztcx.com:api.fcztcx.com" 1;
+    "api.fcztcx.com:api.fcztcx.com:443" 1;
+}
+map $upstream_status $ido_production_api_local_cache {
+    default "";
+    "" "no-store";
+}
+log_format ido_production_api_safe escape=json
+    '{"time":"$time_iso8601","id":"$request_id","status":$status,'
+    '"bytes":$body_bytes_sent,"seconds":"$request_time",'
+    '"upstream_status":"$upstream_status","upstream_seconds":"$upstream_response_time"}';
+server {
+    listen 80;
+    server_name api.fcztcx.com;
+    access_log /var/log/nginx/ido-production-api.access.log ido_production_api_safe;
+    error_log /var/log/nginx/ido-production-api.error.log error;
+    default_type application/json;
+    add_header Cache-Control no-store always;
+    return 426 '{"error":"HTTPS_REQUIRED"}';
+}
+server {
+    listen 443 ssl;
+    server_name api.fcztcx.com;
+    ssl_certificate @@CERTIFICATE@@;
+    ssl_certificate_key @@PRIVATE_KEY@@;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    server_tokens off;
+    access_log /var/log/nginx/ido-production-api.access.log ido_production_api_safe;
+    error_log /var/log/nginx/ido-production-api.error.log error;
+    default_type application/json;
+    client_max_body_size 1m;
+    client_header_timeout 8s;
+    client_body_timeout 8s;
+    keepalive_timeout 15s;
+    add_header Cache-Control $ido_production_api_local_cache always;
+    # Local-only errors do not inherit a website's error_page or redirect rules.
+    error_page 500 502 503 504 =503 @ido_production_api_unavailable;
+    recursive_error_pages off;
+    if ($ido_production_api_authority = 0) {
+        return 421 '{"error":"ENTRY_AUTHORITY_REJECTED"}';
+    }
+    if ($ido_production_api_canonical = 0) {
+        return 404 '{"error":"ENTRY_PATH_REJECTED"}';
+    }
+    # Internal Agent transport and identity/admin web are not new public entry points.
+    location = /api/agent-runtime { return 404; }
+    location ^~ /api/agent-runtime/ { return 404; }
+    location ^~ /api/ {
+        # Preserve the request suffix, query, method, body, Authorization and idempotency.
+        proxy_pass https://127.0.0.1:18443/mobile-candidate/app-api/api/;
+        proxy_http_version 1.1;
+        proxy_set_header Host staging.fcztcx.com;
+        proxy_set_header Connection close;
+        proxy_set_header Upgrade "";
+        proxy_set_header Forwarded "";
+        proxy_set_header X-Forwarded-For "";
+        proxy_set_header X-Forwarded-Host "";
+        proxy_set_header X-Forwarded-Proto "";
+        proxy_set_header X-Forwarded-Port "";
+        proxy_set_header X-Forwarded-Prefix "";
+        proxy_set_header X-Real-IP $remote_addr;
+        # Origin must reach the API's existing allowlist check unchanged.
+        proxy_pass_request_headers on;
+        proxy_pass_request_body on;
+        proxy_ssl_server_name on;
+        proxy_ssl_name staging.fcztcx.com;
+        proxy_ssl_verify on;
+        proxy_ssl_trusted_certificate @@AUTHORITY@@;
+        proxy_ssl_verify_depth 4;
+        proxy_ssl_protocols TLSv1.2 TLSv1.3;
+        proxy_connect_timeout 3s;
+        proxy_send_timeout 10s;
+        # Existing edge owns 8s JSON / 30s private-image / 60s material limits.
+        proxy_read_timeout 65s;
+        proxy_request_buffering off;
+        proxy_buffering off;
+        proxy_buffer_size 32k;
+        proxy_buffers 4 32k;
+        proxy_busy_buffers_size 64k;
+        proxy_max_temp_file_size 0;
+        proxy_cache off;
+        proxy_store off;
+        proxy_redirect off;
+        proxy_next_upstream off;
+        proxy_intercept_errors off;
+        proxy_ignore_headers X-Accel-Redirect X-Accel-Buffering;
+    }
+    location / { return 404; }
+    location @ido_production_api_unavailable {
+        default_type application/json;
+        add_header Cache-Control no-store always;
+        return 503 '{"error":"API_ENTRY_UNAVAILABLE"}';
+    }
+}
