@@ -196,12 +196,12 @@
     "domainApprovalQuote": "可以，那就按照你推荐的方案吧",
     "legacyDomainRetirement": "path-by-path; retain identity issuer and historical assets while depended upon; no whole-domain removal based only on new API success",
     "formalApiBaseUrl": "https://api.fcztcx.com",
-    "formalApiStatus": "DNS-HTTP-and-certificate-issued; HTTPS-activation-pending",
+    "formalApiStatus": "HTTPS-installed-and-public-health-verified; renewal-test-and-business-acceptance-pending",
     "domainStatusUserReply": "api A记录47.115.73.81默认线路/TTL10分钟已添加启用；助手公网解析及HTTP检查通过。",
     "dnsCertificateObservation": "域名与证书观察-20261111.json"
   },
   "executionPlan": "并行执行计划.md",
-  "executionPlanStatus": "step-1-certificate-issued; HTTPS-package-prepared-pending-user-execution",
+  "executionPlanStatus": "step-1-HTTPS-enabled; renewal-package-delivered-pending-user-execution",
   "implementationStep1": {
     "checkpoint": "a2d63b84f4ee011c6c4d33aabc20ba83a9592afd",
     "gateway": "ops/production-entry-20261111/transport-validation-nginx1240-bootstrap-v1.json",
@@ -266,10 +266,21 @@
       "artifactSha256": "120a3eca1f88310f70d4f854b6764ff8cb08d29a598fb6a4034bc2d3368501c2",
       "testsPassed": 13,
       "skipped": 0,
-      "status": "prepared-pending-user-execution",
-      "httpsEnabled": false,
+      "status": "installed-user-observed-public-https-verified",
+      "httpsEnabled": true,
       "renewalConfigured": false,
       "businessAccepted": false,
+      "serverCommandsByAssistant": 0,
+      "publicHealthStatus": 200,
+      "observation": "域名与证书观察-20261111.json#httpsActivationObservation"
+    },
+    "certificateRenewal": {
+      "package": "deliverables/production-api-renewal-20261111-v1/package.json",
+      "sourceCommit": "8fcb90a9f3e35e64db7287283e0d20ef75f38a37",
+      "artifactSha256": "4cf7063a02ef09928b0f035a265b7045a222ad33680cdd5fbb02acb058b968c8",
+      "status": "prepared-pending-user-execution",
+      "localTestsPassed": 9,
+      "actualAcmeAcceptance": false,
       "serverCommandsByAssistant": 0
     }
   }

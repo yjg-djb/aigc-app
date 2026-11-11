@@ -1,0 +1,21 @@
+{
+  "format": "ido-api-renewal-package-v1",
+  "sourceCommit": "8fcb90a9f3e35e64db7287283e0d20ef75f38a37",
+  "artifact": "ido-api-renewal-20261111-v1.py",
+  "bytes": 8783,
+  "sha256": "4cf7063a02ef09928b0f035a265b7045a222ad33680cdd5fbb02acb058b968c8",
+  "sourceSha256": "6fdfb1005dea667dfa465d2de58aef54ad227195b529d3691bead93f1b1a7a88",
+  "validationSha256": "262d6b319dad6344feeea6b96aee77b9381cdccf301729eae1b0aeec8cddb49c",
+  "commandSha256": "8549a190cf58edb438738bc830435ec286e9db56d936dcfe90611a1d72a4e0fc",
+  "testsPassed": 9,
+  "skipped": 0,
+  "status": "prepared-not-executed",
+  "existingServerDependencies": [
+    "/home/ecs-user/ido-api-certificate-20261111-v1.py",
+    "/home/ecs-user/ido-api-https-20261111-v1.py"
+  ],
+  "scope": "reconfigure and simulate only ido-production-api renewal; one dedicated hook reload",
+  "serverCommandsByAssistant": 0,
+  "mobileBuilds": 0,
+  "actualAcmeAcceptance": false
+}

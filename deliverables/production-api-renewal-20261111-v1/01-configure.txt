@@ -1,0 +1,14 @@
+sudo -n python3 -I -B - <<'IDO_API_RENEWAL'
+import hashlib, os, stat
+from pathlib import Path
+p = Path('/home/ecs-user/ido-api-renewal-20261111-v1.py')
+fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+with os.fdopen(fd, 'rb') as stream:
+    info = os.fstat(stream.fileno())
+    if not stat.S_ISREG(info.st_mode) or info.st_size != 8783:
+        raise SystemExit('STOP: wrong file size or type')
+    data = stream.read(8784)
+if hashlib.sha256(data).hexdigest() != '4cf7063a02ef09928b0f035a265b7045a222ad33680cdd5fbb02acb058b968c8':
+    raise SystemExit('STOP: uploaded file does not match')
+exec(compile(data, str(p), 'exec'), {'__name__': '__main__', '__file__': str(p)})
+IDO_API_RENEWAL

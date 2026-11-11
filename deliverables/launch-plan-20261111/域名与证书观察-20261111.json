@@ -91,7 +91,6 @@
     }
   ],
   "remaining": [
-    "Enable dedicated HTTPS entry preserving old routes and default TLS site",
     "Bind and test certificate-specific renewal hook",
     "Verify real business compatibility before mobile endpoint change"
   ],
@@ -108,7 +107,7 @@
     "Public TLS observation does not prove renewal automation or server file paths",
     "New API DNS/HTTP verified from current vantage point; HTTPS certificate issuance and activation still pending"
   ],
-  "updatedAt": "2026-11-11T11:51:09.033613+00:00",
+  "updatedAt": "2026-11-11T12:20:33.219292+00:00",
   "hostRenewalObservation": {
     "source": "user-terminal-screenshot",
     "hostname": "ido-staging-app-01",
@@ -287,5 +286,49 @@
     "httpsEnabled": false,
     "renewalDeployHookVerified": false,
     "meaning": "Certificate issued as reported by user. Existing timer is not evidence of successful renewal/reload for this lineage. No private key or synthetic receipt collected."
+  },
+  "httpsActivationObservation": {
+    "source": "user-terminal-screenshot",
+    "attachment": "codex-clipboard-fef437a2-6d3c-4459-a383-7ac48ef74378.png",
+    "attachmentSha256": "8eeb31a763b203263f2efa78ece3c56a89ce429d366d239f26ed659ee817772b",
+    "status": "https-entry-installed",
+    "reportedApiReady": true,
+    "reportedHttpsEnabled": true,
+    "reportedOldConfigFilesUnchanged": true,
+    "reportedOldDefaultTlsUnchanged": true,
+    "reportedOldPublicRoutesUnchanged": true,
+    "reportedHttpChallengeVerified": true,
+    "reportedRenewalHookInstalled": true,
+    "reportedRenewalConfigured": false,
+    "reportedReloads": 1,
+    "reportedReadiness": {
+      "attempts": 4,
+      "consecutivePasses": 3
+    },
+    "reportedBusinessAccepted": false,
+    "reportedDatabaseChanged": false,
+    "reportedMobileBuilds": 0,
+    "rawMachineReceiptRetainedLocally": false,
+    "serverReceiptPath": "/var/lib/ido-api-https-20261111-v1/complete.json"
+  },
+  "publicHttpsObservation": {
+    "at": "2026-11-11T12:13:04.042585+00:00",
+    "source": "assistant-direct-public-TLS-and-HTTP",
+    "host": "api.fcztcx.com",
+    "addresses": [
+      "47.115.73.81"
+    ],
+    "leafSha256": "fc3fe8876fcfc09ccb5c1ac5bcc12166a22748e56bbb44efea1e2c7e8cd7c4ac",
+    "dnsSans": [
+      [
+        "DNS",
+        "api.fcztcx.com"
+      ]
+    ],
+    "notAfter": "Feb  9 10:42:46 2027 GMT",
+    "chainAndHostnameVerified": true,
+    "status": 200,
+    "bodyRead": false,
+    "path": "/api/health/ready"
   }
 }
