@@ -1,0 +1,24 @@
+{
+  "format": "ido-api-https-package-v1",
+  "sourceCommit": "430f8deb398fce8252d051ab750d6c7f11fda1b8",
+  "artifact": "ido-api-https-20261111-v1.py",
+  "bytes": 48002,
+  "sha256": "120a3eca1f88310f70d4f854b6764ff8cb08d29a598fb6a4034bc2d3368501c2",
+  "commandSha256": "c00b959b99a25bd9504fac27b0cdb37b9b6a18bfd5c9223c8de234d1e141e289",
+  "sources": {
+    "install-https.py": "902e8b1c1ae88b71af6b238b83a9cc6111b6cd1c4cfd3624738d51cfbed2116c",
+    "install-http.py": "931967b4a087d3f614c0faee54ef8c3c07e2360e8a01be0117f098d50b6d51e0",
+    "http-entry.conf.in": "060412403a5f50d6f8f0613ed6e9031743f3d22d9addd79193dc6188d063107d",
+    "entry.conf.in": "5137f3116100ad8031873784cf6addfec230903e6a440b1beb59419482bf376d",
+    "api-renewal-deploy-hook.sh.in": "3a03299b68b74601dd53b953709ab0e2c3bda439663461726b6cbf1748570f15",
+    "package-https.py": "d3c353a00623678b67d8d52ded55cc2fe2733844a1b16157c48d8c326739a3a0"
+  },
+  "validationSha256": "4543e52730996f2cdfe628f88eadea5567d6b2721b06f46f7a0b5907e9bf5fa0",
+  "status": "prepared-not-executed",
+  "scope": "append HTTPS; create unbound dedicated renewal hook",
+  "serverCommandsByAssistant": 0,
+  "certificateIssued": false,
+  "mobileBuilds": 0,
+  "businessAccepted": false,
+  "renewalConfigured": false
+}

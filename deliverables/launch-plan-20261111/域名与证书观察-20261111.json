@@ -91,12 +91,13 @@
     }
   ],
   "remaining": [
-    "Issue dedicated api certificate after guarded Certbot configuration check",
-    "Enable HTTPS, verify independent renewal/reload, then real business compatibility acceptance"
+    "Enable dedicated HTTPS entry preserving old routes and default TLS site",
+    "Bind and test certificate-specific renewal hook",
+    "Verify real business compatibility before mobile endpoint change"
   ],
   "mutations": {
     "dns": true,
-    "certificates": false,
+    "certificates": true,
     "onlineServices": true,
     "mobileBuilds": 0,
     "purchases": 0,
@@ -107,7 +108,7 @@
     "Public TLS observation does not prove renewal automation or server file paths",
     "New API DNS/HTTP verified from current vantage point; HTTPS certificate issuance and activation still pending"
   ],
-  "updatedAt": "2026-11-11T11:37:19.067959+00:00",
+  "updatedAt": "2026-11-11T11:51:09.033613+00:00",
   "hostRenewalObservation": {
     "source": "user-terminal-screenshot",
     "hostname": "ido-staging-app-01",
@@ -268,5 +269,23 @@
     "httpsEnabled": false,
     "serverCommandsByAssistant": 0,
     "mobileBuilds": 0
+  },
+  "certificateIssuanceObservation": {
+    "source": "user-terminal-screenshot",
+    "observedAt": "2026-11-11T11:51:09.033613+00:00",
+    "attachment": "codex-clipboard-cac11673-b05e-44a4-9a84-2db47fcb2bc2.png",
+    "attachmentSha256": "ffad143bb120b33ad083dc6c0220afb760bd504c41552553437d41c8ccb7057b",
+    "certbotVersion": "2.9.0",
+    "reportedSuccessMarker": "IDO_API_CERTIFICATE_ISSUED_HTTPS_PENDING",
+    "reportedLineage": "/etc/letsencrypt/live/ido-production-api",
+    "reportedDnsSans": [
+      "api.fcztcx.com"
+    ],
+    "reportedNotBefore": "2026-11-11T10:42:47Z",
+    "reportedNotAfter": "2027-02-09T10:42:46Z",
+    "rawMachineReceiptRetainedLocally": false,
+    "httpsEnabled": false,
+    "renewalDeployHookVerified": false,
+    "meaning": "Certificate issued as reported by user. Existing timer is not evidence of successful renewal/reload for this lineage. No private key or synthetic receipt collected."
   }
 }
