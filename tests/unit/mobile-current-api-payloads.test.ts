@@ -38,11 +38,25 @@ const addressInput = { recipient: "合同收件人", phone: "13800000000", provi
 
 // Storage-only fixture. Production PostgreSQL repository serializers and receipt
 // branches run unchanged; this is deliberately not SQL/constraint acceptance.
-function contentStorageFixture(): Database {
+type ContentCreditAccount = Record<string, unknown> & {
+  user_id: string;
+  available_credits: number;
+  reserved_credits: number;
+  lifetime_charged_credits: number;
+  plan_key: string;
+  cycle_ends_at: Date;
+  updated_at: Date;
+};
+
+function contentStorageFixture(): Database & { readCreditAccounts(): ContentCreditAccount[] } {
   type Row = Record<string, unknown>;
   let creations = new Map<string, Row>();
   let events = new Map<string, Row>();
   let receipts = new Map<string, Row>();
+  let creditAccounts = new Map<string, ContentCreditAccount>();
+  const eligibleCreditProfileSql = "select id from profiles where id=$1::uuid"
+    + " and coalesce(to_jsonb(profiles)->>'account_domain','consumer')='consumer'"
+    + " and account_status in ('active','suspended','deletion_scheduled')";
   const rows = (statement: string, parameters: readonly unknown[]): Row[] => {
     const rawSql = statement.replace(/\s+/gu, " ").trim();
     // Captured from the real isolated PG schema smoke. This payload-only fixture
@@ -62,6 +76,32 @@ function contentStorageFixture(): Database {
     }
     if (sql === "select account_status from profiles where id=$1::uuid for share") {
       return [owner, other].some(item => item.accountId === a) ? [{ account_status: "active" }] : [];
+    }
+    if (sql === "select * from ai_credit_accounts where user_id=$1::uuid"
+      || sql === "select * from ai_credit_accounts where user_id=$1::uuid for update") {
+      const account = creditAccounts.get(String(a));
+      return account ? [account] : [];
+    }
+    if (sql === eligibleCreditProfileSql || sql === `${eligibleCreditProfileSql} for share`) {
+      return [owner, other].filter(item => item.accountId === a).map(item => ({ id: item.accountId }));
+    }
+    // This storage fixture models the pre-experience schema's starter defaults.
+    // Daily-free policy admission remains covered by the dedicated quota suites.
+    if (sql === "select to_regnamespace('ai_experience_runtime') is not null present") return [{ present: false }];
+    if (sql === `insert into ai_credit_accounts(user_id) ${eligibleCreditProfileSql} on conflict(user_id) do nothing returning user_id`) {
+      const principal = [owner, other].find(item => item.accountId === a);
+      if (!principal || creditAccounts.has(principal.accountId)) return [];
+      const now = new Date();
+      creditAccounts.set(principal.accountId, {
+        user_id: principal.accountId, available_credits: 100, reserved_credits: 0,
+        lifetime_charged_credits: 0, plan_key: "starter",
+        cycle_ends_at: new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000), updated_at: now,
+      });
+      return [{ user_id: principal.accountId }];
+    }
+    if (sql === "delete from ai_credit_accounts where user_id=$1::uuid") {
+      creditAccounts.delete(String(a));
+      return [];
     }
     if (sql.startsWith("select * from content_mutation_receipts.receipts where source_event_key=$1")) {
       const receipt = receipts.get(String(a)); return receipt ? [receipt] : [];
@@ -160,11 +200,16 @@ function contentStorageFixture(): Database {
     ...executor,
     async run(operation) {
       const previousCreations = structuredClone(creations), previousEvents = structuredClone(events), previousReceipts = structuredClone(receipts);
+      const previousCreditAccounts = structuredClone(creditAccounts);
       try { return await operation(executor); }
-      catch (error) { creations = previousCreations; events = previousEvents; receipts = previousReceipts; throw error; }
+      catch (error) {
+        creations = previousCreations; events = previousEvents; receipts = previousReceipts; creditAccounts = previousCreditAccounts;
+        throw error;
+      }
     },
+    readCreditAccounts() { return structuredClone([...creditAccounts.values()]); },
     async health() { throw new Error("Content fixture is not PostgreSQL health evidence"); },
-    async close() { creations.clear(); events.clear(); receipts.clear(); },
+    async close() { creations.clear(); events.clear(); receipts.clear(); creditAccounts.clear(); },
   };
 }
 
@@ -175,6 +220,7 @@ async function withCurrentApi(run: (context: {
   publications: ReturnType<typeof createOwnedContentRepository>;
   publicContent: ReturnType<typeof createPublicContentRepository>;
   switchAccount(): void;
+  readCreditAccounts(): ContentCreditAccount[];
   responses: { path: string; status: number; key: string; replayed: string }[];
 }) => Promise<void>): Promise<void> {
   const storage = contentStorageFixture();
@@ -227,7 +273,7 @@ async function withCurrentApi(run: (context: {
       sessionProvider: { readAccessSession: async () => ({ accessToken:`fixture-${activePrincipal.accountId}`,sessionBinding:activePrincipal.accountId }), recoverAccessSession: async () => null } });
     await run({ client, account: createAccountSessionRepository(client), commerce: createCommerceRepository(client),
       publications: createOwnedContentRepository(client), publicContent: createPublicContentRepository(client), responses,
-      switchAccount() { activePrincipal = other; } });
+      switchAccount() { activePrincipal = other; }, readCreditAccounts: () => storage.readCreditAccounts() });
   } finally {
     await runtime.shutdown();
     await storage.close();
@@ -318,11 +364,15 @@ describe("current mobile/API payload contract (real routes, services, HTTP and s
   });
 
   it("uses real PostgreSQL content serializers for draft 201 replay, publication 200 and authoritative public/owned GET", async () => {
-    await withCurrentApi(async ({ publications, publicContent, responses, switchAccount }) => {
+    await withCurrentApi(async ({ publications, publicContent, responses, switchAccount, readCreditAccounts }) => {
+      expect(readCreditAccounts()).toEqual([]);
       const key = randomUUID(), draftInput = { title: "本地合同草稿", body: "用于跨端序列化验证的合成说明" };
       const draft = await publications.createDraft(draftInput, key);
       expect(draft).toMatchObject({ replayed: false, publication: { kind: "design", publicationStatus: "draft", publicationVersion: 0 } });
+      const provisionedAccounts = readCreditAccounts();
+      expect(provisionedAccounts).toMatchObject([{ user_id: owner.accountId, available_credits: 100, reserved_credits: 0, lifetime_charged_credits: 0, plan_key: "starter" }]);
       expect((await publications.createDraft(draftInput, key)).replayed).toBe(true);
+      expect(readCreditAccounts()).toEqual(provisionedAccounts);
       expect(responses.filter(item => item.path === "/api/creations").map(item => [item.status, item.replayed])).toEqual([[201, "false"], [201, "true"]]);
       await expect(publications.createDraft({ ...draftInput, title: "同键改变" }, key)).rejects.toMatchObject({ status: 409, code: "CONTENT_DRAFT_IDEMPOTENCY_CONFLICT" });
       expect((await publications.getPublication(draft.publication.id)).value).toMatchObject({ title: draftInput.title, body: draftInput.body });
@@ -337,10 +387,14 @@ describe("current mobile/API payload contract (real routes, services, HTTP and s
       expect((await publications.withdraw(withdrawal, withdrawKey)).replayed).toBe(true);
       expect((await publications.getPublication(draft.publication.id)).value.publicationStatus).toBe("deleted");
       await expect(publicContent.getContent(draft.publication.id)).rejects.toMatchObject({ status: 404, code: "PUBLIC_CONTENT_NOT_FOUND" });
+      // Repeated identity admission must preserve the same quota row and expiry.
+      expect(readCreditAccounts()).toEqual(provisionedAccounts);
       switchAccount();
       await expect(publications.getPublication(draft.publication.id)).rejects.toMatchObject({ status: 404, code: "CREATION_NOT_FOUND" });
       const cursor = encodeOwnedPublicationCursor("2026-09-05T00:00:00.123456Z", draft.publication.id, owner.accountId);
       await expect(publications.listPublicationPage({ cursor })).rejects.toMatchObject({ status: 400, code: "CONTENT_PUBLICATION_CURSOR_ACCOUNT_MISMATCH" });
+      expect(readCreditAccounts().map(item => item.user_id)).toEqual([owner.accountId, other.accountId]);
+      expect(readCreditAccounts().find(item => item.user_id === owner.accountId)).toEqual(provisionedAccounts[0]);
     });
   });
 

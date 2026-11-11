@@ -120,7 +120,14 @@ test("profile wires authoritative presentation and segregates samples without ex
   const screen = await readFile(new URL("../src/features/profile/ProfileScreen.tsx", import.meta.url), "utf8");
   assert.match(screen, /resolveProfileIdentity\(ownedWorks\.session\)/u);
   assert.match(screen, /state=\{ownedWorks\.state\}/u);
-  assert.match(screen, /profileUnreadCount\(notificationCenter\.state, identityReady\)/u);
+  const messageCenter = await readFile(new URL("../src/features/messages/MessageCenterProvider.tsx", import.meta.url), "utf8");
+  assert.match(screen, /const unread = useMessageUnread\(\)/u);
+  assert.match(screen, /const unreadCount = unread\.count/u);
+  assert.match(screen, /accessibilityLabel=\{unread\.label\}/u);
+  assert.match(screen, /unreadCount !== null && unreadCount > 0/u);
+  assert.doesNotMatch(screen, /profileUnreadCount\(|getMessageSummary\(/u);
+  assert.match(messageCenter, /value\?\.enabled && !value\.summaryError && value\.summary \? value\.summary\.total : null/u);
+  assert.match(messageCenter, /epoch\.current\+\+; setSummary\(null\); setSummaryError\(false\)/u);
   assert.doesNotMatch(screen, /demoOrders|copy\.name|copy\.account|stat\.value|setAutoSaveEnabled|setPublicByDefault|\bfetch\s*\(/u);
   assert.match(screen, /activeTab === 2 && allowLocalPreview/u);
   assert.match(screen, /activeTab === 2 && !allowLocalPreview && savedFilter === "creation" \? <ProfileProductFavorites/u);

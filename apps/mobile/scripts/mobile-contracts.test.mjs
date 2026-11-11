@@ -78,6 +78,8 @@ import {
   decodeRuntimeHealth,
 } from "../src/shared/api/runtimeReadinessRepository.ts";
 import { createPublicCatalogRepository } from "../src/shared/catalog/publicCatalogRepository.ts";
+import { mergeMarketExperiencePages } from "../src/features/market/marketExperiencePagination.ts";
+import { mergeMarketProductPage } from "../src/features/market/marketProductPagination.ts";
 import { createCommerceRepository } from "../src/shared/commerce/commerceRepository.ts";
 import { decodeCommerceAddress, decodeCommerceCartItem, decodeCommerceOrder, decodeCommerceOrderPage, decodeCommercePreflight } from "../src/shared/commerce/commerceDecoder.ts";
 import { assertAddressMutationAuthority, assertCartMutationAuthority } from "../src/shared/commerce/commerceMutationAuthority.ts";
@@ -120,6 +122,28 @@ function assertJsxBindings(source, component, expected) {
       component + "." + name + " must have an expression binding");
     assert.equal(initializer.expression.getText(parsed), expression, component + "." + name);
   }
+}
+
+// Scope structural contracts to the component that owns the behavior. A loading shell
+// or a nested provider must not be mistaken for the loaded list/account boundary.
+function sourceFunction(source, name) {
+  const parsed = ts.createSourceFile("component.tsx", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  assert.equal(parsed.parseDiagnostics.length, 0);
+  const targets = parsed.statements.filter(node => ts.isFunctionDeclaration(node) && node.name?.text === name);
+  assert.equal(targets.length, 1, "expected one function " + name);
+  return targets[0].getText(parsed);
+}
+function jsxSubtree(source, component) {
+  const parsed = ts.createSourceFile("component.tsx", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  assert.equal(parsed.parseDiagnostics.length, 0);
+  const targets = [];
+  function visit(node) {
+    if (ts.isJsxElement(node) && node.openingElement.tagName.getText(parsed) === component) targets.push(node);
+    ts.forEachChild(node, visit);
+  }
+  visit(parsed);
+  assert.equal(targets.length, 1, "expected one subtree " + component);
+  return targets[0].getText(parsed);
 }
 
 // Verify the account boundary itself, independently of consumer-facing wording.
@@ -1572,12 +1596,26 @@ test("bounds market product and experience continuation without silent overlap",
   const productPagination = await readFile(new URL("../src/features/market/marketProductPagination.ts", import.meta.url), "utf8");
   const screen = await readFile(new URL("../src/features/market/ConnectedMarketScreen.tsx", import.meta.url), "utf8");
   assert.match(hook, /const MAX_LOADED = 100/);
-  assert.match(hook, /mergeMarketProductPage\(state\.data\.products,cursor,read\.value,MAX_LOADED\)/);
-  assert.match(hook, /mergeMarketExperiencePages\(currentExperience,cursor,read\.value,MAX_LOADED\)/);
+  assert.match(sourceFunction(hook, "loadMoreMarketCatalogue"), /mergeMarketProductPage\(current\.products, cursor, page\.value, MAX_LOADED\)/);
+  // The recommendation cache no longer waits on unused editorial data. Both
+  // continuation contracts still reject overlap/version drift rather than dedupe.
+  const current = [{ id: "product-1" }];
+  assert.throws(() => mergeMarketProductPage(current, "next", { items: current, nextCursor: null }, 2), { code: "MARKET_PRODUCT_CONTINUATION_INVALID" });
+  assert.throws(() => mergeMarketProductPage(current, "next", { items: [{ id: "product-2" }], nextCursor: "next" }, 2), { code: "MARKET_PRODUCT_CONTINUATION_INVALID" });
+  assert.deepEqual(mergeMarketProductPage(current, "next", { items: [{ id: "product-2" }], nextCursor: "more" }, 2), {
+    products: [{ id: "product-1" }, { id: "product-2" }], nextCursor: null, capped: true,
+  });
+  const currentExperience = { version: { id: version.id, cacheVersion: version.cache_version }, items: [{ id: item.id, key: item.item_key }], nextCursor: "next", capped: false };
+  const nextExperience = { ...currentExperience, items: [{ id: "another-item", key: "another-key" }], nextCursor: "more" };
+  assert.throws(() => mergeMarketExperiencePages(currentExperience, "next", { ...nextExperience, items: currentExperience.items }, 2), { code: "MARKET_EXPERIENCE_CONTINUATION_INVALID" });
+  assert.throws(() => mergeMarketExperiencePages(currentExperience, "next", { ...nextExperience, nextCursor: "next" }, 2), { code: "MARKET_EXPERIENCE_CONTINUATION_INVALID" });
+  assert.throws(() => mergeMarketExperiencePages(currentExperience, "next", { ...nextExperience, version: { ...nextExperience.version, cacheVersion: "changed" } }, 2), { code: "MARKET_EXPERIENCE_VERSION_MISMATCH" });
+  const cappedExperience = mergeMarketExperiencePages(currentExperience, "next", nextExperience, 2);
+  assert.equal(cappedExperience.items.length, 2); assert.equal(cappedExperience.capped, true); assert.equal(cappedExperience.nextCursor, null);
   assert.match(experiencePagination, /MARKET_EXPERIENCE_CONTINUATION_INVALID/);
   assert.match(productPagination, /MARKET_PRODUCT_CONTINUATION_INVALID/);
   assert.doesNotMatch(`${hook}\n${experiencePagination}`, /page\.items\.filter\(|new Map/);
-  assert.match(screen, /当前最多保留前 \$\{maxLoaded\} 个市场栏目/);
+  assert.doesNotMatch(hook, /getMarketExperience|mergeMarketExperiencePages/);
   assert.match(screen, /当前最多保留前 \$\{maxLoaded\} 件商品/);
   assert.doesNotMatch(screen, /匿名商品目录 GET Request ID/);
   assert.doesNotMatch(screen, /匿名市场栏目 GET Request ID/);
@@ -2036,25 +2074,32 @@ test("connects the staging market only after the public-read gate and never trea
   const connected = await readFile(new URL("../src/features/market/ConnectedMarketScreen.tsx", import.meta.url), "utf8");
   const eas = JSON.parse(await readFile(new URL("../eas.json", import.meta.url), "utf8"));
 
-  assert.match(hook, /mobileApiConfiguration\.status === "configured" \? publicReadLoading : \{ status: "preview" \}/);
-  assert.match(hook, /assessRuntimeReadiness\(snapshots, "public-read"\)/);
-  assert.match(hook, /publicCatalog\.getMarketExperience\(\{ limit:20 \}\)/);
-  assert.match(hook, /expectedVersion:\{ id:currentExperience\.version\.id,cacheVersion:currentExperience\.version\.cacheVersion \}/);
-  assert.match(hook, /mergeMarketExperiencePages/);
-  assert.match(hook, /publicCatalog\.listProductPage\(\{ limit:20 \}\)/);
-  assert.match(hook, /nextProductCursor/);
-  assert.match(hook, /mergeMarketProductPage/);
-  assert.doesNotMatch(hook, /filter\(\(product\) => !known\.has\(product\.id\)\)/);
-  assert.match(hook, /settlePublicRead/);
+  const cache = await readFile(new URL("../src/shared/catalog/MarketBrowseCacheProvider.tsx", import.meta.url), "utf8");
+  const marketList = await readFile(new URL("../src/features/market/MarketList.tsx", import.meta.url), "utf8");
+  const reader = sourceFunction(hook, "readMarketCatalogue");
+  assert.match(reader, /assessRuntimeReadiness\(await createRuntimeReadinessRepository\(client\)\.getSnapshots\(\), "public-read"\)/);
+  assert.ok(reader.indexOf('assessment.status === "blocked"') < reader.indexOf("repository.listProductPage"));
+  assert.match(reader, /throw new MobileApiError\(\{ kind: "configuration", code: "PUBLIC_READ_NOT_READY"/);
+  assert.match(reader, /repository\.listProductPage\(\{ limit: PAGE_SIZE \}\)/);
+  const consumer = sourceFunction(hook, "useMarketCatalog");
+  assert.match(consumer, /const configured = mobileApiConfiguration\.status === "configured"/);
+  assert.match(consumer, /useMarketBrowseRead<ConnectedMarketData>\(\{ cacheKey: "recommended", visible: configured && visible,\s*ttlMs: 60_000, load: readMarketCatalogue \}\)/);
+  assert.match(consumer, /!configured \? \{ status: "preview" \} : query\.read\.status === "ready"/);
+  assert.match(cache, /snapshot\.error \? \{ status: "error" as const, error: snapshot\.error \}/);
+  assert.match(cache, /refreshError: snapshot\.refreshError/);
+  assert.match(consumer, /refreshError: query\.refreshError/);
+  assert.match(hook, /nextProductCursor/); assert.match(hook, /mergeMarketProductPage/);
+  assert.doesNotMatch(hook, /getMarketExperience|filter\(\(product\) => !known\.has\(product\.id\)\)/);
   assert.doesNotMatch(hook, /catch[\s\S]*status: "preview"/);
   assert.match(market, /connectedMarket\.state\.status !== "preview"/);
   assert.match(market, /<ConnectedMarketScreen/);
   assert.match(connected, /class MarketFeatureBoundary extends Component/);
   assert.match(connected, /<ActivityIndicator color=\{colors\.inverse\}/);
-  assert.match(connected, /accessibilityState=\{\{ busy \}\}/);
-  assert.match(connected, /<FlatList<ConnectedMarketRow>/);
+  assert.match(connected, /accessibilityState=\{\{ busy:loading \|\| refreshing,disabled:loading \|\| refreshing \}\}/);
+  assert.match(connected, /<MarketList<ConnectedMarketRow>/);
+  assert.match(marketList, /<FlatList<Item>/);
   assert.doesNotMatch(connected, /experienceItems\.map/);
-  assert.match(connected, /更多市场栏目读取失败/);
+  assert.match(connected, /<MarketRefreshNotice visible=\{Boolean\(refreshError && data\)\} busy=\{refreshing\} onRetry=\{onRetry\}/);
   assert.match(connected, /更多商品读取失败/);
   assert.match(connected, /accessibilityLiveRegion="assertive" accessibilityRole="alert"/);
   assert.match(connected, /selectMarketPresentation\(data, query, category, filter\)/);
@@ -2216,7 +2261,11 @@ test("refreshes overtaken content interactions and surfaces authority reread fai
   assert.match(mutationState, /\["CONTENT_AUTHORITY_MISMATCH"/);
   assert.match(controller, /if \(!pending\.receipt\) \{\s*const receipt = await command\.mutate\(pending\.idempotencyKey, repository\);/);
   assert.match(controller, /refreshContentMutationAuthority\(\(\) => command\.readAuthority\(repository\)\)/);
-  assert.match(controller, /if \(!pending\.uncertain\) currentOwner\.pending = null;/);
+  assert.match(controller, /if \(!pending\.uncertain\) \{ currentOwner\.pending = null; invalidateOnFinish = false; \}/);
+  // A definite refusal settles feedback before its optional reread; an uncertain
+  // receipt retains its original key for recovery, including after losing focus.
+  assert.match(controller, /pending\.uncertain = pending\.uncertain \|\| pending\.receipt !== null \|\| classified\.retryPolicy === "same-key"/);
+  assert.match(controller, /currentOwner\.feedback = failureFeedback\(command, failure, authorityReads\); publish\(currentOwner\);[\s\S]*if \(failure\.retryPolicy === "refresh"\)/);
   assert.match(controller, /authorityRefreshFailure/);
   assert.match(recovery, /classifyContentAuthorityRefreshFailure\(error\)/);
   assert.doesNotMatch(`${controller}\n${recovery}`, /catch \{\s*authorityRefreshed = false;/);
@@ -4084,7 +4133,11 @@ test("keeps viewing history responsive, reversible before clear, and locally rou
   assert.match(routes, /\| "viewing-history"/);
   assert.match(history, /const columnCount = width > height \? 4 : 3/);
   assert.match(history, /const cardWidth = \(width - horizontalPadding \* 2 - spacing\.xs \* \(columnCount - 1\)\) \/ columnCount/);
-  assert.match(history, /cardCopy: \{ minHeight: 58/);
+  const cardCopy = history.match(/cardCopy: \{([^}]+)\}/)?.[1];
+  assert.ok(cardCopy, "history card copy style must exist");
+  assert.ok(Number(cardCopy.match(/minHeight: (\d+)/)?.[1]) >= 44, "card copy retains a minimum readable/touch area");
+  assert.doesNotMatch(cardCopy, /(?:^|,)\s*height:/, "history copy must grow with larger text");
+  assert.match(history, /cardTitle: \{ \.\.\.typography\.label/);
   assert.match(history, /sectionTitle: \{ minHeight: 24/);
   assert.match(history, /TextInput/);
   assert.match(history, /clearVisible/);
@@ -4211,7 +4264,10 @@ test("connects real profile and preference writes while keeping sensitive accoun
   assert.match(account, /view === "export" \? <AccountExportPanel \{\.\.\.rights\} \/> : <AccountDeletionPanel \{\.\.\.rights\} \/>/);
   assert.match(account, /<RefreshOnOpen/);
   assert.match(account, /onRefresh=\{\(\) => void session\.verify\(\)\}/);
-  assert.doesNotMatch(account, /exportState|deletePhrase|requestExport|演示状态|已接真实 Staging/);
+  assert.doesNotMatch(account, /const \[\s*(?:exportState|deletePhrase)|function requestExport|演示状态|已接真实 Staging/);
+  assert.match(account, /requestExport: session\.requestAccountExport, requestDeletion: session\.requestAccountDeletion/);
+  assert.match(account, /cancelDeletion: session\.cancelAccountDeletion, previewExport: session\.previewAccountExport/);
+  assert.match(account, /disabled: session\.busy \|\| session\.accountRead\.status !== "ready"/);
   // Sign-out is the last action and confirms once (approved G5).
   assert.match(account, /onPress=\{confirmSignOut\}/); assert.match(account, /\{zhCN\.signIn\.signOut\}<\/Text>/); assert.match(account, /style: "destructive", onPress: \(\) => void session\.signOut\(\)/);
   assert.match(account, /onPress: \(\) => void session\.signOut\(\)/);  // Only from the confirmation (approved G5).
@@ -4336,7 +4392,11 @@ test("routes approved OIDC and SecureStore only through the platform adapter and
   assert.doesNotMatch(account, /expo-auth-session|expo-secure-store|expo-web-browser/);
   assert.match(app, /<MobileSessionProvider><ConsumerSessionNavigation \/><\/MobileSessionProvider>/);
   assert.match(app, /const owner = session\.operation === "sign-out" \? "signing-out" : session\.sessionBinding/);
-  assert.match(app, /<AlipayCandidateSessionProvider key=\{owner \?\? "anonymous"\} binding=\{paymentRecoveryBinding\(session\)\}>\s*<ConsumerApp\b[^>]*\/>\s*<\/AlipayCandidateSessionProvider>/);
+  const accountBoundary = jsxSubtree(sourceFunction(app, "ConsumerSessionNavigation"), "AlipayCandidateSessionProvider");
+  assertJsxBindings(accountBoundary, "AlipayCandidateSessionProvider", { key: 'owner ?? "anonymous"', binding: "paymentRecoveryBinding(session)" });
+  const marketBoundary = jsxSubtree(accountBoundary, "MarketBrowseCacheProvider");
+  const messageBoundary = jsxSubtree(marketBoundary, "MessageCenterProvider");
+  assertJsxBindings(messageBoundary, "ConsumerApp", { loginNavigation: "loginNavigation", linkReplayGuard: "replayGuard", linkStorage: "linkStorage" });
   assert.match(apiClient, /response\.headers\.get\("X-Request-Id"\)/);
   assert.match(apiClient, /response\.headers\.get\("X-Trace-Id"\)/);
   assert.match(mobileApi, /requestWithMetadata/);
@@ -4976,7 +5036,10 @@ test("keeps public product variant and review continuation strict, bounded, obse
   assert.match(controller,/mergePublicProductReviewPage\(current\.state\.data\.detail,cursor,read\.value,read\.traceId,MAX_LOADED_REVIEWS\)/);assert.match(controller,/mergePublicProductVariantPage\(current\.state\.data\.detail,cursor,read\.value,read\.traceId,MAX_LOADED_VARIANTS\)/);assert.match(controller,/presentationEvidence:presentationEvidence\(read\)/);
   assert.match(continuity,/PUBLIC_PRODUCT_VARIANT_CONTINUATION_INVALID/);assert.match(continuity,/PUBLIC_PRODUCT_VARIANT_CONTINUATION_SCOPE_MISMATCH/);assert.match(continuity,/PUBLIC_PRODUCT_REVIEW_CONTINUATION_INVALID/);assert.match(continuity,/PUBLIC_PRODUCT_REVIEW_CONTINUATION_SCOPE_MISMATCH/);
   assert.match(continuity,/combined\.slice\(0,maxLoaded\)/);assert.match(continuity,/nextCursor:capped \? null/);
-  assert.match(view,/<FlatList<PublicProductReview>/);assert.match(view,/<ProductVariantPicker/);assert.doesNotMatch(view,/<ScrollView/);
+  const loaded = sourceFunction(view, "ProductDetailContent"), loading = sourceFunction(view, "ProductDetailLoading");
+  assert.match(loaded, /<FlatList<PublicProductReview>/); assert.match(loaded, /<ProductVariantPicker/); assert.doesNotMatch(loaded, /<ScrollView/);
+  assert.match(loading, /<ScrollView[^>]*scrollEnabled=\{false\}/);
+  assert.match(loading, /<ProductDetailActions inactive cartDisabled customizeDisabled buyDisabled/);
   const picker = await readFile(new URL("../src/features/market/ProductVariantPicker.tsx",import.meta.url),"utf8");
   assert.match(picker, /<FlatList<Row>/);assert.match(picker, /ListFooterComponent=/);assert.doesNotMatch(picker, /<ScrollView/);
   assert.match(view, /footer=\{<VariantPagination/);
