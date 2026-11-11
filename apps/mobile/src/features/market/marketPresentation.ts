@@ -1,5 +1,5 @@
 import type { PublicProductListItem } from "../../shared/catalog/publicCatalogTypes.ts";
-import type { ConnectedMarketData } from "./useMarketCatalog.ts";
+import type { ConnectedMarketData } from "./marketCatalogTypes.ts";
 export type MarketProductFilter = "all" | "customizable" | "template";
 export function selectMarketPresentation(data: ConnectedMarketData | null, query: string, category: string | null, filter: MarketProductFilter) {
   const normalized = query.normalize("NFKC").trim().toLocaleLowerCase("zh-CN");

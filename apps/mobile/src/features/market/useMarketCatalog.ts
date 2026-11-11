@@ -1,27 +1,15 @@
 import { useCallback } from "react";
 import { MobileApiError } from "../../platform/network/apiError.ts";
 import type { MobileApiClient } from "../../platform/network/apiClient.ts";
-import type { PublicReadState } from "../../shared/api/publicReadState.ts";
 import { assessRuntimeReadiness, createRuntimeReadinessRepository } from "../../shared/api/runtimeReadinessRepository.ts";
 import { createPublicCatalogRepository } from "../../shared/catalog/publicCatalogRepository.ts";
 import { useMarketBrowseRead } from "../../shared/catalog/MarketBrowseCacheProvider.tsx";
-import type { PublicCatalogPresentationEvidence, PublicCatalogPresentationRead, PublicProductListItem } from "../../shared/catalog/publicCatalogTypes.ts";
+import type { PublicCatalogPresentationEvidence, PublicCatalogPresentationRead } from "../../shared/catalog/publicCatalogTypes.ts";
 import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
-import type { MarketExperienceView } from "./marketExperiencePagination.ts";
 import { mergeMarketProductPage } from "./marketProductPagination.ts";
 
-export type ConnectedMarketData = {
-  /** Optional legacy editorial data: the current market renders only the product catalogue. */
-  readonly experience?: MarketExperienceView;
-  readonly products: readonly PublicProductListItem[];
-  readonly nextProductCursor: string | null;
-  readonly productsCapped: boolean;
-  readonly loadedProductPages?: number;
-  readonly loadedProductCursors?: readonly string[];
-  readonly productPresentationEvidence: PublicCatalogPresentationEvidence<"none">;
-  readonly experiencePresentationEvidence?: PublicCatalogPresentationEvidence<"none">;
-};
-export type MarketCatalogState = { readonly status: "preview" } | PublicReadState<ConnectedMarketData>;
+import type { ConnectedMarketData, MarketCatalogState } from "./marketCatalogTypes.ts";
+export type { ConnectedMarketData, MarketCatalogState } from "./marketCatalogTypes.ts";
 const MAX_LOADED = 100;
 const PAGE_SIZE = 20;
 const MAX_PAGES = MAX_LOADED / PAGE_SIZE;

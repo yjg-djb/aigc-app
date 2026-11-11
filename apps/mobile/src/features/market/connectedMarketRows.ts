@@ -1,5 +1,5 @@
 import type { PublicMarketExperience, PublicProductListItem } from "../../shared/catalog/publicCatalogTypes.ts";
-import type { ConnectedMarketData } from "./useMarketCatalog.ts";
+import type { ConnectedMarketData } from "./marketCatalogTypes.ts";
 
 export type MarketExperienceItem = PublicMarketExperience["items"][number];
 

@@ -3,7 +3,7 @@ import { describe,expect,it } from "vitest";
 import { buildConnectedMarketRows } from "../../apps/mobile/src/features/market/connectedMarketRows.ts";
 import { mergeMarketExperiencePages, type MarketExperienceView } from "../../apps/mobile/src/features/market/marketExperiencePagination.ts";
 import { mergeMarketProductPage } from "../../apps/mobile/src/features/market/marketProductPagination.ts";
-import type { ConnectedMarketData } from "../../apps/mobile/src/features/market/useMarketCatalog.ts";
+import type { ConnectedMarketData } from "../../apps/mobile/src/features/market/marketCatalogTypes.ts";
 import type { PublicMarketExperience,PublicProductListItem } from "../../apps/mobile/src/shared/catalog/publicCatalogTypes.ts";
 
 const version = {
