@@ -1,0 +1,15 @@
+{
+  "platform": "ios",
+  "jobId": "80cbeb6a-0486-4eb3-8e22-5a867045fa8e",
+  "status": "FINISHED",
+  "completedAt": "2026-11-11T03:19:17.112Z",
+  "file": "IDO-iOS-35.ipa",
+  "artifactUrl": "https://expo.dev/artifacts/eas/OB563mBsxVtkN0RjsvfKPUf8LhJ2Xt9Fs2bmxHXpua4.ipa",
+  "verified": {
+    "appVersion": "0.1.0",
+    "bytes": 14200560,
+    "packageId": "com.fcztcx.mobile",
+    "sha256": "963911ac4235e6fec1e33a50b82a93520f44ddb394926f292d52b867b46c44a5",
+    "version": "35"
+  }
+}

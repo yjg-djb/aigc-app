@@ -1,0 +1,15 @@
+{
+  "platform": "android",
+  "jobId": "51777222-cccd-48ec-8b51-1d627205bd05",
+  "status": "FINISHED",
+  "completedAt": "2026-11-11T03:24:16.956Z",
+  "file": "IDO-Android-27.apk",
+  "artifactUrl": "https://expo.dev/artifacts/eas/PFh9k4gpXwMCXOT6QCT06EsDRn6umXk5Q1woM-z7kb0.apk",
+  "verified": {
+    "appVersion": "0.1.0",
+    "bytes": 78421498,
+    "packageId": "com.fcztcx.mobile",
+    "sha256": "706798f713c8660ab2b0e7a56d2c065080be9332b2f330ca45497c87cf6cf7a4",
+    "version": "27"
+  }
+}

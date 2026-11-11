@@ -1,0 +1,57 @@
+{
+  "build": "v15",
+  "date": "2026-11-11",
+  "userRequest": "好了，以上的优化改动，现在开始部署以及构建新的安装包",
+  "sourceCommit": "3b34e5c7dfa5665bcf90ba42358bad9dc510f546",
+  "launcherCommit": "38fafb6f2fe790d5ab8aa012510131cd94d64997",
+  "uploadManifestSha256": "a4a176eb0bce7df8271a6769a3c1a87c282e510f7e54cc9d1771d971216bc39e",
+  "cloudJobsStarted": 2,
+  "retries": 0,
+  "server": "creation-display-live observed from user server output and fresh public checks",
+  "serverEvidence": "ops/creation-display-release-20261111/observed-live.json",
+  "gates": {
+    "checkoutReadiness": "passed 2026-11-11T03:13:29.971Z",
+    "displayImages": "30/30 byte-exact",
+    "privateImageEdge": "8/8 anonymous 401 and private,no-store",
+    "localBundle": "iOS 1235 / Android 1232 modules",
+    "postgres": "22 suites 773 + 31 relevant suites 396, zero failure/skip"
+  },
+  "ios": {
+    "platform": "ios",
+    "jobId": "80cbeb6a-0486-4eb3-8e22-5a867045fa8e",
+    "status": "FINISHED",
+    "completedAt": "2026-11-11T03:19:17.112Z",
+    "file": "IDO-iOS-35.ipa",
+    "artifactUrl": "https://expo.dev/artifacts/eas/OB563mBsxVtkN0RjsvfKPUf8LhJ2Xt9Fs2bmxHXpua4.ipa",
+    "verified": {
+      "appVersion": "0.1.0",
+      "bytes": 14200560,
+      "packageId": "com.fcztcx.mobile",
+      "sha256": "963911ac4235e6fec1e33a50b82a93520f44ddb394926f292d52b867b46c44a5",
+      "version": "35"
+    },
+    "installPage": "https://expo.dev/accounts/ido_pp/projects/ai-personalization-mobile/builds/80cbeb6a-0486-4eb3-8e22-5a867045fa8e"
+  },
+  "android": {
+    "platform": "android",
+    "jobId": "51777222-cccd-48ec-8b51-1d627205bd05",
+    "status": "FINISHED",
+    "completedAt": "2026-11-11T03:24:16.956Z",
+    "file": "IDO-Android-27.apk",
+    "artifactUrl": "https://expo.dev/artifacts/eas/PFh9k4gpXwMCXOT6QCT06EsDRn6umXk5Q1woM-z7kb0.apk",
+    "verified": {
+      "appVersion": "0.1.0",
+      "bytes": 78421498,
+      "packageId": "com.fcztcx.mobile",
+      "sha256": "706798f713c8660ab2b0e7a56d2c065080be9332b2f330ca45497c87cf6cf7a4",
+      "version": "27"
+    },
+    "installPage": "https://expo.dev/accounts/ido_pp/projects/ai-personalization-mobile/builds/51777222-cccd-48ec-8b51-1d627205bd05"
+  },
+  "candidateWindowEnds": "2026-11-16T03:00:00Z",
+  "candidateRuntimeRestriction": "New Alipay launches; not whole-app shutdown",
+  "deviceAccepted": false,
+  "paymentAccepted": false,
+  "files": "C:/Users/pp/Documents/Codex/ido-account-deletion/deliverables/mobile-build-20261111-v1",
+  "nextBuildRequiresNewApproval": true
+}
