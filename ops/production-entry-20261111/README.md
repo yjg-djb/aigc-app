@@ -1,6 +1,6 @@
 # 正式 API 入口：本地兼容准备
 
-用户已选择复用现有服务器、账号和业务栈，新增稳定正式 API 域名。本步骤固定目标为 `https://api.fcztcx.com`，只新增入口；已有 `staging.fcztcx.com` 的登录 issuer、支付通知和历史素材继续使用。HTTP 验证入口已由用户安装并回传结果；用户已新增 API DNS，助手公网解析及 HTTP 检查通过。独立证书已由用户签发并回传成功结果，SAN 为 api.fcztcx.com，2027-02-09 到期。当前准备 HTTPS 激活，尚未启用新 HTTPS 业务入口或构建新 APP。正式业务入口与证书续期按后续阶段验收。
+用户已选择复用现有服务器、账号和业务栈，新增稳定正式 API 域名。本步骤固定目标为 `https://api.fcztcx.com`，只新增入口；已有 `staging.fcztcx.com` 的登录 issuer、支付通知和历史素材继续使用。HTTP 验证入口已由用户安装并回传结果；用户已新增 API DNS，助手公网解析及 HTTP 检查通过。独立证书已由用户签发并回传成功结果，SAN 为 api.fcztcx.com，2027-02-09 到期。HTTPS 已由用户激活，助手公网证书链/域名校验与 /api/health/ready=200 通过。当前准备专属续期加载演练；未构建新 APP，也未宣称真实业务验收完成。正式业务入口与证书续期按后续阶段验收。
 
 ## HTTP 验证入口单文件安装包
 
@@ -95,3 +95,14 @@ python -I -B ops/production-entry-20261111/render.py --mode full --certificate /
 HTTPS真实验收后通过Certbot2.9官方 `reconfigure --cert-name ido-production-api --deploy-hook <专属脚本> --run-deploy-hooks --no-directory-hooks --config /dev/null` 单独配置和模拟续期。继续检查默认cli.ini；不显式覆盖account/server，也不执行全量renew。内部持久化键是renew_hook；不能手写deploy_hook后宣称已绑定。Certbot零退出码不足以证明hook成功，还需核对hook成功输出、renew_hook读回、生产证书未被测试证书替换、实际TLS健康和计时器。该阶段预计另有一次reload；本安装器不执行它。
 
 本地HTTPS安装13项验证通过，0跳过，包含实际单文件打包器输出的独立安装与只读重复；证据见 `https-install-validation-v1.json`。隔离合成证书/上游、真实Linux权限和真实Nginx不能替代Ubuntu宿主或真实业务验收。旧传输验证12组仍用于对应模板；本轮未改模板协议。
+
+
+## 专属续期配置及演练
+
+`configure-renewal.py` 复用服务器已上传的证书申请与HTTPS激活文件，先验证各自精确字节摘要，仅加载函数，不执行其main/申请/安装流程。它核验默认Certbot配置和真实2.9参数解析（包括quiet=False），检查目标lineage的生产CA、webroot、证书路径、原hook状态；HTTPS只读复核及现有certbot.timer启用检查通过后，保存原续期配置到root私有的新操作目录，运行一次指定证书的官方reconfigure。
+
+模拟续期使用测试CA，若需要可创建测试账户；本机已存在生产ACME账户，2.9测试模式会自动设置测试注册的条款/无邮箱选项，不需要用户另传邮箱或密钥。只对ido-production-api执行模拟，production证书公有链字节、leaf指纹及四个live链接必须保持；只允许该lineage语义新增renew_hook，其他续期配置逐字节保持。
+
+Certbot退出码0仍不够：输出必须包含 `IDO_API_CERT_HOOK_RELOADED`，之后HTTPS复核通过，已有timer处于active/enabled且有下一触发时间，才记录 `api-renewal-configured-and-tested`。本步hook会平滑reload一次Nginx。stdout/stderr保存在 `/var/lib/ido-api-renewal-20261111-v1/certbot.log`，失败/超时保存原因及部分输出，不自动重复申请、重试或回退。
+
+9项本地验证已通过：真实Certbot2.9/ConfigObj解析及模拟外部命令、旧renewal保持、缺hook成功标记/生产证书变化/其他配置变化拒绝，见renewal-configure-validation-v1.json。外部Certbot、systemd与HTTPS主流程在这些用例中使用明确测试替身；它们不等于真实ACME模拟续期或宿主验收。服务器结果待用户执行后独立记录。

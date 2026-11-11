@@ -1,0 +1,37 @@
+{
+  "status": "passed",
+  "testsRun": 9,
+  "skipped": 0,
+  "cases": [
+    "__main__.ConfigureRenewalTests.test_exit_zero_without_hook_success_marker_fails",
+    "__main__.ConfigureRenewalTests.test_main_success_preserves_old_renewal_bytes",
+    "__main__.ConfigureRenewalTests.test_mismatched_domain_server_account_paths_or_hooks_are_refused",
+    "__main__.ConfigureRenewalTests.test_nonzero_or_failure_hook_marker_is_refused",
+    "__main__.ConfigureRenewalTests.test_old_renewal_mutation_fails",
+    "__main__.ConfigureRenewalTests.test_other_lineage_setting_change_is_refused",
+    "__main__.ConfigureRenewalTests.test_production_certificate_change_fails",
+    "__main__.ConfigureRenewalTests.test_real_configobj_accepts_exact_paths_webroot_map_and_hook",
+    "__main__.ConfigureRenewalTests.test_real_parser_reconfigure_retains_existing_lineage_settings"
+  ],
+  "certbotVersion": "2.9.0",
+  "configobjVersion": "5.0.9",
+  "pythonVersion": "3.12.15 (main, Oct  6 2026, 02:02:22) [GCC 14.2.0]",
+  "realCertbotParser": true,
+  "realConfigObjParser": true,
+  "externalCertbotExecution": "mocked",
+  "acmeCalls": 0,
+  "certificatesIssued": 0,
+  "nginxReloads": 0,
+  "systemdCalls": 0,
+  "observedAt": "2026-11-11T12:23:11.863277+00:00",
+  "sourceFiles": {
+    "configure-renewal.py": "6fdfb1005dea667dfa465d2de58aef54ad227195b529d3691bead93f1b1a7a88",
+    "test_configure_renewal.py": "038f1bd9d6965832c0032d87b154c97c80d37f4e1ee1b8f399029f562d8dad85",
+    "issue-certificate.py": "5f67af41d3153e35a411d3253a4f1e28cedbdc3633c13762593d88076d8a9cf5",
+    "api-renewal-deploy-hook.sh.in": "3a03299b68b74601dd53b953709ab0e2c3bda439663461726b6cbf1748570f15"
+  },
+  "testImageId": "sha256:ec064574759fe83523b5fddff9f9dc1e7265918b3f8b62bf62d6efc7cbb6e8e3",
+  "network": "none",
+  "hostPorts": 0,
+  "scope": "Real Certbot 2.9 CLI and ConfigObj parser with mocked external Certbot/systemd/HTTPS checks; not ACME, server or real renewal acceptance"
+}
