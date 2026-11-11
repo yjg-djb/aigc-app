@@ -1,0 +1,93 @@
+{
+  "status": "selective-creation-display-context-prepared-unbound",
+  "fixCommit": "3b34e5c7dfa5665bcf90ba42358bad9dc510f546",
+  "baselineSourceCommit": "4592d90035abd9f7f0361ad7dbf8b53b0c76caa0",
+  "baselineSourceManifestSha256": "b6b687353fa5126c5d242ca9f3458682ce16bc685653f65f5862439170519718",
+  "sourceManifestSha256": "ff5716e814a538decc73d388fe02e57e98a56531ff4173e231b84d67e5462b25",
+  "files": [
+    "server/candidates/agent-app-runtime.ts",
+    "server/candidates/designer-session-service.ts",
+    "server/candidates/wearable-resources.ts",
+    "server/context/agent-app-draft.ts",
+    "server/context/agent-app-task.ts",
+    "server/context/ai-guide.ts",
+    "server/context/design-text.ts",
+    "server/context/design-zones.ts",
+    "server/context/designer-generation-preflight.ts",
+    "server/context/designer-generation.ts",
+    "server/context/display-try-on.ts",
+    "server/context/manufacturing-constraint-types.ts",
+    "server/engines/designer-guide-prompt.ts",
+    "server/orchestration/agent-app-draft-service.ts",
+    "server/orchestration/agent-app-task-service.ts",
+    "server/orchestration/agent-draft-submission.ts",
+    "server/orchestration/display-source-preflight.ts",
+    "server/orchestration/vehicle-product-draft-service.ts",
+    "server/orchestration/vehicle-product-task-service.ts",
+    "server/orchestration/wearable-draft-service.ts",
+    "server/orchestration/wearable-task-service.ts",
+    "server/storage/postgres/agent-app-draft-repository.ts",
+    "server/storage/postgres/agent-app-task-repository.ts",
+    "server/storage/postgres/designer-session-repository.ts",
+    "server/storage/postgres/vehicle-product-admission-repository.ts",
+    "server/storage/postgres/wearable-admission-repository.ts"
+  ],
+  "changedPaths": [
+    "/app/server/candidates/agent-app-runtime.ts",
+    "/app/server/candidates/designer-session-service.ts",
+    "/app/server/candidates/wearable-resources.ts",
+    "/app/server/context/agent-app-draft.ts",
+    "/app/server/context/agent-app-task.ts",
+    "/app/server/context/ai-guide.ts",
+    "/app/server/context/design-text.ts",
+    "/app/server/context/design-zones.ts",
+    "/app/server/context/designer-generation-preflight.ts",
+    "/app/server/context/designer-generation.ts",
+    "/app/server/context/display-try-on.ts",
+    "/app/server/context/manufacturing-constraint-types.ts",
+    "/app/server/engines/designer-guide-prompt.ts",
+    "/app/server/orchestration/agent-app-draft-service.ts",
+    "/app/server/orchestration/agent-app-task-service.ts",
+    "/app/server/orchestration/agent-draft-submission.ts",
+    "/app/server/orchestration/display-source-preflight.ts",
+    "/app/server/orchestration/vehicle-product-draft-service.ts",
+    "/app/server/orchestration/vehicle-product-task-service.ts",
+    "/app/server/orchestration/wearable-draft-service.ts",
+    "/app/server/orchestration/wearable-task-service.ts",
+    "/app/server/storage/postgres/agent-app-draft-repository.ts",
+    "/app/server/storage/postgres/agent-app-task-repository.ts",
+    "/app/server/storage/postgres/designer-session-repository.ts",
+    "/app/server/storage/postgres/vehicle-product-admission-repository.ts",
+    "/app/server/storage/postgres/wearable-admission-repository.ts",
+    "/app/unified-release-source.json"
+  ],
+  "priorSourceOverrides": {
+    "server/context/design-zones.ts": {
+      "sourceCommit": "1f55f64947997dc2bbd34e85e982f5c5c4a086e4",
+      "bytes": 22648,
+      "sha256": "4cd0f8383f929ed7888a974a7953c6e7f9474ab41659768daeeb98c0e4c387b9",
+      "note": "Exact pre-09b9f0c99 type-refactor bytes, verified from real quota local image."
+    },
+    "server/context/display-try-on.ts": {
+      "sourceCommit": "1f55f64947997dc2bbd34e85e982f5c5c4a086e4",
+      "bytes": 8091,
+      "sha256": "b3b5a31db3a2f3febfa72e39334c1413f6a5b6f4cb8354f729979491ca3b213b",
+      "note": "Exact pre-09b9f0c99 type-refactor bytes, verified from real quota local image."
+    }
+  },
+  "typeDependencies": [
+    "server/context/manufacturing-constraint-types.ts"
+  ],
+  "counts": {
+    "serverFiles": 684,
+    "addedServerFiles": 77,
+    "changedServerFiles": 68
+  },
+  "builderTemplateSha256": "782894762b219b27fd868c03ccf1183100f93dc41a26e08bed6037be82c73aa5",
+  "contextFiles": 154,
+  "productionReceiptBound": false,
+  "agentProductionChanged": false,
+  "schemaChanges": 0,
+  "mobileBuilds": 0,
+  "note": "API-only context. Edge/runtime assembly and mobile binaries are separately controlled."
+}

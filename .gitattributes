@@ -61,3 +61,10 @@ ops/ai-quota-release-20261110/** text eol=lf
 deliverables/ai-quota-release-20261110-v1/** -text
 ops/ai-quota-release-20261110/evidence/local-image-receipt.json -text
 ops/ai-quota-release-20261110/evidence/*.png binary
+
+# Creation/display rollout and mobile v15 seal exact reviewed bytes.
+ops/creation-display-release-20261111/** text eol=lf
+deliverables/creation-display-release-20261111-v1/** -text
+docs/optimizations/2026-11-11/dual-mobile-build-v15-*.json text eol=lf
+scripts/eas-dual-mobile-build-20261111-v1*.cjs text eol=lf
+scripts/verify-mobile-artifact-20261111.py text eol=lf

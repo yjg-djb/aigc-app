@@ -1,0 +1,1368 @@
+{
+  "status": "local-release-validation-passed-not-deployed",
+  "sourceCommit": "3b34e5c7dfa5665bcf90ba42358bad9dc510f546",
+  "sourceManifestSha256": "ff5716e814a538decc73d388fe02e57e98a56531ff4173e231b84d67e5462b25",
+  "checkpoint": "codex/checkpoint-batch-release-20261111",
+  "serverChanged": false,
+  "mobileBuilds": 0,
+  "paidCalls": 0,
+  "proofDigests": {
+    "image-check-proof.json": "8b9f8c8572eb3249a9a6a1aec947779d3e7a7584623cbaf76685fe6c3d59f60f",
+    "entry-proof.json": "11f941aa3593815764e4d0d08ea5f81699dd43b2a5b33894e2af95b0a671d7f5",
+    "startup-routes-proof.json": "fc78595d54ba2bf72cf1ff7f3fa6276d8774db2960647c5cc625fe6d9e44f422",
+    "backup-proof.json": "a6bd25cf033d20bb4afb5fae498c9739ddb94ee46b24e114f981bfe9357bdf2f",
+    "release-consistency-proof.json": "d130da645453d6a349c9535f41cde2038bc7d08845923695531f7b6d24ca9f6d",
+    "linux-public-proof.json": "d88428c7d6f869add109746777f9d2b3d4d764153641c7f709b653c3ed45d328",
+    "default-prepare-proof.json": "5ebb4f5621375739f452289203bfc9aa63e0c2f32bd60768f1d56276417242d4",
+    "postgres-gate-proof.json": "2ab00e88e9500d2dca09f125f9a85efae3f5f11c4eec566c5e9b83652e3cacf7"
+  },
+  "proofs": {
+    "image-check-proof.json": {
+      "status": "creation-display-local-image-verified",
+      "actualDocker": true,
+      "apiImage": "sha256:81da1e016fa023680dc196d2244b721b4c73668e6d90ae5c90ac914498b9018b",
+      "baselineImage": "sha256:af996e4790b799bbfae11602fe17fc160c8881eca3f68423c91eae149b5e289b",
+      "sourceCommit": "3b34e5c7dfa5665bcf90ba42358bad9dc510f546",
+      "sourceManifestSha256": "ff5716e814a538decc73d388fe02e57e98a56531ff4173e231b84d67e5462b25",
+      "rawLocalReceiptSha256": "35c6dcaeff273c3cd7ef60aa258e9fde028f972bf6ab8b80fe9d3b127b19cfed",
+      "layers": 41,
+      "changedPaths": [
+        "/app/server/candidates/agent-app-runtime.ts",
+        "/app/server/candidates/designer-session-service.ts",
+        "/app/server/candidates/wearable-resources.ts",
+        "/app/server/context/agent-app-draft.ts",
+        "/app/server/context/agent-app-task.ts",
+        "/app/server/context/ai-guide.ts",
+        "/app/server/context/design-text.ts",
+        "/app/server/context/design-zones.ts",
+        "/app/server/context/designer-generation-preflight.ts",
+        "/app/server/context/designer-generation.ts",
+        "/app/server/context/display-try-on.ts",
+        "/app/server/context/manufacturing-constraint-types.ts",
+        "/app/server/engines/designer-guide-prompt.ts",
+        "/app/server/orchestration/agent-app-draft-service.ts",
+        "/app/server/orchestration/agent-app-task-service.ts",
+        "/app/server/orchestration/agent-draft-submission.ts",
+        "/app/server/orchestration/display-source-preflight.ts",
+        "/app/server/orchestration/vehicle-product-draft-service.ts",
+        "/app/server/orchestration/vehicle-product-task-service.ts",
+        "/app/server/orchestration/wearable-draft-service.ts",
+        "/app/server/orchestration/wearable-task-service.ts",
+        "/app/server/storage/postgres/agent-app-draft-repository.ts",
+        "/app/server/storage/postgres/agent-app-task-repository.ts",
+        "/app/server/storage/postgres/designer-session-repository.ts",
+        "/app/server/storage/postgres/vehicle-product-admission-repository.ts",
+        "/app/server/storage/postgres/wearable-admission-repository.ts",
+        "/app/unified-release-source.json"
+      ],
+      "treePaths": 12756,
+      "exactLabels": true,
+      "fullLabelMutationsRejected": 35,
+      "invalidReceiptMutationsRejected": 5,
+      "metadata": [
+        {
+          "path": "/app/server/engines",
+          "kind": "directory",
+          "mode": "700",
+          "uid": 1000,
+          "gid": 1000
+        },
+        {
+          "path": "/app/server/engines/product-photo-oss-storage.ts",
+          "kind": "file",
+          "mode": "400",
+          "uid": 1000,
+          "gid": 1000
+        }
+      ],
+      "features": {
+        "status": "creation-display-image-capabilities-verified",
+        "guidance": true,
+        "chineseSans": true,
+        "draftAdmissionGuards": 3,
+        "displayPreflightModule": true,
+        "databaseWrites": 0,
+        "paidCalls": 0
+      },
+      "serverReceipt": false,
+      "serverChanged": false,
+      "databaseWrites": 0,
+      "paidCalls": 0,
+      "mobileBuilds": 0
+    },
+    "entry-proof.json": {
+      "status": "creation-entry-binding-passed",
+      "fixture": "explicit synthetic prior receipt/history; real exported publisher and real local new image receipt",
+      "priorPublisherSha256": "90ff63d76e4e8f3df526246e3b3788fb56599251c46bf5b33e0cdde4933111af",
+      "checks": [
+        "original delivered publisher SHA verified before evaluation",
+        "prior maintenance and binding reproduced byte-for-byte from explicit synthetic history",
+        "publisher, lineage, raw receipt whitespace, binding, both controllers, runtime hashes and every required completion field reject tampering",
+        "three unbound builder pins bind once; actual local successor receipt seals the exact new runtime and edge hashes",
+        "Linux descriptor reads accept actual 0400/0600 inputs and reject wrong permissions, links, empty or oversized files"
+      ],
+      "localSuccessorImage": "sha256:81da1e016fa023680dc196d2244b721b4c73668e6d90ae5c90ac914498b9018b",
+      "localRuntimePins": {
+        "manifest": "8ecd7cbb7f1237909cb33dddeab747000f591c0aeb5323ccc036a539dea0f49a",
+        "template": "962cde5c3cb82b131f04e476c82c4df6371f91d66da656f2ea02ae27c0e50f28"
+      },
+      "linuxMetadata": {
+        "status": "linux-entry-read-metadata-passed",
+        "mode0400": true,
+        "mode0600": true,
+        "invalidCases": 6
+      },
+      "serverChanged": false,
+      "serverReceipt": false,
+      "mobileBuilds": 0,
+      "paidCalls": 0
+    },
+    "startup-routes-proof.json": {
+      "status": "real-local-startup-and-edge-checks-passed",
+      "source": "sealed switch HTTP assertions unchanged",
+      "checks": [
+        "checkout_health",
+        "account_deletion_health",
+        "unified_route_health",
+        "material_edge_health",
+        "recommendation_health",
+        "management_domain_health",
+        "mainline_route_health",
+        "customization_health",
+        "photo_route_health",
+        "viewing_history_health",
+        "crowdfunding_health",
+        "model_card_edge_health",
+        "native.route_health",
+        "private_image_edge_health"
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "path": "/api/crowdfunding?filter=live&limit=1",
+          "status": 503
+        },
+        {
+          "method": "GET",
+          "path": "/api/health",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/health/ready",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/agent-runtime/api/v1/mobile-contract/wearable-display",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/agent-runtime/api/v1/mobile-contract/vehicle-catalog-film",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/health",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/health/ready",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/account",
+          "status": 401
+        },
+        {
+          "method": "POST",
+          "path": "/api/account/deletion",
+          "status": 401
+        },
+        {
+          "method": "GET",
+          "path": "/api/messages/summary",
+          "status": 401
+        },
+        {
+          "method": "GET",
+          "path": "/api/admin/ai-experience-policy",
+          "status": 401
+        },
+        {
+          "method": "GET",
+          "path": "/api/ai/wearable/capability",
+          "status": 401
+        },
+        {
+          "method": "GET",
+          "path": "/api/ai/vehicle-product/capability",
+          "status": 401
+        },
+        {
+          "method": "GET",
+          "path": "/api/ai/materials/preview?token=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "status": 404
+        },
+        {
+          "method": "GET",
+          "path": "/api/content/feed?feed=recommend&limit=2",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/product-categories?limit=1",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/product-categories?limit=1",
+          "status": 401
+        },
+        {
+          "method": "POST",
+          "path": "/api/products",
+          "status": 403
+        },
+        {
+          "method": "POST",
+          "path": "/api/products",
+          "status": 401
+        },
+        {
+          "method": "POST",
+          "path": "/api/order-fulfillments/00000000-0000-4000-8000-000000000000/receipt-confirmation",
+          "status": 401
+        },
+        {
+          "method": "GET",
+          "path": "/api/products?limit=1",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/products/10000000-0000-4000-8000-000000000004/detail?variantLimit=1&reviewLimit=1",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/store-product-photos/00000000-0000-4000-8000-000000000000/0000000000000000000000000000000000000000000000000000000000000000.jpg?probe=1",
+          "status": 404
+        },
+        {
+          "method": "GET",
+          "path": "/api/me/viewing-history?limit=1",
+          "status": 401
+        },
+        {
+          "method": "GET",
+          "path": "/api/crowdfunding?filter=live&limit=1",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/admin/community-settings",
+          "status": 401
+        },
+        {
+          "method": "GET",
+          "path": "/api/ai/system-models/00000000-0000-4000-8000-000000000000/content",
+          "status": 401
+        },
+        {
+          "method": "GET",
+          "path": "/api/ai/system-models/00000000-0000-4000-8000-000000000000/card",
+          "status": 401
+        },
+        {
+          "method": "GET",
+          "path": "/api/mobile-auth/availability",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/ai/wearable/sources/work/00000000-0000-4000-8000-000000000000/content",
+          "status": 401
+        },
+        {
+          "method": "GET",
+          "path": "/api/ai/wearable/sources/favorite/00000000-0000-4000-8000-000000000000/content",
+          "status": 401
+        },
+        {
+          "method": "GET",
+          "path": "/api/ai/wearable/sources/cart/00000000-0000-4000-8000-000000000000/content",
+          "status": 401
+        },
+        {
+          "method": "GET",
+          "path": "/api/ai/wearable/source-media/content",
+          "status": 401
+        },
+        {
+          "method": "GET",
+          "path": "/api/ai/wearable/source-media/content?access_token=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "status": 404
+        },
+        {
+          "method": "GET",
+          "path": "/api/ai/vehicle-product/sources/work/00000000-0000-4000-8000-000000000000/content",
+          "status": 401
+        },
+        {
+          "method": "GET",
+          "path": "/api/ai/vehicle-product/sources/favorite/00000000-0000-4000-8000-000000000000/content",
+          "status": 401
+        },
+        {
+          "method": "GET",
+          "path": "/api/ai/vehicle-product/sources/cart/00000000-0000-4000-8000-000000000000/content",
+          "status": 401
+        },
+        {
+          "method": "GET",
+          "path": "/api/ai/vehicle-product/source-media/content",
+          "status": 401
+        },
+        {
+          "method": "GET",
+          "path": "/api/ai/vehicle-product/source-media/content?access_token=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "status": 404
+        }
+      ],
+      "realApi": true,
+      "realAgent": true,
+      "realLaunchers": true,
+      "realEdge": true,
+      "fullRuntimeEnvironment": true,
+      "realSealedSql": true,
+      "externalProviders": "isolated synthetic services",
+      "paidCalls": 0,
+      "serverChanged": false,
+      "mobileBuilds": 0,
+      "apiImage": "sha256:81da1e016fa023680dc196d2244b721b4c73668e6d90ae5c90ac914498b9018b",
+      "runtimePins": {
+        "manifest": "8ecd7cbb7f1237909cb33dddeab747000f591c0aeb5323ccc036a539dea0f49a",
+        "template": "962cde5c3cb82b131f04e476c82c4df6371f91d66da656f2ea02ae27c0e50f28"
+      },
+      "imageReceiptSha256": "35c6dcaeff273c3cd7ef60aa258e9fde028f972bf6ab8b80fe9d3b127b19cfed",
+      "controllerSha256": "d4447b1d578582c66ecaa902634035b9e41387340ea07c9f7577c6aa66aa9cdb",
+      "startupWrapperSha256": "39c4f4c91042e4ad22da0b7f438ae2ff34ff00d3bb105d4ba1e42c11e4bd131a",
+      "routesWrapperSha256": "6afbcc3d1deb2559764decc4a05fdf3572ae5106dc36948b1c04838dee97e910",
+      "baseStartupWrapperSha256": "e528d2fe8b1477c849318804c91fbc9425b6ea55777217b02f2c518d6d432f78",
+      "rehearsalId": "507fe0000d3a40e69fbd4367776c87a7",
+      "startupAtUtc": "2026-11-11T02:15:35.669177+00:00",
+      "verifiedAtUtc": "2026-11-11T02:16:45.066477+00:00",
+      "verificationWrapperSha256": "6afbcc3d1deb2559764decc4a05fdf3572ae5106dc36948b1c04838dee97e910",
+      "fixtureApiImage": "sha256:804ad118513d8fc1ae4854c465437ed4a20fd6b5ad0132e75364d0d3a5dcef18",
+      "localAgentMirror": "sha256:65628631586afd191c189ac0477e3eebd592ba7cca2d18a224fc6c6899859c69"
+    },
+    "backup-proof.json": {
+      "status": "local-encrypted-0148-restore-passed",
+      "tables": 230,
+      "rows": 164,
+      "sha256": "b081963fb12efeca310966dc07a0f78edeaddcf064e994485f33beb4872cb3b1",
+      "roles": [
+        "ido_display_source_eraser_v1"
+      ],
+      "allTablesEqual": true,
+      "sourceUnchanged": true,
+      "encrypted": true,
+      "tamperedEnvelopeRejected": true,
+      "serverChanged": false,
+      "windowsAdaptation": "subprocess pipe reader only",
+      "apiImage": "sha256:81da1e016fa023680dc196d2244b721b4c73668e6d90ae5c90ac914498b9018b",
+      "runtimePins": {
+        "manifest": "8ecd7cbb7f1237909cb33dddeab747000f591c0aeb5323ccc036a539dea0f49a",
+        "template": "962cde5c3cb82b131f04e476c82c4df6371f91d66da656f2ea02ae27c0e50f28"
+      },
+      "imageReceiptSha256": "35c6dcaeff273c3cd7ef60aa258e9fde028f972bf6ab8b80fe9d3b127b19cfed",
+      "controllerSha256": "d4447b1d578582c66ecaa902634035b9e41387340ea07c9f7577c6aa66aa9cdb",
+      "startupWrapperSha256": "39c4f4c91042e4ad22da0b7f438ae2ff34ff00d3bb105d4ba1e42c11e4bd131a",
+      "routesWrapperSha256": "6afbcc3d1deb2559764decc4a05fdf3572ae5106dc36948b1c04838dee97e910",
+      "baseStartupWrapperSha256": "e528d2fe8b1477c849318804c91fbc9425b6ea55777217b02f2c518d6d432f78",
+      "rehearsalId": "507fe0000d3a40e69fbd4367776c87a7",
+      "startupAtUtc": "2026-11-11T02:15:35.669177+00:00",
+      "verifiedAtUtc": "2026-11-11T02:18:09.398873+00:00",
+      "verificationWrapperSha256": "d330ade7d24fdab61bcd50ea7c562ad604913b416847c4392faa0dc93d3d3235",
+      "fixtureApiImage": "sha256:804ad118513d8fc1ae4854c465437ed4a20fd6b5ad0132e75364d0d3a5dcef18",
+      "localAgentMirror": "sha256:65628631586afd191c189ac0477e3eebd592ba7cca2d18a224fc6c6899859c69"
+    },
+    "release-consistency-proof.json": {
+      "status": "release-consistency-passed",
+      "exitCode": 0,
+      "output": "PASS ledger   profile display-products-0148 -> ledger head 0148_display_payload_erasure_candidate; APP_SCHEMA_VERSION 0148_display_payload_erasure_candidate (order storage identity from host secrets)\nPASS checksums 136 migrations equal the sealed database ledger\nPASS contract bytes equal the API's JSON.stringify(expected) (0148); env digest matches\nPASS guard    output review accepts exactly the experience runtime's guard rewrite\nPASS edge     12 Agent request paths admitted\nPASS policy   Agent Ark policy 6 covers the enabled display features\nPASS managed  10 Agent host route families routed\nPASS client   mobile client supports 0148_display_payload_erasure_candidate (an installed APP only follows after an approved build)\nrelease-consistency: no FAIL\n",
+      "serverChanged": false,
+      "consistencyCheckerSha256": "f45a9529c132d63b6cc474e118cfd6044ad57ff7c613d1ddc31e8c80569ffd15",
+      "apiImage": "sha256:81da1e016fa023680dc196d2244b721b4c73668e6d90ae5c90ac914498b9018b",
+      "runtimePins": {
+        "manifest": "8ecd7cbb7f1237909cb33dddeab747000f591c0aeb5323ccc036a539dea0f49a",
+        "template": "962cde5c3cb82b131f04e476c82c4df6371f91d66da656f2ea02ae27c0e50f28"
+      },
+      "imageReceiptSha256": "35c6dcaeff273c3cd7ef60aa258e9fde028f972bf6ab8b80fe9d3b127b19cfed",
+      "controllerSha256": "d4447b1d578582c66ecaa902634035b9e41387340ea07c9f7577c6aa66aa9cdb",
+      "startupWrapperSha256": "39c4f4c91042e4ad22da0b7f438ae2ff34ff00d3bb105d4ba1e42c11e4bd131a",
+      "routesWrapperSha256": "6afbcc3d1deb2559764decc4a05fdf3572ae5106dc36948b1c04838dee97e910",
+      "baseStartupWrapperSha256": "e528d2fe8b1477c849318804c91fbc9425b6ea55777217b02f2c518d6d432f78",
+      "rehearsalId": "507fe0000d3a40e69fbd4367776c87a7",
+      "startupAtUtc": "2026-11-11T02:15:35.669177+00:00",
+      "verifiedAtUtc": "2026-11-11T02:16:36.537071+00:00",
+      "verificationWrapperSha256": "869b1b263eb86165ab81b999a0f72bc1a6e8d2aa4dfdad56b5f26c770fb62bb5",
+      "fixtureApiImage": "sha256:804ad118513d8fc1ae4854c465437ed4a20fd6b5ad0132e75364d0d3a5dcef18",
+      "localAgentMirror": "sha256:65628631586afd191c189ac0477e3eebd592ba7cca2d18a224fc6c6899859c69"
+    },
+    "linux-public-proof.json": {
+      "status": "linux-public-inputs-and-receipt-reader-passed",
+      "runtimes": [
+        "before",
+        "after"
+      ],
+      "liveBaselineGateOpen": true,
+      "serviceUid": 1000,
+      "stickyTmpAccepted": true,
+      "unsafeReceiptModeRejected": true,
+      "credentialsRead": false,
+      "serverChanged": false,
+      "apiImage": "sha256:81da1e016fa023680dc196d2244b721b4c73668e6d90ae5c90ac914498b9018b",
+      "runtimePins": {
+        "manifest": "8ecd7cbb7f1237909cb33dddeab747000f591c0aeb5323ccc036a539dea0f49a",
+        "template": "962cde5c3cb82b131f04e476c82c4df6371f91d66da656f2ea02ae27c0e50f28"
+      },
+      "imageReceiptSha256": "35c6dcaeff273c3cd7ef60aa258e9fde028f972bf6ab8b80fe9d3b127b19cfed",
+      "controllerSha256": "d4447b1d578582c66ecaa902634035b9e41387340ea07c9f7577c6aa66aa9cdb",
+      "startupWrapperSha256": "39c4f4c91042e4ad22da0b7f438ae2ff34ff00d3bb105d4ba1e42c11e4bd131a",
+      "routesWrapperSha256": "6afbcc3d1deb2559764decc4a05fdf3572ae5106dc36948b1c04838dee97e910",
+      "baseStartupWrapperSha256": "e528d2fe8b1477c849318804c91fbc9425b6ea55777217b02f2c518d6d432f78",
+      "rehearsalId": "507fe0000d3a40e69fbd4367776c87a7",
+      "startupAtUtc": "2026-11-11T02:15:35.669177+00:00",
+      "verifiedAtUtc": "2026-11-11T02:16:34.601641+00:00",
+      "verificationWrapperSha256": "0a538bcf79d7902d979d758898e6fa08cc0c6fd90f61c20c6e7b979d7d47a9ef",
+      "fixtureApiImage": "sha256:804ad118513d8fc1ae4854c465437ed4a20fd6b5ad0132e75364d0d3a5dcef18",
+      "localAgentMirror": "sha256:65628631586afd191c189ac0477e3eebd592ba7cca2d18a224fc6c6899859c69"
+    },
+    "default-prepare-proof.json": {
+      "status": "default-sealed-prepare-readonly-passed",
+      "realLinux": true,
+      "defaultPrepare": true,
+      "invocations": 2,
+      "historicalReceiptSha256": "0e789e656d863b67a31e69f05d42479f31638504fe96ccf16615f9a4abc8282f",
+      "originalReceiptPinMatched": true,
+      "receiptBytes": 3075,
+      "historicalReceiptMode": "0o600",
+      "mutatingAuditEvents": 0,
+      "servicesInvoked": 0,
+      "existingRuntimeUntouched": true,
+      "serverChanged": false,
+      "historicalControllerSha256": "9132969d856fbd4065afc2862048f9c4c21856216d89dbb47891bc55cbfdadc4",
+      "localLinuxImage": "sha256:65628631586afd191c189ac0477e3eebd592ba7cca2d18a224fc6c6899859c69",
+      "evidence": "Unchanged sealed U.prepare; historical receipt bytes reconstructed from sealed expectations and original committed bindings, matching the original fixed SHA exactly.",
+      "currentHostReceiptCaptured": false,
+      "releaseEntryChanged": false,
+      "mobileBuilds": 0,
+      "paidCalls": 0
+    },
+    "postgres-gate-proof.json": {
+      "status": "postgres-release-gates-passed",
+      "observedAt": "2026-11-11T02:28:08.285224+00:00",
+      "sourceCommit": "3b34e5c7dfa5665bcf90ba42358bad9dc510f546",
+      "releaseBaselineSourceCommit": "4592d90035abd9f7f0361ad7dbf8b53b0c76caa0",
+      "scope": "Full official PostgreSQL runner plus 31 relevant standalone lanes for the 26-file creation/display release and quota/save/HTTP dependencies",
+      "runner": {
+        "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\.tmp\\postgres-verification\\83e4d8a7-35d7-4d7f-a5cc-5d55441b9f82\\report.json",
+        "sha256": "fe2ecf0649bd60cb22f8ad4c36b01b94030c1909a65e5e16a5ddb7873daceb08",
+        "status": "passed",
+        "sourceCheckpoint": "3b34e5c7dfa5665bcf90ba42358bad9dc510f546",
+        "sourceSha256": "e0ef63754bd382fd73779d6bf69671ecbd343a25feaf59fb30ab0e6cdddb6e20",
+        "workingTreeDirty": true,
+        "suites": 22,
+        "testsPassed": 773,
+        "testsFailed": 0,
+        "testsSkipped": 0,
+        "errors": [],
+        "cleanup": {
+          "status": "removed",
+          "containerId": "fe0cf0a00ac8a4b73584d11c864c720b1f32d7ccab47b3584968bb1e390de6f1",
+          "verifiedAbsent": true,
+          "errorCode": null
+        }
+      },
+      "standalone": {
+        "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\.tmp\\pg-release-20261111-v1\\standalone-results.json",
+        "sha256": "8df7a390d834fd5d31357cb70861992ce4d97055806f015efc42ce655c29f342",
+        "summaryPath": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\.tmp\\pg-release-20261111-v1\\standalone-summary.json",
+        "summarySha256": "3abf6b94b20059a354821fceec88a0cb86113b61d5eb2c9d2d49d19025bb671c",
+        "status": "passed",
+        "suites": 31,
+        "testsPassed": 396,
+        "testsFailed": 0,
+        "testsSkipped": 0,
+        "harness": "scripts/local/run-standalone-pg-lanes.py",
+        "python": "C:/Users/pp/.codex/worktrees/ce29/app-ui-opt/.tmp/display-regression-venv/Scripts/python.exe",
+        "container": "ido-release-pg-lanes-20261111-v1",
+        "containerId": "5e68606f9f5c79a2a5a262ed40caea9bdfcf32a1dcb5eacc5e18becdcc43756f",
+        "image": "sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94",
+        "cleanup": "removed-verified-absent",
+        "suiteResults": [
+          {
+            "file": "tests/integration/agent-app-api-postgres.test.ts",
+            "env": [
+              "AGENT_UPGRADE_TEST_DATABASE_URL"
+            ],
+            "skippedEnv": [],
+            "status": "passed",
+            "passed": 7,
+            "failed": 0,
+            "skipped": 0,
+            "failures": [],
+            "fileError": [],
+            "seconds": 12.4
+          },
+          {
+            "file": "tests/integration/agent-app-draft-postgres.test.ts",
+            "env": [
+              "AGENT_APP_TEST_DATABASE_URL"
+            ],
+            "skippedEnv": [],
+            "status": "passed",
+            "passed": 3,
+            "failed": 0,
+            "skipped": 0,
+            "failures": [],
+            "fileError": [],
+            "seconds": 8.0
+          },
+          {
+            "file": "tests/integration/agent-app-failure-postgres.test.ts",
+            "env": [
+              "AGENT_APP_TEST_DATABASE_URL"
+            ],
+            "skippedEnv": [],
+            "status": "passed",
+            "passed": 15,
+            "failed": 0,
+            "skipped": 0,
+            "failures": [],
+            "fileError": [],
+            "seconds": 11.1
+          },
+          {
+            "file": "tests/integration/agent-app-history-postgres.test.ts",
+            "env": [
+              "AGENT_APP_TEST_DATABASE_URL"
+            ],
+            "skippedEnv": [],
+            "status": "passed",
+            "passed": 11,
+            "failed": 0,
+            "skipped": 0,
+            "failures": [],
+            "fileError": [],
+            "seconds": 12.2
+          },
+          {
+            "file": "tests/integration/agent-app-host-postgres.test.ts",
+            "env": [
+              "AGENT_APP_TEST_DATABASE_URL"
+            ],
+            "skippedEnv": [],
+            "status": "passed",
+            "passed": 15,
+            "failed": 0,
+            "skipped": 0,
+            "failures": [],
+            "fileError": [],
+            "seconds": 12.7
+          },
+          {
+            "file": "tests/integration/agent-app-media-postgres.test.ts",
+            "env": [
+              "AGENT_APP_TEST_DATABASE_URL"
+            ],
+            "skippedEnv": [],
+            "status": "passed",
+            "passed": 13,
+            "failed": 0,
+            "skipped": 0,
+            "failures": [],
+            "fileError": [],
+            "seconds": 9.5
+          },
+          {
+            "file": "tests/integration/agent-app-progress-postgres.test.ts",
+            "env": [
+              "AGENT_APP_TEST_DATABASE_URL"
+            ],
+            "skippedEnv": [],
+            "status": "passed",
+            "passed": 6,
+            "failed": 0,
+            "skipped": 0,
+            "failures": [],
+            "fileError": [],
+            "seconds": 7.8
+          },
+          {
+            "file": "tests/integration/agent-app-python-e2e-postgres.test.ts",
+            "env": [
+              "AGENT_APP_TEST_DATABASE_URL",
+              "AGENT_APP_TEST_MOUNT",
+              "AGENT_APP_TEST_PYTHON",
+              "AGENT_APP_TEST_REVIEW",
+              "AGENT_APP_TEST_STORAGE"
+            ],
+            "skippedEnv": [],
+            "status": "passed",
+            "passed": 9,
+            "failed": 0,
+            "skipped": 0,
+            "failures": [],
+            "fileError": [],
+            "seconds": 196.0
+          },
+          {
+            "file": "tests/integration/agent-app-runtime-postgres.test.ts",
+            "env": [
+              "AGENT_APP_TEST_DATABASE_URL"
+            ],
+            "skippedEnv": [],
+            "status": "passed",
+            "passed": 20,
+            "failed": 0,
+            "skipped": 0,
+            "failures": [],
+            "fileError": [],
+            "seconds": 13.2
+          },
+          {
+            "file": "tests/integration/agent-app-termination-postgres.test.ts",
+            "env": [
+              "AGENT_APP_TEST_DATABASE_URL"
+            ],
+            "skippedEnv": [],
+            "status": "passed",
+            "passed": 20,
+            "failed": 0,
+            "skipped": 0,
+            "failures": [],
+            "fileError": [],
+            "seconds": 71.1
+          },
+          {
+            "file": "tests/integration/agent-confirmation-postgres.test.ts",
+            "env": [
+              "AGENT_APP_TEST_DATABASE_URL"
+            ],
+            "skippedEnv": [],
+            "status": "passed",
+            "passed": 10,
+            "failed": 0,
+            "skipped": 0,
+            "failures": [],
+            "fileError": [],
+            "seconds": 20.8
+          },
+          {
+            "file": "tests/integration/ai-experience-policy-postgres.test.ts",
+            "env": [
+              "EXPERIENCE_POLICY_TEST_DATABASE_URL"
+            ],
+            "skippedEnv": [],
+            "status": "passed",
+            "passed": 10,
+            "failed": 0,
+            "skipped": 0,
+            "failures": [],
+            "fileError": [],
+            "seconds": 7.4
+          },
+          {
+            "file": "tests/integration/ai-experience-runtime-postgres.test.ts",
+            "env": [
+              "EXPERIENCE_POLICY_TEST_DATABASE_URL"
+            ],
+            "skippedEnv": [],
+            "status": "passed",
+            "passed": 18,
+            "failed": 0,
+            "skipped": 0,
+            "failures": [],
+            "fileError": [],
+            "seconds": 12.5
+          },
+          {
+            "file": "tests/integration/ai-quota-lifecycle-postgres.test.ts",
+            "env": [
+              "TEST_DATABASE_URL"
+            ],
+            "skippedEnv": [],
+            "status": "passed",
+            "passed": 13,
+            "failed": 0,
+            "skipped": 0,
+            "failures": [],
+            "fileError": [],
+            "seconds": 6.1
+          },
+          {
+            "file": "tests/integration/confirmed-design-postgres.test.ts",
+            "env": [
+              "DESIGN_CONFIRMATION_TEST_DATABASE_URL"
+            ],
+            "skippedEnv": [],
+            "status": "passed",
+            "passed": 13,
+            "failed": 0,
+            "skipped": 0,
+            "failures": [],
+            "fileError": [],
+            "seconds": 7.4
+          },
+          {
+            "file": "tests/integration/designer-input-termination-postgres.test.ts",
+            "env": [
+              "DESIGNER_TEST_DATABASE_URL"
+            ],
+            "skippedEnv": [],
+            "status": "passed",
+            "passed": 6,
+            "failed": 0,
+            "skipped": 0,
+            "failures": [],
+            "fileError": [],
+            "seconds": 7.7
+          },
+          {
+            "file": "tests/integration/designer-reference-http-postgres.test.ts",
+            "env": [
+              "DESIGNER_TEST_DATABASE_URL"
+            ],
+            "skippedEnv": [],
+            "status": "passed",
+            "passed": 3,
+            "failed": 0,
+            "skipped": 0,
+            "failures": [],
+            "fileError": [],
+            "seconds": 8.4
+          },
+          {
+            "file": "tests/integration/designer-reference-postgres.test.ts",
+            "env": [
+              "DESIGNER_TEST_DATABASE_URL"
+            ],
+            "skippedEnv": [],
+            "status": "passed",
+            "passed": 3,
+            "failed": 0,
+            "skipped": 0,
+            "failures": [],
+            "fileError": [],
+            "seconds": 6.9
+          },
+          {
+            "file": "tests/integration/designer-session-postgres.test.ts",
+            "env": [
+              "DESIGNER_TEST_DATABASE_URL"
+            ],
+            "skippedEnv": [],
+            "status": "passed",
+            "passed": 37,
+            "failed": 0,
+            "skipped": 0,
+            "failures": [],
+            "fileError": [],
+            "seconds": 12.7
+          },
+          {
+            "file": "tests/integration/designer-workspace-postgres.test.ts",
+            "env": [
+              "DESIGNER_TEST_DATABASE_URL"
+            ],
+            "skippedEnv": [],
+            "status": "passed",
+            "passed": 32,
+            "failed": 0,
+            "skipped": 0,
+            "failures": [],
+            "fileError": [],
+            "seconds": 16.0
+          },
+          {
+            "file": "tests/integration/display-agent-result-postgres.test.ts",
+            "env": [
+              "DISPLAY_AGENT_TEST_PYTHON",
+              "DISPLAY_RESULT_TEST_DATABASE_URL"
+            ],
+            "skippedEnv": [],
+            "status": "passed",
+            "passed": 16,
+            "failed": 0,
+            "skipped": 0,
+            "failures": [],
+            "fileError": [],
+            "seconds": 75.5
+          },
+          {
+            "file": "tests/integration/display-agent-submission-postgres.test.ts",
+            "env": [
+              "DISPLAY_AGENT_TEST_PYTHON",
+              "DISPLAY_DISPATCH_TEST_DATABASE_URL"
+            ],
+            "skippedEnv": [],
+            "status": "passed",
+            "passed": 15,
+            "failed": 0,
+            "skipped": 0,
+            "failures": [],
+            "fileError": [],
+            "seconds": 12.4
+          },
+          {
+            "file": "tests/integration/display-source-erasure-postgres.test.ts",
+            "env": [
+              "TRY_ON_TEST_DATABASE_URL"
+            ],
+            "skippedEnv": [],
+            "status": "passed",
+            "passed": 3,
+            "failed": 0,
+            "skipped": 0,
+            "failures": [],
+            "fileError": [],
+            "seconds": 5.3
+          },
+          {
+            "file": "tests/integration/display-try-on-postgres.test.ts",
+            "env": [
+              "TRY_ON_TEST_DATABASE_URL"
+            ],
+            "skippedEnv": [],
+            "status": "passed",
+            "passed": 24,
+            "failed": 0,
+            "skipped": 0,
+            "failures": [],
+            "fileError": [],
+            "seconds": 15.8
+          },
+          {
+            "file": "tests/integration/display-try-on-v2-postgres.test.ts",
+            "env": [
+              "TRY_ON_TEST_DATABASE_URL"
+            ],
+            "skippedEnv": [],
+            "status": "passed",
+            "passed": 4,
+            "failed": 0,
+            "skipped": 0,
+            "failures": [],
+            "fileError": [],
+            "seconds": 6.9
+          },
+          {
+            "file": "tests/integration/identity-profile-sync-postgres.test.ts",
+            "env": [
+              "IDENTITY_PROFILE_TEST_DATABASE_URL"
+            ],
+            "skippedEnv": [],
+            "status": "passed",
+            "passed": 24,
+            "failed": 0,
+            "skipped": 0,
+            "failures": [],
+            "fileError": [],
+            "seconds": 8.9
+          },
+          {
+            "file": "tests/integration/saved-work-object-audit-postgres.test.ts",
+            "env": [
+              "DESIGNER_TEST_DATABASE_URL"
+            ],
+            "skippedEnv": [],
+            "status": "passed",
+            "passed": 5,
+            "failed": 0,
+            "skipped": 0,
+            "failures": [],
+            "fileError": [],
+            "seconds": 13.1
+          },
+          {
+            "file": "tests/integration/saved-work-retention-postgres.test.ts",
+            "env": [
+              "DESIGNER_TEST_DATABASE_URL"
+            ],
+            "skippedEnv": [],
+            "status": "passed",
+            "passed": 8,
+            "failed": 0,
+            "skipped": 0,
+            "failures": [],
+            "fileError": [],
+            "seconds": 106.0
+          },
+          {
+            "file": "tests/integration/try-on-work-order-postgres.test.ts",
+            "env": [
+              "TRY_ON_TEST_DATABASE_URL"
+            ],
+            "skippedEnv": [],
+            "status": "passed",
+            "passed": 11,
+            "failed": 0,
+            "skipped": 0,
+            "failures": [],
+            "fileError": [],
+            "seconds": 36.1
+          },
+          {
+            "file": "tests/integration/vehicle-product-admission-postgres.test.ts",
+            "env": [
+              "TRY_ON_TEST_DATABASE_URL"
+            ],
+            "skippedEnv": [],
+            "status": "passed",
+            "passed": 11,
+            "failed": 0,
+            "skipped": 0,
+            "failures": [],
+            "fileError": [],
+            "seconds": 7.6
+          },
+          {
+            "file": "tests/integration/wearable-slots-postgres.test.ts",
+            "env": [
+              "TRY_ON_TEST_DATABASE_URL"
+            ],
+            "skippedEnv": [],
+            "status": "passed",
+            "passed": 11,
+            "failed": 0,
+            "skipped": 0,
+            "failures": [],
+            "fileError": [],
+            "seconds": 8.4
+          }
+        ]
+      },
+      "notRun": {
+        "standaloneInventoryCount": 100,
+        "suiteCount": 69,
+        "suites": [
+          "tests/integration/account-deletion-execution-postgres.test.ts",
+          "tests/integration/after-sale-refund-eligibility-postgres.test.ts",
+          "tests/integration/after-sales-action-receipt-postgres.test.ts",
+          "tests/integration/after-sales-approved-amount-postgres.test.ts",
+          "tests/integration/agent-app-upgrade-postgres.test.ts",
+          "tests/integration/agent-company-assets-postgres.test.ts",
+          "tests/integration/agent-held-adjudication-postgres.test.ts",
+          "tests/integration/agent-output-review-host-postgres.test.ts",
+          "tests/integration/agent-output-review-postgres.test.ts",
+          "tests/integration/agent-output-review-rollback-postgres.test.ts",
+          "tests/integration/agent-safety-review-postgres.test.ts",
+          "tests/integration/ai-operations-activation-postgres.test.ts",
+          "tests/integration/ai-operations-installation-postgres.test.ts",
+          "tests/integration/ai-operations-postgres.test.ts",
+          "tests/integration/ai-private-capabilities-postgres.test.ts",
+          "tests/integration/ai-worker-private-scope-postgres.test.ts",
+          "tests/integration/category-governance-postgres.test.ts",
+          "tests/integration/content-author-store-postgres.test.ts",
+          "tests/integration/content-mutation-receipt-postgres.test.ts",
+          "tests/integration/content-recommendation-postgres.test.ts",
+          "tests/integration/content-related-products-postgres.test.ts",
+          "tests/integration/content-video-asset-role-postgres.test.ts",
+          "tests/integration/creative-material-postgres.test.ts",
+          "tests/integration/crowdfunding-postgres.test.ts",
+          "tests/integration/custom-purchase-migration-forks-postgres.test.ts",
+          "tests/integration/designer-app-upgrade-postgres.test.ts",
+          "tests/integration/designer-atomic-migration-postgres.test.ts",
+          "tests/integration/designer-maintenance-migration-postgres.test.ts",
+          "tests/integration/designer-maintenance-readback-postgres.test.ts",
+          "tests/integration/designer-purchase-scope-postgres.test.ts",
+          "tests/integration/designer-purchase-source-postgres.test.ts",
+          "tests/integration/display-account-erasure-postgres.test.ts",
+          "tests/integration/display-product-ledger-postgres.test.ts",
+          "tests/integration/display-release-api-start-postgres.test.ts",
+          "tests/integration/display-release-host-postgres.test.ts",
+          "tests/integration/flow-records-readonly-postgres.test.ts",
+          "tests/integration/management-account-domains-postgres.test.ts",
+          "tests/integration/management-app-joint-postgres.test.ts",
+          "tests/integration/management-app-upgrade-postgres.test.ts",
+          "tests/integration/management-dashboard-postgres.test.ts",
+          "tests/integration/management-operations-postgres.test.ts",
+          "tests/integration/management-registration-concurrency-postgres.test.ts",
+          "tests/integration/market-following-postgres.test.ts",
+          "tests/integration/message-business-chain-postgres.test.ts",
+          "tests/integration/message-center-postgres.test.ts",
+          "tests/integration/mobile-native-auth-postgres.test.ts",
+          "tests/integration/order-expiry-postgres.test.ts",
+          "tests/integration/order-receipt-postgres.test.ts",
+          "tests/integration/output-review-after-experience-runtime-postgres.test.ts",
+          "tests/integration/person-photo-journal-ack-postgres.test.ts",
+          "tests/integration/person-photo-review-recovery-postgres.test.ts",
+          "tests/integration/phone-registration-postgres.test.ts",
+          "tests/integration/platform-supervision-postgres.test.ts",
+          "tests/integration/public-content-entity-postgres.test.ts",
+          "tests/integration/public-search-privacy-postgres.test.ts",
+          "tests/integration/publication-material-maintenance-postgres.test.ts",
+          "tests/integration/purchase-maintenance-pipes-postgres.test.ts",
+          "tests/integration/purchase-maintenance-postgres.test.ts",
+          "tests/integration/purchase-overlay-rehearsal-postgres.test.ts",
+          "tests/integration/refund-finance-authorization-postgres.test.ts",
+          "tests/integration/refund-fulfillment-amount-postgres.test.ts",
+          "tests/integration/refund-inventory-recovery-postgres.test.ts",
+          "tests/integration/refund-order-item-amount-postgres.test.ts",
+          "tests/integration/refund-order-projection-postgres.test.ts",
+          "tests/integration/review-policy-drain-postgres.test.ts",
+          "tests/integration/saved-work-rollout-postgres.test.ts",
+          "tests/integration/store-onboarding-postgres.test.ts",
+          "tests/integration/unified-release-sql-postgres.test.ts",
+          "tests/integration/viewing-history-postgres.test.ts"
+        ],
+        "reason": "Outside this 26-file creation/display change and its quota/save/HTTP dependencies; includes unrelated historical migration/restore lanes with dedicated environment. Not claimed as passed in this release."
+      },
+      "sourceVerification": {
+        "releaseFiles": 26,
+        "beforeAfterUnchanged": true,
+        "fixturesRestored": true,
+        "beforeFileHashes": {
+          "server/candidates/agent-app-runtime.ts": "3fd5686e492f6b59075196656625faa18fca90b53d367c6e66e62e4b57c596eb",
+          "server/candidates/designer-session-service.ts": "cdfe11de7aaf54482909dbcfcc07ef8a96055aa1f3c99600eea1c2e391f875d0",
+          "server/candidates/wearable-resources.ts": "fb4417bd666893b1a62d16b5e09394daee46fb8b47c2d93833b2346720e5a9b1",
+          "server/context/agent-app-draft.ts": "fff6adb8e6b17d9138b72fe41d7a5fbc5d02f9248110ff21bd8052b4c1b6b74f",
+          "server/context/agent-app-task.ts": "e9701292d45c006952e63dad632fe4f0596dd67ef1ea7dd199ad86d7278357e0",
+          "server/context/ai-guide.ts": "46a26fb1425992e06eb10a831b81155da335bfaf0ec9082fed5d1abee347709c",
+          "server/context/design-text.ts": "267580c7efbb606f648bc1e24b19197cc05add1ddadcab72876b23a8f9514703",
+          "server/context/design-zones.ts": "97500a29fb2d848f2ea11fc7554c278862aab3f7c47a5253814cedf1de83386a",
+          "server/context/designer-generation-preflight.ts": "5a6dffaf17766a56693cd5f76a1f087130f62396ed5d4465c9b6d3283a0c5811",
+          "server/context/designer-generation.ts": "f655cb30bd33fe6800cb0a52cfc713823968c4d7201a490a58303ff706bf60dd",
+          "server/context/display-try-on.ts": "53a65bf3bba999eb516ac54e0020ff4df994e6a3f599649d29e82397a1a808da",
+          "server/context/manufacturing-constraint-types.ts": "e0cbb5de9f743858fc02011afa4e4c3acb504f821a8acf5a4a5226d7063f4e90",
+          "server/engines/designer-guide-prompt.ts": "84ec075d649ecf89810bc90fa9f6f3fe8365716a8c656aa25e3e8247333cef56",
+          "server/orchestration/agent-app-draft-service.ts": "04f1f43df8871443501a15f490f8db5c68575c71e7f9c823bf2b44b40021a45d",
+          "server/orchestration/agent-app-task-service.ts": "4bfb3a760fab5ddb12264c93d523969383c01ecaa06f36cd325cda799b80bc7e",
+          "server/orchestration/agent-draft-submission.ts": "e39856610f3c62f9ff5ead7ddf71b971b8cbe973cc2999bfabd5f7e7f3116d47",
+          "server/orchestration/display-source-preflight.ts": "db57989a6bdcf7c45c471bead2031610152b0a3b04516ee25a7c9c76fc95e4cb",
+          "server/orchestration/vehicle-product-draft-service.ts": "48abd096a610aa20a3dc0beca6204a5234ac8802c3294e37664a47205f6bb241",
+          "server/orchestration/vehicle-product-task-service.ts": "013e1b83bf6c6894df910fb6ed3217dfaa255eed41001567fc34c96375292512",
+          "server/orchestration/wearable-draft-service.ts": "bf8f46350700c658241e915a57b8062261625f364fcd3eeed78bfac08d8e0c42",
+          "server/orchestration/wearable-task-service.ts": "0dce26f57ce720c1b7ac277b8a86ceef4b3b721615c5a064e56b2ddad703da36",
+          "server/storage/postgres/agent-app-draft-repository.ts": "9159d4bf1a5874edaa3695847d8ebb12b788dbcf8080809576e88936c3330aab",
+          "server/storage/postgres/agent-app-task-repository.ts": "2df5ff55cd1ca0803b846d1d9263b7351674fbd13621e58436b5f786d28e6abd",
+          "server/storage/postgres/designer-session-repository.ts": "64fde23300b22b6a7efdaf012859e62619788cfeb406b381222133d4a446aef2",
+          "server/storage/postgres/vehicle-product-admission-repository.ts": "cc14b7a5b0baa75f563ddf002a4da018736f47721b6254f5be2778a4297f156f",
+          "server/storage/postgres/wearable-admission-repository.ts": "8c301d02db48caf224c4abd1a27d86efe6a18adcd0cb644bb00fac98fff990a0",
+          "tests/fixtures/account-deactivation-race.ts": "62ab2a09395ff4aa0696f8b7282b391af8dcb3f880eb28e9863814fb4cc2ad73",
+          "tests/fixtures/account-postgres.config.ts": "3b74a49490d9298c4aac178f1cee8d8c4223d81cf8f62ca9ec28eb80f959a6f6",
+          "tests/fixtures/account-service.config.ts": "1d21ac9458e1ef77486ae2fb8c377559ef41fe8d128ce0bca71771d01464e1a9",
+          "tests/fixtures/after-sale-client.ts": "ee797079f47023088d6b7b7265b88e5ce5ac131803a6e3c5923d56f7bb31710e",
+          "tests/fixtures/agent-app-api.ts": "403f2834a8e25cd33ea60e48c3a9e85560604ffa4c85bdc7a909159c45d34843",
+          "tests/fixtures/agent-app-client.config.ts": "ae4bea9aa09b7db789d67b8c9569426891535738ac8bffd02d1ff4a4ee7028ef",
+          "tests/fixtures/agent-app-host.ts": "e2b20bee156579ff46c8bc2ca74ecff9a4ca1cf8b95f8d7895984b33f2c712c5",
+          "tests/fixtures/agent-app-progress.config.ts": "3024e32caf81cdfc0cf1262888e3240da8850dad159b1a28bd2db232bf3c99eb",
+          "tests/fixtures/agent-app-progress.ts": "4eb49e08cc8626f70e1edf9f4f6fc7ea5f0605e0a36112f3bb8467f4f622f8d8",
+          "tests/fixtures/agent-app-python-server.py": "bd6968a809c622e9be9ad9d695cc0889f21d15bf5b6607fdf16fb61ebb9965c6",
+          "tests/fixtures/agent-app-python-transport.ts": "3e593fa1b41eba012094098996efde1b0c30db2a7893ccd474a4980a692c847e",
+          "tests/fixtures/agent-app-resources.ts": "36b9467efbe3a028f81d3cf5da600b6d878a0a773549bafe6ff4938aef8ed26e",
+          "tests/fixtures/agent-app-runtime.ts": "abb116f45dc58957cdc54c9b7b059f045367c385efd249099c2e8d45c8e0d0a4",
+          "tests/fixtures/agent-output-review.config.ts": "03a2b80e8e76f4dc0d4bca9d605e9cdca8878d8ee9ae01677de11f19f8b75167",
+          "tests/fixtures/agent-safety-review.ts": "7734a3d2840a67f6df741b1109b377e7431dddce603a2400f1e561521ab9cedb",
+          "tests/fixtures/ai-activation-channel-host.py": "bc542a15778f09e4f240c921728e4d621e2fa5531c2413a71d688a651fcdfabd",
+          "tests/fixtures/ai-operations-fingerprint.py": "6734266e0975023ef394a6e67b2437edede8bafb58f9f9b66c9878786836d16c",
+          "tests/fixtures/ai-private-cleanup-contracts.ts": "df9e8504451f81ee46d914707773d7062aae50ebe07a1e1d8a6aedd3b71d1c03",
+          "tests/fixtures/ai-private-lifecycle-contracts.ts": "491190ea3e2af595df0938f7d35e5f0e6e9f60885071c8fb68b364e33fe58616",
+          "tests/fixtures/ai-private-lifecycle.ts": "e1268f364a12243fdf452ba4a96ddc45b2eb4517046c3efffa394344e8665f11",
+          "tests/fixtures/ai-private-operations-contracts.ts": "3eb9c48b7fd6db410e96b1d114cb04568baa26a59ba770bec4d216c7e82452e8",
+          "tests/fixtures/ai-private-publication-contracts.ts": "24e5cc9d9429e6ec2433902b3da4cf0e2931a014a2207d4a63f21a6e4e6eed75",
+          "tests/fixtures/ai-private-recovery-contracts.ts": "12058d52c9de6197f32181c5db77f8a24b723a4281fdb7614e81620edce5b6e2",
+          "tests/fixtures/ai-private-result-contracts.ts": "be018645a9933c1117bf56116159e81d6a5d917c1588e5720cb6cc92b78b6b8e",
+          "tests/fixtures/ai-private-storage-lifecycle.ts": "8698aae00d7ef9d909ba6c420fcdd1b49def23bc95b941f193804e10ab5f3680",
+          "tests/fixtures/ai-private-storage-migrations.ts": "9096cd8014da2d1248fc8fc47828244543b5398298caacaf7db98d5f11a71036",
+          "tests/fixtures/alipay-action-reader-contracts.ts": "f3df7234b4ab11c421c72f8b1b28846cd6d340a2f80865c05b58e55462be69cc",
+          "tests/fixtures/alipay-app.ts": "65cbfa5b70ab309a45e7480f3a4609e8489876281409d2412ac147db95db1150",
+          "tests/fixtures/alipay-candidate-contracts.ts": "58e0400713938341a67ead33b1a45ba216707f2c45e05a27c1f54b9ffdeba3c0",
+          "tests/fixtures/alipay-candidate.ts": "3d261c3c8d40ccb22ef1e388567d55ad81240491c038b5755277deae1b6b8df8",
+          "tests/fixtures/alipay-notification.ts": "d3a7650e91d0210337ed6e94b40869d907612ce00970eae70a6df48b5e6a84a3",
+          "tests/fixtures/alipay-order-contracts.ts": "bd2474363fffd007ad4f44f6c6085de3eb6be856f7aa6d363f08ccd4d2eb78a2",
+          "tests/fixtures/alipay-payment-contracts.ts": "116a1a48ca0ce7660af35540ead9e887fe4b60042697d98d7e5ddf8b94935d16",
+          "tests/fixtures/alipay-query-scheduler-contracts.ts": "d8a12619c41b5cdeaa556c0dc04f628fa80c1fd20d6883bc33083e999a6e2add",
+          "tests/fixtures/alipay-query.ts": "e7646eaf80a7538ff1f70663e48247020b28c581fcfe5f8b6f6495719396b2a3",
+          "tests/fixtures/alipay-refund-business-contracts.ts": "41e850f96790a1f0a736315d25a81d9f1754bec46979d61ac1de56536dad55c1",
+          "tests/fixtures/alipay-refund-candidate-contracts.ts": "283d9a88f3f423fe146c73b0c7c2dc593f49df3527b75bbbb45b0bfb2d926941",
+          "tests/fixtures/alipay-refund-command-contracts.ts": "3ae58c7e926b2cf191eed4af83bb8271b85ff85eda845a0d17f3150b6460c973",
+          "tests/fixtures/alipay-refund-command.ts": "a0302e44f2229dfff511b67d7a54aed1979c545ff33fc75456e26ca0aafb8415",
+          "tests/fixtures/alipay-server-runtime-contracts.ts": "5edf11633dcbbe9cf2c43dfa9e46c47fc9bdeaa4e5e1c260e566ee8a26291158",
+          "tests/fixtures/aliyun-image-safety.ts": "cb45c447a00c29fb0041645c7263e53e5ee2b37191266faa24ba4a7698c296af",
+          "tests/fixtures/content-mutation-schema-catalog.ts": "21962e077ddbf0c3d5f4d90d44310f94cf37fcf15ddb3875c803781be3be5c2f",
+          "tests/fixtures/creative-agent-reviewed-design.ts": "af18d5c88a8d82495a66020b9a10db41742a040a7a99c2b3f3958efea0a136ae",
+          "tests/fixtures/creative-agent-submission-contracts.ts": "c4415f713009e19826267f8338bc374deb3e2d10a8879721b3b5ca652bb72b37",
+          "tests/fixtures/designer-guide.ts": "cdfbddc079ba8d960adcc0d05fe60b25271f9a2ff247ff19bc21d35c54b25f79",
+          "tests/fixtures/designer-order-api-companion.ts": "26ea61e10f2f371bc1cec927db5cf0a6076f60bb3a3ccbbe487a3263de9825d8",
+          "tests/fixtures/designer-order-host-profile.ts": "97d09a5e3a27a5800d4ab40888c0d8ac8cf937ab9c1c2151038a40c7766ab4bc",
+          "tests/fixtures/display-account-erasure.config.ts": "e2e4ec02a0cd316034ea5f1a3a01eaeaa0fc328a787e2b081fb039a710215653",
+          "tests/fixtures/display-agent-asgi-bridge.py": "59b8f203668abb337b3befcb0cceece93c6da132d6a05c1a888ff4bdd3198e41",
+          "tests/fixtures/display-agent-platform.ts": "8b7e441d85377a079d8319b734e6facd227c335be97ac388081beb2fb5e6492a",
+          "tests/fixtures/display-agent-python-transport.ts": "174bd8a2234000f23f1cff8d57575c9212c49399ee6ac5a2855553358a359ddf",
+          "tests/fixtures/display-agent-result.ts": "4922b558de8d5c56d803e7eed76492721a13800a63873f55f38a85a4e0c74697",
+          "tests/fixtures/display-agent-submission.ts": "34f0f68bbb85cb770f075e4a82cc2898d0d6788d4242097255dc62d5fb2c3c52",
+          "tests/fixtures/display-product-ledger.config.ts": "d997cb4810aface064c87eab13452dcd224e1f33722e0f1e18c56d50c498838d",
+          "tests/fixtures/display-release.config.ts": "6b3e0f3ae601a78441c099c50e2b5cebc0b9e803b98e224c7ceeb969b0b6a95a",
+          "tests/fixtures/display-source-erasure.config.ts": "4ce458c14f70898a520f5f03e55402f3bc46cae411896435d59568e38a267018",
+          "tests/fixtures/fetch.ts": "1869cb92b6f846f7a50327db6f868e21ce5d05da8f50a3c7a62861a140254c6b",
+          "tests/fixtures/jsdom-ssr-environment.ts": "0600770eb7d03228f8d1ae8c202adb2ecb77bc3dabf77b1c91b875044e27ffa9",
+          "tests/fixtures/managed-company-assets.config.ts": "1e8177183accd7e5fe8bce71714bb3f3cd6609c77b866eb5a1416ce20d505d8a",
+          "tests/fixtures/management-keycloak-login.ts": "de67f5675dc79dfa293fc1a823d0c315f0d3da15040e28f4300ea23d4758265e",
+          "tests/fixtures/merchant-fulfillment.ts": "f475205c57f82f35e73ac2572522b657e4230b15fab07e41a04e4e01b2bc288b",
+          "tests/fixtures/message-business-chain.config.ts": "7ea3cd715f39a99beb24b2baa32a142418fbad257db9a63c07739b546ca2eda6",
+          "tests/fixtures/mobile-legacy-rehearsal.ts": "0f2521fadd4e897c383cbd515b4adbdbf3f748a5f41a7735ebfb9c3eeaaf602c",
+          "tests/fixtures/mobile-local-candidate-contracts.ts": "f3d8fdb8e134558d6647e14c855c0908eabf03b20f7d50526f78b5f5b64d8764",
+          "tests/fixtures/mobile-local-identity-contracts.ts": "989f66a986a317bff0cd5f5137451e059d291402d3bf3f4995618e72eaf2808d",
+          "tests/fixtures/mobile-upgrade-scenarios.ts": "9c75b9c82f2928e5de84ae00121a5c064ff2decbc0d625daf77017195462d74c",
+          "tests/fixtures/oss-private-storage.ts": "38e1eebf1ddc72c7749d48b66023a8f719d098f92e50666e328d97296f7ebd95",
+          "tests/fixtures/output-review-operator.ts": "59917a831c859427b47a7e522a249b2bba4896c87e3358158662c5f15d9cda4f",
+          "tests/fixtures/output-review-rollback-postgres.config.ts": "954c6a9cbe06b45a71bda6e3e886b8d04b558073a13d15d1f483891c2b32d4b0",
+          "tests/fixtures/parallel-postgres-url.ts": "81c599f5f96ba80bea2dd3b1bd7e67b04cf134895c822a91d2347d775f3b4548",
+          "tests/fixtures/person-photo-image-validator.ts": "dd94bc1666f7a813518861f8d1b6918ba1f2d6a10af7f9350c573dd95c692dfe",
+          "tests/fixtures/physical-commerce-candidate.ts": "efbb59ccc23e59cc63a449541281655cdc0d6533579c06027b758b9652cd1f30",
+          "tests/fixtures/physical-commerce-mobile.config.ts": "561f9382072bf2d47f23a148fd988916c319d5169bf1b63f32ed9400d378f374",
+          "tests/fixtures/physical-commerce-mobile.ts": "a06286b52979a0746cf44322eaddaab85b0d3267746795f407d0b1cf1fcdfee0",
+          "tests/fixtures/private-operations-runtime-seed.ts": "a985b1fb84e18b9ea6987338ad2b2e6cfcff331a1eb6e67710ff7b9a7677a5aa",
+          "tests/fixtures/private-recovery-client.ts": "da35376f0cdbbaa9635c755a4fdc36b8078c2d6b956c1c402c133c77f03a8066",
+          "tests/fixtures/private-result-s3.ts": "e306d863a9f0f147b05d11f35fd30d52e0b7e609ebce7ed386b46032e98b34a5",
+          "tests/fixtures/public-content-entity-postgres.config.ts": "d2b7c3a8fc4a3dfb0ac957062cbc1927d57ab4ac0bb3ac72eadacc0d5d5d3751",
+          "tests/fixtures/real-private-storage-lifecycle.ts": "b57aff824bd1bd3238b783f714051d32b94cbaaf84b0fff84638ccf30971f01d",
+          "tests/fixtures/refund-allocation.ts": "8de6e81bd5a44683fda5fdbd67c2dd81a139f2e434cc60ef550d0ed6bfe0e81d",
+          "tests/fixtures/refund-inventory.ts": "889498527b9ea9af7e7b781e56b1a432311863c629418c5020c7afed80f114ad",
+          "tests/fixtures/refund-order-projection.ts": "a5b7062cbe978e31288425f5542109bc6394cae8cbe2394bff08730017bf3e7d",
+          "tests/fixtures/refund-review-candidate-contracts.ts": "b80aaf99e1c214ab4152f65ca8dd67fff12b138117007550ac42816ad5c35789",
+          "tests/fixtures/refund-review-candidate.ts": "fd0ad87fe83f6227aeb0c4009153d00b8638cec0efc59386e926ce8d38c381f4",
+          "tests/fixtures/review-policy-preflight.config.ts": "864123b311e276044d79200c89380c3c65f67a6df8b425080bf1ad9959e1a68d",
+          "tests/fixtures/saved-work-rollout.config.ts": "1012e7b52ad100a4454833ebc450db5ae13f9747d3cf6e5ca159eef2a2098036",
+          "tests/fixtures/try-on-source-regression.config.ts": "005d45972156ba29026ee66a044a577637b00758a078c6200d6414580faa2b71",
+          "tests/fixtures/ui-media-postgres.config.ts": "5a3dd2a4387abd3418bc06596e78814e660d9cb9ff9e55cffacc95f0e98e8576",
+          "tests/fixtures/vehicle-product-postgres.config.ts": "7afb08bf444f363c450e869e42887f31366b1b482789f7c7e3f6dd9c96773da5",
+          "tests/fixtures/vehicle-product.config.ts": "348fbc0fe2e94e3a0ca821b1a273accbfea4977f3fa336a342624a4a6d75647a",
+          "tests/fixtures/wearable-postgres.config.ts": "a1f3e7cfeedfe58d36e4ccc800ecbd0274012daf078331f23318cfeb97fba99a",
+          "tests/fixtures/wechatpay-candidate-contracts.ts": "d91fed4533229b4ef46029a638846dfd1259225225dc47d67da8ec0d064c5bcd",
+          "tests/fixtures/wechatpay-candidate.ts": "36d06ecb496b20c1f4aebf1b9e3d9668a3bf277077fdfd3bb0d33c07bd571449",
+          "tests/fixtures/wechatpay-notification.ts": "f38b48e1d47992993ca1865acf663f926e45e29ee76d288a5ca7f945ffe29a70",
+          "tests/fixtures/wechatpay-payment-contracts.ts": "ed3058a35cfa7db57e718e14072142a9c4fcdd2d6e01046c3382857d07ecf8ea",
+          "tests/fixtures/wechatpay-prepay-contracts.ts": "2fa71499b23e3452e7a23dd1ca4fd88eda5b6505e8788f10834cc69655a42a96",
+          "tests/fixtures/wechatpay-query.ts": "0c1ff0c544b256443279897c5b4d1828b961ff0ec7b772aa360a4c671add6981",
+          "tests/fixtures/wechatpay-refund-business-contracts.ts": "a62120c146a4f555c92c00b1cbd5d3a9bf1ec76e66d2f35508c9437bc8bf6fd2",
+          "tests/fixtures/wechatpay-refund-candidate-contracts.ts": "0b5a5d8a10ca62a2895b59129675adc2165655926c56df8745fd6446d430be2d",
+          "tests/fixtures/wechatpay-refund-command-contracts.ts": "35ca1ceadff48c5885c8a5f52771164c5942fd9e008172d95ee196f170e7569c",
+          "tests/fixtures/wechatpay-refund-notification-contracts.ts": "214b0b654938867cef470f896f2b996ea37684eb2a2768b1ebc884a2a34d0a2e",
+          "tests/fixtures/wechatpay-refund-notification.ts": "3b85d8d5f5250ed2bc21754a07da403e48f324f2060f9c5725683ebf1b2a6e2a",
+          "tests/integration/agent-app-api-postgres.test.ts": "95d59a05877b7607a274e6711f3bafef332167e0adcb5faaddaff25d7a74185a",
+          "tests/integration/agent-app-draft-postgres.test.ts": "dd0fa9ac6f5e23891df8803a44ad4d21c0bd65b557cbff312be0798b5d355681",
+          "tests/integration/agent-app-failure-postgres.test.ts": "3ffa037ffdf3988fd744770b7acf2cda76325fe0c6a2efa60e2e0d656fb999c8",
+          "tests/integration/agent-app-history-postgres.test.ts": "4153562d1fc454d60522968c00a0ac408a70d7cca3975a664ecbb44731f6cfc1",
+          "tests/integration/agent-app-host-postgres.test.ts": "e20cb93b4502a5402258736035f3715877dfe09f72effb3937e4e9a5f61f0a0d",
+          "tests/integration/agent-app-media-postgres.test.ts": "f9d616bf0796a028acf45f56983a60589c4fa8160b4815d60b9415b1d7af7c33",
+          "tests/integration/agent-app-progress-postgres.test.ts": "9fb51fda60314c7e6d7272a407c287b33edd478cfb56840aaab91c32ab511081",
+          "tests/integration/agent-app-python-e2e-postgres.test.ts": "899448f22132179885f2f982543663826f2f0da53d2dfede0b28dc21b5d392fd",
+          "tests/integration/agent-app-runtime-postgres.test.ts": "71508b72b80c6080043cd804eed427cb9e4b95db7a3054fd2f1a444ce4c6e87d",
+          "tests/integration/agent-app-termination-postgres.test.ts": "cfe0756e90564c9de1f49896db408a0b896e936443421607385236185d10091f",
+          "tests/integration/agent-confirmation-postgres.test.ts": "b7088f6765c2c3b17be4bfd1a4b510fa123d0e0b90ed090fff0dcb970ecfb403",
+          "tests/integration/ai-experience-policy-postgres.test.ts": "26b65cb36e6a8565722fbdf77c5fe6bb6f94c8dbb06c18454dcd19631a5bac04",
+          "tests/integration/ai-experience-runtime-postgres.test.ts": "bd8afcb369e9bbb1a1eb8cdd076de05e4ca6bc428acd590155d5cca19f98c2be",
+          "tests/integration/ai-quota-lifecycle-postgres.test.ts": "bf2ecf764df5151928a127e4a1b91221289258cdee77c10d1631e2b67de24544",
+          "tests/integration/confirmed-design-postgres.test.ts": "07538abbda53acfa8b4bafbb4d14294cb7bcbe535c4356ea2ca1e7dd480ce1b0",
+          "tests/integration/designer-input-termination-postgres.test.ts": "e64c26e8bfd0991b501388c07dafbaafe93926b7249497ff6d87f8285b264215",
+          "tests/integration/designer-reference-http-postgres.test.ts": "48c1f4b39c84e38e7d80037914924aaca4c5e9c681317af99064b2da73fcf403",
+          "tests/integration/designer-reference-postgres.test.ts": "cbcd774b0848913a03b2a0ad054d4234c5b92caa5a72e3b2dc3665538de38782",
+          "tests/integration/designer-session-postgres.test.ts": "8011889e47b6014d04435848b99b73b17ccb3cd11b71e3a56fcb529a22149d34",
+          "tests/integration/designer-workspace-postgres.test.ts": "0f5194e37617712b0644c31ef5782a85cdd43f842b42758bdd28fd16e9e499ae",
+          "tests/integration/display-agent-result-postgres.test.ts": "dfb648a8d3f1c490414865977256a897c02a6a3b0c18d834d33e4207bc5d21f0",
+          "tests/integration/display-agent-submission-postgres.test.ts": "681d3aaec513386443c814aeb196ec3806b486ef6fe6b52fc27c4a6a910f41c7",
+          "tests/integration/display-source-erasure-postgres.test.ts": "2110562e2fb2b3bd1f60c8f78c1113c86ab566e8598463af18f2d9befb68316f",
+          "tests/integration/display-try-on-postgres.test.ts": "e72b2e7b792a66cbd665a87f670049d1647d5c5ab7363c52c25d3fcb8a6d8477",
+          "tests/integration/display-try-on-v2-postgres.test.ts": "d1e1936c2de54cf79141d091cc1085bc84b5e6e97c60fa937bf3ee5d03133d33",
+          "tests/integration/identity-profile-sync-postgres.test.ts": "7a603ba1172257245df3915c87166023c9ae939ce0af9ff92804afa033b12ce8",
+          "tests/integration/saved-work-object-audit-postgres.test.ts": "4630e3fc9cb13ec776c5285009322238f0fee01299cf9ba0c624ac69e2a9f19a",
+          "tests/integration/saved-work-retention-postgres.test.ts": "b17dc479b8b8199b6bffe2bf95616a42e5f33ea3ced031bd845be9e2184c8a7c",
+          "tests/integration/try-on-work-order-postgres.test.ts": "08779c38ef083617bd20dadb7afd3637a87a87fcf56e2729ecc2a7f7b45d1963",
+          "tests/integration/vehicle-product-admission-postgres.test.ts": "61ab4efaca39961138de8480f0444dd82a729ab2a74f5ca1478fe9c8ccb5ac71",
+          "tests/integration/wearable-slots-postgres.test.ts": "5cbf091f2551be3964b02f8147b12ee558eaf11006b4d1a4269d2f101ed0e389"
+        },
+        "afterFileHashes": {
+          "server/candidates/agent-app-runtime.ts": "3fd5686e492f6b59075196656625faa18fca90b53d367c6e66e62e4b57c596eb",
+          "server/candidates/designer-session-service.ts": "cdfe11de7aaf54482909dbcfcc07ef8a96055aa1f3c99600eea1c2e391f875d0",
+          "server/candidates/wearable-resources.ts": "fb4417bd666893b1a62d16b5e09394daee46fb8b47c2d93833b2346720e5a9b1",
+          "server/context/agent-app-draft.ts": "fff6adb8e6b17d9138b72fe41d7a5fbc5d02f9248110ff21bd8052b4c1b6b74f",
+          "server/context/agent-app-task.ts": "e9701292d45c006952e63dad632fe4f0596dd67ef1ea7dd199ad86d7278357e0",
+          "server/context/ai-guide.ts": "46a26fb1425992e06eb10a831b81155da335bfaf0ec9082fed5d1abee347709c",
+          "server/context/design-text.ts": "267580c7efbb606f648bc1e24b19197cc05add1ddadcab72876b23a8f9514703",
+          "server/context/design-zones.ts": "97500a29fb2d848f2ea11fc7554c278862aab3f7c47a5253814cedf1de83386a",
+          "server/context/designer-generation-preflight.ts": "5a6dffaf17766a56693cd5f76a1f087130f62396ed5d4465c9b6d3283a0c5811",
+          "server/context/designer-generation.ts": "f655cb30bd33fe6800cb0a52cfc713823968c4d7201a490a58303ff706bf60dd",
+          "server/context/display-try-on.ts": "53a65bf3bba999eb516ac54e0020ff4df994e6a3f599649d29e82397a1a808da",
+          "server/context/manufacturing-constraint-types.ts": "e0cbb5de9f743858fc02011afa4e4c3acb504f821a8acf5a4a5226d7063f4e90",
+          "server/engines/designer-guide-prompt.ts": "84ec075d649ecf89810bc90fa9f6f3fe8365716a8c656aa25e3e8247333cef56",
+          "server/orchestration/agent-app-draft-service.ts": "04f1f43df8871443501a15f490f8db5c68575c71e7f9c823bf2b44b40021a45d",
+          "server/orchestration/agent-app-task-service.ts": "4bfb3a760fab5ddb12264c93d523969383c01ecaa06f36cd325cda799b80bc7e",
+          "server/orchestration/agent-draft-submission.ts": "e39856610f3c62f9ff5ead7ddf71b971b8cbe973cc2999bfabd5f7e7f3116d47",
+          "server/orchestration/display-source-preflight.ts": "db57989a6bdcf7c45c471bead2031610152b0a3b04516ee25a7c9c76fc95e4cb",
+          "server/orchestration/vehicle-product-draft-service.ts": "48abd096a610aa20a3dc0beca6204a5234ac8802c3294e37664a47205f6bb241",
+          "server/orchestration/vehicle-product-task-service.ts": "013e1b83bf6c6894df910fb6ed3217dfaa255eed41001567fc34c96375292512",
+          "server/orchestration/wearable-draft-service.ts": "bf8f46350700c658241e915a57b8062261625f364fcd3eeed78bfac08d8e0c42",
+          "server/orchestration/wearable-task-service.ts": "0dce26f57ce720c1b7ac277b8a86ceef4b3b721615c5a064e56b2ddad703da36",
+          "server/storage/postgres/agent-app-draft-repository.ts": "9159d4bf1a5874edaa3695847d8ebb12b788dbcf8080809576e88936c3330aab",
+          "server/storage/postgres/agent-app-task-repository.ts": "2df5ff55cd1ca0803b846d1d9263b7351674fbd13621e58436b5f786d28e6abd",
+          "server/storage/postgres/designer-session-repository.ts": "64fde23300b22b6a7efdaf012859e62619788cfeb406b381222133d4a446aef2",
+          "server/storage/postgres/vehicle-product-admission-repository.ts": "cc14b7a5b0baa75f563ddf002a4da018736f47721b6254f5be2778a4297f156f",
+          "server/storage/postgres/wearable-admission-repository.ts": "8c301d02db48caf224c4abd1a27d86efe6a18adcd0cb644bb00fac98fff990a0",
+          "tests/fixtures/account-deactivation-race.ts": "62ab2a09395ff4aa0696f8b7282b391af8dcb3f880eb28e9863814fb4cc2ad73",
+          "tests/fixtures/account-postgres.config.ts": "3b74a49490d9298c4aac178f1cee8d8c4223d81cf8f62ca9ec28eb80f959a6f6",
+          "tests/fixtures/account-service.config.ts": "1d21ac9458e1ef77486ae2fb8c377559ef41fe8d128ce0bca71771d01464e1a9",
+          "tests/fixtures/after-sale-client.ts": "ee797079f47023088d6b7b7265b88e5ce5ac131803a6e3c5923d56f7bb31710e",
+          "tests/fixtures/agent-app-api.ts": "403f2834a8e25cd33ea60e48c3a9e85560604ffa4c85bdc7a909159c45d34843",
+          "tests/fixtures/agent-app-client.config.ts": "ae4bea9aa09b7db789d67b8c9569426891535738ac8bffd02d1ff4a4ee7028ef",
+          "tests/fixtures/agent-app-host.ts": "e2b20bee156579ff46c8bc2ca74ecff9a4ca1cf8b95f8d7895984b33f2c712c5",
+          "tests/fixtures/agent-app-progress.config.ts": "3024e32caf81cdfc0cf1262888e3240da8850dad159b1a28bd2db232bf3c99eb",
+          "tests/fixtures/agent-app-progress.ts": "4eb49e08cc8626f70e1edf9f4f6fc7ea5f0605e0a36112f3bb8467f4f622f8d8",
+          "tests/fixtures/agent-app-python-server.py": "bd6968a809c622e9be9ad9d695cc0889f21d15bf5b6607fdf16fb61ebb9965c6",
+          "tests/fixtures/agent-app-python-transport.ts": "3e593fa1b41eba012094098996efde1b0c30db2a7893ccd474a4980a692c847e",
+          "tests/fixtures/agent-app-resources.ts": "36b9467efbe3a028f81d3cf5da600b6d878a0a773549bafe6ff4938aef8ed26e",
+          "tests/fixtures/agent-app-runtime.ts": "abb116f45dc58957cdc54c9b7b059f045367c385efd249099c2e8d45c8e0d0a4",
+          "tests/fixtures/agent-output-review.config.ts": "03a2b80e8e76f4dc0d4bca9d605e9cdca8878d8ee9ae01677de11f19f8b75167",
+          "tests/fixtures/agent-safety-review.ts": "7734a3d2840a67f6df741b1109b377e7431dddce603a2400f1e561521ab9cedb",
+          "tests/fixtures/ai-activation-channel-host.py": "bc542a15778f09e4f240c921728e4d621e2fa5531c2413a71d688a651fcdfabd",
+          "tests/fixtures/ai-operations-fingerprint.py": "6734266e0975023ef394a6e67b2437edede8bafb58f9f9b66c9878786836d16c",
+          "tests/fixtures/ai-private-cleanup-contracts.ts": "df9e8504451f81ee46d914707773d7062aae50ebe07a1e1d8a6aedd3b71d1c03",
+          "tests/fixtures/ai-private-lifecycle-contracts.ts": "491190ea3e2af595df0938f7d35e5f0e6e9f60885071c8fb68b364e33fe58616",
+          "tests/fixtures/ai-private-lifecycle.ts": "e1268f364a12243fdf452ba4a96ddc45b2eb4517046c3efffa394344e8665f11",
+          "tests/fixtures/ai-private-operations-contracts.ts": "3eb9c48b7fd6db410e96b1d114cb04568baa26a59ba770bec4d216c7e82452e8",
+          "tests/fixtures/ai-private-publication-contracts.ts": "24e5cc9d9429e6ec2433902b3da4cf0e2931a014a2207d4a63f21a6e4e6eed75",
+          "tests/fixtures/ai-private-recovery-contracts.ts": "12058d52c9de6197f32181c5db77f8a24b723a4281fdb7614e81620edce5b6e2",
+          "tests/fixtures/ai-private-result-contracts.ts": "be018645a9933c1117bf56116159e81d6a5d917c1588e5720cb6cc92b78b6b8e",
+          "tests/fixtures/ai-private-storage-lifecycle.ts": "8698aae00d7ef9d909ba6c420fcdd1b49def23bc95b941f193804e10ab5f3680",
+          "tests/fixtures/ai-private-storage-migrations.ts": "9096cd8014da2d1248fc8fc47828244543b5398298caacaf7db98d5f11a71036",
+          "tests/fixtures/alipay-action-reader-contracts.ts": "f3df7234b4ab11c421c72f8b1b28846cd6d340a2f80865c05b58e55462be69cc",
+          "tests/fixtures/alipay-app.ts": "65cbfa5b70ab309a45e7480f3a4609e8489876281409d2412ac147db95db1150",
+          "tests/fixtures/alipay-candidate-contracts.ts": "58e0400713938341a67ead33b1a45ba216707f2c45e05a27c1f54b9ffdeba3c0",
+          "tests/fixtures/alipay-candidate.ts": "3d261c3c8d40ccb22ef1e388567d55ad81240491c038b5755277deae1b6b8df8",
+          "tests/fixtures/alipay-notification.ts": "d3a7650e91d0210337ed6e94b40869d907612ce00970eae70a6df48b5e6a84a3",
+          "tests/fixtures/alipay-order-contracts.ts": "bd2474363fffd007ad4f44f6c6085de3eb6be856f7aa6d363f08ccd4d2eb78a2",
+          "tests/fixtures/alipay-payment-contracts.ts": "116a1a48ca0ce7660af35540ead9e887fe4b60042697d98d7e5ddf8b94935d16",
+          "tests/fixtures/alipay-query-scheduler-contracts.ts": "d8a12619c41b5cdeaa556c0dc04f628fa80c1fd20d6883bc33083e999a6e2add",
+          "tests/fixtures/alipay-query.ts": "e7646eaf80a7538ff1f70663e48247020b28c581fcfe5f8b6f6495719396b2a3",
+          "tests/fixtures/alipay-refund-business-contracts.ts": "41e850f96790a1f0a736315d25a81d9f1754bec46979d61ac1de56536dad55c1",
+          "tests/fixtures/alipay-refund-candidate-contracts.ts": "283d9a88f3f423fe146c73b0c7c2dc593f49df3527b75bbbb45b0bfb2d926941",
+          "tests/fixtures/alipay-refund-command-contracts.ts": "3ae58c7e926b2cf191eed4af83bb8271b85ff85eda845a0d17f3150b6460c973",
+          "tests/fixtures/alipay-refund-command.ts": "a0302e44f2229dfff511b67d7a54aed1979c545ff33fc75456e26ca0aafb8415",
+          "tests/fixtures/alipay-server-runtime-contracts.ts": "5edf11633dcbbe9cf2c43dfa9e46c47fc9bdeaa4e5e1c260e566ee8a26291158",
+          "tests/fixtures/aliyun-image-safety.ts": "cb45c447a00c29fb0041645c7263e53e5ee2b37191266faa24ba4a7698c296af",
+          "tests/fixtures/content-mutation-schema-catalog.ts": "21962e077ddbf0c3d5f4d90d44310f94cf37fcf15ddb3875c803781be3be5c2f",
+          "tests/fixtures/creative-agent-reviewed-design.ts": "af18d5c88a8d82495a66020b9a10db41742a040a7a99c2b3f3958efea0a136ae",
+          "tests/fixtures/creative-agent-submission-contracts.ts": "c4415f713009e19826267f8338bc374deb3e2d10a8879721b3b5ca652bb72b37",
+          "tests/fixtures/designer-guide.ts": "cdfbddc079ba8d960adcc0d05fe60b25271f9a2ff247ff19bc21d35c54b25f79",
+          "tests/fixtures/designer-order-api-companion.ts": "26ea61e10f2f371bc1cec927db5cf0a6076f60bb3a3ccbbe487a3263de9825d8",
+          "tests/fixtures/designer-order-host-profile.ts": "97d09a5e3a27a5800d4ab40888c0d8ac8cf937ab9c1c2151038a40c7766ab4bc",
+          "tests/fixtures/display-account-erasure.config.ts": "e2e4ec02a0cd316034ea5f1a3a01eaeaa0fc328a787e2b081fb039a710215653",
+          "tests/fixtures/display-agent-asgi-bridge.py": "59b8f203668abb337b3befcb0cceece93c6da132d6a05c1a888ff4bdd3198e41",
+          "tests/fixtures/display-agent-platform.ts": "8b7e441d85377a079d8319b734e6facd227c335be97ac388081beb2fb5e6492a",
+          "tests/fixtures/display-agent-python-transport.ts": "174bd8a2234000f23f1cff8d57575c9212c49399ee6ac5a2855553358a359ddf",
+          "tests/fixtures/display-agent-result.ts": "4922b558de8d5c56d803e7eed76492721a13800a63873f55f38a85a4e0c74697",
+          "tests/fixtures/display-agent-submission.ts": "34f0f68bbb85cb770f075e4a82cc2898d0d6788d4242097255dc62d5fb2c3c52",
+          "tests/fixtures/display-product-ledger.config.ts": "d997cb4810aface064c87eab13452dcd224e1f33722e0f1e18c56d50c498838d",
+          "tests/fixtures/display-release.config.ts": "6b3e0f3ae601a78441c099c50e2b5cebc0b9e803b98e224c7ceeb969b0b6a95a",
+          "tests/fixtures/display-source-erasure.config.ts": "4ce458c14f70898a520f5f03e55402f3bc46cae411896435d59568e38a267018",
+          "tests/fixtures/fetch.ts": "1869cb92b6f846f7a50327db6f868e21ce5d05da8f50a3c7a62861a140254c6b",
+          "tests/fixtures/jsdom-ssr-environment.ts": "0600770eb7d03228f8d1ae8c202adb2ecb77bc3dabf77b1c91b875044e27ffa9",
+          "tests/fixtures/managed-company-assets.config.ts": "1e8177183accd7e5fe8bce71714bb3f3cd6609c77b866eb5a1416ce20d505d8a",
+          "tests/fixtures/management-keycloak-login.ts": "de67f5675dc79dfa293fc1a823d0c315f0d3da15040e28f4300ea23d4758265e",
+          "tests/fixtures/merchant-fulfillment.ts": "f475205c57f82f35e73ac2572522b657e4230b15fab07e41a04e4e01b2bc288b",
+          "tests/fixtures/message-business-chain.config.ts": "7ea3cd715f39a99beb24b2baa32a142418fbad257db9a63c07739b546ca2eda6",
+          "tests/fixtures/mobile-legacy-rehearsal.ts": "0f2521fadd4e897c383cbd515b4adbdbf3f748a5f41a7735ebfb9c3eeaaf602c",
+          "tests/fixtures/mobile-local-candidate-contracts.ts": "f3d8fdb8e134558d6647e14c855c0908eabf03b20f7d50526f78b5f5b64d8764",
+          "tests/fixtures/mobile-local-identity-contracts.ts": "989f66a986a317bff0cd5f5137451e059d291402d3bf3f4995618e72eaf2808d",
+          "tests/fixtures/mobile-upgrade-scenarios.ts": "9c75b9c82f2928e5de84ae00121a5c064ff2decbc0d625daf77017195462d74c",
+          "tests/fixtures/oss-private-storage.ts": "38e1eebf1ddc72c7749d48b66023a8f719d098f92e50666e328d97296f7ebd95",
+          "tests/fixtures/output-review-operator.ts": "59917a831c859427b47a7e522a249b2bba4896c87e3358158662c5f15d9cda4f",
+          "tests/fixtures/output-review-rollback-postgres.config.ts": "954c6a9cbe06b45a71bda6e3e886b8d04b558073a13d15d1f483891c2b32d4b0",
+          "tests/fixtures/parallel-postgres-url.ts": "81c599f5f96ba80bea2dd3b1bd7e67b04cf134895c822a91d2347d775f3b4548",
+          "tests/fixtures/person-photo-image-validator.ts": "dd94bc1666f7a813518861f8d1b6918ba1f2d6a10af7f9350c573dd95c692dfe",
+          "tests/fixtures/physical-commerce-candidate.ts": "efbb59ccc23e59cc63a449541281655cdc0d6533579c06027b758b9652cd1f30",
+          "tests/fixtures/physical-commerce-mobile.config.ts": "561f9382072bf2d47f23a148fd988916c319d5169bf1b63f32ed9400d378f374",
+          "tests/fixtures/physical-commerce-mobile.ts": "a06286b52979a0746cf44322eaddaab85b0d3267746795f407d0b1cf1fcdfee0",
+          "tests/fixtures/private-operations-runtime-seed.ts": "a985b1fb84e18b9ea6987338ad2b2e6cfcff331a1eb6e67710ff7b9a7677a5aa",
+          "tests/fixtures/private-recovery-client.ts": "da35376f0cdbbaa9635c755a4fdc36b8078c2d6b956c1c402c133c77f03a8066",
+          "tests/fixtures/private-result-s3.ts": "e306d863a9f0f147b05d11f35fd30d52e0b7e609ebce7ed386b46032e98b34a5",
+          "tests/fixtures/public-content-entity-postgres.config.ts": "d2b7c3a8fc4a3dfb0ac957062cbc1927d57ab4ac0bb3ac72eadacc0d5d5d3751",
+          "tests/fixtures/real-private-storage-lifecycle.ts": "b57aff824bd1bd3238b783f714051d32b94cbaaf84b0fff84638ccf30971f01d",
+          "tests/fixtures/refund-allocation.ts": "8de6e81bd5a44683fda5fdbd67c2dd81a139f2e434cc60ef550d0ed6bfe0e81d",
+          "tests/fixtures/refund-inventory.ts": "889498527b9ea9af7e7b781e56b1a432311863c629418c5020c7afed80f114ad",
+          "tests/fixtures/refund-order-projection.ts": "a5b7062cbe978e31288425f5542109bc6394cae8cbe2394bff08730017bf3e7d",
+          "tests/fixtures/refund-review-candidate-contracts.ts": "b80aaf99e1c214ab4152f65ca8dd67fff12b138117007550ac42816ad5c35789",
+          "tests/fixtures/refund-review-candidate.ts": "fd0ad87fe83f6227aeb0c4009153d00b8638cec0efc59386e926ce8d38c381f4",
+          "tests/fixtures/review-policy-preflight.config.ts": "864123b311e276044d79200c89380c3c65f67a6df8b425080bf1ad9959e1a68d",
+          "tests/fixtures/saved-work-rollout.config.ts": "1012e7b52ad100a4454833ebc450db5ae13f9747d3cf6e5ca159eef2a2098036",
+          "tests/fixtures/try-on-source-regression.config.ts": "005d45972156ba29026ee66a044a577637b00758a078c6200d6414580faa2b71",
+          "tests/fixtures/ui-media-postgres.config.ts": "5a3dd2a4387abd3418bc06596e78814e660d9cb9ff9e55cffacc95f0e98e8576",
+          "tests/fixtures/vehicle-product-postgres.config.ts": "7afb08bf444f363c450e869e42887f31366b1b482789f7c7e3f6dd9c96773da5",
+          "tests/fixtures/vehicle-product.config.ts": "348fbc0fe2e94e3a0ca821b1a273accbfea4977f3fa336a342624a4a6d75647a",
+          "tests/fixtures/wearable-postgres.config.ts": "a1f3e7cfeedfe58d36e4ccc800ecbd0274012daf078331f23318cfeb97fba99a",
+          "tests/fixtures/wechatpay-candidate-contracts.ts": "d91fed4533229b4ef46029a638846dfd1259225225dc47d67da8ec0d064c5bcd",
+          "tests/fixtures/wechatpay-candidate.ts": "36d06ecb496b20c1f4aebf1b9e3d9668a3bf277077fdfd3bb0d33c07bd571449",
+          "tests/fixtures/wechatpay-notification.ts": "f38b48e1d47992993ca1865acf663f926e45e29ee76d288a5ca7f945ffe29a70",
+          "tests/fixtures/wechatpay-payment-contracts.ts": "ed3058a35cfa7db57e718e14072142a9c4fcdd2d6e01046c3382857d07ecf8ea",
+          "tests/fixtures/wechatpay-prepay-contracts.ts": "2fa71499b23e3452e7a23dd1ca4fd88eda5b6505e8788f10834cc69655a42a96",
+          "tests/fixtures/wechatpay-query.ts": "0c1ff0c544b256443279897c5b4d1828b961ff0ec7b772aa360a4c671add6981",
+          "tests/fixtures/wechatpay-refund-business-contracts.ts": "a62120c146a4f555c92c00b1cbd5d3a9bf1ec76e66d2f35508c9437bc8bf6fd2",
+          "tests/fixtures/wechatpay-refund-candidate-contracts.ts": "0b5a5d8a10ca62a2895b59129675adc2165655926c56df8745fd6446d430be2d",
+          "tests/fixtures/wechatpay-refund-command-contracts.ts": "35ca1ceadff48c5885c8a5f52771164c5942fd9e008172d95ee196f170e7569c",
+          "tests/fixtures/wechatpay-refund-notification-contracts.ts": "214b0b654938867cef470f896f2b996ea37684eb2a2768b1ebc884a2a34d0a2e",
+          "tests/fixtures/wechatpay-refund-notification.ts": "3b85d8d5f5250ed2bc21754a07da403e48f324f2060f9c5725683ebf1b2a6e2a",
+          "tests/integration/agent-app-api-postgres.test.ts": "95d59a05877b7607a274e6711f3bafef332167e0adcb5faaddaff25d7a74185a",
+          "tests/integration/agent-app-draft-postgres.test.ts": "dd0fa9ac6f5e23891df8803a44ad4d21c0bd65b557cbff312be0798b5d355681",
+          "tests/integration/agent-app-failure-postgres.test.ts": "3ffa037ffdf3988fd744770b7acf2cda76325fe0c6a2efa60e2e0d656fb999c8",
+          "tests/integration/agent-app-history-postgres.test.ts": "4153562d1fc454d60522968c00a0ac408a70d7cca3975a664ecbb44731f6cfc1",
+          "tests/integration/agent-app-host-postgres.test.ts": "e20cb93b4502a5402258736035f3715877dfe09f72effb3937e4e9a5f61f0a0d",
+          "tests/integration/agent-app-media-postgres.test.ts": "f9d616bf0796a028acf45f56983a60589c4fa8160b4815d60b9415b1d7af7c33",
+          "tests/integration/agent-app-progress-postgres.test.ts": "9fb51fda60314c7e6d7272a407c287b33edd478cfb56840aaab91c32ab511081",
+          "tests/integration/agent-app-python-e2e-postgres.test.ts": "899448f22132179885f2f982543663826f2f0da53d2dfede0b28dc21b5d392fd",
+          "tests/integration/agent-app-runtime-postgres.test.ts": "71508b72b80c6080043cd804eed427cb9e4b95db7a3054fd2f1a444ce4c6e87d",
+          "tests/integration/agent-app-termination-postgres.test.ts": "cfe0756e90564c9de1f49896db408a0b896e936443421607385236185d10091f",
+          "tests/integration/agent-confirmation-postgres.test.ts": "b7088f6765c2c3b17be4bfd1a4b510fa123d0e0b90ed090fff0dcb970ecfb403",
+          "tests/integration/ai-experience-policy-postgres.test.ts": "26b65cb36e6a8565722fbdf77c5fe6bb6f94c8dbb06c18454dcd19631a5bac04",
+          "tests/integration/ai-experience-runtime-postgres.test.ts": "bd8afcb369e9bbb1a1eb8cdd076de05e4ca6bc428acd590155d5cca19f98c2be",
+          "tests/integration/ai-quota-lifecycle-postgres.test.ts": "bf2ecf764df5151928a127e4a1b91221289258cdee77c10d1631e2b67de24544",
+          "tests/integration/confirmed-design-postgres.test.ts": "07538abbda53acfa8b4bafbb4d14294cb7bcbe535c4356ea2ca1e7dd480ce1b0",
+          "tests/integration/designer-input-termination-postgres.test.ts": "e64c26e8bfd0991b501388c07dafbaafe93926b7249497ff6d87f8285b264215",
+          "tests/integration/designer-reference-http-postgres.test.ts": "48c1f4b39c84e38e7d80037914924aaca4c5e9c681317af99064b2da73fcf403",
+          "tests/integration/designer-reference-postgres.test.ts": "cbcd774b0848913a03b2a0ad054d4234c5b92caa5a72e3b2dc3665538de38782",
+          "tests/integration/designer-session-postgres.test.ts": "8011889e47b6014d04435848b99b73b17ccb3cd11b71e3a56fcb529a22149d34",
+          "tests/integration/designer-workspace-postgres.test.ts": "0f5194e37617712b0644c31ef5782a85cdd43f842b42758bdd28fd16e9e499ae",
+          "tests/integration/display-agent-result-postgres.test.ts": "dfb648a8d3f1c490414865977256a897c02a6a3b0c18d834d33e4207bc5d21f0",
+          "tests/integration/display-agent-submission-postgres.test.ts": "681d3aaec513386443c814aeb196ec3806b486ef6fe6b52fc27c4a6a910f41c7",
+          "tests/integration/display-source-erasure-postgres.test.ts": "2110562e2fb2b3bd1f60c8f78c1113c86ab566e8598463af18f2d9befb68316f",
+          "tests/integration/display-try-on-postgres.test.ts": "e72b2e7b792a66cbd665a87f670049d1647d5c5ab7363c52c25d3fcb8a6d8477",
+          "tests/integration/display-try-on-v2-postgres.test.ts": "d1e1936c2de54cf79141d091cc1085bc84b5e6e97c60fa937bf3ee5d03133d33",
+          "tests/integration/identity-profile-sync-postgres.test.ts": "7a603ba1172257245df3915c87166023c9ae939ce0af9ff92804afa033b12ce8",
+          "tests/integration/saved-work-object-audit-postgres.test.ts": "4630e3fc9cb13ec776c5285009322238f0fee01299cf9ba0c624ac69e2a9f19a",
+          "tests/integration/saved-work-retention-postgres.test.ts": "b17dc479b8b8199b6bffe2bf95616a42e5f33ea3ced031bd845be9e2184c8a7c",
+          "tests/integration/try-on-work-order-postgres.test.ts": "08779c38ef083617bd20dadb7afd3637a87a87fcf56e2729ecc2a7f7b45d1963",
+          "tests/integration/vehicle-product-admission-postgres.test.ts": "61ab4efaca39961138de8480f0444dd82a729ab2a74f5ca1478fe9c8ccb5ac71",
+          "tests/integration/wearable-slots-postgres.test.ts": "5cbf091f2551be3964b02f8147b12ee558eaf11006b4d1a4269d2f101ed0e389"
+        }
+      },
+      "limitations": [
+        "Only 31 relevant standalone lanes were run; the other 69 are not claimed as passed.",
+        "Synthetic local database verification does not prove live service state, real AI provider quality, or physical-device acceptance."
+      ],
+      "productionWrites": 0,
+      "paidModelCalls": 0,
+      "mobileBuilds": 0
+    }
+  },
+  "limits": [
+    "Local Docker images and synthetic historical receipt fixtures are not host receipts.",
+    "No paid model quality or physical-device acceptance is claimed.",
+    "Server commands remain user-operated. EAS execution waits for live server readiness."
+  ]
+}
