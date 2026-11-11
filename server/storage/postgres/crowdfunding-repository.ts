@@ -1,3 +1,4 @@
+import { lockCrowdfundingPurchaseProducts } from "./crowdfunding-purchase-eligibility.ts";
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import { DEFAULT_COMMUNITY_SETTINGS, communityError, normalizeCommunitySettings, type CommunitySettings, type CommunitySettingsRecord, type CreatorRules } from "../../context/community-settings.ts";
 import { storeAccountPredicate } from "./management-store-scope.ts";
@@ -130,10 +131,11 @@ export function createPostgresCrowdfundingRepository(database: Database, indepen
     },
     price(storeId, id, productId, expectedVersion, actorId) {
       return database.run(async tx => {
+        await lockCrowdfundingPurchaseProducts(tx, [productId]);
         const row = await lockOwned(tx, storeId, id, expectedVersion, ["succeeded"]);
         if (!row.pricing_deadline || Date.parse(String(row.pricing_deadline)) <= Date.now()) throw crowdfundingError("已超过定价期限", 409, "CROWDFUNDING_PRICING_EXPIRED");
         const product = (await tx.query<{ base_price: string; currency: string }>(`select product.base_price::text base_price,product.currency from public.products product
-          where product.id=$1 and product.store_id=$2 and product.status='active'`, [productId, storeId])).rows[0];
+          where product.id=$1 and product.store_id=$2 and product.status='active' for share of product`, [productId, storeId])).rows[0];
         if (!product) throw crowdfundingError("请选择本店已上架的商品作为正式商品", 422, "CROWDFUNDING_PRODUCT_INVALID");
         if (product.currency !== row.currency || Number(product.base_price) > Number(row.price_max)) throw crowdfundingError(`正式商品价格不能高于预计上限 ¥${Number(row.price_max)}`, 422, "CROWDFUNDING_PRICE_ABOVE_CAP");
         await tx.query(`update public.crowdfunding_campaigns set status='priced',product_id=$2,final_price=$3::numeric,
