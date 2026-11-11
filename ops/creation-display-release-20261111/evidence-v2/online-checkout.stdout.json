@@ -1,0 +1,11 @@
+{
+  "status": "passed",
+  "blockers": [],
+  "releaseSha": "a203f32d46aaf85ff95cb9488507e09f2d0ac470",
+  "contract": "commerce-checkout-v2",
+  "authenticatedCheckoutVerified": false,
+  "paymentVerified": false,
+  "checkedAt": "2026-11-11T03:13:29.971Z",
+  "apiBaseUrl": "https://staging.fcztcx.com/mobile-candidate/app-api",
+  "readOnly": true
+}

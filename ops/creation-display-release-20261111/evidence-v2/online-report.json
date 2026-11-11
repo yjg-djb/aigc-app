@@ -1,0 +1,25 @@
+{
+  "status": "passed",
+  "checkedAt": "2026-11-11T03:13:35.593038+00:00",
+  "readOnly": true,
+  "serverChanged": false,
+  "paidCalls": 0,
+  "originalDisplayRecordRestored": true,
+  "checks": [
+    {
+      "check": "checkout",
+      "exitCode": 0,
+      "stdoutSha256": "f2ed67641958030d34f8e2d88835130163af7b14f0e2947c4c7d834873848d4a"
+    },
+    {
+      "check": "display-images",
+      "exitCode": 0,
+      "stdoutSha256": "98c7f2505706e167f18aa9d8baade5989b96f46fb7a1abf55a346fa07ad0df23"
+    },
+    {
+      "check": "private-image-edge",
+      "exitCode": 0,
+      "stdoutSha256": "e0d229e060e51a97dd15ffb38a5ee93281731cdd5d42b4dfbc3bb5f6a09c10ec"
+    }
+  ]
+}

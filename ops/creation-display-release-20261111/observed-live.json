@@ -1,0 +1,28 @@
+{
+  "status": "creation-display-live-observed",
+  "observedDate": "2026-11-11",
+  "evidence": {
+    "kind": "user-server-output-screenshot",
+    "path": "evidence-v2/user-server-success.png",
+    "sha256": "83599c5e644fc6bc5f2889960c95f6c9a980ed9f3739eec70b93ca9dec3cad2e"
+  },
+  "observed": {
+    "unit": "ido-creation-display-release-20261111-v2.service",
+    "result": "success",
+    "execMainStatus": 0,
+    "activeState": "inactive",
+    "subState": "dead",
+    "releaseStatus": "creation-display-live",
+    "creationDisplayFixLive": true,
+    "privateImageGatewayLive": true,
+    "servicesHealthy": true,
+    "admissionOpen": true,
+    "schemaChanges": 0,
+    "mobileBuilds": 0,
+    "changedPaths": 27
+  },
+  "rawServerReceiptCaptured": false,
+  "notUsableAsSealedServerReceipt": true,
+  "serverCommandsExecutedBy": "user",
+  "note": "One-shot service exited successfully; this is not app-service shutdown. Original complete.json and image receipt remain on the host. Public checks independently passed after this output."
+}

@@ -1,0 +1,49 @@
+{
+  "status": "creation-private-image-edge-live",
+  "checkedAt": "2026-11-11T03:13:35.581Z",
+  "readOnly": true,
+  "authenticatedImagesVerified": false,
+  "paidCalls": 0,
+  "observations": [
+    {
+      "path": "/api/ai/wearable/sources/work/00000000-0000-4000-8000-000000000000/content",
+      "status": 401,
+      "cache": "private, no-store"
+    },
+    {
+      "path": "/api/ai/wearable/sources/favorite/00000000-0000-4000-8000-000000000000/content",
+      "status": 401,
+      "cache": "private, no-store"
+    },
+    {
+      "path": "/api/ai/wearable/sources/cart/00000000-0000-4000-8000-000000000000/content",
+      "status": 401,
+      "cache": "private, no-store"
+    },
+    {
+      "path": "/api/ai/wearable/source-media/content",
+      "status": 401,
+      "cache": "private, no-store"
+    },
+    {
+      "path": "/api/ai/vehicle-product/sources/work/00000000-0000-4000-8000-000000000000/content",
+      "status": 401,
+      "cache": "private, no-store"
+    },
+    {
+      "path": "/api/ai/vehicle-product/sources/favorite/00000000-0000-4000-8000-000000000000/content",
+      "status": 401,
+      "cache": "private, no-store"
+    },
+    {
+      "path": "/api/ai/vehicle-product/sources/cart/00000000-0000-4000-8000-000000000000/content",
+      "status": 401,
+      "cache": "private, no-store"
+    },
+    {
+      "path": "/api/ai/vehicle-product/source-media/content",
+      "status": 401,
+      "cache": "private, no-store"
+    }
+  ]
+}
