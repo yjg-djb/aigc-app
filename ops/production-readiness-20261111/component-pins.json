@@ -1,0 +1,15 @@
+{
+  "status": "reviewed-source-components-not-production-assembly",
+  "reviewedBaseline": "b3c77bbdc",
+  "normalization": "CRLF-to-LF",
+  "files": {
+    "ops/release-kit/make_derive.py": "af65c30bd581a034ec89d2cd945a7680dc8a4dcf7b26193d7ee0da7eebdcd803",
+    "ops/release-kit/derive_body.py": "d28a48186ebf5c5eac62a78ec6fc932575fbae87ef9bed37d9cda08854f346c5",
+    "ops/database-backup-20261109/backup.py": "a222dc25499f2c570a55537a3c3f276dc31d87ac44a838d42f3fc38a18dfa059",
+    "ops/database-backup-20261109/prepare-backup.py": "614032fec20bc268805ff319396a93a43fedac52f204e33f58d0b581af522e9a",
+    "ops/management/backup-rehearsal.py": "cac750b6dacd6afc3211a1ea693f87445a5713e4b1a5d8503eef643e61846107",
+    "ops/account-erasure-20261102/restore.mjs": "a330707090529b214a4d66fab59128c8017d5ac78f1ca6087d2d8fafe4c9215b",
+    "server/storage/postgres/account-deletion-execution.ts": "f5ef946355f9e2150b7d2371a8353c3d98f9a57a2b13d90ceeae66d9a0d39219",
+    "server/orchestration/account-deletion-worker.ts": "77ca22b81fd39b8586dd1107b3cf7eadc8bc4a447d94f81ba5ecf3c84f214586"
+  }
+}

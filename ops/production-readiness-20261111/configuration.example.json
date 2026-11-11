@@ -1,0 +1,152 @@
+{
+  "format": "ido-production-preparation-v1",
+  "deployment": {
+    "environment": "production",
+    "sourceCommit": null,
+    "namespace": null,
+    "hostname": null,
+    "region": null,
+    "zone": null,
+    "ecsInstanceId": null,
+    "instanceType": null,
+    "vpcId": null,
+    "topology": "existing-stack-promotion",
+    "singleHostRiskAccepted": false
+  },
+  "network": {
+    "baseDomain": null,
+    "apiOrigin": null,
+    "managementOrigin": null,
+    "identityOrigin": null,
+    "publicTcpPorts": [
+      443
+    ],
+    "adminCidrs": [],
+    "databasesPublic": false,
+    "edgeLoopbackHost": "127.0.0.1",
+    "edgeLoopbackPort": null,
+    "dockerNetworks": []
+  },
+  "sharedHost": {
+    "existingHostname": null,
+    "stagingNamespace": null,
+    "stagingDatabaseNames": [],
+    "stagingVolumeNames": [],
+    "stagingNetworkNames": [],
+    "stagingOrigins": [],
+    "stagingBuckets": [],
+    "stagingSecretRefs": [],
+    "stagingLoopbackPorts": [],
+    "capacityEvidence": "pending",
+    "sharedFailureDomainAccepted": false
+  },
+  "promotion": {
+    "reviewState": "pending",
+    "retainedResourceBindings": [],
+    "existingRuntimeManifestSha256": null,
+    "keepDataInventoryRef": null,
+    "removeTestDataInventoryRef": null,
+    "backupRestorePlanRef": null,
+    "productionAdmissionPlanRef": null,
+    "identityDomainClientPlanRef": null,
+    "monitoringRecoveryPlanRef": null,
+    "maintenanceRequired": true,
+    "afterPromotionDailyTesting": false
+  },
+  "identity": {
+    "realm": null,
+    "issuer": null,
+    "clientId": null,
+    "audience": null,
+    "adminMfa": true
+  },
+  "database": {
+    "engineVersion": null,
+    "pgvectorVersion": "0.8.6",
+    "schemaHead": "0148_display_payload_erasure_candidate",
+    "appName": null,
+    "identityName": null,
+    "appVolume": null,
+    "identityVolume": null,
+    "apiRoleIsOwner": false,
+    "apiRoleIsSuperuser": false
+  },
+  "storage": {
+    "endpoint": null,
+    "privateBucket": null,
+    "publicProductBucket": null,
+    "backupBucket": null,
+    "privateAcl": "private",
+    "privateViaCdn": false,
+    "backupOffHost": true
+  },
+  "secretRefs": {
+    "appDatabase": null,
+    "identityDatabase": null,
+    "oidcSigning": null,
+    "identityAdmin": null,
+    "sms": null,
+    "aiProvider": null,
+    "privateStorage": null,
+    "publicStorage": null,
+    "alertDelivery": null,
+    "backupRecovery": null,
+    "deletionJournal": null
+  },
+  "payments": {
+    "launchCommerce": false,
+    "alipay": {
+      "enabled": false,
+      "appId": null,
+      "notifyUrl": null,
+      "credentialRef": null
+    },
+    "wechat": {
+      "enabled": false,
+      "appId": null,
+      "notifyUrl": null,
+      "credentialRef": null
+    }
+  },
+  "observability": {
+    "provider": null,
+    "endpoint": null,
+    "receiverGroup": null,
+    "logsProject": null,
+    "logRetentionDays": null,
+    "redactTokensAndBodies": true,
+    "externalUptimeProbe": true,
+    "alertRules": [
+      "ready-failed",
+      "http-5xx",
+      "payment-callback-failed",
+      "ai-cost-or-failure",
+      "backup-stale",
+      "disk-low",
+      "tls-expiring",
+      "deletion-worker-failed"
+    ]
+  },
+  "backup": {
+    "dailyCount": 7,
+    "weeklyCount": 4,
+    "offHostCopy": true,
+    "restoreRpoHours": null,
+    "restoreRtoHours": null,
+    "snapshotPolicyId": null,
+    "recoveryKeyCustodian": null,
+    "journalOutsideDatabaseRestore": true,
+    "restoreAdmissionClosed": true
+  },
+  "release": {
+    "apiImageDigest": null,
+    "agentImageDigest": null,
+    "runtimeManifestSha256": null,
+    "clientSupportedSchemas": [
+      "0148_display_payload_erasure_candidate"
+    ],
+    "migrationMode": "maintenance-no-writes",
+    "automaticDatabaseRollback": false,
+    "publicAdmissionInitiallyOpen": false
+  }
+}

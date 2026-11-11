@@ -1,0 +1,99 @@
+{
+  "status": "offline-preparation-verified-not-deployed",
+  "date": "2026-11-11",
+  "baselineCheckpoint": "b3c77bbdc",
+  "unitTests": {
+    "command": "python -I -B -m unittest discover -s ops/production-readiness-20261111 -p test_preflight.py -v",
+    "passed": 19,
+    "failed": 0,
+    "existingUnsafeConfigurationVariants": 31,
+    "sharedHostCollisionVariants": 15,
+    "promotionTestMethods": 5
+  },
+  "examplePreflight": {
+    "exitCode": 1,
+    "status": "blocked",
+    "pendingFieldCount": 66,
+    "deploymentAllowed": false,
+    "configurationSha256": "3886652f5289f45502817887ad67d0f9b684bf7bb3b15f1b2e89736016729c19"
+  },
+  "reuse": {
+    "existingBackupEncryptDecrypt": true,
+    "ciphertextTamperRejected": true,
+    "wrongKeyRejected": true,
+    "wrongAadRejected": true,
+    "fullDatabaseRestoreRepeatedThisTask": false
+  },
+  "networkCalls": 0,
+  "cloudPurchases": 0,
+  "serverCommands": 0,
+  "productionWrites": 0,
+  "mobileBuilds": 0,
+  "files": {
+    "component-pins.json": "586fa306161ec79db69a3aba52d79743783f3f6131b21cf9396855432daf5793",
+    "configuration.example.json": "e34813c4efc8a4ca4f27aa6243e040f2ad29b4bded25532ec13a7b19fe08ae16",
+    "preflight.py": "507434b20c5834a3d485fb60e0b1aee7d28b16229d5ac4beb338831c727c8026",
+    "README.md": "b41de7ec5c5abf4a5254bdb8e15058fdf7fd82c2253cd37e378b0318e57f4b20",
+    "test_preflight.py": "13c3343067fb484583cdd048c1160cb89e20b6b8728849d5c835b9a2bce7561a",
+    "成本与参数清单.md": "abcebe39f06b4f84d45c2683b855e875799a960861c044494d93b66f0fa16b43",
+    "正式环境方案.md": "31948a93963ce636e2f1af29d15298492654cf138e9b1872c15ee36f8c8aa1f4",
+    "迁移与恢复步骤.md": "0397b0b43b876e9281d622e0abfcc1a66e8f83bf6a0bc4069584b8a1bfb85b32"
+  },
+  "limitations": [
+    "Configuration and evidence references are not verified cloud resources.",
+    "Production assembler and logical account-deletion recovery replay are not implemented by this preparation package.",
+    "Snapshot policy is user-owned and still pending.",
+    "No live alert notification or payment call was made.",
+    "Existing-stack promotion and shared-host isolation are offline plan checks only; screenshot capacity is a point-in-time observation, not a sealed host receipt or peak-load acceptance."
+  ],
+  "reuseAssessment": {
+    "preferredMode": "existing-stack-promotion",
+    "alternativeModes": [
+      "shared-host-isolated-stacks",
+      "dedicated-single-ecs"
+    ],
+    "capacityAcceptance": "pending",
+    "historicalMachineEvidence": "docs/design/IDO消费者移动端-6.3-DK远端资源采集准备与部署差异核对-2026-09-07.md",
+    "historicalMachineSpec": {
+      "vCpu": 4,
+      "ramGiB": 8,
+      "systemDiskGiB": 80,
+      "fixedBandwidthMbps": 5
+    },
+    "latestObservation": {
+      "at": "2026-11-11T04:56:21Z",
+      "source": "user-screenshot-observation",
+      "rawReceiptCaptured": false,
+      "visibleCpuCount": 4,
+      "load": [
+        0.61,
+        0.55,
+        0.55
+      ],
+      "memoryTotalKiB": 7445012,
+      "memoryAvailableKiB": 4005316,
+      "swapKiB": 0,
+      "filesystemDisplayed": {
+        "size": "79G",
+        "used": "16G",
+        "available": "60G",
+        "usePercent": 21
+      },
+      "containerCount": 14,
+      "candidateStackApproxUsedMiB": 926,
+      "someLegacyContainersHaveNoMemoryLimit": true,
+      "bandwidthReverified": false
+    },
+    "runtimeTemplateLimitsMiB": {
+      "agent": 768,
+      "api": 768,
+      "app-db": 512,
+      "edge": 128,
+      "identity": 1024,
+      "identity-db": 256
+    },
+    "runtimeTemplateLimitsAreNotActualUsage": true,
+    "requiresDailyTestingOutsidePromotedStack": true,
+    "deploymentAllowed": false
+  }
+}

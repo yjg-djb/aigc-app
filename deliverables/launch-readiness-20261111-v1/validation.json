@@ -1,0 +1,136 @@
+{
+  "format": "ido-launch-preparation-local-proof-v1",
+  "checkedAt": "2026-11-11T05:13:52.644849+00:00",
+  "sourceCommit": "de4d5d79092395dab8ed625f12ac5125c8773725",
+  "baselineCommit": "b3c77bbdcafa06bbe1a554bac22eff472092d3fb",
+  "status": "implemented-locally-verified-not-deployed",
+  "checks": {
+    "typescriptReferences": "passed tsc -b",
+    "mobileTypescript": "passed",
+    "mobileGuardrails": "passed with existing candidate SDK/size warnings",
+    "mobileStagingBuildBinding": "passed",
+    "architecture": "passed 662 modules",
+    "lint": "passed; existing CreateScreen Date.now purity warning remains",
+    "diffCheck": "passed"
+  },
+  "testGroups": [
+    {
+      "name": "crowdfunding related real PostgreSQL",
+      "passed": 323,
+      "newPriorityCases": 16
+    },
+    {
+      "name": "full0149 allowance",
+      "passed": 11
+    },
+    {
+      "name": "existing experience runtime PostgreSQL",
+      "passed": 18
+    },
+    {
+      "name": "existing policy PostgreSQL",
+      "passed": 10
+    },
+    {
+      "name": "actual API startup0148+0149 with explicit Agent contract substitute",
+      "passed": 2
+    },
+    {
+      "name": "allowance and compatible client combined regression",
+      "passed": 119,
+      "files": 5,
+      "overlapsOtherGroups": true
+    },
+    {
+      "name": "daily30 plan tool",
+      "passed": 15,
+      "realPostgres": 11
+    },
+    {
+      "name": "billing negotiation unit/routes",
+      "passed": 17
+    },
+    {
+      "name": "billing actual HTTP/client/PostgreSQL",
+      "passed": 8
+    },
+    {
+      "name": "existing client/image",
+      "passed": 69
+    },
+    {
+      "name": "supervision UI",
+      "passed": 8
+    },
+    {
+      "name": "supervision PostgreSQL",
+      "passed": 3
+    },
+    {
+      "name": "publicAI adjacent TypeScript",
+      "passed": 218
+    },
+    {
+      "name": "publicAI App API contract",
+      "passed": 4
+    },
+    {
+      "name": "publicAI Python",
+      "passed": 28
+    },
+    {
+      "name": "publicAI final type correction rerun",
+      "passed": 16,
+      "overlapsOtherGroups": true
+    },
+    {
+      "name": "market pure type extraction and funding",
+      "passed": 16,
+      "overlapsOtherGroups": true
+    },
+    {
+      "name": "production offline preparation",
+      "passed": 19
+    }
+  ],
+  "observedOnlineSchema": "0148_display_payload_erasure_candidate",
+  "targetCompatibleSchema": "0149_ai_experience_admission",
+  "free30": {
+    "dailyTotal": 30,
+    "sharedBy": [
+      "creation",
+      "display"
+    ],
+    "timezone": "Asia/Shanghai",
+    "resetHour": 0,
+    "enabledOnline": false
+  },
+  "preferredProductionPlan": "existing-stack-promotion",
+  "onlineChanges": 0,
+  "paidCalls": 0,
+  "newMobileBuilds": 0,
+  "realDeviceAccepted": false,
+  "publicAiApproved": false,
+  "productionPromoted": false,
+  "remaining": [
+    "Approval, build and installation of a binary accepting0149 before server schema switch",
+    "Concrete bounded server0149 migration and matched API/Agent/runtime release rehearsal",
+    "Actual platform actor reviewed daily30 plan and atomic apply",
+    "Production bindings, data inventory, real alert delivery, capacity and recovery acceptance",
+    "Independent deletion completion log and current logical-deletion restore replay implementation/acceptance",
+    "User-owned cloud snapshots and real AI registration evidence"
+  ],
+  "relatedProofs": [
+    "ops/launch-readiness-20261111/validation.json",
+    "ops/production-readiness-20261111/validation.json"
+  ],
+  "hashEncoding": "UTF-8 normalized LF",
+  "criticalSourceSha256": {
+    "server/storage/postgres/ai-experience-admission-migration.ts": "c281bcd7ab5f862039f868364d212659c4bc00ba3f076e7fe4637f4f1d88ef2c",
+    "server/storage/postgres/ai-experience-admission-schema.ts": "6d5cffc2f618d77985874bb99868ccc725b609a1cc3b414922d672845dab7867",
+    "server/storage/postgres/crowdfunding-purchase-eligibility.ts": "a63037ea329359c108c2b767064df258369750471d2cb882803220b0c9e0ed31",
+    "server/candidates/ai-service-admission.ts": "cc38ed930938315d636486f5a5c16780372d812782949e970cdd06490b632c4e",
+    "server/api/routes/agent-billing-response.ts": "86376af80d979fa7c65cfe86b53e10c534a5ed51694682bca27c0ad98933f231",
+    "apps/mobile/src/shared/api/runtimeCompatibility.ts": "5a8226bd3112422c7918d0d4ae88b1efe6b968b051cd6acea733f292aa2084c1"
+  }
+}

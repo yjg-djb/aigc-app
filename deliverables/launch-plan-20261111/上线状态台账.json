@@ -4,7 +4,7 @@
   "timezone": "Asia/Shanghai",
   "purpose": "当前上线事项状态入口；用户确认优先于过时待办，办理、部署、验收分开记录",
   "userConfirmation": "都备案了，软著还在申请中，也已经提交了，支付宝额度我可以去申请，微信支付还没有完全接通，苹果以及安卓商店账号已经准备好了。AI服务登记还没有，不知道怎么操作。阿里云自动快照还没有做，因为现在还没用户，所以还没做。",
-  "sourceCommit": "920c63890",
+  "sourceCommit": "b3c77bbdcafa06bbe1a554bac22eff472092d3fb",
   "items": [
     {
       "id": "website_icp",
@@ -65,8 +65,8 @@
     {
       "id": "cloud_snapshots",
       "title": "阿里云自动快照",
-      "status": "not_started_user_confirmed",
-      "note": "尚未做；邀请外部测试前建议完成",
+      "status": "pending_user_will_complete",
+      "note": "用户后续在阿里云完成；本轮未创建或收费。",
       "publicNumber": null
     },
     {
@@ -107,22 +107,22 @@
     {
       "id": "production",
       "title": "正式环境告警恢复",
-      "status": "not_verified",
-      "note": "未找到正式环境与告警投递验收记录",
+      "status": "existing_stack_promotion_assessment",
+      "note": "按用户最新意见评估将现有测试服务器和业务栈升级正式，不要求长期同时运行两套。已收集4核/约7.1GiB内存/60GB可用磁盘截图；准备晋升、告警和恢复方案，尚未生产装配或容量验收。",
       "publicNumber": null
     },
     {
       "id": "crowdfunding_priority",
       "title": "众筹48小时优先购买",
-      "status": "server_guard_missing",
-      "note": "有截止时间存储，下单缺少约束",
+      "status": "implemented_locally_verified_not_deployed",
+      "note": "已补齐最终价格公布后48小时内预约用户优先购买，覆盖下单、支付发起、混合购物车及并发幂等；323项相关PostgreSQL测试通过。尚未部署。",
       "publicNumber": null
     },
     {
       "id": "free30",
       "title": "每日30次体验额度",
-      "status": "conditional_scope_migration_needed",
-      "note": "如首发启用，需先解决旧触发器与客户端兼容",
+      "status": "implemented_locally_verified_not_deployed",
+      "note": "用户已明确启用：每账号创作与展示共用每天30次，北京时间零点恢复。0149数据库兼容迁移、APP兼容、后台管理与原子策略发布工具已准备并完成针对性本地验证；尚未迁移线上或启用政策。需先构建并安装支持0149的新包。",
       "publicNumber": null
     },
     {
@@ -147,6 +147,12 @@
       "note": "已上线；不等于所有账号余额有效或免费30次策略已启用",
       "publicNumber": null,
       "evidence": "ops/ai-quota-release-20261110/observed-live.json"
+    },
+    {
+      "id": "public_ai_admission",
+      "title": "公众AI准入合同",
+      "status": "implemented_locally_verified_public_closed",
+      "note": "API与Agent双边公众准入合同已实现并测试，真实登记、模型授权、标识、隐私等材料待核验；没有伪造准入文件，未开放公众AI。"
     }
   ],
   "milestones": {
@@ -156,14 +162,21 @@
     "candidateExpiresAt": "2026-11-16T11:00:00+08:00"
   },
   "operationsThisTurn": {
-    "serverCommands": 0,
+    "serverCommandsByAssistant": 0,
+    "serverReadOnlyObservationByUser": true,
+    "onlineServiceChanges": 0,
     "cloudBuilds": 0,
     "externalSubmissions": 0,
     "paidCalls": 0,
-    "codeChanges": 0
+    "codeChanges": "implemented; see delivery and Git commits",
+    "free30EnabledOnline": false,
+    "productionPromoted": false
   },
   "guides": [
     "上线现状与下一步推进.md",
-    "AI服务登记-办理与材料清单.md"
-  ]
+    "AI服务登记-办理与材料清单.md",
+    "../launch-readiness-20261111-v1/上线准备与发布顺序.md",
+    "../../ops/production-readiness-20261111/正式环境方案.md"
+  ],
+  "sourceCommitMeaning": "本轮上线准备开始前检查点；最终实现提交见本轮交付记录"
 }
