@@ -1,0 +1,169 @@
+{
+  "format": "ido-launch-status-v1",
+  "updatedOn": "2026-11-11",
+  "timezone": "Asia/Shanghai",
+  "purpose": "当前上线事项状态入口；用户确认优先于过时待办，办理、部署、验收分开记录",
+  "userConfirmation": "都备案了，软著还在申请中，也已经提交了，支付宝额度我可以去申请，微信支付还没有完全接通，苹果以及安卓商店账号已经准备好了。AI服务登记还没有，不知道怎么操作。阿里云自动快照还没有做，因为现在还没用户，所以还没做。",
+  "sourceCommit": "920c63890",
+  "items": [
+    {
+      "id": "website_icp",
+      "title": "网站ICP备案",
+      "status": "completed_user_confirmed_and_historical_verification",
+      "note": "已完成；网站号及官网展示有历史记录",
+      "publicNumber": "粤ICP备2025438621号-1"
+    },
+    {
+      "id": "app_filing",
+      "title": "APP备案",
+      "status": "completed_user_confirmed",
+      "note": "已完成；APP专属号与展示待归档",
+      "publicNumber": null
+    },
+    {
+      "id": "copyright",
+      "title": "软件著作权",
+      "status": "application_submitted_pending",
+      "note": "已提交申请，等待处理/证书",
+      "publicNumber": null
+    },
+    {
+      "id": "alipay_quota",
+      "title": "支付宝收款额度",
+      "status": "application_needed",
+      "note": "待申请恢复；真实收退款待验收",
+      "publicNumber": null
+    },
+    {
+      "id": "wechat_pay",
+      "title": "微信支付",
+      "status": "integration_incomplete",
+      "note": "未完全接通；接续已有工作",
+      "publicNumber": null
+    },
+    {
+      "id": "apple_account",
+      "title": "苹果商店账号",
+      "status": "ready_user_confirmed",
+      "note": "账号已准备；应用资料及提交状态另核",
+      "publicNumber": null
+    },
+    {
+      "id": "android_accounts",
+      "title": "安卓商店账号",
+      "status": "ready_user_confirmed",
+      "note": "账号已准备；首发商店名单及应用资料另核",
+      "publicNumber": null
+    },
+    {
+      "id": "ai_registration",
+      "title": "AI服务登记",
+      "status": "not_started_user_confirmed",
+      "note": "尚未办理；已准备办理指南",
+      "publicNumber": null
+    },
+    {
+      "id": "cloud_snapshots",
+      "title": "阿里云自动快照",
+      "status": "not_started_user_confirmed",
+      "note": "尚未做；邀请外部测试前建议完成",
+      "publicNumber": null
+    },
+    {
+      "id": "daily_db_backup",
+      "title": "每日数据库备份",
+      "status": "installed_historical_verification",
+      "note": "11-09已安装和演练；近期运行待核",
+      "publicNumber": null
+    },
+    {
+      "id": "sms",
+      "title": "短信签名实名和L06",
+      "status": "completed_user_confirmed",
+      "note": "实名已完成；L06用户反馈通过",
+      "publicNumber": null
+    },
+    {
+      "id": "creation_display_release",
+      "title": "创作展示服务修复",
+      "status": "deployed",
+      "note": "11-11上线；私图网关服务健康",
+      "publicNumber": null
+    },
+    {
+      "id": "mobile_v15",
+      "title": "iOS35安卓27",
+      "status": "built_verified_device_pending",
+      "note": "安装包交付完成；新包真机待验收",
+      "publicNumber": null
+    },
+    {
+      "id": "legal",
+      "title": "新协议",
+      "status": "draft_not_published",
+      "note": "11-03候选稿日期为空；保留15天发布配置",
+      "publicNumber": null
+    },
+    {
+      "id": "production",
+      "title": "正式环境告警恢复",
+      "status": "not_verified",
+      "note": "未找到正式环境与告警投递验收记录",
+      "publicNumber": null
+    },
+    {
+      "id": "crowdfunding_priority",
+      "title": "众筹48小时优先购买",
+      "status": "server_guard_missing",
+      "note": "有截止时间存储，下单缺少约束",
+      "publicNumber": null
+    },
+    {
+      "id": "free30",
+      "title": "每日30次体验额度",
+      "status": "conditional_scope_migration_needed",
+      "note": "如首发启用，需先解决旧触发器与客户端兼容",
+      "publicNumber": null
+    },
+    {
+      "id": "read_rate",
+      "title": "读请求600写60",
+      "status": "planned_not_deployed",
+      "note": "本轮未带入读上限覆盖",
+      "publicNumber": null
+    },
+    {
+      "id": "crowdfunding_cover",
+      "title": "众筹封面上传修复",
+      "status": "deployed",
+      "note": "已上线；店铺业务复测另记",
+      "publicNumber": null,
+      "evidence": "ops/crowdfunding-cover-20261110/observed-switch-live-v2.json"
+    },
+    {
+      "id": "ai_quota_accounts",
+      "title": "AI额度自动建账修复",
+      "status": "deployed",
+      "note": "已上线；不等于所有账号余额有效或免费30次策略已启用",
+      "publicNumber": null,
+      "evidence": "ops/ai-quota-release-20261110/observed-live.json"
+    }
+  ],
+  "milestones": {
+    "inviteTarget": "2026-11-23",
+    "inviteTargetConditional": true,
+    "publicTarget": "2026-12中下旬（目标，非承诺）",
+    "candidateExpiresAt": "2026-11-16T11:00:00+08:00"
+  },
+  "operationsThisTurn": {
+    "serverCommands": 0,
+    "cloudBuilds": 0,
+    "externalSubmissions": 0,
+    "paidCalls": 0,
+    "codeChanges": 0
+  },
+  "guides": [
+    "上线现状与下一步推进.md",
+    "AI服务登记-办理与材料清单.md"
+  ]
+}
