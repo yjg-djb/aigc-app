@@ -1,0 +1,191 @@
+{
+  "format": "ido-migration0149-local-validation-v1",
+  "status": "local-verified-not-deployed",
+  "recordedAt": "2026-11-11T08:41:43.740091+00:00",
+  "sourceBaseline": "a2d63b84f4ee011c6c4d33aabc20ba83a9592afd",
+  "sourceFilesLfSha256": {
+    "ops/launch-readiness-20261111/migration0149.ts": "e10131cc152ad971967c48ce597c0e5da7f806d39b3fd602b5dca92f933c4e4d",
+    "ops/launch-readiness-20261111/migration0149-cli.ts": "0b70088e16b6b9334aefb950a140d3ef8647d4271eba0da20d5d48273e7fd289",
+    "ops/launch-readiness-20261111/migration0149-tsconfig.json": "747dca1f11b9a12c713bffc0c4640d10ee5934bf5a1f53ad3aaa42b9e8f493a3",
+    "ops/launch-readiness-20261111/migration0149-test-tsconfig.json": "532692b683031c14505dfbfbf2fdc451af57c57f8c626c6b648d66d736289443",
+    "ops/launch-readiness-20261111/migration0149-README.md": "9f9e48fd5716e66b87bad414ecaca57fc4e3243faae168fafc50b9f38e8230db",
+    "tests/integration/migration0149-postgres.test.ts": "8ea3b4ed9e659ff35b136b1bad2b6d938eb5a7fac83d3a5a3dcfb31818ea18d6"
+  },
+  "node": "v24.22.1",
+  "postgres": "PostgreSQL 16.15 (Debian 16.15-1.pgdg12+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit",
+  "postgresImage": "sha256:0dd3149a06e4579a0d70d8fef9945636cd514005e7237deb27f9b67886f8dc4f",
+  "localHost": "127.0.0.1",
+  "localPort": 56450,
+  "syntheticOnly": true,
+  "businessVolumeMounts": false,
+  "tests": {
+    "passed": 31,
+    "failed": 0,
+    "reportRawSha256": "91d889761f26bf06240e9819703935ee9c1487ce3825373419eb61bc9079b9e7",
+    "reportPath": ".tmp/migration0149-test-result.json",
+    "cases": [
+      {
+        "name": "bounded actual 0148 to 0149 migration requires explicit missing installation, preserves a completed old paid job and adds only 0149",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration accepts existing runtime rewrite on exact 0148 without changing its policy or prior usage",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration refuses checksum ledger corruption without side effects",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration refuses missing ledger corruption without side effects",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration refuses extra ledger corruption without side effects",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration refuses missing/changed admission and disabled trigger",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration refuses installed runtime version drift instead of treating a version row as sufficient",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration refuses installed runtime body drift instead of treating a version row as sufficient",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration refuses installed runtime trigger drift instead of treating a version row as sufficient",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration refuses 'experience_settlement' 'event' changes in plan, apply and reconciliation",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration refuses 'experience_settlement' 'column' changes in plan, apply and reconciliation",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration refuses 'experience_settlement' 'missing-when' changes in plan, apply and reconciliation",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration refuses 'experience_settlement' 'changed-when' changes in plan, apply and reconciliation",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration refuses 'experience_purchase' 'event' changes in plan, apply and reconciliation",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration refuses 'experience_purchase' 'column' changes in plan, apply and reconciliation",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration refuses 'experience_purchase' 'added-when' changes in plan, apply and reconciliation",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration refuses 'experience_account_erasure' 'event' changes in plan, apply and reconciliation",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration refuses 'experience_account_erasure' 'column' changes in plan, apply and reconciliation",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration refuses 'experience_account_erasure' 'missing-when' changes in plan, apply and reconciliation",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration refuses 'experience_account_erasure' 'changed-when' changes in plan, apply and reconciliation",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration refuses the admission trigger with the right event and column but WHEN(false)",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration refuses changed policy revision or installation after plan instead of overwriting it",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration refuses a running job and returns no schema changes",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration rolls back installation, new guard and ledger when final ledger insertion fails",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration serializes concurrent requests and reconciles exact ledger without claiming operation ownership or resetting later policy",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration rejects invalid/forged plan, another DB identity and a false final migration state",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration uses generated CLI plan, refuses duplicate JSON keys and reconciles the raw saved plan",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration CLI reports 'lost-commit-ack' without contradicting the actual transaction",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration CLI reports 'cleanup-failed' without contradicting the actual transaction",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration CLI reports 'definite-refusal' without contradicting the actual transaction",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration upgrades old 20-limit/expired-credit data, then the separate daily30 tool admits 30 actual tasks and refuses 31",
+        "status": "passed"
+      }
+    ]
+  },
+  "checks": {
+    "moduleTypeScript": true,
+    "testTypeScript": true,
+    "eslintZeroWarnings": true,
+    "complete0148HistoricalDataPreserved": true,
+    "only0149LedgerAdded": true,
+    "missingAndExistingRuntimeVerified": true,
+    "failureAtomicity": true,
+    "concurrentAndReconciled": true,
+    "completedCreativeTasks": 29,
+    "completedDisplayTasks": 1,
+    "nextTaskHttpStatus": 429,
+    "paidCreditsCharged": 0,
+    "runtimeTriggerEventColumnWhenNegativeCases": 11,
+    "runtimeTriggerPlanApplyReconcileRefusal": true,
+    "admissionFalseWhenRefused": true,
+    "actualCommitLostReceiptReportedUnknown": true,
+    "confirmedSuccessCloseFailurePreserved": true,
+    "definitePreflightRefusalDoesNotMigrate": true
+  },
+  "cleanup": {
+    "targetAndTemplateDatabasesRemoved": true,
+    "ownedContainerAndAnonymousVolumeRemoved": true
+  },
+  "scope": {
+    "remoteCommands": 0,
+    "cloudBuilds": 0,
+    "paidModelCalls": 0,
+    "onlinePoliciesPublished": 0,
+    "onlineMigrationsApplied": 0,
+    "completeReleaseController": false
+  },
+  "validatedAgainstHead": "4b1f43a8460c116a52854086f0bc4e1ab475aac2",
+  "previousValidationRawSha256": "e9311e910823a47cc1ea91dcc8d57d6b248ad889f2b1573f410698c152963de0",
+  "revision": "Full trigger definitions and uncertain CLI transaction outcome handling",
+  "observedLocalTestWarnings": [
+    "POSTGRES_IDLE_CONNECTION_FAILED sqlState=57P01 during isolated forced-database teardown; all tests passed and owned resources removed"
+  ]
+}
