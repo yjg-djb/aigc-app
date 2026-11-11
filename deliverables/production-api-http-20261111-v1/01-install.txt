@@ -1,0 +1,14 @@
+sudo -n python3 -I -B - <<'IDO_API_HTTP'
+import hashlib, os, stat
+from pathlib import Path
+p = Path('/home/ecs-user/ido-api-http-bootstrap-20261111-v1.py')
+fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+with os.fdopen(fd, 'rb') as stream:
+    info = os.fstat(stream.fileno())
+    if not stat.S_ISREG(info.st_mode) or info.st_size != 24771:
+        raise SystemExit('STOP: wrong file size or type')
+    data = stream.read(24772)
+if hashlib.sha256(data).hexdigest() != 'e4cd9e91335abfb305005fea2dedf3c77db51db8d15d08bfbd8d082585b2fc12':
+    raise SystemExit('STOP: uploaded file does not match')
+exec(compile(data, str(p), 'exec'), {'__name__': '__main__', '__file__': str(p)})
+IDO_API_HTTP

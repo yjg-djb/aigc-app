@@ -193,12 +193,12 @@
     "domainApprovalQuote": "可以，那就按照你推荐的方案吧",
     "legacyDomainRetirement": "path-by-path; retain identity issuer and historical assets while depended upon; no whole-domain removal based only on new API success",
     "formalApiBaseUrl": "https://api.fcztcx.com",
-    "formalApiStatus": "local-preparation; host-nginx-1.24.0-and-renewal-methods-observed; last-certbot-service-success; current-host-config-and-upstream-binding-pending",
-    "domainStatusUserReply": "已提供DNS全部13条、V2.0三类证书列表、Nginx1.24.0、Certbot任务和两份续期配置方式；最新服务退出为success/0",
+    "formalApiStatus": "HTTP-only-installer-packaged-and-rehearsed; awaiting-user-execution; DNS-certificate-HTTPS-not-installed",
+    "domainStatusUserReply": "已回传集中只读检查：nginx-T通过、conf.d入口存在、新路径未占用、内部TLS验证成功/健康200，生产ACME账户1个",
     "dnsCertificateObservation": "域名与证书观察-20261111.json"
   },
   "executionPlan": "并行执行计划.md",
-  "executionPlanStatus": "step-1-local-preparation; renewal-methods-and-service-result-observed; host-config-and-upstream-TLS-binding-pending; full-business-release-rehearsal-pending",
+  "executionPlanStatus": "step-1-HTTP-bootstrap-package-delivered; 18-isolated-tests-passed; awaiting-user-server-execution",
   "implementationStep1": {
     "checkpoint": "a2d63b84f4ee011c6c4d33aabc20ba83a9592afd",
     "gateway": "ops/production-entry-20261111/transport-validation-nginx1240-bootstrap-v1.json",
@@ -231,6 +231,18 @@
     "gatewayRenderTestsPassed": 6,
     "gatewayAcmeSupport": "local HTTP-only bootstrap and full HTTPS transition; independent lineage template; no certificate issued or hook installed",
     "gatewayRenewalHookControlTestsPassed": 8,
-    "gatewayRenewalHookControlTestScope": "POSIX command stubs only; not actual renewal or host reload acceptance"
+    "gatewayRenewalHookControlTestScope": "POSIX command stubs only; not actual renewal or host reload acceptance",
+    "httpBootstrap": {
+      "package": "deliverables/production-api-http-20261111-v1/package.json",
+      "sourceCommit": "414ef72d9e0dde475897004c66dd62c6a835d860",
+      "artifactSha256": "e4cd9e91335abfb305005fea2dedf3c77db51db8d15d08bfbd8d082585b2fc12",
+      "validation": "ops/production-entry-20261111/http-install-validation-v1.json",
+      "testsPassed": 18,
+      "skipped": 0,
+      "status": "prepared-not-executed",
+      "serverCommandsByAssistant": 0,
+      "certificateIssued": false,
+      "dnsChanged": false
+    }
   }
 }

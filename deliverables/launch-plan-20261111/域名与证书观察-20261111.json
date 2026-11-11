@@ -70,13 +70,16 @@
       "kind": "hostRenewalMethodsAndServiceResult",
       "attachment": "codex-clipboard-cb2b5c16-0b2e-4b6f-9f24-f58ce10eea99.png",
       "rawSha256": "4a9bf3eeb8567460cb6710eedf81d3ee5fccba567c1b96fd967972cb5145ea50"
+    },
+    {
+      "kind": "hostRoutingPathsAndUpstreamTls",
+      "attachment": "codex-clipboard-59d26427-0b7f-47d9-9894-6184b287be46.png",
+      "rawSha256": "109100a564cfcf5c7d151afcc69ed2b814b1e2d75d0049fc02b76af05ae6a2dc"
     }
   ],
   "remaining": [
-    "Current on-disk Nginx configuration graph, paths and loopback upstream/CA binding",
-    "Dedicated API HTTP bootstrap, DNS, certificate issuance and HTTPS activation",
-    "Independent API certificate automatic renewal and controlled reload verification",
-    "Unique installation package and actual business stack rehearsal"
+    "User install of challenge entry, API DNS and dedicated certificate issuance",
+    "HTTPS API compatibility, independent renewal/reload acceptance and full business release rehearsal"
   ],
   "mutations": {
     "dns": false,
@@ -90,7 +93,7 @@
     "Public TLS observation does not prove renewal automation or server file paths",
     "No api DNS record has been created and formal entry is not deployed"
   ],
-  "updatedAt": "2026-11-11T10:19:46.480626+00:00",
+  "updatedAt": "2026-11-11T10:32:20.252682+00:00",
   "hostRenewalObservation": {
     "source": "user-terminal-screenshot",
     "hostname": "ido-staging-app-01",
@@ -124,5 +127,70 @@
       }
     ],
     "meaning": "Last certbot service run succeeded; this does not prove any individual certificate was due, renewed or loaded by nginx."
+  },
+  "hostEntryObservation": {
+    "source": "user-terminal-screenshot",
+    "rawMachineReceiptRetained": false,
+    "diskNginxTestPassed": true,
+    "runningConfigurationVerified": false,
+    "nginxBinary": "/usr/sbin/nginx",
+    "includesObserved": [
+      "/etc/nginx/conf.d/*.conf",
+      "/etc/nginx/sites-enabled/*",
+      "/srv/ido-mobile-candidate-v1/nginx/nginx-candidate.http.conf.example"
+    ],
+    "existingSitesObserved": [
+      "default",
+      "fcztcx-official",
+      "ido-staging"
+    ],
+    "confDirectory": {
+      "path": "/etc/nginx/conf.d",
+      "mode": "0755",
+      "uid": 0,
+      "gid": 0,
+      "symlink": false
+    },
+    "acmeParentDirectory": {
+      "path": "/var/lib/letsencrypt",
+      "mode": "0755",
+      "uid": 0,
+      "gid": 0,
+      "symlink": false
+    },
+    "absentPaths": [
+      "/etc/nginx/ido-production-api",
+      "/etc/nginx/conf.d/ido-production-api.conf",
+      "/var/lib/letsencrypt/ido-production-api",
+      "/etc/letsencrypt/live/ido-production-api",
+      "/etc/letsencrypt/renewal/ido-production-api.conf"
+    ],
+    "productionAcmeAccountCount": 1,
+    "upstreamCa": {
+      "path": "/etc/nginx/ido-mobile-candidate/authority.pem",
+      "mode": "0444",
+      "uid": 0,
+      "gid": 0,
+      "matchesHistoricalDerPin": true,
+      "historicalPinSource": "docs/optimizations/2026-10-02/confirmed-work-tls-recovery.json"
+    },
+    "upstreamTlsVerified": true,
+    "upstreamSni": "staging.fcztcx.com",
+    "upstreamSocket": "127.0.0.1:18443",
+    "upstreamLeafExpiresDisplayed": "Oct 31 01:09:44 2036 GMT",
+    "upstreamHealthHttpStatus": 200,
+    "reportedServicesChanged": false,
+    "reportedCertificateIssued": false,
+    "reportedDeploymentReady": false,
+    "hashHandling": "Image is observation only. Do not reconstruct/pin raw nginx or receipt bytes from screenshot; installer must collect and retain original before-state itself."
+  },
+  "httpBootstrapPreparation": {
+    "sourceCommit": "414ef72d9e0dde475897004c66dd62c6a835d860",
+    "package": "deliverables/production-api-http-20261111-v1/package.json",
+    "artifactSha256": "e4cd9e91335abfb305005fea2dedf3c77db51db8d15d08bfbd8d082585b2fc12",
+    "testsPassed": 18,
+    "scope": "additive HTTP challenge only; live original before-state captured by installer",
+    "status": "prepared-not-executed",
+    "onlineReceipt": null
   }
 }

@@ -1,0 +1,21 @@
+{
+  "format": "ido-api-http-bootstrap-package-v1",
+  "sourceCommit": "414ef72d9e0dde475897004c66dd62c6a835d860",
+  "artifact": "ido-api-http-bootstrap-20261111-v1.py",
+  "sha256": "e4cd9e91335abfb305005fea2dedf3c77db51db8d15d08bfbd8d082585b2fc12",
+  "bytes": 24771,
+  "sources": {
+    "install-http.py": "931967b4a087d3f614c0faee54ef8c3c07e2360e8a01be0117f098d50b6d51e0",
+    "http-entry.conf.in": "060412403a5f50d6f8f0613ed6e9031743f3d22d9addd79193dc6188d063107d",
+    "package-http.py": "154a3c7b71dbf53bb61911813f2c89fcca56db0317f96b26aa72f5f1b574bede"
+  },
+  "templateSha256": "060412403a5f50d6f8f0613ed6e9031743f3d22d9addd79193dc6188d063107d",
+  "validationSha256": "b16253d2f60e4c713049ae4425d9c85e3d4ddd829506a91466bfdcc19d8596c6",
+  "scope": "new HTTP challenge entry only; API HTTPS and certificate issuance are separate",
+  "status": "prepared-not-executed",
+  "serverCommandsByAssistant": 0,
+  "dnsChanged": false,
+  "certificateIssued": false,
+  "mobileBuilds": 0,
+  "commandSha256": "7d294dc9353414ac6a79c4cdf3ff92c40a189cc60784ccd6cfa49ac585ee30ff"
+}
