@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "lib": ["ES2023", "DOM", "DOM.Iterable"] },
+  "include": ["../../tests/integration/daily30-tool-postgres.test.ts", "../../tests/unit/daily30-plan.test.ts"]
+}

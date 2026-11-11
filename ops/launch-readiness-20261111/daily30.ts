@@ -15,7 +15,12 @@ export const TARGET_DATABASE = "ido_mobile_candidate_34bcd68236c945dcaa6c181b1d5
 const FORMAT = "ido-daily30-plan-v1";
 const AUDIT_ACTION = "launch.daily30.publish";
 const LEDGER = designerOrderLedger(AI_EXPERIENCE_RELEASE_SCHEMA);
-function fail(code: string): never { throw Object.assign(Error(code), { code }); }
+class Daily30Refusal extends Error {
+  readonly code: string;
+  constructor(code: string) { super(code); this.code = code; }
+}
+export const isDaily30Refusal = (error: unknown): error is Daily30Refusal => error instanceof Daily30Refusal;
+function fail(code: string): never { throw new Daily30Refusal(code); }
 function canonical(value: unknown): string {
   if (value === null || typeof value === "boolean" || typeof value === "string") return JSON.stringify(value);
   if (typeof value === "number" && Number.isFinite(value)) return JSON.stringify(value);

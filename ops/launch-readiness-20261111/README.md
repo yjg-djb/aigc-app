@@ -31,7 +31,18 @@ node ops/launch-readiness-20261111/daily30-cli.ts apply --plan /var/tmp/ido-dail
 
 apply 会重新校验计划结构与摘要、数据库、真实账号和权限、旧 revision 和当前政策摘要。保存草稿、发布及回执在**同一个数据库事务**中，复用原 `save_draft` / `publish`、原请求幂等表和原审计。计划变陈旧就拒绝，重新 plan 前先核对其他管理员的修改，不强行覆盖。
 
-成功输出 `daily30-policy-published`、`replayed:false` 和正式数据库回执。保留原计划和输出。命令响应中断时，不换 UUID、不手动清草稿，重试原 apply：若上次已提交，返回 `replayed:true` 和原始回执；若未提交，事务不会留下半个草稿。同操作 UUID 更换 actor 或计划内容会拒绝。若此后又有新政策/草稿/定时发布，重放只回显历史回执，**不会重新启用 30 次或覆盖后来配置**。因此历史回执不代表当前仍为该政策。
+首次发布成功输出 `daily30-policy-published`、`replayed:false` 和正式数据库回执。保留原计划和输出。命令响应中断时，不换 UUID、不手动清草稿；先核对日志与真实数据库，再由发布控制器决定是否用原计划/原 key 核对重放：若上次已提交，返回 `daily30-historical-receipt-replayed`、`replayed:true` 和原始回执；若未提交，事务不会留下半个草稿。同操作 UUID 更换 actor 或计划内容会拒绝。若此后又有新政策/草稿/定时发布，重放只回显历史回执，**不会重新启用 30 次或覆盖后来配置**。
+
+两种成功输出均明确 `currentPolicyVerified:false`：发布回执只证明该操作在对应时间已提交；控制器开放入口前必须重新读取当前生效政策和 revision，核对它仍是预期配置。历史回执不能作为当前政策仍有效的证据。
+
+CLI 只输出一条最终 JSON，不因资源清理失败再输出相反的拒绝结果。结果与退出码的含义为：
+
+- 返回码 0：计划创建成功、首次发布提交成功或仅历史回执重放。
+- 返回码 1、`daily30-refused`：参数/计划错误，或工具自己明确校验拒绝。业务拒绝按私有错误类型识别，不依赖错误文字或 code 字符串。
+- 返回码 1、`daily30-outcome-unknown`：apply 开始后遇到不能证明未提交的连接、COMMIT 确认或事务资源交接异常。保留 operationId / actorId / planSha256，不能据此声称政策未发布，也不能自动换 key 重发。
+- 返回码 2、附 `cleanup.status=daily30-cleanup-failed`：数据库池清理失败。已经确认的发布/历史回执状态保持；原先不确定的结果也保持不确定。暂停后续步骤并保留证据。
+
+最终发布控制器仍须负责新包实际安装证据、真实主机绑定、备份/迁移/启动健康、上述结果分类、当前政策再核对及开放入口；本工具不是完整上线控制器。不得把任意非零退出都解释为“数据库没有改变”，或据此自动恢复数据库。
 
 计划文件需要保持机器生成格式；手工改字、重复 JSON 字段或重新排版会拒绝。日志只输出固定错误码和非密钥计划/回执，不输出连接串或数据库错误原文。
 
@@ -43,11 +54,12 @@ apply 会重新校验计划结构与摘要、数据库、真实账号和权限�
 node node_modules/vitest/vitest.mjs run tests/unit/daily30-plan.test.ts
 ```
 
-真实 PostgreSQL 测试使用独占的本地 127.0.0.1:56449、合成管理账号、真实完整 0149 迁移与现有政策/runtime；不得将测试环境变量指向任何远程或已有业务库。用例验证权限与过期岗位、旧政策参数保持、同操作并发、错误计划/旧版本/草稿/定时发布拒绝、数据库/ledger/guard/runtime 错配、发布中途失败整体回滚，以及实际 Node CLI 的计划与发布。不可变审计记录保持原样，测试不禁用或删除审计守卫。
+真实 PostgreSQL 测试使用独占的本地 127.0.0.1:56449、合成管理账号、真实完整 0149 迁移与现有政策/runtime；不得将测试环境变量指向任何远程或已有业务库。用例验证权限与过期岗位、旧政策参数保持、同操作并发、错误计划/旧版本/草稿/定时发布拒绝、数据库/ledger/guard/runtime 错配、发布中途失败整体回滚，以及实际 Node CLI 的计划与发布。追加实际 COMMIT 后注入回执丢失、成功后 close 失败、两者同时失败、普通错误伪造业务 code、明确拒绝、后续政策改变后的历史回执重放；均核对真实政策/请求/不可变审计状态和唯一输出。不可变审计记录保持原样，测试不禁用或删除审计守卫。
 
 ```powershell
 $env:DAILY30_TOOL_TEST_DATABASE_URL='postgresql://daily30_test:synthetic_only@127.0.0.1:56449/daily30_test'
 node node_modules/vitest/vitest.mjs run tests/integration/daily30-tool-postgres.test.ts --reporter=verbose
+node node_modules/typescript/bin/tsc -p ops/launch-readiness-20261111/daily30-test-tsconfig.json
 ```
 
 这些是本地合成数据库证据，不能当作服务器已启用 30 次或新 APP 真机已通过。遵循 [经验教训与规则](../../docs/handoff/经验教训与规则.md)，特别是 R3 服务器由用户执行、R6 不重跑历史部署、R9 不把构建/本地测试当作上线。

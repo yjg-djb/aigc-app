@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { captureDaily30Plan, commandKey, digest, TARGET_DATABASE } from "../../ops/launch-readiness-20261111/daily30.ts";
+import { captureDaily30Plan, commandKey, digest, isDaily30Refusal, TARGET_DATABASE } from "../../ops/launch-readiness-20261111/daily30.ts";
 import { designerOrderLedger, AI_EXPERIENCE_RELEASE_SCHEMA } from "../../server/candidates/designer-order-ledger.ts";
 
 function fixture() {
@@ -16,6 +16,13 @@ function fixture() {
 }
 const seal = (value: Record<string, unknown>) => { const body = Object.fromEntries(Object.entries(value).filter(([key]) => key !== "planSha256")); return { ...value, planSha256: digest(body) }; };
 describe("daily30 strict reviewed plan structure", () => {
+  it("brands explicit refusals by type, never by matching code or message text", () => {
+    let caught: unknown;
+    try { captureDaily30Plan({ ...fixture(), unknown: true }); } catch (error) { caught = error; }
+    expect(isDaily30Refusal(caught)).toBe(true);
+    expect(isDaily30Refusal(Object.assign(Error("DAILY30_PLAN_INVALID"), { code: "DAILY30_PLAN_INVALID" }))).toBe(false);
+    expect(isDaily30Refusal({ code: "DAILY30_PLAN_INVALID" })).toBe(false);
+  });
   it("accepts only the fixed database, exact ledger and conservative default policy", () => {
     const p = fixture(); expect(captureDaily30Plan(p)).toEqual(p);
     for (const change of [{ database: "other" }, { schema: "0148_display_payload_erasure_candidate" }, { ledgerSha256: "a".repeat(64) }, { expectedRevision: 2147483646 }, { injected: true }])

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { randomUUID } from "node:crypto";
-import { readFile, mkdtemp, rm } from "node:fs/promises";
+import { readFile, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
@@ -17,6 +17,7 @@ import { installExperiencePolicySchema } from "../../server/storage/postgres/ai-
 import { installExperienceRuntime } from "../../server/storage/postgres/ai-experience-runtime-schema.ts";
 import { createPostgresExperiencePolicyRepository } from "../../server/storage/postgres/ai-experience-policy-repository.ts";
 import { applyDaily30, captureDaily30Plan, commandKey, digest, planDaily30, TARGET_DATABASE, type Daily30Plan } from "../../ops/launch-readiness-20261111/daily30.ts";
+import { runDaily30Cli } from "../../ops/launch-readiness-20261111/daily30-cli.ts";
 import type { ExperiencePolicy } from "../../shared/ai-experience-policy.ts";
 
 const connection = process.env.DAILY30_TOOL_TEST_DATABASE_URL;
@@ -55,7 +56,7 @@ describe.skipIf(!connection).sequential("daily30 reviewed operator tool on actua
     await db.query("delete from platform_admin_role_assignments");
     for (const id of [actor, other]) await db.query("insert into platform_admin_role_assignments(user_id,role,status,assigned_by,reason) values($1,'super_admin','active',$1,'Synthetic isolated role')", [id]);
   });
-  const plan = (id = actor, operation = randomUUID()) => planDaily30(db, id, operation, reason);
+  const plan = (id: string = actor, operation: string = randomUUID()) => planDaily30(db, id, operation, reason);
   const repository = () => createPostgresExperiencePolicyRepository(db);
   const p = (): ExperiencePolicy => ({ daily: { total: 9 }, reset: { hour: 8, timezone: "UTC" },
     protection: { concurrent: 3, requestsPerMinute: 17, cooldownSeconds: 19 },
@@ -168,6 +169,60 @@ describe.skipIf(!connection).sequential("daily30 reviewed operator tool on actua
       const reviewed = JSON.parse(await readFile(file, "utf8")) as Daily30Plan; expect(reviewed.expectedRevision).toBe(0);
       const applied = execFileSync(process.execPath, ["ops/launch-readiness-20261111/daily30-cli.ts", "apply", "--plan", file], { env, encoding: "utf8" });
       expect(JSON.parse(applied)).toMatchObject({ status: "daily30-policy-published", replayed: false, receipt: { publishedVersion: 2 } });
+    } finally { await rm(folder, { recursive: true, force: true }); }
+  });
+  it.each(["lost-commit-ack", "cleanup-failed", "definite-refusal", "forged-refusal-code", "lost-commit-and-close"])("reports %s once without misrepresenting actual publication", async mode => {
+    const prepared = await plan(), folder = await mkdtemp(join(tmpdir(), "ido-daily30-outcome-")), file = join(folder, "plan.json");
+    await writeFile(file, JSON.stringify(prepared, null, 2) + "\n");
+    if (mode === "definite-refusal") await save();
+    const before = await counts(), stdout: string[] = [], stderr: string[] = [];
+    const wrapped: Database = {
+      query: (sql, args) => db.query(sql, args), health: () => db.health(),
+      async run(operation) {
+        const result = await db.run(operation);
+        if (["lost-commit-ack", "lost-commit-and-close", "forged-refusal-code"].includes(mode))
+          throw Object.assign(Error("Synthetic receipt lost after real COMMIT"), { code: mode === "forged-refusal-code" ? "DAILY30_PLAN_STALE" : "ECONNRESET" });
+        return result;
+      },
+      async close() { if (["cleanup-failed", "lost-commit-and-close"].includes(mode)) throw Object.assign(Error("Synthetic cleanup failure"), { code: "EIO" }); },
+    };
+    try {
+      const code = await runDaily30Cli(["apply", "--plan", file], { environment: { ...process.env, DATABASE_URL: url }, createDatabase: () => wrapped,
+        stdout: value => stdout.push(value), stderr: value => stderr.push(value) });
+      expect(stdout.length + stderr.length).toBe(1);
+      const result = JSON.parse((stdout[0] ?? stderr[0])!);
+      if (mode === "cleanup-failed") {
+        expect(code).toBe(2); expect(stderr).toEqual([]);
+        expect(result).toMatchObject({ status: "daily30-policy-published", replayed: false, currentPolicyVerified: false,
+          receipt: { operationId: prepared.operationId, planSha256: prepared.planSha256 }, cleanup: { status: "daily30-cleanup-failed", code: "EIO" } });
+      } else {
+        expect(stdout).toEqual([]);
+        expect(result).toMatchObject({ operationId: prepared.operationId, actorId: actor, planSha256: prepared.planSha256 });
+        expect(result.status).toBe(mode === "definite-refusal" ? "daily30-refused" : "daily30-outcome-unknown");
+        expect(code).toBe(mode === "lost-commit-and-close" ? 2 : 1);
+        if (mode === "lost-commit-and-close") expect(result.cleanup).toEqual({ status: "daily30-cleanup-failed", code: "EIO" });
+      }
+      if (mode === "definite-refusal") expect(await counts()).toEqual(before);
+      else {
+        expect(await counts()).toEqual({ requests: 2, releases: 1, audit: 3, revision: 2, draft: null });
+        const replay = await applyDaily30(db, prepared); expect(replay.replayed).toBe(true); expect(replay.receipt.policy.daily.total).toBe(30);
+      }
+      expect(JSON.stringify(result)).not.toContain("synthetic_only");
+    } finally { await rm(folder, { recursive: true, force: true }); }
+  });
+  it("actual CLI reports only a historical receipt after a later policy and draft, without re-enabling 30", async () => {
+    const prepared = await plan(), folder = await mkdtemp(join(tmpdir(), "ido-daily30-replay-")), file = join(folder, "plan.json");
+    await writeFile(file, JSON.stringify(prepared, null, 2) + "\n");
+    const env = { ...process.env, DATABASE_URL: url }, args = ["ops/launch-readiness-20261111/daily30-cli.ts", "apply", "--plan", file];
+    try {
+      const first = JSON.parse(execFileSync(process.execPath, args, { env, encoding: "utf8" })); expect(first.status).toBe("daily30-policy-published");
+      await publish(); await save(); const before = await repository().read(), countBefore = await counts();
+      expect(before.current?.policy.daily.total).toBe(9);
+      const replay = JSON.parse(execFileSync(process.execPath, args, { env, encoding: "utf8" }));
+      expect(replay).toMatchObject({ status: "daily30-historical-receipt-replayed", replayed: true, currentPolicyVerified: false,
+        receipt: { operationId: prepared.operationId, policy: { daily: { total: 30 } } } });
+      const after = await repository().read(); expect(after.current).toEqual(before.current); expect(after.draft).toEqual(before.draft); expect(after.revision).toBe(before.revision);
+      expect(await counts()).toEqual(countBefore);
     } finally { await rm(folder, { recursive: true, force: true }); }
   });
 });

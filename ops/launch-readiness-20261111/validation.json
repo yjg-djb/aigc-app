@@ -1,17 +1,22 @@
 {
   "format": "ido-daily30-tool-local-proof-v1",
   "status": "locally-verified-not-applied-to-server",
-  "checkedAt": "2026-11-11T04:55:02.0695836Z",
+  "checkedAt": "2026-11-11T08:51:44.958222+00:00",
   "tests": {
-    "total": 15,
+    "total": 22,
     "immutableAuditGuardsPreserved": true,
     "syntheticActorsOnly": true,
-    "postgresIntegration": 11,
-    "unit": 4,
+    "postgresIntegration": 17,
+    "unit": 5,
     "actualCliPlanAndApply": true,
-    "passed": 15,
+    "passed": 22,
     "full0149Ledger": true,
-    "skipped": 0
+    "skipped": 0,
+    "typedRefusalNotCodeMatching": true,
+    "actualCommitLostAcknowledgement": true,
+    "confirmedPublicationCleanupFailure": true,
+    "unknownAndCleanupCombinedFailure": true,
+    "historicalReplayPreservesLaterPolicyAndDraft": true
   },
   "typecheck": "passed",
   "eslint": "passed-zero-warnings",
@@ -28,17 +33,257 @@
   "client0149InstallVerified": false,
   "hashEncoding": "UTF-8 normalized LF",
   "sourceSha256": {
-    "ops/launch-readiness-20261111/daily30.ts": "b36b0c71c26bf125918589437443b20f04b08cef53cda5f2150651450790e60f",
-    "ops/launch-readiness-20261111/daily30-cli.ts": "7aa3837eed074ef92c66ef931f4b4de04cf4d266724baec82c633d191349b015",
-    "ops/launch-readiness-20261111/README.md": "9d8d0bd76fceeb725e36e087a00b2970312dc82377eeea022590956a75253155",
+    "ops/launch-readiness-20261111/daily30.ts": "8eed02c6677cd983c36009a96730f47835662323b704f10ae23261b2ca436bac",
+    "ops/launch-readiness-20261111/daily30-cli.ts": "486d767baecb82f8776f405d80ec43f660736858963fa71f6e0d494f986c8897",
+    "ops/launch-readiness-20261111/README.md": "6fbb1bdec7e5e7947afce611768fa31c6b8a9f8460292749b70fe4c03323b0f8",
     "ops/launch-readiness-20261111/tsconfig.json": "7c234935d972cbd1f4ebb1749dbce9fe65934a76d3e93d6b84ced2305ec64f30",
-    "tests/integration/daily30-tool-postgres.test.ts": "1c3a6880ec55908c8d6951ff983debc5cc0812e1af1d547e3ea5f829701918c7",
-    "tests/unit/daily30-plan.test.ts": "adb2ba0ed352df2af55a0cb7a6d40aa536be173b617501e68b387d6288869cad"
+    "tests/integration/daily30-tool-postgres.test.ts": "af50b6704bd22186b41ae45949b4d5c3fe4c885fdbed7b97d89f540ba2f9c222",
+    "tests/unit/daily30-plan.test.ts": "a7132beaf527c029d6e66a086cd9602675c8028212f01de68060e862120476f4",
+    "ops/launch-readiness-20261111/daily30-test-tsconfig.json": "b0f8c115fc4dfaf1568664185271d18f6f51a09037f40932d4f8f514cfa75a60"
   },
   "commands": [
-    "node node_modules/vitest/vitest.mjs run tests/integration/daily30-tool-postgres.test.ts tests/unit/daily30-plan.test.ts --reporter=verbose",
-    "node node_modules/typescript/bin/tsc -p ops/launch-readiness-20261111/tsconfig.json",
+    "node node_modules/vitest/vitest.mjs run tests/integration/daily30-tool-postgres.test.ts tests/unit/daily30-plan.test.ts tests/integration/migration0149-postgres.test.ts --reporter=verbose",
+    "node node_modules/typescript/bin/tsc -p ops/launch-readiness-20261111/tsconfig.json --pretty false",
+    "node node_modules/typescript/bin/tsc -p ops/launch-readiness-20261111/daily30-test-tsconfig.json --pretty false",
     "node node_modules/eslint/bin/eslint.js ops/launch-readiness-20261111/daily30.ts ops/launch-readiness-20261111/daily30-cli.ts tests/integration/daily30-tool-postgres.test.ts tests/unit/daily30-plan.test.ts --max-warnings=0"
   ],
-  "followupTypeValidation": "Negative fixture seal accepts Record<string, unknown>; 4 structural tests and eslint passed again. Full root tsc coordinated by image_gateway."
+  "validatedAgainstHead": "c4ecd4e3ae9d567c1eb30cd42a8deac7ac2f24c6",
+  "previousValidationRawSha256": "9cee199dc01f1a40d43697c62da3e4adbfb318b3b53b99e1519f9643d45e8aa2",
+  "revision": "Typed refusals, uncertain commit outcomes, cleanup failures and historical-only replay",
+  "dependencyValidation": {
+    "migration0149PostgresPassed": 31,
+    "combinedSuites": 3,
+    "combinedPassed": 53,
+    "combinedFailed": 0,
+    "combinedReportPath": ".tmp/daily30-outcome-test-result.json",
+    "combinedReportRawSha256": "1a30d2b7a055ab5d919c63a84a9001cd6f47489925db7dd076e982b05476c7ff",
+    "cases": [
+      {
+        "name": "daily30 reviewed operator tool on actual complete 0149 PostgreSQL plans read-only with conservative defaults and publishes through both existing commands/audits",
+        "status": "passed"
+      },
+      {
+        "name": "daily30 reviewed operator tool on actual complete 0149 PostgreSQL preserves every existing protection and purchase value, changing only total/reset",
+        "status": "passed"
+      },
+      {
+        "name": "daily30 reviewed operator tool on actual complete 0149 PostgreSQL serializes duplicate same-operation execution and never overwrites later publication or draft on replay",
+        "status": "passed"
+      },
+      {
+        "name": "daily30 reviewed operator tool on actual complete 0149 PostgreSQL rejects changed content or another actor reusing an already committed operation UUID",
+        "status": "passed"
+      },
+      {
+        "name": "daily30 reviewed operator tool on actual complete 0149 PostgreSQL rejects existing draft/schedule and stale revision without mutating those changes",
+        "status": "passed"
+      },
+      {
+        "name": "daily30 reviewed operator tool on actual complete 0149 PostgreSQL rejects policy revision or in-place current policy changes after review",
+        "status": "passed"
+      },
+      {
+        "name": "daily30 reviewed operator tool on actual complete 0149 PostgreSQL requires real active platform accounts and both edit/publish permissions including apply recheck",
+        "status": "passed"
+      },
+      {
+        "name": "daily30 reviewed operator tool on actual complete 0149 PostgreSQL rolls back the saved draft, revision and audits when publication fails",
+        "status": "passed"
+      },
+      {
+        "name": "daily30 reviewed operator tool on actual complete 0149 PostgreSQL rejects unknown fields, modified policy/digest and a partially used subordinate key",
+        "status": "passed"
+      },
+      {
+        "name": "daily30 reviewed operator tool on actual complete 0149 PostgreSQL refuses wrong database, missing runtime, modified ledger or admission function",
+        "status": "passed"
+      },
+      {
+        "name": "daily30 reviewed operator tool on actual complete 0149 PostgreSQL runs the actual Node CLI plan and apply with a review file and no URL in outputs",
+        "status": "passed"
+      },
+      {
+        "name": "daily30 reviewed operator tool on actual complete 0149 PostgreSQL reports lost-commit-ack once without misrepresenting actual publication",
+        "status": "passed"
+      },
+      {
+        "name": "daily30 reviewed operator tool on actual complete 0149 PostgreSQL reports cleanup-failed once without misrepresenting actual publication",
+        "status": "passed"
+      },
+      {
+        "name": "daily30 reviewed operator tool on actual complete 0149 PostgreSQL reports definite-refusal once without misrepresenting actual publication",
+        "status": "passed"
+      },
+      {
+        "name": "daily30 reviewed operator tool on actual complete 0149 PostgreSQL reports forged-refusal-code once without misrepresenting actual publication",
+        "status": "passed"
+      },
+      {
+        "name": "daily30 reviewed operator tool on actual complete 0149 PostgreSQL reports lost-commit-and-close once without misrepresenting actual publication",
+        "status": "passed"
+      },
+      {
+        "name": "daily30 reviewed operator tool on actual complete 0149 PostgreSQL actual CLI reports only a historical receipt after a later policy and draft, without re-enabling 30",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration requires explicit missing installation, preserves a completed old paid job and adds only 0149",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration accepts existing runtime rewrite on exact 0148 without changing its policy or prior usage",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration refuses checksum ledger corruption without side effects",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration refuses missing ledger corruption without side effects",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration refuses extra ledger corruption without side effects",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration refuses missing/changed admission and disabled trigger",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration refuses installed runtime version drift instead of treating a version row as sufficient",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration refuses installed runtime body drift instead of treating a version row as sufficient",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration refuses installed runtime trigger drift instead of treating a version row as sufficient",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration refuses 'experience_settlement' 'event' changes in plan, apply and reconciliation",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration refuses 'experience_settlement' 'column' changes in plan, apply and reconciliation",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration refuses 'experience_settlement' 'missing-when' changes in plan, apply and reconciliation",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration refuses 'experience_settlement' 'changed-when' changes in plan, apply and reconciliation",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration refuses 'experience_purchase' 'event' changes in plan, apply and reconciliation",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration refuses 'experience_purchase' 'column' changes in plan, apply and reconciliation",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration refuses 'experience_purchase' 'added-when' changes in plan, apply and reconciliation",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration refuses 'experience_account_erasure' 'event' changes in plan, apply and reconciliation",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration refuses 'experience_account_erasure' 'column' changes in plan, apply and reconciliation",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration refuses 'experience_account_erasure' 'missing-when' changes in plan, apply and reconciliation",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration refuses 'experience_account_erasure' 'changed-when' changes in plan, apply and reconciliation",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration refuses the admission trigger with the right event and column but WHEN(false)",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration refuses changed policy revision or installation after plan instead of overwriting it",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration refuses a running job and returns no schema changes",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration rolls back installation, new guard and ledger when final ledger insertion fails",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration serializes concurrent requests and reconciles exact ledger without claiming operation ownership or resetting later policy",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration rejects invalid/forged plan, another DB identity and a false final migration state",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration uses generated CLI plan, refuses duplicate JSON keys and reconciles the raw saved plan",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration CLI reports 'lost-commit-ack' without contradicting the actual transaction",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration CLI reports 'cleanup-failed' without contradicting the actual transaction",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration CLI reports 'definite-refusal' without contradicting the actual transaction",
+        "status": "passed"
+      },
+      {
+        "name": "bounded actual 0148 to 0149 migration upgrades old 20-limit/expired-credit data, then the separate daily30 tool admits 30 actual tasks and refuses 31",
+        "status": "passed"
+      },
+      {
+        "name": "daily30 strict reviewed plan structure brands explicit refusals by type, never by matching code or message text",
+        "status": "passed"
+      },
+      {
+        "name": "daily30 strict reviewed plan structure accepts only the fixed database, exact ledger and conservative default policy",
+        "status": "passed"
+      },
+      {
+        "name": "daily30 strict reviewed plan structure rejects a rewritten next policy even when the reviewer hash is recomputed",
+        "status": "passed"
+      },
+      {
+        "name": "daily30 strict reviewed plan structure rejects stale digest, noncanonical UUID, duplicate permissions and malformed time",
+        "status": "passed"
+      },
+      {
+        "name": "daily30 strict reviewed plan structure creates stable separate subordinate UUIDs bound to each operation",
+        "status": "passed"
+      }
+    ]
+  },
+  "dependencySourceLfSha256": {
+    "ops/launch-readiness-20261111/migration0149.ts": "e10131cc152ad971967c48ce597c0e5da7f806d39b3fd602b5dca92f933c4e4d",
+    "ops/launch-readiness-20261111/migration0149-cli.ts": "0b70088e16b6b9334aefb950a140d3ef8647d4271eba0da20d5d48273e7fd289",
+    "tests/integration/migration0149-postgres.test.ts": "8ea3b4ed9e659ff35b136b1bad2b6d938eb5a7fac83d3a5a3dcfb31818ea18d6"
+  },
+  "testTypecheck": "passed",
+  "cleanup": {
+    "isolatedPorts": [
+      56449,
+      56450
+    ],
+    "targetAndTemplateDatabasesRemoved": true,
+    "ownedContainersAndAnonymousVolumesRemoved": true
+  }
 }
