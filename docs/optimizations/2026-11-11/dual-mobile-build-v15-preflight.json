@@ -1,0 +1,117 @@
+{
+  "status": "local-preflight-passed-awaiting-server-deployment-verification",
+  "date": "2026-11-11",
+  "timezone": "Asia/Shanghai",
+  "sourceCommit": "3b34e5c7dfa5665bcf90ba42358bad9dc510f546",
+  "checkpoint": "codex/checkpoint-batch-release-20261111",
+  "authorization": {
+    "userRequest": "好了，以上的优化改动，现在开始部署以及构建新的安装包",
+    "approvedAt": "2026-11-11",
+    "approvalTimezone": "Asia/Shanghai",
+    "authorizedJobs": {
+      "ios": 1,
+      "android": 1
+    },
+    "retryAuthorized": false,
+    "sourceCommit": "3b34e5c7dfa5665bcf90ba42358bad9dc510f546",
+    "checkpoint": "codex/checkpoint-batch-release-20261111",
+    "uploadManifestSha256": "a4a176eb0bce7df8271a6769a3c1a87c282e510f7e54cc9d1771d971216bc39e",
+    "expectedVersions": {
+      "ios": "35",
+      "android": "27",
+      "authority": "EAS remote autoIncrement; expected only, verify actual receipts"
+    },
+    "gates": {
+      "sourceArchive": "996 Git blobs verified against fixed commit",
+      "easCopy": "996 files verified offline",
+      "offlineCheck": "ios + android offline-source-verified",
+      "launcherRegression": "10/10",
+      "mobileGuardrails": "passed",
+      "stagingBuildBinding": "passed",
+      "actualProfiles": "ios internal-release; android internal-video-android; 14 installed dependency versions verified",
+      "localBundle": "passed: iOS 1235 modules / Android 1232 modules; both exit 0",
+      "checkoutReadiness": "pending fresh check after this server deployment",
+      "displayImages": "pending fresh check after this server deployment",
+      "postExportSource": "source/.expo only removed after resolved-path and no-link checks; both --check passed again"
+    },
+    "executionState": "prepared-not-executed",
+    "cloudJobsStarted": 0,
+    "uploaded": false,
+    "binaryBuilt": false
+  },
+  "archive": {
+    "archive": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\.tmp\\dual-mobile-build-20261111-v1\\input.zip",
+    "sha256": "18c5e642d5a9d11592bd39a4f27f6ec4a7360b1badc6126b02fd4e2ce738e7fc",
+    "bytes": 11829299,
+    "sourceCommit": "3b34e5c7dfa5665bcf90ba42358bad9dc510f546",
+    "files": 996,
+    "sourceBytes": 14476647
+  },
+  "manifest": {
+    "path": "docs/optimizations/2026-11-11/dual-mobile-build-v15-upload-manifest.json",
+    "files": 996,
+    "bytes": 14476647,
+    "manifestSha256": "a4a176eb0bce7df8271a6769a3c1a87c282e510f7e54cc9d1771d971216bc39e",
+    "easCopyVerified": true,
+    "uploaded": false
+  },
+  "launcher": "scripts/eas-dual-mobile-build-20261111-v1.cjs",
+  "executionProfiles": {
+    "ios": "internal-release",
+    "android": "internal-video-android"
+  },
+  "nodeVersion": "v24.22.1",
+  "easCliVersion": "21.5.0",
+  "checks": {
+    "launcherRegression": {
+      "passed": 10,
+      "failed": 0
+    },
+    "mobileGuardrails": "passed",
+    "stagingBuildBinding": "passed",
+    "gitBlobsVerified": true,
+    "easNoVcsCopyVerified": true,
+    "actualProfileConfigs": "passed",
+    "installedDependencyVersions": 14,
+    "iosOfflineCheck": "passed after export cleanup",
+    "androidOfflineCheck": "passed after export cleanup",
+    "localJavaScriptExport": {
+      "ios": {
+        "exitCode": 0,
+        "modules": 1235
+      },
+      "android": {
+        "exitCode": 0,
+        "modules": 1232
+      }
+    },
+    "generatedNativeProjects": false
+  },
+  "knownWarnings": [
+    "Existing @noble/hashes 1.8.0 ./crypto.js package-exports fallback warning in both JS exports; no dependencies changed.",
+    "Existing mobile guardrail warnings retain internal-only SDK/media/voice candidates and component responsibility review thresholds."
+  ],
+  "candidateWindow": {
+    "acceptedAt": "2026-11-09T03:00:00.000Z",
+    "expiresAt": "2026-11-16T03:00:00.000Z",
+    "productionEligible": false,
+    "changed": false
+  },
+  "pendingBeforeCloudExecution": [
+    "Fresh checkout readiness against the newly deployed service",
+    "Fresh display image verification against the newly deployed service",
+    "Confirm remote build versions; 35 / 27 are expectations only"
+  ],
+  "nativeConfigChanged": false,
+  "candidateDatesChanged": false,
+  "cloudJobsStarted": 0,
+  "uploaded": false,
+  "binaryBuilt": false,
+  "notClaimed": [
+    "Native compile success",
+    "Physical-device acceptance",
+    "Authenticated checkout or payment acceptance",
+    "Server deployment completion"
+  ],
+  "evidenceDirectory": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\.tmp\\dual-mobile-build-20261111-v1"
+}
