@@ -2,7 +2,7 @@
   "candidateId": "creation-materials-internal-20261109-v1",
   "hashFormat": "sha256-utf8-lf",
   "files": {
-    "app.config.mjs": "e4fbd3ce55072c92462cfb8237bcdae8b6f2f2b67c01c868266e5777eac27711",
+    "app.config.mjs": "a0131d0295076826dcfe8f5e345f9568deda25e1775ec1e1f067263ded7fe41d",
     "config/materials-main-candidate.cjs": "80d8cb1e3587fd86c26c32b6eab4c8c47caabe15c127f729344a87b90c4d1212",
     "config/materials-main-candidate.json": "d1848809738f9171e90fcf71c0984a0c1daf43f30223fb15aa5dd80832c6262a",
     "package.json": "eed383373b0e4325d9cf2ef498319e0407126817623762822eb3de5fa5a9fc36",

@@ -61,8 +61,8 @@ it("G8 keeps support codes collapsed until asked for", () => {
   expect(render(<ProblemReference />).container.textContent).toBe("");
 });
 
-it("G5 shows connection diagnostics only in internal test packages", () => {
+it("G5 preserves diagnostics for legacy packages without explicit build purpose", () => {
   expect(isInternalTestBuild({ status: "configured", baseUrl: "https://staging.fcztcx.com/mobile-candidate/app-api", timeoutMs: 12000 })).toBe(true);
   expect(isInternalTestBuild({ status: "configured", baseUrl: "http://127.0.0.1:8787", timeoutMs: 12000 })).toBe(true);
-  expect(isInternalTestBuild({ status: "configured", baseUrl: "https://api.ido.example", timeoutMs: 12000 })).toBe(false);
+  expect(isInternalTestBuild({ status: "configured", baseUrl: "https://api.ido.example", timeoutMs: 12000 })).toBe(true);
 });

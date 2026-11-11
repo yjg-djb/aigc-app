@@ -14,7 +14,7 @@ const base = {
 Object.assign(process.env, base, { MOBILE_ENV: "development" });
 const { createConfig } = await import("../app.config.mjs");
 const configs = ["development", "staging"].map((environment) =>
-  createConfig({ ...base, MOBILE_ENV: environment }),
+  createConfig({ ...base, MOBILE_ENV: environment, EXPO_PUBLIC_MOBILE_ENV: environment }),
 );
 
 assert.deepEqual(configs.map((config) => config.extra.publicRuntime.environment), ["development", "staging"]);
@@ -34,14 +34,23 @@ for (const config of configs) {
     assert.equal(serialized.includes(forbidden), false, `public config contains forbidden key: ${forbidden}`);
   }
 }
-assert.throws(() => createConfig({ ...base, MOBILE_ENV: "production" }), /VIDEO_INTERNAL_CANDIDATE_DENIED/);
+assert.throws(() => createConfig({ ...base, MOBILE_ENV: "production", EXPO_PUBLIC_MOBILE_ENV: "production" }), /VIDEO_INTERNAL_CANDIDATE_DENIED/);
+// The mirror transports MOBILE_ENV into JS; it cannot select a different audience or bypass native gates.
+assert.equal(createConfig({ ...base, MOBILE_ENV: "development" }).extra.publicRuntime.environment, "development");
+for (const mirror of ["production", "preview", "", " staging "]) {
+  assert.throws(() => createConfig({ ...base, MOBILE_ENV: "staging", EXPO_PUBLIC_MOBILE_ENV: mirror }), /EXPO_PUBLIC_MOBILE_ENV/);
+}
+for (const build of [{ EAS_BUILD: "true" }, { EAS_BUILD_PROFILE: "development" }, { MOBILE_ENV: "production" }]) {
+  assert.throws(() => createConfig({ ...base, MOBILE_ENV: "staging", ...build }), /EXPO_PUBLIC_MOBILE_ENV/);
+}
+assert.throws(() => createConfig({ ...base, MOBILE_ENV: "preview", EXPO_PUBLIC_MOBILE_ENV: "preview" }), /MOBILE_ENV must be one of/);
 const appIcon = fs.readFileSync(path.join(root, configs[0].icon));
 assert.equal(appIcon.subarray(0, 8).toString("hex"), "89504e470d0a1a0a", "app icon must be PNG");
 assert.equal(appIcon.readUInt32BE(16), appIcon.readUInt32BE(20), "app icon must be square");
 assert.ok(appIcon.readUInt32BE(16) >= 1024, "app icon must cover iOS's largest generated size");
 assert.equal(appIcon[25], 2, "approved app icon must remain opaque RGB");
 assert.throws(() => createConfig({ ...base, MOBILE_ENV: "" }), /MOBILE_ENV must be one of/);
-assert.throws(() => createConfig({ ...base, MOBILE_ENV: "production", MOBILE_IOS_BUNDLE_ID: "com.example.spike.mobile" }), /must not reuse/);
+assert.throws(() => createConfig({ ...base, MOBILE_ENV: "production", EXPO_PUBLIC_MOBILE_ENV: "production", MOBILE_IOS_BUNDLE_ID: "com.example.spike.mobile" }), /must not reuse/);
 assert.equal(fs.existsSync(path.join(root, "ios")), false);
 assert.equal(fs.existsSync(path.join(root, "android")), false);
 
@@ -55,6 +64,7 @@ assert.equal(development.distribution, "internal");
 assert.deepEqual(development.env, {
   ...base,
   MOBILE_ENV: "staging",
+  EXPO_PUBLIC_MOBILE_ENV: "staging",
   MOBILE_DEVELOPMENT_CLIENT: "true",
   EXPO_PUBLIC_API_BASE_URL: "https://staging.fcztcx.com/mobile-candidate/app-api",
   EXPO_PUBLIC_API_TIMEOUT_MS: "12000",
@@ -67,6 +77,7 @@ assert.equal(internalRelease.android.buildType, "apk");
 assert.deepEqual(internalRelease.env, {
   ...base,
   MOBILE_ENV: "staging",
+  EXPO_PUBLIC_MOBILE_ENV: "staging",
   MOBILE_DEVELOPMENT_CLIENT: "false",
   EXPO_PUBLIC_API_BASE_URL: "https://staging.fcztcx.com/mobile-candidate/app-api",
   EXPO_PUBLIC_API_TIMEOUT_MS: "12000",
@@ -82,6 +93,7 @@ assert.equal(internalAndroid.android.buildType, "apk");
 assert.deepEqual(internalAndroid.env, {
   ...base,
   MOBILE_ENV: "staging",
+  EXPO_PUBLIC_MOBILE_ENV: "staging",
   MOBILE_DEVELOPMENT_CLIENT: "false",
   EXPO_PUBLIC_API_BASE_URL: "https://staging.fcztcx.com/mobile-candidate/app-api",
   EXPO_PUBLIC_API_TIMEOUT_MS: "12000",
@@ -100,6 +112,15 @@ assert.deepEqual(androidConfig.extra.alipayAndroidCandidate, { id: "alipay-andro
 assert.throws(() => createConfig({ ...internalAndroid.env, IDO_ALIPAY_MAIN_CANDIDATE: "alipay-ios-internal-20261109-v1" }), /ALIPAY_(MAIN_|ANDROID_)?CANDIDATE_DENIED/);
 assert.throws(() => createConfig({ ...internalAndroid.env, EAS_BUILD_PLATFORM: "ios" }), /CANDIDATE_DENIED/);
 
+for (const [profile, value] of Object.entries(eas.build)) {
+  assert.equal(value.env.EXPO_PUBLIC_MOBILE_ENV, value.env.MOBILE_ENV, `${profile}: exact purpose mirror`);
+  const missing = { ...value.env, EAS_BUILD_PROFILE: profile };
+  delete missing.EXPO_PUBLIC_MOBILE_ENV;
+  assert.throws(() => createConfig(missing), /EXPO_PUBLIC_MOBILE_ENV/, `${profile}: missing mirror`);
+  assert.throws(() => createConfig({ ...value.env, MOBILE_ENV: "production", EXPO_PUBLIC_MOBILE_ENV: "production" }),
+    /VIDEO_INTERNAL_CANDIDATE_DENIED/, `${profile}: production remains inadmissible`);
+}
+
 const easIgnore = fs.readFileSync(path.join(root, ".easignore"), "utf8");
 for (const excluded of ["spikes/", "node_modules/", ".pnpm-store/", ".local-tools/"]) {
   assert.equal(easIgnore.includes(excluded), true, `.easignore must exclude ${excluded}`);
@@ -112,6 +133,7 @@ const publicEnvironmentKeys = envExample
   .filter((line) => line.startsWith("EXPO_PUBLIC_"))
   .map((line) => line.split("=", 1)[0]);
 assert.deepEqual(publicEnvironmentKeys, [
+  "EXPO_PUBLIC_MOBILE_ENV",
   "EXPO_PUBLIC_API_BASE_URL",
   "EXPO_PUBLIC_API_TIMEOUT_MS",
   "EXPO_PUBLIC_OIDC_ISSUER",

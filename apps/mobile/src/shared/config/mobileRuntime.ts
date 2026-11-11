@@ -21,6 +21,7 @@ declare const process: {
   readonly env: {
     readonly EXPO_PUBLIC_API_BASE_URL?: string;
     readonly EXPO_PUBLIC_API_TIMEOUT_MS?: string;
+    readonly EXPO_PUBLIC_MOBILE_ENV?: string;
   };
 };
 
@@ -78,10 +79,28 @@ export const mobileApiConfiguration = resolveMobileApiConfiguration({
   apiTimeoutMs: process.env.EXPO_PUBLIC_API_TIMEOUT_MS,
 });
 
+export type MobileBuildEnvironment = "development" | "staging" | "production";
+export type MobileBuildEnvironmentConfiguration =
+  | { readonly status: "configured"; readonly environment: MobileBuildEnvironment }
+  | { readonly status: "unavailable"; readonly reason: "configuration-missing" | "configuration-invalid" };
+
+/** This is the checked public mirror of MOBILE_ENV, never a native capability or release admission. */
+export function resolveMobileBuildEnvironment(value: string | undefined): MobileBuildEnvironmentConfiguration {
+  if (value === undefined) return { status: "unavailable", reason: "configuration-missing" };
+  if (value !== "development" && value !== "staging" && value !== "production") {
+    return { status: "unavailable", reason: "configuration-invalid" };
+  }
+  return { status: "configured", environment: value };
+}
+
+export const mobileBuildEnvironment = resolveMobileBuildEnvironment(process.env.EXPO_PUBLIC_MOBILE_ENV);
 export const INTERNAL_TEST_API_BASE_URL = "https://staging.fcztcx.com/mobile-candidate/app-api";
-/** Internal test packages (staging API or a local server) show support diagnostics; a production package never does. */
-export function isInternalTestBuild(configuration: MobileApiConfiguration = mobileApiConfiguration): boolean {
-  if (configuration.status !== "configured") return true;
-  const url = new URL(configuration.baseUrl);
-  return configuration.baseUrl === INTERNAL_TEST_API_BASE_URL || isLoopback(url.hostname);
+/** A host change cannot hide internal diagnostics. Old/misconfigured packages retain them conservatively.
+ * Production eligibility is enforced independently by app.config and the native candidate gates. */
+export function isInternalTestBuild(
+  configuration: MobileApiConfiguration = mobileApiConfiguration,
+  buildEnvironment: MobileBuildEnvironmentConfiguration = mobileBuildEnvironment,
+): boolean {
+  return configuration.status !== "configured" || buildEnvironment.status !== "configured"
+    || buildEnvironment.environment !== "production";
 }

@@ -33,7 +33,7 @@ test("production, unknown hosts, unknown distribution and unbound cloud builds a
   }
   assert.throws(() => videoCandidateForBuild(env, pkg, { build: { ...eas.build,
     "internal-video-android": { ...eas.build["internal-video-android"], distribution: "store" } } }, now));
-  assert.throws(() => createConfig({ ...env, MOBILE_ENV: "production" }), /VIDEO_INTERNAL_CANDIDATE_DENIED/);
+  assert.throws(() => createConfig({ ...env, MOBILE_ENV: "production", EXPO_PUBLIC_MOBILE_ENV: "production" }), /VIDEO_INTERNAL_CANDIDATE_DENIED/);
 });
 test("exact dependency, framework baseline and fixed deadline cannot silently change", () => {
   for (const time of [Date.parse(candidate.acceptedAt) - 1, Date.parse(candidate.expiresAt), NaN]) {

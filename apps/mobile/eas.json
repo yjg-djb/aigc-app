@@ -10,6 +10,7 @@
       "distribution": "internal",
       "env": {
         "MOBILE_ENV": "staging",
+        "EXPO_PUBLIC_MOBILE_ENV": "staging",
         "MOBILE_IOS_BUNDLE_ID": "com.fcztcx.mobile",
         "MOBILE_ANDROID_APPLICATION_ID": "com.fcztcx.mobile",
         "MOBILE_APP_SCHEME": "fcztcx",
@@ -28,6 +29,7 @@
       },
       "env": {
         "MOBILE_ENV": "staging",
+        "EXPO_PUBLIC_MOBILE_ENV": "staging",
         "MOBILE_IOS_BUNDLE_ID": "com.fcztcx.mobile",
         "MOBILE_ANDROID_APPLICATION_ID": "com.fcztcx.mobile",
         "MOBILE_APP_SCHEME": "fcztcx",
@@ -49,6 +51,7 @@
       },
       "env": {
         "MOBILE_ENV": "staging",
+        "EXPO_PUBLIC_MOBILE_ENV": "staging",
         "MOBILE_IOS_BUNDLE_ID": "com.fcztcx.mobile",
         "MOBILE_ANDROID_APPLICATION_ID": "com.fcztcx.mobile",
         "MOBILE_APP_SCHEME": "fcztcx",

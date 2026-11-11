@@ -7,7 +7,7 @@ import { createMobileApiClient } from "../../apps/mobile/src/platform/network/ap
 const binding = JSON.parse(await readFile(new URL("../../config/mobile-staging-candidate.json", import.meta.url), "utf8"));
 const eas = JSON.parse(await readFile(new URL("../../apps/mobile/eas.json", import.meta.url), "utf8"));
 
-for (const profile of ["development", "internal-release"]) {
+for (const profile of ["development", "internal-release", "internal-video-android"]) {
   test(`${profile} preserves the candidate namespace through the real API client`, async () => {
     const configuration = checkMobileStagingBuildBinding(binding, eas)[profile];
     const requests = [];
@@ -25,6 +25,8 @@ for (const profile of ["development", "internal-release"]) {
     ["EXPO_PUBLIC_API_BASE_URL", "https://staging.fcztcx.com/app-api"],
     ["EXPO_PUBLIC_OIDC_ISSUER", "https://staging.fcztcx.com/auth/realms/ido-staging"],
     ["MOBILE_APP_SCHEME", "fcztcx-spike"],
+    ["EXPO_PUBLIC_MOBILE_ENV", "production"],
+    ["EXPO_PUBLIC_MOBILE_ENV", undefined],
   ]) {
     test(`${profile} rejects ${key} drift independently`, () => {
       const changed = structuredClone(eas);

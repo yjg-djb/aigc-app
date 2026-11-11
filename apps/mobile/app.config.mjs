@@ -28,6 +28,16 @@ export function createConfig(environment = process.env) {
     throw new Error(`MOBILE_ENV must be one of: ${[...ENVIRONMENTS].join(", ")}`);
   }
 
+  // Carry the existing build purpose into JS; this mirror grants no production/native admission.
+  // Legacy local config inspection may omit it, but a named/cloud build and production never may.
+  const publicEnvironment = environment.EXPO_PUBLIC_MOBILE_ENV;
+  const buildRequiresMirror = environment.EAS_BUILD === "true" || Boolean(environment.EAS_BUILD_PROFILE)
+    || mobileEnvironment === "production";
+  if ((publicEnvironment === undefined && buildRequiresMirror)
+    || (publicEnvironment !== undefined && publicEnvironment !== mobileEnvironment)) {
+    throw new Error("EXPO_PUBLIC_MOBILE_ENV must be present for a build and exactly match MOBILE_ENV.");
+  }
+
   const bundleIdentifier = required(environment, "MOBILE_IOS_BUNDLE_ID", IOS_IDENTIFIER);
   const androidPackage = required(environment, "MOBILE_ANDROID_APPLICATION_ID", ANDROID_IDENTIFIER);
   const scheme = required(environment, "MOBILE_APP_SCHEME", APP_SCHEME);

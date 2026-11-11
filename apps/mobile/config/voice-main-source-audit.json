@@ -2,7 +2,7 @@
   "candidateId": "voice-input-internal-20261109-v1",
   "hashFormat": "sha256-utf8-lf",
   "files": {
-    "app.config.mjs": "e4fbd3ce55072c92462cfb8237bcdae8b6f2f2b67c01c868266e5777eac27711",
+    "app.config.mjs": "a0131d0295076826dcfe8f5e345f9568deda25e1775ec1e1f067263ded7fe41d",
     "config/voice-main-candidate.cjs": "073a1fd1af41599a3cff6ae4e23cf2368a58c5f881612100a67ac9668208e27c",
     "config/voice-main-candidate.json": "c4a3948790773609d0320e8d9171d256f59d91d84397d8f1d36162289174ea5d",
     "modules/voice/android/build.gradle": "274040a0d068158c04854667f03b7b72481b214a316363d959c1865524c08f3c",

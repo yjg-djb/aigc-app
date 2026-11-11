@@ -21,6 +21,16 @@ export function normalizePublicAssetOrigin(value: string | undefined): string | 
   }
 }
 
+// The official API reuses the current service; historical public assets remain on the old origin.
+// This is a fixed namespace compatibility mapping, not a general cross-origin or private-image gateway.
+const FORMAL_API_ORIGIN = "https://api.fcztcx.com";
+const LEGACY_PUBLIC_ASSET_ORIGIN = "https://staging.fcztcx.com";
+const LEGACY_PUBLIC_ASSET_PREFIX = "/mobile-candidate/static/";
+function legacyPublicAssetOrigin(origin: string | null, pathname: string): string | null {
+  return origin === FORMAL_API_ORIGIN && pathname.startsWith(LEGACY_PUBLIC_ASSET_PREFIX)
+    ? LEGACY_PUBLIC_ASSET_ORIGIN : null;
+}
+
 export function normalizePublicAssetUrl(value: string | null, origin: string | null): string | null {
   if (value === null) return null;
   const candidate = value.trim();
@@ -34,6 +44,9 @@ export function normalizePublicAssetUrl(value: string | null, origin: string | n
     if (url === null) throw new Error("asset origin missing");
     const protocolAllowed = url.protocol === "https:" || (url.protocol === "http:" && isLoopback(url.hostname));
     if (!protocolAllowed || url.username || url.password) throw new Error("unsafe asset URL");
+    const legacyOrigin = candidate.startsWith(LEGACY_PUBLIC_ASSET_PREFIX) && url.origin === origin
+      ? legacyPublicAssetOrigin(origin, url.pathname) : null;
+    if (legacyOrigin) return new URL(`${url.pathname}${url.search}${url.hash}`, legacyOrigin).toString();
     return url.toString();
   } catch (cause) {
     throw new MobileApiError({
@@ -62,7 +75,8 @@ export function publicImageForDisplay(uri: string, origin: string | null, usage:
   try { url = new URL(uri); } catch { return uri; }  // Not absolute: show it unchanged rather than fail the render.
   // Only these immutable derivatives have been published and verified. Do not
   // rewrite signed URLs, unrelated hosts, or invent variants for other assets.
-  if (url.origin === origin && !url.search && !url.hash && /^\/mobile-candidate\/static\/experience-catalog-v1\/(tshirt|pants|ski|ring|necklace|bracelet)-0[1-5]\.png$/u.test(url.pathname)) {
+  const knownOrigin = url.origin === origin || url.origin === legacyPublicAssetOrigin(origin, url.pathname);
+  if (knownOrigin && !url.username && !url.password && !url.search && !url.hash && /^\/mobile-candidate\/static\/experience-catalog-v1\/(tshirt|pants|ski|ring|necklace|bracelet)-0[1-5]\.png$/u.test(url.pathname)) {
     const fitsMobile = pixelWidth <= MOBILE_DERIVATIVE_EDGE && pixelHeight <= MOBILE_DERIVATIVE_EDGE;
     url.pathname = url.pathname.replace(/\.png$/u, fitsMobile ? ".mobile-v1.jpg" : ".display-v1.jpg");
     return url.toString();

@@ -16,9 +16,10 @@ export function checkMobileStagingBuildBinding(binding, eas) {
   assert.equal(binding.expectedRuntime.apiContractVersion, MOBILE_RUNTIME_COMPATIBILITY.apiContractVersion);
   assert.ok(MOBILE_SUPPORTED_DATABASE_SCHEMA_VERSIONS.includes(binding.expectedRuntime.schemaVersion), "candidate schema is not reviewed by the client");
   const resolved = {};
-  for (const name of ["development", "internal-release"]) {
+  for (const name of ["development", "internal-release", "internal-video-android"]) {
     const env = eas.build[name].env;
     assert.equal(env.MOBILE_ENV, "staging", `${name}: environment`);
+    assert.equal(env.EXPO_PUBLIC_MOBILE_ENV, env.MOBILE_ENV, `${name}: public build purpose drift`);
     assert.equal(env.EXPO_PUBLIC_API_BASE_URL, binding.apiBaseUrl, `${name}: candidate API drift`);
     assert.equal(env.EXPO_PUBLIC_OIDC_ISSUER, binding.oidcIssuer, `${name}: candidate issuer drift`);
     assert.equal(env.MOBILE_ANDROID_APPLICATION_ID, binding.androidApplicationId, `${name}: Android identity drift`);
