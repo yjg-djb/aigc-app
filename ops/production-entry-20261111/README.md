@@ -1,6 +1,6 @@
 # 正式 API 入口：本地兼容准备
 
-用户已选择复用现有服务器、账号和业务栈，新增稳定正式 API 域名。本步骤固定目标为 `https://api.fcztcx.com`，只新增入口；已有 `staging.fcztcx.com` 的登录 issuer、支付通知和历史素材继续使用。本目录提供独立的 HTTP 验证入口安装器；本地准备不代表已执行线上安装。尚未修改 DNS、签发新证书或构建 APP。正式业务入口与证书续期按后续阶段验收。
+用户已选择复用现有服务器、账号和业务栈，新增稳定正式 API 域名。本步骤固定目标为 `https://api.fcztcx.com`，只新增入口；已有 `staging.fcztcx.com` 的登录 issuer、支付通知和历史素材继续使用。HTTP 验证入口已由用户安装并回传结果；用户已新增 API DNS，助手公网解析及 HTTP 检查通过。当前准备独立证书申请，尚未签发新证书、启用新 HTTPS 业务入口或构建新 APP。正式业务入口与证书续期按后续阶段验收。
 
 ## HTTP 验证入口单文件安装包
 
@@ -11,6 +11,14 @@
 重载前失败只精确撤销本次未加载的新配置；重载发出后失败记录生效未知或验收失败，保留现场，不自动重试、回滚或停止旧服务。成功后同一命令仅只读复核，失败或未完成操作须先审查。原始配置、输出和回执保存在 root 私有目录，不直接打印原配置或私钥。
 
 该步骤不操作 DNS、Certbot、HTTPS、业务代理、数据库或安装包。HTTP 业务请求返回 426；完成标志是 `http-bootstrap-installed`，不表示正式 API 已上线。后续才新增 DNS、签发独立证书、启用 HTTPS 和执行业务兼容验收。
+
+## 独立证书签发准备
+
+`issue-certificate.py` 只调用系统 `/usr/bin/certbot certonly --webroot` 为 `api.fcztcx.com` 新建 `ido-production-api`，使用现有唯一生产ACME账户，不注册新账户、不要求传递密钥。它检查独立live/archive/renewal位置不存在、专属webroot权限，并预检默认cli.ini。允许的仅是密钥类型/长度、输出、日志数量、邮箱及发行版续期提示等通用选项；安装器、hook、其他域名、CSR、外部配置及自定义存储路径均拒绝。目录hook另由`--no-directory-hooks`禁用。
+
+`--config /dev/null`不代表忽略默认文件；不能删掉上述预检。XDG配置路径必须与系统Certbot读取位置一致，空值/相对路径/展开字符拒绝。本工具未验证Snap或其他安装形式，发现非系统路径时停止而不假称兼容。脚本不调用Nginx、systemctl、renew、expand或force-renewal；成功后打印公开证书的有效期/SAN及`IDO_API_CERTIFICATE_ISSUED_HTTPS_PENDING`，HTTPS启用与专属续期hook另行执行。失败不自动重试。
+
+官方依据：[Certbot webroot及配置说明](https://eff-certbot.readthedocs.io/en/stable/using.html)、[Certbot2.9账户及证书选择实现](https://github.com/certbot/certbot/blob/v2.9.0/certbot/certbot/_internal/main.py)。本地验证范围以`certificate-issue-validation-v1.json`记录为准；解析器和拒绝分支测试不代表已经与ACME完成真实签发。
 
 ## 已实现
 

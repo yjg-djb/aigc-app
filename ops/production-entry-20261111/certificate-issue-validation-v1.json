@@ -1,0 +1,39 @@
+{
+  "status": "passed",
+  "testsRun": 14,
+  "skipped": 0,
+  "cases": [
+    "__main__.CertificateGuardTests.test_account_symlink_refused",
+    "__main__.CertificateGuardTests.test_all_service_hooks_and_extra_scope_keys_are_rejected",
+    "__main__.CertificateGuardTests.test_each_existing_lineage_location_refused",
+    "__main__.CertificateGuardTests.test_large_config_refused",
+    "__main__.CertificateGuardTests.test_missing_multiple_or_invalid_accounts_refused",
+    "__main__.CertificateGuardTests.test_multiline_and_unknown_config_syntax_refused",
+    "__main__.CertificateGuardTests.test_real_certbot_parser_selects_webroot_without_installer_or_hooks",
+    "__main__.CertificateGuardTests.test_real_parser_dev_null_does_not_clear_default_configuration",
+    "__main__.CertificateGuardTests.test_safe_distribution_config_and_exact_existing_account",
+    "__main__.CertificateGuardTests.test_symlink_config_refused_without_following",
+    "__main__.CertificateGuardTests.test_webroot_writable_or_symlink_refused",
+    "__main__.CertificateGuardTests.test_writable_config_refused",
+    "__main__.CertificateGuardTests.test_xdg_absolute_and_unset_match_expected_paths",
+    "__main__.CertificateGuardTests.test_xdg_empty_relative_tilde_and_glob_are_refused"
+  ],
+  "certbotVersion": "2.9.0",
+  "pythonVersion": "3.12.15 (main, Oct  6 2026, 02:02:22) [GCC 14.2.0]",
+  "realPosixPermissions": true,
+  "realCertbotArgumentParser": true,
+  "acmeCalls": 0,
+  "certificatesIssued": 0,
+  "systemdCalls": 0,
+  "nginxReloads": 0,
+  "observedAt": "2026-11-11T11:32:07.864197+00:00",
+  "sourceFiles": {
+    "issue-certificate.py": "5f67af41d3153e35a411d3253a4f1e28cedbdc3633c13762593d88076d8a9cf5",
+    "test_issue_certificate.py": "78e5a1f1f41f869e5a490f1cbb7db148f08f4aa33714cdf21d2b874c0b3c5c2a"
+  },
+  "testImageId": "sha256:ec064574759fe83523b5fddff9f9dc1e7265918b3f8b62bf62d6efc7cbb6e8e3",
+  "baseImage": "python@sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1",
+  "network": "none",
+  "hostPorts": 0,
+  "scope": "real Linux metadata and Certbot 2.9 CLI parser; no ACME order, certificate, server command, service restart or current-host-version acceptance"
+}
