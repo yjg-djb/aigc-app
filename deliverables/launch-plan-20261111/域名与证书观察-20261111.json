@@ -75,25 +75,31 @@
       "kind": "hostRoutingPathsAndUpstreamTls",
       "attachment": "codex-clipboard-59d26427-0b7f-47d9-9894-6184b287be46.png",
       "rawSha256": "109100a564cfcf5c7d151afcc69ed2b814b1e2d75d0049fc02b76af05ae6a2dc"
+    },
+    {
+      "kind": "httpBootstrapInstalled",
+      "attachment": "codex-clipboard-55470c80-d50b-4dea-97b1-fdd16684b8b1.png",
+      "rawSha256": "2ff09e70200d7c8dcd71104760d7ebc86ef3fa77c810289ba8682b77e0bfbdf2"
     }
   ],
   "remaining": [
-    "User install of challenge entry, API DNS and dedicated certificate issuance",
+    "User adds API A record, then verify DNS/HTTP challenge reachability and issue dedicated certificate",
     "HTTPS API compatibility, independent renewal/reload acceptance and full business release rehearsal"
   ],
   "mutations": {
     "dns": false,
     "certificates": false,
-    "onlineServices": false,
+    "onlineServices": true,
     "mobileBuilds": 0,
-    "purchases": 0
+    "purchases": 0,
+    "onlineServicesScope": "user-installed additive HTTP challenge entry; nginx graceful reload once"
   },
   "limitations": [
     "Certificate inventory is not exhaustive; do not infer no other certificate exists",
     "Public TLS observation does not prove renewal automation or server file paths",
-    "No api DNS record has been created and formal entry is not deployed"
+    "HTTP-only entry observed installed; current local DNS lookup unresolved; new API certificate/HTTPS/business release still pending"
   ],
-  "updatedAt": "2026-11-11T10:32:20.252682+00:00",
+  "updatedAt": "2026-11-11T11:03:48.299978+00:00",
   "hostRenewalObservation": {
     "source": "user-terminal-screenshot",
     "hostname": "ido-staging-app-01",
@@ -192,5 +198,42 @@
     "scope": "additive HTTP challenge only; live original before-state captured by installer",
     "status": "prepared-not-executed",
     "onlineReceipt": null
+  },
+  "httpBootstrapInstallationObservation": {
+    "source": "user-terminal-screenshot-and-direct-public-http-probe",
+    "observedAt": "2026-11-11T11:03:48.299978+00:00",
+    "operation": "ido-api-http-bootstrap-20261111-v1",
+    "reportedStatus": "http-bootstrap-installed",
+    "reportedOldConfigFilesUnchanged": true,
+    "reportedOldPublicRoutesUnchanged": true,
+    "reportedChallengeReadback": true,
+    "reportedChallengeRemoved": true,
+    "reportedReloads": 1,
+    "reportedReadiness": {
+      "attempts": 4,
+      "consecutivePasses": 3
+    },
+    "reportedHttpOnly": true,
+    "reportedHttpsEnabled": false,
+    "reportedApiEnabled": false,
+    "reportedCertificateIssued": false,
+    "reportedDnsChanged": false,
+    "reportedDatabaseChanged": false,
+    "reportedMobileBuilds": 0,
+    "rawMachineReceiptRetainedLocally": false,
+    "serverReceiptPath": "/var/lib/ido-api-http-bootstrap-20261111-v1/complete.json",
+    "publicHttpObservation": {
+      "address": "47.115.73.81",
+      "host": "api.fcztcx.com",
+      "path": "/api/health",
+      "status": 426,
+      "bodyRead": false
+    },
+    "dnsObservation": {
+      "host": "api.fcztcx.com",
+      "resolvedByLocalResolver": false,
+      "resolverError": 11001
+    },
+    "meaning": "HTTP validation entry installed as reported; public Host probe matches expected 426 for business HTTP. Not certificate/HTTPS/business acceptance. No sealed raw receipt reconstructed from screenshot."
   }
 }
