@@ -1,0 +1,16 @@
+创作与展示链路发布包
+
+用户已授权发布及构建两端新安装包。本包只负责服务器；两端构建在服务器上线及在线检查通过后启动。
+上传 creation-display-release-20261111-v1.py.gz 到 /home/ecs-user/，不要解压，然后执行 01执行发布.txt 一次。
+成功标志：creation-display-live；complete.json 中 creationDisplayFixLive、privateImageGatewayLive、servicesHealthy、admissionOpen 均为 true。
+
+本包直接核对服务器原始额度修复回执及原发布程序，重现上一版运行包，然后构建同父同层数 API 镜像。
+范围：26 个服务端文件（含必要类型契约），图片网关增加 112 字节路径规则。数据库结构、AI 策略及 Agent 镜像不变。
+切换前关闭入口、检查空闲、加密备份并隔离还原；只正向启动一次，完整接口检查通过才开放。
+构建镜像期间现有服务正常；正式切换时 APP 和后台短暂不可用，请暂停创作、支付和其他发布。
+若 incomplete/refused/recovery-required，保留结果，不重复执行，不自行重启或恢复数据库。
+
+业务源码：3b34e5c7dfa5665bcf90ba42358bad9dc510f546
+发布控制器：e7a0c5975e63e80aaeba0a899c679139a3fdb1b2
+压缩包 SHA-256：f46e8b2bb26dc69bc586eb68b674427b1bde331a68781446517ebe5e30d6f3ec
+本地模拟外部服务验证不代表真实付费模型质量或真机验收，仍需新包测试。

@@ -1,0 +1,32 @@
+# 发布创作与展示链路修复：原始回执预检、镜像校验、备份切换
+# 上传 creation-display-release-20261111-v1.py.gz 到 /home/ecs-user/（3862645 字节）。本段只执行一次。
+sudo -n python3 -I -B - <<'IDO_CREATION_RELEASE'
+import gzip,hashlib,json,os,socket,stat,subprocess
+from pathlib import Path
+if os.geteuid()!=0 or socket.gethostname().split('.')[0]!='ido-staging-app-01':raise SystemExit('STOP: wrong host')
+fd=os.open('/home/ecs-user/creation-display-release-20261111-v1.py.gz',os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK|os.O_CLOEXEC)
+try:
+    meta=os.fstat(fd)
+    if not stat.S_ISREG(meta.st_mode) or meta.st_nlink!=1 or meta.st_size!=3862645:raise SystemExit('STOP: incomplete upload')
+    with os.fdopen(fd,'rb',closefd=False) as stream:packed=stream.read(3862646)
+finally:os.close(fd)
+if hashlib.sha256(packed).hexdigest()!='f46e8b2bb26dc69bc586eb68b674427b1bde331a68781446517ebe5e30d6f3ec':raise SystemExit('STOP: upload changed')
+raw=gzip.decompress(packed)
+if hashlib.sha256(raw).hexdigest()!='d94e34e88519d57e17f8aecc5b2f7e8ea6364f7ca9bc3572ca5eac9674a33a1d':raise SystemExit('STOP: source changed')
+compile(raw,'switch.py','exec')
+os.umask(0o077)
+private=Path('/var/lib/ido-ai-deployment-34bcd68236c945dcaa6c181b1d505867')
+for parent in [Path('/'),Path('/var'),Path('/var/lib'),private]:
+    meta=parent.lstat()
+    if not stat.S_ISDIR(meta.st_mode) or meta.st_uid!=0 or meta.st_mode&0o022:raise SystemExit('STOP: private directory changed')
+folder=private/'ido-creation-display-release-20261111-v1';folder.mkdir(mode=0o700)
+for name,data,mode in [('run.py',raw,0o400),('progress.log',b'',0o600)]:
+    fd=os.open(folder/name,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW|os.O_CLOEXEC,mode)
+    with os.fdopen(fd,'wb') as stream:stream.write(data);stream.flush();os.fsync(stream.fileno())
+result=subprocess.run(['/usr/bin/systemd-run','--unit=ido-creation-display-release-20261111-v1','--property=Type=exec','--property=Restart=no','--property=UMask=0077',
+    '--property=StandardInput=null','--property=StandardOutput=append:'+str(folder/'progress.log'),
+    '--property=StandardError=append:'+str(folder/'progress.log'),'/usr/bin/python3','-I','-B','-u',
+    str(folder/'run.py'),'release-creation'],capture_output=True,timeout=20)
+if result.returncode:raise SystemExit('STOP: launch unconfirmed; inspect unit; do not rerun')
+print(json.dumps(dict(status='creation-release-job-launched',unit='ido-creation-display-release-20261111-v1',action='release-creation',log=str(folder/'progress.log'))))
+IDO_CREATION_RELEASE

@@ -1,0 +1,31 @@
+{
+  "status": "creation-display-package-ready-not-deployed",
+  "controllerSource": "e7a0c5975e63e80aaeba0a899c679139a3fdb1b2",
+  "fixCommit": "3b34e5c7dfa5665bcf90ba42358bad9dc510f546",
+  "filename": "creation-display-release-20261111-v1.py.gz",
+  "bytes": 3862645,
+  "sha256": "f46e8b2bb26dc69bc586eb68b674427b1bde331a68781446517ebe5e30d6f3ec",
+  "entrySha256": "d94e34e88519d57e17f8aecc5b2f7e8ea6364f7ca9bc3572ca5eac9674a33a1d",
+  "unit": "ido-creation-display-release-20261111-v1",
+  "log": "/var/lib/ido-ai-deployment-34bcd68236c945dcaa6c181b1d505867/ido-creation-display-release-20261111-v1/progress.log",
+  "operation": "/var/lib/ido-ai-deployment-34bcd68236c945dcaa6c181b1d505867/creation-display-switch-20261111-v1",
+  "sourceManifestSha256": "ff5716e814a538decc73d388fe02e57e98a56531ff4173e231b84d67e5462b25",
+  "priorEntrySha256": "90ff63d76e4e8f3df526246e3b3788fb56599251c46bf5b33e0cdde4933111af",
+  "baselineReceiptSource": "original host bytes authenticated by prior published controller",
+  "oneUpload": true,
+  "oneLaunch": true,
+  "edgeInsertedBytes": 112,
+  "agentChanged": false,
+  "schemaChanges": 0,
+  "mobileBuilds": 0,
+  "proofs": {
+    "image-check-proof.json": "8b9f8c8572eb3249a9a6a1aec947779d3e7a7584623cbaf76685fe6c3d59f60f",
+    "entry-proof.json": "11f941aa3593815764e4d0d08ea5f81699dd43b2a5b33894e2af95b0a671d7f5",
+    "startup-routes-proof.json": "fc78595d54ba2bf72cf1ff7f3fa6276d8774db2960647c5cc625fe6d9e44f422",
+    "backup-proof.json": "a6bd25cf033d20bb4afb5fae498c9739ddb94ee46b24e114f981bfe9357bdf2f",
+    "release-consistency-proof.json": "d130da645453d6a349c9535f41cde2038bc7d08845923695531f7b6d24ca9f6d",
+    "linux-public-proof.json": "d88428c7d6f869add109746777f9d2b3d4d764153641c7f709b653c3ed45d328",
+    "default-prepare-proof.json": "5ebb4f5621375739f452289203bfc9aa63e0c2f32bd60768f1d56276417242d4",
+    "postgres-gate-proof.json": "2ab00e88e9500d2dca09f125f9a85efae3f5f11c4eec566c5e9b83652e3cacf7"
+  }
+}
