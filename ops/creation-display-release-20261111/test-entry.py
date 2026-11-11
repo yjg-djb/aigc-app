@@ -4,7 +4,7 @@ The historical publisher bytes are the actual exported package. Its receipt
 fixture uses the real local build output but substitutes that publisher's expected
 server lineage. It is never a server receipt or exported deployment evidence.
 """
-import copy, gzip, importlib.util, json, subprocess, types
+import ast, copy, gzip, importlib.util, json, subprocess, types
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -44,9 +44,35 @@ prior_assets = E.unpack(prior.BUNDLE, prior.BUNDLE_SHA)
 old_builder = E.module('prior_builder_for_fixture', prior_assets['build.py'], WORK / 'fixture-old-build.py')
 local_before_raw = (ROOT / '.tmp/ai-quota-release-20261110-v1/local-image-receipt.json').read_bytes()
 local_before = json.loads(local_before_raw)
-fixture_receipt = {**local_before, 'parentImage': old_builder.PARENT, 'failedApiImage': old_builder.FAILED}
+# Reproduce the actual publisher call site: build() returns its insertion-ordered
+# result, while write_receipt() serializes sort_keys=True. Nested dictionaries
+# deliberately keep a different order too, as Docker/model JSON can supply it.
+build_ast = next(node for node in ast.parse(prior_assets['build.py']).body if isinstance(node, ast.FunctionDef) and node.name == 'build')
+result_ast = next(node.value for node in build_ast.body if isinstance(node, ast.Assign)
+                  and any(isinstance(target, ast.Name) and target.id == 'result' for target in node.targets))
+assert isinstance(result_ast, ast.Call) and isinstance(result_ast.func, ast.Name) and result_ast.func.id == 'dict'
+result_keys = [keyword.arg for keyword in result_ast.keywords]
+assert all(type(key) is str for key in result_keys) and len(set(result_keys)) == len(result_keys)
+
+
+def nested_insertion_order(value):
+    if type(value) is dict: return {key: nested_insertion_order(value[key]) for key in reversed(list(value))}
+    if type(value) is list: return [nested_insertion_order(item) for item in value]
+    return value
+
+
+fixture_values = {**local_before, 'parentImage': old_builder.PARENT, 'failedApiImage': old_builder.FAILED}
+assert set(result_keys) == set(fixture_values)
+fixture_receipt = {key: nested_insertion_order(fixture_values[key]) for key in result_keys}
 fixture_receipt_raw = encoded(fixture_receipt)
+disk_receipt = json.loads(fixture_receipt_raw)
+assert fixture_receipt == disk_receipt and list(fixture_receipt) != list(disk_receipt)
+assert list(fixture_receipt['apiProof']) != list(disk_receipt['apiProof'])
 maintenance, pins = prior.seal_switch(prior_assets['switch-quota.py'], fixture_receipt, fixture_receipt_raw, read32=read32, prepare=prepare)
+wrong_maintenance, wrong_pins = prior.seal_switch(prior_assets['switch-quota.py'], disk_receipt, fixture_receipt_raw, read32=read32, prepare=prepare)
+assert wrong_pins == pins and wrong_maintenance != maintenance
+assert repr(E.original_receipt_order(maintenance, disk_receipt)) == repr(fixture_receipt)
+
 binding = dict(apiImage=fixture_receipt['apiImage'], sourceCommit=fixture_receipt['sourceCommit'], receiptSha256=E.sha(fixture_receipt_raw),
                switchSha256=E.sha(maintenance), pins=pins, controllerSource=prior.CONTROLLER_SOURCE)
 # Derivation changes neither source commit nor API image compared with the actual
@@ -84,6 +110,36 @@ assert verified['receipt'] == fixture_receipt and verified['receiptRawSha256'] =
 assert verified['maintenanceSha256'] == E.sha(maintenance) and verified['pins'] == pins
 assert verified['source']['sourceCommit'] == E.PRIOR_SOURCE
 checks = ['original delivered publisher SHA verified before evaluation', 'prior maintenance and binding reproduced byte-for-byte from explicit synthetic history']
+checks.append('actual old builder result key order and unsorted nested dictionaries reproduce the old byte-hash bug; AST recovery reconstructs every original maintenance byte')
+literal_invalid = [
+    b'HOST_RECEIPT={"x": 1}\nHOST_RECEIPT={"x": 1}',
+    b'HOST_RECEIPT=other={"x": 1}',
+    b'HOST_RECEIPT: dict={"x": 1}',
+    b'if True:\n HOST_RECEIPT={"x": 1}',
+    b'HOST_RECEIPT={"x": 1}\ndef f():\n HOST_RECEIPT={"x": 1}',
+    b'HOST_RECEIPT={"x": 1, "x": 1}',
+    b'HOST_RECEIPT={"x": {"a": 1, "a": 2}}',
+    b'HOST_RECEIPT={"x": (1,)}',
+    b'HOST_RECEIPT={"x": {1}}',
+    b'HOST_RECEIPT={1: 1}',
+    b'HOST_RECEIPT={"x": 1e999}',
+    b'HOST_RECEIPT={"x": -1e999}',
+    b'HOST_RECEIPT={"x": __import__("os").abort()}',
+    b'HOST_RECEIPT={"x": [x for x in [1]]}',
+    b'HOST_RECEIPT={"x": b"bytes"}',
+    b'HOST_RECEIPT={**{"x": 1}}',
+    b'HOST_RECEIPT={"x": 1 + 0}',
+]
+for raw in literal_invalid:
+    rejected(lambda raw=raw: E.original_receipt_order(raw, {'x': 1}), 'CREATION_PRIOR_RECEIPT_LITERAL')
+for value in ({'x': True}, {'x': 1.0}, {'x': '1'}):
+    rejected(lambda value=value: E.original_receipt_order(b'HOST_RECEIPT={"x": 1}', value), 'CREATION_PRIOR_RECEIPT_LITERAL_CHANGED')
+for value in ({'x': float('nan')}, {'x': float('inf')}, {'x': (1,)}, {1: 1}):
+    rejected(lambda value=value: E.original_receipt_order(b'HOST_RECEIPT={"x": 1}', value), 'CREATION_PRIOR_RECEIPT_LITERAL')
+allowed = {'nested': [{'text': 'text', 'bool': True, 'none': None, 'integer': -7, 'float': -1.25}], 'other': False}
+assert E.original_receipt_order(('raise AssertionError("must never execute")\nHOST_RECEIPT=' + repr(allowed)).encode(), allowed) == allowed
+checks.append('safe AST literal decoding rejects calls, duplicate assignments/keys, non-JSON types, nonfinite numbers and int/bool/float changes; no host controller code executes')
+
 
 
 def altered(path, data, code):
@@ -105,6 +161,11 @@ for path in (E.BEFORE / 'ai-deployment-manifest.json', E.BEFORE / 'runtime/linux
 for key in complete:
     altered(E.PRIVATE / E.PRIOR_OPERATION / 'complete.json', encoded({**complete, key: 'wrong'}), 'CREATION_PRIOR_NOT_COMPLETE')
 checks.append('publisher, lineage, raw receipt whitespace, binding, both controllers, runtime hashes and every required completion field reject tampering')
+altered(E.PRIVATE / E.PRIOR_JOB / 'switch.py', b'raise AssertionError("must never execute host controller")\n' + maintenance, 'CREATION_PRIOR_CONTROLLER_CHANGED')
+changed_literal = maintenance.replace(('HOST_RECEIPT=' + repr(fixture_receipt)).encode(), ('HOST_RECEIPT=' + repr({**fixture_receipt, 'imagesBuilt': 2})).encode(), 1)
+assert changed_literal != maintenance
+altered(E.PRIVATE / E.PRIOR_JOB / 'switch.py', changed_literal, 'CREATION_PRIOR_RECEIPT_LITERAL_CHANGED')
+
 assets = Exporter.assets()
 bound = E.bind_builder(assets['build-template.py'], verified)
 builder = E.module('test_bound_builder', bound, WORK / 'fixture-bound-build.py')
@@ -154,7 +215,7 @@ assert result.returncode == 0, result.stderr.decode('utf-8', errors='replace')[-
 linux = json.loads(result.stdout)
 checks.append('Linux descriptor reads accept actual 0400/0600 inputs and reject wrong permissions, links, empty or oversized files')
 report = dict(status='creation-entry-binding-passed', fixture='explicit synthetic prior receipt/history; real exported publisher and real local new image receipt',
-              priorPublisherSha256=E.sha(prior_raw), checks=checks, localSuccessorImage=new_receipt['apiImage'], localRuntimePins=next_pins,
+              entrySourceSha256=E.sha((HERE / 'release-entry.py').read_bytes().replace(b'\r\n', b'\n')), priorPublisherSha256=E.sha(prior_raw), checks=checks, receiptOrderCompatibility=dict(originalBuilderKeyOrder=True, nestedOrderPreserved=True, oldHashMismatchReproduced=True, fullBytesRecovered=True, literalNegativeCases=len(literal_invalid) + 7), localSuccessorImage=new_receipt['apiImage'], localRuntimePins=next_pins,
               linuxMetadata=linux, serverChanged=False, serverReceipt=False, mobileBuilds=0, paidCalls=0)
 (WORK / 'entry-proof.json').write_bytes(json.dumps(report, indent=2).encode() + b'\n')
 print(json.dumps(report))

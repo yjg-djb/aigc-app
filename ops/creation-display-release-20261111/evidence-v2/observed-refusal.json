@@ -1,0 +1,17 @@
+{
+  "status": "v1-refusal-observed-from-user-screenshot",
+  "observedDate": "2026-11-11",
+  "imageSha256": "5cb517c6e96ad94c9391d5901a1be59d2e3585953de6586a12bb16ad225d6954",
+  "observed": {
+    "unit": "ido-creation-display-release-20261111-v1.service",
+    "result": "exit-code",
+    "exitMainStatus": 1,
+    "activeState": "failed",
+    "subState": "failed",
+    "code": "CREATION_PRIOR_BINDING_CHANGED",
+    "completion": "pending"
+  },
+  "notAServerReceipt": true,
+  "serverChangedByAssistant": false,
+  "mobileBuilds": 0
+}

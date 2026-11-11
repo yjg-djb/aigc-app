@@ -1,0 +1,16 @@
+{
+  "status": "linux-repair-launch-passed",
+  "negativeGuardCases": 22,
+  "exactPatch": true,
+  "originalUnchanged": true,
+  "repeatRefused": true,
+  "launchFailureNotRetried": true,
+  "actualServiceCalls": 0,
+  "systemdBoundary": "synthetic",
+  "businessPayloadUnchanged": true,
+  "entrySourceSha256": "35a29739dc69afcac043c324fabc8541216dd7a64e2e6944547454f0dbf8d6a7",
+  "exportSourceSha256": "1f5da5ee76d3a9d6acef5073fafc8881ec62cea8c63689980b685d6b5050f176",
+  "testSourceSha256": "0216e3f29059e65f5611cf631faf120f5d51d4b8c9922f147d7d3a83aa75bff4",
+  "serverChanged": false,
+  "mobileBuilds": 0
+}

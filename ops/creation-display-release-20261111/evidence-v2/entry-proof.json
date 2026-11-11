@@ -1,0 +1,37 @@
+{
+  "status": "creation-entry-binding-passed",
+  "fixture": "explicit synthetic prior receipt/history; real exported publisher and real local new image receipt",
+  "entrySourceSha256": "35a29739dc69afcac043c324fabc8541216dd7a64e2e6944547454f0dbf8d6a7",
+  "priorPublisherSha256": "90ff63d76e4e8f3df526246e3b3788fb56599251c46bf5b33e0cdde4933111af",
+  "checks": [
+    "original delivered publisher SHA verified before evaluation",
+    "prior maintenance and binding reproduced byte-for-byte from explicit synthetic history",
+    "actual old builder result key order and unsorted nested dictionaries reproduce the old byte-hash bug; AST recovery reconstructs every original maintenance byte",
+    "safe AST literal decoding rejects calls, duplicate assignments/keys, non-JSON types, nonfinite numbers and int/bool/float changes; no host controller code executes",
+    "publisher, lineage, raw receipt whitespace, binding, both controllers, runtime hashes and every required completion field reject tampering",
+    "three unbound builder pins bind once; actual local successor receipt seals the exact new runtime and edge hashes",
+    "Linux descriptor reads accept actual 0400/0600 inputs and reject wrong permissions, links, empty or oversized files"
+  ],
+  "receiptOrderCompatibility": {
+    "originalBuilderKeyOrder": true,
+    "nestedOrderPreserved": true,
+    "oldHashMismatchReproduced": true,
+    "fullBytesRecovered": true,
+    "literalNegativeCases": 24
+  },
+  "localSuccessorImage": "sha256:81da1e016fa023680dc196d2244b721b4c73668e6d90ae5c90ac914498b9018b",
+  "localRuntimePins": {
+    "manifest": "8ecd7cbb7f1237909cb33dddeab747000f591c0aeb5323ccc036a539dea0f49a",
+    "template": "962cde5c3cb82b131f04e476c82c4df6371f91d66da656f2ea02ae27c0e50f28"
+  },
+  "linuxMetadata": {
+    "status": "linux-entry-read-metadata-passed",
+    "mode0400": true,
+    "mode0600": true,
+    "invalidCases": 6
+  },
+  "serverChanged": false,
+  "serverReceipt": false,
+  "mobileBuilds": 0,
+  "paidCalls": 0
+}

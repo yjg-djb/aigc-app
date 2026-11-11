@@ -4,13 +4,14 @@ Reading a screenshot never seals a receipt. The prior published entry is pinned
 by its delivered SHA, and reproduces the prior maintenance controller exactly.
 No admission or service mutation occurs until both sibling build and binding pass.
 """
-import base64,contextlib,gzip,hashlib,io,json,os,re,socket,stat,subprocess,sys,types
+import ast,base64,contextlib,gzip,hashlib,io,json,math,os,re,socket,stat,subprocess,sys,types
 from pathlib import Path
 BUNDLE=None
 BUNDLE_SHA=None
 CONTROLLER_SOURCE=None
+REPAIR_SOURCE=None
 ID='34bcd68236c945dcaa6c181b1d505867'
-JOB='ido-creation-display-release-20261111-v1'
+JOB='ido-creation-display-release-20261111-v2'
 IMAGE_JOB='ido-creation-display-api-20261111-v1'
 PRIVATE=Path('/var/lib/ido-ai-deployment-'+ID)
 PRIOR_JOB='ido-ai-quota-release-20261110-v1'
@@ -54,6 +55,55 @@ def inject(raw,values,spacing=''):
   raw=raw.replace(marker,('\n'+key+spacing+'='+spacing+repr(value)).encode(),1)
  compile(raw,'sealed-input.py','exec');return raw
 
+def original_receipt_order(raw,receipt):
+ """Read data, never execute the host controller; exact reconstruction follows.
+
+ The original builder returned insertion-ordered dictionaries but wrote sorted
+ JSON. Its publisher sealed repr(returned_receipt), including nested key order.
+ Recover that representation from the host file only after matching its complete
+ JSON value; the authenticated publisher still has to reproduce every byte.
+ """
+ code='CREATION_PRIOR_RECEIPT_LITERAL'
+ try:tree=ast.parse(raw)
+ except (SyntaxError,ValueError,RecursionError):raise ValueError(code) from None
+ stores=[n for n in ast.walk(tree) if isinstance(n,ast.Name) and isinstance(n.ctx,ast.Store) and n.id=='HOST_RECEIPT']
+ assignments=[n for n in tree.body if isinstance(n,ast.Assign) and len(n.targets)==1
+  and isinstance(n.targets[0],ast.Name) and n.targets[0].id=='HOST_RECEIPT']
+ require(len(stores)==len(assignments)==1,code)
+ def literal(node):
+  if isinstance(node,ast.Dict):
+   value={}
+   for key,item in zip(node.keys,node.values):
+    require(isinstance(key,ast.Constant) and type(key.value) is str and key.value not in value,code)
+    value[key.value]=literal(item)
+   return value
+  if isinstance(node,ast.List):return [literal(item) for item in node.elts]
+  if isinstance(node,ast.UnaryOp) and isinstance(node.op,ast.USub) and isinstance(node.operand,ast.Constant):
+   value=node.operand.value;require(type(value) in (int,float),code);value=-value
+  else:
+   require(isinstance(node,ast.Constant),code);value=node.value
+  require(type(value) in (str,bool,int,float,type(None)),code)
+  require(type(value) is not float or math.isfinite(value),code)
+  return value
+ def canonical(value):
+  def valid(item):
+   if type(item) is dict:
+    require(all(type(key) is str for key in item),code)
+    for child in item.values():valid(child)
+   elif type(item) is list:
+    for child in item:valid(child)
+   else:
+    require(type(item) in (str,bool,int,float,type(None)),code)
+    require(type(item) is not float or math.isfinite(item),code)
+  valid(value)
+  return json.dumps(value,sort_keys=True,separators=(',',':'),allow_nan=False)
+ try:
+  original=literal(assignments[0].value)
+  require(type(original) is dict and type(receipt) is dict,code)
+  require(canonical(original)==canonical(receipt),'CREATION_PRIOR_RECEIPT_LITERAL_CHANGED')
+ except RecursionError:raise ValueError(code) from None
+ return original
+
 def trusted_previous(reader=read,read32=None,prepare=None):
  """Authenticate the original release before evaluating any of its code."""
  prior_raw=reader(PRIVATE/PRIOR_JOB/'run.py')
@@ -74,11 +124,13 @@ def trusted_previous(reader=read,read32=None,prepare=None):
   and receipt.get('imagesBuilt')==1 and receipt.get('layersSameAsFailedImage') is True
   and receipt.get('servicesChanged') is False
   and all(receipt.get(key)==0 for key in ('databaseWrites','mobileBuilds','paidCalls')),'CREATION_PRIOR_RECEIPT_SCOPE')
- maintenance,pins=prior.seal_switch(assets['switch-quota.py'],receipt,receipt_raw,read32=read32,prepare=prepare)
+ prior_maintenance=reader(PRIVATE/PRIOR_JOB/'switch.py')
+ receipt_for_sealing=original_receipt_order(prior_maintenance,receipt)
+ maintenance,pins=prior.seal_switch(assets['switch-quota.py'],receipt_for_sealing,receipt_raw,read32=read32,prepare=prepare)
  binding=dict(apiImage=receipt['apiImage'],sourceCommit=receipt['sourceCommit'],receiptSha256=sha(receipt_raw),
   switchSha256=sha(maintenance),pins=pins,controllerSource=prior.CONTROLLER_SOURCE)
  require(json.loads(reader(PRIVATE/PRIOR_JOB/'binding.json'))==binding,'CREATION_PRIOR_BINDING_CHANGED')
- require(reader(PRIVATE/PRIOR_JOB/'switch.py')==maintenance
+ require(prior_maintenance==maintenance
   and reader(PRIVATE/PRIOR_OPERATION/'maintenance.py')==maintenance,'CREATION_PRIOR_CONTROLLER_CHANGED')
  for key,name in [('manifest','ai-deployment-manifest.json'),('template','runtime/linux-runtime-template.json')]:
   require(sha(reader(BEFORE/name,mode=0o444))==pins[key],'CREATION_PRIOR_RUNTIME_CHANGED')
@@ -116,12 +168,44 @@ def baseline_expected(previous,scope):
   apiImage=receipt['apiImage'],agentImage='sha256:d614d73b4d8583c44e2340c1d62c8d854bf06af6f51116be73f0fe21550e79f1',
   schema='0148_display_payload_erasure_candidate',sourceFiles={n:source['files'][n]['sha256'] for n in scope['files'] if n in source['files']})
 
+
+REFUSED_JOB='ido-creation-display-release-20261111-v1'
+REFUSED_ENTRY_SHA='d94e34e88519d57e17f8aecc5b2f7e8ea6364f7ca9bc3572ca5eac9674a33a1d'
+
+def verify_previous_refusal():
+ """Read-only: this repair is valid solely before v1 built or switched anything."""
+ folder=PRIVATE/REFUSED_JOB
+ info=folder.lstat()
+ require(stat.S_ISDIR(info.st_mode) and info.st_uid==info.st_gid==0
+  and stat.S_IMODE(info.st_mode)==0o700,'CREATION_REFUSAL_DIRECTORY_CHANGED')
+ require({p.name for p in folder.iterdir()}=={'run.py','progress.log'},'CREATION_REFUSAL_SCOPE_CHANGED')
+ require(sha(read(folder/'run.py'))==REFUSED_ENTRY_SHA,'CREATION_REFUSAL_ENTRY_CHANGED')
+ log=read(folder/'progress.log',limit=2048,mode=0o600)
+ lines=log.decode().splitlines()
+ require(len(lines)==1 and json.loads(lines[0])==dict(status='creation-release-incomplete',
+  code='CREATION_PRIOR_BINDING_CHANGED',automaticRetry=False,mobileBuilds=0),'CREATION_REFUSAL_LOG_CHANGED')
+ props=('ActiveState','SubState','Result','ExecMainCode','ExecMainStatus','MainPID','ControlPID')
+ result=subprocess.run(['/usr/bin/systemctl','show',REFUSED_JOB+'.service','--no-pager','--property='+','.join(props)],
+  capture_output=True,timeout=20,env={'PATH':'/usr/sbin:/usr/bin:/sbin:/bin','LANG':'C.UTF-8','LC_ALL':'C.UTF-8'})
+ require(result.returncode==0,'CREATION_REFUSAL_UNIT_READ_FAILED')
+ state=dict(line.split('=',1) for line in result.stdout.decode().splitlines() if '=' in line)
+ require(state==dict(ActiveState='failed',SubState='failed',Result='exit-code',ExecMainCode='1',
+  ExecMainStatus='1',MainPID='0',ControlPID='0'),'CREATION_REFUSAL_UNIT_CHANGED')
+ for path in (Path('/var/tmp')/IMAGE_JOB,PRIVATE/'creation-display-switch-20261111-v1',
+  Path('/srv/ido-mobile-candidate-v1/creation-display-20261111-v1')):
+  require(not path.exists() and not path.is_symlink(),'CREATION_REFUSAL_ALREADY_ADVANCED')
+ require(read(folder/'progress.log',limit=2048,mode=0o600)==log,'CREATION_REFUSAL_CHANGED_DURING_CHECK')
+ return dict(status='creation-prior-refusal-verified',previousJob=REFUSED_JOB,logSha256=sha(log),servicesChanged=False)
+
 def main():
  require(sys.argv[1:]==['release-creation'],'CREATION_RELEASE_ARGUMENTS')
  require(sys.platform=='linux' and os.geteuid()==0 and socket.gethostname().split('.')[0]=='ido-staging-app-01','CREATION_WRONG_HOST')
  require(Path(__file__)==PRIVATE/JOB/'run.py','CREATION_JOB_PATH_CHANGED');os.umask(0o077)
  assets=unpack(BUNDLE,BUNDLE_SHA);home=Path(__file__).parent;scope=json.loads(assets['scope.json'])
+ refused=verify_previous_refusal()
  previous=trusted_previous()
+ newfile(home/'previous-refusal.json',json.dumps(refused,sort_keys=True).encode()+b'\n')
+ print(json.dumps(refused),flush=True)
  for name in ('failure.json','recovery-required.json','recovered-v6.json','recovered-old.json'):
   path=PRIVATE/PRIOR_OPERATION/name;require(not path.exists() and not path.is_symlink(),'CREATION_PRIOR_FAILURE')
  probe=module('creation_baseline',assets['preflight.py'],home/'preflight.py')
@@ -142,12 +226,13 @@ def main():
   path=context/rel;path.parent.mkdir(parents=True,exist_ok=True,mode=0o700);newfile(path,data)
  receipt=builder.build(context,folder/'receipt.json');receipt_raw=read(folder/'receipt.json',limit=1000000,mode=0o600)
  require(json.loads(receipt_raw)==receipt,'CREATION_IMAGE_RECEIPT_CHANGED')
+ receipt=json.loads(receipt_raw)  # Seal future releases from the persisted JSON order.
  # Revalidate immutable baseline bytes after the build, before sealing the switch.
  require(trusted_previous()==previous,'CREATION_BASELINE_CHANGED_DURING_BUILD')
  raw,pins=seal_switch(assets['switch-creation.py'],receipt,receipt_raw,previous)
  newfile(home/'switch.py',raw)
  binding=dict(apiImage=receipt['apiImage'],sourceCommit=receipt['sourceCommit'],receiptSha256=sha(receipt_raw),switchSha256=sha(raw),
-  pins=pins,controllerSource=CONTROLLER_SOURCE,priorReceiptSha256=previous['receiptRawSha256'],priorMaintenanceSha256=previous['maintenanceSha256'])
+  pins=pins,controllerSource=CONTROLLER_SOURCE,entryPatchSource=REPAIR_SOURCE,priorReceiptSha256=previous['receiptRawSha256'],priorMaintenanceSha256=previous['maintenanceSha256'])
  newfile(home/'binding.json',json.dumps(binding,sort_keys=True).encode()+b'\n')
  print(json.dumps(dict(status='creation-image-verified-switch-starting',apiImage=receipt['apiImage'],manifest=pins['manifest'],mobileBuilds=0)),flush=True)
  return subprocess.run(['/usr/bin/python3','-I','-B','-u',str(home/'switch.py'),'switch-creation'],env=builder.ENV).returncode
