@@ -81,12 +81,33 @@ export function createKeycloakNativeAccounts(options: { baseUrl: string; realm: 
       if (!user) return "unregistered";
       if (!bound(user, phone)) { await bindLegacy(user, phone, headers, signal); user = await lookup(phone); }
       if (!user || !bound(user, phone)) throw Error("NATIVE_ACCOUNTS_CONFLICT");
-      const reset = await transport(`${users}/${encodeURIComponent(user.id!)}/reset-password`, { method: "PUT", headers, signal, redirect: "error", credentials: "omit",
-        body: JSON.stringify({ type: "password", value: password, temporary: false }) });
-      await reset.body?.cancel();
+      // Even an already-bound username must be the only holder. Do not change its password if a second
+      // account claims this phone: the native authorization endpoint would (correctly) refuse that ambiguity.
+      const holders = await registrationJson(await transport(`${users}?${new URLSearchParams({ q: `phone_number:${phone}`, exact: "true", max: "3" })}`,
+        { headers, signal, redirect: "error", credentials: "omit" }));
+      if (!Array.isArray(holders) || holders.length !== 1 || (holders[0] as User).id !== user.id || !bound(holders[0] as User, phone))
+        throw Error("NATIVE_ACCOUNTS_CONFLICT");
+      const account = `${users}/${encodeURIComponent(user.id!)}`;
+      let reset: Response;
+      try {
+        reset = await transport(`${account}/reset-password`, { method: "PUT", headers, signal, redirect: "error", credentials: "omit",
+          body: JSON.stringify({ type: "password", value: password, temporary: false }) });
+        await reset.body?.cancel();
+      } catch {
+        // A dropped response cannot tell us whether Keycloak committed the credential. Never call this a
+        // definite rejection (or retry automatically) and never issue a login code with an unknown outcome.
+        return "outcome_unknown";
+      }
       // The realm's password policy is authoritative; Keycloak answers 400 when the password does not meet it.
       if (reset.status === 400) return "policy";
-      if (reset.status !== 204) throw Error("NATIVE_ACCOUNTS_RESET_UNCONFIRMED");
+      if (reset.status !== 204) return "outcome_unknown";
+      try {
+        // Updating a credential does not revoke Keycloak sessions. Revoke this exact user's sessions before
+        // the gateway starts a fresh password/PKCE login, including when SMS first-login created no password.
+        const logout = await transport(`${account}/logout`, { method: "POST", headers, signal, redirect: "error", credentials: "omit" });
+        await logout.body?.cancel();
+        if (logout.status !== 204) return "confirmation_required";
+      } catch { return "confirmation_required"; }
       return "reset";
     },
   };

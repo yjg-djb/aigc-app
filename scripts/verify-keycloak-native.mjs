@@ -6,7 +6,7 @@ import { createServer as createHttpServer } from "node:http";
 import { createMobileNativeGateway } from "../server/auth/mobileNativeGateway.ts";
 import { createMobileSmsChallengeService } from "../server/auth/mobileSmsChallenge.ts";
 import { createKeycloakNativeAccounts } from "../server/integrations/keycloak-native-accounts.ts";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { lstat, mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -85,7 +85,7 @@ const logPath = path.join(root, ".tmp/keycloak-native-test.log");
 let logs = "", child, gatewayServer, exited = false;
 function start() {
   execFileSync("docker", ["image", "inspect", IMAGE], { stdio: "ignore" });
-  child = spawn("docker", ["run", "--rm", "--name", container, "--label", "io.ido.keycloak-native-test=1", "--pull=never",
+  child = spawn("docker", ["run", "--rm", "--name", container, "--label", "io.ido.keycloak-native-test=1", "--label", `io.ido.keycloak-native-run=${container}`, "--pull=never",
     "-p", `127.0.0.1:${port}:8080`, "-v", `${jar}:/opt/keycloak/providers/ido-native-auth.jar:ro`,
     "-v", `${importPath}:/opt/keycloak/data/import/${realmName}-realm.json:ro`,
     "-e", "KC_BOOTSTRAP_ADMIN_USERNAME=native-test-admin", "-e", `KC_BOOTSTRAP_ADMIN_PASSWORD=${adminPassword}`,
@@ -95,6 +95,20 @@ function start() {
   child.stderr.on("data", chunk => { logs = (logs + chunk).slice(-200000); });
   child.on("error", () => { exited = true; });
   child.on("exit", () => { exited = true; });
+}
+async function cleanupOwnedContainer() {
+  if (!child) return;
+  // Remove only the container carrying this run's unique marker, never an unrelated local service.
+  let owned;
+  try { owned = JSON.parse(execFileSync("docker", ["container", "inspect", container, "--format", "{{json .}}"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] })); }
+  catch (error) { if (!/No such (?:object|container)/iu.test(String(error.stderr))) throw error; } // Already gone (--rm).
+  if (owned) {
+    assert.equal(owned.Name, `/${container}`); assert.equal(owned.Config.Image, IMAGE);
+    assert.equal(owned.Config.Labels["io.ido.keycloak-native-test"], "1");
+    assert.equal(owned.Config.Labels["io.ido.keycloak-native-run"], container);
+    execFileSync("docker", ["rm", "-f", container], { stdio: "ignore" });
+  }
+  if (child.exitCode === null && !exited) await new Promise(resolve => child.once("exit", resolve));
 }
 async function post(endpoint, form, gateway = false, extraHeaders = {}) {
   const client = typeof gateway === "string" ? gateway : "ido-native-gateway";
@@ -240,7 +254,7 @@ try {
   // The whole APP path through the gateway: SMS code (fake delivery), sign-in, first-sign-in registration with
   // consent, and password reset, with the real admin API creating and resetting accounts.
   const sms = [], codes = new Map();
-  const smsStore = { reserve: async () => true, put: async row => { codes.set(row.id, { ...row }); }, remove: async id => { codes.delete(id); },
+  const smsStore = { reserve: async () => true, put: async row => { codes.set(row.id, { ...row, expiresAt: Date.now() + row.ttlMs }); }, remove: async id => { codes.delete(id); },
     consume: async ({ id, digest, binding, now }) => { const row = codes.get(id); codes.delete(id);
       return row && row.digest === digest && row.binding === binding && row.expiresAt > now ? { phone: row.phone } : null; } };
   const local = (url, init) => fetch(String(url).replace("https://identity.example.invalid", origin), init).then(actual => new Response(actual.body, { status: actual.status, headers: actual.headers }));
@@ -265,9 +279,11 @@ try {
     assert.deepEqual((await viaSms("+8613800138020")).body.error, "consent_required");
     const created = await viaSms("+8613800138020", { consent: "2026-10" });
     assert.equal(created.status, 200, `${created.status}/${created.body.error}`); assert.equal(created.body.registered, true);
-    const createdSub = JSON.parse(Buffer.from((await exchange(created)).body.access_token.split(".")[1], "base64url")).sub;
+    const createdToken = await exchange(created); assert.equal(createdToken.status, 200);
+    const createdSub = JSON.parse(Buffer.from(createdToken.body.access_token.split(".")[1], "base64url")).sub;
     const again = await viaSms("+8613800138020"); assert.equal(again.status, 200); assert.equal(again.body.registered, undefined);
-    assert.equal(JSON.parse(Buffer.from((await exchange(again)).body.access_token.split(".")[1], "base64url")).sub, createdSub);
+    const againToken = await exchange(again); assert.equal(againToken.status, 200);
+    assert.equal(JSON.parse(Buffer.from(againToken.body.access_token.split(".")[1], "base64url")).sub, createdSub);
     cases.push("app-sms-first-sign-in-registers-with-consent-then-same-account");
     const resetPkce = () => { const verifier = randomBytes(32).toString("base64url");
       return { verifier, binding: randomBytes(32).toString("base64url"), form: { client_id: "ido-mobile", code_challenge: createHash("sha256").update(verifier).digest("base64url"), code_challenge_method: "S256" } }; };
@@ -276,9 +292,30 @@ try {
       const sent = await post(app("sms"), { client_id: "ido-mobile", sms_binding: binding, login_hint: phone, purpose: "reset" }); assert.equal(sent.status, 200);
       return { ...(await post(app("password-reset"), { ...form, sms_binding: binding, response_type: "code", login_hint: phone, sms_challenge: sent.body.sms_challenge, sms_code: sms.at(-1).code, new_password: password })), verifier };
     };
+    const refresh = refreshToken => post(`${issuer}/protocol/openid-connect/token`, {
+      client_id: "ido-mobile", grant_type: "refresh_token", refresh_token: refreshToken,
+    });
+    // Prove the old session was live immediately before reset, then retain its fresh, unused rotated token.
+    // Testing the already-consumed token would only prove reuse detection, not password-reset revocation.
+    const beforeReset = await refresh(createdToken.body.refresh_token); assert.equal(beforeReset.status, 200);
+    const oldRefreshTokens = [beforeReset.body.refresh_token, againToken.body.refresh_token];
+    assert.ok(oldRefreshTokens.every(token => typeof token === "string" && token.length > 0));
     const newPassword = `ido${randomBytes(6).toString("hex")}7`;
     const resetDone = await reset("+8613800138020", newPassword); assert.equal(resetDone.status, 200, `${resetDone.status}/${resetDone.body.error}`);
-    assert.equal(JSON.parse(Buffer.from((await exchange(resetDone)).body.access_token.split(".")[1], "base64url")).sub, createdSub);
+    const resetToken = await exchange(resetDone); assert.equal(resetToken.status, 200);
+    assert.equal(JSON.parse(Buffer.from(resetToken.body.access_token.split(".")[1], "base64url")).sub, createdSub);
+    for (const oldRefreshToken of oldRefreshTokens) {
+      const rejected = await refresh(oldRefreshToken);
+      assert.equal(rejected.status, 400); assert.equal(rejected.body.error, "invalid_grant");
+      assert.equal(rejected.body.access_token, undefined);
+    }
+    cases.push("app-password-reset-revokes-all-old-owner-refresh-sessions");
+    const otherAccount = await refresh(existingToken.body.refresh_token); assert.equal(otherAccount.status, 200);
+    assert.equal(JSON.parse(Buffer.from(otherAccount.body.access_token.split(".")[1], "base64url")).sub, userId);
+    cases.push("app-password-reset-keeps-other-account-session");
+    const newSession = await refresh(resetToken.body.refresh_token); assert.equal(newSession.status, 200);
+    assert.equal(JSON.parse(Buffer.from(newSession.body.access_token.split(".")[1], "base64url")).sub, createdSub);
+    cases.push("app-password-reset-new-pkce-session-can-refresh");
     const { verifier, form } = resetPkce();
     const withNew = await post(app("challenge"), { ...form, response_type: "code", login_hint: "+8613800138020", password: newPassword });
     assert.equal(withNew.status, 200); assert.equal((await exchange({ ...withNew, verifier })).status, 200);
@@ -291,12 +328,12 @@ try {
   console.log(`Local Keycloak native authentication: ${cases.length} integration cases passed (synthetic users only).`);
 } finally {
   if (gatewayServer) { gatewayServer.closeAllConnections(); await new Promise(resolve => gatewayServer.close(resolve)); }
-  if (child) {
-    // Remove only this run's labelled container.
-    try { execFileSync("docker", ["rm", "-f", container], { stdio: "ignore" }); } catch { /* Already gone (--rm). */ }
-    if (child.exitCode === null) await new Promise(resolve => child.once("exit", resolve));
-  }
-  await rm(importDir, { recursive: true, force: true });
+  await cleanupOwnedContainer();
+  const importInfo = await lstat(importDir), resolvedImport = await realpath(importDir), resolvedTemp = await realpath(path.join(root, ".tmp"));
+  assert.ok(importInfo.isDirectory() && !importInfo.isSymbolicLink(), "Synthetic import directory changed");
+  assert.equal(path.dirname(resolvedImport), resolvedTemp, "Synthetic import directory escaped repository .tmp");
+  assert.ok(path.basename(resolvedImport).startsWith("keycloak-native-import-"), "Unexpected synthetic import directory");
+  await rm(resolvedImport, { recursive: true, force: true });
   // Synthetic credentials must not be retained even if a provider accidentally logged them.
   logs = logs.replaceAll(adminPassword, "[redacted]").replaceAll(secret, "[redacted]").replaceAll(password, "[redacted]").replaceAll(otpSecret, "[redacted]");
   await writeFile(logPath, logs);

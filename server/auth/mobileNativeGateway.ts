@@ -10,8 +10,9 @@ export interface NativeLoginQuota {
 export interface NativeAccountRegistrar {
   /** Creates (or reconciles a concurrent creation of) the password-less account for this phone, with the consent given. */
   registerVerifiedPhone(input: { phone: string; policyVersion: string }): Promise<void>;
-  /** Sets a new password on the one account bound to this phone. */
-  resetPassword(input: { phone: string; password: string }): Promise<"reset" | "unregistered" | "policy">;
+  /** Sets the password and revokes old sessions on the one account bound to this phone. Confirmation-required
+   * means the password was changed but revocation was not confirmed; unknown means the write outcome is unknown. */
+  resetPassword(input: { phone: string; password: string }): Promise<"reset" | "unregistered" | "policy" | "confirmation_required" | "outcome_unknown">;
 }
 type GatewayOptions = {
   issuer: string;
@@ -185,16 +186,24 @@ export function createMobileNativeGateway(options: GatewayOptions) {
     if (!consumerPasswordAcceptable(password)) return response(400, "password_policy");
     if (!await reserve(network, "phone", phone)) return response(429, "slow_down");
     if (!await verifySms(form, "reset", phone)) return response(400, "invalid_code");
+    if (signal.aborted) return unavailable();
     // The phone is proven, so saying it has no account reveals nothing new to its holder.
     let reset: Awaited<ReturnType<NativeAccountRegistrar["resetPassword"]>>;
     try { reset = await options.sms!.registrar.resetPassword({ phone, password }); }
     catch (error) { return conflict(error); }
     if (reset === "unregistered") return response(404, "unregistered_phone");
     if (reset === "policy") return response(400, "password_policy");
-    if (signal.aborted) return unavailable();
-    // Signed in with the new password through the normal password flow (MFA and account checks included).
-    const result = await upstream(passwordPayload(form, phone, password), signal);
-    return result.status === 404 ? unavailable() : result;
+    if (reset === "outcome_unknown") return { status: 503, body: { error: "password_reset_outcome_unknown", details: { confirmationRequired: true, outcome: "unknown" } } };
+    const changed = (result: Result): Result => ({ ...result, body: { ...result.body, details: { passwordChanged: true } } });
+    const confirmationRequired = () => changed(response(503, "password_reset_confirmation_required"));
+    if (reset === "confirmation_required" || signal.aborted) return confirmationRequired();
+    // Only a confirmed password write AND old-session revocation may start the fresh password/PKCE flow.
+    // A later MFA/required-action/provider failure cannot undo the password change: keep its error and mark it.
+    try {
+      const result = await upstream(passwordPayload(form, phone, password), signal);
+      if (result.status === 200) return result;
+      return changed(result.status === 404 ? unavailable() : result);
+    } catch { return confirmationRequired(); }
   }
 
   const routes: Record<string, (form: URLSearchParams, network: string, signal: AbortSignal) => Promise<Result>> = {
@@ -227,7 +236,8 @@ export function createMobileNativeGateway(options: GatewayOptions) {
     finally { clearTimeout(timer); controller.abort(); request.off("aborted", cancel); reply.off("close", cancel); }
     // The App's typed API client reads `code` (and `details`) from error bodies.
     if (typeof result.body.error === "string") result = { status: result.status, body: { ...result.body, code: result.body.error.toUpperCase(),
-      ...(result.body.challenge === "totp" ? { details: { challenge: "totp", auth_session: result.body.auth_session, expires_in: result.body.expires_in } } : {}) } };
+      ...(result.body.challenge === "totp" ? { details: { ...(result.body.details && typeof result.body.details === "object" && !Array.isArray(result.body.details) ? result.body.details : {}),
+        challenge: "totp", auth_session: result.body.auth_session, expires_in: result.body.expires_in } } : {}) } };
     if (!reply.destroyed) { reply.writeHead(result.status, { "Content-Type": "application/json", "Cache-Control": "no-store", Pragma: "no-cache", "X-Content-Type-Options": "nosniff",
       ...(result.status === 429 ? { "Retry-After": "60" } : {}) }); reply.end(JSON.stringify(result.body)); }
   };

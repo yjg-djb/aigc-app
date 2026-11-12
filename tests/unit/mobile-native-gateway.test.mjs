@@ -51,7 +51,7 @@ test("provider errors, unexpected tokens and oversized bodies cannot leak", asyn
 });
 
 // SMS sign-in, first-sign-in registration and password reset (fake SMS delivery, memory store, fake identity).
-async function smsFixture(t, provider) {
+async function smsFixture(t, provider, resetResult = "reset") {
   const { createMobileSmsChallengeService } = await import("../../server/auth/mobileSmsChallenge.ts");
   const challenges = new Map(), sent = [], registered = [], resets = [], calls = [];
   const store = {
@@ -70,7 +70,7 @@ async function smsFixture(t, provider) {
     fetch: async (url, options) => { const form = new URLSearchParams(options.body); calls.push(form); return provider(form, registered); },
     sms: { challenges: service, policyVersion: "2026-10", registrar: {
       registerVerifiedPhone: async input => { if (input.phone === "+8613800138055") throw Error("NATIVE_ACCOUNTS_CONFLICT"); registered.push(input); },
-      resetPassword: async input => { if (input.phone === "+8613800138055") throw Error("NATIVE_ACCOUNTS_CONFLICT"); resets.push(input); return input.phone === "+8613800138099" ? "unregistered" : "reset"; } } } });
+      resetPassword: async input => { if (input.phone === "+8613800138055") throw Error("NATIVE_ACCOUNTS_CONFLICT"); resets.push(input); return input.phone === "+8613800138099" ? "unregistered" : resetResult; } } } });
   const server = createServer((request, reply) => { void handler(request, reply); });
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
   t.after(async () => { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); });
@@ -160,4 +160,43 @@ test("the App's typed client may send a flat JSON object; errors carry code and 
   for (const body of [JSON.stringify({ ...Object.fromEntries(f.form), password: ["a", "b"] }), JSON.stringify([1]), "{not json"])
     assert.equal((await f.post(body, { "Content-Type": "application/json" })).body.code, "INVALID_REQUEST");
   assert.equal(f.calls.length, 1);
+});
+
+
+async function requestReset(f) {
+  const sent = await f.post("sms", { ...f.device, login_hint: "+8613800138000", purpose: "reset" });
+  return { ...f.pkce, response_type: "code", login_hint: "+8613800138000", sms_challenge: sent.body.sms_challenge,
+    sms_code: f.sent.at(-1).code, new_password: "newpass2026" };
+}
+test("password reset cannot issue a login code until the credential write and old-session revocation are confirmed", async t => {
+  for (const [resetResult, code, details] of [
+    ["confirmation_required", "PASSWORD_RESET_CONFIRMATION_REQUIRED", { passwordChanged: true }],
+    ["outcome_unknown", "PASSWORD_RESET_OUTCOME_UNKNOWN", { confirmationRequired: true, outcome: "unknown" }],
+  ]) {
+    const f = await smsFixture(t, () => json(200, { authorization_code: "must-not-issue" }), resetResult);
+    const request = await requestReset(f), result = await f.post("password-reset", request);
+    assert.equal(result.status, 503); assert.equal(result.body.code, code); assert.deepEqual(result.body.details, details);
+    assert.equal(f.calls.length, 0); assert.equal(f.resets.length, 1);
+    assert.equal((await f.post("password-reset", request)).body.code, "INVALID_CODE");
+    assert.equal(f.resets.length, 1);  // A retry must not silently repeat a credential write.
+    assert.ok(!JSON.stringify(result).includes("newpass2026"));
+  }
+});
+test("MFA remains enforced after password change, and its challenge retains the changed-password marker", async t => {
+  const f = await smsFixture(t, () => json(403, { error: "insufficient_authorization", challenge: "totp", auth_session: "T".repeat(43), expires_in: 120 }));
+  const result = await f.post("password-reset", await requestReset(f));
+  assert.equal(result.status, 403); assert.equal(result.body.code, "INSUFFICIENT_AUTHORIZATION");
+  assert.deepEqual(result.body.details, { passwordChanged: true, challenge: "totp", auth_session: "T".repeat(43), expires_in: 120 });
+  assert.equal(f.calls[0].get("login_hint"), "+8613800138000");
+  assert.equal(f.calls[0].get("code_challenge"), f.pkce.code_challenge);
+  assert.equal(f.calls[0].get("password"), "newpass2026");
+});
+test("post-reset authorization errors and transport failure never imply the password stayed unchanged", async t => {
+  for (const provider of [() => json(403, { error: "redirect_to_web" }), () => json(503, { error: "private-error" }),
+    () => { throw Error("private-provider-details"); }]) {
+    const f = await smsFixture(t, provider);
+    const result = await f.post("password-reset", await requestReset(f));
+    assert.ok(result.status >= 400); assert.equal(result.body.details.passwordChanged, true);
+    assert.ok(!JSON.stringify(result).includes("private-"));
+  }
 });
