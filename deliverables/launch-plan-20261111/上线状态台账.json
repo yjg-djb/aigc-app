@@ -1,6 +1,6 @@
 {
   "format": "ido-launch-status-v1",
-  "updatedOn": "2026-11-11",
+  "updatedOn": "2026-11-12",
   "timezone": "Asia/Shanghai",
   "purpose": "当前上线事项状态入口；用户确认优先于过时待办，办理、部署、验收分开记录",
   "userConfirmation": "都备案了，软著还在申请中，也已经提交了，支付宝额度我可以去申请，微信支付还没有完全接通，苹果以及安卓商店账号已经准备好了。AI服务登记还没有，不知道怎么操作。阿里云自动快照还没有做，因为现在还没用户，所以还没做。",
@@ -93,8 +93,8 @@
     {
       "id": "mobile_v15",
       "title": "iOS35安卓27",
-      "status": "built_verified_device_pending",
-      "note": "安装包交付完成；用户11-11明确尚未复测，稍后反馈。安装状态未额外确认；不将旧34/26结果当作35/27通过。",
+      "status": "user_provisionally_passed_followup_fixes_pending",
+      "note": "用户11-12就清单第一项确认已经测试、暂时通过，后续发现问题继续修复；本次未逐项重报包号及新API登录验收，不推定全部正式业务验收完成。11-12展示/购物车/设置/改密新增修复仅本地完成，尚未发布或真机复测；历史35/27构建回执保留。",
       "publicNumber": null
     },
     {
@@ -314,6 +314,32 @@
     "deviceTestingQuote": "还没测试呢，等会测试了告诉你",
     "alipayQuotaQuote": "支付宝额度我去问了，必须要要有上架的截图和上架链接才能够有额度",
     "alipayStoreRestrictionQuote": "没有说明限制",
-    "storeAcceptanceConfirmed": false
+    "storeAcceptanceConfirmed": false,
+    "provisionalAcceptance20261112": {
+      "recordedAt": "2026-11-12T13:36:21.743997+00:00",
+      "quote": "第一点我已经测试了，但是有些问题可能还没发现，暂时通过了，后续还有问题是否还可以优化修改？不影响后续进度吧？",
+      "scope": "用户对清单第一项的阶段性测试反馈，未另报包号、逐项结果或新正式API认证业务证据",
+      "latestLocalFixesDeviceAccepted": false,
+      "productionBusinessAccepted": false
+    }
+  },
+  "progressAssessment20261112": {
+    "record": "../mobile-followup-20261112/修复与复测说明.md",
+    "sourceCommit": "1e5a52333",
+    "nextSequence": [
+      "freeze-compatible-app-and-matching-services",
+      "explicitly-authorized-new-binary-and-device-compatibility-check",
+      "current-server-preflight-and-dual-db-backup-restore",
+      "deploy-matching-services-and-schema0149",
+      "publish-daily30-policy-and-verify-crowdfunding-constraints"
+    ],
+    "parallelWork": [
+      "alerts-real-delivery-and-backup-recovery",
+      "ai-registration-technical-materials-and-store-materials"
+    ],
+    "realTransactions": "defer until Alipay quota is restored; verify payment, authoritative callback/query, refund and reconciliation before opening transactions",
+    "firstStoreNonTransactionScope": "still requires concrete release and store review; no assumed acceptance or hidden transaction capability",
+    "newBinaryBuildAuthorizedThisTurn": false,
+    "serverChangedThisTurn": false
   }
 }
