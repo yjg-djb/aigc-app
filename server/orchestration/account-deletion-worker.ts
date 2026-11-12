@@ -1,3 +1,4 @@
+import type { AccountDeletionRecovery } from "../context/account-deletion-recovery.ts";
 import { ACCOUNT_DELETION_EXECUTION, type DeletionClaim, type ErasureCounts } from "../context/account-deletion-execution.ts";
 
 export type AccountDeletionEvent =
@@ -18,6 +19,8 @@ export function createAccountDeletionWorker(options: {
   /** The consumer realm issuer; a profile linked to any other issuer is never guessed at. */
   issuer: string;
   report: (event: AccountDeletionEvent) => void;
+  /** Must be installed before a production restore can guarantee no account resurrection. */
+  recovery?: AccountDeletionRecovery;
   intervalMs?: number;
   maxPerPass?: number;
 }) {
@@ -32,17 +35,36 @@ export function createAccountDeletionWorker(options: {
     return /^[A-Z0-9_]{1,80}$/u.test(value) ? value : "ACCOUNT_DELETION_STEP_FAILED";  // Never forward driver/provider text.
   };
   async function executeOne(claim: Extract<DeletionClaim, { kind: "execute" }>) {
+    if ((claim.identitySubject !== null || claim.identityIssuer !== null)
+      && (claim.identityIssuer !== options.issuer || claim.identitySubject === null)) throw Error("ACCOUNT_DELETION_IDENTITY_ISSUER_MISMATCH");
+    const intent = options.recovery ? await options.recovery.journal.prepare(claim) : null;
     let identity: "removed" | "absent" | "unlinked" = "unlinked";
     if (claim.identitySubject !== null || claim.identityIssuer !== null) {
       if (claim.identityIssuer !== options.issuer || claim.identitySubject === null) throw Error("ACCOUNT_DELETION_IDENTITY_ISSUER_MISMATCH");
       identity = await options.removeIdentity(claim.identitySubject);
     }
     const counts = await options.erase(claim.requestId, claim.userId);
+    if (intent && options.recovery) {
+      const fact = await options.recovery.inspectCompletion(intent);
+      if (!fact) throw Error("DELETION_JOURNAL_COMPLETION_UNCONFIRMED");
+      await options.recovery.journal.complete(intent, fact);
+    }
     completed += 1;
     emit({ code: "ACCOUNT_DELETION_COMPLETED", requestId: claim.requestId, identity, counts });
   }
   async function pass() {
     let worked = false;
+    if (options.recovery) {
+      try {
+        for (const { intent, completion } of await options.recovery.journal.pendingEntries()) {
+          if (completion !== null) continue;
+          const fact = await options.recovery.inspectCompletion(intent);
+          if (fact) { await options.recovery.journal.complete(intent, fact); worked = true; }
+        }
+      } catch (error) {
+        lastResult = "failed"; emit({ code: "ACCOUNT_DELETION_FAILED", requestId: null, reason: reason(error) }); return;
+      }
+    }
     for (let index = 0; index < maxPerPass && !stopped; index += 1) {
       let claim: DeletionClaim;
       try { claim = await options.claim(); }
@@ -71,7 +93,7 @@ export function createAccountDeletionWorker(options: {
   return Object.freeze({
     start() { if (!started && !stopped) { started = true; tick(); } },
     async stop() { stopped = true; if (timer) { clearTimeout(timer); timer = null; } await running; },
-    snapshot: () => ({ started, stopped, running: Boolean(running), lastResult, completed }),
+    snapshot: () => ({ recoveryJournalConfigured: Boolean(options.recovery), started, stopped, running: Boolean(running), lastResult, completed }),
     /** Accept new requests only while the executor runs and its last pass did not fail. */
     available: () => started && !stopped && lastResult !== "failed",
   });

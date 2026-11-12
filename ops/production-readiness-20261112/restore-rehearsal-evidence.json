@@ -1,0 +1,114 @@
+{
+  "seed": {
+    "status": "synthetic-0149-and-real-keycloak-seeded",
+    "coverage": {
+      "format": "ido-deletion-coverage-v1",
+      "id": "cec36279-152a-4824-8ca9-b304c336affa",
+      "scope": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "establishedAt": "2026-11-12T14:27:35.510Z"
+    },
+    "schema": "0149_ai_experience_admission"
+  },
+  "delete": {
+    "status": "real-worker-deletion-completed-and-journaled",
+    "identityApiUsed": true,
+    "checkpoint": {
+      "coverageId": "cec36279-152a-4824-8ca9-b304c336affa",
+      "scope": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "intents": 1,
+      "completed": 1,
+      "sha256": "6406672c553b4cf235f6f25dea9194524184992ecf6e8752d1f31f4394dc1b28"
+    }
+  },
+  "original": {
+    "app": {
+      "tables": 192,
+      "rows": 161,
+      "sha256": "b68faa80f61335a99ca0a5cbe6efc60da40fb521d01943a88913d5449d6cc203"
+    },
+    "identity": {
+      "tables": 100,
+      "rows": 1583,
+      "sha256": "751896856c9a271f971a6fd04c3af726511825cdced2f343482f415703da36bf"
+    }
+  },
+  "restored": {
+    "app": {
+      "tables": 192,
+      "rows": 161,
+      "sha256": "b68faa80f61335a99ca0a5cbe6efc60da40fb521d01943a88913d5449d6cc203"
+    },
+    "identity": {
+      "tables": 100,
+      "rows": 1583,
+      "sha256": "751896856c9a271f971a6fd04c3af726511825cdced2f343482f415703da36bf"
+    }
+  },
+  "allTableFingerprintsEqual": true,
+  "backupCoverageBound": true,
+  "tamperedBackupRejected": true,
+  "sourceWritersStoppedForPair": true,
+  "replay": {
+    "status": "isolated-real-identity-and-app-replay-passed",
+    "idempotent": true,
+    "deletedCannotLogin": true,
+    "retainedCanLogin": true,
+    "retainedOrdersAndBillingUnchanged": true,
+    "privateResultsRevoked": true,
+    "worksWithdrawn": true,
+    "identityConflictRejected": true,
+    "businessConflictRejected": true,
+    "externalObjectsDeleted": false,
+    "admissionOpened": false
+  },
+  "status": "synthetic-dual-db-0149-real-keycloak-recovery-passed",
+  "schema": "0149_ai_experience_admission",
+  "topology": "two-logical-databases-in-isolated-synthetic-cluster",
+  "images": {
+    "postgres": "sha256:0dd3149a06e4579a0d70d8fef9945636cd514005e7237deb27f9b67886f8dc4f",
+    "node": "sha256:a9f5f7c91a432850b2a8a7797adf5eadb6c733ceed61167806cee7ea7fbc29df",
+    "keycloak": "sha256:26939e1318d6f008fc2ee6e10cec1cf8f1ba8a21846c1bc81b91ed0506bc2a7a",
+    "fixtureRunner": "sha256:81da1e016fa023680dc196d2244b721b4c73668e6d90ae5c90ac914498b9018b"
+  },
+  "productionAccepted": false,
+  "serverChanged": false,
+  "externalObjectsDeleted": false,
+  "offHostKeyRecoveryTested": false,
+  "admissionOpened": false,
+  "fixturesRemoved": true,
+  "sourceSha256": {
+    "ops/production-readiness-20261112/restore-rehearsal.py": "fd40b956420491b6dafed84b1f137f7169d2c3ece5c97476759149219f07fd0b",
+    "ops/production-readiness-20261112/restore-rehearsal-fixture.mjs": "97b3478f95f896e24ab22c80ff8c9866b223fb974bfe4b039dd84932093cf097",
+    "server/context/account-deletion-recovery.ts": "b721c4470b81b53b9ef13116d32eb67a93ef7046125cec5dfda0b239ae471c7c",
+    "server/storage/account-deletion-journal.ts": "d205cc0eb82a31206a64743ed0b3e0be90203d1c92cb82c150cb7cb5828a641a",
+    "server/storage/postgres/account-deletion-recovery.ts": "744a4225f95c2d115f0d533a4bed22a69aae23300377159029968130be43d0a0",
+    "server/orchestration/account-deletion-recovery.ts": "e5df6207cddb75b230506f3b62f793d99f3f84827c3c1291ae1c8ef04aed7ecc",
+    "server/orchestration/account-deletion-worker.ts": "b09acb7caeafa223cc6eb58b0b87f56affd7069608539b2587f202086e6f6916",
+    "server/candidates/account-deletion-recovery-runtime.ts": "10cf842a80005496b701f0b190024721fecce977a7152e247945c13fa7f6311f",
+    "server/candidates/mobile-native-auth-runtime.ts": "7df570a503382411c05f09351aba638b09ec9a4adba930f7bc22de5cd79ec46b"
+  },
+  "checks": {
+    "journalFailureRegression": {
+      "command": "Linux network=none node --test tests/ops/account-deletion-recovery.test.mjs",
+      "passed": 18,
+      "failed": 0
+    },
+    "existingDeletionAvailability": {
+      "command": "node node_modules/vitest/vitest.mjs run tests/unit/account-deletion-availability.test.ts",
+      "passed": 1,
+      "failed": 0
+    },
+    "serverTypes": {
+      "command": "node node_modules/typescript/bin/tsc --noEmit --project tsconfig.server.json",
+      "exitCode": 0
+    },
+    "targetedServerEslint": {
+      "files": 7,
+      "exitCode": 0
+    },
+    "realRestore": {
+      "command": "python -B ops/production-readiness-20261112/restore-rehearsal.py --local-synthetic",
+      "exitCode": 0
+    }
+  }
+}

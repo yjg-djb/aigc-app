@@ -1,4 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { loadAccountDeletionRecovery } from "./account-deletion-recovery-runtime.ts";
+import type { AccountDeletionRecovery } from "../context/account-deletion-recovery.ts";
 import type { Database } from "../core/database.ts";
 import { readAlipayLocalText } from "./alipay-local-material.mjs";
 import { createMobileNativeGateway } from "../auth/mobileNativeGateway.ts";
@@ -70,6 +72,7 @@ export async function createMobileNativeAuthRuntime(options: {
   reportRetention: (event: MobileAuthRetentionEvent) => void;
   /** Account deletion after the cooling-off period uses this realm's account service client. */
   reportDeletion: (event: AccountDeletionEvent) => void;
+  deletionRecovery?: AccountDeletionRecovery;
   /** Tests only: SMS delivery and identity transport replacements. */
   delivery?: Parameters<typeof createMobileSmsChallengeService>[0]["delivery"]; fetch?: typeof globalThis.fetch;
 }) {
@@ -103,9 +106,10 @@ export async function createMobileNativeAuthRuntime(options: {
   const retention = createMobileAuthRetentionWorker({ prune: () => pruneMobileAuthRecords(options.database), report: options.reportRetention });
   const removal = createKeycloakAccountRemoval({ baseUrl: accountsBase, realm, clientId: configuration.accountsClientId,
     clientSecret: configuration.accountsSecret, ...(options.fetch ? { transport: options.fetch } : {}) });
+  const deletionRecovery = options.deletionRecovery ?? loadAccountDeletionRecovery(process.env, options.database);
   const deletion = createAccountDeletionWorker({ claim: () => claimDueAccountDeletion(options.database),
     erase: (requestId, userId) => eraseAccountData(options.database, requestId, userId), defer: requestId => deferAccountDeletion(options.database, requestId),
-    removeIdentity: subject => removal.removeUser(subject), issuer: options.issuer, report: options.reportDeletion });
+    removeIdentity: subject => removal.removeUser(subject), issuer: options.issuer, report: options.reportDeletion, ...(deletionRecovery ? { recovery: deletionRecovery } : {}) });
   const availability = Object.freeze({ password: true, sms: Boolean(sms), policy: configuration.policy });
   return Object.freeze({
     startRetention() { retention.start(); deletion.start(); },
