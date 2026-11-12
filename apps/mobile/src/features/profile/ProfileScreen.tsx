@@ -1,6 +1,4 @@
 import { productFavoritesCopy as favoritesCopy } from "../../shared/messages/productFavorites.zh-CN.ts";
-import { AppModal as Modal } from "../../shared/ui/AppModal";
-import { SheetSurface } from "../../shared/ui/AppModal";
 import { useState } from "react";
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
@@ -17,6 +15,7 @@ import { OutlineIcon } from "../../shared/ui/OutlineIcon";
 import { LocalPreviewNotice } from "../../shared/ui/LocalPreviewNotice";
 import { SectionHeading } from "../../shared/ui/Primitives";
 import { useOwnedContentPublications } from "../publication/useOwnedContentPublications.ts";
+import { ProfileSettingsSheet } from "./ProfileSettingsSheet.tsx";
 import { NotificationPreferencesSwitches } from "./NotificationPreferencesSwitches.tsx";
 import type { ProfileDestination } from "./ProfileDestinations";
 import { ProfileOwnedWorks } from "./ProfileOwnedWorks.tsx";
@@ -26,7 +25,6 @@ import { useNotificationCenter } from "./useNotificationCenter.ts";
 import { useMessageUnread } from "../messages/MessageCenterProvider.tsx";
 import { resolveProfileIdentity } from "./profilePresentation.ts";
 
-const copy = zhCN.entries.profile;
 const accountCopy = zhCN.profileAccount;
 
 const profileWorks = [
@@ -135,26 +133,10 @@ export function ProfileScreen({ activeTab, onTabChange, onOpenDestination, saved
 
       </ScrollView>
 
-      <Modal animationType={reducedMotion ? "none" : "slide"} onRequestClose={() => setSettingsVisible(false)} transparent visible={settingsVisible}>
-        <View style={styles.modalRoot}>
-          <Pressable accessibilityLabel="关闭设置" accessibilityRole="button" onPress={() => setSettingsVisible(false)} style={styles.scrim} />
-          <SheetSurface accessibilityViewIsModal style={[styles.settingsSheet, { maxHeight: layoutPolicy.sheetMaxHeight }]}>
-            <View style={styles.sheetHandle} />
-            <ScrollView contentContainerStyle={styles.settingsContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={styles.settingsScroll}>
-              <View style={styles.settingsHeader}>
-                <View style={styles.settingCopy}><Text style={styles.settingsTitle}>偏好设置</Text></View>
-                <Pressable accessibilityRole="button" accessibilityLabel="关闭" hitSlop={touchTargets.compactIconHitSlop} onPress={() => setSettingsVisible(false)} style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}><AppIcon color={colors.ink} name="close" size={16} /></Pressable>
-              </View>
-              <View style={styles.accountCard}><ProfileAvatar key={identity.avatarUrl ?? "anonymous"} url={identity.avatarUrl} /><View style={styles.accountCopy}><Text style={styles.accountName}>{identity.name}</Text><Text style={styles.accountMeta}>{identity.description}</Text></View></View>
-              <Pressable accessibilityHint="打开账号、隐私与安全" accessibilityRole="button" onPress={() => { setSettingsVisible(false); onOpenAccount(); }} style={({ pressed }) => [styles.accountCenterRow, pressed && styles.rowPressed]}><View style={styles.settingCopy}><Text style={styles.accountCenterTitle}>账号、隐私与安全</Text></View><AppIcon color={colors.muted} name="chevron-right" size={17} /></Pressable>
-              <Pressable accessibilityHint="管理收货地址" accessibilityRole="button" onPress={() => { setSettingsVisible(false); onOpenAddresses(); }} style={({ pressed }) => [styles.historyRow, pressed && styles.rowPressed]}><View style={styles.settingCopy}><Text style={styles.accountCenterTitle}>收货地址</Text></View><AppIcon color={colors.muted} name="chevron-right" size={17} /></Pressable>
-              <Pressable accessibilityHint={`打开${zhCN.entries.history.title}`} accessibilityRole="button" onPress={() => { setSettingsVisible(false); onOpenHistory(); }} style={({ pressed }) => [styles.historyRow, pressed && styles.rowPressed]}><View style={styles.settingCopy}><Text style={styles.accountCenterTitle}>{zhCN.entries.history.title}</Text></View><AppIcon color={colors.muted} name="chevron-right" size={17} /></Pressable>
-              {identityReady ? <NotificationPreferencesSwitches controller={notificationCenter} /> : null}
-              <Pressable accessibilityRole="button" accessibilityHint={accountCopy.profileHint} onPress={() => { setSettingsVisible(false); onOpenAccount(); }} style={({ pressed }) => [styles.historyRow, pressed && styles.rowPressed]}><View style={styles.settingCopy}><Text style={styles.accountCenterTitle}>{accountCopy.preferencesTitle}</Text><Text style={styles.accountCenterBody}>{accountCopy.preferencesBody}</Text></View><AppIcon color={colors.muted} name="chevron-right" size={17} /></Pressable>
-            </ScrollView>
-          </SheetSurface>
-        </View>
-      </Modal>
+      <ProfileSettingsSheet visible={settingsVisible} reducedMotion={reducedMotion} maxHeight={layoutPolicy.sheetMaxHeight}
+        onClose={() => setSettingsVisible(false)} onAccount={onOpenAccount} onAddresses={onOpenAddresses} onMessages={() => onOpenDestination("messages")}
+        accountCard={<View style={styles.accountCard}><ProfileAvatar key={identity.avatarUrl ?? "anonymous"} url={identity.avatarUrl} /><View style={styles.accountCopy}><Text style={styles.accountName}>{identity.name}</Text><Text style={styles.accountMeta}>{identity.description}</Text></View></View>}
+        preferences={identityReady ? <NotificationPreferencesSwitches controller={notificationCenter} /> : null} />
     </>
   );
 }
@@ -196,19 +178,6 @@ function WorkGrid({ works, onCustomize, onToggleSave }: { works: readonly (typeo
   );
 }
 
-function SettingsGlyph() {
-  return (
-    <View accessible={false} style={styles.settingsGlyph}>
-      <View style={[styles.settingsGlyphLine, styles.settingsGlyphLineTop]} />
-      <View style={[styles.settingsGlyphLine, styles.settingsGlyphLineMiddle]} />
-      <View style={[styles.settingsGlyphLine, styles.settingsGlyphLineBottom]} />
-      <View style={[styles.settingsGlyphKnob, styles.settingsGlyphKnobTop]} />
-      <View style={[styles.settingsGlyphKnob, styles.settingsGlyphKnobMiddle]} />
-      <View style={[styles.settingsGlyphKnob, styles.settingsGlyphKnobBottom]} />
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   content: { paddingHorizontal: spacing.md, paddingTop: 0, paddingBottom: spacing.lg, backgroundColor: colors.canvas },
   profileRow: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm, paddingBottom: spacing.lg },
@@ -228,15 +197,6 @@ const styles = StyleSheet.create({
   headerActions: { flexDirection: "row", gap: 0, marginLeft: "auto" },
   headerActionsStacked: { position: "absolute", right: 0, top: 0 },
   headerButton: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
-  settingsGlyph: { width: 20, height: 20 },
-  settingsGlyphLine: { position: "absolute", left: 2, right: 2, height: 2, borderRadius: 1, backgroundColor: colors.ink },
-  settingsGlyphLineTop: { top: 4 },
-  settingsGlyphLineMiddle: { top: 9 },
-  settingsGlyphLineBottom: { top: 14 },
-  settingsGlyphKnob: { position: "absolute", width: 5, height: 5, borderRadius: 3, borderWidth: 1.5, borderColor: colors.ink, backgroundColor: colors.surface },
-  settingsGlyphKnobTop: { left: 5, top: 2.5 },
-  settingsGlyphKnobMiddle: { right: 5, top: 7.5 },
-  settingsGlyphKnobBottom: { left: 7, top: 12.5 },
   headerBadge: { position: "absolute", top: spacing.xxs, right: spacing.xxs, minWidth: 16, height: 16, borderRadius: 8, paddingHorizontal: 3, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
   headerBadgeText: { color: colors.inverse, fontSize: 8, lineHeight: 10, fontWeight: "800" },
   stats: { minHeight: 76, marginTop: spacing.md, borderRadius: radii.md, backgroundColor: colors.surface, flexDirection: "row", flexWrap: "wrap", overflow: "hidden", ...shadows.card },
@@ -303,26 +263,10 @@ const styles = StyleSheet.create({
   noticeTimeRow: { flexShrink: 0, flexDirection: "row", alignItems: "center", gap: 5 },
   noticeUnreadDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.info },
   noticeTime: { ...typography.utility, color: colors.muted },
-  modalRoot: { flex: 1, justifyContent: "flex-end" },
-  scrim: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrim },
-  settingsSheet: { borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: colors.surface, paddingHorizontal: spacing.lg, paddingTop: 8, paddingBottom: 34 },
-  sheetHandle: { alignSelf: "center", width: 36, height: 4, borderRadius: 2, backgroundColor: colors.subduedFill },
-  settingsScroll: { flexShrink: 1 },
-  settingsContent: { paddingBottom: spacing.xs },
-  settingsHeader: { minHeight: 66, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  settingsTitle: { ...typography.title, color: colors.ink },
-  settingsSubtitle: { ...typography.utility, color: colors.muted, marginTop: 2 },
-  closeButton: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
   accountCard: { minHeight: 64, borderRadius: radii.md, backgroundColor: colors.raisedSurface, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", marginBottom: 8 },
   accountCopy: { flex: 1, marginLeft: 10 },
   accountName: { ...typography.small, color: colors.ink, fontWeight: "900" },
   accountMeta: { ...typography.utility, color: colors.muted, marginTop: 2 },
-  accountCenterRow: { minHeight: 64, borderRadius: radii.md, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 13, marginBottom: 2, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  historyRow: { minHeight: 64, borderRadius: radii.md, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 13, marginTop: 8, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  accountCenterTitle: { ...typography.small, color: colors.ink, fontWeight: "900" },
-  accountCenterBody: { ...typography.utility, color: colors.muted, marginTop: 2 },
-  rowPressed: { backgroundColor: colors.softFill },
   pressed: { opacity: 0.68 },
   disabled: { opacity: 0.45 },
-  settingCopy: { flex: 1, minWidth: 0 },
 });
