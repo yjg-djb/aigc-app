@@ -14,7 +14,7 @@ export type NativeSignInAvailability = {
   readonly policy: { readonly version: string; readonly termsUrl: string; readonly privacyUrl: string };
 };
 export type NativeSignInErrorCode = "INVALID_CODE" | "INVALID_GRANT" | "CONSENT_REQUIRED" | "PASSWORD_POLICY" | "UNREGISTERED_PHONE"
-  | "RATE_LIMITED" | "SECOND_FACTOR" | "REDIRECT_TO_WEB" | "ACCOUNT_CONFLICT" | "UNAVAILABLE" | "CANCELLED";
+  | "PASSWORD_SESSION_CLEANUP_FAILED" | "PASSWORD_RESULT_UNCONFIRMED" | "PASSWORD_CHANGED_CONFIRMATION_REQUIRED" | "RATE_LIMITED" | "SECOND_FACTOR" | "REDIRECT_TO_WEB" | "ACCOUNT_CONFLICT" | "UNAVAILABLE" | "CANCELLED";
 export class NativeSignInError extends Error {
   readonly code: NativeSignInErrorCode;
   constructor(code: NativeSignInErrorCode) { super(code); this.name = "NativeSignInError"; this.code = code; }
@@ -35,7 +35,13 @@ export const normalizedMainlandPhone = (value: string) => {
 function mapError(error: unknown): NativeSignInError {
   if (error instanceof NativeSignInError) return error;
   if (error instanceof Error && (error.name === "AbortError" || (isMobileApiError(error) && error.kind === "cancelled"))) return new NativeSignInError("CANCELLED");
+  if (error instanceof Error && "code" in error && error.code === "PASSWORD_SESSION_CLEANUP_FAILED") return new NativeSignInError("PASSWORD_SESSION_CLEANUP_FAILED");
+  if (error instanceof Error && "code" in error && error.code === "PASSWORD_RESULT_UNCONFIRMED") return new NativeSignInError("PASSWORD_RESULT_UNCONFIRMED");
   if (!isMobileApiError(error)) return new NativeSignInError("UNAVAILABLE");
+  if (error.code === "PASSWORD_RESET_OUTCOME_UNKNOWN" || error.details && typeof error.details === "object"
+    && "outcome" in error.details && error.details.outcome === "unknown") return new NativeSignInError("PASSWORD_RESULT_UNCONFIRMED");
+  if (error.code === "PASSWORD_RESET_CONFIRMATION_REQUIRED" || error.details && typeof error.details === "object"
+    && "passwordChanged" in error.details && error.details.passwordChanged === true) return new NativeSignInError("PASSWORD_CHANGED_CONFIRMATION_REQUIRED");
   const known: Record<string, NativeSignInErrorCode> = {
     INVALID_CODE: "INVALID_CODE", INVALID_GRANT: "INVALID_GRANT", CONSENT_REQUIRED: "CONSENT_REQUIRED", PASSWORD_POLICY: "PASSWORD_POLICY",
     UNREGISTERED_PHONE: "UNREGISTERED_PHONE", SLOW_DOWN: "RATE_LIMITED", RATE_LIMITED: "RATE_LIMITED", INSUFFICIENT_AUTHORIZATION: "SECOND_FACTOR",

@@ -24,14 +24,16 @@ import {
 import {
   describeMobileSessionError,
   mobileOidcAdapter,
+  type PasswordAccount,
 } from "./mobileOidcAdapter.ts";
 import { createMobileSessionLifecycle } from "./mobileSessionLifecycle.ts";
+import { nativeSignInErrors } from "../../shared/messages/nativeSignIn.ts";
 import { assertAccountEditable, canEditAccount } from "../../shared/account/accountEditingPolicy.ts";
 
 registerMobileApiSessionProvider(mobileOidcAdapter);
 
 export type MobileSessionStatus = "booting" | "signed-out" | "unverified" | "authenticated" | "error";
-export type MobileSessionOperation = "sign-in" | "verify" | "refresh" | "sign-out" | "update-profile" | "update-preferences" | "request-export" | "request-deletion" | "cancel-deletion" | "preview-export" | null;
+export type MobileSessionOperation = "sign-in" | "verify" | "refresh" | "sign-out" | "change-password" | "update-profile" | "update-preferences" | "request-export" | "request-deletion" | "cancel-deletion" | "preview-export" | null;
 
 type MobileSessionState = {
   readonly status: MobileSessionStatus;
@@ -52,6 +54,9 @@ type MobileSessionContextValue = MobileSessionState & {
   verify(): Promise<void>;
   refresh(): Promise<void>;
   signOut(): Promise<void>;
+  changePassword(): Promise<void>;
+  readPasswordAccount(expectedBinding: string): Promise<PasswordAccount>;
+  changePasswordWithNativeChallenge(account: PasswordAccount, authorize: (challenge: string, signal: AbortSignal) => Promise<string>, signal: AbortSignal): Promise<void>;
   updateProfile(input: MobileAccountProfileUpdate): Promise<VerifiedMobileAccountMutation>;
   updatePreferences(input: MobileAccountPreferencesUpdate): Promise<VerifiedMobileAccountMutation>;
   requestAccountExport(input: AccountExportInput): Promise<VerifiedAccountRights>;
@@ -290,6 +295,55 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
     } finally { lifecycle.finish(lease); }
   }, []);
 
+  const runPasswordChange = useCallback(async (prepare: (binding: string) => Promise<SessionSummary>) => {
+    if (state.status !== "authenticated" || !state.account || !state.sessionBinding || state.accountRead.status !== "ready") {
+      throw new MobileApiError({ kind: "authentication", code: "AUTHENTICATION_REQUIRED", message: "请先验证当前账号后再修改密码。" });
+    }
+    assertAccountEditable(state.account.profile.accountStatus);
+    if (mutationInFlight.current) throw new Error("账号资料正在保存，请完成后再修改密码。");
+    const lifecycle = identityLifecycle.current, lease = lifecycle.begin("change-password");
+    if (!lease) throw new Error("另一项身份操作正在进行，请完成后重试。");
+    const snapshot = state, active = () => lifecycle.current(lease);
+    writeScopeRef.current?.dispose(); writeScopeRef.current = null;
+    setWriteRevision(value => value + 1);
+    setState(current => ({ ...current, operation: "change-password", message: "正在验证身份并修改密码…" }));
+    let completed = false;
+    try {
+      const summary = await prepare(snapshot.sessionBinding!);
+      completed = true;
+      if (!active()) throw new Error("账号操作已结束，请重新验证。");
+      const verified = await verifiedState(summary, null, cleanup => lifecycle.own(lease, cleanup));
+      if (!active()) throw new Error("账号操作已结束，请重新验证。");
+      setState({ ...verified, message: "密码已修改，当前账号已重新验证。" });
+    } catch (error) {
+      if (active()) {
+        const summary = await mobileOidcAdapter.readSummary().catch((): SessionSummary => ({ present: false, expiresAt: null, sessionBinding: null }));
+        if (active()) {
+          const code = error instanceof Error && "code" in error ? error.code : null;
+          const passwordUnconfirmed = code === "PASSWORD_CHANGED_CONFIRMATION_REQUIRED" || code === "PASSWORD_RESULT_UNCONFIRMED" || code === "PASSWORD_SESSION_CLEANUP_FAILED" || code === "PASSWORD_ACCOUNT_MISMATCH";
+          const message = code === "PASSWORD_CHANGED_CONFIRMATION_REQUIRED" || code === "PASSWORD_RESULT_UNCONFIRMED" || code === "PASSWORD_SESSION_CLEANUP_FAILED"
+            ? nativeSignInErrors[code] : describeMobileSessionError(error);
+          // Cancelling the browser never signs out or switches the verified account.
+          if (!completed && !passwordUnconfirmed && summary.present && summary.sessionBinding === snapshot.sessionBinding) {
+            setState({ ...snapshot, operation: null, expiresAt: summary.expiresAt, message });
+          } else {
+            setState({ ...initialState, status: summary.present ? "unverified" : "signed-out", sessionBinding: summary.sessionBinding,
+              expiresAt: summary.expiresAt, accountRead: classifyMobileAccountReadFailure(error, message), message });
+          }
+        }
+      }
+      throw error;
+    } finally { lifecycle.finish(lease); }
+  }, [state]);
+
+  const changePassword = useCallback(() => runPasswordChange(binding => mobileOidcAdapter.changePassword(binding)), [runPasswordChange]);
+  const readPasswordAccount = useCallback((binding: string) => mobileOidcAdapter.readPasswordAccount(binding), []);
+  const changePasswordWithNativeChallenge = useCallback((account: PasswordAccount, authorize: (challenge: string, signal: AbortSignal) => Promise<string>, signal: AbortSignal) =>
+    runPasswordChange(binding => {
+      if (binding !== account.sessionBinding) throw new Error("当前账号已变化，请重新打开修改密码页面。");
+      return mobileOidcAdapter.signInWithNativeChallenge(authorize, signal, account);
+    }), [runPasswordChange]);
+
   const runAccountMutation = useCallback(async <T extends VerifiedMobileAccount,>(
     operation: "update-profile" | "update-preferences" | "request-export" | "request-deletion" | "cancel-deletion" | "preview-export",
     expectedSessionBinding: string,
@@ -468,10 +522,11 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
     verify,
     refresh,
     signOut,
+    changePassword, readPasswordAccount, changePasswordWithNativeChallenge,
     updateProfile,
     updatePreferences,
     requestAccountExport, requestAccountDeletion, cancelAccountDeletion, previewAccountExport,
-  }), [requestAccountExport, requestAccountDeletion, cancelAccountDeletion, previewAccountExport, refresh, signIn, signInWithNativeChallenge, signOut, state, updatePreferences, updateProfile, verify]);
+  }), [readPasswordAccount, changePasswordWithNativeChallenge, changePassword, requestAccountExport, requestAccountDeletion, cancelAccountDeletion, previewAccountExport, refresh, signIn, signInWithNativeChallenge, signOut, state, updatePreferences, updateProfile, verify]);
 
   return <MobileSessionContext.Provider value={value}>{children}</MobileSessionContext.Provider>;
 }

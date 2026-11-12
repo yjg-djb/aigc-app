@@ -14,7 +14,7 @@ after(async () => { globalThis.fetch = originalFetch; boundary.browser = null; b
 beforeEach(async () => {
   boundary.available = true; boundary.failWrite = false; boundary.failReadKey = null; await adapter.clearLocalSession();
   boundary.browser = provider.browser;
-  Object.assign(provider.state, { subject: "buyer-a", browser: "success", discoveryPatch: {}, tokenFailure: null, revokeFailure: false, refreshGate: null });
+  Object.assign(provider.state, { subject: "buyer-a", browser: "success", discoveryPatch: {}, actionStatus: "success", tokenFailure: null, revokeFailure: false, refreshGate: null });
 });
 
 test("SDK state mismatch refuses the callback before exchanging a code or saving credentials", async () => {
@@ -184,4 +184,58 @@ test("installed Expo PKCE and code exchange create a valid stored session", asyn
   assert.equal(summary.present, true); assert.ok(summary.sessionBinding.length >= 16);
   assert.equal(provider.state.pkceVerified, before + 1);
   assert.equal((await adapter.readAccessSession()).sessionBinding, summary.sessionBinding);
+});
+
+test("password action uses fresh PKCE verification, retains the account, and rotates to browser logout ownership", async () => {
+  const previous = await adapter.signIn();
+  let action;
+  boundary.browser = (url, redirect) => { action = new URL(url); return provider.browser(url, redirect); };
+  const result = await adapter.changePassword(previous.sessionBinding);
+  assert.equal(action.searchParams.get("kc_action"), "UPDATE_PASSWORD");
+  assert.equal(action.searchParams.get("max_age"), "0");
+  assert.equal(action.searchParams.get("code_challenge_method"), "S256");
+  assert.ok(action.searchParams.get("id_token_hint"));
+  assert.notEqual(result.sessionBinding, previous.sessionBinding);
+  assert.match(result.sessionBinding, /^oidc-session:/u);
+  assert.deepEqual(await api().request("/account"), { subject: "buyer-a" });
+  const logouts = provider.state.logouts;
+  await adapter.signOut();
+  assert.equal(provider.state.logouts, logouts + 1);
+});
+
+for (const [browser, actionStatus, code] of [["cancel", "success", "USER_CANCELLED"], ["success", "cancelled", "USER_CANCELLED"], ["success", null, "PASSWORD_CHANGE_FAILED"], ["wrong-state", "success", "PASSWORD_CHANGE_FAILED"]]) {
+  test(`password action ${browser}/${actionStatus} never reports success or replaces credentials`, async () => {
+    const previous = await adapter.signIn(), saved = new Map(boundary.values), exchanges = provider.state.exchanges;
+    Object.assign(provider.state, { browser, actionStatus });
+    await assert.rejects(adapter.changePassword(previous.sessionBinding), { code });
+    assert.deepEqual(boundary.values, saved);
+    assert.equal(provider.state.exchanges, exchanges);
+  });
+}
+
+test("password action refuses another account and revokes the unadopted grant", async () => {
+  const previous = await adapter.signIn(), saved = new Map(boundary.values), revocations = provider.state.revocations;
+  provider.state.subject = "buyer-b";
+  await assert.rejects(adapter.changePassword(previous.sessionBinding), { code: "PASSWORD_ACCOUNT_MISMATCH" });
+  assert.deepEqual(boundary.values, saved);
+  assert.equal(provider.state.revocations, revocations + 1);
+  assert.deepEqual(await api().request("/account"), { subject: "buyer-a" });
+});
+
+test("password action rejects stale account binding before browser, and renews an idle current account", async () => {
+  const previous = await adapter.signIn(), exchanges = provider.state.exchanges;
+  await assert.rejects(adapter.changePassword("different-account-binding"), { code: "SESSION_SUPERSEDED" });
+  assert.equal(provider.state.exchanges, exchanges);
+  ageStoredAccess(90); provider.expireAccess();
+  const refreshes = provider.state.refreshes;
+  await adapter.changePassword(previous.sessionBinding);
+  assert.equal(provider.state.refreshes, refreshes + 1);
+  assert.deepEqual(await api().request("/account"), { subject: "buyer-a" });
+});
+
+test("password action refuses a foreign UserInfo URL before sending credentials", async () => {
+  const previous = await adapter.signIn(), count = provider.state.requests.length;
+  provider.state.discoveryPatch = { userinfo_endpoint: "https://foreign.example.test/userinfo" };
+  await assert.rejects(adapter.changePassword(previous.sessionBinding), { code: "DISCOVERY_INVALID" });
+  assert.equal(provider.state.requests.slice(count).filter(r => r.path.endsWith("/userinfo") || r.path.endsWith("/authorize")).length, 0);
 });

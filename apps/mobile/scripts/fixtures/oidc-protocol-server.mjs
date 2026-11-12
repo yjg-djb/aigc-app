@@ -6,7 +6,7 @@ export const candidateIssuer = "https://oidc.candidate.example.test/realms/ido";
 /** Stateful protocol fixture; never a deployable IdP. All identities and grants are synthetic. */
 export async function startOidcProtocolServer({ clientId = "ido-mobile", redirectUri = "fcztcx://oauth/callback" } = {}) {
   const codes = new Map(), refreshTokens = new Map(), accessTokens = new Map();
-  const state = { subject: "buyer-a", browser: "success", discoveryPatch: {}, tokenFailure: null, revokeFailure: false, refreshGate: null,
+  const state = { subject: "buyer-a", browser: "success", discoveryPatch: {}, actionStatus: "success", tokenFailure: null, revokeFailure: false, refreshGate: null,
     requests: [], exchanges: 0, refreshes: 0, revocations: 0, logouts: 0, pkceVerified: 0, lastCode: null };
   function tokens(subject) {
     const access = `synthetic-access-${randomUUID()}`, refresh = `synthetic-refresh-${randomUUID()}`;
@@ -20,7 +20,7 @@ export async function startOidcProtocolServer({ clientId = "ido-mobile", redirec
     state.requests.push({ method: req.method, path }); // No query, body, token, verifier or authorization logging.
     if (req.method === "GET" && path.endsWith("/.well-known/openid-configuration")) return json(res, 200, {
       issuer: candidateIssuer, authorization_endpoint: `${candidateIssuer}/authorize`, token_endpoint: `${candidateIssuer}/token`,
-      revocation_endpoint: `${candidateIssuer}/revoke`, end_session_endpoint: `${candidateIssuer}/logout`,
+      userinfo_endpoint: `${candidateIssuer}/userinfo`, revocation_endpoint: `${candidateIssuer}/revoke`, end_session_endpoint: `${candidateIssuer}/logout`,
       response_types_supported: ["code"], code_challenge_methods_supported: ["S256"], token_endpoint_auth_methods_supported: ["none"], ...state.discoveryPatch,
     });
     if (req.method === "GET" && path.endsWith("/authorize")) {
@@ -29,7 +29,12 @@ export async function startOidcProtocolServer({ clientId = "ido-mobile", redirec
         || p.get("code_challenge_method") !== "S256" || !/^[A-Za-z0-9_-]{43}$/u.test(p.get("code_challenge") ?? "") || !p.get("state")) return json(res, 400, { error: "invalid_request" });
       const code = randomUUID(); codes.set(code, { challenge: p.get("code_challenge"), subject: state.subject }); state.lastCode = code;
       const result = new URL(redirectUri); result.searchParams.set("code", code); result.searchParams.set("state", state.browser === "wrong-state" ? "wrong-state" : p.get("state"));
+      if (p.get("kc_action") === "UPDATE_PASSWORD" && state.actionStatus !== null) result.searchParams.set("kc_action_status", state.actionStatus);
       res.writeHead(302, { Location: result.href }); res.end(); return;
+    }
+    if (req.method === "GET" && path.endsWith("/userinfo")) {
+      const subject = accessTokens.get(String(req.headers.authorization ?? "").replace(/^Bearer /u, ""));
+      return json(res, subject ? 200 : 401, subject ? { sub: subject, preferred_username: state.phoneUsername ?? subject } : { error: "invalid_token" });
     }
     if (req.method === "GET" && path.endsWith("/logout")) {
       if (url.searchParams.get("client_id") !== clientId || url.searchParams.get("post_logout_redirect_uri") !== redirectUri) return json(res, 400, { error: "invalid_request" });

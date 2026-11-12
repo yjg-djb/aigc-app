@@ -17,6 +17,9 @@ export const nativeSignInCopy = {
 } as const;
 
 export const nativeSignInErrors: Record<NativeSignInErrorCode, string> = {
+  PASSWORD_SESSION_CLEANUP_FAILED: "密码操作的账号验证未完成，且新验证会话未能确认撤销。请重新登录确认账号安全。",
+  PASSWORD_RESULT_UNCONFIRMED: "密码可能已修改，请用新密码或短信重新登录确认。",
+  PASSWORD_CHANGED_CONFIRMATION_REQUIRED: "密码已修改，但登录或安全确认未完成，请用新密码或短信重新登录确认。",
   INVALID_CODE: "验证码错误或已过期，请重新获取。",
   INVALID_GRANT: "手机号或密码不正确，或账号暂时无法登录。",
   CONSENT_REQUIRED: "这是新手机号，请勾选同意用户协议和隐私政策，再重新获取验证码。",

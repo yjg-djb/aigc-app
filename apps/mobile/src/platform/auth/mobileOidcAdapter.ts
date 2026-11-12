@@ -7,6 +7,7 @@ import {
   TokenTypeHint,
   exchangeCodeAsync,
   fetchDiscoveryAsync,
+  fetchUserInfoAsync,
   makeRedirectUri,
   refreshAsync,
   type DiscoveryDocument,
@@ -37,6 +38,8 @@ WebBrowser.maybeCompleteAuthSession();
 
 const OIDC_SCOPES = ["openid", "profile", "email"] as const;
 
+export type PasswordAccount = { readonly sessionBinding: string; readonly phone: string | null };
+
 type VerifiedDiscovery = DiscoveryDocument & {
   authorizationEndpoint: string;
   tokenEndpoint: string;
@@ -64,7 +67,11 @@ export type MobileSessionErrorCode =
   | "REFRESH_FAILED"
   | "REFRESH_REJECTED"
   | "CREDENTIAL_WRITE_FAILED"
-  | "LOGOUT_FAILED";
+  | "LOGOUT_FAILED"
+  | "PASSWORD_SESSION_CLEANUP_FAILED"
+  | "PASSWORD_RESULT_UNCONFIRMED"
+  | "PASSWORD_CHANGE_FAILED"
+  | "PASSWORD_ACCOUNT_MISMATCH";
 
 type MobileSessionErrorOptions = {
   readonly cause?: unknown;
@@ -183,6 +190,7 @@ function storedSessionFromTokenResponse(
     expiresIn: response.expiresIn ?? null,
     scope: response.scope ?? null,
     sessionBinding,
+    ...(previous?.browserLogoutRequired ? { browserLogoutRequired: true } : {}),
   };
 }
 
@@ -253,14 +261,28 @@ class ApprovedMobileOidcAdapter implements MobileApiSessionProvider {
   /** Development integration seam; no endpoint or production flag is enabled here.
    * The approved challenge adapter must obtain a code from the full identity flow.
    */
-  signInWithNativeChallenge(authorize: (challenge: string, signal: AbortSignal) => Promise<string>, signal: AbortSignal): Promise<StoredMobileSessionSummary> {
+  signInWithNativeChallenge(authorize: (challenge: string, signal: AbortSignal) => Promise<string>, signal: AbortSignal, passwordAccount?: PasswordAccount): Promise<StoredMobileSessionSummary> {
     return this.operations.changeIdentity(async () => {
       await requireCredentialStorage(this.credentials);
-      const previous = await readSession(this.credentials);
+      let previous = await readSession(this.credentials);
+      if (passwordAccount) {
+        if (!previous || previous.sessionBinding !== passwordAccount.sessionBinding) throw supersededSession();
+        if (previous.expiresIn !== null && (previous.issuedAt + previous.expiresIn) * 1_000 <= Date.now() + 15_000) {
+          await this.performRecovery({ accessToken: previous.accessToken, sessionBinding: previous.sessionBinding });
+          previous = await readSession(this.credentials);
+        }
+        if (!previous || previous.sessionBinding !== passwordAccount.sessionBinding) throw supersededSession();
+      }
       const configuration = configuredOidc(this.configuration);
       const discovery = await loadVerifiedDiscovery(this.configuration);
+      const expectedIdentity = passwordAccount && previous ? await this.passwordIdentity(previous.accessToken, discovery) : null;
+      if (passwordAccount && (!expectedIdentity?.phone || expectedIdentity.phone !== passwordAccount.phone)) {
+        throw new MobileSessionError("PASSWORD_ACCOUNT_MISMATCH", "当前账号绑定的手机号已变化，请重新打开修改密码页面。", { kind: "authentication" });
+      }
       const redirectUri = exactRedirectUri(this.configuration);
+      let passwordAttempted = false;
       const cancelled = () => {
+        if (signal.aborted && passwordAttempted) throw new MobileSessionError("PASSWORD_RESULT_UNCONFIRMED", "密码可能已修改，请用新密码或短信重新登录确认。", { kind: "authentication" });
         if (signal.aborted) throw new MobileSessionError("USER_CANCELLED", "登录已取消。", { kind: "cancelled" });
       };
       cancelled();
@@ -270,33 +292,134 @@ class ApprovedMobileOidcAdapter implements MobileApiSessionProvider {
       await request.makeAuthUrlAsync(discovery);
       cancelled();
       if (!request.codeChallenge || !request.codeVerifier) throw new MobileSessionError("AUTHORIZATION_FAILED", "无法创建安全登录请求。", { kind: "protocol" });
-      const code = await authorize(request.codeChallenge, signal);
+      let code: string;
+      passwordAttempted = Boolean(passwordAccount);
+      try { code = await authorize(request.codeChallenge, signal); }
+      catch (error) {
+        if (passwordAccount && error instanceof Error && "code" in error && ["UNAVAILABLE", "CANCELLED"].includes(String(error.code))) {
+          throw new MobileSessionError("PASSWORD_RESULT_UNCONFIRMED", "密码可能已修改，请用新密码或短信重新登录确认。", { kind: "authentication" });
+        }
+        throw error;
+      }
       cancelled();
-      if (!/^[\x21-\x7e]{1,4096}$/u.test(code)) throw new MobileSessionError("AUTHORIZATION_FAILED", "身份服务未返回有效授权码。", { kind: "protocol" });
+      if (!/^[\x21-\x7e]{1,4096}$/u.test(code)) throw new MobileSessionError(passwordAccount ? "PASSWORD_RESULT_UNCONFIRMED" : "AUTHORIZATION_FAILED", "身份服务未返回有效授权码，请重新登录确认。", { kind: "protocol" });
       let token: TokenResponse;
       try {
         token = await exchangeCodeAsync({ clientId: configuration.clientId, redirectUri, code,
           extraParams: { code_verifier: request.codeVerifier } }, discovery);
-      } catch { throw new MobileSessionError("TOKEN_EXCHANGE_FAILED", "登录未完成，请重新尝试。", { kind: "server" }); }
-      const stored = storedSessionFromTokenResponse(token, `native-oidc-session:${request.state}`);
-      if (signal.aborted) {
-        await revokeMobileRefreshToken({ endpoint: discovery.revocationEndpoint, clientId: configuration.clientId,
-          token: stored.refreshToken, tokenTypeHint: TokenTypeHint.RefreshToken });
-        cancelled();
+      } catch {
+        if (passwordAccount) throw new MobileSessionError("PASSWORD_RESULT_UNCONFIRMED", "密码可能已修改，请用新密码或短信重新登录确认。", { kind: "authentication" });
+        throw new MobileSessionError("TOKEN_EXCHANGE_FAILED", "登录未完成，请重新尝试。", { kind: "server" });
       }
+      const stored = { ...storedSessionFromTokenResponse(token, `native-oidc-session:${request.state}`),
+        ...(previous && (previous.browserLogoutRequired || !previous.sessionBinding.startsWith("native-oidc-session:")) ? { browserLogoutRequired: true } : {}) };
+      const discardGrant = async () => {
+        try {
+          const revoked = await revokeMobileRefreshToken({ endpoint: discovery.revocationEndpoint, clientId: configuration.clientId,
+            token: stored.refreshToken, tokenTypeHint: TokenTypeHint.RefreshToken });
+          if (!revoked) throw new Error("Revocation not confirmed");
+        } catch {
+          throw new MobileSessionError(passwordAccount ? "PASSWORD_SESSION_CLEANUP_FAILED" : "LOGOUT_FAILED",
+            "验证未完成，且新验证会话未能确认撤销。请重新登录确认账号安全。", { kind: "authentication" });
+        }
+      };
       try {
+        if (expectedIdentity && (await this.passwordIdentity(stored.accessToken, discovery)).subject !== expectedIdentity.subject) {
+          throw new MobileSessionError("PASSWORD_ACCOUNT_MISMATCH", "密码操作返回的账号与当前账号不一致，APP 未切换账号。请重新登录确认。", { kind: "authentication" });
+        }
+        cancelled();
         const summary = await this.credentials.writeStoredMobileSession(stored, previous);
         if (signal.aborted) {
+          // Restore only this operation's stored generation. A replacement identity is never overwritten.
           if (previous) await this.credentials.writeStoredMobileSession(previous, stored);
           else await clearMatchingSession(this.credentials, stored);
-          await revokeMobileRefreshToken({ endpoint: discovery.revocationEndpoint, clientId: configuration.clientId,
-            token: stored.refreshToken, tokenTypeHint: TokenTypeHint.RefreshToken });
           cancelled();
         }
         return summary;
       } catch (error) {
-        if (error instanceof MobileSessionError) throw error;
+        await discardGrant();
+        if (error instanceof MobileSessionError && ["USER_CANCELLED", "PASSWORD_RESULT_UNCONFIRMED", "PASSWORD_ACCOUNT_MISMATCH"].includes(error.code)) throw error;
+        if (passwordAccount) throw new MobileSessionError("PASSWORD_RESULT_UNCONFIRMED", "密码可能已修改，但当前账号验证或安全保存未完成，请用新密码或短信重新登录确认。", { kind: "authentication" });
         throw new MobileSessionError("CREDENTIAL_WRITE_FAILED", "登录凭据无法安全保存，请重新登录。", { kind: "authentication", sessionInvalidated: true });
+      }
+    });
+  }
+
+  private async passwordIdentity(accessToken: string, discovery: VerifiedDiscovery): Promise<{ subject: string; phone: string | null }> {
+    const userInfoEndpoint = verifiedProviderEndpoint(discovery.userInfoEndpoint, "UserInfo Endpoint", configuredOidc(this.configuration).issuer);
+    let info: unknown;
+    try { info = await fetchUserInfoAsync({ accessToken }, { userInfoEndpoint }); }
+    catch { throw new MobileSessionError("PASSWORD_CHANGE_FAILED", "暂时无法核对账号身份，请恢复网络后重试。", { kind: "network", retryable: true }); }
+    if (!info || typeof info !== "object" || !("sub" in info) || typeof info.sub !== "string" || !info.sub.trim()) {
+      throw new MobileSessionError("PASSWORD_CHANGE_FAILED", "身份服务未返回可核对的账号，请重新登录后重试。", { kind: "protocol" });
+    }
+    // Phone-as-username is server-issued identity data. The existing reset endpoint independently proves phone ownership by SMS.
+    const username = "preferred_username" in info ? info.preferred_username : null;
+    return { subject: info.sub, phone: typeof username === "string" && /^\+861[3-9][0-9]{9}$/u.test(username) ? username : null };
+  }
+
+  async readPasswordAccount(expectedBinding: string): Promise<PasswordAccount> {
+    const access = await this.readAccessSession();
+    if (!access || access.sessionBinding !== expectedBinding) throw supersededSession();
+    const identity = await this.passwordIdentity(access.accessToken, await loadVerifiedDiscovery(this.configuration));
+    const current = await this.readSummary();
+    if (!current.present || current.sessionBinding !== expectedBinding) throw supersededSession();
+    return { sessionBinding: expectedBinding, phone: identity.phone };
+  }
+
+  /** Keycloak AIA keeps password handling in the identity service and uses the existing PKCE callback. */
+  changePassword(expectedBinding: string): Promise<StoredMobileSessionSummary> {
+    return this.operations.changeIdentity(async () => {
+      let previous = await readSession(this.credentials);
+      if (!previous || previous.sessionBinding !== expectedBinding) throw supersededSession();
+      if (previous.expiresIn !== null && (previous.issuedAt + previous.expiresIn) * 1_000 <= Date.now() + 15_000) {
+        await this.performRecovery({ accessToken: previous.accessToken, sessionBinding: expectedBinding });
+        previous = await readSession(this.credentials);
+      }
+      if (!previous || previous.sessionBinding !== expectedBinding) throw supersededSession();
+      const configuration = configuredOidc(this.configuration), discovery = await loadVerifiedDiscovery(this.configuration);
+      const expectedSubject = (await this.passwordIdentity(previous.accessToken, discovery)).subject;
+      const redirectUri = exactRedirectUri(this.configuration);
+      const request = new AuthRequest({ clientId: configuration.clientId, redirectUri, responseType: ResponseType.Code,
+        scopes: [...OIDC_SCOPES], usePKCE: true, codeChallengeMethod: CodeChallengeMethod.S256,
+        extraParams: { kc_action: "UPDATE_PASSWORD", max_age: "0", ...(previous.idToken ? { id_token_hint: previous.idToken } : {}) } });
+      // Native sign-in does not normally own browser SSO. Persist this marker before opening it,
+      // including cancellation/identity-mismatch paths and subsequent app restarts.
+      if (previous.sessionBinding.startsWith("native-oidc-session:") && !previous.browserLogoutRequired) {
+        const marked = { ...previous, browserLogoutRequired: true };
+        await this.credentials.writeStoredMobileSession(marked, previous); previous = marked;
+      }
+      let result;
+      try { result = await request.promptAsync(discovery); }
+      catch { throw new MobileSessionError("PASSWORD_CHANGE_FAILED", "无法打开密码修改页面，请稍后重试。", { kind: "server", retryable: true }); }
+      if (result.type === "cancel" || result.type === "dismiss"
+        || result.type === "success" && result.params.kc_action_status === "cancelled") {
+        throw new MobileSessionError("USER_CANCELLED", "已取消修改密码。", { kind: "cancelled" });
+      }
+      if (result.type !== "success" || !result.params.code || !request.codeVerifier || result.params.kc_action_status !== "success") {
+        throw new MobileSessionError("PASSWORD_CHANGE_FAILED", "身份服务尚未确认密码修改完成，请重新进入核对。", { kind: "protocol" });
+      }
+      let token: TokenResponse;
+      try { token = await exchangeCodeAsync({ clientId: configuration.clientId, redirectUri, code: result.params.code,
+        extraParams: { code_verifier: request.codeVerifier } }, discovery); }
+      catch { throw new MobileSessionError("PASSWORD_RESULT_UNCONFIRMED", "密码操作后的登录验证未完成，请重新登录确认。", { kind: "authentication" }); }
+      const stored = storedSessionFromTokenResponse(token, `oidc-session:${request.state}`);
+      try {
+        if ((await this.passwordIdentity(stored.accessToken, discovery)).subject !== expectedSubject) {
+          throw new MobileSessionError("PASSWORD_ACCOUNT_MISMATCH", "验证页面使用了其他账号，APP 未切换账号。请返回后使用当前账号操作。", { kind: "authentication" });
+        }
+        // Rotate the generation only after identity verification; a browser-backed session must also end SSO on logout.
+        return await this.credentials.writeStoredMobileSession(stored, previous);
+      } catch (error) {
+        try {
+          const revoked = await revokeMobileRefreshToken({ endpoint: discovery.revocationEndpoint, clientId: configuration.clientId,
+            token: stored.refreshToken, tokenTypeHint: TokenTypeHint.RefreshToken });
+          if (!revoked) throw new Error("Revocation not confirmed", { cause: error });
+        } catch (cause) {
+          throw new MobileSessionError("PASSWORD_SESSION_CLEANUP_FAILED", "密码操作后的账号核对未完成，且验证会话未能撤销。请重新登录确认账号安全。", { cause, kind: "server", retryable: true });
+        }
+        if (error instanceof MobileSessionError && error.code === "PASSWORD_ACCOUNT_MISMATCH") throw error;
+        throw new MobileSessionError("PASSWORD_RESULT_UNCONFIRMED", "密码操作后的账号验证或安全保存未完成，请重新登录确认。", { kind: "authentication" });
       }
     });
   }
@@ -459,11 +582,11 @@ class ApprovedMobileOidcAdapter implements MobileApiSessionProvider {
     const configuration = configuredOidc(this.configuration);
     const discovery = await loadVerifiedDiscovery(this.configuration);
     let browserSessionEnded: boolean | null = null;
-    if (session.idToken && !session.sessionBinding.startsWith("native-oidc-session:")) {
+    if (session.browserLogoutRequired || session.idToken && !session.sessionBinding.startsWith("native-oidc-session:")) {
       const logoutUrl = new URL(discovery.endSessionEndpoint);
       logoutUrl.search = new URLSearchParams({
         client_id: configuration.clientId,
-        id_token_hint: session.idToken,
+        ...(session.browserLogoutRequired ? {} : { id_token_hint: session.idToken! }),
         post_logout_redirect_uri: configuration.redirectUri,
       }).toString();
       let result;

@@ -126,3 +126,63 @@ describe("one-page sign-in form", () => {
     expect(other).toHaveBeenCalledTimes(1);
   });
 });
+
+it("bound-account password form cannot edit its phone or enter registration and completes only after reset", async () => {
+  const signIn = fakeSignIn(), complete = vi.fn();
+  const view = render(<NativeSignInForm signIn={signIn} session={session} availability={availability} onOtherMethod={() => undefined}
+    resetAccount={{ phone: "+8613800138000", onComplete: complete }} />);
+  expect(view.queryByRole("button", { name: copy.backToSignIn })).toBeNull();
+  expect(view.queryByRole("button", { name: copy.codeTab })).toBeNull();
+  fireEvent.change(view.getByLabelText(copy.phone), { target: { value: "13900139000" } });
+  fireEvent.click(view.getByRole("button", { name: copy.send })); await flush();
+  expect(signIn.sendCode).toHaveBeenCalledWith("+8613800138000", "reset", expect.any(AbortSignal));
+  fireEvent.change(view.getByLabelText(copy.code), { target: { value: "123456" } });
+  fireEvent.change(view.getByLabelText(copy.newPassword), { target: { value: "Synthetic2026" } });
+  fireEvent.click(view.getByRole("button", { name: "确认修改密码" })); await flush();
+  expect(signIn.resetPassword).toHaveBeenCalledWith(session, expect.objectContaining({ phone: "+8613800138000", newPassword: "Synthetic2026" }), expect.any(AbortSignal));
+  expect(signIn.signInWithCode).not.toHaveBeenCalled();
+  expect(complete).toHaveBeenCalledTimes(1);
+  expect((view.getByLabelText(copy.newPassword) as HTMLInputElement).value).toBe("");
+});
+
+
+it.each([
+  ["PASSWORD_RESET_CONFIRMATION_REQUIRED", { passwordChanged: true }, "PASSWORD_CHANGED_CONFIRMATION_REQUIRED"],
+  ["INSUFFICIENT_AUTHORIZATION", { passwordChanged: true }, "PASSWORD_CHANGED_CONFIRMATION_REQUIRED"],
+  ["PASSWORD_RESET_OUTCOME_UNKNOWN", { confirmationRequired: true, outcome: "unknown" }, "PASSWORD_RESULT_UNCONFIRMED"],
+] as const)("preserves password mutation uncertainty from %s", async (code, details, expected) => {
+  const api = { request: async () => { throw new MobileApiError({ kind: "server", code, details, message: "not exposed", status: 503 }); }, requestWithMetadata: vi.fn() };
+  const signIn = createNativeSignIn({ api: api as never, createBinding: async () => "B".repeat(43) });
+  const authorizeSession = { signInWithNativeChallenge: async (authorize: (c: string, s: AbortSignal) => Promise<string>, signal: AbortSignal) => { await authorize("P".repeat(43), signal); } };
+  await expect(signIn.resetPassword(authorizeSession, { phone: "+8613800138000", code: "123456", challengeId: "S".repeat(43), newPassword: "Synthetic2026" }, new AbortController().signal)).rejects.toMatchObject({ code: expected });
+});
+
+it("bound password SMS cooldown survives background and late cancelled reset never calls completion", async () => {
+  const { nativeEvents } = await import("./native-test-boundary.tsx");
+  vi.useFakeTimers();
+  let finish!: () => void;
+  const signIn = fakeSignIn({ resetPassword: vi.fn(() => new Promise(resolve => { finish = () => resolve({ registered: false }); })) }), complete = vi.fn();
+  const view = render(<NativeSignInForm signIn={signIn} session={session} availability={availability} onOtherMethod={() => undefined} resetAccount={{ phone: "+8613800138000", onComplete: complete }} />);
+  fireEvent.click(view.getByRole("button", { name: copy.send })); await flush();
+  fireEvent.click(view.getByRole("button", { name: copy.resend(60) }));
+  expect(signIn.sendCode).toHaveBeenCalledTimes(1);
+  act(() => { vi.advanceTimersByTime(10000); for (const callback of nativeEvents.activity) callback("background"); });
+  expect(view.getByRole("button", { name: copy.resend(50) })).toBeDefined();
+  act(() => { for (const callback of nativeEvents.activity) callback("active"); });
+  fireEvent.change(view.getByLabelText(copy.code), { target: { value: "123456" } });
+  fireEvent.change(view.getByLabelText(copy.newPassword), { target: { value: "Synthetic2026" } });
+  fireEvent.click(view.getByRole("button", { name: "确认修改密码" })); await flush();
+  view.unmount();
+  await act(async () => { finish(); });
+  expect(complete).not.toHaveBeenCalled();
+  expect(signIn.resetPassword.mock.calls[0]?.[2].aborted).toBe(true);
+});
+
+it("discards a code response arriving after leaving the password page", async () => {
+  let finish!: () => void;
+  const signIn = fakeSignIn({ sendCode: vi.fn(() => new Promise(resolve => { finish = () => resolve({ challengeId: "S".repeat(43), expiresInSeconds: 300, resendAfterSeconds: 60 }); })) });
+  const view = render(<NativeSignInForm signIn={signIn} session={session} availability={availability} onOtherMethod={() => undefined} resetAccount={{ phone: "+8613800138000", onComplete: vi.fn() }} />);
+  fireEvent.click(view.getByRole("button", { name: copy.send }));
+  view.unmount(); await act(async () => finish());
+  expect(signIn.sendCode.mock.calls[0]?.[2].aborted).toBe(true);
+});

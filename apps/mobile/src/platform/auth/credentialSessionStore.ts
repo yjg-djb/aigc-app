@@ -10,6 +10,7 @@ type StoredSessionMetadata = {
   readonly expiresIn: number | null;
   readonly scope: string | null;
   readonly sessionBinding: string;
+  readonly browserLogoutRequired?: boolean;
 };
 
 export type StoredMobileSession = {
@@ -20,6 +21,7 @@ export type StoredMobileSession = {
   readonly expiresIn: number | null;
   readonly scope: string | null;
   readonly sessionBinding: string;
+  readonly browserLogoutRequired?: boolean;
 };
 
 export type StoredMobileSessionSummary = {
@@ -46,6 +48,7 @@ function isMetadata(value: unknown): value is StoredSessionMetadata {
     && (candidate.expiresIn === null
       || (typeof candidate.expiresIn === "number" && Number.isFinite(candidate.expiresIn) && candidate.expiresIn >= 0))
     && (candidate.scope === null || typeof candidate.scope === "string")
+    && (candidate.browserLogoutRequired === undefined || typeof candidate.browserLogoutRequired === "boolean")
     && isSessionBinding(candidate.sessionBinding);
 }
 
@@ -103,6 +106,7 @@ export function createCredentialSessionStore(storage: CredentialStorageBackend) 
       throw new Error("OIDC session is missing required credentials.");
     }
     if (!isSessionBinding(session.sessionBinding) || (session.scope !== null && typeof session.scope !== "string")
+      || (session.browserLogoutRequired !== undefined && typeof session.browserLogoutRequired !== "boolean")
       || !Number.isFinite(session.issuedAt) || session.issuedAt <= 0
       || (session.expiresIn !== null && (!Number.isFinite(session.expiresIn) || session.expiresIn < 0))) {
       throw new Error("OIDC session metadata is invalid.");
@@ -113,6 +117,7 @@ export function createCredentialSessionStore(storage: CredentialStorageBackend) 
       expiresIn: session.expiresIn,
       scope: session.scope,
       sessionBinding: session.sessionBinding,
+      ...(session.browserLogoutRequired === undefined ? {} : { browserLogoutRequired: session.browserLogoutRequired }),
     };
 
     const summary = summaryFromMetadata(metadata);
@@ -165,6 +170,7 @@ export function createCredentialSessionStore(storage: CredentialStorageBackend) 
       expiresIn: metadata.expiresIn,
       scope: metadata.scope,
       sessionBinding: metadata.sessionBinding,
+      ...(metadata.browserLogoutRequired === undefined ? {} : { browserLogoutRequired: metadata.browserLogoutRequired }),
     };
   }
 
@@ -184,6 +190,7 @@ export function createCredentialSessionStore(storage: CredentialStorageBackend) 
       expiresIn: session.expiresIn,
       scope: session.scope,
       sessionBinding: session.sessionBinding,
+      ...(session.browserLogoutRequired === undefined ? {} : { browserLogoutRequired: session.browserLogoutRequired }),
     });
   }
 

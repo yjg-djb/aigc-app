@@ -12,7 +12,7 @@ before(async () => {
 after(async () => { globalThis.fetch = originalFetch; boundary.browser = null; boundary.values.clear(); loaded?.dispose(); await provider?.stop(); });
 beforeEach(async () => {
   boundary.available = true; boundary.failWrite = false; boundary.browser = () => { throw Error("Native login must never navigate a browser"); };
-  await adapter.clearLocalSession(); Object.assign(provider.state, { subject: "buyer-a", revokeFailure: false, tokenFailure: null, refreshGate: null });
+  await adapter.clearLocalSession(); Object.assign(provider.state, { subject: "buyer-a", phoneUsername: "+8613800138000", browser: "success", actionStatus: "success", revokeFailure: false, tokenFailure: null, refreshGate: null });
 });
 // Synthetic protocol fixture only: creates a PKCE-bound code at its authorization
 // handler. Production uses the actual Keycloak challenge extension, tested separately.
@@ -68,4 +68,111 @@ test("cancellation during token exchange revokes the returned refresh token with
     assert.equal((await adapter.readSummary()).present, false);
     assert.equal(provider.state.revocations, revoked + 1);
   } finally { globalThis.fetch = provider.transport; }
+});
+
+test("current-account SMS password reset uses only the server phone and never opens a browser", async () => {
+  const original = await adapter.signInWithNativeChallenge(authorize, new AbortController().signal);
+  const account = await adapter.readPasswordAccount(original.sessionBinding);
+  assert.deepEqual(account, { phone: "+8613800138000", sessionBinding: original.sessionBinding });
+  const result = await adapter.signInWithNativeChallenge(authorize, new AbortController().signal, account);
+  assert.notEqual(result.sessionBinding, original.sessionBinding);
+  assert.match(result.sessionBinding, /^native-oidc-session:/u);
+  assert.equal((await adapter.signOut()).browserSessionEnded, null);
+});
+
+test("SMS password action rejects a stale binding or phone before calling the password endpoint", async () => {
+  const original = await adapter.signInWithNativeChallenge(authorize, new AbortController().signal);
+  const account = await adapter.readPasswordAccount(original.sessionBinding);
+  let called = false;
+  const noMutation = async challenge => { called = true; return authorize(challenge); };
+  await assert.rejects(adapter.signInWithNativeChallenge(noMutation, new AbortController().signal,
+    { ...account, sessionBinding: "stale-password-account-binding" }), { code: "SESSION_SUPERSEDED" });
+  await assert.rejects(adapter.signInWithNativeChallenge(noMutation, new AbortController().signal,
+    { ...account, phone: "+8613900139000" }), { code: "PASSWORD_ACCOUNT_MISMATCH" });
+  assert.equal(called, false);
+  assert.deepEqual(await adapter.readSummary(), original);
+});
+
+test("SMS password action refuses a changed identity from the code exchange and preserves current credentials", async () => {
+  const original = await adapter.signInWithNativeChallenge(authorize, new AbortController().signal);
+  const account = await adapter.readPasswordAccount(original.sessionBinding), saved = new Map(boundary.values), revoked = provider.state.revocations;
+  await assert.rejects(adapter.signInWithNativeChallenge(async challenge => { provider.state.subject = "buyer-b"; return authorize(challenge); }, new AbortController().signal, account), { code: "PASSWORD_ACCOUNT_MISMATCH" });
+  assert.deepEqual(boundary.values, saved);
+  assert.equal(provider.state.revocations, revoked + 1);
+});
+
+test("native account retains browser cleanup ownership after cancelling AIA, refresh, and adapter restart", async () => {
+  const original = await adapter.signInWithNativeChallenge(authorize, new AbortController().signal);
+  boundary.browser = provider.browser; provider.state.actionStatus = "cancelled";
+  await assert.rejects(adapter.changePassword(original.sessionBinding), { code: "USER_CANCELLED" });
+  assert.deepEqual(await adapter.readSummary(), original);
+  assert.equal(JSON.parse(boundary.values.get("ido.session.metadata.v1")).browserLogoutRequired, true);
+  await adapter.refresh();
+  assert.equal(JSON.parse(boundary.values.get("ido.session.metadata.v1")).browserLogoutRequired, true);
+  const restarted = await loadCandidateOidcAdapter(candidateIssuer);
+  try {
+    const before = provider.state.logouts;
+    let logoutUrl;
+    boundary.browser = (url, redirect) => { logoutUrl = new URL(url); return provider.browser(url, redirect); };
+    await restarted.mobileOidcAdapter.signOut();
+    assert.equal(provider.state.logouts, before + 1);
+    assert.equal(logoutUrl.searchParams.has("id_token_hint"), false);
+  } finally { restarted.dispose(); }
+});
+
+test("another identity operation cannot interleave while a bound SMS password exchange is pending", async () => {
+  const original = await adapter.signInWithNativeChallenge(authorize, new AbortController().signal);
+  const account = await adapter.readPasswordAccount(original.sessionBinding);
+  let release, started;
+  const ready = new Promise(resolve => { started = resolve; });
+  const pending = adapter.signInWithNativeChallenge(async challenge => { await new Promise(resolve => { release = resolve; started(); }); return authorize(challenge); }, new AbortController().signal, account);
+  await ready;
+  await assert.rejects(adapter.signOut(), { code: "SESSION_OPERATION_IN_PROGRESS" });
+  release(); await pending;
+  assert.equal((await adapter.readSummary()).present, true);
+});
+
+
+test("bound password storage failure revokes the new grant", async () => {
+  const original = await adapter.signInWithNativeChallenge(authorize, new AbortController().signal);
+  const account = await adapter.readPasswordAccount(original.sessionBinding), revoked = provider.state.revocations;
+  boundary.failWrite = true;
+  try { await assert.rejects(adapter.signInWithNativeChallenge(authorize, new AbortController().signal, account), { code: "PASSWORD_RESULT_UNCONFIRMED" }); }
+  finally { boundary.failWrite = false; }
+  assert.equal(provider.state.revocations, revoked + 1);
+  // The secure-store owner removes an interrupted record rather than returning mixed credentials.
+  assert.equal((await adapter.readSummary()).present, false);
+});
+
+test("bound password token exchange cancellation revokes its grant and reports uncertain password state", async () => {
+  const original = await adapter.signInWithNativeChallenge(authorize, new AbortController().signal);
+  const account = await adapter.readPasswordAccount(original.sessionBinding), revoked = provider.state.revocations, controller = new AbortController();
+  globalThis.fetch = async (url, options) => { const result = await provider.transport(url, options); if (String(url).endsWith("/token")) controller.abort(); return result; };
+  try { await assert.rejects(adapter.signInWithNativeChallenge(authorize, controller.signal, account), { code: "PASSWORD_RESULT_UNCONFIRMED" }); }
+  finally { globalThis.fetch = provider.transport; }
+  assert.equal(provider.state.revocations, revoked + 1);
+  assert.deepEqual(await adapter.readSummary(), original);
+});
+
+test("bound password identity mismatch does not conceal failed grant revocation", async () => {
+  const original = await adapter.signInWithNativeChallenge(authorize, new AbortController().signal);
+  const account = await adapter.readPasswordAccount(original.sessionBinding);
+  provider.state.revokeFailure = true;
+  await assert.rejects(adapter.signInWithNativeChallenge(async challenge => { provider.state.subject = "buyer-b"; return authorize(challenge); }, new AbortController().signal, account), { code: "PASSWORD_SESSION_CLEANUP_FAILED" });
+  assert.deepEqual(await adapter.readSummary(), original);
+});
+
+
+test("bound password CAS conflict revokes the grant without overwriting a replacement binding", async () => {
+  const original = await adapter.signInWithNativeChallenge(authorize, new AbortController().signal);
+  const account = await adapter.readPasswordAccount(original.sessionBinding), revoked = provider.state.revocations;
+  const replacement = "native-oidc-session:replacement-during-reset";
+  await assert.rejects(adapter.signInWithNativeChallenge(async challenge => {
+    const code = await authorize(challenge);
+    const key = "ido.session.metadata.v1", metadata = JSON.parse(boundary.values.get(key));
+    boundary.values.set(key, JSON.stringify({ ...metadata, sessionBinding: replacement }));
+    return code;
+  }, new AbortController().signal, account), { code: "PASSWORD_RESULT_UNCONFIRMED" });
+  assert.equal(provider.state.revocations, revoked + 1);
+  assert.equal((await adapter.readSummary()).sessionBinding, replacement);
 });

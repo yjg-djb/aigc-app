@@ -1,4 +1,4 @@
-export type MobileIdentityOperation = "bootstrap" | "verify" | "sign-in" | "refresh" | "sign-out";
+export type MobileIdentityOperation = "bootstrap" | "verify" | "sign-in" | "refresh" | "sign-out" | "change-password";
 export type MobileIdentityLease = { readonly operation: MobileIdentityOperation };
 
 /** Read observations may be superseded; operations that change credentials must finish serially. */

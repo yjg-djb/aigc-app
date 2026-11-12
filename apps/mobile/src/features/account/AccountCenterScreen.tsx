@@ -1,6 +1,6 @@
 import { AccountDeletionPanel, AccountExportPanel, localDateTime } from "./AccountRightsActions.tsx";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import type { MobileAccountReadState } from "../../platform/auth/accountReadState.ts";
 import { useMobileSession, type MobileSessionStatus } from "../../platform/auth/MobileSessionProvider.tsx";
@@ -16,19 +16,18 @@ import { mediaMessages } from "../../shared/messages/media.ts";
 import { isInternalTestBuild } from "../../shared/config/mobileRuntime.ts";
 import { ProblemReference } from "../../shared/ui/ProblemReference.tsx";
 
+import { AccountPasswordPanel } from "./AccountPasswordPanel.tsx";
+import { accountPasswordMessages as passwordCopy } from "../../shared/messages/accountPassword.ts";
+
 const PAGE_TITLE = "账号、隐私与安全";
-type AccountView = "main" | "export" | "deletion";
+type AccountView = "main" | "export" | "deletion" | "password";
 
 export function AccountCenterScreen({ onBack, pendingDestination }: { onBack: () => void; pendingDestination?: string }) {
   const session = useMobileSession();
   const [connectionDetails, setConnectionDetails] = useState(false);
   const [view, setView] = useState<AccountView>("main");
   const diagnostics = isInternalTestBuild();
-  // Signing out is the last action on the page and asks once before it happens.
-  const confirmSignOut = () => Alert.alert(zhCN.signIn.signOutTitle, zhCN.signIn.signOutBody, [
-    { text: zhCN.signIn.signOutCancel, style: "cancel" },
-    { text: zhCN.signIn.signOutConfirm, style: "destructive", onPress: () => void session.signOut() },
-  ]);
+
 
   if (session.status !== "authenticated" || !session.account) return <SignInPanel onBack={onBack} pendingDestination={pendingDestination} />;
 
@@ -47,15 +46,15 @@ export function AccountCenterScreen({ onBack, pendingDestination }: { onBack: ()
       cancelDeletion: session.cancelAccountDeletion, previewExport: session.previewAccountExport,
     };
     return (
-      <View style={styles.screen}>
-        <DetailHeader backLabel={PAGE_TITLE} title={view === "export" ? rightsCopy.exportTitle : rightsCopy.deletionTitle} onBack={() => setView("main")} />
+      <KeyboardAvoidingView enabled={view === "password"} behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.screen}>
+        <DetailHeader backLabel={PAGE_TITLE} title={view === "password" ? passwordCopy.title : view === "export" ? rightsCopy.exportTitle : rightsCopy.deletionTitle} onBack={() => setView("main")} />
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           {/* The records shown here are re-read from the server each time the page opens. */}
           <RefreshOnOpen canRefresh={session.status === "authenticated"} onRefresh={() => void session.verify()} />
           {readState}
-          {view === "export" ? <AccountExportPanel {...rights} /> : <AccountDeletionPanel {...rights} />}
+          {view === "password" ? <AccountPasswordPanel completed={session.message === passwordCopy.success} key={session.sessionBinding} disabled={rights.disabled} sessionBinding={session.sessionBinding} readPasswordAccount={session.readPasswordAccount} changePasswordWithNativeChallenge={session.changePasswordWithNativeChallenge} changePassword={session.changePassword} /> : view === "export" ? <AccountExportPanel {...rights} /> : <AccountDeletionPanel {...rights} />}
         </ScrollView>
-      </View>
+      </KeyboardAvoidingView>
     );
   }
 
@@ -82,14 +81,19 @@ export function AccountCenterScreen({ onBack, pendingDestination }: { onBack: ()
             />
 
             <View style={styles.entryCard}>
-              <Text accessibilityRole="header" style={styles.entryCardTitle}>{rightsCopy.dataSection}</Text>
-              <EntryRow label={rightsCopy.exportTitle} onPress={() => setView("export")} />
-              <EntryRow label={rightsCopy.deletionTitle} detail={deletion?.status === "scheduled" ? `已申请 · ${localDateTime(deletion.scheduledFor)} 执行` : undefined} onPress={() => setView("deletion")} />
+              <Text accessibilityRole="header" style={styles.entryCardTitle}>{passwordCopy.section}</Text>
+              <EntryRow label={passwordCopy.title} onPress={() => setView("password")} />
             </View>
 
-            <Pressable accessibilityRole="button" accessibilityState={{ disabled: session.busy }} disabled={session.busy} onPress={confirmSignOut}
-              style={({ pressed }) => [styles.signOut, session.busy && styles.buttonDisabled, pressed && !session.busy && styles.sessionButtonPressed]}>
-              <Text style={styles.signOutText}>{zhCN.signIn.signOut}</Text>
+            <View style={styles.entryCard}>
+              <Text accessibilityRole="header" style={styles.entryCardTitle}>{rightsCopy.dataSection}</Text>
+              <EntryRow label={rightsCopy.exportTitle} onPress={() => setView("export")} />
+            </View>
+
+            <Pressable accessibilityRole="button" accessibilityState={{ disabled: session.busy }} disabled={session.busy} onPress={() => setView("deletion")}
+              style={({ pressed }) => [styles.deletionEntry, session.busy && styles.buttonDisabled, pressed && !session.busy && styles.sessionButtonPressed]}>
+              <Text style={styles.deletionEntryText}>{rightsCopy.deletionTitle}</Text>
+              {deletion?.status === "scheduled" ? <Text style={styles.deletionEntryDetail}>{`已申请 · ${localDateTime(deletion.scheduledFor)} 执行`}</Text> : null}
             </Pressable>
 
             <View style={styles.footer}>
@@ -251,6 +255,7 @@ const styles = StyleSheet.create({
   buttonDisabled: { opacity: 0.35 },
   detailsToggle: { minHeight: 44, justifyContent: "center" },
   detailsToggleText: { ...typography.small, color: colors.muted },
-  signOut: { minHeight: 52, marginTop: spacing.md, borderRadius: radii.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
-  signOutText: { ...typography.label, color: colors.rose },
+  deletionEntry: { minHeight: 52, marginTop: spacing.md, borderRadius: radii.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
+  deletionEntryText: { ...typography.label, color: colors.rose, textAlign: "center" },
+  deletionEntryDetail: { ...typography.small, color: colors.rose, textAlign: "center", paddingTop: spacing.xxs, paddingBottom: spacing.sm },
 });
