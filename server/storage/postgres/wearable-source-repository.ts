@@ -1,3 +1,4 @@
+import { readDisplayCatalogMetadata } from "./display-catalog-metadata.ts";
 import type { Database } from "../../core/database.ts";
 import { privateResultId } from "../../context/ai-private-result.ts";
 import { tryOnError, tryOnGarmentKey, tryOnSource, type TryOnSource } from "../../context/display-try-on.ts";
@@ -53,8 +54,9 @@ export function createPostgresWearableSourceRepository(database: Database, optio
                   || !/^(AI_VEHICLE_SOURCE_UNSUPPORTED|AI_TRY_ON_(SOURCE_UNAVAILABLE|VARIANT_REQUIRED|IMAGE_UNAVAILABLE))$/u.test(vehicleError.code)) throw vehicleError;
               }
             }
+            const metadata = error.code === "AI_TRY_ON_SOURCE_UNAVAILABLE" ? null : await readDisplayCatalogMetadata(tx, userId, source, row.id);
             items.push(Object.freeze({ source, id: row.id, productKey: tryOnGarmentKey(`${source}:${row.id}`),
-              productId: source === "favorite" ? row.id : null, variantId: null, title: "商品暂不可用",
+              productId: metadata?.productId ?? null, variantId: metadata?.variantId ?? null, title: metadata?.title ?? "商品暂不可用",
               slot: null, contentPath: null, unavailableReason: error.code }));
           }
         }

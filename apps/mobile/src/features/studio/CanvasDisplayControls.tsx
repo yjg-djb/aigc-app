@@ -35,9 +35,11 @@ function DesignChoice({ client, item, work: knownWork, onSelectWork, onManageWor
   const work = singleWork ? detail.task : undefined;
   const favorite = item.source === "favorite";
   const vehicleProduct = item.unavailableReason === "AI_VEHICLE_PRODUCT_READY";
-  const product = useFavoriteProductPreview(client, favorite ? item.productId ?? item.id : vehicleProduct ? item.productId ?? undefined : undefined);
+  const catalogProduct = item.source !== "work";
+  const productId = item.productId ?? (favorite && item.unavailableReason !== "AI_TRY_ON_SOURCE_UNAVAILABLE" ? item.id : undefined);
+  const product = useFavoriteProductPreview(client, catalogProduct ? productId : undefined, item.source === "cart" ? item.variantId : null);
   const workProduct = useStudioWorkProduct(client, item.source === "work" ? item.id : undefined);
-  const garmentImage = useTryOnSourceImage(work || favorite ? null : client, item);
+  const garmentImage = useTryOnSourceImage(work || catalogProduct ? null : client, item);
   const workImage = useCanvasImage(work ? client : null, work, work?.assets.find(asset => asset.kind === "design")?.id);
   const image = work ? workImage : garmentImage;
   const amount = workProduct.priceMinor === undefined ? undefined : formatMoneyMinor(workProduct.priceMinor);

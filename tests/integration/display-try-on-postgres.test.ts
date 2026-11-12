@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { createPostgresWearableSourceRepository } from "../../server/storage/postgres/wearable-source-repository.ts";
 import { createHash, randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Database } from "../../server/core/database.ts";
@@ -170,9 +171,9 @@ describe.skipIf(!url).sequential("outfit immutable source and existing display a
     await expect(repository.authorize(x.h.foreign, x.taskId, completed!.assets[0]!.id)).rejects.toThrow();
     const before = await x.h.credit(); await x.tasks.admit(x.h.userId, x.command, x.h.policies.display); expect(await x.h.credit()).toEqual(before);
   });
-  async function catalog(x: Awaited<ReturnType<typeof setup>>, withVariant = false) {
+  async function catalog(x: Awaited<ReturnType<typeof setup>>, withVariant = false, qualificationExpiresAt = new Date(Date.now() + 86400000).toISOString()) {
     const storeId = randomUUID(), categoryId = randomUUID(), productId = randomUUID(), cartId = randomUUID(), variantId = withVariant ? randomUUID() : null;
-    await database.query("insert into stores(id,owner_id,name,slug,store_type,status,qualification_expires_at) values($1,$2,'Synthetic shop',$3,'merchant','active',clock_timestamp()+interval '1 day')", [storeId, x.h.foreign, storeId]);
+    await database.query("insert into stores(id,owner_id,name,slug,store_type,status,qualification_expires_at) values($1,$2,'Synthetic shop',$3,'merchant','active',$4::timestamptz)", [storeId, x.h.foreign, storeId, qualificationExpiresAt]);
     await database.query("insert into product_categories(id,name,slug) values($1,'服装',$2)", [categoryId, categoryId]);
     await database.query(`insert into products(id,store_id,category_id,name,category,status,base_price,cover_url,catalog_attributes)
       values($1,$2,$3,'Synthetic shirt','服装','active',12,'https://catalog.synthetic.invalid/shirt.png','{"product_type":"shirt"}'::jsonb)`, [productId, storeId, categoryId]);
@@ -302,6 +303,36 @@ describe.skipIf(!url).sequential("outfit immutable source and existing display a
     expect((await x.h.request(`/api/ai/agent-tasks/${task.id}/confirm`, { ...task.design!, idempotencyKey: task.id })).status).toBe(200);
     expect(await x.sources.displayProfile!(x.h.userId, "work", task.id)).toMatchObject({ subject: "vehicle", placement: "vehicle_window", selectionRoute: "single_work", garmentSlot: null });
     await expect(x.sources.displayProfile!(x.h.foreign, "work", task.id)).rejects.toMatchObject({ code: "AI_TRY_ON_SOURCE_UNAVAILABLE" });
+    expect(x.agent.createTask).not.toHaveBeenCalled();
+  });
+  it("retains governed cart metadata for unsupported placement and missing AI images without granting generation", async () => {
+    const x = await setup(), product = await catalog(x, true);
+    const wearable = createPostgresWearableSourceRepository(database);
+    const repositories = [x.sources, wearable];
+    await database.query("update products set catalog_attributes='{\"product_type\":\"家具\"}'::jsonb,category='家具' where id=$1", [product.productId]);
+    for (const repository of repositories) {
+      const item = (await repository.list(x.h.userId, "cart")).items[0];
+      expect(item).toMatchObject({ id: product.cartId, productId: product.productId, variantId: product.variantId,
+        title: "Synthetic shirt", slot: null, contentPath: null, unavailableReason: "AI_TRY_ON_SLOT_UNAVAILABLE" });
+      expect((await repository.list(x.h.foreign, "cart")).items).toHaveLength(0);
+    }
+    await database.query("update products set catalog_attributes='{\"product_type\":\"shirt\"}'::jsonb,category='服装' where id=$1", [product.productId]);
+    await database.query("update product_variants set image_url=null where id=$1", [product.variantId]);
+    for (const repository of repositories) expect((await repository.list(x.h.userId, "cart")).items[0]).toMatchObject({
+      productId: product.productId, variantId: product.variantId, title: "Synthetic shirt", contentPath: null, unavailableReason: "AI_TRY_ON_IMAGE_UNAVAILABLE" });
+    await expect(x.sources.inspect(x.h.userId, "cart", product.cartId)).rejects.toMatchObject({ code: "AI_TRY_ON_IMAGE_UNAVAILABLE" });
+    await expect(wearable.inspect(x.h.userId, "cart", product.cartId)).rejects.toMatchObject({ code: "AI_TRY_ON_IMAGE_UNAVAILABLE" });
+    await database.query("update cart_items set variant_id=null where id=$1", [product.cartId]);
+    for (const repository of repositories) expect((await repository.list(x.h.userId, "cart")).items[0]).toMatchObject({
+      productId: product.productId, variantId: null, contentPath: null, unavailableReason: "AI_TRY_ON_VARIANT_REQUIRED" });
+    await database.query("update products set status='inactive' where id=$1", [product.productId]);
+    for (const repository of repositories) expect((await repository.list(x.h.userId, "cart")).items[0]).toMatchObject({
+      productId: null, variantId: null, contentPath: null, unavailableReason: "AI_TRY_ON_SOURCE_UNAVAILABLE" });
+    const expiredOwner = await setup(), expired = await catalog(expiredOwner, false, "2000-01-01T00:00:00Z");
+    for (const repository of repositories) expect((await repository.list(expiredOwner.h.userId, "cart")).items.find(item => item.id === expired.cartId))
+      .toMatchObject({ productId: null, unavailableReason: "AI_TRY_ON_SOURCE_UNAVAILABLE" });
+    await database.query("delete from cart_items where id=$1", [product.cartId]);
+    for (const repository of repositories) expect((await repository.list(x.h.userId, "cart")).items.some(item => item.id === product.cartId)).toBe(false);
     expect(x.agent.createTask).not.toHaveBeenCalled();
   });
   it("favorite and cart resolve the same product identity without touching shopping data", async () => {
