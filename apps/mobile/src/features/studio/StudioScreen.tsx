@@ -1,6 +1,6 @@
 import { useStudioEntryRetention } from "./useStudioEntryRetention.ts";
 import { useEffect, useMemo, useState } from "react";
-import { FlatList, Image, type ImageSourcePropType, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { FlatList, Image, type ImageSourcePropType, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { zhCN } from "../../shared/messages/zh-CN";
 import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
@@ -12,7 +12,7 @@ import { AppIcon } from "../../shared/ui/AppIcon";
 import { taskProgressLabel } from "../agents/generationProgress";
 import { CanvasProgress } from "../../shared/ui/CanvasProgress";
 import { canvasExperienceCopy as experience } from "../../shared/messages/canvasExperience";
-import { CanvasImage } from "../../shared/ui/CanvasImage.tsx";
+import { StudioHeroImage } from "./StudioHeroImage.tsx";
 import { CanvasActionButton } from "../../shared/ui/CanvasActionButton";
 import { MatchedProductsSheet, type MatchedProduct, StudioPreviewPicker, studioSubjects } from "./StudioPanels";
 import { StudioSubjectPrivacySheet } from "./StudioSubjectPrivacySheet";
@@ -69,9 +69,6 @@ import { useVehicleProductDraftRecovery, useVehicleProductRestore } from "./useV
 import { usePrivatePreview } from "../agents/usePrivatePreview.ts";
 import { agentWorkspaceCopy as workspaceCopy } from "../../shared/messages/agentWorkspace.ts";
 
-// Android avoids magnifying a clipped one-unit edge strip. Keep this choice local
-// to the studio hero; the foreground still uses contain and its existing bounds.
-const heroBackgroundMode = Platform.OS === "android" ? "blurred" : "edges";
 const copy = zhCN.entries.studio;
 const angles = ["front", "side", "back"] as const;
 type DisplayAngle = (typeof angles)[number];
@@ -420,9 +417,9 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
       </Pressable> : null}
       {miniCardOpen ? <Pressable accessibilityRole="button" accessibilityLabel={createStudioOverlays.products.close} onPress={() => setMiniCardOpen(false)} style={[StyleSheet.absoluteFill, styles.cardDismiss]} /> : null}
       <View testID="studio-hero" style={[styles.hero, { height: heroHeight }, miniCardOpen && styles.heroAboveDismiss]}>
-        {localPreview ? <CanvasImage backgroundMode={heroBackgroundMode} busy={canvasBusy} source={heroSource} />
-          : vehicle.selected&&!resultPreview ? vehicle.preview ? <CanvasImage backgroundMode={heroBackgroundMode} busy={canvasBusy} onError={vehicle.onImageError} accessibilityLabel={vehicleCopy.preview} source={{uri:vehicle.preview}} /> : null
-          : liveImage ? <CanvasImage backgroundMode={heroBackgroundMode} busy={canvasBusy} onReady={() => setReadyImage(liveImage.dataUri)} onError={result.preview ? result.onImageError : sceneOnly ? scenePreview.onImageError : modelPreview.onImageError} accessibilityLabel={result.preview ? aiCopy.result : sceneOnly ? aiCopy.scenePreview : aiCopy.model} source={{ uri: liveImage.dataUri }} /> : null}
+        {localPreview ? <StudioHeroImage busy={canvasBusy} source={heroSource} />
+          : vehicle.selected&&!resultPreview ? vehicle.preview ? <StudioHeroImage busy={canvasBusy} onError={vehicle.onImageError} accessibilityLabel={vehicleCopy.preview} source={{uri:vehicle.preview}} /> : null
+          : liveImage ? <StudioHeroImage busy={canvasBusy} onReady={() => setReadyImage(liveImage.dataUri)} onError={result.preview ? result.onImageError : sceneOnly ? scenePreview.onImageError : modelPreview.onImageError} accessibilityLabel={result.preview ? aiCopy.result : sceneOnly ? aiCopy.scenePreview : aiCopy.model} source={{ uri: liveImage.dataUri }} /> : null}
         {miniCardOpen ? <Pressable accessibilityRole="button" accessibilityLabel={createStudioOverlays.products.close} onPress={() => setMiniCardOpen(false)} style={StyleSheet.absoluteFill} /> : null}
         <CanvasProgress notice={generatingCanvas ? costNotice.label : undefined} cancel={!localPreview && shownTask?.canCancel ? { label: aiCopy.cancelWaiting,
           disabled: live.busy || wearable.busy || vehicleGeneration.busy, onPress: () => { if (vehicleMatches) void vehicleGeneration.cancel(); else if (wearableMatches) void wearable.cancel(); else void live.cancel(); } } : undefined}
@@ -590,7 +587,8 @@ const styles = StyleSheet.create({
   liveOutputs: { flexDirection: "row", flexWrap: "wrap", flex: 1, gap: spacing.xxs },
   liveOutput: { minHeight: touchTargets.minimum, justifyContent: "center", paddingHorizontal: spacing.xxs },
   screen: { flex: 1, paddingHorizontal: 8, paddingTop: spacing.xxs, backgroundColor: colors.canvas },
-  hero: { flexShrink: 0, borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl, overflow: "hidden", padding: spacing.xs, justifyContent: "space-between", backgroundColor: colors.surface },
+  // Controls retain their stable stage; the photograph has its own source-aspect frame.
+  hero: { flexShrink: 0, overflow: "hidden", padding: spacing.xs, justifyContent: "space-between", backgroundColor: colors.canvas },
   previewBoundary: { marginTop: 7 },
   heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   heroTopActions: { flexShrink: 1, flexDirection: "row", alignItems: "center", gap: spacing.xs },

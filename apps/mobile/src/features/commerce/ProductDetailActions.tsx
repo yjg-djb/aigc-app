@@ -34,21 +34,26 @@ export function ProductDetailActions({ onStore, onSupport, onCart, onCustomize, 
   inactive?: boolean;
 }) {
   const { width, fontScale } = useWindowDimensions();
-  const stacked = width < 375 || fontScale >= 1.5;
+  // Reserve enough room for all four CJK characters at the user's font size.
+  const labelWidth = Math.max(copy.customize.length, copy.buy.length) * typography.label.fontSize * fontScale;
+  const actionWidth = Math.ceil(labelWidth + spacing.sm * 2 + 2);
+  const utilityWidth = Math.max(touchTargets.minimum, typography.small.fontSize * fontScale * 2 + spacing.xxs * 2);
+  const stacked = width < utilityWidth * 3 + actionWidth * 2 + spacing.xxs + spacing.xs * 3 || fontScale >= 1.5;
+  const verticalActions = stacked && width - spacing.sm * 2 < actionWidth * 2 + spacing.xxs;
   return <View testID="product-footer" style={[styles.footer, stacked && styles.footerStacked]}>
     <View style={[styles.utilities, stacked && styles.utilitiesStacked]}>
       {([
         ["store", copy.store, onStore], ["support", copy.support, onSupport], ["cart", copy.add, onCart],
       ] as const).map(([icon, label, action]) => <Pressable key={icon} accessibilityRole="button" accessibilityLabel={label}
         onPress={action} disabled={inactive || icon === "cart" && cartDisabled} accessibilityState={{ disabled: inactive || icon === "cart" && cartDisabled }}
-        style={({ pressed }) => [styles.utility, stacked && styles.utilityStacked, (pressed || icon === "cart" && cartDisabled) && styles.pressed]}>
+        style={({ pressed }) => [styles.utility, { minWidth: utilityWidth }, stacked && styles.utilityStacked, (pressed || icon === "cart" && cartDisabled) && styles.pressed]}>
         <View style={styles.iconFrame}><Image accessible={false} source={utilityAssets[icon]} resizeMode="contain" style={styles.utilityIcon} />{icon === "cart" ? <View testID="add-cart-plus" accessible={false} style={styles.plusBadge}><Text style={styles.plusMark}>+</Text></View> : null}</View>
         <Text style={styles.utilityLabel}>{icon === "cart" ? copy.addShort : label}</Text>
       </Pressable>)}
     </View>
-    <View style={[styles.primaryActions, stacked && styles.primaryActionsStacked]}>
-      <Pressable accessibilityRole="button" onPress={onCustomize} disabled={customizeDisabled} accessibilityState={{ disabled: customizeDisabled }} style={({ pressed }) => [styles.customize, customizeDisabled ? styles.customizeDisabled : pressed && styles.pressed]}><Text style={[styles.customizeText, customizeDisabled && styles.customizeDisabledText]}>{copy.customize}</Text></Pressable>
-      <Pressable accessibilityRole="button" onPress={onBuy} disabled={buyDisabled} accessibilityState={{ disabled: buyDisabled }} style={({ pressed }) => [styles.buy, (pressed || buyDisabled) && styles.pressed]}><Text style={styles.buyText}>{copy.buy}</Text></Pressable>
+    <View testID="product-primary-actions" style={[styles.primaryActions, stacked && styles.primaryActionsStacked, verticalActions && styles.primaryActionsVertical]}>
+      <Pressable accessibilityRole="button" onPress={onCustomize} disabled={customizeDisabled} accessibilityState={{ disabled: customizeDisabled }} style={({ pressed }) => [styles.primaryAction, styles.customize, verticalActions && styles.primaryActionVertical, customizeDisabled ? styles.customizeDisabled : pressed && styles.pressed]}><Text style={[styles.customizeText, customizeDisabled && styles.customizeDisabledText]}>{copy.customize}</Text></Pressable>
+      <Pressable accessibilityRole="button" onPress={onBuy} disabled={buyDisabled} accessibilityState={{ disabled: buyDisabled }} style={({ pressed }) => [styles.primaryAction, styles.buy, verticalActions && styles.primaryActionVertical, (pressed || buyDisabled) && styles.pressed]}><Text style={styles.buyText}>{copy.buy}</Text></Pressable>
     </View>
   </View>;
 }
@@ -69,10 +74,13 @@ const styles = StyleSheet.create({
   utilityStacked: { flex: 1 }, utilityIcon: { width: 20, height: 20, tintColor: colors.ink },
   utilityLabel: { ...typography.small, color: colors.muted },
   primaryActions: { flex: 1, flexDirection: "row", gap: spacing.xxs, alignSelf: "stretch" },
-  primaryActionsStacked: { flexGrow: 0, flexBasis: "auto" },
-  customize: { flex: 1, minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center", borderRadius: radii.sm, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, paddingHorizontal: spacing.xxs, paddingVertical: spacing.xs },
-  buy: { flex: 1.15, minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center", backgroundColor: colors.ink, borderRadius: radii.sm, paddingHorizontal: spacing.xxs, paddingVertical: spacing.xs },
+  primaryActionsStacked: { flexGrow: 0, flexBasis: "auto", width: "100%" },
+  primaryActionsVertical: { flexDirection: "column" },
+  primaryAction: { flexGrow: 1, flexBasis: 0, minWidth: 0, minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center", borderRadius: radii.sm, borderWidth: 1, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs },
+  primaryActionVertical: { flexGrow: 0, flexBasis: "auto" },
+  customize: { borderColor: colors.strongLine },
+  buy: { backgroundColor: colors.ink, borderColor: colors.ink },
   customizeDisabled: { backgroundColor: colors.softFill, borderColor: colors.line },
   customizeDisabledText: { color: colors.muted },
-  customizeText: { ...typography.label, textAlign: "center", color: colors.ink }, buyText: { ...typography.label, textAlign: "center", color: colors.inverse }, pressed: { opacity: 0.62 },
+  customizeText: { ...typography.label, flexShrink: 1, alignSelf: "stretch", textAlign: "center", color: colors.ink }, buyText: { ...typography.label, flexShrink: 1, alignSelf: "stretch", textAlign: "center", color: colors.inverse }, pressed: { opacity: 0.62 },
 });
