@@ -1,0 +1,49 @@
+{
+  "build": "v16",
+  "date": "2026-11-13",
+  "userRequest": "第一点，批准。第二点，由你接手",
+  "purpose": "0148/0149-compatible internal packages; to be installed and checked on the 0148 server before the 0149 server release",
+  "sourceCommit": "b68a3424d25b160a12b7b5ee4c5e06d654d007f4",
+  "sourceFrozenBy": "Codex (2026-11-13, .tmp/compatible-mobile-20261113-v2)",
+  "sourceArchiveSha256": "ae2fa30db1277644da4c590d24348ac49609444e5cc12cb3a0141ec5a117fa90",
+  "launcherCommit": "c98f470d5",
+  "uploadManifestSha256": "a599b37fc75b6bbffa6bcf6bfb7602dec1fc46f355c0b6ffd600094287c280d0",
+  "gates": {
+    "checkoutReadiness": "passed 2026-11-13T12:02:31.877Z (read-only)",
+    "displayImages": "display-images-ready 30/30",
+    "mobileGuardrails": "passed",
+    "stagingBuildBinding": "passed",
+    "launcherRegression": "10/10",
+    "offlineCheck": "ios + android offline-source-verified",
+    "localBundle": "ios 1242 / android 1239 modules"
+  },
+  "launcherNote": "environmentFor adds EXPO_PUBLIC_MOBILE_ENV mirroring MOBILE_ENV, as the reviewed profiles require since cc4bc44c4; exact-match comparison unchanged",
+  "ios": {
+    "jobId": "66b833f2-5caf-4cdc-8253-7cf3d1f2e430",
+    "status": "FINISHED",
+    "buildNumber": "36",
+    "distribution": "internal (ad hoc)",
+    "bundleId": "com.fcztcx.mobile",
+    "completedAt": "2026-11-13T12:09:18.384Z",
+    "file": "IDO-iOS-36.ipa",
+    "bytes": 14219179,
+    "sha256": "dc58715be53a111444171ecc277e7962dfeb0080147430eb7004772a3224b7b5",
+    "schema0149InBundle": true
+  },
+  "android": {
+    "jobId": "927c9fed-df51-456f-bc45-e0935caa428b",
+    "status": "FINISHED",
+    "versionCode": "28",
+    "completedAt": "2026-11-13T12:14:55.969Z",
+    "file": "IDO-Android-28.apk",
+    "bytes": 78453718,
+    "sha256": "21a585e5b15d3073b997afee12415b2c1a0d86fd69b3dd4661febc5b1b328b58",
+    "schema0149InBundle": true
+  },
+  "files": "C:/Users/pp/Documents/Codex/ido-claude-full-20261013/deliverables/mobile-build-20261113-v1",
+  "candidateWindowEnds": "2026-11-16T03:00:00.000Z",
+  "candidateRenewed": false,
+  "deviceAccepted": false,
+  "serverAtBuildTime": "0148",
+  "nextBuild": "iOS 37 / Android 29 (requires candidate renewal after 2026-11-16T03:00Z)"
+}
