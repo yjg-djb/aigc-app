@@ -167,6 +167,12 @@ return{
       await completeShippedFulfillment(tx,current,parent.status as OrderStatus,null,"auto_confirmed",days);confirmed+=1;
     }
     return confirmed;});},
+  retireStaleNotifications(maxAgeHours,workerId){return database.run(async tx=>{
+    if(!Number.isInteger(maxAgeHours)||maxAgeHours<1||maxAgeHours>8760)throw commerceError("通知过期时限无效",500,"NOTIFICATION_OUTBOX_MAX_AGE_INVALID");
+    // Only rows no worker holds; the business state they describe stays readable from its own page.
+    const rows=(await tx.query<Row>(`update commerce_outbox set status='dead',delivery_outcome='dead_letter',delivery_worker=$2,dead_at=now(),last_error='NOTIFICATION_OUTBOX_STALE'
+      where status in('pending','failed') and created_at<now()-make_interval(hours=>$1::int) returning 1`,[maxAgeHours,String(workerId).slice(0,120)])).rows;
+    return rows.length;});},
   remindUpcomingReceipts(limit,days,leadDays){return database.run(async tx=>{const bounded=Math.max(1,Math.min(200,Math.trunc(limit)));
     if(!Number.isInteger(days)||!Number.isInteger(leadDays)||leadDays<1||leadDays>=days)throw commerceError("自动确认收货提醒配置无效",500,"ORDER_AUTO_RECEIPT_REMINDER_INVALID");
     // The unique event key sends each fulfilment's reminder once; an open after-sale suspends both the reminder and the confirmation.

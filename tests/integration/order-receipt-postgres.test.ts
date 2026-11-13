@@ -81,6 +81,23 @@ suite.sequential("order receipt confirmation on PostgreSQL",()=>{
     expect(await service.autoConfirmReceipts(200)).toBe(0); // Idempotent: nothing left that is due.
   });
 
+  // Live had 97 undelivered notices (oldest two months) when delivery was first enabled: old ones are closed, not sent.
+  it("closes undelivered notices older than the limit as dead letters and leaves recent ones for delivery",async()=>{
+    const stale=`stale:${randomUUID()}`,recent=`recent:${randomUUID()}`,order=randomUUID();
+    for(const [key,age] of [[stale,"4 days"],[recent,"1 hour"]] as const)
+      await database.query("insert into commerce_outbox(event_key,event_type,aggregate_type,aggregate_id,user_id,payload,created_at) values($1,'notification.order.created','order',$2::uuid,$3::uuid,$4::jsonb,now()-$5::interval)",
+        [key,order,buyer.accountId,JSON.stringify({type:"order",title:"synthetic",body:""}),age]);
+    const state=async(key:string)=>(await database.query<{status:string;delivery_outcome:string|null;last_error:string|null}>("select status,delivery_outcome,last_error from commerce_outbox where event_key=$1",[key])).rows[0];
+    expect(await repository.retireStaleNotifications(72,"synthetic-worker")).toBeGreaterThanOrEqual(1);
+    expect(await state(stale)).toEqual({status:"dead",delivery_outcome:"dead_letter",last_error:"NOTIFICATION_OUTBOX_STALE"});
+    expect(await state(recent)).toMatchObject({status:"pending",delivery_outcome:null});
+    await repository.dispatchOutbox(200,"synthetic-worker");
+    expect((await state(stale))!.status).toBe("dead");                       // Delivery never revives it.
+    expect((await state(recent))!.status).toBe("sent");
+    expect((await database.query("select 1 from notifications where source_event_key=$1",[stale])).rows).toHaveLength(0);
+    await expect(repository.retireStaleNotifications(0,"synthetic-worker")).rejects.toMatchObject({code:"NOTIFICATION_OUTBOX_MAX_AGE_INVALID"});
+  });
+
   // Review F-006/F-014 (2026-11-13): the buyer is told two days before the automatic confirmation.
   it("reminds the buyer once before the automatic confirmation, never while an after-sale is open",async()=>{
     const soon=await shippedOrder(),recent=await shippedOrder(),disputed=await shippedOrder();

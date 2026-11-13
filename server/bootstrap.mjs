@@ -777,11 +777,20 @@ function startCrowdfundingWorker(){if(!crowdfundingService||String(process.env.C
 function startCommerceMaintenanceWorker(){
   if(!commerceRepository||String(process.env.COMMERCE_MAINTENANCE_INLINE_WORKER||"true").toLowerCase()==="false")return;
   const workerId=`commerce-maintenance-${process.pid}`,pollMs=Math.max(1_000,Number(process.env.NOTIFICATION_OUTBOX_POLL_MS||2_000)),receiptDays=resolveOrderAutoReceiptDays(process.env.ORDER_AUTO_RECEIPT_DAYS);
-  let lastExpiry=0,lastReceipts=0;
+  // 0 disables the stale rule. 72 h: a notice that could not be delivered for three days is no longer news.
+  const staleHours=Math.max(0,Math.trunc(Number(process.env.NOTIFICATION_OUTBOX_MAX_AGE_HOURS??72))||0);
+  let lastExpiry=0,lastReceipts=0,lastStale=0;
   const guarded=async(event,work)=>{try{return await work();}catch(error){apiLogger.warn(event,{workerId,error});return null;}};
   const tick=async()=>{
     if(commerceMaintenanceBusy)return;commerceMaintenanceBusy=true;
     try{
+      // Before any delivery, so the backlog that built up while nothing delivered is not sent out at once.
+      if(staleHours>0&&Date.now()-lastStale>=300_000){
+        lastStale=Date.now();
+        const retired=await guarded("notification_outbox_stale_retirement_failed",()=>commerceRepository.retireStaleNotifications(staleHours,workerId));
+        if(retired===null)return;
+        if(retired>0)apiLogger.warn("notification_outbox_stale_retired",{workerId,count:retired,staleHours});
+      }
       for(const [channel,repository] of [["transactional",commerceRepository],["content",contentRepository]]){
         if(!repository)continue;
         const result=await guarded("notification_outbox_dispatch_failed",()=>repository.dispatchOutbox(100,workerId));
@@ -984,12 +993,14 @@ export async function startServer(options = {}) {
     mobileNativeAuth?.startRetention();
     alipayRuntime?.startWorkers();
     startCommerceMaintenanceWorker();
+    // User decision 2026-11-13: campaigns must end at their deadline on the live (candidate) deployment too. Live had
+    // one campaign, still running, and none past its deadline when this was enabled.
+    startCrowdfundingWorker();
     if (!candidateConfiguration) {
       startInlineAiWorker();
       startObservabilityWorker();
       startPaymentQueryWorker();
       startRefundCommandWorker();
-      startCrowdfundingWorker();
     }
     const shutdown = signal => {
       void runtime.shutdown(signal).catch(error => {

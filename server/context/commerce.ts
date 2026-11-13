@@ -96,6 +96,9 @@ export interface CommerceRepository extends NotificationOutboxDispatcher {
   transitionMerchant(actorId:string,fulfillmentId:string,input:OrderAction,fingerprint:string):Promise<CommerceResult<FulfillmentRecord>>;
   confirmReceipt(userId:string,fulfillmentId:string,input:ReceiptConfirmationInput,fingerprint:string):Promise<CommerceResult<FulfillmentRecord>>;
   autoConfirmReceipts(limit:number,days:number):Promise<number>;
+  /** Undelivered notices older than `maxAgeHours` are closed as dead letters instead of being delivered late.
+   * Live had 97 undelivered notices dating back two months when delivery was first enabled (2026-11-13). */
+  retireStaleNotifications(maxAgeHours:number,workerId:string):Promise<number>;
   /** One notice per shipped fulfilment, `leadDays` before its automatic confirmation; none while an after-sale is open. */
   remindUpcomingReceipts(limit:number,days:number,leadDays:number):Promise<number>;
   listNotifications(userId:string,query:NotificationPageQuery):Promise<NotificationPage>;
