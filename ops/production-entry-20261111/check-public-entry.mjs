@@ -1,5 +1,5 @@
 import { request } from 'node:https';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -8,7 +8,10 @@ import { assessCheckoutDeployment } from '../../scripts/check-mobile-checkout-re
 import { decodeRuntimeHealth, decodeRuntimeDependency, assessRuntimeReadiness } from '../../apps/mobile/src/shared/api/runtimeReadinessRepository.ts';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-if (process.argv.length !== 2) throw Error('NO_ARGUMENTS_EXPECTED');
+const explicitOutput = process.argv.length === 4 && process.argv[2] === '--output';
+if (process.argv.length !== 2 && !explicitOutput) throw Error('EXPECTED_OPTIONAL_OUTPUT_PATH');
+const outputPath = explicitOutput ? resolve(root, process.argv[3]) : root + '/deliverables/launch-plan-20261111/正式入口公开兼容检查-20261111.json';
+if (explicitOutput && existsSync(outputPath)) throw Error('OUTPUT_ALREADY_EXISTS');
 const profiles = JSON.parse(readFileSync(root + '/apps/mobile/eas.json', 'utf8')).build;
 const oldBase = 'https://staging.fcztcx.com/mobile-candidate/app-api';
 const newBase = 'https://api.fcztcx.com';
@@ -94,6 +97,6 @@ await check('legacy-public-product-image-preserved', async () => {
   return { url, httpStatus, ...headers, imagePixelsInspected: false };
 });
 report.status = report.checks.every(c => c.status === 'passed') ? 'public-entry-checks-passed-business-acceptance-pending' : 'public-entry-checks-blocked';
-writeFileSync(root + '/deliverables/launch-plan-20261111/正式入口公开兼容检查-20261111.json', JSON.stringify(report, null, 2) + '\n');
+writeFileSync(outputPath, JSON.stringify(report, null, 2) + '\n', { flag: explicitOutput ? 'wx' : 'w' });
 console.log(JSON.stringify(report, null, 2));
 process.exitCode = report.checks.every(c => c.status === 'passed') ? 0 : 1;

@@ -1,6 +1,6 @@
 {
   "format": "ido-launch-status-v1",
-  "updatedOn": "2026-11-12",
+  "updatedOn": "2026-11-13",
   "timezone": "Asia/Shanghai",
   "purpose": "当前上线事项状态入口；用户确认优先于过时待办，办理、部署、验收分开记录",
   "userConfirmation": "都备案了，软著还在申请中，也已经提交了，支付宝额度我可以去申请，微信支付还没有完全接通，苹果以及安卓商店账号已经准备好了。AI服务登记还没有，不知道怎么操作。阿里云自动快照还没有做，因为现在还没用户，所以还没做。",
@@ -108,7 +108,7 @@
       "id": "production",
       "title": "正式环境告警恢复",
       "status": "existing_stack_promotion_assessment",
-      "note": "复用原机原栈；api域DNS、HTTPS和专属证书模拟续期/加载已完成，公开新旧入口11项检查通过。真实账号业务、生产SDK资格、正式装配/告警和恢复验收仍待完成；当前服务仍0148/staging。",
+      "note": "复用原机原栈；正式API DNS/HTTPS/续期有历史成功证据。11-13经典云监控CPU/内存/磁盘已见保存状态，inode和CPU无数据最终编辑参数已核对但最后保存读回未独立观察；短信/邮件报警和恢复通知由用户确认收到。按用户要求本轮基础配置收尾，付费站点拨测及额外自定义指标接线暂缓。近期服务/备份读回、完整恢复依赖、兼容APP及0149迁移仍待推进；不代表正式生产全部验收通过。",
       "publicNumber": null
     },
     {
@@ -127,9 +127,9 @@
     },
     {
       "id": "read_rate",
-      "title": "读请求600写60",
-      "status": "planned_not_deployed",
-      "note": "本轮未带入读上限覆盖",
+      "title": "读请求180/分钟、写请求60/分钟",
+      "status": "retain_existing_limit_no_600_override",
+      "note": "依最新发布计划保留读180/写60；旧600方案不带回。本次仅纠正过时台账标题，未改变服务配置。",
       "publicNumber": null
     },
     {
@@ -153,6 +153,13 @@
       "title": "公众AI准入合同",
       "status": "implemented_locally_verified_public_closed",
       "note": "API与Agent双边公众准入合同已实现并测试，真实登记、模型授权、标识、隐私等材料待核验；没有伪造准入文件，未开放公众AI。"
+    },
+    {
+      "id": "monitoring_baseline_20261113",
+      "title": "基础主机告警与通知送达",
+      "status": "workflow_closed_per_user_final_save_readback_pending",
+      "note": "保留CPU、内存、磁盘空间、inode四项及CPU无数据通知。通知实测为用户报告；不把编辑窗口当保存回执，不把本轮收尾当作所有运维项目验收完成。",
+      "evidence": "ops/production-readiness-20261112/cms-alert-acceptance-20261113.json"
     }
   ],
   "milestones": {
@@ -184,7 +191,8 @@
     "../launch-readiness-20261111-v1/上线准备与发布顺序.md",
     "../../ops/production-readiness-20261111/正式环境方案.md",
     "并行执行计划.md",
-    "域名切换影响与验收清单.md"
+    "域名切换影响与验收清单.md",
+    "../launch-progress-20261113/告警收尾与上线接续.md"
   ],
   "sourceCommitMeaning": "本轮上线准备开始前检查点；最终实现提交见本轮交付记录",
   "launchDecisions": {
@@ -212,7 +220,7 @@
     "initialStoreScope": "proposal-pending: complete eligible non-transaction scope if merchant cannot enable reviewed pre-listing payment; disclose scope to store; no automatic UI change"
   },
   "executionPlan": "并行执行计划.md",
-  "executionPlanStatus": "entry-and-renewal-completed; business-acceptance-and-store-scope-next",
+  "executionPlanStatus": "baseline-monitoring-round-closed-extra-wiring-deferred; fresh-readback-and-compatible-app-release-preparation-next",
   "implementationStep1": {
     "checkpoint": "a2d63b84f4ee011c6c4d33aabc20ba83a9592afd",
     "gateway": "ops/production-entry-20261111/transport-validation-nginx1240-bootstrap-v1.json",
@@ -321,6 +329,35 @@
       "scope": "用户对清单第一项的阶段性测试反馈，未另报包号、逐项结果或新正式API认证业务证据",
       "latestLocalFixesDeviceAccepted": false,
       "productionBusinessAccepted": false
+    },
+    "monitoringScope20261113": {
+      "date": "2026-11-13",
+      "timezone": "Asia/Shanghai",
+      "scopeQuote": "你还有多少要配置？我们先配置必要的就行",
+      "continueQuote": "那就先记录下来，下面我们继续按照后续工作推进上线计划",
+      "decision": "Close this baseline monitoring configuration round; defer additional paid site probes and extra monitoring wiring; resume release preparation.",
+      "paidSiteMonitorActivated": false,
+      "deferred": [
+        {
+          "item": "external-api-continuous-availability-alert",
+          "status": "not-configured-deferred",
+          "evidence": "codex-clipboard-f21d9572-cd63-440c-8045-dec64ec8c7a9.png"
+        },
+        {
+          "item": "backup-and-certificate-custom-cms-metrics",
+          "status": "local-preparation-only-wiring-deferred"
+        },
+        {
+          "item": "additional-monitoring-products-and-metric-expansion",
+          "status": "deferred"
+        }
+      ],
+      "notDeferredByThisDecision": [
+        "fresh-service-and-backup-readback",
+        "compatible-app-before-schema0149",
+        "pre-migration-quiesced-backup-and-recovery-dependencies",
+        "required-business-and-external-launch-acceptance"
+      ]
     }
   },
   "progressAssessment20261112": {
@@ -341,5 +378,34 @@
     "firstStoreNonTransactionScope": "still requires concrete release and store review; no assumed acceptance or hidden transaction capability",
     "newBinaryBuildAuthorizedThisTurn": false,
     "serverChangedThisTurn": false
+  },
+  "progressAssessment20261113": {
+    "sourceCommit": "1cce4e050cc6e48a07839d4750ddee967aada946",
+    "record": "../launch-progress-20261113/告警收尾与上线接续.md",
+    "monitoringExpansion": "deferred-per-user",
+    "nextImmediateStep": "user-runs-installed-backup-status-command-and-returns-readback",
+    "nextSequence": [
+      "current-api-and-backup-readback",
+      "finalize-compatible-app-and-matching-release-materials",
+      "specific-build-authorization-and-0148-device-acceptance",
+      "pre-migration-journal-and-recovery-readiness",
+      "user-executed-matching-services-and-schema0149-release",
+      "daily30-and-crowdfunding48-business-acceptance"
+    ],
+    "newBinaryBuildAuthorized": false,
+    "schema0149Deployed": false,
+    "free30EnabledOnline": false,
+    "allProductionOperationsAccepted": false,
+    "publicEntryReadback": {
+      "report": "../launch-progress-20261113/正式入口公开兼容检查-20261113.json",
+      "checkedAt": "2026-11-13T03:13:50.221Z",
+      "checksPassed": 11,
+      "sameAdvertisedRelease": true,
+      "databaseSchemaVersion": "0148_display_payload_erasure_candidate",
+      "runtimeMode": "staging",
+      "authenticatedBusinessAccepted": false,
+      "paymentAccepted": false,
+      "continuousExternalMonitoringConfigured": false
+    }
   }
 }

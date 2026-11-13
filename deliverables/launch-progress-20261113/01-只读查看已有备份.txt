@@ -1,0 +1,1 @@
+sudo python3 -I -B /var/lib/ido-db-backups-34bcd68236c945dcaa6c181b1d505867/backup.py status

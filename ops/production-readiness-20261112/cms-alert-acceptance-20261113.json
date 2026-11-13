@@ -1,0 +1,177 @@
+{
+  "format": "ido-cms-alert-acceptance-v1",
+  "recordedOn": "2026-11-13",
+  "timezone": "Asia/Shanghai",
+  "scope": "classic-cloudmonitor-baseline-and-user-approved-deferrals",
+  "status": "baseline-configuration-workflow-closed-per-user-final-save-readback-pending",
+  "instanceId": "i-wz919b31ce7q9lh9mp6b",
+  "region": "cn-shenzhen",
+  "permanentRule": {
+    "name": "IDO-服务器CPU持续过高",
+    "contactGroup": "IDO生产告警",
+    "bindingObservedInUserScreenshot": true,
+    "conditionObserved": "Warn average CPU >=80%, consecutive 5 periods",
+    "stateObserved": "normal",
+    "screenshots": [
+      "codex-clipboard-b14cf567-b4be-45ad-b201-88463926253d.png",
+      "codex-clipboard-90d399ce-373a-48df-9330-9d3ae395777d.png",
+      "codex-clipboard-1651495b-67fd-4e66-a2af-7189e19d1d77.png"
+    ],
+    "latestEditObservation": {
+      "screenshot": "codex-clipboard-44fbb4c0-064a-45f2-9792-89a3ec812456.png",
+      "source": "user-pre-save-edit-screenshot-and-quote",
+      "quote": "好了",
+      "instanceId": "i-wz919b31ce7q9lh9mp6b",
+      "regionLabel": "华南1（深圳）",
+      "noDataSelection": "发送无数据报警",
+      "condition": "Warn CPU >=80%, consecutive 5 evaluations",
+      "silenceMinutes": 60,
+      "recoveryNotificationEnabled": true,
+      "finalSaveIndependentlyObserved": false,
+      "noDataOutageDeliveryTested": false,
+      "note": "Region label was Hangzhou in earlier edit screenshot while instance ID matched; re-selection now displays Shenzhen. Screenshot remains an edit dialog, not a saved-rule receipt."
+    }
+  },
+  "contactActivation": {
+    "source": "user-confirmation",
+    "quote": "已经激活了，继续下一步吧",
+    "independentlyVerified": false
+  },
+  "temporaryTest": {
+    "name": "IDO验收测试-通知送达",
+    "intendedCondition": "Warn average CPU >=0%, consecutive 1 period; same instance and contact group",
+    "finalMetricAndPeriodIndependentlyVerified": false,
+    "preSaveScreenshot": "codex-clipboard-213d1cf5-f1be-4ee1-83b7-a4f028ca50aa.png",
+    "preSaveScreenshotNote": "Screenshot still showed ECS CPU and 3 periods; subsequent instructions requested original Agent CPU metric and 1 period. No final saved configuration capture received.",
+    "alarmDelivery": {
+      "source": "user-confirmation-in-response-to-sms-and-email-check",
+      "quote": "都收到了",
+      "smsReceived": true,
+      "emailReceived": true,
+      "eventTime": null
+    },
+    "recovery": {
+      "instruction": "Change temporary Warn threshold from 0 to 80, keep 1 period and recovery notification enabled",
+      "source": "user-confirmation",
+      "quote": "收到了，信息收到，恢复正常",
+      "notificationReceivedReported": true,
+      "normalStateReported": true,
+      "channelBreakdownExplicitlyRestated": false,
+      "sameRuleResourceRecoveryHistoryIndependentlyVerified": false,
+      "eventTime": null
+    },
+    "disabled": null,
+    "cleanupStatus": "deleted-user-reported-not-visible-in-latest-list",
+    "deletionReported": true,
+    "deletionQuote": "前面那个测试的我不小心删除了，没啥影响吧？"
+  },
+  "remaining": [
+    "final-saved-inode-and-cpu-no-data-readback-not-yet-observed",
+    "fresh-service-and-recent-backup-readback",
+    "pre-migration-journal-consistent-backup-and-off-host-recovery-dependencies",
+    "deferred-external-api-alert-and-custom-backup-certificate-metrics"
+  ],
+  "boundaries": {
+    "thisIsNotRawCloudReceipt": true,
+    "noFullContactDetailsStored": true,
+    "assistantExecutedServerCommands": false,
+    "schema0149DeploymentNotClaimed": true,
+    "allProductionOperationsAccepted": false
+  },
+  "memoryRule": {
+    "name": "IDO-服务器内存持续过高",
+    "source": "user-screenshot-of-saved-rule-list",
+    "screenshot": "codex-clipboard-1651495b-67fd-4e66-a2af-7189e19d1d77.png",
+    "metric": "实例维度/内存使用率",
+    "condition": "Warn average >=85%, consecutive 5 periods",
+    "contactGroup": "IDO生产告警",
+    "stateObserved": "normal",
+    "saved": true,
+    "perRuleAlarmDeliveryTested": false
+  },
+  "diskRule": {
+    "name": "IDO-服务器磁盘空间不足",
+    "source": "user-screenshots",
+    "saved": true,
+    "metric": "磁盘/磁盘使用率",
+    "condition": "Warn average >=80%, consecutive 5 periods",
+    "contactGroup": "IDO生产告警",
+    "stateObserved": "normal",
+    "ruleScreenshot": "codex-clipboard-09234899-b0c3-492e-ae81-d12103e34963.png",
+    "chartScreenshot": "codex-clipboard-946f385f-a312-4374-a860-0193686b4e6e.png",
+    "chartRange": "1 hour selected; visible labels approximately 09:50-10:40",
+    "chartObservations": [
+      {
+        "device": "/dev/vda3",
+        "mount": "/",
+        "approximateUsagePercent": 21,
+        "continuousDataVisible": true
+      },
+      {
+        "device": "/dev/vda2",
+        "mount": "/boot/efi",
+        "approximateUsagePercent": 3,
+        "continuousDataVisible": true
+      }
+    ],
+    "perDeviceRuleDimensionsIndependentlyExported": false,
+    "perRuleAlarmDeliveryTested": false
+  },
+  "inodeObservation": {
+    "source": "same-operating-system-monitoring-screenshot",
+    "device": "/dev/vda3",
+    "approximateUsagePercent": 7,
+    "continuousDataVisible": true,
+    "alertRuleConfigured": null,
+    "configurationNote": "Draft rule observed after chart; no saved inode rule list/detail screenshot received."
+  },
+  "uiNavigationCorrection": "The rule alarm-resources tab lists resources currently alarming, not all monitored devices. Device charts were verified under host operating-system monitoring instead.",
+  "inodeRule": {
+    "name": "IDO-服务器Inode使用率过高",
+    "source": "user-pre-save-screenshot",
+    "screenshot": "codex-clipboard-3b0f6219-2776-478e-af0e-bcea9d679d8f.png",
+    "metric": "磁盘/inode使用率",
+    "conditionObserved": "Warn >=80%, consecutive 5 evaluations",
+    "averageStatisticIndependentlyVisible": false,
+    "contactGroup": "IDO生产告警",
+    "silenceMinutes": 60,
+    "recoveryNotificationEnabled": true,
+    "savedStateIndependentlyObserved": false,
+    "perRuleAlarmDeliveryTested": false
+  },
+  "userScopeDecision20261113": {
+    "date": "2026-11-13",
+    "timezone": "Asia/Shanghai",
+    "scopeQuote": "你还有多少要配置？我们先配置必要的就行",
+    "continueQuote": "那就先记录下来，下面我们继续按照后续工作推进上线计划",
+    "decision": "Close this baseline monitoring configuration round; defer additional paid site probes and extra monitoring wiring; resume release preparation.",
+    "paidSiteMonitorActivated": false,
+    "deferred": [
+      {
+        "item": "external-api-continuous-availability-alert",
+        "status": "not-configured-deferred",
+        "evidence": "codex-clipboard-f21d9572-cd63-440c-8045-dec64ec8c7a9.png"
+      },
+      {
+        "item": "backup-and-certificate-custom-cms-metrics",
+        "status": "local-preparation-only-wiring-deferred"
+      },
+      {
+        "item": "additional-monitoring-products-and-metric-expansion",
+        "status": "deferred"
+      }
+    ],
+    "notDeferredByThisDecision": [
+      "fresh-service-and-backup-readback",
+      "compatible-app-before-schema0149",
+      "pre-migration-quiesced-backup-and-recovery-dependencies",
+      "required-business-and-external-launch-acceptance"
+    ]
+  },
+  "uiCorrections20261113": [
+    "Alarm-resources shows currently alarming resources, not all monitored disks.",
+    "Do not infer a field is unavailable from a cropped/partially scrolled edit screenshot: user found NoData handling in the same edit dialog.",
+    "Same ECS ID with inconsistent region label does not prove a different server or resource migration. User reselected and draft shows Shenzhen.",
+    "Define a bounded minimum configuration scope and distinguish additional paid services before asking the user to continue console setup."
+  ]
+}
