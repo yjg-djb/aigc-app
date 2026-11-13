@@ -1,0 +1,52 @@
+{
+  "format": "ido-compatible-mobile-source-freeze-v1",
+  "pack": {
+    "archive": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\.tmp\\compatible-mobile-20261113-v2\\input.zip",
+    "sha256": "ae2fa30db1277644da4c590d24348ac49609444e5cc12cb3a0141ec5a117fa90",
+    "bytes": 11848009,
+    "sourceCommit": "b68a3424d25b160a12b7b5ee4c5e06d654d007f4",
+    "files": 1004,
+    "sourceBytes": 14539508
+  },
+  "verify": {
+    "verified": true,
+    "sourceCommit": "b68a3424d25b160a12b7b5ee4c5e06d654d007f4",
+    "files": 1004,
+    "gitBlobsVerified": true,
+    "extracted": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\.tmp\\compatible-mobile-20261113-v2\\source",
+    "binaryBuilt": false
+  },
+  "uploaded": false,
+  "binaryBuilt": false,
+  "buildAuthorized": false,
+  "recordedOn": "2026-11-13",
+  "packagingRegression": {
+    "command": "python -I -B tests/unit/mobile-build-input.test.py",
+    "passed": 17,
+    "exitCode": 0,
+    "change": "Require the existing EXPO_PUBLIC_MOBILE_ENV mirror to match MOBILE_ENV and retain staging-only profile identities.",
+    "negativeCoverage": [
+      "missing mirror",
+      "mismatched mirror",
+      "unknown environment override",
+      "both environments set to production"
+    ],
+    "profilesCovered": [
+      "development",
+      "internal-release",
+      "internal-video-android"
+    ]
+  },
+  "earlierAttempt": {
+    "directory": ".tmp/compatible-mobile-20261113-v1",
+    "result": "rejected-before-writing-archive",
+    "error": "unexpected profile environment",
+    "cause": "The old packaging allowlist omitted the already-required EXPO_PUBLIC_MOBILE_ENV mirror.",
+    "resolvedByCommit": "b68a3424d25b160a12b7b5ee4c5e06d654d007f4"
+  },
+  "limitations": [
+    "Source archive only, not an installation package.",
+    "No EAS upload, cloud build, native compile or device acceptance.",
+    "Candidate expiry and production eligibility were not changed."
+  ]
+}

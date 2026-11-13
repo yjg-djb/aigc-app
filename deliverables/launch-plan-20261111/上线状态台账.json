@@ -381,10 +381,10 @@
     "serverChangedThisTurn": false
   },
   "progressAssessment20261113": {
-    "sourceCommit": "1cce4e050cc6e48a07839d4750ddee967aada946",
+    "sourceCommit": "b68a3424d25b160a12b7b5ee4c5e06d654d007f4",
     "record": "../launch-progress-20261113/告警收尾与上线接续.md",
     "monitoringExpansion": "deferred-per-user",
-    "nextImmediateStep": "freeze-reviewed-compatible-app-source-and-obtain-specific-internal-build-authorization",
+    "nextImmediateStep": "obtain-specific-ios-and-android-internal-build-authorization",
     "nextSequence": [
       "current-api-and-backup-readback",
       "finalize-compatible-app-and-matching-release-materials",
@@ -423,6 +423,17 @@
       "settingsBehaviorPassed": 5,
       "mobileTypecheckPassed": true,
       "sdkProductionEligible": false,
+      "buildAuthorized": false,
+      "sourcePackagingTestsPassed": 17
+    },
+    "compatibleAppSourceFreeze": {
+      "report": "../launch-progress-20261113/兼容APP源码冻结-20261113.json",
+      "sourceCommit": "b68a3424d25b160a12b7b5ee4c5e06d654d007f4",
+      "sha256": "ae2fa30db1277644da4c590d24348ac49609444e5cc12cb3a0141ec5a117fa90",
+      "files": 1004,
+      "gitBlobsVerified": true,
+      "uploaded": false,
+      "binaryBuilt": false,
       "buildAuthorized": false
     }
   }
