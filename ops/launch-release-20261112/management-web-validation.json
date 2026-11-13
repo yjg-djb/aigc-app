@@ -1,0 +1,35 @@
+{
+  "status": "local-management-web-built-and-assembly-verified-not-deployed",
+  "sourceCommit": "1cce4e050cc6e48a07839d4750ddee967aada946",
+  "sourceManifestSha256": "a7e6b48e1e44805336a4b005cbfd41bb98ccd6164039664ed39ac2bd2d45d888",
+  "builtManifestSha256": "67c1d42de9ebd7b8b086b8abac75689881d7067edcd07b3c106b51c19d10d2f5",
+  "servedManifestSha256": "b6b9c0a605398b2033581912a5699a706cedd3fc33daad367197513000489b0e",
+  "buildDirectory": ".tmp/launch0149-management-20261112-v1/web",
+  "sourceFiles": {
+    "ops/launch-release-20261112/management-web-derive.py": "e05b7f6aae0cde43e31edb5a3aca4319363d4a962a065e478ba253dd64d20590",
+    "ops/launch-release-20261112/test_management_web_derive.py": "4bd61e482903505e6428a40224d1802947a62207916d0a6c044f74a7f6bcf4a4",
+    "ops/launch-release-20261112/management-web-derive.md": "96b90855c8e88d70d3c903d2a32095977a12cd00fb30551c2915457f07e6763c"
+  },
+  "assemblyTests": {
+    "passed": 11,
+    "failed": 0,
+    "logSha256": "1b2479f2886b8bcc0a382764304a736cd283c34f66230d631d3871f3bbccfc9e",
+    "actualLoopbackHttp": true,
+    "actualRuntimeReader": true,
+    "actualStartMountValidatorWithMemoryTar": true,
+    "realDockerMountInspection": false
+  },
+  "uiContractTests": {
+    "files": 5,
+    "passed": 28,
+    "failed": 0,
+    "command": "node node_modules/vitest/vitest.mjs run tests/unit/ai-experience-policy.test.ts tests/unit/ai-experience-settings.test.tsx tests/unit/user-management-experience-ui.test.tsx tests/unit/management-css-sources.test.ts tests/unit/management-edge.test.ts --project ordinary"
+  },
+  "node": "24.22.1",
+  "vite": "6.3.5",
+  "mobileBuilds": 0,
+  "serverChanged": false,
+  "databaseWrites": 0,
+  "browserAcceptance": false,
+  "realAccountAcceptance": false
+}

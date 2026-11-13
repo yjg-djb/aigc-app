@@ -1,0 +1,45 @@
+{
+  "status": "launch0149-local-full-startup-passed",
+  "date": "2026-11-13",
+  "owner": "Claude (release taken over from Codex on the user's decision, 2026-11-13)",
+  "sourceCommit": "6c474a247a4690e383f73e8df2844ef631fd7fb5",
+  "includes": [
+    "0149 daily allowance admission, crowdfunding 48h priority, display cart metadata, password settings (Codex)",
+    "0c412c78e per-account rate limit, live background tasks, cancellation/production exclusion",
+    "759771a96 crowdfunding settlement on the live start path, stale notice retirement"
+  ],
+  "localImages": {
+    "api": "sha256:ba285b744c7e413a9680f19df66860c4d8cb40f3c1cc4a127fc89593a050a6da",
+    "agent": "sha256:2e68a4e70a05f6213432c289e78d1e9347fe096b35425f8c66ec27aacec2ac01",
+    "receipt": ".tmp/launch-release-20261113-6c474a24/local-image-receipt.json"
+  },
+  "serverImages": null,
+  "managementWeb": {
+    "sourceManifestSha256": "5e95f87e53b55d258d16217f1e4db836c5cf07ba978c8ce742351396e344c49e",
+    "buildManifestSha256": "24fe9e1a4348f191909b189b55c0b59984f66d006e7ab4c1643a97f9ecbb51dd",
+    "builtFilesIdenticalToThe20261112Build": true,
+    "directory": ".tmp/launch0149-management-20261113-v1"
+  },
+  "rehearsal": {
+    "proof": ".tmp/ido-launch0149-30e58740bd53/startup-proof.json",
+    "proofSha256": "41259f14c616620e0da9c61a35d960bbcb5c5643521858fd88f7a36acf771376",
+    "migration": "real 0148 ledger appended to 0149 (137 rows)",
+    "checks": 24,
+    "httpRequests": 101,
+    "backgroundWorkers": {
+      "outboxProbe": { "status": "sent", "attempts": 1, "worker": "commerce-maintenance-1" },
+      "meaning": "under the candidate start path the API process itself delivered a fresh notice; no background task logged a failure, including crowdfunding settlement"
+    }
+  },
+  "toolTests": { "managementWebDerive": "11/11", "runtimeDerive": "17/17" },
+  "notProven": [
+    "server images (must be built on the host and verified by receipt)",
+    "host journal directory, key and coverage baseline",
+    "writer quiescence, baseline backup and restore drill on the host",
+    "daily-30 policy publication",
+    "authenticated business acceptance on devices"
+  ],
+  "paidCalls": 0,
+  "serverChanged": false,
+  "mobileBuilds": 0
+}
