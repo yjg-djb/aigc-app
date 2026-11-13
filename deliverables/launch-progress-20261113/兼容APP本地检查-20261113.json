@@ -1,0 +1,77 @@
+{
+  "format": "ido-compatible-mobile-local-preflight-v1",
+  "recordedOn": "2026-11-13",
+  "timezone": "Asia/Shanghai",
+  "baselineCommit": "b5cbb59899e4529632c18b88c1a1ff43b9bb2a70",
+  "checkpoint": "checkpoint/mobile-preflight-20261113-before",
+  "scope": "Local compatibility and existing internal-candidate preflight only; no installation-package build",
+  "checks": {
+    "guardrailsAndBindingAndConfig": {
+      "chunk_id": "f7d747",
+      "wall_time_seconds": 9.7571818,
+      "exit_code": 0,
+      "original_token_count": 338,
+      "output": "v24.22.1\r\n移动端架构门禁警告：\n- expo-file-system 仅获 ADR-0015 内测候选例外，尚待真机验证\n- expo-image-loader 仅获 ADR-0015 内测候选例外，尚待真机验证\n- expo-image-picker 仅获 ADR-0015 内测候选例外，尚待真机验证\n- expo-video 仅获 ADR-0015 内测候选例外，生产发布和真机验收尚未通过\n- apps/mobile/src/features/studio/StudioScreen.tsx 有 645 行，已超过职责审查阈值 500\n- apps/mobile/src/platform/auth/mobileOidcAdapter.ts 有 649 行，已超过职责审查阈值 500\n- apps/mobile/src/platform/auth/MobileSessionProvider.tsx 有 539 行，已超过职责审查阈值 500\n- apps/mobile/App.tsx 有 552 行，已超过职责审查阈值 500\n- alipay-app-sdk 安卓模块仅获 ADR-0015 单次内部候选例外，仍未 approved；生产支付不可用\n- alipay-app-sdk 仅获 ADR-0015 单次 iOS 内部候选例外，仍未 approved；生产支付不可用\n- system-speech-input 仅获 ADR-0015 单次内部候选例外，仍未 approved；尚无真机证据\n移动端架构门禁通过：已检查 apps/mobile 依赖、网络入口、文件规模、导入边界和 SDK 状态。\nMobile profiles match the candidate binding and reviewed runtime contracts (offline; not deployment evidence).\nInternal mobile configuration passed; production video candidate rejected.\n"
+    },
+    "mobileTypecheck": {
+      "chunk_id": "0cbc4b",
+      "wall_time_seconds": 9.580872,
+      "exit_code": 0,
+      "original_token_count": 0,
+      "output": ""
+    },
+    "compatibilityAndExperience": {
+      "chunk_id": "5b348d",
+      "wall_time_seconds": 2.7631007,
+      "exit_code": 0,
+      "original_token_count": 101,
+      "output": "\n RUN  v4.1.10 C:/Users/pp/Documents/Codex/ido-account-deletion\n\n··················································································\n\n Test Files  3 passed (3)\n      Tests  82 passed (82)\n   Start at  11:28:13\n   Duration  1.60s (transform 586ms, setup 1.68s, import 647ms, tests 369ms, environment 0ms)\n\n"
+    },
+    "mobileContractsAndCandidates": {
+      "chunk_id": "6b73c3",
+      "wall_time_seconds": 4.7289948,
+      "exit_code": 0,
+      "original_token_count": 747,
+      "output": "{\"event\":\"test:summary\",\"success\":true,\"counts\":{\"tests\":5,\"failed\":0,\"passed\":5,\"cancelled\":0,\"skipped\":0,\"todo\":0,\"topLevel\":5,\"suites\":0},\"duration_ms\":12.6839,\"file\":\"C:\\\\Users\\\\pp\\\\Documents\\\\Codex\\\\ido-account-deletion\\\\apps\\\\mobile\\\\scripts\\\\alipay-android-candidate.test.mjs\",\"entryFile\":\"C:\\\\Users\\\\pp\\\\Documents\\\\Codex\\\\ido-account-deletion\\\\apps\\\\mobile\\\\scripts\\\\alipay-android-candidate.test.mjs\"}\n{\"event\":\"test:summary\",\"success\":true,\"counts\":{\"tests\":23,\"failed\":0,\"passed\":23,\"cancelled\":0,\"skipped\":0,\"todo\":0,\"topLevel\":23,\"suites\":0},\"duration_ms\":111.6513,\"file\":\"C:\\\\Users\\\\pp\\\\Documents\\\\Codex\\\\ido-account-deletion\\\\apps\\\\mobile\\\\scripts\\\\alipay-main-adapter.test.mjs\",\"entryFile\":\"C:\\\\Users\\\\pp\\\\Documents\\\\Codex\\\\ido-account-deletion\\\\apps\\\\mobile\\\\scripts\\\\alipay-main-adapter.test.mjs\"}\n{\"event\":\"test:summary\",\"success\":true,\"counts\":{\"tests\":4,\"failed\":0,\"passed\":4,\"cancelled\":0,\"skipped\":0,\"todo\":0,\"topLevel\":4,\"suites\":0},\"duration_ms\":16.5817,\"file\":\"C:\\\\Users\\\\pp\\\\Documents\\\\Codex\\\\ido-account-deletion\\\\apps\\\\mobile\\\\scripts\\\\alipay-main-candidate.test.mjs\",\"entryFile\":\"C:\\\\Users\\\\pp\\\\Documents\\\\Codex\\\\ido-account-deletion\\\\apps\\\\mobile\\\\scripts\\\\alipay-main-candidate.test.mjs\"}\n{\"event\":\"test:summary\",\"success\":true,\"counts\":{\"tests\":2,\"failed\":0,\"passed\":2,\"cancelled\":0,\"skipped\":0,\"todo\":0,\"topLevel\":2,\"suites\":0},\"duration_ms\":342.9975,\"file\":\"C:\\\\Users\\\\pp\\\\Documents\\\\Codex\\\\ido-account-deletion\\\\apps\\\\mobile\\\\scripts\\\\materials-candidate.test.mjs\",\"entryFile\":\"C:\\\\Users\\\\pp\\\\Documents\\\\Codex\\\\ido-account-deletion\\\\apps\\\\mobile\\\\scripts\\\\materials-candidate.test.mjs\"}\n{\"event\":\"test:summary\",\"success\":true,\"counts\":{\"tests\":941,\"failed\":0,\"passed\":941,\"cancelled\":0,\"skipped\":0,\"todo\":0,\"topLevel\":941,\"suites\":0},\"duration_ms\":2985.3104,\"file\":\"C:\\\\Users\\\\pp\\\\Documents\\\\Codex\\\\ido-account-deletion\\\\apps\\\\mobile\\\\scripts\\\\mobile-contracts.test.mjs\",\"entryFile\":\"C:\\\\Users\\\\pp\\\\Documents\\\\Codex\\\\ido-account-deletion\\\\apps\\\\mobile\\\\scripts\\\\mobile-contracts.test.mjs\"}\n{\"event\":\"test:summary\",\"success\":true,\"counts\":{\"tests\":3,\"failed\":0,\"passed\":3,\"cancelled\":0,\"skipped\":0,\"todo\":0,\"topLevel\":3,\"suites\":0},\"duration_ms\":10.6757,\"file\":\"C:\\\\Users\\\\pp\\\\Documents\\\\Codex\\\\ido-account-deletion\\\\apps\\\\mobile\\\\scripts\\\\video-main-candidate.test.mjs\",\"entryFile\":\"C:\\\\Users\\\\pp\\\\Documents\\\\Codex\\\\ido-account-deletion\\\\apps\\\\mobile\\\\scripts\\\\video-main-candidate.test.mjs\"}\n{\"event\":\"test:summary\",\"success\":true,\"counts\":{\"tests\":2,\"failed\":0,\"passed\":2,\"cancelled\":0,\"skipped\":0,\"todo\":0,\"topLevel\":2,\"suites\":0},\"duration_ms\":197.53,\"file\":\"C:\\\\Users\\\\pp\\\\Documents\\\\Codex\\\\ido-account-deletion\\\\apps\\\\mobile\\\\scripts\\\\video-plugin.test.mjs\",\"entryFile\":\"C:\\\\Users\\\\pp\\\\Documents\\\\Codex\\\\ido-account-deletion\\\\apps\\\\mobile\\\\scripts\\\\video-plugin.test.mjs\"}\n{\"event\":\"test:summary\",\"success\":true,\"counts\":{\"tests\":980,\"failed\":0,\"passed\":980,\"cancelled\":0,\"skipped\":0,\"todo\":0,\"topLevel\":980,\"suites\":0},\"duration_ms\":4023.1561}\n"
+    },
+    "settingsBehavior": {
+      "chunk_id": "520a45",
+      "wall_time_seconds": 3.6117642,
+      "exit_code": 0,
+      "original_token_count": 62,
+      "output": "\n RUN  v4.1.10 C:/Users/pp/Documents/Codex/ido-account-deletion\n\n·····\n\n Test Files  1 passed (1)\n      Tests  5 passed (5)\n   Start at  11:31:52\n   Duration  2.59s (transform 165ms, setup 65ms, import 359ms, tests 177ms, environment 1.78s)\n\n"
+    },
+    "publicCheckout": {
+      "status": "passed",
+      "blockers": [],
+      "releaseSha": "a203f32d46aaf85ff95cb9488507e09f2d0ac470",
+      "contract": "commerce-checkout-v2",
+      "authenticatedCheckoutVerified": false,
+      "paymentVerified": false,
+      "checkedAt": "2026-11-13T03:28:38.638Z",
+      "apiBaseUrl": "https://staging.fcztcx.com/mobile-candidate/app-api",
+      "readOnly": true
+    }
+  },
+  "repair": {
+    "initialContractTests": 980,
+    "initialFailures": 6,
+    "category": "stale source assertions after approved settings refactor and OIDC password-action test additions",
+    "files": [
+      "apps/mobile/scripts/mobile-contracts.test.mjs",
+      "apps/mobile/scripts/profile-presentation.test.mjs",
+      "apps/mobile/scripts/oidc-adapter-candidate-entry.test.mjs"
+    ],
+    "applicationSourceChanged": false,
+    "testsSkipped": 0,
+    "guardrailsWeakened": false
+  },
+  "buildAuthorized": false,
+  "buildStarted": false,
+  "sourceUploaded": false,
+  "sdkProductionEligible": false,
+  "internalCandidateExpiresAt": "2026-11-16T03:00:00.000Z",
+  "deviceAcceptance": false,
+  "onlineSchema0149": false,
+  "free30EnabledOnline": false
+}

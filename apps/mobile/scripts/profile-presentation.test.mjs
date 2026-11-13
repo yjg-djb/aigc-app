@@ -137,7 +137,7 @@ test("profile wires authoritative presentation and segregates samples without ex
   assert.match(screen, /onOpenDestination\("messages"\)/u);
   assert.match(destinations, /<ProfileNotifications controller=\{notifications\}/u);
   assert.match(screen, /identityReady \? <NotificationPreferencesSwitches/u);
-  assert.match(screen, /accountCopy\.preferencesBody/u);
+  assert.match(screen, /preferences=\{identityReady \? <NotificationPreferencesSwitches controller=\{notificationCenter\} \/> : null\}/u);
   assert.match(screen, /onError=\{\(\) => setFailed\(true\)\}/u);
   assert.match(screen, /profileRowStacked: \{[^}]*flexDirection: "column"/u);
   assert.match(screen, /stackedIdentity = layoutPolicy\.isLargeText \|\| identity\.name\.length > 16/u);

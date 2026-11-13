@@ -72,9 +72,10 @@
     {
       "id": "daily_db_backup",
       "title": "每日数据库备份",
-      "status": "installed_historical_verification",
-      "note": "11-09已安装和演练；近期运行待核",
-      "publicNumber": null
+      "status": "installed_recent_success_user_screenshot_observed",
+      "note": "11-13用户执行既有status：最新备份北京时间03:42:24，业务/身份两库verified=true，已验证备份5份；lastRun成功且退出码0，timer active/enabled。截图观察不代替迁移前停写备份、离机密钥与完整灾备验收。",
+      "publicNumber": null,
+      "evidence": "deliverables/launch-progress-20261113/近期备份观察-20261113.json"
     },
     {
       "id": "sms",
@@ -108,7 +109,7 @@
       "id": "production",
       "title": "正式环境告警恢复",
       "status": "existing_stack_promotion_assessment",
-      "note": "复用原机原栈；正式API DNS/HTTPS/续期有历史成功证据。11-13经典云监控CPU/内存/磁盘已见保存状态，inode和CPU无数据最终编辑参数已核对但最后保存读回未独立观察；短信/邮件报警和恢复通知由用户确认收到。按用户要求本轮基础配置收尾，付费站点拨测及额外自定义指标接线暂缓。近期服务/备份读回、完整恢复依赖、兼容APP及0149迁移仍待推进；不代表正式生产全部验收通过。",
+      "note": "复用原机原栈；正式API DNS/HTTPS/续期有历史成功证据。11-13经典云监控CPU/内存/磁盘已见保存状态，inode和CPU无数据最终编辑参数已核对但最后保存读回未独立观察；短信/邮件报警和恢复通知由用户确认收到。按用户要求本轮基础配置收尾，付费站点拨测及额外自定义指标接线暂缓。11-13公开入口11项检查与当日备份读回已通过；完整恢复依赖、兼容APP真机验收及0149迁移仍待推进；不代表正式生产全部验收通过。",
       "publicNumber": null
     },
     {
@@ -383,7 +384,7 @@
     "sourceCommit": "1cce4e050cc6e48a07839d4750ddee967aada946",
     "record": "../launch-progress-20261113/告警收尾与上线接续.md",
     "monitoringExpansion": "deferred-per-user",
-    "nextImmediateStep": "user-runs-installed-backup-status-command-and-returns-readback",
+    "nextImmediateStep": "freeze-reviewed-compatible-app-source-and-obtain-specific-internal-build-authorization",
     "nextSequence": [
       "current-api-and-backup-readback",
       "finalize-compatible-app-and-matching-release-materials",
@@ -406,6 +407,23 @@
       "authenticatedBusinessAccepted": false,
       "paymentAccepted": false,
       "continuousExternalMonitoringConfigured": false
+    },
+    "backupReadback": {
+      "report": "../launch-progress-20261113/近期备份观察-20261113.json",
+      "status": "recent-scheduled-dual-database-backup-success-observed",
+      "latestAt": "2026-11-13T03:42:24+08:00",
+      "verifiedCount": 5,
+      "originalMachineReadableReceiptAvailable": false
+    },
+    "compatibleAppLocalPreflight": {
+      "report": "../launch-progress-20261113/兼容APP本地检查-20261113.json",
+      "status": "local-checks-passed-no-binary-built",
+      "mobileContractsAndCandidatesPassed": 980,
+      "compatibilityAndExperiencePassed": 82,
+      "settingsBehaviorPassed": 5,
+      "mobileTypecheckPassed": true,
+      "sdkProductionEligible": false,
+      "buildAuthorized": false
     }
   }
 }

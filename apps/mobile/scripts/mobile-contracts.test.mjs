@@ -3808,7 +3808,7 @@ test("keeps auxiliary copy readable and structural icons platform-neutral", asyn
   assert.match(tokens, /utility:\s*\{[^}]*fontFamily: bodyFont[^}]*fontSize: 13[^}]*lineHeight: 20/s);
   assert.doesNotMatch(source, /\.\.\.typography\.utility, color: colors\.quiet/);
   assert.doesNotMatch(profile, /[\u{1F300}-\u{1FAFF}]/u);
-  assert.match(profile, /function SettingsGlyph\(\)/);
+  assert.match(profile, /accessibilityLabel="设置"[^\n]*<FigmaIcon name="settings"/);
   assert.match(notifications, /accessible=\{false\} style=\{\[styles\.icon/);
 });
 
@@ -4258,7 +4258,8 @@ test("connects real profile and preference writes while keeping sensitive accoun
   const profile = await readFile(new URL("../src/features/profile/ProfileScreen.tsx", import.meta.url), "utf8");
   const apiClient = await readFile(new URL("../src/platform/network/apiClient.ts", import.meta.url), "utf8");
   const capability = await readFile(new URL("../src/platform/runtime/capabilityResult.ts", import.meta.url), "utf8");
-  const copy = `${account}\n${writes}\n${controller}\n${profile}`;
+  const settings = await readFile(new URL("../src/features/profile/ProfileSettingsSheet.tsx", import.meta.url), "utf8");
+  const copy = `${account}\n${writes}\n${controller}\n${profile}\n${settings}`;
 
   assert.match(account, /connectionDetails \?/);
   assert.match(account, /view === "export" \? <AccountExportPanel \{\.\.\.rights\} \/> : <AccountDeletionPanel \{\.\.\.rights\} \/>/);
@@ -4268,9 +4269,16 @@ test("connects real profile and preference writes while keeping sensitive accoun
   assert.match(account, /requestExport: session\.requestAccountExport, requestDeletion: session\.requestAccountDeletion/);
   assert.match(account, /cancelDeletion: session\.cancelAccountDeletion, previewExport: session\.previewAccountExport/);
   assert.match(account, /disabled: session\.busy \|\| session\.accountRead\.status !== "ready"/);
-  // Sign-out is the last action and confirms once (approved G5).
-  assert.match(account, /onPress=\{confirmSignOut\}/); assert.match(account, /\{zhCN\.signIn\.signOut\}<\/Text>/); assert.match(account, /style: "destructive", onPress: \(\) => void session\.signOut\(\)/);
-  assert.match(account, /onPress: \(\) => void session\.signOut\(\)/);  // Only from the confirmation (approved G5).
+  // The approved settings refactor moved sign-out to this sheet; preserve confirmation and account fencing.
+  assert.doesNotMatch(account, /confirmSignOut|session\.signOut\(/);
+  assert.match(settings, /<SettingsSignOut onSignedOut=\{onClose\} \/>\s*<\/ScrollView>/);
+  assert.match(settings, /onPress=\{confirm\}/);
+  assert.match(settings, /Alert\.alert\(zhCN\.signIn\.signOutTitle, zhCN\.signIn\.signOutBody/);
+  assert.match(settings, /text: zhCN\.signIn\.signOutCancel, style: "cancel"/);
+  assert.match(settings, /text: zhCN\.signIn\.signOutConfirm, style: "destructive", onPress: \(\) =>/);
+  assert.match(settings, /current\.current\.sessionBinding !== owner \|\| current\.current\.busy \|\| inFlight\.current/);
+  assert.match(settings, /current\.current\.signOut\(\)/);
+  assert.match(settings, /copy\.signingOut : zhCN\.signIn\.signOut/);
   assert.match(account, /Request ID/);
   assert.match(writes, /保存并更新账号资料/);
   assert.match(writes, /使用同一请求重试/);
@@ -4293,7 +4301,7 @@ test("connects real profile and preference writes while keeping sensitive accoun
   assert.match(provider, /检测到其他设备的更新，已重读服务端/);
   assert.match(provider, /currentSummary\.sessionBinding !== expectedSessionBinding/);
   assert.match(provider, /code: "ACCOUNT_SESSION_CHANGED"/);
-  assert.match(profile, /accountCopy\.preferencesBody/);
+  assert.match(profile, /preferences=\{identityReady \? <NotificationPreferencesSwitches controller=\{notificationCenter\} \/> : null\}/);
   assert.doesNotMatch(profile, /autoSaveEnabled|setPublicByDefault/);
   assert.match(profile, /<LocalPreviewNotice/);
   assert.doesNotMatch(copy, /登录成功|授权成功|绑定成功|注销成功|退出成功/);
@@ -4624,9 +4632,10 @@ test("keeps modal escape paths, named inputs, and contextual badge counts", asyn
     "../src/features/studio/StudioPanels.tsx",
     "../src/features/commerce/CommerceFlowScreen.tsx",
     "../src/features/discover/DiscoverScreen.tsx",
-    "../src/features/profile/ProfileScreen.tsx",
+    "../src/features/profile/ProfileSettingsSheet.tsx",
   ].map((path) => readFile(new URL(path, import.meta.url), "utf8")));
-  const [shareSheet, createScreen, history, studioPanels, commerce, discover, profile] = modalSources;
+  const [shareSheet, createScreen, history, studioPanels, commerce, discover, settings] = modalSources;
+  const profile = await readFile(new URL("../src/features/profile/ProfileScreen.tsx", import.meta.url), "utf8");
   const accountWrites = await readFile(new URL("../src/features/account/AccountWriteSections.tsx", import.meta.url), "utf8");
   const addressCenter = await readFile(new URL("../src/features/commerce/AddressCenterScreen.tsx", import.meta.url), "utf8");
   const content = await readFile(new URL("../src/features/content/ContentFlowScreen.tsx", import.meta.url), "utf8");
@@ -4638,7 +4647,7 @@ test("keeps modal escape paths, named inputs, and contextual badge counts", asyn
   const bottomEntryBar = await readFile(new URL("../src/shared/ui/BottomEntryBar.tsx", import.meta.url), "utf8");
 
   for (const source of modalSources) {
-    const modalTags = source.match(/<Modal\b[\s\S]*?>/g) ?? [];
+    const modalTags = source.match(/<(?:App)?Modal\b[\s\S]*?>/g) ?? [];
     assert.ok(modalTags.length > 0);
     assert.ok(modalTags.every((tag) => /onRequestClose=/.test(tag)));
   }
@@ -4647,7 +4656,7 @@ test("keeps modal escape paths, named inputs, and contextual badge counts", asyn
   assert.match(history, /accessibilityViewIsModal/);
   assert.match(commerce, /accessibilityViewIsModal/);
   assert.match(discover, /accessibilityViewIsModal/);
-  assert.match(profile, /accessibilityViewIsModal/);
+  assert.match(settings, /accessibilityViewIsModal/);
   assert.match(studioPanels, /accessibilityViewIsModal/);
   assert.doesNotMatch(studioPanels, /<Pressable onPress=\{\(\) => undefined\} style=\{styles\.(sheet|productSheet)\}>/);
   assert.match(createScreen, /accessibilityLabel="关闭创作面板" accessibilityRole="button"/);
@@ -4703,21 +4712,23 @@ test("respects reduced-motion settings and keeps long sheets scrollable on short
     "../src/shared/ui/ShareSheet.tsx",
     "../src/features/create/CreateScreen.tsx",
     "../src/features/history/ViewingHistoryScreen.tsx",
-    "../src/features/profile/ProfileScreen.tsx",
+    "../src/features/profile/ProfileSettingsSheet.tsx",
     "../src/features/studio/StudioPanels.tsx",
     "../src/features/discover/DiscoverScreen.tsx",
     "../src/features/commerce/CommerceFlowScreen.tsx",
   ].map((path) => readFile(new URL(path, import.meta.url), "utf8")));
   const [, , , profile, , discover, commerce] = modalSources;
-  const modalTags = modalSources.join("\n").match(/<Modal\b[\s\S]*?>/g) ?? [];
+  const modalTags = modalSources.join("\n").match(/<(?:App)?Modal\b[\s\S]*?>/g) ?? [];
 
   assert.match(reducedMotionHook, /AccessibilityInfo\.isReduceMotionEnabled\(\)/);
   assert.match(reducedMotionHook, /addEventListener\("reduceMotionChanged"/);
   assert.ok(modalTags.length >= 9);
   assert.ok(modalTags.every((tag) => /animationType=\{reducedMotion \? "none" : (?:"(?:slide|fade)"|panel === "designer" \? "fade" : "slide")\}/.test(tag)));
   assert.match(discover, /animated: !reducedMotion/);
-  assert.match(profile, /maxHeight: layoutPolicy\.sheetMaxHeight/);
-  assert.match(profile, /<ScrollView contentContainerStyle=\{styles\.settingsContent\} keyboardShouldPersistTaps="handled"/);
+  const profileScreen = await readFile(new URL("../src/features/profile/ProfileScreen.tsx", import.meta.url), "utf8");
+  assert.match(profileScreen, /<ProfileSettingsSheet[^>]*maxHeight=\{layoutPolicy\.sheetMaxHeight\}/);
+  assert.match(profile, /<SheetSurface accessibilityViewIsModal style=\{\[styles\.sheet, \{ maxHeight \}\]\}/);
+  assert.match(profile, /<ScrollView style=\{styles\.scroll\} contentContainerStyle=\{styles\.content\} keyboardShouldPersistTaps="handled"/);
   assert.match(discover, /maxHeight: layoutPolicy\.sheetMaxHeight/);
   assert.match(discover, /<ScrollView contentContainerStyle=\{styles\.commentList\} keyboardShouldPersistTaps="handled"/);
   assert.match(commerce, /maxHeight: layoutPolicy\.sheetMaxHeight/);

@@ -1,0 +1,53 @@
+{
+  "format": "ido-db-backup-user-screenshot-observation-v1",
+  "observedOn": "2026-11-13",
+  "timezone": "Asia/Shanghai",
+  "evidenceType": "user-provided-terminal-screenshot",
+  "originalMachineReadableReceiptAvailable": false,
+  "screenshot": "codex-clipboard-6c586a59-a7a0-427b-99a2-7154d0c2f515.png",
+  "screenshotSha256": "0948b42f02ee569f242208b69b30346b041fbc9414269150abc2ca66cf4988a3",
+  "actor": "user",
+  "assistantExecutedServerCommands": false,
+  "command": "sudo python3 -I -B /var/lib/ido-db-backups-34bcd68236c945dcaa6c181b1d505867/backup.py status",
+  "host": "ido-staging-app-01",
+  "status": "db-backup-status",
+  "verifiedCount": 5,
+  "latestBackup": {
+    "folder": "20261112T194224Z-3fc329c8",
+    "atUtc": "2026-11-12T19:42:24Z",
+    "atLocal": "2026-11-13T03:42:24+08:00",
+    "verified": true,
+    "app": {
+      "bytes": 5623399,
+      "rows": 35664,
+      "tables": 236,
+      "roles": [
+        "ido_display_source_eraser_v1"
+      ]
+    },
+    "identity": {
+      "bytes": 293769,
+      "rows": 3217,
+      "tables": 100,
+      "roles": []
+    }
+  },
+  "lastRun": {
+    "Result": "success",
+    "ExecMainStatus": 0,
+    "ActiveState": "inactive"
+  },
+  "timer": {
+    "ActiveState": "active",
+    "UnitFileState": "enabled",
+    "LastTriggerUSec": "Fri 2026-11-13 03:42:24 CST",
+    "NextElapseUSecRealtime": "Sat 2026-11-14 03:41:57 CST"
+  },
+  "assessment": "recent-scheduled-dual-database-backup-success-observed",
+  "limits": [
+    "Screenshot transcription, not a newly generated or downloaded original server JSON receipt.",
+    "verified comes from the installed backup tool; the assistant did not rerun a restore.",
+    "Does not prove coordinated write quiescence, recoverable off-host keys/checkpoints, or complete production disaster recovery.",
+    "No new backup, restore, installation, migration or paid service was triggered."
+  ]
+}
