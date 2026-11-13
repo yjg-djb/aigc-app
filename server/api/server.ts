@@ -38,6 +38,10 @@ export interface ApiServerOptions {
   readonly rateLimitWindowMs?: number;
   readonly rateLimitMax?: number;
   readonly writeRateLimitMax?: number;
+  /** Per signed-in account (reads+writes / writes) and the per-address ceiling across accounts. */
+  readonly accountRateLimitMax?: number;
+  readonly accountWriteRateLimitMax?: number;
+  readonly addressRateLimitCeiling?: number;
   readonly shutdownTimeoutMs?: number;
   readonly logger?: Logger;
   readonly hooks: HttpHooks;
@@ -87,6 +91,15 @@ export function createApiServer(options: ApiServerOptions): ApiServerRuntime {
     maxRequests: positiveInteger(options.rateLimitMax, 180, "API_RATE_LIMIT_MAX"),
     maxWriteRequests: positiveInteger(options.writeRateLimitMax, 60, "API_WRITE_RATE_LIMIT_MAX"),
   });
+  const windowMs = positiveInteger(options.rateLimitWindowMs, 60_000, "API_RATE_LIMIT_WINDOW_MS");
+  const accountLimiters = {
+    account: createRateLimiter({ windowMs,
+      maxRequests: positiveInteger(options.accountRateLimitMax, 300, "API_ACCOUNT_RATE_LIMIT_MAX"),
+      maxWriteRequests: positiveInteger(options.accountWriteRateLimitMax, 60, "API_ACCOUNT_WRITE_RATE_LIMIT_MAX") }),
+    // Counts every request of the address as a read: its write limit never applies.
+    ceiling: createRateLimiter({ windowMs,
+      maxRequests: positiveInteger(options.addressRateLimitCeiling, 1_500, "API_ADDRESS_RATE_LIMIT_CEILING") }),
+  };
   const server = http.createServer();
   const lifecycle = createApiLifecycle(
     server,
@@ -114,7 +127,7 @@ export function createApiServer(options: ApiServerOptions): ApiServerRuntime {
         response.setHeader("X-Trace-Id", context.traceId);
         applyCorsPolicy(request, response, allowedOrigins);
         if (!isRateLimitExempt(request.method, path)) {
-          enforceRateLimit(request, response, limiter, options.trustedProxyHops ?? 0);
+          enforceRateLimit(request, response, limiter, options.trustedProxyHops ?? 0, accountLimiters);
         }
         if (request.method === "OPTIONS") {
           options.hooks.send(response, 204, {});

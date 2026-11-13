@@ -80,4 +80,25 @@ suite.sequential("order receipt confirmation on PostgreSQL",()=>{
     expect(notice.map(row=>row.payload.title)).toEqual(["订单已自动确认收货"]);
     expect(await service.autoConfirmReceipts(200)).toBe(0); // Idempotent: nothing left that is due.
   });
+
+  // Review F-006/F-014 (2026-11-13): the buyer is told two days before the automatic confirmation.
+  it("reminds the buyer once before the automatic confirmation, never while an after-sale is open",async()=>{
+    const soon=await shippedOrder(),recent=await shippedOrder(),disputed=await shippedOrder();
+    for(const target of [soon,disputed])await database.query("update order_fulfillments set shipped_at=now()-$2::interval where id=$1::uuid",[target.fulfillmentId,`${ORDER_AUTO_RECEIPT_DAYS-2} days 12 hours`]);
+    await database.query("update order_fulfillments set shipped_at=now()-interval '1 day' where id=$1::uuid",[recent.fulfillmentId]);
+    await database.query("insert into after_sale_requests(request_no,order_id,fulfillment_id,user_id,store_id,request_type,status,reason_code,reason,requested_amount) values($1,$2::uuid,$3::uuid,$4::uuid,$5::uuid,'refund_only','pending_merchant','test','reminder fixture',0)",
+      [`AS-${randomUUID()}`,disputed.orderId,disputed.fulfillmentId,buyer.accountId,storeId]);
+    const reminders=async(target:{fulfillmentId:string})=>(await database.query<{payload:{title:string;body:string;data:{reason:string}}}>("select payload from commerce_outbox where event_key=$1",[`fulfillment.receipt_reminder:${target.fulfillmentId}`])).rows;
+    expect(await repository.remindUpcomingReceipts(200,ORDER_AUTO_RECEIPT_DAYS,2)).toBeGreaterThanOrEqual(1);
+    const sent=await reminders(soon);
+    expect(sent.map(row=>row.payload.title)).toEqual(["即将自动确认收货"]);
+    expect(sent[0]!.payload.body).toContain("2 天后自动确认收货");
+    expect(sent[0]!.payload.data.reason).toBe("auto_receipt_reminder");
+    expect(await reminders(recent)).toHaveLength(0);
+    expect(await reminders(disputed)).toHaveLength(0);
+    await repository.remindUpcomingReceipts(200,ORDER_AUTO_RECEIPT_DAYS,2);
+    expect(await reminders(soon)).toHaveLength(1); // Once per fulfilment.
+    expect(await statusOf("order_fulfillments",soon.fulfillmentId)).toBe("shipped"); // A reminder never confirms.
+    await expect(repository.remindUpcomingReceipts(200,ORDER_AUTO_RECEIPT_DAYS,ORDER_AUTO_RECEIPT_DAYS)).rejects.toMatchObject({code:"ORDER_AUTO_RECEIPT_REMINDER_INVALID"});
+  });
 });

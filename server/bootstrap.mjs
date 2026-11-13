@@ -1,4 +1,4 @@
-import { COMMERCE_CHECKOUT_CAPABILITIES } from "./context/commerce.ts";
+import { COMMERCE_CHECKOUT_CAPABILITIES,ORDER_AUTO_RECEIPT_REMINDER_LEAD_DAYS,resolveOrderAutoReceiptDays } from "./context/commerce.ts";
 import { createManagementOperationsAuthorization } from "./api/routes/management-operations-authorization.ts";
 import { createPhoneRegistrationRoutes } from "./api/routes/phone-registration-routes.ts";
 import { createStoreOnboardingRoutes, isStoreOnboardingRequest } from "./api/routes/store-onboarding-routes.ts";
@@ -194,6 +194,9 @@ const HOST = resolveApiListenHost(process.env.API_HOST);
 const API_RATE_LIMIT_WINDOW_MS = Number(process.env.API_RATE_LIMIT_WINDOW_MS || 60000);
 const API_RATE_LIMIT_MAX = Number(process.env.API_RATE_LIMIT_MAX || 180);
 const API_WRITE_RATE_LIMIT_MAX = Number(process.env.API_WRITE_RATE_LIMIT_MAX || 60);
+const API_ACCOUNT_RATE_LIMIT_MAX = Number(process.env.API_ACCOUNT_RATE_LIMIT_MAX || 300);
+const API_ACCOUNT_WRITE_RATE_LIMIT_MAX = Number(process.env.API_ACCOUNT_WRITE_RATE_LIMIT_MAX || 60);
+const API_ADDRESS_RATE_LIMIT_CEILING = Number(process.env.API_ADDRESS_RATE_LIMIT_CEILING || 1500);
 const API_SHUTDOWN_TIMEOUT_MS = Number(process.env.API_SHUTDOWN_TIMEOUT_MS || 30000);
 const TRUST_PROXY_HOPS = Number(process.env.TRUST_PROXY_HOPS || 0);
 const APP_RELEASE_SHA = String(process.env.APP_RELEASE_SHA || "").trim();
@@ -720,6 +723,8 @@ let paymentQueryTimer = null;
 let refundCommandTimer = null;
 let crowdfundingTimer = null;
 let crowdfundingBusy = false;
+let commerceMaintenanceTimer = null;
+let commerceMaintenanceBusy = false;
 let aiWorkerBusy = false;
 let observabilityBusy = false;
 let paymentQueryBusy = false;
@@ -762,6 +767,37 @@ function startPaymentQueryWorker(){if(!paymentQueryScheduler||!paymentGateway.co
 
 /** Ends crowdfunding campaigns at their deadline (and unpriced ones after the pricing window); reads never settle. */
 function startCrowdfundingWorker(){if(!crowdfundingService||String(process.env.CROWDFUNDING_INLINE_WORKER||"true").toLowerCase()==="false")return;const interval=Math.max(10_000,Number(process.env.CROWDFUNDING_SETTLE_POLL_MS||60_000)),tick=async()=>{if(crowdfundingBusy)return;crowdfundingBusy=true;try{const result=await crowdfundingService.settle();if(result.succeeded||result.failed)apiLogger.info("crowdfunding_settled",result);}catch(error){apiLogger.warn("crowdfunding_settle_failed",{error});}finally{crowdfundingBusy=false;}};void tick();crowdfundingTimer=setInterval(()=>void tick(),interval);crowdfundingTimer.unref();}
+
+/** Notification delivery, pending-order expiry, receipt reminders and automatic receipt confirmation.
+ * They ran only in server/worker.ts, which the live single-process deployment does not start, so order and after-sale
+ * notices were never delivered and shipped orders never completed (review F-006, 2026-11-13). Every batch claims its
+ * rows with leases or SKIP LOCKED, so the standalone worker or a second process may run the same work safely.
+ * Unlike the workers above this one also starts under a candidate configuration.
+ * COMMERCE_MAINTENANCE_INLINE_WORKER=false disables it. */
+function startCommerceMaintenanceWorker(){
+  if(!commerceRepository||String(process.env.COMMERCE_MAINTENANCE_INLINE_WORKER||"true").toLowerCase()==="false")return;
+  const workerId=`commerce-maintenance-${process.pid}`,pollMs=Math.max(1_000,Number(process.env.NOTIFICATION_OUTBOX_POLL_MS||2_000)),receiptDays=resolveOrderAutoReceiptDays(process.env.ORDER_AUTO_RECEIPT_DAYS);
+  let lastExpiry=0,lastReceipts=0;
+  const guarded=async(event,work)=>{try{return await work();}catch(error){apiLogger.warn(event,{workerId,error});return null;}};
+  const tick=async()=>{
+    if(commerceMaintenanceBusy)return;commerceMaintenanceBusy=true;
+    try{
+      for(const [channel,repository] of [["transactional",commerceRepository],["content",contentRepository]]){
+        if(!repository)continue;
+        const result=await guarded("notification_outbox_dispatch_failed",()=>repository.dispatchOutbox(100,workerId));
+        if(result?.deadLettered>0)apiLogger.error("notification_outbox_dead_lettered",{workerId,channel,count:result.deadLettered});
+      }
+      if(Date.now()-lastExpiry>=15_000){lastExpiry=Date.now();await guarded("commerce_pending_order_expiry_failed",()=>commerceRepository.expirePendingOrders(100));}
+      if(Date.now()-lastReceipts>=300_000){
+        lastReceipts=Date.now();
+        const reminded=await guarded("commerce_receipt_reminder_failed",()=>commerceRepository.remindUpcomingReceipts(100,receiptDays,ORDER_AUTO_RECEIPT_REMINDER_LEAD_DAYS));
+        const confirmed=await guarded("commerce_receipt_auto_confirmation_failed",()=>commerceRepository.autoConfirmReceipts(100,receiptDays));
+        if(reminded||confirmed)apiLogger.info("commerce_receipts_processed",{workerId,reminded,confirmed,receiptDays});
+      }
+    }finally{commerceMaintenanceBusy=false;}
+  };
+  void tick();commerceMaintenanceTimer=setInterval(()=>void tick(),pollMs);commerceMaintenanceTimer.unref();
+}
 
 function startRefundCommandWorker(){if(!refundCommandScheduler||!refundGateway.configured||String(process.env.REFUND_COMMAND_INLINE_WORKER||"true").toLowerCase()==="false")return;const interval=Math.max(1_000,Number(process.env.REFUND_COMMAND_POLL_MS||5_000)),workerId=`refund-command-${process.pid}`,tick=async()=>{if(refundCommandBusy)return;refundCommandBusy=true;try{await refundCommandScheduler.processNext(workerId,60);}catch(error){apiLogger.warn("refund_command_worker_failed",{workerId,error});}finally{refundCommandBusy=false;}};void tick();refundCommandTimer=setInterval(()=>void tick(),interval);refundCommandTimer.unref();}
 
@@ -840,6 +876,9 @@ export async function startServer(options = {}) {
       rateLimitWindowMs: API_RATE_LIMIT_WINDOW_MS,
       rateLimitMax: API_RATE_LIMIT_MAX,
       writeRateLimitMax: API_WRITE_RATE_LIMIT_MAX,
+      accountRateLimitMax: API_ACCOUNT_RATE_LIMIT_MAX,
+      accountWriteRateLimitMax: API_ACCOUNT_WRITE_RATE_LIMIT_MAX,
+      addressRateLimitCeiling: API_ADDRESS_RATE_LIMIT_CEILING,
       shutdownTimeoutMs: API_SHUTDOWN_TIMEOUT_MS,
       logger: apiLogger,
       hooks: { initializeRequestContext,send,sendError },
@@ -923,6 +962,7 @@ export async function startServer(options = {}) {
         if (paymentQueryTimer) { clearInterval(paymentQueryTimer);paymentQueryTimer=null; }
         if (refundCommandTimer) { clearInterval(refundCommandTimer);refundCommandTimer=null; }
         if (crowdfundingTimer) { clearInterval(crowdfundingTimer);crowdfundingTimer=null; }
+        if (commerceMaintenanceTimer) { clearInterval(commerceMaintenanceTimer);commerceMaintenanceTimer=null; }
         try { await stopManagedWorkers("app-api-shutdown"); }
         finally { await (postgresRuntime?.close() ?? Promise.resolve()); }
       },
@@ -943,6 +983,7 @@ export async function startServer(options = {}) {
     await runtime.start();
     mobileNativeAuth?.startRetention();
     alipayRuntime?.startWorkers();
+    startCommerceMaintenanceWorker();
     if (!candidateConfiguration) {
       startInlineAiWorker();
       startObservabilityWorker();

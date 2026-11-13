@@ -96,6 +96,8 @@ export interface CommerceRepository extends NotificationOutboxDispatcher {
   transitionMerchant(actorId:string,fulfillmentId:string,input:OrderAction,fingerprint:string):Promise<CommerceResult<FulfillmentRecord>>;
   confirmReceipt(userId:string,fulfillmentId:string,input:ReceiptConfirmationInput,fingerprint:string):Promise<CommerceResult<FulfillmentRecord>>;
   autoConfirmReceipts(limit:number,days:number):Promise<number>;
+  /** One notice per shipped fulfilment, `leadDays` before its automatic confirmation; none while an after-sale is open. */
+  remindUpcomingReceipts(limit:number,days:number,leadDays:number):Promise<number>;
   listNotifications(userId:string,query:NotificationPageQuery):Promise<NotificationPage>;
   markNotificationsRead(userId:string,input:NotificationReadInput,fingerprint:string):Promise<CommerceResult<NotificationReadResult>>;
   getNotificationPreferences(userId:string):Promise<NotificationPreferencesRecord>;
@@ -179,6 +181,10 @@ export function decodeMerchantFulfillmentQueueCursor(value:unknown,actorId:strin
 export function assertAdminAction(current:OrderStatus,action:OrderAction["action"]):OrderStatus { if(action==="confirm_payment")throw commerceError("支付渠道未启用，不能由运营端确认收款",503,"PAYMENT_NOT_CONFIGURED");if(action==="refund")throw commerceError("退款必须由售后与支付渠道权威流程完成",503,"ORDER_REFUND_PROVIDER_REQUIRED");const rules:Readonly<Record<string,{readonly from:readonly OrderStatus[];readonly to:OrderStatus}>>={start_processing:{from:["paid"],to:"processing"},ship:{from:["processing"],to:"shipped"},complete:{from:["shipped"],to:"completed"},cancel:{from:["pending_payment"],to:"cancelled"}};const rule=rules[action];if(!rule||!rule.from.includes(current))throw commerceError("订单状态已经变化，请刷新后重试",409,"ORDER_ACTION_STATE_CONFLICT");return rule.to; }
 /** Shipped goods are completed by the buyer (receipt confirmation) or automatically after ORDER_AUTO_RECEIPT_DAYS, never by the store. */
 export const ORDER_AUTO_RECEIPT_DAYS=7;
+/** Buyers are reminded this many days before the automatic confirmation. */
+export const ORDER_AUTO_RECEIPT_REMINDER_LEAD_DAYS=2;
+/** Deployment override (ORDER_AUTO_RECEIPT_DAYS, 7-30). Buyer-facing copy in the APP states the default; change both together. */
+export function resolveOrderAutoReceiptDays(value:unknown):number{if(value===undefined||value===null||value==="")return ORDER_AUTO_RECEIPT_DAYS;const days=Number(value);if(!Number.isInteger(days)||days<7||days>30)throw commerceError("自动确认收货天数必须为 7 至 30 的整数",500,"ORDER_AUTO_RECEIPT_DAYS_INVALID");return days;}
 /** After-sale statuses that keep a fulfilment open: automatic receipt confirmation waits for them. */
 export const OPEN_AFTER_SALE_STATUSES=Object.freeze(["pending_merchant","awaiting_consumer","merchant_rejected","pending_platform","awaiting_consumer_return","return_in_transit","inspecting_return","approved_pending_refund","replacement_pending","replacement_shipped","refund_processing","refund_failed"] as const);
 export interface ReceiptConfirmationInput { readonly idempotencyKey:string; }
