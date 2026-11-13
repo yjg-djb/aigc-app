@@ -82,6 +82,9 @@ class BuildInputTest(unittest.TestCase):
                 android = json.loads(json.dumps(eas["build"]["internal-release"]))
                 android["env"].update({"EAS_BUILD_PROFILE": "internal-video-android", "EAS_BUILD_PLATFORM": "android"})
                 eas["build"]["internal-video-android"] = android
+                # This historical fixture also predates the required runtime environment mirror.
+                for profile in eas["build"].values():
+                    profile["env"]["EXPO_PUBLIC_MOBILE_ENV"] = profile["env"]["MOBILE_ENV"]
                 data = json.dumps(eas, indent=2).encode()
             (mobile / name).write_bytes(data if name != "App.tsx" else b"export default function App() { return null; }\r\n")
         for name, data in {"assets/icon.png": b"asset", "src/main.ts": b"export const app = true;\r\n",
@@ -205,6 +208,28 @@ class BuildInputTest(unittest.TestCase):
                 changed = {**files, "package.json": (json.dumps(package).encode(), 0o100644)}
                 with self.assertRaisesRegex(ValueError, error):
                     KIT.validate_project(changed)
+
+    def test_all_profiles_require_matching_public_environment_and_reject_extra_overrides(self):
+        _, files = KIT.verify_bytes(self.data, self.result["sha256"])
+        for profile in ("development", "internal-release", "internal-video-android"):
+            for change, error in (("missing", "unexpected profile environment"),
+                                  ("production", "public mobile environment mismatch"),
+                                  ("extra", "unexpected profile environment"),
+                                  ("both-production", "unexpected App public identity")):
+                with self.subTest(profile=profile, change=change):
+                    eas = json.loads(files["eas.json"][0])
+                    env = eas["build"][profile]["env"]
+                    if change == "missing":
+                        del env["EXPO_PUBLIC_MOBILE_ENV"]
+                    elif change == "extra":
+                        env["EXTRA_OVERRIDE"] = "forbidden"
+                    else:
+                        env["EXPO_PUBLIC_MOBILE_ENV"] = "production"
+                        if change == "both-production":
+                            env["MOBILE_ENV"] = "production"
+                    changed = {**files, "eas.json": (json.dumps(eas).encode(), 0o100644)}
+                    with self.assertRaisesRegex(ValueError, error):
+                        KIT.validate_project(changed)
 
     def test_missing_asset_and_excluded_runtime_import_fail(self):
         _, files = KIT.verify_bytes(self.data, self.result["sha256"])

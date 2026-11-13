@@ -164,7 +164,7 @@ def validate_project(files):
                 "unexpected build profile: " + name)
         require(profile.get("autoIncrement") is True, "expected remote version increment")
         env = profile["env"]
-        allowed_env = {"MOBILE_ENV", "MOBILE_IOS_BUNDLE_ID", "MOBILE_ANDROID_APPLICATION_ID",
+        allowed_env = {"MOBILE_ENV", "EXPO_PUBLIC_MOBILE_ENV", "MOBILE_IOS_BUNDLE_ID", "MOBILE_ANDROID_APPLICATION_ID",
                             "MOBILE_APP_SCHEME", "MOBILE_DEVELOPMENT_CLIENT", "EXPO_PUBLIC_API_BASE_URL",
                             "EXPO_PUBLIC_API_TIMEOUT_MS", "EXPO_PUBLIC_OIDC_ISSUER"}
         if "IDO_ALIPAY_MAIN_CANDIDATE" in env:
@@ -203,6 +203,7 @@ def validate_project(files):
                     "unaccepted Alipay Android candidate")
             allowed_env |= {"IDO_ALIPAY_ANDROID_CANDIDATE"}
         require(set(env) == allowed_env, "unexpected profile environment")
+        require(env["EXPO_PUBLIC_MOBILE_ENV"] == env["MOBILE_ENV"], "public mobile environment mismatch")
         require(env["MOBILE_ENV"] == "staging" and env["MOBILE_DEVELOPMENT_CLIENT"] == str(client).lower()
                 and env["MOBILE_IOS_BUNDLE_ID"] == env["MOBILE_ANDROID_APPLICATION_ID"] == "com.fcztcx.mobile"
                 and env["MOBILE_APP_SCHEME"] == "fcztcx", "unexpected App public identity")
