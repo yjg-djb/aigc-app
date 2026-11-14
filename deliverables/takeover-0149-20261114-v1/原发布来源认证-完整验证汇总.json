@@ -1,0 +1,85 @@
+{
+  "status": "host-baseline-memory-command-local-validation-passed-not-server-executed",
+  "verifiedAt": "2026-11-14T08:57:51.789346+00:00",
+  "delivery": {
+    "status": "prepared-not-server-executed",
+    "sourcePath": "C:/Users/pp/Documents/Codex/ido-account-deletion/ops/launch-release-20261112/host-baseline.py",
+    "sourceSha256": "1be80f988c873e18a39b4a5bff9b2c7204fae83517eb2e5d017e7ec4fc50c896",
+    "sourceBytes": 19850,
+    "baseCommandSha256": "7e12467e447106b7159d5105dea1c149b5e080a44bbd8cd68be79f3a990c52ab",
+    "baseCommandBytes": 10140,
+    "sudoCommandSha256": "32be4b38f5275118195c66c6bf9c00eeb1336268d84d1d09902d6e85fe852230",
+    "sudoCommandBytes": 10145,
+    "sudoCommandCharacters": 10145,
+    "fixedArguments": [
+      "authenticate"
+    ],
+    "filesystemFallback": false,
+    "serverExecuted": false
+  },
+  "wrapperTests": {
+    "passed": 8,
+    "failed": 0,
+    "skipped": 0,
+    "linuxImage": "sha256:65628631586afd191c189ac0477e3eebd592ba7cca2d18a224fc6c6899859c69",
+    "network": "none",
+    "rootFilesystem": "read-only",
+    "capabilities": "ALL dropped",
+    "repoMounted": false,
+    "hostDockerSocketMounted": false,
+    "exactCommandBytes": true,
+    "fixedAuthenticateOnly": true,
+    "sourceDigestRequired": true,
+    "memfdWriteSealed": true,
+    "noDiskFallback": true,
+    "errorRedaction": true,
+    "zeroAndNonzeroExitCodesPreserved": true,
+    "hostGuardExercisedThroughShell": true
+  },
+  "completeCommandLinuxFixture": {
+    "authenticatedFiles": 110,
+    "checks": [
+      "real default historical prepare/seal/derive with 110 Linux root-owned runtime files",
+      "original quota nested insertion order recovered; current v2 persisted JSON order retained",
+      "entry/receipt/binding/both maintenance/complete/historical chain/runtime tamper and missing rejected",
+      "real owner/mode/ancestor/link/file-set violations rejected"
+    ],
+    "currentHostReceiptCaptured": false,
+    "defaultPrepare": true,
+    "deploymentReady": false,
+    "dockerInvokedDuringAuthentication": false,
+    "fixture": "synthetic-authentication-regression-not-server-evidence",
+    "localDockerContext": "desktop-linux",
+    "localLinuxImage": "sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1",
+    "mutatingAuthenticationEvents": 0,
+    "negativeCases": 38,
+    "originalReceiptPinMatched": true,
+    "pureNegativeCases": 10,
+    "realLinux": true,
+    "serverChanged": false,
+    "status": "host-baseline-linux-regression-passed",
+    "wrapperVerified": true,
+    "frozenSourceSha256": "1be80f988c873e18a39b4a5bff9b2c7204fae83517eb2e5d017e7ec4fc50c896",
+    "deliveredSudoCommandSha256": "32be4b38f5275118195c66c6bf9c00eeb1336268d84d1d09902d6e85fe852230",
+    "exactBaseCommandSha256": "7e12467e447106b7159d5105dea1c149b5e080a44bbd8cd68be79f3a990c52ab",
+    "sudoPrefixOnlyNotInteractiveSudoTest": true,
+    "fixtureTestSourceSha256": "96931614cfcdc85da1d646c29ffdef6b6223efe1036043a49438f64a7ae279e3"
+  },
+  "completeCommandProofSha256": "012b25fbee5f4ba3c6ccbd110832e3b5244f6edbfead05c01c1fb93842603708",
+  "review": {
+    "finalSourceBytes": 19850,
+    "noCRLF": true,
+    "blockingFindings": [],
+    "fixedPublisherOnlyExecution": true,
+    "authenticatedAstCompleteRecordAndExactCanonicalBytesReviewed": true,
+    "currentV2ReceiptDiskOrderAndPriorQuotaAstOrderReviewed": true,
+    "liveImagesOrDatabaseNotClaimed": true
+  },
+  "sudo": {
+    "onlyPrefixAdded": true,
+    "interactivePrivilegePromptNotSimulated": true
+  },
+  "serverExecuted": false,
+  "servicesChanged": false,
+  "deploymentReady": false
+}

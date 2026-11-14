@@ -1,0 +1,16 @@
+{
+  "format": "ido-host-baseline-delivery-v1",
+  "command": "04-服务器原发布来源认证-只读-sudo.txt",
+  "source": "../../ops/launch-release-20261112/host-baseline.py",
+  "sourceSha256": "1be80f988c873e18a39b4a5bff9b2c7204fae83517eb2e5d017e7ec4fc50c896",
+  "commandSha256": "32be4b38f5275118195c66c6bf9c00eeb1336268d84d1d09902d6e85fe852230",
+  "commandBytes": 10145,
+  "historicalPublisherAndDiskSnapshotOnly": true,
+  "independentReview": "no-blocking-findings",
+  "coreAndWrapperFullChainPassed": true,
+  "serverExecuted": false,
+  "clipboardReadbackVerified": true,
+  "databaseWrites": 0,
+  "servicesChanged": false,
+  "deploymentReady": false
+}

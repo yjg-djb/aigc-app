@@ -1,0 +1,45 @@
+{
+  "defaultCmdExecuted": false,
+  "dependencyCheck": {
+    "declaredDependenciesVerified": 10,
+    "dependencyFilePins": {
+      "pyproject.toml": "a1a6e08579cbf53a8676ac17fdc53d8aeb62237108238a92a69b6b525619f96a",
+      "requirements.runtime.txt": "8da440ead07ee068c0e12d42dceffed58be350b9cfbbc903008e4bf72fb7ce1c",
+      "runtime-wheels.json": "99f0240d0b298367d8239589a2d2515b1e7fb81b70a28eb3bdfbad05364e1187"
+    },
+    "packagesVerified": 50,
+    "platform": "linux/amd64",
+    "python": "3.12.14",
+    "status": "local-agent-dependency-versions-verified"
+  },
+  "dependencyInstalls": 0,
+  "exactConfig": true,
+  "existingCapabilities": {
+    "capabilityRoutes": true,
+    "conflictsRejected": true,
+    "databaseWrites": 0,
+    "files": 19,
+    "modulesLoaded": true,
+    "paidCalls": 0,
+    "previousCreationRegression": true,
+    "sourceCommit": "dcb1043d07d2994dca8b01fc9b9dd8cc0d995e7b",
+    "status": "unified-agent-source-verified",
+    "vehicleCatalogFilm": true,
+    "wearableDisplay": true
+  },
+  "flatImage": "sha256:6150054cdfc79f69e02bf16c6eda63987e918abed734f350ed1f896820d133af",
+  "flatLayers": 1,
+  "flatTag": "ido-agent-flat-restored-local:20261114-v1",
+  "mobileBuilds": 0,
+  "paidCalls": 0,
+  "runtimeRawTreeEqual": false,
+  "runtimeSemanticFieldsEqual": true,
+  "runtimeVariationExplainedBySameImageRepeat": true,
+  "serverChanged": false,
+  "serverImageEquivalenceVerified": false,
+  "sourceImage": "sha256:65628631586afd191c189ac0477e3eebd592ba7cca2d18a224fc6c6899859c69",
+  "sourceLayers": 24,
+  "staticFullTreeEqual": true,
+  "staticPaths": 14801,
+  "status": "local-agent-archive-equivalence-passed"
+}
