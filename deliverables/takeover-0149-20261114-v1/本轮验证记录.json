@@ -2129,5 +2129,21 @@
     "permanentOwnerHandoff": false,
     "wholeReleaseRehearsal": false,
     "serverChanged": false
+  },
+  "sameProcessRuntimeHandoff": {
+    "status": "local-continuous-runtime-handoff-passed",
+    "evidence": "ops/launch-release-20261112/runtime-handoff-validation.json",
+    "controlTests": 81,
+    "continuousScenarios": 2,
+    "sameProcessAndDatabases": true,
+    "realSubsequentPolicyPublication": true,
+    "maintenanceExpirySimulated": true,
+    "thirtyMinuteSoak": false,
+    "productionSystemdVerified": false,
+    "coldStartAuthorized": false,
+    "wholeReleaseRehearsal": false,
+    "serverChanged": false,
+    "systemdRuntimeLimitRemovalRequired": true,
+    "realSystemdPropertyTransitionVerified": false
   }
 }

@@ -269,3 +269,10 @@ ops/launch-release-20261112/test_release_activation.py text eol=lf
 
 ops/launch-release-20261112/policy-admission-validation.json -text
 ops/launch-release-20261112/policy-admission-evidence/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+
+ops/launch-release-20261112/test_runtime_handoff.py text eol=lf
+
+ops/launch-release-20261112/test_runtime_handoff_continuous.py text eol=lf
+
+ops/launch-release-20261112/runtime-handoff-validation.json -text
+ops/launch-release-20261112/runtime-handoff-evidence/** -text whitespace=trailing-space,space-before-tab,cr-at-eol

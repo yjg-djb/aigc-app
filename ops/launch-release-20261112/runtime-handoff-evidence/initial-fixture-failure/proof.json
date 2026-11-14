@@ -1,0 +1,26 @@
+{
+  "status": "failed",
+  "cases": [
+    {
+      "test": "test_staged_runtime_derive.py",
+      "exitCode": 0
+    },
+    {
+      "test": "test_staged_promotion.py",
+      "exitCode": 0
+    },
+    {
+      "test": "test_staged_runner.py",
+      "exitCode": 1
+    }
+  ],
+  "sourcePins": {
+    "release_activation.py": "a5756c6dcbf53a76c07ec59f20513d65839a417e2f13dfffa47a186de11a5a1b",
+    "staged-owner.py": "3199af576b787289b5fb71c6961bc449fa6f2d9b38ae81a09300ed71218cda04",
+    "staged-protocol.py": "0c67ed989cd453846db14b128b27e75ba7209acd8dbff6bd7ae88776820c060f",
+    "staged-runner.py": "0c29b07bb9bf40f96fba51b40ec4f7bf7d551d5b9a507e96fc72592fffab58fd",
+    "staged-runtime-derive.py": "2380891867a59db1ea95a5446a3e768605325e0db2c215bd575f8a91c62f0cc5",
+    "test_release_activation.py": "701cf0bc6a4757e2cb6dac063036bc7b9f6dedb952c2de0dc307c0398f811b70",
+    "test_staged_promotion.py": "408a7c65657d0f10816aaf3be2e2587fc422f4981965a2402514ff210bdee67d"
+  }
+}

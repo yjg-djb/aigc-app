@@ -16,7 +16,7 @@ ROUTES=('checkout_health','account_deletion_health','unified_route_health','mate
 
 
 def sources(root,modules):
-    return {**{name:modules/name for name in ('release_activation.py','daily30-control.mjs','test_policy_admission.py')},
+    return {**{name:modules/name for name in ('release_activation.py','daily30-control.mjs','test_policy_admission.py','test_runtime_handoff_continuous.py')},
         'sealed-route-checks.py':root/'.tmp/creation-display-release-20261111-v1/sealed/switch.py'}
 
 
@@ -150,11 +150,14 @@ console.log(JSON.stringify({status:'gate-written',open:v.open}));"""
         open_gate=lambda:change_gate(True),close_gate=lambda:change_gate(False),verify_routes=verify_routes)
     try:
         result=A.activate(owner,**kwargs)
-        assert case=='admission-success' and owner.report()['admissionOpen'] is True
+        assert case in ('admission-success','runtime-success','runtime-lost-ack') and owner.report()['admissionOpen'] is True
         assert calls.count('apply')==1 and opened==1 and workers==1 and owner.report()['databaseIds']==ids
         owner.check()
         final=json.loads(sql("SELECT json_build_object('releases',(select count(*) from ai_experience_policy.releases),'audit',(select count(*) from platform_admin_audit_events));"))
         assert final['releases']==baseline['releases']+1 and final['audit']==baseline['audit']+3,(baseline,final)
+        if case.startswith('runtime-'):
+            from test_runtime_handoff_continuous import run as run_handoff
+            return dict(activation=result,runtime=run_handoff(owner,B,config,helpers,identity,actor,source))
         owner.stop();assert gate.verify() is False and owner.phase.value['phase']=='stopped'
         return dict(status='continuous-policy-admission-passed',result=result,deniedActor=denied,publicationDelta=1,auditDelta=3,
             stoppedAfterAcceptance=True,gateClosedBeforeStop=True,databaseIdsUnchanged=True,fixtureWorkersOnly=True)

@@ -110,7 +110,7 @@ def cleanup_linux(identifier):
     allowed={'.fixture-owner','journal/key','journal/data/baseline.coverage','journal/withheld-coverage',
         *('external/'+name for name in ('tls.json','provider-tls.json','app-key.pem','provider.mjs','public/ca.pem',
           'public/fixture-dns.cjs','alipay-public/app.pem','alipay-public/platform.pem','alipay-public/merchant.json',
-          'mobile-native-auth/api.json','mobile-native-auth/identity.json','socket/signer.sock'))}
+          'mobile-native-auth/api.json','mobile-native-auth/identity.json','socket/signer.sock','runtime-grant.json'))}
     dirs={'.','external','external/public','external/alipay-public','external/mobile-native-auth','external/socket','journal','journal/data'}
     paths=list(root.rglob('*'));assert len(paths)<=40
     for path in paths:
@@ -118,6 +118,9 @@ def cleanup_linux(identifier):
         assert not stat.S_ISLNK(meta.st_mode) and meta.st_uid in (0,1000)
         if stat.S_ISDIR(meta.st_mode):assert relative in dirs
         else:
+            if relative=='external/runtime-grant.json':
+                assert stat.S_ISREG(meta.st_mode) and meta.st_uid==meta.st_gid==0 and stat.S_IMODE(meta.st_mode)==0o444
+                grant=json.loads(path.read_bytes());assert grant['executionId']==identifier and grant['scope']=='same-process-until-stop'
             assert relative in allowed and meta.st_nlink==1
             assert stat.S_ISREG(meta.st_mode) or (relative=='external/socket/signer.sock' and stat.S_ISSOCK(meta.st_mode))
     for path in sorted(paths,key=lambda p:len(p.parts),reverse=True):
@@ -127,7 +130,7 @@ def cleanup_linux(identifier):
 
 def adapt(data,config,external,case):
     """Explicit UUID/path/DNS fixture mutations; production scripts stay pinned."""
-    assert case in ('success','api-failure','admission-success','admission-route-failure','policy-lost-ack','policy-stale')
+    assert case in ('success','api-failure','admission-success','admission-route-failure','policy-lost-ack','policy-stale','runtime-success','runtime-lost-ack')
     root=config['root'];identifier=config['executionId'];ext=external['paths']['external'];journal=external['paths']['journal']
     template=json.loads(data['runtime/linux-runtime-template.json']);old_sha=sha(data['runtime/linux-runtime-template.json'])
     replacements={

@@ -1,0 +1,976 @@
+{
+  "format": "ido-launch0149-runtime-handoff-validation-v1",
+  "status": "local-continuous-runtime-handoff-passed",
+  "date": "2026-11-15",
+  "checkpoint": "71fb031303aabb8af6825c637cb3339a471de5d4",
+  "applicationCandidate": "5b8f22741c25ff07b4ed0a75aa5667d47695ba01",
+  "sourcePins": {
+    "daily30-control.mjs": {
+      "bytes": 1703,
+      "sha256": "097a8d0345c75c4f277ee62a1e38416e1d0225f23a01538decb5b4bb4cca2020"
+    },
+    "release_activation.py": {
+      "bytes": 19984,
+      "sha256": "a5756c6dcbf53a76c07ec59f20513d65839a417e2f13dfffa47a186de11a5a1b"
+    },
+    "staged-owner.py": {
+      "bytes": 43244,
+      "sha256": "3199af576b787289b5fb71c6961bc449fa6f2d9b38ae81a09300ed71218cda04"
+    },
+    "staged-protocol.py": {
+      "bytes": 13433,
+      "sha256": "0c67ed989cd453846db14b128b27e75ba7209acd8dbff6bd7ae88776820c060f"
+    },
+    "staged-runner.py": {
+      "bytes": 12953,
+      "sha256": "0c29b07bb9bf40f96fba51b40ec4f7bf7d551d5b9a507e96fc72592fffab58fd"
+    },
+    "staged-runtime-derive.py": {
+      "bytes": 11764,
+      "sha256": "2380891867a59db1ea95a5446a3e768605325e0db2c215bd575f8a91c62f0cc5"
+    },
+    "test_maintenance_backup_linux.py": {
+      "bytes": 13767,
+      "sha256": "ab4450025e475d6d1377f4682f0160a23e7763132461eb0b04d86e555ef69704"
+    },
+    "test_policy_admission.py": {
+      "bytes": 14779,
+      "sha256": "cd562b746c98ee3b44631db31be161ec3c681360d461d5291ebd0772bf043fb6"
+    },
+    "test_real_services.py": {
+      "bytes": 27113,
+      "sha256": "7d8e23b39c659b43c1882d439fd3d2081d4a0608bba0c5fb2cb9881edbe8103c"
+    },
+    "test_release_activation.py": {
+      "bytes": 10645,
+      "sha256": "701cf0bc6a4757e2cb6dac063036bc7b9f6dedb952c2de0dc307c0398f811b70"
+    },
+    "test_runtime_handoff.py": {
+      "bytes": 7773,
+      "sha256": "984ce4c8e6329d98a17aeab090b1b79852d731488d52974c509ef4682293c6a3"
+    },
+    "test_runtime_handoff_continuous.py": {
+      "bytes": 5621,
+      "sha256": "f48542407a42154e4b8f263f0a175d850ad30d529a785983727f96c650ce037b"
+    },
+    "test_staged_owner_linux.py": {
+      "bytes": 48450,
+      "sha256": "321eedb387a4a5e1f5c47dd8937909f244a973d91c3c55d8ccb9bc93a91e74d8"
+    },
+    "test_staged_promotion.py": {
+      "bytes": 14979,
+      "sha256": "408a7c65657d0f10816aaf3be2e2587fc422f4981965a2402514ff210bdee67d"
+    },
+    "test_staged_runner.py": {
+      "bytes": 14205,
+      "sha256": "22441d779bd10feefac505272277d9835a052bc3fcc627d603ac676396abac30"
+    },
+    "test_staged_runtime_derive.py": {
+      "bytes": 9606,
+      "sha256": "4aeba6c8cdf4796c0436d76f4d865045f47838c087139b8cff022cc71433209f"
+    }
+  },
+  "attachments": {
+    "runtime-success/proof.json": {
+      "bytes": 25553,
+      "sha256": "b19be673dfc46ac20b1f47d034da5c4283d0c4359b7841cce3c417be989e56ee"
+    },
+    "runtime-success/stdout.txt": {
+      "bytes": 16356,
+      "sha256": "639520030ab9f16094df1764a16f2a9dc482cacb29399220cb62eef46bc7df8d"
+    },
+    "runtime-success/stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "runtime-success/fixture.json": {
+      "bytes": 8395,
+      "sha256": "005763816939eaeae44ea977115710dac73d9ef8e20fcce8ce902cf689ec3e74"
+    },
+    "runtime-success/fixture-generation.json": {
+      "bytes": 3639,
+      "sha256": "c9848d170d79fd3ec8cb010e4caab32991eaa087cd0560d55d34a2d58288b93b"
+    },
+    "runtime-success/cleanup-confirmed.json": {
+      "bytes": 230,
+      "sha256": "d4c5e2271bf4a61031c55f7973ff7c650b267da7eb0eb2bdd023e9d1350405eb"
+    },
+    "runtime-lost-ack/proof.json": {
+      "bytes": 24916,
+      "sha256": "133c056fdb81f6393273b4debf8359671cbb437545c50567591d3f0547f2ce5c"
+    },
+    "runtime-lost-ack/stdout.txt": {
+      "bytes": 15691,
+      "sha256": "46d28e4d252fa7c10cbb9c70a7f4b017db9e7d98d127bbfb98e5f96c94689005"
+    },
+    "runtime-lost-ack/stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "runtime-lost-ack/fixture.json": {
+      "bytes": 8396,
+      "sha256": "1427536e47e537f237ccc1ed5d835d19a3730d9858606aa792c2d3fc27182b05"
+    },
+    "runtime-lost-ack/fixture-generation.json": {
+      "bytes": 3639,
+      "sha256": "3b47d94aa683e682fe9ae7f0484125ee7e48d5827c388e65ea0467291baba336"
+    },
+    "runtime-lost-ack/cleanup-confirmed.json": {
+      "bytes": 230,
+      "sha256": "8aada8d706023bc2b3130c2e7bace6c9be25f0924373c2b99956b3efcddc1980"
+    },
+    "units/proof.json": {
+      "bytes": 1118,
+      "sha256": "cc688557e857a03948623fd726183b7d0684d72d1abbdbaddc7c03d09e1a0ad4"
+    },
+    "units/test_release_activation.py.stderr": {
+      "bytes": 117,
+      "sha256": "be04792533055c019add010e0c486283c3fb2f710174f0995e5773636d36e3b0"
+    },
+    "units/test_release_activation.py.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "units/test_runtime_handoff.py.stderr": {
+      "bytes": 120,
+      "sha256": "a07ae877d1c1276c6b44b03105117f11ec8e1e7c24a631e6f5092f1e245712f1"
+    },
+    "units/test_runtime_handoff.py.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "units/test_staged_promotion.py.stderr": {
+      "bytes": 115,
+      "sha256": "7024961000973d5528a4edb531e02a7f233d86aafc48f52bc87a93148e9b2d46"
+    },
+    "units/test_staged_promotion.py.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "units/test_staged_runner.py.stderr": {
+      "bytes": 2825,
+      "sha256": "69600cecda2a05cd81a2d2d3894ecc22f2faef7c09a7c275f23f9ea286dbad47"
+    },
+    "units/test_staged_runner.py.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "units/test_staged_runtime_derive.py.stderr": {
+      "bytes": 1816,
+      "sha256": "9e4a8a07492a65541b2a0b93ab11f43ea2083cf7bed4f7e972137dac70298505"
+    },
+    "units/test_staged_runtime_derive.py.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "initial-fixture-failure/proof.json": {
+      "bytes": 967,
+      "sha256": "16bf050dd4d2508accd1f87dd243062f02b9d7ec67389e5588104f68f03c85b6"
+    },
+    "initial-fixture-failure/test_staged_runner.py.stderr": {
+      "bytes": 3785,
+      "sha256": "26e92abecd5b0d2983a5c66896d12d935c7d5f4ffa73ef0e8358b0936709a71f"
+    }
+  },
+  "controlTests": {
+    "test_staged_runtime_derive.py": 12,
+    "test_staged_promotion.py": 11,
+    "test_staged_runner.py": 18,
+    "test_release_activation.py": 18,
+    "test_runtime_handoff.py": 21
+  },
+  "controlTestTotal": 80,
+  "continuousScenarios": 2,
+  "sameProductionAndFixtureBytes": true,
+  "scenarios": {
+    "runtime-success": {
+      "sourceRun": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\.tmp\\staged-owner-linux-861d221755ae42f391c55cfa878c2083",
+      "result": {
+        "activation": {
+          "admissionOpened": true,
+          "automaticReplay": false,
+          "databaseIds": {
+            "app-db": "c7ac8c3f11aa45e4b2cef407b3f0044ad31593bd3c836f3f23848d78d4d488de",
+            "identity-db": "a1e01a6930799868ba299dbf135befdd05a1e536db37c8194528b3b2b5ea5086"
+          },
+          "deploymentReady": false,
+          "format": "ido-launch0149-policy-admission-v1",
+          "journal": {
+            "checkpoint": {
+              "completed": 0,
+              "coverageId": "803564ed-f3c9-4d9f-8c0e-889b7fd23c34",
+              "intents": 0,
+              "scope": "c4501120712ecb9a784fbcf6475e844f0bdec4ef65ce777113ce73cdb99d45bf",
+              "sha256": "0c7f7c0be2a712cbb4e1ea0802f7788eb99b6a2a5e6cd38c0cd6109e640959a1"
+            },
+            "coverage": {
+              "establishedAt": "2026-11-14T20:14:33.456Z",
+              "format": "ido-deletion-coverage-v1",
+              "id": "803564ed-f3c9-4d9f-8c0e-889b7fd23c34",
+              "scope": "c4501120712ecb9a784fbcf6475e844f0bdec4ef65ce777113ce73cdb99d45bf"
+            }
+          },
+          "operationId": "3c84abd5-de68-4204-af78-05fb9c15c541",
+          "permanentOwnerHandoff": false,
+          "planSha256": "6ba60ae58038fd5725abc187612a8d1524995ac33cbcc673c20b686183a0d54a",
+          "policy": {
+            "actorId": "8a4e072f-d5a8-40fb-8849-e4b1507c3a61",
+            "checkedAt": "2026-11-14T20:16:31.518Z",
+            "current": {
+              "effectiveAt": "2026-11-14T20:16:24.710Z",
+              "policy": {
+                "daily": {
+                  "total": 30
+                },
+                "protection": {
+                  "concurrent": 1,
+                  "cooldownSeconds": 0,
+                  "requestsPerMinute": 6
+                },
+                "purchase": {
+                  "creation": 0,
+                  "display": 0,
+                  "enabled": false,
+                  "expiresDays": 30,
+                  "minimumPaidFen": 10000,
+                  "monthlyOrderCap": 1
+                },
+                "reset": {
+                  "hour": 0,
+                  "timezone": "Asia/Shanghai"
+                }
+              },
+              "policySha256": "81844bbde048cd92420192da5e7cc38d8b61d7cf7ebe89fb1f11d4726104180b",
+              "version": 2
+            },
+            "currentPolicyVerified": true,
+            "database": "ido_mobile_candidate_34bcd68236c945dcaa6c181b1d505867",
+            "databaseWrites": 0,
+            "draft": null,
+            "ledgerSha256": "1beac190f9d8c208f2f7652ef8c164a1337a8cad03d801c6ec10fd2a7bb49c36",
+            "operationId": "3c84abd5-de68-4204-af78-05fb9c15c541",
+            "planSha256": "6ba60ae58038fd5725abc187612a8d1524995ac33cbcc673c20b686183a0d54a",
+            "receiptSha256": "7eb6d8091e8d84a2139a62cdeb5f1d4d7ae2db2ffe6754cda79151d2d6af8dc7",
+            "revision": 2,
+            "scheduled": null,
+            "schema": "0149_ai_experience_admission",
+            "status": "daily30-current-policy-verified",
+            "verificationScope": "read-only-database-snapshot"
+          },
+          "routes": {
+            "counts": {
+              "generationJobs": 0,
+              "ledgerRows": 137,
+              "modelCalls": 0
+            },
+            "http": [
+              {
+                "bodySha256": "605195740ca1c745354dd58791dc6e3b18b2155b0e65eb96842526931bdfad66",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/health",
+                "status": 200
+              },
+              {
+                "bodySha256": "d00f80e3a7ad7f353f60bb231e9a439aae3c170b4c60ea617d6cf32b640e5169",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/health/ready",
+                "status": 200
+              },
+              {
+                "bodySha256": "bce1133764e7ddece07b97784ebeabf7517ef2dbf2c24b189163df470f511c70",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/account",
+                "status": 401
+              },
+              {
+                "bodySha256": "b991631af47eec09b46f13aeef845c75dd18c1dcbdbb297a3e1e4f63e540d1f4",
+                "headers": {},
+                "method": "POST",
+                "path": "/api/account/deletion",
+                "status": 401
+              },
+              {
+                "bodySha256": "299bc8cb67912c3601efed5c9b5cb076f46243e3ed51d5ed16703b26d74d1ddf",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/messages/summary",
+                "status": 401
+              },
+              {
+                "bodySha256": "9154e60457538887c0b21e338d3abc0db4c8c9e3db4c41fd1a0002a53aacae78",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/admin/ai-experience-policy",
+                "status": 401
+              },
+              {
+                "bodySha256": "effee37829a7d30d4c460e2700aa021be51731890c76e559ee0eee8764e28387",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/ai/wearable/capability",
+                "status": 401
+              },
+              {
+                "bodySha256": "cbab382bf733f50aaf2e0b42f6b12cfca3ce649d07bcbbf2cc3d4a63e64a69f1",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/ai/vehicle-product/capability",
+                "status": 401
+              },
+              {
+                "bodySha256": "d6e0534f8ab3900bd0f534741f648363d06896e950c4b3ebf2738a058d4cb0a5",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/ai/materials/preview?token=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                "status": 404
+              },
+              {
+                "bodySha256": "55ec9ddabbff5f3309b2fd4fe45d86bbde8b7e22f18ac785e363a35674828bbd",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/content/feed?feed=recommend&limit=2",
+                "status": 200
+              },
+              {
+                "bodySha256": "272e1a62eb4c7aa516664966fd53531b56345743a98a4783ca42a6873106bb85",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/product-categories?limit=1",
+                "status": 200
+              },
+              {
+                "bodySha256": "53075e770c34ed53e181679d45994c2a7072ac20db8e8349e3e13e62fcc99901",
+                "headers": {
+                  "X-IDO-Identity-Scope": "store"
+                },
+                "method": "GET",
+                "path": "/api/product-categories?limit=1",
+                "status": 401
+              },
+              {
+                "bodySha256": "94c84aaf619447576a5e7fbfbbafd8228609f65a1d42cf384a19d5d46edad30f",
+                "headers": {
+                  "Content-Type": "application/json",
+                  "X-IDO-Identity-Scope": "platform"
+                },
+                "method": "POST",
+                "path": "/api/products",
+                "status": 403
+              },
+              {
+                "bodySha256": "6b92a44a30fdddf8c092b9667ca94ca419ea97dc45ffe319a06d0d4b1320a04e",
+                "headers": {
+                  "Content-Type": "application/json"
+                },
+                "method": "POST",
+                "path": "/api/products",
+                "status": 401
+              },
+              {
+                "bodySha256": "388342f4bdc541df942c9fad83504efa8fad073439563f980755f4a341bca486",
+                "headers": {
+                  "Content-Type": "application/json"
+                },
+                "method": "POST",
+                "path": "/api/order-fulfillments/00000000-0000-4000-8000-000000000000/receipt-confirmation",
+                "status": 401
+              },
+              {
+                "bodySha256": "25f123128621ec764c24bee89aa8b56f4edf3a2e3a56a52093f7250b6deea1ae",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/products?limit=1",
+                "status": 200
+              },
+              {
+                "bodySha256": "320db70251627064830711d42b32b7ce270dc46e98afe81d3f8d4ff622bb48fe",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/products/10000000-0000-4000-8000-000000000004/detail?variantLimit=1&reviewLimit=1",
+                "status": 200
+              },
+              {
+                "bodySha256": "16d82b975cd2af5ec7513f825e54d9cd1c19b446d811b26c2a2df235d8cd34c1",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/store-product-photos/00000000-0000-4000-8000-000000000000/0000000000000000000000000000000000000000000000000000000000000000.jpg?probe=1",
+                "status": 404
+              },
+              {
+                "bodySha256": "ba9b3c23ea94f68e10a97c95697427157461ee583f43cf91a4ca3388bafe4133",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/me/viewing-history?limit=1",
+                "status": 401
+              },
+              {
+                "bodySha256": "e63d1c77efdddb1fcf13c11f00bfb2dfd01b1ac108dba53ea48042b14d8cde0e",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/crowdfunding?filter=live&limit=1",
+                "status": 200
+              },
+              {
+                "bodySha256": "f300431c560a16007217c7a287cb4c30524522aa2082e99685b2a46760e8fa06",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/admin/community-settings",
+                "status": 401
+              },
+              {
+                "bodySha256": "e9c7a66cb6d24326c0ff733e5cef9bb6009880feea2c9766b5bb2761c90b1e56",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/ai/system-models/00000000-0000-4000-8000-000000000000/content",
+                "status": 401
+              },
+              {
+                "bodySha256": "0ab1b57fab04f5db4cd9564460fe9711c72fa3f5392b9517d6ecf7d173928f9e",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/ai/system-models/00000000-0000-4000-8000-000000000000/card",
+                "status": 401
+              },
+              {
+                "bodySha256": "813f3c151687f7479d415727ee644b29b40a877b4c8c0e741c235538ad19e0db",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/ai/wearable/sources/work/00000000-0000-4000-8000-000000000000/content",
+                "status": 401
+              },
+              {
+                "bodySha256": "b73f12f5026f042107a0f8907fb9b8d613b9af3270f5cc09361a8e65fb16a18e",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/ai/wearable/sources/favorite/00000000-0000-4000-8000-000000000000/content",
+                "status": 401
+              },
+              {
+                "bodySha256": "ef45be75ec72d3c00bcaf64fdc32ea790699e9ba064d4c52027477d929c2edf4",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/ai/wearable/sources/cart/00000000-0000-4000-8000-000000000000/content",
+                "status": 401
+              },
+              {
+                "bodySha256": "10fb7026e02c059f7e63da3ae90836b246a9f15b50a2d4c0b73d2804e44b10d8",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/ai/wearable/source-media/content",
+                "status": 401
+              },
+              {
+                "bodySha256": "5ecd12bbe3a23524b933efa710a025652f8fe205900ec2c3262811dcc310aaa3",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/ai/wearable/source-media/content?access_token=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                "status": 404
+              },
+              {
+                "bodySha256": "ff0f90dd6af0c3dc8c33ec6fc77c7ee51c02f8ccdff73657e785b82dc371ace1",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/ai/vehicle-product/sources/work/00000000-0000-4000-8000-000000000000/content",
+                "status": 401
+              },
+              {
+                "bodySha256": "d71446336cef51e7c8fe8b13b76f7662b6b3c669de7d91c1ea400db393d07362",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/ai/vehicle-product/sources/favorite/00000000-0000-4000-8000-000000000000/content",
+                "status": 401
+              },
+              {
+                "bodySha256": "88ee0136df14d5c8a02941dfb1962226cc343350a705812f891b25f320f81572",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/ai/vehicle-product/sources/cart/00000000-0000-4000-8000-000000000000/content",
+                "status": 401
+              },
+              {
+                "bodySha256": "4ac246563e3d6d982516d785885150548a6d4043375475e0f09c054909940eb2",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/ai/vehicle-product/source-media/content",
+                "status": 401
+              },
+              {
+                "bodySha256": "51c3cd6fb7ad28ed50d5996df533549b07cbff31af6705dd144db069e12add8b",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/ai/vehicle-product/source-media/content?access_token=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                "status": 404
+              },
+              {
+                "bodySha256": "1cd9ac0df06567fc04fe85e8afe544ce0e9cd86c8e04496cd342da46413f167d",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/agent-runtime/api/v1/mobile-contract/manifest",
+                "status": 200
+              },
+              {
+                "bodySha256": "4d260df6888e6a89e64ddf32e33fbf527b2d49af592dce936de2660ba300b17b",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/agent-runtime/api/v1/mobile-contract/wearable-display",
+                "status": 200
+              },
+              {
+                "bodySha256": "6b6bc3e9ac09f66c87180158f27d6be79ef7b1d629e5b259c9e3a13433c7ccd0",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/agent-runtime/api/v1/mobile-contract/vehicle-catalog-film",
+                "status": 200
+              }
+            ],
+            "internalTestAdmissionRetained": true,
+            "originalGroups": [
+              "checkout_health",
+              "account_deletion_health",
+              "unified_route_health",
+              "material_edge_health",
+              "recommendation_health",
+              "management_domain_health",
+              "mainline_route_health",
+              "customization_health",
+              "photo_route_health",
+              "viewing_history_health",
+              "crowdfunding_health",
+              "model_card_edge_health"
+            ],
+            "privateImagesChecked": 10,
+            "status": "all-required-routes-verified"
+          },
+          "status": "policy-and-admission-verified",
+          "wholeReleaseRehearsal": false,
+          "workers": {
+            "evidenceSha256": "19cf98cdd81ad31f6da3c3297c495ba9a60960607b4d3c1840eed583a351b3c2",
+            "productionWorkersRestored": false,
+            "scope": "empty-isolated-fixture"
+          }
+        },
+        "runtime": {
+          "actualLaterPolicyPublished": true,
+          "coldStartVerified": false,
+          "handoff": {
+            "coldStartAuthorized": false,
+            "databaseIds": {
+              "app-db": "c7ac8c3f11aa45e4b2cef407b3f0044ad31593bd3c836f3f23848d78d4d488de",
+              "identity-db": "a1e01a6930799868ba299dbf135befdd05a1e536db37c8194528b3b2b5ea5086"
+            },
+            "deploymentReady": false,
+            "grantSha256": "930d99d4ffe30c084ae831940635e143050954e3231cb98ce6aacc060b5a267a",
+            "maintenanceWindowReleased": true,
+            "status": "same-process-runtime-handoff-verified"
+          },
+          "maintenanceExpirySimulated": true,
+          "newPolicyVerified": true,
+          "oldPolicyVerificationRefused": "DAILY30_CURRENT_POLICY_CHANGED",
+          "productionSystemdVerified": false,
+          "realServiceHealthAfterExpiry": true,
+          "rootGrantMetadataVerified": true,
+          "sameProcessAndDatabaseIds": true,
+          "status": "runtime-handoff-and-post-release-policy-passed",
+          "stoppedAndGateClosed": true,
+          "syntheticManager": true,
+          "thirtyMinuteSoak": false
+        }
+      }
+    },
+    "runtime-lost-ack": {
+      "sourceRun": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\.tmp\\staged-owner-linux-a72de89bb7134f0486f74fc0732520d4",
+      "result": {
+        "activation": {
+          "admissionOpened": true,
+          "automaticReplay": false,
+          "databaseIds": {
+            "app-db": "1f0f84b61075bac0ff566af07c16774480a37b5d83984428d619ad4889f87208",
+            "identity-db": "668d0a93c21a089b51cedbc23eae1a60a1eb7bab1119f165c27fde30eb93d315"
+          },
+          "deploymentReady": false,
+          "format": "ido-launch0149-policy-admission-v1",
+          "journal": {
+            "checkpoint": {
+              "completed": 0,
+              "coverageId": "612d7ddd-6639-4a79-b198-a6284bcf105a",
+              "intents": 0,
+              "scope": "c4501120712ecb9a784fbcf6475e844f0bdec4ef65ce777113ce73cdb99d45bf",
+              "sha256": "d2e929ad7248fa11d62ec3a520703011af2de676f8764eb079cd55723fba5b8b"
+            },
+            "coverage": {
+              "establishedAt": "2026-11-14T20:18:20.598Z",
+              "format": "ido-deletion-coverage-v1",
+              "id": "612d7ddd-6639-4a79-b198-a6284bcf105a",
+              "scope": "c4501120712ecb9a784fbcf6475e844f0bdec4ef65ce777113ce73cdb99d45bf"
+            }
+          },
+          "operationId": "5de337c7-f82d-4080-9207-88a855ea4189",
+          "permanentOwnerHandoff": false,
+          "planSha256": "5a6f43387b28318c28786b5d428d0ad12248330bc08defec496157aff235c69e",
+          "policy": {
+            "actorId": "6689bb99-70af-4524-b7f9-78aa287e528c",
+            "checkedAt": "2026-11-14T20:20:17.296Z",
+            "current": {
+              "effectiveAt": "2026-11-14T20:20:10.638Z",
+              "policy": {
+                "daily": {
+                  "total": 30
+                },
+                "protection": {
+                  "concurrent": 1,
+                  "cooldownSeconds": 0,
+                  "requestsPerMinute": 6
+                },
+                "purchase": {
+                  "creation": 0,
+                  "display": 0,
+                  "enabled": false,
+                  "expiresDays": 30,
+                  "minimumPaidFen": 10000,
+                  "monthlyOrderCap": 1
+                },
+                "reset": {
+                  "hour": 0,
+                  "timezone": "Asia/Shanghai"
+                }
+              },
+              "policySha256": "81844bbde048cd92420192da5e7cc38d8b61d7cf7ebe89fb1f11d4726104180b",
+              "version": 2
+            },
+            "currentPolicyVerified": true,
+            "database": "ido_mobile_candidate_34bcd68236c945dcaa6c181b1d505867",
+            "databaseWrites": 0,
+            "draft": null,
+            "ledgerSha256": "1beac190f9d8c208f2f7652ef8c164a1337a8cad03d801c6ec10fd2a7bb49c36",
+            "operationId": "5de337c7-f82d-4080-9207-88a855ea4189",
+            "planSha256": "5a6f43387b28318c28786b5d428d0ad12248330bc08defec496157aff235c69e",
+            "receiptSha256": "aa232d03bf0435f07a9584d64e074312bf41f2f2898c1af257c6e407c32b2348",
+            "revision": 2,
+            "scheduled": null,
+            "schema": "0149_ai_experience_admission",
+            "status": "daily30-current-policy-verified",
+            "verificationScope": "read-only-database-snapshot"
+          },
+          "routes": {
+            "counts": {
+              "generationJobs": 0,
+              "ledgerRows": 137,
+              "modelCalls": 0
+            },
+            "http": [
+              {
+                "bodySha256": "605195740ca1c745354dd58791dc6e3b18b2155b0e65eb96842526931bdfad66",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/health",
+                "status": 200
+              },
+              {
+                "bodySha256": "f53bd09c6c2fe59708a81652adb28f688fca937647df5b34ba19c3266fc10cd8",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/health/ready",
+                "status": 200
+              },
+              {
+                "bodySha256": "49c32bf1d67a921b3498d2eee812aceab2ad5b0e3a0a76b44e3a7c1b685d5b88",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/account",
+                "status": 401
+              },
+              {
+                "bodySha256": "0ee31474a0cf19dc12279fd69a539724f27b33e4772b2dd6cd1f453e4228f4b8",
+                "headers": {},
+                "method": "POST",
+                "path": "/api/account/deletion",
+                "status": 401
+              },
+              {
+                "bodySha256": "115703dd7f61a9f13ad0bd9587634232e015048e734311143181117e48318d96",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/messages/summary",
+                "status": 401
+              },
+              {
+                "bodySha256": "732bfc6eb3e0b1da4dcc10798550e902e1eec320d7224345884d23f248543367",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/admin/ai-experience-policy",
+                "status": 401
+              },
+              {
+                "bodySha256": "005fec0d6fccfbe7e95ccee998116fcd2dea5249b1e9cc59061cbc8f28923dce",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/ai/wearable/capability",
+                "status": 401
+              },
+              {
+                "bodySha256": "5b8982fed4f4ce847643e676de93e5c757c7c56f70835beaf6f5a9cbef46f254",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/ai/vehicle-product/capability",
+                "status": 401
+              },
+              {
+                "bodySha256": "d5e739647db9ff5234991194b6b7494c65c6ae0d01e56287423e1d44365b9965",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/ai/materials/preview?token=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                "status": 404
+              },
+              {
+                "bodySha256": "55ec9ddabbff5f3309b2fd4fe45d86bbde8b7e22f18ac785e363a35674828bbd",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/content/feed?feed=recommend&limit=2",
+                "status": 200
+              },
+              {
+                "bodySha256": "272e1a62eb4c7aa516664966fd53531b56345743a98a4783ca42a6873106bb85",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/product-categories?limit=1",
+                "status": 200
+              },
+              {
+                "bodySha256": "d783d5a05707bb0c258165fa7ba78f5dc455fe44dac94d8e8ff32f77bfc12742",
+                "headers": {
+                  "X-IDO-Identity-Scope": "store"
+                },
+                "method": "GET",
+                "path": "/api/product-categories?limit=1",
+                "status": 401
+              },
+              {
+                "bodySha256": "0ac71a80c1c8ddf7c1bddbc52db1756fec7f20a6ecbbce74ddb403c632d714e3",
+                "headers": {
+                  "Content-Type": "application/json",
+                  "X-IDO-Identity-Scope": "platform"
+                },
+                "method": "POST",
+                "path": "/api/products",
+                "status": 403
+              },
+              {
+                "bodySha256": "8499bb21537ef3fb0fdc8716e12634e7d4800fd7416f54a203a338506bdff9a1",
+                "headers": {
+                  "Content-Type": "application/json"
+                },
+                "method": "POST",
+                "path": "/api/products",
+                "status": 401
+              },
+              {
+                "bodySha256": "299e23ed3501f311227985f3b780872e45df23080375ce9748741b80aa015de2",
+                "headers": {
+                  "Content-Type": "application/json"
+                },
+                "method": "POST",
+                "path": "/api/order-fulfillments/00000000-0000-4000-8000-000000000000/receipt-confirmation",
+                "status": 401
+              },
+              {
+                "bodySha256": "1ccb8645f7cc92dae1c0cbaf43dfd7be097b95962681dfecc410ccac70869f1a",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/products?limit=1",
+                "status": 200
+              },
+              {
+                "bodySha256": "c60e144f71159e7068663471470d24f65dd5086f0fab0f02e9108e00595fe807",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/products/10000000-0000-4000-8000-000000000004/detail?variantLimit=1&reviewLimit=1",
+                "status": 200
+              },
+              {
+                "bodySha256": "b0a20871c95b8c55a9b1e57aa88f3ccc31edc2d17ae6324dfc36b8ac41c433dc",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/store-product-photos/00000000-0000-4000-8000-000000000000/0000000000000000000000000000000000000000000000000000000000000000.jpg?probe=1",
+                "status": 404
+              },
+              {
+                "bodySha256": "f6a12e7e595ee3f5539bb5bcf0e049c3794389b24882e17bef6f2a4919f70bb8",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/me/viewing-history?limit=1",
+                "status": 401
+              },
+              {
+                "bodySha256": "e63d1c77efdddb1fcf13c11f00bfb2dfd01b1ac108dba53ea48042b14d8cde0e",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/crowdfunding?filter=live&limit=1",
+                "status": 200
+              },
+              {
+                "bodySha256": "3efb68a1cecf347b7d619c861d097562b320d6a6897f3d08be3461d5f532975c",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/admin/community-settings",
+                "status": 401
+              },
+              {
+                "bodySha256": "a177dba556642ba7e2eecf96851e0a321a6efe78ab8c5c5458ee518d48388ccb",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/ai/system-models/00000000-0000-4000-8000-000000000000/content",
+                "status": 401
+              },
+              {
+                "bodySha256": "14fad29f18d73b7ef7785b748315a4c2d82ddf129694a95a3aab6fec31e2f2f4",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/ai/system-models/00000000-0000-4000-8000-000000000000/card",
+                "status": 401
+              },
+              {
+                "bodySha256": "986e9e233119f10db8d59ed01a0b25310c66aa737d2647dfb1b83347c747f082",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/ai/wearable/sources/work/00000000-0000-4000-8000-000000000000/content",
+                "status": 401
+              },
+              {
+                "bodySha256": "a2281ffd40aefabbebe97a83e9fb0ee1c997ce90847276b1195514c3f9c13d2f",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/ai/wearable/sources/favorite/00000000-0000-4000-8000-000000000000/content",
+                "status": 401
+              },
+              {
+                "bodySha256": "13be5eb73d14836160b2e49804c0b918c778f59389dc31117eae6635edd32e1f",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/ai/wearable/sources/cart/00000000-0000-4000-8000-000000000000/content",
+                "status": 401
+              },
+              {
+                "bodySha256": "198b8c4c78abd34ea70900ac6dee13f0183d9244098144270d2c0e3f22f60035",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/ai/wearable/source-media/content",
+                "status": 401
+              },
+              {
+                "bodySha256": "2f16258814f9e03adcc0ffdb61acc583fab5d820e4d66c05b07d9dfac462934d",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/ai/wearable/source-media/content?access_token=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                "status": 404
+              },
+              {
+                "bodySha256": "59074bbf55120c45bb4c7be0fcea76565a12247d18ebb1e8994cced5a0b4a44b",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/ai/vehicle-product/sources/work/00000000-0000-4000-8000-000000000000/content",
+                "status": 401
+              },
+              {
+                "bodySha256": "de7739030cf7637e0d056a912fc4935d89cce9eb8467c32b784adca6dfae7aaa",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/ai/vehicle-product/sources/favorite/00000000-0000-4000-8000-000000000000/content",
+                "status": 401
+              },
+              {
+                "bodySha256": "3d4bdba36fb5020c594d1fdd3004276b4153795615cbe5193c344d81d2c436c4",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/ai/vehicle-product/sources/cart/00000000-0000-4000-8000-000000000000/content",
+                "status": 401
+              },
+              {
+                "bodySha256": "a965c464ffe5aac96a7ca6e3ec20dd58ff504e47ef7fcaf8f96e0dfc3c8270a9",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/ai/vehicle-product/source-media/content",
+                "status": 401
+              },
+              {
+                "bodySha256": "10b796e9fd6cfd62af4dc066b500c00d657c76aa343015ddc737c45611f429b0",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/ai/vehicle-product/source-media/content?access_token=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                "status": 404
+              },
+              {
+                "bodySha256": "1cd9ac0df06567fc04fe85e8afe544ce0e9cd86c8e04496cd342da46413f167d",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/agent-runtime/api/v1/mobile-contract/manifest",
+                "status": 200
+              },
+              {
+                "bodySha256": "4d260df6888e6a89e64ddf32e33fbf527b2d49af592dce936de2660ba300b17b",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/agent-runtime/api/v1/mobile-contract/wearable-display",
+                "status": 200
+              },
+              {
+                "bodySha256": "6b6bc3e9ac09f66c87180158f27d6be79ef7b1d629e5b259c9e3a13433c7ccd0",
+                "headers": {},
+                "method": "GET",
+                "path": "/api/agent-runtime/api/v1/mobile-contract/vehicle-catalog-film",
+                "status": 200
+              }
+            ],
+            "internalTestAdmissionRetained": true,
+            "originalGroups": [
+              "checkout_health",
+              "account_deletion_health",
+              "unified_route_health",
+              "material_edge_health",
+              "recommendation_health",
+              "management_domain_health",
+              "mainline_route_health",
+              "customization_health",
+              "photo_route_health",
+              "viewing_history_health",
+              "crowdfunding_health",
+              "model_card_edge_health"
+            ],
+            "privateImagesChecked": 10,
+            "status": "all-required-routes-verified"
+          },
+          "status": "policy-and-admission-verified",
+          "wholeReleaseRehearsal": false,
+          "workers": {
+            "evidenceSha256": "19cf98cdd81ad31f6da3c3297c495ba9a60960607b4d3c1840eed583a351b3c2",
+            "productionWorkersRestored": false,
+            "scope": "empty-isolated-fixture"
+          }
+        },
+        "runtime": {
+          "automaticReplay": false,
+          "code": "FIXTURE_RUNTIME_GRANT_REPLY_LOST",
+          "productionSystemdVerified": false,
+          "rootGrantRetained": true,
+          "status": "runtime-lost-ack-closed-and-stopped",
+          "stopConfirmed": true,
+          "syntheticManager": true
+        }
+      }
+    }
+  },
+  "localTestResourcesCleaned": true,
+  "serverChanged": false,
+  "mobileBuilds": 0,
+  "paidCalls": 0,
+  "wholeReleaseRehearsal": false,
+  "deploymentReady": false,
+  "limitations": [
+    "Manager and root grant issuer authority are explicitly synthetic local fixtures. The grant file metadata, owner UID 1000, six services, database publication and original owner checks are real.",
+    "Maintenance expiry uses a controlled clock boundary, not a 30-minute soak.",
+    "Same-process authority ends at process exit. No cold-start or automatic retry authorization; original stop-only recovery remains.",
+    "Production root controller/IPC, real writer control, off-host journal/key retrieval, host image builder and same-package whole rehearsal remain outstanding."
+  ]
+}

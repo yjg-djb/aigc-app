@@ -136,7 +136,12 @@ def run_owned(O, inputs, plan, stop, *, external_guard, notifier_factory=Notifie
         def checked(_public):
             nonlocal phase
             phase = 'verified-health-callback'
-            require(external_guard('run', journal.snapshot) is True, 'STAGED_RUNNER_EXTERNAL_GUARD')
+            # The owner selects maintenance authority or the accepted runtime
+            # grant. Never reapply the expired maintenance lease after handoff.
+            if getattr(owner, 'activation', None) is not None and owner.activation.runtime is not None:
+                owner.activation.runtime.guard()
+            else:
+                require(external_guard('run', journal.snapshot) is True, 'STAGED_RUNNER_EXTERNAL_GUARD')
             notifier.send('WATCHDOG=1')
             phase = 'supervision'
 

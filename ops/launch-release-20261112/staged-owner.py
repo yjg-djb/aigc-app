@@ -219,6 +219,9 @@ class DbOnlyOwner:
         return raw
 
     def external_guard(self, action):
+        if action == 'run' and self.activation is not None and self.activation.runtime is not None:
+            self.activation.runtime.guard()
+            return
         if self.operation_guard is not None:
             require(self.operation_guard(action) is True, 'STAGED_EXTERNAL_GUARD_REFUSED')
         if action == 'run' and self.phase.value is not None and self.phase.value['promotion'] is not None:
@@ -345,7 +348,8 @@ class DbOnlyOwner:
     def check(self):
         self.guard()
         if self.phase.value['phase'] == 'services-ready':
-            require(time.time() < self.phase.value['expiresAt'], 'STAGED_SERVICE_WINDOW_EXPIRED')
+            if self.activation is None or self.activation.runtime is None:
+                require(time.time() < self.phase.value['expiresAt'], 'STAGED_SERVICE_WINDOW_EXPIRED')
             require(not self._cancelled(), 'STAGED_CANCELLED')
             self.external_guard('run')
             self._check_services()
@@ -375,6 +379,8 @@ class DbOnlyOwner:
                     runtimeStateSha256=P.digest(self.journal.snapshot), databaseIds={role: row['id'] for role,row in self.phase.value['containers'].items() if role in ROLES},
                     servicesReady=self.phase.value['phase'] == 'services-ready',
                     admissionOpen=self.activation is not None and self.activation.expected_open,
+                    sameProcessRuntimeHandoff=self.activation is not None and self.activation.runtime is not None,
+                    coldStartAuthorized=False,
                     promotionImplemented=True, hostPromotionGatesImplemented=False, deploymentReady=False,
                     databaseVolumeDeletionExecuted=False, temporaryDatabaseOwnersCreated=False,
                     systemdIntegrationVerified=False, databaseStopConfirmed=self.phase.value['phase'] == 'stopped',

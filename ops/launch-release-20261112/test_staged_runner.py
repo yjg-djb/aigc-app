@@ -40,7 +40,7 @@ class StopAfterStart(threading.Event):
 
 
 class RunnerTests(unittest.TestCase):
-    def fixture(self, *, fail=None, pre_stop=False, notify_stop_fail=False):
+    def fixture(self, *, fail=None, pre_stop=False, notify_stop_fail=False, runtime=False, runtime_fail=False):
         events=[]
         j=types.SimpleNamespace(snapshot=state(),close=lambda:events.append('lock-close'))
         inputs=types.SimpleNamespace(root=R.ROOT,pins={'manifest':'c'*64,'template':'b'*64},
@@ -58,7 +58,7 @@ class RunnerTests(unittest.TestCase):
             serve=O.DbOnlyOwner.serve
             def __init__(self,*args,**kwargs):
                 self.args=kwargs;self.phase=types.SimpleNamespace(value=None)
-                self.attachments={};self.journal=j;self._cancelled=lambda:False
+                self.attachments={};self.journal=j;self._cancelled=lambda:False;self.activation=None
             def start(self):
                 current['stage']='before-create';self.args['operation_guard']('run')
                 self.phase.value={'phase':'db-starting'}
@@ -68,6 +68,13 @@ class RunnerTests(unittest.TestCase):
                 events.append('runtime-credential-read')
                 self.phase.value={'phase':'db-ready'}
                 current['stage']='health';self.args['lifecycle_callback']({})
+                if runtime:
+                    current['stage']='runtime'
+                    def runtime_guard():
+                        events.append('runtime-grant-check')
+                        if runtime_fail:raise ValueError('RUNTIME_GRANT_REVOKED')
+                    self.activation=types.SimpleNamespace(runtime=types.SimpleNamespace(guard=runtime_guard))
+                    self.args['lifecycle_callback']({})
             def check(self):self.args['lifecycle_callback']({})
             def stop(self):
                 self.args['operation_guard']('stop');events.append('stop-owned')
@@ -90,6 +97,19 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(value['status'],'staged-runner-stopped')
         self.assertLess(events.index('runtime-credential-read'),events.index('WATCHDOG=1'))
         self.assertLess(events.index('guard-run-health'),events.index('WATCHDOG=1'))
+
+    def test_runtime_heartbeat_uses_grant_not_expired_maintenance_guard(self):
+        value,events=self.fixture(fail='runtime',runtime=True)
+        self.assertEqual(value['status'],'staged-runner-stopped')
+        self.assertEqual(events.count('WATCHDOG=1'),2)
+        self.assertNotIn('guard-run-runtime',events)
+        self.assertIn('runtime-grant-check',events)
+
+    def test_revoked_runtime_grant_stops_without_next_heartbeat(self):
+        value,events=self.fixture(runtime=True,runtime_fail=True)
+        self.assertEqual(value['status'],'staged-runner-failed');self.assertTrue(value['stopConfirmed'])
+        self.assertEqual(events.count('WATCHDOG=1'),1)
+        self.assertIn('guard-stop-runtime',events)
 
     def test_external_failure_before_creation_stops_without_credentials(self):
         value,events=self.fixture(fail='before-create')
@@ -139,6 +159,7 @@ class RunnerTests(unittest.TestCase):
 class OwnerCallbacks(unittest.TestCase):
     def bare(self):
         owner=O.DbOnlyOwner.__new__(O.DbOnlyOwner)
+        owner.activation=None
         owner.attachments={};owner.phase=types.SimpleNamespace(value={'phase':'db-ready'})
         owner.journal=types.SimpleNamespace(snapshot={'resources':{'container':{},'network':{}}})
         owner.start=lambda:None

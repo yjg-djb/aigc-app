@@ -9,6 +9,8 @@ import json
 import os
 from pathlib import Path
 import re
+import stat
+import subprocess
 import time
 import uuid
 from urllib.parse import quote
@@ -56,7 +58,7 @@ class ActivationFailure(ValueError):
 class Session:
     def __init__(self,owner,record,guard,verify,close_gate):
         self.owner,self.record,self.authenticate,self.verify,self.close_gate=owner,record,guard,verify,close_gate
-        self.expected_open=False;self.finished=False
+        self.expected_open=False;self.finished=False;self.runtime=None;self.result=None;self.read_journal=None
 
     def close(self):
         # Closing must remain available after lease/window/policy failure.
@@ -65,7 +67,8 @@ class Session:
         self.expected_open=False
 
     def check(self):
-        self.authenticate();self.verify()
+        if self.runtime is None:self.authenticate();self.verify()
+        else:self.runtime.check()
 
 
 def activate(owner,*,actor,execute,authenticate,read_journal,restore_workers,open_gate,close_gate,verify_routes):
@@ -136,7 +139,8 @@ def activate(owner,*,actor,execute,authenticate,read_journal,restore_workers,ope
             operationId=owner.phase.operation,databaseIds=ids,planSha256=plan['planSha256'],policy=after['policy'],
             journal=after['journal'],workers=workers,routes=routes,admissionOpened=True,permanentOwnerHandoff=False,
             wholeReleaseRehearsal=False,deploymentReady=False,automaticReplay=False)
-        record.write('verified.json',B.canonical(result));session.finished=True
+        record.write('verified.json',B.canonical(result));session.result=copy.deepcopy(result)
+        session.read_journal=read_journal;session.finished=True
         return result
     except BaseException as error:
         closed=False;stopped=False
@@ -155,4 +159,166 @@ def activate(owner,*,actor,execute,authenticate,read_journal,restore_workers,ope
         except Exception:pass
         raise ActivationFailure(code,stopped=stopped,closed=closed,record=str(path),
             failure_record_confirmed=failure_record_confirmed) from None
+    finally:record.close()
+
+
+MAIN='ido-mobile-candidate-v1.service'
+
+
+def process_identity():
+    """A grant belongs to this process incarnation, never to a reusable PID."""
+    invocation=os.environ.get('INVOCATION_ID','')
+    require(re.fullmatch('[a-f0-9]{32}',invocation) is not None,'RUNTIME_HANDOFF_INVOCATION')
+    boot=Path('/proc/sys/kernel/random/boot_id').read_text().strip()
+    require(str(uuid.UUID(boot))==boot,'RUNTIME_HANDOFF_BOOT')
+    fields=Path('/proc/self/stat').read_text().rsplit(')',1)[1].split()
+    return dict(pid=os.getpid(),uid=os.geteuid(),startTicks=int(fields[19]),bootId=boot,invocationId=invocation)
+
+
+def systemd_identity():
+    """Read the real manager plus the installed unit; no mutation or secret output."""
+    properties=('Id','MainPID','InvocationID','Type','NotifyAccess','WatchdogUSec','ActiveState','SubState',
+        'Restart','NeedDaemonReload','KillMode','FragmentPath','DropInPaths','User','RuntimeMaxUSec')
+    def command(args):
+        result=subprocess.run(['/usr/bin/systemctl','--no-pager',*args],stdin=subprocess.DEVNULL,
+            capture_output=True,timeout=5,env={'PATH':'/usr/bin:/bin','LC_ALL':'C','SYSTEMD_PAGER':''})
+        require(result.returncode==0 and 0<len(result.stdout)<=131072,'RUNTIME_HANDOFF_SYSTEMD_READ')
+        return result.stdout
+    raw=command(['show','--property='+','.join(properties),'--',MAIN]);value={}
+    for line in raw.decode('utf-8').splitlines():
+        key,sep,item=line.partition('=')
+        require(sep=='=' and key in properties and key not in value,'RUNTIME_HANDOFF_SYSTEMD_FIELDS');value[key]=item
+    require(set(value)==set(properties),'RUNTIME_HANDOFF_SYSTEMD_FIELDS')
+    value['unitFilesSha256']=B.sha(command(['cat','--',MAIN]))
+    return value
+
+
+def manager_binding(value,process):
+    require(type(value) is dict and process['uid']==1000 and value.get('User')=='ecs-user'
+        and value.get('Id')==MAIN and value.get('MainPID')==str(process['pid'])
+        and value.get('InvocationID')==process['invocationId'] and value.get('ActiveState')=='active'
+        and value.get('SubState')=='running' and value.get('Type')=='exec' and value.get('NotifyAccess')=='main'
+        and value.get('WatchdogUSec')=='5min' and value.get('Restart')=='no'
+        and value.get('RuntimeMaxUSec')=='infinity'
+        and value.get('NeedDaemonReload')=='no' and value.get('KillMode')=='mixed'
+        and re.fullmatch('[a-f0-9]{64}',value.get('unitFilesSha256','')) is not None,
+        'RUNTIME_HANDOFF_MANAGER_BINDING')
+    return copy.deepcopy(value)
+
+
+def root_grant(path):
+    """FD-relative no-symlink walk. Root-owned 0444 bytes, no writable ancestors."""
+    path=Path(path)
+    require(path.is_absolute() and str(path)==str(path.absolute()) and all(p not in ('.','..') for p in path.parts),
+        'RUNTIME_HANDOFF_GRANT_PATH')
+    descriptors=[]
+    def directory(fd):
+        s=os.fstat(fd)
+        require(stat.S_ISDIR(s.st_mode) and s.st_uid==s.st_gid==0 and not s.st_mode&0o022,
+            'RUNTIME_HANDOFF_GRANT_DIRECTORY')
+    try:
+        fd=os.open('/',os.O_RDONLY|os.O_DIRECTORY|os.O_CLOEXEC);descriptors.append(fd);directory(fd)
+        for part in path.parts[1:-1]:
+            fd=os.open(part,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW|os.O_CLOEXEC,dir_fd=fd)
+            descriptors.append(fd);directory(fd)
+        file=os.open(path.name,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK|os.O_CLOEXEC,dir_fd=fd);descriptors.append(file)
+        before=os.fstat(file)
+        require(stat.S_ISREG(before.st_mode) and before.st_uid==before.st_gid==0 and before.st_nlink==1
+            and stat.S_IMODE(before.st_mode)==0o444 and 0<before.st_size<=16384,'RUNTIME_HANDOFF_GRANT_METADATA')
+        raw=os.read(file,16385);after=os.fstat(file)
+        identity=lambda s:(s.st_dev,s.st_ino,s.st_mode,s.st_uid,s.st_gid,s.st_nlink,s.st_size,s.st_mtime_ns,s.st_ctime_ns)
+        require(len(raw)==before.st_size and identity(before)==identity(after),'RUNTIME_HANDOFF_GRANT_CHANGED')
+        require(identity(os.stat(path.name,dir_fd=fd,follow_symlinks=False))==identity(after),'RUNTIME_HANDOFF_GRANT_CHANGED')
+        return raw,identity(after)
+    finally:
+        for fd in reversed(descriptors):os.close(fd)
+
+
+class RuntimeSession:
+    def __init__(self,session,path,expected,manager):
+        self.session,self.owner,self.path,self.expected,self.manager=session,session.owner,path,expected,manager
+        self.raw=B.canonical(expected);raw,self.identity=root_grant(path)
+        require(raw==self.raw,'RUNTIME_HANDOFF_GRANT_BINDING')
+        self.checkpoint=copy.deepcopy(session.result['journal']['checkpoint'])
+        self.guard()
+
+    def guard(self):
+        owner=self.owner;owner.inputs.recheck();owner.journal.recheck()
+        require(process_identity()==self.expected['process'],'RUNTIME_HANDOFF_PROCESS_CHANGED')
+        require(not owner._cancelled(),'STAGED_CANCELLED')
+        require(owner.phase.value['phase']=='services-ready' and self.session.expected_open
+            and B.sha(B.canonical(owner.phase.value))==self.expected['phaseSha256']
+            and B.sha(B.canonical(owner.journal.snapshot))==self.expected['stateSha256'],
+            'RUNTIME_HANDOFF_OWNER_CHANGED')
+        raw,identity=root_grant(self.path)
+        require(raw==self.raw and identity==self.identity,'RUNTIME_HANDOFF_GRANT_CHANGED')
+
+    def check(self):
+        self.guard()
+        require(manager_binding(self.manager(),self.expected['process'])==self.expected['manager'],
+            'RUNTIME_HANDOFF_MANAGER_CHANGED')
+        initial=self.session.result['journal'];current=B.coverage(self.session.read_journal(),initial['coverage']['scope'])
+        require(current['coverage']==initial['coverage'],'RUNTIME_HANDOFF_COVERAGE_CHANGED')
+        before,after=self.checkpoint,current['checkpoint']
+        require(after['intents']>=before['intents'] and after['completed']>=before['completed'],
+            'RUNTIME_HANDOFF_JOURNAL_REGRESSION')
+        require((after['intents'],after['completed'])!=(before['intents'],before['completed'])
+            or after['sha256']==before['sha256'],'RUNTIME_HANDOFF_JOURNAL_FORK')
+        self.checkpoint=after
+        self.guard()
+
+
+def handoff_runtime(owner,*,grant_path,request_grant,observe_manager=systemd_identity):
+    """Root controller must independently authorize and fsync the exact request.
+
+    An arbitrary returned success value has no authority. The owner reads back
+    the root-owned grant and binds it to its PID incarnation, original lock,
+    immutable runtime, all six resource IDs and completed acceptance record.
+    No restart/cold-start permission is granted. Recovery remains stop-only.
+    The root controller must remove systemd's RuntimeMaxSec before this call;
+    the owner's original maintenance deadline still applies until acceptance.
+    """
+    session=owner.activation
+    require(type(session) is Session and session.finished and session.expected_open and session.runtime is None
+        and session.result is not None,'RUNTIME_HANDOFF_ACCEPTANCE_REQUIRED')
+    require(callable(request_grant) and callable(observe_manager),'RUNTIME_HANDOFF_ADAPTERS_REQUIRED')
+    path=Path('/proc/self/fd/'+str(owner.phase.directory)).resolve(strict=True)/('launch0149-activation-'+owner.phase.operation)
+    record=B.Directory(path,fresh=False)
+    try:
+        # Once-only claim comes first. A prior failed/lost handoff is not replayed.
+        require(not (path/'handoff-intent.json').exists(),'RUNTIME_HANDOFF_ALREADY_ATTEMPTED')
+        owner.check();session.check()
+        verified=record.read('verified.json',131072)
+        require(verified==B.canonical(session.result),'RUNTIME_HANDOFF_ACCEPTANCE_CHANGED')
+        process=process_identity();manager=manager_binding(observe_manager(),process)
+        expected=dict(format='ido-launch0149-runtime-grant-v1',executionId=owner.journal.id,
+            operationId=owner.phase.operation,process=process,manager=manager,runtimePins=owner.inputs.pins,
+            phaseSha256=B.sha(B.canonical(owner.phase.value)),stateSha256=B.sha(B.canonical(owner.journal.snapshot)),
+            acceptanceSha256=B.sha(verified),scope='same-process-until-stop',coldStartAuthorized=False)
+        record.write('handoff-intent.json',B.canonical(expected))
+        # The original lease, policy readback and window remain mandatory until
+        # the root grant and its manager binding have BOTH passed readback.
+        session.check();request_grant(copy.deepcopy(expected));session.check()
+        runtime=RuntimeSession(session,grant_path,expected,observe_manager);runtime.check()
+        record.write('handoff-accepted.json',B.canonical(dict(format='ido-launch0149-runtime-handoff-v1',
+            grantSha256=B.sha(runtime.raw),acceptanceSha256=B.sha(verified),operationId=owner.phase.operation,
+            scope='same-process-until-stop',coldStartAuthorized=False,deploymentReady=False)))
+        session.check();runtime.check()
+        session.runtime=runtime
+        owner.check()
+        return dict(status='same-process-runtime-handoff-verified',grantSha256=B.sha(runtime.raw),
+            databaseIds=owner.report()['databaseIds'],maintenanceWindowReleased=True,
+            coldStartAuthorized=False,deploymentReady=False)
+    except BaseException as error:
+        closed=False;stopped=False;written=False
+        try:session.close();closed=True
+        except BaseException:pass
+        try:stopped=owner.stop()['databaseStopConfirmed'] is True
+        except BaseException:pass
+        code=str(error) if re.fullmatch('[A-Z0-9_]{1,100}',str(error)) else 'RUNTIME_HANDOFF_FAILED'
+        try:
+            record.write('handoff-failure.json',B.canonical(dict(code=code,admissionClosed=closed,
+                stopConfirmed=stopped,automaticReplay=False)));written=True
+        except Exception:pass
+        raise ActivationFailure(code,stopped=stopped,closed=closed,record=str(path),failure_record_confirmed=written) from None
     finally:record.close()

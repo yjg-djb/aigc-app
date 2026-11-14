@@ -65,3 +65,6 @@ python -B ops/launch-release-20261112/test_staged_owner_linux.py --local
 ## 数据库观察接线
 
 `observe_database_quiescence()`只允许db-ready阶段，读取实际两库身份与其他客户端/prepared事务。其他连接存在即拒绝，不杀会话。查询前后复核同一owner和数据库ID；结果明确`writerQuiescenceVerified=false`，持续排除写入仍由外层维护控制负责。[验证](staged-database-observation-validation.json)含5项单元与3场真实双库测试。
+
+
+2026-11-15增量：开放验收后的同进程长期运行交接已接入，只有root交接文件与manager身份通过才解除维护期限制；日常健康/journal检查继续，合法的新政策发布不冻结于旧发布版本。宿主签发通道、完整systemd与冷启动仍未实现，见[长期运行交接](runtime-handoff.md)和[经验教训与规则](../../docs/handoff/经验教训与规则.md)。
