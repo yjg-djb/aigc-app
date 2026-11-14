@@ -1,0 +1,226 @@
+{
+  "archivesSaved": 0,
+  "buildReady": false,
+  "code": "LIFECYCLE_FILE_METADATA",
+  "completedAt": "2026-11-14T10:22:13.884261+00:00",
+  "containersCreated": 0,
+  "continuouslyProtected": false,
+  "coverageInitialized": false,
+  "credentialFilesRead": false,
+  "crossPhaseAtomic": false,
+  "databaseWrites": 0,
+  "deploymentReady": false,
+  "format": "ido-launch0149-combined-observation-v1",
+  "imagesBuilt": 0,
+  "mobileBuilds": 0,
+  "modulePins": {
+    "image": {
+      "bytes": 28670,
+      "sha256": "491bc8db8ebfeb385f797462930485bf7a0c1c4c9dc219abd9e60b9d3a0b0c45"
+    },
+    "lifecycle": {
+      "bytes": 11545,
+      "sha256": "879493900b9b134b3bb6adcbfc06511062fc46619af5e52d000171ceb90aa919"
+    }
+  },
+  "paidCalls": 0,
+  "phase": "lifecycle",
+  "phases": {
+    "image": {
+      "completedAt": "2026-11-14T10:22:13.760978+00:00",
+      "result": {
+        "agentLowLayerBaseRequired": true,
+        "apiSiblingTargetLayers": 4,
+        "appendToCurrentAgentImageAllowed": false,
+        "archiveFormatVerified": false,
+        "archiveTreeVerified": false,
+        "archivesSaved": 0,
+        "baselineAuthenticated": true,
+        "baselineBindings": {
+          "agentImage": "sha256:d614d73b4d8583c44e2340c1d62c8d854bf06af6f51116be73f0fe21550e79f1",
+          "agentParentImage": "sha256:78161170d217f959d7918144e1c190fe2654361a3c93f7d309080ecada944d23",
+          "apiImage": "sha256:80e35be3545ec8d2be27de90ead44b31a1f2a93958ff381d482d45639b5c3cea",
+          "apiParentImage": "sha256:66515b6db4640850f968d6686823e6373e028b05b9eb5474516ff8d9398294e7",
+          "apiRecordedLayers": 4,
+          "apiSourceCommit": "3b34e5c7dfa5665bcf90ba42358bad9dc510f546",
+          "apiSourceManifestSha256": "ff5716e814a538decc73d388fe02e57e98a56531ff4173e231b84d67e5462b25",
+          "bindingSha256": "399efd127df3f8b5589cd777b52a359f454a8f3b04f7c976d1bdfc2765455f45",
+          "completeSha256": "7e1467b806b50b245408178ea4fe0a7abf0d9b36c05aab37a021eee44418004d",
+          "entrySha256": "55e6aed0720b8f7998bf08b6efa0bb4c9effe47ca4718e403f77cfb081f01c7b",
+          "imageReceiptSha256": "f0cb2a0cabbc4dbb155cde6e3d93b126b6d07cb97dde19197b4fe183fc2c2326",
+          "maintenanceSha256": "425882bab049b36077218866463f1c88f62dfd012678926f65d16c7363ec3c45",
+          "manifestSha256": "b06142df0919500655b5cf6cc1752d3e881d90f02b0ceb8092536a8c11494c07",
+          "originalUnifiedReceiptSha256": "0e789e656d863b67a31e69f05d42479f31638504fe96ccf16615f9a4abc8282f",
+          "priorQuotaReceiptSha256": "fedde1913481a4c99482536945a03da7d57b5f703497bc5e14a438c6209333f5",
+          "runtimeFiles": 110,
+          "templateSha256": "df4d9b30d3b4ffb855e209452813d18245506a08355cce4d7f112b7b917fae44"
+        },
+        "blockers": [],
+        "buildReady": false,
+        "containersCreated": 0,
+        "continuouslyProtected": false,
+        "databaseWrites": 0,
+        "dependencyFilesVerified": false,
+        "deploymentReady": false,
+        "engine": {
+          "archiveFormatVerified": false,
+          "clientApi": "1.52",
+          "clientVersion": "29.1.3",
+          "driverStatusFields": 1,
+          "driverStatusSha256": "035348dbb9971a275bf6df5d20b5382c98ebeeeaa2d25d9f20e047cdb13cb28b",
+          "imageStore": "containerd-snapshotter",
+          "minimumApi": "1.44",
+          "rootless": false,
+          "serverApi": "1.52",
+          "serverVersion": "29.1.3",
+          "storageDriver": "overlayfs",
+          "storageMetadataSupported": true,
+          "userNamespaceRemap": false
+        },
+        "evidenceScope": "authenticated-host-image-metadata-snapshot",
+        "format": "ido-launch0149-host-image-audit-v1",
+        "fullRuntimeTreeVerified": true,
+        "imageContentsVerified": false,
+        "imageMetadataVerified": true,
+        "images": {
+          "agentImage": {
+            "config": {
+              "argsEscaped": true,
+              "argsEscapedPresent": true,
+              "blockedFeatures": [],
+              "commandArguments": 19,
+              "entrypointArguments": 0,
+              "environmentEntries": 9,
+              "fieldCount": 7,
+              "labels": 46,
+              "sha256": "1e2cf76d271345d8c31f800d29c1ddbd96c20f93383bf45664178219bc197968",
+              "supportedForBoundedArchive": true,
+              "unknownFieldCount": 0,
+              "userIsRuntimeUser": true,
+              "workingDirectoryIsApp": true
+            },
+            "image": "sha256:d614d73b4d8583c44e2340c1d62c8d854bf06af6f51116be73f0fe21550e79f1",
+            "imageSizeBytes": 93396138,
+            "layers": 167,
+            "platform": "linux/amd64",
+            "rootfsSha256": "0cdd1767b6912d6ac6fe816ae3093b8aacb1c52952041736073e81f803822749"
+          },
+          "agentParentImage": {
+            "config": {
+              "argsEscaped": true,
+              "argsEscapedPresent": true,
+              "blockedFeatures": [],
+              "commandArguments": 19,
+              "entrypointArguments": 0,
+              "environmentEntries": 9,
+              "fieldCount": 7,
+              "labels": 43,
+              "sha256": "1f46fd42da1b0d474d39cd5c577584c15a67d84da8f804f617f2e2f4e6b43b32",
+              "supportedForBoundedArchive": true,
+              "unknownFieldCount": 0,
+              "userIsRuntimeUser": true,
+              "workingDirectoryIsApp": true
+            },
+            "image": "sha256:78161170d217f959d7918144e1c190fe2654361a3c93f7d309080ecada944d23",
+            "imageSizeBytes": 93340341,
+            "layers": 165,
+            "platform": "linux/amd64",
+            "rootfsSha256": "801dd0a6b3886bf6f63fccc5d8f79ca6fa357abc75f3550d9e8120ee89a78d15"
+          },
+          "apiImage": {
+            "config": {
+              "argsEscaped": null,
+              "argsEscapedPresent": false,
+              "blockedFeatures": [],
+              "commandArguments": 2,
+              "entrypointArguments": 1,
+              "environmentEntries": 19,
+              "fieldCount": 7,
+              "labels": 131,
+              "sha256": "2dd1120649b2ed66116bc4d5066227e9b03b858c660e0458bf78db510e7f3431",
+              "supportedForBoundedArchive": true,
+              "unknownFieldCount": 0,
+              "userIsRuntimeUser": true,
+              "workingDirectoryIsApp": true
+            },
+            "image": "sha256:80e35be3545ec8d2be27de90ead44b31a1f2a93958ff381d482d45639b5c3cea",
+            "imageSizeBytes": 87299906,
+            "layers": 4,
+            "platform": "linux/amd64",
+            "rootfsSha256": "17e682deb89b4baccc208383c865d77eb7c0010517327eecea29f7baee2bcc90"
+          },
+          "apiParentImage": {
+            "config": {
+              "argsEscaped": null,
+              "argsEscapedPresent": false,
+              "blockedFeatures": [],
+              "commandArguments": 2,
+              "entrypointArguments": 1,
+              "environmentEntries": 19,
+              "fieldCount": 7,
+              "labels": 128,
+              "sha256": "899da9a0609780219a11653d08739080d36ec96f4a0e476a8d3087254e338b20",
+              "supportedForBoundedArchive": true,
+              "unknownFieldCount": 0,
+              "userIsRuntimeUser": true,
+              "workingDirectoryIsApp": true
+            },
+            "image": "sha256:66515b6db4640850f968d6686823e6373e028b05b9eb5474516ff8d9398294e7",
+            "imageSizeBytes": 85034937,
+            "layers": 3,
+            "platform": "linux/amd64",
+            "rootfsSha256": "45c3058ff518fb94f25a22f65c9f239e674ba6d4a9a69e30c4783bada2948eb3"
+          }
+        },
+        "imagesBuilt": 0,
+        "liveImageBindingsVerified": true,
+        "liveImagesVerified": false,
+        "metadataSupported": true,
+        "mobileBuilds": 0,
+        "observedAt": "2026-11-14T10:22:13.760917+00:00",
+        "paidCalls": 0,
+        "parentRelationships": {
+          "agent": {
+            "addedLayers": 2,
+            "currentLayers": 167,
+            "parentLayers": 165,
+            "prefixVerified": true
+          },
+          "api": {
+            "addedLayers": 1,
+            "currentLayers": 4,
+            "parentLayers": 3,
+            "prefixVerified": true
+          }
+        },
+        "resources": {
+          "archiveFilesystem": {
+            "availableBytes": 63426592768,
+            "path": "/var/lib",
+            "totalBytes": 84151820288
+          },
+          "archivePeakCapacityVerified": false,
+          "imageSizeIsNotPeakWorkspaceEstimate": true,
+          "memory": {
+            "availableBytes": 4272070656,
+            "totalBytes": 7623692288
+          }
+        },
+        "servicesChanged": false,
+        "snapshotRechecked": true,
+        "status": "host-image-metadata-observed"
+      },
+      "startedAt": "2026-11-14T10:21:52.419254+00:00",
+      "status": "observed"
+    },
+    "lifecycle": {
+      "code": "LIFECYCLE_FILE_METADATA",
+      "completedAt": "2026-11-14T10:22:13.884247+00:00",
+      "startedAt": "2026-11-14T10:22:13.760988+00:00",
+      "status": "refused"
+    }
+  },
+  "servicesChanged": false,
+  "startedAt": "2026-11-14T10:21:52.418654+00:00",
+  "status": "combined-observation-refused"
+}

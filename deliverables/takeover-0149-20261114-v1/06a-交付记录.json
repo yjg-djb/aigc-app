@@ -1,6 +1,6 @@
 {
   "format": "ido-launch0149-combined-command-delivery-v2",
-  "status": "reviewed-correction-awaiting-user-host-execution",
+  "status": "user-executed-image-passed-lifecycle-file-metadata-refused",
   "command": "06a-服务器镜像与托管状态-只读修正版-sudo.txt",
   "commandPin": {
     "bytes": 33378,
@@ -66,7 +66,7 @@
   "mobileBuilds": 0,
   "buildReady": false,
   "deploymentReady": false,
-  "serverExecuted": false,
+  "serverExecuted": true,
   "clipboardReadbackVerified": true,
   "evidence": {
     "06a-组合封装本地验证.json": {
@@ -180,5 +180,11 @@
     "characters": 33378,
     "sha256": "321ef121461222d197f08d99d889be692119870945842b89e74e919770aae9a3",
     "method": "desktop PowerShell exact equality and UTF-8 SHA256"
-  }
+  },
+  "userObservation": "06a-镜像与托管状态-用户回传-v2.json",
+  "observedCode": "LIFECYCLE_FILE_METADATA",
+  "observedAt": "2026-11-14T10:22:13.884261+00:00",
+  "lifecycleObserved": false,
+  "imageMetadataObserved": true,
+  "repeatRequired": false
 }
