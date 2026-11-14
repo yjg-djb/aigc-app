@@ -1,0 +1,48 @@
+{
+  "status": "passed",
+  "unitCases": 13,
+  "realScenarios": 2,
+  "sourcePins": {
+    "maintenance_backup.py": {
+      "bytes": 13324,
+      "sha256": "f69f83fe84830cb6eaa451a784dd285fed836448ca3bdbc1376c9bc8e23eeb64"
+    },
+    "maintenance_migration.py": {
+      "bytes": 9551,
+      "sha256": "ca46edd9a7f2bd60f46184ee94b31df245bb87c0dfd5cc4010e534d07cbc11bd"
+    },
+    "migration-control.mjs": {
+      "bytes": 4806,
+      "sha256": "2cee85c751e8d26b5a708c97134dba3db4ce642c85607569dd027a2188cee6a3"
+    },
+    "test_staged_owner_linux.py": {
+      "bytes": 45988,
+      "sha256": "ee8ddef26866f290bd508c673a43a6fd0935ec96f44602360364b1e9b9056625"
+    },
+    "test_maintenance_backup_linux.py": {
+      "bytes": 13245,
+      "sha256": "a0152875debf626f348c0dfdeec27a57b3bfacb19f3df2578ef6fade571066de"
+    },
+    "test_maintenance_backup.py": {
+      "bytes": 5548,
+      "sha256": "ec408fba3773444ee0fdec5c385cab2b6620156793e490042d18d3b99e645871"
+    },
+    "test_maintenance_migration.py": {
+      "bytes": 7171,
+      "sha256": "8ea8e90b838353e4b0acc0dacb76b12027ba08c559e95324b510007a38fa5663"
+    }
+  },
+  "scenarios": {
+    "success": {
+      "evidence": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\.tmp\\staged-owner-linux-6222b9197b7f4c248a01f92b14fb20dc\\proof.json",
+      "migrationStatus": "migration-applied-and-readback-verified"
+    },
+    "lost-ack": {
+      "evidence": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\.tmp\\staged-owner-linux-a29682a89bbb4cf2bf67113267795de8\\proof.json",
+      "migrationStatus": "commit-response-loss-remains-unknown"
+    }
+  },
+  "completeExecutionPackage": false,
+  "wholePackageRehearsal": false,
+  "serverChanged": false
+}

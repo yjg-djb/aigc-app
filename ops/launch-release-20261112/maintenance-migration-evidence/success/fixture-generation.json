@@ -1,0 +1,68 @@
+{
+  "format": "ido-staged-generated-local-fixture-v1",
+  "sourcePins": {
+    "existingOps/runtime-derive.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\runtime-derive.py",
+      "bytes": 17271,
+      "sha256": "6dce3237d21b5fec43e961621aec28da95af9b7fece03a0fbfcebfba54dec3c0"
+    },
+    "existingOps/journal-control.mjs": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\journal-control.mjs",
+      "bytes": 4098,
+      "sha256": "ebc245f10ae9e88df8e82adefb908dbb11d3c881d2f6854c99016ae2392ac7cb"
+    },
+    "ledgerSource/ai-experience-release-migrations.ts": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\server\\candidates\\ai-experience-release-migrations.ts",
+      "bytes": 328,
+      "sha256": "c03fcd1be53349f6052738903ac71a072a526eeb0c3e2e3578ca54638bac8bbd"
+    },
+    "testModules/staged-test-fixture.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\staged-test-fixture.py",
+      "bytes": 6226,
+      "sha256": "ccec860208a8b0c657cea3e5115871bb6fe789a531bb645a0896a30c7419645a"
+    },
+    "testModules/staged-runtime-derive.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\staged-runtime-derive.py",
+      "bytes": 9918,
+      "sha256": "45ba97b377da851a1b8d68a33a95d8fef15bb85f39f6d93f0e8537d6a5f6dcc1"
+    },
+    "testModules/staged-owner.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\staged-owner.py",
+      "bytes": 41718,
+      "sha256": "36e3814fbf9315f12fbb1653cac1801208062629c7491977511232038d65809b"
+    },
+    "testModules/staged-protocol.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\staged-protocol.py",
+      "bytes": 13433,
+      "sha256": "0c67ed989cd453846db14b128b27e75ba7209acd8dbff6bd7ae88776820c060f"
+    },
+    "testModules/staged-runner.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\staged-runner.py",
+      "bytes": 12620,
+      "sha256": "ca36fb6ccdef7f06cae0539b2972a13d9e54fc5ef8720e5271287608060ed9cf"
+    },
+    "testModules/test_staged_owner_linux.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\test_staged_owner_linux.py",
+      "bytes": 45988,
+      "sha256": "ee8ddef26866f290bd508c673a43a6fd0935ec96f44602360364b1e9b9056625"
+    }
+  },
+  "baselineDirectory": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\.tmp\\creation-display-release-20261111-v1\\runtime",
+  "baselinePins": {
+    "manifest": "8ecd7cbb7f1237909cb33dddeab747000f591c0aeb5323ccc036a539dea0f49a",
+    "template": "962cde5c3cb82b131f04e476c82c4df6371f91d66da656f2ea02ae27c0e50f28"
+  },
+  "parent112Pins": {
+    "manifest": "4a45b1392bc11e57234fcf9351cea9c96442ea51d2701563d7cee8b669ad7aa8",
+    "template": "64401ec88f9d5b8c86e325b14c62ba8bbd3c5129a1a4423a41b1955c09996025"
+  },
+  "derivedPins": {
+    "manifest": "87ea4e43d44f6d7b22b73d45ac340b4a5370f96b39d069901f4033af835bcbf1",
+    "template": "514466bc0ae60db8bc7657d55fdba8fb8db9800e4a2432602b344656ac14fc22"
+  },
+  "generatedFiles": 116,
+  "imageIdsSynthetic": true,
+  "productionEvidence": false,
+  "priorGeneratedDirectoryRead": false,
+  "generatedDirectory": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\.tmp\\staged-owner-linux-6222b9197b7f4c248a01f92b14fb20dc\\runtime-input"
+}

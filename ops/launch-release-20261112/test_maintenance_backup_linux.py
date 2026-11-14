@@ -31,7 +31,8 @@ def run(O,inputs,journal,config):
     B=daily.backup_module();M=load('/backup-inputs/maintenance_backup.py')
     owner=O.DbOnlyOwner(inputs,journal,str(uuid.uuid4()),'a'*64,operation_guard=lambda _:True)
     identifier=config['executionId'];prefix='ido-maintenance-backup-test-'+identifier
-    volume=prefix+'-journal';helper=prefix+'-reader';created=False;result=None;key_refused=False
+    volume=prefix+'-journal';helper=prefix+'-reader';created=False;result=None;key_refused=False;migration=None
+    helpers={helper:(LABEL,identifier)}
     scope=owner.D.RUNTIME.render_template(identifier,journal.pin)['compose']['services']['api']['environment']['ACCOUNT_DELETION_JOURNAL_SCOPE']
     def node(program,root=False):
         return command(['run','--rm','--pull=never','--network','none','--name',helper,'--label',LABEL+'='+identifier,
@@ -58,6 +59,37 @@ console.log(JSON.stringify({coverage:j.coverage(),checkpoint:await j.checkpoint(
             B.SOURCES[name]=(role,env['POSTGRES_USER'],env['POSTGRES_DB'],spec['image'])
             setup="CREATE ROLE fixture_backup_reader NOLOGIN; CREATE TABLE public.fixture_rows(id int primary key, value text); INSERT INTO public.fixture_rows VALUES(1,'one'),(2,'two'); CREATE SCHEMA fixture_extra; CREATE TABLE fixture_extra.audit(id int); INSERT INTO fixture_extra.audit VALUES(3); GRANT SELECT ON public.fixture_rows TO fixture_backup_reader;"
             command(['container','exec',ids[role],'psql','-X','-v','ON_ERROR_STOP=1','-U',env['POSTGRES_USER'],'-d',env['POSTGRES_DB'],'-c',setup])
+        if config.get('migrationCase'):
+            seed_name=prefix+'-seed';helpers[seed_name]=(LABEL,identifier)
+            seed="""import {readFileSync} from 'node:fs';
+import {createPostgresDatabase} from '/app/server/storage/postgres/database.ts';
+import {applyPostgresMigrations} from '/app/server/storage/postgres/migrations.ts';
+import {designerOrderIntentsMigrations} from '/app/server/candidates/designer-order-intents-migrations.ts';
+import {displayAccountErasureMigrations} from '/app/server/candidates/display-account-erasure-migrations.ts';
+import {installDesignerGenerationSchema} from '/app/server/storage/postgres/designer-generation-schema.ts';
+import {installCreativeMaterialSchema} from '/app/server/storage/postgres/creative-material-migration.ts';
+import {installOutputReviewSchema} from '/app/server/storage/postgres/agent-output-review-schema.ts';
+const raw=readFileSync(0),v=JSON.parse(raw);raw.fill(0);
+const db=createPostgresDatabase({connectionString:v.connection,maxConnections:1});v.connection=null;
+try {for(const sql of v.sql)await db.query(sql);await applyPostgresMigrations(db,designerOrderIntentsMigrations);
+await installDesignerGenerationSchema(db);await installCreativeMaterialSchema(db);await installOutputReviewSchema(db);
+await applyPostgresMigrations(db,displayAccountErasureMigrations);
+console.log(JSON.stringify({status:'real-0148-seeded',rows:(await db.query('select count(*)::int n from app_schema_migrations')).rows[0].n}));
+}catch(e){console.log(JSON.stringify({status:'seed-failed',code:/^[A-Z0-9_]{1,100}$/.test(e.code??e.message)?e.code??e.message:'SEED_FAILED'}));}
+finally {await db.close();}
+"""
+            credentials=owner.credentials.read_credentials(identifier);frame=credentials.frame('app-db')
+            try:
+                env=owner.plan['compose']['services']['app-db']['environment']
+                connection='postgresql://'+env['POSTGRES_USER']+':'+bytes(frame).decode().strip()+'@127.0.0.1:5432/'+env['POSTGRES_DB']
+                payload=M.canonical(dict(connection=connection,sql=[(Path('/backup-inputs')/name).read_text() for name in
+                    ('0002_creative_profiles.sql','0003_durable_creative_tasks.sql','0005_model_invocation_allowances.sql')]))
+                seeded=json.loads(B.command(B.DOCKER+['run','--rm','--pull=never','-i','--name',seed_name,'--label',LABEL+'='+identifier,
+                    '--network','container:'+ids['app-db'],'--read-only','--user','1000:1000','--cap-drop','ALL',
+                    '--security-opt','no-new-privileges','--log-driver','none','--entrypoint','node',API_IMAGE,
+                    '--input-type=module','-e',seed],payload,timeout=180,limit=65536))
+                assert seeded=={'status':'real-0148-seeded','rows':136},seeded
+            finally:frame[:]=b'\0'*len(frame);credentials.close();connection=None;payload=None
         command(['volume','create','--label',LABEL+'='+identifier,volume]);created=True
         node("import fs from 'node:fs';import crypto from 'node:crypto';if(fs.readdirSync('/journal').length)throw Error('NOT_EMPTY');fs.mkdirSync('/journal/data',{mode:0o700});fs.chownSync('/journal/data',1000,1000);fs.writeFileSync('/journal/key',crypto.randomBytes(32).toString('base64'),{flag:'wx',mode:0o400});fs.chownSync('/journal/key',1000,1000);",root=True)
         baseline=json.loads(node(reader.replace('MODE','j.initializeCoverage();')))
@@ -65,8 +97,13 @@ console.log(JSON.stringify({coverage:j.coverage(),checkpoint:await j.checkpoint(
         result=M.backup_databases(owner,B,good,read_journal=read_journal,seal_key=seal,unseal_key=unseal)
         assert result['status']=='dual-backup-restored' and result['snapshotCoverageBound']
         assert result['journal']==baseline==read_journal()
-        assert all(row['fingerprint']['tables']==2 and row['fingerprint']['rows']==3
-            and row['roles']==['fixture_backup_reader'] for row in result['databases'].values())
+        assert result['databases']['identity']['fingerprint']['tables']==2
+        if config.get('migrationCase'):
+            assert result['databases']['app']['fingerprint']['tables']>100
+            assert 'ido_display_source_eraser_v1' in result['databases']['app']['roles']
+        else:
+            assert all(row['fingerprint']['tables']==2 and row['fingerprint']['rows']==3
+                and row['roles']==['fixture_backup_reader'] for row in result['databases'].values())
         assert owner.report()['databaseIds']==ids and owner.phase.value['phase']=='db-ready'
         # The actual application recovery validator accepts this binding.
         binding_check="import {assertDeletionBackupCoverage} from '/app/server/context/account-deletion-recovery.ts';const v="+json.dumps(result)+";assertDeletionBackupCoverage(v.journal.coverage,v.backupBinding,v.journal.coverage.scope);console.log('BOUND');"
@@ -77,22 +114,58 @@ console.log(JSON.stringify({coverage:j.coverage(),checkpoint:await j.checkpoint(
         else:raise AssertionError('Wrong recovered key accepted')
         assert set(p.name for p in bad.iterdir())=={'intent.json','key.credential'}
         assert owner.report()['databaseIds']==ids and not (bad/'receipt.json').exists()
+        if config.get('migrationCase'):
+            X=load('/backup-inputs/maintenance_migration.py');source=Path('/backup-inputs/migration-control.mjs').read_bytes();calls=[]
+            for mode in ('plan','apply','check'):
+                helpers['ido-launch0149-migration-'+uuid.UUID(owner.phase.operation).hex+'-'+mode]=('io.ido.launch0149.migration',owner.phase.operation)
+            def execute(mode,identity,installation,plan):
+                calls.append(mode)
+                response=X.node_transport(owner,B.command,API_IMAGE,source,mode,identity,installation,plan)
+                if mode=='apply' and config['migrationCase']=='lost-ack':
+                    assert response['status']=='migration-result' and response['result']['status']=='migration0149-applied',response
+                    raise RuntimeError('TEST_RESPONSE_LOST_AFTER_COMMIT')
+                return response
+            args=dict(read_journal=read_journal,authenticate_preconditions=lambda *_:True,execute=execute,installation='install-missing')
+            if config['migrationCase']=='success':
+                migration=X.migrate(owner,good,**args)
+                assert migration['status']=='migration-applied-and-readback-verified' and migration['readback']['ledgerRows']==137
+                assert calls==['plan','apply','check']
+            else:
+                try:X.migrate(owner,good,**args)
+                except X.MigrationFailure as error:
+                    assert error.outcome=='unknown' and error.failureRecordConfirmed
+                    folder=Path(error.record)
+                    assert (folder/'dispatch.json').exists() and not (folder/'verified.json').exists()
+                    plan=json.loads((folder/'plan.json').read_bytes())
+                    checked=X.node_transport(owner,B.command,API_IMAGE,source,'check',plan['identity'],'install-missing')
+                    assert checked['status']=='migration-readback-verified' and checked['operationOwnershipProven'] is False
+                    migration=dict(status='commit-response-loss-remains-unknown',failureRecordConfirmed=True,
+                        readOnlyReadback=checked,automaticReplay=False)
+                else:raise AssertionError('Lost response accepted as success')
+                assert calls==['plan','apply']
+            count=len(calls)
+            try:X.migrate(owner,good,**args)
+            except ValueError as error:assert str(error)=='MIGRATION_ALREADY_ATTEMPTED_NO_REPLAY'
+            else:raise AssertionError('Repeated migration dispatched')
+            assert len(calls)==count and owner.report()['databaseIds']==ids
+            migration['replayRefusedBeforeDispatch']=True
     finally:
         owner.close()
-        remaining=command(['container','ls','-aq','--filter','name=^/'+helper+'$']).strip()
-        if remaining:
-            info=json.loads(command(['container','inspect',remaining.decode()]))[0]
-            assert info['Config']['Labels'].get(LABEL)==identifier and info['Name']=='/'+helper
-            command(['container','rm','-f',remaining.decode()])
+        for name,(label,value) in helpers.items():
+            remaining=command(['container','ls','-aq','--filter','name=^/'+name+'$']).strip()
+            if remaining:
+                info=json.loads(command(['container','inspect',remaining.decode()]))[0]
+                assert info['Config']['Labels'].get(label)==value and info['Name']=='/'+name
+                command(['container','rm','-f',remaining.decode()])
         if created:
             item=json.loads(command(['volume','inspect',volume]))[0]
             assert item['Labels']=={LABEL:identifier} and item['Name']==volume
             assert not command(['container','ls','-aq','--filter','volume='+volume]).strip()
             command(['volume','rm',volume])
     assert result is not None and key_refused and journal.snapshot['status']=='stopped'
-    print(json.dumps(dict(status='passed',caseCount=2,realDatabaseServices=2,realJournalAndCheckpoint=True,
+    print(json.dumps(dict(status='passed',caseCount=4 if migration else 2,realDatabaseServices=2,realJournalAndCheckpoint=True,
         realSnapshotDumpEncryptionAndRestore=True,rolesAndAllSchemaFingerprintVerified=True,
         applicationBackupBindingValidatorPassed=True,wrongRecoveredKeyRefused=key_refused,
-        backup=result,sourceVolumesRetained=True,testJournalVolumeRemoved=True,
+        backup=result,migration=migration,sourceVolumesRetained=True,testJournalVolumeRemoved=True,
         keyWrappingFixtureOnly=True,independentRecoveryCustodyVerified=False,
         writerControlsFixtureOnly=True,productionEvidence=False,deploymentReady=False)))

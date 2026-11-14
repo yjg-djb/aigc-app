@@ -52,7 +52,7 @@ def coverage(value, scope):
 
 
 class Directory:
-    def __init__(self,path):
+    def __init__(self,path, *, fresh=True):
         self.path=Path(path)
         require(self.path.is_absolute() and self.path.resolve(strict=True)==self.path,'MAINTENANCE_BACKUP_DIRECTORY')
         self.fd=os.open(self.path,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW|os.O_CLOEXEC)
@@ -62,7 +62,8 @@ class Directory:
             require(stat.S_ISDIR(s.st_mode) and s.st_uid==os.geteuid() and stat.S_IMODE(s.st_mode)==0o700,
                 'MAINTENANCE_BACKUP_DIRECTORY')
             self.identity=(s.st_dev,s.st_ino,s.st_uid,s.st_mode)
-            require(not os.listdir(self.fd),'MAINTENANCE_BACKUP_FRESH_DIRECTORY_REQUIRED')
+            require(type(fresh) is bool,'MAINTENANCE_BACKUP_DIRECTORY')
+            if fresh:require(not os.listdir(self.fd),'MAINTENANCE_BACKUP_FRESH_DIRECTORY_REQUIRED')
         except BaseException:self.close();raise
 
     def check(self):

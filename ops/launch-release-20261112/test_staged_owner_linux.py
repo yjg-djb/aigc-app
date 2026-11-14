@@ -40,7 +40,7 @@ def load(path):
     return value
 
 
-def fixture(source, identifier, destination, *, promotion=False):
+def fixture(source, identifier, destination, *, promotion=False, migration=False):
     old = json.loads((source / 'ai-deployment-manifest.json').read_bytes())
     replacements = [(ORIGINAL_ID.encode(), identifier.encode()), (old['destination'].encode(), destination.encode()),
                     (b'sha256:77cd1f6423f3d87f6e237aaaef44684bca94fa95c71f000aac945cb64dec6d0b', APP_IMAGE.encode())]
@@ -50,6 +50,10 @@ def fixture(source, identifier, destination, *, promotion=False):
         new_name = name.replace(ORIGINAL_ID, identifier)
         for before, after in replacements:
             raw = raw.replace(before, after)
+        if migration:
+            # Real operator module pins the database NAME. All containers,
+            # networks and source volumes remain this run's random UUID.
+            raw=raw.replace(('ido_mobile_candidate_'+identifier).encode(),('ido_mobile_candidate_'+ORIGINAL_ID).encode())
         data[new_name] = raw
     template = json.loads(data['runtime/linux-runtime-template.json'])
     for row in template['launchers']:
@@ -83,7 +87,7 @@ def fixture(source, identifier, destination, *, promotion=False):
                       fixtureOnly=True, productionEvidence=False,promotionFixture=promotion)
 
 
-def local_runner(*, promotion=False, database_observation=False, backup_dependencies=None):
+def local_runner(*, promotion=False, database_observation=False, backup_dependencies=None, migration_case=None):
     assert sys.platform == 'win32', 'Explicit desktop-linux Windows test runner required'
     modules = Path(__file__).resolve().parent
     helper = load(modules/'staged-test-fixture.py')
@@ -104,6 +108,14 @@ def local_runner(*, promotion=False, database_observation=False, backup_dependen
             'maintenance_backup.py':modules/'maintenance_backup.py',
             'test_maintenance_backup_linux.py':modules/'test_maintenance_backup_linux.py',
         }.items():backup_sources[name]=dict(path=str(path),sha256=sha(path.read_bytes()))
+        if migration_case is not None:
+            assert migration_case in ('success','lost-ack')
+            for name,path in {
+                'maintenance_migration.py':modules/'maintenance_migration.py',
+                'migration-control.mjs':modules/'migration-control.mjs',
+                **{name:repository/'ido-ai-engine/backend/migrations'/name for name in
+                   ('0002_creative_profiles.sql','0003_durable_creative_tasks.sql','0005_model_invocation_allowances.sql')},
+            }.items():backup_sources[name]=dict(path=str(path),sha256=sha(path.read_bytes()))
     run = Path(__file__).resolve().parents[2]/'.tmp'/('staged-owner-linux-' + uuid.uuid4().hex)
     run.mkdir(parents=True, exist_ok=False)
     source = helper.write_tree(prepared, run)
@@ -134,10 +146,11 @@ def local_runner(*, promotion=False, database_observation=False, backup_dependen
         mountpoint = '/opt/' + prefix + '/runtime-tree'
         assert identifier != ORIGINAL_ID
         assert sha((source/'ai-deployment-manifest.json').read_bytes()) == prepared['derivedPins']['manifest']
-        data, config = fixture(source,identifier,mountpoint,promotion=promotion)
+        data, config = fixture(source,identifier,mountpoint,promotion=promotion,migration=migration_case is not None)
         config['databaseObservationFixture']=database_observation
         if backup_dependencies is not None:
             config['backupFixture']=True;config['backupSourcePins']=backup_sources;config['backupDependencies']=dependencies
+            config['migrationCase']=migration_case
             (run/'backup-inputs').mkdir()
             for name,entry in backup_sources.items():
                 raw=Path(entry['path']).read_bytes();assert sha(raw)==entry['sha256']
@@ -693,5 +706,6 @@ if __name__=='__main__':
     elif sys.argv[1:]==['--promotion-local']:local_runner(promotion=True)
     elif sys.argv[1:]==['--database-observation-local']:local_runner(database_observation=True)
     elif len(sys.argv)==3 and sys.argv[1]=='--backup-local':local_runner(backup_dependencies=sys.argv[2])
+    elif len(sys.argv)==4 and sys.argv[1]=='--backup-migration-local':local_runner(backup_dependencies=sys.argv[2],migration_case=sys.argv[3])
     elif sys.argv[1:]==['--linux']:linux_runner()
     else:raise SystemExit('Use --local for explicit isolated desktop-linux test; no implicit Docker actions')

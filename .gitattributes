@@ -241,3 +241,9 @@ ops/launch-release-20261112/test_maintenance_backup.py text eol=lf
 ops/launch-release-20261112/maintenance-backup-validation.json -text
 ops/launch-release-20261112/maintenance-backup-evidence/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
 ops/launch-release-20261112/maintenance-backup-evidence/**/*.bin binary
+ops/launch-release-20261112/maintenance_migration.py text eol=lf
+ops/launch-release-20261112/migration-control.mjs text eol=lf
+ops/launch-release-20261112/test_maintenance_migration.py text eol=lf
+ops/launch-release-20261112/maintenance-migration-validation.json -text
+ops/launch-release-20261112/maintenance-migration-evidence/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+ops/launch-release-20261112/maintenance-migration-evidence/**/*.bin binary

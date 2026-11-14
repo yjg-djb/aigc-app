@@ -1,0 +1,226 @@
+{
+  "format": "ido-launch0149-backup-migration-chain-validation-v1",
+  "status": "local-chain-passed",
+  "date": "2026-11-15",
+  "applicationCandidate": "5b8f22741c25ff07b4ed0a75aa5667d47695ba01",
+  "checkpoint": "e501a20174f8a4dd7ec1e59f475b4a5306ae5dd9",
+  "sourcePins": {
+    "maintenance_backup.py": {
+      "bytes": 13324,
+      "sha256": "f69f83fe84830cb6eaa451a784dd285fed836448ca3bdbc1376c9bc8e23eeb64"
+    },
+    "maintenance_migration.py": {
+      "bytes": 9551,
+      "sha256": "ca46edd9a7f2bd60f46184ee94b31df245bb87c0dfd5cc4010e534d07cbc11bd"
+    },
+    "migration-control.mjs": {
+      "bytes": 4806,
+      "sha256": "2cee85c751e8d26b5a708c97134dba3db4ce642c85607569dd027a2188cee6a3"
+    },
+    "test_staged_owner_linux.py": {
+      "bytes": 45988,
+      "sha256": "ee8ddef26866f290bd508c673a43a6fd0935ec96f44602360364b1e9b9056625"
+    },
+    "test_maintenance_backup_linux.py": {
+      "bytes": 13245,
+      "sha256": "a0152875debf626f348c0dfdeec27a57b3bfacb19f3df2578ef6fade571066de"
+    },
+    "test_maintenance_backup.py": {
+      "bytes": 5548,
+      "sha256": "ec408fba3773444ee0fdec5c385cab2b6620156793e490042d18d3b99e645871"
+    },
+    "test_maintenance_migration.py": {
+      "bytes": 7171,
+      "sha256": "8ea8e90b838353e4b0acc0dacb76b12027ba08c559e95324b510007a38fa5663"
+    }
+  },
+  "attachments": {
+    "driver/lost-ack.stderr.bin": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "driver/lost-ack.stdout.bin": {
+      "bytes": 11217,
+      "sha256": "b117c9205a594adea90dae92554ffa2f17a253a76c95578610b09e0c046619c3"
+    },
+    "driver/proof.json": {
+      "bytes": 1707,
+      "sha256": "af90d2c392a3c263efcd127c01f610ef81eee3be19a1c9382e0fe7ab3e637f35"
+    },
+    "driver/success.stderr.bin": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "driver/success.stdout.bin": {
+      "bytes": 12747,
+      "sha256": "8c963beab4bea706007a1f36ffb79c92c8702c1de1d591beef87f20f9fff29e0"
+    },
+    "driver/test_maintenance_backup.py.stderr.bin": {
+      "bytes": 996,
+      "sha256": "31b980865c804b4904e4cf82c824aa62326826d0a6c0c2409f89410abafdda3d"
+    },
+    "driver/test_maintenance_backup.py.stdout.bin": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "driver/test_maintenance_migration.py.stderr.bin": {
+      "bytes": 1200,
+      "sha256": "e4751226685a3c224966a43aa096b82014eb38ff41eef50c2753d655de6f0491"
+    },
+    "driver/test_maintenance_migration.py.stdout.bin": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "success/proof.json": {
+      "bytes": 10492,
+      "sha256": "8d74bc9aba63e88788a1c88d97ecd1acf1bd3d79456b0c1e74063a393273b604"
+    },
+    "success/stdout.txt": {
+      "bytes": 5361,
+      "sha256": "31ab50877c49c5d59d66bedacbb6d41b42353ce6e0b86f6158f68b3d033a6faa"
+    },
+    "success/stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "success/cleanup-confirmed.json": {
+      "bytes": 230,
+      "sha256": "009a72d2199dbd65d66521caf8a629bfdbb8485d16a4e162eed1bc9ec2b2a952"
+    },
+    "success/fixture-generation.json": {
+      "bytes": 3638,
+      "sha256": "82eb69917ae219fe787083d65b7ad3dbd56eb9291cc87098396f20ce91b4b176"
+    },
+    "lost-ack/proof.json": {
+      "bytes": 9265,
+      "sha256": "d5214526a2b8cba9796c51527a66a5781ab6149d83bfc29569161b49dd011f20"
+    },
+    "lost-ack/stdout.txt": {
+      "bytes": 4080,
+      "sha256": "95d72e0b96a964bd2a82f7be14e00b5d4c71f44c399143e61f60d4932a993955"
+    },
+    "lost-ack/stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "lost-ack/cleanup-confirmed.json": {
+      "bytes": 230,
+      "sha256": "6667703eefb245cf216930d355ef0ac3ea4901a7f532f69ec303e8c01f10b756"
+    },
+    "lost-ack/fixture-generation.json": {
+      "bytes": 3638,
+      "sha256": "8ba52558f3634ea49763418b742558e4e67aaa214b204dd976f86aa8509f74b3"
+    }
+  },
+  "unitCases": 13,
+  "unitSkipped": 0,
+  "realScenarios": 2,
+  "scenarios": {
+    "success": {
+      "migration": {
+        "admissionOpened": false,
+        "automaticRetry": false,
+        "backupReceiptSha256": "7ac3a3a7f7ea74a2e79699fb7ffb3a0397c9aab9ddd2533ee631e86a40c9d8a4",
+        "databaseIds": {
+          "app-db": "7984ab39509c67e0a5bdb700db3aafb7cab11553e27e51e0301007be2780db9e",
+          "identity-db": "b533cbc58bc31bfc268c53e6e65b1fa7b23fb90364042eb8c5a9a26c4dde2614"
+        },
+        "deploymentReady": false,
+        "format": "ido-launch0149-maintenance-migration-v1",
+        "operationId": "097ce861-0b36-4150-8729-347252e39ea8",
+        "planSha256": "bd4574d87b4dcdc1f1e1adf6ceb467b0c7bbbeffc8fa54cf4727dd90321b4531",
+        "policyPublished": false,
+        "readback": {
+          "identity": {
+            "database": "ido_mobile_candidate_34bcd68236c945dcaa6c181b1d505867",
+            "oid": 16384,
+            "role": "postgres",
+            "systemIdentifier": "7708063196024999974"
+          },
+          "ledgerRows": 137,
+          "ledgerSha256": "1beac190f9d8c208f2f7652ef8c164a1337a8cad03d801c6ec10fd2a7bb49c36",
+          "operationOwnershipProven": false,
+          "readOnly": true,
+          "schema": "0149_ai_experience_admission",
+          "status": "migration-readback-verified"
+        },
+        "replayRefusedBeforeDispatch": true,
+        "result": {
+          "admissionFunctionSha256": "826b05f7fc855f0d465b0e483cbb0a9df414aea1f10351057d210a3c60f2e810",
+          "creditBalancesRewritten": false,
+          "identity": {
+            "database": "ido_mobile_candidate_34bcd68236c945dcaa6c181b1d505867",
+            "oid": 16384,
+            "role": "postgres",
+            "systemIdentifier": "7708063196024999974"
+          },
+          "installed": {
+            "policy": true,
+            "runtime": true
+          },
+          "ledgerSha256": "1beac190f9d8c208f2f7652ef8c164a1337a8cad03d801c6ec10fd2a7bb49c36",
+          "migrationsApplied": [
+            "0149_ai_experience_admission"
+          ],
+          "operationId": "097ce861-0b36-4150-8729-347252e39ea8",
+          "operationOwnershipProven": false,
+          "planSha256": "bd4574d87b4dcdc1f1e1adf6ceb467b0c7bbbeffc8fa54cf4727dd90321b4531",
+          "policyChanged": false,
+          "schema": "0149_ai_experience_admission",
+          "status": "migration0149-applied",
+          "usageReset": false
+        },
+        "status": "migration-applied-and-readback-verified"
+      },
+      "appBackupTables": 190,
+      "originalDatabaseIdsRetained": true,
+      "cleanupConfirmed": true
+    },
+    "lost-ack": {
+      "migration": {
+        "automaticReplay": false,
+        "failureRecordConfirmed": true,
+        "readOnlyReadback": {
+          "identity": {
+            "database": "ido_mobile_candidate_34bcd68236c945dcaa6c181b1d505867",
+            "oid": 16384,
+            "role": "postgres",
+            "systemIdentifier": "7708063571288596518"
+          },
+          "ledgerRows": 137,
+          "ledgerSha256": "1beac190f9d8c208f2f7652ef8c164a1337a8cad03d801c6ec10fd2a7bb49c36",
+          "operationOwnershipProven": false,
+          "readOnly": true,
+          "schema": "0149_ai_experience_admission",
+          "status": "migration-readback-verified"
+        },
+        "replayRefusedBeforeDispatch": true,
+        "status": "commit-response-loss-remains-unknown"
+      },
+      "appBackupTables": 190,
+      "originalDatabaseIdsRetained": true,
+      "cleanupConfirmed": true
+    }
+  },
+  "realScope": [
+    "same formal owner and same two database IDs",
+    "actual 0148 migration baseline",
+    "real deletion coverage and checkpoint",
+    "encrypted dual dump and isolated restore",
+    "actual 0149 module from pinned API image",
+    "137-entry exact ledger and guard readback",
+    "commit response loss remains unknown and replay is refused"
+  ],
+  "fixtureOnly": [
+    "database business contents",
+    "key wrapping",
+    "host writer and independent custody authorization"
+  ],
+  "servicesPromoted": false,
+  "policyPublished": false,
+  "admissionOpened": false,
+  "completeExecutionPackage": false,
+  "wholePackageRehearsal": false,
+  "deploymentReady": false,
+  "serverChanged": false
+}

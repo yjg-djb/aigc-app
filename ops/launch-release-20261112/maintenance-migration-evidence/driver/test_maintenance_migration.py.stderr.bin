@@ -1,0 +1,12 @@
+test_dispatch_is_durable_and_success_is_not_replayed (test_maintenance_migration.MigrationBoundaries.test_dispatch_is_durable_and_success_is_not_replayed) ... ok
+test_failure_record_write_problem_is_reported (test_maintenance_migration.MigrationBoundaries.test_failure_record_write_problem_is_reported) ... ok
+test_lost_apply_response_stays_unknown_and_is_not_retried (test_maintenance_migration.MigrationBoundaries.test_lost_apply_response_stays_unknown_and_is_not_retried) ... ok
+test_missing_live_authority_never_claims_operation (test_maintenance_migration.MigrationBoundaries.test_missing_live_authority_never_claims_operation) ... ok
+test_modified_ciphertext_refuses_before_plan (test_maintenance_migration.MigrationBoundaries.test_modified_ciphertext_refuses_before_plan) ... ok
+test_plan_cleanup_failure_never_dispatches_apply (test_maintenance_migration.MigrationBoundaries.test_plan_cleanup_failure_never_dispatches_apply) ... ok
+test_revoked_guard_after_plan_blocks_apply_and_retry (test_maintenance_migration.MigrationBoundaries.test_revoked_guard_after_plan_blocks_apply_and_retry) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.009s
+
+OK

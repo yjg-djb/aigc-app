@@ -1,0 +1,11 @@
+test_coverage_checkpoint_scope_and_types (test_maintenance_backup.BackupBoundaryTests.test_coverage_checkpoint_scope_and_types) ... ok
+test_database_replacement_refuses_before_key (test_maintenance_backup.BackupBoundaryTests.test_database_replacement_refuses_before_key) ... ok
+test_engine_must_bind_actual_database_and_image (test_maintenance_backup.BackupBoundaryTests.test_engine_must_bind_actual_database_and_image) ... ok
+test_journal_changes_refuse_before_any_artifact_or_key (test_maintenance_backup.BackupBoundaryTests.test_journal_changes_refuse_before_any_artifact_or_key) ... ok
+test_no_operator_json_can_replace_live_reader (test_maintenance_backup.BackupBoundaryTests.test_no_operator_json_can_replace_live_reader) ... ok
+test_private_output_refuses_reuse_symlink_and_hardlink (test_maintenance_backup.BackupBoundaryTests.test_private_output_refuses_reuse_symlink_and_hardlink) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.003s
+
+OK

@@ -1,0 +1,260 @@
+{
+  "evidence": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\.tmp\\staged-owner-linux-6222b9197b7f4c248a01f92b14fb20dc\\proof.json",
+  "status": "passed",
+  "caseCount": 4,
+  "realDatabaseServices": 2,
+  "realJournalAndCheckpoint": true,
+  "realSnapshotDumpEncryptionAndRestore": true,
+  "rolesAndAllSchemaFingerprintVerified": true,
+  "applicationBackupBindingValidatorPassed": true,
+  "wrongRecoveredKeyRefused": true,
+  "backup": {
+    "format": "ido-launch0149-maintenance-backup-v1",
+    "status": "dual-backup-restored",
+    "operationId": "097ce861-0b36-4150-8729-347252e39ea8",
+    "run": "c5639c2bcec644f0afff63a4b6d401bf",
+    "journal": {
+      "coverage": {
+        "format": "ido-deletion-coverage-v1",
+        "id": "5f9bd7f6-83ef-44a6-9c13-79ff573fba3f",
+        "scope": "c4501120712ecb9a784fbcf6475e844f0bdec4ef65ce777113ce73cdb99d45bf",
+        "establishedAt": "2026-11-14T16:22:06.756Z"
+      },
+      "checkpoint": {
+        "coverageId": "5f9bd7f6-83ef-44a6-9c13-79ff573fba3f",
+        "scope": "c4501120712ecb9a784fbcf6475e844f0bdec4ef65ce777113ce73cdb99d45bf",
+        "intents": 0,
+        "completed": 0,
+        "sha256": "f994952a8324f4c40636ac692c7dc05a52de63265d24f9c8ebc3a0789a1d2f9e"
+      }
+    },
+    "databases": {
+      "app": {
+        "containerId": "7984ab39509c67e0a5bdb700db3aafb7cab11553e27e51e0301007be2780db9e",
+        "systemIdentifier": "7708063196024999974",
+        "databaseOid": "16384",
+        "snapshotStartedAt": "2026-11-14T16:22:10.042Z",
+        "exportedSnapshot": "00000003-00000019-1",
+        "roles": [
+          "fixture_backup_reader",
+          "ido_display_source_eraser_v1"
+        ],
+        "dumpFile": "app.dump.aesgcm",
+        "sealedBytes": 1130123,
+        "sealedSha256": "c94bb0722d28a0c0d111c2ebb0eacb293055287b3d9cb7ee2bb9b809c0be06ac",
+        "plainDumpSha256": "153d377d5c1592314abcfadd75549450802a82f969458474284cb21b675c88c9",
+        "bindingSha256": "700c990d87faa6c7894ed08e81a028ad75ac465e7ce679841ce4b727d3804c7d",
+        "fingerprint": {
+          "tables": 190,
+          "rows": 147,
+          "sha256": "0a5bb508554eee4fd72657c0931ccc808bd08da3adb031e9625706490c820109"
+        },
+        "restoreVerified": true
+      },
+      "identity": {
+        "containerId": "b533cbc58bc31bfc268c53e6e65b1fa7b23fb90364042eb8c5a9a26c4dde2614",
+        "systemIdentifier": "7708063206838423590",
+        "databaseOid": "16384",
+        "snapshotStartedAt": "2026-11-14T16:22:32.370Z",
+        "exportedSnapshot": "00000003-00000027-1",
+        "roles": [
+          "fixture_backup_reader"
+        ],
+        "dumpFile": "identity.dump.aesgcm",
+        "sealedBytes": 2551,
+        "sealedSha256": "59229999fe2ef8a3971caec623bd912ec1cc4de51c3fbd6b2803346f2f778ef9",
+        "plainDumpSha256": "038ab6c06c4f8a8855938f555fe0cadbbb63b553782a0a7c12f2d7f41ef9b206",
+        "bindingSha256": "51385014f0ce3d009e275985a8fc35903950d5e01f8c813c5dbb43c20bebcb8e",
+        "fingerprint": {
+          "tables": 2,
+          "rows": 3,
+          "sha256": "1c5df9fec84f9ec53a71358e51a860266156c904c0e3dcc44c639e9b330e2913"
+        },
+        "restoreVerified": true
+      }
+    },
+    "runtimeStateSha256": "57597dbdc6965386d44baa7f0af9f2274aa18fc113dc3e7a84c1eb2bcc8c5c34",
+    "backupBinding": {
+      "coverageId": "5f9bd7f6-83ef-44a6-9c13-79ff573fba3f",
+      "scope": "c4501120712ecb9a784fbcf6475e844f0bdec4ef65ce777113ce73cdb99d45bf",
+      "snapshotStartedAt": "2026-11-14T16:22:10.042Z",
+      "appSha256": "153d377d5c1592314abcfadd75549450802a82f969458474284cb21b675c88c9",
+      "identitySha256": "038ab6c06c4f8a8855938f555fe0cadbbb63b553782a0a7c12f2d7f41ef9b206"
+    },
+    "encryptedFilesReadBack": true,
+    "keyReadBackVerified": true,
+    "sourceDatabaseIdsRetained": true,
+    "snapshotCoverageBound": true,
+    "crossDatabaseAtomic": false,
+    "independentRecoveryCustodyVerified": false,
+    "writerQuiescenceVerified": false,
+    "databaseWrites": 0,
+    "migrationAuthorized": false,
+    "deploymentReady": false
+  },
+  "migration": {
+    "format": "ido-launch0149-maintenance-migration-v1",
+    "status": "migration-applied-and-readback-verified",
+    "operationId": "097ce861-0b36-4150-8729-347252e39ea8",
+    "backupReceiptSha256": "7ac3a3a7f7ea74a2e79699fb7ffb3a0397c9aab9ddd2533ee631e86a40c9d8a4",
+    "planSha256": "bd4574d87b4dcdc1f1e1adf6ceb467b0c7bbbeffc8fa54cf4727dd90321b4531",
+    "result": {
+      "status": "migration0149-applied",
+      "operationId": "097ce861-0b36-4150-8729-347252e39ea8",
+      "planSha256": "bd4574d87b4dcdc1f1e1adf6ceb467b0c7bbbeffc8fa54cf4727dd90321b4531",
+      "operationOwnershipProven": false,
+      "identity": {
+        "database": "ido_mobile_candidate_34bcd68236c945dcaa6c181b1d505867",
+        "oid": 16384,
+        "systemIdentifier": "7708063196024999974",
+        "role": "postgres"
+      },
+      "schema": "0149_ai_experience_admission",
+      "ledgerSha256": "1beac190f9d8c208f2f7652ef8c164a1337a8cad03d801c6ec10fd2a7bb49c36",
+      "admissionFunctionSha256": "826b05f7fc855f0d465b0e483cbb0a9df414aea1f10351057d210a3c60f2e810",
+      "installed": {
+        "policy": true,
+        "runtime": true
+      },
+      "policyChanged": false,
+      "creditBalancesRewritten": false,
+      "usageReset": false,
+      "migrationsApplied": [
+        "0149_ai_experience_admission"
+      ]
+    },
+    "readback": {
+      "status": "migration-readback-verified",
+      "identity": {
+        "database": "ido_mobile_candidate_34bcd68236c945dcaa6c181b1d505867",
+        "oid": 16384,
+        "role": "postgres",
+        "systemIdentifier": "7708063196024999974"
+      },
+      "ledgerRows": 137,
+      "ledgerSha256": "1beac190f9d8c208f2f7652ef8c164a1337a8cad03d801c6ec10fd2a7bb49c36",
+      "schema": "0149_ai_experience_admission",
+      "operationOwnershipProven": false,
+      "readOnly": true
+    },
+    "databaseIds": {
+      "app-db": "7984ab39509c67e0a5bdb700db3aafb7cab11553e27e51e0301007be2780db9e",
+      "identity-db": "b533cbc58bc31bfc268c53e6e65b1fa7b23fb90364042eb8c5a9a26c4dde2614"
+    },
+    "automaticRetry": false,
+    "admissionOpened": false,
+    "policyPublished": false,
+    "deploymentReady": false,
+    "replayRefusedBeforeDispatch": true
+  },
+  "sourceVolumesRetained": true,
+  "testJournalVolumeRemoved": true,
+  "keyWrappingFixtureOnly": true,
+  "independentRecoveryCustodyVerified": false,
+  "writerControlsFixtureOnly": true,
+  "productionEvidence": false,
+  "deploymentReady": false,
+  "backupSourcePins": {
+    "backup-engine.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\.tmp\\creation-display-release-20261111-v1\\sealed\\management\\backup-rehearsal.py",
+      "sha256": "cac750b6dacd6afc3211a1ea693f87445a5713e4b1a5d8503eef643e61846107"
+    },
+    "daily-engine.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\database-backup-20261109\\backup.py",
+      "sha256": "a222dc25499f2c570a55537a3c3f276dc31d87ac44a838d42f3fc38a18dfa059"
+    },
+    "maintenance_backup.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\maintenance_backup.py",
+      "sha256": "f69f83fe84830cb6eaa451a784dd285fed836448ca3bdbc1376c9bc8e23eeb64"
+    },
+    "test_maintenance_backup_linux.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\test_maintenance_backup_linux.py",
+      "sha256": "a0152875debf626f348c0dfdeec27a57b3bfacb19f3df2578ef6fade571066de"
+    },
+    "maintenance_migration.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\maintenance_migration.py",
+      "sha256": "ca46edd9a7f2bd60f46184ee94b31df245bb87c0dfd5cc4010e534d07cbc11bd"
+    },
+    "migration-control.mjs": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\migration-control.mjs",
+      "sha256": "2cee85c751e8d26b5a708c97134dba3db4ce642c85607569dd027a2188cee6a3"
+    },
+    "0002_creative_profiles.sql": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ido-ai-engine\\backend\\migrations\\0002_creative_profiles.sql",
+      "sha256": "9244b3bfc24d4d63c1a6b45f92ad6fc3021e05af06b088eb6b26a161b31c0e61"
+    },
+    "0003_durable_creative_tasks.sql": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ido-ai-engine\\backend\\migrations\\0003_durable_creative_tasks.sql",
+      "sha256": "6824ead47bb7ab9bbd82c93e0dea4de2871aa08bd83b62dcbf720b931d679571"
+    },
+    "0005_model_invocation_allowances.sql": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ido-ai-engine\\backend\\migrations\\0005_model_invocation_allowances.sql",
+      "sha256": "c5d1d9d420454dd061beba71685daa0aed74eeffbda60d8fa04124cee07548eb"
+    }
+  },
+  "backupTestDependencies": {
+    "status": "local-test-dependencies-built",
+    "image": "sha256:090187528e6abd8958f0c658590f8dea69bfbd17186eccbb13b0a75f06b224fe",
+    "tag": "ido-maintenance-backup-test:000be944fccf4fd59e226864eba3d70c",
+    "baseImage": "sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1",
+    "dockerfileSha256": "bbf88879d49476c1267d0943365ab3e30fbf19f9cddbf8b9fbe5e6539c42dd3f",
+    "applicationDependencyChanged": false,
+    "productionImage": false
+  },
+  "localDockerContext": "desktop-linux",
+  "sourceFixtureOnly": true,
+  "ownerSha256": "36e3814fbf9315f12fbb1653cac1801208062629c7491977511232038d65809b",
+  "protocolSha256": "0c67ed989cd453846db14b128b27e75ba7209acd8dbff6bd7ae88776820c060f",
+  "runnerSha256": "ca36fb6ccdef7f06cae0539b2972a13d9e54fc5ef8720e5271287608060ed9cf",
+  "runtimeFixtureFiles": 116,
+  "runtimeFixtureManifestSha256": "a6db4f718d58d6bdecb3fd883efdb088fca9601093a34840ff19fdd9b434c92f",
+  "generatedInputEvidenceSha256": "82eb69917ae219fe787083d65b7ad3dbd56eb9291cc87098396f20ce91b4b176",
+  "generationSourcePins": {
+    "existingOps/runtime-derive.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\runtime-derive.py",
+      "bytes": 17271,
+      "sha256": "6dce3237d21b5fec43e961621aec28da95af9b7fece03a0fbfcebfba54dec3c0"
+    },
+    "existingOps/journal-control.mjs": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\journal-control.mjs",
+      "bytes": 4098,
+      "sha256": "ebc245f10ae9e88df8e82adefb908dbb11d3c881d2f6854c99016ae2392ac7cb"
+    },
+    "ledgerSource/ai-experience-release-migrations.ts": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\server\\candidates\\ai-experience-release-migrations.ts",
+      "bytes": 328,
+      "sha256": "c03fcd1be53349f6052738903ac71a072a526eeb0c3e2e3578ca54638bac8bbd"
+    },
+    "testModules/staged-test-fixture.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\staged-test-fixture.py",
+      "bytes": 6226,
+      "sha256": "ccec860208a8b0c657cea3e5115871bb6fe789a531bb645a0896a30c7419645a"
+    },
+    "testModules/staged-runtime-derive.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\staged-runtime-derive.py",
+      "bytes": 9918,
+      "sha256": "45ba97b377da851a1b8d68a33a95d8fef15bb85f39f6d93f0e8537d6a5f6dcc1"
+    },
+    "testModules/staged-owner.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\staged-owner.py",
+      "bytes": 41718,
+      "sha256": "36e3814fbf9315f12fbb1653cac1801208062629c7491977511232038d65809b"
+    },
+    "testModules/staged-protocol.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\staged-protocol.py",
+      "bytes": 13433,
+      "sha256": "0c67ed989cd453846db14b128b27e75ba7209acd8dbff6bd7ae88776820c060f"
+    },
+    "testModules/staged-runner.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\staged-runner.py",
+      "bytes": 12620,
+      "sha256": "ca36fb6ccdef7f06cae0539b2972a13d9e54fc5ef8720e5271287608060ed9cf"
+    },
+    "testModules/test_staged_owner_linux.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\test_staged_owner_linux.py",
+      "bytes": 45988,
+      "sha256": "ee8ddef26866f290bd508c673a43a6fd0935ec96f44602360364b1e9b9056625"
+    }
+  },
+  "testSha256": "ee8ddef26866f290bd508c673a43a6fd0935ec96f44602360364b1e9b9056625"
+}
