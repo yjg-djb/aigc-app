@@ -97,3 +97,12 @@ ops/launch-release-20261112/host-journal-provision.py text eol=lf
 # The combined readonly command and regression attachments pin exact bytes.
 deliverables/takeover-0149-20261114-v1/06-* -text whitespace=trailing-space,space-before-tab,cr-at-eol
 deliverables/takeover-0149-20261114-v1/06-验证附件/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+
+# The DB-stage source and evidence are frozen before their first staging.
+ops/launch-release-20261112/staged-owner.py text eol=lf
+ops/launch-release-20261112/staged-protocol.py text eol=lf
+ops/launch-release-20261112/test_staged_owner_linux.py text eol=lf
+ops/launch-release-20261112/test_staged_protocol.py text eol=lf
+deliverables/takeover-0149-20261114-v1/07-*.json -text whitespace=trailing-space,space-before-tab,cr-at-eol
+deliverables/takeover-0149-20261114-v1/08-*.json -text whitespace=trailing-space,space-before-tab,cr-at-eol
+deliverables/takeover-0149-20261114-v1/08-*.txt -text whitespace=trailing-space,space-before-tab,cr-at-eol

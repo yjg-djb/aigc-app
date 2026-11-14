@@ -50,7 +50,7 @@
   "buildReady": false,
   "deploymentReady": false,
   "serverExecuted": false,
-  "clipboardReadbackVerified": false,
+  "clipboardReadbackVerified": true,
   "evidence": {
     "06-组合封装本地验证.json": {
       "bytes": 3208,
@@ -122,5 +122,11 @@
       "bytes": 13671,
       "sha256": "0be6c27a2afb49a84ece58e0ee9d07b1127bcd6e7caf15d5d2e767a3da01a56a"
     }
+  },
+  "commandCommit": "b519a3e90",
+  "clipboardReadback": {
+    "characters": 33102,
+    "sha256": "64fd246ee7be35d0e393172d4b18720320846ebe1c92c03b9b331dcc1a7de1a0",
+    "method": "desktop PowerShell Set-Clipboard/Get-Clipboard -Raw exact equality and UTF-8 SHA256"
   }
 }

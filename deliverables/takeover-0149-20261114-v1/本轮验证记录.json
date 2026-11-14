@@ -446,7 +446,7 @@
     "buildReady": false,
     "deploymentReady": false,
     "serverExecuted": false,
-    "clipboardReadbackVerified": false,
+    "clipboardReadbackVerified": true,
     "evidence": {
       "06-组合封装本地验证.json": {
         "bytes": 3208,
@@ -518,6 +518,12 @@
         "bytes": 13671,
         "sha256": "0be6c27a2afb49a84ece58e0ee9d07b1127bcd6e7caf15d5d2e767a3da01a56a"
       }
+    },
+    "commandCommit": "b519a3e90",
+    "clipboardReadback": {
+      "characters": 33102,
+      "sha256": "64fd246ee7be35d0e393172d4b18720320846ebe1c92c03b9b331dcc1a7de1a0",
+      "method": "desktop PowerShell Set-Clipboard/Get-Clipboard -Raw exact equality and UTF-8 SHA256"
     }
   },
   "hostControllerDesign": {
@@ -529,5 +535,101 @@
     "successfulPromotionVerified": false,
     "serverChanged": false,
     "deploymentReady": false
+  },
+  "hostJournalProvision": {
+    "sourceCommit": "ebb7eb9d1",
+    "sourceSha256": "b20831f636a712f5b6803131d37071993257b7b69cd33c523318253680cd1318",
+    "positiveGroups": 9,
+    "negativeCases": 55,
+    "localContextNegativeCases": 3,
+    "evidence": "07-注销日志安装器本地验证.json",
+    "evidencePin": {
+      "bytes": 5327,
+      "sha256": "7f3aeb79160a14cd8216284fd12d914c51446705c7f12548c2ac5ee90ab9ef44"
+    },
+    "serverExecuted": false,
+    "coverageInitialized": false,
+    "offHostRecoveryVerified": false,
+    "deploymentReady": false
+  },
+  "formalDatabaseMaintenanceStage": {
+    "format": "ido-launch0149-db-stage-local-validation-v1",
+    "status": "local-library-validated-not-deployable",
+    "sourcePins": {
+      "staged-owner.py": {
+        "bytes": 23101,
+        "sha256": "f90a8943bf3fa85b5191ed3aedea35de2891af40b6fa640f4ee46145939f1a6a"
+      },
+      "staged-protocol.py": {
+        "bytes": 10523,
+        "sha256": "0497314c1b65606e73f3efd34113b46b479541574ac7626f4418680271450539"
+      },
+      "test_staged_owner_linux.py": {
+        "bytes": 27996,
+        "sha256": "e58f2d59f7e78e0617b7fb997a1c021237412cb6d9f7badda6fb6d962cf52cc5"
+      },
+      "test_staged_protocol.py": {
+        "bytes": 4810,
+        "sha256": "6dc9f5e1f36562e151af8d1d19717a29a39180c2689976355fd89ce003c1ba9a"
+      }
+    },
+    "documentation": {
+      "bytes": 7126,
+      "sha256": "a407320159aecef5a07e39a491fd973eab7fbd700a74ad563ad5700b6969c98c"
+    },
+    "protocolTests": {
+      "passed": 11,
+      "failed": 0,
+      "exitCode": 0,
+      "log": "08-协议测试日志.txt",
+      "logPin": {
+        "bytes": 115,
+        "sha256": "75a20febeff29d73d224421adf9d944597be2de8e1fb0a5996fa721c9fa4d189"
+      }
+    },
+    "actualLinux": {
+      "passedLifecycleCases": 13,
+      "passedRuntimeNegativeCases": 4,
+      "uid": 1000,
+      "realDatabaseServices": 2,
+      "proof": "08-正式数据库维护阶段-原始回执.json",
+      "proofPin": {
+        "bytes": 2830,
+        "sha256": "533cb660b7a4c994b4373837163a55bea81d4771b0824480dc0e38c094ce1be9"
+      },
+      "sourceFixtureOnly": true,
+      "productionEvidence": false,
+      "stdout": {
+        "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\.tmp\\staged-owner-linux-39a52e51aedb4684a843e54239a48bbf\\stdout.txt",
+        "bytes": 2631,
+        "sha256": "310149d484e7f1e5729c91e2af11c6b07f982f0536062a3264b8d5562101c107"
+      },
+      "stderr": {
+        "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\.tmp\\staged-owner-linux-39a52e51aedb4684a843e54239a48bbf\\stderr.txt",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "cleanup": "real tests asserted no owned containers/networks after each lifecycle; local launcher completed exact fixture cleanup and exit 0"
+    },
+    "independentReview": {
+      "reviewer": "host_preflight",
+      "blockingFindingsRemaining": 0,
+      "ownerSha256": "f90a8943bf3fa85b5191ed3aedea35de2891af40b6fa640f4ee46145939f1a6a",
+      "fixedFindings": [
+        "close every attachment even if one fails; retry only residual handles",
+        "stop-only confirmed-absent recovery after remove response lost"
+      ]
+    },
+    "serverChanged": false,
+    "databaseVolumeDeletionExecuted": false,
+    "temporaryDatabaseOwnersCreated": false,
+    "runtimeDerivationUpdated": false,
+    "productionSystemdIntegrationVerified": false,
+    "successfulPromotionVerified": false,
+    "coverageInitialized": false,
+    "offHostRecoveryVerified": false,
+    "deploymentReady": false,
+    "paidCalls": 0,
+    "mobileBuilds": 0
   }
 }
