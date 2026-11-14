@@ -1,0 +1,41 @@
+{
+  "authenticationInTests": "explicit synthetic callbacks",
+  "blockingFindings": [],
+  "controls": [
+    "existing-only root-owned immutable deployment lock/progress",
+    "fixed production adapter; trusted loader authentication callbacks required",
+    "held directory fds and nofollow single-link private metadata checks",
+    "same-call final Progress reread after source callback; poison remains permanent",
+    "no repeated flock reacquisition; inherited child close cannot unlock parent",
+    "real process SIGKILL releases kernel lock",
+    "CLI refuses; no writer/service/controller authority"
+  ],
+  "deploymentReady": false,
+  "evidencePath": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\deployment-lease-20261114-v1\\validation-e8e2ab95aef244a382677381faf71d4e\\evidence.json",
+  "evidenceSha256": "e6cfe877ea0688b684238630cb0dc93c59485612668eb14d41e2752ed39ed71b",
+  "formalOpsTestPendingAtThisReview": true,
+  "format": "ido-deployment-lease-independent-review-v1",
+  "fullControllerVerified": false,
+  "realCrossProcessFlock": true,
+  "realFork": true,
+  "realLinuxFilesystem": true,
+  "realLinuxTests": 23,
+  "reviewerCheckedEvidence": true,
+  "reviewerRanTests": false,
+  "sourcePins": {
+    "deployment-lease.md": {
+      "bytes": 2712,
+      "sha256": "8ee6c0fbb55ff7975991c127632c57eb6ceaa76ba5257ac26cabc53cc4616ce0"
+    },
+    "deployment_lease.py": {
+      "bytes": 10400,
+      "sha256": "994ff96e6218e77d5176157366d2714c169fafd2b49a8a8d706f6bc8c206477f"
+    },
+    "test_deployment_lease.py": {
+      "bytes": 10682,
+      "sha256": "99abd3708b73f776d403d3eeb23fbeffc01c23ca91aeb51ae859402912e2b3cd"
+    }
+  },
+  "status": "reviewed-no-blockers-in-narrow-library",
+  "writersQuiescent": false
+}

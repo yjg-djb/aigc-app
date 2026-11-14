@@ -1,0 +1,47 @@
+{
+  "format": "ido-launch0149-local-deployment-lease-proof-v1",
+  "status": "local-linux-lock-tests-passed",
+  "tests": 23,
+  "skipped": 0,
+  "sourceDirectory": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\deployment-lease-20261114-v1",
+  "sourcePins": {
+    "deployment_lease.py": {
+      "bytes": 10400,
+      "sha256": "994ff96e6218e77d5176157366d2714c169fafd2b49a8a8d706f6bc8c206477f"
+    },
+    "test_deployment_lease.py": {
+      "bytes": 10682,
+      "sha256": "99abd3708b73f776d403d3eeb23fbeffc01c23ca91aeb51ae859402912e2b3cd"
+    },
+    "deployment-lease.md": {
+      "bytes": 2712,
+      "sha256": "8ee6c0fbb55ff7975991c127632c57eb6ceaa76ba5257ac26cabc53cc4616ce0"
+    }
+  },
+  "originalProgressHistoryAuthentication": "synthetic-callback-in-tests",
+  "realLinuxFilesystem": true,
+  "realCrossProcessFlock": true,
+  "realFork": true,
+  "directoryCleanup": {
+    "testDirectoriesRemaining": 0
+  },
+  "progressWrites": 0,
+  "serverExecuted": false,
+  "serverChanged": false,
+  "databaseWrites": 0,
+  "servicesChanged": false,
+  "timersSuppressed": false,
+  "writersQuiescent": false,
+  "fullControllerVerified": false,
+  "deploymentReady": false,
+  "outputPins": {
+    "stdout.bin": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stderr.bin": {
+      "bytes": 2628,
+      "sha256": "38fac73eead6dd354b7fa9d7b6bd36de0281d73713b9bd19376ef3a14d1bbb10"
+    }
+  }
+}

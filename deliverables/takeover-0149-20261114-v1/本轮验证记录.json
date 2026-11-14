@@ -1548,5 +1548,48 @@
     "deploymentReady": false,
     "evidence": "10-维护入口与服务接入本地验证.json",
     "evidenceSha256": "75d24574f313b124877d4aa16c1d2fd1d546fd4c005567b45f27bcbc28488865"
+  },
+  "originalDeploymentLeaseIncrement": {
+    "format": "ido-launch0149-deployment-lease-local-delivery-v1",
+    "status": "reviewed-local-immutable-progress-lease",
+    "checkpointCommit": "3861f873dc51bdb9eb7c6be421cf970d9e8ef088",
+    "checkpointTag": "codex/takeover-0149-tree-handoff-before-20261114-v1",
+    "candidateSourceCommit": "5b8f22741c25ff07b4ed0a75aa5667d47695ba01",
+    "sourcePins": {
+      "deployment_lease.py": {
+        "bytes": 10400,
+        "sha256": "994ff96e6218e77d5176157366d2714c169fafd2b49a8a8d706f6bc8c206477f"
+      },
+      "test_deployment_lease.py": {
+        "bytes": 10682,
+        "sha256": "99abd3708b73f776d403d3eeb23fbeffc01c23ca91aeb51ae859402912e2b3cd"
+      },
+      "deployment-lease.md": {
+        "bytes": 2712,
+        "sha256": "8ee6c0fbb55ff7975991c127632c57eb6ceaa76ba5257ac26cabc53cc4616ce0"
+      }
+    },
+    "currentTests": 23,
+    "formalPathRerunPassed": true,
+    "rerunsNotAddedToTestCount": true,
+    "realLinuxFilesystem": true,
+    "realCrossProcessFlock": true,
+    "realForkAndHolderCrash": true,
+    "syntheticProgressAndAuthenticationCallbacks": true,
+    "progressBytesLimit": 4194304,
+    "originalLockExistingOnly": true,
+    "progressWriterAdapterImplemented": false,
+    "writerTriggerControlImplemented": false,
+    "writersQuiescent": false,
+    "fullControllerVerified": false,
+    "serverExecuted": false,
+    "serverChanged": false,
+    "servicesChanged": false,
+    "databaseWrites": 0,
+    "mobileBuilds": 0,
+    "paidCalls": 0,
+    "deploymentReady": false,
+    "evidence": "11-原部署锁本地验证.json",
+    "evidenceSha256": "65adfcd17b736874419e47df8ecd6e274be81195a0202499a22512ae865e3cb8"
   }
 }

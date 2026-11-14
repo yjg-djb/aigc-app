@@ -1,0 +1,75 @@
+{
+  "format": "ido-launch0149-deployment-lease-local-delivery-v1",
+  "status": "reviewed-local-immutable-progress-lease",
+  "checkpointCommit": "3861f873dc51bdb9eb7c6be421cf970d9e8ef088",
+  "checkpointTag": "codex/takeover-0149-tree-handoff-before-20261114-v1",
+  "candidateSourceCommit": "5b8f22741c25ff07b4ed0a75aa5667d47695ba01",
+  "sourcePins": {
+    "deployment_lease.py": {
+      "bytes": 10400,
+      "sha256": "994ff96e6218e77d5176157366d2714c169fafd2b49a8a8d706f6bc8c206477f"
+    },
+    "test_deployment_lease.py": {
+      "bytes": 10682,
+      "sha256": "99abd3708b73f776d403d3eeb23fbeffc01c23ca91aeb51ae859402912e2b3cd"
+    },
+    "deployment-lease.md": {
+      "bytes": 2712,
+      "sha256": "8ee6c0fbb55ff7975991c127632c57eb6ceaa76ba5257ac26cabc53cc4616ce0"
+    }
+  },
+  "currentTests": 23,
+  "formalPathRerunPassed": true,
+  "rerunsNotAddedToTestCount": true,
+  "realLinuxFilesystem": true,
+  "realCrossProcessFlock": true,
+  "realForkAndHolderCrash": true,
+  "syntheticProgressAndAuthenticationCallbacks": true,
+  "progressBytesLimit": 4194304,
+  "originalLockExistingOnly": true,
+  "progressWriterAdapterImplemented": false,
+  "writerTriggerControlImplemented": false,
+  "writersQuiescent": false,
+  "fullControllerVerified": false,
+  "serverExecuted": false,
+  "serverChanged": false,
+  "servicesChanged": false,
+  "databaseWrites": 0,
+  "mobileBuilds": 0,
+  "paidCalls": 0,
+  "deploymentReady": false,
+  "attachments": {
+    "11-验证附件/work-copy/evidence.json": {
+      "bytes": 1519,
+      "sha256": "e6cfe877ea0688b684238630cb0dc93c59485612668eb14d41e2752ed39ed71b"
+    },
+    "11-验证附件/work-copy/stdout.bin": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "11-验证附件/work-copy/stderr.bin": {
+      "bytes": 2628,
+      "sha256": "38fac73eead6dd354b7fa9d7b6bd36de0281d73713b9bd19376ef3a14d1bbb10"
+    },
+    "11-验证附件/formal-path/evidence.json": {
+      "bytes": 1495,
+      "sha256": "e9bfe6cbd35bb369417554d5162a44b9ead72c867396696813bc86dc62cc0f51"
+    },
+    "11-验证附件/formal-path/stdout.bin": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "11-验证附件/formal-path/stderr.bin": {
+      "bytes": 2628,
+      "sha256": "4dbd78cd5d3e325085985a6f024951c06c1765be3c84437c7acef19f8bc0f1d0"
+    },
+    "11-验证附件/independent/deployment-lease-review.json": {
+      "bytes": 1756,
+      "sha256": "be743a9f57047de2ad678c52124f57b4697bf56da618dda8bf6d16f7544be1f3"
+    },
+    "11-验证附件/validate_local.py": {
+      "bytes": 2743,
+      "sha256": "25c5ed320db97ae5096b098c6ac815ce93702cb8e9a083fb1ed71a1c5d52b2ba"
+    }
+  }
+}
