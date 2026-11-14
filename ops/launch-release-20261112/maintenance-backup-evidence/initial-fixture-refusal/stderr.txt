@@ -1,0 +1,17 @@
+Traceback (most recent call last):
+  File "/ops/test_staged_owner_linux.py", line 696, in <module>
+    elif sys.argv[1:]==['--linux']:linux_runner()
+                                   ^^^^^^^^^^^^^^
+  File "/ops/test_staged_owner_linux.py", line 309, in linux_runner
+    try:load('/backup-inputs/test_maintenance_backup_linux.py').run(O,inputs,journal,c)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/backup-inputs/test_maintenance_backup_linux.py", line 62, in run
+    node("import fs from 'node:fs';import crypto from 'node:crypto';if(fs.readdirSync('/journal').length)throw Error('NOT_EMPTY');fs.mkdirSync('/journal/data',{mode:0o700});fs.chownSync('/journal/data',1000,1000);fs.writeFileSync('/journal/key',crypto.randomBytes(32).toString('base64'),{flag:'wx',mode:0o400});fs.chownSync('/journal/key',1000,1000);",root=True)
+  File "/backup-inputs/test_maintenance_backup_linux.py", line 37, in node
+    return command(['run','--rm','--pull=never','--network','none','--name',helper,'--label',LABEL+'='+identifier,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/ido-staged-test-b3030819a7f64dafa7087b0f3b55d11f/runtime-tree/runtime/linux-docker.py", line 299, in bounded_command
+    require(0 < timeout <= 45 and isinstance(args, list) and all(isinstance(item, str) for item in args))
+  File "/opt/ido-staged-test-b3030819a7f64dafa7087b0f3b55d11f/runtime-tree/runtime/linux-docker.py", line 44, in require
+    raise DockerError(code)
+staged_original_linux-docker.DockerError: DOCKER_RESOURCE_MISMATCH

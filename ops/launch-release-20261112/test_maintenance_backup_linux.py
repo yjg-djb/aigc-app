@@ -1,0 +1,98 @@
+"""Actual PG dumps/encryption/isolated restores and real deletion-journal code.
+
+Invoked by the existing UUID-isolated owner test. No production authority,
+independent custody or whole release claim. Key wrapping is test-only AESGCM.
+"""
+import base64
+import gzip
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import secrets
+import uuid
+
+API_IMAGE='sha256:d4df9fab3e00817359dedaf863ae78c11995a3076e7fbc442c44cdb15f3e69c8'
+LABEL='io.ido.launch0149-backup-test'
+
+def load(path):
+    spec=importlib.util.spec_from_file_location('backup_test_'+Path(path).stem,path)
+    value=importlib.util.module_from_spec(spec);spec.loader.exec_module(value);return value
+
+
+def run(O,inputs,journal,config):
+    for name,pin in config['backupSourcePins'].items():
+        assert hashlib.sha256((Path('/backup-inputs')/name).read_bytes()).hexdigest()==pin['sha256']
+    D=inputs.modules['linux-docker'];command=D.bounded_command
+    assert json.loads(command(['image','inspect',API_IMAGE]))[0]['Id']==API_IMAGE
+    daily=load('/backup-inputs/daily-engine.py');raw=Path('/backup-inputs/backup-engine.py').read_bytes()
+    daily.BACKUP_MODULE=base64.b85encode(gzip.compress(raw));daily.BACKUP_MODULE_SHA=hashlib.sha256(raw).hexdigest()
+    B=daily.backup_module();M=load('/backup-inputs/maintenance_backup.py')
+    owner=O.DbOnlyOwner(inputs,journal,str(uuid.uuid4()),'a'*64,operation_guard=lambda _:True)
+    identifier=config['executionId'];prefix='ido-maintenance-backup-test-'+identifier
+    volume=prefix+'-journal';helper=prefix+'-reader';created=False;result=None;key_refused=False
+    scope=owner.D.RUNTIME.render_template(identifier,journal.pin)['compose']['services']['api']['environment']['ACCOUNT_DELETION_JOURNAL_SCOPE']
+    def node(program,root=False):
+        return command(['run','--rm','--pull=never','--network','none','--name',helper,'--label',LABEL+'='+identifier,
+            '--read-only','--user','0:0' if root else '1000:1000','--cap-drop','ALL',
+            *(['--cap-add','CHOWN'] if root else []),'--security-opt','no-new-privileges',
+            '--mount','type=volume,src='+volume+',dst=/journal','--entrypoint','node',API_IMAGE,'--input-type=module','-e',program],timeout=45)
+    reader="""import {readFileSync} from 'node:fs';
+import {createAccountDeletionJournal} from '/app/server/storage/account-deletion-journal.ts';
+const key=Buffer.from(readFileSync('/journal/key','ascii'),'base64');
+try {const j=createAccountDeletionJournal({directory:'/journal/data',key,scope:SCOPE});
+MODE
+console.log(JSON.stringify({coverage:j.coverage(),checkpoint:await j.checkpoint()}));} finally {key.fill(0);}
+""".replace('SCOPE',json.dumps(scope))
+    def read_journal():return json.loads(node(reader.replace('MODE','')))
+    output=Path('/var/lib/ido-mobile-candidate-v1')/'backup-test';output.mkdir(mode=0o700)
+    wrap_key=secrets.token_bytes(32)
+    def seal(key):
+        nonce=secrets.token_bytes(12);return nonce+B.AESGCM(wrap_key).encrypt(nonce,key,b'local-test-only-key-wrap')
+    def unseal(raw):return B.AESGCM(wrap_key).decrypt(raw[:12],raw[12:],b'local-test-only-key-wrap')
+    try:
+        owner.start();ids=owner.report()['databaseIds']
+        for name,role in M.ROLES:
+            spec=owner.plan['compose']['services'][role];env=spec['environment']
+            B.SOURCES[name]=(role,env['POSTGRES_USER'],env['POSTGRES_DB'],spec['image'])
+            setup="CREATE ROLE fixture_backup_reader NOLOGIN; CREATE TABLE public.fixture_rows(id int primary key, value text); INSERT INTO public.fixture_rows VALUES(1,'one'),(2,'two'); CREATE SCHEMA fixture_extra; CREATE TABLE fixture_extra.audit(id int); INSERT INTO fixture_extra.audit VALUES(3); GRANT SELECT ON public.fixture_rows TO fixture_backup_reader;"
+            command(['container','exec',ids[role],'psql','-X','-v','ON_ERROR_STOP=1','-U',env['POSTGRES_USER'],'-d',env['POSTGRES_DB'],'-c',setup])
+        command(['volume','create','--label',LABEL+'='+identifier,volume]);created=True
+        node("import fs from 'node:fs';import crypto from 'node:crypto';if(fs.readdirSync('/journal').length)throw Error('NOT_EMPTY');fs.mkdirSync('/journal/data',{mode:0o700});fs.chownSync('/journal/data',1000,1000);fs.writeFileSync('/journal/key',crypto.randomBytes(32).toString('base64'),{flag:'wx',mode:0o400});fs.chownSync('/journal/key',1000,1000);",root=True)
+        baseline=json.loads(node(reader.replace('MODE','j.initializeCoverage();')))
+        good=output/'good';good.mkdir(mode=0o700)
+        result=M.backup_databases(owner,B,good,read_journal=read_journal,seal_key=seal,unseal_key=unseal)
+        assert result['status']=='dual-backup-restored' and result['snapshotCoverageBound']
+        assert result['journal']==baseline==read_journal()
+        assert all(row['fingerprint']['tables']==2 and row['fingerprint']['rows']==3
+            and row['roles']==['fixture_backup_reader'] for row in result['databases'].values())
+        assert owner.report()['databaseIds']==ids and owner.phase.value['phase']=='db-ready'
+        # The actual application recovery validator accepts this binding.
+        binding_check="import {assertDeletionBackupCoverage} from '/app/server/context/account-deletion-recovery.ts';const v="+json.dumps(result)+";assertDeletionBackupCoverage(v.journal.coverage,v.backupBinding,v.journal.coverage.scope);console.log('BOUND');"
+        assert node(binding_check).strip()==b'BOUND'
+        bad=output/'wrong-key';bad.mkdir(mode=0o700)
+        try:M.backup_databases(owner,B,bad,read_journal=read_journal,seal_key=seal,unseal_key=lambda _:b'x'*32)
+        except ValueError as error:assert str(error)=='MAINTENANCE_BACKUP_KEY_RECOVERY';key_refused=True
+        else:raise AssertionError('Wrong recovered key accepted')
+        assert set(p.name for p in bad.iterdir())=={'intent.json','key.credential'}
+        assert owner.report()['databaseIds']==ids and not (bad/'receipt.json').exists()
+    finally:
+        owner.close()
+        remaining=command(['container','ls','-aq','--filter','name=^/'+helper+'$']).strip()
+        if remaining:
+            info=json.loads(command(['container','inspect',remaining.decode()]))[0]
+            assert info['Config']['Labels'].get(LABEL)==identifier and info['Name']=='/'+helper
+            command(['container','rm','-f',remaining.decode()])
+        if created:
+            item=json.loads(command(['volume','inspect',volume]))[0]
+            assert item['Labels']=={LABEL:identifier} and item['Name']==volume
+            assert not command(['container','ls','-aq','--filter','volume='+volume]).strip()
+            command(['volume','rm',volume])
+    assert result is not None and key_refused and journal.snapshot['status']=='stopped'
+    print(json.dumps(dict(status='passed',caseCount=2,realDatabaseServices=2,realJournalAndCheckpoint=True,
+        realSnapshotDumpEncryptionAndRestore=True,rolesAndAllSchemaFingerprintVerified=True,
+        applicationBackupBindingValidatorPassed=True,wrongRecoveredKeyRefused=key_refused,
+        backup=result,sourceVolumesRetained=True,testJournalVolumeRemoved=True,
+        keyWrappingFixtureOnly=True,independentRecoveryCustodyVerified=False,
+        writerControlsFixtureOnly=True,productionEvidence=False,deploymentReady=False)))

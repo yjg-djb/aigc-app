@@ -1,0 +1,47 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 199B done
+#1 DONE 0.1s
+
+#2 [internal] load metadata for docker.io/library/python:3.12-slim
+#2 DONE 0.1s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.1s
+
+#4 [1/2] FROM docker.io/library/python:3.12-slim@sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1
+#4 resolve docker.io/library/python:3.12-slim@sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1
+#4 resolve docker.io/library/python:3.12-slim@sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1 0.1s done
+#4 CACHED
+
+#5 [2/2] RUN python -m pip install --no-cache-dir --disable-pip-version-check --only-binary=:all: cryptography==46.0.5 cffi==2.0.0 pycparser==2.23
+#5 2.472 Collecting cryptography==46.0.5
+#5 3.043   Downloading cryptography-46.0.5-cp311-abi3-manylinux_2_34_x86_64.whl.metadata (5.7 kB)
+#5 3.440 Collecting cffi==2.0.0
+#5 3.643   Downloading cffi-2.0.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (2.6 kB)
+#5 3.838 Collecting pycparser==2.23
+#5 3.938   Downloading pycparser-2.23-py3-none-any.whl.metadata (993 bytes)
+#5 4.041 Downloading cryptography-46.0.5-cp311-abi3-manylinux_2_34_x86_64.whl (4.5 MB)
+#5 5.181    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4.5/4.5 MB 5.5 MB/s eta 0:00:00
+#5 5.280 Downloading cffi-2.0.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (219 kB)
+#5 5.566 Downloading pycparser-2.23-py3-none-any.whl (118 kB)
+#5 5.913 Installing collected packages: pycparser, cffi, cryptography
+#5 6.228 Successfully installed cffi-2.0.0 cryptography-46.0.5 pycparser-2.23
+#5 6.228 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+#5 DONE 6.3s
+
+#6 exporting to image
+#6 exporting layers
+#6 exporting layers 0.9s done
+#6 exporting manifest sha256:5c63b31f6c89e3ebbedd1b0dacfbcce9b1e86ce88d8d9332ef840f05828b62d1 0.0s done
+#6 exporting config sha256:4767fa4ad1f3123b3f50f25a86e6742aea7df741fb032d7f13bcd78c4b52ee12 0.0s done
+#6 exporting attestation manifest sha256:a5d6b89653658a2abd08b223cfdb24474a7ace1106728dd42b3f27cee0073f40
+#6 exporting attestation manifest sha256:a5d6b89653658a2abd08b223cfdb24474a7ace1106728dd42b3f27cee0073f40 0.1s done
+#6 exporting manifest list sha256:090187528e6abd8958f0c658590f8dea69bfbd17186eccbb13b0a75f06b224fe 0.0s done
+#6 naming to docker.io/library/ido-maintenance-backup-test:000be944fccf4fd59e226864eba3d70c
+#6 naming to docker.io/library/ido-maintenance-backup-test:000be944fccf4fd59e226864eba3d70c done
+#6 unpacking to docker.io/library/ido-maintenance-backup-test:000be944fccf4fd59e226864eba3d70c
+#6 unpacking to docker.io/library/ido-maintenance-backup-test:000be944fccf4fd59e226864eba3d70c 0.3s done
+#6 DONE 1.5s

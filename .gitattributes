@@ -235,3 +235,9 @@ ops/launch-release-20261112/staged-promotion-evidence/**/*.bin binary
 ops/launch-release-20261112/test_staged_database_observation.py text eol=lf
 ops/launch-release-20261112/staged-database-observation-evidence/* -text whitespace=trailing-space,space-before-tab,cr-at-eol
 ops/launch-release-20261112/staged-database-observation-validation.json text eol=lf
+ops/launch-release-20261112/maintenance_backup.py text eol=lf
+ops/launch-release-20261112/test_maintenance_backup_linux.py text eol=lf
+ops/launch-release-20261112/test_maintenance_backup.py text eol=lf
+ops/launch-release-20261112/maintenance-backup-validation.json -text
+ops/launch-release-20261112/maintenance-backup-evidence/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+ops/launch-release-20261112/maintenance-backup-evidence/**/*.bin binary

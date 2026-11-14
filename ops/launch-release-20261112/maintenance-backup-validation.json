@@ -1,0 +1,141 @@
+{
+  "format": "ido-launch0149-maintenance-backup-validation-v1",
+  "status": "local-combination-passed",
+  "applicationCandidate": "5b8f22741c25ff07b4ed0a75aa5667d47695ba01",
+  "checkpoint": "1fc335242b53a7c26f436786ce28048535aeb828",
+  "unitCases": 6,
+  "unitSkipped": 0,
+  "realCombinationCases": 2,
+  "realDatabases": 2,
+  "verified": [
+    "same-owner-database-identities",
+    "real-deletion-journal-coverage-and-checkpoint",
+    "post-coverage-exported-snapshots",
+    "disk-ciphertext-and-key-readback",
+    "isolated-restore-with-source-roles",
+    "all-noncatalog-schema-fingerprints",
+    "actual-application-backup-binding-validator",
+    "wrong-recovered-key-refusal"
+  ],
+  "fixtureOnly": [
+    "synthetic-database-contents",
+    "local-key-wrapping",
+    "writer-controls",
+    "runtime-images-for-nonstarted-apps"
+  ],
+  "sourcePins": {
+    "maintenance_backup.py": {
+      "bytes": 13228,
+      "sha256": "54e9d3a415355fb60e9016ec22aa011d0928563f9e2aa1f0b4d2d7e6310367d0"
+    },
+    "test_maintenance_backup.py": {
+      "bytes": 5548,
+      "sha256": "ec408fba3773444ee0fdec5c385cab2b6620156793e490042d18d3b99e645871"
+    },
+    "test_maintenance_backup_linux.py": {
+      "bytes": 7245,
+      "sha256": "12c5146c27d42c44ca9e57d677c4d992e292c98dfb928bd4dbfa29cce43afe1b"
+    },
+    "test_staged_owner_linux.py": {
+      "bytes": 44839,
+      "sha256": "582bf7da346878840ff5bce3cde1f12166c48fc7e33b07eb7daee763b32534b5"
+    },
+    "staged-owner.py": {
+      "bytes": 41718,
+      "sha256": "36e3814fbf9315f12fbb1653cac1801208062629c7491977511232038d65809b"
+    }
+  },
+  "engineSourcePins": {
+    "backup-engine.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\.tmp\\creation-display-release-20261111-v1\\sealed\\management\\backup-rehearsal.py",
+      "sha256": "cac750b6dacd6afc3211a1ea693f87445a5713e4b1a5d8503eef643e61846107"
+    },
+    "daily-engine.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\database-backup-20261109\\backup.py",
+      "sha256": "a222dc25499f2c570a55537a3c3f276dc31d87ac44a838d42f3fc38a18dfa059"
+    },
+    "maintenance_backup.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\maintenance_backup.py",
+      "sha256": "54e9d3a415355fb60e9016ec22aa011d0928563f9e2aa1f0b4d2d7e6310367d0"
+    },
+    "test_maintenance_backup_linux.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\test_maintenance_backup_linux.py",
+      "sha256": "12c5146c27d42c44ca9e57d677c4d992e292c98dfb928bd4dbfa29cce43afe1b"
+    }
+  },
+  "attachments": {
+    "integration/proof.json": {
+      "bytes": 7503,
+      "sha256": "0af23255b0143089de4f60c23f085327a5858ec55edea0b5bd21fdc70ee16147"
+    },
+    "integration/stdout.txt": {
+      "bytes": 3460,
+      "sha256": "b8cc389b4785fe714d3b45809f5c42461f2eb4efc976e03e4cf675459c1a91df"
+    },
+    "integration/stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "integration/fixture-generation.json": {
+      "bytes": 3638,
+      "sha256": "60d596ec6981023ef3790c09c46b2e7d4e7e9a047f1a97748705f23c3e2abc0d"
+    },
+    "integration/cleanup-confirmed.json": {
+      "bytes": 230,
+      "sha256": "7c8583dfd2f3fbc5be50d096b5556e2736c453d6cad3ebe26131d0801e5e3eda"
+    },
+    "unit/proof.json": {
+      "bytes": 293,
+      "sha256": "ea6b19c37157af66648ed0dc4be40c7d762de1667a2c6434db00f32f250b1373"
+    },
+    "unit/stdout.bin": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "unit/stderr.bin": {
+      "bytes": 996,
+      "sha256": "3867bea414a5a7235781d42ffcf22f8e12734ee2b9841ce5f439867868850f7c"
+    },
+    "test-dependencies/Dockerfile": {
+      "bytes": 160,
+      "sha256": "bbf88879d49476c1267d0943365ab3e30fbf19f9cddbf8b9fbe5e6539c42dd3f"
+    },
+    "test-dependencies/receipt.json": {
+      "bytes": 465,
+      "sha256": "07bea08d7923aa9d5d58069a249f7f269c4bb5616abc2e1a3351482440ac0adb"
+    },
+    "test-dependencies/build.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "test-dependencies/build.stderr": {
+      "bytes": 3207,
+      "sha256": "8bbbee9e7346a9473c7b0e28c22d70869001f5d022370cda06b462dde599b65a"
+    },
+    "initial-fixture-refusal/stdout.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "initial-fixture-refusal/stderr.txt": {
+      "bytes": 1637,
+      "sha256": "12909a896d08c6c0fc3c33aaed5112e30034c27f6f6710a59e9ad62541015733"
+    },
+    "initial-fixture-refusal/cleanup-confirmed.json": {
+      "bytes": 230,
+      "sha256": "b516eb30df65f607e0e1c43b03d76a8643f10a13c5861c91b96cbd38f512ef84"
+    }
+  },
+  "firstFixtureRefusal": {
+    "cause": "test helper used timeout 60 above original Docker limit 45",
+    "correction": "test timeout reduced to 45; original verifier unchanged",
+    "cleanupConfirmed": true
+  },
+  "coverageBoundLocalBackupVerified": true,
+  "independentRecoveryCustodyVerified": false,
+  "productionWriterQuiescenceVerified": false,
+  "migrationExecuted": false,
+  "completeExecutionPackage": false,
+  "wholePackageRehearsal": false,
+  "deploymentReady": false,
+  "serverChanged": false
+}

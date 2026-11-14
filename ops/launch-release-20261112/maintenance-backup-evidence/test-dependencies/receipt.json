@@ -1,0 +1,9 @@
+{
+  "status": "local-test-dependencies-built",
+  "image": "sha256:090187528e6abd8958f0c658590f8dea69bfbd17186eccbb13b0a75f06b224fe",
+  "tag": "ido-maintenance-backup-test:000be944fccf4fd59e226864eba3d70c",
+  "baseImage": "sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1",
+  "dockerfileSha256": "bbf88879d49476c1267d0943365ab3e30fbf19f9cddbf8b9fbe5e6539c42dd3f",
+  "applicationDependencyChanged": false,
+  "productionImage": false
+}

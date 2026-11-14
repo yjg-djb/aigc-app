@@ -83,13 +83,27 @@ def fixture(source, identifier, destination, *, promotion=False):
                       fixtureOnly=True, productionEvidence=False,promotionFixture=promotion)
 
 
-def local_runner(*, promotion=False, database_observation=False):
+def local_runner(*, promotion=False, database_observation=False, backup_dependencies=None):
     assert sys.platform == 'win32', 'Explicit desktop-linux Windows test runner required'
     modules = Path(__file__).resolve().parent
     helper = load(modules/'staged-test-fixture.py')
     # No artifact or Docker resource is created until the pinned historical
     # baseline, ledger and all actual generation modules have been read/checked.
     prepared = helper.prepare(modules)
+    backup_sources={};controller_image=PYTHON_IMAGE
+    if backup_dependencies is not None:
+        repository=Path(__file__).resolve().parents[2]
+        dependency_path=Path(backup_dependencies).resolve(strict=True)
+        assert dependency_path.is_relative_to(repository/'.tmp')
+        dependencies=json.loads(dependency_path.read_bytes())
+        assert dependencies['status']=='local-test-dependencies-built' and dependencies['productionImage'] is False
+        controller_image=dependencies['image']
+        for name,path in {
+            'backup-engine.py':repository/'.tmp/creation-display-release-20261111-v1/sealed/management/backup-rehearsal.py',
+            'daily-engine.py':repository/'ops/database-backup-20261109/backup.py',
+            'maintenance_backup.py':modules/'maintenance_backup.py',
+            'test_maintenance_backup_linux.py':modules/'test_maintenance_backup_linux.py',
+        }.items():backup_sources[name]=dict(path=str(path),sha256=sha(path.read_bytes()))
     run = Path(__file__).resolve().parents[2]/'.tmp'/('staged-owner-linux-' + uuid.uuid4().hex)
     run.mkdir(parents=True, exist_ok=False)
     source = helper.write_tree(prepared, run)
@@ -105,7 +119,7 @@ def local_runner(*, promotion=False, database_observation=False):
         return result
     context = json.loads(docker(['context','inspect','desktop-linux']).stdout)[0]
     assert context['Endpoints']['docker']['Host'] == 'npipe:////./pipe/dockerDesktopLinuxEngine'
-    for image in (PYTHON_IMAGE, APP_IMAGE, IDENTITY_IMAGE):
+    for image in (PYTHON_IMAGE, APP_IMAGE, IDENTITY_IMAGE,controller_image):
         assert json.loads(docker(['image','inspect',image]).stdout)[0]['Id'] == image
     cli_image = json.loads(docker(['image','inspect','docker:27.5.1-cli']).stdout)[0]['Id']
     cli = run / 'docker'
@@ -122,6 +136,12 @@ def local_runner(*, promotion=False, database_observation=False):
         assert sha((source/'ai-deployment-manifest.json').read_bytes()) == prepared['derivedPins']['manifest']
         data, config = fixture(source,identifier,mountpoint,promotion=promotion)
         config['databaseObservationFixture']=database_observation
+        if backup_dependencies is not None:
+            config['backupFixture']=True;config['backupSourcePins']=backup_sources;config['backupDependencies']=dependencies
+            (run/'backup-inputs').mkdir()
+            for name,entry in backup_sources.items():
+                raw=Path(entry['path']).read_bytes();assert sha(raw)==entry['sha256']
+                (run/'backup-inputs'/name).write_bytes(raw)
         (run/'fixture.json').write_bytes(canonical(config))
         archive = io.BytesIO()
         with tarfile.open(fileobj=archive,mode='w') as output:
@@ -170,13 +190,16 @@ for path in root.rglob('*'):
               '--mount','type=bind,src='+str(run/'fixture.json')+',dst=/fixture.json,readonly',
               '--mount','type=bind,src='+mountpoint+',dst='+mountpoint+',readonly',
               '--mount','type=bind,src=/var/run/docker.sock,dst=/var/run/docker.sock',
-              PYTHON_IMAGE,'python','-B','/ops/test_staged_owner_linux.py','--linux']
+              *(['--mount','type=bind,src='+str(run/'backup-inputs')+',dst=/backup-inputs,readonly'] if backup_dependencies else []),
+              controller_image,'python','-B','/ops/test_staged_owner_linux.py','--linux']
         result=docker(args,timeout=600,check=False)
         (run/'stdout.txt').write_bytes(result.stdout);(run/'stderr.txt').write_bytes(result.stderr)
         assert result.returncode == 0, result.stderr.decode(errors='replace')[-7000:]
         proof=json.loads(result.stdout)
         assert source_pins=={name:sha((modules/name).read_bytes()) for name in source_pins}, 'Test sources changed during run'
         helper.recheck(prepared['sourcePins'])
+        for entry in backup_sources.values():assert sha(Path(entry['path']).read_bytes())==entry['sha256']
+        if backup_sources:proof.update(backupSourcePins=backup_sources,backupTestDependencies=dependencies)
         proof.update(localDockerContext='desktop-linux',sourceFixtureOnly=True,productionEvidence=False,
                      ownerSha256=sha((modules/'staged-owner.py').read_bytes()),
                      protocolSha256=sha((modules/'staged-protocol.py').read_bytes()),
@@ -282,6 +305,10 @@ def linux_runner():
     for role in O.ROLES:
         journal.begin('volume',role);journal.acknowledge('volume',role,plan['volumes'][role]['name'])
     journal.status('stopped')
+    if c.get('backupFixture'):
+        try:load('/backup-inputs/test_maintenance_backup_linux.py').run(O,inputs,journal,c)
+        finally:journal.close()
+        return
     if c.get('databaseObservationFixture'):
         try:linux_database_observation_cases(O,inputs,journal,c)
         finally:journal.close()
@@ -665,5 +692,6 @@ if __name__=='__main__':
     if sys.argv[1:]==['--local']:local_runner()
     elif sys.argv[1:]==['--promotion-local']:local_runner(promotion=True)
     elif sys.argv[1:]==['--database-observation-local']:local_runner(database_observation=True)
+    elif len(sys.argv)==3 and sys.argv[1]=='--backup-local':local_runner(backup_dependencies=sys.argv[2])
     elif sys.argv[1:]==['--linux']:linux_runner()
     else:raise SystemExit('Use --local for explicit isolated desktop-linux test; no implicit Docker actions')

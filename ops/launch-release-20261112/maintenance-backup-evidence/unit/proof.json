@@ -1,0 +1,10 @@
+{
+  "status": "passed",
+  "cases": 6,
+  "linux": true,
+  "skipped": 0,
+  "sourcePins": {
+    "maintenance_backup.py": "54e9d3a415355fb60e9016ec22aa011d0928563f9e2aa1f0b4d2d7e6310367d0",
+    "test_maintenance_backup.py": "ec408fba3773444ee0fdec5c385cab2b6620156793e490042d18d3b99e645871"
+  }
+}

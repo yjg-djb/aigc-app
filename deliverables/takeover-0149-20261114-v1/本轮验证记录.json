@@ -2073,5 +2073,21 @@
     "serverExecutionPackageReady": false,
     "fullServerFlowVerified": false,
     "deploymentReady": false
+  },
+  "maintenanceDatabaseObservation": {
+    "status": "local-real-databases-passed",
+    "unitCases": 5,
+    "realCases": 3,
+    "evidence": "ops/launch-release-20261112/staged-database-observation-validation.json",
+    "continuousWriterExclusionProven": false
+  },
+  "coverageBoundMaintenanceBackup": {
+    "status": "local-combination-passed",
+    "unitCases": 6,
+    "realCases": 2,
+    "evidence": "ops/launch-release-20261112/maintenance-backup-validation.json",
+    "independentRecoveryCustodyVerified": false,
+    "completeExecutionPackage": false,
+    "wholePackageRehearsal": false
   }
 }
