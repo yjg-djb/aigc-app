@@ -103,7 +103,7 @@ async function currentState(tx: QueryExecutor, lock: boolean) {
   const row = (await tx.query("select version,policy,effective_at from ai_experience_policy.releases where cancelled_at is null and effective_at<=$1 order by effective_at desc,version desc limit 1", [clock])).rows[0];
   const p = row ? policy(row.policy) : null;
   const current: Current | null = row ? { version: Number(row.version), effectiveAt: iso(row.effective_at), policy: p!, policySha256: digest(p) } : null;
-  return { revision: Number(state.revision), current, checkedAt: iso(clock) };
+  return { revision: Number(state.revision), current, checkedAt: iso(clock), rawPolicySha256: row ? digest(row.policy) : null };
 }
 function planPayload(input: Omit<Daily30Plan, "planSha256">): Daily30Plan { return { ...input, planSha256: digest(input) }; }
 export function captureDaily30Plan(input: unknown): Daily30Plan {
@@ -182,5 +182,53 @@ export async function applyDaily30(db: Database, input: unknown): Promise<{ repl
       [actor.id, AUDIT_ACTION, auditKey, plan.reason, JSON.stringify({ revision: plan.expectedRevision, current: plan.current }), JSON.stringify(receipt),
         JSON.stringify({ planSha256: plan.planSha256, receiptSha256: digest(receipt), commands: keys })]);
     return { replayed: false, receipt };
+  });
+}
+
+export interface Daily30Verification {
+  status: "daily30-current-policy-verified"; currentPolicyVerified: true;
+  database: typeof TARGET_DATABASE; schema: typeof AI_EXPERIENCE_RELEASE_SCHEMA; ledgerSha256: string;
+  operationId: string; actorId: string; planSha256: string; receiptSha256: string;
+  checkedAt: string; revision: number; current: Current; draft: null; scheduled: null;
+  databaseWrites: 0; verificationScope: "read-only-database-snapshot";
+}
+/** Re-read committed authority, never call apply or infer current state from its historical receipt.
+ * This protected-database diagnostic does not re-authorize publication or acquire write locks.
+ * It attests one database snapshot only; the release controller owns writer quiescence and freshness.
+ */
+export async function verifyDaily30(db: Database, input: unknown): Promise<Daily30Verification> {
+  const plan = captureDaily30Plan(input);
+  return db.run(async tx => {
+    await tx.query("set transaction isolation level repeatable read read only");
+    await tx.query("set local statement_timeout='15s'");
+    await gates(tx);
+    const rows = (await tx.query("select actor_id,action,metadata,after_state from platform_admin_audit_events where source_event_key=$1",
+      [`launch-daily30:${plan.operationId}`])).rows;
+    if (rows.length === 0) fail("DAILY30_PUBLICATION_RECEIPT_REQUIRED");
+    const row = rows[0]!, metadata = row.metadata as Record<string, unknown> | null;
+    if (rows.length !== 1 || row.actor_id !== plan.actor.id || row.action !== AUDIT_ACTION || metadata?.planSha256 !== plan.planSha256)
+      fail("DAILY30_OPERATION_CONFLICT");
+    const receipt = row.after_state as Daily30Receipt | null;
+    const receiptKeys = ["format", "database", "schema", "operationId", "actorId", "planSha256", "previousRevision", "publishedVersion", "publishedAt", "policy"];
+    if (!receipt || Object.keys(receipt).sort().join(",") !== receiptKeys.sort().join(",")
+      || receipt.format !== "ido-daily30-receipt-v1" || receipt.database !== TARGET_DATABASE || receipt.schema !== AI_EXPERIENCE_RELEASE_SCHEMA
+      || receipt.operationId !== plan.operationId || receipt.actorId !== plan.actor.id || receipt.planSha256 !== plan.planSha256
+      || receipt.previousRevision !== plan.expectedRevision || receipt.publishedVersion !== plan.expectedRevision + 2
+      || typeof receipt.publishedAt !== "string" || !Number.isFinite(Date.parse(receipt.publishedAt))
+      || new Date(receipt.publishedAt).toISOString() !== receipt.publishedAt
+      || digest(receipt.policy) !== digest(plan.nextPolicy) || digest(receipt) !== metadata?.receiptSha256
+      || !Array.isArray(metadata?.commands)
+      || digest(metadata.commands) !== digest([commandKey(plan.operationId, "save_draft"), commandKey(plan.operationId, "publish")]))
+      fail("DAILY30_RECEIPT_INVALID");
+    const state = await currentState(tx, false), current = state.current;
+    if (state.revision !== receipt.publishedVersion || current?.version !== receipt.publishedVersion
+      || current.effectiveAt !== receipt.publishedAt || current.policySha256 !== digest(receipt.policy)
+      || state.rawPolicySha256 !== digest(receipt.policy))
+      fail("DAILY30_CURRENT_POLICY_CHANGED");
+    return { status: "daily30-current-policy-verified", currentPolicyVerified: true,
+      database: TARGET_DATABASE, schema: AI_EXPERIENCE_RELEASE_SCHEMA, ledgerSha256,
+      operationId: plan.operationId, actorId: plan.actor.id, planSha256: plan.planSha256, receiptSha256: digest(receipt),
+      checkedAt: state.checkedAt, revision: state.revision, current, draft: null, scheduled: null,
+      databaseWrites: 0, verificationScope: "read-only-database-snapshot" };
   });
 }

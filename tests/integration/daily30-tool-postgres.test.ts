@@ -16,7 +16,7 @@ import { installOutputReviewSchema } from "../../server/storage/postgres/agent-o
 import { installExperiencePolicySchema } from "../../server/storage/postgres/ai-experience-policy-schema.ts";
 import { installExperienceRuntime } from "../../server/storage/postgres/ai-experience-runtime-schema.ts";
 import { createPostgresExperiencePolicyRepository } from "../../server/storage/postgres/ai-experience-policy-repository.ts";
-import { applyDaily30, captureDaily30Plan, commandKey, digest, planDaily30, TARGET_DATABASE, type Daily30Plan } from "../../ops/launch-readiness-20261111/daily30.ts";
+import { applyDaily30, captureDaily30Plan, commandKey, digest, planDaily30, verifyDaily30, TARGET_DATABASE, type Daily30Plan } from "../../ops/launch-readiness-20261111/daily30.ts";
 import { runDaily30Cli } from "../../ops/launch-readiness-20261111/daily30-cli.ts";
 import type { ExperiencePolicy } from "../../shared/ai-experience-policy.ts";
 
@@ -84,6 +84,67 @@ describe.skipIf(!connection).sequential("daily30 reviewed operator tool on actua
     expect(result).toMatchObject({ replayed: false, receipt: { publishedVersion: 2, policy: prepared.nextPolicy } });
     expect(await counts()).toEqual({ requests: 2, releases: 1, audit: 3, revision: 2, draft: null });
     expect((await db.query("select action from platform_admin_audit_events order by created_at,id")).rows.map(r => r.action).sort()).toEqual(["ai.experience.save_draft", "ai.experience.publish", "launch.daily30.publish"].sort());
+  });
+  it("verifies the currently effective publication from its audited receipt without any writes", async () => {
+    const prepared = await plan();
+    await expect(verifyDaily30(db, prepared)).rejects.toMatchObject({ code: "DAILY30_PUBLICATION_RECEIPT_REQUIRED" });
+    const published = await applyDaily30(db, prepared), before = await counts();
+    const result = await verifyDaily30(db, prepared);
+    expect(result).toMatchObject({ status: "daily30-current-policy-verified", currentPolicyVerified: true,
+      database: TARGET_DATABASE, operationId: prepared.operationId, actorId: actor, planSha256: prepared.planSha256,
+      receiptSha256: digest(published.receipt), revision: 2, draft: null, scheduled: null, databaseWrites: 0,
+      current: { version: 2, effectiveAt: published.receipt.publishedAt, policySha256: digest(prepared.nextPolicy) },
+      verificationScope: "read-only-database-snapshot" });
+    expect(new Date(result.checkedAt).getTime()).toBeGreaterThanOrEqual(new Date(published.receipt.publishedAt).getTime());
+    expect(await counts()).toEqual(before);
+    await expect(verifyDaily30(admin, prepared)).rejects.toMatchObject({ code: "DAILY30_DATABASE_MISMATCH" });
+  });
+  it.each(["different-policy", "same-policy", "policy-hash", "policy-extra-field", "revision", "effective-time"])("refuses historical evidence after %s changes and leaves current state untouched", async change => {
+    const prepared = await plan(); await applyDaily30(db, prepared);
+    if (change === "different-policy") await publish();
+    if (change === "same-policy") await publish(prepared.nextPolicy);
+    if (change === "policy-hash") await db.query("update ai_experience_policy.releases set policy=jsonb_set(policy,'{protection,cooldownSeconds}','18')");
+    if (change === "policy-extra-field") await db.query("update ai_experience_policy.releases set policy=jsonb_set(policy,'{unexpectedField}','true')");
+    if (change === "revision") await db.query("update ai_experience_policy.state set revision=revision+1");
+    if (change === "effective-time") await db.query("update ai_experience_policy.releases set effective_at=effective_at-interval '1 second'");
+    const before = await counts(), current = (await repository().read()).current;
+    await expect(verifyDaily30(db, prepared)).rejects.toMatchObject({ code: change === "policy-extra-field" ? "DAILY30_POLICY_INVALID" : "DAILY30_CURRENT_POLICY_CHANGED" });
+    expect(await counts()).toEqual(before); expect((await repository().read()).current).toEqual(current);
+    expect((await applyDaily30(db, prepared)).replayed).toBe(true);
+  });
+  it.each(["draft", "scheduled"])("refuses an existing %s even when the historical policy is still effective", async change => {
+    const prepared = await plan(); await applyDaily30(db, prepared);
+    if (change === "draft") await save();
+    else await publish(p(), new Date(Date.now() + 120000).toISOString());
+    const before = await counts();
+    await expect(verifyDaily30(db, prepared)).rejects.toMatchObject({ code: change === "draft" ? "DAILY30_EXISTING_DRAFT" : "DAILY30_EXISTING_SCHEDULED" });
+    expect(await counts()).toEqual(before);
+  });
+  it("binds readback to the exact reviewed operation and immutable publication receipt", async () => {
+    const prepared = await plan(); await applyDaily30(db, prepared);
+    const changed = { ...prepared, reason: "Synthetic changed review reason" }, { planSha256: _old, ...body } = changed;
+    void _old;
+    const before = await counts();
+    await expect(verifyDaily30(db, { ...body, planSha256: digest(body) })).rejects.toMatchObject({ code: "DAILY30_OPERATION_CONFLICT" });
+    expect(await counts()).toEqual(before);
+  });
+  it("runs actual CLI verify as a separate read-only step and refuses later policy changes", async () => {
+    const prepared = await plan(), folder = await mkdtemp(join(tmpdir(), "ido-daily30-verify-")), file = join(folder, "plan.json");
+    await writeFile(file, JSON.stringify(prepared, null, 2) + "\n");
+    const env = { ...process.env, DATABASE_URL: url }, args = ["ops/launch-readiness-20261111/daily30-cli.ts", "verify", "--plan", file];
+    try {
+      await applyDaily30(db, prepared); const before = await counts();
+      const output = execFileSync(process.execPath, args, { env, encoding: "utf8" });
+      expect(JSON.parse(output)).toMatchObject({ status: "daily30-current-policy-verified", currentPolicyVerified: true, databaseWrites: 0 });
+      expect(output).not.toContain("synthetic_only"); expect(await counts()).toEqual(before);
+      await publish(); const later = await counts(), stdout: string[] = [], stderr: string[] = [];
+      const code = await runDaily30Cli(args.slice(1), { environment: env, createDatabase: createPostgresDatabase,
+        stdout: value => stdout.push(value), stderr: value => stderr.push(value) });
+      expect(code).toBe(1); expect(stdout).toEqual([]); expect(stderr).toHaveLength(1);
+      expect(JSON.parse(stderr[0]!)).toMatchObject({ status: "daily30-refused", code: "DAILY30_CURRENT_POLICY_CHANGED",
+        currentPolicyVerified: false, databaseWrites: 0, operationId: prepared.operationId });
+      expect(await counts()).toEqual(later);
+    } finally { await rm(folder, { recursive: true, force: true }); }
   });
   it("preserves every existing protection and purchase value, changing only total/reset", async () => {
     await publish(); const prepared = await plan();

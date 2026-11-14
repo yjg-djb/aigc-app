@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { createPostgresDatabase } from "../../server/storage/postgres/database.ts";
-import { applyDaily30, captureDaily30Plan, isDaily30Refusal, planDaily30, TARGET_DATABASE, type Daily30Plan } from "./daily30.ts";
+import { applyDaily30, captureDaily30Plan, isDaily30Refusal, planDaily30, verifyDaily30, TARGET_DATABASE, type Daily30Plan } from "./daily30.ts";
 
 interface CliDependencies {
   environment: NodeJS.ProcessEnv;
@@ -21,10 +21,11 @@ function safeCode(error: unknown): string {
 export async function runDaily30Cli(args: readonly string[], dependencies: CliDependencies = defaults): Promise<number> {
   let db: ReturnType<typeof createPostgresDatabase> | undefined, plan: Daily30Plan | undefined;
   let applyStarted = false, failed = false, exitCode = 0;
+  const verifyMode = args[0] === "verify";
   let output: Record<string, unknown>;
   try {
     const [mode, ...raw] = args, options = new Map<string, string>();
-    if (mode !== "plan" && mode !== "apply") throw Error("DAILY30_USAGE");
+    if (mode !== "plan" && mode !== "apply" && mode !== "verify") throw Error("DAILY30_USAGE");
     for (let n = 0; n < raw.length; n += 2) {
       const key = raw[n], value = raw[n + 1];
       if (!key || !value || options.has(key)) throw Error("DAILY30_ARGUMENT_INVALID");
@@ -36,7 +37,7 @@ export async function runDaily30Cli(args: readonly string[], dependencies: CliDe
     if (!connection) throw Error("DAILY30_DATABASE_ENV_REQUIRED");
     const url = new URL(connection);
     if (!["postgres:", "postgresql:"].includes(url.protocol) || decodeURIComponent(url.pathname) !== `/${TARGET_DATABASE}`) throw Error("DAILY30_DATABASE_MISMATCH");
-    if (mode === "apply") {
+    if (mode === "apply" || mode === "verify") {
       const bytes = readFileSync(options.get("--plan")!);
       if (bytes.length > 32768) throw Error("DAILY30_PLAN_TOO_LARGE");
       const content = bytes.toString("utf8").replaceAll("\r\n", "\n"), input: unknown = JSON.parse(content);
@@ -48,6 +49,8 @@ export async function runDaily30Cli(args: readonly string[], dependencies: CliDe
       plan = await planDaily30(db, options.get("--actor")!, options.get("--operation")!, options.get("--reason")!);
       writeFileSync(options.get("--out")!, JSON.stringify(plan, null, 2) + "\n", { flag: "wx", mode: 0o600 });
       output = { status: "daily30-plan-created-not-applied", planSha256: plan.planSha256, plan };
+    } else if (mode === "verify") {
+      output = { ...await verifyDaily30(db, plan) };
     } else {
       applyStarted = true;
       const result = await applyDaily30(db, plan);
@@ -58,6 +61,7 @@ export async function runDaily30Cli(args: readonly string[], dependencies: CliDe
     failed = true; exitCode = 1;
     // Only the tool's actual validation type proves refusal. Never infer transaction outcome from an error string/code.
     output = { status: applyStarted && !isDaily30Refusal(error) ? "daily30-outcome-unknown" : "daily30-refused", code: safeCode(error),
+      ...(verifyMode ? { currentPolicyVerified: false, databaseWrites: 0 } : {}),
       ...(plan ? { operationId: plan.operationId, actorId: plan.actor.id, planSha256: plan.planSha256 } : {}) };
   }
   if (db) {

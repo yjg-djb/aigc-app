@@ -2,7 +2,7 @@
 
 本工具只配置既有“创作与展示规则”：每个账号创作、展示合计每日 30 次，按 Asia/Shanghai 零点恢复。不生成图片，不充值付费积分，不调用 AI、支付或云构建，不部署服务、不迁移数据库。
 
-**执行顺序必须是：**用户获批的新 iOS／安卓二进制已加入 0149 支持并完成安装验证 → 服务完成精确 0149 迁移、体验 runtime 已安装 → 真实宿主启动和健康检查通过 → 用本工具生成审核计划 → 审核计划后执行 apply。当前已交付的 iOS 35／安卓 27 不是本次 0149 安装验证证据；本目录不声称用户已经安装新兼容包。服务器命令仍由用户执行。
+**执行顺序必须是：**用户获批的新 iOS／安卓二进制已加入 0149 支持并完成安装验证 → 服务完成精确 0149 迁移、体验 runtime 已安装 → 真实宿主启动和健康检查通过 → 用本工具生成审核计划 → 审核计划后执行 apply → 独立执行 verify 回读当前政策。2026-11-13 已有 iOS 36／安卓 28 构建回执，支持 0148/0149；用户反馈属于部分检查，完整真机业务验收仍须单独记录，不在这里要求重复构建。服务器命令仍由用户执行。
 
 ## 固定范围
 
@@ -35,9 +35,21 @@ apply 会重新校验计划结构与摘要、数据库、真实账号和权限�
 
 两种成功输出均明确 `currentPolicyVerified:false`：发布回执只证明该操作在对应时间已提交；控制器开放入口前必须重新读取当前生效政策和 revision，核对它仍是预期配置。历史回执不能作为当前政策仍有效的证据。
 
+2026-11-14 新增独立当前政策核验：
+
+```bash
+node ops/launch-readiness-20261111/daily30-cli.ts verify --plan /var/tmp/ido-daily30-reviewed-plan.json
+```
+
+verify 不调用 apply，不重新发布或建草稿。在同一个 REPEATABLE READ READ ONLY 数据库事务中读取原始审计回执，核对操作、actor、计划摘要、回执摘要及两项子命令键；再次校验精确0149账本/runtime，要求当前 revision、政策 version、完整政策 JSON 摘要和生效时间仍与该回执完全一致，且没有草稿或定时发布。
+
+成功返回 `daily30-current-policy-verified`、`currentPolicyVerified:true`、`databaseWrites:0`，并含 `checkedAt`、版本、revision、planSha256、receiptSha256。未发布、后续政策变化（即使再次发布同样的30次）、新增草稿/定时发布、审计绑定不符均拒绝，返回 `currentPolicyVerified:false`。回读属于数据库诊断，不重新授予发布权限。
+
+发布控制器必须同时要求退出码0和成功状态，绑定同一原计划/操作，并在开放前后重新执行。证明范围严格为 `read-only-database-snapshot`：它不证明之后没有发生变更，不代替停写、实际 API/Agent 或真机业务验收。
+
 CLI 只输出一条最终 JSON，不因资源清理失败再输出相反的拒绝结果。结果与退出码的含义为：
 
-- 返回码 0：计划创建成功、首次发布提交成功或仅历史回执重放。
+- 返回码 0：计划创建成功、首次发布提交成功、仅历史回执重放或 verify 当前政策核验成功；须按 status 区分，只有 verify 的成功输出声明 currentPolicyVerified:true。
 - 返回码 1、`daily30-refused`：参数/计划错误，或工具自己明确校验拒绝。业务拒绝按私有错误类型识别，不依赖错误文字或 code 字符串。
 - 返回码 1、`daily30-outcome-unknown`：apply 开始后遇到不能证明未提交的连接、COMMIT 确认或事务资源交接异常。保留 operationId / actorId / planSha256，不能据此声称政策未发布，也不能自动换 key 重发。
 - 返回码 2、附 `cleanup.status=daily30-cleanup-failed`：数据库池清理失败。已经确认的发布/历史回执状态保持；原先不确定的结果也保持不确定。暂停后续步骤并保留证据。
@@ -63,3 +75,5 @@ node node_modules/typescript/bin/tsc -p ops/launch-readiness-20261111/daily30-te
 ```
 
 这些是本地合成数据库证据，不能当作服务器已启用 30 次或新 APP 真机已通过。遵循 [经验教训与规则](../../docs/handoff/经验教训与规则.md)，特别是 R3 服务器由用户执行、R6 不重跑历史部署、R9 不把构建/本地测试当作上线。
+
+2026-11-14 回读增量验证：既有及新增 PostgreSQL/结构测试 33/33 通过，含真实 CLI 回读、无发布回执拒绝、政策/版本/摘要/生效时间/草稿/定时发布变化拒绝及读前读后计数不变。使用本地独立临时数据库，线上政策未改变；原 validation.json 保留历史时点，不覆盖。
