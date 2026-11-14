@@ -309,3 +309,14 @@ ops/launch-release-20261112/test_host_maintenance.py text eol=lf
 
 ops/launch-release-20261112/host-unit-control-validation.json -text
 ops/launch-release-20261112/host-unit-control-evidence/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+
+ops/launch-release-20261112/old_runtime_resources.py text eol=lf
+
+ops/launch-release-20261112/resource_fixture.py text eol=lf
+
+ops/launch-release-20261112/test_old_runtime_resources.py text eol=lf
+
+ops/launch-release-20261112/test_resource_source.py text eol=lf
+
+ops/launch-release-20261112/old-runtime-resources-validation.json -text
+ops/launch-release-20261112/old-runtime-resources-evidence/** -text whitespace=trailing-space,space-before-tab,cr-at-eol

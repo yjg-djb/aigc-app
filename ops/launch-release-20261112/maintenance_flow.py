@@ -74,7 +74,7 @@ class MaintenanceFlow:
                  authenticate_other_controls, close_admission, verify_admission_closed,
                  verify_owner_units, read_owner_state, verify_resources_stopped,
                  observe_unit=C.observe, execute_stop=stop_owner_command, stop_timeout=300,
-                 prepare_other_controls=None):
+                 prepare_other_controls=None, capture_resources=None):
         require(type(journal) is M.MaintenanceJournal and journal.writable and journal.token is None,
                 'FLOW_NEW_JOURNAL_REQUIRED')
         require(type(stop_timeout) in (int, float) and 0 < stop_timeout <= 630, 'FLOW_STOP_TIMEOUT')
@@ -101,6 +101,8 @@ class MaintenanceFlow:
         require(prepare_other_controls is None or callable(prepare_other_controls), 'FLOW_CONTROL_PREPARER')
         self.prepare_other_controls = prepare_other_controls
         self.controls_prepared = prepare_other_controls is None
+        require(capture_resources is None or callable(capture_resources), 'FLOW_RESOURCE_CAPTURE')
+        self.capture_resources = capture_resources
         self.journal, self.full_raw = journal, full_inventory_raw
         self.authenticate_inventory, self.authenticate_other_controls = authenticate_inventory, authenticate_other_controls
         self.close_admission, self.verify_admission_closed = close_admission, verify_admission_closed
@@ -181,6 +183,12 @@ class MaintenanceFlow:
             require(self.journal.snapshot()['revision'] == 0, 'FLOW_FRESH_RECORD_REQUIRED')
             self.check(closed=False)
             before = state(self.read_owner_state(), self.journal.plan)
+            if self.capture_resources is not None:
+                result['resourceBaseline'] = self.capture_resources(copy.deepcopy(before))
+                require(type(result['resourceBaseline']) is dict and bool(result['resourceBaseline']),
+                    'FLOW_RESOURCE_CAPTURE_REQUIRED')
+                require(self.read_owner_state() == before, 'FLOW_RESOURCE_CAPTURE_STATE_CHANGED')
+                self.check(closed=False)
             for name in UNITS:
                 observation = self.observe_unit(name)
                 require(observation['name'] == name and observation['bootId'] == C.boot_id()
@@ -232,7 +240,7 @@ class MaintenanceFlow:
             result.update(status='old-owner-stopped-awaiting-quiescence-and-handoff', stopped=stopped)
         except Exception as error:
             result.update(status='unknown' if token is not None and token.dispatched else 'refused',
-                errorCode=str(error) if type(error) is ValueError and re.fullmatch(r'(?:FLOW|MAINTENANCE|COOPERATIVE|HOSTCONTROL)_[A-Z0-9_]{1,90}', str(error))
+                errorCode=str(error) if type(error) is ValueError and re.fullmatch(r'(?:FLOW|MAINTENANCE|COOPERATIVE|HOSTCONTROL|RESOURCE)_[A-Z0-9_]{1,90}', str(error))
                     else type(error).__name__, nextAction='read-only-review-no-replay')
             # Persisted attempted records are deliberately not repaired/replayed.
         finally:
