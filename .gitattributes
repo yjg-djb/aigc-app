@@ -79,3 +79,9 @@ deliverables/production-api-http-20261111-v1/** -text
 deliverables/production-api-certificate-20261111-v1/** -text
 deliverables/production-api-https-20261111-v1/** -text
 deliverables/production-api-renewal-20261111-v1/** -text
+
+# Takeover command checksums cover exact reviewed and pasted bytes.
+deliverables/takeover-0149-20261114-v1/*.txt -text
+
+# Baseline authentication memory command pins the reviewed source bytes.
+ops/launch-release-20261112/host-baseline.py text eol=lf
