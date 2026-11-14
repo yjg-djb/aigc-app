@@ -8,9 +8,13 @@
   "historicalPublisherAndDiskSnapshotOnly": true,
   "independentReview": "no-blocking-findings",
   "coreAndWrapperFullChainPassed": true,
-  "serverExecuted": false,
+  "serverExecuted": true,
   "clipboardReadbackVerified": true,
   "databaseWrites": 0,
   "servicesChanged": false,
-  "deploymentReady": false
+  "deploymentReady": false,
+  "userReportedStatus": "host-baseline-authenticated",
+  "userReportedObservedAt": "2026-11-14T09:05:45.273056+00:00",
+  "returnedEvidence": "服务器原发布来源认证-用户回传.json",
+  "evidenceOrigin": "user-pasted JSON; whitespace normalized, terminal echo prefix omitted"
 }
