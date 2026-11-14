@@ -63,7 +63,9 @@ class MaintenanceFlow:
 
     authenticate_other_controls must return verified observations for every
     non-cooperative/non-owner domain in the FULL inventory. It is read-only:
-    any necessary external unit mutations must already have durable receipts.
+    prepare_other_controls, when supplied, runs within the durable parent
+    suppress-writers attempt. Its preflight observations may be ready-to-suppress;
+    after it returns, every other domain must be suppressed or verified-no-writes.
     verify_owner_units authenticates the original main and stop-only recovery.
     verify_resources_stopped must inspect original container/network absence
     and unchanged source volumes, not merely read state.json.
@@ -71,7 +73,8 @@ class MaintenanceFlow:
     def __init__(self, journal, full_inventory_raw, selection, *, authenticate_inventory,
                  authenticate_other_controls, close_admission, verify_admission_closed,
                  verify_owner_units, read_owner_state, verify_resources_stopped,
-                 observe_unit=C.observe, execute_stop=stop_owner_command, stop_timeout=300):
+                 observe_unit=C.observe, execute_stop=stop_owner_command, stop_timeout=300,
+                 prepare_other_controls=None):
         require(type(journal) is M.MaintenanceJournal and journal.writable and journal.token is None,
                 'FLOW_NEW_JOURNAL_REQUIRED')
         require(type(stop_timeout) in (int, float) and 0 < stop_timeout <= 630, 'FLOW_STOP_TIMEOUT')
@@ -95,6 +98,9 @@ class MaintenanceFlow:
             verify_admission_closed, verify_owner_units, read_owner_state, verify_resources_stopped,
             observe_unit, execute_stop)
         require(all(callable(value) for value in callbacks), 'FLOW_AUTHENTICATED_ADAPTERS_REQUIRED')
+        require(prepare_other_controls is None or callable(prepare_other_controls), 'FLOW_CONTROL_PREPARER')
+        self.prepare_other_controls = prepare_other_controls
+        self.controls_prepared = prepare_other_controls is None
         self.journal, self.full_raw = journal, full_inventory_raw
         self.authenticate_inventory, self.authenticate_other_controls = authenticate_inventory, authenticate_other_controls
         self.close_admission, self.verify_admission_closed = close_admission, verify_admission_closed
@@ -113,7 +119,8 @@ class MaintenanceFlow:
         require(type(controls) is dict and set(controls) == self.others, 'FLOW_OTHER_CONTROLS_INCOMPLETE')
         for observation in controls.values():
             require(type(observation) is dict and set(observation) == {'state', 'evidenceSha256'}
-                and observation['state'] in ('suppressed', 'verified-no-writes')
+                and observation['state'] in (('suppressed', 'verified-no-writes') if self.controls_prepared
+                    else ('suppressed', 'verified-no-writes', 'ready-to-suppress'))
                 and M.digest(observation['evidenceSha256']), 'FLOW_OTHER_CONTROLS_UNVERIFIED')
         require(self.verify_owner_units() is True, 'FLOW_OWNER_UNITS_UNVERIFIED')
         if closed:
@@ -188,12 +195,18 @@ class MaintenanceFlow:
             result['stage'] = 'suppress-writers'
             token = self.journal.attempt('suppress-writers')
             self.journal.authorize_dispatch(token)
+            preparation = None
+            if self.prepare_other_controls is not None:
+                preparation = self.prepare_other_controls(self.journal, token)
+                require(type(preparation) is dict and bool(preparation), 'FLOW_CONTROL_PREPARATION_REQUIRED')
+                self.controls_prepared = True
+                self.check(closed=True)
             self.child = C.UnitLedger.create(self.journal, token, self.full_raw, self.selection,
                 self.authenticate_inventory, lambda *_: self.check(closed=True) is not None)
             cooperative = C.stop_cooperating_subset(self.child, observe_unit=self.observe_unit)
             require(cooperative['subdomainComplete'] is True, 'FLOW_COOPERATIVE_STOP_UNCONFIRMED')
             controls = self.check(closed=True)
-            self.finish(token, dict(cooperative=cooperative, otherControls=controls,
+            self.finish(token, dict(cooperative=cooperative, otherControls=controls, preparation=preparation,
                 ownerDeferredToNextStage=True, globalQuiescence=False), closed=True)
             result['completedStages'].append('suppress-writers')
             # Close the sealed child handle before completing another parent action.
@@ -219,7 +232,7 @@ class MaintenanceFlow:
             result.update(status='old-owner-stopped-awaiting-quiescence-and-handoff', stopped=stopped)
         except Exception as error:
             result.update(status='unknown' if token is not None and token.dispatched else 'refused',
-                errorCode=str(error) if type(error) is ValueError and re.fullmatch(r'(?:FLOW|MAINTENANCE|COOPERATIVE)_[A-Z0-9_]{1,90}', str(error))
+                errorCode=str(error) if type(error) is ValueError and re.fullmatch(r'(?:FLOW|MAINTENANCE|COOPERATIVE|HOSTCONTROL)_[A-Z0-9_]{1,90}', str(error))
                     else type(error).__name__, nextAction='read-only-review-no-replay')
             # Persisted attempted records are deliberately not repaired/replayed.
         finally:

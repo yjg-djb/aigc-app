@@ -1,0 +1,423 @@
+{
+  "applicationResourcesVerified": false,
+  "cases": [
+    {
+      "case": "success",
+      "controllerWaitStatus": 0,
+      "error": "{'result': {'format': 'ido-launch0149-maintenance-prefix-v1', 'status': 'unknown', 'stage': 'suppress-writers', 'completedStages': ['close-admission'], 'ownerStopDispatched': False, 'automaticRetry': False, 'migrationExecuted': False, 'templateHandoffExecuted': False, 'writerQuiescenceVerified': False, 'deploymentReady': False, 'errorCode': 'HOSTCONTROL_LOADED_CONFIGURATION_MISMATCH', 'nextAction': 'read-only-review-no-replay'}, 'parent': {'format': 'ido-launch0149-maintenance-journal-observation-v1', 'operationId': 'a8f7b10d-6035-48cd-95ad-6f6031c15661', 'planSha256': 'b5bc672576b889e4bd4756b3079dc3c3174422d799f604dbbdc1b1a8047578b3', 'recordSha256': '0d3c77c97fbb1e6b6a60329df1d13c8b76bebb525c0eae9235caab566a6f6227', 'revision': 3, 'lastAction': 'suppress-writers', 'lastPhase': 'attempted', 'reopenedDispatchAllowed': False, 'actionsExecutedByJournal': 0, 'writerQuiescenceVerified': False, 'deploymentReady': False}, 'dispatch': [], 'replayRefused': True, 'configurationMismatch': {'unit': 'ido-host-394d97425c2541af92b62b57b4db4f16-external.service', 'fields': ['service']}, 'fixtureMismatchValues': {'service': {'Type': 'exec', 'User': '', 'Group': '', 'Restart': 'no', 'KillMode': 'control-group', 'WatchdogUSec': 18446744073709551615, 'ExecStartPre': [], 'ExecStart': [['/usr/bin/sleep', ['/usr/bin/sleep', '600'], False]], 'ExecStartPost': [], 'ExecStop': [], 'ExecStopPost': [], 'ExecReload': []}}}",
+      "errorType": "AssertionError",
+      "observation": {
+        "configurationMismatch": {
+          "fields": [
+            "service"
+          ],
+          "unit": "ido-host-394d97425c2541af92b62b57b4db4f16-external.service"
+        },
+        "dispatch": [],
+        "fixtureMismatchValues": {
+          "service": {
+            "ExecReload": [],
+            "ExecStart": [
+              [
+                "/usr/bin/sleep",
+                [
+                  "/usr/bin/sleep",
+                  "600"
+                ],
+                false
+              ]
+            ],
+            "ExecStartPost": [],
+            "ExecStartPre": [],
+            "ExecStop": [],
+            "ExecStopPost": [],
+            "Group": "",
+            "KillMode": "control-group",
+            "Restart": "no",
+            "Type": "exec",
+            "User": "",
+            "WatchdogUSec": 18446744073709551615
+          }
+        },
+        "parent": {
+          "actionsExecutedByJournal": 0,
+          "deploymentReady": false,
+          "format": "ido-launch0149-maintenance-journal-observation-v1",
+          "lastAction": "suppress-writers",
+          "lastPhase": "attempted",
+          "operationId": "a8f7b10d-6035-48cd-95ad-6f6031c15661",
+          "planSha256": "b5bc672576b889e4bd4756b3079dc3c3174422d799f604dbbdc1b1a8047578b3",
+          "recordSha256": "0d3c77c97fbb1e6b6a60329df1d13c8b76bebb525c0eae9235caab566a6f6227",
+          "reopenedDispatchAllowed": false,
+          "revision": 3,
+          "writerQuiescenceVerified": false
+        },
+        "replayRefused": true,
+        "result": {
+          "automaticRetry": false,
+          "completedStages": [
+            "close-admission"
+          ],
+          "deploymentReady": false,
+          "errorCode": "HOSTCONTROL_LOADED_CONFIGURATION_MISMATCH",
+          "format": "ido-launch0149-maintenance-prefix-v1",
+          "migrationExecuted": false,
+          "nextAction": "read-only-review-no-replay",
+          "ownerStopDispatched": false,
+          "stage": "suppress-writers",
+          "status": "unknown",
+          "templateHandoffExecuted": false,
+          "writerQuiescenceVerified": false
+        }
+      },
+      "ownedUnitsAndFencesRemoved": true,
+      "status": "failed"
+    },
+    {
+      "case": "source-drift",
+      "controllerWaitStatus": 0,
+      "observation": {
+        "dispatch": [],
+        "error": "HOSTCONTROL_SOURCE_MISMATCH",
+        "errorType": "ValueError",
+        "parent": {
+          "actionsExecutedByJournal": 0,
+          "deploymentReady": false,
+          "format": "ido-launch0149-maintenance-journal-observation-v1",
+          "lastAction": null,
+          "lastPhase": null,
+          "operationId": "ca60c277-c825-4ea6-8fab-2602316e99f3",
+          "planSha256": "40de33c5f1111bf448ebea502487cb7ff7cb6d3599b0f71175bddfc5744fd5c2",
+          "recordSha256": "b57dbe211562f0e54cfa1cf6ae852d66981351c5a9c18c74ee211809622f3cf2",
+          "reopenedDispatchAllowed": false,
+          "revision": 0,
+          "writerQuiescenceVerified": false
+        }
+      },
+      "ownedUnitsAndFencesRemoved": true,
+      "status": "passed"
+    },
+    {
+      "case": "unlisted-dropin",
+      "controllerWaitStatus": 0,
+      "observation": {
+        "dispatch": [],
+        "error": "HOSTCONTROL_LOADED_CONFIGURATION_MISMATCH",
+        "errorType": "ValueError",
+        "parent": {
+          "actionsExecutedByJournal": 0,
+          "deploymentReady": false,
+          "format": "ido-launch0149-maintenance-journal-observation-v1",
+          "lastAction": null,
+          "lastPhase": null,
+          "operationId": "61f36058-8c22-4640-8fea-802830ef9448",
+          "planSha256": "6803a450fc8184bfde49f185c412fdaaabe15bb78eaf16bb4698c50c55e9a5d2",
+          "recordSha256": "6a3b596ceb768ee07d920cbeb89c1a8959964c19c81eda791231689a097eea33",
+          "reopenedDispatchAllowed": false,
+          "revision": 0,
+          "writerQuiescenceVerified": false
+        }
+      },
+      "ownedUnitsAndFencesRemoved": true,
+      "status": "passed"
+    },
+    {
+      "case": "wrong-loaded-config",
+      "controllerWaitStatus": 0,
+      "observation": {
+        "dispatch": [],
+        "error": "HOSTCONTROL_LOADED_CONFIGURATION_MISMATCH",
+        "errorType": "ValueError",
+        "parent": {
+          "actionsExecutedByJournal": 0,
+          "deploymentReady": false,
+          "format": "ido-launch0149-maintenance-journal-observation-v1",
+          "lastAction": null,
+          "lastPhase": null,
+          "operationId": "f82b2c12-6fba-4f3f-9067-960ba4eefed7",
+          "planSha256": "9f7200b684992a98cbaea2afc80f1a2a5417385bd07a9176739f1401ddbee52e",
+          "recordSha256": "9a60fd58ea529a56df6ff48c42d5dad5f48c927e8b52bd18f6fcb3943ea5e7fe",
+          "reopenedDispatchAllowed": false,
+          "revision": 0,
+          "writerQuiescenceVerified": false
+        }
+      },
+      "ownedUnitsAndFencesRemoved": true,
+      "status": "passed"
+    },
+    {
+      "case": "reload-response-lost",
+      "controllerWaitStatus": 0,
+      "observation": {
+        "configurationMismatch": null,
+        "dispatch": [],
+        "parent": {
+          "actionsExecutedByJournal": 0,
+          "deploymentReady": false,
+          "format": "ido-launch0149-maintenance-journal-observation-v1",
+          "lastAction": "suppress-writers",
+          "lastPhase": "attempted",
+          "operationId": "68b89055-838c-42d7-b9b4-0468165277f7",
+          "planSha256": "209f8f4ae5cb4c5609bb17963fb56a02d709d8d0f2fa81e1502e5d31c0823113",
+          "recordSha256": "f33248ea10897e5740b18c76f44df36d482f1f3465268c4dc62e39e264b2e18c",
+          "reopenedDispatchAllowed": false,
+          "revision": 3,
+          "writerQuiescenceVerified": false
+        },
+        "replayRefused": true,
+        "result": {
+          "automaticRetry": false,
+          "completedStages": [
+            "close-admission"
+          ],
+          "deploymentReady": false,
+          "errorCode": "TimeoutError",
+          "format": "ido-launch0149-maintenance-prefix-v1",
+          "migrationExecuted": false,
+          "nextAction": "read-only-review-no-replay",
+          "ownerStopDispatched": false,
+          "stage": "suppress-writers",
+          "status": "unknown",
+          "templateHandoffExecuted": false,
+          "writerQuiescenceVerified": false
+        }
+      },
+      "ownedUnitsAndFencesRemoved": true,
+      "status": "passed"
+    },
+    {
+      "case": "run-guard-revoked",
+      "controllerWaitStatus": 0,
+      "observation": {
+        "configurationMismatch": null,
+        "dispatch": [],
+        "parent": {
+          "actionsExecutedByJournal": 0,
+          "deploymentReady": false,
+          "format": "ido-launch0149-maintenance-journal-observation-v1",
+          "lastAction": "suppress-writers",
+          "lastPhase": "attempted",
+          "operationId": "5a738b12-2d30-4dcc-ae3c-db4e37806df1",
+          "planSha256": "01a458d794a498eab4ef82cc73aa3d34910c262c75244ac0274444d5ea84746f",
+          "recordSha256": "dfc8f80227431e312074241a80139c9a0016263082ef0f82c841eaadc994154b",
+          "reopenedDispatchAllowed": false,
+          "revision": 3,
+          "writerQuiescenceVerified": false
+        },
+        "replayRefused": true,
+        "result": {
+          "automaticRetry": false,
+          "completedStages": [
+            "close-admission"
+          ],
+          "deploymentReady": false,
+          "errorCode": "MAINTENANCE_RUN_GUARD_REFUSED",
+          "format": "ido-launch0149-maintenance-prefix-v1",
+          "migrationExecuted": false,
+          "nextAction": "read-only-review-no-replay",
+          "ownerStopDispatched": false,
+          "stage": "suppress-writers",
+          "status": "unknown",
+          "templateHandoffExecuted": false,
+          "writerQuiescenceVerified": false
+        }
+      },
+      "ownedUnitsAndFencesRemoved": true,
+      "status": "passed"
+    },
+    {
+      "case": "ready-after-preparation",
+      "controllerWaitStatus": 0,
+      "error": "{'result': {'format': 'ido-launch0149-maintenance-prefix-v1', 'status': 'unknown', 'stage': 'suppress-writers', 'completedStages': ['close-admission'], 'ownerStopDispatched': False, 'automaticRetry': False, 'migrationExecuted': False, 'templateHandoffExecuted': False, 'writerQuiescenceVerified': False, 'deploymentReady': False, 'errorCode': 'HOSTCONTROL_LOADED_CONFIGURATION_MISMATCH', 'nextAction': 'read-only-review-no-replay'}, 'parent': {'format': 'ido-launch0149-maintenance-journal-observation-v1', 'operationId': '33045fa9-81f5-4cc6-94be-223f5fb6b7ca', 'planSha256': '628ba06b4a34cceebe4b239be30e1c78986e136d025a901a76ea0c6bb2ee51ec', 'recordSha256': '4e106e944756790bb5ad3adc39b61c860c4f6f0bac60a281263535e7dbdfca66', 'revision': 3, 'lastAction': 'suppress-writers', 'lastPhase': 'attempted', 'reopenedDispatchAllowed': False, 'actionsExecutedByJournal': 0, 'writerQuiescenceVerified': False, 'deploymentReady': False}, 'dispatch': [], 'replayRefused': True, 'configurationMismatch': {'unit': 'ido-host-022ca5fd88b84a8088eadc5173bbfd8f-external.service', 'fields': ['service']}, 'fixtureMismatchValues': {'service': {'Type': 'exec', 'User': '', 'Group': '', 'Restart': 'no', 'KillMode': 'control-group', 'WatchdogUSec': 18446744073709551615, 'ExecStartPre': [], 'ExecStart': [['/usr/bin/sleep', ['/usr/bin/sleep', '600'], False]], 'ExecStartPost': [], 'ExecStop': [], 'ExecStopPost': [], 'ExecReload': []}}}",
+      "errorType": "AssertionError",
+      "observation": {
+        "configurationMismatch": {
+          "fields": [
+            "service"
+          ],
+          "unit": "ido-host-022ca5fd88b84a8088eadc5173bbfd8f-external.service"
+        },
+        "dispatch": [],
+        "fixtureMismatchValues": {
+          "service": {
+            "ExecReload": [],
+            "ExecStart": [
+              [
+                "/usr/bin/sleep",
+                [
+                  "/usr/bin/sleep",
+                  "600"
+                ],
+                false
+              ]
+            ],
+            "ExecStartPost": [],
+            "ExecStartPre": [],
+            "ExecStop": [],
+            "ExecStopPost": [],
+            "Group": "",
+            "KillMode": "control-group",
+            "Restart": "no",
+            "Type": "exec",
+            "User": "",
+            "WatchdogUSec": 18446744073709551615
+          }
+        },
+        "parent": {
+          "actionsExecutedByJournal": 0,
+          "deploymentReady": false,
+          "format": "ido-launch0149-maintenance-journal-observation-v1",
+          "lastAction": "suppress-writers",
+          "lastPhase": "attempted",
+          "operationId": "33045fa9-81f5-4cc6-94be-223f5fb6b7ca",
+          "planSha256": "628ba06b4a34cceebe4b239be30e1c78986e136d025a901a76ea0c6bb2ee51ec",
+          "recordSha256": "4e106e944756790bb5ad3adc39b61c860c4f6f0bac60a281263535e7dbdfca66",
+          "reopenedDispatchAllowed": false,
+          "revision": 3,
+          "writerQuiescenceVerified": false
+        },
+        "replayRefused": true,
+        "result": {
+          "automaticRetry": false,
+          "completedStages": [
+            "close-admission"
+          ],
+          "deploymentReady": false,
+          "errorCode": "HOSTCONTROL_LOADED_CONFIGURATION_MISMATCH",
+          "format": "ido-launch0149-maintenance-prefix-v1",
+          "migrationExecuted": false,
+          "nextAction": "read-only-review-no-replay",
+          "ownerStopDispatched": false,
+          "stage": "suppress-writers",
+          "status": "unknown",
+          "templateHandoffExecuted": false,
+          "writerQuiescenceVerified": false
+        }
+      },
+      "ownedUnitsAndFencesRemoved": true,
+      "status": "failed"
+    },
+    {
+      "case": "controller-killed",
+      "controllerWaitStatus": 9,
+      "error": "{'result': {'format': 'ido-launch0149-maintenance-prefix-v1', 'status': 'unknown', 'stage': 'suppress-writers', 'completedStages': ['close-admission'], 'ownerStopDispatched': False, 'automaticRetry': False, 'migrationExecuted': False, 'templateHandoffExecuted': False, 'writerQuiescenceVerified': False, 'deploymentReady': False, 'errorCode': 'HOSTCONTROL_LOADED_CONFIGURATION_MISMATCH', 'nextAction': 'read-only-review-no-replay'}, 'parent': {'format': 'ido-launch0149-maintenance-journal-observation-v1', 'operationId': '2d7c2785-2271-4ccc-989f-518636c3f7d1', 'planSha256': '19e2a1ea3999ad62bf1ee4cf1b69b70a1279863a32bd80f128b348d9fce876dc', 'recordSha256': 'f1c0a8d7ef91a8f0852487261479a36edfc7d99fa4fa6499208402fcf6c6112c', 'revision': 3, 'lastAction': 'suppress-writers', 'lastPhase': 'attempted', 'reopenedDispatchAllowed': False, 'actionsExecutedByJournal': 0, 'writerQuiescenceVerified': False, 'deploymentReady': False}, 'dispatch': [], 'replayRefused': True, 'configurationMismatch': {'unit': 'ido-host-92d4d763f04a4ab2ac6b97e0f37f5e4b-external.service', 'fields': ['service']}, 'fixtureMismatchValues': {'service': {'Type': 'exec', 'User': '', 'Group': '', 'Restart': 'no', 'KillMode': 'control-group', 'WatchdogUSec': 18446744073709551615, 'ExecStartPre': [], 'ExecStart': [['/usr/bin/sleep', ['/usr/bin/sleep', '600'], False]], 'ExecStartPost': [], 'ExecStop': [], 'ExecStopPost': [], 'ExecReload': []}}}",
+      "errorType": "AssertionError",
+      "observation": {
+        "configurationMismatch": {
+          "fields": [
+            "service"
+          ],
+          "unit": "ido-host-92d4d763f04a4ab2ac6b97e0f37f5e4b-external.service"
+        },
+        "dispatch": [],
+        "fixtureMismatchValues": {
+          "service": {
+            "ExecReload": [],
+            "ExecStart": [
+              [
+                "/usr/bin/sleep",
+                [
+                  "/usr/bin/sleep",
+                  "600"
+                ],
+                false
+              ]
+            ],
+            "ExecStartPost": [],
+            "ExecStartPre": [],
+            "ExecStop": [],
+            "ExecStopPost": [],
+            "Group": "",
+            "KillMode": "control-group",
+            "Restart": "no",
+            "Type": "exec",
+            "User": "",
+            "WatchdogUSec": 18446744073709551615
+          }
+        },
+        "parent": {
+          "actionsExecutedByJournal": 0,
+          "deploymentReady": false,
+          "format": "ido-launch0149-maintenance-journal-observation-v1",
+          "lastAction": "suppress-writers",
+          "lastPhase": "attempted",
+          "operationId": "2d7c2785-2271-4ccc-989f-518636c3f7d1",
+          "planSha256": "19e2a1ea3999ad62bf1ee4cf1b69b70a1279863a32bd80f128b348d9fce876dc",
+          "recordSha256": "f1c0a8d7ef91a8f0852487261479a36edfc7d99fa4fa6499208402fcf6c6112c",
+          "reopenedDispatchAllowed": false,
+          "revision": 3,
+          "writerQuiescenceVerified": false
+        },
+        "replayRefused": true,
+        "result": {
+          "automaticRetry": false,
+          "completedStages": [
+            "close-admission"
+          ],
+          "deploymentReady": false,
+          "errorCode": "HOSTCONTROL_LOADED_CONFIGURATION_MISMATCH",
+          "format": "ido-launch0149-maintenance-prefix-v1",
+          "migrationExecuted": false,
+          "nextAction": "read-only-review-no-replay",
+          "ownerStopDispatched": false,
+          "stage": "suppress-writers",
+          "status": "unknown",
+          "templateHandoffExecuted": false,
+          "writerQuiescenceVerified": false
+        }
+      },
+      "ownedUnitsAndFencesRemoved": true,
+      "status": "failed"
+    }
+  ],
+  "cleanupConfirmed": true,
+  "completeHostWriterClosure": false,
+  "databaseWrites": 0,
+  "deploymentReady": false,
+  "dockerOperations": 0,
+  "format": "ido-host-maintenance-integration-v1",
+  "fullServerFlowVerified": false,
+  "originalOwnerSynthetic": true,
+  "productionSourceAuthority": false,
+  "realOriginalLeaseAndParentChildJournal": true,
+  "realSourceAndLoadedConfigurationChecks": true,
+  "realSystemd": true,
+  "serverActions": 0,
+  "status": "failed",
+  "exitCode": 1,
+  "sourcePins": {
+    "maintenance_flow.py": {
+      "bytes": 14599,
+      "sha256": "a4de457349db914c957b4f73e23b3dff765e9139c99b883c7354089eee691191"
+    },
+    "host_unit_control.py": {
+      "bytes": 14393,
+      "sha256": "d101f0addc57380bf2fd76853555746b843b21945e7ce5aac97b4e0eabb3dc34"
+    },
+    "test_host_maintenance.py": {
+      "bytes": 19394,
+      "sha256": "7bcfb80ff185ec0841a2668492d77ebab7b63fc2b29c2caf182a8d6dca180c6f"
+    },
+    "deployment_lease.py": {
+      "bytes": 10400,
+      "sha256": "994ff96e6218e77d5176157366d2714c169fafd2b49a8a8d706f6bc8c206477f"
+    },
+    "maintenance_journal.py": {
+      "bytes": 17735,
+      "sha256": "9dae726c7fed30219dc1d57a79064688966692710d52af47efb222fb94f9c677"
+    },
+    "cooperative_unit_control.py": {
+      "bytes": 19787,
+      "sha256": "c2afdd9dd7a8e337006aeefcda63afe9bdfa47d723797beddfb7951960bec68e"
+    }
+  },
+  "stdout": {
+    "bytes": 13828,
+    "sha256": "ec181c1b36d0cef621ccba3c5129fd7488dab284537e9d51db64c4977d855650"
+  },
+  "stderr": {
+    "bytes": 132,
+    "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+  },
+  "sourcePinsStable": true
+}

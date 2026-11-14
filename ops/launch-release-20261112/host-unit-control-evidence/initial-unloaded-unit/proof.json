@@ -1,0 +1,111 @@
+{
+  "applicationResourcesVerified": false,
+  "cases": [
+    {
+      "case": "success",
+      "error": "HOSTCONTROL_COMMAND_UNCONFIRMED",
+      "errorType": "ValueError",
+      "ownedUnitsAndFencesRemoved": true,
+      "status": "failed"
+    },
+    {
+      "case": "source-drift",
+      "error": "HOSTCONTROL_COMMAND_UNCONFIRMED",
+      "errorType": "ValueError",
+      "ownedUnitsAndFencesRemoved": true,
+      "status": "failed"
+    },
+    {
+      "case": "unlisted-dropin",
+      "error": "HOSTCONTROL_COMMAND_UNCONFIRMED",
+      "errorType": "ValueError",
+      "ownedUnitsAndFencesRemoved": true,
+      "status": "failed"
+    },
+    {
+      "case": "wrong-loaded-config",
+      "error": "HOSTCONTROL_COMMAND_UNCONFIRMED",
+      "errorType": "ValueError",
+      "ownedUnitsAndFencesRemoved": true,
+      "status": "failed"
+    },
+    {
+      "case": "reload-response-lost",
+      "error": "HOSTCONTROL_COMMAND_UNCONFIRMED",
+      "errorType": "ValueError",
+      "ownedUnitsAndFencesRemoved": true,
+      "status": "failed"
+    },
+    {
+      "case": "run-guard-revoked",
+      "error": "HOSTCONTROL_COMMAND_UNCONFIRMED",
+      "errorType": "ValueError",
+      "ownedUnitsAndFencesRemoved": true,
+      "status": "failed"
+    },
+    {
+      "case": "ready-after-preparation",
+      "error": "HOSTCONTROL_COMMAND_UNCONFIRMED",
+      "errorType": "ValueError",
+      "ownedUnitsAndFencesRemoved": true,
+      "status": "failed"
+    },
+    {
+      "case": "controller-killed",
+      "error": "HOSTCONTROL_COMMAND_UNCONFIRMED",
+      "errorType": "ValueError",
+      "ownedUnitsAndFencesRemoved": true,
+      "status": "failed"
+    }
+  ],
+  "cleanupConfirmed": true,
+  "completeHostWriterClosure": false,
+  "databaseWrites": 0,
+  "deploymentReady": false,
+  "dockerOperations": 0,
+  "format": "ido-host-maintenance-integration-v1",
+  "fullServerFlowVerified": false,
+  "originalOwnerSynthetic": true,
+  "productionSourceAuthority": false,
+  "realOriginalLeaseAndParentChildJournal": true,
+  "realSourceAndLoadedConfigurationChecks": true,
+  "realSystemd": true,
+  "serverActions": 0,
+  "status": "failed",
+  "exitCode": 1,
+  "sourcePins": {
+    "maintenance_flow.py": {
+      "bytes": 14599,
+      "sha256": "a4de457349db914c957b4f73e23b3dff765e9139c99b883c7354089eee691191"
+    },
+    "host_unit_control.py": {
+      "bytes": 14137,
+      "sha256": "7d1e118357685058504b25a7072e6103b79800c10575a75aa404c36a3a1a7466"
+    },
+    "test_host_maintenance.py": {
+      "bytes": 18799,
+      "sha256": "ad10be2425a6890ec6bb425b345b21c5568abec8bd61dddf2643f42d230d74ad"
+    },
+    "deployment_lease.py": {
+      "bytes": 10400,
+      "sha256": "994ff96e6218e77d5176157366d2714c169fafd2b49a8a8d706f6bc8c206477f"
+    },
+    "maintenance_journal.py": {
+      "bytes": 17735,
+      "sha256": "9dae726c7fed30219dc1d57a79064688966692710d52af47efb222fb94f9c677"
+    },
+    "cooperative_unit_control.py": {
+      "bytes": 19787,
+      "sha256": "c2afdd9dd7a8e337006aeefcda63afe9bdfa47d723797beddfb7951960bec68e"
+    }
+  },
+  "stdout": {
+    "bytes": 1748,
+    "sha256": "f1f325fa3b4d38604d1870d2566612ba8475b0b0395b430b657fd9fa707abb9e"
+  },
+  "stderr": {
+    "bytes": 132,
+    "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+  },
+  "sourcePinsStable": true
+}

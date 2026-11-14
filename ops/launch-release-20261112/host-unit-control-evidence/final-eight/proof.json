@@ -1,0 +1,2911 @@
+{
+  "applicationResourcesVerified": false,
+  "cases": [
+    {
+      "case": "success",
+      "controllerWaitStatus": 0,
+      "manualAndDependencyStartsDenied": true,
+      "observation": {
+        "configurationMismatch": null,
+        "contract": {
+          "format": "ido-launch0149-host-units-v1",
+          "operationId": "ef6d26fa-1c84-4787-b859-e80d4dfad8dc",
+          "sources": {
+            "/etc/systemd/system/ido-host-3284064f498543599d51a616e0b6fc97-backup-timer.timer": "ec0307dad4d9f77af6ffa6543daeedac9ad93fc79f5c78ce17e0e5e86ab87870",
+            "/etc/systemd/system/ido-host-3284064f498543599d51a616e0b6fc97-backup.service": "806120b0bef7df76dbbe0ac94c262fb9a7b3fe5b59d66139b89c891a263669c7",
+            "/etc/systemd/system/ido-host-3284064f498543599d51a616e0b6fc97-external-timer.timer": "3ef11ad439642f4b3955ba5ca52f39aaa801dd194cd8b112607e327d91406f73",
+            "/etc/systemd/system/ido-host-3284064f498543599d51a616e0b6fc97-external.service": "806120b0bef7df76dbbe0ac94c262fb9a7b3fe5b59d66139b89c891a263669c7",
+            "/etc/systemd/system/ido-host-3284064f498543599d51a616e0b6fc97-main.service": "99e4fe155e0ab4b1a08408515e62b69b457f4f1d81b13215969721f8ba1ce6a1",
+            "/etc/systemd/system/ido-host-3284064f498543599d51a616e0b6fc97-probe.service": "a991d84b8cd231f9733ee4f7275bab400ebefbbcd965b3275d2dcfb451169a05",
+            "/etc/systemd/system/ido-host-3284064f498543599d51a616e0b6fc97-recovery.service": "806120b0bef7df76dbbe0ac94c262fb9a7b3fe5b59d66139b89c891a263669c7",
+            "/etc/systemd/system/ido-host-3284064f498543599d51a616e0b6fc97-signer.service": "806120b0bef7df76dbbe0ac94c262fb9a7b3fe5b59d66139b89c891a263669c7",
+            "/run/ido-host-controls-b477836c-4a84-432d-a8f2-6ab3f00ad4f7/success/stop.py": "c8897c578bc60ad60d661339b097325af84c088d746123814c39990227884f94"
+          },
+          "triggerInventorySha256": "d1569d86ba3fbe535653a210dd92279b117f727d4e3dd10dede9b0cc67d0b020",
+          "units": [
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-3284064f498543599d51a616e0b6fc97-main.service",
+                "Id": "ido-host-3284064f498543599d51a616e0b6fc97-main.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/sleep",
+                      [
+                        "/usr/bin/sleep",
+                        "600"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [
+                    [
+                      "/usr/bin/python3",
+                      [
+                        "/usr/bin/python3",
+                        "-I",
+                        "-B",
+                        "/run/ido-host-controls-b477836c-4a84-432d-a8f2-6ab3f00ad4f7/success/stop.py",
+                        "/run/ido-host-controls-b477836c-4a84-432d-a8f2-6ab3f00ad4f7/success/owner.json"
+                      ],
+                      false
+                    ]
+                  ],
+                  "Group": "",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "exec",
+                  "User": "",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "fence",
+              "name": "ido-host-3284064f498543599d51a616e0b6fc97-main.service"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-3284064f498543599d51a616e0b6fc97-recovery.service",
+                "Id": "ido-host-3284064f498543599d51a616e0b6fc97-recovery.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/sleep",
+                      [
+                        "/usr/bin/sleep",
+                        "600"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [],
+                  "Group": "",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "exec",
+                  "User": "",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "observe",
+              "name": "ido-host-3284064f498543599d51a616e0b6fc97-recovery.service"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-3284064f498543599d51a616e0b6fc97-backup.service",
+                "Id": "ido-host-3284064f498543599d51a616e0b6fc97-backup.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/sleep",
+                      [
+                        "/usr/bin/sleep",
+                        "600"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [],
+                  "Group": "",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "exec",
+                  "User": "",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "fence",
+              "name": "ido-host-3284064f498543599d51a616e0b6fc97-backup.service"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-3284064f498543599d51a616e0b6fc97-backup-timer.timer",
+                "Id": "ido-host-3284064f498543599d51a616e0b6fc97-backup-timer.timer",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "timer": {
+                  "AccuracyUSec": 60000000,
+                  "Persistent": false,
+                  "RandomizedDelayUSec": 0,
+                  "RemainAfterElapse": true,
+                  "TimersCalendar": [],
+                  "TimersMonotonic": [
+                    [
+                      "OnActiveUSec",
+                      600000000
+                    ]
+                  ],
+                  "Unit": "ido-host-3284064f498543599d51a616e0b6fc97-backup.service",
+                  "WakeSystem": false
+                }
+              },
+              "control": "fence",
+              "name": "ido-host-3284064f498543599d51a616e0b6fc97-backup-timer.timer"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-3284064f498543599d51a616e0b6fc97-external.service",
+                "Id": "ido-host-3284064f498543599d51a616e0b6fc97-external.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/sleep",
+                      [
+                        "/usr/bin/sleep",
+                        "600"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [],
+                  "Group": "",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "exec",
+                  "User": "",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "stop",
+              "name": "ido-host-3284064f498543599d51a616e0b6fc97-external.service"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-3284064f498543599d51a616e0b6fc97-external-timer.timer",
+                "Id": "ido-host-3284064f498543599d51a616e0b6fc97-external-timer.timer",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "timer": {
+                  "AccuracyUSec": 60000000,
+                  "Persistent": false,
+                  "RandomizedDelayUSec": 0,
+                  "RemainAfterElapse": true,
+                  "TimersCalendar": [],
+                  "TimersMonotonic": [
+                    [
+                      "OnActiveUSec",
+                      600000000
+                    ]
+                  ],
+                  "Unit": "ido-host-3284064f498543599d51a616e0b6fc97-external.service",
+                  "WakeSystem": false
+                }
+              },
+              "control": "stop",
+              "name": "ido-host-3284064f498543599d51a616e0b6fc97-external-timer.timer"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-3284064f498543599d51a616e0b6fc97-signer.service",
+                "Id": "ido-host-3284064f498543599d51a616e0b6fc97-signer.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/sleep",
+                      [
+                        "/usr/bin/sleep",
+                        "600"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [],
+                  "Group": "",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "exec",
+                  "User": "",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "observe",
+              "name": "ido-host-3284064f498543599d51a616e0b6fc97-signer.service"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-3284064f498543599d51a616e0b6fc97-probe.service",
+                "Id": "ido-host-3284064f498543599d51a616e0b6fc97-probe.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [
+                  "ido-host-3284064f498543599d51a616e0b6fc97-backup.service",
+                  "ido-host-3284064f498543599d51a616e0b6fc97-external.service",
+                  "ido-host-3284064f498543599d51a616e0b6fc97-main.service"
+                ],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/true",
+                      [
+                        "/usr/bin/true"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [],
+                  "Group": "",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "oneshot",
+                  "User": "",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "observe",
+              "name": "ido-host-3284064f498543599d51a616e0b6fc97-probe.service"
+            }
+          ]
+        },
+        "controlRecords": {
+          "00-fence-attempt.json": {
+            "path": "/etc/systemd/system/ido-host-3284064f498543599d51a616e0b6fc97-main.service.d/zz-ido-maintenance-ef6d26fa-1c84-4787-b859-e80d4dfad8dc.conf",
+            "sha256": "d557fcabface1b4162018becedd435131c22c2e353fab28cdd41d689bbbe0de2",
+            "unit": "ido-host-3284064f498543599d51a616e0b6fc97-main.service"
+          },
+          "00-stop-attempt.json": {
+            "before": {
+              "activeState": "active",
+              "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+              "cgroupEmpty": true,
+              "controlGroup": "",
+              "controlPid": 0,
+              "jobId": 0,
+              "loadState": "loaded",
+              "mainPid": 0,
+              "name": "ido-host-3284064f498543599d51a616e0b6fc97-external-timer.timer",
+              "subState": "waiting"
+            },
+            "unit": "ido-host-3284064f498543599d51a616e0b6fc97-external-timer.timer"
+          },
+          "00-stop-confirmed.json": {
+            "observation": {
+              "activeState": "inactive",
+              "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+              "cgroupEmpty": true,
+              "controlGroup": "",
+              "controlPid": 0,
+              "jobId": 0,
+              "loadState": "loaded",
+              "mainPid": 0,
+              "name": "ido-host-3284064f498543599d51a616e0b6fc97-external-timer.timer",
+              "subState": "dead"
+            },
+            "unit": "ido-host-3284064f498543599d51a616e0b6fc97-external-timer.timer"
+          },
+          "01-stop-attempt.json": {
+            "before": {
+              "activeState": "active",
+              "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+              "cgroupEmpty": false,
+              "controlGroup": "/system.slice/ido-host-3284064f498543599d51a616e0b6fc97-external.service",
+              "controlPid": 0,
+              "jobId": 0,
+              "loadState": "loaded",
+              "mainPid": 509,
+              "name": "ido-host-3284064f498543599d51a616e0b6fc97-external.service",
+              "subState": "running"
+            },
+            "unit": "ido-host-3284064f498543599d51a616e0b6fc97-external.service"
+          },
+          "01-stop-confirmed.json": {
+            "observation": {
+              "activeState": "inactive",
+              "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+              "cgroupEmpty": true,
+              "controlGroup": "",
+              "controlPid": 0,
+              "jobId": 0,
+              "loadState": "loaded",
+              "mainPid": 0,
+              "name": "ido-host-3284064f498543599d51a616e0b6fc97-external.service",
+              "subState": "dead"
+            },
+            "unit": "ido-host-3284064f498543599d51a616e0b6fc97-external.service"
+          },
+          "02-fence-attempt.json": {
+            "path": "/etc/systemd/system/ido-host-3284064f498543599d51a616e0b6fc97-backup.service.d/zz-ido-maintenance-ef6d26fa-1c84-4787-b859-e80d4dfad8dc.conf",
+            "sha256": "d557fcabface1b4162018becedd435131c22c2e353fab28cdd41d689bbbe0de2",
+            "unit": "ido-host-3284064f498543599d51a616e0b6fc97-backup.service"
+          },
+          "03-fence-attempt.json": {
+            "path": "/etc/systemd/system/ido-host-3284064f498543599d51a616e0b6fc97-backup-timer.timer.d/zz-ido-maintenance-ef6d26fa-1c84-4787-b859-e80d4dfad8dc.conf",
+            "sha256": "d557fcabface1b4162018becedd435131c22c2e353fab28cdd41d689bbbe0de2",
+            "unit": "ido-host-3284064f498543599d51a616e0b6fc97-backup-timer.timer"
+          },
+          "04-fence-attempt.json": {
+            "path": "/etc/systemd/system/ido-host-3284064f498543599d51a616e0b6fc97-external.service.d/zz-ido-maintenance-ef6d26fa-1c84-4787-b859-e80d4dfad8dc.conf",
+            "sha256": "d557fcabface1b4162018becedd435131c22c2e353fab28cdd41d689bbbe0de2",
+            "unit": "ido-host-3284064f498543599d51a616e0b6fc97-external.service"
+          },
+          "05-fence-attempt.json": {
+            "path": "/etc/systemd/system/ido-host-3284064f498543599d51a616e0b6fc97-external-timer.timer.d/zz-ido-maintenance-ef6d26fa-1c84-4787-b859-e80d4dfad8dc.conf",
+            "sha256": "d557fcabface1b4162018becedd435131c22c2e353fab28cdd41d689bbbe0de2",
+            "unit": "ido-host-3284064f498543599d51a616e0b6fc97-external-timer.timer"
+          },
+          "active": {
+            "contractSha256": "704831a268f819673a29922aa83210728f09bdb75335bb01fd4cf4772580d4c4",
+            "operationId": "ef6d26fa-1c84-4787-b859-e80d4dfad8dc",
+            "parentAttemptSha256": "3701135edab4e31f524653102a7f7c2059d0b84b7fc1bc54a7b79cfeeed6847c",
+            "purpose": "prevent-start-until-reviewed-handoff"
+          },
+          "reload-attempt.json": {
+            "action": "daemon-reload"
+          },
+          "reload-confirmed.json": {
+            "effectiveConditionsVerified": true
+          }
+        },
+        "dispatch": [
+          "stop-old-owner"
+        ],
+        "parent": {
+          "actionsExecutedByJournal": 0,
+          "deploymentReady": false,
+          "format": "ido-launch0149-maintenance-journal-observation-v1",
+          "lastAction": "stop-old-owner",
+          "lastPhase": "confirmed",
+          "operationId": "ef6d26fa-1c84-4787-b859-e80d4dfad8dc",
+          "planSha256": "635248363d67e841edb4c3d2658945a79e8701d51bf6b9d209bb3597e3eb0c3a",
+          "recordSha256": "c70e3fcaaeb30635874197e9199e7473a198fecbb9ce33fd4054403cda4a291d",
+          "reopenedDispatchAllowed": false,
+          "revision": 6,
+          "writerQuiescenceVerified": false
+        },
+        "replayRefused": true,
+        "result": {
+          "automaticRetry": false,
+          "completedStages": [
+            "close-admission",
+            "suppress-writers",
+            "stop-old-owner"
+          ],
+          "deploymentReady": false,
+          "format": "ido-launch0149-maintenance-prefix-v1",
+          "migrationExecuted": false,
+          "ownerStopDispatched": true,
+          "stage": "stop-old-owner",
+          "status": "old-owner-stopped-awaiting-quiescence-and-handoff",
+          "stopped": {
+            "state": {
+              "authoritySha256": "3d64bdef30f00a6af7d26b35b909ba26a6857ddec9f13c8579632c55e8dfe477",
+              "executionId": "34bcd68236c945dcaa6c181b1d505867",
+              "format": "ido-linux-supervisor-state-v1",
+              "pending": null,
+              "resources": {
+                "container": {},
+                "network": {},
+                "volume": {
+                  "app-db": "ido-mobile-candidate-v1-34bcd68236c945dcaa6c181b1d505867-app-db",
+                  "identity-db": "ido-mobile-candidate-v1-34bcd68236c945dcaa6c181b1d505867-identity-db"
+                }
+              },
+              "revision": 11,
+              "runtimeTemplateSha256": "725f433647c43043912fd4e43798118c7e347f8276adeb6c020d1dc0b5e15e41",
+              "status": "stopped"
+            },
+            "units": {
+              "ido-host-3284064f498543599d51a616e0b6fc97-main.service": {
+                "activeState": "inactive",
+                "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+                "cgroupEmpty": true,
+                "controlGroup": "",
+                "controlPid": 0,
+                "jobId": 0,
+                "loadState": "loaded",
+                "mainPid": 0,
+                "name": "ido-host-3284064f498543599d51a616e0b6fc97-main.service",
+                "subState": "dead"
+              },
+              "ido-host-3284064f498543599d51a616e0b6fc97-recovery.service": {
+                "activeState": "inactive",
+                "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+                "cgroupEmpty": true,
+                "controlGroup": "",
+                "controlPid": 0,
+                "jobId": 0,
+                "loadState": "loaded",
+                "mainPid": 0,
+                "name": "ido-host-3284064f498543599d51a616e0b6fc97-recovery.service",
+                "subState": "dead"
+              }
+            }
+          },
+          "templateHandoffExecuted": false,
+          "writerQuiescenceVerified": false
+        }
+      },
+      "ownedUnitsAndFencesRemoved": true,
+      "persistentFenceAfterControllerExit": true,
+      "signerKeptRunning": true,
+      "status": "passed"
+    },
+    {
+      "case": "source-drift",
+      "controllerWaitStatus": 0,
+      "observation": {
+        "dispatch": [],
+        "error": "HOSTCONTROL_SOURCE_MISMATCH",
+        "errorType": "ValueError",
+        "parent": {
+          "actionsExecutedByJournal": 0,
+          "deploymentReady": false,
+          "format": "ido-launch0149-maintenance-journal-observation-v1",
+          "lastAction": null,
+          "lastPhase": null,
+          "operationId": "962dbc9b-ce85-42a7-941a-c9bb1764d9d2",
+          "planSha256": "757e61c74b0839621f5c9b0b07545f5f4e0ba839f5d7655bc34612839195db24",
+          "recordSha256": "92d7f809501b0228e0cd8c49368cf6bb43f3c1c543cdfd9e4a80feed4c98fd38",
+          "reopenedDispatchAllowed": false,
+          "revision": 0,
+          "writerQuiescenceVerified": false
+        }
+      },
+      "ownedUnitsAndFencesRemoved": true,
+      "status": "passed"
+    },
+    {
+      "case": "unlisted-dropin",
+      "controllerWaitStatus": 0,
+      "observation": {
+        "dispatch": [],
+        "error": "HOSTCONTROL_LOADED_CONFIGURATION_MISMATCH",
+        "errorType": "ValueError",
+        "parent": {
+          "actionsExecutedByJournal": 0,
+          "deploymentReady": false,
+          "format": "ido-launch0149-maintenance-journal-observation-v1",
+          "lastAction": null,
+          "lastPhase": null,
+          "operationId": "4f896b23-8a15-4ec3-9275-3d07675cbceb",
+          "planSha256": "6193b4f7913313a87da67e78a5d2f46d3d5f91f7705b4b50122843c16b676893",
+          "recordSha256": "4fdfa6f04b1836e092f059476fc87115e60c65c74201a0b864dc5566a9a1bc6b",
+          "reopenedDispatchAllowed": false,
+          "revision": 0,
+          "writerQuiescenceVerified": false
+        }
+      },
+      "ownedUnitsAndFencesRemoved": true,
+      "status": "passed"
+    },
+    {
+      "case": "wrong-loaded-config",
+      "controllerWaitStatus": 0,
+      "observation": {
+        "dispatch": [],
+        "error": "HOSTCONTROL_LOADED_CONFIGURATION_MISMATCH",
+        "errorType": "ValueError",
+        "parent": {
+          "actionsExecutedByJournal": 0,
+          "deploymentReady": false,
+          "format": "ido-launch0149-maintenance-journal-observation-v1",
+          "lastAction": null,
+          "lastPhase": null,
+          "operationId": "137ea263-fc94-4c65-a7b2-d1c409153ba9",
+          "planSha256": "db82b9a7ba4ba06789742a037e4ead5aab4fb894587589908671e600afffb1cf",
+          "recordSha256": "c555bf8c2640ea15fe3ccbb4559f37f55c123bdf8a107770011f23fed832c85c",
+          "reopenedDispatchAllowed": false,
+          "revision": 0,
+          "writerQuiescenceVerified": false
+        }
+      },
+      "ownedUnitsAndFencesRemoved": true,
+      "status": "passed"
+    },
+    {
+      "case": "reload-response-lost",
+      "controllerWaitStatus": 0,
+      "observation": {
+        "configurationMismatch": null,
+        "contract": {
+          "format": "ido-launch0149-host-units-v1",
+          "operationId": "f4af8142-13f1-4abc-a19d-458c36185f16",
+          "sources": {
+            "/etc/systemd/system/ido-host-f480f3026f404b1b83dea7a5db798148-backup-timer.timer": "6bca10a7c220710ce64cd42ab4acaad3d37277c88a5524ce81c99b4ff56fa084",
+            "/etc/systemd/system/ido-host-f480f3026f404b1b83dea7a5db798148-backup.service": "806120b0bef7df76dbbe0ac94c262fb9a7b3fe5b59d66139b89c891a263669c7",
+            "/etc/systemd/system/ido-host-f480f3026f404b1b83dea7a5db798148-external-timer.timer": "b966c0f1e92cf74d299a37e922a101a531d9829969458bf22bf37488bf2b351d",
+            "/etc/systemd/system/ido-host-f480f3026f404b1b83dea7a5db798148-external.service": "806120b0bef7df76dbbe0ac94c262fb9a7b3fe5b59d66139b89c891a263669c7",
+            "/etc/systemd/system/ido-host-f480f3026f404b1b83dea7a5db798148-main.service": "ed5a4f133bbe8af416953689fcc6fab98b25252687b90632148223cd60e81145",
+            "/etc/systemd/system/ido-host-f480f3026f404b1b83dea7a5db798148-probe.service": "6e39550c961f97f4755188bada0b0a9481451416372edb688d292e4a9473c3b1",
+            "/etc/systemd/system/ido-host-f480f3026f404b1b83dea7a5db798148-recovery.service": "806120b0bef7df76dbbe0ac94c262fb9a7b3fe5b59d66139b89c891a263669c7",
+            "/etc/systemd/system/ido-host-f480f3026f404b1b83dea7a5db798148-signer.service": "806120b0bef7df76dbbe0ac94c262fb9a7b3fe5b59d66139b89c891a263669c7",
+            "/run/ido-host-controls-b477836c-4a84-432d-a8f2-6ab3f00ad4f7/reload-response-lost/stop.py": "c8897c578bc60ad60d661339b097325af84c088d746123814c39990227884f94"
+          },
+          "triggerInventorySha256": "f6709fb1d95fb26a2a276bf29ee9c283efa8edbf4786c8f2931aecfd7cf38a7c",
+          "units": [
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-f480f3026f404b1b83dea7a5db798148-main.service",
+                "Id": "ido-host-f480f3026f404b1b83dea7a5db798148-main.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/sleep",
+                      [
+                        "/usr/bin/sleep",
+                        "600"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [
+                    [
+                      "/usr/bin/python3",
+                      [
+                        "/usr/bin/python3",
+                        "-I",
+                        "-B",
+                        "/run/ido-host-controls-b477836c-4a84-432d-a8f2-6ab3f00ad4f7/reload-response-lost/stop.py",
+                        "/run/ido-host-controls-b477836c-4a84-432d-a8f2-6ab3f00ad4f7/reload-response-lost/owner.json"
+                      ],
+                      false
+                    ]
+                  ],
+                  "Group": "",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "exec",
+                  "User": "",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "fence",
+              "name": "ido-host-f480f3026f404b1b83dea7a5db798148-main.service"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-f480f3026f404b1b83dea7a5db798148-recovery.service",
+                "Id": "ido-host-f480f3026f404b1b83dea7a5db798148-recovery.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/sleep",
+                      [
+                        "/usr/bin/sleep",
+                        "600"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [],
+                  "Group": "",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "exec",
+                  "User": "",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "observe",
+              "name": "ido-host-f480f3026f404b1b83dea7a5db798148-recovery.service"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-f480f3026f404b1b83dea7a5db798148-backup.service",
+                "Id": "ido-host-f480f3026f404b1b83dea7a5db798148-backup.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/sleep",
+                      [
+                        "/usr/bin/sleep",
+                        "600"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [],
+                  "Group": "",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "exec",
+                  "User": "",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "fence",
+              "name": "ido-host-f480f3026f404b1b83dea7a5db798148-backup.service"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-f480f3026f404b1b83dea7a5db798148-backup-timer.timer",
+                "Id": "ido-host-f480f3026f404b1b83dea7a5db798148-backup-timer.timer",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "timer": {
+                  "AccuracyUSec": 60000000,
+                  "Persistent": false,
+                  "RandomizedDelayUSec": 0,
+                  "RemainAfterElapse": true,
+                  "TimersCalendar": [],
+                  "TimersMonotonic": [
+                    [
+                      "OnActiveUSec",
+                      600000000
+                    ]
+                  ],
+                  "Unit": "ido-host-f480f3026f404b1b83dea7a5db798148-backup.service",
+                  "WakeSystem": false
+                }
+              },
+              "control": "fence",
+              "name": "ido-host-f480f3026f404b1b83dea7a5db798148-backup-timer.timer"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-f480f3026f404b1b83dea7a5db798148-external.service",
+                "Id": "ido-host-f480f3026f404b1b83dea7a5db798148-external.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/sleep",
+                      [
+                        "/usr/bin/sleep",
+                        "600"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [],
+                  "Group": "",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "exec",
+                  "User": "",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "stop",
+              "name": "ido-host-f480f3026f404b1b83dea7a5db798148-external.service"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-f480f3026f404b1b83dea7a5db798148-external-timer.timer",
+                "Id": "ido-host-f480f3026f404b1b83dea7a5db798148-external-timer.timer",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "timer": {
+                  "AccuracyUSec": 60000000,
+                  "Persistent": false,
+                  "RandomizedDelayUSec": 0,
+                  "RemainAfterElapse": true,
+                  "TimersCalendar": [],
+                  "TimersMonotonic": [
+                    [
+                      "OnActiveUSec",
+                      600000000
+                    ]
+                  ],
+                  "Unit": "ido-host-f480f3026f404b1b83dea7a5db798148-external.service",
+                  "WakeSystem": false
+                }
+              },
+              "control": "stop",
+              "name": "ido-host-f480f3026f404b1b83dea7a5db798148-external-timer.timer"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-f480f3026f404b1b83dea7a5db798148-signer.service",
+                "Id": "ido-host-f480f3026f404b1b83dea7a5db798148-signer.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/sleep",
+                      [
+                        "/usr/bin/sleep",
+                        "600"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [],
+                  "Group": "",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "exec",
+                  "User": "",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "observe",
+              "name": "ido-host-f480f3026f404b1b83dea7a5db798148-signer.service"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-f480f3026f404b1b83dea7a5db798148-probe.service",
+                "Id": "ido-host-f480f3026f404b1b83dea7a5db798148-probe.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [
+                  "ido-host-f480f3026f404b1b83dea7a5db798148-backup.service",
+                  "ido-host-f480f3026f404b1b83dea7a5db798148-external.service",
+                  "ido-host-f480f3026f404b1b83dea7a5db798148-main.service"
+                ],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/true",
+                      [
+                        "/usr/bin/true"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [],
+                  "Group": "",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "oneshot",
+                  "User": "",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "observe",
+              "name": "ido-host-f480f3026f404b1b83dea7a5db798148-probe.service"
+            }
+          ]
+        },
+        "controlRecords": {
+          "00-fence-attempt.json": {
+            "path": "/etc/systemd/system/ido-host-f480f3026f404b1b83dea7a5db798148-main.service.d/zz-ido-maintenance-f4af8142-13f1-4abc-a19d-458c36185f16.conf",
+            "sha256": "ed1a58859cdf9b1fa26b222a25cc468cf54b60870e1d7f3543dab868662d8dc9",
+            "unit": "ido-host-f480f3026f404b1b83dea7a5db798148-main.service"
+          },
+          "02-fence-attempt.json": {
+            "path": "/etc/systemd/system/ido-host-f480f3026f404b1b83dea7a5db798148-backup.service.d/zz-ido-maintenance-f4af8142-13f1-4abc-a19d-458c36185f16.conf",
+            "sha256": "ed1a58859cdf9b1fa26b222a25cc468cf54b60870e1d7f3543dab868662d8dc9",
+            "unit": "ido-host-f480f3026f404b1b83dea7a5db798148-backup.service"
+          },
+          "03-fence-attempt.json": {
+            "path": "/etc/systemd/system/ido-host-f480f3026f404b1b83dea7a5db798148-backup-timer.timer.d/zz-ido-maintenance-f4af8142-13f1-4abc-a19d-458c36185f16.conf",
+            "sha256": "ed1a58859cdf9b1fa26b222a25cc468cf54b60870e1d7f3543dab868662d8dc9",
+            "unit": "ido-host-f480f3026f404b1b83dea7a5db798148-backup-timer.timer"
+          },
+          "04-fence-attempt.json": {
+            "path": "/etc/systemd/system/ido-host-f480f3026f404b1b83dea7a5db798148-external.service.d/zz-ido-maintenance-f4af8142-13f1-4abc-a19d-458c36185f16.conf",
+            "sha256": "ed1a58859cdf9b1fa26b222a25cc468cf54b60870e1d7f3543dab868662d8dc9",
+            "unit": "ido-host-f480f3026f404b1b83dea7a5db798148-external.service"
+          },
+          "05-fence-attempt.json": {
+            "path": "/etc/systemd/system/ido-host-f480f3026f404b1b83dea7a5db798148-external-timer.timer.d/zz-ido-maintenance-f4af8142-13f1-4abc-a19d-458c36185f16.conf",
+            "sha256": "ed1a58859cdf9b1fa26b222a25cc468cf54b60870e1d7f3543dab868662d8dc9",
+            "unit": "ido-host-f480f3026f404b1b83dea7a5db798148-external-timer.timer"
+          },
+          "active": {
+            "contractSha256": "07015941d40bf44b6020e5068bb3d08d7070cb3cbecb0474aecde35ca4842418",
+            "operationId": "f4af8142-13f1-4abc-a19d-458c36185f16",
+            "parentAttemptSha256": "a660e6012a8b71a6c783229c003d76b5571ebf9c19f4f5c9d2c424498ebb3070",
+            "purpose": "prevent-start-until-reviewed-handoff"
+          },
+          "reload-attempt.json": {
+            "action": "daemon-reload"
+          }
+        },
+        "dispatch": [],
+        "parent": {
+          "actionsExecutedByJournal": 0,
+          "deploymentReady": false,
+          "format": "ido-launch0149-maintenance-journal-observation-v1",
+          "lastAction": "suppress-writers",
+          "lastPhase": "attempted",
+          "operationId": "f4af8142-13f1-4abc-a19d-458c36185f16",
+          "planSha256": "1cbfa7f9e3fd8dfbd74669b590830ad7f08e0d8f8e0e0725de93d3d8407de3a2",
+          "recordSha256": "a660e6012a8b71a6c783229c003d76b5571ebf9c19f4f5c9d2c424498ebb3070",
+          "reopenedDispatchAllowed": false,
+          "revision": 3,
+          "writerQuiescenceVerified": false
+        },
+        "replayRefused": true,
+        "result": {
+          "automaticRetry": false,
+          "completedStages": [
+            "close-admission"
+          ],
+          "deploymentReady": false,
+          "errorCode": "TimeoutError",
+          "format": "ido-launch0149-maintenance-prefix-v1",
+          "migrationExecuted": false,
+          "nextAction": "read-only-review-no-replay",
+          "ownerStopDispatched": false,
+          "stage": "suppress-writers",
+          "status": "unknown",
+          "templateHandoffExecuted": false,
+          "writerQuiescenceVerified": false
+        }
+      },
+      "ownedUnitsAndFencesRemoved": true,
+      "status": "passed"
+    },
+    {
+      "case": "run-guard-revoked",
+      "controllerWaitStatus": 0,
+      "observation": {
+        "configurationMismatch": null,
+        "contract": {
+          "format": "ido-launch0149-host-units-v1",
+          "operationId": "ded2df89-2ceb-4d33-9620-d7f0c2257c4e",
+          "sources": {
+            "/etc/systemd/system/ido-host-1fa6f970fcb444ea919935cd14dfc7d0-backup-timer.timer": "7f0d712369d67b20611ef7fdfd7a991533d6ec7409ca44e582d23ba4ee985dae",
+            "/etc/systemd/system/ido-host-1fa6f970fcb444ea919935cd14dfc7d0-backup.service": "806120b0bef7df76dbbe0ac94c262fb9a7b3fe5b59d66139b89c891a263669c7",
+            "/etc/systemd/system/ido-host-1fa6f970fcb444ea919935cd14dfc7d0-external-timer.timer": "950578759b46cfd203c118eaa9c347ce8dbb7e90e2bef24b19032e5a674a0d3f",
+            "/etc/systemd/system/ido-host-1fa6f970fcb444ea919935cd14dfc7d0-external.service": "806120b0bef7df76dbbe0ac94c262fb9a7b3fe5b59d66139b89c891a263669c7",
+            "/etc/systemd/system/ido-host-1fa6f970fcb444ea919935cd14dfc7d0-main.service": "bc6d1f5c4bf96209e0c029f7bc8af415ac50ccec3fa024f1556832bed2b93337",
+            "/etc/systemd/system/ido-host-1fa6f970fcb444ea919935cd14dfc7d0-probe.service": "6a85276025a03ab6edb73d52d07963d3107e8ef50de75a8460d1f4d1fd49c99f",
+            "/etc/systemd/system/ido-host-1fa6f970fcb444ea919935cd14dfc7d0-recovery.service": "806120b0bef7df76dbbe0ac94c262fb9a7b3fe5b59d66139b89c891a263669c7",
+            "/etc/systemd/system/ido-host-1fa6f970fcb444ea919935cd14dfc7d0-signer.service": "806120b0bef7df76dbbe0ac94c262fb9a7b3fe5b59d66139b89c891a263669c7",
+            "/run/ido-host-controls-b477836c-4a84-432d-a8f2-6ab3f00ad4f7/run-guard-revoked/stop.py": "c8897c578bc60ad60d661339b097325af84c088d746123814c39990227884f94"
+          },
+          "triggerInventorySha256": "11c4dc07fece2d305f06f763d147070beacbbe456870c5d27c50e509d7114322",
+          "units": [
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-1fa6f970fcb444ea919935cd14dfc7d0-main.service",
+                "Id": "ido-host-1fa6f970fcb444ea919935cd14dfc7d0-main.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/sleep",
+                      [
+                        "/usr/bin/sleep",
+                        "600"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [
+                    [
+                      "/usr/bin/python3",
+                      [
+                        "/usr/bin/python3",
+                        "-I",
+                        "-B",
+                        "/run/ido-host-controls-b477836c-4a84-432d-a8f2-6ab3f00ad4f7/run-guard-revoked/stop.py",
+                        "/run/ido-host-controls-b477836c-4a84-432d-a8f2-6ab3f00ad4f7/run-guard-revoked/owner.json"
+                      ],
+                      false
+                    ]
+                  ],
+                  "Group": "",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "exec",
+                  "User": "",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "fence",
+              "name": "ido-host-1fa6f970fcb444ea919935cd14dfc7d0-main.service"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-1fa6f970fcb444ea919935cd14dfc7d0-recovery.service",
+                "Id": "ido-host-1fa6f970fcb444ea919935cd14dfc7d0-recovery.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/sleep",
+                      [
+                        "/usr/bin/sleep",
+                        "600"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [],
+                  "Group": "",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "exec",
+                  "User": "",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "observe",
+              "name": "ido-host-1fa6f970fcb444ea919935cd14dfc7d0-recovery.service"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-1fa6f970fcb444ea919935cd14dfc7d0-backup.service",
+                "Id": "ido-host-1fa6f970fcb444ea919935cd14dfc7d0-backup.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/sleep",
+                      [
+                        "/usr/bin/sleep",
+                        "600"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [],
+                  "Group": "",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "exec",
+                  "User": "",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "fence",
+              "name": "ido-host-1fa6f970fcb444ea919935cd14dfc7d0-backup.service"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-1fa6f970fcb444ea919935cd14dfc7d0-backup-timer.timer",
+                "Id": "ido-host-1fa6f970fcb444ea919935cd14dfc7d0-backup-timer.timer",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "timer": {
+                  "AccuracyUSec": 60000000,
+                  "Persistent": false,
+                  "RandomizedDelayUSec": 0,
+                  "RemainAfterElapse": true,
+                  "TimersCalendar": [],
+                  "TimersMonotonic": [
+                    [
+                      "OnActiveUSec",
+                      600000000
+                    ]
+                  ],
+                  "Unit": "ido-host-1fa6f970fcb444ea919935cd14dfc7d0-backup.service",
+                  "WakeSystem": false
+                }
+              },
+              "control": "fence",
+              "name": "ido-host-1fa6f970fcb444ea919935cd14dfc7d0-backup-timer.timer"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-1fa6f970fcb444ea919935cd14dfc7d0-external.service",
+                "Id": "ido-host-1fa6f970fcb444ea919935cd14dfc7d0-external.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/sleep",
+                      [
+                        "/usr/bin/sleep",
+                        "600"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [],
+                  "Group": "",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "exec",
+                  "User": "",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "stop",
+              "name": "ido-host-1fa6f970fcb444ea919935cd14dfc7d0-external.service"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-1fa6f970fcb444ea919935cd14dfc7d0-external-timer.timer",
+                "Id": "ido-host-1fa6f970fcb444ea919935cd14dfc7d0-external-timer.timer",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "timer": {
+                  "AccuracyUSec": 60000000,
+                  "Persistent": false,
+                  "RandomizedDelayUSec": 0,
+                  "RemainAfterElapse": true,
+                  "TimersCalendar": [],
+                  "TimersMonotonic": [
+                    [
+                      "OnActiveUSec",
+                      600000000
+                    ]
+                  ],
+                  "Unit": "ido-host-1fa6f970fcb444ea919935cd14dfc7d0-external.service",
+                  "WakeSystem": false
+                }
+              },
+              "control": "stop",
+              "name": "ido-host-1fa6f970fcb444ea919935cd14dfc7d0-external-timer.timer"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-1fa6f970fcb444ea919935cd14dfc7d0-signer.service",
+                "Id": "ido-host-1fa6f970fcb444ea919935cd14dfc7d0-signer.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/sleep",
+                      [
+                        "/usr/bin/sleep",
+                        "600"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [],
+                  "Group": "",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "exec",
+                  "User": "",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "observe",
+              "name": "ido-host-1fa6f970fcb444ea919935cd14dfc7d0-signer.service"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-1fa6f970fcb444ea919935cd14dfc7d0-probe.service",
+                "Id": "ido-host-1fa6f970fcb444ea919935cd14dfc7d0-probe.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [
+                  "ido-host-1fa6f970fcb444ea919935cd14dfc7d0-backup.service",
+                  "ido-host-1fa6f970fcb444ea919935cd14dfc7d0-external.service",
+                  "ido-host-1fa6f970fcb444ea919935cd14dfc7d0-main.service"
+                ],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/true",
+                      [
+                        "/usr/bin/true"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [],
+                  "Group": "",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "oneshot",
+                  "User": "",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "observe",
+              "name": "ido-host-1fa6f970fcb444ea919935cd14dfc7d0-probe.service"
+            }
+          ]
+        },
+        "controlRecords": {
+          "00-fence-attempt.json": {
+            "path": "/etc/systemd/system/ido-host-1fa6f970fcb444ea919935cd14dfc7d0-main.service.d/zz-ido-maintenance-ded2df89-2ceb-4d33-9620-d7f0c2257c4e.conf",
+            "sha256": "fd8b0fd2a9e993a06c8202e0b904cc4d6f40e887582762e7fbf64dc2a87ff2d5",
+            "unit": "ido-host-1fa6f970fcb444ea919935cd14dfc7d0-main.service"
+          },
+          "02-fence-attempt.json": {
+            "path": "/etc/systemd/system/ido-host-1fa6f970fcb444ea919935cd14dfc7d0-backup.service.d/zz-ido-maintenance-ded2df89-2ceb-4d33-9620-d7f0c2257c4e.conf",
+            "sha256": "fd8b0fd2a9e993a06c8202e0b904cc4d6f40e887582762e7fbf64dc2a87ff2d5",
+            "unit": "ido-host-1fa6f970fcb444ea919935cd14dfc7d0-backup.service"
+          },
+          "03-fence-attempt.json": {
+            "path": "/etc/systemd/system/ido-host-1fa6f970fcb444ea919935cd14dfc7d0-backup-timer.timer.d/zz-ido-maintenance-ded2df89-2ceb-4d33-9620-d7f0c2257c4e.conf",
+            "sha256": "fd8b0fd2a9e993a06c8202e0b904cc4d6f40e887582762e7fbf64dc2a87ff2d5",
+            "unit": "ido-host-1fa6f970fcb444ea919935cd14dfc7d0-backup-timer.timer"
+          },
+          "04-fence-attempt.json": {
+            "path": "/etc/systemd/system/ido-host-1fa6f970fcb444ea919935cd14dfc7d0-external.service.d/zz-ido-maintenance-ded2df89-2ceb-4d33-9620-d7f0c2257c4e.conf",
+            "sha256": "fd8b0fd2a9e993a06c8202e0b904cc4d6f40e887582762e7fbf64dc2a87ff2d5",
+            "unit": "ido-host-1fa6f970fcb444ea919935cd14dfc7d0-external.service"
+          },
+          "05-fence-attempt.json": {
+            "path": "/etc/systemd/system/ido-host-1fa6f970fcb444ea919935cd14dfc7d0-external-timer.timer.d/zz-ido-maintenance-ded2df89-2ceb-4d33-9620-d7f0c2257c4e.conf",
+            "sha256": "fd8b0fd2a9e993a06c8202e0b904cc4d6f40e887582762e7fbf64dc2a87ff2d5",
+            "unit": "ido-host-1fa6f970fcb444ea919935cd14dfc7d0-external-timer.timer"
+          },
+          "active": {
+            "contractSha256": "8dc162af991d9a9787bce7b8ea7a686151434cd1e944483f1c69e93c7464941f",
+            "operationId": "ded2df89-2ceb-4d33-9620-d7f0c2257c4e",
+            "parentAttemptSha256": "48a2a8551ac7a61563cb82c349b167896580cfbb04c787a834904f6ec9c81eb8",
+            "purpose": "prevent-start-until-reviewed-handoff"
+          },
+          "reload-attempt.json": {
+            "action": "daemon-reload"
+          }
+        },
+        "dispatch": [],
+        "parent": {
+          "actionsExecutedByJournal": 0,
+          "deploymentReady": false,
+          "format": "ido-launch0149-maintenance-journal-observation-v1",
+          "lastAction": "suppress-writers",
+          "lastPhase": "attempted",
+          "operationId": "ded2df89-2ceb-4d33-9620-d7f0c2257c4e",
+          "planSha256": "9032aded10f8b700fb1b56bbc125839a53ecac56caeee38abed8c2e3068c96a3",
+          "recordSha256": "48a2a8551ac7a61563cb82c349b167896580cfbb04c787a834904f6ec9c81eb8",
+          "reopenedDispatchAllowed": false,
+          "revision": 3,
+          "writerQuiescenceVerified": false
+        },
+        "replayRefused": true,
+        "result": {
+          "automaticRetry": false,
+          "completedStages": [
+            "close-admission"
+          ],
+          "deploymentReady": false,
+          "errorCode": "MAINTENANCE_RUN_GUARD_REFUSED",
+          "format": "ido-launch0149-maintenance-prefix-v1",
+          "migrationExecuted": false,
+          "nextAction": "read-only-review-no-replay",
+          "ownerStopDispatched": false,
+          "stage": "suppress-writers",
+          "status": "unknown",
+          "templateHandoffExecuted": false,
+          "writerQuiescenceVerified": false
+        }
+      },
+      "ownedUnitsAndFencesRemoved": true,
+      "status": "passed"
+    },
+    {
+      "case": "ready-after-preparation",
+      "controllerWaitStatus": 0,
+      "observation": {
+        "configurationMismatch": null,
+        "contract": {
+          "format": "ido-launch0149-host-units-v1",
+          "operationId": "c87e79d0-ecb1-4e44-b271-f992073ba937",
+          "sources": {
+            "/etc/systemd/system/ido-host-979f4efefe6c4b919999e63c130b5876-backup-timer.timer": "5f4f33bef9a118c3a3532930dba952ba386b9a874487d73ff847e23ec7bfe87b",
+            "/etc/systemd/system/ido-host-979f4efefe6c4b919999e63c130b5876-backup.service": "806120b0bef7df76dbbe0ac94c262fb9a7b3fe5b59d66139b89c891a263669c7",
+            "/etc/systemd/system/ido-host-979f4efefe6c4b919999e63c130b5876-external-timer.timer": "7d282559946f4914d2203cd8974af09870854b2ec6bbe7a2d1dd82eaa994eb80",
+            "/etc/systemd/system/ido-host-979f4efefe6c4b919999e63c130b5876-external.service": "806120b0bef7df76dbbe0ac94c262fb9a7b3fe5b59d66139b89c891a263669c7",
+            "/etc/systemd/system/ido-host-979f4efefe6c4b919999e63c130b5876-main.service": "e1d2997048331656bf2760b941961d89a6fb3e9facf33deabbe4df561af8e77b",
+            "/etc/systemd/system/ido-host-979f4efefe6c4b919999e63c130b5876-probe.service": "d2c47bc8a8c156487dc5e518f406c55b931b7d0a107d51b201c11a8a8ecd3a2b",
+            "/etc/systemd/system/ido-host-979f4efefe6c4b919999e63c130b5876-recovery.service": "806120b0bef7df76dbbe0ac94c262fb9a7b3fe5b59d66139b89c891a263669c7",
+            "/etc/systemd/system/ido-host-979f4efefe6c4b919999e63c130b5876-signer.service": "806120b0bef7df76dbbe0ac94c262fb9a7b3fe5b59d66139b89c891a263669c7",
+            "/run/ido-host-controls-b477836c-4a84-432d-a8f2-6ab3f00ad4f7/ready-after-preparation/stop.py": "c8897c578bc60ad60d661339b097325af84c088d746123814c39990227884f94"
+          },
+          "triggerInventorySha256": "253548d38756a00102b2d5d5e1080f6a3a3ac5c7c6cd158b73e54b4017a03a44",
+          "units": [
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-979f4efefe6c4b919999e63c130b5876-main.service",
+                "Id": "ido-host-979f4efefe6c4b919999e63c130b5876-main.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/sleep",
+                      [
+                        "/usr/bin/sleep",
+                        "600"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [
+                    [
+                      "/usr/bin/python3",
+                      [
+                        "/usr/bin/python3",
+                        "-I",
+                        "-B",
+                        "/run/ido-host-controls-b477836c-4a84-432d-a8f2-6ab3f00ad4f7/ready-after-preparation/stop.py",
+                        "/run/ido-host-controls-b477836c-4a84-432d-a8f2-6ab3f00ad4f7/ready-after-preparation/owner.json"
+                      ],
+                      false
+                    ]
+                  ],
+                  "Group": "",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "exec",
+                  "User": "",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "fence",
+              "name": "ido-host-979f4efefe6c4b919999e63c130b5876-main.service"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-979f4efefe6c4b919999e63c130b5876-recovery.service",
+                "Id": "ido-host-979f4efefe6c4b919999e63c130b5876-recovery.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/sleep",
+                      [
+                        "/usr/bin/sleep",
+                        "600"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [],
+                  "Group": "",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "exec",
+                  "User": "",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "observe",
+              "name": "ido-host-979f4efefe6c4b919999e63c130b5876-recovery.service"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-979f4efefe6c4b919999e63c130b5876-backup.service",
+                "Id": "ido-host-979f4efefe6c4b919999e63c130b5876-backup.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/sleep",
+                      [
+                        "/usr/bin/sleep",
+                        "600"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [],
+                  "Group": "",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "exec",
+                  "User": "",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "fence",
+              "name": "ido-host-979f4efefe6c4b919999e63c130b5876-backup.service"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-979f4efefe6c4b919999e63c130b5876-backup-timer.timer",
+                "Id": "ido-host-979f4efefe6c4b919999e63c130b5876-backup-timer.timer",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "timer": {
+                  "AccuracyUSec": 60000000,
+                  "Persistent": false,
+                  "RandomizedDelayUSec": 0,
+                  "RemainAfterElapse": true,
+                  "TimersCalendar": [],
+                  "TimersMonotonic": [
+                    [
+                      "OnActiveUSec",
+                      600000000
+                    ]
+                  ],
+                  "Unit": "ido-host-979f4efefe6c4b919999e63c130b5876-backup.service",
+                  "WakeSystem": false
+                }
+              },
+              "control": "fence",
+              "name": "ido-host-979f4efefe6c4b919999e63c130b5876-backup-timer.timer"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-979f4efefe6c4b919999e63c130b5876-external.service",
+                "Id": "ido-host-979f4efefe6c4b919999e63c130b5876-external.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/sleep",
+                      [
+                        "/usr/bin/sleep",
+                        "600"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [],
+                  "Group": "",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "exec",
+                  "User": "",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "stop",
+              "name": "ido-host-979f4efefe6c4b919999e63c130b5876-external.service"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-979f4efefe6c4b919999e63c130b5876-external-timer.timer",
+                "Id": "ido-host-979f4efefe6c4b919999e63c130b5876-external-timer.timer",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "timer": {
+                  "AccuracyUSec": 60000000,
+                  "Persistent": false,
+                  "RandomizedDelayUSec": 0,
+                  "RemainAfterElapse": true,
+                  "TimersCalendar": [],
+                  "TimersMonotonic": [
+                    [
+                      "OnActiveUSec",
+                      600000000
+                    ]
+                  ],
+                  "Unit": "ido-host-979f4efefe6c4b919999e63c130b5876-external.service",
+                  "WakeSystem": false
+                }
+              },
+              "control": "stop",
+              "name": "ido-host-979f4efefe6c4b919999e63c130b5876-external-timer.timer"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-979f4efefe6c4b919999e63c130b5876-signer.service",
+                "Id": "ido-host-979f4efefe6c4b919999e63c130b5876-signer.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/sleep",
+                      [
+                        "/usr/bin/sleep",
+                        "600"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [],
+                  "Group": "",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "exec",
+                  "User": "",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "observe",
+              "name": "ido-host-979f4efefe6c4b919999e63c130b5876-signer.service"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-979f4efefe6c4b919999e63c130b5876-probe.service",
+                "Id": "ido-host-979f4efefe6c4b919999e63c130b5876-probe.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [
+                  "ido-host-979f4efefe6c4b919999e63c130b5876-backup.service",
+                  "ido-host-979f4efefe6c4b919999e63c130b5876-external.service",
+                  "ido-host-979f4efefe6c4b919999e63c130b5876-main.service"
+                ],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/true",
+                      [
+                        "/usr/bin/true"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [],
+                  "Group": "",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "oneshot",
+                  "User": "",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "observe",
+              "name": "ido-host-979f4efefe6c4b919999e63c130b5876-probe.service"
+            }
+          ]
+        },
+        "controlRecords": {
+          "00-fence-attempt.json": {
+            "path": "/etc/systemd/system/ido-host-979f4efefe6c4b919999e63c130b5876-main.service.d/zz-ido-maintenance-c87e79d0-ecb1-4e44-b271-f992073ba937.conf",
+            "sha256": "e4d89089b9952ed008a0133d9700498b306d4851f4fc6ba4820c91ca4eb8671e",
+            "unit": "ido-host-979f4efefe6c4b919999e63c130b5876-main.service"
+          },
+          "00-stop-attempt.json": {
+            "before": {
+              "activeState": "active",
+              "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+              "cgroupEmpty": true,
+              "controlGroup": "",
+              "controlPid": 0,
+              "jobId": 0,
+              "loadState": "loaded",
+              "mainPid": 0,
+              "name": "ido-host-979f4efefe6c4b919999e63c130b5876-external-timer.timer",
+              "subState": "waiting"
+            },
+            "unit": "ido-host-979f4efefe6c4b919999e63c130b5876-external-timer.timer"
+          },
+          "00-stop-confirmed.json": {
+            "observation": {
+              "activeState": "inactive",
+              "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+              "cgroupEmpty": true,
+              "controlGroup": "",
+              "controlPid": 0,
+              "jobId": 0,
+              "loadState": "loaded",
+              "mainPid": 0,
+              "name": "ido-host-979f4efefe6c4b919999e63c130b5876-external-timer.timer",
+              "subState": "dead"
+            },
+            "unit": "ido-host-979f4efefe6c4b919999e63c130b5876-external-timer.timer"
+          },
+          "01-stop-attempt.json": {
+            "before": {
+              "activeState": "active",
+              "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+              "cgroupEmpty": false,
+              "controlGroup": "/system.slice/ido-host-979f4efefe6c4b919999e63c130b5876-external.service",
+              "controlPid": 0,
+              "jobId": 0,
+              "loadState": "loaded",
+              "mainPid": 3700,
+              "name": "ido-host-979f4efefe6c4b919999e63c130b5876-external.service",
+              "subState": "running"
+            },
+            "unit": "ido-host-979f4efefe6c4b919999e63c130b5876-external.service"
+          },
+          "01-stop-confirmed.json": {
+            "observation": {
+              "activeState": "inactive",
+              "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+              "cgroupEmpty": true,
+              "controlGroup": "",
+              "controlPid": 0,
+              "jobId": 0,
+              "loadState": "loaded",
+              "mainPid": 0,
+              "name": "ido-host-979f4efefe6c4b919999e63c130b5876-external.service",
+              "subState": "dead"
+            },
+            "unit": "ido-host-979f4efefe6c4b919999e63c130b5876-external.service"
+          },
+          "02-fence-attempt.json": {
+            "path": "/etc/systemd/system/ido-host-979f4efefe6c4b919999e63c130b5876-backup.service.d/zz-ido-maintenance-c87e79d0-ecb1-4e44-b271-f992073ba937.conf",
+            "sha256": "e4d89089b9952ed008a0133d9700498b306d4851f4fc6ba4820c91ca4eb8671e",
+            "unit": "ido-host-979f4efefe6c4b919999e63c130b5876-backup.service"
+          },
+          "03-fence-attempt.json": {
+            "path": "/etc/systemd/system/ido-host-979f4efefe6c4b919999e63c130b5876-backup-timer.timer.d/zz-ido-maintenance-c87e79d0-ecb1-4e44-b271-f992073ba937.conf",
+            "sha256": "e4d89089b9952ed008a0133d9700498b306d4851f4fc6ba4820c91ca4eb8671e",
+            "unit": "ido-host-979f4efefe6c4b919999e63c130b5876-backup-timer.timer"
+          },
+          "04-fence-attempt.json": {
+            "path": "/etc/systemd/system/ido-host-979f4efefe6c4b919999e63c130b5876-external.service.d/zz-ido-maintenance-c87e79d0-ecb1-4e44-b271-f992073ba937.conf",
+            "sha256": "e4d89089b9952ed008a0133d9700498b306d4851f4fc6ba4820c91ca4eb8671e",
+            "unit": "ido-host-979f4efefe6c4b919999e63c130b5876-external.service"
+          },
+          "05-fence-attempt.json": {
+            "path": "/etc/systemd/system/ido-host-979f4efefe6c4b919999e63c130b5876-external-timer.timer.d/zz-ido-maintenance-c87e79d0-ecb1-4e44-b271-f992073ba937.conf",
+            "sha256": "e4d89089b9952ed008a0133d9700498b306d4851f4fc6ba4820c91ca4eb8671e",
+            "unit": "ido-host-979f4efefe6c4b919999e63c130b5876-external-timer.timer"
+          },
+          "active": {
+            "contractSha256": "155761a1cd89cdf45ce8e1f90ad2d0c98e6cadf3eb79420a2fe44c5ecdcd7a3d",
+            "operationId": "c87e79d0-ecb1-4e44-b271-f992073ba937",
+            "parentAttemptSha256": "e5ab6754283ba6894bbf7321608d758f0bc7a14e24e1c42da0d6b34ef7ec104a",
+            "purpose": "prevent-start-until-reviewed-handoff"
+          },
+          "reload-attempt.json": {
+            "action": "daemon-reload"
+          },
+          "reload-confirmed.json": {
+            "effectiveConditionsVerified": true
+          }
+        },
+        "dispatch": [],
+        "parent": {
+          "actionsExecutedByJournal": 0,
+          "deploymentReady": false,
+          "format": "ido-launch0149-maintenance-journal-observation-v1",
+          "lastAction": "suppress-writers",
+          "lastPhase": "attempted",
+          "operationId": "c87e79d0-ecb1-4e44-b271-f992073ba937",
+          "planSha256": "d05acb82660fa2120c4960e047ed6d780d165c9318840fb64483970c0679c989",
+          "recordSha256": "e5ab6754283ba6894bbf7321608d758f0bc7a14e24e1c42da0d6b34ef7ec104a",
+          "reopenedDispatchAllowed": false,
+          "revision": 3,
+          "writerQuiescenceVerified": false
+        },
+        "replayRefused": true,
+        "result": {
+          "automaticRetry": false,
+          "completedStages": [
+            "close-admission"
+          ],
+          "deploymentReady": false,
+          "errorCode": "FLOW_OTHER_CONTROLS_UNVERIFIED",
+          "format": "ido-launch0149-maintenance-prefix-v1",
+          "migrationExecuted": false,
+          "nextAction": "read-only-review-no-replay",
+          "ownerStopDispatched": false,
+          "stage": "suppress-writers",
+          "status": "unknown",
+          "templateHandoffExecuted": false,
+          "writerQuiescenceVerified": false
+        }
+      },
+      "ownedUnitsAndFencesRemoved": true,
+      "status": "passed"
+    },
+    {
+      "case": "controller-killed",
+      "controllerWaitStatus": 9,
+      "manualAndDependencyStartsDenied": true,
+      "observation": {
+        "configurationMismatch": null,
+        "contract": {
+          "format": "ido-launch0149-host-units-v1",
+          "operationId": "a5ca948b-2d82-41de-b02c-3c1ce0ec8295",
+          "sources": {
+            "/etc/systemd/system/ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-backup-timer.timer": "c8de9365975e8fae7026c7f41b922c1468edd9f08a29615e9787d8a68827bd10",
+            "/etc/systemd/system/ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-backup.service": "806120b0bef7df76dbbe0ac94c262fb9a7b3fe5b59d66139b89c891a263669c7",
+            "/etc/systemd/system/ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-external-timer.timer": "7ca2f044c8899737157e466f70791265eda25dbe0577417d8a941ff96d50088e",
+            "/etc/systemd/system/ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-external.service": "806120b0bef7df76dbbe0ac94c262fb9a7b3fe5b59d66139b89c891a263669c7",
+            "/etc/systemd/system/ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-main.service": "4a4827d5f1cab930f1954e321455b12ec79219f49a2c6936695c71ef2c2a8946",
+            "/etc/systemd/system/ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-probe.service": "8b830023f636bef405baf3399b73bd18ff5ac796e91ea61a5111a0d68e2450f4",
+            "/etc/systemd/system/ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-recovery.service": "806120b0bef7df76dbbe0ac94c262fb9a7b3fe5b59d66139b89c891a263669c7",
+            "/etc/systemd/system/ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-signer.service": "806120b0bef7df76dbbe0ac94c262fb9a7b3fe5b59d66139b89c891a263669c7",
+            "/run/ido-host-controls-b477836c-4a84-432d-a8f2-6ab3f00ad4f7/controller-killed/stop.py": "c8897c578bc60ad60d661339b097325af84c088d746123814c39990227884f94"
+          },
+          "triggerInventorySha256": "35fff38407c6711c32445597b170b85c1b32fa8f9e2bf3ee5877854ad39b2b3f",
+          "units": [
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-main.service",
+                "Id": "ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-main.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/sleep",
+                      [
+                        "/usr/bin/sleep",
+                        "600"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [
+                    [
+                      "/usr/bin/python3",
+                      [
+                        "/usr/bin/python3",
+                        "-I",
+                        "-B",
+                        "/run/ido-host-controls-b477836c-4a84-432d-a8f2-6ab3f00ad4f7/controller-killed/stop.py",
+                        "/run/ido-host-controls-b477836c-4a84-432d-a8f2-6ab3f00ad4f7/controller-killed/owner.json"
+                      ],
+                      false
+                    ]
+                  ],
+                  "Group": "",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "exec",
+                  "User": "",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "fence",
+              "name": "ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-main.service"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-recovery.service",
+                "Id": "ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-recovery.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/sleep",
+                      [
+                        "/usr/bin/sleep",
+                        "600"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [],
+                  "Group": "",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "exec",
+                  "User": "",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "observe",
+              "name": "ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-recovery.service"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-backup.service",
+                "Id": "ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-backup.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/sleep",
+                      [
+                        "/usr/bin/sleep",
+                        "600"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [],
+                  "Group": "",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "exec",
+                  "User": "",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "fence",
+              "name": "ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-backup.service"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-backup-timer.timer",
+                "Id": "ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-backup-timer.timer",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "timer": {
+                  "AccuracyUSec": 60000000,
+                  "Persistent": false,
+                  "RandomizedDelayUSec": 0,
+                  "RemainAfterElapse": true,
+                  "TimersCalendar": [],
+                  "TimersMonotonic": [
+                    [
+                      "OnActiveUSec",
+                      600000000
+                    ]
+                  ],
+                  "Unit": "ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-backup.service",
+                  "WakeSystem": false
+                }
+              },
+              "control": "fence",
+              "name": "ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-backup-timer.timer"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-external.service",
+                "Id": "ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-external.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/sleep",
+                      [
+                        "/usr/bin/sleep",
+                        "600"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [],
+                  "Group": "",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "exec",
+                  "User": "",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "stop",
+              "name": "ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-external.service"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-external-timer.timer",
+                "Id": "ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-external-timer.timer",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "timer": {
+                  "AccuracyUSec": 60000000,
+                  "Persistent": false,
+                  "RandomizedDelayUSec": 0,
+                  "RemainAfterElapse": true,
+                  "TimersCalendar": [],
+                  "TimersMonotonic": [
+                    [
+                      "OnActiveUSec",
+                      600000000
+                    ]
+                  ],
+                  "Unit": "ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-external.service",
+                  "WakeSystem": false
+                }
+              },
+              "control": "stop",
+              "name": "ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-external-timer.timer"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-signer.service",
+                "Id": "ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-signer.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/sleep",
+                      [
+                        "/usr/bin/sleep",
+                        "600"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [],
+                  "Group": "",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "exec",
+                  "User": "",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "observe",
+              "name": "ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-signer.service"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-probe.service",
+                "Id": "ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-probe.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [
+                  "ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-backup.service",
+                  "ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-external.service",
+                  "ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-main.service"
+                ],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/true",
+                      [
+                        "/usr/bin/true"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [],
+                  "Group": "",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "oneshot",
+                  "User": "",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "observe",
+              "name": "ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-probe.service"
+            }
+          ]
+        },
+        "controlRecords": {
+          "00-fence-attempt.json": {
+            "path": "/etc/systemd/system/ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-main.service.d/zz-ido-maintenance-a5ca948b-2d82-41de-b02c-3c1ce0ec8295.conf",
+            "sha256": "9a598a7cdb84552b885120c4c56aa9c5b68a6e96f3ed18b7c3d27ae2d609b9b0",
+            "unit": "ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-main.service"
+          },
+          "00-stop-attempt.json": {
+            "before": {
+              "activeState": "active",
+              "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+              "cgroupEmpty": true,
+              "controlGroup": "",
+              "controlPid": 0,
+              "jobId": 0,
+              "loadState": "loaded",
+              "mainPid": 0,
+              "name": "ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-external-timer.timer",
+              "subState": "waiting"
+            },
+            "unit": "ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-external-timer.timer"
+          },
+          "00-stop-confirmed.json": {
+            "observation": {
+              "activeState": "inactive",
+              "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+              "cgroupEmpty": true,
+              "controlGroup": "",
+              "controlPid": 0,
+              "jobId": 0,
+              "loadState": "loaded",
+              "mainPid": 0,
+              "name": "ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-external-timer.timer",
+              "subState": "dead"
+            },
+            "unit": "ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-external-timer.timer"
+          },
+          "01-stop-attempt.json": {
+            "before": {
+              "activeState": "active",
+              "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+              "cgroupEmpty": false,
+              "controlGroup": "/system.slice/ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-external.service",
+              "controlPid": 0,
+              "jobId": 0,
+              "loadState": "loaded",
+              "mainPid": 4231,
+              "name": "ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-external.service",
+              "subState": "running"
+            },
+            "unit": "ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-external.service"
+          },
+          "01-stop-confirmed.json": {
+            "observation": {
+              "activeState": "inactive",
+              "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+              "cgroupEmpty": true,
+              "controlGroup": "",
+              "controlPid": 0,
+              "jobId": 0,
+              "loadState": "loaded",
+              "mainPid": 0,
+              "name": "ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-external.service",
+              "subState": "dead"
+            },
+            "unit": "ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-external.service"
+          },
+          "02-fence-attempt.json": {
+            "path": "/etc/systemd/system/ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-backup.service.d/zz-ido-maintenance-a5ca948b-2d82-41de-b02c-3c1ce0ec8295.conf",
+            "sha256": "9a598a7cdb84552b885120c4c56aa9c5b68a6e96f3ed18b7c3d27ae2d609b9b0",
+            "unit": "ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-backup.service"
+          },
+          "03-fence-attempt.json": {
+            "path": "/etc/systemd/system/ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-backup-timer.timer.d/zz-ido-maintenance-a5ca948b-2d82-41de-b02c-3c1ce0ec8295.conf",
+            "sha256": "9a598a7cdb84552b885120c4c56aa9c5b68a6e96f3ed18b7c3d27ae2d609b9b0",
+            "unit": "ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-backup-timer.timer"
+          },
+          "04-fence-attempt.json": {
+            "path": "/etc/systemd/system/ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-external.service.d/zz-ido-maintenance-a5ca948b-2d82-41de-b02c-3c1ce0ec8295.conf",
+            "sha256": "9a598a7cdb84552b885120c4c56aa9c5b68a6e96f3ed18b7c3d27ae2d609b9b0",
+            "unit": "ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-external.service"
+          },
+          "05-fence-attempt.json": {
+            "path": "/etc/systemd/system/ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-external-timer.timer.d/zz-ido-maintenance-a5ca948b-2d82-41de-b02c-3c1ce0ec8295.conf",
+            "sha256": "9a598a7cdb84552b885120c4c56aa9c5b68a6e96f3ed18b7c3d27ae2d609b9b0",
+            "unit": "ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-external-timer.timer"
+          },
+          "active": {
+            "contractSha256": "aa467ed2b555e7acc99565cdd100be2d72f494e2f2281849d353b4ba6821cffb",
+            "operationId": "a5ca948b-2d82-41de-b02c-3c1ce0ec8295",
+            "parentAttemptSha256": "b08f6957aedc96c773196dfe129487a3764d7ead9e36f6f0c96e6f812717cb38",
+            "purpose": "prevent-start-until-reviewed-handoff"
+          },
+          "reload-attempt.json": {
+            "action": "daemon-reload"
+          },
+          "reload-confirmed.json": {
+            "effectiveConditionsVerified": true
+          }
+        },
+        "dispatch": [
+          "stop-old-owner"
+        ],
+        "parent": {
+          "actionsExecutedByJournal": 0,
+          "deploymentReady": false,
+          "format": "ido-launch0149-maintenance-journal-observation-v1",
+          "lastAction": "stop-old-owner",
+          "lastPhase": "confirmed",
+          "operationId": "a5ca948b-2d82-41de-b02c-3c1ce0ec8295",
+          "planSha256": "de6a5d1ef2ae6be04c7e193e6ce7666dc8057e2e896cd7068e5d410bcfa54634",
+          "recordSha256": "e6c9ce61429cb140f9e149303adfcf3094837ddb43cdf90612ca15dc4f9ef15d",
+          "reopenedDispatchAllowed": false,
+          "revision": 6,
+          "writerQuiescenceVerified": false
+        },
+        "replayRefused": true,
+        "result": {
+          "automaticRetry": false,
+          "completedStages": [
+            "close-admission",
+            "suppress-writers",
+            "stop-old-owner"
+          ],
+          "deploymentReady": false,
+          "format": "ido-launch0149-maintenance-prefix-v1",
+          "migrationExecuted": false,
+          "ownerStopDispatched": true,
+          "stage": "stop-old-owner",
+          "status": "old-owner-stopped-awaiting-quiescence-and-handoff",
+          "stopped": {
+            "state": {
+              "authoritySha256": "3d64bdef30f00a6af7d26b35b909ba26a6857ddec9f13c8579632c55e8dfe477",
+              "executionId": "34bcd68236c945dcaa6c181b1d505867",
+              "format": "ido-linux-supervisor-state-v1",
+              "pending": null,
+              "resources": {
+                "container": {},
+                "network": {},
+                "volume": {
+                  "app-db": "ido-mobile-candidate-v1-34bcd68236c945dcaa6c181b1d505867-app-db",
+                  "identity-db": "ido-mobile-candidate-v1-34bcd68236c945dcaa6c181b1d505867-identity-db"
+                }
+              },
+              "revision": 11,
+              "runtimeTemplateSha256": "725f433647c43043912fd4e43798118c7e347f8276adeb6c020d1dc0b5e15e41",
+              "status": "stopped"
+            },
+            "units": {
+              "ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-main.service": {
+                "activeState": "inactive",
+                "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+                "cgroupEmpty": true,
+                "controlGroup": "",
+                "controlPid": 0,
+                "jobId": 0,
+                "loadState": "loaded",
+                "mainPid": 0,
+                "name": "ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-main.service",
+                "subState": "dead"
+              },
+              "ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-recovery.service": {
+                "activeState": "inactive",
+                "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+                "cgroupEmpty": true,
+                "controlGroup": "",
+                "controlPid": 0,
+                "jobId": 0,
+                "loadState": "loaded",
+                "mainPid": 0,
+                "name": "ido-host-1cb9d10a76ab4b35ba2153b1b6a849b5-recovery.service",
+                "subState": "dead"
+              }
+            }
+          },
+          "templateHandoffExecuted": false,
+          "writerQuiescenceVerified": false
+        }
+      },
+      "ownedUnitsAndFencesRemoved": true,
+      "persistentFenceAfterControllerExit": true,
+      "signerKeptRunning": true,
+      "status": "passed"
+    }
+  ],
+  "cleanupConfirmed": true,
+  "completeHostWriterClosure": false,
+  "databaseWrites": 0,
+  "deploymentReady": false,
+  "dockerOperations": 0,
+  "format": "ido-host-maintenance-integration-v1",
+  "fullServerFlowVerified": false,
+  "originalOwnerSynthetic": true,
+  "productionSourceAuthority": false,
+  "realOriginalLeaseAndParentChildJournal": true,
+  "realSourceAndLoadedConfigurationChecks": true,
+  "realSystemd": true,
+  "serverActions": 0,
+  "status": "passed",
+  "exitCode": 0,
+  "sourcePins": {
+    "maintenance_flow.py": {
+      "bytes": 14599,
+      "sha256": "a4de457349db914c957b4f73e23b3dff765e9139c99b883c7354089eee691191"
+    },
+    "host_unit_control.py": {
+      "bytes": 15149,
+      "sha256": "1e7da88c4f28d58c3dc6e398d0cab8d2a16e6185a76e4891e20d163f8e30468c"
+    },
+    "test_host_maintenance.py": {
+      "bytes": 19784,
+      "sha256": "43b39a6b678a22a2fd21c64c4c2ee42b8f6cb6dbef3694f9ce0e93317e445c8c"
+    },
+    "deployment_lease.py": {
+      "bytes": 10400,
+      "sha256": "994ff96e6218e77d5176157366d2714c169fafd2b49a8a8d706f6bc8c206477f"
+    },
+    "maintenance_journal.py": {
+      "bytes": 17735,
+      "sha256": "9dae726c7fed30219dc1d57a79064688966692710d52af47efb222fb94f9c677"
+    },
+    "cooperative_unit_control.py": {
+      "bytes": 19787,
+      "sha256": "c2afdd9dd7a8e337006aeefcda63afe9bdfa47d723797beddfb7951960bec68e"
+    }
+  },
+  "stdout": {
+    "bytes": 73201,
+    "sha256": "55f7bbf5e755d54e7b81fe78c962fe957068b2f6ac482187c123b1955eae0df3"
+  },
+  "stderr": {
+    "bytes": 132,
+    "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+  },
+  "sourcePinsStable": true
+}
