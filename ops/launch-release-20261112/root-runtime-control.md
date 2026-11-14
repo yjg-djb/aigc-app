@@ -2,6 +2,8 @@
 
 本阶段把此前的root签发/manager回调替身替换成真实Linux控制适配器，接到既有`release_activation.handoff_runtime()`。本机真实systemd、UID1000进程、原root部署锁及Unix socket已经联调；应用候选仍为`5b8f22741c25ff07b4ed0a75aa5667d47695ba01`。C完整执行包、D整包演练尚未完成，未改服务器。
 
+后续接线更新：同一通道的封存托管入口、SIGKILL/watchdog退出收尾与正常交接后放锁已完成本地验证，见[托管生命周期](runtime-guardian.md)。本文件保留上一阶段原始范围，生产整包仍未完成。
+
 ## 实现与安全边界
 
 root控制器的运行目录、原unit摘要和发布来源由受信封存加载器提供，不能由socket请求选择。控制器要求原`deployment_lease._Lease`持续持有，并反复调用来源认证；每项变更先在root私有目录持久写入一次性attempt。Unix SOCK_SEQPACKET有界协议采用SO_PEERCRED及实际systemd MainPID核对，只接受原UID/GID1000主进程；进一步绑定boot ID、启动ticks与InvocationID。相同UID的其他进程在准备前后都不能冒用，也不能借失败请求关闭正常入口。

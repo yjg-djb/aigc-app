@@ -2153,5 +2153,13 @@
     "fullPackageReady": false,
     "fullRehearsalReady": false,
     "serverChanged": false
+  },
+  "runtimeGuardianStage": {
+    "validation": "../../ops/launch-release-20261112/runtime-guardian-validation.json",
+    "realSystemdCases": 9,
+    "sealedEntryRefusals": 4,
+    "fullPackageReady": false,
+    "fullRehearsalReady": false,
+    "serverChanged": false
   }
 }

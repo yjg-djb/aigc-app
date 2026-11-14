@@ -1,0 +1,314 @@
+{
+  "format": "ido-launch0149-runtime-guardian-validation-v1",
+  "status": "local-sealed-entry-and-lifetime-passed",
+  "date": "2026-11-15",
+  "checkpoint": "0222799e90e32dbdf8058bde99291aa87ef1e38b",
+  "checkpointTag": "codex/launch0149-guardian-before-20261115-v1",
+  "applicationCandidate": "5b8f22741c25ff07b4ed0a75aa5667d47695ba01",
+  "sourcePins": {
+    "root_runtime_control.py": {
+      "bytes": 21291,
+      "sha256": "1f574f4875ba6eddc7b2f0f1ec210588725b7d8a62d0635872c0a570317e4101"
+    },
+    "runtime_guardian.py": {
+      "bytes": 14455,
+      "sha256": "184b68e5405eafcbde1eea1b49c2467a40e453f4dc7d80c760c9ac892976aa54"
+    },
+    "runtime_guardian_entry.py": {
+      "bytes": 4447,
+      "sha256": "cd539e9c4016f57bd9c262fbe73175765b905d66b6503f45d136408b3e859122"
+    },
+    "runtime_guardian_adapter_fixture.py": {
+      "bytes": 1232,
+      "sha256": "121056be24df05ab5ced1acd2bea4eecf278f0e24f6dacbab6f957c6cf598f9a"
+    },
+    "runtime_guardian_owner_fixture.py": {
+      "bytes": 6222,
+      "sha256": "269ddf6ecfe5c21f6ebd15117302ac548d1dba57f1d7e8ed5cd1a83d2b99699e"
+    },
+    "test_runtime_guardian_linux.py": {
+      "bytes": 16662,
+      "sha256": "b3e11bd2699dcfed06a4be88f02de4069343b6ddc32150a343e911fcb8cb3e71"
+    },
+    "release_activation.py": {
+      "bytes": 20235,
+      "sha256": "fe4570f9090f28198ffb702f2b55b1a0b87c4640b434ad348f3a1e4de7b02300"
+    },
+    "maintenance_backup.py": {
+      "bytes": 13324,
+      "sha256": "f69f83fe84830cb6eaa451a784dd285fed836448ca3bdbc1376c9bc8e23eeb64"
+    },
+    "deployment_lease.py": {
+      "bytes": 10400,
+      "sha256": "994ff96e6218e77d5176157366d2714c169fafd2b49a8a8d706f6bc8c206477f"
+    },
+    "staged-protocol.py": {
+      "bytes": 13433,
+      "sha256": "0c67ed989cd453846db14b128b27e75ba7209acd8dbff6bd7ae88776820c060f"
+    },
+    "run_runtime_guardian_tests.py": {
+      "bytes": 9314,
+      "sha256": "3c3bfdd273335f4d99ebae3f8171506b06d9ac26b3ee62d145622f5a8abdbdb4"
+    }
+  },
+  "originalAdmissionPin": {
+    "bytes": 1622,
+    "sha256": "e6b81f4a3543edc3a9d63dff1ab9add09b9a9252f1540c0e6e22eb8602f1acc2"
+  },
+  "realManagerCases": [
+    {
+      "case": "graceful",
+      "status": "passed",
+      "elapsedSeconds": 0.305625262999456,
+      "result": {
+        "admissionClosed": true,
+        "applicationResourcesVerified": false,
+        "automaticReplay": false,
+        "format": "ido-launch0149-guardian-stop-v1",
+        "grantRevoked": true,
+        "ownerStopDispatched": true,
+        "ownerUnitStopped": true,
+        "status": "closed-revoked-owner-unit-stopped"
+      },
+      "armedBeforeAdmissionOpen": true,
+      "leaseReleasedAfterHandoff": true,
+      "successorPreserved": false
+    },
+    {
+      "case": "crash",
+      "status": "passed",
+      "elapsedSeconds": 0.10543018600037612,
+      "result": {
+        "admissionClosed": true,
+        "applicationResourcesVerified": false,
+        "automaticReplay": false,
+        "format": "ido-launch0149-guardian-stop-v1",
+        "grantRevoked": true,
+        "ownerStopDispatched": true,
+        "ownerUnitStopped": true,
+        "status": "closed-revoked-owner-unit-stopped"
+      },
+      "armedBeforeAdmissionOpen": true,
+      "leaseReleasedAfterHandoff": true,
+      "successorPreserved": false
+    },
+    {
+      "case": "before-grant",
+      "status": "passed",
+      "elapsedSeconds": 0.20352982799886377,
+      "result": {
+        "admissionClosed": true,
+        "applicationResourcesVerified": false,
+        "automaticReplay": false,
+        "format": "ido-launch0149-guardian-stop-v1",
+        "grantRevoked": true,
+        "ownerStopDispatched": true,
+        "ownerUnitStopped": true,
+        "status": "closed-revoked-owner-unit-stopped"
+      },
+      "armedBeforeAdmissionOpen": true,
+      "leaseReleasedAfterHandoff": false,
+      "successorPreserved": false
+    },
+    {
+      "case": "owner-crash",
+      "status": "passed",
+      "elapsedSeconds": 0.3058301389992266,
+      "result": {
+        "admissionClosed": true,
+        "applicationResourcesVerified": false,
+        "automaticReplay": false,
+        "format": "ido-launch0149-guardian-stop-v1",
+        "grantRevoked": true,
+        "ownerStopDispatched": false,
+        "ownerUnitStopped": true,
+        "status": "closed-revoked-owner-unit-stopped"
+      },
+      "armedBeforeAdmissionOpen": true,
+      "leaseReleasedAfterHandoff": true,
+      "successorPreserved": false
+    },
+    {
+      "case": "lock-busy",
+      "status": "passed",
+      "elapsedSeconds": 0.10516351899968868,
+      "result": {
+        "admissionClosed": true,
+        "applicationResourcesVerified": false,
+        "automaticReplay": false,
+        "code": "BlockingIOError",
+        "format": "ido-launch0149-guardian-stop-v1",
+        "grantRevoked": true,
+        "ownerStopDispatched": false,
+        "ownerUnitStopped": false,
+        "status": "stop-unconfirmed"
+      },
+      "armedBeforeAdmissionOpen": true,
+      "leaseReleasedAfterHandoff": true,
+      "successorPreserved": false
+    },
+    {
+      "case": "hung",
+      "status": "passed",
+      "elapsedSeconds": 60.30298343600043,
+      "result": {
+        "admissionClosed": true,
+        "applicationResourcesVerified": false,
+        "automaticReplay": false,
+        "format": "ido-launch0149-guardian-stop-v1",
+        "grantRevoked": true,
+        "ownerStopDispatched": true,
+        "ownerUnitStopped": true,
+        "status": "closed-revoked-owner-unit-stopped"
+      },
+      "armedBeforeAdmissionOpen": true,
+      "leaseReleasedAfterHandoff": true,
+      "successorPreserved": false
+    },
+    {
+      "case": "successor",
+      "status": "passed",
+      "elapsedSeconds": 0.10330856799919275,
+      "result": {
+        "admissionClosed": true,
+        "applicationResourcesVerified": false,
+        "automaticReplay": false,
+        "code": "GUARDIAN_STOP_OWNER_CHANGED",
+        "format": "ido-launch0149-guardian-stop-v1",
+        "grantRevoked": true,
+        "ownerStopDispatched": false,
+        "ownerUnitStopped": false,
+        "status": "stop-unconfirmed"
+      },
+      "armedBeforeAdmissionOpen": true,
+      "leaseReleasedAfterHandoff": true,
+      "successorPreserved": true
+    },
+    {
+      "case": "prior-attempt",
+      "status": "passed",
+      "elapsedSeconds": 10.248460314000113,
+      "result": {
+        "admissionClosed": true,
+        "applicationResourcesVerified": false,
+        "automaticReplay": false,
+        "code": "GUARDIAN_STOP_TIMEOUT",
+        "format": "ido-launch0149-guardian-stop-v1",
+        "grantRevoked": true,
+        "ownerStopDispatched": false,
+        "ownerUnitStopped": false,
+        "status": "stop-unconfirmed"
+      },
+      "armedBeforeAdmissionOpen": true,
+      "leaseReleasedAfterHandoff": true,
+      "successorPreserved": false
+    },
+    {
+      "case": "before-open",
+      "status": "passed",
+      "elapsedSeconds": 0.10281070100063516,
+      "result": {
+        "admissionClosed": true,
+        "applicationResourcesVerified": false,
+        "automaticReplay": false,
+        "format": "ido-launch0149-guardian-stop-v1",
+        "grantRevoked": true,
+        "ownerStopDispatched": true,
+        "ownerUnitStopped": true,
+        "status": "closed-revoked-owner-unit-stopped"
+      },
+      "armedBeforeAdmissionOpen": true,
+      "leaseReleasedAfterHandoff": false,
+      "successorPreserved": false
+    }
+  ],
+  "sealedEntryRefusals": [
+    "GUARDIAN_ENTRY_CAPSULE_HASH",
+    "GUARDIAN_ENTRY_SOURCE_PIN",
+    "GUARDIAN_ENTRY_FILE",
+    "GUARDIAN_ENTRY_PACKAGE_MEMBERS"
+  ],
+  "cleanup": [
+    {
+      "directoryRemoved": true,
+      "verifiedFiles": 309,
+      "unitsRemoved": true,
+      "unexpectedObjects": false,
+      "temporaryAccountRemoved": true
+    }
+  ],
+  "scope": {
+    "realSystemd": true,
+    "realUid1000": true,
+    "realRootLease": true,
+    "realOriginalRuntimeControl": true,
+    "actualSigkillPostCleanup": true,
+    "actualWatchdogPostCleanup": true,
+    "admissionBeforeArmingForbidden": true,
+    "businessAcceptanceSynthetic": true,
+    "productionSourceAuthentication": false,
+    "applicationResourcesVerified": false,
+    "coldStartAuthorized": false,
+    "fullReleasePackage": false,
+    "fullReleaseRehearsal": false,
+    "serverChanged": false,
+    "mobileBuilds": 0,
+    "paidCalls": 0,
+    "deploymentReady": false
+  },
+  "unchangedExistingComponentsNotRerun": true,
+  "attachments": {
+    "final/proof.json": {
+      "bytes": 41515,
+      "sha256": "a3f4782ff013bed0de9301f943ea481468bedd815dabcef41add38b87cfa305c"
+    },
+    "final/source-pins.json": {
+      "bytes": 1515,
+      "sha256": "c87c78a29ce6e53ba49a5e3ad0e40f6c851f80bf51c90c8e3b817806782aace6"
+    },
+    "final/stdout.txt": {
+      "bytes": 27933,
+      "sha256": "8fe6cb046f8917c3b41af843c750678521b12585468043e3858110034d91fa01"
+    },
+    "final/stderr.txt": {
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    "history/fixture-module-alias-failure/proof.json": {
+      "bytes": 3196,
+      "sha256": "2254de0e20f2c6e43577ccf4619c9fcc69f1e3cd7a6bf8036a83bb2f3fb0c1e3"
+    },
+    "history/fixture-module-alias-failure/stdout.txt": {
+      "bytes": 1197,
+      "sha256": "7e6f5ee4a2a859f62a2b47399d90c8cbf01f93f2b8705d8bc252c377ccda50f1"
+    },
+    "history/fixture-module-alias-failure/stderr.txt": {
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    "history/six-cases-before-review/proof.json": {
+      "bytes": 28396,
+      "sha256": "d2420e19226b92adf3b0ccc7217388d34bdcad2fe0996eb8fce3cfff7b351cae"
+    },
+    "history/six-cases-before-review/stdout.txt": {
+      "bytes": 18724,
+      "sha256": "a45fa4f3d32cb02e7973b0514f4e2783e80672a45781e6d93f8322c0139ae852"
+    },
+    "history/six-cases-before-review/stderr.txt": {
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    "history/eight-cases-before-preopen-arming/proof.json": {
+      "bytes": 37181,
+      "sha256": "7612d1e0baf4deed4ae0699f352c45997c180e4719720a63962aebb417d47659"
+    },
+    "history/eight-cases-before-preopen-arming/stdout.txt": {
+      "bytes": 24887,
+      "sha256": "4fc4fd401f312f5126821792e0e49637ec94387fd7af3530d299b28e6282803f"
+    },
+    "history/eight-cases-before-preopen-arming/stderr.txt": {
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    }
+  }
+}

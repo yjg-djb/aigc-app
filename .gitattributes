@@ -287,3 +287,18 @@ ops/launch-release-20261112/run_root_runtime_control_tests.py text eol=lf
 
 ops/launch-release-20261112/root-runtime-control-validation.json -text
 ops/launch-release-20261112/root-runtime-control-evidence/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+
+ops/launch-release-20261112/runtime_guardian.py text eol=lf
+
+ops/launch-release-20261112/runtime_guardian_entry.py text eol=lf
+
+ops/launch-release-20261112/runtime_guardian_adapter_fixture.py text eol=lf
+
+ops/launch-release-20261112/runtime_guardian_owner_fixture.py text eol=lf
+
+ops/launch-release-20261112/test_runtime_guardian_linux.py text eol=lf
+
+ops/launch-release-20261112/run_runtime_guardian_tests.py text eol=lf
+
+ops/launch-release-20261112/runtime-guardian-validation.json -text
+ops/launch-release-20261112/runtime-guardian-evidence/** -text whitespace=trailing-space,space-before-tab,cr-at-eol

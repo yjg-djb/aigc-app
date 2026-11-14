@@ -1,0 +1,82 @@
+{
+  "status": "failed",
+  "exitCode": 1,
+  "reports": [],
+  "cleanup": [
+    {
+      "directoryRemoved": true,
+      "verifiedFiles": 28,
+      "unitsRemoved": true,
+      "unexpectedObjects": false,
+      "temporaryAccountRemoved": true
+    }
+  ],
+  "errors": [
+    {
+      "type": "AssertionError",
+      "detail": "{'case': 'graceful', 'type': 'AttributeError', 'detail': \"module 'fixture_gate_graceful' has no attribute 'render_unit'\", 'units': {'ido-root-local-829513381b824b9490211b59b3e20db2.service': {'state': {'Id': 'ido-root-local-829513381b824b9490211b59b3e20db2.service', 'LoadState': 'loaded', 'ActiveState': 'active', 'SubState': 'running', 'DropInPaths': '', 'InvocationID': '807831f7fe344e96811eb6f87c4423ba', 'RuntimeMaxUSec': '30min', 'WatchdogTimestampMonotonic': '13348957248', 'MainPID': '490', 'Result': 'success', 'ExecMainStatus': '0'}, 'journal': 'Starting ido-root-local-829513381b824b9490211b59b3e20db2.service - Isolated 0149 root channel fixture...\\nStarted ido-root-local-829513381b824b9490211b59b3e20db2.service - Isolated 0149 root channel fixture.\\n'}}, 'frames': [{'file': 'test_runtime_guardian_linux.py', 'line': 132}]}",
+      "frames": [
+        {
+          "file": "<stdin>",
+          "line": 32
+        },
+        {
+          "file": "test_runtime_guardian_linux.py",
+          "line": 222
+        },
+        {
+          "file": "test_runtime_guardian_linux.py",
+          "line": 215
+        }
+      ]
+    }
+  ],
+  "sourcePins": {
+    "root_runtime_control.py": {
+      "bytes": 21291,
+      "sha256": "1f574f4875ba6eddc7b2f0f1ec210588725b7d8a62d0635872c0a570317e4101"
+    },
+    "runtime_guardian.py": {
+      "bytes": 13324,
+      "sha256": "2c033608279bcbed2c7bd8ce15f53957ab74732adaa1750d2aa92c4c1f153c55"
+    },
+    "runtime_guardian_entry.py": {
+      "bytes": 4211,
+      "sha256": "07b710ad89e7e6b3a306b18c357ffa61ba7eb2144248da43b57366592e34a476"
+    },
+    "runtime_guardian_adapter_fixture.py": {
+      "bytes": 1232,
+      "sha256": "121056be24df05ab5ced1acd2bea4eecf278f0e24f6dacbab6f957c6cf598f9a"
+    },
+    "runtime_guardian_owner_fixture.py": {
+      "bytes": 6194,
+      "sha256": "8b3c43c770a57ce76ebd3429ebbd3f4dc70f554151a2be78e8f9a1141cf95f83"
+    },
+    "test_runtime_guardian_linux.py": {
+      "bytes": 13833,
+      "sha256": "c9d21c5153a6bb1cc80212e526a8b92dc287fc5fbf099664d3aaa27703ff8c45"
+    },
+    "release_activation.py": {
+      "bytes": 20235,
+      "sha256": "fe4570f9090f28198ffb702f2b55b1a0b87c4640b434ad348f3a1e4de7b02300"
+    },
+    "maintenance_backup.py": {
+      "bytes": 13324,
+      "sha256": "f69f83fe84830cb6eaa451a784dd285fed836448ca3bdbc1376c9bc8e23eeb64"
+    },
+    "deployment_lease.py": {
+      "bytes": 10400,
+      "sha256": "994ff96e6218e77d5176157366d2714c169fafd2b49a8a8d706f6bc8c206477f"
+    },
+    "staged-protocol.py": {
+      "bytes": 13433,
+      "sha256": "0c67ed989cd453846db14b128b27e75ba7209acd8dbff6bd7ae88776820c060f"
+    },
+    "linux-admission.py": {
+      "bytes": 1622,
+      "sha256": "e6b81f4a3543edc3a9d63dff1ab9add09b9a9252f1540c0e6e22eb8602f1acc2"
+    }
+  },
+  "sourceUnchanged": true,
+  "driverSha256": "0548ab9653f89525b37df057d95a8c2016c66018593a606679192a00bc4ba568"
+}
