@@ -1,0 +1,26 @@
+{
+  "status": "tree-projection-complete",
+  "scope": "local-24-layer-cached-image-not-host",
+  "sourcePins": {
+    "archive_inspector.py": "0212db3549608891bae2c04409c321e92e0387ad14a63435e869c2030c125142",
+    "archive_tree.py": "783cc267849c8831c60fc074a12bf5c79c0d57b79f6a2111c0a0d04978b0c671",
+    "capture_local_archive.py": "9ff9be44a1d76769fe06d7fb429b15b5ed77dce03f15bd6d460e563d47a95428",
+    "run_real_projection.py": "aa653f037e30e2c65fb1e6baa2be9fcce502c346fcf13b9ef0cf18d787e8f005"
+  },
+  "sourcePinsStable": true,
+  "imageBindingStable": true,
+  "privateScratchAclVerified": true,
+  "scratchRetained": true,
+  "scratchPurpose": "reuse-owned-immutable-archive-for-independent-probe-and-final-source-validation",
+  "archiveBytes": 158096896,
+  "archiveSha256": "26227b94fccb83a795a14b03b3d7b75873e503cebbbaecba5935b234ef2987e5",
+  "code": null,
+  "completedLayers": 24,
+  "finalPaths": 14801,
+  "treeSha256": "ac6fa64e3d5716774030dd311c25390b81821c31fa68c8c129f3505e7346ca3e",
+  "hostArchiveVerified": false,
+  "filesExtracted": 0,
+  "imageLoaded": false,
+  "containersCreated": 0,
+  "serverChanged": false
+}

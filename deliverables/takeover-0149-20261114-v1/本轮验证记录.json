@@ -1654,5 +1654,105 @@
     "deploymentReady": false,
     "evidence": "13-停止态模板交接本地验证.json",
     "evidenceSha256": "41aa249fbf39def2ae1089dd929e94c24d573b8aaf3bda0129554dfefbd74745"
+  },
+  "imageTreeProjectionIncrement": {
+    "format": "ido-launch0149-image-tree-local-delivery-v1",
+    "status": "copied-reviewed-formal-path-tests-passed",
+    "checkpointCommit": "3861f873dc51bdb9eb7c6be421cf970d9e8ef088",
+    "checkpointTag": "codex/takeover-0149-tree-handoff-before-20261114-v1",
+    "candidateSourceCommit": "5b8f22741c25ff07b4ed0a75aa5667d47695ba01",
+    "aggregateEvidence": "12-镜像可见树索引本地验证.json",
+    "aggregateEvidencePin": {
+      "bytes": 9813,
+      "sha256": "49ca38df755fdc45fdac9da736cd50208087572fadc0cad4810328e468db0129"
+    },
+    "sourcePins": {
+      "archive_inspector.py": {
+        "bytes": 26292,
+        "sha256": "0212db3549608891bae2c04409c321e92e0387ad14a63435e869c2030c125142"
+      },
+      "archive_tree.py": {
+        "bytes": 17599,
+        "sha256": "b8fe64cf89df9e0f49be72c35c72bbca49b8f067238232dd4e2c46cc0125d4ac"
+      },
+      "capture_local_archive.py": {
+        "bytes": 10476,
+        "sha256": "8ad787bc3db8e2943d4b200d49689213f7fd1be7ee9a4a38c8415e41d979eefb"
+      },
+      "image-archive-tree.md": {
+        "bytes": 8162,
+        "sha256": "59040335a89fa1b2ac4eff590ac9a0d0e488dcc5b1d856021e199e21f333389e"
+      },
+      "run_engine_validation.py": {
+        "bytes": 16101,
+        "sha256": "b1411c5ea8e5f98692455864cf567f27f6f8344e8a43340df0610ae1b4138744"
+      },
+      "run_real_projection.py": {
+        "bytes": 2904,
+        "sha256": "aa653f037e30e2c65fb1e6baa2be9fcce502c346fcf13b9ef0cf18d787e8f005"
+      },
+      "test_archive_independent.py": {
+        "bytes": 2994,
+        "sha256": "cbb3f01a9fd2171d312662844229334b7574e794444ef6a89ba53b028e492ae8"
+      },
+      "test_archive_inspector.py": {
+        "bytes": 17532,
+        "sha256": "2d2b80e2f53f139ae88c589e112195353b6fa7f98fb4be8b2aa35e636fd2ec95"
+      },
+      "test_archive_tree.py": {
+        "bytes": 9252,
+        "sha256": "fa67af53d79aa3c0a1ac15fe9c71e1942b027e87ae8f1854b26d2aecae674d15"
+      },
+      "test_archive_tree_independent.py": {
+        "bytes": 10204,
+        "sha256": "35e5772562c18b7dae6b07f1bf9466734ac07552a0c7496a04d1e53254878a91"
+      },
+      "test_capture_local_archive.py": {
+        "bytes": 4048,
+        "sha256": "597ce071a462fefd9fed56eb66b60d33eeb46a7794efe873cedf57a2a582f4d6"
+      },
+      "tree_runtime_probe.py": {
+        "bytes": 2088,
+        "sha256": "7ed4a1202b1ba2b8ab244c2de0c78bb6e0f71f86a2ffbf7e53fdd91b05dc24dc"
+      }
+    },
+    "tests": 70,
+    "testsSkipped": 0,
+    "formalPathTestsPassed": 70,
+    "peerTestsAlreadyIncluded": 14,
+    "realArchiveLayers": 24,
+    "visiblePaths": 14801,
+    "engineComparedStaticPaths": 14795,
+    "syntheticEngineComparedPaths": 12,
+    "syntheticArgsEscapedTrueRoundTrip": true,
+    "parentMtimeFailurePreservedAndNowRefused": true,
+    "rawTreeEqual": false,
+    "fullLstatMetadataEquivalenceVerified": false,
+    "fullFilesystemEquivalenceVerified": false,
+    "nativeNlinkChangeAcceptedForFlattening": false,
+    "rootMountMetadataEngineVerified": false,
+    "actualHost167LayersVerified": false,
+    "flattenReady": false,
+    "productionBuilderImplemented": false,
+    "privateRawProbesCopied": false,
+    "privateScratchLargeFilesRemoved": true,
+    "temporaryContainersAndFixtureImagesRemoved": true,
+    "sourcePinsVerifiedAfterFormalTests": true,
+    "serverExecuted": false,
+    "serverChanged": false,
+    "serverDatabaseWrites": 0,
+    "mobileBuilds": 0,
+    "paidCalls": 0,
+    "deploymentReady": false,
+    "evidence": "12-交付记录.json",
+    "evidenceSha256": "11bffab73f4d6388bee4f94a2136b340a6ccbbc71c711c62939170b50b8c19fb",
+    "losslesslyEncodedAttachments": {
+      "12-验证附件/component/mtime-red-v1/stderr.log.gz": {
+        "decodedPath": "12-验证附件/component/mtime-red-v1/stderr.log",
+        "bytes": 7444,
+        "sha256": "4eba56fc8c3c43939e2510e31763a31fd92c5f8d25dcc6c4a149f8dfc97ed53b",
+        "reason": "Original unittest failure line contains a trailing space; preserve raw bytes without weakening whitespace checks."
+      }
+    }
   }
 }

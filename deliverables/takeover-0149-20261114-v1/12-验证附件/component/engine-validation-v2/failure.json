@@ -1,0 +1,8 @@
+{
+  "status": "runner-private-acl-refusal-before-engine",
+  "code": "LOCAL_PRIVATE_ACL_REQUIRED",
+  "cause": "Ordinary mkdir evidence directory inherited broad workspace ACL. Retry uses Python tempfile private child; no ACL is modified.",
+  "imageLoadStarted": false,
+  "containersCreated": 0,
+  "serverChanged": false
+}

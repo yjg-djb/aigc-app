@@ -1,0 +1,168 @@
+{
+  "status": "formal-path-archive-tree-tests-passed",
+  "tests": 70,
+  "suites": [
+    {
+      "testFile": "test_archive_inspector.py",
+      "command": [
+        "C:\\Users\\pp\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+        "-I",
+        "-B",
+        "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\test_archive_inspector.py"
+      ],
+      "exitCode": 0,
+      "tests": 23,
+      "passed": true,
+      "logs": {
+        "test_archive_inspector.py.stdout": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "test_archive_inspector.py.stderr": {
+          "bytes": 3442,
+          "sha256": "771a45d96d46c366c2d421900558b53981b43ecb1554def4dcea08493ca6d04a"
+        }
+      }
+    },
+    {
+      "testFile": "test_capture_local_archive.py",
+      "command": [
+        "C:\\Users\\pp\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+        "-I",
+        "-B",
+        "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\test_capture_local_archive.py"
+      ],
+      "exitCode": 0,
+      "tests": 8,
+      "passed": true,
+      "logs": {
+        "test_capture_local_archive.py.stdout": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "test_capture_local_archive.py.stderr": {
+          "bytes": 1137,
+          "sha256": "26e9dab52a3e5c6747a2cc3e5d817c3da37ba0d3e73f15a07343b39317317496"
+        }
+      }
+    },
+    {
+      "testFile": "test_archive_independent.py",
+      "command": [
+        "C:\\Users\\pp\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+        "-I",
+        "-B",
+        "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\test_archive_independent.py"
+      ],
+      "exitCode": 0,
+      "tests": 4,
+      "passed": true,
+      "logs": {
+        "test_archive_independent.py.stdout": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "test_archive_independent.py.stderr": {
+          "bytes": 701,
+          "sha256": "d9a50dac46089fbb5e99fd96d2e539b6d700a89214479f0e3404f5165fb41d30"
+        }
+      }
+    },
+    {
+      "testFile": "test_archive_tree.py",
+      "command": [
+        "C:\\Users\\pp\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+        "-I",
+        "-B",
+        "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\test_archive_tree.py"
+      ],
+      "exitCode": 0,
+      "tests": 21,
+      "passed": true,
+      "logs": {
+        "test_archive_tree.py.stdout": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "test_archive_tree.py.stderr": {
+          "bytes": 2953,
+          "sha256": "f41366e72de8bef75f83ddc75ec7f51e982034f428fffee1bcd1bbe7341639d2"
+        }
+      }
+    },
+    {
+      "testFile": "test_archive_tree_independent.py",
+      "command": [
+        "C:\\Users\\pp\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+        "-I",
+        "-B",
+        "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\test_archive_tree_independent.py"
+      ],
+      "exitCode": 0,
+      "tests": 14,
+      "passed": true,
+      "logs": {
+        "test_archive_tree_independent.py.stdout": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "test_archive_tree_independent.py.stderr": {
+          "bytes": 2172,
+          "sha256": "53ef617fbb4edd7aea2abb68d61d27b68767b4df40cd3265e0313b32211af35f"
+        }
+      }
+    }
+  ],
+  "sourcePins": {
+    "archive_inspector.py": {
+      "bytes": 26292,
+      "sha256": "0212db3549608891bae2c04409c321e92e0387ad14a63435e869c2030c125142"
+    },
+    "archive_tree.py": {
+      "bytes": 17599,
+      "sha256": "b8fe64cf89df9e0f49be72c35c72bbca49b8f067238232dd4e2c46cc0125d4ac"
+    },
+    "capture_local_archive.py": {
+      "bytes": 10476,
+      "sha256": "8ad787bc3db8e2943d4b200d49689213f7fd1be7ee9a4a38c8415e41d979eefb"
+    },
+    "image-archive-tree.md": {
+      "bytes": 8162,
+      "sha256": "59040335a89fa1b2ac4eff590ac9a0d0e488dcc5b1d856021e199e21f333389e"
+    },
+    "run_engine_validation.py": {
+      "bytes": 16101,
+      "sha256": "b1411c5ea8e5f98692455864cf567f27f6f8344e8a43340df0610ae1b4138744"
+    },
+    "run_real_projection.py": {
+      "bytes": 2904,
+      "sha256": "aa653f037e30e2c65fb1e6baa2be9fcce502c346fcf13b9ef0cf18d787e8f005"
+    },
+    "test_archive_independent.py": {
+      "bytes": 2994,
+      "sha256": "cbb3f01a9fd2171d312662844229334b7574e794444ef6a89ba53b028e492ae8"
+    },
+    "test_archive_inspector.py": {
+      "bytes": 17532,
+      "sha256": "2d2b80e2f53f139ae88c589e112195353b6fa7f98fb4be8b2aa35e636fd2ec95"
+    },
+    "test_archive_tree.py": {
+      "bytes": 9252,
+      "sha256": "fa67af53d79aa3c0a1ac15fe9c71e1942b027e87ae8f1854b26d2aecae674d15"
+    },
+    "test_archive_tree_independent.py": {
+      "bytes": 10204,
+      "sha256": "35e5772562c18b7dae6b07f1bf9466734ac07552a0c7496a04d1e53254878a91"
+    },
+    "test_capture_local_archive.py": {
+      "bytes": 4048,
+      "sha256": "597ce071a462fefd9fed56eb66b60d33eeb46a7794efe873cedf57a2a582f4d6"
+    },
+    "tree_runtime_probe.py": {
+      "bytes": 2088,
+      "sha256": "7ed4a1202b1ba2b8ab244c2de0c78bb6e0f71f86a2ffbf7e53fdd91b05dc24dc"
+    }
+  },
+  "dockerCalled": false,
+  "serverExecuted": false
+}

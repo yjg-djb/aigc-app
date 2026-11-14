@@ -1,0 +1,9 @@
+test_archive_fd_metadata_change_is_detected_after_parse (__main__.IndependentArchiveTests.test_archive_fd_metadata_change_is_detected_after_parse) ... ok
+test_blob_integrity_does_not_replace_uncompressed_diffid (__main__.IndependentArchiveTests.test_blob_integrity_does_not_replace_uncompressed_diffid) ... ok
+test_layer_order_replaced_in_manifest_is_not_accepted (__main__.IndependentArchiveTests.test_layer_order_replaced_in_manifest_is_not_accepted) ... ok
+test_total_expansion_is_bounded_across_layers (__main__.IndependentArchiveTests.test_total_expansion_is_bounded_across_layers) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.008s
+
+OK

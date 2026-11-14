@@ -1,0 +1,19 @@
+test_bad_diffid_does_not_commit_layer_or_finalize (__main__.IndependentTreeTests.test_bad_diffid_does_not_commit_layer_or_finalize) ... ok
+test_cross_layer_event_limit_retains_no_finalized_success (__main__.IndependentTreeTests.test_cross_layer_event_limit_retains_no_finalized_success) ... ok
+test_directory_to_file_discards_old_children (__main__.IndependentTreeTests.test_directory_to_file_discards_old_children) ... ok
+test_duplicate_member_rejects_whole_pending_layer (__main__.IndependentTreeTests.test_duplicate_member_rejects_whole_pending_layer) ... ok
+test_exact_nanoseconds_preserved_and_subnanoseconds_refused (__main__.IndependentTreeTests.test_exact_nanoseconds_preserved_and_subnanoseconds_refused) ... ok
+test_existing_directory_attribute_update_does_not_require_parent_header (__main__.IndependentTreeTests.test_existing_directory_attribute_update_does_not_require_parent_header) ... ok
+test_file_to_directory_with_explicit_parent (__main__.IndependentTreeTests.test_file_to_directory_with_explicit_parent) ... ok
+test_hardlink_group_survives_one_alias_whiteout (__main__.IndependentTreeTests.test_hardlink_group_survives_one_alias_whiteout) ... ok
+test_layer_must_not_follow_lower_symlink_ancestor (__main__.IndependentTreeTests.test_layer_must_not_follow_lower_symlink_ancestor) ... ok
+test_lost_response_after_final_commit_is_not_reported_complete (__main__.IndependentTreeTests.test_lost_response_after_final_commit_is_not_reported_complete) ... ok
+test_missing_parent_header_refuses_unrecoverable_mtime (__main__.IndependentTreeTests.test_missing_parent_header_refuses_unrecoverable_mtime) ... ok
+test_opaque_after_new_file_keeps_same_layer_addition (__main__.IndependentTreeTests.test_opaque_after_new_file_keeps_same_layer_addition) ... ok
+test_replacing_hardlink_source_preserves_other_alias (__main__.IndependentTreeTests.test_replacing_hardlink_source_preserves_other_alias) ... ok
+test_whiteout_sql_wildcards_and_prefixes_are_literal (__main__.IndependentTreeTests.test_whiteout_sql_wildcards_and_prefixes_are_literal) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 1.462s
+
+OK

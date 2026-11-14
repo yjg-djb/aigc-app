@@ -1,0 +1,10 @@
+{
+  "code": "LOCAL_SAVE_COMPLETE",
+  "exitCode": 0,
+  "bytesWritten": 158096896,
+  "sha256": "26227b94fccb83a795a14b03b3d7b75873e503cebbbaecba5935b234ef2987e5",
+  "childReaped": true,
+  "readerStopped": true,
+  "cleanupErrors": [],
+  "elapsedSeconds": 9.719
+}

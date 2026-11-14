@@ -1,0 +1,46 @@
+{
+  "status": "oracle-refused",
+  "scope": "local-independent-engine-not-host",
+  "serverChanged": false,
+  "hostArchiveVerified": false,
+  "flattenReady": false,
+  "buildReady": false,
+  "deploymentReady": false,
+  "cachedImageOracle": {
+    "observedPaths": 14796,
+    "comparedStaticPaths": 14795,
+    "rawTreeEqual": false,
+    "otherObservedMetadataAndContentEqual": true,
+    "hardlinkGroupsEqual": true,
+    "fixedRuntimeDifferences": [
+      "etc",
+      "etc/mtab"
+    ],
+    "sameImageRepeatMtimeVariation": [
+      "etc",
+      "etc/mtab"
+    ],
+    "excluded": [
+      "root mountpoint",
+      "/proc subtree",
+      "/sys subtree",
+      "/dev subtree",
+      "Docker /etc/hosts mount",
+      "Docker /etc/hostname mount",
+      "Docker /etc/resolv.conf mount",
+      "Docker /.dockerenv marker"
+    ],
+    "fullFilesystemEquivalenceVerified": false
+  },
+  "code": "ORACLE_LINK_OUTSIDE_OBSERVED_SCOPE",
+  "ownContainersCleaned": true,
+  "ownFixtureImageRemoved": true,
+  "processes": 11,
+  "sourcePins": {
+    "archive_inspector.py": "0212db3549608891bae2c04409c321e92e0387ad14a63435e869c2030c125142",
+    "archive_tree.py": "b939594e54055d386ec993122d2d10b129715d0422ae68fa6d0d8fa3551d3f19",
+    "capture_local_archive.py": "8ad787bc3db8e2943d4b200d49689213f7fd1be7ee9a4a38c8415e41d979eefb",
+    "tree_runtime_probe.py": "7ed4a1202b1ba2b8ab244c2de0c78bb6e0f71f86a2ffbf7e53fdd91b05dc24dc",
+    "run_engine_validation.py": "cdc247a94f08901f991a5f1c4348665a85856a215c72e2c29e348ad24ac1b14a"
+  }
+}

@@ -1,0 +1,26 @@
+test_cancelled_and_database_full_never_seal (__main__.TreeTests.test_cancelled_and_database_full_never_seal) ... ok
+test_child_entry_mutations_without_parent_mtime_header_refuse (__main__.TreeTests.test_child_entry_mutations_without_parent_mtime_header_refuse) ... ok
+test_directory_file_directory_replacement (__main__.TreeTests.test_directory_file_directory_replacement) ... ok
+test_directory_metadata_change_preserves_children (__main__.TreeTests.test_directory_metadata_change_preserves_children) ... ok
+test_extra_mtime_precision_refuses_without_rounding (__main__.TreeTests.test_extra_mtime_precision_refuses_without_rounding) ... ok
+test_forward_and_lower_layer_hardlinks_are_explicitly_unsupported (__main__.TreeTests.test_forward_and_lower_layer_hardlinks_are_explicitly_unsupported) ... ok
+test_hardlink_binding_survives_original_path_overwrite (__main__.TreeTests.test_hardlink_binding_survives_original_path_overwrite) ... ok
+test_hardlink_metadata_mismatch_refuses_before_layer_commit (__main__.TreeTests.test_hardlink_metadata_mismatch_refuses_before_layer_commit) ... ok
+test_hardlink_unlink_does_not_remove_other_alias (__main__.TreeTests.test_hardlink_unlink_does_not_remove_other_alias) ... ok
+test_identical_payloads_do_not_create_hardlinks (__main__.TreeTests.test_identical_payloads_do_not_create_hardlinks) ... ok
+test_late_parent_directory_header_resolves_declared_mtime (__main__.TreeTests.test_late_parent_directory_header_resolves_declared_mtime) ... ok
+test_missing_parent_is_not_invented (__main__.TreeTests.test_missing_parent_is_not_invented) ... ok
+test_opaque_last_preserves_same_layer_descendants (__main__.TreeTests.test_opaque_last_preserves_same_layer_descendants) ... ok
+test_real_metadata_exact_pax_and_runtime_config_not_disclosed (__main__.TreeTests.test_real_metadata_exact_pax_and_runtime_config_not_disclosed) ... ok
+test_symlink_bytes_preserved_but_ancestor_walk_refused (__main__.TreeTests.test_symlink_bytes_preserved_but_ancestor_walk_refused) ... ok
+test_total_events_and_final_paths_are_bounded (__main__.TreeTests.test_total_events_and_final_paths_are_bounded) ... ok
+test_tree_digest_is_stable_across_nonsemantic_archive_order (__main__.TreeTests.test_tree_digest_is_stable_across_nonsemantic_archive_order) ... ok
+test_unsupported_xattr_keeps_projection_incomplete (__main__.TreeTests.test_unsupported_xattr_keeps_projection_incomplete) ... ok
+test_whiteout_after_same_layer_recreation_preserves_new_file (__main__.TreeTests.test_whiteout_after_same_layer_recreation_preserves_new_file) ... ok
+test_whiteout_directory_removes_descendants_but_not_prefix_neighbor (__main__.TreeTests.test_whiteout_directory_removes_descendants_but_not_prefix_neighbor) ... ok
+test_wrong_diffid_never_commits_staged_layer (__main__.TreeTests.test_wrong_diffid_never_commits_staged_layer) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 3.215s
+
+OK

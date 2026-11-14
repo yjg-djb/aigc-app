@@ -1,0 +1,78 @@
+{
+  "status": "local-engine-oracle-passed",
+  "scope": "local-independent-engine-not-host",
+  "serverChanged": false,
+  "hostArchiveVerified": false,
+  "flattenReady": false,
+  "buildReady": false,
+  "deploymentReady": false,
+  "cachedImageOracle": {
+    "observedPaths": 14796,
+    "comparedStaticPaths": 14795,
+    "rawTreeEqual": false,
+    "selectedArchiveFieldsAndContentEqualOutsideFixedRuntimeDifferences": true,
+    "visibleHardlinkGroupsEqual": true,
+    "fixedRuntimeDifferences": [
+      "etc",
+      "etc/mtab"
+    ],
+    "sameImageRepeatMtimeVariation": [
+      "etc",
+      "etc/mtab"
+    ],
+    "excludedStaticPaths": [
+      "",
+      "dev",
+      "etc/hostname",
+      "etc/resolv.conf",
+      "proc",
+      "sys"
+    ],
+    "excluded": [
+      "root mountpoint",
+      "/proc subtree",
+      "/sys subtree",
+      "/dev subtree",
+      "Docker /etc/hosts mount",
+      "Docker /etc/hostname mount",
+      "Docker /etc/resolv.conf mount",
+      "Docker /.dockerenv marker"
+    ],
+    "fullFilesystemEquivalenceVerified": false
+  },
+  "fixtureComparedPaths": 12,
+  "syntheticArgsEscapedTrueRoundTrip": true,
+  "syntheticConfigExact": true,
+  "cachedImageBindingStable": true,
+  "fixtureVisibleAliasTopologyMatches": true,
+  "fixtureNativeNlinkEqualsVisibleAliases": false,
+  "fixtureNativeNlinkDifference": {
+    "fixtureRole": "lower hardlink b after upper replacement of a",
+    "nativeNlink": 2,
+    "visibleAliases": 1
+  },
+  "fullLstatMetadataEquivalenceVerified": false,
+  "fixtureCases": [
+    "late opaque",
+    "lower hardlink alias survives replacement",
+    "SQL wildcard path isolation",
+    "directory-file-directory replacement",
+    "symlink target",
+    "equal bytes remain separate inodes"
+  ],
+  "fixtureImage": "sha256:d89cbe19da74dd1bc467e879c327e35078d35ab7556e675f5bd8f72668c38d39",
+  "fixtureArchiveBytes": 158095360,
+  "fixtureArchiveSha256": "4f56d68dc427081c14e66ffbd4dadf263a33ff899c3dc0965bfe937c689b8038",
+  "temporaryArchiveRetained": true,
+  "ownContainersCleaned": true,
+  "ownFixtureImageRemoved": true,
+  "processes": 11,
+  "sourcePins": {
+    "archive_inspector.py": "0212db3549608891bae2c04409c321e92e0387ad14a63435e869c2030c125142",
+    "archive_tree.py": "b8fe64cf89df9e0f49be72c35c72bbca49b8f067238232dd4e2c46cc0125d4ac",
+    "capture_local_archive.py": "8ad787bc3db8e2943d4b200d49689213f7fd1be7ee9a4a38c8415e41d979eefb",
+    "tree_runtime_probe.py": "7ed4a1202b1ba2b8ab244c2de0c78bb6e0f71f86a2ffbf7e53fdd91b05dc24dc",
+    "run_engine_validation.py": "b1411c5ea8e5f98692455864cf567f27f6f8344e8a43340df0610ae1b4138744"
+  },
+  "sourcePinsStable": true
+}

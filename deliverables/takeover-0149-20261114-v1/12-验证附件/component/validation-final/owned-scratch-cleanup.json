@@ -1,0 +1,71 @@
+{
+  "onlyThisRunOwnedScratch": true,
+  "files": [
+    {
+      "role": "cached",
+      "path": "real-projection-v2/owned-tree-8qw2k83s/image.tar",
+      "bytes": 158096896,
+      "sha256": "26227b94fccb83a795a14b03b3d7b75873e503cebbbaecba5935b234ef2987e5",
+      "removed": true
+    },
+    {
+      "role": "cached",
+      "path": "real-projection-v2/owned-tree-8qw2k83s/binding.json",
+      "bytes": 2181,
+      "sha256": "b3559ceb707de88fbf2988532945709d10149ebbdaf6cc2061d5d65b46551667",
+      "removed": true
+    },
+    {
+      "role": "cached",
+      "path": "real-projection-v2/owned-tree-8qw2k83s/index/tree.sqlite",
+      "bytes": 5541888,
+      "sha256": "3c5b63620683d1d3586f38721f4f7e74c4416830a20ec01a6ba8e96bc5d8bc7a",
+      "removed": true
+    },
+    {
+      "role": "synthetic-fixture",
+      "path": "engine-validation-v1/owned-oracle-r9lkmqe2/fixture.tar",
+      "bytes": 158095360,
+      "sha256": "56107c868eadc5463571472790e959e48cfcdf0c5a542474855f111f93e26b45",
+      "removed": true
+    },
+    {
+      "role": "synthetic-fixture",
+      "path": "engine-validation-v1/owned-oracle-r9lkmqe2/index/tree.sqlite",
+      "bytes": 5541888,
+      "sha256": "6eb800a8c4fbc063dd017a50c4a54c62d65d6e0cdcf884cf1bd4ed17d5d340d7",
+      "removed": true
+    },
+    {
+      "role": "synthetic-fixture",
+      "path": "engine-validation-v3/private-oracle-n5_or4q0/owned-oracle-j__e88aq/fixture.tar",
+      "bytes": 158095360,
+      "sha256": "03dd7dd9ea7e52a59cc39ac108b6e5e6b4a5232b4430b81fffcbd8865cd9d3f8",
+      "removed": true
+    },
+    {
+      "role": "synthetic-fixture",
+      "path": "engine-validation-v3/private-oracle-n5_or4q0/owned-oracle-j__e88aq/index/tree.sqlite",
+      "bytes": 5541888,
+      "sha256": "5b800b291124798a382edd642ad16150df1599566c6cff329587a27d758ac714",
+      "removed": true
+    },
+    {
+      "role": "synthetic-fixture",
+      "path": "engine-validation-v4/private-oracle-15mu9fis/owned-oracle-wplipar2/fixture.tar",
+      "bytes": 158095360,
+      "sha256": "4f56d68dc427081c14e66ffbd4dadf263a33ff899c3dc0965bfe937c689b8038",
+      "removed": true
+    },
+    {
+      "role": "synthetic-fixture",
+      "path": "engine-validation-v4/private-oracle-15mu9fis/owned-oracle-wplipar2/index/tree.sqlite",
+      "bytes": 5541888,
+      "sha256": "6f8b90ec44dfc6e6b1c9f67e3c2b42c93cec5289d60aa56e4d7e20b743e58271",
+      "removed": true
+    }
+  ],
+  "removedBytes": 654552709,
+  "privateRawProbeEvidenceRetained": true,
+  "existingPriorExperimentAssetsChanged": false
+}

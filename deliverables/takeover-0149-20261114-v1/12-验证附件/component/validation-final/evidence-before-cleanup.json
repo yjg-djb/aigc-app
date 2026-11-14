@@ -1,0 +1,294 @@
+{
+  "format": "ido-archive-tree-local-validation-v1",
+  "status": "local-tree-component-validated-not-host",
+  "observedAt": "2026-11-14T12:13:39.995423+00:00",
+  "sourcePins": {
+    "archive_inspector.py": {
+      "bytes": 26292,
+      "sha256": "0212db3549608891bae2c04409c321e92e0387ad14a63435e869c2030c125142"
+    },
+    "archive_tree.py": {
+      "bytes": 17599,
+      "sha256": "b8fe64cf89df9e0f49be72c35c72bbca49b8f067238232dd4e2c46cc0125d4ac"
+    },
+    "capture_local_archive.py": {
+      "bytes": 10476,
+      "sha256": "8ad787bc3db8e2943d4b200d49689213f7fd1be7ee9a4a38c8415e41d979eefb"
+    },
+    "image-archive-tree.md": {
+      "bytes": 8162,
+      "sha256": "59040335a89fa1b2ac4eff590ac9a0d0e488dcc5b1d856021e199e21f333389e"
+    },
+    "run_engine_validation.py": {
+      "bytes": 16101,
+      "sha256": "b1411c5ea8e5f98692455864cf567f27f6f8344e8a43340df0610ae1b4138744"
+    },
+    "run_real_projection.py": {
+      "bytes": 2904,
+      "sha256": "aa653f037e30e2c65fb1e6baa2be9fcce502c346fcf13b9ef0cf18d787e8f005"
+    },
+    "test_archive_independent.py": {
+      "bytes": 2994,
+      "sha256": "cbb3f01a9fd2171d312662844229334b7574e794444ef6a89ba53b028e492ae8"
+    },
+    "test_archive_inspector.py": {
+      "bytes": 17532,
+      "sha256": "2d2b80e2f53f139ae88c589e112195353b6fa7f98fb4be8b2aa35e636fd2ec95"
+    },
+    "test_archive_tree.py": {
+      "bytes": 9252,
+      "sha256": "fa67af53d79aa3c0a1ac15fe9c71e1942b027e87ae8f1854b26d2aecae674d15"
+    },
+    "test_archive_tree_independent.py": {
+      "bytes": 10204,
+      "sha256": "35e5772562c18b7dae6b07f1bf9466734ac07552a0c7496a04d1e53254878a91"
+    },
+    "test_capture_local_archive.py": {
+      "bytes": 4048,
+      "sha256": "597ce071a462fefd9fed56eb66b60d33eeb46a7794efe873cedf57a2a582f4d6"
+    },
+    "tree_runtime_probe.py": {
+      "bytes": 2088,
+      "sha256": "7ed4a1202b1ba2b8ab244c2de0c78bb6e0f71f86a2ffbf7e53fdd91b05dc24dc"
+    }
+  },
+  "sourcePinsStable": true,
+  "sourceFormat": {
+    "LF": true,
+    "singleEOF": true
+  },
+  "suites": [
+    {
+      "testFile": "test_archive_inspector.py",
+      "arguments": [
+        "C:\\Users\\pp\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+        "-I",
+        "-B",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\archive-tree-20261114-v1\\test_archive_inspector.py"
+      ],
+      "exitCode": 0,
+      "testsRun": 23,
+      "expectedTests": 23,
+      "skipped": 0,
+      "unittestOK": true,
+      "elapsedSeconds": 0.296,
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stderr": {
+        "bytes": 3442,
+        "sha256": "57daa6bfb31f85844d1c3f6e68b7a0ad6778c5e28f5724a063b1917ddb4bf64a"
+      },
+      "passed": true
+    },
+    {
+      "testFile": "test_capture_local_archive.py",
+      "arguments": [
+        "C:\\Users\\pp\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+        "-I",
+        "-B",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\archive-tree-20261114-v1\\test_capture_local_archive.py"
+      ],
+      "exitCode": 0,
+      "testsRun": 8,
+      "expectedTests": 8,
+      "skipped": 0,
+      "unittestOK": true,
+      "elapsedSeconds": 1.046,
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stderr": {
+        "bytes": 1137,
+        "sha256": "e5d11349c3e0d3a001a8c896a96d07cda669413518b15bf74886ed905b077608"
+      },
+      "passed": true
+    },
+    {
+      "testFile": "test_archive_independent.py",
+      "arguments": [
+        "C:\\Users\\pp\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+        "-I",
+        "-B",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\archive-tree-20261114-v1\\test_archive_independent.py"
+      ],
+      "exitCode": 0,
+      "testsRun": 4,
+      "expectedTests": 4,
+      "skipped": 0,
+      "unittestOK": true,
+      "elapsedSeconds": 0.265,
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stderr": {
+        "bytes": 701,
+        "sha256": "259b5e2053fa5d49720885eaa39aa4b76b0f7d672151bd1a445fcf96a7a15a4a"
+      },
+      "passed": true
+    },
+    {
+      "testFile": "test_archive_tree.py",
+      "arguments": [
+        "C:\\Users\\pp\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+        "-I",
+        "-B",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\archive-tree-20261114-v1\\test_archive_tree.py"
+      ],
+      "exitCode": 0,
+      "testsRun": 21,
+      "expectedTests": 21,
+      "skipped": 0,
+      "unittestOK": true,
+      "elapsedSeconds": 3.484,
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stderr": {
+        "bytes": 2953,
+        "sha256": "b5de1bf28b42f806128272cf8fcc8daf3eb7553252b51627f0bcb00aa346bed3"
+      },
+      "passed": true
+    },
+    {
+      "testFile": "test_archive_tree_independent.py",
+      "arguments": [
+        "C:\\Users\\pp\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+        "-I",
+        "-B",
+        "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\archive-tree-20261114-v1\\test_archive_tree_independent.py"
+      ],
+      "exitCode": 0,
+      "testsRun": 14,
+      "expectedTests": 14,
+      "skipped": 0,
+      "unittestOK": true,
+      "elapsedSeconds": 2.828,
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stderr": {
+        "bytes": 2172,
+        "sha256": "29c74d9e32482a6dbcbfa9cf36c115f64a40d11bc90a1eaef5ee25f7db88166f"
+      },
+      "passed": true
+    }
+  ],
+  "testsRun": 70,
+  "testsPassed": 70,
+  "testsSkipped": 0,
+  "regressionBreakdown": {
+    "prior09Tests": 34,
+    "newCaptureInputTest": 1,
+    "treeTests": 21,
+    "independentTreeTests": 14
+  },
+  "realArchiveProjection": {
+    "file": "real-24-layer-final-source-projection.json",
+    "bytes": 14109,
+    "sha256": "cd319d0014fa8d6fb6e32b7722ab6dfe6d065921572a4660a5ee558f22f8a84a",
+    "databasePinBeforeRemoval": {
+      "bytes": 5541888,
+      "sha256": "3c5b63620683d1d3586f38721f4f7e74c4416830a20ec01a6ba8e96bc5d8bc7a"
+    },
+    "archiveBytes": 158096896,
+    "archiveSha256": "26227b94fccb83a795a14b03b3d7b75873e503cebbbaecba5935b234ef2987e5",
+    "layerCount": 24,
+    "paths": 14801,
+    "treeSha256": "ac6fa64e3d5716774030dd311c25390b81821c31fa68c8c129f3505e7346ca3e",
+    "events": 15261,
+    "indexBytesHighWater": 5541888,
+    "journalBytesHighWater": 542240
+  },
+  "originalEngineFailingInputRejected": {
+    "code": "TREE_PARENT_MTIME_UNRESOLVED",
+    "completedLayers": 25,
+    "treeProjectionComplete": false,
+    "proof": {
+      "bytes": 15167,
+      "sha256": "286cadbbfc182f9049c71791096987cdfc42f1631108b2c645ac0a6955515d66"
+    }
+  },
+  "independentEngine": {
+    "proof": {
+      "bytes": 2607,
+      "sha256": "eccbe6fcf9271f3f88b3454e7fc57c7442fbac12d7d092db39d14d749ab3f57a"
+    },
+    "sourcePinsMatchFinal": true,
+    "status": "local-engine-oracle-passed",
+    "cached": {
+      "observedPaths": 14796,
+      "comparedStaticPaths": 14795,
+      "rawTreeEqual": false,
+      "selectedArchiveFieldsAndContentEqualOutsideFixedRuntimeDifferences": true,
+      "visibleHardlinkGroupsEqual": true,
+      "fixedRuntimeDifferences": [
+        "etc",
+        "etc/mtab"
+      ],
+      "sameImageRepeatMtimeVariation": [
+        "etc",
+        "etc/mtab"
+      ],
+      "excludedStaticPaths": [
+        "",
+        "dev",
+        "etc/hostname",
+        "etc/resolv.conf",
+        "proc",
+        "sys"
+      ],
+      "excluded": [
+        "root mountpoint",
+        "/proc subtree",
+        "/sys subtree",
+        "/dev subtree",
+        "Docker /etc/hosts mount",
+        "Docker /etc/hostname mount",
+        "Docker /etc/resolv.conf mount",
+        "Docker /.dockerenv marker"
+      ],
+      "fullFilesystemEquivalenceVerified": false
+    },
+    "fixtureComparedPaths": 12,
+    "runtimeConfigExact": true,
+    "argsEscapedTrueRoundTrip": true,
+    "visibleAliasTopologyMatches": true,
+    "nativeNlinkEqualsVisibleAliases": false,
+    "nativeNlinkDifference": {
+      "fixtureRole": "lower hardlink b after upper replacement of a",
+      "nativeNlink": 2,
+      "visibleAliases": 1
+    },
+    "ownContainersCleaned": true,
+    "ownFixtureImageRemoved": true
+  },
+  "resourceBoundary": {
+    "indexUsesPrivateScratch": true,
+    "cacheBudgetIsNotProcessRSSLimit": true,
+    "directoryPathIsNotDirfdAnchored": true,
+    "callerOwnsPrivateAncestors": true,
+    "workspaceReusable": false,
+    "persistedFinalizedFlagIsAuthority": false
+  },
+  "boundary": {
+    "host167LayerArchiveVerified": false,
+    "fullFilesystemEquivalenceVerified": false,
+    "fullLstatMetadataEquivalenceVerified": false,
+    "payloadCollected": false,
+    "flattenReady": false,
+    "productionBuilderImplemented": false,
+    "buildReady": false,
+    "deploymentReady": false,
+    "serverChanged": false,
+    "businessDatabaseWrites": 0,
+    "paidCalls": 0,
+    "mobileBuilds": 0
+  },
+  "cleanupPending": "Only this round owned archive/index scratch; engine containers and fixture images already removed"
+}

@@ -1,0 +1,24 @@
+{
+  "testFile": "test_archive_inspector.py",
+  "arguments": [
+    "C:\\Users\\pp\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+    "-I",
+    "-B",
+    "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\archive-tree-20261114-v1\\test_archive_inspector.py"
+  ],
+  "exitCode": 0,
+  "testsRun": 23,
+  "expectedTests": 23,
+  "skipped": 0,
+  "unittestOK": true,
+  "elapsedSeconds": 0.296,
+  "stdout": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "stderr": {
+    "bytes": 3442,
+    "sha256": "57daa6bfb31f85844d1c3f6e68b7a0ad6778c5e28f5724a063b1917ddb4bf64a"
+  },
+  "passed": true
+}

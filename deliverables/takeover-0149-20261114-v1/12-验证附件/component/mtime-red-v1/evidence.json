@@ -1,0 +1,7 @@
+{
+  "exitCode": 1,
+  "expectedRed": true,
+  "cases": 7,
+  "sourceSha256": "b939594e54055d386ec993122d2d10b129715d0422ae68fa6d0d8fa3551d3f19",
+  "cause": "Directory mtime is engine-created when changed children lack a same-layer directory header. Original projector incorrectly kept prior mtime."
+}

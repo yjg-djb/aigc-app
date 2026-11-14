@@ -1,0 +1,24 @@
+{
+  "testFile": "test_capture_local_archive.py",
+  "arguments": [
+    "C:\\Users\\pp\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+    "-I",
+    "-B",
+    "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\archive-tree-20261114-v1\\test_capture_local_archive.py"
+  ],
+  "exitCode": 0,
+  "testsRun": 8,
+  "expectedTests": 8,
+  "skipped": 0,
+  "unittestOK": true,
+  "elapsedSeconds": 1.046,
+  "stdout": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "stderr": {
+    "bytes": 1137,
+    "sha256": "e5d11349c3e0d3a001a8c896a96d07cda669413518b15bf74886ed905b077608"
+  },
+  "passed": true
+}

@@ -1,0 +1,62 @@
+{
+  "files": [
+    {
+      "bytes": 10204,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\next-stage-independent-20261114-v1\\test_archive_tree_independent.py",
+      "sha256": "35e5772562c18b7dae6b07f1bf9466734ac07552a0c7496a04d1e53254878a91"
+    },
+    {
+      "bytes": 79709,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\next-stage-independent-20261114-v1\\archive-independent-proof.json",
+      "sha256": "d2757ccb376ece2d40c3c8b796ae4d1a7adedf192770ae33fc8318018a673189"
+    },
+    {
+      "bytes": 0,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\next-stage-independent-20261114-v1\\archive-final.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 2172,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\next-stage-independent-20261114-v1\\archive-final.stderr",
+      "sha256": "213bdb20439f0e48fe56419c0743b70386830e64b20111fe52a70976ee786252"
+    },
+    {
+      "bytes": 44378,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\next-stage-independent-20261114-v1\\archive-independent-harness-v1.json",
+      "sha256": "ab1e60c19ceadcd57297dd3f680cf3be57cacc7f4d7aba3baf792605b7dcc189"
+    },
+    {
+      "bytes": 3755,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\next-stage-independent-20261114-v1\\archive-harness-cleanup-v1.json",
+      "sha256": "e0b5204cede048e608983b847b4e7171e9212580dda3a208264945bdc2f8aed6"
+    },
+    {
+      "bytes": 47546,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\next-stage-independent-20261114-v1\\archive-independent-pre-mtime-v1.json",
+      "sha256": "579b8391ac3dd2dabdbdf9ff8034a88735c1fca68a6501b43f8bd073416f68c5"
+    },
+    {
+      "bytes": 79707,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\next-stage-independent-20261114-v1\\archive-independent-pre-final-v2.json",
+      "sha256": "b0f37dd4f143279f9d11fa0aa29dca51bba49b0a5addf3d27361d769c8fe4d72"
+    },
+    {
+      "bytes": 2483,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\next-stage-independent-20261114-v1\\overlay-link-observation.json",
+      "sha256": "7d7865ac246cb9ae1eeb60720b798a546b6e18e32e41cdc718b630677184b04d"
+    },
+    {
+      "bytes": 5541,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\next-stage-independent-20261114-v1\\archive-independent-review.json",
+      "sha256": "6dd182036d984f43c3e36fe69a1eed73683a971c3ac370956027ae993581fea3"
+    }
+  ],
+  "format": "ido-archive-tree-peer-copy-manifest-v1",
+  "notes": [
+    "The 14 peer tests are already included in the implementation total of 70; do not add them again.",
+    "Original harness SQLite-reader cleanup error is retained separately; product was unchanged.",
+    "All peer archive data is fixed synthetic metadata or redacted reports; no raw cached-image path inventory or Config is copied.",
+    "Archive manifest itself must also be copied."
+  ],
+  "sourceDirectory": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\next-stage-independent-20261114-v1"
+}

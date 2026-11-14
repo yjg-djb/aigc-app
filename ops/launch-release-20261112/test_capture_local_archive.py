@@ -30,6 +30,17 @@ class CaptureTests(unittest.TestCase):
         self.assertEqual(result['bytesWritten'], 3)
         self.assertEqual(output.getvalue(), b'abc')
 
+    def test_caller_owned_input_file_reaches_child_without_input_thread(self):
+        with tempfile.TemporaryFile() as source:
+            source.write(b'bounded-input');source.seek(0)
+            output=io.BytesIO()
+            result=M.capture([sys.executable,'-I','-B','-c','import sys;sys.stdout.buffer.write(sys.stdin.buffer.read(32))'],
+                             output,1024,5,durable=False,input_file=source)
+            self.assertEqual(result['code'],'LOCAL_SAVE_COMPLETE')
+            self.assertTrue(result['childReaped']);self.assertTrue(result['readerStopped'])
+            self.assertFalse(source.closed)
+            self.assertEqual(output.getvalue(),b'bounded-input')
+
     def test_output_limit_kills_and_reaps_own_child(self):
         result, output = self.run_child("import sys,time;sys.stdout.buffer.write(b'x'*200000);sys.stdout.flush();time.sleep(60)", max_bytes=65536)
         self.assertEqual(result['code'], 'LOCAL_SAVE_SIZE_LIMIT')

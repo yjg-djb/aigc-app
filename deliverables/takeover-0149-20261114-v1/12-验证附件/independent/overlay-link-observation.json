@@ -1,0 +1,71 @@
+{
+  "fixedSyntheticPaths": {
+    "__ido_tree_oracle_20261114/a": {
+      "bytes": 3,
+      "device": 134,
+      "gid": 1000,
+      "inode": 741562,
+      "kind": "file",
+      "mode": 420,
+      "mtimeNs": "1000000000",
+      "nlink": 1,
+      "path": "__ido_tree_oracle_20261114/a",
+      "sha256": "11507a0e2f5e69d5dfa40a62a1bd7b6ee57e6bcd85c67c9b8431b36fff21c437",
+      "uid": 1000
+    },
+    "__ido_tree_oracle_20261114/b": {
+      "bytes": 3,
+      "device": 134,
+      "gid": 1000,
+      "inode": 607161,
+      "kind": "file",
+      "mode": 420,
+      "mtimeNs": "1000000000",
+      "nlink": 2,
+      "path": "__ido_tree_oracle_20261114/b",
+      "sha256": "cba06b5736faf67e54b07b561eae94395e774c517a7d910a54369e1263ccfbd4",
+      "uid": 1000
+    }
+  },
+  "flattenReady": false,
+  "format": "ido-independent-overlay-link-observation-v1",
+  "fullFilesystemEquivalenceVerified": false,
+  "hostArchiveVerified": false,
+  "mechanismInference": "Consistent with upper name hiding a lower hardlink while the surviving lower alias reports a backing link count; the running kernel branch and mount options have not been independently identified.",
+  "nativeLinkCountDifferences": [
+    {
+      "device": 134,
+      "inode": 607161,
+      "kernelLinkCounts": [
+        2
+      ],
+      "visibleAliasCount": 1,
+      "visiblePaths": [
+        "__ido_tree_oracle_20261114/b"
+      ]
+    }
+  ],
+  "nativeNlinkDifferenceAcceptedForFlattening": false,
+  "observedFacts": [
+    "a and b now have distinct visible device/inode identities",
+    "a contains new bytes, b contains old bytes",
+    "only b has native nlink 2 but one alias in the complete recorded visible-path scope"
+  ],
+  "observedPaths": 14808,
+  "officialReferences": [
+    {
+      "supports": "Upper name hides corresponding lower object",
+      "url": "https://docs.kernel.org/filesystems/overlayfs.html#upper-and-lower"
+    },
+    {
+      "supports": "ovl_getattr uses backing attributes and overrides nlink for indexed upper inodes; reference source is not a version claim about this daemon",
+      "url": "https://raw.githubusercontent.com/torvalds/linux/v6.12/fs/overlayfs/inode.c"
+    }
+  ],
+  "sourceProbe": {
+    "bytes": 3766814,
+    "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\archive-tree-20261114-v1\\engine-validation-v1\\fixture-probe.stdout",
+    "sha256": "475cb9ead401ef79fe491bb0a432553176250f1b67d461379593086e315c4cce"
+  },
+  "visibleFileInodeGroups": 12341
+}

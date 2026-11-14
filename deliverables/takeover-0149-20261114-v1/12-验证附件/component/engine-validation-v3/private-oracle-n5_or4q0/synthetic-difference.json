@@ -1,0 +1,38 @@
+{
+  "__ido_tree_oracle_20261114": {
+    "before": {
+      "path": "__ido_tree_oracle_20261114",
+      "kind": "directory",
+      "mode": 493,
+      "uid": 1000,
+      "gid": 1000,
+      "mtimeNs": "1000000000"
+    },
+    "after": {
+      "gid": 1000,
+      "kind": "directory",
+      "mode": 493,
+      "mtimeNs": "1794657843664739219",
+      "path": "__ido_tree_oracle_20261114",
+      "uid": 1000
+    }
+  },
+  "__ido_tree_oracle_20261114/d": {
+    "before": {
+      "path": "__ido_tree_oracle_20261114/d",
+      "kind": "directory",
+      "mode": 493,
+      "uid": 1000,
+      "gid": 1000,
+      "mtimeNs": "1000000000"
+    },
+    "after": {
+      "gid": 1000,
+      "kind": "directory",
+      "mode": 493,
+      "mtimeNs": "1794657843627300196",
+      "path": "__ido_tree_oracle_20261114/d",
+      "uid": 1000
+    }
+  }
+}

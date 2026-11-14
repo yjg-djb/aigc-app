@@ -156,3 +156,19 @@ ops/launch-release-20261112/stopped-template-handoff.md text eol=lf
 ops/launch-release-20261112/test_handoff_controlflow_independent.py text eol=lf
 deliverables/takeover-0149-20261114-v1/13-* -text whitespace=trailing-space,space-before-tab,cr-at-eol
 deliverables/takeover-0149-20261114-v1/13-验证附件/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+
+# Visible image tree projector and regression evidence retain exact bytes.
+ops/launch-release-20261112/archive_inspector.py text eol=lf
+ops/launch-release-20261112/archive_tree.py text eol=lf
+ops/launch-release-20261112/capture_local_archive.py text eol=lf
+ops/launch-release-20261112/image-archive-tree.md text eol=lf
+ops/launch-release-20261112/run_engine_validation.py text eol=lf
+ops/launch-release-20261112/run_real_projection.py text eol=lf
+ops/launch-release-20261112/test_archive_tree.py text eol=lf
+ops/launch-release-20261112/test_archive_tree_independent.py text eol=lf
+ops/launch-release-20261112/test_capture_local_archive.py text eol=lf
+ops/launch-release-20261112/tree_runtime_probe.py text eol=lf
+deliverables/takeover-0149-20261114-v1/12-* -text whitespace=trailing-space,space-before-tab,cr-at-eol
+deliverables/takeover-0149-20261114-v1/12-验证附件/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+
+deliverables/takeover-0149-20261114-v1/12-*/component/mtime-red-v1/*.log.gz binary

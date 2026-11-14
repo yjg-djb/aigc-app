@@ -1,0 +1,9 @@
+{
+  "status": "local-sandbox-docker-refused-before-save",
+  "code": "LOCAL_DOCKER_READ_FAILED",
+  "cause": "Sandbox cannot connect to local Docker Desktop named pipe; fixed local context metadata was readable. Retrying the already authorized local validation via require_escalated.",
+  "imageSaveStarted": false,
+  "archiveBytesWritten": 0,
+  "containersCreated": 0,
+  "serverChanged": false
+}

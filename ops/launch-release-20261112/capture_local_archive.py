@@ -67,10 +67,10 @@ $bad=@($rules | Where-Object {$_.AccessControlType -eq 'Allow' -and $_.IdentityR
     return value
 
 
-def capture(args, output, max_bytes, seconds, cancelled=lambda: False, durable=True):
+def capture(args, output, max_bytes, seconds, cancelled=lambda: False, durable=True, input_file=None):
     """Bounded pipe queue; cancellation kills/reaps only the owned exporter child."""
     started = time.monotonic()
-    child = subprocess.Popen(args, env=ENV, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+    child = subprocess.Popen(args, env=ENV, stdin=input_file if input_file is not None else subprocess.DEVNULL, stdout=subprocess.PIPE,
                              stderr=subprocess.DEVNULL)
     chunks = queue.Queue(maxsize=4)
     stopping = threading.Event()

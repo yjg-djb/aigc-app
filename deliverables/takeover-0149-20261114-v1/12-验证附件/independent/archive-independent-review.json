@@ -1,0 +1,118 @@
+{
+  "aggregateEvidence": {
+    "bytes": 9813,
+    "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\archive-tree-20261114-v1\\validation-final\\evidence.json",
+    "sha256": "49ca38df755fdc45fdac9da736cd50208087572fadc0cad4810328e468db0129"
+  },
+  "allSourcePinsAndLfVerified": true,
+  "blockingFindings": [],
+  "finalPayloadCollected": false,
+  "flattenReady": false,
+  "format": "ido-archive-tree-independent-review-v1",
+  "fullFilesystemEquivalenceVerified": false,
+  "fullLstatMetadataEquivalenceVerified": false,
+  "host167LayerArchiveVerified": false,
+  "independentEngineEvidence": {
+    "bytes": 2607,
+    "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\archive-tree-20261114-v1\\engine-validation-v4\\evidence.json",
+    "sha256": "eccbe6fcf9271f3f88b3454e7fc57c7442fbac12d7d092db39d14d749ab3f57a"
+  },
+  "independentExpectedValueEvidence": {
+    "bytes": 79709,
+    "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\next-stage-independent-20261114-v1\\archive-independent-proof.json",
+    "sha256": "d2757ccb376ece2d40c3c8b796ae4d1a7adedf192770ae33fc8318018a673189"
+  },
+  "independentPeerCasesIncludedInTotal": 14,
+  "largeOwnedScratchBytesRemoved": 654552709,
+  "nativeLinkCountObservation": {
+    "bytes": 2483,
+    "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\next-stage-independent-20261114-v1\\overlay-link-observation.json",
+    "sha256": "7d7865ac246cb9ae1eeb60720b798a546b6e18e32e41cdc718b630677184b04d"
+  },
+  "nativeNlinkChangesAcceptedForFlattening": false,
+  "originalMtimeFailureNowRejected": {
+    "bytes": 15167,
+    "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\archive-tree-20261114-v1\\validation-final\\original-engine-mtime-fixture-now-refused.json",
+    "sha256": "286cadbbfc182f9049c71791096987cdfc42f1631108b2c645ac0a6955515d66"
+  },
+  "productionBuilderImplemented": false,
+  "rawPrivateEvidence": "retained by implementation; excluded from public peer archive",
+  "realCachedComparedStaticPaths": 14795,
+  "realCachedFinalPaths": 14801,
+  "realCachedImageLayers": 24,
+  "realEngineSyntheticComparedPaths": 12,
+  "remainingStages": [
+    "bounded payload collection and independently verified single-layer output",
+    "runtime Config round trip on actual host source",
+    "exact host resource/capacity and private workspace gate",
+    "original 167-layer host archive and full candidate validation"
+  ],
+  "resolvedEngineFindings": [
+    "Implicit parent directory mtime was not reproducible; original failing fixture now refuses",
+    "Native overlay nlink differs from visible alias count for the exact synthetic surviving lower alias; difference retained without full-filesystem equivalence claim"
+  ],
+  "reviewedControls": [
+    "Verified diffID and complete supported layer scan precede transactional layer commit",
+    "Whiteout/opaque only affect lower entries; literal BLOB subtree bounds",
+    "Visible inode aliases retained when a name is replaced; same bytes do not imply same inode",
+    "Nonroot parent directory header required for entry-changing layer operations; missing mtime refuses",
+    "Exact bounded UID/GID/mtime and unsupported metadata refusal",
+    "No extraction or Config output; partial/unknown commit workspace never reusable authority",
+    "Private ancestors owned by caller; leaf checks and string SQLite open are not dirfd path capability",
+    "SQLite cache budget is not an OS process RSS cap"
+  ],
+  "rootMetadata": "archive header only; runtime root mountpoint not independently equivalent",
+  "serverChanged": false,
+  "sourcePins": {
+    "archive_inspector.py": {
+      "bytes": 26292,
+      "sha256": "0212db3549608891bae2c04409c321e92e0387ad14a63435e869c2030c125142"
+    },
+    "archive_tree.py": {
+      "bytes": 17599,
+      "sha256": "b8fe64cf89df9e0f49be72c35c72bbca49b8f067238232dd4e2c46cc0125d4ac"
+    },
+    "capture_local_archive.py": {
+      "bytes": 10476,
+      "sha256": "8ad787bc3db8e2943d4b200d49689213f7fd1be7ee9a4a38c8415e41d979eefb"
+    },
+    "image-archive-tree.md": {
+      "bytes": 8162,
+      "sha256": "59040335a89fa1b2ac4eff590ac9a0d0e488dcc5b1d856021e199e21f333389e"
+    },
+    "run_engine_validation.py": {
+      "bytes": 16101,
+      "sha256": "b1411c5ea8e5f98692455864cf567f27f6f8344e8a43340df0610ae1b4138744"
+    },
+    "run_real_projection.py": {
+      "bytes": 2904,
+      "sha256": "aa653f037e30e2c65fb1e6baa2be9fcce502c346fcf13b9ef0cf18d787e8f005"
+    },
+    "test_archive_independent.py": {
+      "bytes": 2994,
+      "sha256": "cbb3f01a9fd2171d312662844229334b7574e794444ef6a89ba53b028e492ae8"
+    },
+    "test_archive_inspector.py": {
+      "bytes": 17532,
+      "sha256": "2d2b80e2f53f139ae88c589e112195353b6fa7f98fb4be8b2aa35e636fd2ec95"
+    },
+    "test_archive_tree.py": {
+      "bytes": 9252,
+      "sha256": "fa67af53d79aa3c0a1ac15fe9c71e1942b027e87ae8f1854b26d2aecae674d15"
+    },
+    "test_archive_tree_independent.py": {
+      "bytes": 10204,
+      "sha256": "35e5772562c18b7dae6b07f1bf9466734ac07552a0c7496a04d1e53254878a91"
+    },
+    "test_capture_local_archive.py": {
+      "bytes": 4048,
+      "sha256": "597ce071a462fefd9fed56eb66b60d33eeb46a7794efe873cedf57a2a582f4d6"
+    },
+    "tree_runtime_probe.py": {
+      "bytes": 2088,
+      "sha256": "7ed4a1202b1ba2b8ab244c2de0c78bb6e0f71f86a2ffbf7e53fdd91b05dc24dc"
+    }
+  },
+  "status": "reviewed-no-blockers-in-local-tree-component",
+  "unitTestsTotal": 70
+}

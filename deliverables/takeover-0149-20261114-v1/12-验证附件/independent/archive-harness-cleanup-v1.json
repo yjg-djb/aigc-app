@@ -1,0 +1,68 @@
+{
+  "status": "owned-harness-leftovers-removed",
+  "reason": "Peer test originally retained its SQLite reader connection until process exit; reader was fixed with explicit close.",
+  "removed": [
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\next-stage-independent-20261114-v1\\tree-peer-30_4mr5u",
+      "databaseBytes": 32768,
+      "databaseSha256": "5949940d94d47ece83e0215bbc1f9f1bebf99c635ef816bdcd0d017249d169e7"
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\next-stage-independent-20261114-v1\\tree-peer-91c5u6re",
+      "databaseBytes": 32768,
+      "databaseSha256": "ab1563214bea78373c1d9bbc7ef2ede04270c69711cd6287dba7a786d8db608a"
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\next-stage-independent-20261114-v1\\tree-peer-aynl_dag",
+      "databaseBytes": 32768,
+      "databaseSha256": "ca6d6a9adf9a2b2b07d21ef38ea2e5adc81d1d246c58a33659095dd4c8f92a7a"
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\next-stage-independent-20261114-v1\\tree-peer-cwlzypzi",
+      "databaseBytes": 32768,
+      "databaseSha256": "ee9fb4abd14de874aa2da81c14ee9d99895852d6c2b59839a7d7e23ed5d841dc"
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\next-stage-independent-20261114-v1\\tree-peer-f4rnwy11",
+      "databaseBytes": 32768,
+      "databaseSha256": "cfaeebc5ab9062caea79c1c2d831a66d0191af3518e3dddd2b5d780f694eae82"
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\next-stage-independent-20261114-v1\\tree-peer-gbzfonyc",
+      "databaseBytes": 32768,
+      "databaseSha256": "38edc10ab67710585f5625235bf279160b75758da29c5d51dc7ba29a27c8c711"
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\next-stage-independent-20261114-v1\\tree-peer-hgc646jg",
+      "databaseBytes": 32768,
+      "databaseSha256": "a7a924fbd408c8517ea190143af44f8b28d3a1b58df31bd6949403efc9229873"
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\next-stage-independent-20261114-v1\\tree-peer-k6vpuj1j",
+      "databaseBytes": 32768,
+      "databaseSha256": "c21fe4cedfd3fb69cf56ff4a2452b9c04fbd1fedc6a3852fd48214fe85afed4d"
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\next-stage-independent-20261114-v1\\tree-peer-pxrtbf08",
+      "databaseBytes": 32768,
+      "databaseSha256": "8314b2a7389934edcb7153b5e6e6134473d068973579f26c98094f464097685c"
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\next-stage-independent-20261114-v1\\tree-peer-ratkf8cy",
+      "databaseBytes": 32768,
+      "databaseSha256": "528c864356275511df8f1049c7ab14c6ba1be5f95cd9b75d20f34f20cad5cc30"
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\next-stage-independent-20261114-v1\\tree-peer-ssvo24xu",
+      "databaseBytes": 32768,
+      "databaseSha256": "8e722c8f8139f3eae86c794afb6b958e02ce6548012137f16199b94d65d04286"
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\next-stage-independent-20261114-v1\\tree-peer-y6itxs7n",
+      "databaseBytes": 32768,
+      "databaseSha256": "c21fe4cedfd3fb69cf56ff4a2452b9c04fbd1fedc6a3852fd48214fe85afed4d"
+    }
+  ],
+  "recursiveDeleteUsed": false,
+  "implementationChanged": false
+}

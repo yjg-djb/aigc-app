@@ -168,7 +168,7 @@ def pax_values(raw):
     return result, duplicate
 
 
-def scan_tar(stream, budget, outer=False, member_callback=None):
+def scan_tar(stream, budget, outer=False, member_callback=None, event_callback=None):
     """Parse headers ourselves so extension sizes are bounded before allocation."""
     seen, types, features, global_pax, pending = set(), {}, {}, {}, {}
     members = path_bytes = headers = 0
@@ -278,6 +278,13 @@ def scan_tar(stream, budget, outer=False, member_callback=None):
         consume(stream, (-size) % 512)
         if member_callback:
             member_callback(name, kind, offset, size, digest.hexdigest())
+        if event_callback:
+            # Private sink: metadata and offsets only, never content or Config.
+            event_callback(dict(path=name, kind=kind, offset=offset, size=size,
+                                sha256=digest.hexdigest(), mode=info.mode,
+                                uid=values.get('uid', info.uid), gid=values.get('gid', info.gid),
+                                mtime=values.get('mtime', str(info.mtime)), link=link,
+                                paxKeys=tuple(sorted(values))))
 
 
 def archive_members(source, size, budget):
@@ -292,7 +299,7 @@ def archive_members(source, size, budget):
     return rows, stream.hash.hexdigest(), inventory
 
 
-def _inspect(source, binding, budget, report):
+def _inspect(source, binding, budget, report, event_sink=None):
     require(type(binding) is dict and set(binding) == {'imageId', 'os', 'architecture', 'diffIds', 'configSha256', 'argsEscaped'}, 'ARCHIVE_BINDING_FIELDS', 'input')
     require(type(binding['imageId']) is str and DIGEST.fullmatch(binding['imageId']) and binding['os'] == 'linux' and binding['architecture'] == 'amd64', 'ARCHIVE_BINDING_PLATFORM', 'input')
     require(type(binding['diffIds']) is list and 0 < len(binding['diffIds']) <= budget.limits['layers'] and all(type(v) is str and DIGEST.fullmatch(v) for v in binding['diffIds']), 'ARCHIVE_BINDING_DIFFIDS', 'input')
@@ -412,7 +419,9 @@ def _inspect(source, binding, budget, report):
         stream = Hashed(decoded, budget, expanded=True)
         try:
             try:
-                layer.update(scan_tar(stream, budget))
+                if event_sink:
+                    event_sink.begin_layer(number, expected)
+                layer.update(scan_tar(stream, budget, event_callback=event_sink.member if event_sink else None))
             except Unsupported as unsupported:
                 layer['unsupportedFeatures'].append(unsupported.code)
                 # Continue hashing raw decoded bytes; do not claim a full tar scan.
@@ -420,6 +429,8 @@ def _inspect(source, binding, budget, report):
                     pass
             require('sha256:'+stream.hash.hexdigest() == expected, 'ARCHIVE_LAYER_DIFFID_MISMATCH')
             layer.update(diffIdVerified=True, expandedBytes=stream.position)
+            if event_sink:
+                event_sink.end_layer(layer)
         except (gzip.BadGzipFile, EOFError, zlib.error):
             raise Refused('ARCHIVE_LAYER_COMPRESSION_INVALID', 'archive-shape') from None
         finally:
@@ -431,7 +442,7 @@ def _inspect(source, binding, budget, report):
     report['status'] = 'archive-inventory-verified' if report['allDiffIdsVerified'] and report['allLayerTarScansComplete'] and not report['unsupportedFeatures'] else 'archive-features-unsupported'
 
 
-def inspect_archive(source, binding, limits=None, cancelled=None):
+def inspect_archive(source, binding, limits=None, cancelled=None, *, event_sink=None):
     report = dict(format='ido-image-archive-inspection-v1', status='archive-refused',
                   descriptorChainVerified=False, configInspectDigestVerified=False,
                   orderedDiffIdsBound=False, allDiffIdsVerified=False, allLayerTarScansComplete=False,
@@ -446,7 +457,7 @@ def inspect_archive(source, binding, limits=None, cancelled=None):
             before = os.fstat(source.fileno())
         except (AttributeError, io.UnsupportedOperation):
             pass
-        _inspect(source, binding, budget, report)
+        _inspect(source, binding, budget, report, event_sink)
         if before is not None:
             after = os.fstat(source.fileno())
             fields = ('st_dev', 'st_ino', 'st_mode', 'st_uid', 'st_gid', 'st_nlink', 'st_size', 'st_mtime_ns', 'st_ctime_ns')
