@@ -1,7 +1,7 @@
 """Formal runtime maintenance owner with a once-only service promotion path.
 
-No deployment CLI, no temporary database owners, no volume creation/deletion,
-no migration or gate opening. Promotion needs an authenticated controller gate.
+No deployment CLI, no temporary database owners, no volume creation/deletion.
+Promotion and bounded admission need authenticated controller callbacks.
 The caller supplies independently authenticated runtime pins and owns systemd
 selection. Existing published runtime files are never modified by this module.
 """
@@ -94,6 +94,13 @@ class RuntimeInputs:
                 directories.add(relative)
             else:
                 require(stat.S_ISREG(item.st_mode), 'STAGED_RUNTIME_TREE_TYPE')
+                if relative == 'admission/open.json':
+                    # The only mutable public runtime file. The sealed original
+                    # admission verifier still checks exact bytes/root/mode/links.
+                    require(hasattr(self, 'modules') and self.modules['linux-admission'].verify() is True
+                            and self.read(relative) == self.modules['linux-admission'].RECORD,
+                            'STAGED_ADMISSION_RECORD_INVALID')
+                    continue
                 observed.add(path.relative_to(self.root).as_posix())
         require(observed == set(self.files) and directories == expected_directories, 'STAGED_RUNTIME_TREE_MEMBERS')
 
@@ -155,6 +162,7 @@ class DbOnlyOwner:
         self.attachments = {}
         self.materials = []
         self.promotion_guard = None
+        self.activation = None
         self.health = None
         self.pid = os.getpid()
         self.closed = False
@@ -173,7 +181,8 @@ class DbOnlyOwner:
         require(not self.closed, 'STAGED_OWNER_CLOSED')
         require(self.pid == os.getpid(), 'STAGED_OWNER_PROCESS_CHANGED')
         self.journal.recheck()
-        require(self.gate.verify() is False, 'STAGED_ADMISSION_OPEN')
+        expected_open = self.activation is not None and self.activation.expected_open
+        require(self.gate.verify() is expected_open, 'STAGED_ADMISSION_STATE_CHANGED' if expected_open else 'STAGED_ADMISSION_OPEN')
         state = self.journal.snapshot
         full = self.phase.value is not None and self.phase.value['promotion'] is not None
         require(set(state['resources']['container']).issubset(P.SERVICES if full else ROLES)
@@ -336,8 +345,12 @@ class DbOnlyOwner:
     def check(self):
         self.guard()
         if self.phase.value['phase'] == 'services-ready':
+            require(time.time() < self.phase.value['expiresAt'], 'STAGED_SERVICE_WINDOW_EXPIRED')
+            require(not self._cancelled(), 'STAGED_CANCELLED')
             self.external_guard('run')
             self._check_services()
+            if self.activation is not None and self.activation.expected_open:
+                self.activation.check()
             result = self.report()
             if self.lifecycle_callback is not None: self.lifecycle_callback(result)
             return result
@@ -360,7 +373,8 @@ class DbOnlyOwner:
         return dict(status='staged-' + self.phase.value['phase'], operationId=self.phase.operation,
                     planSha256=self.phase.plan, phaseRevision=self.phase.value['revision'],
                     runtimeStateSha256=P.digest(self.journal.snapshot), databaseIds={role: row['id'] for role,row in self.phase.value['containers'].items() if role in ROLES},
-                    servicesReady=self.phase.value['phase'] == 'services-ready', admissionOpen=False,
+                    servicesReady=self.phase.value['phase'] == 'services-ready',
+                    admissionOpen=self.activation is not None and self.activation.expected_open,
                     promotionImplemented=True, hostPromotionGatesImplemented=False, deploymentReady=False,
                     databaseVolumeDeletionExecuted=False, temporaryDatabaseOwnersCreated=False,
                     systemdIntegrationVerified=False, databaseStopConfirmed=self.phase.value['phase'] == 'stopped',
@@ -574,6 +588,8 @@ COMMIT;"""
     def stop(self):
         result = None
         try:
+            if self.activation is not None:
+                self.activation.close()
             result = self._stop()
         finally:
             # One broken attach process must not strand its peer. Retain only

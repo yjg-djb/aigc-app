@@ -1,0 +1,25 @@
+--- prior-fixture
++++ final-fixture
+@@ -37 +37 @@
+-    calls=[];snapshots=[];observations=[];opened=0;closed=0;workers=0
++    calls=[];snapshots=[];observations=[];fault={};opened=0;closed=0;workers=0
+@@ -106,0 +107,3 @@
++        except (OSError,http.client.HTTPException) as error:
++            observations.append(dict(method=method,path=path,headers=headers or {},transportFailure=type(error).__name__))
++            raise ValueError('ACCEPTANCE_HTTP_TRANSPORT_FAILED') from None
+@@ -114,0 +118,3 @@
++            state=json.loads(owner.D.bounded_command(['container','inspect',owner.phase.value['containers']['agent']['id']]))[0]['State']
++            assert state['Running'] is False and state['Status']=='exited' and state['ExitCode']==143
++            fault.update(agentStopped=True,exitCode=state['ExitCode'])
+@@ -165 +171,7 @@
+-        else:assert opened==1 and workers==1 and any(row['status'] in (502,503) for row in observations),(str(error),observations)
++        else:
++            assert opened==1 and workers==1 and fault==dict(agentStopped=True,exitCode=143)
++            failed_http=any(row.get('status') in (502,503) for row in observations)
++            transport_failed=(str(error)=='ACCEPTANCE_HTTP_TRANSPORT_FAILED' and any(
++                row['path']=='/api/agent-runtime/api/v1/mobile-contract/manifest'
++                and row.get('transportFailure') in ('TimeoutError','RemoteDisconnected','ConnectionResetError') for row in observations))
++            assert failed_http or transport_failed,(str(error),observations)
+@@ -168 +180 @@
+-            publicationAttempts=calls.count('apply'),gateOpenAttempts=opened,policyRefusals=snapshots)
++            publicationAttempts=calls.count('apply'),gateOpenAttempts=opened,policyRefusals=snapshots,fault=fault)

@@ -152,7 +152,7 @@ finally {await db.close();}
             else:raise AssertionError('Repeated migration dispatched')
             assert len(calls)==count and owner.report()['databaseIds']==ids
             migration['replayRefusedBeforeDispatch']=True
-            if real_services:services=real_services.promote(owner,B,config,migration,helpers)
+            if real_services:services=real_services.promote(owner,B,config,migration,helpers,read_journal)
     finally:
         owner.close()
         for name,(label,value) in helpers.items():

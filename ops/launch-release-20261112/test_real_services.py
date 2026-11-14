@@ -21,7 +21,11 @@ def canonical(v):return json.dumps(v,sort_keys=True,separators=(',',':')).encode
 def sha(v):return hashlib.sha256(v).hexdigest()
 
 def sources(root,modules):
+    import importlib.util
+    spec=importlib.util.spec_from_file_location('policy_admission_sources',modules/'test_policy_admission.py')
+    policy=importlib.util.module_from_spec(spec);spec.loader.exec_module(policy)
     result={name:modules/name for name in ('test_real_services.py','real-services-provider.mjs','real-services-dns.cjs')}
+    result.update(policy.sources(root,modules))
     result.update({name:root/'ido-ai-engine/backend/migrations'/name for name in (
         '0001_phase5_knowledge.sql','0004_task_queue_index.sql','0006_model_allowance_provisions.sql')})
     result.update({name:root/'.tmp/creation-display-release-20261111-v1/sealed'/name for name in
@@ -29,6 +33,7 @@ def sources(root,modules):
     result['database-baseline.mjs']=root/'ops/crowdfunding-cover-20261110/fixtures/database.mjs'
     result['mobile-auth-install.sql']=root/'ops/creation-review18-release-20261029/mobile-auth-install.sql'
     result['seed-startup.mjs']=root/'ops/crowdfunding-cover-20261110/fixtures/seed-startup.mjs'
+    result['seed-catalog.sql']=root/'ops/crowdfunding-cover-20261110/fixtures/seed-catalog.sql'
     result['local-service-image-receipt.json']=root/'.tmp/service-fixture-images-c1c8056f477a4dd792dc003cb96fda97/receipt.json'
     result['prepare-local-service-fixtures.py']=modules/'prepare-local-service-fixtures.py'
     return result
@@ -122,7 +127,7 @@ def cleanup_linux(identifier):
 
 def adapt(data,config,external,case):
     """Explicit UUID/path/DNS fixture mutations; production scripts stay pinned."""
-    assert case in ('success','api-failure')
+    assert case in ('success','api-failure','admission-success','admission-route-failure','policy-lost-ack','policy-stale')
     root=config['root'];identifier=config['executionId'];ext=external['paths']['external'];journal=external['paths']['journal']
     template=json.loads(data['runtime/linux-runtime-template.json']);old_sha=sha(data['runtime/linux-runtime-template.json'])
     replacements={
@@ -216,9 +221,16 @@ def seed(owner,B,config,helpers):
                 '--network','container:'+owner.report()['databaseIds']['app-db'],'--read-only','--user','1000:1000',
                 '--cap-drop','ALL','--security-opt','no-new-privileges','--log-driver','none',
                 *mounts,'--entrypoint','node',API,'--input-type=module','-e',program],payload,timeout=180,limit=65536)
+        # Match the original acceptance fixture: psql's complete SQL transaction
+        # is not interchangeable with the application's single-query adapter.
+        import subprocess
+        seeded=subprocess.run(B.DOCKER+['exec','-i',owner.report()['databaseIds']['app-db'],'psql','-X','-U','postgres',
+            '-d',database,'-qAt','-v','ON_ERROR_STOP=1'],input=Path('/backup-inputs/seed-catalog.sql').read_bytes(),
+            capture_output=True,timeout=30)
+        assert seeded.returncode==0,'FIXTURE_CATALOG_SEED_FAILED'
     finally:frame[:]=b'\0'*len(frame);credentials.close()
 
-def promote(owner,B,config,migration,helpers):
+def promote(owner,B,config,migration,helpers,read_journal=None):
     import re
     identifier=config['executionId'];ext=config['external'];name='ido-staged-test-'+identifier+'-provider'
     helpers[name]=(LABEL,identifier)
@@ -279,7 +291,7 @@ def promote(owner,B,config,migration,helpers):
     owner._start_service=start
     try:
         report=owner.promote(evidence,authenticate=authenticate)
-        assert config['realServicesCase']=='success'
+        assert config['realServicesCase']!='api-failure'
         assert report['databaseIds']==ids and owner.phase.value['phase']=='services-ready'
         owner.check();owner._check_services()
         for probe in ('edge','identity','agent','health','readiness'):
@@ -291,6 +303,9 @@ def promote(owner,B,config,migration,helpers):
         owner.health.paths['closed-gate']='/mobile-candidate/app-api/api/crowdfunding?filter=live&limit=1'
         status,_,_=owner.health.request('closed-gate');assert status==503
         requests.append(dict(path=owner.health.paths['closed-gate'],status=status))
+        if config['realServicesCase']!='success':
+            from test_policy_admission import run
+            return run(owner,B,config,migration,helpers,read_journal)
         return dict(status='real-six-services-ready-after-backup-and-migration',databaseIdsUnchanged=True,
             authenticatedMigrationReceiptBound=True,realTlsAndHealth=True,realIdentity=True,
             http=requests,images={role:owner.plan['compose']['services'][role]['image'] for role in owner.plan['compose']['services']},

@@ -1,10 +1,10 @@
 # 0149 正式 owner 的 DB-only 第一阶段
 
-本模块是后续封存 runtime 的生命周期库，目前没有部署入口。直接运行 `staged-owner.py` 只输出预览；`promote()` 对所有输入固定报 `STAGED_PROMOTION_GATES_NOT_IMPLEMENTED`。未改旧 runtime、既有 112 文件生成输出、APP 源码、systemd unit 或服务器。
+本模块是后续封存runtime的生命周期库，目前没有部署入口。`promote()`已实现同一owner内保留两库身份的六服务提升；`release_activation.py`可在受信回调下完成一次性daily30发布与有限维护窗口内的入口验收，停止前关闭入口。未修改已发布旧runtime或APP源码。下面DB-only部分保留初始设计；当前连续证据见[政策与入口说明](policy-admission.md)，不代表完整宿主接管或永久托管。
 
 ## 作用与信任边界
 
-- `RuntimeInputs` 要求调用方传入已独立认证的发布 manifest/template pins；任意 JSON 给出的 hash 不构成发布授权。它核对完整文件/目录集合、逐文件字节、root:root 所有权、0444 文件及不可由组/其他用户写的祖先，拒绝额外 `.pyc`、`.pyo` 和 `__pycache__`。加载前后均复核。目录只允许 manifest 对应目录和固定空 admission 目录。
+- `RuntimeInputs` 要求调用方传入已独立认证的发布 manifest/template pins；任意 JSON 给出的 hash 不构成发布授权。它核对完整文件/目录集合、逐文件字节、root:root 所有权、0444 文件及不可由组/其他用户写的祖先，拒绝额外 `.pyc`、`.pyo` 和 `__pycache__`。加载前后均复核。目录只允许manifest对应目录及固定admission目录；加载时必须为空，已加载owner仅额外接受原linux-admission验证通过的精确open.json，其他文件仍拒绝。
 - 按原发布模板选择两个正式服务 `app-db` / `identity-db`、两个 internal 网络、两个已存在的正式源数据卷。使用相同正式容器名、镜像规格与源卷；不创建/删除数据卷，不运行临时数据库辅助容器。
 - 调用方必须先完成旧 owner 的受控停机，持有原 `linux-state.Journal` 的 `owner.lock`，并提供原 state 中已登记的两个源卷。模块只接受原 state 为 prepared/stopped 且无容器、网络、pending 的起点。不会接管仍运行的旧全栈。
 - root 管理员和受控部署进程属于信任边界；只读权限不是对任意 root 的防护。模块使用原 importlib sibling 加载机制，不声称抵御 root 在认证与加载之间替换代码。后续调用方仍需封存版本化目录、部署锁及认证链。Docker 权限持有者也不是隔离对抗对象。
@@ -15,7 +15,7 @@
 
 记录绑定 operationId、planSha256、runtimeTemplateSha256、原 state revision/hash、两库 ID/配置摘要和一次性 startDispatched。转移为：
 
-`claimed → db-starting → db-ready → stopping → stopped`
+`claimed → db-starting → db-ready → services-starting → services-ready → stopping → stopped`（db-ready也可直接停止）。准入尝试另有一次性持久目录，不能重放；首次加载时入口必须先由受信root控制器关闭。
 
 异常可进入 recovery-required，再受控 stopping。startClaim、已登记 ID/配置与已派发标记不能倒退；原 state revision 不能倒退；stopped 为终点。每个 operation 只能领取一次 start。原 state 的 DB-only 健康状态仍为 **starting**，从不借用原全栈 **ready**。
 

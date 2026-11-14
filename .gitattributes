@@ -258,3 +258,14 @@ ops/launch-release-20261112/prepare-local-service-fixtures.py text eol=lf
 
 ops/launch-release-20261112/real-services-validation.json -text
 ops/launch-release-20261112/real-services-evidence/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+
+ops/launch-release-20261112/release_activation.py text eol=lf
+
+ops/launch-release-20261112/daily30-control.mjs text eol=lf
+
+ops/launch-release-20261112/test_policy_admission.py text eol=lf
+
+ops/launch-release-20261112/test_release_activation.py text eol=lf
+
+ops/launch-release-20261112/policy-admission-validation.json -text
+ops/launch-release-20261112/policy-admission-evidence/** -text whitespace=trailing-space,space-before-tab,cr-at-eol

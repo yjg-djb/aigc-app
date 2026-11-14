@@ -2114,5 +2114,20 @@
     "apiFailureStopAndMigrationRecordVerified": true,
     "wholeReleaseRehearsal": false,
     "serverChanged": false
+  },
+  "sameOwnerPolicyAdmissionChain": {
+    "status": "local-continuous-stage-passed",
+    "evidence": "ops/launch-release-20261112/policy-admission-validation.json",
+    "controlTests": 57,
+    "continuousScenarios": 4,
+    "originalRouteGroups": 12,
+    "privateImageChecks": 10,
+    "daily30PublishedLocally": true,
+    "admissionOpenedLocally": true,
+    "sourceDatabaseIdsPreserved": true,
+    "productionWorkersRestored": false,
+    "permanentOwnerHandoff": false,
+    "wholeReleaseRehearsal": false,
+    "serverChanged": false
   }
 }

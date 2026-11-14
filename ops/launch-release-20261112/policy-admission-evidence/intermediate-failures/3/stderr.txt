@@ -1,0 +1,15 @@
+Traceback (most recent call last):
+  File "/ops/test_staged_owner_linux.py", line 738, in <module>
+    elif sys.argv[1:]==['--linux']:linux_runner()
+                                   ^^^^^^^^^^^^^^
+  File "/ops/test_staged_owner_linux.py", line 349, in linux_runner
+    try:load('/backup-inputs/test_maintenance_backup_linux.py').run(O,inputs,journal,c)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/backup-inputs/test_maintenance_backup_linux.py", line 64, in run
+    if real_services:real_services.seed(owner,B,config,helpers)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/backup-inputs/test_real_services.py", line 223, in seed
+    B.command(B.DOCKER+['run','--rm','--pull=never','-i','--name',name,'--label',LABEL+'='+config['executionId'],
+  File "/sealed-db-backup/backup-rehearsal.py", line 103, in command
+  File "/sealed-db-backup/backup-rehearsal.py", line 36, in require
+ValueError: BACKUP_COMMAND_FAILED

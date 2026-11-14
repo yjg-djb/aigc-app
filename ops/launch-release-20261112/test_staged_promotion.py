@@ -68,6 +68,7 @@ class PromotionFlowTests(unittest.TestCase):
         owner=O.DbOnlyOwner.__new__(O.DbOnlyOwner)
         owner.closed=False;owner.pid=os.getpid();owner.attachments={};owner.materials=[]
         owner.promotion_guard=None;owner.health=None;owner._cancelled=lambda:False
+        owner.activation=None
         owner.lifecycle_callback=None;owner.startup_deadline=None;owner.startup_timeout=None
         owner.operation_guard=lambda action:events.append('guard-'+action) is None
         owner.gate=types.SimpleNamespace(verify=lambda:False)
