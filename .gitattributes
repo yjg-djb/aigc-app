@@ -147,3 +147,12 @@ ops/launch-release-20261112/deployment-lease.md text eol=lf
 deliverables/takeover-0149-20261114-v1/11-* -text whitespace=trailing-space,space-before-tab,cr-at-eol
 deliverables/takeover-0149-20261114-v1/11-验证附件/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
 deliverables/takeover-0149-20261114-v1/11-验证附件/**/*.bin binary
+
+# Stopped owner handoff source and evidence retain reviewed bytes.
+ops/launch-release-20261112/stopped-template-handoff.py text eol=lf
+ops/launch-release-20261112/test_stopped_template_handoff.py text eol=lf
+ops/launch-release-20261112/test_stopped_template_handoff_linux.py text eol=lf
+ops/launch-release-20261112/stopped-template-handoff.md text eol=lf
+ops/launch-release-20261112/test_handoff_controlflow_independent.py text eol=lf
+deliverables/takeover-0149-20261114-v1/13-* -text whitespace=trailing-space,space-before-tab,cr-at-eol
+deliverables/takeover-0149-20261114-v1/13-验证附件/** -text whitespace=trailing-space,space-before-tab,cr-at-eol

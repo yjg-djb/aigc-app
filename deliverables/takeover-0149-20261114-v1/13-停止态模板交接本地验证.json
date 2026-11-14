@@ -1,0 +1,135 @@
+{
+  "format": "ido-launch0149-stopped-handoff-local-delivery-v1",
+  "status": "reviewed-real-linux-handoff-and-local-db-chain",
+  "checkpointCommit": "3861f873dc51bdb9eb7c6be421cf970d9e8ef088",
+  "checkpointTag": "codex/takeover-0149-tree-handoff-before-20261114-v1",
+  "candidateSourceCommit": "5b8f22741c25ff07b4ed0a75aa5667d47695ba01",
+  "sourcePins": {
+    "stopped-template-handoff.py": {
+      "bytes": 15367,
+      "sha256": "c53ba15cd7c473d3a2268f8b3b6f7cdbad3900c85558f9258779007b0a5e2f63"
+    },
+    "test_stopped_template_handoff.py": {
+      "bytes": 17215,
+      "sha256": "2a0080a7e4b2934b00f2e0c4edf2604ab127a2e8da3425b1a0ef90548f1ab63b"
+    },
+    "test_stopped_template_handoff_linux.py": {
+      "bytes": 18833,
+      "sha256": "7f470c328f587f8256b4d42e83250116e8844fccd25e91428ede276e5e67f1e1"
+    },
+    "stopped-template-handoff.md": {
+      "bytes": 9127,
+      "sha256": "7569caa870411552c3473fc18fbe47c7577271ffe690bb4a395e25432ca08db9"
+    },
+    "test_handoff_controlflow_independent.py": {
+      "bytes": 6012,
+      "sha256": "87778580201777cf57a63dcb02f7c2238bc7814cbe647a350ee91a99521c36f4"
+    }
+  },
+  "realLinuxCases": 31,
+  "independentMockedControlflowCases": 5,
+  "formalPathPreparationPassed": true,
+  "formalPathLinuxCasesPassed": 31,
+  "formalPathIndependentCasesPassed": 5,
+  "rerunsNotAddedToTestCounts": true,
+  "realOriginalJournalAndFlock": true,
+  "realAtomicFileAndFaultTests": true,
+  "actualNewRunnerAndDatabases": true,
+  "realDatabaseServices": 2,
+  "realUnixNotifyDatagrams": true,
+  "intermediate112StateUsed": false,
+  "old110StoppedStateSynthetic": true,
+  "old110FullStackRun": false,
+  "freshRandomTestVolumes": true,
+  "namespaceProjectionSynthetic": true,
+  "rootLeaseAndWritersGuardSynthetic": true,
+  "stateReplacementDoesNotAuthorizeActivation": true,
+  "immutableIntentIsNotAuthority": true,
+  "exactTestResourceCleanupConfirmed": true,
+  "originalOwnerRunnerDeriverUnchanged": true,
+  "durableControllerIntentImplemented": false,
+  "writerTriggerControlImplemented": false,
+  "systemdIntegrationVerified": false,
+  "promotionImplemented": false,
+  "standaloneActivationEnabled": false,
+  "serverExecuted": false,
+  "serverChanged": false,
+  "serverDatabaseWrites": 0,
+  "mobileBuilds": 0,
+  "paidCalls": 0,
+  "deploymentReady": false,
+  "attachments": {
+    "13-验证附件/component-copy-manifest.json": {
+      "bytes": 6715,
+      "sha256": "91fe4e3191c648e05a5d7978b4812cc2946013592eb9bf9202f32e432bfa2822"
+    },
+    "13-验证附件/historical-work-copy/proof.json": {
+      "bytes": 26021,
+      "sha256": "4929cd0205ed9c95fa096b06cd5f1d0b8ab3fe9b14a1d2217b6bf058c4ab7ccd"
+    },
+    "13-验证附件/historical-work-copy/cleanup-confirmed.json": {
+      "bytes": 230,
+      "sha256": "606c9368f0d6f9860e8e959c54d7ef60b7e66a16b4389caff9ac7343f8aa8396"
+    },
+    "13-验证附件/historical-work-copy/stdout.txt": {
+      "bytes": 23543,
+      "sha256": "43bae64ebbb7a5f8990b7cdd3f914b419252cb6612c464ec45406b33904e5b13"
+    },
+    "13-验证附件/historical-work-copy/stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "13-验证附件/historical-work-copy/fixture-generation.json": {
+      "bytes": 3677,
+      "sha256": "a83a3885cd986b5b13932b59bc6c74443dd7ba5e33b81b53af165af780f29ba7"
+    },
+    "13-验证附件/formal-path/proof.json": {
+      "bytes": 26021,
+      "sha256": "73c194838acb3c543ea186daa0eed45b32288a17cd70dd9f5bb8c3ff732602e5"
+    },
+    "13-验证附件/formal-path/cleanup-confirmed.json": {
+      "bytes": 230,
+      "sha256": "163d505581460141a19adafe3935c3b43397a0ca6cea29a3b1a34f953a86bceb"
+    },
+    "13-验证附件/formal-path/stdout.txt": {
+      "bytes": 23543,
+      "sha256": "c24639c762d83b2d9da0201355894b4057d972d30386aacac598ac52be1c1a40"
+    },
+    "13-验证附件/formal-path/stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "13-验证附件/formal-path/fixture-generation.json": {
+      "bytes": 3646,
+      "sha256": "29c64aec11093e4247e98f06c8a331b8ff05ac6d792ead267e22d0d768841bb5"
+    },
+    "13-验证附件/independent/test_handoff_controlflow_independent.py": {
+      "bytes": 6012,
+      "sha256": "87778580201777cf57a63dcb02f7c2238bc7814cbe647a350ee91a99521c36f4"
+    },
+    "13-验证附件/independent/handoff-controlflow-proof.json": {
+      "bytes": 7814,
+      "sha256": "3c023f4abd7295d3c9e0456262341f21596aaf7517f6b095106b23e91d02258e"
+    },
+    "13-验证附件/independent/handoff-final.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "13-验证附件/independent/handoff-final.stderr": {
+      "bytes": 911,
+      "sha256": "a0dc9de9b84cf4e8d76b96b5c5a8888bcc7f74a649d85ccfdc7837e1a41d8c54"
+    },
+    "13-验证附件/independent/handoff-controlflow-pre-freeze-v1.json": {
+      "bytes": 7814,
+      "sha256": "0f1a30e3c2cc4eeaca4c3e489614ed8e909dfad6fc9a6b2e0c386e1c3f0f126b"
+    },
+    "13-验证附件/independent/handoff-independent-review.json": {
+      "bytes": 3581,
+      "sha256": "df5ab8a6b0871ee768d48e93a1ead1bf192a068bc757dfdb8abec04da48edfaa"
+    },
+    "13-验证附件/independent/handoff-independent-copy-manifest.json": {
+      "bytes": 2428,
+      "sha256": "55ab97106933a822d770809c87b6a39490cc667183213063bafe807c778b39a0"
+    }
+  }
+}

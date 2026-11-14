@@ -1,0 +1,140 @@
+{
+  "format": "ido-launch0149-stopped-handoff-local-copy-manifest-v1",
+  "status": "source-frozen-awaiting-formal-path-final-run",
+  "copies": [
+    {
+      "source": {
+        "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stopped-handoff-20261114-v1\\stopped-template-handoff.py",
+        "bytes": 15367,
+        "sha256": "c53ba15cd7c473d3a2268f8b3b6f7cdbad3900c85558f9258779007b0a5e2f63"
+      },
+      "destination": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\stopped-template-handoff.py",
+      "encoding": "UTF-8",
+      "newline": "LF"
+    },
+    {
+      "source": {
+        "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stopped-handoff-20261114-v1\\test_stopped_template_handoff.py",
+        "bytes": 17215,
+        "sha256": "2a0080a7e4b2934b00f2e0c4edf2604ab127a2e8da3425b1a0ef90548f1ab63b"
+      },
+      "destination": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\test_stopped_template_handoff.py",
+      "encoding": "UTF-8",
+      "newline": "LF"
+    },
+    {
+      "source": {
+        "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stopped-handoff-20261114-v1\\test_stopped_template_handoff_linux.py",
+        "bytes": 18833,
+        "sha256": "7f470c328f587f8256b4d42e83250116e8844fccd25e91428ede276e5e67f1e1"
+      },
+      "destination": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\test_stopped_template_handoff_linux.py",
+      "encoding": "UTF-8",
+      "newline": "LF"
+    },
+    {
+      "source": {
+        "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stopped-handoff-20261114-v1\\stopped-template-handoff.md",
+        "bytes": 9127,
+        "sha256": "7569caa870411552c3473fc18fbe47c7577271ffe690bb4a395e25432ca08db9"
+      },
+      "destination": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\stopped-template-handoff.md",
+      "encoding": "UTF-8",
+      "newline": "LF"
+    }
+  ],
+  "previousRun": {
+    "proof": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stopped-handoff-20261114-v1\\validation-f8caaa0326ec4ffbae69e45be68df397\\proof.json",
+      "bytes": 26021,
+      "sha256": "4929cd0205ed9c95fa096b06cd5f1d0b8ab3fe9b14a1d2217b6bf058c4ab7ccd"
+    },
+    "cleanup": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stopped-handoff-20261114-v1\\validation-f8caaa0326ec4ffbae69e45be68df397\\cleanup-confirmed.json",
+      "bytes": 230,
+      "sha256": "606c9368f0d6f9860e8e959c54d7ef60b7e66a16b4389caff9ac7343f8aa8396"
+    },
+    "stdout": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stopped-handoff-20261114-v1\\validation-f8caaa0326ec4ffbae69e45be68df397\\stdout.txt",
+      "bytes": 23543,
+      "sha256": "43bae64ebbb7a5f8990b7cdd3f914b419252cb6612c464ec45406b33904e5b13"
+    },
+    "stderr": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stopped-handoff-20261114-v1\\validation-f8caaa0326ec4ffbae69e45be68df397\\stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "sourceEvidence": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stopped-handoff-20261114-v1\\validation-f8caaa0326ec4ffbae69e45be68df397\\fixture-generation.json",
+      "bytes": 3677,
+      "sha256": "a83a3885cd986b5b13932b59bc6c74443dd7ba5e33b81b53af165af780f29ba7"
+    },
+    "linuxScenarioCount": 31,
+    "realDbRunnerScenarioCount": 1,
+    "coreMatchesFinal": true,
+    "linuxTestMatchesFinal": true,
+    "windowsDriverChangedAfterThisRun": true,
+    "windowsDriverChanges": "default artifacts under repo .tmp; read-only prepare-only; reauthenticate original110 before/after fixture use"
+  },
+  "coreDependenciesUnchanged": {
+    "staged-owner.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\staged-owner.py",
+      "bytes": 25443,
+      "sha256": "25e1ba0ec442263956fa7a305f443041756eb2e738ec409d369e1420bee1b9f9"
+    },
+    "staged-protocol.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\staged-protocol.py",
+      "bytes": 10523,
+      "sha256": "0497314c1b65606e73f3efd34113b46b479541574ac7626f4418680271450539"
+    },
+    "staged-runner.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\staged-runner.py",
+      "bytes": 12421,
+      "sha256": "17fc6629f80d432b144c82df52aca231557d72e9dc1e0e71e8f2f6c6b99a7137"
+    },
+    "staged-runtime-derive.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\staged-runtime-derive.py",
+      "bytes": 9918,
+      "sha256": "45ba97b377da851a1b8d68a33a95d8fef15bb85f39f6d93f0e8537d6a5f6dcc1"
+    },
+    "staged-test-fixture.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\staged-test-fixture.py",
+      "bytes": 6226,
+      "sha256": "ccec860208a8b0c657cea3e5115871bb6fe789a531bb645a0896a30c7419645a"
+    }
+  },
+  "copyExcluded": [
+    "make_local_driver.py",
+    "seal_delivery.py",
+    "all generated fixture directories"
+  ],
+  "formalPathValidation": [
+    "clear IDO_HANDOFF_TEST_MODULES and IDO_HANDOFF_TEST_ARTIFACTS",
+    "python -B ops/launch-release-20261112/test_stopped_template_handoff.py --prepare-only",
+    "python -B ops/launch-release-20261112/test_stopped_template_handoff.py --local",
+    "record actual final stdout/stderr/proof/cleanup and compare every frozen source digest"
+  ],
+  "boundary": {
+    "noActualRepositoryMutationByThisAgent": true,
+    "noHostCommand": true,
+    "noServerAccess": true,
+    "noMobileBuild": true,
+    "old110FullStackRun": false,
+    "old110OriginalJournalUsed": true,
+    "syntheticFreshTestVolumes": true,
+    "rootLeaseAndQuiescenceGuardSynthetic": true,
+    "productionEvidence": false,
+    "systemdIntegrationVerified": false,
+    "promotionImplemented": false,
+    "deploymentReady": false
+  },
+  "notImplemented": [
+    "authenticated persistent controller intent",
+    "root deployment lease plus timer/service writer quiescence",
+    "old full-stack service controlled stop",
+    "handoff-to-new-owner cross-process controller orchestration",
+    "coverage and retrievable backups",
+    "migration outcome handling",
+    "promotion and entrance opening"
+  ]
+}

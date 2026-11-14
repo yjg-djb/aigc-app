@@ -1,0 +1,72 @@
+{
+  "activationAllowed": false,
+  "allSourcesLf": true,
+  "blockingFindings": [],
+  "databaseVolumes": "fresh isolated random test volumes",
+  "deploymentReady": false,
+  "finalSourcePins": {
+    "stopped-template-handoff.md": {
+      "bytes": 9127,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stopped-handoff-20261114-v1\\stopped-template-handoff.md",
+      "sha256": "7569caa870411552c3473fc18fbe47c7577271ffe690bb4a395e25432ca08db9"
+    },
+    "stopped-template-handoff.py": {
+      "bytes": 15367,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stopped-handoff-20261114-v1\\stopped-template-handoff.py",
+      "sha256": "c53ba15cd7c473d3a2268f8b3b6f7cdbad3900c85558f9258779007b0a5e2f63"
+    },
+    "test_stopped_template_handoff.py": {
+      "bytes": 17215,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stopped-handoff-20261114-v1\\test_stopped_template_handoff.py",
+      "sha256": "2a0080a7e4b2934b00f2e0c4edf2604ab127a2e8da3425b1a0ef90548f1ab63b"
+    },
+    "test_stopped_template_handoff_linux.py": {
+      "bytes": 18833,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stopped-handoff-20261114-v1\\test_stopped_template_handoff_linux.py",
+      "sha256": "7f470c328f587f8256b4d42e83250116e8844fccd25e91428ede276e5e67f1e1"
+    }
+  },
+  "formalCleanupEvidence": {
+    "bytes": 230,
+    "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\.tmp\\stopped-handoff-validation-ca100e204493428a8e73c8e068997392\\cleanup-confirmed.json",
+    "sha256": "163d505581460141a19adafe3935c3b43397a0ca6cea29a3b1a34f953a86bceb"
+  },
+  "formalLinuxCases": 31,
+  "formalLinuxEvidence": {
+    "bytes": 26021,
+    "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\.tmp\\stopped-handoff-validation-ca100e204493428a8e73c8e068997392\\proof.json",
+    "sha256": "73c194838acb3c543ea186daa0eed45b32288a17cd70dd9f5bb8c3ff732602e5"
+  },
+  "formalSourceBytesMatch": true,
+  "format": "ido-stopped-handoff-independent-review-v1",
+  "independentControlflowEvidence": {
+    "bytes": 7814,
+    "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\next-stage-independent-20261114-v1\\handoff-controlflow-proof.json",
+    "sha256": "3c023f4abd7295d3c9e0456262341f21596aaf7517f6b095106b23e91d02258e"
+  },
+  "independentPeerCases": 5,
+  "noAutomaticPrepareOrRetry": true,
+  "old110FullStackRun": false,
+  "oldStoppedStateSynthetic": true,
+  "ownerAndRuntimeCoreUnmodified": true,
+  "peerJournalAndFilesystem": "explicit mocked control-flow adapters",
+  "realDatabaseServices": 2,
+  "realLinuxFilesystemFaults": true,
+  "realOriginalCredentialParserAndAttachment": true,
+  "realOriginalJournalAndFlock": true,
+  "realSystemdManagerInThisCombination": false,
+  "realUnixNotifyDatagrams": true,
+  "resolvedFindings": [
+    "End-of-call guards are followed by exact state reread and target-phase absence checks",
+    "Observation of a preexisting successor does not invent a write by this invocation",
+    "Unknown replacement result remains unknown when temporary cleanup also fails"
+  ],
+  "rootLeaseGuard": "synthetic callback",
+  "serverExecuted": false,
+  "sourceAuthenticationAndExternalControllerRemainCallerResponsibilities": true,
+  "standaloneCliRefuses": true,
+  "status": "reviewed-no-blockers-in-local-handoff-increment",
+  "systemdIntegrationVerified": false,
+  "writerQuiescenceGuard": "synthetic callback",
+  "writerQuiescenceVerified": false
+}

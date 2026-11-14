@@ -1,0 +1,10 @@
+test_existing_after_guard_changes_body_cannot_return_success (__main__.HandoffRaceTests.test_existing_after_guard_changes_body_cannot_return_success) ... ok
+test_existing_after_guard_creates_target_phase_cannot_return_success (__main__.HandoffRaceTests.test_existing_after_guard_creates_target_phase_cannot_return_success) ... ok
+test_existing_after_initial_guard_refusal_does_not_invent_write (__main__.HandoffRaceTests.test_existing_after_initial_guard_refusal_does_not_invent_write) ... ok
+test_guard_changes_body_after_durable_replace_reports_unknown (__main__.HandoffRaceTests.test_guard_changes_body_after_durable_replace_reports_unknown) ... ok
+test_guard_creates_phase_after_replace_refuses_activation (__main__.HandoffRaceTests.test_guard_creates_phase_after_replace_refuses_activation) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.002s
+
+OK
