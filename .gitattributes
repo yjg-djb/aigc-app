@@ -196,3 +196,14 @@ deliverables/takeover-0149-20261114-v1/15-* -text whitespace=trailing-space,spac
 deliverables/takeover-0149-20261114-v1/15-验证附件/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
 deliverables/takeover-0149-20261114-v1/15-验证附件/**/*.bin binary
 deliverables/takeover-0149-20261114-v1/15-验证附件/**/*.gz binary
+
+# Real local systemd/database fixture and evidence retain reviewed bytes.
+ops/launch-release-20261112/test_staged_systemd_db.py text eol=lf
+ops/launch-release-20261112/staged-systemd-controller.py text eol=lf
+ops/launch-release-20261112/staged-systemd-entry.py text eol=lf
+ops/launch-release-20261112/docker-stdio-bridge.py text eol=lf
+ops/launch-release-20261112/staged-systemd-db.md text eol=lf
+deliverables/takeover-0149-20261114-v1/16-* -text whitespace=trailing-space,space-before-tab,cr-at-eol
+deliverables/takeover-0149-20261114-v1/16-验证附件/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+deliverables/takeover-0149-20261114-v1/16-验证附件/**/*.bin binary
+deliverables/takeover-0149-20261114-v1/16-验证附件/**/*.gz binary

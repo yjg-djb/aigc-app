@@ -1,0 +1,11 @@
+{
+  "status": "passed",
+  "tests": 3,
+  "failures": 0,
+  "errors": 0,
+  "sourceSha256": "54513d21d95323ac9775a5a8d0f685a1cb2c0b511df7b37751057bc4597f5018",
+  "persistenceMocked": true,
+  "leaseMocked": true,
+  "systemdMocked": true,
+  "externalActionsExecuted": 0
+}

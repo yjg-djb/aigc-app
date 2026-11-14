@@ -1,0 +1,298 @@
+"""Finite same-boot writer-unit suppression; no standalone host authority.
+
+Selection/source authentication, original root lease and the parent maintenance
+action belong to the sealed controller. Each child dispatch has an exclusive,
+fsynced attempt record. Existing/partial ledgers never yield replay rights.
+"""
+import copy
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import subprocess
+import sys
+import time
+import uuid
+
+DIRECTORY='writer-unit-actions'
+LIMIT=65536
+MAX_UNITS=24
+FIELDS=('Id','LoadState','ActiveState','SubState','UnitFileState','Job','ControlGroup','MainPID','ControlPID')
+
+
+def require(value,code):
+    if value is not True:raise ValueError(code)
+def canonical(value):return json.dumps(value,sort_keys=True,separators=(',',':'),allow_nan=False).encode('ascii')
+def sha(raw):return hashlib.sha256(raw).hexdigest()
+def identity(info):return (info.st_dev,info.st_ino,info.st_mode,info.st_uid,info.st_gid)
+def file_identity(info):return identity(info)+(info.st_nlink,info.st_size,info.st_mtime_ns,info.st_ctime_ns)
+def unit_name(value):
+    return type(value) is str and re.fullmatch(r'[a-z0-9][a-z0-9_.:-]{0,180}\.(?:timer|service)',value) is not None
+def boot_id():
+    value=Path('/proc/sys/kernel/random/boot_id').read_text().strip()
+    require(str(uuid.UUID(value))==value,'UNIT_BOOT_ID');return value
+
+
+class PersistenceUnknown(RuntimeError):
+    def __init__(self,phase):
+        self.phase=phase
+        super().__init__('UNIT_ACTION_PERSISTENCE_UNKNOWN')
+
+
+class Dispatch:
+    def __init__(self,ledger,index,action,unit,raw):
+        self.ledger,self.index,self.action,self.unit,self.raw=ledger,index,action,unit,raw
+        self.used,self.authorized,self.completed=False,False,False
+        self.pid=os.getpid()
+
+
+class UnitLedger:
+    """Child facts under one already-created parent operation, not a new controller.
+
+    The caller consumes its parent suppress-writers token before create().
+    assert_parent revalidates the authenticated parent operation directory/intent.
+    """
+    def __init__(self,lease,parent_fd,operation,selection,assert_parent,run_guard):
+        require(sys.platform=='linux' and os.geteuid()==0,'UNIT_ROOT_LINUX_REQUIRED')
+        require(callable(assert_parent) and callable(run_guard),'UNIT_TRUSTED_CALLBACKS_REQUIRED')
+        require(type(operation) is str and str(uuid.UUID(operation))==operation,'UNIT_OPERATION_ID')
+        require(type(selection) is list and 0<len(selection)<=MAX_UNITS
+            and all(unit_name(name) for name in selection) and len(set(selection))==len(selection),'UNIT_SELECTION')
+        self.lease,self.parent,self.operation=lease,parent_fd,operation
+        self.selection=tuple(selection);self.assert_parent,self.run_guard=assert_parent,run_guard
+        self.boot,self.pid,self.directory=boot_id(),os.getpid(),None
+        self.known,self.token,self.poisoned={},None,False
+        self.parent_identity=identity(os.fstat(parent_fd))
+        require(stat.S_ISDIR(self.parent_identity[2]) and self.parent_identity[3]==0
+                and stat.S_IMODE(self.parent_identity[2])==0o700,'UNIT_PARENT_METADATA')
+
+    @classmethod
+    def create(cls,*args):
+        self=cls(*args)
+        self._external('seal-unit-actions')
+        # Existing or partial directories are retained; never open as a writer.
+        os.mkdir(DIRECTORY,0o700,dir_fd=self.parent)
+        try:
+            self.directory=os.open(DIRECTORY,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW|os.O_CLOEXEC,dir_fd=self.parent)
+            self.directory_identity=identity(os.fstat(self.directory))
+            os.fsync(self.parent)
+            self._new('scope.json',canonical(dict(format='ido-maintenance-unit-actions-v1',operationId=self.operation,
+                bootId=self.boot,units=list(self.selection),sameBootOnly=True)),0o400)
+            self._check();return self
+        except BaseException:
+            self.poisoned=True;self.close();raise PersistenceUnknown('create') from None
+
+    def _external(self,action):
+        require(self.pid==os.getpid() and boot_id()==self.boot,'UNIT_PROCESS_OR_BOOT_CHANGED')
+        self.lease.assert_held()
+        require(self.assert_parent() is True,'UNIT_PARENT_AUTHENTICATION')
+        require(identity(os.fstat(self.parent))==self.parent_identity,'UNIT_PARENT_CHANGED')
+        require(self.run_guard(action) is True,'UNIT_RUN_GUARD_REFUSED')
+        self.lease.assert_held()
+
+    def _boundary(self):
+        require(self.pid==os.getpid() and boot_id()==self.boot,'UNIT_PROCESS_OR_BOOT_CHANGED')
+        self.lease.assert_held()
+        require(self.assert_parent() is True,'UNIT_PARENT_AUTHENTICATION')
+        require(identity(os.fstat(self.parent))==self.parent_identity,'UNIT_PARENT_CHANGED')
+        current=os.fstat(self.directory);named=os.stat(DIRECTORY,dir_fd=self.parent,follow_symlinks=False)
+        require(identity(current)==identity(named)==self.directory_identity and current.st_uid==0
+            and stat.S_IMODE(current.st_mode)==0o700,'UNIT_DIRECTORY_CHANGED')
+
+    def _read(self,name,mode):
+        self._boundary()
+        fd=os.open(name,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK|os.O_CLOEXEC,dir_fd=self.directory)
+        try:
+            before=os.fstat(fd)
+            require(stat.S_ISREG(before.st_mode) and before.st_uid==0 and before.st_nlink==1
+                and stat.S_IMODE(before.st_mode)==mode and 0<before.st_size<=LIMIT,'UNIT_RECORD_METADATA')
+            with os.fdopen(fd,'rb',closefd=False) as stream:raw=stream.read(LIMIT+1)
+            named=os.stat(name,dir_fd=self.directory,follow_symlinks=False)
+            require(len(raw)==before.st_size and file_identity(before)==file_identity(os.fstat(fd))==file_identity(named),'UNIT_RECORD_CHANGED')
+            return raw
+        finally:os.close(fd)
+
+    def _check(self):
+        require(not self.poisoned and self.directory is not None,'UNIT_LEDGER_POISONED_OR_CLOSED')
+        self._boundary()
+        require(set(os.listdir(self.directory))==set(self.known),'UNIT_LEDGER_MEMBERS')
+        for name,(raw,mode) in self.known.items():require(self._read(name,mode)==raw,'UNIT_LEDGER_CHANGED')
+        self._boundary()
+
+    def _new(self,name,raw,mode):
+        require(len(raw)<=LIMIT,'UNIT_RECORD_LIMIT')
+        self._boundary()
+        fd=os.open(name,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW|os.O_CLOEXEC,mode,dir_fd=self.directory)
+        try:
+            offset=0
+            while offset<len(raw):
+                count=os.write(fd,raw[offset:]);require(count>0,'UNIT_WRITE_FAILED');offset+=count
+            os.fsync(fd);os.fsync(self.directory)
+            require(self._read(name,mode)==raw,'UNIT_RECORD_READBACK')
+            self.known[name]=(raw,mode)
+        finally:os.close(fd)
+
+    def attempt(self,action,unit,before):
+        require(action in ('mask-runtime','stop') and unit in self.selection and self.token is None,'UNIT_ACTION_SCOPE')
+        self._check();self._external(action)
+        index=sum(name.endswith('.attempt.json') for name in self.known)
+        require(index<2*len(self.selection),'UNIT_ACTION_LIMIT')
+        # Exactly one mask and one stop per selected unit; not a retry mechanism.
+        prior=[json.loads(raw) for name,(raw,_) in self.known.items() if name.endswith('.attempt.json')]
+        require(not any(row['action']==action and row['unit']==unit for row in prior),'UNIT_ACTION_ALREADY_ATTEMPTED')
+        raw=canonical(dict(index=index,operationId=self.operation,bootId=self.boot,action=action,unit=unit,before=before))
+        try:
+            self._new(f'{index:03d}.attempt.json',raw,0o600);self._check();self._external(action)
+        except BaseException:
+            self.poisoned=True;raise PersistenceUnknown('attempt') from None
+        self.token=Dispatch(self,index,action,unit,raw);return self.token
+
+    def authorize_dispatch(self,token):
+        require(type(token) is Dispatch and token is self.token and token.ledger is self
+            and token.pid==os.getpid() and not token.used and not token.completed,'UNIT_TOKEN_UNAVAILABLE')
+        token.used=True
+        self._check();self._external(token.action);self._check()
+        token.authorized=True
+        return True
+
+    def complete(self,token,observation):
+        require(type(token) is Dispatch and token is self.token and token.used and token.authorized and not token.completed,'UNIT_TOKEN_UNAVAILABLE')
+        token.completed=True
+        require(type(observation) is dict and observation.get('outcome') in ('confirmed','unknown'),'UNIT_OBSERVATION_SCHEMA')
+        self._check()
+        try:
+            self._new(f'{token.index:03d}.observation.json',canonical(dict(index=token.index,action=token.action,
+                unit=token.unit,attemptSha256=sha(token.raw),observation=observation)),0o600)
+            self._check();self.token=None
+            if observation['outcome']=='unknown':self.poisoned=True
+        except BaseException:
+            self.poisoned=True;raise PersistenceUnknown('observation') from None
+
+    def close(self):
+        if self.directory is not None:os.close(self.directory);self.directory=None
+
+
+def _command(args,timeout=15):
+    result=subprocess.run(['/usr/bin/systemctl','--no-pager',*args],stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=timeout,
+        env={'PATH':'/usr/bin:/bin','LC_ALL':'C','SYSTEMD_PAGER':'cat'})
+    require(result.returncode==0 and len(result.stdout)<=LIMIT,'UNIT_SYSTEMCTL_FAILED')
+    return result.stdout
+
+
+def mask_file(name):
+    require(unit_name(name),'UNIT_NAME')
+    parent=Path('/run/systemd/system')
+    for path in (parent,*parent.parents):
+        info=path.lstat();require(stat.S_ISDIR(info.st_mode) and info.st_uid==0 and not info.st_mode&0o022,'UNIT_MASK_PARENT')
+    try:info=(parent/name).lstat()
+    except FileNotFoundError:return False
+    return stat.S_ISLNK(info.st_mode) and info.st_uid==0 and os.readlink(parent/name)=='/dev/null'
+
+
+def cgroup_empty(value):
+    if value=='':return True
+    require(value.startswith('/') and all(part not in ('.','..') for part in value.split('/')),'UNIT_CGROUP_PATH')
+    target=Path('/sys/fs/cgroup')/value[1:]
+    try:
+        for path in (target,*target.parents):
+            info=path.lstat();require(stat.S_ISDIR(info.st_mode),'UNIT_CGROUP_TYPE')
+        raw=(target/'cgroup.events').read_bytes()
+        require(len(raw)<=4096,'UNIT_CGROUP_LIMIT')
+        return b'populated 0' in raw.splitlines()
+    except FileNotFoundError:return True
+
+
+def observe(name):
+    require(unit_name(name),'UNIT_NAME')
+    raw=_command(['show','--property='+','.join(FIELDS),'--',name])
+    rows={}
+    for line in raw.decode('utf8').splitlines():
+        key,separator,value=line.partition('=')
+        require(separator=='=' and key in FIELDS and key not in rows,'UNIT_SHOW_SCHEMA');rows[key]=value
+    base=set(FIELDS)-{'MainPID','ControlPID'}
+    require(base.issubset(rows) and rows['Id']==name,'UNIT_SHOW_BINDING')
+    for key in ('MainPID','ControlPID'):
+        if name.endswith('.service'):require(key in rows and rows[key].isdigit(),'UNIT_SHOW_PID')
+        else:rows[key]='0'
+    job=rows['Job'];require(job=='' or job=='0' or job.split(' ')[0].isdigit(),'UNIT_SHOW_JOB')
+    return dict(name=name,bootId=boot_id(),loadState=rows['LoadState'],activeState=rows['ActiveState'],
+        subState=rows['SubState'],unitFileState=rows['UnitFileState'],jobId=0 if job=='' else int(job.split(' ')[0]),
+        mainPid=int(rows['MainPID']),controlPid=int(rows['ControlPID']),controlGroup=rows['ControlGroup'],
+        cgroupEmpty=cgroup_empty(rows['ControlGroup']),runtimeMaskVerified=mask_file(name))
+
+
+def held(snapshot):
+    return snapshot['runtimeMaskVerified'] and snapshot['loadState']=='masked' and snapshot['unitFileState']=='masked-runtime'
+
+
+def drained(snapshot):
+    return (snapshot['activeState'] in ('inactive','failed') and snapshot['jobId']==0
+        and snapshot['mainPid']==snapshot['controlPid']==0 and snapshot['cgroupEmpty'])
+
+
+def suppress(ledger,authenticate_units,*,observe_unit=observe,command=_command,stop_timeout=30):
+    """Only a freshly created, durably bound ledger can authorize mutations.
+
+    No restore/unmask/start/reset-failed exists. Failed or unknown dispatch leaves
+    all installed masks in place and prevents further dispatch from this call.
+    """
+    require(type(ledger) is UnitLedger and callable(authenticate_units),'UNIT_TRUSTED_SELECTION_REQUIRED')
+    require(type(stop_timeout) in (int,float) and 0<stop_timeout<=300,'UNIT_STOP_TIMEOUT')
+    records=[]
+    answer=dict(status='unit-control-refused',operationId=ledger.operation,bootId=ledger.boot,
+        sameBootOnly=True,survivesControllerExit=False,survivesHostReboot=False,records=records,
+        selectedUnitsSuppressed=False,writerQuiescenceVerified=False,allWritersEnumerated=False,
+        restoresImplemented=False,automaticRetry=False,deploymentReady=False,errors=[])
+    try:
+        require(authenticate_units(ledger.selection) is True,'UNIT_SOURCE_AUTHENTICATION')
+        initial={name:observe_unit(name) for name in ledger.selection}
+        require(all(row['bootId']==ledger.boot and row['loadState']=='loaded'
+            and not row['runtimeMaskVerified'] for row in initial.values()),'UNIT_INITIAL_STATE_UNSUPPORTED')
+        actions=[('mask-runtime',name) for name in ledger.selection]
+        actions += [('stop',name) for name in ledger.selection if name.endswith('.timer')]
+        actions += [('stop',name) for name in ledger.selection if name.endswith('.service')]
+        for action,name in actions:
+            require(authenticate_units(ledger.selection) is True,'UNIT_SOURCE_AUTHENTICATION')
+            before=observe_unit(name)
+            require(before['bootId']==ledger.boot,'UNIT_BOOT_CHANGED')
+            token=ledger.attempt(action,name,before)
+            record=dict(action=action,unit=name,dispatchAttempted=False,commandAcknowledged=False,
+                outcome='unknown',observation=None,error=None)
+            records.append(record)
+            try:
+                ledger.authorize_dispatch(token);record['dispatchAttempted']=True
+                args=(['mask','--runtime','--',name] if action=='mask-runtime' else ['stop','--no-block','--',name])
+                command(args);record['commandAcknowledged']=True
+                deadline=time.monotonic()+stop_timeout
+                while True:
+                    after=observe_unit(name);record['observation']=after
+                    require(after['bootId']==ledger.boot and held(after),'UNIT_EFFECTIVE_MASK_NOT_CONFIRMED')
+                    if action=='mask-runtime' or drained(after):break
+                    require(time.monotonic()<deadline,'UNIT_STOP_NOT_DRAINED')
+                    ledger._boundary();time.sleep(.05)
+                require(authenticate_units(ledger.selection) is True,'UNIT_SOURCE_AUTHENTICATION')
+                record['outcome']='confirmed'
+            except Exception:
+                record['error']='UNIT_ACTION_UNCONFIRMED'
+                try:record['observation']=observe_unit(name)
+                except Exception:pass
+            if token.authorized:ledger.complete(token,copy.deepcopy(record))
+            else:ledger.poisoned=True
+            require(record['outcome']=='confirmed','UNIT_ACTION_UNKNOWN_TERMINAL')
+        require(authenticate_units(ledger.selection) is True,'UNIT_SOURCE_AUTHENTICATION')
+        final={name:observe_unit(name) for name in ledger.selection}
+        require(all(row['bootId']==ledger.boot and held(row) and drained(row) for row in final.values()),'UNIT_FINAL_SUPPRESSION_CHANGED')
+        ledger._check()
+        answer.update(status='selected-units-suppressed',selectedUnitsSuppressed=True,survivesControllerExit=True,final=final)
+    except Exception as error:
+        answer['errors'].append('UNIT_PERSISTENCE_UNKNOWN' if type(error) is PersistenceUnknown else 'UNIT_CONTROL_UNCONFIRMED')
+        answer['status']='unit-control-unknown' if records else 'unit-control-refused'
+    return answer
+
+
+if __name__=='__main__':
+    print(json.dumps(dict(status='unit-control-entry-refused',code='UNIT_EXTERNAL_CONTROLLER_NOT_IMPLEMENTED',deploymentReady=False)))
+    sys.exit(1)

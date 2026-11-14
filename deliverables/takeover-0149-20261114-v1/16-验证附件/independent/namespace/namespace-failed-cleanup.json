@@ -1,0 +1,26 @@
+{
+  "status": "passed",
+  "records": [
+    {
+      "runId": "9d3f21eb-4769-466f-98b4-99c9e537b9d5",
+      "unitAbsent": true,
+      "directoryAbsentAtCleanup": true,
+      "directoryRemovedByThisCall": false,
+      "credentialContentsRead": false
+    },
+    {
+      "runId": "bc3ad4c4-982e-47a0-94b9-e4acd3070538",
+      "unitAbsent": true,
+      "directoryAbsentAtCleanup": true,
+      "directoryRemovedByThisCall": false,
+      "credentialContentsRead": false
+    },
+    {
+      "runId": "8bd55db1-6f19-468d-8a80-0f62c1623ada",
+      "unitAbsent": true,
+      "directoryAbsentAtCleanup": true,
+      "directoryRemovedByThisCall": false,
+      "credentialContentsRead": false
+    }
+  ]
+}

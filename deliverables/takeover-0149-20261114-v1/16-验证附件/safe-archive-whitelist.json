@@ -1,0 +1,373 @@
+{
+  "copyRule": "Copy only the explicit files array, verifying bytes and SHA256. Destination paths are relative to the stage16 evidence root.",
+  "deploymentReady": false,
+  "excluded": [
+    "fixture.json",
+    "runtime-input trees",
+    "native docker binary",
+    "fixture-generation.json",
+    "credential fixtures",
+    "unlisted files"
+  ],
+  "fileCount": 57,
+  "files": [
+    {
+      "bytes": 21404,
+      "destination": "v1/systemd-db-graceful-ef93f6494c6746cd97ee824d8476a408/proof.json",
+      "sha256": "2d97b9ba90049c6cb2123037a89d79431dfe37b71dc0a127b67bef7404785644",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\systemd-db-graceful-ef93f6494c6746cd97ee824d8476a408\\proof.json"
+    },
+    {
+      "bytes": 468,
+      "destination": "v1/systemd-db-graceful-ef93f6494c6746cd97ee824d8476a408/cleanup-confirmed.json",
+      "sha256": "b96e38263613b46e4a6c9558e1af2ff12aedd8516314e76dd54b168d1cc08400",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\systemd-db-graceful-ef93f6494c6746cd97ee824d8476a408\\cleanup-confirmed.json"
+    },
+    {
+      "bytes": 18984,
+      "destination": "v1/systemd-db-graceful-ef93f6494c6746cd97ee824d8476a408/stdout.txt",
+      "sha256": "5181256cfcff417b76532d4d4dfa446caab4c44d35aa946a526780f0c91badd2",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\systemd-db-graceful-ef93f6494c6746cd97ee824d8476a408\\stdout.txt"
+    },
+    {
+      "bytes": 132,
+      "destination": "v1/systemd-db-graceful-ef93f6494c6746cd97ee824d8476a408/stderr.txt",
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\systemd-db-graceful-ef93f6494c6746cd97ee824d8476a408\\stderr.txt"
+    },
+    {
+      "bytes": 100,
+      "destination": "v1/systemd-db-graceful-ef93f6494c6746cd97ee824d8476a408/daemon-namespace.json",
+      "sha256": "8734cb5be0db85c3a99c8d5dd6c55adb8730360c7fc9f4c86470fc28ae5d2eec",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\systemd-db-graceful-ef93f6494c6746cd97ee824d8476a408\\daemon-namespace.json"
+    },
+    {
+      "bytes": 21163,
+      "destination": "v1/systemd-db-crash-995a2951f41f4be889e26c66ba42723f/proof.json",
+      "sha256": "2caeec5605b0ec0c3c584a816f6e3eb25ecb9bdbce63d319c67988fb647d7687",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\systemd-db-crash-995a2951f41f4be889e26c66ba42723f\\proof.json"
+    },
+    {
+      "bytes": 468,
+      "destination": "v1/systemd-db-crash-995a2951f41f4be889e26c66ba42723f/cleanup-confirmed.json",
+      "sha256": "a79e584b739030654a8f503a5b98d22c3f4f3472a782c228026cbdb8101b9371",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\systemd-db-crash-995a2951f41f4be889e26c66ba42723f\\cleanup-confirmed.json"
+    },
+    {
+      "bytes": 18726,
+      "destination": "v1/systemd-db-crash-995a2951f41f4be889e26c66ba42723f/stdout.txt",
+      "sha256": "44cc16f853091b306ed2f289f5c9ba2b7ed2d3e55a58d22e8a08049c633a428e",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\systemd-db-crash-995a2951f41f4be889e26c66ba42723f\\stdout.txt"
+    },
+    {
+      "bytes": 132,
+      "destination": "v1/systemd-db-crash-995a2951f41f4be889e26c66ba42723f/stderr.txt",
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\systemd-db-crash-995a2951f41f4be889e26c66ba42723f\\stderr.txt"
+    },
+    {
+      "bytes": 100,
+      "destination": "v1/systemd-db-crash-995a2951f41f4be889e26c66ba42723f/daemon-namespace.json",
+      "sha256": "8734cb5be0db85c3a99c8d5dd6c55adb8730360c7fc9f4c86470fc28ae5d2eec",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\systemd-db-crash-995a2951f41f4be889e26c66ba42723f\\daemon-namespace.json"
+    },
+    {
+      "bytes": 617,
+      "destination": "v1/systemd-db-graceful-166abc239fb4400ca00dd39d2a915740/failure-namespace-v1.json",
+      "sha256": "d45ca39f62dcd55da7d0d92ecf6c6a2e943ecd6766fc00cae88397a8fbb2cfca",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\systemd-db-graceful-166abc239fb4400ca00dd39d2a915740\\failure-namespace-v1.json"
+    },
+    {
+      "bytes": 18646,
+      "destination": "v1/systemd-db-graceful-166abc239fb4400ca00dd39d2a915740/driver-failed-namespace-v1.py",
+      "sha256": "6807bcac5bab30c60d4ecfe2861958aa31394d0e7ca2a1457cf47e6b9b8db2d7",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\systemd-db-graceful-166abc239fb4400ca00dd39d2a915740\\driver-failed-namespace-v1.py"
+    },
+    {
+      "bytes": 10043,
+      "destination": "v1/systemd-db-graceful-84ad142a26b24307b4a190625c9156db/proof.json",
+      "sha256": "a266eafbed8626cf916eeed1953d11c824f54fde8209d353f48191795fde9254",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\systemd-db-graceful-84ad142a26b24307b4a190625c9156db\\proof.json"
+    },
+    {
+      "bytes": 230,
+      "destination": "v1/systemd-db-graceful-84ad142a26b24307b4a190625c9156db/cleanup-confirmed.json",
+      "sha256": "42685dc57fc37f3b12f1c4d6900984e3d95569b876d299e8fd1d9aaa176dcb3d",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\systemd-db-graceful-84ad142a26b24307b4a190625c9156db\\cleanup-confirmed.json"
+    },
+    {
+      "bytes": 6611,
+      "destination": "v1/systemd-db-graceful-84ad142a26b24307b4a190625c9156db/stdout.txt",
+      "sha256": "9f5349a6de59f5156719b734d311331373027fb6273a6d0065d486b3ac7fbe35",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\systemd-db-graceful-84ad142a26b24307b4a190625c9156db\\stdout.txt"
+    },
+    {
+      "bytes": 132,
+      "destination": "v1/systemd-db-graceful-84ad142a26b24307b4a190625c9156db/stderr.txt",
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\systemd-db-graceful-84ad142a26b24307b4a190625c9156db\\stderr.txt"
+    },
+    {
+      "bytes": 489,
+      "destination": "v1/systemd-db-graceful-84ad142a26b24307b4a190625c9156db/failure.json",
+      "sha256": "e0578cd94d27edc19874e59131289d345ab26c375cc6f90899f74f41b5731b89",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\systemd-db-graceful-84ad142a26b24307b4a190625c9156db\\failure.json"
+    },
+    {
+      "bytes": 747,
+      "destination": "v1/systemd-db-graceful-84ad142a26b24307b4a190625c9156db/failure-diagnosis-v2.json",
+      "sha256": "95d8aa81bf07454caba00d071006813e2433a683221c42ae082ac63bd98be261",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\systemd-db-graceful-84ad142a26b24307b4a190625c9156db\\failure-diagnosis-v2.json"
+    },
+    {
+      "bytes": 15770,
+      "destination": "v1/systemd-db-graceful-84ad142a26b24307b4a190625c9156db/controller-source-v2.py",
+      "sha256": "006e7373153c7fbee2965d65c0c51c017899e8822eed422be99bcacef25bbeeb",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\systemd-db-graceful-84ad142a26b24307b4a190625c9156db\\controller-source-v2.py"
+    },
+    {
+      "bytes": 19980,
+      "destination": "v1/systemd-db-graceful-84ad142a26b24307b4a190625c9156db/driver-source-v2.py",
+      "sha256": "426e1c939bbeb1cd5297f141a02dbcb04e01998d57084b36e9b1b3b7888bfd9f",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\systemd-db-graceful-84ad142a26b24307b4a190625c9156db\\driver-source-v2.py"
+    },
+    {
+      "bytes": 4332,
+      "destination": "v1/systemd-db-graceful-84ad142a26b24307b4a190625c9156db/entry-source-v2.py",
+      "sha256": "f4efd7cfddd03461e69eb5c189e4aa272612b6dae944029653a8fc37f217663d",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\systemd-db-graceful-84ad142a26b24307b4a190625c9156db\\entry-source-v2.py"
+    },
+    {
+      "bytes": 100,
+      "destination": "v1/systemd-db-graceful-84ad142a26b24307b4a190625c9156db/daemon-namespace.json",
+      "sha256": "8734cb5be0db85c3a99c8d5dd6c55adb8730360c7fc9f4c86470fc28ae5d2eec",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\systemd-db-graceful-84ad142a26b24307b4a190625c9156db\\daemon-namespace.json"
+    },
+    {
+      "bytes": 6308,
+      "destination": "v1/systemd-db-graceful-286fd10379324afb97234c0c046cbe2a/proof.json",
+      "sha256": "a433434a29ab302239eb8eb7b471b5d052af9793a1c12b9e070ad58b0fafa5cd",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\systemd-db-graceful-286fd10379324afb97234c0c046cbe2a\\proof.json"
+    },
+    {
+      "bytes": 230,
+      "destination": "v1/systemd-db-graceful-286fd10379324afb97234c0c046cbe2a/cleanup-confirmed.json",
+      "sha256": "48376d81c87bea569aa8eb1ddd18c9240284c485d8545557f5a5bea970c0ab9f",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\systemd-db-graceful-286fd10379324afb97234c0c046cbe2a\\cleanup-confirmed.json"
+    },
+    {
+      "bytes": 2602,
+      "destination": "v1/systemd-db-graceful-286fd10379324afb97234c0c046cbe2a/stdout.txt",
+      "sha256": "f7ee7ac6bbe3601b42d6b3c7c44e8fc92888de853408ab6eada00fd3086e53bd",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\systemd-db-graceful-286fd10379324afb97234c0c046cbe2a\\stdout.txt"
+    },
+    {
+      "bytes": 132,
+      "destination": "v1/systemd-db-graceful-286fd10379324afb97234c0c046cbe2a/stderr.txt",
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\systemd-db-graceful-286fd10379324afb97234c0c046cbe2a\\stderr.txt"
+    },
+    {
+      "bytes": 489,
+      "destination": "v1/systemd-db-graceful-286fd10379324afb97234c0c046cbe2a/failure.json",
+      "sha256": "b34f4ca5617b91ff89da82b0af0c5159d6cb55ddb87e951915290ec15193731e",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\systemd-db-graceful-286fd10379324afb97234c0c046cbe2a\\failure.json"
+    },
+    {
+      "bytes": 16457,
+      "destination": "v1/systemd-db-graceful-286fd10379324afb97234c0c046cbe2a/controller-source-v3.py",
+      "sha256": "4e3eb43133fe316451769a94411cbc57bc86e200e446311e8cdb92b5817e996e",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\systemd-db-graceful-286fd10379324afb97234c0c046cbe2a\\controller-source-v3.py"
+    },
+    {
+      "bytes": 4717,
+      "destination": "v1/systemd-db-graceful-286fd10379324afb97234c0c046cbe2a/entry-source-v3.py",
+      "sha256": "8ae0b41b336d0bab8d15e59878acc881251bf6256bbc34c3e7a5cf55114dc6a4",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\systemd-db-graceful-286fd10379324afb97234c0c046cbe2a\\entry-source-v3.py"
+    },
+    {
+      "bytes": 100,
+      "destination": "v1/systemd-db-graceful-286fd10379324afb97234c0c046cbe2a/daemon-namespace.json",
+      "sha256": "8734cb5be0db85c3a99c8d5dd6c55adb8730360c7fc9f4c86470fc28ae5d2eec",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\systemd-db-graceful-286fd10379324afb97234c0c046cbe2a\\daemon-namespace.json"
+    },
+    {
+      "bytes": 21508,
+      "destination": "v1/systemd-db-graceful-50c9626e81a6471d88b331985903bde7/proof.json",
+      "sha256": "6c31d37ff878227dcf93da72eed1bd4ff19f238e09975651e64347b1b263c4f5",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\systemd-db-graceful-50c9626e81a6471d88b331985903bde7\\proof.json"
+    },
+    {
+      "bytes": 230,
+      "destination": "v1/systemd-db-graceful-50c9626e81a6471d88b331985903bde7/cleanup-confirmed.json",
+      "sha256": "7449d26c5ac97cee325fc1b436cecf140b744a108562acd8cf74139b0af837db",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\systemd-db-graceful-50c9626e81a6471d88b331985903bde7\\cleanup-confirmed.json"
+    },
+    {
+      "bytes": 19107,
+      "destination": "v1/systemd-db-graceful-50c9626e81a6471d88b331985903bde7/stdout.txt",
+      "sha256": "da4b7763348da5e3314456d5085f074b69cc69d852120b778c6e4f5b73a8642e",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\systemd-db-graceful-50c9626e81a6471d88b331985903bde7\\stdout.txt"
+    },
+    {
+      "bytes": 132,
+      "destination": "v1/systemd-db-graceful-50c9626e81a6471d88b331985903bde7/stderr.txt",
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\systemd-db-graceful-50c9626e81a6471d88b331985903bde7\\stderr.txt"
+    },
+    {
+      "bytes": 100,
+      "destination": "v1/systemd-db-graceful-50c9626e81a6471d88b331985903bde7/daemon-namespace.json",
+      "sha256": "8734cb5be0db85c3a99c8d5dd6c55adb8730360c7fc9f4c86470fc28ae5d2eec",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\systemd-db-graceful-50c9626e81a6471d88b331985903bde7\\daemon-namespace.json"
+    },
+    {
+      "bytes": 21509,
+      "destination": "v1/systemd-db-crash-d7041a10eda74343863b5d6c71aaa22a/proof.json",
+      "sha256": "3ca638179c5774c0ddd723885d6113a1aa51b09528fb448688affa7e37098bf7",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\systemd-db-crash-d7041a10eda74343863b5d6c71aaa22a\\proof.json"
+    },
+    {
+      "bytes": 230,
+      "destination": "v1/systemd-db-crash-d7041a10eda74343863b5d6c71aaa22a/cleanup-confirmed.json",
+      "sha256": "3aec23ef454fe43ccdf21bbbb044793564ad0cff08457ea9e56ac39209ddd30a",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\systemd-db-crash-d7041a10eda74343863b5d6c71aaa22a\\cleanup-confirmed.json"
+    },
+    {
+      "bytes": 19112,
+      "destination": "v1/systemd-db-crash-d7041a10eda74343863b5d6c71aaa22a/stdout.txt",
+      "sha256": "9356823b11515b6e4d459e8372fe2234064ceb9d7e29ba967a55c9bb4af48b35",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\systemd-db-crash-d7041a10eda74343863b5d6c71aaa22a\\stdout.txt"
+    },
+    {
+      "bytes": 132,
+      "destination": "v1/systemd-db-crash-d7041a10eda74343863b5d6c71aaa22a/stderr.txt",
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\systemd-db-crash-d7041a10eda74343863b5d6c71aaa22a\\stderr.txt"
+    },
+    {
+      "bytes": 489,
+      "destination": "v1/systemd-db-crash-d7041a10eda74343863b5d6c71aaa22a/failure.json",
+      "sha256": "45c7f95529dd687560b7f0917f99c1f17e7fb785edc13bf0fd910776e831a2c7",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\systemd-db-crash-d7041a10eda74343863b5d6c71aaa22a\\failure.json"
+    },
+    {
+      "bytes": 16559,
+      "destination": "v1/systemd-db-crash-d7041a10eda74343863b5d6c71aaa22a/controller-source-v4.py",
+      "sha256": "e6d30bbcdd4bf0ae808f7cac0da6ed09b721a84635d7b05cc7ede32cb6be913c",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\systemd-db-crash-d7041a10eda74343863b5d6c71aaa22a\\controller-source-v4.py"
+    },
+    {
+      "bytes": 20207,
+      "destination": "v1/systemd-db-crash-d7041a10eda74343863b5d6c71aaa22a/driver-source-v4.py",
+      "sha256": "be1f8f5e6918cd79d6b10eb920585a6ea692a5165f337fa944fd42f3730d2118",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\systemd-db-crash-d7041a10eda74343863b5d6c71aaa22a\\driver-source-v4.py"
+    },
+    {
+      "bytes": 100,
+      "destination": "v1/systemd-db-crash-d7041a10eda74343863b5d6c71aaa22a/daemon-namespace.json",
+      "sha256": "8734cb5be0db85c3a99c8d5dd6c55adb8730360c7fc9f4c86470fc28ae5d2eec",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\systemd-db-crash-d7041a10eda74343863b5d6c71aaa22a\\daemon-namespace.json"
+    },
+    {
+      "bytes": 6062,
+      "destination": "v1/formal-path-validation-20261114-v1/evidence.json",
+      "sha256": "8bd0a347283dffa3fd47734a2549ed9153bb5a3957fc595053265b429d6fc1e6",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\formal-path-validation-20261114-v1\\evidence.json"
+    },
+    {
+      "bytes": 2641,
+      "destination": "v1/formal-path-validation-20261114-v1/prepare.stdout.txt",
+      "sha256": "8e140b9515eb2f6af3cfda8703c1a7b46b46829ebd31d568be363c984908c204",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\formal-path-validation-20261114-v1\\prepare.stdout.txt"
+    },
+    {
+      "bytes": 0,
+      "destination": "v1/formal-path-validation-20261114-v1/prepare.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\formal-path-validation-20261114-v1\\prepare.stderr.txt"
+    },
+    {
+      "bytes": 896,
+      "destination": "v1/formal-path-validation-20261114-v1/first-local-merged-output.txt",
+      "sha256": "5c7d779f93b8b8b7a1374e3ac51c7cddb68e95390de43437f683a01630b58dc5",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\formal-path-validation-20261114-v1\\first-local-merged-output.txt"
+    },
+    {
+      "bytes": 386,
+      "destination": "v2/volume-probe-9baee7f5ff0c4959bf8fd6287dc17ef2/proof.json",
+      "sha256": "f44f7ebbab966c3f945e1d9a39a52ae630e5fc9e23447ccaedef69346ba8788c",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v2\\volume-probe-9baee7f5ff0c4959bf8fd6287dc17ef2\\proof.json"
+    },
+    {
+      "bytes": 7080,
+      "destination": "v2/volume-probe-9baee7f5ff0c4959bf8fd6287dc17ef2/source.py",
+      "sha256": "b130129884a143ef53056a1d558bd282982268b2a4ae5748c44d01231811bfdc",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v2\\volume-probe-9baee7f5ff0c4959bf8fd6287dc17ef2\\source.py"
+    },
+    {
+      "bytes": 1608,
+      "destination": "v2/volume-probe-9952ecb4c87c44349fae60f462c0623b/proof.json",
+      "sha256": "08b45eb4fbe0c48dea98dc55c74c2b1fb45a9b429ead1be4745962ed2e6fd9df",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v2\\volume-probe-9952ecb4c87c44349fae60f462c0623b\\proof.json"
+    },
+    {
+      "bytes": 7362,
+      "destination": "v2/volume-probe-9952ecb4c87c44349fae60f462c0623b/source.py",
+      "sha256": "421b020b88ce98c552e3f413742c7b8986063c350c24d412b317de82770a511b",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v2\\volume-probe-9952ecb4c87c44349fae60f462c0623b\\source.py"
+    },
+    {
+      "bytes": 2156,
+      "destination": "v2/decision-evidence.json",
+      "sha256": "fb603905bfb4012ddf17827630fc3b5a1d6de9e96b38fe59e6ee6a49e772cf6f",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v2\\decision-evidence.json"
+    },
+    {
+      "bytes": 3856,
+      "destination": "v2/prior-owned-paths-observation.json",
+      "sha256": "2eb4ed3b400464efd2cfabfca4b184bbe5123e28cadc10b568429ebf39a43e77",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v2\\prior-owned-paths-observation.json"
+    },
+    {
+      "bytes": 2626,
+      "destination": "v2/prior-owned-paths.stdout.txt",
+      "sha256": "26b58e28e2fed4f50c3343c2012c6ba71c196f1e57ffe8f0b803b06df40668e7",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v2\\prior-owned-paths.stdout.txt"
+    },
+    {
+      "bytes": 132,
+      "destination": "v2/prior-owned-paths.stderr.txt",
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v2\\prior-owned-paths.stderr.txt"
+    },
+    {
+      "bytes": 2610,
+      "destination": "v2/observe-prior-owned-paths.py",
+      "sha256": "e0bf2840ad11dc87ad25f0fec7ad2d537138e351ca57ea529cb4f30c5881ed79",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v2\\observe-prior-owned-paths.py"
+    },
+    {
+      "bytes": 16192,
+      "destination": "unvalidated-draft/unit-control.py.txt",
+      "scope": "text archive only; unvalidated draft, not installed in ops",
+      "sha256": "54513d21d95323ac9775a5a8d0f685a1cb2c0b511df7b37751057bc4597f5018",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\unit-control.py"
+    }
+  ],
+  "format": "ido-stage16-safe-public-archive-whitelist-v1",
+  "productionEvidence": false,
+  "resourceSummary": {
+    "historicalDirectoryCleanupAttribution": "unknown",
+    "knownHistoricalFailedDirectoriesObservedAbsent": 3,
+    "knownHistoricalFailedUnitsNotFound": 9,
+    "knownUnclearedOwnedRuntimeResources": false,
+    "v1FinalTwoCasesRemoved": true,
+    "v2DatabaseVolumesCreated": 0,
+    "v2SourceOnlyVolumesRemoved": 2,
+    "v2SystemdUnitsCreated": 0,
+    "windowsArtifactDirectoriesIntentionallyRetained": true
+  },
+  "totalBytes": 363431,
+  "unitControlScope": "Unvalidated draft; three independent mock token-control tests only, no actual writer suppression."
+}

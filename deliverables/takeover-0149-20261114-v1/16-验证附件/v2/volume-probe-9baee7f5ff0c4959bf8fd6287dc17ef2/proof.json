@@ -1,0 +1,13 @@
+{
+  "containersRemaining": 0,
+  "databaseVolumesCreated": 0,
+  "errorType": "AssertionError",
+  "exactTreeCleanupConfirmed": true,
+  "format": "ido-stage16-runtime-volume-bind-probe-v1",
+  "productionResourcesTouched": false,
+  "responseRewriting": false,
+  "runId": "4329a508dccd48a7bbbf6da0d61774f5",
+  "runtimeVolumeRemoved": true,
+  "status": "failed",
+  "systemdUnitsCreated": 0
+}

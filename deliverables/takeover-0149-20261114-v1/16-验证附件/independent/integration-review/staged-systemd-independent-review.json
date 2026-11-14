@@ -1,0 +1,128 @@
+{
+  "format": "ido-stage16-independent-readonly-review-v1",
+  "status": "passed-with-explicit-local-scope",
+  "sourcePins": {
+    "test_staged_systemd_db.py": {
+      "bytes": 20595,
+      "sha256": "fad6af7a99af0ce6084d445e7d724d729af1b6f87271cfb26447a3cd1c1f6412",
+      "formalOpsByteEqual": true
+    },
+    "staged-systemd-controller.py": {
+      "bytes": 17527,
+      "sha256": "992a53404c5feb1dc6a8e0c449249b5c3344868e01b6d5bc8bf443e8345aa7cf",
+      "formalOpsByteEqual": true
+    },
+    "staged-systemd-entry.py": {
+      "bytes": 5416,
+      "sha256": "84ef7dd6f7e51d18e1daf01c0dba8315b7279b12e7a80a5fb8b18506c1073930",
+      "formalOpsByteEqual": true
+    },
+    "docker-stdio-bridge.py": {
+      "bytes": 5166,
+      "sha256": "e51b4814c6ddac98c9ac79040f6ae126feccb629fbdaa87a6008369825563ee9",
+      "formalOpsByteEqual": true
+    },
+    "staged-systemd-db.md": {
+      "bytes": 8654,
+      "sha256": "1970ea6503f2e39c25a75fd3af1b5258a366dd5cee14fd301a88604479e1c1a9",
+      "formalOpsByteEqual": true
+    }
+  },
+  "sourceLineEndings": "LF-no-CR",
+  "proofReviewCases": [
+    {
+      "case": "graceful",
+      "proof": {
+        "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\systemd-db-graceful-ef93f6494c6746cd97ee824d8476a408\\proof.json",
+        "bytes": 21404,
+        "sha256": "2d97b9ba90049c6cb2123037a89d79431dfe37b71dc0a127b67bef7404785644"
+      },
+      "cleanup": {
+        "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\systemd-db-graceful-ef93f6494c6746cd97ee824d8476a408\\cleanup-confirmed.json",
+        "bytes": 468,
+        "sha256": "b96e38263613b46e4a6c9558e1af2ff12aedd8516314e76dd54b168d1cc08400"
+      },
+      "sourcePinsMatch": true,
+      "handoffRevisionBefore": 6,
+      "handoffRevisionAfter": 7,
+      "realDatabaseCount": 2,
+      "healthyMainPid": 456,
+      "singleMainInvocation": true,
+      "recoveryStartDispatched": false,
+      "recoveryCredentialRead": false,
+      "finalStateStopped": true,
+      "originalVolumesPreservedUntilFixtureCleanup": true,
+      "fallbackContainerRemovals": 0,
+      "fallbackNetworkRemovals": 0,
+      "bridgeConnectionsOpened": 115,
+      "bridgeConnectionsClosed": 115,
+      "fixedTransportClosureCount": 0,
+      "bootStable": true,
+      "ownedUnitsAndDirectoryRemoved": true,
+      "attachmentDirectoriesRecordedAtHealth": 2,
+      "attachmentDirectoriesRequiringFixtureCleanup": 0
+    },
+    {
+      "case": "crash",
+      "proof": {
+        "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\systemd-db-crash-995a2951f41f4be889e26c66ba42723f\\proof.json",
+        "bytes": 21163,
+        "sha256": "2caeec5605b0ec0c3c584a816f6e3eb25ecb9bdbce63d319c67988fb647d7687"
+      },
+      "cleanup": {
+        "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\systemd-db-crash-995a2951f41f4be889e26c66ba42723f\\cleanup-confirmed.json",
+        "bytes": 468,
+        "sha256": "a79e584b739030654a8f503a5b98d22c3f4f3472a782c228026cbdb8101b9371"
+      },
+      "sourcePinsMatch": true,
+      "handoffRevisionBefore": 6,
+      "handoffRevisionAfter": 7,
+      "realDatabaseCount": 2,
+      "healthyMainPid": 1990,
+      "singleMainInvocation": true,
+      "recoveryStartDispatched": false,
+      "recoveryCredentialRead": false,
+      "finalStateStopped": true,
+      "originalVolumesPreservedUntilFixtureCleanup": true,
+      "fallbackContainerRemovals": 0,
+      "fallbackNetworkRemovals": 0,
+      "bridgeConnectionsOpened": 113,
+      "bridgeConnectionsClosed": 113,
+      "fixedTransportClosureCount": 4,
+      "bootStable": true,
+      "ownedUnitsAndDirectoryRemoved": true,
+      "attachmentDirectoriesRecordedAtHealth": 2,
+      "attachmentDirectoriesRequiringFixtureCleanup": 2
+    }
+  ],
+  "sourceReview": [
+    "Original product owner/runner/protocol/handoff remain pinned; the added entry is an isolated test adapter.",
+    "Native Docker info and daemon ID must match before the synthetic old Journal is initialized or handed off.",
+    "Same random absolute runtime paths in WSL and daemon namespaces are two explicitly synthetic copies, not shared storage.",
+    "RuntimeInputs, exact mount.Source and container-copy checks remain in the actual original product paths.",
+    "Both health observations come from the actual runner and two real PostgreSQL services; systemd tracks the same main PID.",
+    "SIGKILL cleanup accepts only the two empty Attachment directories recorded during health; same device/inode/mode/UID/GID/nlink and emptiness are rechecked.",
+    "Cleanup deletes exact owned resources; no blanket tmp prefix deletion, recursive global delete, prune or business-volume mount.",
+    "Current Windows driver uses trusted local PATH resolution for docker; the bridge uses the absolute official Windows Docker.exe path. Both select and verify the fixed local desktop-linux endpoint."
+  ],
+  "boundaries": [
+    "UID 65534 nobody/nogroup is a test substitution; production ecs-user/UID 1000 is not accepted by this evidence.",
+    "Old 110 full stack is not run; old stopped state is synthetic, while Journal/file locking and template handoff are real.",
+    "Root source authorization, root deployment lease and writer quiescence callbacks are synthetic; this does not combine the full maintenance controller.",
+    "LoadCredential materialization and the original parser are real; input secrets are synthetic, and LoadCredentialEncrypted is not tested.",
+    "The transparent stdio bridge and mirrored runtime trees are local test infrastructure, not a proposed production dependency.",
+    "Crash transport closure codes are retained; successful owner/recovery facts and zero remaining connections do not erase them.",
+    "Formal ops files are byte-identical; formal-path reruns are handled by the root/release agent and are not claimed executed by this peer."
+  ],
+  "AUnitControl": {
+    "status": "draft-not-installed",
+    "onlyMockTokenTests": 3,
+    "realWriterControlVerified": false
+  },
+  "externalActionsExecutedByThisReview": 0,
+  "additionalTestCasesRun": 0,
+  "formalOpsFilesByteEqual": true,
+  "fullProductionSystemdIntegrationVerified": false,
+  "writerQuiescenceVerified": false,
+  "deploymentReady": false
+}

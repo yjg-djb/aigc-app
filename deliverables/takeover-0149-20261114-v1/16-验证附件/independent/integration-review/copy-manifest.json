@@ -1,0 +1,17 @@
+{
+  "format": "ido-independent-copy-manifest-v1",
+  "files": [
+    {
+      "name": "review_staged_systemd_db.py",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\review_staged_systemd_db.py",
+      "bytes": 10906,
+      "sha256": "3761df7b576cbce03d8480637204d4e115c8ba45f8dde2357100a27715bbd16f"
+    },
+    {
+      "name": "staged-systemd-independent-review.json",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\staged-systemd-independent-review.json",
+      "bytes": 6554,
+      "sha256": "75f8357320ab7cd741885961dfe3e04898e6e71ab9febd891a3e5ca2b0a6e288"
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "credentialContentsDisclosed": false,
+  "dockerResourcesCreated": 0,
+  "encryptedCredentialDecryptionVerified": false,
+  "errors": [],
+  "fixtureDirectory": "/run/ido-namespace-probe-86a385c0-746b-4d99-b1fe-6dab8183e571",
+  "fixtureDirectoryRemoved": true,
+  "fullStagedSystemdIntegrationVerified": false,
+  "globalPathsUnchanged": true,
+  "managerNamespaceCredentialVerified": true,
+  "managerVersion": "259.5-0ubuntu3",
+  "probe": {
+    "credentialContentsDisclosed": false,
+    "dockerExecuted": false,
+    "mainPid": 427,
+    "originalNotifierSent": true,
+    "realSystemdCredentialParsed": true,
+    "rootDirectory": "/",
+    "sameMaterializedCredentialInode": true,
+    "stateTarget": "/var/lib/ido-mobile-candidate-v1",
+    "status": "passed",
+    "uid": 65534
+  },
+  "realDatabases": false,
+  "realDeploymentLease": false,
+  "realTemplateHandoff": false,
+  "runId": "86a385c0-746b-4d99-b1fe-6dab8183e571",
+  "serverChanged": false,
+  "sourcePins": {
+    "linux-credentials.py": {
+      "bytes": 8195,
+      "sha256": "124b4fc5c371dcf479d4c7993454bea7f3289bae561ad3d39e89c4d77e5376e3"
+    },
+    "namespace-probe.py": {
+      "bytes": 1986,
+      "sha256": "9427f20a38ba12c1ec9d9030aa9b4bf4f4f023048c45434a9e6653a5acc56fa9"
+    },
+    "staged-runner.py": {
+      "bytes": 12421,
+      "sha256": "17fc6629f80d432b144c82df52aca231557d72e9dc1e0e71e8f2f6c6b99a7137"
+    }
+  },
+  "status": "passed",
+  "syntheticCredential": true,
+  "systemdCreatedOwnedPlaceholders": [
+    "root/var/lib/ido-mobile-candidate-v1/probe.json"
+  ],
+  "unitObservation": {
+    "active": "active",
+    "execMainCode": 0,
+    "execMainStatus": 0,
+    "mainPid": 427,
+    "notifyAccess": "main",
+    "result": "success",
+    "watchdogTimestamp": 30624483374
+  },
+  "unitRemoved": true,
+  "watchdogIntervalSubstitutionSeconds": 2
+}

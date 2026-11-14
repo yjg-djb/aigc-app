@@ -1,0 +1,8 @@
+test_final_recheck_refusal_cannot_confirm_undispatched_child (__main__.UnitTokenTests.test_final_recheck_refusal_cannot_confirm_undispatched_child) ... ok
+test_guard_refusal_cannot_confirm_undispatched_child (__main__.UnitTokenTests.test_guard_refusal_cannot_confirm_undispatched_child) ... ok
+test_successful_dispatch_and_result_remain_one_shot (__main__.UnitTokenTests.test_successful_dispatch_and_result_remain_one_shot) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.000s
+
+OK

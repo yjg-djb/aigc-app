@@ -1,0 +1,836 @@
+{
+  "format": "ido-launch0149-systemd-two-db-local-delivery-v1",
+  "status": "local-combined-cases-passed-formal-rerun-environment-blocked",
+  "checkpointCommit": "691c8a33fd749658ff2bdf547e30adbb9773989e",
+  "checkpointTag": "codex/takeover-0149-flatten-maintenance-before-20261114-v1",
+  "candidateSourceCommit": "5b8f22741c25ff07b4ed0a75aa5667d47695ba01",
+  "sourcePins": {
+    "test_staged_systemd_db.py": {
+      "bytes": 20595,
+      "sha256": "fad6af7a99af0ce6084d445e7d724d729af1b6f87271cfb26447a3cd1c1f6412"
+    },
+    "staged-systemd-controller.py": {
+      "bytes": 17527,
+      "sha256": "992a53404c5feb1dc6a8e0c449249b5c3344868e01b6d5bc8bf443e8345aa7cf"
+    },
+    "staged-systemd-entry.py": {
+      "bytes": 5416,
+      "sha256": "84ef7dd6f7e51d18e1daf01c0dba8315b7279b12e7a80a5fb8b18506c1073930"
+    },
+    "docker-stdio-bridge.py": {
+      "bytes": 5166,
+      "sha256": "e51b4814c6ddac98c9ac79040f6ae126feccb629fbdaa87a6008369825563ee9"
+    },
+    "staged-systemd-db.md": {
+      "bytes": 8654,
+      "sha256": "1970ea6503f2e39c25a75fd3af1b5258a366dd5cee14fd301a88604479e1c1a9"
+    }
+  },
+  "unchangedProductionRuntimePins": {
+    "existingOps/journal-control.mjs": {
+      "bytes": 4098,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\journal-control.mjs",
+      "sha256": "ebc245f10ae9e88df8e82adefb908dbb11d3c881d2f6854c99016ae2392ac7cb"
+    },
+    "existingOps/runtime-derive.py": {
+      "bytes": 17271,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\runtime-derive.py",
+      "sha256": "6dce3237d21b5fec43e961621aec28da95af9b7fece03a0fbfcebfba54dec3c0"
+    },
+    "ledgerSource/ai-experience-release-migrations.ts": {
+      "bytes": 328,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\server\\candidates\\ai-experience-release-migrations.ts",
+      "sha256": "c03fcd1be53349f6052738903ac71a072a526eeb0c3e2e3578ca54638bac8bbd"
+    },
+    "testModules/staged-owner.py": {
+      "bytes": 25443,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\staged-owner.py",
+      "sha256": "25e1ba0ec442263956fa7a305f443041756eb2e738ec409d369e1420bee1b9f9"
+    },
+    "testModules/staged-protocol.py": {
+      "bytes": 10523,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\staged-protocol.py",
+      "sha256": "0497314c1b65606e73f3efd34113b46b479541574ac7626f4418680271450539"
+    },
+    "testModules/staged-runner.py": {
+      "bytes": 12421,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\staged-runner.py",
+      "sha256": "17fc6629f80d432b144c82df52aca231557d72e9dc1e0e71e8f2f6c6b99a7137"
+    },
+    "testModules/staged-runtime-derive.py": {
+      "bytes": 9918,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\staged-runtime-derive.py",
+      "sha256": "45ba97b377da851a1b8d68a33a95d8fef15bb85f39f6d93f0e8537d6a5f6dcc1"
+    },
+    "testModules/staged-test-fixture.py": {
+      "bytes": 6226,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\staged-test-fixture.py",
+      "sha256": "ccec860208a8b0c657cea3e5115871bb6fe789a531bb645a0896a30c7419645a"
+    },
+    "testModules/test_staged_owner_linux.py": {
+      "bytes": 32469,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\test_staged_owner_linux.py",
+      "sha256": "411981aa711ae877eaaaf1655a2ee46d460e6a35d79e75761b1928e5a23cafe5"
+    }
+  },
+  "workingCopyRealCombinedCasesPassed": 2,
+  "workingAndFormalSourceBytesEqual": true,
+  "realSystemdAndTwoDatabasesInSameRun": true,
+  "localCompleteCases": [
+    {
+      "bridge": {
+        "activeConnections": 0,
+        "bodyLogging": false,
+        "connectionsClosed": 115,
+        "connectionsOpened": 115,
+        "fixedErrors": [],
+        "responseRewriting": false,
+        "tcpListener": false
+      },
+      "case": "graceful",
+      "cleanup": {
+        "bytes": 468,
+        "sha256": "b96e38263613b46e4a6c9558e1af2ff12aedd8516314e76dd54b168d1cc08400"
+      },
+      "cleanupProjection": {
+        "daemonDirectoryRemoved": true,
+        "daemonIdentityAfter": {
+          "mountNamespace": "mnt:[4026532336]",
+          "optIdentity": "120:60:0:755",
+          "pid": "173",
+          "startTime": "3065775"
+        },
+        "fallbackContainerRemovals": [],
+        "fallbackNetworkRemovals": [],
+        "fixtureId": "e4842ce187c84466a639bcd369f50309",
+        "localTestVolumeCount": 2,
+        "localTestVolumesRemoved": true,
+        "productionResourcesTouched": false,
+        "sourceTreeMarkerAndHashesVerified": true,
+        "sourceVolumesRemoved": false,
+        "status": "exact-local-test-resources-removed"
+      },
+      "directory": "systemd-db-graceful-ef93f6494c6746cd97ee824d8476a408",
+      "emptyAttachmentDirectoriesAfterOwnerStop": [],
+      "ownedUnitCount": 3,
+      "proof": {
+        "bytes": 21404,
+        "sha256": "2d97b9ba90049c6cb2123037a89d79431dfe37b71dc0a127b67bef7404785644"
+      },
+      "realDatabaseServices": 2,
+      "status": "passed",
+      "stderr": {
+        "bytes": 132,
+        "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+      },
+      "stdout": {
+        "bytes": 18984,
+        "sha256": "5181256cfcff417b76532d4d4dfa446caab4c44d35aa946a526780f0c91badd2"
+      }
+    },
+    {
+      "bridge": {
+        "activeConnections": 0,
+        "bodyLogging": false,
+        "connectionsClosed": 113,
+        "connectionsOpened": 113,
+        "fixedErrors": [
+          "BRIDGE_CONNECTION_CLOSED",
+          "BRIDGE_CONNECTION_CLOSED",
+          "BRIDGE_CONNECTION_CLOSED",
+          "BRIDGE_CONNECTION_CLOSED"
+        ],
+        "responseRewriting": false,
+        "tcpListener": false
+      },
+      "case": "crash",
+      "cleanup": {
+        "bytes": 468,
+        "sha256": "a79e584b739030654a8f503a5b98d22c3f4f3472a782c228026cbdb8101b9371"
+      },
+      "cleanupProjection": {
+        "daemonDirectoryRemoved": true,
+        "daemonIdentityAfter": {
+          "mountNamespace": "mnt:[4026532336]",
+          "optIdentity": "120:60:0:755",
+          "pid": "173",
+          "startTime": "3065775"
+        },
+        "fallbackContainerRemovals": [],
+        "fallbackNetworkRemovals": [],
+        "fixtureId": "5e6d91c1b41441f0955d47b9133d3203",
+        "localTestVolumeCount": 2,
+        "localTestVolumesRemoved": true,
+        "productionResourcesTouched": false,
+        "sourceTreeMarkerAndHashesVerified": true,
+        "sourceVolumesRemoved": false,
+        "status": "exact-local-test-resources-removed"
+      },
+      "directory": "systemd-db-crash-995a2951f41f4be889e26c66ba42723f",
+      "emptyAttachmentDirectoriesAfterOwnerStop": [
+        "root/tmp/ido-attach-5871yvdg",
+        "root/tmp/ido-attach-5lyeck46"
+      ],
+      "ownedUnitCount": 3,
+      "proof": {
+        "bytes": 21163,
+        "sha256": "2caeec5605b0ec0c3c584a816f6e3eb25ecb9bdbce63d319c67988fb647d7687"
+      },
+      "realDatabaseServices": 2,
+      "status": "passed",
+      "stderr": {
+        "bytes": 132,
+        "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+      },
+      "stdout": {
+        "bytes": 18726,
+        "sha256": "44cc16f853091b306ed2f289f5c9ba2b7ed2d3e55a58d22e8a08049c633a428e"
+      }
+    }
+  ],
+  "formalPathPreparePassed": true,
+  "formalPathFullCasesExecuted": 0,
+  "formalPathFullRunPassed": false,
+  "formalPathFullRunBlocked": true,
+  "formalPathValidation": {
+    "deploymentReady": false,
+    "firstLocalAttempt": {
+      "artifactDirectory": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\.tmp\\systemd-db-graceful-9531e2db93b44cc28d05ea0bd2495e2d",
+      "bridgeStarted": false,
+      "capturedAs": "exec_command merged output; stdout and stderr were not separately captured",
+      "daemonDirectoriesCreated": 0,
+      "databaseRegressionExecuted": false,
+      "dockerContainersCreated": 0,
+      "dockerReadOnlyCallsCompleted": true,
+      "dockerVolumesCreated": 0,
+      "exitCode": 1,
+      "failedAt": "line 125 /bin/pidof dockerd through docker-desktop WSL",
+      "outcomeUnknown": false,
+      "output": {
+        "bytes": 896,
+        "sha256": "5c7d779f93b8b8b7a1374e3ac51c7cddb68e95390de43437f683a01630b58dc5"
+      },
+      "resourceMutationDispatched": false,
+      "systemdUnitsCreated": 0,
+      "toolChunk": "525c4b",
+      "windowsFixtureWritten": true
+    },
+    "format": "ido-stage16-formal-path-validation-v1",
+    "fullRunRetried": false,
+    "globalConfigurationChanged": false,
+    "prepare": {
+      "exitCode": 0,
+      "projection": {
+        "baselineMembers": 110,
+        "derivedMembers": 116,
+        "dockerInvoked": false,
+        "filesWritten": false,
+        "generationSourcePins": {
+          "existingOps/journal-control.mjs": {
+            "bytes": 4098,
+            "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\journal-control.mjs",
+            "sha256": "ebc245f10ae9e88df8e82adefb908dbb11d3c881d2f6854c99016ae2392ac7cb"
+          },
+          "existingOps/runtime-derive.py": {
+            "bytes": 17271,
+            "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\runtime-derive.py",
+            "sha256": "6dce3237d21b5fec43e961621aec28da95af9b7fece03a0fbfcebfba54dec3c0"
+          },
+          "ledgerSource/ai-experience-release-migrations.ts": {
+            "bytes": 328,
+            "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\server\\candidates\\ai-experience-release-migrations.ts",
+            "sha256": "c03fcd1be53349f6052738903ac71a072a526eeb0c3e2e3578ca54638bac8bbd"
+          },
+          "testModules/staged-owner.py": {
+            "bytes": 25443,
+            "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\staged-owner.py",
+            "sha256": "25e1ba0ec442263956fa7a305f443041756eb2e738ec409d369e1420bee1b9f9"
+          },
+          "testModules/staged-protocol.py": {
+            "bytes": 10523,
+            "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\staged-protocol.py",
+            "sha256": "0497314c1b65606e73f3efd34113b46b479541574ac7626f4418680271450539"
+          },
+          "testModules/staged-runner.py": {
+            "bytes": 12421,
+            "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\staged-runner.py",
+            "sha256": "17fc6629f80d432b144c82df52aca231557d72e9dc1e0e71e8f2f6c6b99a7137"
+          },
+          "testModules/staged-runtime-derive.py": {
+            "bytes": 9918,
+            "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\staged-runtime-derive.py",
+            "sha256": "45ba97b377da851a1b8d68a33a95d8fef15bb85f39f6d93f0e8537d6a5f6dcc1"
+          },
+          "testModules/staged-test-fixture.py": {
+            "bytes": 6226,
+            "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\staged-test-fixture.py",
+            "sha256": "ccec860208a8b0c657cea3e5115871bb6fe789a531bb645a0896a30c7419645a"
+          },
+          "testModules/test_staged_owner_linux.py": {
+            "bytes": 32469,
+            "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\test_staged_owner_linux.py",
+            "sha256": "411981aa711ae877eaaaf1655a2ee46d460e6a35d79e75761b1928e5a23cafe5"
+          }
+        },
+        "handoffModules": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112",
+        "productionEvidence": false,
+        "status": "prepared-read-only",
+        "testModules": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 2641,
+        "sha256": "8e140b9515eb2f6af3cfda8703c1a7b46b46829ebd31d568be363c984908c204"
+      }
+    },
+    "productionEvidence": false,
+    "readOnlyDiagnosis": {
+      "cause": "dockerd not visible in current docker-desktop WSL PID view; exact cause unproven",
+      "daemonApiId": "78cec614-aa95-4266-bad7-b9dcc414cbe1",
+      "daemonIdentityMatchesApiOnly": true,
+      "daemonProcessNamespaceAuthenticated": false,
+      "dockerDesktopListedState": "Running",
+      "dockerDesktopProcessNames": [
+        "init(docker-des",
+        "init",
+        "SessionLeader",
+        "Relay(10)",
+        "ps"
+      ],
+      "environmentRestartAsserted": false,
+      "kernelBootId": "cfe731b9-20c8-4570-9620-f0f62ffec9f5",
+      "kernelBootMatchesPriorPassingTests": true,
+      "pidofDockerdExitCode": 1,
+      "toolChunks": [
+        "a760c5",
+        "9ee3fa"
+      ],
+      "ubuntuListedState": "Stopped"
+    },
+    "sourcePins": {
+      "docker-stdio-bridge.py": {
+        "bytes": 5166,
+        "sha256": "e51b4814c6ddac98c9ac79040f6ae126feccb629fbdaa87a6008369825563ee9"
+      },
+      "staged-systemd-controller.py": {
+        "bytes": 17527,
+        "sha256": "992a53404c5feb1dc6a8e0c449249b5c3344868e01b6d5bc8bf443e8345aa7cf"
+      },
+      "staged-systemd-db.md": {
+        "bytes": 8654,
+        "sha256": "1970ea6503f2e39c25a75fd3af1b5258a366dd5cee14fd301a88604479e1c1a9"
+      },
+      "staged-systemd-entry.py": {
+        "bytes": 5416,
+        "sha256": "84ef7dd6f7e51d18e1daf01c0dba8315b7279b12e7a80a5fb8b18506c1073930"
+      },
+      "test_staged_systemd_db.py": {
+        "bytes": 20595,
+        "sha256": "fad6af7a99af0ce6084d445e7d724d729af1b6f87271cfb26447a3cd1c1f6412"
+      }
+    },
+    "sourceUnchanged": true,
+    "status": "full-local-run-blocked-at-local-environment-precondition"
+  },
+  "alternateRuntimeVolumeProbeDecision": {
+    "actualSourceMatched": true,
+    "causeScope": "observed Docker Desktop default bind behavior for independently verified local named-volume Mountpoint",
+    "databaseServicesStarted": 0,
+    "deploymentReady": false,
+    "environmentChanged": false,
+    "explicitBindOptionsNotAttempted": true,
+    "finalObservedPropagation": "rslave",
+    "format": "ido-stage16-v2-probe-rejection-v1",
+    "originalRuntimeChanged": false,
+    "originalVerifier": {
+      "bytes": 22812,
+      "lines": {
+        "154": "        args += [\"--mount\", \"type=\" + mount[\"type\"] + \",source=\" + source + \",target=\" + mount[\"target\"] +",
+        "155": "                 (\",readonly\" if mount.get(\"read_only\") else \"\")]",
+        "230": "            item[\"Propagation\"] = \"rprivate\"",
+        "237": "        require(set(mount).issubset({\"Type\", \"Source\", \"Target\", \"ReadOnly\"}))"
+      },
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\.tmp\\creation-display-release-20261111-v1\\runtime\\runtime\\linux-docker.py",
+      "sha256": "00e6db307c67ce9b32d67aee00650bd945d915ef26b0af4f1bc0260847483599"
+    },
+    "probes": [
+      {
+        "directory": "volume-probe-9baee7f5ff0c4959bf8fd6287dc17ef2",
+        "proof": {
+          "bytes": 386,
+          "sha256": "f44f7ebbab966c3f945e1d9a39a52ae630e5fc9e23447ccaedef69346ba8788c"
+        },
+        "source": {
+          "bytes": 7080,
+          "sha256": "b130129884a143ef53056a1d558bd282982268b2a4ae5748c44d01231811bfdc"
+        }
+      },
+      {
+        "directory": "volume-probe-9952ecb4c87c44349fae60f462c0623b",
+        "proof": {
+          "bytes": 1608,
+          "sha256": "08b45eb4fbe0c48dea98dc55c74c2b1fb45a9b429ead1be4745962ed2e6fd9df"
+        },
+        "source": {
+          "bytes": 7362,
+          "sha256": "421b020b88ce98c552e3f413742c7b8986063c350c24d412b317de82770a511b"
+        }
+      }
+    ],
+    "productionEvidence": false,
+    "readOnlyMatched": true,
+    "requiredPropagation": "rprivate",
+    "sourceBytesAndMetadataMatched": true,
+    "sourceOnlyVolumesRemoved": 2,
+    "stage16FrozenSourcesChanged": false,
+    "status": "not-implemented-original-mount-contract-incompatible",
+    "systemdUnitsCreated": 0,
+    "v2DriverImplemented": false
+  },
+  "alternateDriverImplemented": false,
+  "originalRprivateContractRetained": true,
+  "independentReviewsComplete": true,
+  "originalOld110FullStackRun": false,
+  "fixtureStoppedStateSynthetic": true,
+  "fixtureUid": 65534,
+  "productionUidVerified": false,
+  "productionUnitAuthentication": false,
+  "encryptedCredentialDecryptionVerified": false,
+  "rootLeaseAndMaintenanceJournalCombined": false,
+  "writerQuiescenceVerified": false,
+  "promotionImplemented": false,
+  "unitControlDraftInstalled": false,
+  "unitControlDraftMockTokenTests": 3,
+  "resourceSummary": {
+    "historicalDirectoryCleanupAttribution": "unknown",
+    "knownHistoricalFailedDirectoriesObservedAbsent": 3,
+    "knownHistoricalFailedUnitsNotFound": 9,
+    "knownUnclearedOwnedRuntimeResources": false,
+    "v1FinalTwoCasesRemoved": true,
+    "v2DatabaseVolumesCreated": 0,
+    "v2SourceOnlyVolumesRemoved": 2,
+    "v2SystemdUnitsCreated": 0,
+    "windowsArtifactDirectoriesIntentionallyRetained": true
+  },
+  "historicalFailureIntendedDatabaseCountCorrectedBySideEvidence": true,
+  "serverExecuted": false,
+  "serverChanged": false,
+  "serverDatabaseWrites": 0,
+  "mobileBuilds": 0,
+  "paidCalls": 0,
+  "deploymentReady": false,
+  "attachments": {
+    "16-验证附件/safe-archive-whitelist.json": {
+      "bytes": 24043,
+      "sha256": "5ef2cee45a4fc72c01b56424341accb3821e70900896a6f81cd9b987cbf1d1a4"
+    },
+    "16-验证附件/component-copy-manifest.json": {
+      "bytes": 14302,
+      "sha256": "c32105ff583a6e3f3d665aa7f1b7d505a6a034acb395f85e01cceb47d54668df"
+    },
+    "16-验证附件/v1/systemd-db-graceful-ef93f6494c6746cd97ee824d8476a408/proof.json": {
+      "bytes": 21404,
+      "sha256": "2d97b9ba90049c6cb2123037a89d79431dfe37b71dc0a127b67bef7404785644"
+    },
+    "16-验证附件/v1/systemd-db-graceful-ef93f6494c6746cd97ee824d8476a408/cleanup-confirmed.json": {
+      "bytes": 468,
+      "sha256": "b96e38263613b46e4a6c9558e1af2ff12aedd8516314e76dd54b168d1cc08400"
+    },
+    "16-验证附件/v1/systemd-db-graceful-ef93f6494c6746cd97ee824d8476a408/stdout.txt": {
+      "bytes": 18984,
+      "sha256": "5181256cfcff417b76532d4d4dfa446caab4c44d35aa946a526780f0c91badd2"
+    },
+    "16-验证附件/v1/systemd-db-graceful-ef93f6494c6746cd97ee824d8476a408/stderr.txt": {
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    "16-验证附件/v1/systemd-db-graceful-ef93f6494c6746cd97ee824d8476a408/daemon-namespace.json": {
+      "bytes": 100,
+      "sha256": "8734cb5be0db85c3a99c8d5dd6c55adb8730360c7fc9f4c86470fc28ae5d2eec"
+    },
+    "16-验证附件/v1/systemd-db-crash-995a2951f41f4be889e26c66ba42723f/proof.json": {
+      "bytes": 21163,
+      "sha256": "2caeec5605b0ec0c3c584a816f6e3eb25ecb9bdbce63d319c67988fb647d7687"
+    },
+    "16-验证附件/v1/systemd-db-crash-995a2951f41f4be889e26c66ba42723f/cleanup-confirmed.json": {
+      "bytes": 468,
+      "sha256": "a79e584b739030654a8f503a5b98d22c3f4f3472a782c228026cbdb8101b9371"
+    },
+    "16-验证附件/v1/systemd-db-crash-995a2951f41f4be889e26c66ba42723f/stdout.txt": {
+      "bytes": 18726,
+      "sha256": "44cc16f853091b306ed2f289f5c9ba2b7ed2d3e55a58d22e8a08049c633a428e"
+    },
+    "16-验证附件/v1/systemd-db-crash-995a2951f41f4be889e26c66ba42723f/stderr.txt": {
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    "16-验证附件/v1/systemd-db-crash-995a2951f41f4be889e26c66ba42723f/daemon-namespace.json": {
+      "bytes": 100,
+      "sha256": "8734cb5be0db85c3a99c8d5dd6c55adb8730360c7fc9f4c86470fc28ae5d2eec"
+    },
+    "16-验证附件/v1/systemd-db-graceful-166abc239fb4400ca00dd39d2a915740/failure-namespace-v1.json": {
+      "bytes": 617,
+      "sha256": "d45ca39f62dcd55da7d0d92ecf6c6a2e943ecd6766fc00cae88397a8fbb2cfca"
+    },
+    "16-验证附件/v1/systemd-db-graceful-166abc239fb4400ca00dd39d2a915740/driver-failed-namespace-v1.py": {
+      "bytes": 18646,
+      "sha256": "6807bcac5bab30c60d4ecfe2861958aa31394d0e7ca2a1457cf47e6b9b8db2d7"
+    },
+    "16-验证附件/v1/systemd-db-graceful-84ad142a26b24307b4a190625c9156db/proof.json": {
+      "bytes": 10043,
+      "sha256": "a266eafbed8626cf916eeed1953d11c824f54fde8209d353f48191795fde9254"
+    },
+    "16-验证附件/v1/systemd-db-graceful-84ad142a26b24307b4a190625c9156db/cleanup-confirmed.json": {
+      "bytes": 230,
+      "sha256": "42685dc57fc37f3b12f1c4d6900984e3d95569b876d299e8fd1d9aaa176dcb3d"
+    },
+    "16-验证附件/v1/systemd-db-graceful-84ad142a26b24307b4a190625c9156db/stdout.txt": {
+      "bytes": 6611,
+      "sha256": "9f5349a6de59f5156719b734d311331373027fb6273a6d0065d486b3ac7fbe35"
+    },
+    "16-验证附件/v1/systemd-db-graceful-84ad142a26b24307b4a190625c9156db/stderr.txt": {
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    "16-验证附件/v1/systemd-db-graceful-84ad142a26b24307b4a190625c9156db/failure.json": {
+      "bytes": 489,
+      "sha256": "e0578cd94d27edc19874e59131289d345ab26c375cc6f90899f74f41b5731b89"
+    },
+    "16-验证附件/v1/systemd-db-graceful-84ad142a26b24307b4a190625c9156db/failure-diagnosis-v2.json": {
+      "bytes": 747,
+      "sha256": "95d8aa81bf07454caba00d071006813e2433a683221c42ae082ac63bd98be261"
+    },
+    "16-验证附件/v1/systemd-db-graceful-84ad142a26b24307b4a190625c9156db/controller-source-v2.py": {
+      "bytes": 15770,
+      "sha256": "006e7373153c7fbee2965d65c0c51c017899e8822eed422be99bcacef25bbeeb"
+    },
+    "16-验证附件/v1/systemd-db-graceful-84ad142a26b24307b4a190625c9156db/driver-source-v2.py": {
+      "bytes": 19980,
+      "sha256": "426e1c939bbeb1cd5297f141a02dbcb04e01998d57084b36e9b1b3b7888bfd9f"
+    },
+    "16-验证附件/v1/systemd-db-graceful-84ad142a26b24307b4a190625c9156db/entry-source-v2.py": {
+      "bytes": 4332,
+      "sha256": "f4efd7cfddd03461e69eb5c189e4aa272612b6dae944029653a8fc37f217663d"
+    },
+    "16-验证附件/v1/systemd-db-graceful-84ad142a26b24307b4a190625c9156db/daemon-namespace.json": {
+      "bytes": 100,
+      "sha256": "8734cb5be0db85c3a99c8d5dd6c55adb8730360c7fc9f4c86470fc28ae5d2eec"
+    },
+    "16-验证附件/v1/systemd-db-graceful-286fd10379324afb97234c0c046cbe2a/proof.json": {
+      "bytes": 6308,
+      "sha256": "a433434a29ab302239eb8eb7b471b5d052af9793a1c12b9e070ad58b0fafa5cd"
+    },
+    "16-验证附件/v1/systemd-db-graceful-286fd10379324afb97234c0c046cbe2a/cleanup-confirmed.json": {
+      "bytes": 230,
+      "sha256": "48376d81c87bea569aa8eb1ddd18c9240284c485d8545557f5a5bea970c0ab9f"
+    },
+    "16-验证附件/v1/systemd-db-graceful-286fd10379324afb97234c0c046cbe2a/stdout.txt": {
+      "bytes": 2602,
+      "sha256": "f7ee7ac6bbe3601b42d6b3c7c44e8fc92888de853408ab6eada00fd3086e53bd"
+    },
+    "16-验证附件/v1/systemd-db-graceful-286fd10379324afb97234c0c046cbe2a/stderr.txt": {
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    "16-验证附件/v1/systemd-db-graceful-286fd10379324afb97234c0c046cbe2a/failure.json": {
+      "bytes": 489,
+      "sha256": "b34f4ca5617b91ff89da82b0af0c5159d6cb55ddb87e951915290ec15193731e"
+    },
+    "16-验证附件/v1/systemd-db-graceful-286fd10379324afb97234c0c046cbe2a/controller-source-v3.py": {
+      "bytes": 16457,
+      "sha256": "4e3eb43133fe316451769a94411cbc57bc86e200e446311e8cdb92b5817e996e"
+    },
+    "16-验证附件/v1/systemd-db-graceful-286fd10379324afb97234c0c046cbe2a/entry-source-v3.py": {
+      "bytes": 4717,
+      "sha256": "8ae0b41b336d0bab8d15e59878acc881251bf6256bbc34c3e7a5cf55114dc6a4"
+    },
+    "16-验证附件/v1/systemd-db-graceful-286fd10379324afb97234c0c046cbe2a/daemon-namespace.json": {
+      "bytes": 100,
+      "sha256": "8734cb5be0db85c3a99c8d5dd6c55adb8730360c7fc9f4c86470fc28ae5d2eec"
+    },
+    "16-验证附件/v1/systemd-db-graceful-50c9626e81a6471d88b331985903bde7/proof.json": {
+      "bytes": 21508,
+      "sha256": "6c31d37ff878227dcf93da72eed1bd4ff19f238e09975651e64347b1b263c4f5"
+    },
+    "16-验证附件/v1/systemd-db-graceful-50c9626e81a6471d88b331985903bde7/cleanup-confirmed.json": {
+      "bytes": 230,
+      "sha256": "7449d26c5ac97cee325fc1b436cecf140b744a108562acd8cf74139b0af837db"
+    },
+    "16-验证附件/v1/systemd-db-graceful-50c9626e81a6471d88b331985903bde7/stdout.txt": {
+      "bytes": 19107,
+      "sha256": "da4b7763348da5e3314456d5085f074b69cc69d852120b778c6e4f5b73a8642e"
+    },
+    "16-验证附件/v1/systemd-db-graceful-50c9626e81a6471d88b331985903bde7/stderr.txt": {
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    "16-验证附件/v1/systemd-db-graceful-50c9626e81a6471d88b331985903bde7/daemon-namespace.json": {
+      "bytes": 100,
+      "sha256": "8734cb5be0db85c3a99c8d5dd6c55adb8730360c7fc9f4c86470fc28ae5d2eec"
+    },
+    "16-验证附件/v1/systemd-db-crash-d7041a10eda74343863b5d6c71aaa22a/proof.json": {
+      "bytes": 21509,
+      "sha256": "3ca638179c5774c0ddd723885d6113a1aa51b09528fb448688affa7e37098bf7"
+    },
+    "16-验证附件/v1/systemd-db-crash-d7041a10eda74343863b5d6c71aaa22a/cleanup-confirmed.json": {
+      "bytes": 230,
+      "sha256": "3aec23ef454fe43ccdf21bbbb044793564ad0cff08457ea9e56ac39209ddd30a"
+    },
+    "16-验证附件/v1/systemd-db-crash-d7041a10eda74343863b5d6c71aaa22a/stdout.txt": {
+      "bytes": 19112,
+      "sha256": "9356823b11515b6e4d459e8372fe2234064ceb9d7e29ba967a55c9bb4af48b35"
+    },
+    "16-验证附件/v1/systemd-db-crash-d7041a10eda74343863b5d6c71aaa22a/stderr.txt": {
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    "16-验证附件/v1/systemd-db-crash-d7041a10eda74343863b5d6c71aaa22a/failure.json": {
+      "bytes": 489,
+      "sha256": "45c7f95529dd687560b7f0917f99c1f17e7fb785edc13bf0fd910776e831a2c7"
+    },
+    "16-验证附件/v1/systemd-db-crash-d7041a10eda74343863b5d6c71aaa22a/controller-source-v4.py": {
+      "bytes": 16559,
+      "sha256": "e6d30bbcdd4bf0ae808f7cac0da6ed09b721a84635d7b05cc7ede32cb6be913c"
+    },
+    "16-验证附件/v1/systemd-db-crash-d7041a10eda74343863b5d6c71aaa22a/driver-source-v4.py": {
+      "bytes": 20207,
+      "sha256": "be1f8f5e6918cd79d6b10eb920585a6ea692a5165f337fa944fd42f3730d2118"
+    },
+    "16-验证附件/v1/systemd-db-crash-d7041a10eda74343863b5d6c71aaa22a/daemon-namespace.json": {
+      "bytes": 100,
+      "sha256": "8734cb5be0db85c3a99c8d5dd6c55adb8730360c7fc9f4c86470fc28ae5d2eec"
+    },
+    "16-验证附件/v1/formal-path-validation-20261114-v1/evidence.json": {
+      "bytes": 6062,
+      "sha256": "8bd0a347283dffa3fd47734a2549ed9153bb5a3957fc595053265b429d6fc1e6"
+    },
+    "16-验证附件/v1/formal-path-validation-20261114-v1/prepare.stdout.txt": {
+      "bytes": 2641,
+      "sha256": "8e140b9515eb2f6af3cfda8703c1a7b46b46829ebd31d568be363c984908c204"
+    },
+    "16-验证附件/v1/formal-path-validation-20261114-v1/prepare.stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "16-验证附件/v1/formal-path-validation-20261114-v1/first-local-merged-output.txt": {
+      "bytes": 896,
+      "sha256": "5c7d779f93b8b8b7a1374e3ac51c7cddb68e95390de43437f683a01630b58dc5"
+    },
+    "16-验证附件/v2/volume-probe-9baee7f5ff0c4959bf8fd6287dc17ef2/proof.json": {
+      "bytes": 386,
+      "sha256": "f44f7ebbab966c3f945e1d9a39a52ae630e5fc9e23447ccaedef69346ba8788c"
+    },
+    "16-验证附件/v2/volume-probe-9baee7f5ff0c4959bf8fd6287dc17ef2/source.py": {
+      "bytes": 7080,
+      "sha256": "b130129884a143ef53056a1d558bd282982268b2a4ae5748c44d01231811bfdc"
+    },
+    "16-验证附件/v2/volume-probe-9952ecb4c87c44349fae60f462c0623b/proof.json": {
+      "bytes": 1608,
+      "sha256": "08b45eb4fbe0c48dea98dc55c74c2b1fb45a9b429ead1be4745962ed2e6fd9df"
+    },
+    "16-验证附件/v2/volume-probe-9952ecb4c87c44349fae60f462c0623b/source.py": {
+      "bytes": 7362,
+      "sha256": "421b020b88ce98c552e3f413742c7b8986063c350c24d412b317de82770a511b"
+    },
+    "16-验证附件/v2/decision-evidence.json": {
+      "bytes": 2156,
+      "sha256": "fb603905bfb4012ddf17827630fc3b5a1d6de9e96b38fe59e6ee6a49e772cf6f"
+    },
+    "16-验证附件/v2/prior-owned-paths-observation.json": {
+      "bytes": 3856,
+      "sha256": "2eb4ed3b400464efd2cfabfca4b184bbe5123e28cadc10b568429ebf39a43e77"
+    },
+    "16-验证附件/v2/prior-owned-paths.stdout.txt": {
+      "bytes": 2626,
+      "sha256": "26b58e28e2fed4f50c3343c2012c6ba71c196f1e57ffe8f0b803b06df40668e7"
+    },
+    "16-验证附件/v2/prior-owned-paths.stderr.txt": {
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    "16-验证附件/v2/observe-prior-owned-paths.py": {
+      "bytes": 2610,
+      "sha256": "e0bf2840ad11dc87ad25f0fec7ad2d537138e351ca57ea529cb4f30c5881ed79"
+    },
+    "16-验证附件/unvalidated-draft/unit-control.py.txt": {
+      "bytes": 16192,
+      "sha256": "54513d21d95323ac9775a5a8d0f685a1cb2c0b511df7b37751057bc4597f5018"
+    },
+    "16-验证附件/independent/namespace/copy-manifest.json": {
+      "bytes": 11256,
+      "sha256": "317d28969c6d0359e7da0b7815e7f9dc90450564ad49e352ebd28a0855bac762"
+    },
+    "16-验证附件/independent/namespace/namespace-probe.py": {
+      "bytes": 1986,
+      "sha256": "9427f20a38ba12c1ec9d9030aa9b4bf4f4f023048c45434a9e6653a5acc56fa9"
+    },
+    "16-验证附件/independent/namespace/namespace-controller.py": {
+      "bytes": 9062,
+      "sha256": "3231d2967f9e437d5b91872930a85c3df4c4d4d9c0c321ec43f8d3ce5f4d384b"
+    },
+    "16-验证附件/independent/namespace/run-namespace-probe.py": {
+      "bytes": 2312,
+      "sha256": "1f78953f2063de6a492a19bc1441089db10d51776e224d880081023fb676b629"
+    },
+    "16-验证附件/independent/namespace/namespace-probe-review.md": {
+      "bytes": 3297,
+      "sha256": "290cb09330085e39908999ac44da34faa6c33489a4c17654e1cb02ce2a22d8f3"
+    },
+    "16-验证附件/independent/namespace/namespace-failed-cleanup.json": {
+      "bytes": 715,
+      "sha256": "b688735523bc759edab09f4e7ad099f0d56546c7e64fe497cb0a9fb957668e62"
+    },
+    "16-验证附件/independent/namespace/namespace-failed-cleanup.stdout": {
+      "bytes": 559,
+      "sha256": "441ba5b3cd993eb1555d6a307d45c62615b9dcb76042bd8ae163a339d25c6ef9"
+    },
+    "16-验证附件/independent/namespace/namespace-failed-cleanup.stderr": {
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    "16-验证附件/independent/namespace/namespace-failed-cleanup-first.stderr": {
+      "bytes": 447,
+      "sha256": "219ed951ed74a568b4d655e1820dc1de261c06875e4420defe495e65d31557a7"
+    },
+    "16-验证附件/independent/namespace/cleanup-namespace-probes.py": {
+      "bytes": 4222,
+      "sha256": "325c1fefb0c64cb9431bff0e0bc6e508766d7f8068a8b039c1e3a9ad831a13a5"
+    },
+    "16-验证附件/independent/namespace/namespace-validation-9d3f21eb-4769-466f-98b4-99c9e537b9d5/proof.json": {
+      "bytes": 1601,
+      "sha256": "306b986dcd8128f8071e2b53f20174f5e8a436cf3bf3011968343b1a4c963971"
+    },
+    "16-验证附件/independent/namespace/namespace-validation-9d3f21eb-4769-466f-98b4-99c9e537b9d5/input-pins.json": {
+      "bytes": 637,
+      "sha256": "99d59a0b9ed2c4babbe481e209fd0d3dd312f1a2d0ea9546c68db4ddf8780d03"
+    },
+    "16-验证附件/independent/namespace/namespace-validation-9d3f21eb-4769-466f-98b4-99c9e537b9d5/process.json": {
+      "bytes": 197,
+      "sha256": "2f53a450042718603bed6b84efa265218868184d9651c2734564109b6d4b94aa"
+    },
+    "16-验证附件/independent/namespace/namespace-validation-9d3f21eb-4769-466f-98b4-99c9e537b9d5/wsl.stdout": {
+      "bytes": 1371,
+      "sha256": "92936044493b2bc5bbeefaae170cba12988e9a08b39b3562f48559ddb4471d8e"
+    },
+    "16-验证附件/independent/namespace/namespace-validation-9d3f21eb-4769-466f-98b4-99c9e537b9d5/wsl.stderr": {
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    "16-验证附件/independent/namespace/namespace-validation-bc3ad4c4-982e-47a0-94b9-e4acd3070538/proof.json": {
+      "bytes": 1884,
+      "sha256": "b2f3f264fc9a3b7fad77947f5751a36cb02c68f7ccedbbd58e3a35cdee930f70"
+    },
+    "16-验证附件/independent/namespace/namespace-validation-bc3ad4c4-982e-47a0-94b9-e4acd3070538/input-pins.json": {
+      "bytes": 637,
+      "sha256": "c5d1f011f81b629d0ba76ae4223ce4e005cc86ff747222eb65a84cd45b30b235"
+    },
+    "16-验证附件/independent/namespace/namespace-validation-bc3ad4c4-982e-47a0-94b9-e4acd3070538/process.json": {
+      "bytes": 197,
+      "sha256": "46511f6f199ba4e9f82d058dbe020c2cc6d38410295fe8d34fe7b82bf2565e36"
+    },
+    "16-验证附件/independent/namespace/namespace-validation-bc3ad4c4-982e-47a0-94b9-e4acd3070538/wsl.stdout": {
+      "bytes": 1544,
+      "sha256": "af57f880c36bcd51a796eaf762b2e39da9e934326631222d92f554f098e14111"
+    },
+    "16-验证附件/independent/namespace/namespace-validation-bc3ad4c4-982e-47a0-94b9-e4acd3070538/wsl.stderr": {
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    "16-验证附件/independent/namespace/namespace-validation-8bd55db1-6f19-468d-8a80-0f62c1623ada/proof.json": {
+      "bytes": 2110,
+      "sha256": "b2b0f6cff4d57d67cf76561eb165c7d87ce6561b20c9a87c208f18d0532527ad"
+    },
+    "16-验证附件/independent/namespace/namespace-validation-8bd55db1-6f19-468d-8a80-0f62c1623ada/input-pins.json": {
+      "bytes": 637,
+      "sha256": "c6910586d82715a28d21d43f4ebb9e18f13c60f1579dd5c18877e17914cc21ac"
+    },
+    "16-验证附件/independent/namespace/namespace-validation-8bd55db1-6f19-468d-8a80-0f62c1623ada/process.json": {
+      "bytes": 197,
+      "sha256": "5111b4540ca21c89d3612ef9b2c3f4d096708cd2b9b21702ebbd3bacfb36a698"
+    },
+    "16-验证附件/independent/namespace/namespace-validation-8bd55db1-6f19-468d-8a80-0f62c1623ada/wsl.stdout": {
+      "bytes": 1764,
+      "sha256": "22d26199a2260bd4dc141d114d34adf6e330362918707201d5573f30139ea5da"
+    },
+    "16-验证附件/independent/namespace/namespace-validation-8bd55db1-6f19-468d-8a80-0f62c1623ada/wsl.stderr": {
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    "16-验证附件/independent/namespace/namespace-validation-86a385c0-746b-4d99-b1fe-6dab8183e571/proof.json": {
+      "bytes": 1872,
+      "sha256": "668d399ab4178c3bd6d252b8f192f547e20872384bde381377daeca6be2cc190"
+    },
+    "16-验证附件/independent/namespace/namespace-validation-86a385c0-746b-4d99-b1fe-6dab8183e571/input-pins.json": {
+      "bytes": 637,
+      "sha256": "5ff4b0aa54f716eab6a402b0e0f7d41b5559bbd5f2bf995c0661d5ea89843910"
+    },
+    "16-验证附件/independent/namespace/namespace-validation-86a385c0-746b-4d99-b1fe-6dab8183e571/process.json": {
+      "bytes": 197,
+      "sha256": "7c1a3fa2b5abb59aaef552bf0d4880351debe6c73f9f05fb4ef6530f90adbfa9"
+    },
+    "16-验证附件/independent/namespace/namespace-validation-86a385c0-746b-4d99-b1fe-6dab8183e571/wsl.stdout": {
+      "bytes": 1611,
+      "sha256": "f5ce942faf1f08c3c7c01eeee0a6e6c226945c1c483bde2829cfc8117c8dffc8"
+    },
+    "16-验证附件/independent/namespace/namespace-validation-86a385c0-746b-4d99-b1fe-6dab8183e571/wsl.stderr": {
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    "16-验证附件/independent/draft-token/copy-manifest.json": {
+      "bytes": 1699,
+      "sha256": "2abd9edbeb1c40f13bffd565a5e781cba09bbaa2f562f5d20662be170c5fecde"
+    },
+    "16-验证附件/independent/draft-token/test_unit_token_independent.py": {
+      "bytes": 3085,
+      "sha256": "745736d35c11fb4811c1d8865a918ea9c2aea6ddc3b0f129e576b01e3b51aaf7"
+    },
+    "16-验证附件/independent/draft-token/unit-token-proof.json": {
+      "bytes": 277,
+      "sha256": "b0c7f18149d4a3a36b42f7564f52bf8b467181ab5eec1e06a27b8aed84620463"
+    },
+    "16-验证附件/independent/draft-token/unit-token-initial.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "16-验证附件/independent/draft-token/unit-token-initial.stderr": {
+      "bytes": 537,
+      "sha256": "3a3e310f00174272f6e46c073100d1b4a11e10b06e2928ed35cf7143bf5330c9"
+    },
+    "16-验证附件/independent/draft-token/unit-token-independent-review.md": {
+      "bytes": 1012,
+      "sha256": "37eb6aa208480afe793daad450166a262327b8ab24dfbc74b8248f62e1c04296"
+    },
+    "16-验证附件/independent/integration-review/copy-manifest.json": {
+      "bytes": 750,
+      "sha256": "501ecd369f45928aa51f17fa1445d9db0a589f60c8c78eee837cd8a6b39d02e1"
+    },
+    "16-验证附件/independent/integration-review/review_staged_systemd_db.py": {
+      "bytes": 10906,
+      "sha256": "3761df7b576cbce03d8480637204d4e115c8ba45f8dde2357100a27715bbd16f"
+    },
+    "16-验证附件/independent/integration-review/staged-systemd-independent-review.json": {
+      "bytes": 6554,
+      "sha256": "75f8357320ab7cd741885961dfe3e04898e6e71ab9febd891a3e5ca2b0a6e288"
+    },
+    "16-验证附件/independent/formal-review/copy-manifest.json": {
+      "bytes": 426,
+      "sha256": "2ff6998a4e1e119f62bbc598aeb7da404c41b7bb1f9c64155546b9961a950af6"
+    },
+    "16-验证附件/independent/formal-review/staged-systemd-formal-path-addendum.json": {
+      "bytes": 2592,
+      "sha256": "fdb6c84f86276e4352890ce7ef504779d21b53803104ebec634de29b0cfabf68"
+    },
+    "16-验证附件/independent/alternate-review/copy-manifest.json": {
+      "bytes": 434,
+      "sha256": "75ab74ed9b8374a711cae109f746802ecbbc03ba4cf9796007ffc38d270d45c0"
+    },
+    "16-验证附件/independent/alternate-review/staged-systemd-volume-boundary-addendum.json": {
+      "bytes": 3256,
+      "sha256": "be1ab73c132d856e4b5663d80f5ff29bbced9cc597e8cc50eb49eb718b63be40"
+    }
+  },
+  "losslesslyEncodedAttachments": {}
+}

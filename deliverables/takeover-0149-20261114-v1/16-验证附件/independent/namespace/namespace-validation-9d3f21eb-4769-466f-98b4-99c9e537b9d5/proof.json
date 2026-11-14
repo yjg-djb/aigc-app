@@ -1,0 +1,52 @@
+{
+  "credentialContentsDisclosed": false,
+  "dockerResourcesCreated": 0,
+  "encryptedCredentialDecryptionVerified": false,
+  "errors": [
+    {
+      "code": "LOCAL_NAMESPACE_FIXTURE_FAILED",
+      "errorType": "AssertionError"
+    }
+  ],
+  "failedFixturePreserved": true,
+  "fixtureDirectory": "/run/ido-namespace-probe-9d3f21eb-4769-466f-98b4-99c9e537b9d5",
+  "fixtureDirectoryRemoved": false,
+  "fullStagedSystemdIntegrationVerified": false,
+  "globalPathsUnchanged": true,
+  "managerNamespaceCredentialVerified": false,
+  "managerVersion": "259.5-0ubuntu3",
+  "probe": null,
+  "realDatabases": false,
+  "realDeploymentLease": false,
+  "realTemplateHandoff": false,
+  "runId": "9d3f21eb-4769-466f-98b4-99c9e537b9d5",
+  "serverChanged": false,
+  "sourcePins": {
+    "linux-credentials.py": {
+      "bytes": 8195,
+      "sha256": "124b4fc5c371dcf479d4c7993454bea7f3289bae561ad3d39e89c4d77e5376e3"
+    },
+    "namespace-probe.py": {
+      "bytes": 1985,
+      "sha256": "1a1b69e5e95c4e21d1a24eb87283ae41389068a3fe1d7abe818a81403403ea47"
+    },
+    "staged-runner.py": {
+      "bytes": 12421,
+      "sha256": "17fc6629f80d432b144c82df52aca231557d72e9dc1e0e71e8f2f6c6b99a7137"
+    }
+  },
+  "status": "failed",
+  "syntheticCredential": true,
+  "systemdCreatedOwnedPlaceholders": [],
+  "unitObservation": {
+    "active": "failed",
+    "execMainCode": 1,
+    "execMainStatus": 217,
+    "mainPid": 0,
+    "notifyAccess": "main",
+    "result": "exit-code",
+    "watchdogTimestamp": 0
+  },
+  "unitRemoved": true,
+  "watchdogIntervalSubstitutionSeconds": 2
+}

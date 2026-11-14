@@ -1,0 +1,143 @@
+{
+  "deploymentReady": false,
+  "firstLocalAttempt": {
+    "artifactDirectory": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\.tmp\\systemd-db-graceful-9531e2db93b44cc28d05ea0bd2495e2d",
+    "bridgeStarted": false,
+    "capturedAs": "exec_command merged output; stdout and stderr were not separately captured",
+    "daemonDirectoriesCreated": 0,
+    "databaseRegressionExecuted": false,
+    "dockerContainersCreated": 0,
+    "dockerReadOnlyCallsCompleted": true,
+    "dockerVolumesCreated": 0,
+    "exitCode": 1,
+    "failedAt": "line 125 /bin/pidof dockerd through docker-desktop WSL",
+    "outcomeUnknown": false,
+    "output": {
+      "bytes": 896,
+      "sha256": "5c7d779f93b8b8b7a1374e3ac51c7cddb68e95390de43437f683a01630b58dc5"
+    },
+    "resourceMutationDispatched": false,
+    "systemdUnitsCreated": 0,
+    "toolChunk": "525c4b",
+    "windowsFixtureWritten": true
+  },
+  "format": "ido-stage16-formal-path-validation-v1",
+  "fullRunRetried": false,
+  "globalConfigurationChanged": false,
+  "prepare": {
+    "exitCode": 0,
+    "projection": {
+      "baselineMembers": 110,
+      "derivedMembers": 116,
+      "dockerInvoked": false,
+      "filesWritten": false,
+      "generationSourcePins": {
+        "existingOps/journal-control.mjs": {
+          "bytes": 4098,
+          "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\journal-control.mjs",
+          "sha256": "ebc245f10ae9e88df8e82adefb908dbb11d3c881d2f6854c99016ae2392ac7cb"
+        },
+        "existingOps/runtime-derive.py": {
+          "bytes": 17271,
+          "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\runtime-derive.py",
+          "sha256": "6dce3237d21b5fec43e961621aec28da95af9b7fece03a0fbfcebfba54dec3c0"
+        },
+        "ledgerSource/ai-experience-release-migrations.ts": {
+          "bytes": 328,
+          "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\server\\candidates\\ai-experience-release-migrations.ts",
+          "sha256": "c03fcd1be53349f6052738903ac71a072a526eeb0c3e2e3578ca54638bac8bbd"
+        },
+        "testModules/staged-owner.py": {
+          "bytes": 25443,
+          "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\staged-owner.py",
+          "sha256": "25e1ba0ec442263956fa7a305f443041756eb2e738ec409d369e1420bee1b9f9"
+        },
+        "testModules/staged-protocol.py": {
+          "bytes": 10523,
+          "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\staged-protocol.py",
+          "sha256": "0497314c1b65606e73f3efd34113b46b479541574ac7626f4418680271450539"
+        },
+        "testModules/staged-runner.py": {
+          "bytes": 12421,
+          "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\staged-runner.py",
+          "sha256": "17fc6629f80d432b144c82df52aca231557d72e9dc1e0e71e8f2f6c6b99a7137"
+        },
+        "testModules/staged-runtime-derive.py": {
+          "bytes": 9918,
+          "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\staged-runtime-derive.py",
+          "sha256": "45ba97b377da851a1b8d68a33a95d8fef15bb85f39f6d93f0e8537d6a5f6dcc1"
+        },
+        "testModules/staged-test-fixture.py": {
+          "bytes": 6226,
+          "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\staged-test-fixture.py",
+          "sha256": "ccec860208a8b0c657cea3e5115871bb6fe789a531bb645a0896a30c7419645a"
+        },
+        "testModules/test_staged_owner_linux.py": {
+          "bytes": 32469,
+          "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\test_staged_owner_linux.py",
+          "sha256": "411981aa711ae877eaaaf1655a2ee46d460e6a35d79e75761b1928e5a23cafe5"
+        }
+      },
+      "handoffModules": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112",
+      "productionEvidence": false,
+      "status": "prepared-read-only",
+      "testModules": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112"
+    },
+    "stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stdout": {
+      "bytes": 2641,
+      "sha256": "8e140b9515eb2f6af3cfda8703c1a7b46b46829ebd31d568be363c984908c204"
+    }
+  },
+  "productionEvidence": false,
+  "readOnlyDiagnosis": {
+    "cause": "dockerd not visible in current docker-desktop WSL PID view; exact cause unproven",
+    "daemonApiId": "78cec614-aa95-4266-bad7-b9dcc414cbe1",
+    "daemonIdentityMatchesApiOnly": true,
+    "daemonProcessNamespaceAuthenticated": false,
+    "dockerDesktopListedState": "Running",
+    "dockerDesktopProcessNames": [
+      "init(docker-des",
+      "init",
+      "SessionLeader",
+      "Relay(10)",
+      "ps"
+    ],
+    "environmentRestartAsserted": false,
+    "kernelBootId": "cfe731b9-20c8-4570-9620-f0f62ffec9f5",
+    "kernelBootMatchesPriorPassingTests": true,
+    "pidofDockerdExitCode": 1,
+    "toolChunks": [
+      "a760c5",
+      "9ee3fa"
+    ],
+    "ubuntuListedState": "Stopped"
+  },
+  "sourcePins": {
+    "docker-stdio-bridge.py": {
+      "bytes": 5166,
+      "sha256": "e51b4814c6ddac98c9ac79040f6ae126feccb629fbdaa87a6008369825563ee9"
+    },
+    "staged-systemd-controller.py": {
+      "bytes": 17527,
+      "sha256": "992a53404c5feb1dc6a8e0c449249b5c3344868e01b6d5bc8bf443e8345aa7cf"
+    },
+    "staged-systemd-db.md": {
+      "bytes": 8654,
+      "sha256": "1970ea6503f2e39c25a75fd3af1b5258a366dd5cee14fd301a88604479e1c1a9"
+    },
+    "staged-systemd-entry.py": {
+      "bytes": 5416,
+      "sha256": "84ef7dd6f7e51d18e1daf01c0dba8315b7279b12e7a80a5fb8b18506c1073930"
+    },
+    "test_staged_systemd_db.py": {
+      "bytes": 20595,
+      "sha256": "fad6af7a99af0ce6084d445e7d724d729af1b6f87271cfb26447a3cd1c1f6412"
+    }
+  },
+  "sourceUnchanged": true,
+  "status": "full-local-run-blocked-at-local-environment-precondition"
+}

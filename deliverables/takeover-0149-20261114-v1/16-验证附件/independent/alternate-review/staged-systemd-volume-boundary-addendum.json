@@ -1,0 +1,70 @@
+{
+  "format": "ido-stage16-source-volume-boundary-peer-addendum-v1",
+  "status": "alternative-fixture-refused-existing-contract-preserved",
+  "previousReviewPreserved": {
+    "bytes": 6554,
+    "sha256": "75f8357320ab7cd741885961dfe3e04898e6e71ab9febd891a3e5ca2b0a6e288"
+  },
+  "formalPathBlockedAddendumPreserved": {
+    "bytes": 2592,
+    "sha256": "fdb6c84f86276e4352890ce7ef504779d21b53803104ebec634de29b0cfabf68"
+  },
+  "formalFiveSourceFilesUnchanged": true,
+  "productCoreUnchanged": true,
+  "firstProbe": {
+    "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v2\\volume-probe-9baee7f5ff0c4959bf8fd6287dc17ef2\\proof.json",
+    "bytes": 386,
+    "sha256": "f44f7ebbab966c3f945e1d9a39a52ae630e5fc9e23447ccaedef69346ba8788c",
+    "status": "failed",
+    "mountProjectionCaptured": false,
+    "interpretation": "Original assertion failure is retained; missing mount projection is not reconstructed as an observed fact."
+  },
+  "decisiveProbe": {
+    "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v2\\volume-probe-9952ecb4c87c44349fae60f462c0623b\\proof.json",
+    "bytes": 1608,
+    "sha256": "08b45eb4fbe0c48dea98dc55c74c2b1fb45a9b429ead1be4745962ed2e6fd9df",
+    "sourceSnapshot": {
+      "bytes": 7362,
+      "sha256": "421b020b88ce98c552e3f413742c7b8986063c350c24d412b317de82770a511b"
+    },
+    "exactBindSourceVerified": true,
+    "readOnlyBind": true,
+    "byteUidGidModeProjectionEqual": true,
+    "actualPropagation": "rslave",
+    "requiredPropagation": "rprivate",
+    "defaultBindParametersUnchanged": true
+  },
+  "originalContract": {
+    "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\.tmp\\creation-display-release-20261111-v1\\runtime\\runtime\\linux-docker.py",
+    "bytes": 22812,
+    "sha256": "00e6db307c67ce9b32d67aee00650bd945d915ef26b0af4f1bc0260847483599",
+    "authenticatedAgainstHistoricalManifest": true,
+    "defaultMountArgumentLine": 154,
+    "bindPropagationCheckLine": 230,
+    "configuredMountFieldAllowlistLine": 237,
+    "allowedConfiguredFields": [
+      "Type",
+      "Source",
+      "Target",
+      "ReadOnly"
+    ],
+    "extraBindOptionsAccepted": false,
+    "explicitPropagationOverrideTested": false
+  },
+  "cleanup": {
+    "eachProbeContainersRemaining": 0,
+    "eachProbeOwnRuntimeVolumeRemoved": true,
+    "eachProbeExactMarkerAndTreeCleanupConfirmed": true,
+    "totalDatabaseVolumesCreated": 0,
+    "totalSystemdUnitsCreated": 0,
+    "productionResourcesTouched": false
+  },
+  "conclusion": "The named-volume Mountpoint path is reachable and byte-correct in this local engine, but its default bind propagation violates the unchanged original runtime contract. No v2 combined implementation or test was performed; the alternative is rejected rather than loosening the contract.",
+  "noRootCauseClaimBeyondObservedMountProjection": true,
+  "additionalDiagnosisOrTestsByPeer": false,
+  "formalFullRunRemainsUnvalidated": true,
+  "writerControlStillDraft": true,
+  "writerQuiescenceVerified": false,
+  "fullProductionSystemdIntegrationVerified": false,
+  "deploymentReady": false
+}

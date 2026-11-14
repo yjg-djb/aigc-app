@@ -1,0 +1,35 @@
+{
+  "format": "ido-independent-copy-manifest-v1",
+  "files": [
+    {
+      "name": "test_unit_token_independent.py",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\test_unit_token_independent.py",
+      "bytes": 3085,
+      "sha256": "745736d35c11fb4811c1d8865a918ea9c2aea6ddc3b0f129e576b01e3b51aaf7"
+    },
+    {
+      "name": "unit-token-proof.json",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\unit-token-proof.json",
+      "bytes": 277,
+      "sha256": "b0c7f18149d4a3a36b42f7564f52bf8b467181ab5eec1e06a27b8aed84620463"
+    },
+    {
+      "name": "unit-token-initial.stdout",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\unit-token-initial.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "unit-token-initial.stderr",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\unit-token-initial.stderr",
+      "bytes": 537,
+      "sha256": "3a3e310f00174272f6e46c073100d1b4a11e10b06e2928ed35cf7143bf5330c9"
+    },
+    {
+      "name": "unit-token-independent-review.md",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\unit-token-independent-review.md",
+      "bytes": 1012,
+      "sha256": "37eb6aa208480afe793daad450166a262327b8ab24dfbc74b8248f62e1c04296"
+    }
+  ]
+}

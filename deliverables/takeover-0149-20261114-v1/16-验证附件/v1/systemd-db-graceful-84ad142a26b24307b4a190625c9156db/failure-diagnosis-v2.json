@@ -1,0 +1,15 @@
+{
+  "status": "failed-before-first-docker-api-call",
+  "evidenceCorrection": "The original proof realDatabaseServices=2 was an intended count, not a verified result. Bridge accepted zero connections; no healthy DB was observed. The next fixture reports only actual healthy IDs.",
+  "originalHandoffUnderRealManagerPassed": true,
+  "actualHealthyDatabaseServices": 0,
+  "bridgeConnectionsOpened": 0,
+  "fixtureMissingPath": "/var/run -> /run",
+  "nativeDockerCliIsStaticELF": true,
+  "sourceCorrectionLimitedToFixture": true,
+  "dockerResourcesAndDaemonDirectoryCleanupConfirmed": true,
+  "wslFailedRunDirectoryLaterObservedAbsent": true,
+  "wslDirectoryCleanupByThisAgentClaimed": false,
+  "rawEvidencePreserved": true,
+  "serverChanged": false
+}

@@ -1,0 +1,54 @@
+{
+  "format": "ido-stage16-formal-path-peer-addendum-v1",
+  "status": "formal-full-run-not-validated-environment-precondition-refused",
+  "originalReviewPreserved": {
+    "bytes": 6554,
+    "sha256": "75f8357320ab7cd741885961dfe3e04898e6e71ab9febd891a3e5ca2b0a6e288"
+  },
+  "sourceFiveFilesUnchangedAndFormalByteEqual": true,
+  "formalEvidence": {
+    "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\formal-path-validation-20261114-v1\\evidence.json",
+    "bytes": 6062,
+    "sha256": "8bd0a347283dffa3fd47734a2549ed9153bb5a3957fc595053265b429d6fc1e6"
+  },
+  "implementationManifest": {
+    "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\maintenance-control-20261114-v1\\copy-manifest.json",
+    "bytes": 14302,
+    "sha256": "c32105ff583a6e3f3d665aa7f1b7d505a6a034acb395f85e01cceb47d54668df"
+  },
+  "prepareOnly": {
+    "exitCode": 0,
+    "readOnly": true,
+    "dockerInvoked": false,
+    "filesWritten": false,
+    "capture": "separately captured stdout and stderr from the later independent prepare-only invocation"
+  },
+  "firstFullLocalAttempt": {
+    "exitCode": 1,
+    "failedAt": "/bin/pidof dockerd precondition before external resource creation",
+    "capture": "original exec_command merged output; no separate stdout/stderr capture exists for this attempt",
+    "capturePin": {
+      "bytes": 896,
+      "sha256": "5c7d779f93b8b8b7a1374e3ac51c7cddb68e95390de43437f683a01630b58dc5"
+    },
+    "windowsDerivedFixtureWritten": true,
+    "dockerReadOnlyQueriesCompleted": true,
+    "containersCreated": 0,
+    "volumesCreated": 0,
+    "daemonDirectoriesCreated": 0,
+    "unitsCreated": 0,
+    "bridgeStarted": false,
+    "databaseRegressionExecuted": false
+  },
+  "interpretation": [
+    "Current docker-desktop WSL PID view did not expose dockerd; Ubuntu was listed Stopped.",
+    "Kernel boot_id and Docker API daemon ID matched earlier passing observations. This does not establish a reboot, a root cause, or continuous process/namespace identity.",
+    "Earlier byte-identical working-copy TERM and SIGKILL runs remain their own valid local evidence; they are not substituted for a successful formal-path full run.",
+    "No full retry, environment change, extra diagnosis, or new test was performed by this peer addendum."
+  ],
+  "completeFormalPathReplayPassed": false,
+  "environmentRestartAsserted": false,
+  "writerControlStillDraft": true,
+  "writerQuiescenceVerified": false,
+  "deploymentReady": false
+}

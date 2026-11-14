@@ -1956,5 +1956,76 @@
     "evidenceSha256": "0cac726e18899a2d3ff54a014a1ca9f8adf31d0fc922399fdff7ab72c8dacf93",
     "realRoundtripSourceLayers": 24,
     "realRoundtripOutputLayers": 1
+  },
+  "realSystemdTwoDatabaseIncrement": {
+    "format": "ido-launch0149-systemd-two-db-local-delivery-v1",
+    "status": "local-combined-cases-passed-formal-rerun-environment-blocked",
+    "checkpointCommit": "691c8a33fd749658ff2bdf547e30adbb9773989e",
+    "checkpointTag": "codex/takeover-0149-flatten-maintenance-before-20261114-v1",
+    "candidateSourceCommit": "5b8f22741c25ff07b4ed0a75aa5667d47695ba01",
+    "sourcePins": {
+      "test_staged_systemd_db.py": {
+        "bytes": 20595,
+        "sha256": "fad6af7a99af0ce6084d445e7d724d729af1b6f87271cfb26447a3cd1c1f6412"
+      },
+      "staged-systemd-controller.py": {
+        "bytes": 17527,
+        "sha256": "992a53404c5feb1dc6a8e0c449249b5c3344868e01b6d5bc8bf443e8345aa7cf"
+      },
+      "staged-systemd-entry.py": {
+        "bytes": 5416,
+        "sha256": "84ef7dd6f7e51d18e1daf01c0dba8315b7279b12e7a80a5fb8b18506c1073930"
+      },
+      "docker-stdio-bridge.py": {
+        "bytes": 5166,
+        "sha256": "e51b4814c6ddac98c9ac79040f6ae126feccb629fbdaa87a6008369825563ee9"
+      },
+      "staged-systemd-db.md": {
+        "bytes": 8654,
+        "sha256": "1970ea6503f2e39c25a75fd3af1b5258a366dd5cee14fd301a88604479e1c1a9"
+      }
+    },
+    "workingCopyRealCombinedCasesPassed": 2,
+    "workingAndFormalSourceBytesEqual": true,
+    "realSystemdAndTwoDatabasesInSameRun": true,
+    "formalPathPreparePassed": true,
+    "formalPathFullCasesExecuted": 0,
+    "formalPathFullRunPassed": false,
+    "formalPathFullRunBlocked": true,
+    "alternateDriverImplemented": false,
+    "originalRprivateContractRetained": true,
+    "independentReviewsComplete": true,
+    "originalOld110FullStackRun": false,
+    "fixtureStoppedStateSynthetic": true,
+    "fixtureUid": 65534,
+    "productionUidVerified": false,
+    "productionUnitAuthentication": false,
+    "encryptedCredentialDecryptionVerified": false,
+    "rootLeaseAndMaintenanceJournalCombined": false,
+    "writerQuiescenceVerified": false,
+    "promotionImplemented": false,
+    "unitControlDraftInstalled": false,
+    "unitControlDraftMockTokenTests": 3,
+    "resourceSummary": {
+      "historicalDirectoryCleanupAttribution": "unknown",
+      "knownHistoricalFailedDirectoriesObservedAbsent": 3,
+      "knownHistoricalFailedUnitsNotFound": 9,
+      "knownUnclearedOwnedRuntimeResources": false,
+      "v1FinalTwoCasesRemoved": true,
+      "v2DatabaseVolumesCreated": 0,
+      "v2SourceOnlyVolumesRemoved": 2,
+      "v2SystemdUnitsCreated": 0,
+      "windowsArtifactDirectoriesIntentionallyRetained": true
+    },
+    "historicalFailureIntendedDatabaseCountCorrectedBySideEvidence": true,
+    "serverExecuted": false,
+    "serverChanged": false,
+    "serverDatabaseWrites": 0,
+    "mobileBuilds": 0,
+    "paidCalls": 0,
+    "deploymentReady": false,
+    "losslesslyEncodedAttachments": {},
+    "evidence": "16-systemd与双数据库组合本地验证.json",
+    "evidenceSha256": "cd281d3915b3b60fcf3d1e724dff3308984ada5570f404b7f11e03c7814008ef"
   }
 }

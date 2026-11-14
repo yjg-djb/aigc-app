@@ -1,0 +1,13 @@
+{
+  "status": "failed-before-database-resources",
+  "code": "LOCAL_DOCKER_DESKTOP_DISTRO_ROOT_IS_NOT_DAEMON_ROOT",
+  "executionId": "e429c239e49c4e6182ef6ac488fbac5f",
+  "wslDistroDirectoryCreated": "/opt/ido-staged-test-e429c239e49c4e6182ef6ac488fbac5f",
+  "dockerBindRefusedSourceMissing": true,
+  "databaseVolumesCreated": 0,
+  "managerUnitsCreated": 0,
+  "originalErrorMaskedByCleanupAttempt": true,
+  "emptyDistroDirectoryRemovedByExactRmdir": true,
+  "serverChanged": false,
+  "nextChange": "Use observed dockerd process root with PID/start/mount identity checks; never rewrite mount.Source or widen a bind."
+}

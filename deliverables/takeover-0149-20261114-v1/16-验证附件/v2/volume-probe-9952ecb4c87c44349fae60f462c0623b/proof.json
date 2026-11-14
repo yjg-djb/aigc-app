@@ -1,0 +1,49 @@
+{
+  "actualBindMounts": [
+    {
+      "Destination": "/runtime",
+      "Mode": "",
+      "Propagation": "rslave",
+      "RW": false,
+      "Source": "/var/lib/docker/volumes/ido-runtime-probe-c6295eb103ed40309b1490c61b598838/_data/runtime-tree",
+      "Type": "bind"
+    }
+  ],
+  "containersRemaining": 0,
+  "daemonId": "78cec614-aa95-4266-bad7-b9dcc414cbe1",
+  "databaseVolumesCreated": 0,
+  "defaultBindParametersUnchanged": true,
+  "errorType": "AssertionError",
+  "exactTreeCleanupConfirmed": true,
+  "expectedBindSource": "/var/lib/docker/volumes/ido-runtime-probe-c6295eb103ed40309b1490c61b598838/_data/runtime-tree",
+  "format": "ido-stage16-runtime-volume-bind-probe-v1",
+  "observedByteProjection": {
+    "gid": 0,
+    "mode": "0o444",
+    "sha256": "bb86da7d65100e57204cc2fd12f5178fcb1079831b3e5e05b65fb28193a7a7b1",
+    "uid": 0
+  },
+  "preparedByteProjection": {
+    "gid": 0,
+    "mode": "0o444",
+    "sha256": "bb86da7d65100e57204cc2fd12f5178fcb1079831b3e5e05b65fb28193a7a7b1",
+    "uid": 0
+  },
+  "productionResourcesTouched": false,
+  "responseRewriting": false,
+  "runId": "c6295eb103ed40309b1490c61b598838",
+  "runtimeVolumeRemoved": true,
+  "status": "failed",
+  "systemdUnitsCreated": 0,
+  "volume": {
+    "CreatedAt": "2026-11-14T13:19:23Z",
+    "Driver": "local",
+    "Labels": {
+      "io.ido.launch0149-runtime-volume-probe": "c6295eb103ed40309b1490c61b598838"
+    },
+    "Mountpoint": "/var/lib/docker/volumes/ido-runtime-probe-c6295eb103ed40309b1490c61b598838/_data",
+    "Name": "ido-runtime-probe-c6295eb103ed40309b1490c61b598838",
+    "Options": null,
+    "Scope": "local"
+  }
+}

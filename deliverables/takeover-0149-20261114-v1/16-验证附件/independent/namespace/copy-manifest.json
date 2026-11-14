@@ -1,0 +1,179 @@
+{
+  "format": "ido-independent-copy-manifest-v1",
+  "files": [
+    {
+      "name": "namespace-probe.py",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\namespace-probe.py",
+      "bytes": 1986,
+      "sha256": "9427f20a38ba12c1ec9d9030aa9b4bf4f4f023048c45434a9e6653a5acc56fa9"
+    },
+    {
+      "name": "namespace-controller.py",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\namespace-controller.py",
+      "bytes": 9062,
+      "sha256": "3231d2967f9e437d5b91872930a85c3df4c4d4d9c0c321ec43f8d3ce5f4d384b"
+    },
+    {
+      "name": "run-namespace-probe.py",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\run-namespace-probe.py",
+      "bytes": 2312,
+      "sha256": "1f78953f2063de6a492a19bc1441089db10d51776e224d880081023fb676b629"
+    },
+    {
+      "name": "namespace-probe-review.md",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\namespace-probe-review.md",
+      "bytes": 3297,
+      "sha256": "290cb09330085e39908999ac44da34faa6c33489a4c17654e1cb02ce2a22d8f3"
+    },
+    {
+      "name": "namespace-failed-cleanup.json",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\namespace-failed-cleanup.json",
+      "bytes": 715,
+      "sha256": "b688735523bc759edab09f4e7ad099f0d56546c7e64fe497cb0a9fb957668e62"
+    },
+    {
+      "name": "namespace-failed-cleanup.stdout",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\namespace-failed-cleanup.stdout",
+      "bytes": 559,
+      "sha256": "441ba5b3cd993eb1555d6a307d45c62615b9dcb76042bd8ae163a339d25c6ef9"
+    },
+    {
+      "name": "namespace-failed-cleanup.stderr",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\namespace-failed-cleanup.stderr",
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    {
+      "name": "namespace-failed-cleanup-first.stderr",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\namespace-failed-cleanup-first.stderr",
+      "bytes": 447,
+      "sha256": "219ed951ed74a568b4d655e1820dc1de261c06875e4420defe495e65d31557a7"
+    },
+    {
+      "name": "cleanup-namespace-probes.py",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\cleanup-namespace-probes.py",
+      "bytes": 4222,
+      "sha256": "325c1fefb0c64cb9431bff0e0bc6e508766d7f8068a8b039c1e3a9ad831a13a5"
+    },
+    {
+      "name": "namespace-validation-9d3f21eb-4769-466f-98b4-99c9e537b9d5/proof.json",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\namespace-validation-9d3f21eb-4769-466f-98b4-99c9e537b9d5\\proof.json",
+      "bytes": 1601,
+      "sha256": "306b986dcd8128f8071e2b53f20174f5e8a436cf3bf3011968343b1a4c963971"
+    },
+    {
+      "name": "namespace-validation-9d3f21eb-4769-466f-98b4-99c9e537b9d5/input-pins.json",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\namespace-validation-9d3f21eb-4769-466f-98b4-99c9e537b9d5\\input-pins.json",
+      "bytes": 637,
+      "sha256": "99d59a0b9ed2c4babbe481e209fd0d3dd312f1a2d0ea9546c68db4ddf8780d03"
+    },
+    {
+      "name": "namespace-validation-9d3f21eb-4769-466f-98b4-99c9e537b9d5/process.json",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\namespace-validation-9d3f21eb-4769-466f-98b4-99c9e537b9d5\\process.json",
+      "bytes": 197,
+      "sha256": "2f53a450042718603bed6b84efa265218868184d9651c2734564109b6d4b94aa"
+    },
+    {
+      "name": "namespace-validation-9d3f21eb-4769-466f-98b4-99c9e537b9d5/wsl.stdout",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\namespace-validation-9d3f21eb-4769-466f-98b4-99c9e537b9d5\\wsl.stdout",
+      "bytes": 1371,
+      "sha256": "92936044493b2bc5bbeefaae170cba12988e9a08b39b3562f48559ddb4471d8e"
+    },
+    {
+      "name": "namespace-validation-9d3f21eb-4769-466f-98b4-99c9e537b9d5/wsl.stderr",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\namespace-validation-9d3f21eb-4769-466f-98b4-99c9e537b9d5\\wsl.stderr",
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    {
+      "name": "namespace-validation-bc3ad4c4-982e-47a0-94b9-e4acd3070538/proof.json",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\namespace-validation-bc3ad4c4-982e-47a0-94b9-e4acd3070538\\proof.json",
+      "bytes": 1884,
+      "sha256": "b2f3f264fc9a3b7fad77947f5751a36cb02c68f7ccedbbd58e3a35cdee930f70"
+    },
+    {
+      "name": "namespace-validation-bc3ad4c4-982e-47a0-94b9-e4acd3070538/input-pins.json",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\namespace-validation-bc3ad4c4-982e-47a0-94b9-e4acd3070538\\input-pins.json",
+      "bytes": 637,
+      "sha256": "c5d1f011f81b629d0ba76ae4223ce4e005cc86ff747222eb65a84cd45b30b235"
+    },
+    {
+      "name": "namespace-validation-bc3ad4c4-982e-47a0-94b9-e4acd3070538/process.json",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\namespace-validation-bc3ad4c4-982e-47a0-94b9-e4acd3070538\\process.json",
+      "bytes": 197,
+      "sha256": "46511f6f199ba4e9f82d058dbe020c2cc6d38410295fe8d34fe7b82bf2565e36"
+    },
+    {
+      "name": "namespace-validation-bc3ad4c4-982e-47a0-94b9-e4acd3070538/wsl.stdout",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\namespace-validation-bc3ad4c4-982e-47a0-94b9-e4acd3070538\\wsl.stdout",
+      "bytes": 1544,
+      "sha256": "af57f880c36bcd51a796eaf762b2e39da9e934326631222d92f554f098e14111"
+    },
+    {
+      "name": "namespace-validation-bc3ad4c4-982e-47a0-94b9-e4acd3070538/wsl.stderr",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\namespace-validation-bc3ad4c4-982e-47a0-94b9-e4acd3070538\\wsl.stderr",
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    {
+      "name": "namespace-validation-8bd55db1-6f19-468d-8a80-0f62c1623ada/proof.json",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\namespace-validation-8bd55db1-6f19-468d-8a80-0f62c1623ada\\proof.json",
+      "bytes": 2110,
+      "sha256": "b2b0f6cff4d57d67cf76561eb165c7d87ce6561b20c9a87c208f18d0532527ad"
+    },
+    {
+      "name": "namespace-validation-8bd55db1-6f19-468d-8a80-0f62c1623ada/input-pins.json",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\namespace-validation-8bd55db1-6f19-468d-8a80-0f62c1623ada\\input-pins.json",
+      "bytes": 637,
+      "sha256": "c6910586d82715a28d21d43f4ebb9e18f13c60f1579dd5c18877e17914cc21ac"
+    },
+    {
+      "name": "namespace-validation-8bd55db1-6f19-468d-8a80-0f62c1623ada/process.json",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\namespace-validation-8bd55db1-6f19-468d-8a80-0f62c1623ada\\process.json",
+      "bytes": 197,
+      "sha256": "5111b4540ca21c89d3612ef9b2c3f4d096708cd2b9b21702ebbd3bacfb36a698"
+    },
+    {
+      "name": "namespace-validation-8bd55db1-6f19-468d-8a80-0f62c1623ada/wsl.stdout",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\namespace-validation-8bd55db1-6f19-468d-8a80-0f62c1623ada\\wsl.stdout",
+      "bytes": 1764,
+      "sha256": "22d26199a2260bd4dc141d114d34adf6e330362918707201d5573f30139ea5da"
+    },
+    {
+      "name": "namespace-validation-8bd55db1-6f19-468d-8a80-0f62c1623ada/wsl.stderr",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\namespace-validation-8bd55db1-6f19-468d-8a80-0f62c1623ada\\wsl.stderr",
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    {
+      "name": "namespace-validation-86a385c0-746b-4d99-b1fe-6dab8183e571/proof.json",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\namespace-validation-86a385c0-746b-4d99-b1fe-6dab8183e571\\proof.json",
+      "bytes": 1872,
+      "sha256": "668d399ab4178c3bd6d252b8f192f547e20872384bde381377daeca6be2cc190"
+    },
+    {
+      "name": "namespace-validation-86a385c0-746b-4d99-b1fe-6dab8183e571/input-pins.json",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\namespace-validation-86a385c0-746b-4d99-b1fe-6dab8183e571\\input-pins.json",
+      "bytes": 637,
+      "sha256": "5ff4b0aa54f716eab6a402b0e0f7d41b5559bbd5f2bf995c0661d5ea89843910"
+    },
+    {
+      "name": "namespace-validation-86a385c0-746b-4d99-b1fe-6dab8183e571/process.json",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\namespace-validation-86a385c0-746b-4d99-b1fe-6dab8183e571\\process.json",
+      "bytes": 197,
+      "sha256": "7c1a3fa2b5abb59aaef552bf0d4880351debe6c73f9f05fb4ef6530f90adbfa9"
+    },
+    {
+      "name": "namespace-validation-86a385c0-746b-4d99-b1fe-6dab8183e571/wsl.stdout",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\namespace-validation-86a385c0-746b-4d99-b1fe-6dab8183e571\\wsl.stdout",
+      "bytes": 1611,
+      "sha256": "f5ce942faf1f08c3c7c01eeee0a6e6c226945c1c483bde2829cfc8117c8dffc8"
+    },
+    {
+      "name": "namespace-validation-86a385c0-746b-4d99-b1fe-6dab8183e571/wsl.stderr",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\namespace-validation-86a385c0-746b-4d99-b1fe-6dab8183e571\\wsl.stderr",
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "sourcePins": {
+    "namespace-probe.py": {
+      "bytes": 1985,
+      "sha256": "1a1b69e5e95c4e21d1a24eb87283ae41389068a3fe1d7abe818a81403403ea47"
+    },
+    "linux-credentials.py": {
+      "bytes": 8195,
+      "sha256": "124b4fc5c371dcf479d4c7993454bea7f3289bae561ad3d39e89c4d77e5376e3"
+    },
+    "staged-runner.py": {
+      "bytes": 12421,
+      "sha256": "17fc6629f80d432b144c82df52aca231557d72e9dc1e0e71e8f2f6c6b99a7137"
+    }
+  },
+  "controllerSha256": "03efcba4d3ad9c63a54a5e1521cd5237af0da3dcbb20c779e413d75b4f27d025",
+  "runnerSha256": "1f78953f2063de6a492a19bc1441089db10d51776e224d880081023fb676b629"
+}

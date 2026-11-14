@@ -1,0 +1,55 @@
+{
+  "actualSourceMatched": true,
+  "causeScope": "observed Docker Desktop default bind behavior for independently verified local named-volume Mountpoint",
+  "databaseServicesStarted": 0,
+  "deploymentReady": false,
+  "environmentChanged": false,
+  "explicitBindOptionsNotAttempted": true,
+  "finalObservedPropagation": "rslave",
+  "format": "ido-stage16-v2-probe-rejection-v1",
+  "originalRuntimeChanged": false,
+  "originalVerifier": {
+    "bytes": 22812,
+    "lines": {
+      "154": "        args += [\"--mount\", \"type=\" + mount[\"type\"] + \",source=\" + source + \",target=\" + mount[\"target\"] +",
+      "155": "                 (\",readonly\" if mount.get(\"read_only\") else \"\")]",
+      "230": "            item[\"Propagation\"] = \"rprivate\"",
+      "237": "        require(set(mount).issubset({\"Type\", \"Source\", \"Target\", \"ReadOnly\"}))"
+    },
+    "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\.tmp\\creation-display-release-20261111-v1\\runtime\\runtime\\linux-docker.py",
+    "sha256": "00e6db307c67ce9b32d67aee00650bd945d915ef26b0af4f1bc0260847483599"
+  },
+  "probes": [
+    {
+      "directory": "volume-probe-9baee7f5ff0c4959bf8fd6287dc17ef2",
+      "proof": {
+        "bytes": 386,
+        "sha256": "f44f7ebbab966c3f945e1d9a39a52ae630e5fc9e23447ccaedef69346ba8788c"
+      },
+      "source": {
+        "bytes": 7080,
+        "sha256": "b130129884a143ef53056a1d558bd282982268b2a4ae5748c44d01231811bfdc"
+      }
+    },
+    {
+      "directory": "volume-probe-9952ecb4c87c44349fae60f462c0623b",
+      "proof": {
+        "bytes": 1608,
+        "sha256": "08b45eb4fbe0c48dea98dc55c74c2b1fb45a9b429ead1be4745962ed2e6fd9df"
+      },
+      "source": {
+        "bytes": 7362,
+        "sha256": "421b020b88ce98c552e3f413742c7b8986063c350c24d412b317de82770a511b"
+      }
+    }
+  ],
+  "productionEvidence": false,
+  "readOnlyMatched": true,
+  "requiredPropagation": "rprivate",
+  "sourceBytesAndMetadataMatched": true,
+  "sourceOnlyVolumesRemoved": 2,
+  "stage16FrozenSourcesChanged": false,
+  "status": "not-implemented-original-mount-contract-incompatible",
+  "systemdUnitsCreated": 0,
+  "v2DriverImplemented": false
+}

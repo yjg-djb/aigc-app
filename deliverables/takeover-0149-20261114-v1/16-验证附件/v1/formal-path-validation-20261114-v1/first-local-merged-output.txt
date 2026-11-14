@@ -1,0 +1,11 @@
+Traceback (most recent call last):
+  File "C:\Users\pp\Documents\Codex\ido-account-deletion\ops\launch-release-20261112\test_staged_systemd_db.py", line 309, in <module>
+    for case in ('graceful','crash'):local_runner(case)
+                                     ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\ido-account-deletion\ops\launch-release-20261112\test_staged_systemd_db.py", line 125, in local_runner
+    daemon_pid=vm_command(['/bin/pidof','dockerd']).stdout.decode().strip()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\ido-account-deletion\ops\launch-release-20261112\test_staged_systemd_db.py", line 122, in vm_command
+    if result.returncode:raise RuntimeError('LOCAL_VM_DIRECTORY_COMMAND_FAILED')
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: LOCAL_VM_DIRECTORY_COMMAND_FAILED
