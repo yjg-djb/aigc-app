@@ -1,0 +1,50 @@
+test_inventory_callback_completes_parent_cannot_authorize_child (__main__.AuthorizationTests.test_inventory_callback_completes_parent_cannot_authorize_child) ... FAIL
+test_inventory_callback_revokes_parent_dispatch_cannot_authorize_child (__main__.AuthorizationTests.test_inventory_callback_revokes_parent_dispatch_cannot_authorize_child) ... FAIL
+test_original_parent_run_guard_revoked_cannot_be_overridden_by_child (__main__.AuthorizationTests.test_original_parent_run_guard_revoked_cannot_be_overridden_by_child) ... FAIL
+test_valid_child_authorization_rechecks_original_parent_guard (__main__.AuthorizationTests.test_valid_child_authorization_rechecks_original_parent_guard) ... FAIL
+
+======================================================================
+FAIL: test_inventory_callback_completes_parent_cannot_authorize_child (__main__.AuthorizationTests.test_inventory_callback_completes_parent_cannot_authorize_child)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\writer-control-independent-20261114-v1\test_cooperative_authorization_independent.py", line 91, in test_inventory_callback_completes_parent_cannot_authorize_child
+    self.assert_refused_before_authorization(ledger, token)
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\writer-control-independent-20261114-v1\test_cooperative_authorization_independent.py", line 79, in assert_refused_before_authorization
+    with self.assertRaises(ValueError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_inventory_callback_revokes_parent_dispatch_cannot_authorize_child (__main__.AuthorizationTests.test_inventory_callback_revokes_parent_dispatch_cannot_authorize_child)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\writer-control-independent-20261114-v1\test_cooperative_authorization_independent.py", line 95, in test_inventory_callback_revokes_parent_dispatch_cannot_authorize_child
+    self.assert_refused_before_authorization(ledger, token)
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\writer-control-independent-20261114-v1\test_cooperative_authorization_independent.py", line 79, in assert_refused_before_authorization
+    with self.assertRaises(ValueError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_original_parent_run_guard_revoked_cannot_be_overridden_by_child (__main__.AuthorizationTests.test_original_parent_run_guard_revoked_cannot_be_overridden_by_child)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\writer-control-independent-20261114-v1\test_cooperative_authorization_independent.py", line 99, in test_original_parent_run_guard_revoked_cannot_be_overridden_by_child
+    self.assert_refused_before_authorization(ledger, token)
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\writer-control-independent-20261114-v1\test_cooperative_authorization_independent.py", line 79, in assert_refused_before_authorization
+    with self.assertRaises(ValueError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_valid_child_authorization_rechecks_original_parent_guard (__main__.AuthorizationTests.test_valid_child_authorization_rechecks_original_parent_guard)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\writer-control-independent-20261114-v1\test_cooperative_authorization_independent.py", line 107, in test_valid_child_authorization_rechecks_original_parent_guard
+    self.assertIn('suppress-writers', calls)
+AssertionError: 'suppress-writers' not found in []
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.002s
+
+FAILED (failures=4)

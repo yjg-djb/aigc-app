@@ -1,0 +1,93 @@
+{
+  "format": "ido-cooperative-control-formal-validation-v1",
+  "sourcePins": {
+    "cooperative_unit_control.py": {
+      "bytes": 19787,
+      "sha256": "c2afdd9dd7a8e337006aeefcda63afe9bdfa47d723797beddfb7951960bec68e"
+    },
+    "test_cooperative_unit_control_linux.py": {
+      "bytes": 17106,
+      "sha256": "281c3ffe3db8f1e317ab7aa533728cf684ca30efb95b9c39f364ded7ef7ececb"
+    },
+    "run_cooperative_unit_control_tests.py": {
+      "bytes": 7093,
+      "sha256": "59b8ad5a4619cc93af2a87be3c162cb8cb3978886e19d7261ebc3a31d4eada1e"
+    },
+    "cooperative-unit-control.md": {
+      "bytes": 6985,
+      "sha256": "86a7ad01e64c536720fc504b7774571014e6996dc18cf984811cb4a9b1c6a8e6"
+    },
+    "test_cooperative_authorization_independent.py": {
+      "bytes": 11878,
+      "sha256": "b5a05ce25282f06caae48ef565dd5b31d7161f9c57a5178c6bba654c25995a4b"
+    }
+  },
+  "unchangedSourcePins": {
+    "deployment_lease.py": {
+      "bytes": 10400,
+      "sha256": "994ff96e6218e77d5176157366d2714c169fafd2b49a8a8d706f6bc8c206477f"
+    },
+    "maintenance_journal.py": {
+      "bytes": 17735,
+      "sha256": "9dae726c7fed30219dc1d57a79064688966692710d52af47efb222fb94f9c677"
+    }
+  },
+  "commands": [
+    {
+      "name": "prepare",
+      "command": [
+        "C:\\Users\\pp\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+        "-B",
+        "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\run_cooperative_unit_control_tests.py",
+        "--prepare-only"
+      ],
+      "exitCode": 0,
+      "stdout": {
+        "bytes": 713,
+        "sha256": "0dfb5b41d1a0b0f23612cb2da73b3199a43c038535b1839204f4f731ad9f1a3e"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "local",
+      "command": [
+        "C:\\Users\\pp\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+        "-B",
+        "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\run_cooperative_unit_control_tests.py",
+        "--local"
+      ],
+      "exitCode": 0,
+      "stdout": {
+        "bytes": 209,
+        "sha256": "86cd5a372716cfd26596cf5305b4a08c16db1cc0384f1efa0da29f162eddce23"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "independent",
+      "command": [
+        "C:\\Users\\pp\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+        "-B",
+        "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\test_cooperative_authorization_independent.py"
+      ],
+      "exitCode": 0,
+      "stdout": {
+        "bytes": 556,
+        "sha256": "d6f9a22fa16952f2ed49c414a6b57d97b43cc7f31be15332c4ab5f94f0eef262"
+      },
+      "stderr": {
+        "bytes": 1273,
+        "sha256": "eee5a0d40b55663f97e58917a48623e4f6403026c7a85e644bdde2c9c0c8b287"
+      }
+    }
+  ],
+  "serverActions": 0,
+  "deploymentReady": false,
+  "passed": true
+}

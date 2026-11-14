@@ -1,0 +1,124 @@
+{
+  "format": "ido-stage17-independent-final-review-v1",
+  "status": "reviewed-no-remaining-blocker-within-bounded-local-library-scope",
+  "sourcePins": {
+    "cooperative_unit_control.py": {
+      "bytes": 19787,
+      "sha256": "c2afdd9dd7a8e337006aeefcda63afe9bdfa47d723797beddfb7951960bec68e"
+    },
+    "test_cooperative_unit_control_linux.py": {
+      "bytes": 17106,
+      "sha256": "281c3ffe3db8f1e317ab7aa533728cf684ca30efb95b9c39f364ded7ef7ececb"
+    },
+    "run_cooperative_unit_control_tests.py": {
+      "bytes": 7093,
+      "sha256": "59b8ad5a4619cc93af2a87be3c162cb8cb3978886e19d7261ebc3a31d4eada1e"
+    },
+    "cooperative-unit-control.md": {
+      "bytes": 6985,
+      "sha256": "86a7ad01e64c536720fc504b7774571014e6996dc18cf984811cb4a9b1c6a8e6"
+    }
+  },
+  "independentTest": {
+    "bytes": 11878,
+    "sha256": "b5a05ce25282f06caae48ef565dd5b31d7161f9c57a5178c6bba654c25995a4b"
+  },
+  "originalRed": {
+    "testCount": 4,
+    "failedAssertions": 4,
+    "sourceSha256": "93fa2a1f0bd33e13081473d7bf623bdde99954be3ee5d5017e3c2f113326b452",
+    "authoritativeCapture": "authorization-red-v2.capture.json",
+    "issues": [
+      "Inventory callback could complete or revoke the parent token during the final child authorization boundary.",
+      "Child authorization did not recheck the original parent run guard."
+    ],
+    "testsDoNotImplyFourDistinctProductionDefects": true
+  },
+  "finalIndependent": {
+    "testCount": 7,
+    "originalRegressionTests": 4,
+    "additionalRegressionTests": 3,
+    "passed": true,
+    "skipped": 0,
+    "persistenceMocked": true,
+    "leaseMocked": true,
+    "systemdMocked": true,
+    "realParentAndChildControlMethods": true,
+    "externalActionsExecuted": 0,
+    "additionalCases": [
+      "Child guard dynamically revokes parent guard.",
+      "Child success leaves the parent attempted and cannot advance stop-old-owner.",
+      "Stop took effect but its response is lost: unknown remains terminal without redispatch."
+    ]
+  },
+  "implementationReview": [
+    "Full parent inventory bytes remain bound to the immutable plan; the chosen subset equals its parent entries, without erasing excluded or unknown domains.",
+    "Each child dispatch checks live parent token identity/state and the original parent run guard; the complete binding is checked after callbacks.",
+    "Consumed but unauthorized tokens cannot confirm or record an unknown dispatched result. Existing or partially written child directories confer no replay right.",
+    "Exclusive per-unit attempts, fsync and exact readback precede one-shot dispatch; command or persistence uncertainty seals the child and prevents later actions.",
+    "No library call completes the parent action. Successful finite-domain suppression leaves suppress-writers attempted and does not authorize owner stop or handoff.",
+    "During an actual parent completion callback, child evidence is read-only; child dispatch remains refused. The test alone records parent unknown.",
+    "Stop-only fixed command shapes contain no mask, restart, daemon reload or recovery. Missing cgroup.events in an extant group is not treated as an empty group.",
+    "Final unit observations occur after inventory and ledger callbacks; they are point-in-time observations, not continuous isolation.",
+    "The local fixture records transient-unit creation pending before dispatch; unacknowledged creation retains a marker and blocks a false all-clean report. This exceptional creation branch received static review, not an additional fault-injection run."
+  ],
+  "reviewedLinuxEvidence": {
+    "proof": {
+      "bytes": 13689,
+      "sha256": "a17e522082cbbbd58a0a161458e44f81d42402ad00bf9d851ddd672f1ae5d721"
+    },
+    "actualLinuxCases": 7,
+    "actualManagerCases": 2,
+    "otherActualFilesystemCases": 5,
+    "realOriginalRootLeaseAndParentChildJournalChain": true,
+    "syntheticBusinessWork": true,
+    "syntheticProgressHistory": true,
+    "productionAdmissionClosed": false,
+    "productionInventoryAuthenticated": false,
+    "actualCgroupKernelTestForMissingEvents": false,
+    "dockerOrDatabaseOperations": false,
+    "cleanup": {
+      "directoryRemoved": true,
+      "allOwnUnitsRemoved": true,
+      "verifiedFiles": 56
+    },
+    "stderr": {
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    "stderrNonempty": true,
+    "stderrDescription": "Raw WSL localhost proxy warning retained; it is not an empty error stream.",
+    "formalOpsPathExecutedAtReviewTime": false
+  },
+  "writerSourceInventory": {
+    "bytes": 22187,
+    "sha256": "75e79b37478681a61ad42897d14fc9fc86d496111cda3576701a1746f3769d3a",
+    "reviewedLockTests": 4,
+    "actualLinuxFlockAndFork": true,
+    "backupOnceExecuted": false,
+    "review33PruneExecuted": false,
+    "describesSourceContractsNotCurrentHostAuthentication": true
+  },
+  "remainingBoundaries": {
+    "parentSuppressionConfirmed": false,
+    "globalQuiescence": false,
+    "writerQuiescenceVerified": false,
+    "activationMaskInstalled": false,
+    "isolationAfterLeaseRelease": false,
+    "productionInventoryAuthenticated": false,
+    "full0149ControllerIntegrated": false,
+    "deploymentReady": false,
+    "stage16DockerNamespaceBlockStillSeparate": true
+  },
+  "formalTestEntry": {
+    "command": "python -B ops/launch-release-20261112/test_cooperative_authorization_independent.py",
+    "defaultsToSameDirectoryCoreAndParent": true,
+    "workspaceFallbackNotUsedInFormalLocation": true
+  },
+  "historicalReportingCorrection": {
+    "firstCapture": "authorization-red.capture.json",
+    "correction": "The first red run hardcoded originalParentAuthorizationMethodExecuted=true in its reporter. The four failing assertions were valid. red-v2 reports zero observed original parent guard invocations; the first raw capture is retained as historical, not the report entry point."
+  },
+  "serverActionsExecutedByPeer": 0,
+  "actualRepositoryWritesByPeer": 0
+}

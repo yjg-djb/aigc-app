@@ -1,0 +1,115 @@
+{
+  "format": "ido-stage17-peer-copy-manifest-v1",
+  "sourceFiles": [
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-control-independent-20261114-v1\\test_cooperative_authorization_independent.py",
+      "destination": "ops/launch-release-20261112/test_cooperative_authorization_independent.py",
+      "bytes": 11878,
+      "sha256": "b5a05ce25282f06caae48ef565dd5b31d7161f9c57a5178c6bba654c25995a4b"
+    }
+  ],
+  "publicEvidence": [
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-control-independent-20261114-v1\\independent-review.json",
+      "destination": "peer/independent-review.json",
+      "bytes": 5961,
+      "sha256": "f263337273f47007a4542e24fb65516ca4f06b9c5e27ab090a4ecfabcc65d341",
+      "role": "review-or-test-evidence"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-control-independent-20261114-v1\\review-plan.json",
+      "destination": "peer/review-plan.json",
+      "bytes": 3502,
+      "sha256": "f41ba92f363d760d9a8228b7e6407d9c2907490ebcaab67d245193c61abd2963",
+      "role": "review-or-test-evidence"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-control-independent-20261114-v1\\finalize_review.py",
+      "destination": "peer/finalize_review.py",
+      "bytes": 10165,
+      "sha256": "44ea61c04200489924f57f3528e4aec75e191d0b354cf66ab2c33f8dd76750c4",
+      "role": "review-or-test-evidence"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-control-independent-20261114-v1\\authorization-final.capture.json",
+      "destination": "peer/authorization-final.capture.json",
+      "bytes": 1085,
+      "sha256": "ea122426057195c2dc23968b5e6fa6436d3d3e0289016c237c5afbec38cb9f0b",
+      "role": "review-or-test-evidence"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-control-independent-20261114-v1\\authorization-final.stdout.txt",
+      "destination": "peer/authorization-final.stdout.txt",
+      "bytes": 556,
+      "sha256": "d6f9a22fa16952f2ed49c414a6b57d97b43cc7f31be15332c4ab5f94f0eef262",
+      "role": "review-or-test-evidence"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-control-independent-20261114-v1\\authorization-final.stderr.txt",
+      "destination": "peer/authorization-final.stderr.txt",
+      "bytes": 1273,
+      "sha256": "0661cc5927e6e0f2fd98177ed934bca6531f42c93b8992394f1c5afb054b4e2c",
+      "role": "review-or-test-evidence"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-control-independent-20261114-v1\\authorization-red-v2.capture.json",
+      "destination": "peer/authorization-red-v2.capture.json",
+      "bytes": 511,
+      "sha256": "5b02fb145f3c94451ca27ebdfb881726a7a76626fb1f8a8d4214a16aa958d2cc",
+      "role": "review-or-test-evidence"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-control-independent-20261114-v1\\authorization-red-v2.stdout.txt",
+      "destination": "peer/authorization-red-v2.stdout.txt",
+      "bytes": 558,
+      "sha256": "9a7e62679139e2054af995587cca3d4412f42e26c4ed48af7ad45e392a15646e",
+      "role": "review-or-test-evidence"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-control-independent-20261114-v1\\authorization-red-v2.stderr.txt",
+      "destination": "peer/authorization-red-v2.stderr.txt",
+      "bytes": 4475,
+      "sha256": "6e6a4102fd28085b903d47c60f73d5947aa699f50bfac9e9159319f4446d6f90",
+      "role": "review-or-test-evidence"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-control-independent-20261114-v1\\cooperative_unit_control.red.py",
+      "destination": "peer/cooperative_unit_control.red.py",
+      "bytes": 18171,
+      "sha256": "93fa2a1f0bd33e13081473d7bf623bdde99954be3ee5d5017e3c2f113326b452",
+      "role": "review-or-test-evidence"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-control-independent-20261114-v1\\test_cooperative_authorization_independent.red.py",
+      "destination": "peer/test_cooperative_authorization_independent.red.py",
+      "bytes": 6020,
+      "sha256": "c9cd12a84ef37bfef975340ff3fa7d8b5c845fcad01a8d54f3a29a3ceca8b215",
+      "role": "review-or-test-evidence"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-control-independent-20261114-v1\\authorization-red.capture.json",
+      "destination": "peer/authorization-red.capture.json",
+      "bytes": 321,
+      "sha256": "ecc0a32f661bb74889256965dbec6d740cd21e628efb32c0f825445b24005314",
+      "role": "historical-reporting-field-corrected"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-control-independent-20261114-v1\\authorization-red.stdout.txt",
+      "destination": "peer/authorization-red.stdout.txt",
+      "bytes": 523,
+      "sha256": "37a0c635d1946e9b11bd49aab9a58a880a507a9242c7c5108de8c42e78cdff70",
+      "role": "historical-reporting-field-corrected"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-control-independent-20261114-v1\\authorization-red.stderr.txt",
+      "destination": "peer/authorization-red.stderr.txt",
+      "bytes": 4475,
+      "sha256": "0c2f68dcd3fbd7177dd4d11f54b2747d4c0120429c2ec74dc834e84bda75a88b",
+      "role": "historical-reporting-field-corrected"
+    }
+  ],
+  "excludesFixturesCredentialsAndUnitPayloads": true,
+  "originalFourRedThenFinalSevenGreen": true,
+  "trueManagerAndMockCountsMustRemainSeparate": true,
+  "deploymentReady": false
+}

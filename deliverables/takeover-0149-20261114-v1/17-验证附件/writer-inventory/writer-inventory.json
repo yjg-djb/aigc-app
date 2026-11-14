@@ -1,0 +1,535 @@
+{
+  "format": "ido-writer-inventory-design-v1",
+  "sourceCommit": "9426f851b1179805fd74d5bd543f88d9182b0888",
+  "scope": "two cooperative service entrypoints only; not whole-host writer closure",
+  "sourceSnapshotReportSha256": "d35642305f6147d5b5c524390ed2cbaf3021acdd3b37c61b6843a9bf7c038fb2",
+  "observation": {
+    "repositoryPath": "deliverables/takeover-0149-20261114-v1/06b-状态文件与托管详情-用户回传.json",
+    "bytes": 26495,
+    "sha256": "433d42a845cfe4396b435a549661e5e486d2b27d1507b1b14d594c7237c0a0aa",
+    "observedAt": "2026-11-14T10:44:29.463947+00:00",
+    "unitBytesAuthenticated": false,
+    "writerQuiescenceVerified": false
+  },
+  "collaborators": [
+    {
+      "id": "daily-backup",
+      "service": "ido-db-backup-34bcd68236c945dcaa6c181b1d505867.service",
+      "timer": "ido-db-backup-34bcd68236c945dcaa6c181b1d505867.timer",
+      "installedRunner": "/var/lib/ido-db-backups-34bcd68236c945dcaa6c181b1d505867/backup.py",
+      "action": "backup",
+      "classification": "cooperative-source-reviewed-host-authentication-pending",
+      "sourceRefs": [
+        {
+          "source": "ops/database-backup-20261109/backup.py",
+          "snapshot": "source-snapshots/backup-source.py",
+          "line": 75,
+          "endLine": 85,
+          "sourceSha256": "a222dc25499f2c570a55537a3c3f276dc31d87ac44a838d42f3fc38a18dfa059"
+        },
+        {
+          "source": "ops/database-backup-20261109/backup.py",
+          "snapshot": "source-snapshots/backup-source.py",
+          "line": 114,
+          "endLine": 125,
+          "sourceSha256": "a222dc25499f2c570a55537a3c3f276dc31d87ac44a838d42f3fc38a18dfa059"
+        },
+        {
+          "source": "ops/database-backup-20261109/backup.py",
+          "snapshot": "source-snapshots/backup-source.py",
+          "line": 150,
+          "endLine": 197,
+          "sourceSha256": "a222dc25499f2c570a55537a3c3f276dc31d87ac44a838d42f3fc38a18dfa059"
+        },
+        {
+          "source": "ops/database-backup-20261109/backup.py",
+          "snapshot": "source-snapshots/backup-source.py",
+          "line": 211,
+          "endLine": 231,
+          "sourceSha256": "a222dc25499f2c570a55537a3c3f276dc31d87ac44a838d42f3fc38a18dfa059"
+        },
+        {
+          "source": "ops/database-backup-20261109/backup.py",
+          "snapshot": "source-snapshots/backup-source.py",
+          "line": 237,
+          "endLine": 264,
+          "sourceSha256": "a222dc25499f2c570a55537a3c3f276dc31d87ac44a838d42f3fc38a18dfa059"
+        },
+        {
+          "source": "ops/database-backup-20261109/backup.py",
+          "snapshot": "source-snapshots/backup-source.py",
+          "line": 300,
+          "endLine": 327,
+          "sourceSha256": "a222dc25499f2c570a55537a3c3f276dc31d87ac44a838d42f3fc38a18dfa059"
+        }
+      ],
+      "effectsWithinLease": [
+        "private backup intent/key/ciphertext/verification receipts",
+        "disposable restore-container create/write/remove without business volume",
+        "backup-folder retention deletion",
+        "install action unit/runner creation and timer enable"
+      ],
+      "liveDatabaseWrites": 0,
+      "liveDatabaseReads": true,
+      "beforeLeaseEffects": [
+        "target identity checks; process umask/RLIMIT change",
+        "stdlib-only sealed backup module initialization; no call to backup/restore",
+        "systemd activation/journal output are outside this application lock"
+      ],
+      "lock": {
+        "path": "/var/lib/ido-ai-deployment-34bcd68236c945dcaa6c181b1d505867/lock",
+        "api": "fcntl.flock(LOCK_EX | LOCK_NB)",
+        "create": false,
+        "acquiredBefore": "install / backup_once / retention",
+        "release": "finally os.close(lock) after entire action",
+        "busyOutcome": "db-backup-skipped-maintenance-busy, exit 0",
+        "openFlags": [
+          "O_RDWR",
+          "O_NOFOLLOW",
+          "O_CLOEXEC"
+        ],
+        "metadataCheck": [
+          "regular",
+          "uid 0",
+          "mode 0600"
+        ],
+        "rechecksSameInodeDuringAction": false,
+        "durableIntentConsulted": false
+      },
+      "manualLauncherOutsideLease": {
+        "sourceRefs": [
+          {
+            "source": "ops/database-backup-20261109/prepare-backup.py",
+            "snapshot": "source-snapshots/prepare-backup.py",
+            "line": 78,
+            "endLine": 88,
+            "sourceSha256": "614032fec20bc268805ff319396a93a43fedac52f204e33f58d0b581af522e9a"
+          }
+        ],
+        "effects": [
+          "new installation folder",
+          "run.py/progress.log",
+          "systemd-run install request"
+        ],
+        "repeatForbiddenByR6": true
+      },
+      "authenticationRequired": [
+        "reconstruct sealed runner from pinned original prepare-backup source commit and authenticated backup module; compare full bytes",
+        "exact generated service/timer bytes and no drop-ins",
+        "original fixed lock inode and private ancestor identities",
+        "effective manager fragment/drop-ins/commands/state and end recheck"
+      ],
+      "sourceInstalledAuthenticated": false,
+      "effectiveUnitsAuthenticated": false,
+      "observedService": {
+        "observedAt": "2026-11-14T10:44:29.463947+00:00",
+        "snapshotRechecked": false,
+        "LoadState": "loaded",
+        "ActiveState": "inactive",
+        "SubState": "dead",
+        "UnitFileState": "static",
+        "Restart": "no",
+        "MainPID": "0",
+        "ControlPID": "0",
+        "Job": "",
+        "TriggeredBy": "ido-db-backup-34bcd68236c945dcaa6c181b1d505867.timer",
+        "Triggers": ""
+      },
+      "observedTimer": {
+        "observedAt": "2026-11-14T10:44:29.463947+00:00",
+        "snapshotRechecked": false,
+        "LoadState": "loaded",
+        "ActiveState": "active",
+        "SubState": "waiting",
+        "UnitFileState": "enabled",
+        "Restart": null,
+        "MainPID": null,
+        "ControlPID": null,
+        "Job": "",
+        "TriggeredBy": "",
+        "Triggers": "ido-db-backup-34bcd68236c945dcaa6c181b1d505867.service"
+      }
+    },
+    {
+      "id": "review33-retention",
+      "service": "ido-creation-review33-retention-34bcd68236c945dcaa6c181b1d505867.service",
+      "timer": "ido-creation-review33-retention-34bcd68236c945dcaa6c181b1d505867.timer",
+      "installedRunner": "/var/lib/ido-ai-deployment-34bcd68236c945dcaa6c181b1d505867/creation-display-switch-20261111-v1/maintenance.py",
+      "action": "prune-creation-review33",
+      "classification": "cooperative-source-reviewed-host-authentication-pending",
+      "sourceRefs": [
+        {
+          "source": "ops/creation-display-release-20261111/switch-creation.py",
+          "snapshot": "source-snapshots/switch-creation.py",
+          "line": 271,
+          "endLine": 306,
+          "sourceSha256": "d4447b1d578582c66ecaa902634035b9e41387340ea07c9f7577c6aa66aa9cdb"
+        },
+        {
+          "source": "ops/unified-release-20261107/switch.py",
+          "snapshot": "source-snapshots/switch.py",
+          "line": 81,
+          "endLine": 100,
+          "sourceSha256": "d5e9243679a55f445dd0fb97c0410791357a97e71250809119afbc6f986a3f22"
+        },
+        {
+          "source": "ops/unified-release-20261107/switch.py",
+          "snapshot": "source-snapshots/switch.py",
+          "line": 138,
+          "endLine": 150,
+          "sourceSha256": "d5e9243679a55f445dd0fb97c0410791357a97e71250809119afbc6f986a3f22"
+        },
+        {
+          "source": "ops/unified-release-20261107/switch.py",
+          "snapshot": "source-snapshots/switch.py",
+          "line": 432,
+          "endLine": 440,
+          "sourceSha256": "d5e9243679a55f445dd0fb97c0410791357a97e71250809119afbc6f986a3f22"
+        },
+        {
+          "source": "ops/unified-release-20261107/database.py",
+          "snapshot": "source-snapshots/database.py",
+          "line": 150,
+          "endLine": 170,
+          "sourceSha256": "820410540dd3fc7fdb02ed852105caee3fd34e149a93c6a78b115e5531a1388c"
+        },
+        {
+          "source": "ops/unified-release-20261107/retention.py",
+          "snapshot": "source-snapshots/retention.py",
+          "line": 22,
+          "endLine": 63,
+          "sourceSha256": "996815497522a5d1d28d30287923c7d8ce01b8d06a9b8aa290df0ff666523fb3"
+        },
+        {
+          "source": ".tmp/creation-display-release-20261111-v1/sealed/management/switch-management-login-runtime.py",
+          "snapshot": "source-snapshots/switch-management-login-runtime.py",
+          "line": 363,
+          "endLine": 363,
+          "sourceSha256": "72bbfea99098244acd1a1910ede1d6bdd7336b713f180d21c47b7e85f2bf5297"
+        }
+      ],
+      "effectsWithinLease": [
+        "temporary Docker client config under private deployment directory for prune",
+        "database transaction DELETE recommendation sessions older than30days and viewing history older than90days"
+      ],
+      "liveDatabaseWrites": true,
+      "liveDatabaseReads": true,
+      "beforeLeaseEffects": [
+        "fixed-source/receipt/runtime byte checks and in-memory derivation",
+        "C.target process-local umask/RLIMIT/prctl",
+        "Progress may mkdir PRIVATE / O_CREAT lock if missing: original-path authentication must forbid this absent/replaced case",
+        "systemd activation/journal output are outside this application lock"
+      ],
+      "lock": {
+        "path": "/var/lib/ido-ai-deployment-34bcd68236c945dcaa6c181b1d505867/lock",
+        "api": "original C.Progress -> fcntl.flock(LOCK_EX | LOCK_NB)",
+        "create": true,
+        "acquiredBefore": "Host construction and maintain/DATABASE.prune",
+        "release": "switch-creation finally host.close -> inherited progress.close",
+        "busyOutcome": "nonblocking exception, no prune",
+        "openFlags": [
+          "O_RDWR",
+          "O_CREAT",
+          "O_NOFOLLOW",
+          "O_CLOEXEC"
+        ],
+        "metadataCheck": [
+          "regular",
+          "uid 0",
+          "mode 0600",
+          "nlink 1"
+        ],
+        "rechecksSameInodeDuringAction": true,
+        "recheckSource": {
+          "source": "ops/unified-release-20261107/switch.py",
+          "snapshot": "source-snapshots/switch.py",
+          "line": 138,
+          "endLine": 150,
+          "sourceSha256": "d5e9243679a55f445dd0fb97c0410791357a97e71250809119afbc6f986a3f22"
+        },
+        "durableIntentConsulted": false
+      },
+      "additionalPreconditions": [
+        "selected after runtime",
+        "full runtime health",
+        "exact completion record",
+        "no failure/recovered-old/recovery-required record",
+        "current timer enabled and exact bytes",
+        "fixed DB identity and transaction advisory lock"
+      ],
+      "authenticationRequired": [
+        "reuse authenticated original creation-v2 publication chain to derive current maintenance runner bytes; never execute unknown host runner",
+        "derive current retention unit bytes with exact current runner path",
+        "original fixed lock inode and private ancestor identities",
+        "effective manager fragment/drop-ins/commands/state and end recheck"
+      ],
+      "sourceInstalledAuthenticated": false,
+      "effectiveUnitsAuthenticated": false,
+      "observedService": {
+        "observedAt": "2026-11-14T10:44:29.463947+00:00",
+        "snapshotRechecked": false,
+        "LoadState": "loaded",
+        "ActiveState": "inactive",
+        "SubState": "dead",
+        "UnitFileState": "static",
+        "Restart": "no",
+        "MainPID": "0",
+        "ControlPID": "0",
+        "Job": "",
+        "TriggeredBy": "ido-creation-review33-retention-34bcd68236c945dcaa6c181b1d505867.timer",
+        "Triggers": ""
+      },
+      "observedTimer": {
+        "observedAt": "2026-11-14T10:44:29.463947+00:00",
+        "snapshotRechecked": false,
+        "LoadState": "loaded",
+        "ActiveState": "active",
+        "SubState": "waiting",
+        "UnitFileState": "enabled",
+        "Restart": null,
+        "MainPID": null,
+        "ControlPID": null,
+        "Job": "",
+        "TriggeredBy": "",
+        "Triggers": "ido-creation-review33-retention-34bcd68236c945dcaa6c181b1d505867.service"
+      }
+    }
+  ],
+  "excludedDomains": [
+    {
+      "id": "original-owner-and-recovery",
+      "units": [
+        "ido-mobile-candidate-v1.service",
+        "ido-mobile-candidate-v1-recovery.service"
+      ],
+      "rootLeaseCovered": false,
+      "ownerLock": "/var/lib/ido-mobile-candidate-v1/owner.lock",
+      "sourceRefs": [
+        {
+          "source": ".tmp/creation-display-release-20261111-v1/runtime/runtime/linux-state.py",
+          "snapshot": "source-snapshots/linux-state.py",
+          "line": 101,
+          "endLine": 143,
+          "sourceSha256": "bb88e338bcdb8682f3a312bd33384e004205929149c493fdf92a64a7f1f95a04"
+        },
+        {
+          "source": ".tmp/creation-display-release-20261111-v1/runtime/runtime/linux-runner.py",
+          "snapshot": "source-snapshots/linux-runner.py",
+          "line": 48,
+          "endLine": 119,
+          "sourceSha256": "c18f5573fdc652eb1ffb37a02167c0207e43354513e7ab218701b9e6b69015fb"
+        },
+        {
+          "source": ".tmp/creation-display-release-20261111-v1/runtime/runtime/linux-service.py",
+          "snapshot": "source-snapshots/linux-service.py",
+          "line": 32,
+          "endLine": 46,
+          "sourceSha256": "94074efacb21c018784cf6774355fc8cf0b187fc26c9cba7f5291043e3270bc0"
+        },
+        {
+          "source": "ops/mobile-candidate/session-review-unit-switch.py",
+          "snapshot": "source-snapshots/session-review-unit-switch.py",
+          "line": 28,
+          "endLine": 38,
+          "sourceSha256": "8274cf8be68c03525999f3c5a25a321ad6b0e29f45c38c9621aa797895f416ea"
+        }
+      ],
+      "knownAutomaticPaths": [
+        "main start pulls recovery via Requires+After",
+        "main ExecStopPost invokes recover",
+        "main failure triggers OnFailure recovery",
+        "watchdog failure can end main and initiate cleanup"
+      ],
+      "knownAutomaticMainRestart": false,
+      "effectiveRestartObserved": "no",
+      "restartAbsentClaimOnlyUnderExactKnownEffectiveBytes": true,
+      "unknownReverseActivatorsExcluded": false,
+      "recoveryPurpose": "stop-only recorded resources, no new starts"
+    },
+    {
+      "id": "container-business-writers",
+      "members": [
+        "api",
+        "agent",
+        "identity"
+      ],
+      "rootLeaseCovered": false,
+      "sourceOfMembership": "06b observed owner state six containers; app-worker code is code-reachable not current host byte authentication",
+      "required": "close ingress and drain then stop via authenticated owner; root deployment lease alone does not inhibit API/Agent/identity writes"
+    },
+    {
+      "id": "signer",
+      "units": [
+        "ido-alipay-signer.service"
+      ],
+      "rootLeaseCovered": "unproven",
+      "effectiveRestartObserved": "on-failure",
+      "actualUnitGeneratorLocated": false,
+      "actualLauncherAuthenticated": false,
+      "required": "fixed unit+Exec path and launcher bytes; socket peers/network/mount/DB-access scope; keep unknown until proved"
+    },
+    {
+      "id": "certbot",
+      "units": [
+        "certbot.service",
+        "certbot.timer"
+      ],
+      "rootLeaseCovered": false,
+      "sourceRefs": [
+        {
+          "source": "ops/production-entry-20261111/api-renewal-deploy-hook.sh.in",
+          "snapshot": "source-snapshots/renewal-hook.sh.in",
+          "line": 35,
+          "endLine": 43,
+          "sourceSha256": "3a03299b68b74601dd53b953709ab0e2c3bda439663461726b6cbf1748570f15"
+        },
+        {
+          "source": "ops/production-entry-20261111/configure-renewal.py",
+          "snapshot": "source-snapshots/configure-renewal.py",
+          "line": 39,
+          "endLine": 43,
+          "sourceSha256": "6fdfb1005dea667dfa465d2de58aef54ad227195b529d3691bead93f1b1a7a88"
+        }
+      ],
+      "knownEffects": [
+        "certificate lineage/key/renewal-state writes",
+        "nginx config test and reload"
+      ],
+      "required": "separate trigger/active-process/hook authentication and safe inhibition or justified out-of-scope proof; root lease is not its fence"
+    },
+    {
+      "id": "historical-retention",
+      "orderingOnlyPairs": [
+        {
+          "service": "ido-feed-retention-34bcd68236c945dcaa6c181b1d505867.service",
+          "timer": "ido-feed-retention-34bcd68236c945dcaa6c181b1d505867.timer"
+        },
+        {
+          "service": "ido-mainline-v2-retention-34bcd68236c945dcaa6c181b1d505867.service",
+          "timer": "ido-mainline-v2-retention-34bcd68236c945dcaa6c181b1d505867.timer"
+        },
+        {
+          "service": "ido-mainline-web-retention-34bcd68236c945dcaa6c181b1d505867.service",
+          "timer": "ido-mainline-web-retention-34bcd68236c945dcaa6c181b1d505867.timer"
+        },
+        {
+          "service": "ido-mainline-ai-retention-34bcd68236c945dcaa6c181b1d505867.service",
+          "timer": "ido-mainline-ai-retention-34bcd68236c945dcaa6c181b1d505867.timer"
+        },
+        {
+          "service": "ido-photos-fix-retention-34bcd68236c945dcaa6c181b1d505867.service",
+          "timer": "ido-photos-fix-retention-34bcd68236c945dcaa6c181b1d505867.timer"
+        },
+        {
+          "service": "ido-creation-review5-retention-34bcd68236c945dcaa6c181b1d505867.service",
+          "timer": "ido-creation-review5-retention-34bcd68236c945dcaa6c181b1d505867.timer"
+        }
+      ],
+      "observedOld32Service": {
+        "observedAt": "2026-11-14T10:44:29.463947+00:00",
+        "snapshotRechecked": false,
+        "LoadState": "loaded",
+        "ActiveState": "failed",
+        "SubState": "failed",
+        "UnitFileState": "static",
+        "Restart": "no",
+        "MainPID": "0",
+        "ControlPID": "0",
+        "Job": "",
+        "TriggeredBy": "",
+        "Triggers": ""
+      },
+      "observedOld32Timer": {
+        "observedAt": "2026-11-14T10:44:29.463947+00:00",
+        "snapshotRechecked": false,
+        "LoadState": "loaded",
+        "ActiveState": "inactive",
+        "SubState": "dead",
+        "UnitFileState": "disabled",
+        "Restart": null,
+        "MainPID": null,
+        "ControlPID": null,
+        "Job": "",
+        "TriggeredBy": "",
+        "Triggers": "ido-creation-review32-retention-34bcd68236c945dcaa6c181b1d505867.service"
+      },
+      "installedBytesAuthenticated": false,
+      "classification": "six groups only in Docker ordering; old32 separately observed failed/no PID + disabled timer; not included as cooperative authority"
+    },
+    {
+      "id": "docker-nginx-infrastructure",
+      "units": [
+        "docker.service",
+        "docker.socket",
+        "nginx.service"
+      ],
+      "rootLeaseCovered": false,
+      "required": "keep required infrastructure; authenticate Docker restart policy/socket and Nginx reload sources, never stop daemon merely to stop app writers"
+    }
+  ],
+  "gates": {
+    "withinHeldLease": [
+      "two exact installed entrypoints authenticated",
+      "fixed original lock exists and continuously held; never replace or reacquire as continuity",
+      "timer old state recorded and pause result verified",
+      "service Job/PID/cgroup status separately resolved; NB lock does not prove empty cgroup",
+      "no unverified child or manual writer allowed in protected scope"
+    ],
+    "afterLeaseLoss": [
+      "no claim of persistent inhibition",
+      "new durable journal does not change old entrypoint behavior",
+      "fail closed on owner/controller liveness loss; separate crash-safe trigger protocol still required"
+    ],
+    "unknownRefusals": [
+      "WRITER_SOURCE_UNAUTHENTICATED",
+      "WRITER_UNIT_CHANGED",
+      "WRITER_TRIGGER_UNKNOWN",
+      "WRITER_LOCK_CHANGED",
+      "WRITER_JOB_OR_PROCESS_UNRESOLVED",
+      "WRITER_PARENT_INVENTORY_MISMATCH",
+      "WRITER_SCOPE_NOT_COVERED"
+    ],
+    "childDomainBoundToParent": true,
+    "childDomainMayOmitParentUnknownsAndClaimAllWriters": false
+  },
+  "minimumNextHostReadOnlyFacts": [
+    "fresh fixed-host original baseline authentication in same collector process; then exact two installed runner byte comparisons (only hashes/matches emitted)",
+    "four fixed service/timer files: nofollow metadata+hash+derived-byte match, full allowed drop-in set, effective FragmentPath/DropInPaths/NeedDaemonReload/Exec normalized-match flags; no Env/credentials plaintext",
+    "original root lock+Progress ancestors and leaf identity, mode/uid/nlink/size; bounded original Progress manifest/revision/hash; no lock acquisition during this observation",
+    "service Load/Active/Sub/Result/Restart/Type/MainPID/ControlPID/Job/InvocationID/ControlGroup + cgroup-populated/task count; timer Unit/Triggers/TriggeredBy/Persistent/schedule/enable state; repeat all four at end",
+    "bounded relevant reverse activation names/unknown count for parent inventory, not merely After/Before ordering; record any new activator as blocker",
+    "parent must retain main/recovery/signer/certbot/historical timer unknowns; child snapshot success cannot set parent all-writer quiescence true"
+  ],
+  "localValidation": {
+    "realLinuxRootTmpfs": true,
+    "realForkedFlockTests": 4,
+    "originalProgressClass": {
+      "source": ".tmp/creation-display-release-20261111-v1/runtime/operations/deployment-common.py",
+      "snapshot": "source-snapshots/deployment-common.py",
+      "line": 178,
+      "endLine": 220,
+      "sourceSha256": "087c757c62e93992b041b44af16ebe4730d073e9900d6f4d0dd48fb1972c7e07"
+    },
+    "backupLockFunction": {
+      "source": "ops/database-backup-20261109/backup.py",
+      "snapshot": "source-snapshots/backup-source.py",
+      "line": 114,
+      "endLine": 125,
+      "sourceSha256": "a222dc25499f2c570a55537a3c3f276dc31d87ac44a838d42f3fc38a18dfa059"
+    },
+    "globalsReplaced": [
+      "common.PRIVATE",
+      "backup.PRIVATE"
+    ],
+    "businessActionsExecuted": false,
+    "hostAuthenticated": false,
+    "proof": "linux-validation/evidence.json"
+  },
+  "authorityAuthenticated": false,
+  "allWritersEnumerated": false,
+  "writerQuiescenceVerified": false,
+  "servicesChanged": false,
+  "databaseWrites": 0,
+  "hostReady": false,
+  "deploymentReady": false
+}

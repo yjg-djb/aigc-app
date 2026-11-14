@@ -1,0 +1,7 @@
+{
+  "exitCode": 1,
+  "capture": "separate-byte-streams",
+  "stdoutSha256": "37a0c635d1946e9b11bd49aab9a58a880a507a9242c7c5108de8c42e78cdff70",
+  "stderrSha256": "0c2f68dcd3fbd7177dd4d11f54b2747d4c0120429c2ec74dc834e84bda75a88b",
+  "testSha256": "059abf6fad3dd701bd8df9be26a681ff8632a69d66aabcc8bcf731bf9a271022"
+}

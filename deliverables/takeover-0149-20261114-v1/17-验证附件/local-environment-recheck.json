@@ -1,0 +1,37 @@
+{
+  "configurationChanged": false,
+  "daemonApiId": "78cec614-aa95-4266-bad7-b9dcc414cbe1",
+  "deploymentReady": false,
+  "dockerDesktopState": "Running",
+  "dockerdPidofExitCode": 1,
+  "format": "ido-stage17-local-environment-recheck-v1",
+  "fullStage16RegressionRun": false,
+  "requiredDaemonNamespaceVisible": false,
+  "serverConnected": false,
+  "skipReason": "unchanged exact daemon PID prerequisite missing",
+  "sourceChanged": false,
+  "sourcePins": {
+    "docker-stdio-bridge.py": {
+      "bytes": 5166,
+      "sha256": "e51b4814c6ddac98c9ac79040f6ae126feccb629fbdaa87a6008369825563ee9"
+    },
+    "staged-systemd-controller.py": {
+      "bytes": 17527,
+      "sha256": "992a53404c5feb1dc6a8e0c449249b5c3344868e01b6d5bc8bf443e8345aa7cf"
+    },
+    "staged-systemd-db.md": {
+      "bytes": 8654,
+      "sha256": "1970ea6503f2e39c25a75fd3af1b5258a366dd5cee14fd301a88604479e1c1a9"
+    },
+    "staged-systemd-entry.py": {
+      "bytes": 5416,
+      "sha256": "84ef7dd6f7e51d18e1daf01c0dba8315b7279b12e7a80a5fb8b18506c1073930"
+    },
+    "test_staged_systemd_db.py": {
+      "bytes": 20595,
+      "sha256": "fad6af7a99af0ce6084d445e7d724d729af1b6f87271cfb26447a3cd1c1f6412"
+    }
+  },
+  "toolChunk": "76a5a1",
+  "ubuntuState": "Running"
+}

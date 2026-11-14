@@ -1,0 +1,12 @@
+test_child_guard_revokes_parent_guard_before_dispatch (__main__.AuthorizationTests.test_child_guard_revokes_parent_guard_before_dispatch) ... ok
+test_inventory_callback_completes_parent_cannot_authorize_child (__main__.AuthorizationTests.test_inventory_callback_completes_parent_cannot_authorize_child) ... ok
+test_inventory_callback_revokes_parent_dispatch_cannot_authorize_child (__main__.AuthorizationTests.test_inventory_callback_revokes_parent_dispatch_cannot_authorize_child) ... ok
+test_original_parent_run_guard_revoked_cannot_be_overridden_by_child (__main__.AuthorizationTests.test_original_parent_run_guard_revoked_cannot_be_overridden_by_child) ... ok
+test_response_lost_after_actual_stop_stays_unknown_and_cannot_redispatch (__main__.AuthorizationTests.test_response_lost_after_actual_stop_stays_unknown_and_cannot_redispatch) ... ok
+test_successful_subset_does_not_complete_or_advance_parent (__main__.AuthorizationTests.test_successful_subset_does_not_complete_or_advance_parent) ... ok
+test_valid_child_authorization_rechecks_original_parent_guard (__main__.AuthorizationTests.test_valid_child_authorization_rechecks_original_parent_guard) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.012s
+
+OK

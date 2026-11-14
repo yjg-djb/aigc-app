@@ -1,0 +1,83 @@
+{
+  "deploymentReady": false,
+  "fixedSourceContractInventory": {
+    "bytes": 22187,
+    "hostUnitAuthentication": false,
+    "sha256": "75e79b37478681a61ad42897d14fc9fc86d496111cda3576701a1746f3769d3a"
+  },
+  "format": "ido-cooperating-unit-control-copy-manifest-v1",
+  "noServerCommand": true,
+  "productionEvidence": false,
+  "publicEvidence": [
+    {
+      "bytes": 13689,
+      "destination": "local-validation/cooperative-unit-validation-ab12a836731c40debca5c3d9363bc15a/proof.json",
+      "sha256": "a17e522082cbbbd58a0a161458e44f81d42402ad00bf9d851ddd672f1ae5d721",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-control-20261114-v2\\cooperative-unit-validation-ab12a836731c40debca5c3d9363bc15a\\proof.json"
+    },
+    {
+      "bytes": 10608,
+      "destination": "local-validation/cooperative-unit-validation-ab12a836731c40debca5c3d9363bc15a/stdout.txt",
+      "sha256": "11ad81b15a3680df6d66bb1e4019eefc731222857619436462e84c687d451e73",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-control-20261114-v2\\cooperative-unit-validation-ab12a836731c40debca5c3d9363bc15a\\stdout.txt"
+    },
+    {
+      "bytes": 132,
+      "destination": "local-validation/cooperative-unit-validation-ab12a836731c40debca5c3d9363bc15a/stderr.txt",
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-control-20261114-v2\\cooperative-unit-validation-ab12a836731c40debca5c3d9363bc15a\\stderr.txt"
+    },
+    {
+      "bytes": 583,
+      "destination": "local-validation/cooperative-unit-validation-ab12a836731c40debca5c3d9363bc15a/source-pins.json",
+      "sha256": "3898a78d9b3a2c8c1aeacaaf0c3b88b04cc9efaa1ed6863ab66ae3300fce4542",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-control-20261114-v2\\cooperative-unit-validation-ab12a836731c40debca5c3d9363bc15a\\source-pins.json"
+    },
+    {
+      "bytes": 1242,
+      "destination": "local-environment-recheck.json",
+      "sha256": "cf7cc9e325e4d305e0ce8544108d6173fa94f64f5509cda762cce30b4b8801ad",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-control-20261114-v2\\local-environment-recheck.json"
+    }
+  ],
+  "retainedPrivateHistoricalRuns": [
+    "cooperative-unit-validation-c42b871a862f49bd9e13b817999159c8",
+    "cooperative-unit-validation-753fc949e0404f00abfd976f6751fc41"
+  ],
+  "sourceFiles": [
+    {
+      "bytes": 19787,
+      "destination": "ops/launch-release-20261112/cooperative_unit_control.py",
+      "sha256": "c2afdd9dd7a8e337006aeefcda63afe9bdfa47d723797beddfb7951960bec68e",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-control-20261114-v2\\cooperative_unit_control.py"
+    },
+    {
+      "bytes": 17106,
+      "destination": "ops/launch-release-20261112/test_cooperative_unit_control_linux.py",
+      "sha256": "281c3ffe3db8f1e317ab7aa533728cf684ca30efb95b9c39f364ded7ef7ececb",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-control-20261114-v2\\test_cooperative_unit_control_linux.py"
+    },
+    {
+      "bytes": 7093,
+      "destination": "ops/launch-release-20261112/run_cooperative_unit_control_tests.py",
+      "sha256": "59b8ad5a4619cc93af2a87be3c162cb8cb3978886e19d7261ebc3a31d4eada1e",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-control-20261114-v2\\run_cooperative_unit_control_tests.py"
+    },
+    {
+      "bytes": 6985,
+      "destination": "ops/launch-release-20261112/cooperative-unit-control.md",
+      "sha256": "86a7ad01e64c536720fc504b7774571014e6996dc18cf984811cb4a9b1c6a8e6",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-control-20261114-v2\\cooperative-unit-control.md"
+    }
+  ],
+  "validation": {
+    "actualLinuxCases": 7,
+    "actualManagerCasesCompleted": 2,
+    "actualManagerCasesPassed": 2,
+    "actualUnitCreationAcknowledgements": 4,
+    "cleanupConfirmed": true,
+    "independentAuthorizationCases": "separate peer evidence",
+    "parentSuppressionConfirmed": false,
+    "sourceEndings": "LF"
+  }
+}

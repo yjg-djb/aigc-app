@@ -1,0 +1,54 @@
+{
+  "sources": [
+    {
+      "name": "cooperative_unit_control.py",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-control-20261114-v2\\cooperative_unit_control.py",
+      "pin": {
+        "bytes": 19787,
+        "sha256": "c2afdd9dd7a8e337006aeefcda63afe9bdfa47d723797beddfb7951960bec68e"
+      }
+    },
+    {
+      "name": "test_cooperative_unit_control_linux.py",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-control-20261114-v2\\test_cooperative_unit_control_linux.py",
+      "pin": {
+        "bytes": 17106,
+        "sha256": "281c3ffe3db8f1e317ab7aa533728cf684ca30efb95b9c39f364ded7ef7ececb"
+      }
+    },
+    {
+      "name": "run_cooperative_unit_control_tests.py",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-control-20261114-v2\\run_cooperative_unit_control_tests.py",
+      "pin": {
+        "bytes": 7093,
+        "sha256": "59b8ad5a4619cc93af2a87be3c162cb8cb3978886e19d7261ebc3a31d4eada1e"
+      }
+    },
+    {
+      "name": "cooperative-unit-control.md",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-control-20261114-v2\\cooperative-unit-control.md",
+      "pin": {
+        "bytes": 6985,
+        "sha256": "86a7ad01e64c536720fc504b7774571014e6996dc18cf984811cb4a9b1c6a8e6"
+      }
+    },
+    {
+      "name": "test_cooperative_authorization_independent.py",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-control-independent-20261114-v1\\test_cooperative_authorization_independent.py",
+      "pin": {
+        "bytes": 11878,
+        "sha256": "b5a05ce25282f06caae48ef565dd5b31d7161f9c57a5178c6bba654c25995a4b"
+      }
+    }
+  ],
+  "unchangedSourcePins": {
+    "deployment_lease.py": {
+      "bytes": 10400,
+      "sha256": "994ff96e6218e77d5176157366d2714c169fafd2b49a8a8d706f6bc8c206477f"
+    },
+    "maintenance_journal.py": {
+      "bytes": 17735,
+      "sha256": "9dae726c7fed30219dc1d57a79064688966692710d52af47efb222fb94f9c677"
+    }
+  }
+}

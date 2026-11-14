@@ -1,0 +1,47 @@
+{
+  "format": "ido-stage17-independent-review-plan-v1",
+  "scope": "Bounded cooperative writer suppression under the existing live root deployment lease",
+  "sourceContracts": {
+    "maintenance_journal.py": "9dae726c7fed30219dc1d57a79064688966692710d52af47efb222fb94f9c677",
+    "deployment_lease.py": "994ff96e6218e77d5176157366d2714c169fafd2b49a8a8d706f6bc8c206477f",
+    "stage16Draft_unit-control.py": "54513d21d95323ac9775a5a8d0f685a1cb2c0b511df7b37751057bc4597f5018"
+  },
+  "plannedCounterexamples": [
+    "A child may not dispatch under an undispatched, completed, foreign, poisoned, closed, expired or reopened parent token.",
+    "A parent or source callback invalidating the binding during child authorization must be caught by a final recheck before dispatch authorization.",
+    "Consumed but unauthorized tokens cannot confirm or record unknown as if they had dispatched; failed authorization cannot be retried.",
+    "The parent complete callback runs after parentToken.completed becomes true: readonly child evidence verification can work, but this must not enable any child attempt or authorization.",
+    "Child command response loss, child result persistence loss and parent completion persistence loss each remain terminal and cannot trigger re-dispatch or next-action advancement.",
+    "Fresh readonly reopen cannot recreate parent or child dispatch rights, including an exactly matching operation and successfully written result.",
+    "The same-boot root lease excludes only authenticated cooperative writers; a queued systemd job or live waiting process is not inferred absent from lock ownership.",
+    "Final unit observation or source changes after initial drain must not yield a successful finite-domain suppression receipt.",
+    "A completed backup/review33 child domain must leave parent suppress-writers attempted/pending, parentCompleted=false and stop-old-owner unavailable; no automatic parent completion is allowed."
+  ],
+  "knownWriterFactsPendingInventoryArtifact": {
+    "backup": "Authenticated entry obtains original root EX|NB flock before backup/install/retention and retains it until finally close.",
+    "review33Retention": "Authenticated entry constructs original C.Progress EX|NB owner before maintain/prune and closes the host finally.",
+    "ownerRecovery": "Uses a separate owner lock; stop-only cleanup remains outside this selected cooperative domain.",
+    "postCrash": "Legacy writers do not consult the new maintenance intent; once the controller dies and the lease closes, no persistent exclusion is established."
+  },
+  "systemdSources": [
+    {
+      "url": "https://www.freedesktop.org/software/systemd/man/259/systemd.unit.html",
+      "finding": "System unit search order places /etc/systemd/system above /run/systemd/system; a runtime mask file is not by itself evidence that a locally installed unit is masked."
+    },
+    {
+      "url": "https://www.freedesktop.org/software/systemd/man/257/systemctl.html",
+      "finding": "The mask operation creates a unit-name symlink in /etc or /run and is primarily useful for vendor units, not units already defined at those locations."
+    }
+  ],
+  "requiredReportBoundaries": {
+    "parentCompleted": false,
+    "exclusionDependsOnLiveLease": true,
+    "globalQuiescence": false,
+    "activationMaskInstalled": false,
+    "rebootOrControllerExitProtection": false,
+    "deploymentReady": false
+  },
+  "testsExecutedByThisPlan": 0,
+  "serverActionsExecuted": 0,
+  "actualRepositoryWrites": 0
+}

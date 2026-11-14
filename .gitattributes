@@ -207,3 +207,14 @@ deliverables/takeover-0149-20261114-v1/16-* -text whitespace=trailing-space,spac
 deliverables/takeover-0149-20261114-v1/16-验证附件/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
 deliverables/takeover-0149-20261114-v1/16-验证附件/**/*.bin binary
 deliverables/takeover-0149-20261114-v1/16-验证附件/**/*.gz binary
+
+# Cooperative writer control and its evidence retain reviewed bytes.
+ops/launch-release-20261112/cooperative_unit_control.py text eol=lf
+ops/launch-release-20261112/test_cooperative_unit_control_linux.py text eol=lf
+ops/launch-release-20261112/run_cooperative_unit_control_tests.py text eol=lf
+ops/launch-release-20261112/cooperative-unit-control.md text eol=lf
+ops/launch-release-20261112/test_cooperative_authorization_independent.py text eol=lf
+deliverables/takeover-0149-20261114-v1/17-* -text whitespace=trailing-space,space-before-tab,cr-at-eol
+deliverables/takeover-0149-20261114-v1/17-验证附件/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+deliverables/takeover-0149-20261114-v1/17-验证附件/**/*.bin binary
+deliverables/takeover-0149-20261114-v1/17-验证附件/**/*.gz binary

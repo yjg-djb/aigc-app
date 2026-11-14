@@ -1,0 +1,421 @@
+{
+  "format": "ido-launch0149-cooperative-writer-control-local-delivery-v1",
+  "status": "bounded-cooperative-control-and-formal-local-validation-complete",
+  "checkpointCommit": "9426f851b1179805fd74d5bd543f88d9182b0888",
+  "checkpointTag": "codex/takeover-0149-writer-control-before-20261114-v1",
+  "candidateSourceCommit": "5b8f22741c25ff07b4ed0a75aa5667d47695ba01",
+  "scope": "source-reviewed backup/review33 domain; source authentication and host invocation remain unimplemented",
+  "sourceInventory": {
+    "bytes": 22187,
+    "sha256": "75e79b37478681a61ad42897d14fc9fc86d496111cda3576701a1746f3769d3a"
+  },
+  "originalWriterLockValidation": {
+    "tests": 4,
+    "skipped": 0,
+    "exitCode": 0,
+    "childReaped": true,
+    "readerStopped": true,
+    "containerRemoved": true,
+    "proof": {
+      "bytes": 1579,
+      "sha256": "ca9ddd8c7cc9f215ae080071bb5c1cb0aa3da5ed8c9f25ffee233cfe9df6047f"
+    },
+    "stdout": {
+      "bytes": 1183,
+      "sha256": "d88e1588099386c41df611d532cf05b4682c76ad7afa3828ed42d52d7d39c711"
+    },
+    "testScript": {
+      "bytes": 4853,
+      "sha256": "740189531947a9237264f0364887f79f6d95910deb8c82391a5f2af8d187dbce"
+    },
+    "runner": {
+      "bytes": 2785,
+      "sha256": "3429e7c95d9d6f2bdf53cdf94a670ab4c8aeba74d778650f6723068f809b52e3"
+    },
+    "originalProgressSource": {
+      "bytes": 10161,
+      "sha256": "087c757c62e93992b041b44af16ebe4730d073e9900d6f4d0dd48fb1972c7e07"
+    },
+    "originalBackupSource": {
+      "bytes": 16295,
+      "sha256": "a222dc25499f2c570a55537a3c3f276dc31d87ac44a838d42f3fc38a18dfa059"
+    },
+    "onlyGlobalsRebound": [
+      "common.PRIVATE",
+      "backup.PRIVATE"
+    ],
+    "businessActionsRun": false,
+    "formalOpsTestEntryDelivered": false
+  },
+  "formalPathValidationPassed": true,
+  "formalPathValidation": {
+    "evidence": "17-验证附件/formal-validation/evidence.json",
+    "bytes": 3144,
+    "sha256": "f68f1662b89e3f10d81d5c0638ff4bac129c8feee240fe924bda4281d1eeb470"
+  },
+  "formalRealLinuxValidation": {
+    "evidence": "17-验证附件/formal-real-linux/proof.json",
+    "bytes": 13689,
+    "sha256": "1f5f59f6f7e9e8874180334f31e4a668d7cf03a8715e2e6b0c010976161b8204",
+    "cases": 7,
+    "actualManagerCasesCompleted": 2,
+    "actualManagerCasesPassed": 2,
+    "otherFilesystemCases": 5,
+    "actualUnitCreationAcknowledgements": 4,
+    "realRootLeaseAndParentChildJournalChain": true,
+    "businessWorkSynthetic": true,
+    "sourceAndHistoryAuthenticationSynthetic": true,
+    "actualParentUnknownCompletionCallbackVerified": true,
+    "missingCgroupEventsTestUsesRealFilesAndSyntheticKernelPath": true,
+    "cleanup": {
+      "directoryRemoved": true,
+      "errorType": null,
+      "format": "ido-cooperative-local-cleanup-v1",
+      "root": "/run/ido-cooperative-local-05ec5139-af12-4f32-bd65-fda4971f9dee",
+      "unexpectedObjects": false,
+      "verifiedFiles": 56
+    },
+    "allOwnUnitsRemoved": true,
+    "stderr": {
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    "stderrMeaning": "Raw WSL localhost proxy warning retained, not an empty stream"
+  },
+  "formalIndependentValidation": {
+    "errors": 0,
+    "externalActionsExecuted": 0,
+    "failures": 0,
+    "format": "ido-stage17-independent-authorization-tests-v1",
+    "fullControllerIntegrationVerified": false,
+    "leaseMocked": true,
+    "originalParentAuthorizationMethodExecuted": true,
+    "originalParentRunGuardCalls": 4,
+    "parentSha256": "9dae726c7fed30219dc1d57a79064688966692710d52af47efb222fb94f9c677",
+    "passed": true,
+    "persistenceMocked": true,
+    "skipped": 0,
+    "sourcePinsStable": true,
+    "sourceSha256": "c2afdd9dd7a8e337006aeefcda63afe9bdfa47d723797beddfb7951960bec68e",
+    "systemdMocked": true,
+    "tests": 7
+  },
+  "originalFourRedThenFourFixedPlusThreeAdditional": true,
+  "countsAreSeparateScopesNotAddedAcrossRepeatedRuns": true,
+  "unitCreationUnknownMarkerStaticallyReviewedNotFaultInjected": true,
+  "fullParentInventoryBoundWithoutDroppingExcludedDomains": true,
+  "childSuccessLeavesParentAttempted": true,
+  "stage16": {
+    "environmentPreconditionRecovered": false,
+    "fullRunRepeated": false,
+    "oldPassingWorkingCopyEvidenceRetained": true,
+    "configurationChanged": false
+  },
+  "installationNote": "Initial local copy precheck compared an annotated tag object to a commit, refused before mutation; dereferenced tag commit then matched the original checkpoint.",
+  "parentSuppressionConfirmed": false,
+  "globalQuiescence": false,
+  "writerQuiescenceVerified": false,
+  "productionInventoryAuthenticated": false,
+  "hostUnitBytesAuthenticated": false,
+  "activationMaskInstalled": false,
+  "isolationAfterLeaseRelease": false,
+  "oldOwnerStopIntegrated": false,
+  "postgresSessionsVerified": false,
+  "full0149ControllerIntegrated": false,
+  "serverActions": 0,
+  "serverDatabaseWrites": 0,
+  "mobileBuilds": 0,
+  "paidCalls": 0,
+  "deploymentReady": false,
+  "sourcePins": {
+    "cooperative_unit_control.py": {
+      "bytes": 19787,
+      "sha256": "c2afdd9dd7a8e337006aeefcda63afe9bdfa47d723797beddfb7951960bec68e"
+    },
+    "test_cooperative_unit_control_linux.py": {
+      "bytes": 17106,
+      "sha256": "281c3ffe3db8f1e317ab7aa533728cf684ca30efb95b9c39f364ded7ef7ececb"
+    },
+    "run_cooperative_unit_control_tests.py": {
+      "bytes": 7093,
+      "sha256": "59b8ad5a4619cc93af2a87be3c162cb8cb3978886e19d7261ebc3a31d4eada1e"
+    },
+    "cooperative-unit-control.md": {
+      "bytes": 6985,
+      "sha256": "86a7ad01e64c536720fc504b7774571014e6996dc18cf984811cb4a9b1c6a8e6"
+    },
+    "test_cooperative_authorization_independent.py": {
+      "bytes": 11878,
+      "sha256": "b5a05ce25282f06caae48ef565dd5b31d7161f9c57a5178c6bba654c25995a4b"
+    }
+  },
+  "unchangedSourcePins": {
+    "deployment_lease.py": {
+      "bytes": 10400,
+      "sha256": "994ff96e6218e77d5176157366d2714c169fafd2b49a8a8d706f6bc8c206477f"
+    },
+    "maintenance_journal.py": {
+      "bytes": 17735,
+      "sha256": "9dae726c7fed30219dc1d57a79064688966692710d52af47efb222fb94f9c677"
+    }
+  },
+  "attachments": {
+    "17-验证附件/writer-inventory/copy-manifest.json": {
+      "bytes": 10212,
+      "sha256": "d19d0509854f8474d4b70659e14fdeb13c931c3614480127ae4d873c79b009fc"
+    },
+    "17-验证附件/writer-inventory/inventory-schema.json": {
+      "bytes": 2572,
+      "sha256": "4d5ef33cfa53bad65111d379603a2b12694eba37259fd1274e0409e5291fb29b"
+    },
+    "17-验证附件/writer-inventory/linux-validation/evidence.json": {
+      "bytes": 1579,
+      "sha256": "ca9ddd8c7cc9f215ae080071bb5c1cb0aa3da5ed8c9f25ffee233cfe9df6047f"
+    },
+    "17-验证附件/writer-inventory/linux-validation/sealed-test.py": {
+      "bytes": 40357,
+      "sha256": "b478b12e843ef2b272d9e78b0a6e88535153c83687cc8ee31220576f64475ea5"
+    },
+    "17-验证附件/writer-inventory/linux-validation/stdout.txt": {
+      "bytes": 1183,
+      "sha256": "d88e1588099386c41df611d532cf05b4682c76ad7afa3828ed42d52d7d39c711"
+    },
+    "17-验证附件/writer-inventory/prepare_inventory.py": {
+      "bytes": 3054,
+      "sha256": "e2a8bb4a820f539973b4027cc70c6e4f2d4a8545038fde2173f8e91cafdc8dec"
+    },
+    "17-验证附件/writer-inventory/review.md": {
+      "bytes": 7724,
+      "sha256": "17ab351d2e1aba519ade900dfa382c6b153387ce73f29117671b6ac03792f3d7"
+    },
+    "17-验证附件/writer-inventory/run_local_lock_test.py": {
+      "bytes": 2785,
+      "sha256": "3429e7c95d9d6f2bdf53cdf94a670ab4c8aeba74d778650f6723068f809b52e3"
+    },
+    "17-验证附件/writer-inventory/source-evidence.json": {
+      "bytes": 29197,
+      "sha256": "d35642305f6147d5b5c524390ed2cbaf3021acdd3b37c61b6843a9bf7c038fb2"
+    },
+    "17-验证附件/writer-inventory/source-snapshots/archive_inspector.py": {
+      "bytes": 26568,
+      "sha256": "176ae82c30b72cddac2a37cc6120bcce4dbfc6fc88abaa275cc6211ceb25dc7d"
+    },
+    "17-验证附件/writer-inventory/source-snapshots/backup-source.py": {
+      "bytes": 16295,
+      "sha256": "a222dc25499f2c570a55537a3c3f276dc31d87ac44a838d42f3fc38a18dfa059"
+    },
+    "17-验证附件/writer-inventory/source-snapshots/capture_local_archive.py": {
+      "bytes": 10476,
+      "sha256": "8ad787bc3db8e2943d4b200d49689213f7fd1be7ee9a4a38c8415e41d979eefb"
+    },
+    "17-验证附件/writer-inventory/source-snapshots/configure-renewal.py": {
+      "bytes": 8718,
+      "sha256": "6fdfb1005dea667dfa465d2de58aef54ad227195b529d3691bead93f1b1a7a88"
+    },
+    "17-验证附件/writer-inventory/source-snapshots/database.py": {
+      "bytes": 11161,
+      "sha256": "820410540dd3fc7fdb02ed852105caee3fd34e149a93c6a78b115e5531a1388c"
+    },
+    "17-验证附件/writer-inventory/source-snapshots/deployment-common.py": {
+      "bytes": 10161,
+      "sha256": "087c757c62e93992b041b44af16ebe4730d073e9900d6f4d0dd48fb1972c7e07"
+    },
+    "17-验证附件/writer-inventory/source-snapshots/deployment_lease.py": {
+      "bytes": 10400,
+      "sha256": "994ff96e6218e77d5176157366d2714c169fafd2b49a8a8d706f6bc8c206477f"
+    },
+    "17-验证附件/writer-inventory/source-snapshots/linux-recovery.py": {
+      "bytes": 8963,
+      "sha256": "ce05a56b71b14c1e2ff19361012748c12b69c9785a2f99687a6feccc8bcdabda"
+    },
+    "17-验证附件/writer-inventory/source-snapshots/linux-runner.py": {
+      "bytes": 7410,
+      "sha256": "c18f5573fdc652eb1ffb37a02167c0207e43354513e7ab218701b9e6b69015fb"
+    },
+    "17-验证附件/writer-inventory/source-snapshots/linux-service.py": {
+      "bytes": 3310,
+      "sha256": "94074efacb21c018784cf6774355fc8cf0b187fc26c9cba7f5291043e3270bc0"
+    },
+    "17-验证附件/writer-inventory/source-snapshots/linux-state.py": {
+      "bytes": 13461,
+      "sha256": "bb88e338bcdb8682f3a312bd33384e004205929149c493fdf92a64a7f1f95a04"
+    },
+    "17-验证附件/writer-inventory/source-snapshots/prepare-backup.py": {
+      "bytes": 7658,
+      "sha256": "614032fec20bc268805ff319396a93a43fedac52f204e33f58d0b581af522e9a"
+    },
+    "17-验证附件/writer-inventory/source-snapshots/renewal-hook.sh.in": {
+      "bytes": 1383,
+      "sha256": "3a03299b68b74601dd53b953709ab0e2c3bda439663461726b6cbf1748570f15"
+    },
+    "17-验证附件/writer-inventory/source-snapshots/retention.py": {
+      "bytes": 7912,
+      "sha256": "996815497522a5d1d28d30287923c7d8ce01b8d06a9b8aa290df0ff666523fb3"
+    },
+    "17-验证附件/writer-inventory/source-snapshots/session-review-unit-switch.py": {
+      "bytes": 5905,
+      "sha256": "8274cf8be68c03525999f3c5a25a321ad6b0e29f45c38c9621aa797895f416ea"
+    },
+    "17-验证附件/writer-inventory/source-snapshots/switch-creation.py": {
+      "bytes": 25369,
+      "sha256": "d4447b1d578582c66ecaa902634035b9e41387340ea07c9f7577c6aa66aa9cdb"
+    },
+    "17-验证附件/writer-inventory/source-snapshots/switch-management-login-runtime.py": {
+      "bytes": 21298,
+      "sha256": "72bbfea99098244acd1a1910ede1d6bdd7336b713f180d21c47b7e85f2bf5297"
+    },
+    "17-验证附件/writer-inventory/source-snapshots/switch.py": {
+      "bytes": 39953,
+      "sha256": "d5e9243679a55f445dd0fb97c0410791357a97e71250809119afbc6f986a3f22"
+    },
+    "17-验证附件/writer-inventory/summary.json": {
+      "bytes": 1871,
+      "sha256": "c6fa9468bfe91ed655c097569f11f5b7bc5b5144b4fa74f7d80f59078ce0fc16"
+    },
+    "17-验证附件/writer-inventory/test_original_writer_lock_linux.py": {
+      "bytes": 4853,
+      "sha256": "740189531947a9237264f0364887f79f6d95910deb8c82391a5f2af8d187dbce"
+    },
+    "17-验证附件/writer-inventory/writer-inventory.json": {
+      "bytes": 22187,
+      "sha256": "75e79b37478681a61ad42897d14fc9fc86d496111cda3576701a1746f3769d3a"
+    },
+    "17-验证附件/component-copy-manifest.json": {
+      "bytes": 4388,
+      "sha256": "eddef21c33ccfcd9cdbd38d3fe30fac0792382105b23278a3e65e1b941737e76"
+    },
+    "17-验证附件/local-validation/cooperative-unit-validation-ab12a836731c40debca5c3d9363bc15a/proof.json": {
+      "bytes": 13689,
+      "sha256": "a17e522082cbbbd58a0a161458e44f81d42402ad00bf9d851ddd672f1ae5d721"
+    },
+    "17-验证附件/local-validation/cooperative-unit-validation-ab12a836731c40debca5c3d9363bc15a/stdout.txt": {
+      "bytes": 10608,
+      "sha256": "11ad81b15a3680df6d66bb1e4019eefc731222857619436462e84c687d451e73"
+    },
+    "17-验证附件/local-validation/cooperative-unit-validation-ab12a836731c40debca5c3d9363bc15a/stderr.txt": {
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    "17-验证附件/local-validation/cooperative-unit-validation-ab12a836731c40debca5c3d9363bc15a/source-pins.json": {
+      "bytes": 583,
+      "sha256": "3898a78d9b3a2c8c1aeacaaf0c3b88b04cc9efaa1ed6863ab66ae3300fce4542"
+    },
+    "17-验证附件/local-environment-recheck.json": {
+      "bytes": 1242,
+      "sha256": "cf7cc9e325e4d305e0ce8544108d6173fa94f64f5509cda762cce30b4b8801ad"
+    },
+    "17-验证附件/peer/copy-manifest.json": {
+      "bytes": 6117,
+      "sha256": "b89f42be11efeb51aaf91568c471449d3a2700fae8ea589c418743186d9e5ffc"
+    },
+    "17-验证附件/peer/independent-review.json": {
+      "bytes": 5961,
+      "sha256": "f263337273f47007a4542e24fb65516ca4f06b9c5e27ab090a4ecfabcc65d341"
+    },
+    "17-验证附件/peer/review-plan.json": {
+      "bytes": 3502,
+      "sha256": "f41ba92f363d760d9a8228b7e6407d9c2907490ebcaab67d245193c61abd2963"
+    },
+    "17-验证附件/peer/finalize_review.py": {
+      "bytes": 10165,
+      "sha256": "44ea61c04200489924f57f3528e4aec75e191d0b354cf66ab2c33f8dd76750c4"
+    },
+    "17-验证附件/peer/authorization-final.capture.json": {
+      "bytes": 1085,
+      "sha256": "ea122426057195c2dc23968b5e6fa6436d3d3e0289016c237c5afbec38cb9f0b"
+    },
+    "17-验证附件/peer/authorization-final.stdout.txt": {
+      "bytes": 556,
+      "sha256": "d6f9a22fa16952f2ed49c414a6b57d97b43cc7f31be15332c4ab5f94f0eef262"
+    },
+    "17-验证附件/peer/authorization-final.stderr.txt": {
+      "bytes": 1273,
+      "sha256": "0661cc5927e6e0f2fd98177ed934bca6531f42c93b8992394f1c5afb054b4e2c"
+    },
+    "17-验证附件/peer/authorization-red-v2.capture.json": {
+      "bytes": 511,
+      "sha256": "5b02fb145f3c94451ca27ebdfb881726a7a76626fb1f8a8d4214a16aa958d2cc"
+    },
+    "17-验证附件/peer/authorization-red-v2.stdout.txt": {
+      "bytes": 558,
+      "sha256": "9a7e62679139e2054af995587cca3d4412f42e26c4ed48af7ad45e392a15646e"
+    },
+    "17-验证附件/peer/authorization-red-v2.stderr.txt": {
+      "bytes": 4475,
+      "sha256": "6e6a4102fd28085b903d47c60f73d5947aa699f50bfac9e9159319f4446d6f90"
+    },
+    "17-验证附件/peer/cooperative_unit_control.red.py": {
+      "bytes": 18171,
+      "sha256": "93fa2a1f0bd33e13081473d7bf623bdde99954be3ee5d5017e3c2f113326b452"
+    },
+    "17-验证附件/peer/test_cooperative_authorization_independent.red.py": {
+      "bytes": 6020,
+      "sha256": "c9cd12a84ef37bfef975340ff3fa7d8b5c845fcad01a8d54f3a29a3ceca8b215"
+    },
+    "17-验证附件/peer/authorization-red.capture.json": {
+      "bytes": 321,
+      "sha256": "ecc0a32f661bb74889256965dbec6d740cd21e628efb32c0f825445b24005314"
+    },
+    "17-验证附件/peer/authorization-red.stdout.txt": {
+      "bytes": 523,
+      "sha256": "37a0c635d1946e9b11bd49aab9a58a880a507a9242c7c5108de8c42e78cdff70"
+    },
+    "17-验证附件/peer/authorization-red.stderr.txt": {
+      "bytes": 4475,
+      "sha256": "0c2f68dcd3fbd7177dd4d11f54b2747d4c0120429c2ec74dc834e84bda75a88b"
+    },
+    "17-验证附件/formal-validation/evidence.json": {
+      "bytes": 3144,
+      "sha256": "f68f1662b89e3f10d81d5c0638ff4bac129c8feee240fe924bda4281d1eeb470"
+    },
+    "17-验证附件/formal-validation/prepare.stdout.bin": {
+      "bytes": 713,
+      "sha256": "0dfb5b41d1a0b0f23612cb2da73b3199a43c038535b1839204f4f731ad9f1a3e"
+    },
+    "17-验证附件/formal-validation/prepare.stderr.bin": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "17-验证附件/formal-validation/local.stdout.bin": {
+      "bytes": 209,
+      "sha256": "86cd5a372716cfd26596cf5305b4a08c16db1cc0384f1efa0da29f162eddce23"
+    },
+    "17-验证附件/formal-validation/local.stderr.bin": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "17-验证附件/formal-validation/independent.stdout.bin": {
+      "bytes": 556,
+      "sha256": "d6f9a22fa16952f2ed49c414a6b57d97b43cc7f31be15332c4ab5f94f0eef262"
+    },
+    "17-验证附件/formal-validation/independent.stderr.bin": {
+      "bytes": 1273,
+      "sha256": "eee5a0d40b55663f97e58917a48623e4f6403026c7a85e644bdde2c9c0c8b287"
+    },
+    "17-验证附件/formal-real-linux/proof.json": {
+      "bytes": 13689,
+      "sha256": "1f5f59f6f7e9e8874180334f31e4a668d7cf03a8715e2e6b0c010976161b8204"
+    },
+    "17-验证附件/formal-real-linux/stdout.txt": {
+      "bytes": 10608,
+      "sha256": "3d252de31962c467e76e23a98007216a85f35ea84c6c5f4635841ba728bed4a2"
+    },
+    "17-验证附件/formal-real-linux/stderr.txt": {
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    "17-验证附件/formal-real-linux/source-pins.json": {
+      "bytes": 583,
+      "sha256": "3898a78d9b3a2c8c1aeacaaf0c3b88b04cc9efaa1ed6863ab66ae3300fce4542"
+    },
+    "17-验证附件/formal-validation/writer-control-reviewed-sources.json": {
+      "bytes": 2146,
+      "sha256": "b1eabebb002bce48a4d8cddd0aeb42deb02e02775bac56df6be88417dc438978"
+    },
+    "17-验证附件/formal-validation/validate-formal-writer-control.py": {
+      "bytes": 2565,
+      "sha256": "ae255dc2b332dee1204ef3bbab57b7fd8df607a56f4e386ae6ea5fc2b5ca6ec4"
+    }
+  },
+  "losslesslyEncodedAttachments": {}
+}

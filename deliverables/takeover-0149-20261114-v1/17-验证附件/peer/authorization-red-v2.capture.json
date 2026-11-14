@@ -1,0 +1,8 @@
+{
+  "exitCode": 1,
+  "capture": "separate-byte-streams",
+  "stdoutSha256": "9a7e62679139e2054af995587cca3d4412f42e26c4ed48af7ad45e392a15646e",
+  "stderrSha256": "6e6a4102fd28085b903d47c60f73d5947aa699f50bfac9e9159319f4446d6f90",
+  "testSha256": "c9cd12a84ef37bfef975340ff3fa7d8b5c845fcad01a8d54f3a29a3ceca8b215",
+  "priorCaptureCorrection": "Original first capture had a hardcoded executed=true reporter field; the tests were unchanged. This capture reports actual observed parent guard invocations."
+}

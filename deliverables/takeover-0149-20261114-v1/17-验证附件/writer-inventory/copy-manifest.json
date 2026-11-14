@@ -1,0 +1,185 @@
+{
+  "status": "ready-for-parent-review",
+  "recommendedPrefix": "deliverables/takeover-0149-20261114-v1/17-\u9a8c\u8bc1\u9644\u4ef6/writer-inventory",
+  "formalOpsSourceChanges": [],
+  "files": [
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-inventory-20261114-v1\\inventory-schema.json",
+      "destinationRelative": "inventory-schema.json",
+      "bytes": 2572,
+      "sha256": "4d5ef33cfa53bad65111d379603a2b12694eba37259fd1274e0409e5291fb29b"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-inventory-20261114-v1\\linux-validation\\evidence.json",
+      "destinationRelative": "linux-validation/evidence.json",
+      "bytes": 1579,
+      "sha256": "ca9ddd8c7cc9f215ae080071bb5c1cb0aa3da5ed8c9f25ffee233cfe9df6047f"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-inventory-20261114-v1\\linux-validation\\sealed-test.py",
+      "destinationRelative": "linux-validation/sealed-test.py",
+      "bytes": 40357,
+      "sha256": "b478b12e843ef2b272d9e78b0a6e88535153c83687cc8ee31220576f64475ea5"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-inventory-20261114-v1\\linux-validation\\stdout.txt",
+      "destinationRelative": "linux-validation/stdout.txt",
+      "bytes": 1183,
+      "sha256": "d88e1588099386c41df611d532cf05b4682c76ad7afa3828ed42d52d7d39c711"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-inventory-20261114-v1\\prepare_inventory.py",
+      "destinationRelative": "prepare_inventory.py",
+      "bytes": 3054,
+      "sha256": "e2a8bb4a820f539973b4027cc70c6e4f2d4a8545038fde2173f8e91cafdc8dec"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-inventory-20261114-v1\\review.md",
+      "destinationRelative": "review.md",
+      "bytes": 7724,
+      "sha256": "17ab351d2e1aba519ade900dfa382c6b153387ce73f29117671b6ac03792f3d7"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-inventory-20261114-v1\\run_local_lock_test.py",
+      "destinationRelative": "run_local_lock_test.py",
+      "bytes": 2785,
+      "sha256": "3429e7c95d9d6f2bdf53cdf94a670ab4c8aeba74d778650f6723068f809b52e3"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-inventory-20261114-v1\\source-evidence.json",
+      "destinationRelative": "source-evidence.json",
+      "bytes": 29197,
+      "sha256": "d35642305f6147d5b5c524390ed2cbaf3021acdd3b37c61b6843a9bf7c038fb2"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-inventory-20261114-v1\\source-snapshots\\archive_inspector.py",
+      "destinationRelative": "source-snapshots/archive_inspector.py",
+      "bytes": 26568,
+      "sha256": "176ae82c30b72cddac2a37cc6120bcce4dbfc6fc88abaa275cc6211ceb25dc7d"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-inventory-20261114-v1\\source-snapshots\\backup-source.py",
+      "destinationRelative": "source-snapshots/backup-source.py",
+      "bytes": 16295,
+      "sha256": "a222dc25499f2c570a55537a3c3f276dc31d87ac44a838d42f3fc38a18dfa059"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-inventory-20261114-v1\\source-snapshots\\capture_local_archive.py",
+      "destinationRelative": "source-snapshots/capture_local_archive.py",
+      "bytes": 10476,
+      "sha256": "8ad787bc3db8e2943d4b200d49689213f7fd1be7ee9a4a38c8415e41d979eefb"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-inventory-20261114-v1\\source-snapshots\\configure-renewal.py",
+      "destinationRelative": "source-snapshots/configure-renewal.py",
+      "bytes": 8718,
+      "sha256": "6fdfb1005dea667dfa465d2de58aef54ad227195b529d3691bead93f1b1a7a88"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-inventory-20261114-v1\\source-snapshots\\database.py",
+      "destinationRelative": "source-snapshots/database.py",
+      "bytes": 11161,
+      "sha256": "820410540dd3fc7fdb02ed852105caee3fd34e149a93c6a78b115e5531a1388c"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-inventory-20261114-v1\\source-snapshots\\deployment-common.py",
+      "destinationRelative": "source-snapshots/deployment-common.py",
+      "bytes": 10161,
+      "sha256": "087c757c62e93992b041b44af16ebe4730d073e9900d6f4d0dd48fb1972c7e07"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-inventory-20261114-v1\\source-snapshots\\deployment_lease.py",
+      "destinationRelative": "source-snapshots/deployment_lease.py",
+      "bytes": 10400,
+      "sha256": "994ff96e6218e77d5176157366d2714c169fafd2b49a8a8d706f6bc8c206477f"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-inventory-20261114-v1\\source-snapshots\\linux-recovery.py",
+      "destinationRelative": "source-snapshots/linux-recovery.py",
+      "bytes": 8963,
+      "sha256": "ce05a56b71b14c1e2ff19361012748c12b69c9785a2f99687a6feccc8bcdabda"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-inventory-20261114-v1\\source-snapshots\\linux-runner.py",
+      "destinationRelative": "source-snapshots/linux-runner.py",
+      "bytes": 7410,
+      "sha256": "c18f5573fdc652eb1ffb37a02167c0207e43354513e7ab218701b9e6b69015fb"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-inventory-20261114-v1\\source-snapshots\\linux-service.py",
+      "destinationRelative": "source-snapshots/linux-service.py",
+      "bytes": 3310,
+      "sha256": "94074efacb21c018784cf6774355fc8cf0b187fc26c9cba7f5291043e3270bc0"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-inventory-20261114-v1\\source-snapshots\\linux-state.py",
+      "destinationRelative": "source-snapshots/linux-state.py",
+      "bytes": 13461,
+      "sha256": "bb88e338bcdb8682f3a312bd33384e004205929149c493fdf92a64a7f1f95a04"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-inventory-20261114-v1\\source-snapshots\\prepare-backup.py",
+      "destinationRelative": "source-snapshots/prepare-backup.py",
+      "bytes": 7658,
+      "sha256": "614032fec20bc268805ff319396a93a43fedac52f204e33f58d0b581af522e9a"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-inventory-20261114-v1\\source-snapshots\\renewal-hook.sh.in",
+      "destinationRelative": "source-snapshots/renewal-hook.sh.in",
+      "bytes": 1383,
+      "sha256": "3a03299b68b74601dd53b953709ab0e2c3bda439663461726b6cbf1748570f15"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-inventory-20261114-v1\\source-snapshots\\retention.py",
+      "destinationRelative": "source-snapshots/retention.py",
+      "bytes": 7912,
+      "sha256": "996815497522a5d1d28d30287923c7d8ce01b8d06a9b8aa290df0ff666523fb3"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-inventory-20261114-v1\\source-snapshots\\session-review-unit-switch.py",
+      "destinationRelative": "source-snapshots/session-review-unit-switch.py",
+      "bytes": 5905,
+      "sha256": "8274cf8be68c03525999f3c5a25a321ad6b0e29f45c38c9621aa797895f416ea"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-inventory-20261114-v1\\source-snapshots\\switch-creation.py",
+      "destinationRelative": "source-snapshots/switch-creation.py",
+      "bytes": 25369,
+      "sha256": "d4447b1d578582c66ecaa902634035b9e41387340ea07c9f7577c6aa66aa9cdb"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-inventory-20261114-v1\\source-snapshots\\switch-management-login-runtime.py",
+      "destinationRelative": "source-snapshots/switch-management-login-runtime.py",
+      "bytes": 21298,
+      "sha256": "72bbfea99098244acd1a1910ede1d6bdd7336b713f180d21c47b7e85f2bf5297"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-inventory-20261114-v1\\source-snapshots\\switch.py",
+      "destinationRelative": "source-snapshots/switch.py",
+      "bytes": 39953,
+      "sha256": "d5e9243679a55f445dd0fb97c0410791357a97e71250809119afbc6f986a3f22"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-inventory-20261114-v1\\summary.json",
+      "destinationRelative": "summary.json",
+      "bytes": 1871,
+      "sha256": "c6fa9468bfe91ed655c097569f11f5b7bc5b5144b4fa74f7d80f59078ce0fc16"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-inventory-20261114-v1\\test_original_writer_lock_linux.py",
+      "destinationRelative": "test_original_writer_lock_linux.py",
+      "bytes": 4853,
+      "sha256": "740189531947a9237264f0364887f79f6d95910deb8c82391a5f2af8d187dbce"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\writer-inventory-20261114-v1\\writer-inventory.json",
+      "destinationRelative": "writer-inventory.json",
+      "bytes": 22187,
+      "sha256": "75e79b37478681a61ad42897d14fc9fc86d496111cda3576701a1746f3769d3a"
+    }
+  ],
+  "fileCount": 29,
+  "totalBytes": 353763,
+  "allInputsPublicSourceOrSanitizedObservation": true,
+  "serverReady": false
+}

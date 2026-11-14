@@ -1,0 +1,49 @@
+{
+  "format": "ido-writer-inventory-contract-v1",
+  "purpose": "proposal for authenticated parent inventory plus a strictly bound two-writer child scope; data does not authorize actions",
+  "parentRequired": {
+    "inventorySha256": "sha256 canonical whole parent record including unknown/excluded domains",
+    "operationId": "fixed reviewed operation",
+    "sourcePins": "authenticated code pins",
+    "baselineSha256": "fresh in-process original provenance report",
+    "observations": "fixed-unit complete finite names, source/effective byte authentication, snapshot time and recheck",
+    "unresolvedDomains": "explicit nonempty blockers until resolved",
+    "writerQuiescenceVerified": "false unless every protected parent writer is covered"
+  },
+  "childRequired": {
+    "parentInventorySha256": "must equal held parent record at construction and each guard",
+    "domainId": "backup-and-review33-v1",
+    "memberUnits": [
+      "ido-db-backup-34bcd68236c945dcaa6c181b1d505867.service",
+      "ido-db-backup-34bcd68236c945dcaa6c181b1d505867.timer",
+      "ido-creation-review33-retention-34bcd68236c945dcaa6c181b1d505867.service",
+      "ido-creation-review33-retention-34bcd68236c945dcaa6c181b1d505867.timer"
+    ],
+    "installedRunnerSha256": "map of exact two authenticated runner bytes",
+    "effectiveUnitDigests": "map of four canonical effective/authenticated unit records",
+    "lockBinding": "original path + held FD dev/ino + validated ancestors; no fd externally transferable authority",
+    "priorStates": "exact timer enable/active state, service invocation/job/cgroup snapshot",
+    "suppressionFacts": "confirmed pause action per timer, independently drained/busy service fact, end recheck",
+    "continuousLease": "live object capability from parent, never caller-supplied true JSON",
+    "expiryOrLeaseLoss": "reject run/restore; do not restart original services automatically"
+  },
+  "limits": {
+    "childServices": 2,
+    "childTimers": 2,
+    "additionalChildUnits": 0,
+    "unitNameBytes": 255,
+    "runnerReadBytesUpperBound": 8000000,
+    "unitFileBytesUpperBound": 65536,
+    "publicObservationBytesUpperBound": 262144,
+    "fixedFactsOnly": true
+  },
+  "booleanBoundaries": {
+    "sourceReviewIsHostAuthentication": false,
+    "timerStoppedMeansServiceExited": false,
+    "lockBusyMeansCgroupEmpty": false,
+    "disabledMeansUnstartable": false,
+    "AfterBeforeMeansActivation": false,
+    "intentFileMeansOldWriterReadsIt": false
+  },
+  "onUnknown": "fixed refusal code; retain safe facts, no automatic scope expansion or unit edits"
+}

@@ -1,0 +1,11 @@
+test_actual_progress_update_keeps_lock_until_close (__main__.OriginalWriterLockTests.test_actual_progress_update_keeps_lock_until_close) ... {"status": "ai-deployment-progress", "phase": "prepared", "revision": 1}
+ok
+test_backup_excludes_progress_and_backup (__main__.OriginalWriterLockTests.test_backup_excludes_progress_and_backup) ... ok
+test_progress_excludes_backup_and_another_progress_without_writes (__main__.OriginalWriterLockTests.test_progress_excludes_backup_and_another_progress_without_writes) ... ok
+test_release_allows_same_existing_inode (__main__.OriginalWriterLockTests.test_release_allows_same_existing_inode) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.086s
+
+OK
+{"status": "passed", "tests": 4, "sourcePins": {"deployment-common.py": "087c757c62e93992b041b44af16ebe4730d073e9900d6f4d0dd48fb1972c7e07", "backup-source.py": "a222dc25499f2c570a55537a3c3f276dc31d87ac44a838d42f3fc38a18dfa059"}, "realLinuxFlock": true, "realForkedProcesses": true, "syntheticRootPaths": true, "backupOnceExecuted": false, "review33PruneExecuted": false, "serverAuthenticated": false, "databaseWrites": 0, "servicesChanged": false}

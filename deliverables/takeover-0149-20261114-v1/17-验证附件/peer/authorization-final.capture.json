@@ -1,0 +1,27 @@
+{
+  "exitCode": 0,
+  "capture": "separate-byte-streams",
+  "stdoutSha256": "d6f9a22fa16952f2ed49c414a6b57d97b43cc7f31be15332c4ab5f94f0eef262",
+  "stderrSha256": "0661cc5927e6e0f2fd98177ed934bca6531f42c93b8992394f1c5afb054b4e2c",
+  "testSha256": "b5a05ce25282f06caae48ef565dd5b31d7161f9c57a5178c6bba654c25995a4b",
+  "testBytes": 11878,
+  "sourceSha256": "c2afdd9dd7a8e337006aeefcda63afe9bdfa47d723797beddfb7951960bec68e",
+  "result": {
+    "errors": 0,
+    "externalActionsExecuted": 0,
+    "failures": 0,
+    "format": "ido-stage17-independent-authorization-tests-v1",
+    "fullControllerIntegrationVerified": false,
+    "leaseMocked": true,
+    "originalParentAuthorizationMethodExecuted": true,
+    "originalParentRunGuardCalls": 4,
+    "parentSha256": "9dae726c7fed30219dc1d57a79064688966692710d52af47efb222fb94f9c677",
+    "passed": true,
+    "persistenceMocked": true,
+    "skipped": 0,
+    "sourcePinsStable": true,
+    "sourceSha256": "c2afdd9dd7a8e337006aeefcda63afe9bdfa47d723797beddfb7951960bec68e",
+    "systemdMocked": true,
+    "tests": 7
+  }
+}

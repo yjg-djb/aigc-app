@@ -1,0 +1,62 @@
+{
+  "status": "two-writer-inventory-and-local-lock-proof-complete",
+  "sourceCommit": "9426f851b1179805fd74d5bd543f88d9182b0888",
+  "inventory": {
+    "bytes": 22187,
+    "sha256": "75e79b37478681a61ad42897d14fc9fc86d496111cda3576701a1746f3769d3a"
+  },
+  "schema": {
+    "bytes": 2572,
+    "sha256": "4d5ef33cfa53bad65111d379603a2b12694eba37259fd1274e0409e5291fb29b"
+  },
+  "sourceEvidence": {
+    "bytes": 29197,
+    "sha256": "d35642305f6147d5b5c524390ed2cbaf3021acdd3b37c61b6843a9bf7c038fb2"
+  },
+  "linuxTest": {
+    "tests": 4,
+    "skipped": 0,
+    "exitCode": 0,
+    "childReaped": true,
+    "readerStopped": true,
+    "containerRemoved": true,
+    "proof": {
+      "bytes": 1579,
+      "sha256": "ca9ddd8c7cc9f215ae080071bb5c1cb0aa3da5ed8c9f25ffee233cfe9df6047f"
+    },
+    "stdout": {
+      "bytes": 1183,
+      "sha256": "d88e1588099386c41df611d532cf05b4682c76ad7afa3828ed42d52d7d39c711"
+    },
+    "testScript": {
+      "bytes": 4853,
+      "sha256": "740189531947a9237264f0364887f79f6d95910deb8c82391a5f2af8d187dbce"
+    },
+    "runner": {
+      "bytes": 2785,
+      "sha256": "3429e7c95d9d6f2bdf53cdf94a670ab4c8aeba74d778650f6723068f809b52e3"
+    },
+    "originalProgressSource": {
+      "bytes": 10161,
+      "sha256": "087c757c62e93992b041b44af16ebe4730d073e9900d6f4d0dd48fb1972c7e07"
+    },
+    "originalBackupSource": {
+      "bytes": 16295,
+      "sha256": "a222dc25499f2c570a55537a3c3f276dc31d87ac44a838d42f3fc38a18dfa059"
+    },
+    "onlyGlobalsRebound": [
+      "common.PRIVATE",
+      "backup.PRIVATE"
+    ],
+    "businessActionsRun": false,
+    "formalOpsTestEntryDelivered": false
+  },
+  "writerQuiescenceVerified": false,
+  "hostSourceAuthenticatedThisStage": false,
+  "allWritersEnumerated": false,
+  "actualRepoModified": false,
+  "serverActions": 0,
+  "databaseWrites": 0,
+  "newHostCommandGenerated": false,
+  "systemdUnitsModified": false
+}
