@@ -72,16 +72,21 @@ def fixture(source, identifier, destination):
 
 def local_runner():
     assert sys.platform == 'win32', 'Explicit desktop-linux Windows test runner required'
-    root = Path(__file__).resolve().parents[2]
-    run = root / '.tmp' / ('staged-owner-linux-' + uuid.uuid4().hex)
-    run.mkdir(parents=True)
-    source_pins={name:sha((root/'ops/launch-release-20261112'/name).read_bytes()) for name in
-                 ('staged-owner.py','staged-protocol.py','test_staged_owner_linux.py')}
+    modules = Path(__file__).resolve().parent
+    helper = load(modules/'staged-test-fixture.py')
+    # No artifact or Docker resource is created until the pinned historical
+    # baseline, ledger and all actual generation modules have been read/checked.
+    prepared = helper.prepare(modules)
+    run = Path(__file__).resolve().parents[2]/'.tmp'/('staged-owner-linux-' + uuid.uuid4().hex)
+    run.mkdir(parents=True, exist_ok=False)
+    source = helper.write_tree(prepared, run)
+    source_pins={name:sha((modules/name).read_bytes()) for name in
+                 ('staged-owner.py','staged-protocol.py','staged-runner.py','test_staged_owner_linux.py')}
     identifier = uuid.uuid4().hex
     prefix = 'ido-staged-test-' + identifier
     created = {'containers': [], 'volumes': []}
     def docker(args, *, data=None, timeout=120, check=True):
-        result = subprocess.run(['docker','--context','desktop-linux',*args],input=data,capture_output=True,timeout=timeout)
+        result = subprocess.run(['docker','--context','desktop-linux',*args],input=data,capture_output=True,timeout=timeout,env={k:v for k,v in os.environ.items() if not k.upper().startswith('DOCKER_')})
         if check and result.returncode:
             raise RuntimeError('TEST_DOCKER_FAILURE ' + str(args[:2]) + ' ' + result.stderr.decode(errors='replace')[:2000])
         return result
@@ -101,7 +106,7 @@ def local_runner():
         docker(['container','rm',container]); created['containers'].remove(container)
         mountpoint = '/opt/' + prefix + '/runtime-tree'
         assert identifier != ORIGINAL_ID
-        source = root / '.tmp/creation-display-release-20261111-v1/runtime'
+        assert sha((source/'ai-deployment-manifest.json').read_bytes()) == prepared['derivedPins']['manifest']
         data, config = fixture(source,identifier,mountpoint)
         (run/'fixture.json').write_bytes(canonical(config))
         archive = io.BytesIO()
@@ -147,7 +152,7 @@ for path in root.rglob('*'):
               '--tmpfs','/tmp:rw,nosuid,nodev,mode=1777','--tmpfs','/run:rw,nosuid,nodev,mode=755',
               '--tmpfs','/var/lib/ido-mobile-candidate-v1:rw,nosuid,nodev,mode=700',
               '--mount','type=bind,src='+str(cli)+',dst=/usr/bin/docker,readonly',
-              '--mount','type=bind,src='+str(root/'ops/launch-release-20261112')+',dst=/ops,readonly',
+              '--mount','type=bind,src='+str(modules)+',dst=/ops,readonly',
               '--mount','type=bind,src='+str(run/'fixture.json')+',dst=/fixture.json,readonly',
               '--mount','type=bind,src='+mountpoint+',dst='+mountpoint+',readonly',
               '--mount','type=bind,src=/var/run/docker.sock,dst=/var/run/docker.sock',
@@ -156,10 +161,15 @@ for path in root.rglob('*'):
         (run/'stdout.txt').write_bytes(result.stdout);(run/'stderr.txt').write_bytes(result.stderr)
         assert result.returncode == 0, result.stderr.decode(errors='replace')[-7000:]
         proof=json.loads(result.stdout)
-        assert source_pins=={name:sha((root/'ops/launch-release-20261112'/name).read_bytes()) for name in source_pins}, 'Test sources changed during run'
+        assert source_pins=={name:sha((modules/name).read_bytes()) for name in source_pins}, 'Test sources changed during run'
+        helper.recheck(prepared['sourcePins'])
         proof.update(localDockerContext='desktop-linux',sourceFixtureOnly=True,productionEvidence=False,
-                     ownerSha256=sha((root/'ops/launch-release-20261112/staged-owner.py').read_bytes()),
-                     protocolSha256=sha((root/'ops/launch-release-20261112/staged-protocol.py').read_bytes()),
+                     ownerSha256=sha((modules/'staged-owner.py').read_bytes()),
+                     protocolSha256=sha((modules/'staged-protocol.py').read_bytes()),
+                     runnerSha256=sha((modules/'staged-runner.py').read_bytes()),
+                     runtimeFixtureFiles=len(data), runtimeFixtureManifestSha256=config['manifestSha256'],
+                     generatedInputEvidenceSha256=sha((run/'fixture-generation.json').read_bytes()),
+                     generationSourcePins=prepared['sourcePins'],
                      testSha256=sha(Path(__file__).read_bytes()))
         (run/'proof.json').write_bytes(canonical(proof))
         print(json.dumps(dict(evidence=str(run/'proof.json'),**proof),indent=2))
@@ -206,6 +216,9 @@ marker.unlink();root.rmdir()
             assert labels.get(LABEL)==identifier or labels.get('io.ido.mobile-candidate-deployment')==identifier
             assert not docker(['container','ls','-aq','--filter','volume='+name]).stdout.strip()
             docker(['volume','rm',name])
+        (run/'cleanup-confirmed.json').write_bytes(canonical(dict(status='exact-local-test-resources-removed',
+            fixtureId=identifier, productionResourcesTouched=False, sourceVolumesRemoved=False,
+            localTestVolumesRemoved=True, sourceTreeMarkerAndHashesVerified=True)))
 
 
 def linux_runner():
@@ -437,6 +450,61 @@ finally:j.close()
         owner.phase.save(changed)
         expect('STAGED_DB_NOT_READY',owner.check)
         owner.stop();owner.close();no_owned_resources();cases.append('expired-ready-window-stop-only')
+        # New integration seams on the same real two-DB fixture. The fixed
+        # original launcher/credential parser/state/Attachment remain in use.
+        import socket, threading
+        Runner=load(Path('/ops/staged-runner.py'))
+        notify_path='/tmp/staged-notify-'+uuid.uuid4().hex+'.sock'
+        old_env={key:os.environ.get(key) for key in ('NOTIFY_SOCKET','WATCHDOG_USEC','WATCHDOG_PID')}
+        with socket.socket(socket.AF_UNIX,socket.SOCK_DGRAM) as channel:
+            channel.bind(notify_path);channel.settimeout(2)
+            os.environ.update(NOTIFY_SOCKET=notify_path,WATCHDOG_USEC='300000000',WATCHDOG_PID=str(os.getpid()))
+            notifier=Runner.Notifier()
+            expect('STAGED_NOTIFY_EVENT',lambda:notifier.send('READY=1'))
+            pulses=[]
+            def healthy_callback(report):
+                assert report['status']=='staged-db-ready' and not report['servicesReady']
+                pulses.append(report['databaseIds']);notifier.send('WATCHDOG=1')
+            owner=O.DbOnlyOwner(inputs,journal,str(uuid.uuid4()),'a'*64,startup_timeout=180,lifecycle_callback=healthy_callback)
+            owner.start();assert channel.recv(100)==b'WATCHDOG=1'
+            owner.check();assert channel.recv(100)==b'WATCHDOG=1'
+            assert len(pulses)==2 and pulses[0]==pulses[1]
+            owner.stop();owner.close();no_owned_resources()
+            notifier.send('STOPPING=1');assert channel.recv(100)==b'STOPPING=1'
+        os.unlink(notify_path)
+        for key,value in old_env.items():
+            if value is None:os.environ.pop(key,None)
+            else:os.environ[key]=value
+        cases.append('real-derived-runtime-datagrams-only-after-two-db-health')
+
+        for boundary in ('before-create','after-two-creates'):
+            reads=[];old_reader=inputs.modules['linux-credentials'].read_credentials
+            def reader(*args):reads.append(True);return old_reader(*args)
+            inputs.modules['linux-credentials'].read_credentials=reader
+            actions=[]
+            def external(action):
+                actions.append(action)
+                if action=='run' and (boundary=='before-create' or len(journal.snapshot['resources']['container'])==2):
+                    raise ValueError('SYNTHETIC_EXTERNAL_GUARD_LOST')
+                return True
+            try:
+                owner=O.DbOnlyOwner(inputs,journal,str(uuid.uuid4()),'a'*64,startup_timeout=180,operation_guard=external)
+                outcome=owner.serve(threading.Event())
+                assert outcome['operationFailed'] and outcome['stopConfirmed'] and not reads
+                assert 'stop' in actions
+                owner.close();no_owned_resources()
+            finally:inputs.modules['linux-credentials'].read_credentials=old_reader
+            cases.append('real-external-guard-lost-'+boundary+'-no-credential-dispatch')
+
+        event=threading.Event()
+        def failed_callback(_report):
+            event.set()
+            raise ValueError('SYNTHETIC_NOTIFY_FAILURE_WITH_SIGNAL')
+        owner=O.DbOnlyOwner(inputs,journal,str(uuid.uuid4()),'a'*64,startup_timeout=180,lifecycle_callback=failed_callback)
+        outcome=owner.serve(event)
+        assert outcome['status']=='staged-owner-failed' and outcome['operationFailed'] and outcome['stopConfirmed']
+        owner.close();no_owned_resources()
+        cases.append('real-health-callback-failure-with-signal-remains-failure-and-stops')
     finally:
         journal.close()
     print(json.dumps(dict(status='passed',linuxCases=cases,caseCount=len(cases),

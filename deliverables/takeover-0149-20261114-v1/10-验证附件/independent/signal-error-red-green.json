@@ -1,0 +1,63 @@
+{
+  "scope": "pure-control-flow-not-Linux-or-systemd-proof",
+  "results": [
+    {
+      "calls": [
+        "start",
+        "health-check-failed",
+        "stop-confirmed"
+      ],
+      "dockerCalled": false,
+      "evidenceScope": "pure-original-serve-control-flow-only",
+      "genuineFailureInjected": true,
+      "hostExecution": false,
+      "originalFailureMasked": true,
+      "result": {
+        "attachmentsClosed": true,
+        "automaticInProcessRetry": false,
+        "databaseStopConfirmed": true,
+        "deploymentReady": false,
+        "outcomeUnknown": false,
+        "promotionImplemented": false,
+        "servicesReady": false,
+        "status": "staged-owner-stopped",
+        "stopConfirmed": true,
+        "stopRequested": true,
+        "systemdIntegrationVerified": false
+      },
+      "simultaneousStopRequested": true,
+      "sourceSha256": "f90a8943bf3fa85b5191ed3aedea35de2891af40b6fa640f4ee46145939f1a6a",
+      "version": "original"
+    },
+    {
+      "calls": [
+        "start",
+        "health-check-failed",
+        "stop-confirmed"
+      ],
+      "dockerCalled": false,
+      "evidenceScope": "pure-original-serve-control-flow-only",
+      "genuineFailureInjected": true,
+      "hostExecution": false,
+      "originalFailureMasked": false,
+      "result": {
+        "attachmentsClosed": true,
+        "automaticInProcessRetry": false,
+        "cancelledDuringOperation": false,
+        "databaseStopConfirmed": true,
+        "deploymentReady": false,
+        "operationFailed": true,
+        "outcomeUnknown": false,
+        "promotionImplemented": false,
+        "servicesReady": false,
+        "status": "staged-owner-failed",
+        "stopConfirmed": true,
+        "stopRequested": true,
+        "systemdIntegrationVerified": false
+      },
+      "simultaneousStopRequested": true,
+      "sourceSha256": "8814ed924dee83d9e2eeaba93dd997f56cc8da80381ca9c02fe8c03998e6273e",
+      "version": "new-copy-under-review"
+    }
+  ]
+}

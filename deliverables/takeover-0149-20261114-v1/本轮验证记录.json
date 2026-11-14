@@ -1460,5 +1460,93 @@
       "databaseWrites": 0,
       "paidCalls": 0
     }
+  },
+  "stagedRuntimeIntegrationIncrement": {
+    "format": "ido-launch0149-staged-integration-local-delivery-v1",
+    "status": "local-components-reviewed-and-copied-not-deployable",
+    "candidateSourceCommit": "5b8f22741c25ff07b4ed0a75aa5667d47695ba01",
+    "checkpointTag": "codex/takeover-0149-staged-entry-before-20261114-v1",
+    "checkpointCommit": "f626874003bc507934677fc663c4f1209a9984e1",
+    "sourcePins": {
+      "staged-runtime-derive.py": {
+        "bytes": 9918,
+        "sha256": "45ba97b377da851a1b8d68a33a95d8fef15bb85f39f6d93f0e8537d6a5f6dcc1"
+      },
+      "staged-runner.py": {
+        "bytes": 12421,
+        "sha256": "17fc6629f80d432b144c82df52aca231557d72e9dc1e0e71e8f2f6c6b99a7137"
+      },
+      "staged-owner.py": {
+        "bytes": 25443,
+        "sha256": "25e1ba0ec442263956fa7a305f443041756eb2e738ec409d369e1420bee1b9f9"
+      },
+      "staged-protocol.py": {
+        "bytes": 10523,
+        "sha256": "0497314c1b65606e73f3efd34113b46b479541574ac7626f4418680271450539"
+      },
+      "staged-test-fixture.py": {
+        "bytes": 6226,
+        "sha256": "ccec860208a8b0c657cea3e5115871bb6fe789a531bb645a0896a30c7419645a"
+      },
+      "test_staged_runtime_derive.py": {
+        "bytes": 7445,
+        "sha256": "676a603d8fde18e03d8fcd77948de08e8253a040ca7ca7599e7897a2eabc12dd"
+      },
+      "test_staged_runner.py": {
+        "bytes": 12959,
+        "sha256": "488be277378900549385a5d1e1025df225c42a47d9fd4f82d354c696a559566d"
+      },
+      "test_staged_owner_linux.py": {
+        "bytes": 32469,
+        "sha256": "411981aa711ae877eaaaf1655a2ee46d460e6a35d79e75761b1928e5a23cafe5"
+      },
+      "staged-runner.md": {
+        "bytes": 8448,
+        "sha256": "3c9ae574207b1b6ebabb96ea3b2d703aafc862442d43c326e3b20a0913dfe879"
+      }
+    },
+    "pureTests": {
+      "deriveAndFixture": 11,
+      "runner": 16,
+      "formalOpsRerunByRootPassed": 27
+    },
+    "realLinuxDatabaseTests": {
+      "lifecycle": 17,
+      "runtimeNegatives": 4,
+      "databases": 2,
+      "generatedRuntimeFiles": 116,
+      "cleanupConfirmed": true,
+      "systemdManagerReal": false
+    },
+    "realManagerBehavior": {
+      "cases": 3,
+      "systemdVersion": "259.5-0ubuntu3",
+      "databaseStateGuardsAreSynthetic": true,
+      "watchdogTestSeconds": 2,
+      "watchdogProductionSeconds": 300,
+      "unitsCleaned": 6
+    },
+    "formalPathPreparationVerified": true,
+    "formalPathProof": "10-验证附件/independent/formal-path-stdout.json",
+    "originalPhaseProtocolUnchanged": true,
+    "original112FileDeriverUnchanged": true,
+    "historicalReceiptsRetained": true,
+    "historicalCountsNotAddedToCurrentCounts": true,
+    "testFixtureRequiresPinnedHistorical110Tree": true,
+    "fullStagedSystemdIntegrationVerified": false,
+    "stoppedTemplateHandoffImplemented": false,
+    "rootMaintenanceLeaseImplemented": false,
+    "standaloneActivationEnabled": false,
+    "promotionImplemented": false,
+    "unitFilesInstalled": false,
+    "actualHost167LayerArchiveVerified": false,
+    "serverExecuted": false,
+    "serverChanged": false,
+    "serverDatabaseWrites": 0,
+    "mobileBuilds": 0,
+    "paidCalls": 0,
+    "deploymentReady": false,
+    "evidence": "10-维护入口与服务接入本地验证.json",
+    "evidenceSha256": "75d24574f313b124877d4aa16c1d2fd1d546fd4c005567b45f27bcbc28488865"
   }
 }

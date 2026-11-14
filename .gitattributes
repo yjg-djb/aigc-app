@@ -126,3 +126,16 @@ ops/launch-release-20261112/test_archive_independent.py text eol=lf
 ops/launch-release-20261112/image-archive-inspector.md text eol=lf
 deliverables/takeover-0149-20261114-v1/09-* -text whitespace=trailing-space,space-before-tab,cr-at-eol
 deliverables/takeover-0149-20261114-v1/09-验证附件/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+
+# Staged runtime integration source and regression evidence retain exact bytes.
+ops/launch-release-20261112/staged-owner.py text eol=lf
+ops/launch-release-20261112/staged-runner.py text eol=lf
+ops/launch-release-20261112/staged-runtime-derive.py text eol=lf
+ops/launch-release-20261112/staged-test-fixture.py text eol=lf
+ops/launch-release-20261112/test_staged_runtime_derive.py text eol=lf
+ops/launch-release-20261112/test_staged_runner.py text eol=lf
+ops/launch-release-20261112/test_staged_owner_linux.py text eol=lf
+ops/launch-release-20261112/staged-runner.md text eol=lf
+deliverables/takeover-0149-20261114-v1/10-* -text whitespace=trailing-space,space-before-tab,cr-at-eol
+deliverables/takeover-0149-20261114-v1/10-验证附件/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+deliverables/takeover-0149-20261114-v1/10-*/component/*.patch.gz binary

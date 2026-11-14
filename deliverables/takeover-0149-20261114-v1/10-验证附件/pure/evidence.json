@@ -1,0 +1,49 @@
+{
+  "status": "passed-pure-tests",
+  "testCounts": {
+    "test_staged_runtime_derive.py": 11,
+    "test_staged_runner.py": 16
+  },
+  "sourcePins": {
+    "staged-test-fixture.py": {
+      "bytes": 6226,
+      "sha256": "ccec860208a8b0c657cea3e5115871bb6fe789a531bb645a0896a30c7419645a"
+    },
+    "staged-runtime-derive.py": {
+      "bytes": 9918,
+      "sha256": "45ba97b377da851a1b8d68a33a95d8fef15bb85f39f6d93f0e8537d6a5f6dcc1"
+    },
+    "staged-owner.py": {
+      "bytes": 25443,
+      "sha256": "25e1ba0ec442263956fa7a305f443041756eb2e738ec409d369e1420bee1b9f9"
+    },
+    "staged-protocol.py": {
+      "bytes": 10523,
+      "sha256": "0497314c1b65606e73f3efd34113b46b479541574ac7626f4418680271450539"
+    },
+    "staged-runner.py": {
+      "bytes": 12421,
+      "sha256": "17fc6629f80d432b144c82df52aca231557d72e9dc1e0e71e8f2f6c6b99a7137"
+    },
+    "test_staged_runtime_derive.py": {
+      "bytes": 7445,
+      "sha256": "676a603d8fde18e03d8fcd77948de08e8253a040ca7ca7599e7897a2eabc12dd"
+    },
+    "test_staged_runner.py": {
+      "bytes": 12959,
+      "sha256": "488be277378900549385a5d1e1025df225c42a47d9fd4f82d354c696a559566d"
+    },
+    "test_staged_owner_linux.py": {
+      "bytes": 32469,
+      "sha256": "411981aa711ae877eaaaf1655a2ee46d460e6a35d79e75761b1928e5a23cafe5"
+    },
+    "README.md": {
+      "bytes": 8448,
+      "sha256": "3c9ae574207b1b6ebabb96ea3b2d703aafc862442d43c326e3b20a0913dfe879"
+    }
+  },
+  "sourceRepositoryOverride": "C:/Users/pp/Documents/Codex/ido-account-deletion",
+  "formalRepositoryResolutionTested": true,
+  "formalOpsExecutionTested": false,
+  "systemdIntegrationVerified": false
+}

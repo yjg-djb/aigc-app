@@ -1,0 +1,23 @@
+{
+  "sourcePins": {
+    "staged-runner.py": {
+      "bytes": 12421,
+      "sha256": "17fc6629f80d432b144c82df52aca231557d72e9dc1e0e71e8f2f6c6b99a7137"
+    },
+    "staged-owner.py": {
+      "bytes": 25443,
+      "sha256": "25e1ba0ec442263956fa7a305f443041756eb2e738ec409d369e1420bee1b9f9"
+    },
+    "staged-protocol.py": {
+      "bytes": 10523,
+      "sha256": "0497314c1b65606e73f3efd34113b46b479541574ac7626f4418680271450539"
+    },
+    "manager-fixture.py": {
+      "bytes": 6174,
+      "sha256": "6085fdbbde8a9be8294c132f1f2537ad5d12aee99c28f494415d081b116638a8"
+    }
+  },
+  "controllerSha256": "098dffe9741a2a021df0cdfa7427ef3afc2d090862fdafbf0a0da6e6ac53048d",
+  "runnerSha256": "0ffa7236aba9750c88a5ec75156f74d32d6c12f441512ab3977fbc604f4ab678",
+  "localDistribution": "Ubuntu"
+}

@@ -1,0 +1,165 @@
+{
+  "format": "ido-launch0149-staged-local-increment-evidence-v2",
+  "recordedAt": "2026-11-14T11:27:41.009084+00:00",
+  "status": "reproducible-local-tests-passed-not-deployable",
+  "sourcePins": {
+    "staged-runtime-derive.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-20261114\\staged-runtime-derive.py",
+      "bytes": 9918,
+      "sha256": "45ba97b377da851a1b8d68a33a95d8fef15bb85f39f6d93f0e8537d6a5f6dcc1"
+    },
+    "staged-runner.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-20261114\\staged-runner.py",
+      "bytes": 12421,
+      "sha256": "17fc6629f80d432b144c82df52aca231557d72e9dc1e0e71e8f2f6c6b99a7137"
+    },
+    "staged-owner.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-20261114\\staged-owner.py",
+      "bytes": 25443,
+      "sha256": "25e1ba0ec442263956fa7a305f443041756eb2e738ec409d369e1420bee1b9f9"
+    },
+    "staged-protocol.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-20261114\\staged-protocol.py",
+      "bytes": 10523,
+      "sha256": "0497314c1b65606e73f3efd34113b46b479541574ac7626f4418680271450539"
+    },
+    "staged-test-fixture.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-20261114\\staged-test-fixture.py",
+      "bytes": 6226,
+      "sha256": "ccec860208a8b0c657cea3e5115871bb6fe789a531bb645a0896a30c7419645a"
+    },
+    "test_staged_runtime_derive.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-20261114\\test_staged_runtime_derive.py",
+      "bytes": 7445,
+      "sha256": "676a603d8fde18e03d8fcd77948de08e8253a040ca7ca7599e7897a2eabc12dd"
+    },
+    "test_staged_runner.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-20261114\\test_staged_runner.py",
+      "bytes": 12959,
+      "sha256": "488be277378900549385a5d1e1025df225c42a47d9fd4f82d354c696a559566d"
+    },
+    "test_staged_owner_linux.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-20261114\\test_staged_owner_linux.py",
+      "bytes": 32469,
+      "sha256": "411981aa711ae877eaaaf1655a2ee46d460e6a35d79e75761b1928e5a23cafe5"
+    },
+    "README.md": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-20261114\\README.md",
+      "bytes": 8448,
+      "sha256": "3c9ae574207b1b6ebabb96ea3b2d703aafc862442d43c326e3b20a0913dfe879"
+    }
+  },
+  "copyPlan": [
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-20261114\\staged-runtime-derive.py",
+      "destination": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\staged-runtime-derive.py",
+      "sha256": "45ba97b377da851a1b8d68a33a95d8fef15bb85f39f6d93f0e8537d6a5f6dcc1"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-20261114\\staged-runner.py",
+      "destination": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\staged-runner.py",
+      "sha256": "17fc6629f80d432b144c82df52aca231557d72e9dc1e0e71e8f2f6c6b99a7137"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-20261114\\staged-owner.py",
+      "destination": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\staged-owner.py",
+      "sha256": "25e1ba0ec442263956fa7a305f443041756eb2e738ec409d369e1420bee1b9f9"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-20261114\\staged-test-fixture.py",
+      "destination": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\staged-test-fixture.py",
+      "sha256": "ccec860208a8b0c657cea3e5115871bb6fe789a531bb645a0896a30c7419645a"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-20261114\\test_staged_runtime_derive.py",
+      "destination": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\test_staged_runtime_derive.py",
+      "sha256": "676a603d8fde18e03d8fcd77948de08e8253a040ca7ca7599e7897a2eabc12dd"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-20261114\\test_staged_runner.py",
+      "destination": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\test_staged_runner.py",
+      "sha256": "488be277378900549385a5d1e1025df225c42a47d9fd4f82d354c696a559566d"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-20261114\\test_staged_owner_linux.py",
+      "destination": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\test_staged_owner_linux.py",
+      "sha256": "411981aa711ae877eaaaf1655a2ee46d460e6a35d79e75761b1928e5a23cafe5"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-20261114\\README.md",
+      "destination": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\staged-runner.md",
+      "sha256": "3c9ae574207b1b6ebabb96ea3b2d703aafc862442d43c326e3b20a0913dfe879"
+    }
+  ],
+  "protocolCopyUnnecessary": true,
+  "copyIntoMainlinePerformedByThisAgent": false,
+  "corePinsUnchangedFromPreviousProof": true,
+  "previousEvidencePreserved": {
+    "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-20261114\\final-evidence.json",
+    "bytes": 5101,
+    "sha256": "aa29731105716a718a24adb92caa66f6a6fdf1966b1abe2e2ab96795057b07c4"
+  },
+  "pure": {
+    "evidence": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-20261114\\validation-pure-v2\\evidence.json",
+      "bytes": 1679,
+      "sha256": "dc93697e07f447128dfbe70514090370ec27f18bbb077e672b9503f2d2207d67"
+    },
+    "deriveAndFixtureTests": 11,
+    "runnerTests": 16,
+    "formalOpsDefaultPathResolutionTested": true,
+    "formalOpsExecutionTested": false
+  },
+  "linuxDatabaseLifecycle": {
+    "evidence": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-owner-linux-c9199ab0a8944f4c994ea042265119ff\\proof.json",
+      "bytes": 5714,
+      "sha256": "fe0ebb41aa3257b7400f11e50cb75e9cc00840b4b283bfddb1fd012689ec8673"
+    },
+    "cleanup": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-owner-linux-c9199ab0a8944f4c994ea042265119ff\\cleanup-confirmed.json",
+      "bytes": 230,
+      "sha256": "8fb274e3b9480b9c95ff44bedbed699af565ce508176309435ab31f044173d75"
+    },
+    "fixtureGeneration": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-owner-linux-c9199ab0a8944f4c994ea042265119ff\\fixture-generation.json",
+      "bytes": 3764,
+      "sha256": "c3ea89db002dc75e07a962aa357e23b440d804c350b15a46ec7f86caa506b83e"
+    },
+    "lifecycleCases": 17,
+    "runtimeNegativeCases": 4,
+    "realDatabases": 2,
+    "generatedRuntimeFiles": 116,
+    "priorGeneratedDirectoryRead": false,
+    "fixedHistoricalBaselineAuthenticated": true,
+    "systemdManagerReal": false
+  },
+  "independentManagerBehavior": {
+    "evidence": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-independent-review-20261114\\manager-validation-ca1ae7a5-b491-44f5-92ac-a0d8feacdf8d\\proof.json",
+      "bytes": 33795,
+      "sha256": "32f84797445e695b6b2135af026d30b8b60f14e8575c2d04864465e061867d3c"
+    },
+    "cases": 3,
+    "realManagerVersion": "259.5-0ubuntu3",
+    "realDatabases": false,
+    "realCredentialRead": false,
+    "realDeploymentLease": false,
+    "realTemplateHandoff": false,
+    "intervalSubstitution": {
+      "productionCheckSeconds": 10,
+      "productionWatchdogSeconds": 300,
+      "testCheckSeconds": 0.2,
+      "testWatchdogSeconds": 2
+    }
+  },
+  "managerRerunRequiredForTestOnlyChange": false,
+  "standaloneActivationEnabled": false,
+  "rootMaintenanceLeaseImplemented": false,
+  "stoppedTemplateHandoffImplemented": false,
+  "unitFilesInstalled": false,
+  "promotionImplemented": false,
+  "fullStagedSystemdIntegrationVerified": false,
+  "serverExecuted": false,
+  "deploymentReady": false
+}

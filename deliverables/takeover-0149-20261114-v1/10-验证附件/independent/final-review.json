@@ -1,0 +1,170 @@
+{
+  "allCoreSourcesLf": true,
+  "blockingFindings": [],
+  "checkedEvidence": [
+    {
+      "bytes": 9918,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-20261114\\staged-runtime-derive.py",
+      "sha256": "45ba97b377da851a1b8d68a33a95d8fef15bb85f39f6d93f0e8537d6a5f6dcc1"
+    },
+    {
+      "bytes": 12421,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-20261114\\staged-runner.py",
+      "sha256": "17fc6629f80d432b144c82df52aca231557d72e9dc1e0e71e8f2f6c6b99a7137"
+    },
+    {
+      "bytes": 25443,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-20261114\\staged-owner.py",
+      "sha256": "25e1ba0ec442263956fa7a305f443041756eb2e738ec409d369e1420bee1b9f9"
+    },
+    {
+      "bytes": 10523,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-20261114\\staged-protocol.py",
+      "sha256": "0497314c1b65606e73f3efd34113b46b479541574ac7626f4418680271450539"
+    },
+    {
+      "bytes": 6360,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-20261114\\test_staged_runtime_derive.py",
+      "sha256": "8d075123c370f17df06f0f0be787e6500871dac6bc712ca8be642324c3ccb436"
+    },
+    {
+      "bytes": 12959,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-20261114\\test_staged_runner.py",
+      "sha256": "488be277378900549385a5d1e1025df225c42a47d9fd4f82d354c696a559566d"
+    },
+    {
+      "bytes": 31921,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-20261114\\test_staged_owner_linux.py",
+      "sha256": "63c452c051dc0b110abb5fd645c1c4cc91b044bb0d1270613ffe062f87df8e5c"
+    },
+    {
+      "bytes": 6836,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-20261114\\README.md",
+      "sha256": "655551454f1eabd88309354b815e9fc94d4f83add8ee48157e591dfda67a733d"
+    },
+    {
+      "bytes": 23101,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\staged-owner.py",
+      "sha256": "f90a8943bf3fa85b5191ed3aedea35de2891af40b6fa640f4ee46145939f1a6a"
+    },
+    {
+      "bytes": 1401,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-20261114\\validation-pure-v1\\evidence.json",
+      "sha256": "e5e5cf57c03d7eb345ec5a694f247ed604b0411253e69a19a5ecccd71a2b7eaf"
+    },
+    {
+      "bytes": 3295,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-20261114\\validation-linux-c00d74cb2c094db4bc9787d4d7c48908\\proof.json",
+      "sha256": "3e91181a8adfde21d8b3b243e9d45e42dad811d8eb134b1d8ae04c6af6a985a3"
+    },
+    {
+      "bytes": 230,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-20261114\\validation-linux-c00d74cb2c094db4bc9787d4d7c48908\\cleanup-confirmed.json",
+      "sha256": "0bc4397da35125a596a9c572314b396eaa80a4ffb4efb62f1bf21ebdc15301c3"
+    },
+    {
+      "bytes": 33795,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-independent-review-20261114\\manager-validation-ca1ae7a5-b491-44f5-92ac-a0d8feacdf8d\\proof.json",
+      "sha256": "32f84797445e695b6b2135af026d30b8b60f14e8575c2d04864465e061867d3c"
+    }
+  ],
+  "deploymentReady": false,
+  "format": "ido-launch0149-staged-independent-review-v1",
+  "fullStagedSystemdIntegrationVerified": false,
+  "managerBehaviorVerified": true,
+  "originalProtocolByteIdentical": true,
+  "remainingGates": [
+    "trusted external controller/maintenance lease",
+    "authenticated effective host unit configuration and outstanding retention trigger state",
+    "explicit original stopped-template handoff",
+    "real staged owner plus real systemd manager combined acceptance",
+    "host version and image build equivalence",
+    "independent credential retrieval proof",
+    "full application promotion"
+  ],
+  "resolvedFindings": [
+    "signal could previously mask a genuine health failure",
+    "initial complete health check originally escaped startup budget",
+    "pre-start cancellation originally lost already-confirmed stopped fact"
+  ],
+  "reviewedControls": [
+    "fixed 112 to 116 file derivation and cross-component launcher/runtime digest binding",
+    "final-order override clears old ExecStart and ExecStopPost; actual effective config still unauthenticated",
+    "trusted external run/stop guards required; public CLI always refuses",
+    "original Journal lock and stopped new-template prerequisite; no automatic handoff",
+    "single start stdin and original phase acknowledgements; callback only after complete database health",
+    "startup remaining budget extends through first complete health callback",
+    "real health failure concurrent with signal remains failed after confirmed cleanup",
+    "ExecStopPost and OnFailure use stop-only recovery; no automatic restart",
+    "report separates runner failure, owner failure and confirmed stop"
+  ],
+  "reviewerModifiedImplementation": false,
+  "serverExecuted": false,
+  "sourcePins": {
+    "README.md": {
+      "bytes": 6836,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-20261114\\README.md",
+      "sha256": "655551454f1eabd88309354b815e9fc94d4f83add8ee48157e591dfda67a733d"
+    },
+    "staged-owner.py": {
+      "bytes": 25443,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-20261114\\staged-owner.py",
+      "sha256": "25e1ba0ec442263956fa7a305f443041756eb2e738ec409d369e1420bee1b9f9"
+    },
+    "staged-protocol.py": {
+      "bytes": 10523,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-20261114\\staged-protocol.py",
+      "sha256": "0497314c1b65606e73f3efd34113b46b479541574ac7626f4418680271450539"
+    },
+    "staged-runner.py": {
+      "bytes": 12421,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-20261114\\staged-runner.py",
+      "sha256": "17fc6629f80d432b144c82df52aca231557d72e9dc1e0e71e8f2f6c6b99a7137"
+    },
+    "staged-runtime-derive.py": {
+      "bytes": 9918,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-20261114\\staged-runtime-derive.py",
+      "sha256": "45ba97b377da851a1b8d68a33a95d8fef15bb85f39f6d93f0e8537d6a5f6dcc1"
+    },
+    "test_staged_owner_linux.py": {
+      "bytes": 31921,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-20261114\\test_staged_owner_linux.py",
+      "sha256": "63c452c051dc0b110abb5fd645c1c4cc91b044bb0d1270613ffe062f87df8e5c"
+    },
+    "test_staged_runner.py": {
+      "bytes": 12959,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-20261114\\test_staged_runner.py",
+      "sha256": "488be277378900549385a5d1e1025df225c42a47d9fd4f82d354c696a559566d"
+    },
+    "test_staged_runtime_derive.py": {
+      "bytes": 6360,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-20261114\\test_staged_runtime_derive.py",
+      "sha256": "8d075123c370f17df06f0f0be787e6500871dac6bc712ca8be642324c3ccb436"
+    }
+  },
+  "standaloneActivationEnabled": false,
+  "status": "reviewed-no-blockers-for-local-increment",
+  "testLayers": {
+    "independentRealManager": {
+      "cases": 3,
+      "checkSeconds": 0.2,
+      "privateRunDirectoryCleaned": true,
+      "realDatabases": false,
+      "transientUnitsCleaned": 6,
+      "version": "259.5-0ubuntu3",
+      "watchdogSeconds": 2
+    },
+    "pure": {
+      "derive": 8,
+      "runner": 16,
+      "syntheticAdapters": true
+    },
+    "realLinuxDatabase": {
+      "databaseServices": 2,
+      "derivedFiles": 116,
+      "lifecycleCases": 17,
+      "realSystemdManager": false,
+      "runtimeNegatives": 4
+    }
+  }
+}

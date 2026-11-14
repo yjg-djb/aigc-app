@@ -1,0 +1,96 @@
+{
+  "files": [
+    {
+      "bytes": 5227,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-independent-review-20261114\\final-review-reproducible-v2.json",
+      "sha256": "b6122954a5bfb5568e934e56799cfae99b9396e65db71967b2aa85875c8ee16b"
+    },
+    {
+      "bytes": 8282,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-independent-review-20261114\\final-review.json",
+      "sha256": "f669cf2091a6f2c3085d1ed9c202a23ac3858d0894aced0f7b6ed3f573f4da3b"
+    },
+    {
+      "bytes": 3427,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-independent-review-20261114\\probe-formal-path.py",
+      "sha256": "f65b4fc16b94dc1c1bfbb68e7439469e771b534ba8147827830530f152e606ce"
+    },
+    {
+      "bytes": 3084,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-independent-review-20261114\\formal-path-stdout.json",
+      "sha256": "72491e80e0b3c39c851b651e4645df387ade9682f4914b4f08322a7dbe95ae2c"
+    },
+    {
+      "bytes": 0,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-independent-review-20261114\\formal-path-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 1667,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-independent-review-20261114\\formal-path-audit-shape-v1.stderr",
+      "sha256": "79569e6567e9470af827809226deaa0b671884d1cab0f90d0aa3879ef5640007"
+    },
+    {
+      "bytes": 0,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-independent-review-20261114\\formal-path-audit-shape-v1.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 1715,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-independent-review-20261114\\probe-signal-error.py",
+      "sha256": "157a2d9c486c368d631206cfc7035299b02aa790cec6fbeaae6740890d7a49ee"
+    },
+    {
+      "bytes": 1966,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-independent-review-20261114\\signal-error-red-green.json",
+      "sha256": "e0e66d052a4bcb57e34890857f6057cdf8d851cd06f7669e3d4dec7c487765cc"
+    },
+    {
+      "bytes": 6174,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-independent-review-20261114\\manager-fixture.py",
+      "sha256": "6085fdbbde8a9be8294c132f1f2537ad5d12aee99c28f494415d081b116638a8"
+    },
+    {
+      "bytes": 10908,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-independent-review-20261114\\manager-controller.py",
+      "sha256": "098dffe9741a2a021df0cdfa7427ef3afc2d090862fdafbf0a0da6e6ac53048d"
+    },
+    {
+      "bytes": 3780,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-independent-review-20261114\\run-manager-test.py",
+      "sha256": "0ffa7236aba9750c88a5ec75156f74d32d6c12f441512ab3977fbc604f4ab678"
+    },
+    {
+      "bytes": 811,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-independent-review-20261114\\manager-validation-ca1ae7a5-b491-44f5-92ac-a0d8feacdf8d\\input-pins.json",
+      "sha256": "2d5971905095eb12115baadefdaf481827c1383df9f16956cae36ecfcb6c02ff"
+    },
+    {
+      "bytes": 225,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-independent-review-20261114\\manager-validation-ca1ae7a5-b491-44f5-92ac-a0d8feacdf8d\\process.json",
+      "sha256": "ed30ec8e3159ee3b1ac0ddde0190600ec105ab798ec1cf7945bd7201ce6e4440"
+    },
+    {
+      "bytes": 33795,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-independent-review-20261114\\manager-validation-ca1ae7a5-b491-44f5-92ac-a0d8feacdf8d\\proof.json",
+      "sha256": "32f84797445e695b6b2135af026d30b8b60f14e8575c2d04864465e061867d3c"
+    },
+    {
+      "bytes": 132,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-independent-review-20261114\\manager-validation-ca1ae7a5-b491-44f5-92ac-a0d8feacdf8d\\wsl.stderr",
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    {
+      "bytes": 27129,
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\staged-runner-independent-review-20261114\\manager-validation-ca1ae7a5-b491-44f5-92ac-a0d8feacdf8d\\wsl.stdout",
+      "sha256": "1fc0e1aed3f8a0f84c821778401e74085b7306e6b267e113be0e8ee19688f6d9"
+    }
+  ],
+  "format": "ido-staged-independent-review-archive-manifest-v1",
+  "notes": [
+    "All listed artifacts are local public synthetic test evidence.",
+    "Retain original failed probe audit shape evidence; successful final proof is separate.",
+    "The old review records historical file paths and pins before the approved core copy.",
+    "No successful report claims combined real database and manager integration."
+  ]
+}

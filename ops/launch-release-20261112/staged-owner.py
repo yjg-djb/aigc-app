@@ -133,8 +133,12 @@ class DbOnlyOwner:
     Construction never starts anything. The caller holds the original owner
     Journal until close. This first stage deliberately has no promotion path.
     """
-    def __init__(self, inputs, journal, operation_id, plan_sha256, *, window_seconds=1800):
+    def __init__(self, inputs, journal, operation_id, plan_sha256, *, window_seconds=1800,
+                 lifecycle_callback=None, operation_guard=None, startup_timeout=None):
         require(type(inputs) is RuntimeInputs and type(window_seconds) is int and 0 < window_seconds <= 1800, 'STAGED_OWNER_INPUT')
+        require(lifecycle_callback is None or callable(lifecycle_callback), 'STAGED_LIFECYCLE_CALLBACK')
+        require(operation_guard is None or callable(operation_guard), 'STAGED_OPERATION_GUARD')
+        require(startup_timeout is None or (type(startup_timeout) is int and 0 < startup_timeout <= 180), 'STAGED_STARTUP_TIMEOUT')
         self.inputs, self.journal = inputs, journal
         self.D = inputs.modules['linux-docker']
         self.S = inputs.modules['linux-start']
@@ -147,6 +151,8 @@ class DbOnlyOwner:
         self.attachments = {}
         self.closed = False
         self._cancelled = lambda: False
+        self.lifecycle_callback, self.operation_guard = lifecycle_callback, operation_guard
+        self.startup_timeout, self.startup_deadline = startup_timeout, None
         self.client = self.D.Resources(journal.id, None, journal.pin, self.command)
         # Explicit new DB bootstrap projection; no fabricated proxy, API, or edge.
         self.client._plan = copy.deepcopy(self.plan)
@@ -168,6 +174,10 @@ class DbOnlyOwner:
 
     def command(self, args, timeout=30):
         self.guard()
+        stopping = self.phase.value is not None and self.phase.value['phase'] in ('stopping', 'stopped', 'recovery-required')
+        self.external_guard('stop' if stopping else 'run')
+        if not stopping and self.startup_deadline is not None:
+            timeout = min(timeout, self.startup_remaining())
         creation = args[:2] in (['container', 'create'], ['network', 'create'])
         if creation:
             require(not self._cancelled(), 'STAGED_CANCELLED')
@@ -184,6 +194,15 @@ class DbOnlyOwner:
             identifier = self.D.resource_id(raw.decode('ascii').strip())
             self.journal.acknowledge(kind, role, identifier)
         return raw
+
+    def external_guard(self, action):
+        if self.operation_guard is not None:
+            require(self.operation_guard(action) is True, 'STAGED_EXTERNAL_GUARD_REFUSED')
+
+    def startup_remaining(self):
+        remaining = 180 if self.startup_deadline is None else self.startup_deadline - time.monotonic()
+        require(remaining > 0, 'STAGED_STARTUP_DEADLINE_EXCEEDED')
+        return remaining
 
     def resources(self, *, allow_confirmed_absent=False):
         state = self.journal.snapshot
@@ -220,6 +239,8 @@ class DbOnlyOwner:
         self.phase.advance('db-starting', containers=bindings)
 
     def start(self):
+        if self.startup_timeout is not None:
+            self.startup_deadline = time.monotonic() + self.startup_timeout
         self.guard(); self.inputs.recheck()
         state = self.journal.snapshot
         require(state['status'] in ('prepared', 'stopped') and state['pending'] is None
@@ -244,6 +265,8 @@ class DbOnlyOwner:
                                             json.loads(self.inputs.files['runtime/linux-runtime-template.json'])['launchers'])
                 self.bind_created(role, value)
             # No private material is consumed until BOTH exact containers pass.
+            self.external_guard('run')
+            if self.startup_deadline is not None: self.startup_remaining()
             secret = self.credentials.read_credentials(self.journal.id)
             for role in ROLES:
                 bindings = copy.deepcopy(self.phase.value['containers'])
@@ -251,17 +274,20 @@ class DbOnlyOwner:
                 bindings[role]['startDispatched'] = True
                 self.phase.advance('db-starting', containers=bindings)
                 self.guard()
+                self.external_guard('run')
                 require(not self._cancelled(), 'STAGED_CANCELLED')
+                remaining = self.startup_remaining() if self.startup_deadline is not None else 8
                 attachment = self.S.Attachment(bindings[role]['id'])
                 self.attachments[role] = attachment
                 frame = secret.frame(role)
                 try:
-                    attachment.send(frame, role, self.journal.id)
+                    attachment.send(frame, role, self.journal.id, timeout=min(8, remaining))
                 finally:
                     frame[:] = b'\0' * len(frame)
                 deadline = min(time.monotonic() + 100, time.monotonic() + self.phase.value['expiresAt'] - time.time())
                 while True:
                     self.guard()
+                    if self.startup_deadline is not None: self.startup_remaining()
                     require(not self._cancelled(), 'STAGED_CANCELLED')
                     value = self.client._inspect('container', bindings[role]['id'])
                     require(config_digest(value) == bindings[role]['configSha256'], 'STAGED_CONTAINER_CONFIG_CHANGED')
@@ -270,8 +296,11 @@ class DbOnlyOwner:
                         break
                     require(value['State']['Status'] in ('created', 'running') and time.monotonic() < deadline, 'STAGED_DB_START_FAILED')
                     time.sleep(.2)
+            if self.startup_deadline is not None: self.startup_remaining()
             self.phase.advance('db-ready')
-            return self.check()
+            result = self.check()
+            self.startup_deadline = None
+            return result
         except BaseException:
             try:
                 self.stop()
@@ -297,7 +326,11 @@ class DbOnlyOwner:
             require(config_digest(value) == self.phase.value['containers'][role]['configSha256']
                     and value['State'].get('Health', {}).get('Status') == 'healthy', 'STAGED_DB_NOT_HEALTHY')
         self.guard()
-        return self.report()
+        result = self.report()
+        if self.startup_deadline is not None: self.startup_remaining()
+        if self.lifecycle_callback is not None:
+            self.lifecycle_callback(result)
+        return result
 
     def report(self):
         return dict(status='staged-' + self.phase.value['phase'], operationId=self.phase.operation,
@@ -368,14 +401,15 @@ class DbOnlyOwner:
         """
         require(hasattr(stop_event, 'is_set') and hasattr(stop_event, 'wait'), 'STAGED_STOP_EVENT')
         self._cancelled = stop_event.is_set
-        failed, confirmed, db_stopped = False, False, False
+        failed, cancelled, confirmed, db_stopped = False, False, False, False
         try:
             if not stop_event.is_set():
                 self.start()
                 while not stop_event.wait(10):
                     self.check()
-        except Exception:
+        except Exception as error:
             failed = True
+            cancelled = type(error) is ValueError and str(error) == 'STAGED_CANCELLED' and stop_event.is_set()
         finally:
             try:
                 if self.phase.value is not None and self.phase.value['phase'] != 'claimed':
@@ -388,9 +422,10 @@ class DbOnlyOwner:
                 confirmed = False
                 db_stopped = getattr(error, 'databaseStopConfirmed', False)
             self._cancelled = lambda: False
-        return dict(status='staged-owner-stopped' if confirmed and (not failed or stop_event.is_set()) else 'staged-owner-failed',
+        return dict(status='staged-owner-stopped' if confirmed and (not failed or cancelled) else 'staged-owner-failed',
                     stopConfirmed=confirmed, databaseStopConfirmed=db_stopped, attachmentsClosed=not self.attachments,
                     outcomeUnknown=not confirmed, stopRequested=stop_event.is_set(),
+                    operationFailed=failed and not cancelled, cancelledDuringOperation=cancelled,
                     automaticInProcessRetry=False, servicesReady=False, promotionImplemented=False,
                     systemdIntegrationVerified=False, deploymentReady=False)
 

@@ -49,3 +49,7 @@ python -B ops/launch-release-20261112/test_staged_owner_linux.py --local
 后阶段仍需：新 runtime derivation/封存与 systemd 正式接入、全写入方停写证据、外部 retention 等关联触发者管理、coverage/key/journal、coverage 后双库备份及可取回证明、迁移 outcome-unknown 分类、daily30 当前管理员发布证据、业务健康与 admission 开放顺序。它们真实绑定前不能提升；本模块没有 force/skip/fake-success 开关。当前工作不证明已满足 R7 的整套线上切换，也不把预检或本地测试当成生产可发布结论。
 
 仓库治理依据：[经验教训与规则](../../docs/handoff/经验教训与规则.md)，其中R3要求服务器命令由用户执行，R7禁止用临时辅助数据库容器挂载停止中的业务卷。本阶段仅交付本地生命周期库，后续整体切换须按[工程拆分](../../deliverables/takeover-0149-20261114-v1/05-0149控制器工程拆分.md)另行验收。
+
+## 本地接入增量接续
+
+本页前文与08证据描述初版维护库。2026-11-14新增可选同线程健康callback、外部门禁和启动预算，并修正真实失败与停止信号同时发生的成功误报；默认参数保留原库调用方式。当前接口、可复跑测试与限制见[staged-runner](staged-runner.md)，最新分层实证见[10验证记录](../../deliverables/takeover-0149-20261114-v1/10-维护入口与服务接入本地验证.json)。初版回执保留其原始源码摘要，不冒充当前新增接口的证明。完整systemd+双库接入与promotion仍未完成。

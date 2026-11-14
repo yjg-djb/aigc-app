@@ -1,0 +1,247 @@
+{
+  "format": "ido-launch0149-staged-integration-local-delivery-v1",
+  "status": "local-components-reviewed-and-copied-not-deployable",
+  "candidateSourceCommit": "5b8f22741c25ff07b4ed0a75aa5667d47695ba01",
+  "checkpointTag": "codex/takeover-0149-staged-entry-before-20261114-v1",
+  "checkpointCommit": "f626874003bc507934677fc663c4f1209a9984e1",
+  "sourcePins": {
+    "staged-runtime-derive.py": {
+      "bytes": 9918,
+      "sha256": "45ba97b377da851a1b8d68a33a95d8fef15bb85f39f6d93f0e8537d6a5f6dcc1"
+    },
+    "staged-runner.py": {
+      "bytes": 12421,
+      "sha256": "17fc6629f80d432b144c82df52aca231557d72e9dc1e0e71e8f2f6c6b99a7137"
+    },
+    "staged-owner.py": {
+      "bytes": 25443,
+      "sha256": "25e1ba0ec442263956fa7a305f443041756eb2e738ec409d369e1420bee1b9f9"
+    },
+    "staged-protocol.py": {
+      "bytes": 10523,
+      "sha256": "0497314c1b65606e73f3efd34113b46b479541574ac7626f4418680271450539"
+    },
+    "staged-test-fixture.py": {
+      "bytes": 6226,
+      "sha256": "ccec860208a8b0c657cea3e5115871bb6fe789a531bb645a0896a30c7419645a"
+    },
+    "test_staged_runtime_derive.py": {
+      "bytes": 7445,
+      "sha256": "676a603d8fde18e03d8fcd77948de08e8253a040ca7ca7599e7897a2eabc12dd"
+    },
+    "test_staged_runner.py": {
+      "bytes": 12959,
+      "sha256": "488be277378900549385a5d1e1025df225c42a47d9fd4f82d354c696a559566d"
+    },
+    "test_staged_owner_linux.py": {
+      "bytes": 32469,
+      "sha256": "411981aa711ae877eaaaf1655a2ee46d460e6a35d79e75761b1928e5a23cafe5"
+    },
+    "staged-runner.md": {
+      "bytes": 8448,
+      "sha256": "3c9ae574207b1b6ebabb96ea3b2d703aafc862442d43c326e3b20a0913dfe879"
+    }
+  },
+  "pureTests": {
+    "deriveAndFixture": 11,
+    "runner": 16,
+    "formalOpsRerunByRootPassed": 27
+  },
+  "realLinuxDatabaseTests": {
+    "lifecycle": 17,
+    "runtimeNegatives": 4,
+    "databases": 2,
+    "generatedRuntimeFiles": 116,
+    "cleanupConfirmed": true,
+    "systemdManagerReal": false
+  },
+  "realManagerBehavior": {
+    "cases": 3,
+    "systemdVersion": "259.5-0ubuntu3",
+    "databaseStateGuardsAreSynthetic": true,
+    "watchdogTestSeconds": 2,
+    "watchdogProductionSeconds": 300,
+    "unitsCleaned": 6
+  },
+  "formalPathPreparationVerified": true,
+  "formalPathProof": "10-验证附件/independent/formal-path-stdout.json",
+  "originalPhaseProtocolUnchanged": true,
+  "original112FileDeriverUnchanged": true,
+  "historicalReceiptsRetained": true,
+  "historicalCountsNotAddedToCurrentCounts": true,
+  "testFixtureRequiresPinnedHistorical110Tree": true,
+  "fullStagedSystemdIntegrationVerified": false,
+  "stoppedTemplateHandoffImplemented": false,
+  "rootMaintenanceLeaseImplemented": false,
+  "standaloneActivationEnabled": false,
+  "promotionImplemented": false,
+  "unitFilesInstalled": false,
+  "actualHost167LayerArchiveVerified": false,
+  "serverExecuted": false,
+  "serverChanged": false,
+  "serverDatabaseWrites": 0,
+  "mobileBuilds": 0,
+  "paidCalls": 0,
+  "deploymentReady": false,
+  "attachments": {
+    "10-验证附件/component/final-evidence-reproducible-v2.json": {
+      "bytes": 9005,
+      "sha256": "4d7861da91946cf009d462efba6fc5889e217e04128d2f912350cd6643e9dcf3"
+    },
+    "10-验证附件/component/historical-final-evidence-v1.json": {
+      "bytes": 5101,
+      "sha256": "aa29731105716a718a24adb92caa66f6a6fdf1966b1abe2e2ab96795057b07c4"
+    },
+    "10-验证附件/pure/evidence.json": {
+      "bytes": 1679,
+      "sha256": "dc93697e07f447128dfbe70514090370ec27f18bbb077e672b9503f2d2207d67"
+    },
+    "10-验证附件/pure/test_staged_runner.py.stderr": {
+      "bytes": 2523,
+      "sha256": "fd3f1bc01cbff7884ef722a404fd81c009f67e4b5c303f26b11541de57469ff0"
+    },
+    "10-验证附件/pure/test_staged_runner.py.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "10-验证附件/pure/test_staged_runtime_derive.py.stderr": {
+      "bytes": 1654,
+      "sha256": "03f2f8e1b55325bbf69e68e4fc8e0c54c7a6c68181d167dd4364338c73cdffc8"
+    },
+    "10-验证附件/pure/test_staged_runtime_derive.py.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "10-验证附件/linux/proof.json": {
+      "bytes": 5714,
+      "sha256": "fe0ebb41aa3257b7400f11e50cb75e9cc00840b4b283bfddb1fd012689ec8673"
+    },
+    "10-验证附件/linux/cleanup-confirmed.json": {
+      "bytes": 230,
+      "sha256": "8fb274e3b9480b9c95ff44bedbed699af565ce508176309435ab31f044173d75"
+    },
+    "10-验证附件/linux/fixture-generation.json": {
+      "bytes": 3764,
+      "sha256": "c3ea89db002dc75e07a962aa357e23b440d804c350b15a46ec7f86caa506b83e"
+    },
+    "10-验证附件/linux/fixture.json": {
+      "bytes": 419,
+      "sha256": "4595ba4db0d49c65dc4fee1412f37d8351b7e61e6d58606d4db7646ee6dba2c7"
+    },
+    "10-验证附件/linux/stdout.txt": {
+      "bytes": 2894,
+      "sha256": "2ecf28aa564eaf2af055f8032a6d38abbacf4de9e145c208948fbb4cbe5fdc6f"
+    },
+    "10-验证附件/linux/stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "10-验证附件/historical-linux-v1/proof.json": {
+      "bytes": 3295,
+      "sha256": "3e91181a8adfde21d8b3b243e9d45e42dad811d8eb134b1d8ae04c6af6a985a3"
+    },
+    "10-验证附件/historical-linux-v1/cleanup-confirmed.json": {
+      "bytes": 230,
+      "sha256": "0bc4397da35125a596a9c572314b396eaa80a4ffb4efb62f1bf21ebdc15301c3"
+    },
+    "10-验证附件/historical-linux-v1/stdout.txt": {
+      "bytes": 2894,
+      "sha256": "bd7239ac453c97ca87dbedeb6c2b631d233712e08b663b324ea5aa9e87f7612b"
+    },
+    "10-验证附件/historical-linux-v1/stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "10-验证附件/independent/final-review-reproducible-v2.json": {
+      "bytes": 5227,
+      "sha256": "b6122954a5bfb5568e934e56799cfae99b9396e65db71967b2aa85875c8ee16b"
+    },
+    "10-验证附件/independent/final-review.json": {
+      "bytes": 8282,
+      "sha256": "f669cf2091a6f2c3085d1ed9c202a23ac3858d0894aced0f7b6ed3f573f4da3b"
+    },
+    "10-验证附件/independent/probe-formal-path.py": {
+      "bytes": 3427,
+      "sha256": "f65b4fc16b94dc1c1bfbb68e7439469e771b534ba8147827830530f152e606ce"
+    },
+    "10-验证附件/independent/formal-path-stdout.json": {
+      "bytes": 3084,
+      "sha256": "72491e80e0b3c39c851b651e4645df387ade9682f4914b4f08322a7dbe95ae2c"
+    },
+    "10-验证附件/independent/formal-path-stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "10-验证附件/independent/formal-path-audit-shape-v1.stderr": {
+      "bytes": 1667,
+      "sha256": "79569e6567e9470af827809226deaa0b671884d1cab0f90d0aa3879ef5640007"
+    },
+    "10-验证附件/independent/formal-path-audit-shape-v1.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "10-验证附件/independent/probe-signal-error.py": {
+      "bytes": 1715,
+      "sha256": "157a2d9c486c368d631206cfc7035299b02aa790cec6fbeaae6740890d7a49ee"
+    },
+    "10-验证附件/independent/signal-error-red-green.json": {
+      "bytes": 1966,
+      "sha256": "e0e66d052a4bcb57e34890857f6057cdf8d851cd06f7669e3d4dec7c487765cc"
+    },
+    "10-验证附件/independent/manager-fixture.py": {
+      "bytes": 6174,
+      "sha256": "6085fdbbde8a9be8294c132f1f2537ad5d12aee99c28f494415d081b116638a8"
+    },
+    "10-验证附件/independent/manager-controller.py": {
+      "bytes": 10908,
+      "sha256": "098dffe9741a2a021df0cdfa7427ef3afc2d090862fdafbf0a0da6e6ac53048d"
+    },
+    "10-验证附件/independent/run-manager-test.py": {
+      "bytes": 3780,
+      "sha256": "0ffa7236aba9750c88a5ec75156f74d32d6c12f441512ab3977fbc604f4ab678"
+    },
+    "10-验证附件/independent/manager-validation-ca1ae7a5-b491-44f5-92ac-a0d8feacdf8d/input-pins.json": {
+      "bytes": 811,
+      "sha256": "2d5971905095eb12115baadefdaf481827c1383df9f16956cae36ecfcb6c02ff"
+    },
+    "10-验证附件/independent/manager-validation-ca1ae7a5-b491-44f5-92ac-a0d8feacdf8d/process.json": {
+      "bytes": 225,
+      "sha256": "ed30ec8e3159ee3b1ac0ddde0190600ec105ab798ec1cf7945bd7201ce6e4440"
+    },
+    "10-验证附件/independent/manager-validation-ca1ae7a5-b491-44f5-92ac-a0d8feacdf8d/proof.json": {
+      "bytes": 33795,
+      "sha256": "32f84797445e695b6b2135af026d30b8b60f14e8575c2d04864465e061867d3c"
+    },
+    "10-验证附件/independent/manager-validation-ca1ae7a5-b491-44f5-92ac-a0d8feacdf8d/wsl.stderr": {
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    "10-验证附件/independent/manager-validation-ca1ae7a5-b491-44f5-92ac-a0d8feacdf8d/wsl.stdout": {
+      "bytes": 27129,
+      "sha256": "1fc0e1aed3f8a0f84c821778401e74085b7306e6b267e113be0e8ee19688f6d9"
+    },
+    "10-验证附件/independent/archive-manifest.json": {
+      "bytes": 5529,
+      "sha256": "950e8c3d9f4887fd88d1da861700524d8785cbfc646de41d4a599468296291a3"
+    },
+    "10-验证附件/baseline-at-f62687400/staged-owner.py": {
+      "bytes": 23101,
+      "sha256": "f90a8943bf3fa85b5191ed3aedea35de2891af40b6fa640f4ee46145939f1a6a"
+    },
+    "10-验证附件/baseline-at-f62687400/staged-protocol.py": {
+      "bytes": 10523,
+      "sha256": "0497314c1b65606e73f3efd34113b46b479541574ac7626f4418680271450539"
+    },
+    "10-验证附件/component/owner-delta.patch.gz": {
+      "bytes": 2511,
+      "sha256": "56355fa34bed20665191a978dae2854f726b4bfbbed43a19a762499f3af7f438"
+    }
+  },
+  "encodedDiffArtifact": {
+    "path": "10-验证附件/component/owner-delta.patch.gz",
+    "encoding": "gzip",
+    "decodedBytes": 8179,
+    "decodedSha256": "f8d7c035883430a592c2e8073da6ff8d52bb73296e7df3c8a1ffee85d0cf413a",
+    "reason": "unified-diff-context-blank-lines-are-format-data; exact bytes retained without disabling whitespace checks"
+  }
+}
