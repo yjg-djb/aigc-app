@@ -6,10 +6,12 @@ The caller supplies independently authenticated runtime pins and owns systemd
 selection. Existing published runtime files are never modified by this module.
 """
 import copy
+from datetime import datetime, timezone
 import hashlib
 import importlib.util
 import json
 import os
+import re
 from pathlib import Path
 import stat
 import time
@@ -363,6 +365,74 @@ class DbOnlyOwner:
                     databaseVolumeDeletionExecuted=False, temporaryDatabaseOwnersCreated=False,
                     systemdIntegrationVerified=False, databaseStopConfirmed=self.phase.value['phase'] == 'stopped',
                     attachmentsClosed=not self.attachments, materialsClosed=not self.materials)
+
+    def observe_database_quiescence(self):
+        """Read both actual DB identities and reject other client/prepared work.
+
+        This proves two bounded observations, not continuous global exclusion.
+        The controller must keep its writer controls/lease for coverage and dumps.
+        No session is killed and no account or database setting is changed.
+        """
+        require(self.phase.value is not None and self.phase.value['phase'] == 'db-ready', 'STAGED_DB_OBSERVATION_PHASE')
+        before=self.check();observations={}
+        sql="""BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;
+SET LOCAL statement_timeout='5s';
+SELECT json_build_object(
+ 'database',current_database(),
+ 'databaseOid',(SELECT oid::text FROM pg_database WHERE datname=current_database()),
+ 'systemIdentifier',(pg_control_system()).system_identifier::text,
+ 'serverVersion',current_setting('server_version_num')::int,
+ 'postmasterStartedAt',to_char(pg_postmaster_start_time() AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"'),
+ 'observedAt',to_char(clock_timestamp() AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"'),
+ 'inRecovery',pg_is_in_recovery(),
+ 'transactionReadOnly',current_setting('transaction_read_only'),
+ 'otherClientBackends',(SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND pid<>pg_backend_pid() AND backend_type='client backend'),
+ 'preparedTransactions',(SELECT count(*) FROM pg_prepared_xacts WHERE database=current_database()));
+COMMIT;"""
+        def unique(rows):
+            value={}
+            for key,item in rows:
+                require(key not in value,'STAGED_DB_OBSERVATION_INVALID');value[key]=item
+            return value
+        for role in ROLES:
+            self.external_guard('run');self.guard()
+            env=self.plan['compose']['services'][role]['environment']
+            identifier=before['databaseIds'][role]
+            raw=self.command(['container','exec',identifier,'psql','-X','-qAt','-v','ON_ERROR_STOP=1',
+                '-U',env['POSTGRES_USER'],'-d',env['POSTGRES_DB'],'-c',sql],timeout=15)
+            require(type(raw) is bytes and 0<len(raw)<=16384,'STAGED_DB_OBSERVATION_INVALID')
+            try:
+                value=json.loads(raw,object_pairs_hook=unique,parse_constant=lambda _:None)
+                require(type(value) is dict and set(value)=={'database','databaseOid','systemIdentifier','serverVersion',
+                    'postmasterStartedAt','observedAt','inRecovery','transactionReadOnly','otherClientBackends','preparedTransactions'},
+                    'STAGED_DB_OBSERVATION_INVALID')
+                require(value['database']==env['POSTGRES_DB'] and value['inRecovery'] is False and value['transactionReadOnly']=='on',
+                    'STAGED_DB_OBSERVATION_BINDING')
+                for key,limit in (('databaseOid',2**32),('systemIdentifier',2**64)):
+                    require(type(value[key]) is str and re.fullmatch('[1-9][0-9]{0,19}',value[key]) is not None
+                        and 0<int(value[key])<limit,'STAGED_DB_OBSERVATION_IDENTITY')
+                require(type(value['serverVersion']) is int and 160000<=value['serverVersion']<170000,'STAGED_DB_OBSERVATION_VERSION')
+                dates=[]
+                for key in ('postmasterStartedAt','observedAt'):
+                    require(type(value[key]) is str and re.fullmatch(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z',value[key]) is not None,
+                        'STAGED_DB_OBSERVATION_TIME')
+                    try:dates.append(datetime.fromisoformat(value[key].replace('Z','+00:00')))
+                    except ValueError:raise ValueError('STAGED_DB_OBSERVATION_TIME') from None
+                require(dates[0]<=dates[1] and dates[1].tzinfo==timezone.utc,'STAGED_DB_OBSERVATION_TIME')
+                for key in ('otherClientBackends','preparedTransactions'):
+                    require(type(value[key]) is int and 0<=value[key]<=100000,'STAGED_DB_OBSERVATION_INVALID')
+                require(value['otherClientBackends']==0 and value['preparedTransactions']==0,'STAGED_DB_WRITERS_PRESENT')
+            except (TypeError,KeyError,json.JSONDecodeError,UnicodeError,OverflowError):
+                raise ValueError('STAGED_DB_OBSERVATION_INVALID') from None
+            observations[role]=dict(containerId=identifier,**value)
+        after=self.check()
+        require(after['databaseIds']==before['databaseIds'] and after['runtimeStateSha256']==before['runtimeStateSha256'],
+                'STAGED_DB_OBSERVATION_OWNER_CHANGED')
+        return dict(format='ido-launch0149-maintenance-database-observation-v1',status='database-snapshots-verified',
+            operationId=self.phase.operation,phaseRevision=self.phase.value['revision'],runtimeStateSha256=after['runtimeStateSha256'],
+            databases=observations,otherClientsAbsentAtObservations=True,preparedTransactionsAbsent=True,
+            crossDatabaseAtomic=False,writerQuiescenceVerified=False,coverageInitialized=False,backupVerified=False,
+            databaseWrites=0,sessionsTerminated=0,deploymentReady=False)
 
     def _promotion_modules(self):
         # Only load files from the already authenticated complete runtime tree.

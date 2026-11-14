@@ -1,0 +1,10 @@
+test_any_other_client_or_prepared_transaction_refuses (test_staged_database_observation.DatabaseObservationTests.test_any_other_client_or_prepared_transaction_refuses) ... ok
+test_binds_both_databases_in_explicit_readonly_transactions (test_staged_database_observation.DatabaseObservationTests.test_binds_both_databases_in_explicit_readonly_transactions) ... ok
+test_cannot_observe_after_promotion_has_been_claimed (test_staged_database_observation.DatabaseObservationTests.test_cannot_observe_after_promotion_has_been_claimed) ... ok
+test_identity_scope_types_and_recovery_checks (test_staged_database_observation.DatabaseObservationTests.test_identity_scope_types_and_recovery_checks) ... ok
+test_oversized_extra_and_duplicate_output_refused (test_staged_database_observation.DatabaseObservationTests.test_oversized_extra_and_duplicate_output_refused) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.012s
+
+OK

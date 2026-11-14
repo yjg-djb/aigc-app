@@ -61,3 +61,7 @@ python -B ops/launch-release-20261112/test_staged_owner_linux.py --local
 `serve(stop, maintenance=callback)`允许同一owner完成数据库维护回调并提升，之后继续健康监督。回调失败保持失败分类，即使同时收到停止信号；不自动重发迁移或提升。所有失败只停止已登记资源并保留数据卷，未知结果保留记录。入口始终关闭；主CLI与原staged plan的生产接入标记仍为未接通。
 
 [本轮验证](staged-promotion-validation.json)包含38项定向测试、18场真实双库案例、4项文件反例和2场真实六容器串联。四应用服务及TLS/健康/授权为合成夹具，实际API/Agent全链仍需最终整包演练。前文的DB-only与promotion固定拒绝描述保留作初始阶段说明，以本节为当前库能力。
+
+## 数据库观察接线
+
+`observe_database_quiescence()`只允许db-ready阶段，读取实际两库身份与其他客户端/prepared事务。其他连接存在即拒绝，不杀会话。查询前后复核同一owner和数据库ID；结果明确`writerQuiescenceVerified=false`，持续排除写入仍由外层维护控制负责。[验证](staged-database-observation-validation.json)含5项单元与3场真实双库测试。

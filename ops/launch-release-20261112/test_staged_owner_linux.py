@@ -83,7 +83,7 @@ def fixture(source, identifier, destination, *, promotion=False):
                       fixtureOnly=True, productionEvidence=False,promotionFixture=promotion)
 
 
-def local_runner(*, promotion=False):
+def local_runner(*, promotion=False, database_observation=False):
     assert sys.platform == 'win32', 'Explicit desktop-linux Windows test runner required'
     modules = Path(__file__).resolve().parent
     helper = load(modules/'staged-test-fixture.py')
@@ -121,6 +121,7 @@ def local_runner(*, promotion=False):
         assert identifier != ORIGINAL_ID
         assert sha((source/'ai-deployment-manifest.json').read_bytes()) == prepared['derivedPins']['manifest']
         data, config = fixture(source,identifier,mountpoint,promotion=promotion)
+        config['databaseObservationFixture']=database_observation
         (run/'fixture.json').write_bytes(canonical(config))
         archive = io.BytesIO()
         with tarfile.open(fileobj=archive,mode='w') as output:
@@ -281,6 +282,10 @@ def linux_runner():
     for role in O.ROLES:
         journal.begin('volume',role);journal.acknowledge('volume',role,plan['volumes'][role]['name'])
     journal.status('stopped')
+    if c.get('databaseObservationFixture'):
+        try:linux_database_observation_cases(O,inputs,journal,c)
+        finally:journal.close()
+        return
     if c.get('promotionFixture'):
         try:linux_promotion_cases(O,inputs,journal,c)
         finally:journal.close()
@@ -552,6 +557,40 @@ finally:j.close()
                           systemdIntegrationVerified=False,productionEvidence=False,reports=reports)))
 
 
+def linux_database_observation_cases(O, inputs, journal, config):
+    import threading
+    owner=O.DbOnlyOwner(inputs,journal,str(uuid.uuid4()),'a'*64,operation_guard=lambda _:True)
+    worker=None;failures=[];observed=None;foreign_refused=False
+    try:
+        owner.start();observed=owner.observe_database_quiescence()
+        assert observed['status']=='database-snapshots-verified' and observed['otherClientsAbsentAtObservations']
+        role='app-db';env=owner.plan['compose']['services'][role]['environment'];identifier=owner.report()['databaseIds'][role]
+        def foreign_client():
+            try:owner.D.bounded_command(['container','exec',identifier,'psql','-X','-qAt','-v','ON_ERROR_STOP=1',
+                '-U',env['POSTGRES_USER'],'-d',env['POSTGRES_DB'],'-c','SELECT pg_sleep(15);'],timeout=25)
+            except Exception as error:failures.append(type(error).__name__)
+        worker=threading.Thread(target=foreign_client);worker.start()
+        deadline=time.monotonic()+20
+        while worker.is_alive() and time.monotonic()<deadline:
+            try:owner.observe_database_quiescence()
+            except ValueError as error:
+                assert str(error)=='STAGED_DB_WRITERS_PRESENT';foreign_refused=True;break
+            time.sleep(.1)
+        worker.join(30)
+        assert not worker.is_alive() and not failures and foreign_refused
+        after=owner.observe_database_quiescence()
+        assert {r:v['containerId'] for r,v in after['databases'].items()}=={r:v['containerId'] for r,v in observed['databases'].items()}
+        assert owner.phase.value['phase']=='db-ready' and owner.phase.value['promotion'] is None
+    finally:
+        if worker is not None:worker.join(30)
+        owner.close()
+    assert journal.snapshot['status']=='stopped' and not journal.snapshot['resources']['container']
+    print(json.dumps(dict(status='passed',caseCount=3,realDatabaseServices=2,realOriginalOwnerLock=True,
+        observation=observed,foreignClientRefused=foreign_refused,recheckAfterClientExitPassed=True,
+        databaseWrites=0,sessionsTerminated=0,sourceVolumesRetained=True,
+        writerQuiescenceVerified=False,productionEvidence=False,deploymentReady=False)))
+
+
 def linux_promotion_cases(O, inputs, journal, config):
     """Real six-container wiring; application/TLS/health authority is synthetic."""
     import types
@@ -625,5 +664,6 @@ def linux_promotion_cases(O, inputs, journal, config):
 if __name__=='__main__':
     if sys.argv[1:]==['--local']:local_runner()
     elif sys.argv[1:]==['--promotion-local']:local_runner(promotion=True)
+    elif sys.argv[1:]==['--database-observation-local']:local_runner(database_observation=True)
     elif sys.argv[1:]==['--linux']:linux_runner()
     else:raise SystemExit('Use --local for explicit isolated desktop-linux test; no implicit Docker actions')

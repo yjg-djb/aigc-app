@@ -1,0 +1,54 @@
+{
+  "format": "ido-launch0149-database-observation-validation-v1",
+  "status": "passed",
+  "unitCases": 5,
+  "realDatabaseCases": 3,
+  "sourcePins": {
+    "staged-owner.py": {
+      "bytes": 41718,
+      "sha256": "36e3814fbf9315f12fbb1653cac1801208062629c7491977511232038d65809b"
+    },
+    "test_staged_owner_linux.py": {
+      "bytes": 42763,
+      "sha256": "0e4c1ae1744b1ca06bd570ff00c448e2930ba9b03b9556938b121603d443f96c"
+    },
+    "test_staged_database_observation.py": {
+      "bytes": 3890,
+      "sha256": "64a6fdad79da6912247359641a732401989741476651364068f49d82bd81c92e"
+    }
+  },
+  "attachments": {
+    "proof.json": {
+      "bytes": 4502,
+      "sha256": "299d07baa4012ebc275bbeb5910370f5a350e76f1d3ddd4b6be830572d7f57a0"
+    },
+    "stdout.txt": {
+      "bytes": 1778,
+      "sha256": "4619aab99a7980583906ddecc0d8ab5fe011679825de0c916802cc493cb9313c"
+    },
+    "stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cleanup-confirmed.json": {
+      "bytes": 230,
+      "sha256": "f85d9ffefc08c39211f2993ecf1f3e1f79e6d5d9296f2ae1d9c800a1f707ab18"
+    },
+    "fixture-generation.json": {
+      "bytes": 3638,
+      "sha256": "86fcf20c8aa17740064043a014a04ae9b3fe6b5d87fd80cc814df25ca9d08722"
+    },
+    "unit.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "unit.stderr": {
+      "bytes": 969,
+      "sha256": "9423e9f0dd1ea81e1c872809f3b9c6e976cd639a20d6926cbc8ce96e4df32720"
+    }
+  },
+  "writerQuiescenceVerified": false,
+  "backupVerified": false,
+  "deploymentReady": false,
+  "serverChanged": false
+}
