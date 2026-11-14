@@ -335,6 +335,10 @@
     "12-验证附件/component/mtime-red-v1/stderr.log.gz": {
       "bytes": 517,
       "sha256": "8595e380ecb1320be2c4c616fd9e38e384657aac60eaf0071758c1a6882b307f"
+    },
+    "12-验证附件/formal-path/archive-independent-proof.json": {
+      "bytes": 79707,
+      "sha256": "082d27f247552de06aa75ad8b6c7fb10aff6466cf14a2633dc12ae5957f75b5c"
     }
   },
   "losslesslyEncodedAttachments": {
@@ -344,5 +348,6 @@
       "sha256": "4eba56fc8c3c43939e2510e31763a31fd92c5f8d25dcc6c4a149f8dfc97ed53b",
       "reason": "Original unittest failure line contains a trailing space; preserve raw bytes without weakening whitespace checks."
     }
-  }
+  },
+  "formalPathIndependentProof": "12-验证附件/formal-path/archive-independent-proof.json"
 }

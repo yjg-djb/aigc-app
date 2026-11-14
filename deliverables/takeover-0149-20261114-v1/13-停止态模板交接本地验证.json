@@ -130,6 +130,11 @@
     "13-验证附件/independent/handoff-independent-copy-manifest.json": {
       "bytes": 2428,
       "sha256": "55ab97106933a822d770809c87b6a39490cc667183213063bafe807c778b39a0"
+    },
+    "13-验证附件/formal-path/handoff-controlflow-proof.json": {
+      "bytes": 7814,
+      "sha256": "3c023f4abd7295d3c9e0456262341f21596aaf7517f6b095106b23e91d02258e"
     }
-  }
+  },
+  "formalPathIndependentProof": "13-验证附件/formal-path/handoff-controlflow-proof.json"
 }

@@ -1653,7 +1653,8 @@
     "paidCalls": 0,
     "deploymentReady": false,
     "evidence": "13-停止态模板交接本地验证.json",
-    "evidenceSha256": "41aa249fbf39def2ae1089dd929e94c24d573b8aaf3bda0129554dfefbd74745"
+    "evidenceSha256": "1faf9aa0847d709a708ceaa998c2a1d23ea7353c5cb857539838a9ef9d7c1349",
+    "formalPathIndependentProof": "13-验证附件/formal-path/handoff-controlflow-proof.json"
   },
   "imageTreeProjectionIncrement": {
     "format": "ido-launch0149-image-tree-local-delivery-v1",
@@ -1745,7 +1746,7 @@
     "paidCalls": 0,
     "deploymentReady": false,
     "evidence": "12-交付记录.json",
-    "evidenceSha256": "11bffab73f4d6388bee4f94a2136b340a6ccbbc71c711c62939170b50b8c19fb",
+    "evidenceSha256": "3acb3940053ba291780402b8edb2da226a34cf201506357871205e97e87084e2",
     "losslesslyEncodedAttachments": {
       "12-验证附件/component/mtime-red-v1/stderr.log.gz": {
         "decodedPath": "12-验证附件/component/mtime-red-v1/stderr.log",
@@ -1753,6 +1754,7 @@
         "sha256": "4eba56fc8c3c43939e2510e31763a31fd92c5f8d25dcc6c4a149f8dfc97ed53b",
         "reason": "Original unittest failure line contains a trailing space; preserve raw bytes without weakening whitespace checks."
       }
-    }
+    },
+    "formalPathIndependentProof": "12-验证附件/formal-path/archive-independent-proof.json"
   }
 }
