@@ -1,0 +1,70 @@
+[
+  {
+    "step": "context",
+    "arguments": [
+      "context",
+      "inspect",
+      "desktop-linux"
+    ],
+    "exitCode": 0,
+    "elapsedSeconds": 0.172,
+    "stdoutSha256": "67850a0d6f2be51788138e46fe35b49965a1926d82974a388bd508c2c0892c43",
+    "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "step": "image",
+    "arguments": [
+      "image",
+      "inspect",
+      "--format",
+      "{\"id\":{{json .Id}},\"os\":{{json .Os}},\"architecture\":{{json .Architecture}}}",
+      "sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1"
+    ],
+    "exitCode": 0,
+    "elapsedSeconds": 0.203,
+    "stdoutSha256": "7ae1a620f40b2bc7ae6e638c93ffe5db173024b2a34a7306f32c587cc9d470f4",
+    "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "step": "linux-wrapper-tests",
+    "arguments": [
+      "run",
+      "--rm",
+      "--pull=never",
+      "--network=none",
+      "--read-only",
+      "--user=0:0",
+      "--cap-drop=ALL",
+      "--security-opt=no-new-privileges",
+      "--pids-limit=96",
+      "--memory=256m",
+      "--hostname=ido-staging-app-01",
+      "--label",
+      "io.ido.combined-observation-test=20261114-v2-crosschecked",
+      "--mount",
+      "type=bind,source=C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\host-combined-observation-20261114\\v2\\crosschecked,target=/input,readonly",
+      "--entrypoint=python",
+      "sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1",
+      "-I",
+      "-B",
+      "/input/test_combined_memory.py"
+    ],
+    "exitCode": 0,
+    "elapsedSeconds": 3.438,
+    "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stderrSha256": "79bf29fa50f6f58d6b0131cbec52cdad0061ed71abba4476b4935faa11ec217e"
+  },
+  {
+    "step": "remaining-containers",
+    "arguments": [
+      "ps",
+      "-aq",
+      "--filter",
+      "label=io.ido.combined-observation-test=20261114-v2-crosschecked"
+    ],
+    "exitCode": 0,
+    "elapsedSeconds": 0.187,
+    "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+]

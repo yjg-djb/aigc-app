@@ -1,0 +1,93 @@
+{
+  "status": "combined-memory-wrapper-local-tests-passed-not-host-executed",
+  "tests": 16,
+  "skipped": 0,
+  "actualLinux": true,
+  "positiveOrchestration": "synthetic image/lifecycle modules only; not host systemd or baseline acceptance",
+  "realFrozenModules": "delivered base heredoc exercised; missing baseline refused before lifecycle",
+  "crossPhaseBindingTests": [
+    "runtime template mismatch",
+    "manifest mismatch",
+    "missing/invalid digest"
+  ],
+  "crossPhaseAtomic": false,
+  "containerRemoved": true,
+  "network": "none",
+  "dockerSocketMounted": false,
+  "businessVolumesMounted": false,
+  "publicSourceDirectoryMountedReadOnly": true,
+  "serverChanged": false,
+  "clipboardChanged": false,
+  "formalDelivery": false,
+  "productionModulesChanged": false,
+  "commandMetadataSha256": "77dbf35febafa49fd4c4337f7753ed4fffdbe5c52f394abbce7cc84142fc67de",
+  "commandMetadata": {
+    "status": "combined-command-draft-not-host-executed",
+    "modulePins": {
+      "image": {
+        "name": "host-image-audit.py",
+        "bytes": 28701,
+        "sha256": "abcd9f3ab2d4d0a9375c6b2f2f5e19473d3d2590d62dd9d2c253da4964bda3f4"
+      },
+      "lifecycle": {
+        "name": "host-lifecycle-observation.py",
+        "bytes": 11545,
+        "sha256": "879493900b9b134b3bb6adcbfc06511062fc46619af5e52d000171ceb90aa919"
+      }
+    },
+    "combinedSource": {
+      "bytes": 32625,
+      "sha256": "6f5843157166c2cc38d06443815254e497b83e9f61695c9d9f07a23e1e379eb3"
+    },
+    "wrapper": {
+      "bytes": 32977,
+      "sha256": "da5f452a69fd694200e128db7cf07b65f7e772ff6ca351c5f21827503e757d04"
+    },
+    "sudoCommand": {
+      "bytes": 33102,
+      "characters": 33102,
+      "sha256": "64fd246ee7be35d0e393172d4b18720320846ebe1c92c03b9b331dcc1a7de1a0"
+    },
+    "baseCommand": {
+      "bytes": 33097,
+      "sha256": "e4cf3d2f18024212569c5ca587fc0bab86ce596c55e5d9656fbd4ebd61b0e4a0"
+    },
+    "fixedArguments": [
+      "collect"
+    ],
+    "outputLimitBytes": 262144,
+    "rawSudoPrefix": true,
+    "filesystemFallback": false,
+    "outerPayloadLineWidth": 160,
+    "maximumShellInputLineBytes": 219,
+    "serverExecuted": false,
+    "clipboardChanged": false,
+    "formalDelivery": false
+  },
+  "testSources": {
+    "prepare-command.py": {
+      "bytes": 5853,
+      "sha256": "fde8610b87812c060d4381b6907161ed00c03893c1f66a6a4d38f88b909c94ec"
+    },
+    "combined-template.py": {
+      "bytes": 8612,
+      "sha256": "2581ec02a550401296a83733070eaaf066edfcefaf2b3abc3c9401a2796205a1"
+    },
+    "test_combined_memory.py": {
+      "bytes": 13671,
+      "sha256": "0be6c27a2afb49a84ece58e0ee9d07b1127bcd6e7caf15d5d2e767a3da01a56a"
+    },
+    "run-local-validation.py": {
+      "bytes": 4398,
+      "sha256": "a0a55abac3e43f636d5a010032dcc45f8d26275d4e006feaf7867d61b93859fa"
+    }
+  },
+  "sourceCommits": {
+    "image": "879ac4b1c",
+    "lifecycle": "0714c1248"
+  },
+  "sourceRegressionBasis": {
+    "image": "actual repo .tmp/host-image-audit-20261114-v5/evidence.json: 28 passed",
+    "lifecycle": "parent validation: 10 pure plus 4 actual Linux filesystem groups; not rerun by combined wrapper"
+  }
+}

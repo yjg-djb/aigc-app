@@ -393,5 +393,141 @@
     "servicesChanged": false,
     "status": "host-baseline-authenticated",
     "templateSha256": "df4d9b30d3b4ffb855e209452813d18245506a08355cce4d7f112b7b917fae44"
+  },
+  "combinedReadonlyCommand": {
+    "format": "ido-launch0149-combined-command-delivery-v1",
+    "status": "reviewed-command-awaiting-user-host-execution",
+    "command": "06-服务器镜像与托管状态-只读-sudo.txt",
+    "commandPin": {
+      "bytes": 33102,
+      "sha256": "64fd246ee7be35d0e393172d4b18720320846ebe1c92c03b9b331dcc1a7de1a0"
+    },
+    "maximumShellInputLineBytes": 219,
+    "sourceCommits": {
+      "image": "879ac4b1c",
+      "lifecycle": "0714c1248"
+    },
+    "modulePins": {
+      "image": {
+        "name": "host-image-audit.py",
+        "bytes": 28701,
+        "sha256": "abcd9f3ab2d4d0a9375c6b2f2f5e19473d3d2590d62dd9d2c253da4964bda3f4"
+      },
+      "lifecycle": {
+        "name": "host-lifecycle-observation.py",
+        "bytes": 11545,
+        "sha256": "879493900b9b134b3bb6adcbfc06511062fc46619af5e52d000171ceb90aa919"
+      }
+    },
+    "combinedSource": {
+      "bytes": 32625,
+      "sha256": "6f5843157166c2cc38d06443815254e497b83e9f61695c9d9f07a23e1e379eb3"
+    },
+    "wrapper": {
+      "bytes": 32977,
+      "sha256": "da5f452a69fd694200e128db7cf07b65f7e772ff6ca351c5f21827503e757d04"
+    },
+    "tests": {
+      "image": 28,
+      "lifecycleSynthetic": 10,
+      "lifecycleLinuxFilesystemGroups": 4,
+      "wrapper": 16
+    },
+    "testCountsAreSeparateScopes": true,
+    "positiveWrapperScope": "synthetic modules; real frozen modules separately tested and exact wrapper refusal exercised",
+    "actualSystemdDaemonTested": false,
+    "interactiveSudoTested": false,
+    "crossPhaseAtomic": false,
+    "continuouslyProtected": false,
+    "servicesChanged": false,
+    "databaseWrites": 0,
+    "paidCalls": 0,
+    "mobileBuilds": 0,
+    "buildReady": false,
+    "deploymentReady": false,
+    "serverExecuted": false,
+    "clipboardReadbackVerified": false,
+    "evidence": {
+      "06-组合封装本地验证.json": {
+        "bytes": 3208,
+        "sha256": "d33d91a36a2cec174e1b69b80b52cc52079f2ef33cf8be36597ba2ab286aa7f2"
+      },
+      "06-镜像核对本地验证.json": {
+        "bytes": 3884,
+        "sha256": "f70238c83186d498dd3a35565380e4549c64caa44ed8408dcb7bf77dd0d51670"
+      },
+      "06-托管状态本地验证.json": {
+        "bytes": 1538,
+        "sha256": "f5540aee1b0abb01d659fead6fef7563e237d85a1405a7004c876c9ced28a3ac"
+      }
+    },
+    "attachments": {
+      "06-combined-readonly-command.txt": {
+        "bytes": 33102,
+        "sha256": "64fd246ee7be35d0e393172d4b18720320846ebe1c92c03b9b331dcc1a7de1a0"
+      },
+      "base-command-test-only.txt": {
+        "bytes": 33097,
+        "sha256": "e4cf3d2f18024212569c5ca587fc0bab86ce596c55e5d9656fbd4ebd61b0e4a0"
+      },
+      "combined-sealed.py": {
+        "bytes": 32625,
+        "sha256": "6f5843157166c2cc38d06443815254e497b83e9f61695c9d9f07a23e1e379eb3"
+      },
+      "combined-template.py": {
+        "bytes": 8612,
+        "sha256": "2581ec02a550401296a83733070eaaf066edfcefaf2b3abc3c9401a2796205a1"
+      },
+      "command-metadata.json": {
+        "bytes": 1269,
+        "sha256": "77dbf35febafa49fd4c4337f7753ed4fffdbe5c52f394abbce7cc84142fc67de"
+      },
+      "linux-wrapper-tests.stderr.log": {
+        "bytes": 115,
+        "sha256": "79bf29fa50f6f58d6b0131cbec52cdad0061ed71abba4476b4935faa11ec217e"
+      },
+      "linux-wrapper-tests.stdout.log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "memory-wrapper.py": {
+        "bytes": 32977,
+        "sha256": "da5f452a69fd694200e128db7cf07b65f7e772ff6ca351c5f21827503e757d04"
+      },
+      "prepare-command.py": {
+        "bytes": 5853,
+        "sha256": "fde8610b87812c060d4381b6907161ed00c03893c1f66a6a4d38f88b909c94ec"
+      },
+      "processes.json": {
+        "bytes": 2334,
+        "sha256": "b1345c022421b0e212299b87eeda56af58b8bbdfeaa37770e2d0997d28ae3985"
+      },
+      "run-local-validation.py": {
+        "bytes": 4398,
+        "sha256": "a0a55abac3e43f636d5a010032dcc45f8d26275d4e006feaf7867d61b93859fa"
+      },
+      "sealed-host-image-audit.py": {
+        "bytes": 28701,
+        "sha256": "abcd9f3ab2d4d0a9375c6b2f2f5e19473d3d2590d62dd9d2c253da4964bda3f4"
+      },
+      "sealed-host-lifecycle-observation.py": {
+        "bytes": 11545,
+        "sha256": "879493900b9b134b3bb6adcbfc06511062fc46619af5e52d000171ceb90aa919"
+      },
+      "test_combined_memory.py": {
+        "bytes": 13671,
+        "sha256": "0be6c27a2afb49a84ece58e0ee9d07b1127bcd6e7caf15d5d2e767a3da01a56a"
+      }
+    }
+  },
+  "hostControllerDesign": {
+    "oldSupervisorRequiresAllSixServices": true,
+    "strategy": "controlled original-owner full stop, new formal owner DB-only phase on original source volumes, same-owner promotion later",
+    "hotpatchOldRuntime": false,
+    "temporaryDatabaseContainers": false,
+    "productionSystemdIntegrationVerified": false,
+    "successfulPromotionVerified": false,
+    "serverChanged": false,
+    "deploymentReady": false
   }
 }

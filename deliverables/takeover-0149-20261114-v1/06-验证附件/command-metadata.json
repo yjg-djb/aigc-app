@@ -1,0 +1,43 @@
+{
+  "status": "combined-command-draft-not-host-executed",
+  "modulePins": {
+    "image": {
+      "name": "host-image-audit.py",
+      "bytes": 28701,
+      "sha256": "abcd9f3ab2d4d0a9375c6b2f2f5e19473d3d2590d62dd9d2c253da4964bda3f4"
+    },
+    "lifecycle": {
+      "name": "host-lifecycle-observation.py",
+      "bytes": 11545,
+      "sha256": "879493900b9b134b3bb6adcbfc06511062fc46619af5e52d000171ceb90aa919"
+    }
+  },
+  "combinedSource": {
+    "bytes": 32625,
+    "sha256": "6f5843157166c2cc38d06443815254e497b83e9f61695c9d9f07a23e1e379eb3"
+  },
+  "wrapper": {
+    "bytes": 32977,
+    "sha256": "da5f452a69fd694200e128db7cf07b65f7e772ff6ca351c5f21827503e757d04"
+  },
+  "sudoCommand": {
+    "bytes": 33102,
+    "characters": 33102,
+    "sha256": "64fd246ee7be35d0e393172d4b18720320846ebe1c92c03b9b331dcc1a7de1a0"
+  },
+  "baseCommand": {
+    "bytes": 33097,
+    "sha256": "e4cf3d2f18024212569c5ca587fc0bab86ce596c55e5d9656fbd4ebd61b0e4a0"
+  },
+  "fixedArguments": [
+    "collect"
+  ],
+  "outputLimitBytes": 262144,
+  "rawSudoPrefix": true,
+  "filesystemFallback": false,
+  "outerPayloadLineWidth": 160,
+  "maximumShellInputLineBytes": 219,
+  "serverExecuted": false,
+  "clipboardChanged": false,
+  "formalDelivery": false
+}

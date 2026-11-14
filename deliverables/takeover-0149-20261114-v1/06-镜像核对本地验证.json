@@ -1,0 +1,104 @@
+{
+  "status": "host-image-audit-local-validation-v5-passed-not-executed-on-host",
+  "sourcePins": {
+    "ops/launch-release-20261112/host-image-audit.py": {
+      "bytes": 28701,
+      "sha256": "abcd9f3ab2d4d0a9375c6b2f2f5e19473d3d2590d62dd9d2c253da4964bda3f4"
+    },
+    "ops/launch-release-20261112/test_host_image_audit.py": {
+      "bytes": 15399,
+      "sha256": "0448ff5a61bc5404860b9d6cfc1fbe313d8e04daebef0d7564a65124cd8cff6b"
+    },
+    "ops/launch-release-20261112/test_host_image_audit_docker.py": {
+      "bytes": 3927,
+      "sha256": "50817ee59fd9d1756439943915db43d58691bd2de481f5395afc8af81a35b582"
+    },
+    "ops/launch-release-20261112/test_host_image_audit_linux.py": {
+      "bytes": 6714,
+      "sha256": "b81726d210560c7d56b5023bb98aae797537180062471bc07910e770bdbe80ed"
+    }
+  },
+  "syntheticSafetyTests": 21,
+  "actualLocalDockerProjectionTests": 2,
+  "actualLinuxPipeAndResourceTests": 5,
+  "totalTests": 28,
+  "skipCount": 0,
+  "processes": [
+    {
+      "name": "unit-tests",
+      "arguments": [
+        "C:\\Users\\pp\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+        "-I",
+        "-B",
+        "ops/launch-release-20261112/test_host_image_audit.py"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.251,
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderrSha256": "04b9898db6a0d642e5f07561c2163efb246273e537fc42c4169b2a97561012a0"
+    },
+    {
+      "name": "docker-tests",
+      "arguments": [
+        "C:\\Users\\pp\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+        "-I",
+        "-B",
+        "ops/launch-release-20261112/test_host_image_audit_docker.py"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 1.731,
+      "stdoutSha256": "779c878a39aed9799393c4bcb6b4c663e375fad3f1b8b1935cfec2fad438bd9c",
+      "stderrSha256": "c1b60ec34a325f568289e7a9e5e90e184b65d874327e2387c5019e0b9667fa99"
+    },
+    {
+      "name": "linux-tests",
+      "arguments": [
+        "C:\\Users\\pp\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+        "-I",
+        "-B",
+        "ops/launch-release-20261112/test_host_image_audit_linux.py"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 21.617,
+      "stdoutSha256": "b9785349b3527359205ea99724e956c25c9a2915b017cb5466ee544cce2b9c14",
+      "stderrSha256": "569b6b9807293f0c5c6899f8792d6851535c376641c4d96888da45c864900a51"
+    }
+  ],
+  "semanticAssertions": {
+    "liveImagesVerified": false,
+    "liveImageBindingsVerified": true,
+    "imageMetadataVerified": true,
+    "imageContentsVerified": false,
+    "buildReady": false
+  },
+  "linuxProof": {
+    "archiveSaved": false,
+    "childrenRemaining": 0,
+    "childrenSpawned": 4,
+    "errors": 0,
+    "failures": 0,
+    "imageBuilt": false,
+    "injectedCommands": "fixed synthetic Python child processes only",
+    "inputModuleSha256": "abcd9f3ab2d4d0a9375c6b2f2f5e19473d3d2590d62dd9d2c253da4964bda3f4",
+    "paidCalls": 0,
+    "productionReaderUnmodified": true,
+    "serverChanged": false,
+    "skipped": 0,
+    "status": "actual-local-linux-pipe-tests-passed",
+    "testsRun": 5
+  },
+  "productionAuditCreatesContainers": false,
+  "localLinuxTestContainersCreated": 1,
+  "localLinuxTestContainerRemoved": true,
+  "testContainerHasNetworkOrHostMountsOrDockerSocket": false,
+  "archivesSaved": 0,
+  "imagesBuilt": 0,
+  "hostExecution": false,
+  "productionBuilderWritten": false,
+  "userCommandExported": false,
+  "serverChanged": false,
+  "paidCalls": 0,
+  "mobileBuilds": 0,
+  "changesSinceV4": "EOF extra blank lines removed from module and Docker projection test only; logic unchanged",
+  "priorEvidencePreserved": ".tmp/host-image-audit-20261114-v4/evidence.json"
+}

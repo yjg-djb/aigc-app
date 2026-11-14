@@ -93,3 +93,7 @@ ops/launch-release-20261112/host-image-audit.py text eol=lf
 ops/launch-release-20261112/host-lifecycle-observation.py text eol=lf
 
 ops/launch-release-20261112/host-journal-provision.py text eol=lf
+
+# The combined readonly command and regression attachments pin exact bytes.
+deliverables/takeover-0149-20261114-v1/06-* -text whitespace=trailing-space,space-before-tab,cr-at-eol
+deliverables/takeover-0149-20261114-v1/06-验证附件/** -text whitespace=trailing-space,space-before-tab,cr-at-eol

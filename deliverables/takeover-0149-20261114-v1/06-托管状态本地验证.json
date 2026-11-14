@@ -1,0 +1,36 @@
+{
+  "status": "local-lifecycle-observation-tests-passed",
+  "sourcePins": {
+    "host-lifecycle-observation.py": "879493900b9b134b3bb6adcbfc06511062fc46619af5e52d000171ceb90aa919",
+    "test_host_lifecycle_observation.py": "e81da78aa5ef1db8ebd8854f84934878b82b118517d129413d8fe4a484e6e615",
+    "test_host_lifecycle_filesystem.py": "633f352f9b3515b5aa616ffe4cd5ab32cac57ee36a5bffe7f17380be948da256"
+  },
+  "syntheticProjectionTests": 10,
+  "actualLinuxFilesystemGroups": 4,
+  "processes": [
+    {
+      "label": "projection-tests",
+      "exitCode": 0,
+      "elapsedSeconds": 0.11,
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderrSha256": "73994096a1e79a2419281706784bca84b4fc049dc04da6e5bb76e7f3d411dbaa"
+    },
+    {
+      "label": "linux-filesystem-tests",
+      "exitCode": 0,
+      "elapsedSeconds": 0.843,
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderrSha256": "d1db8b0c3ad165236e1fee4d7420fdabf8f6488b378507d3530164d1bce9bea3"
+    }
+  ],
+  "linuxImage": "sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1",
+  "localDockerContext": "desktop-linux",
+  "servicesChanged": false,
+  "databaseWrites": 0,
+  "credentialsRead": false,
+  "localTestContainersRemaining": 0,
+  "actualSystemdDaemonTested": false,
+  "hostExecuted": false,
+  "deploymentReady": false,
+  "independentReview": "P2 main config reread fixed, regression passed; no remaining blocking finding"
+}
