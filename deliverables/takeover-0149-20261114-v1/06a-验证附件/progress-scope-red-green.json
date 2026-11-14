@@ -1,0 +1,41 @@
+{
+  "status": "red-reproduced-green-corrected-synthetic-field-scope",
+  "oldTemplateSha256": "2581ec02a550401296a83733070eaaf066edfcefaf2b3abc3c9401a2796205a1",
+  "newTemplateSha256": "6822a1b2d4d63d42a4e48ea620c5aba6a10a1cf7730f2e073e45aa9d6f06b434",
+  "oldResult": [
+    {
+      "runtimeTemplateSha256Matches": true,
+      "manifestSha256Matches": false,
+      "bindingValuesMatch": false,
+      "evidenceScope": "equality-of-binding-values-in-separate-phase-snapshots",
+      "crossPhaseAtomic": false,
+      "continuouslyProtected": false
+    },
+    [
+      "COMBINED_DEPLOYMENT_MANIFEST_BINDING_MISMATCH"
+    ]
+  ],
+  "correctedResult": [
+    {
+      "runtimeTemplateSha256Matches": true,
+      "bindingValuesMatch": true,
+      "deploymentProgressManifestFormatValid": true,
+      "deploymentProgressComparedToCurrentRuntimeManifest": false,
+      "deploymentProgressAuthorityAuthenticated": false,
+      "deploymentProgressManifestScope": "original-deployment-lease-not-current-runtime-manifest",
+      "evidenceScope": "current-runtime-template-equality-in-separate-phase-snapshots",
+      "crossPhaseAtomic": false,
+      "continuouslyProtected": false
+    },
+    []
+  ],
+  "negativeCasesPassed": [
+    "changed-current-runtime-template",
+    "invalid-progress-manifest"
+  ],
+  "testedMethod": "same AST-extracted cross_phase_bindings function, synthetic valid digests with different manifest purposes",
+  "hostExecuted": false,
+  "actualHistoricalProgressValueKnown": false,
+  "servicesChanged": false,
+  "databaseWrites": 0
+}

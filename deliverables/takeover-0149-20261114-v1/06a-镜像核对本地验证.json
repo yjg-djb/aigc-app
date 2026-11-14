@@ -1,0 +1,128 @@
+{
+  "status": "host-image-audit-local-validation-v6-passed-not-executed-on-host",
+  "sourcePins": {
+    "ops/launch-release-20261112/host-image-audit.py": {
+      "bytes": 28670,
+      "sha256": "491bc8db8ebfeb385f797462930485bf7a0c1c4c9dc219abd9e60b9d3a0b0c45"
+    },
+    "ops/launch-release-20261112/test_host_image_audit.py": {
+      "bytes": 17027,
+      "sha256": "337809f2b80286d5dd7315a0ceeb5859bbd23447c60183279e774d4740e25476"
+    },
+    "ops/launch-release-20261112/test_host_image_audit_docker.py": {
+      "bytes": 3924,
+      "sha256": "7a95313ed30ca05abf1e1718a535206b3bfb6bc3282d2600147fbef88f7443a4"
+    },
+    "ops/launch-release-20261112/test_host_image_audit_linux.py": {
+      "bytes": 6714,
+      "sha256": "b81726d210560c7d56b5023bb98aae797537180062471bc07910e770bdbe80ed"
+    },
+    "ops/launch-release-20261112/host-image-audit.md": {
+      "bytes": 4365,
+      "sha256": "dc1e15914f0cd77fceb4d8facdf043e2edc9fe6f5053fdf5ee8debd1815acbac"
+    }
+  },
+  "syntheticSafetyTests": 25,
+  "actualLocalDockerProjectionTests": 2,
+  "actualLinuxPipeAndResourceTests": 5,
+  "totalTests": 32,
+  "skipCount": 0,
+  "processes": [
+    {
+      "name": "unit-tests",
+      "arguments": [
+        "C:\\Users\\pp\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+        "-I",
+        "-B",
+        "ops/launch-release-20261112/test_host_image_audit.py"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.265,
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderrSha256": "241c8001d234a5d736bb69bb1075454e63f3b9570969e87d49a07e6c2190c555"
+    },
+    {
+      "name": "docker-tests",
+      "arguments": [
+        "C:\\Users\\pp\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+        "-I",
+        "-B",
+        "ops/launch-release-20261112/test_host_image_audit_docker.py"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 1.656,
+      "stdoutSha256": "779c878a39aed9799393c4bcb6b4c663e375fad3f1b8b1935cfec2fad438bd9c",
+      "stderrSha256": "4d814bddbb0cf627ed1b1dd37a201716cb6e0f7fedb9e32e198dc09c514d630d"
+    },
+    {
+      "name": "linux-tests",
+      "arguments": [
+        "C:\\Users\\pp\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+        "-I",
+        "-B",
+        "ops/launch-release-20261112/test_host_image_audit_linux.py"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 28.625,
+      "stdoutSha256": "86b2938e5cbb37cf18730195e658ab6b040fde52b9da17f1a3077b710e9e65c1",
+      "stderrSha256": "9734fd1b1ee7ef0a4bad2122cc960f45a6ccc04349d4a4a4ed2e480d70bb0745"
+    }
+  ],
+  "semanticAssertions": {
+    "liveImagesVerified": false,
+    "liveImageBindingsVerified": true,
+    "imageMetadataVerified": true,
+    "imageContentsVerified": false,
+    "buildReady": false,
+    "deploymentReady": false
+  },
+  "linuxProof": {
+    "archiveSaved": false,
+    "childrenRemaining": 0,
+    "childrenSpawned": 4,
+    "errors": 0,
+    "failures": 0,
+    "imageBuilt": false,
+    "injectedCommands": "fixed synthetic Python child processes only",
+    "inputModuleSha256": "491bc8db8ebfeb385f797462930485bf7a0c1c4c9dc219abd9e60b9d3a0b0c45",
+    "paidCalls": 0,
+    "productionReaderUnmodified": true,
+    "serverChanged": false,
+    "skipped": 0,
+    "status": "actual-local-linux-pipe-tests-passed",
+    "testsRun": 5
+  },
+  "redPhase": {
+    "tests": 25,
+    "expectedErrors": 2,
+    "oldSourceSha256": "abcd9f3ab2d4d0a9375c6b2f2f5e19473d3d2590d62dd9d2c253da4964bda3f4",
+    "log": "red-unit-tests.stderr",
+    "exitRecord": "red-unit-tests.exit.json"
+  },
+  "historicalBuilderEvidence": {
+    "path": "historical-builder-evidence.json",
+    "sha256": "4911af1343156d44d83b31346c9c49685d871d4f4cef1747cad546f86bf727e4",
+    "entrySha256": "55e6aed0720b8f7998bf08b6efa0bb4c9effe47ca4718e403f77cfb081f01c7b",
+    "dockerfileSha256": "175300427879d51f33a83bce2906eb904ea343cbf1a63d117d9ca4f58e91d953",
+    "builderSha256": "782894762b219b27fd868c03ccf1183100f93dc41a26e08bed6037be82c73aa5"
+  },
+  "productionAuditCreatesContainers": false,
+  "localLinuxTestContainersCreated": 1,
+  "localLinuxTestContainerRemoved": true,
+  "testContainerHasNetworkOrHostMountsOrDockerSocket": false,
+  "archivesSaved": 0,
+  "imagesBuilt": 0,
+  "hostExecution": false,
+  "productionBuilderWritten": false,
+  "userCommandExported": false,
+  "serverChanged": false,
+  "paidCalls": 0,
+  "mobileBuilds": 0,
+  "changesSinceV5": "Removed observer exact_delta argument and fixed +2 assumption only; authenticated IDs, receipt total, strict full parent prefix and end rechecks retained. Reports actual addedLayers.",
+  "priorEvidencePreserved": ".tmp/host-image-audit-20261114-v5/evidence.json",
+  "actualHostParentLayerCountObserved": false,
+  "validationWrapperRefusals": [
+    "validation-precheck-refusal.json",
+    "validation-summary-parser-refusal.json"
+  ]
+}

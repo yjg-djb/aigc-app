@@ -1,0 +1,209 @@
+{
+  "format": "ido-launch0149-progress-manifest-scope-source-evidence-v1",
+  "createdAt": "2026-11-14T10:14:46.025997+00:00",
+  "scope": "local authenticated published code and pure wrapper projection review",
+  "currentHostProgressRead": false,
+  "currentHostProgressManifestAuthenticated": false,
+  "currentHostSystemdQueried": false,
+  "servicesChanged": false,
+  "databaseWrites": 0,
+  "buildReady": false,
+  "deploymentReady": false,
+  "publisher": {
+    "localGzip": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\deliverables\\creation-display-release-20261111-v2\\sealed-entry-v2.py.gz",
+    "entrySha256": "55e6aed0720b8f7998bf08b6efa0bb4c9effe47ca4718e403f77cfb081f01c7b",
+    "entryBytes": 4763495,
+    "pinSource": "host-baseline.py fixed original publisher root; all nested compressed bundles and payload hashes validated using bundle/nested_chain/U.payload; no host authenticate/main/build called"
+  },
+  "sealedSources": {
+    "deployment-common.py": {
+      "bytes": 10161,
+      "sha256": "087c757c62e93992b041b44af16ebe4730d073e9900d6f4d0dd48fb1972c7e07",
+      "matchesLocalRuntimeBytes": true,
+      "publicLines": [
+        {
+          "line": 180,
+          "text": "    PHASES = ('prepared', 'stopped', 'backup-ready', 'migrating', 'upgraded', 'cloud-committed', 'runtime-installed', 'ready', 'opened', 'rolled-back')"
+        },
+        {
+          "line": 193,
+          "text": "            self.path = PRIVATE / 'progress.json'"
+        },
+        {
+          "line": 194,
+          "text": "            self.value = json.loads(read(self.path, mode=0o600)) if self.path.exists() else {"
+        },
+        {
+          "line": 195,
+          "text": "                'format': 'ido-ai-deployment-progress-v1', 'executionId': ID, 'manifestSha256': manifest_pin, 'phase': 'prepared', 'revision': 0}"
+        },
+        {
+          "line": 196,
+          "text": "            require(self.value.get('format') == 'ido-ai-deployment-progress-v1' and self.value.get('executionId') == ID"
+        },
+        {
+          "line": 197,
+          "text": "                    and self.value.get('manifestSha256') == manifest_pin and self.value.get('phase') in self.PHASES, 'AI_DEPLOY_PROGRESS_MISMATCH')"
+        },
+        {
+          "line": 198,
+          "text": "        except Exception:"
+        },
+        {
+          "line": 202,
+          "text": "    def set(self, phase, **fields):"
+        },
+        {
+          "line": 203,
+          "text": "        require(phase in self.PHASES and not set(fields) & {'phase', 'revision', 'format', 'executionId', 'manifestSha256'}, 'AI_DEPLOY_PROGRESS_FIELDS')"
+        },
+        {
+          "line": 204,
+          "text": "        require(not self.cloud_committed or phase in ('cloud-committed', 'runtime-installed', 'ready', 'opened'), 'AI_DEPLOY_CLOUD_AUDIT_REGRESSION_REFUSED')"
+        },
+        {
+          "line": 205,
+          "text": "        value = {**self.value, **fields, 'phase': phase, 'revision': self.value['revision'] + 1}"
+        }
+      ]
+    },
+    "switch.py": {
+      "bytes": 39350,
+      "sha256": "6d9acd1d222b6d9eb957b35116e09320e73d0bbbdda1f4d4d63631329b19d449",
+      "publicLines": [
+        {
+          "line": 85,
+          "text": "            self.initial_raw = C.read(C.PRIVATE / 'progress.json', mode=0o600)"
+        },
+        {
+          "line": 86,
+          "text": "            self.initial = json.loads(self.initial_raw)"
+        },
+        {
+          "line": 87,
+          "text": "            require(self.initial['revision'] == 289 and self.initial['phase'] == 'opened',"
+        },
+        {
+          "line": 88,
+          "text": "                    'MAINLINE_HISTORICAL_PROGRESS_CHANGED')"
+        },
+        {
+          "line": 89,
+          "text": "            self.progress = C.Progress(self.initial['manifestSha256'])"
+        },
+        {
+          "line": 90,
+          "text": "            try:"
+        },
+        {
+          "line": 91,
+          "text": "                require(self.progress.value == self.initial)"
+        },
+        {
+          "line": 146,
+          "text": "        def lease(self):"
+        },
+        {
+          "line": 147,
+          "text": "            require(self.lock() == self.lock_identity and self.progress.value == self.initial"
+        },
+        {
+          "line": 148,
+          "text": "                    and C.read(C.PRIVATE/'progress.json', mode=0o600) == self.initial_raw,"
+        },
+        {
+          "line": 149,
+          "text": "                    'MAINLINE_LEASE_CHANGED')"
+        },
+        {
+          "line": 150,
+          "text": "            return True"
+        },
+        {
+          "line": 442,
+          "text": "        def complete_record(self, key):"
+        },
+        {
+          "line": 443,
+          "text": "            return dict(runtime=key, manifestSha256=manifest if key == 'after' else D.PARENT, servicesHealthy=True,"
+        },
+        {
+          "line": 444,
+          "text": "                admissionOpen=True, managementDomainFixLive=True, managementConsoleUxLive=True, mainlineLive=True,"
+        }
+      ]
+    },
+    "switch-creation.py": {
+      "bytes": 932020,
+      "sha256": "754494696049ccfa368bb3ef342f8d200d326569210d789f097139a8ac78b5c2",
+      "publicLines": [
+        {
+          "line": 198,
+          "text": "  def complete_record(self,key):"
+        },
+        {
+          "line": 199,
+          "text": "   require(key=='after','CREATION_ONLY_FORWARD_COMPLETE')"
+        },
+        {
+          "line": 200,
+          "text": "   return {**Host.complete_record(self,key),'schemaChanges':0,'crowdfundingCoverFixLive':True,'aiQuotaAccountsLive':True,'creationDisplayFixLive':True,'privateImageGatewayLive':True,'apiImage':D8.IMAGE,'agentImage':D8.AGENT_IMAGE,'agentPolicyChanged':False,'retentionOwner':FOLDER,'imageReceiptSha256':HOST_RECEIPT_SHA}"
+        },
+        {
+          "line": 286,
+          "text": " if action=='prune-creation-review33':X.live_tree(C,AFTER,e8)"
+        },
+        {
+          "line": 287,
+          "text": " else:"
+        },
+        {
+          "line": 288,
+          "text": "  check_images();initial=C.read(C.PRIVATE/'progress.json',mode=0o600);lease=C.Progress(json.loads(initial)['manifestSha256'])"
+        },
+        {
+          "line": 289,
+          "text": "  try:require(C.read(C.PRIVATE/'progress.json',mode=0o600)==initial,'CREATION_LEASE_CHANGED');E.stage(C,types.SimpleNamespace(AFTER=AFTER),e8)"
+        },
+        {
+          "line": 290,
+          "text": "  finally:lease.close()"
+        }
+      ]
+    }
+  },
+  "historicalManifestConstant": {
+    "value": "42621ca16cab90f42dffc209cb01f3891f897e74ae89ef5181086d37e8572269",
+    "source": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\designer-orders\\purchase-host-inputs.py",
+    "sourceSha256": "27ad811d1906866ec31724c975a7f787ba1be6d24a89e35be750e5766f643418",
+    "meaning": "historical Progress manifest in fixed purchase input contract; not asserted as currently observed host value",
+    "historicalReferences": [
+      "docs/parallel/2026-09-13/ADMIN-live-baseline-and-api-image.md:10",
+      "docs/optimizations/2026-10-04/purchase-host-preflight-result.md:5"
+    ]
+  },
+  "conclusion": "Progress.manifestSha256 is the original long-lived deployment lease binding; current runtime manifest is in separate complete records. Equality with the current runtime manifest is not a valid cross-phase invariant.",
+  "v3WrapperReview": {
+    "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\host-combined-observation-20261114\\v3-layer-and-progress-scope\\combined-template.py",
+    "sha256": "6822a1b2d4d63d42a4e48ea620c5aba6a10a1cf7730f2e073e45aa9d6f06b434",
+    "pureCases": 3,
+    "currentTemplateMatchDifferentHistoricalManifestAccepted": {
+      "runtimeTemplateSha256Matches": true,
+      "bindingValuesMatch": true,
+      "deploymentProgressManifestFormatValid": true,
+      "deploymentProgressComparedToCurrentRuntimeManifest": false,
+      "deploymentProgressAuthorityAuthenticated": false,
+      "deploymentProgressManifestScope": "original-deployment-lease-not-current-runtime-manifest",
+      "evidenceScope": "current-runtime-template-equality-in-separate-phase-snapshots",
+      "crossPhaseAtomic": false,
+      "continuouslyProtected": false
+    },
+    "invalidProgressManifestBlockers": [
+      "COMBINED_DEPLOYMENT_PROGRESS_MANIFEST_INVALID"
+    ],
+    "runtimeTemplateMismatchBlockers": [
+      "COMBINED_RUNTIME_TEMPLATE_BINDING_MISMATCH"
+    ],
+    "actualLinuxSystemctlTested": false
+  }
+}

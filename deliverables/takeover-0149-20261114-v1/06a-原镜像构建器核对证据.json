@@ -1,0 +1,43 @@
+{
+  "status": "historical-builder-readonly-ast-investigation",
+  "entrySha256": "55e6aed0720b8f7998bf08b6efa0bb4c9effe47ca4718e403f77cfb081f01c7b",
+  "entryBytes": 4763495,
+  "bundleSha256": "db66da0fabbfb3268b091df92bfc1da1bfedeb574eead5d4cc860a57e3e9c437",
+  "dockerfileSha256": "175300427879d51f33a83bce2906eb904ea343cbf1a63d117d9ca4f58e91d953",
+  "builderSha256": "782894762b219b27fd868c03ccf1183100f93dc41a26e08bed6037be82c73aa5",
+  "dockerfile": "FROM ido-unified-api-parent:66515b6db4640850f968d6686823e6373e028b05b9eb5474516ff8d9398294e7\nUSER root\nCOPY --chown=1000:1000 payload/ /app/\nUSER 1000:1000\nRUN node /app/verify-unified-image.mjs ff5716e814a538decc73d388fe02e57e98a56531ff4173e231b84d67e5462b25\nLABEL io.ido.unified.source-commit=\"3b34e5c7dfa5665bcf90ba42358bad9dc510f546\" io.ido.unified.source-manifest=\"ff5716e814a538decc73d388fe02e57e98a56531ff4173e231b84d67e5462b25\" io.ido.unified.parent-image=\"sha256:66515b6db4640850f968d6686823e6373e028b05b9eb5474516ff8d9398294e7\"\n",
+  "builderLayerChecks": [
+    {
+      "line": 29,
+      "text": "PARENT = None           # review32 API image (parent of both the failed and the new image)."
+    },
+    {
+      "line": 210,
+      "text": "    require(failed['RootFS']['Layers'][:len(parent['RootFS']['Layers'])] == parent['RootFS']['Layers'], 'HOTFIX_FAILED_IMAGE_PARENT')"
+    },
+    {
+      "line": 212,
+      "text": "    progress(phase='inputs-verified', contextFiles=files, parentLayers=len(parent['RootFS']['Layers']), failedLayers=len(failed['RootFS']['Layers']))"
+    },
+    {
+      "line": 219,
+      "text": "        progress(phase='image-built', image=built, layers=len(new['RootFS']['Layers']))"
+    },
+    {
+      "line": 220,
+      "text": "        require(len(new['RootFS']['Layers']) == len(failed['RootFS']['Layers'])"
+    },
+    {
+      "line": 221,
+      "text": "            and new['RootFS']['Layers'][:len(parent['RootFS']['Layers'])] == parent['RootFS']['Layers']"
+    },
+    {
+      "line": 242,
+      "text": "        layers=len(new['RootFS']['Layers']), layersSameAsFailedImage=True, changedPaths=CHANGED_PATHS, treePaths=len(after),"
+    }
+  ],
+  "conclusion": "Original sealed builder verifies fixed parent prefix and sibling total layer count; no constant +2 delta. Observer must report actual delta while retaining receipt count and fixed authenticated image IDs.",
+  "hostParentLayerCountObserved": false,
+  "serverExecuted": false,
+  "originalEntryExecuted": false
+}

@@ -1,0 +1,10 @@
+test_actual_fixed_proc_and_statvfs_resources_are_not_capacity_approval (synthetic_pipe_test_library.run_linux.<locals>.LinuxPipeTests.test_actual_fixed_proc_and_statvfs_resources_are_not_capacity_approval) ... ok
+test_actual_timeout_kills_and_reaps_child (synthetic_pipe_test_library.run_linux.<locals>.LinuxPipeTests.test_actual_timeout_kills_and_reaps_child) ... ok
+test_nonzero_command_does_not_leak_stderr (synthetic_pipe_test_library.run_linux.<locals>.LinuxPipeTests.test_nonzero_command_does_not_leak_stderr) ... ok
+test_normal_stream_and_successful_stderr_are_redacted (synthetic_pipe_test_library.run_linux.<locals>.LinuxPipeTests.test_normal_stream_and_successful_stderr_are_redacted) ... ok
+test_over_one_megabyte_is_refused_and_child_reaped (synthetic_pipe_test_library.run_linux.<locals>.LinuxPipeTests.test_over_one_megabyte_is_refused_and_child_reaped) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 20.072s
+
+OK

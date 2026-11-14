@@ -132,5 +132,7 @@
   "userObservation": "06-镜像与托管状态-用户回传-v1.json",
   "observedCode": "AUDIT_API_SIBLING_LAYERS",
   "observedAt": "2026-11-14T10:04:45.083207+00:00",
-  "lifecycleObserved": false
+  "lifecycleObserved": false,
+  "supersededBy": "06a-服务器镜像与托管状态-只读修正版-sudo.txt",
+  "repeatRequired": false
 }

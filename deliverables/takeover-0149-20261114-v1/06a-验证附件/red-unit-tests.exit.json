@@ -1,0 +1,17 @@
+{
+  "arguments": [
+    "C:\\Users\\pp\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+    "-I",
+    "-B",
+    "ops/launch-release-20261112/test_host_image_audit.py"
+  ],
+  "exitCode": 1,
+  "elapsedSeconds": 0.515,
+  "productionSourceSha256": "abcd9f3ab2d4d0a9375c6b2f2f5e19473d3d2590d62dd9d2c253da4964bda3f4",
+  "unitTestSha256": "337809f2b80286d5dd7315a0ceeb5859bbd23447c60183279e774d4740e25476",
+  "stderrSha256": "981360ed17dcd4b3774c209d09b8ca8674a3df56d23254f13b063a919521c650",
+  "expectedFailures": [
+    "test_authenticated_api_one_added_layer_is_observed",
+    "test_authenticated_api_three_added_layers_are_observed"
+  ]
+}

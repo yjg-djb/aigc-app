@@ -1,0 +1,43 @@
+E.E......................
+======================================================================
+ERROR: test_authenticated_api_one_added_layer_is_observed (__main__.AuditTests.test_authenticated_api_one_added_layer_is_observed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\pp\Documents\Codex\ido-account-deletion\ops\launch-release-20261112\test_host_image_audit.py", line 148, in test_authenticated_api_one_added_layer_is_observed
+    result = f.run()
+             ^^^^^^^
+  File "C:\Users\pp\Documents\Codex\ido-account-deletion\ops\launch-release-20261112\test_host_image_audit.py", line 77, in run
+    return M.audit(self.authenticate, self.command, self.resources)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\ido-account-deletion\ops\launch-release-20261112\host-image-audit.py", line 298, in audit
+    relationships = {role: parent_relation(layers[role+'Image'], layers[role+'ParentImage'], 2 if role == 'api' else None) for role in ('api', 'agent')}
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\ido-account-deletion\ops\launch-release-20261112\host-image-audit.py", line 286, in parent_relation
+    require(exact_delta is None or delta == exact_delta, 'AUDIT_API_SIBLING_LAYERS')
+  File "C:\Users\pp\Documents\Codex\ido-account-deletion\ops\launch-release-20261112\host-image-audit.py", line 61, in require
+    raise Refused(code)
+host_image_audit_test_subject.Refused: AUDIT_API_SIBLING_LAYERS
+
+======================================================================
+ERROR: test_authenticated_api_three_added_layers_are_observed (__main__.AuditTests.test_authenticated_api_three_added_layers_are_observed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\pp\Documents\Codex\ido-account-deletion\ops\launch-release-20261112\test_host_image_audit.py", line 157, in test_authenticated_api_three_added_layers_are_observed
+    result = f.run()
+             ^^^^^^^
+  File "C:\Users\pp\Documents\Codex\ido-account-deletion\ops\launch-release-20261112\test_host_image_audit.py", line 77, in run
+    return M.audit(self.authenticate, self.command, self.resources)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\ido-account-deletion\ops\launch-release-20261112\host-image-audit.py", line 298, in audit
+    relationships = {role: parent_relation(layers[role+'Image'], layers[role+'ParentImage'], 2 if role == 'api' else None) for role in ('api', 'agent')}
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\ido-account-deletion\ops\launch-release-20261112\host-image-audit.py", line 286, in parent_relation
+    require(exact_delta is None or delta == exact_delta, 'AUDIT_API_SIBLING_LAYERS')
+  File "C:\Users\pp\Documents\Codex\ido-account-deletion\ops\launch-release-20261112\host-image-audit.py", line 61, in require
+    raise Refused(code)
+host_image_audit_test_subject.Refused: AUDIT_API_SIBLING_LAYERS
+
+----------------------------------------------------------------------
+Ran 25 tests in 0.021s
+
+FAILED (errors=2)
