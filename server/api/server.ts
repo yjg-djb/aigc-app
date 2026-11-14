@@ -13,9 +13,11 @@ import {
 import {
   applyCorsPolicy,
   createRateLimiter,
+  enforceAddressRateLimit,
   enforceRateLimit,
   isRateLimitExempt,
   resolveAllowedOrigins,
+  type RateLimitIdentity,
 } from "./request-security.ts";
 
 interface RequestContextResult {
@@ -42,6 +44,9 @@ export interface ApiServerOptions {
   readonly accountRateLimitMax?: number;
   readonly accountWriteRateLimitMax?: number;
   readonly addressRateLimitCeiling?: number;
+  /** Optional lookup for rate accounting only; route authentication/authorization remains mandatory.
+   * Return a verified issuer/subject, never claims decoded from an unverified bearer token. */
+  resolveRateLimitIdentity?: (request: IncomingMessage) => Promise<RateLimitIdentity | null>;
   readonly shutdownTimeoutMs?: number;
   readonly logger?: Logger;
   readonly hooks: HttpHooks;
@@ -127,7 +132,11 @@ export function createApiServer(options: ApiServerOptions): ApiServerRuntime {
         response.setHeader("X-Trace-Id", context.traceId);
         applyCorsPolicy(request, response, allowedOrigins);
         if (!isRateLimitExempt(request.method, path)) {
-          enforceRateLimit(request, response, limiter, options.trustedProxyHops ?? 0, accountLimiters);
+          const trustedProxyHops = options.trustedProxyHops ?? 0;
+          enforceAddressRateLimit(request, response, accountLimiters.ceiling, trustedProxyHops);
+          const identity = await options.resolveRateLimitIdentity?.(request);
+          enforceRateLimit(request, response, limiter, trustedProxyHops,
+            identity ? { identity, limiter: accountLimiters.account } : undefined);
         }
         if (request.method === "OPTIONS") {
           options.hooks.send(response, 204, {});

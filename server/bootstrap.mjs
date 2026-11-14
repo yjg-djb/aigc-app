@@ -16,6 +16,7 @@ import {
   requiresCloudDatabase,
   resolveServerRuntimeMode,
 } from "./runtime-mode.mjs";
+import { createRequestIdentityResolver } from "./api/request-identity.ts";
 import { initializeRequestContext, readJsonBody, send, sendError } from "./api/http.mjs";
 import { createRouter } from "./api/router.mjs";
 import { initializePostgresSchemaGate, readPostgresSchemaGate } from "./storage/postgres/runtime-schema-gate.ts";
@@ -336,7 +337,13 @@ function localDemoPrincipal() {
   return{accountId,subject:accountId,issuer:"local-demo",email:null,displayName:"演示管理员",avatarUrl:null,role:"admin",assuranceLevel:"aal2",authenticationMethods:[{method:"demo",timestamp:0}]};
 }
 
+const requestIdentityResolver = createRequestIdentityResolver(loadRequestIdentity);
+
 async function authenticateIdentity(req) {
+  return requestIdentityResolver.authenticate(req);
+}
+
+async function loadRequestIdentity(req) {
   const authorization=String(req.headers.authorization||"");
   const domain = managementRequestDomain(req.url,req.headers["x-ido-identity-scope"],req.method);
   if (domain) {
@@ -779,20 +786,24 @@ function startCommerceMaintenanceWorker(){
   const workerId=`commerce-maintenance-${process.pid}`,pollMs=Math.max(1_000,Number(process.env.NOTIFICATION_OUTBOX_POLL_MS||2_000)),receiptDays=resolveOrderAutoReceiptDays(process.env.ORDER_AUTO_RECEIPT_DAYS);
   // 0 disables the stale rule. 72 h: a notice that could not be delivered for three days is no longer news.
   const staleHours=Math.max(0,Math.trunc(Number(process.env.NOTIFICATION_OUTBOX_MAX_AGE_HOURS??72))||0);
-  let lastExpiry=0,lastReceipts=0,lastStale=0;
+  let lastExpiry=0,lastReceipts=0,lastStale=null;
   const guarded=async(event,work)=>{try{return await work();}catch(error){apiLogger.warn(event,{workerId,error});return null;}};
   const tick=async()=>{
     if(commerceMaintenanceBusy)return;commerceMaintenanceBusy=true;
     try{
-      // Before any delivery, so the backlog that built up while nothing delivered is not sent out at once.
-      if(staleHours>0&&Date.now()-lastStale>=300_000){
-        lastStale=Date.now();
+      // Only a successful retirement opens transactional delivery. Failure must be retried next tick;
+      // it must not send the backlog, or stop unrelated content delivery and order maintenance.
+      let transactionalDispatchReady=true;
+      if(staleHours>0&&(lastStale===null||Date.now()-lastStale>=300_000)){
         const retired=await guarded("notification_outbox_stale_retirement_failed",()=>commerceRepository.retireStaleNotifications(staleHours,workerId));
-        if(retired===null)return;
-        if(retired>0)apiLogger.warn("notification_outbox_stale_retired",{workerId,count:retired,staleHours});
+        transactionalDispatchReady=retired!==null;
+        if(retired!==null){
+          lastStale=Date.now();
+          if(retired>0)apiLogger.warn("notification_outbox_stale_retired",{workerId,count:retired,staleHours});
+        }
       }
       for(const [channel,repository] of [["transactional",commerceRepository],["content",contentRepository]]){
-        if(!repository)continue;
+        if(!repository||(channel==="transactional"&&!transactionalDispatchReady))continue;
         const result=await guarded("notification_outbox_dispatch_failed",()=>repository.dispatchOutbox(100,workerId));
         if(result?.deadLettered>0)apiLogger.error("notification_outbox_dead_lettered",{workerId,channel,count:result.deadLettered});
       }
@@ -888,6 +899,7 @@ export async function startServer(options = {}) {
       accountRateLimitMax: API_ACCOUNT_RATE_LIMIT_MAX,
       accountWriteRateLimitMax: API_ACCOUNT_WRITE_RATE_LIMIT_MAX,
       addressRateLimitCeiling: API_ADDRESS_RATE_LIMIT_CEILING,
+      resolveRateLimitIdentity: requestIdentityResolver.resolveRateLimitIdentity,
       shutdownTimeoutMs: API_SHUTDOWN_TIMEOUT_MS,
       logger: apiLogger,
       hooks: { initializeRequestContext,send,sendError },

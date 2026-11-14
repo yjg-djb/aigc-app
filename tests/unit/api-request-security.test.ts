@@ -7,7 +7,7 @@ import {
   createRateLimiter,
   enforceRateLimit,
   isRateLimitExempt,
-  rateLimitSubject,
+  enforceAddressRateLimit,
   requestClientAddress,
   resolveAllowedOrigins,
 } from "../../server/api/request-security.ts";
@@ -70,37 +70,35 @@ describe("TypeScript API request security", () => {
     expect(isRateLimitExempt("GET", "/api/orders")).toBe(false);
   });
 
-  // 2026-11-13 (review F-005): several testers behind one Wi-Fi shared one address bucket and locked each other out.
-  const bearer = (subject: unknown) => `Bearer ${Buffer.from("{}").toString("base64url")}.${Buffer.from(JSON.stringify({ sub: subject })).toString("base64url")}.signature`;
   const from = (address: string, authorization?: string, method = "GET") => ({ method, headers: authorization ? { authorization } : {}, socket: { remoteAddress: address } }) as unknown as IncomingMessage;
   const reply = () => ({ setHeader() {} }) as unknown as ServerResponse;
-  const limiters = () => ({ anonymous: createRateLimiter({ maxRequests: 2, maxWriteRequests: 1 }),
-    byAccount: { account: createRateLimiter({ maxRequests: 3, maxWriteRequests: 1 }), ceiling: createRateLimiter({ maxRequests: 6 }) } });
 
-  it("reads the claimed account only from a well-formed bearer subject", () => {
-    expect(rateLimitSubject(from("10.0.0.1", bearer("user-1")))).toBe("account:user-1");
-    for (const header of [undefined, "Basic abc", "Bearer not-a-token", bearer(""), bearer(42), bearer("a b"), bearer("x".repeat(129)), `Bearer a.${Buffer.from("[1]").toString("base64url")}.c`])
-      expect(rateLimitSubject(from("10.0.0.1", header))).toBeNull();
+  it("ignores bearer claims without an explicitly verified identity", () => {
+    const anonymous = createRateLimiter({ maxRequests: 1 });
+    const forged = `Bearer e30.${Buffer.from(JSON.stringify({ sub: "victim" })).toString("base64url")}.signature`;
+    enforceRateLimit(from("10.0.0.1", forged), reply(), anonymous, 0);
+    expect(() => enforceRateLimit(from("10.0.0.1"), reply(), anonymous, 0)).toThrow("请求过于频繁");
   });
 
-  it("limits each signed-in account separately on a shared address", () => {
-    const { anonymous, byAccount } = limiters(), send = (subject: string, method = "GET") => enforceRateLimit(from("10.0.0.1", bearer(subject), method), reply(), anonymous, 0, byAccount);
-    for (let i = 0; i < 3; i++) send("user-1");
-    expect(() => send("user-1")).toThrow("请求过于频繁");                 // user-1 used its own allowance...
-    expect(() => send("user-2")).not.toThrow();                            // ...user-2 on the same Wi-Fi is unaffected.
-    send("user-2", "POST"); expect(() => send("user-2", "POST")).toThrow("请求过于频繁");  // Writes stay limited per account.
+  it("separates verified accounts on a shared address and separates issuer/subject pairs unambiguously", () => {
+    const anonymous = createRateLimiter({ maxRequests: 1 }), accounts = createRateLimiter({ maxRequests: 2, maxWriteRequests: 1 });
+    const send = (issuer: string, subject: string, method = "GET") => enforceRateLimit(from("10.0.0.1", undefined, method), reply(), anonymous, 0,
+      { identity: { issuer, subject }, limiter: accounts });
+    send("issuer", "user-1"); send("issuer", "user-1");
+    expect(() => send("issuer", "user-1")).toThrow("请求过于频繁");
+    expect(() => send("issuer", "user-2")).not.toThrow();
+    expect(() => send("other-issuer", "user-1")).not.toThrow();
+    send("a:b", "c"); send("a:b", "c");
+    expect(() => send("a", "b:c")).not.toThrow();
+    send("issuer", "writer", "POST");
+    expect(() => send("issuer", "writer", "POST")).toThrow("请求过于频繁");
   });
 
-  it("keeps the address limit for requests without an account and a ceiling across accounts", () => {
-    const { anonymous, byAccount } = limiters();
-    const guest = () => enforceRateLimit(from("10.0.0.2"), reply(), anonymous, 0, byAccount);
-    guest(); guest(); expect(() => guest()).toThrow("请求过于频繁");
-    // Inventing a new subject per request cannot exceed what one address may send in total.
-    const forged = (index: number) => enforceRateLimit(from("10.0.0.3", bearer(`forged-${index}`)), reply(), anonymous, 0, byAccount);
-    for (let i = 0; i < 6; i++) forged(i);
-    expect(() => forged(6)).toThrow("请求过于频繁");
-    // Without account limiters the previous address-only behaviour is unchanged.
-    const legacy = createRateLimiter({ maxRequests: 1 }), plain = () => enforceRateLimit(from("10.0.0.4", bearer("user-9")), reply(), legacy, 0);
-    plain(); expect(() => plain()).toThrow("请求过于频繁");
+  it("bounds pre-authentication requests by address independently of account budgets", () => {
+    const ceiling = createRateLimiter({ maxRequests: 2, maxWriteRequests: 1 });
+    const send = () => enforceAddressRateLimit(from("10.0.0.1", undefined, "POST"), reply(), ceiling, 0);
+    send(); send();
+    expect(send).toThrow("请求过于频繁");
+    expect(() => enforceAddressRateLimit(from("10.0.0.2"), reply(), ceiling, 0)).not.toThrow();
   });
 });

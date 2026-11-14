@@ -148,32 +148,24 @@ export function createRateLimiter(options: {
   };
 }
 
-/** The account a request claims, read from the bearer token's subject WITHOUT verifying the signature.
- * It only chooses a rate bucket: authentication still rejects a forged token, and every request also counts
- * against its address ceiling, so inventing subjects cannot exceed what one address may send. */
-export function rateLimitSubject(request: IncomingMessage): string | null {
-  const header = request.headers.authorization;
-  if (typeof header !== "string" || header.length > 8_192) return null;
-  const match = /^Bearer ([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)\.[A-Za-z0-9_-]+$/u.exec(header);
-  if (!match) return null;
-  try {
-    const payload: unknown = JSON.parse(Buffer.from(match[2]!, "base64url").toString("utf8"));
-    const subject = payload && typeof payload === "object" && !Array.isArray(payload) ? (payload as { sub?: unknown }).sub : null;
-    return typeof subject === "string" && /^[A-Za-z0-9._:@-]{1,128}$/u.test(subject) ? `account:${subject}` : null;
-  } catch {
-    return null;
-  }
-}
-
-export interface AccountRateLimiters {
-  /** Per signed-in account: one heavy user slows only themselves, not everyone behind the same Wi-Fi. */
-  readonly account: RateLimiter;
-  /** Per address across all accounts: a generous ceiling that still bounds abuse from one address. */
-  readonly ceiling: RateLimiter;
+/** Only an identity returned by the configured authenticator may choose an account bucket. */
+export interface RateLimitIdentity {
+  readonly issuer: string;
+  readonly subject: string;
 }
 
 export function isRateLimitExempt(method: string | undefined, path: string): boolean {
   return method === "OPTIONS" || RATE_LIMIT_EXEMPT_PATHS.has(path);
+}
+
+/** Bound verification work by address before inspecting any credential. */
+export function enforceAddressRateLimit(
+  request: IncomingMessage,
+  response: ServerResponse,
+  ceiling: RateLimiter,
+  trustedProxyHops: number,
+): void {
+  applyRateLimitResult(response, ceiling.consume(requestClientAddress(request, trustedProxyHops), "GET"));
 }
 
 export function enforceRateLimit(
@@ -181,14 +173,17 @@ export function enforceRateLimit(
   response: ServerResponse,
   limiter: RateLimiter,
   trustedProxyHops: number,
-  byAccount?: AccountRateLimiters,
+  authenticated?: { readonly identity: RateLimitIdentity; readonly limiter: RateLimiter },
 ): void {
-  const address = requestClientAddress(request, trustedProxyHops), subject = byAccount ? rateLimitSubject(request) : null;
-  // 2026-11-13: one address shared 180 reads/60 writes a minute, so several testers on one Wi-Fi locked each other
-  // out. A signed-in request now counts against its account; requests without an account keep the address limit.
-  const own = subject ? byAccount!.account.consume(subject, request.method) : limiter.consume(address, request.method);
-  const ceiling = byAccount ? byAccount.ceiling.consume(address, "GET") : null;
-  const result = ceiling && !ceiling.allowed ? ceiling : own;
+  // Issuer + subject remains stable across token refreshes and devices, without merging independent realms.
+  // Unverified/expired bearer claims always use the anonymous address budget.
+  const result = authenticated
+    ? authenticated.limiter.consume(JSON.stringify([authenticated.identity.issuer, authenticated.identity.subject]), request.method)
+    : limiter.consume(requestClientAddress(request, trustedProxyHops), request.method);
+  applyRateLimitResult(response, result);
+}
+
+function applyRateLimitResult(response: ServerResponse, result: RateLimitResult): void {
   response.setHeader("X-RateLimit-Limit", String(result.limit));
   response.setHeader("X-RateLimit-Remaining", String(result.remaining));
   response.setHeader("X-RateLimit-Reset", String(Math.ceil(result.resetAt / 1_000)));
