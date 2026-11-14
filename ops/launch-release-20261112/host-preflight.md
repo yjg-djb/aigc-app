@@ -11,3 +11,7 @@ Docker 指令只使用固定本地 Unix socket 的 `container inspect` / `image 
 以下边界始终显式为 false：正式发布完成、原发布链认证、全部写入方已停止、journal 内容认证、新 coverage 对应的双库备份核验。模板记载 0148 并非读取了实际数据库；准入文件存在并非 HTTP 路由验收；历史备份回执记载还原成功并非本次重新取回密钥和恢复，也不是 0149 停写后基准备份。此工具不能作为切换控制器的唯一门禁。
 
 本地测试：`python -I -B -m unittest discover -s ops/launch-release-20261112 -p test_host_preflight.py -v`。测试合成输入与实际旧 runtime 格式；Linux 独立测试验证真实文件权限/符号链接/硬链接/长度限制。测试通过不代表已在目标宿主执行。
+
+2026-11-14 v2 修正：真实服务器首次采集暴露 Docker 缺失 Health 键和 timer 不具备服务进程属性的解析缺陷。容器 inspect 改用 Go template 的 `index` 安全读取可选 Health；timer 只查询并严格要求 LoadState/ActiveState/UnitFileState，service 另要求 Result/ExecMainStatus。缺失关键字段仍拒绝，不把所有字段变成可选。旧 v1 命令已作废，不能重跑。
+
+另外有真实 Docker 回归 `test_host_preflight_docker.py`：显式设置 `IDO_PREFLIGHT_LOCAL_DOCKER_TEST=1`，仅在 Windows Docker Desktop 的已核验本地 context 运行。它在实际无 healthcheck 容器复现旧格式失败，在实际有 healthcheck 容器对照正常状态，再验证修正；临时容器没有网络或宿主挂载，按唯一归属标签核验后清理。普通测试不会自行启动这些容器。

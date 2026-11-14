@@ -26,11 +26,12 @@ JOURNAL = Path("/var/lib/ido-account-deletion") / ID / "journal"
 KEY = Path("/etc/ido-account-deletion") / ID / "key"
 ROLES = ("api", "agent", "app-db", "identity", "identity-db", "edge")
 UNITS = ("ido-db-backup-" + ID + ".timer", "ido-db-backup-" + ID + ".service", "certbot.timer")
-UNIT_PROPERTIES = ("LoadState", "ActiveState", "UnitFileState", "Result", "ExecMainStatus")
+COMMON_UNIT_PROPERTIES = ("LoadState", "ActiveState", "UnitFileState")
+SERVICE_PROPERTIES = (*COMMON_UNIT_PROPERTIES, "Result", "ExecMainStatus")
 DOCKER = ("/usr/bin/docker", "--host", "unix:///var/run/docker.sock")
 CONTAINER_FORMAT = ('{"id":{{json .Id}},"name":{{json .Name}},"image":{{json .Image}},'
                     '"running":{{json .State.Running}},"status":{{json .State.Status}},'
-                    '"health":{{if .State.Health}}{{json .State.Health.Status}}{{else}}null{{end}},'
+                    '"health":{{with index .State "Health"}}{{json .Status}}{{else}}null{{end}},'
                     '"restarts":{{json .RestartCount}}}')
 IMAGE_FORMAT = ('{"id":{{json .Id}},"os":{{json .Os}},"architecture":{{json .Architecture}},'
                 '"layers":{{len .RootFS.Layers}}}')
@@ -126,6 +127,13 @@ def projected_image(raw, image):
     return value
 
 
+def unit_properties(unit):
+    require(unit in UNITS, "COMMAND_SCOPE")
+    # ExecMainStatus belongs to services, not timers. Query only supported fields,
+    # then require the complete, exact set for that unit type in the parser.
+    return COMMON_UNIT_PROPERTIES if unit.endswith(".timer") else SERVICE_PROPERTIES
+
+
 def command_args(kind, target):
     if kind == "container":
         require(target in ROLES, "COMMAND_SCOPE")
@@ -134,7 +142,7 @@ def command_args(kind, target):
         require(type(target) is str and IMAGE.fullmatch(target) is not None, "COMMAND_SCOPE")
         return [*DOCKER, "image", "inspect", "--format", IMAGE_FORMAT, target]
     require(kind == "unit" and target in UNITS, "COMMAND_SCOPE")
-    return ["/usr/bin/systemctl", "show", target, "--no-pager", "--property=" + ",".join(UNIT_PROPERTIES)]
+    return ["/usr/bin/systemctl", "show", target, "--no-pager", "--property=" + ",".join(unit_properties(target))]
 
 
 def run_readonly(kind, target):
@@ -151,14 +159,15 @@ def run_readonly(kind, target):
     return result.stdout
 
 
-def unit_state(raw):
+def unit_state(raw, unit):
+    expected = unit_properties(unit)
     values = {}
     for line in raw.decode("ascii").splitlines():
         key, sep, value = line.partition("=")
-        require(bool(sep) and key in UNIT_PROPERTIES and key not in values, "UNIT_FIELDS")
+        require(bool(sep) and key in expected and key not in values, "UNIT_FIELDS")
         require(re.fullmatch(r"[a-z0-9_-]{0,40}", value) is not None, "UNIT_VALUE")
         values[key] = value
-    require(set(values) == set(UNIT_PROPERTIES), "UNIT_FIELDS")
+    require(set(values) == set(expected), "UNIT_FIELDS")
     return values
 
 
@@ -290,7 +299,7 @@ def collect(reader, now):
         return {"recent": records, "latestAgeSeconds": int(age)}
     observe("backups", backups)
     for unit in UNITS:
-        state = observe("unit:" + unit, lambda unit=unit: unit_state(reader.command("unit", unit)))
+        state = observe("unit:" + unit, lambda unit=unit: unit_state(reader.command("unit", unit), unit))
         if state and (state["LoadState"] != "loaded" or unit.endswith(".timer") and state["ActiveState"] != "active"):
             blockers.append({"check": "unit:" + unit, "code": "UNIT_NOT_READY"})
     observe("disk", reader.disk)

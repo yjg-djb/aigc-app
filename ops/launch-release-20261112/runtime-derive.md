@@ -88,7 +88,7 @@ python -I -B -m unittest discover -s ops/launch-release-20261112 -p test_runtime
 ## 完整真实启动演练
 
 ```text
-python -I -B ops/launch-release-20261112/rehearse-startup.py --images .tmp/<本轮镜像装配>/local-image-receipt.json
+python -I -B ops/launch-release-20261112/rehearse-startup.py --images .tmp/<本轮镜像装配>/local-image-receipt.json --management-build .tmp/<本轮管理网页构建>
 ```
 
 脚本直接读取已有 runtime 基线，采用回执中的实际缓存 API/Agent 镜像；不执行旧的多层装配控制器。它在本地 Docker Desktop 上创建本轮唯一标签的 internal 网络和 tmpfs PostgreSQL，使用已有 `planMigration0149/applyMigration0149` 把真实 0148 账本追加为 0149，再启动实际 API、Agent 和 edge。身份、对象存储及签名依赖均为隔离合成服务，HTTPS 探测连接合成容器内的 `127.0.0.1`；历史域名仅用于原合同的 Host/SNI 和网络内别名。禁止发布主机端口与外部网络。

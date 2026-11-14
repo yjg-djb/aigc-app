@@ -1,0 +1,89 @@
+{
+  "status": "local-v2-readonly-preflight-validated-not-server-executed",
+  "verifiedAt": "2026-11-14T08:31:20.411981+00:00",
+  "source": {
+    "status": "prepared-not-executed-on-server",
+    "sourcePath": "C:/Users/pp/Documents/Codex/ido-account-deletion/ops/launch-release-20261112/host-preflight.py",
+    "sourceSha256": "5cb5f588f44ab5a3e5c723327a0c23630fd85574df7585930325c8734a15a713",
+    "sourceBytes": 17165,
+    "wrapperSha256": "90517e29ac151316bca2b13914e7d97ccee7ce63dede6114b4a6d8b360ff23ed",
+    "commandSha256": "98ffc017def7a80f00a94a68ebe7ec7b71be15beff8ed8da2e05a5d06fa8f5bd",
+    "commandBytes": 9415,
+    "commandCharacters": 9415,
+    "filesystemFallback": false,
+    "serverExecuted": false
+  },
+  "sudoCommand": {
+    "path": "C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/.tmp/host-preflight-20261114-v2/host-preflight-memory-command-sudo-v2.txt",
+    "bytes": 9420,
+    "characters": 9420,
+    "sha256": "20ce3e070dc16f05a70b90e24ac12bf62bd111dd14f5e2be6bd3a032d4e0bb91",
+    "exactBaseCommandWithSudoPrefix": true,
+    "sudoPrivilegePromptNotSimulated": true
+  },
+  "actualDockerRegression": {
+    "oldImplementation": {
+      "passed": 1,
+      "failed": 1
+    },
+    "newImplementation": {
+      "passed": 2,
+      "failed": 0
+    },
+    "absenceFailure": "template parsing error: map has no entry for key Health",
+    "newAbsentHealth": null,
+    "newPresentHealth": "healthy",
+    "network": "none",
+    "mounts": [],
+    "rootFilesystem": "read-only",
+    "user": "1000:1000",
+    "ownershipLabelVerifiedBeforeRemoval": true,
+    "ownedContainersRemoved": true,
+    "image": "sha256:ba285b744c7e413a9680f19df66860c4d8cb40f3c1cc4a127fc89593a050a6da"
+  },
+  "linuxCoreTests": {
+    "passed": 17,
+    "failed": 0,
+    "skipped": 0,
+    "includesActualFilePermissionsLinksAndSize": true,
+    "includesActualOldRuntimeFormat": true
+  },
+  "timerServiceContract": {
+    "timerFields": [
+      "LoadState",
+      "ActiveState",
+      "UnitFileState"
+    ],
+    "serviceFields": [
+      "LoadState",
+      "ActiveState",
+      "UnitFileState",
+      "Result",
+      "ExecMainStatus"
+    ],
+    "exactRequiredFieldSets": true,
+    "scheduleTimestampAcceptance": false,
+    "realSystemdTimerNotRunInLocalContainer": true
+  },
+  "memoryWrapperTests": {
+    "passed": 8,
+    "failed": 0,
+    "skipped": 0,
+    "actualBaseCommandThroughShell": true,
+    "readOnlyRootFilesystem": true,
+    "sourceSelfShaVerified": true,
+    "sourceDigest": "5cb5f588f44ab5a3e5c723327a0c23630fd85574df7585930325c8734a15a713",
+    "missingMemfdNoDiskFallback": true,
+    "errorRedaction": true,
+    "zeroAndNonzeroExitCodesPreserved": true,
+    "memfdWriteSealed": true
+  },
+  "names": {
+    "actualOldRuntimeSixContainerNamesMatchTool": true,
+    "fourWithoutHealthcheckTwoWithHealthcheckMatchesUserFailureDistribution": true
+  },
+  "serverExecuted": false,
+  "servicesChanged": false,
+  "deploymentReady": false,
+  "supersedes": "v1 source SHA 52397f828bbd1cf985265260c893677f444b07376b9c23e28ee5b26486c76c5b; preserve v1 as obsolete, do not rerun"
+}

@@ -57,7 +57,8 @@ class Fixture:
             return encoded(self.containers[target])
         if kind == "image":
             return encoded({"id": target, "os": "linux", "architecture": "amd64", "layers": 2})
-        return b"LoadState=loaded\nActiveState=active\nUnitFileState=enabled\nResult=success\nExecMainStatus=0\n"
+        base = b"LoadState=loaded\nActiveState=active\nUnitFileState=enabled\n"
+        return base if target.endswith(".timer") else base + b"Result=success\nExecMainStatus=0\n"
 
     def read(self, path, modes=(0o400,)):
         self.calls.append(("read", path, modes))
@@ -195,6 +196,20 @@ class HostPreflightTests(unittest.TestCase):
             self.assertNotIn("DOCKER_HOST", kwargs["env"])
             self.assertEqual(kwargs["stderr"], M.subprocess.DEVNULL)
             self.assertFalse(kwargs.get("shell", False))
+
+    def test_timers_and_services_query_and_require_their_own_exact_fields(self):
+        timer, service = M.UNITS[:2]
+        raw = b"LoadState=loaded\nActiveState=active\nUnitFileState=enabled\n"
+        self.assertEqual(M.command_args("unit", timer)[-1], "--property=LoadState,ActiveState,UnitFileState")
+        self.assertEqual(M.command_args("unit", service)[-1], "--property=LoadState,ActiveState,UnitFileState,Result,ExecMainStatus")
+        self.assertEqual(M.unit_state(raw, timer), {"LoadState": "loaded", "ActiveState": "active", "UnitFileState": "enabled"})
+        self.assertEqual(M.unit_state(raw + b"Result=success\nExecMainStatus=0\n", service)["ExecMainStatus"], "0")
+        for invalid, target in ((raw, service), (raw.replace(b"ActiveState=active\n", b""), timer),
+                                (raw + b"ExecMainStatus=0\n", timer), (raw + b"Result=success\n", service),
+                                (raw + b"ActiveState=active\n", timer)):
+            with self.subTest(unit=target, raw=invalid):
+                with self.assertRaisesRegex(M.Refused, "UNIT_FIELDS"):
+                    M.unit_state(invalid, target)
 
     def test_wrong_host_or_platform_never_collects(self):
         with patch.object(M.sys, "platform", "linux"), patch.object(M.os, "geteuid", return_value=0, create=True), patch.object(M.socket, "gethostname", return_value="not-the-host"), patch.object(M, "collect") as collect:

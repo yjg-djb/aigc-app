@@ -149,7 +149,7 @@
   "paidCalls": 0,
   "mobileBuilds": 0,
   "remaining": [
-    "fresh user-executed host observation",
+    "fresh host observation received; authenticate original release chain and exact runtime bytes",
     "server-image build and original provenance authentication",
     "integrated 0149 host controller and its same-path rehearsal",
     "writer quiescence + journal coverage + bound dual backup + restore verification",
@@ -162,8 +162,7 @@
     "sha256": "3caf6936675de16734521b67cda028fbcdee51bdaadcb537a09b7223ad5f6b3e",
     "change": "sudo -- prefix only; embedded tested script unchanged",
     "clipboardReadbackVerified": true,
-    "hostPrivilegeChangeAccepted": false,
-    "status": "awaiting user result"
+    "status": "user executed; partial facts collected with parser defects"
   },
   "hostObservationAttempts": [
     {
@@ -174,6 +173,111 @@
       "servicesChanged": false,
       "databaseWrites": 0,
       "factsCollected": false
+    },
+    {
+      "source": "user-pasted JSON; whitespace normalized in saved artifact",
+      "path": "服务器只读核对-用户回传-v1.json",
+      "observedAt": "2026-11-14T08:24:21.063695+00:00",
+      "status": "observed-with-blockers",
+      "toolSha256": "52397f828bbd1cf985265260c893677f444b07376b9c23e28ee5b26486c76c5b",
+      "databaseWrites": 0,
+      "servicesChanged": false,
+      "factsCollected": true
+    },
+    {
+      "source": "user-pasted JSON; whitespace normalized in saved artifact",
+      "path": "服务器只读核对-用户回传-v2.json",
+      "observedAt": "2026-11-14T08:34:36.762957+00:00",
+      "toolSha256": "5cb5f588f44ab5a3e5c723327a0c23630fd85574df7585930325c8734a15a713",
+      "status": "observed-with-blockers",
+      "factsCollected": true,
+      "servicesChanged": false,
+      "databaseWrites": 0
     }
-  ]
+  ],
+  "readonlyCommandV2": {
+    "path": "03-服务器只读核对命令-v2-sudo.txt",
+    "bytes": 9420,
+    "sha256": "20ce3e070dc16f05a70b90e24ac12bf62bd111dd14f5e2be6bd3a032d4e0bb91",
+    "toolSha256": "5cb5f588f44ab5a3e5c723327a0c23630fd85574df7585930325c8734a15a713",
+    "status": "user executed; service and runtime observations collected; journal provisioning remains",
+    "clipboardReadbackVerified": true,
+    "supersedes": [
+      "01-服务器只读核对命令.txt",
+      "01a-服务器只读核对命令-sudo.txt"
+    ]
+  },
+  "hostPreflightCorrection": {
+    "cause": "missing Docker State.Health caused Go template failure; timers do not have service ExecMainStatus",
+    "actualDockerRed": {
+      "passed": 1,
+      "failed": 1
+    },
+    "actualDockerGreen": {
+      "passed": 2,
+      "failed": 0
+    },
+    "linuxCore": {
+      "passed": 17,
+      "failed": 0
+    },
+    "memoryWrapper": {
+      "passed": 8,
+      "failed": 0
+    },
+    "noProductRestartNeeded": true
+  },
+  "publicHealthFollowup": {
+    "url": "https://staging.fcztcx.com/mobile-candidate/app-api/api/health",
+    "httpStatus": 200,
+    "ok": true,
+    "date": "2026-11-14",
+    "authenticated": false,
+    "doesNotVerifyAllServices": true
+  },
+  "latestHostFacts": {
+    "observedAt": "2026-11-14T08:34:36.762957+00:00",
+    "runningContainers": 6,
+    "databaseHealth": "both healthy",
+    "containerRestarts": 0,
+    "apiImage": {
+      "architecture": "amd64",
+      "id": "sha256:80e35be3545ec8d2be27de90ead44b31a1f2a93958ff381d482d45639b5c3cea",
+      "layers": 4,
+      "os": "linux"
+    },
+    "agentImage": {
+      "architecture": "amd64",
+      "id": "sha256:d614d73b4d8583c44e2340c1d62c8d854bf06af6f51116be73f0fe21550e79f1",
+      "layers": 167,
+      "os": "linux"
+    },
+    "runtimeBindings": {
+      "apiSourceCommit": "3b34e5c7dfa5665bcf90ba42358bad9dc510f546",
+      "bindingConsistent": true,
+      "completeReceiptSha256": "7e1467b806b50b245408178ea4fe0a7abf0d9b36c05aab37a021eee44418004d",
+      "databaseSchemaRead": false,
+      "fullRuntimeTreeVerified": false,
+      "historicalPublisherAuthenticated": false,
+      "imageReceiptSha256": "f0cb2a0cabbc4dbb155cde6e3d93b126b6d07cb97dde19197b4fe183fc2c2326",
+      "manifestSha256": "b06142df0919500655b5cf6cc1752d3e881d90f02b0ceb8092536a8c11494c07",
+      "recordedSchema": "0148_display_payload_erasure_candidate",
+      "templateSha256": "df4d9b30d3b4ffb855e209452813d18245506a08355cce4d7f112b7b917fae44"
+    },
+    "remainingObservationBlockers": [
+      {
+        "check": "journal",
+        "code": "MISSING"
+      },
+      {
+        "check": "journalKey",
+        "code": "MISSING"
+      }
+    ],
+    "backupTimer": "active/enabled",
+    "certbotTimer": "active/enabled",
+    "availableBytes": 63428419584,
+    "sourceAuthenticationStillRequired": true,
+    "actualDatabaseLedgerNotYetRead": true
+  }
 }
