@@ -1,7 +1,8 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { prepareWearable, restoreWearableCommand, wearableCommandReference } from "../../apps/mobile/src/shared/ai/agentClient/wearableCommand.ts";
 import { decodeWearableInput } from "../../apps/mobile/src/shared/ai/agentClient/wearable.ts";
 import { createAgentAppClient } from "../../apps/mobile/src/shared/ai/agentClient/client.ts";
+import { clearAgentReads } from "../../apps/mobile/src/shared/ai/agentReadCache.ts";
 import type { AgentAppTransport, AgentTerms } from "../../apps/mobile/src/shared/ai/agentClient/types.ts";
 
 const id = (n: number) => `80000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -9,7 +10,7 @@ const terms: AgentTerms = { priceVersion: "display-v1", credits: 2, dispatchTtlS
 const input = () => decodeWearableInput({ mode: "wearable_v1", projectId: id(2), modelId: id(3), scene: "自然光", view: "hand",
   overallGenerationId: null, items: [{ source: "favorite", id: id(4), slot: "hand" }] });
 function client(response: unknown, status = 202) {
-  const request = vi.fn(async (..._args: Parameters<AgentAppTransport["requestWithMetadata"]>) => ({ status, data: response }));
+  const request = vi.fn<(...args: Parameters<AgentAppTransport["requestWithMetadata"]>) => Promise<{ status: number; data: unknown }>>(async () => ({ status, data: response }));
   const transport = { requestWithMetadata: request } as unknown as AgentAppTransport;
   return { request, api: createAgentAppClient({ accountId: id(1), transport, assertSessionBinding() {} }) };
 }
@@ -19,12 +20,19 @@ function task() {
     billing: { credits: terms.credits, priceVersion: terms.priceVersion, state: "reserved", undeliveredPolicy: terms.undeliveredPolicy } };
 }
 describe("wearable mobile command", () => {
-  it("only enables the UI when the versioned service capability is positively confirmed", async () => {
-    expect(await client({ version: "wearable_display_v1", available: true }, 200).api.wearableAvailability()).toEqual({ available: true });
-    await expect(client({ version: "wearable_display_v1", available: false }, 200).api.wearableAvailability())
-      .rejects.toMatchObject({ code: "AI_WEARABLE_UNAVAILABLE" });
-    await expect(client({ version: "unknown", available: true }, 200).api.wearableAvailability())
-      .rejects.toMatchObject({ code: "AI_WEARABLE_UNAVAILABLE" });
+  // Each capability case models a fresh service response, not a different transport for one cached account.
+  beforeEach(clearAgentReads);
+  afterEach(clearAgentReads);
+  it.each([
+    { version: "wearable_display_v1", available: true, accepted: true },
+    { version: "wearable_display_v1", available: false, accepted: false },
+    { version: "unknown", available: true, accepted: false },
+  ])("requires positively confirmed capability: version=$version available=$available", async ({ version, available, accepted }) => {
+    const x = client({ version, available }, 200);
+    if (accepted) expect(await x.api.wearableAvailability()).toEqual({ available: true });
+    else await expect(x.api.wearableAvailability()).rejects.toMatchObject({ code: "AI_WEARABLE_UNAVAILABLE" });
+    expect(x.request).toHaveBeenCalledOnce();
+    expect(x.request.mock.calls[0]![0]).toBe("/api/ai/wearable/capability");
   });
   it("retains the original ordered selection and validates parent views", () => {
     const mixed = { ...input(), view: "overall", items: [{ source: "favorite", id: id(4), slot: "hand" },

@@ -16,10 +16,10 @@ async function open(canQuota=true,status="active"){
  await screen.findByText("AI 次数与积分");
 }
 it("makes a provisioned historical account directly editable with audited versioned intent",async()=>{
- await open();expect(screen.getByText("可用积分：100")).toBeTruthy();
- expect(screen.getByLabelText("每日逻辑任务上限")).toHaveValue(20);
+ await open();expect(screen.getByText("可用付费积分：100")).toBeTruthy();
+ expect(screen.getByLabelText("旧积分模式每日逻辑任务上限")).toHaveValue(20);
  fireEvent.change(screen.getByLabelText("本次操作原因（至少 4 个字符）"),{target:{value:"测试账号续期"}});
- fireEvent.change(screen.getByLabelText("可用积分增减（0 表示不调整余额）"),{target:{value:"20"}});
+ fireEvent.change(screen.getByLabelText("可用付费积分增减（0 表示不调整余额）"),{target:{value:"20"}});
  fireEvent.click(screen.getByRole("button",{name:"保存额度规则"}));
  await waitFor(()=>expect(request.mock.calls.some(c=>c[1]?.method==="PATCH")).toBe(true));
  const call=request.mock.calls.find(c=>c[1]?.method==="PATCH")!;
@@ -29,7 +29,7 @@ it("makes a provisioned historical account directly editable with audited versio
  await waitFor(()=>expect(screen.getByLabelText("本次操作原因（至少 4 个字符）")).toHaveValue(""));
 });
 it("keeps quota information readable without granting edit controls to a reader",async()=>{
- await open(false);expect(screen.getByText("可用积分：100")).toBeTruthy();expect(screen.queryByRole("button",{name:"保存额度规则"})).toBeNull();
+ await open(false);expect(screen.getByText("可用付费积分：100")).toBeTruthy();expect(screen.queryByRole("button",{name:"保存额度规则"})).toBeNull();
 });
 it("explains a terminal account without suggesting it can be initialized again",async()=>{
  await open(true,"deleted");expect(screen.getByText("账号已进入注销处理，不再建立 AI 额度。")).toBeTruthy();expect(screen.queryByRole("button",{name:"保存额度规则"})).toBeNull();

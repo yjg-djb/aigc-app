@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { generateKeyPairSync, sign } from "node:crypto";
+import { generateKeyPairSync, sign, type KeyObject } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApiServer, type ApiServerOptions, type ApiServerRuntime } from "../../server/api/server.ts";
@@ -16,7 +16,7 @@ const authorities = Object.fromEntries(realms.map(realm => {
   const provider = createJwtIdentityProvider({ issuer, audience: "test-api",
     fetch: async () => new Response(JSON.stringify({ keys: [jwk] })) });
   return [realm, { privateKey, issuer, provider }];
-})) as Record<Realm, { privateKey: ReturnType<typeof generateKeyPairSync>["privateKey"]; issuer: string; provider: ReturnType<typeof createJwtIdentityProvider> }>;
+})) as Record<Realm, { privateKey: KeyObject; issuer: string; provider: ReturnType<typeof createJwtIdentityProvider> }>;
 
 function token(subject: string, realm: Realm = "consumer", version = 0, expired = false) {
   const authority = authorities[realm];
