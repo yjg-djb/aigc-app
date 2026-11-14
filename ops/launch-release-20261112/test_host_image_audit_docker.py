@@ -60,7 +60,7 @@ class ActualDockerProjectionTests(unittest.TestCase):
         public, layers = {}, {}
         for key, identifier in IMAGES.items():
             public[key], layers[key] = M.project_image(self.local_read('image', identifier), identifier)
-        api = M.parent_relation(layers['apiImage'], layers['apiParentImage'], 2)
+        api = M.parent_relation(layers['apiImage'], layers['apiParentImage'])
         agent = M.parent_relation(layers['agentImage'], layers['agentParentImage'])
         self.assertEqual((api['currentLayers'], api['parentLayers']), (41, 39))
         self.assertEqual((agent['currentLayers'], agent['parentLayers']), (3, 1))

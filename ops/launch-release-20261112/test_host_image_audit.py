@@ -136,13 +136,43 @@ class AuditTests(unittest.TestCase):
         with self.assertRaisesRegex(M.Refused, '^AUDIT_RECORDED_API_LAYERS$'):
             f.run()
 
-    def test_parent_prefix_and_sibling_delta_are_real_constraints(self):
+    def test_parent_prefix_is_required_for_both_roles(self):
         for role in ('api', 'agent'):
             f = Fixture(); f.images[f.baseline[role+'ParentImage']]['rootfs']['Layers'][0] = image(998)
             with self.assertRaisesRegex(M.Refused, '^AUDIT_PARENT_LAYERS$'):
                 f.run()
-        f = Fixture(); f.images[image(2)]['rootfs']['Layers'].append(image(12))
-        with self.assertRaisesRegex(M.Refused, '^AUDIT_API_SIBLING_LAYERS$'):
+
+    def test_authenticated_api_one_added_layer_is_observed(self):
+        f = Fixture()
+        f.images[image(2)]['rootfs']['Layers'] = f.images[image(1)]['rootfs']['Layers'][:3]
+        result = f.run()
+        self.assertEqual(result['parentRelationships']['api'], dict(parentLayers=3, currentLayers=4, addedLayers=1, prefixVerified=True))
+        self.assertEqual(result['apiSiblingTargetLayers'], 4)
+        self.assertFalse(result['buildReady'])
+        self.assertFalse(result['liveImagesVerified'])
+
+    def test_authenticated_api_three_added_layers_are_observed(self):
+        f = Fixture()
+        f.images[image(2)]['rootfs']['Layers'] = f.images[image(1)]['rootfs']['Layers'][:1]
+        result = f.run()
+        self.assertEqual(result['parentRelationships']['api'], dict(parentLayers=1, currentLayers=4, addedLayers=3, prefixVerified=True))
+        self.assertEqual(result['apiSiblingTargetLayers'], 4)
+        self.assertFalse(result['deploymentReady'])
+        self.assertFalse(result['imageContentsVerified'])
+
+    def test_equal_or_longer_parent_is_refused_for_both_roles(self):
+        for role in ('api', 'agent'):
+            for extra in ([], [image(999)]):
+                with self.subTest(role=role, longer=bool(extra)):
+                    f = Fixture()
+                    f.images[f.baseline[role+'ParentImage']]['rootfs']['Layers'] = list(f.images[f.baseline[role+'Image']]['rootfs']['Layers']) + extra
+                    with self.assertRaisesRegex(M.Refused, '^AUDIT_PARENT_LAYERS$'):
+                        f.run()
+
+    def test_extra_current_api_layer_cannot_override_authenticated_count(self):
+        f = Fixture()
+        f.images[image(1)]['rootfs']['Layers'].append(image(999))
+        with self.assertRaisesRegex(M.Refused, '^AUDIT_RECORDED_API_LAYERS$'):
             f.run()
 
     def test_repeated_empty_layer_digests_are_not_false_corruption(self):

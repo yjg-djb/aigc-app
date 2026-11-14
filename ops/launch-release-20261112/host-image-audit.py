@@ -280,10 +280,9 @@ def authenticated(authenticate):
     return {key: value[key] for key in BINDINGS}
 
 
-def parent_relation(current, parent, exact_delta=None):
+def parent_relation(current, parent):
     require(len(parent) < len(current) and current[:len(parent)] == parent, 'AUDIT_PARENT_LAYERS')
     delta = len(current) - len(parent)
-    require(exact_delta is None or delta == exact_delta, 'AUDIT_API_SIBLING_LAYERS')
     return dict(parentLayers=len(parent), currentLayers=len(current), addedLayers=delta, prefixVerified=True)
 
 
@@ -295,7 +294,8 @@ def audit(authenticate, command=run_readonly, resources=read_resources):
     for key in ('apiImage', 'apiParentImage', 'agentImage', 'agentParentImage'):
         images[key], layers[key] = project_image(command('image', before[key]), before[key])
     require(len(layers['apiImage']) == before['apiRecordedLayers'], 'AUDIT_RECORDED_API_LAYERS')
-    relationships = {role: parent_relation(layers[role+'Image'], layers[role+'ParentImage'], 2 if role == 'api' else None) for role in ('api', 'agent')}
+    # Historical image shape is bound to its authenticated receipt, not a new builder's layer policy.
+    relationships = {role: parent_relation(layers[role+'Image'], layers[role+'ParentImage']) for role in ('api', 'agent')}
     capacity = resources()
     for role in ('api', 'agent'):
         require(project_container(command('container', role), role, before[role+'Image']) == initial[role], 'AUDIT_CONTAINER_CHANGED')
