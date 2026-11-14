@@ -2053,5 +2053,16 @@
     "deploymentReady": false,
     "evidence": "17-合作写入方控制本地验证.json",
     "evidenceSha256": "36a9158dca74ca8a6e1768f442f19e14aac71d1e28b27ebb1562c6179f024398"
+  },
+  "mainlineMaintenanceFlow": {
+    "planStage": "C",
+    "status": "maintenance-prefix-connected-local-tests-passed",
+    "formalTests": 4,
+    "evidence": "../../ops/launch-release-20261112/maintenance-flow-validation.json",
+    "evidenceSha256": "6d52b0f17e8400e982378851b53dc133463d15d5bc212c5d6322332754d7e6c4",
+    "serverExecutionPackageReady": false,
+    "fullServerFlowVerified": false,
+    "serverActions": 0,
+    "deploymentReady": false
   }
 }

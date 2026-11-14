@@ -19,3 +19,13 @@ events 是单个有界快照，最多 14 条事件、64 KiB，revision 连续，
 `writerQuiescenceVerified=false` 和 `deploymentReady=false` 始终保留。父 suppress-writers 的一个 attempted 不能代替每个 unit 子动作的持久记录；该细分控制及最终启动/恢复控制器仍需组合验证。生命周期中持有 root lease 不等于所有业务写入方静止，实际证明必须另行取得。
 
 遵守[经验教训与规则](../../docs/handoff/经验教训与规则.md)R3：服务器命令由用户执行。本库只提供受信装配接口，不生成服务器执行命令。
+
+## 0149主流程接线
+
+`maintenance_flow.py` 将现有父日志、合作任务子日志和固定 MAIN/RECOVERY 停止操作连接为一次性流程：关闭入口→控制外部触发任务→停止旧owner。`suppress-writers` 的确认只表示完整父清单中、旧owner之外的触发者已被控制；旧owner在下一动作停止，全局停写仍须后续单独证明。这明确了顺序，不把“全部已停写”提前当作停止旧owner的前置条件，也不由子域成功直接确认整个父动作。
+
+其他域的认证观察必须覆盖完整清单，缺一项便在关闭入口前拒绝。每次派发沿用现有持久attempt；旧owner停止后同时检查manager、原资源清单及两个源卷身份。只有state.json变为stopped仍不足以通过，必须由受信宿主适配器确认原容器/网络缺席及原卷保留。超时或回包未知保留attempt，不重派、不自动恢复旧服务。组件CLI继续拒绝，宿主适配器尚未接齐。
+
+正式本地入口：`python -B ops/launch-release-20261112/test_maintenance_flow.py --local`。四场已通过：正常串联、遗漏其他域时前置拒绝、停止已派发但回应丢失、资源停止证据不足。真实WSL服务管理器、root flock和父/子日志在同一链中运行；原owner、资源登记、入口及其他域来源认证均为合成夹具，没有启动生产六服务或数据库。结果见[本地证据](maintenance-flow-validation.json)。该结果不等于C执行包完成或D全链演练完成。
+
+服务器执行继续遵守[经验教训与规则](../../docs/handoff/经验教训与规则.md)R3；本模块不直接操作服务器。

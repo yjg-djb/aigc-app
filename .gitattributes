@@ -218,3 +218,10 @@ deliverables/takeover-0149-20261114-v1/17-* -text whitespace=trailing-space,spac
 deliverables/takeover-0149-20261114-v1/17-验证附件/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
 deliverables/takeover-0149-20261114-v1/17-验证附件/**/*.bin binary
 deliverables/takeover-0149-20261114-v1/17-验证附件/**/*.gz binary
+
+# Maintenance mainline source and exact local evidence.
+ops/launch-release-20261112/maintenance_flow.py text eol=lf
+ops/launch-release-20261112/test_maintenance_flow.py text eol=lf
+ops/launch-release-20261112/maintenance-flow-validation.json -text
+ops/launch-release-20261112/maintenance-flow-evidence/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+ops/launch-release-20261112/maintenance-flow-evidence/*.bin binary
