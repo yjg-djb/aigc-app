@@ -1,0 +1,10 @@
+{
+  "status": "initial-synthetic-tests-failed",
+  "testsRun": 19,
+  "failures": 9,
+  "sourceSha256": "4059627232883700f11145bb2f5aa0c1ea9cc9c0005049b9fea2af711599bb1e",
+  "diagnosis": "Python gzip requests 131072 bytes from its underlying file-like object. Slice rejected requests above 65536 instead of returning a bounded short read.",
+  "actualDiagnosticRequestedRead": 131072,
+  "proposedFix": "Accept nonnegative request sizes but clamp actual source reads and returned buffer to CHUNK=65536; no memory limit increase.",
+  "realDockerSaveAttempted": false
+}

@@ -1,0 +1,13 @@
+{
+  "status": "local-acl-query-wrapper-refused-before-save",
+  "cause": "Windows PowerShell subprocess could not autoload Get-Acl module; it returned zero exit with a false projection. Revised helper uses direct .NET ACL read and explicit encoded script, not a permission change.",
+  "imageSaveStarted": false,
+  "scratchBytesWritten": 0,
+  "emptyScratchRemoved": true,
+  "aclModified": false,
+  "revisedAclCheck": {
+    "restricted": true,
+    "ownerMatchesCurrentUser": true,
+    "ruleCount": 3
+  }
+}

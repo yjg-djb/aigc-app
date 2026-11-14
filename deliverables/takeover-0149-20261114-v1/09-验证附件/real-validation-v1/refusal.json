@@ -1,0 +1,9 @@
+{
+  "status": "local-private-acl-check-refused-before-save",
+  "code": "LOCAL_PRIVATE_ACL_REQUIRED",
+  "cause": "New Python tempfile directory uses Windows OWNER RIGHTS SID. The checker omitted that SID. No general-user grant was present. Fixed acceptance requires owner SID equals current user before allowing OWNER RIGHTS.",
+  "imageSaveStarted": false,
+  "scratchBytesWritten": 0,
+  "emptyScratchRemoved": true,
+  "aclModified": false
+}

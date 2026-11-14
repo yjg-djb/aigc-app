@@ -1,0 +1,27 @@
+{
+  "testFile": "test_capture_local_archive.py",
+  "arguments": [
+    "C:\\Users\\pp\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+    "-I",
+    "-B",
+    "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\host-archive-inspector-20261114\\test_capture_local_archive.py"
+  ],
+  "exitCode": 0,
+  "testsRun": 7,
+  "expectedTests": 7,
+  "skipped": 0,
+  "unittestOK": true,
+  "elapsedSeconds": 0.969,
+  "stdout": {
+    "path": "test_capture_local_archive.stdout.log",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "stderr": {
+    "path": "test_capture_local_archive.stderr.log",
+    "bytes": 977,
+    "sha256": "c17a51e07708ce151574072ff1598db14746e007719faeb4eb32264af2bf30f9"
+  },
+  "scope": "local-synthetic-archive-or-real-local-child-process-not-host",
+  "passed": true
+}

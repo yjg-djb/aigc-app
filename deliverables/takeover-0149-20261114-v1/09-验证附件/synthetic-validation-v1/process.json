@@ -1,0 +1,14 @@
+{
+  "exitCode": 0,
+  "elapsedSeconds": 0.172,
+  "arguments": [
+    "C:/Users/pp/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe",
+    "-I",
+    "-B",
+    ".tmp\\host-archive-inspector-20261114\\test_archive_inspector.py"
+  ],
+  "sourceSha256": "bcd4504a75d44577db11bba562c016cf351a8351d14feb529b4cdb2224fb1b5f",
+  "testSha256": "2d2b80e2f53f139ae88c589e112195353b6fa7f98fb4be8b2aa35e636fd2ec95",
+  "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stderrSha256": "0cda6c5e6c8b2c8d2230c1ad55588ba43a87f027398f92bfacba0106c1d65583"
+}
