@@ -1,0 +1,17 @@
+test_all_python_compiles_without_writing_cache (__main__.Derivation.test_all_python_compiles_without_writing_cache) ... ok
+test_cross_component_launcher_and_runtime_pins_cannot_be_resealed_inconsistently (__main__.Derivation.test_cross_component_launcher_and_runtime_pins_cannot_be_resealed_inconsistently) ... ok
+test_exact_116_file_set_pins_and_no_parent_mutation (__main__.Derivation.test_exact_116_file_set_pins_and_no_parent_mutation) ... ok
+test_formal_ops_location_resolves_repository_without_override (__main__.Derivation.test_formal_ops_location_resolves_repository_without_override) ... ok
+test_generated_fixture_is_unique_and_binds_actual_generation_sources (__main__.Derivation.test_generated_fixture_is_unique_and_binds_actual_generation_sources) ... ok
+test_journal_mounts_are_api_only_and_never_copied_as_public_files (__main__.Derivation.test_journal_mounts_are_api_only_and_never_copied_as_public_files) ... ok
+test_late_override_resets_prior80_90_commands_and_notify_semantics (__main__.Derivation.test_late_override_resets_prior80_90_commands_and_notify_semantics) ... ok
+test_manifest_tree_module_tamper_rejected (__main__.Derivation.test_manifest_tree_module_tamper_rejected) ... ok
+test_missing_historical_baseline_refuses_before_any_output (__main__.Derivation.test_missing_historical_baseline_refuses_before_any_output) ... ok
+test_non_db_specs_only_relocated (__main__.Derivation.test_non_db_specs_only_relocated) ... ok
+test_plan_bound_without_manifest_hash_cycle (__main__.Derivation.test_plan_bound_without_manifest_hash_cycle) ... ok
+test_wrong_argv_source_credential_or_timeout_rejected (__main__.Derivation.test_wrong_argv_source_credential_or_timeout_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.614s
+
+OK

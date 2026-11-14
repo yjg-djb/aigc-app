@@ -163,6 +163,7 @@ def activate(owner,*,actor,execute,authenticate,read_journal,restore_workers,ope
 
 
 MAIN='ido-mobile-candidate-v1.service'
+SERVICE_USER='ecs-user'
 
 
 def process_identity():
@@ -194,7 +195,7 @@ def systemd_identity():
 
 
 def manager_binding(value,process):
-    require(type(value) is dict and process['uid']==1000 and value.get('User')=='ecs-user'
+    require(type(value) is dict and process['uid']==1000 and value.get('User')==SERVICE_USER
         and value.get('Id')==MAIN and value.get('MainPID')==str(process['pid'])
         and value.get('InvocationID')==process['invocationId'] and value.get('ActiveState')=='active'
         and value.get('SubState')=='running' and value.get('Type')=='exec' and value.get('NotifyAccess')=='main'

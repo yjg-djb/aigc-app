@@ -1,0 +1,69 @@
+{
+  "status": "failed",
+  "exitCode": 1,
+  "reports": [],
+  "cleanup": [
+    {
+      "directoryRemoved": true,
+      "verifiedFiles": 21,
+      "unitsRemoved": true,
+      "unexpectedObjects": false
+    }
+  ],
+  "errors": [
+    {
+      "type": "AssertionError",
+      "detail": "{'case': 'ok', 'type': 'AssertionError', 'detail': \"{'case': 'ok', 'error': {'code': 'FIXTURE_ERROR', 'frames': [{'file': 'root_runtime_control_fixture.py', 'function': '<module>', 'line': 106}], 'type': 'AssertionError'}}\", 'frames': [{'file': 'test_root_runtime_control_linux.py', 'line': 136}]}",
+      "frames": [
+        {
+          "file": "<stdin>",
+          "line": 18
+        },
+        {
+          "file": "test_root_runtime_control_linux.py",
+          "line": 196
+        },
+        {
+          "file": "test_root_runtime_control_linux.py",
+          "line": 189
+        }
+      ]
+    }
+  ],
+  "sourcePins": {
+    "root_runtime_control.py": {
+      "bytes": 19407,
+      "sha256": "d5138612a20f7b64eb54e82c7799e3a5d515bcaf010f80d74e3ce7a2fa49da44"
+    },
+    "root_runtime_control_fixture.py": {
+      "bytes": 5696,
+      "sha256": "7105f3285d7f1fe784fa223a5fe82352be489c261684ca38e98c26b135141b99"
+    },
+    "test_root_runtime_control_linux.py": {
+      "bytes": 12268,
+      "sha256": "02456ada05a0e87f623c1efeb4d4e21634b3f7fa61bdac007e528dc24d1ea179"
+    },
+    "release_activation.py": {
+      "bytes": 20235,
+      "sha256": "fe4570f9090f28198ffb702f2b55b1a0b87c4640b434ad348f3a1e4de7b02300"
+    },
+    "maintenance_backup.py": {
+      "bytes": 13324,
+      "sha256": "f69f83fe84830cb6eaa451a784dd285fed836448ca3bdbc1376c9bc8e23eeb64"
+    },
+    "deployment_lease.py": {
+      "bytes": 10400,
+      "sha256": "994ff96e6218e77d5176157366d2714c169fafd2b49a8a8d706f6bc8c206477f"
+    },
+    "staged-protocol.py": {
+      "bytes": 13433,
+      "sha256": "0c67ed989cd453846db14b128b27e75ba7209acd8dbff6bd7ae88776820c060f"
+    },
+    "linux-admission.py": {
+      "bytes": 1622,
+      "sha256": "e6b81f4a3543edc3a9d63dff1ab9add09b9a9252f1540c0e6e22eb8602f1acc2"
+    }
+  },
+  "sourceUnchanged": true,
+  "driverSha256": "471652c3b34449c4aad0b3fef7c1f159336d6d5eb3de3552e75eb35b43cc86cf"
+}

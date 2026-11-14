@@ -1,0 +1,69 @@
+{
+  "status": "failed",
+  "exitCode": 1,
+  "reports": [],
+  "cleanup": [
+    {
+      "directoryRemoved": true,
+      "verifiedFiles": 21,
+      "unitsRemoved": true,
+      "unexpectedObjects": false
+    }
+  ],
+  "errors": [
+    {
+      "type": "AssertionError",
+      "detail": "{'case': 'ok', 'type': 'AssertionError', 'detail': \"{'case': 'ok', 'error': {'causeCode': 'ROOT_CONTROL_REFUSED', 'code': 'FIXTURE_ERROR', 'frames': [{'file': 'root_runtime_control_fixture.py', 'function': '<module>', 'line': 108}], 'type': 'AssertionError'}}\", 'before': {'Id': 'ido-root-local-0e6b75530b754a64884180a516846f30.service', 'ActiveState': 'active', 'SubState': 'running', 'FragmentPath': '/run/systemd/system/ido-root-local-0e6b75530b754a64884180a516846f30.service', 'DropInPaths': '', 'NeedDaemonReload': 'no', 'InvocationID': '51f8cfedfc3c4a8aabb1b990a41fb62d', 'Type': 'exec', 'Restart': 'no', 'NotifyAccess': 'main', 'RuntimeMaxUSec': '30min', 'WatchdogUSec': '5min', 'MainPID': '483', 'User': 'root', 'KillMode': 'mixed', 'unitFilesSha256': '76ed03e2809c0465d2cea9f7555b1166f7d606cfe79f8170f108bf7ddd6fd5c8'}, 'rootRecords': {'property-before.json': {'evidence': {'acceptanceSha256': '8bfa02fc1047820d68d303c4fb132c2ca1c981092e3e7fe557f5cd2374e82022', 'phaseSha256': 'e15f8273c019458508967c440358e6440bda19e93eda34e1484f34951a3dd85a', 'stateSha256': '9494b1e2e1fcb3f2878ed9ff9b215222971cc2185d9abd48e148b7c5cb144195'}, 'manager': {'ActiveState': 'active', 'DropInPaths': '', 'FragmentPath': '/run/systemd/system/ido-root-local-0e6b75530b754a64884180a516846f30.service', 'Id': 'ido-root-local-0e6b75530b754a64884180a516846f30.service', 'InvocationID': '51f8cfedfc3c4a8aabb1b990a41fb62d', 'KillMode': 'mixed', 'MainPID': '483', 'NeedDaemonReload': 'no', 'NotifyAccess': 'main', 'Restart': 'no', 'RuntimeMaxUSec': '30min', 'SubState': 'running', 'Type': 'exec', 'User': 'root', 'WatchdogUSec': '5min', 'unitFilesSha256': '76ed03e2809c0465d2cea9f7555b1166f7d606cfe79f8170f108bf7ddd6fd5c8'}}, 'prepare-attempt.json': {'process': {'bootId': 'd4bb2655-d8b1-4dbc-b49a-8e40f4d13941', 'invocationId': '51f8cfedfc3c4a8aabb1b990a41fb62d', 'pid': 483, 'startTicks': 1180547, 'uid': 1000}, 'request': {'action': 'prepare', 'format': 'ido-launch0149-root-control-v1', 'operationId': '333f5102-a6d1-4a4b-8f54-c7b3ce152e19', 'payload': None}}, 'selection.json': {'admissionDirectory': '/run/ido-root-local-1064f7eddb2f442db0a591b04868b14e/ok/admission', 'authoritySha256': '2b1cd86162d83e2361f2eb0c9f9c9c4c83a277aa5bdc0a3556ce9373447f29cc', 'endpointDirectory': '/run/ido-root-local-1064f7eddb2f442db0a591b04868b14e/ok/endpoint', 'executionId': '8cff0ed7398d4bee827a305c66a4ed9c', 'initialUnitFilesSha256': '76ed03e2809c0465d2cea9f7555b1166f7d606cfe79f8170f108bf7ddd6fd5c8', 'operationId': '333f5102-a6d1-4a4b-8f54-c7b3ce152e19', 'ownerDirectory': '/run/ido-root-local-1064f7eddb2f442db0a591b04868b14e/ok/owner', 'runtimePins': {'manifest': '72fe0d961c89cdc8cf6a0c8663484fa8d2259521a0ecbdf00ad49be1a3a07b78', 'template': '9f9afd445399732c1159eb59d42245142d8bce298ddeb76ec13a1a2f3224e77e'}}}, 'frames': [{'file': 'test_root_runtime_control_linux.py', 'line': 146}]}",
+      "frames": [
+        {
+          "file": "<stdin>",
+          "line": 18
+        },
+        {
+          "file": "test_root_runtime_control_linux.py",
+          "line": 207
+        },
+        {
+          "file": "test_root_runtime_control_linux.py",
+          "line": 200
+        }
+      ]
+    }
+  ],
+  "sourcePins": {
+    "root_runtime_control.py": {
+      "bytes": 19407,
+      "sha256": "d5138612a20f7b64eb54e82c7799e3a5d515bcaf010f80d74e3ce7a2fa49da44"
+    },
+    "root_runtime_control_fixture.py": {
+      "bytes": 5931,
+      "sha256": "07ad8f6cb570b49f20808d7b6feff6a4c4b8e06ceac0c92dd2bd2db4e86f1edd"
+    },
+    "test_root_runtime_control_linux.py": {
+      "bytes": 13073,
+      "sha256": "21b23f05938e057f4dd21297199e7c76fc0cf5ab6b87bb6e2f0db3b8d421ea98"
+    },
+    "release_activation.py": {
+      "bytes": 20235,
+      "sha256": "fe4570f9090f28198ffb702f2b55b1a0b87c4640b434ad348f3a1e4de7b02300"
+    },
+    "maintenance_backup.py": {
+      "bytes": 13324,
+      "sha256": "f69f83fe84830cb6eaa451a784dd285fed836448ca3bdbc1376c9bc8e23eeb64"
+    },
+    "deployment_lease.py": {
+      "bytes": 10400,
+      "sha256": "994ff96e6218e77d5176157366d2714c169fafd2b49a8a8d706f6bc8c206477f"
+    },
+    "staged-protocol.py": {
+      "bytes": 13433,
+      "sha256": "0c67ed989cd453846db14b128b27e75ba7209acd8dbff6bd7ae88776820c060f"
+    },
+    "linux-admission.py": {
+      "bytes": 1622,
+      "sha256": "e6b81f4a3543edc3a9d63dff1ab9add09b9a9252f1540c0e6e22eb8602f1acc2"
+    }
+  },
+  "sourceUnchanged": true,
+  "driverSha256": "471652c3b34449c4aad0b3fef7c1f159336d6d5eb3de3552e75eb35b43cc86cf"
+}

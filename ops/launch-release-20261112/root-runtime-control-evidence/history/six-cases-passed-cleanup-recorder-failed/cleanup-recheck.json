@@ -1,0 +1,10 @@
+{
+  "status": "cleanup-rechecked",
+  "rootAbsent": true,
+  "unitsAbsent": 6,
+  "accountAbsent": true,
+  "groupAbsent": true,
+  "originalResultPreserved": true,
+  "servicesChanged": false,
+  "filesWritten": 0
+}

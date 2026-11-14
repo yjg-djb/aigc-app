@@ -2145,5 +2145,13 @@
     "serverChanged": false,
     "systemdRuntimeLimitRemovalRequired": true,
     "realSystemdPropertyTransitionVerified": false
+  },
+  "rootRuntimeControlStage": {
+    "validation": "../../ops/launch-release-20261112/root-runtime-control-validation.json",
+    "realSystemdCases": 8,
+    "regressionTests": 81,
+    "fullPackageReady": false,
+    "fullRehearsalReady": false,
+    "serverChanged": false
   }
 }
