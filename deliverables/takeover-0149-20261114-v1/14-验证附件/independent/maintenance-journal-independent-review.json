@@ -1,0 +1,40 @@
+{
+  "format": "ido-maintenance-journal-independent-review-v1",
+  "status": "passed",
+  "sourcePins": {
+    "maintenance_journal.py": {
+      "bytes": 17735,
+      "sha256": "9dae726c7fed30219dc1d57a79064688966692710d52af47efb222fb94f9c677"
+    },
+    "maintenance-journal.md": {
+      "bytes": 3964,
+      "sha256": "9a6b6c184b3380007c91f6d7f9a2c0cde73350a1ee0e54076dddb185ccccf81a"
+    }
+  },
+  "tests": {
+    "independentTokenControlFlow": 4,
+    "persistenceMocked": true,
+    "leaseMocked": true,
+    "initialFailures": 2,
+    "finalFailures": 0,
+    "externalActionsExecuted": 0
+  },
+  "fixedFinding": "A refused dispatch previously left dispatched=true and allowed a confirmed result. Consumption and successful authorization are now separate; failed dispatch cannot be completed.",
+  "reviewed": [
+    "Fixed exclusive slot prevents operation-ID bypass and preserves partial creation.",
+    "Ordered attempted/confirmed-or-unknown chain is bounded and unknown is terminal.",
+    "Durable attempt and final guards precede token issue; dispatch and completion each consume once.",
+    "File replacement uncertainty poisons writer; readback classification does not restore dispatch.",
+    "Read-only reopen cannot dispatch, update or replay.",
+    "Original Progress is read-only; README explicitly keeps writer quiescence and deployment readiness false."
+  ],
+  "boundaries": [
+    "The independent four tests mock lease and persistence; real filesystem/lease tests belong to the implementation evidence.",
+    "Trusted callbacks authenticate authority, actions and evidence; hash consistency is not authorization.",
+    "Parent action and per-unit child ledger are not integrated or proved by this module.",
+    "No real service, Docker, database or server actions were executed by this peer test."
+  ],
+  "fullControllerVerified": false,
+  "writerQuiescenceVerified": false,
+  "deploymentReady": false
+}

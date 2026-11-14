@@ -1,0 +1,11 @@
+{
+  "errors": 0,
+  "externalActionsExecuted": 0,
+  "failures": 2,
+  "leaseMocked": true,
+  "persistenceMocked": true,
+  "serverExecuted": false,
+  "sourceSha256": "77bce88b19435b9bfeb84b6c2b0f6e7f542afb5c306a4c8359a0f57ae2fbd47c",
+  "status": "failed",
+  "tests": 4
+}

@@ -1,0 +1,52 @@
+{
+  "format": "ido-launch0149-maintenance-journal-local-proof-v1",
+  "status": "real-linux-tests-passed",
+  "tests": 23,
+  "skipped": 0,
+  "sourceDirectory": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112",
+  "sourcePins": {
+    "maintenance_journal.py": {
+      "bytes": 17735,
+      "sha256": "9dae726c7fed30219dc1d57a79064688966692710d52af47efb222fb94f9c677"
+    },
+    "test_maintenance_journal.py": {
+      "bytes": 15435,
+      "sha256": "7fd398b0adb012a8d13b1562328ef5cb8c63d67a07af13f773c07db102a8e90d"
+    },
+    "maintenance-journal.md": {
+      "bytes": 3964,
+      "sha256": "9a6b6c184b3380007c91f6d7f9a2c0cde73350a1ee0e54076dddb185ccccf81a"
+    },
+    "deployment_lease.py": {
+      "bytes": 10400,
+      "sha256": "994ff96e6218e77d5176157366d2714c169fafd2b49a8a8d706f6bc8c206477f"
+    }
+  },
+  "originalDeploymentLeaseReal": true,
+  "realLinuxFileSystemAndFlock": true,
+  "realForkAndAbruptProcessExit": true,
+  "fsyncReplaceFailuresInjected": true,
+  "planAuthenticationAndBusinessEvidenceSynthetic": true,
+  "externalServicesExecuted": false,
+  "originalProgressWrites": 0,
+  "partialStateNotRecreated": true,
+  "existingOperationDispatchAllowed": false,
+  "rejectedDispatchCanConfirm": false,
+  "cleanup": {
+    "testDirectoriesRemaining": 0
+  },
+  "serverExecuted": false,
+  "serverChanged": false,
+  "writerQuiescenceVerified": false,
+  "deploymentReady": false,
+  "rawLogs": {
+    "stdout.bin": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stderr.bin": {
+      "bytes": 3234,
+      "sha256": "ab7b5b4169e59fcb24e8be28874a14343b1a5065136ad21b4dca1d7d7df60930"
+    }
+  }
+}

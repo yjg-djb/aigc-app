@@ -1,0 +1,53 @@
+{
+  "format": "ido-independent-copy-manifest-v1",
+  "files": [
+    {
+      "name": "test_maintenance_token_independent.py",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\test_maintenance_token_independent.py",
+      "bytes": 3573,
+      "sha256": "a26f7ecb9438a22f65af8624e58cdcf9b294bf75d7886a91e408cf60fbc0baec"
+    },
+    {
+      "name": "maintenance-token-initial-proof.json",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\maintenance-token-initial-proof.json",
+      "bytes": 279,
+      "sha256": "f0d820619f259dfd714837d318c93fba6e350c2ffa615bfeb8096e9a657cef56"
+    },
+    {
+      "name": "maintenance-token-initial.stdout",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\maintenance-token-initial.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "maintenance-token-initial.stderr",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\maintenance-token-initial.stderr",
+      "bytes": 2185,
+      "sha256": "9e0fb95815244f7ce3543d72ac693642b6a177c314e5a57b6320965b63c25cd0"
+    },
+    {
+      "name": "maintenance-token-proof.json",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\maintenance-token-proof.json",
+      "bytes": 279,
+      "sha256": "3d32323ba2f22b38a930f835d7236afee2a3fbd5bb7d8896a78575b029c240da"
+    },
+    {
+      "name": "maintenance-token-final.stdout",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\maintenance-token-final.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "maintenance-token-final.stderr",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\maintenance-token-final.stderr",
+      "bytes": 693,
+      "sha256": "14ca6a0097d141c5bcef52bb982becfede5d8b0633d68f94f79da9ebbf8009be"
+    },
+    {
+      "name": "maintenance-journal-independent-review.json",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\maintenance-journal-independent-review.json",
+      "bytes": 1951,
+      "sha256": "7f62dd37baacc7def9172462b97ae2a493eccbac10eec318860d5d4a211c73ba"
+    }
+  ]
+}

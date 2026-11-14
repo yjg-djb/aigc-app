@@ -1,0 +1,9 @@
+test_expired_dispatch_cannot_be_completed_as_authorized_action (__main__.TokenTests.test_expired_dispatch_cannot_be_completed_as_authorized_action) ... ok
+test_guard_refusal_cannot_be_completed_as_authorized_action (__main__.TokenTests.test_guard_refusal_cannot_be_completed_as_authorized_action) ... ok
+test_successful_dispatch_and_completion_are_each_one_shot (__main__.TokenTests.test_successful_dispatch_and_completion_are_each_one_shot) ... ok
+test_unverified_result_cannot_be_retried_into_success (__main__.TokenTests.test_unverified_result_cannot_be_retried_into_success) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.000s
+
+OK

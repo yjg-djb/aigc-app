@@ -1756,5 +1756,63 @@
       }
     },
     "formalPathIndependentProof": "12-验证附件/formal-path/archive-independent-proof.json"
+  },
+  "durableMaintenanceIntentIncrement": {
+    "format": "ido-launch0149-maintenance-journal-delivery-v1",
+    "status": "reviewed-local-durable-intent-component",
+    "checkpointCommit": "691c8a33fd749658ff2bdf547e30adbb9773989e",
+    "checkpointTag": "codex/takeover-0149-flatten-maintenance-before-20261114-v1",
+    "candidateSourceCommit": "5b8f22741c25ff07b4ed0a75aa5667d47695ba01",
+    "sourcePins": {
+      "maintenance_journal.py": {
+        "bytes": 17735,
+        "sha256": "9dae726c7fed30219dc1d57a79064688966692710d52af47efb222fb94f9c677"
+      },
+      "test_maintenance_journal.py": {
+        "bytes": 15435,
+        "sha256": "7fd398b0adb012a8d13b1562328ef5cb8c63d67a07af13f773c07db102a8e90d"
+      },
+      "maintenance-journal.md": {
+        "bytes": 3964,
+        "sha256": "9a6b6c184b3380007c91f6d7f9a2c0cde73350a1ee0e54076dddb185ccccf81a"
+      },
+      "deployment_lease.py": {
+        "bytes": 10400,
+        "sha256": "994ff96e6218e77d5176157366d2714c169fafd2b49a8a8d706f6bc8c206477f"
+      },
+      "test_maintenance_token_independent.py": {
+        "bytes": 3573,
+        "sha256": "a26f7ecb9438a22f65af8624e58cdcf9b294bf75d7886a91e408cf60fbc0baec"
+      }
+    },
+    "realLinuxTests": 23,
+    "independentMockControlFlowTests": 4,
+    "formalPathRerunPassed": true,
+    "rerunsNotAddedToTestCount": true,
+    "independentInitialFailures": 2,
+    "independentInitialFailureEvidencePreserved": true,
+    "fixedControlFlow": "Consumed dispatch token is not authorized until the live guard succeeds; rejected/expired dispatch cannot be completed as success.",
+    "originalRootLeaseReal": true,
+    "realFilesFsyncAndFlock": true,
+    "realForkAndAbruptExit": true,
+    "persistenceFailureInjection": true,
+    "planAuthenticationAndBusinessEvidenceSynthetic": true,
+    "existingOperationDispatchAllowed": false,
+    "partialOperationRecreated": false,
+    "originalProgressWrites": 0,
+    "sevenParentActions": true,
+    "perUnitChildActionsImplementedByThisComponent": false,
+    "parentChildControllerCompositionVerified": false,
+    "externalActionExecutorImplemented": false,
+    "bootRecoveryControllerImplemented": false,
+    "writerQuiescenceVerified": false,
+    "serverExecuted": false,
+    "serverChanged": false,
+    "serverDatabaseWrites": 0,
+    "mobileBuilds": 0,
+    "paidCalls": 0,
+    "deploymentReady": false,
+    "evidence": "14-维护意图与操作记录本地验证.json",
+    "evidenceSha256": "08e51a977c8587de51b9b7fc4b48ab2bd57f30f3a371569efc99140b832ce3e3"
   }
 }

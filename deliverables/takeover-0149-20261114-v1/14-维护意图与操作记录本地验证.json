@@ -1,0 +1,138 @@
+{
+  "format": "ido-launch0149-maintenance-journal-delivery-v1",
+  "status": "reviewed-local-durable-intent-component",
+  "checkpointCommit": "691c8a33fd749658ff2bdf547e30adbb9773989e",
+  "checkpointTag": "codex/takeover-0149-flatten-maintenance-before-20261114-v1",
+  "candidateSourceCommit": "5b8f22741c25ff07b4ed0a75aa5667d47695ba01",
+  "sourcePins": {
+    "maintenance_journal.py": {
+      "bytes": 17735,
+      "sha256": "9dae726c7fed30219dc1d57a79064688966692710d52af47efb222fb94f9c677"
+    },
+    "test_maintenance_journal.py": {
+      "bytes": 15435,
+      "sha256": "7fd398b0adb012a8d13b1562328ef5cb8c63d67a07af13f773c07db102a8e90d"
+    },
+    "maintenance-journal.md": {
+      "bytes": 3964,
+      "sha256": "9a6b6c184b3380007c91f6d7f9a2c0cde73350a1ee0e54076dddb185ccccf81a"
+    },
+    "deployment_lease.py": {
+      "bytes": 10400,
+      "sha256": "994ff96e6218e77d5176157366d2714c169fafd2b49a8a8d706f6bc8c206477f"
+    },
+    "test_maintenance_token_independent.py": {
+      "bytes": 3573,
+      "sha256": "a26f7ecb9438a22f65af8624e58cdcf9b294bf75d7886a91e408cf60fbc0baec"
+    }
+  },
+  "realLinuxTests": 23,
+  "independentMockControlFlowTests": 4,
+  "formalPathRerunPassed": true,
+  "rerunsNotAddedToTestCount": true,
+  "independentInitialFailures": 2,
+  "independentInitialFailureEvidencePreserved": true,
+  "fixedControlFlow": "Consumed dispatch token is not authorized until the live guard succeeds; rejected/expired dispatch cannot be completed as success.",
+  "originalRootLeaseReal": true,
+  "realFilesFsyncAndFlock": true,
+  "realForkAndAbruptExit": true,
+  "persistenceFailureInjection": true,
+  "planAuthenticationAndBusinessEvidenceSynthetic": true,
+  "existingOperationDispatchAllowed": false,
+  "partialOperationRecreated": false,
+  "originalProgressWrites": 0,
+  "sevenParentActions": true,
+  "perUnitChildActionsImplementedByThisComponent": false,
+  "parentChildControllerCompositionVerified": false,
+  "externalActionExecutorImplemented": false,
+  "bootRecoveryControllerImplemented": false,
+  "writerQuiescenceVerified": false,
+  "serverExecuted": false,
+  "serverChanged": false,
+  "serverDatabaseWrites": 0,
+  "mobileBuilds": 0,
+  "paidCalls": 0,
+  "deploymentReady": false,
+  "attachments": {
+    "14-验证附件/work-copy/evidence.json": {
+      "bytes": 1778,
+      "sha256": "fe3783ddf40cf31fdff59c22ceed5ca4e682ef5d69d297b34ab033c28d561ab9"
+    },
+    "14-验证附件/work-copy/stdout.bin": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "14-验证附件/work-copy/stderr.bin": {
+      "bytes": 3234,
+      "sha256": "f08becf4b2713dee45929400707cb558a6c0faba0b73eb169c6204837a4a54ec"
+    },
+    "14-验证附件/formal-path/evidence.json": {
+      "bytes": 1751,
+      "sha256": "477f05dc4d403dac0354c8bdc88f6bc21243a60ce4eece9f461de6efe7cf6b27"
+    },
+    "14-验证附件/formal-path/stdout.bin": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "14-验证附件/formal-path/stderr.bin": {
+      "bytes": 3234,
+      "sha256": "ab7b5b4169e59fcb24e8be28874a14343b1a5065136ad21b4dca1d7d7df60930"
+    },
+    "14-验证附件/formal-path-independent/evidence.json": {
+      "bytes": 802,
+      "sha256": "44b6980d4da9674cc790185ce93a88afb9fe76a2927b54a063dfa41f6aa9b3b0"
+    },
+    "14-验证附件/formal-path-independent/stdout.bin": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "14-验证附件/formal-path-independent/stderr.bin": {
+      "bytes": 920,
+      "sha256": "23d8891447e38d10e30bdc370e6b9c287291be1ffa5ee53946343899f1acd45a"
+    },
+    "14-验证附件/independent/test_maintenance_token_independent.py": {
+      "bytes": 3573,
+      "sha256": "a26f7ecb9438a22f65af8624e58cdcf9b294bf75d7886a91e408cf60fbc0baec"
+    },
+    "14-验证附件/independent/maintenance-token-initial-proof.json": {
+      "bytes": 279,
+      "sha256": "f0d820619f259dfd714837d318c93fba6e350c2ffa615bfeb8096e9a657cef56"
+    },
+    "14-验证附件/independent/maintenance-token-initial.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "14-验证附件/independent/maintenance-token-initial.stderr": {
+      "bytes": 2185,
+      "sha256": "9e0fb95815244f7ce3543d72ac693642b6a177c314e5a57b6320965b63c25cd0"
+    },
+    "14-验证附件/independent/maintenance-token-proof.json": {
+      "bytes": 279,
+      "sha256": "3d32323ba2f22b38a930f835d7236afee2a3fbd5bb7d8896a78575b029c240da"
+    },
+    "14-验证附件/independent/maintenance-token-final.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "14-验证附件/independent/maintenance-token-final.stderr": {
+      "bytes": 693,
+      "sha256": "14ca6a0097d141c5bcef52bb982becfede5d8b0633d68f94f79da9ebbf8009be"
+    },
+    "14-验证附件/independent/maintenance-journal-independent-review.json": {
+      "bytes": 1951,
+      "sha256": "7f62dd37baacc7def9172462b97ae2a493eccbac10eec318860d5d4a211c73ba"
+    },
+    "14-验证附件/independent/copy-manifest.json": {
+      "bytes": 2784,
+      "sha256": "ded94349d19c7cb64f1b417e3737aa52dbd028ab27f943174332b4cf357815b3"
+    },
+    "14-验证附件/validate_local.py": {
+      "bytes": 2615,
+      "sha256": "b4984e2c62f0b1cab110fef139fa2e303de3c6dd787e4dffcc44ea6e1a2d7136"
+    },
+    "14-验证附件/validate_formal_peer.py": {
+      "bytes": 1587,
+      "sha256": "742b2a59f61f9accb2119001a7a31a08f971d2d3cacd3cadd07f01e1d03ed882"
+    }
+  }
+}

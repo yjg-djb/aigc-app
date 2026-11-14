@@ -1,0 +1,27 @@
+test_expired_dispatch_cannot_be_completed_as_authorized_action (__main__.TokenTests.test_expired_dispatch_cannot_be_completed_as_authorized_action) ... FAIL
+test_guard_refusal_cannot_be_completed_as_authorized_action (__main__.TokenTests.test_guard_refusal_cannot_be_completed_as_authorized_action) ... FAIL
+test_successful_dispatch_and_completion_are_each_one_shot (__main__.TokenTests.test_successful_dispatch_and_completion_are_each_one_shot) ... ok
+test_unverified_result_cannot_be_retried_into_success (__main__.TokenTests.test_unverified_result_cannot_be_retried_into_success) ... ok
+
+======================================================================
+FAIL: test_expired_dispatch_cannot_be_completed_as_authorized_action (__main__.TokenTests.test_expired_dispatch_cannot_be_completed_as_authorized_action)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\stage14-independent-20261114-v1\test_maintenance_token_independent.py", line 39, in test_expired_dispatch_cannot_be_completed_as_authorized_action
+    with self.assertRaises(ValueError):value.complete(token,'confirmed','a'*64,lambda *args:True)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_guard_refusal_cannot_be_completed_as_authorized_action (__main__.TokenTests.test_guard_refusal_cannot_be_completed_as_authorized_action)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\stage14-independent-20261114-v1\test_maintenance_token_independent.py", line 33, in test_guard_refusal_cannot_be_completed_as_authorized_action
+    with self.assertRaises(ValueError):value.complete(token,'confirmed','a'*64,lambda *args:True)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+FAILED (failures=2)

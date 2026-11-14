@@ -1,0 +1,28 @@
+{
+  "status": "formal-path-peer-tests-passed",
+  "tests": 4,
+  "sourcePins": {
+    "maintenance_journal.py": {
+      "bytes": 17735,
+      "sha256": "9dae726c7fed30219dc1d57a79064688966692710d52af47efb222fb94f9c677"
+    },
+    "test_maintenance_token_independent.py": {
+      "bytes": 3573,
+      "sha256": "a26f7ecb9438a22f65af8624e58cdcf9b294bf75d7886a91e408cf60fbc0baec"
+    }
+  },
+  "persistenceMocked": true,
+  "leaseMocked": true,
+  "externalActionsExecuted": 0,
+  "serverExecuted": false,
+  "rawLogs": {
+    "stdout.bin": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stderr.bin": {
+      "bytes": 920,
+      "sha256": "23d8891447e38d10e30bdc370e6b9c287291be1ffa5ee53946343899f1acd45a"
+    }
+  }
+}
