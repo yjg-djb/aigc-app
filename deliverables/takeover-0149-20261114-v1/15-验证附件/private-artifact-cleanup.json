@@ -1,0 +1,139 @@
+{
+  "status": "owned-local-large-artifacts-removed",
+  "scope": "only explicit file whitelist in this stage15 own v1/v2 private scratch",
+  "recursiveDeleteUsed": false,
+  "removedFiles": [
+    {
+      "path": "local-roundtrip-v1/owned-flat-znzemgpr/artifact/image.oci.tar",
+      "bytes": 432506880,
+      "sha256": "4c4197f3d7c82ec6bf0ee4b8e8cbd9036418e8ca2d1b4c24309e71519289e874",
+      "removed": true
+    },
+    {
+      "path": "local-roundtrip-v1/owned-flat-znzemgpr/artifact/index/tree.sqlite",
+      "bytes": 5836800,
+      "sha256": "fcb011d2d1f54cd0826316d406d831c8a74976fa74c2fdd6c47ec39eb838dae8",
+      "removed": true
+    },
+    {
+      "path": "local-roundtrip-v1/owned-flat-znzemgpr/artifact/layer.tar",
+      "bytes": 432496640,
+      "sha256": "7d94e28a045fa5a854284a55f24f3d5b070141ffb67dbf77c3bf32b78f40aee1",
+      "removed": true
+    },
+    {
+      "path": "local-roundtrip-v1/owned-flat-znzemgpr/artifact/payload.bin",
+      "bytes": 406535979,
+      "sha256": "fce3ac248ab3553b3c0138028a86aa46afb14d53824428fad12a94f455b63bb0",
+      "removed": true
+    },
+    {
+      "path": "local-roundtrip-v1/owned-flat-znzemgpr/artifact/payload.sqlite",
+      "bytes": 1019904,
+      "sha256": "2c565cee4c2fe7fade7c6db9fbfd7ab6a77d0379116429e7b6a32b24db5aa7e7",
+      "removed": true
+    },
+    {
+      "path": "local-roundtrip-v1/owned-flat-znzemgpr/artifact/roundtrip/tree.sqlite",
+      "bytes": 10629120,
+      "sha256": "51eb48bdec3305ac6c31d815981be30fde8eab03772e4e26a3cba8eb4e5ab13c",
+      "removed": true
+    },
+    {
+      "path": "local-roundtrip-v1/owned-flat-znzemgpr/source.tar",
+      "bytes": 158096896,
+      "sha256": "26227b94fccb83a795a14b03b3d7b75873e503cebbbaecba5935b234ef2987e5",
+      "removed": true
+    },
+    {
+      "path": "local-roundtrip-v2/owned-flat-wlclqoig/artifact/image.oci.tar",
+      "bytes": 432506880,
+      "sha256": "0270a75825e04333e10570370f74224aab54d515d0b2e8adc5c4dae62bba4d03",
+      "removed": true
+    },
+    {
+      "path": "local-roundtrip-v2/owned-flat-wlclqoig/artifact/index/tree.sqlite",
+      "bytes": 5836800,
+      "sha256": "fcb011d2d1f54cd0826316d406d831c8a74976fa74c2fdd6c47ec39eb838dae8",
+      "removed": true
+    },
+    {
+      "path": "local-roundtrip-v2/owned-flat-wlclqoig/artifact/layer.tar",
+      "bytes": 432496640,
+      "sha256": "7d94e28a045fa5a854284a55f24f3d5b070141ffb67dbf77c3bf32b78f40aee1",
+      "removed": true
+    },
+    {
+      "path": "local-roundtrip-v2/owned-flat-wlclqoig/artifact/payload.bin",
+      "bytes": 406535979,
+      "sha256": "fce3ac248ab3553b3c0138028a86aa46afb14d53824428fad12a94f455b63bb0",
+      "removed": true
+    },
+    {
+      "path": "local-roundtrip-v2/owned-flat-wlclqoig/artifact/payload.sqlite",
+      "bytes": 1019904,
+      "sha256": "2c565cee4c2fe7fade7c6db9fbfd7ab6a77d0379116429e7b6a32b24db5aa7e7",
+      "removed": true
+    },
+    {
+      "path": "local-roundtrip-v2/owned-flat-wlclqoig/artifact/roundtrip/tree.sqlite",
+      "bytes": 10629120,
+      "sha256": "30e4492d753c8c3771838bed5f7411224729920be932d6a5f8e18f5d38dcecb7",
+      "removed": true
+    }
+  ],
+  "retainedPrivateRuntimeProbeFiles": [
+    {
+      "path": "local-roundtrip-v1/owned-flat-znzemgpr/original-first.stdout",
+      "bytes": 3752187,
+      "sha256": "e8eed50e972b2e8e2f230b6ae17d6b095592928410600f91ffa99b6bdd0f1b8a",
+      "publiclyCopied": false,
+      "reason": "private raw runtime oracle evidence retained"
+    },
+    {
+      "path": "local-roundtrip-v1/owned-flat-znzemgpr/original-repeat.stdout",
+      "bytes": 3752187,
+      "sha256": "a525883a0ca3d9ba3759f6ce2160b42899396d62dd793df26cd5728615648498",
+      "publiclyCopied": false,
+      "reason": "private raw runtime oracle evidence retained"
+    },
+    {
+      "path": "local-roundtrip-v2/owned-flat-wlclqoig/original-first.stdout",
+      "bytes": 3764523,
+      "sha256": "da67b9c5c9d6b592ebe0c4a88acc7fdcf45b17a0aa4b66f732d435938f16c7fd",
+      "publiclyCopied": false,
+      "reason": "private raw runtime oracle evidence retained"
+    },
+    {
+      "path": "local-roundtrip-v2/owned-flat-wlclqoig/original-repeat.stdout",
+      "bytes": 3764523,
+      "sha256": "83ee775053755473519c7469e3a991ec87321da4644fa1b3a5bad0aece0a4a99",
+      "publiclyCopied": false,
+      "reason": "private raw runtime oracle evidence retained"
+    },
+    {
+      "path": "local-roundtrip-v2/owned-flat-wlclqoig/flattened.stdout",
+      "bytes": 3767773,
+      "sha256": "ff9558f6ecb337b629ebda6d593b05b0827f3e42c374df1eea4213abe320f22e",
+      "publiclyCopied": false,
+      "reason": "private raw runtime oracle evidence retained"
+    }
+  ],
+  "priorStagesTouched": false,
+  "sourceCacheImageRemoved": false,
+  "workspaceReusable": false,
+  "identityFields": [
+    "st_dev",
+    "st_ino",
+    "st_mode",
+    "st_uid",
+    "st_gid",
+    "st_nlink",
+    "st_size",
+    "st_mtime_ns",
+    "st_ctime_ns"
+  ],
+  "removedBytes": 2736147542,
+  "retainedPrivateRuntimeProbeBytes": 18801193,
+  "dockerCleanup": "v1 followup and v2 own cleanup in separate immutable receipts"
+}

@@ -1,0 +1,124 @@
+{
+  "format": "ido-image-flatten-independent-review-v1",
+  "status": "passed-with-explicit-scope",
+  "sourcePins": {
+    "flatten_image.py": {
+      "bytes": 24082,
+      "sha256": "26acbf6190878fd8d9dcb490725868bd9843800b3e679583a2d83baf89c3f7b3"
+    },
+    "archive_inspector.py": {
+      "bytes": 26568,
+      "sha256": "176ae82c30b72cddac2a37cc6120bcce4dbfc6fc88abaa275cc6211ceb25dc7d"
+    },
+    "archive_tree.py": {
+      "bytes": 17599,
+      "sha256": "b8fe64cf89df9e0f49be72c35c72bbca49b8f067238232dd4e2c46cc0125d4ac"
+    },
+    "run_local_flatten.py": {
+      "bytes": 13253,
+      "sha256": "f5c36b8484ff1a448a6b0001aee46979548688445ec760b65dc56a69a7d7cf1e"
+    },
+    "image-flatten.md": {
+      "bytes": 9426,
+      "sha256": "4610a2c2e9c362f57ece7832b9791628428bfdc7b0b6e3e5390dd062bb9c7c78"
+    }
+  },
+  "independentTests": {
+    "count": 7,
+    "failed": 0,
+    "errors": 0,
+    "syntheticArchive": true,
+    "realEngine": false,
+    "includedInImplementationAggregate": true,
+    "doNotDoubleCount": true
+  },
+  "counterexamples": [
+    "Same-content origin offset swap refuses using full index pin, even if visible bytes match.",
+    "Unreferenced original archive byte change after payload collection refuses.",
+    "Second-pass diffID includes unused layer tail bytes.",
+    "Closed output with lost response refuses success and subsequent workspace reuse.",
+    "Third scan cannot reset cumulative expansion allowance.",
+    "Emitted tar preserves three distinct file inodes and explicit aliases across overwrite.",
+    "Unknown secret-bearing runtime Config refuses without reflecting its key or value."
+  ],
+  "reviewed": [
+    "Fresh same-process index only; no passed-report or external-index authorization input.",
+    "Full original layer verification, live inode payload hash/length, complete DB pin and source rehash surround reconstruction.",
+    "Runtime Config preserves absent/false/true; only document rootfs/history intentionally replaced.",
+    "Static archive roundtrip is a consistency check, kept separate from independent Docker engine evidence.",
+    "Load ownership is recorded before dispatch; unknown response never becomes all-clean even if current owned image can be removed.",
+    "Formal runner uses fresh fixed-cache save and unique output directory; no previous private archive dependency.",
+    "Private protected workspace remains caller responsibility; neither SQLite cache nor sampled scratch high-water is a hard RSS guarantee."
+  ],
+  "fixedPeerFindings": [
+    {
+      "issue": "Load acknowledged only after dispatch, potentially missing cleanup registration on lost response.",
+      "resolution": "Pre-register immutable image ID/tag; exact ownership checks; unknown completion keeps cleanup unconfirmed."
+    },
+    {
+      "issue": "Historical v2 runner depends on local-roundtrip-v1 private source archive.",
+      "resolution": "Retain exact v2 executed source as history; final entry defaults to fresh save, with explicit prepare-only mode."
+    }
+  ],
+  "independentEngineEvidence": {
+    "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\local-roundtrip-v2\\evidence.json",
+    "bytes": 6355,
+    "sha256": "a2db00e6710eea809ad3d26fa0d26c7f74c81ba313f65ef3b4dd3e585792afea",
+    "sourceLayers": 24,
+    "outputLayers": 1,
+    "staticPaths": 14801,
+    "comparedStaticPaths": 14795,
+    "observedRuntimePaths": 14796,
+    "exactConfigAfterLoad": true,
+    "argsEscaped": {
+      "present": false
+    },
+    "nativeNlinkEqualsVisibleAliasesOnObservedPaths": true,
+    "rawRuntimeTreeEqual": false,
+    "fixedRuntimeDifferences": [
+      "etc",
+      "etc/mtab"
+    ],
+    "differenceFields": [
+      "mtimeNs"
+    ],
+    "sameImageRepeatExplainsFixedMtimeVariation": true,
+    "rootMountpointCompared": false,
+    "runtimeExclusions": [
+      "root mountpoint",
+      "/proc subtree",
+      "/sys subtree",
+      "/dev subtree",
+      "Docker /etc/hosts mount",
+      "Docker /etc/hostname mount",
+      "Docker /etc/resolv.conf mount",
+      "Docker /.dockerenv marker"
+    ],
+    "originalSourceArchiveReused": true,
+    "indexAndPayloadFresh": true,
+    "historyRunnerIsSeparateFromFinalFreshSaveEntry": true,
+    "ownedImageAndContainersRemoved": true
+  },
+  "finalEntryVerification": {
+    "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\local-roundtrip-stage15-88d975af53ea4532\\evidence.json",
+    "bytes": 3603,
+    "sha256": "03f7e89b38e210218baa2048858aec3b8bc28b093c9ca8dbb3b2bea98f547515",
+    "metadataPrepareOnly": true,
+    "fullRoundTripFromFinalFreshSaveEntryExecutedByPeer": false,
+    "formalOpsPathExecutedByPeer": false,
+    "archiveSaved": false,
+    "imageLoaded": false,
+    "containersCreated": 0
+  },
+  "remaining": [
+    "Host 167-layer Agent archive and host API were not captured or reconstructed.",
+    "Local cached image ArgsEscaped is absent; host ArgsEscaped=true still requires its own evidence.",
+    "Runtime root metadata and excluded runtime mounts are not proved equivalent.",
+    "Native hidden-lower-link behavior from earlier synthetic overlay case is not accepted as equivalent by this artifact.",
+    "No paid provider, default application startup, business volume, production database or server changes."
+  ],
+  "fullFilesystemEquivalenceVerified": false,
+  "hostReady": false,
+  "buildReady": false,
+  "deploymentReady": false
+}

@@ -1,0 +1,13 @@
+test_caller_owned_input_file_reaches_child_without_input_thread (__main__.CaptureTests.test_caller_owned_input_file_reaches_child_without_input_thread) ... ok
+test_cancellation_kills_and_reaps_own_child (__main__.CaptureTests.test_cancellation_kills_and_reaps_own_child) ... ok
+test_flush_failure_preserves_written_byte_count (__main__.CaptureTests.test_flush_failure_preserves_written_byte_count) ... ok
+test_fsync_failure_preserves_written_bytes_and_reaps (__main__.CaptureTests.test_fsync_failure_preserves_written_bytes_and_reaps) ... ok
+test_nonzero_child_does_not_leak_stderr (__main__.CaptureTests.test_nonzero_child_does_not_leak_stderr) ... ok
+test_output_limit_kills_and_reaps_own_child (__main__.CaptureTests.test_output_limit_kills_and_reaps_own_child) ... ok
+test_successful_metadata_capture_and_stderr_discard (__main__.CaptureTests.test_successful_metadata_capture_and_stderr_discard) ... ok
+test_timeout_kills_blocked_reader_and_child (__main__.CaptureTests.test_timeout_kills_blocked_reader_and_child) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.545s
+
+OK

@@ -1,0 +1,466 @@
+{
+  "status": "explicit-safe-attachment-whitelist",
+  "mainEvidence": {
+    "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\15-image-reconstruction-evidence.json",
+    "destination": "deliverables/takeover-0149-20261114-v1/15-\u955c\u50cf\u5355\u5c42\u91cd\u5efa\u672c\u5730\u9a8c\u8bc1.json",
+    "bytes": 9992,
+    "sha256": "d4f46e36ef8294b8282c9fe86c2c2fd0ecf9d943f97d7fa363b46d767c4c65f0"
+  },
+  "attachments": [
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\source-copy-manifest.json",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/source-copy-manifest.json",
+      "bytes": 7579,
+      "sha256": "b683ba6ab4bab03aba0316c2af126f477ad30355976944220ea9a2935cb8f515"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\baseline-source-pins.json",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/baseline-source-pins.json",
+      "bytes": 1765,
+      "sha256": "232e27fa670c96ac4306cb63186c25f1b7f93657fec0f709e1d3fbb0f3d89fe3"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\private-artifact-cleanup.json",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/private-artifact-cleanup.json",
+      "bytes": 5030,
+      "sha256": "65854e5ae1ea50b058d669031ad35027a739e938a8279940b8bbc5210a99a4a0"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\cleanup-development-v1.json",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/cleanup-development-v1.json",
+      "bytes": 592,
+      "sha256": "c28fa271e2b3a144b2f5b8210728058f01a1d2ac69e834b04becfcb6aff5ea31"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\validation-v1\\evidence.json",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/validation-v1/evidence.json",
+      "bytes": 2676,
+      "sha256": "97c3cd9c0f6b88cc646d5ae7dcbe663df080d4b276f8c2a1d31198b3e7bc00c9"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\validation-v1\\test_archive_independent.py.json",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/validation-v1/test_archive_independent.py.json",
+      "bytes": 141,
+      "sha256": "9a931d0836bcc6e4b2ceb233751ea915348ee5ac822d251f9083bd4f02f07abb"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\validation-v1\\test_archive_independent.py.stderr",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/validation-v1/test_archive_independent.py.stderr",
+      "bytes": 701,
+      "sha256": "399c649be2a545251c57f02e88cb4c6c038c5f716ccf136be311bbbfba0036d9"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\validation-v1\\test_archive_independent.py.stdout",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/validation-v1/test_archive_independent.py.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\validation-v1\\test_archive_inspector.py.json",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/validation-v1/test_archive_inspector.py.json",
+      "bytes": 140,
+      "sha256": "b82b4029b2547452502ccbce4133b0cbbb59ec96cef537051ce6cc0e9c05994f"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\validation-v1\\test_archive_inspector.py.stderr",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/validation-v1/test_archive_inspector.py.stderr",
+      "bytes": 3442,
+      "sha256": "57daa6bfb31f85844d1c3f6e68b7a0ad6778c5e28f5724a063b1917ddb4bf64a"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\validation-v1\\test_archive_inspector.py.stdout",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/validation-v1/test_archive_inspector.py.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\validation-v1\\test_archive_tree.py.json",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/validation-v1/test_archive_tree.py.json",
+      "bytes": 136,
+      "sha256": "9e3cdac6b88a9f77c639c29efb0ea014f6a105678fd82073c391d11d99713a0f"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\validation-v1\\test_archive_tree.py.stderr",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/validation-v1/test_archive_tree.py.stderr",
+      "bytes": 2953,
+      "sha256": "935f022afbda323f04c04fcbe7ca6fbd4b35e55f265c9c8e9aa0b8e673af11f7"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\validation-v1\\test_archive_tree.py.stdout",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/validation-v1/test_archive_tree.py.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\validation-v1\\test_archive_tree_independent.py.json",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/validation-v1/test_archive_tree_independent.py.json",
+      "bytes": 148,
+      "sha256": "13caf85ba6c4d8926af72ebdfcaf3f9375c49e7a09e6065af16c9d3e0166bcb4"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\validation-v1\\test_archive_tree_independent.py.stderr",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/validation-v1/test_archive_tree_independent.py.stderr",
+      "bytes": 2172,
+      "sha256": "0692f5e5bcf6cd3c6807885a0a5aa23317c4a854c760641a76f1173656261745"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\validation-v1\\test_archive_tree_independent.py.stdout",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/validation-v1/test_archive_tree_independent.py.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\validation-v1\\test_capture_local_archive.py.json",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/validation-v1/test_capture_local_archive.py.json",
+      "bytes": 143,
+      "sha256": "144f452f70613acc0100236b23946de25606a2a44515ec7febb07c75c0cf7868"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\validation-v1\\test_capture_local_archive.py.stderr",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/validation-v1/test_capture_local_archive.py.stderr",
+      "bytes": 1137,
+      "sha256": "439bab31fba5cb54aa9266c79563bd0505a880519d8ab4c3b9cda7d0e670892b"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\validation-v1\\test_capture_local_archive.py.stdout",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/validation-v1/test_capture_local_archive.py.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\validation-v1\\test_flatten_image.py.json",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/validation-v1/test_flatten_image.py.json",
+      "bytes": 137,
+      "sha256": "78b3c517a5ed32068b43fad4aa7c9a7ad2f3ced320b851d3646418e3c275b9ff"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\validation-v1\\test_flatten_image.py.stderr",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/validation-v1/test_flatten_image.py.stderr",
+      "bytes": 2232,
+      "sha256": "87594d6ef2b4ea86aaba131db3009a08629e60c05233fbfbbb29756236550fda"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\validation-v1\\test_flatten_image.py.stdout",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/validation-v1/test_flatten_image.py.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\validation-final\\evidence.json",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/validation-final/evidence.json",
+      "bytes": 4850,
+      "sha256": "983f9486f517c9e3a4b74f2e6895f498426df21330be9d6d9270e72339c4f520"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\validation-final\\test_archive_independent.py.json",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/validation-final/test_archive_independent.py.json",
+      "bytes": 260,
+      "sha256": "32107bdf204bb054269a5d6703f51937010da29453e92b95d162dfcf586b0589"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\validation-final\\test_archive_independent.py.stderr",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/validation-final/test_archive_independent.py.stderr",
+      "bytes": 701,
+      "sha256": "d9a50dac46089fbb5e99fd96d2e539b6d700a89214479f0e3404f5165fb41d30"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\validation-final\\test_archive_independent.py.stdout",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/validation-final/test_archive_independent.py.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\validation-final\\test_archive_inspector.py.json",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/validation-final/test_archive_inspector.py.json",
+      "bytes": 258,
+      "sha256": "1375472eb4fe3496e08e0242a89d10db0a3b7ad121a100d24dd92647610cd2bd"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\validation-final\\test_archive_inspector.py.stderr",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/validation-final/test_archive_inspector.py.stderr",
+      "bytes": 3442,
+      "sha256": "7a4b1fe3350cca25576365fa11a1fd7c74b518a1f94a5876f6e9377dee88b979"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\validation-final\\test_archive_inspector.py.stdout",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/validation-final/test_archive_inspector.py.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\validation-final\\test_archive_tree.py.json",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/validation-final/test_archive_tree.py.json",
+      "bytes": 253,
+      "sha256": "be598b74abf78ce2cdbe620129b39f0473286c14b5bf72fb963d6d88c435af41"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\validation-final\\test_archive_tree.py.stderr",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/validation-final/test_archive_tree.py.stderr",
+      "bytes": 2953,
+      "sha256": "d3a457d40af7d923a71d39b85266fbaf5ac9a02a08842daf5a8ae670d71161a1"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\validation-final\\test_archive_tree.py.stdout",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/validation-final/test_archive_tree.py.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\validation-final\\test_archive_tree_independent.py.json",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/validation-final/test_archive_tree_independent.py.json",
+      "bytes": 265,
+      "sha256": "5c898948ac01f913b033b75341d925f5521aef11243d614f39a6a8341055c5c9"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\validation-final\\test_archive_tree_independent.py.stderr",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/validation-final/test_archive_tree_independent.py.stderr",
+      "bytes": 2172,
+      "sha256": "3e5c99e031edd08d864dd4a76f1d2a26dc419796f0aff47258738b8db6b05b56"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\validation-final\\test_archive_tree_independent.py.stdout",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/validation-final/test_archive_tree_independent.py.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\validation-final\\test_capture_local_archive.py.json",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/validation-final/test_capture_local_archive.py.json",
+      "bytes": 262,
+      "sha256": "f2d7d66e3b5ce961b97b8a2bbbf1014060f50b5e6e85acde4e60cebf4ff715f2"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\validation-final\\test_capture_local_archive.py.stderr",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/validation-final/test_capture_local_archive.py.stderr",
+      "bytes": 1137,
+      "sha256": "4a1fa5668a74c13bfaac497b1def64235ffaf382895f18f0aff02e7a970e3dd6"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\validation-final\\test_capture_local_archive.py.stdout",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/validation-final/test_capture_local_archive.py.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\validation-final\\test_flatten_image.py.json",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/validation-final/test_flatten_image.py.json",
+      "bytes": 254,
+      "sha256": "b9e2bd751d32a320733e1d2553d5fd35d94e4d142a1ff9905aab3df0f27687c1"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\validation-final\\test_flatten_image.py.stderr",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/validation-final/test_flatten_image.py.stderr",
+      "bytes": 2376,
+      "sha256": "69e1546d185ee0e072167e8c21a7d45a7f69b8605de845dfe5927c5ec9193061"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\validation-final\\test_flatten_image.py.stdout",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/validation-final/test_flatten_image.py.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\validation-final\\test_flatten_independent.py.json",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/validation-final/test_flatten_independent.py.json",
+      "bytes": 260,
+      "sha256": "d4086da5634264866fe84c44381c6289489f288de0b7808344019a3630886fb7"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\validation-final\\test_flatten_independent.py.stderr",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/validation-final/test_flatten_independent.py.stderr",
+      "bytes": 1221,
+      "sha256": "9bf42271ec70dbfe8214eba2d91475e8ee110795964681cbc41dbf5dd40d5068"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\validation-final\\test_flatten_independent.py.stdout",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/validation-final/test_flatten_independent.py.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\validation-final\\test_local_flatten_cleanup.py.json",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/validation-final/test_local_flatten_cleanup.py.json",
+      "bytes": 262,
+      "sha256": "5a2fd1f34bf67503e1aad31e27c4da4ca771d80aca6c660eb168ef62e2cccc8a"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\validation-final\\test_local_flatten_cleanup.py.stderr",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/validation-final/test_local_flatten_cleanup.py.stderr",
+      "bytes": 995,
+      "sha256": "89bf242d58c695b2f2784e65d2476bc63d380a4560b90837eca055e50df21b02"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\validation-final\\test_local_flatten_cleanup.py.stdout",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/validation-final/test_local_flatten_cleanup.py.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\local-roundtrip-v1\\evidence.json",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/local-roundtrip-v1/evidence.json",
+      "bytes": 3175,
+      "sha256": "3e55598446157328eea4a98c79d7d9d8f1ef702fbe1faa0092f73032c81b7346"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\local-roundtrip-v1\\owned-flat-znzemgpr\\artifact-proof.json",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/local-roundtrip-v1/artifact-proof.json",
+      "bytes": 18600,
+      "sha256": "7cce0490a7967e2a062554a9cba5565ff646acabc25157b56a7c66dbf95e73f6"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\local-roundtrip-v1\\owned-flat-znzemgpr\\processes.json",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/local-roundtrip-v1/processes.json",
+      "bytes": 5994,
+      "sha256": "c8fac1459a2a3c882090feba3703bcb774205e00903a977c11a65f6ac9beb76e"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\local-roundtrip-v1\\owned-flat-znzemgpr\\source-binding.json",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/local-roundtrip-v1/source-binding.json",
+      "bytes": 2181,
+      "sha256": "b3559ceb707de88fbf2988532945709d10149ebbdaf6cc2061d5d65b46551667"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\local-roundtrip-v1\\owned-flat-znzemgpr\\load-flat.stdout",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/local-roundtrip-v1/load-flat.stdout",
+      "bytes": 54,
+      "sha256": "abb178e2f45760d16952077f1d82e9dc1e8d51fa83aa2f3c10095e82bd7214b3"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\local-roundtrip-v2\\evidence.json",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/local-roundtrip-v2/evidence.json",
+      "bytes": 6355,
+      "sha256": "a2db00e6710eea809ad3d26fa0d26c7f74c81ba313f65ef3b4dd3e585792afea"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\local-roundtrip-v2\\owned-flat-wlclqoig\\artifact-proof.json",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/local-roundtrip-v2/artifact-proof.json",
+      "bytes": 18600,
+      "sha256": "291af5474dacb7d9393ca0b34cd4b5ca49838114ea20daafe3b8fa64010bae49"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\local-roundtrip-v2\\owned-flat-wlclqoig\\processes.json",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/local-roundtrip-v2/processes.json",
+      "bytes": 12014,
+      "sha256": "4162a9e5f39c71cea9778b369a819a41e14f28b59e00db9bb1d89f9727e5bb96"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\local-roundtrip-v2\\owned-flat-wlclqoig\\source-binding.json",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/local-roundtrip-v2/source-binding.json",
+      "bytes": 2181,
+      "sha256": "b3559ceb707de88fbf2988532945709d10149ebbdaf6cc2061d5d65b46551667"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\local-roundtrip-v2\\owned-flat-wlclqoig\\load-flat.stdout",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/local-roundtrip-v2/load-flat.stdout",
+      "bytes": 54,
+      "sha256": "b0653c321946df6b8b846e3c16681129dbcb48056cbba319eca2b3adc8a0a024"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\local-roundtrip-v1\\owned-flat-znzemgpr\\save-process.json",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/local-roundtrip-v1/save-process.json",
+      "bytes": 260,
+      "sha256": "1face8e2508bc6357cd4be070ad5b8b5f467edace30e4526bad1b181acd2d43f"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\local-roundtrip-v1\\cleanup-followup.json",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/local-roundtrip-v1/cleanup-followup.json",
+      "bytes": 772,
+      "sha256": "4c98704673794b24e3360f8a8f9c6b8c11cb574333900b097feb3f1e2644522a"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\local-roundtrip-v2\\run_local_flatten.executed.py",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/local-roundtrip-v2/run_local_flatten.executed.py",
+      "bytes": 12492,
+      "sha256": "19dd48f8c1787a98e85e1b562e96f1f76573db5b164969eca929e94ee3ff2b6d"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\local-roundtrip-v2\\owned-flat-wlclqoig\\source-reuse.json",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/local-roundtrip-v2/source-reuse.json",
+      "bytes": 314,
+      "sha256": "fefea992056c9ad3de7cebb468ac7f31839913cffc11451d2faa0706cb73c712"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\local-roundtrip-v2\\owned-flat-wlclqoig\\original-capabilities.stdout",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/local-roundtrip-v2/original-capabilities.stdout",
+      "bytes": 319,
+      "sha256": "d7719496a017ef4b256e7c0333634489ccd5af233ca3cedccc5c37aca2e7c8a7"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\local-roundtrip-v2\\owned-flat-wlclqoig\\flat-capabilities.stdout",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/local-roundtrip-v2/flat-capabilities.stdout",
+      "bytes": 319,
+      "sha256": "d7719496a017ef4b256e7c0333634489ccd5af233ca3cedccc5c37aca2e7c8a7"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\local-roundtrip-v2\\owned-flat-wlclqoig\\original-dependencies.stdout",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/local-roundtrip-v2/original-dependencies.stdout",
+      "bytes": 460,
+      "sha256": "7728f1fdc6e0b4a6cd263df256e4878747c6c14874b5e04f5f5e33b50b60caf4"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\local-roundtrip-v2\\owned-flat-wlclqoig\\flat-dependencies.stdout",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/local-roundtrip-v2/flat-dependencies.stdout",
+      "bytes": 460,
+      "sha256": "7728f1fdc6e0b4a6cd263df256e4878747c6c14874b5e04f5f5e33b50b60caf4"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\local-roundtrip-v2\\owned-flat-wlclqoig\\remove-owned-image-0.stdout",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/local-roundtrip-v2/remove-owned-image-0.stdout",
+      "bytes": 131,
+      "sha256": "f401a82e0497cf8311425a7c2f00c1e5e5d47e1f50526ee9d2abb3c9f5b1f018"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\local-roundtrip-stage15-88d975af53ea4532\\evidence.json",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/final-runner-prepare-only/evidence.json",
+      "bytes": 3603,
+      "sha256": "03f7e89b38e210218baa2048858aec3b8bc28b093c9ca8dbb3b2bea98f547515"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\local-roundtrip-stage15-88d975af53ea4532\\owned-flat-ctwvtikh\\processes.json",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/final-runner-prepare-only/processes.json",
+      "bytes": 1464,
+      "sha256": "04eff8f7e560c7534802e39112632420c1dd5ffc21835bc369eb6ad77515f292"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\test_flatten_independent.py",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/peer/test_flatten_independent.py",
+      "bytes": 8206,
+      "sha256": "03634f95a93adbf3be89790ac5a1f145f072e362b8d760b618d583df37d9b85c"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\flatten-independent-proof.json",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/peer/flatten-independent-proof.json",
+      "bytes": 516,
+      "sha256": "bfc3b1c34966bacc5f5002b7289165b46995b81739419cd0e6cf6d84c969492e"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\flatten-peer.stdout",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/peer/flatten-peer.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\flatten-peer.stderr",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/peer/flatten-peer.stderr",
+      "bytes": 1221,
+      "sha256": "1e30246487ccd7db38424e40d6ddbe078b9fd99c9f70fd18379e69139916f68e"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\flatten-independent-review.json",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/peer/flatten-independent-review.json",
+      "bytes": 5596,
+      "sha256": "e7327bca7b77ea3a3ee560eaffb9d41a8b4dce61e9b256cd46a0645a4ef2d18c"
+    },
+    {
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\stage14-independent-20261114-v1\\flatten-independent-copy-manifest.json",
+      "destination": "deliverables/takeover-0149-20261114-v1/15-\u9a8c\u8bc1\u9644\u4ef6/peer/flatten-independent-copy-manifest.json",
+      "bytes": 1686,
+      "sha256": "09b335e04c54e9505a17852f9c6a11c662358795a082dd73fae6143bf74f0d68"
+    }
+  ],
+  "attachmentCount": 75,
+  "attachmentBytes": 160072,
+  "privateRawProbeFilesNotCopied": true,
+  "largeBinaryArtifactsRemoved": true,
+  "sourceManifestSeparate": "source-copy-manifest.json"
+}

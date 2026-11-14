@@ -1,0 +1,7 @@
+{
+  "test": "test_archive_inspector.py",
+  "exitCode": 0,
+  "elapsedSeconds": 0.188,
+  "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stderrSha256": "7a4b1fe3350cca25576365fa11a1fd7c74b518a1f94a5876f6e9377dee88b979"
+}

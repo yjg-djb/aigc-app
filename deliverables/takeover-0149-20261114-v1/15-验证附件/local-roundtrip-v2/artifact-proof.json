@@ -1,0 +1,549 @@
+{
+  "format": "ido-local-flatten-artifact-v1",
+  "status": "local-flatten-artifact-complete-not-host",
+  "artifactComplete": true,
+  "fullFilesystemEquivalenceVerified": false,
+  "runtimeRootMetadataEquivalenceVerified": false,
+  "nativeOverlayNlinkEquivalenceVerified": false,
+  "hostReady": false,
+  "buildReady": false,
+  "deploymentReady": false,
+  "serverChanged": false,
+  "filesExtracted": 0,
+  "imageLoaded": false,
+  "workspaceReusable": false,
+  "runtimeConfigDisclosed": false,
+  "privateScratchWrites": true,
+  "sourceInspection": {
+    "format": "ido-image-archive-inspection-v1",
+    "status": "archive-inventory-verified",
+    "descriptorChainVerified": true,
+    "configInspectDigestVerified": true,
+    "orderedDiffIdsBound": true,
+    "allDiffIdsVerified": true,
+    "allLayerTarScansComplete": true,
+    "fullFilesystemEquivalenceVerified": false,
+    "dependencyFilesVerified": false,
+    "flattenReady": false,
+    "buildReady": false,
+    "deploymentReady": false,
+    "imageLoaded": false,
+    "containersCreated": 0,
+    "filesExtracted": 0,
+    "parserFilesWritten": 0,
+    "serverImageEquivalenceVerified": false,
+    "hostArchiveVerified": false,
+    "archiveBytes": 158096896,
+    "archiveSha256": "26227b94fccb83a795a14b03b3d7b75873e503cebbbaecba5935b234ef2987e5",
+    "outerMembers": 31,
+    "outerBlobDigestsVerified": true,
+    "archiveFormat": "oci-layout-with-docker-compatibility",
+    "daemonIdKind": "index",
+    "daemonImageId": "sha256:65628631586afd191c189ac0477e3eebd592ba7cca2d18a224fc6c6899859c69",
+    "selectedManifestDigest": "sha256:aa1ae65c115bc449eac6bb84250ed2ce320ddfcb957be26b62e7007683ef9929",
+    "selectedPlatformOnly": true,
+    "configDigest": "sha256:e35e8f8e6d2ea6940e0449b39e9fc54f51c8ed774d4ac699c771b477b843bfa1",
+    "argsEscaped": {
+      "present": false
+    },
+    "layerCount": 24,
+    "dockerCompatibilityManifestVerified": true,
+    "layers": [
+      {
+        "number": 0,
+        "storedBytes": 28232655,
+        "storedSha256": "a8ac7f6c67abc236e4c745052c404112b8fab6fe8ac3a329d1ef3b867ad67c71",
+        "diffId": "sha256:1d69a5fd31932841d7825ef4780c06f008eea65aaa9f3110fe09d5832ed5c7d8",
+        "diffIdVerified": true,
+        "tarScanComplete": true,
+        "unsupportedFeatures": [],
+        "members": 4225,
+        "features": {
+          "directory": 453,
+          "symlink": 508,
+          "file": 3262,
+          "hardlink": 2
+        },
+        "expandedBytes": 77895680
+      },
+      {
+        "number": 1,
+        "storedBytes": 3533349,
+        "storedSha256": "268fd66f673d556a271a784d33c4541102f05dde43657861a8e793eb30ef38dd",
+        "diffId": "sha256:32488c65fb2595aaf67371142ffe3ffdc39660ab83b4cfb35ebd9fdf751997ff",
+        "diffIdVerified": true,
+        "tarScanComplete": true,
+        "unsupportedFeatures": [],
+        "members": 565,
+        "features": {
+          "directory": 46,
+          "file": 214,
+          "symlink": 305,
+          "pax-standard": 4
+        },
+        "expandedBytes": 9604096
+      },
+      {
+        "number": 2,
+        "storedBytes": 13672032,
+        "storedSha256": "ec613f6df89286159c101a9b15264bc627366aaf788a9ea9c3a456ad9b9b2b3e",
+        "diffId": "sha256:4a3d4f8d9fbb21dbb593489962d9f6a77bb0086315a5d3c66e67738fdf27029b",
+        "diffIdVerified": true,
+        "tarScanComplete": true,
+        "unsupportedFeatures": [],
+        "members": 1878,
+        "features": {
+          "directory": 252,
+          "file": 1601,
+          "symlink": 25
+        },
+        "expandedBytes": 41617920
+      },
+      {
+        "number": 3,
+        "storedBytes": 249,
+        "storedSha256": "35ef2f664a5c3b1e1408a24bd668ef33b82a89a534709e1c03aac6d50012d51a",
+        "diffId": "sha256:38ed9d88ee80c1d99e220af90592650b2b4126bd5bcfa2612df3fdeb42e8844c",
+        "diffIdVerified": true,
+        "tarScanComplete": true,
+        "unsupportedFeatures": [],
+        "members": 8,
+        "features": {
+          "directory": 3,
+          "symlink": 5
+        },
+        "expandedBytes": 5120
+      },
+      {
+        "number": 4,
+        "storedBytes": 93,
+        "storedSha256": "51c9cf7949eee8f01e38d202929133c2d3481878697ac57981efbbf259beeb9c",
+        "diffId": "sha256:040fda7eda020bb5365cc570dfbd167aaa641675c223e58a2cad5a5c5b3b8b01",
+        "diffIdVerified": true,
+        "tarScanComplete": true,
+        "unsupportedFeatures": [],
+        "members": 1,
+        "features": {
+          "directory": 1
+        },
+        "expandedBytes": 1536
+      },
+      {
+        "number": 5,
+        "storedBytes": 6542,
+        "storedSha256": "7cede57bc0df2beef9cbfa02a01019c535d7bf049274e0fd8ca6a62d8720a360",
+        "diffId": "sha256:fa50c6cca86fed8f4d49c3991d577dbd8df9512e96550dd0815bf82015cb5d0a",
+        "diffIdVerified": true,
+        "tarScanComplete": true,
+        "unsupportedFeatures": [],
+        "members": 3,
+        "features": {
+          "directory": 1,
+          "file": 2
+        },
+        "expandedBytes": 28160
+      },
+      {
+        "number": 6,
+        "storedBytes": 44470029,
+        "storedSha256": "bef0dac9b71cf63508cf533350fdb6e36b4edd50325ca99fb85548ee0a2bcb53",
+        "diffId": "sha256:bba7e762fad078fba79bb80e854e10a160aa831b81a327645b5a10b5e5192405",
+        "diffIdVerified": true,
+        "tarScanComplete": true,
+        "unsupportedFeatures": [],
+        "members": 4732,
+        "features": {
+          "directory": 552,
+          "file": 4180
+        },
+        "expandedBytes": 152425984
+      },
+      {
+        "number": 7,
+        "storedBytes": 208213,
+        "storedSha256": "ec8d7ffa1d5f2ac5d596c1a0ab14c7cd7373b58bae9224d3be9716ff73e7348b",
+        "diffId": "sha256:ef7ae6b56f36e22b3837b5a4c35819fd05352e3fe64f95bf8e122ad9bd38ce83",
+        "diffIdVerified": true,
+        "tarScanComplete": true,
+        "unsupportedFeatures": [],
+        "members": 166,
+        "features": {
+          "directory": 25,
+          "file": 141
+        },
+        "expandedBytes": 978944
+      },
+      {
+        "number": 8,
+        "storedBytes": 2437,
+        "storedSha256": "b5eef4a22c7490e791443e529da2184641058c7bea0932562a9bbf191123365a",
+        "diffId": "sha256:18a76aee7ed5ff2baf6317896000a9ae58f0e304412291e4b8fa4c3e61a7280f",
+        "diffIdVerified": true,
+        "tarScanComplete": true,
+        "unsupportedFeatures": [],
+        "members": 8,
+        "features": {
+          "directory": 2,
+          "file": 6
+        },
+        "expandedBytes": 14336
+      },
+      {
+        "number": 9,
+        "storedBytes": 670,
+        "storedSha256": "b1cca5008532ec77ec93496f58985883fb6f7255b609d5c854d855e81b5fe462",
+        "diffId": "sha256:bc31a29e49410d6333e62f7eea8f1aa0d991fca345e7e34863c8da826a7070e8",
+        "diffIdVerified": true,
+        "tarScanComplete": true,
+        "unsupportedFeatures": [],
+        "members": 2,
+        "features": {
+          "directory": 1,
+          "file": 1
+        },
+        "expandedBytes": 3072
+      },
+      {
+        "number": 10,
+        "storedBytes": 7726,
+        "storedSha256": "e5bf02d81b0eab80ef1ff5c6c183e9604ddaeaa9c3b8cc5c5b0102cf89ac2d4b",
+        "diffId": "sha256:36dbb0c327c786009e142ba4ac4988dbee15a52fc24260ca4d1bbf9cb0b456ac",
+        "diffIdVerified": true,
+        "tarScanComplete": true,
+        "unsupportedFeatures": [],
+        "members": 2,
+        "features": {
+          "directory": 1,
+          "file": 1
+        },
+        "expandedBytes": 27648
+      },
+      {
+        "number": 11,
+        "storedBytes": 1163,
+        "storedSha256": "4fc11f24c3278e6f00a72a98b18d2150e25dd0ee00e507c70037da241759d9e9",
+        "diffId": "sha256:80eecff7bde3b3678269b1f082527239dfc9dbdcff592463ed29c38e5e46b706",
+        "diffIdVerified": true,
+        "tarScanComplete": true,
+        "unsupportedFeatures": [],
+        "members": 2,
+        "features": {
+          "directory": 1,
+          "file": 1
+        },
+        "expandedBytes": 4608
+      },
+      {
+        "number": 12,
+        "storedBytes": 32,
+        "storedSha256": "4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1",
+        "diffId": "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef",
+        "diffIdVerified": true,
+        "tarScanComplete": true,
+        "unsupportedFeatures": [],
+        "members": 0,
+        "features": {},
+        "expandedBytes": 1024
+      },
+      {
+        "number": 13,
+        "storedBytes": 32,
+        "storedSha256": "4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1",
+        "diffId": "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef",
+        "diffIdVerified": true,
+        "tarScanComplete": true,
+        "unsupportedFeatures": [],
+        "members": 0,
+        "features": {},
+        "expandedBytes": 1024
+      },
+      {
+        "number": 14,
+        "storedBytes": 80184,
+        "storedSha256": "2d11c33d4e435826cfddd135a3ea6b7caf1ff94aa7b005545de39d4393677413",
+        "diffId": "sha256:5976d749a5f0b85f781ff0718a7defcc4048985627f7e4c960b41b709d59148c",
+        "diffIdVerified": true,
+        "tarScanComplete": true,
+        "unsupportedFeatures": [],
+        "members": 25,
+        "features": {
+          "directory": 10,
+          "file": 15
+        },
+        "expandedBytes": 335872
+      },
+      {
+        "number": 15,
+        "storedBytes": 123,
+        "storedSha256": "0d4b261b0d5f0e6ef1096bed25e4826507ee5d9521f07c7d10c6b06ab8eb0b94",
+        "diffId": "sha256:063debfa3c83febd022f283bba3b26a3afc4d211d91d4de491619743217182f6",
+        "diffIdVerified": true,
+        "tarScanComplete": true,
+        "unsupportedFeatures": [],
+        "members": 2,
+        "features": {
+          "directory": 1,
+          "file": 1,
+          "whiteout": 1
+        },
+        "expandedBytes": 2048
+      },
+      {
+        "number": 16,
+        "storedBytes": 213790,
+        "storedSha256": "bfbcbb1ea32f9df322e1c72b6204c176665db9ad23247c5ef61579b0b5b99b56",
+        "diffId": "sha256:2e5dcd130e235ef4f86f1f60e48fa38ea54e96256f61d763f156fdb618800c46",
+        "diffIdVerified": true,
+        "tarScanComplete": true,
+        "unsupportedFeatures": [],
+        "members": 167,
+        "features": {
+          "directory": 25,
+          "file": 142
+        },
+        "expandedBytes": 1021952
+      },
+      {
+        "number": 17,
+        "storedBytes": 7863,
+        "storedSha256": "3a5ef16fc78311c68aa2471d7a4e539d8934c54df870df005e82b55a7809d075",
+        "diffId": "sha256:97b3e0a2bfae7bc6463838e32cc64f3ac5c07ea2ace65a7c09e18131a0e4066c",
+        "diffIdVerified": true,
+        "tarScanComplete": true,
+        "unsupportedFeatures": [],
+        "members": 3,
+        "features": {
+          "directory": 1,
+          "file": 2
+        },
+        "expandedBytes": 23040
+      },
+      {
+        "number": 18,
+        "storedBytes": 32,
+        "storedSha256": "4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1",
+        "diffId": "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef",
+        "diffIdVerified": true,
+        "tarScanComplete": true,
+        "unsupportedFeatures": [],
+        "members": 0,
+        "features": {},
+        "expandedBytes": 1024
+      },
+      {
+        "number": 19,
+        "storedBytes": 32,
+        "storedSha256": "4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1",
+        "diffId": "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef",
+        "diffIdVerified": true,
+        "tarScanComplete": true,
+        "unsupportedFeatures": [],
+        "members": 0,
+        "features": {},
+        "expandedBytes": 1024
+      },
+      {
+        "number": 20,
+        "storedBytes": 65088636,
+        "storedSha256": "ef14850284371d90802b2b60ebb090a317638092f4b4696ffe68385bacb1648b",
+        "diffId": "sha256:f57f9fe79ae62f23afcb018915d04eb19f728867675ad6dad79881721952f92b",
+        "diffIdVerified": true,
+        "tarScanComplete": true,
+        "unsupportedFeatures": [],
+        "members": 3269,
+        "features": {
+          "directory": 351,
+          "file": 2918
+        },
+        "expandedBytes": 134143488
+      },
+      {
+        "number": 21,
+        "storedBytes": 2511254,
+        "storedSha256": "f02593f5cddd916051774f79c18dcffa7c49b4513faf77a2a366047ffbad3d42",
+        "diffId": "sha256:12fa80a0155c95dfae41331d7282c2dec5c2a376b410c0dab88a307ab4ba46b6",
+        "diffIdVerified": true,
+        "tarScanComplete": true,
+        "unsupportedFeatures": [],
+        "members": 200,
+        "features": {
+          "directory": 27,
+          "file": 173
+        },
+        "expandedBytes": 5016064
+      },
+      {
+        "number": 22,
+        "storedBytes": 9726,
+        "storedSha256": "3732d0fcf981a9f13e10a663cc9c36426398b4ef821e35e83d1704d61a9e475e",
+        "diffId": "sha256:05028c3c5ba213fa530d8f6a9a093fce06c42621b8e4af6aa5111f80e68fa1fe",
+        "diffIdVerified": true,
+        "tarScanComplete": true,
+        "unsupportedFeatures": [],
+        "members": 3,
+        "features": {
+          "directory": 1,
+          "file": 2
+        },
+        "expandedBytes": 27136
+      },
+      {
+        "number": 23,
+        "storedBytes": 32,
+        "storedSha256": "4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1",
+        "diffId": "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef",
+        "diffIdVerified": true,
+        "tarScanComplete": true,
+        "unsupportedFeatures": [],
+        "members": 0,
+        "features": {},
+        "expandedBytes": 1024
+      }
+    ],
+    "unsupportedFeatures": [],
+    "expandedBytesRead": 423181824,
+    "elapsedSeconds": 5.062
+  },
+  "outputProjection": {
+    "format": "ido-image-tree-projection-v1",
+    "status": "tree-projection-complete",
+    "treeProjectionComplete": true,
+    "fullFilesystemEquivalenceVerified": false,
+    "payloadCollected": false,
+    "flattenReady": false,
+    "buildReady": false,
+    "deploymentReady": false,
+    "hostArchiveVerified": false,
+    "imageLoaded": false,
+    "filesExtracted": 0,
+    "containersCreated": 0,
+    "serverChanged": false,
+    "databaseWritesToBusiness": 0,
+    "privateIndexWritesAttempted": true,
+    "parserWritesAreSeparateFromIndexWrites": true,
+    "workspaceReusable": false,
+    "persistedFinalizedFlagIsAuthority": false,
+    "rootMetadataScope": "archive-header-only-not-runtime-root-mount",
+    "hardlinkCountScope": "visible-aliases-not-native-overlay-st_nlink",
+    "archive": {
+      "format": "ido-image-archive-inspection-v1",
+      "status": "archive-inventory-verified",
+      "descriptorChainVerified": true,
+      "configInspectDigestVerified": true,
+      "orderedDiffIdsBound": true,
+      "allDiffIdsVerified": true,
+      "allLayerTarScansComplete": true,
+      "fullFilesystemEquivalenceVerified": false,
+      "dependencyFilesVerified": false,
+      "flattenReady": false,
+      "buildReady": false,
+      "deploymentReady": false,
+      "imageLoaded": false,
+      "containersCreated": 0,
+      "filesExtracted": 0,
+      "parserFilesWritten": 0,
+      "serverImageEquivalenceVerified": false,
+      "hostArchiveVerified": false,
+      "archiveBytes": 432506880,
+      "archiveSha256": "0270a75825e04333e10570370f74224aab54d515d0b2e8adc5c4dae62bba4d03",
+      "outerMembers": 6,
+      "outerBlobDigestsVerified": true,
+      "archiveFormat": "oci-layout-with-docker-compatibility",
+      "daemonIdKind": "manifest",
+      "daemonImageId": "sha256:91036a046fe219d4831888e70f6e816de515a3c0b1d78d258fc688f981bcbf68",
+      "selectedManifestDigest": "sha256:91036a046fe219d4831888e70f6e816de515a3c0b1d78d258fc688f981bcbf68",
+      "selectedPlatformOnly": true,
+      "configDigest": "sha256:21dc34594c4bbc06e8b43198d2852bc4292368b3593f7d207352212616f84d52",
+      "argsEscaped": {
+        "present": false
+      },
+      "layerCount": 1,
+      "dockerCompatibilityManifestVerified": true,
+      "layers": [
+        {
+          "number": 0,
+          "storedBytes": 432496640,
+          "storedSha256": "7d94e28a045fa5a854284a55f24f3d5b070141ffb67dbf77c3bf32b78f40aee1",
+          "diffId": "sha256:7d94e28a045fa5a854284a55f24f3d5b070141ffb67dbf77c3bf32b78f40aee1",
+          "diffIdVerified": true,
+          "tarScanComplete": true,
+          "unsupportedFeatures": [],
+          "members": 14801,
+          "features": {
+            "pax-standard": 15369,
+            "directory": 1620,
+            "file": 12336,
+            "symlink": 843,
+            "hardlink": 2
+          },
+          "expandedBytes": 432496640
+        }
+      ],
+      "unsupportedFeatures": [],
+      "expandedBytesRead": 432496640,
+      "elapsedSeconds": 7.468
+    },
+    "treeSha256": "ac6fa64e3d5716774030dd311c25390b81821c31fa68c8c129f3505e7346ca3e",
+    "finalPaths": 14801,
+    "hardlinkGroups": 2,
+    "rootMetadataExplicit": true,
+    "eventsSeen": 14801,
+    "pathBytesSeen": 921341,
+    "completedLayers": 1,
+    "indexBytesHighWater": 10629120,
+    "journalBytesHighWater": 25136
+  },
+  "sourceTree": {
+    "treeSha256": "ac6fa64e3d5716774030dd311c25390b81821c31fa68c8c129f3505e7346ca3e",
+    "finalPaths": 14801,
+    "hardlinkGroups": 2,
+    "rootMetadataExplicit": true
+  },
+  "staticArchiveTreeRoundTripEqual": true,
+  "rootArchiveMetadataRoundTripEqual": true,
+  "runtimeConfigExact": true,
+  "runtimeConfigSha256": "bf514af20ab540d593380df37de3c16f864bd05467890e2c5f99dfea7e85d244",
+  "argsEscaped": {
+    "present": false
+  },
+  "changedConfigDocumentFields": [
+    "rootfs",
+    "history"
+  ],
+  "sourceLayers": 24,
+  "outputLayers": 1,
+  "sourceIndexPin": {
+    "bytes": 5836800,
+    "sha256": "fcb011d2d1f54cd0826316d406d831c8a74976fa74c2fdd6c47ec39eb838dae8"
+  },
+  "payload": {
+    "bytes": 406535979,
+    "sha256": "fce3ac248ab3553b3c0138028a86aa46afb14d53824428fad12a94f455b63bb0"
+  },
+  "liveFileInodesCollected": 12336,
+  "layer": {
+    "bytes": 432496640,
+    "sha256": "7d94e28a045fa5a854284a55f24f3d5b070141ffb67dbf77c3bf32b78f40aee1"
+  },
+  "ociArchive": {
+    "bytes": 432506880,
+    "sha256": "0270a75825e04333e10570370f74224aab54d515d0b2e8adc5c4dae62bba4d03"
+  },
+  "outputBinding": {
+    "imageId": "sha256:91036a046fe219d4831888e70f6e816de515a3c0b1d78d258fc688f981bcbf68",
+    "os": "linux",
+    "architecture": "amd64",
+    "diffIds": [
+      "sha256:7d94e28a045fa5a854284a55f24f3d5b070141ffb67dbf77c3bf32b78f40aee1"
+    ],
+    "configSha256": "bf514af20ab540d593380df37de3c16f864bd05467890e2c5f99dfea7e85d244",
+    "argsEscaped": {
+      "present": false
+    }
+  },
+  "actualReadBytes": 2511971059,
+  "actualDecodedBytes": 1278860288,
+  "actualOutputWriteBytes": 1271539499,
+  "scratchBytesHighWater": 1289025323,
+  "elapsedSeconds": 24.469
+}

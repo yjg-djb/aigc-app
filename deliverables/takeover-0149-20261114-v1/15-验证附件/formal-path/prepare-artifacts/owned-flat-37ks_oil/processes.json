@@ -1,0 +1,59 @@
+[
+  {
+    "step": "engine-version",
+    "arguments": [
+      "version",
+      "--format",
+      "{{json .Server}}"
+    ],
+    "sensitiveOutputDiscarded": true,
+    "code": "LOCAL_SAVE_COMPLETE",
+    "exitCode": 0,
+    "bytesWritten": 917,
+    "sha256": "41758f49561a47daa08277df5541f06d4af8eefbddedb26ac168c6569cf25d77",
+    "childReaped": true,
+    "readerStopped": true,
+    "cleanupErrors": [],
+    "elapsedSeconds": 0.203
+  },
+  {
+    "step": "owned-container-list",
+    "arguments": [
+      "ps",
+      "-a",
+      "--filter",
+      "label=io.ido.flatten-local=stage15-a35b4eda57564154",
+      "--format",
+      "{{.Names}}"
+    ],
+    "sensitiveOutputDiscarded": true,
+    "code": "LOCAL_SAVE_COMPLETE",
+    "exitCode": 0,
+    "bytesWritten": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "childReaped": true,
+    "readerStopped": true,
+    "cleanupErrors": [],
+    "elapsedSeconds": 0.187
+  },
+  {
+    "step": "owned-container-list-after",
+    "arguments": [
+      "ps",
+      "-a",
+      "--filter",
+      "label=io.ido.flatten-local=stage15-a35b4eda57564154",
+      "--format",
+      "{{.Names}}"
+    ],
+    "sensitiveOutputDiscarded": true,
+    "code": "LOCAL_SAVE_COMPLETE",
+    "exitCode": 0,
+    "bytesWritten": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "childReaped": true,
+    "readerStopped": true,
+    "cleanupErrors": [],
+    "elapsedSeconds": 0.172
+  }
+]

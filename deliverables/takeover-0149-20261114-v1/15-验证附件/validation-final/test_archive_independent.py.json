@@ -1,0 +1,7 @@
+{
+  "test": "test_archive_independent.py",
+  "exitCode": 0,
+  "elapsedSeconds": 0.187,
+  "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stderrSha256": "d9a50dac46089fbb5e99fd96d2e539b6d700a89214479f0e3404f5165fb41d30"
+}

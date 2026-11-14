@@ -1,0 +1,26 @@
+{
+  "status": "v1-owned-image-cleaned-by-verified-immutable-id",
+  "observedBefore": {
+    "id": "sha256:91036a046fe219d4831888e70f6e816de515a3c0b1d78d258fc688f981bcbf68",
+    "tags": [
+      "ido-flat-local:stage14-c4293dfb4c7a40f3"
+    ],
+    "layers": [
+      "sha256:7d94e28a045fa5a854284a55f24f3d5b070141ffb67dbf77c3bf32b78f40aee1"
+    ]
+  },
+  "process": {
+    "code": "LOCAL_SAVE_COMPLETE",
+    "exitCode": 0,
+    "bytesWritten": 131,
+    "sha256": "9c429a3ad947c97be22596cd27b1ad59fff97ae8669a796789d515a5e90710a6",
+    "childReaped": true,
+    "readerStopped": true,
+    "cleanupErrors": [],
+    "elapsedSeconds": 0.359
+  },
+  "absentAfter": true,
+  "oldReceiptUnchanged": true,
+  "sourceImageRemoved": false,
+  "serverChanged": false
+}

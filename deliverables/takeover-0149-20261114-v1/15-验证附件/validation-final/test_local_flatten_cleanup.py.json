@@ -1,0 +1,7 @@
+{
+  "test": "test_local_flatten_cleanup.py",
+  "exitCode": 0,
+  "elapsedSeconds": 0.469,
+  "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stderrSha256": "89bf242d58c695b2f2784e65d2476bc63d380a4560b90837eca055e50df21b02"
+}

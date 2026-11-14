@@ -399,6 +399,8 @@ def _inspect(source, binding, budget, report, event_sink=None):
         matches = [x for x in compatibility if type(x) is dict and x.get('Config') == config_name]
         require(len(matches) == 1 and matches[0].get('Layers') == [name for name, _ in layer_descriptors], 'ARCHIVE_COMPATIBILITY_BINDING')
         report['dockerCompatibilityManifestVerified'] = True
+    if event_sink and hasattr(event_sink, 'image_config'):
+        event_sink.image_config(raw(config_name))
     layer_reports = []
     report['layers'] = layer_reports
     for number, ((name, media), expected) in enumerate(zip(layer_descriptors, binding['diffIds'])):
@@ -408,6 +410,8 @@ def _inspect(source, binding, budget, report, event_sink=None):
         layer = dict(number=number, storedBytes=row['size'], storedSha256=row['sha256'], diffId=expected,
                      diffIdVerified=False, tarScanComplete=False, unsupportedFeatures=[])
         layer_reports.append(layer)
+        if event_sink and hasattr(event_sink, 'layer_source'):
+            event_sink.layer_source(number, expected, media, row['offset'], row['size'], row['sha256'])
         compressed = Slice(source, row['offset'], row['size'], budget)
         if media in GZIP_TYPES:
             decoded = gzip.GzipFile(fileobj=compressed, mode='rb')

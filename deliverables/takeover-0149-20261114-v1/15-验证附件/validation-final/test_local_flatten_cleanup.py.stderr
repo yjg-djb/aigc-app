@@ -1,0 +1,12 @@
+test_conflicting_tags_never_removed (__main__.CleanupTests.test_conflicting_tags_never_removed) ... ok
+test_known_complete_absent_needs_no_remove (__main__.CleanupTests.test_known_complete_absent_needs_no_remove) ... ok
+test_known_owned_present_removed_by_immutable_id (__main__.CleanupTests.test_known_owned_present_removed_by_immutable_id) ... ok
+test_unknown_load_absence_does_not_claim_cleaned (__main__.CleanupTests.test_unknown_load_absence_does_not_claim_cleaned) ... ok
+test_unknown_load_owned_present_is_removed_but_still_unknown (__main__.CleanupTests.test_unknown_load_owned_present_is_removed_but_still_unknown) ... ok
+test_failed_fresh_save_retains_partial_evidence (__main__.FreshSaveTests.test_failed_fresh_save_retains_partial_evidence) ... ok
+test_fresh_source_needs_no_historical_archive (__main__.FreshSaveTests.test_fresh_source_needs_no_historical_archive) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.014s
+
+OK

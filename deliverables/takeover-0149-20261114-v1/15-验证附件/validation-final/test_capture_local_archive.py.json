@@ -1,0 +1,7 @@
+{
+  "test": "test_capture_local_archive.py",
+  "exitCode": 0,
+  "elapsedSeconds": 0.813,
+  "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stderrSha256": "4a1fa5668a74c13bfaac497b1def64235ffaf382895f18f0aff02e7a970e3dd6"
+}

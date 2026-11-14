@@ -1,0 +1,28 @@
+test_all_source_reads_are_bounded (__main__.ArchiveTests.test_all_source_reads_are_bounded) ... ok
+test_blob_tampering_refuses_content_addressing (__main__.ArchiveTests.test_blob_tampering_refuses_content_addressing) ... ok
+test_cancellation_and_time_budget_are_fixed_resource_refusals (__main__.ArchiveTests.test_cancellation_and_time_budget_are_fixed_resource_refusals) ... ok
+test_classic_config_identity_and_uncompressed_layer (__main__.ArchiveTests.test_classic_config_identity_and_uncompressed_layer) ... ok
+test_config_values_and_args_escaped_are_not_silently_normalized (__main__.ArchiveTests.test_config_values_and_args_escaped_are_not_silently_normalized) ... ok
+test_descriptor_size_and_digest_are_checked (__main__.ArchiveTests.test_descriptor_size_and_digest_are_checked) ... ok
+test_duplicate_json_keys_and_compatibility_manifest_mismatch_refuse (__main__.ArchiveTests.test_duplicate_json_keys_and_compatibility_manifest_mismatch_refuse) ... ok
+test_expansion_member_json_extension_and_archive_limits (__main__.ArchiveTests.test_expansion_member_json_extension_and_archive_limits) ... ok
+test_fixed_daemon_root_and_diffid_order_cannot_be_substituted (__main__.ArchiveTests.test_fixed_daemon_root_and_diffid_order_cannot_be_substituted) ... ok
+test_gzip_crc_damage_and_truncation_are_not_unsupported_features (__main__.ArchiveTests.test_gzip_crc_damage_and_truncation_are_not_unsupported_features) ... ok
+test_gzip_multimember_is_decoded_and_trailing_garbage_refused (__main__.ArchiveTests.test_gzip_multimember_is_decoded_and_trailing_garbage_refused) ... ok
+test_index_id_is_not_confused_with_config_digest (__main__.ArchiveTests.test_index_id_is_not_confused_with_config_digest) ... ok
+test_large_gzip_style_requests_return_bounded_short_reads (__main__.ArchiveTests.test_large_gzip_style_requests_return_bounded_short_reads) ... ok
+test_layer_duplicates_are_explicit_unsupported_not_digest_failure (__main__.ArchiveTests.test_layer_duplicates_are_explicit_unsupported_not_digest_failure) ... ok
+test_manifest_root_and_absent_args_escaped_are_preserved (__main__.ArchiveTests.test_manifest_root_and_absent_args_escaped_are_preserved) ... ok
+test_outer_duplicates_links_and_path_traversal_fail_closed (__main__.ArchiveTests.test_outer_duplicates_links_and_path_traversal_fail_closed) ... ok
+test_pax_long_paths_are_bounded_and_scanned (__main__.ArchiveTests.test_pax_long_paths_are_bounded_and_scanned) ... ok
+test_truncation_bad_headers_and_trailing_data_are_rejected (__main__.ArchiveTests.test_truncation_bad_headers_and_trailing_data_are_rejected) ... ok
+test_unknown_compression_keeps_blob_facts_without_diffid_claim (__main__.ArchiveTests.test_unknown_compression_keeps_blob_facts_without_diffid_claim) ... ok
+test_valid_non_utf8_header_is_unsupported_encoding (__main__.ArchiveTests.test_valid_non_utf8_header_is_unsupported_encoding) ... ok
+test_whiteout_opaque_symlink_and_hardlink_are_counted_not_applied (__main__.ArchiveTests.test_whiteout_opaque_symlink_and_hardlink_are_counted_not_applied) ... ok
+test_xattrs_special_nodes_and_link_ancestry_are_visible_features (__main__.ArchiveTests.test_xattrs_special_nodes_and_link_ancestry_are_visible_features) ... ok
+test_zero_padding_expansion_is_resource_refusal (__main__.ArchiveTests.test_zero_padding_expansion_is_resource_refusal) ... ok
+
+----------------------------------------------------------------------
+Ran 23 tests in 0.025s
+
+OK

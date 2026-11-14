@@ -1,0 +1,7 @@
+{
+  "test": "test_flatten_independent.py",
+  "exitCode": 0,
+  "elapsedSeconds": 1.656,
+  "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stderrSha256": "9bf42271ec70dbfe8214eba2d91475e8ee110795964681cbc41dbf5dd40d5068"
+}

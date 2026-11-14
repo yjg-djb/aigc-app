@@ -1,0 +1,7 @@
+{
+  "test": "test_flatten_image.py",
+  "exitCode": 0,
+  "elapsedSeconds": 4.375,
+  "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stderrSha256": "69e1546d185ee0e072167e8c21a7d45a7f69b8605de845dfe5927c5ec9193061"
+}

@@ -1,0 +1,193 @@
+{
+  "status": "local-flat-roundtrip-passed-not-host",
+  "scope": "fixed-local-24-layer-cache-only",
+  "sourceImage": "sha256:65628631586afd191c189ac0477e3eebd592ba7cca2d18a224fc6c6899859c69",
+  "host167LayerArchiveVerified": false,
+  "hostReady": false,
+  "buildReady": false,
+  "deploymentReady": false,
+  "fullFilesystemEquivalenceVerified": false,
+  "fullLstatMetadataEquivalenceVerified": false,
+  "runtimeRootMetadataEquivalenceVerified": false,
+  "defaultAppCommandExecuted": false,
+  "paidCalls": 0,
+  "businessVolumeMounts": 0,
+  "mobileBuilds": 0,
+  "dependencyInstalls": 0,
+  "serverChanged": false,
+  "sourcePins": {
+    "archive_inspector.py": {
+      "bytes": 26568,
+      "sha256": "176ae82c30b72cddac2a37cc6120bcce4dbfc6fc88abaa275cc6211ceb25dc7d"
+    },
+    "archive_tree.py": {
+      "bytes": 17599,
+      "sha256": "b8fe64cf89df9e0f49be72c35c72bbca49b8f067238232dd4e2c46cc0125d4ac"
+    },
+    "capability_probe.py": {
+      "bytes": 119,
+      "sha256": "97782eae8b43159b2fb83ec54f3063640dbef303ab40f8a5ccd2975e0c7e244c"
+    },
+    "capture_local_archive.py": {
+      "bytes": 10476,
+      "sha256": "8ad787bc3db8e2943d4b200d49689213f7fd1be7ee9a4a38c8415e41d979eefb"
+    },
+    "dependency_probe.py": {
+      "bytes": 1718,
+      "sha256": "b7f1060491790a405966693e9a17073dc9bd62e8fba77a4aa150c30335cd57c8"
+    },
+    "flatten_image.py": {
+      "bytes": 24082,
+      "sha256": "26acbf6190878fd8d9dcb490725868bd9843800b3e679583a2d83baf89c3f7b3"
+    },
+    "run_engine_validation.py": {
+      "bytes": 16101,
+      "sha256": "b1411c5ea8e5f98692455864cf567f27f6f8344e8a43340df0610ae1b4138744"
+    },
+    "run_local_flatten.py": {
+      "bytes": 12492,
+      "sha256": "19dd48f8c1787a98e85e1b562e96f1f76573db5b164969eca929e94ee3ff2b6d"
+    },
+    "test_archive_independent.py": {
+      "bytes": 2994,
+      "sha256": "cbb3f01a9fd2171d312662844229334b7574e794444ef6a89ba53b028e492ae8"
+    },
+    "test_archive_inspector.py": {
+      "bytes": 17532,
+      "sha256": "2d2b80e2f53f139ae88c589e112195353b6fa7f98fb4be8b2aa35e636fd2ec95"
+    },
+    "test_archive_tree.py": {
+      "bytes": 9252,
+      "sha256": "fa67af53d79aa3c0a1ac15fe9c71e1942b027e87ae8f1854b26d2aecae674d15"
+    },
+    "test_archive_tree_independent.py": {
+      "bytes": 10204,
+      "sha256": "35e5772562c18b7dae6b07f1bf9466734ac07552a0c7496a04d1e53254878a91"
+    },
+    "test_capture_local_archive.py": {
+      "bytes": 4048,
+      "sha256": "597ce071a462fefd9fed56eb66b60d33eeb46a7794efe873cedf57a2a582f4d6"
+    },
+    "test_flatten_image.py": {
+      "bytes": 9924,
+      "sha256": "a8138168798f915a40a497ced7f4f009485ddac80f1fd5013ebbd7169d4bc390"
+    },
+    "test_local_flatten_cleanup.py": {
+      "bytes": 2365,
+      "sha256": "642313b6e59826e1fa879f9d03c20501b3704a541549fa5a50f1f3cc4d205104"
+    },
+    "tree_runtime_probe.py": {
+      "bytes": 2088,
+      "sha256": "7ed4a1202b1ba2b8ab244c2de0c78bb6e0f71f86a2ffbf7e53fdd91b05dc24dc"
+    }
+  },
+  "privateScratchAclVerified": true,
+  "privateScratchRetained": true,
+  "localEngine": {
+    "Version": "29.6.2",
+    "ApiVersion": "1.55",
+    "Os": "linux",
+    "Arch": "amd64"
+  },
+  "sourceBindingStable": true,
+  "sourceArchiveBytes": 158096896,
+  "sourceArchiveSha256": "26227b94fccb83a795a14b03b3d7b75873e503cebbbaecba5935b234ef2987e5",
+  "reusedOnlyCompletedOriginalArchive": true,
+  "indexAndPayloadFresh": true,
+  "sourceLayers": 24,
+  "outputLayers": 1,
+  "outputImage": "sha256:91036a046fe219d4831888e70f6e816de515a3c0b1d78d258fc688f981bcbf68",
+  "artifactProofSha256": "291af5474dacb7d9393ca0b34cd4b5ca49838114ea20daafe3b8fa64010bae49",
+  "staticArchiveTreeRoundTripEqual": true,
+  "staticPaths": 14801,
+  "rootArchiveHeaderExact": true,
+  "rootRuntimeMountMetadataCompared": false,
+  "originalRuntimeComparison": {
+    "observedPaths": 14796,
+    "comparedStaticPaths": 14795,
+    "rawTreeEqual": false,
+    "selectedArchiveFieldsAndContentEqualOutsideFixedRuntimeDifferences": true,
+    "visibleHardlinkGroupsEqual": true,
+    "fixedRuntimeDifferences": [
+      "etc",
+      "etc/mtab"
+    ],
+    "sameImageRepeatMtimeVariation": [
+      "etc",
+      "etc/mtab"
+    ],
+    "excludedStaticPaths": [
+      "",
+      "dev",
+      "etc/hostname",
+      "etc/resolv.conf",
+      "proc",
+      "sys"
+    ],
+    "excluded": [
+      "root mountpoint",
+      "/proc subtree",
+      "/sys subtree",
+      "/dev subtree",
+      "Docker /etc/hosts mount",
+      "Docker /etc/hostname mount",
+      "Docker /etc/resolv.conf mount",
+      "Docker /.dockerenv marker"
+    ],
+    "fullFilesystemEquivalenceVerified": false
+  },
+  "runtimeRawTreeEqual": false,
+  "runtimeDifferences": [
+    "etc",
+    "etc/mtab"
+  ],
+  "runtimeDifferenceFields": [
+    "mtimeNs"
+  ],
+  "originalRepeatExplainsFixedRuntimeMtimeVariation": true,
+  "observedVisibleAliasTopologyEqual": true,
+  "observedNativeNlinkEqualsVisibleAliases": true,
+  "nativeNlinkClaimScope": "only matched original/flat observed paths in this fixed local image",
+  "runtimeConfigExactAfterLoad": true,
+  "argsEscapedExactAfterLoad": true,
+  "argsEscaped": {
+    "present": false
+  },
+  "dependencyCheck": {
+    "status": "local-agent-dependency-versions-verified",
+    "packagesVerified": 50,
+    "declaredDependenciesVerified": 10,
+    "python": "3.12.14",
+    "platform": "linux/amd64",
+    "dependencyFilePins": {
+      "pyproject.toml": "a1a6e08579cbf53a8676ac17fdc53d8aeb62237108238a92a69b6b525619f96a",
+      "runtime-wheels.json": "99f0240d0b298367d8239589a2d2515b1e7fb81b70a28eb3bdfbad05364e1187",
+      "requirements.runtime.txt": "8da440ead07ee068c0e12d42dceffed58be350b9cfbbc903008e4bf72fb7ce1c"
+    }
+  },
+  "existingCapabilities": {
+    "capabilityRoutes": true,
+    "conflictsRejected": true,
+    "databaseWrites": 0,
+    "files": 19,
+    "modulesLoaded": true,
+    "paidCalls": 0,
+    "previousCreationRegression": true,
+    "sourceCommit": "dcb1043d07d2994dca8b01fc9b9dd8cc0d995e7b",
+    "status": "unified-agent-source-verified",
+    "vehicleCatalogFilm": true,
+    "wearableDisplay": true
+  },
+  "artifactResources": {
+    "actualReadBytes": 2511971059,
+    "actualDecodedBytes": 1278860288,
+    "actualOutputWriteBytes": 1271539499,
+    "scratchBytesHighWater": 1289025323,
+    "elapsedSeconds": 24.469
+  },
+  "cleanupErrors": [],
+  "ownedContainersRemoved": true,
+  "ownedImagesRemoved": true,
+  "sourcePinsStable": true,
+  "processes": 18
+}

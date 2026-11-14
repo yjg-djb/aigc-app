@@ -1,0 +1,15 @@
+{
+  "status": "passed",
+  "tests": 7,
+  "errors": 0,
+  "failures": 0,
+  "sourcePins": {
+    "flatten_image.py": "26acbf6190878fd8d9dcb490725868bd9843800b3e679583a2d83baf89c3f7b3",
+    "archive_tree.py": "b8fe64cf89df9e0f49be72c35c72bbca49b8f067238232dd4e2c46cc0125d4ac",
+    "archive_inspector.py": "176ae82c30b72cddac2a37cc6120bcce4dbfc6fc88abaa275cc6211ceb25dc7d"
+  },
+  "syntheticArchive": true,
+  "realEngine": false,
+  "productionExecution": false,
+  "fullFilesystemEquivalenceVerified": false
+}

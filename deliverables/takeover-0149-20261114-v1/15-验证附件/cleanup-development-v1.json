@@ -1,0 +1,23 @@
+{
+  "status": "cleanup-first-pass-refused-no-file-removed",
+  "code": "OWNED_FILE_CHANGED",
+  "cause": "whole os.stat_result equality included atime updated by digest read",
+  "diagnosticReadChangedFields": [
+    "st_atime_ns"
+  ],
+  "fileStillPresent": true,
+  "sha256": "4c4197f3d7c82ec6bf0ee4b8e8cbd9036418e8ca2d1b4c24309e71519289e874",
+  "nextIdentityFields": [
+    "st_dev",
+    "st_ino",
+    "st_mode",
+    "st_uid",
+    "st_gid",
+    "st_nlink",
+    "st_size",
+    "st_mtime_ns",
+    "st_ctime_ns"
+  ],
+  "nextIdentityMatchesLibraryFileIdentity": true,
+  "permissionsChanged": false
+}

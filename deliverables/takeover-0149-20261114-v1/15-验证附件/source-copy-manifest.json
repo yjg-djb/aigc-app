@@ -1,0 +1,174 @@
+{
+  "status": "sources-frozen-final-tests-passed",
+  "formalDirectory": "ops/launch-release-20261112",
+  "replace": [
+    {
+      "destination": "ops/launch-release-20261112/archive_inspector.py",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\archive_inspector.py",
+      "bytes": 26568,
+      "sha256": "176ae82c30b72cddac2a37cc6120bcce4dbfc6fc88abaa275cc6211ceb25dc7d"
+    }
+  ],
+  "add": [
+    {
+      "destination": "ops/launch-release-20261112/flatten_image.py",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\flatten_image.py",
+      "bytes": 24082,
+      "sha256": "26acbf6190878fd8d9dcb490725868bd9843800b3e679583a2d83baf89c3f7b3"
+    },
+    {
+      "destination": "ops/launch-release-20261112/test_flatten_image.py",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\test_flatten_image.py",
+      "bytes": 9924,
+      "sha256": "a8138168798f915a40a497ced7f4f009485ddac80f1fd5013ebbd7169d4bc390"
+    },
+    {
+      "destination": "ops/launch-release-20261112/test_flatten_independent.py",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\test_flatten_independent.py",
+      "bytes": 8206,
+      "sha256": "03634f95a93adbf3be89790ac5a1f145f072e362b8d760b618d583df37d9b85c"
+    },
+    {
+      "destination": "ops/launch-release-20261112/test_local_flatten_cleanup.py",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\test_local_flatten_cleanup.py",
+      "bytes": 4336,
+      "sha256": "ecdaf5d7a06e196a2c4a260d0eaedc5fdcb4c2d22d845f597e22b13aec5f4f25"
+    },
+    {
+      "destination": "ops/launch-release-20261112/run_local_flatten.py",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\run_local_flatten.py",
+      "bytes": 13253,
+      "sha256": "f5c36b8484ff1a448a6b0001aee46979548688445ec760b65dc56a69a7d7cf1e"
+    },
+    {
+      "destination": "ops/launch-release-20261112/dependency_probe.py",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\dependency_probe.py",
+      "bytes": 1718,
+      "sha256": "b7f1060491790a405966693e9a17073dc9bd62e8fba77a4aa150c30335cd57c8"
+    },
+    {
+      "destination": "ops/launch-release-20261112/capability_probe.py",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\capability_probe.py",
+      "bytes": 119,
+      "sha256": "97782eae8b43159b2fb83ec54f3063640dbef303ab40f8a5ccd2975e0c7e244c"
+    },
+    {
+      "destination": "ops/launch-release-20261112/image-flatten.md",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\image-flatten.md",
+      "bytes": 9426,
+      "sha256": "4610a2c2e9c362f57ece7832b9791628428bfdc7b0b6e3e5390dd062bb9c7c78"
+    }
+  ],
+  "verifyExistingOnly": [
+    {
+      "destination": "ops/launch-release-20261112/archive_tree.py",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\archive_tree.py",
+      "bytes": 17599,
+      "sha256": "b8fe64cf89df9e0f49be72c35c72bbca49b8f067238232dd4e2c46cc0125d4ac"
+    },
+    {
+      "destination": "ops/launch-release-20261112/capture_local_archive.py",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\capture_local_archive.py",
+      "bytes": 10476,
+      "sha256": "8ad787bc3db8e2943d4b200d49689213f7fd1be7ee9a4a38c8415e41d979eefb"
+    },
+    {
+      "destination": "ops/launch-release-20261112/run_engine_validation.py",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\run_engine_validation.py",
+      "bytes": 16101,
+      "sha256": "b1411c5ea8e5f98692455864cf567f27f6f8344e8a43340df0610ae1b4138744"
+    },
+    {
+      "destination": "ops/launch-release-20261112/tree_runtime_probe.py",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\tree_runtime_probe.py",
+      "bytes": 2088,
+      "sha256": "7ed4a1202b1ba2b8ab244c2de0c78bb6e0f71f86a2ffbf7e53fdd91b05dc24dc"
+    },
+    {
+      "destination": "ops/launch-release-20261112/test_archive_inspector.py",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\test_archive_inspector.py",
+      "bytes": 17532,
+      "sha256": "2d2b80e2f53f139ae88c589e112195353b6fa7f98fb4be8b2aa35e636fd2ec95"
+    },
+    {
+      "destination": "ops/launch-release-20261112/test_capture_local_archive.py",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\test_capture_local_archive.py",
+      "bytes": 4048,
+      "sha256": "597ce071a462fefd9fed56eb66b60d33eeb46a7794efe873cedf57a2a582f4d6"
+    },
+    {
+      "destination": "ops/launch-release-20261112/test_archive_independent.py",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\test_archive_independent.py",
+      "bytes": 2994,
+      "sha256": "cbb3f01a9fd2171d312662844229334b7574e794444ef6a89ba53b028e492ae8"
+    },
+    {
+      "destination": "ops/launch-release-20261112/test_archive_tree.py",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\test_archive_tree.py",
+      "bytes": 9252,
+      "sha256": "fa67af53d79aa3c0a1ac15fe9c71e1942b027e87ae8f1854b26d2aecae674d15"
+    },
+    {
+      "destination": "ops/launch-release-20261112/test_archive_tree_independent.py",
+      "source": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\image-flatten-20261114-v1\\test_archive_tree_independent.py",
+      "bytes": 10204,
+      "sha256": "35e5772562c18b7dae6b07f1bf9466734ac07552a0c7496a04d1e53254878a91"
+    }
+  ],
+  "tests": [
+    {
+      "script": "test_archive_independent.py",
+      "tests": 4,
+      "skipped": 0,
+      "exitCode": 0
+    },
+    {
+      "script": "test_archive_inspector.py",
+      "tests": 23,
+      "skipped": 0,
+      "exitCode": 0
+    },
+    {
+      "script": "test_archive_tree.py",
+      "tests": 21,
+      "skipped": 0,
+      "exitCode": 0
+    },
+    {
+      "script": "test_archive_tree_independent.py",
+      "tests": 14,
+      "skipped": 0,
+      "exitCode": 0
+    },
+    {
+      "script": "test_capture_local_archive.py",
+      "tests": 8,
+      "skipped": 0,
+      "exitCode": 0
+    },
+    {
+      "script": "test_flatten_image.py",
+      "tests": 16,
+      "skipped": 0,
+      "exitCode": 0
+    },
+    {
+      "script": "test_flatten_independent.py",
+      "tests": 7,
+      "skipped": 0,
+      "exitCode": 0
+    },
+    {
+      "script": "test_local_flatten_cleanup.py",
+      "tests": 7,
+      "skipped": 0,
+      "exitCode": 0
+    }
+  ],
+  "testCount": 100,
+  "realRoundtripVersion": "v2-executed-snapshot",
+  "finalRunnerValidation": "prepare-only-and-seven-cleanup/fresh-save-unit-tests",
+  "dockerOwnedResourcesRemoved": true,
+  "privateLargeFilesCleanup": "pending-explicit-owned-only-cleanup",
+  "attachments": "separate-manifest-to-follow"
+}

@@ -181,3 +181,18 @@ ops/launch-release-20261112/test_maintenance_token_independent.py text eol=lf
 deliverables/takeover-0149-20261114-v1/14-* -text whitespace=trailing-space,space-before-tab,cr-at-eol
 deliverables/takeover-0149-20261114-v1/14-验证附件/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
 deliverables/takeover-0149-20261114-v1/14-验证附件/**/*.bin binary
+
+# Bounded single-layer reconstruction and evidence retain reviewed bytes.
+ops/launch-release-20261112/archive_inspector.py text eol=lf
+ops/launch-release-20261112/flatten_image.py text eol=lf
+ops/launch-release-20261112/test_flatten_image.py text eol=lf
+ops/launch-release-20261112/test_flatten_independent.py text eol=lf
+ops/launch-release-20261112/test_local_flatten_cleanup.py text eol=lf
+ops/launch-release-20261112/run_local_flatten.py text eol=lf
+ops/launch-release-20261112/dependency_probe.py text eol=lf
+ops/launch-release-20261112/capability_probe.py text eol=lf
+ops/launch-release-20261112/image-flatten.md text eol=lf
+deliverables/takeover-0149-20261114-v1/15-* -text whitespace=trailing-space,space-before-tab,cr-at-eol
+deliverables/takeover-0149-20261114-v1/15-验证附件/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+deliverables/takeover-0149-20261114-v1/15-验证附件/**/*.bin binary
+deliverables/takeover-0149-20261114-v1/15-验证附件/**/*.gz binary

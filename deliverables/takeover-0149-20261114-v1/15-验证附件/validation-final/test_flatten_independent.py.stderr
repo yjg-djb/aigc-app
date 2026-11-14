@@ -1,0 +1,12 @@
+test_closed_output_response_loss_never_grants_success_or_resume (__main__.IndependentFlatten.test_closed_output_response_loss_never_grants_success_or_resume) ... ok
+test_identical_payload_origin_swap_still_rejected_by_full_index_pin (__main__.IndependentFlatten.test_identical_payload_origin_swap_still_rejected_by_full_index_pin) ... ok
+test_second_pass_hash_includes_unreferenced_layer_tail (__main__.IndependentFlatten.test_second_pass_hash_includes_unreferenced_layer_tail) ... ok
+test_third_scan_cannot_reset_cumulative_expansion_budget (__main__.IndependentFlatten.test_third_scan_cannot_reset_cumulative_expansion_budget) ... ok
+test_three_inodes_two_aliases_survive_actual_emitted_tar (__main__.IndependentFlatten.test_three_inodes_two_aliases_survive_actual_emitted_tar) ... ok
+test_unrecognized_secret_config_never_echoed_on_refusal (__main__.IndependentFlatten.test_unrecognized_secret_config_never_echoed_on_refusal) ... ok
+test_unreferenced_source_bytes_changed_after_payload_capture_refused (__main__.IndependentFlatten.test_unreferenced_source_bytes_changed_after_payload_capture_refused) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 1.267s
+
+OK

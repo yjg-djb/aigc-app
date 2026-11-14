@@ -1,0 +1,20 @@
+test_absent_false_true_args_escaped_presence_preserved (__main__.FlattenTests.test_absent_false_true_args_escaped_presence_preserved) ... ok
+test_actual_payload_tree_and_exact_runtime_config (__main__.FlattenTests.test_actual_payload_tree_and_exact_runtime_config) ... ok
+test_cancellation_refuses_and_does_not_resume_partial_workspace (__main__.FlattenTests.test_cancellation_refuses_and_does_not_resume_partial_workspace) ... ok
+test_equal_content_independent_inodes_remain_independent (__main__.FlattenTests.test_equal_content_independent_inodes_remain_independent) ... ok
+test_fsync_failure_is_not_success (__main__.FlattenTests.test_fsync_failure_is_not_success) ... ok
+test_known_config_fields_wrong_types_rejected (__main__.FlattenTests.test_known_config_fields_wrong_types_rejected) ... ok
+test_negative_nanosecond_mtime_large_uid_and_long_symlink (__main__.FlattenTests.test_negative_nanosecond_mtime_large_uid_and_long_symlink) ... ok
+test_payload_corruption_before_emission_is_detected (__main__.FlattenTests.test_payload_corruption_before_emission_is_detected) ... ok
+test_payload_output_disk_read_and_decode_limits_fail_closed (__main__.FlattenTests.test_payload_output_disk_read_and_decode_limits_fail_closed) ... ok
+test_root_header_is_required_not_invented (__main__.FlattenTests.test_root_header_is_required_not_invented) ... ok
+test_surviving_hardlink_collects_old_origin_once_after_primary_deleted (__main__.FlattenTests.test_surviving_hardlink_collects_old_origin_once_after_primary_deleted) ... ok
+test_tag_cannot_target_unrelated_image_namespace (__main__.FlattenTests.test_tag_cannot_target_unrelated_image_namespace) ... ok
+test_unknown_config_keys_and_nonempty_volume_onbuild_rejected (__main__.FlattenTests.test_unknown_config_keys_and_nonempty_volume_onbuild_rejected) ... ok
+test_whiteout_and_opaque_never_reappear_as_payload (__main__.FlattenTests.test_whiteout_and_opaque_never_reappear_as_payload) ... ok
+test_wrong_payload_origin_fails_and_unchanged_tree_hash_cannot_authorize (__main__.FlattenTests.test_wrong_payload_origin_fails_and_unchanged_tree_hash_cannot_authorize) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 5.004s
+
+OK

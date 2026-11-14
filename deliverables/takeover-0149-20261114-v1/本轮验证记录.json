@@ -1814,5 +1814,147 @@
     "deploymentReady": false,
     "evidence": "14-维护意图与操作记录本地验证.json",
     "evidenceSha256": "08e51a977c8587de51b9b7fc4b48ab2bd57f30f3a371569efc99140b832ce3e3"
+  },
+  "boundedImageReconstructionIncrement": {
+    "format": "ido-launch0149-local-flatten-delivery-v1",
+    "status": "reviewed-local-component-not-host-builder",
+    "checkpointCommit": "691c8a33fd749658ff2bdf547e30adbb9773989e",
+    "checkpointTag": "codex/takeover-0149-flatten-maintenance-before-20261114-v1",
+    "candidateSourceCommit": "5b8f22741c25ff07b4ed0a75aa5667d47695ba01",
+    "sourcePins": {
+      "archive_inspector.py": {
+        "bytes": 26568,
+        "sha256": "176ae82c30b72cddac2a37cc6120bcce4dbfc6fc88abaa275cc6211ceb25dc7d"
+      },
+      "flatten_image.py": {
+        "bytes": 24082,
+        "sha256": "26acbf6190878fd8d9dcb490725868bd9843800b3e679583a2d83baf89c3f7b3"
+      },
+      "test_flatten_image.py": {
+        "bytes": 9924,
+        "sha256": "a8138168798f915a40a497ced7f4f009485ddac80f1fd5013ebbd7169d4bc390"
+      },
+      "test_flatten_independent.py": {
+        "bytes": 8206,
+        "sha256": "03634f95a93adbf3be89790ac5a1f145f072e362b8d760b618d583df37d9b85c"
+      },
+      "test_local_flatten_cleanup.py": {
+        "bytes": 4336,
+        "sha256": "ecdaf5d7a06e196a2c4a260d0eaedc5fdcb4c2d22d845f597e22b13aec5f4f25"
+      },
+      "run_local_flatten.py": {
+        "bytes": 13253,
+        "sha256": "f5c36b8484ff1a448a6b0001aee46979548688445ec760b65dc56a69a7d7cf1e"
+      },
+      "dependency_probe.py": {
+        "bytes": 1718,
+        "sha256": "b7f1060491790a405966693e9a17073dc9bd62e8fba77a4aa150c30335cd57c8"
+      },
+      "capability_probe.py": {
+        "bytes": 119,
+        "sha256": "97782eae8b43159b2fb83ec54f3063640dbef303ab40f8a5ccd2975e0c7e244c"
+      },
+      "image-flatten.md": {
+        "bytes": 9426,
+        "sha256": "4610a2c2e9c362f57ece7832b9791628428bfdc7b0b6e3e5390dd062bb9c7c78"
+      },
+      "archive_tree.py": {
+        "bytes": 17599,
+        "sha256": "b8fe64cf89df9e0f49be72c35c72bbca49b8f067238232dd4e2c46cc0125d4ac"
+      },
+      "capture_local_archive.py": {
+        "bytes": 10476,
+        "sha256": "8ad787bc3db8e2943d4b200d49689213f7fd1be7ee9a4a38c8415e41d979eefb"
+      },
+      "run_engine_validation.py": {
+        "bytes": 16101,
+        "sha256": "b1411c5ea8e5f98692455864cf567f27f6f8344e8a43340df0610ae1b4138744"
+      },
+      "tree_runtime_probe.py": {
+        "bytes": 2088,
+        "sha256": "7ed4a1202b1ba2b8ab244c2de0c78bb6e0f71f86a2ffbf7e53fdd91b05dc24dc"
+      },
+      "test_archive_inspector.py": {
+        "bytes": 17532,
+        "sha256": "2d2b80e2f53f139ae88c589e112195353b6fa7f98fb4be8b2aa35e636fd2ec95"
+      },
+      "test_capture_local_archive.py": {
+        "bytes": 4048,
+        "sha256": "597ce071a462fefd9fed56eb66b60d33eeb46a7794efe873cedf57a2a582f4d6"
+      },
+      "test_archive_independent.py": {
+        "bytes": 2994,
+        "sha256": "cbb3f01a9fd2171d312662844229334b7574e794444ef6a89ba53b028e492ae8"
+      },
+      "test_archive_tree.py": {
+        "bytes": 9252,
+        "sha256": "fa67af53d79aa3c0a1ac15fe9c71e1942b027e87ae8f1854b26d2aecae674d15"
+      },
+      "test_archive_tree_independent.py": {
+        "bytes": 10204,
+        "sha256": "35e5772562c18b7dae6b07f1bf9466734ac07552a0c7496a04d1e53254878a91"
+      }
+    },
+    "tests": 100,
+    "testsSkipped": 0,
+    "independentTestsAlreadyIncluded": 7,
+    "formalPathTestsPassed": 100,
+    "formalPathPrepareOnlyPassed": true,
+    "formalRunnerFullRoundtripExecuted": false,
+    "historicalV2RoundtripSourceSnapshotRetained": true,
+    "coreSourceSameAsV2": true,
+    "componentEvidence": "15-镜像单层重建本地验证.json",
+    "componentEvidencePin": {
+      "bytes": 9992,
+      "sha256": "d4f46e36ef8294b8282c9fe86c2c2fd0ecf9d943f97d7fa363b46d767c4c65f0"
+    },
+    "cleanup": {
+      "dockerV1Followup": {
+        "bytes": 772,
+        "sha256": "4c98704673794b24e3360f8a8f9c6b8c11cb574333900b097feb3f1e2644522a"
+      },
+      "dockerV2Errors": [],
+      "ownedDockerContainersRemoved": true,
+      "ownedDockerImagesRemoved": true,
+      "largeArtifactReport": {
+        "bytes": 5030,
+        "sha256": "65854e5ae1ea50b058d669031ad35027a739e938a8279940b8bbc5210a99a4a0"
+      },
+      "largeFilesRemoved": 13,
+      "largeBytesRemoved": 2736147542,
+      "retainedPrivateRawProbeFiles": 5,
+      "retainedPrivateRawProbeBytes": 18801193,
+      "rawProbesExcludedFromPublicCopy": true,
+      "originalCachedImageRemoved": false,
+      "priorStagesTouched": false
+    },
+    "boundaries": {
+      "host167LayerArchiveVerified": false,
+      "hostArgsEscapedTrueRoundtripVerified": false,
+      "hostDocker2913Verified": false,
+      "fullFilesystemEquivalenceVerified": false,
+      "fullLstatMetadataEquivalenceVerified": false,
+      "runtimeRootMetadataEquivalenceVerified": false,
+      "hostReady": false,
+      "buildReady": false,
+      "deploymentReady": false,
+      "serverChanged": false,
+      "paidCalls": 0,
+      "businessVolumeMounts": 0,
+      "mobileBuilds": 0,
+      "dependencyInstalls": 0,
+      "noHostEntry": true,
+      "noProductionBuilder": true,
+      "workspaceReusable": false
+    },
+    "sourceAndAttachmentManifestsVerified": true,
+    "serverExecuted": false,
+    "serverChanged": false,
+    "deploymentReady": false,
+    "losslesslyEncodedAttachments": {},
+    "evidence": "15-交付记录.json",
+    "evidenceSha256": "0cac726e18899a2d3ff54a014a1ca9f8adf31d0fc922399fdff7ab72c8dacf93",
+    "realRoundtripSourceLayers": 24,
+    "realRoundtripOutputLayers": 1
   }
 }
