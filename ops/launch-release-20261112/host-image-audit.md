@@ -20,4 +20,4 @@ Config原文只在进程内检查，不落盘也不输出Env、Cmd、Entrypoint�
 - test_host_image_audit_docker.py：2项真实本地Docker投影验证，现有镜像API41/父39层、Agent3/父1层，证明非硬编码4/167；只inspect，没有创建测试容器或归档。
 - test_host_image_audit_linux.py：5项实际Linux子进程管道/资源测试，正常流、stderr脱敏、超过1MB、非零退出、20秒超时终止和固定proc/statvfs；合成Python子进程替换命令构造，生产selector读取实现保持原样。断网、只读根、UID1000、无宿主密钥/业务卷/Docker socket，测试结束无残留。
 
-共28项、0跳过。最初真实Docker测试发现直接读取可缺失Variant会整体报错，已修正并保留失败记录。v4证据在.tmp/host-image-audit-20261114-v4/evidence.json，源SHA为c7f3e22175e4b6f21fb3a1b453ebbf57da1af070b03ffb6c1121cca2ae8b2426。实际宿主结果需下一份封存只读组合命令取得。
+共28项、0跳过。最初真实Docker测试发现直接读取可缺失Variant会整体报错，已修正并保留失败记录。v5证据在.tmp/host-image-audit-20261114-v5/evidence.json，源SHA为abcd9f3ab2d4d0a9375c6b2f2f5e19473d3d2590d62dd9d2c253da4964bda3f4。v4证据保留；v5仅去除两个源文件末尾多余空行后重新验证，逻辑不变。实际宿主结果需下一份封存只读组合命令取得。
