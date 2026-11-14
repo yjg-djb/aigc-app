@@ -853,7 +853,7 @@
     "imageMetadataObserved": true,
     "repeatRequired": false
   },
-  "latestPreparedHostCommand": "06a-服务器镜像与托管状态-只读修正版-sudo.txt",
+  "latestPreparedHostCommand": "06b-服务器状态文件与托管详情-只读-sudo.txt",
   "hostImageMetadataObservation": {
     "source": "user-pasted JSON; snapshot only",
     "path": "06a-镜像与托管状态-用户回传-v2.json",
@@ -1037,5 +1037,190 @@
     "servicesChanged": false,
     "snapshotRechecked": true,
     "status": "host-image-metadata-observed"
+  },
+  "lifecycleDetailCommand": {
+    "format": "ido-launch0149-lifecycle-detail-delivery-v1",
+    "status": "reviewed-awaiting-user-host-execution",
+    "command": "06b-服务器状态文件与托管详情-只读-sudo.txt",
+    "commandPin": {
+      "bytes": 22825,
+      "sha256": "4ed355bae7c91ce07701ac7c9d5b41c2e0e61c2d1ae26cfe8b2681359645fd73"
+    },
+    "maximumShellInputLineBytes": 211,
+    "modulePins": {
+      "metadata": {
+        "bytes": 10573,
+        "sha256": "fd4a51317182e46954082b0a22942c4f4403c0863f1dda2d8a714ae940d1d876"
+      },
+      "lifecycle": {
+        "bytes": 11545,
+        "sha256": "879493900b9b134b3bb6adcbfc06511062fc46619af5e52d000171ceb90aa919"
+      },
+      "detail": {
+        "bytes": 15405,
+        "sha256": "624e7b30c2c51011f1587726286639ed4facc045fa2a2658e826dda852ad2f82"
+      }
+    },
+    "sealedSource": {
+      "bytes": 20561,
+      "sha256": "85a84bdb6070dbc9cce285807561db13eab98d3e26e0e5a61968c275b3f4cdf6"
+    },
+    "previousHostObservation": "06a-镜像与托管状态-用户回传-v2.json",
+    "previousHostObservationPin": {
+      "bytes": 9104,
+      "sha256": "921da58917d135e91b92489e4fb00756f3ba9e2c460a459a0a33be66df3795f2"
+    },
+    "imageObservationRepeated": false,
+    "tests": {
+      "metadataActualLinux": 19,
+      "detailActualLinuxFiles": 18,
+      "sealedMemoryLinux": 10
+    },
+    "testCountsAreSeparateScopes": true,
+    "syntheticInputs": {
+      "metadataNssUid": 1000,
+      "detailSystemctl": true,
+      "detailNssUid": 1000,
+      "wrapperPositiveModules": true
+    },
+    "oldObserverProgressLimit": 65536,
+    "historicalProgressReaderLimit": 4194304,
+    "readScope": "fixed state/progress only after original uid/mode/nlink/ancestor/size checks; public field projection only",
+    "individualFileFailuresPreserveOtherObservations": true,
+    "independentReview": "release_controller_prep: no blocking findings",
+    "actualSystemdDaemonTested": false,
+    "interactiveSudoTested": false,
+    "fileMetadataChanges": false,
+    "permissionsChanged": false,
+    "servicesChanged": false,
+    "databaseWrites": 0,
+    "credentialFilesRead": false,
+    "authorityAuthenticated": false,
+    "writerQuiescenceVerified": false,
+    "buildReady": false,
+    "deploymentReady": false,
+    "serverExecuted": false,
+    "clipboardReadbackVerified": true,
+    "evidence": {
+      "06b-文件元数据本地验证.json": {
+        "bytes": 1538,
+        "sha256": "31b50b4741c3b00f07cc700a77e2b4b194e25bb70f9f2cac89ef0a8b186491b3"
+      },
+      "06b-状态详情本地验证.json": {
+        "bytes": 2345,
+        "sha256": "d295902d21f3248991e5e65a46be980e4a51aac46b648d777fcfe60a0a324c5f"
+      },
+      "06b-内存封装本地验证.json": {
+        "bytes": 1905,
+        "sha256": "bc1432f86806955e67740307a30233166059bee9773c1b531ef9e3c6b58c1611"
+      },
+      "06b-原状态文件读取契约.json": {
+        "bytes": 6246,
+        "sha256": "c1523879b7ff5a514ba474180e070ae5b69df280e9676588b57cb7fbba932b05"
+      }
+    },
+    "attachments": {
+      "06b-detail-readonly-command.txt": {
+        "bytes": 22825,
+        "sha256": "4ed355bae7c91ce07701ac7c9d5b41c2e0e61c2d1ae26cfe8b2681359645fd73"
+      },
+      "base-command-test-only.txt": {
+        "bytes": 22820,
+        "sha256": "556954226a0829ef4aab1f5b569e221708fb1baba95a47c0d9ebd35fe1917d3f"
+      },
+      "command-metadata.json": {
+        "bytes": 1092,
+        "sha256": "db77ae0d6599308d03cd08aef8cca9feeb302d293cb93dc1732bdf6a332d23d1"
+      },
+      "detail-detail-observation.py": {
+        "bytes": 15405,
+        "sha256": "624e7b30c2c51011f1587726286639ed4facc045fa2a2658e826dda852ad2f82"
+      },
+      "detail-processes.json": {
+        "bytes": 2741,
+        "sha256": "fc513060adf2cc87a77af57a393a8690a04ae93353037809f76255eb9bfe7949"
+      },
+      "detail-run-local-tests.py": {
+        "bytes": 6861,
+        "sha256": "ea8c25a0e61b515df6720494a66ae1fd379af0715824d3e2777a53d9169419bc"
+      },
+      "detail-sealed.py": {
+        "bytes": 20561,
+        "sha256": "85a84bdb6070dbc9cce285807561db13eab98d3e26e0e5a61968c275b3f4cdf6"
+      },
+      "detail-template.py": {
+        "bytes": 4121,
+        "sha256": "af5117d3a075b8f34333696f8724a49edd0a3d587380e72330cc215b025619fc"
+      },
+      "detail-test-detail-linux.py": {
+        "bytes": 17046,
+        "sha256": "20585fdb0b717961c39123731fef9c13d37731c1e9832dee5a022486c52d1a61"
+      },
+      "input-pins.json": {
+        "bytes": 798,
+        "sha256": "d6a6a88e2be9e9460de3af7a0fbd500973de99a909f0bbd0f70cbbe543391826"
+      },
+      "metadata-lifecycle-file-metadata.py": {
+        "bytes": 10573,
+        "sha256": "fd4a51317182e46954082b0a22942c4f4403c0863f1dda2d8a714ae940d1d876"
+      },
+      "metadata-processes.json": {
+        "bytes": 2438,
+        "sha256": "18221922759f273d0661b1ba6d9af4a39fa3c397e7aba5133951cfe142530d27"
+      },
+      "metadata-run-local-tests.py": {
+        "bytes": 4590,
+        "sha256": "be1f116f650345de46993b367ccb5b1a3feb8c2471a780c17e47f4b6fd1dfacb"
+      },
+      "metadata-test_lifecycle_file_metadata_linux.py": {
+        "bytes": 17934,
+        "sha256": "67f9c7bf706c5fd5a2245a741e2792bd3829fc9640a4c9733a328a59133a88ea"
+      },
+      "prepare-command.py": {
+        "bytes": 2483,
+        "sha256": "c09476ee3ed0e72a405e45d4fd879516c80fde8b8a8cd211f8336358c41db89d"
+      },
+      "run-local-validation.py": {
+        "bytes": 3580,
+        "sha256": "58e74d5436252854ab4913b62ef5cc9f12d1f7a529a63477ff81e63dcbccb1a0"
+      },
+      "sealed-detail.py": {
+        "bytes": 15405,
+        "sha256": "624e7b30c2c51011f1587726286639ed4facc045fa2a2658e826dda852ad2f82"
+      },
+      "sealed-lifecycle.py": {
+        "bytes": 11545,
+        "sha256": "879493900b9b134b3bb6adcbfc06511062fc46619af5e52d000171ceb90aa919"
+      },
+      "sealed-memory-command.py": {
+        "bytes": 3231,
+        "sha256": "f0de159b8a19ac56e1041d2e0f8432871da9ed4af74da6cba2024cfd6675f536"
+      },
+      "sealed-metadata.py": {
+        "bytes": 10573,
+        "sha256": "fd4a51317182e46954082b0a22942c4f4403c0863f1dda2d8a714ae940d1d876"
+      },
+      "test_detail_memory.py": {
+        "bytes": 7277,
+        "sha256": "9f4fa9971686d03ff3c314dfa66f743f779845b218934e2d120e3cb5472ee3e8"
+      },
+      "wrapper-processes.json": {
+        "bytes": 2200,
+        "sha256": "589dce51a583a7e62f0d4a9561ffce372b6bc90f55422ae4cfc4934e8a2a49b5"
+      },
+      "wrapper-tests.stderr": {
+        "bytes": 109,
+        "sha256": "c66047bcbac43cb2cc9381049445b843006dabdaae7ca7a83165b8b4f79305bb"
+      },
+      "wrapper-tests.stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "clipboardReadback": {
+      "characters": 22825,
+      "sha256": "4ed355bae7c91ce07701ac7c9d5b41c2e0e61c2d1ae26cfe8b2681359645fd73",
+      "method": "desktop PowerShell exact equality and UTF-8 SHA256"
+    }
   }
 }

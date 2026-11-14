@@ -1,0 +1,89 @@
+[
+  {
+    "step": "context",
+    "arguments": [
+      "context",
+      "inspect",
+      "desktop-linux"
+    ],
+    "exitCode": 0,
+    "elapsedSeconds": 0.219,
+    "stdoutSha256": "67850a0d6f2be51788138e46fe35b49965a1926d82974a388bd508c2c0892c43",
+    "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "step": "image",
+    "arguments": [
+      "image",
+      "inspect",
+      "--format",
+      "{\"id\":{{json .Id}},\"os\":{{json .Os}},\"arch\":{{json .Architecture}}}",
+      "sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1"
+    ],
+    "exitCode": 0,
+    "elapsedSeconds": 0.203,
+    "stdoutSha256": "836b3d407f52ac1d1db62b1d64f90eddc94a847f749dd5bb304bb2d487f7bba0",
+    "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "step": "linux-tests",
+    "arguments": [
+      "run",
+      "--rm",
+      "--name",
+      "ido-detail-test-0679c7d17a3546febb0b0d8346decd11",
+      "--pull=never",
+      "--network=none",
+      "--read-only",
+      "--user=0:0",
+      "--cap-drop=ALL",
+      "--cap-add=CHOWN",
+      "--cap-add=FOWNER",
+      "--cap-add=DAC_OVERRIDE",
+      "--security-opt=no-new-privileges",
+      "--memory=256m",
+      "--pids-limit=96",
+      "--hostname=ido-staging-app-01",
+      "--label",
+      "io.ido.lifecycle-detail-test=0679c7d17a3546febb0b0d8346decd11",
+      "--tmpfs",
+      "/var/lib:rw,mode=755,size=32m",
+      "-i",
+      "--entrypoint=python",
+      "sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1",
+      "-I",
+      "-B",
+      "-"
+    ],
+    "exitCode": 0,
+    "elapsedSeconds": 7.359,
+    "stdoutSha256": "367e81194eb0028ece16d515bff28cf451e41da8722843ea3b58f58d020d0cbc",
+    "stderrSha256": "9b7d6c285c3fdcbee7087b82ca1414e5f9386ea198bf0bedca25fdf807ff0e1b"
+  },
+  {
+    "step": "remaining",
+    "arguments": [
+      "ps",
+      "-aq",
+      "--filter",
+      "label=io.ido.lifecycle-detail-test=0679c7d17a3546febb0b0d8346decd11"
+    ],
+    "exitCode": 0,
+    "elapsedSeconds": 0.188,
+    "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "step": "cleanup-verified",
+    "arguments": [
+      "ps",
+      "-aq",
+      "--filter",
+      "label=io.ido.lifecycle-detail-test=0679c7d17a3546febb0b0d8346decd11"
+    ],
+    "exitCode": 0,
+    "elapsedSeconds": 0.187,
+    "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+]

@@ -1,0 +1,70 @@
+[
+  {
+    "name": "context",
+    "exitCode": 0,
+    "elapsedSeconds": 0.172,
+    "stdoutSha256": "67850a0d6f2be51788138e46fe35b49965a1926d82974a388bd508c2c0892c43",
+    "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arguments": [
+      "context",
+      "inspect",
+      "desktop-linux"
+    ]
+  },
+  {
+    "name": "image",
+    "exitCode": 0,
+    "elapsedSeconds": 0.203,
+    "stdoutSha256": "7ae1a620f40b2bc7ae6e638c93ffe5db173024b2a34a7306f32c587cc9d470f4",
+    "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arguments": [
+      "image",
+      "inspect",
+      "--format",
+      "{\"id\":{{json .Id}},\"os\":{{json .Os}},\"architecture\":{{json .Architecture}}}",
+      "sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1"
+    ]
+  },
+  {
+    "name": "tests",
+    "exitCode": 0,
+    "elapsedSeconds": 2.781,
+    "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stderrSha256": "c66047bcbac43cb2cc9381049445b843006dabdaae7ca7a83165b8b4f79305bb",
+    "arguments": [
+      "run",
+      "--rm",
+      "--pull=never",
+      "--network=none",
+      "--read-only",
+      "--user=0:0",
+      "--cap-drop=ALL",
+      "--security-opt=no-new-privileges",
+      "--pids-limit=96",
+      "--memory=256m",
+      "--hostname=ido-staging-app-01",
+      "--label",
+      "io.ido.lifecycle-detail-wrapper-test=20261114-v1",
+      "--mount",
+      "type=bind,source=C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\lifecycle-detail-command-20261114,target=/input,readonly",
+      "--entrypoint=python",
+      "sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1",
+      "-I",
+      "-B",
+      "/input/test_detail_memory.py"
+    ]
+  },
+  {
+    "name": "remaining",
+    "exitCode": 0,
+    "elapsedSeconds": 0.172,
+    "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arguments": [
+      "ps",
+      "-aq",
+      "--filter",
+      "label=io.ido.lifecycle-detail-wrapper-test=20261114-v1"
+    ]
+  }
+]

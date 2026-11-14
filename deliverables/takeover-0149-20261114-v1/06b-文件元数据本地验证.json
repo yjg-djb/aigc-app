@@ -1,0 +1,44 @@
+{
+  "status": "lifecycle-file-metadata-local-validation-passed-not-host-executed",
+  "sourcePins": {
+    "lifecycle-file-metadata.py": {
+      "bytes": 10573,
+      "sha256": "fd4a51317182e46954082b0a22942c4f4403c0863f1dda2d8a714ae940d1d876"
+    },
+    "test_lifecycle_file_metadata_linux.py": {
+      "bytes": 17934,
+      "sha256": "67f9c7bf706c5fd5a2245a741e2792bd3829fc9640a4c9733a328a59133a88ea"
+    },
+    "run-local-tests.py": {
+      "bytes": 4590,
+      "sha256": "be1f116f650345de46993b367ccb5b1a3feb8c2471a780c17e47f4b6fd1dfacb"
+    }
+  },
+  "linuxProof": {
+    "status": "local-real-linux-metadata-tests-passed",
+    "testsRun": 19,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "syntheticNssUid": 1000,
+    "realFilesystem": true,
+    "fixedPathsInDisposableTmpfs": true,
+    "moduleSha256": "fd4a51317182e46954082b0a22942c4f4403c0863f1dda2d8a714ae940d1d876",
+    "auditHookViolations": 0,
+    "onlyOPathOpensDuringAuditedCollect": true,
+    "serverChanged": false,
+    "targetFileContentsRead": false
+  },
+  "localDockerContext": "desktop-linux",
+  "testImage": "sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1",
+  "sourceMountedReadOnly": true,
+  "fixtureStorage": "disposable /var/lib tmpfs only",
+  "network": "none",
+  "dockerSocketMounted": false,
+  "businessVolumesMounted": false,
+  "testContainerRemoved": true,
+  "serverChanged": false,
+  "clipboardChanged": false,
+  "oldLifecycleToolChanged": false,
+  "userCommandExported": false
+}

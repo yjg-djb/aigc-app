@@ -1,0 +1,174 @@
+{
+  "format": "ido-launch0149-original-progress-reader-source-contract-v1",
+  "createdAt": "2026-11-14T10:39:40.195925+00:00",
+  "scope": "local fixed-hash original publisher and hash-validated embedded source only",
+  "publisher": {
+    "localGzip": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\deliverables\\creation-display-release-20261111-v2\\sealed-entry-v2.py.gz",
+    "entryBytes": 4763495,
+    "entrySha256": "55e6aed0720b8f7998bf08b6efa0bb4c9effe47ca4718e403f77cfb081f01c7b",
+    "verifierPath": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\host-baseline.py",
+    "verifierSha256": "1be80f988c873e18a39b4a5bff9b2c7204fae83517eb2e5d017e7ec4fc50c896",
+    "authenticationChain": "fixed ENTRY_SHA and ENTRY_BYTES -> bundle(E) -> nested_chain(switch-creation.py) -> U.payload() file pins"
+  },
+  "source": {
+    "name": "deployment-common.py",
+    "bytes": 10161,
+    "sha256": "087c757c62e93992b041b44af16ebe4730d073e9900d6f4d0dd48fb1972c7e07",
+    "publicLines": [
+      {
+        "line": 61,
+        "text": "def read(path, limit=4 * 1024 * 1024, owners=(0,), mode=None):"
+      },
+      {
+        "line": 62,
+        "text": "    directory(path.parent, owners)"
+      },
+      {
+        "line": 63,
+        "text": "    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK)"
+      },
+      {
+        "line": 66,
+        "text": "        require(stat.S_ISREG(before.st_mode) and before.st_uid in owners and before.st_nlink == 1"
+      },
+      {
+        "line": 67,
+        "text": "                and not before.st_mode & 0o022 and 0 < before.st_size <= limit"
+      },
+      {
+        "line": 68,
+        "text": "                and (mode is None or stat.S_IMODE(before.st_mode) == mode), 'AI_DEPLOY_UNSAFE_FILE')"
+      },
+      {
+        "line": 69,
+        "text": "        with os.fdopen(fd, 'rb', closefd=False) as stream:"
+      },
+      {
+        "line": 70,
+        "text": "            raw = stream.read(limit + 1)"
+      },
+      {
+        "line": 71,
+        "text": "        identity = lambda m: (m.st_dev, m.st_ino, m.st_mode, m.st_uid, m.st_gid, m.st_size, m.st_nlink, m.st_mtime_ns, m.st_ctime_ns)"
+      },
+      {
+        "line": 72,
+        "text": "        require(len(raw) == before.st_size and identity(before) == identity(os.fstat(fd)) == identity(path.lstat()), 'AI_DEPLOY_FILE_CHANGED')"
+      },
+      {
+        "line": 86,
+        "text": "def write_new(path, raw, mode=0o644):"
+      },
+      {
+        "line": 87,
+        "text": "    directory(path.parent)"
+      },
+      {
+        "line": 88,
+        "text": "    if path.exists() or path.is_symlink():"
+      },
+      {
+        "line": 89,
+        "text": "        require(read(path, len(raw), mode=mode) == raw, 'AI_DEPLOY_EXISTING_FILE_PRESERVED')"
+      },
+      {
+        "line": 90,
+        "text": "        return"
+      },
+      {
+        "line": 91,
+        "text": "    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, mode)"
+      },
+      {
+        "line": 92,
+        "text": "    with os.fdopen(fd, 'wb') as stream:"
+      },
+      {
+        "line": 93,
+        "text": "        stream.write(raw)"
+      },
+      {
+        "line": 94,
+        "text": "        os.fchmod(stream.fileno(), mode)"
+      },
+      {
+        "line": 95,
+        "text": "        stream.flush()"
+      },
+      {
+        "line": 193,
+        "text": "            self.path = PRIVATE / 'progress.json'"
+      },
+      {
+        "line": 194,
+        "text": "            self.value = json.loads(read(self.path, mode=0o600)) if self.path.exists() else {"
+      },
+      {
+        "line": 195,
+        "text": "                'format': 'ido-ai-deployment-progress-v1', 'executionId': ID, 'manifestSha256': manifest_pin, 'phase': 'prepared', 'revision': 0}"
+      },
+      {
+        "line": 202,
+        "text": "    def set(self, phase, **fields):"
+      },
+      {
+        "line": 203,
+        "text": "        require(phase in self.PHASES and not set(fields) & {'phase', 'revision', 'format', 'executionId', 'manifestSha256'}, 'AI_DEPLOY_PROGRESS_FIELDS')"
+      },
+      {
+        "line": 204,
+        "text": "        require(not self.cloud_committed or phase in ('cloud-committed', 'runtime-installed', 'ready', 'opened'), 'AI_DEPLOY_CLOUD_AUDIT_REGRESSION_REFUSED')"
+      },
+      {
+        "line": 205,
+        "text": "        value = {**self.value, **fields, 'phase': phase, 'revision': self.value['revision'] + 1}"
+      },
+      {
+        "line": 206,
+        "text": "        temporary = PRIVATE / ('.progress-' + os.urandom(16).hex())"
+      },
+      {
+        "line": 207,
+        "text": "        write_new(temporary, canonical(value) + b'\\n', 0o600)"
+      },
+      {
+        "line": 208,
+        "text": "        os.replace(temporary, self.path)"
+      },
+      {
+        "line": 209,
+        "text": "        fsync_directory(PRIVATE)"
+      }
+    ]
+  },
+  "contract": {
+    "progressPath": "/var/lib/ido-ai-deployment-34bcd68236c945dcaa6c181b1d505867/progress.json",
+    "originalReadLimitBytes": 4194304,
+    "oldObserverReadLimitBytes": 65536,
+    "regularFile": true,
+    "ownerUid": 0,
+    "requiredMode": "0600",
+    "requiredNlink": 1,
+    "sizePositive": true,
+    "noFollow": true,
+    "boundReadAndIdentityRecheck": true,
+    "originalProgressCallUsesDefaultLimit": true,
+    "writeNewExplicitMode": "0600",
+    "atomicReplaceThenDirectoryFsync": true
+  },
+  "conclusions": [
+    "The original Progress reader explicitly requests mode 0600 and uses read default 4 MiB; the newer observer cap of 64 KiB is narrower.",
+    "This source evidence does not establish the current host file size, metadata, contents, authority or reason for the 06a refusal.",
+    "No permission relaxation is supported: original writing requests and fchmods mode 0600, and original reading requires mode 0600 and one hard link."
+  ],
+  "currentHostFilesRead": false,
+  "currentHostMetadataObserved": false,
+  "currentRefusalCauseInferred": false,
+  "oldPublisherMainCalled": false,
+  "hostAuthenticateCalled": false,
+  "dockerCommands": 0,
+  "servicesChanged": false,
+  "databaseWrites": 0,
+  "buildReady": false,
+  "deploymentReady": false
+}

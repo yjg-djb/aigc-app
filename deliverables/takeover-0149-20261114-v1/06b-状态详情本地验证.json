@@ -1,0 +1,57 @@
+{
+  "status": "local-linux-lifecycle-detail-passed-not-host-executed",
+  "sourcePins": {
+    "metadata.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\lifecycle-file-diagnostic-20261114\\lifecycle-file-metadata.py",
+      "bytes": 10573,
+      "sha256": "fd4a51317182e46954082b0a22942c4f4403c0863f1dda2d8a714ae940d1d876"
+    },
+    "lifecycle.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\host-lifecycle-observation.py",
+      "bytes": 11545,
+      "sha256": "879493900b9b134b3bb6adcbfc06511062fc46619af5e52d000171ceb90aa919"
+    },
+    "detail.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\lifecycle-detail-20261114\\detail-observation.py",
+      "bytes": 15405,
+      "sha256": "624e7b30c2c51011f1587726286639ed4facc045fa2a2658e826dda852ad2f82"
+    },
+    "test.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\lifecycle-detail-20261114\\test-detail-linux.py",
+      "bytes": 17046,
+      "sha256": "20585fdb0b717961c39123731fef9c13d37731c1e9832dee5a022486c52d1a61"
+    }
+  },
+  "proof": {
+    "contentReadOpens": 155,
+    "errors": 0,
+    "failures": 0,
+    "forbiddenEvents": [],
+    "metadataOpens": 300,
+    "modulePins": {
+      "detail.py": "624e7b30c2c51011f1587726286639ed4facc045fa2a2658e826dda852ad2f82",
+      "lifecycle.py": "879493900b9b134b3bb6adcbfc06511062fc46619af5e52d000171ceb90aa919",
+      "metadata.py": "fd4a51317182e46954082b0a22942c4f4403c0863f1dda2d8a714ae940d1d876"
+    },
+    "realLinuxFilesystem": true,
+    "skipped": 0,
+    "status": "local-linux-detail-tests-passed",
+    "syntheticNssUid": 1000,
+    "syntheticSystemctl": true,
+    "targetHostAccess": false,
+    "testsRun": 18
+  },
+  "testContainerRemoved": true,
+  "network": "none",
+  "hostMounts": 0,
+  "dockerSocketMounted": false,
+  "businessVolumesMounted": false,
+  "testImage": "sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1",
+  "syntheticSystemctl": true,
+  "syntheticNssUid": 1000,
+  "realLinuxPermissionsAndFiles": true,
+  "hostExecution": false,
+  "clipboardChanged": false,
+  "productionFilesChanged": false,
+  "userCommandExported": false
+}

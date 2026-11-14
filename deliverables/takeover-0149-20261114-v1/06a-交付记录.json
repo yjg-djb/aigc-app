@@ -186,5 +186,6 @@
   "observedAt": "2026-11-14T10:22:13.884261+00:00",
   "lifecycleObserved": false,
   "imageMetadataObserved": true,
-  "repeatRequired": false
+  "repeatRequired": false,
+  "followupCommand": "06b-服务器状态文件与托管详情-只读-sudo.txt"
 }
