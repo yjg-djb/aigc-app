@@ -85,5 +85,5 @@ deliverables/takeover-0149-20261114-v1/*.txt -text
 
 # Baseline authentication memory command pins the reviewed source bytes.
 ops/launch-release-20261112/host-baseline.py text eol=lf
-deliverables/takeover-0149-20261114-v1/Agent*.json -text
-deliverables/takeover-0149-20261114-v1/原发布来源认证-*.json -text
+deliverables/takeover-0149-20261114-v1/Agent*.json -text whitespace=trailing-space,space-before-tab,cr-at-eol
+deliverables/takeover-0149-20261114-v1/原发布来源认证-*.json -text whitespace=trailing-space,space-before-tab,cr-at-eol

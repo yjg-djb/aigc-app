@@ -297,7 +297,8 @@
     "commandSha256": "32be4b38f5275118195c66c6bf9c00eeb1336268d84d1d09902d6e85fe852230",
     "commandBytes": 10145,
     "interactiveSudoTested": false,
-    "evidence": "原发布来源认证-本地全链验证.json"
+    "evidence": "原发布来源认证-本地全链验证.json",
+    "clipboardReadbackVerified": true
   },
   "agentLayerReductionExperiment": {
     "sourceImage": "sha256:65628631586afd191c189ac0477e3eebd592ba7cca2d18a224fc6c6899859c69",
@@ -315,6 +316,48 @@
     "productionBuilderImplemented": false,
     "evidence": "Agent镜像降层-本地阶段证据.json",
     "evidenceSha256": "e052c259b5c2ceb7c41d40c1627cdeee48ebaa19b905921f7bdeab1fb820e341",
-    "candidateOverlayAndFullStartup": "in progress; separate proof required"
+    "candidateOverlayAndFullStartup": "passed; local 3-layer frozen-source candidate only"
+  },
+  "agentLayerReductionFullStartup": {
+    "status": "local-flat-agent-frozen-source-full-startup-passed",
+    "sourceCommit": "5b8f22741c25ff07b4ed0a75aa5667d47695ba01",
+    "agentImage": "sha256:d941a9381beb577a2af1aeb70ecf5240ab8d6f0015bdd7397ea187fe7dc3aed4",
+    "candidateLayers": 3,
+    "checks": 24,
+    "httpObservations": 101,
+    "evidence": "Agent新候选完整启动-本地证据.json",
+    "evidenceSha256": "16227acc965a4f562bcdd3500fc90405e5685ef852573564628de235fd6659b1",
+    "proof": {
+      "path": ".tmp/ido-launch0149-a304ab16c303/startup-proof.json",
+      "bytes": 16787,
+      "sha256": "fbd4e95fe337979c1fe68882fa85edf1378f96af34cb9f444b62f6d9d2130a0b"
+    },
+    "consistency": {
+      "exitCode": 0,
+      "stdout": {
+        "path": ".tmp/agent-flatten-local-20261114-v1/candidate-5b8f-v2/final-validation-v2/consistency.stdout",
+        "bytes": 723,
+        "sha256": "30ed309e207c79c26bc8ce5b6c456b260e5c45b6c66d22328489459e77fcf593"
+      },
+      "ledgerSource": "new runtime migration ledger; not host DB backup",
+      "hostLedgerVerified": false
+    },
+    "cleanup": {
+      "containers": 5,
+      "networks": 1,
+      "volumes": 6,
+      "localImageTags": 2,
+      "retainedBuildArtifactsVerified": 2
+    },
+    "serverImageEquivalenceVerified": false,
+    "serverDeploymentVerified": false,
+    "productionBuilderWritten": false,
+    "hostWriterQuiescenceVerified": false,
+    "hostBackupVerified": false,
+    "realAdminBrowserAccepted": false,
+    "deviceAccepted": false,
+    "policyChanged": false,
+    "paidCalls": 0,
+    "mobileBuilds": 0
   }
 }

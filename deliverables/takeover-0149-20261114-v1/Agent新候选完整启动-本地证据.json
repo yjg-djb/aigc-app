@@ -1,0 +1,109 @@
+{
+  "status": "local-flat-agent-frozen-source-full-startup-passed",
+  "sourceCommit": "5b8f22741c25ff07b4ed0a75aa5667d47695ba01",
+  "agentImage": "sha256:d941a9381beb577a2af1aeb70ecf5240ab8d6f0015bdd7397ea187fe7dc3aed4",
+  "candidateLayers": 3,
+  "baseAgent": "sha256:6150054cdfc79f69e02bf16c6eda63987e918abed734f350ed1f896820d133af",
+  "originalLocalMirrorLayers": 24,
+  "runtimeRawTreeEqual": false,
+  "runtimeVariationExplanation": "Only /etc and Docker-created /etc/mtab mtime differ across temporary containers; strict immutable archive metadata is equal. This field describes baseline equivalence, not startup success.",
+  "newSourceProof": {
+    "files": 174,
+    "publicAiEnabled": false,
+    "sourceCommit": "5b8f22741c25ff07b4ed0a75aa5667d47695ba01",
+    "status": "launch-agent-source-verified"
+  },
+  "checks": 24,
+  "httpRequests": 101,
+  "migration": {
+    "status": "local-real0148-to0149-migrated",
+    "ledgerRows": 137,
+    "schema": "0149_ai_experience_admission",
+    "policyChanged": false
+  },
+  "managementWeb": {
+    "sourceCommit": "5b8f22741c25ff07b4ed0a75aa5667d47695ba01",
+    "sourceManifestSha256": "0b1ee4348161f4dd836106dd61486cd3738403926372a65179c2da0cfce91a5a",
+    "buildManifestSha256": "235e751b300be8b6852d353f60d4e318ce704786a768b46daa27824ef3569126",
+    "servedManifestSha256": "e6747a094deb1c901c1e900805913af535100f40c104ac4fe3c9a1d6043e203c",
+    "actualEdgeVerified": true,
+    "assetsVerified": 59,
+    "loginBrowserAccepted": false
+  },
+  "backgroundWorkers": {
+    "outboxProbe": {
+      "status": "sent",
+      "attempts": 1,
+      "worker": "commerce-maintenance-1",
+      "lease": null
+    }
+  },
+  "accountDeletionJournal": {
+    "explicitInitialization": true,
+    "syntheticKey": true,
+    "keyIncluded": false,
+    "hostProvisioningVerified": false,
+    "hostWriterQuiescenceVerified": false,
+    "hostBackupVerified": false
+  },
+  "startupProof": {
+    "path": ".tmp/ido-launch0149-a304ab16c303/startup-proof.json",
+    "bytes": 16787,
+    "sha256": "fbd4e95fe337979c1fe68882fa85edf1378f96af34cb9f444b62f6d9d2130a0b"
+  },
+  "imageReceipt": {
+    "path": ".tmp/agent-flatten-local-20261114-v1/candidate-5b8f-v2/local-image-receipt.json",
+    "bytes": 44717,
+    "sha256": "a802a8b379d112341b9053e57ef4d5578a7a9e20d52e3b8dded6b7c341589b18"
+  },
+  "contextManifest": {
+    "path": ".tmp/agent-flatten-local-20261114-v1/candidate-5b8f-v2/context-manifest.json",
+    "bytes": 23260,
+    "sha256": "873b310aca37d3c79c84d667810d292ee4ac3590459196eefec611b4fce2488e"
+  },
+  "flattenBaselineProof": {
+    "path": ".tmp/agent-flatten-local-20261114-v1/archive-restored-v1/verification/equivalence-proof.json",
+    "bytes": 1634,
+    "sha256": "e052c259b5c2ceb7c41d40c1627cdeee48ebaa19b905921f7bdeab1fb820e341"
+  },
+  "runtime": ".tmp/ido-launch0149-a304ab16c303/runtime",
+  "runtimePins": {
+    "manifest": "159181919d80c1d939ab617c699ade48464796d0ae06e8039a6e44126ceb8aab",
+    "template": "3f8f9afc6d1905c4b750f96eaabdb1aa1104538b9c140f3a44a0e2305c20207e"
+  },
+  "consistency": {
+    "exitCode": 0,
+    "stdout": {
+      "path": ".tmp/agent-flatten-local-20261114-v1/candidate-5b8f-v2/final-validation-v2/consistency.stdout",
+      "bytes": 723,
+      "sha256": "30ed309e207c79c26bc8ce5b6c456b260e5c45b6c66d22328489459e77fcf593"
+    },
+    "ledgerSource": "new runtime migration ledger; not host DB backup",
+    "hostLedgerVerified": false
+  },
+  "cleanup": {
+    "containers": 5,
+    "networks": 1,
+    "volumes": 6,
+    "localImageTags": 2,
+    "retainedBuildArtifactsVerified": 2
+  },
+  "remainingOwnedResources": {
+    "containers": 0,
+    "networks": 0,
+    "volumes": 0
+  },
+  "retainedLocalArtifacts": {
+    "flatBaseline": "ido-agent-flat-restored-local:20261114-v1",
+    "newCandidate": "ido-launch-flat-agent-local:5b8f22741c25-v2",
+    "priorFailedCopy": "ido-agent-flat-local:20261114-v1",
+    "reusedApi": "ido-launch-local-api:5b8f22741c25-239bb5ff4ab7"
+  },
+  "serverDeploymentVerified": false,
+  "serverImageEquivalenceVerified": false,
+  "productionBuilderWritten": false,
+  "hostBackupOrRestoreVerified": false,
+  "paidCalls": 0,
+  "mobileBuilds": 0,
+  "serverChanged": false
+}
