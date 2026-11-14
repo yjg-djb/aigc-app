@@ -1,0 +1,290 @@
+{
+  "format": "ido-launch0149-local-rehearsal-evidence-v1",
+  "status": "launch0149-local-full-startup-passed",
+  "date": "2026-11-14",
+  "owner": "Codex local handoff validation",
+  "sourceCommit": "5b8f22741c25ff07b4ed0a75aa5667d47695ba01",
+  "checkpoint": "codex/takeover-0149-local-candidate-20261114-v1",
+  "includes": [
+    "H01: account rate limits use verified issuer/subject and retain required route authentication",
+    "H02: failed stale-notice retirement is retried and blocks transactional dispatch while unrelated maintenance continues",
+    "Daily-30 policy CLI readback is committed in the frozen source; publication is outside this startup rehearsal"
+  ],
+  "localImages": {
+    "api": "sha256:d4df9fab3e00817359dedaf863ae78c11995a3076e7fbc442c44cdb15f3e69c8",
+    "agent": "sha256:ccd5c05288fbf6dc7cf274af74057398710e5f338529f71572af3f65d4f08a07",
+    "baseApi": "sha256:81da1e016fa023680dc196d2244b721b4c73668e6d90ae5c90ac914498b9018b",
+    "baseAgent": "sha256:65628631586afd191c189ac0477e3eebd592ba7cca2d18a224fc6c6899859c69",
+    "localImageTags": {
+      "agent": "ido-launch-local-agent:5b8f22741c25-239bb5ff4ab7",
+      "api": "ido-launch-local-api:5b8f22741c25-239bb5ff4ab7"
+    },
+    "receipt": ".tmp/launch-release-20261114-5b8f2274/local-image-receipt.json",
+    "receiptSha256": "ec62ae4285b6901e7d4ff6eae4cfb3fa178f998bb51e23441cbd947af7885c59",
+    "apiManifestSha256": "add316eab616824cf13bf632618e20f70d2fd95c9353508e8cebfe004b9a90c5",
+    "agentManifestSha256": "64842b070eec8d48fbdb59d7f49e306415923788f3a55515fa1bbee48525da5e"
+  },
+  "serverImages": null,
+  "serverDeploymentVerified": false,
+  "managementWeb": {
+    "sourceCommit": "5b8f22741c25ff07b4ed0a75aa5667d47695ba01",
+    "sourceManifestSha256": "0b1ee4348161f4dd836106dd61486cd3738403926372a65179c2da0cfce91a5a",
+    "buildManifestSha256": "235e751b300be8b6852d353f60d4e318ce704786a768b46daa27824ef3569126",
+    "servedManifestSha256": "e6747a094deb1c901c1e900805913af535100f40c104ac4fe3c9a1d6043e203c",
+    "actualEdgeVerified": true,
+    "assetsVerified": 59,
+    "loginBrowserAccepted": false,
+    "directory": ".tmp/launch0149-management-20261114-v1",
+    "sourceFiles": 1051,
+    "builtFiles": 58,
+    "builtFilesIdenticalToThe20261113Build": true,
+    "initialJsGzipBytes": 87743,
+    "initialCssGzipBytes": 12615
+  },
+  "rehearsal": {
+    "proof": ".tmp/ido-launch0149-b542c7cfd8d1/startup-proof.json",
+    "proofSha256": "0bdac1050f04dda098c51e1016441cb2fec386d6b8c4599dcfd10331acf9d45e",
+    "runtime": ".tmp/ido-launch0149-b542c7cfd8d1/runtime",
+    "runtimePins": {
+      "manifest": "a8bc56e24f296b5f7f77f76e4ce0565183fe33a727efcd0384267555df07e856",
+      "template": "e2019ab35b1abc406015d93a3ee0a282ea63fe753dfe0f97903985767a77d670"
+    },
+    "checks": 24,
+    "httpRequests": 101,
+    "migration": {
+      "status": "local-real0148-to0149-migrated",
+      "ledgerRows": 137,
+      "schema": "0149_ai_experience_admission",
+      "policyChanged": false
+    },
+    "backgroundWorkers": {
+      "outboxProbe": {
+        "status": "sent",
+        "attempts": 1,
+        "worker": "commerce-maintenance-1",
+        "lease": null
+      }
+    },
+    "cleanup": {
+      "containers": 5,
+      "networks": 1,
+      "volumes": 6,
+      "localImageTags": 2,
+      "retainedBuildArtifactsVerified": 2
+    },
+    "startedAt": "2026-11-14T08:17:32.147118+00:00",
+    "verifiedAt": "2026-11-14T08:18:46.611135+00:00",
+    "meaning": "Actual local API/Agent/edge plus isolated PostgreSQL and synthetic external services; expected rejection responses are included in the HTTP observations."
+  },
+  "releaseConsistency": {
+    "pass": 8,
+    "warn": 0,
+    "fail": 0,
+    "runtime": ".tmp/ido-launch0149-b542c7cfd8d1/runtime",
+    "ledgerInput": ".tmp/launch0149-validation-20261114-v1/consistency-ledger-input.json",
+    "ledgerInputSha256": "d3c7440279dd7e8600dcb58e1f1005dec2ab7fc33d761601d790f818753f6c43",
+    "ledgerProvenance": "Adapter of the new image-derived runtime ledger. The startup rehearsal compared its isolated migrated database to the same ledger. This is not an installed host ledger or a host backup."
+  },
+  "processes": [
+    {
+      "startedAt": "2026-11-14T08:15:47.5544125Z",
+      "step": "web-export",
+      "exitCode": 0,
+      "finishedAt": "2026-11-14T08:15:48.4720737Z",
+      "arguments": [
+        "node",
+        "ops/unified-release-20261107/prepare-web.mjs",
+        "5b8f22741c25ff07b4ed0a75aa5667d47695ba01",
+        ".tmp/launch0149-management-20261114-v1/source"
+      ],
+      "log": ".tmp/launch0149-validation-20261114-v1/web-export.log",
+      "logSha256": "41e9fb63a8eb868c238fae9e1df0057270fd0b27e643f200f6fdc871335f30f8",
+      "exitRecord": ".tmp/launch0149-validation-20261114-v1/web-export.exit.json",
+      "exitRecordSha256": "364d3d2fa5a5275e9600e7b14ebf6a8bbe177558e83e1b4054fc71dd340503bc"
+    },
+    {
+      "step": "web-build",
+      "finishedAt": "2026-11-14T08:16:20.6579624Z",
+      "exitCode": 0,
+      "startedAt": "2026-11-14T08:16:14.3371225Z",
+      "arguments": [
+        "node",
+        "ops/designer-workspace/build-purchase-management.mjs",
+        ".tmp/launch0149-management-20261114-v1/source",
+        ".tmp/launch0149-management-20261114-v1/web",
+        "0b1ee4348161f4dd836106dd61486cd3738403926372a65179c2da0cfce91a5a"
+      ],
+      "log": ".tmp/launch0149-validation-20261114-v1/web-build.log",
+      "logSha256": "e6eaa4cae089f56e8f9be7e1df2c0ab4b2fbcd9c640d7a4c877a02301928e69c",
+      "exitRecord": ".tmp/launch0149-validation-20261114-v1/web-build.exit.json",
+      "exitRecordSha256": "586504140e6eeb507f4554d9cf78d490c5bdbff44d8f0a301547885abdcff4a2"
+    },
+    {
+      "finishedAt": "2026-11-14T08:15:57.5045745Z",
+      "startedAt": "2026-11-14T08:15:50.4381443Z",
+      "step": "images-prepare",
+      "exitCode": 0,
+      "arguments": [
+        "python",
+        "-I",
+        "-B",
+        "ops/launch-release-20261112/prepare-images.py",
+        "prepare",
+        "--source-commit",
+        "5b8f22741c25ff07b4ed0a75aa5667d47695ba01",
+        "--base-api",
+        "sha256:81da1e016fa023680dc196d2244b721b4c73668e6d90ae5c90ac914498b9018b",
+        "--base-agent",
+        "sha256:65628631586afd191c189ac0477e3eebd592ba7cca2d18a224fc6c6899859c69",
+        "--out",
+        ".tmp/launch-release-20261114-5b8f2274"
+      ],
+      "log": ".tmp/launch0149-validation-20261114-v1/images-prepare.log",
+      "logSha256": "4f14a0dede2b3d999d60778c3f2cb348174aa149743428de80d53524423d5ec8",
+      "exitRecord": ".tmp/launch0149-validation-20261114-v1/images-prepare.exit.json",
+      "exitRecordSha256": "27f0793fa6e12ec9575e1306033fd51632f4dc58b17e4aa8e4c44b51de3ca68b"
+    },
+    {
+      "exitCode": 0,
+      "startedAt": "2026-11-14T08:16:15.0729386Z",
+      "finishedAt": "2026-11-14T08:16:29.3912572Z",
+      "step": "images-build",
+      "arguments": [
+        "python",
+        "-I",
+        "-B",
+        "ops/launch-release-20261112/prepare-images.py",
+        "build-local",
+        "--out",
+        ".tmp/launch-release-20261114-5b8f2274"
+      ],
+      "log": ".tmp/launch0149-validation-20261114-v1/images-build.log",
+      "logSha256": "fdf0f08507f28f0d4fc5848042165c03bb62b5773e944761439137d1ec2c7d4e",
+      "exitRecord": ".tmp/launch0149-validation-20261114-v1/images-build.exit.json",
+      "exitRecordSha256": "fa2daebaeba34bf70808c4d872be7dd7ad3e6e13063a8a2f24d8c61ccfc626ce"
+    },
+    {
+      "step": "management-derive-tests",
+      "finishedAt": "2026-11-14T08:17:33.2732885Z",
+      "exitCode": 0,
+      "startedAt": "2026-11-14T08:17:31.6076459Z",
+      "arguments": [
+        "python",
+        "-I",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "ops/launch-release-20261112",
+        "-p",
+        "test_management_web_derive.py",
+        "-v"
+      ],
+      "log": ".tmp/launch0149-validation-20261114-v1/management-derive-tests.log",
+      "logSha256": "ae3591ae730328b1dce923b92ab68cd70cc37838b870f713cbd6e438bb5141b3",
+      "exitRecord": ".tmp/launch0149-validation-20261114-v1/management-derive-tests.exit.json",
+      "exitRecordSha256": "64e0bb6391d41b28fb96bd2171e48df07a32d6e0ab37c06a9bbccee37af52de4"
+    },
+    {
+      "exitCode": 0,
+      "startedAt": "2026-11-14T08:17:31.5078926Z",
+      "finishedAt": "2026-11-14T08:17:33.4012410Z",
+      "step": "runtime-derive-tests",
+      "arguments": [
+        "python",
+        "-I",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "ops/launch-release-20261112",
+        "-p",
+        "test_runtime_derive.py",
+        "-v"
+      ],
+      "log": ".tmp/launch0149-validation-20261114-v1/runtime-derive-tests.log",
+      "logSha256": "89fa1f996b36e462b08045f01ad399d2c0faf047d7d32e4b17d0dcc2fd535cae",
+      "exitRecord": ".tmp/launch0149-validation-20261114-v1/runtime-derive-tests.exit.json",
+      "exitRecordSha256": "0406a6beb6fd56455e2a622227e9ff0f4fefbffb36343646d2b6918cc2da5bf6"
+    },
+    {
+      "finishedAt": "2026-11-14T08:18:46.6256782Z",
+      "exitCode": 0,
+      "startedAt": "2026-11-14T08:17:31.7303161Z",
+      "step": "full-startup",
+      "arguments": [
+        "python",
+        "-I",
+        "-B",
+        "ops/launch-release-20261112/rehearse-startup.py",
+        "--images",
+        ".tmp/launch-release-20261114-5b8f2274/local-image-receipt.json",
+        "--management-build",
+        ".tmp/launch0149-management-20261114-v1"
+      ],
+      "log": ".tmp/launch0149-validation-20261114-v1/full-startup.log",
+      "logSha256": "2ad73d639349988d65ed38e46c2c21dc967199e838fc28aaa9df46b56c13f92e",
+      "exitRecord": ".tmp/launch0149-validation-20261114-v1/full-startup.exit.json",
+      "exitRecordSha256": "484ae0760ca7db561271ce1ff571cdd4f4fce55a7463ceaa529615615d7fdd25"
+    },
+    {
+      "finishedAt": "2026-11-14T08:18:44.5961668Z",
+      "step": "release-consistency",
+      "startedAt": "2026-11-14T08:18:44.2704927Z",
+      "exitCode": 0,
+      "arguments": [
+        "node",
+        "scripts/check-release-consistency.mjs",
+        ".tmp/ido-launch0149-b542c7cfd8d1/runtime",
+        "--execution-id",
+        "34bcd68236c945dcaa6c181b1d505867",
+        "--sealed-ledger",
+        ".tmp/launch0149-validation-20261114-v1/consistency-ledger-input.json"
+      ],
+      "log": ".tmp/launch0149-validation-20261114-v1/release-consistency.log",
+      "logSha256": "d78f2fb481ceb5733beec4af66ebf15af313124959c47d2cdf8d80a99fb695fa",
+      "exitRecord": ".tmp/launch0149-validation-20261114-v1/release-consistency.exit.json",
+      "exitRecordSha256": "fbe9523ac0cb55051ec3b1cd5944078a98613e8b8da2e8ef5f2e0dbe96954d7a"
+    }
+  ],
+  "imageBuildLogs": [
+    {
+      "role": "api",
+      "path": ".tmp/launch-release-20261114-5b8f2274/api-build.log",
+      "sha256": "7f892b9725b85fd0293f088d8f911b70cc3d539a0fc95197bd4d59def915d7fb",
+      "exitCode": 0,
+      "exitEvidence": "build-local exits unsuccessfully when either Docker build returns nonzero; the recorded build-local exit code is 0."
+    },
+    {
+      "role": "agent",
+      "path": ".tmp/launch-release-20261114-5b8f2274/agent-build.log",
+      "sha256": "34960a8bd85d15e8fb3060c447b532ba4013dc7d9d46890bbf75a85eab395e17",
+      "exitCode": 0,
+      "exitEvidence": "build-local exits unsuccessfully when either Docker build returns nonzero; the recorded build-local exit code is 0."
+    }
+  ],
+  "validation": {
+    "managementWebDerive": {
+      "passed": 11,
+      "failed": 0
+    },
+    "runtimeDerive": {
+      "passed": 17,
+      "failed": 0
+    },
+    "dependencyInstallation": false,
+    "sourceExportAndWebBuildVerifiedBeforeAndAfter": true
+  },
+  "notProven": [
+    "Full online controller orchestration and the installed host image pair",
+    "Host writer quiescence, dual-database backup, restore drill, and host journal/key/coverage provisioning",
+    "Daily-30 policy publication and readback on the installed service",
+    "Management browser login acceptance and authenticated end-to-end business acceptance on devices",
+    "New mobile installation packages or production release acceptance"
+  ],
+  "paidCalls": 0,
+  "serverChanged": false,
+  "mobileBuilds": 0
+}

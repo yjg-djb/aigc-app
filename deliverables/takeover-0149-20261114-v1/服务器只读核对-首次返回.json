@@ -1,0 +1,9 @@
+{
+  "source": "user pasted original JSON",
+  "status": "refused",
+  "code": "ROOT_LINUX_HOST_REQUIRED",
+  "deploymentReady": false,
+  "servicesChanged": false,
+  "databaseWrites": 0,
+  "factsCollected": false
+}

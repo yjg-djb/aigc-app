@@ -1,7 +1,7 @@
 """Bind the reviewed management website to an already derived launch0149 runtime.
 
 Pure byte transformation: no build, network, service change or policy publication.
-Pins belong to the fixed 1cce4e0 website build, not to an installed server.
+Pins belong to the fixed 5b8f227 website build, not to an installed server.
 """
 import ast
 import copy
@@ -11,9 +11,9 @@ from pathlib import Path, PurePosixPath
 import re
 import stat
 
-SOURCE_COMMIT = "6c474a247a4690e383f73e8df2844ef631fd7fb5"
-SOURCE_SHA256 = "5e95f87e53b55d258d16217f1e4db836c5cf07ba978c8ce742351396e344c49e"
-BUILD_MANIFEST_SHA256 = "24fe9e1a4348f191909b189b55c0b59984f66d006e7ab4c1643a97f9ecbb51dd"
+SOURCE_COMMIT = "5b8f22741c25ff07b4ed0a75aa5667d47695ba01"
+SOURCE_SHA256 = "0b1ee4348161f4dd836106dd61486cd3738403926372a65179c2da0cfce91a5a"
+BUILD_MANIFEST_SHA256 = "235e751b300be8b6852d353f60d4e318ce704786a768b46daa27824ef3569126"
 ID = "34bcd68236c945dcaa6c181b1d505867"
 DESTINATION = "/srv/ido-mobile-candidate-v1/launch-readiness-20261112-v1"
 ORIGIN = "https://staging.fcztcx.com"

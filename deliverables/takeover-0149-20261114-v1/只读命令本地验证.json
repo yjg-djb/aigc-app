@@ -1,0 +1,84 @@
+{
+  "format": "ido-local-readonly-command-validation-v1",
+  "verifiedAt": "2026-11-14T08:16:22.455382+00:00",
+  "status": "local-linux-validation-passed-not-server-execution",
+  "delivery": {
+    "status": "prepared-not-executed-on-server",
+    "sourcePath": "C:/Users/pp/Documents/Codex/ido-account-deletion/ops/launch-release-20261112/host-preflight.py",
+    "sourceSha256": "52397f828bbd1cf985265260c893677f444b07376b9c23e28ee5b26486c76c5b",
+    "sourceBytes": 16753,
+    "wrapperSha256": "9db0282fbeba230137e9c441dd10d17ef2565633bc0be8f8fc52da521746cbea",
+    "commandSha256": "05a2000427498db9033f65218aac3ae8c11c3c87aa59e725e2c102ab2bf81118",
+    "commandBytes": 9223,
+    "commandCharacters": 9223,
+    "filesystemFallback": false,
+    "serverExecuted": false
+  },
+  "memoryWrapper": {
+    "tests": 8,
+    "passed": 8,
+    "failed": 0,
+    "skipped": 0,
+    "image": "sha256:65628631586afd191c189ac0477e3eebd592ba7cca2d18a224fc6c6899859c69",
+    "network": "none",
+    "rootFilesystem": "read-only",
+    "capabilities": "ALL dropped",
+    "hostDockerSocketMounted": false,
+    "repositoryMounted": false,
+    "mount": "only this staging folder, read-only",
+    "hostname": "synthetic fixture uses ido-staging-app-01 to exercise actual guard and collect path",
+    "actualDeliveredShellCommand": {
+      "exitCode": 2,
+      "status": "observed-with-blockers",
+      "expectedReason": "No host Docker CLI/socket, runtime, journal or production metadata in isolated fixture",
+      "toolSha256MatchesSource": true,
+      "memoryFilePathNotReportedAsHostState": true
+    },
+    "syntheticPayloadOnly": {
+      "successExitCode": 0,
+      "explicitNonzeroExitCode": 7,
+      "memfdWriteSealed": true,
+      "sourceDigestReadThroughFile": true
+    },
+    "negativeChecks": [
+      "digest mismatch before allocation",
+      "memfd unavailable without disk fallback",
+      "allocation exception redaction",
+      "payload exception redaction",
+      "wrong hostname"
+    ],
+    "fixedDuringLocalValidation": "Normalized gzip header OS byte for Python 3.11 vs newer/Windows byte reproducibility"
+  },
+  "accountDeletionRecovery": {
+    "test": "tests/ops/account-deletion-recovery.test.mjs",
+    "runner": "node --test",
+    "tests": 18,
+    "passed": 18,
+    "failed": 0,
+    "skipped": 0,
+    "exitCode": 0,
+    "image": "sha256:ba285b744c7e413a9680f19df66860c4d8cb40f3c1cc4a127fc89593a050a6da",
+    "network": "none",
+    "rootFilesystem": "read-only",
+    "capabilities": "ALL dropped",
+    "user": "1000:1000",
+    "mounts": [
+      "current server read-only",
+      "current shared read-only",
+      "single test file read-only"
+    ],
+    "tmpfs": "/test-journals uid1000 gid1000 mode0700",
+    "hostDockerSocketMounted": false,
+    "reason": "Linux node:test suite cannot be accepted through ordinary jsdom/Vitest collection"
+  },
+  "daily30PeerReview": {
+    "blockingFindings": [],
+    "scope": "read-only source/CLI/real-PG test review",
+    "documentationUpdateOwner": "root",
+    "testsRerunByReviewer": false,
+    "limit": "Current policy verification is one repeatable-read snapshot; controller still owns quiescence and freshness"
+  },
+  "serverExecuted": false,
+  "servicesChanged": false,
+  "deploymentReady": false
+}

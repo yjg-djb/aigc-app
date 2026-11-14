@@ -1,0 +1,179 @@
+{
+  "format": "ido-takeover-local-validation-v1",
+  "date": "2026-11-14",
+  "baselineCommit": "c9c9d9c9cc2da1a52ca703c6870826350af3f421",
+  "candidateSourceCommit": "5b8f22741c25ff07b4ed0a75aa5667d47695ba01",
+  "checkpointTags": [
+    "codex/takeover-0149-before-fixes-20261114-v1",
+    "codex/takeover-0149-local-candidate-20261114-v1"
+  ],
+  "preservedExistingTrackedChange": "scripts/experience-catalog/delivery/display-images-verification.json",
+  "preservedExistingUntrackedFiles": true,
+  "fixes": {
+    "H01": {
+      "red": {
+        "failed": 5,
+        "passed": 2
+      },
+      "accountKey": "verified issuer+subject",
+      "preAuthentication": "address ceiling",
+      "identityCache": "request only, success and original failure"
+    },
+    "H02": {
+      "red": {
+        "failed": 4,
+        "passed": 3
+      },
+      "green": {
+        "passed": 7
+      },
+      "deliveryBarrier": "successful stale retirement",
+      "unrelatedMaintenanceContinues": true
+    }
+  },
+  "targetedRuns": [
+    {
+      "name": "H01/H02 and API runtime",
+      "files": 5,
+      "passed": 30,
+      "failed": 0
+    },
+    {
+      "name": "identity, management, mobile contracts and relevant quota/wearable tests",
+      "files": 11,
+      "passed": 173,
+      "failed": 0
+    },
+    {
+      "name": "receipt/cancel-production/notification/crowdfunding/purchase",
+      "files": 5,
+      "passed": 40,
+      "failed": 0,
+      "skipped": 0,
+      "database": "isolated local PostgreSQL"
+    },
+    {
+      "name": "daily30 existing + new readback",
+      "passed": 33,
+      "failed": 0,
+      "databaseTests": 28,
+      "structureTests": 5
+    },
+    {
+      "name": "host-preflight Linux",
+      "passed": 16,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "name": "memory-only delivery command Linux",
+      "passed": 8,
+      "failed": 0
+    },
+    {
+      "name": "quota/capability assertions and existing read-cache contract",
+      "passed": 20,
+      "failed": 0
+    },
+    {
+      "name": "candidate launcher and private-image serial follow-up",
+      "passed": 66,
+      "failed": 0,
+      "skipped": 3,
+      "testTimeoutMs": 30000,
+      "mobileBuilds": 0
+    },
+    {
+      "name": "edge private-image patch native node:test",
+      "passed": 5,
+      "failed": 0
+    },
+    {
+      "name": "account deletion recovery Linux native node:test",
+      "passed": 18,
+      "failed": 0,
+      "skipped": 0
+    }
+  ],
+  "countsAreSeparateRunsNotUniqueTotal": true,
+  "ordinaryFirstRun": {
+    "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\.tmp\\takeover-20261114-ordinary-tests.json",
+    "sha256": "3563222420d86b88d23a7f3bd5aa1ce13dd7b934caea19ce5d1097b1c96f61f1",
+    "success": false,
+    "total": 8358,
+    "passed": 6359,
+    "failed": 6,
+    "pending": 1993,
+    "followup": "Three stale assertions/cache isolation failures fixed. Three load-sensitive failures passed serial follow-up. Two node:test files need their own runner (one Linux-only), both independently passed. Ordinary collection configuration unchanged; no claim that the aggregate command passes."
+  },
+  "staticChecks": {
+    "typescriptBuild": "passed",
+    "serverTypes": "passed",
+    "targetedEslint": "passed",
+    "architecture": "passed, 670 modules",
+    "mobileGuardrails": "passed with existing candidate SDK/file-size warnings",
+    "bootstrapSyntax": "passed",
+    "releaseConsistency": {
+      "pass": 8,
+      "warn": 0,
+      "fail": 0,
+      "runtime": ".tmp/ido-launch0149-b542c7cfd8d1/runtime",
+      "ledgerScope": "new image-derived ledger matched by local migrated database; not host backup"
+    }
+  },
+  "readonlyCommand": {
+    "path": "01-服务器只读核对命令.txt",
+    "bytes": 9223,
+    "sha256": "05a2000427498db9033f65218aac3ae8c11c3c87aa59e725e2c102ab2bf81118",
+    "clipboardReadbackVerified": true,
+    "serverExecuted": true,
+    "observedResult": "user reported ROOT_LINUX_HOST_REQUIRED; stopped before collection"
+  },
+  "localFullStartup": {
+    "status": "launch0149-local-full-startup-passed",
+    "evidence": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\rehearsal-evidence-20261114.json",
+    "proof": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\.tmp\\ido-launch0149-b542c7cfd8d1\\startup-proof.json",
+    "proofSha256": "0bdac1050f04dda098c51e1016441cb2fec386d6b8c4599dcfd10331acf9d45e",
+    "sourceCommit": "5b8f22741c25ff07b4ed0a75aa5667d47695ba01",
+    "checks": 24,
+    "httpObservations": 101,
+    "ledgerRows": 137,
+    "policyChanged": false,
+    "apiImage": "sha256:d4df9fab3e00817359dedaf863ae78c11995a3076e7fbc442c44cdb15f3e69c8",
+    "agentImage": "sha256:ccd5c05288fbf6dc7cf274af74057398710e5f338529f71572af3f65d4f08a07",
+    "fullHostControllerExercised": false,
+    "externalDependencies": "isolated synthetic identity/object-store/signing"
+  },
+  "serverDeploymentVerified": false,
+  "serverChanged": false,
+  "paidCalls": 0,
+  "mobileBuilds": 0,
+  "remaining": [
+    "fresh user-executed host observation",
+    "server-image build and original provenance authentication",
+    "integrated 0149 host controller and its same-path rehearsal",
+    "writer quiescence + journal coverage + bound dual backup + restore verification",
+    "actual daily30 publication and readback",
+    "device business acceptance"
+  ],
+  "readonlyCommandRetry": {
+    "path": "01a-服务器只读核对命令-sudo.txt",
+    "bytes": 9231,
+    "sha256": "3caf6936675de16734521b67cda028fbcdee51bdaadcb537a09b7223ad5f6b3e",
+    "change": "sudo -- prefix only; embedded tested script unchanged",
+    "clipboardReadbackVerified": true,
+    "hostPrivilegeChangeAccepted": false,
+    "status": "awaiting user result"
+  },
+  "hostObservationAttempts": [
+    {
+      "source": "user pasted original JSON",
+      "status": "refused",
+      "code": "ROOT_LINUX_HOST_REQUIRED",
+      "deploymentReady": false,
+      "servicesChanged": false,
+      "databaseWrites": 0,
+      "factsCollected": false
+    }
+  ]
+}

@@ -1,5 +1,43 @@
 # launch0149 管理网站装配
 
+## 当前候选：2026-11-14
+
+当前固定源码为 `5b8f22741c25ff07b4ed0a75aa5667d47695ba01`，对应检查点 `codex/takeover-0149-local-candidate-20261114-v1`。API、Agent 和管理网站均为本地构建；没有部署、安装包构建或付费模型调用。管理端 58 项资源的路径、长度和摘要与 2026-11-13 产物逐项相同，构建清单重新绑定本次服务端修复后的提交。
+
+- 源码目录：`.tmp/launch0149-management-20261114-v1/source`，1051 个文件。
+- 源码清单 SHA256：`0b1ee4348161f4dd836106dd61486cd3738403926372a65179c2da0cfce91a5a`。
+- 网站目录：`.tmp/launch0149-management-20261114-v1/web`，58 项资源加构建清单。
+- 构建清单 SHA256：`235e751b300be8b6852d353f60d4e318ce704786a768b46daa27824ef3569126`。
+- 转换后服务清单 SHA256：`e6747a094deb1c901c1e900805913af535100f40c104ac4fe3c9a1d6043e203c`。
+- 完整 runtime：`.tmp/ido-launch0149-b542c7cfd8d1/runtime`。
+- 新汇总：`ops/launch-release-20261112/rehearsal-evidence-20261114.json`；过程日志及退出码：`.tmp/launch0149-validation-20261114-v1/`。
+
+使用本机 Node 24.22.1、Vite 6.3.5 及已安装依赖，未安装或升级依赖。源码导出、构建前后逐文件检查和 bundle budget 通过；初始 JS gzip 87743 字节，CSS gzip 12615 字节。管理网站装配测试 11/11、runtime 装配测试 17/17 通过。
+
+实际 API/Agent/edge 完整启动演练 24 项检查、101 次 HTTP 观察通过，包括预期拒绝请求；隔离 PostgreSQL 从 0148 迁移至 0149、核对 137 行 ledger，`policyChanged=false`。实际 edge 校验管理端深链接和全部可服务资源，通知由 API 进程投递成功。演练的 5 个容器、1 个内部网络、6 个卷、2 个临时镜像标签已清理，2 个构建产物保留。
+
+发布一致性命令使用本次新 runtime，8 PASS / 0 WARN / 0 FAIL：
+
+```powershell
+node scripts/check-release-consistency.mjs .tmp/ido-launch0149-b542c7cfd8d1/runtime --execution-id 34bcd68236c945dcaa6c181b1d505867 --sealed-ledger .tmp/launch0149-validation-20261114-v1/consistency-ledger-input.json
+```
+
+该 `--sealed-ledger` 输入是新镜像所导出 runtime ledger 的格式适配，演练隔离库已与同一 ledger 比对；它不是线上主机 ledger 或备份凭证。尚未证明完整线上 controller、主机停写和双库备份恢复、线上 journal 密钥及基线、daily-30 在线发布、管理端浏览器登录、真机完整业务验收。没有新 IPA/APK/EAS。
+
+复现入口（输出目录必须全新，不覆盖本次证据）：
+
+```powershell
+node ops/unified-release-20261107/prepare-web.mjs 5b8f22741c25ff07b4ed0a75aa5667d47695ba01 <new-build-root>/source
+node ops/designer-workspace/build-purchase-management.mjs <new-build-root>/source <new-build-root>/web 0b1ee4348161f4dd836106dd61486cd3738403926372a65179c2da0cfce91a5a
+python -I -B ops/launch-release-20261112/rehearse-startup.py --images .tmp/launch-release-20261114-5b8f2274/local-image-receipt.json --management-build <new-build-root>
+```
+
+源码、构建清单 pins 在 `management-web-derive.py` 中固定，`test_management_web_derive.py` 读取本次构建目录。以后提交或构建摘要变化必须同步审查 pins，不将旧证据改写为新结果。
+
+## 历史记录：2026-11-12
+
+以下保留当时的提交、产物和未完成事项；不代表当前固定 pins。2026-11-13 的演练记录另见 `rehearsal-evidence-20261113.json`，本次未覆盖。
+
 本地网站构建与验证完成，未部署，未构建 APP。
 
 ## 固定产物
