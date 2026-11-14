@@ -31,14 +31,16 @@ def run(O,inputs,journal,config):
     B=daily.backup_module();M=load('/backup-inputs/maintenance_backup.py')
     owner=O.DbOnlyOwner(inputs,journal,str(uuid.uuid4()),'a'*64,operation_guard=lambda _:True)
     identifier=config['executionId'];prefix='ido-maintenance-backup-test-'+identifier
-    volume=prefix+'-journal';helper=prefix+'-reader';created=False;result=None;key_refused=False;migration=None
+    volume=config['external']['paths']['journal'] if config.get('realServicesCase') else prefix+'-journal'
+    helper=prefix+'-reader';created=False;result=None;key_refused=False;migration=None;services=None
+    real_services=load('/backup-inputs/test_real_services.py') if config.get('realServicesCase') else None
     helpers={helper:(LABEL,identifier)}
     scope=owner.D.RUNTIME.render_template(identifier,journal.pin)['compose']['services']['api']['environment']['ACCOUNT_DELETION_JOURNAL_SCOPE']
     def node(program,root=False):
         return command(['run','--rm','--pull=never','--network','none','--name',helper,'--label',LABEL+'='+identifier,
             '--read-only','--user','0:0' if root else '1000:1000','--cap-drop','ALL',
             *(['--cap-add','CHOWN'] if root else []),'--security-opt','no-new-privileges',
-            '--mount','type=volume,src='+volume+',dst=/journal','--entrypoint','node',API_IMAGE,'--input-type=module','-e',program],timeout=45)
+            '--mount',('type=bind,src=' if real_services else 'type=volume,src=')+volume+',dst=/journal','--entrypoint','node',API_IMAGE,'--input-type=module','-e',program],timeout=45)
     reader="""import {readFileSync} from 'node:fs';
 import {createAccountDeletionJournal} from '/app/server/storage/account-deletion-journal.ts';
 const key=Buffer.from(readFileSync('/journal/key','ascii'),'base64');
@@ -59,7 +61,8 @@ console.log(JSON.stringify({coverage:j.coverage(),checkpoint:await j.checkpoint(
             B.SOURCES[name]=(role,env['POSTGRES_USER'],env['POSTGRES_DB'],spec['image'])
             setup="CREATE ROLE fixture_backup_reader NOLOGIN; CREATE TABLE public.fixture_rows(id int primary key, value text); INSERT INTO public.fixture_rows VALUES(1,'one'),(2,'two'); CREATE SCHEMA fixture_extra; CREATE TABLE fixture_extra.audit(id int); INSERT INTO fixture_extra.audit VALUES(3); GRANT SELECT ON public.fixture_rows TO fixture_backup_reader;"
             command(['container','exec',ids[role],'psql','-X','-v','ON_ERROR_STOP=1','-U',env['POSTGRES_USER'],'-d',env['POSTGRES_DB'],'-c',setup])
-        if config.get('migrationCase'):
+        if real_services:real_services.seed(owner,B,config,helpers)
+        if config.get('migrationCase') and not real_services:
             seed_name=prefix+'-seed';helpers[seed_name]=(LABEL,identifier)
             seed="""import {readFileSync} from 'node:fs';
 import {createPostgresDatabase} from '/app/server/storage/postgres/database.ts';
@@ -90,7 +93,7 @@ finally {await db.close();}
                     '--input-type=module','-e',seed],payload,timeout=180,limit=65536))
                 assert seeded=={'status':'real-0148-seeded','rows':136},seeded
             finally:frame[:]=b'\0'*len(frame);credentials.close();connection=None;payload=None
-        command(['volume','create','--label',LABEL+'='+identifier,volume]);created=True
+        if not real_services:command(['volume','create','--label',LABEL+'='+identifier,volume]);created=True
         node("import fs from 'node:fs';import crypto from 'node:crypto';if(fs.readdirSync('/journal').length)throw Error('NOT_EMPTY');fs.mkdirSync('/journal/data',{mode:0o700});fs.chownSync('/journal/data',1000,1000);fs.writeFileSync('/journal/key',crypto.randomBytes(32).toString('base64'),{flag:'wx',mode:0o400});fs.chownSync('/journal/key',1000,1000);",root=True)
         baseline=json.loads(node(reader.replace('MODE','j.initializeCoverage();')))
         good=output/'good';good.mkdir(mode=0o700)
@@ -149,6 +152,7 @@ finally {await db.close();}
             else:raise AssertionError('Repeated migration dispatched')
             assert len(calls)==count and owner.report()['databaseIds']==ids
             migration['replayRefusedBeforeDispatch']=True
+            if real_services:services=real_services.promote(owner,B,config,migration,helpers)
     finally:
         owner.close()
         for name,(label,value) in helpers.items():
@@ -159,13 +163,13 @@ finally {await db.close();}
                 command(['container','rm','-f',remaining.decode()])
         if created:
             item=json.loads(command(['volume','inspect',volume]))[0]
-            assert item['Labels']=={LABEL:identifier} and item['Name']==volume
+            assert item['Labels']=={real_services.LABEL if real_services else LABEL:identifier} and item['Name']==volume
             assert not command(['container','ls','-aq','--filter','volume='+volume]).strip()
             command(['volume','rm',volume])
     assert result is not None and key_refused and journal.snapshot['status']=='stopped'
     print(json.dumps(dict(status='passed',caseCount=4 if migration else 2,realDatabaseServices=2,realJournalAndCheckpoint=True,
         realSnapshotDumpEncryptionAndRestore=True,rolesAndAllSchemaFingerprintVerified=True,
         applicationBackupBindingValidatorPassed=True,wrongRecoveredKeyRefused=key_refused,
-        backup=result,migration=migration,sourceVolumesRetained=True,testJournalVolumeRemoved=True,
+        backup=result,migration=migration,services=services,sourceVolumesRetained=True,testJournalVolumeRemoved=True,
         keyWrappingFixtureOnly=True,independentRecoveryCustodyVerified=False,
         writerControlsFixtureOnly=True,productionEvidence=False,deploymentReady=False)))

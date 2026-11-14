@@ -1,0 +1,13 @@
+Traceback (most recent call last):
+  File "/ops/test_staged_owner_linux.py", line 738, in <module>
+    elif sys.argv[1:]==['--linux']:linux_runner()
+                                   ^^^^^^^^^^^^^^
+  File "/ops/test_staged_owner_linux.py", line 349, in linux_runner
+    try:load('/backup-inputs/test_maintenance_backup_linux.py').run(O,inputs,journal,c)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/backup-inputs/test_maintenance_backup_linux.py", line 155, in run
+    if real_services:services=real_services.promote(owner,B,config,migration,helpers)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/backup-inputs/test_real_services.py", line 304, in promote
+    raise AssertionError(dict(code=str(error),frames=frames,diagnostics=diagnostics,mismatches=mismatches)) from None
+AssertionError: {'code': 'BACKUP_COMMAND_FAILED', 'frames': [{'file': 'test_real_services.py', 'line': 277, 'function': 'promote'}, {'file': 'staged-owner.py', 'line': 551, 'function': 'promote'}, {'file': 'test_real_services.py', 'line': 261, 'function': 'start'}, {'file': 'backup-rehearsal.py', 'line': 103, 'function': 'command'}, {'file': 'backup-rehearsal.py', 'line': 36, 'function': 'require'}], 'diagnostics': [{'role': 'app-db', 'status': 'running', 'exitCode': 0, 'codes': []}, {'role': 'identity-db', 'status': 'running', 'exitCode': 0, 'codes': []}, {'role': 'edge', 'status': 'running', 'exitCode': 0, 'codes': ['CANDIDATE_EDGE_READY']}, {'role': 'identity', 'status': 'running', 'exitCode': 0, 'codes': []}, {'role': 'agent', 'status': 'running', 'exitCode': 0, 'codes': []}, {'role': 'app-db', 'inspectionFailed': True}, {'role': 'identity-db', 'inspectionFailed': True}, {'role': 'edge', 'inspectionFailed': True}, {'role': 'identity', 'inspectionFailed': True}, {'role': 'agent', 'inspectionFailed': True}], 'mismatches': []}

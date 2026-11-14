@@ -87,7 +87,7 @@ def fixture(source, identifier, destination, *, promotion=False, migration=False
                       fixtureOnly=True, productionEvidence=False,promotionFixture=promotion)
 
 
-def local_runner(*, promotion=False, database_observation=False, backup_dependencies=None, migration_case=None):
+def local_runner(*, promotion=False, database_observation=False, backup_dependencies=None, migration_case=None, services_case=None):
     assert sys.platform == 'win32', 'Explicit desktop-linux Windows test runner required'
     modules = Path(__file__).resolve().parent
     helper = load(modules/'staged-test-fixture.py')
@@ -116,6 +116,11 @@ def local_runner(*, promotion=False, database_observation=False, backup_dependen
                 **{name:repository/'ido-ai-engine/backend/migrations'/name for name in
                    ('0002_creative_profiles.sql','0003_durable_creative_tasks.sql','0005_model_invocation_allowances.sql')},
             }.items():backup_sources[name]=dict(path=str(path),sha256=sha(path.read_bytes()))
+    real_services=load(modules/'test_real_services.py') if services_case else None
+    if real_services:
+        assert migration_case=='success' and backup_dependencies
+        for name,path in real_services.sources(repository,modules).items():
+            backup_sources[name]=dict(path=str(path),sha256=sha(path.read_bytes()))
     run = Path(__file__).resolve().parents[2]/'.tmp'/('staged-owner-linux-' + uuid.uuid4().hex)
     run.mkdir(parents=True, exist_ok=False)
     source = helper.write_tree(prepared, run)
@@ -147,6 +152,20 @@ def local_runner(*, promotion=False, database_observation=False, backup_dependen
         assert identifier != ORIGINAL_ID
         assert sha((source/'ai-deployment-manifest.json').read_bytes()) == prepared['derivedPins']['manifest']
         data, config = fixture(source,identifier,mountpoint,promotion=promotion,migration=migration_case is not None)
+        if real_services:
+            external=real_services.provision(docker,modules,controller_image,identifier,created)
+            public=docker(['run','--rm','--pull=never','--network','none','--read-only',
+                '--mount','type=bind,src='+external['paths']['external']+',dst=/external,readonly',
+                controller_image,'python','-c',"import json,pathlib;print(json.dumps({n:(pathlib.Path('/external/public')/n).read_text() for n in ('ca.pem','fixture-dns.cjs')}))"])
+            config['_publicFixtureBytes']={n:v.encode() for n,v in json.loads(public.stdout).items()}
+            data,config=real_services.adapt(data,config,external,services_case)
+            for role in ('api','agent','app-db','identity','edge'):
+                image=json.loads(data['runtime/linux-runtime-template.json'])['compose']['services'][role]['image']
+                assert json.loads(docker(['image','inspect',image]).stdout)[0]['Id']==image
+            # Only original fixed loopback port; refuse a collision before startup.
+            docker(['run','--rm','--pull=never','--network','host',controller_image,'python','-c',
+                "import socket;s=socket.socket();s.bind(('127.0.0.1',18443));s.close()"])
+
         config['databaseObservationFixture']=database_observation
         if backup_dependencies is not None:
             config['backupFixture']=True;config['backupSourcePins']=backup_sources;config['backupDependencies']=dependencies
@@ -194,7 +213,7 @@ for path in root.rglob('*'):
             args=['volume','create','--driver','local']
             for key,value in row['labels'].items():args += ['--label',key+'='+value]
             docker([*args,row['name']]);created['volumes'].append(row['name'])
-        args=['run','--rm','--pull=never','--network','none','--name',controller_name,'--label',LABEL+'='+identifier,
+        args=['run','--rm','--pull=never','--network','host' if real_services else 'none','--name',controller_name,'--label',LABEL+'='+identifier,
               '--read-only','--pids-limit','256','--memory','768m','--security-opt','no-new-privileges',
               '--tmpfs','/tmp:rw,nosuid,nodev,mode=1777','--tmpfs','/run:rw,nosuid,nodev,mode=755',
               '--tmpfs','/var/lib/ido-mobile-candidate-v1:rw,nosuid,nodev,mode=700',
@@ -204,8 +223,9 @@ for path in root.rglob('*'):
               '--mount','type=bind,src='+mountpoint+',dst='+mountpoint+',readonly',
               '--mount','type=bind,src=/var/run/docker.sock,dst=/var/run/docker.sock',
               *(['--mount','type=bind,src='+str(run/'backup-inputs')+',dst=/backup-inputs,readonly'] if backup_dependencies else []),
+              *(['--mount','type=bind,src='+external['paths']['external']+',dst=/external,readonly'] if real_services else []),
               controller_image,'python','-B','/ops/test_staged_owner_linux.py','--linux']
-        result=docker(args,timeout=600,check=False)
+        result=docker(args,timeout=900 if real_services else 600,check=False)
         (run/'stdout.txt').write_bytes(result.stdout);(run/'stderr.txt').write_bytes(result.stderr)
         assert result.returncode == 0, result.stderr.decode(errors='replace')[-7000:]
         proof=json.loads(result.stdout)
@@ -260,8 +280,13 @@ marker.unlink();root.rmdir()
 """
             docker(['run','--rm','--pull=never','--network','none','--mount','type=bind,src=/opt,dst=/host-opt',
                     PYTHON_IMAGE,'python','-B','-c',cleanup,prefix,identifier])
+        if real_services and 'external' in locals():real_services.cleanup(docker,modules,controller_image,external)
         for name in reversed(created['volumes']):
-            item=json.loads(docker(['volume','inspect',name]).stdout)[0]
+            inspected=docker(['volume','inspect',name],check=False)
+            if inspected.returncode:
+                assert not docker(['volume','ls','-q','--filter','name=^'+name+'$']).stdout.strip()
+                continue
+            item=json.loads(inspected.stdout)[0]
             labels=item.get('Labels') or {}
             assert labels.get(LABEL)==identifier or labels.get('io.ido.mobile-candidate-deployment')==identifier
             assert not docker(['container','ls','-aq','--filter','volume='+name]).stdout.strip()
@@ -282,12 +307,14 @@ def linux_runner():
     names=('CANDIDATE_APP_DB_PASSWORD','CANDIDATE_IDENTITY_DB_PASSWORD','CANDIDATE_A_PASSWORD','CANDIDATE_B_PASSWORD')
     secret=dict(format='ido-linux-runtime-credentials-v1',executionId=identifier,secrets={key:secrets.token_hex(32) for key in names})
     (credential/'runtime').write_bytes(canonical(secret));os.chown(credential/'runtime',1000,1000);(credential/'runtime').chmod(0o400)
-    if c.get('promotionFixture'):
+    if c.get('promotionFixture') or c.get('realServicesCase'):
         ai=dict(format='ido-ai-credentials-v1',executionId=identifier,secrets={
             'ALIYUN_ACCESS_KEY_ID':'LTAI'+secrets.token_hex(16),'ALIYUN_SECRET_ACCESS_KEY':secrets.token_hex(32),
             'ARK_API_KEY':secrets.token_hex(32),'AGENT_SERVICE_TOKEN':secrets.token_hex(32)})
+        if c.get('realServicesCase'):ai['secrets']['ALIYUN_ACCESS_KEY_ID']='LTAIsynthetic000000'
         (credential/'ai').write_bytes(canonical(ai));os.chown(credential/'ai',1000,1000);(credential/'ai').chmod(0o400)
         ai=None
+    if c.get('realServicesCase'):load('/ops/test_real_services.py').bootstrap(c,credential)
     os.chown('/var/lib/ido-mobile-candidate-v1',1000,1000);os.chmod('/var/lib/ido-mobile-candidate-v1',0o700)
     negatives=[]
     for kind in ('extra-cache','empty-cache','non-root-code','missing-code'):
@@ -703,6 +730,7 @@ def linux_promotion_cases(O, inputs, journal, config):
 
 if __name__=='__main__':
     if sys.argv[1:]==['--local']:local_runner()
+    elif len(sys.argv)==4 and sys.argv[1]=='--real-services-local':local_runner(backup_dependencies=sys.argv[2],migration_case='success',services_case=sys.argv[3])
     elif sys.argv[1:]==['--promotion-local']:local_runner(promotion=True)
     elif sys.argv[1:]==['--database-observation-local']:local_runner(database_observation=True)
     elif len(sys.argv)==3 and sys.argv[1]=='--backup-local':local_runner(backup_dependencies=sys.argv[2])

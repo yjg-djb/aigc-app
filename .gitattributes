@@ -247,3 +247,14 @@ ops/launch-release-20261112/test_maintenance_migration.py text eol=lf
 ops/launch-release-20261112/maintenance-migration-validation.json -text
 ops/launch-release-20261112/maintenance-migration-evidence/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
 ops/launch-release-20261112/maintenance-migration-evidence/**/*.bin binary
+
+ops/launch-release-20261112/test_real_services.py text eol=lf
+
+ops/launch-release-20261112/real-services-provider.mjs text eol=lf
+
+ops/launch-release-20261112/real-services-dns.cjs text eol=lf
+
+ops/launch-release-20261112/prepare-local-service-fixtures.py text eol=lf
+
+ops/launch-release-20261112/real-services-validation.json -text
+ops/launch-release-20261112/real-services-evidence/** -text whitespace=trailing-space,space-before-tab,cr-at-eol

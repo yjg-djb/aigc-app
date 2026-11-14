@@ -1,0 +1,46 @@
+{
+  "status": "passed",
+  "results": [
+    {
+      "name": "test_staged_runtime_derive.py",
+      "returnCode": 0,
+      "count": 12
+    },
+    {
+      "name": "test_staged_promotion.py",
+      "returnCode": 0,
+      "count": 11
+    },
+    {
+      "name": "test_staged_runner.py",
+      "returnCode": 0,
+      "count": 16
+    }
+  ],
+  "files": {
+    "test_staged_promotion.py.stderr": {
+      "bytes": 115,
+      "sha256": "d30255601813fb1590023401a717cf99fc125120f86637b523bc9ec6c53f4284"
+    },
+    "test_staged_promotion.py.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "test_staged_runner.py.stderr": {
+      "bytes": 2523,
+      "sha256": "f1e360d6cc06894a2c76075f568c3104b4817c2c937412d6083756119c4064b5"
+    },
+    "test_staged_runner.py.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "test_staged_runtime_derive.py.stderr": {
+      "bytes": 1816,
+      "sha256": "dcfe11edb98a44d8c34c516590d4e42d27e75b0e2bca2f15612d075fce343dae"
+    },
+    "test_staged_runtime_derive.py.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  }
+}

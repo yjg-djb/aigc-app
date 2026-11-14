@@ -1,5 +1,6 @@
 """Pure bytes and drop-in interface tests; no effective systemd assertion."""
 import copy
+import ast
 import importlib.util
 import json
 import os
@@ -7,6 +8,8 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+import types
+from pathlib import PurePosixPath
 from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parent
@@ -49,6 +52,32 @@ class Derivation(unittest.TestCase):
         self.assertEqual(plan['parentManifestSha256'],self.pins['manifest'])
         self.assertEqual(plan['credentialPaths'],D.CREDENTIALS)
         self.assertNotIn(b'BEGIN PRIVATE KEY',self.output[D.PLAN])
+
+    def test_journal_mounts_are_api_only_and_never_copied_as_public_files(self):
+        tree=ast.parse(self.output['runtime/linux-start.py'])
+        function=next(node for node in tree.body if isinstance(node,ast.FunctionDef) and node.name=='inspect_public_mounts')
+        def require(value,code='MOUNT_REFUSED'):
+            if not value:raise ValueError(code)
+        scope=dict(DOCKER=types.SimpleNamespace(resource_id=lambda value:value),require=require,PurePosixPath=PurePosixPath)
+        exec(compile(ast.Module(body=[function],type_ignores=[]),'generated-linux-start','exec'),scope)
+        check=scope['inspect_public_mounts']
+        source='/var/lib/ido-account-deletion/'+D.ID+'/journal'
+        key='/etc/ido-account-deletion/'+D.ID+'/key'
+        mounts=[dict(type='bind',source=src,target=target,read_only=readonly,bind={'create_host_path':False})
+            for src,target,readonly in ((source,'/var/lib/ido-account-deletion/journal',False),(key,'/run/ido-account-deletion/key',True))]
+        service=dict(labels={'io.ido.mobile-candidate-role':'api'},user='1000:1000',read_only=True,volumes=mounts)
+        container=dict(Id='c'*64,Mounts=[dict(Type='bind',Source=m['source'],Destination=m['target'],RW=not m['read_only']) for m in mounts])
+        def command(*_):raise AssertionError('Private key or mutable journal copied')
+        self.assertEqual(check(command,container,service,[]),[])
+        for kind in ('role','rw','target','extra','inspect','unknown-source'):
+            bad=copy.deepcopy(service);observed=copy.deepcopy(container)
+            if kind=='role':bad['labels']['io.ido.mobile-candidate-role']='agent'
+            if kind=='rw':bad['volumes'][1]['read_only']=False
+            if kind=='target':bad['volumes'][1]['target']='/tmp/key'
+            if kind=='extra':bad['volumes'][1]['bind']['propagation']='shared'
+            if kind=='inspect':observed['Mounts'][1]['RW']=True
+            if kind=='unknown-source':bad['volumes'][1]['source']='/tmp/key'
+            with self.subTest(kind=kind),self.assertRaises(ValueError):check(command,observed,bad,[])
 
     def test_non_db_specs_only_relocated(self):
         before=D.decode(self.files[D.TEMPLATE]);after=D.decode(self.output[D.TEMPLATE])

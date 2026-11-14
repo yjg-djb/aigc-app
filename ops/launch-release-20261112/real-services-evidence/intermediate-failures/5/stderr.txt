@@ -1,0 +1,13 @@
+Traceback (most recent call last):
+  File "/ops/test_staged_owner_linux.py", line 738, in <module>
+    elif sys.argv[1:]==['--linux']:linux_runner()
+                                   ^^^^^^^^^^^^^^
+  File "/ops/test_staged_owner_linux.py", line 349, in linux_runner
+    try:load('/backup-inputs/test_maintenance_backup_linux.py').run(O,inputs,journal,c)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/backup-inputs/test_maintenance_backup_linux.py", line 155, in run
+    if real_services:services=real_services.promote(owner,B,config,migration,helpers)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/backup-inputs/test_real_services.py", line 310, in promote
+    raise AssertionError(dict(code=str(error),frames=frames,diagnostics=diagnostics,mismatches=mismatches)) from None
+AssertionError: {'code': 'DOCKER_COMMAND_FAILED', 'frames': [{'file': 'test_real_services.py', 'line': 283, 'function': 'promote'}, {'file': 'staged-owner.py', 'line': 551, 'function': 'promote'}, {'file': 'test_real_services.py', 'line': 269, 'function': 'start'}, {'file': 'staged-owner.py', 'line': 463, 'function': '_start_service'}, {'file': 'linux-docker.py', 'line': 436, 'function': 'create_container'}, {'file': 'staged-owner.py', 'line': 206, 'function': 'command'}, {'file': 'linux-docker.py', 'line': 327, 'function': 'bounded_command'}, {'file': 'linux-docker.py', 'line': 44, 'function': 'require'}], 'diagnostics': [{'role': 'app-db', 'status': 'running', 'exitCode': 0, 'codes': []}, {'role': 'identity-db', 'status': 'running', 'exitCode': 0, 'codes': []}, {'role': 'edge', 'status': 'running', 'exitCode': 0, 'codes': ['CANDIDATE_EDGE_READY']}, {'role': 'identity', 'status': 'running', 'exitCode': 0, 'codes': []}, {'role': 'agent', 'status': 'running', 'exitCode': 0, 'codes': []}, {'role': 'app-db', 'inspectionFailed': True}, {'role': 'identity-db', 'inspectionFailed': True}, {'role': 'edge', 'inspectionFailed': True}, {'role': 'identity', 'inspectionFailed': True}, {'role': 'agent', 'inspectionFailed': True}], 'mismatches': []}

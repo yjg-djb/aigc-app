@@ -95,6 +95,32 @@ def derive(files, pins, modules, module_pins, *, authority, operation):
     old = ast.get_source_segment(text, nodes[0].value)
     require(text.count(old) == 1, 'STAGED_DERIVE_RELEASE_ANCHOR')
     output[name] = text.replace(old, repr(('srv', 'ido-mobile-candidate-v1', PurePosixPath(AFTER).name, 'release')), 1).encode()
+    # Journal storage is mutable and the key is private. Neither belongs to the
+    # public launcher-copy/hash loop. Validate the exact API-only bind contract;
+    # the API recovery loader still checks filesystem metadata and authenticates
+    # coverage with the key before opening its listener.
+    name = 'runtime/linux-start.py'
+    anchor = '        spec = expected.get(PurePosixPath(mount["source"]).name)'
+    require(output[name].count(anchor.encode()) == 1, 'STAGED_DERIVE_JOURNAL_MOUNT_ANCHOR')
+    branch = '''        journal_mounts = {
+            "/var/lib/ido-account-deletion/ID/journal": ("/var/lib/ido-account-deletion/journal", False),
+            "/etc/ido-account-deletion/ID/key": ("/run/ido-account-deletion/key", True),
+        }
+        if mount["source"] in journal_mounts:
+            target, readonly = journal_mounts[mount["source"]]
+            require(service.get("labels", {}).get("io.ido.mobile-candidate-role") == "api"
+                    and service.get("user") == "1000:1000" and service.get("read_only") is True,
+                    "START_JOURNAL_SERVICE_INVALID")
+            require(mount == {"type": "bind", "source": mount["source"], "target": target,
+                    "read_only": readonly, "bind": {"create_host_path": False}}, "START_JOURNAL_MOUNT_INVALID")
+            matches = [item for item in container.get("Mounts", []) if item.get("Destination") == target]
+            require(len(matches) == 1 and matches[0].get("Type") == "bind"
+                    and matches[0].get("Source") == mount["source"] and matches[0].get("RW") is (not readonly),
+                    "START_JOURNAL_MOUNT_INSPECT_MISMATCH")
+            continue
+'''.replace('/ID/', '/' + ID + '/')
+    output[name] = output[name].replace(anchor.encode(), (branch + anchor).encode(), 1)
+    compile(output[name], name, 'exec')
     template = decode(output[TEMPLATE])
     output[TEMPLATE] = canonical(template)
     template_pin = sha(output[TEMPLATE])

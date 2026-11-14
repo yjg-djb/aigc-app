@@ -152,7 +152,7 @@
     "host historical release and 110-file disk snapshot authenticated; verify actual Docker image contents and live database ledger",
     "server-image build and original provenance authentication",
     "integrated 0149 host controller and its same-path rehearsal",
-    "writer quiescence + journal coverage + bound dual backup + restore verification",
+    "host writer controls, independent journal/key retrieval and real-host backup custody; local bound backup/restore/migration/service chain passed",
     "actual daily30 publication and readback",
     "device business acceptance"
   ],
@@ -2100,6 +2100,19 @@
     "completeExecutionPackage": false,
     "wholePackageRehearsal": false,
     "hostAuthorizationFixtureOnly": true,
+    "serverChanged": false
+  },
+  "sameOwnerRealServiceChain": {
+    "status": "local-continuous-stage-passed",
+    "evidence": "ops/launch-release-20261112/real-services-validation.json",
+    "controlTests": 39,
+    "continuousScenarios": 2,
+    "realServices": 6,
+    "appBackupTables": 232,
+    "ledgerRows": 137,
+    "databaseIdsUnchanged": true,
+    "apiFailureStopAndMigrationRecordVerified": true,
+    "wholeReleaseRehearsal": false,
     "serverChanged": false
   }
 }
