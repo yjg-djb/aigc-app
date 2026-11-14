@@ -1,0 +1,42 @@
+{
+  "archivesSaved": 0,
+  "buildReady": false,
+  "code": "AUDIT_API_SIBLING_LAYERS",
+  "completedAt": "2026-11-14T10:04:45.083207+00:00",
+  "containersCreated": 0,
+  "continuouslyProtected": false,
+  "coverageInitialized": false,
+  "credentialFilesRead": false,
+  "crossPhaseAtomic": false,
+  "databaseWrites": 0,
+  "deploymentReady": false,
+  "format": "ido-launch0149-combined-observation-v1",
+  "imagesBuilt": 0,
+  "mobileBuilds": 0,
+  "modulePins": {
+    "image": {
+      "bytes": 28701,
+      "sha256": "abcd9f3ab2d4d0a9375c6b2f2f5e19473d3d2590d62dd9d2c253da4964bda3f4"
+    },
+    "lifecycle": {
+      "bytes": 11545,
+      "sha256": "879493900b9b134b3bb6adcbfc06511062fc46619af5e52d000171ceb90aa919"
+    }
+  },
+  "paidCalls": 0,
+  "phase": "image",
+  "phases": {
+    "image": {
+      "code": "AUDIT_API_SIBLING_LAYERS",
+      "completedAt": "2026-11-14T10:04:45.083190+00:00",
+      "startedAt": "2026-11-14T10:04:33.876498+00:00",
+      "status": "refused"
+    },
+    "lifecycle": {
+      "status": "not-run"
+    }
+  },
+  "servicesChanged": false,
+  "startedAt": "2026-11-14T10:04:33.875868+00:00",
+  "status": "combined-observation-refused"
+}

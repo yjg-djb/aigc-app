@@ -396,7 +396,7 @@
   },
   "combinedReadonlyCommand": {
     "format": "ido-launch0149-combined-command-delivery-v1",
-    "status": "reviewed-command-awaiting-user-host-execution",
+    "status": "user-executed-image-phase-refused",
     "command": "06-服务器镜像与托管状态-只读-sudo.txt",
     "commandPin": {
       "bytes": 33102,
@@ -445,7 +445,7 @@
     "mobileBuilds": 0,
     "buildReady": false,
     "deploymentReady": false,
-    "serverExecuted": false,
+    "serverExecuted": true,
     "clipboardReadbackVerified": true,
     "evidence": {
       "06-组合封装本地验证.json": {
@@ -524,7 +524,11 @@
       "characters": 33102,
       "sha256": "64fd246ee7be35d0e393172d4b18720320846ebe1c92c03b9b331dcc1a7de1a0",
       "method": "desktop PowerShell Set-Clipboard/Get-Clipboard -Raw exact equality and UTF-8 SHA256"
-    }
+    },
+    "userObservation": "06-镜像与托管状态-用户回传-v1.json",
+    "observedCode": "AUDIT_API_SIBLING_LAYERS",
+    "observedAt": "2026-11-14T10:04:45.083207+00:00",
+    "lifecycleObserved": false
   },
   "hostControllerDesign": {
     "oldSupervisorRequiresAllSixServices": true,
@@ -631,5 +635,19 @@
     "deploymentReady": false,
     "paidCalls": 0,
     "mobileBuilds": 0
-  }
+  },
+  "combinedHostObservationAttempts": [
+    {
+      "source": "user-pasted JSON; whitespace normalized; terminal echo excluded",
+      "path": "06-镜像与托管状态-用户回传-v1.json",
+      "bytes": 1151,
+      "sha256": "f5793e1aadc7e8e1ea578f246b2768a2ddaae91fa221ae39faf27ddeafae8d81",
+      "observedAt": "2026-11-14T10:04:45.083207+00:00",
+      "status": "combined-observation-refused",
+      "code": "AUDIT_API_SIBLING_LAYERS",
+      "lifecycleObserved": false,
+      "servicesChanged": false,
+      "databaseWrites": 0
+    }
+  ]
 }
