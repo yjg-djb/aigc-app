@@ -2064,5 +2064,14 @@
     "fullServerFlowVerified": false,
     "serverActions": 0,
     "deploymentReady": false
+  },
+  "sameOwnerPromotion": {
+    "planStage": "C",
+    "status": "same-owner-promotion-library-verified",
+    "evidence": "../../ops/launch-release-20261112/staged-promotion-validation.json",
+    "evidenceSha256": "b64ac9b6744219abdfe13e17e9b914b7c3c2e5cb6cbf90c05a394e31d1020094",
+    "serverExecutionPackageReady": false,
+    "fullServerFlowVerified": false,
+    "deploymentReady": false
   }
 }

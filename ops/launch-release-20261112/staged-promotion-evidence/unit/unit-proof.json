@@ -1,0 +1,74 @@
+{
+  "status": "passed",
+  "scope": "unit-control-flow-not-host-rehearsal",
+  "sourcePins": {
+    "staged-owner.py": {
+      "bytes": 36599,
+      "sha256": "86ac1694c56a3b539dc3054bd847f1f920443dcf5e7e3a2c1ff83430677baf5c"
+    },
+    "staged-protocol.py": {
+      "bytes": 13433,
+      "sha256": "0c67ed989cd453846db14b128b27e75ba7209acd8dbff6bd7ae88776820c060f"
+    },
+    "staged-runner.py": {
+      "bytes": 12620,
+      "sha256": "ca36fb6ccdef7f06cae0539b2972a13d9e54fc5ef8720e5271287608060ed9cf"
+    },
+    "test_staged_promotion.py": {
+      "bytes": 14949,
+      "sha256": "56223176384d548da9cca2dfc892ca48ccd8566269ad249c21f706bbcd3cce2a"
+    },
+    "test_staged_protocol.py": {
+      "bytes": 4810,
+      "sha256": "6dc9f5e1f36562e151af8d1d19717a29a39180c2689976355fd89ce003c1ba9a"
+    },
+    "test_staged_runner.py": {
+      "bytes": 12976,
+      "sha256": "be368e7de5e6bc5507cc79015aed898099124167be47c8da3f3babcc5facf1d4"
+    },
+    "test_staged_owner_linux.py": {
+      "bytes": 40213,
+      "sha256": "f9972b694c0be187d809f01f920f9a8d19306a847b8201677c54eab5d3714a51"
+    }
+  },
+  "results": [
+    {
+      "pattern": "test_staged_promotion.py",
+      "exitCode": 0,
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stderr": {
+        "bytes": 2013,
+        "sha256": "90168eb669e38736a7f795a721a3cd387dced74dfa4c10e9cff586518c83d1dd"
+      }
+    },
+    {
+      "pattern": "test_staged_protocol.py",
+      "exitCode": 0,
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stderr": {
+        "bytes": 1605,
+        "sha256": "767ba2078585d83a28f490704112fec8d2c3bbb943a762c8730b6b19d12d9452"
+      }
+    },
+    {
+      "pattern": "test_staged_runner.py",
+      "exitCode": 0,
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stderr": {
+        "bytes": 2683,
+        "sha256": "288d1d35827eb72c29a63bf8132e57ec8b8eb9e237f1ae0a8aee206d8445bfd7"
+      }
+    }
+  ],
+  "tests": 38,
+  "deploymentReady": false
+}

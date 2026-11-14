@@ -166,7 +166,7 @@ class OwnerCallbacks(unittest.TestCase):
     def test_command_remaining_budget_and_expiry_before_docker(self):
         owner=self.bare();calls=[]
         owner.guard=lambda:None;owner.operation_guard=lambda action:True
-        owner.phase.value={'phase':'db-starting'};owner.startup_deadline=11
+        owner.phase.value={'phase':'db-starting','promotion':None};owner.startup_deadline=11
         owner.D=types.SimpleNamespace(bounded_command=lambda args,timeout:calls.append(timeout) or b'[]')
         with patch.object(O.time,'monotonic',return_value=10):owner.command(['container','inspect'],timeout=30)
         self.assertEqual(calls,[1])

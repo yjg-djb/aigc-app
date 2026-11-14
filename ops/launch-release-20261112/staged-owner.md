@@ -53,3 +53,11 @@ python -B ops/launch-release-20261112/test_staged_owner_linux.py --local
 ## 本地接入增量接续
 
 本页前文与08证据描述初版维护库。2026-11-14新增可选同线程健康callback、外部门禁和启动预算，并修正真实失败与停止信号同时发生的成功误报；默认参数保留原库调用方式。当前接口、可复跑测试与限制见[staged-runner](staged-runner.md)，最新分层实证见[10验证记录](../../deliverables/takeover-0149-20261114-v1/10-维护入口与服务接入本地验证.json)。初版回执保留其原始源码摘要，不冒充当前新增接口的证明。完整systemd+双库接入与promotion仍未完成。
+
+## 同owner服务提升（2026-11-14最新）
+
+`promote(evidence_sha256, authenticate=trusted_callable)`先核对当前双库健康、同进程及原Attachment，再将证据摘要和两个数据库ID写入v2阶段记录。只创建edge/identity/agent/api及缺少的网络；沿用已认证runtime的资源校验、凭据读取、启动帧和健康算法。普通JSON或force字段无法授权。控制器回调须认证真实停写、coverage、备份恢复、迁移及持续维护租约；该宿主回调尚未提供。
+
+`serve(stop, maintenance=callback)`允许同一owner完成数据库维护回调并提升，之后继续健康监督。回调失败保持失败分类，即使同时收到停止信号；不自动重发迁移或提升。所有失败只停止已登记资源并保留数据卷，未知结果保留记录。入口始终关闭；主CLI与原staged plan的生产接入标记仍为未接通。
+
+[本轮验证](staged-promotion-validation.json)包含38项定向测试、18场真实双库案例、4项文件反例和2场真实六容器串联。四应用服务及TLS/健康/授权为合成夹具，实际API/Agent全链仍需最终整包演练。前文的DB-only与promotion固定拒绝描述保留作初始阶段说明，以本节为当前库能力。

@@ -55,3 +55,7 @@ python -B ops/launch-release-20261112/test_staged_owner_linux.py --local
 后续仍缺真实停止态模板交接、实际 unit/凭据路径认证、根部署 lease 及相关 timer/service/在途写入管理、coverage、其后双库备份/取回、迁移结果确定、promotion、daily30 和开放入口门禁。本增量不实现这些主控制器职责，也不把 owner.lock 当根维护锁。
 
 治理依据：[经验教训与规则](../../docs/handoff/经验教训与规则.md)，其中 **R3：服务器命令由用户执行**。本组件不提供绕过该边界的远程执行入口。
+
+## 维护回调接线补充
+
+受信调用方可向`run_owned`传入`maintenance(owner)`，在原owner启动双库后执行维护并调用有门禁的promotion；同一锁与进程随后继续监督。回调不由CLI参数或JSON标志产生，宿主适配器未接通时standalone仍拒绝。库级验证及合成边界见[提升证据](staged-promotion-validation.json)，不代表现有systemd审阅制品可以直接部署。

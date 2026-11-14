@@ -1,0 +1,16 @@
+test_complete_promotion_keeps_db_ids_and_attachments_and_closes_materials (test_staged_promotion.PromotionFlowTests.test_complete_promotion_keeps_db_ids_and_attachments_and_closes_materials) ... ok
+test_each_failure_stays_closed_stops_owned_resources_and_cannot_replay (test_staged_promotion.PromotionFlowTests.test_each_failure_stays_closed_stops_owned_resources_and_cannot_replay) ... ok
+test_maintenance_callback_promotes_within_same_owner_then_stops_cleanly (test_staged_promotion.PromotionFlowTests.test_maintenance_callback_promotes_within_same_owner_then_stops_cleanly) ... ok
+test_maintenance_failure_with_stop_signal_is_not_converted_to_success (test_staged_promotion.PromotionFlowTests.test_maintenance_failure_with_stop_signal_is_not_converted_to_success) ... ok
+test_missing_or_false_gate_does_not_mutate_or_read_credentials (test_staged_promotion.PromotionFlowTests.test_missing_or_false_gate_does_not_mutate_or_read_credentials) ... ok
+test_process_change_refuses_promotion (test_staged_promotion.PromotionFlowTests.test_process_change_refuses_promotion) ... ok
+test_reconstructed_owner_cannot_resume_or_dispatch_promotion (test_staged_promotion.PromotionFlowTests.test_reconstructed_owner_cannot_resume_or_dispatch_promotion) ... ok
+test_claim_cannot_repeat_or_return_to_db_ready (test_staged_promotion.PromotionProtocolTests.test_claim_cannot_repeat_or_return_to_db_ready) ... ok
+test_expiry_and_partial_service_set_do_not_advertise_ready (test_staged_promotion.PromotionProtocolTests.test_expiry_and_partial_service_set_do_not_advertise_ready) ... ok
+test_gate_digest_and_both_ids_bound_before_first_non_db_resource (test_staged_promotion.PromotionProtocolTests.test_gate_digest_and_both_ids_bound_before_first_non_db_resource) ... ok
+test_replacing_or_losing_either_db_is_refused (test_staged_promotion.PromotionProtocolTests.test_replacing_or_losing_either_db_is_refused) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.036s
+
+OK

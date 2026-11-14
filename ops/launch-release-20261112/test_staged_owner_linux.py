@@ -40,7 +40,7 @@ def load(path):
     return value
 
 
-def fixture(source, identifier, destination):
+def fixture(source, identifier, destination, *, promotion=False):
     old = json.loads((source / 'ai-deployment-manifest.json').read_bytes())
     replacements = [(ORIGINAL_ID.encode(), identifier.encode()), (old['destination'].encode(), destination.encode()),
                     (b'sha256:77cd1f6423f3d87f6e237aaaef44684bca94fa95c71f000aac945cb64dec6d0b', APP_IMAGE.encode())]
@@ -57,6 +57,19 @@ def fixture(source, identifier, destination):
         assert names, row['name']
         raw = data[names[0].replace(ORIGINAL_ID, identifier)]
         row.update(bytes=len(raw), sha256=sha(raw))
+    if promotion:
+        # Four explicitly synthetic long-running services. The two original DB
+        # launchers, original resource verifier, journal and Attachment stay real.
+        script=b'#!/bin/sh\nset -eu\ncat >/dev/null\nexec sleep 1200\n'
+        name='release/'+identifier+'/promotion-fixture.sh'
+        data[name]=script
+        template['launchers'].append(dict(name='promotion-fixture.sh',bytes=len(script),sha256=sha(script)))
+        for role in ('edge','identity','agent','api'):
+            service=template['compose']['services'][role]
+            service.update(image=PYTHON_IMAGE,entrypoint=['/bin/sh','/promotion-fixture.sh'],command=[role],environment={},ports=[],
+                volumes=[dict(type='bind',source=destination+'/'+name,target='/promotion-fixture.sh',read_only=True,bind={'create_host_path':False})])
+            service.pop('healthcheck',None)
+        for value in template['networks'].values():value['internal']=True
     template_raw = canonical(template); template_sha = sha(template_raw)
     data['runtime/linux-runtime-template.json'] = template_raw
     for name in data:
@@ -67,10 +80,10 @@ def fixture(source, identifier, destination):
     raw = canonical(manifest); data['ai-deployment-manifest.json'] = raw
     return data, dict(executionId=identifier, authority=AUTHORITY, root=destination,
                       manifestSha256=sha(raw), templateSha256=template_sha,
-                      fixtureOnly=True, productionEvidence=False)
+                      fixtureOnly=True, productionEvidence=False,promotionFixture=promotion)
 
 
-def local_runner():
+def local_runner(*, promotion=False):
     assert sys.platform == 'win32', 'Explicit desktop-linux Windows test runner required'
     modules = Path(__file__).resolve().parent
     helper = load(modules/'staged-test-fixture.py')
@@ -107,7 +120,7 @@ def local_runner():
         mountpoint = '/opt/' + prefix + '/runtime-tree'
         assert identifier != ORIGINAL_ID
         assert sha((source/'ai-deployment-manifest.json').read_bytes()) == prepared['derivedPins']['manifest']
-        data, config = fixture(source,identifier,mountpoint)
+        data, config = fixture(source,identifier,mountpoint,promotion=promotion)
         (run/'fixture.json').write_bytes(canonical(config))
         archive = io.BytesIO()
         with tarfile.open(fileobj=archive,mode='w') as output:
@@ -184,7 +197,7 @@ for path in root.rglob('*'):
                 labels=item['Config'].get('Labels') or {}
                 assert labels.get(LABEL)==identifier or labels.get('io.ido.mobile-candidate-deployment')==identifier
                 docker(['container','rm','-f',item['Id']])
-        for role in ('app-data','identity-data'):
+        for role in ('edge','backend','ai-egress','app-data','identity-data'):
             name='ido-mobile-candidate-v1-'+identifier+'-'+role
             result=docker(['network','inspect',name],check=False)
             if result.returncode==0:
@@ -232,6 +245,12 @@ def linux_runner():
     names=('CANDIDATE_APP_DB_PASSWORD','CANDIDATE_IDENTITY_DB_PASSWORD','CANDIDATE_A_PASSWORD','CANDIDATE_B_PASSWORD')
     secret=dict(format='ido-linux-runtime-credentials-v1',executionId=identifier,secrets={key:secrets.token_hex(32) for key in names})
     (credential/'runtime').write_bytes(canonical(secret));os.chown(credential/'runtime',1000,1000);(credential/'runtime').chmod(0o400)
+    if c.get('promotionFixture'):
+        ai=dict(format='ido-ai-credentials-v1',executionId=identifier,secrets={
+            'ALIYUN_ACCESS_KEY_ID':'LTAI'+secrets.token_hex(16),'ALIYUN_SECRET_ACCESS_KEY':secrets.token_hex(32),
+            'ARK_API_KEY':secrets.token_hex(32),'AGENT_SERVICE_TOKEN':secrets.token_hex(32)})
+        (credential/'ai').write_bytes(canonical(ai));os.chown(credential/'ai',1000,1000);(credential/'ai').chmod(0o400)
+        ai=None
     os.chown('/var/lib/ido-mobile-candidate-v1',1000,1000);os.chmod('/var/lib/ido-mobile-candidate-v1',0o700)
     negatives=[]
     for kind in ('extra-cache','empty-cache','non-root-code','missing-code'):
@@ -262,6 +281,10 @@ def linux_runner():
     for role in O.ROLES:
         journal.begin('volume',role);journal.acknowledge('volume',role,plan['volumes'][role]['name'])
     journal.status('stopped')
+    if c.get('promotionFixture'):
+        try:linux_promotion_cases(O,inputs,journal,c)
+        finally:journal.close()
+        return
     reports=[];cases=[]
     def fresh():
         return O.DbOnlyOwner(inputs,journal,str(uuid.uuid4()),'a'*64)
@@ -287,7 +310,7 @@ def linux_runner():
         for role in O.ROLES:
             sql(owner,role,'CREATE TABLE staged_marker (value text PRIMARY KEY); INSERT INTO staged_marker VALUES (\'persisted\');')
         for payload in (None,{'coverageVerified':True,'backupVerified':True,'migrationApplied':True},{'force':True}):
-            expect('STAGED_PROMOTION_GATES_NOT_IMPLEMENTED',lambda:owner.promote(payload))
+            expect('STAGED_PROMOTION_GATE_REQUIRED',lambda:owner.promote(payload))
         assert owner.check()['databaseIds']==ids
         for role in O.ROLES:assert sql(owner,role,'SELECT value FROM staged_marker')==b'persisted\n'
         # The original flock excludes another process, not merely another object.
@@ -297,9 +320,24 @@ def linux_runner():
         cases.append('original-owner-lock-excludes-second-process')
         reports.append(owner.stop());owner.close();no_owned_resources()
         cases.append('real-two-db-start-original-stdin-credentials-health-stop')
-        cases.append('promotion-always-refused-identities-data-unchanged')
+        cases.append('untrusted-promotion-payload-refused-identities-data-unchanged')
         # Re-create formal DB services from preserved source volumes. This is a
         # separately authorized test operation; never promotion or retrying one claim.
+        owner=fresh();owner.start()
+        for role in O.ROLES:assert sql(owner,role,'SELECT value FROM staged_marker')==b'persisted\n'
+        # The real Docker boundary rejects the deliberately absent synthetic
+        # application image. A consumed promotion claim must stop both real DBs,
+        # preserve their source volumes, and never become a second start grant.
+        ids=owner.report()['databaseIds']
+        expect('STAGED_PROMOTION_GATE_REFUSED',lambda:owner.promote('e'*64,authenticate=lambda _:False))
+        assert owner.check()['databaseIds']==ids and owner.phase.value['promotion'] is None
+        try:owner.promote('e'*64,authenticate=lambda record:record['promotion'] is None or record['promotion']['evidenceSha256']=='e'*64)
+        except Exception:pass
+        else:raise AssertionError('Missing synthetic application image accepted')
+        assert owner.phase.value['promotion']['databaseIds']==ids and owner.phase.value['phase']=='stopped'
+        assert not owner.attachments and not owner.materials
+        expect('STAGED_PROMOTION_LIVE_OWNER_REQUIRED',lambda:owner.promote('e'*64,authenticate=lambda _:True))
+        owner.close();no_owned_resources();cases.append('real-promotion-image-preflight-failure-stop-preserves-volumes-no-replay')
         owner=fresh();owner.start()
         for role in O.ROLES:assert sql(owner,role,'SELECT value FROM staged_marker')==b'persisted\n'
         D.bounded_command(['container','stop','--time=20',owner.phase.value['containers']['app-db']['id']])
@@ -510,11 +548,82 @@ finally:j.close()
     print(json.dumps(dict(status='passed',linuxCases=cases,caseCount=len(cases),
                           runtimeNegativeCases=negative_cases,runtimeNegativeCount=len(negative_cases),
                           realDatabaseServices=2,originalCredentialIntake=True,originalStartupAttachment=True,
-                          originalJournalLock=True,uid=os.geteuid(),promotionImplemented=False,
+                          originalJournalLock=True,uid=os.geteuid(),promotionLibraryImplemented=True,fullPromotionVerified=False,
                           systemdIntegrationVerified=False,productionEvidence=False,reports=reports)))
+
+
+def linux_promotion_cases(O, inputs, journal, config):
+    """Real six-container wiring; application/TLS/health authority is synthetic."""
+    import types
+    D=inputs.modules['linux-docker'];cases=[]
+    marker='promotion_data_survives'
+    def query(owner,role,sql):
+        env=owner.plan['compose']['services'][role]['environment']
+        return D.bounded_command(['container','exec',owner.phase.value['containers'][role]['id'],'psql','-X','-v','ON_ERROR_STOP=1',
+            '-U',env['POSTGRES_USER'],'-d',env['POSTGRES_DB'],'-Atc',sql])
+    real_ai=O.load('real_promotion_ai',inputs.root/'runtime/linux-ai-credentials.py')
+    class Tls:
+        def edge_frame(self):return bytearray(canonical(dict(id=config['executionId'],origin='https://staging.fcztcx.com',key='synthetic',certificate='synthetic')))
+        def close(self):pass
+    class Public:
+        report={'files':json.loads(inputs.files['runtime/linux-runtime-template.json'])['launchers']}
+        def recheck(self):inputs.recheck()
+        def close(self):pass
+    class Health:
+        def __init__(self,*_):pass
+        def check_edge(self):pass
+        def check_identity(self):pass
+        def check_agent(self):pass
+        def check_api(self):return True
+    modules={'linux-ai-credentials':real_ai,'linux-tls':types.SimpleNamespace(read_tls=lambda *_:Tls()),
+        'linux-release':types.SimpleNamespace(verify_release_inputs=lambda *_:Public()),
+        'linux-health':types.SimpleNamespace(EdgeHealth=Health,Pending=type('Pending',(Exception,),{}))}
+    for scenario in ('success','agent-response-lost'):
+        owner=O.DbOnlyOwner(inputs,journal,str(uuid.uuid4()),'a'*64,operation_guard=lambda _:True)
+        owner._promotion_modules=lambda:modules
+        owner.start();ids=owner.report()['databaseIds'];attachments=dict(owner.attachments)
+        for role in O.ROLES:query(owner,role,'CREATE TABLE IF NOT EXISTS '+marker+' (value text PRIMARY KEY); INSERT INTO '+marker+" VALUES ('original') ON CONFLICT DO NOTHING;")
+        original=owner.S.Attachment.send;sent=[]
+        def send(attachment,frame,role,identifier,timeout=8):
+            sent.append(role);original(attachment,frame,role,identifier,timeout)
+            if scenario=='agent-response-lost' and role=='agent':raise TimeoutError('SYNTHETIC_RESPONSE_LOSS_AFTER_REAL_START')
+        owner.S.Attachment.send=send
+        result=None;failed=False
+        try:
+            try:result=owner.promote('e'*64,authenticate=lambda value:value['promotion'] is None or value['promotion']['evidenceSha256']=='e'*64)
+            except Exception:
+                failed=True
+                if scenario=='success':raise
+            if scenario=='success':
+                assert result['servicesReady'] and result['databaseIds']==ids
+                assert set(journal.snapshot['resources']['container'])==set(O.P.SERVICES)
+                assert set(journal.snapshot['resources']['network'])==set(O.P.ALL_NETWORKS)
+                assert all(owner.attachments[role] is attachment for role,attachment in attachments.items())
+                for role in O.ROLES:assert query(owner,role,'SELECT value FROM '+marker)==b'original\n'
+                assert owner.check()['databaseIds']==ids
+                assert sent==['edge','identity','agent','api']
+            else:
+                assert failed and owner.phase.value['phase']=='stopped' and sent==['edge','identity','agent']
+            previous=list(sent)
+            try:owner.promote('e'*64,authenticate=lambda _:True)
+            except ValueError as error:assert str(error)=='STAGED_PROMOTION_LIVE_OWNER_REQUIRED'
+            else:raise AssertionError('PROMOTION_REPLAYED')
+            assert sent==previous
+        finally:
+            owner.S.Attachment.send=original
+            owner.close()
+        assert journal.snapshot['status']=='stopped' and not journal.snapshot['resources']['container'] and not journal.snapshot['resources']['network']
+        assert not owner.attachments and not owner.materials
+        cases.append(dict(case=scenario,status='passed',databaseIds=ids,startupRoles=sent,databaseStartRedispatched=False,
+            result=result,stoppedStateSha256=O.P.digest(journal.snapshot),sourceVolumesRetained=True))
+    print(json.dumps(dict(status='passed',cases=cases,caseCount=len(cases),realDocker=True,realDatabaseServices=2,
+        realContainerRoles=6,realOriginalOwnerLock=True,realOriginalAttachment=True,realAiCredentialParser=True,
+        fourApplicationServicesSynthetic=True,tlsAndHealthSynthetic=True,promotionAuthoritySynthetic=True,
+        successPreservesBothDatabaseIds=True,fullServerFlowVerified=False,productionEvidence=False,deploymentReady=False)))
 
 
 if __name__=='__main__':
     if sys.argv[1:]==['--local']:local_runner()
+    elif sys.argv[1:]==['--promotion-local']:local_runner(promotion=True)
     elif sys.argv[1:]==['--linux']:linux_runner()
     else:raise SystemExit('Use --local for explicit isolated desktop-linux test; no implicit Docker actions')

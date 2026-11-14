@@ -1,7 +1,7 @@
-"""DB-only lifecycle library for a future sealed formal runtime owner.
+"""Formal runtime maintenance owner with a once-only service promotion path.
 
 No deployment CLI, no temporary database owners, no volume creation/deletion,
-no migration, no gate opening and no promotion until real gates are connected.
+no migration or gate opening. Promotion needs an authenticated controller gate.
 The caller supplies independently authenticated runtime pins and owns systemd
 selection. Existing published runtime files are never modified by this module.
 """
@@ -131,7 +131,7 @@ class DbOnlyOwner:
     """Same formal names/volumes, original Journal/Attachment/credential parser.
 
     Construction never starts anything. The caller holds the original owner
-    Journal until close. This first stage deliberately has no promotion path.
+    Journal until close. Promotion preserves its two database IDs and attachments.
     """
     def __init__(self, inputs, journal, operation_id, plan_sha256, *, window_seconds=1800,
                  lifecycle_callback=None, operation_guard=None, startup_timeout=None):
@@ -147,8 +147,14 @@ class DbOnlyOwner:
         self.gate = inputs.modules['linux-admission']
         self.plan = database_plan(self.D.RUNTIME, journal.id, journal.pin)
         self.phase = P.PhaseStore(journal, operation_id, plan_sha256)
+        if self.phase.value is not None and self.phase.value['promotion'] is not None:
+            self.plan = self.D.RUNTIME.render_template(journal.id, journal.pin)
         self.window = window_seconds
         self.attachments = {}
+        self.materials = []
+        self.promotion_guard = None
+        self.health = None
+        self.pid = os.getpid()
         self.closed = False
         self._cancelled = lambda: False
         self.lifecycle_callback, self.operation_guard = lifecycle_callback, operation_guard
@@ -157,16 +163,19 @@ class DbOnlyOwner:
         # Explicit new DB bootstrap projection; no fabricated proxy, API, or edge.
         self.client._plan = copy.deepcopy(self.plan)
         self.client._containers = {identifier: self.plan['compose']['services'][role]['container_name']
-                                   for role, identifier in journal.snapshot['resources']['container'].items() if role in ROLES}
+                                   for role, identifier in journal.snapshot['resources']['container'].items()}
         self.guard()
         require(journal.snapshot['runtimeTemplateSha256'] == inputs.pins['template'], 'STAGED_JOURNAL_TEMPLATE')
 
     def guard(self):
         require(not self.closed, 'STAGED_OWNER_CLOSED')
+        require(self.pid == os.getpid(), 'STAGED_OWNER_PROCESS_CHANGED')
         self.journal.recheck()
         require(self.gate.verify() is False, 'STAGED_ADMISSION_OPEN')
         state = self.journal.snapshot
-        require(set(state['resources']['container']).issubset(ROLES) and set(state['resources']['network']).issubset(NETWORKS)
+        full = self.phase.value is not None and self.phase.value['promotion'] is not None
+        require(set(state['resources']['container']).issubset(P.SERVICES if full else ROLES)
+                and set(state['resources']['network']).issubset(P.ALL_NETWORKS if full else NETWORKS)
                 and state['resources']['volume'] == {role: self.plan['volumes'][role]['name'] for role in ROLES}, 'STAGED_OWNER_SCOPE')
         if self.phase.value is not None:
             require(self.phase.read() == self.phase.value, 'STAGED_PHASE_CHANGED')
@@ -181,12 +190,15 @@ class DbOnlyOwner:
         creation = args[:2] in (['container', 'create'], ['network', 'create'])
         if creation:
             require(not self._cancelled(), 'STAGED_CANCELLED')
-            require(self.phase.value['phase'] == 'db-starting' and time.time() < self.phase.value['expiresAt'], 'STAGED_CREATE_PHASE')
+            phase = self.phase.value['phase']
+            require(phase in ('db-starting', 'services-starting') and time.time() < self.phase.value['expiresAt'], 'STAGED_CREATE_PHASE')
             kind = args[0]
             name = args[args.index('--name') + 1] if kind == 'container' else args[-1]
             specs = self.plan['compose']['services'] if kind == 'container' else self.plan['networks']
             role = next((role for role, spec in specs.items() if spec.get('container_name', spec.get('name')) == name), None)
             require(role is not None, 'STAGED_CREATE_SCOPE')
+            if phase == 'services-starting':
+                require(role not in (ROLES if kind == 'container' else NETWORKS), 'STAGED_DATABASE_RECREATE_FORBIDDEN')
             self.journal.begin(kind, role)
         require(args[:2] != ['volume', 'create'] and args[:2] != ['volume', 'rm'], 'STAGED_VOLUME_MUTATION_FORBIDDEN')
         raw = self.D.bounded_command(args, timeout=timeout)
@@ -198,6 +210,10 @@ class DbOnlyOwner:
     def external_guard(self, action):
         if self.operation_guard is not None:
             require(self.operation_guard(action) is True, 'STAGED_EXTERNAL_GUARD_REFUSED')
+        if action == 'run' and self.phase.value is not None and self.phase.value['promotion'] is not None:
+            require(callable(self.promotion_guard) and self.promotion_guard(copy.deepcopy(self.phase.value)) is True,
+                    'STAGED_PROMOTION_GATE_REFUSED')
+            self.guard()
 
     def startup_remaining(self):
         remaining = 180 if self.startup_deadline is None else self.startup_deadline - time.monotonic()
@@ -236,7 +252,7 @@ class DbOnlyOwner:
         bindings = copy.deepcopy(self.phase.value['containers'])
         require(role not in bindings, 'STAGED_CONTAINER_ALREADY_BOUND')
         bindings[role] = dict(id=value['Id'], configSha256=config_digest(value), startDispatched=False)
-        self.phase.advance('db-starting', containers=bindings)
+        self.phase.advance(self.phase.value['phase'], containers=bindings)
 
     def start(self):
         if self.startup_timeout is not None:
@@ -317,6 +333,12 @@ class DbOnlyOwner:
 
     def check(self):
         self.guard()
+        if self.phase.value['phase'] == 'services-ready':
+            self.external_guard('run')
+            self._check_services()
+            result = self.report()
+            if self.lifecycle_callback is not None: self.lifecycle_callback(result)
+            return result
         require(self.phase.value['phase'] == 'db-ready' and time.time() < self.phase.value['expiresAt'], 'STAGED_DB_NOT_READY')
         networks, volumes = self.resources()
         state = self.journal.snapshot
@@ -335,14 +357,149 @@ class DbOnlyOwner:
     def report(self):
         return dict(status='staged-' + self.phase.value['phase'], operationId=self.phase.operation,
                     planSha256=self.phase.plan, phaseRevision=self.phase.value['revision'],
-                    runtimeStateSha256=P.digest(self.journal.snapshot), databaseIds={role: row['id'] for role,row in self.phase.value['containers'].items()},
-                    servicesReady=False, admissionOpen=False, promotionImplemented=False, deploymentReady=False,
+                    runtimeStateSha256=P.digest(self.journal.snapshot), databaseIds={role: row['id'] for role,row in self.phase.value['containers'].items() if role in ROLES},
+                    servicesReady=self.phase.value['phase'] == 'services-ready', admissionOpen=False,
+                    promotionImplemented=True, hostPromotionGatesImplemented=False, deploymentReady=False,
                     databaseVolumeDeletionExecuted=False, temporaryDatabaseOwnersCreated=False,
                     systemdIntegrationVerified=False, databaseStopConfirmed=self.phase.value['phase'] == 'stopped',
-                    attachmentsClosed=not self.attachments)
+                    attachmentsClosed=not self.attachments, materialsClosed=not self.materials)
 
-    def promote(self, *_args, **_kwargs):
-        P.reject_promotion()
+    def _promotion_modules(self):
+        # Only load files from the already authenticated complete runtime tree.
+        names = ('linux-ai-credentials', 'linux-tls', 'linux-release', 'linux-health')
+        self.inputs.recheck()
+        return {name: load('promotion_' + name, self.inputs.root / 'runtime' / (name + '.py')) for name in names}
+
+    def _check_services(self):
+        require(self.health is not None, 'STAGED_SERVICE_HEALTH_NOT_BOUND')
+        networks, volumes = self.resources()
+        recorded = self.journal.snapshot['resources']['container']
+        require(set(recorded) == set(P.SERVICES), 'STAGED_SERVICES_NOT_READY')
+        for role, identifier in recorded.items():
+            value = self.client._inspect('container', identifier)
+            self.D.verify_container(value, self.plan, role, self.client.image(role), networks, volumes, running=True)
+            require(config_digest(value) == self.phase.value['containers'][role]['configSha256'], 'STAGED_CONTAINER_CONFIG_CHANGED')
+            if role in ROLES:
+                require(value['State'].get('Health', {}).get('Status') == 'healthy', 'STAGED_DB_NOT_HEALTHY')
+        self.inputs.recheck()
+        self.health.check_edge(); self.health.check_identity(); self.health.check_agent()
+        require(bool(self.health.check_api()), 'STAGED_API_NOT_READY')
+        self.guard()
+
+    def _start_service(self, role, credentials, tls, release, health_module):
+        require(role in ('edge', 'identity', 'agent', 'api'), 'STAGED_SERVICE_ROLE')
+        self.external_guard('run'); self.inputs.recheck(); release.recheck()
+        networks, volumes = self.resources()
+        value = self.client.create_container(role, networks, volumes)
+        self.S.inspect_public_mounts(self.command, value, self.plan['compose']['services'][role], release.report['files'])
+        self.bind_created(role, value)
+        bindings = copy.deepcopy(self.phase.value['containers'])
+        bindings[role]['startDispatched'] = True
+        self.phase.advance('services-starting', containers=bindings)
+        release.recheck(); self.inputs.recheck()
+        self.external_guard('run'); self.guard()
+        require(not self._cancelled(), 'STAGED_CANCELLED')
+        attachment = self.S.Attachment(value['Id']); self.attachments[role] = attachment
+        frame = tls.edge_frame() if role == 'edge' else credentials.frame(role)
+        try:
+            self.S.validate_frame(frame, role, self.journal.id)
+            attachment.send(frame, role, self.journal.id, timeout=min(8, self.startup_remaining()))
+        finally:
+            frame[:] = b'\0' * len(frame)
+        probe = {'edge': self.health.check_edge, 'identity': self.health.check_identity,
+                 'agent': self.health.check_agent, 'api': self.health.check_api}[role]
+        while True:
+            self.guard(); self.external_guard('run'); self.startup_remaining()
+            require(not self._cancelled(), 'STAGED_CANCELLED')
+            observed = self.client._inspect('container', value['Id'])
+            require(config_digest(observed) == bindings[role]['configSha256'] and attachment.poll() in (None, 0),
+                    'STAGED_SERVICE_START_FAILED')
+            require(observed['State']['Status'] in ('created', 'running'), 'STAGED_SERVICE_START_FAILED')
+            if observed['State']['Running'] is True:
+                networks, volumes = self.resources()
+                for current_role, binding in self.phase.value['containers'].items():
+                    current = self.client._inspect('container', binding['id'])
+                    self.D.verify_container(current, self.plan, current_role, self.client.image(current_role), networks, volumes, running=True)
+                    require(config_digest(current) == binding['configSha256'], 'STAGED_CONTAINER_CONFIG_CHANGED')
+                    if current_role in ROLES:
+                        require(current['State'].get('Health', {}).get('Status') == 'healthy', 'STAGED_DB_NOT_HEALTHY')
+                try:
+                    answer = probe()
+                    if (bool(answer) if role == 'api' else answer is None): break
+                except health_module.Pending:
+                    pass
+            time.sleep(.2)
+
+    def promote(self, evidence=None, *, authenticate=None):
+        """Trusted controller binds coverage/restore/migration evidence to this owner.
+
+        A dict of success flags is not a gate. The callable is required before
+        the durable claim and every dispatch. It must authenticate real evidence
+        and the live maintenance lease; this library never supplies that proof.
+        """
+        require(P.hash_value(evidence) and callable(authenticate), 'STAGED_PROMOTION_GATE_REQUIRED')
+        self.guard()
+        require(self.phase.value['phase'] == 'db-ready' and self.phase.value['promotion'] is None
+                and set(self.attachments) == set(ROLES), 'STAGED_PROMOTION_LIVE_OWNER_REQUIRED')
+        self.check()
+        before = copy.deepcopy(self.phase.value)
+        require(authenticate(copy.deepcopy(before)) is True, 'STAGED_PROMOTION_GATE_REFUSED')
+        self.guard(); require(self.phase.value == before, 'STAGED_PROMOTION_STATE_CHANGED')
+        # This fsynced transition is the one-use claim. No failure below can
+        # turn it back into db-ready or authorize another credential dispatch.
+        self.phase.advance('services-starting', promotion_evidence=evidence)
+        self.promotion_guard = authenticate
+        self.startup_deadline = min(time.monotonic() + 300,
+            time.monotonic() + self.phase.value['expiresAt'] - time.time())
+        self.plan = self.D.RUNTIME.render_template(self.journal.id, self.journal.pin)
+        self.client._plan = copy.deepcopy(self.plan)
+        try:
+            self.external_guard('run'); self.inputs.recheck()
+            for role in ('edge', 'identity', 'agent', 'api'):
+                self.client.image(role)
+                self.client._absent('container', self.plan['compose']['services'][role]['container_name'])
+            for role in ('edge', 'backend', 'ai-egress'):
+                self.client._absent('network', self.plan['networks'][role]['name'])
+            modules = self._promotion_modules()
+            self.external_guard('run')
+            secret = modules['linux-ai-credentials'].read_credentials(self.journal.id); self.materials.append(secret)
+            tls = modules['linux-tls'].read_tls(self.journal.id, self.journal.pin); self.materials.append(tls)
+            release = modules['linux-release'].verify_release_inputs(self.journal.id, self.journal.pin); self.materials.append(release)
+            self.health = modules['linux-health'].EdgeHealth(self.journal.id, tls)
+            for role in ('edge', 'backend'):
+                self.client.create_network(role)
+            self._start_service('edge', secret, tls, release, modules['linux-health'])
+            networks, _ = self.resources()
+            self.client.bind_running_edge(self.phase.value['containers']['edge']['id'], networks)
+            self.plan = self.client.plan
+            # Completing the proxy configuration must not change either DB spec.
+            db = database_plan(self.D.RUNTIME, self.journal.id, self.journal.pin)
+            require(all(self.plan['compose']['services'][role] == db['compose']['services'][role] for role in ROLES),
+                    'STAGED_PROMOTION_DATABASE_SPEC_CHANGED')
+            self.client.create_network('ai-egress')
+            for role in ('identity', 'agent', 'api'):
+                self._start_service(role, secret, tls, release, modules['linux-health'])
+            self._check_services(); self.external_guard('run'); self.startup_remaining()
+            self._close_materials()
+            self.journal.status('ready')
+            self.phase.advance('services-ready')
+            return self.report()
+        except BaseException:
+            try: self.stop()
+            except BaseException as cleanup_error:
+                raise StagedFailure('STAGED_PROMOTION_OUTCOME_UNKNOWN',
+                    database_stop_confirmed=getattr(cleanup_error, 'databaseStopConfirmed', False),
+                    attachments_closed=not self.attachments) from None
+            raise
+        finally:
+            self.startup_deadline = None
+
+    def _close_materials(self):
+        for material in list(reversed(self.materials)):
+            try: material.close()
+            except Exception: continue
+            self.materials.remove(material)
+        require(not self.materials, 'STAGED_PRIVATE_MATERIAL_CLOSE_UNCONFIRMED')
 
     def stop(self):
         result = None
@@ -357,6 +514,11 @@ class DbOnlyOwner:
                 except Exception:
                     continue
                 del self.attachments[role]
+            try: self._close_materials()
+            except Exception:
+                raise StagedFailure('STAGED_PRIVATE_MATERIAL_CLOSE_UNCONFIRMED',
+                    database_stop_confirmed=result is not None and result['status'] == 'staged-stopped',
+                    attachments_closed=not self.attachments) from None
             if self.attachments:
                 raise StagedFailure('STAGED_ATTACHMENT_CLOSE_UNCONFIRMED',
                     database_stop_confirmed=result is not None and result['status'] == 'staged-stopped') from None
@@ -383,7 +545,13 @@ class DbOnlyOwner:
                 value = self.client._inspect('container', identifier)
                 binding = self.phase.value['containers'].get(role)
                 if binding is None:
-                    self.D.verify_container(value, self.plan, role, self.client.image(role), networks, volumes)
+                    if role in ROLES:
+                        self.D.verify_container(value, self.plan, role, self.client.image(role), networks, volumes)
+                    else:
+                        # Pending create was authenticated by original Recovery.
+                        # Proxy-dependent config may be unavailable after edge loss;
+                        # retain the original name/image/labels stop-only contract.
+                        recovery._container(identifier, role)
                 else:
                     require(identifier == binding['id'] and config_digest(value) == binding['configSha256'], 'STAGED_RECOVERY_CONTAINER_CHANGED')
             result = self.R.Recovery(self.journal, command=self.command).run()
@@ -394,17 +562,23 @@ class DbOnlyOwner:
             self.phase.advance('recovery-required')
             raise
 
-    def serve(self, stop_event):
-        """Bounded DB supervision; caller owns signals and original Journal.
+    def serve(self, stop_event, *, maintenance=None):
+        """One owner for maintenance and service supervision; caller owns signals.
 
-        No systemd readiness or promotion is advertised by this library.
+        The trusted maintenance callback performs backup/migration then promotes.
+        No callback is supplied by the standalone, still-disabled host CLI.
         """
         require(hasattr(stop_event, 'is_set') and hasattr(stop_event, 'wait'), 'STAGED_STOP_EVENT')
+        require(maintenance is None or callable(maintenance), 'STAGED_MAINTENANCE_CALLBACK')
         self._cancelled = stop_event.is_set
         failed, cancelled, confirmed, db_stopped = False, False, False, False
         try:
             if not stop_event.is_set():
                 self.start()
+                if maintenance is not None and not stop_event.is_set():
+                    maintenance(self)
+                    require(self.phase.value['phase'] == 'services-ready', 'STAGED_MAINTENANCE_DID_NOT_PROMOTE')
+                    self.check()
                 while not stop_event.wait(10):
                     self.check()
         except Exception as error:
@@ -426,7 +600,7 @@ class DbOnlyOwner:
                     stopConfirmed=confirmed, databaseStopConfirmed=db_stopped, attachmentsClosed=not self.attachments,
                     outcomeUnknown=not confirmed, stopRequested=stop_event.is_set(),
                     operationFailed=failed and not cancelled, cancelledDuringOperation=cancelled,
-                    automaticInProcessRetry=False, servicesReady=False, promotionImplemented=False,
+                    automaticInProcessRetry=False, servicesReady=False, promotionImplemented=True,
                     systemdIntegrationVerified=False, deploymentReady=False)
 
     def close(self):

@@ -1,7 +1,7 @@
-"""Small DB-only phase journal, always subordinate to the original owner lock.
+"""Maintenance and service phase journal, subordinate to the original owner lock.
 
 This does not replace linux-state.Journal or authorize Docker/database work.
-Promotion is deliberately unavailable until real release gates are integrated.
+Promotion requires a separately authenticated gate and keeps both database IDs.
 """
 import copy
 import hashlib
@@ -14,10 +14,12 @@ import stat
 import time
 import uuid
 
-FORMAT = 'ido-launch0149-db-phase-v1'
+FORMAT = 'ido-launch0149-db-phase-v2'
 ROLES = ('app-db', 'identity-db')
 NETWORKS = ('app-data', 'identity-data')
-PHASES = ('claimed', 'db-starting', 'db-ready', 'stopping', 'stopped', 'recovery-required')
+SERVICES = ('edge', 'identity', 'agent', 'api', *ROLES)
+ALL_NETWORKS = ('edge', 'backend', 'ai-egress', *NETWORKS)
+PHASES = ('claimed', 'db-starting', 'db-ready', 'services-starting', 'services-ready', 'stopping', 'stopped', 'recovery-required')
 LIMIT = 16384
 
 
@@ -45,7 +47,7 @@ def operation(value):
 
 def validate(record):
     require(type(record) is dict and set(record) == {'format', 'operationId', 'planSha256', 'runtimeTemplateSha256',
-            'phase', 'revision', 'expiresAt', 'stateRevision', 'stateSha256', 'startClaim', 'containers'}, 'STAGED_PHASE_SCHEMA')
+            'phase', 'revision', 'expiresAt', 'stateRevision', 'stateSha256', 'startClaim', 'promotion', 'containers'}, 'STAGED_PHASE_SCHEMA')
     require(record['format'] == FORMAT and record['phase'] in PHASES, 'STAGED_PHASE_SCHEMA')
     operation(record['operationId'])
     require(all(hash_value(record[key]) for key in ('planSha256', 'runtimeTemplateSha256', 'stateSha256')), 'STAGED_PHASE_HASH')
@@ -54,8 +56,17 @@ def validate(record):
     require(claim is None or (type(claim) is dict and set(claim) == {'stateRevision', 'stateSha256'}
             and type(claim['stateRevision']) is int and claim['stateRevision'] > 0 and hash_value(claim['stateSha256'])), 'STAGED_START_CLAIM')
     require((claim is None) == (record['phase'] == 'claimed'), 'STAGED_START_CLAIM')
+    promotion = record['promotion']
+    if promotion is not None:
+        require(type(promotion) is dict and set(promotion) == {'stateRevision', 'stateSha256', 'evidenceSha256', 'databaseIds'}
+                and type(promotion['stateRevision']) is int and promotion['stateRevision'] > 0
+                and hash_value(promotion['stateSha256']) and hash_value(promotion['evidenceSha256'])
+                and type(promotion['databaseIds']) is dict and set(promotion['databaseIds']) == set(ROLES)
+                and all(hash_value(value) for value in promotion['databaseIds'].values()), 'STAGED_PROMOTION_CLAIM')
+        require(record['phase'] not in ('claimed', 'db-starting', 'db-ready'), 'STAGED_PROMOTION_PHASE')
+    require(record['phase'] not in ('services-starting', 'services-ready') or promotion is not None, 'STAGED_PROMOTION_CLAIM')
     containers = record['containers']
-    require(type(containers) is dict and set(containers).issubset(ROLES), 'STAGED_CONTAINER_SCOPE')
+    require(type(containers) is dict and set(containers).issubset(SERVICES if promotion else ROLES), 'STAGED_CONTAINER_SCOPE')
     for binding in containers.values():
         require(type(binding) is dict and set(binding) == {'id', 'configSha256', 'startDispatched'}
                 and hash_value(binding['id']) and hash_value(binding['configSha256'])
@@ -63,6 +74,11 @@ def validate(record):
     require(len({row['id'] for row in containers.values()}) == len(containers), 'STAGED_CONTAINER_DUPLICATE')
     if record['phase'] == 'db-ready':
         require(set(containers) == set(ROLES) and all(row['startDispatched'] for row in containers.values()), 'STAGED_DB_NOT_READY')
+    if promotion:
+        require(all(role in containers and containers[role]['id'] == promotion['databaseIds'][role]
+                    and containers[role]['startDispatched'] for role in ROLES), 'STAGED_PROMOTION_DATABASE_CHANGED')
+    if record['phase'] == 'services-ready':
+        require(set(containers) == set(SERVICES) and all(row['startDispatched'] for row in containers.values()), 'STAGED_SERVICES_NOT_READY')
     require(len(canonical(record)) <= LIMIT, 'STAGED_PHASE_LIMIT')
     return copy.deepcopy(record)
 
@@ -72,39 +88,48 @@ def correlate(record, state):
     require(type(state) is dict and state['runtimeTemplateSha256'] == record['runtimeTemplateSha256']
             and state['revision'] >= record['stateRevision'], 'STAGED_STATE_BINDING')
     resources = state['resources']
-    require(set(resources['container']).issubset(ROLES) and set(resources['network']).issubset(NETWORKS)
+    full = record['promotion'] is not None
+    require(set(resources['container']).issubset(SERVICES if full else ROLES) and set(resources['network']).issubset(ALL_NETWORKS if full else NETWORKS)
             and set(resources['volume']) == set(ROLES), 'STAGED_STATE_SCOPE')
     pending = state['pending']
-    require(pending is None or (pending['kind'] == 'container' and pending['role'] in ROLES)
-            or (pending['kind'] == 'network' and pending['role'] in NETWORKS), 'STAGED_PENDING_SCOPE')
+    require(pending is None or (pending['kind'] == 'container' and pending['role'] in (SERVICES if full else ROLES))
+            or (pending['kind'] == 'network' and pending['role'] in (ALL_NETWORKS if full else NETWORKS)), 'STAGED_PENDING_SCOPE')
     for role, identifier in resources['container'].items():
         if role in record['containers']:
             require(identifier == record['containers'][role]['id'], 'STAGED_CONTAINER_ID_CHANGED')
-    if record['phase'] in ('claimed', 'db-ready', 'stopped'):
+    if record['phase'] in ('claimed', 'db-ready', 'services-ready', 'stopped'):
         require(state['revision'] == record['stateRevision'] and digest(state) == record['stateSha256'], 'STAGED_STATE_CHANGED')
     if record['phase'] in ('claimed', 'stopped'):
         require(state['status'] in ('prepared', 'stopped') and not resources['container'] and not resources['network'] and pending is None, 'STAGED_RUNTIME_NOT_STOPPED')
     if record['phase'] == 'db-ready':
         require(state['status'] == 'starting' and pending is None and set(resources['container']) == set(ROLES)
                 and set(resources['network']) == set(NETWORKS), 'STAGED_DB_STATE')
+    if record['phase'] in ('services-starting', 'services-ready'):
+        require(all(resources['container'].get(role) == record['promotion']['databaseIds'][role] for role in ROLES),
+                'STAGED_PROMOTION_DATABASE_CHANGED')
+    if record['phase'] == 'services-ready':
+        require(state['status'] == 'ready' and pending is None and set(resources['container']) == set(SERVICES)
+                and set(resources['network']) == set(ALL_NETWORKS), 'STAGED_SERVICES_STATE')
     return True
 
 
 def new_record(state, operation_id, plan_sha256, expires_at):
     value = dict(format=FORMAT, operationId=operation(operation_id), planSha256=plan_sha256,
                  runtimeTemplateSha256=state['runtimeTemplateSha256'], phase='claimed', revision=1, expiresAt=expires_at,
-                 stateRevision=state['revision'], stateSha256=digest(state), startClaim=None, containers={})
+                 stateRevision=state['revision'], stateSha256=digest(state), startClaim=None, promotion=None, containers={})
     correlate(value, state)
     return value
 
 
-def advance(record, state, phase, *, containers=None, now=None):
+def advance(record, state, phase, *, containers=None, now=None, promotion_evidence=None):
     record = validate(record)
     require(state['runtimeTemplateSha256'] == record['runtimeTemplateSha256']
             and state['revision'] >= record['stateRevision'], 'STAGED_STATE_BINDING')
     require(phase in PHASES, 'STAGED_PHASE_INVALID')
     allowed = {'claimed': ('db-starting',), 'db-starting': ('db-starting', 'db-ready', 'stopping', 'recovery-required'),
-               'db-ready': ('stopping', 'recovery-required'), 'stopping': ('stopping', 'stopped', 'recovery-required'),
+               'db-ready': ('services-starting', 'stopping', 'recovery-required'),
+               'services-starting': ('services-starting', 'services-ready', 'stopping', 'recovery-required'),
+               'services-ready': ('stopping', 'recovery-required'), 'stopping': ('stopping', 'stopped', 'recovery-required'),
                'recovery-required': ('stopping', 'recovery-required'), 'stopped': ()}
     require(phase in allowed[record['phase']], 'STAGED_PHASE_TRANSITION')
     require(phase in ('stopping', 'stopped', 'recovery-required') or (time.time() if now is None else now) < record['expiresAt'], 'STAGED_WINDOW_EXPIRED')
@@ -114,6 +139,13 @@ def advance(record, state, phase, *, containers=None, now=None):
     if record['phase'] == 'claimed':
         correlate(record, state)
         changed['startClaim'] = dict(stateRevision=state['revision'], stateSha256=digest(state))
+    if record['phase'] == 'db-ready' and phase == 'services-starting':
+        correlate(record, state)
+        require(hash_value(promotion_evidence), 'STAGED_PROMOTION_EVIDENCE_REQUIRED')
+        changed['promotion'] = dict(stateRevision=state['revision'], stateSha256=digest(state),
+            evidenceSha256=promotion_evidence, databaseIds={role:record['containers'][role]['id'] for role in ROLES})
+    else:
+        require(promotion_evidence is None, 'STAGED_PROMOTION_ALREADY_CLAIMED')
     if containers is not None:
         require(set(record['containers']).issubset(containers), 'STAGED_BINDING_REMOVED')
         for role, prior in record['containers'].items():
@@ -193,6 +225,6 @@ class PhaseStore:
         require(self.value is None, 'STAGED_START_ALREADY_CLAIMED')
         self.save(new_record(self.journal.snapshot, self.operation, self.plan, expires_at))
 
-    def advance(self, phase, *, containers=None):
+    def advance(self, phase, *, containers=None, promotion_evidence=None):
         require(self.value is not None, 'STAGED_PHASE_MISSING')
-        self.save(advance(self.value, self.journal.snapshot, phase, containers=containers))
+        self.save(advance(self.value, self.journal.snapshot, phase, containers=containers, promotion_evidence=promotion_evidence))

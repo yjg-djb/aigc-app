@@ -105,7 +105,8 @@ def result(status, *, database=False, attachments=True, errors=(), requested=Fal
         admissionOpen=False, promotionImplemented=False, deploymentReady=False)
 
 
-def run_owned(O, inputs, plan, stop, *, external_guard, notifier_factory=Notifier, journal_factory=None, owner_factory=None):
+def run_owned(O, inputs, plan, stop, *, external_guard, notifier_factory=Notifier, journal_factory=None, owner_factory=None,
+              maintenance=None):
     """Tests may substitute adapters; only a trusted controller can supply guards.
 
     guard('run', fresh_state) must prove the ongoing maintenance lease, stopped
@@ -113,6 +114,7 @@ def run_owned(O, inputs, plan, stop, *, external_guard, notifier_factory=Notifie
     must remain usable after lease/window loss. Neither guard is implemented here.
     """
     require(callable(external_guard), 'STAGED_RUNNER_EXTERNAL_GUARD_REQUIRED')
+    require(maintenance is None or callable(maintenance), 'STAGED_RUNNER_MAINTENANCE_CALLBACK')
     validate_plan(plan, inputs.pins, inputs.root)
     journal, owner, notifier = None, None, None
     phase, errors, operation_failed = 'inputs', [], None
@@ -144,7 +146,7 @@ def run_owned(O, inputs, plan, stop, *, external_guard, notifier_factory=Notifie
             window_seconds=plan['maintenanceWindowSeconds'], startup_timeout=plan['startupTimeoutSeconds'],
             lifecycle_callback=checked, operation_guard=operation_guard)
         phase = 'supervision'
-        observed = owner.serve(stop)
+        observed = owner.serve(stop) if maintenance is None else owner.serve(stop, maintenance=maintenance)
         database, attachments = observed['databaseStopConfirmed'], observed['attachmentsClosed']
         operation_failed = observed['operationFailed']
         if observed['status'] != 'staged-owner-stopped': errors.append('owner-supervision')

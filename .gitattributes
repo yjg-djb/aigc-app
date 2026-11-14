@@ -225,3 +225,10 @@ ops/launch-release-20261112/test_maintenance_flow.py text eol=lf
 ops/launch-release-20261112/maintenance-flow-validation.json -text
 ops/launch-release-20261112/maintenance-flow-evidence/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
 ops/launch-release-20261112/maintenance-flow-evidence/*.bin binary
+
+ops/launch-release-20261112/test_staged_promotion.py text eol=lf
+
+# Preserve exact 0149 promotion validation evidence.
+ops/launch-release-20261112/staged-promotion-validation.json -text
+ops/launch-release-20261112/staged-promotion-evidence/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+ops/launch-release-20261112/staged-promotion-evidence/**/*.bin binary
