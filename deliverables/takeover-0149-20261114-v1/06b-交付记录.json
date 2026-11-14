@@ -1,6 +1,6 @@
 {
   "format": "ido-launch0149-lifecycle-detail-delivery-v1",
-  "status": "reviewed-awaiting-user-host-execution",
+  "status": "user-executed-lifecycle-observation-passed",
   "command": "06b-服务器状态文件与托管详情-只读-sudo.txt",
   "commandPin": {
     "bytes": 22825,
@@ -59,7 +59,7 @@
   "writerQuiescenceVerified": false,
   "buildReady": false,
   "deploymentReady": false,
-  "serverExecuted": false,
+  "serverExecuted": true,
   "clipboardReadbackVerified": true,
   "evidence": {
     "06b-文件元数据本地验证.json": {
@@ -181,5 +181,10 @@
     "characters": 22825,
     "sha256": "4ed355bae7c91ce07701ac7c9d5b41c2e0e61c2d1ae26cfe8b2681359645fd73",
     "method": "desktop PowerShell exact equality and UTF-8 SHA256"
-  }
+  },
+  "userObservation": "06b-状态文件与托管详情-用户回传.json",
+  "observedAt": "2026-11-14T10:44:29.463947+00:00",
+  "coreSnapshotStable": true,
+  "repeatRequired": false,
+  "resolvedPreviousRefusal": "Progress is 80239 bytes, above observer-only 65536 limit; original 4194304 limit and all permissions pass."
 }
