@@ -1,0 +1,44 @@
+{
+  "status": "passed",
+  "unitTests": 25,
+  "skipped": 0,
+  "realSystemdReadCases": 1,
+  "wrapperCases": 3,
+  "sourcePins": {
+    "remaining_host_observation.py": {
+      "bytes": 12345,
+      "sha256": "73707ab4ba1fea0f6efc412f8f46b6f669054c47e5db2ac17ff57b82d44c9299"
+    },
+    "test_remaining_host_observation.py": {
+      "bytes": 10007,
+      "sha256": "a994123f86d34a80fc7616c25521a43f8fbb6d5f778dc1369f40d362fb67cf47"
+    }
+  },
+  "wrapper": {
+    "bytes": 9424,
+    "sha256": "fccec46f47da0380e3301e805475669fda02831f632a45f1404b362ddd041fcc"
+  },
+  "tests": {
+    "linux": {
+      "status": "passed",
+      "unitTests": 25,
+      "skipped": 0,
+      "manager": {
+        "passed": true,
+        "realSystemd": true,
+        "serviceStarted": false,
+        "environmentValuesExported": false
+      },
+      "productionHostActions": 0
+    },
+    "wrongHostRefused": true,
+    "tamperedSourceRefused": true,
+    "exactWrapperLocalReadCompleted": true
+  },
+  "localWrapperHostnameOverride": true,
+  "localMissingProductionUnitsExpected": true,
+  "productionHostExecuted": false,
+  "sourceAuthenticated": false,
+  "servicesChangedOnProduction": false,
+  "deploymentReady": false
+}

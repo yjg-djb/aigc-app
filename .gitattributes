@@ -425,3 +425,9 @@ ops/launch-release-20261112/control-source-inputs/** -text
 ops/launch-release-20261112/core-control-evidence/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
 ops/launch-release-20261112/core-control-validation.json -text
 ops/launch-release-20261112/control-source-inputs/original-units.fixture.json whitespace=trailing-space,space-before-tab,cr-at-eol
+
+# Remaining 0149 read-only host source observation
+ops/launch-release-20261112/remaining_host_observation.py text eol=lf
+ops/launch-release-20261112/test_remaining_host_observation.py text eol=lf
+ops/launch-release-20261112/package_remaining_host_observation.py text eol=lf
+deliverables/takeover-0149-20261114-v1/18-*/** -text whitespace=trailing-space,space-before-tab,cr-at-eol

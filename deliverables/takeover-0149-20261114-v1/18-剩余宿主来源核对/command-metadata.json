@@ -1,0 +1,38 @@
+{
+  "format": "ido-launch0149-remaining-host-command-v1",
+  "status": "prepared-not-host-executed",
+  "tool": {
+    "bytes": 12366,
+    "sha256": "03b37898ad5ee0497984942c488a89aca858924fa031dd592bee329b239e8fc8"
+  },
+  "command": {
+    "bytes": 9545,
+    "sha256": "98754b0d2cb398cfc43bda6fe134bae05a123dca65e9d842c4c8bb285470388e"
+  },
+  "wrapper": {
+    "bytes": 9432,
+    "sha256": "765489adac681bf9464b250c8acd36b03a6f9d5fe116b76b2b7c020b422c12f2"
+  },
+  "hookTemplateSource": "ops/production-entry-20261111/api-renewal-deploy-hook.sh.in",
+  "hookTemplate": {
+    "bytes": 1383,
+    "sha256": "3a03299b68b74601dd53b953709ab0e2c3bda439663461726b6cbf1748570f15"
+  },
+  "expectedInstalledHook": {
+    "bytes": 1385,
+    "sha256": "d527f80d19006a454ad9401d5c2e20a609057b7393d77e38f0ab7857f425a542"
+  },
+  "wrapperDerivedFrom": "deliverables/takeover-0149-20261114-v1/06b-\u9a8c\u8bc1\u9644\u4ef6/sealed-memory-command.py",
+  "wrapperOriginal": {
+    "bytes": 3231,
+    "sha256": "f0de159b8a19ac56e1041d2e0f8432871da9ed4af74da6cba2024cfd6675f536"
+  },
+  "maximumShellLineBytes": 207,
+  "host": "ido-staging-app-01",
+  "servicesChanged": false,
+  "databaseWrites": 0,
+  "credentialFilesOpened": 0,
+  "environmentFilesOpened": 0,
+  "sourceAuthenticated": false,
+  "deploymentReady": false
+}
