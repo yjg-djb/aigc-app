@@ -1,0 +1,14 @@
+{
+  "initialCheck": "rejected",
+  "cause": "Byte-frozen CRLF JSON fixture interpreted as trailing whitespace by Git",
+  "fix": "Declare cr-at-eol for this exact frozen fixture; retain trailing-space and space-before-tab checks",
+  "fixtureUnchanged": true,
+  "fixture": {
+    "bytes": 4108,
+    "sha256": "73bc0d17a33863c7ac0d82bc8ba2f84736f7c14898f6cd12832a4880d86e0cdc"
+  },
+  "failedCheck": {
+    "bytes": 4211,
+    "sha256": "59585fe07e3c503836c629c54eb488c26fdbe66cb76cddcd822b89868adf972c"
+  }
+}

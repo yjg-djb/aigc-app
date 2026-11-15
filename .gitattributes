@@ -417,3 +417,11 @@ ops/launch-release-20261112/run_prepare_replay.py text eol=lf
 ops/launch-release-20261112/release-prepare-inputs/** -text
 ops/launch-release-20261112/release-prepare-evidence/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
 ops/launch-release-20261112/release-prepare-validation.json -text
+
+# Frozen production core control source authentication
+ops/launch-release-20261112/core_control_sources.py text eol=lf
+ops/launch-release-20261112/test_core_control_sources.py text eol=lf
+ops/launch-release-20261112/control-source-inputs/** -text
+ops/launch-release-20261112/core-control-evidence/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+ops/launch-release-20261112/core-control-validation.json -text
+ops/launch-release-20261112/control-source-inputs/original-units.fixture.json whitespace=trailing-space,space-before-tab,cr-at-eol

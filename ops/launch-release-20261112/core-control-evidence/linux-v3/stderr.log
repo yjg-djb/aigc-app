@@ -1,0 +1,16 @@
+Traceback (most recent call last):
+  File "/input/test_core_control_sources.py", line 143, in <module>
+    if sys.argv[1:]==['--linux-fixture']:linux_tests(json.load(sys.stdin))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/input/test_core_control_sources.py", line 56, in linux_tests
+    baseline,proof=S.capture_authenticated(B,backup_template=source,read=read,configuration=configuration)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/input/core_control_sources.py", line 71, in capture_authenticated
+    details=B._authenticate(reader);reader.recheck();baseline=dict(details,files=reader.files)
+            ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/input/host-baseline.py", line 322, in _authenticate
+    reader.recheck()
+  File "/input/host-baseline.py", line 230, in recheck
+    for path, (_, _, mode, limit) in list(self.files.items()):
+              ^^^^^^^^^^^^^^^^^^^
+ValueError: too many values to unpack (expected 4)

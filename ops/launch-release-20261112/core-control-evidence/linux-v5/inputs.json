@@ -1,0 +1,16 @@
+{
+  "sourceFiles": {
+    "core_control_sources.py": "9ac28bdd3103a0a20b42d8fe4ca392aac882cfca0883eaa3ae3e6039d63162e1",
+    "test_core_control_sources.py": "86a23046c36b853dd52fbb8f6f659f8f07825a1be93783f0418bfc7aa652f215",
+    "host-baseline.py": "1be80f988c873e18a39b4a5bff9b2c7204fae83517eb2e5d017e7ec4fc50c896",
+    "test_host_baseline.py": "96931614cfcdc85da1d646c29ffdef6b6223efe1036043a49438f64a7ae279e3",
+    "host_unit_control.py": "1e7da88c4f28d58c3dc6e398d0cab8d2a16e6185a76e4891e20d163f8e30468c",
+    "maintenance_journal.py": "ee8a2aaa4ad02064d12bcc71697d13b6a56f1c3c2daaaeca77464f0c8367f3f5",
+    "cooperative_unit_control.py": "c2afdd9dd7a8e337006aeefcda63afe9bdfa47d723797beddfb7951960bec68e",
+    "control-source-inputs/backup-source.py": "a222dc25499f2c570a55537a3c3f276dc31d87ac44a838d42f3fc38a18dfa059",
+    "control-source-inputs/original-units.fixture.json": "73bc0d17a33863c7ac0d82bc8ba2f84736f7c14898f6cd12832a4880d86e0cdc"
+  },
+  "image": "sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1",
+  "container": "ido-core-controls-test-882e356d584f42e781a08778dfe57737",
+  "hostOperations": false
+}

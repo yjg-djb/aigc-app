@@ -1,0 +1,231 @@
+{
+  "format": "ido-launch0149-core-control-validation-v1",
+  "date": "2026-11-16",
+  "checkpoint": {
+    "commit": "6d3e534d74a1c91477106e393a58ebade3a1cece",
+    "checkpoint": "codex/launch0149-production-controls-before-20261116-v1"
+  },
+  "sourceCandidate": "5b8f22741c25ff07b4ed0a75aa5667d47695ba01",
+  "code": {
+    "ops/launch-release-20261112/host_release_prepare.py": {
+      "bytes": 9841,
+      "sha256": "b0ca7a9b15c3600f7ba0697841b53eb89fb6baa071c9b54ce34c4918362d1d9a"
+    },
+    "ops/launch-release-20261112/release_prepare.py": {
+      "bytes": 8496,
+      "sha256": "54bbcd6e8d4654e6c1e359a7216193a1fc4fb65a227445286e0ec03618ba9ec4"
+    },
+    "ops/launch-release-20261112/export_release_prepare_inputs.py": {
+      "bytes": 3130,
+      "sha256": "60d54d755994e81a7dd33557873b2acacc549ce1e9cbebd541d5b7b36d606f12"
+    },
+    "ops/launch-release-20261112/core_control_sources.py": {
+      "bytes": 13158,
+      "sha256": "9ac28bdd3103a0a20b42d8fe4ca392aac882cfca0883eaa3ae3e6039d63162e1"
+    },
+    "ops/launch-release-20261112/test_core_control_sources.py": {
+      "bytes": 15976,
+      "sha256": "86a23046c36b853dd52fbb8f6f659f8f07825a1be93783f0418bfc7aa652f215"
+    },
+    "ops/launch-release-20261112/control-source-inputs/backup-source.py": {
+      "bytes": 16295,
+      "sha256": "a222dc25499f2c570a55537a3c3f276dc31d87ac44a838d42f3fc38a18dfa059"
+    },
+    "ops/launch-release-20261112/control-source-inputs/original-units.fixture.json": {
+      "bytes": 4108,
+      "sha256": "73bc0d17a33863c7ac0d82bc8ba2f84736f7c14898f6cd12832a4880d86e0cdc"
+    }
+  },
+  "sourcePinClosure": {
+    "codePins": 27,
+    "inputPins": 4,
+    "unchangedCodeMatchesGit": 24,
+    "allInputsMatchGit": true
+  },
+  "linux": {
+    "passed": 30,
+    "skipped": 0,
+    "result": "core-control-evidence/linux-v5/stdout.json",
+    "realRootPathChecks": true,
+    "managerProjectionSynthetic": true,
+    "newImageReceiptsSynthetic": true
+  },
+  "prepareRegression": {
+    "passed": 20,
+    "skipped": 0,
+    "result": "core-control-evidence/prepare-regression.json"
+  },
+  "developmentFailures": [
+    {
+      "run": 1,
+      "cause": "Fixture harness assumed /input had a second parent",
+      "fix": "Bound parent selection for container mount path"
+    },
+    {
+      "run": 2,
+      "cause": "Docker run did not forward stdin JSON",
+      "fix": "Explicit -i argument"
+    },
+    {
+      "run": 3,
+      "cause": "Capture.runtime tree overwrote baseline Reader.files bookkeeping",
+      "fix": "Separate runtime_files attribute; unchanged historical authenticator"
+    },
+    {
+      "run": 4,
+      "cause": "Strict boolean require received a nonempty set",
+      "fix": "Convert set comparison to bool; canonical and format checks retained"
+    },
+    {
+      "run": "source-export-before-linux",
+      "cause": "Initial fixture selected historical theme v1 rather than v2 and failed original digest",
+      "fix": "Use original v2 generator input; original digest unchanged",
+      "rawLogAvailable": false
+    }
+  ],
+  "allTestContainersRemoved": true,
+  "domains": [
+    "old-owner",
+    "backup",
+    "review33-retention"
+  ],
+  "units": 6,
+  "sourceFiles": 122,
+  "serverActions": 0,
+  "productionDatabaseWrites": 0,
+  "paidCalls": 0,
+  "mobileBuilds": 0,
+  "completeHostWriterClosure": false,
+  "writerQuiescenceVerified": false,
+  "productionRecoveryVerified": false,
+  "completeExecutionPackage": false,
+  "wholePackageRehearsal": false,
+  "deploymentReady": false,
+  "evidence": {
+    "core-control-evidence/linux-v1/inputs.json": {
+      "bytes": 1157,
+      "sha256": "d9744244eef05cc23a70279f1d70bfc17fa63ccb8dd006721bb5c63ec77fce87"
+    },
+    "core-control-evidence/linux-v1/stdout.json": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "core-control-evidence/linux-v1/stderr.log": {
+      "bytes": 353,
+      "sha256": "acb4231d48df960f05f84412af32514fd53a50bf31e8de33201c157e573abcec"
+    },
+    "core-control-evidence/linux-v1/exit.json": {
+      "bytes": 17,
+      "sha256": "bc3b6dbf9284b62654e163d7d8bb21c0e0206d75c8d09936cb049cec67a579b0"
+    },
+    "core-control-evidence/linux-v1/cleanup.json": {
+      "bytes": 169,
+      "sha256": "141b5ab172f846ac60d262b0688288f711a6c9420ab8092f34e280605c4e7a26"
+    },
+    "core-control-evidence/linux-v2/inputs.json": {
+      "bytes": 1157,
+      "sha256": "0fe94acc5ed82d02bd0beef775d37b70d3367d2160ecbbb309f0a37b768cd474"
+    },
+    "core-control-evidence/linux-v2/stdout.json": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "core-control-evidence/linux-v2/stderr.log": {
+      "bytes": 924,
+      "sha256": "1b75a1be302db90e36a86736d1b2606cd8b42843ee985c302dbcce50047f4ba4"
+    },
+    "core-control-evidence/linux-v2/exit.json": {
+      "bytes": 17,
+      "sha256": "bc3b6dbf9284b62654e163d7d8bb21c0e0206d75c8d09936cb049cec67a579b0"
+    },
+    "core-control-evidence/linux-v2/cleanup.json": {
+      "bytes": 169,
+      "sha256": "110e28336c8d0c10f7cfdaff73258639debf7392494a27919ded74e37eab9a84"
+    },
+    "core-control-evidence/linux-v3/inputs.json": {
+      "bytes": 1157,
+      "sha256": "c5ecd7c422aa25ca7f6c60db60e26830364cbab944f310c1d798b358420d69bb"
+    },
+    "core-control-evidence/linux-v3/stdout.json": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "core-control-evidence/linux-v3/stderr.log": {
+      "bytes": 1028,
+      "sha256": "d9f6020ba38c3ceab6836eb2dd9ef8b3abcaf1755e7998fbc4278ba8922a1a97"
+    },
+    "core-control-evidence/linux-v3/exit.json": {
+      "bytes": 17,
+      "sha256": "bc3b6dbf9284b62654e163d7d8bb21c0e0206d75c8d09936cb049cec67a579b0"
+    },
+    "core-control-evidence/linux-v3/cleanup.json": {
+      "bytes": 169,
+      "sha256": "71069842cccc47f6c197560d79ebc6c742506a51f8572a54c6ed51fcd6f27b35"
+    },
+    "core-control-evidence/linux-v4/inputs.json": {
+      "bytes": 1157,
+      "sha256": "a58260b7196eff9f7092284c23ba2b19152bab98fc87cf46891aaed953e0a15d"
+    },
+    "core-control-evidence/linux-v4/stdout.json": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "core-control-evidence/linux-v4/stderr.log": {
+      "bytes": 1049,
+      "sha256": "70857953cd0056602bf444135405e2e466168d3b2206c6d81efeda4e4fafed91"
+    },
+    "core-control-evidence/linux-v4/exit.json": {
+      "bytes": 17,
+      "sha256": "bc3b6dbf9284b62654e163d7d8bb21c0e0206d75c8d09936cb049cec67a579b0"
+    },
+    "core-control-evidence/linux-v4/cleanup.json": {
+      "bytes": 169,
+      "sha256": "92ca1fb802db2f30ed7a033440c22e40e9e876d3f9ef07b023c6754c3dcc7809"
+    },
+    "core-control-evidence/linux-v5/inputs.json": {
+      "bytes": 1157,
+      "sha256": "02cc8e86082d0db7eccb95d018c9801fa9cc6a14d7fdc863802bc7d13382c29a"
+    },
+    "core-control-evidence/linux-v5/stdout.json": {
+      "bytes": 1938,
+      "sha256": "93bbf8a696b1b0be5428fb12ea68d500242f848a400d9d174baee6ff0d9f21ae"
+    },
+    "core-control-evidence/linux-v5/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "core-control-evidence/linux-v5/exit.json": {
+      "bytes": 17,
+      "sha256": "d45db54bba0c56e2691a52869729c0a3eade7f5d50545e7832a20e3262a9d422"
+    },
+    "core-control-evidence/linux-v5/cleanup.json": {
+      "bytes": 146,
+      "sha256": "47f8e46e7fcabc971ea2fdb938e4a1e7160f5891fbd5250e38200c22e19a15f1"
+    },
+    "core-control-evidence/prepare-regression.json": {
+      "bytes": 123,
+      "sha256": "ed661333443804f624f1eb8d92ca29c1373178d64472ecf39543a03d8b91fc3c"
+    },
+    "core-control-evidence/prepare-regression.log": {
+      "bytes": 2242,
+      "sha256": "75a0756e65e9fa58943697bffe986049a5cc4a37f272004cbe560b25a2544155"
+    },
+    "core-control-evidence/source-export.json": {
+      "bytes": 509,
+      "sha256": "c29f1c7c904b0e84b28748ae2b2e26e1f8376d2b01043e862d73e1d94b66b1f8"
+    },
+    "core-control-evidence/export_sources.py": {
+      "bytes": 3514,
+      "sha256": "520f3bf3a1de5896ea4d97a1aca99f1e371ed7afc1b6a820c11aa2496c1b43ad"
+    },
+    "core-control-evidence/commit-check.json": {
+      "bytes": 516,
+      "sha256": "49e515263ab35633a92d616cb91afdf1dbeca139324901821d720ca919528524"
+    }
+  },
+  "remaining": [
+    "Authenticate signer, certbot/renewal hooks, historical retention and remaining triggers",
+    "Compose full contract with maintenance and owner handoff",
+    "Bind actual independent recovery and run final whole-package success/failure rehearsal"
+  ]
+}

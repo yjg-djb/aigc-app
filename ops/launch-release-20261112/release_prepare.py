@@ -78,6 +78,10 @@ def prepare(*,adapter,job,D,M,web_bundle,recipient_raw):
   require({p.relative_to(runtime).as_posix():p.read_bytes() for p in runtime.rglob('*') if p.is_file()}==files,'RUNTIME_READBACK');recheck()
   write(job/'recipient-public.json',recipient_raw)
   result=dict(format='ido-launch0149-prepared-release-v1',status='release-candidate-prepared',sourceCommit=SOURCE,productionHostVerified=production,images={k:v['candidateImage'] for k,v in results.items()},imageTags={k:v['candidateTag'] for k,v in results.items()},runtimePins=D.runtime_pins(files),runtimeFiles=len(files),ledgerEntries=137,ledgerSource='candidate-api-code-not-server-database',recipientId=public['recipientId'],recipientPublicSha256=sha(recipient_raw),recipientPrivateKeyIncluded=False,independentRecoveryCustodyVerified=False,completeExecutionPackage=False,wholePackageRehearsal=False,deploymentReady=False,servicesChanged=False,databaseWrites=0,paidCalls=0,mobileBuilds=0,continuouslyProtected=False,pending=['authenticated-production-unit-and-writer-contract','maintenance-owner-production-adapter','real-backup-and-journal-independent-recovery','same-path-whole-package-rehearsal'])
+  if production:
+   controls=before['report'].get('coreControls')
+   require(type(controls) is dict and controls.get('status')=='three-core-domains-authenticated' and controls.get('completeHostWriterClosure') is False,'CONTROL_SOURCES')
+   result['coreControlSources']=controls
   record(job,'prepared',result);return result
  except BaseException as error:
   code=str(error);code=code if re.fullmatch('[A-Z0-9_]{1,120}',code) else type(error).__name__

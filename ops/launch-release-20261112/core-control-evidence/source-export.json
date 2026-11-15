@@ -1,0 +1,10 @@
+{
+  "format": "ido-launch0149-control-source-export-v1",
+  "backupSourceCommit": "05acd84fef5c30fe127f8c8d16ac541a3faa9830",
+  "backupSourceSha256": "a222dc25499f2c570a55537a3c3f276dc31d87ac44a838d42f3fc38a18dfa059",
+  "backupModuleSha256": "cac750b6dacd6afc3211a1ea693f87445a5713e4b1a5d8503eef643e61846107",
+  "historicalPublisherSha256": "55e6aed0720b8f7998bf08b6efa0bb4c9effe47ca4718e403f77cfb081f01c7b",
+  "fixtureOriginalUnitFiles": 4,
+  "fixtureUnitPinsMatched": true,
+  "serverCommands": 0
+}

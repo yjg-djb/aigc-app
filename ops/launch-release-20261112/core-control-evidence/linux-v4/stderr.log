@@ -1,0 +1,13 @@
+Traceback (most recent call last):
+  File "/input/test_core_control_sources.py", line 143, in <module>
+    if sys.argv[1:]==['--linux-fixture']:linux_tests(json.load(sys.stdin))
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/input/test_core_control_sources.py", line 104, in linux_tests
+    bound=proof.verify_binding(S.canonical(contract),full_raw,plan);assert bound==dict(coreBindingVerified=True,completeContractAuthenticated=False,unverifiedDomains=['certbot','signer']);assert bound is not True;checks.append('core-proof-cannot-grant-full-contract')
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/input/core_control_sources.py", line 162, in verify_binding
+    require(set(domains)-{'old-owner',*self.roles},'OTHER_DOMAINS_MUST_REMAIN')
+  File "/input/core_control_sources.py", line 21, in require
+    if ok is not True:raise ValueError('CONTROL_SOURCE_'+code)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: CONTROL_SOURCE_OTHER_DOMAINS_MUST_REMAIN
