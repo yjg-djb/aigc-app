@@ -1,0 +1,739 @@
+{
+  "status": "passed",
+  "exitCode": 0,
+  "reports": [
+    {
+      "caseCount": 8,
+      "cases": [
+        {
+          "accepted": {
+            "grant": {
+              "acceptanceSha256": "a56aa8e3ddd7d5429d0954431f8f3d66b52704fdf267dd1d03d450481175784d",
+              "coldStartAuthorized": false,
+              "executionId": "c270aefcffac4ffa8dd8a7dd5dd328c8",
+              "format": "ido-launch0149-runtime-grant-v1",
+              "manager": {
+                "ActiveState": "active",
+                "DropInPaths": "/run/systemd/system/ido-root-local-9d713485c83f4063965f9d94ef560a2a.service.d/zzzz-0149-runtime-handoff.conf",
+                "FragmentPath": "/run/systemd/system/ido-root-local-9d713485c83f4063965f9d94ef560a2a.service",
+                "Id": "ido-root-local-9d713485c83f4063965f9d94ef560a2a.service",
+                "InvocationID": "000d77a4f62a4f1da305f5c5c5ef62f0",
+                "KillMode": "mixed",
+                "MainPID": "494",
+                "NeedDaemonReload": "no",
+                "NotifyAccess": "main",
+                "Restart": "no",
+                "RuntimeMaxUSec": "infinity",
+                "SubState": "running",
+                "Type": "exec",
+                "User": "ido-fixture-d6c25b577eee",
+                "WatchdogUSec": "5min",
+                "unitFilesSha256": "0f530a56e3a897f664159b31bdd392117fc74def7cb2a85e89d9357f007efa91"
+              },
+              "operationId": "3288370f-69a2-4fca-b01b-370f67d8f852",
+              "phaseSha256": "cbd0eaa4f61c2deeae8116160db247644b24750f5f030d16eba062519f6e17ff",
+              "process": {
+                "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+                "invocationId": "000d77a4f62a4f1da305f5c5c5ef62f0",
+                "pid": 494,
+                "startTicks": 6189719,
+                "uid": 1000
+              },
+              "runtimePins": {
+                "manifest": "72fe0d961c89cdc8cf6a0c8663484fa8d2259521a0ecbdf00ad49be1a3a07b78",
+                "template": "9f9afd445399732c1159eb59d42245142d8bce298ddeb76ec13a1a2f3224e77e"
+              },
+              "scope": "same-process-until-stop",
+              "stateSha256": "a62443c42d3a4a6fd165647298dd5a57423093e792d4bcc8935570dc6c6fa7e5"
+            },
+            "manager": {
+              "ActiveState": "active",
+              "DropInPaths": "/run/systemd/system/ido-root-local-9d713485c83f4063965f9d94ef560a2a.service.d/zzzz-0149-runtime-handoff.conf",
+              "FragmentPath": "/run/systemd/system/ido-root-local-9d713485c83f4063965f9d94ef560a2a.service",
+              "Id": "ido-root-local-9d713485c83f4063965f9d94ef560a2a.service",
+              "InvocationID": "000d77a4f62a4f1da305f5c5c5ef62f0",
+              "KillMode": "mixed",
+              "MainPID": "494",
+              "NeedDaemonReload": "no",
+              "NotifyAccess": "main",
+              "Restart": "no",
+              "RuntimeMaxUSec": "infinity",
+              "SubState": "running",
+              "Type": "exec",
+              "User": "ido-fixture-d6c25b577eee",
+              "WatchdogUSec": "5min",
+              "unitFilesSha256": "0f530a56e3a897f664159b31bdd392117fc74def7cb2a85e89d9357f007efa91"
+            },
+            "process": {
+              "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+              "invocationId": "000d77a4f62a4f1da305f5c5c5ef62f0",
+              "pid": 494,
+              "startTicks": 6189719,
+              "uid": 1000
+            },
+            "result": {
+              "coldStartAuthorized": false,
+              "databaseIds": {
+                "app-db": "9ef0b0c1e49bd9413aa9b928557ab0556f4d024ac3ba01661191e4d0191d8b64",
+                "identity-db": "7a485254bbcaa7f76a42d595141c287fcca178ceddbdf85693acc3b269206a40"
+              },
+              "deploymentReady": false,
+              "grantSha256": "292a111119dd848570b8cec64b8689b79140c6400cfd63720d26a7e3964bbf3e",
+              "maintenanceWindowReleased": true,
+              "status": "same-process-runtime-handoff-verified"
+            }
+          },
+          "actualOwnerUid": 1000,
+          "before": {
+            "ActiveState": "active",
+            "DropInPaths": "",
+            "FragmentPath": "/run/systemd/system/ido-root-local-9d713485c83f4063965f9d94ef560a2a.service",
+            "Id": "ido-root-local-9d713485c83f4063965f9d94ef560a2a.service",
+            "InvocationID": "000d77a4f62a4f1da305f5c5c5ef62f0",
+            "KillMode": "mixed",
+            "MainPID": "494",
+            "NeedDaemonReload": "no",
+            "NotifyAccess": "main",
+            "Restart": "no",
+            "RuntimeMaxUSec": "30min",
+            "SubState": "running",
+            "Type": "exec",
+            "User": "ido-fixture-d6c25b577eee",
+            "WatchdogUSec": "5min",
+            "unitFilesSha256": "71fad44fd382edc6791f2e11add819be5d39206002b5860c5fff51994b33327e"
+          },
+          "businessAcceptanceSynthetic": true,
+          "case": "ok",
+          "dispatches": [
+            "grant",
+            "prepare"
+          ],
+          "final": {
+            "businessOwnerSynthetic": true,
+            "failure": null,
+            "gateClosed": true,
+            "realDatabaseServices": 0,
+            "result": {
+              "coldStartAuthorized": false,
+              "databaseIds": {
+                "app-db": "9ef0b0c1e49bd9413aa9b928557ab0556f4d024ac3ba01661191e4d0191d8b64",
+                "identity-db": "7a485254bbcaa7f76a42d595141c287fcca178ceddbdf85693acc3b269206a40"
+              },
+              "deploymentReady": false,
+              "grantSha256": "292a111119dd848570b8cec64b8689b79140c6400cfd63720d26a7e3964bbf3e",
+              "maintenanceWindowReleased": true,
+              "status": "same-process-runtime-handoff-verified"
+            },
+            "uid": 1000
+          },
+          "fixtureUserMapping": "temporary nologin UID/GID 1000 account; exact random unit/account names, removed after test",
+          "foreign": [],
+          "grantWritten": true,
+          "productionUserAccountVerified": false,
+          "realDatabaseServices": 0,
+          "realManager": true,
+          "realOriginalRootLease": true,
+          "realPeerCredentials": true,
+          "rootControlUmask": "0077",
+          "status": "passed",
+          "timerDeadlineProof": null,
+          "unitCleanupConfirmed": true
+        },
+        {
+          "accepted": {
+            "grant": {
+              "acceptanceSha256": "468add9b00675ac23b7cb28df87b05d4ed524fb5638c9d466644ec5b39d4f6a1",
+              "coldStartAuthorized": false,
+              "executionId": "2d26945eb6f14315b32669f65716176d",
+              "format": "ido-launch0149-runtime-grant-v1",
+              "manager": {
+                "ActiveState": "active",
+                "DropInPaths": "/run/systemd/system/ido-root-local-68119dd090e549f096a8082d7492471f.service.d/zzzz-0149-runtime-handoff.conf",
+                "FragmentPath": "/run/systemd/system/ido-root-local-68119dd090e549f096a8082d7492471f.service",
+                "Id": "ido-root-local-68119dd090e549f096a8082d7492471f.service",
+                "InvocationID": "3e1428347ada407996724350fb8d1335",
+                "KillMode": "mixed",
+                "MainPID": "662",
+                "NeedDaemonReload": "no",
+                "NotifyAccess": "main",
+                "Restart": "no",
+                "RuntimeMaxUSec": "infinity",
+                "SubState": "running",
+                "Type": "exec",
+                "User": "ido-fixture-d6c25b577eee",
+                "WatchdogUSec": "5min",
+                "unitFilesSha256": "c09a62dcf76349a2027889b12875988a11c580064d575fc2872620d36ef6a8c3"
+              },
+              "operationId": "0be391fe-9a84-40f8-93c3-8e551b9ab8d1",
+              "phaseSha256": "962a37820f9cbb3e52903b25b334ffc798e6aca58ebab4b4b275e280cab8086a",
+              "process": {
+                "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+                "invocationId": "3e1428347ada407996724350fb8d1335",
+                "pid": 662,
+                "startTicks": 6189793,
+                "uid": 1000
+              },
+              "runtimePins": {
+                "manifest": "72fe0d961c89cdc8cf6a0c8663484fa8d2259521a0ecbdf00ad49be1a3a07b78",
+                "template": "9f9afd445399732c1159eb59d42245142d8bce298ddeb76ec13a1a2f3224e77e"
+              },
+              "scope": "same-process-until-stop",
+              "stateSha256": "686f33ebbbfdd8daec65ae39715949d9f8d8554e8fecaddaf77130642bb9c63a"
+            },
+            "manager": {
+              "ActiveState": "active",
+              "DropInPaths": "/run/systemd/system/ido-root-local-68119dd090e549f096a8082d7492471f.service.d/zzzz-0149-runtime-handoff.conf",
+              "FragmentPath": "/run/systemd/system/ido-root-local-68119dd090e549f096a8082d7492471f.service",
+              "Id": "ido-root-local-68119dd090e549f096a8082d7492471f.service",
+              "InvocationID": "3e1428347ada407996724350fb8d1335",
+              "KillMode": "mixed",
+              "MainPID": "662",
+              "NeedDaemonReload": "no",
+              "NotifyAccess": "main",
+              "Restart": "no",
+              "RuntimeMaxUSec": "infinity",
+              "SubState": "running",
+              "Type": "exec",
+              "User": "ido-fixture-d6c25b577eee",
+              "WatchdogUSec": "5min",
+              "unitFilesSha256": "c09a62dcf76349a2027889b12875988a11c580064d575fc2872620d36ef6a8c3"
+            },
+            "process": {
+              "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+              "invocationId": "3e1428347ada407996724350fb8d1335",
+              "pid": 662,
+              "startTicks": 6189793,
+              "uid": 1000
+            },
+            "result": {
+              "coldStartAuthorized": false,
+              "databaseIds": {
+                "app-db": "9ef0b0c1e49bd9413aa9b928557ab0556f4d024ac3ba01661191e4d0191d8b64",
+                "identity-db": "7a485254bbcaa7f76a42d595141c287fcca178ceddbdf85693acc3b269206a40"
+              },
+              "deploymentReady": false,
+              "grantSha256": "781d3a5079b77bab8a86c974fd38e60254cfd6e61e886e1defb11ebb76e7e9b5",
+              "maintenanceWindowReleased": true,
+              "status": "same-process-runtime-handoff-verified"
+            }
+          },
+          "actualOwnerUid": 1000,
+          "before": {
+            "ActiveState": "active",
+            "DropInPaths": "",
+            "FragmentPath": "/run/systemd/system/ido-root-local-68119dd090e549f096a8082d7492471f.service",
+            "Id": "ido-root-local-68119dd090e549f096a8082d7492471f.service",
+            "InvocationID": "3e1428347ada407996724350fb8d1335",
+            "KillMode": "mixed",
+            "MainPID": "662",
+            "NeedDaemonReload": "no",
+            "NotifyAccess": "main",
+            "Restart": "no",
+            "RuntimeMaxUSec": "30min",
+            "SubState": "running",
+            "Type": "exec",
+            "User": "ido-fixture-d6c25b577eee",
+            "WatchdogUSec": "5min",
+            "unitFilesSha256": "48b18c4f59df9ba084514112b02895d5edf3105f1d026e3fd9bfab5933f8a8b8"
+          },
+          "businessAcceptanceSynthetic": true,
+          "case": "foreign",
+          "dispatches": [
+            "grant",
+            "prepare"
+          ],
+          "final": {
+            "businessOwnerSynthetic": true,
+            "failure": null,
+            "gateClosed": true,
+            "realDatabaseServices": 0,
+            "result": {
+              "coldStartAuthorized": false,
+              "databaseIds": {
+                "app-db": "9ef0b0c1e49bd9413aa9b928557ab0556f4d024ac3ba01661191e4d0191d8b64",
+                "identity-db": "7a485254bbcaa7f76a42d595141c287fcca178ceddbdf85693acc3b269206a40"
+              },
+              "deploymentReady": false,
+              "grantSha256": "781d3a5079b77bab8a86c974fd38e60254cfd6e61e886e1defb11ebb76e7e9b5",
+              "maintenanceWindowReleased": true,
+              "status": "same-process-runtime-handoff-verified"
+            },
+            "uid": 1000
+          },
+          "fixtureUserMapping": "temporary nologin UID/GID 1000 account; exact random unit/account names, removed after test",
+          "foreign": [
+            {
+              "code": "ROOT_CONTROL_NOT_MAIN_PID",
+              "pid": 666,
+              "uid": 1000
+            },
+            {
+              "code": "ROOT_CONTROL_NOT_MAIN_PID",
+              "pid": 718,
+              "uid": 1000
+            }
+          ],
+          "grantWritten": true,
+          "productionUserAccountVerified": false,
+          "realDatabaseServices": 0,
+          "realManager": true,
+          "realOriginalRootLease": true,
+          "realPeerCredentials": true,
+          "rootControlUmask": "0077",
+          "status": "passed",
+          "timerDeadlineProof": null,
+          "unitCleanupConfirmed": true
+        },
+        {
+          "accepted": null,
+          "actualOwnerUid": 1000,
+          "before": {
+            "ActiveState": "active",
+            "DropInPaths": "",
+            "FragmentPath": "/run/systemd/system/ido-root-local-ff12f3ebe29e45ad8a69f73ed04239e2.service",
+            "Id": "ido-root-local-ff12f3ebe29e45ad8a69f73ed04239e2.service",
+            "InvocationID": "29ecaa9254784a2d9fa0dceeaa090dec",
+            "KillMode": "mixed",
+            "MainPID": "836",
+            "NeedDaemonReload": "no",
+            "NotifyAccess": "main",
+            "Restart": "no",
+            "RuntimeMaxUSec": "30min",
+            "SubState": "running",
+            "Type": "exec",
+            "User": "ido-fixture-d6c25b577eee",
+            "WatchdogUSec": "5min",
+            "unitFilesSha256": "0b260ac0f9e16158f825e857dd62e9b4eaedbb9ae8bc630a4b782c41b29ed16e"
+          },
+          "businessAcceptanceSynthetic": true,
+          "case": "property",
+          "dispatches": [
+            "prepare"
+          ],
+          "final": {
+            "businessOwnerSynthetic": true,
+            "failure": {
+              "admissionClosed": true,
+              "code": "FIXTURE_PROPERTY_RESPONSE_LOST",
+              "stopConfirmed": true
+            },
+            "gateClosed": true,
+            "realDatabaseServices": 0,
+            "result": null,
+            "uid": 1000
+          },
+          "fixtureUserMapping": "temporary nologin UID/GID 1000 account; exact random unit/account names, removed after test",
+          "foreign": [],
+          "grantWritten": false,
+          "productionUserAccountVerified": false,
+          "realDatabaseServices": 0,
+          "realManager": true,
+          "realOriginalRootLease": true,
+          "realPeerCredentials": true,
+          "rootControlUmask": "0077",
+          "status": "passed",
+          "timerDeadlineProof": null,
+          "unitCleanupConfirmed": true
+        },
+        {
+          "accepted": null,
+          "actualOwnerUid": 1000,
+          "before": {
+            "ActiveState": "active",
+            "DropInPaths": "",
+            "FragmentPath": "/run/systemd/system/ido-root-local-549cd0390a6e46448bee6ebe4f5029ae.service",
+            "Id": "ido-root-local-549cd0390a6e46448bee6ebe4f5029ae.service",
+            "InvocationID": "7188f302f8b04dc59d3faa032cfb950e",
+            "KillMode": "mixed",
+            "MainPID": "982",
+            "NeedDaemonReload": "no",
+            "NotifyAccess": "main",
+            "Restart": "no",
+            "RuntimeMaxUSec": "30min",
+            "SubState": "running",
+            "Type": "exec",
+            "User": "ido-fixture-d6c25b577eee",
+            "WatchdogUSec": "5min",
+            "unitFilesSha256": "5616ba5a94ad8baa02c8bfd7b34f2d4ec352a14ec23bafca3a3c5cea917231ea"
+          },
+          "businessAcceptanceSynthetic": true,
+          "case": "lost",
+          "dispatches": [
+            "grant",
+            "prepare"
+          ],
+          "final": {
+            "businessOwnerSynthetic": true,
+            "failure": {
+              "admissionClosed": true,
+              "code": "FIXTURE_GRANT_RESPONSE_LOST",
+              "stopConfirmed": true
+            },
+            "gateClosed": true,
+            "realDatabaseServices": 0,
+            "result": null,
+            "uid": 1000
+          },
+          "fixtureUserMapping": "temporary nologin UID/GID 1000 account; exact random unit/account names, removed after test",
+          "foreign": [],
+          "grantWritten": true,
+          "productionUserAccountVerified": false,
+          "realDatabaseServices": 0,
+          "realManager": true,
+          "realOriginalRootLease": true,
+          "realPeerCredentials": true,
+          "rootControlUmask": "0077",
+          "status": "passed",
+          "timerDeadlineProof": null,
+          "unitCleanupConfirmed": true
+        },
+        {
+          "accepted": null,
+          "actualOwnerUid": 1000,
+          "before": {
+            "ActiveState": "active",
+            "DropInPaths": "",
+            "FragmentPath": "/run/systemd/system/ido-root-local-ce95b5b16c0b4052aec323f13d7c51f3.service",
+            "Id": "ido-root-local-ce95b5b16c0b4052aec323f13d7c51f3.service",
+            "InvocationID": "fdd359e1e4634015b4e6d8ee3edd601d",
+            "KillMode": "mixed",
+            "MainPID": "1137",
+            "NeedDaemonReload": "no",
+            "NotifyAccess": "main",
+            "Restart": "no",
+            "RuntimeMaxUSec": "30min",
+            "SubState": "running",
+            "Type": "exec",
+            "User": "ido-fixture-d6c25b577eee",
+            "WatchdogUSec": "5min",
+            "unitFilesSha256": "e147fafb7b773e6681680a538e4043024b2797209574173267ddf11776b067ad"
+          },
+          "businessAcceptanceSynthetic": true,
+          "case": "lease",
+          "dispatches": [],
+          "final": {
+            "businessOwnerSynthetic": true,
+            "failure": {
+              "admissionClosed": true,
+              "code": "ROOT_CONTROL_SELECTION_AUTHENTICATION",
+              "stopConfirmed": true
+            },
+            "gateClosed": true,
+            "realDatabaseServices": 0,
+            "result": null,
+            "uid": 1000
+          },
+          "fixtureUserMapping": "temporary nologin UID/GID 1000 account; exact random unit/account names, removed after test",
+          "foreign": [],
+          "grantWritten": false,
+          "productionUserAccountVerified": false,
+          "realDatabaseServices": 0,
+          "realManager": true,
+          "realOriginalRootLease": true,
+          "realPeerCredentials": true,
+          "rootControlUmask": "0077",
+          "status": "passed",
+          "timerDeadlineProof": null,
+          "unitCleanupConfirmed": true
+        },
+        {
+          "accepted": {
+            "grant": {
+              "acceptanceSha256": "07ab83194e814f95beab2d16f25162755a88c484037ba7eab6fc1510c1c72be1",
+              "coldStartAuthorized": false,
+              "executionId": "05f3cdd6f48f4f25bb382fc609bb89ff",
+              "format": "ido-launch0149-runtime-grant-v1",
+              "manager": {
+                "ActiveState": "active",
+                "DropInPaths": "/run/systemd/system/ido-root-local-e7771d2319f5489ca67d408d24794267.service.d/zzzz-0149-runtime-handoff.conf",
+                "FragmentPath": "/run/systemd/system/ido-root-local-e7771d2319f5489ca67d408d24794267.service",
+                "Id": "ido-root-local-e7771d2319f5489ca67d408d24794267.service",
+                "InvocationID": "a343299c51a347f6a8a1ac0aab95c5af",
+                "KillMode": "mixed",
+                "MainPID": "1244",
+                "NeedDaemonReload": "no",
+                "NotifyAccess": "main",
+                "Restart": "no",
+                "RuntimeMaxUSec": "infinity",
+                "SubState": "running",
+                "Type": "exec",
+                "User": "ido-fixture-d6c25b577eee",
+                "WatchdogUSec": "5min",
+                "unitFilesSha256": "e8a502e3c6962d2ae9238334ed355041aab1f5e40f3ccd8ed177c6d786011ea7"
+              },
+              "operationId": "5a6d71b9-f9e0-4b5e-9f02-cd762f926226",
+              "phaseSha256": "eb23daa95edcb564484020ebdca6662e0f2bb616f5e7f299e97aba2e2d9ade1d",
+              "process": {
+                "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+                "invocationId": "a343299c51a347f6a8a1ac0aab95c5af",
+                "pid": 1244,
+                "startTicks": 6190031,
+                "uid": 1000
+              },
+              "runtimePins": {
+                "manifest": "72fe0d961c89cdc8cf6a0c8663484fa8d2259521a0ecbdf00ad49be1a3a07b78",
+                "template": "9f9afd445399732c1159eb59d42245142d8bce298ddeb76ec13a1a2f3224e77e"
+              },
+              "scope": "same-process-until-stop",
+              "stateSha256": "e33fe939adf4ab76bf224e518a0bb485c9e70681fdb64d2b65439a11a6eddaf7"
+            },
+            "manager": {
+              "ActiveState": "active",
+              "DropInPaths": "/run/systemd/system/ido-root-local-e7771d2319f5489ca67d408d24794267.service.d/zzzz-0149-runtime-handoff.conf",
+              "FragmentPath": "/run/systemd/system/ido-root-local-e7771d2319f5489ca67d408d24794267.service",
+              "Id": "ido-root-local-e7771d2319f5489ca67d408d24794267.service",
+              "InvocationID": "a343299c51a347f6a8a1ac0aab95c5af",
+              "KillMode": "mixed",
+              "MainPID": "1244",
+              "NeedDaemonReload": "no",
+              "NotifyAccess": "main",
+              "Restart": "no",
+              "RuntimeMaxUSec": "infinity",
+              "SubState": "running",
+              "Type": "exec",
+              "User": "ido-fixture-d6c25b577eee",
+              "WatchdogUSec": "5min",
+              "unitFilesSha256": "e8a502e3c6962d2ae9238334ed355041aab1f5e40f3ccd8ed177c6d786011ea7"
+            },
+            "process": {
+              "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+              "invocationId": "a343299c51a347f6a8a1ac0aab95c5af",
+              "pid": 1244,
+              "startTicks": 6190031,
+              "uid": 1000
+            },
+            "result": {
+              "coldStartAuthorized": false,
+              "databaseIds": {
+                "app-db": "9ef0b0c1e49bd9413aa9b928557ab0556f4d024ac3ba01661191e4d0191d8b64",
+                "identity-db": "7a485254bbcaa7f76a42d595141c287fcca178ceddbdf85693acc3b269206a40"
+              },
+              "deploymentReady": false,
+              "grantSha256": "f704db2b44059904dd71e2bebe92ef5305dd63690fa0555274a6bf5f84b09733",
+              "maintenanceWindowReleased": true,
+              "status": "same-process-runtime-handoff-verified"
+            }
+          },
+          "actualOwnerUid": 1000,
+          "before": {
+            "ActiveState": "active",
+            "DropInPaths": "",
+            "FragmentPath": "/run/systemd/system/ido-root-local-e7771d2319f5489ca67d408d24794267.service",
+            "Id": "ido-root-local-e7771d2319f5489ca67d408d24794267.service",
+            "InvocationID": "a343299c51a347f6a8a1ac0aab95c5af",
+            "KillMode": "mixed",
+            "MainPID": "1244",
+            "NeedDaemonReload": "no",
+            "NotifyAccess": "main",
+            "Restart": "no",
+            "RuntimeMaxUSec": "8s",
+            "SubState": "running",
+            "Type": "exec",
+            "User": "ido-fixture-d6c25b577eee",
+            "WatchdogUSec": "5min",
+            "unitFilesSha256": "5b28bdc5c58cad2269204cc62cea4871833a04e583937b2b639e3d93bb9a8ca6"
+          },
+          "businessAcceptanceSynthetic": true,
+          "case": "timer",
+          "dispatches": [
+            "grant",
+            "prepare"
+          ],
+          "final": {
+            "businessOwnerSynthetic": true,
+            "failure": null,
+            "gateClosed": true,
+            "realDatabaseServices": 0,
+            "result": {
+              "coldStartAuthorized": false,
+              "databaseIds": {
+                "app-db": "9ef0b0c1e49bd9413aa9b928557ab0556f4d024ac3ba01661191e4d0191d8b64",
+                "identity-db": "7a485254bbcaa7f76a42d595141c287fcca178ceddbdf85693acc3b269206a40"
+              },
+              "deploymentReady": false,
+              "grantSha256": "f704db2b44059904dd71e2bebe92ef5305dd63690fa0555274a6bf5f84b09733",
+              "maintenanceWindowReleased": true,
+              "status": "same-process-runtime-handoff-verified"
+            },
+            "uid": 1000
+          },
+          "fixtureUserMapping": "temporary nologin UID/GID 1000 account; exact random unit/account names, removed after test",
+          "foreign": [],
+          "grantWritten": true,
+          "productionUserAccountVerified": false,
+          "realDatabaseServices": 0,
+          "realManager": true,
+          "realOriginalRootLease": true,
+          "realPeerCredentials": true,
+          "rootControlUmask": "0077",
+          "status": "passed",
+          "timerDeadlineProof": {
+            "elapsedSeconds": 10.14732229400397,
+            "oldRuntimeSeconds": 8,
+            "sameProcessAlive": true
+          },
+          "unitCleanupConfirmed": true
+        },
+        {
+          "case": "deadline",
+          "elapsedSeconds": 8.08430364800006,
+          "managerEnforcedOldDeadline": true,
+          "noHandoff": true,
+          "observed": {
+            "ActiveState": "failed",
+            "DropInPaths": "",
+            "ExecMainStatus": "15",
+            "Id": "ido-root-local-db2f20abf2dc41ab8cd14fc685bebbd5.service",
+            "InvocationID": "0f13a29522514f85a3dc8050971c75b1",
+            "LoadState": "loaded",
+            "MainPID": "0",
+            "Result": "timeout",
+            "RuntimeMaxUSec": "8s",
+            "SubState": "failed",
+            "WatchdogTimestampMonotonic": "0"
+          },
+          "oldRuntimeSeconds": 8,
+          "status": "passed",
+          "unitCleanupConfirmed": true
+        },
+        {
+          "accepted": null,
+          "actualOwnerUid": 1000,
+          "before": {
+            "ActiveState": "active",
+            "DropInPaths": "",
+            "FragmentPath": "/run/systemd/system/ido-root-local-3be0c843450248adb02fc797e3b5c62c.service",
+            "Id": "ido-root-local-3be0c843450248adb02fc797e3b5c62c.service",
+            "InvocationID": "4700948eaf064d13a38594e4c81ad692",
+            "KillMode": "mixed",
+            "MainPID": "1658",
+            "NeedDaemonReload": "no",
+            "NotifyAccess": "main",
+            "Restart": "no",
+            "RuntimeMaxUSec": "30min",
+            "SubState": "running",
+            "Type": "exec",
+            "User": "ido-fixture-d6c25b577eee",
+            "WatchdogUSec": "5min",
+            "unitFilesSha256": "035f0a7987fcce6a2d4c1c8fbe276a545c2390d9fa8d7d07ca98f2065d9bce48"
+          },
+          "businessAcceptanceSynthetic": true,
+          "case": "replay",
+          "dispatches": [
+            "prepare"
+          ],
+          "final": {
+            "businessOwnerSynthetic": true,
+            "failure": {
+              "admissionClosed": true,
+              "code": "ROOT_CONTROL_NO_REPLAY",
+              "stopConfirmed": true
+            },
+            "gateClosed": true,
+            "realDatabaseServices": 0,
+            "result": null,
+            "uid": 1000
+          },
+          "fixtureUserMapping": "temporary nologin UID/GID 1000 account; exact random unit/account names, removed after test",
+          "foreign": [],
+          "grantWritten": false,
+          "productionUserAccountVerified": false,
+          "realDatabaseServices": 0,
+          "realManager": true,
+          "realOriginalRootLease": true,
+          "realPeerCredentials": true,
+          "rootControlUmask": "0077",
+          "status": "passed",
+          "timerDeadlineProof": null,
+          "unitCleanupConfirmed": true
+        }
+      ],
+      "deploymentReady": false,
+      "fullReleaseRehearsal": false,
+      "productionUnitAuthentication": false,
+      "rootGuardianCrashRecoveryVerified": false,
+      "serverChanged": false,
+      "sourcePins": {
+        "deployment_lease.py": {
+          "bytes": 10400,
+          "sha256": "994ff96e6218e77d5176157366d2714c169fafd2b49a8a8d706f6bc8c206477f"
+        },
+        "linux-admission.py": {
+          "bytes": 1622,
+          "sha256": "e6b81f4a3543edc3a9d63dff1ab9add09b9a9252f1540c0e6e22eb8602f1acc2"
+        },
+        "maintenance_backup.py": {
+          "bytes": 13324,
+          "sha256": "f69f83fe84830cb6eaa451a784dd285fed836448ca3bdbc1376c9bc8e23eeb64"
+        },
+        "release_activation.py": {
+          "bytes": 20235,
+          "sha256": "fe4570f9090f28198ffb702f2b55b1a0b87c4640b434ad348f3a1e4de7b02300"
+        },
+        "root_runtime_control.py": {
+          "bytes": 22805,
+          "sha256": "3c0be2fb80d20c9de73731926e358008d5fd1d773c75986fa7f6851eabfdbb30"
+        },
+        "root_runtime_control_fixture.py": {
+          "bytes": 6127,
+          "sha256": "d117a453d6ad918e1062759ba2e9618c9a5e7484c1ba18c3a72c87f584eec2fd"
+        },
+        "staged-protocol.py": {
+          "bytes": 13433,
+          "sha256": "0c67ed989cd453846db14b128b27e75ba7209acd8dbff6bd7ae88776820c060f"
+        },
+        "test_root_runtime_control_linux.py": {
+          "bytes": 14103,
+          "sha256": "078b24385e79ef323fb703e1f5f22941fee185253e21a620a7b8c9474c7858a4"
+        }
+      },
+      "status": "passed"
+    }
+  ],
+  "cleanup": [
+    {
+      "directoryRemoved": true,
+      "verifiedFiles": 138,
+      "unitsRemoved": true,
+      "unexpectedObjects": false,
+      "temporaryAccountRemoved": true
+    }
+  ],
+  "errors": [],
+  "sourcePins": {
+    "root_runtime_control.py": {
+      "bytes": 22805,
+      "sha256": "3c0be2fb80d20c9de73731926e358008d5fd1d773c75986fa7f6851eabfdbb30"
+    },
+    "root_runtime_control_fixture.py": {
+      "bytes": 6127,
+      "sha256": "d117a453d6ad918e1062759ba2e9618c9a5e7484c1ba18c3a72c87f584eec2fd"
+    },
+    "test_root_runtime_control_linux.py": {
+      "bytes": 14103,
+      "sha256": "078b24385e79ef323fb703e1f5f22941fee185253e21a620a7b8c9474c7858a4"
+    },
+    "release_activation.py": {
+      "bytes": 20235,
+      "sha256": "fe4570f9090f28198ffb702f2b55b1a0b87c4640b434ad348f3a1e4de7b02300"
+    },
+    "maintenance_backup.py": {
+      "bytes": 13324,
+      "sha256": "f69f83fe84830cb6eaa451a784dd285fed836448ca3bdbc1376c9bc8e23eeb64"
+    },
+    "deployment_lease.py": {
+      "bytes": 10400,
+      "sha256": "994ff96e6218e77d5176157366d2714c169fafd2b49a8a8d706f6bc8c206477f"
+    },
+    "staged-protocol.py": {
+      "bytes": 13433,
+      "sha256": "0c67ed989cd453846db14b128b27e75ba7209acd8dbff6bd7ae88776820c060f"
+    },
+    "linux-admission.py": {
+      "bytes": 1622,
+      "sha256": "e6b81f4a3543edc3a9d63dff1ab9add09b9a9252f1540c0e6e22eb8602f1acc2"
+    }
+  },
+  "sourceUnchanged": true,
+  "driverSha256": "a65b799d8d8599c8304298c38bde606c45705929d7b0f9cae32082ea0ad1d84c"
+}

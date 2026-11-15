@@ -20,7 +20,7 @@ def sources(root,modules):
         'sealed-route-checks.py':root/'.tmp/creation-display-release-20261111-v1/sealed/switch.py'}
 
 
-def run(owner,B,config,migration,helpers,read_journal):
+def run(owner,B,config,migration,helpers,read_journal,*,controls=None):
     import release_activation as A
     from test_real_services import API,LABEL,canonical,sha
     identifier=config['executionId'];case=config['realServicesCase'];actor=str(uuid.uuid4())
@@ -40,7 +40,10 @@ def run(owner,B,config,migration,helpers,read_journal):
         helpers[name]=('io.ido.launch0149.policy',owner.phase.operation)
     def execute(mode,plan):
         calls.append(mode)
-        result=A.transport(owner,B.command,API,source,identity,actor,'本机隔离演练：每日30次政策',mode,plan)
+        def transport(argv,*args,**kwargs):
+            assert argv[:3]==['docker','--host','unix:///var/run/docker.sock']
+            return B.command(B.DOCKER+argv[3:],*args,**kwargs)
+        result=A.transport(owner,transport,API,source,identity,actor,'本机隔离演练：每日30次政策',mode,plan)
         if mode=='apply' and case=='policy-lost-ack':
             assert result['status']=='policy-applied' and result['replayed'] is False,result
             raise ValueError('FIXTURE_POLICY_RESPONSE_LOST')
@@ -58,6 +61,12 @@ def run(owner,B,config,migration,helpers,read_journal):
     helpers[gate_name]=(LABEL,identifier)
     def change_gate(opened_state):
         nonlocal opened,closed
+        if controls is not None:
+            controls['open' if opened_state else 'close']()
+            assert gate.verify() is opened_state
+            if opened_state:opened+=1
+            else:closed+=1
+            return
         current=gate.verify()
         if not opened_state and current is False:
             closed+=1;return
@@ -156,6 +165,7 @@ console.log(JSON.stringify({status:'gate-written',open:v.open}));"""
         final=json.loads(sql("SELECT json_build_object('releases',(select count(*) from ai_experience_policy.releases),'audit',(select count(*) from platform_admin_audit_events));"))
         assert final['releases']==baseline['releases']+1 and final['audit']==baseline['audit']+3,(baseline,final)
         if case.startswith('runtime-'):
+            if controls is not None:return dict(activation=result,runtime=controls['runtime'](owner))
             from test_runtime_handoff_continuous import run as run_handoff
             return dict(activation=result,runtime=run_handoff(owner,B,config,helpers,identity,actor,source))
         owner.stop();assert gate.verify() is False and owner.phase.value['phase']=='stopped'

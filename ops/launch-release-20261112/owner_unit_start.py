@@ -61,8 +61,12 @@ class OwnerUnitStart:
         require(self.external_guard() is True,'GUARD')
         self.journal._run_allowed('start-maintenance-db')
 
-    def verify(self,*,configuration=True):
+    def verify(self,*,configuration=True,runtime_dropin=None):
         self.authority();c=self.control
+        if runtime_dropin is not None:
+            path,raw=runtime_dropin
+            require(self.dispatched and Path(path)==Path('/run/systemd/system')/(self.main+'.d')/'zzzz-0149-runtime-handoff.conf'
+                and raw==b'[Service]\nRuntimeMaxSec=infinity\n' and H.read(path)==raw,'RUNTIME_DROPIN')
         # Independent manager reads are still made on every authorization. Do
         # not cache loaded properties or writer/cgroup state across requests.
         # The snapshots never claimed cross-unit atomicity; source/lease/window
@@ -100,6 +104,8 @@ class OwnerUnitStart:
                 # start dispatch the exact selected positive interval is required.
                 require(C.drained(observed_units[name][1]),'UNEXPECTED_START')
                 expected['service']['WatchdogUSec']=0
+            if runtime_dropin is not None and name==self.main:
+                expected['DropInPaths']=sorted(expected['DropInPaths']+[str(runtime_dropin[0])],key=lambda p:Path(p).name)
             if configuration:
                 observed=observed_units[name][0]
                 if observed!=expected:
@@ -107,6 +113,7 @@ class OwnerUnitStart:
                     raise ValueError('OWNER_START_LOADED_CONFIGURATION')
             if row['control'] in ('fence','stop') and name!=self.main:
                 require(C.drained(observed_units[name][1]),'OTHER_WRITER_RUNNING')
+        if runtime_dropin is not None:require(H.read(runtime_dropin[0])==runtime_dropin[1],'RUNTIME_DROPIN_CHANGED')
         self.authority();return True
 
     def dispatch_guard(self):

@@ -86,6 +86,13 @@ def main():
             # Do not start another maintenance command after an observed stop.
             # Stop-only ownership verification remains independently available.
             if action=='run' and stop.is_set():raise ValueError('STAGED_CANCELLED')
+            if action=='run' and continuation is not None:
+                runtime_guard=getattr(continuation,'runtime_guard',None)
+                if runtime_guard is not None:
+                    require(callable(runtime_guard),'RUNTIME_GUARD')
+                    decision=runtime_guard(state)
+                    require(type(decision) is bool,'RUNTIME_GUARD_RESULT')
+                    if decision:return True
             return client.guard(action,state)
         class Notify(R.Notifier):
             database_ready_reported=False

@@ -8,7 +8,7 @@
 
 root控制器的运行目录、原unit摘要和发布来源由受信封存加载器提供，不能由socket请求选择。控制器要求原`deployment_lease._Lease`持续持有，并反复调用来源认证；每项变更先在root私有目录持久写入一次性attempt。Unix SOCK_SEQPACKET有界协议采用SO_PEERCRED及实际systemd MainPID核对，只接受原UID/GID1000主进程；进一步绑定boot ID、启动ticks与InvocationID。相同UID的其他进程在准备前后都不能冒用，也不能借失败请求关闭正常入口。
 
-准备交接先核对原维护时限、原unit及UID1000验收文件，再在`/run/systemd/system/<选定unit>.d/90-ido-runtime-handoff.conf`创建全新的root临时覆盖文件，仅设RuntimeMaxSec=infinity，并执行daemon-reload。目录或文件已存在即拒绝，不覆盖既有配置。实际读回必须仍是同一PID/InvocationID，Type、NotifyAccess、watchdog、Restart=no等不变，DropInPaths只能增加这一文件。结果未知保留attempt和现场，不自动重派或反向恢复。
+准备交接先核对原维护时限、原unit及UID1000验收文件，再在`/run/systemd/system/<选定unit>.d/zzzz-0149-runtime-handoff.conf`创建全新的root临时覆盖文件，仅设RuntimeMaxSec=infinity，并执行daemon-reload。目录或文件已存在即拒绝，不覆盖既有配置。实际读回必须仍是同一PID/InvocationID，Type、NotifyAccess、watchdog、Restart=no等不变，DropInPaths只能增加这一文件。结果未知保留attempt和现场，不自动重派或反向恢复。
 
 不再使用set-property修改运行时限：真实systemd明确返回Cannot set property RuntimeMaxUSec。依据[systemd v259服务实现](https://github.com/systemd/systemd/blob/v259/src/core/service.c)，reload后的coldplug会按当前配置重设服务定时器；本阶段还用真实短时限验证了实际行为，未仅依赖属性读回。daemon-reload重新加载manager配置，不重启选定服务；同机其他unit若有尚未加载的改动也可能被加载，因此最终宿主入口须认证并排除未选定的配置漂移，当前测试不替它提供生产证明。
 
@@ -31,3 +31,8 @@ root核对完整验收摘要、当前phase/state及非root交接意图后，才�
 ## 下一段主线
 
 沿既定C→D→E/F推进：将这条通道接入统一封存宿主入口和root守护生命周期，再贯通已认证的完整写入方/旧owner控制、独立恢复材料取回与宿主镜像构建；最后以同一入口做D整包演练。公开入口仍拒绝未接完的执行，不交付半成品服务器命令。遵守[已确认计划](../../deliverables/takeover-0149-20261114-v1/00-已确认推进计划.md)与[经验教训与规则](../../docs/handoff/经验教训与规则.md)，R3规定服务器命令由用户执行。
+
+
+## 后续接线：开放授权与配置优先级
+
+本轮增加由封存加载器提供的显式开放授权回调，默认不具备开放权限；请求仍只接受选定主 PID，持有原租约、先记一次性 attempt、认证验收前置事实后写入 root0444 门控文件。新覆盖名排在选定维护覆盖之后，且实际读回必须满足原严格条件；不是仅凭文件名推断生效。与真实六服务的连续证据见[本轮记录](owner-release-validation.json)。上文历史八场业务夹具范围保持不变。

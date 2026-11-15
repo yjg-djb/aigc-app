@@ -1,0 +1,7 @@
+{
+  "reason": "actual owner 300-second watchdog fired after six-service ready state; channel then reported BrokenPipeError",
+  "evidence": "watchdog-journal.json",
+  "originalFailurePreserved": true,
+  "fixtureListenerSchedulingChanged": true,
+  "watchdogAndMaintenanceLimitsUnchanged": true
+}

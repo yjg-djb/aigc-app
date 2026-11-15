@@ -1,0 +1,1314 @@
+{
+  "format": "ido-launch0149-owner-release-validation-v1",
+  "status": "same-systemd-owner-release-and-root-loss-verified",
+  "baselineCommit": "89b2fa394244cf30a07ae573a55556d863caae55",
+  "checkpoint": "codex/launch0149-owner-release-before-20261115-v1",
+  "applicationSourceCommit": "5b8f22741c25ff07b4ed0a75aa5667d47695ba01",
+  "testedSourceDirectory": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\0149-owner-release-20261115-v11",
+  "formalDirectory": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112",
+  "codePins": {
+    "root_runtime_control.py": {
+      "bytes": 22805,
+      "sha256": "3c0be2fb80d20c9de73731926e358008d5fd1d773c75986fa7f6851eabfdbb30"
+    },
+    "runtime_guardian.py": {
+      "bytes": 15499,
+      "sha256": "c8709ad41dfd324b155e103b7b60aac568908ef6c824937798a63860777dea6d"
+    },
+    "owner_unit_start.py": {
+      "bytes": 10432,
+      "sha256": "ebdb58d26ae0479a58d885273de3cc3bac2637c0b3cbb9062e4ba32357d855f0"
+    },
+    "staged_service_entry.py": {
+      "bytes": 6949,
+      "sha256": "eea026c001760e64920eae7fdbac574d38303250fbca50201f944eed945ca647"
+    },
+    "test_policy_admission.py": {
+      "bytes": 15309,
+      "sha256": "6167b28e100de1539e253893ec20f777067a43c5bb838f7b1df7fab5f93f9eb3"
+    },
+    "test_maintenance_backup_linux.py": {
+      "bytes": 16064,
+      "sha256": "8ad975b02dca137a56c7305dc979355c3744c1212a34e3402aebdf23fa2143b1"
+    },
+    "owner_pipeline_fixture.py": {
+      "bytes": 16261,
+      "sha256": "f132b05e8912563161884427550cd4b3e36f9ee50d2e26207ba573ac4973f3be"
+    },
+    "owner_start_fixture.py": {
+      "bytes": 19543,
+      "sha256": "f290e3d24c7b836a4a3a97682af2b7e7187fd15b6fb14a2093c918fed03ea1bc"
+    },
+    "test_owner_start.py": {
+      "bytes": 26832,
+      "sha256": "50185e763ab6048d3edb588a2fd9caf027b47d0b5baf1ad9da943a0fc9000c18"
+    },
+    "owner_release_fixture.py": {
+      "bytes": 23056,
+      "sha256": "cb336f5ca1781f2d587bc0bf5ba52e2493987c5a421154cb08a1be08cff8ffbf"
+    },
+    "owner_release_maintenance.py": {
+      "bytes": 3985,
+      "sha256": "69a6d359d908887e5fe74d8389375d1a7bcc9343645ea10c8ef24b64d84787db"
+    },
+    "test_owner_start_units.py": {
+      "bytes": 10019,
+      "sha256": "eb6e2d3a6a5d33dc3c97749bbf544c5e7e74423c6c8de22ad63a648e609fc8bd"
+    },
+    "run_root_runtime_control_tests.py": {
+      "bytes": 8713,
+      "sha256": "a65b799d8d8599c8304298c38bde606c45705929d7b0f9cae32082ea0ad1d84c"
+    },
+    "run_runtime_guardian_tests.py": {
+      "bytes": 9517,
+      "sha256": "958a3a20f3dda67899482919dc4453b395f2c8b9c3ee60ccfcb6918b3cbfe79a"
+    },
+    "test_release_connection_boundaries.py": {
+      "bytes": 15699,
+      "sha256": "4ad422461cd3c076e16d1a79bf0a13eb259b1b1116046833da80c8a3ac61e0d1"
+    },
+    "run_release_connection_boundaries.py": {
+      "bytes": 2196,
+      "sha256": "79ee880c1aa407894dd6223db01026df4d43794a55576f038524a69b011b90bf"
+    },
+    "staged-owner.py": {
+      "bytes": 43881,
+      "sha256": "71759ca0e5c4cb2500d273f0bab890927b151433d4935027d83bae78c1192815"
+    },
+    "test_staged_promotion.py": {
+      "bytes": 16554,
+      "sha256": "c79bfbb00a0f164b2b00b64add11b437f3b231b87e2b673cd2f612c0b6100f24"
+    },
+    "root_runtime_control_fixture.py": {
+      "bytes": 6127,
+      "sha256": "d117a453d6ad918e1062759ba2e9618c9a5e7484c1ba18c3a72c87f584eec2fd"
+    },
+    "runtime_guardian_owner_fixture.py": {
+      "bytes": 6297,
+      "sha256": "e931f6d1bdd0dbfe9eaf52fde02d1eaa0ef7916a919f971c82dc18e5f72e95ab"
+    }
+  },
+  "evidencePins": {
+    "final/boundaries/proof.json": {
+      "bytes": 1348,
+      "sha256": "278622c769c5654a09a078e186d47809f07460d2ba585b3bc2ea30ef396b9426"
+    },
+    "final/boundaries/stdout.bin": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "final/boundaries/stderr.bin": {
+      "bytes": 8232,
+      "sha256": "d581818550a8979b513db30fc14f7f6acb9961a4aa1dcb5073c96d01f23cac61"
+    },
+    "final/units/proof.json": {
+      "bytes": 815,
+      "sha256": "3745e9d4eb419aa18d78efb80ded2be26ccf4cf29dec6bb9c1abb3ba975a4081"
+    },
+    "final/units/stdout.bin": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "final/units/stderr.bin": {
+      "bytes": 974,
+      "sha256": "6dfd562972be23bf54cf46f90dbeba383266d754def817b3c435253e0b2f05e9"
+    },
+    "final/connection/proof.json": {
+      "bytes": 1267,
+      "sha256": "759e04588467c5774ac8e8dfae54468f08e00a57781f1426a04b209a6879e0f3"
+    },
+    "final/connection/stdout.bin": {
+      "bytes": 46,
+      "sha256": "edb08b1aeaed228d0d658480fd387538023bffc6b4c074439c8db9fd17bea68b"
+    },
+    "final/connection/stderr.bin": {
+      "bytes": 4127,
+      "sha256": "c0ce6957802efb14523ffcf6cb521a9ce6eaf677f725870f067f47149242b532"
+    },
+    "final/root-control/proof.json": {
+      "bytes": 30742,
+      "sha256": "76119914d75e0546576ad8a3c88d7ae7b6b7643d3e2acef516158464eb7206ee"
+    },
+    "final/root-control/stdout.txt": {
+      "bytes": 20839,
+      "sha256": "93d065db1a58e98b556adf5a973d827f567dbfda7f22e7fa01d35e870bd1c645"
+    },
+    "final/root-control/stderr.txt": {
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    "final/guardian/proof.json": {
+      "bytes": 41517,
+      "sha256": "18f51980e2024d1e8a2c1c425f26265b6a21bf955113efaf02428d08cacd8da4"
+    },
+    "final/guardian/stdout.txt": {
+      "bytes": 27935,
+      "sha256": "c97e01267c42318398f1b164f5bb1c0f52559f315d142d597f393ce6ef6f5ec7"
+    },
+    "final/guardian/stderr.txt": {
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    "failed/01-runtime-input-class/stdout.bin": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "failed/01-runtime-input-class/stderr.bin": {
+      "bytes": 1400,
+      "sha256": "e619d7f6e83a1c3bc3e44a890957a4eb8eac33e6e13c6c4d45f26c8d03ade962"
+    },
+    "failed/02-missing-sealed-dependency/proof.json": {
+      "bytes": 54069,
+      "sha256": "b23e266661b619cd6b9d6bfb23802ddcdf09053d95ed059397f3c8d030557c8b"
+    },
+    "failed/02-missing-sealed-dependency/stdout.bin": {
+      "bytes": 2890,
+      "sha256": "0c9f3a1f299e61d48a90d1d3dd75a32e9f9a0c8d101934febc50b7c406643e7e"
+    },
+    "failed/02-missing-sealed-dependency/stderr.bin": {
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    "failed/03-intentional-watchdog-stop/proof.json": {
+      "bytes": 52733,
+      "sha256": "853fb970706f7821a1d4c4768509a6895e1e3d4d0ac5b859b4bc1f18c56f7d3d"
+    },
+    "failed/03-intentional-watchdog-stop/stdout.bin": {
+      "bytes": 1476,
+      "sha256": "49633dc2aeaf804aa864c4d19a9da171b808940aed3c99713a0c3cfea75be823"
+    },
+    "failed/03-intentional-watchdog-stop/stderr.bin": {
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    "failed/04-admission-mount-branch/proof.json": {
+      "bytes": 64027,
+      "sha256": "d47c6892d1f4d4e3efba8cc2b0e229b282d597cdebdb575202a42a44518b1933"
+    },
+    "failed/04-admission-mount-branch/stdout.bin": {
+      "bytes": 11703,
+      "sha256": "c9d8025df1daf886e32bd50f89a1f1a5c0c8caf22ed5325e95d357b960e735f2"
+    },
+    "failed/04-admission-mount-branch/stderr.bin": {
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    "failed/05-owner-watchdog/proof.json": {
+      "bytes": 64574,
+      "sha256": "57518cc1152c19cfee4883b55bdbe9f30290496b83a4053fc91d17f4d9c5eb3d"
+    },
+    "failed/05-owner-watchdog/stdout.bin": {
+      "bytes": 12298,
+      "sha256": "cf526831cac84dd27705d2b261b1ac834f88d4d4a26703087a376b6882802870"
+    },
+    "failed/05-owner-watchdog/stderr.bin": {
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    "failed/05-owner-watchdog/watchdog-journal.json": {
+      "bytes": 2451,
+      "sha256": "89b42b0435ed6a11c7d7dde60c66282282be39bce181494e385982fa99f4069a"
+    },
+    "diagnostics/shared-gate/proof.json": {
+      "bytes": 485,
+      "sha256": "867ec5a69e0f0c9ccf8554d12a0ad79cb8b7e89bfaf9043c649add210dc77206"
+    },
+    "diagnostics/watchdog-reload/stdout.bin": {
+      "bytes": 143,
+      "sha256": "038c19738df46c70c7e163fd0ff3b3ddbb9183e8cf5d8ddd5b2581353c07c880"
+    },
+    "diagnostics/watchdog-reload/stderr.bin": {
+      "bytes": 365,
+      "sha256": "4d926e5431f7245c248724c306b7cec8fe7749f35940e30695fba980eefb31d0"
+    },
+    "final/control/proof.json": {
+      "bytes": 567,
+      "sha256": "0c6068b10a93c901419c9bb47fdef61c10fcb300fa5bbf1a42ff97b84dd00031"
+    },
+    "final/control/stdout.bin": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "final/control/stderr.bin": {
+      "bytes": 5447,
+      "sha256": "8d7df937a314b1f604f8da23f0fb0ca3d5e297b3e5f43edb892c2a16c34d5708"
+    },
+    "failed/06-intentional-health-fix-stop/proof.json": {
+      "bytes": 53418,
+      "sha256": "d834cfe28ce1b54178bef95b0fc7cb881fac8128b366dc2c998d23117bba38df"
+    },
+    "failed/06-intentional-health-fix-stop/stdout.bin": {
+      "bytes": 2117,
+      "sha256": "98880d86b8107130de1d4254b83252dde90033098583a3cc3f97f57c1ddde2a1"
+    },
+    "failed/06-intentional-health-fix-stop/stderr.bin": {
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    "failed/07-activation-diagnostic-race/proof.json": {
+      "bytes": 68530,
+      "sha256": "9a4ea5464bd397d76513b1f51e2fe0be388b99d785d8c2e5f73438deafec2b7a"
+    },
+    "failed/07-activation-diagnostic-race/stdout.bin": {
+      "bytes": 13004,
+      "sha256": "5ec45a5275704f6a80aa01ab34b57886c6c244bad51a9d483fc683c45714b190"
+    },
+    "failed/07-activation-diagnostic-race/stderr.bin": {
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    "failed/08-original-state-serialization/proof.json": {
+      "bytes": 151124,
+      "sha256": "f977ed38bbdc1fd72e0bc0240f40553a0431640e8d177bf297d4d6c35df178fc"
+    },
+    "failed/08-original-state-serialization/stdout.bin": {
+      "bytes": 68164,
+      "sha256": "ce69788958e8187605bd9a07f99318f5b843d72c2ee3af85f1ddb9782ab79d6f"
+    },
+    "failed/08-original-state-serialization/stderr.bin": {
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    "diagnostics/state-format-before-fix/proof.json": {
+      "bytes": 773,
+      "sha256": "0ccc53c8bd4c8a5f46eb7f52ceb77844089044fd8c6f56a3d308ae79e2638db6"
+    },
+    "diagnostics/state-format-before-fix/stdout.bin": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "diagnostics/state-format-before-fix/stderr.bin": {
+      "bytes": 5415,
+      "sha256": "95f4d361315dce0bdd3cb5092ae904c3e69614f32f20bf68c5b7e657132a13c0"
+    },
+    "failed/09-stop-runtime-reconstruction/proof.json": {
+      "bytes": 164957,
+      "sha256": "31abd528cbca84cde59b667379d05e25d351926739e8719bcac8b8e5bed476c4"
+    },
+    "failed/09-stop-runtime-reconstruction/stdout.bin": {
+      "bytes": 78413,
+      "sha256": "28149b2c8750a6a18d7473e6aec2c8a214ff3eabf94dd92f260337236f62d199"
+    },
+    "failed/09-stop-runtime-reconstruction/stderr.bin": {
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    "failed/09-stop-runtime-reconstruction/post-failure-cleanup.json": {
+      "bytes": 1796,
+      "sha256": "e7952a0654f3a701ee39c41c23c20c6625b77494d5b4070b07021f061abb53bf"
+    },
+    "failed/09-stop-runtime-reconstruction/post-failure-cleanup-stdout.bin": {
+      "bytes": 1256,
+      "sha256": "cafa29b263ea0b17c6e8b3a3698cb394ed94f1a19389fb94d8b262417549c573"
+    },
+    "failed/09-stop-runtime-reconstruction/post-failure-cleanup-stderr.bin": {
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    "diagnostics/v10-root-loss/proof.json": {
+      "bytes": 84560,
+      "sha256": "aa5a806269ccb5a199584d81a130695d079ff96d79d9414f6465a578d8986af8"
+    },
+    "diagnostics/v10-root-loss/stdout.bin": {
+      "bytes": 21890,
+      "sha256": "3f9ab44b1131b95c7170db21eccc75c4d7ccb9a2795e06f5808fc8a2609e2bec"
+    },
+    "diagnostics/v10-root-loss/stderr.bin": {
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    "failed/10-graceful-stop-order/proof.json": {
+      "bytes": 192280,
+      "sha256": "521e00c7383b8b7d47e49ef45cd37ee950441ac15fa9603032edd24c41efbf6a"
+    },
+    "failed/10-graceful-stop-order/stdout.bin": {
+      "bytes": 105493,
+      "sha256": "2a8499f90a0ddaf22a4957589a70041dffa2b8135eeadcb0435e5cb6e8cdfaab"
+    },
+    "failed/10-graceful-stop-order/stderr.bin": {
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    "failed/10-graceful-stop-order/post-failure-cleanup.json": {
+      "bytes": 2154,
+      "sha256": "56a1f797544198e2fad90af965f030b82c28e115ecfe701fdd6ba8e1ccfe2d1f"
+    },
+    "failed/10-graceful-stop-order/post-failure-cleanup-stdout.bin": {
+      "bytes": 1587,
+      "sha256": "110f3d089a7034aac9c5a03a7eabf9b4b0008374b8ad0ac505831c4446d20897"
+    },
+    "failed/10-graceful-stop-order/post-failure-cleanup-stderr.bin": {
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    "final/release-success/proof.json": {
+      "bytes": 83734,
+      "sha256": "ce84630202e0d2972ff25ef0a93db81255f84da990acd4ddaf934797e0cf6c0c"
+    },
+    "final/release-success/stdout.bin": {
+      "bytes": 21342,
+      "sha256": "3ca9423a39e2bf0b9b5d00c81fe0a49f26d3b26a84988eb0bd4552b2617191f6"
+    },
+    "final/release-success/stderr.bin": {
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    "final/release-success/supplemental-stop-logs.json": {
+      "bytes": 1275,
+      "sha256": "a0297381dcbebb7ce75b80c873ae389b9a5707e5abb7091b9ac4ddb08632bea9"
+    },
+    "final/release-root-loss/proof.json": {
+      "bytes": 84560,
+      "sha256": "5fe54b3ab7aa2bc99c3fb89e0747b1168cadf94c5c97edeb74e1a352c55fb098"
+    },
+    "final/release-root-loss/stdout.bin": {
+      "bytes": 21890,
+      "sha256": "87ed2901fa7ec97bbc4d96cff072c3217180a43fdf5e13e4853de89235898f60"
+    },
+    "final/release-root-loss/stderr.bin": {
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    "final/release-root-loss/supplemental-stop-logs.json": {
+      "bytes": 650,
+      "sha256": "1b6d71cec0c4ba8bd3d19c2277ff7bf3b2316240ff5686348105b9343e398adb"
+    },
+    "failed/01-runtime-input-class/sources/root_runtime_control.py": {
+      "bytes": 22513,
+      "sha256": "a8c9acd54f4a7beca174387931d02c1b78be803b892ea110167ac14f243a685c"
+    },
+    "failed/01-runtime-input-class/sources/runtime_guardian.py": {
+      "bytes": 15499,
+      "sha256": "c8709ad41dfd324b155e103b7b60aac568908ef6c824937798a63860777dea6d"
+    },
+    "failed/01-runtime-input-class/sources/owner_unit_start.py": {
+      "bytes": 10429,
+      "sha256": "d9fcd6ba9e15c7971c0b9fab50c53c9b0721183f8c028e53a1826db710b6fe0f"
+    },
+    "failed/01-runtime-input-class/sources/staged_service_entry.py": {
+      "bytes": 6949,
+      "sha256": "eea026c001760e64920eae7fdbac574d38303250fbca50201f944eed945ca647"
+    },
+    "failed/01-runtime-input-class/sources/test_policy_admission.py": {
+      "bytes": 15309,
+      "sha256": "6167b28e100de1539e253893ec20f777067a43c5bb838f7b1df7fab5f93f9eb3"
+    },
+    "failed/01-runtime-input-class/sources/test_maintenance_backup_linux.py": {
+      "bytes": 16064,
+      "sha256": "8ad975b02dca137a56c7305dc979355c3744c1212a34e3402aebdf23fa2143b1"
+    },
+    "failed/01-runtime-input-class/sources/owner_pipeline_fixture.py": {
+      "bytes": 16055,
+      "sha256": "91f546035c3e6086f5dbd991b8679a405faedd9fa58c932d9d8d7552569199f6"
+    },
+    "failed/01-runtime-input-class/sources/owner_start_fixture.py": {
+      "bytes": 18994,
+      "sha256": "feed024a010110f46392db9f566726b0339454f0edc26b563b2ff68d823160cd"
+    },
+    "failed/01-runtime-input-class/sources/test_owner_start.py": {
+      "bytes": 26366,
+      "sha256": "46b396b96f7883f60eb352ebf487ea49e86c956bc7c5234ef807e6d11a615239"
+    },
+    "failed/01-runtime-input-class/sources/owner_release_fixture.py": {
+      "bytes": 19012,
+      "sha256": "91c1c57c8348f4d1487cbd9b94032fdbbf333b908a270724a4e352b314d69939"
+    },
+    "failed/01-runtime-input-class/sources/owner_release_maintenance.py": {
+      "bytes": 3334,
+      "sha256": "3298e10b5207946392bead96ad33f6bbddfe6b4742561884792980b574cce5ed"
+    },
+    "failed/01-runtime-input-class/sources/test_owner_start_units.py": {
+      "bytes": 8090,
+      "sha256": "ad0e47884177f0dacc12b00d365015d312a820d30781ed34ee55750ab556844a"
+    },
+    "failed/01-runtime-input-class/sources/run_root_runtime_control_tests.py": {
+      "bytes": 8510,
+      "sha256": "495854e82b9912421910e1779ad7f7855a9d8277aa458970c0f7615cb4a93ddd"
+    },
+    "failed/01-runtime-input-class/sources/run_runtime_guardian_tests.py": {
+      "bytes": 9314,
+      "sha256": "3c3bfdd273335f4d99ebae3f8171506b06d9ac26b3ee62d145622f5a8abdbdb4"
+    },
+    "failed/01-runtime-input-class/sources/staged-owner.py": {
+      "bytes": 43539,
+      "sha256": "8c25daccb14ebee6cadfad711aa7e225312c4bc551cf4882a9345dd1f77b9fde"
+    },
+    "failed/01-runtime-input-class/sources/test_staged_promotion.py": {
+      "bytes": 15380,
+      "sha256": "7c1209fc82bcd4fa21544d6ccef6ae92a0ff7b7000fc5e8d41e6180bb954ab94"
+    },
+    "failed/01-runtime-input-class/sources/root_runtime_control_fixture.py": {
+      "bytes": 6052,
+      "sha256": "c241c657d6ab325d8143cc38cf31cccaac8fadb48f13a9fd9a04e55c37ae72bc"
+    },
+    "failed/01-runtime-input-class/sources/runtime_guardian_owner_fixture.py": {
+      "bytes": 6222,
+      "sha256": "269ddf6ecfe5c21f6ebd15117302ac548d1dba57f1d7e8ed5cd1a83d2b99699e"
+    },
+    "failed/02-missing-sealed-dependency/sources/root_runtime_control.py": {
+      "bytes": 22513,
+      "sha256": "a8c9acd54f4a7beca174387931d02c1b78be803b892ea110167ac14f243a685c"
+    },
+    "failed/02-missing-sealed-dependency/sources/runtime_guardian.py": {
+      "bytes": 15499,
+      "sha256": "c8709ad41dfd324b155e103b7b60aac568908ef6c824937798a63860777dea6d"
+    },
+    "failed/02-missing-sealed-dependency/sources/owner_unit_start.py": {
+      "bytes": 10429,
+      "sha256": "d9fcd6ba9e15c7971c0b9fab50c53c9b0721183f8c028e53a1826db710b6fe0f"
+    },
+    "failed/02-missing-sealed-dependency/sources/staged_service_entry.py": {
+      "bytes": 6949,
+      "sha256": "eea026c001760e64920eae7fdbac574d38303250fbca50201f944eed945ca647"
+    },
+    "failed/02-missing-sealed-dependency/sources/test_policy_admission.py": {
+      "bytes": 15309,
+      "sha256": "6167b28e100de1539e253893ec20f777067a43c5bb838f7b1df7fab5f93f9eb3"
+    },
+    "failed/02-missing-sealed-dependency/sources/test_maintenance_backup_linux.py": {
+      "bytes": 16064,
+      "sha256": "8ad975b02dca137a56c7305dc979355c3744c1212a34e3402aebdf23fa2143b1"
+    },
+    "failed/02-missing-sealed-dependency/sources/owner_pipeline_fixture.py": {
+      "bytes": 16055,
+      "sha256": "91f546035c3e6086f5dbd991b8679a405faedd9fa58c932d9d8d7552569199f6"
+    },
+    "failed/02-missing-sealed-dependency/sources/owner_start_fixture.py": {
+      "bytes": 18994,
+      "sha256": "feed024a010110f46392db9f566726b0339454f0edc26b563b2ff68d823160cd"
+    },
+    "failed/02-missing-sealed-dependency/sources/test_owner_start.py": {
+      "bytes": 26469,
+      "sha256": "a5a73bb86f7f007c98fc807baa72a38f26ae7aa09c99d57c3b4094415bb495db"
+    },
+    "failed/02-missing-sealed-dependency/sources/owner_release_fixture.py": {
+      "bytes": 19509,
+      "sha256": "7d7f509fbd88d370a416470e6d46566e72b4128274381d00a00ea4ea2d0a1b58"
+    },
+    "failed/02-missing-sealed-dependency/sources/owner_release_maintenance.py": {
+      "bytes": 3334,
+      "sha256": "3298e10b5207946392bead96ad33f6bbddfe6b4742561884792980b574cce5ed"
+    },
+    "failed/02-missing-sealed-dependency/sources/test_owner_start_units.py": {
+      "bytes": 8090,
+      "sha256": "ad0e47884177f0dacc12b00d365015d312a820d30781ed34ee55750ab556844a"
+    },
+    "failed/02-missing-sealed-dependency/sources/run_root_runtime_control_tests.py": {
+      "bytes": 8510,
+      "sha256": "495854e82b9912421910e1779ad7f7855a9d8277aa458970c0f7615cb4a93ddd"
+    },
+    "failed/02-missing-sealed-dependency/sources/run_runtime_guardian_tests.py": {
+      "bytes": 9314,
+      "sha256": "3c3bfdd273335f4d99ebae3f8171506b06d9ac26b3ee62d145622f5a8abdbdb4"
+    },
+    "failed/02-missing-sealed-dependency/sources/staged-owner.py": {
+      "bytes": 43539,
+      "sha256": "8c25daccb14ebee6cadfad711aa7e225312c4bc551cf4882a9345dd1f77b9fde"
+    },
+    "failed/02-missing-sealed-dependency/sources/test_staged_promotion.py": {
+      "bytes": 15380,
+      "sha256": "7c1209fc82bcd4fa21544d6ccef6ae92a0ff7b7000fc5e8d41e6180bb954ab94"
+    },
+    "failed/02-missing-sealed-dependency/sources/root_runtime_control_fixture.py": {
+      "bytes": 6052,
+      "sha256": "c241c657d6ab325d8143cc38cf31cccaac8fadb48f13a9fd9a04e55c37ae72bc"
+    },
+    "failed/02-missing-sealed-dependency/sources/runtime_guardian_owner_fixture.py": {
+      "bytes": 6222,
+      "sha256": "269ddf6ecfe5c21f6ebd15117302ac548d1dba57f1d7e8ed5cd1a83d2b99699e"
+    },
+    "failed/03-intentional-watchdog-stop/sources/root_runtime_control.py": {
+      "bytes": 22513,
+      "sha256": "a8c9acd54f4a7beca174387931d02c1b78be803b892ea110167ac14f243a685c"
+    },
+    "failed/03-intentional-watchdog-stop/sources/runtime_guardian.py": {
+      "bytes": 15499,
+      "sha256": "c8709ad41dfd324b155e103b7b60aac568908ef6c824937798a63860777dea6d"
+    },
+    "failed/03-intentional-watchdog-stop/sources/owner_unit_start.py": {
+      "bytes": 10429,
+      "sha256": "d9fcd6ba9e15c7971c0b9fab50c53c9b0721183f8c028e53a1826db710b6fe0f"
+    },
+    "failed/03-intentional-watchdog-stop/sources/staged_service_entry.py": {
+      "bytes": 6949,
+      "sha256": "eea026c001760e64920eae7fdbac574d38303250fbca50201f944eed945ca647"
+    },
+    "failed/03-intentional-watchdog-stop/sources/test_policy_admission.py": {
+      "bytes": 15309,
+      "sha256": "6167b28e100de1539e253893ec20f777067a43c5bb838f7b1df7fab5f93f9eb3"
+    },
+    "failed/03-intentional-watchdog-stop/sources/test_maintenance_backup_linux.py": {
+      "bytes": 16064,
+      "sha256": "8ad975b02dca137a56c7305dc979355c3744c1212a34e3402aebdf23fa2143b1"
+    },
+    "failed/03-intentional-watchdog-stop/sources/owner_pipeline_fixture.py": {
+      "bytes": 16261,
+      "sha256": "f132b05e8912563161884427550cd4b3e36f9ee50d2e26207ba573ac4973f3be"
+    },
+    "failed/03-intentional-watchdog-stop/sources/owner_start_fixture.py": {
+      "bytes": 18994,
+      "sha256": "feed024a010110f46392db9f566726b0339454f0edc26b563b2ff68d823160cd"
+    },
+    "failed/03-intentional-watchdog-stop/sources/test_owner_start.py": {
+      "bytes": 26593,
+      "sha256": "4adc948a5279ba4d639e6c42b6e54b89b77d13d1dca45e226960457a82a98575"
+    },
+    "failed/03-intentional-watchdog-stop/sources/owner_release_fixture.py": {
+      "bytes": 19509,
+      "sha256": "7d7f509fbd88d370a416470e6d46566e72b4128274381d00a00ea4ea2d0a1b58"
+    },
+    "failed/03-intentional-watchdog-stop/sources/owner_release_maintenance.py": {
+      "bytes": 3334,
+      "sha256": "3298e10b5207946392bead96ad33f6bbddfe6b4742561884792980b574cce5ed"
+    },
+    "failed/03-intentional-watchdog-stop/sources/test_owner_start_units.py": {
+      "bytes": 8090,
+      "sha256": "ad0e47884177f0dacc12b00d365015d312a820d30781ed34ee55750ab556844a"
+    },
+    "failed/03-intentional-watchdog-stop/sources/run_root_runtime_control_tests.py": {
+      "bytes": 8510,
+      "sha256": "495854e82b9912421910e1779ad7f7855a9d8277aa458970c0f7615cb4a93ddd"
+    },
+    "failed/03-intentional-watchdog-stop/sources/run_runtime_guardian_tests.py": {
+      "bytes": 9314,
+      "sha256": "3c3bfdd273335f4d99ebae3f8171506b06d9ac26b3ee62d145622f5a8abdbdb4"
+    },
+    "failed/03-intentional-watchdog-stop/sources/staged-owner.py": {
+      "bytes": 43539,
+      "sha256": "8c25daccb14ebee6cadfad711aa7e225312c4bc551cf4882a9345dd1f77b9fde"
+    },
+    "failed/03-intentional-watchdog-stop/sources/test_staged_promotion.py": {
+      "bytes": 15380,
+      "sha256": "7c1209fc82bcd4fa21544d6ccef6ae92a0ff7b7000fc5e8d41e6180bb954ab94"
+    },
+    "failed/03-intentional-watchdog-stop/sources/root_runtime_control_fixture.py": {
+      "bytes": 6052,
+      "sha256": "c241c657d6ab325d8143cc38cf31cccaac8fadb48f13a9fd9a04e55c37ae72bc"
+    },
+    "failed/03-intentional-watchdog-stop/sources/runtime_guardian_owner_fixture.py": {
+      "bytes": 6222,
+      "sha256": "269ddf6ecfe5c21f6ebd15117302ac548d1dba57f1d7e8ed5cd1a83d2b99699e"
+    },
+    "failed/04-admission-mount-branch/sources/root_runtime_control.py": {
+      "bytes": 22513,
+      "sha256": "a8c9acd54f4a7beca174387931d02c1b78be803b892ea110167ac14f243a685c"
+    },
+    "failed/04-admission-mount-branch/sources/runtime_guardian.py": {
+      "bytes": 15499,
+      "sha256": "c8709ad41dfd324b155e103b7b60aac568908ef6c824937798a63860777dea6d"
+    },
+    "failed/04-admission-mount-branch/sources/owner_unit_start.py": {
+      "bytes": 10429,
+      "sha256": "d9fcd6ba9e15c7971c0b9fab50c53c9b0721183f8c028e53a1826db710b6fe0f"
+    },
+    "failed/04-admission-mount-branch/sources/staged_service_entry.py": {
+      "bytes": 6949,
+      "sha256": "eea026c001760e64920eae7fdbac574d38303250fbca50201f944eed945ca647"
+    },
+    "failed/04-admission-mount-branch/sources/test_policy_admission.py": {
+      "bytes": 15309,
+      "sha256": "6167b28e100de1539e253893ec20f777067a43c5bb838f7b1df7fab5f93f9eb3"
+    },
+    "failed/04-admission-mount-branch/sources/test_maintenance_backup_linux.py": {
+      "bytes": 16064,
+      "sha256": "8ad975b02dca137a56c7305dc979355c3744c1212a34e3402aebdf23fa2143b1"
+    },
+    "failed/04-admission-mount-branch/sources/owner_pipeline_fixture.py": {
+      "bytes": 16261,
+      "sha256": "f132b05e8912563161884427550cd4b3e36f9ee50d2e26207ba573ac4973f3be"
+    },
+    "failed/04-admission-mount-branch/sources/owner_start_fixture.py": {
+      "bytes": 18994,
+      "sha256": "feed024a010110f46392db9f566726b0339454f0edc26b563b2ff68d823160cd"
+    },
+    "failed/04-admission-mount-branch/sources/test_owner_start.py": {
+      "bytes": 26593,
+      "sha256": "4adc948a5279ba4d639e6c42b6e54b89b77d13d1dca45e226960457a82a98575"
+    },
+    "failed/04-admission-mount-branch/sources/owner_release_fixture.py": {
+      "bytes": 19538,
+      "sha256": "de2e0bb93a2960591e3af99b297bc7644e89cd477ffb0973b672c7f0b2339f4c"
+    },
+    "failed/04-admission-mount-branch/sources/owner_release_maintenance.py": {
+      "bytes": 3334,
+      "sha256": "3298e10b5207946392bead96ad33f6bbddfe6b4742561884792980b574cce5ed"
+    },
+    "failed/04-admission-mount-branch/sources/test_owner_start_units.py": {
+      "bytes": 8090,
+      "sha256": "ad0e47884177f0dacc12b00d365015d312a820d30781ed34ee55750ab556844a"
+    },
+    "failed/04-admission-mount-branch/sources/run_root_runtime_control_tests.py": {
+      "bytes": 8510,
+      "sha256": "495854e82b9912421910e1779ad7f7855a9d8277aa458970c0f7615cb4a93ddd"
+    },
+    "failed/04-admission-mount-branch/sources/run_runtime_guardian_tests.py": {
+      "bytes": 9314,
+      "sha256": "3c3bfdd273335f4d99ebae3f8171506b06d9ac26b3ee62d145622f5a8abdbdb4"
+    },
+    "failed/04-admission-mount-branch/sources/staged-owner.py": {
+      "bytes": 43539,
+      "sha256": "8c25daccb14ebee6cadfad711aa7e225312c4bc551cf4882a9345dd1f77b9fde"
+    },
+    "failed/04-admission-mount-branch/sources/test_staged_promotion.py": {
+      "bytes": 15380,
+      "sha256": "7c1209fc82bcd4fa21544d6ccef6ae92a0ff7b7000fc5e8d41e6180bb954ab94"
+    },
+    "failed/04-admission-mount-branch/sources/root_runtime_control_fixture.py": {
+      "bytes": 6052,
+      "sha256": "c241c657d6ab325d8143cc38cf31cccaac8fadb48f13a9fd9a04e55c37ae72bc"
+    },
+    "failed/04-admission-mount-branch/sources/runtime_guardian_owner_fixture.py": {
+      "bytes": 6222,
+      "sha256": "269ddf6ecfe5c21f6ebd15117302ac548d1dba57f1d7e8ed5cd1a83d2b99699e"
+    },
+    "failed/05-owner-watchdog/sources/root_runtime_control.py": {
+      "bytes": 22516,
+      "sha256": "d5a215797172874a42090406011e4b049433675265ba063d38834a10548722cc"
+    },
+    "failed/05-owner-watchdog/sources/runtime_guardian.py": {
+      "bytes": 15499,
+      "sha256": "c8709ad41dfd324b155e103b7b60aac568908ef6c824937798a63860777dea6d"
+    },
+    "failed/05-owner-watchdog/sources/owner_unit_start.py": {
+      "bytes": 10432,
+      "sha256": "ebdb58d26ae0479a58d885273de3cc3bac2637c0b3cbb9062e4ba32357d855f0"
+    },
+    "failed/05-owner-watchdog/sources/staged_service_entry.py": {
+      "bytes": 6949,
+      "sha256": "eea026c001760e64920eae7fdbac574d38303250fbca50201f944eed945ca647"
+    },
+    "failed/05-owner-watchdog/sources/test_policy_admission.py": {
+      "bytes": 15309,
+      "sha256": "6167b28e100de1539e253893ec20f777067a43c5bb838f7b1df7fab5f93f9eb3"
+    },
+    "failed/05-owner-watchdog/sources/test_maintenance_backup_linux.py": {
+      "bytes": 16064,
+      "sha256": "8ad975b02dca137a56c7305dc979355c3744c1212a34e3402aebdf23fa2143b1"
+    },
+    "failed/05-owner-watchdog/sources/owner_pipeline_fixture.py": {
+      "bytes": 16261,
+      "sha256": "f132b05e8912563161884427550cd4b3e36f9ee50d2e26207ba573ac4973f3be"
+    },
+    "failed/05-owner-watchdog/sources/owner_start_fixture.py": {
+      "bytes": 18994,
+      "sha256": "feed024a010110f46392db9f566726b0339454f0edc26b563b2ff68d823160cd"
+    },
+    "failed/05-owner-watchdog/sources/test_owner_start.py": {
+      "bytes": 26593,
+      "sha256": "4adc948a5279ba4d639e6c42b6e54b89b77d13d1dca45e226960457a82a98575"
+    },
+    "failed/05-owner-watchdog/sources/owner_release_fixture.py": {
+      "bytes": 20676,
+      "sha256": "5c17e4a28aa6f180a63e9014362e3e8a535a5557b01cd630d10ffd255d43c32f"
+    },
+    "failed/05-owner-watchdog/sources/owner_release_maintenance.py": {
+      "bytes": 3774,
+      "sha256": "ccb6ff48f4a038b40f92451de496caab03edc1ce9e0b7c3c0be0c3004cd01ccc"
+    },
+    "failed/05-owner-watchdog/sources/test_owner_start_units.py": {
+      "bytes": 10019,
+      "sha256": "eb6e2d3a6a5d33dc3c97749bbf544c5e7e74423c6c8de22ad63a648e609fc8bd"
+    },
+    "failed/05-owner-watchdog/sources/run_root_runtime_control_tests.py": {
+      "bytes": 8713,
+      "sha256": "a65b799d8d8599c8304298c38bde606c45705929d7b0f9cae32082ea0ad1d84c"
+    },
+    "failed/05-owner-watchdog/sources/run_runtime_guardian_tests.py": {
+      "bytes": 9517,
+      "sha256": "958a3a20f3dda67899482919dc4453b395f2c8b9c3ee60ccfcb6918b3cbfe79a"
+    },
+    "failed/05-owner-watchdog/sources/test_release_connection_boundaries.py": {
+      "bytes": 6024,
+      "sha256": "beb3fe858062c542d9afe80bdbd318acd382d3ec2c739b25de6edd2a1eda7470"
+    },
+    "failed/05-owner-watchdog/sources/run_release_connection_boundaries.py": {
+      "bytes": 2064,
+      "sha256": "16771feca2c468ec3f186bd15db71e5e84901ea39149685d19f463dd976e9e95"
+    },
+    "failed/05-owner-watchdog/sources/staged-owner.py": {
+      "bytes": 43539,
+      "sha256": "8c25daccb14ebee6cadfad711aa7e225312c4bc551cf4882a9345dd1f77b9fde"
+    },
+    "failed/05-owner-watchdog/sources/test_staged_promotion.py": {
+      "bytes": 15380,
+      "sha256": "7c1209fc82bcd4fa21544d6ccef6ae92a0ff7b7000fc5e8d41e6180bb954ab94"
+    },
+    "failed/05-owner-watchdog/sources/root_runtime_control_fixture.py": {
+      "bytes": 6052,
+      "sha256": "c241c657d6ab325d8143cc38cf31cccaac8fadb48f13a9fd9a04e55c37ae72bc"
+    },
+    "failed/05-owner-watchdog/sources/runtime_guardian_owner_fixture.py": {
+      "bytes": 6222,
+      "sha256": "269ddf6ecfe5c21f6ebd15117302ac548d1dba57f1d7e8ed5cd1a83d2b99699e"
+    },
+    "failed/06-intentional-health-fix-stop/sources/root_runtime_control.py": {
+      "bytes": 22516,
+      "sha256": "d5a215797172874a42090406011e4b049433675265ba063d38834a10548722cc"
+    },
+    "failed/06-intentional-health-fix-stop/sources/runtime_guardian.py": {
+      "bytes": 15499,
+      "sha256": "c8709ad41dfd324b155e103b7b60aac568908ef6c824937798a63860777dea6d"
+    },
+    "failed/06-intentional-health-fix-stop/sources/owner_unit_start.py": {
+      "bytes": 10432,
+      "sha256": "ebdb58d26ae0479a58d885273de3cc3bac2637c0b3cbb9062e4ba32357d855f0"
+    },
+    "failed/06-intentional-health-fix-stop/sources/staged_service_entry.py": {
+      "bytes": 6949,
+      "sha256": "eea026c001760e64920eae7fdbac574d38303250fbca50201f944eed945ca647"
+    },
+    "failed/06-intentional-health-fix-stop/sources/test_policy_admission.py": {
+      "bytes": 15309,
+      "sha256": "6167b28e100de1539e253893ec20f777067a43c5bb838f7b1df7fab5f93f9eb3"
+    },
+    "failed/06-intentional-health-fix-stop/sources/test_maintenance_backup_linux.py": {
+      "bytes": 16064,
+      "sha256": "8ad975b02dca137a56c7305dc979355c3744c1212a34e3402aebdf23fa2143b1"
+    },
+    "failed/06-intentional-health-fix-stop/sources/owner_pipeline_fixture.py": {
+      "bytes": 16261,
+      "sha256": "f132b05e8912563161884427550cd4b3e36f9ee50d2e26207ba573ac4973f3be"
+    },
+    "failed/06-intentional-health-fix-stop/sources/owner_start_fixture.py": {
+      "bytes": 18994,
+      "sha256": "feed024a010110f46392db9f566726b0339454f0edc26b563b2ff68d823160cd"
+    },
+    "failed/06-intentional-health-fix-stop/sources/test_owner_start.py": {
+      "bytes": 26593,
+      "sha256": "4adc948a5279ba4d639e6c42b6e54b89b77d13d1dca45e226960457a82a98575"
+    },
+    "failed/06-intentional-health-fix-stop/sources/owner_release_fixture.py": {
+      "bytes": 21167,
+      "sha256": "537a17e06eda298c94b2bf977856d231465cdb2b5a3cbe90139afca1c0a9208e"
+    },
+    "failed/06-intentional-health-fix-stop/sources/owner_release_maintenance.py": {
+      "bytes": 3774,
+      "sha256": "ccb6ff48f4a038b40f92451de496caab03edc1ce9e0b7c3c0be0c3004cd01ccc"
+    },
+    "failed/06-intentional-health-fix-stop/sources/test_owner_start_units.py": {
+      "bytes": 10019,
+      "sha256": "eb6e2d3a6a5d33dc3c97749bbf544c5e7e74423c6c8de22ad63a648e609fc8bd"
+    },
+    "failed/06-intentional-health-fix-stop/sources/run_root_runtime_control_tests.py": {
+      "bytes": 8713,
+      "sha256": "a65b799d8d8599c8304298c38bde606c45705929d7b0f9cae32082ea0ad1d84c"
+    },
+    "failed/06-intentional-health-fix-stop/sources/run_runtime_guardian_tests.py": {
+      "bytes": 9517,
+      "sha256": "958a3a20f3dda67899482919dc4453b395f2c8b9c3ee60ccfcb6918b3cbfe79a"
+    },
+    "failed/06-intentional-health-fix-stop/sources/test_release_connection_boundaries.py": {
+      "bytes": 6024,
+      "sha256": "beb3fe858062c542d9afe80bdbd318acd382d3ec2c739b25de6edd2a1eda7470"
+    },
+    "failed/06-intentional-health-fix-stop/sources/run_release_connection_boundaries.py": {
+      "bytes": 2064,
+      "sha256": "16771feca2c468ec3f186bd15db71e5e84901ea39149685d19f463dd976e9e95"
+    },
+    "failed/06-intentional-health-fix-stop/sources/staged-owner.py": {
+      "bytes": 43539,
+      "sha256": "8c25daccb14ebee6cadfad711aa7e225312c4bc551cf4882a9345dd1f77b9fde"
+    },
+    "failed/06-intentional-health-fix-stop/sources/test_staged_promotion.py": {
+      "bytes": 15380,
+      "sha256": "7c1209fc82bcd4fa21544d6ccef6ae92a0ff7b7000fc5e8d41e6180bb954ab94"
+    },
+    "failed/06-intentional-health-fix-stop/sources/root_runtime_control_fixture.py": {
+      "bytes": 6052,
+      "sha256": "c241c657d6ab325d8143cc38cf31cccaac8fadb48f13a9fd9a04e55c37ae72bc"
+    },
+    "failed/06-intentional-health-fix-stop/sources/runtime_guardian_owner_fixture.py": {
+      "bytes": 6222,
+      "sha256": "269ddf6ecfe5c21f6ebd15117302ac548d1dba57f1d7e8ed5cd1a83d2b99699e"
+    },
+    "failed/07-activation-diagnostic-race/sources/root_runtime_control.py": {
+      "bytes": 22516,
+      "sha256": "d5a215797172874a42090406011e4b049433675265ba063d38834a10548722cc"
+    },
+    "failed/07-activation-diagnostic-race/sources/runtime_guardian.py": {
+      "bytes": 15499,
+      "sha256": "c8709ad41dfd324b155e103b7b60aac568908ef6c824937798a63860777dea6d"
+    },
+    "failed/07-activation-diagnostic-race/sources/owner_unit_start.py": {
+      "bytes": 10432,
+      "sha256": "ebdb58d26ae0479a58d885273de3cc3bac2637c0b3cbb9062e4ba32357d855f0"
+    },
+    "failed/07-activation-diagnostic-race/sources/staged_service_entry.py": {
+      "bytes": 6949,
+      "sha256": "eea026c001760e64920eae7fdbac574d38303250fbca50201f944eed945ca647"
+    },
+    "failed/07-activation-diagnostic-race/sources/test_policy_admission.py": {
+      "bytes": 15309,
+      "sha256": "6167b28e100de1539e253893ec20f777067a43c5bb838f7b1df7fab5f93f9eb3"
+    },
+    "failed/07-activation-diagnostic-race/sources/test_maintenance_backup_linux.py": {
+      "bytes": 16064,
+      "sha256": "8ad975b02dca137a56c7305dc979355c3744c1212a34e3402aebdf23fa2143b1"
+    },
+    "failed/07-activation-diagnostic-race/sources/owner_pipeline_fixture.py": {
+      "bytes": 16261,
+      "sha256": "f132b05e8912563161884427550cd4b3e36f9ee50d2e26207ba573ac4973f3be"
+    },
+    "failed/07-activation-diagnostic-race/sources/owner_start_fixture.py": {
+      "bytes": 18994,
+      "sha256": "feed024a010110f46392db9f566726b0339454f0edc26b563b2ff68d823160cd"
+    },
+    "failed/07-activation-diagnostic-race/sources/test_owner_start.py": {
+      "bytes": 26593,
+      "sha256": "4adc948a5279ba4d639e6c42b6e54b89b77d13d1dca45e226960457a82a98575"
+    },
+    "failed/07-activation-diagnostic-race/sources/owner_release_fixture.py": {
+      "bytes": 21167,
+      "sha256": "537a17e06eda298c94b2bf977856d231465cdb2b5a3cbe90139afca1c0a9208e"
+    },
+    "failed/07-activation-diagnostic-race/sources/owner_release_maintenance.py": {
+      "bytes": 3774,
+      "sha256": "ccb6ff48f4a038b40f92451de496caab03edc1ce9e0b7c3c0be0c3004cd01ccc"
+    },
+    "failed/07-activation-diagnostic-race/sources/test_owner_start_units.py": {
+      "bytes": 10019,
+      "sha256": "eb6e2d3a6a5d33dc3c97749bbf544c5e7e74423c6c8de22ad63a648e609fc8bd"
+    },
+    "failed/07-activation-diagnostic-race/sources/run_root_runtime_control_tests.py": {
+      "bytes": 8713,
+      "sha256": "a65b799d8d8599c8304298c38bde606c45705929d7b0f9cae32082ea0ad1d84c"
+    },
+    "failed/07-activation-diagnostic-race/sources/run_runtime_guardian_tests.py": {
+      "bytes": 9517,
+      "sha256": "958a3a20f3dda67899482919dc4453b395f2c8b9c3ee60ccfcb6918b3cbfe79a"
+    },
+    "failed/07-activation-diagnostic-race/sources/test_release_connection_boundaries.py": {
+      "bytes": 6024,
+      "sha256": "beb3fe858062c542d9afe80bdbd318acd382d3ec2c739b25de6edd2a1eda7470"
+    },
+    "failed/07-activation-diagnostic-race/sources/run_release_connection_boundaries.py": {
+      "bytes": 2064,
+      "sha256": "16771feca2c468ec3f186bd15db71e5e84901ea39149685d19f463dd976e9e95"
+    },
+    "failed/07-activation-diagnostic-race/sources/staged-owner.py": {
+      "bytes": 43881,
+      "sha256": "71759ca0e5c4cb2500d273f0bab890927b151433d4935027d83bae78c1192815"
+    },
+    "failed/07-activation-diagnostic-race/sources/test_staged_promotion.py": {
+      "bytes": 16554,
+      "sha256": "c79bfbb00a0f164b2b00b64add11b437f3b231b87e2b673cd2f612c0b6100f24"
+    },
+    "failed/07-activation-diagnostic-race/sources/root_runtime_control_fixture.py": {
+      "bytes": 6052,
+      "sha256": "c241c657d6ab325d8143cc38cf31cccaac8fadb48f13a9fd9a04e55c37ae72bc"
+    },
+    "failed/07-activation-diagnostic-race/sources/runtime_guardian_owner_fixture.py": {
+      "bytes": 6222,
+      "sha256": "269ddf6ecfe5c21f6ebd15117302ac548d1dba57f1d7e8ed5cd1a83d2b99699e"
+    },
+    "failed/08-original-state-serialization/sources/root_runtime_control.py": {
+      "bytes": 22516,
+      "sha256": "d5a215797172874a42090406011e4b049433675265ba063d38834a10548722cc"
+    },
+    "failed/08-original-state-serialization/sources/runtime_guardian.py": {
+      "bytes": 15499,
+      "sha256": "c8709ad41dfd324b155e103b7b60aac568908ef6c824937798a63860777dea6d"
+    },
+    "failed/08-original-state-serialization/sources/owner_unit_start.py": {
+      "bytes": 10432,
+      "sha256": "ebdb58d26ae0479a58d885273de3cc3bac2637c0b3cbb9062e4ba32357d855f0"
+    },
+    "failed/08-original-state-serialization/sources/staged_service_entry.py": {
+      "bytes": 6949,
+      "sha256": "eea026c001760e64920eae7fdbac574d38303250fbca50201f944eed945ca647"
+    },
+    "failed/08-original-state-serialization/sources/test_policy_admission.py": {
+      "bytes": 15309,
+      "sha256": "6167b28e100de1539e253893ec20f777067a43c5bb838f7b1df7fab5f93f9eb3"
+    },
+    "failed/08-original-state-serialization/sources/test_maintenance_backup_linux.py": {
+      "bytes": 16064,
+      "sha256": "8ad975b02dca137a56c7305dc979355c3744c1212a34e3402aebdf23fa2143b1"
+    },
+    "failed/08-original-state-serialization/sources/owner_pipeline_fixture.py": {
+      "bytes": 16261,
+      "sha256": "f132b05e8912563161884427550cd4b3e36f9ee50d2e26207ba573ac4973f3be"
+    },
+    "failed/08-original-state-serialization/sources/owner_start_fixture.py": {
+      "bytes": 18994,
+      "sha256": "feed024a010110f46392db9f566726b0339454f0edc26b563b2ff68d823160cd"
+    },
+    "failed/08-original-state-serialization/sources/test_owner_start.py": {
+      "bytes": 26832,
+      "sha256": "50185e763ab6048d3edb588a2fd9caf027b47d0b5baf1ad9da943a0fc9000c18"
+    },
+    "failed/08-original-state-serialization/sources/owner_release_fixture.py": {
+      "bytes": 21647,
+      "sha256": "5764458f0b0b772ad76cbbe0600a40d4fa135144b6e1d9c6374aca29d5dbf45e"
+    },
+    "failed/08-original-state-serialization/sources/owner_release_maintenance.py": {
+      "bytes": 3774,
+      "sha256": "ccb6ff48f4a038b40f92451de496caab03edc1ce9e0b7c3c0be0c3004cd01ccc"
+    },
+    "failed/08-original-state-serialization/sources/test_owner_start_units.py": {
+      "bytes": 10019,
+      "sha256": "eb6e2d3a6a5d33dc3c97749bbf544c5e7e74423c6c8de22ad63a648e609fc8bd"
+    },
+    "failed/08-original-state-serialization/sources/run_root_runtime_control_tests.py": {
+      "bytes": 8713,
+      "sha256": "a65b799d8d8599c8304298c38bde606c45705929d7b0f9cae32082ea0ad1d84c"
+    },
+    "failed/08-original-state-serialization/sources/run_runtime_guardian_tests.py": {
+      "bytes": 9517,
+      "sha256": "958a3a20f3dda67899482919dc4453b395f2c8b9c3ee60ccfcb6918b3cbfe79a"
+    },
+    "failed/08-original-state-serialization/sources/test_release_connection_boundaries.py": {
+      "bytes": 6024,
+      "sha256": "beb3fe858062c542d9afe80bdbd318acd382d3ec2c739b25de6edd2a1eda7470"
+    },
+    "failed/08-original-state-serialization/sources/run_release_connection_boundaries.py": {
+      "bytes": 2064,
+      "sha256": "16771feca2c468ec3f186bd15db71e5e84901ea39149685d19f463dd976e9e95"
+    },
+    "failed/08-original-state-serialization/sources/staged-owner.py": {
+      "bytes": 43881,
+      "sha256": "71759ca0e5c4cb2500d273f0bab890927b151433d4935027d83bae78c1192815"
+    },
+    "failed/08-original-state-serialization/sources/test_staged_promotion.py": {
+      "bytes": 16554,
+      "sha256": "c79bfbb00a0f164b2b00b64add11b437f3b231b87e2b673cd2f612c0b6100f24"
+    },
+    "failed/08-original-state-serialization/sources/root_runtime_control_fixture.py": {
+      "bytes": 6052,
+      "sha256": "c241c657d6ab325d8143cc38cf31cccaac8fadb48f13a9fd9a04e55c37ae72bc"
+    },
+    "failed/08-original-state-serialization/sources/runtime_guardian_owner_fixture.py": {
+      "bytes": 6222,
+      "sha256": "269ddf6ecfe5c21f6ebd15117302ac548d1dba57f1d7e8ed5cd1a83d2b99699e"
+    },
+    "failed/09-stop-runtime-reconstruction/sources/root_runtime_control.py": {
+      "bytes": 22805,
+      "sha256": "3c0be2fb80d20c9de73731926e358008d5fd1d773c75986fa7f6851eabfdbb30"
+    },
+    "failed/09-stop-runtime-reconstruction/sources/runtime_guardian.py": {
+      "bytes": 15499,
+      "sha256": "c8709ad41dfd324b155e103b7b60aac568908ef6c824937798a63860777dea6d"
+    },
+    "failed/09-stop-runtime-reconstruction/sources/owner_unit_start.py": {
+      "bytes": 10432,
+      "sha256": "ebdb58d26ae0479a58d885273de3cc3bac2637c0b3cbb9062e4ba32357d855f0"
+    },
+    "failed/09-stop-runtime-reconstruction/sources/staged_service_entry.py": {
+      "bytes": 6949,
+      "sha256": "eea026c001760e64920eae7fdbac574d38303250fbca50201f944eed945ca647"
+    },
+    "failed/09-stop-runtime-reconstruction/sources/test_policy_admission.py": {
+      "bytes": 15309,
+      "sha256": "6167b28e100de1539e253893ec20f777067a43c5bb838f7b1df7fab5f93f9eb3"
+    },
+    "failed/09-stop-runtime-reconstruction/sources/test_maintenance_backup_linux.py": {
+      "bytes": 16064,
+      "sha256": "8ad975b02dca137a56c7305dc979355c3744c1212a34e3402aebdf23fa2143b1"
+    },
+    "failed/09-stop-runtime-reconstruction/sources/owner_pipeline_fixture.py": {
+      "bytes": 16261,
+      "sha256": "f132b05e8912563161884427550cd4b3e36f9ee50d2e26207ba573ac4973f3be"
+    },
+    "failed/09-stop-runtime-reconstruction/sources/owner_start_fixture.py": {
+      "bytes": 18994,
+      "sha256": "feed024a010110f46392db9f566726b0339454f0edc26b563b2ff68d823160cd"
+    },
+    "failed/09-stop-runtime-reconstruction/sources/test_owner_start.py": {
+      "bytes": 26832,
+      "sha256": "50185e763ab6048d3edb588a2fd9caf027b47d0b5baf1ad9da943a0fc9000c18"
+    },
+    "failed/09-stop-runtime-reconstruction/sources/owner_release_fixture.py": {
+      "bytes": 21647,
+      "sha256": "5764458f0b0b772ad76cbbe0600a40d4fa135144b6e1d9c6374aca29d5dbf45e"
+    },
+    "failed/09-stop-runtime-reconstruction/sources/owner_release_maintenance.py": {
+      "bytes": 3985,
+      "sha256": "69a6d359d908887e5fe74d8389375d1a7bcc9343645ea10c8ef24b64d84787db"
+    },
+    "failed/09-stop-runtime-reconstruction/sources/test_owner_start_units.py": {
+      "bytes": 10019,
+      "sha256": "eb6e2d3a6a5d33dc3c97749bbf544c5e7e74423c6c8de22ad63a648e609fc8bd"
+    },
+    "failed/09-stop-runtime-reconstruction/sources/run_root_runtime_control_tests.py": {
+      "bytes": 8713,
+      "sha256": "a65b799d8d8599c8304298c38bde606c45705929d7b0f9cae32082ea0ad1d84c"
+    },
+    "failed/09-stop-runtime-reconstruction/sources/run_runtime_guardian_tests.py": {
+      "bytes": 9517,
+      "sha256": "958a3a20f3dda67899482919dc4453b395f2c8b9c3ee60ccfcb6918b3cbfe79a"
+    },
+    "failed/09-stop-runtime-reconstruction/sources/test_release_connection_boundaries.py": {
+      "bytes": 9682,
+      "sha256": "e859209b747c6a81124e7d8a2aa41ec26bc8e32bd2e0778d2ed381e629e7fbb0"
+    },
+    "failed/09-stop-runtime-reconstruction/sources/run_release_connection_boundaries.py": {
+      "bytes": 2064,
+      "sha256": "16771feca2c468ec3f186bd15db71e5e84901ea39149685d19f463dd976e9e95"
+    },
+    "failed/09-stop-runtime-reconstruction/sources/staged-owner.py": {
+      "bytes": 43881,
+      "sha256": "71759ca0e5c4cb2500d273f0bab890927b151433d4935027d83bae78c1192815"
+    },
+    "failed/09-stop-runtime-reconstruction/sources/test_staged_promotion.py": {
+      "bytes": 16554,
+      "sha256": "c79bfbb00a0f164b2b00b64add11b437f3b231b87e2b673cd2f612c0b6100f24"
+    },
+    "failed/09-stop-runtime-reconstruction/sources/root_runtime_control_fixture.py": {
+      "bytes": 6127,
+      "sha256": "d117a453d6ad918e1062759ba2e9618c9a5e7484c1ba18c3a72c87f584eec2fd"
+    },
+    "failed/09-stop-runtime-reconstruction/sources/runtime_guardian_owner_fixture.py": {
+      "bytes": 6297,
+      "sha256": "e931f6d1bdd0dbfe9eaf52fde02d1eaa0ef7916a919f971c82dc18e5f72e95ab"
+    },
+    "failed/10-graceful-stop-order/sources/root_runtime_control.py": {
+      "bytes": 22805,
+      "sha256": "3c0be2fb80d20c9de73731926e358008d5fd1d773c75986fa7f6851eabfdbb30"
+    },
+    "failed/10-graceful-stop-order/sources/runtime_guardian.py": {
+      "bytes": 15499,
+      "sha256": "c8709ad41dfd324b155e103b7b60aac568908ef6c824937798a63860777dea6d"
+    },
+    "failed/10-graceful-stop-order/sources/owner_unit_start.py": {
+      "bytes": 10432,
+      "sha256": "ebdb58d26ae0479a58d885273de3cc3bac2637c0b3cbb9062e4ba32357d855f0"
+    },
+    "failed/10-graceful-stop-order/sources/staged_service_entry.py": {
+      "bytes": 6949,
+      "sha256": "eea026c001760e64920eae7fdbac574d38303250fbca50201f944eed945ca647"
+    },
+    "failed/10-graceful-stop-order/sources/test_policy_admission.py": {
+      "bytes": 15309,
+      "sha256": "6167b28e100de1539e253893ec20f777067a43c5bb838f7b1df7fab5f93f9eb3"
+    },
+    "failed/10-graceful-stop-order/sources/test_maintenance_backup_linux.py": {
+      "bytes": 16064,
+      "sha256": "8ad975b02dca137a56c7305dc979355c3744c1212a34e3402aebdf23fa2143b1"
+    },
+    "failed/10-graceful-stop-order/sources/owner_pipeline_fixture.py": {
+      "bytes": 16261,
+      "sha256": "f132b05e8912563161884427550cd4b3e36f9ee50d2e26207ba573ac4973f3be"
+    },
+    "failed/10-graceful-stop-order/sources/owner_start_fixture.py": {
+      "bytes": 18994,
+      "sha256": "feed024a010110f46392db9f566726b0339454f0edc26b563b2ff68d823160cd"
+    },
+    "failed/10-graceful-stop-order/sources/test_owner_start.py": {
+      "bytes": 26832,
+      "sha256": "50185e763ab6048d3edb588a2fd9caf027b47d0b5baf1ad9da943a0fc9000c18"
+    },
+    "failed/10-graceful-stop-order/sources/owner_release_fixture.py": {
+      "bytes": 22583,
+      "sha256": "d70ce16c490c85b263790da139668fecd3b937624b895a6810bc1f6691d3fc3f"
+    },
+    "failed/10-graceful-stop-order/sources/owner_release_maintenance.py": {
+      "bytes": 3985,
+      "sha256": "69a6d359d908887e5fe74d8389375d1a7bcc9343645ea10c8ef24b64d84787db"
+    },
+    "failed/10-graceful-stop-order/sources/test_owner_start_units.py": {
+      "bytes": 10019,
+      "sha256": "eb6e2d3a6a5d33dc3c97749bbf544c5e7e74423c6c8de22ad63a648e609fc8bd"
+    },
+    "failed/10-graceful-stop-order/sources/run_root_runtime_control_tests.py": {
+      "bytes": 8713,
+      "sha256": "a65b799d8d8599c8304298c38bde606c45705929d7b0f9cae32082ea0ad1d84c"
+    },
+    "failed/10-graceful-stop-order/sources/run_runtime_guardian_tests.py": {
+      "bytes": 9517,
+      "sha256": "958a3a20f3dda67899482919dc4453b395f2c8b9c3ee60ccfcb6918b3cbfe79a"
+    },
+    "failed/10-graceful-stop-order/sources/test_release_connection_boundaries.py": {
+      "bytes": 13195,
+      "sha256": "3effae71f75136aaf3d693ffa90b6cfe44a85bbd1994fd545fe01f80d0f96f71"
+    },
+    "failed/10-graceful-stop-order/sources/run_release_connection_boundaries.py": {
+      "bytes": 2171,
+      "sha256": "a5cd0448c7d9d1a80a449103bfa866eaa5eaccaaa54af8371f49218a7629afd6"
+    },
+    "failed/10-graceful-stop-order/sources/staged-owner.py": {
+      "bytes": 43881,
+      "sha256": "71759ca0e5c4cb2500d273f0bab890927b151433d4935027d83bae78c1192815"
+    },
+    "failed/10-graceful-stop-order/sources/test_staged_promotion.py": {
+      "bytes": 16554,
+      "sha256": "c79bfbb00a0f164b2b00b64add11b437f3b231b87e2b673cd2f612c0b6100f24"
+    },
+    "failed/10-graceful-stop-order/sources/root_runtime_control_fixture.py": {
+      "bytes": 6127,
+      "sha256": "d117a453d6ad918e1062759ba2e9618c9a5e7484c1ba18c3a72c87f584eec2fd"
+    },
+    "failed/10-graceful-stop-order/sources/runtime_guardian_owner_fixture.py": {
+      "bytes": 6297,
+      "sha256": "e931f6d1bdd0dbfe9eaf52fde02d1eaa0ef7916a919f971c82dc18e5f72e95ab"
+    },
+    "failed/01-runtime-input-class/interpretation.json": {
+      "bytes": 208,
+      "sha256": "f54479684d1cfb1be7b91e9e650c093bfa7ff46dbff2b0bd97a0692fde2d577d"
+    },
+    "failed/02-missing-sealed-dependency/interpretation.json": {
+      "bytes": 132,
+      "sha256": "c1f2bcecf17708fcf98b07bbdebc6d610fbc1d8d3858a28f72ea0c6e4257c50a"
+    },
+    "failed/03-intentional-watchdog-stop/interpretation.json": {
+      "bytes": 173,
+      "sha256": "a960cbfca312c7dc3673142fbbede3ffe2fcfe619e2ee01b89f56c79dc0388e9"
+    },
+    "failed/04-admission-mount-branch/interpretation.json": {
+      "bytes": 283,
+      "sha256": "ba6af65af7928fc39e0d5069d56a285f9a6c7d3a1572e12c80af1f9c71fe6f7a"
+    },
+    "failed/05-owner-watchdog/interpretation.json": {
+      "bytes": 294,
+      "sha256": "96a0d9eedc17ee1112797c0328ef1e9b4554fc12128b2c418243d87f8ac23fd8"
+    },
+    "failed/06-intentional-health-fix-stop/interpretation.json": {
+      "bytes": 224,
+      "sha256": "57185d541595525d2b241cd443140b3fc7397cfd9dc5390e7b4bbbbd93c4498a"
+    },
+    "failed/07-activation-diagnostic-race/interpretation.json": {
+      "bytes": 284,
+      "sha256": "3224a9ce95780a32efebc6cc37510574c1bbe66e4b989b1faff245dfea362ff7"
+    },
+    "failed/08-original-state-serialization/interpretation.json": {
+      "bytes": 440,
+      "sha256": "c20ae2b119224e603753052f61d96519f431fed439b2ca35fdcb518fb3b38861"
+    },
+    "failed/09-stop-runtime-reconstruction/interpretation.json": {
+      "bytes": 450,
+      "sha256": "7d0c4519e9e5da8d1166afa26391e097b2ef05dabd0454cf26e337a10d3a6f8c"
+    },
+    "failed/10-graceful-stop-order/interpretation.json": {
+      "bytes": 585,
+      "sha256": "477595262ac739bf27482a713cf3c827031da65ccf9aa4debf19912c59b1f341"
+    },
+    "diagnostics/state-format-before-fix/sources/root_runtime_control.py": {
+      "bytes": 22516,
+      "sha256": "d5a215797172874a42090406011e4b049433675265ba063d38834a10548722cc"
+    },
+    "diagnostics/state-format-before-fix/sources/release_activation.py": {
+      "bytes": 20235,
+      "sha256": "fe4570f9090f28198ffb702f2b55b1a0b87c4640b434ad348f3a1e4de7b02300"
+    },
+    "diagnostics/state-format-before-fix/sources/maintenance_backup.py": {
+      "bytes": 13324,
+      "sha256": "f69f83fe84830cb6eaa451a784dd285fed836448ca3bdbc1376c9bc8e23eeb64"
+    },
+    "diagnostics/state-format-before-fix/sources/deployment_lease.py": {
+      "bytes": 10400,
+      "sha256": "994ff96e6218e77d5176157366d2714c169fafd2b49a8a8d706f6bc8c206477f"
+    },
+    "diagnostics/state-format-before-fix/sources/staged-protocol.py": {
+      "bytes": 13433,
+      "sha256": "0c67ed989cd453846db14b128b27e75ba7209acd8dbff6bd7ae88776820c060f"
+    },
+    "diagnostics/state-format-before-fix/sources/staged_service_entry.py": {
+      "bytes": 6949,
+      "sha256": "eea026c001760e64920eae7fdbac574d38303250fbca50201f944eed945ca647"
+    },
+    "diagnostics/state-format-before-fix/sources/test_release_connection_boundaries.py": {
+      "bytes": 9682,
+      "sha256": "e859209b747c6a81124e7d8a2aa41ec26bc8e32bd2e0778d2ed381e629e7fbb0"
+    },
+    "failed/09-stop-runtime-reconstruction/manual-cleanup-script.py": {
+      "bytes": 4493,
+      "sha256": "891438bc33d5648b378b10d28cb225d1bba8f2a098b24709257e1975e2d008eb"
+    },
+    "failed/10-graceful-stop-order/manual-cleanup-script.py": {
+      "bytes": 4679,
+      "sha256": "2302456bcd8ab81485e3899bfaa9cba81f94fb2bae9a7b5abfb0819970989f47"
+    },
+    "delivery/evidence-spec.json": {
+      "bytes": 3592,
+      "sha256": "cd5771c839d5e7753b6d223989eb268ba08c1dfa51c3eb2f38276b0b0f260d15"
+    },
+    "delivery/capture-owner-release-stop.py": {
+      "bytes": 1806,
+      "sha256": "57845b7f4be56a8f80b2df0d5056a2d8bf9bf0445825aa42f04e5d4c5f880c01"
+    },
+    "formal/boundaries/proof.json": {
+      "bytes": 1348,
+      "sha256": "4c980cea24190e49e906dfd433c4b81afdcb12e0938692f3af0385c92ec5c7df"
+    },
+    "formal/boundaries/stdout.bin": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "formal/boundaries/stderr.bin": {
+      "bytes": 8232,
+      "sha256": "964b9589921bf0c6d92b40bedc18320985dd20b7e26f84714be6ba5e23ffef0e"
+    },
+    "formal/units/proof.json": {
+      "bytes": 815,
+      "sha256": "eae65dfdc1bfe1858a845de1e961110eea88332e6eb3d4c54c6c9e832e5949ce"
+    },
+    "formal/units/stdout.bin": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "formal/units/stderr.bin": {
+      "bytes": 974,
+      "sha256": "4c8ef9ce007677ae9966a9ded4a52a72fda87c4131ac9a71efa09e1af8b361a3"
+    },
+    "formal/connection/proof.json": {
+      "bytes": 1267,
+      "sha256": "759e04588467c5774ac8e8dfae54468f08e00a57781f1426a04b209a6879e0f3"
+    },
+    "formal/connection/stdout.bin": {
+      "bytes": 46,
+      "sha256": "edb08b1aeaed228d0d658480fd387538023bffc6b4c074439c8db9fd17bea68b"
+    },
+    "formal/connection/stderr.bin": {
+      "bytes": 4127,
+      "sha256": "bac60f495526695e5a8316cf05373c1222812ae28bc1bd101275bcf43e6987a2"
+    },
+    "formal/control/proof.json": {
+      "bytes": 567,
+      "sha256": "0c6068b10a93c901419c9bb47fdef61c10fcb300fa5bbf1a42ff97b84dd00031"
+    },
+    "formal/control/stdout.bin": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "formal/control/stderr.bin": {
+      "bytes": 5447,
+      "sha256": "0ab23e12c8eefcc4eea7cc948a236ab618d5062a07c32cbb10f0c6273367e7d9"
+    }
+  },
+  "integrationCases": 2,
+  "controlTests": 32,
+  "entryAndHandoffBoundaryTests": 56,
+  "systemdBoundaryTests": 6,
+  "connectionBoundaryTests": 26,
+  "rootControlCases": 8,
+  "guardianCases": 9,
+  "guardianEntryNegativeCases": 4,
+  "sourceByteEqualityVerified": true,
+  "formalChecksPending": false,
+  "actualMaintenanceDeadlinePassed": true,
+  "actualRootKillAfterAcceptanceVerified": true,
+  "independentRecoveryCustodyVerified": false,
+  "productionSourceAuthority": false,
+  "oldApplicationsSynthetic": true,
+  "externalProvidersSynthetic": true,
+  "newServicesReal": true,
+  "completeExecutionPackage": false,
+  "wholeReleaseRehearsal": false,
+  "serverActions": 0,
+  "mobileBuilds": 0,
+  "paidCalls": 0,
+  "deploymentReady": false,
+  "formalPathChecks": {
+    "passed": true,
+    "controlTests": 32,
+    "entryAndHandoffBoundaryTests": 56,
+    "systemdBoundaryTests": 6,
+    "connectionBoundaryTests": 26,
+    "fullIntegrationRerun": false,
+    "artifacts": {
+      "boundaries": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\owner-boundaries-514d792f5dd74960b39df19d485aafcf",
+      "units": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\owner-unit-tests-fc126147234647ada58635e6af402f23",
+      "connection": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\release-boundaries-b1b9aa81bbe240fa9a07bf5e289bd994",
+      "control": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\owner-release-control-b31e8a0f31d64b309a28a4f78749d594"
+    }
+  }
+}

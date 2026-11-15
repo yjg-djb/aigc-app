@@ -1,0 +1,1050 @@
+{
+  "status": "passed",
+  "exitCode": 0,
+  "reports": [
+    {
+      "caseCount": 9,
+      "cases": [
+        {
+          "accepted": {
+            "acceptedSha256": "f01a469956a8d1bad288740daf4dcf1e7d47e18079784313ee5d89679d9fe957",
+            "grantSha256": "55d41f48e57dd05f187ebcf2d70229642f271df4686dabff5ff30ca034f378d8"
+          },
+          "applicationResourcesVerified": false,
+          "armedBeforeAdmissionOpen": true,
+          "businessAcceptanceSynthetic": true,
+          "capsuleSha256": "6f2e21cd2db28cbc04d4d3b074a8b24446efca9b98395191259e5cd0228f3fbb",
+          "case": "graceful",
+          "elapsedSeconds": 0.3080155170027865,
+          "guardianAfter": {
+            "ActiveState": "inactive",
+            "DropInPaths": "",
+            "ExecMainStatus": "0",
+            "Id": "ido-root-local-c90be6b6c0f2474b9b3bbc2c5cb224dd.service",
+            "InvocationID": "",
+            "LoadState": "loaded",
+            "MainPID": "0",
+            "Result": "success",
+            "RuntimeMaxUSec": "infinity",
+            "SubState": "dead",
+            "WatchdogTimestampMonotonic": "0"
+          },
+          "guardianBefore": {
+            "ActiveState": "active",
+            "ControlPID": "0",
+            "Id": "ido-root-local-c90be6b6c0f2474b9b3bbc2c5cb224dd.service",
+            "InvocationID": "eef5272089ea46b2ab78831d3dbee37b",
+            "Job": "",
+            "MainPID": "543",
+            "NRestarts": "0",
+            "NeedDaemonReload": "no",
+            "NotifyAccess": "main",
+            "Restart": "no",
+            "SubState": "running",
+            "User": "root",
+            "WatchdogUSec": "1min"
+          },
+          "leaseHeldBeforeHandoff": true,
+          "leaseReleasedAfterHandoff": true,
+          "originalOwnerProcess": {
+            "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+            "invocationId": "d71fec11a3fb4460a58dd9fec0a4ca26",
+            "pid": 493,
+            "startTicks": 6212183,
+            "uid": 1000
+          },
+          "packagePins": {
+            "deployment_lease.py": {
+              "bytes": 10400,
+              "sha256": "994ff96e6218e77d5176157366d2714c169fafd2b49a8a8d706f6bc8c206477f"
+            },
+            "linux-admission.py": {
+              "bytes": 1622,
+              "sha256": "e6b81f4a3543edc3a9d63dff1ab9add09b9a9252f1540c0e6e22eb8602f1acc2"
+            },
+            "maintenance_backup.py": {
+              "bytes": 13324,
+              "sha256": "f69f83fe84830cb6eaa451a784dd285fed836448ca3bdbc1376c9bc8e23eeb64"
+            },
+            "release_activation.py": {
+              "bytes": 20235,
+              "sha256": "fe4570f9090f28198ffb702f2b55b1a0b87c4640b434ad348f3a1e4de7b02300"
+            },
+            "root_runtime_control.py": {
+              "bytes": 22805,
+              "sha256": "3c0be2fb80d20c9de73731926e358008d5fd1d773c75986fa7f6851eabfdbb30"
+            },
+            "runtime_guardian.py": {
+              "bytes": 15499,
+              "sha256": "c8709ad41dfd324b155e103b7b60aac568908ef6c824937798a63860777dea6d"
+            },
+            "runtime_guardian_adapter.py": {
+              "bytes": 1232,
+              "sha256": "121056be24df05ab5ced1acd2bea4eecf278f0e24f6dacbab6f957c6cf598f9a"
+            },
+            "runtime_guardian_entry.py": {
+              "bytes": 4447,
+              "sha256": "cd539e9c4016f57bd9c262fbe73175765b905d66b6503f45d136408b3e859122"
+            },
+            "staged-protocol.py": {
+              "bytes": 13433,
+              "sha256": "0c67ed989cd453846db14b128b27e75ba7209acd8dbff6bd7ae88776820c060f"
+            }
+          },
+          "productionSourceAuthentication": false,
+          "realPeerCredentials": true,
+          "realSystemd": true,
+          "sealedEntryRefusals": [
+            "GUARDIAN_ENTRY_CAPSULE_HASH",
+            "GUARDIAN_ENTRY_SOURCE_PIN",
+            "GUARDIAN_ENTRY_FILE",
+            "GUARDIAN_ENTRY_PACKAGE_MEMBERS"
+          ],
+          "status": "passed",
+          "stop": {
+            "admissionClosed": true,
+            "applicationResourcesVerified": false,
+            "automaticReplay": false,
+            "format": "ido-launch0149-guardian-stop-v1",
+            "grantRevoked": true,
+            "ownerStopDispatched": true,
+            "ownerUnitStopped": true,
+            "status": "closed-revoked-owner-unit-stopped"
+          },
+          "successorPreserved": false,
+          "unitCleanupConfirmed": true
+        },
+        {
+          "accepted": {
+            "acceptedSha256": "00d86c10c92aeeb5d12d3c927ec8758935fc13dca3eeb3b4a1ba9c714eacbd42",
+            "grantSha256": "ccf396922d8dc3f62a803d410c9d0408735323a911cdd9e0d43067aea00f3d10"
+          },
+          "applicationResourcesVerified": false,
+          "armedBeforeAdmissionOpen": true,
+          "businessAcceptanceSynthetic": true,
+          "capsuleSha256": "8b8759504eed4afb106357fdcf094f54fd16181a5c1735d0a83819f58d9e58f0",
+          "case": "crash",
+          "elapsedSeconds": 0.20436948399583343,
+          "guardianAfter": {
+            "ActiveState": "failed",
+            "DropInPaths": "",
+            "ExecMainStatus": "9",
+            "Id": "ido-root-local-5759a9ae0dbc4af994723d0169624274.service",
+            "InvocationID": "cb491a4ebadd43f48607ffef35b4deb4",
+            "LoadState": "loaded",
+            "MainPID": "0",
+            "Result": "signal",
+            "RuntimeMaxUSec": "infinity",
+            "SubState": "failed",
+            "WatchdogTimestampMonotonic": "0"
+          },
+          "guardianBefore": {
+            "ActiveState": "active",
+            "ControlPID": "0",
+            "Id": "ido-root-local-5759a9ae0dbc4af994723d0169624274.service",
+            "InvocationID": "cb491a4ebadd43f48607ffef35b4deb4",
+            "Job": "",
+            "MainPID": "793",
+            "NRestarts": "0",
+            "NeedDaemonReload": "no",
+            "NotifyAccess": "main",
+            "Restart": "no",
+            "SubState": "running",
+            "User": "root",
+            "WatchdogUSec": "1min"
+          },
+          "leaseHeldBeforeHandoff": true,
+          "leaseReleasedAfterHandoff": true,
+          "originalOwnerProcess": {
+            "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+            "invocationId": "329c10dd58654dedac53df2560e6501c",
+            "pid": 742,
+            "startTicks": 6212305,
+            "uid": 1000
+          },
+          "packagePins": {
+            "deployment_lease.py": {
+              "bytes": 10400,
+              "sha256": "994ff96e6218e77d5176157366d2714c169fafd2b49a8a8d706f6bc8c206477f"
+            },
+            "linux-admission.py": {
+              "bytes": 1622,
+              "sha256": "e6b81f4a3543edc3a9d63dff1ab9add09b9a9252f1540c0e6e22eb8602f1acc2"
+            },
+            "maintenance_backup.py": {
+              "bytes": 13324,
+              "sha256": "f69f83fe84830cb6eaa451a784dd285fed836448ca3bdbc1376c9bc8e23eeb64"
+            },
+            "release_activation.py": {
+              "bytes": 20235,
+              "sha256": "fe4570f9090f28198ffb702f2b55b1a0b87c4640b434ad348f3a1e4de7b02300"
+            },
+            "root_runtime_control.py": {
+              "bytes": 22805,
+              "sha256": "3c0be2fb80d20c9de73731926e358008d5fd1d773c75986fa7f6851eabfdbb30"
+            },
+            "runtime_guardian.py": {
+              "bytes": 15499,
+              "sha256": "c8709ad41dfd324b155e103b7b60aac568908ef6c824937798a63860777dea6d"
+            },
+            "runtime_guardian_adapter.py": {
+              "bytes": 1232,
+              "sha256": "121056be24df05ab5ced1acd2bea4eecf278f0e24f6dacbab6f957c6cf598f9a"
+            },
+            "runtime_guardian_entry.py": {
+              "bytes": 4447,
+              "sha256": "cd539e9c4016f57bd9c262fbe73175765b905d66b6503f45d136408b3e859122"
+            },
+            "staged-protocol.py": {
+              "bytes": 13433,
+              "sha256": "0c67ed989cd453846db14b128b27e75ba7209acd8dbff6bd7ae88776820c060f"
+            }
+          },
+          "productionSourceAuthentication": false,
+          "realPeerCredentials": true,
+          "realSystemd": true,
+          "status": "passed",
+          "stop": {
+            "admissionClosed": true,
+            "applicationResourcesVerified": false,
+            "automaticReplay": false,
+            "format": "ido-launch0149-guardian-stop-v1",
+            "grantRevoked": true,
+            "ownerStopDispatched": true,
+            "ownerUnitStopped": true,
+            "status": "closed-revoked-owner-unit-stopped"
+          },
+          "successorPreserved": false,
+          "unitCleanupConfirmed": true
+        },
+        {
+          "accepted": null,
+          "applicationResourcesVerified": false,
+          "armedBeforeAdmissionOpen": true,
+          "businessAcceptanceSynthetic": true,
+          "capsuleSha256": "dbf8ba9669572e39127a5696f0c9aeb87282754a2472b230f8b7b0f2d544621e",
+          "case": "before-grant",
+          "elapsedSeconds": 0.20314584700099658,
+          "guardianAfter": {
+            "ActiveState": "failed",
+            "DropInPaths": "",
+            "ExecMainStatus": "9",
+            "Id": "ido-root-local-08e386c63eef420bb9bd8aa339f922f5.service",
+            "InvocationID": "786e7d66f3fc4ea6aae2bf98d974efd2",
+            "LoadState": "loaded",
+            "MainPID": "0",
+            "Result": "signal",
+            "RuntimeMaxUSec": "infinity",
+            "SubState": "failed",
+            "WatchdogTimestampMonotonic": "0"
+          },
+          "guardianBefore": {
+            "ActiveState": "active",
+            "ControlPID": "0",
+            "Id": "ido-root-local-08e386c63eef420bb9bd8aa339f922f5.service",
+            "InvocationID": "786e7d66f3fc4ea6aae2bf98d974efd2",
+            "Job": "",
+            "MainPID": "1043",
+            "NRestarts": "0",
+            "NeedDaemonReload": "no",
+            "NotifyAccess": "main",
+            "Restart": "no",
+            "SubState": "running",
+            "User": "root",
+            "WatchdogUSec": "1min"
+          },
+          "leaseHeldBeforeHandoff": true,
+          "leaseReleasedAfterHandoff": false,
+          "originalOwnerProcess": {
+            "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+            "invocationId": "0d9f49c37ccb4efbba13a680b8360fc4",
+            "pid": 992,
+            "startTicks": 6212413,
+            "uid": 1000
+          },
+          "packagePins": {
+            "deployment_lease.py": {
+              "bytes": 10400,
+              "sha256": "994ff96e6218e77d5176157366d2714c169fafd2b49a8a8d706f6bc8c206477f"
+            },
+            "linux-admission.py": {
+              "bytes": 1622,
+              "sha256": "e6b81f4a3543edc3a9d63dff1ab9add09b9a9252f1540c0e6e22eb8602f1acc2"
+            },
+            "maintenance_backup.py": {
+              "bytes": 13324,
+              "sha256": "f69f83fe84830cb6eaa451a784dd285fed836448ca3bdbc1376c9bc8e23eeb64"
+            },
+            "release_activation.py": {
+              "bytes": 20235,
+              "sha256": "fe4570f9090f28198ffb702f2b55b1a0b87c4640b434ad348f3a1e4de7b02300"
+            },
+            "root_runtime_control.py": {
+              "bytes": 22805,
+              "sha256": "3c0be2fb80d20c9de73731926e358008d5fd1d773c75986fa7f6851eabfdbb30"
+            },
+            "runtime_guardian.py": {
+              "bytes": 15499,
+              "sha256": "c8709ad41dfd324b155e103b7b60aac568908ef6c824937798a63860777dea6d"
+            },
+            "runtime_guardian_adapter.py": {
+              "bytes": 1232,
+              "sha256": "121056be24df05ab5ced1acd2bea4eecf278f0e24f6dacbab6f957c6cf598f9a"
+            },
+            "runtime_guardian_entry.py": {
+              "bytes": 4447,
+              "sha256": "cd539e9c4016f57bd9c262fbe73175765b905d66b6503f45d136408b3e859122"
+            },
+            "staged-protocol.py": {
+              "bytes": 13433,
+              "sha256": "0c67ed989cd453846db14b128b27e75ba7209acd8dbff6bd7ae88776820c060f"
+            }
+          },
+          "productionSourceAuthentication": false,
+          "realPeerCredentials": true,
+          "realSystemd": true,
+          "status": "passed",
+          "stop": {
+            "admissionClosed": true,
+            "applicationResourcesVerified": false,
+            "automaticReplay": false,
+            "format": "ido-launch0149-guardian-stop-v1",
+            "grantRevoked": true,
+            "ownerStopDispatched": true,
+            "ownerUnitStopped": true,
+            "status": "closed-revoked-owner-unit-stopped"
+          },
+          "successorPreserved": false,
+          "unitCleanupConfirmed": true
+        },
+        {
+          "accepted": {
+            "acceptedSha256": "035bdf72a28a3ee8d5b8555334fd10909ae14e3b186f2e82e74d66239b10559d",
+            "grantSha256": "fde9936e992b1f9ce0d5dd3780f12a8ce73bc033c4e71093feaeadd868b052ac"
+          },
+          "applicationResourcesVerified": false,
+          "armedBeforeAdmissionOpen": true,
+          "businessAcceptanceSynthetic": true,
+          "capsuleSha256": "83889a69196f06c8ca489531752d564ec0d6d6a69361a7522d28bb8e012424cd",
+          "case": "owner-crash",
+          "elapsedSeconds": 0.3046595779960626,
+          "guardianAfter": {
+            "ActiveState": "failed",
+            "DropInPaths": "",
+            "ExecMainStatus": "1",
+            "Id": "ido-root-local-41ac1060bfdd4124b7c0c942beaf61de.service",
+            "InvocationID": "86eba36bd02641ada5cd81de4482039e",
+            "LoadState": "loaded",
+            "MainPID": "0",
+            "Result": "exit-code",
+            "RuntimeMaxUSec": "infinity",
+            "SubState": "failed",
+            "WatchdogTimestampMonotonic": "0"
+          },
+          "guardianBefore": {
+            "ActiveState": "active",
+            "ControlPID": "0",
+            "Id": "ido-root-local-41ac1060bfdd4124b7c0c942beaf61de.service",
+            "InvocationID": "86eba36bd02641ada5cd81de4482039e",
+            "Job": "",
+            "MainPID": "1217",
+            "NRestarts": "0",
+            "NeedDaemonReload": "no",
+            "NotifyAccess": "main",
+            "Restart": "no",
+            "SubState": "running",
+            "User": "root",
+            "WatchdogUSec": "1min"
+          },
+          "leaseHeldBeforeHandoff": true,
+          "leaseReleasedAfterHandoff": true,
+          "originalOwnerProcess": {
+            "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+            "invocationId": "c5fc7b0f8a1440b7ae5874d54d21d209",
+            "pid": 1165,
+            "startTicks": 6212496,
+            "uid": 1000
+          },
+          "packagePins": {
+            "deployment_lease.py": {
+              "bytes": 10400,
+              "sha256": "994ff96e6218e77d5176157366d2714c169fafd2b49a8a8d706f6bc8c206477f"
+            },
+            "linux-admission.py": {
+              "bytes": 1622,
+              "sha256": "e6b81f4a3543edc3a9d63dff1ab9add09b9a9252f1540c0e6e22eb8602f1acc2"
+            },
+            "maintenance_backup.py": {
+              "bytes": 13324,
+              "sha256": "f69f83fe84830cb6eaa451a784dd285fed836448ca3bdbc1376c9bc8e23eeb64"
+            },
+            "release_activation.py": {
+              "bytes": 20235,
+              "sha256": "fe4570f9090f28198ffb702f2b55b1a0b87c4640b434ad348f3a1e4de7b02300"
+            },
+            "root_runtime_control.py": {
+              "bytes": 22805,
+              "sha256": "3c0be2fb80d20c9de73731926e358008d5fd1d773c75986fa7f6851eabfdbb30"
+            },
+            "runtime_guardian.py": {
+              "bytes": 15499,
+              "sha256": "c8709ad41dfd324b155e103b7b60aac568908ef6c824937798a63860777dea6d"
+            },
+            "runtime_guardian_adapter.py": {
+              "bytes": 1232,
+              "sha256": "121056be24df05ab5ced1acd2bea4eecf278f0e24f6dacbab6f957c6cf598f9a"
+            },
+            "runtime_guardian_entry.py": {
+              "bytes": 4447,
+              "sha256": "cd539e9c4016f57bd9c262fbe73175765b905d66b6503f45d136408b3e859122"
+            },
+            "staged-protocol.py": {
+              "bytes": 13433,
+              "sha256": "0c67ed989cd453846db14b128b27e75ba7209acd8dbff6bd7ae88776820c060f"
+            }
+          },
+          "productionSourceAuthentication": false,
+          "realPeerCredentials": true,
+          "realSystemd": true,
+          "status": "passed",
+          "stop": {
+            "admissionClosed": true,
+            "applicationResourcesVerified": false,
+            "automaticReplay": false,
+            "format": "ido-launch0149-guardian-stop-v1",
+            "grantRevoked": true,
+            "ownerStopDispatched": false,
+            "ownerUnitStopped": true,
+            "status": "closed-revoked-owner-unit-stopped"
+          },
+          "successorPreserved": false,
+          "unitCleanupConfirmed": true
+        },
+        {
+          "accepted": {
+            "acceptedSha256": "6fe28f504010a345844705fc9c3524241378270f8574635fed3dba885a50ce88",
+            "grantSha256": "497eefde860856bf592a565530f132a5f9ad3875290ad9a6a57cafc78186d6da"
+          },
+          "applicationResourcesVerified": false,
+          "armedBeforeAdmissionOpen": true,
+          "businessAcceptanceSynthetic": true,
+          "capsuleSha256": "1441e1d53f0983e3e9373eb6756b7b83a783d577b9edb3f9e2b81a0fdc22cb0f",
+          "case": "lock-busy",
+          "elapsedSeconds": 0.10446913899795618,
+          "guardianAfter": {
+            "ActiveState": "failed",
+            "DropInPaths": "",
+            "ExecMainStatus": "9",
+            "Id": "ido-root-local-614c4e3e6ff048b297709d7a08ce952a.service",
+            "InvocationID": "f9df9d4d87a94530b10392e21c422ff3",
+            "LoadState": "loaded",
+            "MainPID": "0",
+            "Result": "signal",
+            "RuntimeMaxUSec": "infinity",
+            "SubState": "failed",
+            "WatchdogTimestampMonotonic": "0"
+          },
+          "guardianBefore": {
+            "ActiveState": "active",
+            "ControlPID": "0",
+            "Id": "ido-root-local-614c4e3e6ff048b297709d7a08ce952a.service",
+            "InvocationID": "f9df9d4d87a94530b10392e21c422ff3",
+            "Job": "",
+            "MainPID": "1468",
+            "NRestarts": "0",
+            "NeedDaemonReload": "no",
+            "NotifyAccess": "main",
+            "Restart": "no",
+            "SubState": "running",
+            "User": "root",
+            "WatchdogUSec": "1min"
+          },
+          "leaseHeldBeforeHandoff": true,
+          "leaseReleasedAfterHandoff": true,
+          "originalOwnerProcess": {
+            "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+            "invocationId": "16cb8f0cc8a649efbf8f93bee95a065f",
+            "pid": 1416,
+            "startTicks": 6212616,
+            "uid": 1000
+          },
+          "packagePins": {
+            "deployment_lease.py": {
+              "bytes": 10400,
+              "sha256": "994ff96e6218e77d5176157366d2714c169fafd2b49a8a8d706f6bc8c206477f"
+            },
+            "linux-admission.py": {
+              "bytes": 1622,
+              "sha256": "e6b81f4a3543edc3a9d63dff1ab9add09b9a9252f1540c0e6e22eb8602f1acc2"
+            },
+            "maintenance_backup.py": {
+              "bytes": 13324,
+              "sha256": "f69f83fe84830cb6eaa451a784dd285fed836448ca3bdbc1376c9bc8e23eeb64"
+            },
+            "release_activation.py": {
+              "bytes": 20235,
+              "sha256": "fe4570f9090f28198ffb702f2b55b1a0b87c4640b434ad348f3a1e4de7b02300"
+            },
+            "root_runtime_control.py": {
+              "bytes": 22805,
+              "sha256": "3c0be2fb80d20c9de73731926e358008d5fd1d773c75986fa7f6851eabfdbb30"
+            },
+            "runtime_guardian.py": {
+              "bytes": 15499,
+              "sha256": "c8709ad41dfd324b155e103b7b60aac568908ef6c824937798a63860777dea6d"
+            },
+            "runtime_guardian_adapter.py": {
+              "bytes": 1232,
+              "sha256": "121056be24df05ab5ced1acd2bea4eecf278f0e24f6dacbab6f957c6cf598f9a"
+            },
+            "runtime_guardian_entry.py": {
+              "bytes": 4447,
+              "sha256": "cd539e9c4016f57bd9c262fbe73175765b905d66b6503f45d136408b3e859122"
+            },
+            "staged-protocol.py": {
+              "bytes": 13433,
+              "sha256": "0c67ed989cd453846db14b128b27e75ba7209acd8dbff6bd7ae88776820c060f"
+            }
+          },
+          "productionSourceAuthentication": false,
+          "realPeerCredentials": true,
+          "realSystemd": true,
+          "status": "passed",
+          "stop": {
+            "admissionClosed": true,
+            "applicationResourcesVerified": false,
+            "automaticReplay": false,
+            "code": "BlockingIOError",
+            "format": "ido-launch0149-guardian-stop-v1",
+            "grantRevoked": true,
+            "ownerStopDispatched": false,
+            "ownerUnitStopped": false,
+            "status": "stop-unconfirmed"
+          },
+          "successorPreserved": false,
+          "unitCleanupConfirmed": true
+        },
+        {
+          "accepted": {
+            "acceptedSha256": "07bc56aef21f55a1634b368aacf3b43a4f0f76ac15a5c9e19929220145e9fbcc",
+            "grantSha256": "f834e7d07958245303c8c2268aebfbd55180581a54e05dc14abab248f00f0c05"
+          },
+          "applicationResourcesVerified": false,
+          "armedBeforeAdmissionOpen": true,
+          "businessAcceptanceSynthetic": true,
+          "capsuleSha256": "843a205e41e53305daa141242f8d15a2ddc6076aea09bd0ca9cb8db4afd2661f",
+          "case": "hung",
+          "elapsedSeconds": 60.258120052996674,
+          "guardianAfter": {
+            "ActiveState": "failed",
+            "DropInPaths": "",
+            "ExecMainStatus": "9",
+            "Id": "ido-root-local-178cd2ed1bc24a789fbf22089fcc93d5.service",
+            "InvocationID": "8d732e99323a4adbaea1a2e77d8e336d",
+            "LoadState": "loaded",
+            "MainPID": "0",
+            "Result": "watchdog",
+            "RuntimeMaxUSec": "infinity",
+            "SubState": "failed",
+            "WatchdogTimestampMonotonic": "0"
+          },
+          "guardianBefore": {
+            "ActiveState": "active",
+            "ControlPID": "0",
+            "Id": "ido-root-local-178cd2ed1bc24a789fbf22089fcc93d5.service",
+            "InvocationID": "8d732e99323a4adbaea1a2e77d8e336d",
+            "Job": "",
+            "MainPID": "1711",
+            "NRestarts": "0",
+            "NeedDaemonReload": "no",
+            "NotifyAccess": "main",
+            "Restart": "no",
+            "SubState": "running",
+            "User": "root",
+            "WatchdogUSec": "1min"
+          },
+          "leaseHeldBeforeHandoff": true,
+          "leaseReleasedAfterHandoff": true,
+          "originalOwnerProcess": {
+            "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+            "invocationId": "b294bc80c6094facba2988f17ae99dce",
+            "pid": 1661,
+            "startTicks": 6212717,
+            "uid": 1000
+          },
+          "packagePins": {
+            "deployment_lease.py": {
+              "bytes": 10400,
+              "sha256": "994ff96e6218e77d5176157366d2714c169fafd2b49a8a8d706f6bc8c206477f"
+            },
+            "linux-admission.py": {
+              "bytes": 1622,
+              "sha256": "e6b81f4a3543edc3a9d63dff1ab9add09b9a9252f1540c0e6e22eb8602f1acc2"
+            },
+            "maintenance_backup.py": {
+              "bytes": 13324,
+              "sha256": "f69f83fe84830cb6eaa451a784dd285fed836448ca3bdbc1376c9bc8e23eeb64"
+            },
+            "release_activation.py": {
+              "bytes": 20235,
+              "sha256": "fe4570f9090f28198ffb702f2b55b1a0b87c4640b434ad348f3a1e4de7b02300"
+            },
+            "root_runtime_control.py": {
+              "bytes": 22805,
+              "sha256": "3c0be2fb80d20c9de73731926e358008d5fd1d773c75986fa7f6851eabfdbb30"
+            },
+            "runtime_guardian.py": {
+              "bytes": 15499,
+              "sha256": "c8709ad41dfd324b155e103b7b60aac568908ef6c824937798a63860777dea6d"
+            },
+            "runtime_guardian_adapter.py": {
+              "bytes": 1232,
+              "sha256": "121056be24df05ab5ced1acd2bea4eecf278f0e24f6dacbab6f957c6cf598f9a"
+            },
+            "runtime_guardian_entry.py": {
+              "bytes": 4447,
+              "sha256": "cd539e9c4016f57bd9c262fbe73175765b905d66b6503f45d136408b3e859122"
+            },
+            "staged-protocol.py": {
+              "bytes": 13433,
+              "sha256": "0c67ed989cd453846db14b128b27e75ba7209acd8dbff6bd7ae88776820c060f"
+            }
+          },
+          "productionSourceAuthentication": false,
+          "realPeerCredentials": true,
+          "realSystemd": true,
+          "status": "passed",
+          "stop": {
+            "admissionClosed": true,
+            "applicationResourcesVerified": false,
+            "automaticReplay": false,
+            "format": "ido-launch0149-guardian-stop-v1",
+            "grantRevoked": true,
+            "ownerStopDispatched": true,
+            "ownerUnitStopped": true,
+            "status": "closed-revoked-owner-unit-stopped"
+          },
+          "successorPreserved": false,
+          "unitCleanupConfirmed": true
+        },
+        {
+          "accepted": {
+            "acceptedSha256": "d013e5938d2ef7f44bb10e5e7f301038870b56e15a6ed97f1af2ee32cfc7483d",
+            "grantSha256": "707157cdc33460ac94f3f864558b8af03086376d16d0ce2faa37290d535dece7"
+          },
+          "applicationResourcesVerified": false,
+          "armedBeforeAdmissionOpen": true,
+          "businessAcceptanceSynthetic": true,
+          "capsuleSha256": "1b8ec58d2dd0dcbc8205cf5717027c145519b47307db3d83fd44c89acd68d4a3",
+          "case": "successor",
+          "elapsedSeconds": 0.10414017199946102,
+          "guardianAfter": {
+            "ActiveState": "failed",
+            "DropInPaths": "",
+            "ExecMainStatus": "9",
+            "Id": "ido-root-local-5356b8aaf86a413cb378df4c4a183d25.service",
+            "InvocationID": "3635215edf4f4dcf8019939cc36608ee",
+            "LoadState": "loaded",
+            "MainPID": "0",
+            "Result": "signal",
+            "RuntimeMaxUSec": "infinity",
+            "SubState": "failed",
+            "WatchdogTimestampMonotonic": "0"
+          },
+          "guardianBefore": {
+            "ActiveState": "active",
+            "ControlPID": "0",
+            "Id": "ido-root-local-5356b8aaf86a413cb378df4c4a183d25.service",
+            "InvocationID": "3635215edf4f4dcf8019939cc36608ee",
+            "Job": "",
+            "MainPID": "2040",
+            "NRestarts": "0",
+            "NeedDaemonReload": "no",
+            "NotifyAccess": "main",
+            "Restart": "no",
+            "SubState": "running",
+            "User": "root",
+            "WatchdogUSec": "1min"
+          },
+          "leaseHeldBeforeHandoff": true,
+          "leaseReleasedAfterHandoff": true,
+          "originalOwnerProcess": {
+            "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+            "invocationId": "e985437e33bc4fa8b51325d912345e16",
+            "pid": 1991,
+            "startTicks": 6218832,
+            "uid": 1000
+          },
+          "packagePins": {
+            "deployment_lease.py": {
+              "bytes": 10400,
+              "sha256": "994ff96e6218e77d5176157366d2714c169fafd2b49a8a8d706f6bc8c206477f"
+            },
+            "linux-admission.py": {
+              "bytes": 1622,
+              "sha256": "e6b81f4a3543edc3a9d63dff1ab9add09b9a9252f1540c0e6e22eb8602f1acc2"
+            },
+            "maintenance_backup.py": {
+              "bytes": 13324,
+              "sha256": "f69f83fe84830cb6eaa451a784dd285fed836448ca3bdbc1376c9bc8e23eeb64"
+            },
+            "release_activation.py": {
+              "bytes": 20235,
+              "sha256": "fe4570f9090f28198ffb702f2b55b1a0b87c4640b434ad348f3a1e4de7b02300"
+            },
+            "root_runtime_control.py": {
+              "bytes": 22805,
+              "sha256": "3c0be2fb80d20c9de73731926e358008d5fd1d773c75986fa7f6851eabfdbb30"
+            },
+            "runtime_guardian.py": {
+              "bytes": 15499,
+              "sha256": "c8709ad41dfd324b155e103b7b60aac568908ef6c824937798a63860777dea6d"
+            },
+            "runtime_guardian_adapter.py": {
+              "bytes": 1232,
+              "sha256": "121056be24df05ab5ced1acd2bea4eecf278f0e24f6dacbab6f957c6cf598f9a"
+            },
+            "runtime_guardian_entry.py": {
+              "bytes": 4447,
+              "sha256": "cd539e9c4016f57bd9c262fbe73175765b905d66b6503f45d136408b3e859122"
+            },
+            "staged-protocol.py": {
+              "bytes": 13433,
+              "sha256": "0c67ed989cd453846db14b128b27e75ba7209acd8dbff6bd7ae88776820c060f"
+            }
+          },
+          "productionSourceAuthentication": false,
+          "realPeerCredentials": true,
+          "realSystemd": true,
+          "status": "passed",
+          "stop": {
+            "admissionClosed": true,
+            "applicationResourcesVerified": false,
+            "automaticReplay": false,
+            "code": "GUARDIAN_STOP_OWNER_CHANGED",
+            "format": "ido-launch0149-guardian-stop-v1",
+            "grantRevoked": true,
+            "ownerStopDispatched": false,
+            "ownerUnitStopped": false,
+            "status": "stop-unconfirmed"
+          },
+          "successorPreserved": true,
+          "unitCleanupConfirmed": true
+        },
+        {
+          "accepted": {
+            "acceptedSha256": "213678e1cd120f4290c9cd01fb5679fb0b2e468ac31b2a65ef908cdbceb6f6f3",
+            "grantSha256": "777bcdb44cd8748c7aaf2532050971e470ec41df1d98d6c16e4d0c9e84315614"
+          },
+          "applicationResourcesVerified": false,
+          "armedBeforeAdmissionOpen": true,
+          "businessAcceptanceSynthetic": true,
+          "capsuleSha256": "a395b9f898d765ab55f97bf07cabb7969f115e09344400f28ecf7c5501f2eb2d",
+          "case": "prior-attempt",
+          "elapsedSeconds": 10.146437840005092,
+          "guardianAfter": {
+            "ActiveState": "failed",
+            "DropInPaths": "",
+            "ExecMainStatus": "9",
+            "Id": "ido-root-local-37726b5d7cc645838510b0229b906b3f.service",
+            "InvocationID": "284465b6c54e4e28b497ed8daf8354ba",
+            "LoadState": "loaded",
+            "MainPID": "0",
+            "Result": "signal",
+            "RuntimeMaxUSec": "infinity",
+            "SubState": "failed",
+            "WatchdogTimestampMonotonic": "0"
+          },
+          "guardianBefore": {
+            "ActiveState": "active",
+            "ControlPID": "0",
+            "Id": "ido-root-local-37726b5d7cc645838510b0229b906b3f.service",
+            "InvocationID": "284465b6c54e4e28b497ed8daf8354ba",
+            "Job": "",
+            "MainPID": "2336",
+            "NRestarts": "0",
+            "NeedDaemonReload": "no",
+            "NotifyAccess": "main",
+            "Restart": "no",
+            "SubState": "running",
+            "User": "root",
+            "WatchdogUSec": "1min"
+          },
+          "leaseHeldBeforeHandoff": true,
+          "leaseReleasedAfterHandoff": true,
+          "originalOwnerProcess": {
+            "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+            "invocationId": "5bd176bef4e14237a2cf81e161997e1c",
+            "pid": 2288,
+            "startTicks": 6218949,
+            "uid": 1000
+          },
+          "packagePins": {
+            "deployment_lease.py": {
+              "bytes": 10400,
+              "sha256": "994ff96e6218e77d5176157366d2714c169fafd2b49a8a8d706f6bc8c206477f"
+            },
+            "linux-admission.py": {
+              "bytes": 1622,
+              "sha256": "e6b81f4a3543edc3a9d63dff1ab9add09b9a9252f1540c0e6e22eb8602f1acc2"
+            },
+            "maintenance_backup.py": {
+              "bytes": 13324,
+              "sha256": "f69f83fe84830cb6eaa451a784dd285fed836448ca3bdbc1376c9bc8e23eeb64"
+            },
+            "release_activation.py": {
+              "bytes": 20235,
+              "sha256": "fe4570f9090f28198ffb702f2b55b1a0b87c4640b434ad348f3a1e4de7b02300"
+            },
+            "root_runtime_control.py": {
+              "bytes": 22805,
+              "sha256": "3c0be2fb80d20c9de73731926e358008d5fd1d773c75986fa7f6851eabfdbb30"
+            },
+            "runtime_guardian.py": {
+              "bytes": 15499,
+              "sha256": "c8709ad41dfd324b155e103b7b60aac568908ef6c824937798a63860777dea6d"
+            },
+            "runtime_guardian_adapter.py": {
+              "bytes": 1232,
+              "sha256": "121056be24df05ab5ced1acd2bea4eecf278f0e24f6dacbab6f957c6cf598f9a"
+            },
+            "runtime_guardian_entry.py": {
+              "bytes": 4447,
+              "sha256": "cd539e9c4016f57bd9c262fbe73175765b905d66b6503f45d136408b3e859122"
+            },
+            "staged-protocol.py": {
+              "bytes": 13433,
+              "sha256": "0c67ed989cd453846db14b128b27e75ba7209acd8dbff6bd7ae88776820c060f"
+            }
+          },
+          "productionSourceAuthentication": false,
+          "realPeerCredentials": true,
+          "realSystemd": true,
+          "status": "passed",
+          "stop": {
+            "admissionClosed": true,
+            "applicationResourcesVerified": false,
+            "automaticReplay": false,
+            "code": "GUARDIAN_STOP_TIMEOUT",
+            "format": "ido-launch0149-guardian-stop-v1",
+            "grantRevoked": true,
+            "ownerStopDispatched": false,
+            "ownerUnitStopped": false,
+            "status": "stop-unconfirmed"
+          },
+          "successorPreserved": false,
+          "unitCleanupConfirmed": true
+        },
+        {
+          "accepted": null,
+          "applicationResourcesVerified": false,
+          "armedBeforeAdmissionOpen": true,
+          "businessAcceptanceSynthetic": true,
+          "capsuleSha256": "0bf37d62453cb8821b2443814fe67889ef8c95862fd2e0b5d20c1cf7b757ce1f",
+          "case": "before-open",
+          "elapsedSeconds": 0.20336663499620045,
+          "guardianAfter": {
+            "ActiveState": "failed",
+            "DropInPaths": "",
+            "ExecMainStatus": "9",
+            "Id": "ido-root-local-8b27dbdc73fe40fea3727654ac57e7c8.service",
+            "InvocationID": "4dd0cd05b7c2432d8bd4294230a32cde",
+            "LoadState": "loaded",
+            "MainPID": "0",
+            "Result": "signal",
+            "RuntimeMaxUSec": "infinity",
+            "SubState": "failed",
+            "WatchdogTimestampMonotonic": "0"
+          },
+          "guardianBefore": {
+            "ActiveState": "active",
+            "ControlPID": "0",
+            "Id": "ido-root-local-8b27dbdc73fe40fea3727654ac57e7c8.service",
+            "InvocationID": "4dd0cd05b7c2432d8bd4294230a32cde",
+            "Job": "",
+            "MainPID": "2671",
+            "NRestarts": "0",
+            "NeedDaemonReload": "no",
+            "NotifyAccess": "main",
+            "Restart": "no",
+            "SubState": "running",
+            "User": "root",
+            "WatchdogUSec": "1min"
+          },
+          "leaseHeldBeforeHandoff": true,
+          "leaseReleasedAfterHandoff": false,
+          "originalOwnerProcess": {
+            "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+            "invocationId": "e7fffdf3767b4358a2d6ec5ffd366fc1",
+            "pid": 2622,
+            "startTicks": 6220048,
+            "uid": 1000
+          },
+          "packagePins": {
+            "deployment_lease.py": {
+              "bytes": 10400,
+              "sha256": "994ff96e6218e77d5176157366d2714c169fafd2b49a8a8d706f6bc8c206477f"
+            },
+            "linux-admission.py": {
+              "bytes": 1622,
+              "sha256": "e6b81f4a3543edc3a9d63dff1ab9add09b9a9252f1540c0e6e22eb8602f1acc2"
+            },
+            "maintenance_backup.py": {
+              "bytes": 13324,
+              "sha256": "f69f83fe84830cb6eaa451a784dd285fed836448ca3bdbc1376c9bc8e23eeb64"
+            },
+            "release_activation.py": {
+              "bytes": 20235,
+              "sha256": "fe4570f9090f28198ffb702f2b55b1a0b87c4640b434ad348f3a1e4de7b02300"
+            },
+            "root_runtime_control.py": {
+              "bytes": 22805,
+              "sha256": "3c0be2fb80d20c9de73731926e358008d5fd1d773c75986fa7f6851eabfdbb30"
+            },
+            "runtime_guardian.py": {
+              "bytes": 15499,
+              "sha256": "c8709ad41dfd324b155e103b7b60aac568908ef6c824937798a63860777dea6d"
+            },
+            "runtime_guardian_adapter.py": {
+              "bytes": 1232,
+              "sha256": "121056be24df05ab5ced1acd2bea4eecf278f0e24f6dacbab6f957c6cf598f9a"
+            },
+            "runtime_guardian_entry.py": {
+              "bytes": 4447,
+              "sha256": "cd539e9c4016f57bd9c262fbe73175765b905d66b6503f45d136408b3e859122"
+            },
+            "staged-protocol.py": {
+              "bytes": 13433,
+              "sha256": "0c67ed989cd453846db14b128b27e75ba7209acd8dbff6bd7ae88776820c060f"
+            }
+          },
+          "productionSourceAuthentication": false,
+          "realPeerCredentials": true,
+          "realSystemd": true,
+          "status": "passed",
+          "stop": {
+            "admissionClosed": true,
+            "applicationResourcesVerified": false,
+            "automaticReplay": false,
+            "format": "ido-launch0149-guardian-stop-v1",
+            "grantRevoked": true,
+            "ownerStopDispatched": true,
+            "ownerUnitStopped": true,
+            "status": "closed-revoked-owner-unit-stopped"
+          },
+          "successorPreserved": false,
+          "unitCleanupConfirmed": true
+        }
+      ],
+      "deploymentReady": false,
+      "fullReleasePackage": false,
+      "fullReleaseRehearsal": false,
+      "serverChanged": false,
+      "sourcePins": {
+        "deployment_lease.py": {
+          "bytes": 10400,
+          "sha256": "994ff96e6218e77d5176157366d2714c169fafd2b49a8a8d706f6bc8c206477f"
+        },
+        "linux-admission.py": {
+          "bytes": 1622,
+          "sha256": "e6b81f4a3543edc3a9d63dff1ab9add09b9a9252f1540c0e6e22eb8602f1acc2"
+        },
+        "maintenance_backup.py": {
+          "bytes": 13324,
+          "sha256": "f69f83fe84830cb6eaa451a784dd285fed836448ca3bdbc1376c9bc8e23eeb64"
+        },
+        "release_activation.py": {
+          "bytes": 20235,
+          "sha256": "fe4570f9090f28198ffb702f2b55b1a0b87c4640b434ad348f3a1e4de7b02300"
+        },
+        "root_runtime_control.py": {
+          "bytes": 22805,
+          "sha256": "3c0be2fb80d20c9de73731926e358008d5fd1d773c75986fa7f6851eabfdbb30"
+        },
+        "runtime_guardian.py": {
+          "bytes": 15499,
+          "sha256": "c8709ad41dfd324b155e103b7b60aac568908ef6c824937798a63860777dea6d"
+        },
+        "runtime_guardian_adapter_fixture.py": {
+          "bytes": 1232,
+          "sha256": "121056be24df05ab5ced1acd2bea4eecf278f0e24f6dacbab6f957c6cf598f9a"
+        },
+        "runtime_guardian_entry.py": {
+          "bytes": 4447,
+          "sha256": "cd539e9c4016f57bd9c262fbe73175765b905d66b6503f45d136408b3e859122"
+        },
+        "runtime_guardian_owner_fixture.py": {
+          "bytes": 6297,
+          "sha256": "e931f6d1bdd0dbfe9eaf52fde02d1eaa0ef7916a919f971c82dc18e5f72e95ab"
+        },
+        "staged-protocol.py": {
+          "bytes": 13433,
+          "sha256": "0c67ed989cd453846db14b128b27e75ba7209acd8dbff6bd7ae88776820c060f"
+        },
+        "test_runtime_guardian_linux.py": {
+          "bytes": 16662,
+          "sha256": "b3e11bd2699dcfed06a4be88f02de4069343b6ddc32150a343e911fcb8cb3e71"
+        }
+      },
+      "status": "passed"
+    }
+  ],
+  "cleanup": [
+    {
+      "directoryRemoved": true,
+      "verifiedFiles": 309,
+      "unitsRemoved": true,
+      "unexpectedObjects": false,
+      "temporaryAccountRemoved": true
+    }
+  ],
+  "errors": [],
+  "sourcePins": {
+    "root_runtime_control.py": {
+      "bytes": 22805,
+      "sha256": "3c0be2fb80d20c9de73731926e358008d5fd1d773c75986fa7f6851eabfdbb30"
+    },
+    "runtime_guardian.py": {
+      "bytes": 15499,
+      "sha256": "c8709ad41dfd324b155e103b7b60aac568908ef6c824937798a63860777dea6d"
+    },
+    "runtime_guardian_entry.py": {
+      "bytes": 4447,
+      "sha256": "cd539e9c4016f57bd9c262fbe73175765b905d66b6503f45d136408b3e859122"
+    },
+    "runtime_guardian_adapter_fixture.py": {
+      "bytes": 1232,
+      "sha256": "121056be24df05ab5ced1acd2bea4eecf278f0e24f6dacbab6f957c6cf598f9a"
+    },
+    "runtime_guardian_owner_fixture.py": {
+      "bytes": 6297,
+      "sha256": "e931f6d1bdd0dbfe9eaf52fde02d1eaa0ef7916a919f971c82dc18e5f72e95ab"
+    },
+    "test_runtime_guardian_linux.py": {
+      "bytes": 16662,
+      "sha256": "b3e11bd2699dcfed06a4be88f02de4069343b6ddc32150a343e911fcb8cb3e71"
+    },
+    "release_activation.py": {
+      "bytes": 20235,
+      "sha256": "fe4570f9090f28198ffb702f2b55b1a0b87c4640b434ad348f3a1e4de7b02300"
+    },
+    "maintenance_backup.py": {
+      "bytes": 13324,
+      "sha256": "f69f83fe84830cb6eaa451a784dd285fed836448ca3bdbc1376c9bc8e23eeb64"
+    },
+    "deployment_lease.py": {
+      "bytes": 10400,
+      "sha256": "994ff96e6218e77d5176157366d2714c169fafd2b49a8a8d706f6bc8c206477f"
+    },
+    "staged-protocol.py": {
+      "bytes": 13433,
+      "sha256": "0c67ed989cd453846db14b128b27e75ba7209acd8dbff6bd7ae88776820c060f"
+    },
+    "linux-admission.py": {
+      "bytes": 1622,
+      "sha256": "e6b81f4a3543edc3a9d63dff1ab9add09b9a9252f1540c0e6e22eb8602f1acc2"
+    }
+  },
+  "sourceUnchanged": true,
+  "driverSha256": "958a3a20f3dda67899482919dc4453b395f2c8b9c3ee60ccfcb6918b3cbfe79a"
+}

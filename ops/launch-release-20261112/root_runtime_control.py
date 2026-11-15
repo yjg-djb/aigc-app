@@ -28,7 +28,7 @@ require=B.require
 LIMIT=16384
 FORMAT='ido-launch0149-root-control-v1'
 MAINTENANCE_RUNTIME='30min'
-DROPIN_NAME='90-ido-runtime-handoff.conf'
+DROPIN_NAME='zzzz-0149-runtime-handoff.conf'
 DROPIN_RAW=b'[Service]\nRuntimeMaxSec=infinity\n'
 
 
@@ -140,7 +140,7 @@ class RootRuntimeControl:
     close admission/revoke the grant on its own abrupt death (not provided by
     this library). close remains usable after release authority/window loss.
     """
-    def __init__(self,lease,selection,*,authenticate,gate):
+    def __init__(self,lease,selection,*,authenticate,gate,authorize_open=None):
         require(os.geteuid()==0 and type(lease) is L._Lease,'ROOT_CONTROL_ORIGINAL_ROOT_LEASE')
         require(callable(authenticate) and callable(gate.verify),'ROOT_CONTROL_AUTHENTICATOR')
         require(type(selection) is dict and set(selection)=={'executionId','operationId','authoritySha256','runtimePins',
@@ -150,6 +150,8 @@ class RootRuntimeControl:
         require(set(selection['runtimePins'])=={'manifest','template'} and all(P.hash_value(x) for x in
             [*selection['runtimePins'].values(),selection['authoritySha256'],selection['initialUnitFilesSha256']]),'ROOT_CONTROL_PINS')
         self.lease,self.selection,self.authenticate,self.gate=lease,copy.deepcopy(selection),authenticate,gate
+        require(authorize_open is None or callable(authorize_open),'ROOT_CONTROL_OPEN_AUTHORIZER')
+        self.authorize_open=authorize_open
         self.pid=os.getpid();self.process=None;self.prepared=None;self.granted=False;self.poisoned=False
         self.used=set();self.listener=None;self.public=None;self.owner=None;self.admission=None;self.log=None
         self.endpoint=Path(selection['endpointDirectory']);self.grant_path=self.endpoint/'runtime-grant.json'
@@ -193,7 +195,11 @@ class RootRuntimeControl:
         state_raw=read_at(self.owner,'state.json',1000,0o600);state=json.loads(state_raw)
         phase_raw=read_at(self.owner,'launch0149-phase-'+self.selection['operationId']+'.json',1000,0o600);phase=json.loads(phase_raw)
         P.correlate(phase,state)
-        require(state_raw==B.canonical(state) and phase_raw==B.canonical(phase)
+        # The original sealed linux-state.Journal writes exactly one final LF.
+        # The grant binds the canonical state value, as handoff_runtime does.
+        # Do not accept arbitrary whitespace or hash the serialization newline.
+        state_canonical=B.canonical(state)
+        require(state_raw==state_canonical+b'\n' and phase_raw==B.canonical(phase)
             and state['format']=='ido-linux-supervisor-state-v1' and state['executionId']==self.selection['executionId']
             and state['authoritySha256']==self.selection['authoritySha256'] and state['status']=='ready'
             and state['pending'] is None and state['runtimeTemplateSha256']==self.selection['runtimePins']['template']
@@ -209,7 +215,7 @@ class RootRuntimeControl:
                 and value['databaseIds']==phase['promotion']['databaseIds'] and value['admissionOpened'] is True
                 and value['routes']['status']=='all-required-routes-verified','ROOT_CONTROL_ACCEPTANCE')
             require(self.gate.verify() is True,'ROOT_CONTROL_ADMISSION_NOT_OPEN')
-            return dict(phaseSha256=B.sha(phase_raw),stateSha256=B.sha(state_raw),acceptanceSha256=B.sha(raw)),fd
+            return dict(phaseSha256=B.sha(phase_raw),stateSha256=B.sha(state_canonical),acceptanceSha256=B.sha(raw)),fd
         except BaseException:os.close(fd);raise
 
     def peer(self,channel,*,closing=False):
@@ -228,7 +234,7 @@ class RootRuntimeControl:
     def dispatch(self,channel,request):
         require(type(request) is dict and set(request)=={'format','operationId','action','payload'}
             and request['format']==FORMAT and request['operationId']==self.selection['operationId']
-            and request['action'] in ('prepare','grant','close'),'ROOT_CONTROL_REQUEST_SCOPE')
+            and request['action'] in ('open','prepare','grant','close'),'ROOT_CONTROL_REQUEST_SCOPE')
         action=request['action'];process,manager=self.peer(channel,closing=action=='close')
         self.request_authorized=True
         if action=='close':
@@ -238,6 +244,19 @@ class RootRuntimeControl:
         # Claim before any side effect; root record creation is O_EXCL+fsync.
         self.log.write(action+'-attempt.json',B.canonical(dict(request=request,process=process)))
         self.used.add(action);self.process=process
+        if action=='open':
+            require(request['payload'] is None and self.authorize_open is not None
+                and self.prepared is None and not self.granted,'ROOT_CONTROL_OPEN_PHASE')
+            self.recheck_paths();require(self.gate.verify() is False,'ROOT_CONTROL_ALREADY_OPEN')
+            require(self.authorize_open(copy.deepcopy(process)) is True,'ROOT_CONTROL_OPEN_UNAUTHORIZED')
+            self.guard();self.recheck_paths()
+            fd=os.open('open.json',os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW|os.O_CLOEXEC,0o444,dir_fd=self.admission)
+            os.fchmod(fd,0o444)
+            with os.fdopen(fd,'wb') as stream:stream.write(self.gate.RECORD);stream.flush();os.fsync(stream.fileno())
+            os.fsync(self.admission)
+            self.guard();require(self.gate.verify() is True,'ROOT_CONTROL_OPEN_UNCONFIRMED')
+            self.log.write('open-confirmed.json',B.canonical(dict(process=process,recordSha256=B.sha(self.gate.RECORD))))
+            return dict(status='admission-opened')
         evidence,activation=self.evidence()
         try:
             if action=='prepare':
@@ -333,7 +352,7 @@ class Client:
             _,reply=receive(channel)
             require(reply.get('requestSha256')==B.sha(raw) and type(reply.get('result')) is dict,'ROOT_CONTROL_CLIENT_RESPONSE')
             value=reply['result']
-            require(value.get('status')=={'prepare':'runtime-limit-released','grant':'runtime-grant-written','close':'admission-closed'}[action],
+            require(value.get('status')=={'open':'admission-opened','prepare':'runtime-limit-released','grant':'runtime-grant-written','close':'admission-closed'}[action],
                 value.get('code','ROOT_CONTROL_CLIENT_REFUSED'))
             return value
     def close_admission(self,gate):

@@ -1,0 +1,13 @@
+{
+  "exitCode": 1,
+  "sourceStable": true,
+  "sourcePins": {
+    "root_runtime_control.py": "d5a215797172874a42090406011e4b049433675265ba063d38834a10548722cc",
+    "release_activation.py": "fe4570f9090f28198ffb702f2b55b1a0b87c4640b434ad348f3a1e4de7b02300",
+    "maintenance_backup.py": "f69f83fe84830cb6eaa451a784dd285fed836448ca3bdbc1376c9bc8e23eeb64",
+    "deployment_lease.py": "994ff96e6218e77d5176157366d2714c169fafd2b49a8a8d706f6bc8c206477f",
+    "staged-protocol.py": "0c67ed989cd453846db14b128b27e75ba7209acd8dbff6bd7ae88776820c060f",
+    "staged_service_entry.py": "eea026c001760e64920eae7fdbac574d38303250fbca50201f944eed945ca647",
+    "test_release_connection_boundaries.py": "e859209b747c6a81124e7d8a2aa41ec26bc8e32bd2e0778d2ed381e629e7fbb0"
+  }
+}

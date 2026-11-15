@@ -21,7 +21,7 @@ def load(path):
     value=importlib.util.module_from_spec(spec);spec.loader.exec_module(value);return value
 
 
-def run(O,inputs,journal,config,*,active_owner=None,cleanup_later=None):
+def run(O,inputs,journal,config,*,active_owner=None,cleanup_later=None,after_services=None):
     for name,pin in config['backupSourcePins'].items():
         assert hashlib.sha256((Path('/backup-inputs')/name).read_bytes()).hexdigest()==pin['sha256']
     D=inputs.modules['linux-docker'];command=D.bounded_command
@@ -165,6 +165,7 @@ finally {await db.close();}
                 error=RuntimeError('PIPELINE_MIGRATION_OUTCOME_UNKNOWN');error.migrationEvidence=migration
                 raise error
             if real_services:services=real_services.promote(owner,B,config,migration,helpers,read_journal)
+            if after_services is not None:services=after_services(owner,B,config,result,migration,services,helpers,read_journal)
     finally:
         if active_owner is None:owner.close()
         def cleanup():

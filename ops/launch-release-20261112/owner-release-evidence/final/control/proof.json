@@ -1,0 +1,12 @@
+{
+  "exitCode": 0,
+  "sourceStable": true,
+  "sourcePins": {
+    "staged-owner.py": "71759ca0e5c4cb2500d273f0bab890927b151433d4935027d83bae78c1192815",
+    "staged-runner.py": "0c29b07bb9bf40f96fba51b40ec4f7bf7d551d5b9a507e96fc72592fffab58fd",
+    "staged-protocol.py": "0c67ed989cd453846db14b128b27e75ba7209acd8dbff6bd7ae88776820c060f",
+    "test_staged_promotion.py": "c79bfbb00a0f164b2b00b64add11b437f3b231b87e2b673cd2f612c0b6100f24",
+    "test_staged_runner.py": "bd40f1ff3cae7d1898490589bfa5d00b750f3c9d059fe725b063dc15cb65cbfd"
+  },
+  "tests": 32
+}

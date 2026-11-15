@@ -1,0 +1,7 @@
+{
+  "reason": "runtime handoff and deadline check completed, then test ExecStopPost reconstructed RuntimeInputs before closing the public gate; closed-initial-gate check refused before guardian stop. Test cleanup also left resources; separate exact-scope manual cleanup succeeded",
+  "originalFailurePreserved": true,
+  "automaticRecoveryVerified": false,
+  "originalCleanupConfirmed": false,
+  "manualCleanupEvidence": "post-failure-cleanup.json"
+}

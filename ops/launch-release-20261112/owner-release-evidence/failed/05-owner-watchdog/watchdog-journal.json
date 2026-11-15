@@ -1,0 +1,55 @@
+{
+  "scope": "local-isolated-test-systemd-journal",
+  "units": [
+    "ido-host-3eb2dd2b98fa4def9bbc5babd22c6ca0-main.service",
+    "ido-release-root-cd00e22c73a846d2b48826cf8200e006.service"
+  ],
+  "events": [
+    {
+      "time": "1794735230002643",
+      "unit": "ido-host-3eb2dd2b98fa4def9bbc5babd22c6ca0-main.service",
+      "message": "ido-host-3eb2dd2b98fa4def9bbc5babd22c6ca0-main.service: Watchdog timeout (limit 5min)!"
+    },
+    {
+      "time": "1794735230003008",
+      "unit": "ido-host-3eb2dd2b98fa4def9bbc5babd22c6ca0-main.service",
+      "message": "ido-host-3eb2dd2b98fa4def9bbc5babd22c6ca0-main.service: Killing process 9390 (python3) with signal SIGABRT."
+    },
+    {
+      "time": "1794735230004473",
+      "unit": "ido-host-3eb2dd2b98fa4def9bbc5babd22c6ca0-main.service",
+      "message": "ido-host-3eb2dd2b98fa4def9bbc5babd22c6ca0-main.service: Main process exited, code=killed, status=6/ABRT"
+    },
+    {
+      "time": "1794735277942836",
+      "unit": "ido-host-3eb2dd2b98fa4def9bbc5babd22c6ca0-main.service",
+      "message": "ido-host-3eb2dd2b98fa4def9bbc5babd22c6ca0-main.service: Failed with result 'watchdog'."
+    },
+    {
+      "time": "1794735277943226",
+      "unit": "ido-host-3eb2dd2b98fa4def9bbc5babd22c6ca0-main.service",
+      "message": "Stopped ido-host-3eb2dd2b98fa4def9bbc5babd22c6ca0-main.service."
+    },
+    {
+      "time": "1794735277943279",
+      "unit": "ido-host-3eb2dd2b98fa4def9bbc5babd22c6ca0-main.service",
+      "message": "ido-host-3eb2dd2b98fa4def9bbc5babd22c6ca0-main.service: Consumed 30.743s CPU time over 22min 16.873s wall clock time, 75.2M memory peak."
+    },
+    {
+      "time": "1794735277943303",
+      "unit": "ido-host-3eb2dd2b98fa4def9bbc5babd22c6ca0-main.service",
+      "message": "ido-host-3eb2dd2b98fa4def9bbc5babd22c6ca0-main.service: Triggering OnFailure= dependencies."
+    },
+    {
+      "time": "1794735278518764",
+      "unit": "ido-release-root-cd00e22c73a846d2b48826cf8200e006.service",
+      "message": "ido-release-root-cd00e22c73a846d2b48826cf8200e006.service: Deactivated successfully."
+    },
+    {
+      "time": "1794735278518894",
+      "unit": "ido-release-root-cd00e22c73a846d2b48826cf8200e006.service",
+      "message": "ido-release-root-cd00e22c73a846d2b48826cf8200e006.service: Consumed 14min 55.201s CPU time over 25min 12.382s wall clock time, 108.9M memory peak."
+    }
+  ],
+  "serverActions": 0
+}

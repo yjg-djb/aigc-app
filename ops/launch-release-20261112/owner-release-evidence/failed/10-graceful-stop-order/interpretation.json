@@ -1,0 +1,8 @@
+{
+  "reason": "real deadline observation succeeded. SIGTERM interrupted a manager read; the old maintenance exception branch stopped the owner before independent guardian gate closure, leaving six services. Error retained; independent stop ownership now prevents early fallback. The same v10 source passed root SIGKILL because this branch was not executed",
+  "originalFailurePreserved": true,
+  "automaticRecoveryVerified": false,
+  "originalCleanupConfirmed": false,
+  "manualCleanupEvidence": "post-failure-cleanup.json",
+  "priorPassedFaultEvidence": "diagnostics/v10-root-loss"
+}

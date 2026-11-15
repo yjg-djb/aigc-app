@@ -92,11 +92,14 @@ def package(root,fixture,destination,capsule,scenario):
     raw={name:(root/name).read_bytes() for name in source_names if name not in ('owner_pipeline_fixture.py','owner_pipeline_maintenance.py')}
     state=str(fixture['statePath'].parent)
     # Explicit fixture path mapping only; pin the resulting bytes in the capsule.
-    for name in ('test_maintenance_backup_linux.py','test_real_services.py'):
+    for name in ('test_maintenance_backup_linux.py','test_real_services.py','test_policy_admission.py'):
         raw[name]=raw[name].replace(b'/backup-inputs',str(destination).encode()).replace(b'/var/lib/ido-mobile-candidate-v1',state.encode())
+    if fixture.get('release'):config['release']=fixture['release']
+    if fixture.get('release'):
+        assert {'root_runtime_control.py','release_activation.py','maintenance_backup.py','deployment_lease.py','staged-protocol.py'}<=set(raw),'RELEASE_PACKAGE_DEPENDENCIES'
     config['backupSourcePins']={name:dict(sha256=sha(value)) for name,value in raw.items()}
     raw['pipeline-config.json']=canonical(config)
-    raw['selected_maintenance.py']=(root/'owner_pipeline_maintenance.py').read_bytes()
+    raw['selected_maintenance.py']=(root/('owner_release_maintenance.py' if fixture.get('release') else 'owner_pipeline_maintenance.py')).read_bytes()
     for name,value in raw.items():
         path=destination/name;path.write_bytes(value);path.chmod(0o444)
         capsule['sources'][name]=dict(bytes=len(value),sha256=sha(value))
@@ -112,8 +115,8 @@ def credentials(fixture,base):
     return 'LoadCredential=ai:'+str(ai)+'\nLoadCredential=tls:'+str(fixture['pipelineRoot']/'tls.json')+'\n'
 
 
-def read_private(path,limit=131072):
-    m=path.lstat();assert stat.S_ISREG(m.st_mode) and m.st_uid==65534 and stat.S_IMODE(m.st_mode)==0o400 and m.st_nlink==1 and 0<m.st_size<=limit
+def read_private(path,limit=131072,uid=65534):
+    m=path.lstat();assert stat.S_ISREG(m.st_mode) and m.st_uid==uid and stat.S_IMODE(m.st_mode)==0o400 and m.st_nlink==1 and 0<m.st_size<=limit
     raw=path.read_bytes();assert len(raw)==m.st_size
     after=path.lstat();assert (m.st_ino,m.st_size,m.st_mtime_ns,m.st_ctime_ns)==(after.st_ino,after.st_size,after.st_mtime_ns,after.st_ctime_ns)
     return raw
@@ -121,6 +124,7 @@ def read_private(path,limit=131072):
 
 def verify_completed(fixture,inputs,state,ready):
     config=fixture['pipelineConfig'];directory=fixture['statePath'].parent
+    def read_private(path,limit=131072):return globals()['read_private'](path,limit,uid=fixture.get('ownerUid',65534))
     result=json.loads(read_private(directory/'pipeline-result.json'))
     assert result['ownerPid']==int(ready['mainPid']) and result['sameRunnerOwner'] and result['servicesReadyBeforeStop']
     backup=read_private(directory/'backup-test/good/receipt.json');b=json.loads(backup)

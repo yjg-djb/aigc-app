@@ -1,0 +1,18 @@
+{
+  "exitCode": 0,
+  "sourceStable": true,
+  "sourcePins": {
+    "root_runtime_control.py": "3c0be2fb80d20c9de73731926e358008d5fd1d773c75986fa7f6851eabfdbb30",
+    "release_activation.py": "fe4570f9090f28198ffb702f2b55b1a0b87c4640b434ad348f3a1e4de7b02300",
+    "maintenance_backup.py": "f69f83fe84830cb6eaa451a784dd285fed836448ca3bdbc1376c9bc8e23eeb64",
+    "deployment_lease.py": "994ff96e6218e77d5176157366d2714c169fafd2b49a8a8d706f6bc8c206477f",
+    "staged-protocol.py": "0c67ed989cd453846db14b128b27e75ba7209acd8dbff6bd7ae88776820c060f",
+    "staged_service_entry.py": "eea026c001760e64920eae7fdbac574d38303250fbca50201f944eed945ca647",
+    "owner_release_fixture.py": "cb336f5ca1781f2d587bc0bf5ba52e2493987c5a421154cb08a1be08cff8ffbf",
+    "owner_start_fixture.py": "f290e3d24c7b836a4a3a97682af2b7e7187fd15b6fb14a2093c918fed03ea1bc",
+    "resource_fixture.py": "4c2e06de983597cf11ca9ceff38b38e54424b8b2bd16eb968a9dc2646bbf5d69",
+    "runtime_guardian.py": "c8709ad41dfd324b155e103b7b60aac568908ef6c824937798a63860777dea6d",
+    "runtime_guardian_entry.py": "cd539e9c4016f57bd9c262fbe73175765b905d66b6503f45d136408b3e859122",
+    "test_release_connection_boundaries.py": "4ad422461cd3c076e16d1a79bf0a13eb259b1b1116046833da80c8a3ac61e0d1"
+  }
+}

@@ -125,7 +125,11 @@ def serve(config,package,adapter):
             bootId=process['bootId'],admissionDirectoryIdentity=directory_identity(selection['admissionDirectory'],0o755),
             lockPath=str(lease.private/'lock'),lockIdentity=list(lease.lock_identity))
         record.write('arm.json',B.canonical(arm))
-        control=C.RootRuntimeControl(lease,selection,authenticate=authenticate,gate=gate)
+        control=C.RootRuntimeControl(lease,selection,authenticate=authenticate,gate=gate,
+            authorize_open=getattr(adapter,'authorize_open',None))
+        selected=getattr(adapter,'control_selected',None)
+        if selected is not None:
+            require(callable(selected),'GUARDIAN_SELECTION_CALLBACK');selected(control)
         record.write('ready.json',B.canonical(dict(status='control-listening',process=process)))
         # No startup/readiness claim for the business application is emitted.
         while not stop:
@@ -143,14 +147,25 @@ def serve(config,package,adapter):
             else:
                 control.guard()
                 value=accepted(control)
+                readiness=getattr(adapter,'acceptance_ready',None)
+                if value is not None and readiness is not None:
+                    require(callable(readiness),'GUARDIAN_ACCEPTANCE_READINESS_CALLBACK')
+                    ready=readiness(control,value)
+                    require(type(ready) is bool,'GUARDIAN_ACCEPTANCE_READINESS_RESULT')
+                    if not ready:value=None
                 if value is not None:
+                    verify=getattr(adapter,'verify_acceptance',None)
+                    if verify is not None:require(callable(verify) and verify(control,value) is True,'GUARDIAN_ACCEPTANCE_ADAPTER')
                     # The lease must not block scheduled backups forever. Store
                     # acceptance first; no further prepare/grant is authorized.
                     grant_raw,grant_identity=A.root_grant(control.grant_path)
                     record.write('runtime-accepted.json',B.canonical(value))
                     lease.close();released=True
                     record.write('lease-released.json',B.canonical(dict(status='released-after-accepted-handoff')))
-            notify();control.serve_one()
+            notify()
+            poll=getattr(adapter,'poll_maintenance',None)
+            if not released and poll is not None:require(callable(poll) and poll() is True,'GUARDIAN_MAINTENANCE_CHANNEL')
+            control.serve_one()
         return dict(status='guardian-stopping',leaseReleased=released)
     finally:
         # ExecStopPost owns gate close/revocation/unit stopping even on SIGKILL.

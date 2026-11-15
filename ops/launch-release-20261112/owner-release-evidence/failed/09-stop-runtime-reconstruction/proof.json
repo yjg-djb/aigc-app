@@ -1,0 +1,3511 @@
+{
+  "actualDockerResourceIdentityAndAbsenceVerified": true,
+  "applicationProcessesSynthetic": false,
+  "businessDatabaseWrites": 0,
+  "cases": [
+    {
+      "case": "release-success",
+      "cleanupError": "",
+      "cleanupErrorType": "AssertionError",
+      "error": "[Errno 2] No such file or directory: '/run/ido-owner-start-07131e32-eae1-411f-a85a-4224746b522a/release-success/deployment/guardian/stop-result.json'",
+      "errorType": "FileNotFoundError",
+      "executionId": "07eccc7c0b1f4505961a1cbb1a0cafd1",
+      "ownedUnitsAndFencesRemoved": true,
+      "releaseDiagnostics": {
+        "activationAndControlRecords": {
+          "deployment/guardian/arm.json": {
+            "admissionDirectoryIdentity": [
+              34,
+              40,
+              16877,
+              0,
+              0
+            ],
+            "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+            "capsuleSha256": "1b5d3dda1e81c5a7d040ffccc9237327805122565524f409b9eced84ca090905",
+            "format": "ido-launch0149-guardian-arm-v1",
+            "guardianInvocationId": "6f26f2b1e0a44b9fb727ee93339b7309",
+            "guardianUnitSha256": "38935860fba9548fa3fe321eaca2da4b0c0c043e731f1987053f4f2dbc14a97c",
+            "lockIdentity": [
+              63,
+              1463,
+              33152,
+              0,
+              0,
+              1,
+              0,
+              1794740517210171200,
+              1794740517210433677
+            ],
+            "lockPath": "/run/ido-owner-start-07131e32-eae1-411f-a85a-4224746b522a/release-success/deployment/lock",
+            "operationId": "efc57ac1-fdbb-46fe-85c6-abe8b3679b28",
+            "ownerProcess": {
+              "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+              "invocationId": "e0d9ecc0221345cca589c263969e082d",
+              "pid": 9159,
+              "startTicks": 6244603,
+              "uid": 1000
+            },
+            "ownerUnit": "ido-host-678d3cbf550f485f94de71d9f8df5051-main.service"
+          },
+          "deployment/guardian/lease-released.json": {
+            "status": "released-after-accepted-handoff"
+          },
+          "deployment/guardian/ready.json": {
+            "process": {
+              "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+              "invocationId": "e0d9ecc0221345cca589c263969e082d",
+              "pid": 9159,
+              "startTicks": 6244603,
+              "uid": 1000
+            },
+            "status": "control-listening"
+          },
+          "deployment/guardian/runtime-accepted.json": {
+            "acceptedSha256": "8250c6ef75d55e5a8cefaf65f3b85f293c7b7bec577091c9b7362e9045426be1",
+            "grantSha256": "127b20c69c0a8def3c4c7f12822371bb393b8f064145a1258d57be92c1b7ee09"
+          },
+          "deployment/runtime-control-efc57ac1-fdbb-46fe-85c6-abe8b3679b28/grant-attempt.json": {
+            "process": {
+              "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+              "invocationId": "e0d9ecc0221345cca589c263969e082d",
+              "pid": 9159,
+              "startTicks": 6244603,
+              "uid": 1000
+            },
+            "request": {
+              "action": "grant",
+              "format": "ido-launch0149-root-control-v1",
+              "operationId": "efc57ac1-fdbb-46fe-85c6-abe8b3679b28",
+              "payload": {
+                "acceptanceSha256": "d3bc921ae03a586586f84a75a329cfd710556122c3a840c653b5a26d6c07ceac",
+                "coldStartAuthorized": false,
+                "executionId": "07eccc7c0b1f4505961a1cbb1a0cafd1",
+                "format": "ido-launch0149-runtime-grant-v1",
+                "manager": {
+                  "ActiveState": "active",
+                  "DropInPaths": "/etc/systemd/system/ido-host-678d3cbf550f485f94de71d9f8df5051-main.service.d/zz-0149-owner.conf /run/systemd/system/ido-host-678d3cbf550f485f94de71d9f8df5051-main.service.d/zzzz-0149-runtime-handoff.conf",
+                  "FragmentPath": "/etc/systemd/system/ido-host-678d3cbf550f485f94de71d9f8df5051-main.service",
+                  "Id": "ido-host-678d3cbf550f485f94de71d9f8df5051-main.service",
+                  "InvocationID": "e0d9ecc0221345cca589c263969e082d",
+                  "KillMode": "mixed",
+                  "MainPID": "9159",
+                  "NeedDaemonReload": "no",
+                  "NotifyAccess": "main",
+                  "Restart": "no",
+                  "RuntimeMaxUSec": "infinity",
+                  "SubState": "running",
+                  "Type": "exec",
+                  "User": "ido-release-b5b04dac3c37",
+                  "WatchdogUSec": "5min",
+                  "unitFilesSha256": "c159a54783a596a7cba6439f100e75663fd5e21d3148710d3d4dbafb99c4f0b3"
+                },
+                "operationId": "efc57ac1-fdbb-46fe-85c6-abe8b3679b28",
+                "phaseSha256": "de0579f44bba57fc03be0a3bce900ac5596a2fd612ea660bf9555acf07425361",
+                "process": {
+                  "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+                  "invocationId": "e0d9ecc0221345cca589c263969e082d",
+                  "pid": 9159,
+                  "startTicks": 6244603,
+                  "uid": 1000
+                },
+                "runtimePins": {
+                  "manifest": "08d1c4a37cde9f0fc2ee0e67b1f3be7c9a43d3f29c66ef7fce5463116f91623f",
+                  "template": "e6bd3cfdf408f6c186b1731131ee1e57d6d7daf09ae11cb4f0c77bcb6adcd023"
+                },
+                "scope": "same-process-until-stop",
+                "stateSha256": "0a7da56ad3993d36666ff45b12cd8e320707c5dc9b0526f47f7a9a89fcb40067"
+              }
+            }
+          },
+          "deployment/runtime-control-efc57ac1-fdbb-46fe-85c6-abe8b3679b28/grant-confirmed.json": {
+            "sha256": "127b20c69c0a8def3c4c7f12822371bb393b8f064145a1258d57be92c1b7ee09"
+          },
+          "deployment/runtime-control-efc57ac1-fdbb-46fe-85c6-abe8b3679b28/open-attempt.json": {
+            "process": {
+              "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+              "invocationId": "e0d9ecc0221345cca589c263969e082d",
+              "pid": 9159,
+              "startTicks": 6244603,
+              "uid": 1000
+            },
+            "request": {
+              "action": "open",
+              "format": "ido-launch0149-root-control-v1",
+              "operationId": "efc57ac1-fdbb-46fe-85c6-abe8b3679b28",
+              "payload": null
+            }
+          },
+          "deployment/runtime-control-efc57ac1-fdbb-46fe-85c6-abe8b3679b28/open-confirmed.json": {
+            "process": {
+              "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+              "invocationId": "e0d9ecc0221345cca589c263969e082d",
+              "pid": 9159,
+              "startTicks": 6244603,
+              "uid": 1000
+            },
+            "recordSha256": "65ec788cc472abaa2ffd2d71dda88a799b9a6d5634f13577619d6d9295aa5bfc"
+          },
+          "deployment/runtime-control-efc57ac1-fdbb-46fe-85c6-abe8b3679b28/prepare-attempt.json": {
+            "process": {
+              "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+              "invocationId": "e0d9ecc0221345cca589c263969e082d",
+              "pid": 9159,
+              "startTicks": 6244603,
+              "uid": 1000
+            },
+            "request": {
+              "action": "prepare",
+              "format": "ido-launch0149-root-control-v1",
+              "operationId": "efc57ac1-fdbb-46fe-85c6-abe8b3679b28",
+              "payload": null
+            }
+          },
+          "deployment/runtime-control-efc57ac1-fdbb-46fe-85c6-abe8b3679b28/property-after.json": {
+            "ActiveState": "active",
+            "DropInPaths": "/etc/systemd/system/ido-host-678d3cbf550f485f94de71d9f8df5051-main.service.d/zz-0149-owner.conf /run/systemd/system/ido-host-678d3cbf550f485f94de71d9f8df5051-main.service.d/zzzz-0149-runtime-handoff.conf",
+            "FragmentPath": "/etc/systemd/system/ido-host-678d3cbf550f485f94de71d9f8df5051-main.service",
+            "Id": "ido-host-678d3cbf550f485f94de71d9f8df5051-main.service",
+            "InvocationID": "e0d9ecc0221345cca589c263969e082d",
+            "KillMode": "mixed",
+            "MainPID": "9159",
+            "NeedDaemonReload": "no",
+            "NotifyAccess": "main",
+            "Restart": "no",
+            "RuntimeMaxUSec": "infinity",
+            "SubState": "running",
+            "Type": "exec",
+            "User": "ido-release-b5b04dac3c37",
+            "WatchdogUSec": "5min",
+            "unitFilesSha256": "c159a54783a596a7cba6439f100e75663fd5e21d3148710d3d4dbafb99c4f0b3"
+          },
+          "deployment/runtime-control-efc57ac1-fdbb-46fe-85c6-abe8b3679b28/property-before.json": {
+            "evidence": {
+              "acceptanceSha256": "d3bc921ae03a586586f84a75a329cfd710556122c3a840c653b5a26d6c07ceac",
+              "phaseSha256": "de0579f44bba57fc03be0a3bce900ac5596a2fd612ea660bf9555acf07425361",
+              "stateSha256": "0a7da56ad3993d36666ff45b12cd8e320707c5dc9b0526f47f7a9a89fcb40067"
+            },
+            "manager": {
+              "ActiveState": "active",
+              "DropInPaths": "/etc/systemd/system/ido-host-678d3cbf550f485f94de71d9f8df5051-main.service.d/zz-0149-owner.conf",
+              "FragmentPath": "/etc/systemd/system/ido-host-678d3cbf550f485f94de71d9f8df5051-main.service",
+              "Id": "ido-host-678d3cbf550f485f94de71d9f8df5051-main.service",
+              "InvocationID": "e0d9ecc0221345cca589c263969e082d",
+              "KillMode": "mixed",
+              "MainPID": "9159",
+              "NeedDaemonReload": "no",
+              "NotifyAccess": "main",
+              "Restart": "no",
+              "RuntimeMaxUSec": "30min",
+              "SubState": "running",
+              "Type": "exec",
+              "User": "ido-release-b5b04dac3c37",
+              "WatchdogUSec": "5min",
+              "unitFilesSha256": "2455478e067567313408d52bece6b4ba891666e8c5bf9f737cb2e80fac98cd6f"
+            }
+          },
+          "deployment/runtime-control-efc57ac1-fdbb-46fe-85c6-abe8b3679b28/selection.json": {
+            "admissionDirectory": "/opt/ido-owner-runtime-5685be4c98b84276a4443dd777a08c6d/runtime-tree/admission",
+            "authoritySha256": "da4abcc6e9c5bff1d46372e347c0754ce77c743ee9bd7984a70b4948044a007f",
+            "endpointDirectory": "/run/ido-owner-start-07131e32-eae1-411f-a85a-4224746b522a/release-success/runtime-endpoint",
+            "executionId": "07eccc7c0b1f4505961a1cbb1a0cafd1",
+            "initialUnitFilesSha256": "2455478e067567313408d52bece6b4ba891666e8c5bf9f737cb2e80fac98cd6f",
+            "operationId": "efc57ac1-fdbb-46fe-85c6-abe8b3679b28",
+            "ownerDirectory": "/run/ido-owner-start-07131e32-eae1-411f-a85a-4224746b522a/release-success/owner-state",
+            "runtimePins": {
+              "manifest": "08d1c4a37cde9f0fc2ee0e67b1f3be7c9a43d3f29c66ef7fce5463116f91623f",
+              "template": "e6bd3cfdf408f6c186b1731131ee1e57d6d7daf09ae11cb4f0c77bcb6adcd023"
+            }
+          },
+          "owner-state/launch0149-activation-efc57ac1-fdbb-46fe-85c6-abe8b3679b28/before-open.json": {
+            "journal": {
+              "checkpoint": {
+                "completed": 0,
+                "coverageId": "de6aff71-86b2-4deb-a211-503d62134916",
+                "intents": 0,
+                "scope": "c4501120712ecb9a784fbcf6475e844f0bdec4ef65ce777113ce73cdb99d45bf",
+                "sha256": "1db9c38b3a7026e0b941ee29e42518ebc69cd649437ae8aa14e34aa3fdae498a"
+              },
+              "coverage": {
+                "establishedAt": "2026-11-15T11:06:12.388Z",
+                "format": "ido-deletion-coverage-v1",
+                "id": "de6aff71-86b2-4deb-a211-503d62134916",
+                "scope": "c4501120712ecb9a784fbcf6475e844f0bdec4ef65ce777113ce73cdb99d45bf"
+              }
+            },
+            "policy": {
+              "actorId": "2324647c-c73c-474d-b5fc-fcbc4a0041a5",
+              "checkedAt": "2026-11-15T11:26:34.113Z",
+              "current": {
+                "effectiveAt": "2026-11-15T11:26:05.930Z",
+                "policy": {
+                  "daily": {
+                    "total": 30
+                  },
+                  "protection": {
+                    "concurrent": 1,
+                    "cooldownSeconds": 0,
+                    "requestsPerMinute": 6
+                  },
+                  "purchase": {
+                    "creation": 0,
+                    "display": 0,
+                    "enabled": false,
+                    "expiresDays": 30,
+                    "minimumPaidFen": 10000,
+                    "monthlyOrderCap": 1
+                  },
+                  "reset": {
+                    "hour": 0,
+                    "timezone": "Asia/Shanghai"
+                  }
+                },
+                "policySha256": "81844bbde048cd92420192da5e7cc38d8b61d7cf7ebe89fb1f11d4726104180b",
+                "version": 2
+              },
+              "currentPolicyVerified": true,
+              "database": "ido_mobile_candidate_34bcd68236c945dcaa6c181b1d505867",
+              "databaseWrites": 0,
+              "draft": null,
+              "ledgerSha256": "1beac190f9d8c208f2f7652ef8c164a1337a8cad03d801c6ec10fd2a7bb49c36",
+              "operationId": "efc57ac1-fdbb-46fe-85c6-abe8b3679b28",
+              "planSha256": "2e1482c2f3e4f13d4d0d17673f351e53b75ef3819767c3e87514743d11d909ff",
+              "receiptSha256": "1cdc68ad8d22da032d955594946b46fd8055f1dd1fd63426c620a6885669d851",
+              "revision": 2,
+              "scheduled": null,
+              "schema": "0149_ai_experience_admission",
+              "status": "daily30-current-policy-verified",
+              "verificationScope": "read-only-database-snapshot"
+            }
+          },
+          "owner-state/launch0149-activation-efc57ac1-fdbb-46fe-85c6-abe8b3679b28/before-workers.json": {
+            "journal": {
+              "checkpoint": {
+                "completed": 0,
+                "coverageId": "de6aff71-86b2-4deb-a211-503d62134916",
+                "intents": 0,
+                "scope": "c4501120712ecb9a784fbcf6475e844f0bdec4ef65ce777113ce73cdb99d45bf",
+                "sha256": "1db9c38b3a7026e0b941ee29e42518ebc69cd649437ae8aa14e34aa3fdae498a"
+              },
+              "coverage": {
+                "establishedAt": "2026-11-15T11:06:12.388Z",
+                "format": "ido-deletion-coverage-v1",
+                "id": "de6aff71-86b2-4deb-a211-503d62134916",
+                "scope": "c4501120712ecb9a784fbcf6475e844f0bdec4ef65ce777113ce73cdb99d45bf"
+              }
+            },
+            "policy": {
+              "actorId": "2324647c-c73c-474d-b5fc-fcbc4a0041a5",
+              "checkedAt": "2026-11-15T11:26:11.139Z",
+              "current": {
+                "effectiveAt": "2026-11-15T11:26:05.930Z",
+                "policy": {
+                  "daily": {
+                    "total": 30
+                  },
+                  "protection": {
+                    "concurrent": 1,
+                    "cooldownSeconds": 0,
+                    "requestsPerMinute": 6
+                  },
+                  "purchase": {
+                    "creation": 0,
+                    "display": 0,
+                    "enabled": false,
+                    "expiresDays": 30,
+                    "minimumPaidFen": 10000,
+                    "monthlyOrderCap": 1
+                  },
+                  "reset": {
+                    "hour": 0,
+                    "timezone": "Asia/Shanghai"
+                  }
+                },
+                "policySha256": "81844bbde048cd92420192da5e7cc38d8b61d7cf7ebe89fb1f11d4726104180b",
+                "version": 2
+              },
+              "currentPolicyVerified": true,
+              "database": "ido_mobile_candidate_34bcd68236c945dcaa6c181b1d505867",
+              "databaseWrites": 0,
+              "draft": null,
+              "ledgerSha256": "1beac190f9d8c208f2f7652ef8c164a1337a8cad03d801c6ec10fd2a7bb49c36",
+              "operationId": "efc57ac1-fdbb-46fe-85c6-abe8b3679b28",
+              "planSha256": "2e1482c2f3e4f13d4d0d17673f351e53b75ef3819767c3e87514743d11d909ff",
+              "receiptSha256": "1cdc68ad8d22da032d955594946b46fd8055f1dd1fd63426c620a6885669d851",
+              "revision": 2,
+              "scheduled": null,
+              "schema": "0149_ai_experience_admission",
+              "status": "daily30-current-policy-verified",
+              "verificationScope": "read-only-database-snapshot"
+            }
+          },
+          "owner-state/launch0149-activation-efc57ac1-fdbb-46fe-85c6-abe8b3679b28/handoff-accepted.json": {
+            "acceptanceSha256": "d3bc921ae03a586586f84a75a329cfd710556122c3a840c653b5a26d6c07ceac",
+            "coldStartAuthorized": false,
+            "deploymentReady": false,
+            "format": "ido-launch0149-runtime-handoff-v1",
+            "grantSha256": "127b20c69c0a8def3c4c7f12822371bb393b8f064145a1258d57be92c1b7ee09",
+            "operationId": "efc57ac1-fdbb-46fe-85c6-abe8b3679b28",
+            "scope": "same-process-until-stop"
+          },
+          "owner-state/launch0149-activation-efc57ac1-fdbb-46fe-85c6-abe8b3679b28/handoff-intent.json": {
+            "acceptanceSha256": "d3bc921ae03a586586f84a75a329cfd710556122c3a840c653b5a26d6c07ceac",
+            "coldStartAuthorized": false,
+            "executionId": "07eccc7c0b1f4505961a1cbb1a0cafd1",
+            "format": "ido-launch0149-runtime-grant-v1",
+            "manager": {
+              "ActiveState": "active",
+              "DropInPaths": "/etc/systemd/system/ido-host-678d3cbf550f485f94de71d9f8df5051-main.service.d/zz-0149-owner.conf /run/systemd/system/ido-host-678d3cbf550f485f94de71d9f8df5051-main.service.d/zzzz-0149-runtime-handoff.conf",
+              "FragmentPath": "/etc/systemd/system/ido-host-678d3cbf550f485f94de71d9f8df5051-main.service",
+              "Id": "ido-host-678d3cbf550f485f94de71d9f8df5051-main.service",
+              "InvocationID": "e0d9ecc0221345cca589c263969e082d",
+              "KillMode": "mixed",
+              "MainPID": "9159",
+              "NeedDaemonReload": "no",
+              "NotifyAccess": "main",
+              "Restart": "no",
+              "RuntimeMaxUSec": "infinity",
+              "SubState": "running",
+              "Type": "exec",
+              "User": "ido-release-b5b04dac3c37",
+              "WatchdogUSec": "5min",
+              "unitFilesSha256": "c159a54783a596a7cba6439f100e75663fd5e21d3148710d3d4dbafb99c4f0b3"
+            },
+            "operationId": "efc57ac1-fdbb-46fe-85c6-abe8b3679b28",
+            "phaseSha256": "de0579f44bba57fc03be0a3bce900ac5596a2fd612ea660bf9555acf07425361",
+            "process": {
+              "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+              "invocationId": "e0d9ecc0221345cca589c263969e082d",
+              "pid": 9159,
+              "startTicks": 6244603,
+              "uid": 1000
+            },
+            "runtimePins": {
+              "manifest": "08d1c4a37cde9f0fc2ee0e67b1f3be7c9a43d3f29c66ef7fce5463116f91623f",
+              "template": "e6bd3cfdf408f6c186b1731131ee1e57d6d7daf09ae11cb4f0c77bcb6adcd023"
+            },
+            "scope": "same-process-until-stop",
+            "stateSha256": "0a7da56ad3993d36666ff45b12cd8e320707c5dc9b0526f47f7a9a89fcb40067"
+          },
+          "owner-state/launch0149-activation-efc57ac1-fdbb-46fe-85c6-abe8b3679b28/intent.json": {
+            "actor": "2324647c-c73c-474d-b5fc-fcbc4a0041a5",
+            "databaseIds": {
+              "app-db": "cee5e420670cdb64d4b03c0243cd5c1cc0856b7a47600575ef258276379f5b76",
+              "identity-db": "b422c0cf0ec348fe8114a7057eb5ec275e3cca643d112e302d612e112a647344"
+            },
+            "operationId": "efc57ac1-fdbb-46fe-85c6-abe8b3679b28",
+            "promotion": {
+              "databaseIds": {
+                "app-db": "cee5e420670cdb64d4b03c0243cd5c1cc0856b7a47600575ef258276379f5b76",
+                "identity-db": "b422c0cf0ec348fe8114a7057eb5ec275e3cca643d112e302d612e112a647344"
+              },
+              "evidenceSha256": "22996b6e4f465e04b6eb3386cbb822d11e924f7cbb7788e9d8d4b78a4a90aa34",
+              "stateRevision": 32,
+              "stateSha256": "4c5186cc4ce0f5ccbb83a41627299389a34fc7d74bb3142b0a079f48cfdf8ef8"
+            },
+            "runtimeStateSha256": "0a7da56ad3993d36666ff45b12cd8e320707c5dc9b0526f47f7a9a89fcb40067"
+          },
+          "owner-state/launch0149-activation-efc57ac1-fdbb-46fe-85c6-abe8b3679b28/open-dispatch.json": {
+            "databaseIds": {
+              "app-db": "cee5e420670cdb64d4b03c0243cd5c1cc0856b7a47600575ef258276379f5b76",
+              "identity-db": "b422c0cf0ec348fe8114a7057eb5ec275e3cca643d112e302d612e112a647344"
+            },
+            "operationId": "efc57ac1-fdbb-46fe-85c6-abe8b3679b28"
+          },
+          "owner-state/launch0149-activation-efc57ac1-fdbb-46fe-85c6-abe8b3679b28/plan.json": {
+            "actor": {
+              "id": "2324647c-c73c-474d-b5fc-fcbc4a0041a5",
+              "permissions": [
+                "*"
+              ],
+              "roles": [
+                "super_admin"
+              ]
+            },
+            "checkedAt": "2026-11-15T11:26:03.642Z",
+            "current": null,
+            "database": "ido_mobile_candidate_34bcd68236c945dcaa6c181b1d505867",
+            "draft": null,
+            "expectedRevision": 0,
+            "format": "ido-daily30-plan-v1",
+            "ledgerSha256": "1beac190f9d8c208f2f7652ef8c164a1337a8cad03d801c6ec10fd2a7bb49c36",
+            "nextPolicy": {
+              "daily": {
+                "total": 30
+              },
+              "protection": {
+                "concurrent": 1,
+                "cooldownSeconds": 0,
+                "requestsPerMinute": 6
+              },
+              "purchase": {
+                "creation": 0,
+                "display": 0,
+                "enabled": false,
+                "expiresDays": 30,
+                "minimumPaidFen": 10000,
+                "monthlyOrderCap": 1
+              },
+              "reset": {
+                "hour": 0,
+                "timezone": "Asia/Shanghai"
+              }
+            },
+            "operationId": "efc57ac1-fdbb-46fe-85c6-abe8b3679b28",
+            "planSha256": "2e1482c2f3e4f13d4d0d17673f351e53b75ef3819767c3e87514743d11d909ff",
+            "reason": "本机隔离演练：每日30次政策",
+            "scheduled": null,
+            "schema": "0149_ai_experience_admission"
+          },
+          "owner-state/launch0149-activation-efc57ac1-fdbb-46fe-85c6-abe8b3679b28/policy-dispatch.json": {
+            "planSha256": "2e1482c2f3e4f13d4d0d17673f351e53b75ef3819767c3e87514743d11d909ff"
+          },
+          "owner-state/launch0149-activation-efc57ac1-fdbb-46fe-85c6-abe8b3679b28/policy-response.json": {
+            "receipt": {
+              "actorId": "2324647c-c73c-474d-b5fc-fcbc4a0041a5",
+              "database": "ido_mobile_candidate_34bcd68236c945dcaa6c181b1d505867",
+              "format": "ido-daily30-receipt-v1",
+              "operationId": "efc57ac1-fdbb-46fe-85c6-abe8b3679b28",
+              "planSha256": "2e1482c2f3e4f13d4d0d17673f351e53b75ef3819767c3e87514743d11d909ff",
+              "policy": {
+                "daily": {
+                  "total": 30
+                },
+                "protection": {
+                  "concurrent": 1,
+                  "cooldownSeconds": 0,
+                  "requestsPerMinute": 6
+                },
+                "purchase": {
+                  "creation": 0,
+                  "display": 0,
+                  "enabled": false,
+                  "expiresDays": 30,
+                  "minimumPaidFen": 10000,
+                  "monthlyOrderCap": 1
+                },
+                "reset": {
+                  "hour": 0,
+                  "timezone": "Asia/Shanghai"
+                }
+              },
+              "previousRevision": 0,
+              "publishedAt": "2026-11-15T11:26:05.930Z",
+              "publishedVersion": 2,
+              "schema": "0149_ai_experience_admission"
+            },
+            "replayed": false,
+            "status": "policy-applied"
+          },
+          "owner-state/launch0149-activation-efc57ac1-fdbb-46fe-85c6-abe8b3679b28/verified.json": {
+            "admissionOpened": true,
+            "automaticReplay": false,
+            "databaseIds": {
+              "app-db": "cee5e420670cdb64d4b03c0243cd5c1cc0856b7a47600575ef258276379f5b76",
+              "identity-db": "b422c0cf0ec348fe8114a7057eb5ec275e3cca643d112e302d612e112a647344"
+            },
+            "deploymentReady": false,
+            "format": "ido-launch0149-policy-admission-v1",
+            "journal": {
+              "checkpoint": {
+                "completed": 0,
+                "coverageId": "de6aff71-86b2-4deb-a211-503d62134916",
+                "intents": 0,
+                "scope": "c4501120712ecb9a784fbcf6475e844f0bdec4ef65ce777113ce73cdb99d45bf",
+                "sha256": "1db9c38b3a7026e0b941ee29e42518ebc69cd649437ae8aa14e34aa3fdae498a"
+              },
+              "coverage": {
+                "establishedAt": "2026-11-15T11:06:12.388Z",
+                "format": "ido-deletion-coverage-v1",
+                "id": "de6aff71-86b2-4deb-a211-503d62134916",
+                "scope": "c4501120712ecb9a784fbcf6475e844f0bdec4ef65ce777113ce73cdb99d45bf"
+              }
+            },
+            "operationId": "efc57ac1-fdbb-46fe-85c6-abe8b3679b28",
+            "permanentOwnerHandoff": false,
+            "planSha256": "2e1482c2f3e4f13d4d0d17673f351e53b75ef3819767c3e87514743d11d909ff",
+            "policy": {
+              "actorId": "2324647c-c73c-474d-b5fc-fcbc4a0041a5",
+              "checkedAt": "2026-11-15T11:27:03.188Z",
+              "current": {
+                "effectiveAt": "2026-11-15T11:26:05.930Z",
+                "policy": {
+                  "daily": {
+                    "total": 30
+                  },
+                  "protection": {
+                    "concurrent": 1,
+                    "cooldownSeconds": 0,
+                    "requestsPerMinute": 6
+                  },
+                  "purchase": {
+                    "creation": 0,
+                    "display": 0,
+                    "enabled": false,
+                    "expiresDays": 30,
+                    "minimumPaidFen": 10000,
+                    "monthlyOrderCap": 1
+                  },
+                  "reset": {
+                    "hour": 0,
+                    "timezone": "Asia/Shanghai"
+                  }
+                },
+                "policySha256": "81844bbde048cd92420192da5e7cc38d8b61d7cf7ebe89fb1f11d4726104180b",
+                "version": 2
+              },
+              "currentPolicyVerified": true,
+              "database": "ido_mobile_candidate_34bcd68236c945dcaa6c181b1d505867",
+              "databaseWrites": 0,
+              "draft": null,
+              "ledgerSha256": "1beac190f9d8c208f2f7652ef8c164a1337a8cad03d801c6ec10fd2a7bb49c36",
+              "operationId": "efc57ac1-fdbb-46fe-85c6-abe8b3679b28",
+              "planSha256": "2e1482c2f3e4f13d4d0d17673f351e53b75ef3819767c3e87514743d11d909ff",
+              "receiptSha256": "1cdc68ad8d22da032d955594946b46fd8055f1dd1fd63426c620a6885669d851",
+              "revision": 2,
+              "scheduled": null,
+              "schema": "0149_ai_experience_admission",
+              "status": "daily30-current-policy-verified",
+              "verificationScope": "read-only-database-snapshot"
+            },
+            "routes": {
+              "counts": {
+                "generationJobs": 0,
+                "ledgerRows": 137,
+                "modelCalls": 0
+              },
+              "http": [
+                {
+                  "bodySha256": "0e65c721d3b06a1be53a9373fed2504e495f293f05828a6c7f38977600747003",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/health",
+                  "status": 200
+                },
+                {
+                  "bodySha256": "388c0e70e711db02858fa5fd847a1ef1787ad061a34408789ed69a73721c0926",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/health/ready",
+                  "status": 200
+                },
+                {
+                  "bodySha256": "f6f43ee92173cff378c20e925a1ddcae4ef8100f48aa1250f4a7b042cebf7900",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/account",
+                  "status": 401
+                },
+                {
+                  "bodySha256": "0030f6b4e0f2fbc64e68ba478ec91393c7812c5a9e68f7363223f4b6af1f2151",
+                  "headers": {},
+                  "method": "POST",
+                  "path": "/api/account/deletion",
+                  "status": 401
+                },
+                {
+                  "bodySha256": "f3eb49ba791fb65f52909e4afe509891f90b572f9436152c0893a59c016b3e27",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/messages/summary",
+                  "status": 401
+                },
+                {
+                  "bodySha256": "353d5415e8931dd460527f19ebe9dcf072c28cf264d2d775fe7db2f778cd2802",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/admin/ai-experience-policy",
+                  "status": 401
+                },
+                {
+                  "bodySha256": "414a7fac78ede316a02cddb09b5bd9bd221288cba5349c1063cf4a77a3933854",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/ai/wearable/capability",
+                  "status": 401
+                },
+                {
+                  "bodySha256": "3ab4db8858fc6ba49c1530997d2c38286bd217cc2616b325b92713bcd6b8d59a",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/ai/vehicle-product/capability",
+                  "status": 401
+                },
+                {
+                  "bodySha256": "f4a656e2af45edc7e10e1d153b5da7eae56393314d07298575497ba64123382f",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/ai/materials/preview?token=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                  "status": 404
+                },
+                {
+                  "bodySha256": "55ec9ddabbff5f3309b2fd4fe45d86bbde8b7e22f18ac785e363a35674828bbd",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/content/feed?feed=recommend&limit=2",
+                  "status": 200
+                },
+                {
+                  "bodySha256": "272e1a62eb4c7aa516664966fd53531b56345743a98a4783ca42a6873106bb85",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/product-categories?limit=1",
+                  "status": 200
+                },
+                {
+                  "bodySha256": "b789ad542cb9ff27f25407959ea0dc0afc831e6494b1c58644b37d110194ab38",
+                  "headers": {
+                    "X-IDO-Identity-Scope": "store"
+                  },
+                  "method": "GET",
+                  "path": "/api/product-categories?limit=1",
+                  "status": 401
+                },
+                {
+                  "bodySha256": "11fbea318c8b6f23fca7adeadd04de96ee0c1dd9b667904c11b9491e7272846e",
+                  "headers": {
+                    "Content-Type": "application/json",
+                    "X-IDO-Identity-Scope": "platform"
+                  },
+                  "method": "POST",
+                  "path": "/api/products",
+                  "status": 403
+                },
+                {
+                  "bodySha256": "86af7e2d3be8f77be3a258dcaf9acd8635c86099a95f3ae15e975a95cce5e51b",
+                  "headers": {
+                    "Content-Type": "application/json"
+                  },
+                  "method": "POST",
+                  "path": "/api/products",
+                  "status": 401
+                },
+                {
+                  "bodySha256": "c7db8735eca5787e1fde204006a3c047c986a049b59a68b05320076bb6c46b9c",
+                  "headers": {
+                    "Content-Type": "application/json"
+                  },
+                  "method": "POST",
+                  "path": "/api/order-fulfillments/00000000-0000-4000-8000-000000000000/receipt-confirmation",
+                  "status": 401
+                },
+                {
+                  "bodySha256": "09e6fb43af867d147315519103512cf4f3e5e0e6345295561fa4c8348f900967",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/products?limit=1",
+                  "status": 200
+                },
+                {
+                  "bodySha256": "72fe6f7eb6767d52646b97f71f83004593637141581abe504bcfad6c2b3bd697",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/products/10000000-0000-4000-8000-000000000004/detail?variantLimit=1&reviewLimit=1",
+                  "status": 200
+                },
+                {
+                  "bodySha256": "e181ac4a261b3a633af77b439235fe82ae8164afffb7f9cb918195186c12f4db",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/store-product-photos/00000000-0000-4000-8000-000000000000/0000000000000000000000000000000000000000000000000000000000000000.jpg?probe=1",
+                  "status": 404
+                },
+                {
+                  "bodySha256": "a59dce5c09390815bd44a069f4d81f578ee313ef90583a1b883d7d256cc6a972",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/me/viewing-history?limit=1",
+                  "status": 401
+                },
+                {
+                  "bodySha256": "e63d1c77efdddb1fcf13c11f00bfb2dfd01b1ac108dba53ea48042b14d8cde0e",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/crowdfunding?filter=live&limit=1",
+                  "status": 200
+                },
+                {
+                  "bodySha256": "6a9227c33e400b6810b3cb34bd11fb493d5bed8076d0dd41568e8c65743efb41",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/admin/community-settings",
+                  "status": 401
+                },
+                {
+                  "bodySha256": "7bd639cf890ccf4ffea56d1bfa941924cbf6f0e168aeb6a1c04b8d46140a0f48",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/ai/system-models/00000000-0000-4000-8000-000000000000/content",
+                  "status": 401
+                },
+                {
+                  "bodySha256": "d0f63ec3c8470d8cbd301f51161ba9af117fb567c6aefa14927ab12c89091015",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/ai/system-models/00000000-0000-4000-8000-000000000000/card",
+                  "status": 401
+                },
+                {
+                  "bodySha256": "1d4487980716c50044b2a53f7eb2d8e2d08f2fdf18804da38ed4b04a0b652ac7",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/ai/wearable/sources/work/00000000-0000-4000-8000-000000000000/content",
+                  "status": 401
+                },
+                {
+                  "bodySha256": "879bf913da8b7851135dcbb2639fb828dcf3bc3b5e472f277e4eb0e81233a642",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/ai/wearable/sources/favorite/00000000-0000-4000-8000-000000000000/content",
+                  "status": 401
+                },
+                {
+                  "bodySha256": "346e51732840d116f32f86c18edec47cfe64c0b4d2b940a352e3e9ec26035120",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/ai/wearable/sources/cart/00000000-0000-4000-8000-000000000000/content",
+                  "status": 401
+                },
+                {
+                  "bodySha256": "9b247988f58bef12665f59e84d08f783fa30af0a45708ab2132a2f615b03d83a",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/ai/wearable/source-media/content",
+                  "status": 401
+                },
+                {
+                  "bodySha256": "9d054c713305627e20e805764cca239e358cf05fd6a30f1a83af54cb235dab57",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/ai/wearable/source-media/content?access_token=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                  "status": 404
+                },
+                {
+                  "bodySha256": "ccd1d771eb3b35425f4e6231ce8520e2378a15f824cba70da6a7e518595cc4f3",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/ai/vehicle-product/sources/work/00000000-0000-4000-8000-000000000000/content",
+                  "status": 401
+                },
+                {
+                  "bodySha256": "2a7f2ec897234dce7d12b71f5681a403f5b4949370ac775c72fd7913885d3cc8",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/ai/vehicle-product/sources/favorite/00000000-0000-4000-8000-000000000000/content",
+                  "status": 401
+                },
+                {
+                  "bodySha256": "06bf5114d814be329caef418bc1d5fbae81d9c19172a87acda0d05dc20537f82",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/ai/vehicle-product/sources/cart/00000000-0000-4000-8000-000000000000/content",
+                  "status": 401
+                },
+                {
+                  "bodySha256": "2baa6af5dd60af74d645c1ded337600445143485eb228011a3d913486910736a",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/ai/vehicle-product/source-media/content",
+                  "status": 401
+                },
+                {
+                  "bodySha256": "70f0596aa158c907288a1236339eb631f0e05dea755f10415de3f27ffd9c3f56",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/ai/vehicle-product/source-media/content?access_token=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                  "status": 404
+                },
+                {
+                  "bodySha256": "1cd9ac0df06567fc04fe85e8afe544ce0e9cd86c8e04496cd342da46413f167d",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/agent-runtime/api/v1/mobile-contract/manifest",
+                  "status": 200
+                },
+                {
+                  "bodySha256": "4d260df6888e6a89e64ddf32e33fbf527b2d49af592dce936de2660ba300b17b",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/agent-runtime/api/v1/mobile-contract/wearable-display",
+                  "status": 200
+                },
+                {
+                  "bodySha256": "6b6bc3e9ac09f66c87180158f27d6be79ef7b1d629e5b259c9e3a13433c7ccd0",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/agent-runtime/api/v1/mobile-contract/vehicle-catalog-film",
+                  "status": 200
+                }
+              ],
+              "internalTestAdmissionRetained": true,
+              "originalGroups": [
+                "checkout_health",
+                "account_deletion_health",
+                "unified_route_health",
+                "material_edge_health",
+                "recommendation_health",
+                "management_domain_health",
+                "mainline_route_health",
+                "customization_health",
+                "photo_route_health",
+                "viewing_history_health",
+                "crowdfunding_health",
+                "model_card_edge_health"
+              ],
+              "privateImagesChecked": 10,
+              "status": "all-required-routes-verified"
+            },
+            "status": "policy-and-admission-verified",
+            "wholeReleaseRehearsal": false,
+            "workers": {
+              "evidenceSha256": "19cf98cdd81ad31f6da3c3297c495ba9a60960607b4d3c1840eed583a351b3c2",
+              "productionWorkersRestored": false,
+              "scope": "empty-isolated-fixture"
+            }
+          },
+          "owner-state/launch0149-activation-efc57ac1-fdbb-46fe-85c6-abe8b3679b28/workers-dispatch.json": {
+            "operationId": "efc57ac1-fdbb-46fe-85c6-abe8b3679b28"
+          },
+          "owner-state/launch0149-activation-efc57ac1-fdbb-46fe-85c6-abe8b3679b28/workers.json": {
+            "evidenceSha256": "19cf98cdd81ad31f6da3c3297c495ba9a60960607b4d3c1840eed583a351b3c2",
+            "productionWorkersRestored": false,
+            "scope": "empty-isolated-fixture"
+          }
+        },
+        "pipeline": {
+          "backupFiles": {
+            "app-restore-intent.json": "5b2fe4bd677f8f7ab79e4adaae05a9002dd6b5586207a03d3a05ad171f1e84bb",
+            "app-verified.json": "e96bc50a14e0625d976feba48f0d1caa27e2d6469e12f3d2ec332afa6dc6e79d",
+            "app.binding.json": "53b62485f8a6a3aa182462e1c247e0af980f7ed6fe0bdd0261119edda47e20a6",
+            "app.dump.aesgcm": "db260cc1774dad392a4802e9c69bf5e68d11e8f30ccb755b372fcdb125e2056f",
+            "identity-restore-intent.json": "1f79325f676bd50824571ab59e1e25bb985da1f3dda76f77946b508c97fcd145",
+            "identity-verified.json": "849c94a6454585a3aa2eefe175e7669c4a0c6e0b4c6b4f27f6c457403e63dce3",
+            "identity.binding.json": "3ae32f1d8a3f23c0a01a9f79e014e9bcce43fa8a26bb5e701bdae53f4211da8e",
+            "identity.dump.aesgcm": "fadc9323e4694fb01d40bac14750dd020f80fab6af8cca32f1663513781b2b04",
+            "intent.json": "05bcffb7a4c5eb79e6a4db45140b5cce33ce8ccd52336068fa8967e7e1ec389c",
+            "key.credential": "5a58c8b8812a0c102a014961598bcc566b9e97a3d056c8fcef05cd8b6bb421b0",
+            "receipt.json": "88159bf05520fbdd4a7fc81bb76159f403d3d8c2f68f6b81f14485451c55fff9"
+          },
+          "migrationFiles": [
+            "dispatch.json",
+            "intent.json",
+            "plan.json",
+            "response.json",
+            "verified.json"
+          ],
+          "pipeline": {
+            "backup": {
+              "backupBinding": {
+                "appSha256": "58791afd97ac0f1ba6cd05b7aabe903656cbd62f556cc4f21cfe22e16abfdccd",
+                "coverageId": "de6aff71-86b2-4deb-a211-503d62134916",
+                "identitySha256": "1750a50c81dc52652de7af115d8d2e4776be5418805244104e9d276c0f53069f",
+                "scope": "c4501120712ecb9a784fbcf6475e844f0bdec4ef65ce777113ce73cdb99d45bf",
+                "snapshotStartedAt": "2026-11-15T11:07:00.148Z"
+              },
+              "crossDatabaseAtomic": false,
+              "databaseWrites": 0,
+              "databases": {
+                "app": {
+                  "bindingSha256": "53b62485f8a6a3aa182462e1c247e0af980f7ed6fe0bdd0261119edda47e20a6",
+                  "containerId": "cee5e420670cdb64d4b03c0243cd5c1cc0856b7a47600575ef258276379f5b76",
+                  "databaseOid": "16384",
+                  "dumpFile": "app.dump.aesgcm",
+                  "exportedSnapshot": "00000003-00000091-1",
+                  "fingerprint": {
+                    "rows": 166,
+                    "sha256": "e5099440d36a97c3ea85773cc46e9ab8994461dec7be7fd8369f8feefc930540",
+                    "tables": 232
+                  },
+                  "plainDumpSha256": "58791afd97ac0f1ba6cd05b7aabe903656cbd62f556cc4f21cfe22e16abfdccd",
+                  "restoreVerified": true,
+                  "roles": [
+                    "fixture_backup_reader",
+                    "ido_display_source_eraser_v1"
+                  ],
+                  "sealedBytes": 1248987,
+                  "sealedSha256": "db260cc1774dad392a4802e9c69bf5e68d11e8f30ccb755b372fcdb125e2056f",
+                  "snapshotStartedAt": "2026-11-15T11:07:00.148Z",
+                  "systemIdentifier": "7708352746704756774"
+                },
+                "identity": {
+                  "bindingSha256": "3ae32f1d8a3f23c0a01a9f79e014e9bcce43fa8a26bb5e701bdae53f4211da8e",
+                  "containerId": "b422c0cf0ec348fe8114a7057eb5ec275e3cca643d112e302d612e112a647344",
+                  "databaseOid": "16384",
+                  "dumpFile": "identity.dump.aesgcm",
+                  "exportedSnapshot": "00000003-000001A0-1",
+                  "fingerprint": {
+                    "rows": 3,
+                    "sha256": "1c5df9fec84f9ec53a71358e51a860266156c904c0e3dcc44c639e9b330e2913",
+                    "tables": 2
+                  },
+                  "plainDumpSha256": "1750a50c81dc52652de7af115d8d2e4776be5418805244104e9d276c0f53069f",
+                  "restoreVerified": true,
+                  "roles": [
+                    "fixture_backup_reader"
+                  ],
+                  "sealedBytes": 2551,
+                  "sealedSha256": "fadc9323e4694fb01d40bac14750dd020f80fab6af8cca32f1663513781b2b04",
+                  "snapshotStartedAt": "2026-11-15T11:11:48.052Z",
+                  "systemIdentifier": "7708352764023083045"
+                }
+              },
+              "deploymentReady": false,
+              "encryptedFilesReadBack": true,
+              "format": "ido-launch0149-maintenance-backup-v1",
+              "independentRecoveryCustodyVerified": false,
+              "journal": {
+                "checkpoint": {
+                  "completed": 0,
+                  "coverageId": "de6aff71-86b2-4deb-a211-503d62134916",
+                  "intents": 0,
+                  "scope": "c4501120712ecb9a784fbcf6475e844f0bdec4ef65ce777113ce73cdb99d45bf",
+                  "sha256": "1db9c38b3a7026e0b941ee29e42518ebc69cd649437ae8aa14e34aa3fdae498a"
+                },
+                "coverage": {
+                  "establishedAt": "2026-11-15T11:06:12.388Z",
+                  "format": "ido-deletion-coverage-v1",
+                  "id": "de6aff71-86b2-4deb-a211-503d62134916",
+                  "scope": "c4501120712ecb9a784fbcf6475e844f0bdec4ef65ce777113ce73cdb99d45bf"
+                }
+              },
+              "keyReadBackVerified": true,
+              "migrationAuthorized": false,
+              "operationId": "efc57ac1-fdbb-46fe-85c6-abe8b3679b28",
+              "run": "cb3c54e508074a2ea89623a856ed2c45",
+              "runtimeStateSha256": "4c5186cc4ce0f5ccbb83a41627299389a34fc7d74bb3142b0a079f48cfdf8ef8",
+              "snapshotCoverageBound": true,
+              "sourceDatabaseIdsRetained": true,
+              "status": "dual-backup-restored",
+              "writerQuiescenceVerified": false
+            },
+            "fixtureOnly": true,
+            "migration": {
+              "admissionOpened": false,
+              "automaticRetry": false,
+              "backupReceiptSha256": "88159bf05520fbdd4a7fc81bb76159f403d3d8c2f68f6b81f14485451c55fff9",
+              "databaseIds": {
+                "app-db": "cee5e420670cdb64d4b03c0243cd5c1cc0856b7a47600575ef258276379f5b76",
+                "identity-db": "b422c0cf0ec348fe8114a7057eb5ec275e3cca643d112e302d612e112a647344"
+              },
+              "deploymentReady": false,
+              "format": "ido-launch0149-maintenance-migration-v1",
+              "operationId": "efc57ac1-fdbb-46fe-85c6-abe8b3679b28",
+              "planSha256": "af7db4ebb96d3a76aa9489470b83ea073306c6b5965494f692ea440db2b61ec2",
+              "policyPublished": false,
+              "readback": {
+                "identity": {
+                  "database": "ido_mobile_candidate_34bcd68236c945dcaa6c181b1d505867",
+                  "oid": 16384,
+                  "role": "postgres",
+                  "systemIdentifier": "7708352746704756774"
+                },
+                "ledgerRows": 137,
+                "ledgerSha256": "1beac190f9d8c208f2f7652ef8c164a1337a8cad03d801c6ec10fd2a7bb49c36",
+                "operationOwnershipProven": false,
+                "readOnly": true,
+                "schema": "0149_ai_experience_admission",
+                "status": "migration-readback-verified"
+              },
+              "replayRefusedBeforeDispatch": true,
+              "result": {
+                "admissionFunctionSha256": "826b05f7fc855f0d465b0e483cbb0a9df414aea1f10351057d210a3c60f2e810",
+                "creditBalancesRewritten": false,
+                "identity": {
+                  "database": "ido_mobile_candidate_34bcd68236c945dcaa6c181b1d505867",
+                  "oid": 16384,
+                  "role": "postgres",
+                  "systemIdentifier": "7708352746704756774"
+                },
+                "installed": {
+                  "policy": false,
+                  "runtime": false
+                },
+                "ledgerSha256": "1beac190f9d8c208f2f7652ef8c164a1337a8cad03d801c6ec10fd2a7bb49c36",
+                "migrationsApplied": [
+                  "0149_ai_experience_admission"
+                ],
+                "operationId": "efc57ac1-fdbb-46fe-85c6-abe8b3679b28",
+                "operationOwnershipProven": false,
+                "planSha256": "af7db4ebb96d3a76aa9489470b83ea073306c6b5965494f692ea440db2b61ec2",
+                "policyChanged": false,
+                "schema": "0149_ai_experience_admission",
+                "status": "migration0149-applied",
+                "usageReset": false
+              },
+              "status": "migration-applied-and-readback-verified"
+            },
+            "ownerOperation": "efc57ac1-fdbb-46fe-85c6-abe8b3679b28",
+            "ownerPid": 9159,
+            "sameRunnerOwner": true,
+            "services": {
+              "admissionOpened": false,
+              "allImageFilesystemLayersUnchanged": true,
+              "authenticatedMigrationReceiptBound": true,
+              "daily30Published": false,
+              "databaseIdsUnchanged": true,
+              "http": [
+                {
+                  "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "path": "/",
+                  "status": 404
+                },
+                {
+                  "bodySha256": "831b5120fca3c2523acb93b6ffbf7e19cf911934207d201b5ea0fbeece7427b8",
+                  "path": "/mobile-candidate/auth/realms/ido-candidate-07eccc7c0b1f4505961a1cbb1a0cafd1/.well-known/openid-configuration",
+                  "status": 200
+                },
+                {
+                  "bodySha256": "762eb0d3fd215e9d718855e5a64286d8c85f6982dbe22c4aec51aa3929151941",
+                  "path": "/mobile-candidate/app-api/api/agent-runtime/api/v1/health/ready",
+                  "status": 200
+                },
+                {
+                  "bodySha256": "9c356229d91f60b497115bf470847c89e58389af361a18a1c8f2ff36b5e00285",
+                  "path": "/mobile-candidate/app-api/api/health",
+                  "status": 200
+                },
+                {
+                  "bodySha256": "c889c48026572b7d0d353e88d664b1f25136c31446ce0ad199002988312a5d86",
+                  "path": "/mobile-candidate/app-api/api/health/ready",
+                  "status": 200
+                },
+                {
+                  "path": "/mobile-candidate/app-api/api/crowdfunding?filter=live&limit=1",
+                  "status": 503
+                }
+              ],
+              "images": {
+                "agent": "sha256:4068e241aadb547419449b23b1217d6e528d1f880fa6c77bd9c970ab4162f83a",
+                "api": "sha256:d4df9fab3e00817359dedaf863ae78c11995a3076e7fbc442c44cdb15f3e69c8",
+                "app-db": "sha256:77cd1f6423f3d87f6e237aaaef44684bca94fa95c71f000aac945cb64dec6d0b",
+                "edge": "sha256:a9f5f7c91a432850b2a8a7797adf5eadb6c733ceed61167806cee7ea7fbc29df",
+                "identity": "sha256:26939e1318d6f008fc2ee6e10cec1cf8f1ba8a21846c1bc81b91ed0506bc2a7a",
+                "identity-db": "sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94"
+              },
+              "labelVerifierUnchanged": true,
+              "localAgentMetadataSibling": true,
+              "realIdentity": true,
+              "realTlsAndHealth": true,
+              "status": "real-six-services-ready-after-backup-and-migration",
+              "wholeReleaseRehearsal": false
+            },
+            "servicesReadyBeforeStop": true,
+            "status": "passed"
+          },
+          "restoreIntents": [
+            {
+              "image": "sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94",
+              "label": "cb3c54e508074a2ea89623a856ed2c45",
+              "name": "ido-management-restore-cb3c54e508074a2ea89623a856ed2c45-identity"
+            },
+            {
+              "image": "sha256:77cd1f6423f3d87f6e237aaaef44684bca94fa95c71f000aac945cb64dec6d0b",
+              "label": "cb3c54e508074a2ea89623a856ed2c45",
+              "name": "ido-management-restore-cb3c54e508074a2ea89623a856ed2c45-app"
+            }
+          ],
+          "verifiedDatabases": {
+            "app-verified.json": {
+              "bindingSha256": "53b62485f8a6a3aa182462e1c247e0af980f7ed6fe0bdd0261119edda47e20a6",
+              "containerId": "cee5e420670cdb64d4b03c0243cd5c1cc0856b7a47600575ef258276379f5b76",
+              "databaseOid": "16384",
+              "dumpFile": "app.dump.aesgcm",
+              "exportedSnapshot": "00000003-00000091-1",
+              "fingerprint": {
+                "rows": 166,
+                "sha256": "e5099440d36a97c3ea85773cc46e9ab8994461dec7be7fd8369f8feefc930540",
+                "tables": 232
+              },
+              "plainDumpSha256": "58791afd97ac0f1ba6cd05b7aabe903656cbd62f556cc4f21cfe22e16abfdccd",
+              "restoreVerified": true,
+              "roles": [
+                "fixture_backup_reader",
+                "ido_display_source_eraser_v1"
+              ],
+              "sealedBytes": 1248987,
+              "sealedSha256": "db260cc1774dad392a4802e9c69bf5e68d11e8f30ccb755b372fcdb125e2056f",
+              "snapshotStartedAt": "2026-11-15T11:07:00.148Z",
+              "systemIdentifier": "7708352746704756774"
+            },
+            "identity-verified.json": {
+              "bindingSha256": "3ae32f1d8a3f23c0a01a9f79e014e9bcce43fa8a26bb5e701bdae53f4211da8e",
+              "containerId": "b422c0cf0ec348fe8114a7057eb5ec275e3cca643d112e302d612e112a647344",
+              "databaseOid": "16384",
+              "dumpFile": "identity.dump.aesgcm",
+              "exportedSnapshot": "00000003-000001A0-1",
+              "fingerprint": {
+                "rows": 3,
+                "sha256": "1c5df9fec84f9ec53a71358e51a860266156c904c0e3dcc44c639e9b330e2913",
+                "tables": 2
+              },
+              "plainDumpSha256": "1750a50c81dc52652de7af115d8d2e4776be5418805244104e9d276c0f53069f",
+              "restoreVerified": true,
+              "roles": [
+                "fixture_backup_reader"
+              ],
+              "sealedBytes": 2551,
+              "sealedSha256": "fadc9323e4694fb01d40bac14750dd020f80fab6af8cca32f1663513781b2b04",
+              "snapshotStartedAt": "2026-11-15T11:11:48.052Z",
+              "systemIdentifier": "7708352764023083045"
+            }
+          }
+        },
+        "release-root-results.jsonl": "{\"ownerStart\": {\"leaseReleased\": true, \"status\": \"guardian-stopping\"}, \"status\": \"release-guardian-returned\"}\n{\"status\": \"release-root-entry-failed\", \"errorType\": \"ValueError\", \"error\": \"STAGED_ADMISSION_RECORD_INVALID\", \"frames\": [{\"file\": \"owner_release_fixture.py\", \"line\": 341}, {\"file\": \"owner_release_fixture.py\", \"line\": 321}, {\"file\": \"owner_release_fixture.py\", \"line\": 125}, {\"file\": \"owner_release_fixture.py\", \"line\": 124}, {\"file\": \"staged-owner.py\", \"line\": 56}, {\"file\": \"staged-owner.py\", \"line\": 100}, {\"file\": \"staged-protocol.py\", \"line\": 28}]}\n",
+        "release-root-stderr.txt": "",
+        "service-results.jsonl": "{\"admissionOpen\": false, \"applicationReadyAnnounced\": false, \"attachmentsClosed\": true, \"automaticInProcessRetry\": false, \"databaseStopConfirmed\": false, \"deploymentReady\": false, \"errors\": [\"owner-supervision\", \"owner-cleanup\"], \"externalControlImplemented\": false, \"hardWallClockDeadlineVerified\": false, \"outcomeUnknown\": true, \"ownerOperationFailed\": false, \"ownerReport\": {\"attachmentsClosed\": true, \"automaticInProcessRetry\": false, \"cancelledDuringOperation\": false, \"databaseStopConfirmed\": false, \"deploymentReady\": false, \"operationFailed\": false, \"outcomeUnknown\": true, \"promotionImplemented\": true, \"servicesReady\": false, \"status\": \"staged-owner-failed\", \"stopConfirmed\": false, \"stopRequested\": true, \"systemdIntegrationVerified\": false}, \"promotionImplemented\": false, \"runnerFailed\": true, \"servicesReady\": false, \"startupDeadlineScope\": \"Docker-and-stdin-use-remaining-budget;filesystem-and-process-scheduling-have-no-proven-wall-clock-bound\", \"startupTimeoutSeconds\": 180, \"status\": \"staged-runner-failed\", \"stopConfirmed\": false, \"stopRequested\": true, \"systemdIntegrationVerified\": false, \"watchdogReadinessMeaning\": \"last-complete-db-health-check-only\"}\n{\"status\": \"owner-entry-refused\", \"code\": \"STAGED_ADMISSION_RECORD_INVALID\", \"deploymentReady\": false}\n{\"status\": \"owner-entry-refused\", \"code\": \"STAGED_ADMISSION_RECORD_INVALID\", \"deploymentReady\": false}\n"
+      },
+      "releaseDiagnosticsBeforeCleanup": {
+        "activationAndControlRecords": {
+          "deployment/guardian/arm.json": {
+            "admissionDirectoryIdentity": [
+              34,
+              40,
+              16877,
+              0,
+              0
+            ],
+            "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+            "capsuleSha256": "1b5d3dda1e81c5a7d040ffccc9237327805122565524f409b9eced84ca090905",
+            "format": "ido-launch0149-guardian-arm-v1",
+            "guardianInvocationId": "6f26f2b1e0a44b9fb727ee93339b7309",
+            "guardianUnitSha256": "38935860fba9548fa3fe321eaca2da4b0c0c043e731f1987053f4f2dbc14a97c",
+            "lockIdentity": [
+              63,
+              1463,
+              33152,
+              0,
+              0,
+              1,
+              0,
+              1794740517210171200,
+              1794740517210433677
+            ],
+            "lockPath": "/run/ido-owner-start-07131e32-eae1-411f-a85a-4224746b522a/release-success/deployment/lock",
+            "operationId": "efc57ac1-fdbb-46fe-85c6-abe8b3679b28",
+            "ownerProcess": {
+              "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+              "invocationId": "e0d9ecc0221345cca589c263969e082d",
+              "pid": 9159,
+              "startTicks": 6244603,
+              "uid": 1000
+            },
+            "ownerUnit": "ido-host-678d3cbf550f485f94de71d9f8df5051-main.service"
+          },
+          "deployment/guardian/lease-released.json": {
+            "status": "released-after-accepted-handoff"
+          },
+          "deployment/guardian/ready.json": {
+            "process": {
+              "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+              "invocationId": "e0d9ecc0221345cca589c263969e082d",
+              "pid": 9159,
+              "startTicks": 6244603,
+              "uid": 1000
+            },
+            "status": "control-listening"
+          },
+          "deployment/guardian/runtime-accepted.json": {
+            "acceptedSha256": "8250c6ef75d55e5a8cefaf65f3b85f293c7b7bec577091c9b7362e9045426be1",
+            "grantSha256": "127b20c69c0a8def3c4c7f12822371bb393b8f064145a1258d57be92c1b7ee09"
+          },
+          "deployment/runtime-control-efc57ac1-fdbb-46fe-85c6-abe8b3679b28/grant-attempt.json": {
+            "process": {
+              "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+              "invocationId": "e0d9ecc0221345cca589c263969e082d",
+              "pid": 9159,
+              "startTicks": 6244603,
+              "uid": 1000
+            },
+            "request": {
+              "action": "grant",
+              "format": "ido-launch0149-root-control-v1",
+              "operationId": "efc57ac1-fdbb-46fe-85c6-abe8b3679b28",
+              "payload": {
+                "acceptanceSha256": "d3bc921ae03a586586f84a75a329cfd710556122c3a840c653b5a26d6c07ceac",
+                "coldStartAuthorized": false,
+                "executionId": "07eccc7c0b1f4505961a1cbb1a0cafd1",
+                "format": "ido-launch0149-runtime-grant-v1",
+                "manager": {
+                  "ActiveState": "active",
+                  "DropInPaths": "/etc/systemd/system/ido-host-678d3cbf550f485f94de71d9f8df5051-main.service.d/zz-0149-owner.conf /run/systemd/system/ido-host-678d3cbf550f485f94de71d9f8df5051-main.service.d/zzzz-0149-runtime-handoff.conf",
+                  "FragmentPath": "/etc/systemd/system/ido-host-678d3cbf550f485f94de71d9f8df5051-main.service",
+                  "Id": "ido-host-678d3cbf550f485f94de71d9f8df5051-main.service",
+                  "InvocationID": "e0d9ecc0221345cca589c263969e082d",
+                  "KillMode": "mixed",
+                  "MainPID": "9159",
+                  "NeedDaemonReload": "no",
+                  "NotifyAccess": "main",
+                  "Restart": "no",
+                  "RuntimeMaxUSec": "infinity",
+                  "SubState": "running",
+                  "Type": "exec",
+                  "User": "ido-release-b5b04dac3c37",
+                  "WatchdogUSec": "5min",
+                  "unitFilesSha256": "c159a54783a596a7cba6439f100e75663fd5e21d3148710d3d4dbafb99c4f0b3"
+                },
+                "operationId": "efc57ac1-fdbb-46fe-85c6-abe8b3679b28",
+                "phaseSha256": "de0579f44bba57fc03be0a3bce900ac5596a2fd612ea660bf9555acf07425361",
+                "process": {
+                  "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+                  "invocationId": "e0d9ecc0221345cca589c263969e082d",
+                  "pid": 9159,
+                  "startTicks": 6244603,
+                  "uid": 1000
+                },
+                "runtimePins": {
+                  "manifest": "08d1c4a37cde9f0fc2ee0e67b1f3be7c9a43d3f29c66ef7fce5463116f91623f",
+                  "template": "e6bd3cfdf408f6c186b1731131ee1e57d6d7daf09ae11cb4f0c77bcb6adcd023"
+                },
+                "scope": "same-process-until-stop",
+                "stateSha256": "0a7da56ad3993d36666ff45b12cd8e320707c5dc9b0526f47f7a9a89fcb40067"
+              }
+            }
+          },
+          "deployment/runtime-control-efc57ac1-fdbb-46fe-85c6-abe8b3679b28/grant-confirmed.json": {
+            "sha256": "127b20c69c0a8def3c4c7f12822371bb393b8f064145a1258d57be92c1b7ee09"
+          },
+          "deployment/runtime-control-efc57ac1-fdbb-46fe-85c6-abe8b3679b28/open-attempt.json": {
+            "process": {
+              "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+              "invocationId": "e0d9ecc0221345cca589c263969e082d",
+              "pid": 9159,
+              "startTicks": 6244603,
+              "uid": 1000
+            },
+            "request": {
+              "action": "open",
+              "format": "ido-launch0149-root-control-v1",
+              "operationId": "efc57ac1-fdbb-46fe-85c6-abe8b3679b28",
+              "payload": null
+            }
+          },
+          "deployment/runtime-control-efc57ac1-fdbb-46fe-85c6-abe8b3679b28/open-confirmed.json": {
+            "process": {
+              "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+              "invocationId": "e0d9ecc0221345cca589c263969e082d",
+              "pid": 9159,
+              "startTicks": 6244603,
+              "uid": 1000
+            },
+            "recordSha256": "65ec788cc472abaa2ffd2d71dda88a799b9a6d5634f13577619d6d9295aa5bfc"
+          },
+          "deployment/runtime-control-efc57ac1-fdbb-46fe-85c6-abe8b3679b28/prepare-attempt.json": {
+            "process": {
+              "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+              "invocationId": "e0d9ecc0221345cca589c263969e082d",
+              "pid": 9159,
+              "startTicks": 6244603,
+              "uid": 1000
+            },
+            "request": {
+              "action": "prepare",
+              "format": "ido-launch0149-root-control-v1",
+              "operationId": "efc57ac1-fdbb-46fe-85c6-abe8b3679b28",
+              "payload": null
+            }
+          },
+          "deployment/runtime-control-efc57ac1-fdbb-46fe-85c6-abe8b3679b28/property-after.json": {
+            "ActiveState": "active",
+            "DropInPaths": "/etc/systemd/system/ido-host-678d3cbf550f485f94de71d9f8df5051-main.service.d/zz-0149-owner.conf /run/systemd/system/ido-host-678d3cbf550f485f94de71d9f8df5051-main.service.d/zzzz-0149-runtime-handoff.conf",
+            "FragmentPath": "/etc/systemd/system/ido-host-678d3cbf550f485f94de71d9f8df5051-main.service",
+            "Id": "ido-host-678d3cbf550f485f94de71d9f8df5051-main.service",
+            "InvocationID": "e0d9ecc0221345cca589c263969e082d",
+            "KillMode": "mixed",
+            "MainPID": "9159",
+            "NeedDaemonReload": "no",
+            "NotifyAccess": "main",
+            "Restart": "no",
+            "RuntimeMaxUSec": "infinity",
+            "SubState": "running",
+            "Type": "exec",
+            "User": "ido-release-b5b04dac3c37",
+            "WatchdogUSec": "5min",
+            "unitFilesSha256": "c159a54783a596a7cba6439f100e75663fd5e21d3148710d3d4dbafb99c4f0b3"
+          },
+          "deployment/runtime-control-efc57ac1-fdbb-46fe-85c6-abe8b3679b28/property-before.json": {
+            "evidence": {
+              "acceptanceSha256": "d3bc921ae03a586586f84a75a329cfd710556122c3a840c653b5a26d6c07ceac",
+              "phaseSha256": "de0579f44bba57fc03be0a3bce900ac5596a2fd612ea660bf9555acf07425361",
+              "stateSha256": "0a7da56ad3993d36666ff45b12cd8e320707c5dc9b0526f47f7a9a89fcb40067"
+            },
+            "manager": {
+              "ActiveState": "active",
+              "DropInPaths": "/etc/systemd/system/ido-host-678d3cbf550f485f94de71d9f8df5051-main.service.d/zz-0149-owner.conf",
+              "FragmentPath": "/etc/systemd/system/ido-host-678d3cbf550f485f94de71d9f8df5051-main.service",
+              "Id": "ido-host-678d3cbf550f485f94de71d9f8df5051-main.service",
+              "InvocationID": "e0d9ecc0221345cca589c263969e082d",
+              "KillMode": "mixed",
+              "MainPID": "9159",
+              "NeedDaemonReload": "no",
+              "NotifyAccess": "main",
+              "Restart": "no",
+              "RuntimeMaxUSec": "30min",
+              "SubState": "running",
+              "Type": "exec",
+              "User": "ido-release-b5b04dac3c37",
+              "WatchdogUSec": "5min",
+              "unitFilesSha256": "2455478e067567313408d52bece6b4ba891666e8c5bf9f737cb2e80fac98cd6f"
+            }
+          },
+          "deployment/runtime-control-efc57ac1-fdbb-46fe-85c6-abe8b3679b28/selection.json": {
+            "admissionDirectory": "/opt/ido-owner-runtime-5685be4c98b84276a4443dd777a08c6d/runtime-tree/admission",
+            "authoritySha256": "da4abcc6e9c5bff1d46372e347c0754ce77c743ee9bd7984a70b4948044a007f",
+            "endpointDirectory": "/run/ido-owner-start-07131e32-eae1-411f-a85a-4224746b522a/release-success/runtime-endpoint",
+            "executionId": "07eccc7c0b1f4505961a1cbb1a0cafd1",
+            "initialUnitFilesSha256": "2455478e067567313408d52bece6b4ba891666e8c5bf9f737cb2e80fac98cd6f",
+            "operationId": "efc57ac1-fdbb-46fe-85c6-abe8b3679b28",
+            "ownerDirectory": "/run/ido-owner-start-07131e32-eae1-411f-a85a-4224746b522a/release-success/owner-state",
+            "runtimePins": {
+              "manifest": "08d1c4a37cde9f0fc2ee0e67b1f3be7c9a43d3f29c66ef7fce5463116f91623f",
+              "template": "e6bd3cfdf408f6c186b1731131ee1e57d6d7daf09ae11cb4f0c77bcb6adcd023"
+            }
+          },
+          "owner-state/launch0149-activation-efc57ac1-fdbb-46fe-85c6-abe8b3679b28/before-open.json": {
+            "journal": {
+              "checkpoint": {
+                "completed": 0,
+                "coverageId": "de6aff71-86b2-4deb-a211-503d62134916",
+                "intents": 0,
+                "scope": "c4501120712ecb9a784fbcf6475e844f0bdec4ef65ce777113ce73cdb99d45bf",
+                "sha256": "1db9c38b3a7026e0b941ee29e42518ebc69cd649437ae8aa14e34aa3fdae498a"
+              },
+              "coverage": {
+                "establishedAt": "2026-11-15T11:06:12.388Z",
+                "format": "ido-deletion-coverage-v1",
+                "id": "de6aff71-86b2-4deb-a211-503d62134916",
+                "scope": "c4501120712ecb9a784fbcf6475e844f0bdec4ef65ce777113ce73cdb99d45bf"
+              }
+            },
+            "policy": {
+              "actorId": "2324647c-c73c-474d-b5fc-fcbc4a0041a5",
+              "checkedAt": "2026-11-15T11:26:34.113Z",
+              "current": {
+                "effectiveAt": "2026-11-15T11:26:05.930Z",
+                "policy": {
+                  "daily": {
+                    "total": 30
+                  },
+                  "protection": {
+                    "concurrent": 1,
+                    "cooldownSeconds": 0,
+                    "requestsPerMinute": 6
+                  },
+                  "purchase": {
+                    "creation": 0,
+                    "display": 0,
+                    "enabled": false,
+                    "expiresDays": 30,
+                    "minimumPaidFen": 10000,
+                    "monthlyOrderCap": 1
+                  },
+                  "reset": {
+                    "hour": 0,
+                    "timezone": "Asia/Shanghai"
+                  }
+                },
+                "policySha256": "81844bbde048cd92420192da5e7cc38d8b61d7cf7ebe89fb1f11d4726104180b",
+                "version": 2
+              },
+              "currentPolicyVerified": true,
+              "database": "ido_mobile_candidate_34bcd68236c945dcaa6c181b1d505867",
+              "databaseWrites": 0,
+              "draft": null,
+              "ledgerSha256": "1beac190f9d8c208f2f7652ef8c164a1337a8cad03d801c6ec10fd2a7bb49c36",
+              "operationId": "efc57ac1-fdbb-46fe-85c6-abe8b3679b28",
+              "planSha256": "2e1482c2f3e4f13d4d0d17673f351e53b75ef3819767c3e87514743d11d909ff",
+              "receiptSha256": "1cdc68ad8d22da032d955594946b46fd8055f1dd1fd63426c620a6885669d851",
+              "revision": 2,
+              "scheduled": null,
+              "schema": "0149_ai_experience_admission",
+              "status": "daily30-current-policy-verified",
+              "verificationScope": "read-only-database-snapshot"
+            }
+          },
+          "owner-state/launch0149-activation-efc57ac1-fdbb-46fe-85c6-abe8b3679b28/before-workers.json": {
+            "journal": {
+              "checkpoint": {
+                "completed": 0,
+                "coverageId": "de6aff71-86b2-4deb-a211-503d62134916",
+                "intents": 0,
+                "scope": "c4501120712ecb9a784fbcf6475e844f0bdec4ef65ce777113ce73cdb99d45bf",
+                "sha256": "1db9c38b3a7026e0b941ee29e42518ebc69cd649437ae8aa14e34aa3fdae498a"
+              },
+              "coverage": {
+                "establishedAt": "2026-11-15T11:06:12.388Z",
+                "format": "ido-deletion-coverage-v1",
+                "id": "de6aff71-86b2-4deb-a211-503d62134916",
+                "scope": "c4501120712ecb9a784fbcf6475e844f0bdec4ef65ce777113ce73cdb99d45bf"
+              }
+            },
+            "policy": {
+              "actorId": "2324647c-c73c-474d-b5fc-fcbc4a0041a5",
+              "checkedAt": "2026-11-15T11:26:11.139Z",
+              "current": {
+                "effectiveAt": "2026-11-15T11:26:05.930Z",
+                "policy": {
+                  "daily": {
+                    "total": 30
+                  },
+                  "protection": {
+                    "concurrent": 1,
+                    "cooldownSeconds": 0,
+                    "requestsPerMinute": 6
+                  },
+                  "purchase": {
+                    "creation": 0,
+                    "display": 0,
+                    "enabled": false,
+                    "expiresDays": 30,
+                    "minimumPaidFen": 10000,
+                    "monthlyOrderCap": 1
+                  },
+                  "reset": {
+                    "hour": 0,
+                    "timezone": "Asia/Shanghai"
+                  }
+                },
+                "policySha256": "81844bbde048cd92420192da5e7cc38d8b61d7cf7ebe89fb1f11d4726104180b",
+                "version": 2
+              },
+              "currentPolicyVerified": true,
+              "database": "ido_mobile_candidate_34bcd68236c945dcaa6c181b1d505867",
+              "databaseWrites": 0,
+              "draft": null,
+              "ledgerSha256": "1beac190f9d8c208f2f7652ef8c164a1337a8cad03d801c6ec10fd2a7bb49c36",
+              "operationId": "efc57ac1-fdbb-46fe-85c6-abe8b3679b28",
+              "planSha256": "2e1482c2f3e4f13d4d0d17673f351e53b75ef3819767c3e87514743d11d909ff",
+              "receiptSha256": "1cdc68ad8d22da032d955594946b46fd8055f1dd1fd63426c620a6885669d851",
+              "revision": 2,
+              "scheduled": null,
+              "schema": "0149_ai_experience_admission",
+              "status": "daily30-current-policy-verified",
+              "verificationScope": "read-only-database-snapshot"
+            }
+          },
+          "owner-state/launch0149-activation-efc57ac1-fdbb-46fe-85c6-abe8b3679b28/handoff-accepted.json": {
+            "acceptanceSha256": "d3bc921ae03a586586f84a75a329cfd710556122c3a840c653b5a26d6c07ceac",
+            "coldStartAuthorized": false,
+            "deploymentReady": false,
+            "format": "ido-launch0149-runtime-handoff-v1",
+            "grantSha256": "127b20c69c0a8def3c4c7f12822371bb393b8f064145a1258d57be92c1b7ee09",
+            "operationId": "efc57ac1-fdbb-46fe-85c6-abe8b3679b28",
+            "scope": "same-process-until-stop"
+          },
+          "owner-state/launch0149-activation-efc57ac1-fdbb-46fe-85c6-abe8b3679b28/handoff-intent.json": {
+            "acceptanceSha256": "d3bc921ae03a586586f84a75a329cfd710556122c3a840c653b5a26d6c07ceac",
+            "coldStartAuthorized": false,
+            "executionId": "07eccc7c0b1f4505961a1cbb1a0cafd1",
+            "format": "ido-launch0149-runtime-grant-v1",
+            "manager": {
+              "ActiveState": "active",
+              "DropInPaths": "/etc/systemd/system/ido-host-678d3cbf550f485f94de71d9f8df5051-main.service.d/zz-0149-owner.conf /run/systemd/system/ido-host-678d3cbf550f485f94de71d9f8df5051-main.service.d/zzzz-0149-runtime-handoff.conf",
+              "FragmentPath": "/etc/systemd/system/ido-host-678d3cbf550f485f94de71d9f8df5051-main.service",
+              "Id": "ido-host-678d3cbf550f485f94de71d9f8df5051-main.service",
+              "InvocationID": "e0d9ecc0221345cca589c263969e082d",
+              "KillMode": "mixed",
+              "MainPID": "9159",
+              "NeedDaemonReload": "no",
+              "NotifyAccess": "main",
+              "Restart": "no",
+              "RuntimeMaxUSec": "infinity",
+              "SubState": "running",
+              "Type": "exec",
+              "User": "ido-release-b5b04dac3c37",
+              "WatchdogUSec": "5min",
+              "unitFilesSha256": "c159a54783a596a7cba6439f100e75663fd5e21d3148710d3d4dbafb99c4f0b3"
+            },
+            "operationId": "efc57ac1-fdbb-46fe-85c6-abe8b3679b28",
+            "phaseSha256": "de0579f44bba57fc03be0a3bce900ac5596a2fd612ea660bf9555acf07425361",
+            "process": {
+              "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+              "invocationId": "e0d9ecc0221345cca589c263969e082d",
+              "pid": 9159,
+              "startTicks": 6244603,
+              "uid": 1000
+            },
+            "runtimePins": {
+              "manifest": "08d1c4a37cde9f0fc2ee0e67b1f3be7c9a43d3f29c66ef7fce5463116f91623f",
+              "template": "e6bd3cfdf408f6c186b1731131ee1e57d6d7daf09ae11cb4f0c77bcb6adcd023"
+            },
+            "scope": "same-process-until-stop",
+            "stateSha256": "0a7da56ad3993d36666ff45b12cd8e320707c5dc9b0526f47f7a9a89fcb40067"
+          },
+          "owner-state/launch0149-activation-efc57ac1-fdbb-46fe-85c6-abe8b3679b28/intent.json": {
+            "actor": "2324647c-c73c-474d-b5fc-fcbc4a0041a5",
+            "databaseIds": {
+              "app-db": "cee5e420670cdb64d4b03c0243cd5c1cc0856b7a47600575ef258276379f5b76",
+              "identity-db": "b422c0cf0ec348fe8114a7057eb5ec275e3cca643d112e302d612e112a647344"
+            },
+            "operationId": "efc57ac1-fdbb-46fe-85c6-abe8b3679b28",
+            "promotion": {
+              "databaseIds": {
+                "app-db": "cee5e420670cdb64d4b03c0243cd5c1cc0856b7a47600575ef258276379f5b76",
+                "identity-db": "b422c0cf0ec348fe8114a7057eb5ec275e3cca643d112e302d612e112a647344"
+              },
+              "evidenceSha256": "22996b6e4f465e04b6eb3386cbb822d11e924f7cbb7788e9d8d4b78a4a90aa34",
+              "stateRevision": 32,
+              "stateSha256": "4c5186cc4ce0f5ccbb83a41627299389a34fc7d74bb3142b0a079f48cfdf8ef8"
+            },
+            "runtimeStateSha256": "0a7da56ad3993d36666ff45b12cd8e320707c5dc9b0526f47f7a9a89fcb40067"
+          },
+          "owner-state/launch0149-activation-efc57ac1-fdbb-46fe-85c6-abe8b3679b28/open-dispatch.json": {
+            "databaseIds": {
+              "app-db": "cee5e420670cdb64d4b03c0243cd5c1cc0856b7a47600575ef258276379f5b76",
+              "identity-db": "b422c0cf0ec348fe8114a7057eb5ec275e3cca643d112e302d612e112a647344"
+            },
+            "operationId": "efc57ac1-fdbb-46fe-85c6-abe8b3679b28"
+          },
+          "owner-state/launch0149-activation-efc57ac1-fdbb-46fe-85c6-abe8b3679b28/plan.json": {
+            "actor": {
+              "id": "2324647c-c73c-474d-b5fc-fcbc4a0041a5",
+              "permissions": [
+                "*"
+              ],
+              "roles": [
+                "super_admin"
+              ]
+            },
+            "checkedAt": "2026-11-15T11:26:03.642Z",
+            "current": null,
+            "database": "ido_mobile_candidate_34bcd68236c945dcaa6c181b1d505867",
+            "draft": null,
+            "expectedRevision": 0,
+            "format": "ido-daily30-plan-v1",
+            "ledgerSha256": "1beac190f9d8c208f2f7652ef8c164a1337a8cad03d801c6ec10fd2a7bb49c36",
+            "nextPolicy": {
+              "daily": {
+                "total": 30
+              },
+              "protection": {
+                "concurrent": 1,
+                "cooldownSeconds": 0,
+                "requestsPerMinute": 6
+              },
+              "purchase": {
+                "creation": 0,
+                "display": 0,
+                "enabled": false,
+                "expiresDays": 30,
+                "minimumPaidFen": 10000,
+                "monthlyOrderCap": 1
+              },
+              "reset": {
+                "hour": 0,
+                "timezone": "Asia/Shanghai"
+              }
+            },
+            "operationId": "efc57ac1-fdbb-46fe-85c6-abe8b3679b28",
+            "planSha256": "2e1482c2f3e4f13d4d0d17673f351e53b75ef3819767c3e87514743d11d909ff",
+            "reason": "本机隔离演练：每日30次政策",
+            "scheduled": null,
+            "schema": "0149_ai_experience_admission"
+          },
+          "owner-state/launch0149-activation-efc57ac1-fdbb-46fe-85c6-abe8b3679b28/policy-dispatch.json": {
+            "planSha256": "2e1482c2f3e4f13d4d0d17673f351e53b75ef3819767c3e87514743d11d909ff"
+          },
+          "owner-state/launch0149-activation-efc57ac1-fdbb-46fe-85c6-abe8b3679b28/policy-response.json": {
+            "receipt": {
+              "actorId": "2324647c-c73c-474d-b5fc-fcbc4a0041a5",
+              "database": "ido_mobile_candidate_34bcd68236c945dcaa6c181b1d505867",
+              "format": "ido-daily30-receipt-v1",
+              "operationId": "efc57ac1-fdbb-46fe-85c6-abe8b3679b28",
+              "planSha256": "2e1482c2f3e4f13d4d0d17673f351e53b75ef3819767c3e87514743d11d909ff",
+              "policy": {
+                "daily": {
+                  "total": 30
+                },
+                "protection": {
+                  "concurrent": 1,
+                  "cooldownSeconds": 0,
+                  "requestsPerMinute": 6
+                },
+                "purchase": {
+                  "creation": 0,
+                  "display": 0,
+                  "enabled": false,
+                  "expiresDays": 30,
+                  "minimumPaidFen": 10000,
+                  "monthlyOrderCap": 1
+                },
+                "reset": {
+                  "hour": 0,
+                  "timezone": "Asia/Shanghai"
+                }
+              },
+              "previousRevision": 0,
+              "publishedAt": "2026-11-15T11:26:05.930Z",
+              "publishedVersion": 2,
+              "schema": "0149_ai_experience_admission"
+            },
+            "replayed": false,
+            "status": "policy-applied"
+          },
+          "owner-state/launch0149-activation-efc57ac1-fdbb-46fe-85c6-abe8b3679b28/verified.json": {
+            "admissionOpened": true,
+            "automaticReplay": false,
+            "databaseIds": {
+              "app-db": "cee5e420670cdb64d4b03c0243cd5c1cc0856b7a47600575ef258276379f5b76",
+              "identity-db": "b422c0cf0ec348fe8114a7057eb5ec275e3cca643d112e302d612e112a647344"
+            },
+            "deploymentReady": false,
+            "format": "ido-launch0149-policy-admission-v1",
+            "journal": {
+              "checkpoint": {
+                "completed": 0,
+                "coverageId": "de6aff71-86b2-4deb-a211-503d62134916",
+                "intents": 0,
+                "scope": "c4501120712ecb9a784fbcf6475e844f0bdec4ef65ce777113ce73cdb99d45bf",
+                "sha256": "1db9c38b3a7026e0b941ee29e42518ebc69cd649437ae8aa14e34aa3fdae498a"
+              },
+              "coverage": {
+                "establishedAt": "2026-11-15T11:06:12.388Z",
+                "format": "ido-deletion-coverage-v1",
+                "id": "de6aff71-86b2-4deb-a211-503d62134916",
+                "scope": "c4501120712ecb9a784fbcf6475e844f0bdec4ef65ce777113ce73cdb99d45bf"
+              }
+            },
+            "operationId": "efc57ac1-fdbb-46fe-85c6-abe8b3679b28",
+            "permanentOwnerHandoff": false,
+            "planSha256": "2e1482c2f3e4f13d4d0d17673f351e53b75ef3819767c3e87514743d11d909ff",
+            "policy": {
+              "actorId": "2324647c-c73c-474d-b5fc-fcbc4a0041a5",
+              "checkedAt": "2026-11-15T11:27:03.188Z",
+              "current": {
+                "effectiveAt": "2026-11-15T11:26:05.930Z",
+                "policy": {
+                  "daily": {
+                    "total": 30
+                  },
+                  "protection": {
+                    "concurrent": 1,
+                    "cooldownSeconds": 0,
+                    "requestsPerMinute": 6
+                  },
+                  "purchase": {
+                    "creation": 0,
+                    "display": 0,
+                    "enabled": false,
+                    "expiresDays": 30,
+                    "minimumPaidFen": 10000,
+                    "monthlyOrderCap": 1
+                  },
+                  "reset": {
+                    "hour": 0,
+                    "timezone": "Asia/Shanghai"
+                  }
+                },
+                "policySha256": "81844bbde048cd92420192da5e7cc38d8b61d7cf7ebe89fb1f11d4726104180b",
+                "version": 2
+              },
+              "currentPolicyVerified": true,
+              "database": "ido_mobile_candidate_34bcd68236c945dcaa6c181b1d505867",
+              "databaseWrites": 0,
+              "draft": null,
+              "ledgerSha256": "1beac190f9d8c208f2f7652ef8c164a1337a8cad03d801c6ec10fd2a7bb49c36",
+              "operationId": "efc57ac1-fdbb-46fe-85c6-abe8b3679b28",
+              "planSha256": "2e1482c2f3e4f13d4d0d17673f351e53b75ef3819767c3e87514743d11d909ff",
+              "receiptSha256": "1cdc68ad8d22da032d955594946b46fd8055f1dd1fd63426c620a6885669d851",
+              "revision": 2,
+              "scheduled": null,
+              "schema": "0149_ai_experience_admission",
+              "status": "daily30-current-policy-verified",
+              "verificationScope": "read-only-database-snapshot"
+            },
+            "routes": {
+              "counts": {
+                "generationJobs": 0,
+                "ledgerRows": 137,
+                "modelCalls": 0
+              },
+              "http": [
+                {
+                  "bodySha256": "0e65c721d3b06a1be53a9373fed2504e495f293f05828a6c7f38977600747003",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/health",
+                  "status": 200
+                },
+                {
+                  "bodySha256": "388c0e70e711db02858fa5fd847a1ef1787ad061a34408789ed69a73721c0926",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/health/ready",
+                  "status": 200
+                },
+                {
+                  "bodySha256": "f6f43ee92173cff378c20e925a1ddcae4ef8100f48aa1250f4a7b042cebf7900",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/account",
+                  "status": 401
+                },
+                {
+                  "bodySha256": "0030f6b4e0f2fbc64e68ba478ec91393c7812c5a9e68f7363223f4b6af1f2151",
+                  "headers": {},
+                  "method": "POST",
+                  "path": "/api/account/deletion",
+                  "status": 401
+                },
+                {
+                  "bodySha256": "f3eb49ba791fb65f52909e4afe509891f90b572f9436152c0893a59c016b3e27",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/messages/summary",
+                  "status": 401
+                },
+                {
+                  "bodySha256": "353d5415e8931dd460527f19ebe9dcf072c28cf264d2d775fe7db2f778cd2802",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/admin/ai-experience-policy",
+                  "status": 401
+                },
+                {
+                  "bodySha256": "414a7fac78ede316a02cddb09b5bd9bd221288cba5349c1063cf4a77a3933854",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/ai/wearable/capability",
+                  "status": 401
+                },
+                {
+                  "bodySha256": "3ab4db8858fc6ba49c1530997d2c38286bd217cc2616b325b92713bcd6b8d59a",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/ai/vehicle-product/capability",
+                  "status": 401
+                },
+                {
+                  "bodySha256": "f4a656e2af45edc7e10e1d153b5da7eae56393314d07298575497ba64123382f",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/ai/materials/preview?token=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                  "status": 404
+                },
+                {
+                  "bodySha256": "55ec9ddabbff5f3309b2fd4fe45d86bbde8b7e22f18ac785e363a35674828bbd",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/content/feed?feed=recommend&limit=2",
+                  "status": 200
+                },
+                {
+                  "bodySha256": "272e1a62eb4c7aa516664966fd53531b56345743a98a4783ca42a6873106bb85",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/product-categories?limit=1",
+                  "status": 200
+                },
+                {
+                  "bodySha256": "b789ad542cb9ff27f25407959ea0dc0afc831e6494b1c58644b37d110194ab38",
+                  "headers": {
+                    "X-IDO-Identity-Scope": "store"
+                  },
+                  "method": "GET",
+                  "path": "/api/product-categories?limit=1",
+                  "status": 401
+                },
+                {
+                  "bodySha256": "11fbea318c8b6f23fca7adeadd04de96ee0c1dd9b667904c11b9491e7272846e",
+                  "headers": {
+                    "Content-Type": "application/json",
+                    "X-IDO-Identity-Scope": "platform"
+                  },
+                  "method": "POST",
+                  "path": "/api/products",
+                  "status": 403
+                },
+                {
+                  "bodySha256": "86af7e2d3be8f77be3a258dcaf9acd8635c86099a95f3ae15e975a95cce5e51b",
+                  "headers": {
+                    "Content-Type": "application/json"
+                  },
+                  "method": "POST",
+                  "path": "/api/products",
+                  "status": 401
+                },
+                {
+                  "bodySha256": "c7db8735eca5787e1fde204006a3c047c986a049b59a68b05320076bb6c46b9c",
+                  "headers": {
+                    "Content-Type": "application/json"
+                  },
+                  "method": "POST",
+                  "path": "/api/order-fulfillments/00000000-0000-4000-8000-000000000000/receipt-confirmation",
+                  "status": 401
+                },
+                {
+                  "bodySha256": "09e6fb43af867d147315519103512cf4f3e5e0e6345295561fa4c8348f900967",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/products?limit=1",
+                  "status": 200
+                },
+                {
+                  "bodySha256": "72fe6f7eb6767d52646b97f71f83004593637141581abe504bcfad6c2b3bd697",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/products/10000000-0000-4000-8000-000000000004/detail?variantLimit=1&reviewLimit=1",
+                  "status": 200
+                },
+                {
+                  "bodySha256": "e181ac4a261b3a633af77b439235fe82ae8164afffb7f9cb918195186c12f4db",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/store-product-photos/00000000-0000-4000-8000-000000000000/0000000000000000000000000000000000000000000000000000000000000000.jpg?probe=1",
+                  "status": 404
+                },
+                {
+                  "bodySha256": "a59dce5c09390815bd44a069f4d81f578ee313ef90583a1b883d7d256cc6a972",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/me/viewing-history?limit=1",
+                  "status": 401
+                },
+                {
+                  "bodySha256": "e63d1c77efdddb1fcf13c11f00bfb2dfd01b1ac108dba53ea48042b14d8cde0e",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/crowdfunding?filter=live&limit=1",
+                  "status": 200
+                },
+                {
+                  "bodySha256": "6a9227c33e400b6810b3cb34bd11fb493d5bed8076d0dd41568e8c65743efb41",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/admin/community-settings",
+                  "status": 401
+                },
+                {
+                  "bodySha256": "7bd639cf890ccf4ffea56d1bfa941924cbf6f0e168aeb6a1c04b8d46140a0f48",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/ai/system-models/00000000-0000-4000-8000-000000000000/content",
+                  "status": 401
+                },
+                {
+                  "bodySha256": "d0f63ec3c8470d8cbd301f51161ba9af117fb567c6aefa14927ab12c89091015",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/ai/system-models/00000000-0000-4000-8000-000000000000/card",
+                  "status": 401
+                },
+                {
+                  "bodySha256": "1d4487980716c50044b2a53f7eb2d8e2d08f2fdf18804da38ed4b04a0b652ac7",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/ai/wearable/sources/work/00000000-0000-4000-8000-000000000000/content",
+                  "status": 401
+                },
+                {
+                  "bodySha256": "879bf913da8b7851135dcbb2639fb828dcf3bc3b5e472f277e4eb0e81233a642",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/ai/wearable/sources/favorite/00000000-0000-4000-8000-000000000000/content",
+                  "status": 401
+                },
+                {
+                  "bodySha256": "346e51732840d116f32f86c18edec47cfe64c0b4d2b940a352e3e9ec26035120",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/ai/wearable/sources/cart/00000000-0000-4000-8000-000000000000/content",
+                  "status": 401
+                },
+                {
+                  "bodySha256": "9b247988f58bef12665f59e84d08f783fa30af0a45708ab2132a2f615b03d83a",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/ai/wearable/source-media/content",
+                  "status": 401
+                },
+                {
+                  "bodySha256": "9d054c713305627e20e805764cca239e358cf05fd6a30f1a83af54cb235dab57",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/ai/wearable/source-media/content?access_token=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                  "status": 404
+                },
+                {
+                  "bodySha256": "ccd1d771eb3b35425f4e6231ce8520e2378a15f824cba70da6a7e518595cc4f3",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/ai/vehicle-product/sources/work/00000000-0000-4000-8000-000000000000/content",
+                  "status": 401
+                },
+                {
+                  "bodySha256": "2a7f2ec897234dce7d12b71f5681a403f5b4949370ac775c72fd7913885d3cc8",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/ai/vehicle-product/sources/favorite/00000000-0000-4000-8000-000000000000/content",
+                  "status": 401
+                },
+                {
+                  "bodySha256": "06bf5114d814be329caef418bc1d5fbae81d9c19172a87acda0d05dc20537f82",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/ai/vehicle-product/sources/cart/00000000-0000-4000-8000-000000000000/content",
+                  "status": 401
+                },
+                {
+                  "bodySha256": "2baa6af5dd60af74d645c1ded337600445143485eb228011a3d913486910736a",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/ai/vehicle-product/source-media/content",
+                  "status": 401
+                },
+                {
+                  "bodySha256": "70f0596aa158c907288a1236339eb631f0e05dea755f10415de3f27ffd9c3f56",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/ai/vehicle-product/source-media/content?access_token=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                  "status": 404
+                },
+                {
+                  "bodySha256": "1cd9ac0df06567fc04fe85e8afe544ce0e9cd86c8e04496cd342da46413f167d",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/agent-runtime/api/v1/mobile-contract/manifest",
+                  "status": 200
+                },
+                {
+                  "bodySha256": "4d260df6888e6a89e64ddf32e33fbf527b2d49af592dce936de2660ba300b17b",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/agent-runtime/api/v1/mobile-contract/wearable-display",
+                  "status": 200
+                },
+                {
+                  "bodySha256": "6b6bc3e9ac09f66c87180158f27d6be79ef7b1d629e5b259c9e3a13433c7ccd0",
+                  "headers": {},
+                  "method": "GET",
+                  "path": "/api/agent-runtime/api/v1/mobile-contract/vehicle-catalog-film",
+                  "status": 200
+                }
+              ],
+              "internalTestAdmissionRetained": true,
+              "originalGroups": [
+                "checkout_health",
+                "account_deletion_health",
+                "unified_route_health",
+                "material_edge_health",
+                "recommendation_health",
+                "management_domain_health",
+                "mainline_route_health",
+                "customization_health",
+                "photo_route_health",
+                "viewing_history_health",
+                "crowdfunding_health",
+                "model_card_edge_health"
+              ],
+              "privateImagesChecked": 10,
+              "status": "all-required-routes-verified"
+            },
+            "status": "policy-and-admission-verified",
+            "wholeReleaseRehearsal": false,
+            "workers": {
+              "evidenceSha256": "19cf98cdd81ad31f6da3c3297c495ba9a60960607b4d3c1840eed583a351b3c2",
+              "productionWorkersRestored": false,
+              "scope": "empty-isolated-fixture"
+            }
+          },
+          "owner-state/launch0149-activation-efc57ac1-fdbb-46fe-85c6-abe8b3679b28/workers-dispatch.json": {
+            "operationId": "efc57ac1-fdbb-46fe-85c6-abe8b3679b28"
+          },
+          "owner-state/launch0149-activation-efc57ac1-fdbb-46fe-85c6-abe8b3679b28/workers.json": {
+            "evidenceSha256": "19cf98cdd81ad31f6da3c3297c495ba9a60960607b4d3c1840eed583a351b3c2",
+            "productionWorkersRestored": false,
+            "scope": "empty-isolated-fixture"
+          }
+        },
+        "pipeline": {
+          "backupFiles": {
+            "app-restore-intent.json": "5b2fe4bd677f8f7ab79e4adaae05a9002dd6b5586207a03d3a05ad171f1e84bb",
+            "app-verified.json": "e96bc50a14e0625d976feba48f0d1caa27e2d6469e12f3d2ec332afa6dc6e79d",
+            "app.binding.json": "53b62485f8a6a3aa182462e1c247e0af980f7ed6fe0bdd0261119edda47e20a6",
+            "app.dump.aesgcm": "db260cc1774dad392a4802e9c69bf5e68d11e8f30ccb755b372fcdb125e2056f",
+            "identity-restore-intent.json": "1f79325f676bd50824571ab59e1e25bb985da1f3dda76f77946b508c97fcd145",
+            "identity-verified.json": "849c94a6454585a3aa2eefe175e7669c4a0c6e0b4c6b4f27f6c457403e63dce3",
+            "identity.binding.json": "3ae32f1d8a3f23c0a01a9f79e014e9bcce43fa8a26bb5e701bdae53f4211da8e",
+            "identity.dump.aesgcm": "fadc9323e4694fb01d40bac14750dd020f80fab6af8cca32f1663513781b2b04",
+            "intent.json": "05bcffb7a4c5eb79e6a4db45140b5cce33ce8ccd52336068fa8967e7e1ec389c",
+            "key.credential": "5a58c8b8812a0c102a014961598bcc566b9e97a3d056c8fcef05cd8b6bb421b0",
+            "receipt.json": "88159bf05520fbdd4a7fc81bb76159f403d3d8c2f68f6b81f14485451c55fff9"
+          },
+          "migrationFiles": [
+            "dispatch.json",
+            "intent.json",
+            "plan.json",
+            "response.json",
+            "verified.json"
+          ],
+          "pipeline": {
+            "backup": {
+              "backupBinding": {
+                "appSha256": "58791afd97ac0f1ba6cd05b7aabe903656cbd62f556cc4f21cfe22e16abfdccd",
+                "coverageId": "de6aff71-86b2-4deb-a211-503d62134916",
+                "identitySha256": "1750a50c81dc52652de7af115d8d2e4776be5418805244104e9d276c0f53069f",
+                "scope": "c4501120712ecb9a784fbcf6475e844f0bdec4ef65ce777113ce73cdb99d45bf",
+                "snapshotStartedAt": "2026-11-15T11:07:00.148Z"
+              },
+              "crossDatabaseAtomic": false,
+              "databaseWrites": 0,
+              "databases": {
+                "app": {
+                  "bindingSha256": "53b62485f8a6a3aa182462e1c247e0af980f7ed6fe0bdd0261119edda47e20a6",
+                  "containerId": "cee5e420670cdb64d4b03c0243cd5c1cc0856b7a47600575ef258276379f5b76",
+                  "databaseOid": "16384",
+                  "dumpFile": "app.dump.aesgcm",
+                  "exportedSnapshot": "00000003-00000091-1",
+                  "fingerprint": {
+                    "rows": 166,
+                    "sha256": "e5099440d36a97c3ea85773cc46e9ab8994461dec7be7fd8369f8feefc930540",
+                    "tables": 232
+                  },
+                  "plainDumpSha256": "58791afd97ac0f1ba6cd05b7aabe903656cbd62f556cc4f21cfe22e16abfdccd",
+                  "restoreVerified": true,
+                  "roles": [
+                    "fixture_backup_reader",
+                    "ido_display_source_eraser_v1"
+                  ],
+                  "sealedBytes": 1248987,
+                  "sealedSha256": "db260cc1774dad392a4802e9c69bf5e68d11e8f30ccb755b372fcdb125e2056f",
+                  "snapshotStartedAt": "2026-11-15T11:07:00.148Z",
+                  "systemIdentifier": "7708352746704756774"
+                },
+                "identity": {
+                  "bindingSha256": "3ae32f1d8a3f23c0a01a9f79e014e9bcce43fa8a26bb5e701bdae53f4211da8e",
+                  "containerId": "b422c0cf0ec348fe8114a7057eb5ec275e3cca643d112e302d612e112a647344",
+                  "databaseOid": "16384",
+                  "dumpFile": "identity.dump.aesgcm",
+                  "exportedSnapshot": "00000003-000001A0-1",
+                  "fingerprint": {
+                    "rows": 3,
+                    "sha256": "1c5df9fec84f9ec53a71358e51a860266156c904c0e3dcc44c639e9b330e2913",
+                    "tables": 2
+                  },
+                  "plainDumpSha256": "1750a50c81dc52652de7af115d8d2e4776be5418805244104e9d276c0f53069f",
+                  "restoreVerified": true,
+                  "roles": [
+                    "fixture_backup_reader"
+                  ],
+                  "sealedBytes": 2551,
+                  "sealedSha256": "fadc9323e4694fb01d40bac14750dd020f80fab6af8cca32f1663513781b2b04",
+                  "snapshotStartedAt": "2026-11-15T11:11:48.052Z",
+                  "systemIdentifier": "7708352764023083045"
+                }
+              },
+              "deploymentReady": false,
+              "encryptedFilesReadBack": true,
+              "format": "ido-launch0149-maintenance-backup-v1",
+              "independentRecoveryCustodyVerified": false,
+              "journal": {
+                "checkpoint": {
+                  "completed": 0,
+                  "coverageId": "de6aff71-86b2-4deb-a211-503d62134916",
+                  "intents": 0,
+                  "scope": "c4501120712ecb9a784fbcf6475e844f0bdec4ef65ce777113ce73cdb99d45bf",
+                  "sha256": "1db9c38b3a7026e0b941ee29e42518ebc69cd649437ae8aa14e34aa3fdae498a"
+                },
+                "coverage": {
+                  "establishedAt": "2026-11-15T11:06:12.388Z",
+                  "format": "ido-deletion-coverage-v1",
+                  "id": "de6aff71-86b2-4deb-a211-503d62134916",
+                  "scope": "c4501120712ecb9a784fbcf6475e844f0bdec4ef65ce777113ce73cdb99d45bf"
+                }
+              },
+              "keyReadBackVerified": true,
+              "migrationAuthorized": false,
+              "operationId": "efc57ac1-fdbb-46fe-85c6-abe8b3679b28",
+              "run": "cb3c54e508074a2ea89623a856ed2c45",
+              "runtimeStateSha256": "4c5186cc4ce0f5ccbb83a41627299389a34fc7d74bb3142b0a079f48cfdf8ef8",
+              "snapshotCoverageBound": true,
+              "sourceDatabaseIdsRetained": true,
+              "status": "dual-backup-restored",
+              "writerQuiescenceVerified": false
+            },
+            "fixtureOnly": true,
+            "migration": {
+              "admissionOpened": false,
+              "automaticRetry": false,
+              "backupReceiptSha256": "88159bf05520fbdd4a7fc81bb76159f403d3d8c2f68f6b81f14485451c55fff9",
+              "databaseIds": {
+                "app-db": "cee5e420670cdb64d4b03c0243cd5c1cc0856b7a47600575ef258276379f5b76",
+                "identity-db": "b422c0cf0ec348fe8114a7057eb5ec275e3cca643d112e302d612e112a647344"
+              },
+              "deploymentReady": false,
+              "format": "ido-launch0149-maintenance-migration-v1",
+              "operationId": "efc57ac1-fdbb-46fe-85c6-abe8b3679b28",
+              "planSha256": "af7db4ebb96d3a76aa9489470b83ea073306c6b5965494f692ea440db2b61ec2",
+              "policyPublished": false,
+              "readback": {
+                "identity": {
+                  "database": "ido_mobile_candidate_34bcd68236c945dcaa6c181b1d505867",
+                  "oid": 16384,
+                  "role": "postgres",
+                  "systemIdentifier": "7708352746704756774"
+                },
+                "ledgerRows": 137,
+                "ledgerSha256": "1beac190f9d8c208f2f7652ef8c164a1337a8cad03d801c6ec10fd2a7bb49c36",
+                "operationOwnershipProven": false,
+                "readOnly": true,
+                "schema": "0149_ai_experience_admission",
+                "status": "migration-readback-verified"
+              },
+              "replayRefusedBeforeDispatch": true,
+              "result": {
+                "admissionFunctionSha256": "826b05f7fc855f0d465b0e483cbb0a9df414aea1f10351057d210a3c60f2e810",
+                "creditBalancesRewritten": false,
+                "identity": {
+                  "database": "ido_mobile_candidate_34bcd68236c945dcaa6c181b1d505867",
+                  "oid": 16384,
+                  "role": "postgres",
+                  "systemIdentifier": "7708352746704756774"
+                },
+                "installed": {
+                  "policy": false,
+                  "runtime": false
+                },
+                "ledgerSha256": "1beac190f9d8c208f2f7652ef8c164a1337a8cad03d801c6ec10fd2a7bb49c36",
+                "migrationsApplied": [
+                  "0149_ai_experience_admission"
+                ],
+                "operationId": "efc57ac1-fdbb-46fe-85c6-abe8b3679b28",
+                "operationOwnershipProven": false,
+                "planSha256": "af7db4ebb96d3a76aa9489470b83ea073306c6b5965494f692ea440db2b61ec2",
+                "policyChanged": false,
+                "schema": "0149_ai_experience_admission",
+                "status": "migration0149-applied",
+                "usageReset": false
+              },
+              "status": "migration-applied-and-readback-verified"
+            },
+            "ownerOperation": "efc57ac1-fdbb-46fe-85c6-abe8b3679b28",
+            "ownerPid": 9159,
+            "sameRunnerOwner": true,
+            "services": {
+              "admissionOpened": false,
+              "allImageFilesystemLayersUnchanged": true,
+              "authenticatedMigrationReceiptBound": true,
+              "daily30Published": false,
+              "databaseIdsUnchanged": true,
+              "http": [
+                {
+                  "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "path": "/",
+                  "status": 404
+                },
+                {
+                  "bodySha256": "831b5120fca3c2523acb93b6ffbf7e19cf911934207d201b5ea0fbeece7427b8",
+                  "path": "/mobile-candidate/auth/realms/ido-candidate-07eccc7c0b1f4505961a1cbb1a0cafd1/.well-known/openid-configuration",
+                  "status": 200
+                },
+                {
+                  "bodySha256": "762eb0d3fd215e9d718855e5a64286d8c85f6982dbe22c4aec51aa3929151941",
+                  "path": "/mobile-candidate/app-api/api/agent-runtime/api/v1/health/ready",
+                  "status": 200
+                },
+                {
+                  "bodySha256": "9c356229d91f60b497115bf470847c89e58389af361a18a1c8f2ff36b5e00285",
+                  "path": "/mobile-candidate/app-api/api/health",
+                  "status": 200
+                },
+                {
+                  "bodySha256": "c889c48026572b7d0d353e88d664b1f25136c31446ce0ad199002988312a5d86",
+                  "path": "/mobile-candidate/app-api/api/health/ready",
+                  "status": 200
+                },
+                {
+                  "path": "/mobile-candidate/app-api/api/crowdfunding?filter=live&limit=1",
+                  "status": 503
+                }
+              ],
+              "images": {
+                "agent": "sha256:4068e241aadb547419449b23b1217d6e528d1f880fa6c77bd9c970ab4162f83a",
+                "api": "sha256:d4df9fab3e00817359dedaf863ae78c11995a3076e7fbc442c44cdb15f3e69c8",
+                "app-db": "sha256:77cd1f6423f3d87f6e237aaaef44684bca94fa95c71f000aac945cb64dec6d0b",
+                "edge": "sha256:a9f5f7c91a432850b2a8a7797adf5eadb6c733ceed61167806cee7ea7fbc29df",
+                "identity": "sha256:26939e1318d6f008fc2ee6e10cec1cf8f1ba8a21846c1bc81b91ed0506bc2a7a",
+                "identity-db": "sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94"
+              },
+              "labelVerifierUnchanged": true,
+              "localAgentMetadataSibling": true,
+              "realIdentity": true,
+              "realTlsAndHealth": true,
+              "status": "real-six-services-ready-after-backup-and-migration",
+              "wholeReleaseRehearsal": false
+            },
+            "servicesReadyBeforeStop": true,
+            "status": "passed"
+          },
+          "restoreIntents": [
+            {
+              "image": "sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94",
+              "label": "cb3c54e508074a2ea89623a856ed2c45",
+              "name": "ido-management-restore-cb3c54e508074a2ea89623a856ed2c45-identity"
+            },
+            {
+              "image": "sha256:77cd1f6423f3d87f6e237aaaef44684bca94fa95c71f000aac945cb64dec6d0b",
+              "label": "cb3c54e508074a2ea89623a856ed2c45",
+              "name": "ido-management-restore-cb3c54e508074a2ea89623a856ed2c45-app"
+            }
+          ],
+          "verifiedDatabases": {
+            "app-verified.json": {
+              "bindingSha256": "53b62485f8a6a3aa182462e1c247e0af980f7ed6fe0bdd0261119edda47e20a6",
+              "containerId": "cee5e420670cdb64d4b03c0243cd5c1cc0856b7a47600575ef258276379f5b76",
+              "databaseOid": "16384",
+              "dumpFile": "app.dump.aesgcm",
+              "exportedSnapshot": "00000003-00000091-1",
+              "fingerprint": {
+                "rows": 166,
+                "sha256": "e5099440d36a97c3ea85773cc46e9ab8994461dec7be7fd8369f8feefc930540",
+                "tables": 232
+              },
+              "plainDumpSha256": "58791afd97ac0f1ba6cd05b7aabe903656cbd62f556cc4f21cfe22e16abfdccd",
+              "restoreVerified": true,
+              "roles": [
+                "fixture_backup_reader",
+                "ido_display_source_eraser_v1"
+              ],
+              "sealedBytes": 1248987,
+              "sealedSha256": "db260cc1774dad392a4802e9c69bf5e68d11e8f30ccb755b372fcdb125e2056f",
+              "snapshotStartedAt": "2026-11-15T11:07:00.148Z",
+              "systemIdentifier": "7708352746704756774"
+            },
+            "identity-verified.json": {
+              "bindingSha256": "3ae32f1d8a3f23c0a01a9f79e014e9bcce43fa8a26bb5e701bdae53f4211da8e",
+              "containerId": "b422c0cf0ec348fe8114a7057eb5ec275e3cca643d112e302d612e112a647344",
+              "databaseOid": "16384",
+              "dumpFile": "identity.dump.aesgcm",
+              "exportedSnapshot": "00000003-000001A0-1",
+              "fingerprint": {
+                "rows": 3,
+                "sha256": "1c5df9fec84f9ec53a71358e51a860266156c904c0e3dcc44c639e9b330e2913",
+                "tables": 2
+              },
+              "plainDumpSha256": "1750a50c81dc52652de7af115d8d2e4776be5418805244104e9d276c0f53069f",
+              "restoreVerified": true,
+              "roles": [
+                "fixture_backup_reader"
+              ],
+              "sealedBytes": 2551,
+              "sealedSha256": "fadc9323e4694fb01d40bac14750dd020f80fab6af8cca32f1663513781b2b04",
+              "snapshotStartedAt": "2026-11-15T11:11:48.052Z",
+              "systemIdentifier": "7708352764023083045"
+            }
+          }
+        },
+        "release-root-results.jsonl": "{\"ownerStart\": {\"leaseReleased\": true, \"status\": \"guardian-stopping\"}, \"status\": \"release-guardian-returned\"}\n{\"status\": \"release-root-entry-failed\", \"errorType\": \"ValueError\", \"error\": \"STAGED_ADMISSION_RECORD_INVALID\", \"frames\": [{\"file\": \"owner_release_fixture.py\", \"line\": 341}, {\"file\": \"owner_release_fixture.py\", \"line\": 321}, {\"file\": \"owner_release_fixture.py\", \"line\": 125}, {\"file\": \"owner_release_fixture.py\", \"line\": 124}, {\"file\": \"staged-owner.py\", \"line\": 56}, {\"file\": \"staged-owner.py\", \"line\": 100}, {\"file\": \"staged-protocol.py\", \"line\": 28}]}\n",
+        "release-root-stderr.txt": "",
+        "service-results.jsonl": ""
+      },
+      "status": "failed"
+    }
+  ],
+  "cleanupConfirmed": false,
+  "completeHostWriterClosure": false,
+  "deploymentReady": false,
+  "fixtureSourceChecks": "full-hash-entry-before-owner-dispatch-exit;exact-file-and-parent-identity-every-guard",
+  "format": "ido-old-runtime-resource-integration-v1",
+  "fullServerFlowVerified": false,
+  "newOwnerStartIntegrated": true,
+  "newServicesReal": true,
+  "originalOwnerSynthetic": true,
+  "originalStopOnlyRecoveryExercised": true,
+  "productionSourceAuthority": false,
+  "realOriginalLeaseAndParentChildJournal": true,
+  "realPostgresServicesPerCase": 2,
+  "realSourceAndLoadedConfigurationChecks": true,
+  "realSystemd": true,
+  "sameOwnerPipelineIntegrated": true,
+  "sameOwnerReleaseIntegrated": true,
+  "serverActions": 0,
+  "serviceAccountUid": 1000,
+  "status": "failed",
+  "templateHandoffIntegrated": true,
+  "exitCode": 1,
+  "sourcePins": {
+    "owner_unit_start.py": {
+      "bytes": 10432,
+      "sha256": "ebdb58d26ae0479a58d885273de3cc3bac2637c0b3cbb9062e4ba32357d855f0"
+    },
+    "maintenance_owner_channel.py": {
+      "bytes": 10282,
+      "sha256": "82de9c5b3e410ccf5035c6c7837fcde0c5496faacc39354ec41174e3ea35f4f6"
+    },
+    "staged_service_entry.py": {
+      "bytes": 6949,
+      "sha256": "eea026c001760e64920eae7fdbac574d38303250fbca50201f944eed945ca647"
+    },
+    "owner_start_fixture.py": {
+      "bytes": 18994,
+      "sha256": "feed024a010110f46392db9f566726b0339454f0edc26b563b2ff68d823160cd"
+    },
+    "test_owner_start.py": {
+      "bytes": 26832,
+      "sha256": "50185e763ab6048d3edb588a2fd9caf027b47d0b5baf1ad9da943a0fc9000c18"
+    },
+    "fixture_source_pins.py": {
+      "bytes": 2045,
+      "sha256": "000f3a488e8934234d32ee9a25e92b5eec5c7d67ce6cd41a80dbdcd4f1bfbd6a"
+    },
+    "maintenance_flow.py": {
+      "bytes": 16780,
+      "sha256": "bc6c5aba7ed41a75c6d99c68d434b13a951ac7c3d5005a6f0e284003b89386e2"
+    },
+    "maintenance_journal.py": {
+      "bytes": 17944,
+      "sha256": "ee8a2aaa4ad02064d12bcc71697d13b6a56f1c3c2daaaeca77464f0c8367f3f5"
+    },
+    "old_runtime_resources.py": {
+      "bytes": 15954,
+      "sha256": "9bcbc2670a1c6b3ca8a3dd01de5d2f6c556025d0ff43fa10567588cbc73a9369"
+    },
+    "root_template_handoff.py": {
+      "bytes": 13687,
+      "sha256": "f8b220679f20b29066de0d1ac0f1c90b55dde5fd6bcc3dc666a69a73f28aa758"
+    },
+    "deployment_lease.py": {
+      "bytes": 10400,
+      "sha256": "994ff96e6218e77d5176157366d2714c169fafd2b49a8a8d706f6bc8c206477f"
+    },
+    "stopped-template-handoff.py": {
+      "bytes": 15367,
+      "sha256": "c53ba15cd7c473d3a2268f8b3b6f7cdbad3900c85558f9258779007b0a5e2f63"
+    },
+    "cooperative_unit_control.py": {
+      "bytes": 19787,
+      "sha256": "c2afdd9dd7a8e337006aeefcda63afe9bdfa47d723797beddfb7951960bec68e"
+    },
+    "host_unit_control.py": {
+      "bytes": 15149,
+      "sha256": "1e7da88c4f28d58c3dc6e398d0cab8d2a16e6185a76e4891e20d163f8e30468c"
+    },
+    "staged-owner.py": {
+      "bytes": 43881,
+      "sha256": "71759ca0e5c4cb2500d273f0bab890927b151433d4935027d83bae78c1192815"
+    },
+    "staged-protocol.py": {
+      "bytes": 13433,
+      "sha256": "0c67ed989cd453846db14b128b27e75ba7209acd8dbff6bd7ae88776820c060f"
+    },
+    "resource_fixture.py": {
+      "bytes": 9216,
+      "sha256": "4c2e06de983597cf11ca9ceff38b38e54424b8b2bd16eb968a9dc2646bbf5d69"
+    },
+    "docker-stdio-bridge.py": {
+      "bytes": 5166,
+      "sha256": "e51b4814c6ddac98c9ac79040f6ae126feccb629fbdaa87a6008369825563ee9"
+    },
+    "test_real_services.py": {
+      "bytes": 27113,
+      "sha256": "7d8e23b39c659b43c1882d439fd3d2081d4a0608bba0c5fb2cb9881edbe8103c"
+    },
+    "real-services-provider.mjs": {
+      "bytes": 2117,
+      "sha256": "7b6422fd919021e179ad8c1329f1d4b44d7a6497b6c715b4d58d83629eec1fe0"
+    },
+    "real-services-dns.cjs": {
+      "bytes": 353,
+      "sha256": "a04412a9764d2e091ff1a2d64c9a7a8c0b50c5703f5acc97b60c1d22e7fe8384"
+    },
+    "release_activation.py": {
+      "bytes": 20235,
+      "sha256": "fe4570f9090f28198ffb702f2b55b1a0b87c4640b434ad348f3a1e4de7b02300"
+    },
+    "daily30-control.mjs": {
+      "bytes": 1703,
+      "sha256": "097a8d0345c75c4f277ee62a1e38416e1d0225f23a01538decb5b4bb4cca2020"
+    },
+    "test_policy_admission.py": {
+      "bytes": 15309,
+      "sha256": "6167b28e100de1539e253893ec20f777067a43c5bb838f7b1df7fab5f93f9eb3"
+    },
+    "test_runtime_handoff_continuous.py": {
+      "bytes": 5647,
+      "sha256": "1a2f95169fb92a2be35dcf3dafca69a2e0f660078cb21b44b0e27a31e6efd6f4"
+    },
+    "sealed-route-checks.py": {
+      "bytes": 39350,
+      "sha256": "6d9acd1d222b6d9eb957b35116e09320e73d0bbbdda1f4d4d63631329b19d449"
+    },
+    "0001_phase5_knowledge.sql": {
+      "bytes": 2184,
+      "sha256": "0116af25512add286c5ced62028edf472a4de889b23fdb69ecbb3101db3538c7"
+    },
+    "0004_task_queue_index.sql": {
+      "bytes": 244,
+      "sha256": "465e81e0bf6252bb0331857449d7daba1eed8c86649869734468c2b39d537cab"
+    },
+    "0006_model_allowance_provisions.sql": {
+      "bytes": 602,
+      "sha256": "1eb57e3d7331bb187d947d17796ad35dd488dae68e4ee6054c9d777f0f578e4f"
+    },
+    "viewing-history-install.sql": {
+      "bytes": 1226,
+      "sha256": "dfd3f174b67b0cac6bc5b2fae378b1fe7edfdfdf0379908ca69fdc1687af27fd"
+    },
+    "crowdfunding-install.sql": {
+      "bytes": 5357,
+      "sha256": "48a79e35959ee4319de593ae5639b7eb7f95bb04d2e2847ca034ebed1474cd89"
+    },
+    "install.sql": {
+      "bytes": 107023,
+      "sha256": "36ba732adf18b76af91dee2750e44fdb9bb0c363ba28ad1221ff2b2a43617b01"
+    },
+    "database-baseline.mjs": {
+      "bytes": 1876,
+      "sha256": "6ac70ec552b74bd48a181c07e1b42559f55467a8f4e3fa973566992c58a03f8f"
+    },
+    "mobile-auth-install.sql": {
+      "bytes": 2004,
+      "sha256": "593f982ffb6092e0efbbab866264e953e64dd113f242a939286d2bef7b4f71d2"
+    },
+    "seed-startup.mjs": {
+      "bytes": 1632,
+      "sha256": "2ddf67867042f3abf2944ee22cdf57dd992ff261e12d77c89b4e8e8f73ade20c"
+    },
+    "seed-catalog.sql": {
+      "bytes": 1112,
+      "sha256": "12f84f68e5a5fd4abfec0ad4e0ee233b9af8931871c2a1651fc46a3f88dff3b9"
+    },
+    "local-service-image-receipt.json": {
+      "bytes": 4264,
+      "sha256": "bb6ee9c992d8de126775999968188427e616f25c886ba0498c4cab3365525679"
+    },
+    "prepare-local-service-fixtures.py": {
+      "bytes": 4464,
+      "sha256": "e7a168e4d7b0ac082060ad9d307f2521ae7dcdaa0c6ac37ecde75a40165ac2c4"
+    },
+    "owner_pipeline_fixture.py": {
+      "bytes": 16261,
+      "sha256": "f132b05e8912563161884427550cd4b3e36f9ee50d2e26207ba573ac4973f3be"
+    },
+    "owner_pipeline_maintenance.py": {
+      "bytes": 2653,
+      "sha256": "4e70d7de5b7bd83b81f1efe1dfb2dda03eb094092edda3f6cc7167cf267dd9fe"
+    },
+    "test_maintenance_backup_linux.py": {
+      "bytes": 16064,
+      "sha256": "8ad975b02dca137a56c7305dc979355c3744c1212a34e3402aebdf23fa2143b1"
+    },
+    "maintenance_backup.py": {
+      "bytes": 13324,
+      "sha256": "f69f83fe84830cb6eaa451a784dd285fed836448ca3bdbc1376c9bc8e23eeb64"
+    },
+    "maintenance_migration.py": {
+      "bytes": 9551,
+      "sha256": "ca46edd9a7f2bd60f46184ee94b31df245bb87c0dfd5cc4010e534d07cbc11bd"
+    },
+    "migration-control.mjs": {
+      "bytes": 4806,
+      "sha256": "2cee85c751e8d26b5a708c97134dba3db4ce642c85607569dd027a2188cee6a3"
+    },
+    "backup-engine.py": {
+      "bytes": 15488,
+      "sha256": "cac750b6dacd6afc3211a1ea693f87445a5713e4b1a5d8503eef643e61846107"
+    },
+    "daily-engine.py": {
+      "bytes": 16295,
+      "sha256": "a222dc25499f2c570a55537a3c3f276dc31d87ac44a838d42f3fc38a18dfa059"
+    },
+    "0002_creative_profiles.sql": {
+      "bytes": 387,
+      "sha256": "9244b3bfc24d4d63c1a6b45f92ad6fc3021e05af06b088eb6b26a161b31c0e61"
+    },
+    "0003_durable_creative_tasks.sql": {
+      "bytes": 2579,
+      "sha256": "6824ead47bb7ab9bbd82c93e0dea4de2871aa08bd83b62dcbf720b931d679571"
+    },
+    "0005_model_invocation_allowances.sql": {
+      "bytes": 1754,
+      "sha256": "c5d1d9d420454dd061beba71685daa0aed74eeffbda60d8fa04124cee07548eb"
+    },
+    "owner_release_fixture.py": {
+      "bytes": 21647,
+      "sha256": "5764458f0b0b772ad76cbbe0600a40d4fa135144b6e1d9c6374aca29d5dbf45e"
+    },
+    "owner_release_maintenance.py": {
+      "bytes": 3985,
+      "sha256": "69a6d359d908887e5fe74d8389375d1a7bcc9343645ea10c8ef24b64d84787db"
+    },
+    "root_runtime_control.py": {
+      "bytes": 22805,
+      "sha256": "3c0be2fb80d20c9de73731926e358008d5fd1d773c75986fa7f6851eabfdbb30"
+    },
+    "runtime_guardian.py": {
+      "bytes": 15499,
+      "sha256": "c8709ad41dfd324b155e103b7b60aac568908ef6c824937798a63860777dea6d"
+    },
+    "runtime_guardian_entry.py": {
+      "bytes": 4447,
+      "sha256": "cd539e9c4016f57bd9c262fbe73175765b905d66b6503f45d136408b3e859122"
+    },
+    "baseline/management-web/.vite/manifest.json": {
+      "bytes": 22342,
+      "sha256": "a2c558f5742091d848c7c66260de80a3f6fea2b86adbf5bccf8ff3fc54aa535f"
+    },
+    "baseline/management-web/assets/AfterSalesOperationsPage-BZeEaj2E.js": {
+      "bytes": 26389,
+      "sha256": "bdf6abb64822f05ef61e68506ae1ec5c1f5d338b3420f1701c1f663660680e06"
+    },
+    "baseline/management-web/assets/AfterSalesOperationsSections-ljnCmX4d.js": {
+      "bytes": 27689,
+      "sha256": "7b08a949da17a67fc4746d87ab36e355daecbc2c2ec5cc60796f70ed49c50d0d"
+    },
+    "baseline/management-web/assets/AiExperienceSettings-DIHytBCC.js": {
+      "bytes": 17587,
+      "sha256": "1d0d95897d7b1aa3abaf432119b5e54d9d2acb7a31638cb126d002aece662eaa"
+    },
+    "baseline/management-web/assets/AiExperienceSettings-MfFRhNW0.css": {
+      "bytes": 11294,
+      "sha256": "4e305fb35d2a872a3a9bfcfe6de24b9f4f6bf6ec49dc6eb74c87707365c38271"
+    },
+    "baseline/management-web/assets/AiManualTasks-Cnk5eFZV.js": {
+      "bytes": 5246,
+      "sha256": "108d56bc2cb68940903b8416e366dcd04a4aed5f6faa3c5ab77c2997a5b1a752"
+    },
+    "baseline/management-web/assets/AiOperationsSettings-Db9ULa9O.js": {
+      "bytes": 7062,
+      "sha256": "f0bc40be0033e9165f7ff484937f670a16087640c09606a49c344becea80568c"
+    },
+    "baseline/management-web/assets/AiTaskList-C1s-nslq.js": {
+      "bytes": 4383,
+      "sha256": "41226cb833b380a9156197fb3bf161601eb32315f29a0a501052d4a5f07cf019"
+    },
+    "baseline/management-web/assets/CatalogImage-BTzQuDXG.js": {
+      "bytes": 608,
+      "sha256": "fb1fb9faa5b9e796befb89701dfd6a787bb3f1ae347366c578d559e75d533e32"
+    },
+    "baseline/management-web/assets/ContentSafetyPanel-DI0SeYvK.js": {
+      "bytes": 16128,
+      "sha256": "2f01972ea1ad67940aca13571674f3b6332a316f5c103f57112731ec521b3201"
+    },
+    "baseline/management-web/assets/ManagementAccounts-CdwMslEX.js": {
+      "bytes": 7389,
+      "sha256": "b63cd11d3ac990fbdfb2e9b92c6a9dc603efe3c4844957022f6917eca92e278d"
+    },
+    "baseline/management-web/assets/ManagementAuthPage-CaDw-osK.js": {
+      "bytes": 13916,
+      "sha256": "c00710dcd7e10de7dad35be503685ca7e9441d37f54aec329c4b6792d8dbb322"
+    },
+    "baseline/management-web/assets/ManagementConsoleFrame-B9gBIKiC.css": {
+      "bytes": 1160,
+      "sha256": "f2ca9bfb2fc8831780bda418ddb2896e7315a1808eca3fd55b23cf0a962bb604"
+    },
+    "baseline/management-web/assets/ManagementConsoleFrame-zbOsxcZQ.js": {
+      "bytes": 5517,
+      "sha256": "40fded684c15da0632cba6164aeacf39353f20cb7b082f8e7db0194edbad09eb"
+    },
+    "baseline/management-web/assets/ManagementSplitView-CK3mR6jY.js": {
+      "bytes": 1501,
+      "sha256": "4286f771dce73ae9734ce1d7a3f4e66dbe02c5c42c2cddde77309e7dce6f4f10"
+    },
+    "baseline/management-web/assets/MerchantInventoryCenter-B83TGrb8.js": {
+      "bytes": 8355,
+      "sha256": "01605b632be159e53394d2713148268261541f4916887c775476fe33af1cec55"
+    },
+    "baseline/management-web/assets/MerchantManufacturingPanel-BBzyubRn.js": {
+      "bytes": 42094,
+      "sha256": "6008b67299449efb7f90773eba33e02c0483991e9c9467aacb982a72e2023979"
+    },
+    "baseline/management-web/assets/MerchantOrderManagementPage-BBQXmqum.js": {
+      "bytes": 39861,
+      "sha256": "bc9bb9bfa295c1c20b1882a5d791c6809519a9b3225aa528981d6a8ed5ed4583"
+    },
+    "baseline/management-web/assets/MerchantProductCategoryField-DSFglcgX.js": {
+      "bytes": 3877,
+      "sha256": "aa37e67c0f1970acaf0f4df31969e9cb8b3635f713ed4027a045fe3b0f95cb10"
+    },
+    "baseline/management-web/assets/MerchantProductImportPanel-Do8ImA7g.js": {
+      "bytes": 11766,
+      "sha256": "a7a94a46d37d736915f12269f76724eba8883196406b87159acc0ada643de113"
+    },
+    "baseline/management-web/assets/MerchantProductPolicySection-DaiS0dxo.js": {
+      "bytes": 5977,
+      "sha256": "ef496974a1c200f24827c6de410943043deaa628a055c1ff4aa1470d60db881d"
+    },
+    "baseline/management-web/assets/MerchantProductVariantManager-BA9_5Xmf.js": {
+      "bytes": 18181,
+      "sha256": "8797b72995d9893371e3ea6295ee94ffd05e7e1adeace3355a67677c4a91ced2"
+    },
+    "baseline/management-web/assets/MerchantSettlementPage-llGpfl_u.js": {
+      "bytes": 10444,
+      "sha256": "9f5916ab340ebb1d9e590b53e975962283007cdd2b58cce90483a38a2d3556fe"
+    },
+    "baseline/management-web/assets/PlatformAdminCenterPage-Ssp2Byj4.js": {
+      "bytes": 30707,
+      "sha256": "fd5a1a91efbe360881c9353b8bd2fdd802b544cfb4bd8d823dc06fcd912c8d9e"
+    },
+    "baseline/management-web/assets/PlatformCategoryManager-BJnj3hOf.js": {
+      "bytes": 10133,
+      "sha256": "76a75cead2d3f4135b907ec23638f0abf2ac50dc9124a32ee17306d968601a59"
+    },
+    "baseline/management-web/assets/PlatformCrowdfundingPages-Y7rwZjBI.js": {
+      "bytes": 10479,
+      "sha256": "c707f6aa1d5bb2ee28476a7de3e1c12ee4a524ebef6815176176c81a790e4596"
+    },
+    "baseline/management-web/assets/PlatformFinance-DBQzPvPU.js": {
+      "bytes": 12905,
+      "sha256": "8a6351e8053ce91fcfd664f2a9beba852ffa9e0b191bfb446a7b37ca13004e52"
+    },
+    "baseline/management-web/assets/PlatformOrderManagementPage-5eLYnccf.js": {
+      "bytes": 19245,
+      "sha256": "eb36974cd011dd8e61eac23582ad29140e5838d8463bb5d6800a26438fa57035"
+    },
+    "baseline/management-web/assets/PlatformProductReviewPage-D-zkz5br.js": {
+      "bytes": 20226,
+      "sha256": "3ae166cd1ed7a28eecba774f71a87bb3c62d07cd50bea1c49cae98730e66bf21"
+    },
+    "baseline/management-web/assets/PlatformStoreReviewPage-D8GA1_0J.js": {
+      "bytes": 21151,
+      "sha256": "f8dea6723477ae9ec7fd89f65c420d33b6df1d2a8df44ba3831924d4d8b1d916"
+    },
+    "baseline/management-web/assets/PolicyEditor-C7XaWpTy.js": {
+      "bytes": 15401,
+      "sha256": "7dbd3f4d33fb9662862d7de096ffdc5ca99f9f8e97dec539cd424387addd6611"
+    },
+    "baseline/management-web/assets/PrivateRecoveryPanel-BoZZ24Dv.js": {
+      "bytes": 19541,
+      "sha256": "e340926619037c25160c43cfc99c282ce0d94640a0fb018ae90b592a8a0797ec"
+    },
+    "baseline/management-web/assets/PublicationReview-C54H8Dq1.js": {
+      "bytes": 8732,
+      "sha256": "d9f9ba66d60343dce1de0074b5efd007e70a596e883ca0ac0688d19e356b0f5c"
+    },
+    "baseline/management-web/assets/RefundAllocationPanel-Dko0N0lo.js": {
+      "bytes": 23656,
+      "sha256": "d7846aee5e527d86c70936e0a080b9138010c199ed2bec797c1655fd50db0fcc"
+    },
+    "baseline/management-web/assets/StoreCrowdfundingPage-CoCHwoFJ.js": {
+      "bytes": 14051,
+      "sha256": "e5f069c7db449ff9057dab98724c3a5310c5235f3df16423eb2d2c9cff91e62d"
+    },
+    "baseline/management-web/assets/StoreOnboarding-BvY0zi_y.js": {
+      "bytes": 7306,
+      "sha256": "bca3680264b4cfe8c44a3056f73b4d3af04316fb230012875288644752190a40"
+    },
+    "baseline/management-web/assets/StoreProductConsoleView-DAFMe1k4.js": {
+      "bytes": 21111,
+      "sha256": "c6db68b080292697f6904c5d959db4de576603dba68d1a060ce0c3ebefac4c4d"
+    },
+    "baseline/management-web/assets/StoreProductManagerPage-DD4rNlbC.js": {
+      "bytes": 37015,
+      "sha256": "9fb79d0a282450aade1a977c819dd2914d07f48ad3a579d8381c6a3fde7041c9"
+    },
+    "baseline/management-web/assets/StoreProfile-B_II9rOe.js": {
+      "bytes": 5069,
+      "sha256": "5f165bbcbfacec2ea1178e0401248c091775504cb00ec7ab314b88efe0a25f20"
+    },
+    "baseline/management-web/assets/UserManagement-6xTW-VAl.js": {
+      "bytes": 8013,
+      "sha256": "938348982378d9a3ea46cd661259b20ac7c3befa43a3565e569c78ccd39a4c84"
+    },
+    "baseline/management-web/assets/api-B-luRSDD.js": {
+      "bytes": 1556,
+      "sha256": "6f2d9547a90dae252a160138a375975c833ef7792c8982015cbfa2e3e77a2960"
+    },
+    "baseline/management-web/assets/api-DAJFcJIt.js": {
+      "bytes": 6635,
+      "sha256": "399bf72932e9bc06534b1451a8d43d62cb615777fb3a28aab8807d541c7a0489"
+    },
+    "baseline/management-web/assets/categoryApi-D83odq6c.js": {
+      "bytes": 513,
+      "sha256": "abd9712218424ea479ec4da2961767c65d7c5d768018c49e42af0ae2d7de070e"
+    },
+    "baseline/management-web/assets/icons-sOyY6v9A.js": {
+      "bytes": 31563,
+      "sha256": "a2ed433b3b2b7ca5fc23b6dc87f731631b3dc992f3c6fdedcd975c4dc6031187"
+    },
+    "baseline/management-web/assets/inventoryClient-CSg10UA5.js": {
+      "bytes": 2918,
+      "sha256": "5dc50a2c8c215e1088282db3e273d9888f0e0fa6cadf173b5ef9dc63c25f195b"
+    },
+    "baseline/management-web/assets/inventoryContract-di9uvA5Y.js": {
+      "bytes": 14683,
+      "sha256": "3aefdd9093d1be6172793de791cf6890ce2ae2f003e82e59232017c82ecbb943"
+    },
+    "baseline/management-web/assets/inventoryController-zQZp_2xi.js": {
+      "bytes": 6844,
+      "sha256": "235acc1846c68b51575eef9b87f2e4232023182fb7b4053d7719b0884c5f7666"
+    },
+    "baseline/management-web/assets/management-BQvf1MeR.css": {
+      "bytes": 60889,
+      "sha256": "e6aa34c4e8529a0d02dc33e65c6e1934a6e16eac2d7602ddbb06af9aaaca5c43"
+    },
+    "baseline/management-web/assets/management-Bpij5Xft.js": {
+      "bytes": 43957,
+      "sha256": "f4fcf2cf245e25c389c229410e71f9d4235b54dcbd7c6c40ca65a10cad0e8947"
+    },
+    "baseline/management-web/assets/management-auth-BGRGeoYr.css": {
+      "bytes": 7752,
+      "sha256": "c021a6f935826602631d50cd533a13023325d2e75a6dda5bc2103b4f6c2da0ea"
+    },
+    "baseline/management-web/assets/managementLabels-DD5s5dPN.js": {
+      "bytes": 1004,
+      "sha256": "e6a310d22be0b4165731d237d11010ea9288ae388fc362b3bc497b0fab4b647f"
+    },
+    "baseline/management-web/assets/operationsClient-sqeQfxZj.js": {
+      "bytes": 2227,
+      "sha256": "95e2ea6e1cb2e6d965e54a8434f1ea91a0535bfc46e6eeec99e4dcb49564f5f4"
+    },
+    "baseline/management-web/assets/operationsController-C33gUkGj.js": {
+      "bytes": 5066,
+      "sha256": "6d4d560907293c5855c5cdf5e6f445b41bc936f6dc732d557418649eed78a9d2"
+    },
+    "baseline/management-web/assets/react-vendor-BTLGzrhD.js": {
+      "bytes": 176365,
+      "sha256": "3f14c5b8aed08de8ce73b6937af7bf4f71351a9d0aaaa01888b0859942feb36b"
+    },
+    "baseline/management-web/assets/useManagementPage-RTG5Cg9x.js": {
+      "bytes": 921,
+      "sha256": "6943a283482120d597902d4ddf7b450dfce47fca48d1b1909d54be5c3402a6b3"
+    },
+    "baseline/management-web/assets/useOrderQueue-Bb20RKPs.js": {
+      "bytes": 3106,
+      "sha256": "c139a96c720aa75783c9577b012c567a810c0b7f149d7cdc5afc749f12b2c3ba"
+    },
+    "baseline/management-web/assets/vendor-CeReGQmr.js": {
+      "bytes": 29767,
+      "sha256": "33290a254f0f00abb9f29014b265a0158586dbddc58083a6f7f6c70e2f8d0259"
+    },
+    "baseline/management-web/index.html": {
+      "bytes": 772,
+      "sha256": "63b788109d571f9b748abd7e586de28a80db36af1a5e24f1aa29d418b316709d"
+    },
+    "baseline/management-web/management-web-manifest.json": {
+      "bytes": 11889,
+      "sha256": "7e6c251224c05d9a06f7d59dfbd6e4fdd57be27b30223d456b245bac83a166de"
+    },
+    "baseline/operations/agent-allowance.py": {
+      "bytes": 1724,
+      "sha256": "c1137df25bcbbdd892521ff1dd89f4d12ca8b0ed9ee3cd0629235d14ab2e80c8"
+    },
+    "baseline/operations/agent-schema.py": {
+      "bytes": 8859,
+      "sha256": "3776e87f9508f92f4f8099d6bcd6979e3a6ece2388df78115bbc56af4a4deb1b"
+    },
+    "baseline/operations/ai-digital-model-v1.png": {
+      "bytes": 1839859,
+      "sha256": "079c8876216e8e504ca8630082655f565ff44ccf033b45357a0b7e4648136847"
+    },
+    "baseline/operations/api-environment.json": {
+      "bytes": 5326,
+      "sha256": "8f2d5fad6e981faf4590772f1aeefcb7e372d057a25f75a25fb08826e639355f"
+    },
+    "baseline/operations/api-review-probe.mjs": {
+      "bytes": 3077,
+      "sha256": "5b48d41a168fb62fc20727a178017b1bf0c7416a7e575500004095873289f876"
+    },
+    "baseline/operations/api-schema.mjs": {
+      "bytes": 4658,
+      "sha256": "1eb6be1c1e976ed4c010732d19b524417878693f3234dbf1414b41ddfd778b07"
+    },
+    "baseline/operations/api-start.mjs": {
+      "bytes": 4586,
+      "sha256": "8609aefbeaff083c7052ba7fbe516a45364f0a76efe937680f8a64c713c27fc4"
+    },
+    "baseline/operations/backup-cipher.mjs": {
+      "bytes": 3078,
+      "sha256": "ba38a2b906fcd761cad0f0e85cd5296bd805524e271aadeecaf4220203228af2"
+    },
+    "baseline/operations/deployment-common.py": {
+      "bytes": 10161,
+      "sha256": "087c757c62e93992b041b44af16ebe4730d073e9900d6f4d0dd48fb1972c7e07"
+    },
+    "baseline/operations/deployment-database.py": {
+      "bytes": 14827,
+      "sha256": "aaf4ac9b5ec2f1f2505b2dfa83c4ed28affdd051eaa921f9ab71bbb08adc55f7"
+    },
+    "baseline/operations/designer-bind-resources.mjs": {
+      "bytes": 2145,
+      "sha256": "33023bf8ade9d434b7030766aa2ed8f70787c4831614cba5be4edc3eb8679db5"
+    },
+    "baseline/operations/designer-deployment-contract.json": {
+      "bytes": 345,
+      "sha256": "50da7c637dc7f712cf7f64e21de343355b58ed949e1794abd32820d491f4751a"
+    },
+    "baseline/operations/model-allowance.json": {
+      "bytes": 754,
+      "sha256": "b01699c923f24792d87411275ac55e6bbf0ccb29f1fabf7f25c342b55f348aab"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/agent-start.py": {
+      "bytes": 4215,
+      "sha256": "315282b66801248e86c366bba04009c2fa84ac6523f50a504513cbcb381c135b"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/api-start.mjs": {
+      "bytes": 4692,
+      "sha256": "4a70ba4f47c750af49c96b1d444f64cfab95cf17230bfb0ddf0cc1171b3c5915"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/designer-bind-resources.mjs": {
+      "bytes": 2146,
+      "sha256": "d8b297395261e211c3cc767f4b664171eef8cdc044fedd66456e8fa5f6b4b9bb"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/designer-deployment-contract.json": {
+      "bytes": 356,
+      "sha256": "b60658f21e5055ecd6fd5e24a0d1462f25b903131ef6c8dacfa455296af79830"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/ido-candidate-34bcd68236c945dcaa6c181b1d505867-realm.json": {
+      "bytes": 1567,
+      "sha256": "c353067cbbfa6de5f9d959351848974f4a124b4dc17c530b44961ea55fd6a39a"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/ido-login-reference.png": {
+      "bytes": 1447803,
+      "sha256": "0d6abd2dedba0fe2af86d1f502ab4fed8c063832fb22dec7e594484a552615d8"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/ido-login.css": {
+      "bytes": 5867,
+      "sha256": "d66080dcf8d8afeb9bc91a0b1af08a2323fcc63ae9ac173fed2b9f9cba21250a"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/ido-login.ftl": {
+      "bytes": 4010,
+      "sha256": "994b7c8c047f8386802f1eca4b08af3c93b797b76a37c4281139eb07b7fbe2df"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/ido-login.js": {
+      "bytes": 1539,
+      "sha256": "58b8d95faf5d99a3e9b3c613fa663412676a75c6c451f45d992d61e7a721ce74"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/ido-messages-en.properties": {
+      "bytes": 1218,
+      "sha256": "cd47cd5385aebcaf19ed8a9b08930942abd22da061fbd8e86f16c6210cb8d283"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/ido-messages-zh-CN.properties": {
+      "bytes": 1214,
+      "sha256": "73dd35593ad7d5fc8c958c1b816c7a61c17662046990aaf0f3b7a8626bf3f30f"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/ido-native-auth.jar": {
+      "bytes": 32962,
+      "sha256": "3c59332acf47f96e3c6354302ff18f47ee69dab5890fe39c5ed412260bd59f55"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/ido-native-setup.json": {
+      "bytes": 312,
+      "sha256": "d4dc8b813b2e951b61bba0fcc6f645f5938e329921544668b2b42e14b9145425"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/ido-platform-realm.json": {
+      "bytes": 7042,
+      "sha256": "c6ae5abd5318bde358b6e6eb3cee4da6a875b33baae0608ad320d4983954ebf1"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/ido-store-realm.json": {
+      "bytes": 7011,
+      "sha256": "3d5a5cc48dc59f9d6d8a8a64b834e9da5e2c6e8e4f1c248b74a77ed7d85d23ee"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/ido-theme.properties": {
+      "bytes": 138,
+      "sha256": "7225a87c3b09f43f36e243f086337a16d33e377a333e8dd41f79d1179eadab27"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/linux-ai-credentials.py": {
+      "bytes": 5908,
+      "sha256": "86e415b0a7fed6b6bdb67416e5a962f2e94101ace9b7e162b46e2ac6fe3619ac"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/remote-edge.mjs": {
+      "bytes": 15975,
+      "sha256": "91c557035f044f8006062e42512064371177f0cf1cf225081438c16f7376c9b0"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/service-start.sh": {
+      "bytes": 765,
+      "sha256": "14cad8a0ea5ba50f78375c30b69d7537b226c49a40a0995438231a6ff3ed76f2"
+    },
+    "baseline/runtime/linux-activation.py": {
+      "bytes": 5652,
+      "sha256": "3496de8a83b1f1ed0bef89f5d01e1fb3fcdda0de4b51a62e68f96200689e287c"
+    },
+    "baseline/runtime/linux-admission.py": {
+      "bytes": 1622,
+      "sha256": "e6b81f4a3543edc3a9d63dff1ab9add09b9a9252f1540c0e6e22eb8602f1acc2"
+    },
+    "baseline/runtime/linux-ai-credentials.py": {
+      "bytes": 5908,
+      "sha256": "86e415b0a7fed6b6bdb67416e5a962f2e94101ace9b7e162b46e2ac6fe3619ac"
+    },
+    "baseline/runtime/linux-credentials.py": {
+      "bytes": 8195,
+      "sha256": "124b4fc5c371dcf479d4c7993454bea7f3289bae561ad3d39e89c4d77e5376e3"
+    },
+    "baseline/runtime/linux-docker.py": {
+      "bytes": 22812,
+      "sha256": "00e6db307c67ce9b32d67aee00650bd945d915ef26b0af4f1bc0260847483599"
+    },
+    "baseline/runtime/linux-health.py": {
+      "bytes": 11316,
+      "sha256": "207d5b94b26e93c67d0104305c368b7eaf75ff72cf7438c2908389007e70b129"
+    },
+    "baseline/runtime/linux-receive.py": {
+      "bytes": 14281,
+      "sha256": "7651e02808256123abdcc61c922212e819b300dbf548d9dda01382f48f7e35a3"
+    },
+    "baseline/runtime/linux-recovery.py": {
+      "bytes": 8963,
+      "sha256": "ce05a56b71b14c1e2ff19361012748c12b69c9785a2f99687a6feccc8bcdabda"
+    },
+    "baseline/runtime/linux-release.py": {
+      "bytes": 9141,
+      "sha256": "ef683bad9af21bc76a44613305b4266504540991aec2d9aa21a7ee8905dd3e42"
+    },
+    "baseline/runtime/linux-runner.py": {
+      "bytes": 7410,
+      "sha256": "c18f5573fdc652eb1ffb37a02167c0207e43354513e7ab218701b9e6b69015fb"
+    },
+    "baseline/runtime/linux-runtime-template.json": {
+      "bytes": 26692,
+      "sha256": "962cde5c3cb82b131f04e476c82c4df6371f91d66da656f2ea02ae27c0e50f28"
+    },
+    "baseline/runtime/linux-runtime.py": {
+      "bytes": 7860,
+      "sha256": "cf517ac284e3eb9711609b9431297c6d2841a8679da18217f6cf9a2072fe5d7f"
+    },
+    "baseline/runtime/linux-seal.py": {
+      "bytes": 16658,
+      "sha256": "7e4c2cb492b5d9b5e80ce41e39b7ef8016791ba75884016d0c93ba6813f1119c"
+    },
+    "baseline/runtime/linux-service.py": {
+      "bytes": 3310,
+      "sha256": "94074efacb21c018784cf6774355fc8cf0b187fc26c9cba7f5291043e3270bc0"
+    },
+    "baseline/runtime/linux-start.py": {
+      "bytes": 20826,
+      "sha256": "d3aa77cf04f71c9d53fba2879929a346c033de8a6dac1fe49551cf6a595184c9"
+    },
+    "baseline/runtime/linux-state.py": {
+      "bytes": 13461,
+      "sha256": "bb88e338bcdb8682f3a312bd33384e004205929149c493fdf92a64a7f1f95a04"
+    },
+    "baseline/runtime/linux-supervisor.py": {
+      "bytes": 18667,
+      "sha256": "9428857cc36e03b62ae4141791170ad113275db51378f9453115c024b7af6e23"
+    },
+    "baseline/runtime/linux-tls.py": {
+      "bytes": 10432,
+      "sha256": "3cce2835f9a18f6ce4d8b38720e9c764d550b472aab856994793ac469954d033"
+    },
+    "baseline/ai-deployment-manifest.json": {
+      "bytes": 66674,
+      "sha256": "8ecd7cbb7f1237909cb33dddeab747000f591c0aeb5323ccc036a539dea0f49a"
+    },
+    "pipeline-source-names.json": {
+      "bytes": 1060,
+      "sha256": "b94231b6d84add924663954f48b6f6482bde88f3c28fe230280a6ff7a98ae893"
+    },
+    "candidate/management-web/.vite/manifest.json": {
+      "bytes": 22342,
+      "sha256": "a2c558f5742091d848c7c66260de80a3f6fea2b86adbf5bccf8ff3fc54aa535f"
+    },
+    "candidate/management-web/assets/AfterSalesOperationsPage-BZeEaj2E.js": {
+      "bytes": 26389,
+      "sha256": "bdf6abb64822f05ef61e68506ae1ec5c1f5d338b3420f1701c1f663660680e06"
+    },
+    "candidate/management-web/assets/AfterSalesOperationsSections-ljnCmX4d.js": {
+      "bytes": 27689,
+      "sha256": "7b08a949da17a67fc4746d87ab36e355daecbc2c2ec5cc60796f70ed49c50d0d"
+    },
+    "candidate/management-web/assets/AiExperienceSettings-DIHytBCC.js": {
+      "bytes": 17587,
+      "sha256": "1d0d95897d7b1aa3abaf432119b5e54d9d2acb7a31638cb126d002aece662eaa"
+    },
+    "candidate/management-web/assets/AiExperienceSettings-MfFRhNW0.css": {
+      "bytes": 11294,
+      "sha256": "4e305fb35d2a872a3a9bfcfe6de24b9f4f6bf6ec49dc6eb74c87707365c38271"
+    },
+    "candidate/management-web/assets/AiManualTasks-Cnk5eFZV.js": {
+      "bytes": 5246,
+      "sha256": "108d56bc2cb68940903b8416e366dcd04a4aed5f6faa3c5ab77c2997a5b1a752"
+    },
+    "candidate/management-web/assets/AiOperationsSettings-Db9ULa9O.js": {
+      "bytes": 7062,
+      "sha256": "f0bc40be0033e9165f7ff484937f670a16087640c09606a49c344becea80568c"
+    },
+    "candidate/management-web/assets/AiTaskList-C1s-nslq.js": {
+      "bytes": 4383,
+      "sha256": "41226cb833b380a9156197fb3bf161601eb32315f29a0a501052d4a5f07cf019"
+    },
+    "candidate/management-web/assets/CatalogImage-BTzQuDXG.js": {
+      "bytes": 608,
+      "sha256": "fb1fb9faa5b9e796befb89701dfd6a787bb3f1ae347366c578d559e75d533e32"
+    },
+    "candidate/management-web/assets/ContentSafetyPanel-DI0SeYvK.js": {
+      "bytes": 16128,
+      "sha256": "2f01972ea1ad67940aca13571674f3b6332a316f5c103f57112731ec521b3201"
+    },
+    "candidate/management-web/assets/ManagementAccounts-CdwMslEX.js": {
+      "bytes": 7389,
+      "sha256": "b63cd11d3ac990fbdfb2e9b92c6a9dc603efe3c4844957022f6917eca92e278d"
+    },
+    "candidate/management-web/assets/ManagementAuthPage-CaDw-osK.js": {
+      "bytes": 13916,
+      "sha256": "c00710dcd7e10de7dad35be503685ca7e9441d37f54aec329c4b6792d8dbb322"
+    },
+    "candidate/management-web/assets/ManagementConsoleFrame-B9gBIKiC.css": {
+      "bytes": 1160,
+      "sha256": "f2ca9bfb2fc8831780bda418ddb2896e7315a1808eca3fd55b23cf0a962bb604"
+    },
+    "candidate/management-web/assets/ManagementConsoleFrame-zbOsxcZQ.js": {
+      "bytes": 5517,
+      "sha256": "40fded684c15da0632cba6164aeacf39353f20cb7b082f8e7db0194edbad09eb"
+    },
+    "candidate/management-web/assets/ManagementSplitView-CK3mR6jY.js": {
+      "bytes": 1501,
+      "sha256": "4286f771dce73ae9734ce1d7a3f4e66dbe02c5c42c2cddde77309e7dce6f4f10"
+    },
+    "candidate/management-web/assets/MerchantInventoryCenter-B83TGrb8.js": {
+      "bytes": 8355,
+      "sha256": "01605b632be159e53394d2713148268261541f4916887c775476fe33af1cec55"
+    },
+    "candidate/management-web/assets/MerchantManufacturingPanel-BBzyubRn.js": {
+      "bytes": 42094,
+      "sha256": "6008b67299449efb7f90773eba33e02c0483991e9c9467aacb982a72e2023979"
+    },
+    "candidate/management-web/assets/MerchantOrderManagementPage-BBQXmqum.js": {
+      "bytes": 39861,
+      "sha256": "bc9bb9bfa295c1c20b1882a5d791c6809519a9b3225aa528981d6a8ed5ed4583"
+    },
+    "candidate/management-web/assets/MerchantProductCategoryField-DSFglcgX.js": {
+      "bytes": 3877,
+      "sha256": "aa37e67c0f1970acaf0f4df31969e9cb8b3635f713ed4027a045fe3b0f95cb10"
+    },
+    "candidate/management-web/assets/MerchantProductImportPanel-Do8ImA7g.js": {
+      "bytes": 11766,
+      "sha256": "a7a94a46d37d736915f12269f76724eba8883196406b87159acc0ada643de113"
+    },
+    "candidate/management-web/assets/MerchantProductPolicySection-DaiS0dxo.js": {
+      "bytes": 5977,
+      "sha256": "ef496974a1c200f24827c6de410943043deaa628a055c1ff4aa1470d60db881d"
+    },
+    "candidate/management-web/assets/MerchantProductVariantManager-BA9_5Xmf.js": {
+      "bytes": 18181,
+      "sha256": "8797b72995d9893371e3ea6295ee94ffd05e7e1adeace3355a67677c4a91ced2"
+    },
+    "candidate/management-web/assets/MerchantSettlementPage-llGpfl_u.js": {
+      "bytes": 10444,
+      "sha256": "9f5916ab340ebb1d9e590b53e975962283007cdd2b58cce90483a38a2d3556fe"
+    },
+    "candidate/management-web/assets/PlatformAdminCenterPage-Ssp2Byj4.js": {
+      "bytes": 30707,
+      "sha256": "fd5a1a91efbe360881c9353b8bd2fdd802b544cfb4bd8d823dc06fcd912c8d9e"
+    },
+    "candidate/management-web/assets/PlatformCategoryManager-BJnj3hOf.js": {
+      "bytes": 10133,
+      "sha256": "76a75cead2d3f4135b907ec23638f0abf2ac50dc9124a32ee17306d968601a59"
+    },
+    "candidate/management-web/assets/PlatformCrowdfundingPages-Y7rwZjBI.js": {
+      "bytes": 10479,
+      "sha256": "c707f6aa1d5bb2ee28476a7de3e1c12ee4a524ebef6815176176c81a790e4596"
+    },
+    "candidate/management-web/assets/PlatformFinance-DBQzPvPU.js": {
+      "bytes": 12905,
+      "sha256": "8a6351e8053ce91fcfd664f2a9beba852ffa9e0b191bfb446a7b37ca13004e52"
+    },
+    "candidate/management-web/assets/PlatformOrderManagementPage-5eLYnccf.js": {
+      "bytes": 19245,
+      "sha256": "eb36974cd011dd8e61eac23582ad29140e5838d8463bb5d6800a26438fa57035"
+    },
+    "candidate/management-web/assets/PlatformProductReviewPage-D-zkz5br.js": {
+      "bytes": 20226,
+      "sha256": "3ae166cd1ed7a28eecba774f71a87bb3c62d07cd50bea1c49cae98730e66bf21"
+    },
+    "candidate/management-web/assets/PlatformStoreReviewPage-D8GA1_0J.js": {
+      "bytes": 21151,
+      "sha256": "f8dea6723477ae9ec7fd89f65c420d33b6df1d2a8df44ba3831924d4d8b1d916"
+    },
+    "candidate/management-web/assets/PolicyEditor-C7XaWpTy.js": {
+      "bytes": 15401,
+      "sha256": "7dbd3f4d33fb9662862d7de096ffdc5ca99f9f8e97dec539cd424387addd6611"
+    },
+    "candidate/management-web/assets/PrivateRecoveryPanel-BoZZ24Dv.js": {
+      "bytes": 19541,
+      "sha256": "e340926619037c25160c43cfc99c282ce0d94640a0fb018ae90b592a8a0797ec"
+    },
+    "candidate/management-web/assets/PublicationReview-C54H8Dq1.js": {
+      "bytes": 8732,
+      "sha256": "d9f9ba66d60343dce1de0074b5efd007e70a596e883ca0ac0688d19e356b0f5c"
+    },
+    "candidate/management-web/assets/RefundAllocationPanel-Dko0N0lo.js": {
+      "bytes": 23656,
+      "sha256": "d7846aee5e527d86c70936e0a080b9138010c199ed2bec797c1655fd50db0fcc"
+    },
+    "candidate/management-web/assets/StoreCrowdfundingPage-CoCHwoFJ.js": {
+      "bytes": 14051,
+      "sha256": "e5f069c7db449ff9057dab98724c3a5310c5235f3df16423eb2d2c9cff91e62d"
+    },
+    "candidate/management-web/assets/StoreOnboarding-BvY0zi_y.js": {
+      "bytes": 7306,
+      "sha256": "bca3680264b4cfe8c44a3056f73b4d3af04316fb230012875288644752190a40"
+    },
+    "candidate/management-web/assets/StoreProductConsoleView-DAFMe1k4.js": {
+      "bytes": 21111,
+      "sha256": "c6db68b080292697f6904c5d959db4de576603dba68d1a060ce0c3ebefac4c4d"
+    },
+    "candidate/management-web/assets/StoreProductManagerPage-DD4rNlbC.js": {
+      "bytes": 37015,
+      "sha256": "9fb79d0a282450aade1a977c819dd2914d07f48ad3a579d8381c6a3fde7041c9"
+    },
+    "candidate/management-web/assets/StoreProfile-B_II9rOe.js": {
+      "bytes": 5069,
+      "sha256": "5f165bbcbfacec2ea1178e0401248c091775504cb00ec7ab314b88efe0a25f20"
+    },
+    "candidate/management-web/assets/UserManagement-6xTW-VAl.js": {
+      "bytes": 8013,
+      "sha256": "938348982378d9a3ea46cd661259b20ac7c3befa43a3565e569c78ccd39a4c84"
+    },
+    "candidate/management-web/assets/api-B-luRSDD.js": {
+      "bytes": 1556,
+      "sha256": "6f2d9547a90dae252a160138a375975c833ef7792c8982015cbfa2e3e77a2960"
+    },
+    "candidate/management-web/assets/api-DAJFcJIt.js": {
+      "bytes": 6635,
+      "sha256": "399bf72932e9bc06534b1451a8d43d62cb615777fb3a28aab8807d541c7a0489"
+    },
+    "candidate/management-web/assets/categoryApi-D83odq6c.js": {
+      "bytes": 513,
+      "sha256": "abd9712218424ea479ec4da2961767c65d7c5d768018c49e42af0ae2d7de070e"
+    },
+    "candidate/management-web/assets/icons-sOyY6v9A.js": {
+      "bytes": 31563,
+      "sha256": "a2ed433b3b2b7ca5fc23b6dc87f731631b3dc992f3c6fdedcd975c4dc6031187"
+    },
+    "candidate/management-web/assets/inventoryClient-CSg10UA5.js": {
+      "bytes": 2918,
+      "sha256": "5dc50a2c8c215e1088282db3e273d9888f0e0fa6cadf173b5ef9dc63c25f195b"
+    },
+    "candidate/management-web/assets/inventoryContract-di9uvA5Y.js": {
+      "bytes": 14683,
+      "sha256": "3aefdd9093d1be6172793de791cf6890ce2ae2f003e82e59232017c82ecbb943"
+    },
+    "candidate/management-web/assets/inventoryController-zQZp_2xi.js": {
+      "bytes": 6844,
+      "sha256": "235acc1846c68b51575eef9b87f2e4232023182fb7b4053d7719b0884c5f7666"
+    },
+    "candidate/management-web/assets/management-BQvf1MeR.css": {
+      "bytes": 60889,
+      "sha256": "e6aa34c4e8529a0d02dc33e65c6e1934a6e16eac2d7602ddbb06af9aaaca5c43"
+    },
+    "candidate/management-web/assets/management-Bpij5Xft.js": {
+      "bytes": 43957,
+      "sha256": "f4fcf2cf245e25c389c229410e71f9d4235b54dcbd7c6c40ca65a10cad0e8947"
+    },
+    "candidate/management-web/assets/management-auth-BGRGeoYr.css": {
+      "bytes": 7752,
+      "sha256": "c021a6f935826602631d50cd533a13023325d2e75a6dda5bc2103b4f6c2da0ea"
+    },
+    "candidate/management-web/assets/managementLabels-DD5s5dPN.js": {
+      "bytes": 1004,
+      "sha256": "e6a310d22be0b4165731d237d11010ea9288ae388fc362b3bc497b0fab4b647f"
+    },
+    "candidate/management-web/assets/operationsClient-sqeQfxZj.js": {
+      "bytes": 2227,
+      "sha256": "95e2ea6e1cb2e6d965e54a8434f1ea91a0535bfc46e6eeec99e4dcb49564f5f4"
+    },
+    "candidate/management-web/assets/operationsController-C33gUkGj.js": {
+      "bytes": 5066,
+      "sha256": "6d4d560907293c5855c5cdf5e6f445b41bc936f6dc732d557418649eed78a9d2"
+    },
+    "candidate/management-web/assets/react-vendor-BTLGzrhD.js": {
+      "bytes": 176365,
+      "sha256": "3f14c5b8aed08de8ce73b6937af7bf4f71351a9d0aaaa01888b0859942feb36b"
+    },
+    "candidate/management-web/assets/useManagementPage-RTG5Cg9x.js": {
+      "bytes": 921,
+      "sha256": "6943a283482120d597902d4ddf7b450dfce47fca48d1b1909d54be5c3402a6b3"
+    },
+    "candidate/management-web/assets/useOrderQueue-Bb20RKPs.js": {
+      "bytes": 3106,
+      "sha256": "c139a96c720aa75783c9577b012c567a810c0b7f149d7cdc5afc749f12b2c3ba"
+    },
+    "candidate/management-web/assets/vendor-CeReGQmr.js": {
+      "bytes": 29767,
+      "sha256": "33290a254f0f00abb9f29014b265a0158586dbddc58083a6f7f6c70e2f8d0259"
+    },
+    "candidate/management-web/index.html": {
+      "bytes": 772,
+      "sha256": "63b788109d571f9b748abd7e586de28a80db36af1a5e24f1aa29d418b316709d"
+    },
+    "candidate/management-web/management-web-manifest.json": {
+      "bytes": 11889,
+      "sha256": "7e6c251224c05d9a06f7d59dfbd6e4fdd57be27b30223d456b245bac83a166de"
+    },
+    "candidate/operations/agent-allowance.py": {
+      "bytes": 1724,
+      "sha256": "c1137df25bcbbdd892521ff1dd89f4d12ca8b0ed9ee3cd0629235d14ab2e80c8"
+    },
+    "candidate/operations/agent-schema.py": {
+      "bytes": 8859,
+      "sha256": "3776e87f9508f92f4f8099d6bcd6979e3a6ece2388df78115bbc56af4a4deb1b"
+    },
+    "candidate/operations/ai-digital-model-v1.png": {
+      "bytes": 1839859,
+      "sha256": "079c8876216e8e504ca8630082655f565ff44ccf033b45357a0b7e4648136847"
+    },
+    "candidate/operations/api-environment.json": {
+      "bytes": 5326,
+      "sha256": "8f2d5fad6e981faf4590772f1aeefcb7e372d057a25f75a25fb08826e639355f"
+    },
+    "candidate/operations/api-review-probe.mjs": {
+      "bytes": 3077,
+      "sha256": "5b48d41a168fb62fc20727a178017b1bf0c7416a7e575500004095873289f876"
+    },
+    "candidate/operations/api-schema.mjs": {
+      "bytes": 4658,
+      "sha256": "1eb6be1c1e976ed4c010732d19b524417878693f3234dbf1414b41ddfd778b07"
+    },
+    "candidate/operations/api-start.mjs": {
+      "bytes": 4586,
+      "sha256": "8609aefbeaff083c7052ba7fbe516a45364f0a76efe937680f8a64c713c27fc4"
+    },
+    "candidate/operations/backup-cipher.mjs": {
+      "bytes": 3078,
+      "sha256": "ba38a2b906fcd761cad0f0e85cd5296bd805524e271aadeecaf4220203228af2"
+    },
+    "candidate/operations/deployment-common.py": {
+      "bytes": 10161,
+      "sha256": "087c757c62e93992b041b44af16ebe4730d073e9900d6f4d0dd48fb1972c7e07"
+    },
+    "candidate/operations/deployment-database.py": {
+      "bytes": 14827,
+      "sha256": "aaf4ac9b5ec2f1f2505b2dfa83c4ed28affdd051eaa921f9ab71bbb08adc55f7"
+    },
+    "candidate/operations/designer-bind-resources.mjs": {
+      "bytes": 2145,
+      "sha256": "33023bf8ade9d434b7030766aa2ed8f70787c4831614cba5be4edc3eb8679db5"
+    },
+    "candidate/operations/designer-deployment-contract.json": {
+      "bytes": 345,
+      "sha256": "50da7c637dc7f712cf7f64e21de343355b58ed949e1794abd32820d491f4751a"
+    },
+    "candidate/operations/model-allowance.json": {
+      "bytes": 754,
+      "sha256": "b01699c923f24792d87411275ac55e6bbf0ccb29f1fabf7f25c342b55f348aab"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/agent-start.py": {
+      "bytes": 4215,
+      "sha256": "315282b66801248e86c366bba04009c2fa84ac6523f50a504513cbcb381c135b"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/api-start.mjs": {
+      "bytes": 4682,
+      "sha256": "d91f23a2c62ee55fec3043962d5f26f647d5632769be514f35bc224dedf1878b"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/designer-bind-resources.mjs": {
+      "bytes": 2146,
+      "sha256": "f0c549f6fd18f091fad789558026e1a16126e9a2b3f3c2b9228854c3f0b8e3c8"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/designer-deployment-contract.json": {
+      "bytes": 346,
+      "sha256": "9c0bdb774b76270c77c2448062ae917dda4b1fc07c9e48d2d3d9855751903e95"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/ido-candidate-34bcd68236c945dcaa6c181b1d505867-realm.json": {
+      "bytes": 1567,
+      "sha256": "c353067cbbfa6de5f9d959351848974f4a124b4dc17c530b44961ea55fd6a39a"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/ido-login-reference.png": {
+      "bytes": 1447803,
+      "sha256": "0d6abd2dedba0fe2af86d1f502ab4fed8c063832fb22dec7e594484a552615d8"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/ido-login.css": {
+      "bytes": 5867,
+      "sha256": "d66080dcf8d8afeb9bc91a0b1af08a2323fcc63ae9ac173fed2b9f9cba21250a"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/ido-login.ftl": {
+      "bytes": 4010,
+      "sha256": "994b7c8c047f8386802f1eca4b08af3c93b797b76a37c4281139eb07b7fbe2df"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/ido-login.js": {
+      "bytes": 1539,
+      "sha256": "58b8d95faf5d99a3e9b3c613fa663412676a75c6c451f45d992d61e7a721ce74"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/ido-messages-en.properties": {
+      "bytes": 1218,
+      "sha256": "cd47cd5385aebcaf19ed8a9b08930942abd22da061fbd8e86f16c6210cb8d283"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/ido-messages-zh-CN.properties": {
+      "bytes": 1214,
+      "sha256": "73dd35593ad7d5fc8c958c1b816c7a61c17662046990aaf0f3b7a8626bf3f30f"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/ido-native-auth.jar": {
+      "bytes": 32962,
+      "sha256": "3c59332acf47f96e3c6354302ff18f47ee69dab5890fe39c5ed412260bd59f55"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/ido-native-setup.json": {
+      "bytes": 312,
+      "sha256": "d4dc8b813b2e951b61bba0fcc6f645f5938e329921544668b2b42e14b9145425"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/ido-platform-realm.json": {
+      "bytes": 7042,
+      "sha256": "c6ae5abd5318bde358b6e6eb3cee4da6a875b33baae0608ad320d4983954ebf1"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/ido-store-realm.json": {
+      "bytes": 7011,
+      "sha256": "3d5a5cc48dc59f9d6d8a8a64b834e9da5e2c6e8e4f1c248b74a77ed7d85d23ee"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/ido-theme.properties": {
+      "bytes": 138,
+      "sha256": "7225a87c3b09f43f36e243f086337a16d33e377a333e8dd41f79d1179eadab27"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/linux-ai-credentials.py": {
+      "bytes": 5908,
+      "sha256": "86e415b0a7fed6b6bdb67416e5a962f2e94101ace9b7e162b46e2ac6fe3619ac"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/remote-edge.mjs": {
+      "bytes": 15975,
+      "sha256": "91c557035f044f8006062e42512064371177f0cf1cf225081438c16f7376c9b0"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/service-start.sh": {
+      "bytes": 765,
+      "sha256": "14cad8a0ea5ba50f78375c30b69d7537b226c49a40a0995438231a6ff3ed76f2"
+    },
+    "candidate/runtime/linux-activation.py": {
+      "bytes": 5652,
+      "sha256": "3496de8a83b1f1ed0bef89f5d01e1fb3fcdda0de4b51a62e68f96200689e287c"
+    },
+    "candidate/runtime/linux-admission.py": {
+      "bytes": 1629,
+      "sha256": "2370211cae912d71fa98172a80a3221255a11edfe403f711bde2ec36d7965fbe"
+    },
+    "candidate/runtime/linux-ai-credentials.py": {
+      "bytes": 5908,
+      "sha256": "86e415b0a7fed6b6bdb67416e5a962f2e94101ace9b7e162b46e2ac6fe3619ac"
+    },
+    "candidate/runtime/linux-credentials.py": {
+      "bytes": 8195,
+      "sha256": "124b4fc5c371dcf479d4c7993454bea7f3289bae561ad3d39e89c4d77e5376e3"
+    },
+    "candidate/runtime/linux-docker.py": {
+      "bytes": 22812,
+      "sha256": "00e6db307c67ce9b32d67aee00650bd945d915ef26b0af4f1bc0260847483599"
+    },
+    "candidate/runtime/linux-health.py": {
+      "bytes": 11316,
+      "sha256": "207d5b94b26e93c67d0104305c368b7eaf75ff72cf7438c2908389007e70b129"
+    },
+    "candidate/runtime/linux-receive.py": {
+      "bytes": 14281,
+      "sha256": "7651e02808256123abdcc61c922212e819b300dbf548d9dda01382f48f7e35a3"
+    },
+    "candidate/runtime/linux-recovery.py": {
+      "bytes": 8963,
+      "sha256": "ce05a56b71b14c1e2ff19361012748c12b69c9785a2f99687a6feccc8bcdabda"
+    },
+    "candidate/runtime/linux-release.py": {
+      "bytes": 9148,
+      "sha256": "afeed1924d5f9c3d0edd77060064d4e1bc4d2a7569c06f428a8d0680ac03a100"
+    },
+    "candidate/runtime/linux-runner.py": {
+      "bytes": 7410,
+      "sha256": "c18f5573fdc652eb1ffb37a02167c0207e43354513e7ab218701b9e6b69015fb"
+    },
+    "candidate/runtime/linux-runtime-template.json": {
+      "bytes": 27588,
+      "sha256": "514466bc0ae60db8bc7657d55fdba8fb8db9800e4a2432602b344656ac14fc22"
+    },
+    "candidate/runtime/linux-runtime.py": {
+      "bytes": 7860,
+      "sha256": "2315ca9e797df5f1c999dfa4c837a6795261d0ec460b672490a4f6fe68343b85"
+    },
+    "candidate/runtime/linux-seal.py": {
+      "bytes": 16658,
+      "sha256": "7e4c2cb492b5d9b5e80ce41e39b7ef8016791ba75884016d0c93ba6813f1119c"
+    },
+    "candidate/runtime/linux-service.py": {
+      "bytes": 3317,
+      "sha256": "76d0fd3826c9c62c18cb904ca2cc7b2f4002b5899b5c34b085793288e5068bca"
+    },
+    "candidate/runtime/linux-start.py": {
+      "bytes": 22066,
+      "sha256": "0546a1bd7f8cd865a1263bc3bcaad675e76c94d012803880c16168d40ca8ce82"
+    },
+    "candidate/runtime/linux-state.py": {
+      "bytes": 13461,
+      "sha256": "bb88e338bcdb8682f3a312bd33384e004205929149c493fdf92a64a7f1f95a04"
+    },
+    "candidate/runtime/linux-supervisor.py": {
+      "bytes": 18667,
+      "sha256": "9428857cc36e03b62ae4141791170ad113275db51378f9453115c024b7af6e23"
+    },
+    "candidate/runtime/linux-tls.py": {
+      "bytes": 10432,
+      "sha256": "3cce2835f9a18f6ce4d8b38720e9c764d550b472aab856994793ac469954d033"
+    },
+    "candidate/ai-deployment-manifest.json": {
+      "bytes": 69753,
+      "sha256": "41c0df233cd52af3c214aab66563c7dc62a789da6234c64d08c96d51f3a0bc66"
+    },
+    "candidate/operations/launch0149-ledger.json": {
+      "bytes": 17487,
+      "sha256": "61a82d87eefde23a95d112607457152831e8054d8dbaf20bfc38eac9b710b772"
+    },
+    "candidate/operations/deletion-journal-control.mjs": {
+      "bytes": 4098,
+      "sha256": "ebc245f10ae9e88df8e82adefb908dbb11d3c881d2f6854c99016ae2392ac7cb"
+    },
+    "candidate/runtime/staged-owner.py": {
+      "bytes": 43881,
+      "sha256": "71759ca0e5c4cb2500d273f0bab890927b151433d4935027d83bae78c1192815"
+    },
+    "candidate/runtime/staged-protocol.py": {
+      "bytes": 13433,
+      "sha256": "0c67ed989cd453846db14b128b27e75ba7209acd8dbff6bd7ae88776820c060f"
+    },
+    "candidate/runtime/staged-runner.py": {
+      "bytes": 12953,
+      "sha256": "0c29b07bb9bf40f96fba51b40ec4f7bf7d551d5b9a507e96fc72592fffab58fd"
+    },
+    "candidate/runtime/staged-plan.json": {
+      "bytes": 1026,
+      "sha256": "68635ebb4050571ec7653bfcf4947c2b46d7d489a487f6bee05f386ea12e5b8e"
+    },
+    "docker-cli": {
+      "bytes": 40352920,
+      "sha256": "242c7a8de606afba2acada7c7af00d77f92c3601678b2f3a60911b49a892c722"
+    }
+  },
+  "stdout": {
+    "bytes": 78413,
+    "sha256": "28149b2c8750a6a18d7473e6aec2c8a214ff3eabf94dd92f260337236f62d199"
+  },
+  "stderr": {
+    "bytes": 132,
+    "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+  },
+  "sourcePinsStable": true,
+  "generationSourcePins": {
+    "existingOps/runtime-derive.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\runtime-derive.py",
+      "bytes": 17271,
+      "sha256": "6dce3237d21b5fec43e961621aec28da95af9b7fece03a0fbfcebfba54dec3c0"
+    },
+    "existingOps/journal-control.mjs": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\journal-control.mjs",
+      "bytes": 4098,
+      "sha256": "ebc245f10ae9e88df8e82adefb908dbb11d3c881d2f6854c99016ae2392ac7cb"
+    },
+    "ledgerSource/ai-experience-release-migrations.ts": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\server\\candidates\\ai-experience-release-migrations.ts",
+      "bytes": 328,
+      "sha256": "c03fcd1be53349f6052738903ac71a072a526eeb0c3e2e3578ca54638bac8bbd"
+    },
+    "testModules/staged-test-fixture.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\0149-owner-release-20261115-v9\\staged-test-fixture.py",
+      "bytes": 6226,
+      "sha256": "ccec860208a8b0c657cea3e5115871bb6fe789a531bb645a0896a30c7419645a"
+    },
+    "testModules/staged-runtime-derive.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\0149-owner-release-20261115-v9\\staged-runtime-derive.py",
+      "bytes": 11764,
+      "sha256": "2380891867a59db1ea95a5446a3e768605325e0db2c215bd575f8a91c62f0cc5"
+    },
+    "testModules/staged-owner.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\0149-owner-release-20261115-v9\\staged-owner.py",
+      "bytes": 43881,
+      "sha256": "71759ca0e5c4cb2500d273f0bab890927b151433d4935027d83bae78c1192815"
+    },
+    "testModules/staged-protocol.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\0149-owner-release-20261115-v9\\staged-protocol.py",
+      "bytes": 13433,
+      "sha256": "0c67ed989cd453846db14b128b27e75ba7209acd8dbff6bd7ae88776820c060f"
+    },
+    "testModules/staged-runner.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\0149-owner-release-20261115-v9\\staged-runner.py",
+      "bytes": 12953,
+      "sha256": "0c29b07bb9bf40f96fba51b40ec4f7bf7d551d5b9a507e96fc72592fffab58fd"
+    },
+    "testModules/test_staged_owner_linux.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\0149-owner-release-20261115-v9\\test_staged_owner_linux.py",
+      "bytes": 48450,
+      "sha256": "321eedb387a4a5e1f5c47dd8937909f244a973d91c3c55d8ccb9bc93a91e74d8"
+    }
+  }
+}

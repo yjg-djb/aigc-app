@@ -577,7 +577,12 @@ COMMIT;"""
             self._close_materials()
             self.journal.status('ready')
             self.phase.advance('services-ready')
-            return self.report()
+            result = self.report()
+            # Full service health and the live authority were just verified.
+            # Publish that completed check before the caller starts another
+            # expensive acceptance pass; never notify for partial promotion.
+            if self.lifecycle_callback is not None: self.lifecycle_callback(result)
+            return result
         except BaseException:
             try: self.stop()
             except BaseException as cleanup_error:

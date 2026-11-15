@@ -29,8 +29,8 @@ spec=importlib.util.spec_from_file_location('original_admission',HERE/'linux-adm
 G=importlib.util.module_from_spec(spec);spec.loader.exec_module(G)
 gate=types.SimpleNamespace(RECORD=G.RECORD,verify=lambda:G.verify(root/'admission'))
 
-def write(path,value,mode=0o400):
-    raw=B.canonical(value);fd=os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL,mode)
+def write(path,value,mode=0o400,*,journal_state=False):
+    raw=B.canonical(value)+(b'\n' if journal_state else b'');fd=os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL,mode)
     with os.fdopen(fd,'wb') as f:f.write(raw);f.flush();os.fsync(f.fileno())
 def wait(path):
     deadline=time.monotonic()+120
@@ -40,7 +40,7 @@ def wait(path):
 
 operation=config['operation'];state=config['state'];phase=config['phase'];verified=config['verified']
 assert os.getuid()==os.geteuid()==1000
-write(root/'owner/state.json',state,0o600);write(root/'owner'/('launch0149-phase-'+operation+'.json'),phase,0o600)
+write(root/'owner/state.json',state,0o600,journal_state=True);write(root/'owner'/('launch0149-phase-'+operation+'.json'),phase,0o600)
 activation=root/'owner'/('launch0149-activation-'+operation);activation.mkdir(mode=0o700)
 write(activation/'verified.json',verified)
 directory=os.open(root/'owner',os.O_RDONLY|os.O_DIRECTORY)

@@ -42,7 +42,7 @@ class StartTests(unittest.TestCase):
             t=self.journal.attempt(action);self.journal.authorize_dispatch(t)
             if action=='suppress-writers':self.control.apply(self.journal,t)
             self.journal.complete(t,'confirmed','a'*64,lambda *_:True)
-        self.files={str(H.SYSTEMD/(self.names[k]+'.d')/U.NAME):b'[Service]\nExecStart=\nExecStart=/usr/bin/sleep 120\n' for k in ('main','recovery')}
+        self.files={str(H.SYSTEMD/(self.names[k]+'.d')/U.NAME):b'[Service]\nExecStart=\nExecStart=/usr/bin/sleep 120\n'+(b'RuntimeMaxSec=1800\n' if k=='main' else b'') for k in ('main','recovery')}
         self.files[str(H.SYSTEMD/(self.names['main']+'.d')/U.NAME)]+=b'WatchdogSec=300\nNotifyAccess=main\n'
         configs={r['name']:copy.deepcopy(r['configuration']) for r in contract['units'] if r['name'] in (self.names['main'],self.names['recovery'])}
         for n,c in configs.items():
@@ -56,6 +56,12 @@ class StartTests(unittest.TestCase):
 
     def tearDown(self):
         H.command(['/usr/bin/systemctl','stop','--',*self.names.values()])
+        runtime=Path('/run/systemd/system')/(self.names['main']+'.d')
+        if runtime.exists():
+            assert set(p.name for p in runtime.iterdir())=={'zzzz-0149-runtime-handoff.conf'}
+            path=runtime/'zzzz-0149-runtime-handoff.conf'
+            assert path.is_file() and not path.is_symlink() and path.stat().st_uid==0
+            path.unlink();runtime.rmdir()
         for path in self.paths:
             folder=Path(str(path)+'.d')
             if folder.exists():
@@ -124,6 +130,28 @@ class StartTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'ALREADY_ATTEMPTED'):self.start.dispatch(t)
         self.assertEqual(len(starts),1);self.assertTrue(self.start.dispatched);self.blocked_other()
         self.assertEqual(self.journal.snapshot()['lastPhase'],'attempted')
+
+    def test_runtime_release_requires_explicit_exact_dropin(self):
+        self.start.dispatch(self.token())
+        deadline=time.monotonic()+5
+        while H.configuration(self.names['main'])['service']['WatchdogUSec']!=300000000:
+            self.assertLess(time.monotonic(),deadline);time.sleep(.02)
+        folder=Path('/run/systemd/system')/(self.names['main']+'.d');folder.mkdir(mode=0o755)
+        path=folder/'zzzz-0149-runtime-handoff.conf';raw=b'[Service]\nRuntimeMaxSec=infinity\n'
+        H.new_file(path,raw,0o444);H.command(['/usr/bin/systemctl','daemon-reload'])
+        value=H.command(['/usr/bin/systemctl','show','--value','--property=RuntimeMaxUSec','--',self.names['main']])
+        self.assertEqual(value.strip(),b'infinity')
+        with self.assertRaisesRegex(ValueError,'LOADED_CONFIGURATION'):self.start.verify()
+        self.assertTrue(self.start.verify(runtime_dropin=(path,raw)))
+        path.write_bytes(b'[Service]\nRuntimeMaxSec=1\n')
+        with self.assertRaisesRegex(ValueError,'RUNTIME_DROPIN'):self.start.verify(runtime_dropin=(path,raw))
+        self.blocked_other()
+
+    def test_runtime_release_cannot_precede_owner_dispatch(self):
+        path=Path('/run/systemd/system')/(self.names['main']+'.d')/'zzzz-0149-runtime-handoff.conf'
+        with self.assertRaisesRegex(ValueError,'RUNTIME_DROPIN'):
+            self.start.verify(runtime_dropin=(path,b'[Service]\nRuntimeMaxSec=infinity\n'))
+        self.assertFalse(self.start.dispatched);self.blocked_other()
 
 
 if __name__=='__main__':unittest.main(verbosity=2)

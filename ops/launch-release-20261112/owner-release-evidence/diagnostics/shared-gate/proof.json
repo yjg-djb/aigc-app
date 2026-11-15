@@ -1,0 +1,20 @@
+{
+  "container": "e779b45f89e225d12c5c00725249b237d14b4fddfe2adbb609c291e2d613f96f",
+  "output": {
+    "uid": 0,
+    "mode": "0o444"
+  },
+  "mounts": [
+    {
+      "Type": "bind",
+      "Source": "/run/desktop/mnt/host/wsl/ido-release-aa136c18d8554e608849fe83d20f9cc8",
+      "Destination": "/probe",
+      "Mode": "",
+      "RW": true,
+      "Propagation": "rprivate"
+    }
+  ],
+  "status": "passed",
+  "sameFileSystemVerified": true,
+  "cleanupConfirmed": true
+}

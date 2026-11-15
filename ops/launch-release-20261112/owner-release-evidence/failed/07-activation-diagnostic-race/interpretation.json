@@ -1,0 +1,6 @@
+{
+  "reason": "activation opened then closed before runtime handoff; original diagnostics were captured before owner cleanup completed and omitted final refusal code",
+  "specificRefusalUnresolvedInThisEvidence": true,
+  "originalFailurePreserved": true,
+  "cleanupConfirmed": true
+}

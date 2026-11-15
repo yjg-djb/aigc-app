@@ -2,6 +2,7 @@
 import base64
 import hashlib
 import json
+import os
 import subprocess
 import sys
 import uuid
@@ -9,7 +10,9 @@ from pathlib import Path
 
 def main():
     assert sys.platform=='win32'
-    ops=Path(__file__).resolve().parent;root=ops.parents[1]
+    ops=Path(__file__).resolve().parent;root=Path(os.environ.get('IDO_STAGED_TEST_REPOSITORY',str(ops.parents[1])))
+    artifacts=Path(os.environ.get('IDO_STAGED_TEST_ARTIFACTS',str(root/'.tmp'))).resolve(strict=True)
+    assert '.tmp' in artifacts.parts
     names=('root_runtime_control.py','runtime_guardian.py','runtime_guardian_entry.py','runtime_guardian_adapter_fixture.py',
         'runtime_guardian_owner_fixture.py','test_runtime_guardian_linux.py',
         'release_activation.py','maintenance_backup.py','deployment_lease.py','staged-protocol.py')
@@ -17,7 +20,7 @@ def main():
     paths['linux-admission.py']=root/'.tmp/creation-display-release-20261111-v1/runtime/runtime/linux-admission.py'
     raw={n:p.read_bytes() for n,p in paths.items()}
     pins={n:dict(bytes=len(v),sha256=hashlib.sha256(v).hexdigest()) for n,v in raw.items()}
-    identifier=uuid.uuid4().hex;run=root/'.tmp'/('runtime-guardian-'+identifier);run.mkdir()
+    identifier=uuid.uuid4().hex;run=artifacts/('runtime-guardian-'+identifier);run.mkdir()
     payload=dict(id=identifier,pins=pins,files={n:base64.b64encode(v).decode() for n,v in raw.items()})
     bootstrap=r'''
 import base64,grp,hashlib,json,os,pathlib,pwd,stat,subprocess,sys,traceback

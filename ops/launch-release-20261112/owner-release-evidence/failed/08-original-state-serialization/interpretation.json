@@ -1,0 +1,6 @@
+{
+  "reason": "all HTTP and private-image acceptance passed; runtime prepare failed before manager property mutation. Original journal writes exactly one final LF, unlike synthetic fixture; focused pre-fix tests reproduce rejection and post-fix tests accept original format while rejecting malformed variants",
+  "originalFailurePreserved": true,
+  "cleanupConfirmed": true,
+  "focusedReproduction": "diagnostics/state-format-before-fix"
+}

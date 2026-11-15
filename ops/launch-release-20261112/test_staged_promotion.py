@@ -196,6 +196,26 @@ class PromotionFlowTests(unittest.TestCase):
         self.assertLess(events.index('phase-services-starting'),events.index('material-read'))
         with self.assertRaisesRegex(ValueError,'LIVE_OWNER_REQUIRED'):self.promote(owner,db,auth)
 
+    def test_promotion_publishes_completed_health_before_returning(self):
+        owner,events,materials,db,auth=self.fixture();observed=[]
+        def checked(value):
+            observed.append(copy.deepcopy(value))
+            if value['servicesReady']:
+                self.assertEqual(owner.phase.value['phase'],'services-ready')
+                self.assertEqual(owner.journal.snapshot['status'],'ready')
+                self.assertTrue(all(material.closed for material in materials))
+        owner.lifecycle_callback=checked
+        result=self.promote(owner,db,auth)
+        self.assertEqual([v['servicesReady'] for v in observed],[False,True])
+        self.assertEqual(observed[-1],result)
+
+    def test_failed_promotion_does_not_notify_complete_service_health(self):
+        owner,events,materials,db,auth=self.fixture('health');observed=[]
+        owner.lifecycle_callback=lambda value:observed.append(copy.deepcopy(value))
+        with self.assertRaisesRegex(ValueError,'SYNTHETIC_HEALTH_FAILURE'):self.promote(owner,db,auth)
+        self.assertEqual([v['servicesReady'] for v in observed],[False])
+        self.assertEqual(owner.phase.value['phase'],'stopped')
+
     def test_each_failure_stays_closed_stops_owned_resources_and_cannot_replay(self):
         for fail in ('create-unknown','send-unknown','health','revoke'):
             with self.subTest(fail=fail):

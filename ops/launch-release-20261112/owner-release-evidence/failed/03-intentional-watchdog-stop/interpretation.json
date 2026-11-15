@@ -1,0 +1,4 @@
+{
+  "reason": "intentionally stopped after actual probe showed daemon-reload did not activate a watchdog initially configured as zero",
+  "originalFailurePreserved": true
+}

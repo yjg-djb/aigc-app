@@ -1,0 +1,5 @@
+{
+  "reason": "service promotion failed after backup and migration; shared Docker mount source had not selected dedicated admission verifier branch",
+  "classification": "cause inferred from source; original AssertionError omitted inner detail",
+  "originalFailurePreserved": true
+}

@@ -366,3 +366,14 @@ ops/launch-release-20261112/test_fixture_source_pins.py text eol=lf
 
 ops/launch-release-20261112/owner-pipeline-validation.json -text
 ops/launch-release-20261112/owner-pipeline-evidence/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+
+ops/launch-release-20261112/owner_release_fixture.py text eol=lf
+
+ops/launch-release-20261112/owner_release_maintenance.py text eol=lf
+
+ops/launch-release-20261112/test_release_connection_boundaries.py text eol=lf
+
+ops/launch-release-20261112/run_release_connection_boundaries.py text eol=lf
+
+ops/launch-release-20261112/owner-release-validation.json -text
+ops/launch-release-20261112/owner-release-evidence/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
