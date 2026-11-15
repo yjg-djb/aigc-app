@@ -333,3 +333,25 @@ ops/launch-release-20261112/run_handoff_boundaries.py text eol=lf
 
 ops/launch-release-20261112/root-template-handoff-validation.json -text
 ops/launch-release-20261112/root-template-handoff-evidence/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+
+ops/launch-release-20261112/owner_unit_start.py text eol=lf
+
+ops/launch-release-20261112/maintenance_owner_channel.py text eol=lf
+
+ops/launch-release-20261112/staged_service_entry.py text eol=lf
+
+ops/launch-release-20261112/owner_start_fixture.py text eol=lf
+
+ops/launch-release-20261112/test_owner_start.py text eol=lf
+
+ops/launch-release-20261112/test_owner_start_units.py text eol=lf
+
+ops/launch-release-20261112/run_owner_start_units.py text eol=lf
+
+ops/launch-release-20261112/test_owner_entry_boundaries.py text eol=lf
+
+ops/launch-release-20261112/run_owner_entry_boundaries.py text eol=lf
+
+ops/launch-release-20261112/owner-start-validation.json -text
+
+ops/launch-release-20261112/owner-start-evidence/** -text whitespace=trailing-space,space-before-tab,cr-at-eol

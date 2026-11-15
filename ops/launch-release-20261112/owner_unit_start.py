@@ -1,0 +1,144 @@
+"""One selected main/recovery transition under the live maintenance journal.
+
+Install only the two authenticated drop-ins, retain every background fence,
+remove only this operation's exact main fence, then dispatch main start once.
+No standalone loader, retry, unmask-all, credential reads or database actions.
+"""
+import copy
+import os
+from pathlib import Path
+
+import cooperative_unit_control as C
+import host_unit_control as H
+import maintenance_journal as M
+
+NAME='zz-0149-owner.conf'
+
+
+def require(ok,code):M.require(ok,'OWNER_START_'+code)
+
+
+class OwnerUnitStart:
+    def __init__(self,control,selection,files,*,authenticate,guard):
+        require(type(control) is H.HostUnitControl and control.applied,'CONTROL')
+        self.control,self.journal=control,control.journal
+        require(callable(authenticate) and callable(guard),'AUTHENTICATORS')
+        require(type(selection) is dict and set(selection)=={'format','operationId','runtimePins','main','recovery','configurations','filePins'}
+            and selection['format']=='ido-launch0149-owner-units-v1','SELECTION')
+        require(selection['operationId']==self.journal.plan['operationId'] and selection['runtimePins']==dict(
+            manifest=self.journal.plan['toManifestSha256'],template=self.journal.plan['toTemplateSha256']),'BINDING')
+        self.selection,self.files=copy.deepcopy(selection),copy.deepcopy(files)
+        self.main,self.recovery=selection['main'],selection['recovery']
+        require(self.main!=self.recovery and all(C.unit_name(x,'service') for x in (self.main,self.recovery)),'UNITS')
+        rows={x['name']:x for x in control.contract['units']}
+        require(rows[self.main]['control']=='fence' and rows[self.recovery]['control']=='observe','OLD_UNIT_CONTROLS')
+        paths={str(H.SYSTEMD/(name+'.d')/NAME) for name in (self.main,self.recovery)}
+        require(set(files)==set(selection['filePins'])==paths and set(selection['configurations'])=={self.main,self.recovery},'FILES')
+        for path,raw in files.items():
+            require(type(raw) is bytes and 0<len(raw)<65536 and b'\x00' not in raw
+                and M.sha(raw)==selection['filePins'][path] and not os.path.lexists(path),'FILE_PIN_OR_EXISTS')
+        for name,config in selection['configurations'].items():
+            require(config['Id']==name and config['FragmentPath']==rows[name]['configuration']['FragmentPath']
+                and config['NeedDaemonReload'] is False and config['Transient'] is False
+                and config['RefuseManualStart'] is False and config['RefuseManualStop'] is False
+                and config['service']['Restart']=='no','CONFIGURATION')
+            require(config['DropInPaths']==sorted(rows[name]['configuration']['DropInPaths']+
+                [str(H.SYSTEMD/(name+'.d')/NAME)],key=lambda p:Path(p).name),'DROPIN_SET')
+        self.authenticate,self.external_guard=authenticate,guard
+        self.pid,self.used,self.token=os.getpid(),False,None
+        self.installed,self.loaded,self.released,self.dispatched=False,False,False,False
+        self.known={};self.root=self.journal.lease.private/M.DIRECTORY/'owner-start'
+        snapshot=self.journal.snapshot()
+        require(snapshot['revision']==10 and snapshot['lastAction']=='handoff-template'
+            and snapshot['lastPhase']=='confirmed','HANDOFF_NOT_CONFIRMED')
+        self.verify();require(not os.path.lexists(self.root),'PREVIOUS_ATTEMPT')
+
+    def authority(self):
+        require(self.pid==os.getpid(),'PROCESS')
+        self.journal._check();self.control.authority()
+        require(self.authenticate(copy.deepcopy(self.selection),copy.deepcopy(self.files)) is True,'AUTHENTICATION')
+        require(self.external_guard() is True,'GUARD')
+        self.journal._run_allowed('start-maintenance-db')
+
+    def verify(self,*,configuration=True):
+        self.authority();c=self.control
+        for path,digest in c.contract['sources'].items():require(M.sha(H.read(path))==digest,'OLD_SOURCE_CHANGED')
+        require(set(os.listdir(c.root))==set(c.known),'FENCE_RECORD_SET')
+        for name,raw in c.known.items():require(H.read(c.root/name)==raw,'FENCE_RECORD_CHANGED')
+        if self.used:
+            require(set(os.listdir(self.root))==set(self.known),'START_RECORD_SET')
+            for name,raw in self.known.items():require(H.read(self.root/name)==raw,'START_RECORD_CHANGED')
+        if self.installed:
+            for path,raw in self.files.items():require(H.read(path)==raw,'NEW_SOURCE_CHANGED')
+        for row in c.contract['units']:
+            name=row['name'];expected=copy.deepcopy(self.selection['configurations'][name]
+                if self.loaded and name in (self.main,self.recovery) else row['configuration'])
+            fenced=row['control']!='observe' and not (name==self.main and self.released)
+            path=c.overlay_path(name)
+            if fenced:
+                require(H.read(path)==c.overlay,'FENCE_CHANGED')
+                expected['DropInPaths']=sorted(expected['DropInPaths']+[str(path)],key=lambda p:Path(p).name)
+                expected['RefuseManualStart']=True
+                expected['Conditions']=sorted(expected['Conditions']+[['ConditionPathExists',False,True,str(c.marker)]])
+            elif name==self.main and self.released:require(not os.path.lexists(path),'MAIN_FENCE_REAPPEARED')
+            if self.loaded and name==self.main and not self.dispatched:
+                # This systemd property reports the effective running watchdog.
+                # A drained, never-started selection reports disabled even when
+                # its pinned drop-in configures a positive interval. After the
+                # start dispatch the exact selected positive interval is required.
+                require(C.drained(C.observe(name)),'UNEXPECTED_START')
+                expected['service']['WatchdogUSec']=0
+            if configuration:
+                observed=H.configuration(name)
+                if observed!=expected:
+                    self.mismatch=dict(unit=name,fields=[k for k in set(observed)|set(expected) if observed.get(k)!=expected.get(k)])
+                    raise ValueError('OWNER_START_LOADED_CONFIGURATION')
+            if row['control'] in ('fence','stop') and name!=self.main:
+                require(C.drained(C.observe(name)),'OTHER_WRITER_RUNNING')
+        self.authority();return True
+
+    def dispatch_guard(self):
+        self.authority();t=self.token
+        require(type(t) is M.Attempt and t is self.journal.token and t.action=='start-maintenance-db'
+            and t.dispatched and not t.completed,'PARENT_TOKEN')
+
+    def record(self,name,value):
+        self.dispatch_guard();raw=M.canonical(value);H.new_file(self.root/name,raw);self.known[name]=raw;self.dispatch_guard()
+
+    def dispatch(self,token):
+        require(not self.used,'ALREADY_ATTEMPTED')
+        self.token=token;self.dispatch_guard();self.verify()
+        require(all(C.drained(C.observe(n)) for n in (self.main,self.recovery)),'OLD_OWNER_NOT_DRAINED')
+        self.used=True;os.mkdir(self.root,0o700)
+        os.fsync(self.journal.directory)
+        self.record('selection.json',self.selection)
+        for i,(path,raw) in enumerate(sorted(self.files.items())):
+            path=Path(path);self.record(f'{i}-install-attempt.json',dict(path=str(path),sha256=M.sha(raw)))
+            parent=H.directory(H.SYSTEMD)
+            try:
+                try:os.mkdir(path.parent.name,0o755,dir_fd=parent)
+                except FileExistsError:pass
+                os.fsync(parent)
+            finally:os.close(parent)
+            H.new_file(path,raw,0o644)
+        self.installed=True
+        self.record('load-attempt.json',dict(action='daemon-reload'))
+        H.command(['/usr/bin/systemctl','--no-pager','daemon-reload']);self.loaded=True
+        self.verify()
+        self.record('main-fence-removal-attempt.json',dict(path=str(self.control.overlay_path(self.main))))
+        path=self.control.overlay_path(self.main);parent=H.directory(path.parent)
+        try:
+            require(H.read(path)==self.control.overlay,'FENCE_PREIMAGE')
+            self.dispatch_guard();os.unlink(path.name,dir_fd=parent);os.fsync(parent)
+        finally:os.close(parent)
+        self.released=True
+        self.record('reload-after-removal-attempt.json',dict(action='daemon-reload'))
+        H.command(['/usr/bin/systemctl','--no-pager','daemon-reload']);self.verify()
+        require(all(C.drained(C.observe(n)) for n in (self.main,self.recovery)),'UNEXPECTED_START')
+        self.record('start-attempt.json',dict(main=self.main,ownerStateMustMatchSealedHandoff=True))
+        self.dispatch_guard();self.dispatched=True
+        H.command(['/usr/bin/systemctl','--no-pager','start','--no-block','--',self.main])
+        return dict(startDispatched=True,otherFencesRetained=True,automaticRetry=False,databaseReady=False)
+
+
+if __name__=='__main__':raise SystemExit('LAUNCH0149_SEALED_CONTROLLER_REQUIRED')

@@ -43,12 +43,22 @@ class PlanTests(JournalTests):
     def test_guard_cannot_authorize_after_window_expires_during_observation(self):
         self.v2(); journal=self.create(); clock=[time.time()]
         control=T.RootTemplateHandoff.__new__(T.RootTemplateHandoff)
-        control.pid=os.getpid();control.journal=journal;control.raw=None;control.intent=None
+        control.pid=os.getpid();control.journal=journal;control.raw=None;control.intent=None;control.deadline=None
         control.older=control.newer=types.SimpleNamespace(recheck=lambda:None)
         def authenticate(*_):clock[0]=self.plan['expiresAt']+1;return True
         control.authenticate=authenticate
         with patch.object(M.time,'time',lambda:clock[0]):
             with self.assertRaisesRegex(ValueError,'WINDOW_EXPIRED'):control.check('before-replace')
+
+    def test_slow_authentication_cannot_authorize_past_operation_deadline(self):
+        self.v2();journal=self.create();clock=[10.0]
+        control=T.RootTemplateHandoff.__new__(T.RootTemplateHandoff)
+        control.pid=os.getpid();control.journal=journal;control.raw=None;control.intent=None;control.deadline=20.0
+        control.older=control.newer=types.SimpleNamespace(recheck=lambda:None)
+        def authenticate(*_):clock[0]=21.0;return True
+        control.authenticate=authenticate
+        with patch.object(T.time,'monotonic',lambda:clock[0]):
+            with self.assertRaisesRegex(ValueError,'OPERATION_TIMEOUT'):control.check('before-replace')
 
 
 class PeerTests(unittest.TestCase):

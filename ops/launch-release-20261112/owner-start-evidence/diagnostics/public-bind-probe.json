@@ -1,0 +1,15 @@
+{
+  "containerNeverStarted": true,
+  "sourceFileIsPublic": true,
+  "mounts": [
+    {
+      "Type": "bind",
+      "Source": "/var/lib/docker/volumes/ido-owner-code-515d1ed7cd7a419b82180676d8fc995e/_data/runtime-tree/ai-deployment-manifest.json",
+      "Destination": "/public.json",
+      "Mode": "",
+      "RW": false,
+      "Propagation": "rslave"
+    }
+  ],
+  "containerRemoved": true
+}

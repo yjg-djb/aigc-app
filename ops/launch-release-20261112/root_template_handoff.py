@@ -110,7 +110,7 @@ class RootTemplateHandoff:
         require(os.getuid() == os.geteuid() == 0 and os.getgid() == os.getegid() == 0
             and type(uid) is int and type(gid) is int and uid > 0 and gid > 0, 'IDENTITY')
         require(callable(authenticate) and callable(read_state), 'TRUSTED_ADAPTERS')
-        require(type(timeout) in (int, float) and 1 <= timeout <= 120, 'TIMEOUT')
+        require(type(timeout) in (int, float) and 1 <= timeout <= 300, 'TIMEOUT')
         self.journal, self.older, self.newer = journal, older, newer
         self.uid, self.gid = uid, gid
         self.authenticate, self.read_state, self.timeout = authenticate, read_state, timeout
@@ -120,6 +120,7 @@ class RootTemplateHandoff:
             and older.pins == dict(manifest=journal.plan['fromManifestSha256'], template=journal.plan['fromTemplateSha256'])
             and newer.pins == dict(manifest=journal.plan['toManifestSha256'], template=journal.plan['toTemplateSha256']), 'BINDING')
         self.pid, self.used, self.intent, self.raw = os.getpid(), False, None, None
+        self.deadline = None
 
     def check(self, stage):
         require(self.pid == os.getpid(), 'PROCESS')
@@ -131,6 +132,8 @@ class RootTemplateHandoff:
         # An expensive real host observation must not authorize a write after
         # the maintenance window expired while the observation was running.
         self.journal._run_allowed('handoff-template')
+        if self.deadline is not None:
+            require(time.monotonic() < self.deadline, 'OPERATION_TIMEOUT')
 
     def accept(self, value, expected_stage):
         require(type(value) is dict and set(value) == {'stage', 'intent', 'intentSha256'}
@@ -188,6 +191,7 @@ class RootTemplateHandoff:
             result.update(childStarted=True, childPid=child, childUid=self.uid, childGid=self.gid)
             child_channel.close(); child_channel = None
             deadline = time.monotonic() + self.timeout
+            self.deadline = deadline
             for stage in STAGES:
                 channel.settimeout(max(.001, deadline-time.monotonic()))
                 value = receive(channel, child, self.uid, self.gid)

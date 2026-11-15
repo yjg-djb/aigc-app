@@ -1,0 +1,273 @@
+{
+  "format": "ido-launch0149-owner-start-validation-v1",
+  "status": "passed",
+  "baseCommit": "b61680943e114469cc01f555382ae99eef096870",
+  "checkpoint": "codex/launch0149-owner-start-before-20261115-v1",
+  "applicationCandidate": "5b8f22741c25ff07b4ed0a75aa5667d47695ba01",
+  "integrationCases": [
+    {
+      "case": "success",
+      "status": "passed",
+      "parentRevision": 14,
+      "databaseReady": true,
+      "databaseStopConfirmed": true,
+      "mainFenceReleased": true,
+      "otherFencesRetained": true
+    },
+    {
+      "case": "root-channel-loss",
+      "status": "passed",
+      "parentRevision": 14,
+      "databaseReady": true,
+      "databaseStopConfirmed": true,
+      "mainFenceReleased": true,
+      "otherFencesRetained": true
+    }
+  ],
+  "systemdBoundaryCases": 4,
+  "entryAndHandoffBoundaryCases": 45,
+  "countsExcludeRepeatedBaseClassCollection": true,
+  "continuousExecutionLocation": "isolated-workspace-copy-with-byte-identical-mainline-installation",
+  "sourcePins": {
+    "owner_unit_start.py": {
+      "bytes": 8925,
+      "sha256": "cb7a7d88536b43057b1bb4444b380f20012f55c3f5d07918c1dffdb347ae9102"
+    },
+    "maintenance_owner_channel.py": {
+      "bytes": 8754,
+      "sha256": "1325c76ab1d31af5e060f18595548fa81dccfd181434ef0eb99e9ab6ad48c858"
+    },
+    "staged_service_entry.py": {
+      "bytes": 5056,
+      "sha256": "8ce0b57cd4100bbb631281fd786d19647aec53494efa688e1b817b396b74dbba"
+    },
+    "owner_start_fixture.py": {
+      "bytes": 15621,
+      "sha256": "86a79fdc1fbbcc7ea4013f73ee88444492dd39d833dc386df89002ab6c3397de"
+    },
+    "test_owner_start.py": {
+      "bytes": 22751,
+      "sha256": "5c26c90decbe6de136f50c4153e6c6ed2e44274ade3fc849cdcff424a3433eac"
+    },
+    "maintenance_flow.py": {
+      "bytes": 16780,
+      "sha256": "bc6c5aba7ed41a75c6d99c68d434b13a951ac7c3d5005a6f0e284003b89386e2"
+    },
+    "maintenance_journal.py": {
+      "bytes": 17944,
+      "sha256": "ee8a2aaa4ad02064d12bcc71697d13b6a56f1c3c2daaaeca77464f0c8367f3f5"
+    },
+    "old_runtime_resources.py": {
+      "bytes": 15954,
+      "sha256": "9bcbc2670a1c6b3ca8a3dd01de5d2f6c556025d0ff43fa10567588cbc73a9369"
+    },
+    "root_template_handoff.py": {
+      "bytes": 13687,
+      "sha256": "f8b220679f20b29066de0d1ac0f1c90b55dde5fd6bcc3dc666a69a73f28aa758"
+    },
+    "deployment_lease.py": {
+      "bytes": 10400,
+      "sha256": "994ff96e6218e77d5176157366d2714c169fafd2b49a8a8d706f6bc8c206477f"
+    },
+    "stopped-template-handoff.py": {
+      "bytes": 15367,
+      "sha256": "c53ba15cd7c473d3a2268f8b3b6f7cdbad3900c85558f9258779007b0a5e2f63"
+    },
+    "cooperative_unit_control.py": {
+      "bytes": 19787,
+      "sha256": "c2afdd9dd7a8e337006aeefcda63afe9bdfa47d723797beddfb7951960bec68e"
+    },
+    "host_unit_control.py": {
+      "bytes": 15149,
+      "sha256": "1e7da88c4f28d58c3dc6e398d0cab8d2a16e6185a76e4891e20d163f8e30468c"
+    },
+    "staged-owner.py": {
+      "bytes": 43244,
+      "sha256": "3199af576b787289b5fb71c6961bc449fa6f2d9b38ae81a09300ed71218cda04"
+    },
+    "staged-protocol.py": {
+      "bytes": 13433,
+      "sha256": "0c67ed989cd453846db14b128b27e75ba7209acd8dbff6bd7ae88776820c060f"
+    },
+    "resource_fixture.py": {
+      "bytes": 9012,
+      "sha256": "b0610e5fd6d1ba2ce3f8b35e121bcf19ea223cb8fa95cee451ab5cd79864f7bf"
+    },
+    "docker-stdio-bridge.py": {
+      "bytes": 5166,
+      "sha256": "e51b4814c6ddac98c9ac79040f6ae126feccb629fbdaa87a6008369825563ee9"
+    },
+    "test_owner_start_units.py": {
+      "bytes": 8090,
+      "sha256": "ad0e47884177f0dacc12b00d365015d312a820d30781ed34ee55750ab556844a"
+    },
+    "test_maintenance_journal.py": {
+      "bytes": 15435,
+      "sha256": "7fd398b0adb012a8d13b1562328ef5cb8c63d67a07af13f773c07db102a8e90d"
+    },
+    "test_root_handoff_boundaries.py": {
+      "bytes": 7685,
+      "sha256": "5023b061e899b21f119587a5b90e43fe5264edcb2a4f75aef13a87d4cfda09e9"
+    },
+    "test_owner_entry_boundaries.py": {
+      "bytes": 3586,
+      "sha256": "6e9a1fea2b5d9c3ea638fe59a14729fe3bdeb41df95060de14743c266a1b985c"
+    },
+    "run_owner_start_units.py": {
+      "bytes": 2244,
+      "sha256": "b77dc7f5a517a534177c8a776328b93db9e94fe18f184ce33efc9074239661d8"
+    },
+    "run_owner_entry_boundaries.py": {
+      "bytes": 2623,
+      "sha256": "21613c0781f6ab6f27197ed2311a4147e7fbd57eb6b9a0a01e4f1fe32d085dab"
+    }
+  },
+  "evidenceFiles": {
+    "final/integration/proof.json": {
+      "bytes": 120358,
+      "sha256": "c9ee2deeb29c80013d9ce39053490c08415a862e5f1a06f6889e4dd0c5dc795e"
+    },
+    "final/integration/stdout.bin": {
+      "bytes": 48345,
+      "sha256": "58873fdcb2f9badc5dbd43a8d0987a37559d5e7dde1b8cd4e9b98cfac43e8ccd"
+    },
+    "final/integration/stderr.bin": {
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    "final/units/proof.json": {
+      "bytes": 815,
+      "sha256": "9396f68604f19952d7c2a64f46eced350b1e8f05f9eef14dd353982309c7abeb"
+    },
+    "final/units/stdout.bin": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "final/units/stderr.bin": {
+      "bytes": 710,
+      "sha256": "4f39e97ec25cc5692171abd5d2fcf2f74fdd36959f17c98b559de84d665b0504"
+    },
+    "final/boundaries/proof.json": {
+      "bytes": 1145,
+      "sha256": "5d01b9629e4507d2771e7ea89f76c1c7172b84ca7089fbebbf956bc8d44c54d9"
+    },
+    "final/boundaries/stdout.bin": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "final/boundaries/stderr.bin": {
+      "bytes": 6795,
+      "sha256": "8f051560dad1829357c40997761254a5e3798a0d4733320bdd31a33ceeeaab6f"
+    },
+    "failed/01-timeout/proof.json": {
+      "bytes": 51336,
+      "sha256": "ad238b57feed26e6631e2841ed510bec67308bbdb37cb697e4d8d00ee64181ba"
+    },
+    "failed/01-timeout/stdout.bin": {
+      "bytes": 5432,
+      "sha256": "ad1b908bf1a2d79e09ddfa67193d74a3a9f8a6777e17777ca84df3cb7ebde65f"
+    },
+    "failed/01-timeout/stderr.bin": {
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    "failed/02-watchdog/proof.json": {
+      "bytes": 113354,
+      "sha256": "0d7a9356cecb142dc92b5df7f4ff4044bae4183a3ee60845558107e8b01e8417"
+    },
+    "failed/02-watchdog/stdout.bin": {
+      "bytes": 44449,
+      "sha256": "5bb2106118311faa3796f2a61b85e1dc7bb859f151983cf0be9f47aa1e5d4731"
+    },
+    "failed/02-watchdog/stderr.bin": {
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    "diagnostics/unit-dependency-probe.json": {
+      "bytes": 3118,
+      "sha256": "f11754b48ff84af9b5e720b6f16476ad88ceca57905265043383a791bd53f416"
+    },
+    "diagnostics/public-bind-probe.json": {
+      "bytes": 404,
+      "sha256": "b29a757f799a2838d6114746bcaf4f5863cdde3dcd14965a67ac0b32b68cce7e"
+    },
+    "diagnostics/probe_unit_dependencies.py": {
+      "bytes": 2119,
+      "sha256": "97bcf782042563aa54dc54ab6bf37d5ad1a6f63cab6da78331771a445e028ba1"
+    },
+    "diagnostics/probe_public_bind.py": {
+      "bytes": 1395,
+      "sha256": "e111d9e7aea40fb96f8d936461bd9c49c70af2fffb0c5d0d23981fd2a8a975f9"
+    },
+    "failed/02-watchdog/sources/maintenance_owner_channel.py": {
+      "bytes": 8754,
+      "sha256": "1325c76ab1d31af5e060f18595548fa81dccfd181434ef0eb99e9ab6ad48c858"
+    },
+    "failed/02-watchdog/sources/owner_start_fixture.py": {
+      "bytes": 14383,
+      "sha256": "09b08d406b5b0a3997d83ea88df393d9f59143b7a173f9f67e5359e5759ba0a4"
+    },
+    "failed/02-watchdog/sources/owner_unit_start.py": {
+      "bytes": 8406,
+      "sha256": "745f763c4fcdbf783c2208e62531622ff57c6e0a78e679253c8d7ae3a0b3082d"
+    },
+    "failed/02-watchdog/sources/root_template_handoff.py": {
+      "bytes": 13687,
+      "sha256": "f8b220679f20b29066de0d1ac0f1c90b55dde5fd6bcc3dc666a69a73f28aa758"
+    },
+    "failed/02-watchdog/sources/staged_service_entry.py": {
+      "bytes": 5056,
+      "sha256": "8ce0b57cd4100bbb631281fd786d19647aec53494efa688e1b817b396b74dbba"
+    },
+    "failed/02-watchdog/sources/test_owner_start.py": {
+      "bytes": 21910,
+      "sha256": "1e229da9d7f21d04b2c978978a01d9e5ebaa124d527e8555fb305a5d06813675"
+    },
+    "formal/units/proof.json": {
+      "bytes": 815,
+      "sha256": "74fe8bac8c5af67826b2e7e867357fa464490354fe1b01052a265431ed6c0fc7"
+    },
+    "formal/units/stdout.bin": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "formal/units/stderr.bin": {
+      "bytes": 710,
+      "sha256": "cc43cf1b0cf514b024c15aaa46960355f985403d22651f56886ecb69d59197b1"
+    },
+    "formal/boundaries/proof.json": {
+      "bytes": 1145,
+      "sha256": "f931943b6404f4e3a63cf72faa0e1169f91de29157e74f6d2955eebb910b329b"
+    },
+    "formal/boundaries/stdout.bin": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "formal/boundaries/stderr.bin": {
+      "bytes": 6794,
+      "sha256": "9377d49500b661aeb2338dfe6bb915b671555734ed6bb0f1809be23770379ad1"
+    }
+  },
+  "serviceAccountUid": 65534,
+  "realSystemd": true,
+  "realPostgreSQL": true,
+  "originalApplicationProcessesSynthetic": true,
+  "originalVolumesWereEmptyTestVolumes": true,
+  "hostSourceAuthorityVerified": false,
+  "completeHostWriterClosure": false,
+  "fullServerFlowVerified": false,
+  "serverActions": 0,
+  "mobileBuilds": 0,
+  "paidCalls": 0,
+  "deploymentReady": false,
+  "formalPathChecks": {
+    "systemdBoundaryCases": 4,
+    "entryAndHandoffBoundaryCases": 45,
+    "passed": true,
+    "fullIntegrationRerun": false
+  },
+  "diagnosticsRetained": [
+    "WSL localhost warning in raw stderr",
+    "Existing root-child test proc-stat reader ResourceWarning; tests passed"
+  ]
+}
