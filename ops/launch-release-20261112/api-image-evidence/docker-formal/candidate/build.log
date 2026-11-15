@@ -1,0 +1,36 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load remote build context
+#1 DONE 0.3s
+
+#1 [internal] load remote build context
+#1 DONE 0.3s
+
+#2 copy /context /
+#2 DONE 0.1s
+
+#3 [internal] load metadata for docker.io/library/ido-launch0149-api-parent:4c6a04dc2c30455b8c1abd89719fd2bb
+#3 DONE 0.1s
+
+#4 [1/3] FROM docker.io/library/ido-launch0149-api-parent:4c6a04dc2c30455b8c1abd89719fd2bb@sha256:81da1e016fa023680dc196d2244b721b4c73668e6d90ae5c90ac914498b9018b
+#4 resolve docker.io/library/ido-launch0149-api-parent:4c6a04dc2c30455b8c1abd89719fd2bb@sha256:81da1e016fa023680dc196d2244b721b4c73668e6d90ae5c90ac914498b9018b 0.1s done
+#4 DONE 0.1s
+
+#5 [2/3] COPY --chown=1000:1000 payload/ /app/
+#5 CACHED
+
+#6 [3/3] RUN node /app/verify-unified-image.mjs add316eab616824cf13bf632618e20f70d2fd95c9353508e8cebfe004b9a90c5
+#6 CACHED
+
+#7 exporting to image
+#7 exporting layers 0.0s done
+#7 exporting manifest sha256:cfdfb206cc8ea52aaf6b5d67de8ac00d7c581e16cfb49f871ba80dc60d871488 0.0s done
+#7 exporting config sha256:04241ecae74eb4b144cf3b52232fc6ccd27ffb1aa5c2f41da115414bfd2cd70c 0.0s done
+#7 exporting attestation manifest sha256:e499b6dc16cd0514e270dd9b732da28de73e08a335199eba734e896c423ce95a
+#7 exporting attestation manifest sha256:e499b6dc16cd0514e270dd9b732da28de73e08a335199eba734e896c423ce95a 0.1s done
+#7 exporting manifest list sha256:4117b6e9f465f9e919693e9d612f833770e4cfab3a5b5aeb86a07b4dc2ec0860
+#7 exporting manifest list sha256:4117b6e9f465f9e919693e9d612f833770e4cfab3a5b5aeb86a07b4dc2ec0860 0.1s done
+#7 naming to docker.io/library/ido-launch0149-api:4c6a04dc2c30455b8c1abd89719fd2bb done
+#7 unpacking to docker.io/library/ido-launch0149-api:4c6a04dc2c30455b8c1abd89719fd2bb
+#7 unpacking to docker.io/library/ido-launch0149-api:4c6a04dc2c30455b8c1abd89719fd2bb 0.2s done
+#7 DONE 0.6s

@@ -1,0 +1,58 @@
+{
+  "kind": "linux-tests",
+  "exitCode": 0,
+  "seconds": 4.533,
+  "logSha256": "cd78af7648d9fc835c8658ab70bd791da6e0528023aac164fef9d385fe55fdad",
+  "sourceFiles": {
+    "ops/launch-release-20261112/api_image_context.py": {
+      "bytes": 7388,
+      "sha256": "131be8bad409a0755d9d755206dde2e5b627fa1198c8f50ccb65ddd199d73657"
+    },
+    "ops/launch-release-20261112/api_image_pins.py": {
+      "bytes": 1102,
+      "sha256": "4ad06fe36b80c1fdd64c83b4cf3f3fee8baafb1d5f14f79f484d9ff37bd3759f"
+    },
+    "ops/launch-release-20261112/api_image_build.py": {
+      "bytes": 8869,
+      "sha256": "7a3764b2d5eb6014f8b4a0f014520ff2e92ec088b803a9c3ee4040cb18c6a811"
+    },
+    "ops/launch-release-20261112/image_command.py": {
+      "bytes": 2173,
+      "sha256": "afb21faf926eafe861700aef950b8864dea6bbf6e0677036660f80425b1fb53a"
+    },
+    "ops/launch-release-20261112/host_api_image.py": {
+      "bytes": 4881,
+      "sha256": "c8d486443aa2eb007130b47562f5854e200523b9b723aed43263d083c8940e4b"
+    },
+    "ops/launch-release-20261112/run_api_sibling_local.py": {
+      "bytes": 4780,
+      "sha256": "5677747f7d958fc289883871fd9d4762244991683419a54f5678ddd459e1d34a"
+    },
+    "ops/launch-release-20261112/cleanup_api_local_failure.py": {
+      "bytes": 2549,
+      "sha256": "e2a05169502d95ef6e4aab625285cc1deaeee1cf4592b91115d05afbd8256bec"
+    },
+    "ops/launch-release-20261112/export_host_api_inputs.py": {
+      "bytes": 3585,
+      "sha256": "94cfe2f74f2b0fc605479c8ee28e83e7d545d0673468dc52c4781d7e0d85b6f2"
+    },
+    "ops/launch-release-20261112/test_api_image.py": {
+      "bytes": 13271,
+      "sha256": "939a046207e3be9e045e16febe83e17fd80ee0025ecf0b86d624bd281659e651"
+    },
+    "ops/launch-release-20261112/api-image-inputs/api-candidate.json.gz": {
+      "bytes": 4403382,
+      "sha256": "c25a8dca403944565563b6f11534602b638b9e89e8cdcd7c7a5211d0533c11a1"
+    },
+    "ops/launch-release-20261112/api-image-inputs/original-context.fixture.json.gz": {
+      "bytes": 2839102,
+      "sha256": "3a6f6404ebffd3a2d24880306acacdec8aee7a7642e81ad0368b07c48c65200c"
+    },
+    "ops/launch-release-20261112/api-image-inputs/source-provenance.json": {
+      "bytes": 689,
+      "sha256": "475948ccb7f02e962a69fe42126ff60f1892f4f288d07fb636f8d82600b7c58c"
+    }
+  },
+  "tests": 39,
+  "skipsPresent": false
+}

@@ -377,3 +377,17 @@ ops/launch-release-20261112/run_release_connection_boundaries.py text eol=lf
 
 ops/launch-release-20261112/owner-release-validation.json -text
 ops/launch-release-20261112/owner-release-evidence/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+
+# Frozen 0149 API sibling image assembly
+ops/launch-release-20261112/api_image_context.py text eol=lf
+ops/launch-release-20261112/api_image_pins.py text eol=lf
+ops/launch-release-20261112/api_image_build.py text eol=lf
+ops/launch-release-20261112/image_command.py text eol=lf
+ops/launch-release-20261112/host_api_image.py text eol=lf
+ops/launch-release-20261112/run_api_sibling_local.py text eol=lf
+ops/launch-release-20261112/cleanup_api_local_failure.py text eol=lf
+ops/launch-release-20261112/export_host_api_inputs.py text eol=lf
+ops/launch-release-20261112/test_api_image.py text eol=lf
+ops/launch-release-20261112/api-image-inputs/** -text
+ops/launch-release-20261112/api-image-evidence/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+ops/launch-release-20261112/api-image-validation.json -text
