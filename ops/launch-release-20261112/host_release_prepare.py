@@ -1,0 +1,96 @@
+"""Fixed-host preparation entry. Not a deployment/switch/recovery command."""
+import hashlib,json,os,re,socket,sys,uuid
+from pathlib import Path
+
+# Filled from reviewed source bytes by export_release_prepare_inputs.py.
+CODE_PINS = {'agent_image_build.py': 'a7db1d4a1e5ba6cca26b5f242d1d7aea5213f8f698f8309630d473553b64d56a', 'agent_image_context.py': '40c727f95bed4f7467dd538d5b2c17e2087ed59b25022c4339a4c8d7e2eb1932', 'agent_image_pins.py': '69d7c13d39b4660fd21df461421d424323c70a41675e46836338af8b9d84bd35', 'agent_runtime_check.py': '5ccc8ab29ab0799441baa77cd6f6282c1cfa0c7333012da723b21ed4595c417a', 'api_image_build.py': '7a3764b2d5eb6014f8b4a0f014520ff2e92ec088b803a9c3ee4040cb18c6a811', 'api_image_context.py': '131be8bad409a0755d9d755206dde2e5b627fa1198c8f50ccb65ddd199d73657', 'api_image_pins.py': '4ad06fe36b80c1fdd64c83b4cf3f3fee8baafb1d5f14f79f484d9ff37bd3759f', 'archive_inspector.py': '176ae82c30b72cddac2a37cc6120bcce4dbfc6fc88abaa275cc6211ceb25dc7d', 'archive_tree.py': 'b8fe64cf89df9e0f49be72c35c72bbca49b8f067238232dd4e2c46cc0125d4ac', 'capability_probe.py': '97782eae8b43159b2fb83ec54f3063640dbef303ab40f8a5ccd2975e0c7e244c', 'capture_local_archive.py': '8ad787bc3db8e2943d4b200d49689213f7fd1be7ee9a4a38c8415e41d979eefb', 'dependency_probe.py': 'b7f1060491790a405966693e9a17073dc9bd62e8fba77a4aa150c30335cd57c8', 'flatten_image.py': '26acbf6190878fd8d9dcb490725868bd9843800b3e679583a2d83baf89c3f7b3', 'host-baseline.py': '1be80f988c873e18a39b4a5bff9b2c7204fae83517eb2e5d017e7ec4fc50c896', 'host_agent_image.py': 'fcb615dab0d6c7d5ba0a554ebd97ae10cf2bb0d29dac45e0af1371fa781e4dca', 'host_api_image.py': 'c8d486443aa2eb007130b47562f5854e200523b9b723aed43263d083c8940e4b', 'image_command.py': 'afb21faf926eafe861700aef950b8864dea6bbf6e0677036660f80425b1fb53a', 'journal-control.mjs': 'ebc245f10ae9e88df8e82adefb908dbb11d3c881d2f6854c99016ae2392ac7cb', 'management-web-derive.py': '33ecace1faf54401d3ad94229af8306cc61b36774aca492f9f40f607cc0d2032', 'release_prepare.py': '67b40822448d4db2d167f39f0dcc1d1070a3ca620f6e51c0df9bd9660217aadc', 'runtime-derive.py': '6dce3237d21b5fec43e961621aec28da95af9b7fece03a0fbfcebfba54dec3c0', 'tree_runtime_probe.py': '7ed4a1202b1ba2b8ab244c2de0c78bb6e0f71f86a2ffbf7e53fdd91b05dc24dc'}
+INPUT_PINS = {'api-image-inputs/api-candidate.json.gz': {'bytes': 4403382, 'sha256': 'c25a8dca403944565563b6f11534602b638b9e89e8cdcd7c7a5211d0533c11a1'}, 'agent-image-inputs/candidate.json.gz': {'bytes': 3354363, 'sha256': '43e27346f125c6951178c3eba1f34e9fe1a92ae6114dfdf9be2a6ae5eeca19bf'}, 'release-prepare-inputs/web.json.gz': {'bytes': 504962, 'sha256': 'df81d858c6ba5d1d264c14b0b275c7854c5f87e49788ee28f516ebbdf1105ec0'}, 'release-prepare-inputs/recipient-public.json': {'bytes': 794, 'sha256': '7877c484480cb8d5a94e065c1ccfb6be1ddbee784b7b320d43cf2a7d03cf1295'}}
+ACTIVE_JOB=None
+def require(ok,code):
+ if ok is not True:raise ValueError('PREPARE_HOST_'+code)
+def main():
+ global ACTIVE_JOB
+ require(sys.argv[1:]==['prepare-release'],'ARGUMENTS')
+ require(sys.platform=='linux' and os.geteuid()==0 and socket.gethostname().split('.')[0]=='ido-staging-app-01','WRONG_HOST')
+ require(sys.flags.isolated==1,'ISOLATED_PYTHON');os.umask(0o077)
+ # Bootstrap is itself part of the final execution capsule's source pin set.
+ # No mutable caller receipt or alternative target is accepted.
+ here=Path(__file__).absolute().parent
+ import types,stat
+ def read(path,limit,digest=None):
+  require(path.is_absolute(),'PATH');fd=os.open('/',os.O_RDONLY|os.O_DIRECTORY)
+  try:
+   for part in path.parts[1:-1]:
+    nxt=os.open(part,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW,dir_fd=fd);s=os.fstat(nxt)
+    if not (s.st_uid==0 and s.st_mode&0o022==0):os.close(nxt);raise ValueError('PREPARE_HOST_DIRECTORY')
+    os.close(fd);fd=nxt
+   target=os.open(path.name,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK,dir_fd=fd)
+   try:
+    a=os.fstat(target);require(stat.S_ISREG(a.st_mode) and a.st_uid==0 and a.st_nlink==1 and a.st_mode&0o022==0 and 0<a.st_size<=limit,'FILE')
+    raw=b''
+    while len(raw)<=limit:
+     block=os.read(target,min(65536,limit+1-len(raw)))
+     if not block:break
+     raw+=block
+    b=os.fstat(target);fields=('st_dev','st_ino','st_uid','st_gid','st_mode','st_nlink','st_size','st_mtime_ns','st_ctime_ns')
+    require(all(getattr(a,k)==getattr(b,k) for k in fields) and len(raw)==a.st_size,'FILE_CHANGED')
+    require(digest is None or hashlib.sha256(raw).hexdigest()==digest,'FILE_PIN');return raw
+   finally:os.close(target)
+  finally:os.close(fd)
+ def load(name,raw,path):
+  module=types.ModuleType(name);module.__file__=str(path);sys.modules[name]=module;exec(compile(raw,str(path),'exec'),module.__dict__);return module
+ require(len(CODE_PINS)>=20 and set(INPUT_PINS)=={'api-image-inputs/api-candidate.json.gz','agent-image-inputs/candidate.json.gz','release-prepare-inputs/web.json.gz','release-prepare-inputs/recipient-public.json'},'PIN_SET')
+ source={n:read(here/n,1024**2,pin) for n,pin in CODE_PINS.items()}
+ inputs={n:read(here/n,pin['bytes'],pin['sha256']) for n,pin in INPUT_PINS.items()}
+ # Refuse before creating any job unless the original publication authenticates.
+ baseline=load('prepare_baseline',source['host-baseline.py'],here/'host-baseline.py');baseline.authenticate_details()
+ sock=os.lstat('/var/run/docker.sock');require(stat.S_ISSOCK(sock.st_mode) and sock.st_uid==0,'DOCKER_SOCKET')
+ job=Path('/var/lib')/('ido-launch0149-prepare-'+uuid.uuid4().hex);job.mkdir(mode=0o700);ACTIVE_JOB=str(job)
+ sealed=job/'modules';sealed.mkdir(mode=0o700)
+ for name,raw in {**source,**inputs}.items():
+  target=sealed/name;target.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
+  with target.open('xb') as f:f.write(raw);f.flush();os.fsync(f.fileno())
+  target.chmod(0o400)
+ baseline=load('prepare_baseline',source['host-baseline.py'],sealed/'host-baseline.py')
+ D=load('prepare_derive',source['runtime-derive.py'],sealed/'runtime-derive.py');M=load('prepare_web',source['management-web-derive.py'],sealed/'management-web-derive.py')
+ P=load('prepare_core',source['release_prepare.py'],sealed/'release_prepare.py');C=load('prepare_command',source['image_command.py'],sealed/'image_command.py')
+ config=job/'docker-config';config.mkdir(mode=0o700)
+ env=dict(PATH='/usr/sbin:/usr/bin:/sbin:/bin',LANG='C.UTF-8',LC_ALL='C.UTF-8',DOCKER_CONFIG=str(config),PYTHONDONTWRITEBYTECODE='1')
+ docker=C.Command(['/usr/bin/docker','--host','unix:///var/run/docker.sock'],env);child=C.Command([sys.executable,'-I','-B'],env)
+ class Adapter:
+  production=True
+  identities={}
+  def capture(self):
+   class Capture(baseline.Reader):
+    def tree(self,expected):super().tree(expected);self.files=dict(expected)
+   reader=Capture()
+   try:
+    result=baseline._authenticate(reader);reader.recheck();return dict(result,files=reader.files)
+   finally:reader.close()
+  def engine(self):
+   value=json.loads(docker(['info','--format','{{json .}}']));require(value.get('OSType')=='linux','ENGINE_PLATFORM');return value['ID']
+  def build(self,role):
+   require(role in ('api','agent'),'ROLE')
+   raw=child([str(sealed/('host_'+role+'_image.py')),'build-'+role],seconds=3600,limit=4*1024**2,log=job/(role+'-child.log'))
+   result=json.loads(raw);path=Path(result.pop('jobPath'))
+   require(re.fullmatch('/var/lib/ido-launch0149-'+role+'-build-[a-f0-9]{32}',str(path)) is not None,'CHILD_JOB')
+   recorded=read(path/'result.json',65536);require(json.loads(recorded)==result,'CHILD_RESULT')
+   P.record(job,role+'-child',dict(jobPath=str(path),resultSha256=P.sha(recorded)))
+   return result,read(path/'ledger.json',65536,result['ledgerSha256']) if role=='api' else None
+  def verify_candidate(self,role,result):
+   def image(ref):
+    value=json.loads(docker(['image','inspect',ref]));require(type(value) is list and len(value)==1,'INSPECT');return value[0]
+   value=image(result['candidateImage']);require(value['Id']==result['candidateImage'] and value['Os']=='linux' and value['Architecture']=='amd64' and len(value['RootFS']['Layers'])==result['candidateLayers'],'CANDIDATE_IMAGE')
+   require(image(result['candidateTag'])['Id']==value['Id'],'CANDIDATE_TAG')
+   identity={k:value.get(k) for k in ('Id','Config','RootFS','Os','Architecture','Variant')}
+   if role in self.identities:require(identity==self.identities[role],'CANDIDATE_CHANGED')
+   else:self.identities[role]=identity
+ candidate=job/'candidate';candidate.mkdir(mode=0o700)
+ result=P.prepare(adapter=Adapter(),job=candidate,D=D,M=M,web_bundle=inputs['release-prepare-inputs/web.json.gz'],recipient_raw=inputs['release-prepare-inputs/recipient-public.json'])
+ for name,raw in {**source,**inputs}.items():require(read(sealed/name,len(raw),P.sha(raw))==raw,'SEALED_CHANGED')
+ print(json.dumps(dict(result,jobPath=str(job)),sort_keys=True));return 0
+if __name__=='__main__':
+ try:sys.exit(main())
+ except Exception as error:
+  code=str(error);code=code if re.fullmatch('[A-Z0-9_]{1,120}',code) else type(error).__name__
+  print(json.dumps(dict(status='release-preparation-refused',code=code,jobPath=ACTIVE_JOB,automaticRetry=False,automaticCleanup=False,outcomeRequiresInspection=ACTIVE_JOB is not None,servicesChanged=False,deploymentReady=False)));sys.exit(1)

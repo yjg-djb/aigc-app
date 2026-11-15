@@ -1,0 +1,19 @@
+{
+  "format": "ido-launch0149-prepare-development-refusals-v1",
+  "evidence": "observed tool output; original full development logs were not saved",
+  "cases": [
+    {
+      "code": "RECIPIENT_ACL",
+      "phase": "sandbox-Windows-test-setup",
+      "productionKeyCreated": false,
+      "exactSidDifferenceRecorded": false,
+      "resolution": "unchanged ACL policy; actual Windows user test passed"
+    },
+    {
+      "code": "WEB_BIND_ALREADY_BOUND",
+      "phase": "prepare-replay-output-validation",
+      "cause": "pre-binding verifier called after successful web binding",
+      "resolution": "preserve existing pre-binding verifier; validate derived output manifest/membership instead"
+    }
+  ]
+}

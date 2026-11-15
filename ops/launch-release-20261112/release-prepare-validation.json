@@ -1,0 +1,193 @@
+{
+  "baseline": {
+    "checkpoint": "codex/launch0149-release-prepare-before-20261116-v1",
+    "commit": "ad297bd4a785720ff8a0801f969e04c9e0e0f373"
+  },
+  "businessSourceCommit": "5b8f22741c25ff07b4ed0a75aa5667d47695ba01",
+  "completeExecutionPackage": false,
+  "deploymentReady": false,
+  "evidenceFiles": {
+    "ops/launch-release-20261112/release-prepare-evidence/development-refusals.json": {
+      "bytes": 705,
+      "sha256": "e52d877019bde02bee15227970609f3efdb0883bb245c0d06224e1bc262f7d2f"
+    },
+    "ops/launch-release-20261112/release-prepare-evidence/formal-consistency-result.json": {
+      "bytes": 138,
+      "sha256": "748d22a3ea115070726c7530b71bea74e6fb2231d8e7d3e3a77c8b4f165cfb91"
+    },
+    "ops/launch-release-20261112/release-prepare-evidence/formal-consistency.log": {
+      "bytes": 723,
+      "sha256": "30ed309e207c79c26bc8ce5b6c456b260e5c45b6c66d22328489459e77fcf593"
+    },
+    "ops/launch-release-20261112/release-prepare-evidence/formal-replay-result.json": {
+      "bytes": 139,
+      "sha256": "2b53b853e8d156bf29f6bb93901c70111ed5d437210b87b71a57a468aadb1901"
+    },
+    "ops/launch-release-20261112/release-prepare-evidence/formal-replay.log": {
+      "bytes": 1750,
+      "sha256": "1577180caa081a0f72efbdcaca06c339ce9eb173ea0a8d84415541e5ab93e218"
+    },
+    "ops/launch-release-20261112/release-prepare-evidence/formal-tests-result.json": {
+      "bytes": 139,
+      "sha256": "fdf9322eee2b938182b78a845c64f99ea9feb5c28dc18054ca5abc677f73e3d6"
+    },
+    "ops/launch-release-20261112/release-prepare-evidence/formal-tests.log": {
+      "bytes": 3830,
+      "sha256": "ae0b4abce378d4a0a206bb0340fe030ff3858e282ba5f382075103c59a53bee9"
+    },
+    "ops/launch-release-20261112/release-prepare-evidence/inputs.json": {
+      "bytes": 468,
+      "sha256": "2b5f3b1c032eb8e6f7845b051d939f6386937913ee9d2007773afbcbe57853c7"
+    },
+    "ops/launch-release-20261112/release-prepare-evidence/ledger.json": {
+      "bytes": 16872,
+      "sha256": "e45fa760ca4dcbeb6a6a762a2c6fd6f6901a4dd7427e47184105cde7e6da39b2"
+    },
+    "ops/launch-release-20261112/release-prepare-evidence/prepared.json": {
+      "bytes": 1381,
+      "sha256": "80f220281e7be7e105c491e2000a8006dad0426733409d5f220d15befceec000"
+    },
+    "ops/launch-release-20261112/release-prepare-evidence/replay-evidence.json": {
+      "bytes": 1674,
+      "sha256": "26a0dd0c61aa7f885fbd091fb85c1fd4bfe3d73c761286f94592e0a15e47f04b"
+    },
+    "ops/launch-release-20261112/release-prepare-evidence/windows-custody-validation.json": {
+      "bytes": 738,
+      "sha256": "8927d2e9346a13413534797b1b1fccd28b065d9afc41637a6cf6c0e220409026"
+    },
+    "ops/launch-release-20261112/release-prepare-evidence/wrong-host-refusal-result.json": {
+      "bytes": 138,
+      "sha256": "2328207679c93063cc2e503db5104169952e5705271c37c99306eb3611fec7a2"
+    },
+    "ops/launch-release-20261112/release-prepare-evidence/wrong-host-refusal.log": {
+      "bytes": 235,
+      "sha256": "2932e0a021e8d0cb3c49314d16200fc2df0cff5bc9260cc2b7fae57b69ba7640"
+    }
+  },
+  "formalConsistency": {
+    "ledgerSource": "candidate-api-code-not-server-database",
+    "passed": 8
+  },
+  "formalTests": {
+    "encryptionAndWindowsDpapi": 16,
+    "failed": 0,
+    "passed": 36,
+    "prepare": 20,
+    "skipped": 0
+  },
+  "format": "ido-launch0149-release-prepare-validation-v1",
+  "hostEntryExecutedOnProduction": false,
+  "mobileBuilds": 0,
+  "next": "Connect authenticated production units/writers and owner adapter; actual Windows independent journal/backup recovery; final same-path whole-package rehearsal",
+  "observedAt": "2026-11-15T16:50:46.340300+00:00",
+  "paidCalls": 0,
+  "replay": {
+    "buildCallbacks": [
+      "api",
+      "agent"
+    ],
+    "currentDockerImagesVerified": false,
+    "format": "ido-launch0149-prepare-replay-v1",
+    "historicalLocalBuildResultsReplayed": true,
+    "hostAuthorityFixture": true,
+    "prepared": {
+      "completeExecutionPackage": false,
+      "continuouslyProtected": false,
+      "databaseWrites": 0,
+      "deploymentReady": false,
+      "format": "ido-launch0149-prepared-release-v1",
+      "imageTags": {
+        "agent": "ido-launch0149-agent:689da1daae6e4cb28c0396362c18580e",
+        "api": "ido-launch0149-api:4c6a04dc2c30455b8c1abd89719fd2bb"
+      },
+      "images": {
+        "agent": "sha256:2d3632cc88f5166528cff2d3877b3305e054b66417b4f4e2af38be7d1d8918b1",
+        "api": "sha256:4117b6e9f465f9e919693e9d612f833770e4cfab3a5b5aeb86a07b4dc2ec0860"
+      },
+      "independentRecoveryCustodyVerified": false,
+      "ledgerEntries": 137,
+      "ledgerSource": "candidate-api-code-not-server-database",
+      "mobileBuilds": 0,
+      "paidCalls": 0,
+      "pending": [
+        "authenticated-production-unit-and-writer-contract",
+        "maintenance-owner-production-adapter",
+        "real-backup-and-journal-independent-recovery",
+        "same-path-whole-package-rehearsal"
+      ],
+      "productionHostVerified": false,
+      "recipientId": "f046915c817e6b1ed50f6b435e0408da297d0fe78d5caf7716512ce370344dbd",
+      "recipientPrivateKeyIncluded": false,
+      "recipientPublicSha256": "7877c484480cb8d5a94e065c1ccfb6be1ddbee784b7b320d43cf2a7d03cf1295",
+      "runtimeFiles": 112,
+      "runtimePins": {
+        "manifest": "f4dbe7f5b833ea62ab2ab880a1791f446592d322bf1a5102ffb6abdc003db19a",
+        "template": "631d37ab07205bcfc83a7fa5c16d2dfcb96bf30605ffbeb3842fd37cf3e5f432"
+      },
+      "servicesChanged": false,
+      "sourceCommit": "5b8f22741c25ff07b4ed0a75aa5667d47695ba01",
+      "status": "release-candidate-prepared",
+      "wholePackageRehearsal": false
+    },
+    "serverActions": 0,
+    "status": "recorded-build-results-replay-passed",
+    "wholePackageRehearsal": false
+  },
+  "serverActions": 0,
+  "sourceFiles": {
+    "ops/launch-release-20261112/export_release_prepare_inputs.py": {
+      "bytes": 2989,
+      "sha256": "2207e690a597c2179bf54a6a13d6e87550f1cab2ad6be7e350372f50c63733c4"
+    },
+    "ops/launch-release-20261112/host_release_prepare.py": {
+      "bytes": 9152,
+      "sha256": "1ccee58d9a4ac7de60c7ec115438f4dcdd319e0f1c82dd16e6eba6c26d2f9188"
+    },
+    "ops/launch-release-20261112/recovery_recipient.py": {
+      "bytes": 11119,
+      "sha256": "d0521408905f7fe2e52f6101acece0e057b9e5f6df057bab68fe80c0c9cc1ec6"
+    },
+    "ops/launch-release-20261112/release-prepare-inputs/recipient-public.json": {
+      "bytes": 794,
+      "sha256": "7877c484480cb8d5a94e065c1ccfb6be1ddbee784b7b320d43cf2a7d03cf1295"
+    },
+    "ops/launch-release-20261112/release-prepare-inputs/web.json.gz": {
+      "bytes": 504962,
+      "sha256": "df81d858c6ba5d1d264c14b0b275c7854c5f87e49788ee28f516ebbdf1105ec0"
+    },
+    "ops/launch-release-20261112/release_prepare.py": {
+      "bytes": 8218,
+      "sha256": "67b40822448d4db2d167f39f0dcc1d1070a3ca620f6e51c0df9bd9660217aadc"
+    },
+    "ops/launch-release-20261112/run_prepare_replay.py": {
+      "bytes": 1229,
+      "sha256": "62bec0dbe97e9ff908df3124e11adbcd2436f948ff5ba6bbe3579f7174acd302"
+    },
+    "ops/launch-release-20261112/test_recovery_recipient.py": {
+      "bytes": 4977,
+      "sha256": "b89bce1c37b58443bde57f6ff775228ebf73d949ec77ea138c06365e590c3d2d"
+    },
+    "ops/launch-release-20261112/test_release_prepare.py": {
+      "bytes": 8742,
+      "sha256": "20a5717bee3ca6e8ee6aa054e0ff173b424b15d74d36e64021d0043cae2ba35e"
+    }
+  },
+  "status": "preparation-wiring-and-windows-custody-locally-verified",
+  "wholePackageRehearsal": false,
+  "windowsCustody": {
+    "applicationEncryption": "current-user-DPAPI-private-key-and-AESGCM-envelopes",
+    "directory": "C:\\Users\\pp\\AppData\\Local\\IDO\\Recovery\\launch0149-20261116-v1",
+    "format": "ido-launch0149-windows-recipient-validation-v1",
+    "ntfsEfsVerified": false,
+    "privateKeyPlaintextFileWritten": false,
+    "privateKeyPrinted": false,
+    "productionRecoveryVerified": false,
+    "productionSecretsRead": false,
+    "publicFileSha256": "7877c484480cb8d5a94e065c1ccfb6be1ddbee784b7b320d43cf2a7d03cf1295",
+    "recipientId": "f046915c817e6b1ed50f6b435e0408da297d0fe78d5caf7716512ce370344dbd",
+    "signatureVerified": true,
+    "sourceModuleSha256": "d0521408905f7fe2e52f6101acece0e057b9e5f6df057bab68fe80c0c9cc1ec6",
+    "status": "windows-recipient-created-and-readback",
+    "syntheticReadbackVerified": true
+  }
+}

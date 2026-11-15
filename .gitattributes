@@ -404,3 +404,16 @@ ops/launch-release-20261112/test_agent_image.py text eol=lf
 ops/launch-release-20261112/agent-image-inputs/** -text
 ops/launch-release-20261112/agent-image-evidence/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
 ops/launch-release-20261112/agent-image-validation.json -text
+
+
+# Frozen 0149 combined release preparation and Windows recovery recipient
+ops/launch-release-20261112/recovery_recipient.py text eol=lf
+ops/launch-release-20261112/test_recovery_recipient.py text eol=lf
+ops/launch-release-20261112/release_prepare.py text eol=lf
+ops/launch-release-20261112/host_release_prepare.py text eol=lf
+ops/launch-release-20261112/export_release_prepare_inputs.py text eol=lf
+ops/launch-release-20261112/test_release_prepare.py text eol=lf
+ops/launch-release-20261112/run_prepare_replay.py text eol=lf
+ops/launch-release-20261112/release-prepare-inputs/** -text
+ops/launch-release-20261112/release-prepare-evidence/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+ops/launch-release-20261112/release-prepare-validation.json -text

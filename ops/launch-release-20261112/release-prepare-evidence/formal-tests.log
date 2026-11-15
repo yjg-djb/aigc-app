@@ -1,0 +1,41 @@
+test_agent_failure_retains_api_and_no_runtime (test_release_prepare.PrepareTests.test_agent_failure_retains_api_and_no_runtime) ... ok
+test_api_failure_never_calls_agent (test_release_prepare.PrepareTests.test_api_failure_never_calls_agent) ... ok
+test_bad_public_refused_before_build (test_release_prepare.PrepareTests.test_bad_public_refused_before_build) ... ok
+test_bad_web_refused_before_build (test_release_prepare.PrepareTests.test_bad_web_refused_before_build) ... ok
+test_candidate_disappears (test_release_prepare.PrepareTests.test_candidate_disappears) ... ok
+test_context_changes_after_api (test_release_prepare.PrepareTests.test_context_changes_after_api) ... ok
+test_cross_source_refused (test_release_prepare.PrepareTests.test_cross_source_refused) ... ok
+test_engine_changes_after_api (test_release_prepare.PrepareTests.test_engine_changes_after_api) ... ok
+test_host_input_pins (test_release_prepare.PrepareTests.test_host_input_pins) ... ok
+test_ledger_bytes_mismatch (test_release_prepare.PrepareTests.test_ledger_bytes_mismatch) ... ok
+test_ledger_semantic_mismatch (test_release_prepare.PrepareTests.test_ledger_semantic_mismatch) ... ok
+test_no_service_side_effect_receipt_allowed (test_release_prepare.PrepareTests.test_no_service_side_effect_receipt_allowed) ... ok
+test_nonempty_job_refused (test_release_prepare.PrepareTests.test_nonempty_job_refused) ... ok
+test_replay_joins_two_results_and_exact_runtime (test_release_prepare.PrepareTests.test_replay_joins_two_results_and_exact_runtime) ... ok
+test_runtime_changes_after_api (test_release_prepare.PrepareTests.test_runtime_changes_after_api) ... ok
+test_scope_cannot_upgrade_replay (test_release_prepare.PrepareTests.test_scope_cannot_upgrade_replay) ... ok
+test_web_member_corruption (test_release_prepare.PrepareTests.test_web_member_corruption) ... ok
+test_wrong_agent_layers (test_release_prepare.PrepareTests.test_wrong_agent_layers) ... ok
+test_wrong_api_layer_count (test_release_prepare.PrepareTests.test_wrong_api_layer_count) ... ok
+test_wrong_baseline_image (test_release_prepare.PrepareTests.test_wrong_baseline_image) ... ok
+test_ciphertext_tamper (test_recovery_recipient.EnvelopeTests.test_ciphertext_tamper) ... ok
+test_context_bound (test_recovery_recipient.EnvelopeTests.test_context_bound) ... ok
+test_noncanonical_rejected (test_recovery_recipient.EnvelopeTests.test_noncanonical_rejected) ... ok
+test_nonce_unique (test_recovery_recipient.EnvelopeTests.test_nonce_unique) ... ok
+test_pathlike_challenge (test_recovery_recipient.EnvelopeTests.test_pathlike_challenge) ... ok
+test_payload_bounds (test_recovery_recipient.EnvelopeTests.test_payload_bounds) ... ok
+test_public_pin (test_recovery_recipient.EnvelopeTests.test_public_pin) ... ok
+test_roundtrip (test_recovery_recipient.EnvelopeTests.test_roundtrip) ... ok
+test_wrapped_key_tamper (test_recovery_recipient.EnvelopeTests.test_wrapped_key_tamper) ... ok
+test_wrong_private_key (test_recovery_recipient.EnvelopeTests.test_wrong_private_key) ... ok
+test_ciphertext_persistence_and_signed_receipt (test_recovery_recipient.WindowsTests.test_ciphertext_persistence_and_signed_receipt) ... ok
+test_dpapi_actual_reload (test_recovery_recipient.WindowsTests.test_dpapi_actual_reload) ... ok
+test_existing_directory_refused (test_recovery_recipient.WindowsTests.test_existing_directory_refused) ... ok
+test_no_plaintext_private_file (test_recovery_recipient.WindowsTests.test_no_plaintext_private_file) ... ok
+test_receipt_context_and_signature (test_recovery_recipient.WindowsTests.test_receipt_context_and_signature) ... ok
+test_validator_failure_no_receipt (test_recovery_recipient.WindowsTests.test_validator_failure_no_receipt) ... ok
+
+----------------------------------------------------------------------
+Ran 36 tests in 8.020s
+
+OK

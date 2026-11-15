@@ -1,0 +1,1 @@
+{"status": "release-preparation-refused", "code": "PREPARE_HOST_WRONG_HOST", "jobPath": null, "automaticRetry": false, "automaticCleanup": false, "outcomeRequiresInspection": false, "servicesChanged": false, "deploymentReady": false}
