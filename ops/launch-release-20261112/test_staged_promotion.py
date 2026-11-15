@@ -63,6 +63,13 @@ class PromotionProtocolTests(unittest.TestCase):
 
 
 class PromotionFlowTests(unittest.TestCase):
+    def test_db_health_guard_honors_stop_before_more_observation_or_commands(self):
+        owner,events,*_=self.fixture();owner._cancelled=lambda:True
+        def unexpected(*args,**kwargs):raise AssertionError('STOP_DID_NOT_PREEMPT_OBSERVATION')
+        owner.resources=unexpected
+        with self.assertRaisesRegex(ValueError,'STAGED_CANCELLED'):owner.check()
+        self.assertEqual(events,[])
+
     def fixture(self, fail=None):
         state,record=ready();events=[];containers={};networks={};materials=[]
         owner=O.DbOnlyOwner.__new__(O.DbOnlyOwner)

@@ -1,0 +1,6 @@
+{
+  "reason": "intentional SIGTERM exposed missing cancellation check during maintenance; main was forcibly killed",
+  "originalStatusPreserved": true,
+  "originalCleanupScopeIncomplete": true,
+  "separateCleanupEvidence": true
+}

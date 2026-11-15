@@ -1,0 +1,18 @@
+{
+  "exitCode": 0,
+  "sourcePins": {
+    "deployment_lease.py": "994ff96e6218e77d5176157366d2714c169fafd2b49a8a8d706f6bc8c206477f",
+    "maintenance_journal.py": "ee8a2aaa4ad02064d12bcc71697d13b6a56f1c3c2daaaeca77464f0c8367f3f5",
+    "stopped-template-handoff.py": "c53ba15cd7c473d3a2268f8b3b6f7cdbad3900c85558f9258779007b0a5e2f63",
+    "test_maintenance_journal.py": "7fd398b0adb012a8d13b1562328ef5cb8c63d67a07af13f773c07db102a8e90d",
+    "root_template_handoff.py": "f8b220679f20b29066de0d1ac0f1c90b55dde5fd6bcc3dc666a69a73f28aa758",
+    "test_root_handoff_boundaries.py": "5023b061e899b21f119587a5b90e43fe5264edcb2a4f75aef13a87d4cfda09e9",
+    "maintenance_owner_channel.py": "82de9c5b3e410ccf5035c6c7837fcde0c5496faacc39354ec41174e3ea35f4f6",
+    "staged_service_entry.py": "fdd5a00c4ce55e306ad5f594d2508323e8aa9812f37ce026418381d6c034f036",
+    "test_owner_entry_boundaries.py": "d1dc0bf5c45937209e36b6e1bcc3389f41ecee0ff6416a59172110b13eb6b8f9",
+    "fixture_source_pins.py": "000f3a488e8934234d32ee9a25e92b5eec5c7d67ce6cd41a80dbdcd4f1bfbd6a",
+    "test_fixture_source_pins.py": "17fea5c1cd5f708545730041e092f9f786f75469c40da3d422facbeb6ae64c81"
+  },
+  "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stderrSha256": "0c50cce38c45669f221305e3b6da26eb917bc2059be0be10903d63e8609bdb56"
+}

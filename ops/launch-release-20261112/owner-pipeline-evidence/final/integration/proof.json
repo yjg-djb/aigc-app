@@ -1,0 +1,4329 @@
+{
+  "actualDockerResourceIdentityAndAbsenceVerified": true,
+  "applicationProcessesSynthetic": false,
+  "businessDatabaseWrites": 0,
+  "cases": [
+    {
+      "case": "pipeline-cancel",
+      "controllerWaitStatus": 0,
+      "executionId": "211507ebe58247dca394b44cf55cd138",
+      "extraRestoreCleanup": [],
+      "mainFenceReleased": true,
+      "observation": {
+        "configurationMismatch": null,
+        "contract": {
+          "format": "ido-launch0149-host-units-v1",
+          "operationId": "3d1b8299-6ea6-4ce3-895b-8658985d71a3",
+          "sources": {
+            "/etc/systemd/system/ido-host-595faabe99a94f76919eb953cfbec361-backup-timer.timer": "238490eaada2270611ada86578269836120d50978e4fde3139fcd0a9e8ef2580",
+            "/etc/systemd/system/ido-host-595faabe99a94f76919eb953cfbec361-backup.service": "6c5a9a2a3f33bd6c09ff04a8eb0e35a5c3e968b3cb1f47abd215f16ba5ddb5bd",
+            "/etc/systemd/system/ido-host-595faabe99a94f76919eb953cfbec361-external-timer.timer": "cbf756a4839c98cf8ec8a50e90de7e5d3e88afbc74bd675154bc227e163a7d2b",
+            "/etc/systemd/system/ido-host-595faabe99a94f76919eb953cfbec361-external.service": "6c5a9a2a3f33bd6c09ff04a8eb0e35a5c3e968b3cb1f47abd215f16ba5ddb5bd",
+            "/etc/systemd/system/ido-host-595faabe99a94f76919eb953cfbec361-main.service": "916b6e1a8f0a1e2d0a232c9d2ce59545c3815d6517de510b50d434cbd8face1e",
+            "/etc/systemd/system/ido-host-595faabe99a94f76919eb953cfbec361-probe.service": "8b2467d4ab5629b2a256cf8c389fe99aa21d0b91c127f197fc598b63b1bde88c",
+            "/etc/systemd/system/ido-host-595faabe99a94f76919eb953cfbec361-recovery.service": "6c5a9a2a3f33bd6c09ff04a8eb0e35a5c3e968b3cb1f47abd215f16ba5ddb5bd",
+            "/etc/systemd/system/ido-host-595faabe99a94f76919eb953cfbec361-signer.service": "5d9317567dd4c788231bf978df42d30fce0eaa49b322c4cdc7cf56a2fa37f047",
+            "/run/ido-owner-start-db01e13b-261e-4580-b8bb-2eb25b5aa31e/pipeline-cancel/stop.py": "82479e97bb6cb6cb15b4f0a86bb0851157908c449187a2f4eb9c0d600950b584"
+          },
+          "triggerInventorySha256": "f4d43124da204eefd17517f7fe41f7b328b04af835981a6234d9459361c64e8b",
+          "units": [
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-595faabe99a94f76919eb953cfbec361-main.service",
+                "Id": "ido-host-595faabe99a94f76919eb953cfbec361-main.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/sleep",
+                      [
+                        "/usr/bin/sleep",
+                        "600"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [
+                    [
+                      "/usr/bin/python3",
+                      [
+                        "/usr/bin/python3",
+                        "-I",
+                        "-B",
+                        "/run/ido-owner-start-db01e13b-261e-4580-b8bb-2eb25b5aa31e/pipeline-cancel/stop.py",
+                        "/run/ido-owner-start-db01e13b-261e-4580-b8bb-2eb25b5aa31e/pipeline-cancel/owner-state/state.json"
+                      ],
+                      false
+                    ]
+                  ],
+                  "Group": "nogroup",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "exec",
+                  "User": "nobody",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "fence",
+              "name": "ido-host-595faabe99a94f76919eb953cfbec361-main.service"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-595faabe99a94f76919eb953cfbec361-recovery.service",
+                "Id": "ido-host-595faabe99a94f76919eb953cfbec361-recovery.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/sleep",
+                      [
+                        "/usr/bin/sleep",
+                        "600"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [],
+                  "Group": "nogroup",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "exec",
+                  "User": "nobody",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "observe",
+              "name": "ido-host-595faabe99a94f76919eb953cfbec361-recovery.service"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-595faabe99a94f76919eb953cfbec361-backup.service",
+                "Id": "ido-host-595faabe99a94f76919eb953cfbec361-backup.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/sleep",
+                      [
+                        "/usr/bin/sleep",
+                        "600"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [],
+                  "Group": "nogroup",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "exec",
+                  "User": "nobody",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "fence",
+              "name": "ido-host-595faabe99a94f76919eb953cfbec361-backup.service"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-595faabe99a94f76919eb953cfbec361-backup-timer.timer",
+                "Id": "ido-host-595faabe99a94f76919eb953cfbec361-backup-timer.timer",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "timer": {
+                  "AccuracyUSec": 60000000,
+                  "Persistent": false,
+                  "RandomizedDelayUSec": 0,
+                  "RemainAfterElapse": true,
+                  "TimersCalendar": [],
+                  "TimersMonotonic": [
+                    [
+                      "OnActiveUSec",
+                      600000000
+                    ]
+                  ],
+                  "Unit": "ido-host-595faabe99a94f76919eb953cfbec361-backup.service",
+                  "WakeSystem": false
+                }
+              },
+              "control": "fence",
+              "name": "ido-host-595faabe99a94f76919eb953cfbec361-backup-timer.timer"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-595faabe99a94f76919eb953cfbec361-external.service",
+                "Id": "ido-host-595faabe99a94f76919eb953cfbec361-external.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/sleep",
+                      [
+                        "/usr/bin/sleep",
+                        "600"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [],
+                  "Group": "nogroup",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "exec",
+                  "User": "nobody",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "stop",
+              "name": "ido-host-595faabe99a94f76919eb953cfbec361-external.service"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-595faabe99a94f76919eb953cfbec361-external-timer.timer",
+                "Id": "ido-host-595faabe99a94f76919eb953cfbec361-external-timer.timer",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "timer": {
+                  "AccuracyUSec": 60000000,
+                  "Persistent": false,
+                  "RandomizedDelayUSec": 0,
+                  "RemainAfterElapse": true,
+                  "TimersCalendar": [],
+                  "TimersMonotonic": [
+                    [
+                      "OnActiveUSec",
+                      600000000
+                    ]
+                  ],
+                  "Unit": "ido-host-595faabe99a94f76919eb953cfbec361-external.service",
+                  "WakeSystem": false
+                }
+              },
+              "control": "stop",
+              "name": "ido-host-595faabe99a94f76919eb953cfbec361-external-timer.timer"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-595faabe99a94f76919eb953cfbec361-signer.service",
+                "Id": "ido-host-595faabe99a94f76919eb953cfbec361-signer.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/sleep",
+                      [
+                        "/usr/bin/sleep",
+                        "infinity"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [],
+                  "Group": "nogroup",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "exec",
+                  "User": "nobody",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "observe",
+              "name": "ido-host-595faabe99a94f76919eb953cfbec361-signer.service"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-595faabe99a94f76919eb953cfbec361-probe.service",
+                "Id": "ido-host-595faabe99a94f76919eb953cfbec361-probe.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [
+                  "ido-host-595faabe99a94f76919eb953cfbec361-backup.service",
+                  "ido-host-595faabe99a94f76919eb953cfbec361-external.service",
+                  "ido-host-595faabe99a94f76919eb953cfbec361-main.service"
+                ],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/true",
+                      [
+                        "/usr/bin/true"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [],
+                  "Group": "",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "oneshot",
+                  "User": "",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "observe",
+              "name": "ido-host-595faabe99a94f76919eb953cfbec361-probe.service"
+            }
+          ]
+        },
+        "controlRecords": {
+          "00-fence-attempt.json": {
+            "path": "/etc/systemd/system/ido-host-595faabe99a94f76919eb953cfbec361-main.service.d/zz-ido-maintenance-3d1b8299-6ea6-4ce3-895b-8658985d71a3.conf",
+            "sha256": "980dfadfaecb7091c332485e664467b4b9a35f9aa809122aab606754c5b1a53d",
+            "unit": "ido-host-595faabe99a94f76919eb953cfbec361-main.service"
+          },
+          "00-stop-attempt.json": {
+            "before": {
+              "activeState": "active",
+              "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+              "cgroupEmpty": true,
+              "controlGroup": "",
+              "controlPid": 0,
+              "jobId": 0,
+              "loadState": "loaded",
+              "mainPid": 0,
+              "name": "ido-host-595faabe99a94f76919eb953cfbec361-external-timer.timer",
+              "subState": "waiting"
+            },
+            "unit": "ido-host-595faabe99a94f76919eb953cfbec361-external-timer.timer"
+          },
+          "00-stop-confirmed.json": {
+            "observation": {
+              "activeState": "inactive",
+              "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+              "cgroupEmpty": true,
+              "controlGroup": "",
+              "controlPid": 0,
+              "jobId": 0,
+              "loadState": "loaded",
+              "mainPid": 0,
+              "name": "ido-host-595faabe99a94f76919eb953cfbec361-external-timer.timer",
+              "subState": "dead"
+            },
+            "unit": "ido-host-595faabe99a94f76919eb953cfbec361-external-timer.timer"
+          },
+          "01-stop-attempt.json": {
+            "before": {
+              "activeState": "active",
+              "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+              "cgroupEmpty": false,
+              "controlGroup": "/system.slice/ido-host-595faabe99a94f76919eb953cfbec361-external.service",
+              "controlPid": 0,
+              "jobId": 0,
+              "loadState": "loaded",
+              "mainPid": 545,
+              "name": "ido-host-595faabe99a94f76919eb953cfbec361-external.service",
+              "subState": "running"
+            },
+            "unit": "ido-host-595faabe99a94f76919eb953cfbec361-external.service"
+          },
+          "01-stop-confirmed.json": {
+            "observation": {
+              "activeState": "inactive",
+              "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+              "cgroupEmpty": true,
+              "controlGroup": "",
+              "controlPid": 0,
+              "jobId": 0,
+              "loadState": "loaded",
+              "mainPid": 0,
+              "name": "ido-host-595faabe99a94f76919eb953cfbec361-external.service",
+              "subState": "dead"
+            },
+            "unit": "ido-host-595faabe99a94f76919eb953cfbec361-external.service"
+          },
+          "02-fence-attempt.json": {
+            "path": "/etc/systemd/system/ido-host-595faabe99a94f76919eb953cfbec361-backup.service.d/zz-ido-maintenance-3d1b8299-6ea6-4ce3-895b-8658985d71a3.conf",
+            "sha256": "980dfadfaecb7091c332485e664467b4b9a35f9aa809122aab606754c5b1a53d",
+            "unit": "ido-host-595faabe99a94f76919eb953cfbec361-backup.service"
+          },
+          "03-fence-attempt.json": {
+            "path": "/etc/systemd/system/ido-host-595faabe99a94f76919eb953cfbec361-backup-timer.timer.d/zz-ido-maintenance-3d1b8299-6ea6-4ce3-895b-8658985d71a3.conf",
+            "sha256": "980dfadfaecb7091c332485e664467b4b9a35f9aa809122aab606754c5b1a53d",
+            "unit": "ido-host-595faabe99a94f76919eb953cfbec361-backup-timer.timer"
+          },
+          "04-fence-attempt.json": {
+            "path": "/etc/systemd/system/ido-host-595faabe99a94f76919eb953cfbec361-external.service.d/zz-ido-maintenance-3d1b8299-6ea6-4ce3-895b-8658985d71a3.conf",
+            "sha256": "980dfadfaecb7091c332485e664467b4b9a35f9aa809122aab606754c5b1a53d",
+            "unit": "ido-host-595faabe99a94f76919eb953cfbec361-external.service"
+          },
+          "05-fence-attempt.json": {
+            "path": "/etc/systemd/system/ido-host-595faabe99a94f76919eb953cfbec361-external-timer.timer.d/zz-ido-maintenance-3d1b8299-6ea6-4ce3-895b-8658985d71a3.conf",
+            "sha256": "980dfadfaecb7091c332485e664467b4b9a35f9aa809122aab606754c5b1a53d",
+            "unit": "ido-host-595faabe99a94f76919eb953cfbec361-external-timer.timer"
+          },
+          "active": {
+            "contractSha256": "3f6d293af514b38c0441c91ba7a2b8ae23b9950f86449ab995b9a1f50fdd00bc",
+            "operationId": "3d1b8299-6ea6-4ce3-895b-8658985d71a3",
+            "parentAttemptSha256": "c26d81f38446177a44913cdb8842c7a81869ae8f5609b649734d3558868413f7",
+            "purpose": "prevent-start-until-reviewed-handoff"
+          },
+          "reload-attempt.json": {
+            "action": "daemon-reload"
+          },
+          "reload-confirmed.json": {
+            "effectiveConditionsVerified": true
+          }
+        },
+        "dispatch": [
+          "stop-old-owner"
+        ],
+        "finalState": {
+          "authoritySha256": "f00d1e9451af259a5c4951e007319f654d802fb88234bcbbd51207da414a7e04",
+          "executionId": "211507ebe58247dca394b44cf55cd138",
+          "format": "ido-linux-supervisor-state-v1",
+          "pending": null,
+          "resources": {
+            "container": {},
+            "network": {},
+            "volume": {
+              "app-db": "ido-mobile-candidate-v1-211507ebe58247dca394b44cf55cd138-app-db",
+              "identity-db": "ido-mobile-candidate-v1-211507ebe58247dca394b44cf55cd138-identity-db"
+            }
+          },
+          "revision": 37,
+          "runtimeTemplateSha256": "cbd68e3e27a013a2d041040ac55b2202c1bea46b001fe48bb75d28d0058b9199",
+          "status": "stopped"
+        },
+        "handoff": {
+          "afterRevision": 23,
+          "automaticRetry": false,
+          "beforeRevision": 22,
+          "childGid": 65534,
+          "childPid": 8395,
+          "childReport": {
+            "activationAllowed": false,
+            "automaticRetry": false,
+            "credentialsRead": false,
+            "databaseVolumesChanged": false,
+            "databaseWrites": 0,
+            "deploymentReady": false,
+            "directoryFsyncAcknowledged": true,
+            "diskState": "after",
+            "durabilityAcknowledged": true,
+            "errors": [],
+            "externalControlImplemented": false,
+            "fileFsyncAcknowledged": true,
+            "format": "ido-launch0149-stopped-handoff-result-v1",
+            "intentSha256": "95493094093aaafc739f08c905880022dff74ca02ddbc95567b81f7ffabd6ed0",
+            "newJournalReadbackConfirmed": true,
+            "nextAction": "close-old-journal-and-open-new-journal-under-controller",
+            "oldJournalPoisoned": true,
+            "operationId": "3d1b8299-6ea6-4ce3-895b-8658985d71a3",
+            "outcomeUnknown": false,
+            "ownerLockReleased": false,
+            "postWriteGuardVerified": true,
+            "replacementAcknowledged": true,
+            "replacementAttempted": true,
+            "sameLockReadbackConfirmed": true,
+            "sameOwnerLockHeld": true,
+            "servicesStarted": false,
+            "stateWritePerformed": true,
+            "status": "handoff-applied",
+            "systemdIntegrationVerified": false,
+            "temporaryCleanupConfirmed": true,
+            "writerQuiescenceVerified": false
+          },
+          "childStarted": true,
+          "childUid": 65534,
+          "databaseWrites": 0,
+          "deploymentReady": false,
+          "format": "ido-launch0149-root-template-handoff-v1",
+          "guards": [
+            "before-observation",
+            "before-write",
+            "before-replace",
+            "after-write",
+            "reopened"
+          ],
+          "intentSha256": "95493094093aaafc739f08c905880022dff74ca02ddbc95567b81f7ffabd6ed0",
+          "originalOwnerLockReleased": true,
+          "servicesStarted": false,
+          "status": "handoff-confirmed"
+        },
+        "ownerStart": {
+          "bridge": {
+            "activeConnections": 0,
+            "bodyLogging": false,
+            "connectionsClosed": 308,
+            "connectionsOpened": 308,
+            "fixedErrors": [],
+            "responseRewriting": false,
+            "tcpListener": false
+          },
+          "cancellationTarget": {
+            "containerId": "34606e8d07a3",
+            "name": "ido-management-restore-fd359cfacfa94f3ba4125d3106fe815b-app"
+          },
+          "database": {
+            "databaseIds": {
+              "app-db": "4898fdfba55fa20a1271da519fa4072276970d75e36a1b1dbc5c289dd69ba315",
+              "identity-db": "ecc05454c98fcff78b386e56e08b848c0c4138f7399d6b1efe23800b5cfeb45c"
+            },
+            "databaseReady": true,
+            "mainPid": "9070",
+            "runtimePins": {
+              "manifest": "75895fd56d7697452fa1f32ad9f5f96676bc346198a6314ad09ab24aee179244",
+              "template": "cbd68e3e27a013a2d041040ac55b2202c1bea46b001fe48bb75d28d0058b9199"
+            },
+            "volumeNames": {
+              "app-db": "ido-mobile-candidate-v1-211507ebe58247dca394b44cf55cd138-app-db",
+              "identity-db": "ido-mobile-candidate-v1-211507ebe58247dca394b44cf55cd138-identity-db"
+            }
+          },
+          "databaseStopConfirmed": true,
+          "mainFenceReleased": true,
+          "otherFencesRetained": true,
+          "parent": {
+            "actionsExecutedByJournal": 0,
+            "deploymentReady": false,
+            "format": "ido-launch0149-maintenance-journal-observation-v1",
+            "lastAction": "verify-maintenance-db",
+            "lastPhase": "confirmed",
+            "operationId": "3d1b8299-6ea6-4ce3-895b-8658985d71a3",
+            "planSha256": "6238d4a05c7f2f2d081f00160342c2e2c348e6d98e5c4a708654fc7e0fc2d1aa",
+            "recordSha256": "bda82d30004321fbd492cb2c935adcd107ea3ef934f46dfa27641647048ec701",
+            "reopenedDispatchAllowed": false,
+            "revision": 14,
+            "writerQuiescenceVerified": false
+          },
+          "pipeline": {
+            "backupFiles": {
+              "app-restore-intent.json": "c044c50075c10cda9b69d781831c5a1d7ffc67ca2265c16e4e110a019dc3729f",
+              "app.binding.json": "7cc63e7dc038619a4eea61f5ae37df752896a35d7c59a743654cd603a6768f2e",
+              "app.dump.aesgcm": "9492fac0c598f6dcbd0b00789cc9fe89776daa0afa5c4f44fafb8ff54b4eb9fd",
+              "intent.json": "d42fbbf0f5b3baa3379e2b22bea6dee7292ef7b72148c19df036aa219d0f4dcb",
+              "key.credential": "7ca83ffba83e44169c681a87cdf51b5500251aa86bd12f84d96a912cfdc12ff4"
+            },
+            "migrationDispatched": false,
+            "outcome": "cancelled-during-backup",
+            "pipeline": {
+              "automaticReplay": false,
+              "code": "STAGED_CANCELLED",
+              "fixtureOnly": true,
+              "migrationEvidence": null,
+              "ownerOperation": "3d1b8299-6ea6-4ce3-895b-8658985d71a3",
+              "ownerPid": 9070,
+              "status": "failed"
+            },
+            "restoreIntents": [
+              {
+                "image": "sha256:77cd1f6423f3d87f6e237aaaef44684bca94fa95c71f000aac945cb64dec6d0b",
+                "label": "fd359cfacfa94f3ba4125d3106fe815b",
+                "name": "ido-management-restore-fd359cfacfa94f3ba4125d3106fe815b-app"
+              }
+            ],
+            "servicesPromoted": false,
+            "verifiedDatabases": {}
+          },
+          "requests": 67,
+          "serviceResults": [
+            {
+              "admissionOpen": false,
+              "applicationReadyAnnounced": false,
+              "attachmentsClosed": true,
+              "automaticInProcessRetry": false,
+              "databaseStopConfirmed": true,
+              "deploymentReady": false,
+              "errors": [],
+              "externalControlImplemented": false,
+              "hardWallClockDeadlineVerified": false,
+              "outcomeUnknown": false,
+              "ownerOperationFailed": false,
+              "ownerReport": {
+                "attachmentsClosed": true,
+                "automaticInProcessRetry": false,
+                "cancelledDuringOperation": true,
+                "databaseStopConfirmed": true,
+                "deploymentReady": false,
+                "operationFailed": false,
+                "outcomeUnknown": false,
+                "promotionImplemented": true,
+                "servicesReady": false,
+                "status": "staged-owner-stopped",
+                "stopConfirmed": true,
+                "stopRequested": true,
+                "systemdIntegrationVerified": false
+              },
+              "promotionImplemented": false,
+              "runnerFailed": false,
+              "servicesReady": false,
+              "startupDeadlineScope": "Docker-and-stdin-use-remaining-budget;filesystem-and-process-scheduling-have-no-proven-wall-clock-bound",
+              "startupTimeoutSeconds": 180,
+              "status": "staged-runner-stopped",
+              "stopConfirmed": true,
+              "stopRequested": true,
+              "systemdIntegrationVerified": false,
+              "watchdogReadinessMeaning": "last-complete-db-health-check-only"
+            },
+            {
+              "admissionOpen": false,
+              "attachmentsClosed": true,
+              "automaticInProcessRetry": false,
+              "credentialsRead": false,
+              "databaseStopConfirmed": true,
+              "deploymentReady": false,
+              "errors": [],
+              "externalControlImplemented": false,
+              "outcomeUnknown": false,
+              "ownerOperationFailed": null,
+              "phaseClaimAbandoned": false,
+              "promotionImplemented": false,
+              "runnerFailed": false,
+              "servicesReady": false,
+              "startDispatched": false,
+              "status": "staged-recovery-stopped",
+              "stopConfirmed": true,
+              "stopRequested": false,
+              "systemdIntegrationVerified": false
+            }
+          ],
+          "status": "passed",
+          "stopRequestedDuringBackup": true,
+          "stopState": {
+            "authoritySha256": "f00d1e9451af259a5c4951e007319f654d802fb88234bcbbd51207da414a7e04",
+            "executionId": "211507ebe58247dca394b44cf55cd138",
+            "format": "ido-linux-supervisor-state-v1",
+            "pending": null,
+            "resources": {
+              "container": {},
+              "network": {},
+              "volume": {
+                "app-db": "ido-mobile-candidate-v1-211507ebe58247dca394b44cf55cd138-app-db",
+                "identity-db": "ido-mobile-candidate-v1-211507ebe58247dca394b44cf55cd138-identity-db"
+              }
+            },
+            "revision": 37,
+            "runtimeTemplateSha256": "cbd68e3e27a013a2d041040ac55b2202c1bea46b001fe48bb75d28d0058b9199",
+            "status": "stopped"
+          }
+        },
+        "parent": {
+          "actionsExecutedByJournal": 0,
+          "deploymentReady": false,
+          "format": "ido-launch0149-maintenance-journal-observation-v1",
+          "lastAction": "verify-maintenance-db",
+          "lastPhase": "confirmed",
+          "operationId": "3d1b8299-6ea6-4ce3-895b-8658985d71a3",
+          "planSha256": "6238d4a05c7f2f2d081f00160342c2e2c348e6d98e5c4a708654fc7e0fc2d1aa",
+          "recordSha256": "bda82d30004321fbd492cb2c935adcd107ea3ef934f46dfa27641647048ec701",
+          "reopenedDispatchAllowed": false,
+          "revision": 14,
+          "writerQuiescenceVerified": false
+        },
+        "resourceProof": {
+          "continuouslyProtected": false,
+          "dataContentsVerified": false,
+          "deploymentReady": false,
+          "dockerVolumeConsumersAbsent": true,
+          "extraOwnedResourcesAbsent": true,
+          "format": "ido-launch0149-resource-stop-v1",
+          "originalContainerIdsAbsent": true,
+          "originalNetworkIdsAbsent": true,
+          "originalVolumeDefinitionsAndMetadataUnchanged": true,
+          "physicalVolumeIdentityVerified": false,
+          "sourceScope": "isolated-fixture"
+        },
+        "result": {
+          "automaticRetry": false,
+          "completedStages": [
+            "close-admission",
+            "suppress-writers",
+            "stop-old-owner"
+          ],
+          "deploymentReady": false,
+          "format": "ido-launch0149-maintenance-prefix-v1",
+          "migrationExecuted": false,
+          "ownerStopDispatched": true,
+          "resourceBaseline": {
+            "dataContentsVerified": false,
+            "engineIdSha256": "d994d41dcc7e5408c18dffaeb61620a80d2b10009b42d5e1d61f4e3b4178f630",
+            "format": "ido-launch0149-resource-baseline-v1",
+            "physicalVolumeIdentityVerified": false,
+            "sourceScope": "isolated-fixture",
+            "stateSha256": "4a8429f8e6dd7f105c55de4f544ca01f60be7c91983ac82d9a60c4d06b924688",
+            "volumeMetadataSha256": "a6bc843f566a37dc14066696379a20552b6888b95a5710ec93919ec9225f0171"
+          },
+          "stage": "stop-old-owner",
+          "status": "old-owner-stopped-awaiting-quiescence-and-handoff",
+          "stopped": {
+            "state": {
+              "authoritySha256": "f00d1e9451af259a5c4951e007319f654d802fb88234bcbbd51207da414a7e04",
+              "executionId": "211507ebe58247dca394b44cf55cd138",
+              "format": "ido-linux-supervisor-state-v1",
+              "pending": null,
+              "resources": {
+                "container": {},
+                "network": {},
+                "volume": {
+                  "app-db": "ido-mobile-candidate-v1-211507ebe58247dca394b44cf55cd138-app-db",
+                  "identity-db": "ido-mobile-candidate-v1-211507ebe58247dca394b44cf55cd138-identity-db"
+                }
+              },
+              "revision": 22,
+              "runtimeTemplateSha256": "361f92ae728ef9f65dc2516e9bc0eaf3f6a4d0bb2709d2bc8604f7769a197735",
+              "status": "stopped"
+            },
+            "units": {
+              "ido-host-595faabe99a94f76919eb953cfbec361-main.service": {
+                "activeState": "inactive",
+                "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+                "cgroupEmpty": true,
+                "controlGroup": "",
+                "controlPid": 0,
+                "jobId": 0,
+                "loadState": "loaded",
+                "mainPid": 0,
+                "name": "ido-host-595faabe99a94f76919eb953cfbec361-main.service",
+                "subState": "dead"
+              },
+              "ido-host-595faabe99a94f76919eb953cfbec361-recovery.service": {
+                "activeState": "inactive",
+                "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+                "cgroupEmpty": true,
+                "controlGroup": "",
+                "controlPid": 0,
+                "jobId": 0,
+                "loadState": "loaded",
+                "mainPid": 0,
+                "name": "ido-host-595faabe99a94f76919eb953cfbec361-recovery.service",
+                "subState": "dead"
+              }
+            }
+          },
+          "templateHandoffExecuted": false,
+          "writerQuiescenceVerified": false
+        }
+      },
+      "ownedDockerResourcesRemoved": true,
+      "ownedUnitsAndFencesRemoved": true,
+      "recovery": {
+        "deploymentReady": false,
+        "errors": [],
+        "events": [
+          {
+            "event": "container-stopped",
+            "exitCode": 0,
+            "oomKilled": false,
+            "role": "edge"
+          },
+          {
+            "event": "container-absence-confirmed",
+            "role": "edge"
+          },
+          {
+            "event": "container-stopped",
+            "exitCode": 0,
+            "oomKilled": false,
+            "role": "api"
+          },
+          {
+            "event": "container-absence-confirmed",
+            "role": "api"
+          },
+          {
+            "event": "container-stopped",
+            "exitCode": 0,
+            "oomKilled": false,
+            "role": "agent"
+          },
+          {
+            "event": "container-absence-confirmed",
+            "role": "agent"
+          },
+          {
+            "event": "container-stopped",
+            "exitCode": 0,
+            "oomKilled": false,
+            "role": "identity"
+          },
+          {
+            "event": "container-absence-confirmed",
+            "role": "identity"
+          },
+          {
+            "event": "container-stopped",
+            "exitCode": 0,
+            "oomKilled": false,
+            "role": "app-db"
+          },
+          {
+            "event": "container-absence-confirmed",
+            "role": "app-db"
+          },
+          {
+            "event": "container-stopped",
+            "exitCode": 0,
+            "oomKilled": false,
+            "role": "identity-db"
+          },
+          {
+            "event": "container-absence-confirmed",
+            "role": "identity-db"
+          }
+        ],
+        "executionId": "211507ebe58247dca394b44cf55cd138",
+        "persistentVolumesVerified": [
+          "app-db",
+          "identity-db"
+        ],
+        "servicesRestarted": false,
+        "status": "recovery-stopped",
+        "stopConfirmed": true,
+        "systemdVerified": false,
+        "volumeDeletionExecuted": false
+      },
+      "status": "passed",
+      "volumeNamesRetained": true
+    },
+    {
+      "case": "pipeline-success",
+      "controllerWaitStatus": 0,
+      "executionId": "c2c81e45d3ee45578e3e0ae98eda5f0d",
+      "extraRestoreCleanup": [],
+      "mainFenceReleased": true,
+      "observation": {
+        "configurationMismatch": null,
+        "contract": {
+          "format": "ido-launch0149-host-units-v1",
+          "operationId": "abeabcea-7d72-4ef4-9e41-4fbb46374534",
+          "sources": {
+            "/etc/systemd/system/ido-host-78c3bb4bb79f4368a8e365758b2049a0-backup-timer.timer": "96ff1ca9c67281e401920297919feb2e7677a49ad9dfa340e4cf59b4358483b1",
+            "/etc/systemd/system/ido-host-78c3bb4bb79f4368a8e365758b2049a0-backup.service": "6c5a9a2a3f33bd6c09ff04a8eb0e35a5c3e968b3cb1f47abd215f16ba5ddb5bd",
+            "/etc/systemd/system/ido-host-78c3bb4bb79f4368a8e365758b2049a0-external-timer.timer": "98e4ed7fb745a1886b93aae8601d7229632df143a23c0db4eaefd744148f7f2f",
+            "/etc/systemd/system/ido-host-78c3bb4bb79f4368a8e365758b2049a0-external.service": "6c5a9a2a3f33bd6c09ff04a8eb0e35a5c3e968b3cb1f47abd215f16ba5ddb5bd",
+            "/etc/systemd/system/ido-host-78c3bb4bb79f4368a8e365758b2049a0-main.service": "c506158e88e9378519750fe7e65839468f75c72d692a140af2371efde1ec7f50",
+            "/etc/systemd/system/ido-host-78c3bb4bb79f4368a8e365758b2049a0-probe.service": "cb211e262c83a9e3f5f0684a28536f966fccca2559a85d7813a67e0ee4892c54",
+            "/etc/systemd/system/ido-host-78c3bb4bb79f4368a8e365758b2049a0-recovery.service": "6c5a9a2a3f33bd6c09ff04a8eb0e35a5c3e968b3cb1f47abd215f16ba5ddb5bd",
+            "/etc/systemd/system/ido-host-78c3bb4bb79f4368a8e365758b2049a0-signer.service": "5d9317567dd4c788231bf978df42d30fce0eaa49b322c4cdc7cf56a2fa37f047",
+            "/run/ido-owner-start-db01e13b-261e-4580-b8bb-2eb25b5aa31e/pipeline-success/stop.py": "eb6a32c8064d67a067ee82d61f5d432360b91e90cfd8b9b631c45206b6ac749f"
+          },
+          "triggerInventorySha256": "27eeb5f718100cf0a0195d9171fd8459848b790e621633fe0e0bf969dbf9d4de",
+          "units": [
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-78c3bb4bb79f4368a8e365758b2049a0-main.service",
+                "Id": "ido-host-78c3bb4bb79f4368a8e365758b2049a0-main.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/sleep",
+                      [
+                        "/usr/bin/sleep",
+                        "600"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [
+                    [
+                      "/usr/bin/python3",
+                      [
+                        "/usr/bin/python3",
+                        "-I",
+                        "-B",
+                        "/run/ido-owner-start-db01e13b-261e-4580-b8bb-2eb25b5aa31e/pipeline-success/stop.py",
+                        "/run/ido-owner-start-db01e13b-261e-4580-b8bb-2eb25b5aa31e/pipeline-success/owner-state/state.json"
+                      ],
+                      false
+                    ]
+                  ],
+                  "Group": "nogroup",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "exec",
+                  "User": "nobody",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "fence",
+              "name": "ido-host-78c3bb4bb79f4368a8e365758b2049a0-main.service"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-78c3bb4bb79f4368a8e365758b2049a0-recovery.service",
+                "Id": "ido-host-78c3bb4bb79f4368a8e365758b2049a0-recovery.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/sleep",
+                      [
+                        "/usr/bin/sleep",
+                        "600"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [],
+                  "Group": "nogroup",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "exec",
+                  "User": "nobody",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "observe",
+              "name": "ido-host-78c3bb4bb79f4368a8e365758b2049a0-recovery.service"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-78c3bb4bb79f4368a8e365758b2049a0-backup.service",
+                "Id": "ido-host-78c3bb4bb79f4368a8e365758b2049a0-backup.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/sleep",
+                      [
+                        "/usr/bin/sleep",
+                        "600"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [],
+                  "Group": "nogroup",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "exec",
+                  "User": "nobody",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "fence",
+              "name": "ido-host-78c3bb4bb79f4368a8e365758b2049a0-backup.service"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-78c3bb4bb79f4368a8e365758b2049a0-backup-timer.timer",
+                "Id": "ido-host-78c3bb4bb79f4368a8e365758b2049a0-backup-timer.timer",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "timer": {
+                  "AccuracyUSec": 60000000,
+                  "Persistent": false,
+                  "RandomizedDelayUSec": 0,
+                  "RemainAfterElapse": true,
+                  "TimersCalendar": [],
+                  "TimersMonotonic": [
+                    [
+                      "OnActiveUSec",
+                      600000000
+                    ]
+                  ],
+                  "Unit": "ido-host-78c3bb4bb79f4368a8e365758b2049a0-backup.service",
+                  "WakeSystem": false
+                }
+              },
+              "control": "fence",
+              "name": "ido-host-78c3bb4bb79f4368a8e365758b2049a0-backup-timer.timer"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-78c3bb4bb79f4368a8e365758b2049a0-external.service",
+                "Id": "ido-host-78c3bb4bb79f4368a8e365758b2049a0-external.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/sleep",
+                      [
+                        "/usr/bin/sleep",
+                        "600"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [],
+                  "Group": "nogroup",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "exec",
+                  "User": "nobody",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "stop",
+              "name": "ido-host-78c3bb4bb79f4368a8e365758b2049a0-external.service"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-78c3bb4bb79f4368a8e365758b2049a0-external-timer.timer",
+                "Id": "ido-host-78c3bb4bb79f4368a8e365758b2049a0-external-timer.timer",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "timer": {
+                  "AccuracyUSec": 60000000,
+                  "Persistent": false,
+                  "RandomizedDelayUSec": 0,
+                  "RemainAfterElapse": true,
+                  "TimersCalendar": [],
+                  "TimersMonotonic": [
+                    [
+                      "OnActiveUSec",
+                      600000000
+                    ]
+                  ],
+                  "Unit": "ido-host-78c3bb4bb79f4368a8e365758b2049a0-external.service",
+                  "WakeSystem": false
+                }
+              },
+              "control": "stop",
+              "name": "ido-host-78c3bb4bb79f4368a8e365758b2049a0-external-timer.timer"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-78c3bb4bb79f4368a8e365758b2049a0-signer.service",
+                "Id": "ido-host-78c3bb4bb79f4368a8e365758b2049a0-signer.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/sleep",
+                      [
+                        "/usr/bin/sleep",
+                        "infinity"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [],
+                  "Group": "nogroup",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "exec",
+                  "User": "nobody",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "observe",
+              "name": "ido-host-78c3bb4bb79f4368a8e365758b2049a0-signer.service"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-78c3bb4bb79f4368a8e365758b2049a0-probe.service",
+                "Id": "ido-host-78c3bb4bb79f4368a8e365758b2049a0-probe.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [
+                  "ido-host-78c3bb4bb79f4368a8e365758b2049a0-backup.service",
+                  "ido-host-78c3bb4bb79f4368a8e365758b2049a0-external.service",
+                  "ido-host-78c3bb4bb79f4368a8e365758b2049a0-main.service"
+                ],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/true",
+                      [
+                        "/usr/bin/true"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [],
+                  "Group": "",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "oneshot",
+                  "User": "",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "observe",
+              "name": "ido-host-78c3bb4bb79f4368a8e365758b2049a0-probe.service"
+            }
+          ]
+        },
+        "controlRecords": {
+          "00-fence-attempt.json": {
+            "path": "/etc/systemd/system/ido-host-78c3bb4bb79f4368a8e365758b2049a0-main.service.d/zz-ido-maintenance-abeabcea-7d72-4ef4-9e41-4fbb46374534.conf",
+            "sha256": "135a3b329929a06662be91fb6e597b5f67c0b5fe1332e872b9de3160c2bd4d52",
+            "unit": "ido-host-78c3bb4bb79f4368a8e365758b2049a0-main.service"
+          },
+          "00-stop-attempt.json": {
+            "before": {
+              "activeState": "active",
+              "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+              "cgroupEmpty": true,
+              "controlGroup": "",
+              "controlPid": 0,
+              "jobId": 0,
+              "loadState": "loaded",
+              "mainPid": 0,
+              "name": "ido-host-78c3bb4bb79f4368a8e365758b2049a0-external-timer.timer",
+              "subState": "waiting"
+            },
+            "unit": "ido-host-78c3bb4bb79f4368a8e365758b2049a0-external-timer.timer"
+          },
+          "00-stop-confirmed.json": {
+            "observation": {
+              "activeState": "inactive",
+              "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+              "cgroupEmpty": true,
+              "controlGroup": "",
+              "controlPid": 0,
+              "jobId": 0,
+              "loadState": "loaded",
+              "mainPid": 0,
+              "name": "ido-host-78c3bb4bb79f4368a8e365758b2049a0-external-timer.timer",
+              "subState": "dead"
+            },
+            "unit": "ido-host-78c3bb4bb79f4368a8e365758b2049a0-external-timer.timer"
+          },
+          "01-stop-attempt.json": {
+            "before": {
+              "activeState": "active",
+              "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+              "cgroupEmpty": false,
+              "controlGroup": "/system.slice/ido-host-78c3bb4bb79f4368a8e365758b2049a0-external.service",
+              "controlPid": 0,
+              "jobId": 0,
+              "loadState": "loaded",
+              "mainPid": 30927,
+              "name": "ido-host-78c3bb4bb79f4368a8e365758b2049a0-external.service",
+              "subState": "running"
+            },
+            "unit": "ido-host-78c3bb4bb79f4368a8e365758b2049a0-external.service"
+          },
+          "01-stop-confirmed.json": {
+            "observation": {
+              "activeState": "inactive",
+              "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+              "cgroupEmpty": true,
+              "controlGroup": "",
+              "controlPid": 0,
+              "jobId": 0,
+              "loadState": "loaded",
+              "mainPid": 0,
+              "name": "ido-host-78c3bb4bb79f4368a8e365758b2049a0-external.service",
+              "subState": "dead"
+            },
+            "unit": "ido-host-78c3bb4bb79f4368a8e365758b2049a0-external.service"
+          },
+          "02-fence-attempt.json": {
+            "path": "/etc/systemd/system/ido-host-78c3bb4bb79f4368a8e365758b2049a0-backup.service.d/zz-ido-maintenance-abeabcea-7d72-4ef4-9e41-4fbb46374534.conf",
+            "sha256": "135a3b329929a06662be91fb6e597b5f67c0b5fe1332e872b9de3160c2bd4d52",
+            "unit": "ido-host-78c3bb4bb79f4368a8e365758b2049a0-backup.service"
+          },
+          "03-fence-attempt.json": {
+            "path": "/etc/systemd/system/ido-host-78c3bb4bb79f4368a8e365758b2049a0-backup-timer.timer.d/zz-ido-maintenance-abeabcea-7d72-4ef4-9e41-4fbb46374534.conf",
+            "sha256": "135a3b329929a06662be91fb6e597b5f67c0b5fe1332e872b9de3160c2bd4d52",
+            "unit": "ido-host-78c3bb4bb79f4368a8e365758b2049a0-backup-timer.timer"
+          },
+          "04-fence-attempt.json": {
+            "path": "/etc/systemd/system/ido-host-78c3bb4bb79f4368a8e365758b2049a0-external.service.d/zz-ido-maintenance-abeabcea-7d72-4ef4-9e41-4fbb46374534.conf",
+            "sha256": "135a3b329929a06662be91fb6e597b5f67c0b5fe1332e872b9de3160c2bd4d52",
+            "unit": "ido-host-78c3bb4bb79f4368a8e365758b2049a0-external.service"
+          },
+          "05-fence-attempt.json": {
+            "path": "/etc/systemd/system/ido-host-78c3bb4bb79f4368a8e365758b2049a0-external-timer.timer.d/zz-ido-maintenance-abeabcea-7d72-4ef4-9e41-4fbb46374534.conf",
+            "sha256": "135a3b329929a06662be91fb6e597b5f67c0b5fe1332e872b9de3160c2bd4d52",
+            "unit": "ido-host-78c3bb4bb79f4368a8e365758b2049a0-external-timer.timer"
+          },
+          "active": {
+            "contractSha256": "3bb1d19a736c7c0aab99516e55f4a048aa88b42a09c7d10131ce834e419c16fb",
+            "operationId": "abeabcea-7d72-4ef4-9e41-4fbb46374534",
+            "parentAttemptSha256": "25aadca1255e493e4d096f9e4269354f77f0832ccc46c3d7585dcac6749de6a6",
+            "purpose": "prevent-start-until-reviewed-handoff"
+          },
+          "reload-attempt.json": {
+            "action": "daemon-reload"
+          },
+          "reload-confirmed.json": {
+            "effectiveConditionsVerified": true
+          }
+        },
+        "dispatch": [
+          "stop-old-owner"
+        ],
+        "finalState": {
+          "authoritySha256": "d966bb57ed5bbc5792b4fe9cf14069eae36f3e8aaa6edf7cfd0a1da456385abb",
+          "executionId": "c2c81e45d3ee45578e3e0ae98eda5f0d",
+          "format": "ido-linux-supervisor-state-v1",
+          "pending": null,
+          "resources": {
+            "container": {},
+            "network": {},
+            "volume": {
+              "app-db": "ido-mobile-candidate-v1-c2c81e45d3ee45578e3e0ae98eda5f0d-app-db",
+              "identity-db": "ido-mobile-candidate-v1-c2c81e45d3ee45578e3e0ae98eda5f0d-identity-db"
+            }
+          },
+          "revision": 59,
+          "runtimeTemplateSha256": "e29510209173618c0a9418f5643d67d85ded19f8d2a1f7939ad00e1273438b0b",
+          "status": "stopped"
+        },
+        "handoff": {
+          "afterRevision": 23,
+          "automaticRetry": false,
+          "beforeRevision": 22,
+          "childGid": 65534,
+          "childPid": 38956,
+          "childReport": {
+            "activationAllowed": false,
+            "automaticRetry": false,
+            "credentialsRead": false,
+            "databaseVolumesChanged": false,
+            "databaseWrites": 0,
+            "deploymentReady": false,
+            "directoryFsyncAcknowledged": true,
+            "diskState": "after",
+            "durabilityAcknowledged": true,
+            "errors": [],
+            "externalControlImplemented": false,
+            "fileFsyncAcknowledged": true,
+            "format": "ido-launch0149-stopped-handoff-result-v1",
+            "intentSha256": "8baa33b0c7494239a946559737abb7c63c514f99b0b64bb1922d33c8f13aae7f",
+            "newJournalReadbackConfirmed": true,
+            "nextAction": "close-old-journal-and-open-new-journal-under-controller",
+            "oldJournalPoisoned": true,
+            "operationId": "abeabcea-7d72-4ef4-9e41-4fbb46374534",
+            "outcomeUnknown": false,
+            "ownerLockReleased": false,
+            "postWriteGuardVerified": true,
+            "replacementAcknowledged": true,
+            "replacementAttempted": true,
+            "sameLockReadbackConfirmed": true,
+            "sameOwnerLockHeld": true,
+            "servicesStarted": false,
+            "stateWritePerformed": true,
+            "status": "handoff-applied",
+            "systemdIntegrationVerified": false,
+            "temporaryCleanupConfirmed": true,
+            "writerQuiescenceVerified": false
+          },
+          "childStarted": true,
+          "childUid": 65534,
+          "databaseWrites": 0,
+          "deploymentReady": false,
+          "format": "ido-launch0149-root-template-handoff-v1",
+          "guards": [
+            "before-observation",
+            "before-write",
+            "before-replace",
+            "after-write",
+            "reopened"
+          ],
+          "intentSha256": "8baa33b0c7494239a946559737abb7c63c514f99b0b64bb1922d33c8f13aae7f",
+          "originalOwnerLockReleased": true,
+          "servicesStarted": false,
+          "status": "handoff-confirmed"
+        },
+        "ownerStart": {
+          "bridge": {
+            "activeConnections": 0,
+            "bodyLogging": false,
+            "connectionsClosed": 1546,
+            "connectionsOpened": 1546,
+            "fixedErrors": [
+              "BRIDGE_CONNECTION_CLOSED",
+              "BRIDGE_CONNECTION_CLOSED"
+            ],
+            "responseRewriting": false,
+            "tcpListener": false
+          },
+          "database": {
+            "databaseIds": {
+              "app-db": "171f5ae554ec1f6fcbf821638dc22f231587eb1a76b63e099fb4becd614125e4",
+              "identity-db": "e360aec8436a957775674862a8d519a1713413c0a5cf05c97a12fd88880c9301"
+            },
+            "databaseReady": true,
+            "mainPid": "39609",
+            "runtimePins": {
+              "manifest": "537118e88ad8c7bf9bb730788bb721e137ae8c107159e8c9c5cc225474e55b71",
+              "template": "e29510209173618c0a9418f5643d67d85ded19f8d2a1f7939ad00e1273438b0b"
+            },
+            "volumeNames": {
+              "app-db": "ido-mobile-candidate-v1-c2c81e45d3ee45578e3e0ae98eda5f0d-app-db",
+              "identity-db": "ido-mobile-candidate-v1-c2c81e45d3ee45578e3e0ae98eda5f0d-identity-db"
+            }
+          },
+          "databaseStopConfirmed": true,
+          "mainFenceReleased": true,
+          "otherFencesRetained": true,
+          "parent": {
+            "actionsExecutedByJournal": 0,
+            "deploymentReady": false,
+            "format": "ido-launch0149-maintenance-journal-observation-v1",
+            "lastAction": "verify-maintenance-db",
+            "lastPhase": "confirmed",
+            "operationId": "abeabcea-7d72-4ef4-9e41-4fbb46374534",
+            "planSha256": "13f73f645cdbe6808e34b57b88917298cbcd71b1b37b08b8cb3a273b4b0455a7",
+            "recordSha256": "6cf764089ac0876e6aadf5a4e0f6d721d3c70ff6445e452ca11350fec92bce51",
+            "reopenedDispatchAllowed": false,
+            "revision": 14,
+            "writerQuiescenceVerified": false
+          },
+          "pipeline": {
+            "report": {
+              "applicationBackupBindingValidatorPassed": true,
+              "backup": {
+                "backupBinding": {
+                  "appSha256": "51cd3ac5a0bad50e1aba63792f179aaf0b675ab3022e34dbf46f933546d0d7c9",
+                  "coverageId": "1a46b1e0-97ae-4209-9f0e-4a0f220e9e4f",
+                  "identitySha256": "20fa8dcac0322e2e1d6a6ea8f4ba98ec4fcd31b2ad648285f7330deff65288da",
+                  "scope": "c4501120712ecb9a784fbcf6475e844f0bdec4ef65ce777113ce73cdb99d45bf",
+                  "snapshotStartedAt": "2026-11-15T06:32:30.922Z"
+                },
+                "crossDatabaseAtomic": false,
+                "databaseWrites": 0,
+                "databases": {
+                  "app": {
+                    "bindingSha256": "e4a5746fd088593a21a19c9f7e81dfefe8d3e8c80b8ea56e9d297a09ff92e602",
+                    "containerId": "171f5ae554ec1f6fcbf821638dc22f231587eb1a76b63e099fb4becd614125e4",
+                    "databaseOid": "16384",
+                    "dumpFile": "app.dump.aesgcm",
+                    "exportedSnapshot": "00000003-0000008A-1",
+                    "fingerprint": {
+                      "rows": 166,
+                      "sha256": "7e8fa1f20d05881e24df33f10b24610fa8fe0c9d3654ccd4c7aba7bbae8756e6",
+                      "tables": 232
+                    },
+                    "plainDumpSha256": "51cd3ac5a0bad50e1aba63792f179aaf0b675ab3022e34dbf46f933546d0d7c9",
+                    "restoreVerified": true,
+                    "roles": [
+                      "fixture_backup_reader",
+                      "ido_display_source_eraser_v1"
+                    ],
+                    "sealedBytes": 1248986,
+                    "sealedSha256": "93355d328557d5afddd11f0e42e48ea1006ede5e13e3fe9e7b4870ecb3100e24",
+                    "snapshotStartedAt": "2026-11-15T06:32:30.922Z",
+                    "systemIdentifier": "7708282045274861605"
+                  },
+                  "identity": {
+                    "bindingSha256": "69b4f300910e2e8f3355e2d73e422d11b69b02680120a93e905925835749a140",
+                    "containerId": "e360aec8436a957775674862a8d519a1713413c0a5cf05c97a12fd88880c9301",
+                    "databaseOid": "16384",
+                    "dumpFile": "identity.dump.aesgcm",
+                    "exportedSnapshot": "00000003-0000016F-1",
+                    "fingerprint": {
+                      "rows": 3,
+                      "sha256": "1c5df9fec84f9ec53a71358e51a860266156c904c0e3dcc44c639e9b330e2913",
+                      "tables": 2
+                    },
+                    "plainDumpSha256": "20fa8dcac0322e2e1d6a6ea8f4ba98ec4fcd31b2ad648285f7330deff65288da",
+                    "restoreVerified": true,
+                    "roles": [
+                      "fixture_backup_reader"
+                    ],
+                    "sealedBytes": 2551,
+                    "sealedSha256": "8b9f9ae0f8c1bd00cf285d7074cfaff4090be6b97aca22a64aed8d4422f8f021",
+                    "snapshotStartedAt": "2026-11-15T06:36:39.622Z",
+                    "systemIdentifier": "7708282061759467558"
+                  }
+                },
+                "deploymentReady": false,
+                "encryptedFilesReadBack": true,
+                "format": "ido-launch0149-maintenance-backup-v1",
+                "independentRecoveryCustodyVerified": false,
+                "journal": {
+                  "checkpoint": {
+                    "completed": 0,
+                    "coverageId": "1a46b1e0-97ae-4209-9f0e-4a0f220e9e4f",
+                    "intents": 0,
+                    "scope": "c4501120712ecb9a784fbcf6475e844f0bdec4ef65ce777113ce73cdb99d45bf",
+                    "sha256": "f0c25ce095af9d43c5509dc180048631e60909b4405ae0f63e5e7b6773fa0b29"
+                  },
+                  "coverage": {
+                    "establishedAt": "2026-11-15T06:31:49.681Z",
+                    "format": "ido-deletion-coverage-v1",
+                    "id": "1a46b1e0-97ae-4209-9f0e-4a0f220e9e4f",
+                    "scope": "c4501120712ecb9a784fbcf6475e844f0bdec4ef65ce777113ce73cdb99d45bf"
+                  }
+                },
+                "keyReadBackVerified": true,
+                "migrationAuthorized": false,
+                "operationId": "abeabcea-7d72-4ef4-9e41-4fbb46374534",
+                "run": "d42d1e67b21749298fe8b3f15a663f2a",
+                "runtimeStateSha256": "488ecdb9752f6ef7a72837daa1376ea0801d6bb517679d6b44b89538b5106dfa",
+                "snapshotCoverageBound": true,
+                "sourceDatabaseIdsRetained": true,
+                "status": "dual-backup-restored",
+                "writerQuiescenceVerified": false
+              },
+              "caseCount": 4,
+              "deploymentReady": false,
+              "fixtureHelpersCleanupDeferred": true,
+              "fixtureOnly": true,
+              "independentRecoveryCustodyVerified": false,
+              "keyWrappingFixtureOnly": true,
+              "migration": {
+                "admissionOpened": false,
+                "automaticRetry": false,
+                "backupReceiptSha256": "d11922551a52318b3f16867a445bf7f0c271444d76c67b825648d6980ceee3c6",
+                "databaseIds": {
+                  "app-db": "171f5ae554ec1f6fcbf821638dc22f231587eb1a76b63e099fb4becd614125e4",
+                  "identity-db": "e360aec8436a957775674862a8d519a1713413c0a5cf05c97a12fd88880c9301"
+                },
+                "deploymentReady": false,
+                "format": "ido-launch0149-maintenance-migration-v1",
+                "operationId": "abeabcea-7d72-4ef4-9e41-4fbb46374534",
+                "planSha256": "4459676cd32a1c056bdd86aed4b2e9704a1736b041c70674d7db353a3266b829",
+                "policyPublished": false,
+                "readback": {
+                  "identity": {
+                    "database": "ido_mobile_candidate_34bcd68236c945dcaa6c181b1d505867",
+                    "oid": 16384,
+                    "role": "postgres",
+                    "systemIdentifier": "7708282045274861605"
+                  },
+                  "ledgerRows": 137,
+                  "ledgerSha256": "1beac190f9d8c208f2f7652ef8c164a1337a8cad03d801c6ec10fd2a7bb49c36",
+                  "operationOwnershipProven": false,
+                  "readOnly": true,
+                  "schema": "0149_ai_experience_admission",
+                  "status": "migration-readback-verified"
+                },
+                "replayRefusedBeforeDispatch": true,
+                "result": {
+                  "admissionFunctionSha256": "826b05f7fc855f0d465b0e483cbb0a9df414aea1f10351057d210a3c60f2e810",
+                  "creditBalancesRewritten": false,
+                  "identity": {
+                    "database": "ido_mobile_candidate_34bcd68236c945dcaa6c181b1d505867",
+                    "oid": 16384,
+                    "role": "postgres",
+                    "systemIdentifier": "7708282045274861605"
+                  },
+                  "installed": {
+                    "policy": false,
+                    "runtime": false
+                  },
+                  "ledgerSha256": "1beac190f9d8c208f2f7652ef8c164a1337a8cad03d801c6ec10fd2a7bb49c36",
+                  "migrationsApplied": [
+                    "0149_ai_experience_admission"
+                  ],
+                  "operationId": "abeabcea-7d72-4ef4-9e41-4fbb46374534",
+                  "operationOwnershipProven": false,
+                  "planSha256": "4459676cd32a1c056bdd86aed4b2e9704a1736b041c70674d7db353a3266b829",
+                  "policyChanged": false,
+                  "schema": "0149_ai_experience_admission",
+                  "status": "migration0149-applied",
+                  "usageReset": false
+                },
+                "status": "migration-applied-and-readback-verified"
+              },
+              "ownerOperation": "abeabcea-7d72-4ef4-9e41-4fbb46374534",
+              "ownerPid": 39609,
+              "productionEvidence": false,
+              "realDatabaseServices": 2,
+              "realJournalAndCheckpoint": true,
+              "realSnapshotDumpEncryptionAndRestore": true,
+              "rolesAndAllSchemaFingerprintVerified": true,
+              "sameRunnerOwner": true,
+              "services": {
+                "admissionOpened": false,
+                "allImageFilesystemLayersUnchanged": true,
+                "authenticatedMigrationReceiptBound": true,
+                "daily30Published": false,
+                "databaseIdsUnchanged": true,
+                "http": [
+                  {
+                    "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                    "path": "/",
+                    "status": 404
+                  },
+                  {
+                    "bodySha256": "73270fbadf576de7bec75dc03186b636185210a56584d34264c7f86b0ad82116",
+                    "path": "/mobile-candidate/auth/realms/ido-candidate-c2c81e45d3ee45578e3e0ae98eda5f0d/.well-known/openid-configuration",
+                    "status": 200
+                  },
+                  {
+                    "bodySha256": "762eb0d3fd215e9d718855e5a64286d8c85f6982dbe22c4aec51aa3929151941",
+                    "path": "/mobile-candidate/app-api/api/agent-runtime/api/v1/health/ready",
+                    "status": 200
+                  },
+                  {
+                    "bodySha256": "c666b11698fd9abd60c6f39f753784818c0f16634e8bf264b008d1532ff8c3e3",
+                    "path": "/mobile-candidate/app-api/api/health",
+                    "status": 200
+                  },
+                  {
+                    "bodySha256": "b2820b7c9c5496b049c1a35ae50f3a75977de4475c9d63222173c7f139b24868",
+                    "path": "/mobile-candidate/app-api/api/health/ready",
+                    "status": 200
+                  },
+                  {
+                    "path": "/mobile-candidate/app-api/api/crowdfunding?filter=live&limit=1",
+                    "status": 503
+                  }
+                ],
+                "images": {
+                  "agent": "sha256:4068e241aadb547419449b23b1217d6e528d1f880fa6c77bd9c970ab4162f83a",
+                  "api": "sha256:d4df9fab3e00817359dedaf863ae78c11995a3076e7fbc442c44cdb15f3e69c8",
+                  "app-db": "sha256:77cd1f6423f3d87f6e237aaaef44684bca94fa95c71f000aac945cb64dec6d0b",
+                  "edge": "sha256:a9f5f7c91a432850b2a8a7797adf5eadb6c733ceed61167806cee7ea7fbc29df",
+                  "identity": "sha256:26939e1318d6f008fc2ee6e10cec1cf8f1ba8a21846c1bc81b91ed0506bc2a7a",
+                  "identity-db": "sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94"
+                },
+                "labelVerifierUnchanged": true,
+                "localAgentMetadataSibling": true,
+                "realIdentity": true,
+                "realTlsAndHealth": true,
+                "status": "real-six-services-ready-after-backup-and-migration",
+                "wholeReleaseRehearsal": false
+              },
+              "servicesReadyBeforeStop": true,
+              "sourceVolumesRetained": true,
+              "status": "passed",
+              "testJournalVolumeRemoved": false,
+              "writerControlsFixtureOnly": true,
+              "wrongRecoveredKeyRefused": true
+            },
+            "rootVerified": {
+              "actualLedgerRows": 137,
+              "admissionOpened": false,
+              "backupReceiptSha256": "d11922551a52318b3f16867a445bf7f0c271444d76c67b825648d6980ceee3c6",
+              "containerIds": {
+                "agent": "e4bfbf1bad4fffff59d726a615b6ddf383a790ea79e1f0f382cd857f41fa598d",
+                "api": "3fe7e62e55c71e75ebb1ee0e557c071fdb63c4a50603af8eb20078845c5a9a88",
+                "app-db": "171f5ae554ec1f6fcbf821638dc22f231587eb1a76b63e099fb4becd614125e4",
+                "edge": "f301bbd54206eaa7beab26143062aeb424790fec76cb80e22da249e465dba14e",
+                "identity": "648aacd118efa55798e92351af465a72c3e2a05cf0bddbdc58208675141a3534",
+                "identity-db": "e360aec8436a957775674862a8d519a1713413c0a5cf05c97a12fd88880c9301"
+              },
+              "databaseIds": {
+                "app-db": "171f5ae554ec1f6fcbf821638dc22f231587eb1a76b63e099fb4becd614125e4",
+                "identity-db": "e360aec8436a957775674862a8d519a1713413c0a5cf05c97a12fd88880c9301"
+              },
+              "fixtureOnly": true,
+              "maintenanceVerified": true,
+              "migrationReceiptSha256": "848163d25c2adfa947a44ef7630451f1ba0a73d2fa96ae8a07933cca920c8e30",
+              "ownerPid": 39609,
+              "sameRunnerOwner": true
+            }
+          },
+          "requests": 66,
+          "serviceResults": [
+            {
+              "admissionOpen": false,
+              "applicationReadyAnnounced": false,
+              "attachmentsClosed": true,
+              "automaticInProcessRetry": false,
+              "databaseStopConfirmed": true,
+              "deploymentReady": false,
+              "errors": [],
+              "externalControlImplemented": false,
+              "hardWallClockDeadlineVerified": false,
+              "outcomeUnknown": false,
+              "ownerOperationFailed": false,
+              "ownerReport": {
+                "attachmentsClosed": true,
+                "automaticInProcessRetry": false,
+                "cancelledDuringOperation": true,
+                "databaseStopConfirmed": true,
+                "deploymentReady": false,
+                "operationFailed": false,
+                "outcomeUnknown": false,
+                "promotionImplemented": true,
+                "servicesReady": false,
+                "status": "staged-owner-stopped",
+                "stopConfirmed": true,
+                "stopRequested": true,
+                "systemdIntegrationVerified": false
+              },
+              "promotionImplemented": false,
+              "runnerFailed": false,
+              "servicesReady": false,
+              "startupDeadlineScope": "Docker-and-stdin-use-remaining-budget;filesystem-and-process-scheduling-have-no-proven-wall-clock-bound",
+              "startupTimeoutSeconds": 180,
+              "status": "staged-runner-stopped",
+              "stopConfirmed": true,
+              "stopRequested": true,
+              "systemdIntegrationVerified": false,
+              "watchdogReadinessMeaning": "last-complete-db-health-check-only"
+            },
+            {
+              "admissionOpen": false,
+              "attachmentsClosed": true,
+              "automaticInProcessRetry": false,
+              "credentialsRead": false,
+              "databaseStopConfirmed": true,
+              "deploymentReady": false,
+              "errors": [],
+              "externalControlImplemented": false,
+              "outcomeUnknown": false,
+              "ownerOperationFailed": null,
+              "phaseClaimAbandoned": false,
+              "promotionImplemented": false,
+              "runnerFailed": false,
+              "servicesReady": false,
+              "startDispatched": false,
+              "status": "staged-recovery-stopped",
+              "stopConfirmed": true,
+              "stopRequested": false,
+              "systemdIntegrationVerified": false
+            }
+          ],
+          "status": "passed",
+          "stopState": {
+            "authoritySha256": "d966bb57ed5bbc5792b4fe9cf14069eae36f3e8aaa6edf7cfd0a1da456385abb",
+            "executionId": "c2c81e45d3ee45578e3e0ae98eda5f0d",
+            "format": "ido-linux-supervisor-state-v1",
+            "pending": null,
+            "resources": {
+              "container": {},
+              "network": {},
+              "volume": {
+                "app-db": "ido-mobile-candidate-v1-c2c81e45d3ee45578e3e0ae98eda5f0d-app-db",
+                "identity-db": "ido-mobile-candidate-v1-c2c81e45d3ee45578e3e0ae98eda5f0d-identity-db"
+              }
+            },
+            "revision": 59,
+            "runtimeTemplateSha256": "e29510209173618c0a9418f5643d67d85ded19f8d2a1f7939ad00e1273438b0b",
+            "status": "stopped"
+          }
+        },
+        "parent": {
+          "actionsExecutedByJournal": 0,
+          "deploymentReady": false,
+          "format": "ido-launch0149-maintenance-journal-observation-v1",
+          "lastAction": "verify-maintenance-db",
+          "lastPhase": "confirmed",
+          "operationId": "abeabcea-7d72-4ef4-9e41-4fbb46374534",
+          "planSha256": "13f73f645cdbe6808e34b57b88917298cbcd71b1b37b08b8cb3a273b4b0455a7",
+          "recordSha256": "6cf764089ac0876e6aadf5a4e0f6d721d3c70ff6445e452ca11350fec92bce51",
+          "reopenedDispatchAllowed": false,
+          "revision": 14,
+          "writerQuiescenceVerified": false
+        },
+        "resourceProof": {
+          "continuouslyProtected": false,
+          "dataContentsVerified": false,
+          "deploymentReady": false,
+          "dockerVolumeConsumersAbsent": true,
+          "extraOwnedResourcesAbsent": true,
+          "format": "ido-launch0149-resource-stop-v1",
+          "originalContainerIdsAbsent": true,
+          "originalNetworkIdsAbsent": true,
+          "originalVolumeDefinitionsAndMetadataUnchanged": true,
+          "physicalVolumeIdentityVerified": false,
+          "sourceScope": "isolated-fixture"
+        },
+        "result": {
+          "automaticRetry": false,
+          "completedStages": [
+            "close-admission",
+            "suppress-writers",
+            "stop-old-owner"
+          ],
+          "deploymentReady": false,
+          "format": "ido-launch0149-maintenance-prefix-v1",
+          "migrationExecuted": false,
+          "ownerStopDispatched": true,
+          "resourceBaseline": {
+            "dataContentsVerified": false,
+            "engineIdSha256": "d994d41dcc7e5408c18dffaeb61620a80d2b10009b42d5e1d61f4e3b4178f630",
+            "format": "ido-launch0149-resource-baseline-v1",
+            "physicalVolumeIdentityVerified": false,
+            "sourceScope": "isolated-fixture",
+            "stateSha256": "90524ac84f5c7e014a1adc1d10c5e25a609ff80d8474b7a9cc8287c3053b3f6b",
+            "volumeMetadataSha256": "e594e845172891885d5b99620c863507f54831072c386cd6875207aef6802eec"
+          },
+          "stage": "stop-old-owner",
+          "status": "old-owner-stopped-awaiting-quiescence-and-handoff",
+          "stopped": {
+            "state": {
+              "authoritySha256": "d966bb57ed5bbc5792b4fe9cf14069eae36f3e8aaa6edf7cfd0a1da456385abb",
+              "executionId": "c2c81e45d3ee45578e3e0ae98eda5f0d",
+              "format": "ido-linux-supervisor-state-v1",
+              "pending": null,
+              "resources": {
+                "container": {},
+                "network": {},
+                "volume": {
+                  "app-db": "ido-mobile-candidate-v1-c2c81e45d3ee45578e3e0ae98eda5f0d-app-db",
+                  "identity-db": "ido-mobile-candidate-v1-c2c81e45d3ee45578e3e0ae98eda5f0d-identity-db"
+                }
+              },
+              "revision": 22,
+              "runtimeTemplateSha256": "eb2d70030188b88541991b67533fbe3e26cd33184a6c69caa720852e94b704f9",
+              "status": "stopped"
+            },
+            "units": {
+              "ido-host-78c3bb4bb79f4368a8e365758b2049a0-main.service": {
+                "activeState": "inactive",
+                "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+                "cgroupEmpty": true,
+                "controlGroup": "",
+                "controlPid": 0,
+                "jobId": 0,
+                "loadState": "loaded",
+                "mainPid": 0,
+                "name": "ido-host-78c3bb4bb79f4368a8e365758b2049a0-main.service",
+                "subState": "dead"
+              },
+              "ido-host-78c3bb4bb79f4368a8e365758b2049a0-recovery.service": {
+                "activeState": "inactive",
+                "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+                "cgroupEmpty": true,
+                "controlGroup": "",
+                "controlPid": 0,
+                "jobId": 0,
+                "loadState": "loaded",
+                "mainPid": 0,
+                "name": "ido-host-78c3bb4bb79f4368a8e365758b2049a0-recovery.service",
+                "subState": "dead"
+              }
+            }
+          },
+          "templateHandoffExecuted": false,
+          "writerQuiescenceVerified": false
+        }
+      },
+      "ownedDockerResourcesRemoved": true,
+      "ownedUnitsAndFencesRemoved": true,
+      "recovery": {
+        "deploymentReady": false,
+        "errors": [],
+        "events": [
+          {
+            "event": "container-stopped",
+            "exitCode": 0,
+            "oomKilled": false,
+            "role": "edge"
+          },
+          {
+            "event": "container-absence-confirmed",
+            "role": "edge"
+          },
+          {
+            "event": "container-stopped",
+            "exitCode": 0,
+            "oomKilled": false,
+            "role": "api"
+          },
+          {
+            "event": "container-absence-confirmed",
+            "role": "api"
+          },
+          {
+            "event": "container-stopped",
+            "exitCode": 0,
+            "oomKilled": false,
+            "role": "agent"
+          },
+          {
+            "event": "container-absence-confirmed",
+            "role": "agent"
+          },
+          {
+            "event": "container-stopped",
+            "exitCode": 0,
+            "oomKilled": false,
+            "role": "identity"
+          },
+          {
+            "event": "container-absence-confirmed",
+            "role": "identity"
+          },
+          {
+            "event": "container-stopped",
+            "exitCode": 0,
+            "oomKilled": false,
+            "role": "app-db"
+          },
+          {
+            "event": "container-absence-confirmed",
+            "role": "app-db"
+          },
+          {
+            "event": "container-stopped",
+            "exitCode": 0,
+            "oomKilled": false,
+            "role": "identity-db"
+          },
+          {
+            "event": "container-absence-confirmed",
+            "role": "identity-db"
+          }
+        ],
+        "executionId": "c2c81e45d3ee45578e3e0ae98eda5f0d",
+        "persistentVolumesVerified": [
+          "app-db",
+          "identity-db"
+        ],
+        "servicesRestarted": false,
+        "status": "recovery-stopped",
+        "stopConfirmed": true,
+        "systemdVerified": false,
+        "volumeDeletionExecuted": false
+      },
+      "status": "passed",
+      "volumeNamesRetained": true
+    },
+    {
+      "case": "pipeline-lost-ack",
+      "controllerWaitStatus": 0,
+      "executionId": "07c0b9aeadd748cdac6668e18f96bc34",
+      "extraRestoreCleanup": [],
+      "mainFenceReleased": true,
+      "observation": {
+        "configurationMismatch": null,
+        "contract": {
+          "format": "ido-launch0149-host-units-v1",
+          "operationId": "45efc4d8-0090-4142-8410-c8faa661df29",
+          "sources": {
+            "/etc/systemd/system/ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-backup-timer.timer": "68c42bf1ea24ad3776b24b9791b42748a8f4beebab220aa0adb6f9fa5e1d8873",
+            "/etc/systemd/system/ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-backup.service": "6c5a9a2a3f33bd6c09ff04a8eb0e35a5c3e968b3cb1f47abd215f16ba5ddb5bd",
+            "/etc/systemd/system/ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-external-timer.timer": "ade5388208507c434fd9fa5929f51c5ed39932db665863f823aa9352b7aaa658",
+            "/etc/systemd/system/ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-external.service": "6c5a9a2a3f33bd6c09ff04a8eb0e35a5c3e968b3cb1f47abd215f16ba5ddb5bd",
+            "/etc/systemd/system/ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-main.service": "7a6557c3d0ae03b7a7e2ec6158386cc6f03a391424236ecf776f05009f086f81",
+            "/etc/systemd/system/ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-probe.service": "1faa1a247ea861919ed8a38af0b4e3b4f3cc6c52c7a69a534bdfc99a1370e50a",
+            "/etc/systemd/system/ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-recovery.service": "6c5a9a2a3f33bd6c09ff04a8eb0e35a5c3e968b3cb1f47abd215f16ba5ddb5bd",
+            "/etc/systemd/system/ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-signer.service": "5d9317567dd4c788231bf978df42d30fce0eaa49b322c4cdc7cf56a2fa37f047",
+            "/run/ido-owner-start-db01e13b-261e-4580-b8bb-2eb25b5aa31e/pipeline-lost-ack/stop.py": "bed09a95ffae0f61238c9ebec713a84e9ac9099c847befa1d58b4d4c20a60330"
+          },
+          "triggerInventorySha256": "055dd52889882311edfaa88f75aabb6f8310f79a33a98d6bf56a711961b8e272",
+          "units": [
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-main.service",
+                "Id": "ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-main.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/sleep",
+                      [
+                        "/usr/bin/sleep",
+                        "600"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [
+                    [
+                      "/usr/bin/python3",
+                      [
+                        "/usr/bin/python3",
+                        "-I",
+                        "-B",
+                        "/run/ido-owner-start-db01e13b-261e-4580-b8bb-2eb25b5aa31e/pipeline-lost-ack/stop.py",
+                        "/run/ido-owner-start-db01e13b-261e-4580-b8bb-2eb25b5aa31e/pipeline-lost-ack/owner-state/state.json"
+                      ],
+                      false
+                    ]
+                  ],
+                  "Group": "nogroup",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "exec",
+                  "User": "nobody",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "fence",
+              "name": "ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-main.service"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-recovery.service",
+                "Id": "ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-recovery.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/sleep",
+                      [
+                        "/usr/bin/sleep",
+                        "600"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [],
+                  "Group": "nogroup",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "exec",
+                  "User": "nobody",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "observe",
+              "name": "ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-recovery.service"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-backup.service",
+                "Id": "ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-backup.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/sleep",
+                      [
+                        "/usr/bin/sleep",
+                        "600"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [],
+                  "Group": "nogroup",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "exec",
+                  "User": "nobody",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "fence",
+              "name": "ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-backup.service"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-backup-timer.timer",
+                "Id": "ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-backup-timer.timer",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "timer": {
+                  "AccuracyUSec": 60000000,
+                  "Persistent": false,
+                  "RandomizedDelayUSec": 0,
+                  "RemainAfterElapse": true,
+                  "TimersCalendar": [],
+                  "TimersMonotonic": [
+                    [
+                      "OnActiveUSec",
+                      600000000
+                    ]
+                  ],
+                  "Unit": "ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-backup.service",
+                  "WakeSystem": false
+                }
+              },
+              "control": "fence",
+              "name": "ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-backup-timer.timer"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-external.service",
+                "Id": "ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-external.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/sleep",
+                      [
+                        "/usr/bin/sleep",
+                        "600"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [],
+                  "Group": "nogroup",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "exec",
+                  "User": "nobody",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "stop",
+              "name": "ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-external.service"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-external-timer.timer",
+                "Id": "ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-external-timer.timer",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "timer": {
+                  "AccuracyUSec": 60000000,
+                  "Persistent": false,
+                  "RandomizedDelayUSec": 0,
+                  "RemainAfterElapse": true,
+                  "TimersCalendar": [],
+                  "TimersMonotonic": [
+                    [
+                      "OnActiveUSec",
+                      600000000
+                    ]
+                  ],
+                  "Unit": "ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-external.service",
+                  "WakeSystem": false
+                }
+              },
+              "control": "stop",
+              "name": "ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-external-timer.timer"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-signer.service",
+                "Id": "ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-signer.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/sleep",
+                      [
+                        "/usr/bin/sleep",
+                        "infinity"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [],
+                  "Group": "nogroup",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "exec",
+                  "User": "nobody",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "observe",
+              "name": "ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-signer.service"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-probe.service",
+                "Id": "ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-probe.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [
+                  "ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-backup.service",
+                  "ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-external.service",
+                  "ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-main.service"
+                ],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/true",
+                      [
+                        "/usr/bin/true"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [],
+                  "Group": "",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "oneshot",
+                  "User": "",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "observe",
+              "name": "ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-probe.service"
+            }
+          ]
+        },
+        "controlRecords": {
+          "00-fence-attempt.json": {
+            "path": "/etc/systemd/system/ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-main.service.d/zz-ido-maintenance-45efc4d8-0090-4142-8410-c8faa661df29.conf",
+            "sha256": "005aeb7b4b161e428880cfcf0c008fba1ba9d724e794b1fe37de2eb25f2b8237",
+            "unit": "ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-main.service"
+          },
+          "00-stop-attempt.json": {
+            "before": {
+              "activeState": "active",
+              "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+              "cgroupEmpty": true,
+              "controlGroup": "",
+              "controlPid": 0,
+              "jobId": 0,
+              "loadState": "loaded",
+              "mainPid": 0,
+              "name": "ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-external-timer.timer",
+              "subState": "waiting"
+            },
+            "unit": "ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-external-timer.timer"
+          },
+          "00-stop-confirmed.json": {
+            "observation": {
+              "activeState": "inactive",
+              "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+              "cgroupEmpty": true,
+              "controlGroup": "",
+              "controlPid": 0,
+              "jobId": 0,
+              "loadState": "loaded",
+              "mainPid": 0,
+              "name": "ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-external-timer.timer",
+              "subState": "dead"
+            },
+            "unit": "ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-external-timer.timer"
+          },
+          "01-stop-attempt.json": {
+            "before": {
+              "activeState": "active",
+              "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+              "cgroupEmpty": false,
+              "controlGroup": "/system.slice/ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-external.service",
+              "controlPid": 0,
+              "jobId": 0,
+              "loadState": "loaded",
+              "mainPid": 163313,
+              "name": "ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-external.service",
+              "subState": "running"
+            },
+            "unit": "ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-external.service"
+          },
+          "01-stop-confirmed.json": {
+            "observation": {
+              "activeState": "inactive",
+              "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+              "cgroupEmpty": true,
+              "controlGroup": "",
+              "controlPid": 0,
+              "jobId": 0,
+              "loadState": "loaded",
+              "mainPid": 0,
+              "name": "ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-external.service",
+              "subState": "dead"
+            },
+            "unit": "ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-external.service"
+          },
+          "02-fence-attempt.json": {
+            "path": "/etc/systemd/system/ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-backup.service.d/zz-ido-maintenance-45efc4d8-0090-4142-8410-c8faa661df29.conf",
+            "sha256": "005aeb7b4b161e428880cfcf0c008fba1ba9d724e794b1fe37de2eb25f2b8237",
+            "unit": "ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-backup.service"
+          },
+          "03-fence-attempt.json": {
+            "path": "/etc/systemd/system/ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-backup-timer.timer.d/zz-ido-maintenance-45efc4d8-0090-4142-8410-c8faa661df29.conf",
+            "sha256": "005aeb7b4b161e428880cfcf0c008fba1ba9d724e794b1fe37de2eb25f2b8237",
+            "unit": "ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-backup-timer.timer"
+          },
+          "04-fence-attempt.json": {
+            "path": "/etc/systemd/system/ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-external.service.d/zz-ido-maintenance-45efc4d8-0090-4142-8410-c8faa661df29.conf",
+            "sha256": "005aeb7b4b161e428880cfcf0c008fba1ba9d724e794b1fe37de2eb25f2b8237",
+            "unit": "ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-external.service"
+          },
+          "05-fence-attempt.json": {
+            "path": "/etc/systemd/system/ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-external-timer.timer.d/zz-ido-maintenance-45efc4d8-0090-4142-8410-c8faa661df29.conf",
+            "sha256": "005aeb7b4b161e428880cfcf0c008fba1ba9d724e794b1fe37de2eb25f2b8237",
+            "unit": "ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-external-timer.timer"
+          },
+          "active": {
+            "contractSha256": "f4a7a8bf20c1b49a5380571f5622f275d732cad1b69b926430d70987ced3cbf7",
+            "operationId": "45efc4d8-0090-4142-8410-c8faa661df29",
+            "parentAttemptSha256": "7ec8066ef3b803cac29320c090c4ef336f49e9c4de761815ba37e03ba1222274",
+            "purpose": "prevent-start-until-reviewed-handoff"
+          },
+          "reload-attempt.json": {
+            "action": "daemon-reload"
+          },
+          "reload-confirmed.json": {
+            "effectiveConditionsVerified": true
+          }
+        },
+        "dispatch": [
+          "stop-old-owner"
+        ],
+        "finalState": {
+          "authoritySha256": "fb146afef3fc74be4361409d8f0c6c71f412bac3b4bb11b2b3c82ed6e62e4ed2",
+          "executionId": "07c0b9aeadd748cdac6668e18f96bc34",
+          "format": "ido-linux-supervisor-state-v1",
+          "pending": null,
+          "resources": {
+            "container": {},
+            "network": {},
+            "volume": {
+              "app-db": "ido-mobile-candidate-v1-07c0b9aeadd748cdac6668e18f96bc34-app-db",
+              "identity-db": "ido-mobile-candidate-v1-07c0b9aeadd748cdac6668e18f96bc34-identity-db"
+            }
+          },
+          "revision": 37,
+          "runtimeTemplateSha256": "d312dd379df867a3423dfffe8d5b836b23116dca1fc971eff0ff018b989b4568",
+          "status": "stopped"
+        },
+        "handoff": {
+          "afterRevision": 23,
+          "automaticRetry": false,
+          "beforeRevision": 22,
+          "childGid": 65534,
+          "childPid": 171260,
+          "childReport": {
+            "activationAllowed": false,
+            "automaticRetry": false,
+            "credentialsRead": false,
+            "databaseVolumesChanged": false,
+            "databaseWrites": 0,
+            "deploymentReady": false,
+            "directoryFsyncAcknowledged": true,
+            "diskState": "after",
+            "durabilityAcknowledged": true,
+            "errors": [],
+            "externalControlImplemented": false,
+            "fileFsyncAcknowledged": true,
+            "format": "ido-launch0149-stopped-handoff-result-v1",
+            "intentSha256": "35405a3f05499e5efa645c91971587c336baae72684393df5de16327f4098308",
+            "newJournalReadbackConfirmed": true,
+            "nextAction": "close-old-journal-and-open-new-journal-under-controller",
+            "oldJournalPoisoned": true,
+            "operationId": "45efc4d8-0090-4142-8410-c8faa661df29",
+            "outcomeUnknown": false,
+            "ownerLockReleased": false,
+            "postWriteGuardVerified": true,
+            "replacementAcknowledged": true,
+            "replacementAttempted": true,
+            "sameLockReadbackConfirmed": true,
+            "sameOwnerLockHeld": true,
+            "servicesStarted": false,
+            "stateWritePerformed": true,
+            "status": "handoff-applied",
+            "systemdIntegrationVerified": false,
+            "temporaryCleanupConfirmed": true,
+            "writerQuiescenceVerified": false
+          },
+          "childStarted": true,
+          "childUid": 65534,
+          "databaseWrites": 0,
+          "deploymentReady": false,
+          "format": "ido-launch0149-root-template-handoff-v1",
+          "guards": [
+            "before-observation",
+            "before-write",
+            "before-replace",
+            "after-write",
+            "reopened"
+          ],
+          "intentSha256": "35405a3f05499e5efa645c91971587c336baae72684393df5de16327f4098308",
+          "originalOwnerLockReleased": true,
+          "servicesStarted": false,
+          "status": "handoff-confirmed"
+        },
+        "ownerStart": {
+          "bridge": {
+            "activeConnections": 0,
+            "bodyLogging": false,
+            "connectionsClosed": 1046,
+            "connectionsOpened": 1046,
+            "fixedErrors": [
+              "BRIDGE_CONNECTION_CLOSED"
+            ],
+            "responseRewriting": false,
+            "tcpListener": false
+          },
+          "database": {
+            "databaseIds": {
+              "app-db": "68c4508516c41ae667a4a37aa006aef8db4f9d7bec23f78a41e0b1c0117e751e",
+              "identity-db": "d6bf65d181896b0dac4e2afeb4bfea6004149311709f41c48b8084660692f884"
+            },
+            "databaseReady": true,
+            "mainPid": "171932",
+            "runtimePins": {
+              "manifest": "fb6f5a6f42b877abc9a1feeb5c82acdcd933e30871aa6576f541600bf8ea4e88",
+              "template": "d312dd379df867a3423dfffe8d5b836b23116dca1fc971eff0ff018b989b4568"
+            },
+            "volumeNames": {
+              "app-db": "ido-mobile-candidate-v1-07c0b9aeadd748cdac6668e18f96bc34-app-db",
+              "identity-db": "ido-mobile-candidate-v1-07c0b9aeadd748cdac6668e18f96bc34-identity-db"
+            }
+          },
+          "databaseStopConfirmed": true,
+          "mainFenceReleased": true,
+          "otherFencesRetained": true,
+          "parent": {
+            "actionsExecutedByJournal": 0,
+            "deploymentReady": false,
+            "format": "ido-launch0149-maintenance-journal-observation-v1",
+            "lastAction": "verify-maintenance-db",
+            "lastPhase": "confirmed",
+            "operationId": "45efc4d8-0090-4142-8410-c8faa661df29",
+            "planSha256": "61338d8b0932e2a97abb75fa53f8d9d4af9128e5ab90ad88b9c112d7afd068ab",
+            "recordSha256": "038809ed585885945a817c50705de687a63f04d1a9bb468838700e4a15d19777",
+            "reopenedDispatchAllowed": false,
+            "revision": 14,
+            "writerQuiescenceVerified": false
+          },
+          "pipeline": {
+            "automaticReplay": false,
+            "backupFiles": {
+              "app-restore-intent.json": "cb7334e9e639fe106cb42c47a8cb19c1efa2b367feb9a43289726aaf88c5d936",
+              "app-verified.json": "5e500be2b3dc125d610b920710c5f9be290f0a2a6d17be563cb92ddaa18b1187",
+              "app.binding.json": "41bfd7a7e7bf61d4eef0291d62a8cb90924cca1daf68ee0bfcf585a19673c6ed",
+              "app.dump.aesgcm": "f47c739a0a1d736dd87be3734f7c4e1ad5f6e649848b2b3f80e02a00bc086d43",
+              "identity-restore-intent.json": "948b7ecabd65bbe3c81d87ec8c6bf5121911547ec45a7d0d255a8e09fc930bee",
+              "identity-verified.json": "a46dee83b0f10238b9a61ec2e4f28a84c769c283680ce27f8a30a2e0254ae1e9",
+              "identity.binding.json": "17557a2de72a8c807cfa8236c78205bdc857265dc1120c8d267d2678707096ef",
+              "identity.dump.aesgcm": "9dadfe4f70f3d47617e0c7a3c9353c97fa04cb8556c0a1c7b5680d1cc9384f35",
+              "intent.json": "f0780dc9f006a4a2e879304d3afa2dd42fcbc0feef0798ddf8ddc9b87a505d67",
+              "key.credential": "7ed2aaecac62eb4b259ea5545840e72d320d5b2d086a50e3fbf0c5c5cf6bb256",
+              "receipt.json": "b68cade57c258e232c280ff5446388a434e0034b9dcbdcceaa180ac26ae77b96"
+            },
+            "failure": {
+              "automaticRetry": false,
+              "code": "TEST_RESPONSE_LOST_AFTER_COMMIT",
+              "outcome": "unknown"
+            },
+            "migrationFiles": [
+              "dispatch.json",
+              "failure.json",
+              "intent.json",
+              "plan.json"
+            ],
+            "outcome": "unknown",
+            "pipeline": {
+              "automaticReplay": false,
+              "code": "PIPELINE_MIGRATION_OUTCOME_UNKNOWN",
+              "fixtureOnly": true,
+              "migrationEvidence": {
+                "automaticReplay": false,
+                "failureRecordConfirmed": true,
+                "readOnlyReadback": {
+                  "identity": {
+                    "database": "ido_mobile_candidate_34bcd68236c945dcaa6c181b1d505867",
+                    "oid": 16384,
+                    "role": "postgres",
+                    "systemIdentifier": "7708287878384308262"
+                  },
+                  "ledgerRows": 137,
+                  "ledgerSha256": "1beac190f9d8c208f2f7652ef8c164a1337a8cad03d801c6ec10fd2a7bb49c36",
+                  "operationOwnershipProven": false,
+                  "readOnly": true,
+                  "schema": "0149_ai_experience_admission",
+                  "status": "migration-readback-verified"
+                },
+                "replayRefusedBeforeDispatch": true,
+                "status": "commit-response-loss-remains-unknown"
+              },
+              "ownerOperation": "45efc4d8-0090-4142-8410-c8faa661df29",
+              "ownerPid": 171932,
+              "status": "failed"
+            },
+            "restoreIntents": [
+              {
+                "image": "sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94",
+                "label": "58319596e9a24bdebc85d48f5845acd8",
+                "name": "ido-management-restore-58319596e9a24bdebc85d48f5845acd8-identity"
+              },
+              {
+                "image": "sha256:77cd1f6423f3d87f6e237aaaef44684bca94fa95c71f000aac945cb64dec6d0b",
+                "label": "58319596e9a24bdebc85d48f5845acd8",
+                "name": "ido-management-restore-58319596e9a24bdebc85d48f5845acd8-app"
+              }
+            ],
+            "servicesPromoted": false,
+            "verifiedDatabases": {
+              "app-verified.json": {
+                "bindingSha256": "41bfd7a7e7bf61d4eef0291d62a8cb90924cca1daf68ee0bfcf585a19673c6ed",
+                "containerId": "68c4508516c41ae667a4a37aa006aef8db4f9d7bec23f78a41e0b1c0117e751e",
+                "databaseOid": "16384",
+                "dumpFile": "app.dump.aesgcm",
+                "exportedSnapshot": "00000003-00000089-1",
+                "fingerprint": {
+                  "rows": 166,
+                  "sha256": "ced51bdfbc3c0c3bc7948c0267d17f14e7e9f35decd7004dacca5c5b8d30cd56",
+                  "tables": 232
+                },
+                "plainDumpSha256": "22053f35e827a37da174a860693a2e141476f51cc244b141d55e602c85f5c2cd",
+                "restoreVerified": true,
+                "roles": [
+                  "fixture_backup_reader",
+                  "ido_display_source_eraser_v1"
+                ],
+                "sealedBytes": 1248990,
+                "sealedSha256": "f47c739a0a1d736dd87be3734f7c4e1ad5f6e649848b2b3f80e02a00bc086d43",
+                "snapshotStartedAt": "2026-11-15T06:55:07.827Z",
+                "systemIdentifier": "7708287878384308262"
+              },
+              "identity-verified.json": {
+                "bindingSha256": "17557a2de72a8c807cfa8236c78205bdc857265dc1120c8d267d2678707096ef",
+                "containerId": "d6bf65d181896b0dac4e2afeb4bfea6004149311709f41c48b8084660692f884",
+                "databaseOid": "16384",
+                "dumpFile": "identity.dump.aesgcm",
+                "exportedSnapshot": "00000003-0000016D-1",
+                "fingerprint": {
+                  "rows": 3,
+                  "sha256": "1c5df9fec84f9ec53a71358e51a860266156c904c0e3dcc44c639e9b330e2913",
+                  "tables": 2
+                },
+                "plainDumpSha256": "9b24156bad04a58543fe88035527ab5c6172e53ffee2569e077aa2d282eed827",
+                "restoreVerified": true,
+                "roles": [
+                  "fixture_backup_reader"
+                ],
+                "sealedBytes": 2551,
+                "sealedSha256": "9dadfe4f70f3d47617e0c7a3c9353c97fa04cb8556c0a1c7b5680d1cc9384f35",
+                "snapshotStartedAt": "2026-11-15T06:59:15.834Z",
+                "systemIdentifier": "7708287895103025190"
+              }
+            }
+          },
+          "requests": 66,
+          "serviceResults": [
+            {
+              "admissionOpen": false,
+              "applicationReadyAnnounced": false,
+              "attachmentsClosed": true,
+              "automaticInProcessRetry": false,
+              "databaseStopConfirmed": true,
+              "deploymentReady": false,
+              "errors": [
+                "owner-supervision"
+              ],
+              "externalControlImplemented": false,
+              "hardWallClockDeadlineVerified": false,
+              "outcomeUnknown": false,
+              "ownerOperationFailed": true,
+              "ownerReport": {
+                "attachmentsClosed": true,
+                "automaticInProcessRetry": false,
+                "cancelledDuringOperation": false,
+                "databaseStopConfirmed": true,
+                "deploymentReady": false,
+                "operationFailed": true,
+                "outcomeUnknown": false,
+                "promotionImplemented": true,
+                "servicesReady": false,
+                "status": "staged-owner-failed",
+                "stopConfirmed": true,
+                "stopRequested": false,
+                "systemdIntegrationVerified": false
+              },
+              "promotionImplemented": false,
+              "runnerFailed": true,
+              "servicesReady": false,
+              "startupDeadlineScope": "Docker-and-stdin-use-remaining-budget;filesystem-and-process-scheduling-have-no-proven-wall-clock-bound",
+              "startupTimeoutSeconds": 180,
+              "status": "staged-runner-failed",
+              "stopConfirmed": true,
+              "stopRequested": false,
+              "systemdIntegrationVerified": false,
+              "watchdogReadinessMeaning": "last-complete-db-health-check-only"
+            },
+            {
+              "admissionOpen": false,
+              "attachmentsClosed": true,
+              "automaticInProcessRetry": false,
+              "credentialsRead": false,
+              "databaseStopConfirmed": true,
+              "deploymentReady": false,
+              "errors": [],
+              "externalControlImplemented": false,
+              "outcomeUnknown": false,
+              "ownerOperationFailed": null,
+              "phaseClaimAbandoned": false,
+              "promotionImplemented": false,
+              "runnerFailed": false,
+              "servicesReady": false,
+              "startDispatched": false,
+              "status": "staged-recovery-stopped",
+              "stopConfirmed": true,
+              "stopRequested": false,
+              "systemdIntegrationVerified": false
+            },
+            {
+              "admissionOpen": false,
+              "attachmentsClosed": true,
+              "automaticInProcessRetry": false,
+              "credentialsRead": false,
+              "databaseStopConfirmed": true,
+              "deploymentReady": false,
+              "errors": [],
+              "externalControlImplemented": false,
+              "outcomeUnknown": false,
+              "ownerOperationFailed": null,
+              "phaseClaimAbandoned": false,
+              "promotionImplemented": false,
+              "runnerFailed": false,
+              "servicesReady": false,
+              "startDispatched": false,
+              "status": "staged-recovery-stopped",
+              "stopConfirmed": true,
+              "stopRequested": false,
+              "systemdIntegrationVerified": false
+            }
+          ],
+          "status": "passed",
+          "stopState": {
+            "authoritySha256": "fb146afef3fc74be4361409d8f0c6c71f412bac3b4bb11b2b3c82ed6e62e4ed2",
+            "executionId": "07c0b9aeadd748cdac6668e18f96bc34",
+            "format": "ido-linux-supervisor-state-v1",
+            "pending": null,
+            "resources": {
+              "container": {},
+              "network": {},
+              "volume": {
+                "app-db": "ido-mobile-candidate-v1-07c0b9aeadd748cdac6668e18f96bc34-app-db",
+                "identity-db": "ido-mobile-candidate-v1-07c0b9aeadd748cdac6668e18f96bc34-identity-db"
+              }
+            },
+            "revision": 37,
+            "runtimeTemplateSha256": "d312dd379df867a3423dfffe8d5b836b23116dca1fc971eff0ff018b989b4568",
+            "status": "stopped"
+          }
+        },
+        "parent": {
+          "actionsExecutedByJournal": 0,
+          "deploymentReady": false,
+          "format": "ido-launch0149-maintenance-journal-observation-v1",
+          "lastAction": "verify-maintenance-db",
+          "lastPhase": "confirmed",
+          "operationId": "45efc4d8-0090-4142-8410-c8faa661df29",
+          "planSha256": "61338d8b0932e2a97abb75fa53f8d9d4af9128e5ab90ad88b9c112d7afd068ab",
+          "recordSha256": "038809ed585885945a817c50705de687a63f04d1a9bb468838700e4a15d19777",
+          "reopenedDispatchAllowed": false,
+          "revision": 14,
+          "writerQuiescenceVerified": false
+        },
+        "resourceProof": {
+          "continuouslyProtected": false,
+          "dataContentsVerified": false,
+          "deploymentReady": false,
+          "dockerVolumeConsumersAbsent": true,
+          "extraOwnedResourcesAbsent": true,
+          "format": "ido-launch0149-resource-stop-v1",
+          "originalContainerIdsAbsent": true,
+          "originalNetworkIdsAbsent": true,
+          "originalVolumeDefinitionsAndMetadataUnchanged": true,
+          "physicalVolumeIdentityVerified": false,
+          "sourceScope": "isolated-fixture"
+        },
+        "result": {
+          "automaticRetry": false,
+          "completedStages": [
+            "close-admission",
+            "suppress-writers",
+            "stop-old-owner"
+          ],
+          "deploymentReady": false,
+          "format": "ido-launch0149-maintenance-prefix-v1",
+          "migrationExecuted": false,
+          "ownerStopDispatched": true,
+          "resourceBaseline": {
+            "dataContentsVerified": false,
+            "engineIdSha256": "d994d41dcc7e5408c18dffaeb61620a80d2b10009b42d5e1d61f4e3b4178f630",
+            "format": "ido-launch0149-resource-baseline-v1",
+            "physicalVolumeIdentityVerified": false,
+            "sourceScope": "isolated-fixture",
+            "stateSha256": "1754fbded2935d64bc56e89a33bf6d658ef3d06e5dfa453105b292e1d0816825",
+            "volumeMetadataSha256": "fc4c5d1aafb40d0a4f3d79073c660c80ab5eeb41b5969c508dfd00835b55aea3"
+          },
+          "stage": "stop-old-owner",
+          "status": "old-owner-stopped-awaiting-quiescence-and-handoff",
+          "stopped": {
+            "state": {
+              "authoritySha256": "fb146afef3fc74be4361409d8f0c6c71f412bac3b4bb11b2b3c82ed6e62e4ed2",
+              "executionId": "07c0b9aeadd748cdac6668e18f96bc34",
+              "format": "ido-linux-supervisor-state-v1",
+              "pending": null,
+              "resources": {
+                "container": {},
+                "network": {},
+                "volume": {
+                  "app-db": "ido-mobile-candidate-v1-07c0b9aeadd748cdac6668e18f96bc34-app-db",
+                  "identity-db": "ido-mobile-candidate-v1-07c0b9aeadd748cdac6668e18f96bc34-identity-db"
+                }
+              },
+              "revision": 22,
+              "runtimeTemplateSha256": "4bf17ae6b8bb48760cd916ae1cb6fe97ca2785825a195bf08b0c5a53a8c1f300",
+              "status": "stopped"
+            },
+            "units": {
+              "ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-main.service": {
+                "activeState": "inactive",
+                "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+                "cgroupEmpty": true,
+                "controlGroup": "",
+                "controlPid": 0,
+                "jobId": 0,
+                "loadState": "loaded",
+                "mainPid": 0,
+                "name": "ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-main.service",
+                "subState": "dead"
+              },
+              "ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-recovery.service": {
+                "activeState": "inactive",
+                "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+                "cgroupEmpty": true,
+                "controlGroup": "",
+                "controlPid": 0,
+                "jobId": 0,
+                "loadState": "loaded",
+                "mainPid": 0,
+                "name": "ido-host-40cf252eeb2f4ccd93f8f269cff3e5d6-recovery.service",
+                "subState": "dead"
+              }
+            }
+          },
+          "templateHandoffExecuted": false,
+          "writerQuiescenceVerified": false
+        }
+      },
+      "ownedDockerResourcesRemoved": true,
+      "ownedUnitsAndFencesRemoved": true,
+      "recovery": {
+        "deploymentReady": false,
+        "errors": [],
+        "events": [
+          {
+            "event": "container-stopped",
+            "exitCode": 0,
+            "oomKilled": false,
+            "role": "edge"
+          },
+          {
+            "event": "container-absence-confirmed",
+            "role": "edge"
+          },
+          {
+            "event": "container-stopped",
+            "exitCode": 0,
+            "oomKilled": false,
+            "role": "api"
+          },
+          {
+            "event": "container-absence-confirmed",
+            "role": "api"
+          },
+          {
+            "event": "container-stopped",
+            "exitCode": 0,
+            "oomKilled": false,
+            "role": "agent"
+          },
+          {
+            "event": "container-absence-confirmed",
+            "role": "agent"
+          },
+          {
+            "event": "container-stopped",
+            "exitCode": 0,
+            "oomKilled": false,
+            "role": "identity"
+          },
+          {
+            "event": "container-absence-confirmed",
+            "role": "identity"
+          },
+          {
+            "event": "container-stopped",
+            "exitCode": 0,
+            "oomKilled": false,
+            "role": "app-db"
+          },
+          {
+            "event": "container-absence-confirmed",
+            "role": "app-db"
+          },
+          {
+            "event": "container-stopped",
+            "exitCode": 0,
+            "oomKilled": false,
+            "role": "identity-db"
+          },
+          {
+            "event": "container-absence-confirmed",
+            "role": "identity-db"
+          }
+        ],
+        "executionId": "07c0b9aeadd748cdac6668e18f96bc34",
+        "persistentVolumesVerified": [
+          "app-db",
+          "identity-db"
+        ],
+        "servicesRestarted": false,
+        "status": "recovery-stopped",
+        "stopConfirmed": true,
+        "systemdVerified": false,
+        "volumeDeletionExecuted": false
+      },
+      "status": "passed",
+      "volumeNamesRetained": true
+    }
+  ],
+  "cleanupConfirmed": true,
+  "completeHostWriterClosure": false,
+  "deploymentReady": false,
+  "fixtureSourceChecks": "full-hash-entry-before-owner-dispatch-exit;exact-file-and-parent-identity-every-guard",
+  "format": "ido-old-runtime-resource-integration-v1",
+  "fullServerFlowVerified": false,
+  "newOwnerStartIntegrated": true,
+  "newServicesReal": true,
+  "originalOwnerSynthetic": true,
+  "originalStopOnlyRecoveryExercised": true,
+  "productionSourceAuthority": false,
+  "realOriginalLeaseAndParentChildJournal": true,
+  "realPostgresServicesPerCase": 2,
+  "realSourceAndLoadedConfigurationChecks": true,
+  "realSystemd": true,
+  "sameOwnerPipelineIntegrated": true,
+  "serverActions": 0,
+  "serviceAccountUid": 65534,
+  "status": "passed",
+  "templateHandoffIntegrated": true,
+  "exitCode": 0,
+  "sourcePins": {
+    "owner_unit_start.py": {
+      "bytes": 9800,
+      "sha256": "82449892e196c60f7b4aca6df79ea8091968f70b74ca1917980fedac74084cba"
+    },
+    "maintenance_owner_channel.py": {
+      "bytes": 10282,
+      "sha256": "82de9c5b3e410ccf5035c6c7837fcde0c5496faacc39354ec41174e3ea35f4f6"
+    },
+    "staged_service_entry.py": {
+      "bytes": 6533,
+      "sha256": "fdd5a00c4ce55e306ad5f594d2508323e8aa9812f37ce026418381d6c034f036"
+    },
+    "owner_start_fixture.py": {
+      "bytes": 18397,
+      "sha256": "802ce6c69e6b2946b05682f7d40a42df096638c345085a0c6099d4b6cdd2f2d9"
+    },
+    "test_owner_start.py": {
+      "bytes": 24275,
+      "sha256": "edbf28eed99e69ffd8c0efd8bcaf0d76499be77475536be6702d8447f912f736"
+    },
+    "fixture_source_pins.py": {
+      "bytes": 2045,
+      "sha256": "000f3a488e8934234d32ee9a25e92b5eec5c7d67ce6cd41a80dbdcd4f1bfbd6a"
+    },
+    "maintenance_flow.py": {
+      "bytes": 16780,
+      "sha256": "bc6c5aba7ed41a75c6d99c68d434b13a951ac7c3d5005a6f0e284003b89386e2"
+    },
+    "maintenance_journal.py": {
+      "bytes": 17944,
+      "sha256": "ee8a2aaa4ad02064d12bcc71697d13b6a56f1c3c2daaaeca77464f0c8367f3f5"
+    },
+    "old_runtime_resources.py": {
+      "bytes": 15954,
+      "sha256": "9bcbc2670a1c6b3ca8a3dd01de5d2f6c556025d0ff43fa10567588cbc73a9369"
+    },
+    "root_template_handoff.py": {
+      "bytes": 13687,
+      "sha256": "f8b220679f20b29066de0d1ac0f1c90b55dde5fd6bcc3dc666a69a73f28aa758"
+    },
+    "deployment_lease.py": {
+      "bytes": 10400,
+      "sha256": "994ff96e6218e77d5176157366d2714c169fafd2b49a8a8d706f6bc8c206477f"
+    },
+    "stopped-template-handoff.py": {
+      "bytes": 15367,
+      "sha256": "c53ba15cd7c473d3a2268f8b3b6f7cdbad3900c85558f9258779007b0a5e2f63"
+    },
+    "cooperative_unit_control.py": {
+      "bytes": 19787,
+      "sha256": "c2afdd9dd7a8e337006aeefcda63afe9bdfa47d723797beddfb7951960bec68e"
+    },
+    "host_unit_control.py": {
+      "bytes": 15149,
+      "sha256": "1e7da88c4f28d58c3dc6e398d0cab8d2a16e6185a76e4891e20d163f8e30468c"
+    },
+    "staged-owner.py": {
+      "bytes": 43539,
+      "sha256": "8c25daccb14ebee6cadfad711aa7e225312c4bc551cf4882a9345dd1f77b9fde"
+    },
+    "staged-protocol.py": {
+      "bytes": 13433,
+      "sha256": "0c67ed989cd453846db14b128b27e75ba7209acd8dbff6bd7ae88776820c060f"
+    },
+    "resource_fixture.py": {
+      "bytes": 9216,
+      "sha256": "4c2e06de983597cf11ca9ceff38b38e54424b8b2bd16eb968a9dc2646bbf5d69"
+    },
+    "docker-stdio-bridge.py": {
+      "bytes": 5166,
+      "sha256": "e51b4814c6ddac98c9ac79040f6ae126feccb629fbdaa87a6008369825563ee9"
+    },
+    "test_real_services.py": {
+      "bytes": 27113,
+      "sha256": "7d8e23b39c659b43c1882d439fd3d2081d4a0608bba0c5fb2cb9881edbe8103c"
+    },
+    "real-services-provider.mjs": {
+      "bytes": 2117,
+      "sha256": "7b6422fd919021e179ad8c1329f1d4b44d7a6497b6c715b4d58d83629eec1fe0"
+    },
+    "real-services-dns.cjs": {
+      "bytes": 353,
+      "sha256": "a04412a9764d2e091ff1a2d64c9a7a8c0b50c5703f5acc97b60c1d22e7fe8384"
+    },
+    "release_activation.py": {
+      "bytes": 20235,
+      "sha256": "fe4570f9090f28198ffb702f2b55b1a0b87c4640b434ad348f3a1e4de7b02300"
+    },
+    "daily30-control.mjs": {
+      "bytes": 1703,
+      "sha256": "097a8d0345c75c4f277ee62a1e38416e1d0225f23a01538decb5b4bb4cca2020"
+    },
+    "test_policy_admission.py": {
+      "bytes": 14779,
+      "sha256": "cd562b746c98ee3b44631db31be161ec3c681360d461d5291ebd0772bf043fb6"
+    },
+    "test_runtime_handoff_continuous.py": {
+      "bytes": 5647,
+      "sha256": "1a2f95169fb92a2be35dcf3dafca69a2e0f660078cb21b44b0e27a31e6efd6f4"
+    },
+    "sealed-route-checks.py": {
+      "bytes": 39350,
+      "sha256": "6d9acd1d222b6d9eb957b35116e09320e73d0bbbdda1f4d4d63631329b19d449"
+    },
+    "0001_phase5_knowledge.sql": {
+      "bytes": 2184,
+      "sha256": "0116af25512add286c5ced62028edf472a4de889b23fdb69ecbb3101db3538c7"
+    },
+    "0004_task_queue_index.sql": {
+      "bytes": 244,
+      "sha256": "465e81e0bf6252bb0331857449d7daba1eed8c86649869734468c2b39d537cab"
+    },
+    "0006_model_allowance_provisions.sql": {
+      "bytes": 602,
+      "sha256": "1eb57e3d7331bb187d947d17796ad35dd488dae68e4ee6054c9d777f0f578e4f"
+    },
+    "viewing-history-install.sql": {
+      "bytes": 1226,
+      "sha256": "dfd3f174b67b0cac6bc5b2fae378b1fe7edfdfdf0379908ca69fdc1687af27fd"
+    },
+    "crowdfunding-install.sql": {
+      "bytes": 5357,
+      "sha256": "48a79e35959ee4319de593ae5639b7eb7f95bb04d2e2847ca034ebed1474cd89"
+    },
+    "install.sql": {
+      "bytes": 107023,
+      "sha256": "36ba732adf18b76af91dee2750e44fdb9bb0c363ba28ad1221ff2b2a43617b01"
+    },
+    "database-baseline.mjs": {
+      "bytes": 1876,
+      "sha256": "6ac70ec552b74bd48a181c07e1b42559f55467a8f4e3fa973566992c58a03f8f"
+    },
+    "mobile-auth-install.sql": {
+      "bytes": 2004,
+      "sha256": "593f982ffb6092e0efbbab866264e953e64dd113f242a939286d2bef7b4f71d2"
+    },
+    "seed-startup.mjs": {
+      "bytes": 1632,
+      "sha256": "2ddf67867042f3abf2944ee22cdf57dd992ff261e12d77c89b4e8e8f73ade20c"
+    },
+    "seed-catalog.sql": {
+      "bytes": 1112,
+      "sha256": "12f84f68e5a5fd4abfec0ad4e0ee233b9af8931871c2a1651fc46a3f88dff3b9"
+    },
+    "local-service-image-receipt.json": {
+      "bytes": 4264,
+      "sha256": "bb6ee9c992d8de126775999968188427e616f25c886ba0498c4cab3365525679"
+    },
+    "prepare-local-service-fixtures.py": {
+      "bytes": 4464,
+      "sha256": "e7a168e4d7b0ac082060ad9d307f2521ae7dcdaa0c6ac37ecde75a40165ac2c4"
+    },
+    "owner_pipeline_fixture.py": {
+      "bytes": 15770,
+      "sha256": "ea8a71a73375820dd864a2e6fe3a01ea84e41bde4fa3b1adc1c176a7fb5f742c"
+    },
+    "owner_pipeline_maintenance.py": {
+      "bytes": 2653,
+      "sha256": "4e70d7de5b7bd83b81f1efe1dfb2dda03eb094092edda3f6cc7167cf267dd9fe"
+    },
+    "test_maintenance_backup_linux.py": {
+      "bytes": 15915,
+      "sha256": "527d30926a10191a8484810e6f407212038e4cba46208802fa15d07c5d285454"
+    },
+    "maintenance_backup.py": {
+      "bytes": 13324,
+      "sha256": "f69f83fe84830cb6eaa451a784dd285fed836448ca3bdbc1376c9bc8e23eeb64"
+    },
+    "maintenance_migration.py": {
+      "bytes": 9551,
+      "sha256": "ca46edd9a7f2bd60f46184ee94b31df245bb87c0dfd5cc4010e534d07cbc11bd"
+    },
+    "migration-control.mjs": {
+      "bytes": 4806,
+      "sha256": "2cee85c751e8d26b5a708c97134dba3db4ce642c85607569dd027a2188cee6a3"
+    },
+    "backup-engine.py": {
+      "bytes": 15488,
+      "sha256": "cac750b6dacd6afc3211a1ea693f87445a5713e4b1a5d8503eef643e61846107"
+    },
+    "daily-engine.py": {
+      "bytes": 16295,
+      "sha256": "a222dc25499f2c570a55537a3c3f276dc31d87ac44a838d42f3fc38a18dfa059"
+    },
+    "0002_creative_profiles.sql": {
+      "bytes": 387,
+      "sha256": "9244b3bfc24d4d63c1a6b45f92ad6fc3021e05af06b088eb6b26a161b31c0e61"
+    },
+    "0003_durable_creative_tasks.sql": {
+      "bytes": 2579,
+      "sha256": "6824ead47bb7ab9bbd82c93e0dea4de2871aa08bd83b62dcbf720b931d679571"
+    },
+    "0005_model_invocation_allowances.sql": {
+      "bytes": 1754,
+      "sha256": "c5d1d9d420454dd061beba71685daa0aed74eeffbda60d8fa04124cee07548eb"
+    },
+    "baseline/management-web/.vite/manifest.json": {
+      "bytes": 22342,
+      "sha256": "a2c558f5742091d848c7c66260de80a3f6fea2b86adbf5bccf8ff3fc54aa535f"
+    },
+    "baseline/management-web/assets/AfterSalesOperationsPage-BZeEaj2E.js": {
+      "bytes": 26389,
+      "sha256": "bdf6abb64822f05ef61e68506ae1ec5c1f5d338b3420f1701c1f663660680e06"
+    },
+    "baseline/management-web/assets/AfterSalesOperationsSections-ljnCmX4d.js": {
+      "bytes": 27689,
+      "sha256": "7b08a949da17a67fc4746d87ab36e355daecbc2c2ec5cc60796f70ed49c50d0d"
+    },
+    "baseline/management-web/assets/AiExperienceSettings-DIHytBCC.js": {
+      "bytes": 17587,
+      "sha256": "1d0d95897d7b1aa3abaf432119b5e54d9d2acb7a31638cb126d002aece662eaa"
+    },
+    "baseline/management-web/assets/AiExperienceSettings-MfFRhNW0.css": {
+      "bytes": 11294,
+      "sha256": "4e305fb35d2a872a3a9bfcfe6de24b9f4f6bf6ec49dc6eb74c87707365c38271"
+    },
+    "baseline/management-web/assets/AiManualTasks-Cnk5eFZV.js": {
+      "bytes": 5246,
+      "sha256": "108d56bc2cb68940903b8416e366dcd04a4aed5f6faa3c5ab77c2997a5b1a752"
+    },
+    "baseline/management-web/assets/AiOperationsSettings-Db9ULa9O.js": {
+      "bytes": 7062,
+      "sha256": "f0bc40be0033e9165f7ff484937f670a16087640c09606a49c344becea80568c"
+    },
+    "baseline/management-web/assets/AiTaskList-C1s-nslq.js": {
+      "bytes": 4383,
+      "sha256": "41226cb833b380a9156197fb3bf161601eb32315f29a0a501052d4a5f07cf019"
+    },
+    "baseline/management-web/assets/CatalogImage-BTzQuDXG.js": {
+      "bytes": 608,
+      "sha256": "fb1fb9faa5b9e796befb89701dfd6a787bb3f1ae347366c578d559e75d533e32"
+    },
+    "baseline/management-web/assets/ContentSafetyPanel-DI0SeYvK.js": {
+      "bytes": 16128,
+      "sha256": "2f01972ea1ad67940aca13571674f3b6332a316f5c103f57112731ec521b3201"
+    },
+    "baseline/management-web/assets/ManagementAccounts-CdwMslEX.js": {
+      "bytes": 7389,
+      "sha256": "b63cd11d3ac990fbdfb2e9b92c6a9dc603efe3c4844957022f6917eca92e278d"
+    },
+    "baseline/management-web/assets/ManagementAuthPage-CaDw-osK.js": {
+      "bytes": 13916,
+      "sha256": "c00710dcd7e10de7dad35be503685ca7e9441d37f54aec329c4b6792d8dbb322"
+    },
+    "baseline/management-web/assets/ManagementConsoleFrame-B9gBIKiC.css": {
+      "bytes": 1160,
+      "sha256": "f2ca9bfb2fc8831780bda418ddb2896e7315a1808eca3fd55b23cf0a962bb604"
+    },
+    "baseline/management-web/assets/ManagementConsoleFrame-zbOsxcZQ.js": {
+      "bytes": 5517,
+      "sha256": "40fded684c15da0632cba6164aeacf39353f20cb7b082f8e7db0194edbad09eb"
+    },
+    "baseline/management-web/assets/ManagementSplitView-CK3mR6jY.js": {
+      "bytes": 1501,
+      "sha256": "4286f771dce73ae9734ce1d7a3f4e66dbe02c5c42c2cddde77309e7dce6f4f10"
+    },
+    "baseline/management-web/assets/MerchantInventoryCenter-B83TGrb8.js": {
+      "bytes": 8355,
+      "sha256": "01605b632be159e53394d2713148268261541f4916887c775476fe33af1cec55"
+    },
+    "baseline/management-web/assets/MerchantManufacturingPanel-BBzyubRn.js": {
+      "bytes": 42094,
+      "sha256": "6008b67299449efb7f90773eba33e02c0483991e9c9467aacb982a72e2023979"
+    },
+    "baseline/management-web/assets/MerchantOrderManagementPage-BBQXmqum.js": {
+      "bytes": 39861,
+      "sha256": "bc9bb9bfa295c1c20b1882a5d791c6809519a9b3225aa528981d6a8ed5ed4583"
+    },
+    "baseline/management-web/assets/MerchantProductCategoryField-DSFglcgX.js": {
+      "bytes": 3877,
+      "sha256": "aa37e67c0f1970acaf0f4df31969e9cb8b3635f713ed4027a045fe3b0f95cb10"
+    },
+    "baseline/management-web/assets/MerchantProductImportPanel-Do8ImA7g.js": {
+      "bytes": 11766,
+      "sha256": "a7a94a46d37d736915f12269f76724eba8883196406b87159acc0ada643de113"
+    },
+    "baseline/management-web/assets/MerchantProductPolicySection-DaiS0dxo.js": {
+      "bytes": 5977,
+      "sha256": "ef496974a1c200f24827c6de410943043deaa628a055c1ff4aa1470d60db881d"
+    },
+    "baseline/management-web/assets/MerchantProductVariantManager-BA9_5Xmf.js": {
+      "bytes": 18181,
+      "sha256": "8797b72995d9893371e3ea6295ee94ffd05e7e1adeace3355a67677c4a91ced2"
+    },
+    "baseline/management-web/assets/MerchantSettlementPage-llGpfl_u.js": {
+      "bytes": 10444,
+      "sha256": "9f5916ab340ebb1d9e590b53e975962283007cdd2b58cce90483a38a2d3556fe"
+    },
+    "baseline/management-web/assets/PlatformAdminCenterPage-Ssp2Byj4.js": {
+      "bytes": 30707,
+      "sha256": "fd5a1a91efbe360881c9353b8bd2fdd802b544cfb4bd8d823dc06fcd912c8d9e"
+    },
+    "baseline/management-web/assets/PlatformCategoryManager-BJnj3hOf.js": {
+      "bytes": 10133,
+      "sha256": "76a75cead2d3f4135b907ec23638f0abf2ac50dc9124a32ee17306d968601a59"
+    },
+    "baseline/management-web/assets/PlatformCrowdfundingPages-Y7rwZjBI.js": {
+      "bytes": 10479,
+      "sha256": "c707f6aa1d5bb2ee28476a7de3e1c12ee4a524ebef6815176176c81a790e4596"
+    },
+    "baseline/management-web/assets/PlatformFinance-DBQzPvPU.js": {
+      "bytes": 12905,
+      "sha256": "8a6351e8053ce91fcfd664f2a9beba852ffa9e0b191bfb446a7b37ca13004e52"
+    },
+    "baseline/management-web/assets/PlatformOrderManagementPage-5eLYnccf.js": {
+      "bytes": 19245,
+      "sha256": "eb36974cd011dd8e61eac23582ad29140e5838d8463bb5d6800a26438fa57035"
+    },
+    "baseline/management-web/assets/PlatformProductReviewPage-D-zkz5br.js": {
+      "bytes": 20226,
+      "sha256": "3ae166cd1ed7a28eecba774f71a87bb3c62d07cd50bea1c49cae98730e66bf21"
+    },
+    "baseline/management-web/assets/PlatformStoreReviewPage-D8GA1_0J.js": {
+      "bytes": 21151,
+      "sha256": "f8dea6723477ae9ec7fd89f65c420d33b6df1d2a8df44ba3831924d4d8b1d916"
+    },
+    "baseline/management-web/assets/PolicyEditor-C7XaWpTy.js": {
+      "bytes": 15401,
+      "sha256": "7dbd3f4d33fb9662862d7de096ffdc5ca99f9f8e97dec539cd424387addd6611"
+    },
+    "baseline/management-web/assets/PrivateRecoveryPanel-BoZZ24Dv.js": {
+      "bytes": 19541,
+      "sha256": "e340926619037c25160c43cfc99c282ce0d94640a0fb018ae90b592a8a0797ec"
+    },
+    "baseline/management-web/assets/PublicationReview-C54H8Dq1.js": {
+      "bytes": 8732,
+      "sha256": "d9f9ba66d60343dce1de0074b5efd007e70a596e883ca0ac0688d19e356b0f5c"
+    },
+    "baseline/management-web/assets/RefundAllocationPanel-Dko0N0lo.js": {
+      "bytes": 23656,
+      "sha256": "d7846aee5e527d86c70936e0a080b9138010c199ed2bec797c1655fd50db0fcc"
+    },
+    "baseline/management-web/assets/StoreCrowdfundingPage-CoCHwoFJ.js": {
+      "bytes": 14051,
+      "sha256": "e5f069c7db449ff9057dab98724c3a5310c5235f3df16423eb2d2c9cff91e62d"
+    },
+    "baseline/management-web/assets/StoreOnboarding-BvY0zi_y.js": {
+      "bytes": 7306,
+      "sha256": "bca3680264b4cfe8c44a3056f73b4d3af04316fb230012875288644752190a40"
+    },
+    "baseline/management-web/assets/StoreProductConsoleView-DAFMe1k4.js": {
+      "bytes": 21111,
+      "sha256": "c6db68b080292697f6904c5d959db4de576603dba68d1a060ce0c3ebefac4c4d"
+    },
+    "baseline/management-web/assets/StoreProductManagerPage-DD4rNlbC.js": {
+      "bytes": 37015,
+      "sha256": "9fb79d0a282450aade1a977c819dd2914d07f48ad3a579d8381c6a3fde7041c9"
+    },
+    "baseline/management-web/assets/StoreProfile-B_II9rOe.js": {
+      "bytes": 5069,
+      "sha256": "5f165bbcbfacec2ea1178e0401248c091775504cb00ec7ab314b88efe0a25f20"
+    },
+    "baseline/management-web/assets/UserManagement-6xTW-VAl.js": {
+      "bytes": 8013,
+      "sha256": "938348982378d9a3ea46cd661259b20ac7c3befa43a3565e569c78ccd39a4c84"
+    },
+    "baseline/management-web/assets/api-B-luRSDD.js": {
+      "bytes": 1556,
+      "sha256": "6f2d9547a90dae252a160138a375975c833ef7792c8982015cbfa2e3e77a2960"
+    },
+    "baseline/management-web/assets/api-DAJFcJIt.js": {
+      "bytes": 6635,
+      "sha256": "399bf72932e9bc06534b1451a8d43d62cb615777fb3a28aab8807d541c7a0489"
+    },
+    "baseline/management-web/assets/categoryApi-D83odq6c.js": {
+      "bytes": 513,
+      "sha256": "abd9712218424ea479ec4da2961767c65d7c5d768018c49e42af0ae2d7de070e"
+    },
+    "baseline/management-web/assets/icons-sOyY6v9A.js": {
+      "bytes": 31563,
+      "sha256": "a2ed433b3b2b7ca5fc23b6dc87f731631b3dc992f3c6fdedcd975c4dc6031187"
+    },
+    "baseline/management-web/assets/inventoryClient-CSg10UA5.js": {
+      "bytes": 2918,
+      "sha256": "5dc50a2c8c215e1088282db3e273d9888f0e0fa6cadf173b5ef9dc63c25f195b"
+    },
+    "baseline/management-web/assets/inventoryContract-di9uvA5Y.js": {
+      "bytes": 14683,
+      "sha256": "3aefdd9093d1be6172793de791cf6890ce2ae2f003e82e59232017c82ecbb943"
+    },
+    "baseline/management-web/assets/inventoryController-zQZp_2xi.js": {
+      "bytes": 6844,
+      "sha256": "235acc1846c68b51575eef9b87f2e4232023182fb7b4053d7719b0884c5f7666"
+    },
+    "baseline/management-web/assets/management-BQvf1MeR.css": {
+      "bytes": 60889,
+      "sha256": "e6aa34c4e8529a0d02dc33e65c6e1934a6e16eac2d7602ddbb06af9aaaca5c43"
+    },
+    "baseline/management-web/assets/management-Bpij5Xft.js": {
+      "bytes": 43957,
+      "sha256": "f4fcf2cf245e25c389c229410e71f9d4235b54dcbd7c6c40ca65a10cad0e8947"
+    },
+    "baseline/management-web/assets/management-auth-BGRGeoYr.css": {
+      "bytes": 7752,
+      "sha256": "c021a6f935826602631d50cd533a13023325d2e75a6dda5bc2103b4f6c2da0ea"
+    },
+    "baseline/management-web/assets/managementLabels-DD5s5dPN.js": {
+      "bytes": 1004,
+      "sha256": "e6a310d22be0b4165731d237d11010ea9288ae388fc362b3bc497b0fab4b647f"
+    },
+    "baseline/management-web/assets/operationsClient-sqeQfxZj.js": {
+      "bytes": 2227,
+      "sha256": "95e2ea6e1cb2e6d965e54a8434f1ea91a0535bfc46e6eeec99e4dcb49564f5f4"
+    },
+    "baseline/management-web/assets/operationsController-C33gUkGj.js": {
+      "bytes": 5066,
+      "sha256": "6d4d560907293c5855c5cdf5e6f445b41bc936f6dc732d557418649eed78a9d2"
+    },
+    "baseline/management-web/assets/react-vendor-BTLGzrhD.js": {
+      "bytes": 176365,
+      "sha256": "3f14c5b8aed08de8ce73b6937af7bf4f71351a9d0aaaa01888b0859942feb36b"
+    },
+    "baseline/management-web/assets/useManagementPage-RTG5Cg9x.js": {
+      "bytes": 921,
+      "sha256": "6943a283482120d597902d4ddf7b450dfce47fca48d1b1909d54be5c3402a6b3"
+    },
+    "baseline/management-web/assets/useOrderQueue-Bb20RKPs.js": {
+      "bytes": 3106,
+      "sha256": "c139a96c720aa75783c9577b012c567a810c0b7f149d7cdc5afc749f12b2c3ba"
+    },
+    "baseline/management-web/assets/vendor-CeReGQmr.js": {
+      "bytes": 29767,
+      "sha256": "33290a254f0f00abb9f29014b265a0158586dbddc58083a6f7f6c70e2f8d0259"
+    },
+    "baseline/management-web/index.html": {
+      "bytes": 772,
+      "sha256": "63b788109d571f9b748abd7e586de28a80db36af1a5e24f1aa29d418b316709d"
+    },
+    "baseline/management-web/management-web-manifest.json": {
+      "bytes": 11889,
+      "sha256": "7e6c251224c05d9a06f7d59dfbd6e4fdd57be27b30223d456b245bac83a166de"
+    },
+    "baseline/operations/agent-allowance.py": {
+      "bytes": 1724,
+      "sha256": "c1137df25bcbbdd892521ff1dd89f4d12ca8b0ed9ee3cd0629235d14ab2e80c8"
+    },
+    "baseline/operations/agent-schema.py": {
+      "bytes": 8859,
+      "sha256": "3776e87f9508f92f4f8099d6bcd6979e3a6ece2388df78115bbc56af4a4deb1b"
+    },
+    "baseline/operations/ai-digital-model-v1.png": {
+      "bytes": 1839859,
+      "sha256": "079c8876216e8e504ca8630082655f565ff44ccf033b45357a0b7e4648136847"
+    },
+    "baseline/operations/api-environment.json": {
+      "bytes": 5326,
+      "sha256": "8f2d5fad6e981faf4590772f1aeefcb7e372d057a25f75a25fb08826e639355f"
+    },
+    "baseline/operations/api-review-probe.mjs": {
+      "bytes": 3077,
+      "sha256": "5b48d41a168fb62fc20727a178017b1bf0c7416a7e575500004095873289f876"
+    },
+    "baseline/operations/api-schema.mjs": {
+      "bytes": 4658,
+      "sha256": "1eb6be1c1e976ed4c010732d19b524417878693f3234dbf1414b41ddfd778b07"
+    },
+    "baseline/operations/api-start.mjs": {
+      "bytes": 4586,
+      "sha256": "8609aefbeaff083c7052ba7fbe516a45364f0a76efe937680f8a64c713c27fc4"
+    },
+    "baseline/operations/backup-cipher.mjs": {
+      "bytes": 3078,
+      "sha256": "ba38a2b906fcd761cad0f0e85cd5296bd805524e271aadeecaf4220203228af2"
+    },
+    "baseline/operations/deployment-common.py": {
+      "bytes": 10161,
+      "sha256": "087c757c62e93992b041b44af16ebe4730d073e9900d6f4d0dd48fb1972c7e07"
+    },
+    "baseline/operations/deployment-database.py": {
+      "bytes": 14827,
+      "sha256": "aaf4ac9b5ec2f1f2505b2dfa83c4ed28affdd051eaa921f9ab71bbb08adc55f7"
+    },
+    "baseline/operations/designer-bind-resources.mjs": {
+      "bytes": 2145,
+      "sha256": "33023bf8ade9d434b7030766aa2ed8f70787c4831614cba5be4edc3eb8679db5"
+    },
+    "baseline/operations/designer-deployment-contract.json": {
+      "bytes": 345,
+      "sha256": "50da7c637dc7f712cf7f64e21de343355b58ed949e1794abd32820d491f4751a"
+    },
+    "baseline/operations/model-allowance.json": {
+      "bytes": 754,
+      "sha256": "b01699c923f24792d87411275ac55e6bbf0ccb29f1fabf7f25c342b55f348aab"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/agent-start.py": {
+      "bytes": 4215,
+      "sha256": "315282b66801248e86c366bba04009c2fa84ac6523f50a504513cbcb381c135b"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/api-start.mjs": {
+      "bytes": 4692,
+      "sha256": "4a70ba4f47c750af49c96b1d444f64cfab95cf17230bfb0ddf0cc1171b3c5915"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/designer-bind-resources.mjs": {
+      "bytes": 2146,
+      "sha256": "d8b297395261e211c3cc767f4b664171eef8cdc044fedd66456e8fa5f6b4b9bb"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/designer-deployment-contract.json": {
+      "bytes": 356,
+      "sha256": "b60658f21e5055ecd6fd5e24a0d1462f25b903131ef6c8dacfa455296af79830"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/ido-candidate-34bcd68236c945dcaa6c181b1d505867-realm.json": {
+      "bytes": 1567,
+      "sha256": "c353067cbbfa6de5f9d959351848974f4a124b4dc17c530b44961ea55fd6a39a"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/ido-login-reference.png": {
+      "bytes": 1447803,
+      "sha256": "0d6abd2dedba0fe2af86d1f502ab4fed8c063832fb22dec7e594484a552615d8"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/ido-login.css": {
+      "bytes": 5867,
+      "sha256": "d66080dcf8d8afeb9bc91a0b1af08a2323fcc63ae9ac173fed2b9f9cba21250a"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/ido-login.ftl": {
+      "bytes": 4010,
+      "sha256": "994b7c8c047f8386802f1eca4b08af3c93b797b76a37c4281139eb07b7fbe2df"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/ido-login.js": {
+      "bytes": 1539,
+      "sha256": "58b8d95faf5d99a3e9b3c613fa663412676a75c6c451f45d992d61e7a721ce74"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/ido-messages-en.properties": {
+      "bytes": 1218,
+      "sha256": "cd47cd5385aebcaf19ed8a9b08930942abd22da061fbd8e86f16c6210cb8d283"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/ido-messages-zh-CN.properties": {
+      "bytes": 1214,
+      "sha256": "73dd35593ad7d5fc8c958c1b816c7a61c17662046990aaf0f3b7a8626bf3f30f"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/ido-native-auth.jar": {
+      "bytes": 32962,
+      "sha256": "3c59332acf47f96e3c6354302ff18f47ee69dab5890fe39c5ed412260bd59f55"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/ido-native-setup.json": {
+      "bytes": 312,
+      "sha256": "d4dc8b813b2e951b61bba0fcc6f645f5938e329921544668b2b42e14b9145425"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/ido-platform-realm.json": {
+      "bytes": 7042,
+      "sha256": "c6ae5abd5318bde358b6e6eb3cee4da6a875b33baae0608ad320d4983954ebf1"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/ido-store-realm.json": {
+      "bytes": 7011,
+      "sha256": "3d5a5cc48dc59f9d6d8a8a64b834e9da5e2c6e8e4f1c248b74a77ed7d85d23ee"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/ido-theme.properties": {
+      "bytes": 138,
+      "sha256": "7225a87c3b09f43f36e243f086337a16d33e377a333e8dd41f79d1179eadab27"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/linux-ai-credentials.py": {
+      "bytes": 5908,
+      "sha256": "86e415b0a7fed6b6bdb67416e5a962f2e94101ace9b7e162b46e2ac6fe3619ac"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/remote-edge.mjs": {
+      "bytes": 15975,
+      "sha256": "91c557035f044f8006062e42512064371177f0cf1cf225081438c16f7376c9b0"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/service-start.sh": {
+      "bytes": 765,
+      "sha256": "14cad8a0ea5ba50f78375c30b69d7537b226c49a40a0995438231a6ff3ed76f2"
+    },
+    "baseline/runtime/linux-activation.py": {
+      "bytes": 5652,
+      "sha256": "3496de8a83b1f1ed0bef89f5d01e1fb3fcdda0de4b51a62e68f96200689e287c"
+    },
+    "baseline/runtime/linux-admission.py": {
+      "bytes": 1622,
+      "sha256": "e6b81f4a3543edc3a9d63dff1ab9add09b9a9252f1540c0e6e22eb8602f1acc2"
+    },
+    "baseline/runtime/linux-ai-credentials.py": {
+      "bytes": 5908,
+      "sha256": "86e415b0a7fed6b6bdb67416e5a962f2e94101ace9b7e162b46e2ac6fe3619ac"
+    },
+    "baseline/runtime/linux-credentials.py": {
+      "bytes": 8195,
+      "sha256": "124b4fc5c371dcf479d4c7993454bea7f3289bae561ad3d39e89c4d77e5376e3"
+    },
+    "baseline/runtime/linux-docker.py": {
+      "bytes": 22812,
+      "sha256": "00e6db307c67ce9b32d67aee00650bd945d915ef26b0af4f1bc0260847483599"
+    },
+    "baseline/runtime/linux-health.py": {
+      "bytes": 11316,
+      "sha256": "207d5b94b26e93c67d0104305c368b7eaf75ff72cf7438c2908389007e70b129"
+    },
+    "baseline/runtime/linux-receive.py": {
+      "bytes": 14281,
+      "sha256": "7651e02808256123abdcc61c922212e819b300dbf548d9dda01382f48f7e35a3"
+    },
+    "baseline/runtime/linux-recovery.py": {
+      "bytes": 8963,
+      "sha256": "ce05a56b71b14c1e2ff19361012748c12b69c9785a2f99687a6feccc8bcdabda"
+    },
+    "baseline/runtime/linux-release.py": {
+      "bytes": 9141,
+      "sha256": "ef683bad9af21bc76a44613305b4266504540991aec2d9aa21a7ee8905dd3e42"
+    },
+    "baseline/runtime/linux-runner.py": {
+      "bytes": 7410,
+      "sha256": "c18f5573fdc652eb1ffb37a02167c0207e43354513e7ab218701b9e6b69015fb"
+    },
+    "baseline/runtime/linux-runtime-template.json": {
+      "bytes": 26692,
+      "sha256": "962cde5c3cb82b131f04e476c82c4df6371f91d66da656f2ea02ae27c0e50f28"
+    },
+    "baseline/runtime/linux-runtime.py": {
+      "bytes": 7860,
+      "sha256": "cf517ac284e3eb9711609b9431297c6d2841a8679da18217f6cf9a2072fe5d7f"
+    },
+    "baseline/runtime/linux-seal.py": {
+      "bytes": 16658,
+      "sha256": "7e4c2cb492b5d9b5e80ce41e39b7ef8016791ba75884016d0c93ba6813f1119c"
+    },
+    "baseline/runtime/linux-service.py": {
+      "bytes": 3310,
+      "sha256": "94074efacb21c018784cf6774355fc8cf0b187fc26c9cba7f5291043e3270bc0"
+    },
+    "baseline/runtime/linux-start.py": {
+      "bytes": 20826,
+      "sha256": "d3aa77cf04f71c9d53fba2879929a346c033de8a6dac1fe49551cf6a595184c9"
+    },
+    "baseline/runtime/linux-state.py": {
+      "bytes": 13461,
+      "sha256": "bb88e338bcdb8682f3a312bd33384e004205929149c493fdf92a64a7f1f95a04"
+    },
+    "baseline/runtime/linux-supervisor.py": {
+      "bytes": 18667,
+      "sha256": "9428857cc36e03b62ae4141791170ad113275db51378f9453115c024b7af6e23"
+    },
+    "baseline/runtime/linux-tls.py": {
+      "bytes": 10432,
+      "sha256": "3cce2835f9a18f6ce4d8b38720e9c764d550b472aab856994793ac469954d033"
+    },
+    "baseline/ai-deployment-manifest.json": {
+      "bytes": 66674,
+      "sha256": "8ecd7cbb7f1237909cb33dddeab747000f591c0aeb5323ccc036a539dea0f49a"
+    },
+    "pipeline-source-names.json": {
+      "bytes": 876,
+      "sha256": "5647001966883240d2603e28e074c144375dea9ed1bf3cc95d9c02857f745c85"
+    },
+    "candidate/management-web/.vite/manifest.json": {
+      "bytes": 22342,
+      "sha256": "a2c558f5742091d848c7c66260de80a3f6fea2b86adbf5bccf8ff3fc54aa535f"
+    },
+    "candidate/management-web/assets/AfterSalesOperationsPage-BZeEaj2E.js": {
+      "bytes": 26389,
+      "sha256": "bdf6abb64822f05ef61e68506ae1ec5c1f5d338b3420f1701c1f663660680e06"
+    },
+    "candidate/management-web/assets/AfterSalesOperationsSections-ljnCmX4d.js": {
+      "bytes": 27689,
+      "sha256": "7b08a949da17a67fc4746d87ab36e355daecbc2c2ec5cc60796f70ed49c50d0d"
+    },
+    "candidate/management-web/assets/AiExperienceSettings-DIHytBCC.js": {
+      "bytes": 17587,
+      "sha256": "1d0d95897d7b1aa3abaf432119b5e54d9d2acb7a31638cb126d002aece662eaa"
+    },
+    "candidate/management-web/assets/AiExperienceSettings-MfFRhNW0.css": {
+      "bytes": 11294,
+      "sha256": "4e305fb35d2a872a3a9bfcfe6de24b9f4f6bf6ec49dc6eb74c87707365c38271"
+    },
+    "candidate/management-web/assets/AiManualTasks-Cnk5eFZV.js": {
+      "bytes": 5246,
+      "sha256": "108d56bc2cb68940903b8416e366dcd04a4aed5f6faa3c5ab77c2997a5b1a752"
+    },
+    "candidate/management-web/assets/AiOperationsSettings-Db9ULa9O.js": {
+      "bytes": 7062,
+      "sha256": "f0bc40be0033e9165f7ff484937f670a16087640c09606a49c344becea80568c"
+    },
+    "candidate/management-web/assets/AiTaskList-C1s-nslq.js": {
+      "bytes": 4383,
+      "sha256": "41226cb833b380a9156197fb3bf161601eb32315f29a0a501052d4a5f07cf019"
+    },
+    "candidate/management-web/assets/CatalogImage-BTzQuDXG.js": {
+      "bytes": 608,
+      "sha256": "fb1fb9faa5b9e796befb89701dfd6a787bb3f1ae347366c578d559e75d533e32"
+    },
+    "candidate/management-web/assets/ContentSafetyPanel-DI0SeYvK.js": {
+      "bytes": 16128,
+      "sha256": "2f01972ea1ad67940aca13571674f3b6332a316f5c103f57112731ec521b3201"
+    },
+    "candidate/management-web/assets/ManagementAccounts-CdwMslEX.js": {
+      "bytes": 7389,
+      "sha256": "b63cd11d3ac990fbdfb2e9b92c6a9dc603efe3c4844957022f6917eca92e278d"
+    },
+    "candidate/management-web/assets/ManagementAuthPage-CaDw-osK.js": {
+      "bytes": 13916,
+      "sha256": "c00710dcd7e10de7dad35be503685ca7e9441d37f54aec329c4b6792d8dbb322"
+    },
+    "candidate/management-web/assets/ManagementConsoleFrame-B9gBIKiC.css": {
+      "bytes": 1160,
+      "sha256": "f2ca9bfb2fc8831780bda418ddb2896e7315a1808eca3fd55b23cf0a962bb604"
+    },
+    "candidate/management-web/assets/ManagementConsoleFrame-zbOsxcZQ.js": {
+      "bytes": 5517,
+      "sha256": "40fded684c15da0632cba6164aeacf39353f20cb7b082f8e7db0194edbad09eb"
+    },
+    "candidate/management-web/assets/ManagementSplitView-CK3mR6jY.js": {
+      "bytes": 1501,
+      "sha256": "4286f771dce73ae9734ce1d7a3f4e66dbe02c5c42c2cddde77309e7dce6f4f10"
+    },
+    "candidate/management-web/assets/MerchantInventoryCenter-B83TGrb8.js": {
+      "bytes": 8355,
+      "sha256": "01605b632be159e53394d2713148268261541f4916887c775476fe33af1cec55"
+    },
+    "candidate/management-web/assets/MerchantManufacturingPanel-BBzyubRn.js": {
+      "bytes": 42094,
+      "sha256": "6008b67299449efb7f90773eba33e02c0483991e9c9467aacb982a72e2023979"
+    },
+    "candidate/management-web/assets/MerchantOrderManagementPage-BBQXmqum.js": {
+      "bytes": 39861,
+      "sha256": "bc9bb9bfa295c1c20b1882a5d791c6809519a9b3225aa528981d6a8ed5ed4583"
+    },
+    "candidate/management-web/assets/MerchantProductCategoryField-DSFglcgX.js": {
+      "bytes": 3877,
+      "sha256": "aa37e67c0f1970acaf0f4df31969e9cb8b3635f713ed4027a045fe3b0f95cb10"
+    },
+    "candidate/management-web/assets/MerchantProductImportPanel-Do8ImA7g.js": {
+      "bytes": 11766,
+      "sha256": "a7a94a46d37d736915f12269f76724eba8883196406b87159acc0ada643de113"
+    },
+    "candidate/management-web/assets/MerchantProductPolicySection-DaiS0dxo.js": {
+      "bytes": 5977,
+      "sha256": "ef496974a1c200f24827c6de410943043deaa628a055c1ff4aa1470d60db881d"
+    },
+    "candidate/management-web/assets/MerchantProductVariantManager-BA9_5Xmf.js": {
+      "bytes": 18181,
+      "sha256": "8797b72995d9893371e3ea6295ee94ffd05e7e1adeace3355a67677c4a91ced2"
+    },
+    "candidate/management-web/assets/MerchantSettlementPage-llGpfl_u.js": {
+      "bytes": 10444,
+      "sha256": "9f5916ab340ebb1d9e590b53e975962283007cdd2b58cce90483a38a2d3556fe"
+    },
+    "candidate/management-web/assets/PlatformAdminCenterPage-Ssp2Byj4.js": {
+      "bytes": 30707,
+      "sha256": "fd5a1a91efbe360881c9353b8bd2fdd802b544cfb4bd8d823dc06fcd912c8d9e"
+    },
+    "candidate/management-web/assets/PlatformCategoryManager-BJnj3hOf.js": {
+      "bytes": 10133,
+      "sha256": "76a75cead2d3f4135b907ec23638f0abf2ac50dc9124a32ee17306d968601a59"
+    },
+    "candidate/management-web/assets/PlatformCrowdfundingPages-Y7rwZjBI.js": {
+      "bytes": 10479,
+      "sha256": "c707f6aa1d5bb2ee28476a7de3e1c12ee4a524ebef6815176176c81a790e4596"
+    },
+    "candidate/management-web/assets/PlatformFinance-DBQzPvPU.js": {
+      "bytes": 12905,
+      "sha256": "8a6351e8053ce91fcfd664f2a9beba852ffa9e0b191bfb446a7b37ca13004e52"
+    },
+    "candidate/management-web/assets/PlatformOrderManagementPage-5eLYnccf.js": {
+      "bytes": 19245,
+      "sha256": "eb36974cd011dd8e61eac23582ad29140e5838d8463bb5d6800a26438fa57035"
+    },
+    "candidate/management-web/assets/PlatformProductReviewPage-D-zkz5br.js": {
+      "bytes": 20226,
+      "sha256": "3ae166cd1ed7a28eecba774f71a87bb3c62d07cd50bea1c49cae98730e66bf21"
+    },
+    "candidate/management-web/assets/PlatformStoreReviewPage-D8GA1_0J.js": {
+      "bytes": 21151,
+      "sha256": "f8dea6723477ae9ec7fd89f65c420d33b6df1d2a8df44ba3831924d4d8b1d916"
+    },
+    "candidate/management-web/assets/PolicyEditor-C7XaWpTy.js": {
+      "bytes": 15401,
+      "sha256": "7dbd3f4d33fb9662862d7de096ffdc5ca99f9f8e97dec539cd424387addd6611"
+    },
+    "candidate/management-web/assets/PrivateRecoveryPanel-BoZZ24Dv.js": {
+      "bytes": 19541,
+      "sha256": "e340926619037c25160c43cfc99c282ce0d94640a0fb018ae90b592a8a0797ec"
+    },
+    "candidate/management-web/assets/PublicationReview-C54H8Dq1.js": {
+      "bytes": 8732,
+      "sha256": "d9f9ba66d60343dce1de0074b5efd007e70a596e883ca0ac0688d19e356b0f5c"
+    },
+    "candidate/management-web/assets/RefundAllocationPanel-Dko0N0lo.js": {
+      "bytes": 23656,
+      "sha256": "d7846aee5e527d86c70936e0a080b9138010c199ed2bec797c1655fd50db0fcc"
+    },
+    "candidate/management-web/assets/StoreCrowdfundingPage-CoCHwoFJ.js": {
+      "bytes": 14051,
+      "sha256": "e5f069c7db449ff9057dab98724c3a5310c5235f3df16423eb2d2c9cff91e62d"
+    },
+    "candidate/management-web/assets/StoreOnboarding-BvY0zi_y.js": {
+      "bytes": 7306,
+      "sha256": "bca3680264b4cfe8c44a3056f73b4d3af04316fb230012875288644752190a40"
+    },
+    "candidate/management-web/assets/StoreProductConsoleView-DAFMe1k4.js": {
+      "bytes": 21111,
+      "sha256": "c6db68b080292697f6904c5d959db4de576603dba68d1a060ce0c3ebefac4c4d"
+    },
+    "candidate/management-web/assets/StoreProductManagerPage-DD4rNlbC.js": {
+      "bytes": 37015,
+      "sha256": "9fb79d0a282450aade1a977c819dd2914d07f48ad3a579d8381c6a3fde7041c9"
+    },
+    "candidate/management-web/assets/StoreProfile-B_II9rOe.js": {
+      "bytes": 5069,
+      "sha256": "5f165bbcbfacec2ea1178e0401248c091775504cb00ec7ab314b88efe0a25f20"
+    },
+    "candidate/management-web/assets/UserManagement-6xTW-VAl.js": {
+      "bytes": 8013,
+      "sha256": "938348982378d9a3ea46cd661259b20ac7c3befa43a3565e569c78ccd39a4c84"
+    },
+    "candidate/management-web/assets/api-B-luRSDD.js": {
+      "bytes": 1556,
+      "sha256": "6f2d9547a90dae252a160138a375975c833ef7792c8982015cbfa2e3e77a2960"
+    },
+    "candidate/management-web/assets/api-DAJFcJIt.js": {
+      "bytes": 6635,
+      "sha256": "399bf72932e9bc06534b1451a8d43d62cb615777fb3a28aab8807d541c7a0489"
+    },
+    "candidate/management-web/assets/categoryApi-D83odq6c.js": {
+      "bytes": 513,
+      "sha256": "abd9712218424ea479ec4da2961767c65d7c5d768018c49e42af0ae2d7de070e"
+    },
+    "candidate/management-web/assets/icons-sOyY6v9A.js": {
+      "bytes": 31563,
+      "sha256": "a2ed433b3b2b7ca5fc23b6dc87f731631b3dc992f3c6fdedcd975c4dc6031187"
+    },
+    "candidate/management-web/assets/inventoryClient-CSg10UA5.js": {
+      "bytes": 2918,
+      "sha256": "5dc50a2c8c215e1088282db3e273d9888f0e0fa6cadf173b5ef9dc63c25f195b"
+    },
+    "candidate/management-web/assets/inventoryContract-di9uvA5Y.js": {
+      "bytes": 14683,
+      "sha256": "3aefdd9093d1be6172793de791cf6890ce2ae2f003e82e59232017c82ecbb943"
+    },
+    "candidate/management-web/assets/inventoryController-zQZp_2xi.js": {
+      "bytes": 6844,
+      "sha256": "235acc1846c68b51575eef9b87f2e4232023182fb7b4053d7719b0884c5f7666"
+    },
+    "candidate/management-web/assets/management-BQvf1MeR.css": {
+      "bytes": 60889,
+      "sha256": "e6aa34c4e8529a0d02dc33e65c6e1934a6e16eac2d7602ddbb06af9aaaca5c43"
+    },
+    "candidate/management-web/assets/management-Bpij5Xft.js": {
+      "bytes": 43957,
+      "sha256": "f4fcf2cf245e25c389c229410e71f9d4235b54dcbd7c6c40ca65a10cad0e8947"
+    },
+    "candidate/management-web/assets/management-auth-BGRGeoYr.css": {
+      "bytes": 7752,
+      "sha256": "c021a6f935826602631d50cd533a13023325d2e75a6dda5bc2103b4f6c2da0ea"
+    },
+    "candidate/management-web/assets/managementLabels-DD5s5dPN.js": {
+      "bytes": 1004,
+      "sha256": "e6a310d22be0b4165731d237d11010ea9288ae388fc362b3bc497b0fab4b647f"
+    },
+    "candidate/management-web/assets/operationsClient-sqeQfxZj.js": {
+      "bytes": 2227,
+      "sha256": "95e2ea6e1cb2e6d965e54a8434f1ea91a0535bfc46e6eeec99e4dcb49564f5f4"
+    },
+    "candidate/management-web/assets/operationsController-C33gUkGj.js": {
+      "bytes": 5066,
+      "sha256": "6d4d560907293c5855c5cdf5e6f445b41bc936f6dc732d557418649eed78a9d2"
+    },
+    "candidate/management-web/assets/react-vendor-BTLGzrhD.js": {
+      "bytes": 176365,
+      "sha256": "3f14c5b8aed08de8ce73b6937af7bf4f71351a9d0aaaa01888b0859942feb36b"
+    },
+    "candidate/management-web/assets/useManagementPage-RTG5Cg9x.js": {
+      "bytes": 921,
+      "sha256": "6943a283482120d597902d4ddf7b450dfce47fca48d1b1909d54be5c3402a6b3"
+    },
+    "candidate/management-web/assets/useOrderQueue-Bb20RKPs.js": {
+      "bytes": 3106,
+      "sha256": "c139a96c720aa75783c9577b012c567a810c0b7f149d7cdc5afc749f12b2c3ba"
+    },
+    "candidate/management-web/assets/vendor-CeReGQmr.js": {
+      "bytes": 29767,
+      "sha256": "33290a254f0f00abb9f29014b265a0158586dbddc58083a6f7f6c70e2f8d0259"
+    },
+    "candidate/management-web/index.html": {
+      "bytes": 772,
+      "sha256": "63b788109d571f9b748abd7e586de28a80db36af1a5e24f1aa29d418b316709d"
+    },
+    "candidate/management-web/management-web-manifest.json": {
+      "bytes": 11889,
+      "sha256": "7e6c251224c05d9a06f7d59dfbd6e4fdd57be27b30223d456b245bac83a166de"
+    },
+    "candidate/operations/agent-allowance.py": {
+      "bytes": 1724,
+      "sha256": "c1137df25bcbbdd892521ff1dd89f4d12ca8b0ed9ee3cd0629235d14ab2e80c8"
+    },
+    "candidate/operations/agent-schema.py": {
+      "bytes": 8859,
+      "sha256": "3776e87f9508f92f4f8099d6bcd6979e3a6ece2388df78115bbc56af4a4deb1b"
+    },
+    "candidate/operations/ai-digital-model-v1.png": {
+      "bytes": 1839859,
+      "sha256": "079c8876216e8e504ca8630082655f565ff44ccf033b45357a0b7e4648136847"
+    },
+    "candidate/operations/api-environment.json": {
+      "bytes": 5326,
+      "sha256": "8f2d5fad6e981faf4590772f1aeefcb7e372d057a25f75a25fb08826e639355f"
+    },
+    "candidate/operations/api-review-probe.mjs": {
+      "bytes": 3077,
+      "sha256": "5b48d41a168fb62fc20727a178017b1bf0c7416a7e575500004095873289f876"
+    },
+    "candidate/operations/api-schema.mjs": {
+      "bytes": 4658,
+      "sha256": "1eb6be1c1e976ed4c010732d19b524417878693f3234dbf1414b41ddfd778b07"
+    },
+    "candidate/operations/api-start.mjs": {
+      "bytes": 4586,
+      "sha256": "8609aefbeaff083c7052ba7fbe516a45364f0a76efe937680f8a64c713c27fc4"
+    },
+    "candidate/operations/backup-cipher.mjs": {
+      "bytes": 3078,
+      "sha256": "ba38a2b906fcd761cad0f0e85cd5296bd805524e271aadeecaf4220203228af2"
+    },
+    "candidate/operations/deployment-common.py": {
+      "bytes": 10161,
+      "sha256": "087c757c62e93992b041b44af16ebe4730d073e9900d6f4d0dd48fb1972c7e07"
+    },
+    "candidate/operations/deployment-database.py": {
+      "bytes": 14827,
+      "sha256": "aaf4ac9b5ec2f1f2505b2dfa83c4ed28affdd051eaa921f9ab71bbb08adc55f7"
+    },
+    "candidate/operations/designer-bind-resources.mjs": {
+      "bytes": 2145,
+      "sha256": "33023bf8ade9d434b7030766aa2ed8f70787c4831614cba5be4edc3eb8679db5"
+    },
+    "candidate/operations/designer-deployment-contract.json": {
+      "bytes": 345,
+      "sha256": "50da7c637dc7f712cf7f64e21de343355b58ed949e1794abd32820d491f4751a"
+    },
+    "candidate/operations/model-allowance.json": {
+      "bytes": 754,
+      "sha256": "b01699c923f24792d87411275ac55e6bbf0ccb29f1fabf7f25c342b55f348aab"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/agent-start.py": {
+      "bytes": 4215,
+      "sha256": "315282b66801248e86c366bba04009c2fa84ac6523f50a504513cbcb381c135b"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/api-start.mjs": {
+      "bytes": 4682,
+      "sha256": "d91f23a2c62ee55fec3043962d5f26f647d5632769be514f35bc224dedf1878b"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/designer-bind-resources.mjs": {
+      "bytes": 2146,
+      "sha256": "f0c549f6fd18f091fad789558026e1a16126e9a2b3f3c2b9228854c3f0b8e3c8"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/designer-deployment-contract.json": {
+      "bytes": 346,
+      "sha256": "9c0bdb774b76270c77c2448062ae917dda4b1fc07c9e48d2d3d9855751903e95"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/ido-candidate-34bcd68236c945dcaa6c181b1d505867-realm.json": {
+      "bytes": 1567,
+      "sha256": "c353067cbbfa6de5f9d959351848974f4a124b4dc17c530b44961ea55fd6a39a"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/ido-login-reference.png": {
+      "bytes": 1447803,
+      "sha256": "0d6abd2dedba0fe2af86d1f502ab4fed8c063832fb22dec7e594484a552615d8"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/ido-login.css": {
+      "bytes": 5867,
+      "sha256": "d66080dcf8d8afeb9bc91a0b1af08a2323fcc63ae9ac173fed2b9f9cba21250a"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/ido-login.ftl": {
+      "bytes": 4010,
+      "sha256": "994b7c8c047f8386802f1eca4b08af3c93b797b76a37c4281139eb07b7fbe2df"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/ido-login.js": {
+      "bytes": 1539,
+      "sha256": "58b8d95faf5d99a3e9b3c613fa663412676a75c6c451f45d992d61e7a721ce74"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/ido-messages-en.properties": {
+      "bytes": 1218,
+      "sha256": "cd47cd5385aebcaf19ed8a9b08930942abd22da061fbd8e86f16c6210cb8d283"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/ido-messages-zh-CN.properties": {
+      "bytes": 1214,
+      "sha256": "73dd35593ad7d5fc8c958c1b816c7a61c17662046990aaf0f3b7a8626bf3f30f"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/ido-native-auth.jar": {
+      "bytes": 32962,
+      "sha256": "3c59332acf47f96e3c6354302ff18f47ee69dab5890fe39c5ed412260bd59f55"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/ido-native-setup.json": {
+      "bytes": 312,
+      "sha256": "d4dc8b813b2e951b61bba0fcc6f645f5938e329921544668b2b42e14b9145425"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/ido-platform-realm.json": {
+      "bytes": 7042,
+      "sha256": "c6ae5abd5318bde358b6e6eb3cee4da6a875b33baae0608ad320d4983954ebf1"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/ido-store-realm.json": {
+      "bytes": 7011,
+      "sha256": "3d5a5cc48dc59f9d6d8a8a64b834e9da5e2c6e8e4f1c248b74a77ed7d85d23ee"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/ido-theme.properties": {
+      "bytes": 138,
+      "sha256": "7225a87c3b09f43f36e243f086337a16d33e377a333e8dd41f79d1179eadab27"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/linux-ai-credentials.py": {
+      "bytes": 5908,
+      "sha256": "86e415b0a7fed6b6bdb67416e5a962f2e94101ace9b7e162b46e2ac6fe3619ac"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/remote-edge.mjs": {
+      "bytes": 15975,
+      "sha256": "91c557035f044f8006062e42512064371177f0cf1cf225081438c16f7376c9b0"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/service-start.sh": {
+      "bytes": 765,
+      "sha256": "14cad8a0ea5ba50f78375c30b69d7537b226c49a40a0995438231a6ff3ed76f2"
+    },
+    "candidate/runtime/linux-activation.py": {
+      "bytes": 5652,
+      "sha256": "3496de8a83b1f1ed0bef89f5d01e1fb3fcdda0de4b51a62e68f96200689e287c"
+    },
+    "candidate/runtime/linux-admission.py": {
+      "bytes": 1629,
+      "sha256": "2370211cae912d71fa98172a80a3221255a11edfe403f711bde2ec36d7965fbe"
+    },
+    "candidate/runtime/linux-ai-credentials.py": {
+      "bytes": 5908,
+      "sha256": "86e415b0a7fed6b6bdb67416e5a962f2e94101ace9b7e162b46e2ac6fe3619ac"
+    },
+    "candidate/runtime/linux-credentials.py": {
+      "bytes": 8195,
+      "sha256": "124b4fc5c371dcf479d4c7993454bea7f3289bae561ad3d39e89c4d77e5376e3"
+    },
+    "candidate/runtime/linux-docker.py": {
+      "bytes": 22812,
+      "sha256": "00e6db307c67ce9b32d67aee00650bd945d915ef26b0af4f1bc0260847483599"
+    },
+    "candidate/runtime/linux-health.py": {
+      "bytes": 11316,
+      "sha256": "207d5b94b26e93c67d0104305c368b7eaf75ff72cf7438c2908389007e70b129"
+    },
+    "candidate/runtime/linux-receive.py": {
+      "bytes": 14281,
+      "sha256": "7651e02808256123abdcc61c922212e819b300dbf548d9dda01382f48f7e35a3"
+    },
+    "candidate/runtime/linux-recovery.py": {
+      "bytes": 8963,
+      "sha256": "ce05a56b71b14c1e2ff19361012748c12b69c9785a2f99687a6feccc8bcdabda"
+    },
+    "candidate/runtime/linux-release.py": {
+      "bytes": 9148,
+      "sha256": "afeed1924d5f9c3d0edd77060064d4e1bc4d2a7569c06f428a8d0680ac03a100"
+    },
+    "candidate/runtime/linux-runner.py": {
+      "bytes": 7410,
+      "sha256": "c18f5573fdc652eb1ffb37a02167c0207e43354513e7ab218701b9e6b69015fb"
+    },
+    "candidate/runtime/linux-runtime-template.json": {
+      "bytes": 27588,
+      "sha256": "514466bc0ae60db8bc7657d55fdba8fb8db9800e4a2432602b344656ac14fc22"
+    },
+    "candidate/runtime/linux-runtime.py": {
+      "bytes": 7860,
+      "sha256": "2315ca9e797df5f1c999dfa4c837a6795261d0ec460b672490a4f6fe68343b85"
+    },
+    "candidate/runtime/linux-seal.py": {
+      "bytes": 16658,
+      "sha256": "7e4c2cb492b5d9b5e80ce41e39b7ef8016791ba75884016d0c93ba6813f1119c"
+    },
+    "candidate/runtime/linux-service.py": {
+      "bytes": 3317,
+      "sha256": "76d0fd3826c9c62c18cb904ca2cc7b2f4002b5899b5c34b085793288e5068bca"
+    },
+    "candidate/runtime/linux-start.py": {
+      "bytes": 22066,
+      "sha256": "0546a1bd7f8cd865a1263bc3bcaad675e76c94d012803880c16168d40ca8ce82"
+    },
+    "candidate/runtime/linux-state.py": {
+      "bytes": 13461,
+      "sha256": "bb88e338bcdb8682f3a312bd33384e004205929149c493fdf92a64a7f1f95a04"
+    },
+    "candidate/runtime/linux-supervisor.py": {
+      "bytes": 18667,
+      "sha256": "9428857cc36e03b62ae4141791170ad113275db51378f9453115c024b7af6e23"
+    },
+    "candidate/runtime/linux-tls.py": {
+      "bytes": 10432,
+      "sha256": "3cce2835f9a18f6ce4d8b38720e9c764d550b472aab856994793ac469954d033"
+    },
+    "candidate/ai-deployment-manifest.json": {
+      "bytes": 69753,
+      "sha256": "53dd95975a9cb5c2ed65595a75dda6fce8e8e024ffa09173dac9fdee209778af"
+    },
+    "candidate/operations/launch0149-ledger.json": {
+      "bytes": 17487,
+      "sha256": "61a82d87eefde23a95d112607457152831e8054d8dbaf20bfc38eac9b710b772"
+    },
+    "candidate/operations/deletion-journal-control.mjs": {
+      "bytes": 4098,
+      "sha256": "ebc245f10ae9e88df8e82adefb908dbb11d3c881d2f6854c99016ae2392ac7cb"
+    },
+    "candidate/runtime/staged-owner.py": {
+      "bytes": 43539,
+      "sha256": "8c25daccb14ebee6cadfad711aa7e225312c4bc551cf4882a9345dd1f77b9fde"
+    },
+    "candidate/runtime/staged-protocol.py": {
+      "bytes": 13433,
+      "sha256": "0c67ed989cd453846db14b128b27e75ba7209acd8dbff6bd7ae88776820c060f"
+    },
+    "candidate/runtime/staged-runner.py": {
+      "bytes": 12953,
+      "sha256": "0c29b07bb9bf40f96fba51b40ec4f7bf7d551d5b9a507e96fc72592fffab58fd"
+    },
+    "candidate/runtime/staged-plan.json": {
+      "bytes": 1026,
+      "sha256": "8be017602750bdf40947fbdb65d5bbd49c3c00870c7f636c95b6348e02a06e58"
+    },
+    "docker-cli": {
+      "bytes": 40352920,
+      "sha256": "242c7a8de606afba2acada7c7af00d77f92c3601678b2f3a60911b49a892c722"
+    }
+  },
+  "stdout": {
+    "bytes": 86138,
+    "sha256": "2f5a94ca71c8867718a1b3e10e49ea3438f8eb3fa16901a3f19cb9c7122e1b2f"
+  },
+  "stderr": {
+    "bytes": 132,
+    "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+  },
+  "sourcePinsStable": true,
+  "generationSourcePins": {
+    "existingOps/runtime-derive.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\runtime-derive.py",
+      "bytes": 17271,
+      "sha256": "6dce3237d21b5fec43e961621aec28da95af9b7fece03a0fbfcebfba54dec3c0"
+    },
+    "existingOps/journal-control.mjs": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112\\journal-control.mjs",
+      "bytes": 4098,
+      "sha256": "ebc245f10ae9e88df8e82adefb908dbb11d3c881d2f6854c99016ae2392ac7cb"
+    },
+    "ledgerSource/ai-experience-release-migrations.ts": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\server\\candidates\\ai-experience-release-migrations.ts",
+      "bytes": 328,
+      "sha256": "c03fcd1be53349f6052738903ac71a072a526eeb0c3e2e3578ca54638bac8bbd"
+    },
+    "testModules/staged-test-fixture.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\0149-owner-pipeline-20261115-v5\\staged-test-fixture.py",
+      "bytes": 6226,
+      "sha256": "ccec860208a8b0c657cea3e5115871bb6fe789a531bb645a0896a30c7419645a"
+    },
+    "testModules/staged-runtime-derive.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\0149-owner-pipeline-20261115-v5\\staged-runtime-derive.py",
+      "bytes": 11764,
+      "sha256": "2380891867a59db1ea95a5446a3e768605325e0db2c215bd575f8a91c62f0cc5"
+    },
+    "testModules/staged-owner.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\0149-owner-pipeline-20261115-v5\\staged-owner.py",
+      "bytes": 43539,
+      "sha256": "8c25daccb14ebee6cadfad711aa7e225312c4bc551cf4882a9345dd1f77b9fde"
+    },
+    "testModules/staged-protocol.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\0149-owner-pipeline-20261115-v5\\staged-protocol.py",
+      "bytes": 13433,
+      "sha256": "0c67ed989cd453846db14b128b27e75ba7209acd8dbff6bd7ae88776820c060f"
+    },
+    "testModules/staged-runner.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\0149-owner-pipeline-20261115-v5\\staged-runner.py",
+      "bytes": 12953,
+      "sha256": "0c29b07bb9bf40f96fba51b40ec4f7bf7d551d5b9a507e96fc72592fffab58fd"
+    },
+    "testModules/test_staged_owner_linux.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\0149-owner-pipeline-20261115-v5\\test_staged_owner_linux.py",
+      "bytes": 48450,
+      "sha256": "321eedb387a4a5e1f5c47dd8937909f244a973d91c3c55d8ccb9bc93a91e74d8"
+    }
+  }
+}

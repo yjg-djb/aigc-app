@@ -197,6 +197,7 @@ class OwnerCallbacks(unittest.TestCase):
 
     def test_initial_complete_check_deadline_blocks_callback(self):
         owner=self.bare();calls=[]
+        owner._cancelled=lambda:False
         owner.guard=lambda:None;owner.resources=lambda:({},{});owner.startup_deadline=1
         owner.phase.value={'phase':'db-ready','expiresAt':time.time()+60,'containers':{}}
         owner.plan={};owner.client=types.SimpleNamespace();owner.D=types.SimpleNamespace()

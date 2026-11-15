@@ -1,0 +1,8 @@
+{
+  "status": "temporary-restore-confirmed-removed",
+  "name": "ido-management-restore-14d772286bc14a308b6d68ddc823a090-app",
+  "originalRehearsalPassed": false,
+  "originalCleanupFlagScopeIncomplete": true,
+  "cause": "systemd-killed-main-before-fixture-finalizer",
+  "serverActions": 0
+}

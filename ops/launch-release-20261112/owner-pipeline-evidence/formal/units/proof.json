@@ -1,0 +1,13 @@
+{
+  "exitCode": 0,
+  "sourcePins": {
+    "deployment_lease.py": "994ff96e6218e77d5176157366d2714c169fafd2b49a8a8d706f6bc8c206477f",
+    "maintenance_journal.py": "ee8a2aaa4ad02064d12bcc71697d13b6a56f1c3c2daaaeca77464f0c8367f3f5",
+    "host_unit_control.py": "1e7da88c4f28d58c3dc6e398d0cab8d2a16e6185a76e4891e20d163f8e30468c",
+    "cooperative_unit_control.py": "c2afdd9dd7a8e337006aeefcda63afe9bdfa47d723797beddfb7951960bec68e",
+    "owner_unit_start.py": "82449892e196c60f7b4aca6df79ea8091968f70b74ca1917980fedac74084cba",
+    "test_owner_start_units.py": "ad0e47884177f0dacc12b00d365015d312a820d30781ed34ee55750ab556844a"
+  },
+  "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stderrSha256": "e611b47c841f3c5d70cb062ec616da2ec34e78d5ad3fb61e5c90ce2fa40dc6d1"
+}

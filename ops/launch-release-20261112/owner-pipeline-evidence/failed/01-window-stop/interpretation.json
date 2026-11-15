@@ -1,0 +1,5 @@
+{
+  "reason": "backup wait exceeded; blocking stop wait closed transport before recovery drained",
+  "originalStatusPreserved": true,
+  "separateCleanupEvidence": true
+}

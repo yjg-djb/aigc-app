@@ -18,12 +18,19 @@ def windows_main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--module-directory', type=Path, required=True)
     parser.add_argument('--artifacts', type=Path, required=True)
+    parser.add_argument('--pipeline', action='store_true')
     args = parser.parse_args(); here = Path(__file__).resolve().parent
-    sources = {name:here/name for name in ('owner_unit_start.py','maintenance_owner_channel.py','staged_service_entry.py','owner_start_fixture.py','test_owner_start.py')}
+    sources = {name:here/name for name in ('owner_unit_start.py','maintenance_owner_channel.py','staged_service_entry.py','owner_start_fixture.py','test_owner_start.py','fixture_source_pins.py')}
     sources.update({name:args.module_directory/name for name in ('maintenance_flow.py','maintenance_journal.py','old_runtime_resources.py','root_template_handoff.py',
         'deployment_lease.py','stopped-template-handoff.py','cooperative_unit_control.py','host_unit_control.py','staged-owner.py','staged-protocol.py','resource_fixture.py','docker-stdio-bridge.py')})
     sources['root_template_handoff.py']=here/'root_template_handoff.py'
-    baseline=args.module_directory.resolve().parents[1]/'.tmp/creation-display-release-20261111-v1/runtime'
+    repository=Path(os.environ.get('IDO_STAGED_TEST_REPOSITORY',str(args.module_directory.resolve().parents[1])))
+    baseline=repository/'.tmp/creation-display-release-20261111-v1/runtime'
+    pipeline_sources={}
+    if args.pipeline:
+        import owner_pipeline_fixture as P
+        pipeline_sources=P.sources(repository,args.module_directory)
+        sources.update(pipeline_sources)
     manifest=(baseline/'ai-deployment-manifest.json').read_bytes()
     assert pin(manifest)['sha256']=='8ecd7cbb7f1237909cb33dddeab747000f591c0aeb5323ccc036a539dea0f49a'
     for name,value in json.loads(manifest)['files'].items():
@@ -35,9 +42,10 @@ def windows_main():
     helper=importlib.util.module_from_spec(spec);spec.loader.exec_module(helper)
     prepared=helper.prepare(args.module_directory)
     raw = {name:path.read_bytes() for name,path in sources.items()}
+    if args.pipeline:raw['pipeline-source-names.json']=json.dumps(sorted(pipeline_sources)).encode()
     raw.update({'candidate/'+name:data for name,data in prepared['files'].items()})
     for name,data in raw.items():
-        if not name.startswith(('baseline/','candidate/')):
+        if name.endswith('.py') and not name.startswith(('baseline/','candidate/')):
             assert b'\r' not in data; compile(data,name,'exec')
     pins = {name:pin(data) for name,data in raw.items()}
     artifacts = args.artifacts.resolve(strict=True); assert '.tmp' in artifacts.parts
@@ -55,7 +63,7 @@ def windows_main():
     pins['docker-cli']=pin(cli)
     cli_path='/mnt/c/'+str((out/'docker-cli').resolve().as_posix())[3:]
     payload = dict(cliPath=cli_path,cliPin=pin(cli),root='/run/ido-owner-start-'+str(uuid.uuid4()),
-        files={name:base64.b64encode(data).decode() for name,data in raw.items()},pins=pins)
+        files={name:base64.b64encode(data).decode() for name,data in raw.items()},pins=pins,pipeline=args.pipeline)
     bootstrap = '''import base64,hashlib,json,os,pathlib,sys
 p=json.loads(base64.b64decode(PAYLOAD));root=pathlib.Path(p['root'])
 assert os.geteuid()==0 and root.parent==pathlib.Path('/run') and not root.exists()
@@ -69,11 +77,11 @@ cli=pathlib.Path(p['cliPath']).read_bytes();assert hashlib.sha256(cli).hexdigest
 (root/'docker-cli').write_bytes(cli);(root/'docker-cli').chmod(0o555)
 sys.path.insert(0,str(root))
 exec(compile((root/'test_owner_start.py').read_bytes(),str(root/'test_owner_start.py'),'exec'),
- {'__name__':'__main__','__fixture_root__':str(root),'__source_pins__':p['pins']})
+ {'__name__':'__main__','__fixture_root__':str(root),'__source_pins__':p['pins'],'__pipeline__':p['pipeline']})
 '''
     script='PAYLOAD='+repr(base64.b64encode(json.dumps(payload).encode()).decode())+'\n'+bootstrap
     process=subprocess.run(['C:/Windows/System32/wsl.exe','-d','Ubuntu','-u','root','--exec',
-        '/usr/bin/python3','-I','-B','-'],input=script.encode(),capture_output=True,timeout=1500)
+        '/usr/bin/python3','-I','-B','-'],input=script.encode(),capture_output=True,timeout=4000 if args.pipeline else 1500)
     (out/'stdout.bin').write_bytes(process.stdout);(out/'stderr.bin').write_bytes(process.stderr)
     source_stable=all(path.read_bytes()==raw[name] for name,path in sources.items())
     source_stable=source_stable and pin((out/'docker-cli').read_bytes())==pins['docker-cli']
@@ -88,7 +96,7 @@ exec(compile((root/'test_owner_start.py').read_bytes(),str(root/'test_owner_star
     assert process.returncode==0 and report['status']=='passed' and report['cleanupConfirmed'] and source_stable
 
 
-def linux_main(root, source_pins):
+def linux_main(root, source_pins, pipeline=False):
     import select
     import shutil
     import signal
@@ -103,6 +111,7 @@ def linux_main(root, source_pins):
     import root_template_handoff as T
     from owner_start_fixture import candidate,exercise,cleanup_code
     from resource_fixture import prepare, docker, cleanup_resources, recovery_program
+    if pipeline:import owner_pipeline_fixture as P
     root=Path(root)
     assert os.geteuid()==0 and root.parent==Path('/run') and root.name.startswith('ido-owner-start-')
     assert Path('/proc/1/comm').read_text().strip()=='systemd'
@@ -128,16 +137,18 @@ def linux_main(root, source_pins):
     cli=root/'docker-cli'
     identity=lambda m:(m.st_dev,m.st_ino,m.st_mode,m.st_uid,m.st_gid,m.st_nlink,m.st_size,m.st_mtime_ns,m.st_ctime_ns)
     cli_identity=identity(cli.lstat());assert pin(cli.read_bytes())==source_pins['docker-cli']
-    def source_ok():
-        return identity(cli.lstat())==cli_identity and all(pin((root/name).read_bytes())==value
-            for name,value in source_pins.items() if name!='docker-cli')
+    from fixture_source_pins import FixtureSources
+    source_set=FixtureSources(root,source_pins)
+    source_ok=source_set.check
     cases=[];clean=True
-    for scenario in ('success','root-channel-loss'):
+    for scenario in (('pipeline-cancel','pipeline-success','pipeline-lost-ack') if pipeline else ('success','root-channel-loss')):
         row=dict(case=scenario,status='running');base=root/scenario;base.mkdir(mode=0o755)
         private=base/'deployment';private.mkdir(mode=0o700)
         gate=base/'admission-open';gate.write_bytes(b'open');post=base/'stop.py'
-        fixture=prepare(root,base,'success'); owner=fixture['statePath']; inputs=fixture['inputs']
+        fixture=P.prepare(root,base) if pipeline else prepare(root,base,'success')
+        owner=fixture['statePath']; inputs=fixture['inputs']
         execution=fixture['executionId']
+        row['executionId']=execution
         os.chown(owner.parent,65534,65534);os.chown(owner,65534,65534)
         recovery_result=owner.parent/'recovery-result.json'
         prefix='ido-host-'+uuid.uuid4().hex
@@ -157,7 +168,7 @@ def linux_main(root, source_pins):
                 dict(role='old-owner',control='stop-old-owner',main=names['main'],recovery=names['recovery']),
                 dict(role='external',control='source-pinned-fence-and-stop'),dict(role='signer',control='fixture-no-database-writes')]))
             plan=dict(format='ido-launch0149-maintenance-plan-v2',executionId=execution,operationId=str(uuid.uuid4()),
-                sourceCommit=M.SOURCE,progressRevision=289,expiresAt=int(time.time())+1500,recoveryMode='stop-only-no-replay',
+                sourceCommit=M.SOURCE,progressRevision=289,expiresAt=int(time.time())+(1750 if pipeline else 1500),recoveryMode='stop-only-no-replay',
                 **{key:M.sha(key.encode()) for key in M.V2_HASH_FIELDS})
             plan.update(progressSha256=M.sha(progress),triggerInventorySha256=M.sha(full),
                 authoritySha256=fixture['authority'],fromManifestSha256=inputs.pins['manifest'],
@@ -176,6 +187,7 @@ def linux_main(root, source_pins):
                     text='[Unit]\n[Timer]\nOnActiveSec=600\nUnit='+names[key.removesuffix('-timer')]+'\n'
                 else:
                     text='[Unit]\n[Service]\nUser=nobody\nGroup=nogroup\nType=exec\nRestart=no\nTimeoutStopSec=240\nExecStart=/usr/bin/sleep 600\n'
+                    if key=='signer':text=text.replace('ExecStart=/usr/bin/sleep 600', 'ExecStart=/usr/bin/sleep infinity')
                     if key=='main':text+='ExecStopPost=/usr/bin/python3 -I -B '+str(post)+' '+str(owner)+'\n'
                 path=H.SYSTEMD/name;raw=text.encode();H.new_file(path,raw,0o644);created.append(path);pins[str(path)]=M.sha(raw)
             systemctl('daemon-reload')
@@ -236,6 +248,7 @@ def linux_main(root, source_pins):
                     handoff_result=flow.continue_through_handoff(result,handoff,verify_quiescence=quiescence)
                     assert handoff_result['status']=='handoff-confirmed',handoff_result
                     assert pin(cli.read_bytes())==source_pins['docker-cli']
+                    source_set.full()
                     owner_start=exercise(root,base,fixture,newer,names,journal,control,resources,source_ok,gate,scenario)
                     final_state=resources.read_state(newer)
                     response=dict(result=result,handoff=handoff_result,ownerStart=owner_start,finalState=final_state,parent=journal.snapshot(),dispatch=dispatch,
@@ -250,7 +263,7 @@ def linux_main(root, source_pins):
                 if journal:journal.close()
                 if lease:lease.close()
                 os._exit(0)
-            os.close(writefd);chunks=[];deadline=time.monotonic()+900
+            os.close(writefd);chunks=[];deadline=time.monotonic()+(1700 if pipeline else 900)
             while True:
                 assert time.monotonic()<deadline,'CHILD_TIMEOUT'
                 ready,_,_=select.select([readfd],[],[],1)
@@ -274,7 +287,7 @@ def linux_main(root, source_pins):
             assert response['parent']['revision']==14 and response['parent']['lastPhase']=='confirmed'
             row['mainFenceReleased']=not H.configuration(names['main'])['RefuseManualStart']
             assert row['mainFenceReleased']
-            assert C.observe(names['signer'])['activeState']=='active'
+            assert C.observe(names['signer'])['activeState']=='active','FIXTURE_SIGNER_NOT_ACTIVE'
             row['volumeNamesRetained']=all(docker(['volume','inspect',n]) for n in initial['resources']['volume'].values())
             row['status']='passed'
         except BaseException as error:
@@ -303,18 +316,24 @@ def linux_main(root, source_pins):
                 row['ownedUnitsAndFencesRemoved']=True
                 cleanup_resources(fixture)
                 cleanup_code(fixture)
+                if pipeline:P.cleanup(root,fixture)
+                row['extraRestoreCleanup']=fixture.get('extraRestoreCleanup',[])
+                if row['status']=='passed':assert not row['extraRestoreCleanup'],'OWNER_LEFT_RESTORE_CONTAINER'
                 row['ownedDockerResourcesRemoved']=True
             except BaseException as error:
-                clean=False;row.update(status='failed',cleanupError=str(error)[:400])
+                clean=False;row.update(status='failed',cleanupError=str(error)[:400],cleanupErrorType=type(error).__name__)
             cases.append(row)
         if row['status']!='passed':break
     assert pin(cli.read_bytes())==source_pins['docker-cli'] and identity(cli.lstat())==cli_identity
+    source_set.full()
     if clean:remove_tree(root)
     report=dict(format='ido-old-runtime-resource-integration-v1',status='passed' if clean and all(r['status']=='passed' for r in cases) else 'failed',
         cases=cases,cleanupConfirmed=clean and not root.exists(),realSystemd=True,realOriginalLeaseAndParentChildJournal=True,
         realSourceAndLoadedConfigurationChecks=True,productionSourceAuthority=False,originalOwnerSynthetic=True,serviceAccountUid=65534,templateHandoffIntegrated=True,newOwnerStartIntegrated=True,realPostgresServicesPerCase=2,
         actualDockerResourceIdentityAndAbsenceVerified=True,originalStopOnlyRecoveryExercised=True,
-        applicationProcessesSynthetic=True,completeHostWriterClosure=False,fullServerFlowVerified=False,
+        applicationProcessesSynthetic=not pipeline,newServicesReal=bool(pipeline),sameOwnerPipelineIntegrated=bool(pipeline),
+        completeHostWriterClosure=False,fullServerFlowVerified=False,
+        fixtureSourceChecks='full-hash-entry-before-owner-dispatch-exit;exact-file-and-parent-identity-every-guard',
         businessDatabaseWrites=0,serverActions=0,deploymentReady=False)
     print(json.dumps(report,sort_keys=True),flush=True)
     if report['status']!='passed':raise SystemExit(1)
@@ -324,4 +343,4 @@ if __name__ == '__main__':
     if sys.platform=='win32':windows_main()
     else:
         if '__fixture_root__' not in globals():raise SystemExit('EXPLICIT_LOCAL_FIXTURE_REQUIRED')
-        linux_main(__fixture_root__,__source_pins__)
+        linux_main(__fixture_root__,__source_pins__,globals().get('__pipeline__',False))

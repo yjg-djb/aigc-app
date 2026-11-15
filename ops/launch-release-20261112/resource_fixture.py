@@ -37,12 +37,14 @@ def inspect(kind,name):return json.loads(docker([kind,'inspect',name]))[0]
 def labels_args(labels):return [arg for key,value in sorted(labels.items()) for arg in ('--label',key+'='+value)]
 
 
-def prepare(root,base,scenario):
+def prepare(root,base,scenario,*,execution=None,authority=None):
  context=json.loads(docker(['context','inspect','desktop-linux']))[0]
  assert context['Endpoints']['docker']['Host']=='npipe:////./pipe/dockerDesktopLinuxEngine'
  assert inspect('image',IMAGE)['Id']==IMAGE
  original=root/'baseline'; old=json.loads((original/'ai-deployment-manifest.json').read_bytes())
- execution=uuid.uuid4().hex; authority=sha(b'isolated-resource-fixture')
+ execution=execution or uuid.uuid4().hex; authority=authority or sha(b'isolated-resource-fixture')
+ assert len(execution)==32 and uuid.UUID(execution).hex==execution
+ assert len(authority)==64 and all(c in '0123456789abcdef' for c in authority)
  target=base/'runtime';state_root=base/'owner-state';target.mkdir();state_root.mkdir(mode=0o700)
  data={}
  for name,pin in old['files'].items():

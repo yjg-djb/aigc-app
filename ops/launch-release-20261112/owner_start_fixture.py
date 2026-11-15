@@ -51,11 +51,16 @@ def candidate(root,base,fixture,operation,names):
             raw=raw.replace(anchor,('PARTS = '+repr(fixture['statePath'].parent.parts[1:])).encode())
         data[name.replace('34bcd68236c945dcaa6c181b1d505867',execution)]=raw
     template=json.loads(data['runtime/linux-runtime-template.json'])
-    for role,service in template['compose']['services'].items():service['image']={'app-db':APP_IMAGE,'identity-db':IDENTITY_IMAGE}.get(role,IMAGE)
+    for role,service in template['compose']['services'].items():
+        service['image']={'app-db':APP_IMAGE,'identity-db':IDENTITY_IMAGE}.get(role,service['image'] if fixture.get('pipeline') else IMAGE)
     for launcher in template['launchers']:
         matches=[name for name,pin in original['files'].items() if Path(name).name==launcher['name'] and pin['sha256']==launcher['sha256']];assert matches
         raw=data[matches[0].replace('34bcd68236c945dcaa6c181b1d505867',execution)];launcher.update(bytes=len(raw),sha256=sha(raw))
-    data['runtime/linux-runtime-template.json']=canonical(template);pin=sha(data['runtime/linux-runtime-template.json'])
+    data['runtime/linux-runtime-template.json']=canonical(template)
+    if fixture.get('pipeline'):
+        import owner_pipeline_fixture as P
+        data=P.adapt(root,fixture,data,target,bridge_root)
+    pin=sha(data['runtime/linux-runtime-template.json'])
     for name in data:
         if name.endswith('.py'):data[name]=data[name].replace(original['newTemplateSha256'].encode(),pin.encode())
     plan=json.loads(data['runtime/staged-plan.json'])
@@ -63,7 +68,7 @@ def candidate(root,base,fixture,operation,names):
         baselineManifestSha256=older.pins['manifest'],baselineTemplateSha256=older.pins['template'])
     data['runtime/staged-plan.json']=canonical(plan)
     manifest=dict(destination=str(target),newTemplateSha256=pin,files={n:dict(bytes=len(b),sha256=sha(b)) for n,b in data.items()})
-    data['ai-deployment-manifest.json']=canonical(manifest);assert len(data)==116
+    data['ai-deployment-manifest.json']=canonical(manifest);assert len(data)==(118 if fixture.get('pipeline') else 116)
     for name,raw in data.items():
         path=target/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(raw);path.chmod(0o444)
     (target/'admission').mkdir()
@@ -95,15 +100,20 @@ def exercise(root,base,fixture,newer,names,journal,control,resources,source_ok,g
     package=base/'entry';package.mkdir(mode=0o755);sources={}
     for name in ('staged_service_entry.py','maintenance_owner_channel.py'):
         raw=(root/name).read_bytes();(package/name).write_bytes(raw);(package/name).chmod(0o444);sources[name]=dict(bytes=len(raw),sha256=sha(raw))
-    raw=canonical(dict(format='ido-launch0149-owner-entry-v1',selection=s,sources=sources));H.new_file(package/'capsule.json',raw,0o444)
+    capsule=dict(format='ido-launch0149-owner-entry-v1',selection=s,sources=sources)
+    if fixture.get('pipeline'):
+        import owner_pipeline_fixture as P
+        P.package(root,fixture,package,capsule,scenario)
+    raw=canonical(capsule);H.new_file(package/'capsule.json',raw,0o444)
     command=['/usr/bin/python3','-I','-B',str(package/'staged_service_entry.py')]
     run=command+['run',str(package/'capsule.json'),sha(raw)];stop=command+['stop',str(package/'capsule.json'),sha(raw)]
     credential=base/'synthetic-runtime'
     H.new_file(credential,canonical(dict(format='ido-linux-runtime-credentials-v1',executionId=fixture['executionId'],
         secrets={k:secrets.token_hex(32) for k in ('CANDIDATE_APP_DB_PASSWORD','CANDIDATE_IDENTITY_DB_PASSWORD','CANDIDATE_A_PASSWORD','CANDIDATE_B_PASSWORD')})),0o400)
+    extra_credentials=P.credentials(fixture,base) if fixture.get('pipeline') else ''
     main_raw=('[Unit]\nOnFailure=\nOnFailure='+names['recovery']+'\n[Service]\nType=exec\nExecStart=\nExecStart='+ ' '.join(run)+
         '\nExecStopPost=\nExecStopPost='+' '.join(stop)+'\nRestart=no\nKillMode=mixed\nWatchdogSec=300\nNotifyAccess=main\nRuntimeMaxSec=1800\n'
-        'LoadCredential=\nLoadCredential=runtime:'+str(credential)+'\nStandardOutput=append:'+str(base/'service-results.jsonl')+'\nStandardError=null\n').encode()
+        'LoadCredential=\nLoadCredential=runtime:'+str(credential)+'\n'+extra_credentials+'StandardOutput=append:'+str(base/'service-results.jsonl')+'\nStandardError=null\n').encode()
     recovery_raw=('[Service]\nType=oneshot\nExecStart=\nExecStart='+' '.join(stop)+'\nExecStopPost=\nRestart=no\nWatchdogSec=0\n'
         'StandardOutput=append:'+str(base/'service-results.jsonl')+'\nStandardError=null\n').encode()
     files={str(H.SYSTEMD/(names[key]+'.d')/U.NAME):data for key,data in (('main',main_raw),('recovery',recovery_raw))}
@@ -120,20 +130,24 @@ def exercise(root,base,fixture,newer,names,journal,control,resources,source_ok,g
     transition=U.OwnerUnitStart(control,selection,files,authenticate=lambda a,b:a==selection and b==files and source_ok(),guard=guarded)
     def verify_ready(state):
         O=newer.modules['linux-docker'];plan=O.RUNTIME.render_template(s['executionId'],s['authoritySha256'])
-        assert set(state['resources']['container'])=={'app-db','identity-db'} and set(state['resources']['network'])=={'app-data','identity-data'}
+        if fixture.get('pipeline'):
+            assert {'app-db','identity-db'}<=set(state['resources']['container'])<=set(plan['compose']['services'])
+        else:assert set(state['resources']['container'])=={'app-db','identity-db'} and set(state['resources']['network'])=={'app-data','identity-data'}
         assert state['pending'] is None
         networks={r:json.loads(docker(['network','inspect',i]))[0] for r,i in state['resources']['network'].items()}
         volumes={r:json.loads(docker(['volume','inspect',i]))[0] for r,i in state['resources']['volume'].items()}
         assert resources.volume_projection()==resources.volumes
         for role,ident in state['resources']['container'].items():
+            if role not in ('app-db','identity-db'):continue
             value=json.loads(docker(['container','inspect',ident]))[0]
             image=json.loads(docker(['image','inspect',plan['compose']['services'][role]['image']]))[0]
             O.verify_container(value,plan,role,image,networks,volumes,running=True)
             assert value['State']['Health']['Status']=='healthy'
-        return dict(databaseReady=True,databaseIds=state['resources']['container'],volumeNames=state['resources']['volume'],
+        return dict(databaseReady=True,databaseIds={r:state['resources']['container'][r] for r in ('app-db','identity-db')},volumeNames=state['resources']['volume'],
             runtimePins=newer.pins,mainPid=K.manager(names['main'])['MainPID'])
     try:
-        server=K.RootControl(journal,s,authenticate=transition.verify,read_state=lambda:resources.read_state(newer),verify_ready=verify_ready)
+        completion=(lambda state:P.verify_completed(fixture,newer,state,server.ready)) if fixture.get('pipeline') else None
+        server=K.RootControl(journal,s,authenticate=transition.verify,read_state=lambda:resources.read_state(newer),verify_ready=verify_ready,verify_completed=completion)
         B=load(root/'docker-stdio-bridge.py','selected_test_bridge')
         bridge=B.Bridge(fixture['codeRuntime']['bridgeRoot']/'docker.sock');os.chown(bridge.path,65534,65534)
         t=journal.attempt('start-maintenance-db');journal.authorize_dispatch(t)
@@ -150,9 +164,21 @@ def exercise(root,base,fixture,newer,names,journal,control,resources,source_ok,g
             server.serve_one()
         evidence=sha(canonical(server.ready));journal.complete(t,'confirmed',evidence,lambda *_:transition.verify() and verify_ready(resources.read_state(newer))==server.ready)
         answer.update(database=server.ready,requests=server.requests,parent=journal.snapshot(),mainFenceReleased=True,otherFencesRetained=True)
+        if fixture.get('pipeline'):
+            deadline=time.monotonic()+1100
+            cancel_sent=False
+            while server.completed is None and not C.drained(C.observe(names['main'])):
+                if scenario=='pipeline-cancel' and not cancel_sent:
+                    target=P.cancel_ready(fixture)
+                    if target:
+                        H.command(['/usr/bin/systemctl','--no-pager','stop','--no-block','--',names['main']]);cancel_sent=True
+                        answer.update(stopRequestedDuringBackup=True,cancellationTarget=target)
+                assert time.monotonic()<deadline and (not server.failed or cancel_sent),getattr(server,'last_error',None)
+                server.serve_one()
+            answer['pipeline']=P.result(fixture,server,scenario)
         if scenario=='root-channel-loss':server.close();server=None
         else:H.command(['/usr/bin/systemctl','--no-pager','stop','--no-block','--',names['main']])
-        deadline=time.monotonic()+90
+        deadline=time.monotonic()+(300 if fixture.get('pipeline') else 90)
         while not all(C.drained(C.observe(names[k])) for k in ('main','recovery')):
             assert time.monotonic()<deadline,'OWNER_STOP_TIMEOUT'
             if server is not None:server.serve_one()
@@ -163,11 +189,28 @@ def exercise(root,base,fixture,newer,names,journal,control,resources,source_ok,g
         results=[json.loads(line) for line in (base/'service-results.jsonl').read_bytes().splitlines()]
         assert results and all(x['databaseStopConfirmed'] and x['attachmentsClosed'] for x in results),results
         answer.update(status='passed',databaseStopConfirmed=True,serviceResults=results,stopState=after)
+        if fixture.get('pipeline'):
+            P.check_stopped(fixture,answer,scenario)
     except BaseException as error:
         answer.update(status='failed',errorType=type(error).__name__,errorCode=str(error)[:300],mismatch=getattr(transition,'mismatch',None),
             channelError=getattr(server,'last_error',None))
         if (base/'service-results.jsonl').exists():answer['serviceResults']=[json.loads(x) for x in (base/'service-results.jsonl').read_bytes().splitlines()]
-        H.command(['/usr/bin/systemctl','--no-pager','stop','--',names['main'],names['recovery']])
+        if fixture.get('pipeline'):answer['pipelineDiagnostics']=P.diagnostics(fixture)
+        # Keep the real Docker transport alive while original stop-only recovery
+        # drains. A blocking systemctl call previously timed out at 30 s and
+        # closed the bridge underneath ExecStopPost, masking the first failure.
+        try:
+            H.command(['/usr/bin/systemctl','--no-pager','stop','--no-block','--',names['main'],names['recovery']])
+            deadline=time.monotonic()+300
+            while not all(C.drained(C.observe(names[k])) for k in ('main','recovery')):
+                assert time.monotonic()<deadline,'FAILED_OWNER_STOP_TIMEOUT'
+                if server is not None:server.serve_one()
+                else:time.sleep(.05)
+            answer['failedAttemptOwnerDrained']=True
+        except Exception as stop_error:
+            answer['failedAttemptOwnerDrained']=False
+            answer['stopErrorType']=type(stop_error).__name__
+        if fixture.get('pipeline'):answer['pipelineDiagnostics']=P.diagnostics(fixture)
     finally:
         if server is not None:server.close()
         if (base/'owner.sock').exists():(base/'owner.sock').unlink()

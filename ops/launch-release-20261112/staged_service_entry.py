@@ -37,17 +37,25 @@ class Package:
         self.path=path;self.raw=read(path)
         require(re.fullmatch('[a-f0-9]{64}',digest) is not None and sha(self.raw)==digest,'CAPSULE_DIGEST')
         value=json.loads(self.raw)
-        require(canonical(value)==self.raw and set(value)=={'format','selection','sources'}
-            and value['format']=='ido-launch0149-owner-entry-v1','CAPSULE')
-        require(set(value['sources'])=={'staged_service_entry.py','maintenance_owner_channel.py'},'SOURCE_SET')
+        self.maintenance=value.get('maintenance')
+        basic={'staged_service_entry.py','maintenance_owner_channel.py'}
+        if value.get('format')=='ido-launch0149-owner-entry-v1':
+            require(set(value)=={'format','selection','sources'} and set(value['sources'])==basic,'SOURCE_SET')
+        else:
+            require(value.get('format')=='ido-launch0149-owner-entry-v2'
+                and set(value)=={'format','selection','sources','maintenance'}
+                and self.maintenance=='selected_maintenance.py'
+                and basic|{self.maintenance}<=set(value['sources']),'CAPSULE')
+        require(canonical(value)==self.raw and len(value['sources'])<=80,'CAPSULE')
         self.sources={}
         for name,pin in value['sources'].items():
-            raw=read(path.parent/name);require(pin==dict(bytes=len(raw),sha256=sha(raw)),'SOURCE_PIN');self.sources[name]=raw
+            require(re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,99}',name) is not None,'SOURCE_NAME')
+            raw=read(path.parent/name,4194304);require(pin==dict(bytes=len(raw),sha256=sha(raw)),'SOURCE_PIN');self.sources[name]=raw
         require(Path(__file__)==path.parent/'staged_service_entry.py','SELF')
         self.s=value['selection'];self.recheck()
     def recheck(self):
         require(read(self.path)==self.raw and set(os.listdir(self.path.parent))==set(self.sources)|{self.path.name},'PACKAGE_CHANGED')
-        for name,raw in self.sources.items():require(read(self.path.parent/name)==raw,'SOURCE_CHANGED')
+        for name,raw in self.sources.items():require(read(self.path.parent/name,4194304)==raw,'SOURCE_CHANGED')
 
 
 def load(name,path):
@@ -74,15 +82,31 @@ def main():
     else:
         stop=threading.Event()
         for sig in (signal.SIGTERM,signal.SIGINT):signal.signal(sig,lambda *_:stop.set())
+        def guarded(action,state):
+            # Do not start another maintenance command after an observed stop.
+            # Stop-only ownership verification remains independently available.
+            if action=='run' and stop.is_set():raise ValueError('STAGED_CANCELLED')
+            return client.guard(action,state)
         class Notify(R.Notifier):
+            database_ready_reported=False
             def send(self,value):
                 super().send(value)
-                if value=='WATCHDOG=1':
+                if value=='WATCHDOG=1' and not self.database_ready_reported:
                     # The original runner calls this only after a complete DB
                     # health check. Root additionally inspects actual DB state.
                     state=inputs.modules['linux-state'].RUNTIME.decode((Path('/')/Path(*inputs.modules['linux-state'].PARTS)/'state.json').read_bytes(),16384)
                     client.request('ready',state)
-        result=R.run_owned(O,inputs,plan,stop,external_guard=client.guard,notifier_factory=Notify)
+                    self.database_ready_reported=True
+        continuation=None
+        if package.maintenance is not None:
+            package.recheck()
+            continuation=load('selected_maintenance',package.path.parent/package.maintenance).prepare(package,client,inputs,plan)
+            require(callable(continuation) and callable(getattr(continuation,'close',None)),'MAINTENANCE_ADAPTER')
+            package.recheck()
+        try:
+            result=R.run_owned(O,inputs,plan,stop,external_guard=guarded,notifier_factory=Notify,maintenance=continuation)
+        finally:
+            if continuation is not None:continuation.close()
     print(json.dumps(result,sort_keys=True),flush=True)
     return 0 if result['status'] in ('staged-runner-stopped','staged-recovery-stopped') else 1
 

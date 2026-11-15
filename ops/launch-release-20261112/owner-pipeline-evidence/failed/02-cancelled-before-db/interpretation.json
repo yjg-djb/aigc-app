@@ -1,0 +1,4 @@
+{
+  "reason": "intentionally stopped before database dispatch after finding final verifier used startup-only network members",
+  "originalStatusPreserved": true
+}

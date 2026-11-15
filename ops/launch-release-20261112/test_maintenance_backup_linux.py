@@ -21,7 +21,7 @@ def load(path):
     value=importlib.util.module_from_spec(spec);spec.loader.exec_module(value);return value
 
 
-def run(O,inputs,journal,config):
+def run(O,inputs,journal,config,*,active_owner=None,cleanup_later=None):
     for name,pin in config['backupSourcePins'].items():
         assert hashlib.sha256((Path('/backup-inputs')/name).read_bytes()).hexdigest()==pin['sha256']
     D=inputs.modules['linux-docker'];command=D.bounded_command
@@ -29,7 +29,12 @@ def run(O,inputs,journal,config):
     daily=load('/backup-inputs/daily-engine.py');raw=Path('/backup-inputs/backup-engine.py').read_bytes()
     daily.BACKUP_MODULE=base64.b85encode(gzip.compress(raw));daily.BACKUP_MODULE_SHA=hashlib.sha256(raw).hexdigest()
     B=daily.backup_module();M=load('/backup-inputs/maintenance_backup.py')
-    owner=O.DbOnlyOwner(inputs,journal,str(uuid.uuid4()),'a'*64,operation_guard=lambda _:True)
+    if active_owner is not None:
+        assert active_owner.inputs is inputs and active_owner.journal is journal and callable(cleanup_later)
+        assert active_owner.phase.value['phase']=='db-ready'
+    owner=active_owner or O.DbOnlyOwner(inputs,journal,str(uuid.uuid4()),'a'*64,operation_guard=lambda _:True)
+    if config.get('dockerTransport'):
+        B.DOCKER=config['dockerTransport']
     identifier=config['executionId'];prefix='ido-maintenance-backup-test-'+identifier
     volume=config['external']['paths']['journal'] if config.get('realServicesCase') else prefix+'-journal'
     helper=prefix+'-reader';created=False;result=None;key_refused=False;migration=None;services=None
@@ -55,7 +60,8 @@ console.log(JSON.stringify({coverage:j.coverage(),checkpoint:await j.checkpoint(
         nonce=secrets.token_bytes(12);return nonce+B.AESGCM(wrap_key).encrypt(nonce,key,b'local-test-only-key-wrap')
     def unseal(raw):return B.AESGCM(wrap_key).decrypt(raw[:12],raw[12:],b'local-test-only-key-wrap')
     try:
-        owner.start();ids=owner.report()['databaseIds']
+        if active_owner is None:owner.start()
+        ids=owner.report()['databaseIds']
         for name,role in M.ROLES:
             spec=owner.plan['compose']['services'][role];env=spec['environment']
             B.SOURCES[name]=(role,env['POSTGRES_USER'],env['POSTGRES_DB'],spec['image'])
@@ -121,9 +127,12 @@ finally {await db.close();}
             X=load('/backup-inputs/maintenance_migration.py');source=Path('/backup-inputs/migration-control.mjs').read_bytes();calls=[]
             for mode in ('plan','apply','check'):
                 helpers['ido-launch0149-migration-'+uuid.UUID(owner.phase.operation).hex+'-'+mode]=('io.ido.launch0149.migration',owner.phase.operation)
+            def transport(argv,*args,**kwargs):
+                assert argv[:3]==['docker','--host','unix:///var/run/docker.sock']
+                return B.command(B.DOCKER+argv[3:],*args,**kwargs)
             def execute(mode,identity,installation,plan):
                 calls.append(mode)
-                response=X.node_transport(owner,B.command,API_IMAGE,source,mode,identity,installation,plan)
+                response=X.node_transport(owner,transport,API_IMAGE,source,mode,identity,installation,plan)
                 if mode=='apply' and config['migrationCase']=='lost-ack':
                     assert response['status']=='migration-result' and response['result']['status']=='migration0149-applied',response
                     raise RuntimeError('TEST_RESPONSE_LOST_AFTER_COMMIT')
@@ -140,7 +149,7 @@ finally {await db.close();}
                     folder=Path(error.record)
                     assert (folder/'dispatch.json').exists() and not (folder/'verified.json').exists()
                     plan=json.loads((folder/'plan.json').read_bytes())
-                    checked=X.node_transport(owner,B.command,API_IMAGE,source,'check',plan['identity'],'install-missing')
+                    checked=X.node_transport(owner,transport,API_IMAGE,source,'check',plan['identity'],'install-missing')
                     assert checked['status']=='migration-readback-verified' and checked['operationOwnershipProven'] is False
                     migration=dict(status='commit-response-loss-remains-unknown',failureRecordConfirmed=True,
                         readOnlyReadback=checked,automaticReplay=False)
@@ -152,24 +161,46 @@ finally {await db.close();}
             else:raise AssertionError('Repeated migration dispatched')
             assert len(calls)==count and owner.report()['databaseIds']==ids
             migration['replayRefusedBeforeDispatch']=True
+            if active_owner is not None and config['migrationCase']=='lost-ack':
+                error=RuntimeError('PIPELINE_MIGRATION_OUTCOME_UNKNOWN');error.migrationEvidence=migration
+                raise error
             if real_services:services=real_services.promote(owner,B,config,migration,helpers,read_journal)
     finally:
-        owner.close()
-        for name,(label,value) in helpers.items():
-            remaining=command(['container','ls','-aq','--filter','name=^/'+name+'$']).strip()
-            if remaining:
-                info=json.loads(command(['container','inspect',remaining.decode()]))[0]
-                assert info['Config']['Labels'].get(label)==value and info['Name']=='/'+name
-                command(['container','rm','-f',remaining.decode()])
-        if created:
-            item=json.loads(command(['volume','inspect',volume]))[0]
-            assert item['Labels']=={real_services.LABEL if real_services else LABEL:identifier} and item['Name']==volume
-            assert not command(['container','ls','-aq','--filter','volume='+volume]).strip()
-            command(['volume','rm',volume])
-    assert result is not None and key_refused and journal.snapshot['status']=='stopped'
-    print(json.dumps(dict(status='passed',caseCount=4 if migration else 2,realDatabaseServices=2,realJournalAndCheckpoint=True,
+        if active_owner is None:owner.close()
+        def cleanup():
+            # A lost maintenance grant can interrupt the engine's guarded
+            # cleanup. This test-only finalizer runs after the original owner
+            # stops and can remove ONLY its recorded, verified tmpfs restores.
+            for intent in output.glob('*/*-restore-intent.json'):
+                value=json.loads(intent.read_bytes());run=value['label'];name=value['name']
+                role=intent.name.removesuffix('-restore-intent.json')
+                assert role in ('app','identity') and name=='ido-management-restore-'+run+'-'+role
+                remaining=command(['container','ls','-aq','--filter','name=^/'+name+'$']).strip()
+                if remaining:
+                    info=json.loads(command(['container','inspect',remaining.decode()]))[0]
+                    B.verify_fixture(info,name,run,value['image'])
+                    command(['container','rm','-f',remaining.decode()])
+                assert not command(['container','ls','-aq','--filter','name=^/'+name+'$']).strip()
+            for name,(label,value) in helpers.items():
+                remaining=command(['container','ls','-aq','--filter','name=^/'+name+'$']).strip()
+                if remaining:
+                    info=json.loads(command(['container','inspect',remaining.decode()]))[0]
+                    assert info['Config']['Labels'].get(label)==value and info['Name']=='/'+name
+                    command(['container','rm','-f',remaining.decode()])
+            if created:
+                item=json.loads(command(['volume','inspect',volume]))[0]
+                assert item['Labels']=={real_services.LABEL if real_services else LABEL:identifier} and item['Name']==volume
+                assert not command(['container','ls','-aq','--filter','volume='+volume]).strip()
+                command(['volume','rm',volume])
+        if active_owner is not None:cleanup_later(cleanup)
+        else:cleanup()
+    assert result is not None and key_refused and (active_owner is not None or journal.snapshot['status']=='stopped')
+    report=dict(status='passed',caseCount=4 if migration else 2,realDatabaseServices=2,realJournalAndCheckpoint=True,
         realSnapshotDumpEncryptionAndRestore=True,rolesAndAllSchemaFingerprintVerified=True,
         applicationBackupBindingValidatorPassed=True,wrongRecoveredKeyRefused=key_refused,
-        backup=result,migration=migration,services=services,sourceVolumesRetained=True,testJournalVolumeRemoved=True,
+        backup=result,migration=migration,services=services,sourceVolumesRetained=True,
+        testJournalVolumeRemoved=active_owner is None,fixtureHelpersCleanupDeferred=active_owner is not None,
         keyWrappingFixtureOnly=True,independentRecoveryCustodyVerified=False,
-        writerControlsFixtureOnly=True,productionEvidence=False,deploymentReady=False)))
+        writerControlsFixtureOnly=True,productionEvidence=False,deploymentReady=False)
+    if active_owner is not None:return report
+    print(json.dumps(report))

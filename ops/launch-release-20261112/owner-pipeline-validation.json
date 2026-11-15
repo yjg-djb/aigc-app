@@ -1,0 +1,448 @@
+{
+  "format": "ido-launch0149-owner-pipeline-validation-v1",
+  "status": "same-systemd-owner-backup-migration-services-verified",
+  "baselineCommit": "8edd12f420258027d6700885789fef37f3f1d102",
+  "checkpoint": "codex/launch0149-owner-pipeline-before-20261115-v1",
+  "applicationSourceCommit": "5b8f22741c25ff07b4ed0a75aa5667d47695ba01",
+  "testedSourceDirectory": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\0149-owner-pipeline-20261115-v5",
+  "formalDirectory": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\launch-release-20261112",
+  "codePins": {
+    "staged-owner.py": {
+      "bytes": 43539,
+      "sha256": "8c25daccb14ebee6cadfad711aa7e225312c4bc551cf4882a9345dd1f77b9fde"
+    },
+    "staged_service_entry.py": {
+      "bytes": 6533,
+      "sha256": "fdd5a00c4ce55e306ad5f594d2508323e8aa9812f37ce026418381d6c034f036"
+    },
+    "maintenance_owner_channel.py": {
+      "bytes": 10282,
+      "sha256": "82de9c5b3e410ccf5035c6c7837fcde0c5496faacc39354ec41174e3ea35f4f6"
+    },
+    "owner_unit_start.py": {
+      "bytes": 9800,
+      "sha256": "82449892e196c60f7b4aca6df79ea8091968f70b74ca1917980fedac74084cba"
+    },
+    "owner_start_fixture.py": {
+      "bytes": 18397,
+      "sha256": "802ce6c69e6b2946b05682f7d40a42df096638c345085a0c6099d4b6cdd2f2d9"
+    },
+    "resource_fixture.py": {
+      "bytes": 9216,
+      "sha256": "4c2e06de983597cf11ca9ceff38b38e54424b8b2bd16eb968a9dc2646bbf5d69"
+    },
+    "test_owner_start.py": {
+      "bytes": 24275,
+      "sha256": "edbf28eed99e69ffd8c0efd8bcaf0d76499be77475536be6702d8447f912f736"
+    },
+    "test_maintenance_backup_linux.py": {
+      "bytes": 15915,
+      "sha256": "527d30926a10191a8484810e6f407212038e4cba46208802fa15d07c5d285454"
+    },
+    "owner_pipeline_fixture.py": {
+      "bytes": 15770,
+      "sha256": "ea8a71a73375820dd864a2e6fe3a01ea84e41bde4fa3b1adc1c176a7fb5f742c"
+    },
+    "owner_pipeline_maintenance.py": {
+      "bytes": 2653,
+      "sha256": "4e70d7de5b7bd83b81f1efe1dfb2dda03eb094092edda3f6cc7167cf267dd9fe"
+    },
+    "fixture_source_pins.py": {
+      "bytes": 2045,
+      "sha256": "000f3a488e8934234d32ee9a25e92b5eec5c7d67ce6cd41a80dbdcd4f1bfbd6a"
+    },
+    "test_fixture_source_pins.py": {
+      "bytes": 1832,
+      "sha256": "17fea5c1cd5f708545730041e092f9f786f75469c40da3d422facbeb6ae64c81"
+    },
+    "run_owner_entry_boundaries.py": {
+      "bytes": 2753,
+      "sha256": "7f06ba06758d44d15fbc471bb9dd7784e77cc5c44340b43ddcd9c93eca372bd1"
+    },
+    "test_owner_entry_boundaries.py": {
+      "bytes": 5348,
+      "sha256": "d1dc0bf5c45937209e36b6e1bcc3389f41ecee0ff6416a59172110b13eb6b8f9"
+    },
+    "test_staged_promotion.py": {
+      "bytes": 15380,
+      "sha256": "7c1209fc82bcd4fa21544d6ccef6ae92a0ff7b7000fc5e8d41e6180bb954ab94"
+    },
+    "test_staged_runner.py": {
+      "bytes": 14243,
+      "sha256": "bd40f1ff3cae7d1898490589bfa5d00b750f3c9d059fe725b063dc15cb65cbfd"
+    }
+  },
+  "integrationCases": 3,
+  "controlTests": 30,
+  "entryAndHandoffBoundaryTests": 56,
+  "systemdBoundaryTests": 4,
+  "sourceByteEqualityVerified": true,
+  "evidencePins": {
+    "final/integration/proof.json": {
+      "bytes": 182781,
+      "sha256": "e4c294e70a3dc4b336cc05d3c7e28a48246c529af4dafbbebf7be59ef0d31414"
+    },
+    "final/integration/stdout.bin": {
+      "bytes": 86138,
+      "sha256": "2f5a94ca71c8867718a1b3e10e49ea3438f8eb3fa16901a3f19cb9c7122e1b2f"
+    },
+    "final/integration/stderr.bin": {
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    "final/boundaries/proof.json": {
+      "bytes": 1348,
+      "sha256": "0d0451b9ba6c12fe504ca775184a00fccd5f6efbefe52d799e6063b5b90a4bf1"
+    },
+    "final/boundaries/stdout.bin": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "final/boundaries/stderr.bin": {
+      "bytes": 8233,
+      "sha256": "bcb672f92cf16267bd05e21f6d47d1d827886cad798394ca904952726401f458"
+    },
+    "final/units/proof.json": {
+      "bytes": 815,
+      "sha256": "d19e53abd6514bda963b62db3f30ea970c3677153bf5da283defc4d0937c0309"
+    },
+    "final/units/stdout.bin": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "final/units/stderr.bin": {
+      "bytes": 710,
+      "sha256": "1eac9415cc33f71d6df0a4c5b57c33dff170fe5dc84a4beb719c294993073132"
+    },
+    "final/control/proof.json": {
+      "bytes": 725,
+      "sha256": "364825f64222088222b2353248996111aa60e236ab5815d6013d61ac22ec85be"
+    },
+    "final/control/stdout.bin": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "final/control/stderr.bin": {
+      "bytes": 5103,
+      "sha256": "7163e0d37c297d15f88074f9a1e5914b671d00906fd7c3f2747a839eb7919662"
+    },
+    "failed/01-window-stop/proof.json": {
+      "bytes": 53029,
+      "sha256": "098334480aeb9b9961392e8502ab03f180418310ea6e17639afe6a5c7d88758f"
+    },
+    "failed/01-window-stop/stdout.bin": {
+      "bytes": 2540,
+      "sha256": "3a073740ee1b5dd551709313ffdaf6ed206ad33545d0e89670f6c94c8ce8ff0c"
+    },
+    "failed/01-window-stop/stderr.bin": {
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    "failed/01-window-stop/post-failure-cleanup.json": {
+      "bytes": 448,
+      "sha256": "22f26bf9685e59e61b3166d069c4b841f427af1d867228f11cea1e72225776bb"
+    },
+    "failed/02-cancelled-before-db/proof.json": {
+      "bytes": 51334,
+      "sha256": "df7f3827969bdd16c12a5ddb11a48bda47feef8499c442a0a414ea2c8d572113"
+    },
+    "failed/02-cancelled-before-db/stdout.bin": {
+      "bytes": 1031,
+      "sha256": "9d0ddc096761ca54f63f5d5fa2a26af126d50528948093ebcac323d0bc6faa8b"
+    },
+    "failed/02-cancelled-before-db/stderr.bin": {
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    "failed/03-cancelled-backup/proof.json": {
+      "bytes": 88485,
+      "sha256": "5b9b64c21a04ffae1c435065523e9c0220f2fa2cb20509d36159500280bcdc51"
+    },
+    "failed/03-cancelled-backup/stdout.bin": {
+      "bytes": 25519,
+      "sha256": "57541e1af43cf4e2ed0e6cdd65ff1c8371daf56e11b40538c4e1d556671f8ea4"
+    },
+    "failed/03-cancelled-backup/stderr.bin": {
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    "failed/03-cancelled-backup/post-failure-cleanup.json": {
+      "bytes": 298,
+      "sha256": "840f4648524e0e32c1fb4b49fac8b2fcd6a90f1ce6faa71837f68e2f45daa18b"
+    },
+    "failed/04-signer-fixture-expired/proof.json": {
+      "bytes": 100803,
+      "sha256": "46534046f16513f27649b3cc6adf67c4fcec8ea1194d9363f11ca41520a8ff39"
+    },
+    "failed/04-signer-fixture-expired/stdout.bin": {
+      "bytes": 33010,
+      "sha256": "d705fd2754599b0354db08e33a2fd9434882d49fb059aee375f4c48f110ba6a4"
+    },
+    "failed/04-signer-fixture-expired/stderr.bin": {
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    "failed/01-window-stop/sources/staged-owner.py": {
+      "bytes": 43244,
+      "sha256": "3199af576b787289b5fb71c6961bc449fa6f2d9b38ae81a09300ed71218cda04"
+    },
+    "failed/01-window-stop/sources/staged_service_entry.py": {
+      "bytes": 6081,
+      "sha256": "dc54e410dcdae734986562f825330691dc1fee786e5cef280694798f3162dd21"
+    },
+    "failed/01-window-stop/sources/maintenance_owner_channel.py": {
+      "bytes": 10282,
+      "sha256": "82de9c5b3e410ccf5035c6c7837fcde0c5496faacc39354ec41174e3ea35f4f6"
+    },
+    "failed/01-window-stop/sources/owner_unit_start.py": {
+      "bytes": 8925,
+      "sha256": "cb7a7d88536b43057b1bb4444b380f20012f55c3f5d07918c1dffdb347ae9102"
+    },
+    "failed/01-window-stop/sources/owner_start_fixture.py": {
+      "bytes": 17073,
+      "sha256": "ca49c38f3d374b0653fdfc530bd8deffdabbbed553bc7014fa0e35ddfcfcf2a1"
+    },
+    "failed/01-window-stop/sources/resource_fixture.py": {
+      "bytes": 9216,
+      "sha256": "4c2e06de983597cf11ca9ceff38b38e54424b8b2bd16eb968a9dc2646bbf5d69"
+    },
+    "failed/01-window-stop/sources/test_owner_start.py": {
+      "bytes": 23695,
+      "sha256": "b3fe4c727e6eb78309cf0d22fa50b8d167bb8092a86173f2346ef0ae8968021e"
+    },
+    "failed/01-window-stop/sources/test_maintenance_backup_linux.py": {
+      "bytes": 14757,
+      "sha256": "fb02a1154a607c0c489dfd8cb364ed67c0603eca9d2b3a6b55d3dc99a6efa653"
+    },
+    "failed/01-window-stop/sources/owner_pipeline_fixture.py": {
+      "bytes": 11846,
+      "sha256": "3706eb78cd336b2199e3c7bf3f85b5387a2b5ce00c334dcdfd0c50f8ba2f9e17"
+    },
+    "failed/01-window-stop/sources/owner_pipeline_maintenance.py": {
+      "bytes": 2595,
+      "sha256": "8cf1cf4bbd71f2cf39015edd51cd1115942026faaabebc645e2c800811e19393"
+    },
+    "failed/02-cancelled-before-db/sources/staged-owner.py": {
+      "bytes": 43244,
+      "sha256": "3199af576b787289b5fb71c6961bc449fa6f2d9b38ae81a09300ed71218cda04"
+    },
+    "failed/02-cancelled-before-db/sources/staged_service_entry.py": {
+      "bytes": 6214,
+      "sha256": "d82e6185fb2c3381f84d8a5dcc75d11a8dd487d802712b1549ab86d6f5bde3e9"
+    },
+    "failed/02-cancelled-before-db/sources/maintenance_owner_channel.py": {
+      "bytes": 10282,
+      "sha256": "82de9c5b3e410ccf5035c6c7837fcde0c5496faacc39354ec41174e3ea35f4f6"
+    },
+    "failed/02-cancelled-before-db/sources/owner_unit_start.py": {
+      "bytes": 9800,
+      "sha256": "82449892e196c60f7b4aca6df79ea8091968f70b74ca1917980fedac74084cba"
+    },
+    "failed/02-cancelled-before-db/sources/owner_start_fixture.py": {
+      "bytes": 17977,
+      "sha256": "fdf6f051b9fdf0c2392ca584d36be7f77de20ddb52142ebaaf211c9515432a71"
+    },
+    "failed/02-cancelled-before-db/sources/resource_fixture.py": {
+      "bytes": 9216,
+      "sha256": "4c2e06de983597cf11ca9ceff38b38e54424b8b2bd16eb968a9dc2646bbf5d69"
+    },
+    "failed/02-cancelled-before-db/sources/test_owner_start.py": {
+      "bytes": 23770,
+      "sha256": "2a645d06cfdaaf600d566521d6d7683689127d1f37f30a6de38fc295211b879a"
+    },
+    "failed/02-cancelled-before-db/sources/test_maintenance_backup_linux.py": {
+      "bytes": 15915,
+      "sha256": "527d30926a10191a8484810e6f407212038e4cba46208802fa15d07c5d285454"
+    },
+    "failed/02-cancelled-before-db/sources/owner_pipeline_fixture.py": {
+      "bytes": 12378,
+      "sha256": "13d1d5eb8ecd5d123193a5c74feb4f8153d6c79c482646a5bc3360a8bc479b58"
+    },
+    "failed/02-cancelled-before-db/sources/owner_pipeline_maintenance.py": {
+      "bytes": 2653,
+      "sha256": "4e70d7de5b7bd83b81f1efe1dfb2dda03eb094092edda3f6cc7167cf267dd9fe"
+    },
+    "failed/03-cancelled-backup/sources/staged-owner.py": {
+      "bytes": 43244,
+      "sha256": "3199af576b787289b5fb71c6961bc449fa6f2d9b38ae81a09300ed71218cda04"
+    },
+    "failed/03-cancelled-backup/sources/staged_service_entry.py": {
+      "bytes": 6214,
+      "sha256": "d82e6185fb2c3381f84d8a5dcc75d11a8dd487d802712b1549ab86d6f5bde3e9"
+    },
+    "failed/03-cancelled-backup/sources/maintenance_owner_channel.py": {
+      "bytes": 10282,
+      "sha256": "82de9c5b3e410ccf5035c6c7837fcde0c5496faacc39354ec41174e3ea35f4f6"
+    },
+    "failed/03-cancelled-backup/sources/owner_unit_start.py": {
+      "bytes": 9800,
+      "sha256": "82449892e196c60f7b4aca6df79ea8091968f70b74ca1917980fedac74084cba"
+    },
+    "failed/03-cancelled-backup/sources/owner_start_fixture.py": {
+      "bytes": 17977,
+      "sha256": "fdf6f051b9fdf0c2392ca584d36be7f77de20ddb52142ebaaf211c9515432a71"
+    },
+    "failed/03-cancelled-backup/sources/resource_fixture.py": {
+      "bytes": 9216,
+      "sha256": "4c2e06de983597cf11ca9ceff38b38e54424b8b2bd16eb968a9dc2646bbf5d69"
+    },
+    "failed/03-cancelled-backup/sources/test_owner_start.py": {
+      "bytes": 23770,
+      "sha256": "2a645d06cfdaaf600d566521d6d7683689127d1f37f30a6de38fc295211b879a"
+    },
+    "failed/03-cancelled-backup/sources/test_maintenance_backup_linux.py": {
+      "bytes": 15915,
+      "sha256": "527d30926a10191a8484810e6f407212038e4cba46208802fa15d07c5d285454"
+    },
+    "failed/03-cancelled-backup/sources/owner_pipeline_fixture.py": {
+      "bytes": 13298,
+      "sha256": "7741d3f447c2d5aa1e0d0357cb46ee23e75e79395c99cc193de3befb1be079c5"
+    },
+    "failed/03-cancelled-backup/sources/owner_pipeline_maintenance.py": {
+      "bytes": 2653,
+      "sha256": "4e70d7de5b7bd83b81f1efe1dfb2dda03eb094092edda3f6cc7167cf267dd9fe"
+    },
+    "failed/04-signer-fixture-expired/sources/staged-owner.py": {
+      "bytes": 43539,
+      "sha256": "8c25daccb14ebee6cadfad711aa7e225312c4bc551cf4882a9345dd1f77b9fde"
+    },
+    "failed/04-signer-fixture-expired/sources/staged_service_entry.py": {
+      "bytes": 6533,
+      "sha256": "fdd5a00c4ce55e306ad5f594d2508323e8aa9812f37ce026418381d6c034f036"
+    },
+    "failed/04-signer-fixture-expired/sources/maintenance_owner_channel.py": {
+      "bytes": 10282,
+      "sha256": "82de9c5b3e410ccf5035c6c7837fcde0c5496faacc39354ec41174e3ea35f4f6"
+    },
+    "failed/04-signer-fixture-expired/sources/owner_unit_start.py": {
+      "bytes": 9800,
+      "sha256": "82449892e196c60f7b4aca6df79ea8091968f70b74ca1917980fedac74084cba"
+    },
+    "failed/04-signer-fixture-expired/sources/owner_start_fixture.py": {
+      "bytes": 18397,
+      "sha256": "802ce6c69e6b2946b05682f7d40a42df096638c345085a0c6099d4b6cdd2f2d9"
+    },
+    "failed/04-signer-fixture-expired/sources/resource_fixture.py": {
+      "bytes": 9216,
+      "sha256": "4c2e06de983597cf11ca9ceff38b38e54424b8b2bd16eb968a9dc2646bbf5d69"
+    },
+    "failed/04-signer-fixture-expired/sources/test_owner_start.py": {
+      "bytes": 24123,
+      "sha256": "65ef2690f631eeb5f1a14f69280a9315690e86640c1d8b707875f21b0b3f794d"
+    },
+    "failed/04-signer-fixture-expired/sources/test_maintenance_backup_linux.py": {
+      "bytes": 15915,
+      "sha256": "527d30926a10191a8484810e6f407212038e4cba46208802fa15d07c5d285454"
+    },
+    "failed/04-signer-fixture-expired/sources/owner_pipeline_fixture.py": {
+      "bytes": 15770,
+      "sha256": "ea8a71a73375820dd864a2e6fe3a01ea84e41bde4fa3b1adc1c176a7fb5f742c"
+    },
+    "failed/04-signer-fixture-expired/sources/owner_pipeline_maintenance.py": {
+      "bytes": 2653,
+      "sha256": "4e70d7de5b7bd83b81f1efe1dfb2dda03eb094092edda3f6cc7167cf267dd9fe"
+    },
+    "failed/04-signer-fixture-expired/sources/fixture_source_pins.py": {
+      "bytes": 2045,
+      "sha256": "000f3a488e8934234d32ee9a25e92b5eec5c7d67ce6cd41a80dbdcd4f1bfbd6a"
+    },
+    "diagnostics/probe_loopback.py": {
+      "bytes": 1814,
+      "sha256": "1ab2d3e1d2ee56ee4e1a6bbd69dc622d5579e75b354d7b3eb13860e3a8fb255b"
+    },
+    "diagnostics/loopback-probe.json": {
+      "bytes": 21,
+      "sha256": "d71ffd3c02d9922f170305fc8b5c0774730751589ebe06afcee4e8303b129185"
+    },
+    "diagnostics/cleanup_first_attempt.py": {
+      "bytes": 5437,
+      "sha256": "fb633b68e9e8ce7f72a7eed154d25a580ad85af47a5cd04139930711233f8f3f"
+    },
+    "diagnostics/finish_first_cleanup.py": {
+      "bytes": 2435,
+      "sha256": "74805e32fdd3c1ace1faca26b2f78110755308712f93ab2669f17be89f2cae78"
+    },
+    "diagnostics/finish_third_cleanup.py": {
+      "bytes": 1248,
+      "sha256": "a247a8b59a36b98e2cd985adc2fae6031fcdf9bfa8b2ec3cb9034defa81be721"
+    },
+    "failed/01-window-stop/interpretation.json": {
+      "bytes": 170,
+      "sha256": "c579f1d87ee338a5214ed7bf7a57a20db42b8d1658d44352c7979bb8a87e790a"
+    },
+    "failed/02-cancelled-before-db/interpretation.json": {
+      "bytes": 163,
+      "sha256": "f2239188522ce1891f0d5f4c4d57b075bc1d9de732ad2ebb0554f1dd9506a0b4"
+    },
+    "failed/03-cancelled-backup/interpretation.json": {
+      "bytes": 230,
+      "sha256": "f8bcd810819287ac69ee462707b8588ad62affe0285cb317cf45f75b0f45834b"
+    },
+    "failed/04-signer-fixture-expired/interpretation.json": {
+      "bytes": 331,
+      "sha256": "b834054a53f29bc69f1bffcc61abb7a5bed24d212cb1d78c1319825a333abf9e"
+    },
+    "formal/boundaries/proof.json": {
+      "bytes": 1348,
+      "sha256": "cd8d8797629ad5374a264c1dba6ff0b6b3c3c4232600b896eccff47c09569f05"
+    },
+    "formal/boundaries/stdout.bin": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "formal/boundaries/stderr.bin": {
+      "bytes": 8232,
+      "sha256": "0c50cce38c45669f221305e3b6da26eb917bc2059be0be10903d63e8609bdb56"
+    },
+    "formal/units/proof.json": {
+      "bytes": 815,
+      "sha256": "2b8d3ae8709be7c9ea69273ffb29a1581a9fc59b6aca9d7e51a761c07432f95f"
+    },
+    "formal/units/stdout.bin": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "formal/units/stderr.bin": {
+      "bytes": 710,
+      "sha256": "e611b47c841f3c5d70cb062ec616da2ec34e78d5ad3fb61e5c90ce2fa40dc6d1"
+    },
+    "formal/control/proof.json": {
+      "bytes": 725,
+      "sha256": "33f8e870f01484671ce18eff07cfb84603480307619173618738855cd76c582a"
+    },
+    "formal/control/stdout.bin": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "formal/control/stderr.bin": {
+      "bytes": 5103,
+      "sha256": "3949b04c6608980bfe480b46d4cc6825969202b0da553bfedd0308e7e984f24c"
+    }
+  },
+  "formalChecksPending": false,
+  "firstAttemptFailedAndLaterCleaned": true,
+  "secondAndThirdAttemptsIntentionallyCancelled": true,
+  "thirdOriginalCleanupFlagHadIncompleteScope": true,
+  "fourthAttemptFixtureSignerExpired": true,
+  "independentRecoveryCustodyVerified": false,
+  "productionSourceAuthority": false,
+  "oldApplicationsSynthetic": true,
+  "newServicesReal": true,
+  "completeExecutionPackage": false,
+  "wholeReleaseRehearsal": false,
+  "serverActions": 0,
+  "mobileBuilds": 0,
+  "paidCalls": 0,
+  "deploymentReady": false,
+  "formalPathChecks": {
+    "passed": true,
+    "controlTests": 30,
+    "entryAndHandoffBoundaryTests": 56,
+    "systemdBoundaryTests": 4,
+    "fullIntegrationRerun": false
+  },
+  "diagnosticsRetained": [
+    "Raw WSL localhost warning",
+    "Existing /proc reader ResourceWarning in boundary tests"
+  ]
+}

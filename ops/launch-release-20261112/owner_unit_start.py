@@ -5,6 +5,7 @@ remove only this operation's exact main fence, then dispatch main start once.
 No standalone loader, retry, unmask-all, credential reads or database actions.
 """
 import copy
+from concurrent.futures import ThreadPoolExecutor
 import os
 from pathlib import Path
 
@@ -62,6 +63,17 @@ class OwnerUnitStart:
 
     def verify(self,*,configuration=True):
         self.authority();c=self.control
+        # Independent manager reads are still made on every authorization. Do
+        # not cache loaded properties or writer/cgroup state across requests.
+        # The snapshots never claimed cross-unit atomicity; source/lease/window
+        # checks bracket them exactly as for the previous sequential reads.
+        def observe(row):
+            name=row['name'];cfg=H.configuration(name) if configuration else None
+            needs_state=(row['control'] in ('fence','stop') and name!=self.main) or (
+                self.loaded and name==self.main and not self.dispatched)
+            return name,(cfg,C.observe(name) if needs_state else None)
+        with ThreadPoolExecutor(max_workers=min(8,len(c.contract['units']))) as pool:
+            observed_units=dict(pool.map(observe,c.contract['units']))
         for path,digest in c.contract['sources'].items():require(M.sha(H.read(path))==digest,'OLD_SOURCE_CHANGED')
         require(set(os.listdir(c.root))==set(c.known),'FENCE_RECORD_SET')
         for name,raw in c.known.items():require(H.read(c.root/name)==raw,'FENCE_RECORD_CHANGED')
@@ -86,15 +98,15 @@ class OwnerUnitStart:
                 # A drained, never-started selection reports disabled even when
                 # its pinned drop-in configures a positive interval. After the
                 # start dispatch the exact selected positive interval is required.
-                require(C.drained(C.observe(name)),'UNEXPECTED_START')
+                require(C.drained(observed_units[name][1]),'UNEXPECTED_START')
                 expected['service']['WatchdogUSec']=0
             if configuration:
-                observed=H.configuration(name)
+                observed=observed_units[name][0]
                 if observed!=expected:
                     self.mismatch=dict(unit=name,fields=[k for k in set(observed)|set(expected) if observed.get(k)!=expected.get(k)])
                     raise ValueError('OWNER_START_LOADED_CONFIGURATION')
             if row['control'] in ('fence','stop') and name!=self.main:
-                require(C.drained(C.observe(name)),'OTHER_WRITER_RUNNING')
+                require(C.drained(observed_units[name][1]),'OTHER_WRITER_RUNNING')
         self.authority();return True
 
     def dispatch_guard(self):

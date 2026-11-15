@@ -1,0 +1,12 @@
+{
+  "status": "failed-attempt-test-resources-removed",
+  "originalRehearsalPassed": false,
+  "executionId": "0c28f427fbfb4560b6d8628843e367f8",
+  "businessSourceVolumes": false,
+  "serverActions": 0,
+  "containersNetworksTestVolumesAbsent": true,
+  "publicDirectoriesAbsent": true,
+  "syntheticCredentialsRemoved": true,
+  "firstCleanupStoppedAt": "external-cleanup-module-main-guard",
+  "completionUsesImportedCleanupFunction": true
+}

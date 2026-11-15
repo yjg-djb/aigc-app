@@ -1,0 +1,13 @@
+{
+  "exitCode": 0,
+  "sourcePins": {
+    "staged-owner.py": "8c25daccb14ebee6cadfad711aa7e225312c4bc551cf4882a9345dd1f77b9fde",
+    "staged-runner.py": "0c29b07bb9bf40f96fba51b40ec4f7bf7d551d5b9a507e96fc72592fffab58fd",
+    "staged-protocol.py": "0c67ed989cd453846db14b128b27e75ba7209acd8dbff6bd7ae88776820c060f",
+    "test_staged_promotion.py": "7c1209fc82bcd4fa21544d6ccef6ae92a0ff7b7000fc5e8d41e6180bb954ab94",
+    "test_staged_runner.py": "bd40f1ff3cae7d1898490589bfa5d00b750f3c9d059fe725b063dc15cb65cbfd"
+  },
+  "sourceStable": true,
+  "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stderrSha256": "7163e0d37c297d15f88074f9a1e5914b671d00906fd7c3f2747a839eb7919662"
+}

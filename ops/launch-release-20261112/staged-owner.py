@@ -359,6 +359,10 @@ class DbOnlyOwner:
             if self.lifecycle_callback is not None: self.lifecycle_callback(result)
             return result
         require(self.phase.value['phase'] == 'db-ready' and time.time() < self.phase.value['expiresAt'], 'STAGED_DB_NOT_READY')
+        # A maintenance callback can spend minutes in guarded backup/migration
+        # operations. Honor the runner's stop event at every DB-health guard;
+        # otherwise SIGTERM waits for the whole callback and systemd kills it.
+        require(not self._cancelled(), 'STAGED_CANCELLED')
         networks, volumes = self.resources()
         state = self.journal.snapshot
         for role in ROLES:

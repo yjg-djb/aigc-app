@@ -64,7 +64,7 @@ class Client:
         raise ValueError('OWNER_CHANNEL_STOP_PROCESS')
     def request(self,action,state):
         self.recheck();s=self.s
-        require(action in ('run','ready') and os.geteuid()==s['uid'] and os.getegid()==s['gid'],'CLIENT_IDENTITY')
+        require(action in ('run','ready','continue','completed') and os.geteuid()==s['uid'] and os.getegid()==s['gid'],'CLIENT_IDENTITY')
         path=Path(s['endpoint']);info=path.lstat()
         require(stat.S_ISSOCK(info.st_mode) and info.st_uid==0 and info.st_gid==s['gid']
             and stat.S_IMODE(info.st_mode)==0o660,'SOCKET')
@@ -90,7 +90,7 @@ class RootControl:
     writers. verify_ready must inspect actual DBs; IPC alone is not readiness.
     Stop-only recovery is independently scoped by the sealed service entry.
     """
-    def __init__(self,journal,selection,*,authenticate,read_state,verify_ready):
+    def __init__(self,journal,selection,*,authenticate,read_state,verify_ready,verify_completed=None):
         import maintenance_journal as M
         require(type(journal) is M.MaintenanceJournal and os.geteuid()==0 and os.getegid()==0,'ROOT_JOURNAL')
         require(all(callable(x) for x in (authenticate,read_state,verify_ready)),'ADAPTERS')
@@ -98,6 +98,8 @@ class RootControl:
         require(selection['rootProcess']==process(os.getpid()) and selection['operationId']==journal.plan['operationId']
             and selection['runtimePins']==dict(manifest=journal.plan['toManifestSha256'],template=journal.plan['toTemplateSha256']),'ROOT_BINDING')
         self.process=None;self.ready=None;self.enabled=False;self.failed=False;self.requests=0
+        require(verify_completed is None or callable(verify_completed),'COMPLETION_ADAPTER')
+        self.verify_completed=verify_completed;self.continuation=False;self.completed=None
         path=Path(selection['endpoint']);require(not path.exists() and len(str(path).encode())<108,'ENDPOINT')
         for parent in path.parents:
             info=parent.lstat();require(stat.S_ISDIR(info.st_mode) and info.st_uid==0 and not info.st_mode&0o022,'ENDPOINT_PARENT')
@@ -127,7 +129,7 @@ class RootControl:
                 raw,value=receive(channel)
                 require(type(value) is dict and set(value)=={'format','operationId','action','stateSha256'}
                     and value['format']==FORMAT and value['operationId']==self.s['operationId']
-                    and value['action'] in ('run','ready'),'REQUEST')
+                    and value['action'] in ('run','ready','continue','completed'),'REQUEST')
                 state=self.read_state()
                 require(sha(canonical(state))==value['stateSha256'],'DISK_STATE')
                 self.process=identity
@@ -139,6 +141,22 @@ class RootControl:
                         H.new_file(self.journal.lease.private/'launch0149-maintenance'/'database-ready.json',canonical(result),0o400)
                         self.ready=result
                     else:require(result==self.ready,'READY_CHANGED')
+                elif value['action']=='continue':
+                    require(self.verify_completed is not None and self.ready is not None and not self.continuation
+                        and self.journal.snapshot()['revision']==14
+                        and self.journal.snapshot()['lastPhase']=='confirmed','CONTINUATION_NOT_AUTHORIZED')
+                    import host_unit_control as H
+                    H.new_file(self.journal.lease.private/'launch0149-maintenance'/'continuation-dispatch.json',
+                        canonical(dict(operationId=self.s['operationId'],process=self.process,
+                            databaseReadySha256=sha(canonical(self.ready)))),0o400)
+                    self.continuation=True
+                elif value['action']=='completed':
+                    require(self.continuation and self.completed is None,'COMPLETION_ORDER')
+                    result=self.verify_completed(state)
+                    require(type(result) is dict and result.get('maintenanceVerified') is True,'COMPLETION_UNVERIFIED')
+                    import host_unit_control as H
+                    H.new_file(self.journal.lease.private/'launch0149-maintenance'/'continuation-verified.json',canonical(result),0o400)
+                    self.completed=result
                 self.guard();self.requests+=1
                 reply=canonical(dict(requestSha256=sha(raw),allowed=True))
                 require(channel.send(reply)==len(reply),'SEND')

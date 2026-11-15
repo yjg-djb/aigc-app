@@ -25,7 +25,7 @@ class EntryTests(unittest.TestCase):
         assert self.root.parent==Path('/run') and self.root.name.startswith('ido-owner-entry-test-')
         assert self.root.stat().st_uid==0
         for p in self.root.iterdir():
-            assert p.name in ('staged_service_entry.py','maintenance_owner_channel.py','capsule.json','unexpected')
+            assert p.name in ('staged_service_entry.py','maintenance_owner_channel.py','capsule.json','unexpected','selected_maintenance.py')
             assert p.lstat().st_uid==0;p.unlink()
         self.root.rmdir()
     def package(self):return self.entry.Package(self.capsule,K.sha(self.raw))
@@ -41,6 +41,27 @@ class EntryTests(unittest.TestCase):
     def test_source_symlink_rejected(self):
         p=self.root/'maintenance_owner_channel.py';p.unlink();p.symlink_to('/etc/passwd')
         with self.assertRaises(OSError):self.package()
+    def pipeline(self,**changes):
+        value=__import__('json').loads(self.raw);raw=b'def prepare(*args): raise ValueError("TEST_ONLY")\n'
+        path=self.root/'selected_maintenance.py';path.write_bytes(raw);path.chmod(0o444)
+        value['sources'][path.name]=dict(bytes=len(raw),sha256=K.sha(raw))
+        value.update(format='ido-launch0149-owner-entry-v2',maintenance=path.name);value.update(changes)
+        self.raw=K.canonical(value);self.capsule.chmod(0o644);self.capsule.write_bytes(self.raw);self.capsule.chmod(0o444)
+    def test_pinned_continuation_accepted_without_execution(self):
+        self.pipeline();self.assertEqual(self.package().maintenance,'selected_maintenance.py')
+    def test_unselected_continuation_refused(self):
+        self.pipeline(maintenance='unexpected')
+        with self.assertRaisesRegex(ValueError,'CAPSULE'):self.package()
+    def test_continuation_cannot_be_smuggled_into_v1(self):
+        self.pipeline(format='ido-launch0149-owner-entry-v1')
+        with self.assertRaisesRegex(ValueError,'SOURCE_SET'):self.package()
+    def test_continuation_source_drift_refused(self):
+        self.pipeline();value=self.package();p=self.root/'selected_maintenance.py';p.chmod(0o644);p.write_bytes(b'changed');p.chmod(0o444)
+        with self.assertRaisesRegex(ValueError,'SOURCE_CHANGED'):value.recheck()
+    def test_continuation_path_traversal_refused_before_read(self):
+        self.pipeline();value=__import__('json').loads(self.raw);value['sources']['../outside.py']=dict(bytes=1,sha256='0'*64)
+        self.raw=K.canonical(value);self.capsule.chmod(0o644);self.capsule.write_bytes(self.raw);self.capsule.chmod(0o444)
+        with self.assertRaisesRegex(ValueError,'SOURCE_NAME'):self.package()
 
 
 class FrameTests(unittest.TestCase):

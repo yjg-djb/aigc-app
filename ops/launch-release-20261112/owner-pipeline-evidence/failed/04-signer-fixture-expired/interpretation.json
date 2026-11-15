@@ -1,0 +1,5 @@
+{
+  "reason": "last signer-active assertion failed after real continuation/root verification and normal resource cleanup; source used sleep 600 while case exceeded 600 seconds",
+  "classification": "fixture lifetime inferred from pinned source, elapsed backup evidence, and assertion ordering",
+  "originalStatusPreserved": true
+}

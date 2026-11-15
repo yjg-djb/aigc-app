@@ -6,6 +6,7 @@ here=Path(__file__).resolve().parent
 names=('deployment_lease.py','maintenance_journal.py','stopped-template-handoff.py','test_maintenance_journal.py')
 paths={n:a.module_directory/n for n in names}
 paths.update({n:here/n for n in ('root_template_handoff.py','test_root_handoff_boundaries.py','maintenance_owner_channel.py','staged_service_entry.py','test_owner_entry_boundaries.py')})
+paths.update({n:here/n for n in ('fixture_source_pins.py','test_fixture_source_pins.py')})
 raw={n:p.read_bytes() for n,p in paths.items()}
 data=dict(root='/run/ido-owner-boundary-sources-'+uuid.uuid4().hex,files={n:base64.b64encode(b).decode() for n,b in raw.items()})
 script='P='+repr(data)+'''\nimport base64,os,pathlib,subprocess,sys
@@ -14,7 +15,7 @@ try:
  for n,s in P['files'].items():(root/n).write_bytes(base64.b64decode(s))
  result=subprocess.run(['/usr/bin/python3','-B','-m','unittest','-v',
   'test_root_handoff_boundaries.PlanTests','test_root_handoff_boundaries.PeerTests','test_root_handoff_boundaries.LifecycleTests',
-  'test_owner_entry_boundaries.EntryTests','test_owner_entry_boundaries.FrameTests'],cwd=root,capture_output=True)
+  'test_owner_entry_boundaries.EntryTests','test_owner_entry_boundaries.FrameTests','test_fixture_source_pins.SourceTests'],cwd=root,capture_output=True)
  sys.stdout.buffer.write(result.stdout);sys.stderr.buffer.write(result.stderr)
 finally:
  assert set(x.name for x in root.iterdir())==set(P['files'])
