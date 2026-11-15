@@ -1,0 +1,9 @@
+PASS ledger   profile display-products-0149 -> ledger head 0149_ai_experience_admission; APP_SCHEMA_VERSION 0149_ai_experience_admission (order storage identity from host secrets)
+PASS checksums 137 migrations equal the sealed database ledger
+PASS contract bytes equal the API's JSON.stringify(expected); env digest matches
+PASS guard    output review accepts exactly the experience runtime's guard rewrite
+PASS edge     12 Agent request paths admitted
+PASS policy   Agent Ark policy 6 covers the enabled display features
+PASS managed  10 Agent host route families routed
+PASS client   mobile client supports 0149_ai_experience_admission (an installed APP only follows after an approved build)
+release-consistency: no FAIL

@@ -391,3 +391,16 @@ ops/launch-release-20261112/test_api_image.py text eol=lf
 ops/launch-release-20261112/api-image-inputs/** -text
 ops/launch-release-20261112/api-image-evidence/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
 ops/launch-release-20261112/api-image-validation.json -text
+
+# Frozen 0149 Agent host image assembly
+ops/launch-release-20261112/export_agent_inputs.py text eol=lf
+ops/launch-release-20261112/agent_image_pins.py text eol=lf
+ops/launch-release-20261112/agent_image_context.py text eol=lf
+ops/launch-release-20261112/agent_image_build.py text eol=lf
+ops/launch-release-20261112/agent_runtime_check.py text eol=lf
+ops/launch-release-20261112/host_agent_image.py text eol=lf
+ops/launch-release-20261112/run_agent_image_local.py text eol=lf
+ops/launch-release-20261112/test_agent_image.py text eol=lf
+ops/launch-release-20261112/agent-image-inputs/** -text
+ops/launch-release-20261112/agent-image-evidence/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+ops/launch-release-20261112/agent-image-validation.json -text

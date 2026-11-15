@@ -1,0 +1,10 @@
+{
+  "case": "local-run-1",
+  "code": "LOCAL_PRIVATE_ACL_REQUIRED",
+  "containersCreated": 0,
+  "dockerCommands": 0,
+  "existingDirectoryPermissionsChanged": false,
+  "resolution": "Create a private ACL on the next newly created empty job directory, then retain the unchanged legacy ACL check.",
+  "source": "observed initial runner traceback",
+  "status": "refused-before-docker"
+}
