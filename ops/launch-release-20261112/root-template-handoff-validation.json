@@ -1,0 +1,231 @@
+{
+  "format": "ido-launch0149-root-template-handoff-validation-v1",
+  "status": "passed",
+  "baseCommit": "5bbfff6fb17bada0e04916249eee9ed30e507415",
+  "checkpoint": "codex/launch0149-root-handoff-before-20261115-v1",
+  "applicationCandidate": "5b8f22741c25ff07b4ed0a75aa5667d47695ba01",
+  "integrationCases": [
+    {
+      "case": "success",
+      "status": "passed",
+      "handoff": "handoff-confirmed",
+      "guards": [
+        "before-observation",
+        "before-write",
+        "before-replace",
+        "after-write",
+        "reopened"
+      ],
+      "parentRevision": 10,
+      "beforeRevision": 22,
+      "afterRevision": 23,
+      "mainStillFenced": true,
+      "cleanupConfirmed": true
+    },
+    {
+      "case": "guard-before-replace",
+      "status": "passed",
+      "handoff": "unknown",
+      "guards": [
+        "before-observation",
+        "before-write"
+      ],
+      "parentRevision": 9,
+      "beforeRevision": 22,
+      "afterRevision": 22,
+      "mainStillFenced": true,
+      "cleanupConfirmed": true
+    },
+    {
+      "case": "guard-after-write",
+      "status": "passed",
+      "handoff": "unknown",
+      "guards": [
+        "before-observation",
+        "before-write",
+        "before-replace"
+      ],
+      "parentRevision": 9,
+      "beforeRevision": 22,
+      "afterRevision": 23,
+      "mainStillFenced": true,
+      "cleanupConfirmed": true
+    },
+    {
+      "case": "child-reply-lost",
+      "status": "passed",
+      "handoff": "unknown",
+      "guards": [
+        "before-observation",
+        "before-write",
+        "before-replace",
+        "after-write",
+        "reopened"
+      ],
+      "parentRevision": 9,
+      "beforeRevision": 22,
+      "afterRevision": 23,
+      "mainStillFenced": true,
+      "cleanupConfirmed": true
+    }
+  ],
+  "boundaryCases": 35,
+  "unchangedPrefixRegressionCases": 4,
+  "countsAreSeparateScopes": true,
+  "guardStageSequencesReviewed": true,
+  "sourcePins": {
+    "cooperative_unit_control.py": {
+      "bytes": 19787,
+      "sha256": "c2afdd9dd7a8e337006aeefcda63afe9bdfa47d723797beddfb7951960bec68e"
+    },
+    "deployment_lease.py": {
+      "bytes": 10400,
+      "sha256": "994ff96e6218e77d5176157366d2714c169fafd2b49a8a8d706f6bc8c206477f"
+    },
+    "handoff_fixture.py": {
+      "bytes": 2645,
+      "sha256": "a237b3eb576b0ffbfa69f44d12a5736b7d88f4f27459252540b96a22947ebe98"
+    },
+    "host_unit_control.py": {
+      "bytes": 15149,
+      "sha256": "1e7da88c4f28d58c3dc6e398d0cab8d2a16e6185a76e4891e20d163f8e30468c"
+    },
+    "maintenance_flow.py": {
+      "bytes": 16780,
+      "sha256": "bc6c5aba7ed41a75c6d99c68d434b13a951ac7c3d5005a6f0e284003b89386e2"
+    },
+    "maintenance_journal.py": {
+      "bytes": 17944,
+      "sha256": "ee8a2aaa4ad02064d12bcc71697d13b6a56f1c3c2daaaeca77464f0c8367f3f5"
+    },
+    "old_runtime_resources.py": {
+      "bytes": 15954,
+      "sha256": "9bcbc2670a1c6b3ca8a3dd01de5d2f6c556025d0ff43fa10567588cbc73a9369"
+    },
+    "resource_fixture.py": {
+      "bytes": 9012,
+      "sha256": "b0610e5fd6d1ba2ce3f8b35e121bcf19ea223cb8fa95cee451ab5cd79864f7bf"
+    },
+    "root_template_handoff.py": {
+      "bytes": 13508,
+      "sha256": "09f37313c75de25b635e21600329a6d0b58c072eec999ce00d2bac38cd81a6ed"
+    },
+    "run_handoff_boundaries.py": {
+      "bytes": 2059,
+      "sha256": "c1ad712057f541f8972aa9e7bfd74d4b2c1ea8874afaeaf87b4a9026d6f6f81d"
+    },
+    "staged-owner.py": {
+      "bytes": 43244,
+      "sha256": "3199af576b787289b5fb71c6961bc449fa6f2d9b38ae81a09300ed71218cda04"
+    },
+    "staged-protocol.py": {
+      "bytes": 13433,
+      "sha256": "0c67ed989cd453846db14b128b27e75ba7209acd8dbff6bd7ae88776820c060f"
+    },
+    "stopped-template-handoff.py": {
+      "bytes": 15367,
+      "sha256": "c53ba15cd7c473d3a2268f8b3b6f7cdbad3900c85558f9258779007b0a5e2f63"
+    },
+    "test_maintenance_flow.py": {
+      "bytes": 15577,
+      "sha256": "caa363e06a5239d6fa3a42470a9a526f410ea84b0340f8e9c409e5d248da90ea"
+    },
+    "test_maintenance_journal.py": {
+      "bytes": 15435,
+      "sha256": "7fd398b0adb012a8d13b1562328ef5cb8c63d67a07af13f773c07db102a8e90d"
+    },
+    "test_root_handoff_boundaries.py": {
+      "bytes": 7001,
+      "sha256": "a9efc6d1635d5903894668be70b6effe289399751ae7856fedd71517c403159a"
+    },
+    "test_root_template_handoff.py": {
+      "bytes": 22293,
+      "sha256": "244fcd0b65decebd0401adfb1000ba6a3c9b6f8f17c0b76a4515176e3be79739"
+    }
+  },
+  "attachments": {
+    "final-integration/proof.json": {
+      "bytes": 167433,
+      "sha256": "b272f8e1c395f44e60c772322c8f36d3f86f27ff19f6b0f4df2df35f8344477b"
+    },
+    "final-integration/stdout.bin": {
+      "bytes": 77156,
+      "sha256": "6b42e28b291d297faec182cda8d9885348fc61a78d182961b14494e27c5f525a"
+    },
+    "final-integration/stderr.bin": {
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    "final-boundaries/proof.json": {
+      "bytes": 833,
+      "sha256": "5908a50c2da0c6e7909d0da8a9b02a8f0d979b01e1a9637d912387a7aafa2ab5"
+    },
+    "final-boundaries/stdout.bin": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "final-boundaries/stderr.bin": {
+      "bytes": 4552,
+      "sha256": "fab125e3c0290fc6add109418a85b4dfc5bd46c5c2e46ea54876272c10c9e58b"
+    },
+    "unchanged-prefix-regression/proof.json": {
+      "bytes": 9069,
+      "sha256": "64f90c90f120026beda6a348186596c5fb88ec4b676893f79580de801879e787"
+    },
+    "unchanged-prefix-regression/stdout.bin": {
+      "bytes": 6250,
+      "sha256": "cca8d2b84bba8187279c6b976ab16d42b1496d58fb0e3550cf33b07e21ae92d4"
+    },
+    "unchanged-prefix-regression/stderr.bin": {
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    "historical-missing-account/proof.json": {
+      "bytes": 47370,
+      "sha256": "42d9dd3a86bf8dc3e8eaf5fc6457154502b73b18f3573fceb42d8020f0706e10"
+    },
+    "historical-missing-account/stdout.bin": {
+      "bytes": 2468,
+      "sha256": "08d0e10520db71dd74d0aba3dd1c1c9e6c6f0b3e1d92f81395a382170a210f35"
+    },
+    "historical-missing-account/stderr.bin": {
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    },
+    "historical-source-changed/stdout.bin": {
+      "bytes": 78124,
+      "sha256": "a1ffb2d3bb25a4ec23b702a06b01b850492caa40bd4bf33266fc31e5f88245b5"
+    },
+    "historical-source-changed/stderr.bin": {
+      "bytes": 132,
+      "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+    }
+  },
+  "rootLeaseAndOriginalOwnerLock": true,
+  "actualUid1000": true,
+  "actualSystemdAndDocker": true,
+  "generatedCandidateMembers": 116,
+  "baselineMembers": 110,
+  "applicationProcessesSynthetic": true,
+  "emptyFixtureVolumesOnly": true,
+  "productionWriterClosureVerified": false,
+  "productionSourceAuthority": false,
+  "mainFenceReleased": false,
+  "newOwnerDatabaseStarted": false,
+  "completeExecutionPackage": false,
+  "wholePackageRehearsal": false,
+  "deploymentReady": false,
+  "serverActions": 0,
+  "paidCalls": 0,
+  "mobileBuilds": 0,
+  "failuresRetained": [
+    {
+      "path": "historical-missing-account",
+      "reason": "WSL has no named UID1000 account; systemd refused before maintenance; cleanup confirmed"
+    },
+    {
+      "path": "historical-source-changed",
+      "reason": "All local scenarios completed and cleaned; run source stability failed after diagnostic-only source edit; not final evidence; final run has actual lost-result injection"
+    }
+  ]
+}

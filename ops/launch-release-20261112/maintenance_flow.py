@@ -248,6 +248,31 @@ class MaintenanceFlow:
                 self.child.close(); self.child = None
         return result
 
+    def continue_through_handoff(self, stopped_result, handoff, *, verify_quiescence):
+        """Continue this same live prefix; no synthetic completion or new lease.
+
+        verify_quiescence must authenticate the complete host inventory and
+        exclusions; a Docker stopped snapshot alone is insufficient. Handoff
+        still owns a fresh one-use parent action and must recheck its guards.
+        """
+        require(self.used and type(stopped_result) is dict
+            and stopped_result.get('status') == 'old-owner-stopped-awaiting-quiescence-and-handoff'
+            and callable(verify_quiescence) and handoff.journal is self.journal, 'FLOW_HANDOFF_PREFIX_REQUIRED')
+        stopped = stopped_result['stopped']['state']
+        token = self.journal.attempt('verify-writer-quiescence')
+        self.journal.authorize_dispatch(token)
+        self.check(closed=True)
+        require(self.read_owner_state() == stopped, 'FLOW_HANDOFF_STOPPED_STATE_CHANGED')
+        observation = verify_quiescence()
+        require(type(observation) is dict and observation.get('verified') is True, 'FLOW_QUIESCENCE_UNVERIFIED')
+        digest = M.sha(M.canonical(observation))
+        def verified(action, outcome, supplied):
+            self.check(closed=True)
+            return (action == 'verify-writer-quiescence' and outcome == 'confirmed' and supplied == digest
+                and self.read_owner_state() == stopped and verify_quiescence() == observation)
+        self.journal.complete(token, 'confirmed', digest, verified)
+        return handoff.run()
+
 
 if __name__ == '__main__':
     raise SystemExit('LAUNCH0149_HOST_ADAPTER_NOT_CONNECTED')

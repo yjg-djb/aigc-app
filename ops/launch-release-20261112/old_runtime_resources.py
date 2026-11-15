@@ -126,8 +126,16 @@ class OldRuntimeResources:
         self.guard()
         return raw
 
-    def read_state(self):
+    def read_state(self, runtime_inputs=None):
         self.guard()
+        selected = self.inputs if runtime_inputs is None else runtime_inputs
+        require(type(selected) is type(self.inputs), 'STATE_RUNTIME_TYPE')
+        if selected is not self.inputs:
+            require(selected.pins == dict(manifest=self.journal.plan['toManifestSha256'],
+                template=self.journal.plan['toTemplateSha256']), 'STATE_TARGET_PINS')
+            selected.recheck()
+            require(selected.modules['linux-state'].PARTS == self.S.PARTS, 'STATE_TARGET_PATH')
+        state_module = selected.modules['linux-state']
         handles = []
         try:
             fd = os.open('/', os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
@@ -155,7 +163,8 @@ class OldRuntimeResources:
             for (handle, parent, name), identity in zip(handles, identities):
                 require(M.identity(os.fstat(handle)) == identity ==
                     M.identity(os.stat(name, dir_fd=parent, follow_symlinks=False)), 'STATE_DIRECTORY_CHANGED')
-            value = self.S.validate(self.S.RUNTIME.decode(raw, 16384), self.journal.plan['executionId'], self.journal.plan['authoritySha256'])
+            value = state_module.validate(state_module.RUNTIME.decode(raw, 16384), self.journal.plan['executionId'], self.journal.plan['authoritySha256'])
+            selected.recheck()
             self.guard()
             return value
         finally:
@@ -240,15 +249,23 @@ class OldRuntimeResources:
             engineIdSha256=M.sha(self.engine.encode()), volumeMetadataSha256=M.sha(M.canonical(self.volumes)),
             sourceScope=self.source_scope, physicalVolumeIdentityVerified=False, dataContentsVerified=False)
 
-    def verify_stopped(self, before, after):
+    def verify_stopped(self, before, after, *, successor=None):
         require(self.volumes is not None and before == self.before, 'CAPTURE_REQUIRED')
-        F.state(after,self.journal.plan,stopped=True)
+        validation_plan = copy.deepcopy(self.journal.plan)
+        if successor is not None:
+            require(type(successor) is type(self.inputs) and successor.pins == dict(
+                manifest=validation_plan['toManifestSha256'], template=validation_plan['toTemplateSha256']), 'SUCCESSOR_PINS')
+            successor.recheck()
+            require(successor.modules['linux-docker'].RUNTIME.render_template(validation_plan['executionId'],
+                validation_plan['authoritySha256'])['volumes'] == self.template['volumes'], 'SUCCESSOR_VOLUMES')
+            validation_plan['fromTemplateSha256'] = validation_plan['toTemplateSha256']
+        F.state(after,validation_plan,stopped=True)
         require(after['revision']>before['revision'] and after['resources']['volume']==before['resources']['volume'],
             'STOPPED_STATE_BINDING')
         # Two actual inventories catch disappearance/name substitution races at
         # this boundary; they do not establish continuous host-wide exclusion.
         for _ in range(2):
-            require(self.read_state()==after and self.engine_id()==self.engine,'STOPPED_SNAPSHOT_CHANGED')
+            require(self.read_state(successor)==after and self.engine_id()==self.engine,'STOPPED_SNAPSHOT_CHANGED')
             for kind in ('container','network'):
                 inventory=self.inventory(kind)
                 require(not set(before['resources'][kind].values()) & set(inventory),'RECORDED_RESOURCE_REMAINS')
@@ -258,7 +275,7 @@ class OldRuntimeResources:
                 require(not self.call(['container','ls','--all','--no-trunc','--filter','volume='+name,
                     '--format','{{json .}}']).strip(), 'VOLUME_CONSUMER_REMAINS')
             require(self.volume_projection()==self.volumes,'VOLUME_METADATA_CHANGED')
-        require(self.read_state()==after,'STOPPED_STATE_CHANGED')
+        require(self.read_state(successor)==after,'STOPPED_STATE_CHANGED')
         self.guard()
         self.proof=dict(format='ido-launch0149-resource-stop-v1', sourceScope=self.source_scope,
             originalContainerIdsAbsent=True, originalNetworkIdsAbsent=True, extraOwnedResourcesAbsent=True,

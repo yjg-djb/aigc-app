@@ -1,0 +1,13 @@
+{
+  "exitCode": 0,
+  "sourcePins": {
+    "maintenance_journal.py": "ee8a2aaa4ad02064d12bcc71697d13b6a56f1c3c2daaaeca77464f0c8367f3f5",
+    "deployment_lease.py": "994ff96e6218e77d5176157366d2714c169fafd2b49a8a8d706f6bc8c206477f",
+    "root_template_handoff.py": "09f37313c75de25b635e21600329a6d0b58c072eec999ce00d2bac38cd81a6ed",
+    "stopped-template-handoff.py": "c53ba15cd7c473d3a2268f8b3b6f7cdbad3900c85558f9258779007b0a5e2f63",
+    "test_maintenance_journal.py": "7fd398b0adb012a8d13b1562328ef5cb8c63d67a07af13f773c07db102a8e90d",
+    "test_root_handoff_boundaries.py": "a9efc6d1635d5903894668be70b6effe289399751ae7856fedd71517c403159a"
+  },
+  "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stderrSha256": "fab125e3c0290fc6add109418a85b4dfc5bd46c5c2e46ea54876272c10c9e58b"
+}

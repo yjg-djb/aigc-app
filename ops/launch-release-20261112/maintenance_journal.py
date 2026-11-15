@@ -24,6 +24,7 @@ ACTIONS = ('close-admission', 'suppress-writers', 'stop-old-owner',
 HASH_FIELDS = ('authoritySha256', 'fromManifestSha256', 'fromTemplateSha256',
                'toManifestSha256', 'toTemplateSha256', 'progressSha256',
                'triggerInventorySha256', 'handoffIntentSha256')
+V2_HASH_FIELDS = HASH_FIELDS[:-1] + ('handoffBindingSha256',)
 
 
 def require(ok, code):
@@ -67,14 +68,16 @@ def file_identity(meta):
 
 
 def validate_plan(value, lease):
-    require(type(value) is dict and set(value) == set(HASH_FIELDS) | {
+    require(type(value) is dict and value.get('format') in
+        ('ido-launch0149-maintenance-plan-v1', 'ido-launch0149-maintenance-plan-v2'), 'MAINTENANCE_PLAN_VERSION')
+    fields = V2_HASH_FIELDS if value['format'].endswith('-v2') else HASH_FIELDS
+    require(set(value) == set(fields) | {
         'format', 'executionId', 'operationId', 'sourceCommit', 'progressRevision', 'expiresAt', 'recoveryMode'},
         'MAINTENANCE_PLAN_SCHEMA')
-    require(value['format'] == 'ido-launch0149-maintenance-plan-v1'
-            and value['executionId'] == lease.execution and value['sourceCommit'] == SOURCE
+    require(value['executionId'] == lease.execution and value['sourceCommit'] == SOURCE
             and value['progressSha256'] == lease.expected_sha256
             and type(value['progressRevision']) is int and value['progressRevision'] == lease.revision
-            and all(digest(value[key]) for key in HASH_FIELDS)
+            and all(digest(value[key]) for key in fields)
             and value['recoveryMode'] == 'stop-only-no-replay', 'MAINTENANCE_PLAN_BINDING')
     require(type(value['operationId']) is str and str(uuid.UUID(value['operationId'])) == value['operationId'],
             'MAINTENANCE_OPERATION_ID')

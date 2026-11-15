@@ -320,3 +320,16 @@ ops/launch-release-20261112/test_resource_source.py text eol=lf
 
 ops/launch-release-20261112/old-runtime-resources-validation.json -text
 ops/launch-release-20261112/old-runtime-resources-evidence/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+
+ops/launch-release-20261112/root_template_handoff.py text eol=lf
+
+ops/launch-release-20261112/handoff_fixture.py text eol=lf
+
+ops/launch-release-20261112/test_root_template_handoff.py text eol=lf
+
+ops/launch-release-20261112/test_root_handoff_boundaries.py text eol=lf
+
+ops/launch-release-20261112/run_handoff_boundaries.py text eol=lf
+
+ops/launch-release-20261112/root-template-handoff-validation.json -text
+ops/launch-release-20261112/root-template-handoff-evidence/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
