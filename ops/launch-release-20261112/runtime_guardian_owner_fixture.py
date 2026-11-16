@@ -67,6 +67,12 @@ try:
     write(root/'results/ready.json',dict(process=A.process_identity(),uid=os.geteuid(),monotonic=time.monotonic()))
     wait(root/'go')
     client=C.Client(root/'endpoint',operation)
+    if config.get('releaseCallbacks'):
+        configured=client.request('release-config');restored=client.request('restore-workers')
+        assert configured['operationId']==restored['operationId']==operation
+        assert restored['runtimePins']==config['pins'] and gate.verify() is False
+        write(root/'results/callbacks.json',dict(configuration=configured,workers=restored,syntheticTaskEvidence=True))
+        wait(root/'gate-open')
     case=config['case']
     def foreign(suffix):
         # A fork keeps the same UID but is not the unit's MainPID.

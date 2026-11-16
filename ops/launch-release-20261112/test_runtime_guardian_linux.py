@@ -94,7 +94,7 @@ StandardOutput=null
 StandardError=null
 ReadWritePaths='''+str(owner)+' '+str(results)+'\nExecStart=/usr/bin/python3.14 -I -B '+str(ROOT/'code/runtime_guardian_owner_fixture.py')+' '+str(base/'config.json')+'\n').encode()
     write(base/'config.json',B.canonical(dict(root=str(base),unit=unit,execution=execution,operation=operation,
-        case=case,user=__fixture_user__,state=state,phase=phase,verified=verified,pins=pins)))
+        case=case,releaseCallbacks=case in ('graceful','crash'),user=__fixture_user__,state=state,phase=phase,verified=verified,pins=pins)))
     spec=__import__('importlib.util',fromlist=['x']).spec_from_file_location('fixture_gate_'+case,ROOT/'code/linux-admission.py')
     G=__import__('importlib.util',fromlist=['x']).module_from_spec(spec);spec.loader.exec_module(G)
     gate=__import__('types').SimpleNamespace(RECORD=G.RECORD,verify=lambda:G.verify(admission))
@@ -106,7 +106,7 @@ ReadWritePaths='''+str(owner)+' '+str(results)+'\nExecStart=/usr/bin/python3.14 
     root_unit_path=Path('/run/systemd/system')/guardian
     package=base/'package';package.mkdir(mode=0o755)
     files={n:(ROOT/'code'/n).read_bytes() for n in ('runtime_guardian.py','runtime_guardian_entry.py',
-        'root_runtime_control.py','release_activation.py','maintenance_backup.py','deployment_lease.py','staged-protocol.py','linux-admission.py')}
+        'root_runtime_control.py','production_release_finish.py','production_http_acceptance.py','release_activation.py','maintenance_backup.py','deployment_lease.py','staged-protocol.py','linux-admission.py')}
     files['runtime_guardian_adapter.py']=(ROOT/'code/runtime_guardian_adapter_fixture.py').read_bytes()
     for name,raw in files.items():write(package/name,raw)
     owned_units={};runtime_files={};result=None;failure=None;held=None
@@ -148,10 +148,21 @@ ReadWritePaths='''+str(owner)+' '+str(results)+'\nExecStart=/usr/bin/python3.14 
         else:raise AssertionError('Guardian did not hold original lease')
         os.close(held);held=None
         assert gate.verify() is False
+        callbacks=case in ('graceful','crash')
+        if callbacks:
+            write(base/'go',b'go\n');deadline=time.monotonic()+20
+            while not (results/'callbacks.json').exists():
+                if (results/'error.json').exists():raise AssertionError(read(results/'error.json'))
+                assert time.monotonic()<deadline
+                time.sleep(.05)
+            assert gate.verify() is False
+            logs=private/('runtime-control-'+operation)
+            assert read(logs/'workers-restored.json')==read(results/'callbacks.json')['workers']
         if case!='before-open':write(admission/'open.json',gate.RECORD)
         accepted=None
         if case not in ('before-grant','before-open'):
-            write(base/'go',b'go\n')
+            if callbacks:write(base/'gate-open',b'open\n')
+            else:write(base/'go',b'go\n')
             deadline=time.monotonic()+25
             while not (records/'lease-released.json').exists():
                 assert unit_properties(guardian)['ActiveState']!='failed',dict(root=unit_properties(guardian),stage='accepted')
@@ -205,6 +216,7 @@ ReadWritePaths='''+str(owner)+' '+str(results)+'\nExecStart=/usr/bin/python3.14 
             stop=stopped,elapsedSeconds=elapsed,armedBeforeAdmissionOpen=True,leaseHeldBeforeHandoff=True,leaseReleasedAfterHandoff=accepted is not None,
             accepted=accepted,originalOwnerProcess=ready['process'],realSystemd=True,realPeerCredentials=True,
             businessAcceptanceSynthetic=True,productionSourceAuthentication=False,applicationResourcesVerified=False,
+            releaseCallbacksThroughRealPeer=callbacks,taskRestorationEvidenceSynthetic=callbacks,
             successorPreserved=successor is not None,packagePins={n:dict(bytes=len(raw),sha256=B.sha(raw)) for n,raw in files.items()},capsuleSha256=B.sha(capsule))
     except BaseException as error:
         import traceback
@@ -261,7 +273,7 @@ ReadWritePaths='''+str(owner)+' '+str(results)+'\nExecStart=/usr/bin/python3.14 
 
 
 reports=[]
-for case in ('graceful','crash','before-grant','owner-crash','lock-busy','hung','successor','prior-attempt','before-open'):
+for case in (globals().get('__selected_cases__') or ('graceful','crash','before-grant','owner-crash','lock-busy','hung','successor','prior-attempt','before-open')):
     reports.append(run(case))
 print(json.dumps(dict(status='passed',cases=reports,caseCount=len(reports),sourcePins=PINS,
     fullReleasePackage=False,fullReleaseRehearsal=False,deploymentReady=False,serverChanged=False),sort_keys=True),flush=True)

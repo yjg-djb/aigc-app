@@ -126,7 +126,9 @@ def serve(config,package,adapter):
             lockPath=str(lease.private/'lock'),lockIdentity=list(lease.lock_identity))
         record.write('arm.json',B.canonical(arm))
         control=C.RootRuntimeControl(lease,selection,authenticate=authenticate,gate=gate,
-            authorize_open=getattr(adapter,'authorize_open',None))
+            authorize_open=getattr(adapter,'authorize_open',None),
+            release_configuration=getattr(adapter,'release_configuration',None),
+            restore_workers=getattr(adapter,'restore_workers',None))
         selected=getattr(adapter,'control_selected',None)
         if selected is not None:
             require(callable(selected),'GUARDIAN_SELECTION_CALLBACK');selected(control)

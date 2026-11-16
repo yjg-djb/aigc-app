@@ -15,13 +15,15 @@ def main():
     assert '.tmp' in artifacts.parts
     names=('root_runtime_control.py','runtime_guardian.py','runtime_guardian_entry.py','runtime_guardian_adapter_fixture.py',
         'runtime_guardian_owner_fixture.py','test_runtime_guardian_linux.py',
-        'release_activation.py','maintenance_backup.py','deployment_lease.py','staged-protocol.py')
+        'production_release_finish.py','production_http_acceptance.py','release_activation.py','maintenance_backup.py','deployment_lease.py','staged-protocol.py')
     paths={n:ops/n for n in names}
     paths['linux-admission.py']=root/'.tmp/creation-display-release-20261111-v1/runtime/runtime/linux-admission.py'
     raw={n:p.read_bytes() for n,p in paths.items()}
     pins={n:dict(bytes=len(v),sha256=hashlib.sha256(v).hexdigest()) for n,v in raw.items()}
     identifier=uuid.uuid4().hex;run=artifacts/('runtime-guardian-'+identifier);run.mkdir()
-    payload=dict(id=identifier,pins=pins,files={n:base64.b64encode(v).decode() for n,v in raw.items()})
+    cases=tuple(filter(None,os.environ.get('IDO_GUARDIAN_TEST_CASES','').split(',')))
+    assert not cases or len(set(cases))==len(cases) and set(cases)<={'graceful','crash','before-grant','owner-crash','lock-busy','hung','successor','prior-attempt','before-open'}
+    payload=dict(id=identifier,pins=pins,cases=cases,files={n:base64.b64encode(v).decode() for n,v in raw.items()})
     bootstrap=r'''
 import base64,grp,hashlib,json,os,pathlib,pwd,stat,subprocess,sys,traceback
 P=json.loads(base64.b64decode(PAYLOAD));root=pathlib.Path('/run/ido-root-local-'+P['id'])
@@ -53,7 +55,7 @@ try:
  assert pwd.getpwnam(user).pw_uid==1000 and grp.getgrnam(user).gr_gid==1000
  source=(root/'code/test_runtime_guardian_linux.py').read_bytes()
  exec(compile(source,str(root/'code/test_runtime_guardian_linux.py'),'exec'),
-      {'__name__':'__main__','__fixture_root__':str(root),'__source_pins__':P['pins'],'__fixture_user__':user})
+      {'__name__':'__main__','__fixture_root__':str(root),'__source_pins__':P['pins'],'__fixture_user__':user,'__selected_cases__':P['cases']})
 except BaseException as e:
  error=dict(type=type(e).__name__,detail=str(e),frames=[dict(file=pathlib.Path(f.filename).name,line=f.lineno) for f in traceback.extract_tb(e.__traceback__)])
  print('ERROR_JSON='+json.dumps(error),flush=True)
@@ -74,13 +76,13 @@ finally:
     assert fields['LoadState']=='not-found' and fields['ActiveState']=='inactive' and fields.get('MainPID','0')=='0',fields
     assert not (pathlib.Path('/run/systemd/system')/unit).exists()
     assert not (pathlib.Path('/run/systemd/system')/(unit+'.d')).exists()
-   allowed.update(case+'/'+name for name in ('config.json','guardian-config.json','go','finish','admission/open.json','endpoint/control.sock','endpoint/runtime-grant.json','endpoint/runtime-grant.revoked.json',
+   allowed.update(case+'/'+name for name in ('config.json','guardian-config.json','go','gate-open','finish','admission/open.json','endpoint/control.sock','endpoint/runtime-grant.json','endpoint/runtime-grant.revoked.json',
       'owner/state.json','owner/launch0149-phase-'+operation+'.json','deployment/lock','deployment/progress.json',
-      *('results/'+n+'.json' for n in ('ready','granted','final','error','foreign-before','foreign-after'))))
+      *('results/'+n+'.json' for n in ('ready','granted','final','error','foreign-before','foreign-after','callbacks'))))
    allowed.update(case+'/owner/launch0149-activation-'+operation+'/'+n+'.json' for n in ('verified','handoff-intent','handoff-accepted','handoff-failure'))
-   allowed.update(case+'/deployment/runtime-control-'+operation+'/'+n+'.json' for n in ('selection','prepare-attempt','property-before','property-after','grant-attempt','grant-confirmed'))
+   allowed.update(case+'/deployment/runtime-control-'+operation+'/'+n+'.json' for n in ('selection','release-config-attempt','release-configuration','restore-workers-attempt','workers-restored','prepare-attempt','property-before','property-after','grant-attempt','grant-confirmed'))
    allowed.update(case+'/package/'+n for n in ('capsule.json','runtime_guardian_adapter.py','runtime_guardian.py','runtime_guardian_entry.py',
-      'root_runtime_control.py','release_activation.py','maintenance_backup.py','deployment_lease.py','staged-protocol.py','linux-admission.py'))
+      'root_runtime_control.py','production_release_finish.py','production_http_acceptance.py','release_activation.py','maintenance_backup.py','deployment_lease.py','staged-protocol.py','linux-admission.py'))
    allowed.update(case+'/deployment/guardian/'+n+'.json' for n in ('arm','ready','runtime-accepted','lease-released','stop-attempt','stop-result'))
   allowed_dirs={'code'}
   for name in allowed:allowed_dirs.update(p.as_posix() for p in pathlib.PurePosixPath(name).parents if str(p)!='.')

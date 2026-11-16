@@ -1,0 +1,58 @@
+import ast,base64,hashlib,importlib.util,json,subprocess,sys,tempfile,uuid
+from pathlib import Path
+P=Path(__file__).resolve().parent;O=Path('C:/Users/pp/Documents/Codex/ido-account-deletion/ops/launch-release-20261112')
+run=P/('checks-'+uuid.uuid4().hex);run.mkdir()
+def source(name):
+ path=P/'sealed-route-checks.py' if name=='control-source-inputs/sealed-route-checks.py' else P/name
+ return path.read_bytes() if path.is_file() else (O/name).read_bytes()
+tree=ast.parse(source('host_release_prepare.py'))
+pins=ast.literal_eval(next(n.value for n in tree.body if isinstance(n,ast.Assign) and n.targets[0].id=='CODE_PINS'))
+names={n for n in pins if n.endswith(('.py','.mjs'))}|{'production_owner_v2.py','production_owner_maintenance.py',
+ 'test_production_runtime_guardian.py','test_production_release_finish.py','test_release_activation.py','test_runtime_handoff.py','test_production_owner_v2.py','test_production_assembly.py','test_owner_entry_boundaries.py',
+ 'test_production_business_continuation.py','test_maintenance_backup.py','test_maintenance_migration.py',
+ 'test_production_journal_recovery.py','test_backup_custody.py','migration-control.mjs'}
+files={n:source(n) for n in names}
+for n,b in files.items():
+ if n.endswith('.py'):compile(b,n,'exec')
+files['original-common.py']=(P.parent/'0149-production-assembly-20261116-v1/original-deployment-common.py').read_bytes()
+sys.path.insert(0,str(O))
+def load(name,path):
+ spec=importlib.util.spec_from_file_location(name,path);value=importlib.util.module_from_spec(spec);spec.loader.exec_module(value);return value
+replay=load('v2_prepare_replay',O/'test_release_prepare.py');derive=load('v2_deriver',O/'staged-runtime-derive.py')
+with tempfile.TemporaryDirectory(prefix='replay-',dir=run) as temporary:
+ work=Path(temporary)
+ result=replay.P.prepare(adapter=replay.Replay(),job=work,D=replay.D,M=replay.M,web_bundle=(O/'release-prepare-inputs/web.json.gz').read_bytes(),recipient_raw=(O/'release-prepare-inputs/recipient-public.json').read_bytes())
+ runtime={p.relative_to(work/'runtime').as_posix():p.read_bytes() for p in (work/'runtime').rglob('*') if p.is_file()}
+ modules={n:files[n] for n in derive.MODULES}
+ staged=derive.derive(runtime,result['runtimePins'],modules,{n:derive.pin(b) for n,b in modules.items()},authority='646b6fb32a51d63df74680d74cdf82c2639895190d230b14da28f5e008d4e946',operation='2fce23b3-f571-4bbd-812e-c5928a0f6b67')
+files['derived-runtime.json']=json.dumps({n:base64.b64encode(b).decode() for n,b in staged.items()}).encode()
+payload=dict(root='/run/ido-v2-check-'+uuid.uuid4().hex,files={n:base64.b64encode(b).decode() for n,b in files.items()})
+script='PAYLOAD='+repr(payload)+'''\nimport base64,json,os,pathlib,shutil,sys,unittest
+p=PAYLOAD;root=pathlib.Path(p['root']);assert root.parent==pathlib.Path('/run') and not root.exists()
+root.mkdir(mode=0o755);identity=(root.stat().st_dev,root.stat().st_ino)
+test_root=pathlib.Path('/test-root');assert not test_root.exists();test_root.mkdir(mode=0o755);test_identity=(test_root.stat().st_dev,test_root.stat().st_ino)
+try:
+ for n,b in p['files'].items():
+  path=root/n;assert path.resolve().is_relative_to(root.resolve());path.parent.mkdir(mode=0o755,parents=True,exist_ok=True)
+  path.write_bytes(base64.b64decode(b));path.chmod(0o444)
+ sys.path.insert(0,str(root));os.environ['IDO_TEST_ORIGINAL_COMMON']=str(root/'original-common.py');os.environ['IDO_TEST_DERIVED_RUNTIME']=str(root/'derived-runtime.json')
+ names=['test_production_runtime_guardian','test_production_release_finish.RootReleaseTests']
+ suite=unittest.defaultTestLoader.loadTestsFromNames(names)
+ result=unittest.TextTestRunner(verbosity=2).run(suite)
+ print(json.dumps(dict(status='passed' if result.wasSuccessful() else 'failed',tests=result.testsRun,errors=len(result.errors),failures=len(result.failures),skipped=len(result.skipped))))
+ code=0 if result.wasSuccessful() and not result.skipped else 1
+finally:
+ assert root.parent==pathlib.Path('/run') and (root.stat().st_dev,root.stat().st_ino)==identity
+ shutil.rmtree(root)
+ assert (test_root.stat().st_dev,test_root.stat().st_ino)==test_identity
+ test_root.rmdir()
+sys.exit(code)
+'''
+r=subprocess.run(['C:/Windows/System32/wsl.exe','-d','Ubuntu','-u','root','--exec','/usr/bin/python3','-I','-B','-'],input=script.encode(),capture_output=True,timeout=240)
+(run/'stdout.bin').write_bytes(r.stdout);(run/'stderr.bin').write_bytes(r.stderr)
+rows=[x for x in r.stdout.splitlines() if x.startswith(b'{')]
+report=dict(exitCode=r.returncode,sourcePins={n:hashlib.sha256(b).hexdigest() for n,b in files.items()},result=json.loads(rows[-1]) if rows else None)
+(run/'validation.json').write_bytes((json.dumps(report,indent=2)+'\n').encode())
+print(json.dumps(dict(path=str(run),exitCode=r.returncode,result=report['result'])))
+if r.returncode:print(r.stderr.decode(errors='replace')[-6500:])
+raise SystemExit(r.returncode)

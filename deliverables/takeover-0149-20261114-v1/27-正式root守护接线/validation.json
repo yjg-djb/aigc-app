@@ -1,0 +1,80 @@
+{
+  "format": "ido-launch0149-production-guardian-validation-v1",
+  "status": "local-validation-passed",
+  "baseline": {
+    "head": "b673f521489b863d1f8bfbf9eb2bee2f291fb09f",
+    "tag": "codex/launch0149-root-guardian-before-20261116-v1",
+    "statusSha256": "7197c9156c9228146d124b23ab8b4c73d61786ff4dbfd31cd0414ebae5dae4b0"
+  },
+  "sources": {
+    "ops/launch-release-20261112/export_release_prepare_inputs.py": "5fe4267669f4663db35a899e2b3950682fa71d823c9f14cea1b97e60130e1eeb",
+    "ops/launch-release-20261112/host_release_prepare.py": "1736a0d7cab3e99ecd0bd7a9095b042c1457fb3a253ad1e4feeff66e3aaa7fd5",
+    "ops/launch-release-20261112/runtime_guardian.py": "16574cfbf69a9880dc56cd2d4d7762a3fbb7d50128d4cf6769df9c1d0d29f98e",
+    "ops/launch-release-20261112/runtime_guardian_adapter_fixture.py": "04304aec99945c90db47c1302cea04b07b05e0a488427a96379e43c0d0260eb0",
+    "ops/launch-release-20261112/runtime_guardian_owner_fixture.py": "73ecee572b93a293c46a4064e0a2e957dc0d3b9b1d8865bedaa8ed538af4a813",
+    "ops/launch-release-20261112/run_runtime_guardian_tests.py": "8530906383a4a248d9794fad1989f3256af290a060fd3041ff0e427555525327",
+    "ops/launch-release-20261112/test_runtime_guardian_linux.py": "61919572e02b5c549dfabcb6069ab9d59c9e802b2f06918f36eb500857f3e0a8",
+    "ops/launch-release-20261112/production_runtime_guardian.py": "261b10a4c18a1d5a2451bb173d702092545fddd894f7f819b3a109cd3b76ba02",
+    "ops/launch-release-20261112/test_production_runtime_guardian.py": "8a1c9a6596a7c609e6f21d88d558d96e895bb7d051a48c822c10559daf6acc03",
+    ".gitattributes": "7c78a383d10dddaac135a650ac3e7ed8a82b3ff336e0e0d2df5ffaa0c94ad1a6"
+  },
+  "sealedCodeFiles": 68,
+  "frozenInputsUnchanged": true,
+  "tests": {
+    "guardianAndRootActions": 29,
+    "formalPrepareRegression": 38,
+    "total": 67
+  },
+  "realSystemd": {
+    "cases": 2,
+    "releaseCallbacksThroughRealPeer": true,
+    "originalLeaseHeldAndReleased": true,
+    "gateClosedAndOwnerStopped": true,
+    "businessAcceptanceSynthetic": true,
+    "taskRestorationEvidenceSynthetic": true,
+    "productionGuardianEndToEnd": false,
+    "applicationResourcesVerified": false
+  },
+  "cleanupConfirmed": true,
+  "productionGuardianAdapterImplemented": true,
+  "productionGuardianAdapterUnitTested": true,
+  "finalHostEntryConnected": false,
+  "newBackgroundTasksRestored": false,
+  "windowsExchangeControllerConnected": false,
+  "completeExecutionPackage": false,
+  "wholePackageRehearsal": false,
+  "deploymentReady": false,
+  "serverActions": 0,
+  "mobileBuilds": 0,
+  "paidCalls": 0,
+  "originalUnrelatedChanges": 18,
+  "evidenceSha256": {
+    "unit/validation.json": "e2d915e64bc3f4778fb48d0b36e7466d4945d6abccfe7909a23ac54c38b7a64a",
+    "unit/stdout.bin": "e39dba612d1b1f8b5ffb9d162f86f28d0af58edf0c6431691df8b9f30983fe2f",
+    "unit/stderr.bin": "06d3737675858910d5b65d53bfc3e72141fd7df70ab68afc7d5710570766d76f",
+    "systemd/proof.json": "b5498271a70afefbe0f6c84802462b8ec9134bc7fb32a4ab1da2a966b35c7685",
+    "systemd/source-pins.json": "071b4ea630b090ea9df40b179f212f6334fbc3542219f17e4c4d04bbd5722e52",
+    "systemd/stdout.txt": "d9055795f7f79980bf9024bc5af55ae2e52f2ababee260926101aca1c9bf297e",
+    "systemd/stderr.txt": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca",
+    "formal-regression.json": "08eaf2932d46375c90d93e24a160d0fa51c4489867bfe67a4afd7939da79974e",
+    "formal-regression.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "formal-regression.stderr": "e7abfd608324e898766ec1aab0a853ad04642e0dd54ae5747dbc13a47f8dcab9",
+    "runner-snapshots/check.py.txt": "294a61d08ba6b98d8ce44f05a13ac638ad0667007f23ee3a14d4893e33e99d62",
+    "runner-snapshots/check_formal.py.txt": "fbf5ae3ceab586b9a3be22e1d64c336469373d4e35588d7745fbd745960c330d"
+  },
+  "remainingChecklist": {
+    "totalAtTurnStart": 8,
+    "codeDeliveryCompletedThisTurn": [
+      1
+    ],
+    "remaining": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ]
+  }
+}
