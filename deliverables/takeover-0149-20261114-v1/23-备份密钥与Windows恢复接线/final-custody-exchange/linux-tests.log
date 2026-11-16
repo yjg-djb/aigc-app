@@ -1,0 +1,38 @@
+test_boolean_or_unrecognized_rpc_cannot_grant (test_backup_custody.RootTests.test_boolean_or_unrecognized_rpc_cannot_grant) ... ok
+test_changed_receipt_after_signed_proof_refused (test_backup_custody.RootTests.test_changed_receipt_after_signed_proof_refused) ... ok
+test_closed_custody_never_reuses_closed_directory (test_backup_custody.RootTests.test_closed_custody_never_reuses_closed_directory) ... ok
+test_database_identity_changed_refused (test_backup_custody.RootTests.test_database_identity_changed_refused) ... ok
+test_duplicate_seal_is_terminal (test_backup_custody.RootTests.test_duplicate_seal_is_terminal) ... ok
+test_existing_partial_directory_never_reused (test_backup_custody.RootTests.test_existing_partial_directory_never_reused) ... ok
+test_export_material_exact_backup_and_journal_binding (test_backup_custody.RootTests.test_export_material_exact_backup_and_journal_binding) ... ok
+test_foreign_database_receipt_refused (test_backup_custody.RootTests.test_foreign_database_receipt_refused) ... ok
+test_group_or_other_readable_host_key_refused_before_command (test_backup_custody.RootTests.test_group_or_other_readable_host_key_refused_before_command) ... ok
+test_other_operation_receipt_refused (test_backup_custody.RootTests.test_other_operation_receipt_refused) ... ok
+test_persisted_key_tamper_refused (test_backup_custody.RootTests.test_persisted_key_tamper_refused) ... ok
+test_real_host_roundtrip_and_no_plaintext_file (test_backup_custody.RootTests.test_real_host_roundtrip_and_no_plaintext_file) ... ok
+test_revoked_guard_before_key_write (test_backup_custody.RootTests.test_revoked_guard_before_key_write) ... ok
+test_timeout_has_no_secret_exception_payload (test_backup_custody.RootTests.test_timeout_has_no_secret_exception_payload) ... ok
+test_unrelated_ciphertext_never_reaches_decrypt (test_backup_custody.RootTests.test_unrelated_ciphertext_never_reaches_decrypt) ... ok
+test_unsigned_or_missing_recovery_never_passes (test_backup_custody.RootTests.test_unsigned_or_missing_recovery_never_passes) ... ok
+test_valid_signed_proof_is_bound_and_persisted (test_backup_custody.RootTests.test_valid_signed_proof_is_bound_and_persisted) ... ok
+test_wrong_host_credential_name_cannot_decrypt (test_backup_custody.RootTests.test_wrong_host_credential_name_cannot_decrypt) ... ok
+test_wrong_recipient_signature_refused (test_backup_custody.RootTests.test_wrong_recipient_signature_refused) ... ok
+test_continuation_cannot_be_smuggled_into_v1 (test_owner_entry_boundaries.EntryTests.test_continuation_cannot_be_smuggled_into_v1) ... ok
+test_continuation_path_traversal_refused_before_read (test_owner_entry_boundaries.EntryTests.test_continuation_path_traversal_refused_before_read) ... ok
+test_continuation_source_drift_refused (test_owner_entry_boundaries.EntryTests.test_continuation_source_drift_refused) ... ok
+test_exact_sealed_members_accepted (test_owner_entry_boundaries.EntryTests.test_exact_sealed_members_accepted) ... ok
+test_extra_unsealed_file_rejected (test_owner_entry_boundaries.EntryTests.test_extra_unsealed_file_rejected) ... ok
+test_pinned_continuation_accepted_without_execution (test_owner_entry_boundaries.EntryTests.test_pinned_continuation_accepted_without_execution) ... ok
+test_source_drift_after_load_rejected (test_owner_entry_boundaries.EntryTests.test_source_drift_after_load_rejected) ... ok
+test_source_symlink_rejected (test_owner_entry_boundaries.EntryTests.test_source_symlink_rejected) ... ok
+test_unselected_continuation_refused (test_owner_entry_boundaries.EntryTests.test_unselected_continuation_refused) ... ok
+test_wrong_capsule_pin_rejected (test_owner_entry_boundaries.EntryTests.test_wrong_capsule_pin_rejected) ... ok
+test_canonical_frame (test_owner_entry_boundaries.FrameTests.test_canonical_frame) ... ok
+test_descriptor_injection_does_not_leak (test_owner_entry_boundaries.FrameTests.test_descriptor_injection_does_not_leak) ... ok
+test_noncanonical_rejected (test_owner_entry_boundaries.FrameTests.test_noncanonical_rejected) ... ok
+test_truncated_frame_rejected (test_owner_entry_boundaries.FrameTests.test_truncated_frame_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 33 tests in 0.414s
+
+OK

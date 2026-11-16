@@ -468,3 +468,9 @@ ops/launch-release-20261112/test_production_business_continuation.py text eol=lf
 ops/launch-release-20261112/control-source-inputs/maintenance-daily-engine.py text eol=lf
 ops/launch-release-20261112/control-source-inputs/maintenance-backup-engine.py text eol=lf
 deliverables/takeover-0149-20261114-v1/22-*/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+
+# 0149 backup key custody and Windows decryption evidence
+ops/launch-release-20261112/production_backup_custody.py text eol=lf
+ops/launch-release-20261112/test_backup_custody.py text eol=lf
+ops/launch-release-20261112/test_backup_custody_ipc.py text eol=lf
+deliverables/takeover-0149-20261114-v1/23-*/** -text whitespace=trailing-space,space-before-tab,cr-at-eol

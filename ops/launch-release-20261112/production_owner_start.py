@@ -21,7 +21,7 @@ def require(ok, code): M.require(ok, 'PRODUCTION_OWNER_' + code)
 
 class MaintenanceOwnerStart:
     def __init__(self, journal, control, resources, newer, selection, unit_selection,
-                 files, *, authenticate_package, guard, verify_completed=None):
+                 files, *, authenticate_package, guard, verify_completed=None, custody=None):
         require(type(journal) is M.MaintenanceJournal and type(control) is H.HostUnitControl
                 and type(resources) is V.OldRuntimeResources and control.journal is journal
                 and resources.journal is journal, 'ADAPTER_TYPES')
@@ -39,7 +39,7 @@ class MaintenanceOwnerStart:
             authenticate=authenticate_package, guard=self._guard)
         self.server = K.RootControl(journal, self.s, authenticate=self.transition.verify,
             read_state=lambda: resources.read_state(newer), verify_ready=self.verify_ready,
-            verify_completed=verify_completed)
+            verify_completed=verify_completed,custody=custody)
 
     def _guard(self):
         require(self.guard() is True, 'GUARD')
@@ -113,10 +113,15 @@ class MaintenanceOwnerStart:
             wholePackageRehearsal=False, deploymentReady=False)
 
 
-def from_context(context, selection, unit_selection, files, authenticate_package, *, verify_completed=None):
+def from_context(context, selection, unit_selection, files, authenticate_package, *, verify_completed=None,custody=None):
     """Join the exact context/prefix instance after successful template handoff."""
     import production_release_context as A
     require(type(context) is A.ReleaseContext, 'RELEASE_CONTEXT')
+    if custody is not None:
+        import production_backup_custody as Q
+        require(type(custody) is Q.BackupKeyCustody and custody is getattr(context,'backup_custody',None)
+                and custody.operation==context.journal.plan['operationId'],'CUSTODY_CONTEXT')
+        custody.check()
     prefix = context.prefix
     require(prefix.result.get('status') == 'old-runtime-stopped-and-template-handed-off'
             and prefix.journal is context.journal and prefix.newer.pins == context.newer.pins,
@@ -130,7 +135,7 @@ def from_context(context, selection, unit_selection, files, authenticate_package
     # "all resources stopped" predicate must not be reused once DBs are running.
     return MaintenanceOwnerStart(context.journal, prefix.controls.host, prefix.resources, prefix.newer,
         selection, unit_selection, files, authenticate_package=authenticate_package, guard=guard,
-        verify_completed=verify_completed)
+        verify_completed=verify_completed,custody=custody)
 
 
 def render_package(newer, plan, configurations, sources, process):
@@ -207,7 +212,7 @@ def prepare_package(context):
         businessContinuationIncluded=False,deploymentReady=False)
 
 
-def prepared_start(context):
+def prepared_start(context,*,verify_completed=None,custody=None):
     """Use the exact package from this context, never reload a saved selection."""
     require(hasattr(context,'owner_package') and hasattr(context,'entry_install'), 'PACKAGE_REQUIRED')
     bundle = context.owner_package
@@ -215,7 +220,33 @@ def prepared_start(context):
         context.verify();context.entry_install.verify()
         require(selection == bundle['unitSelection'] and files == bundle['unitFiles'], 'PACKAGE_SELECTION_CHANGED')
         return True
-    return from_context(context, bundle['selection'], bundle['unitSelection'], bundle['unitFiles'], authenticate)
+    return from_context(context, bundle['selection'], bundle['unitSelection'], bundle['unitFiles'], authenticate,
+        verify_completed=verify_completed,custody=custody)
+
+
+def prepare_backup_custody(context,recipient_raw,authenticate_recipient):
+    """Bind root sealing to this live context and its pinned recovery public key.
+
+    The final v2 controller supplies authenticated recipient bytes. Existing v1
+    package does not request custody or gain permission to continue business.
+    """
+    import json
+    import production_release_context as A
+    import production_backup_custody as Q
+    require(type(context) is A.ReleaseContext and not hasattr(context,'backup_custody')
+            and callable(authenticate_recipient),'CUSTODY_PREPARE')
+    raw=bytes(recipient_raw)
+    def guard():
+        require(authenticate_recipient(raw) is True,'RECIPIENT_AUTHENTICATION')
+        context.verify();context.prefix.gate.closed();return True
+    guard()
+    require(context.journal.snapshot()['revision'] in (10,14),'CUSTODY_PHASE')
+    directory=context.journal.lease.private/'launch0149-maintenance'/'backup-custody'
+    parent=H.directory(directory.parent)
+    try:os.mkdir(directory.name,0o700,dir_fd=parent);os.fsync(parent)
+    finally:os.close(parent)
+    context.backup_custody=Q.BackupKeyCustody(context.journal.plan['operationId'],directory,json.loads(raw),guard=guard)
+    return context.backup_custody
 
 
 if __name__ == '__main__': raise SystemExit('LAUNCH0149_COMPLETE_SEALED_CONTROLLER_REQUIRED')

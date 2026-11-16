@@ -1,0 +1,390 @@
+test_boolean_or_unrecognized_rpc_cannot_grant (test_backup_custody.RootTests.test_boolean_or_unrecognized_rpc_cannot_grant) ... ok
+test_changed_receipt_after_signed_proof_refused (test_backup_custody.RootTests.test_changed_receipt_after_signed_proof_refused) ... ERROR
+test_duplicate_seal_is_terminal (test_backup_custody.RootTests.test_duplicate_seal_is_terminal) ... ERROR
+test_existing_partial_directory_never_reused (test_backup_custody.RootTests.test_existing_partial_directory_never_reused) ... ERROR
+test_export_material_exact_backup_and_journal_binding (test_backup_custody.RootTests.test_export_material_exact_backup_and_journal_binding) ... ERROR
+test_other_operation_receipt_refused (test_backup_custody.RootTests.test_other_operation_receipt_refused) ... ERROR
+test_persisted_key_tamper_refused (test_backup_custody.RootTests.test_persisted_key_tamper_refused) ... ERROR
+test_real_host_roundtrip_and_no_plaintext_file (test_backup_custody.RootTests.test_real_host_roundtrip_and_no_plaintext_file) ... ERROR
+test_revoked_guard_before_key_write (test_backup_custody.RootTests.test_revoked_guard_before_key_write) ... ok
+test_timeout_has_no_secret_exception_payload (test_backup_custody.RootTests.test_timeout_has_no_secret_exception_payload) ... FAIL
+test_unrelated_ciphertext_never_reaches_decrypt (test_backup_custody.RootTests.test_unrelated_ciphertext_never_reaches_decrypt) ... ERROR
+test_unsigned_or_missing_recovery_never_passes (test_backup_custody.RootTests.test_unsigned_or_missing_recovery_never_passes) ... ERROR
+test_valid_signed_proof_is_bound_and_persisted (test_backup_custody.RootTests.test_valid_signed_proof_is_bound_and_persisted) ... ERROR
+test_wrong_host_credential_name_cannot_decrypt (test_backup_custody.RootTests.test_wrong_host_credential_name_cannot_decrypt) ... ERROR
+test_wrong_recipient_signature_refused (test_backup_custody.RootTests.test_wrong_recipient_signature_refused) ... ERROR
+test_continuation_cannot_be_smuggled_into_v1 (test_owner_entry_boundaries.EntryTests.test_continuation_cannot_be_smuggled_into_v1) ... ok
+test_continuation_path_traversal_refused_before_read (test_owner_entry_boundaries.EntryTests.test_continuation_path_traversal_refused_before_read) ... ok
+test_continuation_source_drift_refused (test_owner_entry_boundaries.EntryTests.test_continuation_source_drift_refused) ... ok
+test_exact_sealed_members_accepted (test_owner_entry_boundaries.EntryTests.test_exact_sealed_members_accepted) ... ok
+test_extra_unsealed_file_rejected (test_owner_entry_boundaries.EntryTests.test_extra_unsealed_file_rejected) ... ok
+test_pinned_continuation_accepted_without_execution (test_owner_entry_boundaries.EntryTests.test_pinned_continuation_accepted_without_execution) ... ok
+test_source_drift_after_load_rejected (test_owner_entry_boundaries.EntryTests.test_source_drift_after_load_rejected) ... ok
+test_source_symlink_rejected (test_owner_entry_boundaries.EntryTests.test_source_symlink_rejected) ... ok
+test_unselected_continuation_refused (test_owner_entry_boundaries.EntryTests.test_unselected_continuation_refused) ... ok
+test_wrong_capsule_pin_rejected (test_owner_entry_boundaries.EntryTests.test_wrong_capsule_pin_rejected) ... ok
+test_canonical_frame (test_owner_entry_boundaries.FrameTests.test_canonical_frame) ... ok
+test_descriptor_injection_does_not_leak (test_owner_entry_boundaries.FrameTests.test_descriptor_injection_does_not_leak) ... ok
+test_noncanonical_rejected (test_owner_entry_boundaries.FrameTests.test_noncanonical_rejected) ... ok
+test_truncated_frame_rejected (test_owner_entry_boundaries.FrameTests.test_truncated_frame_rejected) ... ok
+
+======================================================================
+ERROR: test_changed_receipt_after_signed_proof_refused (test_backup_custody.RootTests.test_changed_receipt_after_signed_proof_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/test_backup_custody.py", line 99, in test_changed_receipt_after_signed_proof_refused
+    envelope=self.export();self.call('verify',signed(self.private,self.public,envelope))
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/test_backup_custody.py", line 54, in export
+    def export(self):self.sealed();return self.call('export',self.receipt)
+                     ~~~~~~~~~~~^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/test_backup_custody.py", line 53, in sealed
+    def sealed(self):return self.call('seal',self.key)
+                            ~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/test_backup_custody.py", line 52, in call
+    def call(self,mode,data):return R.un64(self.work.handle(dict(mode=mode,data=R.b64(data))))
+                                           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/production_backup_custody.py", line 107, in handle
+    sealed = host_crypt('seal',raw,self.name)
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/production_backup_custody.py", line 41, in host_crypt
+    require(stat.S_ISREG(info.st_mode) and info.st_uid == info.st_gid == 0
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            and stat.S_IMODE(info.st_mode) == 0o600 and info.st_nlink == 1, 'HOST_KEY_METADATA')
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/production_backup_custody.py", line 25, in require
+    def require(ok, code): B.require(ok, 'BACKUP_CUSTODY_' + code)
+                           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/maintenance_backup.py", line 24, in require
+    if value is not True:raise ValueError(code)
+                         ^^^^^^^^^^^^^^^^^^^^^^
+ValueError: BACKUP_CUSTODY_HOST_KEY_METADATA
+
+======================================================================
+ERROR: test_duplicate_seal_is_terminal (test_backup_custody.RootTests.test_duplicate_seal_is_terminal)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/test_backup_custody.py", line 65, in test_duplicate_seal_is_terminal
+    value=self.sealed()
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/test_backup_custody.py", line 53, in sealed
+    def sealed(self):return self.call('seal',self.key)
+                            ~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/test_backup_custody.py", line 52, in call
+    def call(self,mode,data):return R.un64(self.work.handle(dict(mode=mode,data=R.b64(data))))
+                                           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/production_backup_custody.py", line 107, in handle
+    sealed = host_crypt('seal',raw,self.name)
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/production_backup_custody.py", line 41, in host_crypt
+    require(stat.S_ISREG(info.st_mode) and info.st_uid == info.st_gid == 0
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            and stat.S_IMODE(info.st_mode) == 0o600 and info.st_nlink == 1, 'HOST_KEY_METADATA')
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/production_backup_custody.py", line 25, in require
+    def require(ok, code): B.require(ok, 'BACKUP_CUSTODY_' + code)
+                           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/maintenance_backup.py", line 24, in require
+    if value is not True:raise ValueError(code)
+                         ^^^^^^^^^^^^^^^^^^^^^^
+ValueError: BACKUP_CUSTODY_HOST_KEY_METADATA
+
+======================================================================
+ERROR: test_existing_partial_directory_never_reused (test_backup_custody.RootTests.test_existing_partial_directory_never_reused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/test_backup_custody.py", line 76, in test_existing_partial_directory_never_reused
+    self.sealed()
+    ~~~~~~~~~~~^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/test_backup_custody.py", line 53, in sealed
+    def sealed(self):return self.call('seal',self.key)
+                            ~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/test_backup_custody.py", line 52, in call
+    def call(self,mode,data):return R.un64(self.work.handle(dict(mode=mode,data=R.b64(data))))
+                                           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/production_backup_custody.py", line 107, in handle
+    sealed = host_crypt('seal',raw,self.name)
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/production_backup_custody.py", line 41, in host_crypt
+    require(stat.S_ISREG(info.st_mode) and info.st_uid == info.st_gid == 0
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            and stat.S_IMODE(info.st_mode) == 0o600 and info.st_nlink == 1, 'HOST_KEY_METADATA')
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/production_backup_custody.py", line 25, in require
+    def require(ok, code): B.require(ok, 'BACKUP_CUSTODY_' + code)
+                           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/maintenance_backup.py", line 24, in require
+    if value is not True:raise ValueError(code)
+                         ^^^^^^^^^^^^^^^^^^^^^^
+ValueError: BACKUP_CUSTODY_HOST_KEY_METADATA
+
+======================================================================
+ERROR: test_export_material_exact_backup_and_journal_binding (test_backup_custody.RootTests.test_export_material_exact_backup_and_journal_binding)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/test_backup_custody.py", line 80, in test_export_material_exact_backup_and_journal_binding
+    raw=self.export();context=json.loads(raw)['context'];payload=json.loads(R.unseal(self.private,raw,context))
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/test_backup_custody.py", line 54, in export
+    def export(self):self.sealed();return self.call('export',self.receipt)
+                     ~~~~~~~~~~~^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/test_backup_custody.py", line 53, in sealed
+    def sealed(self):return self.call('seal',self.key)
+                            ~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/test_backup_custody.py", line 52, in call
+    def call(self,mode,data):return R.un64(self.work.handle(dict(mode=mode,data=R.b64(data))))
+                                           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/production_backup_custody.py", line 107, in handle
+    sealed = host_crypt('seal',raw,self.name)
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/production_backup_custody.py", line 41, in host_crypt
+    require(stat.S_ISREG(info.st_mode) and info.st_uid == info.st_gid == 0
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            and stat.S_IMODE(info.st_mode) == 0o600 and info.st_nlink == 1, 'HOST_KEY_METADATA')
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/production_backup_custody.py", line 25, in require
+    def require(ok, code): B.require(ok, 'BACKUP_CUSTODY_' + code)
+                           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/maintenance_backup.py", line 24, in require
+    if value is not True:raise ValueError(code)
+                         ^^^^^^^^^^^^^^^^^^^^^^
+ValueError: BACKUP_CUSTODY_HOST_KEY_METADATA
+
+======================================================================
+ERROR: test_other_operation_receipt_refused (test_backup_custody.RootTests.test_other_operation_receipt_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/test_backup_custody.py", line 85, in test_other_operation_receipt_refused
+    self.sealed();receipt=json.loads(self.receipt);receipt['operationId']=str(uuid.uuid4())
+    ~~~~~~~~~~~^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/test_backup_custody.py", line 53, in sealed
+    def sealed(self):return self.call('seal',self.key)
+                            ~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/test_backup_custody.py", line 52, in call
+    def call(self,mode,data):return R.un64(self.work.handle(dict(mode=mode,data=R.b64(data))))
+                                           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/production_backup_custody.py", line 107, in handle
+    sealed = host_crypt('seal',raw,self.name)
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/production_backup_custody.py", line 41, in host_crypt
+    require(stat.S_ISREG(info.st_mode) and info.st_uid == info.st_gid == 0
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            and stat.S_IMODE(info.st_mode) == 0o600 and info.st_nlink == 1, 'HOST_KEY_METADATA')
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/production_backup_custody.py", line 25, in require
+    def require(ok, code): B.require(ok, 'BACKUP_CUSTODY_' + code)
+                           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/maintenance_backup.py", line 24, in require
+    if value is not True:raise ValueError(code)
+                         ^^^^^^^^^^^^^^^^^^^^^^
+ValueError: BACKUP_CUSTODY_HOST_KEY_METADATA
+
+======================================================================
+ERROR: test_persisted_key_tamper_refused (test_backup_custody.RootTests.test_persisted_key_tamper_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/test_backup_custody.py", line 73, in test_persisted_key_tamper_refused
+    value=self.sealed();p=self.directory/'key.credential';p.chmod(0o600);p.write_bytes(b'changed');p.chmod(0o400)
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/test_backup_custody.py", line 53, in sealed
+    def sealed(self):return self.call('seal',self.key)
+                            ~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/test_backup_custody.py", line 52, in call
+    def call(self,mode,data):return R.un64(self.work.handle(dict(mode=mode,data=R.b64(data))))
+                                           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/production_backup_custody.py", line 107, in handle
+    sealed = host_crypt('seal',raw,self.name)
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/production_backup_custody.py", line 41, in host_crypt
+    require(stat.S_ISREG(info.st_mode) and info.st_uid == info.st_gid == 0
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            and stat.S_IMODE(info.st_mode) == 0o600 and info.st_nlink == 1, 'HOST_KEY_METADATA')
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/production_backup_custody.py", line 25, in require
+    def require(ok, code): B.require(ok, 'BACKUP_CUSTODY_' + code)
+                           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/maintenance_backup.py", line 24, in require
+    if value is not True:raise ValueError(code)
+                         ^^^^^^^^^^^^^^^^^^^^^^
+ValueError: BACKUP_CUSTODY_HOST_KEY_METADATA
+
+======================================================================
+ERROR: test_real_host_roundtrip_and_no_plaintext_file (test_backup_custody.RootTests.test_real_host_roundtrip_and_no_plaintext_file)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/test_backup_custody.py", line 56, in test_real_host_roundtrip_and_no_plaintext_file
+    value=self.sealed();self.assertEqual(self.call('unseal',value),self.key)
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/test_backup_custody.py", line 53, in sealed
+    def sealed(self):return self.call('seal',self.key)
+                            ~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/test_backup_custody.py", line 52, in call
+    def call(self,mode,data):return R.un64(self.work.handle(dict(mode=mode,data=R.b64(data))))
+                                           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/production_backup_custody.py", line 107, in handle
+    sealed = host_crypt('seal',raw,self.name)
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/production_backup_custody.py", line 41, in host_crypt
+    require(stat.S_ISREG(info.st_mode) and info.st_uid == info.st_gid == 0
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            and stat.S_IMODE(info.st_mode) == 0o600 and info.st_nlink == 1, 'HOST_KEY_METADATA')
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/production_backup_custody.py", line 25, in require
+    def require(ok, code): B.require(ok, 'BACKUP_CUSTODY_' + code)
+                           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/maintenance_backup.py", line 24, in require
+    if value is not True:raise ValueError(code)
+                         ^^^^^^^^^^^^^^^^^^^^^^
+ValueError: BACKUP_CUSTODY_HOST_KEY_METADATA
+
+======================================================================
+ERROR: test_unrelated_ciphertext_never_reaches_decrypt (test_backup_custody.RootTests.test_unrelated_ciphertext_never_reaches_decrypt)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/test_backup_custody.py", line 61, in test_unrelated_ciphertext_never_reaches_decrypt
+    self.sealed()
+    ~~~~~~~~~~~^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/test_backup_custody.py", line 53, in sealed
+    def sealed(self):return self.call('seal',self.key)
+                            ~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/test_backup_custody.py", line 52, in call
+    def call(self,mode,data):return R.un64(self.work.handle(dict(mode=mode,data=R.b64(data))))
+                                           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/production_backup_custody.py", line 107, in handle
+    sealed = host_crypt('seal',raw,self.name)
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/production_backup_custody.py", line 41, in host_crypt
+    require(stat.S_ISREG(info.st_mode) and info.st_uid == info.st_gid == 0
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            and stat.S_IMODE(info.st_mode) == 0o600 and info.st_nlink == 1, 'HOST_KEY_METADATA')
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/production_backup_custody.py", line 25, in require
+    def require(ok, code): B.require(ok, 'BACKUP_CUSTODY_' + code)
+                           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/maintenance_backup.py", line 24, in require
+    if value is not True:raise ValueError(code)
+                         ^^^^^^^^^^^^^^^^^^^^^^
+ValueError: BACKUP_CUSTODY_HOST_KEY_METADATA
+
+======================================================================
+ERROR: test_unsigned_or_missing_recovery_never_passes (test_backup_custody.RootTests.test_unsigned_or_missing_recovery_never_passes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/test_backup_custody.py", line 88, in test_unsigned_or_missing_recovery_never_passes
+    self.export()
+    ~~~~~~~~~~~^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/test_backup_custody.py", line 54, in export
+    def export(self):self.sealed();return self.call('export',self.receipt)
+                     ~~~~~~~~~~~^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/test_backup_custody.py", line 53, in sealed
+    def sealed(self):return self.call('seal',self.key)
+                            ~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/test_backup_custody.py", line 52, in call
+    def call(self,mode,data):return R.un64(self.work.handle(dict(mode=mode,data=R.b64(data))))
+                                           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/production_backup_custody.py", line 107, in handle
+    sealed = host_crypt('seal',raw,self.name)
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/production_backup_custody.py", line 41, in host_crypt
+    require(stat.S_ISREG(info.st_mode) and info.st_uid == info.st_gid == 0
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            and stat.S_IMODE(info.st_mode) == 0o600 and info.st_nlink == 1, 'HOST_KEY_METADATA')
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/production_backup_custody.py", line 25, in require
+    def require(ok, code): B.require(ok, 'BACKUP_CUSTODY_' + code)
+                           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/maintenance_backup.py", line 24, in require
+    if value is not True:raise ValueError(code)
+                         ^^^^^^^^^^^^^^^^^^^^^^
+ValueError: BACKUP_CUSTODY_HOST_KEY_METADATA
+
+======================================================================
+ERROR: test_valid_signed_proof_is_bound_and_persisted (test_backup_custody.RootTests.test_valid_signed_proof_is_bound_and_persisted)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/test_backup_custody.py", line 91, in test_valid_signed_proof_is_bound_and_persisted
+    envelope=self.export();proof=signed(self.private,self.public,envelope)
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/test_backup_custody.py", line 54, in export
+    def export(self):self.sealed();return self.call('export',self.receipt)
+                     ~~~~~~~~~~~^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/test_backup_custody.py", line 53, in sealed
+    def sealed(self):return self.call('seal',self.key)
+                            ~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/test_backup_custody.py", line 52, in call
+    def call(self,mode,data):return R.un64(self.work.handle(dict(mode=mode,data=R.b64(data))))
+                                           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/production_backup_custody.py", line 107, in handle
+    sealed = host_crypt('seal',raw,self.name)
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/production_backup_custody.py", line 41, in host_crypt
+    require(stat.S_ISREG(info.st_mode) and info.st_uid == info.st_gid == 0
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            and stat.S_IMODE(info.st_mode) == 0o600 and info.st_nlink == 1, 'HOST_KEY_METADATA')
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/production_backup_custody.py", line 25, in require
+    def require(ok, code): B.require(ok, 'BACKUP_CUSTODY_' + code)
+                           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/maintenance_backup.py", line 24, in require
+    if value is not True:raise ValueError(code)
+                         ^^^^^^^^^^^^^^^^^^^^^^
+ValueError: BACKUP_CUSTODY_HOST_KEY_METADATA
+
+======================================================================
+ERROR: test_wrong_host_credential_name_cannot_decrypt (test_backup_custody.RootTests.test_wrong_host_credential_name_cannot_decrypt)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/test_backup_custody.py", line 102, in test_wrong_host_credential_name_cannot_decrypt
+    sealed=self.sealed()
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/test_backup_custody.py", line 53, in sealed
+    def sealed(self):return self.call('seal',self.key)
+                            ~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/test_backup_custody.py", line 52, in call
+    def call(self,mode,data):return R.un64(self.work.handle(dict(mode=mode,data=R.b64(data))))
+                                           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/production_backup_custody.py", line 107, in handle
+    sealed = host_crypt('seal',raw,self.name)
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/production_backup_custody.py", line 41, in host_crypt
+    require(stat.S_ISREG(info.st_mode) and info.st_uid == info.st_gid == 0
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            and stat.S_IMODE(info.st_mode) == 0o600 and info.st_nlink == 1, 'HOST_KEY_METADATA')
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/production_backup_custody.py", line 25, in require
+    def require(ok, code): B.require(ok, 'BACKUP_CUSTODY_' + code)
+                           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/maintenance_backup.py", line 24, in require
+    if value is not True:raise ValueError(code)
+                         ^^^^^^^^^^^^^^^^^^^^^^
+ValueError: BACKUP_CUSTODY_HOST_KEY_METADATA
+
+======================================================================
+ERROR: test_wrong_recipient_signature_refused (test_backup_custody.RootTests.test_wrong_recipient_signature_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/test_backup_custody.py", line 95, in test_wrong_recipient_signature_refused
+    envelope=self.export();other,_=recipient()
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/test_backup_custody.py", line 54, in export
+    def export(self):self.sealed();return self.call('export',self.receipt)
+                     ~~~~~~~~~~~^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/test_backup_custody.py", line 53, in sealed
+    def sealed(self):return self.call('seal',self.key)
+                            ~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/test_backup_custody.py", line 52, in call
+    def call(self,mode,data):return R.un64(self.work.handle(dict(mode=mode,data=R.b64(data))))
+                                           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/production_backup_custody.py", line 107, in handle
+    sealed = host_crypt('seal',raw,self.name)
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/production_backup_custody.py", line 41, in host_crypt
+    require(stat.S_ISREG(info.st_mode) and info.st_uid == info.st_gid == 0
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            and stat.S_IMODE(info.st_mode) == 0o600 and info.st_nlink == 1, 'HOST_KEY_METADATA')
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/production_backup_custody.py", line 25, in require
+    def require(ok, code): B.require(ok, 'BACKUP_CUSTODY_' + code)
+                           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/maintenance_backup.py", line 24, in require
+    if value is not True:raise ValueError(code)
+                         ^^^^^^^^^^^^^^^^^^^^^^
+ValueError: BACKUP_CUSTODY_HOST_KEY_METADATA
+
+======================================================================
+FAIL: test_timeout_has_no_secret_exception_payload (test_backup_custody.RootTests.test_timeout_has_no_secret_exception_payload)
+----------------------------------------------------------------------
+ValueError: BACKUP_CUSTODY_HOST_KEY_METADATA
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/run/ido-custody-test-974143b541cb40ebb34e7cb34837bccc/test_backup_custody.py", line 107, in test_timeout_has_no_secret_exception_payload
+    with self.assertRaisesRegex(ValueError,'^BACKUP_CUSTODY_COMMAND_TIMEOUT$'):self.sealed()
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: "^BACKUP_CUSTODY_COMMAND_TIMEOUT$" does not match "BACKUP_CUSTODY_HOST_KEY_METADATA"
+
+----------------------------------------------------------------------
+Ran 29 tests in 0.205s
+
+FAILED (failures=1, errors=12)

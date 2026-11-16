@@ -1,0 +1,41 @@
+{
+  "status": "failed",
+  "windows": {
+    "tests": 23,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "linux": {
+    "status": "failed",
+    "cleanupConfirmed": true,
+    "linuxTests": {
+      "tests": 29,
+      "failures": 1,
+      "errors": 12,
+      "skipped": 0
+    }
+  },
+  "exitCode": 1,
+  "windowsExchangeAccepted": false,
+  "sourcePins": {
+    "production_backup_custody.py": "02213267b57406f85ecc3a09f89763dfaa17f0d0df03e3482d7c759b34946910",
+    "recovery_recipient.py": "d0521408905f7fe2e52f6101acece0e057b9e5f6df057bab68fe80c0c9cc1ec6",
+    "maintenance_backup.py": "f69f83fe84830cb6eaa451a784dd285fed836448ca3bdbc1376c9bc8e23eeb64",
+    "maintenance_owner_channel.py": "9b59a65e9e64ba6abae2ad2624650c4138fd7c37b016f11a1c6e38e9f6a948ae",
+    "deployment_lease.py": "8786d04fc007535831dbbd316711ebbbbb1328f85dd19ea5f17ea8e5da2f6465",
+    "maintenance_journal.py": "ee8a2aaa4ad02064d12bcc71697d13b6a56f1c3c2daaaeca77464f0c8367f3f5",
+    "host_unit_control.py": "d3d87e2ff5b3fb04a453451a39c6b65805885ae9fb9bf9215380f82fbd6ad065",
+    "cooperative_unit_control.py": "c2afdd9dd7a8e337006aeefcda63afe9bdfa47d723797beddfb7951960bec68e",
+    "test_backup_custody.py": "a1e2d3be3df4fe2ab3a38245560bb875ee26a209198f47f1f9c4a1f9f880df65",
+    "test_backup_custody_ipc.py": "2078c59aa1ac17905fd6e6f5fc12b87eb7aad0685cb6bcb3ca13346cd882bb9a",
+    "staged_service_entry.py": "eea026c001760e64920eae7fdbac574d38303250fbca50201f944eed945ca647",
+    "test_owner_entry_boundaries.py": "d1dc0bf5c45937209e36b6e1bcc3389f41ecee0ff6416a59172110b13eb6b8f9"
+  },
+  "sourcePinsStable": true,
+  "productionHostKeyRead": false,
+  "productionRecipientUsed": false,
+  "productionDatabaseRestore": false,
+  "serverActions": 0,
+  "deploymentReady": false
+}

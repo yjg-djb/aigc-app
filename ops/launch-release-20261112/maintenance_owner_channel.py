@@ -1,4 +1,5 @@
 """Live root-maintenance authorization for the selected systemd owner only."""
+import base64
 import hashlib
 import json
 import os
@@ -11,6 +12,7 @@ import subprocess
 import time
 
 LIMIT=16384
+CUSTODY_LIMIT=131072
 FORMAT='ido-launch0149-maintenance-owner-channel-v1'
 
 
@@ -22,9 +24,9 @@ def canonical(value):return json.dumps(value,sort_keys=True,separators=(',',':')
 def sha(raw):return hashlib.sha256(raw).hexdigest()
 
 
-def receive(channel):
-    raw,anc,flags,_=channel.recvmsg(LIMIT+1,0)
-    require(raw and len(raw)<=LIMIT and not anc and not flags&(socket.MSG_TRUNC|socket.MSG_CTRUNC),'FRAME')
+def receive(channel,limit=LIMIT):
+    raw,anc,flags,_=channel.recvmsg(limit+1,0)
+    require(raw and len(raw)<=limit and not anc and not flags&(socket.MSG_TRUNC|socket.MSG_CTRUNC),'FRAME')
     value=json.loads(raw);require(canonical(value)==raw,'CANONICAL');return raw,value
 
 
@@ -62,23 +64,39 @@ class Client:
             value=manager(unit)
             if value['InvocationID']==invocation and str(os.getpid()) in (value['MainPID'],value['ControlPID']):return True
         raise ValueError('OWNER_CHANNEL_STOP_PROCESS')
-    def request(self,action,state):
+    def _exchange(self,action,state,payload=None):
         self.recheck();s=self.s
-        require(action in ('run','ready','continue','completed') and os.geteuid()==s['uid'] and os.getegid()==s['gid'],'CLIENT_IDENTITY')
+        require(action in ('run','ready','continue','completed','backup-custody') and os.geteuid()==s['uid'] and os.getegid()==s['gid'],'CLIENT_IDENTITY')
         path=Path(s['endpoint']);info=path.lstat()
         require(stat.S_ISSOCK(info.st_mode) and info.st_uid==0 and info.st_gid==s['gid']
             and stat.S_IMODE(info.st_mode)==0o660,'SOCKET')
         for parent in path.parents:
             info=parent.lstat();require(stat.S_ISDIR(info.st_mode) and info.st_uid==0 and not info.st_mode&0o022,'SOCKET_PARENT')
-        raw=canonical(dict(format=FORMAT,operationId=s['operationId'],action=action,stateSha256=sha(canonical(state))))
+        value=dict(format=FORMAT,operationId=s['operationId'],action=action,stateSha256=sha(canonical(state)))
+        if action=='backup-custody':value['payload']=payload
+        else:require(payload is None,'PAYLOAD')
+        raw=canonical(value);require(len(raw)<=(CUSTODY_LIMIT if payload is not None else LIMIT),'SIZE')
         with socket.socket(socket.AF_UNIX,socket.SOCK_SEQPACKET) as channel:
             channel.settimeout(20);channel.connect(str(path))
             pid,uid,gid=struct.unpack('3i',channel.getsockopt(socket.SOL_SOCKET,socket.SO_PEERCRED,12))
             require(uid==gid==0 and process(pid)==s['rootProcess'],'ROOT_PEER')
             require(channel.send(raw)==len(raw),'SEND')
-            _,reply=receive(channel)
-            require(reply==dict(requestSha256=sha(raw),allowed=True),'REFUSED')
-        self.recheck();return True
+            _,reply=receive(channel,CUSTODY_LIMIT if payload is not None else LIMIT)
+            expected=dict(requestSha256=sha(raw),allowed=True)
+            if action=='backup-custody':
+                require(type(reply) is dict and type(reply.get('data')) is str,'REPLY')
+                expected['data']=reply['data']
+            require(reply==expected,'REFUSED')
+        self.recheck();return reply
+    def request(self,action,state):
+        require(action in ('run','ready','continue','completed'),'ACTION')
+        self._exchange(action,state);return True
+    def custody(self,mode,raw,state):
+        require(mode in ('seal','unseal','export','verify','check') and type(raw) is bytes and 0<len(raw)<=65536,'CUSTODY_INPUT')
+        reply=self._exchange('backup-custody',state,dict(mode=mode,data=base64.b64encode(raw).decode()))
+        result=base64.b64decode(reply['data'],validate=True)
+        require(base64.b64encode(result).decode()==reply['data'] and 0<len(result)<=65536,'CUSTODY_REPLY')
+        return result
     def guard(self,action,state):
         return self.stop_guard(state) if action=='stop' else self.request(action,state)
 
@@ -90,7 +108,7 @@ class RootControl:
     writers. verify_ready must inspect actual DBs; IPC alone is not readiness.
     Stop-only recovery is independently scoped by the sealed service entry.
     """
-    def __init__(self,journal,selection,*,authenticate,read_state,verify_ready,verify_completed=None):
+    def __init__(self,journal,selection,*,authenticate,read_state,verify_ready,verify_completed=None,custody=None):
         import maintenance_journal as M
         require(type(journal) is M.MaintenanceJournal and os.geteuid()==0 and os.getegid()==0,'ROOT_JOURNAL')
         require(all(callable(x) for x in (authenticate,read_state,verify_ready)),'ADAPTERS')
@@ -100,6 +118,8 @@ class RootControl:
         self.process=None;self.ready=None;self.enabled=False;self.failed=False;self.requests=0
         require(verify_completed is None or callable(verify_completed),'COMPLETION_ADAPTER')
         self.verify_completed=verify_completed;self.continuation=False;self.completed=None
+        require(custody is None or callable(getattr(custody,'handle',None)),'CUSTODY_ADAPTER')
+        self.custody=custody
         path=Path(selection['endpoint']);require(not path.exists() and len(str(path).encode())<108,'ENDPOINT')
         for parent in path.parents:
             info=parent.lstat();require(stat.S_ISDIR(info.st_mode) and info.st_uid==0 and not info.st_mode&0o022,'ENDPOINT_PARENT')
@@ -126,14 +146,21 @@ class RootControl:
                 identity['invocationId']=observed['InvocationID']
                 require(self.process is None or identity==self.process,'PROCESS_CHANGED')
                 authorized=True;self.guard()
-                raw,value=receive(channel)
-                require(type(value) is dict and set(value)=={'format','operationId','action','stateSha256'}
+                raw,value=receive(channel,CUSTODY_LIMIT)
+                custody=type(value) is dict and value.get('action')=='backup-custody'
+                require(custody or len(raw)<=LIMIT,'FRAME')
+                require(type(value) is dict and set(value)==({'format','operationId','action','stateSha256','payload'} if custody else {'format','operationId','action','stateSha256'})
                     and value['format']==FORMAT and value['operationId']==self.s['operationId']
-                    and value['action'] in ('run','ready','continue','completed'),'REQUEST')
+                    and value['action'] in ('run','ready','continue','completed','backup-custody'),'REQUEST')
                 state=self.read_state()
                 require(sha(canonical(state))==value['stateSha256'],'DISK_STATE')
-                self.process=identity
-                if value['action']=='ready':
+                self.process=identity;custody_result=None
+                if custody:
+                    require(self.custody is not None and self.continuation and self.ready is not None and self.completed is None,'CUSTODY_ORDER')
+                    require(self.verify_ready(state)==self.ready,'CUSTODY_DATABASE_CHANGED')
+                    custody_result=self.custody.handle(value['payload'],self.ready['databaseIds'])
+                    require(type(custody_result) is str,'CUSTODY_RESULT')
+                elif value['action']=='ready':
                     result=self.verify_ready(state)
                     require(type(result) is dict and result.get('databaseReady') is True,'DB_NOT_VERIFIED')
                     if self.ready is None:
@@ -158,7 +185,9 @@ class RootControl:
                     H.new_file(self.journal.lease.private/'launch0149-maintenance'/'continuation-verified.json',canonical(result),0o400)
                     self.completed=result
                 self.guard();self.requests+=1
-                reply=canonical(dict(requestSha256=sha(raw),allowed=True))
+                result=dict(requestSha256=sha(raw),allowed=True)
+                if custody:result['data']=custody_result
+                reply=canonical(result);require(len(reply)<=(CUSTODY_LIMIT if custody else LIMIT),'REPLY_SIZE')
                 require(channel.send(reply)==len(reply),'SEND')
             except Exception as error:
                 if authorized:self.failed=True

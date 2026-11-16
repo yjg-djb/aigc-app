@@ -1,0 +1,28 @@
+test_actual_dpapi_reload_and_both_dump_decrypt (test_backup_custody.WindowsTests.test_actual_dpapi_reload_and_both_dump_decrypt) ... ok
+test_challenge_replay_refuses (test_backup_custody.WindowsTests.test_challenge_replay_refuses) ... ok
+test_changed_receipt_refuses (test_backup_custody.WindowsTests.test_changed_receipt_refuses) ... ok
+test_journal_checkpoint_mismatch_refuses (test_backup_custody.WindowsTests.test_journal_checkpoint_mismatch_refuses) ... ok
+test_missing_identity_dump_refuses_without_receipt (test_backup_custody.WindowsTests.test_missing_identity_dump_refuses_without_receipt) ... ok
+test_tampered_identity_ciphertext_refuses (test_backup_custody.WindowsTests.test_tampered_identity_ciphertext_refuses) ... ok
+test_valid_envelope_with_wrong_backup_key_refuses (test_backup_custody.WindowsTests.test_valid_envelope_with_wrong_backup_key_refuses) ... ok
+test_ciphertext_tamper (test_recovery_recipient.EnvelopeTests.test_ciphertext_tamper) ... ok
+test_context_bound (test_recovery_recipient.EnvelopeTests.test_context_bound) ... ok
+test_noncanonical_rejected (test_recovery_recipient.EnvelopeTests.test_noncanonical_rejected) ... ok
+test_nonce_unique (test_recovery_recipient.EnvelopeTests.test_nonce_unique) ... ok
+test_pathlike_challenge (test_recovery_recipient.EnvelopeTests.test_pathlike_challenge) ... ok
+test_payload_bounds (test_recovery_recipient.EnvelopeTests.test_payload_bounds) ... ok
+test_public_pin (test_recovery_recipient.EnvelopeTests.test_public_pin) ... ok
+test_roundtrip (test_recovery_recipient.EnvelopeTests.test_roundtrip) ... ok
+test_wrapped_key_tamper (test_recovery_recipient.EnvelopeTests.test_wrapped_key_tamper) ... ok
+test_wrong_private_key (test_recovery_recipient.EnvelopeTests.test_wrong_private_key) ... ok
+test_ciphertext_persistence_and_signed_receipt (test_recovery_recipient.WindowsTests.test_ciphertext_persistence_and_signed_receipt) ... ok
+test_dpapi_actual_reload (test_recovery_recipient.WindowsTests.test_dpapi_actual_reload) ... ok
+test_existing_directory_refused (test_recovery_recipient.WindowsTests.test_existing_directory_refused) ... ok
+test_no_plaintext_private_file (test_recovery_recipient.WindowsTests.test_no_plaintext_private_file) ... ok
+test_receipt_context_and_signature (test_recovery_recipient.WindowsTests.test_receipt_context_and_signature) ... ok
+test_validator_failure_no_receipt (test_recovery_recipient.WindowsTests.test_validator_failure_no_receipt) ... ok
+
+----------------------------------------------------------------------
+Ran 23 tests in 12.729s
+
+OK

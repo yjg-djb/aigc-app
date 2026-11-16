@@ -169,4 +169,40 @@ class AssemblyTests(unittest.TestCase):
         self.assertEqual(len(calls),1)
 
 
+    def custody_fixture(self,revision=14):
+        import production_backup_custody as Q
+        from cryptography.hazmat.primitives.asymmetric import rsa
+        key=rsa.generate_private_key(public_exponent=65537,key_size=3072)
+        der=key.public_key().public_bytes(Q.R.serialization.Encoding.DER,Q.R.serialization.PublicFormat.SubjectPublicKeyInfo)
+        public=Q.R.canonical(dict(format='ido-recovery-recipient-v1',deploymentId=Q.R.DEPLOYMENT,
+            recipientId=Q.B.sha(der),algorithm='RSA-OAEP-SHA256+AES-256-GCM',publicKeyDer=Q.R.b64(der)))
+        context=object.__new__(A.ReleaseContext)
+        context.verify=lambda:True
+        context.prefix=types.SimpleNamespace(gate=types.SimpleNamespace(closed=lambda:None))
+        context.journal=types.SimpleNamespace(snapshot=lambda:dict(revision=revision),
+            lease=types.SimpleNamespace(private=self.root),plan=dict(operationId=str(uuid.uuid4())))
+        (self.root/'launch0149-maintenance').mkdir(mode=0o700)
+        return context,public
+    def test_custody_factory_binds_current_context_and_rechecks_recipient(self):
+        context,public=self.custody_fixture();allowed=[True]
+        value=S.prepare_backup_custody(context,public,lambda raw:allowed[0] and raw==public)
+        self.handles.append(value);self.assertIs(context.backup_custody,value)
+        self.assertEqual(value.operation,context.journal.plan['operationId']);value.check()
+        allowed[0]=False
+        with self.assertRaisesRegex(ValueError,'RECIPIENT_AUTHENTICATION'):value.check()
+    def test_custody_factory_rejects_unverified_public_before_mutation(self):
+        context,public=self.custody_fixture()
+        with self.assertRaisesRegex(ValueError,'RECIPIENT_AUTHENTICATION'):
+            S.prepare_backup_custody(context,public,lambda _:False)
+        self.assertFalse((self.root/'launch0149-maintenance/backup-custody').exists())
+    def test_custody_factory_requires_template_handoff_phase(self):
+        context,public=self.custody_fixture(revision=0)
+        with self.assertRaisesRegex(ValueError,'CUSTODY_PHASE'):S.prepare_backup_custody(context,public,lambda _:True)
+        self.assertFalse((self.root/'launch0149-maintenance/backup-custody').exists())
+    def test_custody_factory_cannot_reuse_partial_or_existing_context(self):
+        context,public=self.custody_fixture();value=S.prepare_backup_custody(context,public,lambda _:True)
+        self.handles.append(value)
+        with self.assertRaisesRegex(ValueError,'CUSTODY_PREPARE'):S.prepare_backup_custody(context,public,lambda _:True)
+
+
 if __name__=='__main__':unittest.main(verbosity=2)

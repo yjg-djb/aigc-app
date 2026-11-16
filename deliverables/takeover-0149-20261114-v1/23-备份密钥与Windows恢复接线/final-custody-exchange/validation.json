@@ -1,0 +1,58 @@
+{
+  "status": "passed",
+  "windows": {
+    "tests": 23,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "linux": {
+    "status": "passed",
+    "cleanupConfirmed": true,
+    "linuxTests": {
+      "tests": 33,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "integration": {
+      "backupReceiptSha256": "16e641a931a4b2145ce058a22e591819ce9852ea7f907aa425504431fc46c729",
+      "journalRecoveryVerified": false,
+      "migrationAuthorized": false,
+      "pid": 499,
+      "realDatabaseRestore": false,
+      "realHostKeyRoundtrip": true,
+      "status": "passed",
+      "syntheticDumps": true,
+      "uid": 65534,
+      "windowsSignedReceiptAccepted": true,
+      "authenticatedMainProcess": true,
+      "unauthorizedRootPeerRefused": true,
+      "rootProofPersisted": true,
+      "requests": 31,
+      "realSystemd": true
+    }
+  },
+  "exitCode": 0,
+  "windowsExchangeAccepted": true,
+  "sourcePins": {
+    "production_backup_custody.py": "cadd9f384e5b476f6dd1c10105040357765704172b27da34ec3907f3b7e90e70",
+    "recovery_recipient.py": "d0521408905f7fe2e52f6101acece0e057b9e5f6df057bab68fe80c0c9cc1ec6",
+    "maintenance_backup.py": "f69f83fe84830cb6eaa451a784dd285fed836448ca3bdbc1376c9bc8e23eeb64",
+    "maintenance_owner_channel.py": "f406dda45f645b87d7957736c105834f3d411fd51cc3b0e96e9ce1e5116da1f4",
+    "deployment_lease.py": "8786d04fc007535831dbbd316711ebbbbb1328f85dd19ea5f17ea8e5da2f6465",
+    "maintenance_journal.py": "ee8a2aaa4ad02064d12bcc71697d13b6a56f1c3c2daaaeca77464f0c8367f3f5",
+    "host_unit_control.py": "d3d87e2ff5b3fb04a453451a39c6b65805885ae9fb9bf9215380f82fbd6ad065",
+    "cooperative_unit_control.py": "c2afdd9dd7a8e337006aeefcda63afe9bdfa47d723797beddfb7951960bec68e",
+    "test_backup_custody.py": "5680fd4329698b38381f2c474d222ce7311618e9d3e60b91e6f883765031ef25",
+    "test_backup_custody_ipc.py": "cdcc365a25238227abd7d16cd3adb35e7aeac3be69e2089f4cd09f6940dd5ea5",
+    "staged_service_entry.py": "eea026c001760e64920eae7fdbac574d38303250fbca50201f944eed945ca647",
+    "test_owner_entry_boundaries.py": "d1dc0bf5c45937209e36b6e1bcc3389f41ecee0ff6416a59172110b13eb6b8f9"
+  },
+  "sourcePinsStable": true,
+  "productionHostKeyRead": false,
+  "productionRecipientUsed": false,
+  "productionDatabaseRestore": false,
+  "serverActions": 0,
+  "deploymentReady": false
+}
