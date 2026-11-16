@@ -1,0 +1,100 @@
+{
+  "format": "ido-launch0149-execution-package-validation-v1",
+  "status": "packaged-for-rehearsal",
+  "baseline": {
+    "head": "9bf28d6299128523c0faf643d6522a31223860da",
+    "tag": "codex/launch0149-execution-before-20261116-v1",
+    "statusSha256": "7197c9156c9228146d124b23ab8b4c73d61786ff4dbfd31cd0414ebae5dae4b0"
+  },
+  "tests": {
+    "linux": 78,
+    "windows": 11,
+    "preparationRegression": 38,
+    "totalExecutions": 127,
+    "failed": 0,
+    "skipped": 0
+  },
+  "packaging": {
+    "files": 80,
+    "sealedCodeFiles": 75,
+    "frozenInputs": 4,
+    "hostEntry": 1,
+    "actualZipExtracted": true,
+    "importsResolved": true,
+    "corruptionRejected": true,
+    "repeatExtractionRefused": true,
+    "sourceMutationRefused": true,
+    "deterministicArchive": true
+  },
+  "localSystemd": {
+    "cases": 4,
+    "actualUID1000ProcessStopped": true,
+    "notifyAndStopPost": true,
+    "productionHost": false
+  },
+  "windows": {
+    "realDPAPI": true,
+    "realACL": true,
+    "twoSignaturesVerified": true,
+    "encryptedPacketRetained": true,
+    "productionRecipientUsed": false,
+    "databaseDumps": "explicit synthetic fixtures",
+    "actualPostgreSQLRestore": false
+  },
+  "orchestration": "explicit context and owner doubles; not full host execution",
+  "sources": {
+    "ops/launch-release-20261112/export_release_prepare_inputs.py": "35daca9176cf6c10ca78397bbb5922da5fa4d8a8eb732a20ad98d6e9f5189bbb",
+    "ops/launch-release-20261112/host_release_prepare.py": "873a5de9a111aab2cb69b4f99a363e1bc949cf2b62c85053dd8a2480b7480f38",
+    "ops/launch-release-20261112/production_owner_start.py": "b37dfd075024da3ac4ef7d065643933eba0328e9dc168d53f40badf94024b7e0",
+    "ops/launch-release-20261112/production_release_context.py": "b118cb2982c33c4865a2ef93e890c371cfe0a3754f21bdc96ff8a3487568b03d",
+    "ops/launch-release-20261112/execution_bundle.py": "bc51ce9eb8c1db053bdf3f17610cb9f5d2a01864ecf4bc89ae39197ae02144c4",
+    "ops/launch-release-20261112/host_execution_entry.py": "16b2ea986cbb7bf6f1bc4cf87dbc739a28fdebddbd186ebb96c1d0cf94c0f1c4",
+    "ops/launch-release-20261112/host_execution_controller.py": "dc2c80de380f2aa6e7939a9b3ea60b59fe9879ec6b97688dbe33e1ca5124550f",
+    "ops/launch-release-20261112/windows_recovery_accept.py": "224c375e532863bd3f6ded27b5e69eeffc0c58a57a4a6e3afaa3f26948864f60",
+    "ops/launch-release-20261112/build_execution_bundle.py": "56cec9690b0a16f516e1f076cf8b5091084846f6ad5fc2cf61396ed0a3555384",
+    "ops/launch-release-20261112/test_execution_bundle.py": "971cb31af5ebc5d77e2dc9a450e8b86021ad339be5093dccaa6d8a582449e9e1",
+    "ops/launch-release-20261112/test_execution_controller_linux.py": "b5eaa395a7340f492fdff4040a44c3155a609af9be701cc7df01be54fcc76ec5",
+    ".gitattributes": "fd5ead2a780b41bffaae5ecfa8e0c1dbb961efb33378e9573f22793713f315a6"
+  },
+  "evidenceSha256": {
+    "linux-validation.json": "fab54e04acbf709dcf01a862d7606af8054ff5e9a3ab474240af9c261973949f",
+    "linux.stdout": "f628b9476a6a5c026d76270c986a8e35f3547b1c637e3724d2549c78ace096d5",
+    "linux.stderr": "510c7862c87d1bfd42262c9b968e4028f56411504ea79c833d13b391ddf30fca",
+    "formal-regression.json": "44f5fd1dc5454d72f0ca62dec12fbcad2dc1e6781789a27292496ad2d8e3c35a",
+    "formal.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "formal.stderr": "f253a1901a30406f4e2e0691eda3d8b50e2d7fea917c4273ca442c98b4cb49dc",
+    "windows-validation.json": "f24c26a08dd1e50a1dda806f764f26181bad59b086a90eb2b18487d8088db0d8",
+    "windows-tests.log": "9a929b68c68c61b6ca2566a81aab8ee0a7aba6a200ef7babe2534abc07ae1d62",
+    "artifact-validation.json": "920a145aa72de8e60ae2d5816a68e3aa1cb3826c9305569700171f1ff6f75884",
+    "artifact.stdout": "c1ed5dcd2b070c4c97d7c84b66548514689347f46d1097e438cc7e49588c4c08",
+    "artifact.stderr": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+  },
+  "artifact": {
+    "archiveBytes": 9261723,
+    "archiveSha256": "fbc3e42b2a56e087dfccbe26b106d338405a9f11b899bcfbefe49a388da14773",
+    "businessSourceCommit": "5b8f22741c25ff07b4ed0a75aa5667d47695ba01",
+    "deploymentReady": false,
+    "extractorSha256": "9b31a1f6d8ae109829e6774b3dbb98de189c22534f509bc37eac537eb87f3050",
+    "files": 80,
+    "format": "ido-launch0149-execution-artifact-v1",
+    "manifestSha256": "a126d5f11c3ea35ee92e946a6386e33220ee377021ab2aad81ac0e1df37e963a",
+    "mobileBuilds": 0,
+    "serverActions": 0,
+    "status": "packaged-for-rehearsal",
+    "wholePackageRehearsal": false
+  },
+  "remainingSteps": [
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "fullExecutionEntryRehearsed": false,
+  "wholePackageRehearsal": false,
+  "deploymentReady": false,
+  "serverActions": 0,
+  "mobileBuilds": 0,
+  "paidCalls": 0,
+  "cleanupConfirmed": true
+}

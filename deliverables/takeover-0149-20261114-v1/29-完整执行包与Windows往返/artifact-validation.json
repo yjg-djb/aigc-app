@@ -1,0 +1,30 @@
+{
+  "exitCode": 0,
+  "result": {
+    "archiveRoundTrip": true,
+    "repeatExtractionRefused": true,
+    "corruptArchiveRefused": true,
+    "changedSourceRefused": true,
+    "importsResolved": true,
+    "wholePackageRehearsal": false,
+    "serverActions": 0,
+    "files": 80,
+    "cleanupConfirmed": true
+  },
+  "artifact": {
+    "archiveBytes": 9261723,
+    "archiveSha256": "fbc3e42b2a56e087dfccbe26b106d338405a9f11b899bcfbefe49a388da14773",
+    "businessSourceCommit": "5b8f22741c25ff07b4ed0a75aa5667d47695ba01",
+    "deploymentReady": false,
+    "extractorSha256": "9b31a1f6d8ae109829e6774b3dbb98de189c22534f509bc37eac537eb87f3050",
+    "files": 80,
+    "format": "ido-launch0149-execution-artifact-v1",
+    "manifestSha256": "a126d5f11c3ea35ee92e946a6386e33220ee377021ab2aad81ac0e1df37e963a",
+    "mobileBuilds": 0,
+    "serverActions": 0,
+    "status": "packaged-for-rehearsal",
+    "wholePackageRehearsal": false
+  },
+  "reproducibleArchive": true,
+  "extractorSourceSha256": "9b31a1f6d8ae109829e6774b3dbb98de189c22534f509bc37eac537eb87f3050"
+}

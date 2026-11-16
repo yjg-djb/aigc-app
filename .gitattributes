@@ -506,3 +506,13 @@ ops/launch-release-20261112/production_background_tasks.py text eol=lf
 ops/launch-release-20261112/test_periodic_jobs_linux.py text eol=lf
 ops/launch-release-20261112/test_periodic_backup_linux.py text eol=lf
 deliverables/takeover-0149-20261114-v1/28-*/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+
+# 0149 complete execution package
+ops/launch-release-20261112/execution_bundle.py text eol=lf
+ops/launch-release-20261112/host_execution_entry.py text eol=lf
+ops/launch-release-20261112/host_execution_controller.py text eol=lf
+ops/launch-release-20261112/windows_recovery_accept.py text eol=lf
+ops/launch-release-20261112/build_execution_bundle.py text eol=lf
+ops/launch-release-20261112/test_execution_bundle.py text eol=lf
+ops/launch-release-20261112/test_execution_controller_linux.py text eol=lf
+deliverables/takeover-0149-20261114-v1/29-*/** -text whitespace=trailing-space,space-before-tab,cr-at-eol

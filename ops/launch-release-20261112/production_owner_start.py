@@ -84,7 +84,8 @@ class MaintenanceOwnerStart:
             volumeNames=state['resources']['volume'], runtimePins=self.newer.pins,
             mainPid=K.manager(s['main'])['MainPID'])
 
-    def start(self):
+    def start(self, *, pulse=None):
+        require(pulse is None or callable(pulse), 'PULSE_CALLBACK')
         require(not self.used, 'ALREADY_ATTEMPTED')
         self.used = True
         self._guard()
@@ -96,6 +97,7 @@ class MaintenanceOwnerStart:
         deadline = time.monotonic() + 240
         def serve_until(attribute):
             while getattr(self.server, attribute) is None:
+                if pulse is not None:require(pulse() is True, 'PULSE_REFUSED')
                 require(time.monotonic() < deadline and not self.server.failed, 'START_UNCONFIRMED')
                 self.server.serve_one()
         serve_until('process')

@@ -89,3 +89,10 @@
 `production_runtime_guardian.from_context`创建正式`BackgroundTasks`；新备份/留存/certbot按当前操作安装六单元、启动回读三个定时器，全部旧任务隔离保留。周期作业复用原部署锁，绑定当前授权及同一主进程，失败或未完成intent不重做。备份保留7日/4周和注销日志密文，周期密钥封装不冒充Windows独立接收证明。修复维护/运行进程结构比较和授权开入口后的状态冲突。
 
 96项检查通过，包含2场真实本地systemd恢复/停止及启动回执丢失；数据库命令、旧控制对象、context为明确夹具，未证明同包全链。第1/2项代码与定向验证完成；下一项是第3项完整宿主入口和Windows往返，再做第4/5项整包。见[第28段结果与剩余六项](../../deliverables/takeover-0149-20261114-v1/28-新版后台任务恢复/28-结果与剩余六项.md)。服务器未操作，0149未发布。
+
+
+## 第3项完整执行包（2026-11-16）
+
+宿主唯一入口为`host_execution_entry.py`，先验证80文件manifest，进入原`host_release_prepare.prepare(continuation)`，由同一进程把候选文件及校验回调交给`host_execution_controller.run`。context使用本次capsule操作ID；生产guardian工厂必须实例化真实后台任务。维护范围在prefix之前持久化，ExecStopPost支持arm前关入口/按身份停owner及arm后原守护撤权路径。Windows材料/回执由同包入口固定操作传递，root仍实时验签。
+
+封包和127次组件/回归检查完成；尚未做此唯一入口的正常及故障整包演练。第4/5项必须复用正式入口实现，明确测试环境适配，不能用fixture成功或组件结果替代完整业务证据。制品及使用说明见`deliverables/takeover-0149-20261114-v1/29-完整执行包与Windows往返/`。剩余步骤为4～8，服务器0149/daily30未发布。

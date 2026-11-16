@@ -194,7 +194,7 @@ class ReleaseContext:
             if value is not None: value.close()
 
 
-def assemble(B, proof, prepared_files, prepared_pins, staged_modules, module_pins, verify_prepared):
+def assemble(B, proof, prepared_files, prepared_pins, staged_modules, module_pins, verify_prepared, *, operation=None):
     """Fixed-host factory called by the enclosing sealed preparation/controller.
 
     verify_prepared rechecks that run's sealed input sources, exact image IDs and
@@ -218,7 +218,8 @@ def assemble(B, proof, prepared_files, prepared_pins, staged_modules, module_pin
     context = ReleaseContext()
     try:
         context.lease = L.acquire_verified(common, source_guard, contract, M.sha(progress))
-        operation = str(uuid.uuid4())
+        operation = str(uuid.uuid4()) if operation is None else operation
+        require(type(operation) is str and str(uuid.UUID(operation))==operation, 'OPERATION_ID')
         files = D.derive(dict(prepared_files), dict(prepared_pins), staged_modules, module_pins,
                          authority=K.AUTHORITY, operation=operation)
         staged_plan = D.decode(files[D.PLAN])
