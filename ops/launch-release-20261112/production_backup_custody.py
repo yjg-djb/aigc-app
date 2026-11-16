@@ -108,10 +108,10 @@ class BackupKeyCustody:
                     and all(type(v) is str and re.fullmatch('[a-f0-9]{64}',v) for v in database_ids.values()), 'DATABASE_IDS')
             require(self.database_ids is None or self.database_ids==database_ids, 'DATABASE_CHANGED')
             require(type(payload) is dict and set(payload) == {'mode','data'}
-                    and payload['mode'] in ('seal','unseal','export','verify','check','journal-read','recovery-export','recovery-verify','recovery-check'), 'REQUEST')
+                    and payload['mode'] in ('seal','unseal','export','verify','check','journal-read','recovery-export','recovery-verify','recovery-check','recovery-status'), 'REQUEST')
             mode = payload['mode']; raw = R.un64(payload['data'])
             require(R.b64(raw) == payload['data'], 'ENCODING')
-            if mode in ('journal-read','recovery-export','recovery-verify','recovery-check'):
+            if mode in ('journal-read','recovery-export','recovery-verify','recovery-check','recovery-status'):
                 journal = self.journal_recovery
                 require(journal is not None, 'JOURNAL_REQUIRED')
                 journal.check()
@@ -130,6 +130,13 @@ class BackupKeyCustody:
                     journal.accept(journal_proof)
                     self.output.write('recovery-receipt.json',backup_proof);self.proof=backup_proof
                     answer=b'VERIFIED'
+                elif mode == 'recovery-status':
+                    require(self.envelope is not None and journal.envelope is not None and raw == self.receipt, 'STATUS_ORDER')
+                    if self.proof is None:
+                        require(journal.proof is None, 'PARTIAL_PROOF')
+                        answer=b'PENDING'
+                    else:
+                        journal.verified(raw);answer=b'VERIFIED'
                 else:
                     require(self.proof is not None and raw == self.receipt, 'FULL_RECOVERY_REQUIRED')
                     journal.verified(raw);answer=b'VERIFIED'
@@ -185,6 +192,10 @@ class OwnerKeys:
     def export_recovery(self, backup): return self.call('export',B.canonical(backup))
     def accept_recovery(self, signed): return self.call('verify',signed) == b'VERIFIED'
     def check_recovery(self, backup): return self.call('check',B.canonical(backup)) == b'VERIFIED'
+    def recovery_status(self, backup):
+        answer=self.call('recovery-status',B.canonical(backup))
+        require(answer in (b'PENDING',b'VERIFIED'),'RECOVERY_STATUS')
+        return answer == b'VERIFIED'
     def read_journal(self): return decode(self.call('journal-read',b'READ'))
     def export_full(self, backup): return self.call('recovery-export',B.canonical(backup))
     def accept_full(self, signed): return self.call('recovery-verify',signed) == b'VERIFIED'

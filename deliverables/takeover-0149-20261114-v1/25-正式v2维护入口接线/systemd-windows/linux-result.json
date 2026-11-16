@@ -1,0 +1,21 @@
+{
+  "status": "passed",
+  "cleanupConfirmed": true,
+  "integration": {
+    "migrationExecuted": false,
+    "pid": 451,
+    "productionCapsuleLoaded": true,
+    "productionRecoveryWait": true,
+    "realDatabaseRestore": false,
+    "realSystemd": true,
+    "rootDualSignatureAccepted": true,
+    "status": "passed",
+    "syntheticDatabaseAndJournal": true,
+    "uid": 65534,
+    "wholePackageRehearsal": false,
+    "requests": 38,
+    "rootRequestExportUsed": true,
+    "rootAcceptanceUsed": true,
+    "authenticatedMainProcess": true
+  }
+}

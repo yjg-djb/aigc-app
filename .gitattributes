@@ -479,3 +479,10 @@ deliverables/takeover-0149-20261114-v1/23-*/** -text whitespace=trailing-space,s
 ops/launch-release-20261112/production_journal_recovery.py text eol=lf
 ops/launch-release-20261112/test_production_journal_recovery.py text eol=lf
 deliverables/takeover-0149-20261114-v1/24-*/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+
+# 0149 production v2 owner and recovery exchange
+ops/launch-release-20261112/production_owner_maintenance.py text eol=lf
+ops/launch-release-20261112/production_owner_v2.py text eol=lf
+ops/launch-release-20261112/test_production_owner_v2.py text eol=lf
+ops/launch-release-20261112/test_production_v2_ipc.py text eol=lf
+deliverables/takeover-0149-20261114-v1/25-*/** -text whitespace=trailing-space,space-before-tab,cr-at-eol

@@ -1,0 +1,71 @@
+{
+  "format": "ido-launch0149-production-owner-v2-validation-v1",
+  "status": "local-validation-passed",
+  "baseline": {
+    "head": "45267d987a2bbd5de541de4e135d26761d41ea00",
+    "tag": "codex/launch0149-owner-v2-before-20261116-v1",
+    "statusSha256": "7197c9156c9228146d124b23ab8b4c73d61786ff4dbfd31cd0414ebae5dae4b0"
+  },
+  "sources": {
+    "ops/launch-release-20261112/production_owner_start.py": "5bff6678abb5f97dd59d539e97df6cc714be7fe1f60e1d86f1249fc31913f2fc",
+    "ops/launch-release-20261112/production_backup_custody.py": "d99825e047ded44b6f9092357a2685197f465fbe9fc74e2c7b384c5d3bab7846",
+    "ops/launch-release-20261112/maintenance_owner_channel.py": "d2d4adf5c724d182ba2a5db386b197ec46cd776f3bd67eb1bd67f76f3d834521",
+    "ops/launch-release-20261112/export_release_prepare_inputs.py": "2d6b5524ab0efa1665788b5e69e290e69f21c507cb340a5e669d8146d466fb48",
+    "ops/launch-release-20261112/host_release_prepare.py": "fcad69912a8cc66572b948b49d7177a9d504848189f4f5ef93b8aaf509252da6",
+    "ops/launch-release-20261112/production_owner_maintenance.py": "6abc72d36c954ce027cb38de10b9e0cb650ffec25c9565a620f305eea23ced23",
+    "ops/launch-release-20261112/production_owner_v2.py": "a85f1a4eeb1a1041c0cbdf47fba43ae8e564acf7ab7aca3898356de817579bb2",
+    "ops/launch-release-20261112/test_production_owner_v2.py": "cbc1fa40bf80d73cb205506bfd50b84456da1fe76aaff993cc544d6527f098ec",
+    "ops/launch-release-20261112/test_production_v2_ipc.py": "d76176cb8f2a29e4dbc58a91eda4a36774f2d959416bd093efa871507470a3ef"
+  },
+  "sealedCodeFiles": 59,
+  "frozenInputsUnchanged": true,
+  "productionPrepareGeneratesV2": true,
+  "ownerPackageFiles": 12,
+  "tests": {
+    "v2AndAffectedRegression": 110,
+    "formalPrepareRegression": 38,
+    "total": 148
+  },
+  "systemdWindowsExchange": {
+    "migrationExecuted": false,
+    "pid": 451,
+    "productionCapsuleLoaded": true,
+    "productionRecoveryWait": true,
+    "realDatabaseRestore": false,
+    "realSystemd": true,
+    "rootDualSignatureAccepted": true,
+    "status": "passed",
+    "syntheticDatabaseAndJournal": true,
+    "uid": 65534,
+    "wholePackageRehearsal": false,
+    "requests": 38,
+    "rootRequestExportUsed": true,
+    "rootAcceptanceUsed": true,
+    "authenticatedMainProcess": true
+  },
+  "cleanupConfirmed": true,
+  "finalWholeHostEntryConnected": false,
+  "completeExecutionPackage": false,
+  "wholePackageRehearsal": false,
+  "deploymentReady": false,
+  "serverActions": 0,
+  "mobileBuilds": 0,
+  "paidCalls": 0,
+  "originalUnrelatedChanges": 18,
+  "evidenceSha256": {
+    "unit/validation.json": "589582ddcee26e856b595fbb732a5f665a60a706124f57b523122dfd096cc98e",
+    "unit/stdout.bin": "bf32b830cfd5d42245ac3f5e638956b3c8a50819e8e3eccfc81ac64c416c3474",
+    "unit/stderr.bin": "b146b7d13b251f15bf3473d0d5a5aa526e1f0ad2970d8d604871dd9048f61911",
+    "systemd-windows/validation.json": "bb0c81d7a06380f3db7dedaeae1395bc3ba3e404e7875f1bda40c6559e54c13d",
+    "systemd-windows/stdout.bin": "aa27eb170cea69a9c794dd6704349d5d2e162611f81fb3d2c4c84c406d50e9c3",
+    "systemd-windows/stderr.bin": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca",
+    "systemd-windows/linux-result.json": "89576da3f8a48f8745935744ab435034dbad118810bd1e7a80adc16630eb0dbb",
+    "systemd-windows/child-errors.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "formal-regression.json": "1f48bbc82e1efd31bc1444563b2b7dd4c7c3cc45445a003e09d1ec92d48ec919",
+    "formal-regression.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "formal-regression.stderr": "dac2896bba11994a83c0c174c23e17dfb321db796042c76aebe9bc2c12ac9ac8",
+    "runner-snapshots/check.py.txt": "684569ea607b4c66816d503643c38868e128baf3fd0f20b5f3d21c72751cdff6",
+    "runner-snapshots/check_ipc.py.txt": "13f35a74ae5142a92a584cd6981f97c42831946a6c975c78d831c7245fd966ec",
+    "runner-snapshots/check_formal.py.txt": "fbf5ae3ceab586b9a3be22e1d64c336469373d4e35588d7745fbd745960c330d"
+  }
+}

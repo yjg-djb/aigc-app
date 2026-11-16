@@ -138,14 +138,17 @@ def from_context(context, selection, unit_selection, files, authenticate_package
         verify_completed=verify_completed,custody=custody)
 
 
-def render_package(newer, plan, configurations, sources, process):
+def render_package(newer, plan, configurations, sources, process, *, business=False):
     """Pure fixed production paths/credential references; no credential contents.
 
-    v1 entry serves database maintenance only. Adding business continuation
-    requires the v2 sealed adapter; this result cannot claim that work completed.
+    Legacy v1 rendering remains for bounded tests. Production prepare_package
+    selects v2 with the exact reviewed continuation and its dependency closure.
     """
     import production_release_context as A
-    require(set(sources) == {'staged_service_entry.py', 'maintenance_owner_channel.py'}
+    import production_owner_v2 as V2
+    require(type(business) is bool, 'ENTRY_MODE')
+    expected = {'staged_service_entry.py', 'maintenance_owner_channel.py'} | (set(V2.SOURCE_MAP) if business else set())
+    require(set(sources) == expected
             and all(type(v) is bytes and 0 < len(v) <= 1048576 for v in sources.values()), 'ENTRY_SOURCES')
     require(str(newer.root) == A.D.AFTER and set(configurations) == {A.K.MAIN, A.K.RECOVERY}
             and plan['executionId'] == A.K.ID and plan['authoritySha256'] == A.K.AUTHORITY, 'ENTRY_SCOPE')
@@ -159,8 +162,10 @@ def render_package(newer, plan, configurations, sources, process):
     s = dict(operationId=plan['operationId'], executionId=A.K.ID, authoritySha256=A.K.AUTHORITY,
         runtimeDirectory=str(newer.root), runtimePins=dict(newer.pins), planSha256=M.sha(newer.files[A.D.PLAN]),
         main=A.K.MAIN, recovery=A.K.RECOVERY, uid=1000, gid=1000, rootProcess=copy.deepcopy(process), endpoint=str(endpoint))
-    raw = M.canonical(dict(format='ido-launch0149-owner-entry-v1', selection=s,
-        sources={n:dict(bytes=len(b),sha256=M.sha(b)) for n,b in sorted(sources.items())}))
+    capsule = dict(format='ido-launch0149-owner-entry-v2' if business else 'ido-launch0149-owner-entry-v1', selection=s,
+        sources={n:dict(bytes=len(b),sha256=M.sha(b)) for n,b in sorted(sources.items())})
+    if business: capsule['maintenance'] = 'selected_maintenance.py'
+    raw = M.canonical(capsule)
     argv = ['/usr/bin/python3', '-I', '-B', str(package/'staged_service_entry.py')]
     run = argv + ['run', str(package/'capsule.json'), M.sha(raw)]
     stop = argv + ['stop', str(package/'capsule.json'), M.sha(raw)]
@@ -196,10 +201,12 @@ def prepare_package(context):
     require(type(context) is A.ReleaseContext and not hasattr(context, 'entry_install'), 'PACKAGE_CONTEXT')
     context.verify()
     require(context.journal.snapshot()['revision'] == 0, 'PACKAGE_BEFORE_CUTOVER')
+    import production_owner_v2 as V2
     sources = {n:H.read(Path(__file__).with_name(n)) for n in ('staged_service_entry.py','maintenance_owner_channel.py')}
+    sources.update({target:H.read(Path(__file__).parent/source) for target,source in V2.SOURCE_MAP.items()})
     configs = {r['name']:r['configuration'] for r in context.prefix.controls.proof.units
                if r['name'] in (A.K.MAIN,A.K.RECOVERY)}
-    bundle = render_package(context.newer, context.journal.plan, configs, sources, K.process(os.getpid()))
+    bundle = render_package(context.newer, context.journal.plan, configs, sources, K.process(os.getpid()), business=True)
     context.entry_install = A.FreshRuntime(bundle['package'], bundle['sources'], context.verify, admission=False)
     fd = H.directory(bundle['endpoint'].parent.parent)
     try:
@@ -209,7 +216,7 @@ def prepare_package(context):
     context.owner_package = bundle
     return dict(status='maintenance-owner-package-prepared',packageDirectory=str(bundle['package']),
         sourceFiles=len(bundle['sources']),credentialContentsRead=False,unitsInstalled=False,
-        businessContinuationIncluded=False,deploymentReady=False)
+        businessContinuationIncluded=True,independentRecoveryRequired=True,admissionOpeningIncluded=False,deploymentReady=False)
 
 
 def prepared_start(context,*,verify_completed=None,custody=None):
@@ -227,8 +234,8 @@ def prepared_start(context,*,verify_completed=None,custody=None):
 def prepare_backup_custody(context,recipient_raw,authenticate_recipient):
     """Bind root sealing to this live context and its pinned recovery public key.
 
-    The final v2 controller supplies authenticated recipient bytes. Existing v1
-    package does not request custody or gain permission to continue business.
+    The v2 controller supplies authenticated recipient bytes and journal recovery.
+    An optional missing journal can never satisfy the full recovery gate.
     """
     import json
     import production_release_context as A
