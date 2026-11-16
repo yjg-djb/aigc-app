@@ -40,6 +40,13 @@ def process(pid):
         bootId=Path('/proc/sys/kernel/random/boot_id').read_text().strip(),uids=uids,gids=gids)
 
 
+def runtime_identity(identity):
+    """Compare the root runtime channel with the same maintenance process."""
+    require(type(identity) is dict and set(identity)=={'pid','startTicks','bootId','uids','gids','invocationId'}
+        and identity['uids']==identity['gids']==[1000]*4,'RUNTIME_PROCESS_IDENTITY')
+    return dict(pid=identity['pid'],uid=1000,startTicks=identity['startTicks'],bootId=identity['bootId'],invocationId=identity['invocationId'])
+
+
 def manager(unit):
     require(re.fullmatch('[a-zA-Z0-9@_.:-]+\\.service',unit) is not None,'UNIT')
     fields=('Id','MainPID','ControlPID','InvocationID','ActiveState','NRestarts')

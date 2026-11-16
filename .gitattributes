@@ -498,3 +498,11 @@ deliverables/takeover-0149-20261114-v1/26-*/** -text whitespace=trailing-space,s
 ops/launch-release-20261112/production_runtime_guardian.py text eol=lf
 ops/launch-release-20261112/test_production_runtime_guardian.py text eol=lf
 deliverables/takeover-0149-20261114-v1/27-*/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+
+# 0149 periodic jobs and deployment checklist
+ops/launch-release-20261112/periodic_job_entry.py text eol=lf
+ops/launch-release-20261112/periodic_job_actions.py text eol=lf
+ops/launch-release-20261112/production_background_tasks.py text eol=lf
+ops/launch-release-20261112/test_periodic_jobs_linux.py text eol=lf
+ops/launch-release-20261112/test_periodic_backup_linux.py text eol=lf
+deliverables/takeover-0149-20261114-v1/28-*/** -text whitespace=trailing-space,space-before-tab,cr-at-eol

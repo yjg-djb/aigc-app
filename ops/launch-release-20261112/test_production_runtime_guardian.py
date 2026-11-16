@@ -19,7 +19,8 @@ class GuardianTests(unittest.TestCase):
         self.private=self.root/'private';self.private.mkdir(mode=0o700)
         self.state=self.root/'owner';self.state.mkdir(mode=0o700);os.chown(self.state,1000,1000)
         self.operation=str(uuid.uuid4());self.actor=str(uuid.uuid4())
-        self.process=dict(pid=1234,startTicks=777,bootId='test-boot',uids=[1000]*4,gids=[1000]*4,invocationId='f'*32)
+        self.channel_process=dict(pid=1234,startTicks=777,bootId='test-boot',uids=[1000]*4,gids=[1000]*4,invocationId='f'*32)
+        self.process=P.K.runtime_identity(self.channel_process)
         self.ids={'app-db':'a'*64,'identity-db':'b'*64,'api':'c'*64,'agent':'d'*64,'edge':'e'*64,'identity':'f'*64}
         self.pins=dict(manifest='a'*64,template='b'*64)
         self.c=object.__new__(P.X.ReleaseContext)
@@ -33,7 +34,7 @@ class GuardianTests(unittest.TestCase):
         self.owner.s=dict(rootProcess=P.K.process(os.getpid()),main=P.A.MAIN,uid=1000,gid=1000,operationId=self.operation,executionId='execution',authoritySha256='c'*64)
         ready=dict(mainPid='1234',databaseIds={n:self.ids[n] for n in ('app-db','identity-db')})
         completed=dict(maintenanceVerified=True,independentRecoveryVerified=True,operationId=self.operation,databaseIds=ready['databaseIds'],actualLedgerRows=137,containerIds=self.ids)
-        self.owner.server=types.SimpleNamespace(enabled=True,failed=False,ready=ready,process=self.process,guard=Mock(),
+        self.owner.server=types.SimpleNamespace(enabled=True,failed=False,ready=ready,process=self.channel_process,guard=Mock(),
             authenticate=Mock(return_value=True),completed=completed,continuation=True,listener=object(),serve_one=Mock())
         self.owner.resources=types.SimpleNamespace(root=self.state,read_state=Mock(return_value=dict(resources=dict(container=self.ids),pending=None)))
         self.owner.transition=types.SimpleNamespace(verify=Mock(return_value=True))
@@ -165,6 +166,36 @@ class GuardianTests(unittest.TestCase):
         with patch.object(P.A,'root_grant',return_value=(grant,None)):
             self.assertTrue(self.g.verify_acceptance(self.g.control,dict(grantSha256=P.B.sha(grant))))
         log.write.assert_called_once();self.assertTrue(self.g.accepted)
+    def test_opened_new_gate_only_after_this_control_dispatch(self):
+        self.c.prefix=types.SimpleNamespace(gate=types.SimpleNamespace(check=Mock(return_value=True)))
+        old=types.SimpleNamespace(verify=Mock(return_value=False));self.c.older=types.SimpleNamespace(modules={'linux-admission':old})
+        self.assertTrue(self.g.owner_guard())
+        self.gate.verify.return_value=True
+        with self.assertRaisesRegex(ValueError,'NEW_GATE_UNAUTHORIZED'):self.g.owner_guard()
+        self.g.control=types.SimpleNamespace(used={'open'});self.g.worker_proof=self.workers
+        self.assertTrue(self.g.owner_guard())
+        old.verify.return_value=True
+        with self.assertRaisesRegex(ValueError,'OLD_GATE_OPEN'):self.g.owner_guard()
+    def test_control_selection_rebinds_owner_guard(self):
+        control=object.__new__(P.C.RootRuntimeControl);control.lease=self.c.lease;control.selection=self.config['selection'];control.listener=Mock()
+        self.g.control_selected(control)
+        self.assertEqual(self.owner.guard,self.g.owner_guard)
+        self.assertTrue(self.owner.server.authenticate())
+    def test_task_configuration_uses_live_lease_and_distinct_process_shapes(self):
+        import production_background_tasks as T
+        lock=self.private/'lock';fd=os.open(lock,os.O_RDWR|os.O_CREAT|os.O_EXCL,0o600)
+        try:
+            self.c.lease.fd=fd;self.c.newer.files={'ai-deployment-manifest.json':P.B.canonical(dict(apiSourceCommit='e'*40))}
+            specs={r:dict(image='sha256:'+'d'*64,environment={'POSTGRES_USER':'fixture','POSTGRES_DB':r,'POSTGRES_PASSWORD':'MUST_NOT_BE_EXPORTED'}) for r in ('app-db','identity-db')}
+            self.c.newer.modules['linux-docker']=types.SimpleNamespace(RUNTIME=types.SimpleNamespace(render_template=lambda *_:dict(compose={'services':specs})))
+            tasks=object.__new__(T.BackgroundTasks);tasks.context=self.c;tasks.operation=self.operation;tasks.guardian=self.g.unit;tasks.root=self.private/'tasks'
+            with patch.object(T.G,'self_unit',return_value={'InvocationID':'a'*32}):cfg=tasks._configuration(self.process)
+            self.assertEqual(cfg['ownerProcess']['uid'],1000);self.assertEqual(cfg['guardianProcess']['uid'],0)
+            self.assertEqual(cfg['lockIdentity'],[os.fstat(fd).st_dev,os.fstat(fd).st_ino]);self.assertNotIn('MUST_NOT_BE_EXPORTED',json.dumps(cfg))
+            self.assertEqual(cfg['databases']['app-db']['database'],'app-db')
+            with self.assertRaisesRegex(ValueError,'BUSINESS_REQUIRED'):tasks._configuration(self.channel_process)
+        finally:os.close(fd)
+
     def test_absent_report_remains_pending(self):
         self.g.control=object();self.assertFalse(self.g.acceptance_ready(self.g.control,{}))
 

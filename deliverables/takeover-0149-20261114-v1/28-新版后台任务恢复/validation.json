@@ -1,0 +1,65 @@
+{
+  "format": "ido-launch0149-periodic-jobs-validation-v1",
+  "status": "local-validation-passed",
+  "baseline": {
+    "head": "1db72f2261275adae6250855ffa0acd24e297bb3",
+    "tag": "codex/launch0149-workers-before-20261116-v1",
+    "statusSha256": "7197c9156c9228146d124b23ab8b4c73d61786ff4dbfd31cd0414ebae5dae4b0"
+  },
+  "tests": {
+    "linux": 58,
+    "preparationRegression": 38,
+    "total": 96,
+    "failed": 0,
+    "skipped": 0
+  },
+  "realSystemd": {
+    "cases": 2,
+    "productionRestoreMethod": true,
+    "installedUnits": 6,
+    "startedTimers": 3,
+    "guardianStopVerified": true,
+    "startAcknowledgementLossVerified": true,
+    "oldFenceVerification": "explicit transition fixture and unchanged sentinel",
+    "productionContext": false
+  },
+  "backup": {
+    "originalBackupAndRestoreCode": true,
+    "realEncryption": true,
+    "dockerCommands": "explicit fixtures",
+    "actualPostgreSQL": false,
+    "windowsDPAPI": false,
+    "retentionDaily": 7,
+    "retentionWeekly": 4,
+    "independentPeriodicCustodyVerified": false
+  },
+  "sources": {
+    "ops/launch-release-20261112/export_release_prepare_inputs.py": "a1384b4c56a8bee70ae9f327ecfbf79c79468cc228b92ad600e4eabc05ebf95b",
+    "ops/launch-release-20261112/host_release_prepare.py": "b7235bb46b37817067ba59252369dff2d41dfb91aab26b7d6d5e957da8ec07fb",
+    "ops/launch-release-20261112/maintenance_owner_channel.py": "92731f6c7605877bdd215c787012b0a7c6406548cd8fee99902d94d9c0fa2f10",
+    "ops/launch-release-20261112/production_runtime_guardian.py": "d6f70dc7e4f4cb8080950cbae1e3eeb39528971a6e3c7582cbf53123bed6ca2d",
+    "ops/launch-release-20261112/test_production_runtime_guardian.py": "0df77b13ff471520afbefa7b55a1c7ca1afb0629accff4c62adc5d8e16f2dca1",
+    "ops/launch-release-20261112/periodic_job_entry.py": "353a5e31e10c9e3f84721e57154b460de8dcba2135143f26e180e78cb7a2ca84",
+    "ops/launch-release-20261112/periodic_job_actions.py": "bb478a34f297ed9c149cbb492f4eafc5c4e3e9420db951cb0cd10f024d96903a",
+    "ops/launch-release-20261112/production_background_tasks.py": "cf62bda25f34a6a8f926a90eeabf34d06233994f83ceb55d27b71b3d6822188b",
+    "ops/launch-release-20261112/test_periodic_jobs_linux.py": "c30c6bb6220ff05de0a70e7cd4c6bc8a22c8b61e5858471155a7b5c254bd4317",
+    "ops/launch-release-20261112/test_periodic_backup_linux.py": "edb5b93f46c66bf1a4ddff7b998c13105f9b55a00f3b73d09cd2ad2b88982b2e",
+    ".gitattributes": "4a2866e13440d4dae96f7b910f9b2153356cffd6864e6d34006dd5090d3600c1"
+  },
+  "evidenceSha256": {
+    "linux-validation.json": "775e52db33e7e7a3d896550bab3c27e6519042ffbdb936800cd57666331977f1",
+    "linux.stdout": "644124e8de43ab1317b18c17baea63b94749fca3b349cd965df6d225cc975047",
+    "linux.stderr": "95be3faf019407179d9cb603912a2bc0f0c0ee0f6bd85136be2e5e2acec074e9",
+    "formal-regression.json": "12aa518db4ab5b99e7ded5a4b7adccf23fe39a92aae365de0547df17036883ad",
+    "formal.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "formal.stderr": "40cd346ca6605042f0b50c191066e2f4d9f3935d8ebbd2c221d61748b32f1c13"
+  },
+  "sealedCodeFiles": 71,
+  "frozenBusinessInputsChanged": false,
+  "cleanupConfirmed": true,
+  "wholePackageRehearsal": false,
+  "deploymentReady": false,
+  "serverActions": 0,
+  "mobileBuilds": 0,
+  "paidCalls": 0
+}

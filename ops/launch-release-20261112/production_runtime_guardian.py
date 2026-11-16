@@ -67,7 +67,7 @@ class ProductionGuardian:
             and owner.s['uid']==owner.s['gid']==1000 and owner.s['operationId']==self.operation,'OWNER_SELECTION')
         if self.selected_owner is not None:require(owner is self.selected_owner,'OWNER_CHANGED')
         require(owner.server.process is not None,'OWNER_PROCESS')
-        if self.process is not None:require(owner.server.process==self.process,'OWNER_PROCESS_CHANGED')
+        if self.process is not None:require(K.runtime_identity(owner.server.process)==self.process,'OWNER_PROCESS_CHANGED')
         return owner
 
     def configure(self):
@@ -75,7 +75,7 @@ class ProductionGuardian:
         owner=self._owner();owner.server.guard()
         require(self.context.journal.snapshot()['revision']==14,'DATABASE_PHASE')
         manager=A.systemd_identity();process=C.peer_process(int(manager['MainPID']),1000,manager['InvocationID'])
-        require(process==owner.server.process and manager['RuntimeMaxUSec']==C.MAINTENANCE_RUNTIME,'MANAGER')
+        require(process==K.runtime_identity(owner.server.process) and manager['RuntimeMaxUSec']==C.MAINTENANCE_RUNTIME,'MANAGER')
         require(manager['User']==A.SERVICE_USER and manager['Restart']=='no','MANAGER')
         self.process=copy.deepcopy(process);self.selected_owner=owner
         gate=self.context.newer.modules['linux-admission'];require(gate.verify() is False,'GATE_OPEN')
@@ -123,6 +123,15 @@ class ProductionGuardian:
         self.control=control;control.listener.settimeout(.001)
         owner=self._owner();self.original_authenticate=owner.server.authenticate
         owner.server.authenticate=lambda:self.authenticate(self.config['selection'])
+        owner.guard=self.owner_guard
+
+    def owner_guard(self):
+        # The old gate stays closed; only this root control may open the new one.
+        c=self.context;c.verify();c.prefix.gate.check()
+        require(c.older.modules['linux-admission'].verify() is False,'OLD_GATE_OPEN')
+        if c.newer.modules['linux-admission'].verify() is True:
+            require(self.control is not None and 'open' in self.control.used and self.worker_proof is not None,'NEW_GATE_UNAUTHORIZED')
+        return True
 
     def _completed(self,process):
         self.authenticate(self.config['selection']);owner=self._owner()
@@ -231,6 +240,12 @@ class ProductionGuardian:
     def run(self):
         require(not self.started and self.config is not None,'RUN_ONCE');self.started=True
         return G.serve(copy.deepcopy(self.config),self.package,self)
+
+
+def from_context(context,package,actor,*,exchange):
+    """Production factory: real task controller, no optional fixture fallback."""
+    from production_background_tasks import BackgroundTasks
+    return ProductionGuardian(context,package,actor,tasks=BackgroundTasks(context),exchange=exchange)
 
 
 if __name__=='__main__':raise SystemExit('LAUNCH0149_COMPLETE_SEALED_CONTROLLER_REQUIRED')
