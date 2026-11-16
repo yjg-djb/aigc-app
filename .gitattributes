@@ -486,3 +486,10 @@ ops/launch-release-20261112/production_owner_v2.py text eol=lf
 ops/launch-release-20261112/test_production_owner_v2.py text eol=lf
 ops/launch-release-20261112/test_production_v2_ipc.py text eol=lf
 deliverables/takeover-0149-20261114-v1/25-*/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+
+# 0149 production policy, HTTP acceptance and runtime continuation
+ops/launch-release-20261112/production_release_finish.py text eol=lf
+ops/launch-release-20261112/production_http_acceptance.py text eol=lf
+ops/launch-release-20261112/test_production_release_finish.py text eol=lf
+ops/launch-release-20261112/control-source-inputs/sealed-route-checks.py -text whitespace=trailing-space,space-before-tab,cr-at-eol
+deliverables/takeover-0149-20261114-v1/26-*/** -text whitespace=trailing-space,space-before-tab,cr-at-eol

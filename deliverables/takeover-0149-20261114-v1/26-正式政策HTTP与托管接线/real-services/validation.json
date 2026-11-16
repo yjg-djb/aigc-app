@@ -1,0 +1,14 @@
+[
+  {
+    "case": "admission-success",
+    "exitCode": 0,
+    "stdoutSha256": "65d7e92463ba292b7e5dce89c996089cef3fcea6a2a15ef2c2a4ff76ac6b902d",
+    "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "case": "admission-route-failure",
+    "exitCode": 0,
+    "stdoutSha256": "41d47d61cc723ebb929fcf3bd39d90d0e33cf894fe863d40e8a3c6a39e7ff3ee",
+    "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+]

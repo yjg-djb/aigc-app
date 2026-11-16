@@ -1,22 +1,10 @@
 """Same-owner local activation fixture; no production writer authority."""
-import ast
-import hashlib
-import http.client
 import json
 from pathlib import Path
-import re
-import socket
-import time
-import types
 import uuid
 
-ROUTES=('checkout_health','account_deletion_health','unified_route_health','material_edge_health',
-    'recommendation_health','management_domain_health','mainline_route_health','customization_health',
-    'photo_route_health','viewing_history_health','crowdfunding_health','model_card_edge_health')
-
-
 def sources(root,modules):
-    return {**{name:modules/name for name in ('release_activation.py','daily30-control.mjs','test_policy_admission.py','test_runtime_handoff_continuous.py')},
+    return {**{name:modules/name for name in ('release_activation.py','daily30-control.mjs','production_http_acceptance.py','test_policy_admission.py','test_runtime_handoff_continuous.py')},
         'sealed-route-checks.py':root/'.tmp/creation-display-release-20261111-v1/sealed/switch.py'}
 
 
@@ -97,28 +85,6 @@ console.log(JSON.stringify({status:'gate-written',open:v.open}));"""
             sql('UPDATE ai_experience_policy.state SET revision=revision+1 WHERE singleton=true;')
         # There are no production background units in this isolated fixture.
         return dict(evidenceSha256=sha(b'isolated-no-background-writers'),scope='empty-isolated-fixture',productionWorkersRestored=False)
-    health_module=owner._promotion_modules()['linux-health']
-    def request(method,path,headers=None,limit=65536):
-        assert method in ('GET','POST') and path.startswith('/api/') and '\r' not in path and '\n' not in path
-        deadline=time.monotonic()+5;connection=None;response=None
-        try:
-            raw=socket.create_connection(('127.0.0.1',18443),timeout=5)
-            connection=owner.health.context.wrap_socket(raw,server_hostname='staging.fcztcx.com')
-            assert sha(connection.getpeercert(binary_form=True))==owner.health.leaf
-            entries={'Host':'staging.fcztcx.com','Connection':'close','Accept-Encoding':'identity',**(headers or {})}
-            if method=='POST':entries['Content-Length']='0'
-            connection.sendall((method+' /mobile-candidate/app-api'+path+' HTTP/1.1\r\n'+''.join(k+': '+v+'\r\n' for k,v in entries.items())+'\r\n').encode('ascii'))
-            wrapped=health_module.ResponseSocket(connection,deadline);response=http.client.HTTPResponse(wrapped,method=method)
-            response.begin();wrapped.reader.headers=False
-            body=response.read(limit+1);assert len(body)<=limit and not response.headers.defects
-            observations.append(dict(method=method,path=path,headers=headers or {},status=response.status,bodySha256=sha(body)))
-            return response.status,body,response.headers.get('cache-control')
-        except (OSError,http.client.HTTPException) as error:
-            observations.append(dict(method=method,path=path,headers=headers or {},transportFailure=type(error).__name__))
-            raise ValueError('ACCEPTANCE_HTTP_TRANSPORT_FAILED') from None
-        finally:
-            if response:response.close()
-            if connection:connection.close()
     def verify_routes():
         if case=='admission-route-failure':
             # Real service outage after opening; the unchanged HTTP checks must
@@ -127,34 +93,14 @@ console.log(JSON.stringify({status:'gate-written',open:v.open}));"""
             state=json.loads(owner.D.bounded_command(['container','inspect',owner.phase.value['containers']['agent']['id']]))[0]['State']
             assert state['Running'] is False and state['Status']=='exited' and state['ExitCode']==143
             fault.update(agentStopped=True,exitCode=state['ExitCode'])
-        host=types.SimpleNamespace(runtimes={'after':{'manifest':{'apiSourceCommit':owner.plan['compose']['services']['api']['environment']['APP_RELEASE_SHA']}}})
-        host.https=lambda *a,**k:request(*a,**k)[:2]
-        host.https_cache=lambda *a,**k:(lambda v:(v[0],v[2]))(request(*a,**k))
-        tree=ast.parse(Path('/backup-inputs/sealed-route-checks.py').read_bytes())
-        factory=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='host_class')
-        klass=next(n for n in factory.body if isinstance(n,ast.ClassDef))
-        methods={n.name:n for n in klass.body if isinstance(n,ast.FunctionDef) and n.name in ROUTES}
-        assert set(methods)==set(ROUTES)
-        def require(ok,code):
-            if not ok:raise ValueError(code)
-        namespace=dict(require=require,json=json,re=re,D=types.SimpleNamespace(canonical=canonical),
-            CAPABILITIES=dict(contract='commerce-checkout-v2',direct=True,cart=True,submissionIntents=True))
-        done=[]
-        for name in ROUTES:
-            exec(compile(ast.Module(body=[methods[name]],type_ignores=[]),'original-sealed-route-checks','exec'),namespace)
-            types.MethodType(namespace[name],host)();done.append(name)
-        for family in ('wearable','vehicle-product'):
-            for path,expected in [(f'/api/ai/{family}/sources/{kind}/00000000-0000-4000-8000-000000000000/content',401) for kind in ('work','favorite','cart')]+[(f'/api/ai/{family}/source-media/content',401),(f'/api/ai/{family}/source-media/content?access_token='+('A'*43),404)]:
-                status,_,cache=request('GET',path);require(status==expected and cache=='private, no-store','PRIVATE_IMAGE_ACCEPTANCE_FAILED')
-        status,body,_=request('GET','/api/agent-runtime/api/v1/mobile-contract/manifest');v=json.loads(body)
-        require(status==200 and v['managed_service_admission']=={'mode':'internal-test'} and v['real_user_traffic_allowed'] is False,'INTERNAL_ADMISSION_CHANGED')
-        for route,version in (('wearable-display','wearable_display_v1'),('vehicle-catalog-film','vehicle_catalog_film_v1')):
-            status,body,_=request('GET','/api/agent-runtime/api/v1/mobile-contract/'+route)
-            require(status==200 and json.loads(body)==dict(version=version,available=True),'AGENT_CAPABILITY_CHANGED')
+        from production_http_acceptance import Acceptance
+        original=Path('/backup-inputs/sealed-route-checks.py').read_bytes()
+        acceptance=Acceptance(owner,original,sha(original))
+        try:result=acceptance.run()
+        finally:observations.extend(acceptance.observations)
         counts=json.loads(sql("select json_build_object('modelCalls',(select count(*) from agent_model_invocations),'generationJobs',(select count(*) from ai_generation_jobs),'ledgerRows',(select count(*) from app_schema_migrations));"))
         assert counts==dict(modelCalls=0,generationJobs=0,ledgerRows=137),counts
-        return dict(status='all-required-routes-verified',originalGroups=done,http=observations,privateImagesChecked=10,
-            internalTestAdmissionRetained=True,counts=counts)
+        return dict(result,counts=counts)
     kwargs=dict(actor=actor,execute=execute,authenticate=authenticate,read_journal=read_journal,restore_workers=restore_workers,
         open_gate=lambda:change_gate(True),close_gate=lambda:change_gate(False),verify_routes=verify_routes)
     try:
@@ -184,7 +130,7 @@ console.log(JSON.stringify({status:'gate-written',open:v.open}));"""
         else:
             assert opened==1 and workers==1 and fault==dict(agentStopped=True,exitCode=143)
             failed_http=any(row.get('status') in (502,503) for row in observations)
-            transport_failed=(str(error)=='ACCEPTANCE_HTTP_TRANSPORT_FAILED' and any(
+            transport_failed=(str(error)=='RELEASE_HTTP_TRANSPORT_FAILED' and any(
                 row['path']=='/api/agent-runtime/api/v1/mobile-contract/manifest'
                 and row.get('transportFailure') in ('TimeoutError','RemoteDisconnected','ConnectionResetError') for row in observations))
             assert failed_http or transport_failed,(str(error),observations)

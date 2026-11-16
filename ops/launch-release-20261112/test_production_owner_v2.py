@@ -52,7 +52,7 @@ class WaitTests(unittest.TestCase):
         self.output.write('receipt.json',B.canonical(self.backup))
         self.package=types.SimpleNamespace(recheck=Mock())
         self.c=N.Continuation(self.package,None,None,self.backup,{'maintenance_backup':B,
-            'production_backup_custody':Q,'production_business_continuation':None})
+            'production_backup_custody':Q,'production_business_continuation':None,'production_release_finish':None})
         self.owner=types.SimpleNamespace(check=Mock())
         self.keys=types.SimpleNamespace(export_recovery=Mock(return_value=b'backup-ciphertext'),
             export_full=Mock(return_value=b'journal-ciphertext'),recovery_status=Mock(side_effect=[False,False,True]),
@@ -155,10 +155,10 @@ class PackageTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'ENTRY_SOURCES'):S.render_package(newer,plan,configs,self.sources(),{})
     def test_context_rejects_legacy_entry_before_journal_provision(self):
         c=types.SimpleNamespace(owner_package={'sources':{'capsule.json':b'{"format":"ido-launch0149-owner-entry-v1"}'}})
-        with self.assertRaisesRegex(ValueError,'V2_PACKAGE'):V.prepare_start(c,b'',None,None)
+        with self.assertRaisesRegex(ValueError,'V2_PACKAGE'):V.prepare_start(c,b'',None,None,authenticate_release=lambda _:True)
     def test_context_prevents_second_start(self):
         c=types.SimpleNamespace(owner_start=object(),owner_package={})
-        with self.assertRaisesRegex(ValueError,'START_ONCE'):V.prepare_start(c,b'',None,None)
+        with self.assertRaisesRegex(ValueError,'START_ONCE'):V.prepare_start(c,b'',None,None,authenticate_release=lambda _:True)
     def test_production_prepare_installs_v2_exact_members_before_cutover(self):
         import production_release_context as A
         newer,plan,configs,_=self.inputs()
@@ -189,14 +189,14 @@ class PackageTests(unittest.TestCase):
         with patch.object(recovery,'prepare',side_effect=lambda *a:order.append('journal')), \
              patch.object(S,'prepare_backup_custody',side_effect=lambda *a:(order.append('custody') or custody)), \
              patch.object(S,'prepared_start',side_effect=lambda *a,**k:(order.append(('owner',k)) or starter)):
-            self.assertIs(V.prepare_start(context,b'public',lambda _:True,command),starter)
+            self.assertIs(V.prepare_start(context,b'public',lambda _:True,command,authenticate_release=lambda _:True),starter)
         self.assertEqual(order[:2],['journal','custody']);self.assertIs(order[2][1]['custody'],custody)
         self.assertTrue(callable(order[2][1]['verify_completed']));self.assertIs(context.owner_start,starter)
     def test_failed_journal_prevents_custody_and_owner_start(self):
         import production_journal_recovery as recovery
         c=types.SimpleNamespace(owner_package={'sources':{'capsule.json':b'{"format":"ido-launch0149-owner-entry-v2"}'}})
         with patch.object(recovery,'prepare',side_effect=ValueError('JOURNAL_REFUSED')),patch.object(S,'prepare_backup_custody') as custody,patch.object(S,'prepared_start') as start:
-            with self.assertRaisesRegex(ValueError,'JOURNAL_REFUSED'):V.prepare_start(c,b'',None,None)
+            with self.assertRaisesRegex(ValueError,'JOURNAL_REFUSED'):V.prepare_start(c,b'',None,None,authenticate_release=lambda _:True)
         custody.assert_not_called();start.assert_not_called();self.assertFalse(hasattr(c,'owner_start'))
 
 
@@ -212,12 +212,14 @@ class FlowWiringTests(unittest.TestCase):
             journal=types.SimpleNamespace(snapshot=dict(state='fixture')),check=Mock())
         self.flow=types.SimpleNamespace(run=Mock(return_value={'scope':'explicit-wiring-fixture'}))
         self.C=types.SimpleNamespace(engine_from_sources=Mock(return_value=object()),migration_executor=Mock(return_value=object()),BusinessContinuation=Mock(return_value=self.flow))
+        self.F=types.SimpleNamespace(finish=Mock())
         self.c=N.Continuation(self.package,self.client,self.inputs,dict(operationId=self.operation),
-            {'maintenance_backup':B,'production_backup_custody':Q,'production_business_continuation':self.C})
+            {'maintenance_backup':B,'production_backup_custody':Q,'production_business_continuation':self.C,'production_release_finish':self.F})
     def tearDown(self):os.close(self.fd);self.temp.cleanup()
     def test_selected_flow_binds_full_recovery_and_migration_adapters(self):
         self.c(self.owner)
         args=self.C.BusinessContinuation.call_args.kwargs
+        self.F.finish.assert_called_once_with(self.c,self.owner,self.C.engine_from_sources.return_value,self.flow.run.return_value)
         self.assertEqual(args['installation'],'install-missing')
         self.assertIsInstance(args['read_journal'].__self__,Q.OwnerKeys)
         self.assertEqual(args['authenticate_preconditions'].__func__,Q.OwnerKeys.authenticate_preconditions)

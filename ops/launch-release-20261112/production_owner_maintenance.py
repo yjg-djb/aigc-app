@@ -2,7 +2,9 @@
 
 Loaded only by the pinned service capsule. The root controller transports the
 encrypted request to Windows and accepts both signatures on the live channel.
-No fixture source, backup-key fallback, policy publication or ingress opening.
+After independent root DB acceptance, the same owner performs policy publication,
+HTTP acceptance and runtime handoff through the authenticated root controller.
+Fixture sources and backup-key fallbacks are never accepted.
 """
 import importlib
 import json
@@ -24,7 +26,9 @@ def prepare(package, client, inputs, plan):
             and package.sources[package.maintenance] == Path(__file__).read_bytes(), 'SELECTED_SOURCE')
     required = {'production_business_continuation.py', 'production_backup_custody.py',
         'maintenance_backup.py', 'maintenance_migration.py', 'recovery_recipient.py',
-        'daily-engine.py', 'backup-engine.py', 'migration-control.mjs'}
+        'daily-engine.py', 'backup-engine.py', 'migration-control.mjs', 'production_release_finish.py',
+        'production_http_acceptance.py', 'release_activation.py', 'root_runtime_control.py',
+        'deployment_lease.py', 'staged-protocol.py', 'daily30-control.mjs', 'sealed-route-checks.py'}
     require(required <= set(package.sources) and not any(n.startswith(('test_', 'fixture'))
             for n in package.sources), 'PRODUCTION_SOURCES')
     s = package.s
@@ -35,7 +39,8 @@ def prepare(package, client, inputs, plan):
     sys.path.insert(0, str(package.path.parent))
     modules = {}
     for name in ('maintenance_backup', 'maintenance_migration', 'recovery_recipient',
-                 'production_backup_custody', 'production_business_continuation'):
+                 'production_backup_custody', 'production_business_continuation', 'deployment_lease',
+                 'release_activation', 'root_runtime_control', 'production_http_acceptance', 'production_release_finish'):
         existing = sys.modules.get(name)
         if existing is not None:
             require(Path(existing.__file__).resolve() == package.path.parent / (name + '.py'), 'IMPORT_ORIGIN')
@@ -53,6 +58,8 @@ class Continuation:
         self.Q = modules['production_backup_custody']
         self.C = modules['production_business_continuation']
         self.used = self.closed = False
+        self.owner = self.release_root = None
+        self.F = modules['production_release_finish']
 
     def recover(self, owner, keys, directory, backup):
         B = self.B
@@ -85,6 +92,7 @@ class Continuation:
     def __call__(self, owner):
         require(not self.used and not self.closed, 'ALREADY_ATTEMPTED')
         self.used = True
+        self.owner = owner
         self.package.recheck()
         require(owner.inputs is self.inputs and owner.phase.operation == self.plan['operationId']
                 and owner.phase.value['phase'] == 'db-ready', 'OWNER_BINDING')
@@ -118,8 +126,17 @@ class Continuation:
         # The root verifies stored bytes, both recovery signatures, the actual
         # six containers and the live database ledger before acknowledging.
         self.client.request('completed', owner.journal.snapshot)
+        self.F.finish(self, owner, engine, result)
 
-    def close(self): self.closed = True
+    def runtime_guard(self,state):
+        self.package.recheck();owner=self.owner
+        if owner is None or owner.activation is None or owner.activation.runtime is None:return False
+        require(state==owner.journal.snapshot and owner.phase.operation==self.plan['operationId'],'RUNTIME_STATE')
+        owner.activation.runtime.guard();return True
+
+    def close(self):
+        self.closed = True
+        if self.release_root is not None:self.release_root.close()
 
 
 if __name__ == '__main__': raise SystemExit('LAUNCH0149_SEALED_OWNER_ENTRY_REQUIRED')

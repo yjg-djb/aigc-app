@@ -1,0 +1,62 @@
+import ast,base64,hashlib,json,subprocess,sys,tempfile,time,uuid
+from pathlib import Path
+P=Path(__file__).resolve().parent;O=Path('C:/Users/pp/Documents/Codex/ido-account-deletion/ops/launch-release-20261112')
+sys.path.insert(0,str(O));import production_journal_recovery as J
+run=P/('ipc-'+uuid.uuid4().hex);run.mkdir()
+tree=ast.parse((O/'host_release_prepare.py').read_bytes())
+pins=ast.literal_eval(next(n.value for n in tree.body if isinstance(n,ast.Assign) and n.targets[0].id=='CODE_PINS'))
+names={n for n in pins if n.endswith(('.py','.mjs'))}|{'production_owner_v2.py','production_owner_maintenance.py','test_production_v2_ipc.py',
+ 'test_production_journal_recovery.py','test_backup_custody.py','migration-control.mjs'}
+source={n:(O/n).read_bytes() for n in names}
+payload=dict(root='/run/ido-v2-ipc-'+uuid.uuid4().hex,exchange='/mnt/c/'+str(run)[3:].replace('\\','/'),
+             files={n:base64.b64encode(b).decode() for n,b in source.items()})
+script='P='+repr(payload)+'''\nimport base64,json,os,pathlib,shutil,subprocess,sys
+root=pathlib.Path(P['root']);assert root.parent==pathlib.Path('/run') and not root.exists()
+root.mkdir(mode=0o755);identity=(root.stat().st_dev,root.stat().st_ino);mounted=False;report=dict(status='failed',cleanupConfirmed=False)
+try:
+ for n,b in P['files'].items():
+  path=root/n;assert path.resolve().is_relative_to(root.resolve());path.parent.mkdir(mode=0o755,parents=True,exist_ok=True)
+  path.write_bytes(base64.b64decode(b));path.chmod(0o444)
+ secret=root/'host-secret';secret.mkdir(mode=0o700)
+ subprocess.run(['/usr/bin/mount','--bind',str(secret),'/var/lib/systemd'],check=True,capture_output=True);mounted=True
+ subprocess.run(['/usr/bin/systemd-creds','setup'],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+ sys.path.insert(0,str(root))
+ import test_production_v2_ipc as I
+ report['integration']=I.run(root,pathlib.Path(P['exchange']))
+ assert all((root/n).read_bytes()==base64.b64decode(b) for n,b in P['files'].items())
+ report['status']='passed'
+finally:
+ if mounted:subprocess.run(['/usr/bin/umount','/var/lib/systemd'],check=True,capture_output=True)
+ assert root.parent==pathlib.Path('/run') and (root.stat().st_dev,root.stat().st_ino)==identity
+ shutil.rmtree(root);report['cleanupConfirmed']=not root.exists()
+ pathlib.Path(P['exchange'],'linux-result.json').write_text(json.dumps(report,indent=2)+'\\n')
+print(json.dumps(report))
+'''
+with tempfile.TemporaryDirectory(prefix='ido-v2-windows-') as temp:
+ recipient=Path(temp)/'recipient';J.R.initialize(recipient)
+ (run/'public.json').write_bytes((recipient/'recipient-public.json').read_bytes())
+ process=subprocess.Popen(['C:/Windows/System32/wsl.exe','-d','Ubuntu','-u','root','--exec',
+  '/usr/bin/unshare','--mount','--propagation','private','/usr/bin/python3','-I','-B','-'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+ process.stdin.write(script.encode());process.stdin.close();accepted=False;deadline=time.monotonic()+180
+ try:
+  while process.poll() is None:
+   if time.monotonic()>deadline:raise TimeoutError('V2_LOCAL_EXCHANGE_TIMEOUT')
+   if (run/'request.json').exists() and not accepted:
+    data=json.loads((run/'request.json').read_bytes())
+    proof=J.accept_full(recipient,J.R.un64(data['journalEnvelope']),J.R.un64(data['backupEnvelope']),
+      J.R.un64(data['receipt']),{n:J.R.un64(b) for n,b in data['files'].items()})
+    (run/'proof.json').write_bytes(proof);accepted=True
+   time.sleep(.15)
+ finally:
+  if process.poll() is None:process.kill()
+  process.wait(timeout=20)
+  (run/'stdout.bin').write_bytes(process.stdout.read());(run/'stderr.bin').write_bytes(process.stderr.read())
+  process.stdout.close();process.stderr.close()
+report=dict(status='passed' if process.returncode==0 and accepted else 'failed',exitCode=process.returncode,windowsAccepted=accepted,
+ linux=json.loads((run/'linux-result.json').read_bytes()) if (run/'linux-result.json').exists() else None,
+ sourcePins={n:hashlib.sha256(b).hexdigest() for n,b in source.items()},sourcePinsStable=all((O/n).read_bytes()==b for n,b in source.items()),
+ productionRecipientUsed=False,productionHostKeyUsed=False,serverActions=0,deploymentReady=False)
+(run/'validation.json').write_bytes((json.dumps(report,indent=2)+'\n').encode())
+print(json.dumps(dict(path=str(run),status=report['status'],linux=report['linux'])))
+if process.returncode:print((run/'stderr.bin').read_text(errors='replace')[-2200:])
+assert report['status']=='passed' and report['sourcePinsStable'],run

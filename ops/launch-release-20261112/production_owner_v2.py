@@ -17,6 +17,14 @@ import production_backup_custody as Q
 
 SOURCE_MAP = {
     'selected_maintenance.py':'production_owner_maintenance.py',
+    'production_release_finish.py':'production_release_finish.py',
+    'production_http_acceptance.py':'production_http_acceptance.py',
+    'release_activation.py':'release_activation.py',
+    'root_runtime_control.py':'root_runtime_control.py',
+    'deployment_lease.py':'deployment_lease.py',
+    'staged-protocol.py':'staged-protocol.py',
+    'daily30-control.mjs':'daily30-control.mjs',
+    'sealed-route-checks.py':'control-source-inputs/sealed-route-checks.py',
     'production_business_continuation.py':'production_business_continuation.py',
     'production_backup_custody.py':'production_backup_custody.py',
     'maintenance_backup.py':'maintenance_backup.py',
@@ -207,15 +215,19 @@ def verify_completed(context, state, command):
         independentRecoveryVerified=True,admissionOpened=False,daily30Published=False,deploymentReady=False)
 
 
-def prepare_start(context, public_raw, authenticate_recipient, command):
+def prepare_start(context, public_raw, authenticate_recipient, command, *, authenticate_release):
     """After handoff, initialize journal, attach custody and prepare one owner."""
     import production_owner_start as S
     import production_journal_recovery as J
     require(not hasattr(context,'owner_start') and hasattr(context,'owner_package'), 'START_ONCE')
     require(json.loads(context.owner_package['sources']['capsule.json'])['format']=='ido-launch0149-owner-entry-v2', 'V2_PACKAGE')
+    # The enclosing root controller must already have the reviewed guardian,
+    # platform actor and worker-restoration adapters, before any journal write.
+    require(callable(authenticate_release) and authenticate_release(context) is True,'RELEASE_CONTROLLER_REQUIRED')
     provision=S.H.read(Path(__file__).with_name('host-journal-provision.py'))
     J.prepare(context,public_raw,authenticate_recipient,command,provision)
     custody=S.prepare_backup_custody(context,public_raw,authenticate_recipient)
+    require(authenticate_release(context) is True,'RELEASE_CONTROLLER_CHANGED')
     context.owner_start=S.prepared_start(context,
         verify_completed=lambda state:verify_completed(context,state,command),custody=custody)
     return context.owner_start

@@ -140,7 +140,7 @@ class RootRuntimeControl:
     close admission/revoke the grant on its own abrupt death (not provided by
     this library). close remains usable after release authority/window loss.
     """
-    def __init__(self,lease,selection,*,authenticate,gate,authorize_open=None):
+    def __init__(self,lease,selection,*,authenticate,gate,authorize_open=None,release_configuration=None,restore_workers=None):
         require(os.geteuid()==0 and type(lease) is L._Lease,'ROOT_CONTROL_ORIGINAL_ROOT_LEASE')
         require(callable(authenticate) and callable(gate.verify),'ROOT_CONTROL_AUTHENTICATOR')
         require(type(selection) is dict and set(selection)=={'executionId','operationId','authoritySha256','runtimePins',
@@ -152,6 +152,10 @@ class RootRuntimeControl:
         self.lease,self.selection,self.authenticate,self.gate=lease,copy.deepcopy(selection),authenticate,gate
         require(authorize_open is None or callable(authorize_open),'ROOT_CONTROL_OPEN_AUTHORIZER')
         self.authorize_open=authorize_open
+        require((release_configuration is None and restore_workers is None) or
+            (callable(release_configuration) and callable(restore_workers)), 'ROOT_CONTROL_RELEASE_ADAPTERS')
+        self.release_configuration,self.restore_workers=release_configuration,restore_workers
+        self.release_config=None;self.workers=None
         self.pid=os.getpid();self.process=None;self.prepared=None;self.granted=False;self.poisoned=False
         self.used=set();self.listener=None;self.public=None;self.owner=None;self.admission=None;self.log=None
         self.endpoint=Path(selection['endpointDirectory']);self.grant_path=self.endpoint/'runtime-grant.json'
@@ -234,7 +238,7 @@ class RootRuntimeControl:
     def dispatch(self,channel,request):
         require(type(request) is dict and set(request)=={'format','operationId','action','payload'}
             and request['format']==FORMAT and request['operationId']==self.selection['operationId']
-            and request['action'] in ('open','prepare','grant','close'),'ROOT_CONTROL_REQUEST_SCOPE')
+            and request['action'] in ('release-config','restore-workers','open','prepare','grant','close'),'ROOT_CONTROL_REQUEST_SCOPE')
         action=request['action'];process,manager=self.peer(channel,closing=action=='close')
         self.request_authorized=True
         if action=='close':
@@ -244,7 +248,25 @@ class RootRuntimeControl:
         # Claim before any side effect; root record creation is O_EXCL+fsync.
         self.log.write(action+'-attempt.json',B.canonical(dict(request=request,process=process)))
         self.used.add(action);self.process=process
+        if action=='release-config':
+            require(request['payload'] is None and self.release_configuration is not None
+                and self.prepared is None and not self.granted and self.gate.verify() is False,
+                'ROOT_CONTROL_RELEASE_PHASE')
+            from production_release_finish import configuration
+            value=configuration(self.release_configuration(copy.deepcopy(process)),self.selection['operationId'])
+            self.guard();self.log.write('release-configuration.json',B.canonical(value));self.release_config=value
+            return value
+        if action=='restore-workers':
+            require(request['payload'] is None and self.release_config is not None and self.workers is None
+                and self.restore_workers is not None and self.gate.verify() is False,
+                'ROOT_CONTROL_WORKERS_PHASE')
+            from production_release_finish import workers
+            value=workers(self.restore_workers(copy.deepcopy(process)),self.selection['operationId'],self.selection['runtimePins'])
+            self.guard();self.log.write('workers-restored.json',B.canonical(value));self.workers=value
+            return value
         if action=='open':
+            if self.release_configuration is not None:
+                require(self.release_config is not None and self.workers is not None,'ROOT_CONTROL_WORKERS_REQUIRED')
             require(request['payload'] is None and self.authorize_open is not None
                 and self.prepared is None and not self.granted,'ROOT_CONTROL_OPEN_PHASE')
             self.recheck_paths();require(self.gate.verify() is False,'ROOT_CONTROL_ALREADY_OPEN')
@@ -352,7 +374,7 @@ class Client:
             _,reply=receive(channel)
             require(reply.get('requestSha256')==B.sha(raw) and type(reply.get('result')) is dict,'ROOT_CONTROL_CLIENT_RESPONSE')
             value=reply['result']
-            require(value.get('status')=={'open':'admission-opened','prepare':'runtime-limit-released','grant':'runtime-grant-written','close':'admission-closed'}[action],
+            require(value.get('status')=={'release-config':'release-configuration','restore-workers':'release-workers-restored','open':'admission-opened','prepare':'runtime-limit-released','grant':'runtime-grant-written','close':'admission-closed'}[action],
                 value.get('code','ROOT_CONTROL_CLIENT_REFUSED'))
             return value
     def close_admission(self,gate):

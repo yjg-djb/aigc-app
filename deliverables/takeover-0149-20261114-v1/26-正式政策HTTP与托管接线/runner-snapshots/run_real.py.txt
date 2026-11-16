@@ -1,0 +1,17 @@
+import hashlib,json,os,subprocess,sys,uuid
+from pathlib import Path
+P=Path(__file__).resolve().parent;R=Path('C:/Users/pp/Documents/Codex/ido-account-deletion')
+run=P/('real-services-'+uuid.uuid4().hex);run.mkdir()
+print(json.dumps(dict(status='started',path=str(run))),flush=True)
+env=dict(os.environ,IDO_STAGED_TEST_REPOSITORY=str(R));results=[]
+for case in ('admission-success','admission-route-failure'):
+    print(json.dumps(dict(status='running',case=case)),flush=True)
+    result=subprocess.run([sys.executable,'-X','utf8','-B','ops/launch-release-20261112/test_staged_owner_linux.py','--real-services-local',
+        '.tmp/maintenance-backup-dependencies-6fb7e16abd2d4003949c080fc1dc97eb/receipt.json',case],cwd=R,env=env,capture_output=True,timeout=1200)
+    (run/(case+'.stdout')).write_bytes(result.stdout);(run/(case+'.stderr')).write_bytes(result.stderr)
+    row=dict(case=case,exitCode=result.returncode,stdoutSha256=hashlib.sha256(result.stdout).hexdigest(),stderrSha256=hashlib.sha256(result.stderr).hexdigest())
+    results.append(row);(run/'validation.json').write_text(json.dumps(results,indent=2)+'\n',encoding='utf8')
+    print(json.dumps(dict(status='passed' if result.returncode==0 else 'failed',**row)),flush=True)
+    if result.returncode:
+        print(result.stderr.decode(errors='replace')[-7000:],flush=True);sys.exit(result.returncode)
+print(json.dumps(dict(status='both-passed',path=str(run))),flush=True)

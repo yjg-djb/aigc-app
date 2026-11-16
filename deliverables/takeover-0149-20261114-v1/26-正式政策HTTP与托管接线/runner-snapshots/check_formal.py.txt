@@ -1,0 +1,11 @@
+import hashlib,json,subprocess,sys
+from pathlib import Path
+P=Path(__file__).resolve().parent;O=Path('C:/Users/pp/Documents/Codex/ido-account-deletion/ops/launch-release-20261112')
+names=('test_release_prepare','test_staged_runtime_derive','test_production_prefix_contract')
+r=subprocess.run([sys.executable,'-X','utf8','-B','-m','unittest',*names],cwd=O,capture_output=True,timeout=120)
+(P/'formal-regression.stdout').write_bytes(r.stdout);(P/'formal-regression.stderr').write_bytes(r.stderr)
+assert r.returncode==0 and b'Ran 38 tests' in r.stderr and b'OK' in r.stderr
+(P/'formal-regression.json').write_text(json.dumps(dict(status='passed',exitCode=r.returncode,tests=38,
+    suites=names,hostSourceSha256=hashlib.sha256((O/'host_release_prepare.py').read_bytes()).hexdigest(),
+    stdoutSha256=hashlib.sha256(r.stdout).hexdigest(),stderrSha256=hashlib.sha256(r.stderr).hexdigest()),indent=2)+'\n',encoding='utf8')
+print(r.stderr.decode(errors='replace'));raise SystemExit(r.returncode)
