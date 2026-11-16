@@ -1,0 +1,16 @@
+{
+  "status": "passed",
+  "unitTests": 31,
+  "preparationRegression": 20,
+  "sourcePins": {
+    "ops/launch-release-20261112/retention_control_sources.py": "8161a4d075a8d8e6669f02afbc1bd61a03818ab1b39706cf4e2ea360405deb2a",
+    "ops/launch-release-20261112/test_retention_control_sources.py": "528f398af497763b9d5f4a701134abbde8a5f21ebbc40ee5c2a9dd8631ff3ea8",
+    "ops/launch-release-20261112/control-source-inputs/retention-units.json": "58a5cfd078456528abc5ae129451e6a24d503ea1ef60af0d8e627d92726a4c4f",
+    "ops/launch-release-20261112/host_release_prepare.py": "dfd837cf114e2395b75be0acca75307fec989375feac0087603b5d3fc0ffd972",
+    "ops/launch-release-20261112/release_prepare.py": "228cfe3dcc359965332cbe753c4ed2aaf4150a300156c66ea1202336b630f11e",
+    "ops/launch-release-20261112/export_release_prepare_inputs.py": "313dc142707d5b8951773bfbab9306320b777f097a0c7ebf9a9a7142ab6190f3"
+  },
+  "formalLogSha256": "f556208ab1b92c7e19936bb5e7efa4e4c76426bff63e05e171cd092a83241aca",
+  "productionHostExecuted": false,
+  "deploymentReady": false
+}

@@ -1,0 +1,14 @@
+{
+  "status": "passed",
+  "unitTests": 17,
+  "wrapperRefusalCases": 2,
+  "shellSyntaxVerified": true,
+  "productionHostExecuted": false,
+  "commandSha256": "f673c298c88774849ae5e1baf0173df0815d9421982f72730e0f2e4b82bc451e",
+  "sourcePins": {
+    "signer_boundary_observation.py": "306c6c8a7eedfc0d0824bc94ab59ef13c890cca94bd1ce2a599df34e06a66f18",
+    "test_signer_boundary_observation.py": "cb042398e3bf1228d8fb6ae2b4c2c80097cf28b5ec16b4173cdae9e3500782c3"
+  },
+  "inspectionFixtureExplicit": true,
+  "credentialValuesNotReturned": true
+}

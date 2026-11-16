@@ -1,0 +1,16 @@
+{
+  "format": "ido-launch0149-signer-boundary-command-v1",
+  "commandSha256": "f673c298c88774849ae5e1baf0173df0815d9421982f72730e0f2e4b82bc451e",
+  "commandBytes": 21318,
+  "combinedSha256": "2f7e25494d7c0d80236587b5e053b6c5ff79ecb121a1be4a83bb388aa44b144f",
+  "wrapperSha256": "5c27e6dc1d7318702bcaded235fbac3e2ff2d3f6f0a7df244182b5db1b1e8659",
+  "modulePins": {
+    "remaining_host_observation.py": "86bf333da7587b8fa0603b96f88562c45e58c03ae301f704343071c620167f71",
+    "signer_boundary_observation.py": "306c6c8a7eedfc0d0824bc94ab59ef13c890cca94bd1ce2a599df34e06a66f18"
+  },
+  "rootFixedHost": true,
+  "serverCommandsExecutedByUser": true,
+  "productionHostExecuted": false,
+  "sourceAuthenticated": false,
+  "deploymentReady": false
+}

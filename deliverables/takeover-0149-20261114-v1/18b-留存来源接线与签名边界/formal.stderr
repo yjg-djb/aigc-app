@@ -1,0 +1,56 @@
+test_80_legacy_current_core_separate (test_retention_control_sources.Tests.test_80_legacy_current_core_separate) ... ok
+test_additional_service (test_retention_control_sources.Tests.test_additional_service) ... ok
+test_binding_changes_stop_to_observe (test_retention_control_sources.Tests.test_binding_changes_stop_to_observe) ... ok
+test_binding_missing_current (test_retention_control_sources.Tests.test_binding_missing_current) ... ok
+test_binding_missing_legacy (test_retention_control_sources.Tests.test_binding_missing_legacy) ... ok
+test_binding_missing_source (test_retention_control_sources.Tests.test_binding_missing_source) ... ok
+test_binding_never_full_grant (test_retention_control_sources.Tests.test_binding_never_full_grant) ... ok
+test_catalog_is_bound (test_retention_control_sources.Tests.test_catalog_is_bound) ... ok
+test_changed_start (test_retention_control_sources.Tests.test_changed_start) ... ok
+test_changed_unit_bytes (test_retention_control_sources.Tests.test_changed_unit_bytes) ... ok
+test_extra_socket (test_retention_control_sources.Tests.test_extra_socket) ... ok
+test_extra_start_pre (test_retention_control_sources.Tests.test_extra_start_pre) ... ok
+test_extra_stop (test_retention_control_sources.Tests.test_extra_stop) ... ok
+test_extra_stop_post (test_retention_control_sources.Tests.test_extra_stop_post) ... ok
+test_failure_reboot (test_retention_control_sources.Tests.test_failure_reboot) ... ok
+test_inventory_budget_rejects (test_retention_control_sources.Tests.test_inventory_budget_rejects) ... ok
+test_inventory_includes_unloaded_units_and_new_triggers (test_retention_control_sources.Tests.test_inventory_includes_unloaded_units_and_new_triggers) ... ok
+test_kill_process_only (test_retention_control_sources.Tests.test_kill_process_only) ... ok
+test_missing_unit (test_retention_control_sources.Tests.test_missing_unit) ... ok
+test_need_reload (test_retention_control_sources.Tests.test_need_reload) ... ok
+test_new_timer_schedule (test_retention_control_sources.Tests.test_new_timer_schedule) ... ok
+test_on_failure (test_retention_control_sources.Tests.test_on_failure) ... ok
+test_override (test_retention_control_sources.Tests.test_override) ... ok
+test_recheck_config_drift (test_retention_control_sources.Tests.test_recheck_config_drift) ... ok
+test_recheck_inventory_drift (test_retention_control_sources.Tests.test_recheck_inventory_drift) ... ok
+test_recheck_unit_drift (test_retention_control_sources.Tests.test_recheck_unit_drift) ... ok
+test_requires_application (test_retention_control_sources.Tests.test_requires_application) ... ok
+test_restart (test_retention_control_sources.Tests.test_restart) ... ok
+test_stop_refused (test_retention_control_sources.Tests.test_stop_refused) ... ok
+test_transient (test_retention_control_sources.Tests.test_transient) ... ok
+test_wrong_timer_target (test_retention_control_sources.Tests.test_wrong_timer_target) ... ok
+test_agent_failure_retains_api_and_no_runtime (test_release_prepare.PrepareTests.test_agent_failure_retains_api_and_no_runtime) ... ok
+test_api_failure_never_calls_agent (test_release_prepare.PrepareTests.test_api_failure_never_calls_agent) ... ok
+test_bad_public_refused_before_build (test_release_prepare.PrepareTests.test_bad_public_refused_before_build) ... ok
+test_bad_web_refused_before_build (test_release_prepare.PrepareTests.test_bad_web_refused_before_build) ... ok
+test_candidate_disappears (test_release_prepare.PrepareTests.test_candidate_disappears) ... ok
+test_context_changes_after_api (test_release_prepare.PrepareTests.test_context_changes_after_api) ... ok
+test_cross_source_refused (test_release_prepare.PrepareTests.test_cross_source_refused) ... ok
+test_engine_changes_after_api (test_release_prepare.PrepareTests.test_engine_changes_after_api) ... ok
+test_host_input_pins (test_release_prepare.PrepareTests.test_host_input_pins) ... ok
+test_ledger_bytes_mismatch (test_release_prepare.PrepareTests.test_ledger_bytes_mismatch) ... ok
+test_ledger_semantic_mismatch (test_release_prepare.PrepareTests.test_ledger_semantic_mismatch) ... ok
+test_no_service_side_effect_receipt_allowed (test_release_prepare.PrepareTests.test_no_service_side_effect_receipt_allowed) ... ok
+test_nonempty_job_refused (test_release_prepare.PrepareTests.test_nonempty_job_refused) ... ok
+test_replay_joins_two_results_and_exact_runtime (test_release_prepare.PrepareTests.test_replay_joins_two_results_and_exact_runtime) ... ok
+test_runtime_changes_after_api (test_release_prepare.PrepareTests.test_runtime_changes_after_api) ... ok
+test_scope_cannot_upgrade_replay (test_release_prepare.PrepareTests.test_scope_cannot_upgrade_replay) ... ok
+test_web_member_corruption (test_release_prepare.PrepareTests.test_web_member_corruption) ... ok
+test_wrong_agent_layers (test_release_prepare.PrepareTests.test_wrong_agent_layers) ... ok
+test_wrong_api_layer_count (test_release_prepare.PrepareTests.test_wrong_api_layer_count) ... ok
+test_wrong_baseline_image (test_release_prepare.PrepareTests.test_wrong_baseline_image) ... ok
+
+----------------------------------------------------------------------
+Ran 51 tests in 4.249s
+
+OK

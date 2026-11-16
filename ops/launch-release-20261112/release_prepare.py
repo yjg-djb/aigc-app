@@ -82,6 +82,9 @@ def prepare(*,adapter,job,D,M,web_bundle,recipient_raw):
    controls=before['report'].get('coreControls')
    require(type(controls) is dict and controls.get('status')=='three-core-domains-authenticated' and controls.get('completeHostWriterClosure') is False,'CONTROL_SOURCES')
    result['coreControlSources']=controls
+   legacy=before['report'].get('legacyRetentionControls')
+   require(type(legacy) is dict and legacy.get('status')=='legacy-retention-suppression-sources-authenticated' and legacy.get('historicalUnits')==80 and legacy.get('completeHostWriterClosure') is False,'LEGACY_RETENTION_SOURCES')
+   result['legacyRetentionControlSources']=legacy
   record(job,'prepared',result);return result
  except BaseException as error:
   code=str(error);code=code if re.fullmatch('[A-Z0-9_]{1,120}',code) else type(error).__name__

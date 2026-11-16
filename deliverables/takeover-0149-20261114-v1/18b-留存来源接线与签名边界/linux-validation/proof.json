@@ -1,0 +1,115 @@
+{
+  "status": "passed",
+  "unitTests": 31,
+  "skipped": 0,
+  "realManagerCases": [
+    {
+      "unitType": "service",
+      "configuration": {
+        "Id": "ido0149-retention-source-aa1b2b2bffb84d8bbc7ec697d59bf90c.service",
+        "LoadState": "loaded",
+        "FragmentPath": "/etc/systemd/system/ido0149-retention-source-aa1b2b2bffb84d8bbc7ec697d59bf90c.service",
+        "DropInPaths": [],
+        "NeedDaemonReload": false,
+        "Transient": false,
+        "RefuseManualStart": false,
+        "RefuseManualStop": false,
+        "Conditions": [],
+        "Asserts": [],
+        "Requires": [
+          "sysinit.target",
+          "system.slice"
+        ],
+        "Wants": [],
+        "BindsTo": [],
+        "PartOf": [],
+        "OnFailure": [],
+        "OnSuccess": [],
+        "FailureAction": "none",
+        "SuccessAction": "none",
+        "StopWhenUnneeded": false,
+        "service": {
+          "Type": "oneshot",
+          "User": "root",
+          "Group": "",
+          "Restart": "no",
+          "KillMode": "control-group",
+          "WatchdogUSec": 0,
+          "ExecStartPre": [],
+          "ExecStart": [
+            [
+              "/usr/bin/python3",
+              [
+                "/usr/bin/python3",
+                "-I",
+                "-B",
+                "/var/lib/ido-ai-deployment-34bcd68236c945dcaa6c181b1d505867/account-erasure-switch-20261102-v3/maintenance.py",
+                "prune-account-erasure"
+              ],
+              false
+            ]
+          ],
+          "ExecStartPost": [],
+          "ExecStop": [],
+          "ExecStopPost": [],
+          "ExecReload": []
+        }
+      },
+      "neverStarted": true
+    },
+    {
+      "unitType": "timer",
+      "configuration": {
+        "Id": "ido0149-retention-source-aa1b2b2bffb84d8bbc7ec697d59bf90c.timer",
+        "LoadState": "loaded",
+        "FragmentPath": "/etc/systemd/system/ido0149-retention-source-aa1b2b2bffb84d8bbc7ec697d59bf90c.timer",
+        "DropInPaths": [],
+        "NeedDaemonReload": false,
+        "Transient": false,
+        "RefuseManualStart": false,
+        "RefuseManualStop": false,
+        "Conditions": [],
+        "Asserts": [],
+        "Requires": [
+          "sysinit.target"
+        ],
+        "Wants": [],
+        "BindsTo": [],
+        "PartOf": [],
+        "OnFailure": [],
+        "OnSuccess": [],
+        "FailureAction": "none",
+        "SuccessAction": "none",
+        "StopWhenUnneeded": false,
+        "timer": {
+          "Unit": "ido0149-retention-source-aa1b2b2bffb84d8bbc7ec697d59bf90c.service",
+          "TimersMonotonic": [],
+          "TimersCalendar": [
+            [
+              "OnCalendar",
+              "*-*-* 04:20:00 Asia/Shanghai"
+            ]
+          ],
+          "AccuracyUSec": 60000000,
+          "RandomizedDelayUSec": 600000000,
+          "Persistent": true,
+          "WakeSystem": false,
+          "RemainAfterElapse": true
+        }
+      },
+      "neverStarted": true
+    }
+  ],
+  "productionHostExecuted": false,
+  "servicesStarted": 0,
+  "databaseWrites": 0,
+  "sourcePins": {
+    "retention_control_sources.py": "8161a4d075a8d8e6669f02afbc1bd61a03818ab1b39706cf4e2ea360405deb2a",
+    "test_retention_control_sources.py": "528f398af497763b9d5f4a701134abbde8a5f21ebbc40ee5c2a9dd8631ff3ea8",
+    "control-source-inputs/retention-units.json": "58a5cfd078456528abc5ae129451e6a24d503ea1ef60af0d8e627d92726a4c4f",
+    "host_unit_control.py": "1e7da88c4f28d58c3dc6e398d0cab8d2a16e6185a76e4891e20d163f8e30468c",
+    "cooperative_unit_control.py": "c2afdd9dd7a8e337006aeefcda63afe9bdfa47d723797beddfb7951960bec68e",
+    "maintenance_journal.py": "ee8a2aaa4ad02064d12bcc71697d13b6a56f1c3c2daaaeca77464f0c8367f3f5"
+  },
+  "localUnitsCleaned": 2
+}

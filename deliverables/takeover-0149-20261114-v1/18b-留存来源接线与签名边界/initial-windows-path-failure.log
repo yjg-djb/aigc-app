@@ -1,0 +1,549 @@
+test_80_legacy_current_core_separate (__main__.Tests.test_80_legacy_current_core_separate) ... ERROR
+test_additional_service (__main__.Tests.test_additional_service) ... ok
+test_binding_changes_stop_to_observe (__main__.Tests.test_binding_changes_stop_to_observe) ... ERROR
+test_binding_missing_current (__main__.Tests.test_binding_missing_current) ... ERROR
+test_binding_missing_legacy (__main__.Tests.test_binding_missing_legacy) ... ERROR
+test_binding_missing_source (__main__.Tests.test_binding_missing_source) ... ERROR
+test_binding_never_full_grant (__main__.Tests.test_binding_never_full_grant) ... ERROR
+test_catalog_is_bound (__main__.Tests.test_catalog_is_bound) ... ok
+test_changed_start (__main__.Tests.test_changed_start) ... ERROR
+test_changed_unit_bytes (__main__.Tests.test_changed_unit_bytes) ... ERROR
+test_extra_socket (__main__.Tests.test_extra_socket) ... ok
+test_extra_start_pre (__main__.Tests.test_extra_start_pre) ... ERROR
+test_extra_stop (__main__.Tests.test_extra_stop) ... ERROR
+test_extra_stop_post (__main__.Tests.test_extra_stop_post) ... ERROR
+test_failure_reboot (__main__.Tests.test_failure_reboot) ... ERROR
+test_inventory_budget_rejects (__main__.Tests.test_inventory_budget_rejects) ... ok
+test_inventory_includes_unloaded_units_and_new_triggers (__main__.Tests.test_inventory_includes_unloaded_units_and_new_triggers) ... ok
+test_kill_process_only (__main__.Tests.test_kill_process_only) ... ERROR
+test_missing_unit (__main__.Tests.test_missing_unit) ... ok
+test_need_reload (__main__.Tests.test_need_reload) ... ERROR
+test_new_timer_schedule (__main__.Tests.test_new_timer_schedule) ... ERROR
+test_on_failure (__main__.Tests.test_on_failure) ... ERROR
+test_override (__main__.Tests.test_override) ... ERROR
+test_recheck_config_drift (__main__.Tests.test_recheck_config_drift) ... ERROR
+test_recheck_inventory_drift (__main__.Tests.test_recheck_inventory_drift) ... ERROR
+test_recheck_unit_drift (__main__.Tests.test_recheck_unit_drift) ... ERROR
+test_requires_application (__main__.Tests.test_requires_application) ... ERROR
+test_restart (__main__.Tests.test_restart) ... ERROR
+test_stop_refused (__main__.Tests.test_stop_refused) ... ERROR
+test_transient (__main__.Tests.test_transient) ... ERROR
+test_wrong_timer_target (__main__.Tests.test_wrong_timer_target) ... ERROR
+
+======================================================================
+ERROR: test_80_legacy_current_core_separate (__main__.Tests.test_80_legacy_current_core_separate)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 34, in test_80_legacy_current_core_separate
+    proof=self.observe();c=proof.contribution();self.assertEqual(len(c['units']),80)
+          ^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 27, in observe
+    def observe(self):return S.observe(RAW,read=self.read,configuration=lambda n:copy.deepcopy(self.configs[n]),discover=lambda:list(self.names))
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\retention_control_sources.py", line 83, in observe
+    path=SYSTEMD+name;raw=read(Path(path));require(raw==row['content'].encode(),'UNIT_BYTES')
+                          ^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 26, in read
+    def read(self,p):self.reads.append(str(p));return self.files[str(p)]
+                                                      ~~~~~~~~~~^^^^^^^^
+KeyError: '\\etc\\systemd\\system\\ido-account-erasure-retention-34bcd68236c945dcaa6c181b1d505867.service'
+
+======================================================================
+ERROR: test_binding_changes_stop_to_observe (__main__.Tests.test_binding_changes_stop_to_observe)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 77, in test_binding_changes_stop_to_observe
+    p,c,i=self.contract();c['units'][0]['control']='observe'
+          ^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 68, in contract
+    p=self.observe();part=p.contribution();inv=dict(format='ido-maintenance-trigger-inventory-v1',domains=[part['domain'],dict(role='review33-retention')]);ir=S.canonical(inv)
+      ^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 27, in observe
+    def observe(self):return S.observe(RAW,read=self.read,configuration=lambda n:copy.deepcopy(self.configs[n]),discover=lambda:list(self.names))
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\retention_control_sources.py", line 83, in observe
+    path=SYSTEMD+name;raw=read(Path(path));require(raw==row['content'].encode(),'UNIT_BYTES')
+                          ^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 26, in read
+    def read(self,p):self.reads.append(str(p));return self.files[str(p)]
+                                                      ~~~~~~~~~~^^^^^^^^
+KeyError: '\\etc\\systemd\\system\\ido-account-erasure-retention-34bcd68236c945dcaa6c181b1d505867.service'
+
+======================================================================
+ERROR: test_binding_missing_current (__main__.Tests.test_binding_missing_current)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 80, in test_binding_missing_current
+    p,c,i=self.contract();c['units'].pop()
+          ^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 68, in contract
+    p=self.observe();part=p.contribution();inv=dict(format='ido-maintenance-trigger-inventory-v1',domains=[part['domain'],dict(role='review33-retention')]);ir=S.canonical(inv)
+      ^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 27, in observe
+    def observe(self):return S.observe(RAW,read=self.read,configuration=lambda n:copy.deepcopy(self.configs[n]),discover=lambda:list(self.names))
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\retention_control_sources.py", line 83, in observe
+    path=SYSTEMD+name;raw=read(Path(path));require(raw==row['content'].encode(),'UNIT_BYTES')
+                          ^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 26, in read
+    def read(self,p):self.reads.append(str(p));return self.files[str(p)]
+                                                      ~~~~~~~~~~^^^^^^^^
+KeyError: '\\etc\\systemd\\system\\ido-account-erasure-retention-34bcd68236c945dcaa6c181b1d505867.service'
+
+======================================================================
+ERROR: test_binding_missing_legacy (__main__.Tests.test_binding_missing_legacy)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 74, in test_binding_missing_legacy
+    p,c,i=self.contract();c['units'].pop(0)
+          ^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 68, in contract
+    p=self.observe();part=p.contribution();inv=dict(format='ido-maintenance-trigger-inventory-v1',domains=[part['domain'],dict(role='review33-retention')]);ir=S.canonical(inv)
+      ^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 27, in observe
+    def observe(self):return S.observe(RAW,read=self.read,configuration=lambda n:copy.deepcopy(self.configs[n]),discover=lambda:list(self.names))
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\retention_control_sources.py", line 83, in observe
+    path=SYSTEMD+name;raw=read(Path(path));require(raw==row['content'].encode(),'UNIT_BYTES')
+                          ^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 26, in read
+    def read(self,p):self.reads.append(str(p));return self.files[str(p)]
+                                                      ~~~~~~~~~~^^^^^^^^
+KeyError: '\\etc\\systemd\\system\\ido-account-erasure-retention-34bcd68236c945dcaa6c181b1d505867.service'
+
+======================================================================
+ERROR: test_binding_missing_source (__main__.Tests.test_binding_missing_source)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 83, in test_binding_missing_source
+    p,c,i=self.contract();c['sources'].pop(next(iter(c['sources'])))
+          ^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 68, in contract
+    p=self.observe();part=p.contribution();inv=dict(format='ido-maintenance-trigger-inventory-v1',domains=[part['domain'],dict(role='review33-retention')]);ir=S.canonical(inv)
+      ^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 27, in observe
+    def observe(self):return S.observe(RAW,read=self.read,configuration=lambda n:copy.deepcopy(self.configs[n]),discover=lambda:list(self.names))
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\retention_control_sources.py", line 83, in observe
+    path=SYSTEMD+name;raw=read(Path(path));require(raw==row['content'].encode(),'UNIT_BYTES')
+                          ^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 26, in read
+    def read(self,p):self.reads.append(str(p));return self.files[str(p)]
+                                                      ~~~~~~~~~~^^^^^^^^
+KeyError: '\\etc\\systemd\\system\\ido-account-erasure-retention-34bcd68236c945dcaa6c181b1d505867.service'
+
+======================================================================
+ERROR: test_binding_never_full_grant (__main__.Tests.test_binding_never_full_grant)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 72, in test_binding_never_full_grant
+    p,c,i=self.contract();self.assertEqual(p.verify_binding(S.canonical(c),i),dict(legacyRetentionBindingVerified=True,completeContractAuthenticated=False))
+          ^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 68, in contract
+    p=self.observe();part=p.contribution();inv=dict(format='ido-maintenance-trigger-inventory-v1',domains=[part['domain'],dict(role='review33-retention')]);ir=S.canonical(inv)
+      ^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 27, in observe
+    def observe(self):return S.observe(RAW,read=self.read,configuration=lambda n:copy.deepcopy(self.configs[n]),discover=lambda:list(self.names))
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\retention_control_sources.py", line 83, in observe
+    path=SYSTEMD+name;raw=read(Path(path));require(raw==row['content'].encode(),'UNIT_BYTES')
+                          ^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 26, in read
+    def read(self,p):self.reads.append(str(p));return self.files[str(p)]
+                                                      ~~~~~~~~~~^^^^^^^^
+KeyError: '\\etc\\systemd\\system\\ido-account-erasure-retention-34bcd68236c945dcaa6c181b1d505867.service'
+
+======================================================================
+ERROR: test_changed_start (__main__.Tests.test_changed_start)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 53, in test_changed_start
+    def test_changed_start(self):self.configs[self.service]['service']['ExecStart'][0][1].append('--other');self.reject('MANAGER_START')
+                                                                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 29, in reject
+    with self.assertRaisesRegex(ValueError,code):self.observe()
+                                                 ^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 27, in observe
+    def observe(self):return S.observe(RAW,read=self.read,configuration=lambda n:copy.deepcopy(self.configs[n]),discover=lambda:list(self.names))
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\retention_control_sources.py", line 83, in observe
+    path=SYSTEMD+name;raw=read(Path(path));require(raw==row['content'].encode(),'UNIT_BYTES')
+                          ^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 26, in read
+    def read(self,p):self.reads.append(str(p));return self.files[str(p)]
+                                                      ~~~~~~~~~~^^^^^^^^
+KeyError: '\\etc\\systemd\\system\\ido-account-erasure-retention-34bcd68236c945dcaa6c181b1d505867.service'
+
+======================================================================
+ERROR: test_changed_unit_bytes (__main__.Tests.test_changed_unit_bytes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 42, in test_changed_unit_bytes
+    def test_changed_unit_bytes(self):self.files[S.SYSTEMD+self.service]+=b'\nExecStop=/bin/false\n';self.reject('UNIT_BYTES')
+                                                                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 29, in reject
+    with self.assertRaisesRegex(ValueError,code):self.observe()
+                                                 ^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 27, in observe
+    def observe(self):return S.observe(RAW,read=self.read,configuration=lambda n:copy.deepcopy(self.configs[n]),discover=lambda:list(self.names))
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\retention_control_sources.py", line 83, in observe
+    path=SYSTEMD+name;raw=read(Path(path));require(raw==row['content'].encode(),'UNIT_BYTES')
+                          ^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 26, in read
+    def read(self,p):self.reads.append(str(p));return self.files[str(p)]
+                                                      ~~~~~~~~~~^^^^^^^^
+KeyError: '\\etc\\systemd\\system\\ido-account-erasure-retention-34bcd68236c945dcaa6c181b1d505867.service'
+
+======================================================================
+ERROR: test_extra_start_pre (__main__.Tests.test_extra_start_pre)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 52, in test_extra_start_pre
+    def test_extra_start_pre(self):self.configs[self.service]['service']['ExecStartPre']=[['/bin/true',['/bin/true'],False]];self.reject('MANAGER_STOP_OR_EXTRA_COMMAND')
+                                                                                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 29, in reject
+    with self.assertRaisesRegex(ValueError,code):self.observe()
+                                                 ^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 27, in observe
+    def observe(self):return S.observe(RAW,read=self.read,configuration=lambda n:copy.deepcopy(self.configs[n]),discover=lambda:list(self.names))
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\retention_control_sources.py", line 83, in observe
+    path=SYSTEMD+name;raw=read(Path(path));require(raw==row['content'].encode(),'UNIT_BYTES')
+                          ^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 26, in read
+    def read(self,p):self.reads.append(str(p));return self.files[str(p)]
+                                                      ~~~~~~~~~~^^^^^^^^
+KeyError: '\\etc\\systemd\\system\\ido-account-erasure-retention-34bcd68236c945dcaa6c181b1d505867.service'
+
+======================================================================
+ERROR: test_extra_stop (__main__.Tests.test_extra_stop)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 50, in test_extra_stop
+    def test_extra_stop(self):self.configs[self.service]['service']['ExecStop']=[['/bin/sh',['/bin/sh','-c','echo unexpected'],False]];self.reject('MANAGER_STOP_OR_EXTRA_COMMAND')
+                                                                                                                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 29, in reject
+    with self.assertRaisesRegex(ValueError,code):self.observe()
+                                                 ^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 27, in observe
+    def observe(self):return S.observe(RAW,read=self.read,configuration=lambda n:copy.deepcopy(self.configs[n]),discover=lambda:list(self.names))
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\retention_control_sources.py", line 83, in observe
+    path=SYSTEMD+name;raw=read(Path(path));require(raw==row['content'].encode(),'UNIT_BYTES')
+                          ^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 26, in read
+    def read(self,p):self.reads.append(str(p));return self.files[str(p)]
+                                                      ~~~~~~~~~~^^^^^^^^
+KeyError: '\\etc\\systemd\\system\\ido-account-erasure-retention-34bcd68236c945dcaa6c181b1d505867.service'
+
+======================================================================
+ERROR: test_extra_stop_post (__main__.Tests.test_extra_stop_post)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 51, in test_extra_stop_post
+    def test_extra_stop_post(self):self.configs[self.service]['service']['ExecStopPost']=[['/bin/true',['/bin/true'],False]];self.reject('MANAGER_STOP_OR_EXTRA_COMMAND')
+                                                                                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 29, in reject
+    with self.assertRaisesRegex(ValueError,code):self.observe()
+                                                 ^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 27, in observe
+    def observe(self):return S.observe(RAW,read=self.read,configuration=lambda n:copy.deepcopy(self.configs[n]),discover=lambda:list(self.names))
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\retention_control_sources.py", line 83, in observe
+    path=SYSTEMD+name;raw=read(Path(path));require(raw==row['content'].encode(),'UNIT_BYTES')
+                          ^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 26, in read
+    def read(self,p):self.reads.append(str(p));return self.files[str(p)]
+                                                      ~~~~~~~~~~^^^^^^^^
+KeyError: '\\etc\\systemd\\system\\ido-account-erasure-retention-34bcd68236c945dcaa6c181b1d505867.service'
+
+======================================================================
+ERROR: test_failure_reboot (__main__.Tests.test_failure_reboot)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 49, in test_failure_reboot
+    def test_failure_reboot(self):self.configs[self.service]['FailureAction']='reboot';self.reject('MANAGER_ACTION')
+                                                                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 29, in reject
+    with self.assertRaisesRegex(ValueError,code):self.observe()
+                                                 ^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 27, in observe
+    def observe(self):return S.observe(RAW,read=self.read,configuration=lambda n:copy.deepcopy(self.configs[n]),discover=lambda:list(self.names))
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\retention_control_sources.py", line 83, in observe
+    path=SYSTEMD+name;raw=read(Path(path));require(raw==row['content'].encode(),'UNIT_BYTES')
+                          ^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 26, in read
+    def read(self,p):self.reads.append(str(p));return self.files[str(p)]
+                                                      ~~~~~~~~~~^^^^^^^^
+KeyError: '\\etc\\systemd\\system\\ido-account-erasure-retention-34bcd68236c945dcaa6c181b1d505867.service'
+
+======================================================================
+ERROR: test_kill_process_only (__main__.Tests.test_kill_process_only)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 55, in test_kill_process_only
+    def test_kill_process_only(self):self.configs[self.service]['service']['KillMode']='process';self.reject('MANAGER_SERVICE')
+                                                                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 29, in reject
+    with self.assertRaisesRegex(ValueError,code):self.observe()
+                                                 ^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 27, in observe
+    def observe(self):return S.observe(RAW,read=self.read,configuration=lambda n:copy.deepcopy(self.configs[n]),discover=lambda:list(self.names))
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\retention_control_sources.py", line 83, in observe
+    path=SYSTEMD+name;raw=read(Path(path));require(raw==row['content'].encode(),'UNIT_BYTES')
+                          ^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 26, in read
+    def read(self,p):self.reads.append(str(p));return self.files[str(p)]
+                                                      ~~~~~~~~~~^^^^^^^^
+KeyError: '\\etc\\systemd\\system\\ido-account-erasure-retention-34bcd68236c945dcaa6c181b1d505867.service'
+
+======================================================================
+ERROR: test_need_reload (__main__.Tests.test_need_reload)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 45, in test_need_reload
+    def test_need_reload(self):self.configs[self.service]['NeedDaemonReload']=True;self.reject('MANAGER_IDENTITY')
+                                                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 29, in reject
+    with self.assertRaisesRegex(ValueError,code):self.observe()
+                                                 ^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 27, in observe
+    def observe(self):return S.observe(RAW,read=self.read,configuration=lambda n:copy.deepcopy(self.configs[n]),discover=lambda:list(self.names))
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\retention_control_sources.py", line 83, in observe
+    path=SYSTEMD+name;raw=read(Path(path));require(raw==row['content'].encode(),'UNIT_BYTES')
+                          ^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 26, in read
+    def read(self,p):self.reads.append(str(p));return self.files[str(p)]
+                                                      ~~~~~~~~~~^^^^^^^^
+KeyError: '\\etc\\systemd\\system\\ido-account-erasure-retention-34bcd68236c945dcaa6c181b1d505867.service'
+
+======================================================================
+ERROR: test_new_timer_schedule (__main__.Tests.test_new_timer_schedule)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 57, in test_new_timer_schedule
+    def test_new_timer_schedule(self):self.configs[self.timer]['timer']['TimersMonotonic']=[['OnBootUSec',1]];self.reject('MANAGER_TIMER')
+                                                                                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 29, in reject
+    with self.assertRaisesRegex(ValueError,code):self.observe()
+                                                 ^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 27, in observe
+    def observe(self):return S.observe(RAW,read=self.read,configuration=lambda n:copy.deepcopy(self.configs[n]),discover=lambda:list(self.names))
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\retention_control_sources.py", line 83, in observe
+    path=SYSTEMD+name;raw=read(Path(path));require(raw==row['content'].encode(),'UNIT_BYTES')
+                          ^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 26, in read
+    def read(self,p):self.reads.append(str(p));return self.files[str(p)]
+                                                      ~~~~~~~~~~^^^^^^^^
+KeyError: '\\etc\\systemd\\system\\ido-account-erasure-retention-34bcd68236c945dcaa6c181b1d505867.service'
+
+======================================================================
+ERROR: test_on_failure (__main__.Tests.test_on_failure)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 47, in test_on_failure
+    def test_on_failure(self):self.configs[self.service]['OnFailure']=['other.service'];self.reject('MANAGER_EXTRA_TRIGGER')
+                                                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 29, in reject
+    with self.assertRaisesRegex(ValueError,code):self.observe()
+                                                 ^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 27, in observe
+    def observe(self):return S.observe(RAW,read=self.read,configuration=lambda n:copy.deepcopy(self.configs[n]),discover=lambda:list(self.names))
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\retention_control_sources.py", line 83, in observe
+    path=SYSTEMD+name;raw=read(Path(path));require(raw==row['content'].encode(),'UNIT_BYTES')
+                          ^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 26, in read
+    def read(self,p):self.reads.append(str(p));return self.files[str(p)]
+                                                      ~~~~~~~~~~^^^^^^^^
+KeyError: '\\etc\\systemd\\system\\ido-account-erasure-retention-34bcd68236c945dcaa6c181b1d505867.service'
+
+======================================================================
+ERROR: test_override (__main__.Tests.test_override)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 43, in test_override
+    def test_override(self):self.configs[self.service]['DropInPaths']=['/etc/systemd/system/unexpected.conf'];self.reject('MANAGER_FILES')
+                                                                                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 29, in reject
+    with self.assertRaisesRegex(ValueError,code):self.observe()
+                                                 ^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 27, in observe
+    def observe(self):return S.observe(RAW,read=self.read,configuration=lambda n:copy.deepcopy(self.configs[n]),discover=lambda:list(self.names))
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\retention_control_sources.py", line 83, in observe
+    path=SYSTEMD+name;raw=read(Path(path));require(raw==row['content'].encode(),'UNIT_BYTES')
+                          ^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 26, in read
+    def read(self,p):self.reads.append(str(p));return self.files[str(p)]
+                                                      ~~~~~~~~~~^^^^^^^^
+KeyError: '\\etc\\systemd\\system\\ido-account-erasure-retention-34bcd68236c945dcaa6c181b1d505867.service'
+
+======================================================================
+ERROR: test_recheck_config_drift (__main__.Tests.test_recheck_config_drift)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 62, in test_recheck_config_drift
+    p=self.observe();self.configs[self.service]['service']['Restart']='always'
+      ^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 27, in observe
+    def observe(self):return S.observe(RAW,read=self.read,configuration=lambda n:copy.deepcopy(self.configs[n]),discover=lambda:list(self.names))
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\retention_control_sources.py", line 83, in observe
+    path=SYSTEMD+name;raw=read(Path(path));require(raw==row['content'].encode(),'UNIT_BYTES')
+                          ^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 26, in read
+    def read(self,p):self.reads.append(str(p));return self.files[str(p)]
+                                                      ~~~~~~~~~~^^^^^^^^
+KeyError: '\\etc\\systemd\\system\\ido-account-erasure-retention-34bcd68236c945dcaa6c181b1d505867.service'
+
+======================================================================
+ERROR: test_recheck_inventory_drift (__main__.Tests.test_recheck_inventory_drift)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 65, in test_recheck_inventory_drift
+    p=self.observe();self.names.pop()
+      ^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 27, in observe
+    def observe(self):return S.observe(RAW,read=self.read,configuration=lambda n:copy.deepcopy(self.configs[n]),discover=lambda:list(self.names))
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\retention_control_sources.py", line 83, in observe
+    path=SYSTEMD+name;raw=read(Path(path));require(raw==row['content'].encode(),'UNIT_BYTES')
+                          ^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 26, in read
+    def read(self,p):self.reads.append(str(p));return self.files[str(p)]
+                                                      ~~~~~~~~~~^^^^^^^^
+KeyError: '\\etc\\systemd\\system\\ido-account-erasure-retention-34bcd68236c945dcaa6c181b1d505867.service'
+
+======================================================================
+ERROR: test_recheck_unit_drift (__main__.Tests.test_recheck_unit_drift)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 59, in test_recheck_unit_drift
+    p=self.observe();self.files[S.SYSTEMD+self.service]+=b'\n'
+      ^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 27, in observe
+    def observe(self):return S.observe(RAW,read=self.read,configuration=lambda n:copy.deepcopy(self.configs[n]),discover=lambda:list(self.names))
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\retention_control_sources.py", line 83, in observe
+    path=SYSTEMD+name;raw=read(Path(path));require(raw==row['content'].encode(),'UNIT_BYTES')
+                          ^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 26, in read
+    def read(self,p):self.reads.append(str(p));return self.files[str(p)]
+                                                      ~~~~~~~~~~^^^^^^^^
+KeyError: '\\etc\\systemd\\system\\ido-account-erasure-retention-34bcd68236c945dcaa6c181b1d505867.service'
+
+======================================================================
+ERROR: test_requires_application (__main__.Tests.test_requires_application)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 48, in test_requires_application
+    def test_requires_application(self):self.configs[self.service]['Requires']+=['other.service'];self.reject('MANAGER_DEPENDENCIES')
+                                                                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 29, in reject
+    with self.assertRaisesRegex(ValueError,code):self.observe()
+                                                 ^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 27, in observe
+    def observe(self):return S.observe(RAW,read=self.read,configuration=lambda n:copy.deepcopy(self.configs[n]),discover=lambda:list(self.names))
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\retention_control_sources.py", line 83, in observe
+    path=SYSTEMD+name;raw=read(Path(path));require(raw==row['content'].encode(),'UNIT_BYTES')
+                          ^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 26, in read
+    def read(self,p):self.reads.append(str(p));return self.files[str(p)]
+                                                      ~~~~~~~~~~^^^^^^^^
+KeyError: '\\etc\\systemd\\system\\ido-account-erasure-retention-34bcd68236c945dcaa6c181b1d505867.service'
+
+======================================================================
+ERROR: test_restart (__main__.Tests.test_restart)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 54, in test_restart
+    def test_restart(self):self.configs[self.service]['service']['Restart']='always';self.reject('MANAGER_SERVICE')
+                                                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 29, in reject
+    with self.assertRaisesRegex(ValueError,code):self.observe()
+                                                 ^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 27, in observe
+    def observe(self):return S.observe(RAW,read=self.read,configuration=lambda n:copy.deepcopy(self.configs[n]),discover=lambda:list(self.names))
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\retention_control_sources.py", line 83, in observe
+    path=SYSTEMD+name;raw=read(Path(path));require(raw==row['content'].encode(),'UNIT_BYTES')
+                          ^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 26, in read
+    def read(self,p):self.reads.append(str(p));return self.files[str(p)]
+                                                      ~~~~~~~~~~^^^^^^^^
+KeyError: '\\etc\\systemd\\system\\ido-account-erasure-retention-34bcd68236c945dcaa6c181b1d505867.service'
+
+======================================================================
+ERROR: test_stop_refused (__main__.Tests.test_stop_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 46, in test_stop_refused
+    def test_stop_refused(self):self.configs[self.service]['RefuseManualStop']=True;self.reject('MANAGER_IDENTITY')
+                                                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 29, in reject
+    with self.assertRaisesRegex(ValueError,code):self.observe()
+                                                 ^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 27, in observe
+    def observe(self):return S.observe(RAW,read=self.read,configuration=lambda n:copy.deepcopy(self.configs[n]),discover=lambda:list(self.names))
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\retention_control_sources.py", line 83, in observe
+    path=SYSTEMD+name;raw=read(Path(path));require(raw==row['content'].encode(),'UNIT_BYTES')
+                          ^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 26, in read
+    def read(self,p):self.reads.append(str(p));return self.files[str(p)]
+                                                      ~~~~~~~~~~^^^^^^^^
+KeyError: '\\etc\\systemd\\system\\ido-account-erasure-retention-34bcd68236c945dcaa6c181b1d505867.service'
+
+======================================================================
+ERROR: test_transient (__main__.Tests.test_transient)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 44, in test_transient
+    def test_transient(self):self.configs[self.service]['Transient']=True;self.reject('MANAGER_IDENTITY')
+                                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 29, in reject
+    with self.assertRaisesRegex(ValueError,code):self.observe()
+                                                 ^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 27, in observe
+    def observe(self):return S.observe(RAW,read=self.read,configuration=lambda n:copy.deepcopy(self.configs[n]),discover=lambda:list(self.names))
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\retention_control_sources.py", line 83, in observe
+    path=SYSTEMD+name;raw=read(Path(path));require(raw==row['content'].encode(),'UNIT_BYTES')
+                          ^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 26, in read
+    def read(self,p):self.reads.append(str(p));return self.files[str(p)]
+                                                      ~~~~~~~~~~^^^^^^^^
+KeyError: '\\etc\\systemd\\system\\ido-account-erasure-retention-34bcd68236c945dcaa6c181b1d505867.service'
+
+======================================================================
+ERROR: test_wrong_timer_target (__main__.Tests.test_wrong_timer_target)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 56, in test_wrong_timer_target
+    def test_wrong_timer_target(self):self.configs[self.timer]['timer']['Unit']='other.service';self.reject('MANAGER_TIMER_TARGET')
+                                                                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 29, in reject
+    with self.assertRaisesRegex(ValueError,code):self.observe()
+                                                 ^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 27, in observe
+    def observe(self):return S.observe(RAW,read=self.read,configuration=lambda n:copy.deepcopy(self.configs[n]),discover=lambda:list(self.names))
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\retention_control_sources.py", line 83, in observe
+    path=SYSTEMD+name;raw=read(Path(path));require(raw==row['content'].encode(),'UNIT_BYTES')
+                          ^^^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-host-contract-20261116-v1\test_retention_control_sources.py", line 26, in read
+    def read(self,p):self.reads.append(str(p));return self.files[str(p)]
+                                                      ~~~~~~~~~~^^^^^^^^
+KeyError: '\\etc\\systemd\\system\\ido-account-erasure-retention-34bcd68236c945dcaa6c181b1d505867.service'
+
+----------------------------------------------------------------------
+Ran 31 tests in 0.054s
+
+FAILED (errors=25)
