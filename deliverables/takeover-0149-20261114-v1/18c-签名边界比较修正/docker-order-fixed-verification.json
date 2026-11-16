@@ -1,0 +1,1804 @@
+{
+  "format": "ido-launch0149-inspect-order-reproduction-v1",
+  "dockerServer": "29.6.2",
+  "localImage": "sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1",
+  "containerId": "a63db2aa3fc2215146a2b7ef373b72f851f417bebd02aaa8fb26d394212c4cf3",
+  "observations": 20,
+  "mountOrderVariants": [
+    [
+      "/fixture-a",
+      "/fixture-b",
+      "/fixture-c",
+      "/fixture-d"
+    ],
+    [
+      "/fixture-b",
+      "/fixture-c",
+      "/fixture-d",
+      "/fixture-a"
+    ],
+    [
+      "/fixture-c",
+      "/fixture-d",
+      "/fixture-a",
+      "/fixture-b"
+    ],
+    [
+      "/fixture-d",
+      "/fixture-a",
+      "/fixture-b",
+      "/fixture-c"
+    ]
+  ],
+  "changedProjectionFields": [
+    "mounts"
+  ],
+  "oldProjectionRejectedStableContainer": true,
+  "productionCauseConfirmed": false,
+  "productionChanges": false,
+  "containerEverStarted": false,
+  "projections": [
+    {
+      "id": "a63db2aa3fc2215146a2b7ef373b72f851f417bebd02aaa8fb26d394212c4cf3",
+      "image": "sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1",
+      "name": "/ido0149-inspect-order-878248795c304206988111dcda4a8e71",
+      "running": false,
+      "status": "created",
+      "pid": 0,
+      "restartCount": 0,
+      "isolation": {
+        "Privileged": false,
+        "ReadonlyRootfs": true,
+        "NetworkMode": "none",
+        "PidMode": "",
+        "IpcMode": "private",
+        "CapAdd": null,
+        "CapDrop": [
+          "ALL"
+        ],
+        "SecurityOpt": [],
+        "RestartPolicy": {
+          "Name": "no",
+          "MaximumRetryCount": 0
+        },
+        "AutoRemove": false,
+        "DeviceRequests": {
+          "count": 0,
+          "sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+        }
+      },
+      "mounts": [
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-a/_data",
+          "Destination": "/fixture-a",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-b/_data",
+          "Destination": "/fixture-b",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-c/_data",
+          "Destination": "/fixture-c",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-d/_data",
+          "Destination": "/fixture-d",
+          "RW": false,
+          "Propagation": ""
+        }
+      ],
+      "devices": [],
+      "entrypoint": [
+        "/usr/local/bin/python"
+      ],
+      "command": [
+        {
+          "redacted": true,
+          "sha256": "542dff0a22abbcc83d69ee1c947ea3e8f95d5df5563752987e8041c84a0ff06a"
+        },
+        {
+          "redacted": true,
+          "sha256": "64f1a1044c071e87f89d6a51bd06ee6112a65639089a8ceb88f977de8c55ad0b"
+        }
+      ],
+      "user": {
+        "redacted": true,
+        "sha256": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+      },
+      "environmentNames": [
+        "GPG_KEY",
+        "LANG",
+        "PATH",
+        "PYTHON_SHA256",
+        "PYTHON_VERSION"
+      ],
+      "environmentValuesReturned": false,
+      "labelsReturned": false,
+      "contentsAuthenticated": false
+    },
+    {
+      "id": "a63db2aa3fc2215146a2b7ef373b72f851f417bebd02aaa8fb26d394212c4cf3",
+      "image": "sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1",
+      "name": "/ido0149-inspect-order-878248795c304206988111dcda4a8e71",
+      "running": false,
+      "status": "created",
+      "pid": 0,
+      "restartCount": 0,
+      "isolation": {
+        "Privileged": false,
+        "ReadonlyRootfs": true,
+        "NetworkMode": "none",
+        "PidMode": "",
+        "IpcMode": "private",
+        "CapAdd": null,
+        "CapDrop": [
+          "ALL"
+        ],
+        "SecurityOpt": [],
+        "RestartPolicy": {
+          "Name": "no",
+          "MaximumRetryCount": 0
+        },
+        "AutoRemove": false,
+        "DeviceRequests": {
+          "count": 0,
+          "sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+        }
+      },
+      "mounts": [
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-a/_data",
+          "Destination": "/fixture-a",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-b/_data",
+          "Destination": "/fixture-b",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-c/_data",
+          "Destination": "/fixture-c",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-d/_data",
+          "Destination": "/fixture-d",
+          "RW": false,
+          "Propagation": ""
+        }
+      ],
+      "devices": [],
+      "entrypoint": [
+        "/usr/local/bin/python"
+      ],
+      "command": [
+        {
+          "redacted": true,
+          "sha256": "542dff0a22abbcc83d69ee1c947ea3e8f95d5df5563752987e8041c84a0ff06a"
+        },
+        {
+          "redacted": true,
+          "sha256": "64f1a1044c071e87f89d6a51bd06ee6112a65639089a8ceb88f977de8c55ad0b"
+        }
+      ],
+      "user": {
+        "redacted": true,
+        "sha256": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+      },
+      "environmentNames": [
+        "GPG_KEY",
+        "LANG",
+        "PATH",
+        "PYTHON_SHA256",
+        "PYTHON_VERSION"
+      ],
+      "environmentValuesReturned": false,
+      "labelsReturned": false,
+      "contentsAuthenticated": false
+    },
+    {
+      "id": "a63db2aa3fc2215146a2b7ef373b72f851f417bebd02aaa8fb26d394212c4cf3",
+      "image": "sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1",
+      "name": "/ido0149-inspect-order-878248795c304206988111dcda4a8e71",
+      "running": false,
+      "status": "created",
+      "pid": 0,
+      "restartCount": 0,
+      "isolation": {
+        "Privileged": false,
+        "ReadonlyRootfs": true,
+        "NetworkMode": "none",
+        "PidMode": "",
+        "IpcMode": "private",
+        "CapAdd": null,
+        "CapDrop": [
+          "ALL"
+        ],
+        "SecurityOpt": [],
+        "RestartPolicy": {
+          "Name": "no",
+          "MaximumRetryCount": 0
+        },
+        "AutoRemove": false,
+        "DeviceRequests": {
+          "count": 0,
+          "sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+        }
+      },
+      "mounts": [
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-a/_data",
+          "Destination": "/fixture-a",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-b/_data",
+          "Destination": "/fixture-b",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-c/_data",
+          "Destination": "/fixture-c",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-d/_data",
+          "Destination": "/fixture-d",
+          "RW": false,
+          "Propagation": ""
+        }
+      ],
+      "devices": [],
+      "entrypoint": [
+        "/usr/local/bin/python"
+      ],
+      "command": [
+        {
+          "redacted": true,
+          "sha256": "542dff0a22abbcc83d69ee1c947ea3e8f95d5df5563752987e8041c84a0ff06a"
+        },
+        {
+          "redacted": true,
+          "sha256": "64f1a1044c071e87f89d6a51bd06ee6112a65639089a8ceb88f977de8c55ad0b"
+        }
+      ],
+      "user": {
+        "redacted": true,
+        "sha256": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+      },
+      "environmentNames": [
+        "GPG_KEY",
+        "LANG",
+        "PATH",
+        "PYTHON_SHA256",
+        "PYTHON_VERSION"
+      ],
+      "environmentValuesReturned": false,
+      "labelsReturned": false,
+      "contentsAuthenticated": false
+    },
+    {
+      "id": "a63db2aa3fc2215146a2b7ef373b72f851f417bebd02aaa8fb26d394212c4cf3",
+      "image": "sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1",
+      "name": "/ido0149-inspect-order-878248795c304206988111dcda4a8e71",
+      "running": false,
+      "status": "created",
+      "pid": 0,
+      "restartCount": 0,
+      "isolation": {
+        "Privileged": false,
+        "ReadonlyRootfs": true,
+        "NetworkMode": "none",
+        "PidMode": "",
+        "IpcMode": "private",
+        "CapAdd": null,
+        "CapDrop": [
+          "ALL"
+        ],
+        "SecurityOpt": [],
+        "RestartPolicy": {
+          "Name": "no",
+          "MaximumRetryCount": 0
+        },
+        "AutoRemove": false,
+        "DeviceRequests": {
+          "count": 0,
+          "sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+        }
+      },
+      "mounts": [
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-a/_data",
+          "Destination": "/fixture-a",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-b/_data",
+          "Destination": "/fixture-b",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-c/_data",
+          "Destination": "/fixture-c",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-d/_data",
+          "Destination": "/fixture-d",
+          "RW": false,
+          "Propagation": ""
+        }
+      ],
+      "devices": [],
+      "entrypoint": [
+        "/usr/local/bin/python"
+      ],
+      "command": [
+        {
+          "redacted": true,
+          "sha256": "542dff0a22abbcc83d69ee1c947ea3e8f95d5df5563752987e8041c84a0ff06a"
+        },
+        {
+          "redacted": true,
+          "sha256": "64f1a1044c071e87f89d6a51bd06ee6112a65639089a8ceb88f977de8c55ad0b"
+        }
+      ],
+      "user": {
+        "redacted": true,
+        "sha256": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+      },
+      "environmentNames": [
+        "GPG_KEY",
+        "LANG",
+        "PATH",
+        "PYTHON_SHA256",
+        "PYTHON_VERSION"
+      ],
+      "environmentValuesReturned": false,
+      "labelsReturned": false,
+      "contentsAuthenticated": false
+    },
+    {
+      "id": "a63db2aa3fc2215146a2b7ef373b72f851f417bebd02aaa8fb26d394212c4cf3",
+      "image": "sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1",
+      "name": "/ido0149-inspect-order-878248795c304206988111dcda4a8e71",
+      "running": false,
+      "status": "created",
+      "pid": 0,
+      "restartCount": 0,
+      "isolation": {
+        "Privileged": false,
+        "ReadonlyRootfs": true,
+        "NetworkMode": "none",
+        "PidMode": "",
+        "IpcMode": "private",
+        "CapAdd": null,
+        "CapDrop": [
+          "ALL"
+        ],
+        "SecurityOpt": [],
+        "RestartPolicy": {
+          "Name": "no",
+          "MaximumRetryCount": 0
+        },
+        "AutoRemove": false,
+        "DeviceRequests": {
+          "count": 0,
+          "sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+        }
+      },
+      "mounts": [
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-d/_data",
+          "Destination": "/fixture-d",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-a/_data",
+          "Destination": "/fixture-a",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-b/_data",
+          "Destination": "/fixture-b",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-c/_data",
+          "Destination": "/fixture-c",
+          "RW": false,
+          "Propagation": ""
+        }
+      ],
+      "devices": [],
+      "entrypoint": [
+        "/usr/local/bin/python"
+      ],
+      "command": [
+        {
+          "redacted": true,
+          "sha256": "542dff0a22abbcc83d69ee1c947ea3e8f95d5df5563752987e8041c84a0ff06a"
+        },
+        {
+          "redacted": true,
+          "sha256": "64f1a1044c071e87f89d6a51bd06ee6112a65639089a8ceb88f977de8c55ad0b"
+        }
+      ],
+      "user": {
+        "redacted": true,
+        "sha256": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+      },
+      "environmentNames": [
+        "GPG_KEY",
+        "LANG",
+        "PATH",
+        "PYTHON_SHA256",
+        "PYTHON_VERSION"
+      ],
+      "environmentValuesReturned": false,
+      "labelsReturned": false,
+      "contentsAuthenticated": false
+    },
+    {
+      "id": "a63db2aa3fc2215146a2b7ef373b72f851f417bebd02aaa8fb26d394212c4cf3",
+      "image": "sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1",
+      "name": "/ido0149-inspect-order-878248795c304206988111dcda4a8e71",
+      "running": false,
+      "status": "created",
+      "pid": 0,
+      "restartCount": 0,
+      "isolation": {
+        "Privileged": false,
+        "ReadonlyRootfs": true,
+        "NetworkMode": "none",
+        "PidMode": "",
+        "IpcMode": "private",
+        "CapAdd": null,
+        "CapDrop": [
+          "ALL"
+        ],
+        "SecurityOpt": [],
+        "RestartPolicy": {
+          "Name": "no",
+          "MaximumRetryCount": 0
+        },
+        "AutoRemove": false,
+        "DeviceRequests": {
+          "count": 0,
+          "sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+        }
+      },
+      "mounts": [
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-a/_data",
+          "Destination": "/fixture-a",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-b/_data",
+          "Destination": "/fixture-b",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-c/_data",
+          "Destination": "/fixture-c",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-d/_data",
+          "Destination": "/fixture-d",
+          "RW": false,
+          "Propagation": ""
+        }
+      ],
+      "devices": [],
+      "entrypoint": [
+        "/usr/local/bin/python"
+      ],
+      "command": [
+        {
+          "redacted": true,
+          "sha256": "542dff0a22abbcc83d69ee1c947ea3e8f95d5df5563752987e8041c84a0ff06a"
+        },
+        {
+          "redacted": true,
+          "sha256": "64f1a1044c071e87f89d6a51bd06ee6112a65639089a8ceb88f977de8c55ad0b"
+        }
+      ],
+      "user": {
+        "redacted": true,
+        "sha256": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+      },
+      "environmentNames": [
+        "GPG_KEY",
+        "LANG",
+        "PATH",
+        "PYTHON_SHA256",
+        "PYTHON_VERSION"
+      ],
+      "environmentValuesReturned": false,
+      "labelsReturned": false,
+      "contentsAuthenticated": false
+    },
+    {
+      "id": "a63db2aa3fc2215146a2b7ef373b72f851f417bebd02aaa8fb26d394212c4cf3",
+      "image": "sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1",
+      "name": "/ido0149-inspect-order-878248795c304206988111dcda4a8e71",
+      "running": false,
+      "status": "created",
+      "pid": 0,
+      "restartCount": 0,
+      "isolation": {
+        "Privileged": false,
+        "ReadonlyRootfs": true,
+        "NetworkMode": "none",
+        "PidMode": "",
+        "IpcMode": "private",
+        "CapAdd": null,
+        "CapDrop": [
+          "ALL"
+        ],
+        "SecurityOpt": [],
+        "RestartPolicy": {
+          "Name": "no",
+          "MaximumRetryCount": 0
+        },
+        "AutoRemove": false,
+        "DeviceRequests": {
+          "count": 0,
+          "sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+        }
+      },
+      "mounts": [
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-a/_data",
+          "Destination": "/fixture-a",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-b/_data",
+          "Destination": "/fixture-b",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-c/_data",
+          "Destination": "/fixture-c",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-d/_data",
+          "Destination": "/fixture-d",
+          "RW": false,
+          "Propagation": ""
+        }
+      ],
+      "devices": [],
+      "entrypoint": [
+        "/usr/local/bin/python"
+      ],
+      "command": [
+        {
+          "redacted": true,
+          "sha256": "542dff0a22abbcc83d69ee1c947ea3e8f95d5df5563752987e8041c84a0ff06a"
+        },
+        {
+          "redacted": true,
+          "sha256": "64f1a1044c071e87f89d6a51bd06ee6112a65639089a8ceb88f977de8c55ad0b"
+        }
+      ],
+      "user": {
+        "redacted": true,
+        "sha256": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+      },
+      "environmentNames": [
+        "GPG_KEY",
+        "LANG",
+        "PATH",
+        "PYTHON_SHA256",
+        "PYTHON_VERSION"
+      ],
+      "environmentValuesReturned": false,
+      "labelsReturned": false,
+      "contentsAuthenticated": false
+    },
+    {
+      "id": "a63db2aa3fc2215146a2b7ef373b72f851f417bebd02aaa8fb26d394212c4cf3",
+      "image": "sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1",
+      "name": "/ido0149-inspect-order-878248795c304206988111dcda4a8e71",
+      "running": false,
+      "status": "created",
+      "pid": 0,
+      "restartCount": 0,
+      "isolation": {
+        "Privileged": false,
+        "ReadonlyRootfs": true,
+        "NetworkMode": "none",
+        "PidMode": "",
+        "IpcMode": "private",
+        "CapAdd": null,
+        "CapDrop": [
+          "ALL"
+        ],
+        "SecurityOpt": [],
+        "RestartPolicy": {
+          "Name": "no",
+          "MaximumRetryCount": 0
+        },
+        "AutoRemove": false,
+        "DeviceRequests": {
+          "count": 0,
+          "sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+        }
+      },
+      "mounts": [
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-a/_data",
+          "Destination": "/fixture-a",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-b/_data",
+          "Destination": "/fixture-b",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-c/_data",
+          "Destination": "/fixture-c",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-d/_data",
+          "Destination": "/fixture-d",
+          "RW": false,
+          "Propagation": ""
+        }
+      ],
+      "devices": [],
+      "entrypoint": [
+        "/usr/local/bin/python"
+      ],
+      "command": [
+        {
+          "redacted": true,
+          "sha256": "542dff0a22abbcc83d69ee1c947ea3e8f95d5df5563752987e8041c84a0ff06a"
+        },
+        {
+          "redacted": true,
+          "sha256": "64f1a1044c071e87f89d6a51bd06ee6112a65639089a8ceb88f977de8c55ad0b"
+        }
+      ],
+      "user": {
+        "redacted": true,
+        "sha256": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+      },
+      "environmentNames": [
+        "GPG_KEY",
+        "LANG",
+        "PATH",
+        "PYTHON_SHA256",
+        "PYTHON_VERSION"
+      ],
+      "environmentValuesReturned": false,
+      "labelsReturned": false,
+      "contentsAuthenticated": false
+    },
+    {
+      "id": "a63db2aa3fc2215146a2b7ef373b72f851f417bebd02aaa8fb26d394212c4cf3",
+      "image": "sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1",
+      "name": "/ido0149-inspect-order-878248795c304206988111dcda4a8e71",
+      "running": false,
+      "status": "created",
+      "pid": 0,
+      "restartCount": 0,
+      "isolation": {
+        "Privileged": false,
+        "ReadonlyRootfs": true,
+        "NetworkMode": "none",
+        "PidMode": "",
+        "IpcMode": "private",
+        "CapAdd": null,
+        "CapDrop": [
+          "ALL"
+        ],
+        "SecurityOpt": [],
+        "RestartPolicy": {
+          "Name": "no",
+          "MaximumRetryCount": 0
+        },
+        "AutoRemove": false,
+        "DeviceRequests": {
+          "count": 0,
+          "sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+        }
+      },
+      "mounts": [
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-a/_data",
+          "Destination": "/fixture-a",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-b/_data",
+          "Destination": "/fixture-b",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-c/_data",
+          "Destination": "/fixture-c",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-d/_data",
+          "Destination": "/fixture-d",
+          "RW": false,
+          "Propagation": ""
+        }
+      ],
+      "devices": [],
+      "entrypoint": [
+        "/usr/local/bin/python"
+      ],
+      "command": [
+        {
+          "redacted": true,
+          "sha256": "542dff0a22abbcc83d69ee1c947ea3e8f95d5df5563752987e8041c84a0ff06a"
+        },
+        {
+          "redacted": true,
+          "sha256": "64f1a1044c071e87f89d6a51bd06ee6112a65639089a8ceb88f977de8c55ad0b"
+        }
+      ],
+      "user": {
+        "redacted": true,
+        "sha256": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+      },
+      "environmentNames": [
+        "GPG_KEY",
+        "LANG",
+        "PATH",
+        "PYTHON_SHA256",
+        "PYTHON_VERSION"
+      ],
+      "environmentValuesReturned": false,
+      "labelsReturned": false,
+      "contentsAuthenticated": false
+    },
+    {
+      "id": "a63db2aa3fc2215146a2b7ef373b72f851f417bebd02aaa8fb26d394212c4cf3",
+      "image": "sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1",
+      "name": "/ido0149-inspect-order-878248795c304206988111dcda4a8e71",
+      "running": false,
+      "status": "created",
+      "pid": 0,
+      "restartCount": 0,
+      "isolation": {
+        "Privileged": false,
+        "ReadonlyRootfs": true,
+        "NetworkMode": "none",
+        "PidMode": "",
+        "IpcMode": "private",
+        "CapAdd": null,
+        "CapDrop": [
+          "ALL"
+        ],
+        "SecurityOpt": [],
+        "RestartPolicy": {
+          "Name": "no",
+          "MaximumRetryCount": 0
+        },
+        "AutoRemove": false,
+        "DeviceRequests": {
+          "count": 0,
+          "sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+        }
+      },
+      "mounts": [
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-a/_data",
+          "Destination": "/fixture-a",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-b/_data",
+          "Destination": "/fixture-b",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-c/_data",
+          "Destination": "/fixture-c",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-d/_data",
+          "Destination": "/fixture-d",
+          "RW": false,
+          "Propagation": ""
+        }
+      ],
+      "devices": [],
+      "entrypoint": [
+        "/usr/local/bin/python"
+      ],
+      "command": [
+        {
+          "redacted": true,
+          "sha256": "542dff0a22abbcc83d69ee1c947ea3e8f95d5df5563752987e8041c84a0ff06a"
+        },
+        {
+          "redacted": true,
+          "sha256": "64f1a1044c071e87f89d6a51bd06ee6112a65639089a8ceb88f977de8c55ad0b"
+        }
+      ],
+      "user": {
+        "redacted": true,
+        "sha256": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+      },
+      "environmentNames": [
+        "GPG_KEY",
+        "LANG",
+        "PATH",
+        "PYTHON_SHA256",
+        "PYTHON_VERSION"
+      ],
+      "environmentValuesReturned": false,
+      "labelsReturned": false,
+      "contentsAuthenticated": false
+    },
+    {
+      "id": "a63db2aa3fc2215146a2b7ef373b72f851f417bebd02aaa8fb26d394212c4cf3",
+      "image": "sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1",
+      "name": "/ido0149-inspect-order-878248795c304206988111dcda4a8e71",
+      "running": false,
+      "status": "created",
+      "pid": 0,
+      "restartCount": 0,
+      "isolation": {
+        "Privileged": false,
+        "ReadonlyRootfs": true,
+        "NetworkMode": "none",
+        "PidMode": "",
+        "IpcMode": "private",
+        "CapAdd": null,
+        "CapDrop": [
+          "ALL"
+        ],
+        "SecurityOpt": [],
+        "RestartPolicy": {
+          "Name": "no",
+          "MaximumRetryCount": 0
+        },
+        "AutoRemove": false,
+        "DeviceRequests": {
+          "count": 0,
+          "sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+        }
+      },
+      "mounts": [
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-d/_data",
+          "Destination": "/fixture-d",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-a/_data",
+          "Destination": "/fixture-a",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-b/_data",
+          "Destination": "/fixture-b",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-c/_data",
+          "Destination": "/fixture-c",
+          "RW": false,
+          "Propagation": ""
+        }
+      ],
+      "devices": [],
+      "entrypoint": [
+        "/usr/local/bin/python"
+      ],
+      "command": [
+        {
+          "redacted": true,
+          "sha256": "542dff0a22abbcc83d69ee1c947ea3e8f95d5df5563752987e8041c84a0ff06a"
+        },
+        {
+          "redacted": true,
+          "sha256": "64f1a1044c071e87f89d6a51bd06ee6112a65639089a8ceb88f977de8c55ad0b"
+        }
+      ],
+      "user": {
+        "redacted": true,
+        "sha256": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+      },
+      "environmentNames": [
+        "GPG_KEY",
+        "LANG",
+        "PATH",
+        "PYTHON_SHA256",
+        "PYTHON_VERSION"
+      ],
+      "environmentValuesReturned": false,
+      "labelsReturned": false,
+      "contentsAuthenticated": false
+    },
+    {
+      "id": "a63db2aa3fc2215146a2b7ef373b72f851f417bebd02aaa8fb26d394212c4cf3",
+      "image": "sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1",
+      "name": "/ido0149-inspect-order-878248795c304206988111dcda4a8e71",
+      "running": false,
+      "status": "created",
+      "pid": 0,
+      "restartCount": 0,
+      "isolation": {
+        "Privileged": false,
+        "ReadonlyRootfs": true,
+        "NetworkMode": "none",
+        "PidMode": "",
+        "IpcMode": "private",
+        "CapAdd": null,
+        "CapDrop": [
+          "ALL"
+        ],
+        "SecurityOpt": [],
+        "RestartPolicy": {
+          "Name": "no",
+          "MaximumRetryCount": 0
+        },
+        "AutoRemove": false,
+        "DeviceRequests": {
+          "count": 0,
+          "sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+        }
+      },
+      "mounts": [
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-a/_data",
+          "Destination": "/fixture-a",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-b/_data",
+          "Destination": "/fixture-b",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-c/_data",
+          "Destination": "/fixture-c",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-d/_data",
+          "Destination": "/fixture-d",
+          "RW": false,
+          "Propagation": ""
+        }
+      ],
+      "devices": [],
+      "entrypoint": [
+        "/usr/local/bin/python"
+      ],
+      "command": [
+        {
+          "redacted": true,
+          "sha256": "542dff0a22abbcc83d69ee1c947ea3e8f95d5df5563752987e8041c84a0ff06a"
+        },
+        {
+          "redacted": true,
+          "sha256": "64f1a1044c071e87f89d6a51bd06ee6112a65639089a8ceb88f977de8c55ad0b"
+        }
+      ],
+      "user": {
+        "redacted": true,
+        "sha256": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+      },
+      "environmentNames": [
+        "GPG_KEY",
+        "LANG",
+        "PATH",
+        "PYTHON_SHA256",
+        "PYTHON_VERSION"
+      ],
+      "environmentValuesReturned": false,
+      "labelsReturned": false,
+      "contentsAuthenticated": false
+    },
+    {
+      "id": "a63db2aa3fc2215146a2b7ef373b72f851f417bebd02aaa8fb26d394212c4cf3",
+      "image": "sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1",
+      "name": "/ido0149-inspect-order-878248795c304206988111dcda4a8e71",
+      "running": false,
+      "status": "created",
+      "pid": 0,
+      "restartCount": 0,
+      "isolation": {
+        "Privileged": false,
+        "ReadonlyRootfs": true,
+        "NetworkMode": "none",
+        "PidMode": "",
+        "IpcMode": "private",
+        "CapAdd": null,
+        "CapDrop": [
+          "ALL"
+        ],
+        "SecurityOpt": [],
+        "RestartPolicy": {
+          "Name": "no",
+          "MaximumRetryCount": 0
+        },
+        "AutoRemove": false,
+        "DeviceRequests": {
+          "count": 0,
+          "sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+        }
+      },
+      "mounts": [
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-a/_data",
+          "Destination": "/fixture-a",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-b/_data",
+          "Destination": "/fixture-b",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-c/_data",
+          "Destination": "/fixture-c",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-d/_data",
+          "Destination": "/fixture-d",
+          "RW": false,
+          "Propagation": ""
+        }
+      ],
+      "devices": [],
+      "entrypoint": [
+        "/usr/local/bin/python"
+      ],
+      "command": [
+        {
+          "redacted": true,
+          "sha256": "542dff0a22abbcc83d69ee1c947ea3e8f95d5df5563752987e8041c84a0ff06a"
+        },
+        {
+          "redacted": true,
+          "sha256": "64f1a1044c071e87f89d6a51bd06ee6112a65639089a8ceb88f977de8c55ad0b"
+        }
+      ],
+      "user": {
+        "redacted": true,
+        "sha256": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+      },
+      "environmentNames": [
+        "GPG_KEY",
+        "LANG",
+        "PATH",
+        "PYTHON_SHA256",
+        "PYTHON_VERSION"
+      ],
+      "environmentValuesReturned": false,
+      "labelsReturned": false,
+      "contentsAuthenticated": false
+    },
+    {
+      "id": "a63db2aa3fc2215146a2b7ef373b72f851f417bebd02aaa8fb26d394212c4cf3",
+      "image": "sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1",
+      "name": "/ido0149-inspect-order-878248795c304206988111dcda4a8e71",
+      "running": false,
+      "status": "created",
+      "pid": 0,
+      "restartCount": 0,
+      "isolation": {
+        "Privileged": false,
+        "ReadonlyRootfs": true,
+        "NetworkMode": "none",
+        "PidMode": "",
+        "IpcMode": "private",
+        "CapAdd": null,
+        "CapDrop": [
+          "ALL"
+        ],
+        "SecurityOpt": [],
+        "RestartPolicy": {
+          "Name": "no",
+          "MaximumRetryCount": 0
+        },
+        "AutoRemove": false,
+        "DeviceRequests": {
+          "count": 0,
+          "sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+        }
+      },
+      "mounts": [
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-a/_data",
+          "Destination": "/fixture-a",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-b/_data",
+          "Destination": "/fixture-b",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-c/_data",
+          "Destination": "/fixture-c",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-d/_data",
+          "Destination": "/fixture-d",
+          "RW": false,
+          "Propagation": ""
+        }
+      ],
+      "devices": [],
+      "entrypoint": [
+        "/usr/local/bin/python"
+      ],
+      "command": [
+        {
+          "redacted": true,
+          "sha256": "542dff0a22abbcc83d69ee1c947ea3e8f95d5df5563752987e8041c84a0ff06a"
+        },
+        {
+          "redacted": true,
+          "sha256": "64f1a1044c071e87f89d6a51bd06ee6112a65639089a8ceb88f977de8c55ad0b"
+        }
+      ],
+      "user": {
+        "redacted": true,
+        "sha256": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+      },
+      "environmentNames": [
+        "GPG_KEY",
+        "LANG",
+        "PATH",
+        "PYTHON_SHA256",
+        "PYTHON_VERSION"
+      ],
+      "environmentValuesReturned": false,
+      "labelsReturned": false,
+      "contentsAuthenticated": false
+    },
+    {
+      "id": "a63db2aa3fc2215146a2b7ef373b72f851f417bebd02aaa8fb26d394212c4cf3",
+      "image": "sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1",
+      "name": "/ido0149-inspect-order-878248795c304206988111dcda4a8e71",
+      "running": false,
+      "status": "created",
+      "pid": 0,
+      "restartCount": 0,
+      "isolation": {
+        "Privileged": false,
+        "ReadonlyRootfs": true,
+        "NetworkMode": "none",
+        "PidMode": "",
+        "IpcMode": "private",
+        "CapAdd": null,
+        "CapDrop": [
+          "ALL"
+        ],
+        "SecurityOpt": [],
+        "RestartPolicy": {
+          "Name": "no",
+          "MaximumRetryCount": 0
+        },
+        "AutoRemove": false,
+        "DeviceRequests": {
+          "count": 0,
+          "sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+        }
+      },
+      "mounts": [
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-a/_data",
+          "Destination": "/fixture-a",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-b/_data",
+          "Destination": "/fixture-b",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-c/_data",
+          "Destination": "/fixture-c",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-d/_data",
+          "Destination": "/fixture-d",
+          "RW": false,
+          "Propagation": ""
+        }
+      ],
+      "devices": [],
+      "entrypoint": [
+        "/usr/local/bin/python"
+      ],
+      "command": [
+        {
+          "redacted": true,
+          "sha256": "542dff0a22abbcc83d69ee1c947ea3e8f95d5df5563752987e8041c84a0ff06a"
+        },
+        {
+          "redacted": true,
+          "sha256": "64f1a1044c071e87f89d6a51bd06ee6112a65639089a8ceb88f977de8c55ad0b"
+        }
+      ],
+      "user": {
+        "redacted": true,
+        "sha256": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+      },
+      "environmentNames": [
+        "GPG_KEY",
+        "LANG",
+        "PATH",
+        "PYTHON_SHA256",
+        "PYTHON_VERSION"
+      ],
+      "environmentValuesReturned": false,
+      "labelsReturned": false,
+      "contentsAuthenticated": false
+    },
+    {
+      "id": "a63db2aa3fc2215146a2b7ef373b72f851f417bebd02aaa8fb26d394212c4cf3",
+      "image": "sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1",
+      "name": "/ido0149-inspect-order-878248795c304206988111dcda4a8e71",
+      "running": false,
+      "status": "created",
+      "pid": 0,
+      "restartCount": 0,
+      "isolation": {
+        "Privileged": false,
+        "ReadonlyRootfs": true,
+        "NetworkMode": "none",
+        "PidMode": "",
+        "IpcMode": "private",
+        "CapAdd": null,
+        "CapDrop": [
+          "ALL"
+        ],
+        "SecurityOpt": [],
+        "RestartPolicy": {
+          "Name": "no",
+          "MaximumRetryCount": 0
+        },
+        "AutoRemove": false,
+        "DeviceRequests": {
+          "count": 0,
+          "sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+        }
+      },
+      "mounts": [
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-b/_data",
+          "Destination": "/fixture-b",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-c/_data",
+          "Destination": "/fixture-c",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-d/_data",
+          "Destination": "/fixture-d",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-a/_data",
+          "Destination": "/fixture-a",
+          "RW": false,
+          "Propagation": ""
+        }
+      ],
+      "devices": [],
+      "entrypoint": [
+        "/usr/local/bin/python"
+      ],
+      "command": [
+        {
+          "redacted": true,
+          "sha256": "542dff0a22abbcc83d69ee1c947ea3e8f95d5df5563752987e8041c84a0ff06a"
+        },
+        {
+          "redacted": true,
+          "sha256": "64f1a1044c071e87f89d6a51bd06ee6112a65639089a8ceb88f977de8c55ad0b"
+        }
+      ],
+      "user": {
+        "redacted": true,
+        "sha256": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+      },
+      "environmentNames": [
+        "GPG_KEY",
+        "LANG",
+        "PATH",
+        "PYTHON_SHA256",
+        "PYTHON_VERSION"
+      ],
+      "environmentValuesReturned": false,
+      "labelsReturned": false,
+      "contentsAuthenticated": false
+    },
+    {
+      "id": "a63db2aa3fc2215146a2b7ef373b72f851f417bebd02aaa8fb26d394212c4cf3",
+      "image": "sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1",
+      "name": "/ido0149-inspect-order-878248795c304206988111dcda4a8e71",
+      "running": false,
+      "status": "created",
+      "pid": 0,
+      "restartCount": 0,
+      "isolation": {
+        "Privileged": false,
+        "ReadonlyRootfs": true,
+        "NetworkMode": "none",
+        "PidMode": "",
+        "IpcMode": "private",
+        "CapAdd": null,
+        "CapDrop": [
+          "ALL"
+        ],
+        "SecurityOpt": [],
+        "RestartPolicy": {
+          "Name": "no",
+          "MaximumRetryCount": 0
+        },
+        "AutoRemove": false,
+        "DeviceRequests": {
+          "count": 0,
+          "sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+        }
+      },
+      "mounts": [
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-c/_data",
+          "Destination": "/fixture-c",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-d/_data",
+          "Destination": "/fixture-d",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-a/_data",
+          "Destination": "/fixture-a",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-b/_data",
+          "Destination": "/fixture-b",
+          "RW": false,
+          "Propagation": ""
+        }
+      ],
+      "devices": [],
+      "entrypoint": [
+        "/usr/local/bin/python"
+      ],
+      "command": [
+        {
+          "redacted": true,
+          "sha256": "542dff0a22abbcc83d69ee1c947ea3e8f95d5df5563752987e8041c84a0ff06a"
+        },
+        {
+          "redacted": true,
+          "sha256": "64f1a1044c071e87f89d6a51bd06ee6112a65639089a8ceb88f977de8c55ad0b"
+        }
+      ],
+      "user": {
+        "redacted": true,
+        "sha256": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+      },
+      "environmentNames": [
+        "GPG_KEY",
+        "LANG",
+        "PATH",
+        "PYTHON_SHA256",
+        "PYTHON_VERSION"
+      ],
+      "environmentValuesReturned": false,
+      "labelsReturned": false,
+      "contentsAuthenticated": false
+    },
+    {
+      "id": "a63db2aa3fc2215146a2b7ef373b72f851f417bebd02aaa8fb26d394212c4cf3",
+      "image": "sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1",
+      "name": "/ido0149-inspect-order-878248795c304206988111dcda4a8e71",
+      "running": false,
+      "status": "created",
+      "pid": 0,
+      "restartCount": 0,
+      "isolation": {
+        "Privileged": false,
+        "ReadonlyRootfs": true,
+        "NetworkMode": "none",
+        "PidMode": "",
+        "IpcMode": "private",
+        "CapAdd": null,
+        "CapDrop": [
+          "ALL"
+        ],
+        "SecurityOpt": [],
+        "RestartPolicy": {
+          "Name": "no",
+          "MaximumRetryCount": 0
+        },
+        "AutoRemove": false,
+        "DeviceRequests": {
+          "count": 0,
+          "sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+        }
+      },
+      "mounts": [
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-b/_data",
+          "Destination": "/fixture-b",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-c/_data",
+          "Destination": "/fixture-c",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-d/_data",
+          "Destination": "/fixture-d",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-a/_data",
+          "Destination": "/fixture-a",
+          "RW": false,
+          "Propagation": ""
+        }
+      ],
+      "devices": [],
+      "entrypoint": [
+        "/usr/local/bin/python"
+      ],
+      "command": [
+        {
+          "redacted": true,
+          "sha256": "542dff0a22abbcc83d69ee1c947ea3e8f95d5df5563752987e8041c84a0ff06a"
+        },
+        {
+          "redacted": true,
+          "sha256": "64f1a1044c071e87f89d6a51bd06ee6112a65639089a8ceb88f977de8c55ad0b"
+        }
+      ],
+      "user": {
+        "redacted": true,
+        "sha256": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+      },
+      "environmentNames": [
+        "GPG_KEY",
+        "LANG",
+        "PATH",
+        "PYTHON_SHA256",
+        "PYTHON_VERSION"
+      ],
+      "environmentValuesReturned": false,
+      "labelsReturned": false,
+      "contentsAuthenticated": false
+    },
+    {
+      "id": "a63db2aa3fc2215146a2b7ef373b72f851f417bebd02aaa8fb26d394212c4cf3",
+      "image": "sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1",
+      "name": "/ido0149-inspect-order-878248795c304206988111dcda4a8e71",
+      "running": false,
+      "status": "created",
+      "pid": 0,
+      "restartCount": 0,
+      "isolation": {
+        "Privileged": false,
+        "ReadonlyRootfs": true,
+        "NetworkMode": "none",
+        "PidMode": "",
+        "IpcMode": "private",
+        "CapAdd": null,
+        "CapDrop": [
+          "ALL"
+        ],
+        "SecurityOpt": [],
+        "RestartPolicy": {
+          "Name": "no",
+          "MaximumRetryCount": 0
+        },
+        "AutoRemove": false,
+        "DeviceRequests": {
+          "count": 0,
+          "sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+        }
+      },
+      "mounts": [
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-a/_data",
+          "Destination": "/fixture-a",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-b/_data",
+          "Destination": "/fixture-b",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-c/_data",
+          "Destination": "/fixture-c",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-d/_data",
+          "Destination": "/fixture-d",
+          "RW": false,
+          "Propagation": ""
+        }
+      ],
+      "devices": [],
+      "entrypoint": [
+        "/usr/local/bin/python"
+      ],
+      "command": [
+        {
+          "redacted": true,
+          "sha256": "542dff0a22abbcc83d69ee1c947ea3e8f95d5df5563752987e8041c84a0ff06a"
+        },
+        {
+          "redacted": true,
+          "sha256": "64f1a1044c071e87f89d6a51bd06ee6112a65639089a8ceb88f977de8c55ad0b"
+        }
+      ],
+      "user": {
+        "redacted": true,
+        "sha256": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+      },
+      "environmentNames": [
+        "GPG_KEY",
+        "LANG",
+        "PATH",
+        "PYTHON_SHA256",
+        "PYTHON_VERSION"
+      ],
+      "environmentValuesReturned": false,
+      "labelsReturned": false,
+      "contentsAuthenticated": false
+    },
+    {
+      "id": "a63db2aa3fc2215146a2b7ef373b72f851f417bebd02aaa8fb26d394212c4cf3",
+      "image": "sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1",
+      "name": "/ido0149-inspect-order-878248795c304206988111dcda4a8e71",
+      "running": false,
+      "status": "created",
+      "pid": 0,
+      "restartCount": 0,
+      "isolation": {
+        "Privileged": false,
+        "ReadonlyRootfs": true,
+        "NetworkMode": "none",
+        "PidMode": "",
+        "IpcMode": "private",
+        "CapAdd": null,
+        "CapDrop": [
+          "ALL"
+        ],
+        "SecurityOpt": [],
+        "RestartPolicy": {
+          "Name": "no",
+          "MaximumRetryCount": 0
+        },
+        "AutoRemove": false,
+        "DeviceRequests": {
+          "count": 0,
+          "sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+        }
+      },
+      "mounts": [
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-a/_data",
+          "Destination": "/fixture-a",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-b/_data",
+          "Destination": "/fixture-b",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-c/_data",
+          "Destination": "/fixture-c",
+          "RW": false,
+          "Propagation": ""
+        },
+        {
+          "Type": "volume",
+          "Source": "/var/lib/docker/volumes/ido0149-inspect-order-878248795c304206988111dcda4a8e71-d/_data",
+          "Destination": "/fixture-d",
+          "RW": false,
+          "Propagation": ""
+        }
+      ],
+      "devices": [],
+      "entrypoint": [
+        "/usr/local/bin/python"
+      ],
+      "command": [
+        {
+          "redacted": true,
+          "sha256": "542dff0a22abbcc83d69ee1c947ea3e8f95d5df5563752987e8041c84a0ff06a"
+        },
+        {
+          "redacted": true,
+          "sha256": "64f1a1044c071e87f89d6a51bd06ee6112a65639089a8ceb88f977de8c55ad0b"
+        }
+      ],
+      "user": {
+        "redacted": true,
+        "sha256": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+      },
+      "environmentNames": [
+        "GPG_KEY",
+        "LANG",
+        "PATH",
+        "PYTHON_SHA256",
+        "PYTHON_VERSION"
+      ],
+      "environmentValuesReturned": false,
+      "labelsReturned": false,
+      "contentsAuthenticated": false
+    }
+  ],
+  "newProjectionStable": true,
+  "sourceSha256": "21d91070defaf8bca690f5e02cfaabf519b9af217c5f7cb85fba3bb9572cc75a"
+}

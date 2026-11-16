@@ -62,6 +62,11 @@ def container_projection(value,name):
  for m in mounts:
   require(path_literal(m['Source']) and path_literal(m['Destination']),'MOUNT_PATH')
   mountrows.append({k:m.get(k) for k in ('Type','Source','Destination','RW','Propagation')})
+ # Docker's Mounts list can be emitted in a different order on each inspect.
+ # Compare the full mount records as a set with unique destinations. Keep argv,
+ # security options and every mount property exact; do not ignore real changes.
+ require(len({m['Destination'] for m in mountrows})==len(mountrows),'DUPLICATE_MOUNT_DESTINATION')
+ mountrows.sort(key=canonical)
  # Whitelist isolation fields; no Config.Env values, labels, auth, logs or files.
  fields=('Privileged','ReadonlyRootfs','NetworkMode','PidMode','IpcMode','CapAdd','CapDrop','SecurityOpt','RestartPolicy','AutoRemove','DeviceRequests')
  isolation={k:h.get(k) for k in fields}
@@ -69,6 +74,11 @@ def container_projection(value,name):
  isolation['DeviceRequests']=dict(count=len(h.get('DeviceRequests') or []),sha256=sha(canonical(h.get('DeviceRequests'))))
  require(len(canonical(isolation))<=8192,'ISOLATION_LIMIT')
  return dict(id=v['Id'],image=v['Image'],name=v['Name'],running=state['Running'],status=state['Status'],pid=state['Pid'],restartCount=v['RestartCount'],isolation=isolation,mounts=mountrows,devices=[dict(PathOnHost=d.get('PathOnHost'),PathInContainer=d.get('PathInContainer'),CgroupPermissions=d.get('CgroupPermissions')) for d in h.get('Devices',[])],entrypoint=[public_atom(a) for a in c.get('Entrypoint') or []],command=[public_atom(a) for a in c.get('Cmd') or []],user=public_atom(c.get('User','')),environmentNames=sorted(envnames),environmentValuesReturned=False,labelsReturned=False,contentsAuthenticated=False)
+
+def compare_containers(before,after):
+ """Only compares the public whitelist projection; never a deployment grant."""
+ fields=sorted(k for k in set(before)|set(after) if before.get(k)!=after.get(k))
+ return dict(stable=not fields,changedFields=fields,beforeSha256=sha(canonical(before)),afterSha256=sha(canonical(after)),mountOrderCanonicalized=True,commandOrderPreserved=True,completeContainerConfigurationCompared=False)
 
 def collect(B):
  require(sys.platform=='linux' and os.geteuid()==0 and socket.gethostname().split('.')[0]==B.HOST,'WRONG_HOST')
@@ -94,8 +104,12 @@ def collect(B):
  for p,(raw,metadata) in reads.items():require(B.read_file(p)==(raw,metadata),'FILE_CHANGED')
  require(before==B.unit_state('ido-alipay-signer.service') and live==B.commands('ido-alipay-signer.service'),'UNIT_SNAPSHOT_CHANGED')
  after=container_projection(json.loads(B.run(['/usr/bin/docker','inspect','--type','container',name])),name)
- require(after==container,'CONTAINER_CHANGED')
- return dict(format='ido-launch0149-signer-boundary-observation-v1',status='signer-boundary-observed',evidenceScope='unit-files-prestart-structure-container-isolation-metadata',startedAt=start,completedAt=B.now(),unit=unitmeta,commands=commands,prestart=dict(path=prepath,metadata=meta,structure=structure),container=container,certbot=certbot,snapshotStable=True,sourceAuthenticated=False,completeHostWriterClosure=False,deploymentReady=False,credentialFilesOpened=0,environmentFilesOpened=0,servicesChanged=False,filesWritten=0,databaseWrites=0,paidCalls=0,dockerCommands=2,scriptBodiesExecuted=0)
+ comparison=compare_containers(container,after)
+ result=dict(format='ido-launch0149-signer-boundary-observation-v1',status='signer-boundary-observed' if comparison['stable'] else 'observed-with-blockers',evidenceScope='unit-files-prestart-structure-container-isolation-metadata',startedAt=start,completedAt=B.now(),unit=unitmeta,commands=commands,prestart=dict(path=prepath,metadata=meta,structure=structure),container=container,certbot=certbot,containerComparison=comparison,snapshotStable=comparison['stable'],sourceAuthenticated=False,completeHostWriterClosure=False,deploymentReady=False,credentialFilesOpened=0,environmentFilesOpened=0,servicesChanged=False,filesWritten=0,databaseWrites=0,paidCalls=0,dockerCommands=2,scriptBodiesExecuted=0,blockers=[])
+ if not comparison['stable']:
+  result['code']='SIGNER_BOUNDARY_CONTAINER_CHANGED';result['containerAfter']=after
+  result['blockers']=[dict(code=result['code'],changedFields=comparison['changedFields'])]
+ return result
 
 def main(B):
  try:

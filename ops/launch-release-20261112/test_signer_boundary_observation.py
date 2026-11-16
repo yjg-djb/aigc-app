@@ -1,4 +1,4 @@
-import copy,json,unittest,types
+import copy,itertools,json,unittest,types
 from unittest.mock import patch
 import signer_boundary_observation as S
 
@@ -64,6 +64,9 @@ class Tests(unittest.TestCase):
    calls.append(a);self.assertEqual(a,['/usr/bin/docker','inspect','--type','container','ido-signer-fixture'])
    v=inspect_fixture()
    if drift=='container' and len(calls)>1:v[0]['State']['Pid']=124
+   if drift=='mount-order':
+    v[0]['Mounts'].append(dict(Type='bind',Source='/run/ido-signer',Destination='/run/ido-signer',RW=True,Propagation='rprivate'))
+    if len(calls)>1:v[0]['Mounts'].reverse()
    return json.dumps(v).encode()
   b=types.SimpleNamespace(HOST='fixture-host',EXEC=tuple(live),read_file=read,commands=lambda n:(copy.deepcopy(live),[]),unit_state=lambda n:dict(Id=n,MainPID='123'),run=run,now=lambda:'fixture-time')
   with patch.object(S,'UNIT_SHA',S.sha(raw)),patch.object(S,'CERTBOT',{p:S.sha(files[p]) for p in S.CERTBOT}),patch.object(S.sys,'platform','linux'),patch.object(S.os,'geteuid',lambda:0,create=True),patch.object(S.socket,'gethostname',lambda:'fixture-host'):
@@ -74,6 +77,38 @@ class Tests(unittest.TestCase):
  def test_collect_file_drift_refused(self):
   with self.assertRaisesRegex(ValueError,'FILE_CHANGED'):self.collect_fixture('file')
  def test_collect_container_drift_refused(self):
-  with self.assertRaisesRegex(ValueError,'CONTAINER_CHANGED'):self.collect_fixture('container')
+  v=self.collect_fixture('container');self.assertEqual(v['code'],'SIGNER_BOUNDARY_CONTAINER_CHANGED')
+  self.assertEqual(v['status'],'observed-with-blockers');self.assertFalse(v['snapshotStable']);self.assertFalse(v['deploymentReady'])
+  self.assertEqual(v['containerComparison']['changedFields'],['pid']);self.assertEqual(v['containerAfter']['pid'],124)
+  self.assertIn('prestart',v);self.assertIn('certbot',v)
+ def test_collect_mount_order_is_stable(self):
+  v=self.collect_fixture('mount-order');self.assertTrue(v['snapshotStable']);self.assertEqual(v['blockers'],[])
+ def multi_mount_fixture(self):
+  v=inspect_fixture();v[0]['Mounts']=[dict(Type='bind',Source='/etc/fixture-'+str(i),Destination='/fixture-'+str(i),RW=bool(i%2),Propagation='rprivate') for i in range(4)];return v
+ def test_all_24_mount_permutations_equal(self):
+  v=self.multi_mount_fixture();expected=S.container_projection(v,'ido-signer-fixture')
+  for mounts in itertools.permutations(v[0]['Mounts']):
+   changed=copy.deepcopy(v);changed[0]['Mounts']=list(mounts)
+   self.assertEqual(expected,S.container_projection(changed,'ido-signer-fixture'))
+ def test_mount_properties_still_detect_changes(self):
+  for key,value in [('Source','/etc/different'),('Destination','/different'),('RW',True),('Type','volume'),('Propagation','rshared')]:
+   with self.subTest(key=key):
+    v=self.multi_mount_fixture();before=S.container_projection(v,'ido-signer-fixture');v[0]['Mounts'][0][key]=value
+    diff=S.compare_containers(before,S.container_projection(v,'ido-signer-fixture'));self.assertFalse(diff['stable']);self.assertEqual(diff['changedFields'],['mounts'])
+ def test_mount_added_or_removed_detected(self):
+  v=self.multi_mount_fixture();before=S.container_projection(v,'ido-signer-fixture');v[0]['Mounts'].pop()
+  self.assertEqual(S.compare_containers(before,S.container_projection(v,'ido-signer-fixture'))['changedFields'],['mounts'])
+ def test_duplicate_mount_destination_refused(self):
+  v=self.multi_mount_fixture();v[0]['Mounts'][1]['Destination']=v[0]['Mounts'][0]['Destination']
+  with self.assertRaisesRegex(ValueError,'DUPLICATE_MOUNT_DESTINATION'):S.container_projection(v,'ido-signer-fixture')
+ def test_command_order_stays_significant(self):
+  v=inspect_fixture();before=S.container_projection(v,'ido-signer-fixture');v[0]['Config']['Cmd'].reverse()
+  self.assertEqual(S.compare_containers(before,S.container_projection(v,'ido-signer-fixture'))['changedFields'],['command'])
+ def test_image_pid_restarts_and_isolation_stay_significant(self):
+  changes=[('image',lambda v:v[0].update(Image='sha256:'+'3'*64)),('pid',lambda v:v[0]['State'].update(Pid=2)),('restartCount',lambda v:v[0].update(RestartCount=1)),('isolation',lambda v:v[0]['HostConfig'].update(NetworkMode='host'))]
+  for field,change in changes:
+   with self.subTest(field=field):
+    v=inspect_fixture();before=S.container_projection(v,'ido-signer-fixture');change(v)
+    self.assertEqual(S.compare_containers(before,S.container_projection(v,'ido-signer-fixture'))['changedFields'],[field])
 
 if __name__=='__main__':unittest.main(verbosity=2)

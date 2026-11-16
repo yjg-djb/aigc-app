@@ -440,3 +440,5 @@ ops/launch-release-20261112/test_retention_control_sources.py text eol=lf
 ops/launch-release-20261112/signer_boundary_observation.py text eol=lf
 ops/launch-release-20261112/test_signer_boundary_observation.py text eol=lf
 deliverables/takeover-0149-20261114-v1/18b-*/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+
+deliverables/takeover-0149-20261114-v1/18c-*/** -text whitespace=trailing-space,space-before-tab,cr-at-eol

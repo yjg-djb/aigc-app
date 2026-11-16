@@ -1,0 +1,29 @@
+test_all_24_mount_permutations_equal (test_signer_boundary_observation.Tests.test_all_24_mount_permutations_equal) ... ok
+test_ast_literals_redacted (test_signer_boundary_observation.Tests.test_ast_literals_redacted) ... ok
+test_bad_path_refused (test_signer_boundary_observation.Tests.test_bad_path_refused) ... ok
+test_changed_unit_refused (test_signer_boundary_observation.Tests.test_changed_unit_refused) ... ok
+test_collect_container_drift_refused (test_signer_boundary_observation.Tests.test_collect_container_drift_refused) ... ok
+test_collect_file_drift_refused (test_signer_boundary_observation.Tests.test_collect_file_drift_refused) ... ok
+test_collect_mount_order_is_stable (test_signer_boundary_observation.Tests.test_collect_mount_order_is_stable) ... ok
+test_command_order_stays_significant (test_signer_boundary_observation.Tests.test_command_order_stays_significant) ... ok
+test_complete_readonly_collector (test_signer_boundary_observation.Tests.test_complete_readonly_collector) ... ok
+test_container_name_changed (test_signer_boundary_observation.Tests.test_container_name_changed) ... ok
+test_duplicate_mount_destination_refused (test_signer_boundary_observation.Tests.test_duplicate_mount_destination_refused) ... ok
+test_exact_supported_command_shape (test_signer_boundary_observation.Tests.test_exact_supported_command_shape) ... ok
+test_image_pid_restarts_and_isolation_stay_significant (test_signer_boundary_observation.Tests.test_image_pid_restarts_and_isolation_stay_significant) ... ok
+test_inspection_redacts_values (test_signer_boundary_observation.Tests.test_inspection_redacts_values) ... ok
+test_large_source_rejected (test_signer_boundary_observation.Tests.test_large_source_rejected) ... ok
+test_mount_added_or_removed_detected (test_signer_boundary_observation.Tests.test_mount_added_or_removed_detected) ... ok
+test_mount_properties_still_detect_changes (test_signer_boundary_observation.Tests.test_mount_properties_still_detect_changes) ... ok
+test_private_key_not_opened (test_signer_boundary_observation.Tests.test_private_key_not_opened) ... ok
+test_privileged_not_hidden (test_signer_boundary_observation.Tests.test_privileged_not_hidden) ... ok
+test_security_option_redacted (test_signer_boundary_observation.Tests.test_security_option_redacted) ... ok
+test_shell_prestart_refused (test_signer_boundary_observation.Tests.test_shell_prestart_refused) ... ok
+test_source_body_never_executed (test_signer_boundary_observation.Tests.test_source_body_never_executed) ... ok
+test_stop_different_container_refused (test_signer_boundary_observation.Tests.test_stop_different_container_refused) ... ok
+test_writable_mount_not_hidden (test_signer_boundary_observation.Tests.test_writable_mount_not_hidden) ... ok
+
+----------------------------------------------------------------------
+Ran 24 tests in 0.014s
+
+OK

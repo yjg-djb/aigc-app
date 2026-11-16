@@ -1,0 +1,16 @@
+{
+  "status": "passed",
+  "unitTests": 24,
+  "wrapperRefusalCases": 2,
+  "shellSyntaxVerified": true,
+  "productionHostExecuted": false,
+  "commandSha256": "67c8e4ae892a272881a6ce9133e62be2e2268be12da065429f0dfb5837eae5f5",
+  "sourcePins": {
+    "signer_boundary_observation.py": "21d91070defaf8bca690f5e02cfaabf519b9af217c5f7cb85fba3bb9572cc75a",
+    "test_signer_boundary_observation.py": "0971ad13b69553bb56763e5be2d9bb57541935578eaa42fda5cbcd1109f4d33d"
+  },
+  "inspectionFixtureExplicit": true,
+  "credentialValuesNotReturned": true,
+  "realDockerOrderVerified": true,
+  "serverFailureCauseConfirmed": false
+}
