@@ -19,7 +19,7 @@ def export(repo,stage,recipient_path):
    assert n not in pins or pins[n]==p
    pins[n]=p
   pins[entry]=hashlib.sha256(raw).hexdigest()
- for name in ('release_prepare.py','runtime-derive.py','management-web-derive.py','journal-control.mjs','core_control_sources.py','maintenance_journal.py','cooperative_unit_control.py','host_unit_control.py','control-source-inputs/backup-source.py','retention_control_sources.py','control-source-inputs/retention-units.json','remaining_control_sources.py','full_host_controls.py','control-source-inputs/remaining-controls.json'):
+ for name in ('release_prepare.py','runtime-derive.py','management-web-derive.py','journal-control.mjs','core_control_sources.py','maintenance_journal.py','cooperative_unit_control.py','host_unit_control.py','control-source-inputs/backup-source.py','retention_control_sources.py','control-source-inputs/retention-units.json','remaining_control_sources.py','full_host_controls.py','control-source-inputs/remaining-controls.json','production_maintenance_prefix.py','maintenance_flow.py','old_runtime_resources.py','root_template_handoff.py','stopped-template-handoff.py','staged-owner.py','staged-protocol.py','deployment_lease.py'):
   path=(stage if (stage/name).is_file() else ops)/name;pins[name]=hashlib.sha256(path.read_bytes()).hexdigest()
  paths=['api-image-inputs/api-candidate.json.gz','agent-image-inputs/candidate.json.gz','release-prepare-inputs/web.json.gz','release-prepare-inputs/recipient-public.json']
  inputs={}

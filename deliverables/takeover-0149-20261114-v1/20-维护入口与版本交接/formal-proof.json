@@ -1,0 +1,40 @@
+{
+  "status": "passed",
+  "tests": [
+    {
+      "file": "test_production_prefix_contract.py",
+      "tests": 6,
+      "exitCode": 0,
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderrSha256": "59753171660350c6735ee4b12925f50e7f8606c102caf33752e5551608bad819"
+    },
+    {
+      "file": "test_staged_runtime_derive.py",
+      "tests": 12,
+      "exitCode": 0,
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderrSha256": "f83a60cb8cf857dd3d73f6937729942669193dc6c537c34a811cde7278d59ae2"
+    },
+    {
+      "file": "test_release_prepare.py",
+      "tests": 20,
+      "exitCode": 0,
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderrSha256": "3e6e5d8b2ef7bad8c601d024a214128cd6432fe8a6f5de49710064c3e2c071d7"
+    }
+  ],
+  "sourcePins": {
+    "ops/launch-release-20261112/production_maintenance_prefix.py": "b29c91e764662b19da617ce91e59ee2573a1f7514bc0f244f180c9d2d488db2a",
+    "ops/launch-release-20261112/staged-owner.py": "08290bfecae3cfd8b474deeef3e31dea4b269ae2e9653ee2a4168c19ef63b130",
+    "ops/launch-release-20261112/test_production_maintenance_prefix.py": "3fb869b13fc895aef3c4b1a9c3d6890f5bb379e81d2c5c098317b4618ec457b5",
+    "ops/launch-release-20261112/test_runtime_admission.py": "ed760584d86c5df0302a6b7fe9970003c8b3f6ff1c3fc68f26b03a396dfc456c",
+    "ops/launch-release-20261112/test_production_prefix_contract.py": "8cde55e0b01328db847a65435855acd5ceefb3aca0cc3ef56941db188f2b0939",
+    "ops/launch-release-20261112/host_release_prepare.py": "d276a82e3369f0d3f65ed409c95637f054095b4b6b5a92db64a9c5ef17cff9ca",
+    "ops/launch-release-20261112/export_release_prepare_inputs.py": "66381e932377cf9dd805dceccb88e9b4afdaec49a240e113132c5ae5debab4fe"
+  },
+  "codePins": 40,
+  "businessInputsUnchanged": true,
+  "completeExecutionPackage": false,
+  "wholePackageRehearsal": false,
+  "deploymentReady": false
+}

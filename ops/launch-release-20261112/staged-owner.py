@@ -5,6 +5,7 @@ Promotion and bounded admission need authenticated controller callbacks.
 The caller supplies independently authenticated runtime pins and owns systemd
 selection. Existing published runtime files are never modified by this module.
 """
+import ast
 import copy
 from datetime import datetime, timezone
 import hashlib
@@ -53,6 +54,18 @@ class RuntimeInputs:
             require({'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest()} == pin, 'STAGED_RUNTIME_FILE_HASH')
             self.files[name] = data
         require(hashlib.sha256(self.files['runtime/linux-runtime-template.json']).hexdigest() == template_sha256, 'STAGED_TEMPLATE_HASH')
+        # Check tree membership before importing runtime code. The live old
+        # directory can already contain its sole mutable admission record.
+        # Read RECORD as data from the pinned source; do not require modules
+        # which are deliberately loaded only after this first tree check.
+        tree = ast.parse(self.files['runtime/linux-admission.py'])
+        records = [node.value for node in tree.body if isinstance(node, ast.Assign)
+                   and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name)
+                   and node.targets[0].id == 'RECORD']
+        require(len(records) == 1, 'STAGED_ADMISSION_SOURCE_RECORD')
+        self.admission_record = ast.literal_eval(records[0])
+        require(type(self.admission_record) is bytes and 0 < len(self.admission_record) <= 4096,
+                'STAGED_ADMISSION_SOURCE_RECORD')
         self.verify_tree()
         self.modules = {name: load('staged_original_' + name, self.root / 'runtime' / (name + '.py'))
                         for name in ('linux-docker', 'linux-state', 'linux-start', 'linux-credentials', 'linux-recovery', 'linux-admission')}
@@ -97,9 +110,12 @@ class RuntimeInputs:
                 if relative == 'admission/open.json':
                     # The only mutable public runtime file. The sealed original
                     # admission verifier still checks exact bytes/root/mode/links.
-                    require(hasattr(self, 'modules') and self.modules['linux-admission'].verify() is True
-                            and self.read(relative) == self.modules['linux-admission'].RECORD,
+                    require(self.read(relative) == self.admission_record,
                             'STAGED_ADMISSION_RECORD_INVALID')
+                    if hasattr(self, 'modules'):
+                        require(self.modules['linux-admission'].RECORD == self.admission_record
+                                and self.modules['linux-admission'].verify() is True,
+                                'STAGED_ADMISSION_RECORD_INVALID')
                     continue
                 observed.add(path.relative_to(self.root).as_posix())
         require(observed == set(self.files) and directories == expected_directories, 'STAGED_RUNTIME_TREE_MEMBERS')
