@@ -1,0 +1,521 @@
+{
+  "status": "passed",
+  "baselineCommit": "e009bc4a4690624c02c67b65c8e3882369a1de95",
+  "implementationCommit": "89ee0a41fabd18faf9db7269acec372d5775d31d",
+  "checkpoint": "codex/0149-bounded-inspection-20261117-v1",
+  "artifact": {
+    "archiveBytes": 9265839,
+    "archiveSha256": "ac5357bb5064ff8d4f39e300c784114bada364e5e0ecccf8f5f9e9f33c449bf7",
+    "businessSourceCommit": "5b8f22741c25ff07b4ed0a75aa5667d47695ba01",
+    "deploymentReady": false,
+    "extractorSha256": "bf0aba41255e91181c77743f1636f583e268b0dff332ccf7d5c9f856151a6c2a",
+    "files": 80,
+    "format": "ido-launch0149-execution-artifact-v1",
+    "manifestSha256": "965f075e834d05341e21a5450023bae182ffe9419b7382bc5bc3e5f7b32b3ceb",
+    "mobileBuilds": 0,
+    "serverActions": 0,
+    "status": "packaged-for-rehearsal",
+    "wholePackageRehearsal": false
+  },
+  "tests": {
+    "status": "passed",
+    "tests": 66,
+    "errors": 0,
+    "failures": 0
+  },
+  "rehearsals": {
+    "before": {
+      "validation": {
+        "acceptorFixtureBundleSha256": "7475b69de3675b3c8c1e88ad9398a821dac230d2dac59f42d1cc9657bfa36f6a",
+        "businessProofFiles": [
+          "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\0149-recovery-channel-20261116-v1\\budget-check\\cross-os-e6e7595805df46f183ad5e23103286f8\\owner-start-71e13db5dfd44539861c31c7f462b445\\proof.json"
+        ],
+        "cleanupFiles": [
+          "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\0149-recovery-channel-20261116-v1\\budget-check\\cross-os-e6e7595805df46f183ad5e23103286f8\\owner-start-71e13db5dfd44539861c31c7f462b445\\proof.json"
+        ],
+        "deploymentReady": false,
+        "exitCode": 1,
+        "onlyBundleInputAdaptation": "temporary recovery public key",
+        "originalBundleSha256": "9351afb586f8062af1063dbf5963e87c88911f3fc263fc87bf705ad02a94252b",
+        "productionRecipientUsed": false,
+        "serverActions": 0,
+        "sourceFilesUnchanged": 79,
+        "status": "failed",
+        "temporaryRecipientRemoved": true,
+        "wholePackageRehearsal": false,
+        "windows": {
+          "operationId": "8afb85fe-709a-4bc3-b2d0-78c1615fa8d5",
+          "plaintextFilesWritten": false,
+          "privateKeyPrinted": false,
+          "serverDeploymentVerified": false,
+          "signedReceipt": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\0149-recovery-channel-20261116-v1\\budget-check\\cross-os-e6e7595805df46f183ad5e23103286f8\\exchange\\signed.json",
+          "status": "windows-full-recovery-verified"
+        },
+        "windowsAccepted": true
+      },
+      "proofStatus": "failed",
+      "cleanupConfirmed": true,
+      "sourcePinsStable": true,
+      "originalParentError": "AssertionError",
+      "owner": {
+        "bridge": {
+          "activeConnections": 0,
+          "bodyLogging": false,
+          "connectionsClosed": 1193,
+          "connectionsOpened": 1193,
+          "fixedErrors": [
+            "BRIDGE_CONNECTION_CLOSED"
+          ],
+          "responseRewriting": false,
+          "tcpListener": false
+        },
+        "channelError": "MAINTENANCE_WINDOW_EXPIRED",
+        "database": {
+          "databaseIds": {
+            "app-db": "93593f312dd4dd8fc9cafed6590f199c46e99028c3ed24f7c69a986c88dda6f2",
+            "identity-db": "0f724b6128d432da53d483daaffdc895c6661b8d3e5953bf1da2fe7aa835443f"
+          },
+          "databaseReady": true,
+          "mainPid": "8938",
+          "runtimePins": {
+            "manifest": "b36f56347ee95ecf48f2b632d7dc7096f817cb8737291656f950b165ededd463",
+            "template": "947781264fd73d0094963c121785a87ad1d600a68f728e4c7a6af67c657608bd"
+          },
+          "volumeNames": {
+            "app-db": "ido-mobile-candidate-v1-3d1e85dc9b7b440ba61a53c44041c2d3-app-db",
+            "identity-db": "ido-mobile-candidate-v1-3d1e85dc9b7b440ba61a53c44041c2d3-identity-db"
+          }
+        },
+        "errorCode": "MAINTENANCE_WINDOW_EXPIRED",
+        "errorType": "AssertionError",
+        "failedAttemptOwnerDrained": true,
+        "mainFenceReleased": true,
+        "mismatch": null,
+        "otherFencesRetained": true,
+        "parent": {
+          "actionsExecutedByJournal": 0,
+          "deploymentReady": false,
+          "format": "ido-launch0149-maintenance-journal-observation-v1",
+          "lastAction": "verify-maintenance-db",
+          "lastPhase": "confirmed",
+          "operationId": "8afb85fe-709a-4bc3-b2d0-78c1615fa8d5",
+          "planSha256": "691d2487f8c1979aebd01650357f2f6435b6082accba8e1d0fac31198661c3f0",
+          "recordSha256": "38d2626821c065916e3112db83035b16b0f6b76b4ad6851198e79cccbb5433d5",
+          "reopenedDispatchAllowed": false,
+          "revision": 14,
+          "writerQuiescenceVerified": false
+        },
+        "pipelineDiagnostics": {
+          "backupFiles": {},
+          "formalBackupFiles": {
+            "launch0149-backup-8afb85fe-709a-4bc3-b2d0-78c1615fa8d5": [
+              "app-restore-intent.json",
+              "app-verified.json",
+              "app.binding.json",
+              "app.dump.aesgcm",
+              "backup-envelope.json",
+              "identity-restore-intent.json",
+              "identity-verified.json",
+              "identity.binding.json",
+              "identity.dump.aesgcm",
+              "intent.json",
+              "journal-envelope.json",
+              "key.credential",
+              "receipt.json",
+              "recovery-request.json"
+            ]
+          },
+          "formalFailure": {
+            "code": "OWNER_CHANNEL_FRAME",
+            "errorType": "ValueError",
+            "frames": [
+              {
+                "file": "formal_owner_wrapper.py",
+                "line": 58
+              },
+              {
+                "file": "selected_maintenance.py",
+                "line": 118
+              },
+              {
+                "file": "production_business_continuation.py",
+                "line": 159
+              },
+              {
+                "file": "production_business_continuation.py",
+                "line": 93
+              },
+              {
+                "file": "staged-owner.py",
+                "line": 591
+              },
+              {
+                "file": "formal_owner_wrapper.py",
+                "line": 46
+              },
+              {
+                "file": "staged-owner.py",
+                "line": 529
+              },
+              {
+                "file": "staged-owner.py",
+                "line": 268
+              },
+              {
+                "file": "linux-docker.py",
+                "line": 377
+              },
+              {
+                "file": "staged-owner.py",
+                "line": 214
+              },
+              {
+                "file": "staged-owner.py",
+                "line": 242
+              },
+              {
+                "file": "staged-runner.py",
+                "line": 134
+              },
+              {
+                "file": "staged_service_entry.py",
+                "line": 96
+              },
+              {
+                "file": "maintenance_owner_channel.py",
+                "line": 108
+              },
+              {
+                "file": "maintenance_owner_channel.py",
+                "line": 100
+              },
+              {
+                "file": "maintenance_owner_channel.py",
+                "line": 91
+              },
+              {
+                "file": "maintenance_owner_channel.py",
+                "line": 29
+              },
+              {
+                "file": "maintenance_owner_channel.py",
+                "line": 20
+              }
+            ]
+          },
+          "formalRestoreIntents": [
+            {
+              "image": "sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94",
+              "label": "cd595f3c411045f89c40d4bcc35bec47",
+              "name": "ido-management-restore-cd595f3c411045f89c40d4bcc35bec47-identity"
+            },
+            {
+              "image": "sha256:77cd1f6423f3d87f6e237aaaef44684bca94fa95c71f000aac945cb64dec6d0b",
+              "label": "cd595f3c411045f89c40d4bcc35bec47",
+              "name": "ido-management-restore-cd595f3c411045f89c40d4bcc35bec47-app"
+            }
+          ],
+          "migrationFiles": [
+            "dispatch.json",
+            "intent.json",
+            "plan.json",
+            "response.json",
+            "verified.json"
+          ],
+          "restoreIntents": [],
+          "verifiedDatabases": {}
+        },
+        "productionStartup": {
+          "backupRestoreVerified": false,
+          "completeExecutionPackage": false,
+          "database": {
+            "databaseIds": {
+              "app-db": "93593f312dd4dd8fc9cafed6590f199c46e99028c3ed24f7c69a986c88dda6f2",
+              "identity-db": "0f724b6128d432da53d483daaffdc895c6661b8d3e5953bf1da2fe7aa835443f"
+            },
+            "databaseReady": true,
+            "mainPid": "8938",
+            "runtimePins": {
+              "manifest": "b36f56347ee95ecf48f2b632d7dc7096f817cb8737291656f950b165ededd463",
+              "template": "947781264fd73d0094963c121785a87ad1d600a68f728e4c7a6af67c657608bd"
+            },
+            "volumeNames": {
+              "app-db": "ido-mobile-candidate-v1-3d1e85dc9b7b440ba61a53c44041c2d3-app-db",
+              "identity-db": "ido-mobile-candidate-v1-3d1e85dc9b7b440ba61a53c44041c2d3-identity-db"
+            }
+          },
+          "deploymentReady": false,
+          "maintenanceRevision": 14,
+          "readinessScope": "selected-process-and-docker-health-original-volume-metadata",
+          "rootChannelMustRemainServed": true,
+          "schemaVerified": false,
+          "status": "maintenance-databases-confirmed",
+          "wholePackageRehearsal": false
+        },
+        "requests": 66,
+        "serviceResults": [],
+        "status": "failed"
+      }
+    },
+    "after": {
+      "validation": {
+        "acceptorFixtureBundleSha256": "432408b42e0bd63723c48f2111458e9b34b304f3908807c4248f7a59e3f1d24e",
+        "businessProofFiles": [
+          "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\0149-bounded-inspection-20261117-v1\\rehearsal\\cross-os-8bcb42dbd4834368947a7cd8a409b3d9\\owner-start-131a7c38cc044739905c714e395a7937\\proof.json"
+        ],
+        "cleanupFiles": [
+          "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\0149-bounded-inspection-20261117-v1\\rehearsal\\cross-os-8bcb42dbd4834368947a7cd8a409b3d9\\owner-start-131a7c38cc044739905c714e395a7937\\proof.json"
+        ],
+        "deploymentReady": false,
+        "exitCode": 0,
+        "linuxAcceptance": {
+          "actualLedgerRows": 137,
+          "admissionOpened": false,
+          "backupReceiptSha256": "8a578d2ee89f669866177d4314a68176d20204478bc30741e471972510130460",
+          "containerIds": {
+            "agent": "e48a81591272d5222f4bcec8d354421c793a4eebdd514977a0a482d09b5154e0",
+            "api": "9abe4412bdddf1a6ef4af60a984f73de11277a7afa84df7dd1b2d3bfed703561",
+            "app-db": "02829abd704946ecef94efb16fdf23fc234cf8bcfff9b362152ad9a604c47bd6",
+            "edge": "5ec83a510db2e8636d941aa529ff831367417bc2ca6129ee26c24a593c5e7f03",
+            "identity": "9130e46a70ec56e01cf6243584b7f53239d096beb64d152d7a2bd14c54b15e1e",
+            "identity-db": "de6b17f98a401e3d2a1e638a337dba16208df1e1bd55d1d1f65cbbae448afa21"
+          },
+          "daily30Published": false,
+          "databaseIds": {
+            "app-db": "02829abd704946ecef94efb16fdf23fc234cf8bcfff9b362152ad9a604c47bd6",
+            "identity-db": "de6b17f98a401e3d2a1e638a337dba16208df1e1bd55d1d1f65cbbae448afa21"
+          },
+          "deploymentReady": false,
+          "formalMaintenanceBodyThroughCompleted": true,
+          "formalRecoveryExchange": true,
+          "formalReleaseActivation": false,
+          "independentRecoveryVerified": true,
+          "maintenanceVerified": true,
+          "migrationReceiptSha256": "c5478f417bf5ef32b3a27273006164f177f5fae7b5e1983ab78efd8b89b66c9c",
+          "operationId": "d95d64d6-14f1-44cd-9872-982a098e33e9",
+          "realHostKeyCustody": true,
+          "realSystemdOwner": true,
+          "realWindowsRecovery": true,
+          "releaseFinishDeliberatelyNotInvoked": true,
+          "wholePackageRehearsal": false
+        },
+        "onlyBundleInputAdaptation": "temporary recovery public key",
+        "originalBundleSha256": "965f075e834d05341e21a5450023bae182ffe9419b7382bc5bc3e5f7b32b3ceb",
+        "productionRecipientUsed": false,
+        "serverActions": 0,
+        "sourceFilesUnchanged": 79,
+        "status": "passed",
+        "temporaryRecipientRemoved": true,
+        "wholePackageRehearsal": false,
+        "windows": {
+          "operationId": "d95d64d6-14f1-44cd-9872-982a098e33e9",
+          "plaintextFilesWritten": false,
+          "privateKeyPrinted": false,
+          "serverDeploymentVerified": false,
+          "signedReceipt": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\0149-bounded-inspection-20261117-v1\\rehearsal\\cross-os-8bcb42dbd4834368947a7cd8a409b3d9\\exchange\\signed.json",
+          "status": "windows-full-recovery-verified"
+        },
+        "windowsAccepted": true
+      },
+      "proofStatus": "passed",
+      "cleanupConfirmed": true,
+      "sourcePinsStable": true,
+      "originalParentError": null,
+      "owner": {
+        "bridge": {
+          "activeConnections": 0,
+          "bodyLogging": false,
+          "connectionsClosed": 1316,
+          "connectionsOpened": 1316,
+          "fixedErrors": [
+            "BRIDGE_CONNECTION_CLOSED"
+          ],
+          "responseRewriting": false,
+          "tcpListener": false
+        },
+        "database": {
+          "databaseIds": {
+            "app-db": "02829abd704946ecef94efb16fdf23fc234cf8bcfff9b362152ad9a604c47bd6",
+            "identity-db": "de6b17f98a401e3d2a1e638a337dba16208df1e1bd55d1d1f65cbbae448afa21"
+          },
+          "databaseReady": true,
+          "mainPid": "8959",
+          "runtimePins": {
+            "manifest": "95769b3b4adafff626ba3165f5578cf6fbc31bd84810d3350549ab7e2d7b3a1c",
+            "template": "5b3ea196974384465e813f0af8d09da51b5966ac389bef35efa8fa9d9c408c60"
+          },
+          "volumeNames": {
+            "app-db": "ido-mobile-candidate-v1-390a0de59a9648ffbeff38c2b8eaa49a-app-db",
+            "identity-db": "ido-mobile-candidate-v1-390a0de59a9648ffbeff38c2b8eaa49a-identity-db"
+          }
+        },
+        "databaseStopConfirmed": true,
+        "mainFenceReleased": true,
+        "otherFencesRetained": true,
+        "parent": {
+          "actionsExecutedByJournal": 0,
+          "deploymentReady": false,
+          "format": "ido-launch0149-maintenance-journal-observation-v1",
+          "lastAction": "verify-maintenance-db",
+          "lastPhase": "confirmed",
+          "operationId": "d95d64d6-14f1-44cd-9872-982a098e33e9",
+          "planSha256": "f2e88ca9f0bdb987dd36960a47d2a300a6dbf91cc876bc18663c19d9333a6074",
+          "recordSha256": "adcb30a8b892bf77c3135b06994fa78a7cd133985792bb977c7a66cc89458182",
+          "reopenedDispatchAllowed": false,
+          "revision": 14,
+          "writerQuiescenceVerified": false
+        },
+        "pipeline": {
+          "actualLedgerRows": 137,
+          "admissionOpened": false,
+          "backupReceiptSha256": "8a578d2ee89f669866177d4314a68176d20204478bc30741e471972510130460",
+          "containerIds": {
+            "agent": "e48a81591272d5222f4bcec8d354421c793a4eebdd514977a0a482d09b5154e0",
+            "api": "9abe4412bdddf1a6ef4af60a984f73de11277a7afa84df7dd1b2d3bfed703561",
+            "app-db": "02829abd704946ecef94efb16fdf23fc234cf8bcfff9b362152ad9a604c47bd6",
+            "edge": "5ec83a510db2e8636d941aa529ff831367417bc2ca6129ee26c24a593c5e7f03",
+            "identity": "9130e46a70ec56e01cf6243584b7f53239d096beb64d152d7a2bd14c54b15e1e",
+            "identity-db": "de6b17f98a401e3d2a1e638a337dba16208df1e1bd55d1d1f65cbbae448afa21"
+          },
+          "daily30Published": false,
+          "databaseIds": {
+            "app-db": "02829abd704946ecef94efb16fdf23fc234cf8bcfff9b362152ad9a604c47bd6",
+            "identity-db": "de6b17f98a401e3d2a1e638a337dba16208df1e1bd55d1d1f65cbbae448afa21"
+          },
+          "deploymentReady": false,
+          "formalMaintenanceBodyThroughCompleted": true,
+          "formalRecoveryExchange": true,
+          "formalReleaseActivation": false,
+          "independentRecoveryVerified": true,
+          "maintenanceVerified": true,
+          "migrationReceiptSha256": "c5478f417bf5ef32b3a27273006164f177f5fae7b5e1983ab78efd8b89b66c9c",
+          "operationId": "d95d64d6-14f1-44cd-9872-982a098e33e9",
+          "realHostKeyCustody": true,
+          "realSystemdOwner": true,
+          "realWindowsRecovery": true,
+          "releaseFinishDeliberatelyNotInvoked": true,
+          "wholePackageRehearsal": false
+        },
+        "productionStartup": {
+          "backupRestoreVerified": false,
+          "completeExecutionPackage": false,
+          "database": {
+            "databaseIds": {
+              "app-db": "02829abd704946ecef94efb16fdf23fc234cf8bcfff9b362152ad9a604c47bd6",
+              "identity-db": "de6b17f98a401e3d2a1e638a337dba16208df1e1bd55d1d1f65cbbae448afa21"
+            },
+            "databaseReady": true,
+            "mainPid": "8959",
+            "runtimePins": {
+              "manifest": "95769b3b4adafff626ba3165f5578cf6fbc31bd84810d3350549ab7e2d7b3a1c",
+              "template": "5b3ea196974384465e813f0af8d09da51b5966ac389bef35efa8fa9d9c408c60"
+            },
+            "volumeNames": {
+              "app-db": "ido-mobile-candidate-v1-390a0de59a9648ffbeff38c2b8eaa49a-app-db",
+              "identity-db": "ido-mobile-candidate-v1-390a0de59a9648ffbeff38c2b8eaa49a-identity-db"
+            }
+          },
+          "deploymentReady": false,
+          "maintenanceRevision": 14,
+          "readinessScope": "selected-process-and-docker-health-original-volume-metadata",
+          "rootChannelMustRemainServed": true,
+          "schemaVerified": false,
+          "status": "maintenance-databases-confirmed",
+          "wholePackageRehearsal": false
+        },
+        "requests": 66,
+        "serviceResults": [
+          {
+            "admissionOpen": false,
+            "applicationReadyAnnounced": false,
+            "attachmentsClosed": true,
+            "automaticInProcessRetry": false,
+            "databaseStopConfirmed": true,
+            "deploymentReady": false,
+            "errors": [],
+            "externalControlImplemented": false,
+            "hardWallClockDeadlineVerified": false,
+            "outcomeUnknown": false,
+            "ownerOperationFailed": false,
+            "ownerReport": {
+              "attachmentsClosed": true,
+              "automaticInProcessRetry": false,
+              "cancelledDuringOperation": true,
+              "databaseStopConfirmed": true,
+              "deploymentReady": false,
+              "operationFailed": false,
+              "outcomeUnknown": false,
+              "promotionImplemented": true,
+              "servicesReady": false,
+              "status": "staged-owner-stopped",
+              "stopConfirmed": true,
+              "stopRequested": true,
+              "systemdIntegrationVerified": false
+            },
+            "promotionImplemented": false,
+            "runnerFailed": false,
+            "servicesReady": false,
+            "startupDeadlineScope": "Docker-and-stdin-use-remaining-budget;filesystem-and-process-scheduling-have-no-proven-wall-clock-bound",
+            "startupTimeoutSeconds": 180,
+            "status": "staged-runner-stopped",
+            "stopConfirmed": true,
+            "stopRequested": true,
+            "systemdIntegrationVerified": false,
+            "watchdogReadinessMeaning": "last-complete-db-health-check-only"
+          },
+          {
+            "admissionOpen": false,
+            "attachmentsClosed": true,
+            "automaticInProcessRetry": false,
+            "credentialsRead": false,
+            "databaseStopConfirmed": true,
+            "deploymentReady": false,
+            "errors": [],
+            "externalControlImplemented": false,
+            "outcomeUnknown": false,
+            "ownerOperationFailed": null,
+            "phaseClaimAbandoned": false,
+            "promotionImplemented": false,
+            "runnerFailed": false,
+            "servicesReady": false,
+            "startDispatched": false,
+            "status": "staged-recovery-stopped",
+            "stopConfirmed": true,
+            "stopRequested": false,
+            "systemdIntegrationVerified": false
+          }
+        ],
+        "status": "passed",
+        "stopState": {
+          "authoritySha256": "e9159005b92d74e3d2a1cc16583f39e0d2e3fcb0fb7ee241613e360a5025b07b",
+          "executionId": "390a0de59a9648ffbeff38c2b8eaa49a",
+          "format": "ido-linux-supervisor-state-v1",
+          "pending": null,
+          "resources": {
+            "container": {},
+            "network": {},
+            "volume": {
+              "app-db": "ido-mobile-candidate-v1-390a0de59a9648ffbeff38c2b8eaa49a-app-db",
+              "identity-db": "ido-mobile-candidate-v1-390a0de59a9648ffbeff38c2b8eaa49a-identity-db"
+            }
+          },
+          "revision": 59,
+          "runtimeTemplateSha256": "5b3ea196974384465e813f0af8d09da51b5966ac389bef35efa8fa9d9c408c60",
+          "status": "stopped"
+        }
+      }
+    }
+  },
+  "wholePackageRehearsal": false,
+  "deploymentReady": false,
+  "serverActions": 0,
+  "mobileBuilds": 0,
+  "untested": [
+    "full host_execution_entry/controller.run",
+    "continuous production guardian",
+    "worker restoration",
+    "daily30",
+    "full HTTP after admission",
+    "long-term runtime"
+  ]
+}

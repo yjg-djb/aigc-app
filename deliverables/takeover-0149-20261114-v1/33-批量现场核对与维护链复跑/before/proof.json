@@ -1,0 +1,2447 @@
+{
+  "actualDockerResourceIdentityAndAbsenceVerified": true,
+  "applicationProcessesSynthetic": false,
+  "cases": [
+    {
+      "case": "pipeline-success",
+      "controllerWaitStatus": 0,
+      "error": "{'result': {'format': 'ido-launch0149-maintenance-prefix-v1', 'status': 'old-owner-stopped-awaiting-quiescence-and-handoff', 'stage': 'stop-old-owner', 'completedStages': ['close-admission', 'suppress-writers', 'stop-old-owner'], 'ownerStopDispatched': True, 'automaticRetry': False, 'migrationExecuted': False, 'templateHandoffExecuted': False, 'writerQuiescenceVerified': False, 'deploymentReady': False, 'resourceBaseline': {'format': 'ido-launch0149-resource-baseline-v1', 'stateSha256': 'e043c5a5abe69bdadfced68e4b2b46acf4e4917fdbfb34795668a270fec85e96', 'engineIdSha256': 'd994d41dcc7e5408c18dffaeb61620a80d2b10009b42d5e1d61f4e3b4178f630', 'volumeMetadataSha256': 'e752b634217120afa3661c34749823a0a9c82dbeeaa8a4d6edaa7ad67d1758ce', 'sourceScope': 'isolated-fixture', 'physicalVolumeIdentityVerified': False, 'dataContentsVerified': False}, 'stopped': {'state': {'authoritySha256': 'a3ae8a7f1a3863173a56c95b523930bc4c0b067faab4f2b96caa19427a1b4935', 'executionId': '3d1e85dc9b7b440ba61a53c44041c2d3', 'format': 'ido-linux-supervisor-state-v1', 'pending': None, 'resources': {'container': {}, 'network': {}, 'volume': {'app-db': 'ido-mobile-candidate-v1-3d1e85dc9b7b440ba61a53c44041c2d3-app-db', 'identity-db': 'ido-mobile-candidate-v1-3d1e85dc9b7b440ba61a53c44041c2d3-identity-db'}}, 'revision': 22, 'runtimeTemplateSha256': 'c473fe62ca473e75d6d694bd5a4f79960dcc09c213327c2eb8902b7186175ecf', 'status': 'stopped'}, 'units': {'ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-main.service': {'name': 'ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-main.service', 'bootId': 'd4bb2655-d8b1-4dbc-b49a-8e40f4d139",
+      "errorType": "AssertionError",
+      "executionId": "3d1e85dc9b7b440ba61a53c44041c2d3",
+      "extraRestoreCleanup": [],
+      "observation": {
+        "configurationMismatch": null,
+        "contract": {
+          "format": "ido-launch0149-host-units-v1",
+          "operationId": "8afb85fe-709a-4bc3-b2d0-78c1615fa8d5",
+          "sources": {
+            "/etc/systemd/system/ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-backup-timer.timer": "ababd80f5ea9afbfd48e4f4b292bad982348990943b68c041a51394c43ba6154",
+            "/etc/systemd/system/ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-backup.service": "a56290ae2e6dcf6dcc8900477b9b12446a5e3b28a5130d52276e3ca8207cba94",
+            "/etc/systemd/system/ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-external-timer.timer": "1a9a5911c27920d7945407c69e35fc2bcc45fa339e01a2708b9e0ac9dc9a35a2",
+            "/etc/systemd/system/ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-external.service": "a56290ae2e6dcf6dcc8900477b9b12446a5e3b28a5130d52276e3ca8207cba94",
+            "/etc/systemd/system/ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-main.service": "72b363d0b483023226f8d41b3093358d67d788b6e8d0cce25194a3dc1ab578cb",
+            "/etc/systemd/system/ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-probe.service": "78be74e8eccb24d8eab3c261c1ae7214a6987c3d8196c01df9bb290e2592feae",
+            "/etc/systemd/system/ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-recovery.service": "a56290ae2e6dcf6dcc8900477b9b12446a5e3b28a5130d52276e3ca8207cba94",
+            "/etc/systemd/system/ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-signer.service": "ed654a53e8af6de60fc8adf988a54385ec6056976f07bf68ef7aa684ab69b862",
+            "/run/ido-owner-start-63257415-6888-4c84-beb2-6f0565f14ecb/pipeline-success/stop.py": "3b130887504ba89d2525f1f2db5ba9652be5dab9c0fa18b2decba11cb0a98142"
+          },
+          "triggerInventorySha256": "54a12550952a1043e465f40eeddb5ca22d3a9357cdebabe6453c67d981eb6a19",
+          "units": [
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-main.service",
+                "Id": "ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-main.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/sleep",
+                      [
+                        "/usr/bin/sleep",
+                        "600"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [
+                    [
+                      "/usr/bin/python3",
+                      [
+                        "/usr/bin/python3",
+                        "-I",
+                        "-B",
+                        "/run/ido-owner-start-63257415-6888-4c84-beb2-6f0565f14ecb/pipeline-success/stop.py",
+                        "/run/ido-owner-start-63257415-6888-4c84-beb2-6f0565f14ecb/pipeline-success/owner-state/state.json"
+                      ],
+                      false
+                    ]
+                  ],
+                  "Group": "ido-release-24f0e4867595",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "exec",
+                  "User": "ido-release-24f0e4867595",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "fence",
+              "name": "ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-main.service"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-recovery.service",
+                "Id": "ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-recovery.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/sleep",
+                      [
+                        "/usr/bin/sleep",
+                        "600"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [],
+                  "Group": "ido-release-24f0e4867595",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "exec",
+                  "User": "ido-release-24f0e4867595",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "observe",
+              "name": "ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-recovery.service"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-backup.service",
+                "Id": "ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-backup.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/sleep",
+                      [
+                        "/usr/bin/sleep",
+                        "600"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [],
+                  "Group": "ido-release-24f0e4867595",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "exec",
+                  "User": "ido-release-24f0e4867595",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "fence",
+              "name": "ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-backup.service"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-backup-timer.timer",
+                "Id": "ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-backup-timer.timer",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "timer": {
+                  "AccuracyUSec": 60000000,
+                  "Persistent": false,
+                  "RandomizedDelayUSec": 0,
+                  "RemainAfterElapse": true,
+                  "TimersCalendar": [],
+                  "TimersMonotonic": [
+                    [
+                      "OnActiveUSec",
+                      600000000
+                    ]
+                  ],
+                  "Unit": "ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-backup.service",
+                  "WakeSystem": false
+                }
+              },
+              "control": "fence",
+              "name": "ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-backup-timer.timer"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-external.service",
+                "Id": "ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-external.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/sleep",
+                      [
+                        "/usr/bin/sleep",
+                        "600"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [],
+                  "Group": "ido-release-24f0e4867595",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "exec",
+                  "User": "ido-release-24f0e4867595",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "stop",
+              "name": "ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-external.service"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-external-timer.timer",
+                "Id": "ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-external-timer.timer",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "timer": {
+                  "AccuracyUSec": 60000000,
+                  "Persistent": false,
+                  "RandomizedDelayUSec": 0,
+                  "RemainAfterElapse": true,
+                  "TimersCalendar": [],
+                  "TimersMonotonic": [
+                    [
+                      "OnActiveUSec",
+                      600000000
+                    ]
+                  ],
+                  "Unit": "ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-external.service",
+                  "WakeSystem": false
+                }
+              },
+              "control": "stop",
+              "name": "ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-external-timer.timer"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-signer.service",
+                "Id": "ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-signer.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/sleep",
+                      [
+                        "/usr/bin/sleep",
+                        "infinity"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [],
+                  "Group": "ido-release-24f0e4867595",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "exec",
+                  "User": "ido-release-24f0e4867595",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "observe",
+              "name": "ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-signer.service"
+            },
+            {
+              "configuration": {
+                "Asserts": [],
+                "BindsTo": [],
+                "Conditions": [],
+                "DropInPaths": [],
+                "FailureAction": "none",
+                "FragmentPath": "/etc/systemd/system/ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-probe.service",
+                "Id": "ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-probe.service",
+                "LoadState": "loaded",
+                "NeedDaemonReload": false,
+                "OnFailure": [],
+                "OnSuccess": [],
+                "PartOf": [],
+                "RefuseManualStart": false,
+                "RefuseManualStop": false,
+                "Requires": [
+                  "sysinit.target",
+                  "system.slice"
+                ],
+                "StopWhenUnneeded": false,
+                "SuccessAction": "none",
+                "Transient": false,
+                "Wants": [
+                  "ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-backup.service",
+                  "ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-external.service",
+                  "ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-main.service"
+                ],
+                "service": {
+                  "ExecReload": [],
+                  "ExecStart": [
+                    [
+                      "/usr/bin/true",
+                      [
+                        "/usr/bin/true"
+                      ],
+                      false
+                    ]
+                  ],
+                  "ExecStartPost": [],
+                  "ExecStartPre": [],
+                  "ExecStop": [],
+                  "ExecStopPost": [],
+                  "Group": "",
+                  "KillMode": "control-group",
+                  "Restart": "no",
+                  "Type": "oneshot",
+                  "User": "",
+                  "WatchdogUSec": 0
+                }
+              },
+              "control": "observe",
+              "name": "ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-probe.service"
+            }
+          ]
+        },
+        "controlRecords": {
+          "00-fence-attempt.json": {
+            "path": "/etc/systemd/system/ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-main.service.d/zz-ido-maintenance-8afb85fe-709a-4bc3-b2d0-78c1615fa8d5.conf",
+            "sha256": "9ebaca1bc7cdd126916b59796eea3c917b7d10fac464741fd9bd4f029463cff7",
+            "unit": "ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-main.service"
+          },
+          "00-stop-attempt.json": {
+            "before": {
+              "activeState": "active",
+              "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+              "cgroupEmpty": true,
+              "controlGroup": "",
+              "controlPid": 0,
+              "jobId": 0,
+              "loadState": "loaded",
+              "mainPid": 0,
+              "name": "ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-external-timer.timer",
+              "subState": "waiting"
+            },
+            "unit": "ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-external-timer.timer"
+          },
+          "00-stop-confirmed.json": {
+            "observation": {
+              "activeState": "inactive",
+              "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+              "cgroupEmpty": true,
+              "controlGroup": "",
+              "controlPid": 0,
+              "jobId": 0,
+              "loadState": "loaded",
+              "mainPid": 0,
+              "name": "ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-external-timer.timer",
+              "subState": "dead"
+            },
+            "unit": "ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-external-timer.timer"
+          },
+          "01-stop-attempt.json": {
+            "before": {
+              "activeState": "active",
+              "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+              "cgroupEmpty": false,
+              "controlGroup": "/system.slice/ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-external.service",
+              "controlPid": 0,
+              "jobId": 0,
+              "loadState": "loaded",
+              "mainPid": 529,
+              "name": "ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-external.service",
+              "subState": "running"
+            },
+            "unit": "ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-external.service"
+          },
+          "01-stop-confirmed.json": {
+            "observation": {
+              "activeState": "inactive",
+              "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+              "cgroupEmpty": true,
+              "controlGroup": "",
+              "controlPid": 0,
+              "jobId": 0,
+              "loadState": "loaded",
+              "mainPid": 0,
+              "name": "ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-external.service",
+              "subState": "dead"
+            },
+            "unit": "ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-external.service"
+          },
+          "02-fence-attempt.json": {
+            "path": "/etc/systemd/system/ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-backup.service.d/zz-ido-maintenance-8afb85fe-709a-4bc3-b2d0-78c1615fa8d5.conf",
+            "sha256": "9ebaca1bc7cdd126916b59796eea3c917b7d10fac464741fd9bd4f029463cff7",
+            "unit": "ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-backup.service"
+          },
+          "03-fence-attempt.json": {
+            "path": "/etc/systemd/system/ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-backup-timer.timer.d/zz-ido-maintenance-8afb85fe-709a-4bc3-b2d0-78c1615fa8d5.conf",
+            "sha256": "9ebaca1bc7cdd126916b59796eea3c917b7d10fac464741fd9bd4f029463cff7",
+            "unit": "ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-backup-timer.timer"
+          },
+          "04-fence-attempt.json": {
+            "path": "/etc/systemd/system/ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-external.service.d/zz-ido-maintenance-8afb85fe-709a-4bc3-b2d0-78c1615fa8d5.conf",
+            "sha256": "9ebaca1bc7cdd126916b59796eea3c917b7d10fac464741fd9bd4f029463cff7",
+            "unit": "ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-external.service"
+          },
+          "05-fence-attempt.json": {
+            "path": "/etc/systemd/system/ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-external-timer.timer.d/zz-ido-maintenance-8afb85fe-709a-4bc3-b2d0-78c1615fa8d5.conf",
+            "sha256": "9ebaca1bc7cdd126916b59796eea3c917b7d10fac464741fd9bd4f029463cff7",
+            "unit": "ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-external-timer.timer"
+          },
+          "active": {
+            "contractSha256": "207bd3c1fdbdeb09af1487b2036b25a28cd593112bf3ece82f8d2be2649d7cdc",
+            "operationId": "8afb85fe-709a-4bc3-b2d0-78c1615fa8d5",
+            "parentAttemptSha256": "47b0221cb8405c8088edf0fbd9c95f8291f047dd87e2526b1704f5ed773848b1",
+            "purpose": "prevent-start-until-reviewed-handoff"
+          },
+          "reload-attempt.json": {
+            "action": "daemon-reload"
+          },
+          "reload-confirmed.json": {
+            "effectiveConditionsVerified": true
+          }
+        },
+        "dispatch": [
+          "stop-old-owner"
+        ],
+        "finalState": {
+          "authoritySha256": "a3ae8a7f1a3863173a56c95b523930bc4c0b067faab4f2b96caa19427a1b4935",
+          "executionId": "3d1e85dc9b7b440ba61a53c44041c2d3",
+          "format": "ido-linux-supervisor-state-v1",
+          "pending": null,
+          "resources": {
+            "container": {},
+            "network": {},
+            "volume": {
+              "app-db": "ido-mobile-candidate-v1-3d1e85dc9b7b440ba61a53c44041c2d3-app-db",
+              "identity-db": "ido-mobile-candidate-v1-3d1e85dc9b7b440ba61a53c44041c2d3-identity-db"
+            }
+          },
+          "revision": 58,
+          "runtimeTemplateSha256": "947781264fd73d0094963c121785a87ad1d600a68f728e4c7a6af67c657608bd",
+          "status": "stopped"
+        },
+        "handoff": {
+          "afterRevision": 23,
+          "automaticRetry": false,
+          "beforeRevision": 22,
+          "childGid": 1000,
+          "childPid": 8255,
+          "childReport": {
+            "activationAllowed": false,
+            "automaticRetry": false,
+            "credentialsRead": false,
+            "databaseVolumesChanged": false,
+            "databaseWrites": 0,
+            "deploymentReady": false,
+            "directoryFsyncAcknowledged": true,
+            "diskState": "after",
+            "durabilityAcknowledged": true,
+            "errors": [],
+            "externalControlImplemented": false,
+            "fileFsyncAcknowledged": true,
+            "format": "ido-launch0149-stopped-handoff-result-v1",
+            "intentSha256": "970f328b62fa4c3c7e250f280615d8dcfa45f54b57c07a1ec1acac0c440dfdbd",
+            "newJournalReadbackConfirmed": true,
+            "nextAction": "close-old-journal-and-open-new-journal-under-controller",
+            "oldJournalPoisoned": true,
+            "operationId": "8afb85fe-709a-4bc3-b2d0-78c1615fa8d5",
+            "outcomeUnknown": false,
+            "ownerLockReleased": false,
+            "postWriteGuardVerified": true,
+            "replacementAcknowledged": true,
+            "replacementAttempted": true,
+            "sameLockReadbackConfirmed": true,
+            "sameOwnerLockHeld": true,
+            "servicesStarted": false,
+            "stateWritePerformed": true,
+            "status": "handoff-applied",
+            "systemdIntegrationVerified": false,
+            "temporaryCleanupConfirmed": true,
+            "writerQuiescenceVerified": false
+          },
+          "childStarted": true,
+          "childUid": 1000,
+          "databaseWrites": 0,
+          "deploymentReady": false,
+          "format": "ido-launch0149-root-template-handoff-v1",
+          "guards": [
+            "before-observation",
+            "before-write",
+            "before-replace",
+            "after-write",
+            "reopened"
+          ],
+          "intentSha256": "970f328b62fa4c3c7e250f280615d8dcfa45f54b57c07a1ec1acac0c440dfdbd",
+          "originalOwnerLockReleased": true,
+          "servicesStarted": false,
+          "status": "handoff-confirmed"
+        },
+        "ownerStart": {
+          "bridge": {
+            "activeConnections": 0,
+            "bodyLogging": false,
+            "connectionsClosed": 1193,
+            "connectionsOpened": 1193,
+            "fixedErrors": [
+              "BRIDGE_CONNECTION_CLOSED"
+            ],
+            "responseRewriting": false,
+            "tcpListener": false
+          },
+          "channelError": "MAINTENANCE_WINDOW_EXPIRED",
+          "database": {
+            "databaseIds": {
+              "app-db": "93593f312dd4dd8fc9cafed6590f199c46e99028c3ed24f7c69a986c88dda6f2",
+              "identity-db": "0f724b6128d432da53d483daaffdc895c6661b8d3e5953bf1da2fe7aa835443f"
+            },
+            "databaseReady": true,
+            "mainPid": "8938",
+            "runtimePins": {
+              "manifest": "b36f56347ee95ecf48f2b632d7dc7096f817cb8737291656f950b165ededd463",
+              "template": "947781264fd73d0094963c121785a87ad1d600a68f728e4c7a6af67c657608bd"
+            },
+            "volumeNames": {
+              "app-db": "ido-mobile-candidate-v1-3d1e85dc9b7b440ba61a53c44041c2d3-app-db",
+              "identity-db": "ido-mobile-candidate-v1-3d1e85dc9b7b440ba61a53c44041c2d3-identity-db"
+            }
+          },
+          "errorCode": "MAINTENANCE_WINDOW_EXPIRED",
+          "errorType": "AssertionError",
+          "failedAttemptOwnerDrained": true,
+          "mainFenceReleased": true,
+          "mismatch": null,
+          "otherFencesRetained": true,
+          "parent": {
+            "actionsExecutedByJournal": 0,
+            "deploymentReady": false,
+            "format": "ido-launch0149-maintenance-journal-observation-v1",
+            "lastAction": "verify-maintenance-db",
+            "lastPhase": "confirmed",
+            "operationId": "8afb85fe-709a-4bc3-b2d0-78c1615fa8d5",
+            "planSha256": "691d2487f8c1979aebd01650357f2f6435b6082accba8e1d0fac31198661c3f0",
+            "recordSha256": "38d2626821c065916e3112db83035b16b0f6b76b4ad6851198e79cccbb5433d5",
+            "reopenedDispatchAllowed": false,
+            "revision": 14,
+            "writerQuiescenceVerified": false
+          },
+          "pipelineDiagnostics": {
+            "backupFiles": {},
+            "formalBackupFiles": {
+              "launch0149-backup-8afb85fe-709a-4bc3-b2d0-78c1615fa8d5": [
+                "app-restore-intent.json",
+                "app-verified.json",
+                "app.binding.json",
+                "app.dump.aesgcm",
+                "backup-envelope.json",
+                "identity-restore-intent.json",
+                "identity-verified.json",
+                "identity.binding.json",
+                "identity.dump.aesgcm",
+                "intent.json",
+                "journal-envelope.json",
+                "key.credential",
+                "receipt.json",
+                "recovery-request.json"
+              ]
+            },
+            "formalFailure": {
+              "code": "OWNER_CHANNEL_FRAME",
+              "errorType": "ValueError",
+              "frames": [
+                {
+                  "file": "formal_owner_wrapper.py",
+                  "line": 58
+                },
+                {
+                  "file": "selected_maintenance.py",
+                  "line": 118
+                },
+                {
+                  "file": "production_business_continuation.py",
+                  "line": 159
+                },
+                {
+                  "file": "production_business_continuation.py",
+                  "line": 93
+                },
+                {
+                  "file": "staged-owner.py",
+                  "line": 591
+                },
+                {
+                  "file": "formal_owner_wrapper.py",
+                  "line": 46
+                },
+                {
+                  "file": "staged-owner.py",
+                  "line": 529
+                },
+                {
+                  "file": "staged-owner.py",
+                  "line": 268
+                },
+                {
+                  "file": "linux-docker.py",
+                  "line": 377
+                },
+                {
+                  "file": "staged-owner.py",
+                  "line": 214
+                },
+                {
+                  "file": "staged-owner.py",
+                  "line": 242
+                },
+                {
+                  "file": "staged-runner.py",
+                  "line": 134
+                },
+                {
+                  "file": "staged_service_entry.py",
+                  "line": 96
+                },
+                {
+                  "file": "maintenance_owner_channel.py",
+                  "line": 108
+                },
+                {
+                  "file": "maintenance_owner_channel.py",
+                  "line": 100
+                },
+                {
+                  "file": "maintenance_owner_channel.py",
+                  "line": 91
+                },
+                {
+                  "file": "maintenance_owner_channel.py",
+                  "line": 29
+                },
+                {
+                  "file": "maintenance_owner_channel.py",
+                  "line": 20
+                }
+              ]
+            },
+            "formalRestoreIntents": [
+              {
+                "image": "sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94",
+                "label": "cd595f3c411045f89c40d4bcc35bec47",
+                "name": "ido-management-restore-cd595f3c411045f89c40d4bcc35bec47-identity"
+              },
+              {
+                "image": "sha256:77cd1f6423f3d87f6e237aaaef44684bca94fa95c71f000aac945cb64dec6d0b",
+                "label": "cd595f3c411045f89c40d4bcc35bec47",
+                "name": "ido-management-restore-cd595f3c411045f89c40d4bcc35bec47-app"
+              }
+            ],
+            "migrationFiles": [
+              "dispatch.json",
+              "intent.json",
+              "plan.json",
+              "response.json",
+              "verified.json"
+            ],
+            "restoreIntents": [],
+            "verifiedDatabases": {}
+          },
+          "productionStartup": {
+            "backupRestoreVerified": false,
+            "completeExecutionPackage": false,
+            "database": {
+              "databaseIds": {
+                "app-db": "93593f312dd4dd8fc9cafed6590f199c46e99028c3ed24f7c69a986c88dda6f2",
+                "identity-db": "0f724b6128d432da53d483daaffdc895c6661b8d3e5953bf1da2fe7aa835443f"
+              },
+              "databaseReady": true,
+              "mainPid": "8938",
+              "runtimePins": {
+                "manifest": "b36f56347ee95ecf48f2b632d7dc7096f817cb8737291656f950b165ededd463",
+                "template": "947781264fd73d0094963c121785a87ad1d600a68f728e4c7a6af67c657608bd"
+              },
+              "volumeNames": {
+                "app-db": "ido-mobile-candidate-v1-3d1e85dc9b7b440ba61a53c44041c2d3-app-db",
+                "identity-db": "ido-mobile-candidate-v1-3d1e85dc9b7b440ba61a53c44041c2d3-identity-db"
+              }
+            },
+            "deploymentReady": false,
+            "maintenanceRevision": 14,
+            "readinessScope": "selected-process-and-docker-health-original-volume-metadata",
+            "rootChannelMustRemainServed": true,
+            "schemaVerified": false,
+            "status": "maintenance-databases-confirmed",
+            "wholePackageRehearsal": false
+          },
+          "requests": 66,
+          "serviceResults": [],
+          "status": "failed"
+        },
+        "parent": {
+          "actionsExecutedByJournal": 0,
+          "deploymentReady": false,
+          "format": "ido-launch0149-maintenance-journal-observation-v1",
+          "lastAction": "verify-maintenance-db",
+          "lastPhase": "confirmed",
+          "operationId": "8afb85fe-709a-4bc3-b2d0-78c1615fa8d5",
+          "planSha256": "691d2487f8c1979aebd01650357f2f6435b6082accba8e1d0fac31198661c3f0",
+          "recordSha256": "38d2626821c065916e3112db83035b16b0f6b76b4ad6851198e79cccbb5433d5",
+          "reopenedDispatchAllowed": false,
+          "revision": 14,
+          "writerQuiescenceVerified": false
+        },
+        "resourceProof": {
+          "continuouslyProtected": false,
+          "dataContentsVerified": false,
+          "deploymentReady": false,
+          "dockerVolumeConsumersAbsent": true,
+          "extraOwnedResourcesAbsent": true,
+          "format": "ido-launch0149-resource-stop-v1",
+          "originalContainerIdsAbsent": true,
+          "originalNetworkIdsAbsent": true,
+          "originalVolumeDefinitionsAndMetadataUnchanged": true,
+          "physicalVolumeIdentityVerified": false,
+          "sourceScope": "isolated-fixture"
+        },
+        "result": {
+          "automaticRetry": false,
+          "completedStages": [
+            "close-admission",
+            "suppress-writers",
+            "stop-old-owner"
+          ],
+          "deploymentReady": false,
+          "format": "ido-launch0149-maintenance-prefix-v1",
+          "migrationExecuted": false,
+          "ownerStopDispatched": true,
+          "resourceBaseline": {
+            "dataContentsVerified": false,
+            "engineIdSha256": "d994d41dcc7e5408c18dffaeb61620a80d2b10009b42d5e1d61f4e3b4178f630",
+            "format": "ido-launch0149-resource-baseline-v1",
+            "physicalVolumeIdentityVerified": false,
+            "sourceScope": "isolated-fixture",
+            "stateSha256": "e043c5a5abe69bdadfced68e4b2b46acf4e4917fdbfb34795668a270fec85e96",
+            "volumeMetadataSha256": "e752b634217120afa3661c34749823a0a9c82dbeeaa8a4d6edaa7ad67d1758ce"
+          },
+          "stage": "stop-old-owner",
+          "status": "old-owner-stopped-awaiting-quiescence-and-handoff",
+          "stopped": {
+            "state": {
+              "authoritySha256": "a3ae8a7f1a3863173a56c95b523930bc4c0b067faab4f2b96caa19427a1b4935",
+              "executionId": "3d1e85dc9b7b440ba61a53c44041c2d3",
+              "format": "ido-linux-supervisor-state-v1",
+              "pending": null,
+              "resources": {
+                "container": {},
+                "network": {},
+                "volume": {
+                  "app-db": "ido-mobile-candidate-v1-3d1e85dc9b7b440ba61a53c44041c2d3-app-db",
+                  "identity-db": "ido-mobile-candidate-v1-3d1e85dc9b7b440ba61a53c44041c2d3-identity-db"
+                }
+              },
+              "revision": 22,
+              "runtimeTemplateSha256": "c473fe62ca473e75d6d694bd5a4f79960dcc09c213327c2eb8902b7186175ecf",
+              "status": "stopped"
+            },
+            "units": {
+              "ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-main.service": {
+                "activeState": "inactive",
+                "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+                "cgroupEmpty": true,
+                "controlGroup": "",
+                "controlPid": 0,
+                "jobId": 0,
+                "loadState": "loaded",
+                "mainPid": 0,
+                "name": "ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-main.service",
+                "subState": "dead"
+              },
+              "ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-recovery.service": {
+                "activeState": "inactive",
+                "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+                "cgroupEmpty": true,
+                "controlGroup": "",
+                "controlPid": 0,
+                "jobId": 0,
+                "loadState": "loaded",
+                "mainPid": 0,
+                "name": "ido-host-4e5fa8d89af8463e8ae7317e829cc7ec-recovery.service",
+                "subState": "dead"
+              }
+            }
+          },
+          "templateHandoffExecuted": false,
+          "writerQuiescenceVerified": false
+        }
+      },
+      "ownedDockerResourcesRemoved": true,
+      "ownedUnitsAndFencesRemoved": true,
+      "recovery": {
+        "deploymentReady": false,
+        "errors": [],
+        "events": [
+          {
+            "event": "container-stopped",
+            "exitCode": 0,
+            "oomKilled": false,
+            "role": "edge"
+          },
+          {
+            "event": "container-absence-confirmed",
+            "role": "edge"
+          },
+          {
+            "event": "container-stopped",
+            "exitCode": 0,
+            "oomKilled": false,
+            "role": "api"
+          },
+          {
+            "event": "container-absence-confirmed",
+            "role": "api"
+          },
+          {
+            "event": "container-stopped",
+            "exitCode": 0,
+            "oomKilled": false,
+            "role": "agent"
+          },
+          {
+            "event": "container-absence-confirmed",
+            "role": "agent"
+          },
+          {
+            "event": "container-stopped",
+            "exitCode": 0,
+            "oomKilled": false,
+            "role": "identity"
+          },
+          {
+            "event": "container-absence-confirmed",
+            "role": "identity"
+          },
+          {
+            "event": "container-stopped",
+            "exitCode": 0,
+            "oomKilled": false,
+            "role": "app-db"
+          },
+          {
+            "event": "container-absence-confirmed",
+            "role": "app-db"
+          },
+          {
+            "event": "container-stopped",
+            "exitCode": 0,
+            "oomKilled": false,
+            "role": "identity-db"
+          },
+          {
+            "event": "container-absence-confirmed",
+            "role": "identity-db"
+          }
+        ],
+        "executionId": "3d1e85dc9b7b440ba61a53c44041c2d3",
+        "persistentVolumesVerified": [
+          "app-db",
+          "identity-db"
+        ],
+        "servicesRestarted": false,
+        "status": "recovery-stopped",
+        "stopConfirmed": true,
+        "systemdVerified": false,
+        "volumeDeletionExecuted": false
+      },
+      "status": "failed"
+    }
+  ],
+  "cleanupConfirmed": true,
+  "completeHostWriterClosure": false,
+  "deploymentReady": false,
+  "fixtureSourceChecks": "full-hash-entry-before-owner-dispatch-exit;exact-file-and-parent-identity-every-guard",
+  "format": "ido-old-runtime-resource-integration-v1",
+  "fullServerFlowVerified": false,
+  "newOwnerStartIntegrated": true,
+  "newServicesReal": true,
+  "originalOwnerSynthetic": true,
+  "originalStopOnlyRecoveryExercised": true,
+  "productionDatabaseWrites": 0,
+  "productionSourceAuthority": false,
+  "realOriginalLeaseAndParentChildJournal": true,
+  "realPostgresServicesPerCase": 2,
+  "realSourceAndLoadedConfigurationChecks": true,
+  "realSystemd": true,
+  "sameOwnerPipelineIntegrated": true,
+  "sameOwnerReleaseIntegrated": false,
+  "serverActions": 0,
+  "serviceAccountUid": 1000,
+  "status": "failed",
+  "syntheticDatabaseWritesPerformed": true,
+  "templateHandoffIntegrated": true,
+  "exitCode": 1,
+  "sourcePins": {
+    "production_owner_start.py": {
+      "bytes": 16207,
+      "sha256": "b37dfd075024da3ac4ef7d065643933eba0328e9dc168d53f40badf94024b7e0"
+    },
+    "owner_unit_start.py": {
+      "bytes": 10545,
+      "sha256": "63cbbc85110c21a802da93d9e359986cf961325efb432720737283f426db0c2a"
+    },
+    "maintenance_owner_channel.py": {
+      "bytes": 12995,
+      "sha256": "92731f6c7605877bdd215c787012b0a7c6406548cd8fee99902d94d9c0fa2f10"
+    },
+    "staged_service_entry.py": {
+      "bytes": 6949,
+      "sha256": "eea026c001760e64920eae7fdbac574d38303250fbca50201f944eed945ca647"
+    },
+    "owner_start_fixture.py": {
+      "bytes": 17793,
+      "sha256": "dd07f56f075e7255beffcc45f894d41b5e1adcee6a0505ba476ff4731ae2316b"
+    },
+    "test_owner_start.py": {
+      "bytes": 27537,
+      "sha256": "f71b1e8b584ccd1ef1cf40f1d397783eab85d6276d87b3ccce93c971b543bc04"
+    },
+    "fixture_source_pins.py": {
+      "bytes": 2045,
+      "sha256": "000f3a488e8934234d32ee9a25e92b5eec5c7d67ce6cd41a80dbdcd4f1bfbd6a"
+    },
+    "maintenance_flow.py": {
+      "bytes": 16780,
+      "sha256": "bc6c5aba7ed41a75c6d99c68d434b13a951ac7c3d5005a6f0e284003b89386e2"
+    },
+    "maintenance_journal.py": {
+      "bytes": 17944,
+      "sha256": "ee8a2aaa4ad02064d12bcc71697d13b6a56f1c3c2daaaeca77464f0c8367f3f5"
+    },
+    "old_runtime_resources.py": {
+      "bytes": 16859,
+      "sha256": "ef53d20b78e33f0c40a9aef4d6a5c067ad6a888ca72ee05587e221abd3fed1db"
+    },
+    "root_template_handoff.py": {
+      "bytes": 13687,
+      "sha256": "f8b220679f20b29066de0d1ac0f1c90b55dde5fd6bcc3dc666a69a73f28aa758"
+    },
+    "deployment_lease.py": {
+      "bytes": 10650,
+      "sha256": "8786d04fc007535831dbbd316711ebbbbb1328f85dd19ea5f17ea8e5da2f6465"
+    },
+    "stopped-template-handoff.py": {
+      "bytes": 15367,
+      "sha256": "c53ba15cd7c473d3a2268f8b3b6f7cdbad3900c85558f9258779007b0a5e2f63"
+    },
+    "cooperative_unit_control.py": {
+      "bytes": 19787,
+      "sha256": "c2afdd9dd7a8e337006aeefcda63afe9bdfa47d723797beddfb7951960bec68e"
+    },
+    "host_unit_control.py": {
+      "bytes": 16044,
+      "sha256": "d3d87e2ff5b3fb04a453451a39c6b65805885ae9fb9bf9215380f82fbd6ad065"
+    },
+    "staged-owner.py": {
+      "bytes": 44936,
+      "sha256": "08290bfecae3cfd8b474deeef3e31dea4b269ae2e9653ee2a4168c19ef63b130"
+    },
+    "staged-protocol.py": {
+      "bytes": 13433,
+      "sha256": "0c67ed989cd453846db14b128b27e75ba7209acd8dbff6bd7ae88776820c060f"
+    },
+    "resource_fixture.py": {
+      "bytes": 9216,
+      "sha256": "4c2e06de983597cf11ca9ceff38b38e54424b8b2bd16eb968a9dc2646bbf5d69"
+    },
+    "docker-stdio-bridge.py": {
+      "bytes": 5166,
+      "sha256": "e51b4814c6ddac98c9ac79040f6ae126feccb629fbdaa87a6008369825563ee9"
+    },
+    "test_real_services.py": {
+      "bytes": 25951,
+      "sha256": "6f50f763567f4d1db71fbd8c4297189924fa264b15cb7dd912cc28a197fbfecc"
+    },
+    "real-services-provider.mjs": {
+      "bytes": 2117,
+      "sha256": "7b6422fd919021e179ad8c1329f1d4b44d7a6497b6c715b4d58d83629eec1fe0"
+    },
+    "real-services-dns.cjs": {
+      "bytes": 353,
+      "sha256": "a04412a9764d2e091ff1a2d64c9a7a8c0b50c5703f5acc97b60c1d22e7fe8384"
+    },
+    "release_activation.py": {
+      "bytes": 20235,
+      "sha256": "fe4570f9090f28198ffb702f2b55b1a0b87c4640b434ad348f3a1e4de7b02300"
+    },
+    "daily30-control.mjs": {
+      "bytes": 1703,
+      "sha256": "097a8d0345c75c4f277ee62a1e38416e1d0225f23a01538decb5b4bb4cca2020"
+    },
+    "production_http_acceptance.py": {
+      "bytes": 6965,
+      "sha256": "ce985b8437fd9a511f29a16d44c2ce8a75928e383e7e2f28a735f3a7c6fdd354"
+    },
+    "test_policy_admission.py": {
+      "bytes": 11033,
+      "sha256": "da24079d3eb7691db6a4526632a444401ad8d3b1794f0f02d3f788e7bf1572da"
+    },
+    "test_runtime_handoff_continuous.py": {
+      "bytes": 5647,
+      "sha256": "1a2f95169fb92a2be35dcf3dafca69a2e0f660078cb21b44b0e27a31e6efd6f4"
+    },
+    "sealed-route-checks.py": {
+      "bytes": 39350,
+      "sha256": "6d9acd1d222b6d9eb957b35116e09320e73d0bbbdda1f4d4d63631329b19d449"
+    },
+    "0001_phase5_knowledge.sql": {
+      "bytes": 2184,
+      "sha256": "0116af25512add286c5ced62028edf472a4de889b23fdb69ecbb3101db3538c7"
+    },
+    "0004_task_queue_index.sql": {
+      "bytes": 244,
+      "sha256": "465e81e0bf6252bb0331857449d7daba1eed8c86649869734468c2b39d537cab"
+    },
+    "0006_model_allowance_provisions.sql": {
+      "bytes": 602,
+      "sha256": "1eb57e3d7331bb187d947d17796ad35dd488dae68e4ee6054c9d777f0f578e4f"
+    },
+    "viewing-history-install.sql": {
+      "bytes": 1226,
+      "sha256": "dfd3f174b67b0cac6bc5b2fae378b1fe7edfdfdf0379908ca69fdc1687af27fd"
+    },
+    "crowdfunding-install.sql": {
+      "bytes": 5357,
+      "sha256": "48a79e35959ee4319de593ae5639b7eb7f95bb04d2e2847ca034ebed1474cd89"
+    },
+    "install.sql": {
+      "bytes": 107023,
+      "sha256": "36ba732adf18b76af91dee2750e44fdb9bb0c363ba28ad1221ff2b2a43617b01"
+    },
+    "database-baseline.mjs": {
+      "bytes": 1876,
+      "sha256": "6ac70ec552b74bd48a181c07e1b42559f55467a8f4e3fa973566992c58a03f8f"
+    },
+    "mobile-auth-install.sql": {
+      "bytes": 2004,
+      "sha256": "593f982ffb6092e0efbbab866264e953e64dd113f242a939286d2bef7b4f71d2"
+    },
+    "seed-startup.mjs": {
+      "bytes": 1632,
+      "sha256": "2ddf67867042f3abf2944ee22cdf57dd992ff261e12d77c89b4e8e8f73ade20c"
+    },
+    "seed-catalog.sql": {
+      "bytes": 1112,
+      "sha256": "12f84f68e5a5fd4abfec0ad4e0ee233b9af8931871c2a1651fc46a3f88dff3b9"
+    },
+    "local-service-image-receipt.json": {
+      "bytes": 4264,
+      "sha256": "bb6ee9c992d8de126775999968188427e616f25c886ba0498c4cab3365525679"
+    },
+    "prepare-local-service-fixtures.py": {
+      "bytes": 4464,
+      "sha256": "e7a168e4d7b0ac082060ad9d307f2521ae7dcdaa0c6ac37ecde75a40165ac2c4"
+    },
+    "owner_pipeline_fixture.py": {
+      "bytes": 16950,
+      "sha256": "8658c96726595f68a604d5b3cdbb38c0327416615a258cd3eea2d108c4b4e732"
+    },
+    "owner_pipeline_maintenance.py": {
+      "bytes": 2653,
+      "sha256": "4e70d7de5b7bd83b81f1efe1dfb2dda03eb094092edda3f6cc7167cf267dd9fe"
+    },
+    "production_business_continuation.py": {
+      "bytes": 9972,
+      "sha256": "232067be0c2624bfdeaaed96b508a68ef350cacb021262bdf2c3fd6922f76f43"
+    },
+    "test_maintenance_backup_linux.py": {
+      "bytes": 18547,
+      "sha256": "60806f99e26e8ddb107e4c9ae2f59c4ce0134c34be7c0d46a0cdc8b7b3980c9e"
+    },
+    "maintenance_backup.py": {
+      "bytes": 13324,
+      "sha256": "f69f83fe84830cb6eaa451a784dd285fed836448ca3bdbc1376c9bc8e23eeb64"
+    },
+    "maintenance_migration.py": {
+      "bytes": 9551,
+      "sha256": "ca46edd9a7f2bd60f46184ee94b31df245bb87c0dfd5cc4010e534d07cbc11bd"
+    },
+    "migration-control.mjs": {
+      "bytes": 4806,
+      "sha256": "2cee85c751e8d26b5a708c97134dba3db4ce642c85607569dd027a2188cee6a3"
+    },
+    "backup-engine.py": {
+      "bytes": 15488,
+      "sha256": "cac750b6dacd6afc3211a1ea693f87445a5713e4b1a5d8503eef643e61846107"
+    },
+    "daily-engine.py": {
+      "bytes": 16295,
+      "sha256": "a222dc25499f2c570a55537a3c3f276dc31d87ac44a838d42f3fc38a18dfa059"
+    },
+    "0002_creative_profiles.sql": {
+      "bytes": 387,
+      "sha256": "9244b3bfc24d4d63c1a6b45f92ad6fc3021e05af06b088eb6b26a161b31c0e61"
+    },
+    "0003_durable_creative_tasks.sql": {
+      "bytes": 2579,
+      "sha256": "6824ead47bb7ab9bbd82c93e0dea4de2871aa08bd83b62dcbf720b931d679571"
+    },
+    "0005_model_invocation_allowances.sql": {
+      "bytes": 1754,
+      "sha256": "c5d1d9d420454dd061beba71685daa0aed74eeffbda60d8fa04124cee07548eb"
+    },
+    "agent-image-inputs/candidate.json.gz": {
+      "bytes": 3354363,
+      "sha256": "43e27346f125c6951178c3eba1f34e9fe1a92ae6114dfdf9be2a6ae5eeca19bf"
+    },
+    "agent_image_build.py": {
+      "bytes": 11041,
+      "sha256": "a7db1d4a1e5ba6cca26b5f242d1d7aea5213f8f698f8309630d473553b64d56a"
+    },
+    "agent_image_context.py": {
+      "bytes": 3132,
+      "sha256": "40c727f95bed4f7467dd538d5b2c17e2087ed59b25022c4339a4c8d7e2eb1932"
+    },
+    "agent_image_pins.py": {
+      "bytes": 514,
+      "sha256": "69d7c13d39b4660fd21df461421d424323c70a41675e46836338af8b9d84bd35"
+    },
+    "agent_runtime_check.py": {
+      "bytes": 2506,
+      "sha256": "5ccc8ab29ab0799441baa77cd6f6282c1cfa0c7333012da723b21ed4595c417a"
+    },
+    "api-image-inputs/api-candidate.json.gz": {
+      "bytes": 4403382,
+      "sha256": "c25a8dca403944565563b6f11534602b638b9e89e8cdcd7c7a5211d0533c11a1"
+    },
+    "api_image_build.py": {
+      "bytes": 8869,
+      "sha256": "7a3764b2d5eb6014f8b4a0f014520ff2e92ec088b803a9c3ee4040cb18c6a811"
+    },
+    "api_image_context.py": {
+      "bytes": 7388,
+      "sha256": "131be8bad409a0755d9d755206dde2e5b627fa1198c8f50ccb65ddd199d73657"
+    },
+    "api_image_pins.py": {
+      "bytes": 1102,
+      "sha256": "4ad06fe36b80c1fdd64c83b4cf3f3fee8baafb1d5f14f79f484d9ff37bd3759f"
+    },
+    "archive_inspector.py": {
+      "bytes": 26568,
+      "sha256": "176ae82c30b72cddac2a37cc6120bcce4dbfc6fc88abaa275cc6211ceb25dc7d"
+    },
+    "archive_tree.py": {
+      "bytes": 17599,
+      "sha256": "b8fe64cf89df9e0f49be72c35c72bbca49b8f067238232dd4e2c46cc0125d4ac"
+    },
+    "capability_probe.py": {
+      "bytes": 119,
+      "sha256": "97782eae8b43159b2fb83ec54f3063640dbef303ab40f8a5ccd2975e0c7e244c"
+    },
+    "capture_local_archive.py": {
+      "bytes": 10476,
+      "sha256": "8ad787bc3db8e2943d4b200d49689213f7fd1be7ee9a4a38c8415e41d979eefb"
+    },
+    "control-source-inputs/backup-source.py": {
+      "bytes": 16295,
+      "sha256": "a222dc25499f2c570a55537a3c3f276dc31d87ac44a838d42f3fc38a18dfa059"
+    },
+    "control-source-inputs/maintenance-backup-engine.py": {
+      "bytes": 15488,
+      "sha256": "cac750b6dacd6afc3211a1ea693f87445a5713e4b1a5d8503eef643e61846107"
+    },
+    "control-source-inputs/maintenance-daily-engine.py": {
+      "bytes": 16295,
+      "sha256": "a222dc25499f2c570a55537a3c3f276dc31d87ac44a838d42f3fc38a18dfa059"
+    },
+    "control-source-inputs/remaining-controls.json": {
+      "bytes": 8772,
+      "sha256": "7eef9283ef38281ab84c355c6f13ae191b5c7f31f138d18cf93104a55732a7ea"
+    },
+    "control-source-inputs/retention-units.json": {
+      "bytes": 79402,
+      "sha256": "58a5cfd078456528abc5ae129451e6a24d503ea1ef60af0d8e627d92726a4c4f"
+    },
+    "control-source-inputs/sealed-route-checks.py": {
+      "bytes": 39350,
+      "sha256": "6d9acd1d222b6d9eb957b35116e09320e73d0bbbdda1f4d4d63631329b19d449"
+    },
+    "core_control_sources.py": {
+      "bytes": 13158,
+      "sha256": "9ac28bdd3103a0a20b42d8fe4ca392aac882cfca0883eaa3ae3e6039d63162e1"
+    },
+    "dependency_probe.py": {
+      "bytes": 1718,
+      "sha256": "b7f1060491790a405966693e9a17073dc9bd62e8fba77a4aa150c30335cd57c8"
+    },
+    "execution_bundle.py": {
+      "bytes": 6202,
+      "sha256": "bc51ce9eb8c1db053bdf3f17610cb9f5d2a01864ecf4bc89ae39197ae02144c4"
+    },
+    "flatten_image.py": {
+      "bytes": 24082,
+      "sha256": "26acbf6190878fd8d9dcb490725868bd9843800b3e679583a2d83baf89c3f7b3"
+    },
+    "full_host_controls.py": {
+      "bytes": 4866,
+      "sha256": "2ed8849a0d358369c249769e45090ea2d1d96f249e5911f4a4c423fd6b269b6d"
+    },
+    "host-baseline.py": {
+      "bytes": 19850,
+      "sha256": "1be80f988c873e18a39b4a5bff9b2c7204fae83517eb2e5d017e7ec4fc50c896"
+    },
+    "host-journal-provision.py": {
+      "bytes": 10828,
+      "sha256": "b20831f636a712f5b6803131d37071993257b7b69cd33c523318253680cd1318"
+    },
+    "host_agent_image.py": {
+      "bytes": 6914,
+      "sha256": "fcb615dab0d6c7d5ba0a554ebd97ae10cf2bb0d29dac45e0af1371fa781e4dca"
+    },
+    "host_api_image.py": {
+      "bytes": 4881,
+      "sha256": "c8d486443aa2eb007130b47562f5854e200523b9b723aed43263d083c8940e4b"
+    },
+    "host_execution_controller.py": {
+      "bytes": 12451,
+      "sha256": "ce8238dc44fe2af259933260dbef7b09b7c65b87ec279dd0ffd05b6c2157c994"
+    },
+    "host_execution_entry.py": {
+      "bytes": 11636,
+      "sha256": "16b2ea986cbb7bf6f1bc4cf87dbc739a28fdebddbd186ebb96c1d0cf94c0f1c4"
+    },
+    "host_release_prepare.py": {
+      "bytes": 16904,
+      "sha256": "332eabb8177952d43c27bcd6afc46fc47c262159de596c34f3cf1235efddd6eb"
+    },
+    "image_command.py": {
+      "bytes": 2173,
+      "sha256": "afb21faf926eafe861700aef950b8864dea6bbf6e0677036660f80425b1fb53a"
+    },
+    "journal-control.mjs": {
+      "bytes": 4098,
+      "sha256": "ebc245f10ae9e88df8e82adefb908dbb11d3c881d2f6854c99016ae2392ac7cb"
+    },
+    "management-web-derive.py": {
+      "bytes": 12147,
+      "sha256": "33ecace1faf54401d3ad94229af8306cc61b36774aca492f9f40f607cc0d2032"
+    },
+    "periodic_job_actions.py": {
+      "bytes": 11868,
+      "sha256": "bb478a34f297ed9c149cbb492f4eafc5c4e3e9420db951cb0cd10f024d96903a"
+    },
+    "periodic_job_entry.py": {
+      "bytes": 9714,
+      "sha256": "353a5e31e10c9e3f84721e57154b460de8dcba2135143f26e180e78cb7a2ca84"
+    },
+    "production_background_tasks.py": {
+      "bytes": 12390,
+      "sha256": "cf62bda25f34a6a8f926a90eeabf34d06233994f83ceb55d27b71b3d6822188b"
+    },
+    "production_backup_custody.py": {
+      "bytes": 14872,
+      "sha256": "d99825e047ded44b6f9092357a2685197f465fbe9fc74e2c7b384c5d3bab7846"
+    },
+    "production_journal_recovery.py": {
+      "bytes": 17757,
+      "sha256": "d613dc6bfb9ae02780fa85278546741ecd318618146392d8889571ed4b710ec3"
+    },
+    "production_maintenance_prefix.py": {
+      "bytes": 9462,
+      "sha256": "b29c91e764662b19da617ce91e59ee2573a1f7514bc0f244f180c9d2d488db2a"
+    },
+    "production_owner_maintenance.py": {
+      "bytes": 7547,
+      "sha256": "e96c8398ff927224333d85d324d1f7a08840e6884d18144f1f5e7a2ba59cfe62"
+    },
+    "production_owner_v2.py": {
+      "bytes": 15634,
+      "sha256": "aed6edcff42ff34e0e11d16ce7d9e65f35ff9686bfd0a9ddd964e4259e9257a0"
+    },
+    "production_release_context.py": {
+      "bytes": 13325,
+      "sha256": "b118cb2982c33c4865a2ef93e890c371cfe0a3754f21bdc96ff8a3487568b03d"
+    },
+    "production_release_finish.py": {
+      "bytes": 7001,
+      "sha256": "65a607f83ecaf4a751f4a5d8c4ab82907fb81d03f6b9ce130412ab80e26cf72c"
+    },
+    "production_runtime_guardian.py": {
+      "bytes": 16399,
+      "sha256": "d6f70dc7e4f4cb8080950cbae1e3eeb39528971a6e3c7582cbf53123bed6ca2d"
+    },
+    "recovery_recipient.py": {
+      "bytes": 11119,
+      "sha256": "d0521408905f7fe2e52f6101acece0e057b9e5f6df057bab68fe80c0c9cc1ec6"
+    },
+    "release-prepare-inputs/recipient-public.json": {
+      "bytes": 794,
+      "sha256": "7877c484480cb8d5a94e065c1ccfb6be1ddbee784b7b320d43cf2a7d03cf1295"
+    },
+    "release-prepare-inputs/web.json.gz": {
+      "bytes": 504962,
+      "sha256": "df81d858c6ba5d1d264c14b0b275c7854c5f87e49788ee28f516ebbdf1105ec0"
+    },
+    "release_prepare.py": {
+      "bytes": 9365,
+      "sha256": "c051a0b8c32a810d1eae92216a4f6c5e5af0d091a6c80fadf1cfd15ca3fe1797"
+    },
+    "remaining_control_sources.py": {
+      "bytes": 8591,
+      "sha256": "df9957948cf901a0e5d55979eaf6e625d96e65d246d3555db8d55ac10fd16c32"
+    },
+    "retention_control_sources.py": {
+      "bytes": 7502,
+      "sha256": "8161a4d075a8d8e6669f02afbc1bd61a03818ab1b39706cf4e2ea360405deb2a"
+    },
+    "root_runtime_control.py": {
+      "bytes": 24664,
+      "sha256": "82e6b276b2492ad9a2072f9aee6ffc210693ae458b9e8632dc24f9213345d9c1"
+    },
+    "runtime-derive.py": {
+      "bytes": 17271,
+      "sha256": "6dce3237d21b5fec43e961621aec28da95af9b7fece03a0fbfcebfba54dec3c0"
+    },
+    "runtime_guardian.py": {
+      "bytes": 15649,
+      "sha256": "16574cfbf69a9880dc56cd2d4d7762a3fbb7d50128d4cf6769df9c1d0d29f98e"
+    },
+    "runtime_guardian_entry.py": {
+      "bytes": 4447,
+      "sha256": "cd539e9c4016f57bd9c262fbe73175765b905d66b6503f45d136408b3e859122"
+    },
+    "staged-runner.py": {
+      "bytes": 12953,
+      "sha256": "0c29b07bb9bf40f96fba51b40ec4f7bf7d551d5b9a507e96fc72592fffab58fd"
+    },
+    "staged-runtime-derive.py": {
+      "bytes": 11764,
+      "sha256": "2380891867a59db1ea95a5446a3e768605325e0db2c215bd575f8a91c62f0cc5"
+    },
+    "tree_runtime_probe.py": {
+      "bytes": 2088,
+      "sha256": "7ed4a1202b1ba2b8ab244c2de0c78bb6e0f71f86a2ffbf7e53fdd91b05dc24dc"
+    },
+    "windows_recovery_accept.py": {
+      "bytes": 3363,
+      "sha256": "224c375e532863bd3f6ded27b5e69eeffc0c58a57a4a6e3afaa3f26948864f60"
+    },
+    "formal_owner_fixture.py": {
+      "bytes": 6846,
+      "sha256": "718f7d1a4697e7450da25a70ba3dd414754650054e903c1b9e57c6b67ff050f1"
+    },
+    "formal_owner_wrapper.py": {
+      "bytes": 5060,
+      "sha256": "b99ed60dafc24e3949aac2a986b6ca5a055539334131728bebd2e66b48f4c753"
+    },
+    "owner_release_fixture.py": {
+      "bytes": 23056,
+      "sha256": "cb336f5ca1781f2d587bc0bf5ba52e2493987c5a421154cb08a1be08cff8ffbf"
+    },
+    "baseline/management-web/.vite/manifest.json": {
+      "bytes": 22342,
+      "sha256": "a2c558f5742091d848c7c66260de80a3f6fea2b86adbf5bccf8ff3fc54aa535f"
+    },
+    "baseline/management-web/assets/AfterSalesOperationsPage-BZeEaj2E.js": {
+      "bytes": 26389,
+      "sha256": "bdf6abb64822f05ef61e68506ae1ec5c1f5d338b3420f1701c1f663660680e06"
+    },
+    "baseline/management-web/assets/AfterSalesOperationsSections-ljnCmX4d.js": {
+      "bytes": 27689,
+      "sha256": "7b08a949da17a67fc4746d87ab36e355daecbc2c2ec5cc60796f70ed49c50d0d"
+    },
+    "baseline/management-web/assets/AiExperienceSettings-DIHytBCC.js": {
+      "bytes": 17587,
+      "sha256": "1d0d95897d7b1aa3abaf432119b5e54d9d2acb7a31638cb126d002aece662eaa"
+    },
+    "baseline/management-web/assets/AiExperienceSettings-MfFRhNW0.css": {
+      "bytes": 11294,
+      "sha256": "4e305fb35d2a872a3a9bfcfe6de24b9f4f6bf6ec49dc6eb74c87707365c38271"
+    },
+    "baseline/management-web/assets/AiManualTasks-Cnk5eFZV.js": {
+      "bytes": 5246,
+      "sha256": "108d56bc2cb68940903b8416e366dcd04a4aed5f6faa3c5ab77c2997a5b1a752"
+    },
+    "baseline/management-web/assets/AiOperationsSettings-Db9ULa9O.js": {
+      "bytes": 7062,
+      "sha256": "f0bc40be0033e9165f7ff484937f670a16087640c09606a49c344becea80568c"
+    },
+    "baseline/management-web/assets/AiTaskList-C1s-nslq.js": {
+      "bytes": 4383,
+      "sha256": "41226cb833b380a9156197fb3bf161601eb32315f29a0a501052d4a5f07cf019"
+    },
+    "baseline/management-web/assets/CatalogImage-BTzQuDXG.js": {
+      "bytes": 608,
+      "sha256": "fb1fb9faa5b9e796befb89701dfd6a787bb3f1ae347366c578d559e75d533e32"
+    },
+    "baseline/management-web/assets/ContentSafetyPanel-DI0SeYvK.js": {
+      "bytes": 16128,
+      "sha256": "2f01972ea1ad67940aca13571674f3b6332a316f5c103f57112731ec521b3201"
+    },
+    "baseline/management-web/assets/ManagementAccounts-CdwMslEX.js": {
+      "bytes": 7389,
+      "sha256": "b63cd11d3ac990fbdfb2e9b92c6a9dc603efe3c4844957022f6917eca92e278d"
+    },
+    "baseline/management-web/assets/ManagementAuthPage-CaDw-osK.js": {
+      "bytes": 13916,
+      "sha256": "c00710dcd7e10de7dad35be503685ca7e9441d37f54aec329c4b6792d8dbb322"
+    },
+    "baseline/management-web/assets/ManagementConsoleFrame-B9gBIKiC.css": {
+      "bytes": 1160,
+      "sha256": "f2ca9bfb2fc8831780bda418ddb2896e7315a1808eca3fd55b23cf0a962bb604"
+    },
+    "baseline/management-web/assets/ManagementConsoleFrame-zbOsxcZQ.js": {
+      "bytes": 5517,
+      "sha256": "40fded684c15da0632cba6164aeacf39353f20cb7b082f8e7db0194edbad09eb"
+    },
+    "baseline/management-web/assets/ManagementSplitView-CK3mR6jY.js": {
+      "bytes": 1501,
+      "sha256": "4286f771dce73ae9734ce1d7a3f4e66dbe02c5c42c2cddde77309e7dce6f4f10"
+    },
+    "baseline/management-web/assets/MerchantInventoryCenter-B83TGrb8.js": {
+      "bytes": 8355,
+      "sha256": "01605b632be159e53394d2713148268261541f4916887c775476fe33af1cec55"
+    },
+    "baseline/management-web/assets/MerchantManufacturingPanel-BBzyubRn.js": {
+      "bytes": 42094,
+      "sha256": "6008b67299449efb7f90773eba33e02c0483991e9c9467aacb982a72e2023979"
+    },
+    "baseline/management-web/assets/MerchantOrderManagementPage-BBQXmqum.js": {
+      "bytes": 39861,
+      "sha256": "bc9bb9bfa295c1c20b1882a5d791c6809519a9b3225aa528981d6a8ed5ed4583"
+    },
+    "baseline/management-web/assets/MerchantProductCategoryField-DSFglcgX.js": {
+      "bytes": 3877,
+      "sha256": "aa37e67c0f1970acaf0f4df31969e9cb8b3635f713ed4027a045fe3b0f95cb10"
+    },
+    "baseline/management-web/assets/MerchantProductImportPanel-Do8ImA7g.js": {
+      "bytes": 11766,
+      "sha256": "a7a94a46d37d736915f12269f76724eba8883196406b87159acc0ada643de113"
+    },
+    "baseline/management-web/assets/MerchantProductPolicySection-DaiS0dxo.js": {
+      "bytes": 5977,
+      "sha256": "ef496974a1c200f24827c6de410943043deaa628a055c1ff4aa1470d60db881d"
+    },
+    "baseline/management-web/assets/MerchantProductVariantManager-BA9_5Xmf.js": {
+      "bytes": 18181,
+      "sha256": "8797b72995d9893371e3ea6295ee94ffd05e7e1adeace3355a67677c4a91ced2"
+    },
+    "baseline/management-web/assets/MerchantSettlementPage-llGpfl_u.js": {
+      "bytes": 10444,
+      "sha256": "9f5916ab340ebb1d9e590b53e975962283007cdd2b58cce90483a38a2d3556fe"
+    },
+    "baseline/management-web/assets/PlatformAdminCenterPage-Ssp2Byj4.js": {
+      "bytes": 30707,
+      "sha256": "fd5a1a91efbe360881c9353b8bd2fdd802b544cfb4bd8d823dc06fcd912c8d9e"
+    },
+    "baseline/management-web/assets/PlatformCategoryManager-BJnj3hOf.js": {
+      "bytes": 10133,
+      "sha256": "76a75cead2d3f4135b907ec23638f0abf2ac50dc9124a32ee17306d968601a59"
+    },
+    "baseline/management-web/assets/PlatformCrowdfundingPages-Y7rwZjBI.js": {
+      "bytes": 10479,
+      "sha256": "c707f6aa1d5bb2ee28476a7de3e1c12ee4a524ebef6815176176c81a790e4596"
+    },
+    "baseline/management-web/assets/PlatformFinance-DBQzPvPU.js": {
+      "bytes": 12905,
+      "sha256": "8a6351e8053ce91fcfd664f2a9beba852ffa9e0b191bfb446a7b37ca13004e52"
+    },
+    "baseline/management-web/assets/PlatformOrderManagementPage-5eLYnccf.js": {
+      "bytes": 19245,
+      "sha256": "eb36974cd011dd8e61eac23582ad29140e5838d8463bb5d6800a26438fa57035"
+    },
+    "baseline/management-web/assets/PlatformProductReviewPage-D-zkz5br.js": {
+      "bytes": 20226,
+      "sha256": "3ae166cd1ed7a28eecba774f71a87bb3c62d07cd50bea1c49cae98730e66bf21"
+    },
+    "baseline/management-web/assets/PlatformStoreReviewPage-D8GA1_0J.js": {
+      "bytes": 21151,
+      "sha256": "f8dea6723477ae9ec7fd89f65c420d33b6df1d2a8df44ba3831924d4d8b1d916"
+    },
+    "baseline/management-web/assets/PolicyEditor-C7XaWpTy.js": {
+      "bytes": 15401,
+      "sha256": "7dbd3f4d33fb9662862d7de096ffdc5ca99f9f8e97dec539cd424387addd6611"
+    },
+    "baseline/management-web/assets/PrivateRecoveryPanel-BoZZ24Dv.js": {
+      "bytes": 19541,
+      "sha256": "e340926619037c25160c43cfc99c282ce0d94640a0fb018ae90b592a8a0797ec"
+    },
+    "baseline/management-web/assets/PublicationReview-C54H8Dq1.js": {
+      "bytes": 8732,
+      "sha256": "d9f9ba66d60343dce1de0074b5efd007e70a596e883ca0ac0688d19e356b0f5c"
+    },
+    "baseline/management-web/assets/RefundAllocationPanel-Dko0N0lo.js": {
+      "bytes": 23656,
+      "sha256": "d7846aee5e527d86c70936e0a080b9138010c199ed2bec797c1655fd50db0fcc"
+    },
+    "baseline/management-web/assets/StoreCrowdfundingPage-CoCHwoFJ.js": {
+      "bytes": 14051,
+      "sha256": "e5f069c7db449ff9057dab98724c3a5310c5235f3df16423eb2d2c9cff91e62d"
+    },
+    "baseline/management-web/assets/StoreOnboarding-BvY0zi_y.js": {
+      "bytes": 7306,
+      "sha256": "bca3680264b4cfe8c44a3056f73b4d3af04316fb230012875288644752190a40"
+    },
+    "baseline/management-web/assets/StoreProductConsoleView-DAFMe1k4.js": {
+      "bytes": 21111,
+      "sha256": "c6db68b080292697f6904c5d959db4de576603dba68d1a060ce0c3ebefac4c4d"
+    },
+    "baseline/management-web/assets/StoreProductManagerPage-DD4rNlbC.js": {
+      "bytes": 37015,
+      "sha256": "9fb79d0a282450aade1a977c819dd2914d07f48ad3a579d8381c6a3fde7041c9"
+    },
+    "baseline/management-web/assets/StoreProfile-B_II9rOe.js": {
+      "bytes": 5069,
+      "sha256": "5f165bbcbfacec2ea1178e0401248c091775504cb00ec7ab314b88efe0a25f20"
+    },
+    "baseline/management-web/assets/UserManagement-6xTW-VAl.js": {
+      "bytes": 8013,
+      "sha256": "938348982378d9a3ea46cd661259b20ac7c3befa43a3565e569c78ccd39a4c84"
+    },
+    "baseline/management-web/assets/api-B-luRSDD.js": {
+      "bytes": 1556,
+      "sha256": "6f2d9547a90dae252a160138a375975c833ef7792c8982015cbfa2e3e77a2960"
+    },
+    "baseline/management-web/assets/api-DAJFcJIt.js": {
+      "bytes": 6635,
+      "sha256": "399bf72932e9bc06534b1451a8d43d62cb615777fb3a28aab8807d541c7a0489"
+    },
+    "baseline/management-web/assets/categoryApi-D83odq6c.js": {
+      "bytes": 513,
+      "sha256": "abd9712218424ea479ec4da2961767c65d7c5d768018c49e42af0ae2d7de070e"
+    },
+    "baseline/management-web/assets/icons-sOyY6v9A.js": {
+      "bytes": 31563,
+      "sha256": "a2ed433b3b2b7ca5fc23b6dc87f731631b3dc992f3c6fdedcd975c4dc6031187"
+    },
+    "baseline/management-web/assets/inventoryClient-CSg10UA5.js": {
+      "bytes": 2918,
+      "sha256": "5dc50a2c8c215e1088282db3e273d9888f0e0fa6cadf173b5ef9dc63c25f195b"
+    },
+    "baseline/management-web/assets/inventoryContract-di9uvA5Y.js": {
+      "bytes": 14683,
+      "sha256": "3aefdd9093d1be6172793de791cf6890ce2ae2f003e82e59232017c82ecbb943"
+    },
+    "baseline/management-web/assets/inventoryController-zQZp_2xi.js": {
+      "bytes": 6844,
+      "sha256": "235acc1846c68b51575eef9b87f2e4232023182fb7b4053d7719b0884c5f7666"
+    },
+    "baseline/management-web/assets/management-BQvf1MeR.css": {
+      "bytes": 60889,
+      "sha256": "e6aa34c4e8529a0d02dc33e65c6e1934a6e16eac2d7602ddbb06af9aaaca5c43"
+    },
+    "baseline/management-web/assets/management-Bpij5Xft.js": {
+      "bytes": 43957,
+      "sha256": "f4fcf2cf245e25c389c229410e71f9d4235b54dcbd7c6c40ca65a10cad0e8947"
+    },
+    "baseline/management-web/assets/management-auth-BGRGeoYr.css": {
+      "bytes": 7752,
+      "sha256": "c021a6f935826602631d50cd533a13023325d2e75a6dda5bc2103b4f6c2da0ea"
+    },
+    "baseline/management-web/assets/managementLabels-DD5s5dPN.js": {
+      "bytes": 1004,
+      "sha256": "e6a310d22be0b4165731d237d11010ea9288ae388fc362b3bc497b0fab4b647f"
+    },
+    "baseline/management-web/assets/operationsClient-sqeQfxZj.js": {
+      "bytes": 2227,
+      "sha256": "95e2ea6e1cb2e6d965e54a8434f1ea91a0535bfc46e6eeec99e4dcb49564f5f4"
+    },
+    "baseline/management-web/assets/operationsController-C33gUkGj.js": {
+      "bytes": 5066,
+      "sha256": "6d4d560907293c5855c5cdf5e6f445b41bc936f6dc732d557418649eed78a9d2"
+    },
+    "baseline/management-web/assets/react-vendor-BTLGzrhD.js": {
+      "bytes": 176365,
+      "sha256": "3f14c5b8aed08de8ce73b6937af7bf4f71351a9d0aaaa01888b0859942feb36b"
+    },
+    "baseline/management-web/assets/useManagementPage-RTG5Cg9x.js": {
+      "bytes": 921,
+      "sha256": "6943a283482120d597902d4ddf7b450dfce47fca48d1b1909d54be5c3402a6b3"
+    },
+    "baseline/management-web/assets/useOrderQueue-Bb20RKPs.js": {
+      "bytes": 3106,
+      "sha256": "c139a96c720aa75783c9577b012c567a810c0b7f149d7cdc5afc749f12b2c3ba"
+    },
+    "baseline/management-web/assets/vendor-CeReGQmr.js": {
+      "bytes": 29767,
+      "sha256": "33290a254f0f00abb9f29014b265a0158586dbddc58083a6f7f6c70e2f8d0259"
+    },
+    "baseline/management-web/index.html": {
+      "bytes": 772,
+      "sha256": "63b788109d571f9b748abd7e586de28a80db36af1a5e24f1aa29d418b316709d"
+    },
+    "baseline/management-web/management-web-manifest.json": {
+      "bytes": 11889,
+      "sha256": "7e6c251224c05d9a06f7d59dfbd6e4fdd57be27b30223d456b245bac83a166de"
+    },
+    "baseline/operations/agent-allowance.py": {
+      "bytes": 1724,
+      "sha256": "c1137df25bcbbdd892521ff1dd89f4d12ca8b0ed9ee3cd0629235d14ab2e80c8"
+    },
+    "baseline/operations/agent-schema.py": {
+      "bytes": 8859,
+      "sha256": "3776e87f9508f92f4f8099d6bcd6979e3a6ece2388df78115bbc56af4a4deb1b"
+    },
+    "baseline/operations/ai-digital-model-v1.png": {
+      "bytes": 1839859,
+      "sha256": "079c8876216e8e504ca8630082655f565ff44ccf033b45357a0b7e4648136847"
+    },
+    "baseline/operations/api-environment.json": {
+      "bytes": 5326,
+      "sha256": "8f2d5fad6e981faf4590772f1aeefcb7e372d057a25f75a25fb08826e639355f"
+    },
+    "baseline/operations/api-review-probe.mjs": {
+      "bytes": 3077,
+      "sha256": "5b48d41a168fb62fc20727a178017b1bf0c7416a7e575500004095873289f876"
+    },
+    "baseline/operations/api-schema.mjs": {
+      "bytes": 4658,
+      "sha256": "1eb6be1c1e976ed4c010732d19b524417878693f3234dbf1414b41ddfd778b07"
+    },
+    "baseline/operations/api-start.mjs": {
+      "bytes": 4586,
+      "sha256": "8609aefbeaff083c7052ba7fbe516a45364f0a76efe937680f8a64c713c27fc4"
+    },
+    "baseline/operations/backup-cipher.mjs": {
+      "bytes": 3078,
+      "sha256": "ba38a2b906fcd761cad0f0e85cd5296bd805524e271aadeecaf4220203228af2"
+    },
+    "baseline/operations/deployment-common.py": {
+      "bytes": 10161,
+      "sha256": "087c757c62e93992b041b44af16ebe4730d073e9900d6f4d0dd48fb1972c7e07"
+    },
+    "baseline/operations/deployment-database.py": {
+      "bytes": 14827,
+      "sha256": "aaf4ac9b5ec2f1f2505b2dfa83c4ed28affdd051eaa921f9ab71bbb08adc55f7"
+    },
+    "baseline/operations/designer-bind-resources.mjs": {
+      "bytes": 2145,
+      "sha256": "33023bf8ade9d434b7030766aa2ed8f70787c4831614cba5be4edc3eb8679db5"
+    },
+    "baseline/operations/designer-deployment-contract.json": {
+      "bytes": 345,
+      "sha256": "50da7c637dc7f712cf7f64e21de343355b58ed949e1794abd32820d491f4751a"
+    },
+    "baseline/operations/model-allowance.json": {
+      "bytes": 754,
+      "sha256": "b01699c923f24792d87411275ac55e6bbf0ccb29f1fabf7f25c342b55f348aab"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/agent-start.py": {
+      "bytes": 4215,
+      "sha256": "315282b66801248e86c366bba04009c2fa84ac6523f50a504513cbcb381c135b"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/api-start.mjs": {
+      "bytes": 4692,
+      "sha256": "4a70ba4f47c750af49c96b1d444f64cfab95cf17230bfb0ddf0cc1171b3c5915"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/designer-bind-resources.mjs": {
+      "bytes": 2146,
+      "sha256": "d8b297395261e211c3cc767f4b664171eef8cdc044fedd66456e8fa5f6b4b9bb"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/designer-deployment-contract.json": {
+      "bytes": 356,
+      "sha256": "b60658f21e5055ecd6fd5e24a0d1462f25b903131ef6c8dacfa455296af79830"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/ido-candidate-34bcd68236c945dcaa6c181b1d505867-realm.json": {
+      "bytes": 1567,
+      "sha256": "c353067cbbfa6de5f9d959351848974f4a124b4dc17c530b44961ea55fd6a39a"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/ido-login-reference.png": {
+      "bytes": 1447803,
+      "sha256": "0d6abd2dedba0fe2af86d1f502ab4fed8c063832fb22dec7e594484a552615d8"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/ido-login.css": {
+      "bytes": 5867,
+      "sha256": "d66080dcf8d8afeb9bc91a0b1af08a2323fcc63ae9ac173fed2b9f9cba21250a"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/ido-login.ftl": {
+      "bytes": 4010,
+      "sha256": "994b7c8c047f8386802f1eca4b08af3c93b797b76a37c4281139eb07b7fbe2df"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/ido-login.js": {
+      "bytes": 1539,
+      "sha256": "58b8d95faf5d99a3e9b3c613fa663412676a75c6c451f45d992d61e7a721ce74"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/ido-messages-en.properties": {
+      "bytes": 1218,
+      "sha256": "cd47cd5385aebcaf19ed8a9b08930942abd22da061fbd8e86f16c6210cb8d283"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/ido-messages-zh-CN.properties": {
+      "bytes": 1214,
+      "sha256": "73dd35593ad7d5fc8c958c1b816c7a61c17662046990aaf0f3b7a8626bf3f30f"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/ido-native-auth.jar": {
+      "bytes": 32962,
+      "sha256": "3c59332acf47f96e3c6354302ff18f47ee69dab5890fe39c5ed412260bd59f55"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/ido-native-setup.json": {
+      "bytes": 312,
+      "sha256": "d4dc8b813b2e951b61bba0fcc6f645f5938e329921544668b2b42e14b9145425"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/ido-platform-realm.json": {
+      "bytes": 7042,
+      "sha256": "c6ae5abd5318bde358b6e6eb3cee4da6a875b33baae0608ad320d4983954ebf1"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/ido-store-realm.json": {
+      "bytes": 7011,
+      "sha256": "3d5a5cc48dc59f9d6d8a8a64b834e9da5e2c6e8e4f1c248b74a77ed7d85d23ee"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/ido-theme.properties": {
+      "bytes": 138,
+      "sha256": "7225a87c3b09f43f36e243f086337a16d33e377a333e8dd41f79d1179eadab27"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/linux-ai-credentials.py": {
+      "bytes": 5908,
+      "sha256": "86e415b0a7fed6b6bdb67416e5a962f2e94101ace9b7e162b46e2ac6fe3619ac"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/remote-edge.mjs": {
+      "bytes": 15975,
+      "sha256": "91c557035f044f8006062e42512064371177f0cf1cf225081438c16f7376c9b0"
+    },
+    "baseline/release/34bcd68236c945dcaa6c181b1d505867/service-start.sh": {
+      "bytes": 765,
+      "sha256": "14cad8a0ea5ba50f78375c30b69d7537b226c49a40a0995438231a6ff3ed76f2"
+    },
+    "baseline/runtime/linux-activation.py": {
+      "bytes": 5652,
+      "sha256": "3496de8a83b1f1ed0bef89f5d01e1fb3fcdda0de4b51a62e68f96200689e287c"
+    },
+    "baseline/runtime/linux-admission.py": {
+      "bytes": 1622,
+      "sha256": "e6b81f4a3543edc3a9d63dff1ab9add09b9a9252f1540c0e6e22eb8602f1acc2"
+    },
+    "baseline/runtime/linux-ai-credentials.py": {
+      "bytes": 5908,
+      "sha256": "86e415b0a7fed6b6bdb67416e5a962f2e94101ace9b7e162b46e2ac6fe3619ac"
+    },
+    "baseline/runtime/linux-credentials.py": {
+      "bytes": 8195,
+      "sha256": "124b4fc5c371dcf479d4c7993454bea7f3289bae561ad3d39e89c4d77e5376e3"
+    },
+    "baseline/runtime/linux-docker.py": {
+      "bytes": 22812,
+      "sha256": "00e6db307c67ce9b32d67aee00650bd945d915ef26b0af4f1bc0260847483599"
+    },
+    "baseline/runtime/linux-health.py": {
+      "bytes": 11316,
+      "sha256": "207d5b94b26e93c67d0104305c368b7eaf75ff72cf7438c2908389007e70b129"
+    },
+    "baseline/runtime/linux-receive.py": {
+      "bytes": 14281,
+      "sha256": "7651e02808256123abdcc61c922212e819b300dbf548d9dda01382f48f7e35a3"
+    },
+    "baseline/runtime/linux-recovery.py": {
+      "bytes": 8963,
+      "sha256": "ce05a56b71b14c1e2ff19361012748c12b69c9785a2f99687a6feccc8bcdabda"
+    },
+    "baseline/runtime/linux-release.py": {
+      "bytes": 9141,
+      "sha256": "ef683bad9af21bc76a44613305b4266504540991aec2d9aa21a7ee8905dd3e42"
+    },
+    "baseline/runtime/linux-runner.py": {
+      "bytes": 7410,
+      "sha256": "c18f5573fdc652eb1ffb37a02167c0207e43354513e7ab218701b9e6b69015fb"
+    },
+    "baseline/runtime/linux-runtime-template.json": {
+      "bytes": 26692,
+      "sha256": "962cde5c3cb82b131f04e476c82c4df6371f91d66da656f2ea02ae27c0e50f28"
+    },
+    "baseline/runtime/linux-runtime.py": {
+      "bytes": 7860,
+      "sha256": "cf517ac284e3eb9711609b9431297c6d2841a8679da18217f6cf9a2072fe5d7f"
+    },
+    "baseline/runtime/linux-seal.py": {
+      "bytes": 16658,
+      "sha256": "7e4c2cb492b5d9b5e80ce41e39b7ef8016791ba75884016d0c93ba6813f1119c"
+    },
+    "baseline/runtime/linux-service.py": {
+      "bytes": 3310,
+      "sha256": "94074efacb21c018784cf6774355fc8cf0b187fc26c9cba7f5291043e3270bc0"
+    },
+    "baseline/runtime/linux-start.py": {
+      "bytes": 20826,
+      "sha256": "d3aa77cf04f71c9d53fba2879929a346c033de8a6dac1fe49551cf6a595184c9"
+    },
+    "baseline/runtime/linux-state.py": {
+      "bytes": 13461,
+      "sha256": "bb88e338bcdb8682f3a312bd33384e004205929149c493fdf92a64a7f1f95a04"
+    },
+    "baseline/runtime/linux-supervisor.py": {
+      "bytes": 18667,
+      "sha256": "9428857cc36e03b62ae4141791170ad113275db51378f9453115c024b7af6e23"
+    },
+    "baseline/runtime/linux-tls.py": {
+      "bytes": 10432,
+      "sha256": "3cce2835f9a18f6ce4d8b38720e9c764d550b472aab856994793ac469954d033"
+    },
+    "baseline/ai-deployment-manifest.json": {
+      "bytes": 66674,
+      "sha256": "8ecd7cbb7f1237909cb33dddeab747000f591c0aeb5323ccc036a539dea0f49a"
+    },
+    "pipeline-source-names.json": {
+      "bytes": 948,
+      "sha256": "d67887b245dd58e3d90bdc2fb086bc850a339453bcb59016ff8fe587555384bb"
+    },
+    "candidate/management-web/.vite/manifest.json": {
+      "bytes": 22342,
+      "sha256": "a2c558f5742091d848c7c66260de80a3f6fea2b86adbf5bccf8ff3fc54aa535f"
+    },
+    "candidate/management-web/assets/AfterSalesOperationsPage-BZeEaj2E.js": {
+      "bytes": 26389,
+      "sha256": "bdf6abb64822f05ef61e68506ae1ec5c1f5d338b3420f1701c1f663660680e06"
+    },
+    "candidate/management-web/assets/AfterSalesOperationsSections-ljnCmX4d.js": {
+      "bytes": 27689,
+      "sha256": "7b08a949da17a67fc4746d87ab36e355daecbc2c2ec5cc60796f70ed49c50d0d"
+    },
+    "candidate/management-web/assets/AiExperienceSettings-DIHytBCC.js": {
+      "bytes": 17587,
+      "sha256": "1d0d95897d7b1aa3abaf432119b5e54d9d2acb7a31638cb126d002aece662eaa"
+    },
+    "candidate/management-web/assets/AiExperienceSettings-MfFRhNW0.css": {
+      "bytes": 11294,
+      "sha256": "4e305fb35d2a872a3a9bfcfe6de24b9f4f6bf6ec49dc6eb74c87707365c38271"
+    },
+    "candidate/management-web/assets/AiManualTasks-Cnk5eFZV.js": {
+      "bytes": 5246,
+      "sha256": "108d56bc2cb68940903b8416e366dcd04a4aed5f6faa3c5ab77c2997a5b1a752"
+    },
+    "candidate/management-web/assets/AiOperationsSettings-Db9ULa9O.js": {
+      "bytes": 7062,
+      "sha256": "f0bc40be0033e9165f7ff484937f670a16087640c09606a49c344becea80568c"
+    },
+    "candidate/management-web/assets/AiTaskList-C1s-nslq.js": {
+      "bytes": 4383,
+      "sha256": "41226cb833b380a9156197fb3bf161601eb32315f29a0a501052d4a5f07cf019"
+    },
+    "candidate/management-web/assets/CatalogImage-BTzQuDXG.js": {
+      "bytes": 608,
+      "sha256": "fb1fb9faa5b9e796befb89701dfd6a787bb3f1ae347366c578d559e75d533e32"
+    },
+    "candidate/management-web/assets/ContentSafetyPanel-DI0SeYvK.js": {
+      "bytes": 16128,
+      "sha256": "2f01972ea1ad67940aca13571674f3b6332a316f5c103f57112731ec521b3201"
+    },
+    "candidate/management-web/assets/ManagementAccounts-CdwMslEX.js": {
+      "bytes": 7389,
+      "sha256": "b63cd11d3ac990fbdfb2e9b92c6a9dc603efe3c4844957022f6917eca92e278d"
+    },
+    "candidate/management-web/assets/ManagementAuthPage-CaDw-osK.js": {
+      "bytes": 13916,
+      "sha256": "c00710dcd7e10de7dad35be503685ca7e9441d37f54aec329c4b6792d8dbb322"
+    },
+    "candidate/management-web/assets/ManagementConsoleFrame-B9gBIKiC.css": {
+      "bytes": 1160,
+      "sha256": "f2ca9bfb2fc8831780bda418ddb2896e7315a1808eca3fd55b23cf0a962bb604"
+    },
+    "candidate/management-web/assets/ManagementConsoleFrame-zbOsxcZQ.js": {
+      "bytes": 5517,
+      "sha256": "40fded684c15da0632cba6164aeacf39353f20cb7b082f8e7db0194edbad09eb"
+    },
+    "candidate/management-web/assets/ManagementSplitView-CK3mR6jY.js": {
+      "bytes": 1501,
+      "sha256": "4286f771dce73ae9734ce1d7a3f4e66dbe02c5c42c2cddde77309e7dce6f4f10"
+    },
+    "candidate/management-web/assets/MerchantInventoryCenter-B83TGrb8.js": {
+      "bytes": 8355,
+      "sha256": "01605b632be159e53394d2713148268261541f4916887c775476fe33af1cec55"
+    },
+    "candidate/management-web/assets/MerchantManufacturingPanel-BBzyubRn.js": {
+      "bytes": 42094,
+      "sha256": "6008b67299449efb7f90773eba33e02c0483991e9c9467aacb982a72e2023979"
+    },
+    "candidate/management-web/assets/MerchantOrderManagementPage-BBQXmqum.js": {
+      "bytes": 39861,
+      "sha256": "bc9bb9bfa295c1c20b1882a5d791c6809519a9b3225aa528981d6a8ed5ed4583"
+    },
+    "candidate/management-web/assets/MerchantProductCategoryField-DSFglcgX.js": {
+      "bytes": 3877,
+      "sha256": "aa37e67c0f1970acaf0f4df31969e9cb8b3635f713ed4027a045fe3b0f95cb10"
+    },
+    "candidate/management-web/assets/MerchantProductImportPanel-Do8ImA7g.js": {
+      "bytes": 11766,
+      "sha256": "a7a94a46d37d736915f12269f76724eba8883196406b87159acc0ada643de113"
+    },
+    "candidate/management-web/assets/MerchantProductPolicySection-DaiS0dxo.js": {
+      "bytes": 5977,
+      "sha256": "ef496974a1c200f24827c6de410943043deaa628a055c1ff4aa1470d60db881d"
+    },
+    "candidate/management-web/assets/MerchantProductVariantManager-BA9_5Xmf.js": {
+      "bytes": 18181,
+      "sha256": "8797b72995d9893371e3ea6295ee94ffd05e7e1adeace3355a67677c4a91ced2"
+    },
+    "candidate/management-web/assets/MerchantSettlementPage-llGpfl_u.js": {
+      "bytes": 10444,
+      "sha256": "9f5916ab340ebb1d9e590b53e975962283007cdd2b58cce90483a38a2d3556fe"
+    },
+    "candidate/management-web/assets/PlatformAdminCenterPage-Ssp2Byj4.js": {
+      "bytes": 30707,
+      "sha256": "fd5a1a91efbe360881c9353b8bd2fdd802b544cfb4bd8d823dc06fcd912c8d9e"
+    },
+    "candidate/management-web/assets/PlatformCategoryManager-BJnj3hOf.js": {
+      "bytes": 10133,
+      "sha256": "76a75cead2d3f4135b907ec23638f0abf2ac50dc9124a32ee17306d968601a59"
+    },
+    "candidate/management-web/assets/PlatformCrowdfundingPages-Y7rwZjBI.js": {
+      "bytes": 10479,
+      "sha256": "c707f6aa1d5bb2ee28476a7de3e1c12ee4a524ebef6815176176c81a790e4596"
+    },
+    "candidate/management-web/assets/PlatformFinance-DBQzPvPU.js": {
+      "bytes": 12905,
+      "sha256": "8a6351e8053ce91fcfd664f2a9beba852ffa9e0b191bfb446a7b37ca13004e52"
+    },
+    "candidate/management-web/assets/PlatformOrderManagementPage-5eLYnccf.js": {
+      "bytes": 19245,
+      "sha256": "eb36974cd011dd8e61eac23582ad29140e5838d8463bb5d6800a26438fa57035"
+    },
+    "candidate/management-web/assets/PlatformProductReviewPage-D-zkz5br.js": {
+      "bytes": 20226,
+      "sha256": "3ae166cd1ed7a28eecba774f71a87bb3c62d07cd50bea1c49cae98730e66bf21"
+    },
+    "candidate/management-web/assets/PlatformStoreReviewPage-D8GA1_0J.js": {
+      "bytes": 21151,
+      "sha256": "f8dea6723477ae9ec7fd89f65c420d33b6df1d2a8df44ba3831924d4d8b1d916"
+    },
+    "candidate/management-web/assets/PolicyEditor-C7XaWpTy.js": {
+      "bytes": 15401,
+      "sha256": "7dbd3f4d33fb9662862d7de096ffdc5ca99f9f8e97dec539cd424387addd6611"
+    },
+    "candidate/management-web/assets/PrivateRecoveryPanel-BoZZ24Dv.js": {
+      "bytes": 19541,
+      "sha256": "e340926619037c25160c43cfc99c282ce0d94640a0fb018ae90b592a8a0797ec"
+    },
+    "candidate/management-web/assets/PublicationReview-C54H8Dq1.js": {
+      "bytes": 8732,
+      "sha256": "d9f9ba66d60343dce1de0074b5efd007e70a596e883ca0ac0688d19e356b0f5c"
+    },
+    "candidate/management-web/assets/RefundAllocationPanel-Dko0N0lo.js": {
+      "bytes": 23656,
+      "sha256": "d7846aee5e527d86c70936e0a080b9138010c199ed2bec797c1655fd50db0fcc"
+    },
+    "candidate/management-web/assets/StoreCrowdfundingPage-CoCHwoFJ.js": {
+      "bytes": 14051,
+      "sha256": "e5f069c7db449ff9057dab98724c3a5310c5235f3df16423eb2d2c9cff91e62d"
+    },
+    "candidate/management-web/assets/StoreOnboarding-BvY0zi_y.js": {
+      "bytes": 7306,
+      "sha256": "bca3680264b4cfe8c44a3056f73b4d3af04316fb230012875288644752190a40"
+    },
+    "candidate/management-web/assets/StoreProductConsoleView-DAFMe1k4.js": {
+      "bytes": 21111,
+      "sha256": "c6db68b080292697f6904c5d959db4de576603dba68d1a060ce0c3ebefac4c4d"
+    },
+    "candidate/management-web/assets/StoreProductManagerPage-DD4rNlbC.js": {
+      "bytes": 37015,
+      "sha256": "9fb79d0a282450aade1a977c819dd2914d07f48ad3a579d8381c6a3fde7041c9"
+    },
+    "candidate/management-web/assets/StoreProfile-B_II9rOe.js": {
+      "bytes": 5069,
+      "sha256": "5f165bbcbfacec2ea1178e0401248c091775504cb00ec7ab314b88efe0a25f20"
+    },
+    "candidate/management-web/assets/UserManagement-6xTW-VAl.js": {
+      "bytes": 8013,
+      "sha256": "938348982378d9a3ea46cd661259b20ac7c3befa43a3565e569c78ccd39a4c84"
+    },
+    "candidate/management-web/assets/api-B-luRSDD.js": {
+      "bytes": 1556,
+      "sha256": "6f2d9547a90dae252a160138a375975c833ef7792c8982015cbfa2e3e77a2960"
+    },
+    "candidate/management-web/assets/api-DAJFcJIt.js": {
+      "bytes": 6635,
+      "sha256": "399bf72932e9bc06534b1451a8d43d62cb615777fb3a28aab8807d541c7a0489"
+    },
+    "candidate/management-web/assets/categoryApi-D83odq6c.js": {
+      "bytes": 513,
+      "sha256": "abd9712218424ea479ec4da2961767c65d7c5d768018c49e42af0ae2d7de070e"
+    },
+    "candidate/management-web/assets/icons-sOyY6v9A.js": {
+      "bytes": 31563,
+      "sha256": "a2ed433b3b2b7ca5fc23b6dc87f731631b3dc992f3c6fdedcd975c4dc6031187"
+    },
+    "candidate/management-web/assets/inventoryClient-CSg10UA5.js": {
+      "bytes": 2918,
+      "sha256": "5dc50a2c8c215e1088282db3e273d9888f0e0fa6cadf173b5ef9dc63c25f195b"
+    },
+    "candidate/management-web/assets/inventoryContract-di9uvA5Y.js": {
+      "bytes": 14683,
+      "sha256": "3aefdd9093d1be6172793de791cf6890ce2ae2f003e82e59232017c82ecbb943"
+    },
+    "candidate/management-web/assets/inventoryController-zQZp_2xi.js": {
+      "bytes": 6844,
+      "sha256": "235acc1846c68b51575eef9b87f2e4232023182fb7b4053d7719b0884c5f7666"
+    },
+    "candidate/management-web/assets/management-BQvf1MeR.css": {
+      "bytes": 60889,
+      "sha256": "e6aa34c4e8529a0d02dc33e65c6e1934a6e16eac2d7602ddbb06af9aaaca5c43"
+    },
+    "candidate/management-web/assets/management-Bpij5Xft.js": {
+      "bytes": 43957,
+      "sha256": "f4fcf2cf245e25c389c229410e71f9d4235b54dcbd7c6c40ca65a10cad0e8947"
+    },
+    "candidate/management-web/assets/management-auth-BGRGeoYr.css": {
+      "bytes": 7752,
+      "sha256": "c021a6f935826602631d50cd533a13023325d2e75a6dda5bc2103b4f6c2da0ea"
+    },
+    "candidate/management-web/assets/managementLabels-DD5s5dPN.js": {
+      "bytes": 1004,
+      "sha256": "e6a310d22be0b4165731d237d11010ea9288ae388fc362b3bc497b0fab4b647f"
+    },
+    "candidate/management-web/assets/operationsClient-sqeQfxZj.js": {
+      "bytes": 2227,
+      "sha256": "95e2ea6e1cb2e6d965e54a8434f1ea91a0535bfc46e6eeec99e4dcb49564f5f4"
+    },
+    "candidate/management-web/assets/operationsController-C33gUkGj.js": {
+      "bytes": 5066,
+      "sha256": "6d4d560907293c5855c5cdf5e6f445b41bc936f6dc732d557418649eed78a9d2"
+    },
+    "candidate/management-web/assets/react-vendor-BTLGzrhD.js": {
+      "bytes": 176365,
+      "sha256": "3f14c5b8aed08de8ce73b6937af7bf4f71351a9d0aaaa01888b0859942feb36b"
+    },
+    "candidate/management-web/assets/useManagementPage-RTG5Cg9x.js": {
+      "bytes": 921,
+      "sha256": "6943a283482120d597902d4ddf7b450dfce47fca48d1b1909d54be5c3402a6b3"
+    },
+    "candidate/management-web/assets/useOrderQueue-Bb20RKPs.js": {
+      "bytes": 3106,
+      "sha256": "c139a96c720aa75783c9577b012c567a810c0b7f149d7cdc5afc749f12b2c3ba"
+    },
+    "candidate/management-web/assets/vendor-CeReGQmr.js": {
+      "bytes": 29767,
+      "sha256": "33290a254f0f00abb9f29014b265a0158586dbddc58083a6f7f6c70e2f8d0259"
+    },
+    "candidate/management-web/index.html": {
+      "bytes": 772,
+      "sha256": "63b788109d571f9b748abd7e586de28a80db36af1a5e24f1aa29d418b316709d"
+    },
+    "candidate/management-web/management-web-manifest.json": {
+      "bytes": 11889,
+      "sha256": "7e6c251224c05d9a06f7d59dfbd6e4fdd57be27b30223d456b245bac83a166de"
+    },
+    "candidate/operations/agent-allowance.py": {
+      "bytes": 1724,
+      "sha256": "c1137df25bcbbdd892521ff1dd89f4d12ca8b0ed9ee3cd0629235d14ab2e80c8"
+    },
+    "candidate/operations/agent-schema.py": {
+      "bytes": 8859,
+      "sha256": "3776e87f9508f92f4f8099d6bcd6979e3a6ece2388df78115bbc56af4a4deb1b"
+    },
+    "candidate/operations/ai-digital-model-v1.png": {
+      "bytes": 1839859,
+      "sha256": "079c8876216e8e504ca8630082655f565ff44ccf033b45357a0b7e4648136847"
+    },
+    "candidate/operations/api-environment.json": {
+      "bytes": 5326,
+      "sha256": "8f2d5fad6e981faf4590772f1aeefcb7e372d057a25f75a25fb08826e639355f"
+    },
+    "candidate/operations/api-review-probe.mjs": {
+      "bytes": 3077,
+      "sha256": "5b48d41a168fb62fc20727a178017b1bf0c7416a7e575500004095873289f876"
+    },
+    "candidate/operations/api-schema.mjs": {
+      "bytes": 4658,
+      "sha256": "1eb6be1c1e976ed4c010732d19b524417878693f3234dbf1414b41ddfd778b07"
+    },
+    "candidate/operations/api-start.mjs": {
+      "bytes": 4586,
+      "sha256": "8609aefbeaff083c7052ba7fbe516a45364f0a76efe937680f8a64c713c27fc4"
+    },
+    "candidate/operations/backup-cipher.mjs": {
+      "bytes": 3078,
+      "sha256": "ba38a2b906fcd761cad0f0e85cd5296bd805524e271aadeecaf4220203228af2"
+    },
+    "candidate/operations/deployment-common.py": {
+      "bytes": 10161,
+      "sha256": "087c757c62e93992b041b44af16ebe4730d073e9900d6f4d0dd48fb1972c7e07"
+    },
+    "candidate/operations/deployment-database.py": {
+      "bytes": 14827,
+      "sha256": "aaf4ac9b5ec2f1f2505b2dfa83c4ed28affdd051eaa921f9ab71bbb08adc55f7"
+    },
+    "candidate/operations/designer-bind-resources.mjs": {
+      "bytes": 2145,
+      "sha256": "33023bf8ade9d434b7030766aa2ed8f70787c4831614cba5be4edc3eb8679db5"
+    },
+    "candidate/operations/designer-deployment-contract.json": {
+      "bytes": 345,
+      "sha256": "50da7c637dc7f712cf7f64e21de343355b58ed949e1794abd32820d491f4751a"
+    },
+    "candidate/operations/model-allowance.json": {
+      "bytes": 754,
+      "sha256": "b01699c923f24792d87411275ac55e6bbf0ccb29f1fabf7f25c342b55f348aab"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/agent-start.py": {
+      "bytes": 4215,
+      "sha256": "315282b66801248e86c366bba04009c2fa84ac6523f50a504513cbcb381c135b"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/api-start.mjs": {
+      "bytes": 4682,
+      "sha256": "d91f23a2c62ee55fec3043962d5f26f647d5632769be514f35bc224dedf1878b"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/designer-bind-resources.mjs": {
+      "bytes": 2146,
+      "sha256": "f0c549f6fd18f091fad789558026e1a16126e9a2b3f3c2b9228854c3f0b8e3c8"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/designer-deployment-contract.json": {
+      "bytes": 346,
+      "sha256": "9c0bdb774b76270c77c2448062ae917dda4b1fc07c9e48d2d3d9855751903e95"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/ido-candidate-34bcd68236c945dcaa6c181b1d505867-realm.json": {
+      "bytes": 1567,
+      "sha256": "c353067cbbfa6de5f9d959351848974f4a124b4dc17c530b44961ea55fd6a39a"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/ido-login-reference.png": {
+      "bytes": 1447803,
+      "sha256": "0d6abd2dedba0fe2af86d1f502ab4fed8c063832fb22dec7e594484a552615d8"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/ido-login.css": {
+      "bytes": 5867,
+      "sha256": "d66080dcf8d8afeb9bc91a0b1af08a2323fcc63ae9ac173fed2b9f9cba21250a"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/ido-login.ftl": {
+      "bytes": 4010,
+      "sha256": "994b7c8c047f8386802f1eca4b08af3c93b797b76a37c4281139eb07b7fbe2df"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/ido-login.js": {
+      "bytes": 1539,
+      "sha256": "58b8d95faf5d99a3e9b3c613fa663412676a75c6c451f45d992d61e7a721ce74"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/ido-messages-en.properties": {
+      "bytes": 1218,
+      "sha256": "cd47cd5385aebcaf19ed8a9b08930942abd22da061fbd8e86f16c6210cb8d283"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/ido-messages-zh-CN.properties": {
+      "bytes": 1214,
+      "sha256": "73dd35593ad7d5fc8c958c1b816c7a61c17662046990aaf0f3b7a8626bf3f30f"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/ido-native-auth.jar": {
+      "bytes": 32962,
+      "sha256": "3c59332acf47f96e3c6354302ff18f47ee69dab5890fe39c5ed412260bd59f55"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/ido-native-setup.json": {
+      "bytes": 312,
+      "sha256": "d4dc8b813b2e951b61bba0fcc6f645f5938e329921544668b2b42e14b9145425"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/ido-platform-realm.json": {
+      "bytes": 7042,
+      "sha256": "c6ae5abd5318bde358b6e6eb3cee4da6a875b33baae0608ad320d4983954ebf1"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/ido-store-realm.json": {
+      "bytes": 7011,
+      "sha256": "3d5a5cc48dc59f9d6d8a8a64b834e9da5e2c6e8e4f1c248b74a77ed7d85d23ee"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/ido-theme.properties": {
+      "bytes": 138,
+      "sha256": "7225a87c3b09f43f36e243f086337a16d33e377a333e8dd41f79d1179eadab27"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/linux-ai-credentials.py": {
+      "bytes": 5908,
+      "sha256": "86e415b0a7fed6b6bdb67416e5a962f2e94101ace9b7e162b46e2ac6fe3619ac"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/remote-edge.mjs": {
+      "bytes": 15975,
+      "sha256": "91c557035f044f8006062e42512064371177f0cf1cf225081438c16f7376c9b0"
+    },
+    "candidate/release/34bcd68236c945dcaa6c181b1d505867/service-start.sh": {
+      "bytes": 765,
+      "sha256": "14cad8a0ea5ba50f78375c30b69d7537b226c49a40a0995438231a6ff3ed76f2"
+    },
+    "candidate/runtime/linux-activation.py": {
+      "bytes": 5652,
+      "sha256": "3496de8a83b1f1ed0bef89f5d01e1fb3fcdda0de4b51a62e68f96200689e287c"
+    },
+    "candidate/runtime/linux-admission.py": {
+      "bytes": 1629,
+      "sha256": "2370211cae912d71fa98172a80a3221255a11edfe403f711bde2ec36d7965fbe"
+    },
+    "candidate/runtime/linux-ai-credentials.py": {
+      "bytes": 5908,
+      "sha256": "86e415b0a7fed6b6bdb67416e5a962f2e94101ace9b7e162b46e2ac6fe3619ac"
+    },
+    "candidate/runtime/linux-credentials.py": {
+      "bytes": 8195,
+      "sha256": "124b4fc5c371dcf479d4c7993454bea7f3289bae561ad3d39e89c4d77e5376e3"
+    },
+    "candidate/runtime/linux-docker.py": {
+      "bytes": 22812,
+      "sha256": "00e6db307c67ce9b32d67aee00650bd945d915ef26b0af4f1bc0260847483599"
+    },
+    "candidate/runtime/linux-health.py": {
+      "bytes": 11316,
+      "sha256": "207d5b94b26e93c67d0104305c368b7eaf75ff72cf7438c2908389007e70b129"
+    },
+    "candidate/runtime/linux-receive.py": {
+      "bytes": 14281,
+      "sha256": "7651e02808256123abdcc61c922212e819b300dbf548d9dda01382f48f7e35a3"
+    },
+    "candidate/runtime/linux-recovery.py": {
+      "bytes": 8963,
+      "sha256": "ce05a56b71b14c1e2ff19361012748c12b69c9785a2f99687a6feccc8bcdabda"
+    },
+    "candidate/runtime/linux-release.py": {
+      "bytes": 9148,
+      "sha256": "afeed1924d5f9c3d0edd77060064d4e1bc4d2a7569c06f428a8d0680ac03a100"
+    },
+    "candidate/runtime/linux-runner.py": {
+      "bytes": 7410,
+      "sha256": "c18f5573fdc652eb1ffb37a02167c0207e43354513e7ab218701b9e6b69015fb"
+    },
+    "candidate/runtime/linux-runtime-template.json": {
+      "bytes": 27588,
+      "sha256": "514466bc0ae60db8bc7657d55fdba8fb8db9800e4a2432602b344656ac14fc22"
+    },
+    "candidate/runtime/linux-runtime.py": {
+      "bytes": 7860,
+      "sha256": "2315ca9e797df5f1c999dfa4c837a6795261d0ec460b672490a4f6fe68343b85"
+    },
+    "candidate/runtime/linux-seal.py": {
+      "bytes": 16658,
+      "sha256": "7e4c2cb492b5d9b5e80ce41e39b7ef8016791ba75884016d0c93ba6813f1119c"
+    },
+    "candidate/runtime/linux-service.py": {
+      "bytes": 3317,
+      "sha256": "76d0fd3826c9c62c18cb904ca2cc7b2f4002b5899b5c34b085793288e5068bca"
+    },
+    "candidate/runtime/linux-start.py": {
+      "bytes": 22066,
+      "sha256": "0546a1bd7f8cd865a1263bc3bcaad675e76c94d012803880c16168d40ca8ce82"
+    },
+    "candidate/runtime/linux-state.py": {
+      "bytes": 13461,
+      "sha256": "bb88e338bcdb8682f3a312bd33384e004205929149c493fdf92a64a7f1f95a04"
+    },
+    "candidate/runtime/linux-supervisor.py": {
+      "bytes": 18667,
+      "sha256": "9428857cc36e03b62ae4141791170ad113275db51378f9453115c024b7af6e23"
+    },
+    "candidate/runtime/linux-tls.py": {
+      "bytes": 10432,
+      "sha256": "3cce2835f9a18f6ce4d8b38720e9c764d550b472aab856994793ac469954d033"
+    },
+    "candidate/ai-deployment-manifest.json": {
+      "bytes": 69753,
+      "sha256": "8f68305ec7b37ef585a4312ebb0e00e33f21b1fb8a5d8a97739a912946644b30"
+    },
+    "candidate/operations/launch0149-ledger.json": {
+      "bytes": 17487,
+      "sha256": "61a82d87eefde23a95d112607457152831e8054d8dbaf20bfc38eac9b710b772"
+    },
+    "candidate/operations/deletion-journal-control.mjs": {
+      "bytes": 4098,
+      "sha256": "ebc245f10ae9e88df8e82adefb908dbb11d3c881d2f6854c99016ae2392ac7cb"
+    },
+    "candidate/runtime/staged-owner.py": {
+      "bytes": 44936,
+      "sha256": "08290bfecae3cfd8b474deeef3e31dea4b269ae2e9653ee2a4168c19ef63b130"
+    },
+    "candidate/runtime/staged-protocol.py": {
+      "bytes": 13433,
+      "sha256": "0c67ed989cd453846db14b128b27e75ba7209acd8dbff6bd7ae88776820c060f"
+    },
+    "candidate/runtime/staged-runner.py": {
+      "bytes": 12953,
+      "sha256": "0c29b07bb9bf40f96fba51b40ec4f7bf7d551d5b9a507e96fc72592fffab58fd"
+    },
+    "candidate/runtime/staged-plan.json": {
+      "bytes": 1026,
+      "sha256": "991d252ccdfb44c03ad984149415194e18c96fb454c460c1d40b189ea6ca6ab2"
+    },
+    "docker-cli": {
+      "bytes": 40352920,
+      "sha256": "242c7a8de606afba2acada7c7af00d77f92c3601678b2f3a60911b49a892c722"
+    },
+    "fixture-exchange.json": {
+      "bytes": 182,
+      "sha256": "02e8dd35c0a4ca5259d29805bc92e91bfa259edb5deaa08323407af8afc4239b"
+    },
+    "fixture-public.json": {
+      "bytes": 794,
+      "sha256": "7dc6e48bb2c8de909fe6ff210e62518030efc618f2146ef8b8a86f050ff3d637"
+    }
+  },
+  "stdout": {
+    "bytes": 27255,
+    "sha256": "cd4cc75c3f84c532ec1ddcc55910f9a956788dab7fad7a263d5ec45979b31858"
+  },
+  "stderr": {
+    "bytes": 132,
+    "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+  },
+  "sourcePinsStable": true,
+  "generationSourcePins": {
+    "existingOps/runtime-derive.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\0149-recovery-channel-20261116-v1\\budget-check\\modules\\runtime-derive.py",
+      "bytes": 17271,
+      "sha256": "6dce3237d21b5fec43e961621aec28da95af9b7fece03a0fbfcebfba54dec3c0"
+    },
+    "existingOps/journal-control.mjs": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\0149-recovery-channel-20261116-v1\\budget-check\\modules\\journal-control.mjs",
+      "bytes": 4098,
+      "sha256": "ebc245f10ae9e88df8e82adefb908dbb11d3c881d2f6854c99016ae2392ac7cb"
+    },
+    "ledgerSource/ai-experience-release-migrations.ts": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\server\\candidates\\ai-experience-release-migrations.ts",
+      "bytes": 328,
+      "sha256": "c03fcd1be53349f6052738903ac71a072a526eeb0c3e2e3578ca54638bac8bbd"
+    },
+    "testModules/staged-test-fixture.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\0149-recovery-channel-20261116-v1\\budget-check\\modules\\staged-test-fixture.py",
+      "bytes": 6197,
+      "sha256": "ce642522579cb702e07e3e7921b2d5d59eed524d83f47bbfac7bffc697eb3956"
+    },
+    "testModules/staged-runtime-derive.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\0149-recovery-channel-20261116-v1\\budget-check\\modules\\staged-runtime-derive.py",
+      "bytes": 11764,
+      "sha256": "2380891867a59db1ea95a5446a3e768605325e0db2c215bd575f8a91c62f0cc5"
+    },
+    "testModules/staged-owner.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\0149-recovery-channel-20261116-v1\\budget-check\\modules\\staged-owner.py",
+      "bytes": 44936,
+      "sha256": "08290bfecae3cfd8b474deeef3e31dea4b269ae2e9653ee2a4168c19ef63b130"
+    },
+    "testModules/staged-protocol.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\0149-recovery-channel-20261116-v1\\budget-check\\modules\\staged-protocol.py",
+      "bytes": 13433,
+      "sha256": "0c67ed989cd453846db14b128b27e75ba7209acd8dbff6bd7ae88776820c060f"
+    },
+    "testModules/staged-runner.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\0149-recovery-channel-20261116-v1\\budget-check\\modules\\staged-runner.py",
+      "bytes": 12953,
+      "sha256": "0c29b07bb9bf40f96fba51b40ec4f7bf7d551d5b9a507e96fc72592fffab58fd"
+    },
+    "testModules/test_staged_owner_linux.py": {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\0149-recovery-channel-20261116-v1\\budget-check\\modules\\test_staged_owner_linux.py",
+      "bytes": 49034,
+      "sha256": "871698e2f456cfdaf38bd02abd2952db2811e1eac80f4bcd6e50e43e965d9d4b"
+    }
+  }
+}

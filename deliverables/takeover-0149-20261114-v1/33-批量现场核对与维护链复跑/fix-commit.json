@@ -1,0 +1,14 @@
+{
+  "commit": "89ee0a41fabd18faf9db7269acec372d5775d31d",
+  "files": [
+    "ops/launch-release-20261112/old_runtime_resources.py",
+    "ops/launch-release-20261112/production_owner_start.py",
+    "ops/launch-release-20261112/production_owner_v2.py",
+    "ops/launch-release-20261112/test_production_owner_v2.py",
+    "ops/launch-release-20261112/test_resource_inspections.py",
+    "ops/launch-release-20261112/host_release_prepare.py",
+    "ops/launch-release-20261112/formal_owner_fixture.py",
+    ".gitattributes"
+  ],
+  "originalChangesPreserved": true
+}
