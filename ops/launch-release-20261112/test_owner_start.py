@@ -21,7 +21,7 @@ def windows_main():
     parser.add_argument('--pipeline', action='store_true')
     parser.add_argument('--release-case',choices=('release-success','release-root-loss'))
     args = parser.parse_args(); args.pipeline=args.pipeline or bool(args.release_case); here = Path(__file__).resolve().parent
-    sources = {name:here/name for name in ('owner_unit_start.py','maintenance_owner_channel.py','staged_service_entry.py','owner_start_fixture.py','test_owner_start.py','fixture_source_pins.py')}
+    sources = {name:here/name for name in ('production_owner_start.py','owner_unit_start.py','maintenance_owner_channel.py','staged_service_entry.py','owner_start_fixture.py','test_owner_start.py','fixture_source_pins.py')}
     sources.update({name:args.module_directory/name for name in ('maintenance_flow.py','maintenance_journal.py','old_runtime_resources.py','root_template_handoff.py',
         'deployment_lease.py','stopped-template-handoff.py','cooperative_unit_control.py','host_unit_control.py','staged-owner.py','staged-protocol.py','resource_fixture.py','docker-stdio-bridge.py')})
     sources['root_template_handoff.py']=here/'root_template_handoff.py'

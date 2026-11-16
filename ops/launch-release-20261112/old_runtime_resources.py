@@ -111,15 +111,26 @@ class OldRuntimeResources:
             template=self.journal.plan['fromTemplateSha256']), 'RUNTIME_PLAN_BINDING')
         self.journal._check()
 
-    def call(self, args):
+    def call(self, args, *, successor=None):
         # A closed allowlist, including test transports; no mutation/exec is accepted.
         listings = [[kind, 'ls', *(['--all', '--no-trunc'] if kind == 'container' else
             ['--no-trunc'] if kind == 'network' else []), '--format', '{{json .}}']
             for kind in ('container', 'network', 'volume')]
         inspection = len(args) == 3 and args[0] in ('container','network','volume') and args[1] == 'inspect'
+        image_template = self.template
+        if successor is not None:
+            require(type(successor) is type(self.inputs) and successor.pins == dict(
+                manifest=self.journal.plan['toManifestSha256'], template=self.journal.plan['toTemplateSha256']), 'IMAGE_SUCCESSOR')
+            require(len(args) == 3 and args[:2] == ['image', 'inspect'], 'IMAGE_SUCCESSOR_COMMAND')
+            successor.recheck()
+            image_template = successor.modules['linux-docker'].RUNTIME.render_template(
+                self.journal.plan['executionId'], self.journal.plan['authoritySha256'])
+        image_inspection = (len(args) == 3 and args[:2] == ['image', 'inspect']
+            and args[2] in {image_template['compose']['services'][role]['image']
+                           for role in ('app-db', 'identity-db')})
         consumers = [['container','ls','--all','--no-trunc','--filter','volume='+spec['name'],'--format','{{json .}}']
             for spec in self.template['volumes'].values()]
-        require(args in listings or args in consumers or args == ['info','--format','{{json .ID}}'] or inspection, 'COMMAND_SCOPE')
+        require(args in listings or args in consumers or args == ['info','--format','{{json .ID}}'] or inspection or image_inspection, 'COMMAND_SCOPE')
         self.guard()
         raw = self.command(args)
         require(type(raw) is bytes and len(raw) <= LIMIT, 'OUTPUT_LIMIT')
@@ -184,8 +195,8 @@ class OldRuntimeResources:
             rows[identifier] = dict(name=name, labels=value.get('Labels', ''))
         return rows
 
-    def inspect(self, kind, identifier):
-        value = self.D.RUNTIME.decode(self.call([kind,'inspect',identifier]), LIMIT)
+    def inspect(self, kind, identifier, *, successor=None):
+        value = self.D.RUNTIME.decode(self.call([kind,'inspect',identifier], successor=successor), LIMIT)
         require(type(value) is list and len(value) == 1 and type(value[0]) is dict, 'INSPECT_SCHEMA')
         return value[0]
 

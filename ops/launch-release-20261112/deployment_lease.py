@@ -1,8 +1,10 @@
 """Existing-only original deployment lock; no writer or deployment authority.
 
 Only the authenticated loader may call acquire_verified. Its two callbacks
-authenticate code and the complete Progress history, respectively. Snapshot
-hashes fence change; they are never a substitute for either authentication.
+authenticate code and the original writer's current-record contract, respectively.
+The original Progress writer does not retain a history chain. Snapshot hashes
+fence change; source/ownership/lock checks and current runtime provenance remain
+separate requirements. This module does not claim historical event attestation.
 """
 import hashlib
 import json
@@ -87,8 +89,9 @@ class _Lease:
                     and value.get('executionId') == execution and value.get('manifestSha256') == manifest
                     and type(value.get('revision')) is int and value['revision'] > 0
                     and value.get('phase') == 'opened', 'DEPLOYMENT_LEASE_PROGRESS_SCOPE')
-            # Callback receives immutable bytes; validates complete historical
-            # lineage rather than merely format, revision or a self-reported bit.
+            # Callback receives immutable bytes and checks the authenticated writer's
+            # current-record format. Original Progress has no complete history
+            # chain; no callback may claim one from this latest-state file.
             require(authenticate_progress(self.raw) is True, 'DEPLOYMENT_LEASE_PROGRESS_AUTHENTICATION')
             self.revision = value['revision']
             self.assert_held()

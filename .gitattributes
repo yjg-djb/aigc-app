@@ -455,3 +455,9 @@ ops/launch-release-20261112/test_production_maintenance_prefix.py text eol=lf
 ops/launch-release-20261112/test_runtime_admission.py text eol=lf
 ops/launch-release-20261112/test_production_prefix_contract.py text eol=lf
 deliverables/takeover-0149-20261114-v1/20-*/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+
+# 0149 production assembly, owner startup and local evidence
+ops/launch-release-20261112/production_release_context.py text eol=lf
+ops/launch-release-20261112/production_owner_start.py text eol=lf
+ops/launch-release-20261112/test_production_assembly.py text eol=lf
+deliverables/takeover-0149-20261114-v1/21-*/** -text whitespace=trailing-space,space-before-tab,cr-at-eol

@@ -131,43 +131,19 @@ def exercise(root,base,fixture,newer,names,journal,control,resources,source_ok,g
         main=s['main'],recovery=s['recovery'],configurations=configs,filePins={p:sha(b) for p,b in files.items()})
     def guarded():
         assert source_ok() and not gate.exists();newer.recheck();return True
-    transition=U.OwnerUnitStart(control,selection,files,authenticate=lambda a,b:a==selection and b==files and source_ok(),guard=guarded)
-    def verify_ready(state):
-        O=newer.modules['linux-docker'];plan=O.RUNTIME.render_template(s['executionId'],s['authoritySha256'])
-        if fixture.get('pipeline'):
-            assert {'app-db','identity-db'}<=set(state['resources']['container'])<=set(plan['compose']['services'])
-        else:assert set(state['resources']['container'])=={'app-db','identity-db'} and set(state['resources']['network'])=={'app-data','identity-data'}
-        assert state['pending'] is None
-        networks={r:json.loads(docker(['network','inspect',i]))[0] for r,i in state['resources']['network'].items()}
-        volumes={r:json.loads(docker(['volume','inspect',i]))[0] for r,i in state['resources']['volume'].items()}
-        assert resources.volume_projection()==resources.volumes
-        for role,ident in state['resources']['container'].items():
-            if role not in ('app-db','identity-db'):continue
-            value=json.loads(docker(['container','inspect',ident]))[0]
-            image=json.loads(docker(['image','inspect',plan['compose']['services'][role]['image']]))[0]
-            O.verify_container(value,plan,role,image,networks,volumes,running=True)
-            assert value['State']['Health']['Status']=='healthy'
-        return dict(databaseReady=True,databaseIds={r:state['resources']['container'][r] for r in ('app-db','identity-db')},volumeNames=state['resources']['volume'],
-            runtimePins=newer.pins,mainPid=K.manager(names['main'])['MainPID'])
     try:
         completion=(lambda state:P.verify_completed(fixture,newer,state,server.ready)) if fixture.get('pipeline') else None
-        server=K.RootControl(journal,s,authenticate=transition.verify,read_state=lambda:resources.read_state(newer),verify_ready=verify_ready,verify_completed=completion)
+        import production_owner_start as Production
+        starter=Production.MaintenanceOwnerStart(journal,control,resources,newer,s,selection,files,
+            authenticate_package=lambda a,b:a==selection and b==files and source_ok(),
+            guard=guarded,verify_completed=completion)
+        transition=starter.transition;server=starter.server
         B=load(root/'docker-stdio-bridge.py','selected_test_bridge')
         if not fixture.get('release'):
             bridge=B.Bridge(fixture['codeRuntime']['bridgeRoot']/'docker.sock');os.chown(bridge.path,s['uid'],s['gid'])
-        t=journal.attempt('start-maintenance-db');journal.authorize_dispatch(t)
-        transition.dispatch(t);server.enabled=True
-        deadline=time.monotonic()+240
-        while server.process is None:
-            assert time.monotonic()<deadline and not server.failed,getattr(server,'last_error',None)
-            server.serve_one()
-        evidence=sha(canonical(server.process))
-        journal.complete(t,'confirmed',evidence,lambda *_:transition.verify())
-        t=journal.attempt('verify-maintenance-db');journal.authorize_dispatch(t)
-        while server.ready is None:
-            assert time.monotonic()<deadline and not server.failed,getattr(server,'last_error',None)
-            server.serve_one()
-        evidence=sha(canonical(server.ready));journal.complete(t,'confirmed',evidence,lambda *_:transition.verify() and verify_ready(resources.read_state(newer))==server.ready)
+        startup=starter.start()
+        assert startup['status']=='maintenance-databases-confirmed' and startup['maintenanceRevision']==14
+        answer['productionStartup']=startup
         answer.update(database=server.ready,requests=server.requests,parent=journal.snapshot(),mainFenceReleased=True,otherFencesRetained=True)
         if fixture.get('release'):
             import owner_release_fixture as E

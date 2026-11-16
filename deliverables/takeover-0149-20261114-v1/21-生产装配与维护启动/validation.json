@@ -1,0 +1,30 @@
+{
+  "status": "passed",
+  "source": "formal-path-tool-execution-and-Linux-test-records",
+  "formalUnitTests": {
+    "test_release_prepare": 20,
+    "test_staged_runtime_derive": 12,
+    "test_production_prefix_contract": 6
+  },
+  "linuxTests": 42,
+  "totalUnitTests": 80,
+  "integrationCases": 2,
+  "formalSourcePins": {
+    "ops/launch-release-20261112/deployment_lease.py": "8786d04fc007535831dbbd316711ebbbbb1328f85dd19ea5f17ea8e5da2f6465",
+    "ops/launch-release-20261112/old_runtime_resources.py": "ef53d20b78e33f0c40a9aef4d6a5c067ad6a888ca72ee05587e221abd3fed1db",
+    "ops/launch-release-20261112/owner_start_fixture.py": "32540888ad15c3db43a29b1c25f3d82bec7b70cc2a3801f80066a93d163d6aa4",
+    "ops/launch-release-20261112/test_owner_start.py": "389c8a6782b7821b81b2e760abb3d085c861c5371f028a3e78055ddf92d565f6",
+    "ops/launch-release-20261112/export_release_prepare_inputs.py": "5d865c602ec36182aafc6d619e947a62a60f9429828a3baa23afabc8f738b48c",
+    "ops/launch-release-20261112/host_release_prepare.py": "c41a6e2411d79bb1fd270187769c60663e17ae437699bd6fa6900702f1b932e7",
+    "ops/launch-release-20261112/production_release_context.py": "80af208dad6c1c9efd0ae46c46e7e1b9c078fa5626856c52343cc5c7a5feb632",
+    "ops/launch-release-20261112/production_owner_start.py": "eba320293b0767228b663aa060164f73fe0c5b2012020f90e2b9d5c38daf0f6b",
+    "ops/launch-release-20261112/test_production_assembly.py": "938c1464c6c74c68855329a15b4a8d4fe54a09fc678b7e47bba709f262328a80"
+  },
+  "assemblyAndRenderScope": "isolated-Linux-files-and-offline-prepared-runtime-replay",
+  "startupScope": "production-start-body-local-systemd-two-real-Postgres-services-per-case",
+  "productionHostAssemblyExecuted": false,
+  "wholePackageRehearsal": false,
+  "completeExecutionPackage": false,
+  "serverActions": 0,
+  "deploymentReady": false
+}
