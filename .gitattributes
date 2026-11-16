@@ -530,3 +530,7 @@ ops/launch-release-20261112/formal_owner_fixture.py text eol=lf
 ops/launch-release-20261112/formal_owner_wrapper.py text eol=lf
 ops/launch-release-20261112/test_maintenance_channel_wait_linux.py text eol=lf
 deliverables/takeover-0149-20261114-v1/31-*/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+
+# 0149 recovery exchange cooperative scheduling
+ops/launch-release-20261112/test_recovery_exchange_responsiveness_linux.py text eol=lf
+deliverables/takeover-0149-20261114-v1/32-*/** -text whitespace=trailing-space,space-before-tab,cr-at-eol

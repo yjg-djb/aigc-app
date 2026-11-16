@@ -93,6 +93,36 @@ class WaitTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'ALREADY_ATTEMPTED'):self.c(self.owner)
 
 
+class CooperativeRecoveryTests(unittest.TestCase):
+    def setUp(self):
+        self.owner=types.SimpleNamespace(s={'operationId':str(uuid.uuid4())},server=types.SimpleNamespace(ready={'databaseIds':{}}))
+        self.state={'resources':{'container':{'app-db':{},'identity-db':{}}}}
+        self.c=types.SimpleNamespace(backup_custody=types.SimpleNamespace(handle=Mock(return_value=Q.R.b64(b'VERIFIED'))))
+    def test_export_yields_before_reading_materials(self):
+        with patch.object(V,'live',return_value=(self.owner,self.state)),patch.object(V,'OwnerEvidence') as reader:
+            steps=V.recovery_request_steps(self.c)
+            self.assertEqual(next(steps),'export-source-verified');reader.assert_not_called();steps.close()
+    def test_accept_never_yields_between_proof_publication_and_final_check(self):
+        calls=[]
+        def live(c):calls.append('live');return self.owner,self.state
+        self.c.backup_custody.handle.side_effect=lambda *a:(calls.append('proof') or Q.R.b64(b'VERIFIED'))
+        with patch.object(V,'live',side_effect=live):
+            steps=V.accept_recovery_steps(self.c,b'signed')
+            self.assertEqual(next(steps),'accept-source-verified');self.assertEqual(calls,['live'])
+            with self.assertRaises(StopIteration) as result:next(steps)
+            self.assertEqual(result.exception.value['status'],'independent-recovery-accepted')
+        self.assertEqual(calls,['live','proof','live'])
+    def test_post_proof_live_failure_never_returns_acceptance(self):
+        with patch.object(V,'live',side_effect=[(self.owner,self.state),ValueError('LIVE_CHANGED')]):
+            steps=V.accept_recovery_steps(self.c,b'signed');next(steps)
+            with self.assertRaisesRegex(ValueError,'LIVE_CHANGED'):next(steps)
+        self.c.backup_custody.handle.assert_called_once()
+    def test_sync_acceptance_still_performs_both_live_checks(self):
+        with patch.object(V,'live',return_value=(self.owner,self.state)) as live:
+            self.assertEqual(V.accept_recovery(self.c,b'signed')['status'],'independent-recovery-accepted')
+            self.assertEqual(live.call_count,2)
+
+
 class EvidenceTests(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory(prefix='ido-v2-evidence-',dir='/run')

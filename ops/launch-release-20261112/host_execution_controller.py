@@ -28,32 +28,57 @@ class RecoveryExchange:
     def __init__(self,context,package):
         require(type(context) is X.ReleaseContext,'EXCHANGE_CONTEXT')
         self.context,self.package=context,package;self.exported=False;self.accepted=False;self.failed=False
+        self.pending=None;self.phase=None;self.steps=0;self.signed=None
         self.authenticate()
     def authenticate(self):
         self.package.recheck();self.context.verify()
         require(not self.failed and self.context.journal.plan['operationId']==self.package.value['operationId'],'EXCHANGE_SCOPE')
         return True
+    def export_steps(self):
+        request=yield from V.recovery_request_steps(self.context)
+        yield 'export-live-rechecked'
+        op=self.package.value['operationId'];packet=E.recovery_packet(op,self.package.digest,request)
+        E.write(self.package.root/'recovery.zip',packet)
+        record(self.package,'recovery-ready.json',dict(operationId=op,sha256=E.sha(packet),bytes=len(packet),encryptedOnly=True))
+        self.exported=True
+    def imported(self):
+        raw=E.read(self.package.root/'signed-recovery.json',131072,owner=0,mode=0o400)
+        value=json.loads(E.read(self.package.root/'recovery-imported.json',16384,owner=0,mode=0o400))
+        require(value==dict(sha256=E.sha(raw),signatureVerified=False),'EXCHANGE_IMPORT')
+        return raw
     def poll(self):
+        try:return self._poll()
+        except BaseException:
+            self.failed=True
+            if self.pending is not None:self.pending.close()
+            raise
+    def _poll(self):
         self.authenticate();c=self.context;op=self.package.value['operationId'];root=self.package.root
         if self.accepted:return 'not-ready'
         if not hasattr(c,'owner_start') or not c.owner_start.server.continuation:return 'not-ready'
-        if not self.exported:
+        if self.pending is None and not self.exported:
             path=c.owner_start.resources.root/('launch0149-backup-'+op)/'recovery-request.json'
             if not os.path.lexists(path):return 'pending'
-            request=V.recovery_request(c);packet=E.recovery_packet(op,self.package.digest,request)
-            E.write(root/'recovery.zip',packet)
-            record(self.package,'recovery-ready.json',dict(operationId=op,sha256=E.sha(packet),bytes=len(packet),encryptedOnly=True))
-            self.exported=True
-        if not os.path.lexists(root/'signed-recovery.json'):return 'pending'
-        raw=E.read(root/'signed-recovery.json',131072,owner=0,mode=0o400)
-        imported=json.loads(E.read(root/'recovery-imported.json',16384,owner=0,mode=0o400))
-        require(imported==dict(sha256=E.sha(raw),signatureVerified=False),'EXCHANGE_IMPORT')
-        record(self.package,'recovery-accept-attempt.json',dict(operationId=op,sha256=E.sha(raw)))
+            self.pending=self.export_steps();self.phase='export'
+        if self.pending is None:
+            if not os.path.lexists(root/'signed-recovery.json'):return 'pending'
+            self.signed=self.imported()
+            record(self.package,'recovery-accept-attempt.json',dict(operationId=op,sha256=E.sha(self.signed)))
+            self.pending=V.accept_recovery_steps(c,self.signed);self.phase='accept'
+        if self.phase=='accept':require(self.imported()==self.signed,'EXCHANGE_SIGNED_CHANGED')
+        # One cooperative stage per turn: the caller services the owner socket
+        # before the next stage. Never combine export and acceptance in a turn.
+        started=time.monotonic();self.steps+=1;done=False;result=None
         try:
-            result=V.accept_recovery(c,raw)
+            checkpoint=next(self.pending)
+        except StopIteration as finished:
+            result=finished.value;checkpoint='complete';done=True;self.pending=None
+        record(self.package,'recovery-step-%03d.json'%self.steps,dict(phase=self.phase,checkpoint=checkpoint,
+            elapsedMs=round((time.monotonic()-started)*1000),complete=done))
+        if done and self.phase=='accept':
             require(result['status']=='independent-recovery-accepted','EXCHANGE_ACCEPTANCE')
             record(self.package,'recovery-accepted.json',result);self.accepted=True;return 'accepted'
-        except BaseException:self.failed=True;raise
+        return 'pending'
 
 def maintenance_scope(package,context):
     """Durable stop scope BEFORE the first admission/service mutation."""

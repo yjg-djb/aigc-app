@@ -3,13 +3,29 @@ import argparse, json, os, subprocess, sys
 from pathlib import Path
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--artifacts',type=Path,required=True)
-P=parser.parse_args().artifacts.resolve(strict=True);H=Path(__file__).resolve().parent
+parser.add_argument('--bundle',type=Path)
+parser.add_argument('--manifest-sha256')
+args=parser.parse_args();P=args.artifacts.resolve(strict=True);H=Path(__file__).resolve().parent
+assert bool(args.bundle)==bool(args.manifest_sha256),'BUNDLE_AND_DIGEST_REQUIRED'
 assert P.is_dir() and '.tmp' in P.parts and not P.is_symlink()
 R=Path('C:/Users/pp/Documents/Codex/ido-account-deletion');O=R/'ops/launch-release-20261112'
 if not (P/'sealed').exists():
  subprocess.run([sys.executable,'-B',str(O/'build_real_backup_windows_rehearsal.py'),'--artifacts',str(P)],check=True)
 sys.path.insert(0,str(P/'sealed'));import execution_bundle as E
-_,sealed=E.verify_bundle(P/'sealed','a126d5f11c3ea35ee92e946a6386e33220ee377021ab2aad81ac0e1df37e963a')
+legacy='a126d5f11c3ea35ee92e946a6386e33220ee377021ab2aad81ac0e1df37e963a'
+selected=P/'selected-bundle.json'
+prior=json.loads(selected.read_bytes())['manifestSha256'] if selected.exists() else legacy
+_,sealed=E.verify_bundle(P/'sealed',prior)
+if args.bundle:
+ assert all((p/'validation.json').exists() for p in P.glob('cross-os-*')),'UNFINISHED_REHEARSAL'
+ manifest,current=E.verify_bundle(args.bundle.resolve(strict=True),args.manifest_sha256)
+ assert set(current)==set(sealed) and len(current)==80
+ for n,b in dict(current,**{'manifest.json':E.canonical(manifest)}).items():
+  (P/'sealed'/n).write_bytes(b)
+  if n!='manifest.json':(P/'modules'/n).write_bytes(b)
+ selected.write_bytes(E.canonical(dict(manifestSha256=args.manifest_sha256,baseHarnessBundle=legacy,
+  changedFromPrevious=sorted(n for n in current if current[n]!=sealed[n]))))
+ _,sealed=E.verify_bundle(P/'sealed',args.manifest_sha256)
 M=P/'modules';edits={}
 # Regenerate adapted test helpers from committed source on each attempt.
 for n in ('test_owner_start.py','owner_start_fixture.py','owner_pipeline_fixture.py'):(M/n).write_bytes((O/n).read_bytes())
@@ -37,6 +53,7 @@ edit('owner_start_fixture.py',"                assert time.monotonic()<deadline 
 edit('owner_start_fixture.py',"        completion=(lambda state:P.verify_completed(fixture,newer,state,server.ready)) if fixture.get('pipeline') else None", "        import formal_owner_fixture as F\n        context=F.context(root,base,fixture,newer,journal,resources,source_ok,guarded)\n        completion=lambda state:F.V.verify_completed(context,state,F.docker)")
 edit('owner_start_fixture.py',"            guard=guarded,verify_completed=completion)", "            guard=guarded,verify_completed=completion,custody=context.backup_custody)\n        context.owner_start=starter;F.bind(context)")
 edit('owner_start_fixture.py',"                server.serve_one()\n            answer['pipeline']=P.result(fixture,server,scenario)","                server.serve_one();F.poll(context)\n            answer['pipeline']=F.result(context,server,fixture)")
+edit('owner_start_fixture.py',"        if server is not None:server.close()\n", "        if 'context' in locals():F.diagnostics(context)\n        if server is not None:server.close()\n")
 edit('owner_start_fixture.py',"            P.check_stopped(fixture,answer,scenario)","            assert answer['pipeline']['maintenanceVerified'] and answer['pipeline']['independentRecoveryVerified']")
 edit('owner_start_fixture.py',"        if server is not None:server.close()\n", "        if server is not None:server.close()\n        if 'context' in locals():F.close(context)\n")
 names=list(sealed)+['formal_owner_fixture.py','formal_owner_wrapper.py','owner_release_fixture.py']

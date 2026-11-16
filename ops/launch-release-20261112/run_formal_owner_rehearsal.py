@@ -8,6 +8,7 @@ R=Path('C:/Users/pp/Documents/Codex/ido-account-deletion')
 sys.path.insert(0,str(P/'sealed'))
 import execution_bundle as E, windows_recovery_accept as W, recovery_recipient as RR
 digest='a126d5f11c3ea35ee92e946a6386e33220ee377021ab2aad81ac0e1df37e963a'
+if (P/'selected-bundle.json').exists():digest=json.loads((P/'selected-bundle.json').read_bytes())['manifestSha256']
 manifest,source=E.verify_bundle(P/'sealed',digest)
 run=P/('cross-os-'+uuid.uuid4().hex);run.mkdir();exchange=run/'exchange';exchange.mkdir()
 recipient=run/'temporary-recipient';RR.initialize(recipient)

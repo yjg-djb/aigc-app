@@ -46,19 +46,61 @@ class ExchangeTests(unittest.TestCase):
         self.p=types.SimpleNamespace(root=self.root,value={'operationId':op},digest='a'*64,recheck=lambda:True)
         folder=self.root/('launch0149-backup-'+op);folder.mkdir();(folder/'recovery-request.json').write_bytes(b'fixture')
         self.request=dict(operationId=op,receipt=b'r',backupEnvelope=b'b',journalEnvelope=b'j',files={n:b'ciphertext' for n in E.MATERIALS-{'receipt.json','backup-envelope.json','journal-envelope.json'}})
+    def export(self,*args):
+        yield 'source'
+        yield 'materials'
+        return self.request
+    def accept(self,*args):
+        yield 'source'
+        return {'status':'independent-recovery-accepted'}
+    def signed(self,raw=b'signed-fixture'):
+        E.write(self.root/'signed-recovery.json',raw)
+        E.write(self.root/'recovery-imported.json',E.canonical(dict(sha256=E.sha(raw),signatureVerified=False)))
+        return raw
+    def exported(self,x):
+        for _ in range(4):self.assertEqual(x.poll(),'pending')
+        self.assertTrue(x.exported)
     def test_pending_then_exact_live_acceptance_once(self):
         x=C.RecoveryExchange(self.c,self.p)
-        with patch.object(C.V,'recovery_request',return_value=self.request),patch.object(C.V,'accept_recovery',return_value={'status':'independent-recovery-accepted'}) as accept:
-            self.assertEqual(x.poll(),'pending');accept.assert_not_called()
-            raw=E.canonical({'backup':'fixture','journal':'fixture'});E.write(self.root/'signed-recovery.json',raw);E.write(self.root/'recovery-imported.json',E.canonical(dict(sha256=E.sha(raw),signatureVerified=False)))
+        with patch.object(C.V,'recovery_request_steps',side_effect=self.export),patch.object(C.V,'accept_recovery_steps',side_effect=self.accept) as accept:
+            self.exported(x);accept.assert_not_called()
+            raw=self.signed()
+            self.assertEqual(x.poll(),'pending');self.assertFalse(x.accepted)
+            self.assertFalse((self.root/'recovery-accepted.json').exists())
             self.assertEqual(x.poll(),'accepted');self.assertEqual(x.poll(),'not-ready');accept.assert_called_once_with(self.c,raw)
+        rows=[json.loads(p.read_bytes()) for p in sorted(self.root.glob('recovery-step-*.json'))]
+        self.assertEqual([r['phase'] for r in rows],['export']*4+['accept']*2)
+        self.assertTrue(all(set(r)=={'phase','checkpoint','elapsedMs','complete'} for r in rows))
     def test_bad_signature_latches_without_retry(self):
         x=C.RecoveryExchange(self.c,self.p)
-        with patch.object(C.V,'recovery_request',return_value=self.request),patch.object(C.V,'accept_recovery',side_effect=ValueError('BAD_SIGNATURE')) as accept:
-            x.poll();raw=b'bad';E.write(self.root/'signed-recovery.json',raw);E.write(self.root/'recovery-imported.json',E.canonical(dict(sha256=E.sha(raw),signatureVerified=False)))
+        with patch.object(C.V,'recovery_request_steps',side_effect=self.export),patch.object(C.V,'accept_recovery_steps',side_effect=ValueError('BAD_SIGNATURE')) as accept:
+            self.exported(x);self.signed(b'bad')
             with self.assertRaisesRegex(ValueError,'BAD_SIGNATURE'):x.poll()
             with self.assertRaisesRegex(ValueError,'EXCHANGE_SCOPE'):x.poll()
             self.assertEqual(accept.call_count,1);self.assertFalse((self.root/'recovery-accepted.json').exists())
+    def test_changed_signed_material_during_acceptance_latches(self):
+        x=C.RecoveryExchange(self.c,self.p)
+        with patch.object(C.V,'recovery_request_steps',side_effect=self.export),patch.object(C.V,'accept_recovery_steps',side_effect=self.accept):
+            self.exported(x);self.signed();self.assertEqual(x.poll(),'pending')
+            for name in ('signed-recovery.json','recovery-imported.json'):(self.root/name).unlink()
+            self.signed(b'replacement')
+            with self.assertRaisesRegex(ValueError,'SIGNED_CHANGED'):x.poll()
+            self.assertTrue(x.failed);self.assertFalse(x.accepted)
+    def test_export_failure_latches_without_publishing_packet(self):
+        def bad(*args):
+            yield 'source'
+            raise ValueError('MATERIAL_CHANGED')
+        x=C.RecoveryExchange(self.c,self.p)
+        with patch.object(C.V,'recovery_request_steps',side_effect=bad):
+            x.poll()
+            with self.assertRaisesRegex(ValueError,'MATERIAL_CHANGED'):x.poll()
+            with self.assertRaisesRegex(ValueError,'EXCHANGE_SCOPE'):x.poll()
+        self.assertFalse((self.root/'recovery-ready.json').exists())
+    def test_early_import_cannot_combine_export_and_acceptance(self):
+        self.signed();x=C.RecoveryExchange(self.c,self.p)
+        with patch.object(C.V,'recovery_request_steps',side_effect=self.export),patch.object(C.V,'accept_recovery_steps',side_effect=self.accept) as accept:
+            self.exported(x);accept.assert_not_called()
+            self.assertEqual(x.poll(),'pending');self.assertFalse(x.accepted)
 
 class StopTests(unittest.TestCase):
     def test_unconfirmed_stop_is_nonzero_even_when_gates_closed(self):

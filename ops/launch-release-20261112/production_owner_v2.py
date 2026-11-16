@@ -101,10 +101,21 @@ def live(context):
     return owner,state
 
 
+def _finish(steps):
+    while True:
+        try: next(steps)
+        except StopIteration as done: return done.value
+
+
 def recovery_request(context):
+    return _finish(recovery_request_steps(context))
+
+
+def recovery_request_steps(context):
     """Export only exact encrypted backup/journal materials; never private keys."""
     owner,state=live(context)
     require(set(state['resources']['container'])=={'app-db','identity-db'}, 'RECOVERY_DATABASE_PHASE')
+    yield 'export-source-verified'
     e=OwnerEvidence(owner.resources.root,owner.s['uid'])
     folder='launch0149-backup-'+str(uuid.UUID(owner.s['operationId']))+'/'
     request=Q.decode(e.read(folder+'recovery-request.json'))
@@ -121,18 +132,26 @@ def recovery_request(context):
                                  ('.dump.aesgcm',Q.LIMIT+28,row['sealedSha256'])):
             name=role+suffix;files[name]=e.read(folder+name,limit)
             require(B.sha(files[name])==digest,'RECOVERY_FILE')
+    yield 'export-materials-verified'
     live(context)
     return dict(operationId=owner.s['operationId'],receipt=receipt,backupEnvelope=envelope,
                 journalEnvelope=journal,files=files)
 
 
 def accept_recovery(context, signed):
+    return _finish(accept_recovery_steps(context, signed))
+
+
+def accept_recovery_steps(context, signed):
     owner,state=live(context)
     require(set(state['resources']['container'])=={'app-db','identity-db'}, 'RECOVERY_DATABASE_PHASE')
+    yield 'accept-source-verified'
     # The same root implementation performs signature/context verification; an
     # external JSON "success" flag never becomes migration permission.
     answer=context.backup_custody.handle(dict(mode='recovery-verify',data=Q.R.b64(signed)),
                                         owner.server.ready['databaseIds'])
+    # Do not yield after custody publishes its proof until the final live check
+    # succeeds. Otherwise recovery-status could authorize migration too early.
     live(context)
     require(Q.R.un64(answer)==b'VERIFIED', 'RECOVERY_REFUSED')
     return dict(status='independent-recovery-accepted',operationId=owner.s['operationId'],deploymentReady=False)

@@ -90,7 +90,11 @@ def poll(c):
  if (ex/'signed.json').exists() and not (r/'signed-recovery.json').exists():
   signed=(ex/'signed.json').read_bytes();write(r/'signed-recovery.json',signed)
   write(r/'recovery-imported.json',E.canonical(dict(sha256=E.sha(signed),signatureVerified=False)))
-  c.exchange.poll()
+
+def diagnostics(c):
+ rows=[json.loads(f.read_bytes()) for f in sorted(c.package.root.glob('recovery-step-*.json'))]
+ write(c.exchange_path/'recovery-stages.json',E.canonical(dict(steps=rows,
+  exported=c.exchange.exported,accepted=c.exchange.accepted,failed=c.exchange.failed)))
 
 def result(c,server,fixture):
  assert server.completed is not None and c.exchange.accepted
