@@ -26,13 +26,16 @@ def run(O,inputs,journal,config,*,active_owner=None,cleanup_later=None,after_ser
         assert hashlib.sha256((Path('/backup-inputs')/name).read_bytes()).hexdigest()==pin['sha256']
     D=inputs.modules['linux-docker'];command=D.bounded_command
     assert json.loads(command(['image','inspect',API_IMAGE]))[0]['Id']==API_IMAGE
-    daily=load('/backup-inputs/daily-engine.py');raw=Path('/backup-inputs/backup-engine.py').read_bytes()
-    daily.BACKUP_MODULE=base64.b85encode(gzip.compress(raw));daily.BACKUP_MODULE_SHA=hashlib.sha256(raw).hexdigest()
-    B=daily.backup_module();M=load('/backup-inputs/maintenance_backup.py')
     if active_owner is not None:
         assert active_owner.inputs is inputs and active_owner.journal is journal and callable(cleanup_later)
         assert active_owner.phase.value['phase']=='db-ready'
     owner=active_owner or O.DbOnlyOwner(inputs,journal,str(uuid.uuid4()),'a'*64,operation_guard=lambda _:True)
+    import sys
+    sys.path.insert(0,'/backup-inputs')  # exact capsule source pins verified above
+    import production_business_continuation as C
+    M=C.B;X=C.X
+    engine_sources={n:(Path('/backup-inputs')/n).read_bytes() for n in ('daily-engine.py','backup-engine.py')}
+    B=C.engine_from_sources(owner,engine_sources,{n:config['backupSourcePins'][n]['sha256'] for n in engine_sources})
     if config.get('dockerTransport'):
         B.DOCKER=config['dockerTransport']
     identifier=config['executionId'];prefix='ido-maintenance-backup-test-'+identifier
@@ -103,28 +106,32 @@ finally {await db.close();}
         node("import fs from 'node:fs';import crypto from 'node:crypto';if(fs.readdirSync('/journal').length)throw Error('NOT_EMPTY');fs.mkdirSync('/journal/data',{mode:0o700});fs.chownSync('/journal/data',1000,1000);fs.writeFileSync('/journal/key',crypto.randomBytes(32).toString('base64'),{flag:'wx',mode:0o400});fs.chownSync('/journal/key',1000,1000);",root=True)
         baseline=json.loads(node(reader.replace('MODE','j.initializeCoverage();')))
         good=output/'good';good.mkdir(mode=0o700)
-        result=M.backup_databases(owner,B,good,read_journal=read_journal,seal_key=seal,unseal_key=unseal)
-        assert result['status']=='dual-backup-restored' and result['snapshotCoverageBound']
-        assert result['journal']==baseline==read_journal()
-        assert result['databases']['identity']['fingerprint']['tables']==2
+        def verify_recovery(result):
+            nonlocal key_refused
+            assert result['status']=='dual-backup-restored' and result['snapshotCoverageBound']
+            assert result['journal']==baseline==read_journal()
+            assert result['databases']['identity']['fingerprint']['tables']==2
+            if config.get('migrationCase'):
+                assert result['databases']['app']['fingerprint']['tables']>100
+                assert 'ido_display_source_eraser_v1' in result['databases']['app']['roles']
+            else:
+                assert all(row['fingerprint']['tables']==2 and row['fingerprint']['rows']==3
+                    and row['roles']==['fixture_backup_reader'] for row in result['databases'].values())
+            assert owner.report()['databaseIds']==ids and owner.phase.value['phase']=='db-ready'
+            # The actual application recovery validator accepts this binding.
+            binding_check="import {assertDeletionBackupCoverage} from '/app/server/context/account-deletion-recovery.ts';const v="+json.dumps(result)+";assertDeletionBackupCoverage(v.journal.coverage,v.backupBinding,v.journal.coverage.scope);console.log('BOUND');"
+            assert node(binding_check).strip()==b'BOUND'
+            bad=output/'wrong-key';bad.mkdir(mode=0o700)
+            try:M.backup_databases(owner,B,bad,read_journal=read_journal,seal_key=seal,unseal_key=lambda _:b'x'*32)
+            except ValueError as error:assert str(error)=='MAINTENANCE_BACKUP_KEY_RECOVERY';key_refused=True
+            else:raise AssertionError('Wrong recovered key accepted')
+            assert set(p.name for p in bad.iterdir())=={'intent.json','key.credential'}
+            assert owner.report()['databaseIds']==ids and not (bad/'receipt.json').exists()
+            return True  # isolated restore/key fixture ONLY, no off-host custody
+        pipeline=None
         if config.get('migrationCase'):
-            assert result['databases']['app']['fingerprint']['tables']>100
-            assert 'ido_display_source_eraser_v1' in result['databases']['app']['roles']
-        else:
-            assert all(row['fingerprint']['tables']==2 and row['fingerprint']['rows']==3
-                and row['roles']==['fixture_backup_reader'] for row in result['databases'].values())
-        assert owner.report()['databaseIds']==ids and owner.phase.value['phase']=='db-ready'
-        # The actual application recovery validator accepts this binding.
-        binding_check="import {assertDeletionBackupCoverage} from '/app/server/context/account-deletion-recovery.ts';const v="+json.dumps(result)+";assertDeletionBackupCoverage(v.journal.coverage,v.backupBinding,v.journal.coverage.scope);console.log('BOUND');"
-        assert node(binding_check).strip()==b'BOUND'
-        bad=output/'wrong-key';bad.mkdir(mode=0o700)
-        try:M.backup_databases(owner,B,bad,read_journal=read_journal,seal_key=seal,unseal_key=lambda _:b'x'*32)
-        except ValueError as error:assert str(error)=='MAINTENANCE_BACKUP_KEY_RECOVERY';key_refused=True
-        else:raise AssertionError('Wrong recovered key accepted')
-        assert set(p.name for p in bad.iterdir())=={'intent.json','key.credential'}
-        assert owner.report()['databaseIds']==ids and not (bad/'receipt.json').exists()
-        if config.get('migrationCase'):
-            X=load('/backup-inputs/maintenance_migration.py');source=Path('/backup-inputs/migration-control.mjs').read_bytes();calls=[]
+            source=Path('/backup-inputs/migration-control.mjs').read_bytes();calls=[]
+            selected_execute=C.migration_executor(owner,B,source,config['backupSourcePins']['migration-control.mjs']['sha256'])
             for mode in ('plan','apply','check'):
                 helpers['ido-launch0149-migration-'+uuid.UUID(owner.phase.operation).hex+'-'+mode]=('io.ido.launch0149.migration',owner.phase.operation)
             def transport(argv,*args,**kwargs):
@@ -132,19 +139,39 @@ finally {await db.close();}
                 return B.command(B.DOCKER+argv[3:],*args,**kwargs)
             def execute(mode,identity,installation,plan):
                 calls.append(mode)
-                response=X.node_transport(owner,transport,API_IMAGE,source,mode,identity,installation,plan)
+                response=selected_execute(mode,identity,installation,plan)
                 if mode=='apply' and config['migrationCase']=='lost-ack':
                     assert response['status']=='migration-result' and response['result']['status']=='migration0149-applied',response
                     raise RuntimeError('TEST_RESPONSE_LOST_AFTER_COMMIT')
                 return response
             args=dict(read_journal=read_journal,authenticate_preconditions=lambda *_:True,execute=execute,installation='install-missing')
+            def fixture_promote(active,receipt):
+                count=len(calls)
+                try:X.migrate(owner,good,**args)
+                except ValueError as error:assert str(error)=='MIGRATION_ALREADY_ATTEMPTED_NO_REPLAY'
+                else:raise AssertionError('Repeated migration dispatched')
+                assert len(calls)==count
+                return real_services.promote(active,B,config,receipt,helpers,read_journal)
+            if real_services and config['realServicesCase']=='success':
+                pipeline=C.BusinessContinuation(owner,B,good,read_journal=read_journal,seal_key=seal,unseal_key=unseal,
+                    verify_recovery=verify_recovery,authenticate_preconditions=args['authenticate_preconditions'],
+                    execute=execute,installation='install-missing',
+                    promotion=fixture_promote)
+            else:
+                result=M.backup_databases(owner,B,good,read_journal=read_journal,seal_key=seal,unseal_key=unseal)
+                verify_recovery(result)
             if config['migrationCase']=='success':
-                migration=X.migrate(owner,good,**args)
+                if pipeline:
+                    combined=pipeline.run();result=combined['backup'];migration=combined['migration'];services=combined['services']
+                else:migration=X.migrate(owner,good,**args)
                 assert migration['status']=='migration-applied-and-readback-verified' and migration['readback']['ledgerRows']==137
                 assert calls==['plan','apply','check']
             else:
-                try:X.migrate(owner,good,**args)
+                try:
+                    if pipeline:pipeline.run()
+                    else:X.migrate(owner,good,**args)
                 except X.MigrationFailure as error:
+                    if pipeline:result=pipeline.backup
                     assert error.outcome=='unknown' and error.failureRecordConfirmed
                     folder=Path(error.record)
                     assert (folder/'dispatch.json').exists() and not (folder/'verified.json').exists()
@@ -156,16 +183,25 @@ finally {await db.close();}
                 else:raise AssertionError('Lost response accepted as success')
                 assert calls==['plan','apply']
             count=len(calls)
-            try:X.migrate(owner,good,**args)
-            except ValueError as error:assert str(error)=='MIGRATION_ALREADY_ATTEMPTED_NO_REPLAY'
-            else:raise AssertionError('Repeated migration dispatched')
+            if not pipeline or config['migrationCase']=='lost-ack':
+                try:X.migrate(owner,good,**args)
+                except ValueError as error:assert str(error)=='MIGRATION_ALREADY_ATTEMPTED_NO_REPLAY'
+                else:raise AssertionError('Repeated migration dispatched')
             assert len(calls)==count and owner.report()['databaseIds']==ids
+            if pipeline:
+                try:pipeline.run()
+                except ValueError as error:assert str(error)=='BUSINESS_CONTINUATION_ALREADY_ATTEMPTED_NO_REPLAY'
+                else:raise AssertionError('Continuation replayed')
+                assert len(calls)==count
             migration['replayRefusedBeforeDispatch']=True
             if active_owner is not None and config['migrationCase']=='lost-ack':
                 error=RuntimeError('PIPELINE_MIGRATION_OUTCOME_UNKNOWN');error.migrationEvidence=migration
                 raise error
-            if real_services:services=real_services.promote(owner,B,config,migration,helpers,read_journal)
+            if real_services and pipeline is None:services=real_services.promote(owner,B,config,migration,helpers,read_journal)
             if after_services is not None:services=after_services(owner,B,config,result,migration,services,helpers,read_journal)
+        else:
+            result=M.backup_databases(owner,B,good,read_journal=read_journal,seal_key=seal,unseal_key=unseal)
+            verify_recovery(result)
     finally:
         if active_owner is None:owner.close()
         def cleanup():
@@ -201,6 +237,7 @@ finally {await db.close();}
         applicationBackupBindingValidatorPassed=True,wrongRecoveredKeyRefused=key_refused,
         backup=result,migration=migration,services=services,sourceVolumesRetained=True,
         testJournalVolumeRemoved=active_owner is None,fixtureHelpersCleanupDeferred=active_owner is not None,
+        productionContinuationUsed=pipeline is not None,
         keyWrappingFixtureOnly=True,independentRecoveryCustodyVerified=False,
         writerControlsFixtureOnly=True,productionEvidence=False,deploymentReady=False)
     if active_owner is not None:return report

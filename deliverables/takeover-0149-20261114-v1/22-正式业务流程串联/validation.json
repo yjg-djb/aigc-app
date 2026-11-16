@@ -1,0 +1,35 @@
+{
+  "status": "passed",
+  "formalSourcePins": {
+    "ops/launch-release-20261112/production_business_continuation.py": "232067be0c2624bfdeaaed96b508a68ef350cacb021262bdf2c3fd6922f76f43",
+    "ops/launch-release-20261112/test_production_business_continuation.py": "f1b3e4acc5124f7ae584d2ffbb85a00efca4b930b79b4856a9a6c0f4e059f0ab",
+    "ops/launch-release-20261112/test_maintenance_backup_linux.py": "bbcf60c83f74645db67ac712fcfd4ce0d4e1b21418d6a92d1bdd2236fa5eaf48",
+    "ops/launch-release-20261112/test_real_services.py": "6f50f763567f4d1db71fbd8c4297189924fa264b15cb7dd912cc28a197fbfecc",
+    "ops/launch-release-20261112/owner_pipeline_fixture.py": "908821e9c046eb5d68dff3f4d18848125f1d66a1e3c6f82242aa97e722219fc2",
+    "ops/launch-release-20261112/test_staged_owner_linux.py": "e9ec8236d8da6e807320ab7c6467a36355043659e63141ec097304f550e5ccd1",
+    "ops/launch-release-20261112/export_release_prepare_inputs.py": "ba77f546252c750b0a4a9f84a3181311feef501b56b174d79ed3d17dcd3130b9",
+    "ops/launch-release-20261112/host_release_prepare.py": "c77532c34efa283a5bd622386aef5808a304989e70cef260441c34043550cdd3",
+    "ops/launch-release-20261112/control-source-inputs/maintenance-daily-engine.py": "a222dc25499f2c570a55537a3c3f276dc31d87ac44a838d42f3fc38a18dfa059",
+    "ops/launch-release-20261112/control-source-inputs/maintenance-backup-engine.py": "cac750b6dacd6afc3211a1ea693f87445a5713e4b1a5d8503eef643e61846107"
+  },
+  "linuxUnitTests": 33,
+  "formalRegressionTests": {
+    "test_release_prepare": 20,
+    "test_staged_runtime_derive": 12,
+    "test_production_prefix_contract": 6
+  },
+  "formalRegressionRecord": "formal-regression.json and raw stdout/stderr",
+  "totalUnitTests": 71,
+  "integrationCases": 3,
+  "codePins": 53,
+  "originalBusinessInputsUnchanged": true,
+  "realSystemdAndPostgres": true,
+  "productionContinuationUsed": true,
+  "syntheticExternalProviders": true,
+  "productionKeyCustodyExercised": false,
+  "independentWindowsRecoveryExercised": false,
+  "completeExecutionPackage": false,
+  "finalEntryWholePackageRehearsal": false,
+  "serverActions": 0,
+  "deploymentReady": false
+}

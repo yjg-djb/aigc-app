@@ -1,0 +1,17 @@
+{
+  "exitCode": 1,
+  "sourcePins": {
+    "production_business_continuation.py": "03734fbbdfd91323abb1d93809843d4bb122141180c10cb692ab78b943f8419f",
+    "maintenance_backup.py": "f69f83fe84830cb6eaa451a784dd285fed836448ca3bdbc1376c9bc8e23eeb64",
+    "maintenance_migration.py": "ca46edd9a7f2bd60f46184ee94b31df245bb87c0dfd5cc4010e534d07cbc11bd",
+    "test_production_business_continuation.py": "2a1018824db5186b69d4c69e87beaa4ee311fd41027762c437c3ca8142251a78",
+    "test_maintenance_backup.py": "ec408fba3773444ee0fdec5c385cab2b6620156793e490042d18d3b99e645871",
+    "test_maintenance_migration.py": "8ea8e90b838353e4b0acc0dacb76b12027ba08c559e95324b510007a38fa5663"
+  },
+  "result": {
+    "status": "failed",
+    "tests": 1,
+    "errors": 1,
+    "failures": 0
+  }
+}

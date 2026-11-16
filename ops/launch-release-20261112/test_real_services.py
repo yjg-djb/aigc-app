@@ -250,8 +250,6 @@ def promote(owner,B,config,migration,helpers,read_journal=None):
                 mismatches.append(dict(field=caller.f_locals['field'],actual=actual,expected=expected))
             raise
     owner.D.same=same
-    def authenticate(value):
-        return record.read_bytes()==raw and {r:value['containers'][r]['id'] for r in ids}==ids
     original_start=owner._start_service;original_stop=owner._stop
     def stop_with_diagnostics():
         # Capture before the production stop removes owned containers. Keep only
@@ -293,27 +291,15 @@ def promote(owner,B,config,migration,helpers,read_journal=None):
             else:raise ValueError('FIXTURE_PROVIDER_NOT_READY')
     owner._start_service=start
     try:
-        report=owner.promote(evidence,authenticate=authenticate)
+        import production_business_continuation as C
+        accepted=C.promote_services(owner,{k:v for k,v in migration.items() if k!='replayRefusedBeforeDispatch'})
+        owner.external_guard('run')  # retained promotion guard must survive return
         assert config['realServicesCase']!='api-failure'
-        assert report['databaseIds']==ids and owner.phase.value['phase']=='services-ready'
-        owner.check();owner._check_services()
-        for probe in ('edge','identity','agent','health','readiness'):
-            status,headers,body=owner.health.request(probe)
-            assert status==(404 if probe=='edge' else 200)
-            requests.append(dict(path=owner.health.paths[probe],status=status,bodySha256=sha(body)))
-        ready=json.loads(owner.health.request('readiness')[2])
-        assert ready['schemaCompatible'] is True and ready['databaseSchemaVersion']=='0149_ai_experience_admission'
-        owner.health.paths['closed-gate']='/mobile-candidate/app-api/api/crowdfunding?filter=live&limit=1'
-        status,_,_=owner.health.request('closed-gate');assert status==503
-        requests.append(dict(path=owner.health.paths['closed-gate'],status=status))
         if config['realServicesCase']!='success':
             from test_policy_admission import run
             return run(owner,B,config,migration,helpers,read_journal)
-        return dict(status='real-six-services-ready-after-backup-and-migration',databaseIdsUnchanged=True,
-            authenticatedMigrationReceiptBound=True,realTlsAndHealth=True,realIdentity=True,
-            http=requests,images={role:owner.plan['compose']['services'][role]['image'] for role in owner.plan['compose']['services']},
-            localAgentMetadataSibling=True,allImageFilesystemLayersUnchanged=True,labelVerifierUnchanged=True,
-            admissionOpened=False,daily30Published=False,wholeReleaseRehearsal=False)
+        accepted.update(localAgentMetadataSibling=True,allImageFilesystemLayersUnchanged=True,labelVerifierUnchanged=True)
+        return accepted
     except Exception as error:
         # Exit can race the original running-container inspection. Retain the
         # actual refusal code; do not turn unrelated inspect failures into pass.
@@ -330,6 +316,7 @@ def promote(owner,B,config,migration,helpers,read_journal=None):
         raise AssertionError(dict(code=str(error),frames=frames,diagnostics=diagnostics,mismatches=mismatches)) from None
     finally:
         owner._start_service=original_start
+        owner._stop=original_stop
         owner.D.same=original_same
 
 if __name__=='__main__':

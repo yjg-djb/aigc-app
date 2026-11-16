@@ -25,7 +25,7 @@ def sources(repository,modules):
     R=load(modules/'test_real_services.py','pipeline_sources')
     values=R.sources(repository,modules)
     values.update({name:modules/name for name in ('owner_pipeline_fixture.py','owner_pipeline_maintenance.py',
-        'test_maintenance_backup_linux.py','maintenance_backup.py','maintenance_migration.py','migration-control.mjs')})
+        'production_business_continuation.py','test_maintenance_backup_linux.py','maintenance_backup.py','maintenance_migration.py','migration-control.mjs')})
     values['backup-engine.py']=repository/'.tmp/creation-display-release-20261111-v1/sealed/management/backup-rehearsal.py'
     values['daily-engine.py']=repository/'ops/database-backup-20261109/backup.py'
     for name in ('0002_creative_profiles.sql','0003_durable_creative_tasks.sql','0005_model_invocation_allowances.sql'):

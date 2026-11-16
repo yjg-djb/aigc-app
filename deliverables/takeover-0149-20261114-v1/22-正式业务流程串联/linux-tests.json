@@ -1,0 +1,17 @@
+{
+  "exitCode": 0,
+  "sourcePins": {
+    "production_business_continuation.py": "232067be0c2624bfdeaaed96b508a68ef350cacb021262bdf2c3fd6922f76f43",
+    "maintenance_backup.py": "f69f83fe84830cb6eaa451a784dd285fed836448ca3bdbc1376c9bc8e23eeb64",
+    "maintenance_migration.py": "ca46edd9a7f2bd60f46184ee94b31df245bb87c0dfd5cc4010e534d07cbc11bd",
+    "test_production_business_continuation.py": "f1b3e4acc5124f7ae584d2ffbb85a00efca4b930b79b4856a9a6c0f4e059f0ab",
+    "test_maintenance_backup.py": "ec408fba3773444ee0fdec5c385cab2b6620156793e490042d18d3b99e645871",
+    "test_maintenance_migration.py": "8ea8e90b838353e4b0acc0dacb76b12027ba08c559e95324b510007a38fa5663"
+  },
+  "result": {
+    "status": "passed",
+    "tests": 33,
+    "errors": 0,
+    "failures": 0
+  }
+}

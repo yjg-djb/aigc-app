@@ -105,6 +105,8 @@ def local_runner(*, promotion=False, database_observation=False, backup_dependen
         for name,path in {
             'backup-engine.py':repository/'.tmp/creation-display-release-20261111-v1/sealed/management/backup-rehearsal.py',
             'daily-engine.py':repository/'ops/database-backup-20261109/backup.py',
+            'production_business_continuation.py':modules/'production_business_continuation.py',
+            'maintenance_migration.py':modules/'maintenance_migration.py',
             'maintenance_backup.py':modules/'maintenance_backup.py',
             'test_maintenance_backup_linux.py':modules/'test_maintenance_backup_linux.py',
         }.items():backup_sources[name]=dict(path=str(path),sha256=sha(path.read_bytes()))
