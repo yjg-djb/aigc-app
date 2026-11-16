@@ -39,6 +39,7 @@ edit('test_owner_start.py',"    if release_case:\n        import owner_release_f
 edit('test_owner_start.py',"        uid=1000 if release_case else 65534", "        uid=1000 if pipeline else 65534")
 edit('test_owner_start.py',"                    if release_case:text=text.replace", "                    if pipeline:text=text.replace")
 edit('test_owner_start.py',"serviceAccountUid=1000 if release_case else 65534", "serviceAccountUid=1000 if pipeline else 65534")
+edit('test_owner_start.py',"deadline=time.monotonic()+(1700 if pipeline else 900)","deadline=time.monotonic()+(2800 if pipeline else 900)")
 edit('test_owner_start.py',"        businessDatabaseWrites=0,serverActions=0,deploymentReady=False)", "        productionDatabaseWrites=0,syntheticDatabaseWritesPerformed=bool(pipeline),serverActions=0,deploymentReady=False)")
 edit('test_owner_start.py',"    if clean:remove_tree(root)", "    report_path=Path(json.loads((root/'fixture-exchange.json').read_bytes())['path'])/'linux-report.json'\n    if clean:remove_tree(root)")
 edit('test_owner_start.py',"    print(json.dumps(report,sort_keys=True),flush=True)", "    report_path.write_bytes(M.canonical(report))\n    print(json.dumps(report,sort_keys=True),flush=True)")

@@ -1,0 +1,16 @@
+{
+  "commit": "4aaa2e951bc3a8e33a4bb78e0cdd510246b7c27c",
+  "files": [
+    "ops/launch-release-20261112/host_execution_controller.py",
+    "ops/launch-release-20261112/production_owner_v2.py",
+    "ops/launch-release-20261112/host_release_prepare.py",
+    "ops/launch-release-20261112/test_execution_controller_linux.py",
+    "ops/launch-release-20261112/test_production_owner_v2.py",
+    "ops/launch-release-20261112/test_recovery_exchange_responsiveness_linux.py",
+    "ops/launch-release-20261112/build_formal_owner_rehearsal.py",
+    "ops/launch-release-20261112/run_formal_owner_rehearsal.py",
+    "ops/launch-release-20261112/formal_owner_fixture.py",
+    ".gitattributes"
+  ],
+  "originalChangesPreserved": true
+}

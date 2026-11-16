@@ -1,0 +1,181 @@
+{
+  "status": "failed",
+  "baselineCommit": "0ad7534df04592dc308033e6a8c620716263b833",
+  "implementationCommit": "4aaa2e951bc3a8e33a4bb78e0cdd510246b7c27c",
+  "checkpoint": "codex/0149-recovery-channel-fix-20261116-v1",
+  "artifact": {
+    "archiveBytes": 9263681,
+    "archiveSha256": "aa5f015e066ea70c97c2c5820eeba708f43e30525ad970e81518a2465e9cd35a",
+    "businessSourceCommit": "5b8f22741c25ff07b4ed0a75aa5667d47695ba01",
+    "deploymentReady": false,
+    "extractorSha256": "61ea091f5805e9ed98cfa703870bdec64cfc1ecdefb97a22241126134b2f902b",
+    "files": 80,
+    "format": "ido-launch0149-execution-artifact-v1",
+    "manifestSha256": "9351afb586f8062af1063dbf5963e87c88911f3fc263fc87bf705ad02a94252b",
+    "mobileBuilds": 0,
+    "serverActions": 0,
+    "status": "packaged-for-rehearsal",
+    "wholePackageRehearsal": false
+  },
+  "directionalTests": {
+    "status": "passed",
+    "tests": 54,
+    "errors": 0,
+    "failures": 0
+  },
+  "socketTest": {
+    "status": "passed",
+    "clientSourceSha256": "92731f6c7605877bdd215c787012b0a7c6406548cd8fee99902d94d9c0fa2f10",
+    "realUnixSocket": true,
+    "clientUid": 65534,
+    "sourceAndRecoveryWorkAreFixtures": true,
+    "actualRecoveryDurationMeasured": false,
+    "clientTimeoutSeconds": 20,
+    "delayedWorkSeconds": 22,
+    "ownerRequests": [
+      11.006,
+      11.001,
+      0.001,
+      0.003
+    ],
+    "steps": [
+      {
+        "checkpoint": "source",
+        "complete": false,
+        "elapsedMs": 11001,
+        "phase": "export"
+      },
+      {
+        "checkpoint": "materials",
+        "complete": false,
+        "elapsedMs": 11001,
+        "phase": "export"
+      },
+      {
+        "checkpoint": "export-live-rechecked",
+        "complete": false,
+        "elapsedMs": 0,
+        "phase": "export"
+      },
+      {
+        "checkpoint": "complete",
+        "complete": true,
+        "elapsedMs": 3,
+        "phase": "export"
+      }
+    ],
+    "noRecoveryProofGranted": true,
+    "serverActions": 0,
+    "deploymentReady": false,
+    "cleanupConfirmed": true
+  },
+  "actualRecoveryStages": {
+    "observationScope": "re-read-root-records-after-parent-timeout",
+    "steps": [
+      {
+        "checkpoint": "export-source-verified",
+        "complete": false,
+        "elapsedMs": 9817,
+        "phase": "export"
+      },
+      {
+        "checkpoint": "export-materials-verified",
+        "complete": false,
+        "elapsedMs": 48,
+        "phase": "export"
+      },
+      {
+        "checkpoint": "export-live-rechecked",
+        "complete": false,
+        "elapsedMs": 11345,
+        "phase": "export"
+      },
+      {
+        "checkpoint": "complete",
+        "complete": true,
+        "elapsedMs": 5,
+        "phase": "export"
+      },
+      {
+        "checkpoint": "accept-source-verified",
+        "complete": false,
+        "elapsedMs": 10464,
+        "phase": "accept"
+      },
+      {
+        "checkpoint": "complete",
+        "complete": true,
+        "elapsedMs": 9959,
+        "phase": "accept"
+      }
+    ],
+    "acceptance": {
+      "deploymentReady": false,
+      "operationId": "63a3c402-460b-45bb-a437-92587ed19192",
+      "status": "independent-recovery-accepted"
+    }
+  },
+  "cleanupConfirmed": false,
+  "sourcePinsStable": true,
+  "followupCleanup": {
+    "deploymentReady": false,
+    "executionId": "15ab5e1771484f648cda44a4a55d2cad",
+    "followupCleanupConfirmed": true,
+    "migrationVerified": false,
+    "operationId": "63a3c402-460b-45bb-a437-92587ed19192",
+    "originalRunCleanupConfirmed": false,
+    "removed": [
+      {
+        "id": "5a0684bf137cf1c2913a2ec56dd0526464bbae4ee130410c8be709802feca0cb",
+        "kind": "container"
+      },
+      {
+        "id": "b5ad3340a525f328e8fbe4c693579124d45e2d0c44c40ea0632d34cca61c495d",
+        "kind": "container"
+      },
+      {
+        "id": "faf264ba7d08d6d1eeec6e75cedd96e5e5b4fbe6ad029467b73688d4fb7b6f34",
+        "kind": "network"
+      },
+      {
+        "id": "593d29a11502bd23d888261fde96ee24657f51acde8658977adba0a5ef5117b5",
+        "kind": "network"
+      },
+      {
+        "id": "ido-mobile-candidate-v1-15ab5e1771484f648cda44a4a55d2cad-app-db",
+        "kind": "volume"
+      },
+      {
+        "id": "ido-mobile-candidate-v1-15ab5e1771484f648cda44a4a55d2cad-identity-db",
+        "kind": "volume"
+      }
+    ],
+    "rootAcceptedRecovery": true,
+    "serverActions": 0,
+    "sourceAndUnitScopeVerified": true,
+    "status": "failed-test-resources-cleaned",
+    "testRootRemoved": true
+  },
+  "temporaryRecipientRemoved": true,
+  "windows": {
+    "operationId": "63a3c402-460b-45bb-a437-92587ed19192",
+    "plaintextFilesWritten": false,
+    "privateKeyPrinted": false,
+    "serverDeploymentVerified": false,
+    "signedReceipt": "C:\\Users\\pp\\Documents\\Codex\\2026-07-08\\new-chat\\work\\app-ui-opt\\.tmp\\0149-recovery-channel-20261116-v1\\rehearsal\\cross-os-8d4d7e8afe6140028d495b2a32665759\\exchange\\signed.json",
+    "status": "windows-full-recovery-verified"
+  },
+  "linux": null,
+  "wholePackageRehearsal": false,
+  "deploymentReady": false,
+  "serverActions": 0,
+  "mobileBuilds": 0,
+  "untested": [
+    "full host_execution_entry/controller.run",
+    "continuous production guardian",
+    "worker restoration",
+    "daily30",
+    "full HTTP after admission",
+    "long-term runtime"
+  ]
+}

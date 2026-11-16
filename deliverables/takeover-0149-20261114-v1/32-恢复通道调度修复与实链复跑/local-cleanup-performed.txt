@@ -1,0 +1,84 @@
+"""One exact completed, failed test only; no production or generalized cleanup."""
+import hashlib,json,os,shutil,socket,stat,subprocess,sys
+from pathlib import Path
+root=Path('/run/ido-owner-start-346269d1-24f1-4b4a-b7cc-c25433c59a9a')
+execution='15ab5e1771484f648cda44a4a55d2cad';operation='63a3c402-460b-45bb-a437-92587ed19192'
+assert os.geteuid()==0 and socket.gethostname().split('.')[0]!='ido-staging-app-01'
+assert root.resolve()==root and root.parent==Path('/run') and root.stat().st_uid==0
+sys.path.insert(0,str(root));import resource_fixture as F,owner_start_fixture as S,owner_pipeline_fixture as P
+base=root/'pipeline-success';config=json.loads((base/'fixture-inputs/config.json').read_bytes())
+state=json.loads((base/'owner-state/state.json').read_bytes())
+assert state['executionId']==config['executionId']==execution
+ex=Path(json.loads((root/'fixture-exchange.json').read_bytes())['path'])
+assert ex.name=='exchange' and ex.parent.name=='cross-os-8d4d7e8afe6140028d495b2a32665759'
+report=json.loads((ex/'linux-report.json').read_bytes())
+assert report['status']=='failed' and report['cases'][0]['error']=='CHILD_TIMEOUT' and report['cases'][0]['ownedUnitsAndFencesRemoved']
+capsule=json.loads((base/'entry/capsule.json').read_bytes());selection=capsule['selection']
+assert selection['operationId']==operation
+prefix=selection['main'].removesuffix('-main.service')
+assert prefix.startswith('ido-host-')
+units=subprocess.run(['/usr/bin/systemctl','list-unit-files','--no-legend',prefix+'*'],capture_output=True)
+assert units.returncode in (0,1) and not units.stdout.strip() and not units.stderr.strip()
+for name in (selection['main'],selection['recovery']):
+ assert subprocess.check_output(['/usr/bin/systemctl','show','--value','--property=LoadState',name]).strip()==b'not-found'
+for proc in Path('/proc').glob('[0-9]*/cmdline'):
+ try:raw=proc.read_bytes()
+ except (FileNotFoundError,ProcessLookupError,PermissionError):continue
+ assert str(root).encode() not in raw,('TEST_PROCESS_STILL_ALIVE',proc.parent.name)
+target=Path(config['root']);parent=target.parent;identifier=parent.name.removeprefix('ido-owner-runtime-')
+assert parent.parent==Path('/opt') and target.name=='runtime-tree' and (parent/'.owner').read_text()==identifier
+manifest_raw=(target/'ai-deployment-manifest.json').read_bytes();manifest=json.loads(manifest_raw)
+assert manifest['destination']==str(target) and manifest['newTemplateSha256']==state['runtimeTemplateSha256']
+known={'ai-deployment-manifest.json':manifest_raw}
+for name,pin in manifest['files'].items():
+ f=target/name;assert f.resolve()==f and f.is_relative_to(target)
+ b=f.read_bytes();assert pin==dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest());known[name]=b
+template=json.loads(known['runtime/linux-runtime-template.json'])
+resources=state['resources'];assert set(resources['container'])=={'app-db','identity-db'}
+for role,ident in resources['container'].items():
+ row=F.inspect('container',ident);spec=template['compose']['services'][role]
+ assert row['Id']==ident and row['Name']=='/'+spec['container_name'] and row['Image']==spec['image']
+ assert row['Config']['Labels'][F.LABEL]==execution and row['Config']['Labels']['io.ido.mobile-candidate-role']==role
+for kind in ('network','volume'):
+ for role,ident in resources[kind].items():assert F.inspect(kind,ident)['Labels'][F.LABEL]==execution
+# Preserve non-secret evidence before removing the failed fixture.
+preserved=ex/'post-timeout-evidence';preserved.mkdir()
+files=list((base/'root-exchange').glob('recovery-step-*.json'))+[base/'root-exchange/recovery-accepted.json',base/'case-result.json',base/'owner-state/formal-fixture-error.json']
+files+=list((base/'owner-state'/('launch0149-migration-'+operation)).glob('*.json'))
+files+=[base/'owner-state'/('launch0149-backup-'+operation)/'receipt.json']
+rows=[]
+for f in files:
+ if not f.exists():continue
+ name=f.relative_to(base).as_posix();dst=preserved/name;dst.parent.mkdir(parents=True,exist_ok=True);dst.write_bytes(f.read_bytes())
+ rows.append(dict(path=name,mtimeNs=f.stat().st_mtime_ns,sha256=hashlib.sha256(f.read_bytes()).hexdigest()))
+(ex/'post-timeout-evidence-inventory.json').write_text(json.dumps(rows,sort_keys=True))
+removed=[]
+for role,ident in resources['container'].items():
+ if F.inspect('container',ident)['State']['Running']:F.docker(['container','stop','--time=10',ident])
+ F.docker(['container','rm',ident]);removed.append(dict(kind='container',id=ident))
+for kind in ('network','volume'):
+ for role,ident in resources[kind].items():F.docker([kind,'rm',ident]);removed.append(dict(kind=kind,id=ident))
+for kind in ('container','network','volume'):
+ args=[kind,'ls']+(['-aq'] if kind=='container' else ['-q'])
+ assert not F.docker([*args,'--filter','label='+F.LABEL+'='+execution]).strip()
+bridge=Path(config['dockerTransport'][-1].removeprefix('unix://')).parent
+assert bridge.parent==Path('/run') and bridge.name.startswith('ido-maintenance-local-')
+sock=bridge/'docker.sock'
+if sock.exists():assert stat.S_ISSOCK(sock.lstat().st_mode) and sock.stat().st_uid==1000;sock.unlink()
+fixture=dict(executionId=execution,statePath=base/'owner-state/state.json',pipelineRoot=Path('/opt')/('ido-services-test-'+execution),
+ codeRuntime=dict(identifier=identifier,target=target,data=known,localParent=parent,bridgeRoot=bridge))
+journal=Path(config['external']['paths']['journal']).name
+assert journal.startswith('ido-0149-journal-')
+fixture.update(formalJournal=str(Path('/mnt/wsl')/journal),formalJournalAlias=str(Path('/opt')/journal))
+S.cleanup_code(fixture);P.cleanup(root,fixture)
+# All runtime resources are gone; only this test's private local tree remains.
+nodes=list(root.rglob('*'))
+for f in [root,*nodes]:
+ m=f.lstat();assert m.st_uid in (0,1000,65534) and not stat.S_ISLNK(m.st_mode)
+ assert stat.S_ISDIR(m.st_mode) or (stat.S_ISREG(m.st_mode) and m.st_nlink==1) or (stat.S_ISSOCK(m.st_mode) and f==base/'owner.sock')
+assert not any(os.path.ismount(f) for f in nodes)
+shutil.rmtree(root)
+result=dict(status='failed-test-resources-cleaned',originalRunCleanupConfirmed=False,followupCleanupConfirmed=not root.exists(),
+ rootAcceptedRecovery=True,migrationVerified=False,removed=removed,sourceAndUnitScopeVerified=True,
+ testRootRemoved=not root.exists(),operationId=operation,executionId=execution,serverActions=0,deploymentReady=False)
+(ex/'followup-cleanup.json').write_text(json.dumps(result,sort_keys=True));print(json.dumps(result),flush=True)

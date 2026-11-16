@@ -1,0 +1,178 @@
+{
+  "32-结果与接续.md": {
+    "bytes": 4478,
+    "sha256": "7836cba00bb18ad5543a679543cb038136897c30d5ed89c805d66c0cc0b50053"
+  },
+  "32-验证结果.json": {
+    "bytes": 5274,
+    "sha256": "3d6fb0929ab96767656a1628859f22b88695c4c1e758feb2d1c94c13a88c6dc6"
+  },
+  "artifact.json": {
+    "bytes": 525,
+    "sha256": "c44d62911dabd4a0a87edac531545d99a0a7c421a080d74fd6709325600b24a6"
+  },
+  "candidate-verification.json": {
+    "bytes": 487,
+    "sha256": "b5bb021274260ce144d8f093b4a9df444f15e004c80308ae9db97665c8fae6c7"
+  },
+  "changed-source-pins.json": {
+    "bytes": 403,
+    "sha256": "68e3ecca62eb450f5e41c7ef06e01ef681446e07e11501dfc7ca20da3f722c64"
+  },
+  "extract-package.py": {
+    "bytes": 2867,
+    "sha256": "61ea091f5805e9ed98cfa703870bdec64cfc1ecdefb97a22241126134b2f902b"
+  },
+  "fairness.stderr": {
+    "bytes": 132,
+    "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+  },
+  "fairness.stdout": {
+    "bytes": 803,
+    "sha256": "d5bca98600893d313c26ed6b262e3b620936a3438a950973445e79bb9750a122"
+  },
+  "fix-commit.json": {
+    "bytes": 721,
+    "sha256": "37c4872683985dad18321e45b2d4ef94c5fd2ccaa2dee92ca9330c4a26ee0d72"
+  },
+  "formal-harness-sources.json": {
+    "bytes": 22749,
+    "sha256": "4afab567846036d9f76dd7f2d8f95537888a0d2d85081a4993eb9a0516fc782c"
+  },
+  "harness-sources.json": {
+    "bytes": 20100,
+    "sha256": "832ce9ce3437ed3e3b2959cee59b93409e1bb0949a97f599a40f33146fa81b71"
+  },
+  "ido-0149-execution-recovery-channel-20261116-v1.zip": {
+    "bytes": 9263681,
+    "sha256": "aa5f015e066ea70c97c2c5820eeba708f43e30525ad970e81518a2465e9cd35a"
+  },
+  "local-cleanup-performed.txt": {
+    "bytes": 6438,
+    "sha256": "13caa15116463fdb0ca681958c1e0a7bb9b4f7e91392af0e11a9a1d2a26f1619"
+  },
+  "manifest.json": {
+    "bytes": 9680,
+    "sha256": "9351afb586f8062af1063dbf5963e87c88911f3fc263fc87bf705ad02a94252b"
+  },
+  "next-harness-sources.json": {
+    "bytes": 22880,
+    "sha256": "6a36df1d7dc78be0b15dac1d452770f818098d0aec5e553f440308b663579e6d"
+  },
+  "next-harness-validation.json": {
+    "bytes": 430,
+    "sha256": "0dac3380deae7409f7f41ae6429a64f3b262f299dce7dca3badd28265b16ae7f"
+  },
+  "selected-bundle.json": {
+    "bytes": 279,
+    "sha256": "271a0224290e362b614069ee653fa0f1d62c2924ee51af624c37ea74ed3bd9f1"
+  },
+  "unit.stderr": {
+    "bytes": 8003,
+    "sha256": "fad8ae86b20fbb9a84df460145d7c05ed46549e74d868b7d9d1689d0469cff49"
+  },
+  "unit.stdout": {
+    "bytes": 62,
+    "sha256": "bb0d02171f829f0366f8658b7185039d6321b727b667c8e4ef5b2a21380aa41d"
+  },
+  "run/followup-cleanup.json": {
+    "bytes": 974,
+    "sha256": "8709bc672efdd66117981d36f8e319f9fff27522550945b4782653dabf2fcc5f"
+  },
+  "run/linux-report.json": {
+    "bytes": 1149,
+    "sha256": "41e2cfb642dfa70bce1fc68cda2cf9ca8989dec33491dca987c8f612d0c34e48"
+  },
+  "run/linux-stderr.bin": {
+    "bytes": 132,
+    "sha256": "b280c454d6f559e56eb3f5ed39f3ba084b8d1744a3ff7fe016b21ff86dea1aca"
+  },
+  "run/linux-stdout.bin": {
+    "bytes": 1216,
+    "sha256": "906e9f2cb00c143ebf1bd24115427e0b2c3223a4e3aa27416bf95c1ad190384c"
+  },
+  "run/post-timeout-evidence-inventory.json": {
+    "bytes": 2035,
+    "sha256": "b687453d1599c8fd3efcaa2415d8d483394d13d42b1b633ba4b3594b7dddba06"
+  },
+  "run/post-timeout-observation.json": {
+    "bytes": 5528,
+    "sha256": "3b53557f4f30b72615ba7688f89f7c563dcd4044b35f517dc3f67d05ecacfdee"
+  },
+  "run/proof.json": {
+    "bytes": 61760,
+    "sha256": "1267580044dd80e079e2d3d6bdbcc708c4bae98b2aea61ad03fbfcba5b288741"
+  },
+  "run/public.json": {
+    "bytes": 794,
+    "sha256": "afaa50b3b438bafca89c97f1362a573f728e6af5fa511bfaa1ad038905f22722"
+  },
+  "run/request.json": {
+    "bytes": 212,
+    "sha256": "e580b931fc99a9e9e13aef59c937aff053ddb9ab592cb36c2316ba260f0cd9b1"
+  },
+  "run/signed.json": {
+    "bytes": 2978,
+    "sha256": "25994020e37bcc6d238cfdd1ba21b4d76d7c6b62000a07e6c85b514c2a3d0590"
+  },
+  "run/stderr.bin": {
+    "bytes": 722,
+    "sha256": "45e118f65d0ef0d32041a5a566869662699ce87c39efcf28364324611c69b72b"
+  },
+  "run/stdout.bin": {
+    "bytes": 316,
+    "sha256": "c2e1b801e8d7487fac4a84fb254698f02859b77499151b8adfb3a39301ccc9d2"
+  },
+  "run/validation.json": {
+    "bytes": 1138,
+    "sha256": "f9c265e167b3a5531623eb229341ed19dc1d6bdce7c95ccfdc71a1843f3ba1bf"
+  },
+  "run/post-timeout-evidence/case-result.json": {
+    "bytes": 147,
+    "sha256": "d1a28c709510b8c79452b60ec61e4c7e03a115d10682214f9e840a151e8e6120"
+  },
+  "run/post-timeout-evidence/owner-state/formal-fixture-error.json": {
+    "bytes": 270,
+    "sha256": "b4e78f466ae2338f38506dcd662e2a7b6630fe291298f3ac81ac87e5f6ca0001"
+  },
+  "run/post-timeout-evidence/root-exchange/recovery-accepted.json": {
+    "bytes": 120,
+    "sha256": "6841be739c0b5dc7e41f5790170fb5aad82a602f4cf95696d9af95afb8b216bb"
+  },
+  "run/post-timeout-evidence/root-exchange/recovery-step-001.json": {
+    "bytes": 91,
+    "sha256": "d9da5ec9970146041fe78e95c32c8469faa190bec2a54d41e7e3b36e76bc7736"
+  },
+  "run/post-timeout-evidence/root-exchange/recovery-step-002.json": {
+    "bytes": 92,
+    "sha256": "a292f99bb7c5ed36d0e7ad655765661101a5c998e2bb6d2ce1edd47bab7f66e9"
+  },
+  "run/post-timeout-evidence/root-exchange/recovery-step-003.json": {
+    "bytes": 91,
+    "sha256": "bd4d52d9cd1163983caa54278c8802aa0e82a25faa839d7fca875d48dc93757c"
+  },
+  "run/post-timeout-evidence/root-exchange/recovery-step-004.json": {
+    "bytes": 73,
+    "sha256": "89d574f53669440442cf166fffd1e9e45b9dbdf2ba3c451e51c6ae22451f99a1"
+  },
+  "run/post-timeout-evidence/root-exchange/recovery-step-005.json": {
+    "bytes": 92,
+    "sha256": "2004f690932c72a9f3d6d55657337bcc6e90e7fb2742d799440fb1c6ecccb102"
+  },
+  "run/post-timeout-evidence/root-exchange/recovery-step-006.json": {
+    "bytes": 76,
+    "sha256": "c591c76d1f4af45511a840bb7109a839d0b4cb1cd82600d65dcade7798c4b801"
+  },
+  "run/post-timeout-evidence/owner-state/launch0149-backup-63a3c402-460b-45bb-a437-92587ed19192/receipt.json": {
+    "bytes": 2855,
+    "sha256": "21d467ec5617736ee65ab1aa04f4fde29ae3b251440db46cf87a55c6fe444824"
+  },
+  "run/post-timeout-evidence/owner-state/launch0149-migration-63a3c402-460b-45bb-a437-92587ed19192/failure.json": {
+    "bytes": 82,
+    "sha256": "91e7e145e61a7e5cc9e3ba0af8a55d2996cad34220d2d31a144b6eaf1b5d51d8"
+  },
+  "run/post-timeout-evidence/owner-state/launch0149-migration-63a3c402-460b-45bb-a437-92587ed19192/intent.json": {
+    "bytes": 462,
+    "sha256": "f7c51621a4ed1216a7f248934241c5756f31a39f5f3a0f1535c1f28934935b40"
+  }
+}

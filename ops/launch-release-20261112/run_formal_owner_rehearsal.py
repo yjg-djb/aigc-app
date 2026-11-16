@@ -29,7 +29,9 @@ try:
  process=subprocess.Popen([sys.executable,'-X','utf8','-B',str(P/'modules/test_owner_start.py'),
     '--module-directory',str(P/'modules'),'--artifacts',str(run),'--pipeline'],env=env,stdout=out,stderr=err)
  print(json.dumps(dict(status='started',run=str(run),pid=process.pid)),flush=True)
- deadline=time.monotonic()+2000;accepted=False
+ # The inner WSL runner permits 4000s including setup and stop-only cleanup.
+ # This observer must not expire first and discard its terminal evidence.
+ deadline=time.monotonic()+4500;accepted=False
  while process.poll() is None:
   if time.monotonic()>deadline:raise TimeoutError('CROSS_OS_REHEARSAL_TIMEOUT')
   if (exchange/'request.json').exists() and not accepted:

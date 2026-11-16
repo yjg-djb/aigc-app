@@ -1,0 +1,13 @@
+{
+  "status": "prepared-and-compiled",
+  "formalSourceFilesUnchanged": 80,
+  "parentObserverSeconds": 2800,
+  "windowsObserverSeconds": 4500,
+  "innerPipelineSecondsUnchanged": 1600,
+  "fixturePlanExpirySecondsUnchanged": 1750,
+  "fixtureUnitRuntimeMaxSecondsUnchanged": 1800,
+  "formalClientTimeoutSecondsUnchanged": 20,
+  "realRerunAfterObserverCorrection": false,
+  "wholePackageRehearsal": false,
+  "deploymentReady": false
+}
