@@ -1,0 +1,153 @@
+{
+  "status": "incomplete-root-channel-timeout",
+  "finalRun": "cross-os-f5444384f8984b5993aa1dc1f29e942b",
+  "operationId": "e6ddc734-05f0-4e6f-b146-4f1310ca3dc3",
+  "baselineCommit": "f75fd14ca09eef3475459d9f4086e8561258a608",
+  "checkpoint": "codex/0149-formal-owner-rehearsal-20261116-v1",
+  "originalBundleFilesUnchanged": 80,
+  "realDualDatabaseRestore": true,
+  "realWindowsRecovery": true,
+  "rootAcceptanceConfirmed": false,
+  "migrationExecuted": false,
+  "sixServiceCompletionVerified": false,
+  "formalHostEntryRun": false,
+  "wholePackageRehearsal": false,
+  "deploymentReady": false,
+  "serverActions": 0,
+  "productionDatabaseWrites": 0,
+  "finalRunCleanupConfirmed": true,
+  "temporaryRecipientRemoved": true,
+  "priorRuns": [
+    {
+      "run": "cross-os-0d74218b834747399b5a2c2d11b3449c",
+      "originalStatus": "failed",
+      "finalReportMissing": false,
+      "cleanupReceiptConfirmed": true
+    },
+    {
+      "run": "cross-os-15960cd39bb34ecdb6ba907a68f13d44",
+      "originalStatus": "running",
+      "finalReportMissing": true,
+      "cleanupReceiptConfirmed": false
+    },
+    {
+      "run": "cross-os-28fa1820bdbf4865968110799cf8e3ae",
+      "originalStatus": "failed",
+      "finalReportMissing": false,
+      "cleanupReceiptConfirmed": true
+    },
+    {
+      "run": "cross-os-2cade56e1bb24a299b2b090ba39dd2b3",
+      "originalStatus": "failed",
+      "finalReportMissing": false,
+      "cleanupReceiptConfirmed": true
+    },
+    {
+      "run": "cross-os-d2d71b03224e4a3091e7375a1d29a3d1",
+      "originalStatus": "failed",
+      "finalReportMissing": false,
+      "cleanupReceiptConfirmed": true
+    }
+  ],
+  "diagnosis": "Owner TimeoutError while root loop synchronously polls recovery exchange; root BrokenPipeError. Delayed-root socket reproduction confirms budget behavior, not actual recovery operation duration.",
+  "evidence": {
+    "backup-receipt.json": {
+      "bytes": 2855,
+      "sha256": "b7fa9fe20dbe47e6a936a24b05a001440f510467a7d48c927bf46fc720e7408d"
+    },
+    "channel-wait-reproduction.json": {
+      "bytes": 595,
+      "sha256": "e5626a526e7962d9aee2612b8bfb240773e0a1c3aff09ddc7fecfa28b52e2176"
+    },
+    "harness-sources.json": {
+      "bytes": 22055,
+      "sha256": "d2de79bedbb79ef2ca831e5996f4d5752918db754c347fd6130eae1f2f57f2dd"
+    },
+    "prior-1-proof.json": {
+      "bytes": 102431,
+      "sha256": "3fc5108afaf5551a996380d6079fa1362f03139aa5cc322b7515245c11d6ac07"
+    },
+    "prior-1-validation.json": {
+      "bytes": 931,
+      "sha256": "55a076afde86c78bd9b87e0b8ae385cc0f4aaa2413aaf1f451c6b7cce4ab2aa5"
+    },
+    "prior-2-timeout.stderr.txt": {
+      "bytes": 1708,
+      "sha256": "1ac8153fc98ace825ae426b0cf70cf55f4141012d992b5d1be4893a58a8c706c"
+    },
+    "prior-2-validation.json": {
+      "bytes": 431,
+      "sha256": "b226832fa4a40afc61fa0ee60a23c1925cd198de9d9653165f5f0a68bd0d4ab8"
+    },
+    "prior-3-proof.json": {
+      "bytes": 100397,
+      "sha256": "d2ca8e090eed83f1114b831070e2c4adfc121f460c1bb3a531cb2c1d4079223e"
+    },
+    "prior-3-validation.json": {
+      "bytes": 1319,
+      "sha256": "993d7ab3ff58f1554058b9a435f31d22760f65825858354d5769c0c3446f2c15"
+    },
+    "prior-4-proof.json": {
+      "bytes": 100377,
+      "sha256": "8894083383829376b632a315d8a27159758872057b57eaf73aff36b172c1b08c"
+    },
+    "prior-4-validation.json": {
+      "bytes": 931,
+      "sha256": "97e6254d9cd2bad956e8772927a4ae2e5e6712a3c665080074f96dea2f5c3433"
+    },
+    "prior-5-proof.json": {
+      "bytes": 94612,
+      "sha256": "9436bbd470e21ec693fae7391d91aadf8f98c8ab3e777bd0849c319bcfc477c8"
+    },
+    "prior-5-validation.json": {
+      "bytes": 931,
+      "sha256": "9613b88e34e2ef869f675a4b0a069102d627916e5ff1902158f0d96034a57660"
+    },
+    "real-maintenance-failed-proof.json": {
+      "bytes": 101607,
+      "sha256": "559455d14248140af06bb778f53d06b89339675742f2b5aeea32af8a3d52f42a"
+    },
+    "recovery-request-metadata.json": {
+      "bytes": 212,
+      "sha256": "847ddcd16caa43a73cd9a98d3634bc0c7099859fb66cc6af157dac5468ed53f2"
+    },
+    "reproduction-sources.json": {
+      "bytes": 22055,
+      "sha256": "d2de79bedbb79ef2ca831e5996f4d5752918db754c347fd6130eae1f2f57f2dd"
+    },
+    "temporary-recipient-public.json": {
+      "bytes": 794,
+      "sha256": "f98d88957f4b5fcb62f74777b71723a5f7ca706a7e97c5126e818ded5cbaa41e"
+    },
+    "validation.json": {
+      "bytes": 1319,
+      "sha256": "a3d036941b3da9a3957b63e3f148d6015bcb75184958dbebd8433cc9fc4bc6e3"
+    },
+    "windows-signed-recovery.json": {
+      "bytes": 2978,
+      "sha256": "0ca21b016e93de7c84f56d9d9b67bc2ec0a74f3ff5e28d21d96b7bd1cf19ae4a"
+    }
+  },
+  "sources": {
+    "build_formal_owner_rehearsal.py": {
+      "bytes": 7636,
+      "sha256": "d40d6789ddcdbea63716bd073a25a8fdf60397f82db8e8a71ebf398178615a2a"
+    },
+    "run_formal_owner_rehearsal.py": {
+      "bytes": 4777,
+      "sha256": "69480b3f8dc17e1faf24d37e094c544440a0c56fe080b951e8b59912028231e9"
+    },
+    "formal_owner_fixture.py": {
+      "bytes": 6586,
+      "sha256": "2deb5f109ad7cfedc2c6deda1f1b04a4d8569927f826b1db77fc64c3e2247f8f"
+    },
+    "formal_owner_wrapper.py": {
+      "bytes": 5060,
+      "sha256": "b99ed60dafc24e3949aac2a986b6ca5a055539334131728bebd2e66b48f4c753"
+    },
+    "test_maintenance_channel_wait_linux.py": {
+      "bytes": 2715,
+      "sha256": "d4f15d5ddf314337f73fafecb1223bfb8040418f911725b2fdb292d6d52ac259"
+    }
+  }
+}

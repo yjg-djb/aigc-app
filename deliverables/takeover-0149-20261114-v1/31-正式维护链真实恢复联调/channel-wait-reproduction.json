@@ -1,0 +1,25 @@
+{
+  "status": "existing-timeout-reproduced",
+  "cases": [
+    {
+      "case": "immediate-valid-reply",
+      "rootReplyError": null,
+      "elapsedSeconds": 0.003,
+      "status": "accepted"
+    },
+    {
+      "case": "root-blocked-for-21s",
+      "rootReplyError": "BrokenPipeError",
+      "elapsedSeconds": 20.022,
+      "errorType": "TimeoutError",
+      "status": "refused"
+    }
+  ],
+  "realUnixSocket": true,
+  "clientUid": 65534,
+  "deliberateRootDelay": true,
+  "actualRecoveryDurationMeasured": false,
+  "sourceUnchanged": true,
+  "cleanupConfirmed": true,
+  "deploymentReady": false
+}
