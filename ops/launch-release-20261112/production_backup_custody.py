@@ -71,7 +71,7 @@ def backup_receipt(raw, operation):
 
 
 class BackupKeyCustody:
-    def __init__(self, operation, directory, public, *, guard):
+    def __init__(self, operation, directory, public, *, guard, journal_recovery=None):
         require(str(uuid.UUID(operation)) == operation and callable(guard), 'CONTEXT')
         require(os.getuid() == os.geteuid() == os.getgid() == os.getegid() == 0, 'ROOT')
         R.public_key(public)
@@ -81,10 +81,17 @@ class BackupKeyCustody:
         self.sealed = self.envelope = self.receipt = self.binding = self.proof = None
         self.used = self.failed = False
         self.database_ids = None
+        self.journal_recovery = journal_recovery
+        if journal_recovery is not None:
+            import production_journal_recovery as J
+            require(type(journal_recovery) is J.JournalRecovery and journal_recovery.operation == operation
+                    and journal_recovery.public == public, 'JOURNAL_CONTEXT')
+            journal_recovery.check()
 
     def check(self):
         require(not self.failed and self.guard() is True, 'GUARD')
         self.output.check()
+        if self.journal_recovery is not None: self.journal_recovery.check()
         if self.sealed is not None:
             require(self.output.read('key.credential',16384) == self.sealed, 'SEALED_KEY_CHANGED')
         if self.envelope is not None:
@@ -101,10 +108,32 @@ class BackupKeyCustody:
                     and all(type(v) is str and re.fullmatch('[a-f0-9]{64}',v) for v in database_ids.values()), 'DATABASE_IDS')
             require(self.database_ids is None or self.database_ids==database_ids, 'DATABASE_CHANGED')
             require(type(payload) is dict and set(payload) == {'mode','data'}
-                    and payload['mode'] in ('seal','unseal','export','verify','check'), 'REQUEST')
+                    and payload['mode'] in ('seal','unseal','export','verify','check','journal-read','recovery-export','recovery-verify','recovery-check'), 'REQUEST')
             mode = payload['mode']; raw = R.un64(payload['data'])
             require(R.b64(raw) == payload['data'], 'ENCODING')
-            if mode == 'seal':
+            if mode in ('journal-read','recovery-export','recovery-verify','recovery-check'):
+                journal = self.journal_recovery
+                require(journal is not None, 'JOURNAL_REQUIRED')
+                journal.check()
+                if mode == 'journal-read':
+                    require(raw == b'READ', 'JOURNAL_READ_REQUEST')
+                    answer = B.canonical(journal.expected)
+                elif mode == 'recovery-export':
+                    require(self.envelope is not None and raw == self.receipt, 'RECOVERY_EXPORT_ORDER')
+                    answer = journal.export(self.receipt,self.envelope)
+                elif mode == 'recovery-verify':
+                    require(self.envelope is not None and self.proof is None, 'VERIFY_ORDER')
+                    proof = decode(raw,65536)
+                    require(set(proof) == {'backup','journal'}, 'FULL_PROOF_SCHEMA')
+                    backup_proof,journal_proof = R.un64(proof['backup']),R.un64(proof['journal'])
+                    R.verify_receipt(self.public,backup_proof,self.binding,self.envelope)
+                    journal.accept(journal_proof)
+                    self.output.write('recovery-receipt.json',backup_proof);self.proof=backup_proof
+                    answer=b'VERIFIED'
+                else:
+                    require(self.proof is not None and raw == self.receipt, 'FULL_RECOVERY_REQUIRED')
+                    journal.verified(raw);answer=b'VERIFIED'
+            elif mode == 'seal':
                 require(not self.used and len(raw) == 32, 'ALREADY_ATTEMPTED_OR_KEY_SIZE')
                 self.used = True;self.database_ids=copy.deepcopy(database_ids)
                 self.output.write('intent.json',B.canonical(dict(operationId=self.operation,recipientId=self.public['recipientId'],databaseIds=self.database_ids)))
@@ -156,6 +185,16 @@ class OwnerKeys:
     def export_recovery(self, backup): return self.call('export',B.canonical(backup))
     def accept_recovery(self, signed): return self.call('verify',signed) == b'VERIFIED'
     def check_recovery(self, backup): return self.call('check',B.canonical(backup)) == b'VERIFIED'
+    def read_journal(self): return decode(self.call('journal-read',b'READ'))
+    def export_full(self, backup): return self.call('recovery-export',B.canonical(backup))
+    def accept_full(self, signed): return self.call('recovery-verify',signed) == b'VERIFIED'
+    def check_full(self, backup): return self.call('recovery-check',B.canonical(backup)) == b'VERIFIED'
+    def authenticate_preconditions(self, raw, observation):
+        value=backup_receipt(raw,self.owner.phase.operation)
+        require(self.owner.phase.value['phase']=='db-ready'
+                and {r+'-db':v['containerId'] for r,v in value['databases'].items()}
+                    == {r:v['containerId'] for r,v in observation['databases'].items()}, 'MIGRATION_DATABASE_BINDING')
+        return self.call('recovery-check',raw) == b'VERIFIED'
 
 
 def accept_backup(directory, envelope, receipt, files):

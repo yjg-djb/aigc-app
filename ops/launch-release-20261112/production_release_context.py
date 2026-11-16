@@ -189,7 +189,7 @@ class ReleaseContext:
         self.lease.assert_held(); self.install.verify(); self.newer.recheck(); return True
 
     def close(self):
-        for name in ('backup_custody', 'entry_install', 'journal', 'install', 'lease'):
+        for name in ('backup_custody', 'journal_recovery', 'entry_install', 'journal', 'install', 'lease'):
             value = getattr(self, name, None)
             if value is not None: value.close()
 

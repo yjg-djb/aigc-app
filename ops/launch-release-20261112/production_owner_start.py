@@ -245,7 +245,8 @@ def prepare_backup_custody(context,recipient_raw,authenticate_recipient):
     parent=H.directory(directory.parent)
     try:os.mkdir(directory.name,0o700,dir_fd=parent);os.fsync(parent)
     finally:os.close(parent)
-    context.backup_custody=Q.BackupKeyCustody(context.journal.plan['operationId'],directory,json.loads(raw),guard=guard)
+    context.backup_custody=Q.BackupKeyCustody(context.journal.plan['operationId'],directory,json.loads(raw),guard=guard,
+        journal_recovery=getattr(context,'journal_recovery',None))
     return context.backup_custody
 
 

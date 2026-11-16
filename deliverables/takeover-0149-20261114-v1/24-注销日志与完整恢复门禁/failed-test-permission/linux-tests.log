@@ -1,0 +1,57 @@
+test_backup_only_proof_never_grants_full_recovery (test_production_journal_recovery.RootTests.test_backup_only_proof_never_grants_full_recovery) ... ok
+test_changed_baseline (test_production_journal_recovery.RootTests.test_changed_baseline) ... ERROR
+test_changed_proof_refused (test_production_journal_recovery.RootTests.test_changed_proof_refused) ... ok
+test_changed_receipt_never_grants_full_recovery (test_production_journal_recovery.RootTests.test_changed_receipt_never_grants_full_recovery) ... ok
+test_close_is_terminal (test_production_journal_recovery.RootTests.test_close_is_terminal) ... ok
+test_export_contains_only_recipient_ciphertext (test_production_journal_recovery.RootTests.test_export_contains_only_recipient_ciphertext) ... ok
+test_guard_revoked (test_production_journal_recovery.RootTests.test_guard_revoked) ... ok
+test_joint_proof_binds_both_envelopes (test_production_journal_recovery.RootTests.test_joint_proof_binds_both_envelopes) ... ok
+test_journal_read_checks_current_baseline (test_production_journal_recovery.RootTests.test_journal_read_checks_current_baseline) ... ok
+test_mismatched_backup_checkpoint (test_production_journal_recovery.RootTests.test_mismatched_backup_checkpoint) ... ok
+test_repeat_export_refused (test_production_journal_recovery.RootTests.test_repeat_export_refused) ... ok
+test_replaced_key (test_production_journal_recovery.RootTests.test_replaced_key) ... ok
+test_signature_persists_and_checks_current_disk (test_production_journal_recovery.RootTests.test_signature_persists_and_checks_current_disk) ... ok
+test_signed_receipt_is_required (test_production_journal_recovery.RootTests.test_signed_receipt_is_required) ... ok
+test_symlink_baseline (test_production_journal_recovery.RootTests.test_symlink_baseline) ... ok
+test_wrong_mode (test_production_journal_recovery.RootTests.test_wrong_mode) ... ERROR
+test_wrong_signature (test_production_journal_recovery.RootTests.test_wrong_signature) ... ok
+test_continuation_cannot_be_smuggled_into_v1 (test_owner_entry_boundaries.EntryTests.test_continuation_cannot_be_smuggled_into_v1) ... ok
+test_continuation_path_traversal_refused_before_read (test_owner_entry_boundaries.EntryTests.test_continuation_path_traversal_refused_before_read) ... ok
+test_continuation_source_drift_refused (test_owner_entry_boundaries.EntryTests.test_continuation_source_drift_refused) ... ok
+test_exact_sealed_members_accepted (test_owner_entry_boundaries.EntryTests.test_exact_sealed_members_accepted) ... ok
+test_extra_unsealed_file_rejected (test_owner_entry_boundaries.EntryTests.test_extra_unsealed_file_rejected) ... ok
+test_pinned_continuation_accepted_without_execution (test_owner_entry_boundaries.EntryTests.test_pinned_continuation_accepted_without_execution) ... ok
+test_source_drift_after_load_rejected (test_owner_entry_boundaries.EntryTests.test_source_drift_after_load_rejected) ... ok
+test_source_symlink_rejected (test_owner_entry_boundaries.EntryTests.test_source_symlink_rejected) ... ok
+test_unselected_continuation_refused (test_owner_entry_boundaries.EntryTests.test_unselected_continuation_refused) ... ok
+test_wrong_capsule_pin_rejected (test_owner_entry_boundaries.EntryTests.test_wrong_capsule_pin_rejected) ... ok
+test_canonical_frame (test_owner_entry_boundaries.FrameTests.test_canonical_frame) ... ok
+test_descriptor_injection_does_not_leak (test_owner_entry_boundaries.FrameTests.test_descriptor_injection_does_not_leak) ... ok
+test_noncanonical_rejected (test_owner_entry_boundaries.FrameTests.test_noncanonical_rejected) ... ok
+test_truncated_frame_rejected (test_owner_entry_boundaries.FrameTests.test_truncated_frame_rejected) ... ok
+
+======================================================================
+ERROR: test_changed_baseline (test_production_journal_recovery.RootTests.test_changed_baseline)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/code/test_production_journal_recovery.py", line 111, in test_changed_baseline
+    path=self.files.path/'baseline.coverage';path.chmod(0o600);path.write_bytes(self.record[:-1]+b'x');path.chmod(0o400)
+                                             ^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/pathlib.py", line 1327, in chmod
+    os.chmod(self, mode, follow_symlinks=follow_symlinks)
+PermissionError: [Errno 1] Operation not permitted: '/run/ido-journal-kv9b7rbn/journal/baseline.coverage'
+
+======================================================================
+ERROR: test_wrong_mode (test_production_journal_recovery.RootTests.test_wrong_mode)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/code/test_production_journal_recovery.py", line 117, in test_wrong_mode
+    self.files.key_path.chmod(0o600)
+  File "/usr/local/lib/python3.12/pathlib.py", line 1327, in chmod
+    os.chmod(self, mode, follow_symlinks=follow_symlinks)
+PermissionError: [Errno 1] Operation not permitted: '/run/ido-journal-1655cr7k/key/key'
+
+----------------------------------------------------------------------
+Ran 31 tests in 0.386s
+
+FAILED (errors=2)

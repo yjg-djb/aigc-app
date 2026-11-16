@@ -474,3 +474,8 @@ ops/launch-release-20261112/production_backup_custody.py text eol=lf
 ops/launch-release-20261112/test_backup_custody.py text eol=lf
 ops/launch-release-20261112/test_backup_custody_ipc.py text eol=lf
 deliverables/takeover-0149-20261114-v1/23-*/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+
+# 0149 first journal recovery and dual-proof gate
+ops/launch-release-20261112/production_journal_recovery.py text eol=lf
+ops/launch-release-20261112/test_production_journal_recovery.py text eol=lf
+deliverables/takeover-0149-20261114-v1/24-*/** -text whitespace=trailing-space,space-before-tab,cr-at-eol

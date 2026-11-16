@@ -1,0 +1,13 @@
+{
+  "status": "passed",
+  "exitCode": 0,
+  "tests": 38,
+  "suites": [
+    "test_release_prepare",
+    "test_staged_runtime_derive",
+    "test_production_prefix_contract"
+  ],
+  "hostSourceSha256": "edc023a3d97f7f7f7ea449cf7f1d2ddc5cfc872d8073a37abb283eabd2705056",
+  "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stderrSha256": "d94f89feefa69fdad0abf46c98aafd7ddd4e73b013ca53598affc3f94ef18004"
+}

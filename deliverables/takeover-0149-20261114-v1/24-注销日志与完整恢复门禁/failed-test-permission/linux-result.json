@@ -1,0 +1,10 @@
+{
+  "status": "failed",
+  "cleanupConfirmed": true,
+  "tests": {
+    "tests": 31,
+    "errors": 2,
+    "failures": 0,
+    "skipped": 0
+  }
+}

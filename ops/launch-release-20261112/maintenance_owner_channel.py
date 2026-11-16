@@ -92,7 +92,7 @@ class Client:
         require(action in ('run','ready','continue','completed'),'ACTION')
         self._exchange(action,state);return True
     def custody(self,mode,raw,state):
-        require(mode in ('seal','unseal','export','verify','check') and type(raw) is bytes and 0<len(raw)<=65536,'CUSTODY_INPUT')
+        require(mode in ('seal','unseal','export','verify','check','journal-read','recovery-export','recovery-verify','recovery-check') and type(raw) is bytes and 0<len(raw)<=65536,'CUSTODY_INPUT')
         reply=self._exchange('backup-custody',state,dict(mode=mode,data=base64.b64encode(raw).decode()))
         result=base64.b64decode(reply['data'],validate=True)
         require(base64.b64encode(result).decode()==reply['data'] and 0<len(result)<=65536,'CUSTODY_REPLY')

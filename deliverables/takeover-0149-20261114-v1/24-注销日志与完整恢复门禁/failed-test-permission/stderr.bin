@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "/code/run-linux.py", line 14, in <module>
+    assert result.wasSuccessful() and not result.skipped,'UNIT_TESTS_FAILED'
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: UNIT_TESTS_FAILED
