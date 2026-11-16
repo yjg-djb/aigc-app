@@ -14,6 +14,8 @@ EXPECTED={'ido-alipay-signer.service','certbot.service','certbot.timer'}|{'ido-'
 HOOK='/etc/nginx/ido-production-api/renew-api-certificate.sh'
 HOOK_SHA='d527f80d19006a454ad9401d5c2e20a609057b7393d77e38f0ab7857f425a542'  # Filled from the committed reviewed template, not a host receipt.
 LIMIT=8*1024*1024
+REPORT_LIMIT=196608
+SUMMARY_FIELDS=('Id','LoadState','ActiveState','SubState','UnitFileState','NeedDaemonReload','Job','MainPID','ControlPID','InvocationID','Restart')
 UNIT_RE=re.compile(r'[A-Za-z0-9_.:@\\-]+\.(service|timer|socket|path)')
 FIELDS=('Id','LoadState','ActiveState','SubState','UnitFileState','FragmentPath','DropInPaths','NeedDaemonReload','Job','MainPID','ControlPID','ControlGroup','InvocationID','Type','User','Group','Restart','KillMode','TimeoutStopUSec','Triggers','TriggeredBy','OnFailure','Requires','Wants','BindsTo','PartOf')
 EXEC=('ExecStartPre','ExecStart','ExecStartPost','ExecStop','ExecStopPost','ExecReload')
@@ -70,10 +72,13 @@ def inventory(command=run):
    words=line.split()
    if not words:continue
    name=words[0]
-   if relevant(name):found.append(name)
+   if relevant(name):
+    require(len(name)<=255,'INVENTORY_UNIT_NAME');found.append(name)
   require(len(found)<=100 and len(found)==len(set(found)),'INVENTORY_LIMIT')
   records[verb]=sorted(found)
- require(len(set().union(*map(set,records.values())))<=48,'UNIT_LIMIT');return records
+ # Each of the two discovery lists remains bounded at 100 entries. Discovery
+ # is not the detailed inspection budget: historical units must stay visible.
+ return records
 def unit_state(name,command=run):
  require(bool(UNIT_RE.fullmatch(name)),'UNIT_NAME')
  raw=command(['/usr/bin/systemctl','--system','--no-pager','show',name,'--property='+','.join(FIELDS)])
@@ -115,7 +120,7 @@ def directives(raw):
   key,sep,_=line.partition('=')
   if sep and re.fullmatch('[A-Za-z][A-Za-z0-9]+',key):found[key]=found.get(key,0)+1
  return found
-def collect_unit(name,*,command=run,read=read_file):
+def collect_unit(name,*,command=run,read=read_file,include_commands=True):
  state=unit_state(name,command);out=dict(state=state,sourceAuthenticated=False);opened={}
  if state['LoadState']!='loaded':return out,opened
  paths=[state.get('FragmentPath',''),*state.get('DropInPaths','').split()]
@@ -124,7 +129,7 @@ def collect_unit(name,*,command=run,read=read_file):
  for path in paths:
   raw,meta=read(path);files[path]=dict(meta,directives=directives(raw));opened[path]=sha(raw)
  out['unitFiles']=files
- if name.endswith('.service'):
+ if include_commands and name.endswith('.service'):
   cmd,candidates=commands(name,command);out['commands']=cmd;out['commandSources']={}
   for path in candidates:
    try:
@@ -133,10 +138,15 @@ def collect_unit(name,*,command=run,read=read_file):
  return out,opened
 def collect(*,command=run,read=read_file):
  start=now();before=inventory(command);names=sorted(EXPECTED|set().union(*map(set,before.values())))
- require(len(names)<=48,'UNIT_LIMIT');units={};opened={};blockers=[]
+ # Exactly the 17 reviewed targets receive command/script-detail queries.
+ # All other discovered units receive state and unit-file hashes, and remain
+ # explicitly unreviewed. Never truncate the discovery list to pass a gate.
+ require(len(EXPECTED)==17,'DETAIL_SELECTION_CHANGED');units={};opened={};blockers=[]
+ extra=set(names)-EXPECTED
+ if extra:blockers.append(dict(scope='additional-units',code='ADDITIONAL_UNITS_REQUIRE_REVIEW',count=len(extra)))
  for name in names:
   try:
-   units[name],sources=collect_unit(name,command=command,read=read);opened.update(sources)
+   units[name],sources=collect_unit(name,command=command,read=read,include_commands=name in EXPECTED);opened.update(sources)
    for source,value in units[name].get('commandSources',{}).items():
     if value.get('status')=='refused':blockers.append(dict(scope=name,code='COMMAND_SOURCE_UNREADABLE'))
   except (Refusal,OSError,UnicodeError,ValueError,KeyError,subprocess.SubprocessError) as error:
@@ -146,7 +156,7 @@ def collect(*,command=run,read=read_file):
   raw,meta=read(HOOK);opened[HOOK]=sha(raw);hook=dict(meta,matchesReviewedTemplate=sha(raw)==HOOK_SHA)
   if hook['matchesReviewedTemplate'] is not True:blockers.append(dict(scope='api-renewal-hook',code='HOOK_SOURCE_MISMATCH'))
  except (Refusal,OSError,UnicodeError,ValueError) as error:hook=dict(status='refused',code=code(error));blockers.append(dict(scope='api-renewal-hook',code=code(error)))
- stable=True
+ stable=all('state' in row for row in units.values())
  for path,digest in opened.items():
   try:require(sha(read(path)[0])==digest,'SOURCE_CHANGED')
   except (Refusal,OSError,UnicodeError,ValueError) as error:stable=False;blockers.append(dict(scope='source-recheck',code=code(error)))
@@ -159,7 +169,28 @@ def collect(*,command=run,read=read_file):
   except (Refusal,OSError,UnicodeError,ValueError,KeyError,subprocess.SubprocessError) as error:stable=False;value['snapshotRechecked']=False;blockers.append(dict(scope=name,code=code(error)))
  try:require(inventory(command)==before,'INVENTORY_CHANGED')
  except (Refusal,OSError,UnicodeError,ValueError,subprocess.SubprocessError) as error:stable=False;blockers.append(dict(scope='inventory',code=code(error)))
- return dict(format='ido-launch0149-remaining-host-observation-v1',status='observed-with-blockers' if blockers else 'observed',startedAt=start,completedAt=now(),host=HOST,inventory=before,units=units,apiRenewalHook=hook,blockers=blockers,snapshotStable=stable,sourceFilesHashed=len(opened),commandArgumentsRedacted=True,environmentFilesOpened=0,credentialFilesOpened=0,sourceAuthenticated=False,completeHostWriterClosure=False,cronAndManualTriggersVerified=False,writerQuiescenceVerified=False,filesWritten=0,servicesChanged=False,databaseWrites=0,dockerCommands=0,paidCalls=0,deploymentReady=False)
+ additional={}
+ for name in sorted(extra):
+  row=units.pop(name);state=row.pop('state',None)
+  if state is not None:
+   row['state']={k:state[k] for k in SUMMARY_FIELDS if k in state};row['fullStateSha256']=sha(canonical(state))
+  row.update(detailStatus='unit-file-and-state-only',commandsCollected=False,commandSourceAuthentication=False)
+  additional[name]=row
+ return dict(format='ido-launch0149-remaining-host-observation-v1',status='observed-with-blockers' if blockers else 'observed',startedAt=start,completedAt=now(),host=HOST,inventory=before,inventoryCounts={k:len(v) for k,v in before.items()},discoveredUniqueUnits=len(set().union(*map(set,before.values()))),detailSelection=sorted(EXPECTED),detailedUnitCount=len(units),additionalUnitCount=len(additional),units=units,additionalUnits=additional,apiRenewalHook=hook,blockers=blockers,snapshotStable=stable,sourceFilesHashed=len(opened),commandArgumentsRedacted=True,environmentFilesOpened=0,credentialFilesOpened=0,sourceAuthenticated=False,completeHostWriterClosure=False,cronAndManualTriggersVerified=False,writerQuiescenceVerified=False,filesWritten=0,servicesChanged=False,databaseWrites=0,dockerCommands=0,paidCalls=0,deploymentReady=False)
+def bounded_report(value):
+ """Preserve inventory/counts and an explicit omission record on output overflow.
+
+ This is observation only. Compaction cannot certify source/trigger closure.
+ """
+ raw=canonical(value)+b'\n'
+ if len(raw)<=REPORT_LIMIT:return raw
+ detailed=value['units'];additional=value['additionalUnits'];blockers=value['blockers']
+ compact={k:v for k,v in value.items() if k not in ('units','additionalUnits','blockers')}
+ compact.update(status='observed-with-blockers',reportCompacted=True,fullObservationSha256=sha(raw),fullObservationBytes=len(raw),unitDetailsOmitted=True,additionalDetailsOmitted=True,
+  units={name:dict(state={k:row.get('state',{}).get(k) for k in ('LoadState','ActiveState','SubState','MainPID','ControlPID')},observationSha256=sha(canonical(row)),sourceAuthenticated=False) for name,row in detailed.items()},
+  additionalUnitsSha256=sha(canonical(additional)),originalBlockerCounts={c:sum(1 for b in blockers if b['code']==c) for c in sorted({b['code'] for b in blockers})},
+  blockers=[dict(scope='report',code='OUTPUT_DETAILS_OMITTED')])
+ result=canonical(compact)+b'\n';require(len(result)<=REPORT_LIMIT,'REPORT_LIMIT');return result
 def main():
  global DEADLINE
  require(sys.argv[1:]==['collect'],'ARGUMENTS')
@@ -167,7 +198,7 @@ def main():
  require(sys.flags.isolated==1,'ISOLATED_PYTHON_REQUIRED')
  require(type(HOOK_SHA) is str and bool(re.fullmatch('[a-f0-9]{64}',HOOK_SHA)),'HOOK_PIN_REQUIRED')
  DEADLINE=time.monotonic()+90
- value=collect();raw=canonical(value)+b'\n';require(len(raw)<=196608,'REPORT_LIMIT')
+ value=collect();raw=bounded_report(value)
  emit(raw)
 def emit(raw):
  pending=memoryview(raw)

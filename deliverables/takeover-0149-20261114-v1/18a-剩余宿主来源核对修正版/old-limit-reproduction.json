@@ -1,0 +1,10 @@
+{
+  "status": "reproduced",
+  "code": "UNIT_LIMIT",
+  "syntheticNames": 77,
+  "originalPerListLimit": 100,
+  "originalDetailLimit": 48,
+  "originalToolSha256": "03b37898ad5ee0497984942c488a89aca858924fa031dd592bee329b239e8fc8",
+  "productionInventoryCountKnown": false,
+  "serverExecuted": false
+}

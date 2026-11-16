@@ -1,0 +1,29 @@
+{
+  "format": "ido-launch0149-remaining-host-command-v2",
+  "status": "prepared-not-host-executed",
+  "tool": {
+    "bytes": 14915,
+    "sha256": "86bf333da7587b8fa0603b96f88562c45e58c03ae301f704343071c620167f71"
+  },
+  "command": {
+    "bytes": 10826,
+    "sha256": "d789ce1d07daa917192f506e82cd2b51c2bf39d52b4e791481118f3eee66deb0"
+  },
+  "wrapper": {
+    "bytes": 10705,
+    "sha256": "012ceed7781db94201f163ea8ac9eed76c3d349e8627fc605824cec841f387dc"
+  },
+  "packager": {
+    "bytes": 3223,
+    "sha256": "c1ad7860c8b4d74623d1f5f5c83ec51ff84421705447a696626692be3652b7d0"
+  },
+  "packagerDelimiter": "IDO_0149_REMAINING_HOST_18A_MEMORY_20261116",
+  "maximumShellLineBytes": 207,
+  "detailedUnitCount": 17,
+  "discoveryLimitPerList": 100,
+  "priorToolUnchangedInArchive": true,
+  "sourceAuthenticated": false,
+  "servicesChanged": false,
+  "databaseWrites": 0,
+  "deploymentReady": false
+}

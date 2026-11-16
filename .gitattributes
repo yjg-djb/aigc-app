@@ -431,3 +431,5 @@ ops/launch-release-20261112/remaining_host_observation.py text eol=lf
 ops/launch-release-20261112/test_remaining_host_observation.py text eol=lf
 ops/launch-release-20261112/package_remaining_host_observation.py text eol=lf
 deliverables/takeover-0149-20261114-v1/18-*/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+
+deliverables/takeover-0149-20261114-v1/18a-*/** -text whitespace=trailing-space,space-before-tab,cr-at-eol

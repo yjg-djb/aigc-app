@@ -14,6 +14,16 @@ class Model:
   self.exec[self.name]['ExecStart']=[['/usr/bin/node',['/usr/bin/node',self.path,'--secret',SECRET],False,0,0,0,0,0,0,0]]
   self.files[self.path]=b'// '+SECRET.encode()+b'\n'
   self.files[O.HOOK]=b'reviewed hook fixture\n';self.hook=O.sha(self.files[O.HOOK])
+ def add_history(self,indices=range(1,32)):
+  added=[]
+  for i in indices:
+   for suffix in ('.service','.timer'):
+    n='ido-creation-review'+str(i)+'-retention-'+O.ID+suffix
+    if n in self.states:continue
+    self.states[n]=dict(self.states[self.name],Id=n,ActiveState='inactive',SubState='dead',FragmentPath='/etc/systemd/system/'+n)
+    self.files[self.states[n]['FragmentPath']]=b'[Service]\nExecStart=/usr/bin/python3 -I -B /srv/ido-old/maintenance.py prune\n'
+    self.exec[n]={f:[] for f in O.EXEC};added.append(n)
+  return added
  def read(self,path):
   raw=self.files[str(path)];return raw,dict(uid=0,gid=0,mode='0644',**O.pin(raw))
  def run(self,argv):
@@ -102,6 +112,50 @@ class ObservationTests(unittest.TestCase):
   try:
    with self.assertRaises(O.Refusal):O.run(['/usr/bin/true'])
   finally:O.DEADLINE=old
+ def test_26_inventory_over_48_preserves_all_names(self):
+  added=self.m.add_history();v=self.collect();self.assertEqual(v['discoveredUniqueUnits'],77);self.assertEqual(len(v['units']),17);self.assertEqual(set(v['additionalUnits']),set(added));self.assertEqual(v['additionalUnitCount'],60);self.assertTrue(v['snapshotStable']);self.assertLessEqual(len(O.canonical(v)),O.REPORT_LIMIT)
+ def test_27_expected_union_over_48_does_not_abort(self):
+  added=self.m.add_history(range(100,120));run=self.m.run
+  def reduced(args):
+   if 'list-unit-files' in args or 'list-units' in args:return ('\n'.join(n+' disabled' for n in added)+'\n').encode()
+   return run(args)
+  v=O.collect(command=reduced,read=self.m.read);self.assertEqual(v['discoveredUniqueUnits'],40);self.assertEqual(v['additionalUnitCount'],40);self.assertEqual(v['detailedUnitCount'],17)
+ def test_28_additional_units_no_command_queries_or_false_authority(self):
+  added=set(self.m.add_history());v=self.collect()
+  self.assertFalse(any('LoadUnit' in c and c[-1] in added for c in self.m.calls))
+  self.assertLessEqual(len(self.m.calls),700)
+  self.assertTrue(all(r['commandsCollected'] is False and r['commandSourceAuthentication'] is False and r['sourceAuthenticated'] is False for r in v['additionalUnits'].values()))
+  self.assertIn(dict(scope='additional-units',code='ADDITIONAL_UNITS_REQUIRE_REVIEW',count=60),v['blockers']);self.assertFalse(v['completeHostWriterClosure'])
+ def test_29_discovery_100_limit_retained(self):
+  names=['ido-history'+str(i)+'-retention-'+O.ID+'.service' for i in range(101)]
+  with self.assertRaisesRegex(O.Refusal,'INVENTORY_LIMIT'):O.inventory(lambda args:('\n'.join(n+' disabled' for n in names)+'\n').encode())
+ def test_30_additional_state_drift(self):
+  n=self.m.add_history(range(100,101))[0];run=self.m.run;count=0
+  def change(args):
+   nonlocal count
+   if 'show' in args and n in args:
+    count+=1
+    if count>1:self.m.states[n]['ActiveState']='active'
+   return run(args)
+  v=O.collect(command=change,read=self.m.read);self.assertFalse(v['snapshotStable']);self.assertFalse(v['additionalUnits'][n]['snapshotRechecked'])
+ def test_31_additional_file_hashes_and_drift(self):
+  n=self.m.add_history(range(100,101))[0];path=self.m.states[n]['FragmentPath'];read=self.m.read;count=0
+  def change(p):
+   nonlocal count
+   raw,meta=read(p)
+   if p==path:
+    count+=1
+    if count>1:raw+=b'changed'
+   return raw,meta
+  v=O.collect(command=self.m.run,read=change);self.assertIn(path,v['additionalUnits'][n]['unitFiles']);self.assertFalse(v['snapshotStable'])
+ def test_32_oversized_report_retains_inventory_and_refuses_completeness(self):
+  self.m.add_history();v=self.collect();v['units'][self.m.name]['largeFixture']='x'*O.REPORT_LIMIT
+  raw=O.bounded_report(v);value=json.loads(raw);self.assertLessEqual(len(raw),O.REPORT_LIMIT);self.assertTrue(value['reportCompacted']);self.assertEqual(value['inventory'],v['inventory']);self.assertEqual(value['additionalUnitCount'],60);self.assertFalse(value['deploymentReady']);self.assertIn(dict(scope='report',code='OUTPUT_DETAILS_OMITTED'),value['blockers'])
+ def test_33_normal_report_keeps_original_details(self):
+  v=self.collect();self.assertEqual(O.bounded_report(v),O.canonical(v)+b'\n');self.assertNotIn('reportCompacted',json.loads(O.bounded_report(v)))
+ def test_34_discovery_name_length_bounded(self):
+  n='ido-'+'a'*256+'-retention-'+O.ID+'.service'
+  with self.assertRaisesRegex(O.Refusal,'INVENTORY_UNIT_NAME'):O.inventory(lambda args:(n+' disabled\n').encode())
 
 class FileTests(unittest.TestCase):
  def setUp(self):
