@@ -69,11 +69,16 @@ class MaintenanceOwnerStart:
             require({k: containers[k] for k in ('app-db', 'identity-db')} == prior['databaseIds'], 'DATABASE_REPLACED')
         require(state['resources']['volume'] == r.before['resources']['volume']
                 and r.volume_projection() == r.volumes, 'ORIGINAL_VOLUMES')
-        network_values = {role: r.inspect('network', identifier) for role, identifier in networks.items()}
-        volume_values = {role: r.inspect('volume', name) for role, name in state['resources']['volume'].items()}
+        network_rows = r.inspect_many('network', list(networks.values()))
+        volume_rows = r.inspect_many('volume', list(state['resources']['volume'].values()))
+        network_values = {role: network_rows[identifier] for role, identifier in networks.items()}
+        volume_values = {role: volume_rows[name] for role, name in state['resources']['volume'].items()}
+        database_rows = r.inspect_many('container', [containers[role] for role in ('app-db', 'identity-db')])
+        image_ids = list(dict.fromkeys(plan['compose']['services'][role]['image'] for role in ('app-db', 'identity-db')))
+        image_rows = r.inspect_many('image', image_ids, successor=self.newer)
         for role in ('app-db', 'identity-db'):
-            value = r.inspect('container', containers[role])
-            image = r.inspect('image', plan['compose']['services'][role]['image'], successor=self.newer)
+            value = database_rows[containers[role]]
+            image = image_rows[plan['compose']['services'][role]['image']]
             require(value['Id'] == containers[role], 'DATABASE_ID')
             O.verify_container(value, plan, role, image, network_values, volume_values, running=True)
             require(value['State'].get('Health', {}).get('Status') == 'healthy', 'DATABASE_HEALTH')

@@ -195,12 +195,16 @@ def verify_completed(context, state, command):
         and set(state['resources']['container'])==set(plan['compose']['services'])
         and set(state['resources']['network'])==set(plan['networks'])
         and set(state['resources']['volume'])==set(plan['volumes']), 'RESOURCE_SET')
-    def inspect(kind, identifier):
-        value=json.loads(command([kind,'inspect',identifier],seconds=15,limit=1048576))
-        require(type(value) is list and len(value)==1,'INSPECT');return value[0]
-    networks={r:inspect('network',i) for r,i in state['resources']['network'].items()}
-    volumes={r:inspect('volume',i) for r,i in state['resources']['volume'].items()}
-    containers={r:inspect('container',i) for r,i in state['resources']['container'].items()}
+    import old_runtime_resources as resources
+    def inspect_many(kind, identifiers):
+        ids=resources.inspection_ids(identifiers)
+        value=json.loads(command([kind,'inspect',*ids],seconds=15,limit=1048576))
+        return resources.inspection_rows(value,kind,ids)
+    observed={kind:inspect_many(kind,list(state['resources'][kind].values()))
+              for kind in ('network','volume','container')}
+    networks={r:observed['network'][i] for r,i in state['resources']['network'].items()}
+    volumes={r:observed['volume'][i] for r,i in state['resources']['volume'].items()}
+    containers={r:observed['container'][i] for r,i in state['resources']['container'].items()}
     network=networks['backend'];edge=containers['edge']
     endpoint=edge['NetworkSettings']['Networks'][network['Name']]
     proxy=D.RUNTIME.proxy_address(endpoint['IPAddress']);member=network['Containers'][edge['Id']]
@@ -214,8 +218,9 @@ def verify_completed(context, state, command):
                  if role in plan['compose']['services'][s]['networks']}
         D.verify_network(value,plan['networks'][role],members)
     for role,value in volumes.items():D.verify_volume(value,plan['volumes'][role])
+    images=inspect_many('image',list(dict.fromkeys(s['image'] for s in plan['compose']['services'].values())))
     for role,value in containers.items():
-        image=inspect('image',plan['compose']['services'][role]['image'])
+        image=images[plan['compose']['services'][role]['image']]
         require(value['Id']==state['resources']['container'][role], 'CONTAINER_ID')
         require(image['Id']==plan['compose']['services'][role]['image'], 'IMAGE_ID')
         D.verify_container(value,plan,role,image,networks,volumes,running=True)

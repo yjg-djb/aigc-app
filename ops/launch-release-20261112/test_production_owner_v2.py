@@ -307,9 +307,9 @@ class CompletionTests(unittest.TestCase):
         services={r:dict(container_name=r,image='sha256:'+B.sha(r.encode()),networks=['backend']) for r in roles}
         services['app-db']['environment']=dict(POSTGRES_USER='fixture',POSTGRES_DB='fixture')
         plan=dict(compose=dict(services=services),networks=dict(backend={}),volumes=dict(volume={}))
-        network=dict(Name='backend',IPAM=dict(Config=[dict(Subnet='172.31.0.0/24')]),
+        network=dict(Id='network-id',Name='backend',IPAM=dict(Config=[dict(Subnet='172.31.0.0/24')]),
             Containers={allids['edge']:dict(Name='edge',IPv4Address='172.31.0.2/24')})
-        self.objects={('network','network-id'):network,('volume','volume-name'):dict(Name='volume')}
+        self.objects={('network','network-id'):network,('volume','volume-name'):dict(Name='volume-name')}
         for role,identifier in allids.items():
             self.objects[('container',identifier)]=dict(Id=identifier,State=dict(Health=dict(Status='healthy')))
             self.objects[('image',services[role]['image'])]=dict(Id=services[role]['image'])
@@ -333,13 +333,13 @@ class CompletionTests(unittest.TestCase):
         if argv[:2]==['container','exec']:
             self.assertIn('BEGIN READ ONLY',argv[-1]);self.assertIn("statement_timeout='5s'",argv[-1])
             return B.canonical(self.ledger)
-        self.assertEqual(argv[1],'inspect');return B.canonical([self.objects[(argv[0],argv[2])]])
+        self.assertEqual(argv[1],'inspect');return B.canonical([self.objects[(argv[0],i)] for i in argv[2:]])
     def run_completion(self):return V.verify_completed(self.context,copy.deepcopy(self.state),self.command)
     def test_checks_real_transport_for_each_resource_and_entire_ledger(self):
         result=self.run_completion();self.assertTrue(result['maintenanceVerified'])
         self.assertEqual(self.D.verify_container.call_count,6)
         self.assertEqual(self.D.verify_network.call_count,1);self.assertEqual(self.D.verify_volume.call_count,1)
-        self.assertEqual(len(self.calls),15);self.assertFalse(result['admissionOpened']);self.assertFalse(result['deploymentReady'])
+        self.assertEqual(len(self.calls),5);self.assertFalse(result['admissionOpened']);self.assertFalse(result['deploymentReady'])
     def test_missing_backup_signature_refuses_before_inspection(self):
         self.context.backup_custody.proof=None
         with self.assertRaisesRegex(ValueError,'BACKUP_RECOVERY'):self.run_completion()
@@ -360,7 +360,30 @@ class CompletionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'RESOURCE_SET'):self.run_completion()
     def test_image_substitution_refuses(self):
         key=next(k for k in self.objects if k[0]=='image');self.objects[key]['Id']='sha256:'+'f'*64
-        with self.assertRaisesRegex(ValueError,'IMAGE_ID'):self.run_completion()
+        with self.assertRaisesRegex(ValueError,'RESOURCE_INSPECT_SET'):self.run_completion()
+    def test_reordered_inspection_responses_keep_identity_binding(self):
+        command=self.command
+        def reordered(argv,**kw):
+            raw=command(argv,**kw)
+            return B.canonical(list(reversed(json.loads(raw)))) if argv[1]=='inspect' else raw
+        result=V.verify_completed(self.context,copy.deepcopy(self.state),reordered)
+        self.assertTrue(result['maintenanceVerified'])
+    def test_duplicate_container_response_refuses(self):
+        command=self.command
+        def duplicated(argv,**kw):
+            raw=command(argv,**kw)
+            if argv[:2]==['container','inspect']:
+                rows=json.loads(raw);rows[-1]=rows[0];return B.canonical(rows)
+            return raw
+        with self.assertRaisesRegex(ValueError,'RESOURCE_INSPECT_SET'):
+            V.verify_completed(self.context,copy.deepcopy(self.state),duplicated)
+    def test_missing_container_response_refuses(self):
+        command=self.command
+        def missing(argv,**kw):
+            raw=command(argv,**kw)
+            return B.canonical(json.loads(raw)[:-1]) if argv[:2]==['container','inspect'] else raw
+        with self.assertRaisesRegex(ValueError,'RESOURCE_INSPECT_SCHEMA'):
+            V.verify_completed(self.context,copy.deepcopy(self.state),missing)
     def test_original_container_validator_failure_propagates(self):
         self.D.verify_container.side_effect=ValueError('REAL_CONTAINER_REFUSED')
         with self.assertRaisesRegex(ValueError,'REAL_CONTAINER_REFUSED'):self.run_completion()

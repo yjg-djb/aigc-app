@@ -92,6 +92,19 @@ def poll(c):
   write(r/'recovery-imported.json',E.canonical(dict(sha256=E.sha(signed),signatureVerified=False)))
 
 def diagnostics(c):
+ # Preserve exact non-secret completion/failure evidence before local cleanup.
+ token=str(uuid.UUID(c.package.value['operationId']));state=c.fixture['statePath'].parent
+ names=['formal-fixture-error.json','launch0149-backup-'+token+'/receipt.json',
+        'launch0149-migration-'+token+'/verified.json','launch0149-migration-'+token+'/failure.json',
+        'launch0149-business-'+token+'.json']
+ records={}
+ for name in names:
+  f=state/name
+  if not f.exists():continue
+  assert f.resolve()==f and f.is_file() and not f.is_symlink()
+  b=f.read_bytes();assert len(b)<=262144
+  records[name]=dict(sha256=E.sha(b),mtimeNs=f.stat().st_mtime_ns,value=json.loads(b))
+ write(c.exchange_path/'maintenance-records.json',E.canonical(records))
  rows=[json.loads(f.read_bytes()) for f in sorted(c.package.root.glob('recovery-step-*.json'))]
  write(c.exchange_path/'recovery-stages.json',E.canonical(dict(steps=rows,
   exported=c.exchange.exported,accepted=c.exchange.accepted,failed=c.exchange.failed)))

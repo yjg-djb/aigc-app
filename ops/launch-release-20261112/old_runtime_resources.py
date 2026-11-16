@@ -9,6 +9,7 @@ import importlib.util
 import os
 from pathlib import Path
 import pwd
+import re
 import socket
 import stat
 import sys
@@ -26,6 +27,25 @@ LIMIT = 1048576
 def require(value, code):
     if value is not True:
         raise ValueError('RESOURCE_' + code)
+
+
+def inspection_ids(identifiers):
+    # Exact full identities from authenticated state/template, never CLI options.
+    require(type(identifiers) in (list, tuple) and 1 <= len(identifiers) <= 6
+        and all(type(i) is str and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.:-]{0,255}', i)
+                for i in identifiers) and len(set(identifiers)) == len(identifiers), 'INSPECT_IDS')
+    return list(identifiers)
+
+
+def inspection_rows(value, kind, identifiers):
+    ids = inspection_ids(identifiers)
+    require(kind in ('container', 'network', 'volume', 'image'), 'INSPECT_KIND')
+    key = 'Name' if kind == 'volume' else 'Id'
+    require(type(value) is list and len(value) == len(ids)
+        and all(type(row) is dict and type(row.get(key)) is str for row in value), 'INSPECT_SCHEMA')
+    rows = {row[key]: row for row in value}
+    require(len(rows) == len(value) and set(rows) == set(ids), 'INSPECT_SET')
+    return rows
 
 
 def authenticated_runtime():
@@ -116,18 +136,20 @@ class OldRuntimeResources:
         listings = [[kind, 'ls', *(['--all', '--no-trunc'] if kind == 'container' else
             ['--no-trunc'] if kind == 'network' else []), '--format', '{{json .}}']
             for kind in ('container', 'network', 'volume')]
-        inspection = len(args) == 3 and args[0] in ('container','network','volume') and args[1] == 'inspect'
+        inspection = 3 <= len(args) <= 8 and args[0] in ('container','network','volume') and args[1] == 'inspect'
+        if inspection: inspection_ids(args[2:])
         image_template = self.template
         if successor is not None:
             require(type(successor) is type(self.inputs) and successor.pins == dict(
                 manifest=self.journal.plan['toManifestSha256'], template=self.journal.plan['toTemplateSha256']), 'IMAGE_SUCCESSOR')
-            require(len(args) == 3 and args[:2] == ['image', 'inspect'], 'IMAGE_SUCCESSOR_COMMAND')
+            require(3 <= len(args) <= 8 and args[:2] == ['image', 'inspect'], 'IMAGE_SUCCESSOR_COMMAND')
             successor.recheck()
             image_template = successor.modules['linux-docker'].RUNTIME.render_template(
                 self.journal.plan['executionId'], self.journal.plan['authoritySha256'])
-        image_inspection = (len(args) == 3 and args[:2] == ['image', 'inspect']
-            and args[2] in {image_template['compose']['services'][role]['image']
-                           for role in ('app-db', 'identity-db')})
+        image_inspection = (3 <= len(args) <= 8 and args[:2] == ['image', 'inspect']
+            and set(args[2:]) <= {image_template['compose']['services'][role]['image']
+                                for role in ('app-db', 'identity-db')})
+        if image_inspection: inspection_ids(args[2:])
         consumers = [['container','ls','--all','--no-trunc','--filter','volume='+spec['name'],'--format','{{json .}}']
             for spec in self.template['volumes'].values()]
         require(args in listings or args in consumers or args == ['info','--format','{{json .ID}}'] or inspection or image_inspection, 'COMMAND_SCOPE')
@@ -200,6 +222,11 @@ class OldRuntimeResources:
         require(type(value) is list and len(value) == 1 and type(value[0]) is dict, 'INSPECT_SCHEMA')
         return value[0]
 
+    def inspect_many(self, kind, identifiers, *, successor=None):
+        ids = inspection_ids(identifiers)
+        value = self.D.RUNTIME.decode(self.call([kind, 'inspect', *ids], successor=successor), LIMIT)
+        return inspection_rows(value, kind, ids)
+
     def engine_id(self):
         value = self.D.RUNTIME.decode(self.call(['info','--format','{{json .ID}}']), LIMIT)
         require(type(value) is str and 0 < len(value) <= 256, 'ENGINE_ID')
@@ -221,8 +248,9 @@ class OldRuntimeResources:
 
     def volume_projection(self):
         values = {}
+        observed = self.inspect_many('volume', [spec['name'] for spec in self.template['volumes'].values()])
         for role, spec in self.template['volumes'].items():
-            value = self.inspect('volume', spec['name'])
+            value = observed[spec['name']]
             self.D.verify_volume(value, spec)
             require(type(value.get('CreatedAt')) is str and bool(value['CreatedAt']), 'VOLUME_CREATION_METADATA')
             values[role] = {key:value.get(key) for key in

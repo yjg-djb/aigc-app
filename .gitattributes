@@ -534,3 +534,7 @@ deliverables/takeover-0149-20261114-v1/31-*/** -text whitespace=trailing-space,s
 # 0149 recovery exchange cooperative scheduling
 ops/launch-release-20261112/test_recovery_exchange_responsiveness_linux.py text eol=lf
 deliverables/takeover-0149-20261114-v1/32-*/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+
+# 0149 bounded read batching and intact local rehearsal evidence
+ops/launch-release-20261112/test_resource_inspections.py text eol=lf
+deliverables/takeover-0149-20261114-v1/33-*/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
