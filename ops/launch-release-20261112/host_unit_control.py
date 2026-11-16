@@ -84,6 +84,23 @@ def configuration(name):
     return value
 
 
+def stopped_configuration(name, expected, observed):
+    """WatchdogUSec reports runtime state, including zero after a notify stop.
+
+    Source/drop-in bytes and all other loaded fields are still compared exactly.
+    A positive duration can become zero only with an independently drained unit;
+    this does not accept another duration or zero for a still-running process.
+    """
+    service = expected.get('service', {})
+    if (service.get('Type') == 'notify' and type(service.get('WatchdogUSec')) is int
+            and service['WatchdogUSec'] > 0
+            and observed.get('service', {}).get('WatchdogUSec') == 0):
+        require(C.drained(C.observe(name)), 'WATCHDOG_ZERO_WITH_LIVE_PROCESS')
+        expected = copy.deepcopy(expected)
+        expected['service']['WatchdogUSec'] = 0
+    return expected
+
+
 def safe_path(path):
     path = Path(path)
     require(path.is_absolute() and re.fullmatch(r'/[A-Za-z0-9_./-]+', str(path)) is not None
@@ -162,10 +179,10 @@ class HostUnitControl:
         require(value['format'] == 'ido-launch0149-host-units-v1'
             and value['operationId'] == journal.plan['operationId']
             and value['triggerInventorySha256'] == journal.plan['triggerInventorySha256'], 'CONTRACT_BINDING')
-        require(type(value['sources']) is dict and 0 < len(value['sources']) <= 200, 'SOURCES')
+        require(type(value['sources']) is dict and 0 < len(value['sources']) <= 256, 'SOURCES')
         for path, digest in value['sources'].items():
             safe_path(path); require(M.digest(digest), 'SOURCE_DIGEST')
-        require(type(value['units']) is list and 0 < len(value['units']) <= 32, 'UNITS')
+        require(type(value['units']) is list and 0 < len(value['units']) <= 128, 'UNITS')
         names = set()
         for row in value['units']:
             require(type(row) is dict and set(row) == {'name', 'control', 'configuration'}
@@ -217,6 +234,7 @@ class HostUnitControl:
                 expected['Conditions'] = sorted(expected['Conditions'] + [
                     ['ConditionPathExists', False, True, str(self.marker)]])
             observed = configuration(row['name'])
+            expected = stopped_configuration(row['name'], expected, observed)
             if observed != expected:
                 self.last_mismatch = dict(unit=row['name'], fields=sorted(key for key in set(observed) | set(expected)
                     if observed.get(key) != expected.get(key)))

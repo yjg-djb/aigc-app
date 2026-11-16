@@ -1,0 +1,43 @@
+{
+  "status": "passed",
+  "tests": [
+    {
+      "file": "test_full_host_controls.py",
+      "tests": 39,
+      "exitCode": 0,
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderrSha256": "6f93b0c7f1aacc6ff32d51c79591e9b36bd7447890848874d5dce25820821feb"
+    },
+    {
+      "file": "test_release_prepare.py",
+      "tests": 20,
+      "exitCode": 0,
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderrSha256": "9f0cd71ee00a3560c4eb97b9e93044d60ee27a9f846d78bbbe8b47e18446ae18"
+    }
+  ],
+  "realSystemdMaintenanceCases": 9,
+  "realSystemdOwnerCases": 13,
+  "fullSizeUnits": 89,
+  "maintenanceProofSha256": "0dcf31820754a7b4ed22357fd66a7fd072615c9cfe636968a9f2e6ba6f181aaa",
+  "ownerProofSha256": "e1fc8df992a6c0ad5da6ad2fcfbdf10dff1a2a6115505f14d6c828288f61488d",
+  "sourcePins": {
+    "ops/launch-release-20261112/remaining_control_sources.py": "df9957948cf901a0e5d55979eaf6e625d96e65d246d3555db8d55ac10fd16c32",
+    "ops/launch-release-20261112/full_host_controls.py": "2ed8849a0d358369c249769e45090ea2d1d96f249e5911f4a4c423fd6b269b6d",
+    "ops/launch-release-20261112/test_full_host_controls.py": "89be4d3b7c9ad610caf4eff84a4a2ef3225b9c1f260fa6937571043278d25f9b",
+    "ops/launch-release-20261112/control-source-inputs/remaining-controls.json": "7eef9283ef38281ab84c355c6f13ae191b5c7f31f138d18cf93104a55732a7ea",
+    "ops/launch-release-20261112/host_unit_control.py": "d3d87e2ff5b3fb04a453451a39c6b65805885ae9fb9bf9215380f82fbd6ad065",
+    "ops/launch-release-20261112/host_release_prepare.py": "67fb050b4d8b9d8da364742741365e88eed0593bf9ee82593cdf4357a5dbb1ed",
+    "ops/launch-release-20261112/export_release_prepare_inputs.py": "9e155907a51846d61bb627cadda2c7482233453e44f9dfca74538980d37f719a",
+    "ops/launch-release-20261112/release_prepare.py": "c051a0b8c32a810d1eae92216a4f6c5e5af0d091a6c80fadf1cfd15ca3fe1797",
+    "ops/launch-release-20261112/test_host_maintenance.py": "ee511af9e5ceafc8fc65d7d0c258670922330d093ccde150bad42eba42d716da",
+    "ops/launch-release-20261112/owner_unit_start.py": "63cbbc85110c21a802da93d9e359986cf961325efb432720737283f426db0c2a",
+    "ops/launch-release-20261112/test_owner_start_units.py": "0fba1a2e890cff07c71fa850f44657a905fd148e3ab8de05f2df1adba4b72e03"
+  },
+  "codePins": 32,
+  "businessInputsUnchanged": true,
+  "productionHostExecuted": false,
+  "completeExecutionPackage": false,
+  "wholePackageRehearsal": false,
+  "deploymentReady": false
+}

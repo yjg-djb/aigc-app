@@ -18,6 +18,7 @@ import owner_unit_start as U
 
 
 class StartTests(unittest.TestCase):
+    old_notify=False
     def setUp(self):
         self.base=Path('/run')/('ido-owner-unit-'+uuid.uuid4().hex);self.base.mkdir(mode=0o700)
         self.private=self.base/'deployment';self.private.mkdir(mode=0o700)
@@ -32,8 +33,11 @@ class StartTests(unittest.TestCase):
         self.paths=[];self.extra=[];sources={}
         for n in self.names.values():
             path=H.SYSTEMD/n;raw=b'[Service]\nType=exec\nExecStart=/usr/bin/sleep 90\nRestart=no\n'
+            if self.old_notify and n==self.names['main']:
+                raw=b"[Service]\nType=notify\nNotifyAccess=all\nWatchdogSec=600\nExecStart=/bin/sh -c '/usr/bin/systemd-notify --ready; exec /usr/bin/sleep 600'\nRestart=no\n"
             H.new_file(path,raw,0o644);self.paths.append(path);sources[str(path)]=M.sha(raw)
         H.command(['/usr/bin/systemctl','daemon-reload'])
+        if self.old_notify:H.command(['/usr/bin/systemctl','start',self.names['main']])
         contract=dict(format='ido-launch0149-host-units-v1',operationId=self.plan['operationId'],
             triggerInventorySha256=self.plan['triggerInventorySha256'],sources=sources,units=[dict(name=n,
                 control='observe' if k=='recovery' else 'fence',configuration=H.configuration(n)) for k,n in self.names.items()])
@@ -41,14 +45,17 @@ class StartTests(unittest.TestCase):
         for action in M.ACTIONS[:5]:
             t=self.journal.attempt(action);self.journal.authorize_dispatch(t)
             if action=='suppress-writers':self.control.apply(self.journal,t)
+            if action=='stop-old-owner' and self.old_notify:H.command(['/usr/bin/systemctl','stop',self.names['main']])
             self.journal.complete(t,'confirmed','a'*64,lambda *_:True)
         self.files={str(H.SYSTEMD/(self.names[k]+'.d')/U.NAME):b'[Service]\nExecStart=\nExecStart=/usr/bin/sleep 120\n'+(b'RuntimeMaxSec=1800\n' if k=='main' else b'') for k in ('main','recovery')}
         self.files[str(H.SYSTEMD/(self.names['main']+'.d')/U.NAME)]+=b'WatchdogSec=300\nNotifyAccess=main\n'
+        if self.old_notify:self.files[str(H.SYSTEMD/(self.names['main']+'.d')/U.NAME)]+=b'Type=exec\n'
         configs={r['name']:copy.deepcopy(r['configuration']) for r in contract['units'] if r['name'] in (self.names['main'],self.names['recovery'])}
         for n,c in configs.items():
             c['DropInPaths']=sorted(c['DropInPaths']+[str(H.SYSTEMD/(n+'.d')/U.NAME)],key=lambda p:Path(p).name)
             c['service']['ExecStart']=[['/usr/bin/sleep',['/usr/bin/sleep','120'],False]]
         configs[self.names['main']]['service']['WatchdogUSec']=300000000
+        if self.old_notify:configs[self.names['main']]['service']['Type']='exec'
         self.selection=dict(format='ido-launch0149-owner-units-v1',operationId=self.plan['operationId'],runtimePins=dict(
             manifest=self.plan['toManifestSha256'],template=self.plan['toTemplateSha256']),main=self.names['main'],recovery=self.names['recovery'],
             configurations=configs,filePins={p:M.sha(b) for p,b in self.files.items()})
@@ -153,5 +160,14 @@ class StartTests(unittest.TestCase):
             self.start.verify(runtime_dropin=(path,b'[Service]\nRuntimeMaxSec=infinity\n'))
         self.assertFalse(self.start.dispatched);self.blocked_other()
 
+
+class OldNotifyTests(StartTests):
+    old_notify=True
+    def test_old_notify_stopped_is_accepted(self):
+        before=next(x['configuration'] for x in self.control.contract['units'] if x['name']==self.names['main'])
+        self.assertEqual(before['service']['WatchdogUSec'],600000000)
+        self.assertEqual(H.configuration(self.names['main'])['service']['WatchdogUSec'],0)
+        self.assertTrue(C.drained(C.observe(self.names['main'])))
+        self.assertTrue(self.start.verify())
 
 if __name__=='__main__':unittest.main(verbosity=2)

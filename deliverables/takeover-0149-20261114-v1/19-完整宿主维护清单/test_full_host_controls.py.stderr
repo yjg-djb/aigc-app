@@ -1,0 +1,44 @@
+test_additional_trigger (__main__.RemainingTests.test_additional_trigger) ... ok
+test_arbitrary_image (__main__.RemainingTests.test_arbitrary_image) ... ok
+test_changed_container_identity (__main__.RemainingTests.test_changed_container_identity) ... ok
+test_command_order_not_normalized (__main__.RemainingTests.test_command_order_not_normalized) ... ok
+test_config_drift_recheck (__main__.RemainingTests.test_config_drift_recheck) ... ok
+test_device_access (__main__.RemainingTests.test_device_access) ... ok
+test_env_change_after_capture_is_rejected_without_returning_value (__main__.RemainingTests.test_env_change_after_capture_is_rejected_without_returning_value) ... ok
+test_environment_injection (__main__.RemainingTests.test_environment_injection) ... ok
+test_extra_database_mount (__main__.RemainingTests.test_extra_database_mount) ... ok
+test_manually_altered_loaded_stop (__main__.RemainingTests.test_manually_altered_loaded_stop) ... ok
+test_mount_order_is_not_drift (__main__.RemainingTests.test_mount_order_is_not_drift) ... ok
+test_namespace_sharing (__main__.RemainingTests.test_namespace_sharing) ... ok
+test_network_added (__main__.RemainingTests.test_network_added) ... ok
+test_network_mode (__main__.RemainingTests.test_network_mode) ... ok
+test_prestart_bytes_changed (__main__.RemainingTests.test_prestart_bytes_changed) ... ok
+test_reviewed_catalog_pin (__main__.RemainingTests.test_reviewed_catalog_pin) ... ok
+test_socket_redirected (__main__.RemainingTests.test_socket_redirected) ... ok
+test_source_access_is_four_public_files_only (__main__.RemainingTests.test_source_access_is_four_public_files_only) ... ok
+test_stopped_notify_watchdog_is_runtime_state (__main__.RemainingTests.test_stopped_notify_watchdog_is_runtime_state) ... ok
+test_stopped_signer (__main__.RemainingTests.test_stopped_signer) ... ok
+test_unit_bytes_changed (__main__.RemainingTests.test_unit_bytes_changed) ... ok
+test_unreviewed_override (__main__.RemainingTests.test_unreviewed_override) ... ok
+test_watchdog_different_positive_interval_stays_mismatch (__main__.RemainingTests.test_watchdog_different_positive_interval_stays_mismatch) ... ok
+test_writable_material (__main__.RemainingTests.test_writable_material) ... ok
+test_zero_watchdog_requires_independent_drain (__main__.RemainingTests.test_zero_watchdog_requires_independent_drain) ... ok
+test_exact_full_scope (__main__.CompositionTests.test_exact_full_scope) ... ok
+test_missing_one_old_disabled_unit (__main__.CompositionTests.test_missing_one_old_disabled_unit) ... ok
+test_extra_unit (__main__.CompositionTests.test_extra_unit) ... ok
+test_missing_source (__main__.CompositionTests.test_missing_source) ... ok
+test_extra_source_cannot_self_authorize (__main__.CompositionTests.test_extra_source_cannot_self_authorize) ... ok
+test_changed_control (__main__.CompositionTests.test_changed_control) ... ok
+test_changed_operation (__main__.CompositionTests.test_changed_operation) ... ok
+test_changed_plan_baseline (__main__.CompositionTests.test_changed_plan_baseline) ... ok
+test_changed_inventory_not_accepted (__main__.CompositionTests.test_changed_inventory_not_accepted) ... ok
+test_source_drift_after_composition (__main__.CompositionTests.test_source_drift_after_composition) ... ok
+test_snapshot_is_not_authority (__main__.CompositionTests.test_snapshot_is_not_authority) ... ok
+test_callbacks_share_same_parent_and_inventory (__main__.CompositionTests.test_callbacks_share_same_parent_and_inventory) ... ok
+test_controls_are_ready_before_suppression (__main__.CompositionTests.test_controls_are_ready_before_suppression) ... ok
+test_suppressed_requires_live_fence_and_drain_check (__main__.CompositionTests.test_suppressed_requires_live_fence_and_drain_check) ... ok
+
+----------------------------------------------------------------------
+Ran 39 tests in 0.153s
+
+OK

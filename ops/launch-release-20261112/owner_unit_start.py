@@ -108,6 +108,8 @@ class OwnerUnitStart:
                 expected['DropInPaths']=sorted(expected['DropInPaths']+[str(runtime_dropin[0])],key=lambda p:Path(p).name)
             if configuration:
                 observed=observed_units[name][0]
+                if not self.loaded:
+                    expected=H.stopped_configuration(name,expected,observed)
                 if observed!=expected:
                     self.mismatch=dict(unit=name,fields=[k for k in set(observed)|set(expected) if observed.get(k)!=expected.get(k)])
                     raise ValueError('OWNER_START_LOADED_CONFIGURATION')

@@ -1,0 +1,15 @@
+{
+  "status": "passed",
+  "tests": 13,
+  "realSystemd": true,
+  "previousBusinessStagesSynthetic": true,
+  "cleanupConfirmed": true,
+  "sourcePins": {
+    "host_unit_control.py": "d3d87e2ff5b3fb04a453451a39c6b65805885ae9fb9bf9215380f82fbd6ad065",
+    "owner_unit_start.py": "63cbbc85110c21a802da93d9e359986cf961325efb432720737283f426db0c2a",
+    "cooperative_unit_control.py": "c2afdd9dd7a8e337006aeefcda63afe9bdfa47d723797beddfb7951960bec68e",
+    "maintenance_journal.py": "ee8a2aaa4ad02064d12bcc71697d13b6a56f1c3c2daaaeca77464f0c8367f3f5",
+    "deployment_lease.py": "994ff96e6218e77d5176157366d2714c169fafd2b49a8a8d706f6bc8c206477f",
+    "test_owner_start_units.py": "0fba1a2e890cff07c71fa850f44657a905fd148e3ab8de05f2df1adba4b72e03"
+  }
+}

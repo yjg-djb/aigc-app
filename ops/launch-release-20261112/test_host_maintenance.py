@@ -90,7 +90,7 @@ def linux_main(root, source_pins):
     def source_ok():return all(pin((root/name).read_bytes())==value for name,value in source_pins.items())
     cases=[];clean=True
     for scenario in ('success','source-drift','unlisted-dropin','wrong-loaded-config',
-        'reload-response-lost','run-guard-revoked','ready-after-preparation','controller-killed'):
+        'reload-response-lost','run-guard-revoked','ready-after-preparation','controller-killed','full-size'):
         row=dict(case=scenario,status='running');base=root/scenario;base.mkdir(mode=0o700)
         private=base/'deployment';private.mkdir(mode=0o700)
         gate=base/'admission-open';gate.write_bytes(b'open');owner=base/'owner.json';post=base/'stop.py'
@@ -98,6 +98,13 @@ def linux_main(root, source_pins):
         names={key:prefix+'-'+key+suffix for key,suffix in (('main','.service'),('recovery','.service'),
             ('backup','.service'),('backup-timer','.timer'),('external','.service'),('external-timer','.timer'),
             ('signer','.service'),('probe','.service'))}
+        if scenario=='full-size':
+            for i in range(40):
+                key='legacy'+str(i)
+                names[key]=prefix+'-'+key+'.service'
+                names[key+'-timer']=prefix+'-'+key+'.timer'
+            names['extra-observe']=prefix+'-extra-observe.service'
+            assert len(names)==89
         child=None;readfd=None;fence_root=None;created=[];overlays=[]
         try:
             progress=M.canonical(dict(format='ido-ai-deployment-progress-v1',executionId=L.EXECUTION,
@@ -134,6 +141,8 @@ os.chmod(t,0o600);os.replace(t,p);fd=os.open(p.parent,os.O_DIRECTORY);os.fsync(f
                     text='[Unit]\n[Timer]\nOnActiveSec=600\nUnit='+names[key.removesuffix('-timer')]+'\n'
                 else:
                     text='[Unit]\n[Service]\nType=exec\nRestart=no\nTimeoutStopSec=3\nExecStart=/usr/bin/sleep 600\n'
+                    if scenario=='full-size' and key=='main':
+                        text="[Unit]\n[Service]\nType=notify\nNotifyAccess=all\nWatchdogSec=10min\nRestart=no\nTimeoutStopSec=3\nExecStart=/bin/sh -c '/usr/bin/systemd-notify --ready; exec /usr/bin/sleep 600'\n"
                     if key=='main':text+='ExecStopPost=/usr/bin/python3 -I -B '+str(post)+' '+str(owner)+'\n'
                 path=H.SYSTEMD/name;raw=text.encode();H.new_file(path,raw,0o644);created.append(path);pins[str(path)]=M.sha(raw)
             systemctl('daemon-reload')
@@ -144,7 +153,7 @@ os.chmod(t,0o600);os.replace(t,p);fd=os.open(p.parent,os.O_DIRECTORY);os.fsync(f
             F.MAIN,F.RECOVERY,F.UNITS=names['main'],names['recovery'],(names['main'],names['recovery'])
             contract=dict(format='ido-launch0149-host-units-v1',operationId=plan['operationId'],
                 triggerInventorySha256=M.sha(full),sources=pins,units=[dict(name=name,
-                    control=('observe' if key in ('recovery','signer','probe') else 'stop' if key.startswith('external') else 'fence'),
+                    control=('observe' if key in ('recovery','signer','probe','extra-observe') else 'stop' if key.startswith(('external','legacy')) else 'fence'),
                     configuration=H.configuration(name)) for key,name in names.items()])
             if scenario=='wrong-loaded-config':contract['units'][0]['configuration']['service']['Restart']='always'
             contract_raw=M.canonical(contract)
@@ -206,7 +215,7 @@ os.chmod(t,0o600);os.replace(t,p);fd=os.open(p.parent,os.O_DIRECTORY);os.fsync(f
                 if journal:journal.close()
                 if lease:lease.close()
                 os._exit(0)
-            os.close(writefd);chunks=[];deadline=time.monotonic()+90
+            os.close(writefd);chunks=[];deadline=time.monotonic()+(600 if scenario=='full-size' else 90)
             while True:
                 assert time.monotonic()<deadline,'CHILD_TIMEOUT'
                 ready,_,_=select.select([readfd],[],[],1)
@@ -242,6 +251,12 @@ os.chmod(t,0o600);os.replace(t,p);fd=os.open(p.parent,os.O_DIRECTORY);os.fsync(f
                 for key in ('main','backup','external'):
                     assert ['ConditionPathExists',False,True,str(fence_root/'active')] in H.configuration(names[key])['Conditions']
                 row.update(manualAndDependencyStartsDenied=True,persistentFenceAfterControllerExit=True,signerKeptRunning=True)
+                if scenario=='full-size':
+                    extra=[name for key,name in names.items() if key.startswith('legacy')]
+                    assert len(extra)==80 and all(C.drained(C.observe(n)) for n in extra)
+                    assert all(systemctl('start',n,check=False).returncode!=0 for n in extra)
+                    row.update(contractUnits=89,additionalHistoricalUnits=80,allHistoricalUnitsDrainedAndFenced=True)
+
             row['status']='passed'
         except BaseException as error:
             row.update(status='failed',errorType=type(error).__name__,error=str(error)[:1600])

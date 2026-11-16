@@ -1,0 +1,25 @@
+test_agent_failure_retains_api_and_no_runtime (__main__.PrepareTests.test_agent_failure_retains_api_and_no_runtime) ... ok
+test_api_failure_never_calls_agent (__main__.PrepareTests.test_api_failure_never_calls_agent) ... ok
+test_bad_public_refused_before_build (__main__.PrepareTests.test_bad_public_refused_before_build) ... ok
+test_bad_web_refused_before_build (__main__.PrepareTests.test_bad_web_refused_before_build) ... ok
+test_candidate_disappears (__main__.PrepareTests.test_candidate_disappears) ... ok
+test_context_changes_after_api (__main__.PrepareTests.test_context_changes_after_api) ... ok
+test_cross_source_refused (__main__.PrepareTests.test_cross_source_refused) ... ok
+test_engine_changes_after_api (__main__.PrepareTests.test_engine_changes_after_api) ... ok
+test_host_input_pins (__main__.PrepareTests.test_host_input_pins) ... ok
+test_ledger_bytes_mismatch (__main__.PrepareTests.test_ledger_bytes_mismatch) ... ok
+test_ledger_semantic_mismatch (__main__.PrepareTests.test_ledger_semantic_mismatch) ... ok
+test_no_service_side_effect_receipt_allowed (__main__.PrepareTests.test_no_service_side_effect_receipt_allowed) ... ok
+test_nonempty_job_refused (__main__.PrepareTests.test_nonempty_job_refused) ... ok
+test_replay_joins_two_results_and_exact_runtime (__main__.PrepareTests.test_replay_joins_two_results_and_exact_runtime) ... ok
+test_runtime_changes_after_api (__main__.PrepareTests.test_runtime_changes_after_api) ... ok
+test_scope_cannot_upgrade_replay (__main__.PrepareTests.test_scope_cannot_upgrade_replay) ... ok
+test_web_member_corruption (__main__.PrepareTests.test_web_member_corruption) ... ok
+test_wrong_agent_layers (__main__.PrepareTests.test_wrong_agent_layers) ... ok
+test_wrong_api_layer_count (__main__.PrepareTests.test_wrong_api_layer_count) ... ok
+test_wrong_baseline_image (__main__.PrepareTests.test_wrong_baseline_image) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 2.669s
+
+OK
