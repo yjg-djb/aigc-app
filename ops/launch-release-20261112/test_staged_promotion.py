@@ -3,6 +3,7 @@
 The real phase transition and owner methods run without touching any host service.
 Linux/real-database integration is recorded separately, never inferred here.
 """
+import json
 import copy
 import importlib.util
 import os
@@ -88,7 +89,7 @@ class PromotionFlowTests(unittest.TestCase):
                 self.value=P.advance(self.value,state,phase,**kw)
                 events.append('phase-'+phase)
         owner.phase=Phase()
-        services={role:dict(container_name=role,environment={},networks=[],restart='no') for role in P.SERVICES}
+        services={role:dict(container_name=role,image='f'*64,environment={},networks=[],restart='no') for role in P.SERVICES}
         plan=dict(compose=dict(services=services),networks={role:dict(name=role) for role in P.ALL_NETWORKS},
             volumes={role:dict(name=name) for role,name in state['resources']['volume'].items()})
         db=copy.deepcopy(plan);db['compose']['services']={role:services[role] for role in P.ROLES}
@@ -104,7 +105,18 @@ class PromotionFlowTests(unittest.TestCase):
         def verify_container(value,plan,role,*args,**kw):
             assert value['Id']==state['resources']['container'][role] and value['Name']=='/'+role
             if kw.get('running'):assert value['State']['Running']
-        owner.D=types.SimpleNamespace(RUNTIME=types.SimpleNamespace(render_template=lambda *_:copy.deepcopy(plan)),verify_container=verify_container)
+        def bounded_command(args,timeout):
+            # This fixture models only Docker's multi-inspect response. Lifecycle
+            # failure injection and real owner promotion checks remain below.
+            assert args[0] in ('container','image') and args[1]=='inspect' and 0<len(args[2:])<=6
+            rows=[inspect('container',identifier) if args[0]=='container' else dict(Id=identifier) for identifier in args[2:]]
+            return json.dumps(rows).encode()
+        def decode(raw,limit):
+            assert len(raw)<=limit;return json.loads(raw)
+        def verify_image(row,expected):
+            assert row['Id']==expected;return row
+        owner.D=types.SimpleNamespace(RUNTIME=types.SimpleNamespace(render_template=lambda *_:copy.deepcopy(plan),decode=decode),
+            LIMIT=4*1024*1024,bounded_command=bounded_command,verify_image=verify_image,verify_container=verify_container)
         class Client:
             _plan=copy.deepcopy(db)
             @property

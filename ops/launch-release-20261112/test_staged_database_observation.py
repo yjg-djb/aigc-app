@@ -15,6 +15,8 @@ class DatabaseObservationTests(unittest.TestCase):
         for role in F.O.ROLES:owner.plan['compose']['services'][role]['environment']={'POSTGRES_USER':'test_owner','POSTGRES_DB':role.replace('-','_')}
         calls=[]
         def command(args,timeout=30):
+            if args[1]=='inspect':return owner.D.bounded_command(args,timeout=timeout)
+            assert args[:2]==['container','exec']
             calls.append(args)
             role=next(role for role,row in owner.phase.value['containers'].items() if row['id']==args[2])
             value=dict(database=role.replace('-','_'),databaseOid='16384',systemIdentifier='123456789',serverVersion=160004,
@@ -52,7 +54,8 @@ class DatabaseObservationTests(unittest.TestCase):
 
     def test_oversized_extra_and_duplicate_output_refused(self):
         for raw in (b'x'*16385,b'{"database":"x","database":"y"}',b'{"extra":true}'):
-            owner,calls=self.fixture();owner.command=lambda *a,**k:raw
+            owner,calls=self.fixture();original=owner.command
+            owner.command=lambda args,timeout=30:raw if args[:2]==['container','exec'] else original(args,timeout=timeout)
             with self.assertRaisesRegex(ValueError,'STAGED_DB_OBSERVATION_INVALID'):owner.observe_database_quiescence()
 
     def test_cannot_observe_after_promotion_has_been_claimed(self):

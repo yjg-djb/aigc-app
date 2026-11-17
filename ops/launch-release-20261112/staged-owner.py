@@ -294,6 +294,75 @@ class DbOnlyOwner:
         require(remaining > 0, 'STAGED_STARTUP_DEADLINE_EXCEEDED')
         return remaining
 
+    def inspect_many(self, kind, identifiers):
+        """One guarded read, with exact membership checked for every result.
+
+        Docker inspect supports multiple identifiers. Never include a write,
+        use a partial result, or retain this observation beyond its caller.
+        """
+        require(kind in ('network', 'volume', 'container', 'image'), 'STAGED_INSPECT_KIND')
+        require(type(identifiers) is list and len(identifiers) <= 6
+                and all(type(v) is str and v and not v.startswith('-') for v in identifiers)
+                and len(set(identifiers)) == len(identifiers), 'STAGED_INSPECT_IDENTIFIERS')
+        if not identifiers:
+            return {}
+        raw = self.command([kind, 'inspect', *identifiers])
+        return self.decode_inspections(kind, identifiers, raw)
+
+    def decode_inspections(self, kind, identifiers, raw):
+        rows = self.D.RUNTIME.decode(raw, self.D.LIMIT)
+        key = 'Name' if kind == 'volume' else 'Id'
+        require(type(rows) is list and len(rows) == len(identifiers)
+                and all(type(row) is dict and type(row.get(key)) is str for row in rows),
+                'STAGED_INSPECT_RESULTS')
+        result = {row[key]: row for row in rows}
+        require(len(result) == len(rows) and set(result) == set(identifiers), 'STAGED_INSPECT_MEMBERS')
+        return result
+
+    def images(self, roles):
+        expected = {role: self.plan['compose']['services'][role]['image'] for role in roles}
+        values = self.inspect_many('image', list(dict.fromkeys(expected.values())))
+        return {role: self.D.verify_image(values[identifier], identifier) for role, identifier in expected.items()}
+
+    def absent_many(self, kind, names):
+        require(kind in ('container', 'network') and type(names) is list and 0 < len(names) <= 6
+                and all(type(v) is str and v for v in names) and len(set(names)) == len(names),
+                'STAGED_ABSENCE_SCOPE')
+        raw = self.command([kind, 'ls', *(['--all'] if kind == 'container' else []), '--format', '{{json .}}'])
+        require(len(raw) <= self.D.LIMIT, 'STAGED_ABSENCE_LIMIT')
+        for line in raw.splitlines():
+            row = self.D.RUNTIME.decode(line, self.D.LIMIT)
+            actual = row['Names'] if kind == 'container' else row['Name']
+            require(actual not in names, 'STAGED_NAME_ALREADY_EXISTS')
+
+    def resource_snapshot(self, network_ids, volume_names):
+        """Bracket a fixed read-only group; results stay private until rechecked.
+
+        Only inspect and per-volume peer listing can appear in this group.
+        Every Docker call retains local phase/state/cancellation/deadline checks.
+        Root authorizes before and after; no create, start, credentials or journal
+        write occurs between those grants. Stop-only recovery uses command().
+        """
+        state = copy.deepcopy(self.journal.snapshot)
+        require(network_ids == list(state['resources']['network'].values())
+                and volume_names == list(state['resources']['volume'].values()), 'STAGED_RESOURCE_READ_SCOPE')
+        require(self.phase.value['phase'] not in ('stopping', 'stopped', 'recovery-required'), 'STAGED_RESOURCE_READ_PHASE')
+        queries = ([('networks', ['network', 'inspect', *network_ids])] if network_ids else [])
+        queries += [('volumes', ['volume', 'inspect', *volume_names])]
+        queries += [(name, ['container', 'ls', '-aq', '--no-trunc', '--filter', 'volume=' + name]) for name in volume_names]
+        def check():
+            self.guard()
+            require(self.journal.snapshot == state and not self._cancelled(), 'STAGED_RESOURCE_READ_CHANGED')
+            return self.startup_remaining() if self.startup_deadline is not None else 30
+        check(); self.external_guard('run'); check()
+        result = {}
+        for name, args in queries:
+            remaining = check()
+            result[name] = self.D.bounded_command(args, timeout=min(30, remaining))
+            check()
+        self.external_guard('run'); check()
+        return result
+
     def resources(self, *, allow_confirmed_absent=False):
         state = self.journal.snapshot
         recovery = self.R.Recovery(self.journal, command=self.command) if allow_confirmed_absent else None
@@ -305,18 +374,26 @@ class DbOnlyOwner:
             value = recovery._present(kind, self.R.STATE.name(self.journal.id, role), identifier)
             require(value in (None, identifier), 'STAGED_RECORDED_ID_CHANGED')
             return value is not None
-        networks = {role: self.client._inspect('network', identifier) for role, identifier in state['resources']['network'].items()
-                    if present('network', role, identifier)}
+        selected_networks = {role: identifier for role, identifier in state['resources']['network'].items()
+                             if present('network', role, identifier)}
+        batch = None if allow_confirmed_absent else self.resource_snapshot(
+            list(selected_networks.values()), list(state['resources']['volume'].values()))
+        network_rows = (self.inspect_many('network', list(selected_networks.values())) if batch is None else
+                        self.decode_inspections('network', list(selected_networks.values()), batch['networks']) if selected_networks else {})
+        networks = {role: network_rows[identifier] for role, identifier in selected_networks.items()}
         current_containers = {role: identifier for role, identifier in state['resources']['container'].items()
                               if present('container', role, identifier)}
-        volumes = {role: self.client._inspect('volume', name) for role, name in state['resources']['volume'].items()}
+        volume_rows = (self.inspect_many('volume', list(state['resources']['volume'].values())) if batch is None else
+                       self.decode_inspections('volume', list(state['resources']['volume'].values()), batch['volumes']))
+        volumes = {role: volume_rows[name] for role, name in state['resources']['volume'].items()}
         members = {identifier: self.plan['compose']['services'][role]['container_name'] for role, identifier in current_containers.items()}
         for role, network in networks.items():
             self.D.verify_network(network, self.plan['networks'][role], members)
             require(network['Id'] == state['resources']['network'][role], 'STAGED_NETWORK_ID')
         for role, volume in volumes.items():
             self.D.verify_volume(volume, self.plan['volumes'][role])
-            peers = self.command(['container', 'ls', '-aq', '--no-trunc', '--filter', 'volume=' + volume['Name']]).decode().split()
+            peers = (self.command(['container', 'ls', '-aq', '--no-trunc', '--filter', 'volume=' + volume['Name']])
+                     if batch is None else batch[volume['Name']]).decode().split()
             expected = [current_containers[role]] if role in current_containers else []
             require(peers == expected, 'STAGED_FOREIGN_VOLUME_OWNER')
         return networks, volumes
@@ -340,11 +417,9 @@ class DbOnlyOwner:
         secret = None
         try:
             self.resources()
-            for role in ROLES:
-                self.client.image(role)
-                self.client._absent('container', self.plan['compose']['services'][role]['container_name'])
-            for role in NETWORKS:
-                self.client._absent('network', self.plan['networks'][role]['name'])
+            self.images(ROLES)
+            self.absent_many('container', [self.plan['compose']['services'][role]['container_name'] for role in ROLES])
+            self.absent_many('network', [self.plan['networks'][role]['name'] for role in NETWORKS])
             self.journal.status('starting')
             for role in NETWORKS:
                 self.client.create_network(role)
@@ -425,9 +500,11 @@ class DbOnlyOwner:
         require(not self._cancelled(), 'STAGED_CANCELLED')
         networks, volumes = self.resources()
         state = self.journal.snapshot
+        containers = self.inspect_many('container', [state['resources']['container'][role] for role in ROLES])
+        images = self.images(ROLES)
         for role in ROLES:
-            value = self.client._inspect('container', state['resources']['container'][role])
-            self.D.verify_container(value, self.plan, role, self.client.image(role), networks, volumes, running=True)
+            value = containers[state['resources']['container'][role]]
+            self.D.verify_container(value, self.plan, role, images[role], networks, volumes, running=True)
             require(config_digest(value) == self.phase.value['containers'][role]['configSha256']
                     and value['State'].get('Health', {}).get('Status') == 'healthy', 'STAGED_DB_NOT_HEALTHY')
         self.guard()
