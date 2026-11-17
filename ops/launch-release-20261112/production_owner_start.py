@@ -42,9 +42,10 @@ class MaintenanceOwnerStart:
             verify_completed=verify_completed,custody=custody)
 
     def _guard(self):
-        require(self.guard() is True, 'GUARD')
-        self.newer.recheck()
-        return True
+        with self.journal.lease.readonly_sources():
+            require(self.guard() is True, 'GUARD')
+            self.newer.recheck()
+            return True
 
     def verify_ready(self, state):
         """Inspect engine, original volumes, networks, container spec and health.
@@ -52,42 +53,43 @@ class MaintenanceOwnerStart:
         This is process/container readiness, not SQL schema, restore, or business
         acceptance. Later promotion may add four services; these DB IDs stay fixed.
         """
-        self._guard()
-        r, s = self.resources, self.s
-        require(r.before is not None and r.volumes is not None and r.engine_id() == r.engine, 'ENGINE_BASELINE')
-        require(r.read_state(self.newer) == state and state['pending'] is None, 'STATE_SNAPSHOT')
-        O = self.newer.modules['linux-docker']
-        plan = O.RUNTIME.render_template(s['executionId'], s['authoritySha256'])
-        containers = state['resources']['container']; networks = state['resources']['network']
-        prior = self.server.ready if self.server is not None else None
-        if prior is None:
-            require(set(containers) == {'app-db', 'identity-db'}
-                    and set(networks) == {'app-data', 'identity-data'}, 'DATABASE_ONLY')
-        else:
-            require({'app-db', 'identity-db'} <= set(containers) <= set(plan['compose']['services'])
-                    and {'app-data', 'identity-data'} <= set(networks) <= set(plan['networks']), 'RESOURCE_SCOPE')
-            require({k: containers[k] for k in ('app-db', 'identity-db')} == prior['databaseIds'], 'DATABASE_REPLACED')
-        require(state['resources']['volume'] == r.before['resources']['volume']
-                and r.volume_projection() == r.volumes, 'ORIGINAL_VOLUMES')
-        network_rows = r.inspect_many('network', list(networks.values()))
-        volume_rows = r.inspect_many('volume', list(state['resources']['volume'].values()))
-        network_values = {role: network_rows[identifier] for role, identifier in networks.items()}
-        volume_values = {role: volume_rows[name] for role, name in state['resources']['volume'].items()}
-        database_rows = r.inspect_many('container', [containers[role] for role in ('app-db', 'identity-db')])
-        image_ids = list(dict.fromkeys(plan['compose']['services'][role]['image'] for role in ('app-db', 'identity-db')))
-        image_rows = r.inspect_many('image', image_ids, successor=self.newer)
-        for role in ('app-db', 'identity-db'):
-            value = database_rows[containers[role]]
-            image = image_rows[plan['compose']['services'][role]['image']]
-            require(value['Id'] == containers[role], 'DATABASE_ID')
-            O.verify_container(value, plan, role, image, network_values, volume_values, running=True)
-            require(value['State'].get('Health', {}).get('Status') == 'healthy', 'DATABASE_HEALTH')
-        require(r.engine_id() == r.engine and r.read_state(self.newer) == state
-                and r.volume_projection() == r.volumes, 'READY_CHANGED')
-        self._guard()
-        return dict(databaseReady=True, databaseIds={k: containers[k] for k in ('app-db', 'identity-db')},
-            volumeNames=state['resources']['volume'], runtimePins=self.newer.pins,
-            mainPid=K.manager(s['main'])['MainPID'])
+        with self.journal.lease.readonly_sources():
+            self._guard()
+            r, s = self.resources, self.s
+            require(r.before is not None and r.volumes is not None and r.engine_id() == r.engine, 'ENGINE_BASELINE')
+            require(r.read_state(self.newer) == state and state['pending'] is None, 'STATE_SNAPSHOT')
+            O = self.newer.modules['linux-docker']
+            plan = O.RUNTIME.render_template(s['executionId'], s['authoritySha256'])
+            containers = state['resources']['container']; networks = state['resources']['network']
+            prior = self.server.ready if self.server is not None else None
+            if prior is None:
+                require(set(containers) == {'app-db', 'identity-db'}
+                        and set(networks) == {'app-data', 'identity-data'}, 'DATABASE_ONLY')
+            else:
+                require({'app-db', 'identity-db'} <= set(containers) <= set(plan['compose']['services'])
+                        and {'app-data', 'identity-data'} <= set(networks) <= set(plan['networks']), 'RESOURCE_SCOPE')
+                require({k: containers[k] for k in ('app-db', 'identity-db')} == prior['databaseIds'], 'DATABASE_REPLACED')
+            require(state['resources']['volume'] == r.before['resources']['volume']
+                    and r.volume_projection() == r.volumes, 'ORIGINAL_VOLUMES')
+            network_rows = r.inspect_many('network', list(networks.values()))
+            volume_rows = r.inspect_many('volume', list(state['resources']['volume'].values()))
+            network_values = {role: network_rows[identifier] for role, identifier in networks.items()}
+            volume_values = {role: volume_rows[name] for role, name in state['resources']['volume'].items()}
+            database_rows = r.inspect_many('container', [containers[role] for role in ('app-db', 'identity-db')])
+            image_ids = list(dict.fromkeys(plan['compose']['services'][role]['image'] for role in ('app-db', 'identity-db')))
+            image_rows = r.inspect_many('image', image_ids, successor=self.newer)
+            for role in ('app-db', 'identity-db'):
+                value = database_rows[containers[role]]
+                image = image_rows[plan['compose']['services'][role]['image']]
+                require(value['Id'] == containers[role], 'DATABASE_ID')
+                O.verify_container(value, plan, role, image, network_values, volume_values, running=True)
+                require(value['State'].get('Health', {}).get('Status') == 'healthy', 'DATABASE_HEALTH')
+            require(r.engine_id() == r.engine and r.read_state(self.newer) == state
+                    and r.volume_projection() == r.volumes, 'READY_CHANGED')
+            self._guard()
+            return dict(databaseReady=True, databaseIds={k: containers[k] for k in ('app-db', 'identity-db')},
+                volumeNames=state['resources']['volume'], runtimePins=self.newer.pins,
+                mainPid=K.manager(s['main'])['MainPID'])
 
     def start(self, *, pulse=None):
         require(pulse is None or callable(pulse), 'PULSE_CALLBACK')

@@ -56,7 +56,12 @@ def manager(unit):
     require(r.returncode==0 and len(r.stdout)<8192,'MANAGER')
     value=dict(line.split('=',1) for line in r.stdout.decode().splitlines())
     require(set(value)==set(fields) and value['Id']==unit and value['MainPID'].isdigit()
-        and value['ControlPID'].isdigit() and re.fullmatch('[a-f0-9]{32}',value['InvocationID']) is not None,'MANAGER_IDENTITY')
+        and value['ControlPID'].isdigit(),'MANAGER_IDENTITY')
+    # A never-started sibling legitimately has no invocation. It cannot own
+    # this caller; the selected live unit must still match PID + invocation.
+    inactive_empty=(value['InvocationID']=='' and value['MainPID']==value['ControlPID']=='0'
+        and value['ActiveState'] in ('inactive','failed'))
+    require(inactive_empty or re.fullmatch('[a-f0-9]{32}',value['InvocationID']) is not None,'MANAGER_IDENTITY')
     return value
 
 
@@ -67,6 +72,7 @@ class Client:
         require(state['executionId']==s['executionId'] and state['authoritySha256']==s['authoritySha256']
             and state['runtimeTemplateSha256']==s['runtimePins']['template'],'STOP_SCOPE')
         invocation=os.environ.get('INVOCATION_ID','')
+        require(re.fullmatch('[a-f0-9]{32}',invocation) is not None,'STOP_INVOCATION')
         for unit in (s['main'],s['recovery']):
             value=manager(unit)
             if value['InvocationID']==invocation and str(os.getpid()) in (value['MainPID'],value['ControlPID']):return True
@@ -134,10 +140,11 @@ class RootControl:
         self.listener.bind(str(path));os.chown(path,0,selection['gid']);os.chmod(path,0o660)
         self.socket_identity=path.lstat();self.listener.listen(4);self.listener.settimeout(.1)
     def guard(self):
-        require(not self.failed and self.enabled and self.s['rootProcess']==process(os.getpid()),'NOT_ENABLED')
-        self.journal._check();self.journal._run_allowed('verify-maintenance-db')
-        require(self.authenticate() is True,'AUTHENTICATION')
-        self.journal._run_allowed('verify-maintenance-db')
+        with self.journal.lease.readonly_sources():
+            require(not self.failed and self.enabled and self.s['rootProcess']==process(os.getpid()),'NOT_ENABLED')
+            self.journal._check();self.journal._run_allowed('verify-maintenance-db')
+            require(self.authenticate() is True,'AUTHENTICATION')
+            self.journal._run_allowed('verify-maintenance-db')
     def serve_one(self):
         try:channel,_=self.listener.accept()
         except socket.timeout:return False

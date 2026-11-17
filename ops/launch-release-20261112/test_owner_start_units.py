@@ -148,7 +148,6 @@ class StartTests(unittest.TestCase):
         H.new_file(path,raw,0o444);H.command(['/usr/bin/systemctl','daemon-reload'])
         value=H.command(['/usr/bin/systemctl','show','--value','--property=RuntimeMaxUSec','--',self.names['main']])
         self.assertEqual(value.strip(),b'infinity')
-        with self.assertRaisesRegex(ValueError,'LOADED_CONFIGURATION'):self.start.verify()
         self.assertTrue(self.start.verify(runtime_dropin=(path,raw)))
         path.write_bytes(b'[Service]\nRuntimeMaxSec=1\n')
         with self.assertRaisesRegex(ValueError,'RUNTIME_DROPIN'):self.start.verify(runtime_dropin=(path,raw))
@@ -160,6 +159,41 @@ class StartTests(unittest.TestCase):
             self.start.verify(runtime_dropin=(path,b'[Service]\nRuntimeMaxSec=infinity\n'))
         self.assertFalse(self.start.dispatched);self.blocked_other()
 
+
+    def test_runtime_dropin_without_explicit_selection_poisoned(self):
+        self.start.dispatch(self.token())
+        folder=Path('/run/systemd/system')/(self.names['main']+'.d');folder.mkdir(mode=0o755)
+        path=folder/'zzzz-0149-runtime-handoff.conf'
+        H.new_file(path,b'[Service]\nRuntimeMaxSec=infinity\n',0o444)
+        H.command(['/usr/bin/systemctl','daemon-reload'])
+        with self.assertRaisesRegex(ValueError,'LOADED_CONFIGURATION'):self.start.verify()
+        self.assertTrue(self.lease.poisoned)
+        with self.assertRaisesRegex(ValueError,'NOT_HELD'):self.start.verify(runtime_dropin=(path,path.read_bytes()))
+
+    def test_verify_has_fresh_source_boundaries(self):
+        scans=[]
+        self.lease.verify_sources=lambda:(scans.append(1) or True)
+        for _ in range(2):
+            before=len(scans);self.assertTrue(self.start.verify());self.assertEqual(len(scans)-before,2)
+
+    def test_source_change_in_authenticator_refuses_return(self):
+        source=self.base/'scope-source';source.write_bytes(b'original')
+        self.lease.verify_sources=lambda:source.read_bytes()==b'original'
+        def changed(*_):source.write_bytes(b'changed');return True
+        self.start.authenticate=changed
+        with self.assertRaisesRegex(ValueError,'SOURCE_AUTHENTICATION'):self.start.verify()
+        self.assertTrue(self.lease.poisoned)
+
+    def test_readonly_scope_cannot_record(self):
+        with self.assertRaisesRegex(ValueError,'DISPATCH_IN_READONLY_SCOPE'):
+            with self.lease.readonly_sources():self.start.record('forbidden.json',{})
+        self.assertFalse(self.start.root.exists())
+
+    def test_readonly_scope_cannot_dispatch(self):
+        token=self.token()
+        with self.assertRaisesRegex(ValueError,'DISPATCH_IN_READONLY_SCOPE'):
+            with self.lease.readonly_sources():self.start.dispatch(token)
+        self.assertFalse(self.start.used);self.assertFalse(self.start.dispatched)
 
 class OldNotifyTests(StartTests):
     old_notify=True
