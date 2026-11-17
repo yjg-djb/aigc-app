@@ -18,5 +18,14 @@
   "followupFixtureUnitsAndFenceRemoved": true,
   "cleanupFixBoundedTestPassed": true,
   "cleanupFixFullChainRetested": false,
-  "remainingNormalRehearsal": "host-entry-and-prepare-with-received-old-host-inputs-including-terminal-cleanup"
+  "remainingNormalRehearsal": "host-entry-and-prepare-with-received-old-host-inputs-including-terminal-cleanup",
+  "lastServerExportResult": {
+    "status": "refused",
+    "code": "FileExistsError",
+    "servicesChanged": false,
+    "databaseWrites": 0,
+    "deploymentReady": false,
+    "automaticCleanup": false
+  },
+  "existingExportCheckPending": true
 }

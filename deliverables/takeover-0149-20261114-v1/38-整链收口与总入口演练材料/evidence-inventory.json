@@ -3,9 +3,21 @@
     "bytes": 131208,
     "sha256": "ad7e6184e7022cb8b860457776bf58ea91e180d2736dc2464775931e833e10b6"
   },
+  "38-服务器返回-FileExistsError.json": {
+    "bytes": 148,
+    "sha256": "8061b96135736b7e931153311dcd2dd842a1f6d7d45c0e30040274730ab7cdbf"
+  },
   "38-结果与第四项剩余阻塞.md": {
-    "bytes": 5740,
-    "sha256": "78f32f2912245828975f99983b4af99998235059f2e6d551f4bb07c57194a8fb"
+    "bytes": 7311,
+    "sha256": "e1eef7621b16d82bf3b095af7a388e125da1a2b492334236106e0d873481859c"
+  },
+  "38a-command-validation.json": {
+    "bytes": 312,
+    "sha256": "848aa50a5bc92eb5fa2fe7b5e8f19c57c7fbc8653cdeb9419cc38499920598e8"
+  },
+  "38a-现有导出结果核对-只读-sudo.txt": {
+    "bytes": 4042,
+    "sha256": "7e14427ec4d59fc79fc476750addcfb960e77e6f92b68448573feeced489dbb2"
   },
   "bootstrap.py": {
     "bytes": 131096,
@@ -83,6 +95,10 @@
     "bytes": 245,
     "sha256": "488712bb2860dd89b15f5ddbb8c3b58f845b3fea264faed4b135095233212002"
   },
+  "existing-export-check.json": {
+    "bytes": 227,
+    "sha256": "26cc085fa6e475e5fc60200a07bbb2c9aedaa94f481a5dbee2139a8f6fdc2458"
+  },
   "export-test.stdout": {
     "bytes": 955,
     "sha256": "28bb81f80b5e2a3cdd1e0d1d4f0438c3210b73b7fdc6ba536ea26cfdbf58604c"
@@ -131,13 +147,17 @@
     "bytes": 189,
     "sha256": "d8bc424fcc1c8c47ec51d1457a3374510978f6d6c1cdeb41f9f43f768f285353"
   },
+  "receipt-binding-check.json": {
+    "bytes": 150,
+    "sha256": "6675f48588c6b86ad4cde1c42511bbc7c859b0db9ac63f82991c72a06ffd336f"
+  },
   "received-source-check.json": {
     "bytes": 402,
     "sha256": "98286291f2c15dbf4d6f6577e3a8a5275475864e685e4401218f2dafff6ae0f9"
   },
   "result.json": {
-    "bytes": 750,
-    "sha256": "1fadc908f0fca8b394ad4b0ec30c119a5d644d6cea58a41cb945d3f5d92d3df6"
+    "bytes": 994,
+    "sha256": "e8abcbb17d0f2a335b1d6de33ed7b01e28cd44d12ac2a4000691230b19073f36"
   },
   "run-summary.json": {
     "bytes": 23601,
@@ -295,6 +315,10 @@
     "bytes": 7502,
     "sha256": "8161a4d075a8d8e6669f02afbc1bd61a03818ab1b39706cf4e2ea360405deb2a"
   },
+  "test-helpers/check_existing_export.py": {
+    "bytes": 2862,
+    "sha256": "f0bf71788cd5b369bfce53b55e5ffbc8c3697c4d4bcebe94e0e4bd1654a8a358"
+  },
   "test-helpers/collect_evidence.py": {
     "bytes": 3784,
     "sha256": "63fe19efc7eee4ed2fee93a7b1c935329dca065e254109a223963d145092d6a0"
@@ -306,6 +330,10 @@
   "test-helpers/finish_fixture_cleanup.py": {
     "bytes": 3910,
     "sha256": "defe91fbf76091b0fc0048d1d0eeaf65466a1e6b90ac63d888fc3dca416682c0"
+  },
+  "test-helpers/inspect_existing_export.py": {
+    "bytes": 3940,
+    "sha256": "da15623f4b431bba097e0164b82f622c6a18232e0a7586c4af824d32b00bdd87"
   },
   "test-helpers/probe_cleanup_control.py": {
     "bytes": 2689,
@@ -323,6 +351,10 @@
     "bytes": 2895,
     "sha256": "3fbf9c03693cd9a6799169e51e76a933b799bf11d5578d5a5ea58bdb380abef9"
   },
+  "test-helpers/test_receipt_binding.py": {
+    "bytes": 1211,
+    "sha256": "86838a1e0eebc90836bb236cfa3bac7d1446e306dc778b7c022e3ecf10af6719"
+  },
   "test-helpers/test_received_sources.py": {
     "bytes": 1971,
     "sha256": "18904db3e3aafddb0519db1e7ab1fe38c03dcb4b4d2b9694c01c73d9df1fbeb9"
@@ -332,15 +364,15 @@
     "sha256": "9c23233453c2126042cff58f31d3e8e1a83388df574ea3a9f217b3502cf332db"
   },
   "test-helpers/verify_rehearsal_inputs.py": {
-    "bytes": 4681,
-    "sha256": "53dad919b5f9921470b6cba8b0fd75202b55ab06494547ede8696be08ed64a47"
+    "bytes": 5091,
+    "sha256": "9c67bbfbe4976e497464afea8f8c6d3a7faa31a9a0a514891cb4d56b4888a66f"
   },
   "validation.json": {
     "bytes": 506,
     "sha256": "d3044caa422823bc941bb8e949f99dd454d1ce68e68462aa82b93dff0ef41378"
   },
   "说明.md": {
-    "bytes": 3893,
-    "sha256": "61e532ff660734a693a21d9ba20f90865179f7ce0cdd575c6b13ceaaa97cd2fa"
+    "bytes": 5176,
+    "sha256": "c44e432188dc3b2f332399374ebd8851dfeabde41fe58e16df0ed1a828d208c3"
   }
 }

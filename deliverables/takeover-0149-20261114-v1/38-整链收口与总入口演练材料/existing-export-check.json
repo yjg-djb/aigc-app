@@ -1,0 +1,1 @@
+{"status": "passed", "syntheticCases": ["absent", "incomplete", "complete", "corruption-refused", "symlink-refused-without-read"], "serverExportExamined": false, "temporaryFilesRemovedOnExit": true, "shellSyntaxVerified": true}

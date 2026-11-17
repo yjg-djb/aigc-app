@@ -1,0 +1,1 @@
+{"commandSha256": "7e14427ec4d59fc79fc476750addcfb960e77e6f92b68448573feeced489dbb2", "serverExportExamined": false, "shellSyntaxVerified": true, "status": "passed", "syntheticCases": ["absent", "incomplete", "complete", "corruption-refused", "symlink-refused-without-read"], "temporaryFilesRemovedOnExit": true}

@@ -10,6 +10,15 @@ def file_sha(p):
  with p.open('rb') as f:
   for b in iter(lambda:f.read(1024**2),b''):h.update(b)
  return h.hexdigest()
+
+def verify_returned_receipt(raw,expected):
+ v=json.loads(raw)
+ if expected.get('format')=='ido-0149-existing-export-observation-v1':
+  need(expected.get('status')=='existing-export-files-verified' and expected.get('filesVerified') is True,'RETURN_STATUS')
+  need(hashlib.sha256(raw).hexdigest()==expected.get('receiptSha256'),'RETURN_RECEIPT_DIGEST')
+ else:need(v==expected,'RECEIPT_BINDING')
+ need(v['status']=='exported' and v['format']=='ido-0149-replica-input-export-v1','RECEIPT_FORMAT')
+ return v
 def verify_sources(p):
  with zipfile.ZipFile(p) as z:
   infos=z.infolist();names=[i.filename for i in infos]
@@ -33,7 +42,7 @@ def verify_sources(p):
 def verify(directory,expected,ops):
  need(directory.is_dir() and not directory.is_symlink(),'DIRECTORY')
  receipt=directory/'receipt.json';need(receipt.is_file() and not receipt.is_symlink() and receipt.stat().st_size<=131072,'RECEIPT_FILE')
- v=json.loads(receipt.read_bytes());need(v==expected and v['status']=='exported' and v['format']=='ido-0149-replica-input-export-v1','RECEIPT_BINDING')
+ v=verify_returned_receipt(receipt.read_bytes(),expected)
  # Parse the trusted export's literal specification; importing its Linux-only
  # pwd dependency on the Windows receiver would fail before verification.
  tree=ast.parse(Path(__file__).with_name('export_rehearsal_inputs.py').read_bytes())
