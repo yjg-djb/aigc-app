@@ -1,0 +1,18 @@
+test_additional_secret_file_rejected (__main__.BundleTests.test_additional_secret_file_rejected) ... ok
+test_changed_ciphertext_rejected (__main__.BundleTests.test_changed_ciphertext_rejected) ... ok
+test_deterministic_archive_roundtrip (__main__.BundleTests.test_deterministic_archive_roundtrip) ... ok
+test_duplicate_members_rejected (__main__.BundleTests.test_duplicate_members_rejected) ... C:\Users\pp\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\Lib\zipfile\__init__.py:1625: UserWarning: Duplicate name: 'same'
+  return self._open_to_write(zinfo, force_zip64=force_zip64)
+ok
+test_exact_recovery_members_and_operation (__main__.BundleTests.test_exact_recovery_members_and_operation) ... ok
+test_manifest_pin_and_unlisted_source_rejected (__main__.BundleTests.test_manifest_pin_and_unlisted_source_rejected) ... ok
+test_symlink_member_rejected (__main__.BundleTests.test_symlink_member_rejected) ... ok
+test_traversal_rejected (__main__.BundleTests.test_traversal_rejected) ... ok
+test_corrupt_dump_never_produces_signed_proof (__main__.WindowsTests.test_corrupt_dump_never_produces_signed_proof) ... ok
+test_other_recipient_refused_before_private_key_access (__main__.WindowsTests.test_other_recipient_refused_before_private_key_access) ... ok
+test_real_dpapi_two_signatures_and_ciphertext_custody (__main__.WindowsTests.test_real_dpapi_two_signatures_and_ciphertext_custody) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 15.786s
+
+OK

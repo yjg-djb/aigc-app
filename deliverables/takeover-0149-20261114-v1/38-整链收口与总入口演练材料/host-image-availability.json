@@ -1,0 +1,354 @@
+{
+  "requiredLocalImages": {
+    "api": {
+      "image": "sha256:80e35be3545ec8d2be27de90ead44b31a1f2a93958ff381d482d45639b5c3cea",
+      "present": false,
+      "exactMatch": false
+    },
+    "api-parent": {
+      "image": "sha256:66515b6db4640850f968d6686823e6373e028b05b9eb5474516ff8d9398294e7",
+      "present": false,
+      "exactMatch": false
+    },
+    "agent": {
+      "image": "sha256:d614d73b4d8583c44e2340c1d62c8d854bf06af6f51116be73f0fe21550e79f1",
+      "present": false,
+      "exactMatch": false
+    },
+    "agent-parent": {
+      "image": "sha256:78161170d217f959d7918144e1c190fe2654361a3c93f7d309080ecada944d23",
+      "present": false,
+      "exactMatch": false
+    },
+    "signer": {
+      "image": "sha256:d38f7d52ca0fc1e8b160e65f758dbf3eab033f7ec3f58102ea214f52fee2a8ae",
+      "present": true,
+      "exactMatch": true
+    }
+  },
+  "archivesScanned": 64,
+  "archivesWithRequiredImageBlobs": [],
+  "archiveIdentityIncludesConfigManifestAndIndex": true,
+  "archives": [
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\.tmp\\agent-flatten-local-20261114-v1\\archive-diagnostic\\images.tar",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": true
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\.tmp\\agent-flatten-local-20261114-v1\\archive-restored-v1\\image.tar",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\.tmp\\agent-flatten-local-20261114-v1\\archive-restored-v1\\layer.tar",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\.tmp\\business-release\\expiry-runtime-20260921-v1\\api-image.tar.gz",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": true
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\.tmp\\business-release\\expiry-runtime-20260921-v1\\api-image.tar",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": true
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\.tmp\\crowdfunding-release-20261110\\baseline-export\\unified-release-images-20261107-v1.tar.gz",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\ido-website-20261017\\release-v2\\ido-20261017-6adbab9adf980a9e.tar.gz",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\ops\\ido-website-20261017\\release\\ido-20261017-3619793ac6c475c6.tar.gz",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\deliverables\\takeover-0149-20261114-v1\\24-\u6ce8\u9500\u65e5\u5fd7\u4e0e\u5b8c\u6574\u6062\u590d\u95e8\u7981\\failed-test-permission\\source-snapshots.tar.gz",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\.tmp\\label-archive-366af76fd38c4fc9b88e9bfa3f4d323a\\agent.tar",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": true
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\.tmp\\production-entry-f1eb9b15a38d\\synthetic-acme.tar",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\.tmp\\production-entry-b7a51601be6a\\synthetic-acme.tar",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\.tmp\\production-entry-5f9b4e590788\\synthetic-acme.tar",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\.tmp\\production-entry-227c9f619982\\synthetic-acme.tar",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\deliverables\\studio-personal-photo-20261008-v1\\studio-personal-photo-server-20261008-v1.tar.gz",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\deliverables\\store-photos-release-20261018-images-v1\\store-photos-images-20261018-v1.tar.gz",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\deliverables\\publication-materials-20261008-v1\\publication-materials-server-20261008-v1.tar.gz",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\deliverables\\management-link-fix-20261014-v1\\management-link-server-20261014-v1.tar.gz",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\deliverables\\mainline-release-20261014-v2\\mainline-server-20261014-v2.tar.gz",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\deliverables\\mainline-release-20261014-v1\\mainline-server-20261014-v1.tar.gz",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\deliverables\\mainline-ai-20261017-v2\\mainline-ai-images-20261017-v2.tar.gz",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\deliverables\\mainline-ai-20261017-v1\\mainline-ai-images-20261017-v1.tar.gz",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\deliverables\\feed-recommendations-20261008-v1\\feed-recommendations-server-20261008-v1.tar.gz",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\deliverables\\display-erasure-release-20261106-v2\\display-erasure-api-20261106-v2.tar.gz",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\deliverables\\creation-review9-release-20261020-images-v1\\creation-review9-images-20261020-v1.tar.gz",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\deliverables\\creation-review8-release-20261020-images-v1\\creation-review8-images-20261020-v1.tar.gz",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\deliverables\\creation-review7-release-20261020-images-v1\\creation-review7-images-20261020-v1.tar.gz",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\deliverables\\creation-review6-release-20261019-images-v3\\creation-review6-images-20261019-v3.tar.gz",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\deliverables\\creation-review6-release-20261019-images-v2\\creation-review6-images-20261019-v2.tar.gz",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\deliverables\\creation-review6-release-20261019-images-v1\\creation-review6-images-20261019-v1.tar.gz",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\deliverables\\creation-review5-release-20261019-images-v1\\creation-review5-images-20261019-v1.tar.gz",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\deliverables\\creation-review4-release-20261019-images-v1\\creation-review4-images-20261019-v1.tar.gz",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\deliverables\\creation-review3-release-20261019-images-v1\\creation-review3-images-20261019-v1.tar.gz",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\deliverables\\creation-review28-release-20261104-images-v2\\creation-review28-images-20261104-v2.tar.gz",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\deliverables\\creation-review28-release-20261104-images-v1\\creation-review28-images-20261104-v1.tar.gz",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\deliverables\\creation-review27-release-20261104-images-v1\\creation-review27-images-20261104-v1.tar.gz",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\deliverables\\creation-review26-release-20261103-images-v1\\creation-review26-images-20261103-v1.tar.gz",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\deliverables\\creation-review25-release-20261103-images-v1\\creation-review25-images-20261103-v1.tar.gz",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\deliverables\\creation-review24-release-20261103-images-v1\\creation-review24-images-20261103-v1.tar.gz",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\deliverables\\creation-review23-release-20261103-images-v1\\creation-review23-images-20261103-v1.tar.gz",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\deliverables\\creation-review22-release-20261103-images-v1\\creation-review22-images-20261103-v1.tar.gz",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\deliverables\\creation-review21-release-20261102-images-v1\\creation-review21-images-20261102-v1.tar.gz",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\deliverables\\creation-review2-release-20261019-images-v1\\creation-review2-images-20261019-v1.tar.gz",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\deliverables\\creation-review14-release-20261028-images-v1\\creation-review14-images-20261028-v1.tar.gz",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\deliverables\\creation-review13-release-20261027-images-v1\\creation-review13-images-20261027-v1.tar.gz",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\deliverables\\creation-review12-release-20261026-images-v1\\creation-review12-images-20261026-v1.tar.gz",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\deliverables\\creation-review11-release-20261021-web-v1\\creation-review11-management-web-20261021-v1.tar.gz",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\deliverables\\creation-review11-release-20261021-sources-v1\\creation-review11-sources-20261021-v1.tar.gz",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\deliverables\\creation-review11-release-20261021-runtime-preview-v1\\creation-review11-management-web-20261021-v1.tar.gz",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\deliverables\\creation-review11-release-20261021-images-v2\\creation-review11-images-20261021-v2.tar.gz",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\deliverables\\creation-review11-release-20261021-images-v1\\creation-review11-images-20261021-v1.tar.gz",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\deliverables\\creation-review10-release-20261020-images-v1\\creation-review10-images-20261020-v1.tar.gz",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\deliverables\\creation-review-release-20261019-images-v1\\creation-review-images-20261019-v1.tar.gz",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\deliverables\\creation-fix2-release-20261019-images-v1\\creation-fix2-images-20261019-v1.tar.gz",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\deliverables\\creation-fix-release-20261018-images-v1\\creation-fix-images-20261018-v1.tar.gz",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\deliverables\\composition-release-20261018-images-v1\\composition-images-20261018-v1.tar.gz",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\deliverables\\checkout-direct-20261007-v2\\checkout-server-fix-v2.tar.gz",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\deliverables\\checkout-direct-20261007\\checkout-server-fix.tar.gz",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\.tmp\\service-fixture-images-c1c8056f477a4dd792dc003cb96fda97\\agent-source.tar",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": true
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\.tmp\\service-fixture-images-c1c8056f477a4dd792dc003cb96fda97\\agent-fixture.tar",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\.tmp\\service-fixture-images-09103e20a31b4db893feb053a18379c7\\api-source.tar",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": true
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\.tmp\\service-fixture-images-09103e20a31b4db893feb053a18379c7\\api-fixture.tar",
+      "matchingImageBlobs": [],
+      "invalidTar": true
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\.tmp\\service-fixture-images-09103e20a31b4db893feb053a18379c7\\agent-source.tar",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": true
+    },
+    {
+      "path": "C:\\Users\\pp\\Documents\\Codex\\ido-account-deletion\\.tmp\\service-fixture-images-09103e20a31b4db893feb053a18379c7\\agent-fixture.tar",
+      "matchingImageBlobs": [],
+      "ociIndexPresent": false
+    }
+  ]
+}

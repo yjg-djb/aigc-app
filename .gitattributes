@@ -557,3 +557,6 @@ deliverables/takeover-0149-20261114-v1/36-*/** -text whitespace=trailing-space,s
 # 0149 read-only guard source validation and intact rehearsal evidence
 ops/launch-release-20261112/test_readonly_validation.py text eol=lf
 deliverables/takeover-0149-20261114-v1/37-*/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+
+# 0149 formal-chain evidence and fixed host replica inputs
+deliverables/takeover-0149-20261114-v1/38-*/** -text whitespace=trailing-space,space-before-tab,cr-at-eol

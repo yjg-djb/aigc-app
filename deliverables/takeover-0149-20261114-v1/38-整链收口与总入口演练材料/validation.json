@@ -1,0 +1,14 @@
+{
+  "status": "passed",
+  "sealedSources": 13,
+  "sourcePayloadSha256": "1190ec206d80a238f9858bb3f70173736950edd88781d6de10350a08094ecbc7",
+  "commandSha256": "ad7e6184e7022cb8b860457776bf58ea91e180d2736dc2464775931e833e10b6",
+  "shellSyntaxVerified": true,
+  "maxLineBytes": 1656,
+  "nonTargetHostRefusedBeforeExport": true,
+  "realTwoImageArchiveVerified": true,
+  "sourceZipRoundtripVerified": true,
+  "fullServerCaptureExercised": false,
+  "servicesChanged": false,
+  "databaseWrites": 0
+}

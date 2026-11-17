@@ -1,0 +1,22 @@
+{
+  "format": "ido-0149-step4-status-v1",
+  "formalChainStatus": "failed",
+  "normalFormalChainPassed": false,
+  "hostEntryExecuted": false,
+  "hostPrepareExecuted": false,
+  "formalReleaseAccepted": true,
+  "originalRunCleanupConfirmed": false,
+  "followupCleanupConfirmed": true,
+  "hostInputFilesPresent": {
+    "receipt.json": false,
+    "authenticated-sources.zip": false,
+    "immutable-images.tar": false
+  },
+  "wholePackageRehearsal": false,
+  "deploymentReady": false,
+  "server0149Published": false,
+  "followupFixtureUnitsAndFenceRemoved": true,
+  "cleanupFixBoundedTestPassed": true,
+  "cleanupFixFullChainRetested": false,
+  "remainingNormalRehearsal": "host-entry-and-prepare-with-received-old-host-inputs-including-terminal-cleanup"
+}

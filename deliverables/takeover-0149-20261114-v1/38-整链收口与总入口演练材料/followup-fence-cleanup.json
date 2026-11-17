@@ -1,0 +1,273 @@
+{
+  "operationId": "682cde12-f440-4f28-b374-7cda92af367c",
+  "scope": "exact-local-fixture-units-and-fence-only",
+  "statesBefore": {
+    "ido-host-2128a67f7e1d441797e86909b892fe16-backup-timer.timer": {
+      "LoadState": "loaded",
+      "ActiveState": "inactive",
+      "Job": ""
+    },
+    "ido-host-2128a67f7e1d441797e86909b892fe16-backup.service": {
+      "LoadState": "loaded",
+      "ActiveState": "inactive",
+      "Job": "",
+      "MainPID": "0",
+      "ControlPID": "0",
+      "ControlGroup": ""
+    },
+    "ido-host-2128a67f7e1d441797e86909b892fe16-external-timer.timer": {
+      "LoadState": "loaded",
+      "ActiveState": "inactive",
+      "Job": ""
+    },
+    "ido-host-2128a67f7e1d441797e86909b892fe16-external.service": {
+      "LoadState": "loaded",
+      "ActiveState": "inactive",
+      "Job": "",
+      "MainPID": "0",
+      "ControlPID": "0",
+      "ControlGroup": ""
+    },
+    "ido-host-2128a67f7e1d441797e86909b892fe16-main.service": {
+      "LoadState": "loaded",
+      "ActiveState": "inactive",
+      "Job": "",
+      "MainPID": "0",
+      "ControlPID": "0",
+      "ControlGroup": ""
+    },
+    "ido-host-2128a67f7e1d441797e86909b892fe16-probe.service": {
+      "LoadState": "loaded",
+      "ActiveState": "inactive",
+      "Job": "",
+      "MainPID": "0",
+      "ControlPID": "0",
+      "ControlGroup": ""
+    },
+    "ido-host-2128a67f7e1d441797e86909b892fe16-recovery.service": {
+      "LoadState": "loaded",
+      "ActiveState": "inactive",
+      "Job": "",
+      "MainPID": "0",
+      "ControlPID": "0",
+      "ControlGroup": ""
+    },
+    "ido-host-2128a67f7e1d441797e86909b892fe16-signer.service": {
+      "LoadState": "loaded",
+      "ActiveState": "inactive",
+      "Job": "",
+      "MainPID": "0",
+      "ControlPID": "0",
+      "ControlGroup": ""
+    }
+  },
+  "records": {
+    "01-stop-attempt.json": {
+      "before": {
+        "activeState": "active",
+        "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+        "cgroupEmpty": false,
+        "controlGroup": "/system.slice/ido-host-2128a67f7e1d441797e86909b892fe16-external.service",
+        "controlPid": 0,
+        "jobId": 0,
+        "loadState": "loaded",
+        "mainPid": 557,
+        "name": "ido-host-2128a67f7e1d441797e86909b892fe16-external.service",
+        "subState": "running"
+      },
+      "unit": "ido-host-2128a67f7e1d441797e86909b892fe16-external.service"
+    },
+    "reload-attempt.json": {
+      "action": "daemon-reload"
+    },
+    "00-stop-attempt.json": {
+      "before": {
+        "activeState": "active",
+        "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+        "cgroupEmpty": true,
+        "controlGroup": "",
+        "controlPid": 0,
+        "jobId": 0,
+        "loadState": "loaded",
+        "mainPid": 0,
+        "name": "ido-host-2128a67f7e1d441797e86909b892fe16-external-timer.timer",
+        "subState": "waiting"
+      },
+      "unit": "ido-host-2128a67f7e1d441797e86909b892fe16-external-timer.timer"
+    },
+    "02-fence-attempt.json": {
+      "path": "/etc/systemd/system/ido-host-2128a67f7e1d441797e86909b892fe16-backup.service.d/zz-ido-maintenance-682cde12-f440-4f28-b374-7cda92af367c.conf",
+      "sha256": "f973d944debf9fc9f42d06b93f0f52a053904cfbcf99b14aee2582226b36d427",
+      "unit": "ido-host-2128a67f7e1d441797e86909b892fe16-backup.service"
+    },
+    "active": {
+      "contractSha256": "88fe389e447026443765c6cefa684659f025646d94b81ac494d9209c082de416",
+      "operationId": "682cde12-f440-4f28-b374-7cda92af367c",
+      "parentAttemptSha256": "eb64b86d3bab441202ddca35328cabb6dcbfebeb5fef427411442b05218162d2",
+      "purpose": "prevent-start-until-reviewed-handoff"
+    },
+    "00-stop-confirmed.json": {
+      "observation": {
+        "activeState": "inactive",
+        "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+        "cgroupEmpty": true,
+        "controlGroup": "",
+        "controlPid": 0,
+        "jobId": 0,
+        "loadState": "loaded",
+        "mainPid": 0,
+        "name": "ido-host-2128a67f7e1d441797e86909b892fe16-external-timer.timer",
+        "subState": "dead"
+      },
+      "unit": "ido-host-2128a67f7e1d441797e86909b892fe16-external-timer.timer"
+    },
+    "00-fence-attempt.json": {
+      "path": "/etc/systemd/system/ido-host-2128a67f7e1d441797e86909b892fe16-main.service.d/zz-ido-maintenance-682cde12-f440-4f28-b374-7cda92af367c.conf",
+      "sha256": "f973d944debf9fc9f42d06b93f0f52a053904cfbcf99b14aee2582226b36d427",
+      "unit": "ido-host-2128a67f7e1d441797e86909b892fe16-main.service"
+    },
+    "05-fence-attempt.json": {
+      "path": "/etc/systemd/system/ido-host-2128a67f7e1d441797e86909b892fe16-external-timer.timer.d/zz-ido-maintenance-682cde12-f440-4f28-b374-7cda92af367c.conf",
+      "sha256": "f973d944debf9fc9f42d06b93f0f52a053904cfbcf99b14aee2582226b36d427",
+      "unit": "ido-host-2128a67f7e1d441797e86909b892fe16-external-timer.timer"
+    },
+    "04-fence-attempt.json": {
+      "path": "/etc/systemd/system/ido-host-2128a67f7e1d441797e86909b892fe16-external.service.d/zz-ido-maintenance-682cde12-f440-4f28-b374-7cda92af367c.conf",
+      "sha256": "f973d944debf9fc9f42d06b93f0f52a053904cfbcf99b14aee2582226b36d427",
+      "unit": "ido-host-2128a67f7e1d441797e86909b892fe16-external.service"
+    },
+    "01-stop-confirmed.json": {
+      "observation": {
+        "activeState": "inactive",
+        "bootId": "d4bb2655-d8b1-4dbc-b49a-8e40f4d13941",
+        "cgroupEmpty": true,
+        "controlGroup": "",
+        "controlPid": 0,
+        "jobId": 0,
+        "loadState": "loaded",
+        "mainPid": 0,
+        "name": "ido-host-2128a67f7e1d441797e86909b892fe16-external.service",
+        "subState": "dead"
+      },
+      "unit": "ido-host-2128a67f7e1d441797e86909b892fe16-external.service"
+    },
+    "reload-confirmed.json": {
+      "effectiveConditionsVerified": true
+    },
+    "03-fence-attempt.json": {
+      "path": "/etc/systemd/system/ido-host-2128a67f7e1d441797e86909b892fe16-backup-timer.timer.d/zz-ido-maintenance-682cde12-f440-4f28-b374-7cda92af367c.conf",
+      "sha256": "f973d944debf9fc9f42d06b93f0f52a053904cfbcf99b14aee2582226b36d427",
+      "unit": "ido-host-2128a67f7e1d441797e86909b892fe16-backup-timer.timer"
+    }
+  },
+  "files": {
+    "/etc/systemd/system/ido-host-2128a67f7e1d441797e86909b892fe16-backup-timer.timer": {
+      "bytes": 93,
+      "sha256": "91190fbe07f55281c41b3dfb367daad90035a571316cea74447de1bda41fc93a"
+    },
+    "/etc/systemd/system/ido-host-2128a67f7e1d441797e86909b892fe16-backup-timer.timer.d/zz-ido-maintenance-682cde12-f440-4f28-b374-7cda92af367c.conf": {
+      "bytes": 125,
+      "sha256": "f973d944debf9fc9f42d06b93f0f52a053904cfbcf99b14aee2582226b36d427"
+    },
+    "/etc/systemd/system/ido-host-2128a67f7e1d441797e86909b892fe16-backup.service": {
+      "bytes": 147,
+      "sha256": "265e4e09d1e81b0063736ca9a6ce20606d2bc8517399686e07fb6ac4800b38ef"
+    },
+    "/etc/systemd/system/ido-host-2128a67f7e1d441797e86909b892fe16-backup.service.d/zz-ido-maintenance-682cde12-f440-4f28-b374-7cda92af367c.conf": {
+      "bytes": 125,
+      "sha256": "f973d944debf9fc9f42d06b93f0f52a053904cfbcf99b14aee2582226b36d427"
+    },
+    "/etc/systemd/system/ido-host-2128a67f7e1d441797e86909b892fe16-external-timer.timer": {
+      "bytes": 95,
+      "sha256": "c295d668d8f99650212746d9418cec171f31428189234ec244009e05df292a05"
+    },
+    "/etc/systemd/system/ido-host-2128a67f7e1d441797e86909b892fe16-external-timer.timer.d/zz-ido-maintenance-682cde12-f440-4f28-b374-7cda92af367c.conf": {
+      "bytes": 125,
+      "sha256": "f973d944debf9fc9f42d06b93f0f52a053904cfbcf99b14aee2582226b36d427"
+    },
+    "/etc/systemd/system/ido-host-2128a67f7e1d441797e86909b892fe16-external.service": {
+      "bytes": 147,
+      "sha256": "265e4e09d1e81b0063736ca9a6ce20606d2bc8517399686e07fb6ac4800b38ef"
+    },
+    "/etc/systemd/system/ido-host-2128a67f7e1d441797e86909b892fe16-external.service.d/zz-ido-maintenance-682cde12-f440-4f28-b374-7cda92af367c.conf": {
+      "bytes": 125,
+      "sha256": "f973d944debf9fc9f42d06b93f0f52a053904cfbcf99b14aee2582226b36d427"
+    },
+    "/etc/systemd/system/ido-host-2128a67f7e1d441797e86909b892fe16-main.service": {
+      "bytes": 362,
+      "sha256": "ab46d22ab908876f2062f7c3267ee750b9250f2e3ab9a6e7b8f0c35e61dc9b96"
+    },
+    "/etc/systemd/system/ido-host-2128a67f7e1d441797e86909b892fe16-main.service.d/zz-0149-owner.conf": {
+      "bytes": 1226,
+      "sha256": "e6ce2fada3d0a2826aeb9bc663643cf022727066fe8c9babd47641dd47cbf5a0"
+    },
+    "/etc/systemd/system/ido-host-2128a67f7e1d441797e86909b892fe16-probe.service": {
+      "bytes": 231,
+      "sha256": "589fa2a28094202889e994c27d42356e799ca2ec67aae8818d8ad9d406fefa33"
+    },
+    "/etc/systemd/system/ido-host-2128a67f7e1d441797e86909b892fe16-recovery.service": {
+      "bytes": 147,
+      "sha256": "265e4e09d1e81b0063736ca9a6ce20606d2bc8517399686e07fb6ac4800b38ef"
+    },
+    "/etc/systemd/system/ido-host-2128a67f7e1d441797e86909b892fe16-recovery.service.d/zz-0149-owner.conf": {
+      "bytes": 488,
+      "sha256": "908a4da0de82866b536cde79b10f209b2f4bad09591f9c95e12f6f3a0b329cd7"
+    },
+    "/etc/systemd/system/ido-host-2128a67f7e1d441797e86909b892fe16-signer.service": {
+      "bytes": 152,
+      "sha256": "b353e2070db1e85c3cbc0b9e90ddea7d46ef4cdeff1c9d893d92812ad23cd448"
+    },
+    "/var/lib/ido-launch0149-fences-682cde12-f440-4f28-b374-7cda92af367c/01-stop-attempt.json": {
+      "bytes": 410,
+      "sha256": "46c1f92bd69bb562cbeb24b864613356076be85615f451383278728541acd0f8"
+    },
+    "/var/lib/ido-launch0149-fences-682cde12-f440-4f28-b374-7cda92af367c/reload-attempt.json": {
+      "bytes": 26,
+      "sha256": "ac355e732a5de837539cde8d57b8bf6a64a021b3931131ac2e9a9c1bee5cb76d"
+    },
+    "/var/lib/ido-launch0149-fences-682cde12-f440-4f28-b374-7cda92af367c/00-stop-attempt.json": {
+      "bytes": 343,
+      "sha256": "5390757fb4cee6fa9e1f87ca69e35c5babfe4582e5340c0bfea692fc6c4d31bd"
+    },
+    "/var/lib/ido-launch0149-fences-682cde12-f440-4f28-b374-7cda92af367c/02-fence-attempt.json": {
+      "bytes": 292,
+      "sha256": "cc677558cfb3c38662bcc5672ccc034efa3021a3dc0da886b5f88e90e43b31b7"
+    },
+    "/var/lib/ido-launch0149-fences-682cde12-f440-4f28-b374-7cda92af367c/active": {
+      "bytes": 276,
+      "sha256": "5102aa8df9d84d00b7203d9f6387ca8505f20af47dd4289294089444cb31f4d2"
+    },
+    "/var/lib/ido-launch0149-fences-682cde12-f440-4f28-b374-7cda92af367c/00-stop-confirmed.json": {
+      "bytes": 347,
+      "sha256": "e5144fbf536290b3497d275140aaf3132690c01a7e86807ab3773acc204682f7"
+    },
+    "/var/lib/ido-launch0149-fences-682cde12-f440-4f28-b374-7cda92af367c/00-fence-attempt.json": {
+      "bytes": 288,
+      "sha256": "f0c180d4e9beb230f03ed9f39ad76fb39851b62adc9024a2e39099c57d05be43"
+    },
+    "/var/lib/ido-launch0149-fences-682cde12-f440-4f28-b374-7cda92af367c/05-fence-attempt.json": {
+      "bytes": 304,
+      "sha256": "fd978c070c742502755c03a31844f9701ab73b3504615334170da31c493300df"
+    },
+    "/var/lib/ido-launch0149-fences-682cde12-f440-4f28-b374-7cda92af367c/04-fence-attempt.json": {
+      "bytes": 296,
+      "sha256": "91c9e6e3cea183943bc407cd15515b43414b3eb1cef4c7c0b695a3c5b39ab242"
+    },
+    "/var/lib/ido-launch0149-fences-682cde12-f440-4f28-b374-7cda92af367c/01-stop-confirmed.json": {
+      "bytes": 339,
+      "sha256": "62525100183df2077d436604d86aa93b00c408541743b2a593afc61733b00fbd"
+    },
+    "/var/lib/ido-launch0149-fences-682cde12-f440-4f28-b374-7cda92af367c/reload-confirmed.json": {
+      "bytes": 36,
+      "sha256": "d4a2035fdda27543f2f2fe68f776a3bd8bdf6948b2905fc9ebe773dee2a7e829"
+    },
+    "/var/lib/ido-launch0149-fences-682cde12-f440-4f28-b374-7cda92af367c/03-fence-attempt.json": {
+      "bytes": 300,
+      "sha256": "b7b25aeb7bc47d2a94ad63ff81c60fb0bcbf5e342fe403c6be2ee22f86787201"
+    }
+  },
+  "fixtureUnitsAndFenceRemoved": true,
+  "originalRunCleanupConfirmed": false,
+  "originalRunStatus": "failed",
+  "serverActions": 0
+}

@@ -1,0 +1,1 @@
+{"status": "cleanup-refused", "errorType": "AssertionError", "error": "", "remainingDropins": ["zz-0149-owner.conf", "zz-ido-maintenance-98d78273-a4d5-4ae2-9dd8-2f0ef9644297.conf", "zzzz-0149-runtime-handoff.conf"], "testResourcesRemoved": true}
