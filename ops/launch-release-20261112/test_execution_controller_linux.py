@@ -5,6 +5,8 @@ from unittest.mock import Mock,patch
 import execution_bundle as E
 import host_execution_controller as C
 import host_execution_entry as Entry
+import production_owner_v2 as V
+import production_runtime_guardian as P
 
 class FlowTests(unittest.TestCase):
     def setUp(self):
@@ -21,7 +23,7 @@ class FlowTests(unittest.TestCase):
             self.event('owner-prepared');self.assertIs(c,self.context);self.assertIs(k['authenticate_release'],self.guard.authenticate_start)
             return types.SimpleNamespace(start=lambda **kw:self.event('owner-start',{'fixture':True}))
         if fail:self.context.prefix.run=lambda:self.event('prefix',dict(status='unknown'))
-        with patch.object(C,'notify_ready'),patch.object(C.X,'assemble',side_effect=assemble),patch.object(C.S,'prepare_package',side_effect=lambda c:self.event('owner-package')),patch.object(C,'maintenance_scope',side_effect=scope),patch.object(C,'RecoveryExchange'),patch.object(C.P,'from_context',return_value=self.guard),patch.object(C.V,'prepare_start',side_effect=prepare):return C.run(self.p,self.prepared)
+        with patch.object(C,'notify_ready'),patch.object(C.X,'assemble',side_effect=assemble),patch.object(C.S,'prepare_package',side_effect=lambda c:self.event('owner-package')),patch.object(C,'maintenance_scope',side_effect=scope),patch.object(C,'RecoveryExchange'),patch.object(P,'from_context',return_value=self.guard),patch.object(V,'prepare_start',side_effect=prepare):return C.run(self.p,self.prepared)
     def test_formal_sequence_installs_stop_scope_before_prefix(self):
         self.assertEqual(self.flow(),'fixture-finished');self.assertEqual(self.events,['owner-package','scope','prefix','owner-prepared','owner-start','configure','runtime','close'])
     def test_unconfirmed_prefix_cannot_start_new_owner(self):
@@ -62,7 +64,7 @@ class ExchangeTests(unittest.TestCase):
         self.assertTrue(x.exported)
     def test_pending_then_exact_live_acceptance_once(self):
         x=C.RecoveryExchange(self.c,self.p)
-        with patch.object(C.V,'recovery_request_steps',side_effect=self.export),patch.object(C.V,'accept_recovery_steps',side_effect=self.accept) as accept:
+        with patch.object(V,'recovery_request_steps',side_effect=self.export),patch.object(V,'accept_recovery_steps',side_effect=self.accept) as accept:
             self.exported(x);accept.assert_not_called()
             raw=self.signed()
             self.assertEqual(x.poll(),'pending');self.assertFalse(x.accepted)
@@ -73,14 +75,14 @@ class ExchangeTests(unittest.TestCase):
         self.assertTrue(all(set(r)=={'phase','checkpoint','elapsedMs','complete'} for r in rows))
     def test_bad_signature_latches_without_retry(self):
         x=C.RecoveryExchange(self.c,self.p)
-        with patch.object(C.V,'recovery_request_steps',side_effect=self.export),patch.object(C.V,'accept_recovery_steps',side_effect=ValueError('BAD_SIGNATURE')) as accept:
+        with patch.object(V,'recovery_request_steps',side_effect=self.export),patch.object(V,'accept_recovery_steps',side_effect=ValueError('BAD_SIGNATURE')) as accept:
             self.exported(x);self.signed(b'bad')
             with self.assertRaisesRegex(ValueError,'BAD_SIGNATURE'):x.poll()
             with self.assertRaisesRegex(ValueError,'EXCHANGE_SCOPE'):x.poll()
             self.assertEqual(accept.call_count,1);self.assertFalse((self.root/'recovery-accepted.json').exists())
     def test_changed_signed_material_during_acceptance_latches(self):
         x=C.RecoveryExchange(self.c,self.p)
-        with patch.object(C.V,'recovery_request_steps',side_effect=self.export),patch.object(C.V,'accept_recovery_steps',side_effect=self.accept):
+        with patch.object(V,'recovery_request_steps',side_effect=self.export),patch.object(V,'accept_recovery_steps',side_effect=self.accept):
             self.exported(x);self.signed();self.assertEqual(x.poll(),'pending')
             for name in ('signed-recovery.json','recovery-imported.json'):(self.root/name).unlink()
             self.signed(b'replacement')
@@ -91,14 +93,14 @@ class ExchangeTests(unittest.TestCase):
             yield 'source'
             raise ValueError('MATERIAL_CHANGED')
         x=C.RecoveryExchange(self.c,self.p)
-        with patch.object(C.V,'recovery_request_steps',side_effect=bad):
+        with patch.object(V,'recovery_request_steps',side_effect=bad):
             x.poll()
             with self.assertRaisesRegex(ValueError,'MATERIAL_CHANGED'):x.poll()
             with self.assertRaisesRegex(ValueError,'EXCHANGE_SCOPE'):x.poll()
         self.assertFalse((self.root/'recovery-ready.json').exists())
     def test_early_import_cannot_combine_export_and_acceptance(self):
         self.signed();x=C.RecoveryExchange(self.c,self.p)
-        with patch.object(C.V,'recovery_request_steps',side_effect=self.export),patch.object(C.V,'accept_recovery_steps',side_effect=self.accept) as accept:
+        with patch.object(V,'recovery_request_steps',side_effect=self.export),patch.object(V,'accept_recovery_steps',side_effect=self.accept) as accept:
             self.exported(x);accept.assert_not_called()
             self.assertEqual(x.poll(),'pending');self.assertFalse(x.accepted)
 
@@ -162,6 +164,7 @@ class NotifySystemdTests(unittest.TestCase):
             # Exact notify/watchdog/timeout behavior of the real unit, with
             # fixture entry/stop and no dependency on a business Docker daemon.
             raw=Entry.render_unit({},script,root/'capsule','a'*64).decode().replace('After=docker.service\nRequires=docker.service\n','')
+            raw='\n'.join(line for line in raw.split('\n') if not line.startswith('BindReadOnlyPaths='))
             raw='\n'.join('ExecStart=/usr/bin/python3 -I -B '+str(script) if n.startswith('ExecStart=') else 'ExecStopPost=/usr/bin/touch '+str(root/'stopped') if n.startswith('ExecStopPost=') else 'ReadWritePaths='+str(root) if n.startswith('ReadWritePaths=') else n for n in raw.split('\n'))
             target.write_text(raw)
             try:

@@ -4,8 +4,6 @@ from pathlib import Path
 import execution_bundle as E
 import production_release_context as X
 import production_owner_start as S
-import production_owner_v2 as V
-import production_runtime_guardian as P
 import runtime_guardian as G
 import host_unit_control as H
 import maintenance_owner_channel as K
@@ -35,6 +33,7 @@ class RecoveryExchange:
         require(not self.failed and self.context.journal.plan['operationId']==self.package.value['operationId'],'EXCHANGE_SCOPE')
         return True
     def export_steps(self):
+        import production_owner_v2 as V
         request=yield from V.recovery_request_steps(self.context)
         yield 'export-live-rechecked'
         op=self.package.value['operationId'];packet=E.recovery_packet(op,self.package.digest,request)
@@ -53,6 +52,7 @@ class RecoveryExchange:
             if self.pending is not None:self.pending.close()
             raise
     def _poll(self):
+        import production_owner_v2 as V
         self.authenticate();c=self.context;op=self.package.value['operationId'];root=self.package.root
         if self.accepted:return 'not-ready'
         if not hasattr(c,'owner_start') or not c.owner_start.server.continuation:return 'not-ready'
@@ -100,6 +100,8 @@ def maintenance_scope(package,context):
     return scope
 
 def run(package,prepared):
+    import production_owner_v2 as V
+    import production_runtime_guardian as P
     package.recheck();require(prepared['prepared']['productionHostVerified'] is True and prepared['verify']() is True,'PREPARED')
     operation=package.value['operationId'];context=None;original_command=H.command;last=[0.0]
     notify_ready()

@@ -28,6 +28,9 @@ def render_unit(config,entry,capsule,digest):
         '[Service]\nType=notify\nUser=root\nGroup=root\nExecStart='+args.format(action='serve')+'\nExecStopPost='+args.format(action='stop')+'\n'
         'Restart=no\nNotifyAccess=main\nWatchdogSec=60\nWatchdogSignal=SIGKILL\nTimeoutStartSec=10800\nTimeoutStopSec=360\nKillMode=control-group\n'
         'UMask=0077\nNoNewPrivileges=yes\nPrivateTmp=yes\nProtectHome=yes\nProtectSystem=strict\nLimitCORE=0\n'
+        # PrivateTmp hides the original publisher receipts in /var/tmp. Expose
+        # only their three fixed, authenticated directories, always read-only.
+        'BindReadOnlyPaths=/var/tmp/ido-unified-images-e6a90734c394-r2 /var/tmp/ido-ai-quota-api-20261110-v1 /var/tmp/ido-creation-display-api-20261111-v1\n'
         'ReadWritePaths=/var/lib /srv/ido-mobile-candidate-v1 /etc/systemd/system /etc/ido-account-deletion /run\n').encode()
 class Package:
     def __init__(self,E,path,digest):
@@ -51,8 +54,23 @@ class Package:
             and values['User']=='root' and values['Restart']=='no' and values['NRestarts']=='0' and values['NotifyAccess']=='main' and values['NeedDaemonReload']=='no' and not values['DropInPaths']
             and values['WatchdogUSec']=='1min' and values['FragmentPath']=='/etc/systemd/system/'+self.unit,'UNIT_SCOPE')
         return values
+def runtime_dependencies():
+    """Require the real crypto backend before any install claim or service write."""
+    try:
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+        from cryptography.hazmat.primitives.asymmetric import rsa, padding
+        from cryptography.hazmat.primitives import hashes, serialization
+        cipher=AESGCM(os.urandom(32));nonce=os.urandom(12);message=b'ido-0149-host-dependency-check'
+        need(cipher.decrypt(nonce,cipher.encrypt(nonce,message,None),None)==message,'CRYPTO_BACKEND')
+    except ImportError:
+        raise ValueError('EXECUTION_ENTRY_RUNTIME_DEPENDENCY_MISSING') from None
+    except Exception:
+        raise ValueError('EXECUTION_ENTRY_RUNTIME_DEPENDENCY_UNAVAILABLE') from None
+    return True
+
 def install(E,root,digest,actor):
     E.verify_bundle(root,digest,linux=True);need(root==Path('/srv/ido-launch0149-execution-'+digest),'INSTALL_DIRECTORY')
+    runtime_dependencies()
     need(str(uuid.UUID(actor))==actor,'ACTOR');operation=str(uuid.uuid4());work=Path('/var/lib/ido-launch0149-execution-'+uuid.UUID(operation).hex)
     # This empty root-private parent is required by the unit's exact writable
     # paths. Journal/key initialization still belongs to the locked controller.
