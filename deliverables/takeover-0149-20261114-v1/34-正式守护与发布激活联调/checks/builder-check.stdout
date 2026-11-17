@@ -1,0 +1,3 @@
+{"status": "real-backup-windows-harness-prepared", "sealedFilesUnchanged": 80, "testOnlyAdaptations": ["staged-test-fixture.py", "test_staged_owner_linux.py", "test_maintenance_backup_linux.py"]}
+formal maintenance harness prepared
+formal activation harness prepared, 80 production files unchanged

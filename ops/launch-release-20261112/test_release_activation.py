@@ -138,6 +138,7 @@ class AdmissionTreeTests(unittest.TestCase):
         (self.root/'public.json').write_bytes(b'{}');(self.root/'public.json').chmod(0o444)
         self.inputs=self.O.RuntimeInputs.__new__(self.O.RuntimeInputs);self.inputs.root=self.root
         self.inputs.files={'public.json':b'{}'}
+        self.inputs.admission_record=self.gate.RECORD
         self.inputs.modules={'linux-admission':types.SimpleNamespace(RECORD=self.gate.RECORD,verify=lambda:self.gate.verify(self.root/'admission'))}
     def tearDown(self):self.tmp.cleanup()
     def opened(self):self.file.write_bytes(self.gate.RECORD);self.file.chmod(0o444)
@@ -158,8 +159,10 @@ class AdmissionTreeTests(unittest.TestCase):
     def test_link_refused(self):
         self.file.symlink_to(self.root/'public.json')
         with self.assertRaises(ValueError):self.inputs.recheck()
-    def test_preload_cannot_accept_open_gate(self):
+    def test_preload_accepts_only_pinned_open_record(self):
         self.opened();del self.inputs.modules
+        self.inputs.recheck()
+        self.file.write_bytes(b'changed')
         with self.assertRaisesRegex(ValueError,'ADMISSION_RECORD_INVALID'):self.inputs.recheck()
 
 

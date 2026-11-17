@@ -538,3 +538,10 @@ deliverables/takeover-0149-20261114-v1/32-*/** -text whitespace=trailing-space,s
 # 0149 bounded read batching and intact local rehearsal evidence
 ops/launch-release-20261112/test_resource_inspections.py text eol=lf
 deliverables/takeover-0149-20261114-v1/33-*/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+
+# Local 0149 formal guardian activation rehearsal (test helpers only)
+ops/launch-release-20261112/formal_activation_fixture.py text eol=lf
+ops/launch-release-20261112/build_formal_activation_rehearsal.py text eol=lf
+ops/launch-release-20261112/formal_timing_fixture.py text eol=lf
+ops/launch-release-20261112/test_formal_timing_fixture.py text eol=lf
+deliverables/takeover-0149-20261114-v1/34-*/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
