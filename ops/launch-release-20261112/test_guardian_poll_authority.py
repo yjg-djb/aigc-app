@@ -1,5 +1,5 @@
 """Real Unix request framing; explicit local authority/unit fixtures only."""
-import json,os,socket,tempfile,types,unittest,uuid
+import json,os,socket,tempfile,threading,time,types,unittest,uuid
 from pathlib import Path
 from unittest.mock import Mock,patch
 import production_runtime_guardian as P
@@ -105,6 +105,51 @@ class PollAuthorityTests(unittest.TestCase):
     def test_completed_owner_does_not_repeat_recovery_but_idle_authority_remains(self):
         self.server.completed={};G.check_maintenance_authority(self.g,self.control)
         self.control.guard.assert_called_once();self.g.exchange.poll.assert_not_called()
+    def delayed(self,callback):
+        errors=[]
+        def send():
+            try:time.sleep(.3);callback()
+            except BaseException as e:errors.append(e)
+        thread=threading.Thread(target=send);thread.start();return thread,errors
+    def test_delayed_request_wakes_same_poll_without_an_idle_authentication(self):
+        clients=[];thread,errors=self.delayed(lambda:clients.append(self.request()))
+        try:G.check_maintenance_authority(self.g,self.control)
+        finally:thread.join(timeout=2)
+        self.assertFalse(thread.is_alive());self.assertEqual(errors,[])
+        self.assertEqual(self.server.requests,1)
+        self.assertTrue(json.loads(clients[0].recv(16384))['allowed'])
+        self.assertEqual(self.events,['authenticate','authenticate','recovery'])
+        self.control.guard.assert_not_called()
+    def test_source_revoked_while_waiting_still_refuses_delayed_request(self):
+        clients=[]
+        def revoked():self.valid=False;clients.append(self.request())
+        thread,errors=self.delayed(revoked)
+        try:
+            with self.assertRaisesRegex(ValueError,'MAINTENANCE_FAILED'):
+                G.check_maintenance_authority(self.g,self.control)
+        finally:thread.join(timeout=2)
+        self.assertFalse(thread.is_alive());self.assertEqual(errors,[])
+        self.assert_refused_connection(clients[0]);self.assertEqual(self.server.requests,0)
+        self.g.exchange.poll.assert_not_called()
+    def test_runtime_control_wakes_wait_and_keeps_source_authentication(self):
+        seen=[];original=P.select.select
+        def selected(*args):
+            value=original(*args);seen.append(value[0]);return value
+        thread,errors=self.delayed(lambda:self.control_peer.send(b'fixture-wakeup'))
+        try:
+            with patch.object(P.select,'select',side_effect=selected):
+                G.check_maintenance_authority(self.g,self.control)
+        finally:thread.join(timeout=2)
+        self.assertFalse(thread.is_alive());self.assertEqual(errors,[])
+        self.assertEqual(seen,[[self.control_listener]])
+        self.control.guard.assert_called_once();self.assertEqual(self.server.requests,0)
+        self.assertEqual(self.events,['authenticate','recovery'])
+    def test_idle_wait_is_bounded_and_still_fully_authenticates(self):
+        with patch.object(P.select,'select',wraps=P.select.select) as wait:
+            G.check_maintenance_authority(self.g,self.control)
+        wait.assert_called_once_with([self.listener,self.control_listener],[],[],.5)
+        self.control.guard.assert_called_once()
+        self.assertEqual(self.events,['authenticate','recovery'])
     def test_legacy_poll_success_does_not_replace_explicit_authentication(self):
         legacy=types.SimpleNamespace(poll_maintenance=Mock(return_value=True))
         self.assertFalse(G.check_maintenance_authority(legacy,self.control))

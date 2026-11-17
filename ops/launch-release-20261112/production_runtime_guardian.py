@@ -197,7 +197,10 @@ class ProductionGuardian:
         owner=self._owner();require(self.control is not None,'CONTROL_REQUIRED')
         before=owner.server.requests
         require(type(before) is int and before>=0,'MAINTENANCE_REQUEST_COUNTER')
-        ready,_,_=select.select([owner.server.listener,self.control.listener],[],[],.2)
+        # Either channel wakes this wait immediately. Give the owner time to
+        # prepare its next request without an intervening full idle check;
+        # this is not a larger maintenance window or a cached authority proof.
+        ready,_,_=select.select([owner.server.listener,self.control.listener],[],[],.5)
         if owner.server.listener in ready:owner.server.serve_one()
         require(not owner.server.failed,'MAINTENANCE_FAILED')
         after=owner.server.requests
