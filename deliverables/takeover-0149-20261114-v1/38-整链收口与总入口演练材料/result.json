@@ -3,21 +3,21 @@
   "formalChainStatus": "failed",
   "normalFormalChainPassed": false,
   "hostEntryExecuted": false,
-  "hostPrepareExecuted": false,
+  "hostPrepareExecuted": true,
   "formalReleaseAccepted": true,
   "originalRunCleanupConfirmed": false,
   "followupCleanupConfirmed": true,
   "hostInputFilesPresent": {
-    "receipt.json": false,
-    "authenticated-sources.zip": false,
-    "immutable-images.tar": false
+    "receipt.json": true,
+    "authenticated-sources.zip": true,
+    "immutable-images.tar": true
   },
   "wholePackageRehearsal": false,
   "deploymentReady": false,
   "server0149Published": false,
   "followupFixtureUnitsAndFenceRemoved": true,
   "cleanupFixBoundedTestPassed": true,
-  "cleanupFixFullChainRetested": false,
+  "cleanupFixFullChainRetested": true,
   "remainingNormalRehearsal": "host-entry-and-prepare-with-received-old-host-inputs-including-terminal-cleanup",
   "lastServerExportResult": {
     "status": "refused",
@@ -30,5 +30,11 @@
   "existingExportCheckPending": false,
   "existingExportFilesVerified": true,
   "existingExportReceiptSha256": "a8b67da210687656ed1668836b783b9156a3b10d940e8bb898bb84e613b9fe3d",
-  "hostMaterialsDownloadPending": true
+  "hostMaterialsDownloadPending": false,
+  "hostPrepareScope": "local-replica-with-explicit-liveness-fixtures",
+  "latestEvidence": "received-result.json",
+  "previousRunFormalReleaseAccepted": true,
+  "taskCleanupPathFixCommit": "8d4dcf85294a149533ca470f64ead156bef7ad01",
+  "fullChainRetestedAfterTaskCleanupPathFix": false,
+  "followupCleanupPassed": true
 }

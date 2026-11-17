@@ -1,0 +1,1 @@
+{"commit": "8d4dcf85294a149533ca470f64ead156bef7ad01", "file": "ops/launch-release-20261112/formal_activation_fixture.py", "sha256": "4344d2a6a500309cb877b9781ae8985369f1b3d488da774ae3ebff65e9d3941e", "actualSixUnitCleanupPassed": true, "productionBundleFilesChanged": 0, "fullChainRetestedAfterFix": false}

@@ -1,0 +1,36 @@
+{
+  "format": "ido-0149-step4-received-materials-v1",
+  "hostInputsReceived": true,
+  "hostInputFilesVerified": 3,
+  "sourceFilesVerified": 328,
+  "imagesVerified": 5,
+  "hostPrepareExecutedInLocalReplica": true,
+  "hostPreparePassedInLocalReplica": true,
+  "hostEntryExecuted": false,
+  "normalFormalChainStatus": "failed",
+  "normalFormalChainPassed": false,
+  "chainMetrics": {
+    "formalReleaseAccepted": true,
+    "httpChecks": 36,
+    "routeGroups": 12,
+    "privateImagesChecked": 10,
+    "sameRunCleanupConfirmed": false,
+    "temporaryRecipientRemoved": true,
+    "wholePackageRehearsal": false
+  },
+  "productionHostVerified": false,
+  "localReplicaStopped": true,
+  "syntheticSignerKeyRemoved": true,
+  "wholePackageRehearsal": false,
+  "deploymentReady": false,
+  "server0149Published": false,
+  "serverActions": 0,
+  "mobileBuilds": 0,
+  "remainingItem4": [
+    "full host entry with explicit local old-environment credential/configuration fixtures",
+    "same-run prepare, maintenance, release, persistent guardian and terminal cleanup"
+  ],
+  "taskCleanupPathFixCommit": "8d4dcf85294a149533ca470f64ead156bef7ad01",
+  "fullChainRetestedAfterTaskCleanupPathFix": false,
+  "followupCleanupPassed": true
+}

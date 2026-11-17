@@ -1,0 +1,1 @@
+{"status": "test-docker-protocol-matched", "api": "1.52", "sourceCliSha256": "242c7a8de606afba2acada7c7af00d77f92c3601678b2f3a60911b49a892c722", "wrapperSha256": "33e5fe66e4d268f4b49cbe6789d020360a57c2b36d767bf9cd5a4bfe1b8561c8", "responsesSimulated": false, "productionFilesChanged": false}

@@ -1,0 +1,2 @@
+{"command": ["info", "--format", "{{json .}}"], "exitCode": 0, "stdoutJson": true, "stdoutBytes": 9357, "stderr": ""}
+{"command": ["inspect", "--type", "container", "ido-alipay-signer-20260910-v1"], "exitCode": 0, "stdoutJson": true, "stdoutBytes": 8825, "stderr": ""}
