@@ -1,0 +1,1 @@
+{"commit":"3f8af419540a6885fb4f10ddb4d708981f7758ab","files":["ops/launch-release-20261112/formal_timing_fixture.py","ops/launch-release-20261112/formal_activation_fixture.py","ops/launch-release-20261112/test_formal_timing_fixture.py"],"fullChainMeasuredWithNewSpans":false,"productionFilesUnchanged":80,"tests":5}
