@@ -137,7 +137,8 @@ def from_context(context, selection, unit_selection, files, authenticate_package
         custody.check()
     prefix = context.prefix
     require(prefix.result.get('status') == 'old-runtime-stopped-and-template-handed-off'
-            and prefix.journal is context.journal and prefix.newer.pins == context.newer.pins,
+            and prefix.journal is context.journal and prefix.newer.pins == context.newer.pins
+            and prefix.newer.root == context.newer.root,
             'PREFIX_NOT_CONFIRMED')
     prefix.quiescence(successor=True)
     require(selection['main'] == A.K.MAIN and selection['recovery'] == A.K.RECOVERY
@@ -146,7 +147,10 @@ def from_context(context, selection, unit_selection, files, authenticate_package
         context.verify(); prefix.gate.closed(); return True
     # After dispatch, unit selection verifies the new configuration. The old
     # "all resources stopped" predicate must not be reused once DBs are running.
-    owner = MaintenanceOwnerStart(context.journal, prefix.controls.host, prefix.resources, prefix.newer,
+    # Prefix and context load the same authenticated runtime separately. Keep
+    # the context's exact instance when constructing its owner: the guardian
+    # intentionally rejects replacing that instance after selection.
+    owner = MaintenanceOwnerStart(context.journal, prefix.controls.host, prefix.resources, context.newer,
         selection, unit_selection, files, authenticate_package=authenticate_package, guard=guard,
         verify_completed=verify_completed,custody=custody)
     original_guard = owner.server.guard

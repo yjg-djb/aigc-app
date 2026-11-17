@@ -22,6 +22,7 @@ class StartupChannelTests(unittest.TestCase):
         self.server.journal._run_allowed=Mock(side_effect=lambda action:self.c.verify())
         self.server.authenticate=lambda:all(self.c.verify() for _ in range(7))
         self.c.newer.pins={'manifest':'a'*64,'template':'b'*64}
+        self.c.newer.root=self.files.runtime.target
         self.c.prefix=types.SimpleNamespace(result={'status':'old-runtime-stopped-and-template-handed-off'},
             journal=self.c.journal,newer=self.c.newer,quiescence=Mock(),
             controls=types.SimpleNamespace(host=object(),proof=types.SimpleNamespace(readonly_sources=nullcontext)),resources=object(),gate=types.SimpleNamespace(closed=Mock()))
