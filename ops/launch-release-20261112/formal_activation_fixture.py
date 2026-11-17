@@ -107,7 +107,8 @@ def cleanup_tasks(fixture):
     if names:E.command(['/usr/bin/systemctl','stop','--',*names])
     for n,digest in value['files'].items():
         assert n.startswith('ido-launch0149-') and n.endswith(('.service','.timer'))
-        target=Path('/run/systemd/system')/n
+        # Use the same directory as the actual task installer.
+        target=T.H.SYSTEMD/n
         assert T.U.drained(T.U.observe(n)) and B.sha(T.H.read(target))==digest
         target.unlink()
     E.command(['/usr/bin/systemctl','daemon-reload'])
