@@ -79,7 +79,11 @@ class RuntimeInputs:
         for parent in (target.parent, *target.parent.parents):
             info = parent.lstat()
             require(stat.S_ISDIR(info.st_mode) and not info.st_mode & 0o022 and info.st_uid == 0 and info.st_gid == 0, 'STAGED_RUNTIME_DIRECTORY')
-        fd = os.open(target, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+        return self._read_file(target)
+
+    @staticmethod
+    def _read_file(target, *, dir_fd=None):
+        fd = os.open(target, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC, dir_fd=dir_fd)
         try:
             info = os.fstat(fd)
             require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1 and info.st_uid == 0 and info.st_gid == 0
@@ -98,32 +102,57 @@ class RuntimeInputs:
         expected_directories = {'admission'}
         for name in self.files:
             expected_directories.update(parent.as_posix() for parent in Path(name).parents if str(parent) != '.')
-        for path in self.root.rglob('*'):
-            item = path.lstat()
-            relative = path.relative_to(self.root).as_posix()
-            require('__pycache__' not in path.relative_to(self.root).parts and path.suffix not in ('.pyc', '.pyo'), 'STAGED_RUNTIME_CACHE_FORBIDDEN')
-            if stat.S_ISDIR(item.st_mode):
-                require(item.st_uid == 0 and item.st_gid == 0 and not item.st_mode & 0o022, 'STAGED_RUNTIME_DIRECTORY')
-                directories.add(relative)
-            else:
-                require(stat.S_ISREG(item.st_mode), 'STAGED_RUNTIME_TREE_TYPE')
-                if relative == 'admission/open.json':
-                    # The only mutable public runtime file. The sealed original
-                    # admission verifier still checks exact bytes/root/mode/links.
-                    require(self.read(relative) == self.admission_record,
-                            'STAGED_ADMISSION_RECORD_INVALID')
-                    if hasattr(self, 'modules'):
-                        require(self.modules['linux-admission'].RECORD == self.admission_record
-                                and self.modules['linux-admission'].verify() is True,
-                                'STAGED_ADMISSION_RECORD_INVALID')
-                    continue
-                observed.add(path.relative_to(self.root).as_posix())
+        pending = [(str(self.root), '')]
+        while pending:
+            directory, prefix = pending.pop()
+            with os.scandir(directory) as entries:
+                for entry in entries:
+                    item = entry.stat(follow_symlinks=False)
+                    relative = prefix + entry.name
+                    require(entry.name != '__pycache__' and os.path.splitext(entry.name)[1] not in ('.pyc', '.pyo'),
+                            'STAGED_RUNTIME_CACHE_FORBIDDEN')
+                    if stat.S_ISDIR(item.st_mode):
+                        require(item.st_uid == item.st_gid == 0 and not item.st_mode & 0o022, 'STAGED_RUNTIME_DIRECTORY')
+                        directories.add(relative)
+                        pending.append((entry.path, relative + '/'))
+                    else:
+                        require(stat.S_ISREG(item.st_mode), 'STAGED_RUNTIME_TREE_TYPE')
+                        if relative == 'admission/open.json':
+                            require(self.read(relative) == self.admission_record, 'STAGED_ADMISSION_RECORD_INVALID')
+                            if hasattr(self, 'modules'):
+                                require(self.modules['linux-admission'].RECORD == self.admission_record
+                                        and self.modules['linux-admission'].verify() is True, 'STAGED_ADMISSION_RECORD_INVALID')
+                            continue
+                        observed.add(relative)
         require(observed == set(self.files) and directories == expected_directories, 'STAGED_RUNTIME_TREE_MEMBERS')
 
     def recheck(self):
         self.verify_tree()
-        for name, data in self.files.items():
-            require(self.read(name) == data, 'STAGED_RUNTIME_CHANGED')
+        # This pass holds fresh directory handles, not a cache across requests.
+        # Read every file's bytes/metadata as before. Shared ancestors need one
+        # checked handle per pass instead of one path walk per file. Compare
+        # their path and descriptor identity again before returning.
+        parents = {parent for name in self.files for parent in (self.root / name).parents}
+        handles = {}
+        def identity(info):
+            return (info.st_dev, info.st_ino, info.st_mode, info.st_uid, info.st_gid)
+        try:
+            for parent in sorted(parents, key=lambda p: (len(p.parts), str(p))):
+                info = parent.lstat()
+                require(stat.S_ISDIR(info.st_mode) and not info.st_mode & 0o022
+                        and info.st_uid == info.st_gid == 0, 'STAGED_RUNTIME_DIRECTORY')
+                fd = os.open(parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
+                handles[parent] = (fd, identity(info))
+                require(identity(os.fstat(fd)) == identity(info), 'STAGED_RUNTIME_DIRECTORY_CHANGED')
+            for name, data in self.files.items():
+                target = self.root / name
+                require(self._read_file(target.name, dir_fd=handles[target.parent][0]) == data,
+                        'STAGED_RUNTIME_CHANGED')
+            for parent, (fd, expected) in handles.items():
+                require(identity(parent.lstat()) == identity(os.fstat(fd)) == expected,
+                        'STAGED_RUNTIME_DIRECTORY_CHANGED')
+        finally:
+            for fd, _ in handles.values(): os.close(fd)
 
 
 def database_plan(runtime, execution_id, authority):

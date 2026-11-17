@@ -3,7 +3,7 @@
 The old host prelude is still the established synthetic fixture. This is NOT
 host_execution_entry/main or production_host_prepare acceptance.
 """
-import json,os,signal,types,uuid
+import json,os,signal,time,types,uuid
 from pathlib import Path
 import formal_owner_fixture as F
 import production_runtime_guardian as P
@@ -43,6 +43,10 @@ def continue_release(c,root,base,fixture,newer,names,journal,transition,server,s
     # timeout changes, arguments, result bodies or credential diagnostics.
     timings=Timings()
     c.verify=timings.wrap('context.verify',c.verify)
+    c.install.verify=timings.wrap('context.install.verify',c.install.verify)
+    c.newer.recheck=timings.wrap('runtime.recheck',c.newer.recheck)
+    transition.verify=timings.wrap('transition.verify',transition.verify)
+    c.journal.snapshot=timings.wrap('journal.snapshot',c.journal.snapshot)
     c.exchange.poll=timings.wrap('recovery.poll',c.exchange.poll)
     server.serve_one=timings.wrap('maintenance.serve_one',server.serve_one)
     old_configuration=T.H.configuration
@@ -53,6 +57,17 @@ def continue_release(c,root,base,fixture,newer,names,journal,transition,server,s
         for name in ('guard','authenticate','owner_guard'):
             setattr(guardian,name,timings.wrap('guardian.'+name,getattr(guardian,name)))
         guardian.tasks.authenticate=timings.wrap('tasks.authenticate',guardian.tasks.authenticate)
+        original_maintenance_poll=guardian.poll_maintenance
+        next_snapshot=0.0;sequence=0
+        def timed_poll():
+            nonlocal next_snapshot,sequence
+            try:return original_maintenance_poll()
+            finally:
+                now=time.monotonic()
+                if now>=next_snapshot:
+                    next_snapshot=now+60;sequence+=1
+                    F.write(c.exchange_path/('formal-timings-%04d.json'%sequence),B.canonical(dict(scope='local-test-only',monotonic=now,timings=timings.snapshot(),argumentsRecorded=False)))
+        guardian.poll_maintenance=timed_poll
         config=guardian.configure()
         E.write(base/'release-guardian.json',config);E.write(base/'release-db-ready.json',answer)
         accept=guardian.verify_acceptance

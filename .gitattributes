@@ -545,3 +545,7 @@ ops/launch-release-20261112/build_formal_activation_rehearsal.py text eol=lf
 ops/launch-release-20261112/formal_timing_fixture.py text eol=lf
 ops/launch-release-20261112/test_formal_timing_fixture.py text eol=lf
 deliverables/takeover-0149-20261114-v1/34-*/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+
+# 0149 per-pass runtime traversal performance and preserved timing evidence
+ops/launch-release-20261112/test_runtime_read_pass.py text eol=lf
+deliverables/takeover-0149-20261114-v1/35-*/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
