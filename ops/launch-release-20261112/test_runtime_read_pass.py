@@ -21,6 +21,20 @@ class RuntimeReadPassTests(unittest.TestCase):
         self.inputs.recheck()
         p=self.root/'code/a';p.chmod(0o644);p.write_bytes(b'bad');p.chmod(0o444)
         with self.assertRaisesRegex(ValueError,'STAGED_RUNTIME_CHANGED'):self.inputs.recheck()
+    def test_standalone_plan_reader_needs_only_root(self):
+        reader=type('PlanReader',(),{'root':self.root})()
+        self.assertEqual(O.RuntimeInputs.read(reader,'code/a'),b'one')
+    def test_uid1000_can_traverse_execute_only_ancestor(self):
+        self.base.chmod(0o711)
+        pid=os.fork()
+        if pid==0:
+            try:
+                os.setgroups([]);os.setgid(1000);os.setuid(1000)
+                self.inputs.recheck()
+            except BaseException:os._exit(1)
+            os._exit(0)
+        _,status=os.waitpid(pid,0)
+        self.assertEqual(os.waitstatus_to_exitcode(status),0)
     def test_file_mode_and_links_still_rejected(self):
         p=self.root/'code/a';p.chmod(0o644)
         with self.assertRaisesRegex(ValueError,'METADATA'):self.inputs.recheck()

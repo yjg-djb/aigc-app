@@ -79,7 +79,7 @@ class RuntimeInputs:
         for parent in (target.parent, *target.parent.parents):
             info = parent.lstat()
             require(stat.S_ISDIR(info.st_mode) and not info.st_mode & 0o022 and info.st_uid == 0 and info.st_gid == 0, 'STAGED_RUNTIME_DIRECTORY')
-        return self._read_file(target)
+        return RuntimeInputs._read_file(target)
 
     @staticmethod
     def _read_file(target, *, dir_fd=None):
@@ -141,7 +141,7 @@ class RuntimeInputs:
                 info = parent.lstat()
                 require(stat.S_ISDIR(info.st_mode) and not info.st_mode & 0o022
                         and info.st_uid == info.st_gid == 0, 'STAGED_RUNTIME_DIRECTORY')
-                fd = os.open(parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
+                fd = os.open(parent, os.O_PATH | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
                 handles[parent] = (fd, identity(info))
                 require(identity(os.fstat(fd)) == identity(info), 'STAGED_RUNTIME_DIRECTORY_CHANGED')
             for name, data in self.files.items():
