@@ -6,7 +6,7 @@ This module constructs an image; it cannot perform a deployment.
 import hashlib,json,os,re,shutil,socket,stat,sys,types,uuid
 from pathlib import Path
 
-CODE_PINS = {'api_image_pins.py': '4ad06fe36b80c1fdd64c83b4cf3f3fee8baafb1d5f14f79f484d9ff37bd3759f', 'api_image_context.py': '131be8bad409a0755d9d755206dde2e5b627fa1198c8f50ccb65ddd199d73657', 'api_image_build.py': '7a3764b2d5eb6014f8b4a0f014520ff2e92ec088b803a9c3ee4040cb18c6a811', 'image_command.py': 'afb21faf926eafe861700aef950b8864dea6bbf6e0677036660f80425b1fb53a'}
+CODE_PINS = {'api_image_pins.py': '4ad06fe36b80c1fdd64c83b4cf3f3fee8baafb1d5f14f79f484d9ff37bd3759f', 'api_image_context.py': '1084aa51c6c0ae29459f39fc7a369f39b515a89f0c7161ae0a0f94f1f20e0695', 'api_image_build.py': '7a3764b2d5eb6014f8b4a0f014520ff2e92ec088b803a9c3ee4040cb18c6a811', 'image_command.py': 'afb21faf926eafe861700aef950b8864dea6bbf6e0677036660f80425b1fb53a'}
 ACTIVE_JOB=None
 BASELINE_SHA='1be80f988c873e18a39b4a5bff9b2c7204fae83517eb2e5d017e7ec4fc50c896'
 def require(ok,code):

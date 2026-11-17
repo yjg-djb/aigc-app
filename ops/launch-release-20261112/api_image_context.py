@@ -64,7 +64,10 @@ def compile_context(original,bundle,parent,parent_tag):
  result.update({'payload/'+n:b for n,b in {**{n:server[n] for n in changed},**extras,**{n:files[n] for n in P.OPERATION_PATHS}}.items()})
  result.update({'payload/unified-release-source.json':manifest,'payload/verify-unified-image.mjs':verify,
   'payload/verify-unified-extensions.mjs':extensions,'payload/launch-ledger.mjs':LEDGER})
- result['Dockerfile']=(f'FROM {parent_tag}\nUSER root\nCOPY --chown=1000:1000 payload/ /app/\nUSER 1000:1000\nRUN node /app/verify-unified-image.mjs {sha(manifest)}\n'
+ # Keep the immutable image delta to one COPY layer. The builder runs the
+ # same source/bootstrap verifier in a read-only, network-isolated container
+ # before recording success; RUN may add mount-point directory layers.
+ result['Dockerfile']=(f'FROM {parent_tag}\nUSER root\nCOPY --chown=1000:1000 payload/ /app/\nUSER 1000:1000\n'
   f'LABEL io.ido.unified.source-commit="{P.SOURCE_COMMIT}" io.ido.unified.source-manifest="{sha(manifest)}" io.ido.unified.parent-image="{parent}"\n').encode()
  require(set(original)<=set(result),'ORIGINAL_COPY_DROPPED')
  return dict(files=result,manifestSha256=sha(manifest),sourceManifest=source,contextPins=inventory(result),

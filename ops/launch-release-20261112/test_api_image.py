@@ -29,7 +29,7 @@ class CompilerTests(unittest.TestCase):
  def test_no_dependency_install_or_extra_layer_command(self):
   lines=self.compiled['files']['Dockerfile'].decode().splitlines()
   self.assertEqual(sum(line.startswith('COPY ') for line in lines),1)
-  self.assertEqual([x for x in lines if x.startswith('RUN ')],['RUN node /app/verify-unified-image.mjs '+self.compiled['manifestSha256']])
+  self.assertEqual([x for x in lines if x.startswith('RUN ')],[])
  def test_missing_original_file_refused(self):
   original=dict(self.original);original.pop('payload/verify-checkout-bootstrap.mjs')
   with self.assertRaisesRegex(ValueError,'ORIGINAL_CONTEXT_PIN'):C.compile_context(original,self.bundle,PARENT,'ido-launch0149-api-parent:'+JOB)
@@ -107,6 +107,12 @@ class BoundaryTests(unittest.TestCase):
  def test_complete_order_and_no_deployment(self):
   proof=self.f.run();self.assertFalse(proof['deploymentReady']);self.assertFalse(proof['productionHostVerified']);self.assertEqual(proof['probesPassed'],2)
   self.assertGreaterEqual(self.f.auth_calls,5);self.assertTrue((self.job/'ledger.json').is_file())
+  probes=[c for c in self.f.calls if c[0]=='run']
+  self.assertEqual([c[-2:] for c in probes], [['/app/verify-unified-image.mjs','e'*64], [NEW,'/app/launch-ledger.mjs']])
+  for call in probes:
+   self.assertIn('--read-only',call);self.assertIn('--network=none',call)
+   self.assertIn('--cap-drop=ALL',call)
+  self.assertLess(next(i for i,c in enumerate(self.f.calls) if c[0]=='build'),next(i for i,c in enumerate(self.f.calls) if c[0]=='run'))
   self.assertFalse(any(c[0] in ('exec','stop','restart','volume','network') for c in self.f.calls))
  def test_baseline_change_before_mutation(self):
   self.f.drift=True
