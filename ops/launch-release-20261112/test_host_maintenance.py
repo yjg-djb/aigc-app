@@ -99,7 +99,7 @@ def linux_main(root, source_pins):
             leasePoisoned=True,dispatchPermitted=False,recordSha256=M.sha(raw))
     cases=[];clean=True
     for scenario in ('success','source-drift','unlisted-dropin','wrong-loaded-config',
-        'reload-response-lost','run-guard-revoked','ready-after-preparation','controller-killed','full-size'):
+        'reload-response-lost','run-guard-revoked','ready-after-preparation','partial-fence-write','stop-response-lost','controller-killed','full-size'):
         row=dict(case=scenario,status='running');base=root/scenario;base.mkdir(mode=0o700)
         private=base/'deployment';private.mkdir(mode=0o700)
         gate=base/'admission-open';gate.write_bytes(b'open');owner=base/'owner.json';post=base/'stop.py'
@@ -185,9 +185,17 @@ os.chmod(t,0o600);os.replace(t,p);fd=os.open(p.parent,os.O_DIRECTORY);os.fsync(f
                         if scenario=='ready-after-preparation':status='ready-to-suppress'
                         return dict(external=dict(state=status,evidenceSha256=M.sha(contract_raw)),
                             signer=dict(state='verified-no-writes',evidenceSha256=M.sha(contract_raw)))
+                    original_file=H.new_file
+                    def new_file(path, raw, mode=0o400):
+                        if scenario=='partial-fence-write' and str(path).endswith('.conf') and len(control.created_overlays)==2:
+                            raise OSError('injected partial fence write')
+                        return original_file(path,raw,mode)
+                    H.new_file=new_file
                     original=H.command
                     def command(argv):
                         result=original(argv)
+                        if scenario=='stop-response-lost' and argv[:5]==['/usr/bin/systemctl','--no-pager','stop','--no-block','--']:
+                            raise TimeoutError('injected stop response loss')
                         if argv==['/usr/bin/systemctl','--no-pager','daemon-reload']:
                             if scenario=='reload-response-lost':raise TimeoutError('injected response loss')
                             if scenario=='run-guard-revoked':guard[0]=False
@@ -241,14 +249,29 @@ os.chmod(t,0o600);os.replace(t,p);fd=os.open(p.parent,os.O_DIRECTORY);os.fsync(f
             if scenario in ('source-drift','unlisted-dropin','wrong-loaded-config'):
                 assert response.get('error') in ('HOSTCONTROL_SOURCE_MISMATCH','HOSTCONTROL_LOADED_CONFIGURATION_MISMATCH'),response
                 assert response['parent']['revision']==0 and gate.exists() and not fence_root.exists() and not response['dispatch']
-            elif scenario in ('reload-response-lost','run-guard-revoked','ready-after-preparation'):
+            elif scenario in ('reload-response-lost','run-guard-revoked','ready-after-preparation','partial-fence-write','stop-response-lost'):
                 result=response['result'];assert result['status']=='unknown' and result['stage']=='suppress-writers',response
                 assert result['errorCode']=={'reload-response-lost':'TimeoutError','run-guard-revoked':
-                    'MAINTENANCE_RUN_GUARD_REFUSED','ready-after-preparation':'FLOW_OTHER_CONTROLS_UNVERIFIED'}[scenario],response
+                    'MAINTENANCE_RUN_GUARD_REFUSED','ready-after-preparation':'FLOW_OTHER_CONTROLS_UNVERIFIED','partial-fence-write':'OSError','stop-response-lost':'TimeoutError'}[scenario],response
                 assert response['parent']['revision']==3 and not gate.exists() and not response['dispatch']
                 assert C.observe(names['main'])['activeState']=='active'
+                if scenario=='partial-fence-write':
+                    records=response['controlRecords']
+                    assert 'fences-attempt.json' in records and 'reload-attempt.json' not in records
+                    assert len(list(H.SYSTEMD.glob(prefix+'*.d/zz-ido-maintenance-'+plan['operationId']+'.conf')))==2
+                if scenario=='stop-response-lost':
+                    assert 'timers-stop-attempt.json' in response['controlRecords']
+                    assert 'timers-stop-confirmed.json' not in response['controlRecords']
+                    assert 'services-stop-attempt.json' not in response['controlRecords']
             else:
                 result=response['result'];assert result['status']=='old-owner-stopped-awaiting-quiescence-and-handoff',response
+                records=response['controlRecords']
+                expected=[r['name'] for r in contract['units'] if r['control']=='stop']
+                dispatched=records['timers-stop-attempt.json']['units']+records['services-stop-attempt.json']['units']
+                assert sorted(dispatched)==sorted(expected) and len(dispatched)==len(set(dispatched))
+                assert all(n.endswith('.timer') for n in records['timers-stop-attempt.json']['units'])
+                assert not any(n.endswith('.timer') for n in records['services-stop-attempt.json']['units'])
+                assert {f['unit'] for f in records['fences-attempt.json']['fences']}=={r['name'] for r in contract['units'] if r['control']!='observe'}
                 assert response['parent']['revision']==6 and response['dispatch']==['stop-old-owner']
                 assert C.observe(names['signer'])['activeState']=='active' and not gate.exists() and (fence_root/'active').exists()
                 for key in ('main','backup','external','backup-timer','external-timer'):

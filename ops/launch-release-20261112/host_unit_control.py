@@ -272,18 +272,23 @@ class HostUnitControl:
             os.close(parent)
         self.record('active', dict(operationId=self.contract['operationId'], contractSha256=M.sha(self.raw),
             parentAttemptSha256=M.sha(token.raw), purpose='prevent-start-until-reviewed-handoff'))
-        for index, row in enumerate(self.contract['units']):
-            if row['control'] == 'observe': continue
-            path = self.overlay_path(row['name'])
-            self.record(f'{index:02d}-fence-attempt.json', dict(unit=row['name'], path=str(path), sha256=M.sha(self.overlay)))
+        fences = [dict(unit=row['name'], path=str(self.overlay_path(row['name'])),
+                       sha256=M.sha(self.overlay)) for row in self.contract['units']
+                  if row['control'] != 'observe']
+        # One durable intent names every exact destination before any overlay.
+        # A partial write remains unknown; there is no retry or replacement.
+        self.record('fences-attempt.json', dict(fences=fences))
+        for item in fences:
+            path = Path(item['path'])
             parent = directory(path.parent.parent)
             try:
                 try: os.mkdir(path.parent.name, 0o755, dir_fd=parent)
-                except FileExistsError: pass  # validated by new_file; never repair existing metadata
+                except FileExistsError: pass  # new_file validates ownership and links
                 os.fsync(parent)
             finally:
                 os.close(parent)
             new_file(path, self.overlay, 0o644); self.created_overlays.add(str(path))
+        self.dispatch_guard()
         self.record('reload-attempt.json', dict(action='daemon-reload'))
         command(['/usr/bin/systemctl', '--no-pager', 'daemon-reload'])
         self.applied = True
@@ -293,15 +298,23 @@ class HostUnitControl:
         # cooperative units are subsequently stopped by the original child ledger.
         stops = sorted((row for row in self.contract['units'] if row['control'] == 'stop'),
                        key=lambda row:(not row['name'].endswith('.timer'), row['name']))
-        for index, row in enumerate(stops):
-            name = row['name']; self.verify()
-            self.record(f'{index:02d}-stop-attempt.json', dict(unit=name, before=C.observe(name)))
-            command(['/usr/bin/systemctl', '--no-pager', 'stop', '--no-block', '--', name])
+        # Timers drain before services. Each bounded dispatch has the complete
+        # target list persisted, full configuration verification, and fresh
+        # authority checks before and after; no validation result crosses it.
+        for kind, timer in (('timers', True), ('services', False)):
+            names = [row['name'] for row in stops if row['name'].endswith('.timer') == timer]
+            if not names: continue
+            self.verify()
+            self.record(kind+'-stop-attempt.json', dict(units=names,
+                before={name:C.observe(name) for name in names}))
+            command(['/usr/bin/systemctl', '--no-pager', 'stop', '--no-block', '--', *names])
             deadline = time.monotonic() + self.stop_timeout
-            while not C.drained(C.observe(name)):
+            while True:
+                observed = {name:C.observe(name) for name in names}
+                if all(C.drained(value) for value in observed.values()): break
                 require(time.monotonic() < deadline, 'STOP_UNCONFIRMED')
                 self.dispatch_guard(); time.sleep(.05)
-            self.record(f'{index:02d}-stop-confirmed.json', dict(unit=name, observation=C.observe(name)))
+            self.record(kind+'-stop-confirmed.json', dict(units=names, observations=observed))
         self.verify_stopped()
         return dict(format='ido-launch0149-host-units-result-v1', contractSha256=M.sha(self.raw),
             recordsSha256=M.sha(M.canonical({name:M.sha(raw) for name,raw in self.known.items()})),
