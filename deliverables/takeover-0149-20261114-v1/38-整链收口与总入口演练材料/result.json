@@ -27,5 +27,8 @@
     "deploymentReady": false,
     "automaticCleanup": false
   },
-  "existingExportCheckPending": true
+  "existingExportCheckPending": false,
+  "existingExportFilesVerified": true,
+  "existingExportReceiptSha256": "a8b67da210687656ed1668836b783b9156a3b10d940e8bb898bb84e613b9fe3d",
+  "hostMaterialsDownloadPending": true
 }

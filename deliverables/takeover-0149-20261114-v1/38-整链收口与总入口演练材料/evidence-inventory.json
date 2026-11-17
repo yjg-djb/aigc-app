@@ -8,12 +8,16 @@
     "sha256": "8061b96135736b7e931153311dcd2dd842a1f6d7d45c0e30040274730ab7cdbf"
   },
   "38-结果与第四项剩余阻塞.md": {
-    "bytes": 7311,
-    "sha256": "e1eef7621b16d82bf3b095af7a388e125da1a2b492334236106e0d873481859c"
+    "bytes": 8276,
+    "sha256": "34f000e2842d4c6d564943a4e8728a74a175d1b767f305cb474a6de599e22bf9"
   },
   "38a-command-validation.json": {
     "bytes": 312,
     "sha256": "848aa50a5bc92eb5fa2fe7b5e8f19c57c7fbc8653cdeb9419cc38499920598e8"
+  },
+  "38a-服务器现有导出核对结果.json": {
+    "bytes": 719,
+    "sha256": "ce557b8f30d4bf1f0aeb8e0d0c5054c842c35b8854a9117b81c38fe0b5d01f89"
   },
   "38a-现有导出结果核对-只读-sudo.txt": {
     "bytes": 4042,
@@ -156,8 +160,8 @@
     "sha256": "98286291f2c15dbf4d6f6577e3a8a5275475864e685e4401218f2dafff6ae0f9"
   },
   "result.json": {
-    "bytes": 994,
-    "sha256": "e8abcbb17d0f2a335b1d6de33ed7b01e28cd44d12ac2a4000691230b19073f36"
+    "bytes": 1175,
+    "sha256": "b96ca7f1ed0111e3d980d1c6feca32331949d5019365ccded6c75792a1ad3f0d"
   },
   "run-summary.json": {
     "bytes": 23601,
@@ -372,7 +376,7 @@
     "sha256": "d3044caa422823bc941bb8e949f99dd454d1ce68e68462aa82b93dff0ef41378"
   },
   "说明.md": {
-    "bytes": 5176,
-    "sha256": "c44e432188dc3b2f332399374ebd8851dfeabde41fe58e16df0ed1a828d208c3"
+    "bytes": 6141,
+    "sha256": "0a2b5f919ebb0f1c5298fe58f782474e52ed1ffc6495bccbee4ca374462f63af"
   }
 }
