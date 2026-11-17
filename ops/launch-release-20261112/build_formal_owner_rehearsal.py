@@ -41,6 +41,13 @@ edit('test_owner_start.py',"                    if release_case:text=text.replac
 edit('test_owner_start.py',"serviceAccountUid=1000 if release_case else 65534", "serviceAccountUid=1000 if pipeline else 65534")
 edit('test_owner_start.py',"deadline=time.monotonic()+(1700 if pipeline else 900)","deadline=time.monotonic()+(2800 if pipeline else 900)")
 edit('test_owner_start.py',"        businessDatabaseWrites=0,serverActions=0,deploymentReady=False)", "        productionDatabaseWrites=0,syntheticDatabaseWritesPerformed=bool(pipeline),serverActions=0,deploymentReady=False)")
+edit('test_owner_start.py',"    if release_user:E.account_remove(release_user)","""    account_cleanup=None
+    if release_user:
+        try:
+            E.account_remove(release_user);account_cleanup=dict(status='removed')
+        except Exception as error:
+            clean=False;account_cleanup=dict(status='refused',errorType=type(error).__name__,error=str(error)[:400])""")
+edit('test_owner_start.py',"        cases=cases,cleanupConfirmed=clean and not root.exists(),realSystemd=True,", "        cases=cases,accountCleanup=account_cleanup,cleanupConfirmed=clean and not root.exists(),realSystemd=True,")
 edit('test_owner_start.py',"    if clean:remove_tree(root)", "    report_path=Path(json.loads((root/'fixture-exchange.json').read_bytes())['path'])/'linux-report.json'\n    if clean:remove_tree(root)")
 edit('test_owner_start.py',"    print(json.dumps(report,sort_keys=True),flush=True)", "    report_path.write_bytes(M.canonical(report))\n    print(json.dumps(report,sort_keys=True),flush=True)")
 edit('owner_pipeline_fixture.py',"        return fixture\n", "        import formal_owner_fixture as F\n        F.provision(fixture)\n        return fixture\n")

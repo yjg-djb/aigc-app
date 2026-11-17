@@ -304,10 +304,17 @@ def cleanup_control(fixture):
     for name in (unit,release['ownerUnit']):
         parent=Path('/run/systemd/system')/(name+'.d')
         if parent.exists():
-            allowed={'70-release-watchdog.conf'} if name==unit else {'zzzz-0149-runtime-handoff.conf'}
-            assert set(p.name for p in parent.iterdir())<=allowed
-            for path in parent.iterdir():assert path.is_file() and not path.is_symlink() and path.stat().st_uid==0;path.unlink()
-            parent.rmdir()
+            owned={'70-release-watchdog.conf'} if name==unit else {'zzzz-0149-runtime-handoff.conf'}
+            # The outer fixture owns the maintenance fence and owner-start
+            # drop-in. Leave those for its stop/identity/cleanup checks.
+            operation=str(uuid.UUID(unit.removeprefix('ido-launch0149-guardian-').removesuffix('.service'))) if name!=unit and unit.startswith('ido-launch0149-guardian-') else None
+            retained={'zz-0149-owner.conf'} if name!=unit else set()
+            if operation is not None:retained.add('zz-ido-maintenance-'+operation+'.conf')
+            assert set(p.name for p in parent.iterdir())<=owned|retained
+            for path in parent.iterdir():
+                assert path.is_file() and not path.is_symlink() and path.stat().st_uid==0
+                if path.name in owned:path.unlink()
+            if not any(parent.iterdir()):parent.rmdir()
     path=Path('/run/systemd/system')/unit
     if path.exists():assert path.is_file() and path.stat().st_uid==0;path.unlink()
     command(['/usr/bin/systemctl','daemon-reload'])
