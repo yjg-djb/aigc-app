@@ -213,6 +213,15 @@ def derive_runtime(before, expected_pins, *, source_commit, api_image, agent_ima
     services["api"]["volumes"].extend(copy.deepcopy(JOURNAL_MOUNTS))
     services["api"]["environment"].update(env_changes)
     services["agent"]["environment"]["AI_SERVICE_MODE"] = "internal-test"
+    # pg_isready briefly opens a real backend. Probe the built-in postgres
+    # database so it cannot race the strict application-DB quiescence check.
+    # Application DB identity/schema/readiness remain separately verified.
+    for role in ("app-db", "identity-db"):
+        service = services[role]
+        user, database = (service["environment"][k] for k in ("POSTGRES_USER", "POSTGRES_DB"))
+        require(service["healthcheck"]["test"] == ["CMD-SHELL", f"pg_isready -U {user} -d {database}"],
+                "LAUNCH_DATABASE_HEALTH_BASELINE_CHANGED")
+        service["healthcheck"]["test"] = ["CMD-SHELL", f"pg_isready -U {user} -d postgres"]
     for row in template["launchers"]:
         row.update(pin(after[PREFIX + row["name"]]))
     restored = copy.deepcopy(template)
@@ -228,6 +237,8 @@ def derive_runtime(before, expected_pins, *, source_commit, api_image, agent_ima
     require(restored["compose"]["services"]["api"]["volumes"][-2:] == JOURNAL_MOUNTS,
             "LAUNCH_JOURNAL_MOUNTS_CHANGED")
     del restored["compose"]["services"]["api"]["volumes"][-2:]
+    for role in ("app-db", "identity-db"):
+        restored["compose"]["services"][role]["healthcheck"] = copy.deepcopy(original["compose"]["services"][role]["healthcheck"])
     for row in restored["launchers"]:
         row.update(pin(before[PREFIX + row["name"]]))
     require(restored == original, "LAUNCH_UNEXPECTED_TEMPLATE_DELTA")
@@ -260,6 +271,7 @@ def derive_runtime(before, expected_pins, *, source_commit, api_image, agent_ima
         "policyTarget": {"dailyTotal": 30, "timezone": "Asia/Shanghai", "hour": 0},
         "webChanged": False, "edgeChanged": False, "paymentChanged": False, "identityChanged": False,
         "mobileBuilds": 0, "automaticDatabaseRestore": False,
+        "databaseHealthProbeDatabase": "postgres", "applicationQuiescenceCheckUnchanged": True,
         "inheritedReleaseRecordsAreProvenance": True,
         "accountDeletionRecovery": {
             "required": True, "scope": JOURNAL_SCOPE,

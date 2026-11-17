@@ -92,6 +92,9 @@ console.log(JSON.stringify(ledger.map(({id,checksum})=>({id,checksum}))));"""
         after = M.decode(self.after[M.TEMPLATE])
         for name in ("identity", "identity-db", "app-db", "edge"):
             expected = M.decode(M.canonical(before["compose"]["services"][name]).replace(M.BEFORE.encode(), M.AFTER.encode()))
+            if name in ("app-db", "identity-db"):
+                user = expected["environment"]["POSTGRES_USER"]
+                expected["healthcheck"]["test"] = ["CMD-SHELL", f"pg_isready -U {user} -d postgres"]
             self.assertEqual(after["compose"]["services"][name], expected, name)
         for key in ("networks", "volumes", "credentials", "realm", "lifecycle", "target", "origin"):
             self.assertEqual(after[key], before[key], key)
