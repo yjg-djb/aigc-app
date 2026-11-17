@@ -52,6 +52,8 @@ def continue_release(c,root,base,fixture,newer,names,journal,transition,server,s
     old_configuration=T.H.configuration
     T.H.configuration=timings.wrap('systemd.configuration',old_configuration)
     guardian=None
+    channel_spans=timings.channel_spans(server,P.K)
+    channel_spans.__enter__()
     try:
         guardian=P.from_context(c,package,fixture['activationActor'],exchange=c.exchange)
         for name in ('guard','authenticate','owner_guard'):
@@ -86,6 +88,7 @@ def continue_release(c,root,base,fixture,newer,names,journal,transition,server,s
         signal.setitimer(signal.ITIMER_REAL,0)
         return guardian.run()
     finally:
+        channel_spans.__exit__(None,None,None)
         T.H.configuration=old_configuration
         F.write(c.exchange_path/'formal-timings.json',B.canonical(dict(scope='local-test-only',timings=timings.snapshot(),argumentsRecorded=False)))
         # The outer root ExecStopPost stops this guardian's timers through the
