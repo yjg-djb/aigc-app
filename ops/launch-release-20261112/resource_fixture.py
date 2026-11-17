@@ -23,7 +23,29 @@ def load(path,name):
  return module
 
 
+_LOCAL_TRANSPORT=None
+
+
+def select_local_transport(cli,socket_path):
+ global _LOCAL_TRANSPORT
+ import stat
+ assert _LOCAL_TRANSPORT is None and os.geteuid()==0
+ cli=Path(cli);socket_path=Path(socket_path)
+ assert cli.is_file() and cli.name=='docker-cli' and cli.parent.parent==Path('/run') and cli.parent.name.startswith('ido-owner-start-')
+ assert socket_path.parent.parent==Path('/run') and socket_path.parent.name.startswith('ido-maintenance-local-')
+ assert stat.S_ISSOCK(socket_path.lstat().st_mode) and socket_path.lstat().st_uid==1000
+ expected=docker(['info','--format','{{.ID}}'])
+ _LOCAL_TRANSPORT=(str(cli),'--host','unix://'+str(socket_path))
+ # A selected relay never silently falls back to a different transport.
+ assert docker(['info','--format','{{.ID}}'])==expected
+
+
 def docker(args,timeout=30):
+ if _LOCAL_TRANSPORT is not None:
+  result=subprocess.run([*_LOCAL_TRANSPORT,*args],stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,
+   stderr=subprocess.PIPE,env={'PATH':'/usr/bin:/bin','LC_ALL':'C'},timeout=timeout)
+  assert result.returncode==0,('LOCAL_DOCKER_RELAY',args[:2],result.stderr[:160])
+  return result.stdout
  assert Path(CLI).is_file() and Path('/run/WSL/1_interop').exists()
  env={k:v for k,v in os.environ.items() if not k.upper().startswith('DOCKER_')}
  env['WSL_INTEROP']='/run/WSL/1_interop'

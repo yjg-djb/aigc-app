@@ -351,6 +351,8 @@ def main():
     package=Package(sys.argv[2],sys.argv[3]);root=package.root
     if sys.argv[1]=='serve':
         values=decode(package.payload['arguments'],root);fixture=values['fixture'];fixture['releaseConfigSha256']=package.digest
+        import resource_fixture as RF
+        RF.select_local_transport(root/'docker-cli',fixture['codeRuntime']['bridgeRoot']/'docker.sock')
         import test_owner_start as T
         import runtime_guardian as G
         G.self_unit({'guardianUnit':fixture['release']['guardianUnit']},'serve');G.notify()
