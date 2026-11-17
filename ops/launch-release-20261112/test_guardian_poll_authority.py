@@ -23,7 +23,7 @@ class PollAuthorityTests(unittest.TestCase):
         self.server.authenticate=self.authenticate;self.server.read_state=lambda:self.state
         self.g=object.__new__(P.ProductionGuardian)
         self.g._owner=lambda:types.SimpleNamespace(server=self.server)
-        self.control=types.SimpleNamespace(listener=self.control_listener,guard=Mock(side_effect=self.authenticate))
+        self.control=types.SimpleNamespace(listener=self.control_listener,guard=Mock(side_effect=self.authenticate),guard_state=Mock())
         self.g.control=self.control
         self.g.exchange=types.SimpleNamespace(poll=Mock(side_effect=lambda:self.events.append('recovery') or 'pending'))
         self.manager=patch.object(K,'manager',return_value=dict(MainPID=str(os.getpid()),NRestarts='0',InvocationID='a'*32))
@@ -113,5 +113,21 @@ class PollAuthorityTests(unittest.TestCase):
         for callback in (True,lambda:False,lambda:1):
             with self.assertRaisesRegex(ValueError,'GUARDIAN_MAINTENANCE_AUTHENTICATION'):
                 G.check_maintenance_authority(types.SimpleNamespace(poll_maintenance_and_authenticate=callback),self.control)
+    def test_root_control_poison_stops_before_poll_or_recovery(self):
+        c=object.__new__(P.C.RootRuntimeControl);c.pid=os.getpid();c.poisoned=True;c.lease=types.SimpleNamespace(assert_held=Mock())
+        adapter=types.SimpleNamespace(poll_maintenance_and_authenticate=Mock(return_value=True))
+        with self.assertRaisesRegex(ValueError,'ROOT_CONTROL_REVOKED'):G.check_maintenance_authority(adapter,c)
+        adapter.poll_maintenance_and_authenticate.assert_not_called()
+    def test_changed_root_control_process_stops_before_poll(self):
+        c=object.__new__(P.C.RootRuntimeControl);c.pid=os.getpid()+1;c.poisoned=False;c.lease=types.SimpleNamespace(assert_held=Mock())
+        adapter=types.SimpleNamespace(poll_maintenance_and_authenticate=Mock(return_value=True))
+        with self.assertRaisesRegex(ValueError,'ROOT_CONTROL_REVOKED'):G.check_maintenance_authority(adapter,c)
+        adapter.poll_maintenance_and_authenticate.assert_not_called()
+    def test_lost_lease_stops_before_poll(self):
+        c=object.__new__(P.C.RootRuntimeControl);c.pid=os.getpid();c.poisoned=False
+        c.lease=types.SimpleNamespace(assert_held=Mock(side_effect=ValueError('FIXTURE_LEASE_LOST')))
+        adapter=types.SimpleNamespace(poll_maintenance_and_authenticate=Mock(return_value=True))
+        with self.assertRaisesRegex(ValueError,'FIXTURE_LEASE_LOST'):G.check_maintenance_authority(adapter,c)
+        adapter.poll_maintenance_and_authenticate.assert_not_called()
 
 if __name__=='__main__':unittest.main(verbosity=2)

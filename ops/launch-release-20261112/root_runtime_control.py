@@ -180,9 +180,13 @@ class RootRuntimeControl:
         except BaseException:
             self.close_handles();raise
 
-    def guard(self):
+    def guard_state(self):
+        """Local revocation and lease checks; never source authentication alone."""
         require(os.getpid()==self.pid and not self.poisoned,'ROOT_CONTROL_REVOKED')
         self.lease.assert_held()
+
+    def guard(self):
+        self.guard_state()
         require(self.authenticate(copy.deepcopy(self.selection)) is True,'ROOT_CONTROL_SELECTION_AUTHENTICATION')
 
     def recheck_paths(self):

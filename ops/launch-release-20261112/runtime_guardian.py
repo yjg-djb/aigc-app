@@ -106,6 +106,7 @@ def check_maintenance_authority(adapter,control):
     poll=getattr(adapter,'poll_maintenance_and_authenticate',None)
     if poll is None:
         control.guard();return False
+    control.guard_state()
     require(callable(poll) and poll() is True,'GUARDIAN_MAINTENANCE_AUTHENTICATION')
     return True
 
