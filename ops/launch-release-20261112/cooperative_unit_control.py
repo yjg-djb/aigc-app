@@ -115,35 +115,39 @@ class UnitLedger:
             require(not t.completed and not self.sealed and not self.poisoned, 'COOPERATIVE_WRITE_CLOSED')
 
     def _parent(self, *, write):
-        require(self.pid == os.getpid() and boot_id() == self.boot, 'COOPERATIVE_PROCESS_OR_BOOT_CHANGED')
-        j = self.journal
-        j._check(); self._binding(write=write)
-        require(self.authenticate_inventory(self.parent_inventory_raw, copy.deepcopy(self.inventory)) is True,
-                'COOPERATIVE_INVENTORY_AUTHENTICATION')
-        j._check()
-        self._binding(write=write)
+        with self.journal.lease.readonly_sources():
+            require(self.pid == os.getpid() and boot_id() == self.boot, 'COOPERATIVE_PROCESS_OR_BOOT_CHANGED')
+            j = self.journal
+            j._check(); self._binding(write=write)
+            require(self.authenticate_inventory(self.parent_inventory_raw, copy.deepcopy(self.inventory)) is True,
+                    'COOPERATIVE_INVENTORY_AUTHENTICATION')
+            j._check()
+            self._binding(write=write)
 
     def _boundary(self, *, write=False):
-        self._parent(write=write)
-        require(self.directory is not None, 'COOPERATIVE_CLOSED')
-        opened = os.fstat(self.directory)
-        named = os.stat(DIRECTORY, dir_fd=self.parent, follow_symlinks=False)
-        require(M.identity(opened) == M.identity(named) == self.directory_identity
-                and stat.S_ISDIR(opened.st_mode) and opened.st_uid == 0
-                and stat.S_IMODE(opened.st_mode) == 0o700, 'COOPERATIVE_DIRECTORY_CHANGED')
+        with self.journal.lease.readonly_sources():
+            self._parent(write=write)
+            require(self.directory is not None, 'COOPERATIVE_CLOSED')
+            opened = os.fstat(self.directory)
+            named = os.stat(DIRECTORY, dir_fd=self.parent, follow_symlinks=False)
+            require(M.identity(opened) == M.identity(named) == self.directory_identity
+                    and stat.S_ISDIR(opened.st_mode) and opened.st_uid == 0
+                    and stat.S_IMODE(opened.st_mode) == 0o700, 'COOPERATIVE_DIRECTORY_CHANGED')
 
     def _run_allowed(self, action):
-        self._parent(write=True)
-        self.journal._run_allowed('suppress-writers')
-        require(time.time() < self.journal.plan['expiresAt'], 'COOPERATIVE_WINDOW_EXPIRED')
-        require(self.run_guard(action, copy.deepcopy(self.inventory)) is True, 'COOPERATIVE_RUN_GUARD_REFUSED')
-        require(time.time() < self.journal.plan['expiresAt'], 'COOPERATIVE_WINDOW_EXPIRED')
-        self._parent(write=True)
-        self.journal._run_allowed('suppress-writers')
-        self._binding(write=True)
+        with self.journal.lease.readonly_sources():
+            self._parent(write=True)
+            self.journal._run_allowed('suppress-writers')
+            require(time.time() < self.journal.plan['expiresAt'], 'COOPERATIVE_WINDOW_EXPIRED')
+            require(self.run_guard(action, copy.deepcopy(self.inventory)) is True, 'COOPERATIVE_RUN_GUARD_REFUSED')
+            require(time.time() < self.journal.plan['expiresAt'], 'COOPERATIVE_WINDOW_EXPIRED')
+            self._parent(write=True)
+            self.journal._run_allowed('suppress-writers')
+            self._binding(write=True)
 
     @classmethod
     def create(cls, *args):
+        args[0].lease.assert_dispatch_boundary()
         value = cls(*args)
         value._run_allowed('seal-cooperating-units')
         # No existing operation can be reopened for mutation or automatically repaired.
@@ -182,13 +186,15 @@ class UnitLedger:
             os.close(fd)
 
     def _check(self):
-        self._boundary()
-        require(set(os.listdir(self.directory)) == set(self.known), 'COOPERATIVE_MEMBERS_CHANGED')
-        for name, (raw, mode) in self.known.items():
-            require(self._read(name, mode) == raw, 'COOPERATIVE_RECORD_CHANGED')
-        self._boundary()
+        with self.journal.lease.readonly_sources():
+            self._boundary()
+            require(set(os.listdir(self.directory)) == set(self.known), 'COOPERATIVE_MEMBERS_CHANGED')
+            for name, (raw, mode) in self.known.items():
+                require(self._read(name, mode) == raw, 'COOPERATIVE_RECORD_CHANGED')
+            self._boundary()
 
     def _new(self, name, raw, mode):
+        self.journal.lease.assert_dispatch_boundary()
         self._boundary(write=True)
         require(len(raw) <= LIMIT, 'COOPERATIVE_RECORD_LIMIT')
         fd = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC,
@@ -204,6 +210,7 @@ class UnitLedger:
             os.close(fd)
 
     def attempt(self, unit, before):
+        self.journal.lease.assert_dispatch_boundary()
         ordered = [row['timer'] for row in self.inventory['domains']] + [row['service'] for row in self.inventory['domains']]
         self._run_allowed('stop-unit')
         self._check()
@@ -221,6 +228,7 @@ class UnitLedger:
         return self.token
 
     def authorize_dispatch(self, token):
+        self.journal.lease.assert_dispatch_boundary()
         require(type(token) is Dispatch and token is self.token and token.ledger is self and token.pid == self.pid
                 and not token.consumed and not token.completed, 'COOPERATIVE_TOKEN_UNAVAILABLE')
         token.consumed = True
@@ -229,6 +237,7 @@ class UnitLedger:
         return True
 
     def complete(self, token, observation):
+        self.journal.lease.assert_dispatch_boundary()
         require(type(token) is Dispatch and token is self.token and token.authorized and not token.completed,
                 'COOPERATIVE_TOKEN_UNAVAILABLE')
         require(type(observation) is dict and observation.get('outcome') in ('confirmed', 'unknown'),
