@@ -1,0 +1,6 @@
+docs(release): preserve both guardian poll rehearsals and fixed next blocker
+
+123 targeted tests pass. Both real local attempts completed backup/recovery
+and migration but expired during service continuation; neither is whole-host
+acceptance. Preserve exact candidates, original failures, aggregate timings
+and cleanup/source integrity evidence. Keep remaining items 4-8 unchanged.
