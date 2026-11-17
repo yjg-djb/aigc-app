@@ -211,45 +211,49 @@ class HostUnitControl:
         return SYSTEMD / (name + '.d') / ('zz-ido-maintenance-' + self.contract['operationId'] + '.conf')
 
     def authority(self):
-        require(self.pid == os.getpid(), 'PROCESS_CHANGED')
-        self.journal._check()
-        require(self.authenticate(self.raw, copy.deepcopy(self.journal.plan)) is True, 'CONTRACT_AUTHENTICATION')
-        self.journal._check()
+        with self.journal.lease.readonly_sources():
+            require(self.pid == os.getpid(), 'PROCESS_CHANGED')
+            self.journal._check()
+            require(self.authenticate(self.raw, copy.deepcopy(self.journal.plan)) is True, 'CONTRACT_AUTHENTICATION')
+            self.journal._check()
 
     def verify(self):
-        self.authority()
-        for path, digest in self.contract['sources'].items():
-            require(M.sha(read(path)) == digest, 'SOURCE_MISMATCH')
-        if self.applied:
-            require(set(os.listdir(self.root)) == set(self.known), 'RECORD_SET_CHANGED')
-            for name, raw in self.known.items():
-                require(read(self.root / name) == raw, 'RECORD_CHANGED')
-        for row in self.contract['units']:
-            expected = copy.deepcopy(row['configuration'])
-            if self.applied and row['control'] != 'observe':
-                path = self.overlay_path(row['name'])
-                require(read(path) == self.overlay, 'FENCE_CHANGED')
-                expected['DropInPaths'] = sorted(expected['DropInPaths'] + [str(path)], key=lambda p:Path(p).name)
-                expected['RefuseManualStart'] = True
-                expected['Conditions'] = sorted(expected['Conditions'] + [
-                    ['ConditionPathExists', False, True, str(self.marker)]])
-            observed = configuration(row['name'])
-            expected = stopped_configuration(row['name'], expected, observed)
-            if observed != expected:
-                self.last_mismatch = dict(unit=row['name'], fields=sorted(key for key in set(observed) | set(expected)
-                    if observed.get(key) != expected.get(key)))
-                raise ValueError('HOSTCONTROL_LOADED_CONFIGURATION_MISMATCH')
-        self.authority()
-        return True
+        with self.journal.lease.readonly_sources():
+            self.authority()
+            for path, digest in self.contract['sources'].items():
+                require(M.sha(read(path)) == digest, 'SOURCE_MISMATCH')
+            if self.applied:
+                require(set(os.listdir(self.root)) == set(self.known), 'RECORD_SET_CHANGED')
+                for name, raw in self.known.items():
+                    require(read(self.root / name) == raw, 'RECORD_CHANGED')
+            for row in self.contract['units']:
+                expected = copy.deepcopy(row['configuration'])
+                if self.applied and row['control'] != 'observe':
+                    path = self.overlay_path(row['name'])
+                    require(read(path) == self.overlay, 'FENCE_CHANGED')
+                    expected['DropInPaths'] = sorted(expected['DropInPaths'] + [str(path)], key=lambda p:Path(p).name)
+                    expected['RefuseManualStart'] = True
+                    expected['Conditions'] = sorted(expected['Conditions'] + [
+                        ['ConditionPathExists', False, True, str(self.marker)]])
+                observed = configuration(row['name'])
+                expected = stopped_configuration(row['name'], expected, observed)
+                if observed != expected:
+                    self.last_mismatch = dict(unit=row['name'], fields=sorted(key for key in set(observed) | set(expected)
+                        if observed.get(key) != expected.get(key)))
+                    raise ValueError('HOSTCONTROL_LOADED_CONFIGURATION_MISMATCH')
+            self.authority()
+            return True
 
     def dispatch_guard(self):
-        self.authority()
-        require(type(self.token) is M.Attempt and self.token is self.journal.token
-            and self.token.action == 'suppress-writers' and self.token.dispatched
-            and not self.token.completed, 'PARENT_ATTEMPT')
-        self.journal._run_allowed('suppress-writers')
+        with self.journal.lease.readonly_sources():
+            self.authority()
+            require(type(self.token) is M.Attempt and self.token is self.journal.token
+                and self.token.action == 'suppress-writers' and self.token.dispatched
+                and not self.token.completed, 'PARENT_ATTEMPT')
+            self.journal._run_allowed('suppress-writers')
 
     def record(self, name, value):
+        self.journal.lease.assert_dispatch_boundary()
         self.dispatch_guard()
         raw = M.canonical(value)
         new_file(self.root / name, raw)
@@ -257,6 +261,7 @@ class HostUnitControl:
         self.dispatch_guard()
 
     def apply(self, journal, token):
+        self.journal.lease.assert_dispatch_boundary()
         require(not self.used and journal is self.journal, 'ALREADY_ATTEMPTED')
         self.used, self.token = True, token
         self.dispatch_guard(); self.verify(); self.dispatch_guard()
@@ -304,12 +309,13 @@ class HostUnitControl:
             completeHostWriterClosure=False, databaseResourcesVerified=False, deploymentReady=False)
 
     def verify_stopped(self):
-        require(self.applied, 'NOT_APPLIED')
-        self.verify()
-        for row in self.contract['units']:
-            if row['control'] == 'stop':
-                require(C.drained(C.observe(row['name'])), 'CONTROL_REACTIVATED')
-        return True
+        with self.journal.lease.readonly_sources():
+            require(self.applied, 'NOT_APPLIED')
+            self.verify()
+            for row in self.contract['units']:
+                if row['control'] == 'stop':
+                    require(C.drained(C.observe(row['name'])), 'CONTROL_REACTIVATED')
+            return True
 
 
 if __name__ == '__main__':

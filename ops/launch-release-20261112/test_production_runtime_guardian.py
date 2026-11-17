@@ -1,4 +1,5 @@
 """Explicit root/context fixtures; real private evidence files, no host authority."""
+from contextlib import nullcontext
 import copy
 import json
 import os
@@ -24,7 +25,7 @@ class GuardianTests(unittest.TestCase):
         self.ids={'app-db':'a'*64,'identity-db':'b'*64,'api':'c'*64,'agent':'d'*64,'edge':'e'*64,'identity':'f'*64}
         self.pins=dict(manifest='a'*64,template='b'*64)
         self.c=object.__new__(P.X.ReleaseContext)
-        self.c.lease=types.SimpleNamespace(private=self.private,assert_held=Mock(return_value=True))
+        self.c.lease=types.SimpleNamespace(private=self.private,assert_held=Mock(return_value=True),readonly_sources=nullcontext)
         self.journal=types.SimpleNamespace(lease=self.c.lease,plan=dict(operationId=self.operation),snapshot=Mock(return_value={'revision':14}))
         self.c.install=types.SimpleNamespace(verify=Mock(return_value=True))
         self.c.journal=self.journal;self.c.entry_install=types.SimpleNamespace(verify=Mock(return_value=True))

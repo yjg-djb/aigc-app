@@ -113,22 +113,23 @@ class MaintenanceFlow:
         self.pid = os.getpid()
 
     def check(self, *, closed):
-        require(self.pid == os.getpid(), 'FLOW_PROCESS_CHANGED')
-        self.journal._check()
-        require(self.authenticate_inventory(self.full_raw, copy.deepcopy(self.selection)) is True,
-                'FLOW_INVENTORY_AUTHENTICATION')
-        controls = self.authenticate_other_controls(self.full_raw)
-        require(type(controls) is dict and set(controls) == self.others, 'FLOW_OTHER_CONTROLS_INCOMPLETE')
-        for observation in controls.values():
-            require(type(observation) is dict and set(observation) == {'state', 'evidenceSha256'}
-                and observation['state'] in (('suppressed', 'verified-no-writes') if self.controls_prepared
-                    else ('suppressed', 'verified-no-writes', 'ready-to-suppress'))
-                and M.digest(observation['evidenceSha256']), 'FLOW_OTHER_CONTROLS_UNVERIFIED')
-        require(self.verify_owner_units() is True, 'FLOW_OWNER_UNITS_UNVERIFIED')
-        if closed:
-            require(self.verify_admission_closed() is True, 'FLOW_ADMISSION_NOT_CLOSED')
-        self.journal._check()
-        return copy.deepcopy(controls)
+        with self.journal.lease.readonly_sources():
+            require(self.pid == os.getpid(), 'FLOW_PROCESS_CHANGED')
+            self.journal._check()
+            require(self.authenticate_inventory(self.full_raw, copy.deepcopy(self.selection)) is True,
+                    'FLOW_INVENTORY_AUTHENTICATION')
+            controls = self.authenticate_other_controls(self.full_raw)
+            require(type(controls) is dict and set(controls) == self.others, 'FLOW_OTHER_CONTROLS_INCOMPLETE')
+            for observation in controls.values():
+                require(type(observation) is dict and set(observation) == {'state', 'evidenceSha256'}
+                    and observation['state'] in (('suppressed', 'verified-no-writes') if self.controls_prepared
+                        else ('suppressed', 'verified-no-writes', 'ready-to-suppress'))
+                    and M.digest(observation['evidenceSha256']), 'FLOW_OTHER_CONTROLS_UNVERIFIED')
+            require(self.verify_owner_units() is True, 'FLOW_OWNER_UNITS_UNVERIFIED')
+            if closed:
+                require(self.verify_admission_closed() is True, 'FLOW_ADMISSION_NOT_CLOSED')
+            self.journal._check()
+            return copy.deepcopy(controls)
 
     def finish(self, token, value, *, closed):
         digest = M.sha(M.canonical(value))

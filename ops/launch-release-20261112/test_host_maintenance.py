@@ -88,6 +88,15 @@ def linux_main(root, source_pins):
             assert info.st_uid==0 and (stat.S_ISDIR(info.st_mode) or (stat.S_ISREG(info.st_mode) and info.st_nlink==1))
         shutil.rmtree(path)
     def source_ok():return all(pin((root/name).read_bytes())==value for name,value in source_pins.items())
+    def parent_observation(journal):
+        if journal is None:return None
+        if not journal.lease.poisoned:return journal.snapshot()
+        # Independent disk evidence after failure; never renew a poisoned grant.
+        raw=H.read(journal.lease.private/M.DIRECTORY/'events.json')
+        value=M.validate_events(M.decode(raw),journal.plan)
+        assert raw==journal.raw
+        return dict(format='test-only-terminal-journal-read',revision=value['revision'],
+            leasePoisoned=True,dispatchPermitted=False,recordSha256=M.sha(raw))
     cases=[];clean=True
     for scenario in ('success','source-drift','unlisted-dropin','wrong-loaded-config',
         'reload-response-lost','run-guard-revoked','ready-after-preparation','controller-killed','full-size'):
@@ -201,14 +210,14 @@ os.chmod(t,0o600);os.replace(t,p);fd=os.open(p.parent,os.O_DIRECTORY);os.fsync(f
                         try:control.apply(journal,journal.token)
                         except ValueError as error:assert str(error)=='HOSTCONTROL_ALREADY_ATTEMPTED'
                         else:raise AssertionError('CONTROL_REPLAY')
-                    response=dict(result=result,parent=journal.snapshot(),dispatch=dispatch,replayRefused=True,
+                    response=dict(result=result,parent=parent_observation(journal),dispatch=dispatch,replayRefused=True,
                         configurationMismatch=getattr(control,'last_mismatch',None),contract=contract,
                         controlRecords={name:json.loads(H.read(control.root/name)) for name in control.known})
                     if response['configurationMismatch']:
                         name=response['configurationMismatch']['unit']
                         response['fixtureMismatchValues']={key:H.configuration(name)[key] for key in response['configurationMismatch']['fields']}
                 except Exception as error:
-                    response=dict(errorType=type(error).__name__,error=str(error),parent=journal.snapshot() if journal else None,dispatch=dispatch)
+                    response=dict(errorType=type(error).__name__,error=str(error),parent=parent_observation(journal),dispatch=dispatch)
                 with os.fdopen(writefd,'wb') as pipe:pipe.write(json.dumps(response).encode()+b'\n')
                 if scenario=='controller-killed':
                     while True:signal.pause()

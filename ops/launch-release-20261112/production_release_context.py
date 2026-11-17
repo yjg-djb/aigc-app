@@ -221,30 +221,31 @@ class ReleaseContext:
         journal, expiry, gate, peer and unit-state checks are not coalesced.
         No success survives the outer guard's return, failure, or next request.
         """
-        scope = getattr(self, '_readonly_validation', None)
-        outer = scope is None
-        if outer:
-            scope = dict(pid=os.getpid(), thread=threading.get_ident(),
-                         bindings=self._validation_bindings(), failed=False)
-            self._verify_sources(); self._validation_boundary(scope)
-            self._readonly_validation = scope
-        try:
-            require(self._readonly_validation is scope and not scope['failed'],
-                    'READONLY_VALIDATION_FAILED')
-            self._validation_boundary(scope)
-            yield
-            require(self._readonly_validation is scope and not scope['failed'],
-                    'READONLY_VALIDATION_FAILED')
-            self._validation_boundary(scope)
-        except BaseException:
-            scope['failed'] = True
-            raise
-        finally:
+        with self.lease.readonly_sources():
+            scope = getattr(self, '_readonly_validation', None)
+            outer = scope is None
             if outer:
-                self._readonly_validation = None
+                scope = dict(pid=os.getpid(), thread=threading.get_ident(),
+                             bindings=self._validation_bindings(), failed=False)
+                self._verify_sources(); self._validation_boundary(scope)
+                self._readonly_validation = scope
+            try:
+                require(self._readonly_validation is scope and not scope['failed'],
+                        'READONLY_VALIDATION_FAILED')
                 self._validation_boundary(scope)
-                self._verify_sources()
+                yield
+                require(self._readonly_validation is scope and not scope['failed'],
+                        'READONLY_VALIDATION_FAILED')
                 self._validation_boundary(scope)
+            except BaseException:
+                scope['failed'] = True
+                raise
+            finally:
+                if outer:
+                    self._readonly_validation = None
+                    self._validation_boundary(scope)
+                    self._verify_sources()
+                    self._validation_boundary(scope)
 
     def close(self):
         for name in ('backup_custody', 'journal_recovery', 'entry_install', 'journal', 'install', 'lease'):

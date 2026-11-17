@@ -1,4 +1,5 @@
 """Actual private source trees and Unix request frames; explicit local authority fixtures."""
+from contextlib import nullcontext
 import json,os,threading,types,unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -12,7 +13,7 @@ class ContextTests(unittest.TestCase):
     def setUp(self):
         self.temp=TemporaryDirectory(prefix='ido-readonly-check-',dir='/run')
         root=Path(self.temp.name)
-        self.lease=types.SimpleNamespace(assert_held=Mock(return_value=True))
+        self.lease=types.SimpleNamespace(assert_held=Mock(return_value=True),readonly_sources=nullcontext)
         files={f'runtime/source-{n}.py':b'# source bytes\n'+b'x'*1024 for n in range(32)}
         self.install=X.FreshRuntime(root/'installed',files,self.lease.assert_held)
         self.runtime=X.FreshRuntime(root/'loaded',files,self.lease.assert_held)

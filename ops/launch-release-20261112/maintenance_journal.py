@@ -180,14 +180,15 @@ class MaintenanceJournal:
             os.close(fd)
 
     def _check(self):
-        require(not self.poisoned, 'MAINTENANCE_WRITER_POISONED')
-        self._boundary()
-        require(self._read('plan.json', 0o400) == self.plan_raw, 'MAINTENANCE_PLAN_CHANGED')
-        require(self._read('events.json', 0o600) == self.raw, 'MAINTENANCE_EVENTS_CHANGED')
-        require(self.authenticate_plan(copy.deepcopy(self.plan)) is True, 'MAINTENANCE_PLAN_AUTHENTICATION')
-        require(self._read('plan.json', 0o400) == self.plan_raw
-                and self._read('events.json', 0o600) == self.raw, 'MAINTENANCE_AFTER_AUTH_CHANGED')
-        self._boundary()
+        with self.lease.readonly_sources():
+            require(not self.poisoned, 'MAINTENANCE_WRITER_POISONED')
+            self._boundary()
+            require(self._read('plan.json', 0o400) == self.plan_raw, 'MAINTENANCE_PLAN_CHANGED')
+            require(self._read('events.json', 0o600) == self.raw, 'MAINTENANCE_EVENTS_CHANGED')
+            require(self.authenticate_plan(copy.deepcopy(self.plan)) is True, 'MAINTENANCE_PLAN_AUTHENTICATION')
+            require(self._read('plan.json', 0o400) == self.plan_raw
+                    and self._read('events.json', 0o600) == self.raw, 'MAINTENANCE_AFTER_AUTH_CHANGED')
+            self._boundary()
 
     def _run_allowed(self, action):
         require(time.time() < self.plan['expiresAt'], 'MAINTENANCE_WINDOW_EXPIRED')
@@ -196,6 +197,7 @@ class MaintenanceJournal:
         self._check()
 
     def _write_new(self, name, raw, mode):
+        self.lease.assert_dispatch_boundary()
         fd = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC,
                      mode, dir_fd=self.directory)
         try:
@@ -208,6 +210,7 @@ class MaintenanceJournal:
 
     @classmethod
     def create(cls, lease, plan, authenticate_plan, run_guard):
+        lease.assert_dispatch_boundary()
         value = cls(lease, plan, authenticate_plan, run_guard)
         mutated = False
         try:
@@ -312,6 +315,7 @@ class MaintenanceJournal:
                 raise PersistenceFailure(result) from None
 
     def attempt(self, action):
+        self.lease.assert_dispatch_boundary()
         require(action in ACTIONS and self.token is None, 'MAINTENANCE_ATTEMPT_UNAVAILABLE')
         value = validate_events(decode(self.raw), self.plan)
         count = len(value['events'])
@@ -329,6 +333,7 @@ class MaintenanceJournal:
         return self.token
 
     def authorize_dispatch(self, token):
+        self.lease.assert_dispatch_boundary()
         require(type(token) is Attempt and token is self.token and token.journal is self
                 and token.pid == os.getpid() and not token.consumed and not token.completed
                 and token.raw == self.raw, 'MAINTENANCE_TOKEN_UNAVAILABLE')
@@ -339,6 +344,7 @@ class MaintenanceJournal:
         return True
 
     def complete(self, token, outcome, evidence_sha256, verify_observation):
+        self.lease.assert_dispatch_boundary()
         require(type(token) is Attempt and token is self.token and token.journal is self
                 and token.pid == os.getpid() and token.dispatched and not token.completed
                 and token.raw == self.raw, 'MAINTENANCE_TOKEN_UNAVAILABLE')

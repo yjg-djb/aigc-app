@@ -84,10 +84,11 @@ class MaintenancePrefix:
    read_owner_state=resources.read_state,verify_resources_stopped=resources.verify_stopped,
    capture_resources=resources.capture)
  def source_guard(self):
-  require(self.pid==os.getpid(),'PROCESS');self.journal._check()
-  require(self.verify_release() is True,'CANDIDATE_SOURCE_AUTHENTICATION')
-  self.controls.proof.verify_sources();self.older.recheck();self.newer.recheck()
-  self.journal._check();return True
+  with self.journal.lease.readonly_sources():
+   require(self.pid==os.getpid(),'PROCESS');self.journal._check()
+   require(self.verify_release() is True,'CANDIDATE_SOURCE_AUTHENTICATION')
+   self.controls.proof.verify_sources();self.older.recheck();self.newer.recheck()
+   self.journal._check();return True
  def quiescence(self,*,successor=False):
   require(self.stopped is not None,'OWNER_STOP_REQUIRED')
   self.source_guard();self.gate.closed();self.controls.host.verify_stopped()

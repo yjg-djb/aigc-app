@@ -179,6 +179,10 @@ class JournalTests(unittest.TestCase):
     def test_append_replace_before_and_lost_response_are_poisoned(self):
         for after in (False, True):
             with self.subTest(replace_happened=after):
+                if after:
+                    self.lease.close()
+                    self.lease = L._Lease(self.private, L.EXECUTION, L.MANIFEST, M.sha(self.progress),
+                                          lambda: True, lambda raw: raw == self.progress)
                 journal = self.create(); real = M.os.replace
                 def fail(*args, **kwargs):
                     if after: real(*args, **kwargs)
@@ -232,6 +236,11 @@ class JournalTests(unittest.TestCase):
         target=self.private/M.DIRECTORY/'events.json'
         target.write_bytes(M.canonical({**M.initial(self.plan),'revision':1}))
         with self.assertRaisesRegex(ValueError,'EVENTS_CHANGED'): journal.snapshot()
+        # A failed guarded read latches the original lease; never reuse it.
+        with self.assertRaisesRegex(ValueError,'NOT_HELD'): self.reopen()
+        self.lease.close()
+        self.lease = L._Lease(self.private, L.EXECUTION, L.MANIFEST, M.sha(self.progress),
+                              lambda: True, lambda raw: raw == self.progress)
         with self.assertRaisesRegex(ValueError,'EVENTS_LIMIT'): self.reopen()
 
     def test_symlink_event_refused(self):

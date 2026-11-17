@@ -6,6 +6,8 @@ The original Progress writer does not retain a history chain. Snapshot hashes
 fence change; source/ownership/lock checks and current runtime provenance remain
 separate requirements. This module does not claim historical event attestation.
 """
+from contextlib import contextmanager
+import threading
 import hashlib
 import json
 import os
@@ -68,6 +70,7 @@ class _Lease:
         self.pid, self.fd, self.directories = os.getpid(), None, []
         self.poisoned, self.closed = False, False
         self.raw = None
+        self._source_scope = None
         try:
             require(verify_sources() is True, 'DEPLOYMENT_LEASE_SOURCE_AUTHENTICATION')
             self._open_directories()
@@ -158,6 +161,48 @@ class _Lease:
         finally:
             os.close(fd)
 
+    def _scope_bindings(self):
+        return (self.fd, self.lock_identity, self.expected_sha256, id(self.raw),
+                id(self.verify_sources), id(self.authenticate_progress))
+
+    def _scope_boundary(self, scope):
+        require(self._source_scope is scope and scope['pid'] == os.getpid()
+                and scope['thread'] == threading.get_ident()
+                and scope['bindings'] == self._scope_bindings(),
+                'DEPLOYMENT_LEASE_READONLY_SCOPE_CHANGED')
+
+    @contextmanager
+    def readonly_sources(self):
+        """Fresh source scans around one read-only call; never around dispatch.
+
+        Every nested assertion still checks PID, paths, lock identity and the
+        original progress bytes. No success survives this call or an exception.
+        """
+        scope = self._source_scope
+        outer = scope is None
+        if outer:
+            self.assert_held()
+            scope = dict(pid=os.getpid(), thread=threading.get_ident(),
+                         bindings=self._scope_bindings())
+            self._source_scope = scope
+        try:
+            self._scope_boundary(scope)
+            yield
+            self.assert_held()
+        except BaseException:
+            self.poisoned = True
+            raise
+        finally:
+            if outer:
+                self._source_scope = None
+                if not self.poisoned:
+                    self.assert_held()
+
+    def assert_dispatch_boundary(self):
+        if self._source_scope is not None:
+            self.poisoned = True
+            raise ValueError('DEPLOYMENT_LEASE_DISPATCH_IN_READONLY_SCOPE')
+
     def assert_held(self):
         try:
             require(not self.closed and not self.poisoned and self.pid == os.getpid(),
@@ -168,7 +213,10 @@ class _Lease:
             # re-acquire and pretend uninterrupted exclusion. The lock FD is
             # private to this object; independent process exclusion is tested.
             require(self._read_progress() == self.raw, 'DEPLOYMENT_LEASE_PROGRESS_CHANGED')
-            require(self.verify_sources() is True, 'DEPLOYMENT_LEASE_SOURCE_AUTHENTICATION')
+            if self._source_scope is None:
+                require(self.verify_sources() is True, 'DEPLOYMENT_LEASE_SOURCE_AUTHENTICATION')
+            else:
+                self._scope_boundary(self._source_scope)
             self._check_paths()
             self._lock_metadata()
             require(self._read_progress() == self.raw, 'DEPLOYMENT_LEASE_PROGRESS_CHANGED')
