@@ -1,0 +1,2 @@
+{"status": "passed", "tests": 68, "errors": 0, "failures": 0}
+{"benchmark": {"scope": "isolated-110-file-read-only-microbenchmark", "samples": 40, "priorMedianMs": 4.357400015578605, "newMedianMs": 2.699486503843218, "ratio": 0.6195177156542884, "fullChainResult": false}}

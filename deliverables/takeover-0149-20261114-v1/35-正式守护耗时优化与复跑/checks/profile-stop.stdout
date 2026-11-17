@@ -1,0 +1,1 @@
+{"status": "controlled-profile-stop-dispatched", "reason": "sufficient-profile-samples-before-original-window-expiry", "operationId": "93e48892-ae78-4f9c-be8b-bfbc0bc973f1", "unit": "ido-launch0149-guardian-93e48892ae784f9cbe8bbfbc0bc973f1.service", "unitIdentityVerified": true, "sourceUnitHashVerified": true, "cleanupConfirmed": false, "serverActions": 0}

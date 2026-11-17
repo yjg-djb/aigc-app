@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-guardian-timing-20261117-v1\before\modules\test_owner_start.py", line 398, in <module>
+    if sys.platform=='win32':windows_main()
+                             ^^^^^^^^^^^^^^
+  File "C:\Users\pp\Documents\Codex\2026-07-08\new-chat\work\app-ui-opt\.tmp\0149-guardian-timing-20261117-v1\before\modules\test_owner_start.py", line 106, in windows_main
+    assert process.returncode==0 and report['status']=='passed' and report['cleanupConfirmed'] and source_stable
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
