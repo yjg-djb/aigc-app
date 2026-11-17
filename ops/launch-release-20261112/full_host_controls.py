@@ -4,7 +4,8 @@ Exact source and unit sets are required; component receipts alone cannot grant
 authority. This covers the listed systemd triggers and signer exclusion, not
 arbitrary root commands, original-resource absence or a finished release.
 """
-import copy, json, uuid
+import copy, json, uuid, os, threading
+from contextlib import contextmanager
 import core_control_sources as K
 import retention_control_sources as R
 import remaining_control_sources as S
@@ -34,8 +35,39 @@ class FullProof:
   require({x['role'] for x in self.inventory['domains']}==
    {'old-owner','backup','review33-retention','legacy-retention','signer','certbot'},'DOMAIN_SET')
   self.inventory_raw=canonical(self.inventory)
- def verify_sources(self):
+ def _source_bindings(self):
+  parts=(self.core,self.legacy,self.remaining)
+  values=[]
+  for part in parts:
+   values.append((id(part),id(part.read),canonical(part.sources)))
+  values.extend((id(self.legacy.discover),id(self.remaining.inspect),canonical(self.legacy.names),canonical(self.remaining.container)))
+  return tuple(values)
+ def _verify_sources(self):
   self.core.verify_sources();self.legacy.verify_sources();self.remaining.verify_sources();return True
+ def _source_boundary(self,scope):
+  require(getattr(self,'_readonly_sources',None) is scope and scope['pid']==os.getpid() and scope['thread']==threading.get_ident() and scope['bindings']==self._source_bindings(),'SOURCE_SCOPE_BINDING')
+ def verify_sources(self):
+  scope=getattr(self,'_readonly_sources',None)
+  if scope is None:return self._verify_sources()
+  try:
+   require(not scope['failed'],'SOURCE_SCOPE_FAILED');self._source_boundary(scope);return True
+  except BaseException:scope['failed']=True;raise
+ @contextmanager
+ def readonly_sources(self):
+  # Only a surrounding read-only authorization request may use this scope.
+  # It coalesces repeated source/inventory/signer boundary observations, not
+  # loaded unit configurations, cgroups, journal state, time or peer identity.
+  require(getattr(self,'_readonly_sources',None) is None,'SOURCE_SCOPE_NESTED')
+  self._verify_sources()
+  scope=dict(pid=os.getpid(),thread=threading.get_ident(),bindings=self._source_bindings(),failed=False)
+  self._readonly_sources=scope
+  try:
+   yield
+   require(not scope['failed'],'SOURCE_SCOPE_FAILED');self._source_boundary(scope)
+  finally:
+   try:self._source_boundary(scope)
+   finally:self._readonly_sources=None
+   self._verify_sources()
  def contract(self,plan):
   require(str(uuid.UUID(plan['operationId']))==plan['operationId'],'OPERATION')
   require(plan['triggerInventorySha256']==sha(self.inventory_raw),'INVENTORY_HASH')
@@ -43,9 +75,9 @@ class FullProof:
    triggerInventorySha256=sha(self.inventory_raw),sources=self.sources,units=self.units))
  def authenticate_contract(self,raw,plan):
   require(type(raw) is bytes and raw==self.contract(plan),'CONTRACT_EXACT_SET')
-  self.core.verify_binding(raw,self.inventory_raw,plan)
-  self.legacy.verify_binding(raw,self.inventory_raw)
-  self.remaining.verify_sources()
+  self.verify_sources()
+  self.core._verify_binding(raw,self.inventory_raw,plan)
+  self.legacy._verify_binding(raw,self.inventory_raw)
   # All three contributions, including exact remaining-domain configuration,
   # were used to construct the immutable expected contract above. No superset.
   return True

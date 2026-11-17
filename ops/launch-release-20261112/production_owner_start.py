@@ -5,6 +5,7 @@ This library never closes/reopens admission, migrates, or declares deployment.
 The original service recovery/outer guardian own stop-only failure handling.
 """
 import copy
+from contextlib import contextmanager
 import os
 from pathlib import Path
 import time
@@ -151,13 +152,20 @@ def from_context(context, selection, unit_selection, files, authenticate_package
     original_guard = owner.server.guard
     def channel_guard():
         # Apply the existing read-only context boundary from the FIRST owner
-        # request, before the later runtime guardian is configured. Keep each
-        # pre/post guard separate and the request body entirely outside it.
+        # request, before the later runtime guardian is configured. Non-run
+        # bodies remain outside; the pure run action also gets an outer scope.
         # Nested source scans share only this guard; expiry, lease, journal,
         # unit/peer identity and writer checks still run on every authorization.
         with context.readonly_validation():
             return original_guard()
     owner.server.guard = channel_guard
+    @contextmanager
+    def run_request_scope():
+        # Only the protocol's read-only run action enters this scope. Every
+        # original guard still checks current units, peers, expiry and writers.
+        with context.readonly_validation(), context.prefix.controls.proof.readonly_sources():
+            yield
+    owner.server.run_request_scope = run_request_scope
     return owner
 
 

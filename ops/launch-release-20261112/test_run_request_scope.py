@@ -57,6 +57,7 @@ class RunScopeTests(unittest.TestCase):
         self.assertEqual(self.server.last_failure['code'],'OWNER_CHANNEL_WINDOW_EXPIRED')
         self.assertEqual(self.server.requests,0)
     def test_ready_write_remains_outside_readonly_scope(self):
+        self.server.run_request_scope=Mock(side_effect=AssertionError('write action entered read-only request scope'))
         def ready(state):
             self.assertIsNone(self.lease._source_scope)
             return dict(databaseReady=True,databaseIds={})
@@ -64,6 +65,7 @@ class RunScopeTests(unittest.TestCase):
         c=self.request('ready');self.assertTrue(json.loads(c.recv(K.LIMIT))['allowed'])
         self.assertTrue((self.f.private/'launch0149-maintenance/database-ready.json').is_file())
     def test_custody_body_can_write_but_not_inside_source_scope(self):
+        self.server.run_request_scope=Mock(side_effect=AssertionError('write action entered read-only request scope'))
         target=self.f.private/'explicit-custody-fixture'
         self.server.ready=dict(databaseIds={});self.server.verify_ready=lambda state:self.server.ready
         self.server.continuation=True;self.server.completed=None

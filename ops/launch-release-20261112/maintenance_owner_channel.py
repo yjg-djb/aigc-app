@@ -194,7 +194,7 @@ class RootControl:
                 # Coalesce the root source scan only across this read-only
                 # request, with fresh authentication before entry and after exit.
                 # Other actions retain their existing write boundaries.
-                scope=self.journal.lease.readonly_sources() if value['action']=='run' else nullcontext()
+                scope=getattr(self,'run_request_scope',self.journal.lease.readonly_sources)() if value['action']=='run' else nullcontext()
                 with scope:
                     self.guard();mark('pre-auth')
                     state=self.read_state();mark('state-read')

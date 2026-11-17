@@ -214,7 +214,7 @@ class ReleaseContext:
 
     @contextmanager
     def readonly_validation(self):
-        """Bracket one sealed read-only guard, never a dispatch or request body.
+        """Bracket a sealed guard or pure run request, never a write or dispatch.
 
         Nested source-tree checks share this call's entry/exit scans. Lease,
         process/thread and object bindings are still checked on every verify;

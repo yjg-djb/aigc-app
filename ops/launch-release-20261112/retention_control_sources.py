@@ -103,7 +103,9 @@ class RetentionProof:
   self.recheck()
   return dict(sources=copy.deepcopy(self.sources),units=[dict(name=n,control='stop',configuration=copy.deepcopy(self.configs[n])) for n in sorted(self.configs)],domain=dict(role='legacy-retention',control='stop-noncooperating-units',units=sorted(self.configs)))
  def verify_binding(self,contract_raw,inventory_raw):
-  self.verify_sources();contract=json.loads(contract_raw);inv=json.loads(inventory_raw)
+  self.verify_sources();return self._verify_binding(contract_raw,inventory_raw)
+ def _verify_binding(self,contract_raw,inventory_raw):
+  contract=json.loads(contract_raw);inv=json.loads(inventory_raw)
   require(canonical(contract)==contract_raw and canonical(inv)==inventory_raw,'BINDING_ENCODING')
   require(contract.get('format')=='ido-launch0149-host-units-v1' and inv.get('format')=='ido-maintenance-trigger-inventory-v1','BINDING_FORMAT')
   require(contract.get('triggerInventorySha256')==sha(inventory_raw),'INVENTORY_BINDING')

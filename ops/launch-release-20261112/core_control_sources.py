@@ -145,12 +145,14 @@ class CoreProof:
  def contribution(self):
   self.verify_sources();return dict(sources=copy.deepcopy(self.sources),units=[dict(name=n,control=self.controls[n],configuration=copy.deepcopy(self.configs[n])) for n in sorted(self.configs)],cooperativeSelection=dict(format='ido-cooperating-unit-inventory-v1',domains=[copy.deepcopy(self.roles[n]) for n in sorted(self.roles)]))
  def verify_binding(self,contract_raw,full_inventory_raw,plan):
+  self.verify_sources();return self._verify_binding(contract_raw,full_inventory_raw,plan)
+ def _verify_binding(self,contract_raw,full_inventory_raw,plan):
   """Only verifies this component. A final loader must ALSO verify other domains.
 
   The result deliberately uses a typed scope report rather than boolean True, so
   it cannot directly satisfy HostUnitControl.authenticate_contract by accident.
   """
-  self.verify_sources();contract=json.loads(contract_raw);inventory=json.loads(full_inventory_raw)
+  contract=json.loads(contract_raw);inventory=json.loads(full_inventory_raw)
   require(canonical(contract)==contract_raw and canonical(inventory)==full_inventory_raw,'NONCANONICAL_BINDING')
   require(contract.get('format')=='ido-launch0149-host-units-v1' and inventory.get('format')=='ido-maintenance-trigger-inventory-v1','BINDING_FORMAT')
   require(plan['authoritySha256']==AUTHORITY and plan['fromManifestSha256']==self.report['manifestSha256'] and plan['fromTemplateSha256']==self.report['templateSha256'],'PLAN_BASELINE')

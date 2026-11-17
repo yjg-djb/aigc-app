@@ -4,6 +4,7 @@ Tests the production from_context wiring before guardian.configure(), not a
 claim of whole-host startup. The whole-entry rehearsal remains required.
 """
 import json,types,unittest
+from contextlib import nullcontext
 from unittest.mock import Mock,patch
 import production_owner_start as S
 import production_release_context as X
@@ -23,7 +24,7 @@ class StartupChannelTests(unittest.TestCase):
         self.c.newer.pins={'manifest':'a'*64,'template':'b'*64}
         self.c.prefix=types.SimpleNamespace(result={'status':'old-runtime-stopped-and-template-handed-off'},
             journal=self.c.journal,newer=self.c.newer,quiescence=Mock(),
-            controls=types.SimpleNamespace(host=object()),resources=object(),gate=types.SimpleNamespace(closed=Mock()))
+            controls=types.SimpleNamespace(host=object(),proof=types.SimpleNamespace(readonly_sources=nullcontext)),resources=object(),gate=types.SimpleNamespace(closed=Mock()))
         self.selection=dict(main=X.K.MAIN,recovery=X.K.RECOVERY,uid=1000,gid=1000)
         self.owner=types.SimpleNamespace(server=self.server)
     def bind(self):
@@ -36,26 +37,26 @@ class StartupChannelTests(unittest.TestCase):
     def test_unwrapped_startup_repeats_twenty_context_scans_per_request(self):
         peer=self.request();self.assertTrue(json.loads(peer.recv(16384))['allowed'])
         self.assertEqual(self.files.scans(),(20,20))
-    def test_factory_binds_four_fresh_scans_from_first_request(self):
+    def test_factory_binds_two_fresh_scans_from_first_readonly_run_request(self):
         self.bind()
         for index in (1,2):
             peer=self.request();self.assertTrue(json.loads(peer.recv(16384))['allowed'])
-            self.assertEqual(self.files.scans(),(4*index,4*index))
+            self.assertEqual(self.files.scans(),(2*index,2*index))
             self.assertEqual(self.server.requests,index)
         self.assertEqual(self.server.journal._check.call_count,4)
         self.assertEqual(self.server.journal._run_allowed.call_count,8)
-    def test_request_body_remains_outside_context_scope(self):
+    def test_readonly_run_body_shares_only_this_requests_context_scope(self):
         self.bind();old=self.server.read_state
         def read():
-            self.assertIsNone(getattr(self.c,'_readonly_validation',None));self.c.verify();return old()
+            self.assertIsNotNone(getattr(self.c,'_readonly_validation',None));self.c.verify();return old()
         self.server.read_state=read
         peer=self.request();self.assertTrue(json.loads(peer.recv(16384))['allowed'])
-        self.assertEqual(self.files.scans(),(5,5))
-    def test_changed_source_in_first_guard_refuses_before_body(self):
+        self.assertEqual(self.files.scans(),(2,2))
+    def test_source_changed_during_first_guard_refuses_readonly_request_ack(self):
         self.bind();self.server.authenticate=lambda:(self.files.tamper() or True)
         body=Mock(return_value=self.case.state);self.server.read_state=body
         peer=self.request();self.case.assert_refused_connection(peer)
-        body.assert_not_called();self.assertTrue(self.server.failed);self.assertEqual(self.server.requests,0)
+        body.assert_called_once();self.assertTrue(self.server.failed);self.assertEqual(self.server.requests,0)
     def test_changed_source_in_body_refuses_ack(self):
         self.bind();old=self.server.read_state
         self.server.read_state=lambda:(self.files.tamper() or old())
