@@ -1,0 +1,17 @@
+{
+  "commit": "acc25ff23cb601fc036f0efe8806901f58b33383",
+  "files": [
+    "ops/launch-release-20261112/host_release_prepare.py",
+    "ops/launch-release-20261112/maintenance_flow.py",
+    "ops/launch-release-20261112/old_runtime_resources.py",
+    "ops/launch-release-20261112/production_maintenance_prefix.py",
+    "ops/launch-release-20261112/root_template_handoff.py",
+    "ops/launch-release-20261112/test_production_assembly.py",
+    "ops/launch-release-20261112/test_resource_readonly_scope.py",
+    "ops/launch-release-20261112/test_root_template_handoff.py"
+  ],
+  "linuxRegressionTests": 196,
+  "realHandoffCases": 4,
+  "completeHostRehearsalPending": true,
+  "serverActions": 0
+}

@@ -1,0 +1,37 @@
+{
+  "status": "passed",
+  "cases": [
+    {
+      "case": "old-recovery-normal",
+      "status": "refused",
+      "code": "OWNER_CHANNEL_MANAGER_IDENTITY"
+    },
+    {
+      "case": "new-recovery-normal",
+      "status": "accepted"
+    },
+    {
+      "case": "new-main-normal",
+      "status": "accepted"
+    },
+    {
+      "case": "new-recovery-wrong-invocation",
+      "status": "refused",
+      "code": "OWNER_CHANNEL_STOP_PROCESS"
+    },
+    {
+      "case": "new-recovery-missing-invocation",
+      "status": "refused",
+      "code": "OWNER_CHANNEL_STOP_INVOCATION"
+    }
+  ],
+  "realSystemd": true,
+  "uid": 65534,
+  "resourcesSynthetic": true,
+  "cleanupConfirmed": true,
+  "serverActions": 0,
+  "sourcePins": {
+    "old": "92731f6c7605877bdd215c787012b0a7c6406548cd8fee99902d94d9c0fa2f10",
+    "new": "6ecea1afd58d5708010fed82cbcf916fdd7c6563df3c68a762c8a4431ac37768"
+  }
+}

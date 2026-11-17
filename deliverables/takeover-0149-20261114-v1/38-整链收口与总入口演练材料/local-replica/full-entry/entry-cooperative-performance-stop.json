@@ -1,0 +1,1 @@
+{"status": "local-performance-stop-dispatched", "operationId": "c4988df6-64b0-4558-a6fa-47b36b5a94b4", "reason": "repeated-parent-source-scans-per-cooperative-ledger-record", "maintenanceElapsedSeconds": 772, "fenceRecords": 0, "stopConfirmations": 2, "databaseMigrationDispatched": false, "serverActions": 0}

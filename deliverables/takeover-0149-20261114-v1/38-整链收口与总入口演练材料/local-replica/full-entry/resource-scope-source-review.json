@@ -1,0 +1,27 @@
+{
+  "status": "scope-change-shape-verified",
+  "files": [
+    {
+      "file": "maintenance_flow.py",
+      "logicRetainedAfterRemovingReadonlyWrappers": true,
+      "sha256": "c19b96d68c1fed464452424834bca249dd54e2e9adcceedd643934d4504052b7"
+    },
+    {
+      "file": "production_maintenance_prefix.py",
+      "logicRetainedAfterRemovingReadonlyWrappers": true,
+      "sha256": "70e4d87a41b41f62213ad3c4d380b49b7ded4abe63d477e23a54ab9ec783944e"
+    },
+    {
+      "file": "root_template_handoff.py",
+      "logicRetainedAfterRemovingReadonlyWrappers": true,
+      "sha256": "de8460f5b566c19d9d5ec509756903718886097b80fcd0d26833318329d8f455"
+    },
+    {
+      "file": "old_runtime_resources.py",
+      "logicRetainedAfterRemovingReadonlyWrappers": true,
+      "sha256": "941a54753696a8a3046c8fc55d2601ee3ebec4f74c7192ca5f7364a8949e8b0d"
+    }
+  ],
+  "meaning": "additional guarded source scopes only; original assertions and commands retained",
+  "runtimeAcceptance": false
+}
