@@ -181,6 +181,21 @@ def config_digest(value):
                          Mounts=sorted(value['Mounts'], key=lambda item: item['Destination']), Image=value['Image'], Name=value['Name']))
 
 
+def failure_location(error):
+    """Only built-in category and sealed source locations; never exception text."""
+    types=(TimeoutError,ValueError,TypeError,KeyError,AssertionError,RuntimeError,
+           PermissionError,FileNotFoundError,BrokenPipeError,ConnectionResetError,OSError)
+    category=next((kind.__name__ for kind in types if type(error) is kind),'Exception')
+    files={'staged-owner.py','staged-protocol.py','staged-runner.py','staged_service_entry.py',
+           'maintenance_owner_channel.py','linux-docker.py','linux-state.py','linux-start.py'}
+    frames=[];trace=error.__traceback__
+    while trace is not None:
+        name=Path(trace.tb_frame.f_code.co_filename).name
+        if name in files:frames.append(dict(module=name,line=trace.tb_lineno))
+        trace=trace.tb_next
+    return dict(type=category,frames=frames[-8:],exceptionTextReturned=False)
+
+
 class DbOnlyOwner:
     """Same formal names/volumes, original Journal/Attachment/credential parser.
 
@@ -718,6 +733,7 @@ COMMIT;"""
         require(maintenance is None or callable(maintenance), 'STAGED_MAINTENANCE_CALLBACK')
         self._cancelled = stop_event.is_set
         failed, cancelled, confirmed, db_stopped = False, False, False, False
+        operation_error, cleanup_error = None, None
         try:
             if not stop_event.is_set():
                 self.start()
@@ -729,6 +745,7 @@ COMMIT;"""
                     self.check()
         except Exception as error:
             failed = True
+            operation_error = failure_location(error)
             cancelled = type(error) is ValueError and str(error) == 'STAGED_CANCELLED' and stop_event.is_set()
         finally:
             try:
@@ -740,12 +757,14 @@ COMMIT;"""
                     db_stopped = confirmed
             except Exception as error:
                 confirmed = False
+                cleanup_error = failure_location(error)
                 db_stopped = getattr(error, 'databaseStopConfirmed', False)
             self._cancelled = lambda: False
         return dict(status='staged-owner-stopped' if confirmed and (not failed or cancelled) else 'staged-owner-failed',
                     stopConfirmed=confirmed, databaseStopConfirmed=db_stopped, attachmentsClosed=not self.attachments,
                     outcomeUnknown=not confirmed, stopRequested=stop_event.is_set(),
                     operationFailed=failed and not cancelled, cancelledDuringOperation=cancelled,
+                    operationError=operation_error, cleanupError=cleanup_error,
                     automaticInProcessRetry=False, servicesReady=False, promotionImplemented=True,
                     systemdIntegrationVerified=False, deploymentReady=False)
 
