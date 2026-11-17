@@ -142,9 +142,20 @@ def from_context(context, selection, unit_selection, files, authenticate_package
         context.verify(); prefix.gate.closed(); return True
     # After dispatch, unit selection verifies the new configuration. The old
     # "all resources stopped" predicate must not be reused once DBs are running.
-    return MaintenanceOwnerStart(context.journal, prefix.controls.host, prefix.resources, prefix.newer,
+    owner = MaintenanceOwnerStart(context.journal, prefix.controls.host, prefix.resources, prefix.newer,
         selection, unit_selection, files, authenticate_package=authenticate_package, guard=guard,
         verify_completed=verify_completed,custody=custody)
+    original_guard = owner.server.guard
+    def channel_guard():
+        # Apply the existing read-only context boundary from the FIRST owner
+        # request, before the later runtime guardian is configured. Keep each
+        # pre/post guard separate and the request body entirely outside it.
+        # Nested source scans share only this guard; expiry, lease, journal,
+        # unit/peer identity and writer checks still run on every authorization.
+        with context.readonly_validation():
+            return original_guard()
+    owner.server.guard = channel_guard
+    return owner
 
 
 def render_package(newer, plan, configurations, sources, process, *, business=False):
