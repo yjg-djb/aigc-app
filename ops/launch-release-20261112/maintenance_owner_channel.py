@@ -1,5 +1,6 @@
 """Live root-maintenance authorization for the selected systemd owner only."""
 import base64
+from contextlib import nullcontext
 import hashlib
 import json
 import os
@@ -114,7 +115,7 @@ class Client:
         return self.stop_guard(state) if action=='stop' else self.request(action,state)
 
 
-PUBLIC_FAILURE_CODES=frozenset(('OWNER_CHANNEL_ACTION', 'OWNER_CHANNEL_ADAPTERS', 'OWNER_CHANNEL_AUTHENTICATION', 'OWNER_CHANNEL_CANONICAL', 'OWNER_CHANNEL_CLIENT_IDENTITY', 'OWNER_CHANNEL_COMPLETION_ADAPTER', 'OWNER_CHANNEL_COMPLETION_ORDER', 'OWNER_CHANNEL_COMPLETION_UNVERIFIED', 'OWNER_CHANNEL_CONTINUATION_NOT_AUTHORIZED', 'OWNER_CHANNEL_CUSTODY_ADAPTER', 'OWNER_CHANNEL_CUSTODY_DATABASE_CHANGED', 'OWNER_CHANNEL_CUSTODY_INPUT', 'OWNER_CHANNEL_CUSTODY_ORDER', 'OWNER_CHANNEL_CUSTODY_REPLY', 'OWNER_CHANNEL_CUSTODY_RESULT', 'OWNER_CHANNEL_DB_NOT_VERIFIED', 'OWNER_CHANNEL_DISK_STATE', 'OWNER_CHANNEL_ENDPOINT', 'OWNER_CHANNEL_ENDPOINT_PARENT', 'OWNER_CHANNEL_FRAME', 'OWNER_CHANNEL_MAIN_PROCESS', 'OWNER_CHANNEL_MANAGER', 'OWNER_CHANNEL_MANAGER_IDENTITY', 'OWNER_CHANNEL_NOT_ENABLED', 'OWNER_CHANNEL_PAYLOAD', 'OWNER_CHANNEL_PEER_UID', 'OWNER_CHANNEL_PID', 'OWNER_CHANNEL_PROCESS_CHANGED', 'OWNER_CHANNEL_READY_CHANGED', 'OWNER_CHANNEL_REFUSED', 'OWNER_CHANNEL_REPLY', 'OWNER_CHANNEL_REPLY_SIZE', 'OWNER_CHANNEL_REQUEST', 'OWNER_CHANNEL_ROOT_BINDING', 'OWNER_CHANNEL_ROOT_JOURNAL', 'OWNER_CHANNEL_ROOT_PEER', 'OWNER_CHANNEL_RUNTIME_PROCESS_IDENTITY', 'OWNER_CHANNEL_SEND', 'OWNER_CHANNEL_SIZE', 'OWNER_CHANNEL_SOCKET', 'OWNER_CHANNEL_SOCKET_PARENT', 'OWNER_CHANNEL_STOP_INVOCATION', 'OWNER_CHANNEL_STOP_SCOPE', 'OWNER_CHANNEL_UNIT'))
+PUBLIC_FAILURE_CODES=frozenset(('OWNER_CHANNEL_ACTION', 'OWNER_CHANNEL_ADAPTERS', 'OWNER_CHANNEL_AUTHENTICATION', 'OWNER_CHANNEL_CANONICAL', 'OWNER_CHANNEL_CLIENT_IDENTITY', 'OWNER_CHANNEL_COMPLETION_ADAPTER', 'OWNER_CHANNEL_COMPLETION_ORDER', 'OWNER_CHANNEL_COMPLETION_UNVERIFIED', 'OWNER_CHANNEL_CONTINUATION_NOT_AUTHORIZED', 'OWNER_CHANNEL_CUSTODY_ADAPTER', 'OWNER_CHANNEL_CUSTODY_DATABASE_CHANGED', 'OWNER_CHANNEL_CUSTODY_INPUT', 'OWNER_CHANNEL_CUSTODY_ORDER', 'OWNER_CHANNEL_CUSTODY_REPLY', 'OWNER_CHANNEL_CUSTODY_RESULT', 'OWNER_CHANNEL_DB_NOT_VERIFIED', 'OWNER_CHANNEL_DISK_STATE', 'OWNER_CHANNEL_ENDPOINT', 'OWNER_CHANNEL_ENDPOINT_PARENT', 'OWNER_CHANNEL_FRAME', 'OWNER_CHANNEL_MAIN_PROCESS', 'OWNER_CHANNEL_WINDOW_EXPIRED', 'OWNER_CHANNEL_MANAGER', 'OWNER_CHANNEL_MANAGER_IDENTITY', 'OWNER_CHANNEL_NOT_ENABLED', 'OWNER_CHANNEL_PAYLOAD', 'OWNER_CHANNEL_PEER_UID', 'OWNER_CHANNEL_PID', 'OWNER_CHANNEL_PROCESS_CHANGED', 'OWNER_CHANNEL_READY_CHANGED', 'OWNER_CHANNEL_REFUSED', 'OWNER_CHANNEL_REPLY', 'OWNER_CHANNEL_REPLY_SIZE', 'OWNER_CHANNEL_REQUEST', 'OWNER_CHANNEL_ROOT_BINDING', 'OWNER_CHANNEL_ROOT_JOURNAL', 'OWNER_CHANNEL_ROOT_PEER', 'OWNER_CHANNEL_RUNTIME_PROCESS_IDENTITY', 'OWNER_CHANNEL_SEND', 'OWNER_CHANNEL_SIZE', 'OWNER_CHANNEL_SOCKET', 'OWNER_CHANNEL_SOCKET_PARENT', 'OWNER_CHANNEL_STOP_INVOCATION', 'OWNER_CHANNEL_STOP_SCOPE', 'OWNER_CHANNEL_UNIT'))
 
 def failure_location(error):
     types=(TimeoutError,ValueError,TypeError,KeyError,AssertionError,RuntimeError,
@@ -167,7 +168,9 @@ class RootControl:
     def serve_one(self):
         try:channel,_=self.listener.accept()
         except socket.timeout:return False
-        authorized=False;raw=b''
+        authorized=False;raw=b'';started=time.monotonic()
+        self.last_timing=dict(action=None,acknowledged=False,stagesMs={})
+        def mark(name):self.last_timing['stagesMs'][name]=round((time.monotonic()-started)*1000)
         with channel:
             channel.settimeout(10)
             try:
@@ -178,51 +181,65 @@ class RootControl:
                     and identity['uids']==[uid]*4 and identity['gids']==[gid]*4,'MAIN_PROCESS')
                 identity['invocationId']=observed['InvocationID']
                 require(self.process is None or identity==self.process,'PROCESS_CHANGED')
-                authorized=True;self.guard()
+                authorized=True;mark('peer')
                 raw,value=receive(channel,CUSTODY_LIMIT)
                 custody=type(value) is dict and value.get('action')=='backup-custody'
                 require(custody or len(raw)<=LIMIT,'FRAME')
                 require(type(value) is dict and set(value)==({'format','operationId','action','stateSha256','payload'} if custody else {'format','operationId','action','stateSha256'})
                     and value['format']==FORMAT and value['operationId']==self.s['operationId']
                     and value['action'] in ('run','ready','continue','completed','backup-custody'),'REQUEST')
-                state=self.read_state()
-                require(sha(canonical(state))==value['stateSha256'],'DISK_STATE')
-                self.process=identity;custody_result=None
-                if custody:
-                    require(self.custody is not None and self.continuation and self.ready is not None and self.completed is None,'CUSTODY_ORDER')
-                    require(self.verify_ready(state)==self.ready,'CUSTODY_DATABASE_CHANGED')
-                    custody_result=self.custody.handle(value['payload'],self.ready['databaseIds'])
-                    require(type(custody_result) is str,'CUSTODY_RESULT')
-                elif value['action']=='ready':
-                    result=self.verify_ready(state)
-                    require(type(result) is dict and result.get('databaseReady') is True,'DB_NOT_VERIFIED')
-                    if self.ready is None:
+                self.last_timing['action']=value['action'];mark('frame')
+                # Only 'run' reads state and grants a reply; it never persists
+                # custody/readiness/continuation. Both original guards still run.
+                # Coalesce the root source scan only across this read-only
+                # request, with fresh authentication before entry and after exit.
+                # Other actions retain their existing write boundaries.
+                scope=self.journal.lease.readonly_sources() if value['action']=='run' else nullcontext()
+                with scope:
+                    self.guard();mark('pre-auth')
+                    state=self.read_state();mark('state-read')
+                    require(sha(canonical(state))==value['stateSha256'],'DISK_STATE')
+                    self.process=identity;custody_result=None
+                    if custody:
+                        require(self.custody is not None and self.continuation and self.ready is not None and self.completed is None,'CUSTODY_ORDER')
+                        require(self.verify_ready(state)==self.ready,'CUSTODY_DATABASE_CHANGED')
+                        custody_result=self.custody.handle(value['payload'],self.ready['databaseIds'])
+                        require(type(custody_result) is str,'CUSTODY_RESULT')
+                    elif value['action']=='ready':
+                        result=self.verify_ready(state)
+                        require(type(result) is dict and result.get('databaseReady') is True,'DB_NOT_VERIFIED')
+                        if self.ready is None:
+                            import host_unit_control as H
+                            H.new_file(self.journal.lease.private/'launch0149-maintenance'/'database-ready.json',canonical(result),0o400)
+                            self.ready=result
+                        else:require(result==self.ready,'READY_CHANGED')
+                    elif value['action']=='continue':
+                        require(self.verify_completed is not None and self.ready is not None and not self.continuation
+                            and self.journal.snapshot()['revision']==14
+                            and self.journal.snapshot()['lastPhase']=='confirmed','CONTINUATION_NOT_AUTHORIZED')
                         import host_unit_control as H
-                        H.new_file(self.journal.lease.private/'launch0149-maintenance'/'database-ready.json',canonical(result),0o400)
-                        self.ready=result
-                    else:require(result==self.ready,'READY_CHANGED')
-                elif value['action']=='continue':
-                    require(self.verify_completed is not None and self.ready is not None and not self.continuation
-                        and self.journal.snapshot()['revision']==14
-                        and self.journal.snapshot()['lastPhase']=='confirmed','CONTINUATION_NOT_AUTHORIZED')
-                    import host_unit_control as H
-                    H.new_file(self.journal.lease.private/'launch0149-maintenance'/'continuation-dispatch.json',
-                        canonical(dict(operationId=self.s['operationId'],process=self.process,
-                            databaseReadySha256=sha(canonical(self.ready)))),0o400)
-                    self.continuation=True
-                elif value['action']=='completed':
-                    require(self.continuation and self.completed is None,'COMPLETION_ORDER')
-                    result=self.verify_completed(state)
-                    require(type(result) is dict and result.get('maintenanceVerified') is True,'COMPLETION_UNVERIFIED')
-                    import host_unit_control as H
-                    H.new_file(self.journal.lease.private/'launch0149-maintenance'/'continuation-verified.json',canonical(result),0o400)
-                    self.completed=result
-                self.guard();self.requests+=1
+                        H.new_file(self.journal.lease.private/'launch0149-maintenance'/'continuation-dispatch.json',
+                            canonical(dict(operationId=self.s['operationId'],process=self.process,
+                                databaseReadySha256=sha(canonical(self.ready)))),0o400)
+                        self.continuation=True
+                    elif value['action']=='completed':
+                        require(self.continuation and self.completed is None,'COMPLETION_ORDER')
+                        result=self.verify_completed(state)
+                        require(type(result) is dict and result.get('maintenanceVerified') is True,'COMPLETION_UNVERIFIED')
+                        import host_unit_control as H
+                        H.new_file(self.journal.lease.private/'launch0149-maintenance'/'continuation-verified.json',canonical(result),0o400)
+                        self.completed=result
+                    self.guard();mark('post-auth')
+                mark('scope-checked')
+                require(time.time()<self.journal.plan['expiresAt'],'WINDOW_EXPIRED')
+                self.requests+=1
                 result=dict(requestSha256=sha(raw),allowed=True)
                 if custody:result['data']=custody_result
                 reply=canonical(result);require(len(reply)<=(CUSTODY_LIMIT if custody else LIMIT),'REPLY_SIZE')
                 require(channel.send(reply)==len(reply),'SEND')
+                self.last_timing['acknowledged']=True;mark('sent')
             except Exception as error:
+                mark('failed')
                 if authorized:self.failed=True
                 self.last_failure=failure_location(error)
                 self.last_error=str(error) if re.fullmatch('[A-Z0-9_]{1,100}',str(error)) else type(error).__name__

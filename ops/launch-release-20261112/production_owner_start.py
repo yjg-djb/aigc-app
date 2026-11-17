@@ -107,6 +107,9 @@ class MaintenanceOwnerStart:
                 if pulse is not None:require(pulse() is True, 'PULSE_REFUSED')
                 require(time.monotonic() < deadline and not self.server.failed, 'START_UNCONFIRMED')
                 self.server.serve_one()
+                # A peer identity may be observed before the reply fails. That
+                # failed request must never confirm the startup journal step.
+                require(time.monotonic() < deadline and not self.server.failed, 'START_UNCONFIRMED')
         serve_until('process')
         self.journal.complete(token, 'confirmed', M.sha(M.canonical(self.server.process)),
                               lambda *_: self.transition.verify())

@@ -1,0 +1,93 @@
+"""Real original lease/files and Unix packets; systemd identity is a fixture."""
+import json,socket,time,types,unittest
+from unittest.mock import Mock,patch
+import maintenance_owner_channel as K
+import production_owner_start as S
+import test_cooperative_readonly_scope as CF
+import test_guardian_poll_authority as Q
+
+class RunScopeTests(unittest.TestCase):
+    def setUp(self):
+        self.f=CF.CooperativeScopeTests();self.f.setUp();self.addCleanup(self.f.tearDown)
+        self.journal=self.f.fixture(child=False)[0];self.lease=self.f.lease
+        self.q=Q.PollAuthorityTests();self.q.setUp();self.addCleanup(self.q.tearDown)
+        self.server=self.q.server;self.server.journal=self.journal
+        self.q.operation=self.journal.plan['operationId'];self.server.s['operationId']=self.q.operation
+        def read_state():
+            with self.lease.readonly_sources():self.lease.assert_held();return self.q.state
+        self.server.read_state=read_state
+    def request(self,action='run',payload=None):
+        c=socket.socket(socket.AF_UNIX,socket.SOCK_SEQPACKET);c.settimeout(2);self.q.clients.append(c);c.connect(str(self.q.path))
+        data=dict(format=K.FORMAT,operationId=self.q.operation,action=action,stateSha256=K.sha(K.canonical(self.q.state)))
+        if payload is not None:data['payload']=payload
+        c.send(K.canonical(data));self.server.serve_one();return c
+    def test_each_run_has_two_fresh_bottom_level_scans_and_both_guards(self):
+        for n in (1,2):
+            before=len(self.f.reads);c=self.request()
+            self.assertTrue(json.loads(c.recv(K.LIMIT))['allowed'])
+            self.assertEqual(len(self.f.reads)-before,2)
+            self.assertEqual(self.q.events.count('authenticate'),2*n)
+            self.assertTrue(self.server.last_timing['acknowledged'])
+            self.assertEqual(self.server.last_timing['action'],'run')
+            self.assertEqual(list(self.server.last_timing['stagesMs']),['peer','frame','pre-auth','state-read','post-auth','scope-checked','sent'])
+    def test_source_changed_in_read_body_refuses_before_ack(self):
+        old=self.server.read_state
+        self.server.read_state=lambda:(self.f.source.write_bytes(b'changed') and old())
+        c=self.request();self.q.assert_refused_connection(c)
+        self.assertTrue(self.server.failed);self.assertTrue(self.lease.poisoned);self.assertEqual(self.server.requests,0)
+        self.assertFalse(self.server.last_timing['acknowledged'])
+    def test_source_changed_between_requests_is_not_cached(self):
+        c=self.request();c.recv(K.LIMIT);self.f.source.write_bytes(b'changed')
+        c=self.request();self.q.assert_refused_connection(c)
+        self.assertTrue(self.server.failed);self.assertEqual(self.server.requests,1)
+    def test_read_body_cannot_dispatch_a_journal_write(self):
+        self.server.read_state=lambda:self.journal._write_new('unexpected.json',b'{}',0o400)
+        c=self.request();self.q.assert_refused_connection(c)
+        self.assertFalse((self.f.private/'launch0149-maintenance/unexpected.json').exists())
+        self.assertTrue(self.lease.poisoned);self.assertEqual(self.server.requests,0)
+    def test_expiry_during_final_source_scan_refuses_before_reply(self):
+        now=[time.time()];original=self.lease.verify_sources;count=[0]
+        def verify():
+            result=original();count[0]+=1
+            if count[0]==2:now[0]=self.journal.plan['expiresAt']+1
+            return result
+        self.lease.verify_sources=verify
+        with patch.object(K.time,'time',side_effect=lambda:now[0]):c=self.request()
+        self.q.assert_refused_connection(c);self.assertTrue(self.server.failed)
+        self.assertEqual(self.server.last_failure['code'],'OWNER_CHANNEL_WINDOW_EXPIRED')
+        self.assertEqual(self.server.requests,0)
+    def test_ready_write_remains_outside_readonly_scope(self):
+        def ready(state):
+            self.assertIsNone(self.lease._source_scope)
+            return dict(databaseReady=True,databaseIds={})
+        self.server.ready=None;self.server.verify_ready=ready
+        c=self.request('ready');self.assertTrue(json.loads(c.recv(K.LIMIT))['allowed'])
+        self.assertTrue((self.f.private/'launch0149-maintenance/database-ready.json').is_file())
+    def test_custody_body_can_write_but_not_inside_source_scope(self):
+        target=self.f.private/'explicit-custody-fixture'
+        self.server.ready=dict(databaseIds={});self.server.verify_ready=lambda state:self.server.ready
+        self.server.continuation=True;self.server.completed=None
+        def handle(payload,ids):
+            self.assertIsNone(self.lease._source_scope);self.lease.assert_dispatch_boundary()
+            target.write_bytes(b'fixture');return 'Zml4dHVyZQ=='
+        self.server.custody=types.SimpleNamespace(handle=handle)
+        c=self.request('backup-custody',{'mode':'fixture'})
+        self.assertEqual(json.loads(c.recv(K.CUSTODY_LIMIT))['data'],'Zml4dHVyZQ==')
+        self.assertEqual(target.read_bytes(),b'fixture')
+    def test_wrong_disk_state_refuses_and_poisoned_scope_does_not_authorize(self):
+        self.server.read_state=lambda:{'revision':2}
+        c=self.request();self.q.assert_refused_connection(c)
+        self.assertEqual(self.server.last_failure['code'],'OWNER_CHANNEL_DISK_STATE');self.assertTrue(self.lease.poisoned)
+
+class StartupFailureTests(unittest.TestCase):
+    def test_observed_peer_with_failed_reply_cannot_confirm_startup_step(self):
+        owner=object.__new__(S.MaintenanceOwnerStart);owner.used=False;owner._guard=lambda:True
+        owner.journal=types.SimpleNamespace(snapshot=lambda:{'revision':10},attempt=Mock(return_value=object()),authorize_dispatch=Mock(),complete=Mock())
+        owner.transition=types.SimpleNamespace(dispatch=Mock(),verify=Mock(return_value=True))
+        server=types.SimpleNamespace(enabled=False,failed=False,process=None,ready=None)
+        def failed_reply():server.process={'fixture':'observed-peer'};server.failed=True;return True
+        server.serve_one=failed_reply;owner.server=server
+        with self.assertRaisesRegex(ValueError,'START_UNCONFIRMED'):owner.start()
+        owner.journal.complete.assert_not_called()
+
+if __name__=='__main__':unittest.main(verbosity=2)

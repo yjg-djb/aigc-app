@@ -137,6 +137,8 @@ def run(package,prepared):
         server=getattr(getattr(context,'owner_start',None),'server',None)
         detail=getattr(server,'last_failure',None)
         if detail is not None:failure['ownerChannelFailure']=detail
+        timing=getattr(server,'last_timing',None)
+        if timing is not None:failure['ownerChannelTiming']=timing
         record(package,'failure.json',failure);raise
     finally:
         H.command=original_command

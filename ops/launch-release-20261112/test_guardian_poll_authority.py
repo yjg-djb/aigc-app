@@ -19,7 +19,7 @@ class PollAuthorityTests(unittest.TestCase):
         self.server.listener=self.listener;self.server.enabled=True;self.server.failed=False;self.server.requests=0
         self.server.process=None;self.server.completed=None;self.server.continuation=True;self.server.ready={}
         self.server.s=dict(uid=os.geteuid(),gid=os.getegid(),main='fixture.service',rootProcess=K.process(os.getpid()),operationId=self.operation)
-        self.server.journal=types.SimpleNamespace(_check=Mock(),_run_allowed=Mock(),lease=types.SimpleNamespace(readonly_sources=contextlib.nullcontext))
+        self.server.journal=types.SimpleNamespace(plan={'expiresAt':time.time()+300},_check=Mock(),_run_allowed=Mock(),lease=types.SimpleNamespace(readonly_sources=contextlib.nullcontext))
         self.server.authenticate=self.authenticate;self.server.read_state=lambda:self.state
         self.g=object.__new__(P.ProductionGuardian)
         self.g._owner=lambda:types.SimpleNamespace(server=self.server)
