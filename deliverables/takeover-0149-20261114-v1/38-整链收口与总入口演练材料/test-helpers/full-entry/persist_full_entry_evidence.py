@@ -5,8 +5,14 @@ D=R/'deliverables/takeover-0149-20261114-v1/38-整链收口与总入口演练材
 def copy(source,target):
  raw=source.read_bytes();target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(raw)
 def jsonwrite(path,value):path.parent.mkdir(parents=True,exist_ok=True);path.write_text(json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(',',':'))+'\n',encoding='utf8',newline='\n')
-for f in (P/'candidate-owner-diagnostic-v2').rglob('*'):
- if f.is_file():copy(f,D/'candidate-owner-diagnostic'/f.relative_to(P/'candidate-owner-diagnostic-v2'))
+def stopped_verified(folder,v):
+ try:proof=json.loads((folder/'independent-stop-verification.json').read_bytes())
+ except (FileNotFoundError,ValueError):return False
+ return proof.get('status')=='actual-stopped-resources-verified' and proof.get('operationId')==v.get('entryInstall',{}).get('operationId') and all(proof.get(k) is True for k in ('backgroundUnitsStopped','applicationContainersAbsent','applicationNetworksAbsent','originalVolumesRetained','admissionClosed','ownerStateStable'))
+for f in (P/'candidate-resource-batch-v1').rglob('*'):
+ if f.is_file():copy(f,D/'candidate-resource-batch'/f.relative_to(P/'candidate-resource-batch-v1'))
+for f in (P/'candidate-owner-identity-v1').rglob('*'):
+ if f.is_file():copy(f,D/'candidate-owner-identity'/f.relative_to(P/'candidate-owner-identity-v1'))
 business=P/'full-cleanup-retest/cross-os-8e62867dd4d147ffbeaaea0d4d88d86e'
 for n in ('validation.json','stdout.bin','stderr.bin','exchange/linux-report.json','exchange/linux-accepted.json','exchange/maintenance-records.json','exchange/recovery-stages.json','owner-start-f945c0e2dc98482fbe207d66e53b2bc5/proof.json'):
  f=business/n
@@ -16,16 +22,16 @@ attempts=[]
 for folder in sorted(P.glob('full-host-entry-*')):
  if not folder.is_dir():continue
  target=D/'runs'/folder.name
- for name in ('install.json','latest.json','accepted.json','terminal.json','validation.json','observer-timeline.jsonl','independent-stop-verification.json','independent-stop-verification.stderr'):
+ for name in ('install.json','latest.json','accepted.json','terminal.json','validation.json','observer-timeline.jsonl','independent-stop-verification.json','independent-stop-verification.stderr','fault-designation.json','fault-baseline.json','fault-injection.json','fault-verification.json','cold-fixture-restore.json','postpass-retirement.json','phase-counter-observations.jsonl','fixture-lifetime-adjustment.json','prepare-fault-retirement.json'):
   f=folder/name
   if f.is_file():copy(f,target/name)
  if (folder/'validation.json').exists():
-  v=json.loads((folder/'validation.json').read_bytes());attempts.append(dict(run=folder.name,status=v['status'],wholePackageRehearsal=v['wholePackageRehearsal'],cleanupConfirmed=v.get('cleanupConfirmed'),code=v.get('code'),operation=v.get('entryInstall',{}).get('operationId'),bundleSha256=v.get('bundleSha256'),independentStoppedResourcesVerified=(folder/'independent-stop-verification.json').exists()))
+  v=json.loads((folder/'validation.json').read_bytes());attempts.append(dict(run=folder.name,status=v['status'],wholePackageRehearsal=v['wholePackageRehearsal'],cleanupConfirmed=v.get('cleanupConfirmed'),code=v.get('code'),operation=v.get('entryInstall',{}).get('operationId'),bundleSha256=v.get('bundleSha256'),independentStoppedResourcesVerified=stopped_verified(folder,v)))
  else:attempts.append(dict(run=folder.name,status='running',wholePackageRehearsal=False))
 for name in ('entry-fix-install.json','entry-sandbox-controls.json','entry-sandbox-controls-fixed.json','entry-controls-probe.json','entry-crypto-check.json','entry-crypto-install.stdout','entry-fix-linux-test.stdout','entry-fix-linux-test.stderr','entry-hook-and-local-reset.stdout','entry-dns-tools.json','entry-dns-repair.json','entry-old-observation.json','entry-volume-binding.stdout','entry-public-mounts.stdout'):
  f=P/name
  if f.is_file():copy(f,D/'local-replica/full-entry'/name)
-for name in ('public-rebinding.json',):copy(P/'full-entry-public-bound-v19'/name,D/'local-replica/full-entry'/name)
+for name in ('public-rebinding.json',):copy(P/'full-entry-public-bound-v25'/name,D/'local-replica/full-entry'/name)
 for name in ('lease-scope-linux-test.stdout','lease-scope-linux-test.stderr','partial-attempt-observation.json','entry-performance-stop.json','lease-scope-bundle-install.json'):
  copy(P/name,D/'local-replica/full-entry'/name)
 copy(P/'host-controls-d1ab2ba04f3f4a2bbee23d11364ea7ba/proof.json',D/'local-replica/full-entry/lease-scope-host-controls-proof.json')
@@ -57,8 +63,32 @@ for name in ('owner-failure-diagnostic-tests.stdout','owner-failure-diagnostic-t
  copy(P/name,D/'local-replica/full-entry'/name)
 for name in ('test_owner_failure_diagnostic.py','retire_local_journal_owner_failure.py','package_owner_diagnostic_v2.py','install_owner_diagnostic_v2_bundle.py'):
  copy(P/name,D/'test-helpers/full-entry'/name)
-formal=json.loads((P/'candidate-owner-diagnostic-v2/artifact.json').read_bytes())
-scope=dict(format='ido-0149-actual-entry-local-scope-v1',recordedAt=datetime.datetime.now(datetime.timezone.utc).isoformat(),formalManifestSha256=formal['manifestSha256'],formalArchiveSha256=formal['archiveSha256'],fixtureManifestSha256=hashlib.sha256((P/'full-entry-public-bound-v19/bundle/manifest.json').read_bytes()).hexdigest(),sourceFixCommit=json.loads((P/'owner-diagnostic-commit.json').read_bytes())['commit'],businessSourceCommit=formal['businessSourceCommit'],fixtureDifferences=['synthetic credentials, certificates and local Windows DPAPI recipient','public authority, recipient and corresponding derived digest bindings','explicit Node TLS/DNS prefix adds synthetic CA and maps only two fixture hostnames; certificate checks retained','isolated nspawn filesystem/network/Docker and synthetic external storage provider'],realOldSixServices=True,entryMainExecuted=True,attempts=attempts,wholePackageRehearsal=any(x['wholePackageRehearsal'] and x.get('independentStoppedResourcesVerified') and x.get('bundleSha256')==hashlib.sha256((P/'full-entry-public-bound-v19/bundle/manifest.json').read_bytes()).hexdigest() for x in attempts),deploymentReady=False,serverActions=0,productionDatabaseWrites=0,paidCalls=0,mobileBuilds=0,productionRecipientUsed=False)
+for name in ('startup-channel-scope-tests.stdout','startup-channel-scope-tests.stderr','startup-channel-final-11.stdout','startup-channel-final-11.stderr','startup-channel-old-reproduction.stdout','startup-channel-old-reproduction.stderr','startup-channel-old-reproduction-initial.stdout','startup-channel-old-reproduction-initial.stderr','startup-channel-scope-commit.json','entry-startup-diagnostic-retirement.json','startup-context-bundle-install.json','inspect_diagnostic_owner_j.stdout'):
+ copy(P/name,D/'local-replica/full-entry'/name)
+for name in ('test_startup_channel_scope.py','test_startup_channel_old.py','test_startup_channel_final.py','retire_local_startup_diagnostic_failure.py','package_startup_context.py','install_startup_context_bundle.py','inspect_diagnostic_owner_j.py'):
+ copy(P/name,D/'test-helpers/full-entry'/name)
+for name in ('run-request-old-reproduction.stdout','run-request-old-reproduction.stderr','run-request-scope-commit.json','idle-pulse-commit.json','entry-run-request-retirement.json','run-request-v2-bundle-install.json','inspect_startup_owner_k.stdout','final-request-provider-lifetime.json'):
+ f=P/name
+ if f.is_file():copy(f,D/'local-replica/full-entry'/name)
+for name in ('test_run_request_scope_linux.py','test_run_request_old.py','retire_local_run_request_failure.py','package_run_request.py','finish_run_request_scope.py','install_run_request_v2_bundle.py','inject_full_entry_fault.py','prepare_fault_runner.py','run_full_host_entry_fault.py','verify_full_entry_fault.py','fault-runner-derivation.json'):
+ copy(P/name,D/'test-helpers/full-entry'/name)
+for name in ('proof-scope-tests.stdout','proof-scope-tests.stderr','proof-scope-initial-232.stdout','proof-scope-initial-232.stderr','proof-scope-commit.json','proof-scope-bundle-install.json','entry-proof-scope-retirement.json','inspect_request_owner_l.stdout','authorization-read-cost.stdout'):
+ copy(P/name,D/'local-replica/full-entry'/name)
+for name in ('test_proof_scope_linux.py','package_commit_proof_scope.py','install_proof_scope_bundle.py','retire_local_request_budget_failure.py','inspect_entry_reset_inputs.py'):
+ copy(P/name,D/'test-helpers/full-entry'/name)
+for name in ('resource-batch-tests.stdout','resource-batch-tests.stderr','batched-inspection-tests.stdout','batched-inspection-tests.stderr','resource-batch-initial-fixture-failure.stdout','resource-batch-initial-fixture-failure.stderr','resource-batch-fixture-import-failure.stdout','resource-batch-fixture-import-failure.stderr','resource-batch-sql-fixture-failure.stdout','resource-batch-sql-fixture-failure.stderr','resource-batch-commit.json','resource-batch-bundle-install.json','entry-resource-batch-retirement.json','inspect_request_owner_m.stdout','batched-docker-reads.json'):
+ copy(P/name,D/'local-replica/full-entry'/name)
+for name in ('test_resource_batch_linux.py','verify_batched_docker_reads.py','package_commit_resource_batch.py','install_resource_batch_bundle.py','retire_local_resource_check_timeout.py','probe_active_entry_phase.py','restore_local_cold_volumes_after_pass.py','retire_local_after_pass.py','retire_local_prepare_fault.py','record_fixture_reload_order.py'):
+ copy(P/name,D/'test-helpers/full-entry'/name)
+copy(P/'fault-fixture-lifetimes.json',D/'local-replica/full-entry/fault-fixture-lifetimes.json')
+copy(P/'local-storage-incident.json',D/'local-replica/full-entry/local-storage-incident.json')
+for name in ('owner-identity-old.stdout','owner-identity-old.stderr','owner-identity-final.stdout','owner-identity-final.stderr','owner-identity-test-fixture-failure.stdout','owner-identity-test-fixture-failure.stderr','owner-identity-runtime-fixture-failure.stdout','owner-identity-runtime-fixture-failure.stderr','owner-identity-commit.json','owner-identity-bundle-install.json','entry-owner-identity-retirement.json','entry-owner-identity-retirement-initial.stdout','entry-owner-identity-retirement-initial.stderr','identity-stop-observation.json'):
+ f=P/name
+ if f.is_file():copy(f,D/'local-replica/full-entry'/name)
+for name in ('test_owner_identity_linux.py','package_commit_owner_identity.py','install_owner_identity_bundle.py','retire_local_owner_identity_failure.py','inspect_identity_stop.py','summarize_same_bundle_faults.py'):
+ copy(P/name,D/'test-helpers/full-entry'/name)
+formal=json.loads((P/'candidate-owner-identity-v1/artifact.json').read_bytes())
+scope=dict(format='ido-0149-actual-entry-local-scope-v1',recordedAt=datetime.datetime.now(datetime.timezone.utc).isoformat(),formalManifestSha256=formal['manifestSha256'],formalArchiveSha256=formal['archiveSha256'],fixtureManifestSha256=hashlib.sha256((P/'full-entry-public-bound-v25/bundle/manifest.json').read_bytes()).hexdigest(),sourceFixCommit=json.loads((P/'owner-identity-commit.json').read_bytes())['commit'],businessSourceCommit=formal['businessSourceCommit'],fixtureDifferences=['synthetic credentials, certificates and local Windows DPAPI recipient','public authority, recipient and corresponding derived digest bindings','explicit Node TLS/DNS prefix adds synthetic CA and maps only two fixture hostnames; certificate checks retained','isolated nspawn filesystem/network/Docker and synthetic external storage provider'],realOldSixServices=True,entryMainExecuted=True,attempts=attempts,wholePackageRehearsal=any(x['wholePackageRehearsal'] and x.get('independentStoppedResourcesVerified') and x.get('bundleSha256')==hashlib.sha256((P/'full-entry-public-bound-v25/bundle/manifest.json').read_bytes()).hexdigest() for x in attempts),deploymentReady=False,serverActions=0,productionDatabaseWrites=0,paidCalls=0,mobileBuilds=0,productionRecipientUsed=False)
 jsonwrite(D/'local-replica/full-entry/scope.json',scope)
 inventory={}
 for f in D.rglob('*'):

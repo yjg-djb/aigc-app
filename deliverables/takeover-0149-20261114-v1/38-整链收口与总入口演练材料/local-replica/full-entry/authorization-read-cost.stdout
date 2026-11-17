@@ -1,0 +1,1 @@
+{"status": "local-read-cost-measured", "measurements": {"configuration": {"units": 87, "milliseconds": 315}, "writer_state": {"units": 87, "milliseconds": 360}, "batched_writer_state": {"blocks": 87, "bytes": 12870, "milliseconds": 228}}, "authorizationGranted": false, "serverActions": 0}

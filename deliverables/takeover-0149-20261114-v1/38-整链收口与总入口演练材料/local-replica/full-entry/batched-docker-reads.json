@@ -1,0 +1,1 @@
+{"status": "real-docker-batched-reads-verified", "calls": [{"kind": "volume", "count": 2}, {"kind": "image", "count": 2}], "volumesVerified": 2, "imagesVerified": 2, "guardAuthorityTested": false, "wholePackageRehearsal": false, "databaseWrites": 0, "serverActions": 0, "sourceSha256": "673b34131b18fec1511231fda0b651fae54c14c56e40289e5c41084ab650c1ae"}
