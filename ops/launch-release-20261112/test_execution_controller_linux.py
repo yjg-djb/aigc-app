@@ -16,16 +16,25 @@ class FlowTests(unittest.TestCase):
         self.guard=types.SimpleNamespace(authenticate_start=lambda c:True,configure=lambda:self.event('configure'),run=lambda:self.event('runtime','fixture-finished'))
         self.prepared=dict(prepared=dict(productionHostVerified=True),verify=lambda **kw:True,baseline=object(),proof=object(),files={},pins={},source={n:b'fixture' for n in C.X.D.MODULES},inputs={'release-prepare-inputs/recipient-public.json':b'fixture'},command=lambda *a,**k:b'{}')
     def event(self,name,value=None):self.events.append(name);return value
-    def flow(self,fail=None):
+    def flow(self,fail=None,idle_pulses=0):
         def assemble(*a,**kw):self.assertEqual(kw['operation'],self.operation);return self.context
         def scope(*a):self.event('scope')
         def prepare(c,*a,**k):
             self.event('owner-prepared');self.assertIs(c,self.context);self.assertIs(k['authenticate_release'],self.guard.authenticate_start)
-            return types.SimpleNamespace(start=lambda **kw:self.event('owner-start',{'fixture':True}))
+            def start(**kw):
+                for _ in range(idle_pulses):self.assertIs(kw['pulse'](),True)
+                return self.event('owner-start',{'fixture':True})
+            return types.SimpleNamespace(start=start)
         if fail:self.context.prefix.run=lambda:self.event('prefix',dict(status='unknown'))
         with patch.object(C,'notify_ready'),patch.object(C.X,'assemble',side_effect=assemble),patch.object(C.S,'prepare_package',side_effect=lambda c:self.event('owner-package')),patch.object(C,'maintenance_scope',side_effect=scope),patch.object(C,'RecoveryExchange'),patch.object(P,'from_context',return_value=self.guard),patch.object(V,'prepare_start',side_effect=prepare):return C.run(self.p,self.prepared)
     def test_formal_sequence_installs_stop_scope_before_prefix(self):
         self.assertEqual(self.flow(),'fixture-finished');self.assertEqual(self.events,['owner-package','scope','prefix','owner-prepared','owner-start','configure','runtime','close'])
+    def test_idle_startup_pulse_does_not_repeat_authorization_before_accept(self):
+        self.context.verify=Mock(side_effect=AssertionError('idle pulse is not an authority action'))
+        with patch.object(C.G,'notify') as notify:
+            self.assertEqual(self.flow(idle_pulses=3),'fixture-finished')
+            notify.assert_called_once()
+        self.context.verify.assert_not_called()
     def test_unconfirmed_prefix_cannot_start_new_owner(self):
         with self.assertRaisesRegex(ValueError,'PREFIX_UNCONFIRMED'):self.flow(fail=True)
         self.assertEqual(self.events,['owner-package','scope','prefix','close']);self.assertTrue((self.root/'failure.json').is_file())

@@ -126,8 +126,10 @@ def run(package,prepared):
         def recipient(raw):package.recheck();require(raw==public,'RECIPIENT_CHANGED');return True
         def docker(*args,**kwargs):pulse();result=prepared['command'](*args,**kwargs);pulse();return result
         owner=V.prepare_start(context,public,recipient,docker,authenticate_release=guardian.authenticate_start)
-        def owner_pulse():context.verify();return pulse()
-        started=owner.start(pulse=owner_pulse);record(package,'owner-started.json',started)
+        # An idle startup pulse must not delay accepting a queued owner frame.
+        # Every dispatch and request keeps its own fresh authority guards; the
+        # heartbeat grants no permission and does not extend either deadline.
+        started=owner.start(pulse=pulse);record(package,'owner-started.json',started)
         guardian.configure();record(package,'guardian-selected.json',dict(operationId=operation))
         # G.serve owns both channels, final acceptance, lock release and runtime.
         return guardian.run()
