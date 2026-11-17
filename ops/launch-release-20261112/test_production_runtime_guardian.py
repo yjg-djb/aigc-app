@@ -26,9 +26,10 @@ class GuardianTests(unittest.TestCase):
         self.c=object.__new__(P.X.ReleaseContext)
         self.c.lease=types.SimpleNamespace(private=self.private,assert_held=Mock(return_value=True))
         self.journal=types.SimpleNamespace(lease=self.c.lease,plan=dict(operationId=self.operation),snapshot=Mock(return_value={'revision':14}))
-        self.c.journal=self.journal;self.c.verify=Mock(return_value=True);self.c.entry_install=types.SimpleNamespace(verify=Mock(return_value=True))
+        self.c.install=types.SimpleNamespace(verify=Mock(return_value=True))
+        self.c.journal=self.journal;self.c.entry_install=types.SimpleNamespace(verify=Mock(return_value=True))
         self.gate=types.SimpleNamespace(RECORD=b'gate',verify=Mock(return_value=False))
-        self.c.newer=types.SimpleNamespace(root=self.root/'runtime',pins=self.pins,modules={'linux-admission':self.gate})
+        self.c.newer=types.SimpleNamespace(recheck=Mock(return_value=True),root=self.root/'runtime',pins=self.pins,modules={'linux-admission':self.gate})
         self.owner=object.__new__(P.S.MaintenanceOwnerStart)
         self.owner.journal=self.journal;self.owner.newer=self.c.newer;self.owner.used=True
         self.owner.s=dict(rootProcess=P.K.process(os.getpid()),main=P.A.MAIN,uid=1000,gid=1000,operationId=self.operation,executionId='execution',authoritySha256='c'*64)
@@ -198,6 +199,28 @@ class GuardianTests(unittest.TestCase):
 
     def test_absent_report_remains_pending(self):
         self.g.control=object();self.assertFalse(self.g.acceptance_ready(self.g.control,{}))
+
+    def test_selected_channel_wraps_guard_without_wrapping_request_body(self):
+        control=object.__new__(P.C.RootRuntimeControl)
+        control.lease=self.c.lease;control.selection=self.config['selection'];control.listener=Mock()
+        original=self.owner.server.guard;body=self.owner.server.serve_one
+        self.g.control_selected(control)
+        self.assertIs(self.g.original_channel_guard,original)
+        self.assertEqual(self.owner.server.guard,self.g.channel_guard)
+        self.assertIs(self.owner.server.serve_one,body)
+        self.c.install.verify.reset_mock();self.c.newer.recheck.reset_mock()
+        result=self.owner.server.guard()
+        self.assertIs(result,original.return_value)
+        self.assertEqual(self.c.install.verify.call_count,2)
+        self.assertEqual(self.c.newer.recheck.call_count,2)
+        self.assertIsNone(self.c._readonly_validation)
+
+    def test_actual_authenticate_refuses_when_final_source_scan_fails(self):
+        self.c.newer.recheck.reset_mock()
+        self.c.newer.recheck.side_effect=[True,ValueError('TEST_FINAL_SOURCE_CHANGED')]
+        with self.assertRaisesRegex(ValueError,'TEST_FINAL_SOURCE_CHANGED'):
+            self.g.authenticate(self.config['selection'])
+        self.assertIsNone(self.c._readonly_validation)
 
 
 if __name__=='__main__':unittest.main(verbosity=2)

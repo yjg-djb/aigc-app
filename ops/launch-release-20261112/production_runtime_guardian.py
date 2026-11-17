@@ -39,7 +39,7 @@ class ProductionGuardian:
         self.unit='ido-launch0149-guardian-'+uuid.UUID(self.operation).hex+'.service'
         self.control=self.config=self.worker_proof=self.process=None
         self.started=False;self.accepted=False;self.restore_attempted=False;self.prepared=False
-        self.original_authenticate=None;self.selected_owner=None
+        self.original_authenticate=None;self.original_channel_guard=None;self.selected_owner=None
         self.guard()
 
     def guard(self):
@@ -96,6 +96,10 @@ class ProductionGuardian:
         return copy.deepcopy(self.config)
 
     def authenticate(self,selection):
+        with self.context.readonly_validation():
+            return self._authenticate(selection)
+
+    def _authenticate(self,selection):
         self.guard();owner=self._owner()
         require(self.config is not None and selection==self.config['selection'],'SELECTION')
         path=C.runtime_dropin();optional=None
@@ -123,7 +127,16 @@ class ProductionGuardian:
         self.control=control;control.listener.settimeout(.001)
         owner=self._owner();self.original_authenticate=owner.server.authenticate
         owner.server.authenticate=lambda:self.authenticate(self.config['selection'])
+        # Only RootControl.guard is read-only. Do not wrap serve_one, custody,
+        # read_state or dispatch: the request body stays between fresh scans.
+        self.original_channel_guard=owner.server.guard
+        owner.server.guard=self.channel_guard
         owner.guard=self.owner_guard
+
+    def channel_guard(self):
+        require(callable(self.original_channel_guard),'CHANNEL_GUARD_REQUIRED')
+        with self.context.readonly_validation():
+            return self.original_channel_guard()
 
     def owner_guard(self):
         # The old gate stays closed; only this root control may open the new one.

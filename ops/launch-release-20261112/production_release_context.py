@@ -5,6 +5,8 @@ bytes and a live source/image verifier. Installation is exclusive, never resume
 or overwrite. A partial directory remains for inspection with admission closed.
 """
 import copy
+from contextlib import contextmanager
+import threading
 import importlib.util
 import json
 import os
@@ -185,8 +187,64 @@ class ReleaseContext:
     Closing handles is not rollback, service cleanup, or a release completion.
     The final root controller must supply its guardian before dispatching prefix.
     """
-    def verify(self):
+    def _validation_bindings(self):
+        return (self.lease, self.install, self.newer,
+                getattr(self, 'journal', None), getattr(self, 'entry_install', None))
+
+    def _verify_sources(self):
         self.lease.assert_held(); self.install.verify(); self.newer.recheck(); return True
+
+    def _validation_boundary(self, scope):
+        require(scope['pid'] == os.getpid() and scope['thread'] == threading.get_ident(),
+                'READONLY_VALIDATION_OWNER')
+        require(all(a is b for a, b in zip(scope['bindings'], self._validation_bindings())),
+                'READONLY_VALIDATION_BINDINGS')
+        self.lease.assert_held()
+
+    def verify(self):
+        scope = getattr(self, '_readonly_validation', None)
+        if scope is None: return self._verify_sources()
+        try:
+            require(not scope['failed'], 'READONLY_VALIDATION_FAILED')
+            self._validation_boundary(scope)
+            return True
+        except BaseException:
+            scope['failed'] = True
+            raise
+
+    @contextmanager
+    def readonly_validation(self):
+        """Bracket one sealed read-only guard, never a dispatch or request body.
+
+        Nested source-tree checks share this call's entry/exit scans. Lease,
+        process/thread and object bindings are still checked on every verify;
+        journal, expiry, gate, peer and unit-state checks are not coalesced.
+        No success survives the outer guard's return, failure, or next request.
+        """
+        scope = getattr(self, '_readonly_validation', None)
+        outer = scope is None
+        if outer:
+            scope = dict(pid=os.getpid(), thread=threading.get_ident(),
+                         bindings=self._validation_bindings(), failed=False)
+            self._verify_sources(); self._validation_boundary(scope)
+            self._readonly_validation = scope
+        try:
+            require(self._readonly_validation is scope and not scope['failed'],
+                    'READONLY_VALIDATION_FAILED')
+            self._validation_boundary(scope)
+            yield
+            require(self._readonly_validation is scope and not scope['failed'],
+                    'READONLY_VALIDATION_FAILED')
+            self._validation_boundary(scope)
+        except BaseException:
+            scope['failed'] = True
+            raise
+        finally:
+            if outer:
+                self._readonly_validation = None
+                self._validation_boundary(scope)
+                self._verify_sources()
+                self._validation_boundary(scope)
 
     def close(self):
         for name in ('backup_custody', 'journal_recovery', 'entry_install', 'journal', 'install', 'lease'):
