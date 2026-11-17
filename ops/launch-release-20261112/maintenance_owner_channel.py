@@ -114,6 +114,25 @@ class Client:
         return self.stop_guard(state) if action=='stop' else self.request(action,state)
 
 
+PUBLIC_FAILURE_CODES=frozenset(('OWNER_CHANNEL_ACTION', 'OWNER_CHANNEL_ADAPTERS', 'OWNER_CHANNEL_AUTHENTICATION', 'OWNER_CHANNEL_CANONICAL', 'OWNER_CHANNEL_CLIENT_IDENTITY', 'OWNER_CHANNEL_COMPLETION_ADAPTER', 'OWNER_CHANNEL_COMPLETION_ORDER', 'OWNER_CHANNEL_COMPLETION_UNVERIFIED', 'OWNER_CHANNEL_CONTINUATION_NOT_AUTHORIZED', 'OWNER_CHANNEL_CUSTODY_ADAPTER', 'OWNER_CHANNEL_CUSTODY_DATABASE_CHANGED', 'OWNER_CHANNEL_CUSTODY_INPUT', 'OWNER_CHANNEL_CUSTODY_ORDER', 'OWNER_CHANNEL_CUSTODY_REPLY', 'OWNER_CHANNEL_CUSTODY_RESULT', 'OWNER_CHANNEL_DB_NOT_VERIFIED', 'OWNER_CHANNEL_DISK_STATE', 'OWNER_CHANNEL_ENDPOINT', 'OWNER_CHANNEL_ENDPOINT_PARENT', 'OWNER_CHANNEL_FRAME', 'OWNER_CHANNEL_MAIN_PROCESS', 'OWNER_CHANNEL_MANAGER', 'OWNER_CHANNEL_MANAGER_IDENTITY', 'OWNER_CHANNEL_NOT_ENABLED', 'OWNER_CHANNEL_PAYLOAD', 'OWNER_CHANNEL_PEER_UID', 'OWNER_CHANNEL_PID', 'OWNER_CHANNEL_PROCESS_CHANGED', 'OWNER_CHANNEL_READY_CHANGED', 'OWNER_CHANNEL_REFUSED', 'OWNER_CHANNEL_REPLY', 'OWNER_CHANNEL_REPLY_SIZE', 'OWNER_CHANNEL_REQUEST', 'OWNER_CHANNEL_ROOT_BINDING', 'OWNER_CHANNEL_ROOT_JOURNAL', 'OWNER_CHANNEL_ROOT_PEER', 'OWNER_CHANNEL_RUNTIME_PROCESS_IDENTITY', 'OWNER_CHANNEL_SEND', 'OWNER_CHANNEL_SIZE', 'OWNER_CHANNEL_SOCKET', 'OWNER_CHANNEL_SOCKET_PARENT', 'OWNER_CHANNEL_STOP_INVOCATION', 'OWNER_CHANNEL_STOP_SCOPE', 'OWNER_CHANNEL_UNIT'))
+
+def failure_location(error):
+    types=(TimeoutError,ValueError,TypeError,KeyError,AssertionError,RuntimeError,
+           PermissionError,FileNotFoundError,BrokenPipeError,ConnectionResetError,OSError)
+    category=next((kind.__name__ for kind in types if type(error) is kind),'Exception')
+    value=error.args[0] if type(error) is ValueError and len(error.args)==1 else None
+    code=value if type(value) is str and value in PUBLIC_FAILURE_CODES else None
+    files={'maintenance_owner_channel.py','maintenance_journal.py','deployment_lease.py',
+           'owner_unit_start.py','production_owner_start.py','production_release_context.py',
+           'production_runtime_guardian.py','host_execution_controller.py','old_runtime_resources.py'}
+    frames=[];trace=error.__traceback__
+    while trace is not None:
+        name=Path(trace.tb_frame.f_code.co_filename).name
+        if name in files:frames.append(dict(module=name,line=trace.tb_lineno))
+        trace=trace.tb_next
+    return dict(type=category,code=code,frames=frames[-8:],exceptionTextReturned=False)
+
+
 class RootControl:
     """Root stays alive and services this channel for the whole DB phase.
 
@@ -205,6 +224,7 @@ class RootControl:
                 require(channel.send(reply)==len(reply),'SEND')
             except Exception as error:
                 if authorized:self.failed=True
+                self.last_failure=failure_location(error)
                 self.last_error=str(error) if re.fullmatch('[A-Z0-9_]{1,100}',str(error)) else type(error).__name__
                 # EOF causes the owner to use its stop-only path; never retry a
                 # startup or acknowledge a failed authenticated request.

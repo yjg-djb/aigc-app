@@ -133,7 +133,11 @@ def run(package,prepared):
         return guardian.run()
     except BaseException as error:
         code=str(error);code=code if isinstance(error,ValueError) and code.isascii() and code.replace('_','').isalnum() else type(error).__name__
-        record(package,'failure.json',dict(status='execution-failed',code=code,automaticRetry=False,deploymentReady=False));raise
+        failure=dict(status='execution-failed',code=code,automaticRetry=False,deploymentReady=False)
+        server=getattr(getattr(context,'owner_start',None),'server',None)
+        detail=getattr(server,'last_failure',None)
+        if detail is not None:failure['ownerChannelFailure']=detail
+        record(package,'failure.json',failure);raise
     finally:
         H.command=original_command
         for sig,handler in handlers.items():signal.signal(sig,handler)

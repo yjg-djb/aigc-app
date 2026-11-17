@@ -44,4 +44,26 @@ class FailureDiagnosticTests(unittest.TestCase):
         self.assertIsNone(value['ownerReport']['cleanupError'])
         self.assertEqual(value['status'],'staged-runner-stopped')
 
+class ChannelDiagnosticTests(unittest.TestCase):
+    def test_known_channel_rejection_is_preserved(self):
+        import maintenance_owner_channel as C
+        value=C.failure_location(ValueError('OWNER_CHANNEL_DISK_STATE'))
+        self.assertEqual(value['code'],'OWNER_CHANNEL_DISK_STATE')
+        self.assertEqual(value['type'],'ValueError')
+
+    def test_secret_message_and_custom_class_name_are_redacted(self):
+        import maintenance_owner_channel as C
+        for error in (ValueError('PRIVATE_PASSWORD_123'),ValueError('OWNER_CHANNEL_PRIVATE_PASSWORD_123'),
+                      type('PRIVATE_PASSWORD_123',(Exception,),{})('secret')):
+            value=C.failure_location(error)
+            self.assertIsNone(value['code']);self.assertNotIn('PRIVATE_PASSWORD_123',json.dumps(value))
+
+    def test_timeout_keeps_location_without_message(self):
+        import maintenance_owner_channel as C
+        try:exec(compile("raise TimeoutError('PRIVATE_PASSWORD_123')",'/sealed/maintenance_owner_channel.py','exec'))
+        except Exception as error:value=C.failure_location(error)
+        self.assertEqual(value['type'],'TimeoutError')
+        self.assertEqual(value['frames'],[dict(module='maintenance_owner_channel.py',line=1)])
+        self.assertNotIn('PRIVATE_PASSWORD_123',json.dumps(value))
+
 if __name__=='__main__':unittest.main()
