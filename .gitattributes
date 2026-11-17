@@ -549,3 +549,7 @@ deliverables/takeover-0149-20261114-v1/34-*/** -text whitespace=trailing-space,s
 # 0149 per-pass runtime traversal performance and preserved timing evidence
 ops/launch-release-20261112/test_runtime_read_pass.py text eol=lf
 deliverables/takeover-0149-20261114-v1/35-*/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+
+# 0149 authenticated maintenance polling and terminal evidence
+ops/launch-release-20261112/test_guardian_poll_authority.py text eol=lf
+deliverables/takeover-0149-20261114-v1/36-*/** -text whitespace=trailing-space,space-before-tab,cr-at-eol

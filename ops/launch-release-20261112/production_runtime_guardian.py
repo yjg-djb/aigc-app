@@ -188,11 +188,29 @@ class ProductionGuardian:
         require(self.context.newer.modules['linux-admission'].verify() is False,'GATE_ALREADY_OPEN')
         return True
 
+    def poll_maintenance_and_authenticate(self):
+        # This contract is available only to the sealed root guardian loop.
+        # Keep the public poll hook for the existing test timing boundary.
+        return self.poll_maintenance()
+
     def poll_maintenance(self):
         owner=self._owner();require(self.control is not None,'CONTROL_REQUIRED')
+        before=owner.server.requests
+        require(type(before) is int and before>=0,'MAINTENANCE_REQUEST_COUNTER')
         ready,_,_=select.select([owner.server.listener,self.control.listener],[],[],.2)
         if owner.server.listener in ready:owner.server.serve_one()
         require(not owner.server.failed,'MAINTENANCE_FAILED')
+        after=owner.server.requests
+        require(type(after) is int and after in (before,before+1),'MAINTENANCE_REQUEST_COUNTER')
+        if after==before:
+            # No successful request means no pre/post authentication evidence:
+            # idle and rejected unauthenticated traffic must still check all
+            # source/unit/lease gates before recovery work or watchdog notify.
+            self.control.guard()
+        # Server increments requests only after its full post-request guard.
+        # Its pre/post guards both invoke this guardian's authenticate; neither
+        # is removed. A failed send marks the channel failed and is rejected
+        # above. No result is cached or reused by a later loop iteration.
         if owner.server.continuation and owner.server.completed is None:
             # poll must be bounded and nonblocking; signature acceptance stays
             # in production_owner_v2.accept_recovery, never a boolean success.

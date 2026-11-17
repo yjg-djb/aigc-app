@@ -35,7 +35,7 @@ class GuardianTests(unittest.TestCase):
         ready=dict(mainPid='1234',databaseIds={n:self.ids[n] for n in ('app-db','identity-db')})
         completed=dict(maintenanceVerified=True,independentRecoveryVerified=True,operationId=self.operation,databaseIds=ready['databaseIds'],actualLedgerRows=137,containerIds=self.ids)
         self.owner.server=types.SimpleNamespace(enabled=True,failed=False,ready=ready,process=self.channel_process,guard=Mock(),
-            authenticate=Mock(return_value=True),completed=completed,continuation=True,listener=object(),serve_one=Mock())
+            authenticate=Mock(return_value=True),completed=completed,continuation=True,listener=object(),serve_one=Mock(),requests=0)
         self.owner.resources=types.SimpleNamespace(root=self.state,read_state=Mock(return_value=dict(resources=dict(container=self.ids),pending=None)))
         self.owner.transition=types.SimpleNamespace(verify=Mock(return_value=True))
         self.c.owner_start=self.owner
@@ -133,21 +133,21 @@ class GuardianTests(unittest.TestCase):
         (self.root/'absent-dropin').write_bytes(P.C.DROPIN_RAW)
         with self.assertRaisesRegex(ValueError,'UNAUTHORIZED_RUNTIME_DROPIN'):self.g.authenticate(self.config['selection'])
     def test_poll_keeps_both_channels_and_does_not_claim_signature(self):
-        self.g.control=types.SimpleNamespace(listener=object());self.owner.server.completed=None
+        self.g.control=types.SimpleNamespace(listener=object(),guard=Mock());self.owner.server.completed=None
         with patch.object(P.select,'select',return_value=([self.owner.server.listener],[],[])):
             self.assertTrue(self.g.poll_maintenance())
         self.owner.server.serve_one.assert_called_once();self.exchange.poll.assert_called_once()
         self.assertIsNone(self.owner.server.completed)
     def test_failed_channel_stops_before_exchange(self):
-        self.owner.server.failed=True;self.g.control=types.SimpleNamespace(listener=object())
+        self.owner.server.failed=True;self.g.control=types.SimpleNamespace(listener=object(),guard=Mock())
         with self.assertRaisesRegex(ValueError,'OWNER'):self.g.poll_maintenance()
         self.exchange.poll.assert_not_called()
     def test_completed_phase_stops_polling_recovery(self):
-        self.g.control=types.SimpleNamespace(listener=object())
+        self.g.control=types.SimpleNamespace(listener=object(),guard=Mock())
         with patch.object(P.select,'select',return_value=([],[],[])):self.assertTrue(self.g.poll_maintenance())
         self.exchange.poll.assert_not_called()
     def test_exchange_accepted_string_cannot_replace_signed_proof(self):
-        self.g.control=types.SimpleNamespace(listener=object());self.owner.server.completed=None
+        self.g.control=types.SimpleNamespace(listener=object(),guard=Mock());self.owner.server.completed=None
         self.exchange.poll.return_value='accepted';self.c.backup_custody=types.SimpleNamespace(proof=None,receipt=b'fixture')
         with patch.object(P.select,'select',return_value=([],[],[])):
             with self.assertRaisesRegex(ValueError,'RECOVERY_PROOF'):self.g.poll_maintenance()

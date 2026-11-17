@@ -64,6 +64,7 @@ class OpenTests(unittest.TestCase):
         self.control=C.RootRuntimeControl.__new__(C.RootRuntimeControl);c=self.control
         c.selection={'operationId':'test-operation'};c.peer=Mock(return_value=({'pid':123},{}))
         c.guard=Mock();c.log=types.SimpleNamespace(write=Mock());c.used=set();c.prepared=None;c.granted=False
+        c.release_configuration=None;c.restore_workers=None;c.release_config=None;c.workers=None
         c.recheck_paths=Mock();c.admission=os.open(self.path,os.O_RDONLY|os.O_DIRECTORY)
         c.authorize_open=Mock(return_value=True)
         c.gate=types.SimpleNamespace(RECORD=b'bound-root-record',verify=lambda:self.file.exists())

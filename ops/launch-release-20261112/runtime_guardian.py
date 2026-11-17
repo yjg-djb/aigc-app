@@ -96,6 +96,20 @@ def accepted(control):
     return dict(grantSha256=B.sha(grant),acceptedSha256=B.sha(raw))
 
 
+def check_maintenance_authority(adapter,control):
+    """One fresh authentication per loop, or the request's stricter two checks.
+
+    Only the sealed adapter can supply this callback. It must authenticate idle
+    or unauthenticated traffic as well, and retain request pre/post checks.
+    A legacy polling callback never qualifies as proof of authentication.
+    """
+    poll=getattr(adapter,'poll_maintenance_and_authenticate',None)
+    if poll is None:
+        control.guard();return False
+    require(callable(poll) and poll() is True,'GUARDIAN_MAINTENANCE_AUTHENTICATION')
+    return True
+
+
 def serve(config,package,adapter):
     """Exactly one original lease acquisition; never resume an old arm/attempt."""
     own=self_unit(config,'serve');package.recheck()
@@ -147,7 +161,7 @@ def serve(config,package,adapter):
                 require(A.root_grant(control.grant_path)==(grant_raw,grant_identity),'GUARDIAN_GRANT_CHANGED')
                 require(A.manager_binding(manager,process)==control.prepared,'GUARDIAN_MANAGER_CHANGED')
             else:
-                control.guard()
+                maintenance_polled=check_maintenance_authority(adapter,control)
                 value=accepted(control)
                 readiness=getattr(adapter,'acceptance_ready',None)
                 if value is not None and readiness is not None:
@@ -166,7 +180,8 @@ def serve(config,package,adapter):
                     record.write('lease-released.json',B.canonical(dict(status='released-after-accepted-handoff')))
             notify()
             poll=getattr(adapter,'poll_maintenance',None)
-            if not released and poll is not None:require(callable(poll) and poll() is True,'GUARDIAN_MAINTENANCE_CHANNEL')
+            if not released and not maintenance_polled and poll is not None:
+                require(callable(poll) and poll() is True,'GUARDIAN_MAINTENANCE_CHANNEL')
             control.serve_one()
         return dict(status='guardian-stopping',leaseReleased=released)
     finally:
