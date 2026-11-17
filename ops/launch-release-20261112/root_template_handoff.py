@@ -123,17 +123,18 @@ class RootTemplateHandoff:
         self.deadline = None
 
     def check(self, stage):
-        require(self.pid == os.getpid(), 'PROCESS')
-        self.journal._check(); self.journal._run_allowed('handoff-template')
-        self.older.recheck(); self.newer.recheck()
-        if self.raw is not None:
-            require(self.journal._read('handoff-intent.json', 0o400) == self.raw, 'SEALED_INTENT_CHANGED')
-        require(self.authenticate(stage, copy.deepcopy(self.intent)) is True, 'AUTHENTICATION')
-        # An expensive real host observation must not authorize a write after
-        # the maintenance window expired while the observation was running.
-        self.journal._run_allowed('handoff-template')
-        if self.deadline is not None:
-            require(time.monotonic() < self.deadline, 'OPERATION_TIMEOUT')
+        with self.journal.lease.readonly_sources():
+            require(self.pid == os.getpid(), 'PROCESS')
+            self.journal._check(); self.journal._run_allowed('handoff-template')
+            self.older.recheck(); self.newer.recheck()
+            if self.raw is not None:
+                require(self.journal._read('handoff-intent.json', 0o400) == self.raw, 'SEALED_INTENT_CHANGED')
+            require(self.authenticate(stage, copy.deepcopy(self.intent)) is True, 'AUTHENTICATION')
+            # An expensive real host observation must not authorize a write after
+            # the maintenance window expired while the observation was running.
+            self.journal._run_allowed('handoff-template')
+            if self.deadline is not None:
+                require(time.monotonic() < self.deadline, 'OPERATION_TIMEOUT')
 
     def accept(self, value, expected_stage):
         require(type(value) is dict and set(value) == {'stage', 'intent', 'intentSha256'}

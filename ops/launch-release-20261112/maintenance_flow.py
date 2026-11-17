@@ -153,24 +153,25 @@ class MaintenanceFlow:
         self.journal.complete(token, 'confirmed', digest, verify)
 
     def owner_stopped(self, before):
-        self.check(closed=True)
-        boot = C.boot_id()
-        units = {name: self.observe_unit(name) for name in UNITS}
-        require(all(value['name'] == name and value['bootId'] == boot and C.drained(value)
-                    for name, value in units.items()), 'FLOW_OWNER_STILL_RUNNING')
-        after = state(self.read_owner_state(), self.journal.plan, stopped=True)
-        require(after['revision'] > before['revision'] and after['resources']['volume'] == before['resources']['volume'],
-                'FLOW_OWNER_VOLUMES_OR_REVISION_CHANGED')
-        require(self.verify_resources_stopped(copy.deepcopy(before), copy.deepcopy(after)) is True,
-                'FLOW_ORIGINAL_RESOURCES_NOT_STOPPED')
-        # Resource inspection may have taken time; check manager and state again.
-        require(self.read_owner_state() == after, 'FLOW_STOPPED_STATE_CHANGED')
-        for name in UNITS:
-            observed = self.observe_unit(name)
-            require(observed['name'] == name and observed['bootId'] == boot and C.drained(observed),
-                    'FLOW_OWNER_REACTIVATED')
-        self.journal._check()
-        return dict(state=after, units=units)
+        with self.journal.lease.readonly_sources():
+            self.check(closed=True)
+            boot = C.boot_id()
+            units = {name: self.observe_unit(name) for name in UNITS}
+            require(all(value['name'] == name and value['bootId'] == boot and C.drained(value)
+                        for name, value in units.items()), 'FLOW_OWNER_STILL_RUNNING')
+            after = state(self.read_owner_state(), self.journal.plan, stopped=True)
+            require(after['revision'] > before['revision'] and after['resources']['volume'] == before['resources']['volume'],
+                    'FLOW_OWNER_VOLUMES_OR_REVISION_CHANGED')
+            require(self.verify_resources_stopped(copy.deepcopy(before), copy.deepcopy(after)) is True,
+                    'FLOW_ORIGINAL_RESOURCES_NOT_STOPPED')
+            # Resource inspection may have taken time; check manager and state again.
+            require(self.read_owner_state() == after, 'FLOW_STOPPED_STATE_CHANGED')
+            for name in UNITS:
+                observed = self.observe_unit(name)
+                require(observed['name'] == name and observed['bootId'] == boot and C.drained(observed),
+                        'FLOW_OWNER_REACTIVATED')
+            self.journal._check()
+            return dict(state=after, units=units)
 
     def run_until_owner_stopped(self):
         require(not self.used, 'FLOW_ALREADY_ATTEMPTED')

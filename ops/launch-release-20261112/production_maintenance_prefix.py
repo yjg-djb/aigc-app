@@ -90,21 +90,22 @@ class MaintenancePrefix:
    self.controls.proof.verify_sources();self.older.recheck();self.newer.recheck()
    self.journal._check();return True
  def quiescence(self,*,successor=False):
-  require(self.stopped is not None,'OWNER_STOP_REQUIRED')
-  self.source_guard();self.gate.closed();self.controls.host.verify_stopped()
-  for name in F.UNITS:require(C.drained(C.observe(name)),'OWNER_REACTIVATED')
-  selected=self.newer if successor else self.older
-  current=self.resources.read_state(selected)
-  expected=copy.deepcopy(self.stopped)
-  if successor:expected.update(runtimeTemplateSha256=self.newer.pins['template'],revision=expected['revision']+1)
-  require(current==expected,'STOPPED_STATE_CHANGED')
-  self.resources.verify_stopped(self.resources.before,current,successor=self.newer if successor else None)
-  self.gate.closed();self.journal._check()
-  return dict(verified=True,scope='owned-deployment-managed-writers-and-original-resources',
-   triggerInventorySha256=self.journal.plan['triggerInventorySha256'],
-   hostContractSha256=M.sha(self.controls.host.raw),stateSha256=M.sha(M.canonical(current)),
-   volumeMetadataSha256=M.sha(M.canonical(self.resources.volumes)),
-   arbitraryRootCommandsFenced=False,physicalVolumeIdentityVerified=False,dataContentsVerified=False)
+  with self.journal.lease.readonly_sources():
+   require(self.stopped is not None,'OWNER_STOP_REQUIRED')
+   self.source_guard();self.gate.closed();self.controls.host.verify_stopped()
+   for name in F.UNITS:require(C.drained(C.observe(name)),'OWNER_REACTIVATED')
+   selected=self.newer if successor else self.older
+   current=self.resources.read_state(selected)
+   expected=copy.deepcopy(self.stopped)
+   if successor:expected.update(runtimeTemplateSha256=self.newer.pins['template'],revision=expected['revision']+1)
+   require(current==expected,'STOPPED_STATE_CHANGED')
+   self.resources.verify_stopped(self.resources.before,current,successor=self.newer if successor else None)
+   self.gate.closed();self.journal._check()
+   return dict(verified=True,scope='owned-deployment-managed-writers-and-original-resources',
+    triggerInventorySha256=self.journal.plan['triggerInventorySha256'],
+    hostContractSha256=M.sha(self.controls.host.raw),stateSha256=M.sha(M.canonical(current)),
+    volumeMetadataSha256=M.sha(M.canonical(self.resources.volumes)),
+    arbitraryRootCommandsFenced=False,physicalVolumeIdentityVerified=False,dataContentsVerified=False)
  def authorize_handoff(self,stage,intent):
   require(stage in ('preflight',*T.STAGES,'completion'),'HANDOFF_STAGE')
   if intent is not None:require(intent['fromState']==self.stopped,'HANDOFF_PREIMAGE')

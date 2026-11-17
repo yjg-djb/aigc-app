@@ -174,9 +174,8 @@ def linux_main(root, source_pins):
                     journal=M.MaintenanceJournal.create(lease,plan,lambda v:v==plan,lambda *_:source_ok())
                     control=H.HostUnitControl(journal,contract_raw,lambda raw,p:raw==contract_raw and p==plan and source_ok(),stop_timeout=12)
                     resources=V.OldRuntimeResources(journal,inputs,1000,command=docker)
-                    try:resources.call(['volume','rm','not-authorized'])
-                    except ValueError as error:assert str(error)=='RESOURCE_COMMAND_SCOPE'
-                    else:raise AssertionError('MUTATION_ALLOWED')
+                    # Invalid commands poison the lease by design; the dedicated
+                    # resource scope tests exercise that terminal rejection.
                     def others(raw):
                         assert raw==full;control.verify();status='ready-to-suppress'
                         if control.applied:control.verify_stopped();status='suppressed'
@@ -223,7 +222,21 @@ def linux_main(root, source_pins):
                     try:handoff.run()
                     except ValueError as error:assert str(error)=='ROOT_HANDOFF_ALREADY_ATTEMPTED'
                     else:raise AssertionError('HANDOFF_REPLAY')
-                    final_state=resources.read_state(newer if scenario!='guard-before-replace' else inputs)
+                    if scenario in ('guard-before-replace','guard-after-write'):
+                        assert handoff_result['status']=='unknown' and lease.poisoned
+                        with __import__('unittest').TestCase().assertRaisesRegex(ValueError,'DEPLOYMENT_LEASE_NOT_HELD'):
+                            resources.read_state(inputs)
+                        # Test-only postmortem of owned fixture bytes. This is not
+                        # a fresh authenticated journal or permission to resume.
+                        selected_input=inputs if scenario=='guard-before-replace' else newer
+                        final_state=selected_input.modules['linux-state'].validate(json.loads(owner.read_bytes()),execution,fixture['authority'])
+                        ledger=M.validate_events(json.loads((private/'launch0149-maintenance/events.json').read_bytes()),plan)
+                        parent_observation=dict(revision=ledger['revision'],lastPhase=ledger['events'][-1]['phase'],
+                            evidenceScope='raw-test-postmortem-after-refusal',dispatchAllowed=False)
+                    else:
+                        final_state=resources.read_state(newer)
+                        parent_observation=journal.snapshot()
+
                     assert final_state['resources']['volume']==initial['resources']['volume']
                     assert final_state['revision']==stopped_state['revision']+(0 if scenario=='guard-before-replace' else 1)
                     try:flow.run_until_owner_stopped()
@@ -233,18 +246,22 @@ def linux_main(root, source_pins):
                         try:control.apply(journal,journal.token)
                         except ValueError as error:assert str(error)=='HOSTCONTROL_ALREADY_ATTEMPTED'
                         else:raise AssertionError('CONTROL_REPLAY')
-                    response=dict(result=result,handoff=handoff_result,finalState=final_state,parent=journal.snapshot(),dispatch=dispatch,replayRefused=True,
+                    response=dict(result=result,handoff=handoff_result,finalState=final_state,parent=parent_observation,dispatch=dispatch,replayRefused=True,leasePoisoned=lease.poisoned,
                         configurationMismatch=getattr(control,'last_mismatch',None),resourceProof=resources.proof,contract=contract,
                         controlRecords={name:json.loads(H.read(control.root/name)) for name in control.known})
                     if response['configurationMismatch']:
                         name=response['configurationMismatch']['unit']
                         response['fixtureMismatchValues']={key:H.configuration(name)[key] for key in response['configurationMismatch']['fields']}
                 except Exception as error:
-                    response=dict(errorType=type(error).__name__,error=str(error),parent=journal.snapshot() if journal else None,dispatch=dispatch)
-                with os.fdopen(writefd,'wb') as pipe:pipe.write(json.dumps(response).encode()+b'\n')
-                if journal:journal.close()
-                if lease:lease.close()
-                os._exit(0)
+                    response=dict(errorType=type(error).__name__,error=str(error),dispatch=dispatch)
+                    try:response['parent']=journal.snapshot() if journal else None
+                    except Exception as snapshot_error:response['snapshotError']=str(snapshot_error)
+                # A failed child must never enter the parent's scenario loop.
+                try:
+                    with os.fdopen(writefd,'wb') as pipe:pipe.write(json.dumps(response).encode()+b'\n')
+                    if journal:journal.close()
+                    if lease:lease.close()
+                finally:os._exit(0)
             os.close(writefd);chunks=[];deadline=time.monotonic()+300
             while True:
                 assert time.monotonic()<deadline,'CHILD_TIMEOUT'

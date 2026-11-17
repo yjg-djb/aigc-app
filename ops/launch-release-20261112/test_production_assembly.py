@@ -1,3 +1,4 @@
+from contextlib import nullcontext
 """Root Linux install/lock regressions; isolated /run files, no server or secrets."""
 import hashlib
 import base64
@@ -142,6 +143,8 @@ class AssemblyTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'ENTRY_SOURCES'):S.render_package(newer,plan,configs,sources,{})
     def test_resource_reader_adds_only_exact_database_image_inspection(self):
         value=object.__new__(V.OldRuntimeResources);calls=[]
+        # These transport allowlist tests deliberately stub the lease/filesystem.
+        value.journal=types.SimpleNamespace(lease=types.SimpleNamespace(readonly_sources=nullcontext))
         value.template={'compose':{'services':{'app-db':{'image':'sha256:'+'a'*64},'identity-db':{'image':'sha256:'+'b'*64}}},'volumes':{}}
         value.guard=lambda:None;value.command=lambda args:(calls.append(args) or b'[]')
         self.assertEqual(value.call(['image','inspect','sha256:'+'a'*64]),b'[]')
@@ -150,6 +153,8 @@ class AssemblyTests(unittest.TestCase):
         self.assertEqual(len(calls),1)
     def test_successor_image_selection_requires_exact_new_plan(self):
         value=object.__new__(V.OldRuntimeResources);calls=[]
+        # These transport allowlist tests deliberately stub the lease/filesystem.
+        value.journal=types.SimpleNamespace(lease=types.SimpleNamespace(readonly_sources=nullcontext))
         value.template={'compose':{'services':{'app-db':{'image':'old-a'},'identity-db':{'image':'old-b'}}},'volumes':{}}
         target={'compose':{'services':{'app-db':{'image':'new-a'},'identity-db':{'image':'new-b'},'api':{'image':'new-api'}}}}
         class Inputs:
@@ -158,7 +163,7 @@ class AssemblyTests(unittest.TestCase):
                 self.modules={'linux-docker':types.SimpleNamespace(RUNTIME=types.SimpleNamespace(render_template=lambda *_:target))}
             def recheck(self):pass
         value.inputs=Inputs();newer=Inputs()
-        value.journal=types.SimpleNamespace(plan={'toManifestSha256':'a'*64,'toTemplateSha256':'b'*64,'executionId':A.K.ID,'authoritySha256':A.K.AUTHORITY})
+        value.journal=types.SimpleNamespace(lease=types.SimpleNamespace(readonly_sources=nullcontext),plan={'toManifestSha256':'a'*64,'toTemplateSha256':'b'*64,'executionId':A.K.ID,'authoritySha256':A.K.AUTHORITY})
         value.guard=lambda:None;value.command=lambda args:(calls.append(args) or b'[]')
         with self.assertRaisesRegex(ValueError,'COMMAND_SCOPE'):value.call(['image','inspect','new-a'])
         self.assertEqual(value.call(['image','inspect','new-a'],successor=newer),b'[]')
