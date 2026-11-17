@@ -67,9 +67,9 @@ def context(root,base,fixture,newer,journal,resources,source_ok,guard):
   remote='/run/desktop/mnt/host/wsl/'+p.name
   argv=[a.replace(str(p),remote) for a in argv];return docker(argv,**kw)
  image=json.loads(newer.files['runtime/linux-runtime-template.json'])['compose']['services']['api']['image']
- # This newly introduced helper is from the pinned candidate, restore its
- # fixed application deployment identifier after fixture resource UUID mapping.
- src=newer.files[J.HELPER].replace(fixture['executionId'].encode(),J.ID.encode())
+ # Initialization and every later live check use the same unchanged helper.
+ src=newer.files[J.HELPER]
+ assert src==(root/'journal-control.mjs').read_bytes(), 'FIXTURE_JOURNAL_SOURCE_CHANGED'
  expected=J.initialize(disk,image,src,journal.plan['operationId'],command,guard)
  public=json.loads((root/'fixture-public.json').read_bytes())
  for name in ('journal-recovery','backup-custody'):(base/name).mkdir(mode=0o700)

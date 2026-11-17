@@ -45,6 +45,10 @@ def candidate(root,base,fixture,operation,names):
         for old,new in ((original['destination'],str(target)),('34bcd68236c945dcaa6c181b1d505867',execution),
             ('/usr/bin/docker',str(root/'docker-cli')),('unix:///var/run/docker.sock','unix://'+str(bridge_root/'docker.sock')),
             ('/run/credentials/ido-mobile-candidate-v1.service','/run/credentials/'+names['main'])):
+            # Resource UUIDs are local; the application journal scope remains
+            # the frozen deployment identity, just like the API environment.
+            if name=='operations/deletion-journal-control.mjs' and old=='34bcd68236c945dcaa6c181b1d505867':
+                continue
             raw=raw.replace(old.encode(),new.encode())
         if name.endswith('linux-state.py'):
             anchor=b'PARTS = ("var", "lib", "ido-mobile-candidate-v1")';assert raw.count(anchor)==1
