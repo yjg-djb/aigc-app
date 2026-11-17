@@ -191,10 +191,14 @@ class MaintenanceJournal:
             self._boundary()
 
     def _run_allowed(self, action):
+        # This entire predicate is read-only. Re-entrant source checks share
+        # one bounded scope; the entry and exit still authenticate fresh bytes.
+        with self.lease.readonly_sources():
+            require(time.time() < self.plan['expiresAt'], 'MAINTENANCE_WINDOW_EXPIRED')
+            require(self.run_guard(action, copy.deepcopy(self.plan)) is True, 'MAINTENANCE_RUN_GUARD_REFUSED')
+            require(time.time() < self.plan['expiresAt'], 'MAINTENANCE_WINDOW_EXPIRED')
+            self._check()
         require(time.time() < self.plan['expiresAt'], 'MAINTENANCE_WINDOW_EXPIRED')
-        require(self.run_guard(action, copy.deepcopy(self.plan)) is True, 'MAINTENANCE_RUN_GUARD_REFUSED')
-        require(time.time() < self.plan['expiresAt'], 'MAINTENANCE_WINDOW_EXPIRED')
-        self._check()
 
     def _write_new(self, name, raw, mode):
         self.lease.assert_dispatch_boundary()
@@ -281,17 +285,20 @@ class MaintenanceJournal:
         try:
             self._write_new(temporary, after, 0o600)
             created = os.stat(temporary, dir_fd=self.directory, follow_symlinks=False)
-            self._boundary()
-            require(self._read('plan.json', 0o400) == self.plan_raw
-                    and self._read('events.json', 0o600) == before, 'MAINTENANCE_PREIMAGE_CHANGED')
+            with self.lease.readonly_sources():
+                self._boundary()
+                require(self._read('plan.json', 0o400) == self.plan_raw
+                        and self._read('events.json', 0o600) == before, 'MAINTENANCE_PREIMAGE_CHANGED')
+            self.lease.assert_dispatch_boundary()
             result['replacementAttempted'] = True
             os.replace(temporary, 'events.json', src_dir_fd=self.directory, dst_dir_fd=self.directory)
             result['replacementAcknowledged'] = True
             os.fsync(self.directory)
             result['directoryFsyncAcknowledged'] = True
-            require(self.classify(before, after) == 'after', 'MAINTENANCE_READBACK_FAILED')
-            require(self.authenticate_plan(copy.deepcopy(self.plan)) is True, 'MAINTENANCE_PLAN_AUTHENTICATION')
-            require(self.classify(before, after) == 'after', 'MAINTENANCE_FINAL_READBACK_FAILED')
+            with self.lease.readonly_sources():
+                require(self.classify(before, after) == 'after', 'MAINTENANCE_READBACK_FAILED')
+                require(self.authenticate_plan(copy.deepcopy(self.plan)) is True, 'MAINTENANCE_PLAN_AUTHENTICATION')
+                require(self.classify(before, after) == 'after', 'MAINTENANCE_FINAL_READBACK_FAILED')
             self.raw, self.poisoned = after, False
         except BaseException:
             result['diskState'] = self.classify(before, after)
@@ -351,10 +358,11 @@ class MaintenanceJournal:
         require(outcome in ('confirmed', 'unknown') and digest(evidence_sha256)
                 and callable(verify_observation), 'MAINTENANCE_OBSERVATION_REQUIRED')
         token.completed = True
-        self._check()
-        require(verify_observation(token.action, outcome, evidence_sha256) is True,
-                'MAINTENANCE_OBSERVATION_REFUSED')
-        self._check()
+        with self.lease.readonly_sources():
+            self._check()
+            require(verify_observation(token.action, outcome, evidence_sha256) is True,
+                    'MAINTENANCE_OBSERVATION_REFUSED')
+            self._check()
         # Recording a result remains possible after the run window expires.
         # This does not grant any new external action or restart right.
         self._append(token.action, outcome, evidence_sha256)

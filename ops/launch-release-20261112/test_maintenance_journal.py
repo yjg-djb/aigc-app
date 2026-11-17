@@ -89,7 +89,10 @@ class JournalTests(unittest.TestCase):
         value = self.reopen()
         with self.assertRaisesRegex(ValueError, 'RUN_GUARD_REFUSED'):
             value.attempt(M.ACTIONS[0])
-        self.assertEqual(value.snapshot()['revision'], 0)
+        self.assertTrue(self.lease.poisoned)
+        with self.assertRaisesRegex(ValueError,'DEPLOYMENT_LEASE_NOT_HELD'):value.snapshot()
+        # Fixture postmortem bytes, never fresh authorization or a replay.
+        self.assertEqual(json.loads((self.private/M.DIRECTORY/'events.json').read_bytes())['revision'],0)
 
     def test_skipped_and_reordered_actions_rejected_before_write(self):
         journal = self.create()
@@ -117,7 +120,10 @@ class JournalTests(unittest.TestCase):
         for outcome in ('confirmed', 'unknown'):
             with self.assertRaisesRegex(ValueError, 'TOKEN_UNAVAILABLE'):
                 journal.complete(token, outcome, 'b' * 64, lambda *_: True)
-        self.assertEqual(journal.snapshot()['lastPhase'], 'attempted')
+        self.assertTrue(self.lease.poisoned)
+        with self.assertRaisesRegex(ValueError,'DEPLOYMENT_LEASE_NOT_HELD'):journal.snapshot()
+        # The failed dispatch preserves its attempted record without replay.
+        self.assertEqual(json.loads((self.private/M.DIRECTORY/'events.json').read_bytes())['events'][-1]['phase'],'attempted')
         self.assertTrue(token.consumed)
         self.assertFalse(token.dispatched)
 
