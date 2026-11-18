@@ -116,7 +116,11 @@ def transfer(package,action,path=None):
     expected=Path('/home/ecs-user')/('ido-0149-'+uuid.UUID(c['operationId']).hex+'-signed.json');need(Path(path)==expected,'IMPORT_PATH')
     ready=json.loads(raw_file(root/'recovery-ready.json',16384));need(ready['operationId']==c['operationId'],'IMPORT_OPERATION')
     raw=E.read(expected,131072,owner=1000,mode=0o600);v=json.loads(raw)
-    need(E.canonical(v)==raw and set(v)=={'backup','journal'} and all(type(b) is str for b in v.values()),'IMPORT_FORMAT')
+    # The Windows signer and live verifier share this exact byte encoding.
+    # Execution-bundle metadata has a trailing newline and uses a different codec.
+    from maintenance_backup import canonical as signed_proof_encoding
+    need(type(v) is dict and signed_proof_encoding(v)==raw and set(v)=={'backup','journal'}
+         and all(type(part) is str for part in v.values()),'IMPORT_FORMAT')
     E.write(root/'recovery-imported.json',E.canonical(dict(sha256=E.sha(raw),signatureVerified=False)))
     E.write(root/'signed-recovery.json',raw)
     return dict(status='signature-delivered-for-live-verification',operationId=c['operationId'],deploymentReady=False)
