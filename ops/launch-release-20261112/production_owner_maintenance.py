@@ -96,6 +96,13 @@ class Continuation:
         self.package.recheck()
         require(owner.inputs is self.inputs and owner.phase.operation == self.plan['operationId']
                 and owner.phase.value['phase'] == 'db-ready', 'OWNER_BINDING')
+        def check_waiting_owner():
+            if owner._cancelled():
+                raise ValueError('STAGED_CANCELLED')
+            owner.guard()
+
+        endpoint = self.F.endpoint(self.plan['operationId'])
+        self.client.wait_for_guardian(endpoint, owner.phase.value['expiresAt'], check_waiting_owner)
         self.client.request('continue', owner.journal.snapshot)
         B, C = self.B, self.C
         token = str(uuid.UUID(self.plan['operationId']))

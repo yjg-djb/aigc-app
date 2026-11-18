@@ -68,6 +68,30 @@ def manager(unit):
 
 class Client:
     def __init__(self,selection,recheck):self.s=selection;self.recheck=recheck
+    def wait_for_guardian(self, endpoint, expires_at, check_owner):
+        """Wait locally before sending a single continuation request.
+
+        The runtime socket appears after root has accounted for database readiness
+        and armed the guardian. Its presence is only a scheduling signal. The
+        maintenance socket still authenticates both peers and authorizes the request.
+        """
+        deadline = time.monotonic() + (expires_at - time.time())
+        while True:
+            check_owner()
+            require(time.time() < expires_at and time.monotonic() < deadline, 'WINDOW_EXPIRED')
+            root = self.s['rootProcess']
+            require(process(root['pid']) == root, 'ROOT_PEER')
+            try:
+                info = (endpoint / 'control.sock').lstat()
+            except FileNotFoundError:
+                time.sleep(min(.25, max(0, deadline - time.monotonic())))
+                continue
+            directory = endpoint.lstat()
+            require(stat.S_ISDIR(directory.st_mode) and directory.st_uid == 0
+                    and stat.S_IMODE(directory.st_mode) == 0o755, 'SOCKET_PARENT')
+            require(stat.S_ISSOCK(info.st_mode) and info.st_uid == 0, 'SOCKET')
+            return
+
     def stop_guard(self,state):
         self.recheck();s=self.s
         require(state['executionId']==s['executionId'] and state['authoritySha256']==s['authoritySha256']

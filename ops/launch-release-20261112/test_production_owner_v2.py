@@ -237,12 +237,12 @@ class FlowWiringTests(unittest.TestCase):
         self.operation=str(uuid.uuid4());self.inputs=types.SimpleNamespace(pins=dict(manifest='a'*64,template='b'*64))
         self.package=types.SimpleNamespace(recheck=Mock(),sources={'daily-engine.py':b'daily','backup-engine.py':b'backup','migration-control.mjs':b'migration'},
             raw=B.canonical(dict(sources={n:dict(sha256=B.sha(b)) for n,b in [('daily-engine.py',b'daily'),('backup-engine.py',b'backup'),('migration-control.mjs',b'migration')]})))
-        self.client=types.SimpleNamespace(request=Mock())
-        self.owner=types.SimpleNamespace(inputs=self.inputs,phase=types.SimpleNamespace(operation=self.operation,value=dict(phase='db-ready'),directory=self.fd),
+        self.client=types.SimpleNamespace(request=Mock(),wait_for_guardian=Mock())
+        self.owner=types.SimpleNamespace(inputs=self.inputs,phase=types.SimpleNamespace(operation=self.operation,value=dict(phase='db-ready',expiresAt=123),directory=self.fd),
             journal=types.SimpleNamespace(snapshot=dict(state='fixture')),check=Mock())
         self.flow=types.SimpleNamespace(run=Mock(return_value={'scope':'explicit-wiring-fixture'}))
         self.C=types.SimpleNamespace(engine_from_sources=Mock(return_value=object()),migration_executor=Mock(return_value=object()),BusinessContinuation=Mock(return_value=self.flow))
-        self.F=types.SimpleNamespace(finish=Mock())
+        self.F=types.SimpleNamespace(finish=Mock(),endpoint=Mock(return_value=self.root))
         self.c=N.Continuation(self.package,self.client,self.inputs,dict(operationId=self.operation),
             {'maintenance_backup':B,'production_backup_custody':Q,'production_business_continuation':self.C,'production_release_finish':self.F})
     def tearDown(self):os.close(self.fd);self.temp.cleanup()
@@ -257,6 +257,13 @@ class FlowWiringTests(unittest.TestCase):
         self.assertEqual([a.args[0] for a in self.client.request.call_args_list],['continue','completed'])
         record=json.loads((self.root/('launch0149-business-'+self.operation+'.json')).read_bytes())
         self.assertEqual(record['ownerPid'],os.getpid());self.assertEqual(record['runtimePins'],self.inputs.pins)
+    def test_guardian_wait_failure_never_sends_continue(self):
+        self.client.wait_for_guardian.side_effect = TimeoutError()
+        with self.assertRaises(TimeoutError):
+            self.c(self.owner)
+        self.client.request.assert_not_called()
+        self.C.BusinessContinuation.assert_not_called()
+
     def test_flow_failure_has_no_completed_request_and_no_replay(self):
         self.flow.run.side_effect=ValueError('RECOVERY_FAILED')
         with self.assertRaisesRegex(ValueError,'RECOVERY_FAILED'):self.c(self.owner)
