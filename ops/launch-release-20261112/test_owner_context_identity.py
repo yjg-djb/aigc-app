@@ -43,4 +43,28 @@ class OwnerContextIdentityTests(unittest.TestCase):
         self.c.owner_start.newer=copy.copy(self.c.newer)
         with self.assertRaisesRegex(ValueError,'GUARDIAN_OWNER'):self.case.g._owner()
 
+class RuntimeLoaderTests(unittest.TestCase):
+    def test_resource_reader_accepts_context_type_and_rejects_foreign_type(self):
+        import old_runtime_resources as resources
+        import production_release_context as context
+
+        # Exercise the same two module loaders as the host factories. The wrong
+        # destination pins must still be rejected after the type check passes.
+        previous = object.__new__(resources.load_owner().RuntimeInputs)
+        candidate = object.__new__(context.O.RuntimeInputs)
+        candidate.pins = {'manifest': 'wrong', 'template': 'wrong'}
+        reader = object.__new__(resources.OldRuntimeResources)
+        reader.inputs = previous
+        reader.journal = types.SimpleNamespace(
+            lease=types.SimpleNamespace(readonly_sources=nullcontext),
+            plan={'toManifestSha256': 'a' * 64, 'toTemplateSha256': 'b' * 64},
+        )
+        reader.guard = Mock()
+        with self.assertRaisesRegex(ValueError, 'STATE_TARGET_PINS'):
+            reader.read_state(candidate)
+        foreign = context.module('foreign_test_owner', 'staged-owner.py')
+        with self.assertRaisesRegex(ValueError, 'STATE_RUNTIME_TYPE'):
+            reader.read_state(object.__new__(foreign.RuntimeInputs))
+
+
 if __name__=='__main__':unittest.main(verbosity=2)

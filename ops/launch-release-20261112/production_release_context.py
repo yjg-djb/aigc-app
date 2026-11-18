@@ -19,6 +19,7 @@ import uuid
 
 import deployment_lease as L
 import maintenance_journal as M
+import old_runtime_resources as V
 import core_control_sources as K
 import full_host_controls as F
 import host_unit_control as H
@@ -40,7 +41,7 @@ def module(name, filename):
 
 
 D = module('production_staged_derive', 'staged-runtime-derive.py')
-O = module('production_staged_inputs', 'staged-owner.py')
+O = V.load_owner()
 
 
 class ProgressContract:

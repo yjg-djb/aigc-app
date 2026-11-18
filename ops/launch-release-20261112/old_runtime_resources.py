@@ -5,6 +5,7 @@ loading the old runtime. No Docker stop/start/rm, credentials, volume mounting,
 handoff writes, or standalone execution authority is provided here.
 """
 import copy
+from functools import lru_cache
 import importlib.util
 import os
 from pathlib import Path
@@ -77,7 +78,9 @@ def capture_baseline(baseline):
         reader.close()
 
 
+@lru_cache(maxsize=1)
 def load_owner():
+    """Share the controller module in this process. Runtime inputs and their checks stay per release."""
     # The enclosing sealed release package owns these controller source pins.
     path = Path(__file__).with_name('staged-owner.py')
     spec = importlib.util.spec_from_file_location('launch0149_resource_owner', path)
