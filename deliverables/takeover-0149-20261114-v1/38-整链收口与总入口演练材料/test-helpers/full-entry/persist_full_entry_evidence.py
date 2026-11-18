@@ -25,7 +25,7 @@ for n in ('guardian-order-commit.json','guardian-order-final.stderr','guardian-o
  copy(P/n,D/'local-replica/full-entry'/n)
 for f in (P/'candidate-custody-read-v1').rglob('*'):
  if f.is_file():copy(f,D/'candidate-custody-read'/f.relative_to(P/'candidate-custody-read-v1'))
-for n in ('inspect_owner_r.stdout','inspect_custody_r.stdout','profile_read_paths_r.stdout','entry-custody-read-retirement.json','custody-read-bundle-install.json','custody-read-commit.json','custody-read-final.stderr'):
+for n in ('inspect_custody_s.stdout','inspect_owner_s.stdout','same-bundle-fault-summary.json','inspect_owner_r.stdout','inspect_custody_r.stdout','profile_read_paths_r.stdout','entry-custody-read-retirement.json','custody-read-bundle-install.json','custody-read-commit.json','custody-read-final.stderr'):
  copy(P/n,D/'local-replica/full-entry'/n)
 business=P/'full-cleanup-retest/cross-os-8e62867dd4d147ffbeaaea0d4d88d86e'
 for n in ('validation.json','stdout.bin','stderr.bin','exchange/linux-report.json','exchange/linux-accepted.json','exchange/maintenance-records.json','exchange/recovery-stages.json','owner-start-f945c0e2dc98482fbe207d66e53b2bc5/proof.json'):
