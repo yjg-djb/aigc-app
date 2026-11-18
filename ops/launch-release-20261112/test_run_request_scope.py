@@ -76,6 +76,44 @@ class RunScopeTests(unittest.TestCase):
         c=self.request('backup-custody',{'mode':'fixture'})
         self.assertEqual(json.loads(c.recv(K.CUSTODY_LIMIT))['data'],'Zml4dHVyZQ==')
         self.assertEqual(target.read_bytes(),b'fixture')
+    def journal_reader(self, during_read):
+        self.server.ready = dict(databaseIds={})
+        self.server.verify_ready = lambda state: self.server.ready
+        self.server.continuation = True
+        self.server.completed = None
+        self.server.journal_read_scope = self.lease.readonly_sources
+        def handle(payload, ids):
+            during_read()
+            return 'UkVBRA=='
+        self.server.custody = types.SimpleNamespace(handle=handle)
+
+    def test_fixed_checkpoint_read_brackets_nested_checks(self):
+        def read():
+            self.assertIsNotNone(self.lease._source_scope)
+            self.lease.assert_held()
+        self.journal_reader(read)
+        before = len(self.f.reads)
+        c = self.request('backup-custody', {'mode':'journal-read','data':'UkVBRA=='})
+        self.assertTrue(json.loads(c.recv(K.CUSTODY_LIMIT))['allowed'])
+        self.assertEqual(len(self.f.reads)-before, 2)
+        self.assertEqual(self.q.events.count('authenticate'), 2)
+
+    def test_changed_source_during_checkpoint_read_refuses_reply(self):
+        self.journal_reader(lambda: self.f.source.write_bytes(b'changed'))
+        c = self.request('backup-custody', {'mode':'journal-read','data':'UkVBRA=='})
+        self.q.assert_refused_connection(c)
+        self.assertTrue(self.lease.poisoned)
+        self.assertEqual(self.server.requests, 0)
+
+    def test_only_exact_read_selects_checkpoint_scope(self):
+        self.journal_reader(lambda: self.assertIsNone(self.lease._source_scope))
+        for payload in ({'mode':'journal-read','data':'WA=='},
+                        {'mode':'journal-read','data':'UkVBRA==','extra':True},
+                        {'mode':'seal','data':'UkVBRA=='},
+                        {'mode':'recovery-verify','data':'UkVBRA=='}):
+            c = self.request('backup-custody', payload)
+            self.assertTrue(json.loads(c.recv(K.CUSTODY_LIMIT))['allowed'])
+
     def test_wrong_disk_state_refuses_and_poisoned_scope_does_not_authorize(self):
         self.server.read_state=lambda:{'revision':2}
         c=self.request();self.q.assert_refused_connection(c)

@@ -213,12 +213,15 @@ class RootControl:
                     and value['format']==FORMAT and value['operationId']==self.s['operationId']
                     and value['action'] in ('run','ready','continue','completed','backup-custody'),'REQUEST')
                 self.last_timing['action']=value['action'];mark('frame')
-                # Only 'run' reads state and grants a reply; it never persists
-                # custody/readiness/continuation. Both original guards still run.
-                # Coalesce the root source scan only across this read-only
-                # request, with fresh authentication before entry and after exit.
-                # Other actions retain their existing write boundaries.
-                scope=getattr(self,'run_request_scope',self.journal.lease.readonly_sources)() if value['action']=='run' else nullcontext()
+                scope_factory = nullcontext
+                if value['action'] == 'run':
+                    scope_factory = getattr(self, 'run_request_scope', self.journal.lease.readonly_sources)
+                elif custody and value['payload'] == {'mode': 'journal-read', 'data': 'UkVBRA=='}:
+                    # Only the sealed production custody implementation opts in.
+                    # READ inspects the current checkpoint without writing keys,
+                    # receipts or envelopes. The two live guards still surround it.
+                    scope_factory = getattr(self, 'journal_read_scope', nullcontext)
+                scope = scope_factory()
                 with scope:
                     self.guard();mark('pre-auth')
                     state=self.read_state();mark('state-read')

@@ -156,8 +156,8 @@ def from_context(context, selection, unit_selection, files, authenticate_package
     original_guard = owner.server.guard
     def channel_guard():
         # Apply the existing read-only context boundary from the FIRST owner
-        # request, before the later runtime guardian is configured. Non-run
-        # bodies remain outside; the pure run action also gets an outer scope.
+        # request, before the later runtime guardian is configured. Mutating
+        # bodies stay outside read-only scopes.
         # Nested source scans share only this guard; expiry, lease, journal,
         # unit/peer identity and writer checks still run on every authorization.
         with context.readonly_validation():
@@ -165,11 +165,14 @@ def from_context(context, selection, unit_selection, files, authenticate_package
     owner.server.guard = channel_guard
     @contextmanager
     def run_request_scope():
-        # Only the protocol's read-only run action enters this scope. Every
+        # Read-only requests share source scans within one frame. Every
         # original guard still checks current units, peers, expiry and writers.
         with context.readonly_validation(), context.prefix.controls.proof.readonly_sources():
             yield
     owner.server.run_request_scope = run_request_scope
+    if custody is not None:
+        # The factory above validated the exact custody class and operation.
+        owner.server.journal_read_scope = run_request_scope
     return owner
 
 
