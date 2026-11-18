@@ -1,0 +1,85 @@
+"""Regression for single-delivery recovery replies after two protected writes."""
+import json
+import os
+from pathlib import Path
+import socket
+import tempfile
+import threading
+import unittest
+from unittest.mock import Mock, patch
+
+import maintenance_owner_channel as ipc
+from production_backup_custody import OwnerKeys
+
+
+class RecoveryReplyTests(unittest.TestCase):
+    def exchange(self, mode, expires, delay, expected_error=None):
+        clock = [1000.0]
+        window = []
+        requests = []
+        with tempfile.TemporaryDirectory(dir='/run') as root:
+            path = Path(root) / 'control.sock'
+            with socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET) as listener:
+                listener.bind(str(path))
+                path.chmod(0o660)
+                listener.listen()
+                listener.settimeout(0.5)
+                selection = dict(operationId='test-operation', endpoint=str(path), uid=os.geteuid(),
+                                 gid=os.getegid(), rootProcess=ipc.process(os.getpid()))
+                def reply():
+                    try:
+                        conn, _ = listener.accept()
+                    except TimeoutError:
+                        return
+                    with conn:
+                        raw = conn.recv(4096)
+                        if raw:
+                            requests.append(json.loads(raw))
+                            conn.send(ipc.canonical(dict(requestSha256=ipc.sha(raw), allowed=True, data='T0s=')))
+                server = threading.Thread(target=reply)
+                server.start()
+                actual_receive = ipc.receive
+                def receive(conn, limit):
+                    window.append(conn.gettimeout())
+                    answer = actual_receive(conn, limit)
+                    clock[0] += delay
+                    return answer
+                client = ipc.Client(selection, lambda: None)
+                try:
+                    with patch.object(ipc.time, 'monotonic', side_effect=lambda:clock[0]), \
+                         patch.object(ipc.time, 'time', side_effect=lambda:clock[0]), \
+                         patch.object(ipc, 'receive', side_effect=receive):
+                        if expected_error:
+                            with self.assertRaisesRegex(ValueError, expected_error):
+                                client.custody(mode, b'fixture', {}, expires_at=expires)
+                        else:
+                            self.assertEqual(client.custody(mode, b'fixture', {}, expires_at=expires), b'OK')
+                finally:
+                    server.join(2)
+        self.assertFalse(server.is_alive())
+        return window,requests
+
+    def test_export_with_slow_valid_reply_sends_once(self):
+        window,requests=self.exchange('recovery-export', 1100, 24)
+        self.assertEqual(window,[45]);self.assertEqual(len(requests),1)
+
+    def test_local_timeout_and_expired_lease_reject_late_signed_frames(self):
+        for expires,delay,expected in [(1100,46,45),(1004,5,4)]:
+            with self.subTest(expires=expires):
+                window,requests=self.exchange('recovery-verify',expires,delay,'WINDOW_EXPIRED')
+                self.assertEqual(window,[expected]);self.assertEqual(len(requests),1)
+
+    def test_expired_request_and_ordinary_grant_cannot_request_more_time(self):
+        self.assertEqual(self.exchange('recovery-export',999,0,'WINDOW_EXPIRED'),([],[]))
+        self.assertEqual(self.exchange('seal',1050,0,'REPLY_WINDOW'),([],[]))
+        self.assertEqual(self.exchange('seal',None,0)[0],[20])
+
+    def test_owner_supplies_its_existing_phase_deadline_only_for_recovery(self):
+        client,owner=Mock(),Mock()
+        owner.phase.value={'expiresAt':1070};owner.journal.snapshot={'fixture':True}
+        keys=OwnerKeys(client,owner)
+        keys.call('recovery-status',b'file')
+        client.custody.assert_called_once_with('recovery-status', b'file', {'fixture':True}, expires_at=1070)
+        client.reset_mock()
+        keys.call('journal-read',b'READ')
+        client.custody.assert_called_once_with('journal-read',b'READ',{'fixture':True})

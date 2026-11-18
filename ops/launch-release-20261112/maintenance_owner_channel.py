@@ -66,6 +66,12 @@ def manager(unit):
     return value
 
 
+# Recovery-file operations read and persist multiple independently verified
+# receipts. Keep connect/send and ordinary authorization calls at 20 seconds.
+RECOVERY_REPLY_MODES = frozenset(('recovery-export', 'recovery-verify', 'recovery-status', 'recovery-check'))
+RECOVERY_REPLY_SECONDS = 45
+
+
 class Client:
     def __init__(self,selection,recheck):self.s=selection;self.recheck=recheck
     def wait_for_guardian(self, endpoint, expires_at, check_owner):
@@ -102,7 +108,7 @@ class Client:
             value=manager(unit)
             if value['InvocationID']==invocation and str(os.getpid()) in (value['MainPID'],value['ControlPID']):return True
         raise ValueError('OWNER_CHANNEL_STOP_PROCESS')
-    def _exchange(self,action,state,payload=None):
+    def _exchange(self,action,state,payload=None,*,expires_at=None):
         self.recheck();s=self.s
         require(action in ('run','ready','continue','completed','backup-custody') and os.geteuid()==s['uid'] and os.getegid()==s['gid'],'CLIENT_IDENTITY')
         path=Path(s['endpoint']);info=path.lstat()
@@ -113,25 +119,41 @@ class Client:
         value=dict(format=FORMAT,operationId=s['operationId'],action=action,stateSha256=sha(canonical(state)))
         if action=='backup-custody':value['payload']=payload
         else:require(payload is None,'PAYLOAD')
+        reply_deadline = None
+        if expires_at is not None:
+            require(action == 'backup-custody' and payload['mode'] in RECOVERY_REPLY_MODES
+                    and type(expires_at) in (int, float), 'REPLY_WINDOW')
+            remaining = min(RECOVERY_REPLY_SECONDS, expires_at - time.time())
+            require(remaining > 0, 'WINDOW_EXPIRED')
+            reply_deadline = time.monotonic() + remaining
         raw=canonical(value);require(len(raw)<=(CUSTODY_LIMIT if payload is not None else LIMIT),'SIZE')
         with socket.socket(socket.AF_UNIX,socket.SOCK_SEQPACKET) as channel:
             channel.settimeout(20);channel.connect(str(path))
             pid,uid,gid=struct.unpack('3i',channel.getsockopt(socket.SOL_SOCKET,socket.SO_PEERCRED,12))
             require(uid==gid==0 and process(pid)==s['rootProcess'],'ROOT_PEER')
+            if reply_deadline is not None:
+                require(time.monotonic() < reply_deadline and time.time() < expires_at, 'WINDOW_EXPIRED')
             require(channel.send(raw)==len(raw),'SEND')
+            if reply_deadline is not None:
+                remaining = min(reply_deadline - time.monotonic(), expires_at - time.time())
+                require(remaining > 0, 'WINDOW_EXPIRED')
+                channel.settimeout(remaining)
             _,reply=receive(channel,CUSTODY_LIMIT if payload is not None else LIMIT)
             expected=dict(requestSha256=sha(raw),allowed=True)
             if action=='backup-custody':
                 require(type(reply) is dict and type(reply.get('data')) is str,'REPLY')
                 expected['data']=reply['data']
             require(reply==expected,'REFUSED')
-        self.recheck();return reply
+        self.recheck()
+        if reply_deadline is not None:
+            require(time.monotonic() < reply_deadline and time.time() < expires_at, 'WINDOW_EXPIRED')
+        return reply
     def request(self,action,state):
         require(action in ('run','ready','continue','completed'),'ACTION')
         self._exchange(action,state);return True
-    def custody(self,mode,raw,state):
+    def custody(self,mode,raw,state,*,expires_at=None):
         require(mode in ('seal','unseal','export','verify','check','journal-read','recovery-export','recovery-verify','recovery-check','recovery-status') and type(raw) is bytes and 0<len(raw)<=65536,'CUSTODY_INPUT')
-        reply=self._exchange('backup-custody',state,dict(mode=mode,data=base64.b64encode(raw).decode()))
+        reply=self._exchange('backup-custody',state,dict(mode=mode,data=base64.b64encode(raw).decode()),expires_at=expires_at)
         result=base64.b64decode(reply['data'],validate=True)
         require(base64.b64encode(result).decode()==reply['data'] and 0<len(result)<=65536,'CUSTODY_REPLY')
         return result

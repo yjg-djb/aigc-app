@@ -190,6 +190,10 @@ class OwnerKeys:
     def __init__(self, client, owner): self.client, self.owner = client, owner
     def call(self, mode, raw):
         self.owner.external_guard('run')
+        from maintenance_owner_channel import RECOVERY_REPLY_MODES
+        if mode in RECOVERY_REPLY_MODES:
+            return self.client.custody(mode, raw, self.owner.journal.snapshot,
+                                       expires_at=self.owner.phase.value['expiresAt'])
         return self.client.custody(mode,raw,self.owner.journal.snapshot)
     def seal_key(self, raw): return self.call('seal',raw)
     def unseal_key(self, raw): return self.call('unseal',raw)

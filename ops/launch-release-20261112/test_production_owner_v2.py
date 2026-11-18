@@ -40,8 +40,12 @@ class RecoveryStatusTests(J.RootTests):
         call('verify',J.T.signed(self.private,self.public,backup))
         with self.assertRaisesRegex(ValueError,'PROOF_REQUIRED'):call('recovery-status',self.receipt)
     def test_owner_rejects_unrecognized_status(self):
-        owner=types.SimpleNamespace(external_guard=lambda _:None,journal=types.SimpleNamespace(snapshot={}))
-        keys=Q.OwnerKeys(types.SimpleNamespace(custody=lambda *_:b'UNKNOWN'),owner)
+        owner=types.SimpleNamespace(external_guard=lambda _:None,journal=types.SimpleNamespace(snapshot={}),
+                                    phase=types.SimpleNamespace(value={'expiresAt': 1070}))
+        def unexpected_status(mode, raw, state, *, expires_at):
+            self.assertEqual(expires_at,1070)
+            return b'UNKNOWN'
+        keys=Q.OwnerKeys(types.SimpleNamespace(custody=unexpected_status),owner)
         with self.assertRaisesRegex(ValueError,'RECOVERY_STATUS'):keys.recovery_status({})
 
 
