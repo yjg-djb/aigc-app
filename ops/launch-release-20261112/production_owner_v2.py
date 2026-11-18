@@ -146,13 +146,9 @@ def accept_recovery_steps(context, signed):
     owner,state=live(context)
     require(set(state['resources']['container'])=={'app-db','identity-db'}, 'RECOVERY_DATABASE_PHASE')
     yield 'accept-source-verified'
-    # The same root implementation performs signature/context verification; an
-    # external JSON "success" flag never becomes migration permission.
-    answer=context.backup_custody.handle(dict(mode='recovery-verify',data=Q.R.b64(signed)),
-                                        owner.server.ready['databaseIds'])
-    # Do not yield after custody publishes its proof until the final live check
-    # succeeds. Otherwise recovery-status could authorize migration too early.
-    live(context)
+    answer = yield from context.backup_custody.accept_steps(
+        dict(mode='recovery-verify', data=Q.R.b64(signed)),
+        owner.server.ready['databaseIds'], check_live=lambda: live(context))
     require(Q.R.un64(answer)==b'VERIFIED', 'RECOVERY_REFUSED')
     return dict(status='independent-recovery-accepted',operationId=owner.s['operationId'],deploymentReady=False)
 

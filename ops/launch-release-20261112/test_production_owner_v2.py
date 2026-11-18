@@ -28,6 +28,76 @@ class RecoveryStatusTests(J.RootTests):
                               journal=J.R.b64(J.T.signed(self.private,self.public,journal))))
         call('recovery-verify',proof)
         self.assertEqual(call('recovery-status',self.receipt),b'VERIFIED')
+    def signed_handoff(self):
+        work, call, backup = self.prepare_backup()
+        journal = call('recovery-export', self.receipt)
+        signed = B.canonical({
+            'backup': Q.R.b64(J.T.signed(self.private, self.public, backup)),
+            'journal': Q.R.b64(J.T.signed(self.private, self.public, journal)),
+        })
+        owner = types.SimpleNamespace(s={'operationId':work.operation},server=types.SimpleNamespace(
+            ready={'databaseIds':dict(work.database_ids)}))
+        state = {'resources':{'container':dict(work.database_ids)}}
+        ctx = types.SimpleNamespace(backup_custody=work)
+        return work, call, signed, owner, state, ctx
+
+    def test_socket_turn_between_durable_proofs_and_final_live_check(self):
+        import socket
+        work, call, signed, owner, state, ctx = self.signed_handoff()
+        stages, statuses, live_proofs = [], [], []
+        def live(_):
+            live_proofs.append(work.proof)
+            return owner,state
+        with patch.object(V,'live',side_effect=live):
+            peer, guardian = socket.socketpair()
+            self.addCleanup(peer.close);self.addCleanup(guardian.close)
+            peer.settimeout(1);guardian.settimeout(1)
+            steps = V.accept_recovery_steps(ctx, signed)
+            for checkpoint in steps:
+                stages.append(checkpoint)
+                # Simulate the waiting owner's status at each guardian socket turn.
+                peer.sendall(b'?')
+                self.assertEqual(guardian.recv(1),b'?')
+                status = call('recovery-status', self.receipt)
+                guardian.sendall(status)
+                statuses.append(peer.recv(16))
+        self.assertIn('accept-journal-verified', stages)
+        self.assertIn('accept-backup-proof-stored', stages)
+        self.assertEqual(statuses, [b'PENDING'] * len(stages))
+        self.assertEqual(live_proofs, [None, None])
+        self.assertEqual(call('recovery-check',self.receipt),b'VERIFIED')
+
+    def test_final_live_drift_poisoned_with_both_receipt_files_retained(self):
+        work, call, signed, owner, state, ctx = self.signed_handoff()
+        with patch.object(V,'live',side_effect=[(owner,state),ValueError('LIVE_CHANGED')]):
+            with self.assertRaisesRegex(ValueError,'LIVE_CHANGED'):list(V.accept_recovery_steps(ctx,signed))
+        self.assertTrue(work.failed)
+        self.assertIsNone(work.proof)
+        self.assertIsNotNone(work.journal_recovery.proof)
+        self.assertTrue(work.output.read('recovery-receipt.json',16384))
+        with self.assertRaises(ValueError):call('recovery-check',self.receipt)
+
+    def test_cancelling_partial_pair_keeps_migration_closed(self):
+        work, call, signed, owner, state, ctx = self.signed_handoff()
+        with patch.object(V,'live',return_value=(owner,state)):
+            steps=V.accept_recovery_steps(ctx,signed)
+            for checkpoint in steps:
+                if checkpoint=='accept-journal-verified':break
+            self.assertIsNotNone(work.journal_recovery.proof)
+            self.assertIsNone(work.proof)
+            steps.close()
+        self.assertTrue(work.failed)
+        with self.assertRaises(ValueError):call('recovery-status',self.receipt)
+
+    def test_duplicate_verify_during_joint_acceptance_fails_closed(self):
+        work, call, signed, owner, state, ctx = self.signed_handoff()
+        with patch.object(V,'live',return_value=(owner,state)):
+            steps=V.accept_recovery_steps(ctx,signed)
+            next(steps);next(steps)
+            with self.assertRaises(ValueError):call('recovery-verify', signed)
+            with self.assertRaises(ValueError):list(steps)
+        self.assertIsNone(work.proof)
+        self.assertTrue(work.failed)
     def test_pending_requires_both_exported_envelopes(self):
         _,call,_=self.prepare_backup()
         with self.assertRaisesRegex(ValueError,'STATUS_ORDER'):call('recovery-status',self.receipt)
@@ -101,26 +171,30 @@ class CooperativeRecoveryTests(unittest.TestCase):
     def setUp(self):
         self.owner=types.SimpleNamespace(s={'operationId':str(uuid.uuid4())},server=types.SimpleNamespace(ready={'databaseIds':{}}))
         self.state={'resources':{'container':{'app-db':{},'identity-db':{}}}}
-        self.c=types.SimpleNamespace(backup_custody=types.SimpleNamespace(handle=Mock(return_value=Q.R.b64(b'VERIFIED'))))
+        self.c=types.SimpleNamespace(backup_custody=Mock())
+        def checked_accept(payload, ids, *, check_live):
+            yield 'proof-pending'
+            check_live()
+            return Q.R.b64(b'VERIFIED')
+        self.c.backup_custody.accept_steps.side_effect=checked_accept
     def test_export_yields_before_reading_materials(self):
         with patch.object(V,'live',return_value=(self.owner,self.state)),patch.object(V,'OwnerEvidence') as reader:
             steps=V.recovery_request_steps(self.c)
             self.assertEqual(next(steps),'export-source-verified');reader.assert_not_called();steps.close()
-    def test_accept_never_yields_between_proof_publication_and_final_check(self):
-        calls=[]
-        def live(c):calls.append('live');return self.owner,self.state
-        self.c.backup_custody.handle.side_effect=lambda *a:(calls.append('proof') or Q.R.b64(b'VERIFIED'))
-        with patch.object(V,'live',side_effect=live):
+    def test_root_supplies_live_check_before_proof_publication(self):
+        with patch.object(V,'live',return_value=(self.owner,self.state)) as live:
             steps=V.accept_recovery_steps(self.c,b'signed')
-            self.assertEqual(next(steps),'accept-source-verified');self.assertEqual(calls,['live'])
+            self.assertEqual(next(steps),'accept-source-verified')
+            self.assertEqual(next(steps),'proof-pending')
+            self.assertEqual(live.call_count,1)
             with self.assertRaises(StopIteration) as result:next(steps)
+            self.assertEqual(live.call_count,2)
             self.assertEqual(result.exception.value['status'],'independent-recovery-accepted')
-        self.assertEqual(calls,['live','proof','live'])
     def test_post_proof_live_failure_never_returns_acceptance(self):
         with patch.object(V,'live',side_effect=[(self.owner,self.state),ValueError('LIVE_CHANGED')]):
-            steps=V.accept_recovery_steps(self.c,b'signed');next(steps)
+            steps=V.accept_recovery_steps(self.c,b'signed');next(steps);next(steps)
             with self.assertRaisesRegex(ValueError,'LIVE_CHANGED'):next(steps)
-        self.c.backup_custody.handle.assert_called_once()
+        self.c.backup_custody.accept_steps.assert_called_once()
     def test_sync_acceptance_still_performs_both_live_checks(self):
         with patch.object(V,'live',return_value=(self.owner,self.state)) as live:
             self.assertEqual(V.accept_recovery(self.c,b'signed')['status'],'independent-recovery-accepted')

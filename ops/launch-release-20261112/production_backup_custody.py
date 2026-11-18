@@ -80,7 +80,7 @@ class BackupKeyCustody:
         self.name = 'ido-launch0149-backup-' + uuid.UUID(operation).hex
         self.output = B.Directory(directory)
         self.sealed = self.envelope = self.receipt = self.binding = self.proof = None
-        self.used = self.failed = False
+        self.used = self.failed = self.accepting = False
         self.database_ids = None
         self.validation = validation
         self.journal_recovery = journal_recovery
@@ -104,18 +104,74 @@ class BackupKeyCustody:
             if self.proof is not None:
                 require(self.output.read('recovery-receipt.json',16384) == self.proof, 'PROOF_CHANGED')
 
+    def request(self, payload, database_ids):
+        require(type(database_ids) is dict and set(database_ids)=={'app-db','identity-db'}
+                and all(type(v) is str and re.fullmatch('[a-f0-9]{64}',v) for v in database_ids.values()), 'DATABASE_IDS')
+        require(self.database_ids is None or self.database_ids==database_ids, 'DATABASE_CHANGED')
+        require(type(payload) is dict and set(payload) == {'mode','data'}
+                and payload['mode'] in ('seal','unseal','export','verify','check','journal-read','recovery-export','recovery-verify','recovery-check','recovery-status'), 'REQUEST')
+        mode = payload['mode']; raw = R.un64(payload['data'])
+        require(R.b64(raw) == payload['data'], 'ENCODING')
+        return mode, raw
+
+    def accept_steps(self, payload, database_ids, *, check_live=None):
+        """Keep the signed pair pending until both files and the live scope pass."""
+        try:
+            self.check()
+            mode, raw = self.request(payload, database_ids)
+            journal = self.journal_recovery
+            require(mode == 'recovery-verify' and journal is not None, 'JOURNAL_REQUIRED')
+            require(not self.accepting and self.envelope is not None and self.proof is None
+                    and journal.envelope is not None and journal.proof is None, 'VERIFY_ORDER')
+            self.accepting = True
+            yield 'accept-custody-checked'
+
+            journal.check()
+            proof = decode(raw)
+            require(set(proof) == {'backup', 'journal'}, 'FULL_PROOF_SCHEMA')
+            backup_proof, journal_proof = R.un64(proof['backup']), R.un64(proof['journal'])
+            R.verify_receipt(self.public, backup_proof, self.binding, self.envelope)
+            yield 'accept-backup-signature-verified'
+
+            require(not self.failed, 'GUARD')
+            journal.accept(journal_proof)
+            yield 'accept-journal-verified'
+
+            self.check()
+            self.output.write('recovery-receipt.json', backup_proof)
+            yield 'accept-backup-proof-stored'
+
+            self.check()
+            yield 'accept-custody-rechecked'
+
+            if check_live is not None:
+                check_live()
+            # No socket dispatch between final live verification, file readback
+            # and publication. Errors and cancelled generators poison this attempt.
+            require(not self.failed and not journal.failed
+                    and self.output.read('recovery-receipt.json', 16384) == backup_proof
+                    and journal.output.read('journal-receipt.json', 16384) == journal_proof,
+                    'PROOF_CHANGED')
+            self.proof = backup_proof
+            self.accepting = False
+            return R.b64(b'VERIFIED')
+        except BaseException:
+            self.failed = True
+            self.accepting = False
+            raise
+
     def handle(self, payload, database_ids):
         """Only call after live PID/UID/state/maintenance checks in RootControl."""
         try:
+            if isinstance(payload, dict) and payload.get('mode') == 'recovery-verify':
+                steps = self.accept_steps(payload, database_ids)
+                while True:
+                    try: next(steps)
+                    except StopIteration as done: return done.value
             self.check()
-            require(type(database_ids) is dict and set(database_ids)=={'app-db','identity-db'}
-                    and all(type(v) is str and re.fullmatch('[a-f0-9]{64}',v) for v in database_ids.values()), 'DATABASE_IDS')
-            require(self.database_ids is None or self.database_ids==database_ids, 'DATABASE_CHANGED')
-            require(type(payload) is dict and set(payload) == {'mode','data'}
-                    and payload['mode'] in ('seal','unseal','export','verify','check','journal-read','recovery-export','recovery-verify','recovery-check','recovery-status'), 'REQUEST')
-            mode = payload['mode']; raw = R.un64(payload['data'])
-            require(R.b64(raw) == payload['data'], 'ENCODING')
-            if mode in ('journal-read','recovery-export','recovery-verify','recovery-check','recovery-status'):
+            mode, raw = self.request(payload, database_ids)
+            require(not self.accepting or mode == 'recovery-status', 'ACCEPTANCE_IN_PROGRESS')
+            if mode in ('journal-read','recovery-export','recovery-check','recovery-status'):
                 journal = self.journal_recovery
                 require(journal is not None, 'JOURNAL_REQUIRED')
                 journal.check()
@@ -125,19 +181,10 @@ class BackupKeyCustody:
                 elif mode == 'recovery-export':
                     require(self.envelope is not None and raw == self.receipt, 'RECOVERY_EXPORT_ORDER')
                     answer = journal.export(self.receipt,self.envelope)
-                elif mode == 'recovery-verify':
-                    require(self.envelope is not None and self.proof is None, 'VERIFY_ORDER')
-                    proof = decode(raw,65536)
-                    require(set(proof) == {'backup','journal'}, 'FULL_PROOF_SCHEMA')
-                    backup_proof,journal_proof = R.un64(proof['backup']),R.un64(proof['journal'])
-                    R.verify_receipt(self.public,backup_proof,self.binding,self.envelope)
-                    journal.accept(journal_proof)
-                    self.output.write('recovery-receipt.json',backup_proof);self.proof=backup_proof
-                    answer=b'VERIFIED'
                 elif mode == 'recovery-status':
                     require(self.envelope is not None and journal.envelope is not None and raw == self.receipt, 'STATUS_ORDER')
                     if self.proof is None:
-                        require(journal.proof is None, 'PARTIAL_PROOF')
+                        require(self.accepting or journal.proof is None, 'PARTIAL_PROOF')
                         answer=b'PENDING'
                     else:
                         journal.verified(raw);answer=b'VERIFIED'
