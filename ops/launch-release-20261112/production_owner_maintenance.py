@@ -132,7 +132,7 @@ class Continuation:
         finally: record.close()
         # The root verifies stored bytes, both recovery signatures, the actual
         # six containers and the live database ledger before acknowledging.
-        self.client.request('completed', owner.journal.snapshot)
+        self.client.request('completed', owner.journal.snapshot, expires_at=owner.phase.value['expiresAt'])
         self.F.finish(self, owner, engine, result)
 
     def runtime_guard(self,state):

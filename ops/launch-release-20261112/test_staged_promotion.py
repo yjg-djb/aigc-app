@@ -125,6 +125,7 @@ class PromotionFlowTests(unittest.TestCase):
         owner.closed=False;owner.pid=os.getpid();owner.attachments={};owner.materials=[]
         owner.promotion_guard=None;owner.health=None;owner._cancelled=lambda:False
         owner.activation=None
+        owner.promotion_health_callback=None
         owner.lifecycle_callback=None;owner.startup_deadline=None;owner.startup_timeout=None
         owner.operation_guard=lambda action:events.append('guard-'+action) is None
         owner.gate=types.SimpleNamespace(verify=lambda:False)
@@ -279,6 +280,50 @@ class PromotionFlowTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'SYNTHETIC_HEALTH_FAILURE'):self.promote(owner,db,auth)
         self.assertEqual([v['servicesReady'] for v in observed],[False])
         self.assertEqual(owner.phase.value['phase'],'stopped')
+
+    def test_verified_services_can_take_over_five_minutes_together(self):
+        owner, _, _, db, authenticate = self.fixture()
+        elapsed = [0]
+        reports = []
+        owner.promotion_health_callback = lambda r: reports.append((elapsed[0], r))
+        original = owner._start_service
+        def measured(*args):
+            elapsed[0] += 90
+            return original(*args)
+        owner._start_service = measured
+        with patch.object(O.time, 'monotonic', side_effect=lambda: elapsed[0]):
+            self.assertTrue(self.promote(owner, db, authenticate)['servicesReady'])
+        self.assertEqual([t for t, _ in reports], [90, 180, 270, 360])
+        for _, report in reports:
+            self.assertEqual(report['status'], 'staged-services-starting')
+            self.assertFalse(report['servicesReady'] or report['admissionOpen'])
+
+    def test_failed_probe_does_not_renew_its_budget_or_report_progress(self):
+        owner, _, _, db, authenticate = self.fixture('health')
+        roles = []
+        owner.promotion_health_callback = lambda _: roles.append(set(owner.phase.value['containers']))
+        with self.assertRaisesRegex(ValueError, 'SYNTHETIC_HEALTH_FAILURE'):
+            self.promote(owner, db, authenticate)
+        self.assertEqual(roles, [set(P.ROLES) | {'edge'}, set(P.ROLES) | {'edge', 'identity'}])
+        self.assertEqual(owner.phase.value['phase'], 'stopped')
+
+    def test_one_stalled_service_expires_and_absolute_lease_caps_each_budget(self):
+        owner, _, _, db, authenticate = self.fixture()
+        elapsed = [0]
+        calls = []
+        owner.promotion_health_callback = lambda report: calls.append(report)
+        original = owner._start_service
+        def late(*args):
+            elapsed[0] += 301
+            return original(*args)
+        owner._start_service = late
+        with patch.object(O.time,'monotonic',side_effect=lambda: elapsed[0]):
+            with self.assertRaisesRegex(ValueError,'STAGED_STARTUP_DEADLINE_EXCEEDED'):
+                self.promote(owner,db,authenticate)
+        self.assertFalse(calls)
+        expiry=owner.phase.value['expiresAt']
+        with patch.object(O.time,'time',return_value=expiry-8), patch.object(O.time,'monotonic',return_value=50):
+            self.assertEqual(owner._promotion_deadline(),58)
 
     def test_each_failure_stays_closed_stops_owned_resources_and_cannot_replay(self):
         for fail in ('create-unknown','send-unknown','health','revoke'):

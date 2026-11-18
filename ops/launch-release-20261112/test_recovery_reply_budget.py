@@ -35,7 +35,9 @@ class RecoveryReplyTests(unittest.TestCase):
                         raw = conn.recv(4096)
                         if raw:
                             requests.append(json.loads(raw))
-                            conn.send(ipc.canonical(dict(requestSha256=ipc.sha(raw), allowed=True, data='T0s=')))
+                            answer = dict(requestSha256=ipc.sha(raw), allowed=True)
+                            if mode != 'completed': answer['data'] = 'T0s='
+                            conn.send(ipc.canonical(answer))
                 server = threading.Thread(target=reply)
                 server.start()
                 actual_receive = ipc.receive
@@ -49,15 +51,26 @@ class RecoveryReplyTests(unittest.TestCase):
                     with patch.object(ipc.time, 'monotonic', side_effect=lambda:clock[0]), \
                          patch.object(ipc.time, 'time', side_effect=lambda:clock[0]), \
                          patch.object(ipc, 'receive', side_effect=receive):
+                        def request():
+                            if mode == 'completed':
+                                return client.request('completed', {}, expires_at=expires)
+                            return client.custody(mode, b'fixture', {}, expires_at=expires)
                         if expected_error:
                             with self.assertRaisesRegex(ValueError, expected_error):
-                                client.custody(mode, b'fixture', {}, expires_at=expires)
+                                request()
                         else:
-                            self.assertEqual(client.custody(mode, b'fixture', {}, expires_at=expires), b'OK')
+                            self.assertEqual(request(), True if mode == 'completed' else b'OK')
                 finally:
                     server.join(2)
         self.assertFalse(server.is_alive())
         return window,requests
+
+    def test_completion_checks_can_outlive_regular_rpc_and_never_outlive_lease(self):
+        window, requests = self.exchange('completed', 1500, 35)
+        self.assertEqual(window, [180]); self.assertEqual(len(requests), 1)
+        self.assertEqual(requests[0]['action'], 'completed')
+        window, requests = self.exchange('completed', 1010, 11, 'WINDOW_EXPIRED')
+        self.assertEqual(window, [10]); self.assertEqual(len(requests), 1)
 
     def test_export_with_slow_valid_reply_sends_once(self):
         window,requests=self.exchange('recovery-export', 1100, 24)

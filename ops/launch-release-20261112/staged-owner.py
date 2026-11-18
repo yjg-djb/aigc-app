@@ -203,9 +203,11 @@ class DbOnlyOwner:
     Journal until close. Promotion preserves its two database IDs and attachments.
     """
     def __init__(self, inputs, journal, operation_id, plan_sha256, *, window_seconds=1800,
-                 lifecycle_callback=None, operation_guard=None, startup_timeout=None):
+                 lifecycle_callback=None, operation_guard=None, startup_timeout=None, promotion_health_callback=None):
         require(type(inputs) is RuntimeInputs and type(window_seconds) is int and 0 < window_seconds <= 1800, 'STAGED_OWNER_INPUT')
         require(lifecycle_callback is None or callable(lifecycle_callback), 'STAGED_LIFECYCLE_CALLBACK')
+        require(promotion_health_callback is None or callable(promotion_health_callback), 'STAGED_PROMOTION_HEALTH_CALLBACK')
+        self.promotion_health_callback = promotion_health_callback
         require(operation_guard is None or callable(operation_guard), 'STAGED_OPERATION_GUARD')
         require(startup_timeout is None or (type(startup_timeout) is int and 0 < startup_timeout <= 180), 'STAGED_STARTUP_TIMEOUT')
         self.inputs, self.journal = inputs, journal
@@ -713,10 +715,30 @@ COMMIT;"""
                         require(current['State'].get('Health', {}).get('Status') == 'healthy', 'STAGED_DB_NOT_HEALTHY')
                 try:
                     answer = probe()
-                    if (bool(answer) if role == 'api' else answer is None): break
+                    if (bool(answer) if role == 'api' else answer is None):
+                        break
                 except health_module.Pending:
                     pass
             time.sleep(.2)
+
+        # Both databases, every registered container configuration and this
+        # service's real endpoint were checked in the successful iteration.
+        # Only these four successful probes can renew the per-service budget.
+        self.guard()
+        self.external_guard('run')
+        require(not self._cancelled(), 'STAGED_CANCELLED')
+        self.startup_remaining()
+        if self.promotion_health_callback is not None:
+            self.promotion_health_callback(self.report())
+        self.startup_remaining()
+        self.startup_deadline = self._promotion_deadline()
+
+    def _promotion_deadline(self):
+        # A stalled service still has five minutes. The absolute maintenance
+        # expiry caps every stage, including the final six-service check.
+        remaining = self.phase.value['expiresAt'] - time.time()
+        require(remaining > 0, 'STAGED_SERVICE_WINDOW_EXPIRED')
+        return time.monotonic() + min(300, remaining)
 
     def promote(self, evidence=None, *, authenticate=None):
         """Trusted controller binds coverage/restore/migration evidence to this owner.
@@ -737,8 +759,7 @@ COMMIT;"""
         # turn it back into db-ready or authorize another credential dispatch.
         self.phase.advance('services-starting', promotion_evidence=evidence)
         self.promotion_guard = authenticate
-        self.startup_deadline = min(time.monotonic() + 300,
-            time.monotonic() + self.phase.value['expiresAt'] - time.time())
+        self.startup_deadline = self._promotion_deadline()
         self.plan = self.D.RUNTIME.render_template(self.journal.id, self.journal.pin)
         self.client._plan = copy.deepcopy(self.plan)
         try:

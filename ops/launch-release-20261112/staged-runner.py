@@ -149,7 +149,7 @@ def run_owned(O, inputs, plan, stop, *, external_guard, notifier_factory=Notifie
         factory = owner_factory or O.DbOnlyOwner
         owner = factory(inputs, journal, plan['operationId'], O.P.digest(plan),
             window_seconds=plan['maintenanceWindowSeconds'], startup_timeout=plan['startupTimeoutSeconds'],
-            lifecycle_callback=checked, operation_guard=operation_guard)
+            lifecycle_callback=checked, operation_guard=operation_guard, promotion_health_callback=checked)
         phase = 'supervision'
         observed = owner.serve(stop) if maintenance is None else owner.serve(stop, maintenance=maintenance)
         database, attachments = observed['databaseStopConfirmed'], observed['attachmentsClosed']

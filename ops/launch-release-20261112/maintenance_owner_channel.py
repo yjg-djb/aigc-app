@@ -121,9 +121,10 @@ class Client:
         else:require(payload is None,'PAYLOAD')
         reply_deadline = None
         if expires_at is not None:
-            require(action == 'backup-custody' and payload['mode'] in RECOVERY_REPLY_MODES
-                    and type(expires_at) in (int, float), 'REPLY_WINDOW')
-            remaining = min(RECOVERY_REPLY_SECONDS, expires_at - time.time())
+            recovery = action == 'backup-custody' and payload['mode'] in RECOVERY_REPLY_MODES
+            require((recovery or action == 'completed') and type(expires_at) in (int, float), 'REPLY_WINDOW')
+            reply_seconds = RECOVERY_REPLY_SECONDS if recovery else 180
+            remaining = min(reply_seconds, expires_at - time.time())
             require(remaining > 0, 'WINDOW_EXPIRED')
             reply_deadline = time.monotonic() + remaining
         raw=canonical(value);require(len(raw)<=(CUSTODY_LIMIT if payload is not None else LIMIT),'SIZE')
@@ -148,9 +149,9 @@ class Client:
         if reply_deadline is not None:
             require(time.monotonic() < reply_deadline and time.time() < expires_at, 'WINDOW_EXPIRED')
         return reply
-    def request(self,action,state):
+    def request(self,action,state,*,expires_at=None):
         require(action in ('run','ready','continue','completed'),'ACTION')
-        self._exchange(action,state);return True
+        self._exchange(action,state,expires_at=expires_at);return True
     def custody(self,mode,raw,state,*,expires_at=None):
         require(mode in ('seal','unseal','export','verify','check','journal-read','recovery-export','recovery-verify','recovery-check','recovery-status') and type(raw) is bytes and 0<len(raw)<=65536,'CUSTODY_INPUT')
         reply=self._exchange('backup-custody',state,dict(mode=mode,data=base64.b64encode(raw).decode()),expires_at=expires_at)
