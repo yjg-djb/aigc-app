@@ -2,7 +2,7 @@
 import json,subprocess,sys
 from pathlib import Path
 P=Path(__file__).resolve().parent
-WSL=['C:/Windows/System32/wsl.exe','-d','Ubuntu','-u','root','--exec']
+WSL=['C:/Windows/System32/wsl.exe','-d','IDO-0149-Runtime-Check','-u','root','--exec']
 def run(code,*,timeout=300):
  outer='''import json,os,pathlib,subprocess,sys
 B=pathlib.Path('/var/lib/ido-0149-replica-20261117-v1')

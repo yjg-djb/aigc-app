@@ -1,0 +1,30 @@
+{
+  "status": "local-rehearsal-filesystem-recovered",
+  "backupBytes": 25696403456,
+  "verifiedBackupAndInitialCopySha256": "2330073a748712e590d35c6ff1b1644c17710913cdcb6c5eb0752ad1492f914a",
+  "e2fsckReadOnlyExit": 0,
+  "workingDistro": "IDO-0149-Rehearsal",
+  "backingDrive": "D",
+  "readWriteFsyncVerified": true,
+  "coldBaselineEntries": {
+    "app-db": 2620,
+    "identity-db": 1795
+  },
+  "coldBaselineDigestsVerified": true,
+  "downloadAndCandidateDigestsVerified": true,
+  "baselineReauthenticated": true,
+  "oldServices": {
+    "priorOperation": "6770b8a6-bad1-4b30-8c6d-595b62e27a4f",
+    "priorOutcome": "failed",
+    "maintenanceScopeRecorded": false,
+    "claimArchivedOnRehearsalCopy": true,
+    "oldSixRunning": true,
+    "databaseHealthChecked": true,
+    "serverActions": 0
+  },
+  "desktopDockerStatus": "running",
+  "desktopPriorTestProviderStatus": "exited-missing-original-bind-directory",
+  "failedAttemptRetained": true,
+  "newOperation": "80be8347-f378-42a0-9f64-bc851e5a6a39",
+  "serverActions": 0
+}
