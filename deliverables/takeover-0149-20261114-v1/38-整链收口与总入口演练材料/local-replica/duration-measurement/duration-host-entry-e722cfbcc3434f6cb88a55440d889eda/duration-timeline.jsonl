@@ -1,0 +1,6 @@
+{"hostTimeNs": 1794988560639225586, "previousSample": null, "monotonicNs": 22142849085729, "markers": {"oldIngressOpen": true, "newIngressOpen": false}, "revision": null}
+{"hostTimeNs": 1794988774768467527, "previousSample": [1794988763384068719, 22345593928328], "monotonicNs": 22356978326023, "markers": {"oldIngressOpen": true, "newIngressOpen": false}, "revision": 0}
+{"hostTimeNs": 1794988830646878820, "previousSample": [1794988819817409703, 22402027267732], "monotonicNs": 22412856737413, "markers": {"oldIngressOpen": true, "newIngressOpen": false}, "revision": 1}
+{"hostTimeNs": 1794988838211055498, "previousSample": [1794988834505067261, 22416714925546], "monotonicNs": 22420420913561, "markers": {"oldIngressOpen": false, "newIngressOpen": false}, "revision": 1}
+{"hostTimeNs": 1794988848780202429, "previousSample": [1794988845140159376, 22427350018239], "monotonicNs": 22430990060550, "markers": {"oldIngressOpen": false, "newIngressOpen": false}, "revision": 2}
+{"hostTimeNs": 1794988862258465481, "previousSample": [1794988848780202429, 22430990060550], "monotonicNs": 22444468323836, "markers": {"oldIngressOpen": false, "newIngressOpen": false}, "revision": 3}
