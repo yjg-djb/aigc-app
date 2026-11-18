@@ -214,6 +214,7 @@ class RootControl:
                     and value['action'] in ('run','ready','continue','completed','backup-custody'),'REQUEST')
                 self.last_timing['action']=value['action'];mark('frame')
                 scope_factory = nullcontext
+                header_scope = nullcontext
                 if value['action'] == 'run':
                     scope_factory = getattr(self, 'run_request_scope', self.journal.lease.readonly_sources)
                 elif custody and value['payload'] == {'mode': 'journal-read', 'data': 'UkVBRA=='}:
@@ -221,17 +222,25 @@ class RootControl:
                     # READ inspects the current checkpoint without writing keys,
                     # receipts or envelopes. The two live guards still surround it.
                     scope_factory = getattr(self, 'journal_read_scope', nullcontext)
+                elif custody:
+                    # Only state/DB authentication enters this scope. It must exit
+                    # successfully before custody can persist an intent or a key.
+                    header_scope = getattr(self, 'custody_header_scope', nullcontext)
                 scope = scope_factory()
                 with scope:
-                    self.guard();mark('pre-auth')
-                    state=self.read_state();mark('state-read')
-                    require(sha(canonical(state))==value['stateSha256'],'DISK_STATE')
-                    self.process=identity;custody_result=None
+                    with header_scope():
+                        self.guard();mark('pre-auth')
+                        state=self.read_state();mark('state-read')
+                        require(sha(canonical(state))==value['stateSha256'],'DISK_STATE')
+                        self.process=identity;custody_result=None
+                        if custody:
+                            require(self.custody is not None and self.continuation and self.ready is not None and self.completed is None,'CUSTODY_ORDER')
+                            require(self.verify_ready(state)==self.ready,'CUSTODY_DATABASE_CHANGED')
+                            mark('database-readback')
                     if custody:
-                        require(self.custody is not None and self.continuation and self.ready is not None and self.completed is None,'CUSTODY_ORDER')
-                        require(self.verify_ready(state)==self.ready,'CUSTODY_DATABASE_CHANGED')
                         custody_result=self.custody.handle(value['payload'],self.ready['databaseIds'])
                         require(type(custody_result) is str,'CUSTODY_RESULT')
+                        mark('custody-returned')
                     elif value['action']=='ready':
                         result=self.verify_ready(state)
                         require(type(result) is dict and result.get('databaseReady') is True,'DB_NOT_VERIFIED')

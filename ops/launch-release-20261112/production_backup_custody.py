@@ -7,6 +7,7 @@ No generic decrypt service, shell input, path arguments or plaintext key files.
 """
 import base64
 import copy
+from contextlib import nullcontext
 import json
 import os
 import re
@@ -71,8 +72,8 @@ def backup_receipt(raw, operation):
 
 
 class BackupKeyCustody:
-    def __init__(self, operation, directory, public, *, guard, journal_recovery=None):
-        require(str(uuid.UUID(operation)) == operation and callable(guard), 'CONTEXT')
+    def __init__(self, operation, directory, public, *, guard, journal_recovery=None, validation=nullcontext):
+        require(str(uuid.UUID(operation)) == operation and callable(guard) and callable(validation), 'CONTEXT')
         require(os.getuid() == os.geteuid() == os.getgid() == os.getegid() == 0, 'ROOT')
         R.public_key(public)
         self.operation, self.public, self.guard = operation, copy.deepcopy(public), guard
@@ -81,6 +82,7 @@ class BackupKeyCustody:
         self.sealed = self.envelope = self.receipt = self.binding = self.proof = None
         self.used = self.failed = False
         self.database_ids = None
+        self.validation = validation
         self.journal_recovery = journal_recovery
         if journal_recovery is not None:
             import production_journal_recovery as J
@@ -89,16 +91,18 @@ class BackupKeyCustody:
             journal_recovery.check()
 
     def check(self):
-        require(not self.failed and self.guard() is True, 'GUARD')
-        self.output.check()
-        if self.journal_recovery is not None: self.journal_recovery.check()
-        if self.sealed is not None:
-            require(self.output.read('key.credential',16384) == self.sealed, 'SEALED_KEY_CHANGED')
-        if self.envelope is not None:
-            require(self.output.read('recovery-envelope.json',65536) == self.envelope
-                    and self.output.read('backup-receipt.json',65536) == self.receipt, 'RECOVERY_CHANGED')
-        if self.proof is not None:
-            require(self.output.read('recovery-receipt.json',16384) == self.proof, 'PROOF_CHANGED')
+        # Each side of a durable operation gets a fresh verification.
+        with self.validation():
+            require(not self.failed and self.guard() is True, 'GUARD')
+            self.output.check()
+            if self.journal_recovery is not None: self.journal_recovery.check()
+            if self.sealed is not None:
+                require(self.output.read('key.credential',16384) == self.sealed, 'SEALED_KEY_CHANGED')
+            if self.envelope is not None:
+                require(self.output.read('recovery-envelope.json',65536) == self.envelope
+                        and self.output.read('backup-receipt.json',65536) == self.receipt, 'RECOVERY_CHANGED')
+            if self.proof is not None:
+                require(self.output.read('recovery-receipt.json',16384) == self.proof, 'PROOF_CHANGED')
 
     def handle(self, payload, database_ids):
         """Only call after live PID/UID/state/maintenance checks in RootControl."""

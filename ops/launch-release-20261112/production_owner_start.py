@@ -173,6 +173,7 @@ def from_context(context, selection, unit_selection, files, authenticate_package
     if custody is not None:
         # The factory above validated the exact custody class and operation.
         owner.server.journal_read_scope = run_request_scope
+        owner.server.custody_header_scope = run_request_scope
     return owner
 
 
@@ -291,7 +292,7 @@ def prepare_backup_custody(context,recipient_raw,authenticate_recipient):
     try:os.mkdir(directory.name,0o700,dir_fd=parent);os.fsync(parent)
     finally:os.close(parent)
     context.backup_custody=Q.BackupKeyCustody(context.journal.plan['operationId'],directory,json.loads(raw),guard=guard,
-        journal_recovery=getattr(context,'journal_recovery',None))
+        journal_recovery=getattr(context,'journal_recovery',None), validation=context.readonly_validation)
     return context.backup_custody
 
 

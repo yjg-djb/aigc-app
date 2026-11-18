@@ -114,6 +114,80 @@ class RunScopeTests(unittest.TestCase):
             c = self.request('backup-custody', payload)
             self.assertTrue(json.loads(c.recv(K.CUSTODY_LIMIT))['allowed'])
 
+    def custody_check_fixture(self, read, persist):
+        self.server.custody_header_scope = self.lease.readonly_sources
+        self.server.ready = dict(databaseIds={})
+        self.server.verify_ready = read
+        self.server.continuation = True
+        self.server.completed = None
+        self.server.custody = types.SimpleNamespace(handle=persist)
+
+    def test_custody_preconditions_end_before_persistence(self):
+        seen = []
+        def ready(state):
+            self.assertIsNotNone(self.lease._source_scope)
+            seen.append('read')
+            return self.server.ready
+        def persist(payload, ids):
+            self.lease.assert_dispatch_boundary()
+            seen.append('write')
+            return 'eA=='
+        self.custody_check_fixture(ready, persist)
+        c = self.request('backup-custody', {'mode':'seal','data':'eA=='})
+        self.assertTrue(json.loads(c.recv(K.CUSTODY_LIMIT))['allowed'])
+        self.assertEqual(seen, ['read','write'])
+        self.assertEqual(self.q.events.count('authenticate'), 2)
+
+    def test_change_during_database_readback_prevents_custody_write(self):
+        def ready(state):
+            self.f.source.write_bytes(b'changed during readback')
+            return self.server.ready
+        persist = Mock()
+        self.custody_check_fixture(ready, persist)
+        c = self.request('backup-custody', {'mode':'seal','data':'eA=='})
+        self.q.assert_refused_connection(c)
+        persist.assert_not_called()
+        self.assertTrue(self.lease.poisoned)
+
+    def test_change_after_durable_write_denies_ack_without_replay(self):
+        def persist(payload, ids):
+            self.lease.assert_dispatch_boundary()
+            self.f.source.write_bytes(b'changed after write')
+            return 'eA=='
+        called = Mock(side_effect=persist)
+        self.custody_check_fixture(lambda state:self.server.ready, called)
+        c = self.request('backup-custody', {'mode':'seal','data':'eA=='})
+        self.q.assert_refused_connection(c)
+        called.assert_called_once()
+        self.assertTrue(self.server.failed)
+        self.assertFalse(self.server.last_timing['acknowledged'])
+
+    def test_real_custody_directory_is_written_between_fresh_checks(self):
+        import uuid
+        import production_backup_custody as Q
+        from test_backup_custody import recipient
+        directory = self.f.private/'key-custody'
+        directory.mkdir(mode=0o700)
+        _, public = recipient()
+        work = Q.BackupKeyCustody(str(uuid.uuid4()), directory, public,
+            guard=lambda: self.lease.assert_held(), validation=self.lease.readonly_sources)
+        self.addCleanup(work.close)
+        key = b'k'*32
+        ids = {role:Q.B.sha(role.encode()) for role in ('app-db','identity-db')}
+        written = []
+        write = work.output.write
+        def checked_write(name, raw):
+            self.lease.assert_dispatch_boundary()
+            written.append(name)
+            write(name, raw)
+        previous = len(self.f.reads)
+        with patch.object(work.output,'write',side_effect=checked_write), patch.object(
+                Q,'host_crypt',side_effect=[b'fixture-ciphertext',key]):
+            reply = work.handle({'mode':'seal','data':Q.R.b64(key)}, ids)
+        self.assertEqual(Q.R.un64(reply), b'fixture-ciphertext')
+        self.assertEqual(written, ['intent.json','key.credential'])
+        self.assertEqual(len(self.f.reads)-previous, 4)
+
     def test_wrong_disk_state_refuses_and_poisoned_scope_does_not_authorize(self):
         self.server.read_state=lambda:{'revision':2}
         c=self.request();self.q.assert_refused_connection(c)

@@ -183,6 +183,14 @@ class AssemblyTests(unittest.TestCase):
             recipientId=Q.B.sha(der),algorithm='RSA-OAEP-SHA256+AES-256-GCM',publicKeyDer=Q.R.b64(der)))
         context=object.__new__(A.ReleaseContext)
         context.verify=lambda:True
+        from contextlib import contextmanager
+        context.validation_calls=[]
+        @contextmanager
+        def validate():
+            context.validation_calls.append('enter')
+            try: yield
+            finally: context.validation_calls.append('exit')
+        context.readonly_validation=validate
         context.prefix=types.SimpleNamespace(gate=types.SimpleNamespace(closed=lambda:None))
         context.journal=types.SimpleNamespace(snapshot=lambda:dict(revision=revision),
             lease=types.SimpleNamespace(private=self.root),plan=dict(operationId=str(uuid.uuid4())))
@@ -195,6 +203,7 @@ class AssemblyTests(unittest.TestCase):
         self.assertEqual(value.operation,context.journal.plan['operationId']);value.check()
         allowed[0]=False
         with self.assertRaisesRegex(ValueError,'RECIPIENT_AUTHENTICATION'):value.check()
+        self.assertEqual(context.validation_calls,['enter','exit','enter','exit'])
     def test_custody_factory_rejects_unverified_public_before_mutation(self):
         context,public=self.custody_fixture()
         with self.assertRaisesRegex(ValueError,'RECIPIENT_AUTHENTICATION'):
