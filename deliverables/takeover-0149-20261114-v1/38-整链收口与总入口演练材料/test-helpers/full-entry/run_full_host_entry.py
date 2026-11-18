@@ -120,7 +120,12 @@ finally:
   (run/'terminal.json').write_bytes(E.canonical(terminal))
   result=terminal['records'].get('stop-result.json',{})
   cleanup=result.get('status')=='closed-revoked-owner-unit-stopped' and terminal['units']['ido-mobile-candidate-v1.service']['MainPID']=='0'
-  status.update(cleanupConfirmed=cleanup,entryInstall=install)
+  service_stopped=cleanup
+  if cleanup:
+   verification=subprocess.run([sys.executable,'-B',str(P/'verify_full_entry_stopped_resources.py'),run.name],capture_output=True,timeout=75)
+   cleanup=verification.returncode==0
+  status.update(cleanupConfirmed=cleanup,guardianStopConfirmed=service_stopped,entryInstall=install)
+  if passed and not cleanup:status.update(status='failed',code='INDEPENDENT_STOP_VERIFICATION_FAILED')
   if passed and cleanup:status.update(status='passed',wholePackageRehearsal=True)
  status['serverActions']=0;status['productionEvidence']=False
  (run/'validation.json').write_bytes(E.canonical(status));print(json.dumps(dict(status=status['status'],run=str(run),cleanupConfirmed=status.get('cleanupConfirmed'),wholePackageRehearsal=status['wholePackageRehearsal'])),flush=True)

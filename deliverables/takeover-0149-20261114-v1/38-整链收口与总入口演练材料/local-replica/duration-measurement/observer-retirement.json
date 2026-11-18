@@ -1,0 +1,1 @@
+{"status": "observer-failure-retired-before-maintenance", "operationId": "1bc1f126-c582-467d-ab4f-c82af7fb6d30", "oldSixServicesUnchanged": true, "serverActions": 0, "databaseWrites": 0, "servicesChanged": false, "originalClaimPreserved": true, "measurementComplete": false, "oldOwnerSameInvocation": true, "oldContainersRunning": 6}

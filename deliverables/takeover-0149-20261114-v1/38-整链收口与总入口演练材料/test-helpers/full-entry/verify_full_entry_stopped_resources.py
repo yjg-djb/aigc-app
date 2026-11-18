@@ -1,9 +1,10 @@
 """Independent local resource verification after the actual normal entry stops."""
 import pathlib,json,sys,replica_exec
 P=pathlib.Path(__file__).resolve().parent;run=P/sys.argv[1]
-assert run.parent==P and run.name.startswith('full-host-entry-')
-v=json.loads((run/'validation.json').read_bytes());assert v['status']=='passed' and v['wholePackageRehearsal'] and v['cleanupConfirmed']
-i=v['entryInstall'];op=i['operationId']
+assert run.parent==P and run.name.startswith(('full-host-entry-','duration-host-entry-'))
+i=json.loads((run/'install.json').read_bytes());op=i['operationId']
+terminal=json.loads((run/'terminal.json').read_bytes())
+assert terminal['records']['stop-result.json']['status']=='closed-revoked-owner-unit-stopped'
 code='op='+repr(op)+'\nunit='+repr(i['unit'])+'\n'+r'''
 import pathlib,json,subprocess,os,stat,hashlib
 f=pathlib.Path('/opt/full-entry-fixture');assert (f/'.owner').read_text()=='0149-full-entry-local-only'
