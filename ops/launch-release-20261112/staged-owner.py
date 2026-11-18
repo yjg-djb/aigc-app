@@ -601,14 +601,68 @@ COMMIT;"""
         self.inputs.recheck()
         return {name: load('promotion_' + name, self.inputs.root / 'runtime' / (name + '.py')) for name in names}
 
+    def _inspect_public_mounts(self, role, container, release_files):
+        """Read the sealed edge web assets in bounded, read-only groups."""
+        service = self.plan['compose']['services'][role]
+        if role != 'edge':
+            return self.S.inspect_public_mounts(self.command, container, service, release_files)
+        prefix = '/candidate-management-web/'
+        ident = container['Id']
+        expected_argument = ident + ':' + prefix
+        # Bind the group to the exact container created by this journal, and
+        # to file names authenticated when this runtime tree was opened.
+        state = copy.deepcopy(self.journal.snapshot)
+        def check():
+            self.guard()
+            require(not self._cancelled() and self.phase.value['phase'] == 'services-starting'
+                    and self.journal.snapshot == state and state['pending'] is None
+                    and state['resources']['container'].get(role) == ident, 'STAGED_WEB_READ_SCOPE')
+            return self.startup_remaining()
+
+        reads = 0
+        checked_at = None
+        def reauthorize():
+            nonlocal checked_at, reads
+            check(); self.external_guard('run'); check()
+            reads = 0
+            checked_at = time.monotonic()
+
+        def read_asset(args):
+            nonlocal reads
+            if (len(args) != 4 or args[:2] != ['container', 'cp'] or args[3] != '-'
+                    or not args[2].startswith(expected_argument)):
+                if reads: reauthorize()
+                return self.command(args)
+            relative = args[2][len(expected_argument):]
+            require(relative and 'management-web/' + relative in self.inputs.files
+                    and all(x not in ('', '.', '..') for x in relative.split('/')),
+                    'STAGED_WEB_READ_MEMBER')
+            if checked_at is None or reads >= 8 or time.monotonic() - checked_at >= 5:
+                reauthorize()
+            remaining = check()
+            raw = self.D.bounded_command(args, timeout=min(30, remaining))
+            check()
+            reads += 1
+            if time.monotonic() - checked_at >= 5:
+                reauthorize()
+            return raw
+
+        # The authenticated runtime verifier checks the source and readonly
+        # destination mount, TAR shape, length and digest of every file.
+        result = self.S.inspect_public_mounts(read_asset, container, service, release_files)
+        if reads: reauthorize()
+        return result
+
     def _check_services(self):
         require(self.health is not None, 'STAGED_SERVICE_HEALTH_NOT_BOUND')
         networks, volumes = self.resources()
         recorded = self.journal.snapshot['resources']['container']
         require(set(recorded) == set(P.SERVICES), 'STAGED_SERVICES_NOT_READY')
+        observed = self.inspect_many('container', list(recorded.values()))
+        images = self.images(recorded)
         for role, identifier in recorded.items():
-            value = self.client._inspect('container', identifier)
-            self.D.verify_container(value, self.plan, role, self.client.image(role), networks, volumes, running=True)
+            value = observed[identifier]
+            self.D.verify_container(value, self.plan, role, images[role], networks, volumes, running=True)
             require(config_digest(value) == self.phase.value['containers'][role]['configSha256'], 'STAGED_CONTAINER_CONFIG_CHANGED')
             if role in ROLES:
                 require(value['State'].get('Health', {}).get('Status') == 'healthy', 'STAGED_DB_NOT_HEALTHY')
@@ -622,7 +676,7 @@ COMMIT;"""
         self.external_guard('run'); self.inputs.recheck(); release.recheck()
         networks, volumes = self.resources()
         value = self.client.create_container(role, networks, volumes)
-        self.S.inspect_public_mounts(self.command, value, self.plan['compose']['services'][role], release.report['files'])
+        self._inspect_public_mounts(role, value, release.report['files'])
         self.bind_created(role, value)
         bindings = copy.deepcopy(self.phase.value['containers'])
         bindings[role]['startDispatched'] = True
@@ -648,9 +702,12 @@ COMMIT;"""
             require(observed['State']['Status'] in ('created', 'running'), 'STAGED_SERVICE_START_FAILED')
             if observed['State']['Running'] is True:
                 networks, volumes = self.resources()
-                for current_role, binding in self.phase.value['containers'].items():
-                    current = self.client._inspect('container', binding['id'])
-                    self.D.verify_container(current, self.plan, current_role, self.client.image(current_role), networks, volumes, running=True)
+                bindings = self.phase.value['containers']
+                observed_rows = self.inspect_many('container', [binding['id'] for binding in bindings.values()])
+                images = self.images(bindings)
+                for current_role, binding in bindings.items():
+                    current = observed_rows[binding['id']]
+                    self.D.verify_container(current, self.plan, current_role, images[current_role], networks, volumes, running=True)
                     require(config_digest(current) == binding['configSha256'], 'STAGED_CONTAINER_CONFIG_CHANGED')
                     if current_role in ROLES:
                         require(current['State'].get('Health', {}).get('Status') == 'healthy', 'STAGED_DB_NOT_HEALTHY')
@@ -686,11 +743,10 @@ COMMIT;"""
         self.client._plan = copy.deepcopy(self.plan)
         try:
             self.external_guard('run'); self.inputs.recheck()
-            for role in ('edge', 'identity', 'agent', 'api'):
-                self.client.image(role)
-                self.client._absent('container', self.plan['compose']['services'][role]['container_name'])
-            for role in ('edge', 'backend', 'ai-egress'):
-                self.client._absent('network', self.plan['networks'][role]['name'])
+            roles = ('edge', 'identity', 'agent', 'api')
+            self.images(roles)
+            self.absent_many('container', [self.plan['compose']['services'][role]['container_name'] for role in roles])
+            self.absent_many('network', [self.plan['networks'][role]['name'] for role in ('edge', 'backend', 'ai-egress')])
             modules = self._promotion_modules()
             self.external_guard('run')
             secret = modules['linux-ai-credentials'].read_credentials(self.journal.id); self.materials.append(secret)

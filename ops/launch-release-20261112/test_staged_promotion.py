@@ -64,6 +64,54 @@ class PromotionProtocolTests(unittest.TestCase):
 
 
 class PromotionFlowTests(unittest.TestCase):
+# Narrow socket grants are shared only for pinned web assets of the created edge.
+    def web_reads(self, names, *, revoke_after=None, cancel_at=None):
+        owner, events, *_ = self.fixture()
+        owner.plan = owner.D.RUNTIME.render_template(owner.journal.id,owner.journal.pin)
+        role='edge';identifier=P.digest(role);tag='/candidate-management-web/'
+        owner.journal.snapshot['resources']['container'][role]=identifier
+        owner.phase.value['phase']='services-starting'
+        owner.guard=lambda:None
+        owner.startup_remaining=lambda:100
+        owner.inputs.files={'management-web/'+n:b'public' for n in names if '..' not in n}
+        calls=[];grants=[]
+        def read(args, timeout):
+            calls.append(args[2])
+            return b'data'
+        def guard(action):
+            grants.append(action)
+            if revoke_after is not None and len(grants)==revoke_after:raise ValueError('REVOKED')
+        owner.external_guard=guard
+        owner.D.bounded_command=read
+        owner._cancelled=lambda:cancel_at is not None and len(calls)>=cancel_at
+        def verify(read, container, service, files):
+            return [read(['container','cp',identifier+':'+tag+n,'-']) for n in names]
+        owner.S.inspect_public_mounts=verify
+        run=lambda:owner._inspect_public_mounts(role,{'Id':identifier},[])
+        return run,calls,grants
+
+    def test_promotion_static_members_remain_exact_and_authority_is_rechecked(self):
+        names=['assets/file-%02d.js'%n for n in range(59)]
+        run,calls,grants=self.web_reads(names)
+        self.assertEqual(run(),[b'data']*len(names))
+        self.assertEqual([c.split('/candidate-management-web/')[1] for c in calls],names)
+        self.assertEqual(grants,['run']*9)
+
+    def test_unpinned_web_path_is_refused_before_any_copy(self):
+        run,calls,_=self.web_reads(['../private'])
+        with self.assertRaisesRegex(ValueError,'WEB_READ_MEMBER'):run()
+        self.assertEqual(calls,[])
+
+    def test_failed_post_read_authority_does_not_publish_asset_result(self):
+        run,calls,_=self.web_reads(['assets/app.js'],revoke_after=2)
+        with self.assertRaisesRegex(ValueError,'REVOKED'):run()
+        self.assertEqual(len(calls),1)
+
+    def test_stop_between_two_asset_reads_prevents_following_copy(self):
+        run,calls,_=self.web_reads(['assets/app.js','assets/core.js'],cancel_at=1)
+        with self.assertRaisesRegex(ValueError,'WEB_READ_SCOPE'):run()
+        self.assertEqual(len(calls),1)
+
     def test_db_health_guard_honors_stop_before_more_observation_or_commands(self):
         owner,events,*_=self.fixture();owner._cancelled=lambda:True
         def unexpected(*args,**kwargs):raise AssertionError('STOP_DID_NOT_PREEMPT_OBSERVATION')
@@ -108,6 +156,10 @@ class PromotionFlowTests(unittest.TestCase):
         def bounded_command(args,timeout):
             # This fixture models only Docker's multi-inspect response. Lifecycle
             # failure injection and real owner promotion checks remain below.
+            if args[:2] in (['container','ls'], ['network','ls']):
+                names = state['resources'][args[0]]
+                key = 'Names' if args[0] == 'container' else 'Name'
+                return b'\n'.join(json.dumps({key: role}).encode() for role in names)
             assert args[0] in ('container','image') and args[1]=='inspect' and 0<len(args[2:])<=6
             rows=[inspect('container',identifier) if args[0]=='container' else dict(Id=identifier) for identifier in args[2:]]
             return json.dumps(rows).encode()
