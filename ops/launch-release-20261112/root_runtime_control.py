@@ -27,7 +27,7 @@ P=importlib.util.module_from_spec(spec);spec.loader.exec_module(P)
 require=B.require
 LIMIT=16384
 FORMAT='ido-launch0149-root-control-v1'
-MAINTENANCE_RUNTIME='30min'
+MAINTENANCE_RUNTIME='4h'
 DROPIN_NAME='zzzz-0149-runtime-handoff.conf'
 DROPIN_RAW=b'[Service]\nRuntimeMaxSec=infinity\n'
 

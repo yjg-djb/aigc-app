@@ -218,7 +218,7 @@ class MaintenanceJournal:
         value = cls(lease, plan, authenticate_plan, run_guard)
         mutated = False
         try:
-            require(time.time() < value.plan['expiresAt'] <= time.time() + 1800, 'MAINTENANCE_WINDOW_INVALID')
+            require(time.time() < value.plan['expiresAt'] <= time.time() + 14400, 'MAINTENANCE_WINDOW_INVALID')
             require(run_guard('seal-intent', copy.deepcopy(value.plan)) is True, 'MAINTENANCE_RUN_GUARD_REFUSED')
             lease.assert_held()
             os.mkdir(DIRECTORY, 0o700, dir_fd=value.parent)

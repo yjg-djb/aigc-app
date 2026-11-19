@@ -132,7 +132,7 @@ def derive(files, pins, modules, module_pins, *, authority, operation):
         authoritySha256=authority, sourceCommit=SOURCE, runtimeDirectory=AFTER, runtimeTemplateSha256=template_pin,
         parentManifestSha256=pins['manifest'], baselineManifestSha256=original['parentManifestSha256'],
         baselineTemplateSha256=original['oldTemplateSha256'], credentialPaths=copy.deepcopy(CREDENTIALS),
-        startupTimeoutSeconds=180, maintenanceWindowSeconds=1800,
+        startupTimeoutSeconds=180, maintenanceWindowSeconds=14400,
         externalControlImplemented=False, promotionImplemented=False)
     output[PLAN] = canonical(plan)
     manifest = decode(output[MANIFEST])
@@ -162,7 +162,7 @@ def render_overrides(files, pins):
         'Requires=docker.service ' + RECOVERY + ' ido-alipay-signer.service\n'
         '[Service]\nType=exec\nNotifyAccess=main\nExecStart=\nExecStart=' + command + ' --run-db-only ' + args + '\n'
         'ExecStopPost=\nExecStopPost=' + command + ' --recover-staged ' + args + '\n'
-        'Restart=no\nWatchdogSec=300\nTimeoutStartSec=600\nTimeoutStopSec=240\nRuntimeMaxSec=1800\n'
+        'Restart=no\nWatchdogSec=300\nTimeoutStartSec=600\nTimeoutStopSec=240\nRuntimeMaxSec=14400\n'
         'KillMode=mixed\nKillSignal=SIGTERM\nSendSIGKILL=yes\nLoadCredential=\nLoadCredentialEncrypted=\n'
         + ''.join('LoadCredentialEncrypted=' + name + ':' + path + '\n' for name, path in CREDENTIALS.items()))
     recovery = ('[Unit]\nOnFailure=\nBefore=' + MAIN + '\nAfter=docker.service\nRequires=docker.service\n'

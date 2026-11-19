@@ -11,6 +11,7 @@ import re
 import socket
 import sys
 import threading
+import time
 import uuid
 
 ID = '34bcd68236c945dcaa6c181b1d505867'
@@ -53,7 +54,7 @@ def validate_plan(plan, pins, directory):
         'baselineManifestSha256', 'baselineTemplateSha256')), 'STAGED_RUNNER_PLAN_HASH')
     require(plan['credentialPaths'] == CREDENTIALS and type(plan['startupTimeoutSeconds']) is int
         and plan['startupTimeoutSeconds'] == STARTUP_SECONDS and type(plan['maintenanceWindowSeconds']) is int
-        and plan['maintenanceWindowSeconds'] == 1800 and plan['externalControlImplemented'] is False
+        and plan['maintenanceWindowSeconds'] == 14400 and plan['externalControlImplemented'] is False
         and plan['promotionImplemented'] is False, 'STAGED_RUNNER_PLAN_SCOPE')
     return plan
 
@@ -203,6 +204,13 @@ def recover_owned(O, inputs, plan, *, external_guard, journal_factory=None, owne
             require(stopped(journal.snapshot, inputs.pins['template']), 'STAGED_RECOVERY_UNRECORDED_RESOURCES')
             database, phase_abandoned = True, store.value is not None
         else:
+            if store.value['phase'] == 'services-ready':
+                gate = inputs.modules['linux-admission']
+                deadline = time.monotonic() + 30
+                while gate.verify():
+                    require(time.monotonic() < deadline, 'STAGED_RECOVERY_ADMISSION_STILL_OPEN')
+                    require(external_guard('stop', journal.snapshot) is True, 'STAGED_RUNNER_STOP_GUARD')
+                    time.sleep(.2)
             factory = owner_factory or O.DbOnlyOwner
             owner = factory(inputs, journal, plan['operationId'], O.P.digest(plan),
                 operation_guard=lambda action: external_guard('stop', journal.snapshot))

@@ -50,7 +50,7 @@ class GuardianTests(unittest.TestCase):
             verify=Mock(return_value=True),verify_transition=Mock(return_value=True))
         self.exchange=types.SimpleNamespace(context=self.c,authenticate=Mock(return_value=True),poll=Mock(return_value='pending'))
         self.patchers=[patch.object(P.G,'self_unit',return_value={'MainPID':str(os.getpid())}),
-            patch.object(P.A,'systemd_identity',return_value=dict(MainPID='1234',InvocationID='f'*32,RuntimeMaxUSec='30min',User=P.A.SERVICE_USER,Restart='no',unitFilesSha256='d'*64)),
+            patch.object(P.A,'systemd_identity',return_value=dict(MainPID='1234',InvocationID='f'*32,RuntimeMaxUSec='4h',User=P.A.SERVICE_USER,Restart='no',unitFilesSha256='d'*64)),
             patch.object(P.C,'peer_process',return_value=self.process),patch.object(P.C,'runtime_dropin',return_value=self.root/'absent-dropin')]
         for p in self.patchers:p.start()
         self.g=P.ProductionGuardian(self.c,self.package,self.actor,tasks=self.tasks,exchange=self.exchange)

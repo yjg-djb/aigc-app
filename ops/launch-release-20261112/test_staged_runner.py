@@ -24,7 +24,7 @@ def plan():
         sourceCommit=R.SOURCE,runtimeDirectory=R.ROOT,runtimeTemplateSha256='b'*64,
         parentManifestSha256='c'*64,baselineManifestSha256='d'*64,baselineTemplateSha256='e'*64,
         credentialPaths=copy.deepcopy(R.CREDENTIALS),startupTimeoutSeconds=180,
-        maintenanceWindowSeconds=1800,externalControlImplemented=False,promotionImplemented=False)
+        maintenanceWindowSeconds=14400,externalControlImplemented=False,promotionImplemented=False)
 
 
 def state():
@@ -222,11 +222,12 @@ class OwnerCallbacks(unittest.TestCase):
 
 
 class RecoveryTests(unittest.TestCase):
-    def fixture(self, snapshot=None, phase=None, guard_failure=False):
+    def fixture(self, snapshot=None, phase=None, guard_failure=False, gate=None):
         events=[]
         journal=types.SimpleNamespace(snapshot=copy.deepcopy(snapshot if snapshot is not None else state()),
             close=lambda:events.append('lock-close'))
         inputs=types.SimpleNamespace(root=R.ROOT,pins={'manifest':'c'*64,'template':'b'*64},recheck=lambda:None)
+        inputs.modules={'linux-admission':types.SimpleNamespace(verify=gate)}
         def guard(action,value):
             events.append(action)
             if guard_failure:raise RuntimeError(SECRET)
@@ -241,6 +242,19 @@ class RecoveryTests(unittest.TestCase):
         self.assertFalse(value['startDispatched'])
         self.assertFalse(value['credentialsRead'])
         return value,events
+
+    def test_recovery_waits_for_the_existing_guardian_to_close_admission(self):
+        states=iter((True,False))
+        with patch.object(R.time,'sleep'):
+            value,events=self.fixture(phase={'phase':'services-ready'},gate=lambda:next(states))
+        self.assertEqual(value['status'],'staged-recovery-stopped')
+        self.assertEqual(events.count('owned-stop'),1)
+
+    def test_open_admission_at_deadline_never_dispatches_cleanup(self):
+        with patch.object(R.time,'monotonic',side_effect=[100,130]):
+            value,events=self.fixture(phase={'phase':'services-ready'},gate=lambda:True)
+        self.assertEqual(value['status'],'staged-recovery-failed')
+        self.assertNotIn('owned-stop',events)
 
     def test_half_start_without_phase_requires_fully_stopped_state(self):
         value,events=self.fixture()

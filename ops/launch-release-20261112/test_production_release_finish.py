@@ -212,6 +212,33 @@ class LiveJournalTests(unittest.TestCase):
         self.assertIn('BEGIN READ ONLY',engine.command.call_args_list[1].args[0][-1])
 
 
+class HttpProgressTests(unittest.TestCase):
+    def test_only_a_completed_route_group_triggers_due_health_check(self):
+        source=(Path(H.__file__).parent/'control-source-inputs/sealed-route-checks.py').read_bytes()
+        owner=Mock()
+        owner.gate.verify.return_value=True
+        owner.plan={'compose':{'services':{'api':{'environment':{'APP_RELEASE_SHA':'test'}}}}}
+        http=H.Acceptance(owner,source,B.sha(source))
+        done=[]
+        def first(host):done.append('verified')
+        def second(host):raise ValueError('ROUTE_REFUSED')
+        http.methods[H.ROUTES[0]]=first
+        http.methods[H.ROUTES[1]]=second
+        with patch.object(H.time,'monotonic',side_effect=[10,60,61]),self.assertRaisesRegex(ValueError,'ROUTE_REFUSED'):
+            http.run()
+        self.assertEqual(done,['verified'])
+        owner.check.assert_called_once_with()
+
+    def test_fast_group_skips_duplicate_check_and_failed_health_does_not_advance(self):
+        http=object.__new__(H.Acceptance);http.owner=Mock();http.last_health_check=100
+        http.owner.check.side_effect=ValueError('SERVICE_UNHEALTHY')
+        with patch.object(H.time,'monotonic',side_effect=[144,145]):
+            http.verified_progress()
+            http.owner.check.assert_not_called()
+            with self.assertRaisesRegex(ValueError,'SERVICE_UNHEALTHY'):http.verified_progress()
+        self.assertEqual(http.last_health_check,100)
+
+
 class SourceTests(unittest.TestCase):
     def test_original_methods_are_selected_without_running_cli(self):
         source=(Path(H.__file__).parent/'control-source-inputs/sealed-route-checks.py').read_bytes()

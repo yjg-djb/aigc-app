@@ -85,7 +85,7 @@ class ProductionGuardian:
             initialUnitFilesSha256=manager['unitFilesSha256'])
         self.config=dict(selection=selection,leaseDirectory=str(self.context.lease.private),
             recordDirectory=str(self.context.lease.private/('guardian-'+self.operation)),ownerUnit=A.MAIN,
-            ownerUser=A.SERVICE_USER,guardianUnit=self.unit,stopTimeoutSeconds=300,handoffTimeoutSeconds=1800,
+            ownerUser=A.SERVICE_USER,guardianUnit=self.unit,stopTimeoutSeconds=300,handoffTimeoutSeconds=14400,
             admissionRecordHex=gate.RECORD.hex())
         # ExecStopPost can authenticate this exact scope against the sealed
         # operation before touching admission. It must not reconstruct an owner

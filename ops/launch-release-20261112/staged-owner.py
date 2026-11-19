@@ -202,9 +202,9 @@ class DbOnlyOwner:
     Construction never starts anything. The caller holds the original owner
     Journal until close. Promotion preserves its two database IDs and attachments.
     """
-    def __init__(self, inputs, journal, operation_id, plan_sha256, *, window_seconds=1800,
+    def __init__(self, inputs, journal, operation_id, plan_sha256, *, window_seconds=14400,
                  lifecycle_callback=None, operation_guard=None, startup_timeout=None, promotion_health_callback=None):
-        require(type(inputs) is RuntimeInputs and type(window_seconds) is int and 0 < window_seconds <= 1800, 'STAGED_OWNER_INPUT')
+        require(type(inputs) is RuntimeInputs and type(window_seconds) is int and 0 < window_seconds <= 14400, 'STAGED_OWNER_INPUT')
         require(lifecycle_callback is None or callable(lifecycle_callback), 'STAGED_LIFECYCLE_CALLBACK')
         require(promotion_health_callback is None or callable(promotion_health_callback), 'STAGED_PROMOTION_HEALTH_CALLBACK')
         self.promotion_health_callback = promotion_health_callback

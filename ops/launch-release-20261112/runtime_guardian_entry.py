@@ -62,7 +62,7 @@ def main():
     package=Package(Path(sys.argv[2]),sys.argv[3]);config=package.value['config']
     require(config['ownerUnit']!=config['guardianUnit']
         and type(config['stopTimeoutSeconds']) is int and 1<=config['stopTimeoutSeconds']<=300
-        and type(config['handoffTimeoutSeconds']) is int and 1<=config['handoffTimeoutSeconds']<=1800,'GUARDIAN_ENTRY_CONFIG')
+        and type(config['handoffTimeoutSeconds']) is int and 1<=config['handoffTimeoutSeconds']<=14400,'GUARDIAN_ENTRY_CONFIG')
     sys.path.insert(0,str(package.path.parent))
     import runtime_guardian as G
     G.A.MAIN=config['ownerUnit'];G.A.SERVICE_USER=config['ownerUser']

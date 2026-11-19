@@ -296,7 +296,7 @@ def assemble(B, proof, prepared_files, prepared_pins, staged_modules, module_pin
             progressSha256=context.lease.expected_sha256, progressRevision=context.lease.revision,
             triggerInventorySha256=M.sha(proof.inventory_raw),
             handoffBindingSha256=M.sha(M.canonical(T.binding(context.older, context.newer, K.ID, K.AUTHORITY))),
-            expiresAt=int(time.time()) + 1800, recoveryMode='stop-only-no-replay')
+            expiresAt=int(time.time()) + 14400, recoveryMode='stop-only-no-replay')
         expected = copy.deepcopy(plan)
         def authenticate_plan(value):
             require(value == expected, 'PLAN_CHANGED'); return context.verify()

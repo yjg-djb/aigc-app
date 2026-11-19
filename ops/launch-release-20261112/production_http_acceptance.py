@@ -22,6 +22,7 @@ class Acceptance:
     def __init__(self,owner,source,pin):
         require(type(source) is bytes and B.sha(source)==pin,'SOURCE_PIN')
         self.owner=owner;self.observations=[];self.used=False
+        self.last_health_check=None
         tree=ast.parse(source)
         factories=[n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='host_class']
         require(len(factories)==1,'FACTORY')
@@ -77,6 +78,13 @@ class Acceptance:
             if connection is not None:connection.close()
             elif raw is not None:raw.close()
 
+    def verified_progress(self):
+        # A route group has passed its business assertions. Only a fresh,
+        # successful owner health check may notify the existing watchdog.
+        if time.monotonic() - self.last_health_check >= 45:
+            self.owner.check()
+            self.last_health_check = time.monotonic()
+
     def run(self):
         require(not self.used,'ALREADY_ATTEMPTED');self.used=True
         require(self.owner.gate.verify() is True,'ADMISSION_CLOSED')
@@ -85,7 +93,11 @@ class Acceptance:
         host.https=lambda *a,**k:self.request(*a,**k)[:2]
         host.https_cache=lambda *a,**k:(lambda v:(v[0],v[2]))(self.request(*a,**k))
         done=[]
-        for name in ROUTES:types.MethodType(self.methods[name],host)();done.append(name)
+        self.last_health_check=time.monotonic()
+        for name in ROUTES:
+            types.MethodType(self.methods[name],host)()
+            done.append(name)
+            self.verified_progress()
         for family in ('wearable','vehicle-product'):
             paths=[(f'/api/ai/{family}/sources/{kind}/00000000-0000-4000-8000-000000000000/content',401)
                 for kind in ('work','favorite','cart')]
@@ -94,12 +106,14 @@ class Acceptance:
             for path,expected in paths:
                 status,_,cache=self.request('GET',path)
                 require(status==expected and cache=='private, no-store','PRIVATE_IMAGE_ACCEPTANCE_FAILED')
+                self.verified_progress()
         status,body,_=self.request('GET','/api/agent-runtime/api/v1/mobile-contract/manifest');v=json.loads(body)
         require(status==200 and v['managed_service_admission']=={'mode':'internal-test'}
             and v['real_user_traffic_allowed'] is False,'INTERNAL_ADMISSION_CHANGED')
         for route,version in (('wearable-display','wearable_display_v1'),('vehicle-catalog-film','vehicle_catalog_film_v1')):
             status,body,_=self.request('GET','/api/agent-runtime/api/v1/mobile-contract/'+route)
             require(status==200 and json.loads(body)==dict(version=version,available=True),'AGENT_CAPABILITY_CHANGED')
+            self.verified_progress()
         self.owner.external_guard('run')
         return dict(status='all-required-routes-verified',originalGroups=done,http=self.observations,
             privateImagesChecked=10,internalTestAdmissionRetained=True)
