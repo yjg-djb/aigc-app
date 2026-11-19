@@ -8,7 +8,7 @@ import tempfile
 import types
 import unittest
 import uuid
-from unittest.mock import Mock,patch
+from unittest.mock import MagicMock,Mock,patch
 
 import maintenance_backup as B
 import production_release_finish as F
@@ -16,6 +16,60 @@ import production_http_acceptance as H
 import production_owner_v2 as V
 import root_runtime_control as C
 import test_release_activation as A
+
+
+class WorkerReplyTests(unittest.TestCase):
+    def setUp(self):
+        self.client=object.__new__(C.Client)
+        self.client.endpoint=MagicMock()
+        self.client.endpoint.lstat.return_value=types.SimpleNamespace(st_dev=1,st_ino=2,st_mode=3,st_uid=0,st_gid=0)
+        self.client.identity=(1,2,3,0,0)
+        self.client.endpoint.__truediv__.return_value.lstat.return_value=types.SimpleNamespace(
+            st_mode=C.stat.S_IFSOCK|0o660,st_uid=0,st_gid=1000)
+        self.client.operation=str(uuid.uuid4())
+        self.client.expires_at=1000
+        self.channel=MagicMock()
+        self.channel.__enter__.return_value=self.channel
+        self.channel.getsockopt.return_value=C.struct.pack('3i',1,0,0)
+        self.channel.send.side_effect=len
+        self.now=100
+        self.delay=90
+        def reply(_):
+            raw=self.channel.send.call_args.args[0]
+            action=json.loads(raw)['action']
+            status={'restore-workers':'release-workers-restored','open':'admission-opened','close':'admission-closed'}[action]
+            self.now+=self.delay
+            return b'',dict(requestSha256=B.sha(raw),result=dict(status=status))
+        for ctx in (patch.object(C.socket,'socket',return_value=self.channel),patch.object(C,'receive',side_effect=reply),
+                    patch.object(C.time,'monotonic',side_effect=lambda:self.now),patch.object(C.time,'time',side_effect=lambda:self.now)):
+            ctx.start()
+            self.addCleanup(ctx.stop)
+
+    def test_observed_ninety_second_worker_reply_accepted_once(self):
+        self.assertEqual(self.client.request('restore-workers')['status'],'release-workers-restored')
+        self.assertEqual([c.args[0] for c in self.channel.settimeout.call_args_list],[30,30,180])
+        self.channel.send.assert_called_once()
+
+    def test_late_open_reply_rejected_at_lease_boundary(self):
+        self.client.expires_at=self.now+self.delay
+        with self.assertRaisesRegex(ValueError,'ROOT_CONTROL_REPLY_DEADLINE'):
+            self.client.request('open')
+        self.assertEqual(self.channel.settimeout.call_args.args,(self.delay,))
+        self.channel.send.assert_called_once()
+
+    def test_expired_lease_prevents_dispatch_but_allows_gate_close(self):
+        self.client.expires_at=self.now
+        with self.assertRaisesRegex(ValueError,'ROOT_CONTROL_REPLY_DEADLINE'):
+            self.client.request('restore-workers')
+        self.channel.send.assert_not_called()
+        self.assertEqual(self.client.request('close')['status'],'admission-closed')
+        self.channel.settimeout.assert_called_once_with(30)
+
+    def test_late_reply_rejected_even_with_time_left_on_lease(self):
+        self.delay=181
+        with self.assertRaisesRegex(ValueError,'ROOT_CONTROL_REPLY_DEADLINE'):
+            self.client.request('restore-workers')
+        self.channel.send.assert_called_once()
 
 
 class RootReleaseTests(unittest.TestCase):

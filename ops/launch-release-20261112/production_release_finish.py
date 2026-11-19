@@ -75,7 +75,7 @@ def finish(continuation,owner,engine,business):
     require(continuation.release_root is None and owner.phase.value['phase']=='services-ready','PHASE')
     operation=owner.phase.operation
     require(business['migration']['operationId']==operation and business['sameOwner'] is True,'BUSINESS')
-    root=ROOT.Client(endpoint(operation),operation);continuation.release_root=root
+    root=ROOT.Client(endpoint(operation),operation,expires_at=owner.phase.value['expiresAt']);continuation.release_root=root
     cfg=configuration(root.request('release-config'),operation)
     pins=json.loads(package.raw)['sources']
     for name in ('daily30-control.mjs','sealed-route-checks.py'):

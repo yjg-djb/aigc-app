@@ -357,8 +357,10 @@ class RootRuntimeControl:
 
 
 class Client:
-    def __init__(self,endpoint,operation):
+    def __init__(self,endpoint,operation,*,expires_at=None):
         self.endpoint=Path(endpoint);self.operation=str(uuid.UUID(operation))
+        require(expires_at is None or type(expires_at) is int,'ROOT_CONTROL_CLIENT_EXPIRY')
+        self.expires_at=expires_at
         self.fd,self.identity=directory(self.endpoint,0,0o755,path_only=True)
     def close(self):
         if self.fd is not None:os.close(self.fd);self.fd=None
@@ -370,12 +372,26 @@ class Client:
             'ROOT_CONTROL_CLIENT_SOCKET')
         raw=B.canonical(dict(format=FORMAT,operationId=self.operation,action=action,payload=payload))
         require(len(raw)<=LIMIT,'ROOT_CONTROL_FRAME_SIZE')
+        # These replies include restoration or verification of the background
+        # units. Charge both the 180s response budget and the maintenance lease.
+        bounded=self.expires_at is not None and action in ('restore-workers','open','prepare','grant')
+        if bounded:
+            deadline=time.monotonic()+min(180,self.expires_at-time.time())
+        def remaining():
+            left=min(deadline-time.monotonic(),self.expires_at-time.time())
+            require(left>0,'ROOT_CONTROL_REPLY_DEADLINE')
+            return left
         with socket.socket(socket.AF_UNIX,socket.SOCK_SEQPACKET) as channel:
-            channel.settimeout(30);channel.connect(str(path))
+            channel.settimeout(min(30,remaining()) if bounded else 30);channel.connect(str(path))
             _,uid,_=struct.unpack('3i',channel.getsockopt(socket.SOL_SOCKET,socket.SO_PEERCRED,12))
             require(uid==0,'ROOT_CONTROL_CLIENT_ROOT_PEER')
+            if bounded:channel.settimeout(min(30,remaining()))
             require(channel.send(raw)==len(raw),'ROOT_CONTROL_CLIENT_SEND')
-            _,reply=receive(channel)
+            if bounded:channel.settimeout(remaining())
+            try:_,reply=receive(channel)
+            except TimeoutError:
+                raise ValueError('ROOT_CONTROL_REPLY_TIMEOUT') from None
+            if bounded:remaining()
             require(reply.get('requestSha256')==B.sha(raw) and type(reply.get('result')) is dict,'ROOT_CONTROL_CLIENT_RESPONSE')
             value=reply['result']
             require(value.get('status')=={'release-config':'release-configuration','restore-workers':'release-workers-restored','open':'admission-opened','prepare':'runtime-limit-released','grant':'runtime-grant-written','close':'admission-closed'}[action],
