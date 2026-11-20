@@ -1,0 +1,36 @@
+{
+  "scope": "two independent network-isolated local Linux copies",
+  "serverActions": 0,
+  "operatorToolSha256": "9f98a8d018bc4d64984b2fa71121c07aed4dca1a4fd3a6b3a4ecb1c1a480ec9c",
+  "operatorToolBytes": 20989,
+  "fixtureDifferences": [
+    "local operation, immutable bundle and 0148 template pins, boot and cloned volume identities, historical timer states and state revisions",
+    "private upload path and test certificate authority",
+    "local TLS edge at 127.0.0.1:18443 keeping the production Host and SNI; server command uses 443 with the system trust store"
+  ],
+  "normal": {
+    "apiReleaseMatched": true,
+    "backgroundTimersRestarted": 0,
+    "deployment0149Ready": false,
+    "healthyDatabases": 2,
+    "operationId": "eea73ae9-ebd7-4b3a-a8a1-7ffe1a158448",
+    "originalVolumesMatched": true,
+    "readinessHttp": 200,
+    "release": "0148",
+    "runningServices": 6,
+    "stateRevision": 1043,
+    "status": "0148-services-restored"
+  },
+  "injectedWrongExpectedApiCommit": {
+    "admissionClosed": true,
+    "deployment0149Ready": false,
+    "operationId": "eea73ae9-ebd7-4b3a-a8a1-7ffe1a158448",
+    "originalVolumesDetached": true,
+    "ownerStopped": true,
+    "reason": "READY_HTTP_RELEASE",
+    "status": "0148-start-stopped"
+  },
+  "siteColdCheckEvidence": "../停服双库核对/现场双库核对通过5917.png",
+  "siteServiceStart": "awaiting-operator",
+  "rules": "../../../../docs/handoff/经验教训与规则.md"
+}
