@@ -1,0 +1,60 @@
+{
+  "migration": {
+    "operationId": "9124e426-2b11-4d55-b0e0-045d9f1e2528",
+    "status": "migration-applied-and-readback-verified",
+    "verifiedReceiptSha256": "122614d48e0d76fc51c3e81b7f172300c1d6847688e668049e7217a8583b864b",
+    "planSha256": "9d653f4abc3c3529e098fc48ab425ffa349744a917bbf74f197f6d82c416a72d"
+  },
+  "scope": {
+    "fixtureManifest": "6d7a0a26c384b251e2183fa8473fa0f4dcabc78fb366f573680522a00450e9fe",
+    "fixtureVariantFiles": [
+      "api_image_pins.py",
+      "core_control_sources.py",
+      "host-baseline.py",
+      "host_agent_image.py",
+      "host_api_image.py",
+      "host_release_prepare.py",
+      "old_runtime_resources.py",
+      "release-prepare-inputs/recipient-public.json",
+      "retained-0148-binding.json"
+    ],
+    "productionServerActions": 0,
+    "siteManifest": "b2766b48f824a575f06834e1708404bd6ebc97ed25b96f8a19e5ad8513f06b41",
+    "unchangedFiles": 73
+  },
+  "siteManifestSha256": "b2766b48f824a575f06834e1708404bd6ebc97ed25b96f8a19e5ad8513f06b41",
+  "siteReadOnlyStatus": "restored-handoff-reviewed",
+  "siteDeploymentReady": false,
+  "trialStartStateRevision": 5991,
+  "maintenanceDatabaseVerificationConfirmed": true,
+  "windowsRecoveryStatus": "windows-full-recovery-verified",
+  "acceptance": {
+    "status": "isolated-reentry-ready",
+    "operationId": "9124e426-2b11-4d55-b0e0-045d9f1e2528",
+    "localManifest": "6d7a0a26c384b251e2183fa8473fa0f4dcabc78fb366f573680522a00450e9fe",
+    "http": 200,
+    "apiReleaseSha": "5b8f22741c25ff07b4ed0a75aa5667d47695ba01",
+    "runningServices": 6,
+    "healthyDatabases": 2,
+    "previousTimersHeld": 3,
+    "successorTimersActive": 3,
+    "windowsReceiptAccepted": true,
+    "guardianAccepted": true,
+    "leaseReleased": true,
+    "productionServerActions": 0,
+    "dispatchToAcceptanceMinutes": 98.91,
+    "maintenanceScopeToAcceptanceMinutes": 94.86
+  },
+  "cleanup": {
+    "status": "isolated-stop-and-original-volumes-verified",
+    "operationId": "9124e426-2b11-4d55-b0e0-045d9f1e2528",
+    "serverActions": 0
+  },
+  "operatorCommand": {
+    "manifestSha256": "b2766b48f824a575f06834e1708404bd6ebc97ed25b96f8a19e5ad8513f06b41",
+    "exactSiteCommandVerified": true,
+    "foreignPredecessorRefused": true,
+    "scope": "private mount namespace; read-only var/lib and etc"
+  },
+  "operatorCommandSha256": "ce422934d47dd40d4d2c3743c3ec9911bce2fe4b1bc11e017139c4255ff8f34e"
+}
