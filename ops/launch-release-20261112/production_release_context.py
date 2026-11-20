@@ -254,7 +254,7 @@ class ReleaseContext:
             if value is not None: value.close()
 
 
-def assemble(B, proof, prepared_files, prepared_pins, staged_modules, module_pins, verify_prepared, *, operation=None):
+def assemble(B, proof, prepared_files, prepared_pins, staged_modules, module_pins, verify_prepared, *, operation=None, retained=None):
     """Fixed-host factory called by the enclosing sealed preparation/controller.
 
     verify_prepared rechecks that run's sealed input sources, exact image IDs and
@@ -286,6 +286,11 @@ def assemble(B, proof, prepared_files, prepared_pins, staged_modules, module_pin
         require(staged_plan['baselineManifestSha256'] == proof.core.report['manifestSha256']
                 and staged_plan['baselineTemplateSha256'] == proof.core.report['templateSha256'], 'BASELINE_BINDING')
         pins = dict(manifest=M.sha(files[D.MANIFEST]), template=M.sha(files[D.TEMPLATE]))
+        if retained is not None:
+            from retained_0148 import Handoff
+            require(type(retained) is Handoff,'PREDECESSOR_AUTHORITY')
+            retained.retire_directories(operation,context.lease)
+            context.retained_handoff = retained
         context.install = FreshRuntime(Path(D.AFTER), files, context.lease.assert_held)
         context.older = O.RuntimeInputs(K.ROOT, proof.core.report['manifestSha256'], proof.core.report['templateSha256'])
         context.newer = O.RuntimeInputs(D.AFTER, pins['manifest'], pins['template'])

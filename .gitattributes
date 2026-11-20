@@ -560,3 +560,8 @@ deliverables/takeover-0149-20261114-v1/37-*/** -text whitespace=trailing-space,s
 
 # 0149 formal-chain evidence and fixed host replica inputs
 deliverables/takeover-0149-20261114-v1/38-*/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+
+# 0149 predecessor-bound release inputs
+ops/launch-release-20261112/retained_0148.py text eol=lf
+ops/launch-release-20261112/test_retained_0148.py text eol=lf
+deliverables/takeover-0149-20261114-v1/41-*/**/retained-0148-binding.json text eol=lf

@@ -103,7 +103,8 @@ class MaintenanceControls:
  def __init__(self,proof,journal):
   require(type(proof) is FullProof,'FULL_PROOF_REQUIRED')
   self.proof=proof
-  self.host=H.HostUnitControl(journal,proof.contract(journal.plan),proof.authenticate_contract)
+  options={'configuration_reader':proof.configuration_reader} if hasattr(proof,'configuration_reader') else {}
+  self.host=H.HostUnitControl(journal,proof.contract(journal.plan),proof.authenticate_contract,**options)
  def other_controls(self,inventory_raw):
   require(inventory_raw==self.proof.inventory_raw,'INVENTORY_EXACT_SET')
   if self.host.applied:self.host.verify_stopped()

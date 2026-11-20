@@ -44,7 +44,12 @@ class Package:
         need(raw_file(self.path,16384)==self.raw,'CAPSULE_CHANGED')
         manifest,files=self.E.verify_bundle(Path(self.value['bundlePath']),self.value['bundleSha256'],linux=True)
         need(Path(__file__)==Path(self.value['bundlePath'])/'host_execution_entry.py','ENTRY_PATH')
-        self.manifest,self.sources=manifest,files;return True
+        self.manifest,self.sources=manifest,files
+        self.previous = previous_handoff(files)
+        if self.previous is not None:
+            claim = dict(operationId=self.value['operationId'],bundleSha256=self.value['bundleSha256'],stateDirectory=str(self.root))
+            need(self.E.read(self.previous.claim,16384,owner=0,mode=0o400)==self.E.canonical(claim),'SUCCESSOR_CLAIM')
+        return True
     def self_unit(self,role):
         c=self.value;expected=render_unit(c,Path(__file__),self.path,self.digest)
         need(raw_file(Path('/etc/systemd/system')/self.unit,16384)==expected,'UNIT_SOURCE')
@@ -68,8 +73,46 @@ def runtime_dependencies():
         raise ValueError('EXECUTION_ENTRY_RUNTIME_DEPENDENCY_UNAVAILABLE') from None
     return True
 
+def previous_handoff(files):
+    raw = files.get('retained-0148-binding.json')
+    if raw is None:
+        return None
+    from retained_0148 import Handoff
+    return Handoff(raw)
+
+def review(E,root,digest):
+    _, files = E.verify_bundle(root,digest,linux=True)
+    previous = previous_handoff(files)
+    need(previous is not None,'PREDECESSOR_REQUIRED')
+    import production_journal_recovery as J
+    import cooperative_unit_control as C
+    import host_unit_control as H
+    from retained_0148 import InheritedFences,TIMERS
+    frozen = previous.inspect_directories()
+    inherited = InheritedFences(previous,None)
+    for timer in TIMERS:
+        inherited.checked_configuration(H.configuration,timer)
+        need(C.drained(C.observe(timer)), 'PREDECESSOR_TIMER_RUNNING')
+    need(not os.path.lexists(previous.claim),'SUCCESSOR_ALREADY_CLAIMED')
+    need(J.KEY.parent.resolve(strict=True)==J.KEY.parent and J.JOURNAL.resolve(strict=True)==J.JOURNAL,'JOURNAL_PATHS')
+    key_parent=os.open(J.KEY.parent,os.O_DIRECTORY|os.O_RDONLY|os.O_NOFOLLOW)
+    try:
+        journal=os.open(J.JOURNAL,os.O_DIRECTORY|os.O_RDONLY|os.O_NOFOLLOW)
+        try:
+            need(J.retained_metadata(key_parent,journal,J.KEY.name,1000)==previous.verify(),'HANDOFF_CHANGED')
+            need(os.path.samestat(os.fstat(journal),J.JOURNAL.lstat())
+                 and os.path.samestat(os.fstat(key_parent),J.KEY.parent.lstat()),'JOURNAL_DIRECTORY_CHANGED')
+        finally:os.close(journal)
+    finally:os.close(key_parent)
+    return dict(status='restored-handoff-reviewed',previousOperationId=previous.operation,
+                journalMetadataMatched=True,predecessorDirectories=len(frozen),previousFences=len(inherited.paths),
+                pausedTimers=len(TIMERS),credentialFilesOpened=0,servicesChanged=False,databaseWrites=0,deploymentReady=False)
+
 def install(E,root,digest,actor):
-    E.verify_bundle(root,digest,linux=True);need(root==Path('/srv/ido-launch0149-execution-'+digest),'INSTALL_DIRECTORY')
+    _, files = E.verify_bundle(root,digest,linux=True);need(root==Path('/srv/ido-launch0149-execution-'+digest),'INSTALL_DIRECTORY')
+    previous = previous_handoff(files)
+    if previous is not None:
+        review(E,root,digest)
     runtime_dependencies()
     need(str(uuid.UUID(actor))==actor,'ACTOR');operation=str(uuid.uuid4());work=Path('/var/lib/ido-launch0149-execution-'+uuid.UUID(operation).hex)
     # This empty root-private parent is required by the unit's exact writable
@@ -79,7 +122,8 @@ def install(E,root,digest,actor):
     s=top.lstat();need(stat.S_ISDIR(s.st_mode) and s.st_uid==s.st_gid==0 and stat.S_IMODE(s.st_mode)==0o700,'JOURNAL_PARENT')
     # A missing acknowledgement never authorizes a second operation. Retained
     # claim points the operator to the first operation for inspection.
-    E.write(top/'launch0149-execution-claim.json',E.canonical(dict(operationId=operation,bundleSha256=digest,stateDirectory=str(work))))
+    claim = previous.claim if previous is not None else top/'launch0149-execution-claim.json'
+    E.write(claim,E.canonical(dict(operationId=operation,bundleSha256=digest,stateDirectory=str(work))))
     work.mkdir(mode=0o700)
     config=dict(format='ido-launch0149-host-execution-v1',operationId=operation,actor=actor,bundlePath=str(root),bundleSha256=digest,stateDirectory=str(work))
     capsule=E.canonical(config);E.write(work/'capsule.json',capsule);pin=E.sha(capsule);unit=unit_name(operation)
@@ -126,11 +170,11 @@ def transfer(package,action,path=None):
     return dict(status='signature-delivered-for-live-verification',operationId=c['operationId'],deploymentReady=False)
 def main():
     need(sys.platform=='linux' and sys.flags.isolated==1 and os.getuid()==os.geteuid()==os.getgid()==os.getegid()==0 and socket.gethostname().split('.')[0]=='ido-staging-app-01','FIXED_HOST')
-    os.umask(0o077);args=sys.argv[1:];need(len(args) in (3,4),'ARGUMENTS');action=args[0]
-    need(action in ('install','serve','stop','status','export','import'),'ACTION')
-    need(len(args)==(4 if action=='import' else 3),'ARGUMENTS')
+    os.umask(0o077);args=sys.argv[1:];need(len(args) in (2,3,4),'ARGUMENTS');action=args[0]
+    need(action in ('review','install','serve','stop','status','export','import'),'ACTION')
+    need(len(args)==(2 if action=='review' else 4 if action=='import' else 3),'ARGUMENTS')
     root=Path(__file__).absolute().parent
-    if action=='install':digest=args[1]
+    if action in ('install','review'):digest=args[1]
     else:
         raw=raw_file(Path(args[1]),16384);need(hashlib.sha256(raw).hexdigest()==args[2],'CAPSULE_DIGEST');c=json.loads(raw)
         digest=c['bundleSha256'];need(c['bundlePath']==str(root),'BUNDLE_PATH')
@@ -140,7 +184,8 @@ def main():
         b=raw_file(root/n,131072);need(manifest['files'][n]==dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest()),'BOOTSTRAP_SOURCE')
     spec=importlib.util.spec_from_file_location('execution_bundle',root/'execution_bundle.py');E=importlib.util.module_from_spec(spec);spec.loader.exec_module(E);sys.modules['execution_bundle']=E
     E.verify_bundle(root,digest,linux=True);sys.path.insert(0,str(root))
-    if action=='install':value=install(E,root,digest,args[2])
+    if action=='review':value=review(E,root,digest)
+    elif action=='install':value=install(E,root,digest,args[2])
     else:
         package=Package(E,Path(args[1]),args[2])
         if action in ('status','export','import'):value=transfer(package,action,args[3] if len(args)==4 else None)
@@ -150,7 +195,11 @@ def main():
             def finish(prepared):
                 import host_execution_controller as C
                 return C.run(package,prepared)
-            value=H.prepare(finish)
+            inherited = None
+            if package.previous is not None:
+                from retained_0148 import InheritedFences
+                inherited = InheritedFences(package.previous,package.value['operationId'])
+            value=H.prepare(finish,inherited=inherited)
         else:
             package.self_unit('stop')
             import host_execution_controller as C

@@ -117,7 +117,7 @@ def run(package,prepared):
     try:
         modules={n:prepared['source'][n] for n in X.D.MODULES}
         def verify():package.recheck();require(prepared['verify'](pulse=pulse) is True,'CANDIDATE_CHANGED');pulse();return True
-        context=X.assemble(prepared['baseline'],prepared['proof'],prepared['files'],prepared['pins'],modules,{n:E.pin(b) for n,b in modules.items()},verify,operation=operation)
+        context=X.assemble(prepared['baseline'],prepared['proof'],prepared['files'],prepared['pins'],modules,{n:E.pin(b) for n,b in modules.items()},verify,operation=operation,retained=getattr(package,'previous',None))
         S.prepare_package(context);maintenance_scope(package,context)
         exchange=RecoveryExchange(context,package);guardian=P.from_context(context,package,package.value['actor'],exchange=exchange)
         prefix=context.prefix.run();record(package,'prefix-result.json',prefix)

@@ -46,7 +46,7 @@ if __name__=='__main__':
     require(len(sys.argv)==2,'ARCHIVE_PATH_REQUIRED')
     print(json.dumps(extract(sys.argv[1]),sort_keys=True))
 ''').encode()
-def build(ops,output):
+def build(ops,output,*,retained=None):
     E.require(not output.exists(),'OUTPUT_EXISTS');tree=ast.parse((ops/'host_release_prepare.py').read_bytes())
     values={n.targets[0].id:ast.literal_eval(n.value) for n in tree.body if isinstance(n,ast.Assign) and isinstance(n.targets[0],ast.Name) and n.targets[0].id in ('CODE_PINS','INPUT_PINS')}
     files={}
@@ -55,6 +55,11 @@ def build(ops,output):
     for name,pin in values['INPUT_PINS'].items():
         raw=(ops/name).read_bytes();E.require(E.pin(raw)==pin,'BUILD_INPUT_PIN');files[name]=raw
     for name in EXTRA:files[name]=(ops/name).read_bytes()
+    if retained is not None:
+        from retained_0148 import BINDING, binding
+        binding(retained)
+        files[BINDING] = retained
+        files['retained_0148.py'] = (ops/'retained_0148.py').read_bytes()
     for name,raw in files.items():
         if name.endswith('.py'):compile(raw,name,'exec')
     # Use the immutable declared release source, independently checked by prepare.
@@ -72,5 +77,6 @@ def build(ops,output):
         extractorSha256=E.sha(installer),businessSourceCommit=commit,wholePackageRehearsal=False,deploymentReady=False,serverActions=0,mobileBuilds=0)
     (output/'artifact.json').write_bytes(E.canonical(result));return result
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('--ops',type=Path,required=True);p.add_argument('--output',type=Path,required=True);a=p.parse_args()
-    print(json.dumps(build(a.ops,a.output),sort_keys=True))
+    p=argparse.ArgumentParser();p.add_argument('--ops',type=Path,required=True);p.add_argument('--output',type=Path,required=True)
+    p.add_argument('--retained-binding',type=Path); a=p.parse_args()
+    print(json.dumps(build(a.ops,a.output,retained=a.retained_binding.read_bytes() if a.retained_binding else None),sort_keys=True))

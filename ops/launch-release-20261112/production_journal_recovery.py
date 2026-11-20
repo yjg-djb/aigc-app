@@ -25,6 +25,17 @@ HELPER = 'operations/deletion-journal-control.mjs'
 
 def require(ok, code): B.require(ok, 'JOURNAL_RECOVERY_' + code)
 
+def retained_metadata(key_parent, journal, key_name, uid):
+    require(set(os.listdir(key_parent)) == {key_name}
+            and set(os.listdir(journal)) == {'baseline.coverage'}, 'RETAINED_MEMBERS')
+    rows = []
+    for directory, name in ((key_parent,key_name),(journal,'baseline.coverage')):
+        s = os.stat(name, dir_fd=directory, follow_symlinks=False)
+        require(stat.S_ISREG(s.st_mode) and s.st_nlink==1 and s.st_uid==s.st_gid==uid
+                and stat.S_IMODE(s.st_mode)==0o400, 'RETAINED_FILE')
+        rows.append([s.st_dev,s.st_ino,s.st_mode,s.st_uid,s.st_gid,s.st_size,s.st_mtime_ns,s.st_ctime_ns])
+    return rows
+
 
 def baseline(key, ciphertext, expected):
     """Decrypt original TS writer's bytes and independently rebuild checkpoint."""
@@ -50,17 +61,18 @@ class JournalFiles:
     Internal constructor paths support isolated Linux fixtures. The public
     context factory below fixes both host paths and UID; there is no CLI intake.
     """
-    def __init__(self, key_path, journal_path, *, uid=1000):
+    def __init__(self, key_path, journal_path, *, uid=1000, retained_metadata=None):
         require(os.getuid() == os.geteuid() == os.getgid() == os.getegid() == 0, 'ROOT')
         self.uid, self.key_path, self.path = uid, Path(key_path), Path(journal_path)
         self.handles, self.files, self.closed = [], {}, False
+        self.retained_metadata = copy.deepcopy(retained_metadata)
         try:
             self.key_parent = self.walk(self.key_path.parent)
             self.journal = self.walk(self.path, final_owner=uid)
             self._key = self.read(self.key_parent, self.key_path.name, 44)
             require(len(self._key) == 44 and len(R.un64(self._key)) == 32
                     and R.b64(R.un64(self._key)).encode() == self._key, 'KEY_ENCODING')
-            self.check(empty=True)
+            self.check(empty=self.retained_metadata is None)
         except BaseException:
             self.close(); raise
 
@@ -103,6 +115,9 @@ class JournalFiles:
             require(self.identity(os.fstat(fd)) == identity
                     == self.identity(os.stat(name, dir_fd=parent, follow_symlinks=False)), 'DIRECTORY_CHANGED')
         require(set(os.listdir(self.journal)) == (set() if empty else {'baseline.coverage'}), 'FIRST_BASELINE_FILES')
+        if self.retained_metadata is not None:
+            require(not empty and retained_metadata(self.key_parent,self.journal,self.key_path.name,self.uid)
+                    == self.retained_metadata, 'RETAINED_IDENTITY')
         require(self.read(self.key_parent, self.key_path.name, 44) == self._key, 'KEY_CHANGED')
         return True
 
@@ -129,32 +144,35 @@ def initialize(files, image, source, operation, command, guard):
     require(type(files) is JournalFiles and callable(command) and callable(guard), 'INITIALIZE_ADAPTERS')
     require(re.fullmatch('sha256:[a-f0-9]{64}', image) is not None and type(source) is bytes
             and 0 < len(source) <= 16384 and str(uuid.UUID(operation)) == operation, 'INITIALIZE_INPUT')
-    require(guard() is True, 'GUARD'); files.check(empty=True)
+    retained = files.retained_metadata is not None
+    require(guard() is True, 'GUARD'); files.check(empty=not retained)
     name = 'ido-launch0149-journal-' + uuid.UUID(operation).hex
     environment = {'ACCOUNT_DELETION_RECOVERY_REQUIRED': 'true',
         'ACCOUNT_DELETION_JOURNAL_DIRECTORY': '/var/lib/ido-account-deletion/journal',
         'ACCOUNT_DELETION_JOURNAL_KEY_PATH': '/run/ido-account-deletion/key',
         'ACCOUNT_DELETION_JOURNAL_SCOPE': SCOPE}
     # -e is public reviewed code. Its automatic CLI guard is false under node -e.
-    program = source.decode('utf8') + '\nconsole.log(JSON.stringify(await controlJournal("--initialize-baseline")));'
+    mode = '--check' if retained else '--initialize-baseline'
+    program = source.decode('utf8') + '\nconsole.log(JSON.stringify(await controlJournal(' + json.dumps(mode) + ')));'
     args = ['create', '--pull=never', '--name', name, '--label', 'io.ido.launch0149.journal=' + operation,
         '--network=none', '--read-only', '--user=1000:1000', '--cap-drop=ALL', '--security-opt=no-new-privileges',
         '--memory=256m', '--pids-limit=64', '--log-driver=none', '--stop-timeout=10',
-        '--mount', 'type=bind,source=' + str(files.path) + ',target=/var/lib/ido-account-deletion/journal',
+        '--mount', 'type=bind,source=' + str(files.path) + ',target=/var/lib/ido-account-deletion/journal' + (',readonly' if retained else ''),
         '--mount', 'type=bind,source=' + str(files.key_path) + ',target=/run/ido-account-deletion/key,readonly']
     for key, value in environment.items(): args += ['--env', key + '=' + value]
     args += ['--entrypoint=node', image, '--input-type=module', '-e', program]
     identifier = command(args, seconds=30, limit=4096).decode('ascii').strip()
     require(re.fullmatch('[a-f0-9]{64}', identifier) is not None, 'CREATE_UNCONFIRMED')
     try:
-        require(guard() is True, 'GUARD'); files.check(empty=True)
+        require(guard() is True, 'GUARD'); files.check(empty=not retained)
         raw = command(['start', '--attach', identifier], seconds=45, limit=65536)
         state = json.loads(command(['inspect', '--type=container', identifier], seconds=10, limit=65536))
         require(len(state) == 1 and state[0]['Id'] == identifier and state[0]['Image'] == image
                 and state[0]['State']['Running'] is False and state[0]['State']['ExitCode'] == 0, 'INITIALIZE_EXIT')
         result = json.loads(raw)
-        require(result['deploymentId'] == ID and result['initialized'] is True
-                and result['status'] == 'deletion-journal-coverage-initialized', 'INITIALIZE_RESULT')
+        status = 'deletion-journal-verified' if retained else 'deletion-journal-coverage-initialized'
+        require(result['deploymentId'] == ID and result['initialized'] is (not retained)
+                and result['status'] == status, 'INITIALIZE_RESULT')
         expected = dict(coverage=result['coverage'], checkpoint=result['checkpoint'])
         files.material(expected); require(guard() is True, 'GUARD')
         return expected
@@ -252,15 +270,18 @@ def prepare(context, public_raw, authenticate_recipient, command, provision_sour
     """Fixed production context; called after handoff and before DB startup.
 
     Caller supplies the source pinned by the sealed package, checked again here.
-    Existing paths always refuse via the original first-install provisioner.
+    A sealed predecessor binding selects the existing, authenticated empty baseline.
     """
     import production_release_context as A
     require(type(context) is A.ReleaseContext and not hasattr(context,'journal_recovery')
             and callable(authenticate_recipient) and callable(command),'PREPARE_CONTEXT')
     require(type(provision_source) is bytes and B.sha(provision_source)==PROVISION_SHA,'PROVISION_SOURCE')
     require(context.journal.snapshot()['revision']==10,'HANDOFF_REQUIRED')
+    previous = getattr(context, 'retained_handoff', None)
     def guard():
         context.verify(); context.prefix.gate.closed()
+        if previous is not None:
+            previous.verify(context.journal.plan['operationId'])
         require(authenticate_recipient(public_raw) is True,'RECIPIENT_AUTHENTICATION'); return True
     guard(); context.prefix.quiescence(successor=True)
     public=json.loads(public_raw); R.public_key(public)
@@ -285,10 +306,12 @@ def prepare(context, public_raw, authenticate_recipient, command, provision_sour
     require(type(inspected) is list and len(inspected)==1 and inspected[0]['Id']==image
             and inspected[0]['Os']=='linux' and inspected[0]['Architecture']=='amd64','API_IMAGE')
     guard();context.prefix.quiescence(successor=True)
-    import types
-    module=types.ModuleType('sealed_journal_provision');exec(compile(provision_source,'sealed-journal-provision.py','exec'),module.__dict__)
-    module.Provision().run()
-    owned=JournalFiles(KEY,JOURNAL)
+    if previous is None:
+        import types
+        module=types.ModuleType('sealed_journal_provision');exec(compile(provision_source,'sealed-journal-provision.py','exec'),module.__dict__)
+        module.Provision().run()
+    metadata = None if previous is None else previous.verify(context.journal.plan['operationId'])
+    owned=JournalFiles(KEY,JOURNAL,retained_metadata=metadata)
     try:
         def initialize_guard(): guard();context.prefix.quiescence(successor=True);return True
         expected=initialize(owned,image,source,context.journal.plan['operationId'],command,initialize_guard)

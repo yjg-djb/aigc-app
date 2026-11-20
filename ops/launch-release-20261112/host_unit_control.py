@@ -168,7 +168,9 @@ class HostUnitControl:
     A stopped unit's full cgroup must drain. This does not prove Docker resources
     stopped or all possible host writers discovered.
     """
-    def __init__(self, journal, contract_raw, authenticate_contract, *, stop_timeout=90):
+    def __init__(self, journal, contract_raw, authenticate_contract, *, stop_timeout=90, configuration_reader=None):
+        require(configuration_reader is None or callable(configuration_reader),'CONFIGURATION_READER')
+        self.configuration_reader = configuration_reader
         require(type(journal) is M.MaintenanceJournal and journal.writable
             and journal.token is None, 'JOURNAL')
         require(type(contract_raw) is bytes and 0 < len(contract_raw) <= LIMIT
@@ -235,7 +237,7 @@ class HostUnitControl:
                     expected['RefuseManualStart'] = True
                     expected['Conditions'] = sorted(expected['Conditions'] + [
                         ['ConditionPathExists', False, True, str(self.marker)]])
-                observed = configuration(row['name'])
+                observed = (self.configuration_reader or configuration)(row['name'])
                 expected = stopped_configuration(row['name'], expected, observed)
                 if observed != expected:
                     self.last_mismatch = dict(unit=row['name'], fields=sorted(key for key in set(observed) | set(expected)
