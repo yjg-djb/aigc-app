@@ -1,0 +1,31 @@
+{
+  "sourceCommit": "5f44b3f7e5b7dc48752da692ff3aeafe18ef914c",
+  "sourceToolSha256": "9f98a8d018bc4d64984b2fa71121c07aed4dca1a4fd3a6b3a4ecb1c1a480ec9c",
+  "toolSha256": "ed631d858f01c9ece4b1f81175239616823b65450f057e8ff54e6e78ed2dddad",
+  "targetOperation": "0934fc6d-5831-4ba9-a8a9-7f1d91f39b52",
+  "targetColdReceiptScreenshot": "../停服双库核对-0934fc6d/现场双库核验5967.png",
+  "siteServiceStart": "awaiting operator",
+  "projectRules": "../../../../../docs/handoff/经验教训与规则.md",
+  "environment": "Two independent Linux systemd guests, private networks. Fixture operation and receipt pins, native container storage and separate copies of retained 0148 PG16 datasets; 5967 cold check repeated in each; local storage-provider fixture, TLS 18443 with fixture CA. Site uses port 443 and system trust roots.",
+  "testOperation": "73ecb89d-ec87-4944-9924-02a7902894c3",
+  "normal": {
+    "status": "0148-services-restored",
+    "stateRevision": 5991,
+    "runningServices": 6,
+    "healthyDatabases": 2,
+    "readinessHttp": 200,
+    "apiReleaseMatched": true,
+    "originalVolumesMatched": true,
+    "originalVolumeConsumersOneEach": true,
+    "allThreeBackgroundTimersInactive": true
+  },
+  "injectedWrongExpectedApiCommit": {
+    "status": "0148-start-stopped",
+    "reason": "READY_HTTP_RELEASE",
+    "admissionClosed": true,
+    "ownerStopped": true,
+    "originalVolumeConsumersZero": true,
+    "allThreeBackgroundTimersInactive": true
+  },
+  "repeatBothReturnedPreviousReceipt": true
+}
