@@ -1,0 +1,43 @@
+{
+  "status": "isolated-reentry-ready",
+  "operationId": "73ecb89d-ec87-4944-9924-02a7902894c3",
+  "localManifest": "d1c5bddacae3308d903bef07162784cf9b62d6aee1470bac3f5ce827c53bce5f",
+  "http": 200,
+  "apiReleaseSha": "5b8f22741c25ff07b4ed0a75aa5667d47695ba01",
+  "runningServices": 6,
+  "healthyDatabases": 2,
+  "previousTimersHeld": 3,
+  "successorTimersActive": 3,
+  "windowsReceiptAccepted": true,
+  "guardianAccepted": true,
+  "leaseReleased": true,
+  "productionServerActions": 0,
+  "dispatchToAcceptanceMinutes": 99.05,
+  "maintenanceScopeToAcceptanceMinutes": 95.0,
+  "localStop": "isolated-stop-and-original-volumes-verified",
+  "windowsStatus": "windows-full-recovery-verified",
+  "siteArchiveSha256": "2014d6512269a48a60ddaa8d324eb5a2f5c21b0bcc15b0a885a1d84f1b785281",
+  "siteManifestSha256": "6fa7ac7096a7b411b1aab9256638eb46e2fa2487725649c937037ee7294db47c",
+  "localOperation": "73ecb89d-ec87-4944-9924-02a7902894c3",
+  "siteDispatched": false,
+  "scope": "restored-0148 private Linux replica and local test Windows DPAPI recipient",
+  "fixtureBoundMembers": [
+    "api_image_pins.py",
+    "core_control_sources.py",
+    "host-baseline.py",
+    "host_agent_image.py",
+    "host_api_image.py",
+    "host_release_prepare.py",
+    "old_runtime_resources.py",
+    "release-prepare-inputs/recipient-public.json",
+    "retained-0148-binding.json"
+  ],
+  "observerCorrection": {
+    "originalObserverWatched": "guardian-<operation>/production-accepted.json",
+    "actualReceipt": "runtime-control-<operation>/production-accepted.json",
+    "sameOperationReattached": true,
+    "releaseReportDigestMatched": true,
+    "httpRecheckedBeforeLabStop": true,
+    "oldObserverInterpretedIntentionalStopAsFailure": true
+  }
+}
