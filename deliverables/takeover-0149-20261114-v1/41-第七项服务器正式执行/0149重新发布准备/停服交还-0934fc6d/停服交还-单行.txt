@@ -1,0 +1,1 @@
+(set -o pipefail; /usr/bin/head -c 32769 -- /home/ecs-user/0149-package/handback-0148-0934fc6d.py | sudo /usr/bin/python3 -I -B -c 'import hashlib,sys; b=sys.stdin.buffer.read(32769); hashlib.sha256(b).hexdigest()=="25afb09ad9b227fb4fc238530d17a04ffbbe49537823ccc878415afc3e532fdb" or sys.exit("HANDBACK_DIGEST_MISMATCH"); exec(compile(b,"handback-0148","exec"))' apply)

@@ -1,0 +1,35 @@
+{
+  "scope": "private-network WSL Linux, copy-on-write filesystem, modeled revision-13 checkpoint from completed predecessor/successor rehearsal",
+  "sourceCheckoutHead": "30752210574bc9fac05fd194fc5d6d291bfa7c9b",
+  "sourceToolSha256": "ecdd28bd7d04f56ed6bf5fb56d486891322d2ea593a6b317fe157e9ce912ce34",
+  "serverOperation": "0934fc6d-5831-4ba9-a8a9-7f1d91f39b52",
+  "artifactSha256": "25afb09ad9b227fb4fc238530d17a04ffbbe49537823ccc878415afc3e532fdb",
+  "guestOperation": "73ecb89d-ec87-4944-9924-02a7902894c3",
+  "fixtureSubstitutions": [
+    "operation and bundle/capsule/template pins",
+    "private clone lock, gate and Docker volume identities",
+    "predecessor journal file identities and corresponding digest in a fixture binding",
+    "modeled pre-migration stop, historical app-db binding, and 5954/5966 metadata"
+  ],
+  "reviewPassed": true,
+  "injectedInterruption": "after unit holds and old configuration verified, before state write",
+  "resumed": true,
+  "repeatStateRevision": 5967,
+  "finalReadback": {
+    "state": "stopped",
+    "oldTemplate": true,
+    "admissionGatesClosed": 2,
+    "originalVolumeConsumers": 0,
+    "backgroundTimersInactive": 3,
+    "baselineCoveragePresent": true
+  },
+  "additionalChecks": [
+    "reject started binding",
+    "reject malformed ID",
+    "reject wrong role",
+    "reject historical full ID still present",
+    "command syntax and digest mismatch refusal"
+  ],
+  "productionStatus": "pending operator execution",
+  "databaseContentsCheckedByThisTool": false
+}
