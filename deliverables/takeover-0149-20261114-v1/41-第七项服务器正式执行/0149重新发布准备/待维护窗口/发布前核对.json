@@ -1,0 +1,29 @@
+{
+  "siteReview": "restored-handoff-reviewed",
+  "previousOperationId": "80d960b0-dfbd-4bc3-8fe0-452d5d8f7161",
+  "manifestSha256": "92733b3397d1049bb787c538cd94c77e79e2d5b8e8e06d53d40c885098b9755c",
+  "siteArchiveAlreadyUploaded": true,
+  "isolatedSourceCheck": {
+    "checkedUnits": 89,
+    "inheritedHolds": 86,
+    "sourceFiles": 206,
+    "domains": 6,
+    "releaseDispatched": false,
+    "replicaSourceAuthorityUsed": true
+  },
+  "operatorCommandTest": {
+    "extractedPhysicalManifest": true,
+    "rejectedDifferentPredecessor": "EXECUTION_RETAINED_CLAIM",
+    "newOperations": 0
+  },
+  "windowsRecipient": {
+    "directory": "C:/Users/pp/AppData/Local/Packages/OpenAI.Codex_2p2nqsd0c76g0/LocalCache/Local/IDO/Recovery/launch0149-20261116-v1",
+    "publicKeyMatched": true,
+    "aclMatched": true,
+    "sealedKeyFilePresent": true,
+    "privateKeyOpened": false
+  },
+  "wholeReentryRehearsed": false,
+  "productionDispatched": false,
+  "originalTimersRestarted": 0
+}

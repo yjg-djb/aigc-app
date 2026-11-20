@@ -1,0 +1,14 @@
+{
+  "scope": "isolated-Linux-and-local-Windows",
+  "failedBundleManifest": "92733b3397d1049bb787c538cd94c77e79e2d5b8e8e06d53d40c885098b9755c",
+  "failureCode": "OWNER_START_LOADED_CONFIGURATION",
+  "lastConfirmedAction": "handoff-template",
+  "affectedReader": "owner_unit_start.OwnerUnitStart.verify",
+  "fixedBundleManifest": "6fa7ac7096a7b411b1aab9256638eb46e2fa2487725649c937037ee7294db47c",
+  "fixedArchiveSha256": "2014d6512269a48a60ddaa8d324eb5a2f5c21b0bcc15b0a885a1d84f1b785281",
+  "oldRegressionReproduced": true,
+  "newRegressionAndExistingBoundariesPassed": 3,
+  "fixedArchiveReproducedFromProject": true,
+  "operatorCommandWrongPredecessorRefusal": "EXECUTION_RETAINED_CLAIM",
+  "serverActions": 0
+}

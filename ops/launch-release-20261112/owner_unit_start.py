@@ -73,8 +73,10 @@ class OwnerUnitStart:
             # not cache loaded properties or writer/cgroup state across requests.
             # The snapshots never claimed cross-unit atomicity; source/lease/window
             # checks bracket them exactly as for the previous sequential reads.
+            configuration_reader = c.configuration_reader or H.configuration
             def observe(row):
-                name=row['name'];cfg=H.configuration(name) if configuration else None
+                name = row['name']
+                cfg = configuration_reader(name) if configuration else None
                 needs_state=(row['control'] in ('fence','stop') and name!=self.main) or (
                     self.loaded and name==self.main and not self.dispatched)
                 return name,(cfg,C.observe(name) if needs_state else None)

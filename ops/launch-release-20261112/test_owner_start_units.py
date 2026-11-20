@@ -91,6 +91,30 @@ class StartTests(unittest.TestCase):
     def blocked_other(self):
         self.assertTrue(H.configuration(self.names['other'])['RefuseManualStart'])
         self.assertTrue(self.control.marker.exists())
+    def test_owner_rechecks_through_the_selected_configuration_reader(self):
+        seen = set()
+        other = self.names['other']
+
+        def selected(name):
+            seen.add(name)
+            return H.configuration(name)
+
+        self.control.configuration_reader = selected
+        self.assertTrue(self.start.verify())
+        self.assertEqual(seen, set(self.names.values()))
+
+        def changed(name):
+            observed = selected(name)
+            if name == other:
+                observed['DropInPaths'] = observed['DropInPaths'] + ['/unexpected.conf']
+            return observed
+
+        self.control.configuration_reader = changed
+        with self.assertRaisesRegex(ValueError, 'OWNER_START_LOADED_CONFIGURATION'):
+            self.start.verify()
+        self.assertEqual(self.start.mismatch['unit'], other)
+        self.assertIn('DropInPaths', self.start.mismatch['fields'])
+
     def test_exact_main_only_release_and_no_replay(self):
         t=self.token();self.start.dispatch(t)
         self.assertFalse(H.configuration(self.names['main'])['RefuseManualStart']);self.blocked_other()
