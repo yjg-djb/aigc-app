@@ -1,0 +1,24 @@
+{
+  "source": "operator-terminal-screenshot",
+  "screenshotSha256": "978815c00e3d49a76a813c7db303a330dd460a45711e1a1a69f4cae9076d2a9d",
+  "archiveSha256": "55dda58735cb91ceaf868f1f70dff5d884300bff5b33f8b0684da39a3400ca79",
+  "manifestSha256": "b2766b48f824a575f06834e1708404bd6ebc97ed25b96f8a19e5ad8513f06b41",
+  "observed": {
+    "credentialFilesOpened": 0,
+    "databaseWrites": 0,
+    "deploymentReady": false,
+    "inheritedFenceFiles": 172,
+    "journalMetadataMatched": true,
+    "pausedTimers": 3,
+    "predecessorDirectories": 2,
+    "predecessorOperations": [
+      "80d960b0-dfbd-4bc3-8fe0-452d5d8f7161",
+      "0934fc6d-5831-4ba9-a8a9-7f1d91f39b52"
+    ],
+    "previousFences": 86,
+    "previousOperationId": "0934fc6d-5831-4ba9-a8a9-7f1d91f39b52",
+    "servicesChanged": false,
+    "status": "restored-handoff-reviewed",
+    "stoppedUnitsVerified": 86
+  }
+}
