@@ -4,7 +4,7 @@
   "toolSha256": "ed631d858f01c9ece4b1f81175239616823b65450f057e8ff54e6e78ed2dddad",
   "targetOperation": "0934fc6d-5831-4ba9-a8a9-7f1d91f39b52",
   "targetColdReceiptScreenshot": "../停服双库核对-0934fc6d/现场双库核验5967.png",
-  "siteServiceStart": "awaiting operator",
+  "siteServiceStart": "0148-services-restored",
   "projectRules": "../../../../../docs/handoff/经验教训与规则.md",
   "environment": "Two independent Linux systemd guests, private networks. Fixture operation and receipt pins, native container storage and separate copies of retained 0148 PG16 datasets; 5967 cold check repeated in each; local storage-provider fixture, TLS 18443 with fixture CA. Site uses port 443 and system trust roots.",
   "testOperation": "73ecb89d-ec87-4944-9924-02a7902894c3",
@@ -27,5 +27,14 @@
     "originalVolumeConsumersZero": true,
     "allThreeBackgroundTimersInactive": true
   },
-  "repeatBothReturnedPreviousReceipt": true
+  "repeatBothReturnedPreviousReceipt": true,
+  "siteServiceStartScreenshot": "现场0148服务恢复5991.png",
+  "0149FailureDiagnosis": {
+    "verifiedArchiveManifest": "6fa7ac7096a7b411b1aab9256638eb46e2fa2487725649c937037ee7294db47c",
+    "location": "staged-owner.py resource_snapshot, line 359, before the first Docker read in this snapshot",
+    "failure": "STAGED_STARTUP_DEADLINE_EXCEEDED",
+    "databaseStartupBudgetSeconds": 180,
+    "localTestsPassed": 20,
+    "clockControlledChecks": "Expiry before the authorization call and expiry on its return give the same reported frame lines 359, 358, 296. Neither case dispatches a Docker query from this resource snapshot. Individual on-host stage timings remain unresolved."
+  }
 }
