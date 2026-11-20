@@ -1,0 +1,31 @@
+{
+  "scope": "Local private-network Linux fixture only",
+  "sourceCommit": "117278e959677ba1d66ffbe22c7f7635c43dc6e5",
+  "siteOperation": "0934fc6d-5831-4ba9-a8a9-7f1d91f39b52",
+  "siteColdCheck": "pending operator execution",
+  "fixtureOperation": "73ecb89d-ec87-4944-9924-02a7902894c3",
+  "checkpointRevision": 5967,
+  "previousColdToolSha256": "e51d4177b637e3ae121b7bb48d12eb0ba7f44a3aa7cf3334115db9353c84dc0a",
+  "handbackToolSha256": "25afb09ad9b227fb4fc238530d17a04ffbbe49537823ccc878415afc3e532fdb",
+  "coldToolSha256": "0105bc481b9f16e6a8683f9d016871ed3cf8a1fb5962009cc72e39c05c7dde10",
+  "fixtureSetup": "Linux systemd guest, local handback module and provenance pins, fixture boot and filesystem metadata, independent Docker snapshot storage, separate copies of saved stopped 0148 PG16 databases",
+  "negativeResult": "APP_LEDGER when testing data from the later-version guest",
+  "positiveResult": {
+    "status": "0148-cold-databases-verified",
+    "ledgerRows": 136,
+    "ledgerHead": "0148_display_payload_erasure_candidate",
+    "allChecksumsMatched": true,
+    "realmAndChangelogReadable": true,
+    "originalVolumeAttachments": 0,
+    "writeQueries": 0,
+    "temporaryCopiesRemoved": true
+  },
+  "repeatReturnedPreviousReceipt": true,
+  "finalStateReadback": {
+    "stoppedRevision": 5967,
+    "threeTimersInactive": true,
+    "bothAdmissionsClosed": true
+  },
+  "launch": "systemd service, output available in journal after reconnect",
+  "projectRulesPath": "docs/handoff/经验教训与规则.md"
+}
