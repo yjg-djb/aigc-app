@@ -27,21 +27,45 @@ def require(ok, code):
     E.require(ok, 'RETAINED_' + code)
 
 
+SINGLE = 'ido-0149-restored-predecessor-v1'
+PAIR = 'ido-0149-restored-predecessors-v2'
+
+
+def validate_predecessor(value):
+    require(type(value) is dict and set(value) ==
+            {'format', 'operationId', 'sourceBundle', 'handoffSha256', 'oldTemplate'}
+            and value['format'] == SINGLE, 'BINDING')
+    require(type(value['operationId']) is str
+            and str(uuid.UUID(value['operationId'])) == value['operationId']
+            and all(type(value[n]) is str and re.fullmatch('[a-f0-9]{64}', value[n])
+                    for n in ('sourceBundle', 'handoffSha256', 'oldTemplate')), 'BINDING_IDENTITY')
+
+
 def binding(raw):
     value = json.loads(raw)
-    require(E.canonical(value) == raw and set(value) ==
-            {'format', 'operationId', 'sourceBundle', 'handoffSha256', 'oldTemplate'}
-            and value['format'] == 'ido-0149-restored-predecessor-v1', 'BINDING')
-    require(str(uuid.UUID(value['operationId'])) == value['operationId']
-            and all(re.fullmatch('[a-f0-9]{64}', value[n]) is not None
-                    for n in ('sourceBundle', 'handoffSha256', 'oldTemplate')), 'BINDING_IDENTITY')
+    require(type(value) is dict and E.canonical(value) == raw, 'BINDING')
+    if value.get('format') == PAIR:
+        require(set(value) == {'format', 'predecessors'} and type(value['predecessors']) is list
+                and len(value['predecessors']) == 2, 'BINDING_PAIR')
+        first, last = value['predecessors']
+        for previous in (first, last):
+            validate_predecessor(previous)
+        require(first['operationId'] != last['operationId'] and first['oldTemplate'] == last['oldTemplate'],
+                'BINDING_PAIR_IDENTITY')
+    else:
+        validate_predecessor(value)
     return value
 
 
 class Handoff:
     def __init__(self, raw):
-        self.bound = binding(raw)
-        self.operation = self.bound['operationId']
+        value = binding(raw)
+        self.parent = None
+        if value['format'] == PAIR:
+            first, value = value['predecessors']
+            self.parent = Handoff(E.canonical(first))
+        self.bound = value
+        self.operation = value['operationId']
         self.work = Path('/var/lib') / ('ido-launch0149-execution-' + uuid.UUID(self.operation).hex)
         self.claim = self.work / '0149-successor-claim.json'
 
@@ -53,7 +77,9 @@ class Handoff:
         if successor is not None:
             require(str(uuid.UUID(successor)) == successor and successor != op, 'SELF_SUCCESSION')
         expected = dict(operationId=op, stateDirectory=str(self.work), bundleSha256=self.bound['sourceBundle'])
-        require(json.loads(E.read(CLAIM, 16384, owner=0, mode=0o400)) == expected, 'CLAIM')
+        claim = CLAIM if self.parent is None else self.parent.claim
+        parent_metadata = None if self.parent is None else self.parent.verify(successor)
+        require(json.loads(E.read(claim, 16384, owner=0, mode=0o400)) == expected, 'CLAIM')
         capsule = json.loads(self.record('capsule.json'))
         require(all(capsule[k] == v for k, v in expected.items()), 'CAPSULE')
         raw = self.record('closed-0148-handoff-intent.json')
@@ -75,13 +101,30 @@ class Handoff:
         metadata = intent['journalMetadata']
         require(type(metadata) is list and len(metadata) == 2 and all(type(row) is list and len(row) == 8
                 and all(type(n) is int for n in row) for row in metadata), 'JOURNAL_METADATA')
+        if self.parent is not None:
+            require(metadata == parent_metadata, 'PARENT_JOURNAL_METADATA')
         return copy.deepcopy(metadata)
+
+    def verify_parent_archive(self):
+        if self.parent is None:
+            return
+        expected = {}
+        for path in (STAGED, JOURNAL):
+            archived = path.with_name(path.name + '.retired-' + uuid.UUID(self.parent.operation).hex)
+            info = archived.lstat()
+            require(archived.resolve(strict=True) == archived and stat.S_ISDIR(info.st_mode)
+                    and info.st_uid == info.st_gid == 0 and not info.st_mode & 0o022, 'PARENT_ARCHIVE')
+            expected[str(path)] = [info.st_dev, info.st_ino]
+        receipt = E.canonical(dict(predecessor=self.parent.operation, directories=expected))
+        for name in ('archive-predecessor-intent.json', 'archive-predecessor-complete.json'):
+            require(self.record(name) == receipt, 'PARENT_ARCHIVE_IDENTITY')
 
     def inspect_directories(self):
         import cooperative_unit_control as C
         import maintenance_journal as M
         import production_release_context as X
         self.verify()
+        self.verify_parent_archive()
         op = self.operation
         previous_intent = json.loads(self.record('closed-0148-handoff-intent.json'))
         plan = json.loads(E.read(JOURNAL/'plan.json', 65536, owner=0))
@@ -144,17 +187,15 @@ class Handoff:
         E.write(private/'archive-predecessor-complete.json',E.canonical(dict(predecessor=self.operation,directories=entries)))
 
 
-class InheritedFences:
-    """Authenticate old systemd stop conditions while leaving them in force."""
-    def __init__(self, handoff, successor):
-        handoff.verify(successor)
+class FenceLayer:
+    """One operation's recorded conditions and their installed files."""
+    def __init__(self, handoff):
         self.root = Path('/var/lib/ido-launch0149-fences-'+handoff.operation)
         self.marker = self.root/'active'
         self.marker_raw = E.read(self.marker,65536,owner=0)
         require(json.loads(self.marker_raw)['operationId']==handoff.operation,'FENCE_MARKER')
         self.overlay = ('[Unit]\nRefuseManualStart=yes\nConditionPathExists=!'+str(self.marker)+'\n').encode()
         self.filename = 'zz-ido-maintenance-'+handoff.operation+'.conf'
-        self.successor = successor
         rows = json.loads(E.read(self.root/'fences-attempt.json',131072,owner=0))['fences']
         self.paths = {}
         for row in rows:
@@ -169,21 +210,35 @@ class InheritedFences:
         for path in self.paths.values():
             require(E.read(path,8192,owner=0,mode=0o644)==self.overlay,'FENCE_BYTES')
 
-    def checked_configuration(self, reader, name):
-        observed = reader(name)
-        if name not in self.paths:
-            return observed
+    def verify_loaded(self, observed, name):
         path = self.paths[name]
-        condition = ['ConditionPathExists',False,True,str(self.marker)]
+        condition = ['ConditionPathExists', False, True, str(self.marker)]
         require(E.read(path,8192,owner=0,mode=0o644)==self.overlay
                 and E.read(self.marker,65536,owner=0)==self.marker_raw,'FENCE_CHANGED')
         require(observed['DropInPaths'].count(str(path))==1 and observed['Conditions'].count(condition)==1
                 and observed['RefuseManualStart'] is True,'OLD_FENCE_NOT_LOADED')
-        # The original source verifier compares the vendor/base configuration.
-        # Consume only the exact old contribution; all other properties remain available for its checks.
+        return str(path), condition
+
+
+class InheritedFences:
+    """Verify every inherited directive against the same systemd response."""
+    def __init__(self, handoff, successor):
+        handoff.verify(successor)
+        history = [handoff] if handoff.parent is None else [handoff.parent, handoff]
+        self.layers = tuple(FenceLayer(previous) for previous in history)
+        self.paths = self.layers[-1].paths
+        require(all(layer.paths.keys() == self.paths.keys() for layer in self.layers), 'FENCE_SET_CHANGED')
+        self.successor = successor
+
+    def checked_configuration(self, reader, name):
+        observed = reader(name)
+        if name not in self.paths:
+            return observed
+        directives = [layer.verify_loaded(observed, name) for layer in self.layers]
         base = copy.deepcopy(observed)
-        base['DropInPaths'].remove(str(path))
-        base['Conditions'].remove(condition)
-        new_overlay = path.with_name('zz-ido-maintenance-'+self.successor+'.conf') if self.successor else None
+        for path, condition in directives:
+            base['DropInPaths'].remove(path)
+            base['Conditions'].remove(condition)
+        new_overlay = self.paths[name].with_name('zz-ido-maintenance-'+self.successor+'.conf') if self.successor else None
         base['RefuseManualStart'] = new_overlay is not None and str(new_overlay) in base['DropInPaths']
         return base

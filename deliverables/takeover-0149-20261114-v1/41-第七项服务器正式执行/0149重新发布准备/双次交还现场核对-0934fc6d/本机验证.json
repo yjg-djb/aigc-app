@@ -1,0 +1,37 @@
+{
+  "baseline": "9caabdc280acfcdd765abd7573ed2ef1a6942954",
+  "candidate": {
+    "archiveBytes": 9333081,
+    "archiveSha256": "55dda58735cb91ceaf868f1f70dff5d884300bff5b33f8b0684da39a3400ca79",
+    "businessSourceCommit": "5b8f22741c25ff07b4ed0a75aa5667d47695ba01",
+    "deploymentReady": false,
+    "extractorSha256": "d3317a390ced21d13582d96a4cb32c718d0c19a4ff6b3049660dec645de3e5b2",
+    "files": 82,
+    "format": "ido-launch0149-execution-artifact-v1",
+    "manifestSha256": "b2766b48f824a575f06834e1708404bd6ebc97ed25b96f8a19e5ad8513f06b41",
+    "mobileBuilds": 0,
+    "serverActions": 0,
+    "status": "packaged-for-rehearsal",
+    "wholePackageRehearsal": false
+  },
+  "serverActionsThisStep": 0,
+  "siteReviewPending": true,
+  "exactCandidateFullReleaseRehearsalPending": true,
+  "linuxRegressionTestsPassed": 176,
+  "linuxRegressionTestsSkipped": 0,
+  "linuxIsolatedSystemd": {
+    "alteredArchiveRejected": true,
+    "claimSetUnchanged": true,
+    "configurationsChecked": 86,
+    "filesAndConditionsVerified": 172,
+    "foreignSiteBindingRejectedByShippedEntry": true,
+    "missingConditionCasesRejected": 6,
+    "operatorCommandChecked": true,
+    "pausedTimersVerified": 3,
+    "productionDeploymentReady": false,
+    "startupDispatches": 0,
+    "status": "isolated-fences-verified"
+  },
+  "archiveByteReproducedFromProject": true,
+  "operatorCommandSha256": "76e87654286271a54e72eb3d652fca21f72a44b774d0182436481bc49b46cc20"
+}

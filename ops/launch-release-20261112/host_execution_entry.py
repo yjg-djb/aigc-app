@@ -90,9 +90,16 @@ def review(E,root,digest):
     from retained_0148 import InheritedFences,TIMERS
     frozen = previous.inspect_directories()
     inherited = InheritedFences(previous,None)
-    for timer in TIMERS:
-        inherited.checked_configuration(H.configuration,timer)
-        need(C.drained(C.observe(timer)), 'PREDECESSOR_TIMER_RUNNING')
+    if previous.parent is None:
+        for timer in TIMERS:
+            inherited.checked_configuration(H.configuration,timer)
+            need(C.drained(C.observe(timer)), 'PREDECESSOR_TIMER_RUNNING')
+    else:
+        names = sorted(inherited.paths)
+        for name in names:
+            inherited.checked_configuration(H.configuration, name)
+        states = C.observe_many(names)
+        need(all(C.drained(states[name]) for name in names), 'PREDECESSOR_UNIT_RUNNING')
     need(not os.path.lexists(previous.claim),'SUCCESSOR_ALREADY_CLAIMED')
     need(J.KEY.parent.resolve(strict=True)==J.KEY.parent and J.JOURNAL.resolve(strict=True)==J.JOURNAL,'JOURNAL_PATHS')
     key_parent=os.open(J.KEY.parent,os.O_DIRECTORY|os.O_RDONLY|os.O_NOFOLLOW)
@@ -104,9 +111,14 @@ def review(E,root,digest):
                  and os.path.samestat(os.fstat(key_parent),J.KEY.parent.lstat()),'JOURNAL_DIRECTORY_CHANGED')
         finally:os.close(journal)
     finally:os.close(key_parent)
-    return dict(status='restored-handoff-reviewed',previousOperationId=previous.operation,
+    result = dict(status='restored-handoff-reviewed',previousOperationId=previous.operation,
                 journalMetadataMatched=True,predecessorDirectories=len(frozen),previousFences=len(inherited.paths),
                 pausedTimers=len(TIMERS),credentialFilesOpened=0,servicesChanged=False,databaseWrites=0,deploymentReady=False)
+    if previous.parent is not None:
+        result.update(predecessorOperations=[previous.parent.operation, previous.operation],
+                      inheritedFenceFiles=sum(len(layer.paths) for layer in inherited.layers),
+                      stoppedUnitsVerified=len(names))
+    return result
 
 def install(E,root,digest,actor):
     _, files = E.verify_bundle(root,digest,linux=True);need(root==Path('/srv/ido-launch0149-execution-'+digest),'INSTALL_DIRECTORY')
