@@ -1,0 +1,1503 @@
+{
+  "deploymentReady": false,
+  "generatedInputEvidenceSha256": "e46476ff06994bbdda45dcf4241a28049bf33237841fdeb25c29fb91355eee79",
+  "localDockerContext": "desktop-linux",
+  "ownerSha256": "8ab028f8847d78434f7d5b3ede04644e9dbbde6145589daba8cb6de4e9657e0e",
+  "productionEvidence": false,
+  "productionRootChannelMeasured": false,
+  "protocolSha256": "0c67ed989cd453846db14b128b27e75ba7209acd8dbff6bd7ae88776820c060f",
+  "realDbOwnerAndJournal": true,
+  "realDocker": true,
+  "realPostgres": true,
+  "rootAuthorizationLatencyInjected": true,
+  "runnerSha256": "59aa85a22262486a4d47acc9f81b2bfc4dafa3dc488fb415326e63e8d4ce5412",
+  "runtimeFixtureFiles": 116,
+  "runtimeFixtureManifestSha256": "c7abedc34d2ece54f58304d2c075c3700f7ebfe17d6d25bff3bae79ed0d1be01",
+  "sourceFixtureOnly": true,
+  "status": "measured",
+  "testSha256": "682328b4a584fa62245174d15ed42080368e9d3b4da6599fe2711fdf753798d5",
+  "sourceCommit": "186aaefc997a3662af0181ad94ec5b7a1c8281f1",
+  "rawProofSha256": "9d50ffb430d11baabfa96a0ff59744050792f1f53526dafcd55ca291cfc86b42",
+  "cleanupReceiptSha256": "24cd4a845ae4c75669e353e037c3eca943f6bdd18106c5448dcf0f5b789eefbd",
+  "cleanup": {
+    "fixtureId": "5c3e66dc521a4d3ea25705a6de93d64b",
+    "localTestVolumesRemoved": true,
+    "productionResourcesTouched": false,
+    "sourceTreeMarkerAndHashesVerified": true,
+    "sourceVolumesRemoved": false,
+    "status": "exact-local-test-resources-removed"
+  },
+  "fixtureCaseSourceSha256": "8d559db705f6a4730d038938e5e823cf9db5f1c7994de646bf4fcd8b953a5c5c",
+  "driverSourceSha256": "b90cdcc61b386b13d84a7482fb7bb0e0cbf5de3062f6d7ef39efe305498c66b7",
+  "siteSampleMs": 8779,
+  "order": [
+    "baseline",
+    "one-site-sample",
+    "sustained-site-sample",
+    "four-seconds-per-grant"
+  ],
+  "cases": [
+    {
+      "case": "baseline",
+      "clock": "wall-monotonic",
+      "closedMs": 12195,
+      "finalPhase": "stopped",
+      "firstStopGrantMs": 9290,
+      "fixtureVolumesUnchangedAndDetached": true,
+      "grantCount": 69,
+      "grants": [
+        {
+          "atMs": 14,
+          "boundRoles": [],
+          "durationMs": 0,
+          "role": null
+        },
+        {
+          "atMs": 98,
+          "boundRoles": [],
+          "durationMs": 0,
+          "role": null
+        },
+        {
+          "atMs": 98,
+          "boundRoles": [],
+          "durationMs": 0,
+          "role": null
+        },
+        {
+          "atMs": 200,
+          "boundRoles": [],
+          "durationMs": 0,
+          "role": null
+        },
+        {
+          "atMs": 340,
+          "boundRoles": [],
+          "durationMs": 0,
+          "role": null
+        },
+        {
+          "atMs": 365,
+          "boundRoles": [],
+          "durationMs": 0,
+          "role": "app-data"
+        },
+        {
+          "atMs": 392,
+          "boundRoles": [],
+          "durationMs": 0,
+          "role": "app-data"
+        },
+        {
+          "atMs": 445,
+          "boundRoles": [],
+          "durationMs": 0,
+          "role": "app-data"
+        },
+        {
+          "atMs": 471,
+          "boundRoles": [],
+          "durationMs": 0,
+          "role": "identity-data"
+        },
+        {
+          "atMs": 497,
+          "boundRoles": [],
+          "durationMs": 0,
+          "role": "identity-data"
+        },
+        {
+          "atMs": 551,
+          "boundRoles": [],
+          "durationMs": 0,
+          "role": "identity-data"
+        },
+        {
+          "atMs": 575,
+          "boundRoles": [],
+          "durationMs": 0,
+          "role": "app-db"
+        },
+        {
+          "atMs": 690,
+          "boundRoles": [],
+          "durationMs": 0,
+          "role": "app-db"
+        },
+        {
+          "atMs": 691,
+          "boundRoles": [],
+          "durationMs": 0,
+          "role": "app-db"
+        },
+        {
+          "atMs": 749,
+          "boundRoles": [],
+          "durationMs": 0,
+          "role": "app-db"
+        },
+        {
+          "atMs": 853,
+          "boundRoles": [],
+          "durationMs": 0,
+          "role": "app-db"
+        },
+        {
+          "atMs": 874,
+          "boundRoles": [],
+          "durationMs": 0,
+          "role": "app-db"
+        },
+        {
+          "atMs": 896,
+          "boundRoles": [],
+          "durationMs": 0,
+          "role": "app-db"
+        },
+        {
+          "atMs": 1114,
+          "boundRoles": [],
+          "durationMs": 0,
+          "role": "app-db"
+        },
+        {
+          "atMs": 1172,
+          "boundRoles": [],
+          "durationMs": 0,
+          "role": "app-db"
+        },
+        {
+          "atMs": 1214,
+          "boundRoles": [
+            "app-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 1309,
+          "boundRoles": [
+            "app-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 1310,
+          "boundRoles": [
+            "app-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 1363,
+          "boundRoles": [
+            "app-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 1481,
+          "boundRoles": [
+            "app-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 1504,
+          "boundRoles": [
+            "app-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 1526,
+          "boundRoles": [
+            "app-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 1672,
+          "boundRoles": [
+            "app-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 1736,
+          "boundRoles": [
+            "app-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 1770,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 1771,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "app-db"
+        },
+        {
+          "atMs": 1774,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "app-db"
+        },
+        {
+          "atMs": 1999,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "app-db"
+        },
+        {
+          "atMs": 2234,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "app-db"
+        },
+        {
+          "atMs": 2473,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "app-db"
+        },
+        {
+          "atMs": 2706,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "app-db"
+        },
+        {
+          "atMs": 2940,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "app-db"
+        },
+        {
+          "atMs": 3173,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "app-db"
+        },
+        {
+          "atMs": 3409,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "app-db"
+        },
+        {
+          "atMs": 3640,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "app-db"
+        },
+        {
+          "atMs": 3871,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "app-db"
+        },
+        {
+          "atMs": 4103,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "app-db"
+        },
+        {
+          "atMs": 4341,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "app-db"
+        },
+        {
+          "atMs": 4582,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "app-db"
+        },
+        {
+          "atMs": 4824,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "app-db"
+        },
+        {
+          "atMs": 5061,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "app-db"
+        },
+        {
+          "atMs": 5298,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "app-db"
+        },
+        {
+          "atMs": 5349,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 5351,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 5579,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 5810,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 6037,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 6265,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 6502,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 6729,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 6955,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 7187,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 7412,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 7645,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 7875,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 8100,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 8329,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 8557,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 8783,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 9010,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 9033,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 9115,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 9115,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 9145,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        }
+      ],
+      "healthyDatabases": 2,
+      "operations": [
+        {
+          "command": "network create",
+          "doneMs": 444
+        },
+        {
+          "command": "network create",
+          "doneMs": 550
+        },
+        {
+          "command": "container create",
+          "doneMs": 1114
+        },
+        {
+          "command": "container create",
+          "doneMs": 1671
+        }
+      ],
+      "originalStartupSeconds": 180,
+      "readyMs": 9242,
+      "refusal": null
+    },
+    {
+      "case": "one-site-sample",
+      "clock": "wall-monotonic",
+      "closedMs": 15831,
+      "finalPhase": "stopped",
+      "firstStopGrantMs": 13413,
+      "fixtureVolumesUnchangedAndDetached": true,
+      "grantCount": 50,
+      "grants": [
+        {
+          "atMs": 12,
+          "boundRoles": [],
+          "durationMs": 0,
+          "role": null
+        },
+        {
+          "atMs": 76,
+          "boundRoles": [],
+          "durationMs": 0,
+          "role": null
+        },
+        {
+          "atMs": 77,
+          "boundRoles": [],
+          "durationMs": 0,
+          "role": null
+        },
+        {
+          "atMs": 168,
+          "boundRoles": [],
+          "durationMs": 0,
+          "role": null
+        },
+        {
+          "atMs": 283,
+          "boundRoles": [],
+          "durationMs": 0,
+          "role": null
+        },
+        {
+          "atMs": 306,
+          "boundRoles": [],
+          "durationMs": 0,
+          "role": "app-data"
+        },
+        {
+          "atMs": 327,
+          "boundRoles": [],
+          "durationMs": 0,
+          "role": "app-data"
+        },
+        {
+          "atMs": 410,
+          "boundRoles": [],
+          "durationMs": 0,
+          "role": "app-data"
+        },
+        {
+          "atMs": 433,
+          "boundRoles": [],
+          "durationMs": 0,
+          "role": "identity-data"
+        },
+        {
+          "atMs": 458,
+          "boundRoles": [],
+          "durationMs": 0,
+          "role": "identity-data"
+        },
+        {
+          "atMs": 511,
+          "boundRoles": [],
+          "durationMs": 0,
+          "role": "identity-data"
+        },
+        {
+          "atMs": 534,
+          "boundRoles": [],
+          "durationMs": 0,
+          "role": "app-db"
+        },
+        {
+          "atMs": 630,
+          "boundRoles": [],
+          "durationMs": 0,
+          "role": "app-db"
+        },
+        {
+          "atMs": 631,
+          "boundRoles": [],
+          "durationMs": 0,
+          "role": "app-db"
+        },
+        {
+          "atMs": 692,
+          "boundRoles": [],
+          "durationMs": 0,
+          "role": "app-db"
+        },
+        {
+          "atMs": 812,
+          "boundRoles": [],
+          "durationMs": 0,
+          "role": "app-db"
+        },
+        {
+          "atMs": 833,
+          "boundRoles": [],
+          "durationMs": 0,
+          "role": "app-db"
+        },
+        {
+          "atMs": 857,
+          "boundRoles": [],
+          "durationMs": 0,
+          "role": "app-db"
+        },
+        {
+          "atMs": 1001,
+          "boundRoles": [],
+          "durationMs": 0,
+          "role": "app-db"
+        },
+        {
+          "atMs": 1040,
+          "boundRoles": [],
+          "durationMs": 0,
+          "role": "app-db"
+        },
+        {
+          "atMs": 1096,
+          "boundRoles": [
+            "app-db"
+          ],
+          "durationMs": 8779,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 9960,
+          "boundRoles": [
+            "app-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 9961,
+          "boundRoles": [
+            "app-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 10019,
+          "boundRoles": [
+            "app-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 10119,
+          "boundRoles": [
+            "app-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 10136,
+          "boundRoles": [
+            "app-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 10153,
+          "boundRoles": [
+            "app-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 10320,
+          "boundRoles": [
+            "app-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 10367,
+          "boundRoles": [
+            "app-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 10409,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 10413,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "app-db"
+        },
+        {
+          "atMs": 10417,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "app-db"
+        },
+        {
+          "atMs": 10655,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "app-db"
+        },
+        {
+          "atMs": 10884,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "app-db"
+        },
+        {
+          "atMs": 11107,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "app-db"
+        },
+        {
+          "atMs": 11325,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "app-db"
+        },
+        {
+          "atMs": 11550,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "app-db"
+        },
+        {
+          "atMs": 11775,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "app-db"
+        },
+        {
+          "atMs": 11796,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 11798,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 12027,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 12249,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 12476,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 1,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 12698,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 12920,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 13144,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 13168,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 13270,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 13270,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 13293,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 0,
+          "role": "identity-db"
+        }
+      ],
+      "healthyDatabases": 2,
+      "operations": [
+        {
+          "command": "network create",
+          "doneMs": 409
+        },
+        {
+          "command": "network create",
+          "doneMs": 509
+        },
+        {
+          "command": "container create",
+          "doneMs": 1000
+        },
+        {
+          "command": "container create",
+          "doneMs": 10319
+        }
+      ],
+      "originalStartupSeconds": 180,
+      "readyMs": 13377,
+      "refusal": null
+    },
+    {
+      "case": "sustained-site-sample",
+      "clock": "wall-monotonic",
+      "closedMs": 189601,
+      "finalPhase": "stopped",
+      "firstStopGrantMs": 186472,
+      "fixtureVolumesUnchangedAndDetached": true,
+      "grantCount": 21,
+      "grants": [
+        {
+          "atMs": 11,
+          "boundRoles": [],
+          "durationMs": 8780,
+          "role": null
+        },
+        {
+          "atMs": 8860,
+          "boundRoles": [],
+          "durationMs": 8779,
+          "role": null
+        },
+        {
+          "atMs": 17641,
+          "boundRoles": [],
+          "durationMs": 8780,
+          "role": null
+        },
+        {
+          "atMs": 26657,
+          "boundRoles": [],
+          "durationMs": 8779,
+          "role": null
+        },
+        {
+          "atMs": 35632,
+          "boundRoles": [],
+          "durationMs": 8780,
+          "role": null
+        },
+        {
+          "atMs": 44436,
+          "boundRoles": [],
+          "durationMs": 8779,
+          "role": "app-data"
+        },
+        {
+          "atMs": 53260,
+          "boundRoles": [],
+          "durationMs": 8779,
+          "role": "app-data"
+        },
+        {
+          "atMs": 62128,
+          "boundRoles": [],
+          "durationMs": 8779,
+          "role": "app-data"
+        },
+        {
+          "atMs": 70954,
+          "boundRoles": [],
+          "durationMs": 8779,
+          "role": "identity-data"
+        },
+        {
+          "atMs": 79795,
+          "boundRoles": [],
+          "durationMs": 8779,
+          "role": "identity-data"
+        },
+        {
+          "atMs": 88694,
+          "boundRoles": [],
+          "durationMs": 8780,
+          "role": "identity-data"
+        },
+        {
+          "atMs": 97550,
+          "boundRoles": [],
+          "durationMs": 8780,
+          "role": "app-db"
+        },
+        {
+          "atMs": 106559,
+          "boundRoles": [],
+          "durationMs": 8780,
+          "role": "app-db"
+        },
+        {
+          "atMs": 115342,
+          "boundRoles": [],
+          "durationMs": 8780,
+          "role": "app-db"
+        },
+        {
+          "atMs": 124235,
+          "boundRoles": [],
+          "durationMs": 8779,
+          "role": "app-db"
+        },
+        {
+          "atMs": 133282,
+          "boundRoles": [],
+          "durationMs": 8780,
+          "role": "app-db"
+        },
+        {
+          "atMs": 142104,
+          "boundRoles": [],
+          "durationMs": 8780,
+          "role": "app-db"
+        },
+        {
+          "atMs": 150935,
+          "boundRoles": [],
+          "durationMs": 8779,
+          "role": "app-db"
+        },
+        {
+          "atMs": 160010,
+          "boundRoles": [],
+          "durationMs": 8779,
+          "role": "app-db"
+        },
+        {
+          "atMs": 168863,
+          "boundRoles": [],
+          "durationMs": 8779,
+          "role": "app-db"
+        },
+        {
+          "atMs": 177682,
+          "boundRoles": [
+            "app-db"
+          ],
+          "durationMs": 8779,
+          "role": "identity-db"
+        }
+      ],
+      "healthyDatabases": 0,
+      "operations": [
+        {
+          "command": "network create",
+          "doneMs": 62127
+        },
+        {
+          "command": "network create",
+          "doneMs": 88693
+        },
+        {
+          "command": "container create",
+          "doneMs": 160007
+        }
+      ],
+      "originalStartupSeconds": 180,
+      "readyMs": null,
+      "refusal": "STAGED_STARTUP_DEADLINE_EXCEEDED"
+    },
+    {
+      "case": "four-seconds-per-grant",
+      "clock": "wall-monotonic",
+      "closedMs": 158249,
+      "finalPhase": "stopped",
+      "firstStopGrantMs": 155305,
+      "fixtureVolumesUnchangedAndDetached": true,
+      "grantCount": 38,
+      "grants": [
+        {
+          "atMs": 22,
+          "boundRoles": [],
+          "durationMs": 4000,
+          "role": null
+        },
+        {
+          "atMs": 4177,
+          "boundRoles": [],
+          "durationMs": 4001,
+          "role": null
+        },
+        {
+          "atMs": 8181,
+          "boundRoles": [],
+          "durationMs": 4000,
+          "role": null
+        },
+        {
+          "atMs": 12365,
+          "boundRoles": [],
+          "durationMs": 4001,
+          "role": null
+        },
+        {
+          "atMs": 16671,
+          "boundRoles": [],
+          "durationMs": 4001,
+          "role": null
+        },
+        {
+          "atMs": 20738,
+          "boundRoles": [],
+          "durationMs": 4001,
+          "role": "app-data"
+        },
+        {
+          "atMs": 24804,
+          "boundRoles": [],
+          "durationMs": 4001,
+          "role": "app-data"
+        },
+        {
+          "atMs": 28926,
+          "boundRoles": [],
+          "durationMs": 4000,
+          "role": "app-data"
+        },
+        {
+          "atMs": 32957,
+          "boundRoles": [],
+          "durationMs": 4000,
+          "role": "identity-data"
+        },
+        {
+          "atMs": 36987,
+          "boundRoles": [],
+          "durationMs": 4001,
+          "role": "identity-data"
+        },
+        {
+          "atMs": 41080,
+          "boundRoles": [],
+          "durationMs": 4001,
+          "role": "identity-data"
+        },
+        {
+          "atMs": 45131,
+          "boundRoles": [],
+          "durationMs": 4000,
+          "role": "app-db"
+        },
+        {
+          "atMs": 49238,
+          "boundRoles": [],
+          "durationMs": 4000,
+          "role": "app-db"
+        },
+        {
+          "atMs": 53241,
+          "boundRoles": [],
+          "durationMs": 4000,
+          "role": "app-db"
+        },
+        {
+          "atMs": 57338,
+          "boundRoles": [],
+          "durationMs": 4001,
+          "role": "app-db"
+        },
+        {
+          "atMs": 61568,
+          "boundRoles": [],
+          "durationMs": 4001,
+          "role": "app-db"
+        },
+        {
+          "atMs": 65635,
+          "boundRoles": [],
+          "durationMs": 4000,
+          "role": "app-db"
+        },
+        {
+          "atMs": 69703,
+          "boundRoles": [],
+          "durationMs": 4000,
+          "role": "app-db"
+        },
+        {
+          "atMs": 73901,
+          "boundRoles": [],
+          "durationMs": 4000,
+          "role": "app-db"
+        },
+        {
+          "atMs": 77959,
+          "boundRoles": [],
+          "durationMs": 4000,
+          "role": "app-db"
+        },
+        {
+          "atMs": 82012,
+          "boundRoles": [
+            "app-db"
+          ],
+          "durationMs": 4000,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 86159,
+          "boundRoles": [
+            "app-db"
+          ],
+          "durationMs": 4000,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 90161,
+          "boundRoles": [
+            "app-db"
+          ],
+          "durationMs": 4000,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 94248,
+          "boundRoles": [
+            "app-db"
+          ],
+          "durationMs": 4000,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 98370,
+          "boundRoles": [
+            "app-db"
+          ],
+          "durationMs": 4000,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 102391,
+          "boundRoles": [
+            "app-db"
+          ],
+          "durationMs": 4000,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 106426,
+          "boundRoles": [
+            "app-db"
+          ],
+          "durationMs": 4001,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 110595,
+          "boundRoles": [
+            "app-db"
+          ],
+          "durationMs": 4001,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 114635,
+          "boundRoles": [
+            "app-db"
+          ],
+          "durationMs": 4001,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 118696,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 4000,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 122697,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 4001,
+          "role": "app-db"
+        },
+        {
+          "atMs": 126708,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 4000,
+          "role": "app-db"
+        },
+        {
+          "atMs": 130781,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 4000,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 134784,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 4001,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 138820,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 4001,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 143039,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 4000,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 147041,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 4000,
+          "role": "identity-db"
+        },
+        {
+          "atMs": 151077,
+          "boundRoles": [
+            "app-db",
+            "identity-db"
+          ],
+          "durationMs": 4000,
+          "role": "identity-db"
+        }
+      ],
+      "healthyDatabases": 2,
+      "operations": [
+        {
+          "command": "network create",
+          "doneMs": 28925
+        },
+        {
+          "command": "network create",
+          "doneMs": 41080
+        },
+        {
+          "command": "container create",
+          "doneMs": 73900
+        },
+        {
+          "command": "container create",
+          "doneMs": 110595
+        }
+      ],
+      "originalStartupSeconds": 180,
+      "readyMs": 155229,
+      "refusal": null
+    }
+  ]
+}
