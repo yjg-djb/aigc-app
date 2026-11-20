@@ -74,14 +74,15 @@ class OwnerUnitStart:
             # The snapshots never claimed cross-unit atomicity; source/lease/window
             # checks bracket them exactly as for the previous sequential reads.
             configuration_reader = c.configuration_reader or H.configuration
-            def observe(row):
-                name = row['name']
-                cfg = configuration_reader(name) if configuration else None
-                needs_state=(row['control'] in ('fence','stop') and name!=self.main) or (
-                    self.loaded and name==self.main and not self.dispatched)
-                return name,(cfg,C.observe(name) if needs_state else None)
-            with ThreadPoolExecutor(max_workers=min(8,len(c.contract['units']))) as pool:
-                observed_units=dict(pool.map(observe,c.contract['units']))
+            names = [row['name'] for row in c.contract['units']]
+            configurations = {}
+            if configuration:
+                with ThreadPoolExecutor(max_workers=min(8, len(names))) as pool:
+                    configurations = dict(zip(names, pool.map(configuration_reader, names)))
+            state_names = [row['name'] for row in c.contract['units']
+                           if (row['control'] in ('fence','stop') and row['name'] != self.main)
+                           or (row['name'] == self.main and self.loaded and not self.dispatched)]
+            states = C.observe_many(state_names)
             for path,digest in c.contract['sources'].items():require(M.sha(H.read(path))==digest,'OLD_SOURCE_CHANGED')
             require(set(os.listdir(c.root))==set(c.known),'FENCE_RECORD_SET')
             for name,raw in c.known.items():require(H.read(c.root/name)==raw,'FENCE_RECORD_CHANGED')
@@ -106,19 +107,19 @@ class OwnerUnitStart:
                     # A drained, never-started selection reports disabled even when
                     # its pinned drop-in configures a positive interval. After the
                     # start dispatch the exact selected positive interval is required.
-                    require(C.drained(observed_units[name][1]),'UNEXPECTED_START')
+                    require(C.drained(states[name]),'UNEXPECTED_START')
                     expected['service']['WatchdogUSec']=0
                 if runtime_dropin is not None and name==self.main:
                     expected['DropInPaths']=sorted(expected['DropInPaths']+[str(runtime_dropin[0])],key=lambda p:Path(p).name)
                 if configuration:
-                    observed=observed_units[name][0]
+                    observed=configurations[name]
                     if not self.loaded:
                         expected=H.stopped_configuration(name,expected,observed)
                     if observed!=expected:
                         self.mismatch=dict(unit=name,fields=[k for k in set(observed)|set(expected) if observed.get(k)!=expected.get(k)])
                         raise ValueError('OWNER_START_LOADED_CONFIGURATION')
                 if row['control'] in ('fence','stop') and name!=self.main:
-                    require(C.drained(observed_units[name][1]),'OTHER_WRITER_RUNNING')
+                    require(C.drained(states[name]),'OTHER_WRITER_RUNNING')
             if runtime_dropin is not None:require(H.read(runtime_dropin[0])==runtime_dropin[1],'RUNTIME_DROPIN_CHANGED')
             self.authority();return True
 

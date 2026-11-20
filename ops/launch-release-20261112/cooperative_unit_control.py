@@ -271,8 +271,9 @@ class UnitLedger:
 
 
 def command(args, timeout=30, *, allowed_stops=()):
-    read = (len(args) == 4 and args[:3] == ['show', '--property='+','.join(FIELDS), '--']
-            and (unit_name(args[3], 'service') or unit_name(args[3], 'timer')))
+    read = (4 <= len(args) <= 19 and args[:3] == ['show', '--property='+','.join(FIELDS), '--']
+            and all(unit_name(name,'service') or unit_name(name,'timer') for name in args[3:])
+            and len(set(args[3:])) == len(args[3:]))
     stop = len(args) == 4 and args[:3] == ['stop', '--no-block', '--'] and args[3] in allowed_stops
     require(read or stop, 'COOPERATIVE_COMMAND_SCOPE')
     value = subprocess.run(['/usr/bin/systemctl', '--no-pager', *args], stdin=subprocess.DEVNULL,
@@ -307,10 +308,36 @@ def cgroup_empty(group):
 def observe(name):
     require(unit_name(name, 'service') or unit_name(name, 'timer'), 'COOPERATIVE_UNIT_NAME')
     raw = command(['show', '--property='+','.join(FIELDS), '--', name])
+    return observation(name, parse_show(raw.decode('utf-8')))
+
+
+def parse_show(block):
     rows = {}
-    for line in raw.decode('utf-8').splitlines():
+    for line in block.splitlines():
         key, sep, value = line.partition('=')
         require(sep == '=' and key in FIELDS and key not in rows, 'COOPERATIVE_SHOW_SCHEMA'); rows[key] = value
+    return rows
+
+
+def observe_many(names):
+    """Read only explicit units. Recheck membership, PID and cgroup for every observation."""
+    require(type(names) is list and len(names) <= 128 and all(unit_name(n,'service') or unit_name(n,'timer') for n in names)
+            and len(set(names)) == len(names), 'COOPERATIVE_UNIT_SET')
+    result = {}
+    for start in range(0, len(names), 16):
+        group = names[start:start+16]
+        raw = command(['show', '--property='+','.join(FIELDS), '--', *group])
+        blocks = raw.decode('utf-8').rstrip('\n').split('\n\n')
+        require(len(blocks)==len(group), 'COOPERATIVE_SHOW_MEMBERS')
+        for block in blocks:
+            rows = parse_show(block)
+            name = rows.get('Id')
+            require(name in group and name not in result, 'COOPERATIVE_SHOW_MEMBERS')
+            result[name] = observation(name, rows)
+    return result
+
+
+def observation(name, rows):
     optional = {'MainPID','ControlPID','ControlGroup'} if name.endswith('.timer') else set()
     require((set(FIELDS)-optional).issubset(rows) and rows['Id'] == name, 'COOPERATIVE_SHOW_BINDING')
     if name.endswith('.timer'): rows.setdefault('ControlGroup','')

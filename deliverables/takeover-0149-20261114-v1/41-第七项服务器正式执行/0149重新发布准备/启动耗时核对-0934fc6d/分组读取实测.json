@@ -1,0 +1,67 @@
+{
+  "kind": "paired-systemd-read-benchmark",
+  "configurationCount": 88,
+  "stateCount": 86,
+  "numTimers": 43,
+  "pool": 8,
+  "pairs": 8,
+  "privateGuest": true,
+  "deploymentReady": false,
+  "stateOnly": {
+    "ms": {
+      "original": [
+        426.141,
+        518.853,
+        771.004,
+        498.515,
+        461.16,
+        626.303,
+        514.726,
+        612.483
+      ],
+      "candidate": [
+        328.246,
+        297.676,
+        393.481,
+        463.667,
+        394.058,
+        477.287,
+        389.503,
+        334.134
+      ]
+    },
+    "medianMs": {
+      "original": 516.7895,
+      "candidate": 391.49199999999996
+    }
+  },
+  "configAndState": {
+    "ms": {
+      "original": [
+        863.009,
+        684.014,
+        678.804,
+        745.338,
+        682.342,
+        682.732,
+        735.993,
+        953.649
+      ],
+      "candidate": [
+        551.98,
+        559.861,
+        550.585,
+        573.655,
+        555.868,
+        549.143,
+        794.441,
+        572.688
+      ]
+    },
+    "medianMs": {
+      "original": 710.0035,
+      "candidate": 557.8645
+    }
+  },
+  "exactStableOutput": true
+}
