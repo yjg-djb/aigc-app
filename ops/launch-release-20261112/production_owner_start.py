@@ -98,6 +98,10 @@ class MaintenanceOwnerStart:
         self.used = True
         self._guard()
         require(self.journal.snapshot()['revision'] == 10, 'HANDOFF_REQUIRED')
+        marker = None
+        if self.s.get('synchronizeDatabaseStart') is True:
+            marker = Path(self.s['endpoint']).with_name(K.DATABASE_VERIFICATION_MARKER)
+            require(not os.path.lexists(marker), 'START_MARKER_EXISTS')
         token = self.journal.attempt('start-maintenance-db')
         self.journal.authorize_dispatch(token)
         self.transition.dispatch(token)
@@ -116,6 +120,11 @@ class MaintenanceOwnerStart:
                               lambda *_: self.transition.verify())
         token = self.journal.attempt('verify-maintenance-db')
         self.journal.authorize_dispatch(token)
+        if marker is not None:
+            require(time.monotonic() < deadline, 'START_UNCONFIRMED')
+            # The operation owns a fresh root-only marker in its unique socket directory.
+            # mkdir publishes it atomically. The next socket request still checks every grant.
+            marker.mkdir(mode=0o700)
         serve_until('ready')
         self.journal.complete(token, 'confirmed', M.sha(M.canonical(self.server.ready)),
             lambda *_: self.transition.verify() and self.verify_ready(self.resources.read_state(self.newer)) == self.server.ready)
@@ -203,7 +212,9 @@ def render_package(newer, plan, configurations, sources, process, *, business=Fa
         main=A.K.MAIN, recovery=A.K.RECOVERY, uid=1000, gid=1000, rootProcess=copy.deepcopy(process), endpoint=str(endpoint))
     capsule = dict(format='ido-launch0149-owner-entry-v2' if business else 'ido-launch0149-owner-entry-v1', selection=s,
         sources={n:dict(bytes=len(b),sha256=M.sha(b)) for n,b in sorted(sources.items())})
-    if business: capsule['maintenance'] = 'selected_maintenance.py'
+    if business:
+        s['synchronizeDatabaseStart'] = True
+        capsule['maintenance'] = 'selected_maintenance.py'
     raw = M.canonical(capsule)
     argv = ['/usr/bin/python3', '-I', '-B', str(package/'staged_service_entry.py')]
     run = argv + ['run', str(package/'capsule.json'), M.sha(raw)]

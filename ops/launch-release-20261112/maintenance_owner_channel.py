@@ -15,6 +15,7 @@ import time
 LIMIT=16384
 CUSTODY_LIMIT=131072
 FORMAT='ido-launch0149-maintenance-owner-channel-v1'
+DATABASE_VERIFICATION_MARKER = 'db-verification-started'
 
 
 def require(ok,code):
@@ -74,6 +75,30 @@ RECOVERY_REPLY_SECONDS = 45
 
 class Client:
     def __init__(self,selection,recheck):self.s=selection;self.recheck=recheck
+    def authorize_database_start(self, state, startup_seconds, cancelled):
+        """Identify the owner, wait for root to journal the start, then get a fresh grant."""
+        deadline = time.monotonic() + startup_seconds
+        require(not cancelled(), 'START_CANCELLED')
+        self.request('run', state)
+        marker = Path(self.s['endpoint']).with_name(DATABASE_VERIFICATION_MARKER)
+        root = self.s['rootProcess']
+        while True:
+            require(not cancelled(), 'START_CANCELLED')
+            require(time.monotonic() < deadline, 'START_WINDOW_EXPIRED')
+            require(process(root['pid']) == root, 'ROOT_PEER')
+            try:
+                info = marker.lstat()
+            except FileNotFoundError:
+                time.sleep(min(.25, max(0, deadline - time.monotonic())))
+                continue
+            require(stat.S_ISDIR(info.st_mode) and info.st_uid == info.st_gid == 0
+                    and stat.S_IMODE(info.st_mode) == 0o700, 'START_MARKER')
+            break
+        require(not cancelled() and time.monotonic() < deadline, 'START_WINDOW_CLOSED')
+        decision = self.request('run', state)
+        require(not cancelled() and time.monotonic() < deadline, 'START_WINDOW_CLOSED')
+        return decision
+
     def wait_for_guardian(self, endpoint, expires_at, check_owner):
         """Wait locally before sending a single continuation request.
 

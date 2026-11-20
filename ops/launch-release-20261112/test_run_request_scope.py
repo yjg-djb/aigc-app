@@ -195,7 +195,7 @@ class RunScopeTests(unittest.TestCase):
 
 class StartupFailureTests(unittest.TestCase):
     def test_observed_peer_with_failed_reply_cannot_confirm_startup_step(self):
-        owner=object.__new__(S.MaintenanceOwnerStart);owner.used=False;owner._guard=lambda:True
+        owner=object.__new__(S.MaintenanceOwnerStart);owner.s={};owner.used=False;owner._guard=lambda:True
         owner.journal=types.SimpleNamespace(snapshot=lambda:{'revision':10},attempt=Mock(return_value=object()),authorize_dispatch=Mock(),complete=Mock())
         owner.transition=types.SimpleNamespace(dispatch=Mock(),verify=Mock(return_value=True))
         server=types.SimpleNamespace(enabled=False,failed=False,process=None,ready=None)

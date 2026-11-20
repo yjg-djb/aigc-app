@@ -82,7 +82,9 @@ def main():
     else:
         stop=threading.Event()
         for sig in (signal.SIGTERM,signal.SIGINT):signal.signal(sig,lambda *_:stop.set())
+        synchronize_start = s.get('synchronizeDatabaseStart') is True
         def guarded(action,state):
+            nonlocal synchronize_start
             # Do not start another maintenance command after an observed stop.
             # Stop-only ownership verification remains independently available.
             if action=='run' and stop.is_set():raise ValueError('STAGED_CANCELLED')
@@ -93,7 +95,13 @@ def main():
                     decision=runtime_guard(state)
                     require(type(decision) is bool,'RUNTIME_GUARD_RESULT')
                     if decision:return True
-            return client.guard(action,state)
+            if action == 'run' and synchronize_start:
+                synchronize_start = False
+                decision = client.authorize_database_start(state, plan['startupTimeoutSeconds'], stop.is_set)
+            else:
+                decision = client.guard(action,state)
+            if action == 'run' and stop.is_set():raise ValueError('STAGED_CANCELLED')
+            return decision
         class Notify(R.Notifier):
             database_ready_reported=False
             def send(self,value):
