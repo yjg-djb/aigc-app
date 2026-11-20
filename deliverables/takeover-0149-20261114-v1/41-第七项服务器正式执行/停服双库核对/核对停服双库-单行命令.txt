@@ -1,0 +1,1 @@
+(set -o pipefail; /usr/bin/head -c 32769 -- /home/ecs-user/0149-package/check-0148-cold-databases.py | sudo /usr/bin/python3 -I -B -c 'import hashlib,sys;b=sys.stdin.buffer.read(32769);hashlib.sha256(b).hexdigest()=="e51d4177b637e3ae121b7bb48d12eb0ba7f44a3aa7cf3334115db9353c84dc0a" or sys.exit("COLD_CHECK_DIGEST_MISMATCH");exec(compile(b,"cold-db-check","exec"))')

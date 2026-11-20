@@ -1,0 +1,62 @@
+{
+  "exercise": "isolated-post-0148-handback-db-check",
+  "scriptSha256": "e51d4177b637e3ae121b7bb48d12eb0ba7f44a3aa7cf3334115db9353c84dc0a",
+  "localFixtureDifferences": [
+    "fixture operation, bundle, revisions and runtime template",
+    "local volume and boot identities",
+    "fixture prior active timer set empty"
+  ],
+  "positive": {
+    "status": "0148-cold-databases-verified",
+    "operationId": "eea73ae9-ebd7-4b3a-a8a1-7ffe1a158448",
+    "stateRevision": 1019,
+    "handoffReceiptSha256": "e2c274c9731497ce4ff72f6fa16292603f3f48be654df14ce003c8a4da25b1c5",
+    "databases": {
+      "app-db": {
+        "ledgerRows": 136,
+        "ledgerHead": "0148_display_payload_erasure_candidate",
+        "allChecksumsMatched": true,
+        "sourceTreeSha256": "c5b3b2283a974a8a88e7e10830308ee6bed7253e79fe8b29efec3e644d21462d"
+      },
+      "identity-db": {
+        "realmAndChangelogReadable": true,
+        "sourceTreeSha256": "72909cf2c68ae6c5502efd1f98b9bcb44fbd03167ea2be997baa1889540de5af"
+      }
+    },
+    "admissionClosed": true,
+    "originalVolumeAttachments": 0,
+    "writeQueries": 0,
+    "temporaryCopiesRemoved": true,
+    "deploymentReady": false
+  },
+  "changedReference": {
+    "status": "cold-check-incomplete",
+    "reason": "APP_LEDGER",
+    "deploymentReady": false
+  },
+  "repeat": {
+    "admissionClosed": true,
+    "databases": {
+      "app-db": {
+        "allChecksumsMatched": true,
+        "ledgerHead": "0148_display_payload_erasure_candidate",
+        "ledgerRows": 136,
+        "sourceTreeSha256": "c5b3b2283a974a8a88e7e10830308ee6bed7253e79fe8b29efec3e644d21462d"
+      },
+      "identity-db": {
+        "realmAndChangelogReadable": true,
+        "sourceTreeSha256": "72909cf2c68ae6c5502efd1f98b9bcb44fbd03167ea2be997baa1889540de5af"
+      }
+    },
+    "deploymentReady": false,
+    "handoffReceiptSha256": "e2c274c9731497ce4ff72f6fa16292603f3f48be654df14ce003c8a4da25b1c5",
+    "operationId": "eea73ae9-ebd7-4b3a-a8a1-7ffe1a158448",
+    "originalVolumeAttachments": 0,
+    "stateRevision": 1019,
+    "status": "0148-cold-databases-verified",
+    "temporaryCopiesRemoved": true,
+    "writeQueries": 0,
+    "previouslyRecorded": true
+  },
+  "productionDatabaseVerificationPending": true
+}
