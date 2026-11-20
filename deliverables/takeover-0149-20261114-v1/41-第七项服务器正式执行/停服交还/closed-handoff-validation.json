@@ -1,0 +1,23 @@
+{
+  "format": "ido-stopped-0148-handback-validation-v1",
+  "operatorScreenshotSha256": "7bc8812055c4232b0efe3db9c838dea93bbd97fbb6fced307dd0786b101fe3dc",
+  "productionOperation": "80d960b0-dfbd-4bc3-8fe0-452d5d8f7161",
+  "productionActionObserved": false,
+  "productionReported": {
+    "maintenanceRevision": 13, "stateRevision": 5916, "previousUnitCount": 86,
+    "previouslyActive": ["certbot.timer", "ido-creation-review33-retention-34bcd68236c945dcaa6c181b1d505867.timer", "ido-db-backup-34bcd68236c945dcaa6c181b1d505867.timer"],
+    "transitional": [], "baselineCoverageOnly": true, "backupCustodyEntries": 0, "journalRecoveryEntries": 0
+  },
+  "deliverableSha256": "ecdd28bd7d04f56ed6bf5fb56d486891322d2ea593a6b317fe157e9ce912ce34",
+  "launcher": {"testedLinuxSyntax": true, "exactSourceReachedHostGuard": true, "changedInputRejected": true},
+  "rehearsal": {
+    "location": "private-network local Linux systemd-nspawn clone", "operation": "eea73ae9-ebd7-4b3a-a8a1-7ffe1a158448",
+    "checkpointRevision": 13, "stateBefore": 1018, "stateAfter": 1019,
+    "adaptedFixtureInputs": ["fixture operation, release and template pins", "state revision", "clone-local boot, lease and gate identities", "copied Docker volume metadata snapshot", "empty historical active set in this retained run"],
+    "injectedInterruption": "after both guarded unit selections returned to 0148 and before owner-state replacement",
+    "resumed": true, "repeatReturnedSameReceipt": true, "originalVolumeConsumers": 0, "databaseWrites": 0, "timerStarts": 0,
+    "threeTimerCases": {"simulatedHistoricalStates": true, "recordedUnitNames": 86, "threeAccepted": true, "missingExtraAndTransitionalRejected": true}
+  },
+  "expectedServerResult": {"status": "0148-template-restored-stopped", "stateRevision": 5917, "admissionClosed": true, "ownerUnitsHeld": true},
+  "deploymentReady": false
+}

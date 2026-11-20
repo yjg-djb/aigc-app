@@ -1,0 +1,1 @@
+(set -o pipefail; /usr/bin/head -c 32769 -- /home/ecs-user/0149-package/restore-stopped-0148.py | sudo /usr/bin/python3 -I -B -c 'import hashlib,sys;b=sys.stdin.buffer.read(32769);hashlib.sha256(b).hexdigest()=="ecdd28bd7d04f56ed6bf5fb56d486891322d2ea593a6b317fe157e9ce912ce34" or sys.exit("RECOVERY_TOOL_DIGEST_MISMATCH");exec(compile(b,"closed-0148","exec"))')
