@@ -89,8 +89,19 @@ def maintenance_scope(package,context):
         gates.append(dict(path=str(path),identity=G.directory_identity(path,0o755),recordHex=module.RECORD.hex()))
     before=H.configuration(A.MAIN);after=context.owner_package['unitSelection']['configurations'][A.MAIN]
     old_state=G.unit(A.MAIN)
-    require(old_state['MainPID']!='0','OLD_OWNER_NOT_RUNNING')
-    old_process=C.peer_process(int(old_state['MainPID']),1000,old_state['InvocationID'])
+    if context.journal.plan['format'] == X.M.COLD_PLAN:
+        import cooperative_unit_control as U
+        from stopped_predecessor import StoppedHandoff
+        predecessor=context.retained_handoff
+        require(type(predecessor) is StoppedHandoff and predecessor.operation==context.journal.plan['predecessorOperationId'],
+                'STOPPED_PREDECESSOR')
+        predecessor.verify(package.value['operationId'])
+        require(all(U.drained(s) for s in U.observe_many([A.MAIN,X.K.RECOVERY]).values())
+                and old_state['MainPID']=='0','STOPPED_OWNER_REACTIVATED')
+        old_process=None
+    else:
+        require(old_state['MainPID']!='0','OLD_OWNER_NOT_RUNNING')
+        old_process=C.peer_process(int(old_state['MainPID']),1000,old_state['InvocationID'])
     own=package.self_unit('serve');scope=dict(format='ido-launch0149-maintenance-stop-scope-v1',operationId=package.value['operationId'],capsuleSha256=package.digest,
         invocationId=own['InvocationID'],bootId=Path('/proc/sys/kernel/random/boot_id').read_text().strip(),guardianUnitSha256=E.sha(G.systemctl('cat','--',package.unit)),
         ownerUnit=A.MAIN,oldOwner=old_process,allowedServices=[projection(before),projection(after)],gates=gates,lockPath=str(context.lease.private/'lock'),

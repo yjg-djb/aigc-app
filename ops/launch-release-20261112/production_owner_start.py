@@ -224,14 +224,15 @@ def render_package(newer, plan, configurations, sources, process, *, business=Fa
     args = newer.pins['manifest'] + ' ' + s['planSha256']
     replacements = {oldcmd+' --run-db-only '+args:' '.join(run), oldcmd+' --recover-staged '+args:' '.join(stop)}
     files = {}
+    filename = U.selection_filename(plan)
     for path, body in reviewed.items():
         for before, after in replacements.items(): body = body.replace(before.encode(), after.encode())
         require(oldcmd.encode() not in body, 'ENTRY_COMMAND_REPLACEMENT')
-        files[str(Path(path).with_name(U.NAME))] = body
+        files[str(Path(path).with_name(filename))] = body
     configs = copy.deepcopy(configurations)
     for name, command in ((A.K.MAIN, run), (A.K.RECOVERY, stop)):
         cfg = configs[name];main = name == A.K.MAIN
-        path = str(H.SYSTEMD/(name+'.d')/U.NAME)
+        path = str(H.SYSTEMD/(name+'.d')/filename)
         require(cfg['Id'] == name and cfg['service']['User'] == 'ecs-user'
                 and cfg['service']['Restart'] == 'no' and path not in cfg['DropInPaths'], 'ENTRY_BASE_CONFIGURATION')
         cfg['DropInPaths'] = sorted(cfg['DropInPaths']+[path], key=lambda x:Path(x).name)

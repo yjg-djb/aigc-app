@@ -76,9 +76,14 @@ def runtime_dependencies():
 def previous_handoff(files):
     raw = files.get('retained-0148-binding.json')
     if raw is None:
+        need('stopped-predecessor.json' not in files, 'STOPPED_CHAIN_MISSING')
         return None
     from retained_0148 import Handoff
-    return Handoff(raw)
+    previous = Handoff(raw)
+    if 'stopped-predecessor.json' in files:
+        from stopped_predecessor import StoppedHandoff
+        return StoppedHandoff(files['stopped-predecessor.json'], previous)
+    return previous
 
 def review(E,root,digest):
     _, files = E.verify_bundle(root,digest,linux=True)
@@ -96,7 +101,7 @@ def review(E,root,digest):
             need(C.drained(C.observe(timer)), 'PREDECESSOR_TIMER_RUNNING')
     else:
         names = sorted(inherited.paths)
-        if len(inherited.layers)==3:
+        if len(inherited.layers)>=3:
             H.InheritedConfigurationReader(inherited.checked_configuration).read_many(names)
         else:
             for name in names:
@@ -121,12 +126,22 @@ def review(E,root,digest):
         result.update(predecessorOperations=[item.operation for item in previous.history],
                       inheritedFenceFiles=sum(len(layer.paths) for layer in inherited.layers),
                       stoppedUnitsVerified=len(names))
-    if len(inherited.layers)==3:
+    if len(inherited.layers)>=3:
         import retention_control_sources as retention
         catalog=retention.catalog(files['control-source-inputs/retention-units.json'])
         observed=retention.inventory(H.command)
         need(observed==sorted(catalog['units']), 'RETENTION_INVENTORY_CHANGED')
         result['retentionUnitsVerified']=len(observed)
+    if 'stopped-predecessor.json' in files:
+        images = previous.prepared_images(files)
+        docker = ['/usr/bin/docker','--host','unix:///var/run/docker.sock']
+        need(command(docker+['info','--format','{{.ID}}']).decode().strip() == images['engineId'],'IMAGE_ENGINE')
+        for image, _ in images['builds'].values():
+            ids = command(docker+['image','inspect','--format','{{.Id}}','--',
+                                  image['candidateImage'],image['candidateTag']]).decode().splitlines()
+            need(ids == [image['candidateImage']]*2,'PREDECESSOR_IMAGE_MISSING')
+        result.update(status='stopped-predecessor-reviewed', stateRevision=previous.facts['stateRevision'],
+                      maintenanceRevision=previous.facts['maintenanceRevision'],originalVolumeConsumers=0)
     return result
 
 def install(E,root,digest,actor):

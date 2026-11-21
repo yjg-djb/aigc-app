@@ -160,8 +160,12 @@ class MaintenanceFlow:
             require(all(value['name'] == name and value['bootId'] == boot and C.drained(value)
                         for name, value in units.items()), 'FLOW_OWNER_STILL_RUNNING')
             after = state(self.read_owner_state(), self.journal.plan, stopped=True)
-            require(after['revision'] > before['revision'] and after['resources']['volume'] == before['resources']['volume'],
-                    'FLOW_OWNER_VOLUMES_OR_REVISION_CHANGED')
+            if self.journal.plan['format'] == M.COLD_PLAN:
+                require(after == before and M.sha(M.canonical(after)) == self.journal.plan['predecessorStateSha256'],
+                        'FLOW_COLD_CHECKPOINT_CHANGED')
+            else:
+                require(after['revision'] > before['revision'] and after['resources']['volume'] == before['resources']['volume'],
+                        'FLOW_OWNER_VOLUMES_OR_REVISION_CHANGED')
             require(self.verify_resources_stopped(copy.deepcopy(before), copy.deepcopy(after)) is True,
                     'FLOW_ORIGINAL_RESOURCES_NOT_STOPPED')
             # Resource inspection may have taken time; check manager and state again.
@@ -184,7 +188,11 @@ class MaintenanceFlow:
         try:
             require(self.journal.snapshot()['revision'] == 0, 'FLOW_FRESH_RECORD_REQUIRED')
             self.check(closed=False)
-            before = state(self.read_owner_state(), self.journal.plan)
+            cold = self.journal.plan['format'] == M.COLD_PLAN
+            before = state(self.read_owner_state(), self.journal.plan, stopped=cold)
+            if cold:
+                require(M.sha(M.canonical(before)) == self.journal.plan['predecessorStateSha256']
+                        and self.capture_resources is not None, 'FLOW_COLD_CHECKPOINT_REQUIRED')
             if self.capture_resources is not None:
                 result['resourceBaseline'] = self.capture_resources(copy.deepcopy(before))
                 require(type(result['resourceBaseline']) is dict and bool(result['resourceBaseline']),
@@ -226,8 +234,11 @@ class MaintenanceFlow:
             token = self.journal.attempt('stop-old-owner')
             self.check(closed=True)
             self.journal.authorize_dispatch(token)
-            result['ownerStopDispatched'] = True
-            self.execute_stop()
+            if cold:
+                self.owner_stopped(before)
+            else:
+                result['ownerStopDispatched'] = True
+                self.execute_stop()
             deadline = time.monotonic() + self.stop_timeout
             while True:
                 values = [self.observe_unit(name) for name in UNITS]

@@ -51,7 +51,7 @@ def proof(value,role,baseline,production):
   require(value['originalImage']==baseline['apiImage'] and value['parentImage']==baseline['apiParentImage'] and value.get('sameParent') is True and value.get('sameLayerCount') is True and value['candidateLayers']==baseline['apiRecordedLayers'] and value.get('ledgerEntries')==137,'API_BASELINE')
  else:
   require(value['sourceImage']==baseline['agentImage'] and value['flatLayers']==1 and value['candidateLayers']==3 and value.get('runtimeConfigExactAfterFlatten') is True and value.get('candidateConfigOnlySourceLabelsChanged') is True and value.get('staticArchiveTreeRoundTripEqual') is True,'AGENT_BASELINE')
-def prepare(*,adapter,job,D,M,web_bundle,recipient_raw):
+def prepare(*,adapter,job,D,M,web_bundle,recipient_raw,retained=None):
  """Trusted adapter callbacks are code, never authority supplied in JSON."""
  require(job.is_dir() and not any(job.iterdir()),'FRESH_JOB');phase='inputs';results={};pending=None
  try:
@@ -59,19 +59,26 @@ def prepare(*,adapter,job,D,M,web_bundle,recipient_raw):
   before=adapter.capture();bound=snapshot(before,D);engine=adapter.engine()
   require(type(engine) is str and bool(engine),'ENGINE');production=adapter.production
   require(type(production) is bool,'MODE')
+  action = 'build-' if retained is None else 'verify-retained-'
+  if retained is not None:
+   require(production and retained['engineId']==engine,'RETAINED_ENGINE')
+   record(job,'retained-image-origin',dict(operationId=retained['operationId'],runtimePins=retained['runtimePins']))
   record(job,'inputs',dict(sourceCommit=SOURCE,baselineSha256=sha(canonical(bound)),engineId=engine,recipientId=public['recipientId'],recipientPublicSha256=sha(recipient_raw),webBundleSha256=sha(web_bundle),productionHostVerified=production))
   def recheck():
    require(snapshot(adapter.capture(),D)==bound,'BASELINE_CHANGED');require(adapter.engine()==engine,'ENGINE_CHANGED')
    for role,result in results.items():adapter.verify_candidate(role,result)
   for role in ('api','agent'):
-   phase='build-'+role;recheck();pending=phase;record(job,phase+'-intent',dict(action=phase,automaticRetry=False))
-   result,ledger=adapter.build(role);proof(result,role,before['report'],production)
+   phase=action+role;recheck();pending=phase;record(job,phase+'-intent',dict(action=phase,automaticRetry=False))
+   result,ledger=adapter.build(role) if retained is None else retained['builds'][role]
+   proof(result,role,before['report'],production)
    if role=='api':
     require(type(ledger) is bytes and sha(ledger)==result['ledgerSha256'],'LEDGER_BINDING');api_ledger=D.decode(ledger);D.capture_ledger(api_ledger);write(job/'ledger.json',ledger)
    else:require(ledger is None,'AGENT_LEDGER')
    results[role]=result;adapter.verify_candidate(role,result);record(job,phase+'-complete',result);recheck();pending=None
   phase='derive-runtime';files=D.derive_runtime(before['files'],D.runtime_pins(before['files']),source_commit=SOURCE,api_image=results['api']['candidateImage'],agent_image=results['agent']['candidateImage'],ledger=api_ledger)
   files=M.derive_management_web(files,web,web_source,source_commit=SOURCE,expected_runtime_pins=D.runtime_pins(files));verify_output(files,D);recheck()
+  if retained is not None:
+   require(D.runtime_pins(files)==retained['runtimePins'],'RETAINED_RUNTIME_MISMATCH')
   runtime=job/'runtime';runtime.mkdir(mode=0o700)
   for name,raw in sorted(files.items()):
    D.safe_name(name);target=runtime/name;target.parent.mkdir(parents=True,exist_ok=True);write(target,raw)

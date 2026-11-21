@@ -95,8 +95,8 @@ def from_host(journal):
     authenticated = authenticated_runtime()
     owner = load_owner()
     report = authenticated['report']
-    require(report['manifestSha256'] == journal.plan['fromManifestSha256']
-        and report['templateSha256'] == journal.plan['fromTemplateSha256'], 'BASELINE_PLAN_BINDING')
+    require(dict(manifest=report['manifestSha256'], template=report['templateSha256'])
+            == M.historical_pins(journal.plan), 'BASELINE_PLAN_BINDING')
     inputs = owner.RuntimeInputs(authenticated['root'], report['manifestSha256'], report['templateSha256'])
     require(inputs.files == authenticated['files'], 'AUTHENTICATED_SOURCE_BYTES')
     uid = pwd.getpwnam('ecs-user').pw_uid
@@ -131,8 +131,7 @@ class OldRuntimeResources:
             require(os.getpid() == self.pid, 'PROCESS_CHANGED')
             self.journal._check()
             self.inputs.recheck()
-            require(self.inputs.pins == dict(manifest=self.journal.plan['fromManifestSha256'],
-                template=self.journal.plan['fromTemplateSha256']), 'RUNTIME_PLAN_BINDING')
+            require(self.inputs.pins == M.historical_pins(self.journal.plan), 'RUNTIME_PLAN_BINDING')
             self.journal._check()
 
     def call(self, args, *, successor=None):
@@ -295,6 +294,23 @@ class OldRuntimeResources:
                 engineIdSha256=M.sha(self.engine.encode()), volumeMetadataSha256=M.sha(M.canonical(self.volumes)),
                 sourceScope=self.source_scope, physicalVolumeIdentityVerified=False, dataContentsVerified=False)
 
+    def capture_stopped_checkpoint(self, before, handoff, newer):
+        from stopped_predecessor import StoppedHandoff
+        require(type(handoff) is StoppedHandoff and self.journal.plan['format'] == M.COLD_PLAN
+                and self.before is None, 'COLD_PREDECESSOR_REQUIRED')
+        handoff.verify(self.journal.plan['operationId'])
+        require(handoff.facts['stateSha256'] == M.sha(M.canonical(before))
+                == self.journal.plan['predecessorStateSha256'], 'COLD_STATE_CHANGED')
+        self.before = copy.deepcopy(before)
+        self.engine = self.engine_id()
+        self.volumes = self.volume_projection()
+        require(M.sha(self.engine.encode()) == handoff.baseline['engineIdSha256']
+                and M.sha(M.canonical(self.volumes)) == handoff.baseline['volumeMetadataSha256'],
+                'COLD_RESOURCE_CHANGED')
+        self.prior_database_ids = set(handoff.facts['priorDatabaseIds'].values())
+        self.verify_stopped(before, before, successor=newer)
+        return copy.deepcopy(handoff.baseline)
+
     def verify_stopped(self, before, after, *, successor=None):
         with self.journal.lease.readonly_sources():
             require(self.volumes is not None and before == self.before, 'CAPTURE_REQUIRED')
@@ -307,14 +323,21 @@ class OldRuntimeResources:
                     validation_plan['authoritySha256'])['volumes'] == self.template['volumes'], 'SUCCESSOR_VOLUMES')
                 validation_plan['fromTemplateSha256'] = validation_plan['toTemplateSha256']
             F.state(after,validation_plan,stopped=True)
-            require(after['revision']>before['revision'] and after['resources']['volume']==before['resources']['volume'],
-                'STOPPED_STATE_BINDING')
+            if self.journal.plan['format'] == M.COLD_PLAN:
+                require(successor is not None and after == before
+                        and M.sha(M.canonical(after)) == self.journal.plan['predecessorStateSha256'],
+                        'COLD_STOPPED_STATE_BINDING')
+            else:
+                require(after['revision']>before['revision'] and after['resources']['volume']==before['resources']['volume'],
+                        'STOPPED_STATE_BINDING')
             # Two actual inventories catch disappearance/name substitution races at
             # this boundary; they do not establish continuous host-wide exclusion.
             for _ in range(2):
                 require(self.read_state(successor)==after and self.engine_id()==self.engine,'STOPPED_SNAPSHOT_CHANGED')
                 for kind in ('container','network'):
                     inventory=self.inventory(kind)
+                    if kind == 'container' and self.journal.plan['format'] == M.COLD_PLAN:
+                        require(not self.prior_database_ids.intersection(inventory), 'PRIOR_DATABASE_REMAINS')
                     require(not set(before['resources'][kind].values()) & set(inventory),'RECORDED_RESOURCE_REMAINS')
                     self.scope(kind,inventory,{})
                 self.scope('volume',self.inventory('volume'),{name:name for name in after['resources']['volume'].values()})

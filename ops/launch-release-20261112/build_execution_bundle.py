@@ -46,7 +46,7 @@ if __name__=='__main__':
     require(len(sys.argv)==2,'ARCHIVE_PATH_REQUIRED')
     print(json.dumps(extract(sys.argv[1]),sort_keys=True))
 ''').encode()
-def build(ops,output,*,retained=None):
+def build(ops,output,*,retained=None,stopped=None):
     E.require(not output.exists(),'OUTPUT_EXISTS');tree=ast.parse((ops/'host_release_prepare.py').read_bytes())
     values={n.targets[0].id:ast.literal_eval(n.value) for n in tree.body if isinstance(n,ast.Assign) and isinstance(n.targets[0],ast.Name) and n.targets[0].id in ('CODE_PINS','INPUT_PINS')}
     files={}
@@ -60,6 +60,17 @@ def build(ops,output,*,retained=None):
         binding(retained)
         files[BINDING] = retained
         files['retained_0148.py'] = (ops/'retained_0148.py').read_bytes()
+    if stopped is not None:
+        import stopped_predecessor as S
+        E.require(retained is not None, 'STOPPED_PREDECESSOR_CHAIN')
+        current = S.binding(stopped)
+        from retained_0148 import Handoff, DEPLOYMENT
+        earlier = Handoff(retained)
+        E.require(current['executionId'] == DEPLOYMENT and
+                  current['operationId'] not in {item.operation for item in earlier.history},
+                  'STOPPED_PREDECESSOR_IDENTITY')
+        files[S.BINDING] = stopped
+        files['stopped_predecessor.py'] = (ops/'stopped_predecessor.py').read_bytes()
     for name,raw in files.items():
         if name.endswith('.py'):compile(raw,name,'exec')
     # Use the immutable declared release source, independently checked by prepare.
@@ -78,5 +89,8 @@ def build(ops,output,*,retained=None):
     (output/'artifact.json').write_bytes(E.canonical(result));return result
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--ops',type=Path,required=True);p.add_argument('--output',type=Path,required=True)
-    p.add_argument('--retained-binding',type=Path); a=p.parse_args()
-    print(json.dumps(build(a.ops,a.output,retained=a.retained_binding.read_bytes() if a.retained_binding else None),sort_keys=True))
+    p.add_argument('--retained-binding',type=Path)
+    p.add_argument('--stopped-binding',type=Path)
+    a=p.parse_args()
+    print(json.dumps(build(a.ops,a.output,retained=a.retained_binding.read_bytes() if a.retained_binding else None,
+                           stopped=a.stopped_binding.read_bytes() if a.stopped_binding else None),sort_keys=True))

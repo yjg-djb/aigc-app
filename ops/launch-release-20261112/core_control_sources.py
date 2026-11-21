@@ -54,7 +54,7 @@ def command_projection(configuration,name,argv,*,kind,post=None):
  require(service['ExecStart']==[['/usr/bin/python3',argv,False]],'MANAGER_START')
  for key in ('ExecStartPre','ExecStartPost','ExecStop','ExecReload'):require(service[key]==[],'MANAGER_EXTRA_COMMAND')
  require(service['ExecStopPost']==([['/usr/bin/python3',post,False]] if post else []),'MANAGER_STOP_POST')
-def capture_authenticated(B,*,backup_template,read,configuration):
+def capture_authenticated(B,*,backup_template,read,configuration,stopped=None):
  """Same-process original publisher authentication, then core-unit observations.
 
  B is the enclosing capsule's fixed-hash host-baseline module. No on-disk
@@ -71,12 +71,12 @@ def capture_authenticated(B,*,backup_template,read,configuration):
   details=B._authenticate(reader);reader.recheck();baseline=dict(details,files=reader.runtime_files)
   require(sha(reader.controller)==details['report']['maintenanceSha256'],'CONTROLLER_NOT_AUTHENTICATED')
   _,_,_,U,_=B.nested_chain(reader.controller);_,payload=U.payload()
-  proof=observe(baseline=baseline,controller=reader.controller,payload=payload,backup_template=backup_template,read=read,configuration=configuration)
+  proof=observe(baseline=baseline,controller=reader.controller,payload=payload,backup_template=backup_template,read=read,configuration=configuration,stopped=stopped)
   reader.recheck();proof.verify_sources()
   baseline['report']=dict(baseline['report'],coreControls=proof.summary())
   return baseline,proof
  finally:reader.close()
-def observe(*,baseline,controller,payload,backup_template,read,configuration):
+def observe(*,baseline,controller,payload,backup_template,read,configuration,stopped=None):
  """Internal composition: production calls this only after fixed publisher auth.
 
 read must be the existing root/no-link metadata reader; configuration must be
@@ -107,6 +107,14 @@ the actual manager projection. Tests mark their substitutes in their evidence.
  for prefix in (BACKUP,RETENTION):
   for suffix in ('.service','.timer'):
    name=prefix+suffix;controls[name]='fence';unit_paths[name]=(SYSTEMD+name,[])
+ if stopped is not None:
+  for name in (MAIN,RECOVERY):
+   path=SYSTEMD+name+'.d/zz-0149-owner.conf'
+   raw=read(Path(path))
+   require(sha(raw)==stopped['filePins'][path],'STOPPED_SELECTION_SOURCE')
+   expected[path]=raw
+   fragment,overrides=unit_paths[name]
+   unit_paths[name]=(fragment,sorted([*overrides,path],key=lambda p:Path(p).name))
  source_pins={path:sha(raw) for path,raw in expected.items()}
  def recheck_sources():
   for path,raw in expected.items():require(read(Path(path))==raw,'INSTALLED_SOURCE_CHANGED')
@@ -115,6 +123,15 @@ the actual manager projection. Tests mark their substitutes in their evidence.
   fragment,overrides=unit_paths[name]
   require(value['FragmentPath']==fragment and value['DropInPaths']==overrides,'MANAGER_FRAGMENT_SET')
   require(value['Conditions']==[] and value['Asserts']==[],'MANAGER_CONDITIONS')
+  if stopped is not None and name in (MAIN,RECOVERY):
+   import cooperative_unit_control as C
+   require(C.drained(C.observe(name)), 'STOPPED_OWNER_RUNNING')
+   prior=copy.deepcopy(stopped['configurations'][name])
+   if (name==MAIN and prior['service']['WatchdogUSec']==300000000 and value['service']['WatchdogUSec']==0):
+    prior['service']['WatchdogUSec']=0
+   require(value==prior and value['service']['User']=='ecs-user' and value['service']['Restart']=='no',
+           'STOPPED_OWNER_CONFIGURATION')
+   continue
   if name.endswith('.timer'):
    require(value['Id']==name and value['LoadState']=='loaded' and value['NeedDaemonReload'] is False and value['Transient'] is False and value['RefuseManualStart'] is False and value['RefuseManualStop'] is False,'MANAGER_TIMER')
    require(value['timer']['Unit']==name[:-6]+'.service','MANAGER_TIMER_TARGET')
@@ -155,7 +172,8 @@ class CoreProof:
   contract=json.loads(contract_raw);inventory=json.loads(full_inventory_raw)
   require(canonical(contract)==contract_raw and canonical(inventory)==full_inventory_raw,'NONCANONICAL_BINDING')
   require(contract.get('format')=='ido-launch0149-host-units-v1' and inventory.get('format')=='ido-maintenance-trigger-inventory-v1','BINDING_FORMAT')
-  require(plan['authoritySha256']==AUTHORITY and plan['fromManifestSha256']==self.report['manifestSha256'] and plan['fromTemplateSha256']==self.report['templateSha256'],'PLAN_BASELINE')
+  import maintenance_journal as M
+  require(plan['authoritySha256']==AUTHORITY and M.historical_pins(plan)==dict(manifest=self.report['manifestSha256'],template=self.report['templateSha256']),'PLAN_BASELINE')
   require(contract['operationId']==plan['operationId'] and str(uuid.UUID(plan['operationId']))==plan['operationId'] and contract['triggerInventorySha256']==plan['triggerInventorySha256']==sha(full_inventory_raw),'CONTRACT_BINDING')
   rows={n['name']:n for n in contract['units']};require(len(rows)==len(contract['units']),'DUPLICATE_UNIT')
   for name,config in self.configs.items():require(rows.get(name)==dict(name=name,control=self.controls[name],configuration=config),'CORE_UNIT_OMITTED_OR_CHANGED')

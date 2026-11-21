@@ -15,6 +15,12 @@ import maintenance_journal as M
 
 NAME='zz-0149-owner.conf'
 
+def selection_filename(plan):
+    if plan.get('format') == M.COLD_PLAN:
+        from uuid import UUID
+        return 'zz-0149-owner.successor-' + UUID(plan['operationId']).hex + '.conf'
+    return NAME
+
 
 def require(ok,code):M.require(ok,'OWNER_START_'+code)
 
@@ -33,7 +39,8 @@ class OwnerUnitStart:
         require(self.main!=self.recovery and all(C.unit_name(x,'service') for x in (self.main,self.recovery)),'UNITS')
         rows={x['name']:x for x in control.contract['units']}
         require(rows[self.main]['control']=='fence' and rows[self.recovery]['control']=='observe','OLD_UNIT_CONTROLS')
-        paths={str(H.SYSTEMD/(name+'.d')/NAME) for name in (self.main,self.recovery)}
+        filename=selection_filename(self.journal.plan)
+        paths={str(H.SYSTEMD/(name+'.d')/filename) for name in (self.main,self.recovery)}
         require(set(files)==set(selection['filePins'])==paths and set(selection['configurations'])=={self.main,self.recovery},'FILES')
         for path,raw in files.items():
             require(type(raw) is bytes and 0<len(raw)<65536 and b'\x00' not in raw
@@ -44,7 +51,7 @@ class OwnerUnitStart:
                 and config['RefuseManualStart'] is False and config['RefuseManualStop'] is False
                 and config['service']['Restart']=='no','CONFIGURATION')
             require(config['DropInPaths']==sorted(rows[name]['configuration']['DropInPaths']+
-                [str(H.SYSTEMD/(name+'.d')/NAME)],key=lambda p:Path(p).name),'DROPIN_SET')
+                [str(H.SYSTEMD/(name+'.d')/filename)],key=lambda p:Path(p).name),'DROPIN_SET')
         self.authenticate,self.external_guard=authenticate,guard
         self.pid,self.used,self.token=os.getpid(),False,None
         self.installed,self.loaded,self.released,self.dispatched=False,False,False,False

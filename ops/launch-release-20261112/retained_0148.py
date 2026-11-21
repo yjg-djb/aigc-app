@@ -232,6 +232,7 @@ class InheritedFences:
     """Verify every inherited directive against the same systemd response."""
     def __init__(self, handoff, successor):
         handoff.verify(successor)
+        self.handoff = handoff
         self.layers = tuple(FenceLayer(previous) for previous in handoff.history)
         self.paths = self.layers[-1].paths
         require(all(layer.paths.keys() == self.paths.keys() for layer in self.layers), 'FENCE_SET_CHANGED')

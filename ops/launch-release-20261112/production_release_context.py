@@ -286,9 +286,18 @@ def assemble(B, proof, prepared_files, prepared_pins, staged_modules, module_pin
         require(staged_plan['baselineManifestSha256'] == proof.core.report['manifestSha256']
                 and staged_plan['baselineTemplateSha256'] == proof.core.report['templateSha256'], 'BASELINE_BINDING')
         pins = dict(manifest=M.sha(files[D.MANIFEST]), template=M.sha(files[D.TEMPLATE]))
+        cold = None
         if retained is not None:
             from retained_0148 import Handoff
-            require(type(retained) is Handoff,'PREDECESSOR_AUTHORITY')
+            if type(retained) is not Handoff:
+                from stopped_predecessor import StoppedHandoff
+                require(type(retained) is StoppedHandoff,'PREDECESSOR_AUTHORITY')
+                cold = retained
+                retained.inspect_directories()
+                retired = O.RuntimeInputs(D.AFTER, cold.prior_plan['toManifestSha256'], cold.prior_plan['toTemplateSha256'])
+                retired.recheck()
+                require(retired.modules['linux-admission'].verify() is False, 'PREDECESSOR_ADMISSION_OPEN')
+                succession = cold.succession_binding(operation, pins)
             retained.retire_directories(operation,context.lease)
             context.retained_handoff = retained
         context.install = FreshRuntime(Path(D.AFTER), files, context.lease.assert_held)
@@ -302,12 +311,22 @@ def assemble(B, proof, prepared_files, prepared_pins, staged_modules, module_pin
             triggerInventorySha256=M.sha(proof.inventory_raw),
             handoffBindingSha256=M.sha(M.canonical(T.binding(context.older, context.newer, K.ID, K.AUTHORITY))),
             expiresAt=int(time.time()) + 14400, recoveryMode='stop-only-no-replay')
+        if cold is not None:
+            require(cold.succession_binding(operation, pins) == succession, 'PREDECESSOR_CHANGED')
+            plan.update(format=M.COLD_PLAN, historicalManifestSha256=context.older.pins['manifest'],
+                        historicalTemplateSha256=context.older.pins['template'],
+                        fromManifestSha256=succession['fromManifestSha256'],
+                        fromTemplateSha256=succession['runtimeTemplateSha256'],
+                        predecessorOperationId=cold.operation, predecessorRevision=succession['revision'],
+                        predecessorCapsuleSha256=succession['predecessorCapsuleSha256'],
+                        predecessorStateSha256=succession['fromStateSha256'],
+                        handoffBindingSha256=M.sha(M.canonical(succession)))
         expected = copy.deepcopy(plan)
         def authenticate_plan(value):
             require(value == expected, 'PLAN_CHANGED'); return context.verify()
         context.journal = M.MaintenanceJournal.create(context.lease, plan, authenticate_plan,
                                                      lambda *_: context.verify())
-        context.prefix = P.from_host(context.journal, proof, context.verify)
+        context.prefix = P.from_host(context.journal, proof, context.verify, cold=cold)
         context.verify()
         return context
     except BaseException:
