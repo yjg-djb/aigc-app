@@ -1,0 +1,69 @@
+{
+  "siteReadOnlyStatus": "restored-handoff-reviewed",
+  "siteDeploymentReady": false,
+  "siteArchiveSha256": "37557e9053005642566f7ea58b53cac96f8e536ce1712c02d0760d1c5c98003b",
+  "releaseControlCommit": "a8f56acc24b40b07fbf29bd4657373e3c5099d3e",
+  "trialStartStateRevision": 6041,
+  "scope": {
+    "fixtureHandoffs": [
+      "eea73ae9-ebd7-4b3a-a8a1-7ffe1a158448",
+      "f02c1bbc-10b9-496a-9b24-aa3256583939",
+      "73ecb89d-ec87-4944-9924-02a7902894c3"
+    ],
+    "fixtureManifest": "51f9877f27eaf65bb11eb0c790855d3af26c16f3aa9a0bde7e15a6a2f8d7ecbd",
+    "fixtureVariantFiles": [
+      "api_image_pins.py",
+      "core_control_sources.py",
+      "host-baseline.py",
+      "host_agent_image.py",
+      "host_api_image.py",
+      "host_release_prepare.py",
+      "old_runtime_resources.py",
+      "release-prepare-inputs/recipient-public.json",
+      "retained-0148-binding.json"
+    ],
+    "productionServerActions": 0,
+    "siteManifest": "d53781fdd8bb33215231240803a1be0a2b0d663a4cb1d44e488012948d18e235",
+    "unchangedFiles": 73
+  },
+  "firstFixtureTrial": "preparation-stopped-before-maintenance",
+  "correctedFixtureInterpreter": "Python 3.12 with python3-dbus 1.3.2-5build3",
+  "maintenanceDatabaseVerificationConfirmed": true,
+  "windowsRecoveryStatus": "windows-full-recovery-verified",
+  "migration": {
+    "operationId": "f652b852-f7b3-4ee5-acc0-99d411cb9e9f",
+    "status": "migration-applied-and-readback-verified",
+    "verifiedReceiptSha256": "9551a1e8eedb2bb38f8a6f33e2b68ed7c636e9c03c44f357f3d3887d51c720b0",
+    "planSha256": "190cc3ec781d9cbb82691dd50509523bb587afdd4ff2c20fdae672d1d8f83b10"
+  },
+  "acceptance": {
+    "status": "isolated-reentry-ready",
+    "operationId": "f652b852-f7b3-4ee5-acc0-99d411cb9e9f",
+    "localManifest": "51f9877f27eaf65bb11eb0c790855d3af26c16f3aa9a0bde7e15a6a2f8d7ecbd",
+    "http": 200,
+    "apiReleaseSha": "5b8f22741c25ff07b4ed0a75aa5667d47695ba01",
+    "runningServices": 6,
+    "healthyDatabases": 2,
+    "previousTimersHeld": 3,
+    "successorTimersActive": 3,
+    "windowsReceiptAccepted": true,
+    "guardianAccepted": true,
+    "leaseReleased": true,
+    "productionServerActions": 0,
+    "dispatchToAcceptanceMinutes": 57.62,
+    "maintenanceScopeToAcceptanceMinutes": 53.96
+  },
+  "cleanup": {
+    "status": "isolated-stop-and-original-volumes-verified",
+    "operationId": "f652b852-f7b3-4ee5-acc0-99d411cb9e9f",
+    "serverActions": 0
+  },
+  "privateGuestDisposed": true,
+  "operatorCommand": {
+    "manifestSha256": "d53781fdd8bb33215231240803a1be0a2b0d663a4cb1d44e488012948d18e235",
+    "exactSiteCommandVerified": true,
+    "foreignPredecessorRefused": true,
+    "scope": "private mount namespace; read-only var/lib and etc"
+  },
+  "operatorCommandSha256": "54c3b3314f5e17e1cc34f3f09b9ea2230ac295657b66fa0937fd266b8c3a7514"
+}
