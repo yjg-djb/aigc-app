@@ -8,6 +8,7 @@ import ast,base64,copy,gzip,hashlib,io,json,re,types,uuid
 from pathlib import Path
 
 ID='34bcd68236c945dcaa6c181b1d505867'
+RETENTION_DATABASE_SYSTEM_IDENTIFIER = '7683155203019587622'
 AUTHORITY='646b6fb32a51d63df74680d74cdf82c2639895190d230b14da28f5e008d4e946'
 BACKUP_COMMIT='05acd84fef5c30fe127f8c8d16ac541a3faa9830'
 ROOT='/srv/ido-mobile-candidate-v1/creation-display-20261111-v1'

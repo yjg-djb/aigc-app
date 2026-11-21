@@ -100,16 +100,19 @@ class ContractTests(unittest.TestCase):
             self.assertEqual(G.from_context(c,package,actor,exchange=exchange),'fixture')
         factory.assert_called_once_with(c);guardian.assert_called_once_with(c,package,actor,tasks=tasks,exchange=exchange)
     def test_retention_database_and_thresholds_are_fixed(self):
-        self.assertIn(b"'7683155203019587622'",A.PRUNE_SQL);self.assertIn(b"interval '30 days'",A.PRUNE_SQL);self.assertIn(b"interval '90 days'",A.PRUNE_SQL)
-        self.assertIn(b'pg_advisory_xact_lock',A.PRUNE_SQL);self.assertTrue(A.PRUNE_SQL.startswith(b'BEGIN;') and A.PRUNE_SQL.endswith(b'COMMIT;\n'))
+        sql=A.prune_sql(T.host_controls.RETENTION_DATABASE_SYSTEM_IDENTIFIER)
+        self.assertIn(b"'7683155203019587622'",sql);self.assertIn(b"interval '30 days'",sql);self.assertIn(b"interval '90 days'",sql)
+        self.assertIn(b'pg_advisory_xact_lock',sql);self.assertTrue(sql.startswith(b'BEGIN;') and sql.endswith(b'COMMIT;\n'))
+        for invalid in ('', '12x', '1\' OR true', None):
+            with self.assertRaisesRegex(ValueError,'RETENTION_SYSTEM_IDENTIFIER'):A.prune_sql(invalid)
     def test_retention_uses_authoritative_container_and_bounded_command(self):
-        cfg=dict(containerIds={'app-db':'a'*64},databases={'app-db':dict(user='dbuser',database='dbname')})
+        cfg=dict(containerIds={'app-db':'a'*64},databases={'app-db':dict(user='dbuser',database='dbname',retentionSystemIdentifier='37')})
         job=types.SimpleNamespace(cfg=cfg,run_command=Mock(return_value=b'{"pruned":2,"viewingHistoryPruned":3}'))
         with patch.object(A,'inspect_sources',return_value=True):result=A.prune(job)
         self.assertEqual(result['pruned'],2);args,kwargs=job.run_command.call_args
-        self.assertEqual(args[1],A.PRUNE_SQL);self.assertIn('a'*64,args[0]);self.assertEqual(kwargs['timeout'],60)
+        self.assertEqual(args[1],A.prune_sql('37'));self.assertIn('a'*64,args[0]);self.assertEqual(kwargs['timeout'],60)
     def test_invalid_prune_result_is_failure(self):
-        cfg=dict(containerIds={'app-db':'a'*64},databases={'app-db':dict(user='dbuser',database='dbname')})
+        cfg=dict(containerIds={'app-db':'a'*64},databases={'app-db':dict(user='dbuser',database='dbname',retentionSystemIdentifier='37')})
         job=types.SimpleNamespace(cfg=cfg,run_command=Mock(return_value=b'{"pruned":-1,"viewingHistoryPruned":0}'))
         with patch.object(A,'inspect_sources',return_value=True):
             with self.assertRaisesRegex(ValueError,'PRUNE_RESULT'):A.prune(job)

@@ -53,11 +53,11 @@ def retain_backups(job,current):
             else:node.unlink()
         removed.append(path.name)
     return removed
-PRUNE_SQL="""BEGIN;
+PRUNE_SQL_TEMPLATE="""BEGIN;
 SET LOCAL statement_timeout='45s';SET LOCAL lock_timeout='3s';SET LOCAL search_path=pg_catalog,public;
 DO $$BEGIN
  IF current_database()<>'ido_mobile_candidate_34bcd68236c945dcaa6c181b1d505867' OR
- (SELECT system_identifier::text FROM pg_control_system())<>'7683155203019587622' OR
+ (SELECT system_identifier::text FROM pg_control_system())<>'{cluster_identifier}' OR
  (SELECT oid::text FROM pg_database WHERE datname=current_database())<>'16384'
  THEN RAISE EXCEPTION 'MAINLINE_RETENTION_DATABASE_MISMATCH'; END IF;
  PERFORM pg_advisory_xact_lock(hashtextextended('content-recommendations-prune-v1',0));
@@ -67,6 +67,13 @@ viewed AS (DELETE FROM public.viewing_history WHERE viewed_at<now()-interval '90
 SELECT json_build_object('pruned',(SELECT count(*) FROM expired),'viewingHistoryPruned',(SELECT count(*) FROM viewed));
 COMMIT;
 """.encode()
+
+def prune_sql(cluster_identifier):
+    # The release publisher seals the host's fixed cluster identity in the task capsule.
+    require(isinstance(cluster_identifier, str) and
+            re.fullmatch(r'[1-9][0-9]{0,19}', cluster_identifier) is not None,
+            'RETENTION_SYSTEM_IDENTIFIER')
+    return PRUNE_SQL_TEMPLATE.replace(b'{cluster_identifier}', cluster_identifier.encode('ascii'))
 
 def inspect_sources(job):
     for role,spec in job.cfg['databases'].items():
@@ -84,7 +91,7 @@ def journal(job):
 
 def prune(job):
     inspect_sources(job);c=job.cfg;s=c['databases']['app-db']
-    raw=job.run_command(DOCKER+['exec','-i',c['containerIds']['app-db'],'psql','-X','-qAt','--no-password','-v','ON_ERROR_STOP=1','-U',s['user'],'-d',s['database']],PRUNE_SQL,timeout=60,limit=4096)
+    raw=job.run_command(DOCKER+['exec','-i',c['containerIds']['app-db'],'psql','-X','-qAt','--no-password','-v','ON_ERROR_STOP=1','-U',s['user'],'-d',s['database']],prune_sql(s['retentionSystemIdentifier']),timeout=60,limit=4096)
     result=json.loads(raw);require(set(result)=={'pruned','viewingHistoryPruned'} and all(type(v) is int and v>=0 for v in result.values()),'PRUNE_RESULT')
     return dict(status='periodic-retention-complete',**result)
 

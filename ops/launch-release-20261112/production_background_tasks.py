@@ -8,6 +8,7 @@ import production_release_context as X
 import production_release_finish as F
 import maintenance_owner_channel as K
 import runtime_guardian as G
+import core_control_sources as host_controls
 
 PACKAGE_PARENT=Path('/srv/ido-mobile-candidate-v1')
 HOOK='/etc/nginx/ido-production-api/renew-api-certificate.sh'
@@ -65,6 +66,7 @@ class BackgroundTasks:
         p={n:observed[n] for n in ('pid','startTicks','bootId')};p['uid']=0;p['invocationId']=G.self_unit({'guardianUnit':self.guardian},'serve')['InvocationID']
         plan=c.newer.modules['linux-docker'].RUNTIME.render_template(o.s['executionId'],o.s['authoritySha256'])
         databases={role:dict(image=plan['compose']['services'][role]['image'],user=plan['compose']['services'][role]['environment']['POSTGRES_USER'],database=plan['compose']['services'][role]['environment']['POSTGRES_DB']) for role in ('app-db','identity-db')}
+        databases['app-db']['retentionSystemIdentifier'] = host_controls.RETENTION_DATABASE_SYSTEM_IDENTIFIER
         manifest=json.loads(c.newer.files['ai-deployment-manifest.json']);lock=os.fstat(c.lease.fd)
         # The same deployment lock inode is used later; jobs never construct a
         # new maintenance lease or use the expired deployment journal as authority.
