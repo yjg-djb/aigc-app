@@ -1,0 +1,32 @@
+{
+  "addedPathRefused": true,
+  "addedSocketRefused": true,
+  "alteredUploadRejected": true,
+  "applicationStarted": false,
+  "exactOperatorCommandRejectedForeignHistory": true,
+  "fixture": "private systemd with three modeled handoffs",
+  "fixtureInterpreter": "/usr/bin/python3.14",
+  "fixtureReview": {
+    "credentialFilesOpened": 0,
+    "databaseWrites": 0,
+    "deploymentReady": false,
+    "inheritedFenceFiles": 258,
+    "journalMetadataMatched": true,
+    "pausedTimers": 3,
+    "predecessorDirectories": 2,
+    "predecessorOperations": [
+      "e1639bd0-f581-4f37-818f-9f112bcf75e9",
+      "03e93c1f-e2a1-4513-803e-86dc6a6e8801",
+      "3dbd863b-8a94-4fa5-b662-b6d33635c92f"
+    ],
+    "previousFences": 86,
+    "previousOperationId": "3dbd863b-8a94-4fa5-b662-b6d33635c92f",
+    "retentionUnitsVerified": 82,
+    "servicesChanged": false,
+    "status": "restored-handoff-reviewed",
+    "stoppedUnitsVerified": 86
+  },
+  "siteArchiveSha256": "37557e9053005642566f7ea58b53cac96f8e536ce1712c02d0760d1c5c98003b",
+  "unchangedUnitStates": 86,
+  "wholeReleaseTested": false
+}

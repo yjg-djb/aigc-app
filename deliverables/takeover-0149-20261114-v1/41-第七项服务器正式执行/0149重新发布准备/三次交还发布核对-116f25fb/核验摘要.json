@@ -1,0 +1,44 @@
+{
+  "site": {
+    "status": "retention-inventory-compared",
+    "units": 82,
+    "rounds": 4,
+    "medianMs": {
+      "original": 1105.243,
+      "filtered": 249.672
+    }
+  },
+  "linux": {
+    "tests": 208,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "archiveVerified": true,
+    "manifest": "d53781fdd8bb33215231240803a1be0a2b0d663a4cb1d44e488012948d18e235"
+  },
+  "baseline": "b1e02b6e3e52f7b2d435b81b1f3760d92e22c14d",
+  "releaseControlCommit": "a8f56acc24b40b07fbf29bd4657373e3c5099d3e",
+  "artifact": {
+    "archiveBytes": 9337906,
+    "archiveSha256": "37557e9053005642566f7ea58b53cac96f8e536ce1712c02d0760d1c5c98003b",
+    "businessSourceCommit": "5b8f22741c25ff07b4ed0a75aa5667d47695ba01",
+    "deploymentReady": false,
+    "extractorSha256": "315498be565ec4414e571b69c4c9a4b1189d8b477e6b4cfed8e733f73d9ca8ed",
+    "files": 82,
+    "format": "ido-launch0149-execution-artifact-v1",
+    "manifestSha256": "d53781fdd8bb33215231240803a1be0a2b0d663a4cb1d44e488012948d18e235",
+    "mobileBuilds": 0,
+    "serverActions": 0,
+    "status": "packaged-for-rehearsal",
+    "wholePackageRehearsal": false
+  },
+  "operatorCommandSha256": "239388d92ae0c4a790798bed7b1f717e7caf73b9a7db15d456f33ad75e530eb0",
+  "siteScreenshotSha256": "9726171027c2ca08b7eaddce18476f532d3825cb1c94ec8fde30f3891991fcaf",
+  "originalDatabaseStartupSeconds": 180,
+  "injectedGrantDelayMs": 4389.348,
+  "localDatabaseReadyMs": 168521,
+  "localDatabaseStopMs": 171000,
+  "reproducibleFromReleaseControlCommit": true,
+  "siteReviewPending": true,
+  "wholeReleaseRehearsalPending": true
+}
