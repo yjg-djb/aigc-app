@@ -64,7 +64,9 @@ class Job:
         self.lock=None;self.grant=None;self.folder=None;self.pid=os.getpid()
     def acquire(self):
         c=self.cfg;self.package.recheck()
-        fd=os.open(c['lockPath'],os.O_RDWR|os.O_NOFOLLOW|os.O_CLOEXEC)
+        # Local Linux flock can take an exclusive lock on a read-only file
+        # descriptor. Backup and retention mount the existing lease read-only.
+        fd=os.open(c['lockPath'],os.O_RDONLY|os.O_NOFOLLOW|os.O_CLOEXEC)
         try:
             s=os.fstat(fd);require(stat.S_ISREG(s.st_mode) and s.st_uid==s.st_gid==0 and stat.S_IMODE(s.st_mode)==0o600 and s.st_nlink==1,'LOCK')
             require([s.st_dev,s.st_ino]==c['lockIdentity'],'LOCK_CHANGED');fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)

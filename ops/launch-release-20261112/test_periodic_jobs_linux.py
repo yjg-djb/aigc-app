@@ -46,7 +46,9 @@ class EntryTests(unittest.TestCase):
         finally:os.close(fd)
     def test_valid_files_process_and_lock(self):
         j=self.job();j.acquire()
-        try:self.assertTrue(j.guard())
+        try:
+            self.assertEqual(fcntl.fcntl(j.lock,fcntl.F_GETFL) & os.O_ACCMODE,os.O_RDONLY)
+            self.assertTrue(j.guard())
         finally:os.close(j.lock)
     def test_gate_revocation_prevents_action(self):
         (self.gate/'open.json').unlink()
