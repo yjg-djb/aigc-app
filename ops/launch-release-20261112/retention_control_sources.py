@@ -34,6 +34,8 @@ def inventory(command):
  for verb in ('list-unit-files','list-units'):
   args=['/usr/bin/systemctl','--system','--no-pager','--no-legend','--plain',verb,'--type=service,timer,socket,path']
   if verb=='list-units':args.append('--all')
+  # Keep the deployment pattern open to new service, timer, socket and path names.
+  args.append('*-retention-'+ID+'*')
   raw=command(args);require(type(raw) is bytes and len(raw)<=8*1024**2,'INVENTORY_OUTPUT')
   rows=[]
   for line in raw.decode().splitlines():

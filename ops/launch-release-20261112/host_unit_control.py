@@ -4,6 +4,7 @@ No standalone host authorization or CLI. A trusted loader must authenticate the
 contract against the actual release sources, including reviewed stop semantics.
 Source pins alone do not prove a script's complete dependency or writer closure.
 """
+from concurrent.futures import ThreadPoolExecutor
 import copy
 import json
 import os
@@ -45,16 +46,17 @@ def bus(args):
     return json.loads(command(['/usr/bin/busctl', '--system', '--json=short', *args]))
 
 
-def configuration(name):
+def configuration(name, *, read_bus=None):
+    read_bus = bus if read_bus is None else read_bus
     require(C.unit_name(name, 'service') or C.unit_name(name, 'timer'), 'UNIT_NAME')
-    result = bus(['call', 'org.freedesktop.systemd1', '/org/freedesktop/systemd1',
+    result = read_bus(['call', 'org.freedesktop.systemd1', '/org/freedesktop/systemd1',
         'org.freedesktop.systemd1.Manager', 'LoadUnit', 's', name])
     require(result.get('type') == 'o' and len(result['data']) == 1, 'MANAGER_PATH')
     path = result['data'][0]
     # Only selected configuration is returned or recorded. Never log GetAll's
     # unfiltered result (Service may contain environment/credential metadata).
     def get(interface, fields):
-        value = bus(['call', 'org.freedesktop.systemd1', path, 'org.freedesktop.DBus.Properties',
+        value = read_bus(['call', 'org.freedesktop.systemd1', path, 'org.freedesktop.DBus.Properties',
             'GetAll', 's', 'org.freedesktop.systemd1.' + interface])
         require(value.get('type') == 'a{sv}' and len(value['data']) == 1, 'MANAGER_PROPERTIES')
         return {key: value['data'][0][key]['data'] for key in fields}
@@ -82,6 +84,64 @@ def configuration(name):
     require(value['Id'] == name and value['LoadState'] == 'loaded'
         and value['Transient'] is False and value['NeedDaemonReload'] is False, 'UNIT_NOT_STABLE')
     return value
+
+
+BUS = 'org.freedesktop.systemd1'
+MANAGER = '/org/freedesktop/systemd1'
+PROPERTIES = 'org.freedesktop.DBus.Properties'
+
+def persistent(connection, dbus):
+    def unpack(v):
+        if isinstance(v, dbus.Boolean):
+            return bool(v)
+        if isinstance(v, (list,tuple)):
+            return [unpack(i) for i in v]
+        if isinstance(v, str):
+            return str(v)
+        if isinstance(v, int):
+            return int(v)
+        raise ValueError('UNEXPECTED_PROPERTY_TYPE')
+
+    def read(args):
+        kind, service, path, interface, method, signature, arg = args
+        require((kind,service,signature) == ('call',BUS,'s'),'READ_CALL')
+        if interface == BUS+'.Manager':
+            require(path == MANAGER and method == 'LoadUnit' and (C.unit_name(arg, 'service') or C.unit_name(arg, 'timer')),'UNIT_LOOKUP')
+            value = connection.call_blocking(BUS,path,interface,method,'s',(arg,),timeout=10)
+            require(isinstance(value, dbus.ObjectPath),'PATH_REPLY')
+            return {'type':'o','data':[str(value)]}
+        require(interface == PROPERTIES and method == 'GetAll' and path.startswith(MANAGER+'/unit/'),'PROPERTIES_REQUEST')
+        selected = {BUS+'.Unit':UNIT_FIELDS, BUS+'.Service':SERVICE_FIELDS, BUS+'.Timer':TIMER_FIELDS}[arg]
+        values = connection.call_blocking(BUS,path,interface,method,'s',(arg,),timeout=10)
+        return {'type':'a{sv}', 'data':[{k:{'data':unpack(values[k])} for k in selected}]}
+    return read
+
+
+class InheritedConfigurationReader:
+    """Read fresh loaded properties and verify all historical fences for each unit."""
+    def __init__(self, check_inherited):
+        self.check_inherited = check_inherited
+
+    def __call__(self, name):
+        return self.check_inherited(configuration, name)
+
+    def read_many(self, names):
+        import dbus
+        require(0 < len(names) <= 128 and len(set(names)) == len(names), 'SNAPSHOT_MEMBERS')
+        def read_group(group):
+            connection = dbus.bus.BusConnection('unix:path=/run/dbus/system_bus_socket')
+            try:
+                read_bus = persistent(connection, dbus)
+                def read_one(name):
+                    return configuration(name, read_bus=read_bus)
+                return [(name, self.check_inherited(read_one, name)) for name in group]
+            finally:
+                connection.close()
+
+        width = (len(names) + 7) // 8
+        groups = [names[i:i+width] for i in range(0, len(names), width)]
+        with ThreadPoolExecutor(max_workers=len(groups)) as pool:
+            return {name: value for group in pool.map(read_group, groups) for name, value in group}
 
 
 def stopped_configuration(name, expected, observed):

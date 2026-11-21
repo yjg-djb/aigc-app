@@ -77,8 +77,11 @@ class OwnerUnitStart:
             names = [row['name'] for row in c.contract['units']]
             configurations = {}
             if configuration:
-                with ThreadPoolExecutor(max_workers=min(8, len(names))) as pool:
-                    configurations = dict(zip(names, pool.map(configuration_reader, names)))
+                if isinstance(configuration_reader, H.InheritedConfigurationReader):
+                    configurations = configuration_reader.read_many(names)
+                else:
+                    with ThreadPoolExecutor(max_workers=min(8, len(names))) as pool:
+                        configurations = dict(zip(names, pool.map(configuration_reader, names)))
             state_names = [row['name'] for row in c.contract['units']
                            if (row['control'] in ('fence','stop') and row['name'] != self.main)
                            or (row['name'] == self.main and self.loaded and not self.dispatched)]

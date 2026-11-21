@@ -29,6 +29,7 @@ def require(ok, code):
 
 SINGLE = 'ido-0149-restored-predecessor-v1'
 PAIR = 'ido-0149-restored-predecessors-v2'
+TRIPLE = 'ido-0149-restored-predecessors-v3'
 
 
 def validate_predecessor(value):
@@ -44,13 +45,14 @@ def validate_predecessor(value):
 def binding(raw):
     value = json.loads(raw)
     require(type(value) is dict and E.canonical(value) == raw, 'BINDING')
-    if value.get('format') == PAIR:
+    if value.get('format') in (PAIR, TRIPLE):
+        length = 2 if value['format'] == PAIR else 3
         require(set(value) == {'format', 'predecessors'} and type(value['predecessors']) is list
-                and len(value['predecessors']) == 2, 'BINDING_PAIR')
-        first, last = value['predecessors']
-        for previous in (first, last):
+                and len(value['predecessors']) == length, 'BINDING_PAIR')
+        history = value['predecessors']
+        for previous in history:
             validate_predecessor(previous)
-        require(first['operationId'] != last['operationId'] and first['oldTemplate'] == last['oldTemplate'],
+        require(len({row['operationId'] for row in history}) == length and len({row['oldTemplate'] for row in history}) == 1,
                 'BINDING_PAIR_IDENTITY')
     else:
         validate_predecessor(value)
@@ -61,9 +63,10 @@ class Handoff:
     def __init__(self, raw):
         value = binding(raw)
         self.parent = None
-        if value['format'] == PAIR:
-            first, value = value['predecessors']
-            self.parent = Handoff(E.canonical(first))
+        if value['format'] in (PAIR, TRIPLE):
+            *earlier, value = value['predecessors']
+            parent = earlier[0] if len(earlier) == 1 else dict(format=PAIR, predecessors=earlier)
+            self.parent = Handoff(E.canonical(parent))
         self.bound = value
         self.operation = value['operationId']
         self.work = Path('/var/lib') / ('ido-launch0149-execution-' + uuid.UUID(self.operation).hex)
@@ -71,6 +74,10 @@ class Handoff:
 
     def record(self, name):
         return E.read(self.work / name, 1024 * 1024, owner=0, mode=0o400)
+
+    @property
+    def history(self):
+        return (*self.parent.history, self) if self.parent is not None else (self,)
 
     def verify(self, successor=None):
         op = self.operation
@@ -108,6 +115,7 @@ class Handoff:
     def verify_parent_archive(self):
         if self.parent is None:
             return
+        self.parent.verify_parent_archive()
         expected = {}
         for path in (STAGED, JOURNAL):
             archived = path.with_name(path.name + '.retired-' + uuid.UUID(self.parent.operation).hex)
@@ -224,8 +232,7 @@ class InheritedFences:
     """Verify every inherited directive against the same systemd response."""
     def __init__(self, handoff, successor):
         handoff.verify(successor)
-        history = [handoff] if handoff.parent is None else [handoff.parent, handoff]
-        self.layers = tuple(FenceLayer(previous) for previous in history)
+        self.layers = tuple(FenceLayer(previous) for previous in handoff.history)
         self.paths = self.layers[-1].paths
         require(all(layer.paths.keys() == self.paths.keys() for layer in self.layers), 'FENCE_SET_CHANGED')
         self.successor = successor

@@ -96,8 +96,11 @@ def review(E,root,digest):
             need(C.drained(C.observe(timer)), 'PREDECESSOR_TIMER_RUNNING')
     else:
         names = sorted(inherited.paths)
-        for name in names:
-            inherited.checked_configuration(H.configuration, name)
+        if len(inherited.layers)==3:
+            H.InheritedConfigurationReader(inherited.checked_configuration).read_many(names)
+        else:
+            for name in names:
+                inherited.checked_configuration(H.configuration, name)
         states = C.observe_many(names)
         need(all(C.drained(states[name]) for name in names), 'PREDECESSOR_UNIT_RUNNING')
     need(not os.path.lexists(previous.claim),'SUCCESSOR_ALREADY_CLAIMED')
@@ -115,9 +118,15 @@ def review(E,root,digest):
                 journalMetadataMatched=True,predecessorDirectories=len(frozen),previousFences=len(inherited.paths),
                 pausedTimers=len(TIMERS),credentialFilesOpened=0,servicesChanged=False,databaseWrites=0,deploymentReady=False)
     if previous.parent is not None:
-        result.update(predecessorOperations=[previous.parent.operation, previous.operation],
+        result.update(predecessorOperations=[item.operation for item in previous.history],
                       inheritedFenceFiles=sum(len(layer.paths) for layer in inherited.layers),
                       stoppedUnitsVerified=len(names))
+    if len(inherited.layers)==3:
+        import retention_control_sources as retention
+        catalog=retention.catalog(files['control-source-inputs/retention-units.json'])
+        observed=retention.inventory(H.command)
+        need(observed==sorted(catalog['units']), 'RETENTION_INVENTORY_CHANGED')
+        result['retentionUnitsVerified']=len(observed)
     return result
 
 def install(E,root,digest,actor):
