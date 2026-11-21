@@ -1,0 +1,107 @@
+{
+  "status": "isolated-direct-successor-verified",
+  "sourceCommit": "43e27017c59c813c2011e378a6ae5da0e892cbd4",
+  "sitePredecessor": {
+    "bundleSha256": "d53781fdd8bb33215231240803a1be0a2b0d663a4cb1d44e488012948d18e235",
+    "capsuleSha256": "22dc853baf2ef0a6ae015764f561872220d6ac12a68d3d4ff34eb55bad94bfa6",
+    "executionId": "34bcd68236c945dcaa6c181b1d505867",
+    "exportSha256": "b40b3ce0d98026a2e617541a9ace19058c20dc5656f9f73767e7b3247de5f854",
+    "format": "ido-0149-stopped-predecessor-v1",
+    "operationId": "e95cb1ef-fe09-4698-b077-2392b5aa1149",
+    "stateRevision": 6069
+  },
+  "businessSourceCommit": "5b8f22741c25ff07b4ed0a75aa5667d47695ba01",
+  "uploadFile": "ido-0149-from-6069-fe966434.zip",
+  "uploadBytes": 9385089,
+  "uploadSha256": "fe9664344e440b960279ac43e8126297e1f41a1a2444c0706f2d54858a4015ad",
+  "siteManifestSha256": "a00f5316123162fc27b58fb069f019c479c0b9a5f07f3eb71cf4efb9d9e713b0",
+  "isolatedManifestSha256": "b65e95735d5ee5092b9721cc86bc84eb93c2f2746a66bfa118f42abfbd9d20c7",
+  "fixtureVariantFiles": [
+    "api_image_pins.py",
+    "core_control_sources.py",
+    "host-baseline.py",
+    "host_agent_image.py",
+    "host_api_image.py",
+    "host_release_prepare.py",
+    "old_runtime_resources.py",
+    "release-prepare-inputs/recipient-public.json",
+    "retained-0148-binding.json",
+    "stopped-predecessor.json"
+  ],
+  "repeatedDispatchReturnedSameOperation": true,
+  "isolatedPredecessor": "0188c92e-6335-45bf-8e51-8f71e0591acb",
+  "isolatedOperation": "ee74cb21-f31d-488c-9c88-02dab0ac745a",
+  "health": {
+    "status": "isolated-reentry-ready",
+    "operationId": "ee74cb21-f31d-488c-9c88-02dab0ac745a",
+    "localManifest": "b65e95735d5ee5092b9721cc86bc84eb93c2f2746a66bfa118f42abfbd9d20c7",
+    "http": 200,
+    "apiReleaseSha": "5b8f22741c25ff07b4ed0a75aa5667d47695ba01",
+    "runningServices": 6,
+    "healthyDatabases": 2,
+    "previousTimersHeld": 3,
+    "successorTimersActive": 3,
+    "windowsReceiptAccepted": true,
+    "guardianAccepted": true,
+    "leaseReleased": true,
+    "productionServerActions": 0,
+    "dispatchToAcceptanceMinutes": 53.19,
+    "maintenanceScopeToAcceptanceMinutes": 51.79
+  },
+  "businessAndJobs": {
+    "operationId": "ee74cb21-f31d-488c-9c88-02dab0ac745a",
+    "businessHttp": 200,
+    "crowdfundingListValidated": true,
+    "ledgerRows": 137,
+    "httpGroups": [
+      "checkout_health",
+      "account_deletion_health",
+      "unified_route_health",
+      "material_edge_health",
+      "recommendation_health",
+      "management_domain_health",
+      "mainline_route_health",
+      "customization_health",
+      "photo_route_health",
+      "viewing_history_health",
+      "crowdfunding_health",
+      "model_card_edge_health"
+    ],
+    "verifiedRequests": 36,
+    "admissionOpened": true,
+    "predecessorTimersHeld": 3,
+    "successorJobs": {
+      "backup": "periodic-backup-complete",
+      "prune": "periodic-retention-complete",
+      "certbot": "periodic-certbot-complete"
+    },
+    "timerNextEvents": {
+      "backup": "Sun 2026-11-22 03:42:15 CST",
+      "prune": "Sun 2026-11-22 04:24:30 CST",
+      "certbot": "Sun 2026-11-22 21:37:19 CST"
+    },
+    "retentionResult": {
+      "pruned": 1,
+      "viewingHistoryPruned": 0
+    },
+    "expiredTestSessionRemoved": true,
+    "currentTestSessionPreserved": true,
+    "privateAcmeRenewalVerified": true,
+    "renewedTestCertificateSerial": "serial=27F2F47ED8A3B96B",
+    "previousTestCertificateSerial": "serial=086048293DA20EB7"
+  },
+  "retentionScope": {
+    "siteSqlByteIdentical": true,
+    "siteGuardRejectedPrivateDatabase": true,
+    "independentPrivateBackupIdMatched": true,
+    "privateGuardAccepted": true,
+    "transactionsReadOnly": true,
+    "serverActions": 0
+  },
+  "testMethod": {
+    "timerSchedule": "original calendar enabled and waiting; observed next due time",
+    "jobs": "started three unmodified successor services via systemd in the isolated guest",
+    "certificate": "real renewal at private ACME authority for renewal.ido.test"
+  },
+  "fieldServerActions": 0
+}

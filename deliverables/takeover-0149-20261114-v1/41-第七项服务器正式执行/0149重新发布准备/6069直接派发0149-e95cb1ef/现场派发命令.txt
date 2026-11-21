@@ -1,0 +1,10 @@
+sudo /bin/bash -euo pipefail -c '
+  export PATH=/usr/bin:/bin
+  umask 077
+  archive=$(mktemp /run/ido-0149-6069.XXXXXXXX)
+  cleanup() { rm -f -- "$archive"; }
+  trap cleanup EXIT
+  head -c 9385090 > "$archive"
+  printf "%s  %s\n" "$1" "$archive" | sha256sum --check -
+  /usr/bin/python3 -I -B "$archive" dispatch
+' bash fe9664344e440b960279ac43e8126297e1f41a1a2444c0706f2d54858a4015ad < /home/ecs-user/0149-package/ido-0149-from-6069-fe966434.zip
