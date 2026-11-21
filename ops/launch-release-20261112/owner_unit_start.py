@@ -24,6 +24,13 @@ def selection_filename(plan):
 
 def require(ok,code):M.require(ok,'OWNER_START_'+code)
 
+def drained_watchdog(plan, configured, observed):
+    # A previous exec owner can leave its configured watchdog visible while
+    # stopped. A newly selected warm owner reports zero before the first start.
+    allowed = (0, configured) if plan.get('format') == M.COLD_PLAN else (0,)
+    require(type(observed) is int and observed in allowed, 'LOADED_CONFIGURATION')
+    return observed
+
 
 class OwnerUnitStart:
     def __init__(self,control,selection,files,*,authenticate,guard):
@@ -113,12 +120,11 @@ class OwnerUnitStart:
                     expected['Conditions']=sorted(expected['Conditions']+[['ConditionPathExists',False,True,str(c.marker)]])
                 elif name==self.main and self.released:require(not os.path.lexists(path),'MAIN_FENCE_REAPPEARED')
                 if self.loaded and name==self.main and not self.dispatched:
-                    # This systemd property reports the effective running watchdog.
-                    # A drained, never-started selection reports disabled even when
-                    # its pinned drop-in configures a positive interval. After the
-                    # start dispatch the exact selected positive interval is required.
                     require(C.drained(states[name]),'UNEXPECTED_START')
-                    expected['service']['WatchdogUSec']=0
+                    if configuration:
+                        selected=expected['service']['WatchdogUSec']
+                        observed=configurations[name]['service']['WatchdogUSec']
+                        expected['service']['WatchdogUSec']=drained_watchdog(self.journal.plan,selected,observed)
                 if runtime_dropin is not None and name==self.main:
                     expected['DropInPaths']=sorted(expected['DropInPaths']+[str(runtime_dropin[0])],key=lambda p:Path(p).name)
                 if configuration:

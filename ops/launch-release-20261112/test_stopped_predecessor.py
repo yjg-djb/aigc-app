@@ -31,6 +31,17 @@ class StoppedPredecessorTests(unittest.TestCase):
                          fromManifestSha256='6'*64,historicalTemplateSha256='7'*64,
                          predecessorOperationId=self.failed,predecessorRevision=6069)
 
+    def test_watchdog_on_a_drained_selected_owner(self):
+        configured=300000000
+        for value in (0, configured):
+            self.assertEqual(owner_unit_start.drained_watchdog(self.plan,configured,value),value)
+        for value in (True, -1, 1, 600000000, None):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError,'LOADED_CONFIGURATION'):
+                owner_unit_start.drained_watchdog(self.plan,configured,value)
+        self.assertEqual(owner_unit_start.drained_watchdog({}, configured, 0),0)
+        with self.assertRaisesRegex(ValueError,'LOADED_CONFIGURATION'):
+            owner_unit_start.drained_watchdog({},configured,configured)
+
     def test_existing_entry_selects_and_separates_handoffs(self):
         self.assertIsNone(entry.previous_handoff({}))
         inputs={retained.BINDING:self.parent}
