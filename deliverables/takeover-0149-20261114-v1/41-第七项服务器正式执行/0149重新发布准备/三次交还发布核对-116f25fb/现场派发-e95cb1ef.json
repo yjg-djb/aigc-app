@@ -1,0 +1,10 @@
+{
+  "status": "execution-dispatched",
+  "operationId": "e95cb1ef-fe09-4698-b077-2392b5aa1149",
+  "manifestSha256": "d53781fdd8bb33215231240803a1be0a2b0d663a4cb1d44e488012948d18e235",
+  "capsuleSha256": "22dc853baf2ef0a6ae015764f561872220d6ac12a68d3d4ff34eb55bad94bfa6",
+  "capsule": "/var/lib/ido-launch0149-execution-e95cb1effe094698b0772392b5aa1149/capsule.json",
+  "unit": "ido-launch0149-guardian-e95cb1effe094698b0772392b5aa1149.service",
+  "deploymentReady": false,
+  "screenshotSha256": "b42047644ddb672cf387ab0af7c753345433aef090e852b290d4b0b1581582e8"
+}
