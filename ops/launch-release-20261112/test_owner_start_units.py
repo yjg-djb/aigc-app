@@ -91,6 +91,35 @@ class StartTests(unittest.TestCase):
     def blocked_other(self):
         self.assertTrue(H.configuration(self.names['other'])['RefuseManualStart'])
         self.assertTrue(self.control.marker.exists())
+    def test_consecutive_owner_precedence_in_loaded_systemd_unit(self):
+        name = self.names['other']
+        directory = H.SYSTEMD/(name+'.d')
+        high_id = 'ffffffff-ffff-4fff-bfff-ffffffffffff'
+        low_id = '00000000-0000-4000-8000-000000000001'
+        def legacy(op):
+            return 'zz-0149-owner.successor-'+uuid.UUID(op).hex+'.conf'
+        def versioned(revision, op):
+            return U.selection_filename(dict(format=M.COLD_PLAN, predecessorRevision=revision, operationId=op))
+        created = []
+        def add(filename, seconds):
+            path = directory/filename
+            H.new_file(path, f'[Service]\nExecStart=\nExecStart=/usr/bin/sleep {seconds}\n'.encode(), 0o644)
+            created.append(path)
+        def selected():
+            H.command(['/usr/bin/systemctl','daemon-reload'])
+            self.assertTrue(C.drained(C.observe(name)))
+            return H.configuration(name)['service']['ExecStart'][0][1][-1]
+        try:
+            add(legacy(high_id), 101)
+            add(legacy(low_id), 102)
+            self.assertEqual(selected(), '101')
+            add(versioned(6069, high_id), 103)
+            self.assertEqual(selected(), '103')
+            add(versioned(6083, low_id), 104)
+            self.assertEqual(selected(), '104')
+        finally:
+            for path in created:
+                path.unlink()
     def test_owner_rechecks_through_the_selected_configuration_reader(self):
         seen = set()
         other = self.names['other']

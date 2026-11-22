@@ -18,7 +18,11 @@ NAME='zz-0149-owner.conf'
 def selection_filename(plan):
     if plan.get('format') == M.COLD_PLAN:
         from uuid import UUID
-        return 'zz-0149-owner.successor-' + UUID(plan['operationId']).hex + '.conf'
+        revision = plan['predecessorRevision']
+        require(type(revision) is int and 0 < revision < 2147483647, 'PREDECESSOR_REVISION')
+        # systemd merges drop-ins lexically. "v" follows every legacy UUID's
+        # first hex digit; fixed-width revisions order all subsequent owners.
+        return f"zz-0149-owner.successor-v{revision:010d}-{UUID(plan['operationId']).hex}.conf"
     return NAME
 
 
