@@ -107,13 +107,14 @@ class StartTests(unittest.TestCase):
             observed = selected(name)
             if name == other:
                 observed['DropInPaths'] = observed['DropInPaths'] + ['/unexpected.conf']
+                observed['service']['ExecStart'] = [['/example', ['private-argument'], False]]
             return observed
 
         self.control.configuration_reader = changed
-        with self.assertRaisesRegex(ValueError, 'OWNER_START_LOADED_CONFIGURATION'):
+        with self.assertRaisesRegex(U.LoadedConfigurationMismatch, 'OWNER_START_LOADED_CONFIGURATION') as caught:
             self.start.verify()
         self.assertEqual(self.start.mismatch['unit'], other)
-        self.assertIn('DropInPaths', self.start.mismatch['fields'])
+        self.assertEqual(caught.exception.detail, dict(unit=other, fields=['DropInPaths', 'service.ExecStart']))
 
     def test_exact_main_only_release_and_no_replay(self):
         t=self.token();self.start.dispatch(t)

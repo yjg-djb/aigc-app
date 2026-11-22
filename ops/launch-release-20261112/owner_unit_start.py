@@ -24,11 +24,37 @@ def selection_filename(plan):
 
 def require(ok,code):M.require(ok,'OWNER_START_'+code)
 
-def drained_watchdog(plan, configured, observed):
+class LoadedConfigurationMismatch(ValueError):
+    def __init__(self, name, fields):
+        super().__init__('OWNER_START_LOADED_CONFIGURATION')
+        self.detail = dict(unit=name, fields=sorted(fields))
+
+
+def configuration_differences(expected, observed):
+    """Report only known property names. Exec arguments and property values stay private."""
+    missing = object()
+    def changed(before, after, keys):
+        return [k for k in keys if before.get(k, missing) != after.get(k, missing)]
+    fields = changed(expected, observed, H.UNIT_FIELDS)
+    for section, keys in (('service', H.SERVICE_FIELDS), ('timer', H.TIMER_FIELDS)):
+        before, after = expected.get(section, missing), observed.get(section, missing)
+        if before == after:
+            continue
+        if isinstance(before, dict) and isinstance(after, dict):
+            fields.extend(section+'.'+k for k in changed(before, after, keys))
+            if (set(before) | set(after)) - set(keys):
+                fields.append(section)
+        else:
+            fields.append(section)
+    return fields or ['unrecognized-property']
+
+
+def drained_watchdog(plan, configured, observed, *, name=None):
     # A previous exec owner can leave its configured watchdog visible while
     # stopped. A newly selected warm owner reports zero before the first start.
     allowed = (0, configured) if plan.get('format') == M.COLD_PLAN else (0,)
-    require(type(observed) is int and observed in allowed, 'LOADED_CONFIGURATION')
+    if type(observed) is not int or observed not in allowed:
+        raise LoadedConfigurationMismatch(name, ['service.WatchdogUSec'])
     return observed
 
 
@@ -124,7 +150,7 @@ class OwnerUnitStart:
                     if configuration:
                         selected=expected['service']['WatchdogUSec']
                         observed=configurations[name]['service']['WatchdogUSec']
-                        expected['service']['WatchdogUSec']=drained_watchdog(self.journal.plan,selected,observed)
+                        expected['service']['WatchdogUSec']=drained_watchdog(self.journal.plan,selected,observed,name=name)
                 if runtime_dropin is not None and name==self.main:
                     expected['DropInPaths']=sorted(expected['DropInPaths']+[str(runtime_dropin[0])],key=lambda p:Path(p).name)
                 if configuration:
@@ -132,8 +158,9 @@ class OwnerUnitStart:
                     if not self.loaded:
                         expected=H.stopped_configuration(name,expected,observed)
                     if observed!=expected:
-                        self.mismatch=dict(unit=name,fields=[k for k in set(observed)|set(expected) if observed.get(k)!=expected.get(k)])
-                        raise ValueError('OWNER_START_LOADED_CONFIGURATION')
+                        error = LoadedConfigurationMismatch(name, configuration_differences(expected, observed))
+                        self.mismatch = error.detail
+                        raise error
                 if row['control'] in ('fence','stop') and name!=self.main:
                     require(C.drained(states[name]),'OTHER_WRITER_RUNNING')
             if runtime_dropin is not None:require(H.read(runtime_dropin[0])==runtime_dropin[1],'RUNTIME_DROPIN_CHANGED')

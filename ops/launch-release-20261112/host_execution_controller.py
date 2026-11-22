@@ -6,6 +6,7 @@ import production_release_context as X
 import production_owner_start as S
 import runtime_guardian as G
 import host_unit_control as H
+from owner_unit_start import LoadedConfigurationMismatch
 import maintenance_owner_channel as K
 import deployment_lease as L
 import release_activation as A
@@ -147,6 +148,8 @@ def run(package,prepared):
     except BaseException as error:
         code=str(error);code=code if isinstance(error,ValueError) and code.isascii() and code.replace('_','').isalnum() else type(error).__name__
         failure=dict(status='execution-failed',code=code,automaticRetry=False,deploymentReady=False)
+        if isinstance(error, LoadedConfigurationMismatch):
+            failure['unitConfigurationMismatch'] = error.detail
         server=getattr(getattr(context,'owner_start',None),'server',None)
         detail=getattr(server,'last_failure',None)
         if detail is not None:failure['ownerChannelFailure']=detail
