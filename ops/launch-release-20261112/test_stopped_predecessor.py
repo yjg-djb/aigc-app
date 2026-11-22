@@ -74,6 +74,54 @@ class StoppedPredecessorTests(unittest.TestCase):
             with self.subTest(name=selected.name), self.assertRaisesRegex(ValueError,'LATER_STAGE'):
                 stopped.require_no_later_stage(forbidden,exists=lambda p:p==selected)
 
+    def test_cold_handoff_uses_the_stopped_state_claimed_by_the_new_owner(self):
+        # In-memory journal only. Exercise the same wire formats as the two publishers.
+        op = self.fresh
+        plan = dict(self.plan, predecessorCapsuleSha256=self.bound['capsuleSha256'])
+        state = dict(executionId=self.bound['executionId'], status='stopped', pending=None,
+                     authoritySha256=plan['authoritySha256'], revision=self.bound['stateRevision'],
+                     runtimeTemplateSha256=plan['fromTemplateSha256'], resources={'volume': {}})
+        state_pin = journal.sha(journal.canonical(state))
+        receipt = journal.canonical(dict(format='ido-0149-stopped-manifest-succession-v1',
+            operationId=op, fromOperation=self.failed, predecessorCapsuleSha256=self.bound['capsuleSha256'],
+            fromStateSha256=state_pin, revision=state['revision'], fromManifestSha256=plan['fromManifestSha256'],
+            toManifestSha256=plan['toManifestSha256'], runtimeTemplateSha256=state['runtimeTemplateSha256'],
+            volumeNames=state['resources']['volume']))
+        plan.update(predecessorStateSha256=state_pin, handoffBindingSha256=journal.sha(receipt))
+        events = journal.initial(plan)
+        for action in journal.ACTIONS:
+            for step in ('attempted', 'confirmed'):
+                evidence = plan['handoffBindingSha256'] if action == 'handoff-template' else '9' * 64
+                row = dict(revision=events['revision']+1, action=action, phase=step,
+                           previousSha256=journal.sha(journal.canonical(events)),
+                           evidenceSha256=evidence if step == 'confirmed' else None)
+                events['events'].append(row)
+                events['revision'] = row['revision']
+        phase = dict(operationId=op, runtimeTemplateSha256=state['runtimeTemplateSha256'],
+                     startClaim=dict(stateRevision=state['revision'], stateSha256=state_pin))
+        prefix = dict(status='old-runtime-stopped-and-template-handed-off',
+                      handoff=dict(status='handoff-confirmed', kind='adopt-stopped-manifest',
+                                   previousOperationId=self.failed, operationId=op,
+                                   stateRevision=state['revision'], stateWritten=False),
+                      maintenance=dict(status='old-owner-stopped-awaiting-quiescence-and-handoff',
+                                       stopped=dict(state=state)))
+        subject = dict(self.bound, operationId=op, stateRevision=6083)
+        def check(parent=self.bound, **updates):
+            inputs = dict(plan=plan, events=events, succession=receipt, prefix=prefix, phase=phase)
+            inputs.update(updates)
+            return stopped.check_succession_preimage(subject, parent, **inputs)
+        self.assertEqual(check(), state)
+        for changes, reason in [
+            (dict(parent=dict(self.bound, capsuleSha256='8'*64)), 'SUCCESSION_PARENT'),
+            (dict(succession=receipt+b'\n'), 'SUCCESSION_RECEIPT'),
+            (dict(prefix=dict(prefix, handoff=dict(prefix['handoff'], stateWritten=True))), 'SUCCESSION_PREFIX'),
+            (dict(phase=dict(phase, startClaim=dict(stateRevision=6070, stateSha256=state_pin))),
+             'SUCCESSION_START_CLAIM'),
+            (dict(plan=dict(plan, toTemplateSha256='a'*64)), 'SUCCESSION_STATE'),
+        ]:
+            with self.subTest(reason=reason), self.assertRaisesRegex(ValueError, reason):
+                check(**changes)
+
     def test_manifest_changes_and_template_stays_bound_under_the_new_operation(self):
         self.assertEqual(journal.validate_plan(self.plan,self.lease),self.plan)
         self.assertEqual(journal.historical_pins(self.plan)['template'],'7'*64)

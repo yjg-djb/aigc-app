@@ -37,8 +37,48 @@ def binding(raw):
     return value
 
 
+def check_succession_preimage(bound, previous, *, plan, events, succession, prefix, phase):
+    """Read the committed cold handoff and return the state claimed by the stopped owner."""
+    op = bound["operationId"]
+    require(plan["format"] == M.COLD_PLAN and plan["operationId"] == op
+            and previous["operationId"] == plan["predecessorOperationId"] != op
+            and previous["executionId"] == plan["executionId"] == bound["executionId"]
+            and previous["capsuleSha256"] == plan["predecessorCapsuleSha256"]
+            and previous["stateRevision"] == plan["predecessorRevision"] < bound["stateRevision"],
+            "SUCCESSION_PARENT")
+    handoff = dict(status="handoff-confirmed", kind="adopt-stopped-manifest", stateRevision=previous["stateRevision"],
+                   previousOperationId=previous["operationId"], operationId=op, stateWritten=False)
+    require(prefix["status"] == "old-runtime-stopped-and-template-handed-off"
+            and prefix["handoff"] == handoff and prefix["handoff"]["stateWritten"] is False
+            and prefix["maintenance"]["status"] == "old-owner-stopped-awaiting-quiescence-and-handoff",
+            "SUCCESSION_PREFIX")
+    state = prefix["maintenance"]["stopped"]["state"]
+    state_pin = M.sha(M.canonical(state))
+    require(state["executionId"] == bound["executionId"] and state["status"] == "stopped"
+            and state["pending"] is None and state["authoritySha256"] == plan["authoritySha256"]
+            and state["revision"] == previous["stateRevision"] and state_pin == plan["predecessorStateSha256"]
+            and state["runtimeTemplateSha256"] == plan["fromTemplateSha256"] == plan["toTemplateSha256"]
+            and plan["fromManifestSha256"] != plan["toManifestSha256"], "SUCCESSION_STATE")
+    expected = dict(format="ido-0149-stopped-manifest-succession-v1", operationId=op,
+                    fromOperation=previous["operationId"], predecessorCapsuleSha256=previous["capsuleSha256"],
+                    fromStateSha256=state_pin, revision=state["revision"], fromManifestSha256=plan["fromManifestSha256"],
+                    toManifestSha256=plan["toManifestSha256"], runtimeTemplateSha256=state["runtimeTemplateSha256"],
+                    volumeNames=state["resources"]["volume"])
+    require(succession == M.canonical(expected) and M.sha(succession) == plan["handoffBindingSha256"],
+            "SUCCESSION_RECEIPT")
+    M.validate_events(events, plan)
+    require(any(row["action"] == "handoff-template" and row["phase"] == "confirmed"
+                and row["evidenceSha256"] == M.sha(succession) for row in events["events"]),
+            "SUCCESSION_UNCONFIRMED")
+    require(phase["operationId"] == op and phase["runtimeTemplateSha256"] == state["runtimeTemplateSha256"]
+            and phase["startClaim"] == dict(stateRevision=state["revision"], stateSha256=state_pin),
+            "SUCCESSION_START_CLAIM")
+    return state
+
+
 def check_records(bound, *, capsule, scope, arm, stop, guardian_stop, plan, events,
-                  intent, state, phase, database_ready, continuation, export, packet):
+                  state, phase, database_ready, continuation, export, packet,
+                  intent=None, previous=None, succession=None, prefix=None):
     """Describe stored facts. A new lease and live resource checks belong to the controller."""
     op = bound["operationId"]
     dep = bound["executionId"]
@@ -56,18 +96,26 @@ def check_records(bound, *, capsule, scope, arm, stop, guardian_stop, plan, even
     require(stop == guardian_stop and stop["status"] == "closed-revoked-owner-unit-stopped"
             and all(stop[k] is True for k in ("grantRevoked", "admissionClosed", "ownerUnitStopped"))
             and stop["automaticReplay"] is False, "STOP")
-    M.validate_events(events, plan)
+    if plan["format"] == M.COLD_PLAN:
+        require(intent is None and previous is not None and succession is not None and prefix is not None,
+                "COLD_HANDOFF_RECORDS")
+        staged = check_succession_preimage(bound, previous, plan=plan, events=events, succession=succession,
+                                           prefix=prefix, phase=phase)
+    else:
+        M.validate_events(events, plan)
+        require(intent is not None and previous is None and succession is None and prefix is None,
+                "WARM_HANDOFF_RECORDS")
+        before = intent["fromState"]
+        require(intent["binding"]["operationId"] == op and intent["binding"]["executionId"] == dep
+                and intent["fromStateSha256"] == E.sha(E.canonical(before))
+                and before["status"] == "stopped" and before["pending"] is None
+                and before["executionId"] == dep and before["authoritySha256"] == plan["authoritySha256"]
+                and before["runtimeTemplateSha256"] == plan["fromTemplateSha256"], "INTENT")
+        staged = dict(before, revision=before["revision"] + 1, runtimeTemplateSha256=plan["toTemplateSha256"])
     require(plan["operationId"] == events["operationId"] == op and plan["executionId"] == dep
             and events["revision"] == 14
             and (events["events"][-1]["action"], events["events"][-1]["phase"])
             == ("verify-maintenance-db", "confirmed"), "STAGE")
-    before = intent["fromState"]
-    require(intent["binding"]["operationId"] == op and intent["binding"]["executionId"] == dep
-            and intent["fromStateSha256"] == E.sha(E.canonical(before))
-            and before["status"] == "stopped" and before["pending"] is None
-            and before["executionId"] == dep and before["authoritySha256"] == plan["authoritySha256"]
-            and before["runtimeTemplateSha256"] == plan["fromTemplateSha256"], "INTENT")
-    staged = dict(before, revision=before["revision"] + 1, runtimeTemplateSha256=plan["toTemplateSha256"])
     require(state == dict(staged, revision=bound["stateRevision"]) and state["revision"] > staged["revision"]
             and state["resources"] == dict(container={}, network={}, volume={
                 role: "ido-mobile-candidate-v1-" + dep + "-" + role for role in ROLES
@@ -128,12 +176,24 @@ def inspect(bound):
     """Read a live export-only checkpoint without starting a unit or opening admission."""
     paths, forbidden = record_paths(bound)
     require_no_later_stage(forbidden)
+    # The stopped release's sealed bundle determines whether it took over an
+    # already stopped database. Journal filenames or caller flags cannot select this path.
+    bundle_root = Path("/srv") / ("ido-launch0149-execution-" + bound["bundleSha256"])
+    _, files = E.verify_bundle(bundle_root, bound["bundleSha256"], linux=True)
     records = {}
+    if BINDING in files:
+        records["previous"] = binding(files[BINDING])
+        forbidden.append(paths.pop("intent"))
+        paths["succession"] = paths["plan"].with_name("stopped-manifest-succession.json")
+        paths["prefix"] = paths["capsule"].with_name("prefix-result.json")
+    else:
+        forbidden.append(paths["plan"].with_name("stopped-manifest-succession.json"))
+    require_no_later_stage(forbidden)
     for name, path in paths.items():
         owner = 1000 if name in ("state", "phase") else 0
         mode = 0o600 if name in ("state", "phase", "events") else 0o400
         raw = E.read(Path(path), E.MAX if name == "packet" else 1048576, owner=owner, mode=mode)
-        records[name] = raw if name in ("capsule", "database_ready", "packet") else json.loads(raw)
+        records[name] = raw if name in ("capsule", "database_ready", "packet", "succession") else json.loads(raw)
     result = check_records(bound, **records)
     for name in ("phase", "state", "events"):
         owner = 0 if name == "events" else 1000
