@@ -77,6 +77,22 @@ def capture_authenticated(B,*,backup_template,read,configuration,stopped=None):
   baseline['report']=dict(baseline['report'],coreControls=proof.summary())
   return baseline,proof
  finally:reader.close()
+def stopped_owner_paths(stopped):
+ """Derive a fixed list of systemd paths before reading pinned selection bytes."""
+ warm='zz-0149-owner.conf'
+ tag=uuid.UUID(stopped['operationId']).hex
+ slots={warm}
+ if len(stopped['filePins'])==4:
+  # The first cold release used the UUID-only slot. Later builds order by revision.
+  prefix='zz-0149-owner.successor-'
+  candidates=[prefix+tag+'.conf',prefix+'v0000006069-'+tag+'.conf']
+  matched=[slot for slot in candidates if SYSTEMD+MAIN+'.d/'+slot in stopped['filePins']]
+  require(len(matched)==1,'STOPPED_SELECTION_SLOT')
+  slots.add(matched[0])
+ paths={n:sorted(SYSTEMD+n+'.d/'+slot for slot in slots) for n in (MAIN,RECOVERY)}
+ require({p for group in paths.values() for p in group}==set(stopped['filePins']),'STOPPED_SELECTION_PATHS')
+ return paths
+
 def observe(*,baseline,controller,payload,backup_template,read,configuration,stopped=None):
  """Internal composition: production calls this only after fixed publisher auth.
 
@@ -109,13 +125,13 @@ the actual manager projection. Tests mark their substitutes in their evidence.
   for suffix in ('.service','.timer'):
    name=prefix+suffix;controls[name]='fence';unit_paths[name]=(SYSTEMD+name,[])
  if stopped is not None:
-  for name in (MAIN,RECOVERY):
-   path=SYSTEMD+name+'.d/zz-0149-owner.conf'
-   raw=read(Path(path))
-   require(sha(raw)==stopped['filePins'][path],'STOPPED_SELECTION_SOURCE')
-   expected[path]=raw
+  for name,paths in stopped_owner_paths(stopped).items():
+   for path in paths:
+    raw=read(Path(path))
+    require(sha(raw)==stopped['filePins'][path],'STOPPED_SELECTION_SOURCE')
+    expected[path]=raw
    fragment,overrides=unit_paths[name]
-   unit_paths[name]=(fragment,sorted([*overrides,path],key=lambda p:Path(p).name))
+   unit_paths[name]=(fragment,sorted([*overrides,*paths],key=lambda p:Path(p).name))
  source_pins={path:sha(raw) for path,raw in expected.items()}
  def recheck_sources():
   for path,raw in expected.items():require(read(Path(path))==raw,'INSTALLED_SOURCE_CHANGED')

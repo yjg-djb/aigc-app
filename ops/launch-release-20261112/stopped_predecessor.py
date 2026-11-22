@@ -37,6 +37,23 @@ def binding(raw):
     return value
 
 
+def previous_handoff(raw, retained, *, read_bundle):
+    """Resolve the second stop from the two content-addressed releases that actually ran."""
+    current = binding(raw)
+    restored = R.Handoff(retained)
+    if current["stateRevision"] != 6083:
+        return StoppedHandoff(raw, restored)
+    sealed = read_bundle(current["bundleSha256"])
+    require(sealed.get(R.BINDING) == retained and BINDING in sealed, "COLD_PARENT_SOURCE")
+    earlier_raw = sealed[BINDING]
+    earlier = binding(earlier_raw)
+    require(earlier["stateRevision"] == 6069 and earlier["executionId"] == current["executionId"]
+            and earlier["bundleSha256"] != current["bundleSha256"], "COLD_PARENT_REVISION")
+    old = read_bundle(earlier["bundleSha256"])
+    require(old.get(R.BINDING) == retained and BINDING not in old, "COLD_PARENT_SOURCE")
+    return StoppedHandoff(raw, StoppedHandoff(earlier_raw, restored))
+
+
 def check_succession_preimage(bound, previous, *, plan, events, succession, prefix, phase):
     """Read the committed cold handoff and return the state claimed by the stopped owner."""
     op = bound["operationId"]
@@ -203,7 +220,23 @@ def inspect(bound):
     return result
 
 
-def verify_units_and_volumes(bound, facts):
+def selected_files(selection, plan):
+    """Restrict both pinned files to the same owner slot created by this plan."""
+    import owner_unit_start as U
+    names = (R.MAIN, "ido-mobile-candidate-v1-recovery.service")
+    slots = [U.selection_filename(plan)]
+    if plan["format"] == M.COLD_PLAN:
+        slots.append("zz-0149-owner.successor-" + UUID(plan["operationId"]).hex + ".conf")
+    require(selection["operationId"] == plan["operationId"] and
+            (selection["main"], selection["recovery"]) == names, "SELECTION")
+    for slot in slots:
+        paths = {str(R.SYSTEMD/(name + ".d")/slot) for name in names}
+        if paths == set(selection["filePins"]):
+            return selection["filePins"]
+    raise ValueError("STOPPED_PREDECESSOR_SELECTION_FILES")
+
+
+def verify_units_and_volumes(bound, facts, parent=None):
     import cooperative_unit_control as C
     import host_unit_control as H
     import retained_0148 as R
@@ -228,13 +261,25 @@ def verify_units_and_volumes(bound, facts):
         require(G.directory_identity(path, 0o755) == row["identity"]
                 and not os.path.lexists(path/"open.json"), "ADMISSION_OPEN")
     selection = json.loads(E.read(R.JOURNAL/"owner-start/selection.json", 131072, owner=0, mode=0o600))
-    require(selection["operationId"] == bound["operationId"] and selection["main"] == owner
-            and selection["recovery"] == recovery, "SELECTION")
-    actual = {name: R.SYSTEMD / (name + ".d") / "zz-0149-owner.conf" for name in (owner, recovery)}
-    require(set(selection["filePins"]) == set(map(str, actual.values())), "SELECTION_FILES")
-    for name, path in actual.items():
-        require(E.sha(E.read(path, 32768, owner=0, mode=0o644)) == selection["filePins"][str(path)], "UNIT_FILE")
+    plan = json.loads(E.read(R.JOURNAL/"plan.json", 65536, owner=0, mode=0o400))
+    require(plan["operationId"] == bound["operationId"], "SELECTION")
+    pins = dict(selected_files(selection, plan))
+    if plan["format"] == M.COLD_PLAN:
+        require(type(parent) is StoppedHandoff and parent.operation == plan["predecessorOperationId"]
+                and parent.bound["capsuleSha256"] == plan["predecessorCapsuleSha256"], "SELECTION_PARENT")
+        archived = R.JOURNAL.with_name(R.JOURNAL.name + ".retired-" + UUID(parent.operation).hex)
+        old_plan = json.loads(E.read(archived/"plan.json", 65536, owner=0, mode=0o400))
+        old_selection = json.loads(E.read(archived/"owner-start/selection.json", 131072, owner=0, mode=0o600))
+        require(old_plan["operationId"] == parent.operation and old_plan["format"] != M.COLD_PLAN, "SELECTION_PARENT_PLAN")
+        older = selected_files(old_selection, old_plan)
+        require(not (pins.keys() & older.keys()), "SELECTION_SLOT_REUSED")
+        pins.update(older)
+    for path, expected_pin in pins.items():
+        require(E.sha(E.read(Path(path), 32768, owner=0, mode=0o644)) == expected_pin, "UNIT_FILE")
+    for name in (owner, recovery):
         loaded = H.configuration(name)
+        require(all(path in loaded["DropInPaths"] for path in pins if Path(path).parent.name == name + ".d"),
+                "SELECTION_NOT_LOADED")
         expected = H.stopped_configuration(name, selection["configurations"][name], loaded)
         if (name == owner and expected["service"]["Type"] == "exec"
                 and expected["service"]["WatchdogUSec"] == 300000000
@@ -261,7 +306,7 @@ def verify_units_and_volumes(bound, facts):
     present = docker("ps", "-aq", "--no-trunc").decode("ascii").splitlines()
     require(not set(facts["priorDatabaseIds"].values()).intersection(present), "OLD_CONTAINER_PRESENT")
     require_no_later_stage(forbidden)
-    return selection
+    return dict(selection, filePins=pins)
 
 
 class StoppedHandoff(R.Handoff):
@@ -270,7 +315,11 @@ class StoppedHandoff(R.Handoff):
     def __init__(self, raw, previous):
         self.bound = binding(raw)
         require(self.bound["executionId"] == R.DEPLOYMENT, "DEPLOYMENT")
-        require(type(previous) is R.Handoff, "PREDECESSOR_CHAIN")
+        if type(previous) is StoppedHandoff:
+            require(type(previous.parent) is R.Handoff and previous.bound["stateRevision"] == 6069
+                    and self.bound["stateRevision"] == 6083, "PREDECESSOR_CHAIN")
+        else:
+            require(type(previous) is R.Handoff and self.bound["stateRevision"] != 6083, "PREDECESSOR_CHAIN")
         self.parent = previous
         self.operation = self.bound["operationId"]
         require(self.operation not in {x.operation for x in self.parent.history}, "DUPLICATE_OPERATION")
@@ -298,7 +347,7 @@ class StoppedHandoff(R.Handoff):
         self.verify()
         self.verify_parent_archive()
         self.facts = inspect(self.bound)
-        self.selection = verify_units_and_volumes(self.bound, self.facts)
+        self.selection = verify_units_and_volumes(self.bound, self.facts, self.parent)
         self.prior_plan = json.loads(E.read(R.JOURNAL/"plan.json", 65536, owner=0, mode=0o400))
         self.baseline = json.loads(self.record("prefix-result.json"))["maintenance"]["resourceBaseline"]
         entries = {}
@@ -311,15 +360,24 @@ class StoppedHandoff(R.Handoff):
 
     def owner_snapshot(self):
         self.verify()
+        self.verify_parent_archive()
         facts = inspect(self.bound)
-        selection = verify_units_and_volumes(self.bound, facts)
+        selection = verify_units_and_volumes(self.bound, facts, self.parent)
         return selection
 
     def prepared_images(self, sources):
         """Locate a completed build bound by the retired manifest, never by a caller path."""
+        self.verify()
+        self.verify_parent_archive()
+        return self._prepared_images(sources, archived=False)
+
+    def _prepared_images(self, sources, *, archived):
         manifest_name = "ai-deployment-manifest.json"
-        plan = json.loads(E.read(R.JOURNAL/"plan.json", 65536, owner=0, mode=0o400))
-        staged = E.read(R.STAGED/manifest_name, 1048576, owner=0)
+        suffix = ".retired-" + UUID(self.operation).hex if archived else ""
+        journal_root = R.JOURNAL.with_name(R.JOURNAL.name + suffix)
+        runtime_root = R.STAGED.with_name(R.STAGED.name + suffix)
+        plan = json.loads(E.read(journal_root/"plan.json", 65536, owner=0, mode=0o400))
+        staged = E.read(runtime_root/manifest_name, 1048576, owner=0)
         require(plan["operationId"] == self.operation and E.sha(staged) == plan["toManifestSha256"],
                 "STAGED_MANIFEST")
         manifest = json.loads(staged)
@@ -360,6 +418,21 @@ class StoppedHandoff(R.Handoff):
                 and E.sha(read(candidate/"runtime"/manifest_name, 1048576)) == pins["manifest"],
                 "PARENT_MANIFEST")
         engine = json.loads(read(candidate/"inputs.json"))["engineId"]
+        if plan["format"] == M.COLD_PLAN:
+            require(type(self.parent) is StoppedHandoff and self.parent.operation == plan["predecessorOperationId"]
+                    and self.parent.bound["capsuleSha256"] == plan["predecessorCapsuleSha256"],
+                    "RETAINED_IMAGE_PARENT")
+            parent = self.parent._prepared_images(sources, archived=True)
+            origin = json.loads(read(candidate/"retained-image-origin.json"))
+            require(origin == dict(operationId=self.parent.operation, runtimePins=pins)
+                    and parent["runtimePins"] == pins and parent["engineId"] == engine, "RETAINED_IMAGE_ORIGIN")
+            for role, (build, ledger) in parent["builds"].items():
+                proof = json.loads(read(candidate/("verify-retained-"+role+"-complete.json")))
+                require(proof == build and build["candidateImage"] == images[role]
+                        and build["candidateTag"] == prepared["imageTags"][role], "RETAINED_IMAGE_RECEIPT")
+                if ledger is not None:
+                    require(ledger == read(candidate/"ledger.json"), "RETAINED_IMAGE_LEDGER")
+            return dict(parent, operationId=self.operation)
         builds = {}
         for role in roles:
             row = json.loads(read(candidate/("build-"+role+"-complete.json")))

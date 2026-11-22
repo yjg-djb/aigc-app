@@ -1,4 +1,4 @@
-"""Create a single operator upload from a sealed stopped-6069 release."""
+"""Create an operator upload for a supported, sealed stopped predecessor."""
 import argparse
 import json
 from pathlib import Path
@@ -15,7 +15,8 @@ def build(package, output):
     info=json.loads(info_raw)
     manifest, files=bundle.verify_bundle(package/'bundle',info['manifestSha256'])
     binding=stopped.binding(files[stopped.BINDING])
-    bundle.require(binding['stateRevision']==6069,'FIELD_PREDECESSOR_REVISION')
+    revision=binding['stateRevision']
+    bundle.require(revision in (6069,6083),'FIELD_PREDECESSOR_REVISION')
     archive=(package/'ido-0149-execution.zip').read_bytes()
     extractor=(package/'extract-package.py').read_bytes()
     bundle.require(len(archive)==info['archiveBytes'] and bundle.sha(archive)==info['archiveSha256'],
@@ -29,7 +30,7 @@ def build(package, output):
     raw=bundle.archive({'__main__.py':launcher,'artifact.json':info_raw,'execution_bundle.py':files['execution_bundle.py'],
                         'extract-package.py':extractor,'ido-0149-execution.zip':archive})
     digest=bundle.sha(raw)
-    path=output/('ido-0149-from-6069-'+digest[:8]+'.zip')
+    path=output/(f'ido-0149-from-{revision}-'+digest[:8]+'.zip')
     if not path.exists():
         with path.open('xb') as handle:
             handle.write(raw)

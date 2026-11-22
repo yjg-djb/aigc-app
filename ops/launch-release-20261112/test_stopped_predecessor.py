@@ -64,6 +64,44 @@ class StoppedPredecessorTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             stopped.binding(json.dumps(self.bound,indent=2).encode())
 
+    def test_second_stop_requires_both_sealed_releases_to_name_the_same_ancestors(self):
+        raw = E.canonical(dict(self.bound, operationId=self.fresh, stateRevision=6083, bundleSha256='7'*64))
+        latest = {retained.BINDING:self.parent, stopped.BINDING:E.canonical(self.bound)}
+        before = {retained.BINDING:self.parent}
+        def resolve(latest_files, earlier_files, subject=raw):
+            releases = {'7'*64:latest_files, self.bound['bundleSha256']:earlier_files}
+            return stopped.previous_handoff(subject, self.parent, read_bundle=releases.__getitem__)
+        self.assertEqual([h.operation for h in resolve(latest, before).history], [self.old,self.failed,self.fresh])
+        for current, earlier in [(before,before), (latest,latest),
+                                 (dict(latest, **{retained.BINDING:b'changed'}), before),
+                                 (latest, {retained.BINDING:b'changed'}),
+                                 (dict(latest, **{stopped.BINDING:E.canonical(dict(self.bound,stateRevision=6057))}), before)]:
+            with self.assertRaisesRegex(ValueError, 'COLD_PARENT'):
+                resolve(current, earlier)
+        with self.assertRaisesRegex(ValueError, 'DUPLICATE_OPERATION'):
+            resolve(latest, before, E.canonical(dict(json.loads(raw),operationId=self.failed)))
+
+    def test_old_and_revision_ordered_selections_cannot_read_unrelated_unit_files(self):
+        import core_control_sources as core
+        names = (core.MAIN,core.RECOVERY)
+        plan = self.plan
+        legacy = 'zz-0149-owner.successor-'+self.fresh.replace('-','')+'.conf'
+        def pins(slot):
+            return {core.SYSTEMD+n+'.d/'+slot:'1'*64 for n in names}
+        for slot in (legacy,owner_unit_start.selection_filename(plan)):
+            selection = dict(operationId=self.fresh,main=names[0],recovery=names[1],filePins=pins(slot))
+            self.assertEqual(stopped.selected_files(selection,plan),pins(slot))
+            combined = dict(selection,filePins={**pins(slot), **pins(owner_unit_start.NAME)})
+            paths = core.stopped_owner_paths(combined)
+            self.assertEqual({p for group in paths.values() for p in group},set(combined['filePins']))
+            bad = dict(combined['filePins'])
+            bad.pop(next(iter(bad)))
+            bad['/unrelated/unexpected.conf']='1'*64
+            with self.assertRaises(ValueError):
+                core.stopped_owner_paths(dict(combined,filePins=bad))
+        with self.assertRaisesRegex(ValueError,'SELECTION_FILES'):
+            stopped.selected_files(dict(selection,filePins=pins('unrelated.conf')),plan)
+
     def test_terminal_receipt_or_activation_is_incompatible(self):
         records, forbidden=stopped.record_paths(self.bound)
         self.assertEqual(records['state'].name,'state.json')

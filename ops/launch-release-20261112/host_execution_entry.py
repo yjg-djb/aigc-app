@@ -79,11 +79,13 @@ def previous_handoff(files):
         need('stopped-predecessor.json' not in files, 'STOPPED_CHAIN_MISSING')
         return None
     from retained_0148 import Handoff
-    previous = Handoff(raw)
     if 'stopped-predecessor.json' in files:
-        from stopped_predecessor import StoppedHandoff
-        return StoppedHandoff(files['stopped-predecessor.json'], previous)
-    return previous
+        import execution_bundle as E
+        import stopped_predecessor as S
+        def read_release(digest):
+            return E.verify_bundle(Path('/srv')/('ido-launch0149-execution-'+digest), digest, linux=True)[1]
+        return S.previous_handoff(files[S.BINDING], raw, read_bundle=read_release)
+    return Handoff(raw)
 
 def review(E,root,digest):
     _, files = E.verify_bundle(root,digest,linux=True)

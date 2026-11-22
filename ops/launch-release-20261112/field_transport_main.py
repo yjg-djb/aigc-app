@@ -47,7 +47,8 @@ def main():
     if bundle.sha(capsule)!=bound['capsuleSha256']:
         raise SystemExit('PREDECESSOR_CAPSULE_CHANGED')
     predecessor=json.loads(capsule)
-    if predecessor['operationId']!=bound['operationId'] or bound['stateRevision']!=6069:
+    if (predecessor['operationId']!=bound['operationId'] or predecessor['bundleSha256']!=bound['bundleSha256']
+            or predecessor['stateDirectory']!=str(old) or bound['stateRevision'] not in (6069,6083)):
         raise SystemExit('PREDECESSOR_CHANGED')
     entry=['/usr/bin/python3','-IB',str(root/'host_execution_entry.py')]
     claim=old/'0149-successor-claim.json'
