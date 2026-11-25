@@ -215,7 +215,11 @@ class ProductionGuardian:
         # this is not a larger maintenance window or a cached authority proof.
         ready,_,_=select.select([owner.server.listener,self.control.listener],[],[],.5)
         if owner.server.listener in ready:
-            if self.exchange.exported and owner.server.continuation and owner.server.completed is None:
+            # Both export and acceptance advance on the owner's authenticated
+            # recovery-status request. The owner issues that request after it
+            # publishes recovery-request.json, before a ZIP exists. Doing work
+            # between requests can stall its next ordinary health check.
+            if owner.server.continuation and owner.server.completed is None:
                 owner.server.serve_one(advance_pending_receipt=self._advance_recovery)
             else:
                 owner.server.serve_one()
@@ -231,8 +235,6 @@ class ProductionGuardian:
         # Its pre/post guards both invoke this guardian's authenticate; neither
         # is removed. A failed send marks the channel failed and is rejected
         # above. No result is cached or reused by a later loop iteration.
-        if not self.exchange.exported and owner.server.continuation and owner.server.completed is None:
-            self._advance_recovery()
         return True
 
     def _advance_recovery(self):

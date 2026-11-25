@@ -20,7 +20,7 @@ import test_guardian_poll_authority as authority
 import test_production_journal_recovery as journal
 
 
-def poll_as_owner(selection, state, receipt, expires):
+def poll_as_owner(selection, state, receipt, expires, start_before_export):
     os.setgroups([])
     os.setgid(1000)
     os.setuid(1000)
@@ -48,7 +48,12 @@ def poll_as_owner(selection, state, receipt, expires):
     clock = SimpleNamespace(time=lambda: wall_now() + elapsed, monotonic=lambda: monotonic_now() + elapsed)
     with patch.object(ipc, 'time', clock), patch.object(ipc, 'receive', delayed_receive):
         client = ipc.Client(selection, recheck)
-        for _ in range(15):
+        for _ in range(40):
+            if start_before_export:
+                # Owner.check() and Keys.call() use ordinary guard requests
+                # before the owner asks for the longer recovery-status reply.
+                client.request('run', state)
+                client.request('run', state)
             status = client.custody('recovery-status', receipt, state, expires_at=expires)
             if status == b'VERIFIED':
                 break
@@ -62,6 +67,12 @@ def poll_as_owner(selection, state, receipt, expires):
 
 class SignedHandoffTests(unittest.TestCase):
     def test_slow_status_from_signed_import_to_accepted_record(self):
+        self.check_handoff(start_before_export=False)
+
+    def test_owner_drives_export_and_acceptance_from_request(self):
+        self.check_handoff(start_before_export=True)
+
+    def check_handoff(self, *, start_before_export):
         files = journal.RootTests()
         files.setUpClass()
         files.setUp()
@@ -87,7 +98,7 @@ class SignedHandoffTests(unittest.TestCase):
         host = authority.PollAuthorityTests()
         host.setUp()
         self.addCleanup(host.tearDown)
-        host.prepare_exported()
+        host.prepare_exported(exported=not start_before_export)
         server = host.server
         server.s.update(operationId=op, uid=1000, gid=1000)
         Path(host.tmp.name).chmod(0o755)
@@ -109,26 +120,32 @@ class SignedHandoffTests(unittest.TestCase):
         package = SimpleNamespace(root=root, value={'operationId':op}, digest='a'*64, recheck=lambda: True)
         exchange = controller.RecoveryExchange(context, package)
         host.g.exchange = exchange
-        for _ in range(8):
-            exchange.poll()
-            if exchange.exported:
-                break
-        self.assertTrue(exchange.exported)
-        packet = E.parse_recovery((root/'recovery.zip').read_bytes(), op, package.digest)
-        proof = B.canonical({role: journal.R.b64(journal.T.signed(files.private, files.public, packet[name]))
-                             for role, name in [('backup','backup-envelope.json'),('journal','journal-envelope.json')]})
-        inbox = files.root / 'inbox'
-        E.write(inbox, proof, 0o600)
-        os.chown(inbox, 1000, 1000)
-        expected = Path('/home/ecs-user') / ('ido-0149-' + uuid.UUID(op).hex + '-signed.json')
-        def read_upload(path, limit, **checks):
-            self.assertEqual(path, expected)
-            return E.read(inbox, limit, **checks)
-        package.E = SimpleNamespace(read=read_upload, write=E.write, sha=E.sha, canonical=E.canonical)
-        self.assertEqual(entry.transfer(package, 'import', expected)['status'], 'signature-delivered-for-live-verification')
+        def sign_export_and_import():
+            packet = E.parse_recovery((root/'recovery.zip').read_bytes(), op, package.digest)
+            proof = B.canonical({role: journal.R.b64(journal.T.signed(files.private, files.public, packet[name]))
+                                 for role, name in [('backup','backup-envelope.json'),('journal','journal-envelope.json')]})
+            inbox = files.root / 'inbox'
+            E.write(inbox, proof, 0o600)
+            os.chown(inbox, 1000, 1000)
+            expected = Path('/home/ecs-user') / ('ido-0149-' + uuid.UUID(op).hex + '-signed.json')
+            def read_upload(path, limit, **checks):
+                self.assertEqual(path, expected)
+                return E.read(inbox, limit, **checks)
+            package.E = SimpleNamespace(read=read_upload, write=E.write, sha=E.sha, canonical=E.canonical)
+            self.assertEqual(entry.transfer(package, 'import', expected)['status'], 'signature-delivered-for-live-verification')
+
+        if start_before_export:
+            self.assertFalse((root/'recovery.zip').exists())
+        else:
+            for _ in range(8):
+                exchange.poll()
+                if exchange.exported:
+                    break
+            self.assertTrue(exchange.exported)
+            sign_export_and_import()
         self.assertFalse((root/'recovery-accepted.json').exists())
         owner_process = multiprocessing.get_context('fork').Process(
-            target=poll_as_owner, args=(server.s, state, files.receipt, server.journal.plan['expiresAt']))
+            target=poll_as_owner, args=(server.s, state, files.receipt, server.journal.plan['expiresAt'], start_before_export))
         owner_process.start()
         try:
             with patch.object(ipc,'manager',return_value=dict(MainPID=str(owner_process.pid), NRestarts='0', InvocationID='a'*32)):
@@ -136,6 +153,8 @@ class SignedHandoffTests(unittest.TestCase):
                 while owner_process.is_alive() and time.monotonic() < deadline:
                     if select.select([server.listener], [], [], .1)[0]:
                         host.g.poll_maintenance()
+                        if exchange.exported and not (root/'recovery-imported.json').exists():
+                            sign_export_and_import()
                 self.assertEqual(owner_process.exitcode, 0)
         finally:
             if owner_process.is_alive():

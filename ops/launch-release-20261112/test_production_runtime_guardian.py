@@ -138,7 +138,8 @@ class GuardianTests(unittest.TestCase):
         self.g.control=types.SimpleNamespace(listener=object(),guard=Mock());self.owner.server.completed=None
         with patch.object(P.select,'select',return_value=([self.owner.server.listener],[],[])):
             self.assertTrue(self.g.poll_maintenance())
-        self.owner.server.serve_one.assert_called_once();self.exchange.poll.assert_called_once()
+        self.owner.server.serve_one.assert_called_once_with(advance_pending_receipt=self.g._advance_recovery)
+        self.exchange.poll.assert_not_called()
         self.assertIsNone(self.owner.server.completed)
     def test_failed_channel_stops_before_exchange(self):
         self.owner.server.failed=True;self.g.control=types.SimpleNamespace(listener=object(),guard=Mock())
@@ -151,7 +152,8 @@ class GuardianTests(unittest.TestCase):
     def test_exchange_accepted_string_cannot_replace_signed_proof(self):
         self.g.control=types.SimpleNamespace(listener=object(),guard=Mock());self.owner.server.completed=None
         self.exchange.poll.return_value='accepted';self.c.backup_custody=types.SimpleNamespace(proof=None,receipt=b'fixture')
-        with patch.object(P.select,'select',return_value=([],[],[])):
+        self.owner.server.serve_one.side_effect = lambda *, advance_pending_receipt: advance_pending_receipt()
+        with patch.object(P.select,'select',return_value=([self.owner.server.listener],[],[])):
             with self.assertRaisesRegex(ValueError,'RECOVERY_PROOF'):self.g.poll_maintenance()
     def test_runtime_acceptance_checks_report_before_lease_release(self):
         self.g.restore_workers(self.process)

@@ -48,8 +48,8 @@ class PollAuthorityTests(unittest.TestCase):
         try:self.assertEqual(c.recv(16384),b'')
         except ConnectionResetError:pass
 
-    def prepare_exported(self):
-        self.g.exchange.exported = True
+    def prepare_exported(self, *, exported=True):
+        self.g.exchange.exported = exported
         self.server.ready = {'databaseIds': {'app-db': 'a'*64, 'identity-db': 'b'*64}}
         self.server.verify_ready = lambda state: self.server.ready
         self.server.custody = Mock()
@@ -67,7 +67,13 @@ class PollAuthorityTests(unittest.TestCase):
         self.g.exchange.poll.assert_not_called()
 
     def test_slow_receipt_step_uses_recovery_reply_turn(self):
-        client = self.prepare_exported()
+        self.check_slow_step(exported=True)
+
+    def test_slow_export_step_uses_recovery_reply_turn(self):
+        self.check_slow_step(exported=False)
+
+    def check_slow_step(self, *, exported):
+        client = self.prepare_exported(exported=exported)
         def advance():
             time.sleep(21)
             return 'pending'
@@ -75,7 +81,7 @@ class PollAuthorityTests(unittest.TestCase):
         observations, errors = [], []
         def owner_requests():
             try:
-                for action in ('run', 'recovery-status', 'run'):
+                for action in ('run', 'run', 'recovery-status', 'run'):
                     start = time.monotonic()
                     if action == 'run':
                         self.assertTrue(client.request('run', self.state))
@@ -95,9 +101,9 @@ class PollAuthorityTests(unittest.TestCase):
             thread.join(5)
         self.assertFalse(thread.is_alive())
         self.assertEqual(errors, [])
-        self.assertEqual(len(observations), 3)
-        self.assertLess(max(observations[0], observations[2]), 20)
-        self.assertGreaterEqual(observations[1], 21)
+        self.assertEqual(len(observations), 4)
+        self.assertLess(max(observations[0], observations[1], observations[3]), 20)
+        self.assertGreaterEqual(observations[2], 21)
         self.g.exchange.poll.assert_called_once()
 
     def test_changed_scope_during_receipt_step_refuses_response(self):
@@ -122,21 +128,22 @@ class PollAuthorityTests(unittest.TestCase):
         self.assertIs(G.check_maintenance_authority(self.g,self.control),True)
         self.assertTrue(json.loads(c.recv(16384))['allowed'])
         self.assertEqual(self.server.requests,1)
-        self.assertEqual(self.events,['authenticate','authenticate','recovery'])
+        self.assertEqual(self.events,['authenticate','authenticate'])
         self.control.guard.assert_not_called()
     def test_each_new_request_reauthenticates_without_cached_proof(self):
         for _ in range(2):
             c=self.request();G.check_maintenance_authority(self.g,self.control)
             self.assertTrue(json.loads(c.recv(16384))['allowed'])
         self.assertEqual(self.events.count('authenticate'),4);self.assertEqual(self.server.requests,2)
-    def test_idle_still_authenticates_before_recovery(self):
+    def test_idle_authenticates_without_advancing_export(self):
         G.check_maintenance_authority(self.g,self.control)
-        self.control.guard.assert_called_once();self.assertEqual(self.events,['authenticate','recovery'])
+        self.control.guard.assert_called_once();self.assertEqual(self.events,['authenticate'])
+        self.g.exchange.poll.assert_not_called()
     def test_success_does_not_authorize_next_idle_iteration_after_revocation(self):
         c=self.request();G.check_maintenance_authority(self.g,self.control);c.recv(16384)
         self.valid=False
         with self.assertRaisesRegex(ValueError,'FIXTURE_SOURCE_CHANGED'):G.check_maintenance_authority(self.g,self.control)
-        self.assertEqual(self.g.exchange.poll.call_count,1)
+        self.g.exchange.poll.assert_not_called()
     def test_source_change_before_request_refuses_and_stops_recovery(self):
         c=self.request();self.valid=False
         with self.assertRaisesRegex(ValueError,'MAINTENANCE_FAILED'):G.check_maintenance_authority(self.g,self.control)
@@ -169,7 +176,7 @@ class PollAuthorityTests(unittest.TestCase):
         self.g.exchange.poll.assert_not_called()
     def test_counter_jump_refuses(self):
         self.request()
-        self.server.serve_one=lambda:setattr(self.server,'requests',2)
+        self.server.serve_one=lambda **kwargs:setattr(self.server,'requests',2)
         with self.assertRaisesRegex(ValueError,'MAINTENANCE_REQUEST_COUNTER'):G.check_maintenance_authority(self.g,self.control)
         self.g.exchange.poll.assert_not_called()
     def test_completed_owner_does_not_repeat_recovery_but_idle_authority_remains(self):
@@ -188,7 +195,7 @@ class PollAuthorityTests(unittest.TestCase):
         self.assertFalse(thread.is_alive());self.assertEqual(errors,[])
         self.assertEqual(self.server.requests,1)
         self.assertTrue(json.loads(clients[0].recv(16384))['allowed'])
-        self.assertEqual(self.events,['authenticate','authenticate','recovery'])
+        self.assertEqual(self.events,['authenticate','authenticate'])
         self.control.guard.assert_not_called()
     def test_source_revoked_while_waiting_still_refuses_delayed_request(self):
         clients=[]
@@ -213,13 +220,13 @@ class PollAuthorityTests(unittest.TestCase):
         self.assertFalse(thread.is_alive());self.assertEqual(errors,[])
         self.assertEqual(seen,[[self.control_listener]])
         self.control.guard.assert_called_once();self.assertEqual(self.server.requests,0)
-        self.assertEqual(self.events,['authenticate','recovery'])
+        self.assertEqual(self.events,['authenticate'])
     def test_idle_wait_is_bounded_and_still_fully_authenticates(self):
         with patch.object(P.select,'select',wraps=P.select.select) as wait:
             G.check_maintenance_authority(self.g,self.control)
         wait.assert_called_once_with([self.listener,self.control_listener],[],[],.5)
         self.control.guard.assert_called_once()
-        self.assertEqual(self.events,['authenticate','recovery'])
+        self.assertEqual(self.events,['authenticate'])
     def test_legacy_poll_success_does_not_replace_explicit_authentication(self):
         legacy=types.SimpleNamespace(poll_maintenance=Mock(return_value=True))
         self.assertFalse(G.check_maintenance_authority(legacy,self.control))
