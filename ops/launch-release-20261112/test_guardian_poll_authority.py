@@ -25,7 +25,7 @@ class PollAuthorityTests(unittest.TestCase):
         self.g._owner=lambda:types.SimpleNamespace(server=self.server)
         self.control=types.SimpleNamespace(listener=self.control_listener,guard=Mock(side_effect=self.authenticate),guard_state=Mock())
         self.g.control=self.control
-        self.g.exchange=types.SimpleNamespace(poll=Mock(side_effect=lambda:self.events.append('recovery') or 'pending'))
+        self.g.exchange=types.SimpleNamespace(exported=False,poll=Mock(side_effect=lambda:self.events.append('recovery') or 'pending'))
         self.manager=patch.object(K,'manager',return_value=dict(MainPID=str(os.getpid()),NRestarts='0',InvocationID='a'*32))
         self.manager.start()
     def tearDown(self):
@@ -47,6 +47,76 @@ class PollAuthorityTests(unittest.TestCase):
         # Linux may reset a socket closed with an unread request frame.
         try:self.assertEqual(c.recv(16384),b'')
         except ConnectionResetError:pass
+
+    def prepare_exported(self):
+        self.g.exchange.exported = True
+        self.server.ready = {'databaseIds': {'app-db': 'a'*64, 'identity-db': 'b'*64}}
+        self.server.verify_ready = lambda state: self.server.ready
+        self.server.custody = Mock()
+        self.server.custody.handle.return_value = K.base64.b64encode(b'PENDING').decode()
+        self.server.s['endpoint'] = str(self.path)
+        self.path.chmod(0o660)
+        return K.Client(self.server.s, lambda: None)
+
+    def test_idle_and_run_after_export_do_not_advance_receipt(self):
+        self.prepare_exported()
+        G.check_maintenance_authority(self.g, self.control)
+        client = self.request()
+        G.check_maintenance_authority(self.g, self.control)
+        self.assertTrue(json.loads(client.recv(16384))['allowed'])
+        self.g.exchange.poll.assert_not_called()
+
+    def test_slow_receipt_step_uses_recovery_reply_turn(self):
+        client = self.prepare_exported()
+        def advance():
+            time.sleep(21)
+            return 'pending'
+        self.g.exchange.poll.side_effect = advance
+        observations, errors = [], []
+        def owner_requests():
+            try:
+                for action in ('run', 'recovery-status', 'run'):
+                    start = time.monotonic()
+                    if action == 'run':
+                        self.assertTrue(client.request('run', self.state))
+                    else:
+                        self.assertEqual(client.custody(action, b'receipt', self.state,
+                                         expires_at=self.server.journal.plan['expiresAt']), b'PENDING')
+                    observations.append(time.monotonic()-start)
+            except Exception as error:
+                errors.append(error)
+        thread = threading.Thread(target=owner_requests)
+        thread.start()
+        try:
+            deadline = time.monotonic()+55
+            while thread.is_alive() and time.monotonic()<deadline:
+                G.check_maintenance_authority(self.g, self.control)
+        finally:
+            thread.join(5)
+        self.assertFalse(thread.is_alive())
+        self.assertEqual(errors, [])
+        self.assertEqual(len(observations), 3)
+        self.assertLess(max(observations[0], observations[2]), 20)
+        self.assertGreaterEqual(observations[1], 21)
+        self.g.exchange.poll.assert_called_once()
+
+    def test_changed_scope_during_receipt_step_refuses_response(self):
+        self.prepare_exported()
+        def revoke():
+            self.valid = False
+            return 'pending'
+        self.g.exchange.poll.side_effect = revoke
+        with socket.socket(socket.AF_UNIX,socket.SOCK_SEQPACKET) as client:
+            client.connect(str(self.path))
+            client.send(K.canonical(dict(format=K.FORMAT, operationId=self.operation,
+                action='backup-custody', stateSha256=K.sha(K.canonical(self.state)),
+                payload={'mode':'recovery-status','data':'cg=='})))
+            with self.assertRaisesRegex(ValueError, 'MAINTENANCE_FAILED'):
+                G.check_maintenance_authority(self.g, self.control)
+            self.assert_refused_connection(client)
+        self.assertTrue(self.server.failed)
+        self.assertEqual(self.server.requests, 0)
+
     def test_success_keeps_real_request_pre_and_post_authentication(self):
         c=self.request()
         self.assertIs(G.check_maintenance_authority(self.g,self.control),True)

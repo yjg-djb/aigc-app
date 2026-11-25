@@ -237,7 +237,7 @@ class RootControl:
             self.journal._check();self.journal._run_allowed('verify-maintenance-db')
             require(self.authenticate() is True,'AUTHENTICATION')
             self.journal._run_allowed('verify-maintenance-db')
-    def serve_one(self):
+    def serve_one(self, *, advance_pending_receipt=None):
         try:channel,_=self.listener.accept()
         except socket.timeout:return False
         authorized=False;raw=b'';started=time.monotonic()
@@ -316,6 +316,16 @@ class RootControl:
                     self.guard();mark('post-auth')
                 mark('scope-checked')
                 require(time.time()<self.journal.plan['expiresAt'],'WINDOW_EXPIRED')
+                if (advance_pending_receipt is not None and custody and
+                        value['payload']['mode'] == 'recovery-status' and
+                        custody_result == base64.b64encode(b'PENDING').decode('ascii')):
+                    # The owner waits on the recovery deadline for this request.
+                    # Return the status already read. A later custody read must
+                    # independently observe the proof before it can say VERIFIED.
+                    advance_pending_receipt()
+                    mark('receipt-step')
+                    self.guard()
+                    require(time.time()<self.journal.plan['expiresAt'],'WINDOW_EXPIRED')
                 self.requests+=1
                 result=dict(requestSha256=sha(raw),allowed=True)
                 if custody:result['data']=custody_result

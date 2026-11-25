@@ -145,7 +145,7 @@ class WaitTests(unittest.TestCase):
             self.c.recover(self.owner,self.keys,self.path,self.backup)
         self.keys.recovery_status.assert_not_called();self.keys.check_full.assert_not_called()
     def test_timeout_retains_export_and_never_grants_migration(self):
-        with patch.object(N.time,'monotonic',side_effect=[0,601]):
+        with patch.object(N.time,'monotonic',side_effect=[0,N.RECOVERY_RECEIPT_WAIT_SECONDS+1]):
             with self.assertRaisesRegex(ValueError,'RECOVERY_WAIT_TIMEOUT'):
                 self.c.recover(self.owner,self.keys,self.path,self.backup)
         self.keys.check_full.assert_not_called();self.assertTrue((self.path/'recovery-request.json').is_file())

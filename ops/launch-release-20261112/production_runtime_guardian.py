@@ -31,7 +31,7 @@ class ProductionGuardian:
         require(str(uuid.UUID(actor))==actor,'ACTOR')
         require(getattr(tasks,'context',None) is context and all(callable(getattr(tasks,n,None))
             for n in ('authenticate','restore','verify','verify_transition')),'TASK_ADAPTER')
-        require(getattr(exchange,'context',None) is context and all(callable(getattr(exchange,n,None))
+        require(getattr(exchange,'context',None) is context and type(getattr(exchange,'exported',None)) is bool and all(callable(getattr(exchange,n,None))
             for n in ('authenticate','poll')),'EXCHANGE_ADAPTER')
         self.context,self.package,self.actor,self.tasks,self.exchange=context,package,actor,tasks,exchange
         self.pid=os.getpid();self.operation=context.journal.plan['operationId']
@@ -214,7 +214,11 @@ class ProductionGuardian:
         # prepare its next request without an intervening full idle check;
         # this is not a larger maintenance window or a cached authority proof.
         ready,_,_=select.select([owner.server.listener,self.control.listener],[],[],.5)
-        if owner.server.listener in ready:owner.server.serve_one()
+        if owner.server.listener in ready:
+            if self.exchange.exported and owner.server.continuation and owner.server.completed is None:
+                owner.server.serve_one(advance_pending_receipt=self._advance_recovery)
+            else:
+                owner.server.serve_one()
         require(not owner.server.failed,'MAINTENANCE_FAILED')
         after=owner.server.requests
         require(type(after) is int and after in (before,before+1),'MAINTENANCE_REQUEST_COUNTER')
@@ -227,16 +231,17 @@ class ProductionGuardian:
         # Its pre/post guards both invoke this guardian's authenticate; neither
         # is removed. A failed send marks the channel failed and is rejected
         # above. No result is cached or reused by a later loop iteration.
-        if owner.server.continuation and owner.server.completed is None:
-            # poll must be bounded and nonblocking; signature acceptance stays
-            # in production_owner_v2.accept_recovery, never a boolean success.
-            status=self.exchange.poll()
-            require(status in ('pending','accepted','not-ready'),'EXCHANGE_RESULT')
-            if status=='accepted':
-                custody=self.context.backup_custody
-                require(custody.proof is not None and custody.receipt is not None
-                    and self.context.journal_recovery.verified(custody.receipt) is True,'RECOVERY_PROOF')
+        if not self.exchange.exported and owner.server.continuation and owner.server.completed is None:
+            self._advance_recovery()
         return True
+
+    def _advance_recovery(self):
+        status=self.exchange.poll()
+        require(status in ('pending','accepted','not-ready'),'EXCHANGE_RESULT')
+        if status=='accepted':
+            custody=self.context.backup_custody
+            require(custody.proof is not None and custody.receipt is not None
+                and self.context.journal_recovery.verified(custody.receipt) is True,'RECOVERY_PROOF')
 
     def acceptance_ready(self,control,value):
         require(control is self.control,'ACCEPTANCE_CONTROL')
