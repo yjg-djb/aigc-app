@@ -105,6 +105,14 @@ class RunScopeTests(unittest.TestCase):
         self.assertTrue(self.lease.poisoned)
         self.assertEqual(self.server.requests, 0)
 
+    def test_recovery_status_scans_sources_at_entry_and_exit(self):
+        self.journal_reader(lambda: self.assertIsNotNone(self.lease._source_scope))
+        before = len(self.f.reads)
+        c = self.request('backup-custody', {'mode':'recovery-status','data':'eA=='})
+        self.assertTrue(json.loads(c.recv(K.CUSTODY_LIMIT))['allowed'])
+        self.assertEqual(len(self.f.reads) - before, 2)
+        self.assertEqual(self.q.events.count('authenticate'), 2)
+
     def test_only_exact_read_selects_checkpoint_scope(self):
         self.journal_reader(lambda: self.assertIsNone(self.lease._source_scope))
         for payload in ({'mode':'journal-read','data':'WA=='},

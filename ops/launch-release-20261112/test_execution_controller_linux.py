@@ -113,6 +113,38 @@ class ExchangeTests(unittest.TestCase):
             self.exported(x);accept.assert_not_called()
             self.assertEqual(x.poll(),'pending');self.assertFalse(x.accepted)
 
+    def test_original_request_deadline_survives_late_import_and_touch(self):
+        exchange = C.RecoveryExchange(self.c,self.p)
+        request = self.root / ('launch0149-backup-' + self.op) / 'recovery-request.json'
+        old = time.time() - C.RECOVERY_RECEIPT_WAIT_SECONDS - 1
+        os.utime(request, (old, old))
+        with patch.object(V,'recovery_request_steps',side_effect=self.export):
+            self.exported(exchange)
+        request.touch()
+        self.signed()
+        with self.assertRaisesRegex(ValueError, 'EXCHANGE_RECEIPT_EXPIRED'):
+            exchange.poll()
+        self.assertTrue(exchange.failed)
+        self.assertFalse((self.root/'recovery-accept-attempt.json').exists())
+        self.assertFalse((self.root/'recovery-accepted.json').exists())
+
+    def test_expiry_during_last_step_cannot_publish_acceptance(self):
+        exchange = C.RecoveryExchange(self.c,self.p)
+        clock = types.SimpleNamespace(monotonic=Mock(return_value=100),time=time.time)
+        def accept(*_):
+            yield 'checked'
+            clock.monotonic.return_value = exchange.receipt_deadline
+            return {'status':'independent-recovery-accepted'}
+        with patch.object(C,'time',clock), patch.object(V,'recovery_request_steps',side_effect=self.export), \
+             patch.object(V,'accept_recovery_steps',side_effect=accept):
+            self.exported(exchange)
+            self.signed()
+            self.assertEqual(exchange.poll(), 'pending')
+            with self.assertRaisesRegex(ValueError, 'EXCHANGE_RECEIPT_EXPIRED'):
+                exchange.poll()
+        self.assertTrue(exchange.failed)
+        self.assertFalse((self.root/'recovery-accepted.json').exists())
+
 class StopTests(unittest.TestCase):
     def test_unconfirmed_stop_is_nonzero_even_when_gates_closed(self):
         self.assertEqual(Entry.exit_code('stop',dict(status='stop-unconfirmed',admissionClosed=True,grantRevoked=True,ownerUnitStopped=False)),1)

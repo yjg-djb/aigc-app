@@ -13,7 +13,7 @@ from production_backup_custody import OwnerKeys
 
 
 class RecoveryReplyTests(unittest.TestCase):
-    def exchange(self, mode, expires, delay, expected_error=None):
+    def exchange(self, mode, expires, delay, expected_error=None, *, recheck_seconds=0):
         clock = [1000.0]
         window = []
         requests = []
@@ -46,7 +46,10 @@ class RecoveryReplyTests(unittest.TestCase):
                     answer = actual_receive(conn, limit)
                     clock[0] += delay
                     return answer
-                client = ipc.Client(selection, lambda: None)
+                def recheck():
+                    if window:
+                        clock[0] += recheck_seconds
+                client = ipc.Client(selection, recheck)
                 try:
                     with patch.object(ipc.time, 'monotonic', side_effect=lambda:clock[0]), \
                          patch.object(ipc.time, 'time', side_effect=lambda:clock[0]), \
@@ -86,6 +89,15 @@ class RecoveryReplyTests(unittest.TestCase):
         self.assertEqual(self.exchange('recovery-export',999,0,'WINDOW_EXPIRED'),([],[]))
         self.assertEqual(self.exchange('seal',1050,0,'REPLY_WINDOW'),([],[]))
         self.assertEqual(self.exchange('seal',None,0)[0],[20])
+
+    def test_status_transport_and_source_recheck_have_distinct_bounded_deadlines(self):
+        budget, sent = self.exchange('recovery-status', 1200, 43.959, recheck_seconds=1.5)
+        self.assertEqual(budget, [45])
+        self.assertEqual(len(sent), 1)
+        for lease, arrival, recheck in [(1200,45,0), (1200,44,45), (1045,43.959,1.5)]:
+            with self.subTest(lease=lease, arrival=arrival, recheck=recheck):
+                self.exchange('recovery-status', lease, arrival, 'WINDOW_EXPIRED', recheck_seconds=recheck)
+        self.exchange('recovery-verify', 1200, 43.959, 'WINDOW_EXPIRED', recheck_seconds=1.5)
 
     def test_owner_supplies_its_existing_phase_deadline_only_for_recovery(self):
         client,owner=Mock(),Mock()

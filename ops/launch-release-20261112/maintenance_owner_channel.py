@@ -149,9 +149,12 @@ class Client:
             recovery = action == 'backup-custody' and payload['mode'] in RECOVERY_REPLY_MODES
             require((recovery or action == 'completed') and type(expires_at) in (int, float), 'REPLY_WINDOW')
             reply_seconds = RECOVERY_REPLY_SECONDS if recovery else 180
-            remaining = min(reply_seconds, expires_at - time.time())
+            started = time.monotonic()
+            lease_remaining = expires_at - time.time()
+            remaining = min(reply_seconds, lease_remaining)
             require(remaining > 0, 'WINDOW_EXPIRED')
-            reply_deadline = time.monotonic() + remaining
+            reply_deadline = started + remaining
+            lease_deadline = started + lease_remaining
         raw=canonical(value);require(len(raw)<=(CUSTODY_LIMIT if payload is not None else LIMIT),'SIZE')
         with socket.socket(socket.AF_UNIX,socket.SOCK_SEQPACKET) as channel:
             channel.settimeout(20);channel.connect(str(path))
@@ -170,9 +173,17 @@ class Client:
                 require(type(reply) is dict and type(reply.get('data')) is str,'REPLY')
                 expected['data']=reply['data']
             require(reply==expected,'REFUSED')
+            validation_deadline = reply_deadline
+            if reply_deadline is not None and action == 'backup-custody' and payload['mode'] == 'recovery-status':
+                # The 45-second transport budget ends at the validated reply.
+                # Bound the independent source recheck by one such budget and
+                # the original lease, including if the wall clock moves back.
+                received = time.monotonic()
+                require(received < reply_deadline and time.time() < expires_at, 'WINDOW_EXPIRED')
+                validation_deadline = min(received + RECOVERY_REPLY_SECONDS, lease_deadline)
         self.recheck()
-        if reply_deadline is not None:
-            require(time.monotonic() < reply_deadline and time.time() < expires_at, 'WINDOW_EXPIRED')
+        if validation_deadline is not None:
+            require(time.monotonic() < validation_deadline and time.time() < expires_at, 'WINDOW_EXPIRED')
         return reply
     def request(self,action,state,*,expires_at=None):
         require(action in ('run','ready','continue','completed'),'ACTION')
@@ -265,10 +276,10 @@ class RootControl:
                 header_scope = nullcontext
                 if value['action'] == 'run':
                     scope_factory = getattr(self, 'run_request_scope', self.journal.lease.readonly_sources)
-                elif custody and value['payload'] == {'mode': 'journal-read', 'data': 'UkVBRA=='}:
-                    # Only the sealed production custody implementation opts in.
-                    # READ inspects the current checkpoint without writing keys,
-                    # receipts or envelopes. The two live guards still surround it.
+                elif custody and (value['payload'] == {'mode': 'journal-read', 'data': 'UkVBRA=='} or
+                        isinstance(value['payload'], dict) and value['payload'].get('mode') == 'recovery-status'):
+                    # Both lookups are read-only. The signed receipt step below
+                    # runs only after this request's closing source scan.
                     scope_factory = getattr(self, 'journal_read_scope', nullcontext)
                 elif custody:
                     # Only state/DB authentication enters this scope. It must exit

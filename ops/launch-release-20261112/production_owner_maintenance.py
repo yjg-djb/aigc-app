@@ -89,6 +89,7 @@ class Continuation:
                 require(time.monotonic() < deadline, 'RECOVERY_WAIT_TIMEOUT')
                 if ready:
                     require(keys.check_full(backup) is True, 'RECOVERY_UNVERIFIED')
+                    require(time.monotonic() < deadline, 'RECOVERY_WAIT_TIMEOUT')
                     return True
                 time.sleep(.5)
         finally: output.close()

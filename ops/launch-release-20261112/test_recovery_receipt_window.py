@@ -24,7 +24,7 @@ class ReceiptWindowTests(unittest.TestCase):
 
     def test_receipt_in_last_second_after_old_deadline(self):
         self.keys.recovery_status.side_effect = [False, False, True]
-        self.clock.monotonic.side_effect = [100, 100, 100 + 601, 100 + 2399.9]
+        self.clock.monotonic.side_effect = [100, 100, 100 + 601, 100 + 2399.9, 100 + 2399.95]
         self.assertIs(self.recover(), True)
         self.assertEqual(self.owner.check.call_count, 3)
         self.keys.check_full.assert_called_once_with({})
@@ -44,6 +44,13 @@ class ReceiptWindowTests(unittest.TestCase):
         self.keys.check_full.return_value = False
         with self.assertRaisesRegex(ValueError, "RECOVERY_UNVERIFIED"):
             self.recover()
+
+    def test_final_readback_must_finish_before_deadline(self):
+        self.clock.monotonic.side_effect = [100, 2499, 2500]
+        self.keys.recovery_status.return_value = True
+        with self.assertRaisesRegex(ValueError, 'RECOVERY_WAIT_TIMEOUT'):
+            self.recover()
+        self.keys.check_full.assert_called_once_with({})
 
     def test_earlier_owner_stop_still_ends_wait(self):
         self.owner.check.side_effect = ValueError("owner stopped")

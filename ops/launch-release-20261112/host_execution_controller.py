@@ -4,6 +4,7 @@ from pathlib import Path
 import execution_bundle as E
 import production_release_context as X
 import production_owner_start as S
+from production_owner_maintenance import RECOVERY_RECEIPT_WAIT_SECONDS
 import runtime_guardian as G
 import host_unit_control as H
 from owner_unit_start import LoadedConfigurationMismatch
@@ -28,6 +29,7 @@ class RecoveryExchange:
         require(type(context) is X.ReleaseContext,'EXCHANGE_CONTEXT')
         self.context,self.package=context,package;self.exported=False;self.accepted=False;self.failed=False
         self.pending=None;self.phase=None;self.steps=0;self.signed=None
+        self.receipt_expires_at = self.receipt_deadline = None
         self.authenticate()
     def authenticate(self):
         self.package.recheck();self.context.verify()
@@ -46,6 +48,9 @@ class RecoveryExchange:
         value=json.loads(E.read(self.package.root/'recovery-imported.json',16384,owner=0,mode=0o400))
         require(value==dict(sha256=E.sha(raw),signatureVerified=False),'EXCHANGE_IMPORT')
         return raw
+    def check_receipt_window(self):
+        require(time.monotonic() < self.receipt_deadline and time.time() < self.receipt_expires_at,
+                'EXCHANGE_RECEIPT_EXPIRED')
     def poll(self):
         try:return self._poll()
         except BaseException:
@@ -59,14 +64,25 @@ class RecoveryExchange:
         if not hasattr(c,'owner_start') or not c.owner_start.server.continuation:return 'not-ready'
         if self.pending is None and not self.exported:
             path=c.owner_start.resources.root/('launch0149-backup-'+op)/'recovery-request.json'
-            if not os.path.lexists(path):return 'pending'
+            try: request_mtime = path.lstat().st_mtime
+            except FileNotFoundError: return 'pending'
+            # Pin once, from the request that starts the owner's 40-minute
+            # wait. A future mtime, re-import or later clock change cannot
+            # extend the original window.
+            started = time.monotonic()
+            now = time.time()
+            self.receipt_expires_at = min(now, request_mtime) + RECOVERY_RECEIPT_WAIT_SECONDS
+            self.receipt_deadline = started + (self.receipt_expires_at - now)
             self.pending=self.export_steps();self.phase='export'
         if self.pending is None:
             if not os.path.lexists(root/'signed-recovery.json'):return 'pending'
+            self.check_receipt_window()
             self.signed=self.imported()
             record(self.package,'recovery-accept-attempt.json',dict(operationId=op,sha256=E.sha(self.signed)))
             self.pending=V.accept_recovery_steps(c,self.signed);self.phase='accept'
-        if self.phase=='accept':require(self.imported()==self.signed,'EXCHANGE_SIGNED_CHANGED')
+        if self.phase=='accept':
+            require(self.imported()==self.signed,'EXCHANGE_SIGNED_CHANGED')
+            self.check_receipt_window()
         # One cooperative stage per turn: the caller services the owner socket
         # before the next stage. Never combine export and acceptance in a turn.
         started=time.monotonic();self.steps+=1;done=False;result=None
@@ -78,6 +94,7 @@ class RecoveryExchange:
             elapsedMs=round((time.monotonic()-started)*1000),complete=done))
         if done and self.phase=='accept':
             require(result['status']=='independent-recovery-accepted','EXCHANGE_ACCEPTANCE')
+            self.check_receipt_window()
             record(self.package,'recovery-accepted.json',result);self.accepted=True;return 'accepted'
         return 'pending'
 
