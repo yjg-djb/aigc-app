@@ -16,6 +16,9 @@ import time
 import uuid
 
 
+RECOVERY_RECEIPT_WAIT_SECONDS = 40 * 60
+
+
 def require(ok, code):
     if ok is not True: raise ValueError('PRODUCTION_CONTINUATION_' + code)
 
@@ -75,17 +78,18 @@ class Continuation:
                 format='ido-launch0149-recovery-request-v1', operationId=self.plan['operationId'],
                 backupReceiptSha256=B.sha(raw), backupEnvelopeSha256=B.sha(envelope),
                 journalEnvelopeSha256=B.sha(journal))))
-            deadline = time.monotonic() + 600
+            deadline = time.monotonic() + RECOVERY_RECEIPT_WAIT_SECONDS
             while True:
                 self.package.recheck()
                 # Includes real health, stop/cancellation, the original bounded
                 # maintenance lease and the runner's watchdog notification.
                 owner.check()
                 require(output.read('receipt.json', 65536) == raw, 'BACKUP_CHANGED')
-                if keys.recovery_status(backup):
+                ready = keys.recovery_status(backup)
+                require(time.monotonic() < deadline, 'RECOVERY_WAIT_TIMEOUT')
+                if ready:
                     require(keys.check_full(backup) is True, 'RECOVERY_UNVERIFIED')
                     return True
-                require(time.monotonic() < deadline, 'RECOVERY_WAIT_TIMEOUT')
                 time.sleep(.5)
         finally: output.close()
 
