@@ -10,6 +10,7 @@ class EntryDependencies(unittest.TestCase):
    if name=='cryptography' or name.startswith('cryptography.'):raise ModuleNotFoundError('blocked test dependency',name='cryptography')
    return original(name,*args,**kwargs)
   E=Mock();digest='a'*64;root=pathlib.Path('/srv/ido-launch0149-execution-'+digest)
+  E.verify_bundle.return_value = ({}, {})
   with patch('builtins.__import__',side_effect=blocked),patch.object(Entry.Path,'mkdir',side_effect=AssertionError('must not create state')) as mkdir,patch.object(Entry,'command',side_effect=AssertionError('must not call systemd')) as command:
    with self.assertRaisesRegex(ValueError,'EXECUTION_ENTRY_RUNTIME_DEPENDENCY_MISSING'):Entry.install(E,root,digest,str(uuid.uuid4()))
    mkdir.assert_not_called();command.assert_not_called();E.write.assert_not_called()

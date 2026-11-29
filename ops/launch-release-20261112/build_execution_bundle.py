@@ -3,7 +3,7 @@ import argparse,ast,json,re
 from pathlib import Path
 import execution_bundle as E
 
-EXTRA=('host_release_prepare.py','host_execution_entry.py','host_execution_controller.py','execution_bundle.py','windows_recovery_accept.py')
+EXTRA=('host_release_prepare.py','host_execution_entry.py','host_execution_controller.py','execution_bundle.py','windows_recovery_accept.py','isolated_read_intake.py')
 
 def extractor(archive_sha,manifest_sha):
     prefix='ARCHIVE_SHA256='+repr(archive_sha)+'\nMANIFEST_SHA256='+repr(manifest_sha)+'\n'
