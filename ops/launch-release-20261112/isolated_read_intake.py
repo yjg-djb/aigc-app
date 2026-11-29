@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import re
 import socket
+import ssl
 import stat
 import subprocess
 import sys
@@ -24,6 +25,10 @@ SCOPE = ("/mobile-candidate/app-api/api/product-categories?limit=1",
          "/mobile-candidate/app-api/api/crowdfunding?filter=live&limit=1")
 EDGE = {"address": "127.0.0.1", "port": 60831}
 LABEL = "io.ido.isolated-6296"
+RELEASE = "09c0f5160c870e03add9d9765dc1ceae1f2318aa8989b448bfa04041f18d8f43"
+EDGE_IMAGE = "sha256:a9f5f7c91a432850b2a8a7797adf5eadb6c733ceed61167806cee7ea7fbc29df"
+CONTAINER_PREFIX = "ido-iso6296-" + JOB.replace("-", "") + "-"
+EDGE_NAME = CONTAINER_PREFIX + "edge"
 
 
 def require(ok, code):
@@ -83,6 +88,89 @@ def registered_job():
     path = PUBLISHER / "isolated-read-requests" / (JOB + ".json")
     require(E.read(path, 32768, owner=0, mode=0o400) == E.canonical(snapshot), "REQUEST_CONFLICT")
     return snapshot
+
+
+def live_gateway():
+    fmt = ('{"id":{{json .Id}},"name":{{json .Name}},"running":{{json .State.Running}},'
+           '"job":{{json (index .Config.Labels "' + LABEL + '")}},"image":{{json .Image}},'
+           '"ports":{{json .NetworkSettings.Ports}}}')
+    result = subprocess.run(["/usr/bin/docker", "--host", "unix:///var/run/docker.sock", "inspect",
+                             "--type=container", "--format", fmt, EDGE_NAME], capture_output=True,
+                            stdin=subprocess.DEVNULL, timeout=10, env={"PATH": "/usr/bin:/bin", "LC_ALL": "C"})
+    require(result.returncode == 0 and len(result.stdout) <= 2048, "EDGE_INSPECTION")
+    return json.loads(result.stdout)
+
+
+def check_candidate_release():
+    names = [CONTAINER_PREFIX + role for role in ("api", "agent", "identity")]
+    fmt = ('{{.Name}} {{.State.Running}} {{index .Config.Labels "' + LABEL + '"}} '
+           '{{index .Config.Labels "' + LABEL + '.candidate"}}')
+    result = subprocess.run(["/usr/bin/docker", "--host", "unix:///var/run/docker.sock", "inspect",
+                             "--type=container", "--format", fmt, *names], capture_output=True,
+                            stdin=subprocess.DEVNULL, timeout=10, env={"PATH": "/usr/bin:/bin", "LC_ALL": "C"})
+    expected = [("/" + name + " true " + JOB + " " + RELEASE).encode("ascii") for name in names]
+    require(result.returncode == 0 and result.stdout.splitlines() == expected, "CANDIDATE_RELEASE_CHANGED")
+
+
+def read_scope():
+    registration = registered_job()
+    check_candidate_release()
+    receipt = json.loads(E.read(RESTORE / "gateway" / "verified.json", 16384, owner=0, mode=0o600))
+    gateway = live_gateway()
+    require(gateway["running"] is True and gateway["name"] == "/" + EDGE_NAME and gateway["job"] == JOB
+            and gateway["image"] == EDGE_IMAGE and re.fullmatch(r"[0-9a-f]{64}", gateway["id"]) is not None
+            and {k: v for k, v in gateway["ports"].items() if v}
+            == {"8443/tcp": [{"HostIp": EDGE["address"], "HostPort": str(EDGE["port"])}]}, "EDGE_CHANGED")
+    ca = E.read(RESTORE / "gateway" / "tls" / "ca.pem", 8192, owner=0).decode("ascii")
+    fingerprint = E.sha(ssl.PEM_cert_to_DER_cert(ca))
+    require(receipt["status"] == "isolated-edge-verified" and receipt["job"] == JOB
+            and receipt["port"] == EDGE["port"] and receipt["authoritySha256"] == fingerprint
+            and receipt["container"] == gateway["id"], "EDGE_RECEIPT_CHANGED")
+    return dict(format="ido-isolated-read-resume-v1", job=JOB, source=SOURCE,
+                registrationSha256=E.sha(E.canonical(registration)), databases=registration["databases"],
+                boot=registration["boot"], edge=EDGE, gatewayName=EDGE_NAME, authoritySha256=fingerprint,
+                release=RELEASE, method="GET", paths=list(SCOPE)), gateway["id"]
+
+
+def adopted_job():
+    """An issuer must still authenticate the operator and bind the current gateway."""
+    scope, gateway = read_scope()
+    record = PUBLISHER / "isolated-read-requests" / (JOB + ".resume.json")
+    require(E.read(record, 32768, owner=0, mode=0o400) == E.canonical(scope), "RESUME_CONFLICT")
+    return scope, gateway
+
+
+def resume():
+    """Attach the publisher to the verified restore without starting maintenance."""
+    require(sys.platform == "linux" and os.getuid() == os.geteuid() == os.getgid() == os.getegid() == 0 and
+            socket.gethostname().split(".")[0] == "ido-staging-app-01", "FIXED_ROOT_HOST")
+    area = PUBLISHER / "isolated-read-requests"
+    require(area.resolve(strict=True) == area, "REQUEST_DIRECTORY")
+    fd = os.open(area, os.O_DIRECTORY | os.O_NOFOLLOW | os.O_RDONLY)
+    try:
+        meta = os.fstat(fd)
+        require(meta.st_uid == 0 and stat.S_IMODE(meta.st_mode) == 0o700, "REQUEST_DIRECTORY")
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        scope, gateway = read_scope()
+        raw = E.canonical(scope)
+        path = area / (JOB + ".resume.json")
+        if not os.path.lexists(path):
+            with tempfile.NamedTemporaryFile(dir=area, delete=False) as stream:
+                temporary = Path(stream.name)
+                try:
+                    stream.write(raw)
+                    stream.flush()
+                    os.fchmod(stream.fileno(), 0o400)
+                    os.fsync(stream.fileno())
+                    os.rename(temporary, path)
+                finally:
+                    temporary.unlink(missing_ok=True)
+            os.fsync(fd)
+        require(adopted_job() == (scope, gateway) and os.path.samestat(meta, area.lstat()), "RESUME_CHANGED")
+        return dict(status="isolated-job-attached", job=JOB, gateway=gateway, scopeSha256=E.sha(raw),
+                    registrationSha256=scope["registrationSha256"], deploymentReady=False)
+    finally:
+        os.close(fd)
 
 
 def register():

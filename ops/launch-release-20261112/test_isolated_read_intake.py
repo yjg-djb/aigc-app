@@ -114,3 +114,33 @@ class IntakeTests(unittest.TestCase):
         result = subprocess.run([sys.executable, "-IB", str(path), "install"], capture_output=True, timeout=5)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn(b"register-isolated-read", result.stderr)
+
+    def test_resume_requires_existing_registration_and_rechecks_live_bindings(self):
+        with self.assertRaises(FileNotFoundError):
+            intake.resume()
+        self.assertEqual(list(self.publisher.iterdir()), [])
+        registered = intake.register()
+        directory = self.restore / "gateway"
+        (directory / "tls").mkdir(parents=True)
+        ca = "-----BEGIN CERTIFICATE-----\nAQID\n-----END CERTIFICATE-----\n"
+        (directory / "tls" / "ca.pem").write_text(ca)
+        gateway = dict(running=True, name="/" + intake.EDGE_NAME, job=intake.JOB, id="e"*64,
+                       image=intake.EDGE_IMAGE, ports={"8443/tcp": [{"HostIp": "127.0.0.1", "HostPort": "60831"}]})
+        self.put(directory / "verified.json", dict(status="isolated-edge-verified", job=intake.JOB, port=60831,
+                 authoritySha256=intake.E.sha(bytes([1, 2, 3])), container=gateway["id"]))
+        self.enterContext(patch.object(intake, "live_gateway", return_value=gateway))
+        self.enterContext(patch.object(intake, "check_candidate_release"))
+        first = intake.resume()
+        self.assertEqual(intake.resume(), first)
+        self.assertEqual(first["registrationSha256"], registered["requestSha256"])
+        scope, cid = intake.adopted_job()
+        self.assertEqual((cid, scope["job"], scope["paths"]), (gateway["id"], intake.JOB, list(intake.SCOPE)))
+        with patch.dict(gateway, id="a"*64), self.assertRaisesRegex(ValueError, "EDGE_RECEIPT_CHANGED"):
+            intake.resume()
+        with patch.dict(self.live[0], running=False), self.assertRaisesRegex(ValueError, "DATABASE_CHANGED"):
+            intake.adopted_job()
+        changed = self.publisher / "isolated-read-requests" / (intake.JOB + ".resume.json")
+        changed.unlink()
+        self.put(changed, {"job": intake.SOURCE}, 0o400)
+        with self.assertRaisesRegex(ValueError, "RESUME_CONFLICT"):
+            intake.resume()
