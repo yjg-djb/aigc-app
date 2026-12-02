@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 import fcntl
 import http.client
 import io
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -116,12 +117,24 @@ def owner_reader():
     name, size, digest = SDK
     raw = E.read(release.INBOX/name,size,owner=1000)
     need(len(raw)==size and E.sha(raw)==digest, "CHANGED_READER")
+    # Use the installed OS crypto provider. /run holds Python sources and data only.
+    spec = importlib.util.find_spec("cryptography")
+    need(spec is not None and spec.origin is not None, "SYSTEM_CRYPTO_MISSING")
+    system_file = Path(spec.origin).resolve(strict=True)
+    need(Path("/usr") in system_file.parents, "SYSTEM_CRYPTO_PATH")
+    for part in (system_file, *system_file.parents):
+        info = part.stat()
+        need(info.st_uid == 0 and not info.st_mode & 0o022, "SYSTEM_CRYPTO_OWNER")
+    from cryptography.hazmat.primitives import hashes
+    test_hash = hashes.Hash(hashes.SHA256())
+    test_hash.update(b"")
+    need(test_hash.finalize().hex() == E.sha(b""), "SYSTEM_CRYPTO_UNAVAILABLE")
     with tempfile.TemporaryDirectory(dir="/run") as tmp:
         root = Path(tmp)
         with zipfile.ZipFile(io.BytesIO(raw)) as sdk:
-            for name in sdk.namelist():
-                if name.startswith("lib/"):
-                    sdk.extract(name,root)
+            for member in sdk.namelist():
+                if reader_member(member):
+                    sdk.extract(member, root)
         libs = str(root/"lib")
         sys.path.insert(0,libs)
         try:
@@ -140,6 +153,19 @@ def owner_reader():
             yield observe
         finally:
             sys.path.remove(libs)
+
+
+def reader_member(member):
+    parts = member.split("/")
+    if len(parts) < 2 or parts[0] != "lib" or parts[1] in {"cryptography", "cffi"}:
+        return False
+    if parts[1].startswith(("cryptography-", "cffi-", "_cffi_backend")):
+        return False
+    # SDK distribution metadata, the CA bundle, and timezone data are runtime resources.
+    return (member.endswith(".py") or member == "lib/certifi/cacert.pem" or
+            parts[1:3] == ["tzdata", "zoneinfo"] or
+            (len(parts) == 3 and parts[1].endswith(".dist-info") and
+             parts[2] in {"METADATA", "entry_points.txt"}))
 
 
 def process(action, publisher, nonce, observe):

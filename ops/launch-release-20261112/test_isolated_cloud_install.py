@@ -54,6 +54,16 @@ class CloudHandoffTests(unittest.TestCase):
                 cloud.owner_record(self.record,self.offer,self.now+timedelta(seconds=elapsed))
         self.assertEqual(cloud.owner_record(self.record,self.offer,self.now+timedelta(seconds=599))["parameterId"],"p-local1")
 
+    def test_reader_stages_source_and_data_only(self):
+        for name in ("lib/alibabacloud_credentials/client.py", "lib/certifi/cacert.pem",
+                     "lib/tzdata/zoneinfo/Asia/Shanghai", "lib/alibabacloud_tea-0.4.0.dist-info/METADATA",
+                     "lib/apscheduler-3.11.3.dist-info/entry_points.txt"):
+            self.assertTrue(cloud.reader_member(name), name)
+        for name in ("lib/cryptography/__init__.py", "lib/cffi/api.py", "lib/_cffi_backend.cpython-312.so",
+                     "lib/cryptography-50.0.2.dist-info/METADATA", "lib/charset_normalizer/md.abi3.so",
+                     "lib/multidict/_multidict.cpython-312-x86_64-linux-gnu.so", "__main__.py"):
+            self.assertFalse(cloud.reader_member(name), name)
+
     def test_review_required_before_install(self):
         self.run_action("enroll")
         with patch.object(release,"read_set") as read, self.assertRaises(FileNotFoundError):
