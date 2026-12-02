@@ -98,6 +98,25 @@ class ExistingInstallTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 install.binding_for(guardian)
 
+    def test_publisher_identity_checks_the_current_owner_process_and_database(self):
+        import production_owner_v2, release_activation, root_runtime_control
+        process = dict(pid=71, bootId="local-boot", invocationId="c"*32, uid=1000, startTicks=22)
+        proof = dict(self.binding, boot=process["bootId"], ownerProcess=process.copy())
+        ready = dict(mainPid=71, databaseIds={"identity-db": install.DATABASE})
+        owner = SimpleNamespace(server=SimpleNamespace(ready=ready),
+                                s=dict(executionId="id", authoritySha256="e"*64))
+        guardian = SimpleNamespace(context=object(), selected_owner=owner)
+        manager_state = dict(User=release_activation.SERVICE_USER, MainPID="71", InvocationID="c"*32)
+        with patch.object(install, "binding_for", return_value=proof), \
+                patch.object(production_owner_v2, "live", return_value=(owner, {})), \
+                patch.object(release_activation, "systemd_identity", return_value=manager_state), \
+                patch.object(root_runtime_control, "peer_process", return_value=process):
+            self.assertEqual(install.database_publisher(guardian)["authoritySha256"], "e"*64)
+            with patch.dict(process, startTicks=23), self.assertRaisesRegex(ValueError, "DATABASE_OWNER_CHANGED"):
+                install.database_publisher(guardian)
+            with patch.dict(ready["databaseIds"], {"identity-db": "0"*64}), self.assertRaisesRegex(ValueError, "DATABASE_OWNER_CHANGED"):
+                install.database_publisher(guardian)
+
     def test_real_local_socket_inspect_and_install(self):
         started, stop = threading.Event(), threading.Event()
         def run():
@@ -129,6 +148,25 @@ class ExistingInstallTest(unittest.TestCase):
             self.assertFalse(ack["databaseAccessGranted"])
             self.assertEqual(ack["binding"],proof["binding"])
             self.assertEqual(install.read_set(self.dest,0), list(self.parts))
+            with patch.object(install, "database_publisher", side_effect=ValueError("not admitted")):
+                with self.assertRaisesRegex(ValueError, "NO_OWNER_RECEIPT"):
+                    install.request("register-existing-r3-db-publisher", release)
+                self.assertFalse(list(self.root.glob("r3-db-publisher-*.json")))
+            identity = dict(self.binding, executionId="local-publisher", authoritySha256="e"*64)
+            with patch.object(install, "database_publisher", side_effect=lambda _: identity.copy()), \
+                    patch.object(install, "installed_handoff", return_value="p-test"):
+                with self.assertRaisesRegex(ValueError, "NO_OWNER_RECEIPT"):
+                    install.request("read-existing-r3-db-publisher", release)
+                registered = install.request("register-existing-r3-db-publisher", release)
+                observed = install.request("read-existing-r3-db-publisher", release)
+                self.assertEqual(registered["binding"], observed["binding"])
+                self.assertFalse(observed["databaseAccessGranted"] or observed["preflightReady"]
+                                 or observed["formalRecoveryAuthorized"])
+                self.assertEqual(registered, install.request("register-existing-r3-db-publisher", release))
+                identity["authoritySha256"] = "f"*64
+                for action in install.PUBLISHER_REQUESTS:
+                    with self.assertRaisesRegex(ValueError, "NO_OWNER_RECEIPT"):
+                        install.request(action, release)
         finally:
             stop.set()
             thread.join(3)

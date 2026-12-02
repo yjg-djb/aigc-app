@@ -80,6 +80,30 @@ class CloudHandoffTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.run_action("read")
 
+    def test_publisher_verifies_installed_files_and_exact_used_handoff(self):
+        data = [b"identity", b"database", b"intake"]
+        names = ("identity.pyz", "database.pyz", "intake.zip")
+        files = tuple((name, len(raw), release.E.sha(raw)) for name, raw in zip(names, data))
+        pins = {name: dict(bytes=size, sha256=digest) for name, size, digest in files}
+        with patch.multiple(release, FILES=files, PINS=pins, SET=release.E.sha(release.E.canonical(pins)),
+                            LIMIT=65+sum(map(len, data))):
+            self.subject["artifacts"] = pins
+            self.offer = cloud.prepare(self.publisher)
+            self.nonce = self.offer["binding"]["challenge"]
+            self.record.update(Name=self.offer["parameter"], Value=self.offer["value"])
+            self.exercise_real_files(data)
+            self.assertEqual(release.installed_handoff(), self.record["Id"])
+            with patch.dict(self.subject, boot="different-boot"), self.assertRaisesRegex(ValueError, "INSTALL_TARGET_CHANGED"):
+                release.installed_handoff()
+            member = self.area / ("r3-release-" + release.SET) / names[0]
+            member.write_bytes(b"tampered")
+            with self.assertRaises(ValueError):
+                release.installed_handoff()
+            member.write_bytes(data[0])
+            (self.area / (self.nonce + ".used.json")).unlink()
+            with self.assertRaises(FileNotFoundError):
+                release.installed_handoff()
+
     def test_monotonic_cutoff_and_interruption(self):
         self.enroll_review()
         claim=cloud.read(self.area,self.nonce+".accepted.json")

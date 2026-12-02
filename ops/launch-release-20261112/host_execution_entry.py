@@ -210,12 +210,13 @@ def main():
     need(sys.platform=='linux' and sys.flags.isolated==1 and os.getuid()==os.geteuid()==os.getgid()==os.getegid()==0 and socket.gethostname().split('.')[0]=='ido-staging-app-01','FIXED_HOST')
     os.umask(0o077);args=sys.argv[1:];need(len(args) in (2,3,4),'ARGUMENTS');action=args[0]
     read_actions = ('register-isolated-read','resume-isolated-read','review-isolated-r3-attachment','submit-isolated-r3-attachment')
-    existing_actions = ('review-existing-r3','install-existing-r3')
+    publisher_actions = ('register-existing-r3-db-publisher','read-existing-r3-db-publisher')
+    existing_actions = ('review-existing-r3','install-existing-r3',*publisher_actions)
     cloud_install_actions = {'prepare-r3-install-handoff':'prepare','enroll-r3-install-handoff':'enroll',
                              'read-r3-install-handoff':'read','publish-r3-install-handoff':'install'}
     bundle_actions = ('review','install',*read_actions,*existing_actions,*cloud_install_actions)
     need(action in (*bundle_actions,'serve','stop','status','export','import'),'ACTION')
-    need(len(args)==(2 if action in ('review','review-existing-r3','prepare-r3-install-handoff',*read_actions) else 4 if action=='import' else 3),'ARGUMENTS')
+    need(len(args)==(2 if action in ('review','review-existing-r3','prepare-r3-install-handoff',*read_actions,*publisher_actions) else 4 if action=='import' else 3),'ARGUMENTS')
     root=Path(__file__).absolute().parent
     if action in bundle_actions:digest=args[1]
     else:

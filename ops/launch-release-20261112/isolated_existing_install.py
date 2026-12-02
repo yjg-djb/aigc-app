@@ -28,6 +28,10 @@ FILES = (
 PINS = {name: dict(bytes=size, sha256=digest) for name, size, digest in FILES}
 SET = E.sha(E.canonical(PINS))
 LIMIT = 65 + sum(size for _, size, _ in FILES)
+PUBLISHER_REQUESTS = {
+    "register-existing-r3-db-publisher": (b"register-db-publisher", "database-publisher-identity-registered"),
+    "read-existing-r3-db-publisher": (b"read-db-publisher", "database-publisher-identity-verified"),
+}
 
 
 def need(ok, code):
@@ -127,6 +131,68 @@ def binding_for(guardian):
                 releaseSha256=guardian.package.value["bundleSha256"], artifacts=PINS)
 
 
+def installed_handoff():
+    """Verify the installed files as provenance. Their installation conveys no runtime authority."""
+    import isolated_cloud_install as cloud
+    directory = cloud.AREA / ("r3-release-" + SET)
+    cloud.protected(cloud.AREA)
+    cloud.protected(directory)
+    manifest = cloud.read(directory, "release.json")
+    claim = manifest["installationHandoff"]
+    need(manifest == dict(job=JOB, database=DATABASE, artifacts=PINS, installationHandoff=claim)
+         and claim["job"] == JOB and claim["database"] == DATABASE, "INSTALLED_RELEASE")
+    nonce = claim["challenge"]
+    need(re.fullmatch("[0-9a-f]{32}", nonce) is not None
+         and re.fullmatch("p-[A-Za-z0-9]{1,64}", claim["parameterId"]) is not None, "INSTALL_HANDOFF")
+    for suffix in (".accepted.json", ".reviewed.json", ".used.json"):
+        need(cloud.read(cloud.AREA, nonce + suffix) == claim, "INSTALL_HISTORY_CHANGED")
+    declaration = cloud.read(cloud.AREA, nonce + ".json")
+    target = dict(cloud.target(claim["publisherSha256"]), challenge=nonce)
+    need(declaration == dict(binding=target, parameter="ido-6296-d31fae06-install-" + nonce,
+                             value=E.canonical(target).decode("ascii").strip())
+         and claim["handoffSha256"] == E.sha(E.canonical(target)), "INSTALL_TARGET_CHANGED")
+    read_set(directory, 0)
+    return claim["parameterId"]
+
+
+def database_publisher(guardian):
+    """Ask the live original release owner for its identity while its database pair is healthy."""
+    import production_owner_v2
+    import release_activation
+    import root_runtime_control
+    binding = binding_for(guardian)
+    owner, _ = production_owner_v2.live(guardian.context)
+    manager_state = release_activation.systemd_identity()
+    current = root_runtime_control.peer_process(int(manager_state["MainPID"]), 1000, manager_state["InvocationID"])
+    need(owner is guardian.selected_owner and owner.server.ready["databaseIds"]["identity-db"] == DATABASE
+         and manager_state["User"] == release_activation.SERVICE_USER and current == binding["ownerProcess"]
+         and current["bootId"] == binding["boot"] and int(owner.server.ready["mainPid"]) == current["pid"],
+         "DATABASE_OWNER_CHANGED")
+    return dict(binding, executionId=owner.s["executionId"], authoritySha256=owner.s["authoritySha256"])
+
+
+def publisher_receipt(register, authenticate):
+    import isolated_cloud_install as cloud
+    private_root()
+    proof = authenticate()
+    invocation = proof["invocation"]
+    need(re.fullmatch("[0-9a-f]{32}", invocation) is not None, "PUBLISHER_INVOCATION")
+    name = "r3-db-publisher-" + invocation + ".json"
+    record = dict(format="ido-existing-r3-database-publisher-v1", binding=proof,
+                  instance=cloud.INSTANCE, installationParameterId=installed_handoff(),
+                  artifactSetSha256=SET, databaseAccessGranted=False, preflightReady=False,
+                  formalRecoveryAuthorized=False)
+    need(authenticate() == proof, "DATABASE_OWNER_CHANGED")
+    if register and not os.path.lexists(ROOT/name):
+        try:
+            cloud.persist(ROOT, name, record)
+        except FileExistsError:
+            pass  # A concurrent registration must have published the identical record.
+    need(cloud.read(ROOT, name) == record and authenticate() == proof, "PUBLISHER_RECORD_CHANGED")
+    status = "database-publisher-identity-registered" if register else "database-publisher-identity-verified"
+    return dict(status=status, **record)
+
+
 class Installation:
     """Lives only in the original guardian. Accepts inspection or one immutable data set."""
     def __init__(self, authenticate):
@@ -178,7 +244,11 @@ def serve(guardian):
                             need(peer(connection)[1:] == (0, 0), "HOST_OPERATOR_REQUIRED")
                             packet, _, flags, _ = connection.recvmsg(LIMIT)
                             need(not flags & (socket.MSG_TRUNC | socket.MSG_CTRUNC), "OVERSIZE_REQUEST")
-                            reply = state.respond(packet)
+                            if packet in (b"register-db-publisher", b"read-db-publisher"):
+                                reply = publisher_receipt(packet == b"register-db-publisher",
+                                                          lambda: database_publisher(guardian))
+                            else:
+                                reply = state.respond(packet)
                         except (OSError, ValueError, KeyError, RuntimeError, subprocess.SubprocessError):
                             reply = dict(status="installation-refused")
                         try:
@@ -218,6 +288,14 @@ def exchange(packet, pid, invocation, release_digest, expected_status):
 def request(action, release_digest, ticket=None):
     pid, invocation = manager()
     private_root()
+    if action in PUBLISHER_REQUESTS:
+        need(ticket is None, "ACTION")
+        packet, status = PUBLISHER_REQUESTS[action]
+        reply = exchange(packet, pid, invocation, release_digest, status)
+        need(reply["artifactSetSha256"] == SET and reply["databaseAccessGranted"] is False
+             and reply["preflightReady"] is False and reply["formalRecoveryAuthorized"] is False,
+             "PUBLISHER_RECEIPT")
+        return reply
     inspected = exchange(b"inspect", pid, invocation, release_digest, "original-publisher-confirmed")
     if action == "review-existing-r3":
         need(ticket is None, "ACTION")
