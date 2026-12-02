@@ -209,7 +209,7 @@ def transfer(package,action,path=None):
 def main():
     need(sys.platform=='linux' and sys.flags.isolated==1 and os.getuid()==os.geteuid()==os.getgid()==os.getegid()==0 and socket.gethostname().split('.')[0]=='ido-staging-app-01','FIXED_HOST')
     os.umask(0o077);args=sys.argv[1:];need(len(args) in (2,3,4),'ARGUMENTS');action=args[0]
-    read_actions = ('register-isolated-read','resume-isolated-read')
+    read_actions = ('register-isolated-read','resume-isolated-read','review-isolated-r3-attachment','submit-isolated-r3-attachment')
     bundle_actions = ('review','install',*read_actions)
     need(action in (*bundle_actions,'serve','stop','status','export','import'),'ACTION')
     need(len(args)==(2 if action in ('review',*read_actions) else 4 if action=='import' else 3),'ARGUMENTS')
@@ -227,7 +227,10 @@ def main():
     if action in read_actions:
         need(root==Path('/srv/ido-launch0149-execution-'+digest),'INSTALL_DIRECTORY')
         import isolated_read_intake
-        value=isolated_read_intake.register() if action=='register-isolated-read' else isolated_read_intake.resume()
+        if action in ('review-isolated-r3-attachment','submit-isolated-r3-attachment'):
+            value=isolated_read_intake.controller_attachment(submit=action=='submit-isolated-r3-attachment')
+        else:
+            value=isolated_read_intake.register() if action=='register-isolated-read' else isolated_read_intake.resume()
     elif action=='review':value=review(E,root,digest)
     elif action=='install':value=install(E,root,digest,args[2])
     else:

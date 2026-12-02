@@ -115,6 +115,44 @@ class IntakeTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn(b"register-isolated-read", result.stderr)
 
+    def test_r3_requests_do_not_reactivate_the_stopped_predecessor(self):
+        intake.register()
+        area = self.publisher / "isolated-identity-requests"
+        area.mkdir(mode=0o700)
+        previous = self.area / "previous"
+        previous.mkdir(mode=0o700)
+        self.enterContext(patch.object(intake, "R3_PREDECESSOR_ROOT", previous))
+        self.put(previous / "capsule.json", {"operationId":intake.R3_PREDECESSOR}, 0o400)
+        stop = {"admissionClosed":True, "grantRevoked":True, "ownerUnitStopped":True}
+        self.put(previous / "stop-result.json", stop, 0o400)
+        pair = {"job":intake.JOB, "requestSha256":intake.R3_REQUEST, "databaseContainer":self.live[1]["id"],
+                "clientContainer":"r3"}
+        pair_file = area / ("r3-certificate-pair-" + intake.R3_REQUEST + ".json")
+        self.put(pair_file, pair)
+        self.enterContext(patch.object(intake, "R3_PAIR_SHA", intake.E.sha(pair_file.read_bytes())))
+        request = dict(job=intake.JOB, databaseContainer=pair["databaseContainer"], containerName="r3",
+                       recoveryAuthorized=False, source="r3.private", databaseRole="check", maximumWindowSeconds=600,
+                       maximumCertificateSeconds=180)
+        check_file = area / ("phone-r3-withdrawal-request-" + intake.R3_REQUEST + ".json")
+        self.put(check_file, request)
+        self.enterContext(patch.object(intake, "R3_WITHDRAWAL_REQUEST", intake.E.sha(check_file.read_bytes())))
+        before = set(area.iterdir())
+        self.assertFalse(intake.controller_attachment(submit=False)["registered"])
+        self.assertEqual(set(area.iterdir()), before)
+        result = intake.controller_attachment(submit=True)
+        self.assertTrue(result["registered"])
+        self.assertEqual(result["request"]["status"], "awaiting-authenticated-publisher")
+        self.assertFalse(result["request"]["databaseAccessGranted"] or result["request"]["formalRecoveryAuthorized"])
+        self.assertEqual(result, intake.controller_attachment(submit=True))
+        self.assertEqual(result, intake.controller_attachment(submit=False))
+        self.assertEqual(len(set(area.iterdir()) - before), 1)
+        with patch.dict(self.live[1], running=False), self.assertRaisesRegex(ValueError, "DATABASE_CHANGED"):
+            intake.controller_attachment(submit=True)
+        (previous / "stop-result.json").unlink()
+        self.put(previous / "stop-result.json", dict(stop, grantRevoked=False), 0o400)
+        with self.assertRaisesRegex(ValueError, "PREDECESSOR_NOT_CLOSED"):
+            intake.controller_attachment(submit=True)
+
     def test_resume_requires_existing_registration_and_rechecks_live_bindings(self):
         with self.assertRaises(FileNotFoundError):
             intake.resume()

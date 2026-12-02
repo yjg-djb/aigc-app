@@ -9,12 +9,16 @@ import zipfile
 ENTRY = b'''import json
 import os
 import sys
-if not sys.flags.isolated or sys.argv[1:] not in (["register-isolated-read"], ["resume-isolated-read"]):
+if not sys.flags.isolated or sys.argv[1:] not in (["register-isolated-read"], ["resume-isolated-read"], ["review-isolated-r3-attachment"], ["submit-isolated-r3-attachment"]):
     raise SystemExit("Use isolated Python and register-isolated-read or resume-isolated-read")
 os.umask(0o077)
 sys.path.insert(0, sys.argv[0])
-from isolated_read_intake import register, resume
-print(json.dumps((register if sys.argv[1] == "register-isolated-read" else resume)(), sort_keys=True))
+from isolated_read_intake import controller_attachment, register, resume
+if sys.argv[1].endswith("-r3-attachment"):
+    result = controller_attachment(submit=sys.argv[1] == "submit-isolated-r3-attachment")
+else:
+    result = (register if sys.argv[1] == "register-isolated-read" else resume)()
+print(json.dumps(result, sort_keys=True))
 '''
 
 

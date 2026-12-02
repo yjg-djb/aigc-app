@@ -173,6 +173,76 @@ def resume():
         os.close(fd)
 
 
+R3_PREDECESSOR = "46b31f17-e302-4adc-965b-435aca0824fd"
+R3_PREDECESSOR_ROOT = Path("/var/lib/ido-launch0149-execution-" + R3_PREDECESSOR.replace("-", ""))
+R3_REQUEST = "041f8b1a0c2c198af15583a8cedbd6b11564d3b4171262a03c3b13bce4e6f048"
+R3_PAIR_SHA = "0ad1675949cd9445bab2e050af0c7e765fefbf866aa9a63dcc17be76a0cf1e1c"
+R3_WITHDRAWAL_REQUEST = "3d20b615449c4b071ea9879a37b9a5d9c0468fdc79b9bb996ab0a1332a1f2cf6"
+
+
+def r3_attachment_request(directory):
+    snapshot = registered_job()
+    pair = E.read(directory / ("r3-certificate-pair-" + R3_REQUEST + ".json"), 4096, owner=0, mode=0o600)
+    require(E.sha(pair) == R3_PAIR_SHA, "R3_PAIR_CONFIGURATION_CHANGED")
+    declaration = json.loads(pair)
+    require(declaration["job"] == JOB and declaration["databaseContainer"] == snapshot["databases"]["identity-db"]
+            and declaration["requestSha256"] == R3_REQUEST, "R3_OTHER_DATABASE")
+    target = E.read(directory / ("phone-r3-withdrawal-request-" + R3_REQUEST + ".json"), 4096, owner=0, mode=0o600)
+    require(E.sha(target) == R3_WITHDRAWAL_REQUEST, "R3_OTHER_CHECK_PROGRAM")
+    check = json.loads(target)
+    require(check["job"] == JOB and check["databaseContainer"] == declaration["databaseContainer"]
+            and check["containerName"] == declaration["clientContainer"] and check["recoveryAuthorized"] is False,
+            "R3_OTHER_CHECK_PROGRAM")
+    predecessor = json.loads(E.read(R3_PREDECESSOR_ROOT / "capsule.json", 16384, owner=0, mode=0o400))
+    closed = json.loads(E.read(R3_PREDECESSOR_ROOT / "stop-result.json", 16384, owner=0, mode=0o400))
+    require(predecessor["operationId"] == R3_PREDECESSOR != JOB
+            and all(closed.get(key) is True for key in ("admissionClosed", "grantRevoked", "ownerUnitStopped")),
+            "R3_PREDECESSOR_NOT_CLOSED")
+    require(not os.path.lexists(directory / ("r3-certificate-issued-" + R3_REQUEST + ".json")),
+            "R3_ISSUANCE_ALREADY_EXISTS")
+    return dict(format="ido-6296-r3-controller-intake-v1", status="awaiting-authenticated-publisher",
+                job=JOB, databaseContainer=declaration["databaseContainer"], restoredSha256=snapshot["restoredSha256"],
+                boot=snapshot["boot"], source=check["source"], databaseRole=check["databaseRole"],
+                maximumWindowSeconds=check["maximumWindowSeconds"], maximumCertificateSeconds=check["maximumCertificateSeconds"],
+                checkRequestSha256=R3_WITHDRAWAL_REQUEST, originalCertificateConfigurationSha256=R3_PAIR_SHA,
+                closedPredecessor=R3_PREDECESSOR, databaseAccessGranted=False, formalRecoveryAuthorized=False)
+
+
+def controller_attachment(*, submit):
+    """Submit to the original release inbox. A request cannot install, start or authorize a controller."""
+    require(sys.platform == "linux" and os.getuid() == os.geteuid() == os.getgid() == os.getegid() == 0
+            and socket.gethostname().split(".")[0] == "ido-staging-app-01", "FIXED_ROOT_HOST")
+    area = PUBLISHER / "isolated-identity-requests"
+    require(area.resolve(strict=True) == area, "REQUEST_DIRECTORY")
+    fd = os.open(area, os.O_DIRECTORY | os.O_NOFOLLOW | os.O_RDONLY)
+    try:
+        meta = os.fstat(fd)
+        require(meta.st_uid == 0 and stat.S_IMODE(meta.st_mode) == 0o700, "REQUEST_DIRECTORY")
+        fcntl.flock(fd, fcntl.LOCK_EX if submit else fcntl.LOCK_SH)
+        request = r3_attachment_request(area)
+        raw = E.canonical(request)
+        path = area / ("controller-attachment-" + R3_WITHDRAWAL_REQUEST + ".json")
+        if submit and not os.path.lexists(path):
+            with tempfile.NamedTemporaryFile(dir=area, delete=False) as pending:
+                temporary = Path(pending.name)
+                try:
+                    pending.write(raw)
+                    pending.flush()
+                    os.fchmod(pending.fileno(), 0o400)
+                    os.fsync(pending.fileno())
+                    os.link(temporary, path)
+                finally:
+                    temporary.unlink(missing_ok=True)
+            os.fsync(fd)
+        present = os.path.lexists(path)
+        if present:
+            require(E.read(path, 4096, owner=0, mode=0o400) == raw, "R3_ATTACHMENT_CONFLICT")
+        require(os.path.samestat(meta, area.lstat()) and r3_attachment_request(area) == request, "R3_TARGET_CHANGED")
+        return dict(request=request, registered=present, requestSha256=E.sha(raw))
+    finally:
+        os.close(fd)
+
+
 def register():
     """An intake receipt records a request. It carries no admission or signing authority."""
     require(sys.platform == "linux" and os.getuid() == os.geteuid() == os.getgid() == os.getegid() == 0 and
