@@ -565,3 +565,10 @@ deliverables/takeover-0149-20261114-v1/38-*/** -text whitespace=trailing-space,s
 ops/launch-release-20261112/retained_0148.py text eol=lf
 ops/launch-release-20261112/test_retained_0148.py text eol=lf
 deliverables/takeover-0149-20261114-v1/41-*/**/retained-0148-binding.json text eol=lf
+
+# Keep the existing-job installer reproducible across operator checkouts.
+ops/launch-release-20261112/isolated_existing_install.py text eol=lf
+ops/launch-release-20261112/test_isolated_existing_install.py text eol=lf
+ops/launch-release-20261112/isolated_cloud_install.py text eol=lf
+ops/launch-release-20261112/build_r3_cloud_install.py text eol=lf
+ops/launch-release-20261112/test_isolated_cloud_install.py text eol=lf

@@ -210,9 +210,12 @@ def main():
     need(sys.platform=='linux' and sys.flags.isolated==1 and os.getuid()==os.geteuid()==os.getgid()==os.getegid()==0 and socket.gethostname().split('.')[0]=='ido-staging-app-01','FIXED_HOST')
     os.umask(0o077);args=sys.argv[1:];need(len(args) in (2,3,4),'ARGUMENTS');action=args[0]
     read_actions = ('register-isolated-read','resume-isolated-read','review-isolated-r3-attachment','submit-isolated-r3-attachment')
-    bundle_actions = ('review','install',*read_actions)
+    existing_actions = ('review-existing-r3','install-existing-r3')
+    cloud_install_actions = {'prepare-r3-install-handoff':'prepare','enroll-r3-install-handoff':'enroll',
+                             'read-r3-install-handoff':'read','publish-r3-install-handoff':'install'}
+    bundle_actions = ('review','install',*read_actions,*existing_actions,*cloud_install_actions)
     need(action in (*bundle_actions,'serve','stop','status','export','import'),'ACTION')
-    need(len(args)==(2 if action in ('review',*read_actions) else 4 if action=='import' else 3),'ARGUMENTS')
+    need(len(args)==(2 if action in ('review','review-existing-r3','prepare-r3-install-handoff',*read_actions) else 4 if action=='import' else 3),'ARGUMENTS')
     root=Path(__file__).absolute().parent
     if action in bundle_actions:digest=args[1]
     else:
@@ -224,7 +227,15 @@ def main():
         b=raw_file(root/n,131072);need(manifest['files'][n]==dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest()),'BOOTSTRAP_SOURCE')
     spec=importlib.util.spec_from_file_location('execution_bundle',root/'execution_bundle.py');E=importlib.util.module_from_spec(spec);spec.loader.exec_module(E);sys.modules['execution_bundle']=E
     E.verify_bundle(root,digest,linux=True);sys.path.insert(0,str(root))
-    if action in read_actions:
+    if action in cloud_install_actions:
+        need(root==Path('/srv/ido-launch0149-execution-'+digest),'INSTALL_DIRECTORY')
+        import isolated_cloud_install as cloud_install
+        value=cloud_install.dispatch([cloud_install_actions[action],*args[2:]],digest)
+    elif action in existing_actions:
+        need(root==Path('/srv/ido-launch0149-execution-'+digest),'INSTALL_DIRECTORY')
+        import isolated_existing_install as existing
+        value=existing.request(action,digest,args[2] if action=='install-existing-r3' else None)
+    elif action in read_actions:
         need(root==Path('/srv/ido-launch0149-execution-'+digest),'INSTALL_DIRECTORY')
         import isolated_read_intake
         if action in ('review-isolated-r3-attachment','submit-isolated-r3-attachment'):

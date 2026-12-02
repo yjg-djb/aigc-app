@@ -3,7 +3,7 @@ import argparse,ast,json,re
 from pathlib import Path
 import execution_bundle as E
 
-EXTRA=('host_release_prepare.py','host_execution_entry.py','host_execution_controller.py','execution_bundle.py','windows_recovery_accept.py','isolated_read_intake.py')
+EXTRA=('host_release_prepare.py','host_execution_entry.py','host_execution_controller.py','execution_bundle.py','windows_recovery_accept.py','isolated_read_intake.py','isolated_existing_install.py')
 
 def extractor(archive_sha,manifest_sha):
     prefix='ARCHIVE_SHA256='+repr(archive_sha)+'\nMANIFEST_SHA256='+repr(manifest_sha)+'\n'
@@ -54,7 +54,11 @@ def build(ops,output,*,retained=None,stopped=None):
         raw=(ops/name).read_bytes();E.require(E.sha(raw)==digest,'BUILD_SOURCE_PIN');files[name]=raw
     for name,pin in values['INPUT_PINS'].items():
         raw=(ops/name).read_bytes();E.require(E.pin(raw)==pin,'BUILD_INPUT_PIN');files[name]=raw
-    for name in EXTRA:files[name]=(ops/name).read_bytes()
+    for name in EXTRA:
+        if name not in files:
+            raw=(ops/name).read_bytes()
+            # This intake predates the per-file LF rules. The release uses its Git source bytes.
+            files[name]=raw.replace(b'\r\n',b'\n') if name=='isolated_read_intake.py' else raw
     if retained is not None:
         from retained_0148 import BINDING, binding
         binding(retained)

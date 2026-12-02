@@ -161,6 +161,10 @@ def run(package,prepared):
         started=owner.start(pulse=pulse);record(package,'owner-started.json',started)
         guardian.configure();record(package,'guardian-selected.json',dict(operationId=operation))
         # G.serve owns both channels, final acceptance, lock release and runtime.
+        import isolated_read_intake
+        if operation == isolated_read_intake.JOB:
+            import isolated_existing_install
+            return isolated_existing_install.serve(guardian)
         return guardian.run()
     except BaseException as error:
         code=str(error);code=code if isinstance(error,ValueError) and code.isascii() and code.replace('_','').isalnum() else type(error).__name__
