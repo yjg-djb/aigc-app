@@ -115,7 +115,7 @@ class IntakeTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn(b"register-isolated-read", result.stderr)
 
-    def test_r3_requests_do_not_reactivate_the_stopped_predecessor(self):
+    def prepare_r3_requests(self):
         intake.register()
         area = self.publisher / "isolated-identity-requests"
         area.mkdir(mode=0o700)
@@ -136,6 +136,10 @@ class IntakeTests(unittest.TestCase):
         check_file = area / ("phone-r3-withdrawal-request-" + intake.R3_REQUEST + ".json")
         self.put(check_file, request)
         self.enterContext(patch.object(intake, "R3_WITHDRAWAL_REQUEST", intake.E.sha(check_file.read_bytes())))
+        return area, previous, stop
+
+    def test_r3_requests_do_not_reactivate_the_stopped_predecessor(self):
+        area, previous, stop = self.prepare_r3_requests()
         before = set(area.iterdir())
         self.assertFalse(intake.controller_attachment(submit=False)["registered"])
         self.assertEqual(set(area.iterdir()), before)
@@ -152,6 +156,62 @@ class IntakeTests(unittest.TestCase):
         self.put(previous / "stop-result.json", dict(stop, grantRevoked=False), 0o400)
         with self.assertRaisesRegex(ValueError, "PREDECESSOR_NOT_CLOSED"):
             intake.controller_attachment(submit=True)
+
+    def test_r3_publication_survives_process_exit(self):
+        area, _, _ = self.prepare_r3_requests()
+        publish = intake.publish_receipt
+        before = set(area.iterdir())
+
+        def publish_then_exit(fd, temporary, destination):
+            publish(fd, temporary, destination)
+            os._exit(73)
+
+        pid = os.fork()
+        if pid == 0:
+            try:
+                with patch.object(intake, "publish_receipt", side_effect=publish_then_exit):
+                    intake.controller_attachment(submit=True)
+            finally:
+                os._exit(1)
+        _, status = os.waitpid(pid, 0)
+        self.assertEqual(os.waitstatus_to_exitcode(status), 73)
+        receipt, = set(area.iterdir()) - before
+        self.assertEqual(receipt.stat().st_nlink, 1)
+        result = intake.controller_attachment(submit=False)
+        self.assertTrue(result["registered"])
+        self.assertEqual(intake.controller_attachment(submit=True), result)
+
+    def test_r3_conflicting_destination_is_preserved(self):
+        area, _, _ = self.prepare_r3_requests()
+        publish = intake.publish_receipt
+        original = b"another record"
+
+        def conflict_before_publish(fd, temporary, destination):
+            (area / destination).write_bytes(original)
+            (area / destination).chmod(0o400)
+            publish(fd, temporary, destination)
+
+        before = set(area.iterdir())
+        with patch.object(intake, "publish_receipt", side_effect=conflict_before_publish):
+            with self.assertRaises(FileExistsError):
+                intake.controller_attachment(submit=True)
+        conflict, = set(area.iterdir()) - before
+        with self.assertRaisesRegex(ValueError, "R3_ATTACHMENT_CONFLICT"):
+            intake.controller_attachment(submit=True)
+        self.assertEqual(conflict.read_bytes(), original)
+
+    def test_r3_after_issuance_only_an_existing_receipt_can_be_read(self):
+        area, _, _ = self.prepare_r3_requests()
+        issued = area / ("r3-certificate-issued-" + intake.R3_REQUEST + ".json")
+        self.put(issued, {})
+        for submit in (True, False):
+            with self.assertRaisesRegex(ValueError, "R3_ISSUANCE_ALREADY_EXISTS"):
+                intake.controller_attachment(submit=submit)
+        issued.unlink()
+        registered = intake.controller_attachment(submit=True)
+        self.put(issued, {})
+        for submit in (True, False):
+            self.assertEqual(intake.controller_attachment(submit=submit), registered)
 
     def test_resume_requires_existing_registration_and_rechecks_live_bindings(self):
         with self.assertRaises(FileNotFoundError):

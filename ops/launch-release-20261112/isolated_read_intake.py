@@ -1,4 +1,5 @@
 """Accept a restored Shenzhen job for publisher review without creating a maintenance operation."""
+import ctypes
 import fcntl
 import json
 import os
@@ -198,14 +199,22 @@ def r3_attachment_request(directory):
     require(predecessor["operationId"] == R3_PREDECESSOR != JOB
             and all(closed.get(key) is True for key in ("admissionClosed", "grantRevoked", "ownerUnitStopped")),
             "R3_PREDECESSOR_NOT_CLOSED")
-    require(not os.path.lexists(directory / ("r3-certificate-issued-" + R3_REQUEST + ".json")),
-            "R3_ISSUANCE_ALREADY_EXISTS")
     return dict(format="ido-6296-r3-controller-intake-v1", status="awaiting-authenticated-publisher",
                 job=JOB, databaseContainer=declaration["databaseContainer"], restoredSha256=snapshot["restoredSha256"],
                 boot=snapshot["boot"], source=check["source"], databaseRole=check["databaseRole"],
                 maximumWindowSeconds=check["maximumWindowSeconds"], maximumCertificateSeconds=check["maximumCertificateSeconds"],
                 checkRequestSha256=R3_WITHDRAWAL_REQUEST, originalCertificateConfigurationSha256=R3_PAIR_SHA,
                 closedPredecessor=R3_PREDECESSOR, databaseAccessGranted=False, formalRecoveryAuthorized=False)
+
+
+def publish_receipt(directory_fd, temporary, destination):
+    """Atomically publish a single-link receipt without replacing an existing entry."""
+    rename = ctypes.CDLL(None, use_errno=True).renameat2
+    rename.argtypes = (ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint)
+    rename_noreplace = 1
+    if rename(directory_fd, os.fsencode(temporary), directory_fd, os.fsencode(destination), rename_noreplace) != 0:
+        error = ctypes.get_errno()
+        raise OSError(error, os.strerror(error), destination)
 
 
 def controller_attachment(*, submit):
@@ -222,7 +231,11 @@ def controller_attachment(*, submit):
         request = r3_attachment_request(area)
         raw = E.canonical(request)
         path = area / ("controller-attachment-" + R3_WITHDRAWAL_REQUEST + ".json")
-        if submit and not os.path.lexists(path):
+        registered = os.path.lexists(path)
+        issued = area / ("r3-certificate-issued-" + R3_REQUEST + ".json")
+        if not registered:
+            require(not os.path.lexists(issued), "R3_ISSUANCE_ALREADY_EXISTS")
+        if submit and not registered:
             with tempfile.NamedTemporaryFile(dir=area, delete=False) as pending:
                 temporary = Path(pending.name)
                 try:
@@ -230,13 +243,16 @@ def controller_attachment(*, submit):
                     pending.flush()
                     os.fchmod(pending.fileno(), 0o400)
                     os.fsync(pending.fileno())
-                    os.link(temporary, path)
+                    require(os.path.samestat(meta, area.lstat()) and r3_attachment_request(area) == request,
+                            "R3_TARGET_CHANGED")
+                    require(not os.path.lexists(issued), "R3_ISSUANCE_ALREADY_EXISTS")
+                    publish_receipt(fd, temporary.name, path.name)
                 finally:
                     temporary.unlink(missing_ok=True)
-            os.fsync(fd)
         present = os.path.lexists(path)
         if present:
             require(E.read(path, 4096, owner=0, mode=0o400) == raw, "R3_ATTACHMENT_CONFLICT")
+            os.fsync(fd)
         require(os.path.samestat(meta, area.lstat()) and r3_attachment_request(area) == request, "R3_TARGET_CHANGED")
         return dict(request=request, registered=present, requestSha256=E.sha(raw))
     finally:
