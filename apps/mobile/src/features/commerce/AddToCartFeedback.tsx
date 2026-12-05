@@ -1,10 +1,10 @@
 import { useMemo } from "react";
-import { Animated, Image, StyleSheet, Text, View } from "react-native";
+import { Animated, Image, StyleSheet, View } from "react-native";
 
 import { productDetailCopy as copy } from "../../shared/messages/productDetail.zh-CN.ts";
-import { colors, radii, spacing, typography } from "../../shared/theme/tokens.ts";
-import { AppIcon } from "../../shared/ui/AppIcon.tsx";
+import { colors } from "../../shared/theme/tokens.ts";
 import { OutlineIcon } from "../../shared/ui/OutlineIcon.tsx";
+import { ToastCapsule } from "../../shared/ui/ToastCapsule.tsx";
 import type { AddToCartOverlayState } from "./useAddToCartFeedback.ts";
 
 const FLY_SIZE = 52;
@@ -91,15 +91,9 @@ export function AddToCartFeedbackOverlay({ state }: { readonly state: AddToCartO
       {toastVisible ? (
         <Animated.View
           testID="add-cart-toast"
-          accessibilityLiveRegion="polite"
           style={[styles.toastWrap, toastStyle]}
         >
-          <View style={styles.toastPill}>
-            <View accessible={false} style={styles.toastCheck}>
-              <AppIcon name="check" size={11} color={colors.inverse} />
-            </View>
-            <Text style={styles.toastText}>{copy.added}</Text>
-          </View>
+          <ToastCapsule message={copy.added} tone="success" />
         </Animated.View>
       ) : null}
     </View>
@@ -138,32 +132,5 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 84,
     alignItems: "center",
-  },
-  toastPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.xs,
-    paddingHorizontal: 15,
-    paddingVertical: 8,
-    borderRadius: radii.pill,
-    backgroundColor: "rgba(17, 17, 17, 0.9)",
-    shadowColor: "#000000",
-    shadowOpacity: 0.2,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 6,
-  },
-  toastCheck: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    backgroundColor: colors.success,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  toastText: {
-    ...typography.small,
-    color: colors.inverse,
-    fontWeight: "700",
   },
 });

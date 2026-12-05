@@ -7,6 +7,7 @@ import type { PublicSearchResult } from "../../shared/catalog/publicCatalogTypes
 import type { PublicContent } from "../../shared/content/publicContentTypes.ts";
 import { brandGradients, colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { AppIcon } from "../../shared/ui/AppIcon.tsx";
+import { OutlineIcon } from "../../shared/ui/OutlineIcon.tsx";
 import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 import { ShareSheet } from "../../shared/ui/ShareSheet.tsx";
 import { publicEntityCopy as copy } from "../../shared/messages/publicEntity.ts";
@@ -81,7 +82,7 @@ function CreatorEntityDetail({ entity, onBack, onOpenContent, onOpenProduct, bac
           name={item.title} imageUrl={item.imageUrl} storeName={profile.title} showStore={false} price={item.product ? formatMarketPrice(item.product.basePrice, item.product.currency) : ""}
           customizable={item.product?.customizable ?? false} width={grid.cardWidth} productId={item.target.resourceId} onOpen={() => onOpenProduct?.(item.target.resourceId)} />)}</MarketProductRow>)}</View> : null}
         {storeProducts ? null : page?.items.filter((item) => item.type === tab).map((item) => <Pressable key={`${item.type}:${item.id}`} accessibilityRole="button" accessibilityLabel={`查看${item.type === "content" ? "作品" : "商品"}${item.title}`} disabled={item.type === "content" ? !onOpenContent : !onOpenProduct} onPress={() => item.type === "content" ? onOpenContent?.(item.contentId ?? item.target.resourceId) : onOpenProduct?.(item.target.resourceId)} style={({ pressed }) => [styles.result, pressed && styles.pressed]}>
-          {item.imageUrl ? <RemoteImage uri={item.imageUrl} label={`${item.title}图片`} usage="thumbnail" resizeMode="cover" style={styles.resultImage} /> : <View style={styles.resultPlaceholder}><Text style={styles.meta}>IDO</Text></View>}
+          {item.imageUrl ? <RemoteImage uri={item.imageUrl} label={`${item.title}图片`} usage="thumbnail" resizeMode="cover" style={styles.resultImage} /> : <View style={styles.resultPlaceholder}><OutlineIcon name={item.type === "product" ? "package" : "image"} size={22} color={colors.muted} /></View>}
           <View style={styles.resultCopy}><Text style={styles.heading}>{item.title}</Text>{item.subtitle ? <Text style={styles.meta}>{item.subtitle}</Text> : null}{item.product ? <Text style={styles.heading}>{formatMoney(item.product.basePrice, item.product.currency)}</Text> : null}</View>
           <AppIcon name="chevron-right" color={colors.muted} size={16} />
         </Pressable>)}

@@ -26,9 +26,9 @@ import { formatMoneyMinor } from "../../shared/commerce/money.ts";
 import { productVariantCopy } from "../../shared/messages/productVariants.zh-CN.ts";
 
 const money = (value: number) => formatMoneyMinor(value);
-export function DesignerPurchaseScreen({ binding, confirmed, onBack, onCart, onAddresses, onOrder, onCustomize, onOpenAccount = onBack, cartItem, preview, imageError, onImageError, onRetryImage }: {
+export function DesignerPurchaseScreen({ binding, confirmed, onBack, onCart, onAddresses, onOrder, onCustomize, onOpenAccount = onBack, onContact, cartItem, preview, imageError, onImageError, onRetryImage }: {
   binding: string; confirmed: ConfirmedDesign; onBack: () => void; onCart?: () => void; onAddresses?: () => void; onOrder?: (id: string) => void;
-  onCustomize?: (product: PublicProduct) => void; onOpenAccount?: () => void;
+  onCustomize?: (product: PublicProduct) => void; onOpenAccount?: () => void; onContact?: (productId: string) => void;
   cartItem?: DesignerCartItem; preview?: string; imageError?: string | null; onImageError?: () => void; onRetryImage?: () => void;
 }) {
   const largeText = useWindowDimensions().fontScale >= 1.5;
@@ -137,7 +137,7 @@ export function DesignerPurchaseScreen({ binding, confirmed, onBack, onCart, onA
     </ScrollView>
     {!checkout ? <>
       <ProductDetailHeaderActions solid={headerSolid} onBack={onBack} onShare={() => setShareVisible(true)} onFavorite={product.product ? favorite.toggle : undefined} saved={favorite.saved} favoriteBusy={favorite.busy} />
-      <ProductDetailActions onStore={() => product.product ? setStoreVisible(true) : setNotice(detailCopy.storeUnavailable)} onSupport={() => setNotice(detailCopy.supportUnavailable)}
+      <ProductDetailActions onStore={() => product.product ? setStoreVisible(true) : setNotice(detailCopy.storeUnavailable)} onSupport={() => onContact && product.product ? onContact(product.product.context.productId) : setNotice(detailCopy.supportUnavailable)}
         onCart={() => setSpecifications("add")} cartDisabled={!product.product}
         onCustomize={() => { if (original.product?.customizable && onCustomize) onCustomize(original.product); else setNotice(detailCopy.customizeUnavailable); }}
         customizeDisabled={disabled || original.product?.customizable !== true || !onCustomize} onBuy={() => setSpecifications("buy")} buyDisabled={disabled || !product.quote}

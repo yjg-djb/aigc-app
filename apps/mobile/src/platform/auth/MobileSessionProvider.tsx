@@ -1,6 +1,7 @@
 import type { AccountExportInput, AccountDeletionCancelInput, AccountDeletionRequestInput, VerifiedAccountRights, AccountExportPreview } from "../../shared/account/accountRightsRepository.ts";
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AppState } from "react-native";
+import { MobileSessionContext } from "./mobileSessionContext.ts";
 
 import {
   type MobileAccountCenter,
@@ -47,7 +48,7 @@ type MobileSessionState = {
   readonly message: string;
 };
 
-type MobileSessionContextValue = MobileSessionState & {
+export type MobileSessionContextValue = MobileSessionState & {
   readonly busy: boolean;
   signIn(loginHint?: string): Promise<void>;
   signInWithNativeChallenge(authorize: (challenge: string, signal: AbortSignal) => Promise<string>, signal: AbortSignal): Promise<void>;
@@ -82,8 +83,6 @@ const initialState: MobileSessionState = {
   accountRead: mobileAccountReadLoading,
   message: "正在检查本机安全会话…",
 };
-
-const MobileSessionContext = createContext<MobileSessionContextValue | null>(null);
 
 async function verifiedState(summary: SessionSummary, operation: MobileSessionOperation, own: (cleanup: () => void) => void): Promise<MobileSessionState> {
   if (!summary.present || !summary.sessionBinding || summary.sessionBinding.length < 16) throw new MobileApiError({ kind: "authentication", code: "AUTHENTICATION_REQUIRED", message: "请先完成安全登录后再验证账号。" });

@@ -34,6 +34,30 @@ export type CreatePublicContentRepositoryOptions = {
   readonly publicAssetOrigin?: string;
 };
 
+export type ContentReportCategory =
+  | "illegal"
+  | "abuse"
+  | "infringement"
+  | "spam"
+  | "privacy"
+  | "misleading"
+  | "harassment"
+  | "hate"
+  | "violence"
+  | "nudity"
+  | "fraud"
+  | "other";
+
+export type SubmitContentReportInput = {
+  readonly resourceType: "creation" | "comment";
+  readonly resourceId: string;
+  readonly category: ContentReportCategory;
+  readonly details?: string;
+  readonly idempotencyKey: string;
+};
+
+export type ContentShareChannel = "wechat" | "poster" | "link" | "download" | "copy_link" | "weibo" | "system_share";
+
 export interface PublicContentRepository {
   listRecommended(input?: PublicContentFeedInput): Promise<PublicContentPresentationRead<PublicContentFeedPage>>;
   listFollowing(input?: PublicContentFeedInput): Promise<PublicContentPresentationRead<PublicContentFeedPage>>;
@@ -46,6 +70,8 @@ export interface PublicContentRepository {
   setReaction(contentId: string, kind: "like" | "save", active: boolean, idempotencyKey: string): Promise<PublicContentMutationReceipt<boolean>>;
   createComment(contentId: string, body: string, parentId: string | null, idempotencyKey: string): Promise<PublicContentMutationReceipt<PublicContentComment>>;
   deleteComment(commentId: string, idempotencyKey: string): Promise<PublicContentMutationReceipt<string>>;
+  recordShare(contentId: string, channel: ContentShareChannel, idempotencyKey: string): Promise<{ readonly recorded: boolean; readonly channel: ContentShareChannel }>;
+  submitReport(input: SubmitContentReportInput): Promise<{ readonly accepted: boolean; readonly requestId: string | null }>;
 }
 
 function configurationError(code: string, message: string): MobileApiError {
@@ -422,6 +448,53 @@ export function createPublicContentRepository(
       return verifiedMutation(client, `/api/content/comments/${encodeURIComponent(commentId)}`, {
         method: "DELETE", auth: "required", body: { idempotency_key: idempotencyKey },
       }, idempotencyKey, 200, (value) => decodeDeletedContentComment(value, commentId));
+    },
+
+    async recordShare(contentIdInput, channel, idempotencyKeyInput) {
+      const contentId = normalizedContentId(contentIdInput);
+      const idempotencyKey = normalizedIdempotencyKey(idempotencyKeyInput);
+      const response = await client.requestWithMetadata<unknown>(`/api/content/creations/${encodeURIComponent(contentId)}/shares`, {
+        method: "POST",
+        auth: "required",
+        body: { channel, idempotency_key: idempotencyKey },
+      });
+      if (response.status !== 201 && response.status !== 200) {
+        throw new MobileApiError({
+          kind: "protocol",
+          code: "CONTENT_SHARE_STATUS_INVALID",
+          message: "分享记录未确认，请稍后重试。",
+          status: response.status,
+          traceId: response.traceId,
+        });
+      }
+      return { recorded: true, channel };
+    },
+
+    async submitReport(input) {
+      const resourceId = normalizedContentId(input.resourceId);
+      const idempotencyKey = normalizedIdempotencyKey(input.idempotencyKey);
+      const details = (input.details ?? "").normalize("NFKC").replace(/\s+/gu, " ").trim().slice(0, 500);
+      const response = await client.requestWithMetadata<unknown>("/api/content/reports", {
+        method: "POST",
+        auth: "required",
+        body: {
+          resource_type: input.resourceType,
+          resource_id: resourceId,
+          category: input.category,
+          details,
+          idempotency_key: idempotencyKey,
+        },
+      });
+      if (response.status !== 201 && response.status !== 200) {
+        throw new MobileApiError({
+          kind: "protocol",
+          code: "CONTENT_REPORT_STATUS_INVALID",
+          message: "举报提交结果未确认，请稍后重试。",
+          status: response.status,
+          traceId: response.traceId,
+        });
+      }
+      return { accepted: true, requestId: response.requestId };
     },
   };
 }

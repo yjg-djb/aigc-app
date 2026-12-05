@@ -3,14 +3,20 @@ import { useScreenActivity } from "../../platform/navigation/ScreenFocus.tsx";
 import type { FeedPlaybackMemory } from "../../shared/content/recommendationFeedback.ts";
 import { useRecommendationFeedback } from "./useRecommendationFeedback.ts";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
-import { Animated, Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Animated, Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { isMobileApiError } from "../../platform/network/apiError.ts";
+import { createSessionBoundIdempotencyKey } from "../../platform/network/idempotencyKey.ts";
+import { publicContent } from "../../shared/content/publicContent.ts";
+import type { ContentReportCategory } from "../../shared/content/publicContentRepository.ts";
 import type { PublicContent } from "../../shared/content/publicContentTypes.ts";
 import { cleanPublicContentBody } from "../../shared/content/storyBody.ts";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion.ts";
+import { ACTIVE_NAVIGATION_APPEARANCE } from "../../shared/theme/sheetAppearance.ts";
 import { brandGradients, colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { AppIcon } from "../../shared/ui/AppIcon.tsx";
 import { OutlineIcon, type OutlineIconName } from "../../shared/ui/OutlineIcon.tsx";
 import { ShareSheet } from "../../shared/ui/ShareSheet.tsx";
+import { useToast } from "../../shared/ui/toastContext.ts";
 import { PublicContentCommentsSheet } from "../content/PublicContentCommentsSheet.tsx";
 import { commentsMediaLayout } from "../content/commentsMediaLayout.ts";
 import { ContentMutationFeedbackView } from "../content/ContentMutationFeedbackView.tsx";
@@ -24,6 +30,8 @@ import { prefetchProductDetail } from "../market/usePublicProductDetail.ts";
 
 type Props = {
   readonly playbackMemory?: FeedPlaybackMemory; readonly onDismissed?: (id:string)=>void;
+  readonly onBlockAuthor?: (authorId: string) => void;
+  readonly onHideContent?: (contentId: string) => void;
   /** Tells the feed a panel is open on this page, so it keeps the page height (and this page) while it is. */
   readonly onPanelChange?: (id: string, open: boolean) => void;
   readonly content: PublicContent; readonly height: number;
@@ -41,7 +49,8 @@ type Props = {
   readonly onOpenProduct: (id: string) => void;
 };
 
-export const PublicStoryPage = memo(function PublicStoryPage({ playbackMemory, onDismissed, onPanelChange, content, height, active = false, inWindow = false, current, onCommentsChange, onContentChange, onOpenContent, onOpenAccount, relatedProductsMode, onChangeRelatedMode, onCloseRelatedProducts, onOpenProduct }: Props) {
+export const PublicStoryPage = memo(function PublicStoryPage({ playbackMemory, onDismissed, onBlockAuthor, onHideContent, onPanelChange, content, height, active = false, inWindow = false, current, onCommentsChange, onContentChange, onOpenContent, onOpenAccount, relatedProductsMode, onChangeRelatedMode, onCloseRelatedProducts, onOpenProduct }: Props) {
+  const toast = useToast();
   const relatedProductsOpen = relatedProductsMode !== null;
   const [barHeight, setBarHeight] = useState<number>(touchTargets.minimum);
   const [commentsVisible, setCommentsVisible] = useState(false);
@@ -51,7 +60,10 @@ export const PublicStoryPage = memo(function PublicStoryPage({ playbackMemory, o
   const [feedbackVisible, setFeedbackVisible] = useState(false);
   const reducedMotion = useReducedMotion();
   const foreground=useScreenActivity();
-  const [optionsVisible,setOptionsVisible]=useState(false),[dismissing,setDismissing]=useState(false),[dismissError,setDismissError]=useState(false);
+  const [optionsVisible,setOptionsVisible]=useState(false);
+  const [optionsMode,setOptionsMode]=useState<"main"|"report">("main");
+  const [optionsBusy,setOptionsBusy]=useState(false);
+  const [optionsError,setOptionsError]=useState<string|null>(null);
   const obscured=relatedProductsOpen||commentsPresented||authorVisible||shareVisible||feedbackVisible||optionsVisible;
   // Comments (user, 2026-11-09): the page's own video shrinks into the space above the panel and keeps its exact frame
   // (playing on, or paused where it was) instead of a copied cover image; closing returns it to exactly this frame.
@@ -99,11 +111,76 @@ export const PublicStoryPage = memo(function PublicStoryPage({ playbackMemory, o
     const timer = setTimeout(() => prefetchProductDetail(firstProductId), 1000);
     return () => clearTimeout(timer);
   }, [active, foreground, firstProductId]);
-  const dismiss=async()=>{if(dismissing)return;if(actions.sessionStatus!=="authenticated"){setOptionsVisible(false);onOpenAccount();return;}
-    setDismissing(true);setDismissError(false);
-    try{await recommendation.dismiss();setOptionsVisible(false);onDismissed?.(content.id);}catch{setDismissError(true);}finally{setDismissing(false);}
-  };
   const actions = usePublicContentActions(content, onContentChange);
+  const closeOptions = () => {
+    if (optionsBusy) return;
+    setOptionsVisible(false);
+    setOptionsMode("main");
+    setOptionsError(null);
+  };
+  const openOptions = () => {
+    setOptionsMode("main");
+    setOptionsError(null);
+    setOptionsVisible(true);
+  };
+  const dismiss = async () => {
+    if (optionsBusy) return;
+    if (content.recommendation && onDismissed) {
+      if (actions.sessionStatus !== "authenticated") { setOptionsVisible(false); onOpenAccount(); return; }
+      setOptionsBusy(true);
+      setOptionsError(null);
+      try {
+        await recommendation.dismiss();
+        setOptionsVisible(false);
+        onDismissed(content.id);
+        toast.show("已减少此类内容推荐", "success");
+      } catch {
+        setOptionsError(copy.feedbackFailure);
+      } finally {
+        setOptionsBusy(false);
+      }
+      return;
+    }
+    setOptionsVisible(false);
+    onHideContent?.(content.id);
+    toast.show("已减少此类内容推荐", "success");
+  };
+  const blockAuthor = () => {
+    if (optionsBusy) return;
+    setOptionsVisible(false);
+    setOptionsMode("main");
+    onBlockAuthor?.(content.author.id);
+    onHideContent?.(content.id);
+    toast.show(`已屏蔽 @${content.author.name}`, "success");
+  };
+  const openReport = () => {
+    if (optionsBusy) return;
+    if (actions.sessionStatus !== "authenticated") { setOptionsVisible(false); onOpenAccount(); return; }
+    setOptionsError(null);
+    setOptionsMode("report");
+  };
+  const submitReport = async (category: ContentReportCategory) => {
+    if (optionsBusy) return;
+    setOptionsBusy(true);
+    setOptionsError(null);
+    try {
+      await publicContent.submitReport({
+        resourceType: "creation",
+        resourceId: content.id,
+        category,
+        idempotencyKey: createSessionBoundIdempotencyKey(actions.sessionBinding, "content-report"),
+      });
+      setOptionsVisible(false);
+      setOptionsMode("main");
+      onHideContent?.(content.id);
+      onDismissed?.(content.id);
+      toast.show("已收到举报，已为你隐藏该作品", "success");
+    } catch (error) {
+      setOptionsError(isMobileApiError(error) ? error.message : copy.feedbackFailure);
+    } finally {
+      setOptionsBusy(false);
+    }
+  };
   const disabled = actions.mutation.busy || actions.sessionBusy;
   const pendingOperation = actions.mutation.feedback.status === "failure" && actions.mutation.feedback.retryPolicy === "same-key"
     ? actions.mutation.feedback.operation : null;
@@ -117,10 +194,13 @@ export const PublicStoryPage = memo(function PublicStoryPage({ playbackMemory, o
     setFeedbackVisible(false);
     void operation();
   };
+  const optionsDark = ACTIVE_NAVIGATION_APPEARANCE === "dark";
+  const optionsIconColor = optionsDark ? colors.inverse : colors.ink;
+  const optionsChevronColor = optionsDark ? "rgba(255,255,255,0.45)" : colors.muted;
   const displayBody = cleanPublicContentBody(content.body);
   return <View ref={page} collapsable={false} style={[styles.page, { height }]} testID="public-story-page">
     <Animated.View testID="story-media-frame" collapsable={false} style={[StyleSheet.absoluteFill, mediaStyle]}>
-      <StoryMedia key={`${content.id}:${content.publicationVersion}:${content.videoUrl}`} content={content} active={active} current={current} inWindow={inWindow} obscured={mediaObscured} memory={playbackMemory} onProgress={recommendation.onProgress} onFeedback={content.recommendation&&onDismissed?()=>setOptionsVisible(true):undefined} />
+      <StoryMedia key={`${content.id}:${content.publicationVersion}:${content.videoUrl}`} content={content} active={active} current={current} inWindow={inWindow} obscured={mediaObscured} memory={playbackMemory} onProgress={recommendation.onProgress} onFeedback={openOptions} />
     </Animated.View>
     <Animated.View collapsable={false} pointerEvents="box-none" style={[StyleSheet.absoluteFill, { opacity: overlayOpacity }]}>
     <View pointerEvents="none" style={styles.shade} />
@@ -160,18 +240,76 @@ export const PublicStoryPage = memo(function PublicStoryPage({ playbackMemory, o
     </Modal>
     <PublicContentCommentsSheet content={content} onClose={closeComments} onContentChange={onContentChange} visible={commentsVisible}
       progress={commentsProgress} mediaBehind={mediaFrame !== null} onClosed={() => setCommentsPresented(false)} />
-    <Modal transparent visible={optionsVisible} animationType={reducedMotion?"none":"fade"} onRequestClose={()=>{if(!dismissing)setOptionsVisible(false);}}>
-      <View style={styles.modalRoot}><Pressable accessibilityRole="button" accessibilityLabel={copy.close} disabled={dismissing} onPress={()=>setOptionsVisible(false)} style={styles.scrim}/>
-        <View accessibilityViewIsModal style={styles.sheet}>
-          <Pressable accessibilityRole="button" accessibilityState={{busy:dismissing,disabled:dismissing}} disabled={dismissing} onPress={()=>void dismiss()} style={styles.close}><Text>{copy.notInterested}</Text></Pressable>
-          {dismissError?<Text accessibilityLiveRegion="polite">{copy.feedbackFailure}</Text>:null}
-          <Pressable accessibilityRole="button" disabled={dismissing} onPress={()=>setOptionsVisible(false)} style={styles.close}><Text>{copy.cancel}</Text></Pressable>
+    <Modal transparent visible={optionsVisible} animationType={reducedMotion?"none":"fade"} onRequestClose={closeOptions}>
+      <View style={styles.modalRoot}>
+        <Pressable accessibilityRole="button" accessibilityLabel={copy.close} disabled={optionsBusy} onPress={closeOptions} style={[styles.optionsScrim, optionsDark && styles.optionsScrimDark]} />
+        <View accessibilityViewIsModal style={[styles.optionsSheet, optionsDark && styles.optionsSheetDark]}>
+          <View style={[styles.optionsHandle, optionsDark && styles.optionsHandleDark]} />
+          {optionsMode === "main" ? (
+            <View style={[styles.optionsGroup, optionsDark && styles.optionsGroupDark]}>
+              <Pressable accessibilityRole="button" accessibilityState={{ busy: optionsBusy, disabled: optionsBusy }} disabled={optionsBusy} onPress={() => void dismiss()} style={({ pressed }) => [styles.optionsRow, pressed && (optionsDark ? styles.optionsRowPressedDark : styles.optionsRowPressed)]}>
+                <OutlineIcon name="heartOff" size={20} color={optionsIconColor} />
+                <Text style={[styles.optionsRowText, optionsDark && styles.optionsRowTextDark]}>{copy.notInterested}</Text>
+              </Pressable>
+              <View style={[styles.optionsDivider, optionsDark && styles.optionsDividerDark]} />
+              <Pressable accessibilityRole="button" accessibilityState={{ disabled: optionsBusy }} disabled={optionsBusy} onPress={blockAuthor} style={({ pressed }) => [styles.optionsRow, pressed && (optionsDark ? styles.optionsRowPressedDark : styles.optionsRowPressed)]}>
+                <OutlineIcon name="userX" size={20} color={optionsIconColor} />
+                <Text style={[styles.optionsRowText, optionsDark && styles.optionsRowTextDark]}>屏蔽该作者</Text>
+              </Pressable>
+              <View style={[styles.optionsDivider, optionsDark && styles.optionsDividerDark]} />
+              <Pressable accessibilityRole="button" accessibilityState={{ disabled: optionsBusy }} disabled={optionsBusy} onPress={openReport} style={({ pressed }) => [styles.optionsRow, pressed && (optionsDark ? styles.optionsRowPressedDark : styles.optionsRowPressed)]}>
+                <OutlineIcon name="alertTriangle" size={20} color={optionsDark ? colors.inverse : colors.rose} />
+                <Text style={[styles.optionsRowText, optionsDark ? styles.optionsRowTextDark : styles.optionsRowDangerText]}>举报</Text>
+                <View style={styles.optionsChevron}><AppIcon name="chevron-right" size={16} color={optionsChevronColor} /></View>
+              </Pressable>
+            </View>
+          ) : (
+            <>
+              <View style={styles.optionsSubHeader}>
+                <Pressable accessibilityRole="button" accessibilityLabel="返回" disabled={optionsBusy} onPress={() => { setOptionsMode("main"); setOptionsError(null); }} style={({ pressed }) => [styles.optionsBackButton, pressed && styles.pressed]}>
+                  <AppIcon name="back" size={20} color={optionsIconColor} />
+                </Pressable>
+                <Text accessibilityRole="header" style={[styles.optionsSubTitle, optionsDark && styles.optionsSubTitleDark]}>举报</Text>
+                {optionsBusy ? <ActivityIndicator color={optionsIconColor} /> : null}
+              </View>
+              <View style={[styles.optionsGroup, optionsDark && styles.optionsGroupDark]}>
+                {STORY_REPORT_REASONS.map((reason, index) => (
+                  <View key={reason.category}>
+                    {index > 0 ? <View style={[styles.optionsDivider, optionsDark && styles.optionsDividerDark]} /> : null}
+                    <Pressable accessibilityRole="button" accessibilityState={{ busy: optionsBusy, disabled: optionsBusy }} disabled={optionsBusy}
+                      onPress={() => void submitReport(reason.category)} style={({ pressed }) => [styles.optionsRow, pressed && (optionsDark ? styles.optionsRowPressedDark : styles.optionsRowPressed)]}>
+                      <Text style={[styles.optionsRowText, optionsDark && styles.optionsRowTextDark]}>{reason.label}</Text>
+                      <View style={styles.optionsChevron}><AppIcon name="chevron-right" size={16} color={optionsChevronColor} /></View>
+                    </Pressable>
+                  </View>
+                ))}
+              </View>
+            </>
+          )}
+          {optionsError ? <Text accessibilityLiveRegion="polite" style={[styles.optionsError, optionsDark && styles.optionsErrorDark]}>{optionsError}</Text> : null}
         </View>
       </View>
     </Modal>
-    <ShareSheet target={{ kind: "content", id: content.id, title: content.title }} title={content.title} onClose={() => setShareVisible(false)} visible={shareVisible} />
+    <ShareSheet
+      target={{ kind: "content", id: content.id, title: content.title }}
+      title={content.title}
+      coverUrl={content.coverUrl}
+      authorName={content.author.name}
+      recommendationSessionId={content.recommendation?.sessionId ?? null}
+      onClose={() => setShareVisible(false)}
+      visible={shareVisible}
+    />
   </View>;
 });
+
+const STORY_REPORT_REASONS: readonly { readonly category: ContentReportCategory; readonly label: string }[] = [
+  { category: "spam", label: "垃圾广告" },
+  { category: "misleading", label: "虚假误导" },
+  { category: "infringement", label: "抄袭侵权" },
+  { category: "abuse", label: "辱骂不友善" },
+  { category: "violence", label: "色情低俗 / 暴力" },
+  { category: "illegal", label: "违法违规" },
+];
 
 /** A zero (or unknown) count shows the action word instead of "0"; the spoken label keeps the real count. */
 function RailAction({ icon, activeColor = colors.railLike, label, count, word, selected = false, disabled = false, onPress }: {
@@ -207,6 +345,29 @@ const styles = StyleSheet.create({
   captionAction: { minHeight: touchTargets.minimum }, title: { ...typography.heading, color: colors.inverse, marginTop: spacing.xs }, body: { ...typography.small, color: colors.inverse, marginTop: spacing.xs },
   feedbackButton: { minHeight: touchTargets.minimum, paddingHorizontal: spacing.sm, justifyContent: "center" },
   modalRoot: { flex: 1, justifyContent: "flex-end" }, scrim: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrim },
+  optionsScrim: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(0, 0, 0, 0.36)" },
+  optionsScrimDark: { backgroundColor: "rgba(0, 0, 0, 0.44)" },
+  optionsSheet: { backgroundColor: "#F3F4F6", borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 28, gap: 10 },
+  optionsSheetDark: { backgroundColor: "rgba(28, 29, 34, 0.94)" },
+  optionsHandle: { width: 36, height: 4, borderRadius: 2, backgroundColor: "#D1D5DB", alignSelf: "center", marginBottom: 4 },
+  optionsHandleDark: { backgroundColor: "rgba(255, 255, 255, 0.24)" },
+  optionsGroup: { backgroundColor: colors.surface, borderRadius: 14, overflow: "hidden" },
+  optionsGroupDark: { backgroundColor: "rgba(255, 255, 255, 0.085)" },
+  optionsRow: { minHeight: 50, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 13 },
+  optionsRowPressed: { backgroundColor: "#F4F5F7" },
+  optionsRowPressedDark: { backgroundColor: "rgba(255, 255, 255, 0.08)" },
+  optionsRowText: { ...typography.body, color: colors.ink, fontWeight: "500" },
+  optionsRowTextDark: { color: "#F3F4F6" },
+  optionsRowDangerText: { color: colors.rose, fontWeight: "600" },
+  optionsDivider: { height: StyleSheet.hairlineWidth, backgroundColor: "#ECEEF2", marginLeft: 48, marginRight: 14 },
+  optionsDividerDark: { backgroundColor: "rgba(255, 255, 255, 0.08)" },
+  optionsChevron: { marginLeft: "auto" },
+  optionsSubHeader: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 4, minHeight: 36 },
+  optionsBackButton: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  optionsSubTitle: { ...typography.heading, color: colors.ink, flex: 1 },
+  optionsSubTitleDark: { color: colors.inverse },
+  optionsError: { ...typography.small, color: colors.rose, textAlign: "center", paddingTop: 2 },
+  optionsErrorDark: { color: "#FDA4AF" },
   sheet: { maxHeight: "80%", backgroundColor: colors.surface, borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl, padding: spacing.lg, paddingBottom: spacing.xl },
   sheetHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" }, sheetTitle: { ...typography.heading, color: colors.ink, flex: 1 },
   sheetBody: { ...typography.body, color: colors.muted, marginBottom: spacing.md }, close: { minHeight: touchTargets.minimum, minWidth: touchTargets.minimum, justifyContent: "center", alignItems: "center" },

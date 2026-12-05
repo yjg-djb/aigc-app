@@ -10,7 +10,7 @@ import { formatMoney } from "../../shared/commerce/money.ts";
 
 type Controller = ReturnType<typeof usePublicProductCart>;
 
-export function PublicProductCartPanel({ controller, onOpenAccount, onBuyNow, onRefreshProduct, onAdded, product, purchaseMode = false, pendingLabel = "请选择规格" }: {
+export function PublicProductCartPanel({ controller, onOpenAccount, onBuyNow, onRefreshProduct, onAdded, product, purchaseMode = false, pendingLabel = "请选择规格", quantity = 1, maxQuantity = 99, onChangeQuantity }: {
   readonly controller: Controller;
   readonly onOpenAccount: () => void;
   readonly onBuyNow: () => void;
@@ -20,6 +20,9 @@ export function PublicProductCartPanel({ controller, onOpenAccount, onBuyNow, on
   readonly purchaseMode?: boolean;
   /** Names what is still missing, such as 请选择尺码. */
   readonly pendingLabel?: string;
+  readonly quantity?: number;
+  readonly maxQuantity?: number;
+  readonly onChangeQuantity?: (quantity: number) => void;
 }) {
   const purchasing = useRef(false);
   useLayoutEffect(() => { purchasing.current = false; }, [product.id, controller.sessionBinding, controller.selectedVariantId, purchaseMode]);
@@ -28,13 +31,34 @@ export function PublicProductCartPanel({ controller, onOpenAccount, onBuyNow, on
     purchasing.current = true;
     onBuyNow();
   };
-  const action = resolveAction(controller, onOpenAccount, onBuyNow, onRefreshProduct, onAdded, purchaseMode, pendingLabel);
+  const action = resolveAction(controller, onOpenAccount, onBuyNow, onRefreshProduct, onAdded, purchaseMode, pendingLabel, quantity);
+  const showQuantity = Boolean(onChangeQuantity && controller.selectionReady && (purchaseMode || (!controller.existingItem && !controller.customizationConflict)));
+  const stepperLocked = controller.mutation.busy || controller.mutation.canRetrySameKey;
 
   return (
     <View style={styles.card}>
       {product.variants.length === 0
         ? <View accessibilityLabel="基础规格已选中" style={styles.baseVariant}><Text style={styles.baseVariantTitle}>基础规格</Text></View>
         : null}
+
+      {showQuantity && onChangeQuantity ? (
+        <View style={styles.quantityRow}>
+          <Text style={styles.quantityLabel}>购买数量</Text>
+          <View style={styles.quantityStepper}>
+            <Pressable accessibilityRole="button" accessibilityLabel="减少购买数量" accessibilityState={{ disabled: stepperLocked || quantity <= 1 }}
+              disabled={stepperLocked || quantity <= 1} onPress={() => onChangeQuantity(Math.max(1, quantity - 1))}
+              style={({ pressed }) => [styles.quantityButton, (stepperLocked || quantity <= 1) && styles.disabled, pressed && styles.pressed]}>
+              <Text style={styles.quantitySign}>−</Text>
+            </Pressable>
+            <Text accessibilityLabel={`购买数量 ${quantity}`} style={styles.quantityValue}>{quantity}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="增加购买数量" accessibilityState={{ disabled: stepperLocked || quantity >= maxQuantity }}
+              disabled={stepperLocked || quantity >= maxQuantity} onPress={() => onChangeQuantity(Math.min(maxQuantity, quantity + 1))}
+              style={({ pressed }) => [styles.quantityButton, (stepperLocked || quantity >= maxQuantity) && styles.disabled, pressed && styles.pressed]}>
+              <Text style={styles.quantitySign}>＋</Text>
+            </Pressable>
+          </View>
+        </View>
+      ) : null}
 
       {!purchaseMode ? <CartMutationFeedbackView feedback={controller.mutation.feedback} onAuthenticate={() => void controller.authenticate()} onRetry={() => void controller.retryMutation()} /> : null}
       {(!purchaseMode && (controller.cart.state.status === "error" || controller.cart.state.status === "offline" || controller.customizationConflict)) || controller.mutation.canRetrySameKey ? <Text accessibilityLiveRegion="polite" style={styles.status}>{action.status}</Text> : null}
@@ -78,7 +102,7 @@ export function PublicProductVariantChoice({ variant, currency, disabled, select
   );
 }
 
-function resolveAction(controller: Controller, onOpenAccount: () => void, onBuyNow: () => void, onRefreshProduct: () => void, onAdded: (() => void) | undefined, purchaseMode: boolean, pendingLabel: string): {
+function resolveAction(controller: Controller, onOpenAccount: () => void, onBuyNow: () => void, onRefreshProduct: () => void, onAdded: (() => void) | undefined, purchaseMode: boolean, pendingLabel: string, quantity: number): {
   readonly label: string;
   readonly status: string;
   readonly hint: string;
@@ -108,7 +132,7 @@ function resolveAction(controller: Controller, onOpenAccount: () => void, onBuyN
   if (controller.mutation.feedback.status === "failure" && controller.mutation.feedback.retryPolicy === "refresh") {
     return { label: "重新读取商品详情", status: "请重新核对规格、库存和价格。", hint: "重新读取服务端商品详情", disabled: false, secondary: true, onPress: onRefreshProduct };
   }
-  return { label: controller.mutation.busy ? "正在加入…" : purchaseMode ? copy.continuePurchase : copy.add, status: "购物车已更新。", hint: purchaseMode ? copy.purchaseHint : "加入购物车并确认结果", disabled: controller.mutation.busy, secondary: false, onPress: () => { void controller.add().then(outcome => { if (outcome === "success") onAdded?.(); }); } };
+  return { label: controller.mutation.busy ? "正在加入…" : purchaseMode ? copy.continuePurchase : copy.add, status: "购物车已更新。", hint: purchaseMode ? copy.purchaseHint : "加入购物车并确认结果", disabled: controller.mutation.busy, secondary: false, onPress: () => { void controller.add(quantity).then(outcome => { if (outcome === "success") onAdded?.(); }); } };
 }
 
 function formatAmount(amount: number, currency: string): string {
@@ -130,6 +154,12 @@ const styles = StyleSheet.create({
   baseVariant: { minHeight: 64, borderRadius: radii.md, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.teal, backgroundColor: colors.infoSoft, padding: spacing.sm, justifyContent: "center" },
   baseVariantTitle: { ...typography.label, color: colors.ink },
   baseVariantBody: { ...typography.small, color: colors.secondaryInk, marginTop: spacing.xxs },
+  quantityRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
+  quantityLabel: { ...typography.label, color: colors.ink },
+  quantityStepper: { flexDirection: "row", alignItems: "center", borderRadius: radii.sm, backgroundColor: colors.raisedSurface },
+  quantityButton: { minWidth: touchTargets.minimum, minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
+  quantitySign: { ...typography.heading, color: colors.ink },
+  quantityValue: { minWidth: 28, ...typography.label, color: colors.ink, textAlign: "center" },
   status: { ...typography.small, color: colors.secondaryInk },
   action: { minHeight: touchTargets.minimum, borderRadius: radii.md, backgroundColor: colors.ink, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, flexDirection: "row", gap: spacing.sm, alignItems: "center", justifyContent: "center" },
   actionSecondary: { borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, backgroundColor: colors.softFill },

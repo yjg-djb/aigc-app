@@ -34,6 +34,8 @@ export type MobileMutationOperation =
   | "product-favorite"
   | "content-comment-create"
   | "content-comment-delete"
+  | "content-report"
+  | "content-share"
   | "content-draft-create"
   | "content-publication-publish"
   | "content-publication-withdraw"

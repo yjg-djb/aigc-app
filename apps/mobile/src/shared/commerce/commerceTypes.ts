@@ -39,6 +39,12 @@ export type CommerceCartItem = {
     readonly priceVersion: string;
     /** The chosen variant's display name (e.g. "极夜黑 · S"); absent from servers before creation-review-14. */
     readonly variantName?: string | null;
+    readonly storeId?: string | null;
+    readonly storeName?: string | null;
+    readonly shippingFee?: number | null;
+    readonly afterSalesSummary?: string | null;
+    readonly customizable?: boolean;
+    readonly available?: boolean;
   } | null;
   readonly createdAt: string;
   readonly updatedAt: string;

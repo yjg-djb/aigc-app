@@ -4,7 +4,7 @@ import { MobileApiError } from "../src/platform/network/apiError.ts";
 import { DirectCheckoutScreen } from "../src/features/commerce/DirectCheckoutScreen.tsx";
 import { ConnectedCheckoutScreen } from "../src/features/commerce/ConnectedCheckoutScreen.tsx";
 import type { CommerceAddress, CommerceCartSnapshot, CommerceCheckoutPreflight } from "../src/shared/commerce/commerceTypes.ts";
-const h = vi.hoisted(() => ({ preflight: vi.fn(), recovery: vi.fn(), prepare: vi.fn(), commit: vi.fn(), listCart: vi.fn(), refresh: vi.fn(), getOrder: vi.fn(), consume: vi.fn(), cartRead: vi.fn() }));
+const h = vi.hoisted(() => ({ preflight: vi.fn(), recovery: vi.fn(), prepare: vi.fn(), commit: vi.fn(), listCart: vi.fn(), refresh: vi.fn(), getOrder: vi.fn(), consume: vi.fn(), cartRead: vi.fn(), currentCart: null as CommerceCartSnapshot | null, currentAddresses: null as readonly CommerceAddress[] | null }));
 const address: CommerceAddress = { id: "address-A", recipient: "测试收件人", phone: "13800000000", province: "测试省", city: "测试市", district: "", detail: "测试地址", isDefault: true, createdAt: "2026-10-07", updatedAt: "2026-10-07" };
 const cart: CommerceCartSnapshot = { version: "cart-v1", items: [{ id: "cart-line", productId: "product-A", variantId: null, quantity: 1, customization: {}, createdAt: "2026-10-07", updatedAt: "2026-10-07", product: { id: "product-A", name: "测试衬衫", coverUrl: null, basePrice: 1199, currency: "CNY", priceVersion: "price-v1" } }] };
 const quote: CommerceCheckoutPreflight = { ready: true, checkedAt: "2026-10-07", cartVersion: "cart-v1", currency: "CNY", subtotal: 1199, shippingFee: 0, total: 1199,
@@ -12,12 +12,12 @@ const quote: CommerceCheckoutPreflight = { ready: true, checkedAt: "2026-10-07",
 vi.mock("../src/platform/auth/MobileSessionProvider.tsx", () => ({ useMobileSession: () => ({ status: "authenticated", sessionBinding: "synthetic-checkout-account-A", signIn: vi.fn() }) }));
 vi.mock("../src/shared/config/mobileRuntime.ts", () => ({ mobileApiConfiguration: { status: "unconfigured" } }));
 vi.mock("../src/shared/api/mobileApi.ts", () => ({ mobileApi: {} }));
-vi.mock("../src/features/commerce/useCommerceReads.ts", () => ({ useCommerceCart: () => (h.cartRead(), { state: { status: "content", data: cart }, retry: h.refresh }), useCommerceAddresses: () => ({ state: { status: "content", data: [address] }, retry: h.refresh }) }));
-vi.mock("../src/shared/commerce/commerceSessionRepository.ts", () => ({ createSessionBoundCommerceCheckoutRepository: () => ({ getOrder: h.getOrder, consumeOrderSubmissionIntent: h.consume, preflightWithMetadata: h.preflight, getCurrentOrderSubmissionIntent: h.recovery, listCartSnapshot: h.listCart, listAddresses: async () => [address], prepareOrderSubmissionIntent: h.prepare, commitOrderSubmissionIntent: h.commit }) }));
+vi.mock("../src/features/commerce/useCommerceReads.ts", () => ({ useCommerceCart: () => (h.cartRead(), { state: { status: "content", data: h.currentCart ?? cart }, retry: h.refresh }), useCommerceAddresses: () => ({ state: h.currentAddresses && h.currentAddresses.length === 0 ? { status: "empty" } : { status: "content", data: h.currentAddresses ?? [address] }, retry: h.refresh }) }));
+vi.mock("../src/shared/commerce/commerceSessionRepository.ts", () => ({ createSessionBoundCommerceCheckoutRepository: () => ({ getOrder: h.getOrder, consumeOrderSubmissionIntent: h.consume, preflightWithMetadata: h.preflight, getCurrentOrderSubmissionIntent: h.recovery, listCartSnapshot: h.listCart, listAddresses: async () => h.currentAddresses ?? [address], prepareOrderSubmissionIntent: h.prepare, commitOrderSubmissionIntent: h.commit }) }));
 vi.mock("../src/features/commerce/OrderPaymentStatusCard.tsx", () => ({ OrderPaymentStatusCard: ({ order, compact }: { order: { id: string }; compact: boolean }) => <div data-testid="cashier-payment" data-order={order.id} data-compact={compact}>支付宝支付</div> }));
 vi.mock("../src/shared/ui/ConsumerSheet", () => ({ ConsumerSheet: () => null }));
 vi.mock("../src/shared/ui/RemoteImage.tsx", () => ({ RemoteImage: () => null }));
-beforeEach(() => { vi.clearAllMocks(); h.recovery.mockResolvedValue(null); h.listCart.mockResolvedValue(cart);
+beforeEach(() => { vi.clearAllMocks(); h.currentCart = null; h.currentAddresses = null; h.recovery.mockResolvedValue(null); h.listCart.mockResolvedValue(cart);
   h.preflight.mockResolvedValue({ preflight: quote }); h.prepare.mockImplementation(async (_input, sessionBindingId, idempotencyKey) => ({ intent: { status: "prepared", sessionBindingId, idempotencyKey } }));
   h.commit.mockImplementation(() => new Promise(() => {})); });
 afterEach(cleanup);
@@ -108,4 +108,30 @@ it("an unconfirmed order submission retains its key and offers confirmation inst
   await waitFor(() => expect(h.commit).toHaveBeenCalledTimes(2));
   expect(h.commit.mock.calls[1][0]).toBe(firstKey);
   expect(h.preflight).toHaveBeenCalledOnce();
+});
+it("quotes only the selected subset of cart items when selectedItemIds is passed", async () => {
+  const twoItemCart: CommerceCartSnapshot = {
+    version: "cart-v1",
+    items: [
+      cart.items[0]!,
+      { id: "cart-line-B", productId: "product-B", variantId: null, quantity: 2, customization: {}, createdAt: "2026-10-07", updatedAt: "2026-10-07", product: { id: "product-B", name: "雪峰白外套", coverUrl: null, basePrice: 899, currency: "CNY", priceVersion: "price-v2" } },
+    ],
+  };
+  h.currentCart = twoItemCart;
+  h.listCart.mockResolvedValue(twoItemCart);
+  const view = render(<ConnectedCheckoutScreen selectedItemIds={["cart-line"]} onBack={vi.fn()} onMarket={vi.fn()} onOpenAddresses={vi.fn()} onOpenOrder={vi.fn()} />);
+  await waitFor(() => expect(h.preflight).toHaveBeenCalledOnce());
+  expect(h.preflight.mock.calls[0][0].items).toHaveLength(1);
+  expect(h.preflight.mock.calls[0][0].items[0]).toMatchObject({ productId: "product-A" });
+  expect(view.queryByText("雪峰白外套")).toBeNull();
+});
+it("keeps checkout products visible with an inline add-address prompt when no address exists", async () => {
+  h.currentAddresses = [];
+  const onOpenAddresses = vi.fn();
+  const view = render(<ConnectedCheckoutScreen onBack={vi.fn()} onMarket={vi.fn()} onOpenAddresses={onOpenAddresses} onOpenOrder={vi.fn()} />);
+  expect(view.getByText("测试衬衫")).toBeDefined();
+  await waitFor(() => expect(view.getByRole("button", { name: "添加收货地址" }).hasAttribute("disabled")).toBe(false));
+  fireEvent.click(view.getByRole("button", { name: "添加收货地址" }));
+  expect(onOpenAddresses).toHaveBeenCalledOnce();
+  expect(view.getByRole("button", { name: "请先添加收货地址" }).hasAttribute("disabled")).toBe(true);
 });

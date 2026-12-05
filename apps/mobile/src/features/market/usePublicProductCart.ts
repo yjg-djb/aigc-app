@@ -36,10 +36,12 @@ export function usePublicProductCart(product: PublicProduct) {
     mutation.reset();
   }, [mutation, product.id, product.variants]);
 
-  const add = useCallback(async (): Promise<CommerceMutationOutcome> => {
+  const add = useCallback(async (quantity = 1): Promise<CommerceMutationOutcome> => {
     if (!selectionReady || (cart.state.status !== "content" && cart.state.status !== "empty") || existingItem || customizationConflict) return "failure";
+    const maxStock = selectedVariant ? Math.min(99, selectedVariant.stock) : 99;
+    const safeQuantity = Math.max(1, Math.min(maxStock, Math.trunc(Number.isFinite(quantity) ? quantity : 1)));
     let written: CommerceCartItem | null = null;
-    const input = { productId: product.id, variantId: targetVariantId, quantity: 1, customization: {}, expectedUpdatedAt: null } as const;
+    const input = { productId: product.id, variantId: targetVariantId, quantity: safeQuantity, customization: {}, expectedUpdatedAt: null } as const;
     const outcome = await mutation.execute({
       fingerprint: commerceMutationFingerprint(input),
       operation: "commerce-cart-add",
@@ -50,12 +52,12 @@ export function usePublicProductCart(product: PublicProduct) {
       verifyAuthority: (authoritative) => assertCartMutationAuthority({
         productId: product.id,
         variantId: targetVariantId,
-        quantity: 1,
+        quantity: safeQuantity,
         customization: {},
       }, written, authoritative),
     });
     return outcome;
-  }, [cart.state.status, customizationConflict, existingItem, mutation, product.id, selectionReady, targetVariantId]);
+  }, [cart.state.status, customizationConflict, existingItem, mutation, product.id, selectedVariant, selectionReady, targetVariantId]);
 
   const retryMutation = useCallback(() => mutation.retry(), [mutation]);
   const authenticate = session.status === "unverified" ? session.verify : session.signIn;

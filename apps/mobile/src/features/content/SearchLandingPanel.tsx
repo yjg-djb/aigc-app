@@ -7,7 +7,9 @@ import { searchPages as copy } from "../../shared/messages/searchPages.ts";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { AppIcon } from "../../shared/ui/AppIcon.tsx";
 import { FigmaIcon } from "../../shared/ui/FigmaIcon.tsx";
+import { OutlineIcon } from "../../shared/ui/OutlineIcon.tsx";
 import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
+import { ToastCapsule } from "../../shared/ui/ToastCapsule.tsx";
 import { usePublicContentFeed } from "./usePublicContentFeed.ts";
 
 export type SearchVisit = {
@@ -75,10 +77,10 @@ export function SearchLandingPanel({ history, visits, onSubmit, onClearHistory, 
     {feed.state.status === "empty" ? <Text style={styles.empty}>{copy.empty}</Text> : null}
     {feed.state.status === "error" ? <View accessibilityRole="alert" accessibilityLiveRegion="polite"><Text style={styles.empty}>{copy.unavailable}</Text><Pressable accessibilityRole="button" onPress={feed.retry} style={styles.more}><Text style={styles.body}>{copy.retry}</Text></Pressable></View> : null}
     <View style={styles.cards}>{recommendations.map(item => <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`查看推荐作品${item.title}`} onPress={() => onOpenRecommendation(item)} style={styles.card}>
-      {item.coverUrl ? <RemoteImage uri={item.coverUrl} label={`${item.title}推荐图片`} usage="thumbnail" resizeMode="cover" style={styles.cover} /> : <View style={[styles.cover, styles.placeholder]}><Text style={styles.muted}>IDO</Text></View>}
+      {item.coverUrl ? <RemoteImage uri={item.coverUrl} label={`${item.title}推荐图片`} usage="thumbnail" resizeMode="cover" style={styles.cover} /> : <View style={[styles.cover, styles.placeholder]}><OutlineIcon name="image" size={24} color={colors.muted} /></View>}
       <Text numberOfLines={2} style={styles.cardTitle}>{item.title}</Text><Text numberOfLines={1} style={styles.muted}>{item.author.name}</Text>
     </Pressable>)}</View>
-    {notice ? <View key={notice.id} accessibilityLiveRegion="polite" style={styles.toast}><Text style={styles.toastText}>{notice.message}</Text></View> : null}
+    {notice ? <View key={notice.id} pointerEvents="none" style={styles.toastWrap}><ToastCapsule message={notice.message} tone="success" /></View> : null}
   </View>;
 }
 
@@ -101,6 +103,5 @@ const styles = StyleSheet.create({
   cards: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }, card: { width: "48%", paddingBottom: spacing.md },
   cover: { width: "100%", aspectRatio: 1.12, borderRadius: radii.md, backgroundColor: colors.softFill }, placeholder: { alignItems: "center", justifyContent: "center" },
   cardTitle: { ...typography.label, color: colors.ink, marginTop: spacing.xs, marginBottom: spacing.xxs },
-  toast: { position: "absolute", bottom: spacing.lg, alignSelf: "center", maxWidth: "90%", paddingVertical: spacing.md, paddingHorizontal: spacing.lg, borderRadius: radii.lg, backgroundColor: colors.ink },
-  toastText: { ...typography.label, color: colors.inverse, textAlign: "center" },
+  toastWrap: { position: "absolute", left: 0, right: 0, bottom: spacing.lg, alignItems: "center" },
 });

@@ -25,6 +25,21 @@ export function CheckoutAddressSection({ addresses, selectedId, disabled, onSele
 }) {
   const [visible, setVisible] = useState(false);
   const current = addresses.find(address => address.id === selectedId);
+  if (!addresses.length) {
+    return (
+      <View style={styles.section}>
+        <Text accessibilityRole="header" style={styles.sectionTitle}>收货地址</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="添加收货地址" disabled={disabled || !onManage} accessibilityState={{ disabled: disabled || !onManage }}
+          onPress={() => onManage?.()} style={({ pressed }) => [styles.emptyAddressCard, pressed && !disabled && styles.pressed]}>
+          <View style={styles.choiceCopy}>
+            <Text style={styles.choiceTitle}>＋ 添加收货地址</Text>
+            <Text style={styles.choiceBody}>添加收货地址后即可核对金额并下单</Text>
+          </View>
+          <AppIcon name="chevron-right" size={18} color={colors.muted} />
+        </Pressable>
+      </View>
+    );
+  }
   return (
     <>
     <View style={styles.section}>
@@ -79,7 +94,7 @@ export function CheckoutProductsSection({ items, preflight, checking = false }: 
           {item.variantLabel ? <Text style={styles.choiceBody}>{item.variantLabel}</Text> : null}
           <Text style={styles.choiceBody}>{checkoutCopy.quantity(item.quantity)}</Text>
           <Text style={styles.choiceBody}>{line?.unitPrice !== null && line?.unitPrice !== undefined
-            ? formatCommerceMoney(line.unitPrice, preflight!.currency) : checking ? checkoutCopy.checking : checkoutCopy.quoteUnavailable}</Text>
+            ? formatCommerceMoney(line.unitPrice, preflight!.currency) : checking ? checkoutCopy.checking : item.product ? formatCommerceMoney(item.product.basePrice, item.product.currency) : checkoutCopy.quoteUnavailable}</Text>
         </View>
       </View>;
     })}
@@ -161,6 +176,7 @@ const styles = StyleSheet.create({
   sectionTitle: { ...typography.heading, color: colors.ink },
   sectionBody: { ...typography.body, color: colors.muted },
   choiceCard: { minHeight: touchTargets.minimum, borderRadius: radii.md, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, padding: spacing.sm, flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  emptyAddressCard: { minHeight: 64, borderRadius: radii.md, borderWidth: 1, borderStyle: "dashed", borderColor: colors.strongLine, backgroundColor: colors.raisedSurface, padding: spacing.sm, flexDirection: "row", alignItems: "center", gap: spacing.sm },
   productImage: { width: 72, height: 80, borderRadius: radii.xs, backgroundColor: colors.softFill },
   productPlaceholder: { alignItems: "center", justifyContent: "center" },
   itemCard: { minHeight: 84, paddingVertical: spacing.xs, flexDirection: "row", alignItems: "center", gap: spacing.sm },

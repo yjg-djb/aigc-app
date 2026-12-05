@@ -21,16 +21,16 @@ export function DirectCheckoutScreen({ purchase, onBack, onOpenAddresses, onOpen
   const [changed, setChanged] = useState(false);
   const refreshSelection = useCallback(() => setChanged(true), []);
   if (changed) return <View style={styles.screen}><DetailHeader backLabel={copy.backProduct} title={copy.title} onBack={onBack} /><CommerceReadStateView title={copy.selectionChanged} body="" actionLabel={copy.reselect} onAction={onBack} /></View>;
-  if (state.status === "content") return <CheckoutSessionContent
-    key={`${session.sessionBinding}:${purchase.productId}:${purchase.variantId}:${JSON.stringify(state.data.map(item => [item.id, item.updatedAt]))}`}
-    addresses={state.data} authenticate={authenticate} cart={null} purchase={purchase} onBack={onBack}
+  if (state.status === "content" || state.status === "empty") return <CheckoutSessionContent
+    key={`${session.sessionBinding}:${purchase.productId}:${purchase.variantId}:${state.status === "content" ? JSON.stringify(state.data.map(item => [item.id, item.updatedAt])) : "empty"}`}
+    addresses={state.status === "content" ? state.data : []} authenticate={authenticate} cart={null} purchase={purchase} onBack={onBack}
     onOpenOrder={onOpenOrder} onOpenAddresses={onOpenAddresses} onRefreshAuthority={refreshSelection} sessionBinding={session.sessionBinding} />;
   const failure = state.status === "authentication-required" || state.status === "error" || state.status === "offline" ? state : undefined;
   return <View style={styles.screen}>
     <DetailHeader backLabel={copy.backProduct} title={copy.title} onBack={onBack} />
-    <CommerceReadStateView busy={state.status === "loading"} title={state.status === "empty" ? copy.addAddress : state.status === "loading" ? copy.loading : copy.unavailable}
-      body={failure?.message ?? ""} failure={failure} actionLabel={state.status === "loading" ? undefined : state.status === "empty" ? copy.addAddress : state.status === "authentication-required" ? copy.signIn : copy.refresh}
-      onAction={state.status === "loading" ? undefined : state.status === "empty" ? onOpenAddresses : state.status === "authentication-required" ? () => void authenticate() : addresses.retry} />
+    <CommerceReadStateView busy={state.status === "loading"} title={state.status === "loading" ? copy.loading : copy.unavailable}
+      body={failure?.message ?? ""} failure={failure} actionLabel={state.status === "loading" ? undefined : state.status === "authentication-required" ? copy.signIn : copy.refresh}
+      onAction={state.status === "loading" ? undefined : state.status === "authentication-required" ? () => void authenticate() : addresses.retry} />
   </View>;
 }
 const styles = StyleSheet.create({ screen: { flex: 1, backgroundColor: colors.canvas } });

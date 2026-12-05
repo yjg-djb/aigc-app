@@ -106,3 +106,8 @@ export const Easing = { linear: (value: number) => value, cubic: (value: number)
   inOut: (easing: (value: number) => number) => easing };
 
 export const AccessibilityInfo = { isReduceMotionEnabled: async () => false, addEventListener: () => ({ remove() {} }) };
+export const Share = {
+  sharedAction: "sharedAction",
+  dismissedAction: "dismissedAction",
+  async share() { return { action: "sharedAction" as const }; },
+};

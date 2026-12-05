@@ -1,5 +1,6 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
+import { OutlineIcon } from "../../shared/ui/OutlineIcon";
 
 /** The market's loading / empty / failure card, shared by the recommended and following tabs. */
 export function MarketStateCard({ title, body, action, meta, alert = false, busy = false, onAction }: {
@@ -12,7 +13,7 @@ export function MarketStateCard({ title, body, action, meta, alert = false, busy
   readonly onAction?: () => void;
 }) {
   return <View accessibilityLiveRegion={alert ? "assertive" : "polite"} accessibilityRole={alert ? "alert" : undefined} accessibilityState={{ busy }} style={styles.networkState}>
-    <View style={styles.networkStateMark}>{busy ? <ActivityIndicator color={colors.inverse} /> : <Text style={styles.networkStateMarkText}>IDO</Text>}</View>
+    <View style={styles.networkStateMark}>{busy ? <ActivityIndicator color={colors.inverse} /> : <OutlineIcon name="package" size={22} color={colors.inverse} />}</View>
     <Text style={styles.networkStateTitle}>{title}</Text><Text style={styles.networkStateBody}>{body}</Text>
     {meta ? <Text selectable style={styles.networkStateMeta}>{meta}</Text> : null}
     {action && onAction ? <Pressable accessibilityRole="button" onPress={onAction} style={({ pressed }) => [styles.retryButton, pressed && styles.pressed]}><Text style={styles.retryButtonText}>{action}</Text></Pressable> : null}

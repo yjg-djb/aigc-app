@@ -50,7 +50,7 @@ it("keeps favorite beside sharing and the five remaining footer actions function
   for(const name of ["店铺","客服","收藏","加入购物车","定制同款","立即购买"]) expect(view.getByRole("button",{name,exact:true})).toBeDefined();
   expect(within(view.getByTestId("product-header-actions")).getByRole("button", {name:"收藏",exact:true})).toBeDefined();
   expect(within(view.getByTestId("product-footer")).queryByRole("button", {name:"收藏",exact:true})).toBeNull();
-  fireEvent.click(view.getByRole("button",{name:"分享商品"}));expect(view.getByText("微信好友")).toBeDefined();
+  fireEvent.click(view.getByRole("button",{name:"分享商品"}));expect(view.getByText("分享给")).toBeDefined();expect(view.getByText("复制链接")).toBeDefined();expect(view.getByText("生成海报")).toBeDefined();
   fireEvent.click(view.getByRole("button",{name:"返回商品列表"}));expect(cb.onBack).toHaveBeenCalledOnce();
 });
 it("keeps the same footer while disabling customization for standard stock and re-enables it for customizable stock",()=>{

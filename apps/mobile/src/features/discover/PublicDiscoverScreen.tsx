@@ -19,6 +19,7 @@ import type { PublicContent } from "../../shared/content/publicContentTypes.ts";
 import { inVideoWindow, visibleVideoIndex } from "../../platform/media/videoWindow.ts";
 const viewabilityConfig = { itemVisiblePercentThreshold: 80 };
 const HISTORY_MINIMUM_VISIBLE_MS = 2_000;
+const EMPTY_ID_SET: ReadonlySet<string> = new Set();
 type Props = {
   readonly contentFeedRevision: number;
   readonly onOpenContent: (contentId: string) => void;
@@ -73,6 +74,23 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
   const [showDetails, setShowDetails] = useState(false);
   const [productMode, setProductMode] = useState<"half" | "full" | null>(null);
   const [relatedContentId, setRelatedContentId] = useState("");
+  const feedbackScope = `${session.status}:${session.sessionBinding ?? "anonymous"}`;
+  const [blockedAuthorsState, setBlockedAuthorsState] = useState<{ readonly scope: string; readonly ids: ReadonlySet<string> }>(() => ({ scope: feedbackScope, ids: new Set() }));
+  const [hiddenWorksState, setHiddenWorksState] = useState<{ readonly scope: string; readonly ids: ReadonlySet<string> }>(() => ({ scope: feedbackScope, ids: new Set() }));
+  const blockedAuthorIds = blockedAuthorsState.scope === feedbackScope ? blockedAuthorsState.ids : EMPTY_ID_SET;
+  const hiddenWorkIds = hiddenWorksState.scope === feedbackScope ? hiddenWorksState.ids : EMPTY_ID_SET;
+  const blockAuthor = useCallback((authorId: string) => {
+    setBlockedAuthorsState((current) => {
+      const base = current.scope === feedbackScope ? current.ids : new Set<string>();
+      return { scope: feedbackScope, ids: new Set([...base, authorId]) };
+    });
+  }, [feedbackScope]);
+  const hideWork = useCallback((contentId: string) => {
+    setHiddenWorksState((current) => {
+      const base = current.scope === feedbackScope ? current.ids : new Set<string>();
+      return { scope: feedbackScope, ids: new Set([...base, contentId]) };
+    });
+  }, [feedbackScope]);
   const resumeScope=`${mode}:${session.status}:${session.sessionBinding??"anonymous"}`;
   const playbackMemory=useMemo(()=>({scope:resumeScope,items:new Map() as FeedPlaybackMemory}),[resumeScope]);
   const [resume,setResume]=useState<{scope:string;id:string}|null>(null);
@@ -112,10 +130,15 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
     list.current?.scrollToIndex({ index, animated: false });
     setActiveIndex(index);
   }, [anchorPending, feed.revalidating, feed.state, resumeContentId, activeIndex]);
-  const visibleContentId = !scrolling && !panelOpen && activeIndex >= 0 && visibleIndex === activeIndex && feed.state.status === "content" ? feed.state.data.items[activeIndex]?.id ?? null : null;
+  const visibleFeedItems = useMemo(() => {
+    if (feed.state.status !== "content") return [];
+    if (hiddenWorkIds.size === 0 && blockedAuthorIds.size === 0) return feed.state.data.items;
+    return feed.state.data.items.filter(item => !hiddenWorkIds.has(item.id) && !(item.author?.id && blockedAuthorIds.has(item.author.id)));
+  }, [blockedAuthorIds, feed.state, hiddenWorkIds]);
+  const visibleContentId = !scrolling && !panelOpen && activeIndex >= 0 && visibleIndex === activeIndex ? visibleFeedItems[activeIndex]?.id ?? null : null;
   useRecordViewing("content", visibleContentId, HISTORY_MINIMUM_VISIBLE_MS);
   const refresh=()=>{setResume(null);setActiveIndex(-1);setScrolling(false);feed.retry();};
-  const relatedContent=feed.state.status==="content"?feed.state.data.items.find(item=>item.id===relatedContentId):undefined;
+  const relatedContent=visibleFeedItems.find(item=>item.id===relatedContentId);
   if(productMode&&(!relatedContent||!relatedContent.relatedProductIds.length))setProductMode(null);
   const authenticationRequired = feed.state.status === "error" && (feed.state.error.kind === "authentication" || feed.state.error.status === 401);
   return <View style={styles.screen} testID="public-discover-immersive">
@@ -140,21 +163,22 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
       {feed.state.status === "loading" ? <View style={styles.loadingState}><LogoRevealLoading label={copy.loading} width={112} /></View> : null}
       {feed.state.status === "error" ? <FeedState title={authenticationRequired ? copy.signInTitle : copy.errorTitle} body={authenticationRequired ? copy.signInBody : copy.errorBody} action={authenticationRequired ? (session.status === "unverified" ? copy.verify : copy.signIn) : copy.retry} busy={authenticationRequired && session.busy} onAction={authenticationRequired ? onOpenAccount : refresh} details={errorMeta(feed.state.error)} /> : null}
       {feed.state.status === "empty" ? <FeedState title={mode === "following" ? copy.followingEmpty : copy.empty} body={mode === "following" ? copy.followingEmptyBody : copy.emptyBody} action={mode === "following" ? copy.backToRecommend : copy.retry} onAction={() => mode === "following" ? setMode("recommend") : feed.retry()} /> : null}
-      {feed.state.status === "content" && pageHeight > 0 ? <FlatList
+      {feed.state.status === "content" && visibleFeedItems.length === 0 ? <FeedState title={mode === "following" ? copy.followingEmpty : copy.empty} body={mode === "following" ? copy.followingEmptyBody : copy.emptyBody} action={mode === "following" ? copy.backToRecommend : copy.retry} onAction={() => mode === "following" ? setMode("recommend") : feed.retry()} /> : null}
+      {feed.state.status === "content" && visibleFeedItems.length > 0 && pageHeight > 0 ? <FlatList
         ref={list}
         key={resumeScope}
-        data={feed.state.data.items}
+        data={visibleFeedItems}
         keyExtractor={item => item.id}
         pagingEnabled
         onViewableItemsChanged={onViewableItemsChanged}
         viewabilityConfig={viewabilityConfig}
         onMomentumScrollBegin={() => setScrolling(true)}
         onScrollBeginDrag={() => setScrolling(true)}
-        onMomentumScrollEnd={event => { setActiveIndex(visibleVideoIndex(event.nativeEvent.contentOffset.y, pageHeight, feed.state.status === "content" ? feed.state.data.items.length : 0)); setScrolling(false); }}
-        onScrollEndDrag={event => { setActiveIndex(visibleVideoIndex(event.nativeEvent.contentOffset.y, pageHeight, feed.state.status === "content" ? feed.state.data.items.length : 0)); setScrolling(false); }}
+        onMomentumScrollEnd={event => { setActiveIndex(visibleVideoIndex(event.nativeEvent.contentOffset.y, pageHeight, visibleFeedItems.length)); setScrolling(false); }}
+        onScrollEndDrag={event => { setActiveIndex(visibleVideoIndex(event.nativeEvent.contentOffset.y, pageHeight, visibleFeedItems.length)); setScrolling(false); }}
         scrollEnabled={productMode === null}
         initialNumToRender={2}
-        initialScrollIndex={Math.max(0,feed.state.data.items.findIndex(item=>item.id===resumeContentId))}
+        initialScrollIndex={Math.max(0,visibleFeedItems.findIndex(item=>item.id===resumeContentId))}
         maxToRenderPerBatch={3}
         windowSize={3}
         getItemLayout={(_, index) => ({ length: pageHeight, offset: pageHeight * index, index })}
@@ -162,7 +186,7 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
         onEndReachedThreshold={0.4}
         onRefresh={refresh}
         refreshing={false}
-        renderItem={({ item, index }) => <PublicStoryPage onPanelChange={onPanelChange} current={index === activeIndex} onCommentsChange={setCommentsOpen} playbackMemory={playbackMemory.items} onDismissed={feed.removeRecommendation} active={index === activeIndex && !scrolling} inWindow={inVideoWindow(index, activeIndex)} content={item} height={pageHeight} onContentChange={feed.acceptAuthoritative} onOpenContent={id=>{setResume({scope:resumeScope,id:item.id});onOpenContent(id);}} onOpenAccount={onOpenAccount}
+        renderItem={({ item, index }) => <PublicStoryPage onPanelChange={onPanelChange} current={index === activeIndex} onCommentsChange={setCommentsOpen} playbackMemory={playbackMemory.items} onDismissed={feed.removeRecommendation} onBlockAuthor={blockAuthor} onHideContent={hideWork} active={index === activeIndex && !scrolling} inWindow={inVideoWindow(index, activeIndex)} content={item} height={pageHeight} onContentChange={feed.acceptAuthoritative} onOpenContent={id=>{setResume({scope:resumeScope,id:item.id});onOpenContent(id);}} onOpenAccount={onOpenAccount}
           relatedProductsMode={relatedContentId === item.id ? productMode : null}
           onChangeRelatedMode={next => { setRelatedContentId(item.id); setProductMode(next); }}
           onCloseRelatedProducts={() => setProductMode(null)}

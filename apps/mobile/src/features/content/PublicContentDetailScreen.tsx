@@ -10,6 +10,7 @@ import { cleanPublicContentBody } from "../../shared/content/storyBody.ts";
 import { brandGradients, colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { AppIcon } from "../../shared/ui/AppIcon.tsx";
 import { DetailHeader } from "../../shared/ui/DetailHeader.tsx";
+import { OutlineIcon } from "../../shared/ui/OutlineIcon.tsx";
 import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 import { ShareSheet } from "../../shared/ui/ShareSheet.tsx";
 import { ContentMutationFeedbackView } from "./ContentMutationFeedbackView.tsx";
@@ -98,7 +99,7 @@ function ContentDetailContent({ content, onBack, onContentChange, onOpenProduct,
   return <View style={styles.screen}>
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
       <View style={[styles.hero, dimensions.fontScale >= 1.5 && styles.heroLargeText]}>
-        {content.coverUrl ? <RemoteImage uri={content.coverUrl} label={`${content.title}作品封面`} usage="display" resizeMode={content.kind === "product" ? "contain" : "cover"} dark style={styles.heroImage} /> : <View style={styles.heroPlaceholder}><Text style={styles.placeholderMark}>IDO</Text></View>}
+        {content.coverUrl ? <RemoteImage uri={content.coverUrl} label={`${content.title}作品封面`} usage="display" resizeMode={content.kind === "product" ? "contain" : "cover"} dark style={styles.heroImage} /> : <View style={styles.heroPlaceholder}><OutlineIcon name="image" size={36} color={colors.inverseMuted} /></View>}
         <View pointerEvents="none" style={styles.heroShade} />
         <View style={styles.heroCaption}>
           <View style={styles.heroBadge}><Text style={styles.inverseLabel}>{kindLabel(content.kind)}</Text></View>
@@ -133,7 +134,7 @@ function ContentDetailContent({ content, onBack, onContentChange, onOpenProduct,
       <Pressable accessibilityRole="button" onPress={() => setShareVisible(true)} style={styles.secondaryAction}><Text style={styles.label}>分享</Text></Pressable>
     </View>
     <PublicContentCommentsSheet content={content} visible={commentsVisible} onClose={() => setCommentsVisible(false)} onContentChange={onContentChange} />
-    <ShareSheet target={{ kind: "content", id: content.id, title: content.title }} title={content.title} visible={shareVisible} onClose={() => setShareVisible(false)} />
+    <ShareSheet target={{ kind: "content", id: content.id, title: content.title }} title={content.title} coverUrl={content.coverUrl} authorName={content.author.name} visible={shareVisible} onClose={() => setShareVisible(false)} />
   </View>;
 }
 

@@ -136,7 +136,6 @@ export function ViewingHistoryScreen({ state, onBack, onChangeState, onOpenProdu
             <TextInput
               accessibilityLabel={copy.searchPlaceholder}
               autoFocus
-              clearButtonMode="while-editing"
               maxLength={80}
               onChangeText={(query) => updateState({ query })}
               onSubmitEditing={() => Keyboard.dismiss()}
@@ -146,6 +145,12 @@ export function ViewingHistoryScreen({ state, onBack, onChangeState, onOpenProdu
               style={styles.searchInput}
               value={state.query}
             />
+            {state.query ? (
+              <Pressable accessibilityLabel="清空搜索关键词" accessibilityRole="button" hitSlop={touchTargets.compactIconHitSlop}
+                onPress={() => updateState({ query: "" })} style={({ pressed }) => [styles.clearSearchButton, pressed && styles.pressed]}>
+                <OutlineIcon name="close" size={16} color={colors.muted} />
+              </Pressable>
+            ) : null}
           </View>
           <Pressable accessibilityRole="button" onPress={closeSearch} style={({ pressed }) => [styles.cancelSearch, pressed && styles.pressed]}>
             <Text style={styles.cancelSearchText}>{copy.cancelSearch}</Text>
@@ -241,7 +246,7 @@ function HistorySectionView({ entries, title, cardWidth, now, onOpen, showBadge,
             <Pressable key={`${entry.type}:${entry.id}`} accessibilityHint={managing ? "选择或取消这条记录" : "打开对应详情"} accessibilityLabel={`${entry.title}，${meta}，${time}`} accessibilityRole={managing ? "checkbox" : "button"} accessibilityState={managing ? { checked: selected } : undefined} onPress={() => onOpen(entry)} style={({ pressed }) => [styles.card, { width: cardWidth }, pressed && styles.pressed]}>
               {entry.imageUrl
                 ? <RemoteImage uri={entry.imageUrl} label={entry.title} usage="thumbnail" resizeMode="cover" style={[styles.cardImage, { height: cardWidth }]} />
-                : <View style={[styles.cardImage, styles.cardPlaceholder, { height: cardWidth }]}><Text style={styles.cardMeta}>IDO</Text></View>}
+                : <View style={[styles.cardImage, styles.cardPlaceholder, { height: cardWidth }]}><OutlineIcon name={entry.type === "product" ? "package" : "image"} size={22} color={colors.muted} /></View>}
               {showBadge ? <View style={styles.badge}><Text style={styles.badgeText}>{copy.badge[entry.type]}</Text></View> : null}
               {managing ? <View style={[styles.checkMark, selected && styles.checkMarkSelected]}>{selected ? <AppIcon color={colors.inverse} name="check" size={14} /> : null}</View> : null}
               <View style={styles.cardCopy}>
@@ -266,6 +271,7 @@ const styles = StyleSheet.create({
   searchRow: { minHeight: 56, paddingHorizontal: spacing.md, paddingVertical: spacing.xs, backgroundColor: colors.surface, flexDirection: "row", alignItems: "center", borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
   searchBox: { flex: 1, minHeight: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.raisedSurface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, paddingHorizontal: spacing.sm, flexDirection: "row", alignItems: "center", gap: spacing.xs },
   searchInput: { flex: 1, minWidth: 0, minHeight: touchTargets.minimum, paddingVertical: 0, ...typography.body, color: colors.ink },
+  clearSearchButton: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center" },
   cancelSearch: { minWidth: 52, minHeight: touchTargets.minimum, marginLeft: spacing.xs, alignItems: "center", justifyContent: "center" },
   cancelSearchText: { ...typography.body, color: colors.ink, fontWeight: "700" },
   primaryTabs: { minHeight: 56, backgroundColor: colors.surface, flexDirection: "row", borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
@@ -281,8 +287,8 @@ const styles = StyleSheet.create({
   cardImage: { width: "100%", backgroundColor: colors.softFill, resizeMode: "cover" },
   cardCopy: { minHeight: 50, paddingHorizontal: 7, paddingVertical: spacing.xs, justifyContent: "center" },
   cardPrice: { color: colors.ink, fontWeight: "800" },
-  badge: { position: "absolute", left: 6, top: 6, borderRadius: radii.sm, backgroundColor: colors.surface, paddingHorizontal: 5, paddingVertical: 1 },
-  badgeText: { ...typography.utility, color: colors.secondaryInk },
+  badge: { position: "absolute", left: 6, top: 6, borderRadius: radii.xs, backgroundColor: "rgba(17, 24, 39, 0.68)", paddingHorizontal: 6, paddingVertical: 2 },
+  badgeText: { ...typography.utility, color: colors.inverse },
   checkMark: { position: "absolute", right: 6, top: 6, width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: colors.inverse, backgroundColor: colors.scrim, alignItems: "center", justifyContent: "center" },
   checkMarkSelected: { backgroundColor: colors.ink, borderColor: colors.ink },
   manageAction: { minWidth: touchTargets.minimum, height: touchTargets.minimum, paddingHorizontal: spacing.xs, alignItems: "center", justifyContent: "center" },

@@ -1,4 +1,5 @@
 import { AppSafeArea } from "./src/shared/ui/AppSafeArea";
+import { ToastProvider } from "./src/shared/ui/ToastProvider.tsx";
 import { useKeyboardVisible } from "./src/shared/layout/useKeyboardVisible";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { BackHandler, KeyboardAvoidingView, Linking, Platform, StatusBar, StyleSheet, View } from "react-native";
@@ -486,14 +487,14 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
       : activeRoute === "address-center"
       ? <AddressCenterScreen onBack={popRoute} />
       : activeRouteEntry?.route === "confirmed-product" && activeRouteEntry.generationId && session.sessionBinding
-        ? <ConfirmedProductScreen key={`${session.sessionBinding}:${activeRouteEntry.generationId}`} binding={session.sessionBinding} generationId={activeRouteEntry.generationId} onCustomize={customizeProduct} onOpenAccount={openAccount} cartItem={activeRouteEntry.cartItem} onBack={popRoute} onOrder={openOrder} onAddresses={() => pushRoute("address-center")}
+        ? <ConfirmedProductScreen key={`${session.sessionBinding}:${activeRouteEntry.generationId}`} binding={session.sessionBinding} generationId={activeRouteEntry.generationId} onCustomize={customizeProduct} onOpenAccount={openAccount} onContact={id => pushRouteEntry({ route: "message-context", target: { kind: "product", id } })} cartItem={activeRouteEntry.cartItem} onBack={popRoute} onOrder={openOrder} onAddresses={() => pushRoute("address-center")}
             onCart={() => setRouteStack(current => pushConsumerRoute(current, { route: "cart", section: "designs" }))} />
       : activeRouteEntry?.route === "cart"
-        ? <ConnectedCartScreen onBack={popRoute} onCheckout={() => pushRoute("checkout")} onMarket={() => navigateEntry("market")} initialDesigner={activeRouteEntry.section === "designs"} onOpenDesign={item => openConfirmedProduct(item.generationId, item)} />
+        ? <ConnectedCartScreen onBack={popRoute} onCheckout={selectedItemIds => pushRouteEntry({ route: "checkout", selectedItemIds })} onMarket={() => navigateEntry("market")} onOpenProduct={openProduct} onOpenAddresses={() => pushRoute("address-center")} initialDesigner={activeRouteEntry.section === "designs"} onOpenDesign={item => openConfirmedProduct(item.generationId, item)} />
       : activeRouteEntry?.route === "checkout" && activeRouteEntry.purchase
         ? <DirectCheckoutScreen purchase={activeRouteEntry.purchase} onBack={popRoute} onOpenAddresses={() => pushRoute("address-center")} onOpenOrder={openOrder} />
       : commerceRoutes.includes(activeRoute)
-      ? <CommerceFlowScreen cartItemIds={cartItemIds} savedProductIds={savedProductIds} selectedOrderId={selectedOrderId} selectedProductId={selectedProductId} route={activeRoute} onAddToCart={addToCart} onAfterSales={() => pushRoute("after-sales")} onBack={popRoute} onCheckout={startCheckout} onNavigate={navigateEntry} onOpenOrder={openOrder} onPush={pushRoute} onToggleSave={toggleSavedProduct} />
+      ? <CommerceFlowScreen cartItemIds={cartItemIds} savedProductIds={savedProductIds} selectedCartItemIds={activeRouteEntry?.route === "checkout" ? activeRouteEntry.selectedItemIds : undefined} selectedOrderId={selectedOrderId} selectedProductId={selectedProductId} route={activeRoute} onAddToCart={addToCart} onAfterSales={() => pushRoute("after-sales")} onBack={popRoute} onCheckout={startCheckout} onNavigate={navigateEntry} onOpenOrder={openOrder} onOpenProduct={openProduct} onPush={pushRoute} onToggleSave={toggleSavedProduct} />
         : activeRoute === "account-center"
           ? <AccountCenterScreen
               pendingDestination={pendingProtectedLink ? consumerProtectedLinkLabel(pendingProtectedLink.target) : undefined}
@@ -507,7 +508,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
     : null;
 
   return (
-    <LoginRedirectContext.Provider value={() => requestSignIn()}><AppSafeArea style={[styles.safeArea, immersive && styles.immersiveSafeArea]}
+    <LoginRedirectContext.Provider value={() => requestSignIn()}><ToastProvider><AppSafeArea style={[styles.safeArea, immersive && styles.immersiveSafeArea]}
       onContentWindowTopChange={Platform.OS === "ios" ? setKeyboardVerticalOffset : undefined}
       bottomBackgroundColor={!activeRoute && !keyboardVisible ? colors.surface : immersive ? colors.ink : colors.canvas}>
       <StatusBar
@@ -533,7 +534,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
         {!activeRoute && !keyboardVisible ? <BottomEntryBar active={activeEntry} badges={mobileApiConfiguration.status === "configured" ? {} : { market: cartCount, profile: 3 }} onSelect={navigateEntry} /> : null}
         {navigationNotice ? <View style={styles.navigationNotice}><NavigationStatusNotice message={navigationNotice} onDismiss={() => setNavigationNotice(null)} /></View> : null}
       </KeyboardAvoidingView>
-    </AppSafeArea></LoginRedirectContext.Provider>
+    </AppSafeArea></ToastProvider></LoginRedirectContext.Provider>
   );
 }
 

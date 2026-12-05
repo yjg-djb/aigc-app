@@ -20,6 +20,7 @@ import { OrderReviewSheet } from "../orders/OrderReviewSheet.tsx";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { DetailHeader } from "../../shared/ui/DetailHeader.tsx";
 import { AppIcon } from "../../shared/ui/AppIcon.tsx";
+import { OutlineIcon } from "../../shared/ui/OutlineIcon.tsx";
 import { CommerceReadStateView } from "./CommerceReadStateView.tsx";
 import { useCommerceOrder } from "./useCommerceReads.ts";
 import { OrderPaymentStatusCard } from "./OrderPaymentStatusCard.tsx";
@@ -159,7 +160,7 @@ function OrderDetailContent({ order, onAfterSales, onRefresh }: {
 function OrderItemRow({ currency, item }: { readonly currency: string; readonly item: CommerceOrderItem }) {
   return (
     <View style={styles.product}>
-      {item.productImage ? <RemoteImage uri={item.productImage} label={item.productName} usage="thumbnail" resizeMode="cover" style={styles.productImage} /> : <View style={styles.productPlaceholder}><Text style={styles.productPlaceholderText}>IDO</Text></View>}
+      {item.productImage ? <RemoteImage uri={item.productImage} label={item.productName} usage="thumbnail" resizeMode="cover" style={styles.productImage} /> : <View style={styles.productPlaceholder}><OutlineIcon name="package" size={22} color={colors.muted} /></View>}
       <View style={styles.productCopy}><Text numberOfLines={2} style={styles.productTitle}>{item.productName}</Text><Text style={styles.productMeta}>{item.variantName ? `${item.variantName} · ` : item.sku ? `SKU ${item.sku} · ` : ""}数量 {item.quantity}</Text><Text style={styles.productMeta}>{formatCommerceMoney(item.unitPrice, currency)} × {item.quantity}</Text></View>
       <Text style={styles.productPrice}>{formatCommerceMoney(item.lineTotal, currency)}</Text>
     </View>

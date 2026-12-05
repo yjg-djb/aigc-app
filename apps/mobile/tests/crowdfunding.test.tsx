@@ -22,6 +22,7 @@ vi.mock("../src/features/market/useCrowdfunding.ts", () => ({
 import { CrowdfundingDetailScreen } from "../src/features/market/CrowdfundingDetailScreen.tsx";
 import { MarketCrowdfundingSection } from "../src/features/market/MarketCrowdfundingSection.tsx";
 import { createCrowdfundingRepository, type Campaign } from "../src/shared/catalog/crowdfundingRepository.ts";
+import { ToastProvider } from "../src/shared/ui/ToastProvider.tsx";
 
 const C1 = "95000000-0000-4000-8000-000000000001", S1 = "92000000-0000-4000-8000-000000000001", P1 = "94000000-0000-4000-8000-000000000001";
 const later = new Date(Date.now() + 6 * 86400000 + 3600000).toISOString();
@@ -70,7 +71,7 @@ describe("campaign page", () => {
   const show = (value: Campaign, extra: Record<string, unknown> = {}) => {
     h.detail = { read: { status: "ready", data: value }, retry: vi.fn(), saving: false, saveError: null, signedIn: true, ...extra };
     const openProduct = vi.fn(), openStore = vi.fn();
-    return { view: render(<CrowdfundingDetailScreen campaignId={C1} onBack={vi.fn()} onOpenProduct={openProduct} onOpenStore={openStore} />), openProduct, openStore };
+    return { view: render(<ToastProvider><CrowdfundingDetailScreen campaignId={C1} onBack={vi.fn()} onOpenProduct={openProduct} onOpenStore={openStore} /></ToastProvider>), openProduct, openStore };
   };
 
   it("asks a signed-out visitor to sign in before reserving", async () => {
@@ -92,6 +93,7 @@ describe("campaign page", () => {
     expect(sheet.getByText("3")).toBeDefined();  // Capped at the per-person limit.
     await act(async () => { fireEvent.click(sheet.getByRole("button", { name: "确认预约" })); });
     expect(h.reserve).toHaveBeenCalledWith({ quantity: 3, selection: { 颜色: "珊瑚橙", 尺码: "L" } });
+    expect(view.getByText("预约成功，成团后将优先通知")).toBeDefined();
     fireEvent.click(view.getByRole("button", { name: "店铺" })); expect(openStore).toHaveBeenCalledWith(expect.objectContaining({ id: S1 }));
   });
 
@@ -101,6 +103,7 @@ describe("campaign page", () => {
     fireEvent.click(reserved.view.getByRole("button", { name: /已预约 · 修改/u }));
     await act(async () => { fireEvent.click(within(reserved.view.getByRole("region", { name: "预约支持" })).getByRole("button", { name: "取消预约" })); });
     expect(h.reserve).toHaveBeenLastCalledWith(null);
+    expect(reserved.view.getByText("已取消本次众筹预约")).toBeDefined();
     cleanup();
     const priced = show(await campaign({ status: "priced", final_price: 1199, product_id: P1, priority_until: later, viewer_reservation: { quantity: 1, selection: { 尺码: "M", 颜色: "珊瑚橙" } } }));
     expect(priced.view.getByText("¥1,199")).toBeDefined();

@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors, productCards, radii, typography, spacing } from "../../shared/theme/tokens";
 import { FigmaIcon } from "../../shared/ui/FigmaIcon";
+import { OutlineIcon } from "../../shared/ui/OutlineIcon";
 import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 import { marketMessages as messages } from "./marketMessages.ts";
 import { formatMoney } from "../../shared/commerce/money.ts";
@@ -25,7 +26,7 @@ export function MarketProductCard({ name, imageUrl, storeName, price, customizab
   return <Pressable accessibilityRole="button" accessibilityLabel={`查看${name}商品详情`} onPress={onOpen}
     onPressIn={productId ? () => touchProduct({ id: productId, name, coverUrl: imageUrl }) : undefined} style={({ pressed }) => [styles.productCard,{ width },pressed && styles.pressed]}>
     <View style={styles.productImageWrap}>
-      {imageUrl ? <RemoteImage uri={imageUrl} label={`${name}商品图片`} usage="thumbnail" resizeMode="cover" style={styles.productImage} /> : <View style={styles.assetPlaceholder}><Text style={styles.assetPlaceholderText}>IDO</Text></View>}
+      {imageUrl ? <RemoteImage uri={imageUrl} label={`${name}商品图片`} usage="thumbnail" resizeMode="cover" style={styles.productImage} /> : <View testID="market-product-placeholder" style={styles.assetPlaceholder}><OutlineIcon name="package" size={28} color={colors.quiet} /></View>}
     </View>
     <View style={styles.productFooter}>
       <Text numberOfLines={2} style={styles.productName}>{name}</Text>

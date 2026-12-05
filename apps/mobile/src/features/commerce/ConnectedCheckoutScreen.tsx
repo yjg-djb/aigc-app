@@ -24,13 +24,14 @@ import { useCommerceAddresses, useCommerceCart } from "./useCommerceReads.ts";
 import { zhCN } from "../../shared/messages/zh-CN.ts";
 
 type Props = {
+  readonly selectedItemIds?: readonly string[];
   readonly onBack: () => void;
   readonly onMarket: () => void;
   readonly onOpenAddresses: () => void;
   readonly onOpenOrder: (orderId: string) => void;
 };
 
-export function ConnectedCheckoutScreen({ onBack, onMarket, onOpenAddresses, onOpenOrder }: Props) {
+export function ConnectedCheckoutScreen({ selectedItemIds, onBack, onMarket, onOpenAddresses, onOpenOrder }: Props) {
   const session = useMobileSession();
   const addresses = useCommerceAddresses();
   const cart = useCommerceCart();
@@ -38,15 +39,14 @@ export function ConnectedCheckoutScreen({ onBack, onMarket, onOpenAddresses, onO
   const retryCart = cart.retry;
   const refreshAuthority = useCallback(() => { retryAddresses(); retryCart(); }, [retryAddresses, retryCart]);
   const authenticate = session.status === "unverified" ? session.verify : session.signIn;
+  const selectedIdSet = useMemo(() => selectedItemIds && selectedItemIds.length > 0 ? new Set(selectedItemIds) : null, [selectedItemIds]);
   const boundary = resolveBoundary(addresses.state, cart.state);
   if (boundary) {
-    const action = boundary.kind === "addresses-empty"
-      ? { label: "管理收货地址", run: onOpenAddresses }
-      : boundary.kind === "cart-empty"
-        ? { label: "浏览市场", run: onMarket }
-        : boundary.failure?.status === "authentication-required"
-          ? { label: session.status === "unverified" ? "重新验号" : "安全登录", run: () => void authenticate() }
-          : { label: "重新读取", run: refreshAuthority };
+    const action = boundary.kind === "cart-empty"
+      ? { label: "浏览市场", run: onMarket }
+      : boundary.failure?.status === "authentication-required"
+        ? { label: session.status === "unverified" ? "重新验号" : "安全登录", run: () => void authenticate() }
+        : { label: "重新读取", run: refreshAuthority };
     return (
       <View style={styles.screen}>
         <DetailHeader backLabel="返回购物车" title="确认订单"  onBack={onBack} />
@@ -55,7 +55,7 @@ export function ConnectedCheckoutScreen({ onBack, onMarket, onOpenAddresses, onO
     );
   }
 
-  if (addresses.state.status !== "content" || cart.state.status !== "content") {
+  if ((addresses.state.status !== "content" && addresses.state.status !== "empty") || cart.state.status !== "content") {
     return (
       <View style={styles.screen}>
         <DetailHeader backLabel="返回购物车" title="确认订单"  onBack={onBack} />
@@ -63,8 +63,19 @@ export function ConnectedCheckoutScreen({ onBack, onMarket, onOpenAddresses, onO
       </View>
     );
   }
-  const addressData = addresses.state.data;
-  const cartData = cart.state.data;
+  const addressData = addresses.state.status === "content" ? addresses.state.data : [];
+  const rawCart = cart.state.data;
+  const cartData: CommerceCartSnapshot = selectedIdSet
+    ? { ...rawCart, items: rawCart.items.filter((item) => selectedIdSet.has(item.id)) }
+    : rawCart;
+  if (!cartData.items.length) {
+    return (
+      <View style={styles.screen}>
+        <DetailHeader backLabel="返回购物车" title="确认订单" onBack={onBack} />
+        <CommerceReadStateView title="已选商品已不在购物车" body="请返回购物车重新选择需要结算的商品。" actionLabel="返回购物车" onAction={onBack} />
+      </View>
+    );
+  }
   const authorityVersion = JSON.stringify({
     addresses: addressData.map((item) => [item.id, item.updatedAt]).sort(([left], [right]) => String(left).localeCompare(String(right))),
     cartVersion: cartData.version,
@@ -144,13 +155,13 @@ export function CheckoutSessionContent({ addresses, authenticate, cart, purchase
             onRetry={checkout.state.failure.retryPolicy === "sign-in" ? () => void authenticate() : checkout.state.failure.retryPolicy === "refresh" ? onRefreshAuthority : checkout.state.failure.retryPolicy === "none" ? onBack : () => void checkout.retry()}
           />
         ) : null}
-        {!snapshot ? <Text accessibilityRole="alert" style={styles.recoveryBody}>{checkoutCopy.unavailable}</Text> : null}
-        {!snapshot || (receipt && !receipt.ready) ? <Pressable accessibilityRole="button" disabled={controlsLocked} onPress={onRefreshAuthority} style={styles.refreshButton}><Text style={styles.refreshText}>{checkoutCopy.refresh}</Text></Pressable> : null}
+        {!snapshot && addresses.length > 0 ? <Text accessibilityRole="alert" style={styles.recoveryBody}>{checkoutCopy.unavailable}</Text> : null}
+        {(!snapshot && addresses.length > 0) || (receipt && !receipt.ready) ? <Pressable accessibilityRole="button" disabled={controlsLocked} onPress={onRefreshAuthority} style={styles.refreshButton}><Text style={styles.refreshText}>{checkoutCopy.refresh}</Text></Pressable> : null}
       </ScrollView>
       <View style={styles.footer}>
         <View style={styles.total}><Text style={styles.recoveryBody}>{checkoutCopy.total}</Text><Text style={styles.totalValue}>{total}</Text></View>
         <Pressable
-          accessibilityLabel={submitLabel}
+          accessibilityLabel={addresses.length === 0 ? "请先添加收货地址" : submitLabel}
           accessibilityHint={checkoutCopy.submitHint}
           accessibilityRole="button"
           accessibilityState={{ busy: checkout.busy, disabled: submitDisabled }}
@@ -158,20 +169,19 @@ export function CheckoutSessionContent({ addresses, authenticate, cart, purchase
           onPress={() => void checkout.createOrder()}
           style={({ pressed }) => [styles.primaryButton, submitDisabled && styles.primaryDisabled, pressed && !submitDisabled && styles.pressed]}
         >
-          {checkout.busy ? <ActivityIndicator accessibilityLabel={submitLabel} color={colors.inverse} /> : <Text style={[styles.primaryText, submitDisabled && styles.primaryTextDisabled]}>{submitLabel}</Text>}
+          {checkout.busy ? <ActivityIndicator accessibilityLabel={submitLabel} color={colors.inverse} /> : <Text style={[styles.primaryText, submitDisabled && styles.primaryTextDisabled]}>{addresses.length === 0 ? "请先添加地址" : submitLabel}</Text>}
         </Pressable>
       </View>
     </View>
   );
 }
 
-type Boundary = { readonly kind: "loading" | "addresses-empty" | "cart-empty" | "failure"; readonly title: string; readonly body: string; readonly failure?: CommerceReadFailure };
+type Boundary = { readonly kind: "loading" | "cart-empty" | "failure"; readonly title: string; readonly body: string; readonly failure?: CommerceReadFailure };
 
 function resolveBoundary(addresses: CommerceReadState<readonly CommerceAddress[]>, cart: CommerceReadState<CommerceCartSnapshot>): Boundary | null {
   if (addresses.status === "loading" || cart.status === "loading") return { kind: "loading", title: "正在读取结算依据", body: "正在加载地址与购物车。" };
   if (addresses.status === "authentication-required" || addresses.status === "offline" || addresses.status === "error") return { kind: "failure", title: addresses.status === "authentication-required" ? "需要安全登录" : addresses.status === "offline" ? "当前网络不可用" : "地址读取失败", body: addresses.message, failure: addresses };
   if (cart.status === "authentication-required" || cart.status === "offline" || cart.status === "error") return { kind: "failure", title: cart.status === "authentication-required" ? "需要安全登录" : cart.status === "offline" ? "当前网络不可用" : "购物车读取失败", body: cart.message, failure: cart };
-  if (addresses.status === "empty") return { kind: "addresses-empty", title: "还没有可用地址", body: "添加收货地址后即可继续。" };
   if (cart.status === "empty") return { kind: "cart-empty", title: "购物车为空", body: "先去市场挑选喜欢的商品。" };
   return null;
 }

@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from "react";
-import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 
+import { useReducedMotion } from "../../shared/accessibility/useReducedMotion.ts";
 import type { DirectPurchaseSelection } from "../../shared/commerce/directPurchase.ts";
 import { selectDirectPurchase } from "../../shared/commerce/directPurchase.ts";
 import type { MobileApiError } from "../../platform/network/apiError.ts";
@@ -92,7 +93,7 @@ function ProductDetailState({ title, body, action, busy = false, onAction }: {
 }) {
   return (
     <View accessibilityLiveRegion="polite" accessibilityState={{ busy }} style={styles.stateRoot}>
-      <View style={styles.stateMark}>{busy ? <ActivityIndicator color={colors.inverse} /> : <Text style={styles.stateMarkText}>IDO</Text>}</View>
+      <View style={styles.stateMark}>{busy ? <ActivityIndicator color={colors.inverse} /> : <OutlineIcon name="package" size={24} color={colors.inverse} />}</View>
       <Text style={styles.stateTitle}>{title}</Text>
       <Text style={styles.stateBody}>{body}</Text>
       {action && onAction ? <Pressable accessibilityRole="button" onPress={onAction} style={({ pressed }) => [styles.retryButton, pressed && styles.pressed]}><Text style={styles.retryButtonText}>{action}</Text></Pressable> : null}
@@ -160,6 +161,11 @@ function ProductDetailContent({
   const favorite = useProductFavorite(product.id, onOpenAccount);
   const variantLocked = productCart.mutation.busy || productCart.mutation.canRetrySameKey;
   const selected = productCart.selectedVariant;
+  const quantityScope = `${product.id}:${selected?.id ?? "base"}`;
+  const [quantityState, setQuantityState] = useState<{ readonly scope: string; readonly value: number }>({ scope: quantityScope, value: 1 });
+  const maxQuantity = Math.max(1, Math.min(99, selected ? selected.stock : 99));
+  const quantity = quantityState.scope === quantityScope ? Math.max(1, Math.min(maxQuantity, quantityState.value)) : 1;
+  const setQuantity = (value: number) => setQuantityState({ scope: quantityScope, value: Math.max(1, Math.min(maxQuantity, value)) });
   const variants = useProductVariantPresentation(product.variants, selected, productCart.selectVariant, variantLocked);
   const { setScreenNode, setCartNode, cartPulseKey, trigger: triggerCartFly, overlayState: cartOverlayState } = useAddToCartFeedback();
   const closeThenAuthenticate = async () => { setSpecificationsOpen(false); onOpenAccount(); };
@@ -197,9 +203,9 @@ function ProductDetailContent({
     <ConsumerSheet title="选择规格" expanded fit visible={specificationsOpen} onClose={() => setSpecificationsOpen(false)}>
       <ProductVariantPicker product={product} presentation={variants} selected={selected} disabled={variantLocked}
         footer={<VariantPagination capped={detail.variants.capped} count={detail.variants.items.length} failure={variantPageFailure} loading={loadingMoreVariants} maxLoaded={maxLoadedVariants} nextCursor={detail.variants.nextCursor} total={detail.variants.total} onLoadMore={onLoadMoreVariants} onRestart={onRefresh} />} />
-      <PublicProductCartPanel purchaseMode={purchaseMode} pendingLabel={variants.remaining.length ? `请选择${variants.remaining.join("、")}` : undefined} controller={{...productCart, selectionReady: productCart.selectionReady && (!purchaseMode || Boolean(selectDirectPurchase(product, productCart.selectedVariant))), authenticate:closeThenAuthenticate}} onOpenAccount={() => {setSpecificationsOpen(false);onOpenAccount();}} onBuyNow={() => { const purchase = selectDirectPurchase(product, productCart.selectedVariant); if (purchase) { setSpecificationsOpen(false); onBuyNow(purchase); } }} onRefreshProduct={onRefresh} onAdded={handleAddedToCart} product={product} />
+      <PublicProductCartPanel purchaseMode={purchaseMode} quantity={quantity} maxQuantity={maxQuantity} onChangeQuantity={setQuantity} pendingLabel={variants.remaining.length ? `请选择${variants.remaining.join("、")}` : undefined} controller={{...productCart, selectionReady: productCart.selectionReady && (!purchaseMode || Boolean(selectDirectPurchase(product, productCart.selectedVariant, quantity))), authenticate:closeThenAuthenticate}} onOpenAccount={() => {setSpecificationsOpen(false);onOpenAccount();}} onBuyNow={() => { const purchase = selectDirectPurchase(product, productCart.selectedVariant, quantity); if (purchase) { setSpecificationsOpen(false); onBuyNow(purchase); } }} onRefreshProduct={onRefresh} onAdded={handleAddedToCart} product={product} />
     </ConsumerSheet>
-    <ShareSheet target={{ kind: "product", id: product.id, title: product.name }} title={product.name} visible={shareVisible} onClose={() => setShareVisible(false)} />
+    <ShareSheet target={{ kind: "product", id: product.id, title: product.name }} title={product.name} coverUrl={product.coverUrl} authorName={product.store?.name ?? null} visible={shareVisible} onClose={() => setShareVisible(false)} />
     <ConsumerSheet title={copy.unavailableTitle} visible={Boolean(notice)} onClose={() => setNotice("")}><Text style={styles.noticeBody}>{notice}</Text></ConsumerSheet>
     <AppModal visible={storeVisible} animationType="slide" onRequestClose={() => setStoreVisible(false)}>
       {storeVisible && product.store ? <PublicEntityDetailScreen entity={{type:"store",id:product.store.id,title:product.store.name,subtitle:"",imageUrl:null,badge:""}} backLabel="返回商品" onBack={() => setStoreVisible(false)} onOpenProduct={onOpenProduct ? id => { setStoreVisible(false); onOpenProduct(id); } : undefined} /> : null}
@@ -213,16 +219,55 @@ export function ProductDetailOverview({ detail, preview, selectedPrice, children
 }) {
   const { product } = detail;
   const presentation = productDetailPresentation(detail);
-  const imageUrl = preview ? preview.imageUrl : product.coverUrl;
+  const reducedMotion = useReducedMotion();
+  const { width } = useWindowDimensions();
+  const galleryImages = buildProductGalleryImages(product.coverUrl, product.gallery, preview);
+  const galleryKey = galleryImages.join("|");
+  const [slideState, setSlideState] = useState<{ readonly key: string; readonly index: number }>({ key: galleryKey, index: 0 });
+  const activeIndex = slideState.key === galleryKey ? Math.min(slideState.index, Math.max(0, galleryImages.length - 1)) : 0;
+  const [viewerIndex, setViewerIndex] = useState<number | null>(null);
+  const slideWidth = Math.max(width, 1);
+
   return <>
     <View testID="product-detail-media" style={styles.mediaGroup}>
       <View testID="product-detail-hero" style={styles.hero}>
-        {imageUrl
-          // A picture narrower than the square frame (suits, 2026-11-09) left lighter bands at the sides; its own edge
-          // colours are extended into them, as on the create and studio canvases.
-          ? <RemoteImage uri={imageUrl} label={preview?.label || `${product.name}商品图`} usage="display" canvas canvasFade={false} style={styles.heroImage} />
-          : <View accessibilityLabel="商品图片待补充" style={styles.heroPlaceholder}><Text style={styles.heroPlaceholderText}>IDO</Text><Text style={styles.heroPlaceholderMeta}>{preview ? productVariantCopy.noImage : "商品图片待补充"}</Text></View>}
-
+        {galleryImages.length > 0 ? (
+          galleryImages.length === 1 ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={`放大查看${preview?.label || `${product.name}商品图`}`} onPress={() => setViewerIndex(0)} style={styles.heroImage}>
+              {/* A picture narrower than the square frame (suits, 2026-11-09) left lighter bands at the sides; its own edge
+                  colours are extended into them, as on the create and studio canvases. */}
+              <RemoteImage uri={galleryImages[0]!} label={preview?.label || `${product.name}商品图`} usage="display" canvas canvasFade={false} style={styles.heroImage} />
+            </Pressable>
+          ) : (
+            <>
+              <FlatList<string>
+                key={galleryKey}
+                data={galleryImages}
+                horizontal
+                pagingEnabled
+                showsHorizontalScrollIndicator={false}
+                keyExtractor={(uri, index) => `${uri}:${index}`}
+                onMomentumScrollEnd={(event) => {
+                  const next = Math.round(event.nativeEvent.contentOffset.x / slideWidth);
+                  setSlideState({ key: galleryKey, index: Math.max(0, Math.min(galleryImages.length - 1, next)) });
+                }}
+                renderItem={({ item, index }) => (
+                  <Pressable accessibilityRole="button" accessibilityLabel={`放大查看${product.name}第${index + 1}张图片`} onPress={() => setViewerIndex(index)} style={[styles.heroSlide, { width: slideWidth }]}>
+                    <RemoteImage uri={item} label={index === 0 ? (preview?.label || `${product.name}商品图`) : `${product.name}商品图 ${index + 1}`} usage="display" canvas canvasFade={false} style={styles.heroImage} />
+                  </Pressable>
+                )}
+              />
+              <View pointerEvents="none" style={styles.galleryCounter}>
+                <Text style={styles.galleryCounterText}>{activeIndex + 1} / {galleryImages.length}</Text>
+              </View>
+            </>
+          )
+        ) : (
+          <View accessibilityLabel="商品图片待补充" style={styles.heroPlaceholder}>
+            <OutlineIcon name="image" size={32} color={colors.quiet} />
+            <Text style={styles.heroPlaceholderMeta}>{preview ? productVariantCopy.noImage : "商品图片待补充"}</Text>
+          </View>
+        )}
       </View>
       {children}
     </View>
@@ -231,7 +276,52 @@ export function ProductDetailOverview({ detail, preview, selectedPrice, children
       <Text accessibilityRole="header" style={styles.productName}>{product.name}</Text>
       {presentation.description ? <Text style={styles.description}>{presentation.description}</Text> : null}
     </View>
+    {viewerIndex !== null ? (
+      <AppModal visible animationType={reducedMotion ? "none" : "fade"} onRequestClose={() => setViewerIndex(null)}>
+        <View style={styles.viewerRoot}>
+          <View style={styles.viewerTopBar}>
+            <Text style={styles.viewerCounter}>{(viewerIndex ?? 0) + 1} / {galleryImages.length}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="关闭图片预览" hitSlop={touchTargets.compactIconHitSlop} onPress={() => setViewerIndex(null)} style={({ pressed }) => [styles.viewerClose, pressed && styles.pressed]}>
+              <OutlineIcon name="close" size={22} color={colors.inverse} />
+            </Pressable>
+          </View>
+          <FlatList<string>
+            data={galleryImages}
+            horizontal
+            pagingEnabled
+            initialScrollIndex={Math.min(viewerIndex, Math.max(0, galleryImages.length - 1))}
+            getItemLayout={(_data, index) => ({ length: slideWidth, offset: slideWidth * index, index })}
+            showsHorizontalScrollIndicator={false}
+            keyExtractor={(uri, index) => `viewer:${uri}:${index}`}
+            onMomentumScrollEnd={(event) => {
+              const next = Math.round(event.nativeEvent.contentOffset.x / slideWidth);
+              setViewerIndex(Math.max(0, Math.min(galleryImages.length - 1, next)));
+            }}
+            renderItem={({ item, index }) => (
+              <View style={[styles.viewerSlide, { width: slideWidth }]}>
+                <RemoteImage uri={item} label={`${product.name}大图 ${index + 1}`} usage="display" resizeMode="contain" dark style={styles.viewerImage} />
+              </View>
+            )}
+          />
+        </View>
+      </AppModal>
+    ) : null}
   </>;
+}
+
+function buildProductGalleryImages(coverUrl: string | null, gallery: readonly string[], preview?: { imageUrl: string | null; label: string }): readonly string[] {
+  const result: string[] = [];
+  const push = (url: string | null | undefined) => {
+    const clean = url?.trim();
+    if (clean && !result.includes(clean)) result.push(clean);
+  };
+  if (preview) {
+    if (!preview.imageUrl) return [];
+    push(preview.imageUrl);
+  }
+  push(coverUrl);
+  for (const url of gallery) push(url);
+  return result;
 }
 
 function ReviewSectionHeader({ detail }: { readonly detail: PublicProductDetailPageView }) {
@@ -341,7 +431,16 @@ const styles = StyleSheet.create({
   retryButtonText: { ...typography.label, color: colors.inverse },
   mediaGroup: { marginHorizontal: -spacing.md, backgroundColor: colors.softFill },
   hero: { aspectRatio: 1, overflow: "hidden", backgroundColor: colors.softFill },
+  heroSlide: { height: "100%" },
   heroImage: { width: "100%", height: "100%" },
+  galleryCounter: { position: "absolute", right: spacing.sm, bottom: spacing.sm, borderRadius: radii.pill, backgroundColor: "rgba(17, 24, 39, 0.58)", paddingHorizontal: spacing.sm, paddingVertical: 3 },
+  galleryCounterText: { ...typography.caption, color: colors.inverse, fontWeight: "700" },
+  viewerRoot: { flex: 1, backgroundColor: colors.ink },
+  viewerTopBar: { minHeight: touchTargets.minimum + spacing.sm, paddingHorizontal: spacing.md, paddingTop: spacing.md, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  viewerCounter: { ...typography.label, color: colors.inverse },
+  viewerClose: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
+  viewerSlide: { flex: 1, justifyContent: "center", alignItems: "center" },
+  viewerImage: { width: "100%", height: "100%" },
   heroPlaceholder: { flex: 1, alignItems: "center", justifyContent: "center" },
   heroPlaceholderText: { ...typography.display, color: colors.quiet },
   heroPlaceholderMeta: { ...typography.small, color: colors.muted, marginTop: spacing.xs },

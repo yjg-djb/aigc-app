@@ -2,6 +2,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-nati
 
 import type { CommerceReadFailure } from "../../shared/commerce/commerceReadState.ts";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
+import { OutlineIcon } from "../../shared/ui/OutlineIcon.tsx";
 import { ProblemReference } from "../../shared/ui/ProblemReference.tsx";
 
 type Props = {
@@ -23,7 +24,7 @@ export function CommerceReadStateView({ busy = false, title, body, failure, acti
       style={styles.root}
     >
       <View style={styles.mark}>
-        {busy ? <ActivityIndicator accessibilityLabel="正在读取" color={colors.inverse} /> : <Text style={styles.markText}>IDO</Text>}
+        {busy ? <ActivityIndicator accessibilityLabel="正在读取" color={colors.inverse} /> : <OutlineIcon name="package" size={24} color={colors.inverse} />}
       </View>
       <Text accessibilityRole="header" style={styles.title}>{title}</Text>
       <Text style={styles.body}>{body}</Text>

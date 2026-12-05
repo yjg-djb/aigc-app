@@ -1,21 +1,22 @@
-import { SearchInputOptions } from "./SearchInputOptions";
 import { RowsSkeleton } from "../../shared/ui/Skeleton.tsx";
 import { touchProduct } from "../market/usePublicProductDetail.ts";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { PublicContent } from "../../shared/content/publicContentTypes.ts";
 import { SearchLandingPanel, type SearchVisit } from "./SearchLandingPanel.tsx";
 import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
+import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import type { MobileApiError } from "../../platform/network/apiError.ts";
 import type { PublicCatalogSearchType, PublicSearchResult } from "../../shared/catalog/publicCatalogTypes.ts";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { AppIcon } from "../../shared/ui/AppIcon.tsx";
-import { DetailHeader } from "../../shared/ui/DetailHeader.tsx";
+import { OutlineIcon } from "../../shared/ui/OutlineIcon.tsx";
 import { CompactChip } from "../../shared/ui/CompactChip";
 import { PublicEntityDetailScreen } from "./PublicEntityDetailScreen.tsx";
 import { SearchGlyph } from "../../shared/ui/Primitives.tsx";
 import type { PublicSearchViewPage } from "./publicSearchPagination.ts";
 import { usePublicSearch } from "./usePublicSearch.ts";
+import { loadSearchHistory, readCachedSearchHistory, saveSearchHistory } from "./searchHistoryStore.ts";
 import { formatMoney } from "../../shared/commerce/money.ts";
 import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 
@@ -35,19 +36,44 @@ const filters: readonly { readonly label: string; readonly type: PublicCatalogSe
 
 
 export function PublicSearchScreen({ onBack, onOpenContent, onOpenProduct }: Props) {
+  const session = useMobileSession();
+  const historyScope = session.status === "authenticated" && session.sessionBinding ? session.sessionBinding : "guest";
   const [entity, setEntity] = useState<PublicSearchResult | null>(null);
   const [visits, setVisits] = useState<readonly SearchVisit[]>([]);
-  const [history, setHistory] = useState<readonly string[]>([]);
+  const [historyState, setHistoryState] = useState<{ readonly scope: string; readonly items: readonly string[]; readonly dirty: boolean }>(() => ({
+    scope: historyScope,
+    items: readCachedSearchHistory(historyScope),
+    dirty: false,
+  }));
+  const history = historyState.scope === historyScope ? historyState.items : readCachedSearchHistory(historyScope);
   const [query, setQuery] = useState("");
   const [submittedQuery, setSubmittedQuery] = useState("");
   const [type, setType] = useState<PublicCatalogSearchType>("all");
   const search = usePublicSearch(submittedQuery, type);
 
-  const submit = (value = query) => {
+  useEffect(() => {
+    let active = true;
+    void loadSearchHistory(historyScope).then((loaded) => {
+      if (!active) return;
+      setHistoryState((current) => (current.scope === historyScope && current.dirty ? current : { scope: historyScope, items: loaded, dirty: false }));
+    });
+    return () => { active = false; };
+  }, [historyScope]);
+
+  const updateHistory = (updater: (current: readonly string[]) => readonly string[]) => {
+    setHistoryState((current) => {
+      const base = current.scope === historyScope ? current.items : readCachedSearchHistory(historyScope);
+      const next = updater(base);
+      void saveSearchHistory(historyScope, next);
+      return { scope: historyScope, items: next, dirty: true };
+    });
+  };
+
+  const onSubmit = (value = query) => {
     const normalized = value.normalize("NFKC").replace(/\s+/gu, " ").trim();
     setQuery(normalized);
     setSubmittedQuery(normalized);
-    if (normalized) setHistory((current) => [normalized, ...current.filter((item) => item !== normalized)].slice(0, 10));
+    if (normalized) updateHistory((current) => [normalized, ...current.filter((item) => item !== normalized)].slice(0, 10));
   };
 
   const clear = () => {
@@ -72,7 +98,36 @@ export function PublicSearchScreen({ onBack, onOpenContent, onOpenProduct }: Pro
   if (entity) return <PublicEntityDetailScreen entity={entity} onBack={() => setEntity(null)} onOpenContent={onOpenContent} onOpenProduct={onOpenProduct} />;
   return (
     <View style={[styles.screen, search.state.status === "idle" && styles.idleScreen]}>
-      {search.state.status !== "idle" ? <DetailHeader backLabel="首页" title="搜索" onBack={onBack} /> : null}
+      <View style={styles.pinnedHeader}>
+        <View style={styles.searchRow}>
+          <Pressable accessibilityRole="button" accessibilityLabel="返回" onPress={onBack} style={styles.headerBack}><AppIcon name="back" size={24} color={colors.ink} /></Pressable>
+          <View style={[styles.searchBox, styles.searchBoxFlex, styles.searchBoxDark]}>
+            <SearchGlyph color={colors.muted} />
+            <TextInput
+              accessibilityHint="输入完成后使用键盘搜索按钮提交"
+              accessibilityLabel="搜索作品、商品、店铺或创作者"
+              autoCapitalize="none"
+              autoFocus
+              maxLength={80}
+              onChangeText={(value) => {
+                setQuery(value);
+                if (value.normalize("NFKC").replace(/\s+/gu, " ").trim() !== submittedQuery) setSubmittedQuery("");
+              }}
+              onSubmitEditing={() => onSubmit()}
+              placeholder="搜索作品、商品、店铺或创作者"
+              placeholderTextColor={colors.quiet}
+              returnKeyType="search"
+              style={[styles.searchInput, styles.lightText]}
+              value={query}
+            />
+            {query ? <Pressable accessibilityRole="button" accessibilityLabel="清空搜索" hitSlop={touchTargets.compactIconHitSlop} onPress={clear} style={({ pressed }) => [styles.clearButton, pressed && styles.pressed]}><AppIcon color={colors.muted} name="close" size={16} /></Pressable> : null}
+          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel="搜索" onPress={() => onSubmit()} style={styles.submitSearch}><Text style={styles.lightLabel}>搜索</Text></Pressable>
+        </View>
+        {search.state.status !== "idle" ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
+          {filters.map((filter) => <CompactChip key={filter.type} label={filter.label} selected={filter.type === type} onPress={() => setType(filter.type)} />)}
+        </ScrollView> : null}
+      </View>
       <FlatList<PublicSearchResult>
         contentContainerStyle={styles.content}
         data={page?.items ?? []}
@@ -97,26 +152,17 @@ export function PublicSearchScreen({ onBack, onOpenContent, onOpenProduct }: Pro
           onRestart={search.retry}
         /> : null}
         ListHeaderComponent={<SearchHeader
-          onBack={onBack}
           history={history}
           visits={visits}
           onClearVisits={() => setVisits([])}
           onOpenVisit={openVisit}
           onOpenRecommendation={openRecommendation}
-          onClearHistory={() => setHistory([])}
-          onRemoveHistory={(value) => setHistory((current) => current.filter((item) => item !== value))}
+          onClearHistory={() => updateHistory(() => [])}
+          onRemoveHistory={(value) => updateHistory((current) => current.filter((item) => item !== value))}
           page={page}
-          query={query}
           state={search.state.status}
           submittedQuery={submittedQuery}
-          type={type}
-          onClear={clear}
-          onQueryChange={(value) => {
-            setQuery(value);
-            if (value.normalize("NFKC").replace(/\s+/gu, " ").trim() !== submittedQuery) setSubmittedQuery("");
-          }}
-          onSubmit={submit}
-          onTypeChange={setType}
+          onSubmit={onSubmit}
         />}
         renderItem={({ item }) => <PublicSearchResultCard item={item} onOpenContent={onOpenContent} onOpenProduct={onOpenProduct} onOpenEntity={setEntity} onOpenResult={() => recordResult(item)} />}
         showsVerticalScrollIndicator={false}
@@ -125,8 +171,7 @@ export function PublicSearchScreen({ onBack, onOpenContent, onOpenProduct }: Pro
   );
 }
 
-function SearchHeader({ visits, onClearVisits, onOpenVisit, onOpenRecommendation, page, query, submittedQuery, type, state, history, onClearHistory, onRemoveHistory, onClear, onQueryChange, onSubmit, onTypeChange, onBack }: {
-  readonly onBack: () => void;
+function SearchHeader({ visits, onClearVisits, onOpenVisit, onOpenRecommendation, page, submittedQuery, state, history, onClearHistory, onRemoveHistory, onSubmit }: {
   readonly history: readonly string[];
   readonly visits: readonly SearchVisit[];
   readonly onClearVisits: () => void;
@@ -135,44 +180,11 @@ function SearchHeader({ visits, onClearVisits, onOpenVisit, onOpenRecommendation
   readonly onClearHistory: () => void;
   readonly onRemoveHistory: (value: string) => void;
   readonly page: PublicSearchViewPage | null;
-  readonly query: string;
   readonly submittedQuery: string;
-  readonly type: PublicCatalogSearchType;
   readonly state: ReturnType<typeof usePublicSearch>["state"]["status"];
-  readonly onClear: () => void;
-  readonly onQueryChange: (value: string) => void;
   readonly onSubmit: (value?: string) => void;
-  readonly onTypeChange: (value: PublicCatalogSearchType) => void;
 }) {
-  const dark = state === "idle";
   return <>
-    <View style={styles.searchRow}>
-    {dark ? <Pressable accessibilityRole="button" accessibilityLabel="返回" onPress={onBack} style={styles.headerBack}><AppIcon name="back" size={24} color={colors.ink} /></Pressable> : null}
-    <View style={[styles.searchBox, styles.searchBoxFlex, dark && styles.searchBoxDark]}>
-      <SearchGlyph color={colors.muted} />
-      <TextInput
-        accessibilityHint="输入完成后使用键盘搜索按钮提交"
-        accessibilityLabel="搜索作品、商品、店铺或创作者"
-        autoCapitalize="none"
-        autoFocus
-        maxLength={80}
-        onChangeText={onQueryChange}
-        onSubmitEditing={() => onSubmit()}
-        placeholder="搜索作品、商品、店铺或创作者"
-        placeholderTextColor={colors.quiet}
-        returnKeyType="search"
-        style={[styles.searchInput, dark && styles.lightText]}
-        value={query}
-      />
-
-      {query ? <Pressable accessibilityRole="button" accessibilityLabel="清空搜索" hitSlop={touchTargets.compactIconHitSlop} onPress={onClear} style={({ pressed }) => [styles.clearButton, pressed && styles.pressed]}><AppIcon color={colors.muted} name="close" size={16} /></Pressable> : null}
-    </View>
-    {dark ? <Pressable accessibilityRole="button" accessibilityLabel="搜索" onPress={() => onSubmit()} style={styles.submitSearch}><Text style={styles.lightLabel}>搜索</Text></Pressable> : null}
-    </View>
-    {!dark ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
-      {filters.map((filter) => <CompactChip key={filter.type} label={filter.label} selected={filter.type === type} onPress={() => onTypeChange(filter.type)} />)}
-    </ScrollView> : null}
-    {dark ? <SearchInputOptions /> : null}
     {state === "idle" ? <SearchLandingPanel history={history} visits={visits} onSubmit={value => onSubmit(value)} onClearHistory={onClearHistory} onRemoveHistory={onRemoveHistory} onClearVisits={onClearVisits} onOpenVisit={onOpenVisit} onOpenRecommendation={onOpenRecommendation} /> : null}
     {page && page.suggestions.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.relatedSuggestions}>{page.suggestions.map((suggestion) => <Pressable key={suggestion} accessibilityRole="button" accessibilityLabel={`搜索建议${suggestion}`} onPress={() => onSubmit(suggestion)} style={({ pressed }) => [styles.relatedSuggestion, pressed && styles.pressed]}><Text style={styles.relatedSuggestionText}>{suggestion}</Text></Pressable>)}</ScrollView> : null}
     {!page && submittedQuery && state === "loading" ? <Text accessibilityLiveRegion="polite" style={styles.queryScope}>正在搜索“{submittedQuery}”</Text> : null}
@@ -239,7 +251,7 @@ function PublicSearchResultCard({ item, onOpenContent, onOpenProduct, onOpenEnti
 }) {
   const content = (
     <>
-      {item.imageUrl ? <RemoteImage uri={item.imageUrl} label={`${item.title}图片`} usage="thumbnail" resizeMode="cover" style={styles.resultImage} /> : <View style={styles.resultPlaceholder}><Text style={styles.resultPlaceholderText}>IDO</Text></View>}
+      {item.imageUrl ? <RemoteImage uri={item.imageUrl} label={`${item.title}图片`} usage="thumbnail" resizeMode="cover" style={styles.resultImage} /> : <View style={styles.resultPlaceholder}><OutlineIcon name={item.type === "product" ? "package" : item.type === "creator" ? "user" : "image"} size={24} color={colors.muted} /></View>}
       <View style={styles.resultCopy}>
         <Text style={styles.resultType}>{typeLabel(item.type)}{item.badge ? ` · ${item.badge}` : ""}</Text>
         <Text style={styles.resultTitle}>{item.title}</Text>
@@ -271,10 +283,11 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   // The idle landing is light like every other page (2026-10-27 D3); "dark" now only selects the idle layout.
   idleScreen: { backgroundColor: colors.canvas },
+  pinnedHeader: { paddingHorizontal: spacing.md, paddingTop: spacing.xs, paddingBottom: spacing.xs, backgroundColor: colors.surface, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
   searchRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   searchBoxFlex: { flex: 1, minWidth: 0 },
-  searchBoxDark: { backgroundColor: colors.surface, borderColor: colors.line },
-  headerBack: { minWidth: touchTargets.minimum, minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center", marginLeft: -spacing.md },
+  searchBoxDark: { backgroundColor: colors.raisedSurface, borderColor: colors.line },
+  headerBack: { minWidth: touchTargets.minimum, minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center", marginLeft: -spacing.sm },
   submitSearch: { minHeight: touchTargets.minimum, minWidth: 56, backgroundColor: colors.ink, borderRadius: radii.sm, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.xs },
   lightText: { color: colors.ink }, lightLabel: { ...typography.label, color: colors.inverse }, lightBody: { ...typography.body, color: colors.ink },
   idleHeading: { ...typography.heading, color: colors.ink }, idleMeta: { ...typography.small, color: colors.muted },

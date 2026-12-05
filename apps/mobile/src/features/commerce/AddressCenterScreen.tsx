@@ -7,6 +7,7 @@ import { commerceMutationFingerprint } from "../../shared/commerce/commerceMutat
 import type { CommerceAddress, CommerceAddressInput } from "../../shared/commerce/commerceTypes.ts";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { DetailHeader } from "../../shared/ui/DetailHeader.tsx";
+import { useToast } from "../../shared/ui/toastContext.ts";
 import { CommerceReadStateView } from "./CommerceReadStateView.tsx";
 import { useCommerceAddresses } from "./useCommerceReads.ts";
 import { useCommerceMutationController, type CommerceMutationFeedback } from "./useCommerceMutationController.ts";
@@ -43,10 +44,15 @@ function addressLine(address: CommerceAddress): string {
   return [address.province, address.city, address.district, address.detail].filter(Boolean).join(" ");
 }
 
+const MAINLAND_MOBILE_PHONE = /^1[3-9]\d{9}$/u;
+
 function validate(draft: CommerceAddressInput): Readonly<Partial<Record<AddressField, string>>> {
   const errors: Partial<Record<AddressField, string>> = {};
   if (!draft.recipient.trim()) errors.recipient = "请填写收货人。";
-  if (!draft.phone.trim()) errors.phone = "请填写手机号或联系电话。";
+  const compactPhone = draft.phone.trim().replace(/[\s-]/gu, "");
+  if (!compactPhone) errors.phone = "请填写手机号或联系电话。";
+  else if (!MAINLAND_MOBILE_PHONE.test(compactPhone)) errors.phone = "请输入正确的 11 位大陆手机号。";
+  if (!draft.province.trim() || !draft.city.trim() || !draft.district.trim()) errors.province = "请选择或填写完整的省 / 市 / 区县。";
   if (!draft.detail.trim()) errors.detail = "请填写详细地址。";
   return errors;
 }
@@ -65,6 +71,7 @@ function normalizedDraft(draft: CommerceAddressInput): CommerceAddressInput {
 
 export function AddressCenterScreen({ onBack }: { readonly onBack: () => void }) {
   const session = useMobileSession();
+  const toast = useToast();
   const addresses = useCommerceAddresses();
   const mutation = useCommerceMutationController(session.sessionBinding, addresses.authorityReceiver);
   const [editor, setEditor] = useState<Editor | null>(null);
@@ -97,7 +104,11 @@ export function AddressCenterScreen({ onBack }: { readonly onBack: () => void })
   const change = (field: AddressField, value: string) => {
     if (!editor) return;
     setEditor({ ...editor, draft: { ...editor.draft, [field]: value } });
-    setErrors((current) => ({ ...current, [field]: undefined }));
+    setErrors((current) => ({
+      ...current,
+      [field]: undefined,
+      ...(field === "province" || field === "city" || field === "district" ? { province: undefined } : {}),
+    }));
     if (mutation.feedback.status !== "submitting") mutation.reset();
   };
   // The picker sets all three region fields in one update.
@@ -117,6 +128,7 @@ export function AddressCenterScreen({ onBack }: { readonly onBack: () => void })
       ({ recipient: firstInput, phone: phoneInput, detail: detailInput })[firstError].current?.focus();
       return;
     }
+    if (nextErrors.province) return;
     const base = editor.base;
     const input = normalizedDraft(editor.draft);
     let written: CommerceAddress | null = null;
@@ -134,7 +146,10 @@ export function AddressCenterScreen({ onBack }: { readonly onBack: () => void })
       readAuthority: (commerceRepository) => commerceRepository.listAddresses(),
       verifyAuthority: (items) => assertAddressMutationAuthority(input, written, items, base ? "update" : "create"),
     });
-    if (outcome === "success" || outcome === "conflict-refreshed") setEditor(null);
+    if (outcome === "success" || outcome === "conflict-refreshed") {
+      setEditor(null);
+      if (outcome === "success") toast.show(base ? "收货地址已保存" : "收货地址已添加", "success");
+    }
   };
 
   const remove = async (address: CommerceAddress) => {
@@ -147,7 +162,10 @@ export function AddressCenterScreen({ onBack }: { readonly onBack: () => void })
       readAuthority: (commerceRepository) => commerceRepository.listAddresses(),
       verifyAuthority: (items) => assertAddressDeletionAuthority(address.id, items),
     });
-    if (outcome !== "failure") setConfirmDeleteId(null);
+    if (outcome !== "failure") {
+      setConfirmDeleteId(null);
+      if (outcome === "success") toast.show("收货地址已删除", "success");
+    }
   };
 
   return (
@@ -232,16 +250,17 @@ function AddressEditor({ editor, errors, busy, locked, inputRefs, onChange, onRe
       <AddressInput inputRef={inputRefs.phone} keyboardType="phone-pad" label="联系电话（必填）" maxLength={40} value={editor.draft.phone} error={errors.phone} onChangeText={(value) => onChange("phone", value)} editable={!locked} />
       {manualRegion ? <>
         <View style={styles.regionRow}>
-          <AddressInput compact label="省份" maxLength={80} value={editor.draft.province} onChangeText={(value) => onChange("province", value)} editable={!locked} />
-          <AddressInput compact label="城市" maxLength={80} value={editor.draft.city} onChangeText={(value) => onChange("city", value)} editable={!locked} />
+          <AddressInput compact label="省份（必填）" maxLength={80} value={editor.draft.province} onChangeText={(value) => onChange("province", value)} editable={!locked} />
+          <AddressInput compact label="城市（必填）" maxLength={80} value={editor.draft.city} onChangeText={(value) => onChange("city", value)} editable={!locked} />
         </View>
-        <AddressInput label="区县" maxLength={80} value={editor.draft.district} onChangeText={(value) => onChange("district", value)} editable={!locked} />
+        <AddressInput label="区县（必填）" maxLength={80} value={editor.draft.district} error={errors.province} onChangeText={(value) => onChange("district", value)} editable={!locked} />
       </> : <View style={styles.field}>
-        <Text style={styles.fieldLabel}>所在地区</Text>
+        <Text style={styles.fieldLabel}>所在地区（必填）</Text>
         <Pressable accessibilityRole="button" accessibilityLabel={region ? `所在地区，${region}` : "选择所在地区"} disabled={locked} onPress={() => setPicking(true)}
-          style={({ pressed }) => [styles.input, styles.regionPicker, pressed && !locked && styles.pressed]}>
+          style={({ pressed }) => [styles.input, styles.regionPicker, errors.province && styles.inputError, pressed && !locked && styles.pressed]}>
           <Text style={region ? styles.regionValue : styles.regionPlaceholder}>{region || "选择省 / 市 / 区县"}</Text><Text style={styles.regionChevron}>›</Text>
         </Pressable>
+        {errors.province ? <Text accessibilityLiveRegion="polite" style={styles.fieldError}>{errors.province}</Text> : null}
       </View>}
       <Pressable accessibilityRole="button" disabled={locked} onPress={() => setManualRegion(value => !value)} style={styles.regionMode}>
         <Text style={styles.regionModeText}>{manualRegion ? "改为从列表选择" : "找不到地区？手动填写"}</Text>

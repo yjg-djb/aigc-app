@@ -198,37 +198,16 @@ it("opens authoritative author pages from feed and content without substituting 
   await detail.findByText(product.name); expect(boundary.queries.every(query => query.query === "")).toBe(true);
 });
 
-it("preserves a typed search while opening and closing each search input overlay", () => {
-  const view = render(<PublicSearchScreen onBack={back} onOpenContent={openContent} onOpenProduct={openProduct} />);
-  const input = view.getByRole("textbox", { name: "搜索作品、商品、店铺或创作者" });
-  fireEvent.change(input, { target: { value: "雪服 面料" } });
-  fireEvent.click(view.getByRole("button", { name: "图片搜索" }));
-  fireEvent.click(within(view.getByRole("dialog")).getAllByRole("button", { name: "关闭搜索方式" }).at(-1)!);
-  expect(view.queryByRole("dialog")).toBeNull();
-  expect((input as HTMLInputElement).value).toBe("雪服 面料");
-  expect(boundary.queries.every(query => query.query === "")).toBe(true);
-  expect(back).not.toHaveBeenCalled();
-  fireEvent.keyDown(input, { key: "Enter" });
-  expect(boundary.queries.some(query => query.query === "雪服 面料")).toBe(true);
-});
-
-it("has no voice search and keeps image search honestly unavailable", () => {
+it("hides voice search and dead image search entry points for 1.0.0", () => {
   const view = render(<PublicSearchScreen onBack={back} onOpenContent={openContent} onOpenProduct={openProduct} />);
   expect(view.queryByRole("button", { name: "语音搜索" })).toBeNull();  // Removed from search (user 2026-11-03).
   expect(view.queryByText("语音搜索")).toBeNull();
-  fireEvent.click(view.getByRole("button", { name: "图片搜索" }));
-  const dialog = within(view.getByRole("dialog"));
-  for (const source of ["拍照搜索", "从相册选择", "从文件选择"]) {
-    fireEvent.click(dialog.getByRole("button", { name: source }));
-    expect(dialog.getByText("图片搜索暂未开放，请输入关键词。")).toBeDefined();
-    expect(dialog.queryByRole("img")).toBeNull();
-    expect(dialog.queryByText(/采集成功|上传成功|识别成功|正在录音/)).toBeNull();
-  }
-  expect(boundary.queries.every(query => query.query === "")).toBe(true);
-  expect(boundary.catalog).not.toHaveBeenCalled(); expect(openContent).not.toHaveBeenCalled(); expect(openProduct).not.toHaveBeenCalled();
-  fireEvent.click(dialog.getAllByRole("button", { name: "关闭搜索方式" })[0]!);
-  fireEvent.click(view.getByRole("button", { name: "图片搜索" }));
-  expect(within(view.getByRole("dialog")).queryByText("图片搜索暂未开放，请输入关键词。")).toBeNull();
+  expect(view.queryByRole("button", { name: "图片搜索" })).toBeNull();  // Hidden until real image search ships (user 2026-12-05).
+  expect(view.queryByText("以图搜图")).toBeNull();
+  const input = view.getByRole("textbox", { name: "搜索作品、商品、店铺或创作者" });
+  fireEvent.change(input, { target: { value: "雪服 面料" } });
+  fireEvent.keyDown(input, { key: "Enter" });
+  expect(boundary.queries.some(query => query.query === "雪服 面料")).toBe(true);
 });
 
 it("keeps search and browsing history separate and records only content actually opened", () => {

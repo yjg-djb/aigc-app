@@ -217,7 +217,8 @@ it("places customization beside the price rather than over the image and leaves 
   const price = view.getByText("¥1,199"), label = view.getByText("可定制");
   expect(price.parentElement).toBe(label.parentElement?.parentElement);
   expect(price.parentElement?.textContent).toBe("¥1,199可定制");
-  expect(view.getByText("IDO").parentElement?.contains(label)).toBe(false);
+  expect(view.queryByText("IDO")).toBeNull();
+  expect(view.getByTestId("market-product-placeholder").contains(label)).toBe(false);
   view.rerender(<MarketProductCard name="样品" imageUrl={null} storeName="店铺" price="¥1,199" customizable={false} width={170} onOpen={vi.fn()} />);
   expect(view.queryByText("可定制")).toBeNull();
 });

@@ -121,6 +121,12 @@ function decodeCartProduct(value: unknown, path: string): CommerceCartItem["prod
     currency: nonEmptyText(source.currency, `${path}.currency`),
     priceVersion: nonEmptyText(source.price_version, `${path}.price_version`),
     variantName: nullableText(source.variant_name, `${path}.variant_name`),
+    ...(source.store_id !== undefined ? { storeId: nullableText(source.store_id, `${path}.store_id`) } : {}),
+    ...(source.store_name !== undefined ? { storeName: nullableText(source.store_name, `${path}.store_name`) } : {}),
+    ...(typeof source.shipping_fee === "number" && Number.isFinite(source.shipping_fee) && source.shipping_fee >= 0 ? { shippingFee: source.shipping_fee } : {}),
+    ...(source.after_sales_summary !== undefined ? { afterSalesSummary: nullableText(source.after_sales_summary, `${path}.after_sales_summary`) } : {}),
+    ...(typeof source.customizable === "boolean" ? { customizable: source.customizable } : {}),
+    ...(typeof source.available === "boolean" ? { available: source.available } : {}),
   };
 }
 

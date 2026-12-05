@@ -24,6 +24,7 @@ import { formatMoney } from "../../shared/commerce/money.ts";
 type Props = {
   cartItemIds: readonly string[];
   savedProductIds: readonly string[];
+  selectedCartItemIds?: readonly string[];
   selectedOrderId: string;
   selectedProductId: DemoProductId;
   route: ConsumerRoute;
@@ -35,9 +36,10 @@ type Props = {
   onToggleSave: (id: string) => void;
   onNavigate: (entry: ProductEntryKey) => void;
   onOpenOrder: (orderId: string) => void;
+  onOpenProduct?: (productId: string) => void;
 };
 
-export function CommerceFlowScreen({ cartItemIds, savedProductIds, selectedOrderId, selectedProductId, route, onAddToCart, onAfterSales, onBack, onCheckout, onPush, onToggleSave, onNavigate, onOpenOrder }: Props) {
+export function CommerceFlowScreen({ cartItemIds, savedProductIds, selectedCartItemIds, selectedOrderId, selectedProductId, route, onAddToCart, onAfterSales, onBack, onCheckout, onPush, onToggleSave, onNavigate, onOpenOrder, onOpenProduct }: Props) {
   const [specVisible, setSpecVisible] = useState(false);
   const selectedProduct = demoCatalog[selectedProductId];
 
@@ -62,11 +64,11 @@ export function CommerceFlowScreen({ cartItemIds, savedProductIds, selectedOrder
   }
 
   if (route === "cart") {
-    return <ConnectedCartScreen onBack={onBack} onCheckout={() => onPush("checkout")} onMarket={() => onNavigate("market")} />;
+    return <ConnectedCartScreen onBack={onBack} onCheckout={() => onPush("checkout")} onMarket={() => onNavigate("market")} onOpenProduct={onOpenProduct} />;
   }
 
   if (route === "checkout") {
-    return <ConnectedCheckoutScreen onBack={onBack} onMarket={() => onNavigate("market")} onOpenAddresses={() => onPush("address-center")} onOpenOrder={onOpenOrder} />;
+    return <ConnectedCheckoutScreen selectedItemIds={selectedCartItemIds} onBack={onBack} onMarket={() => onNavigate("market")} onOpenAddresses={() => onPush("address-center")} onOpenOrder={onOpenOrder} />;
   }
 
   return <OrderDetailScreen orderId={selectedOrderId} onAfterSales={onAfterSales} onBack={onBack} />;

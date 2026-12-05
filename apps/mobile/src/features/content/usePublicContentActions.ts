@@ -97,6 +97,7 @@ export function usePublicContentActions(content: PublicContent, acceptAuthoritat
 
   return {
     authenticate: redirectToLogin ?? (session.status === "unverified" ? session.verify : session.signIn),
+    sessionBinding: session.sessionBinding,
     sessionBusy: session.busy,
     sessionStatus: session.status,
     mutation,

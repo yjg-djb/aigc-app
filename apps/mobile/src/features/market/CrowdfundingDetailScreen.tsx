@@ -12,6 +12,7 @@ import { ConsumerSheet } from "../../shared/ui/ConsumerSheet.tsx";
 import { OutlineIcon } from "../../shared/ui/OutlineIcon.tsx";
 import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 import { ShareSheet } from "../../shared/ui/ShareSheet.tsx";
+import { useToast } from "../../shared/ui/toastContext.ts";
 import { crowdfundingMessages as copy } from "./crowdfundingMessages.ts";
 import { campaignBadge, CampaignProgress } from "./MarketCrowdfundingSection.tsx";
 import { MarketStateCard } from "./MarketStateCard.tsx";
@@ -26,7 +27,8 @@ export function CrowdfundingDetailScreen({ campaignId, onBack, onOpenProduct, on
   const detail = useCrowdfundingDetail(campaignId);
   const session = useMobileSession();
   const requestLogin = useLoginRedirect();
-  const [sheet, setSheet] = useState(false), [share, setShare] = useState(false);
+  const toast = useToast();
+  const [sheet, setSheet] = useState(false), [share, setShare] = useState(false), [headerSolid, setHeaderSolid] = useState(false);
   // Tabs stay mounted while hidden (2026-11-09): only the visible one answers the Android back button.
   const backActive = useScreenActivity();
   useEffect(() => {
@@ -34,10 +36,28 @@ export function CrowdfundingDetailScreen({ campaignId, onBack, onOpenProduct, on
     const subscription = BackHandler.addEventListener("hardwareBackPress", () => { if (sheet) setSheet(false); else if (share) setShare(false); else onBack(); return true; });
     return () => subscription.remove();
   }, [onBack, share, sheet, backActive]);
-  const header = (overImage: boolean) => <View pointerEvents="box-none" style={[styles.header, !overImage && styles.headerSolid]}>
-    <Pressable accessibilityRole="button" accessibilityLabel={copy.back} onPress={onBack} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}><OutlineIcon name="back" size={24} /></Pressable>
-    {overImage ? <Pressable accessibilityRole="button" accessibilityLabel={copy.share} onPress={() => setShare(true)} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}><OutlineIcon name="productShare" size={24} /></Pressable> : null}
-  </View>;
+  const header = (overImage: boolean, titleText?: string) => {
+    const solid = !overImage || headerSolid;
+    return (
+      <View pointerEvents="box-none" style={[styles.header, !overImage && styles.headerRelative, solid && styles.headerSolid]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={copy.back} onPress={onBack}
+          style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
+          <View style={[styles.headerIconFrame, !solid && styles.headerIconGlass]}>
+            <OutlineIcon name="back" size={24} color={solid ? colors.ink : colors.inverse} />
+          </View>
+        </Pressable>
+        {solid && titleText ? <Text numberOfLines={1} style={styles.headerTitle}>{titleText}</Text> : <View style={styles.headerSpacer} />}
+        {overImage ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={copy.share} onPress={() => setShare(true)}
+            style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
+            <View style={[styles.headerIconFrame, !solid && styles.headerIconGlass]}>
+              <OutlineIcon name="productShare" size={22} color={solid ? colors.ink : colors.inverse} />
+            </View>
+          </Pressable>
+        ) : <View style={styles.headerButton} />}
+      </View>
+    );
+  };
   if (detail.read.status !== "ready") return <View style={styles.screen}>{header(false)}
     {detail.read.status === "loading" ? <Skeleton label={copy.loading} style={{ padding: spacing.md, gap: spacing.sm }}><Bone height={220} radius={12} /><Bone width="70%" height={20} /><Bone width="45%" /><Bone height={10} radius={5} /><Bone width="85%" /><Bone width="60%" /></Skeleton>
       : <MarketStateCard alert title={copy.error} body={copy.errorBody} action={copy.retry} onAction={detail.retry} />}</View>;
@@ -51,8 +71,9 @@ export function CrowdfundingDetailScreen({ campaignId, onBack, onOpenProduct, on
     : [[campaign.finalPrice !== null ? copy.facts.finalPrice : copy.facts.price, campaign.finalPrice !== null ? formatMoney(campaign.finalPrice, campaign.currency) : copy.range(campaign.priceMin, campaign.priceMax, campaign.currency)],
       [copy.facts.ended, campaignBadge(campaign)], [copy.facts.ship, `${campaign.shipDays} 天`]];
   return <View style={styles.screen}>
-    <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-      <View style={styles.hero}>{campaign.coverUrl ? <RemoteImage uri={campaign.coverUrl} label={`${campaign.title}封面`} usage="display" resizeMode="cover" style={StyleSheet.absoluteFill} /> : null}{header(true)}</View>
+    <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} scrollEventThrottle={16}
+      onScroll={event => setHeaderSolid(event.nativeEvent.contentOffset.y > 180)}>
+      <View style={styles.hero}>{campaign.coverUrl ? <RemoteImage uri={campaign.coverUrl} label={`${campaign.title}封面`} usage="display" resizeMode="cover" style={StyleSheet.absoluteFill} /> : null}</View>
       <View style={styles.panel}>
         <View style={styles.tags}><Text style={[styles.tag, styles.tagStatus]}>{campaignBadge(campaign)}</Text><Text style={styles.tag}>{campaign.store.name}</Text></View>
         <Text accessibilityRole="header" style={styles.title}>{campaign.title}</Text>
@@ -63,22 +84,29 @@ export function CrowdfundingDetailScreen({ campaignId, onBack, onOpenProduct, on
         {campaign.viewerReservation ? <Text style={styles.notice}>我的预约：{Object.values(campaign.viewerReservation.selection).join(" · ") || "默认规格"} × {campaign.viewerReservation.quantity}</Text> : null}
         <Text style={styles.section}>{copy.rules}</Text>
         {copy.steps.map((step, index) => <View key={step.title} style={styles.step}>
-          <View style={[styles.dot, index === 0 && styles.dotDone]} /><Text style={styles.stepText}><Text style={styles.strong}>{step.title}</Text>　{step.body}</Text></View>)}
+          <View style={[styles.dot, index === 0 && styles.dotDone]} /><Text style={styles.stepText}><Text style={styles.strong}>{step.title}</Text>{"  "}{step.body}</Text></View>)}
         <Text style={styles.section}>{copy.intro}</Text>
         <Text style={styles.body}>{campaign.description}</Text>
         {campaign.imageUrls.map(url => <RemoteImage key={url} uri={url} label={campaign.title} usage="display" resizeMode="cover" style={styles.gallery} />)}
       </View>
     </ScrollView>
+    {header(true, campaign.title)}
     <View style={styles.footer}>
       <Pressable accessibilityRole="button" accessibilityLabel={copy.store} onPress={() => onOpenStore(campaign.store)} style={styles.utility}>
-        <OutlineIcon name="user" size={20} color={colors.muted} /><Text style={styles.caption}>{copy.store}</Text></Pressable>
+        <OutlineIcon name="store" size={20} color={colors.ink} /><Text style={styles.caption}>{copy.store}</Text></Pressable>
       {primary ? <Pressable accessibilityRole="button" onPress={primary.onPress} style={({ pressed }) => [styles.primary, pressed && styles.pressed]}>
         <Text style={styles.primaryText}>{primary.label}</Text>{live ? <Text style={styles.primaryNote}>选规格 · 现在不付款</Text> : null}</Pressable>
         : <View style={[styles.primary, styles.primaryDisabled]}><Text style={[styles.primaryText, styles.primaryTextDisabled]}>{campaign.viewerReservation ? copy.waiting : copy.ended}</Text></View>}
     </View>
     <ReserveSheet key={campaign.viewerReservation ? JSON.stringify(campaign.viewerReservation) : "new"} visible={sheet} campaign={campaign} saving={detail.saving} error={detail.saveError}
-      onClose={() => setSheet(false)} onSave={async wanted => { if (await detail.reserve(wanted)) setSheet(false); }} />
-    <ShareSheet title={campaign.title} visible={share} onClose={() => setShare(false)} />
+      onClose={() => setSheet(false)} onSave={async wanted => {
+        const hadExisting = Boolean(campaign.viewerReservation);
+        if (await detail.reserve(wanted)) {
+          setSheet(false);
+          toast.show(wanted ? (hadExisting ? "预约规格已更新" : "预约成功，成团后将优先通知") : "已取消本次众筹预约", "success");
+        }
+      }} />
+    <ShareSheet title={campaign.title} coverUrl={campaign.coverUrl} authorName={campaign.store?.name ?? null} visible={share} onClose={() => setShare(false)} />
   </View>;
 }
 
@@ -115,9 +143,14 @@ function ReserveSheet({ visible, campaign, saving, error, onClose, onSave }: {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas }, content: { paddingBottom: spacing.lg }, loading: { padding: spacing.xl },
-  header: { position: "absolute", left: 0, right: 0, top: 0, paddingHorizontal: spacing.md, flexDirection: "row", justifyContent: "space-between" },
-  headerSolid: { position: "relative", backgroundColor: colors.surface },
+  header: { position: "absolute", left: 0, right: 0, top: 0, zIndex: 10, paddingHorizontal: spacing.sm, paddingVertical: spacing.xxs, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.xs },
+  headerRelative: { position: "relative" },
+  headerSolid: { backgroundColor: colors.surface, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
   headerButton: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
+  headerIconFrame: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  headerIconGlass: { backgroundColor: "rgba(17, 24, 39, 0.42)" },
+  headerTitle: { flex: 1, ...typography.heading, color: colors.ink, textAlign: "center" },
+  headerSpacer: { flex: 1 },
   hero: { height: 320, backgroundColor: colors.softFill },
   panel: { marginTop: -spacing.md, borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl, backgroundColor: colors.surface, padding: spacing.md },
   tags: { flexDirection: "row", gap: spacing.xs },

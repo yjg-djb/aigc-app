@@ -1,63 +1,158 @@
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
-import type { CommerceCartItem } from "../src/shared/commerce/commerceTypes";
+import type { CommerceAddress, CommerceCartItem, CommerceCartSnapshot } from "../src/shared/commerce/commerceTypes";
 import type { CommerceReadState } from "../src/shared/commerce/commerceReadState";
-import type { CommerceCartSnapshot } from "../src/shared/commerce/commerceTypes";
 import { ConnectedCartScreen } from "../src/features/commerce/ConnectedCartScreen";
 import { cartCopy } from "../src/shared/messages/cart";
 
-const boundary=vi.hoisted(()=>({state:{} as CommerceReadState<CommerceCartSnapshot>, busy:false, pending:false, execute:vi.fn(), retry:vi.fn(), designs:[] as {id:string;productName:string}[]}));
-vi.mock("../src/platform/auth/MobileSessionProvider",()=>({useMobileSession:()=>({status:"authenticated",sessionBinding:"synthetic-cart-account",signIn:vi.fn(),verify:vi.fn()})}));
-vi.mock("../src/features/commerce/useCommerceReads",()=>({useCommerceCart:()=>({state:boundary.state,retry:boundary.retry,authorityReceiver:{}})}));
-vi.mock("../src/features/commerce/useCommerceMutationController",()=>({useCommerceMutationController:()=>({busy:boundary.busy,canRetrySameKey:boundary.pending,feedback:{status:"idle"},execute:boundary.execute})}));
-vi.mock("../src/features/commerce/DesignerCartPanel",()=>({DesignerCartPanel:({emptyContent,onOpen}:{emptyContent?:ReactNode;onOpen:(item:unknown)=>void})=><div>{boundary.designs.length?boundary.designs.map(item=><button key={item.id} onClick={()=>onOpen(item)}>{item.productName}</button>):emptyContent}</div>}));
-vi.mock("../src/shared/accessibility/useReducedMotion",()=>({useReducedMotion:()=>true}));
-vi.mock("../src/shared/ui/DetailHeader",()=>({DetailHeader:({title}:{title:string})=><h1>{title}</h1>}));
-vi.mock("react-native",async()=>{
-  const native=await import("./native-test-boundary");
-  return {...native,Pressable:({onLongPress,...props}:Parameters<typeof native.Pressable>[0]&{onLongPress?:()=>void})=><button disabled={props.disabled} aria-label={props.accessibilityLabel} onClick={props.onPress} onContextMenu={onLongPress}>{props.children}</button>};
+const boundary = vi.hoisted(() => ({
+  state: {} as CommerceReadState<CommerceCartSnapshot>,
+  addressState: { status: "empty" } as CommerceReadState<readonly CommerceAddress[]>,
+  busy: false,
+  pending: false,
+  execute: vi.fn(),
+  retry: vi.fn(),
+  designs: [] as { id: string; productName: string }[],
+}));
+vi.mock("../src/platform/auth/MobileSessionProvider", () => ({ useMobileSession: () => ({ status: "authenticated", sessionBinding: "synthetic-cart-account", signIn: vi.fn(), verify: vi.fn() }) }));
+vi.mock("../src/features/commerce/useCommerceReads", () => ({
+  useCommerceCart: () => ({ state: boundary.state, retry: boundary.retry, authorityReceiver: {} }),
+  useCommerceAddresses: () => ({ state: boundary.addressState, retry: vi.fn(), authorityReceiver: {} }),
+}));
+vi.mock("../src/features/commerce/useCommerceMutationController", () => ({ useCommerceMutationController: () => ({ busy: boundary.busy, canRetrySameKey: boundary.pending, feedback: { status: "idle" }, execute: boundary.execute }) }));
+vi.mock("../src/features/commerce/DesignerCartPanel", () => ({ DesignerCartPanel: ({ emptyContent, onOpen }: { emptyContent?: ReactNode; onOpen: (item: unknown) => void }) => <div>{boundary.designs.length ? boundary.designs.map(item => <button key={item.id} onClick={() => onOpen(item)}>{item.productName}</button>) : emptyContent}</div> }));
+vi.mock("../src/features/content/PublicEntityDetailScreen", () => ({ PublicEntityDetailScreen: ({ entity }: { entity: { title: string } }) => <div>{entity.title}</div> }));
+vi.mock("../src/shared/accessibility/useReducedMotion", () => ({ useReducedMotion: () => true }));
+vi.mock("../src/shared/ui/DetailHeader", () => ({ DetailHeader: ({ title, right }: { title: string; right?: ReactNode }) => <div><h1>{title}</h1>{right}</div> }));
+vi.mock("react-native", async () => {
+  const native = await import("./native-test-boundary");
+  return {
+    ...native,
+    Modal: ({ visible, children }: { visible: boolean; children: ReactNode }) => visible ? <section role="dialog">{children}</section> : null,
+    Pressable: ({ onLongPress, ...props }: Parameters<typeof native.Pressable>[0] & { onLongPress?: () => void }) => (
+      <button disabled={props.disabled} aria-label={props.accessibilityLabel} onClick={props.onPress} onContextMenu={onLongPress}>{props.children}</button>
+    ),
+  };
 });
-const item=(id:string,name:string):CommerceCartItem=>({id,productId:id,variantId:null,quantity:1,customization:{},createdAt:"2026-10-07T00:00:00Z",updatedAt:"2026-10-07T00:00:00Z",
-  product:{id,name,coverUrl:null,basePrice:199,currency:"CNY",priceVersion:"v1"}});
-const items=[item("one","圆月吊坠项链"),item("two","极夜黑滑雪服")];
-const props=()=>({onBack:vi.fn(),onCheckout:vi.fn(),onMarket:vi.fn(),onOpenDesign:vi.fn()});
-beforeEach(()=>{boundary.state={status:"content",data:{items,version:"v1"}};boundary.busy=false;boundary.pending=false;boundary.designs=[];boundary.execute.mockReset().mockResolvedValue("success");});
+
+const item = (id: string, name: string, extra?: Partial<NonNullable<CommerceCartItem["product"]>>): CommerceCartItem => ({
+  id, productId: id, variantId: null, quantity: 1, customization: {}, createdAt: "2026-10-07T00:00:00Z", updatedAt: "2026-10-07T00:00:00Z",
+  product: { id, name, coverUrl: null, basePrice: 199, currency: "CNY", priceVersion: "v1", storeId: "store-1", storeName: "雪线户外", ...extra },
+});
+const items = [
+  item("one", "圆月吊坠项链", { storeId: "store-1", storeName: "微光首饰", variantName: "银色 · 40cm", shippingFee: 0, afterSalesSummary: "七天无理由退换", customizable: true }),
+  item("two", "极夜黑滑雪服", { storeId: "store-2", storeName: "雪线户外", variantName: "极夜黑 · L 码", shippingFee: 0 }),
+];
+const props = () => ({ onBack: vi.fn(), onCheckout: vi.fn(), onMarket: vi.fn(), onOpenDesign: vi.fn() });
+
+beforeEach(() => {
+  boundary.state = { status: "content", data: { items, version: "v1" } };
+  boundary.addressState = { status: "empty" };
+  boundary.busy = false;
+  boundary.pending = false;
+  boundary.designs = [];
+  boundary.execute.mockReset().mockResolvedValue("success");
+});
 afterEach(cleanup);
 
-it.each([false,true])("shows both item sources without category tabs from either entry (designs=%s)",initialDesigner=>{
-  boundary.designs=[{id:"design",productName:"我的定制夹克"}]; const callbacks=props(),view=render(<ConnectedCartScreen {...callbacks} initialDesigner={initialDesigner}/>);
-  view.rerender(<ConnectedCartScreen {...callbacks} initialDesigner={initialDesigner}/>);
+it.each([false, true])("shows both item sources without category tabs from either entry (designs=%s)", initialDesigner => {
+  boundary.designs = [{ id: "design", productName: "我的定制夹克" }];
+  const callbacks = props(), view = render(<ConnectedCartScreen {...callbacks} initialDesigner={initialDesigner} />);
+  view.rerender(<ConnectedCartScreen {...callbacks} initialDesigner={initialDesigner} />);
   expect(view.getAllByText("圆月吊坠项链")).toHaveLength(1);
   expect(view.getAllByText("我的定制夹克")).toHaveLength(1);
-  expect(view.queryByRole("tab")).toBeNull(); expect(view.queryByText("普通商品")).toBeNull();
-  expect(view.getByText("圆月吊坠项链")).toBeDefined(); fireEvent.click(view.getByText("我的定制夹克"));
-  expect(callbacks.onOpenDesign).toHaveBeenCalledWith(boundary.designs[0]); expect(callbacks.onCheckout).not.toHaveBeenCalled();
-  fireEvent.click(view.getByText("去结算")); expect(callbacks.onCheckout).toHaveBeenCalledOnce();
+  expect(view.queryByRole("tab")).toBeNull();
+  expect(view.queryByText("普通商品")).toBeNull();
+  expect(view.getByText("圆月吊坠项链")).toBeDefined();
+  fireEvent.click(view.getByText("我的定制夹克"));
+  expect(callbacks.onOpenDesign).toHaveBeenCalledWith(boundary.designs[0]);
+  expect(callbacks.onCheckout).not.toHaveBeenCalled();
+  fireEvent.click(view.getByText("去结算 (2)"));
+  expect(callbacks.onCheckout).toHaveBeenCalledOnce();
 });
-it("reveals only one ordinary item and forwards an explicit removal with its exact server identity",async()=>{
-  const view=render(<ConnectedCartScreen {...props()}/>);
-  fireEvent.contextMenu(view.getByRole("button",{name:items[0]!.product!.name}));
+
+it("reveals only one ordinary item and forwards an explicit removal with its exact server identity", async () => {
+  const view = render(<ConnectedCartScreen {...props()} />);
+  fireEvent.contextMenu(view.getByRole("button", { name: items[0]!.product!.name }));
   expect(boundary.execute).not.toHaveBeenCalled();
-  fireEvent.contextMenu(view.getByRole("button",{name:items[1]!.product!.name}));
-  expect(view.queryByRole("button",{name:cartCopy.removeItem(items[0]!.product!.name)})).toBeNull();
-  fireEvent.click(view.getByRole("button",{name:cartCopy.removeItem(items[1]!.product!.name)}));
-  await waitFor(()=>expect(boundary.execute).toHaveBeenCalledOnce());
-  expect(boundary.execute.mock.calls[0]![0]).toMatchObject({operation:"commerce-cart-delete",targetId:"two"});
-  // The UI never drops a row before the authoritative cart snapshot changes.
+  fireEvent.contextMenu(view.getByRole("button", { name: items[1]!.product!.name }));
+  expect(view.queryByRole("button", { name: cartCopy.removeItem(items[0]!.product!.name) })).toBeNull();
+  fireEvent.click(view.getByRole("button", { name: cartCopy.removeItem(items[1]!.product!.name) }));
+  await waitFor(() => expect(boundary.execute).toHaveBeenCalledOnce());
+  expect(boundary.execute.mock.calls[0]![0]).toMatchObject({ operation: "commerce-cart-delete", targetId: "two" });
   expect(view.getByText(items[1]!.product!.name)).toBeDefined();
 });
-it("locks checkout and quantity while the original mutation still needs recovery",()=>{
-  boundary.pending=true;const callbacks=props(),view=render(<ConnectedCartScreen {...callbacks}/>);
-  fireEvent.click(view.getByText("去结算")); fireEvent.click(view.getByRole("button",{name:cartCopy.more(items[0]!.product!.name)}));
-  expect(callbacks.onCheckout).not.toHaveBeenCalled();expect(boundary.execute).not.toHaveBeenCalled();
+
+it("locks checkout and quantity while the original mutation still needs recovery", () => {
+  boundary.pending = true;
+  const callbacks = props(), view = render(<ConnectedCartScreen {...callbacks} />);
+  fireEvent.click(view.getByText("去结算 (2)"));
+  fireEvent.click(view.getByRole("button", { name: cartCopy.more(items[0]!.product!.name) }));
+  expect(callbacks.onCheckout).not.toHaveBeenCalled();
+  expect(boundary.execute).not.toHaveBeenCalled();
 });
-it("keeps a design-only cart visible without an empty banner or ordinary checkout",()=>{
-  boundary.state={status:"empty"};boundary.designs=[{id:"design",productName:"我的定制夹克"}];
-  const view=render(<ConnectedCartScreen {...props()}/>);
-  expect(view.queryByText("购物车为空")).toBeNull();expect(view.queryByText("去结算")).toBeNull();expect(view.getByText("我的定制夹克")).toBeDefined();
+
+it("keeps a design-only cart visible without an empty banner or ordinary checkout", () => {
+  boundary.state = { status: "empty" };
+  boundary.designs = [{ id: "design", productName: "我的定制夹克" }];
+  const view = render(<ConnectedCartScreen {...props()} />);
+  expect(view.queryByText("购物车为空")).toBeNull();
+  expect(view.queryByText(/^去结算/)).toBeNull();
+  expect(view.getByText("我的定制夹克")).toBeDefined();
 });
-it("shows one empty state when both collections are empty",()=>{
-  boundary.state={status:"empty"};const view=render(<ConnectedCartScreen {...props()}/>);
+
+it("shows one empty state when both collections are empty", () => {
+  boundary.state = { status: "empty" };
+  const view = render(<ConnectedCartScreen {...props()} />);
   expect(view.getAllByText("购物车为空")).toHaveLength(1);
+});
+
+it("supports C1 store grouping, store-level selection, service tags, address pill, invalid items, and manage batch delete", async () => {
+  const onOpenProduct = vi.fn(), onOpenAddresses = vi.fn();
+  boundary.addressState = {
+    status: "content",
+    data: [{ id: "addr-1", recipient: "张三", phone: "13800138000", province: "广东省", city: "深圳市", district: "南山区", detail: "科技园 1 号", isDefault: true, createdAt: "2026-12-05T00:00:00Z", updatedAt: "2026-12-05T00:00:00Z" }],
+  };
+  const withInvalid = [
+    ...items,
+    item("three", "售罄限量帽", { storeId: "store-2", storeName: "雪线户外", available: false }),
+  ];
+  boundary.state = { status: "content", data: { items: withInvalid, version: "v2" } };
+  const callbacks = { ...props(), onOpenProduct, onOpenAddresses };
+  const view = render(<ConnectedCartScreen {...callbacks} />);
+
+  // Header shows active item count, default address pill, store names, spec pill, real service tags, and invalid card.
+  expect(view.getByText("购物车 (2)")).toBeDefined();
+  expect(view.getByText("收货至 南山区 科技园 1 号")).toBeDefined();
+  expect(view.getByText("微光首饰")).toBeDefined();
+  expect(view.getByText("雪线户外")).toBeDefined();
+  expect(view.getByText("银色 · 40cm")).toBeDefined();
+  expect(view.getByText("七天无理由")).toBeDefined();
+  expect(view.getByText("支持定制")).toBeDefined();
+  expect(view.getByText("失效商品 (1)")).toBeDefined();
+
+  fireEvent.click(view.getByRole("button", { name: cartCopy.openAddresses }));
+  expect(onOpenAddresses).toHaveBeenCalledOnce();
+
+  // Store-level checkbox toggles that store's items cleanly.
+  fireEvent.click(view.getByRole("button", { name: cartCopy.unselectStore("微光首饰") }));
+  fireEvent.click(view.getByText("去结算 (1)"));
+  expect(callbacks.onCheckout).toHaveBeenCalledExactlyOnceWith(["two"]);
+
+  // Unselecting remaining item disables checkout; select-all restores it.
+  fireEvent.click(view.getByRole("button", { name: cartCopy.unselectItem(items[1]!.product!.name) }));
+  expect((view.getByText("去结算").closest("button") as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.click(view.getByRole("button", { name: cartCopy.selectAll }));
+  expect((view.getByText("去结算 (2)").closest("button") as HTMLButtonElement).disabled).toBe(false);
+
+  // Tapping product opens detail.
+  fireEvent.click(view.getByRole("button", { name: cartCopy.openProduct(items[0]!.product!.name) }));
+  expect(onOpenProduct).toHaveBeenCalledExactlyOnceWith("one");
+
+  // Manage mode switches footer CTA to batch delete and removes all selected items via authoritative mutation.
+  fireEvent.click(view.getByText("管理"));
+  fireEvent.click(view.getByText("删除所选 (2)"));
+  await waitFor(() => expect(boundary.execute).toHaveBeenCalledTimes(2));
+  expect(boundary.execute.mock.calls.map(call => call[0].targetId)).toEqual(["one", "two"]);
 });

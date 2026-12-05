@@ -92,7 +92,7 @@ export function StoreEntityDetail({ entity, onBack, onOpenContent, onOpenProduct
           </Pressable> : null}
         </View>
         {follow.error ? <Text accessibilityLiveRegion="polite" style={styles.notice}>{follow.error}</Text> : null}
-        <Text style={styles.body}>{subtitle || copy.storeIntroductionMissing}</Text>
+        {subtitle && tab !== "about" ? <Text numberOfLines={2} style={styles.body}>{subtitle}</Text> : null}
         <View style={styles.stats}>
           {([["product", copy.tabs.product, counts?.products], ["content", copy.tabs.content, counts?.works]] as const).map(([target, label, value]) =>
             <Pressable key={target} accessibilityRole="button" accessibilityLabel={`${label} ${value ?? "—"}`} onPress={() => setTab(target)} style={({ pressed }) => [styles.stat, pressed && styles.pressed]}>
@@ -101,8 +101,10 @@ export function StoreEntityDetail({ entity, onBack, onOpenContent, onOpenProduct
           <View style={styles.stat}><Text style={styles.statValue}>{counts?.followers == null ? "—" : counts.followers.toLocaleString("zh-CN")}</Text><Text style={styles.meta}>粉丝</Text></View>
         </View>
         <View accessibilityRole="tablist" style={styles.tabs}>{(["product", "content", "about"] as const).map(key =>
-          <Pressable key={key} accessibilityRole="tab" accessibilityState={{ selected: tab === key }} onPress={() => setTab(key)} style={[styles.tab, tab === key && styles.activeTab]}>
-            <Text style={tab === key ? styles.label : styles.meta}>{copy.tabs[key]}</Text></Pressable>)}</View>
+          <Pressable key={key} accessibilityRole="tab" accessibilityState={{ selected: tab === key }} onPress={() => setTab(key)} style={styles.tab}>
+            <Text style={tab === key ? styles.label : styles.meta}>{copy.tabs[key]}</Text>
+            {tab === key ? <View style={styles.tabIndicator} /> : null}
+          </Pressable>)}</View>
       </View>
       {tab === "about" ? <View style={styles.about}><Text style={styles.heading}>{copy.storeAbout}</Text><Text style={styles.body}>{subtitle || copy.storeIntroductionMissing}</Text></View> : <View style={styles.results}>
         {tab === "product" ? <View style={styles.sortRow}>
@@ -111,7 +113,7 @@ export function StoreEntityDetail({ entity, onBack, onOpenContent, onOpenProduct
           <Pressable accessibilityRole="button" accessibilityLabel={sort === "price_asc" ? copy.priceDescending : copy.priceAscending} accessibilityState={{ selected: sort === "price_asc" || sort === "price_desc" }}
             onPress={() => setSort(sort === "price_asc" ? "price_desc" : "price_asc")} style={styles.sortButton}>
             <Text style={sort === "price_asc" || sort === "price_desc" ? styles.label : styles.meta}>{copy.sorts.price} {sort === "price_asc" ? "↑" : sort === "price_desc" ? "↓" : "↕"}</Text></Pressable>
-          {query ? <Pressable accessibilityRole="button" accessibilityLabel={copy.clearSearch} onPress={closeSearch} style={styles.queryChip}><Text numberOfLines={1} style={styles.meta}>“{query}” ✕</Text></Pressable> : null}
+          {query ? <Pressable accessibilityRole="button" accessibilityLabel={copy.clearSearch} onPress={closeSearch} style={styles.queryChip}><Text numberOfLines={1} style={[styles.meta, styles.queryChipText]}>“{query}”</Text><OutlineIcon name="close" size={14} color={colors.muted} /></Pressable> : null}
         </View> : null}
         {readStatus}
         {directory.state.status === "empty" ? <Text style={styles.empty}>{tab === "content" ? copy.noWorks : query ? copy.searchEmpty : copy.noProducts}</Text> : null}
@@ -161,10 +163,12 @@ const styles = StyleSheet.create({
   stat: { flex: 1, minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
   statValue: { ...typography.heading, color: colors.ink },
   tabs: { flexDirection: "row", marginTop: spacing.xs, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
-  tab: { flex: 1, minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center" }, activeTab: { borderBottomWidth: 2, borderBottomColor: colors.ink },
+  tab: { flex: 1, minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
+  tabIndicator: { position: "absolute", bottom: 0, width: 28, height: 2.5, borderRadius: 2, backgroundColor: colors.ink },
   sortRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   sortButton: { minHeight: touchTargets.minimum, justifyContent: "center", paddingHorizontal: spacing.xs },
-  queryChip: { marginLeft: "auto", maxWidth: 140, minHeight: 30, borderRadius: radii.pill, backgroundColor: colors.surface, paddingHorizontal: spacing.sm, justifyContent: "center" },
+  queryChip: { marginLeft: "auto", maxWidth: 152, minHeight: 30, borderRadius: radii.pill, backgroundColor: colors.surface, paddingHorizontal: spacing.sm, flexDirection: "row", alignItems: "center", gap: spacing.xxs },
+  queryChipText: { flexShrink: 1 },
   about: { margin: spacing.md, marginBottom: 0, padding: spacing.md, minHeight: 116, borderRadius: radii.xl, backgroundColor: colors.surface },
   results: { padding: spacing.md, paddingTop: spacing.xs, gap: spacing.sm },
   loading: { padding: spacing.lg },

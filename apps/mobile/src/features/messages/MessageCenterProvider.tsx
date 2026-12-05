@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import { useScreenActivity, useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx";
 import { createScreenRequestGate } from "../../platform/navigation/screenRequestGate.ts";
@@ -6,9 +6,10 @@ import { mobileApi } from "../../shared/api/mobileApi.ts";
 import { createMessageCenterRepository } from "../../shared/messages/messageCenterRepository.ts";
 import type { MessageFilter, MessageSummary } from "../../shared/messages/messageCenterTypes.ts";
 import { messageCenterCopy as copy } from "../../shared/messages/messageCenterCopy.ts";
+import { MessageCenterContext } from "./messageCenterContext.ts";
 
 export type PendingMessage = { readonly key: string; readonly body: string; readonly status: "sending" | "unconfirmed" };
-type State = {
+export type MessageCenterState = {
   readonly summary: MessageSummary | null; readonly summaryError: boolean; readonly binding: string | null; readonly enabled: boolean;
   readonly disabledReason: string | null;
   readonly pending: Readonly<Record<string, PendingMessage>>;
@@ -17,7 +18,6 @@ type State = {
   readInboxOffset(): number; rememberInboxOffset(value: number): void;
   refresh(): Promise<boolean>; setPending(id: string, value: PendingMessage | null): void;
 };
-const MessageCenterContext = createContext<State | null>(null);
 
 /** One account-owned unread source. Route components own only their visible server projections. */
 export function MessageCenterProvider({ children }: { readonly children: ReactNode }) {
