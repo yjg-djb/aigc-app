@@ -11,7 +11,7 @@ import type { PublicContent } from "../../shared/content/publicContentTypes.ts";
 import { commentsMediaLayout } from "./commentsMediaLayout.ts";
 import { useKeyboardLift } from "../../shared/layout/useKeyboardHeight.ts";
 import { colors, motion, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
-import { FigmaIcon } from "../../shared/ui/FigmaIcon.tsx";
+import { OutlineIcon } from "../../shared/ui/OutlineIcon.tsx";
 import { AppIcon } from "../../shared/ui/AppIcon.tsx";
 import { ContentMutationFeedbackView } from "./ContentMutationFeedbackView.tsx";
 import { usePublicContentComments } from "./usePublicContentComments.ts";
@@ -119,7 +119,7 @@ export function PublicContentCommentsSheet({ content, visible, onClose, onConten
           <View style={styles.handle} />
           <View style={styles.header}>
             <Text accessibilityRole="header" style={styles.title}>评论 {content.metrics.comments}</Text>
-            <Pressable accessibilityLabel="关闭" accessibilityRole="button" hitSlop={touchTargets.compactIconHitSlop} onPress={onClose} style={({ pressed }) => [styles.close, pressed && styles.pressed]}><AppIcon color={colors.muted} name="close" size={17} /></Pressable>
+            <Pressable accessibilityLabel="关闭" accessibilityRole="button" hitSlop={touchTargets.compactIconHitSlop} onPress={onClose} style={({ pressed }) => [styles.close, pressed && styles.pressed]}><AppIcon color={colors.ink} name="close" size={20} /></Pressable>
           </View>
 
           {comments.mutation.feedback.status === "failure" ? <ContentMutationFeedbackView feedback={comments.mutation.feedback} onAuthenticate={() => { onClose(); void comments.authenticate(); }} onRetry={() => void retryMutation()} /> : null}
@@ -152,7 +152,7 @@ export function PublicContentCommentsSheet({ content, visible, onClose, onConten
             <View pointerEvents="none" style={styles.composerBackdrop} />
             <TextInput accessibilityLabel="评论内容" editable={authenticated && !busy && !retryPendingComment} maxLength={1_000} multiline onChangeText={setDraft} placeholder={authenticated ? "说点什么…" : "登录后评论"} placeholderTextColor={colors.quiet} style={styles.input} value={draft} />
             {authenticated
-              ? <Pressable accessibilityRole="button" accessibilityState={{ disabled: !draft.trim() || busy }} disabled={!draft.trim() || busy} onPress={() => void submit()} accessibilityLabel={comments.mutation.busy ? "提交中" : retryPendingComment ? "重试发送评论" : "提交评论"} style={[styles.sendTarget, (!draft.trim() || busy) && styles.sendDisabled]}><View style={styles.sendSurface}>{comments.mutation.busy ? <ActivityIndicator color={colors.inverse} /> : <FigmaIcon name="send-glyph" size={20} color={colors.inverse} />}</View></Pressable>
+              ? <Pressable accessibilityRole="button" accessibilityState={{ disabled: !draft.trim() || busy }} disabled={!draft.trim() || busy} onPress={() => void submit()} accessibilityLabel={comments.mutation.busy ? "提交中" : retryPendingComment ? "重试发送评论" : "提交评论"} style={[styles.sendTarget, (!draft.trim() || busy) && styles.sendDisabled]}><View style={styles.sendSurface}>{comments.mutation.busy ? <ActivityIndicator color={colors.inverse} /> : <OutlineIcon name="send" size={20} color={colors.inverse} />}</View></Pressable>
               : <Pressable accessibilityRole="button" disabled={comments.sessionBusy} onPress={() => { onClose(); void comments.authenticate(); }} style={[styles.send, comments.sessionBusy && styles.sendDisabled]}><Text style={styles.sendText}>登录</Text></Pressable>}
           </Animated.View>
         </View>

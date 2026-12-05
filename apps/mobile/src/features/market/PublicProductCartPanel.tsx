@@ -10,11 +10,12 @@ import { formatMoney } from "../../shared/commerce/money.ts";
 
 type Controller = ReturnType<typeof usePublicProductCart>;
 
-export function PublicProductCartPanel({ controller, onOpenAccount, onBuyNow, onRefreshProduct, product, purchaseMode = false, pendingLabel = "请选择规格" }: {
+export function PublicProductCartPanel({ controller, onOpenAccount, onBuyNow, onRefreshProduct, onAdded, product, purchaseMode = false, pendingLabel = "请选择规格" }: {
   readonly controller: Controller;
   readonly onOpenAccount: () => void;
   readonly onBuyNow: () => void;
   readonly onRefreshProduct: () => void;
+  readonly onAdded?: () => void;
   readonly product: PublicProduct;
   readonly purchaseMode?: boolean;
   /** Names what is still missing, such as 请选择尺码. */
@@ -27,7 +28,7 @@ export function PublicProductCartPanel({ controller, onOpenAccount, onBuyNow, on
     purchasing.current = true;
     onBuyNow();
   };
-  const action = resolveAction(controller, onOpenAccount, onBuyNow, onRefreshProduct, purchaseMode, pendingLabel);
+  const action = resolveAction(controller, onOpenAccount, onBuyNow, onRefreshProduct, onAdded, purchaseMode, pendingLabel);
 
   return (
     <View style={styles.card}>
@@ -77,7 +78,7 @@ export function PublicProductVariantChoice({ variant, currency, disabled, select
   );
 }
 
-function resolveAction(controller: Controller, onOpenAccount: () => void, onBuyNow: () => void, onRefreshProduct: () => void, purchaseMode: boolean, pendingLabel: string): {
+function resolveAction(controller: Controller, onOpenAccount: () => void, onBuyNow: () => void, onRefreshProduct: () => void, onAdded: (() => void) | undefined, purchaseMode: boolean, pendingLabel: string): {
   readonly label: string;
   readonly status: string;
   readonly hint: string;
@@ -107,7 +108,7 @@ function resolveAction(controller: Controller, onOpenAccount: () => void, onBuyN
   if (controller.mutation.feedback.status === "failure" && controller.mutation.feedback.retryPolicy === "refresh") {
     return { label: "重新读取商品详情", status: "请重新核对规格、库存和价格。", hint: "重新读取服务端商品详情", disabled: false, secondary: true, onPress: onRefreshProduct };
   }
-  return { label: controller.mutation.busy ? "正在加入…" : purchaseMode ? copy.continuePurchase : copy.add, status: "购物车已更新。", hint: purchaseMode ? copy.purchaseHint : "加入购物车并确认结果", disabled: controller.mutation.busy, secondary: false, onPress: () => void controller.add() };
+  return { label: controller.mutation.busy ? "正在加入…" : purchaseMode ? copy.continuePurchase : copy.add, status: "购物车已更新。", hint: purchaseMode ? copy.purchaseHint : "加入购物车并确认结果", disabled: controller.mutation.busy, secondary: false, onPress: () => { void controller.add().then(outcome => { if (outcome === "success") onAdded?.(); }); } };
 }
 
 function formatAmount(amount: number, currency: string): string {

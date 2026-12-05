@@ -94,6 +94,8 @@ it("the plus cart control opens specifications and only adds, never navigates", 
   fireEvent.click(view.getByRole("button", { name: "加入购物车" }));
   const actions = view.getAllByRole("button", { name: "加入购物车" }); fireEvent.click(actions[actions.length - 1]!);
   await waitFor(() => expect(boundary.add).toHaveBeenCalledOnce());
+  await waitFor(() => expect(view.queryByText("选择规格")).toBeNull());
+  expect(view.getByTestId("add-cart-toast").textContent).toContain("已加入购物车");
   expect(cb.onBuyNow).not.toHaveBeenCalled(); expect(cb.onOpenCart).not.toHaveBeenCalled();
 });
 it("existing cart items cannot be added twice", () => {
@@ -107,7 +109,9 @@ it("failed add remains retryable on the specification sheet", async () => {
   fireEvent.click(view.getByRole("button", { name: "加入购物车" }));
   fireEvent.click(view.getAllByRole("button", { name: "加入购物车" }).at(-1)!);
   await waitFor(() => expect(boundary.add).toHaveBeenCalledOnce());
-  expect(view.getByText("选择规格")).toBeDefined(); expect(cb.onBuyNow).not.toHaveBeenCalled(); expect(cb.onOpenCart).not.toHaveBeenCalled();
+  expect(view.getByText("选择规格")).toBeDefined();
+  expect(view.queryByTestId("add-cart-toast")).toBeNull();
+  expect(cb.onBuyNow).not.toHaveBeenCalled(); expect(cb.onOpenCart).not.toHaveBeenCalled();
 });
 
 it("shows authoritative information and honest empty reviews without a duplicate specification entry", () => {

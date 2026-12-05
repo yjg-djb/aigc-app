@@ -91,11 +91,19 @@ export function CanvasDisplayControls<T extends DisplayItem>({ client, catalog, 
   const columns = layout.isLargeText ? 1 : 2;
   const grid = useProductGrid(columns);
   const retry = () => { if (!client) onOpenAccount(); else catalog.refresh(); };
-  const sourceTabs = <View accessibilityRole="tablist" style={styles.tabs}>{[copy.source, copy.favorites, copy.cart].map((name, index) =>
-    <Pressable key={name} accessibilityRole="tab" accessibilityLabel={name} accessibilityState={{ selected: tab === index }}
-      onPress={() => catalog.changeSource(tryOnSources[index]!)} style={[styles.tab, layout.isLargeText && styles.tabLargeText, tab === index && styles.activeTab]}>
-      <Text style={[styles.tabText, tab === index && styles.activeText]}>{name}</Text><Text style={[styles.count, tab === index && styles.activeText]}>{counts[index]}</Text>
-    </Pressable>)}</View>;
+  const sourceTabs = <View accessibilityRole="tablist" style={styles.tabs}>{[copy.source, copy.favorites, copy.cart].map((name, index) => {
+    const selected = tab === index;
+    return <Pressable key={name} accessibilityRole="tab" accessibilityLabel={name} accessibilityState={{ selected }}
+      onPress={() => catalog.changeSource(tryOnSources[index]!)} style={({ pressed }) => [styles.tab, layout.isLargeText && styles.tabLargeText, pressed && styles.pressed]}>
+      <View style={styles.tabInner}>
+        <View style={styles.tabLabelRow}>
+          <Text style={[styles.tabText, selected && styles.activeText]}>{name}</Text>
+          <Text style={[styles.count, selected && styles.activeCount]}>{counts[index]}</Text>
+        </View>
+        {selected ? <View style={styles.tabUnderline} /> : null}
+      </View>
+    </Pressable>;
+  })}</View>;
   return <>{layout.isLargeText ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabScroller}>{sourceTabs}</ScrollView> : sourceTabs}
     <FlatList<T> onLayout={grid.onLayout} key={`${catalog.activeSource}-${columns}`} style={styles.scroll} contentContainerStyle={styles.content} data={page.items} numColumns={columns} keyExtractor={item => item.id}
       columnWrapperStyle={columns === 2 ? styles.workRow : undefined} initialNumToRender={4} windowSize={3}
@@ -119,12 +127,17 @@ export function CanvasDisplayControls<T extends DisplayItem>({ client, catalog, 
 export { CanvasModelSettings } from "./CanvasModelSettings.tsx";
 const styles = StyleSheet.create({
   scroll: { flex: 1 }, content: { paddingTop: 8, paddingBottom: 10 },
-  tabs: { flexDirection: "row", backgroundColor: colors.surface, padding: spacing.xxs },
-  tab: { flex: 1, minHeight: touchTargets.minimum, alignItems: "center", alignContent: "center", justifyContent: "center", borderRadius: radii.pill, flexDirection: "row", gap: spacing.xxs, flexWrap: "wrap" },
+  tabs: { flexDirection: "row", borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
+  tab: { flex: 1, minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
+  tabInner: { position: "relative", minHeight: touchTargets.minimum, paddingHorizontal: 2, alignItems: "center", justifyContent: "center" },
+  tabLabelRow: { flexDirection: "row", alignItems: "baseline", gap: spacing.xxs },
+  tabUnderline: { position: "absolute", left: 4, right: 4, bottom: 0, height: 2.5, borderRadius: 1.5, backgroundColor: colors.ink },
   tabScroller: { flexGrow: 0, flexShrink: 0 },
-  tabLargeText: { flex: 0, flexWrap: "nowrap", paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
-  tabText: { ...typography.label, color: colors.muted }, count: { ...typography.utility, color: colors.muted },
-  activeTab: { backgroundColor: colors.ink }, activeText: { color: colors.inverse },
+  tabLargeText: { flex: 0, paddingHorizontal: spacing.md },
+  tabText: { ...typography.label, color: colors.muted, fontWeight: "600" },
+  count: { ...typography.utility, color: colors.muted, fontWeight: "600" },
+  activeText: { color: colors.ink, fontWeight: "800" },
+  activeCount: { color: colors.secondaryInk, fontWeight: "700" },
   settings: { borderRadius: radii.xl, backgroundColor: colors.surface, padding: spacing.sm, gap: spacing.xs },
   title: { ...typography.small, fontWeight: "800", color: colors.ink }, heading: { ...typography.heading, color: colors.ink },
   body: { ...typography.small, color: colors.secondaryInk }, choices: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
@@ -140,7 +153,7 @@ const styles = StyleSheet.create({
   previewRetry: { minHeight: touchTargets.minimum, paddingHorizontal: spacing.sm, justifyContent: "center" },
   pressed: { opacity: 0.72 },
   selectTarget: { position: "absolute", right: spacing.xs, bottom: spacing.xs, width: touchTargets.minimum, height: touchTargets.minimum, justifyContent: "center", alignItems: "center" },
-  selectMark: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.glass, alignItems: "center", justifyContent: "center" },
-  selectMarkActive: { backgroundColor: colors.ink }, workFooter: { minHeight: 60, padding: spacing.sm, paddingRight: touchTargets.minimum + spacing.sm }, workAction: { ...typography.utility, color: colors.ink, fontWeight: "900", marginTop: spacing.xxs },
+  selectMark: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.raisedSurface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, alignItems: "center", justifyContent: "center" },
+  selectMarkActive: { backgroundColor: colors.ink, borderColor: colors.ink }, workFooter: { minHeight: 60, padding: spacing.sm, paddingRight: touchTargets.minimum + spacing.sm }, workAction: { ...typography.utility, color: colors.ink, fontWeight: "900", marginTop: spacing.xxs },
   empty: { flex: 1, minHeight: 150, alignItems: "center", justifyContent: "center", padding: spacing.md, gap: spacing.sm },
 });

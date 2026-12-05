@@ -131,19 +131,22 @@ export function ViewingHistoryScreen({ state, onBack, onChangeState, onOpenProdu
 
       {state.searchVisible ? (
         <View style={styles.searchRow}>
-          <TextInput
-            accessibilityLabel={copy.searchPlaceholder}
-            autoFocus
-            clearButtonMode="while-editing"
-            maxLength={80}
-            onChangeText={(query) => updateState({ query })}
-            onSubmitEditing={() => Keyboard.dismiss()}
-            placeholder={copy.searchPlaceholder}
-            placeholderTextColor={colors.muted}
-            returnKeyType="search"
-            style={styles.searchInput}
-            value={state.query}
-          />
+          <View style={styles.searchBox}>
+            <OutlineIcon name="search" size={18} color={colors.muted} />
+            <TextInput
+              accessibilityLabel={copy.searchPlaceholder}
+              autoFocus
+              clearButtonMode="while-editing"
+              maxLength={80}
+              onChangeText={(query) => updateState({ query })}
+              onSubmitEditing={() => Keyboard.dismiss()}
+              placeholder={copy.searchPlaceholder}
+              placeholderTextColor={colors.muted}
+              returnKeyType="search"
+              style={styles.searchInput}
+              value={state.query}
+            />
+          </View>
           <Pressable accessibilityRole="button" onPress={closeSearch} style={({ pressed }) => [styles.cancelSearch, pressed && styles.pressed]}>
             <Text style={styles.cancelSearchText}>{copy.cancelSearch}</Text>
           </Pressable>
@@ -261,7 +264,8 @@ const styles = StyleSheet.create({
   headerAction: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
   backAction: { marginRight: spacing.xs },
   searchRow: { minHeight: 56, paddingHorizontal: spacing.md, paddingVertical: spacing.xs, backgroundColor: colors.surface, flexDirection: "row", alignItems: "center", borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
-  searchInput: { flex: 1, minHeight: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.raisedSurface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, paddingHorizontal: spacing.md, ...typography.body, color: colors.ink },
+  searchBox: { flex: 1, minHeight: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.raisedSurface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, paddingHorizontal: spacing.sm, flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  searchInput: { flex: 1, minWidth: 0, minHeight: touchTargets.minimum, paddingVertical: 0, ...typography.body, color: colors.ink },
   cancelSearch: { minWidth: 52, minHeight: touchTargets.minimum, marginLeft: spacing.xs, alignItems: "center", justifyContent: "center" },
   cancelSearchText: { ...typography.body, color: colors.ink, fontWeight: "700" },
   primaryTabs: { minHeight: 56, backgroundColor: colors.surface, flexDirection: "row", borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },

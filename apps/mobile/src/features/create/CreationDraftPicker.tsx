@@ -26,7 +26,7 @@ export function CreationDraftPicker({ registry, onSelect, onClose }: { registry:
   }, [registry, cursor, revision]);
   return <View style={styles.screen} accessibilityViewIsModal>
     <View style={styles.header}><Text accessibilityRole="header" style={styles.title}>{copy.open}</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel={copy.close} onPress={onClose} style={({ pressed }) => [styles.action, pressed && styles.pressed]}><OutlineIcon name="close" /></Pressable></View>
+      <Pressable accessibilityRole="button" accessibilityLabel={copy.close} onPress={onClose} style={({ pressed }) => [styles.action, pressed && styles.pressed]}><OutlineIcon name="close" size={20} /></Pressable></View>
     <FlatList data={state.items} keyExtractor={item => item.sessionId} contentContainerStyle={styles.list}
       renderItem={({ item }) => <Pressable accessibilityRole="button" accessibilityLabel={`${item.template.title}，${item.summary}`} onPress={() => onSelect(item)} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
         {item.coverUrl ? <RemoteImage uri={item.coverUrl} label={`${item.template.title}商品图`} usage="thumbnail" resizeMode="cover" style={styles.thumb} /> : <OutlineIcon name="draft" />}<View style={styles.body}><Text style={styles.label}>{item.template.title}</Text><Text numberOfLines={2} style={styles.meta}>{item.summary || copy.unnamed}</Text>

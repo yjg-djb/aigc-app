@@ -5,9 +5,11 @@ import { useRecommendationFeedback } from "./useRecommendationFeedback.ts";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import type { PublicContent } from "../../shared/content/publicContentTypes.ts";
+import { cleanPublicContentBody } from "../../shared/content/storyBody.ts";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion.ts";
 import { brandGradients, colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
-import { AppIcon, type AppIconName } from "../../shared/ui/AppIcon.tsx";
+import { AppIcon } from "../../shared/ui/AppIcon.tsx";
+import { OutlineIcon, type OutlineIconName } from "../../shared/ui/OutlineIcon.tsx";
 import { ShareSheet } from "../../shared/ui/ShareSheet.tsx";
 import { PublicContentCommentsSheet } from "../content/PublicContentCommentsSheet.tsx";
 import { commentsMediaLayout } from "../content/commentsMediaLayout.ts";
@@ -115,6 +117,7 @@ export const PublicStoryPage = memo(function PublicStoryPage({ playbackMemory, o
     setFeedbackVisible(false);
     void operation();
   };
+  const displayBody = cleanPublicContentBody(content.body);
   return <View ref={page} collapsable={false} style={[styles.page, { height }]} testID="public-story-page">
     <Animated.View testID="story-media-frame" collapsable={false} style={[StyleSheet.absoluteFill, mediaStyle]}>
       <StoryMedia key={`${content.id}:${content.publicationVersion}:${content.videoUrl}`} content={content} active={active} current={current} inWindow={inWindow} obscured={mediaObscured} memory={playbackMemory} onProgress={recommendation.onProgress} onFeedback={content.recommendation&&onDismissed?()=>setOptionsVisible(true):undefined} />
@@ -128,23 +131,23 @@ export const PublicStoryPage = memo(function PublicStoryPage({ playbackMemory, o
       </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel={content.viewer.followingAuthor ? copy.followed : copy.follow} accessibilityState={{ disabled: followDisabled, selected: content.viewer.followingAuthor }} disabled={followDisabled} onPress={() => run(actions.toggleFollow)} style={styles.followAction}><View style={styles.followBadge}><AppIcon name={content.viewer.followingAuthor ? "check" : "plus"} color={colors.inverse} size={14} /></View></Pressable>
       </View>
-      <RailAction name="favorite" label={content.viewer.liked ? copy.unlike : copy.like} count={content.metrics.likes} word={copy.like} selected={content.viewer.liked} disabled={likeDisabled} onPress={() => run(actions.toggleLike)} />
-      <RailAction name="comment" label={copy.comment} count={content.metrics.comments} word={copy.comment} onPress={openComments} />
-      <RailAction name="bookmark" label={content.viewer.saved ? copy.unsave : copy.save} count={content.metrics.saves} word={copy.save} selected={content.viewer.saved} disabled={saveDisabled} onPress={() => run(actions.toggleSave)} />
-      <RailAction name="share" label={copy.share} count={content.metrics.shares} word={copy.share} onPress={() => setShareVisible(true)} />
+      <RailAction icon="railHeart" activeColor={colors.railLike} label={content.viewer.liked ? copy.unlike : copy.like} count={content.metrics.likes} word={copy.like} selected={content.viewer.liked} disabled={likeDisabled} onPress={() => run(actions.toggleLike)} />
+      <RailAction icon="railComment" label={copy.comment} count={content.metrics.comments} word={copy.comment} onPress={openComments} />
+      <RailAction icon="railStar" activeColor={colors.gold} label={content.viewer.saved ? copy.unsave : copy.save} count={content.metrics.saves} word={copy.save} selected={content.viewer.saved} disabled={saveDisabled} onPress={() => run(actions.toggleSave)} />
+      <RailAction icon="railShare" label={copy.share} count={content.metrics.shares} word={copy.share} onPress={() => setShareVisible(true)} />
     </ScrollView>
     <View style={styles.bottom} accessibilityElementsHidden={relatedProductsOpen} importantForAccessibility={relatedProductsOpen ? "no-hide-descendants" : "auto"}>
       <ScrollView style={styles.captionScroll} contentContainerStyle={styles.caption}>
         <Pressable accessibilityRole="button" accessibilityLabel={`打开${content.author.name}的主页`} onPress={() => setAuthorVisible(true)} style={styles.authorLink}><Text style={styles.author}>@{content.author.name}</Text></Pressable>
         <Pressable accessibilityRole="button" accessibilityHint={copy.detailsHint} onPress={() => onOpenContent(content.id)} style={styles.captionAction}>
           <Text style={styles.title}>{content.title}</Text>
-          {content.body ? <Text numberOfLines={3} style={styles.body}>{content.body}</Text> : null}
+          {displayBody ? <Text numberOfLines={3} style={styles.body}>{displayBody}</Text> : null}
         </Pressable>
       </ScrollView>
       {actions.mutation.feedback.status === "failure" ? <Pressable accessibilityRole="button" disabled={actions.sessionBusy} onPress={() => pendingOperation ? run(actions.mutation.retry) : setFeedbackVisible(true)} style={styles.feedbackButton}><Text accessibilityLiveRegion="polite" style={styles.muted}>{pendingOperation ? pendingLabel : copy.feedback}</Text></Pressable> : null}
       {content.relatedProductIds.length ? <View style={{ height: barHeight }} /> : null}
     </View>
-    {content.relatedProductIds.length ? <RelatedProductsSheet mode={relatedProductsMode}
+    {content.relatedProductIds.length ? <RelatedProductsSheet active={active && foreground} mode={relatedProductsMode}
       productIds={content.relatedProductIds} onBarHeight={setBarHeight}
       onChangeMode={onChangeRelatedMode} onClose={onCloseRelatedProducts}
       onOpenProduct={id=>{recommendation.onProductOpened();onOpenProduct(id);}} /> : null}
@@ -171,10 +174,17 @@ export const PublicStoryPage = memo(function PublicStoryPage({ playbackMemory, o
 });
 
 /** A zero (or unknown) count shows the action word instead of "0"; the spoken label keeps the real count. */
-function RailAction({ name, label, count, word, selected = false, disabled = false, onPress }: {
-  readonly name: AppIconName; readonly label: string; readonly count: number | null; readonly word: string; readonly selected?: boolean; readonly disabled?: boolean; readonly onPress: () => void;
+function RailAction({ icon, activeColor = colors.railLike, label, count, word, selected = false, disabled = false, onPress }: {
+  readonly icon: OutlineIconName; readonly activeColor?: string; readonly label: string; readonly count: number | null; readonly word: string; readonly selected?: boolean; readonly disabled?: boolean; readonly onPress: () => void;
 }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={count === null ? label : `${label}，${count}`} accessibilityState={{ selected, disabled }} disabled={disabled} onPress={onPress} style={({ pressed }) => [styles.railAction, pressed && styles.pressed]}><AppIcon name={name} color={selected ? colors.rose : colors.inverse} filled={selected} size={30} /><Text style={styles.railText}>{count ? formatCount(count) : word}</Text></Pressable>;
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={count === null ? label : `${label}，${count}`} accessibilityState={{ selected, disabled }} disabled={disabled} onPress={onPress} style={({ pressed }) => [styles.railAction, pressed && styles.pressed]}>
+      <View style={styles.railIconShadow}>
+        <OutlineIcon name={icon} color={selected ? activeColor : colors.inverse} size={30} />
+      </View>
+      <Text style={styles.railText}>{count ? formatCount(count) : word}</Text>
+    </Pressable>
+  );
 }
 function formatCount(value: number): string { return value >= 10000 ? `${(value / 10000).toFixed(1)}万` : String(value); }
 const styles = StyleSheet.create({
@@ -183,12 +193,13 @@ const styles = StyleSheet.create({
   videoNotice: { ...typography.small, color: colors.inverse, padding: spacing.md, marginTop: 48 },
   railScroll: { position: "absolute", zIndex: 1, right: spacing.xs, top: "34%", width: 58 },
   rail: { flexGrow: 1, justifyContent: "flex-end", alignItems: "center", gap: spacing.xs, paddingVertical: spacing.xs },
-  railAction: { minWidth: touchTargets.minimum, minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center", gap: spacing.xxs, paddingVertical: 0 },
-  railText: { ...typography.label, color: colors.inverse, textAlign: "center" },
-  avatarAction: { width: 52, height: touchTargets.minimum + 24, alignItems: "center" }, avatarLink: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center" }, avatar: { width: 46, height: 46, borderRadius: 23, borderWidth: 2, borderColor: colors.inverse },
+  railAction: { minWidth: touchTargets.minimum, minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center", gap: 3, paddingVertical: 0 },
+  railIconShadow: { shadowColor: "#000000", shadowOpacity: 0.42, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 3 },
+  railText: { ...typography.label, color: colors.inverse, textAlign: "center", textShadowColor: "rgba(0,0,0,0.58)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 },
+  avatarAction: { width: 52, height: touchTargets.minimum + 24, alignItems: "center" }, avatarLink: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center", shadowColor: "#000000", shadowOpacity: 0.3, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 3 }, avatar: { width: 46, height: 46, borderRadius: 23, borderWidth: 2, borderColor: colors.inverse },
   avatarPlaceholder: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.darkGlass, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: colors.inverse },
   followAction: { position: "absolute", top: touchTargets.minimum - 12, width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "flex-start" },
-  followBadge: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.rose, borderWidth: 1.5, borderColor: colors.inverse, alignItems: "center", justifyContent: "center" },
+  followBadge: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.railLike, borderWidth: 1.5, borderColor: colors.inverse, alignItems: "center", justifyContent: "center" },
   authorLink: { minHeight: touchTargets.minimum, justifyContent: "center", alignSelf: "flex-start" }, authorScreen: { flex: 1, backgroundColor: colors.canvas },
   inverse: { ...typography.heading, color: colors.inverse }, muted: { ...typography.small, color: colors.inverseMuted },
   bottom: { position: "absolute", left: 0, right: 0, bottom: 0, maxHeight: "46%" },

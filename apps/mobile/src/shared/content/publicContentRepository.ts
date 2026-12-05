@@ -37,6 +37,7 @@ export type CreatePublicContentRepositoryOptions = {
 export interface PublicContentRepository {
   listRecommended(input?: PublicContentFeedInput): Promise<PublicContentPresentationRead<PublicContentFeedPage>>;
   listFollowing(input?: PublicContentFeedInput): Promise<PublicContentPresentationRead<PublicContentFeedPage>>;
+  listSaved(input?: PublicContentFeedInput): Promise<PublicContentAuthorityRead<PublicContentFeedPage>>;
   getContent(contentId: string): Promise<PublicContentPresentationRead<PublicContent>>;
   getContentAuthority(contentId: string): Promise<PublicContentAuthorityRead<PublicContent>>;
   listComments(contentId: string, input?: PublicContentFeedInput): Promise<PublicContentPresentationRead<PublicContentCommentPage>>;
@@ -313,6 +314,20 @@ export function createPublicContentRepository(
 
     async listFollowing(input = {}) {
       return listFeed("following", input);
+    },
+
+    async listSaved(input = {}) {
+      const limit = normalizedLimit(input.limit);
+      const cursor = input.cursor ?? null;
+      const parameters = new URLSearchParams({ limit: String(limit) });
+      if (cursor) parameters.set("cursor", cursor);
+      const read = await verifiedAuthorityRead(
+        client,
+        `/api/content/saves?${parameters.toString()}`,
+        "content-saves",
+        (payload) => validatedFeedPage(decodePublicContentFeed(payload), limit, cursor),
+      );
+      return { ...read, value: { ...read.value, items: read.value.items.map((item) => normalizeContentAssets(item, publicAssetOrigin)) } };
     },
 
     async getContent(contentIdInput) {

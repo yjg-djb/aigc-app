@@ -89,14 +89,15 @@ it("closes address selection before managing addresses and cancels without selec
   expect(trigger.disabled).toBe(true); fireEvent.click(trigger); expect(view.queryByRole("dialog")).toBeNull();
 });
 
-it("dispatches all six profile feature destinations as a normal page with a back control", () => {
+it("dispatches active profile feature destinations as a normal page with a back control and hides wallet for now", () => {
   const onFeature = vi.fn(), onBack = vi.fn();
   const view = render(<ProfileDestinations destination="features" notifications={notifications} onFeature={onFeature} onBack={onBack} />);
-  const entries = [["我的订单", "orders"], ["浏览记录", "history"], ["我的钱包", "wallet"], ["消息中心", "messages"], ["我的收藏", "saved"], ["账号设置", "account"]] as const;
+  expect(view.queryByRole("button", { name: "我的钱包" })).toBeNull();
+  const entries = [["我的订单", "orders"], ["浏览记录", "history"], ["消息中心", "messages"], ["我的收藏", "saved"], ["账号设置", "account"]] as const;
   for (const [label, destination] of entries) {
     fireEvent.click(view.getByRole("button", { name: label })); expect(onFeature).toHaveBeenLastCalledWith(destination);
   }
-  expect(onFeature).toHaveBeenCalledTimes(6);
+  expect(onFeature).toHaveBeenCalledTimes(5);
   expect(view.queryByRole("dialog")).toBeNull();
   fireEvent.click(view.getByRole("button", { name: "返回" }));
   expect(onBack).toHaveBeenCalledOnce();
@@ -104,14 +105,13 @@ it("dispatches all six profile feature destinations as a normal page with a back
   expect(view.queryByRole("dialog")).toBeNull();
 });
 
-it("opens the wallet and message pages, keeps missing balances unknown, and closes back to profile", () => {
+it("retains the dormant wallet page with unknown balances and opens messages from features cleanly", () => {
   function Profile() {
-    const [destination, setDestination] = useState<ProfileDestination | null>("features");
+    const [destination, setDestination] = useState<ProfileDestination | null>("wallet");
     return <><button onClick={() => setDestination("features")}>打开功能</button><ProfileDestinations destination={destination} notifications={notifications}
       onBack={() => setDestination(null)} onFeature={feature => { if (feature === "wallet" || feature === "messages") setDestination(feature); }} /></>;
   }
   const view = render(<Profile />);
-  fireEvent.click(view.getByRole("button", { name: "我的钱包" }));
   expect(view.getByText("可用余额")).toBeDefined(); expect(view.getByText("—")).toBeDefined(); expect(view.getByText("AI 额度 —")).toBeDefined();
   expect(view.getByText("暂无可查看的交易记录")).toBeDefined(); expect(view.queryByText(/¥\s*0|0\.00|充值成功/)).toBeNull();
   fireEvent.click(view.getByRole("button", { name: "返回" })); expect(view.queryByRole("dialog")).toBeNull();
@@ -137,10 +137,11 @@ it("edits an after-sales draft but cannot submit or invent a refund while the se
   expect(onBack).not.toHaveBeenCalled(); expect(reason.getAttribute("aria-checked")).toBe("true"); expect(view.getByText("—")).toBeDefined(); expect(view.queryByText(/申请成功|退款成功/)).toBeNull();
 });
 
-it("returns from either after-sales back control and leaves an absent order unsubmitted", () => {
+it("returns from after-sales entry without rendering a dead submit bar", () => {
   const onBack = vi.fn(), view = render(<AfterSalesScreen orderId="" onBack={onBack} />);
-  expect(view.getByText("请先选择订单")).toBeDefined();
-  // The header back control is the only one; the footer keeps just the submit action.
+  expect(view.getByRole("tab", { name: "可申请订单" })).toBeDefined();
+  expect(view.getByRole("tab", { name: "售后记录" })).toBeDefined();
+  expect(view.queryByRole("button", { name: "暂不可提交" })).toBeNull();
   const back = view.getAllByRole("button", { name: "返回订单" }); expect(back).toHaveLength(1); fireEvent.click(back[0]!);
-  expect(onBack).toHaveBeenCalledTimes(1); expect((view.getByRole("button", { name: "暂不可提交" }) as HTMLButtonElement).disabled).toBe(true);
+  expect(onBack).toHaveBeenCalledTimes(1);
 });

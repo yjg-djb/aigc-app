@@ -164,7 +164,7 @@ export function MarketScreen({ cartCount, cartIds, savedIds, onAddToCart, onNavi
           {visibleProducts.map((product) => (
             <MarketProductCard key={product.id} cartIds={cartIds} product={product} savedIds={savedIds} onAddToCart={onAddToCart} onCustomize={() => onNavigate("create")} onDetail={() => onOpenProduct(product.id)} onToggleSave={onToggleSave} />
           ))}
-        </View> : <View style={styles.emptyState}><SearchGlyph color={colors.muted} /><Text style={styles.emptyTitle}>没有找到匹配内容</Text><Text style={styles.emptyBody}>换个关键词，或清除当前分类和风格筛选。</Text><Pressable accessibilityRole="button" onPress={resetFilters} style={({ pressed }) => [styles.resetButton, pressed && styles.pressed]}><Text style={styles.resetButtonText}>清除筛选</Text></Pressable></View>}
+        </View> : <View style={styles.emptyState}><SearchGlyph color={colors.muted} size={24} /><Text style={styles.emptyTitle}>没有找到匹配内容</Text><Text style={styles.emptyBody}>换个关键词，或清除当前分类和风格筛选。</Text><Pressable accessibilityRole="button" onPress={resetFilters} style={({ pressed }) => [styles.resetButton, pressed && styles.pressed]}><Text style={styles.resetButtonText}>清除筛选</Text></Pressable></View>}
       </View>
     </ScrollView>
     </>

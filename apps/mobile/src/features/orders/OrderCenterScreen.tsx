@@ -16,11 +16,11 @@ import { zhCN } from "../../shared/messages/zh-CN.ts";
 import { consumerPages } from "../../shared/messages/consumerPages.ts";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { AppIcon } from "../../shared/ui/AppIcon.tsx";
-import { FigmaIcon } from "../../shared/ui/FigmaIcon.tsx";
 import { OutlineIcon, type OutlineIconName } from "../../shared/ui/OutlineIcon";
 import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 import { CommerceReadStateView } from "../commerce/CommerceReadStateView.tsx";
 import { useCommerceOrders } from "../commerce/useCommerceReads.ts";
+import { OrderReviewsSection } from "./OrderReviewsSection.tsx";
 
 const copy = zhCN.entries.orders;
 
@@ -106,18 +106,19 @@ export function OrderCenterScreen({ onAfterSales, onBack, onOpenOrder }: OrderCe
               accessibilityRole="button"
               accessibilityState={entry.id === "after_sales" ? undefined : { selected }}
               onPress={() => entry.id === "after_sales" ? onAfterSales() : setFilter(entry.id as Filter)}
-              style={({ pressed }) => [styles.statusEntry, selected && styles.statusEntrySelected, pressed && styles.pressed]}
+              style={({ pressed }) => [styles.statusEntry, pressed && styles.pressed]}
             >
               <View style={styles.iconZone}>
-                <OutlineIcon name={entry.icon} />
+                <OutlineIcon name={entry.icon} size={22} color={selected ? colors.ink : colors.muted} />
                 {entry.id === "pending_payment" && count > 0 ? <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.badge}><Text style={styles.badgeText}>{count > 9 ? "9+" : count}</Text></View> : null}
               </View>
               <Text numberOfLines={2} style={[styles.statusLabel, selected && styles.statusLabelSelected]}>{entry.label}</Text>
+              {selected ? <View style={styles.statusIndicator} /> : null}
             </Pressable>
           );
         })}
       </View>
-      {filter === "pending_review" ? <CommerceReadStateView title={consumerPages.orders.reviewsUnavailable} body={consumerPages.orders.reviewsBody} />
+      {filter === "pending_review" ? <OrderReviewsSection horizontalPadding={horizontalPadding} onAuthenticate={() => void authenticate()} onOpenOrder={onOpenOrder} />
         : blocked ? <OrderReadState state={orders.state} sessionStatus={session.status} onAuthenticate={() => void authenticate()} onRetry={orders.retry} onBack={onBack} />
         : <FlatList
           contentContainerStyle={[styles.listContent, { paddingHorizontal: horizontalPadding }, !visibleOrders.length && styles.emptyListContent]}
@@ -185,9 +186,9 @@ function SearchHeader({ canReset, query, onBack, onQueryChange }: {
   return (
     // Same field, icon, clear control and button as the home search page (approved 2026-11-04).
     <View style={styles.searchHeader}>
-      <Pressable accessibilityLabel={canReset ? "返回全部订单" : "返回我的"} accessibilityRole="button" hitSlop={touchTargets.compactHeaderHitSlop} onPress={onBack} style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}><AppIcon color={colors.ink} name="back" size={20} /></Pressable>
+      <Pressable accessibilityLabel={canReset ? "返回全部订单" : "返回我的"} accessibilityRole="button" hitSlop={touchTargets.compactHeaderHitSlop} onPress={onBack} style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}><AppIcon color={colors.ink} name="back" size={24} /></Pressable>
       <View style={styles.searchBox}>
-        <FigmaIcon name="search" size={20} color={colors.muted} />
+        <OutlineIcon name="search" size={18} color={colors.muted} />
         <TextInput accessibilityLabel={copy.searchPlaceholder} maxLength={80} onChangeText={onQueryChange} onSubmitEditing={() => Keyboard.dismiss()} placeholder={copy.searchPlaceholder} placeholderTextColor={colors.quiet} returnKeyType="search" style={styles.searchInput} value={query} />
         {query ? <Pressable accessibilityRole="button" accessibilityLabel="清空搜索" hitSlop={touchTargets.compactIconHitSlop} onPress={() => onQueryChange("")} style={({ pressed }) => [styles.clearButton, pressed && styles.pressed]}><AppIcon color={colors.muted} name="close" size={16} /></Pressable> : null}
       </View>
@@ -203,18 +204,46 @@ function orderNextStep(status: CommerceOrderSummary["status"]): { readonly label
   return null;
 }
 
+function orderStatusColor(status: CommerceOrderSummary["status"]): string {
+  if (status === "pending_payment") return colors.rose;
+  if (status === "paid" || status === "processing") return colors.teal;
+  if (status === "shipped") return colors.info;
+  if (status === "completed") return colors.ink;
+  return colors.muted;
+}
+
+function orderPriceCaption(status: CommerceOrderSummary["status"]): string {
+  if (status === "pending_payment") return "待付";
+  if (status === "cancelled") return "未支付";
+  if (status === "refunded") return "已退";
+  return "实付";
+}
+
 function OrderCard({ order, onOpen }: { readonly order: CommerceOrderSummary; readonly onOpen: () => void }) {
   const itemTitle = order.firstItem?.productName ?? "订单商品信息待恢复";
   const next = orderNextStep(order.status);
+  const shortNumber = order.number ? order.number.slice(-8) : "";
   return (
     <Pressable accessibilityHint={next ? `打开订单，${next.label}` : "打开订单详情"} accessibilityLabel={`${commerceOrderStatusLabel[order.status]}，${itemTitle}，${formatCommerceMoney(order.total, order.currency)}，${copy.orderDate}${formatCommerceDate(order.createdAt)}`} accessibilityRole="button" onPress={onOpen} style={({ pressed }) => [styles.orderCard, pressed && styles.pressed]}>
+      <View style={styles.orderHeader}>
+        <Text numberOfLines={1} style={styles.orderDate}>{formatCommerceDate(order.createdAt)}</Text>
+        <Text style={[styles.orderState, { color: orderStatusColor(order.status) }]}>{commerceOrderStatusLabel[order.status]}</Text>
+      </View>
       <View style={styles.orderMain}>
         {order.firstItem?.productImage ? <RemoteImage uri={order.firstItem.productImage} label={itemTitle} usage="thumbnail" resizeMode="cover" style={styles.orderImage} /> : <View style={styles.orderImagePlaceholder}><Text style={styles.orderImagePlaceholderText}>IDO</Text></View>}
-        <View style={styles.orderCopy}><Text style={styles.orderState}>{commerceOrderStatusLabel[order.status]}</Text><Text numberOfLines={2} style={styles.orderTitle}>{itemTitle}{order.itemCount > 1 ? ` 等 ${order.itemCount} 件` : ""}</Text><Text style={styles.orderPrice}>{formatCommerceMoney(order.total, order.currency)}</Text></View>
+        <View style={styles.orderCopy}>
+          <Text numberOfLines={2} style={styles.orderTitle}>{itemTitle}</Text>
+          <Text style={styles.orderQty}>{order.itemCount > 1 ? `共 ${order.itemCount} 件商品` : "共 1 件"}</Text>
+        </View>
+        <View style={styles.orderPriceColumn}>
+          <Text style={styles.orderPrice}>{formatCommerceMoney(order.total, order.currency)}</Text>
+          <Text style={styles.orderPriceCaption}>{orderPriceCaption(order.status)}</Text>
+        </View>
       </View>
-      <View style={styles.orderFooter}><Text style={styles.orderDate}>{copy.orderDate} {formatCommerceDate(order.createdAt)}</Text>
+      <View style={styles.orderFooter}>
+        <Text numberOfLines={1} style={styles.orderNumber}>{shortNumber ? `单号 ${shortNumber}` : ""}</Text>
         {next ? <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.orderAction, !next.primary && styles.orderActionOutline]}><Text style={[styles.orderActionText, !next.primary && styles.orderActionOutlineText]}>{next.label}</Text></View>
-          : <Text accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.orderChevron}>›</Text>}
+          : <Text accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.orderChevron}>查看详情 ›</Text>}
       </View>
     </Pressable>
   );
@@ -230,35 +259,40 @@ const styles = StyleSheet.create({
   clearButton: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center" },
   searchButton: { minHeight: touchTargets.minimum, minWidth: 56, backgroundColor: colors.ink, borderRadius: radii.sm, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.xs },
   searchButtonText: { ...typography.label, color: colors.inverse },
-  statusRow: { minHeight: 100, flexDirection: "row", alignItems: "stretch", backgroundColor: colors.surface, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
-  statusEntry: { flex: 1, minWidth: 0, minHeight: 88, paddingVertical: spacing.xs, borderRadius: radii.md, alignItems: "center", justifyContent: "center" },
-  statusEntrySelected: { backgroundColor: colors.raisedSurface },
-  iconZone: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  badge: { position: "absolute", top: 2, right: 1, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: colors.rose, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: colors.surface },
+  statusRow: { minHeight: 68, paddingHorizontal: spacing.xxs, flexDirection: "row", alignItems: "stretch", backgroundColor: colors.surface, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
+  statusEntry: { flex: 1, minWidth: 0, minHeight: 68, paddingVertical: spacing.xs, alignItems: "center", justifyContent: "center", position: "relative" },
+  iconZone: { width: 32, height: 28, alignItems: "center", justifyContent: "center" },
+  badge: { position: "absolute", top: -3, right: -4, minWidth: 16, height: 16, borderRadius: 8, paddingHorizontal: 4, backgroundColor: colors.rose, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: colors.surface },
   badgeText: { color: colors.inverse, fontSize: 9, lineHeight: 11, fontWeight: "900" },
-  statusLabel: { ...typography.label, color: colors.secondaryInk, marginTop: 1, textAlign: "center" },
-  statusLabelSelected: { color: colors.ink, fontWeight: "900" },
+  statusLabel: { ...typography.caption, color: colors.muted, fontWeight: "500", marginTop: 3, textAlign: "center" },
+  statusLabelSelected: { color: colors.ink, fontWeight: "800" },
+  statusIndicator: { position: "absolute", bottom: 0, width: 20, height: 2.5, borderRadius: 2, backgroundColor: colors.ink },
   listContent: { paddingTop: spacing.sm, paddingBottom: spacing.xl, gap: spacing.sm },
   emptyListContent: { flexGrow: 1 },
   listHeader: { minHeight: 30, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   listTitle: { ...typography.heading, color: colors.ink, fontWeight: "900" },
   listCount: { ...typography.small, color: colors.muted },
-  orderCard: { minHeight: 158, borderRadius: radii.lg, backgroundColor: colors.surface, padding: spacing.sm, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, ...shadows.card },
-  orderMain: { flexDirection: "row", alignItems: "flex-start" },
-  orderImage: { width: 104, height: 104, borderRadius: radii.md, backgroundColor: colors.softFill },
-  orderImagePlaceholder: { width: 104, height: 104, borderRadius: radii.md, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center" },
+  orderCard: { borderRadius: radii.md, backgroundColor: colors.surface, paddingHorizontal: spacing.md, paddingTop: spacing.sm, paddingBottom: spacing.xxs, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, ...shadows.card },
+  orderHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm, paddingBottom: spacing.xs, marginBottom: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
+  orderMain: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm },
+  orderImage: { width: 72, height: 72, borderRadius: radii.sm, backgroundColor: colors.softFill },
+  orderImagePlaceholder: { width: 72, height: 72, borderRadius: radii.sm, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center" },
   orderImagePlaceholderText: { ...typography.label, color: colors.quiet },
-  orderCopy: { flex: 1, minWidth: 0, marginLeft: spacing.md, paddingRight: spacing.xxs },
-  orderState: { ...typography.body, color: colors.secondaryInk, fontWeight: "800" },
-  orderTitle: { ...typography.heading, color: colors.ink, fontWeight: "900", marginTop: spacing.sm },
-  orderPrice: { fontSize: 18, lineHeight: 24, color: colors.ink, fontWeight: "900", marginTop: spacing.md },
-  orderFooter: { minHeight: touchTargets.minimum, marginTop: spacing.sm, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
-  orderDate: { ...typography.small, color: colors.muted, flexShrink: 1 },
-  orderAction: { minWidth: 92, minHeight: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.ink, paddingHorizontal: spacing.sm, alignItems: "center", justifyContent: "center" },
-  orderActionText: { ...typography.label, color: colors.inverse, fontWeight: "900" },
+  orderCopy: { flex: 1, minWidth: 0, paddingTop: 2 },
+  orderState: { ...typography.small, fontWeight: "700", flexShrink: 0 },
+  orderTitle: { ...typography.body, color: colors.ink, fontWeight: "700" },
+  orderQty: { ...typography.caption, color: colors.muted, marginTop: spacing.xxs },
+  orderPriceColumn: { alignItems: "flex-end", flexShrink: 0, paddingTop: 1 },
+  orderPrice: { fontSize: 16, lineHeight: 22, color: colors.ink, fontWeight: "800" },
+  orderPriceCaption: { ...typography.caption, color: colors.muted, marginTop: 2 },
+  orderFooter: { minHeight: touchTargets.minimum, marginTop: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
+  orderDate: { ...typography.caption, color: colors.muted, flexShrink: 1 },
+  orderNumber: { ...typography.caption, color: colors.muted, flexShrink: 1 },
+  orderAction: { minWidth: 76, minHeight: 32, borderRadius: radii.xs, backgroundColor: colors.ink, paddingHorizontal: 14, alignItems: "center", justifyContent: "center" },
+  orderActionText: { ...typography.caption, color: colors.inverse, fontWeight: "700" },
   orderActionOutline: { backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine },
   orderActionOutlineText: { color: colors.ink },
-  orderChevron: { ...typography.heading, color: colors.muted, paddingHorizontal: spacing.xs },
+  orderChevron: { ...typography.small, color: colors.muted, fontWeight: "600" },
   emptyState: { flex: 1, minHeight: 240, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.xl },
   emptyMark: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
   emptyTitle: { ...typography.heading, color: colors.ink, marginTop: spacing.md },

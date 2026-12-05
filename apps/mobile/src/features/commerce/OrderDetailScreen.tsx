@@ -1,8 +1,9 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { OrdersSkeleton } from "../../shared/ui/Skeleton.tsx";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
+import { useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx";
 import {
   commerceOrderStatusLabel,
   formatCommerceDate,
@@ -11,7 +12,11 @@ import {
   orderStatusHint,
   afterSaleAvailable,
 } from "../../shared/commerce/commercePresentation.ts";
+import { resolveCommerceReadSession } from "../../shared/commerce/commerceReadSession.ts";
+import { createOrderReviewsRepository, type PendingOrderReviewItem } from "../../shared/commerce/orderReviewsRepository.ts";
+import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
 import type { CommerceOrder, CommerceOrderFulfillment, CommerceOrderItem } from "../../shared/commerce/commerceTypes.ts";
+import { OrderReviewSheet } from "../orders/OrderReviewSheet.tsx";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { DetailHeader } from "../../shared/ui/DetailHeader.tsx";
 import { AppIcon } from "../../shared/ui/AppIcon.tsx";
@@ -68,6 +73,27 @@ function OrderDetailContent({ order, onAfterSales, onRefresh }: {
   const confirmed = useCallback(() => { setReceiptTarget(null); onRefresh(); }, [onRefresh]);
   const receipt = useReceiptConfirmation(confirmed);
   const askReceipt = (fulfillment: CommerceOrderFulfillment) => setReceiptTarget(fulfillment);
+  const session = useMobileSession();
+  const binding = resolveCommerceReadSession(session).binding;
+  const { active: gateActive, client: gateClient, isActive: gateIsActive, revision: gateRevision } = useScreenRequestGate(Boolean(binding && order.status === "completed"));
+  const [pendingState, setPendingState] = useState<{ readonly orderId: string; readonly items: readonly PendingOrderReviewItem[] }>({ orderId: "", items: [] });
+  const [reviewTarget, setReviewTarget] = useState<PendingOrderReviewItem | null>(null);
+  const [reviewReload, setReviewReload] = useState(0);
+
+  useEffect(() => {
+    if (!binding || !gateActive || order.status !== "completed") return;
+    let live = true;
+    const repo = createOrderReviewsRepository(gateClient, {
+      publicAssetOrigin: mobileApiConfiguration.status === "configured" ? new URL(mobileApiConfiguration.baseUrl).origin : undefined,
+    });
+    void repo.listPending({ orderId: order.id, limit: 20 })
+      .then(page => { if (live && gateIsActive()) setPendingState({ orderId: order.id, items: page.items }); })
+      .catch(() => { if (live && gateIsActive()) setPendingState({ orderId: order.id, items: [] }); });
+    return () => { live = false; };
+  }, [binding, gateActive, gateClient, gateIsActive, gateRevision, order.id, order.status, reviewReload]);
+
+  const pendingReviews = order.status === "completed" && pendingState.orderId === order.id ? pendingState.items : [];
+
   return (
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
 
@@ -122,8 +148,10 @@ function OrderDetailContent({ order, onAfterSales, onRefresh }: {
       <View style={styles.actions}>
         <Pressable accessibilityRole="button" onPress={onRefresh} style={({ pressed }) => [styles.action, pressed && styles.pressed]}><Text style={styles.actionText}>刷新订单</Text></Pressable>
         {afterSaleAvailable(order) ? <Pressable accessibilityRole="button" onPress={onAfterSales} style={({ pressed }) => [styles.action, pressed && styles.pressed]}><Text style={styles.actionText}>申请售后</Text></Pressable> : null}
+        {pendingReviews.length > 0 ? <Pressable accessibilityRole="button" onPress={() => setReviewTarget(pendingReviews[0]!)} style={({ pressed }) => [styles.action, styles.actionPrimary, pressed && styles.pressed]}><Text style={[styles.actionText, styles.actionPrimaryText]}>去评价</Text></Pressable> : null}
       </View>
       <ReceiptConfirmationSheet target={receiptTarget} state={receipt.state} onConfirm={id => void receipt.confirm(id)} onClose={() => setReceiptTarget(null)} />
+      <OrderReviewSheet target={reviewTarget} onClose={() => setReviewTarget(null)} onSubmitted={() => { setReviewTarget(null); setReviewReload(value => value + 1); }} />
     </ScrollView>
   );
 }
@@ -204,6 +232,8 @@ const styles = StyleSheet.create({
   receiptFailureBody: { ...typography.small, color: colors.secondaryInk, marginTop: spacing.xxs },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginTop: spacing.sm },
   action: { flexGrow: 1, minWidth: 148, minHeight: touchTargets.minimum, borderRadius: radii.md, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.sm },
+  actionPrimary: { backgroundColor: colors.ink, borderColor: colors.ink },
   actionText: { ...typography.label, color: colors.ink },
+  actionPrimaryText: { color: colors.inverse },
   pressed: { opacity: 0.65 },
 });

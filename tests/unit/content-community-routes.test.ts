@@ -21,17 +21,24 @@ describe("content community idempotency receipts",()=>{
     expect(decodeOwnedCollectionCursor("creation",privateCursor,principal.accountId)).toEqual({at,id});
     expect(()=>decodeOwnedCollectionCursor("creation",privateCursor,"90000000-0000-4000-8000-000000000099")).toThrowError(expect.objectContaining({code:"CONTENT_CREATION_CURSOR_INVALID"}));
     expect(()=>decodeOwnedCollectionCursor("favorite",privateCursor,principal.accountId)).toThrowError(expect.objectContaining({code:"CONTENT_FAVORITE_CURSOR_INVALID"}));
+    const savedCursor=encodeOwnedCollectionCursor("saved_creation",at,id,principal.accountId);
+    expect(decodeOwnedCollectionCursor("saved_creation",savedCursor,principal.accountId)).toEqual({at,id});
+    expect(()=>decodeOwnedCollectionCursor("saved_creation",savedCursor,"90000000-0000-4000-8000-000000000099")).toThrowError(expect.objectContaining({code:"CONTENT_SAVED_CREATION_CURSOR_INVALID"}));
+    expect(()=>decodeOwnedCollectionCursor("saved_creation",privateCursor,principal.accountId)).toThrowError(expect.objectContaining({code:"CONTENT_SAVED_CREATION_CURSOR_INVALID"}));
   });
 
   it("forwards private collection pages and rejects loose page limits",async()=>{
-    const listCreations=vi.fn().mockResolvedValue({items:[],next_cursor:null,has_more:false}),listFavorites=vi.fn().mockResolvedValue({items:[],next_cursor:null,has_more:false}),send=vi.fn(),authenticate=vi.fn().mockResolvedValue(principal);
-    const route=createContentCommunityRoutes({service:{listCreations,listFavorites} as never,authenticate,optionalAuthenticate:vi.fn(),readJsonBody:vi.fn(),send});
+    const listCreations=vi.fn().mockResolvedValue({items:[],next_cursor:null,has_more:false}),listFavorites=vi.fn().mockResolvedValue({items:[],next_cursor:null,has_more:false}),listSavedCreations=vi.fn().mockResolvedValue({items:[],next_cursor:null,has_more:false}),send=vi.fn(),authenticate=vi.fn().mockResolvedValue(principal);
+    const route=createContentCommunityRoutes({service:{listCreations,listFavorites,listSavedCreations} as never,authenticate,optionalAuthenticate:vi.fn(),readJsonBody:vi.fn(),send});
     expect(await route({req:{method:"GET",headers:{}} as never,res:{} as never,url:new URL("https://api.example.test/api/creations?cursor=draft-page&limit=11")})).toBe(true);
     expect(listCreations).toHaveBeenCalledWith(principal,{cursor:"draft-page",limit:"11"});
     expect(await route({req:{method:"GET",headers:{}} as never,res:{} as never,url:new URL("https://api.example.test/api/favorites?cursor=favorite-page&limit=13")})).toBe(true);
     expect(listFavorites).toHaveBeenCalledWith(principal,{cursor:"favorite-page",limit:"13"});
+    expect(await route({req:{method:"GET",headers:{}} as never,res:{} as never,url:new URL("https://api.example.test/api/content/saves?cursor=saved-page&limit=15")})).toBe(true);
+    expect(listSavedCreations).toHaveBeenCalledWith(principal,{cursor:"saved-page",limit:"15"});
     expect(()=>normalizeOwnedCollectionQuery("creation",{cursor:null,limit:"0"},principal.accountId)).toThrow(expect.objectContaining({code:"CONTENT_CREATION_PAGE_LIMIT_INVALID"}));
     expect(()=>normalizeOwnedCollectionQuery("favorite",{cursor:null,limit:"51"},principal.accountId)).toThrow(expect.objectContaining({code:"CONTENT_FAVORITE_PAGE_LIMIT_INVALID"}));
+    expect(()=>normalizeOwnedCollectionQuery("saved_creation",{cursor:null,limit:"51"},principal.accountId)).toThrow(expect.objectContaining({code:"CONTENT_SAVED_CREATION_PAGE_LIMIT_INVALID"}));
   });
 
   it("forwards owned-publication cursor pages and rejects invalid page sizes",async()=>{

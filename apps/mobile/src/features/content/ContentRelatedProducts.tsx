@@ -30,7 +30,15 @@ export function ContentRelatedProducts({ productIds, onOpenProduct, showHeading 
         <View style={styles.copy}>
           {product || result?.status === "error" ? <Text style={styles.name}>{product?.name ?? "商品暂时无法加载"}</Text>
             : <Skeleton label="正在加载商品…" style={{ gap: spacing.xs }}><Bone width="70%" height={14} /><Bone width="40%" height={10} /></Skeleton>}
-          {product ? <><Text style={styles.meta}>{product.category}{product.customizable ? " · 可定制" : ""}</Text><Text style={styles.price}>{formatMoney(product.basePrice, product.currency)}</Text></> : <Text style={styles.meta}>查看详情</Text>}
+          {product ? (
+            <>
+              <View style={styles.metaRow}>
+                <Text style={styles.meta}>{product.category}</Text>
+                {product.customizable ? <View style={styles.customTag}><Text style={styles.customTagText}>可定制</Text></View> : null}
+              </View>
+              <Text style={styles.price}>{formatMoney(product.basePrice, product.currency)}</Text>
+            </>
+          ) : <Text style={styles.meta}>查看详情</Text>}
         </View>
         <AppIcon name="chevron-right" color={colors.muted} size={16} />
       </Pressable>;
@@ -49,7 +57,10 @@ const styles = StyleSheet.create({
   placeholderText: { ...typography.label, color: colors.muted },
   copy: { flex: 1, minWidth: 0, gap: spacing.xxs },
   name: { ...typography.heading, color: colors.ink },
+  metaRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: spacing.xs },
   meta: { ...typography.small, color: colors.muted },
+  customTag: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6, backgroundColor: colors.tealSoft, borderWidth: StyleSheet.hairlineWidth, borderColor: "rgba(15,118,110,0.18)" },
+  customTagText: { ...typography.caption, color: colors.teal, fontWeight: "700" },
   price: { ...typography.heading, color: colors.ink },
   more: { minHeight: touchTargets.minimum, alignSelf: "center", justifyContent: "center", paddingHorizontal: spacing.md },
   pressed: { opacity: 0.65 },

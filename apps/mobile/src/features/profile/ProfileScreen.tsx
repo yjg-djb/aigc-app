@@ -21,6 +21,7 @@ import type { ProfileDestination } from "./ProfileDestinations";
 import { ProfileOwnedWorks } from "./ProfileOwnedWorks.tsx";
 import { ProfileConfirmedWorks } from "./ProfileConfirmedWorks.tsx";
 import { ProfileProductFavorites } from "./ProfileProductFavorites.tsx";
+import { ProfileSavedWorks } from "./ProfileSavedWorks.tsx";
 import { useNotificationCenter } from "./useNotificationCenter.ts";
 import { useMessageUnread } from "../messages/MessageCenterProvider.tsx";
 import { resolveProfileIdentity } from "./profilePresentation.ts";
@@ -99,28 +100,40 @@ export function ProfileScreen({ activeTab, onTabChange, onOpenDestination, saved
         <View style={styles.services}>
           <Pressable accessibilityRole="button" onPress={onOpenOrders} style={styles.service}><FigmaIcon name="orders" color={colors.ink} size={21} /><Text style={styles.serviceText}>{zhCN.profileHome.orders}</Text></Pressable>
           <Pressable accessibilityRole="button" onPress={onOpenHistory} style={styles.service}><Image source={require("../../../assets/figma-main/history.png")} style={styles.serviceIcon} /><Text style={styles.serviceText}>{zhCN.profileHome.history}</Text></Pressable>
-          <Pressable accessibilityRole="button" onPress={() => onOpenDestination("wallet")} style={styles.service}><FigmaIcon name="wallet" color={colors.ink} size={21} /><Text style={styles.serviceText}>{zhCN.profileHome.wallet}</Text></Pressable>
+          <Pressable accessibilityRole="button" onPress={onOpenAddresses} style={styles.service}><OutlineIcon name="truck" color={colors.ink} size={21} /><Text style={styles.serviceText}>{zhCN.profileHome.addresses}</Text></Pressable>
           <Pressable accessibilityRole="button" onPress={() => onOpenDestination("features")} style={styles.service}><FigmaIcon name="grid" color={colors.ink} size={21} /><Text style={styles.serviceText}>{zhCN.profileHome.functions}</Text></Pressable>
         </View>
-        <View accessibilityRole="tablist" style={styles.tabs}>
-          {([{ value: 0, label: zhCN.profileHome.works }, { value: 2, label: zhCN.profileHome.saved }] as const).map(tab => <Pressable key={tab.value} accessibilityRole="tab" accessibilityState={{ selected: activeTab === tab.value }} onPress={() => onTabChange(tab.value)} style={styles.tab}><Text style={[styles.tabText, activeTab === tab.value && styles.tabTextActive]}>{tab.label}</Text>{activeTab === tab.value ? <View style={styles.tabUnderline} /> : null}</Pressable>)}
+        <View style={styles.navBar}>
+          <View accessibilityRole="tablist" style={styles.tabs}>
+            {([{ value: 0, label: zhCN.profileHome.works }, { value: 2, label: zhCN.profileHome.saved }] as const).map(tab => (
+              <Pressable key={tab.value} accessibilityRole="tab" accessibilityState={{ selected: activeTab === tab.value }} onPress={() => onTabChange(tab.value)} style={styles.tab}>
+                <Text style={[styles.tabText, activeTab === tab.value && styles.tabTextActive]}>{tab.label}</Text>
+                {activeTab === tab.value ? <View style={styles.tabUnderline} /> : null}
+              </Pressable>
+            ))}
+          </View>
+          <View accessibilityRole="tablist" style={styles.subSwitch}>
+            {activeTab === 0
+              ? (["creation", "sharing"] as const).map(value => (
+                <Pressable key={value} accessibilityRole="tab" accessibilityLabel={zhCN.profileHome[value]} accessibilityState={{ selected: workFilter === value }} hitSlop={touchTargets.compactHeaderHitSlop} onPress={() => setWorkFilter(value)} style={[styles.subSwitchItem, workFilter === value && styles.subSwitchItemActive]}>
+                  <Text style={[styles.subSwitchText, workFilter === value && styles.subSwitchTextActive]}>{value === "creation" ? zhCN.profileHome.creationShort : zhCN.profileHome.sharingShort}</Text>
+                </Pressable>
+              ))
+              : (["creation", "sharing"] as const).map(value => (
+                <Pressable key={value} accessibilityRole="tab" accessibilityLabel={!allowLocalPreview && value === "creation" ? favoritesCopy.products : zhCN.profileHome[value]} accessibilityState={{ selected: savedFilter === value }} hitSlop={touchTargets.compactHeaderHitSlop} onPress={() => setSavedFilter(value)} style={[styles.subSwitchItem, savedFilter === value && styles.subSwitchItemActive]}>
+                  <Text style={[styles.subSwitchText, savedFilter === value && styles.subSwitchTextActive]}>{!allowLocalPreview && value === "creation" ? favoritesCopy.products : value === "creation" ? zhCN.profileHome.creationShort : zhCN.profileHome.sharingShort}</Text>
+                </Pressable>
+              ))}
+          </View>
         </View>
 
         {activeTab === 0 ? (
-          <>
-            <View style={styles.workFilters}>
-              {(["creation", "sharing"] as const).map(value => <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: workFilter === value }} onPress={() => setWorkFilter(value)} style={[styles.workFilter, workFilter === value && styles.workFilterActive]}><Text style={styles.tabText}>{zhCN.profileHome[value]}</Text></Pressable>)}
-            </View>
-            {identityReady ? workFilter === "creation" && onOpenConfirmedProduct && ownedWorks.session.sessionBinding
-              ? <ProfileConfirmedWorks key={ownedWorks.session.sessionBinding} binding={ownedWorks.session.sessionBinding} onOpen={onOpenConfirmedProduct} onCreate={() => onNavigate("create")} />
-              : <ProfileOwnedWorks sessionAuthenticated filter={workFilter} busy={ownedWorks.session.busy} onOpenSharedWork={onOpenSharedWork} onOpenPublishing={onOpenPublishing} onRetry={ownedWorks.retry} onSignIn={onOpenAccount} state={ownedWorks.state} />
-              : <View style={styles.emptyState}><Text style={styles.emptyBody}>{accountCopy.protectedBody}</Text></View>}
-          </>
+          identityReady ? workFilter === "creation" && onOpenConfirmedProduct && ownedWorks.session.sessionBinding
+            ? <ProfileConfirmedWorks key={ownedWorks.session.sessionBinding} binding={ownedWorks.session.sessionBinding} onOpen={onOpenConfirmedProduct} onCreate={() => onNavigate("create")} />
+            : <ProfileOwnedWorks sessionAuthenticated filter={workFilter} busy={ownedWorks.session.busy} onOpenSharedWork={onOpenSharedWork} onOpenPublishing={onOpenPublishing} onRetry={ownedWorks.retry} onSignIn={onOpenAccount} state={ownedWorks.state} />
+            : <View style={styles.emptyState}><Text style={styles.emptyBody}>{accountCopy.protectedBody}</Text></View>
         ) : null}
 
-        {activeTab === 2 ? <View accessibilityRole="tablist" style={styles.workFilters}>
-          {(["creation", "sharing"] as const).map(value => <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: savedFilter === value }} onPress={() => setSavedFilter(value)} style={[styles.workFilter, savedFilter === value && styles.workFilterActive]}><Text style={styles.tabText}>{!allowLocalPreview && value === "creation" ? favoritesCopy.products : zhCN.profileHome[value]}</Text></Pressable>)}
-        </View> : null}
         {activeTab === 2 && allowLocalPreview && savedFilter === "creation" ? (
           <>
             <LocalPreviewNotice message={zhCN.boundaries.localProfile} style={styles.previewBoundary} />
@@ -129,7 +142,9 @@ export function ProfileScreen({ activeTab, onTabChange, onOpenDestination, saved
           </>
         ) : null}
         {activeTab === 2 && !allowLocalPreview && savedFilter === "creation" ? <ProfileProductFavorites onOpenProduct={onOpenProduct} onOpenAccount={onOpenAccount} /> : null}
-        {activeTab === 2 && savedFilter === "sharing" ? <View style={styles.emptyState}><Text accessibilityRole="header" style={styles.emptyTitle}>{accountCopy.savedUnavailableTitle}</Text><Text style={styles.emptyBody}>{accountCopy.savedUnavailableBody}</Text></View> : null}
+        {activeTab === 2 && savedFilter === "sharing" ? (allowLocalPreview
+          ? <View style={styles.emptyState}><Text accessibilityRole="header" style={styles.emptyTitle}>{accountCopy.savedUnavailableTitle}</Text><Text style={styles.emptyBody}>{accountCopy.savedUnavailableBody}</Text></View>
+          : <ProfileSavedWorks onOpenWork={onOpenSharedWork} onOpenAccount={onOpenAccount} onExplore={() => onNavigate("discover")} />) : null}
 
       </ScrollView>
 
@@ -208,14 +223,17 @@ const styles = StyleSheet.create({
   service: { flexGrow: 1, flexBasis: 76, minHeight: 80, alignItems: "center", justifyContent: "center", padding: spacing.xs, gap: spacing.xs },
   serviceIcon: { width: 21, height: 21 },
   serviceText: { ...typography.small, color: colors.ink, textAlign: "center" },
-  tabs: { minHeight: 48, flexDirection: "row", borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
-  tab: { flex: 1, minHeight: touchTargets.minimum, justifyContent: "center", alignItems: "center" },
-  tabUnderline: { position: "absolute", bottom: 0, width: 64, height: 2, backgroundColor: colors.ink },
-  workFilters: { flexDirection: "row", backgroundColor: colors.softFill, borderRadius: radii.pill, marginVertical: spacing.sm },
-  workFilter: { flex: 1, minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center", borderRadius: radii.pill, padding: spacing.xs },
-  workFilterActive: { backgroundColor: colors.surface },
-  tabText: { ...typography.small, color: colors.muted, fontWeight: "600" },
-  tabTextActive: { color: colors.ink, fontWeight: "800" },
+  navBar: { minHeight: 48, flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line, marginBottom: spacing.sm },
+  tabs: { flexDirection: "row", alignItems: "center", gap: 22 },
+  tab: { minHeight: touchTargets.minimum, justifyContent: "center", alignItems: "center", paddingHorizontal: 2 },
+  tabUnderline: { position: "absolute", bottom: 0, width: 22, height: 2.5, borderRadius: 2, backgroundColor: colors.ink },
+  tabText: { ...typography.body, color: colors.muted, fontWeight: "600" },
+  tabTextActive: { fontSize: 16, lineHeight: 22, color: colors.ink, fontWeight: "800" },
+  subSwitch: { flexDirection: "row", alignItems: "center", backgroundColor: colors.subduedFill, borderRadius: radii.xs, padding: 2, gap: 2 },
+  subSwitchItem: { minHeight: 28, paddingHorizontal: 11, borderRadius: 6, alignItems: "center", justifyContent: "center" },
+  subSwitchItemActive: { backgroundColor: colors.surface, shadowColor: colors.ink, shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.08, shadowRadius: 2, elevation: 1 },
+  subSwitchText: { ...typography.caption, color: colors.secondaryInk, fontWeight: "600" },
+  subSwitchTextActive: { color: colors.ink, fontWeight: "700" },
   tabBadge: { position: "absolute", top: -8, right: 2, minWidth: 16, height: 16, borderRadius: 8, paddingHorizontal: 3, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
   tabBadgeText: { color: colors.inverse, fontSize: 8, lineHeight: 10, fontWeight: "800" },
   worksHeader: { minHeight: 64, paddingVertical: spacing.sm, flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },

@@ -1,16 +1,15 @@
 import { useState } from "react";
-import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { demoCatalog, type DemoProductId } from "../../shared/catalog/demoCatalog";
 import { demoStores, type DemoStoreId } from "../../shared/catalog/demoStores";
 import { zhCN } from "../../shared/messages/zh-CN";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens";
+import { OutlineIcon } from "../../shared/ui/OutlineIcon";
 import { ProductRow } from "../../shared/ui/ProductRow";
 import { ShareSheet } from "../../shared/ui/ShareSheet";
 
 const copy = zhCN.entries.storeDetail;
-const backIcon = require("../../../assets/store-back.png");
-const shareIcon = require("../../../assets/store-share.png");
 
 type StoreDetailScreenProps = {
   storeId: DemoStoreId;
@@ -28,9 +27,9 @@ export function StoreDetailScreen({ storeId, onBack, onOpenProduct }: StoreDetai
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
-          <Pressable accessibilityLabel="返回市场" accessibilityRole="button" hitSlop={touchTargets.compactIconHitSlop} onPress={onBack} style={({ pressed }) => [styles.heroAction, styles.backAction, pressed && styles.pressed]}><Image accessible={false} source={backIcon} style={styles.heroIcon} /></Pressable>
+          <Pressable accessibilityLabel="返回市场" accessibilityRole="button" hitSlop={touchTargets.compactIconHitSlop} onPress={onBack} style={({ pressed }) => [styles.heroAction, styles.backAction, pressed && styles.pressed]}><OutlineIcon name="back" size={24} color={colors.inverse} /></Pressable>
           <View style={styles.badge}><Text numberOfLines={1} style={styles.badgeText}>{store.badge}</Text></View>
-          <Pressable accessibilityLabel="分享店铺" accessibilityRole="button" hitSlop={touchTargets.compactIconHitSlop} onPress={() => setShareVisible(true)} style={({ pressed }) => [styles.heroAction, styles.shareAction, pressed && styles.pressed]}><Image accessible={false} source={shareIcon} style={styles.heroIcon} /></Pressable>
+          <Pressable accessibilityLabel="分享店铺" accessibilityRole="button" hitSlop={touchTargets.compactIconHitSlop} onPress={() => setShareVisible(true)} style={({ pressed }) => [styles.heroAction, styles.shareAction, pressed && styles.pressed]}><OutlineIcon name="railShare" size={22} color={colors.inverse} /></Pressable>
           <View style={[styles.heroCopy, { left: horizontalPadding, right: horizontalPadding }]}><Text numberOfLines={1} style={styles.storeName}>{store.name}</Text><Text style={styles.storeMeta}>{store.meta}</Text></View>
         </View>
         <View style={{ paddingHorizontal: horizontalPadding }}>

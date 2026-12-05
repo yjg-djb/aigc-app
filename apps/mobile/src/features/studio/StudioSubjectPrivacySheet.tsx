@@ -30,7 +30,7 @@ export function StudioSubjectPrivacySheet({ visible, accepted, hasPhoto, error, 
         <View style={styles.handle} />
         <View style={styles.header}>
           <Text accessibilityRole="header" style={styles.title}>{copy.title}</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel={copy.close} onPress={onClose} style={styles.close}><AppIcon name="close" color={colors.ink} size={18} /></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={copy.close} onPress={onClose} style={styles.close}><AppIcon name="close" color={colors.ink} size={20} /></Pressable>
         </View>
         <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           <Text style={styles.description}>{copy.description}</Text>
@@ -61,7 +61,7 @@ const styles = StyleSheet.create({
   scrim: { ...StyleSheet.absoluteFill, backgroundColor: colors.imageShade },
   sheet: { width: "100%", maxWidth: 600, alignSelf: "center", backgroundColor: colors.surface, borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl, overflow: "hidden" },
   handle: { alignSelf: "center", marginTop: spacing.sm, width: 40, height: 4, borderRadius: 2, backgroundColor: colors.subduedFill },
-  header: { flexDirection: "row", alignItems: "center", paddingLeft: spacing.md, paddingRight: spacing.sm, marginTop: spacing.md },
+  header: { flexDirection: "row", alignItems: "center", paddingLeft: spacing.md, paddingRight: spacing.xs, marginTop: spacing.md },
   title: { ...typography.title, color: colors.ink, flex: 1 },
   close: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
   scroll: { flex: 1 },

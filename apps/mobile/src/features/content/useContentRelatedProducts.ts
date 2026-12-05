@@ -5,6 +5,7 @@ import { classifyPublicReadFailure, type PublicReadState } from "../../shared/ap
 import { runtimeReadinessRepository } from "../../shared/api/runtimeReadiness.ts";
 import { assessRuntimeReadiness } from "../../shared/api/runtimeReadinessRepository.ts";
 import { publicCatalog } from "../../shared/catalog/publicCatalog.ts";
+import { rememberProductPreview } from "../../shared/catalog/productPreviews.ts";
 import type { PublicProductDetail } from "../../shared/catalog/publicCatalogTypes.ts";
 
 type Product = PublicProductDetail["product"];
@@ -35,6 +36,7 @@ export function useContentRelatedProducts(ids: readonly string[]) {
             if (!id) continue;
             try {
               const read = await publicCatalog.getProductDetail(id, { variantLimit: 1, reviewLimit: 1 });
+              rememberProductPreview(read.value.product);
               update(id, { status: "content", data: read.value.product });
             } catch (error) {
               update(id, { status: "error", error: classifyPublicReadFailure(error, "商品暂时无法加载。") });

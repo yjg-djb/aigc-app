@@ -41,7 +41,7 @@ export function ShareSheet({ title, target, visible, onClose }: ShareSheetProps)
               <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>{copy.title}</Text>
               <Text numberOfLines={1} style={styles.subtitle}>{title}</Text>
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel={copy.close} onPress={onClose} style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}><AppIcon name="close" size={18} color={colors.ink} /></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel={copy.close} onPress={onClose} style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}><AppIcon name="close" size={20} color={colors.ink} /></Pressable>
           </View>
           <ScrollView style={styles.scroll} contentContainerStyle={styles.options}>
             {options.map(({ label: option, icon }) => (
@@ -71,7 +71,7 @@ const styles = StyleSheet.create({
   headerCopy: { flex: 1, minWidth: 0 },
   title: { ...typography.title, color: colors.ink },
   subtitle: { ...typography.small, color: colors.muted, marginTop: spacing.xxs },
-  closeButton: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
+  closeButton: { width: touchTargets.minimum, height: touchTargets.minimum, marginRight: -12, alignItems: "center", justifyContent: "center" },
   options: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   option: { flexGrow: 1, flexBasis: 68, minHeight: 84, alignItems: "center", justifyContent: "center", padding: spacing.xxs },
   optionLarge: { flexBasis: "40%" },

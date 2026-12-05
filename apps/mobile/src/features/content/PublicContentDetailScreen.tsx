@@ -6,6 +6,7 @@ import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, useW
 
 import { isMobileApiError } from "../../platform/network/apiError.ts";
 import type { PublicContent } from "../../shared/content/publicContentTypes.ts";
+import { cleanPublicContentBody } from "../../shared/content/storyBody.ts";
 import { brandGradients, colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { AppIcon } from "../../shared/ui/AppIcon.tsx";
 import { DetailHeader } from "../../shared/ui/DetailHeader.tsx";
@@ -51,7 +52,7 @@ function ContentDetailLoading({ contentId, onBack }: { readonly contentId: strin
           {preview ? <><Text accessibilityRole="header" style={styles.heroTitle}>{preview.title}</Text><Text style={styles.heroMeta}>{preview.authorName}</Text></>
             : <Skeleton label="正在加载作品…" style={styles.loadingCaption}><Bone width="70%" height={22} /><Bone width="40%" height={12} /></Skeleton>}
         </View>
-        <Pressable accessibilityLabel="返回" accessibilityRole="button" onPress={onBack} style={[styles.heroAction, styles.back]}><AppIcon name="back" color={colors.inverse} size={20} /></Pressable>
+        <Pressable accessibilityLabel="返回" accessibilityRole="button" onPress={onBack} style={[styles.heroAction, styles.back]}><AppIcon name="back" color={colors.inverse} size={24} /></Pressable>
       </View>
       <RowsSkeleton label="正在加载作品详情" count={2} avatar={40} style={styles.loadingRows} />
     </ScrollView>
@@ -91,6 +92,7 @@ function ContentDetailContent({ content, onBack, onContentChange, onOpenProduct,
   const saveDisabled = disabled || (pendingOperation !== null && pendingOperation !== "content-save");
   const run = (operation: () => Promise<unknown>) => actions.sessionStatus === "authenticated" ? void operation() : void actions.authenticate();
 
+  const displayBody = cleanPublicContentBody(content.body);
   if (authorVisible) return <PublicEntityDetailScreen entity={contentAuthorSummary(content.author)} backLabel="返回作品" onBack={() => setAuthorVisible(false)} onOpenContent={onOpenContent ? id => { setAuthorVisible(false); onOpenContent(id); } : undefined} onOpenProduct={id => { setAuthorVisible(false); onOpenProduct(id); }} />;
 
   return <View style={styles.screen}>
@@ -103,8 +105,8 @@ function ContentDetailContent({ content, onBack, onContentChange, onOpenProduct,
           <Text accessibilityRole="header" style={styles.heroTitle}>{content.title}</Text>
           <Text style={styles.heroMeta}>{content.author.name} · {new Date(content.publishedAt).toLocaleDateString("zh-CN")}</Text>
         </View>
-        <Pressable accessibilityLabel="返回" accessibilityRole="button" onPress={onBack} style={[styles.heroAction, styles.back]}><AppIcon name="back" color={colors.inverse} size={20} /></Pressable>
-        <Pressable accessibilityLabel="分享作品" accessibilityRole="button" onPress={() => setShareVisible(true)} style={[styles.heroAction, styles.share]}><AppIcon name="share" color={colors.inverse} size={20} /></Pressable>
+        <Pressable accessibilityLabel="返回" accessibilityRole="button" onPress={onBack} style={[styles.heroAction, styles.back]}><AppIcon name="back" color={colors.inverse} size={24} /></Pressable>
+        <Pressable accessibilityLabel="分享作品" accessibilityRole="button" onPress={() => setShareVisible(true)} style={[styles.heroAction, styles.share]}><AppIcon name="share" color={colors.inverse} size={22} /></Pressable>
       </View>
       <View style={styles.creatorCard}>
         <Pressable accessibilityLabel={`${content.author.storeId ? "查看店铺" : "查看创作者"}${content.author.name}`} accessibilityRole="button" onPress={() => setAuthorVisible(true)} style={styles.creatorIdentity}>
@@ -113,14 +115,14 @@ function ContentDetailContent({ content, onBack, onContentChange, onOpenProduct,
         </Pressable>
         <Pressable accessibilityLabel={content.viewer.followingAuthor ? "取消关注创作者" : "关注创作者"} accessibilityRole="button" accessibilityState={{ disabled: followDisabled, selected: content.viewer.followingAuthor }} disabled={followDisabled} onPress={() => run(actions.toggleFollow)} style={[styles.follow, content.viewer.followingAuthor && styles.following]}><Text style={content.viewer.followingAuthor ? styles.label : styles.inverseLabel}>{content.viewer.followingAuthor ? "已关注" : "关注"}</Text></Pressable>
       </View>
-      {content.body?.trim() ? <View style={styles.storyCard}>
+      {displayBody ? <View style={styles.storyCard}>
         <Text accessibilityRole="header" style={styles.authorName}>作品说明</Text>
-        <Text style={styles.body}>{content.body}</Text>
+        <Text style={styles.body}>{displayBody}</Text>
       </View> : null}
       <View style={styles.metrics}>
-        <Pressable accessibilityLabel={`${content.viewer.liked ? "取消点赞" : "点赞"}，${content.metrics.likes}`} accessibilityRole="button" accessibilityState={{ disabled: likeDisabled, selected: content.viewer.liked }} disabled={likeDisabled} onPress={() => run(actions.toggleLike)} style={styles.metric}><AppIcon name="favorite" size={18} color={content.viewer.liked ? colors.rose : colors.muted} /><Text style={styles.meta}>{formatCount(content.metrics.likes)}</Text></Pressable>
-        <Pressable accessibilityLabel={`查看评论，${content.metrics.comments}`} accessibilityRole="button" onPress={() => setCommentsVisible(true)} style={styles.metric}><AppIcon name="comment" size={18} color={colors.muted} /><Text style={styles.meta}>{formatCount(content.metrics.comments)}</Text></Pressable>
-        <Pressable accessibilityLabel={content.viewer.saved ? "取消收藏" : "收藏作品"} accessibilityRole="button" accessibilityState={{ disabled: saveDisabled, selected: content.viewer.saved }} disabled={saveDisabled} onPress={() => run(actions.toggleSave)} style={styles.metric}><AppIcon name="bookmark" size={18} color={content.viewer.saved ? colors.ink : colors.muted} /><Text style={styles.meta}>{content.viewer.saved ? "已收藏" : "收藏"}</Text></Pressable>
+        <Pressable accessibilityLabel={`${content.viewer.liked ? "取消点赞" : "点赞"}，${content.metrics.likes}`} accessibilityRole="button" accessibilityState={{ disabled: likeDisabled, selected: content.viewer.liked }} disabled={likeDisabled} onPress={() => run(actions.toggleLike)} style={styles.metric}><AppIcon name="favorite" size={19} color={content.viewer.liked ? colors.railLike : colors.muted} /><Text style={styles.meta}>{formatCount(content.metrics.likes)}</Text></Pressable>
+        <Pressable accessibilityLabel={`查看评论，${content.metrics.comments}`} accessibilityRole="button" onPress={() => setCommentsVisible(true)} style={styles.metric}><AppIcon name="comment" size={19} color={colors.muted} /><Text style={styles.meta}>{formatCount(content.metrics.comments)}</Text></Pressable>
+        <Pressable accessibilityLabel={content.viewer.saved ? "取消收藏" : "收藏作品"} accessibilityRole="button" accessibilityState={{ disabled: saveDisabled, selected: content.viewer.saved }} disabled={saveDisabled} onPress={() => run(actions.toggleSave)} style={styles.metric}><AppIcon name="bookmark" size={19} filled={content.viewer.saved} color={content.viewer.saved ? colors.gold : colors.muted} /><Text style={styles.meta}>{content.viewer.saved ? "已收藏" : "收藏"}</Text></Pressable>
       </View>
       {actions.mutation.feedback.status === "failure" ? <View style={styles.feedback}><ContentMutationFeedbackView feedback={actions.mutation.feedback} onAuthenticate={() => void actions.authenticate()} onRetry={() => void actions.mutation.retry()} /></View> : null}
       <ContentRelatedProducts productIds={content.relatedProductIds} onOpenProduct={onOpenProduct} />

@@ -52,11 +52,24 @@ it("leaves a reader at their history position until they return to the bottom or
   expect(scroll.end).toHaveBeenCalled();
 });
 
-it("uses only the designer name and cost in replies, with no draft button or role caption", () => {
+it("uses only the designer name and cost in replies, with no draft button, role caption, or quote button", () => {
   const view = render(<CreateConversation {...props} generationCredits={1} remainingCredits={0} items={[answer, user, { ...answer, id: "latest" }]} />);
   expect(view.getByText("· 消耗 1 积分").parentElement?.textContent).toBe("AI 设计师 · 消耗 1 积分");
   expect(view.queryByText(/产品设计师|我对你的理解|剩余 0/)).toBeNull();
   expect(view.queryByRole("button", { name: "创作草稿" })).toBeNull();
+  expect(view.queryByText("告诉 AI 哪里不对")).toBeNull();
+});
+
+it("shows two inspiration cards in the integrated welcome row and cycles with shuffle", async () => {
+  const { fireEvent } = await import("@testing-library/react");
+  const view = render(<CreateConversation {...props} quickStarts={["灵感一", "灵感二", "灵感三"]} />);
+  expect(view.getByText("灵感一")).toBeDefined();
+  expect(view.getByText("灵感二")).toBeDefined();
+  expect(view.queryByText("灵感三")).toBeNull();
+  fireEvent.click(view.getByText("换一批"));
+  expect(view.queryByText("灵感一")).toBeNull();
+  expect(view.getByText("灵感二")).toBeDefined();
+  expect(view.getByText("灵感三")).toBeDefined();
 });
 
 

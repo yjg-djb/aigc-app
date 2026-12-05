@@ -48,12 +48,13 @@ export function useDesignerProduct(binding: string, confirmed: ConfirmedDesign, 
   }, [product, variant, quantity, priceAttempt, scope, binding, focused, apiClient, isActive]);
   const shownQuote = focused && quote?.designVersionId === product?.context.designVersionId && quote?.variantId === variant && quote?.quantity === quantity ? quote : null;
   const owns = () => focused && cart.owns(lease) && isActive();
-  async function add() {
-    if (!owns()) return;
+  async function add(): Promise<"blocked" | "added" | "rejected" | "error"> {
+    if (!owns()) return "blocked";
     const fence = () => { if (!owns()) throw Error("CART_SCOPE_CHANGED"); };
     const client = createDesignerCartClient({ requestWithMetadata: (path, options) => apiClient.requestWithMetadata(path, { ...options, expectedSessionBinding: binding }) }, fence);
     const result = await cart.add(lease, shownQuote, binding, client);
     if (result === "rejected" && owns()) { setQuote(null); setQuoteError(true); }
+    return result;
   }
   return { product, quote: shownQuote, error, quoteError, variant, quantity, cartState: cartSnapshot.state,
     cartUncertain: cartSnapshot.uncertain, active: focused,

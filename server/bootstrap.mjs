@@ -89,6 +89,9 @@ import { verifyViewingHistorySchema } from "./storage/postgres/viewing-history-s
 import { createPostgresViewingHistoryRepository } from "./storage/postgres/viewing-history-repository.ts";
 import { createViewingHistoryService } from "./orchestration/viewing-history-service.ts";
 import { createViewingHistoryRoutes } from "./api/routes/viewing-history-routes.ts";
+import { createPostgresOrderReviewsRepository } from "./storage/postgres/order-reviews-repository.ts";
+import { createOrderReviewsService } from "./orchestration/order-reviews-service.ts";
+import { createOrderReviewsRoutes } from "./api/routes/order-reviews-routes.ts";
 import { verifyCrowdfundingSchema } from "./storage/postgres/crowdfunding-schema.ts";
 import { createPostgresCrowdfundingRepository } from "./storage/postgres/crowdfunding-repository.ts";
 import { createCrowdfundingService } from "./orchestration/crowdfunding-service.ts";
@@ -692,6 +695,7 @@ const dispatchApiRoute = createRouter([
   createAiGenerationRoutes({ service:aiGenerationService,realUserTrafficAllowed:AI_REAL_USER_TRAFFIC_ALLOWED,authenticate:authenticateIdentity,readJsonBody,send }),
   ...(alipayRuntime ? [alipayRuntime.dispatch] : paymentService ? [createPaymentRoutes({ service:paymentService,authenticate:authenticateIdentity,readJsonBody,send })] : []),
   ...(postgresRuntime ? [createMessageCenterRoutes({ service: createMessageCenterService(createMessageCenterRepository(postgresRuntime.database)), authenticate: authenticateIdentity, readJsonBody, send })] : []),
+  ...(postgresRuntime ? [createOrderReviewsRoutes({ service: createOrderReviewsService(createPostgresOrderReviewsRepository(postgresRuntime.database)), authenticate: authenticateIdentity, readJsonBody, send })] : []),
   ...(commerceService ? [createCommerceRoutes({ service:commerceService,authenticate:authenticateIdentity,readJsonBody,send })] : []),
   ...(contentCommunityService ? [createContentCommunityRoutes({ service:contentCommunityService,authenticate:authenticateIdentity,optionalAuthenticate:optionalAuthenticateIdentity,readJsonBody,send })] : []),
   ...(viewingHistoryService ? [createViewingHistoryRoutes({ service:viewingHistoryService,authenticate:authenticateIdentity,send })] : []),

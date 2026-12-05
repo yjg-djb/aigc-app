@@ -49,7 +49,7 @@ export function TemplatePicker({ activeCategory, selectedId, onCategory, onSelec
     <View accessibilityViewIsModal style={styles.fullPanel}>
       <View style={styles.pickerHeader}>
         <View style={styles.headerCopy}><Text accessibilityRole="header" style={styles.pickerTitle}>{referenceOnly ? zhCN.createCanvas.referencePickerTitle : "选择模板"}</Text></View>
-        <Pressable accessibilityRole="button" accessibilityLabel="关闭模板选择" onPress={onClose} style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}><OutlineIcon name="close" size={24} /></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="关闭模板选择" onPress={onClose} style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}><OutlineIcon name="close" size={20} /></Pressable>
       </View>
       {!referenceOnly ? <View style={styles.tabs}>
         {tabs.map(([id, label]) => <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: activeCategory === id }} onPress={() => onCategory(id)} style={[styles.tab, activeCategory === id && styles.tabActive]}><Text style={[styles.tabText, activeCategory === id && styles.tabTextActive]}>{label}</Text></Pressable>)}
@@ -81,7 +81,7 @@ export function AttributePanel({ value, title, groups = [], status, onRetry, onC
   return <SheetSurface style={[styles.sheetPanel, { maxHeight: layoutPolicy.sheetMaxHeight }]}>
     <View style={styles.handle} />
     <View style={styles.sheetHeader}>
-      <View style={styles.sheetTitleRow}><Text accessibilityRole="header" style={[styles.sheetTitle, styles.headerCopy]}>{attributeCopy.title}</Text><Pressable accessibilityLabel={attributeCopy.close} accessibilityRole="button" onPress={onClose} style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}><OutlineIcon name="close" size={24} /></Pressable></View>
+      <View style={styles.sheetTitleRow}><Text accessibilityRole="header" style={[styles.sheetTitle, styles.headerCopy]}>{attributeCopy.title}</Text><Pressable accessibilityLabel={attributeCopy.close} accessibilityRole="button" onPress={onClose} style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}><OutlineIcon name="close" size={20} /></Pressable></View>
       <Text style={styles.sheetSubtitle}>{title}</Text>
       {summary ? <Text style={styles.attributeSummary}>{summary}</Text> : null}
     </View>
@@ -121,6 +121,32 @@ export function DesignerPanel({ name, onSave, onClose }: { name: string; onSave:
       <View style={styles.designerActions}>
         <Pressable accessibilityRole="button" onPress={onClose} style={styles.designerCancel}><Text style={styles.designerCancelText}>{copy.cancel}</Text></Pressable>
         <Pressable accessibilityRole="button" accessibilityState={{ disabled: !draft.trim() }} disabled={!draft.trim()} onPress={save} style={[styles.designerSave, !draft.trim() && styles.pressed]}><Text style={styles.designerSaveText}>{copy.save}</Text></Pressable>
+      </View>
+    </View>
+  );
+}
+
+export function DesignerAvatarPanel({ avatar, onPick, onReset, onClose }: {
+  avatar: ImageSourcePropType; onPick: () => void; onReset: () => void; onClose: () => void;
+}) {
+  const copy = createStudioOverlays.designer;
+  return (
+    <View accessibilityViewIsModal style={styles.designerPanel}>
+      <Text accessibilityRole="header" style={styles.designerTitle}>{copy.avatarTitle}</Text>
+      <View style={styles.avatarPreviewRow}>
+        <Image source={avatar} style={styles.avatarPreview} />
+        <Text style={styles.designerHint}>{copy.avatarPanelHint}</Text>
+      </View>
+      <View style={styles.avatarActionStack}>
+        <Pressable accessibilityRole="button" onPress={onPick} style={({ pressed }) => [styles.designerSave, pressed && styles.pressed]}>
+          <Text style={styles.designerSaveText}>{copy.avatarChoose}</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={onReset} style={({ pressed }) => [styles.designerCancel, pressed && styles.pressed]}>
+          <Text style={styles.designerCancelText}>{copy.avatarReset}</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={onClose} style={({ pressed }) => [styles.avatarCloseButton, pressed && styles.pressed]}>
+          <Text style={styles.avatarCloseText}>{copy.cancel}</Text>
+        </Pressable>
       </View>
     </View>
   );
@@ -206,4 +232,9 @@ const styles = StyleSheet.create({
   designerSave: { flex: 1, minHeight: 48, borderRadius: 14, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
   designerCancelText: { ...typography.body, color: colors.ink, fontWeight: "700" },
   designerSaveText: { ...typography.body, color: colors.inverse, fontWeight: "700" },
+  avatarPreviewRow: { alignItems: "center", gap: spacing.xs, marginTop: spacing.md },
+  avatarPreview: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.softFill },
+  avatarActionStack: { gap: spacing.xs, marginTop: spacing.md },
+  avatarCloseButton: { minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
+  avatarCloseText: { ...typography.small, color: colors.muted, fontWeight: "700" },
 });

@@ -24,12 +24,20 @@ const assets = {
   search: require("../../../assets/control-outline/search.png"),
   trash: require("../../../assets/control-outline/trash-2.png"),
   back: require("../../../assets/control-outline/chevron-left.png"),
+  chevronRight: require("../../../assets/control-outline/chevron-right.png"),
+  chevronUp: require("../../../assets/control-outline/chevron-up.png"),
+  chevronDown: require("../../../assets/control-outline/chevron-down.png"),
   payment: require("../../../assets/control-outline/credit-card.png"),
   package: require("../../../assets/control-outline/package.png"),
   truck: require("../../../assets/control-outline/truck.png"),
   car: require("../../../assets/control-outline/car.png"),
   review: require("../../../assets/control-outline/message-square.png"),
   refund: require("../../../assets/control-outline/rotate-ccw.png"),
+  railHeart: require("../../../assets/control-outline/rail-heart.png"),
+  railComment: require("../../../assets/control-outline/rail-comment.png"),
+  railStar: require("../../../assets/control-outline/rail-star.png"),
+  starOutline: require("../../../assets/control-outline/star-outline.png"),
+  railShare: require("../../../assets/control-outline/rail-share.png"),
 } as const;
 export type OutlineIconName = keyof typeof assets;
 export function OutlineIcon({ name, size = 24, color = colors.ink }: { name: OutlineIconName; size?: number; color?: string }) {

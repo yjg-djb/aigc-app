@@ -1,23 +1,37 @@
 import { useEffect, useMemo, useState } from "react";
 import { useScreenActivity } from "../../platform/navigation/ScreenFocus.tsx";
-import { Animated, BackHandler, PanResponder, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Animated, BackHandler, Image, PanResponder, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
 import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
 import { colors, motion, spacing, touchTargets, typography } from "../../shared/theme/tokens";
+import { productPreview } from "../../shared/catalog/productPreviews.ts";
 import { AppIcon } from "../../shared/ui/AppIcon";
 import { OutlineIcon } from "../../shared/ui/OutlineIcon";
 import { ContentRelatedProducts } from "../content/ContentRelatedProducts";
+import { useContentRelatedProducts } from "../content/useContentRelatedProducts.ts";
 import { discoverMessages as copy } from "./discoverMessages";
 
 /** One persistent bar and list move together; native translation avoids per-frame layout. */
-export function RelatedProductsSheet({ mode, productIds, onChangeMode, onClose, onOpenProduct, onBarHeight }: {
-  mode: "half" | "full" | null; productIds: readonly string[];
+export function RelatedProductsSheet({ active = false, mode, productIds, onChangeMode, onClose, onOpenProduct, onBarHeight }: {
+  active?: boolean; mode: "half" | "full" | null; productIds: readonly string[];
   onChangeMode: (mode: "half" | "full") => void; onClose: () => void; onOpenProduct: (id: string) => void;
   onBarHeight?: (height: number) => void;
 }) {
   const layout = resolveMobileLayoutPolicy(useWindowDimensions());
   const reduced = useReducedMotion();
   const open = mode !== null;
+  const previewIds = useMemo(() => (active ? [...new Set(productIds)].slice(0, 3) : []), [active, productIds]);
+  const previewProducts = useContentRelatedProducts(previewIds);
+  const previewUrls = useMemo(() => {
+    const unique = [...new Set(productIds)].slice(0, 3);
+    const urls: string[] = [];
+    for (const id of unique) {
+      const state = previewProducts.items[id];
+      const url = state?.status === "content" ? state.data.coverUrl : productPreview(id)?.coverUrl ?? null;
+      if (url) urls.push(url);
+    }
+    return urls;
+  }, [productIds, previewProducts.items]);
   // Load lazily once, then retain the measured list until this story unmounts.
   // Closing must not shrink the ScrollView or tear down images on its final frame.
   const [rowsMounted, setRowsMounted] = useState(open);
@@ -69,7 +83,7 @@ export function RelatedProductsSheet({ mode, productIds, onChangeMode, onClose, 
         onLayout={event => { const measured = event.nativeEvent.layout.height; setHeaderHeight(measured); onBarHeight?.(measured); }}>
         <Pressable accessibilityRole="button" accessibilityLabel={open ? "收起关联商品" : "查看关联商品"}
           accessibilityState={{ expanded: open }} onPress={() => open ? onClose() : onChangeMode("half")} style={({ pressed }) => [styles.bar, pressed && styles.pressed]}>
-          <View style={styles.productMark}><OutlineIcon name="package" color={colors.inverse} size={20} /></View>
+          {previewUrls.length ? <RelatedThumbStack urls={previewUrls} /> : <View style={styles.productMark}><OutlineIcon name="package" color={colors.inverse} size={20} /></View>}
           <Text style={styles.title}>{copy.related} · {productIds.length}</Text>
           <AppIcon name={open ? "chevron-down" : "chevron-up"} color={colors.inverse} size={18} />
         </Pressable>
@@ -82,6 +96,26 @@ export function RelatedProductsSheet({ mode, productIds, onChangeMode, onClose, 
     </Animated.View>
   </View>;
 }
+function RelatedThumbStack({ urls }: { readonly urls: readonly string[] }) {
+  const count = urls.length;
+  const width = count === 1 ? 26 : count === 2 ? 34 : 40;
+  return (
+    <View style={[styles.thumbDeck, { width }]} accessible={false} importantForAccessibility="no-hide-descendants">
+      {urls.map((uri, index) => (
+        <View
+          key={`${uri}-${index}`}
+          style={[
+            styles.thumbCard,
+            index === 0 ? styles.thumbFront : index === 1 ? styles.thumbSecond : styles.thumbThird,
+          ]}
+        >
+          <Image accessible={false} source={{ uri }} resizeMode="cover" style={styles.thumbImage} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   pressed: { opacity: 0.65 },
   root: { ...StyleSheet.absoluteFill, zIndex: 3, overflow: "hidden", justifyContent: "flex-end" },
@@ -92,6 +126,12 @@ const styles = StyleSheet.create({
   headerOpen: { backgroundColor: colors.relatedProductSolid },
   bar: { flex: 1, minHeight: touchTargets.minimum, flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.md },
   productMark: { padding: spacing.xs },
+  thumbDeck: { height: 28, position: "relative", justifyContent: "center" },
+  thumbCard: { position: "absolute", overflow: "hidden", backgroundColor: colors.softFill, borderColor: "rgba(255,255,255,0.92)" },
+  thumbFront: { left: 0, top: 1, width: 26, height: 26, borderRadius: 6, borderWidth: 1.5, zIndex: 3 },
+  thumbSecond: { left: 8, top: 2, width: 24, height: 24, borderRadius: 5.5, borderWidth: 1.5, opacity: 0.92, transform: [{ rotate: "6deg" }], zIndex: 2 },
+  thumbThird: { left: 15, top: 3, width: 22, height: 22, borderRadius: 5, borderWidth: 1.2, opacity: 0.82, transform: [{ rotate: "12deg" }], zIndex: 1 },
+  thumbImage: { width: "100%", height: "100%" },
   title: { ...typography.label, color: colors.inverse, flex: 1 },
   scroll: { flexGrow: 0, flexShrink: 0, minHeight: 0, backgroundColor: colors.canvas }, content: { paddingBottom: spacing.lg },
 });

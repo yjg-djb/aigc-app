@@ -3,7 +3,7 @@ import { Animated, Image, StyleSheet, View, type ImageProps } from "react-native
 import { containedImageBounds, type CanvasSize } from "../../shared/layout/containedImageBounds.ts";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
 import { useScreenActivity } from "../../platform/navigation/ScreenFocus";
-import { canvasMedia, motion, radii } from "../../shared/theme/tokens";
+import { canvasMedia, motion } from "../../shared/theme/tokens";
 
 type Props = Pick<ImageProps, "source" | "accessibilityLabel" | "onLoad" | "onError"> & {
   busy?: boolean;
@@ -41,6 +41,7 @@ function StudioHeroImageAttempt({ source, accessibilityLabel, onLoad, onError, b
     animation.start(); return () => animation.stop();
   }, [blur, busy, ready, focused, reduced]);
 
+  const hasSideMargins = !!bounds && bounds.left > 1;
   return <View testID="studio-image-stage" pointerEvents="none" style={StyleSheet.absoluteFill} onLayout={event => {
     const { width, height } = event.nativeEvent.layout;
     setFrame(previous => previous.width === width && previous.height === height ? previous : { width, height });
@@ -58,11 +59,25 @@ function StudioHeroImageAttempt({ source, accessibilityLabel, onLoad, onError, b
           setImage({ width: dimensions.width, height: dimensions.height });
           onLoad?.(event);
         }} onError={event => { if (active.current) { setImage(null); onError?.(event); } }} />
+      {hasSideMargins ? <>
+        <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={styles.featherLeft} />
+        <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={styles.featherRight} />
+        <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={styles.featherTop} />
+        <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={styles.featherBottom} />
+      </> : null}
     </View>
   </View>;
 }
 
 const styles = StyleSheet.create({
-  frame: { position: "absolute", overflow: "hidden", borderRadius: radii.xl },
+  frame: { position: "absolute", overflow: "hidden" },
   image: { width: "100%", height: "100%" },
+  featherLeft: { position: "absolute", left: 0, top: 0, bottom: 0, width: "16%",
+    experimental_backgroundImage: "linear-gradient(90deg, #EAECED 0%, rgba(234,236,237,0.72) 38%, rgba(234,236,237,0) 100%)" },
+  featherRight: { position: "absolute", right: 0, top: 0, bottom: 0, width: "16%",
+    experimental_backgroundImage: "linear-gradient(270deg, #EAECED 0%, rgba(234,236,237,0.72) 38%, rgba(234,236,237,0) 100%)" },
+  featherTop: { position: "absolute", left: 0, right: 0, top: 0, height: "7%",
+    experimental_backgroundImage: "linear-gradient(180deg, #EAECED 0%, rgba(234,236,237,0) 100%)" },
+  featherBottom: { position: "absolute", left: 0, right: 0, bottom: 0, height: "9%",
+    experimental_backgroundImage: "linear-gradient(0deg, #EAECED 0%, rgba(234,236,237,0) 100%)" },
 });

@@ -45,13 +45,11 @@ export function ContentPublishingScreen({ onBack, onPublished }: { onBack: () =>
   useEffect(()=>{publishAfterCreate.current=null;setSelectedId(null);},[publications.session.sessionBinding]);
   const editor=<>
     <PublicationReadState state={publications.state} busy={publications.session.busy} onRetry={publications.retry} onSignIn={()=>void publications.session.signIn()}/>
-    {ready?<>
-      <PublicationMutationFeedback feedback={mutations.feedback} onDismiss={mutations.reset} onRetry={()=>void mutations.retry()} onSignIn={()=>void publications.session.signIn()}/>
-      <PublicationComposer key={`${publications.session.sessionBinding}:${selected?.id??"new"}`} selected={selected} busy={mutations.busy} payloadLocked={mutations.payloadLocked}
-        onClearSelection={()=>{setSelectedId(null);mutations.reset();}}
-        onCreateDraft={(input,kind,relatedProductIds)=>{publishAfterCreate.current=kind?{input,kind,relatedProductIds}:null;void mutations.createDraft(input);}}
-        onPublish={input=>void mutations.publish(input)}/>
-    </>:null}
+    {ready?<PublicationComposer key={`${publications.session.sessionBinding}:${selected?.id??"new"}`} selected={selected} busy={mutations.busy} payloadLocked={mutations.payloadLocked}
+      feedback={<PublicationMutationFeedback feedback={mutations.feedback} onDismiss={mutations.reset} onRetry={()=>void mutations.retry()} onSignIn={()=>void publications.session.signIn()}/>}
+      onClearSelection={()=>{setSelectedId(null);mutations.reset();}}
+      onCreateDraft={(input,kind,relatedProductIds)=>{publishAfterCreate.current=kind?{input,kind,relatedProductIds}:null;void mutations.createDraft(input);}}
+      onPublish={input=>void mutations.publish(input)}/>:null}
   </>;
 
   return (
@@ -74,7 +72,9 @@ export function ContentPublishingScreen({ onBack, onPublished }: { onBack: () =>
           pageFailure={publications.pageFailure}
           ready={ready}
           selectedId={selectedId}
-        /></View><ScrollView style={[styles.flex,records&&styles.hidden]} keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:spacing.md,gap:spacing.md,flexGrow:1}}>{editor}</ScrollView>
+        /></View>
+        {ready?<View style={[styles.flex,records&&styles.hidden]}>{editor}</View>
+          :<ScrollView style={[styles.flex,records&&styles.hidden]} keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:spacing.md,gap:spacing.md,flexGrow:1}}>{editor}</ScrollView>}
       </KeyboardAvoidingView>
     </View>
   );

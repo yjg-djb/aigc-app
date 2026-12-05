@@ -311,3 +311,12 @@ it("shows attached images directly above the input, before the text field, witho
   expect(attached.compareDocumentPosition(input) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(view.callbacks.onSubmit).not.toHaveBeenCalled();
 });
+
+it("hides the character counter until approaching the 240-character limit", () => {
+  const view = setup({ prompt: "" }), input = view.getByRole("textbox");
+  expect(view.queryByText(/\/240$/)).toBeNull();
+  fireEvent.change(input, { target: { value: "字".repeat(179) } });
+  expect(view.queryByText(/\/240$/)).toBeNull();
+  fireEvent.change(input, { target: { value: "字".repeat(180) } });
+  expect(view.getByText("180/240")).toBeDefined();
+});

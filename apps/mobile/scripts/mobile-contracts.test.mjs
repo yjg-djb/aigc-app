@@ -3960,7 +3960,7 @@ test("connects cart and orders to authoritative reads without local transaction 
   assert.match(orderCenter, /pending_shipment/);
   assert.match(orderCenter, /pending_receipt/);
   assert.match(orderCenter, /pending_review/);
-  assert.match(orderCenter, /reviewsUnavailable/);
+  assert.match(orderCenter, /<OrderReviewsSection/);
   assert.match(orderCenter, /TextInput/);
   assert.match(orderCenter, /orderFooter: \{ minHeight: touchTargets\.minimum/);
   assert.doesNotMatch(orderCenter, /orderDate: \{ position: "absolute"/);

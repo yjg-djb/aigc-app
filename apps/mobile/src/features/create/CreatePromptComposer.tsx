@@ -130,7 +130,7 @@ export function CreatePromptComposer({ toolsExpanded, onToolsExpanded, inputLock
             onFocus={() => { cancelPendingFocus(); caret.focus(); setFocused(true); setExpanded(false); onFocus?.(); }} onBlur={() => { cancelPendingFocus(); caret.blur(); setFocused(false); }} onChangeText={value => { caret.changeText(value); onChange(value); }}
             placeholder={fontScale >= 1.5 ? copy.description : quotedText ? copy.quotePlaceholder : copy.placeholder} placeholderTextColor={colors.quiet}
             scrollEnabled={contentHeight + spacing.md > maximumHeight} style={[styles.input, { height: inputHeight }]} /></View>}
-        <Text accessibilityLabel={copy.count(prompt.length)} style={styles.counter}>{prompt.length}/240</Text>
+        {prompt.length >= 180 ? <Text accessibilityLabel={copy.count(prompt.length)} style={[styles.counter, prompt.length >= 230 && styles.counterNearLimit]}>{prompt.length}/240</Text> : null}
       </View>
       <Pressable accessibilityLabel={expanded ? copy.collapse : copy.expand} accessibilityRole="button" accessibilityState={{ expanded }}
         onPress={() => { cancelPendingFocus(); caret.cancel(); if (!expanded) Keyboard.dismiss(); setExpanded(!expanded); }} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
@@ -155,7 +155,7 @@ export function CreatePromptComposer({ toolsExpanded, onToolsExpanded, inputLock
 }
 
 const styles = StyleSheet.create({
-  area: { flexShrink: 0, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, paddingHorizontal: 11, paddingVertical: spacing.xs },
+  area: { flexShrink: 0, paddingHorizontal: 11, paddingTop: spacing.xxs, paddingBottom: spacing.xs },
   row: { flexDirection: "row", alignItems: "flex-end", gap: spacing.xxs * 2 },
   field: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", borderRadius: radii.sm, backgroundColor: colors.raisedSurface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, paddingHorizontal: spacing.sm },
   inputContainer: { flex: 1, minWidth: 0 },
@@ -167,6 +167,7 @@ const styles = StyleSheet.create({
   lockedInput: { flex: 1, minWidth: 0, justifyContent: "center" },
   placeholder: { ...typography.input, color: colors.quiet },
   counter: { ...typography.caption, color: colors.muted, marginLeft: spacing.xs },
+  counterNearLimit: { color: colors.rose, fontWeight: "700" },
   iconButton: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
   toolContents: { position: "absolute", top: 0, left: 0, right: 0 },
   tools: { flexDirection: "row", flexWrap: "wrap", gap: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.xs },

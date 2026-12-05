@@ -11,11 +11,11 @@ export function ShopTemplatePicker({ catalog, selectedId, onSelect, onClose, onL
   catalog: ReturnType<typeof useShopTemplates>; selectedId: string; onSelect: (item: CreateTemplate) => void; onClose: () => void; onLogin?: () => void;
 }) {
   return <View style={styles.screen} accessibilityViewIsModal>
-    <View style={styles.header}><View style={styles.search}><OutlineIcon name="search" size={18} />
+    <View style={styles.header}><View style={styles.search}><OutlineIcon name="search" size={18} color={colors.muted} />
       <TextInput accessibilityLabel={copy.search} placeholder={copy.search} placeholderTextColor={colors.muted} value={catalog.query} onChangeText={catalog.setQuery}
         returnKeyType="search" maxLength={100} autoCorrect={false} style={styles.input} />
       {catalog.query ? <Pressable accessibilityRole="button" accessibilityLabel={copy.clear} onPress={() => catalog.setQuery("")} style={({ pressed }) => [styles.action, pressed && styles.pressed]}><OutlineIcon name="close" size={16} /></Pressable> : null}
-    </View><Pressable accessibilityRole="button" accessibilityLabel={copy.close} onPress={onClose} style={({ pressed }) => [styles.action, pressed && styles.pressed]}><OutlineIcon name="close" size={22} /></Pressable></View>
+    </View><Pressable accessibilityRole="button" accessibilityLabel={copy.close} onPress={onClose} style={({ pressed }) => [styles.action, pressed && styles.pressed]}><OutlineIcon name="close" size={20} /></Pressable></View>
     <View accessibilityRole="tablist" style={styles.tabs}>{(["recommended", "following", "saved"] as const).map(mode => <Pressable key={mode} accessibilityRole="tab" accessibilityState={{ selected: catalog.mode === mode }}
       onPress={() => catalog.setMode(mode)} style={({ pressed }) => [styles.tab, catalog.mode === mode && styles.activeTab, pressed && styles.pressed]}><Text style={[styles.meta, catalog.mode === mode && styles.activeText]}>{copy.tabs[mode]}</Text></Pressable>)}</View>
     <FlatList data={catalog.items} keyExtractor={item => item.id} initialNumToRender={5} maxToRenderPerBatch={5} windowSize={3} keyboardShouldPersistTaps="handled"

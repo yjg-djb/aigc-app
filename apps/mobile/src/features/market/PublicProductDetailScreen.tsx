@@ -11,6 +11,8 @@ import { DetailHeader } from "../../shared/ui/DetailHeader.tsx";
 import { ConsumerSheet } from "../../shared/ui/ConsumerSheet";
 import { AppModal } from "../../shared/ui/AppModal";
 import { ShareSheet } from "../../shared/ui/ShareSheet";
+import { AddToCartFeedbackOverlay } from "../commerce/AddToCartFeedback.tsx";
+import { useAddToCartFeedback } from "../commerce/useAddToCartFeedback.ts";
 import { ProductDetailActions, ProductDetailHeaderActions } from "../commerce/ProductDetailActions";
 import { PublicEntityDetailScreen } from "../content/PublicEntityDetailScreen";
 import { productDetailCopy as copy } from "../../shared/messages/productDetail.zh-CN";
@@ -159,9 +161,14 @@ function ProductDetailContent({
   const variantLocked = productCart.mutation.busy || productCart.mutation.canRetrySameKey;
   const selected = productCart.selectedVariant;
   const variants = useProductVariantPresentation(product.variants, selected, productCart.selectVariant, variantLocked);
+  const { setScreenNode, setCartNode, cartPulseKey, trigger: triggerCartFly, overlayState: cartOverlayState } = useAddToCartFeedback();
   const closeThenAuthenticate = async () => { setSpecificationsOpen(false); onOpenAccount(); };
   const openSpecifications = (purchase: boolean) => { setPurchaseMode(purchase); setSpecificationsOpen(true); };
-  return <>
+  const handleAddedToCart = () => {
+    setSpecificationsOpen(false);
+    triggerCartFly(variants.hasPreview ? variants.imageUrl : product.coverUrl);
+  };
+  return <View ref={setScreenNode} collapsable={false} style={styles.screen}>
     <FlatList<PublicProductReview>
       contentContainerStyle={styles.content}
       scrollEventThrottle={16}
@@ -185,18 +192,19 @@ function ProductDetailContent({
     <ProductDetailActions onStore={() => product.store ? setStoreVisible(true) : setNotice(copy.storeUnavailable)}
       onSupport={() => onContact ? onContact(product.id) : setNotice(copy.supportUnavailable)} onCart={() => openSpecifications(false)}
       customizeDisabled={verifying || product.customizable !== true} onCustomize={() => product.customizable ? onCustomize(product) : setNotice(copy.customizeUnavailable)} onBuy={() => openSpecifications(true)}
-      buyDisabled={verifying} cartDisabled={verifying} />
+      buyDisabled={verifying} cartDisabled={verifying} cartIconRef={setCartNode} cartPulseKey={cartPulseKey} />
+    <AddToCartFeedbackOverlay state={cartOverlayState} />
     <ConsumerSheet title="选择规格" expanded fit visible={specificationsOpen} onClose={() => setSpecificationsOpen(false)}>
       <ProductVariantPicker product={product} presentation={variants} selected={selected} disabled={variantLocked}
         footer={<VariantPagination capped={detail.variants.capped} count={detail.variants.items.length} failure={variantPageFailure} loading={loadingMoreVariants} maxLoaded={maxLoadedVariants} nextCursor={detail.variants.nextCursor} total={detail.variants.total} onLoadMore={onLoadMoreVariants} onRestart={onRefresh} />} />
-      <PublicProductCartPanel purchaseMode={purchaseMode} pendingLabel={variants.remaining.length ? `请选择${variants.remaining.join("、")}` : undefined} controller={{...productCart, selectionReady: productCart.selectionReady && (!purchaseMode || Boolean(selectDirectPurchase(product, productCart.selectedVariant))), authenticate:closeThenAuthenticate}} onOpenAccount={() => {setSpecificationsOpen(false);onOpenAccount();}} onBuyNow={() => { const purchase = selectDirectPurchase(product, productCart.selectedVariant); if (purchase) { setSpecificationsOpen(false); onBuyNow(purchase); } }} onRefreshProduct={onRefresh} product={product} />
+      <PublicProductCartPanel purchaseMode={purchaseMode} pendingLabel={variants.remaining.length ? `请选择${variants.remaining.join("、")}` : undefined} controller={{...productCart, selectionReady: productCart.selectionReady && (!purchaseMode || Boolean(selectDirectPurchase(product, productCart.selectedVariant))), authenticate:closeThenAuthenticate}} onOpenAccount={() => {setSpecificationsOpen(false);onOpenAccount();}} onBuyNow={() => { const purchase = selectDirectPurchase(product, productCart.selectedVariant); if (purchase) { setSpecificationsOpen(false); onBuyNow(purchase); } }} onRefreshProduct={onRefresh} onAdded={handleAddedToCart} product={product} />
     </ConsumerSheet>
     <ShareSheet target={{ kind: "product", id: product.id, title: product.name }} title={product.name} visible={shareVisible} onClose={() => setShareVisible(false)} />
     <ConsumerSheet title={copy.unavailableTitle} visible={Boolean(notice)} onClose={() => setNotice("")}><Text style={styles.noticeBody}>{notice}</Text></ConsumerSheet>
     <AppModal visible={storeVisible} animationType="slide" onRequestClose={() => setStoreVisible(false)}>
       {storeVisible && product.store ? <PublicEntityDetailScreen entity={{type:"store",id:product.store.id,title:product.store.name,subtitle:"",imageUrl:null,badge:""}} backLabel="返回商品" onBack={() => setStoreVisible(false)} onOpenProduct={onOpenProduct ? id => { setStoreVisible(false); onOpenProduct(id); } : undefined} /> : null}
     </AppModal>
-  </>;
+  </View>;
 }
 
 export function ProductDetailOverview({ detail, preview, selectedPrice, children }: {

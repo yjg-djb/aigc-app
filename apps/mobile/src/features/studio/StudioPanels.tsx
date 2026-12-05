@@ -54,7 +54,7 @@ export function StudioPreviewPicker({ visible, subjectId, scene, sourceMode, onC
             <View style={styles.headingCopy}>
               <Text style={styles.sheetTitle}>{title}</Text>
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="关闭" onPress={onClose} style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}><AppIcon color={colors.secondaryInk} name="close" size={16} /></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="关闭" onPress={onClose} style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}><AppIcon color={colors.ink} name="close" size={20} /></Pressable>
           </View>
 
           {!liveSettings ? <View style={styles.sourceTabs}>
@@ -126,7 +126,7 @@ export function MatchedProductsSheet({ visible, products, cartIds, onClose, onBu
               <Text style={styles.sheetTitle}>当前展示商品</Text>
               <Text style={styles.sheetBody}>选择商品后只会进入本地购买与购物车预览</Text>
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="关闭" onPress={onClose} style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}><AppIcon color={colors.secondaryInk} name="close" size={16} /></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="关闭" onPress={onClose} style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}><AppIcon color={colors.ink} name="close" size={20} /></Pressable>
           </View>
           <LocalPreviewNotice message={zhCN.boundaries.localCommerce} style={styles.productBoundary} />
           <ScrollView contentContainerStyle={styles.productList} showsVerticalScrollIndicator={false} style={styles.productScroll}>
@@ -161,12 +161,12 @@ const styles = StyleSheet.create({
   sheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: colors.surface, paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: spacing.lg, ...shadows.navigation },
   productSheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: colors.surface, paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: spacing.lg, ...shadows.navigation },
   handle: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: colors.subduedFill },
-  sheetHeader: { marginTop: 14, flexDirection: "row", alignItems: "flex-start", gap: 12 },
+  sheetHeader: { marginTop: 10, flexDirection: "row", alignItems: "center", gap: 12 },
   headingCopy: { flex: 1 },
   sheetTitle: { ...typography.heading, color: colors.ink, fontWeight: "900" },
   sheetBody: { ...typography.small, color: colors.muted, marginTop: 3 },
   productBoundary: { marginTop: spacing.sm },
-  closeButton: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
+  closeButton: { width: touchTargets.minimum, height: touchTargets.minimum, marginRight: -12, alignItems: "center", justifyContent: "center" },
   sourceTabs: { marginTop: 14, padding: 4, borderRadius: radii.md, backgroundColor: colors.softFill, flexDirection: "row" },
   sourceTab: { flex: 1, minHeight: touchTargets.minimum, borderRadius: 13, alignItems: "center", justifyContent: "center" },
   sourceTabActive: { backgroundColor: colors.surface, ...shadows.card },

@@ -6,7 +6,7 @@ export const zhCN = {
   },
   searchInputs: { image: "图片搜索", addImage: "添加图片", close: "关闭搜索方式", sources: ["拍照搜索", "从相册选择", "从文件选择"], imageUnavailable: "图片搜索暂未开放，请输入关键词。" },
   marketHome: { all: "推荐", customizable: "定制", template: "模板" },
-  profileHome: { orders: "我的订单", history: "浏览记录", wallet: "我的钱包", walletUnavailable: "钱包暂未开放", functions: "全部功能", works: "作品", saved: "收藏", creation: "创作作品", sharing: "分享作品", manage: "管理与发布作品" },
+  profileHome: { orders: "我的订单", history: "浏览记录", addresses: "地址管理", wallet: "我的钱包", walletUnavailable: "钱包暂未开放", functions: "全部功能", works: "作品", saved: "收藏", creation: "创作作品", sharing: "分享作品", creationShort: "创作", sharingShort: "分享", manage: "管理与发布作品" },
   profileWorks: {
     verificationNeeded: "作品暂未读取", sessionReadTitle: "暂时无法读取作品", sessionReadBody: "请重试；仍无法查看时，重新登录。", reread: "重新读取作品", signInAgain: "重新登录",
     loading: "正在读取我的作品…", loadingLabel: "正在读取我的作品", signInTitle: "登录后查看我的作品",

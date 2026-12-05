@@ -23,7 +23,7 @@ export function ProfileSettingsSheet({ visible, reducedMotion, maxHeight, accoun
         <View style={styles.header}>
           <Text accessibilityRole="header" style={styles.title}>{copy.title}</Text>
           <Pressable accessibilityRole="button" accessibilityLabel={copy.close} onPress={onClose} style={styles.close}>
-            <AppIcon name="close" color={colors.ink} size={18} />
+            <AppIcon name="close" color={colors.ink} size={20} />
           </Pressable>
         </View>
         <ScrollView style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
@@ -110,7 +110,7 @@ const styles = StyleSheet.create({
   sheet: { borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, backgroundColor: colors.canvas, paddingTop: spacing.sm, paddingHorizontal: spacing.lg },
   handle: { alignSelf: "center", width: 36, height: 4, borderRadius: 2, backgroundColor: colors.subduedFill },
   header: { minHeight: 64, flexDirection: "row", alignItems: "center", gap: spacing.sm }, title: { ...typography.title, color: colors.ink, flex: 1 },
-  close: { minWidth: touchTargets.minimum, minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
+  close: { minWidth: touchTargets.minimum, minHeight: touchTargets.minimum, marginRight: -12, alignItems: "center", justifyContent: "center" },
   scroll: { flexShrink: 1 }, content: { gap: spacing.md, paddingBottom: spacing.lg },
   group: { borderRadius: radii.lg, backgroundColor: colors.surface, paddingHorizontal: spacing.md, overflow: "hidden" },
   sectionTitle: { ...typography.heading, color: colors.ink, paddingTop: spacing.md, paddingBottom: spacing.xs },

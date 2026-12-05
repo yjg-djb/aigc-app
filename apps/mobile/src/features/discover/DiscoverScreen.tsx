@@ -34,9 +34,10 @@ const copy = zhCN.entries.discover;
 const avatar = require("../../../assets/ido-auth-original.png");
 
 function RailAction({ icon, value, active = false, accessibilityLabel, accessibilityHint, onPress }: { icon: AppIconName; value?: string; active?: boolean; accessibilityLabel: string; accessibilityHint?: string; onPress?: () => void }) {
+  const activeColor = icon === "bookmark" ? colors.gold : colors.railLike;
   return (
     <Pressable accessibilityHint={accessibilityHint} accessibilityLabel={accessibilityLabel} accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.railAction, pressed && styles.pressed]}>
-      <View style={styles.railIcon}><AppIcon color={active ? colors.rose : colors.inverse} filled={active} name={icon} size={25} /></View>
+      <View style={styles.railIcon}><AppIcon color={active ? activeColor : colors.inverse} filled name={icon} size={26} /></View>
       {value ? <Text style={styles.railValue}>{value}</Text> : null}
     </Pressable>
   );
@@ -142,7 +143,7 @@ function RelatedProductSheet({ items, onCheckout, onCustomize, onOpenProduct }: 
               <View style={styles.quickBuyHeader}>
                 {quickBuy ? <Image accessible={false} source={quickBuy.image} style={styles.quickBuyImage} /> : null}
                 <View style={styles.quickBuyCopy}><Text numberOfLines={1} style={styles.quickBuyTitle}>{quickBuy?.title}</Text><Text style={styles.quickBuyMeta}>{quickBuy?.meta} · 本地商品预览</Text></View>
-                <Pressable accessibilityRole="button" accessibilityLabel="关闭" hitSlop={touchTargets.compactIconHitSlop} onPress={() => setQuickBuy(undefined)} style={({ pressed }) => [styles.actionClose, pressed && styles.pressed]}><AppIcon color={colors.muted} name="close" size={16} /></Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel="关闭" hitSlop={touchTargets.compactIconHitSlop} onPress={() => setQuickBuy(undefined)} style={({ pressed }) => [styles.actionClose, pressed && styles.pressed]}><AppIcon color={colors.ink} name="close" size={20} /></Pressable>
               </View>
               <LocalPreviewNotice message={zhCN.boundaries.localCommerce} style={styles.quickBuyBoundary} />
               <View style={styles.quickBuyCost}><View style={styles.quickBuyRow}><Text style={styles.quickBuyLabel}>购买方式</Text><Text style={styles.quickBuyValue}>购买模板成品</Text></View><View style={styles.quickBuyRow}><Text style={styles.quickBuyLabel}>定制服务</Text><Text style={styles.quickBuyValue}>¥0</Text></View><View style={styles.quickBuyRow}><Text style={styles.quickBuyLabel}>顺丰配送</Text><Text style={styles.quickBuyValue}>已包含</Text></View></View>
@@ -188,7 +189,7 @@ function StoryPage({ item, height, activeTab, followed, storyIndex, onSelectStor
           ))}
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel="搜索" onPress={() => onOpen("search")} style={styles.searchButton}>
-          <SearchGlyph color={colors.inverse} />
+          <SearchGlyph color={colors.inverse} size={24} />
         </Pressable>
       </View>
 
@@ -240,7 +241,7 @@ function StoryPage({ item, height, activeTab, followed, storyIndex, onSelectStor
             <View style={styles.actionHandle} />
             <View style={styles.actionHeader}>
               <Text style={styles.actionTitle}>评论 {copy.stats.comments}</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel="关闭" hitSlop={touchTargets.compactIconHitSlop} onPress={() => setPanel(null)} style={({ pressed }) => [styles.actionClose, pressed && styles.pressed]}><AppIcon color={colors.muted} name="close" size={16} /></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="关闭" hitSlop={touchTargets.compactIconHitSlop} onPress={() => setPanel(null)} style={({ pressed }) => [styles.actionClose, pressed && styles.pressed]}><AppIcon color={colors.ink} name="close" size={20} /></Pressable>
             </View>
             <LocalPreviewNotice message={zhCN.boundaries.localComments} style={styles.commentBoundary} />
             <ScrollView contentContainerStyle={styles.commentList} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={styles.commentScroll}>
@@ -285,7 +286,7 @@ function PreviewDiscoverScreen({ onCheckout, onCustomize, onOpen, onOpenProduct 
   return (
     <View onLayout={onLayout} style={styles.screen}>
       {feedHeight ? (
-        activeTab === 1 && !followed ? <View style={[styles.followingEmpty, { height: feedHeight }]}><View style={styles.emptyTopBar}><View accessibilityRole="tablist" style={styles.tabs}>{copy.tabs.map((tab, index) => <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected: index === activeTab }} onPress={() => setActiveTab(index)} style={styles.tab}><Text style={[styles.tabText, index === activeTab && styles.tabTextActive]}>{tab}</Text>{index === activeTab ? <View style={styles.tabIndicator} /> : null}</Pressable>)}</View><Pressable accessibilityRole="button" accessibilityLabel="搜索" onPress={() => onOpen("search")} style={styles.searchButton}><SearchGlyph color={colors.inverse} /></Pressable></View><LocalPreviewNotice message={zhCN.boundaries.localInteraction} style={styles.previewNotice} tone="dark" /><View style={styles.followingEmptyIcon}><AppIcon color={colors.inverse} name="favorite" size={28} /></View><Text style={styles.followingEmptyTitle}>还没有本地预览关注</Text><Text style={styles.followingEmptyBody}>推荐页的关注只用于体验界面状态，{`\n`}不会同步到账号或服务器。</Text><Pressable accessibilityRole="button" onPress={() => setActiveTab(0)} style={({ pressed }) => [styles.followingEmptyButton, pressed && styles.pressed]}><Text style={styles.followingEmptyButtonText}>返回推荐</Text></Pressable></View> : <FlatList
+        activeTab === 1 && !followed ? <View style={[styles.followingEmpty, { height: feedHeight }]}><View style={styles.emptyTopBar}><View accessibilityRole="tablist" style={styles.tabs}>{copy.tabs.map((tab, index) => <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected: index === activeTab }} onPress={() => setActiveTab(index)} style={styles.tab}><Text style={[styles.tabText, index === activeTab && styles.tabTextActive]}>{tab}</Text>{index === activeTab ? <View style={styles.tabIndicator} /> : null}</Pressable>)}</View><Pressable accessibilityRole="button" accessibilityLabel="搜索" onPress={() => onOpen("search")} style={styles.searchButton}><SearchGlyph color={colors.inverse} size={24} /></Pressable></View><LocalPreviewNotice message={zhCN.boundaries.localInteraction} style={styles.previewNotice} tone="dark" /><View style={styles.followingEmptyIcon}><AppIcon color={colors.inverse} name="favorite" size={28} /></View><Text style={styles.followingEmptyTitle}>还没有本地预览关注</Text><Text style={styles.followingEmptyBody}>推荐页的关注只用于体验界面状态，{`\n`}不会同步到账号或服务器。</Text><Pressable accessibilityRole="button" onPress={() => setActiveTab(0)} style={({ pressed }) => [styles.followingEmptyButton, pressed && styles.pressed]}><Text style={styles.followingEmptyButtonText}>返回推荐</Text></Pressable></View> : <FlatList
           ref={listRef}
           data={stories}
           keyExtractor={(item) => item.id}

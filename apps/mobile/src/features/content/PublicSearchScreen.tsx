@@ -11,7 +11,6 @@ import type { PublicCatalogSearchType, PublicSearchResult } from "../../shared/c
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { AppIcon } from "../../shared/ui/AppIcon.tsx";
 import { DetailHeader } from "../../shared/ui/DetailHeader.tsx";
-import { FigmaIcon } from "../../shared/ui/FigmaIcon.tsx";
 import { CompactChip } from "../../shared/ui/CompactChip";
 import { PublicEntityDetailScreen } from "./PublicEntityDetailScreen.tsx";
 import { SearchGlyph } from "../../shared/ui/Primitives.tsx";
@@ -148,9 +147,9 @@ function SearchHeader({ visits, onClearVisits, onOpenVisit, onOpenRecommendation
   const dark = state === "idle";
   return <>
     <View style={styles.searchRow}>
-    {dark ? <Pressable accessibilityRole="button" accessibilityLabel="返回" onPress={onBack} style={styles.headerBack}><AppIcon name="back" size={20} color={colors.ink} /></Pressable> : null}
+    {dark ? <Pressable accessibilityRole="button" accessibilityLabel="返回" onPress={onBack} style={styles.headerBack}><AppIcon name="back" size={24} color={colors.ink} /></Pressable> : null}
     <View style={[styles.searchBox, styles.searchBoxFlex, dark && styles.searchBoxDark]}>
-      <FigmaIcon name="search" size={20} color={colors.muted} />
+      <SearchGlyph color={colors.muted} />
       <TextInput
         accessibilityHint="输入完成后使用键盘搜索按钮提交"
         accessibilityLabel="搜索作品、商品、店铺或创作者"
@@ -220,7 +219,7 @@ function SearchState({ title, body, action, meta, alert = false, busy = false, o
 }) {
   return (
     <View accessibilityLiveRegion={alert ? "assertive" : "polite"} accessibilityRole={alert ? "alert" : undefined} accessibilityState={{ busy }} style={styles.stateCard}>
-      <View style={styles.stateMark}>{busy ? <ActivityIndicator color={colors.inverse} /> : <SearchGlyph color={colors.inverse} />}</View>
+      <View style={styles.stateMark}>{busy ? <ActivityIndicator color={colors.inverse} /> : <SearchGlyph color={colors.inverse} size={22} />}</View>
       <Text style={styles.stateTitle}>{title}</Text>
       {body ? <Text style={styles.stateBody}>{body}</Text> : null}
       {meta ? <Text selectable style={styles.stateMeta}>{meta}</Text> : null}

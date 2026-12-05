@@ -1,4 +1,9 @@
-vi.mock("../src/platform/media/materials/albumPicker", () => ({ pickAlbumFile: vi.fn(async () => null) }));
+const state = vi.hoisted(() => {
+  // Metro's bundled static assets are inert numbers in this DOM-only native boundary.
+  Object.assign(globalThis, { require: () => 1 });
+  return { status: "signed-out", binding: null as string | null, request: vi.fn(), write: vi.fn(), saveIntent: vi.fn(), pickAlbumFile: vi.fn(async () => null as { uri: string; name: string; contentType: string; byteLength: number; md5: string } | null), draft: null as import("../src/shared/ai/aiDesignDraftState").AiDesignDraftState | null };
+});
+vi.mock("../src/platform/media/materials/albumPicker", () => ({ pickAlbumFile: (...args: unknown[]) => state.pickAlbumFile(...(args as [])) }));
 vi.mock("../src/platform/network/materialFileUpload", () => ({ uploadMaterialFile: vi.fn() }));
 vi.mock("../src/features/create/useCreateViews", () => ({ useCreateViews: (template: { image: unknown }) => ({ count: 1, index: 0, source: template.image, loading: false, error: false, select: vi.fn(), retry: vi.fn() }) }));
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
@@ -7,11 +12,6 @@ import { zhCN } from "../src/shared/messages/zh-CN";
 import { agentWorkspaceCopy as agentCopy } from "../src/shared/messages/agentWorkspace";
 import { aiCanvasCopy } from "../src/shared/messages/aiCanvas";
 
-const state = vi.hoisted(() => {
-  // Metro's bundled static assets are inert numbers in this DOM-only native boundary.
-  Object.assign(globalThis, { require: () => 1 });
-  return { status: "signed-out", binding: null as string | null, request: vi.fn(), write: vi.fn(), saveIntent: vi.fn(), draft: null as import("../src/shared/ai/aiDesignDraftState").AiDesignDraftState | null };
-});
 vi.mock("../src/shared/api/mobileApi", () => ({ mobileApi: { request: state.request, requestWithMetadata: state.write } }));
 vi.mock("../src/shared/config/mobileRuntime", () => ({ mobileApiConfiguration: { status: "configured", baseUrl: "https://synthetic.invalid" } }));
 vi.mock("../src/platform/auth/MobileSessionProvider", () => ({ useMobileSession: () => ({
@@ -29,10 +29,10 @@ vi.mock("../src/features/create/useAiDesignDraft", async () => {
 vi.mock("react-native", async importOriginal => {
   const native = await importOriginal<Record<string, unknown>>();
   return { ...native,
-    Image: ({ accessibilityLabel }: { accessibilityLabel?: string }) => <span role="img" aria-label={accessibilityLabel} />,
+    Image: ({ accessibilityLabel, source }: { accessibilityLabel?: string; source?: { uri?: string } | number }) => <span role="img" aria-label={accessibilityLabel} data-source={typeof source === "object" && source ? source.uri ?? "" : String(source ?? "")} />,
     Modal: ({ visible, children }: { visible?: boolean; children?: import("react").ReactNode }) => visible ? <div role="dialog">{children}</div> : null,
     useWindowDimensions: () => ({ width: 390, height: 844, fontScale: 1, scale: 1 }),
-    Pressable: ({ accessibilityRole, accessibilityState, accessibilityLabel, children, disabled, onPress }: { accessibilityRole?: "button" | "tab"; accessibilityState?: { selected?: boolean }; accessibilityLabel?: string; children?: import("react").ReactNode; disabled?: boolean; onPress?: () => void }) => <button role={accessibilityRole} aria-selected={accessibilityState?.selected} aria-label={accessibilityLabel} disabled={disabled} onClick={onPress}>{children}</button>,
+    Pressable: ({ accessibilityRole, accessibilityState, accessibilityLabel, children, disabled, onPress, onLongPress }: { accessibilityRole?: "button" | "tab"; accessibilityState?: { selected?: boolean }; accessibilityLabel?: string; children?: import("react").ReactNode; disabled?: boolean; onPress?: () => void; onLongPress?: () => void }) => <button role={accessibilityRole} aria-selected={accessibilityState?.selected} aria-label={accessibilityLabel} disabled={disabled} onClick={onPress} onContextMenu={event => { event.preventDefault(); if (!disabled) onLongPress?.(); }}>{children}</button>,
   };
 });
 
@@ -41,7 +41,7 @@ import { AiDesignDraftWorkspace } from "../src/features/create/AiDesignDraftWork
 import { initialAiDesignDraftState } from "../src/shared/ai/aiDesignDraftState";
 import { createStudioOverlays } from "../src/shared/messages/createStudioOverlays.zh-CN";
 
-beforeEach(() => { state.status = "signed-out"; state.binding = null; state.draft = null; state.request.mockReset(); state.write.mockReset(); state.saveIntent.mockReset(); vi.useFakeTimers(); });
+beforeEach(() => { state.status = "signed-out"; state.binding = null; state.draft = null; state.request.mockReset(); state.write.mockReset(); state.saveIntent.mockReset(); state.pickAlbumFile.mockReset(); state.pickAlbumFile.mockResolvedValue(null); vi.useFakeTimers(); });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 it("replaces the angle button with an accessible draft entry without inventing views", () => {
@@ -54,13 +54,16 @@ it("replaces the angle button with an accessible draft entry without inventing v
   expect(state.write).not.toHaveBeenCalled();
 });
 
-it("saves a designer display note only on save, and discards a cancelled edit", () => {
+it("opens designer rename on long press only, saves on confirm, and discards cancelled edits", () => {
   const view = render(<CreateScreen onComplete={vi.fn()} onOpenAccount={vi.fn()} />);
-  fireEvent.click(view.getByRole("button", { name: "自定义 AI 设计师" }));
+  const nameButton = view.getByRole("button", { name: "自定义 AI 设计师" });
+  fireEvent.click(nameButton);
+  expect(view.queryByRole("dialog")).toBeNull();
+  fireEvent.contextMenu(nameButton);
   fireEvent.change(view.getByLabelText(createStudioOverlays.designer.input), { target: { value: "不保存的备注" } });
   fireEvent.click(view.getByRole("button", { name: "取消" }));
   expect(view.queryByText("不保存的备注")).toBeNull();
-  fireEvent.click(view.getByRole("button", { name: "自定义 AI 设计师" }));
+  fireEvent.contextMenu(view.getByRole("button", { name: "自定义 AI 设计师" }));
   expect((view.getByLabelText(createStudioOverlays.designer.input) as HTMLInputElement).value).toBe("AI 设计师");
   fireEvent.change(view.getByLabelText(createStudioOverlays.designer.input), { target: { value: "   " } });
   expect((view.getByRole("button", { name: "保存" }) as HTMLButtonElement).disabled).toBe(true);
@@ -68,6 +71,24 @@ it("saves a designer display note only on save, and discards a cancelled edit", 
   fireEvent.click(view.getByRole("button", { name: "保存" }));
   expect(view.queryByRole("dialog")).toBeNull();
   expect(view.getByText("服装设计师")).toBeDefined();
+  expect(state.write).not.toHaveBeenCalled();
+});
+
+it("changes designer avatar on long press via album and supports restoring default on next long press", async () => {
+  state.pickAlbumFile.mockResolvedValueOnce({ uri: "file:///local/designer-avatar.jpg", name: "avatar.jpg", contentType: "image/jpeg", byteLength: 2048, md5: "abc" });
+  const view = render(<CreateScreen onComplete={vi.fn()} onOpenAccount={vi.fn()} />);
+  const avatarButton = view.getByRole("button", { name: createStudioOverlays.designer.avatarLabel });
+  const initialSource = avatarButton.querySelector("span")?.getAttribute("data-source");
+  fireEvent.click(avatarButton);
+  expect(state.pickAlbumFile).not.toHaveBeenCalled();
+  await act(async () => { fireEvent.contextMenu(avatarButton); await Promise.resolve(); });
+  expect(state.pickAlbumFile).toHaveBeenCalledWith(true);
+  expect(avatarButton.querySelector("span")?.getAttribute("data-source")).toBe("file:///local/designer-avatar.jpg");
+  fireEvent.contextMenu(avatarButton);
+  expect(view.getByRole("button", { name: createStudioOverlays.designer.avatarChoose })).toBeDefined();
+  fireEvent.click(view.getByRole("button", { name: createStudioOverlays.designer.avatarReset }));
+  expect(view.queryByRole("dialog")).toBeNull();
+  expect(avatarButton.querySelector("span")?.getAttribute("data-source")).toBe(initialSource);
   expect(state.write).not.toHaveBeenCalled();
 });
 

@@ -407,6 +407,23 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
     setDisplayAngle(angles[(angles.indexOf(displayAngle) + 1) % angles.length] ?? "front");
   };
   const angleLabel = displayAngle === "front" ? "正面" : displayAngle === "side" ? "侧面" : "背面";
+  const selectedCount = localPreview ? previewWorks.length : liveProducts.length;
+  const selectedThumb = localPreview ? primaryWork?.source : liveProducts[0]?.source;
+  const generateReady = localPreview
+    ? selectedIds.length > 0 && generationState !== "generating"
+    : session.status === "authenticated"
+      && boundary.status === "ready"
+      && !canvasFailureHeld(live.task)
+      && !liveBusy && !wearable.busy && !vehicleGeneration.busy
+      && !vehicleRecovery.loading && !vehicleRecovery.error && !wearableRecovery.loading && !wearableRecovery.error
+      && !removal.locked && !personal.busy && !recommendation.busy()
+      && !tryOn.sourceUnresolved && !wearableSourcePending && !vehicleRestore.pending && !tryOn.restoreError
+      && Boolean(liveScene.trim())
+      && (vehicleItem
+        ? vehicleCapability.status === "available" && Boolean(vehicleSelection.vehicle) && vehicle.ready
+        : singleWork
+          ? Boolean(sceneState.selected) && (!tryOn.vehicle || vehicle.ready)
+          : selectedItems.length > 0 && modelId !== null && (!personalSelected || personal.usable));
 
   return (
     <View style={styles.screen}>
@@ -430,7 +447,7 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
             if(!vehicle.profileReady){flash(vehicleCopy.unavailable);vehicle.retry();return;} setPickerOpen(true); }} icon={vehicle.isVehicle ? "car" : "user"} />
           <View style={styles.heroTopActions}>
             {generationState === "generated" ? <CanvasActionButton label={`360度旋转，当前${angleLabel}`} onPress={rotate} icon="eye" /> : null}
-            <StudioGenerateButton hint={localPreview ? zhCN.boundaries.localStudio : tryOn.sourceUnresolved ? aiCopy.loading : undefined}
+            <StudioGenerateButton ready={generateReady} hint={localPreview ? zhCN.boundaries.localStudio : tryOn.sourceUnresolved ? aiCopy.loading : undefined}
               disabled={!localPreview && (tryOn.sourceUnresolved || wearableSourcePending || vehicleRestore.pending || removal.locked || recommendation.loading || !!vehicle.selected&&!vehicle.ready
                 || !!vehicleItem && (!vehicle.ready || vehicleCapability.status !== "available") || capability.status === "loading" || capability.status === "error" || wearableRecovery.loading || !!wearableRecovery.error
                 || vehicleRecovery.loading || !!vehicleRecovery.error)}
@@ -457,9 +474,13 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
         {notice ? <Pressable accessibilityHint={notice === aiCopy.displayConflict || notice === aiCopy.displayLimit ? aiCopy.viewSelected : "关闭提示"} accessibilityLiveRegion="polite" accessibilityRole="button" onPress={() => { if (notice === aiCopy.displayConflict || notice === aiCopy.displayLimit) setMiniCardOpen(true); dismissNotice(); }} style={[styles.notice, layoutPolicy.isLargeText && styles.heroMessageLargeText]}><Text style={styles.noticeText}>{notice}{notice === aiCopy.displayConflict || notice === aiCopy.displayLimit ? ` ${aiCopy.viewSelected}` : ""}</Text></Pressable> : null}
         {generationState === "error" ? <Pressable accessibilityHint="关闭错误提示" accessibilityLiveRegion="assertive" accessibilityRole="button" onPress={resetGeneration} style={[styles.error, layoutPolicy.isLargeText && styles.heroMessageLargeText]}><Text style={styles.errorText}>真实试穿尚未接入，请先使用系统模特演示</Text></Pressable> : null}
         <View style={styles.heroBottom}>
-          <CanvasActionButton expanded={miniCardOpen} label={`查看当前搭配商品，${localPreview ? previewWorks.length : liveProducts.length}件`} onPress={() => setMiniCardOpen(value => !value)} badge={<View style={[styles.matchBadge, generationState === "generated" && styles.matchBadgeDone]}>
-              <Text style={styles.matchBadgeText}>{localPreview ? previewWorks.length : liveProducts.length}</Text>
-            </View>}>{localPreview ? <Image source={primaryWork?.source} style={styles.matchImage} /> : liveProducts[0]?.source ? <Image onError={liveProducts[0].onImageError} source={liveProducts[0].source} style={styles.matchImage} /> : <OutlineIcon name="package" size={24} />}</CanvasActionButton>
+          {selectedCount === 0 ? (
+            <CanvasActionButton expanded={miniCardOpen} quiet icon="package" label={`查看当前搭配商品，${selectedCount}件`} onPress={() => setMiniCardOpen(value => !value)} />
+          ) : (
+            <CanvasActionButton expanded={miniCardOpen} label={`查看当前搭配商品，${selectedCount}件`} onPress={() => setMiniCardOpen(value => !value)} badge={<View style={[styles.matchBadge, generationState === "generated" && styles.matchBadgeDone]}>
+                <Text style={styles.matchBadgeText}>{selectedCount}</Text>
+              </View>}>{selectedThumb ? <Image onError={!localPreview ? liveProducts[0]?.onImageError : undefined} source={selectedThumb} style={styles.matchImage} /> : <OutlineIcon name="package" size={22} />}</CanvasActionButton>
+          )}
           <CanvasActionButton label={studioDraftCopy.open} expanded={draftsVisible} onPress={() => { setMiniCardOpen(false); setDraftsVisible(true); }} icon="draft" />
         </View>
       <StudioProductMiniCard
@@ -494,12 +515,20 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
           disabled={recommendation.loading || removal.locked || vehicleBusy || vehicleRestore.pending || vehicleRecovery.loading || !!vehicleRecovery.error || boundary.status === "ready" && (tryOn.disabled || capability.status === "loading" || capability.status === "error")}
           onCreate={onCreate} onMarket={onMarket} onOpenAccount={onOpenAccount} />}
       </> : <><View accessibilityRole="tablist" style={styles.tabs}>
-        {copy.tabs.map((tab, index) => (
-          <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected: index === activeTab }} onPress={() => changeTab(index)} style={[styles.tab, layoutPolicy.isLargeText && styles.tabLargeText, index === activeTab && styles.tabActive]}>
-            <Text style={[styles.tabText, index === activeTab && styles.tabTextActive]}>{tab}</Text>
-            <Text style={[styles.tabCount, index === activeTab && styles.tabCountActive]}>{tabCounts[index]}</Text>
-          </Pressable>
-        ))}
+        {copy.tabs.map((tab, index) => {
+          const selected = index === activeTab;
+          return (
+            <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected }} onPress={() => changeTab(index)} style={[styles.tab, layoutPolicy.isLargeText && styles.tabLargeText]}>
+              <View style={styles.tabInner}>
+                <View style={styles.tabLabelRow}>
+                  <Text style={[styles.tabText, selected && styles.tabTextActive]}>{tab}</Text>
+                  <Text style={[styles.tabCount, selected && styles.tabCountActive]}>{tabCounts[index]}</Text>
+                </View>
+                {selected ? <View style={styles.tabUnderline} /> : null}
+              </View>
+            </Pressable>
+          );
+        })}
       </View>
 
       <FlatList<WorkCard>
@@ -587,8 +616,8 @@ const styles = StyleSheet.create({
   liveOutputs: { flexDirection: "row", flexWrap: "wrap", flex: 1, gap: spacing.xxs },
   liveOutput: { minHeight: touchTargets.minimum, justifyContent: "center", paddingHorizontal: spacing.xxs },
   screen: { flex: 1, paddingHorizontal: 8, paddingTop: spacing.xxs, backgroundColor: colors.canvas },
-  // Controls retain their stable stage; the photograph has its own source-aspect frame.
-  hero: { flexShrink: 0, overflow: "hidden", padding: spacing.xs, justifyContent: "space-between", backgroundColor: colors.canvas },
+  // Controls retain their stable stage; portrait models feather seamlessly into the rounded studio backdrop.
+  hero: { flexShrink: 0, overflow: "hidden", borderRadius: radii.xl, padding: spacing.xs, justifyContent: "space-between", backgroundColor: colors.studioStage },
   previewBoundary: { marginTop: 7 },
   heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   heroTopActions: { flexShrink: 1, flexDirection: "row", alignItems: "center", gap: spacing.xs },
@@ -611,14 +640,16 @@ const styles = StyleSheet.create({
   matchBadgeDone: { backgroundColor: colors.success },
   matchBadgeLoading: { backgroundColor: colors.teal },
   matchBadgeText: { ...typography.utility, color: colors.inverse, fontWeight: "900" },
-  tabs: { minHeight: touchTargets.minimum, padding: 4, backgroundColor: colors.surface, flexDirection: "row" },
-  tab: { flex: 1, borderRadius: radii.pill, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 4 },
-  tabLargeText: { flexDirection: "column", minWidth: 0, paddingVertical: spacing.xxs, gap: 0 },
-  tabActive: { backgroundColor: colors.ink },
-  tabText: { ...typography.label, color: colors.muted },
-  tabTextActive: { color: colors.inverse },
-  tabCount: { ...typography.utility, color: colors.muted },
-  tabCountActive: { color: colors.inverseMuted },
+  tabs: { minHeight: touchTargets.minimum, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line, flexDirection: "row" },
+  tab: { flex: 1, minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
+  tabInner: { position: "relative", minHeight: touchTargets.minimum, paddingHorizontal: 2, alignItems: "center", justifyContent: "center" },
+  tabLabelRow: { flexDirection: "row", alignItems: "baseline", gap: 4 },
+  tabUnderline: { position: "absolute", left: 4, right: 4, bottom: 0, height: 2.5, borderRadius: 1.5, backgroundColor: colors.ink },
+  tabLargeText: { minWidth: 0, paddingHorizontal: spacing.xs },
+  tabText: { ...typography.label, color: colors.muted, fontWeight: "600" },
+  tabTextActive: { color: colors.ink, fontWeight: "800" },
+  tabCount: { ...typography.utility, color: colors.muted, fontWeight: "600" },
+  tabCountActive: { color: colors.secondaryInk, fontWeight: "700" },
   workScroller: { flex: 1 },
   workList: { paddingTop: 8, paddingBottom: 10 },
   workRow: { gap: 8, marginBottom: 8 },
@@ -634,8 +665,8 @@ const styles = StyleSheet.create({
   emptyCartButtonText: { ...typography.small, color: colors.inverse, fontWeight: "900" },
   workImageWrap: { width: "100%", aspectRatio: 1.14, backgroundColor: colors.softFill },
   workImage: { width: "100%", height: "100%" },
-  selectMark: { position: "absolute", right: 8, top: 8, width: 28, height: 28, borderRadius: 14, backgroundColor: colors.glass, alignItems: "center", justifyContent: "center" },
-  selectMarkActive: { backgroundColor: colors.ink },
+  selectMark: { position: "absolute", right: 8, top: 8, width: 28, height: 28, borderRadius: 14, backgroundColor: colors.raisedSurface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, alignItems: "center", justifyContent: "center" },
+  selectMarkActive: { backgroundColor: colors.ink, borderColor: colors.ink },
   workFooter: { minHeight: 54, padding: 9 },
   workTitle: { ...typography.small, color: colors.ink, fontWeight: "900" },
   workMetaRow: { marginTop: 4, flexDirection: "row", justifyContent: "space-between", gap: 6 },

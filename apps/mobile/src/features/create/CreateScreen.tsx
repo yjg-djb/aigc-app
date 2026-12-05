@@ -53,6 +53,7 @@ import {
   AttributePanel,
   type AttributeState,
   createTemplates,
+  DesignerAvatarPanel,
   DesignerPanel,
   ReferencePanel,
   TemplatePicker,
@@ -90,16 +91,18 @@ function CreationWorkspace({ binding, ...props }: ScreenProps & { binding: strin
   const templateKey = `${props.initialTemplate?.id ?? ""}:${props.initialTemplate?.productId ?? ""}`;
   const [incoming, setIncoming] = useState({ focused, templateKey });
   const [designerName, setDesignerName] = useState("AI 设计师");
+  const [designerAvatarUri, setDesignerAvatarUri] = useState<string | null>(null);
   if (incoming.focused !== focused || incoming.templateKey !== templateKey) {
     setIncoming({ focused, templateKey });
     if (!focused || incoming.templateKey !== templateKey) setSelection(prior => ({ key: prior.key + 1, template: props.initialTemplate, draftId: undefined, notice: "" }));
   }
   return <CreationCanvas key={selection.key} {...props} initialTemplate={selection.template} registry={registry} workspaceKey={String(selection.key)} resumeId={selection.draftId} initialNotice={selection.notice} designerName={designerName} onDesignerName={setDesignerName}
+    designerAvatarUri={designerAvatarUri} onDesignerAvatarUri={setDesignerAvatarUri}
     onChoose={(template, draftId, notice = "") => setSelection(prior => ({ key: prior.key + 1, template, draftId, notice }))}
     localPreview={creationUsesLocalPreview(mobileApiConfiguration)} />;
 }
-function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPreview, initialTemplate, registry, workspaceKey, resumeId, onChoose, initialNotice, designerName, onDesignerName }: ScreenProps & {
-  localPreview: boolean; registry: CreationWorkspaceRegistry; workspaceKey: string; resumeId?: string; initialNotice: string; designerName: string; onDesignerName: (value: string) => void; onChoose: (template: CreateTemplate, draftId?: string, notice?: string) => void;
+function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPreview, initialTemplate, registry, workspaceKey, resumeId, onChoose, initialNotice, designerName, onDesignerName, designerAvatarUri, onDesignerAvatarUri }: ScreenProps & {
+  localPreview: boolean; registry: CreationWorkspaceRegistry; workspaceKey: string; resumeId?: string; initialNotice: string; designerName: string; onDesignerName: (value: string) => void; designerAvatarUri: string | null; onDesignerAvatarUri: (uri: string | null) => void; onChoose: (template: CreateTemplate, draftId?: string, notice?: string) => void;
 }) {
   const screenActive = useScreenActivity();
   const session = useMobileSession();
@@ -136,6 +139,7 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
   const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
   const [templateCategory, setTemplateCategory] = useState<TemplateCategory>("recommended");
   const [panel, setPanel] = useState<UtilityPanel>(null);
+  const [avatarPanelOpen, setAvatarPanelOpen] = useState(false);
   const [toolsExpanded, setToolsExpanded] = useState(false);
   const [localPrompt, setLocalPrompt] = useState("");
   const prompt = localPreview ? localPrompt : designer.draft;
@@ -155,7 +159,8 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
   const [referenceError, setReferenceError] = useState(false);
   // Hold to talk appends to the draft (never submits), within the field's 240 characters.
   const voiceHold = useHoldToTalk(text => setPrompt((prompt.trim() ? `${prompt.trim()} ${text}` : text).slice(0, 240)));
-  const designerAvatar = require("../../../assets/ido-creation-logo.png");
+  const defaultDesignerAvatar = require("../../../assets/ido-creation-logo.png");
+  const designerAvatar = designerAvatarUri ? { uri: designerAvatarUri } : defaultDesignerAvatar;
   const [localAttributes, setLocalAttributes] = useState<AttributeState>({});
   const attributes = localPreview ? localAttributes : designer.attributes;
   const setAttributes = localPreview ? setLocalAttributes : designer.setAttributes;
@@ -179,6 +184,14 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
   const [readyImage, setReadyImage] = useState<string>();
   const imagePending = !result.error && (result.loading || !!result.preview && readyImage !== result.preview.dataUri);
   const canvasBusy = screenActive && (localPreview ? generating : waitingForGeneration || saveState === "saving" || imagePending);
+  const saveReady = localPreview
+    ? Boolean(appliedImage)
+    : session.status === "authenticated"
+      && boundary.status === "ready"
+      && !canvasFailureHeld(live.task)
+      && !liveBusy
+      && live.task?.state === "completed"
+      && Boolean(result.preview);
   const progressLabel = saveState === "saving" ? aiCopy.savingDesign : imagePending && !waitingForGeneration ? experience.imagePreparing : creationProgressLabel(designer, live.task, live.error, live.progress);
   const heroHeight = layoutPolicy.createHeroHeight;
   const [restCanvas, setRestCanvas] = useState({ width: viewport.width - 16, height: heroHeight });
@@ -186,12 +199,29 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
   const [composerHeight, setComposerHeight] = useState(112);
   const previewSize = keyboardVisible ? restCanvas : { width: viewport.width - 16, height: heroHeight };
   const quickStarts = useMemo(() => copy.quickPrompts, []);
-  const canDismissComposer = keyboardVisible && panel === null && !templatePickerOpen;
+  const canDismissComposer = keyboardVisible && panel === null && !avatarPanelOpen && !templatePickerOpen;
   const keyboardDismiss = useCreationKeyboardDismiss(canDismissComposer);
 
   const showNotice = (message: string) => {
     setDraftNotice(message);
     scheduleTimeout("notice", () => setDraftNotice(""), 1900);
+  };
+
+  const pickDesignerAvatar = async () => {
+    try {
+      const { pickAlbumFile } = await import("../../platform/media/materials/albumPicker.ts");
+      const file = await pickAlbumFile(true);
+      if (!file) return;
+      onDesignerAvatarUri(file.uri);
+      showNotice(overlayCopy.designer.avatarUpdated);
+    } catch (error) {
+      showNotice(error instanceof Error ? error.message : overlayCopy.designer.avatarPickFailed);
+    }
+  };
+
+  const handleEditDesignerAvatar = () => {
+    if (designerAvatarUri) { setAvatarPanelOpen(true); return; }
+    void pickDesignerAvatar();
   };
 
   const selectTemplate = (template: CreateTemplate) => {
@@ -342,7 +372,7 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
 
           <View style={[styles.heroTop, keyboardVisible && styles.controlsHidden]}>
             <CanvasActionButton label="切换模板" onPress={() => setTemplatePickerOpen(true)} icon="layers" />
-            <CreationSaveButton label={localPreview ? "完成创作" : aiCopy.confirmDesign} state={saveState} onPress={completeCreation} onAnimationComplete={finishSaveAnimation} />
+            <CreationSaveButton label={localPreview ? "完成创作" : aiCopy.confirmDesign} ready={saveReady} state={saveState} onPress={completeCreation} onAnimationComplete={finishSaveAnimation} />
           </View>
           <View style={[styles.heroBottom, keyboardVisible && styles.controlsHidden]}>
             <View style={styles.heroBottomLeft}>
@@ -387,6 +417,8 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
           generationCredits={localPreview ? undefined : creationTaskCredits(live.task)}
           remainingCredits={remainingCredits}
           onEditDesigner={() => setPanel("designer")}
+          onEditDesignerAvatar={handleEditDesignerAvatar}
+          onDesignerAvatarError={() => { if (designerAvatarUri) onDesignerAvatarUri(null); }}
           onPromptChange={setPrompt}
           onSubmit={submitPrompt}
           onSelectConcept={selectConcept}
@@ -425,6 +457,18 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
           {panel === "reference" ? <ReferencePanel error={referenceError} onError={() => setReferenceError(true)} onRetry={() => setReferenceError(false)} onUse={(name) => { setReferenceName(name); setPanel(null); }} /> : null}
           {panel === "designer" ? <DesignerPanel name={designerName} onSave={onDesignerName} onClose={() => setPanel(null)} /> : null}
         </KeyboardAvoidingView>
+      </Modal>
+
+      <Modal animationType={reducedMotion ? "none" : "fade"} onRequestClose={() => setAvatarPanelOpen(false)} transparent visible={screenActive && avatarPanelOpen}>
+        <View style={[styles.modalRoot, styles.centeredModalRoot]}>
+          <Pressable accessibilityLabel="关闭创作面板" accessibilityRole="button" onPress={() => setAvatarPanelOpen(false)} style={styles.scrim} />
+          <DesignerAvatarPanel
+            avatar={designerAvatar}
+            onPick={() => { setAvatarPanelOpen(false); void pickDesignerAvatar(); }}
+            onReset={() => { onDesignerAvatarUri(null); setAvatarPanelOpen(false); showNotice(overlayCopy.designer.avatarRestored); }}
+            onClose={() => setAvatarPanelOpen(false)}
+          />
+        </View>
       </Modal>
     </View>
   );

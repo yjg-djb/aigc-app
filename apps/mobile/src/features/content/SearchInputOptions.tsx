@@ -5,7 +5,7 @@ import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
 import { zhCN } from "../../shared/messages/zh-CN";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { AppIcon } from "../../shared/ui/AppIcon";
-import { FigmaIcon } from "../../shared/ui/FigmaIcon";
+import { OutlineIcon } from "../../shared/ui/OutlineIcon";
 
 const copy = zhCN.searchInputs;
 /** Search by image (not yet open). Voice search was removed from every search page (user 2026-11-03). */
@@ -16,7 +16,7 @@ export function SearchInputOptions() {
   const close = () => { setOpen(false); setNotice(""); };
   return <>
     <View style={styles.actions}>
-      <Pressable accessibilityRole="button" accessibilityLabel={copy.image} onPress={() => setOpen(true)} style={styles.action}><FigmaIcon name="image" size={20} color={colors.muted} /><Text style={styles.actionText}>{copy.image}</Text></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={copy.image} onPress={() => setOpen(true)} style={styles.action}><OutlineIcon name="image" size={20} color={colors.muted} /><Text style={styles.actionText}>{copy.image}</Text></Pressable>
     </View>
     <Modal visible={open} transparent animationType={reduced ? "none" : "fade"} onRequestClose={close}>
       <View style={styles.overlay}>

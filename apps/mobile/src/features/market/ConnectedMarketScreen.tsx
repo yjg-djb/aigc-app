@@ -144,7 +144,7 @@ function ConnectedMarketContent({ state, loadingMoreProducts, productPageFailure
         onOpenProduct={onOpenProduct} onFindStores={() => selectSection("recommended")} />
     </MarketRetainedPane>
     <MarketRetainedPane selected={listVisible && section === "crowdfunding"}>
-      <MarketCrowdfundingSection header={tabs} onOpenCampaign={campaign => setOpenedCampaign(campaign.id)} />
+      <MarketCrowdfundingSection header={tabs} onOpenCampaign={campaign => setOpenedCampaign(campaign.id)} onBrowseRecommended={() => selectSection("recommended")} />
     </MarketRetainedPane>
     {openedCampaign ? <MarketRetainedPane key={openedCampaign} selected={!openedStore}>
       <CrowdfundingDetailScreen campaignId={openedCampaign} onBack={() => setOpenedCampaign(null)} onOpenProduct={onOpenProduct}
@@ -159,7 +159,17 @@ function ConnectedMarketContent({ state, loadingMoreProducts, productPageFailure
 function MarketTabs({ section, onSection, onOpenCart }: { readonly section: MarketSection; readonly onSection: (value: MarketSection) => void; readonly onOpenCart: () => void }) {
   return (
     <View style={styles.headerRow}>
-      <View accessibilityRole="tablist" style={styles.topTabs}>{(["recommended", "following", "crowdfunding"] as const).map(value => <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: section === value }} onPress={() => onSection(value)} style={styles.topTab}><Text style={[styles.topTabText, section === value && styles.topTabSelected]}>{messages.sections[value]}</Text>{section === value ? <View style={styles.topUnderline} /> : null}</Pressable>)}</View>
+      <View accessibilityRole="tablist" style={styles.topTabs}>{(["recommended", "following", "crowdfunding"] as const).map(value => {
+        const selected = section === value;
+        return (
+          <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected }} onPress={() => onSection(value)} style={styles.topTab}>
+            <View style={styles.topTabInner}>
+              <Text style={[styles.topTabText, selected && styles.topTabSelected]}>{messages.sections[value]}</Text>
+              {selected ? <View style={styles.topUnderline} /> : null}
+            </View>
+          </Pressable>
+        );
+      })}</View>
       {/* Account responses currently carry no verified store-management grant.
           Do not present a public brand browser as the privileged product manager. */}
       <View style={styles.headerActions}>
@@ -246,17 +256,18 @@ function failureMeta(error: MobileApiError): string {
 const styles = StyleSheet.create({
   panes: { flex: 1 },
   searchPlaceholder: { ...typography.body, color: colors.quiet, flex: 1 },
-  topTabs: { flexDirection: "row", gap: spacing.xxs },
-  topTab: { minHeight: touchTargets.minimum, minWidth: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
-  topTabText: { ...typography.body, color: colors.muted },
-  topTabSelected: { color: colors.ink, fontWeight: "700" },
-  topUnderline: { position: "absolute", bottom: 4, height: 2, width: 24, backgroundColor: colors.ink },
-  categoryChips: { gap: spacing.xxs, paddingVertical: 0 },
-  categoryChip: { minWidth: touchTargets.minimum, minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
-  categoryChipSurface: { paddingHorizontal: 12, paddingVertical: 5, alignItems: "center", justifyContent: "center", borderRadius: radii.sm },
-  categoryChipSelected: { backgroundColor: colors.ink },
-  categoryChipText: { ...typography.small, color: colors.muted },
-  categoryChipTextSelected: { color: colors.inverse },
+  topTabs: { flexDirection: "row", gap: spacing.md },
+  topTab: { minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
+  topTabInner: { position: "relative", minHeight: touchTargets.minimum, justifyContent: "center", paddingHorizontal: 2 },
+  topTabText: { ...typography.body, fontSize: 15, color: colors.muted, fontWeight: "600" },
+  topTabSelected: { fontSize: 16, color: colors.ink, fontWeight: "800" },
+  topUnderline: { position: "absolute", left: 3, right: 3, bottom: 5, height: 2.5, borderRadius: 1.5, backgroundColor: colors.ink },
+  categoryChips: { gap: spacing.xs, paddingVertical: 2 },
+  categoryChip: { minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
+  categoryChipSurface: { paddingHorizontal: 13, paddingVertical: 6, alignItems: "center", justifyContent: "center", borderRadius: radii.pill, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
+  categoryChipSelected: { backgroundColor: colors.ink, borderColor: colors.ink },
+  categoryChipText: { ...typography.small, color: colors.secondaryInk, fontWeight: "500" },
+  categoryChipTextSelected: { color: colors.inverse, fontWeight: "700" },
   headerActions: { flexDirection:"row",alignItems:"center" },
   headerAction: { minWidth:touchTargets.minimum,minHeight:touchTargets.minimum,alignItems:"center",justifyContent:"center" },
   gridPlaceholder: { flexDirection:"row",gap:spacing.sm,marginTop:spacing.md },

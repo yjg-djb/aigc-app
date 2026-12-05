@@ -50,7 +50,7 @@ export function StudioProductMiniCard({ visible, products, onClose, onOpenProduc
         onRemove={onRemoveProduct ? () => { onRemoveProduct(product.id); setRevealedId(null); } : undefined} />)
         : <View style={styles.card}><Text style={styles.meta}>{copy.unavailable}</Text></View>}
     </ScrollView>
-    <Pressable accessibilityRole="button" accessibilityLabel={copy.close} onPress={onClose} style={styles.close}><OutlineIcon name="close" size={18} /></Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel={copy.close} onPress={onClose} style={styles.close}><OutlineIcon name="close" size={20} /></Pressable>
   </Animated.View>;
 }
 

@@ -59,8 +59,12 @@ export function MessageCenterScreen({ onBack, onOpen }: { readonly onBack: () =>
     <DetailHeader backLabel={copy.back} title={copy.title} onBack={onBack} right={<MessageButton label={busy ? copy.allReadBusy : copy.allRead} disabled={!active || busy || !summary?.total && !hasReadIntent} onPress={() => { void clearUnread(); }} />} />
     <View style={styles.filters} accessibilityRole="tablist">{(Object.keys(copy.filters) as MessageFilter[]).map(value => {
       const count = summary ? value === "all" ? summary.total : summary[value] : null;
-      return <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: filter === value, disabled: busy }} disabled={busy} onPress={() => { if (filter !== value) { center.rememberInbox({ filter: value, pages: 1 }); center.rememberInboxOffset(0); loadedPages.current = 1; restored.current = false; setFilter(value); } }} style={styles.filter}>
-        <Text style={[styles.filterText, filter === value && styles.selectedText]}>{copy.filters[value]}{count ? <Text style={styles.filterCount}> {count > 99 ? "99+" : count}</Text> : null}</Text>{filter === value ? <View style={styles.underline} /> : null}
+      return <Pressable key={value} accessibilityRole="tab" accessibilityLabel={`${copy.filters[value]}${count ? `，${copy.unread(count)}` : ""}`} accessibilityState={{ selected: filter === value, disabled: busy }} disabled={busy} onPress={() => { if (filter !== value) { center.rememberInbox({ filter: value, pages: 1 }); center.rememberInboxOffset(0); loadedPages.current = 1; restored.current = false; setFilter(value); } }} style={styles.filter}>
+        <View style={styles.filterAnchor}>
+          <Text style={[styles.filterText, filter === value && styles.selectedText]}>{copy.filters[value]}</Text>
+          {count ? <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.filterBadge}><Text style={styles.filterBadgeText}>{count > 99 ? "99+" : count}</Text></View> : null}
+        </View>
+        {filter === value ? <View style={styles.underline} /> : null}
       </Pressable>;
     })}</View>
     <MessageFeedback loading={active && query.loading} error={center.disabledReason ?? query.error} onRetry={active ? () => { void query.refresh(); void center.refresh(); } : undefined} />
@@ -68,7 +72,6 @@ export function MessageCenterScreen({ onBack, onOpen }: { readonly onBack: () =>
     <FlatList ref={list} data={query.value?.items ?? []} keyExtractor={item => `${item.kind}:${item.id}`} refreshing={false} onRefresh={() => { void query.refresh(); void center.refresh(); }}
       onScroll={event => { if (restored.current) center.rememberInboxOffset(event.nativeEvent.contentOffset.y); }} scrollEventThrottle={100}
       onContentSizeChange={() => { if (query.value && !restored.current) { list.current?.scrollToOffset({ offset: center.readInboxOffset(), animated: false }); restored.current = true; } }}
-      ListHeaderComponent={<Text style={styles.intro}>{copy.intros[filter]}</Text>}
       ListEmptyComponent={active && !query.loading && !query.error ? <View style={styles.empty}><Text style={messageStyles.label}>{copy.empty}</Text><Text style={messageStyles.muted}>{copy.emptyBody}</Text></View> : null}
       ListFooterComponent={query.value?.nextCursor ? <MessageButton label={copy.more} disabled={busy} onPress={() => { void loadMore(); }} /> : null}
       renderItem={({ item }) => <Pressable accessibilityRole="button" accessibilityLabel={`${item.title}，${item.unread ? copy.unread(item.unread) : "已读"}`} onPress={() => onOpen(item)} style={({ pressed }) => [styles.row, pressed && messageStyles.pressed]}>
@@ -79,11 +82,13 @@ export function MessageCenterScreen({ onBack, onOpen }: { readonly onBack: () =>
   </View>;
 }
 const styles = StyleSheet.create({
-  filters: { flexDirection: "row", borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line, paddingHorizontal: spacing.xs },
-  filter: { flex: 1, minHeight: touchTargets.minimum + spacing.sm, alignItems: "center", justifyContent: "center", paddingVertical: spacing.sm },
-  filterText: { ...typography.body, color: colors.muted }, selectedText: { fontWeight: "700", color: colors.ink }, filterCount: { ...typography.caption, color: colors.rose },
-  underline: { position: "absolute", bottom: spacing.xxs, width: 22, height: 3, backgroundColor: colors.ink },
-  intro: { ...typography.caption, color: colors.muted, paddingHorizontal: spacing.md, paddingTop: spacing.sm, paddingBottom: spacing.xs },
+  filters: { flexDirection: "row", borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line, paddingHorizontal: spacing.sm },
+  filter: { flex: 1, minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center", paddingVertical: spacing.sm, position: "relative" },
+  filterAnchor: { position: "relative", alignItems: "center", justifyContent: "center" },
+  filterText: { ...typography.body, color: colors.muted }, selectedText: { fontWeight: "800", color: colors.ink },
+  filterBadge: { position: "absolute", top: -6, left: "100%", marginLeft: 2, minWidth: 16, height: 16, borderRadius: 8, paddingHorizontal: 4, backgroundColor: colors.rose, alignItems: "center", justifyContent: "center" },
+  filterBadgeText: { fontSize: 10, lineHeight: 12, fontWeight: "800", color: colors.inverse },
+  underline: { position: "absolute", bottom: 0, width: 20, height: 2.5, borderRadius: 2, backgroundColor: colors.ink },
   row: { minHeight: 78, flexDirection: "row", padding: spacing.md, gap: spacing.sm, alignItems: "center", borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
   rowHeading: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, alignItems: "center", marginBottom: spacing.xxs }, rowTitle: { ...typography.body, fontWeight: "600", color: colors.ink, flexShrink: 1 },
   role: { ...typography.caption, fontSize: 10, lineHeight: 15, color: colors.muted, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, paddingHorizontal: 3 },

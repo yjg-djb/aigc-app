@@ -38,7 +38,7 @@ export function SignInPanel({ onBack, pendingDestination }: { onBack: () => void
   const inApp = availability !== null && !register && (!verifying || changeAccount);
 
   return <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.screen}>
-    <Pressable accessibilityLabel={register ? registrationCopy.back : copy.returning} accessibilityRole="button" onPress={back} style={styles.back}><AppIcon name="back" size={18} color={colors.ink} /></Pressable>
+    <Pressable accessibilityLabel={register ? registrationCopy.back : copy.returning} accessibilityRole="button" onPress={back} style={styles.back}><AppIcon name="back" size={24} color={colors.ink} /></Pressable>
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
       <View style={styles.introduction}>
         <View accessible accessibilityRole="image" accessibilityLabel={zhCN.brand.name} style={styles.logoFrame}>

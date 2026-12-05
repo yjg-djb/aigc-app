@@ -31,7 +31,7 @@ export function NavigationStatusNotice({ message, onDismiss }: {
         onPress={onDismiss}
         style={({ pressed }) => [styles.close, pressed && styles.pressed]}
       >
-        <AppIcon color={colors.secondaryInk} name="close" size={18} />
+        <AppIcon color={colors.secondaryInk} name="close" size={20} />
       </Pressable>
     </View>
   );

@@ -57,28 +57,28 @@ function FollowingSourceList({ source, onSource, header, onOpenStore, onOpenProd
       ListHeaderComponent={<View onLayout={grid.onLayout}>
         {header}
         {view.status !== "signed-out" ? <>
-          {stores.length ? <>
+          {stores.length ? <View style={styles.storesCard}>
             <View style={styles.sectionHead}><Text accessibilityRole="header" style={styles.heading}>{copy.stores}</Text>
               <Pressable accessibilityRole="button" onPress={() => setAllVisible(true)} style={styles.more}><Text style={styles.meta}>{copy.all(stores.length)}</Text></Pressable></View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip}>
               {stores.map(store => <Pressable key={store.id} accessibilityRole="button" accessibilityLabel={copy.openStore(store.name)} onPress={() => onOpenStore(store)} style={({ pressed }) => [styles.storeTile, pressed && styles.pressed]}>
                 <StoreAvatar store={store} ring={store.newProducts > 0} />
                 <Text numberOfLines={1} style={styles.storeName}>{store.name}</Text>
-                <Text numberOfLines={1} style={store.newProducts ? styles.storeNew : styles.storeQuiet}>{store.newProducts ? copy.newCount(store.newProducts) : copy.noNew}</Text>
+                {store.newProducts > 0 ? <Text numberOfLines={1} style={styles.storeNew}>{copy.newCount(store.newProducts)}</Text> : null}
               </Pressable>)}
               <Pressable accessibilityRole="button" accessibilityLabel={copy.findStores} onPress={onFindStores} style={({ pressed }) => [styles.storeTile, pressed && styles.pressed]}>
                 <View style={[styles.avatar, styles.findAvatar]}><Text style={styles.findPlus}>＋</Text></View>
                 <Text numberOfLines={1} style={styles.storeQuiet}>{copy.findStores}</Text>
               </Pressable>
             </ScrollView>
-          </> : !following.storesLoading && !following.storesError ? <View style={styles.emptyStores}>
+          </View> : !following.storesLoading && !following.storesError ? <View style={styles.emptyStores}>
             <Text style={styles.heading}>{copy.emptyTitle}</Text><Text style={styles.meta}>{copy.emptyBody}</Text>
             {suggestions.length ? <Text style={[styles.label, styles.suggestionsTitle]}>{copy.suggestions}</Text> : null}
             {suggestions.map(store => <FollowRow key={store.id} store={store} following={false} onOpen={() => onOpenStore(store)} onSettled={following.refresh} />)}
           </View> : null}
-          <View accessibilityRole="tablist" style={styles.chips}>{(["stores", "favorites"] as const).map(value =>
-            <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: source === value }} onPress={() => onSource(value)} style={[styles.chip, source === value && styles.chipActive]}>
-              <Text style={source === value ? styles.chipTextActive : styles.chipText}>{copy.sources[value]}</Text></Pressable>)}</View>
+          <View accessibilityRole="tablist" style={styles.segBar}>{(["stores", "favorites"] as const).map(value =>
+            <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: source === value }} onPress={() => onSource(value)} style={[styles.segTab, source === value && styles.segTabActive]}>
+              <Text style={source === value ? styles.segTextActive : styles.segText}>{copy.sources[value]}</Text></Pressable>)}</View>
           <MarketRefreshNotice visible={Boolean(following.refreshError && view.status === "ready")} busy={following.refreshing} onRetry={following.retry} />
         </> : null}
       </View>}
@@ -132,24 +132,25 @@ function FollowRow({ store, following, onOpen, onSettled }: { readonly store: Fo
 
 const styles = StyleSheet.create({
   panes: { flex: 1 }, rowGap: { height: productCards.gap },
-  sectionHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: spacing.sm },
-  heading: { ...typography.heading, color: colors.ink }, meta: { ...typography.small, color: colors.muted },
+  storesCard: { marginTop: spacing.xs, paddingHorizontal: spacing.sm, paddingTop: spacing.xs, paddingBottom: spacing.sm, borderRadius: radii.lg, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
+  sectionHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  heading: { ...typography.heading, fontSize: 15, color: colors.ink }, meta: { ...typography.small, color: colors.muted },
   label: { ...typography.label, color: colors.ink }, inverseLabel: { ...typography.label, color: colors.inverse },
   more: { minHeight: touchTargets.minimum, justifyContent: "center", paddingLeft: spacing.sm },
-  strip: { gap: spacing.sm, paddingVertical: spacing.xs },
-  storeTile: { width: 68, alignItems: "center", gap: spacing.xxs },
-  avatar: { width: 54, height: 54, borderRadius: radii.pill, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center", overflow: "hidden", borderWidth: 2, borderColor: colors.surface },
+  strip: { gap: spacing.sm, paddingTop: spacing.xxs },
+  storeTile: { width: 64, alignItems: "center", gap: spacing.xxs },
+  avatar: { width: 50, height: 50, borderRadius: radii.pill, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center", overflow: "hidden", borderWidth: 2, borderColor: colors.surface },
   avatarRing: { borderColor: colors.rose },
   avatarImage: { width: "100%", height: "100%" }, avatarLetter: { ...typography.heading, color: colors.ink },
-  findAvatar: { backgroundColor: colors.surface, borderColor: colors.line }, findPlus: { ...typography.title, color: colors.muted },
-  storeName: { ...typography.caption, color: colors.ink, maxWidth: 68 },
-  storeNew: { ...typography.caption, color: colors.rose }, storeQuiet: { ...typography.caption, color: colors.muted },
-  emptyStores: { marginTop: spacing.md, padding: spacing.md, borderRadius: radii.xl, backgroundColor: colors.surface, gap: spacing.xs },
+  findAvatar: { backgroundColor: colors.raisedSurface, borderWidth: 1, borderStyle: "dashed", borderColor: colors.strongLine }, findPlus: { ...typography.title, color: colors.muted },
+  storeName: { ...typography.caption, color: colors.ink, fontWeight: "600", maxWidth: 64 },
+  storeNew: { ...typography.caption, color: colors.rose, fontWeight: "700" }, storeQuiet: { ...typography.caption, color: colors.muted },
+  emptyStores: { marginTop: spacing.sm, padding: spacing.md, borderRadius: radii.xl, backgroundColor: colors.surface, gap: spacing.xs, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
   suggestionsTitle: { marginTop: spacing.sm },
-  chips: { flexDirection: "row", gap: spacing.xs, marginTop: spacing.md, marginBottom: spacing.sm },
-  chip: { minHeight: 34, paddingHorizontal: spacing.md, borderRadius: radii.pill, backgroundColor: colors.surface, justifyContent: "center" },
-  chipActive: { backgroundColor: colors.ink },
-  chipText: { ...typography.small, color: colors.secondaryInk }, chipTextActive: { ...typography.small, color: colors.inverse, fontWeight: "700" },
+  segBar: { alignSelf: "flex-start", flexDirection: "row", backgroundColor: colors.subduedFill, borderRadius: 10, padding: 3, marginTop: spacing.sm, marginBottom: spacing.sm },
+  segTab: { minHeight: 32, paddingHorizontal: 14, borderRadius: 7, justifyContent: "center", alignItems: "center" },
+  segTabActive: { backgroundColor: colors.surface },
+  segText: { ...typography.small, color: colors.muted, fontWeight: "600" }, segTextActive: { ...typography.small, color: colors.ink, fontWeight: "800" },
   grid: { gap: productCards.gap },
   empty: { ...typography.body, color: colors.muted, textAlign: "center", padding: spacing.lg },
   loadMore: { minHeight: touchTargets.minimum, marginTop: spacing.md, paddingHorizontal: spacing.xl, alignSelf: "center", borderRadius: radii.pill, backgroundColor: colors.surface, justifyContent: "center" },

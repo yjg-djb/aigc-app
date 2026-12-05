@@ -154,7 +154,7 @@ describe("market 关注 tab", () => {
     h.following = ready();
     const openStore = vi.fn(), openProduct = vi.fn(), findStores = vi.fn();
     const view = render(<MarketFollowingSection onOpenStore={openStore} onOpenProduct={openProduct} onFindStores={findStores} />);
-    expect(view.getByText("上新 2")).toBeDefined(); expect(view.getByText("无新品")).toBeDefined();
+    expect(view.getByText("上新 2")).toBeDefined(); expect(view.queryByText("无新品")).toBeNull();
     fireEvent.click(view.getByRole("button", { name: "进入微光首饰店铺" }));
     expect(openStore).toHaveBeenCalledWith(expect.objectContaining({ id: S1 }));
     const card = view.getByRole("button", { name: "查看圆月吊坠项链商品详情" });

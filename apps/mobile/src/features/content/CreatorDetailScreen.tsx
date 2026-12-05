@@ -5,12 +5,12 @@ import { demoCatalog, type DemoProductId } from "../../shared/catalog/demoCatalo
 import { zhCN } from "../../shared/messages/zh-CN";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { LocalPreviewNotice } from "../../shared/ui/LocalPreviewNotice";
+import { OutlineIcon } from "../../shared/ui/OutlineIcon";
 import { ProductRow } from "../../shared/ui/ProductRow";
 import { ShareSheet } from "../../shared/ui/ShareSheet";
 
 const copy = zhCN.entries.creatorDetail;
 const avatar = require("../../../assets/creator-zdy-avatar.webp");
-const backIcon = require("../../../assets/history-back.png");
 const creatorWorks = [
   { id: "polar", title: "极昼冰川计划", meta: "860 喜欢", image: require("../../../assets/ski-polar-glacier.webp") },
   { id: "shell", title: "黑色机能外壳", meta: "可定制", image: require("../../../assets/technical-shell-black.webp") },
@@ -42,7 +42,7 @@ export function CreatorDetailScreen({ state, onBack, onChangeState, onOpenConten
   return (
     <View style={styles.screen}>
       <View style={styles.header}>
-        <Pressable accessibilityLabel="返回" accessibilityRole="button" hitSlop={touchTargets.compactHeaderHitSlop} onPress={onBack} style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}><Image accessible={false} source={backIcon} style={styles.backIcon} /></Pressable>
+        <Pressable accessibilityLabel="返回" accessibilityRole="button" hitSlop={touchTargets.compactHeaderHitSlop} onPress={onBack} style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}><OutlineIcon name="back" size={24} color={colors.ink} /></Pressable>
         <View style={styles.headerCopy}><Text style={styles.headerName}>{copy.name}</Text><Text style={styles.headerSubtitle}>{copy.subtitle}</Text></View>
       </View>
       <ScrollView contentContainerStyle={[styles.content, { paddingHorizontal: horizontalPadding }]} showsVerticalScrollIndicator={false}>

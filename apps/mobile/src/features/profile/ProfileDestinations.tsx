@@ -20,12 +20,12 @@ type Feature = "orders" | "history" | "wallet" | "messages" | "saved" | "account
 /** Opened inside this page: the navigation shell has no route for them from here. */
 type InnerFeature = "addresses" | "after_sales";
 const copy = consumerPages.profileDestinations;
+// Wallet entry is hidden from 1.0.0 surfaces; WalletOverview and the "wallet" destination stay retained for future release.
 const features: readonly ({ key: Feature | InnerFeature; title: string } & ({ icon: FigmaIconName } | { outline: OutlineIconName }))[] = [
   { key: "orders", title: copy.orders, icon: "orders" },
   { key: "after_sales", title: copy.afterSales, outline: "refund" },
   { key: "addresses", title: copy.addresses, outline: "truck" },
   { key: "history", title: copy.history, icon: "history" },
-  { key: "wallet", title: copy.wallet, icon: "wallet" },
   { key: "messages", title: copy.messages, icon: "message" },
   { key: "saved", title: copy.saved, icon: "star" },
   { key: "account", title: copy.account, icon: "settings" },

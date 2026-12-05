@@ -59,8 +59,8 @@ function CreatorEntityDetail({ entity, onBack, onOpenContent, onOpenProduct, bac
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
       <View style={[styles.hero, styles.creatorHero, !creator && styles.storeHero]}>
         {creator ? <View pointerEvents="none" style={styles.shade} /> : null}
-        <Pressable accessibilityLabel={backLabel} accessibilityRole="button" onPress={onBack} style={[styles.heroAction, styles.back]}><AppIcon name="back" color={colors.inverse} size={20} /></Pressable>
-        <Pressable accessibilityLabel="分享" accessibilityRole="button" onPress={() => setShareVisible(true)} style={[styles.heroAction, styles.share]}><AppIcon name="share" color={colors.inverse} size={20} /></Pressable>
+        <Pressable accessibilityLabel={backLabel} accessibilityRole="button" onPress={onBack} style={[styles.heroAction, styles.back]}><AppIcon name="back" color={colors.inverse} size={24} /></Pressable>
+        <Pressable accessibilityLabel="分享" accessibilityRole="button" onPress={() => setShareVisible(true)} style={[styles.heroAction, styles.share]}><AppIcon name="share" color={colors.inverse} size={22} /></Pressable>
       </View>
       <View style={styles.creatorSummary}>
         <View style={styles.creatorIdentity}>

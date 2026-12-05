@@ -20,7 +20,7 @@ export function ConsumerSheet({ visible, onClose, title, children, expanded = fa
         <View style={styles.handle} />
         <View style={styles.header}>
           <Text accessibilityRole="header" style={styles.title}>{title}</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel={`关闭${title}`} onPress={onClose} style={styles.close}><AppIcon name="close" color={colors.ink} size={18} /></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={`关闭${title}`} onPress={onClose} style={styles.close}><AppIcon name="close" color={colors.ink} size={20} /></Pressable>
         </View>
         <View testID="consumer-sheet-body" style={fit ? styles.fitBody : styles.body}>{children}</View>
       </SheetSurface>

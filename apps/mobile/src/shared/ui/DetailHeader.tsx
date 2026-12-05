@@ -21,7 +21,7 @@ export function DetailHeader({ backLabel, title, subtitle, onBack, right }: Deta
           onPress={onBack}
           style={({ pressed }) => [styles.backButton, pressed && styles.backButtonPressed]}
         >
-          <AppIcon color={colors.ink} name="back" size={22} />
+          <AppIcon color={colors.ink} name="back" size={24} />
         </Pressable>
       <View style={styles.copy}>
         <Text accessibilityRole="header" style={styles.title}>{title}</Text>

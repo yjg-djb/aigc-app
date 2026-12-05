@@ -67,7 +67,7 @@ export type PublicContentMutationReceipt<T> = {
   readonly traceId: string | null;
 };
 
-export type PublicContentAuthorityScope = "content-detail" | "content-comments";
+export type PublicContentAuthorityScope = "content-detail" | "content-comments" | "content-saves";
 
 export type PublicContentAuthorityRead<T> = {
   readonly value: T;

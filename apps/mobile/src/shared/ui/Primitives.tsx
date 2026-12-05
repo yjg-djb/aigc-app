@@ -33,8 +33,8 @@ export function SectionHeading({ title, action }: { title: string; action?: stri
   );
 }
 
-export function SearchGlyph({ color = colors.muted }: { color?: string }) {
-  return <OutlineIcon name="search" color={color} size={20} />;
+export function SearchGlyph({ color = colors.muted, size = 18 }: { color?: string; size?: number }) {
+  return <OutlineIcon name="search" color={color} size={size} />;
 }
 
 export function Surface({ children }: PropsWithChildren) {
