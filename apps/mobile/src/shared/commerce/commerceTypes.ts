@@ -45,6 +45,8 @@ export type CommerceCartItem = {
     readonly afterSalesSummary?: string | null;
     readonly customizable?: boolean;
     readonly available?: boolean;
+    readonly stock?: number | null;
+    readonly availabilityReason?: "product_or_store_unavailable" | "variant_required" | "variant_unavailable" | "out_of_stock" | "insufficient_stock" | null;
   } | null;
   readonly createdAt: string;
   readonly updatedAt: string;

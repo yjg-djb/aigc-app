@@ -49,6 +49,7 @@ export function ContentPublishingScreen({ onBack, onPublished }: { onBack: () =>
       feedback={<PublicationMutationFeedback feedback={mutations.feedback} onDismiss={mutations.reset} onRetry={()=>void mutations.retry()} onSignIn={()=>void publications.session.signIn()}/>}
       onClearSelection={()=>{setSelectedId(null);mutations.reset();}}
       onCreateDraft={(input,kind,relatedProductIds)=>{publishAfterCreate.current=kind?{input,kind,relatedProductIds}:null;void mutations.createDraft(input);}}
+      onUpdateDraft={input=>void mutations.updateDraft(input)}
       onPublish={input=>void mutations.publish(input)}/>:null}
   </>;
 

@@ -1,5 +1,5 @@
 export type ShareTarget =
-  | { readonly kind: "product" | "content"; readonly id: string; readonly title: string }
+  | { readonly kind: "product" | "content" | "crowdfunding"; readonly id: string; readonly title: string }
   | { readonly kind: "private"; readonly title: string };
 export type ShareChannel = "wechat" | "moments" | "copy-link" | "save-poster";
 export type SharePayload = { readonly title: string; readonly url: string };
@@ -23,7 +23,7 @@ export function publicSharePayload(target: ShareTarget, configuredWebBase: strin
     if (base.protocol !== "https:" || base.username || base.password || base.search || base.hash) throw new Error();
     const title = target.title.trim();
     if (!title || title.length > 256) throw new Error();
-    const path = target.kind === "product" ? "products" : "content";
+    const path = target.kind === "product" ? "products" : target.kind === "crowdfunding" ? "crowdfunding" : "content";
     return { title, url: new URL(`${base.pathname.replace(/\/+$/u, "")}/${path}/${encodeURIComponent(target.id)}`, base.origin).toString() };
   } catch { throw new SharePreparationError("configuration"); }
 }

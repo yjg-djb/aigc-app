@@ -16,7 +16,14 @@ import { PublicEntityDetailScreen } from "./PublicEntityDetailScreen.tsx";
 import { SearchGlyph } from "../../shared/ui/Primitives.tsx";
 import type { PublicSearchViewPage } from "./publicSearchPagination.ts";
 import { usePublicSearch } from "./usePublicSearch.ts";
-import { loadSearchHistory, readCachedSearchHistory, saveSearchHistory } from "./searchHistoryStore.ts";
+import {
+  clearSearchHistoryScope,
+  loadSearchHistory,
+  readCachedSearchHistory,
+  recordSearchHistoryTerm,
+  removeSearchHistoryTerm,
+  resolveSearchHistoryScope,
+} from "./searchHistoryStore.ts";
 import { formatMoney } from "../../shared/commerce/money.ts";
 import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 
@@ -37,13 +44,12 @@ const filters: readonly { readonly label: string; readonly type: PublicCatalogSe
 
 export function PublicSearchScreen({ onBack, onOpenContent, onOpenProduct }: Props) {
   const session = useMobileSession();
-  const historyScope = session.status === "authenticated" && session.sessionBinding ? session.sessionBinding : "guest";
+  const historyScope = resolveSearchHistoryScope(session);
   const [entity, setEntity] = useState<PublicSearchResult | null>(null);
   const [visits, setVisits] = useState<readonly SearchVisit[]>([]);
-  const [historyState, setHistoryState] = useState<{ readonly scope: string; readonly items: readonly string[]; readonly dirty: boolean }>(() => ({
+  const [historyState, setHistoryState] = useState<{ readonly scope: string; readonly items: readonly string[] }>(() => ({
     scope: historyScope,
     items: readCachedSearchHistory(historyScope),
-    dirty: false,
   }));
   const history = historyState.scope === historyScope ? historyState.items : readCachedSearchHistory(historyScope);
   const [query, setQuery] = useState("");
@@ -55,25 +61,37 @@ export function PublicSearchScreen({ onBack, onOpenContent, onOpenProduct }: Pro
     let active = true;
     void loadSearchHistory(historyScope).then((loaded) => {
       if (!active) return;
-      setHistoryState((current) => (current.scope === historyScope && current.dirty ? current : { scope: historyScope, items: loaded, dirty: false }));
+      setHistoryState({ scope: historyScope, items: loaded });
     });
     return () => { active = false; };
   }, [historyScope]);
-
-  const updateHistory = (updater: (current: readonly string[]) => readonly string[]) => {
-    setHistoryState((current) => {
-      const base = current.scope === historyScope ? current.items : readCachedSearchHistory(historyScope);
-      const next = updater(base);
-      void saveSearchHistory(historyScope, next);
-      return { scope: historyScope, items: next, dirty: true };
-    });
-  };
 
   const onSubmit = (value = query) => {
     const normalized = value.normalize("NFKC").replace(/\s+/gu, " ").trim();
     setQuery(normalized);
     setSubmittedQuery(normalized);
-    if (normalized) updateHistory((current) => [normalized, ...current.filter((item) => item !== normalized)].slice(0, 10));
+    if (normalized) {
+      const optimistic = [normalized, ...history.filter((item) => item !== normalized)].slice(0, 10);
+      setHistoryState({ scope: historyScope, items: optimistic });
+      void recordSearchHistoryTerm(historyScope, normalized).then((merged) => {
+        setHistoryState((current) => (current.scope === historyScope ? { scope: historyScope, items: merged } : current));
+      });
+    }
+  };
+
+  const handleClearHistory = () => {
+    setHistoryState({ scope: historyScope, items: [] });
+    void clearSearchHistoryScope(historyScope);
+  };
+
+  const handleRemoveHistory = (value: string) => {
+    setHistoryState((current) => {
+      const base = current.scope === historyScope ? current.items : readCachedSearchHistory(historyScope);
+      return { scope: historyScope, items: base.filter((item) => item !== value) };
+    });
+    void removeSearchHistoryTerm(historyScope, value).then((merged) => {
+      setHistoryState((current) => (current.scope === historyScope ? { scope: historyScope, items: merged } : current));
+    });
   };
 
   const clear = () => {
@@ -157,8 +175,8 @@ export function PublicSearchScreen({ onBack, onOpenContent, onOpenProduct }: Pro
           onClearVisits={() => setVisits([])}
           onOpenVisit={openVisit}
           onOpenRecommendation={openRecommendation}
-          onClearHistory={() => updateHistory(() => [])}
-          onRemoveHistory={(value) => updateHistory((current) => current.filter((item) => item !== value))}
+          onClearHistory={handleClearHistory}
+          onRemoveHistory={handleRemoveHistory}
           page={page}
           state={search.state.status}
           submittedQuery={submittedQuery}

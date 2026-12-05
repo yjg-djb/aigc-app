@@ -7,6 +7,8 @@ import { canvasMedia, motion } from "../../shared/theme/tokens";
 
 type Props = Pick<ImageProps, "source" | "accessibilityLabel" | "onLoad" | "onError"> & {
   busy?: boolean;
+  /** Softly blend narrow studio model cutout edges into the canvas backdrop; off for generated results, cars, and products. */
+  featherEdges?: boolean;
   onReady?: () => void;
 };
 const AnimatedImage = Animated.createAnimatedComponent(Image);
@@ -18,7 +20,7 @@ export function StudioHeroImage(props: Props) {
   return <StudioHeroImageAttempt key={identity} {...props} />;
 }
 
-function StudioHeroImageAttempt({ source, accessibilityLabel, onLoad, onError, busy = false, onReady }: Props) {
+function StudioHeroImageAttempt({ source, accessibilityLabel, onLoad, onError, busy = false, featherEdges = false, onReady }: Props) {
   const active = useRef(true);
   useLayoutEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
   const [frame, setFrame] = useState<CanvasSize>({ width: 0, height: 0 });
@@ -59,12 +61,12 @@ function StudioHeroImageAttempt({ source, accessibilityLabel, onLoad, onError, b
           setImage({ width: dimensions.width, height: dimensions.height });
           onLoad?.(event);
         }} onError={event => { if (active.current) { setImage(null); onError?.(event); } }} />
-      {hasSideMargins ? <>
-        <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={styles.featherLeft} />
-        <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={styles.featherRight} />
-        <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={styles.featherTop} />
-        <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={styles.featherBottom} />
-      </> : null}
+      {featherEdges && hasSideMargins ? <View testID="studio-image-feather" pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill}>
+        <View style={styles.featherLeft} />
+        <View style={styles.featherRight} />
+        <View style={styles.featherTop} />
+        <View style={styles.featherBottom} />
+      </View> : null}
     </View>
   </View>;
 }

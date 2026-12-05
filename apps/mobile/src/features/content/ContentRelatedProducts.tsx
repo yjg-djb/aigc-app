@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Bone, Skeleton } from "../../shared/ui/Skeleton.tsx";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
@@ -6,23 +6,41 @@ import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { AppIcon } from "../../shared/ui/AppIcon.tsx";
 import { OutlineIcon } from "../../shared/ui/OutlineIcon.tsx";
-import { useContentRelatedProducts } from "./useContentRelatedProducts.ts";
+import { useContentRelatedProducts, type ContentRelatedProductsResult } from "./useContentRelatedProducts.ts";
 import { formatMoney } from "../../shared/commerce/money.ts";
 import { prefetchProductDetail, touchProduct } from "../market/usePublicProductDetail.ts";
 
-export function ContentRelatedProducts({ productIds, onOpenProduct, showHeading = true }: {
+export function ContentRelatedProducts({ productIds, onOpenProduct, showHeading = true, prefetched }: {
   readonly productIds: readonly string[];
   readonly onOpenProduct: (id: string) => void;
   readonly showHeading?: boolean;
+  /** Already-initiated reads (e.g. collapsed sheet thumbnails) reused without re-fetching on expand. */
+  readonly prefetched?: {
+    readonly ids: readonly string[];
+    readonly result: ContentRelatedProductsResult;
+  };
 }) {
   const [visibleCount, setVisibleCount] = useState(6);
-  const ids = [...new Set(productIds)].slice(0, visibleCount);
-  const products = useContentRelatedProducts(ids);
+  const ids = useMemo(() => [...new Set(productIds)].slice(0, visibleCount), [productIds, visibleCount]);
+  const prefetchedIdSet = useMemo(() => new Set(prefetched?.ids ?? []), [prefetched?.ids]);
+  const remainingIds = useMemo(
+    () => (prefetched ? ids.filter((id) => !prefetchedIdSet.has(id)) : ids),
+    [ids, prefetched, prefetchedIdSet],
+  );
+  const extraProducts = useContentRelatedProducts(remainingIds);
+  const mergedItems = useMemo(() => ({
+    ...(prefetched?.result.items ?? {}),
+    ...extraProducts.items,
+  }), [extraProducts.items, prefetched?.result.items]);
+  const retryAll = () => {
+    prefetched?.result.retry();
+    if (remainingIds.length) extraProducts.retry();
+  };
   if (!ids.length) return null;
   return <View style={styles.section}>
     {showHeading ? <Text accessibilityRole="header" style={styles.heading}>关联商品</Text> : null}
     {ids.map((id, index) => {
-      const result = products.items[id];
+      const result = mergedItems[id];
       const product = result?.status === "content" ? result.data : null;
       return <Pressable key={id} accessibilityRole="button" accessibilityLabel={product ? `查看商品${product.name}` : `查看关联商品${index + 1}`} onPress={() => onOpenProduct(id)}
         onPressIn={() => product ? touchProduct({ id, name: product.name, coverUrl: product.coverUrl }) : prefetchProductDetail(id)} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
@@ -44,7 +62,7 @@ export function ContentRelatedProducts({ productIds, onOpenProduct, showHeading 
         <AppIcon name="chevron-right" color={colors.muted} size={16} />
       </Pressable>;
     })}
-    {Object.values(products.items).some((item) => item.status === "error") ? <Pressable accessibilityRole="button" onPress={products.retry} style={styles.more}><Text style={styles.meta}>重新加载商品</Text></Pressable> : null}
+    {Object.values(mergedItems).some((item) => item.status === "error") ? <Pressable accessibilityRole="button" onPress={retryAll} style={styles.more}><Text style={styles.meta}>重新加载商品</Text></Pressable> : null}
     {visibleCount < new Set(productIds).size ? <Pressable accessibilityRole="button" onPress={() => setVisibleCount((value) => value + 6)} style={styles.more}><Text style={styles.meta}>查看更多商品</Text></Pressable> : null}
   </View>;
 }

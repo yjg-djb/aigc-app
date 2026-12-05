@@ -171,7 +171,12 @@ export function OrderReviewsSection({ onOpenOrder, onAuthenticate, horizontalPad
             <Pressable key={item.id} accessibilityRole="button" onPress={() => onOpenOrder(item.orderId)} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
               <View style={styles.cardTop}>
                 <Text style={styles.caption}>评价于 {formatCommerceDate(item.publishedAt)}</Text>
-                <Text style={styles.stars}>{"★".repeat(Math.max(1, Math.min(5, item.rating)))}{"☆".repeat(Math.max(0, 5 - item.rating))}</Text>
+                <View style={styles.topRight}>
+                  {item.status === "pending_review" ? <Text style={styles.statusPending}>审核中</Text>
+                    : item.status === "rejected" ? <Text style={styles.statusRejected}>未通过审核</Text>
+                    : item.status === "hidden" ? <Text style={styles.statusRejected}>已隐藏</Text> : null}
+                  <Text style={styles.stars}>{"★".repeat(Math.max(1, Math.min(5, item.rating)))}{"☆".repeat(Math.max(0, 5 - item.rating))}</Text>
+                </View>
               </View>
               <View style={styles.cardMid}>
                 {item.productImage
@@ -180,6 +185,8 @@ export function OrderReviewsSection({ onOpenOrder, onAuthenticate, horizontalPad
                 <View style={styles.cardCopy}>
                   <Text numberOfLines={1} style={styles.itemTitle}>{item.productName}</Text>
                   <Text style={styles.reviewBody}>{item.body || "已打星评价"}</Text>
+                  {item.status === "pending_review" ? <Text style={styles.caption}>该评价正在平台审核，通过后将在商品详情公开展示。</Text>
+                    : item.status === "rejected" && item.moderationNote ? <Text style={styles.statusRejectedNote}>原因：{item.moderationNote}</Text> : null}
                 </View>
               </View>
             </Pressable>
@@ -233,7 +240,11 @@ const styles = StyleSheet.create({
 
   card: { borderRadius: radii.md, backgroundColor: colors.surface, paddingHorizontal: spacing.md, paddingTop: spacing.sm, paddingBottom: spacing.xs, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, ...shadows.card },
   cardTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingBottom: spacing.xs, marginBottom: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
+  topRight: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   statusDone: { ...typography.small, color: colors.ink, fontWeight: "700" },
+  statusPending: { ...typography.caption, color: "#B45309", backgroundColor: "#FEF3C7", paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, fontWeight: "700", overflow: "hidden" },
+  statusRejected: { ...typography.caption, color: colors.rose, backgroundColor: colors.roseSoft, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, fontWeight: "700", overflow: "hidden" },
+  statusRejectedNote: { ...typography.caption, color: colors.rose },
   stars: { ...typography.small, color: colors.ink, letterSpacing: 1 },
   cardMid: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm, paddingBottom: spacing.xs },
   thumb: { width: 68, height: 68, borderRadius: radii.xs, backgroundColor: colors.softFill },

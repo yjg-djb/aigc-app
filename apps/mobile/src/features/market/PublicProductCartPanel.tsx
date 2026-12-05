@@ -15,7 +15,7 @@ export function PublicProductCartPanel({ controller, onOpenAccount, onBuyNow, on
   readonly onOpenAccount: () => void;
   readonly onBuyNow: () => void;
   readonly onRefreshProduct: () => void;
-  readonly onAdded?: () => void;
+  readonly onAdded?: (quantity: number) => void;
   readonly product: PublicProduct;
   readonly purchaseMode?: boolean;
   /** Names what is still missing, such as 请选择尺码. */
@@ -60,7 +60,7 @@ export function PublicProductCartPanel({ controller, onOpenAccount, onBuyNow, on
         </View>
       ) : null}
 
-      {!purchaseMode ? <CartMutationFeedbackView feedback={controller.mutation.feedback} onAuthenticate={() => void controller.authenticate()} onRetry={() => void controller.retryMutation()} /> : null}
+      {!purchaseMode ? <CartMutationFeedbackView feedback={controller.mutation.feedback} onAuthenticate={() => void controller.authenticate()} onRetry={() => void controller.retryMutation().then((outcome) => { if (outcome === "success") onAdded?.(quantity); })} /> : null}
       {(!purchaseMode && (controller.cart.state.status === "error" || controller.cart.state.status === "offline" || controller.customizationConflict)) || controller.mutation.canRetrySameKey ? <Text accessibilityLiveRegion="polite" style={styles.status}>{action.status}</Text> : null}
       <Pressable
         accessibilityRole="button"
@@ -102,7 +102,7 @@ export function PublicProductVariantChoice({ variant, currency, disabled, select
   );
 }
 
-function resolveAction(controller: Controller, onOpenAccount: () => void, onBuyNow: () => void, onRefreshProduct: () => void, onAdded: (() => void) | undefined, purchaseMode: boolean, pendingLabel: string, quantity: number): {
+function resolveAction(controller: Controller, onOpenAccount: () => void, onBuyNow: () => void, onRefreshProduct: () => void, onAdded: ((quantity: number) => void) | undefined, purchaseMode: boolean, pendingLabel: string, quantity: number): {
   readonly label: string;
   readonly status: string;
   readonly hint: string;
@@ -132,7 +132,7 @@ function resolveAction(controller: Controller, onOpenAccount: () => void, onBuyN
   if (controller.mutation.feedback.status === "failure" && controller.mutation.feedback.retryPolicy === "refresh") {
     return { label: "重新读取商品详情", status: "请重新核对规格、库存和价格。", hint: "重新读取服务端商品详情", disabled: false, secondary: true, onPress: onRefreshProduct };
   }
-  return { label: controller.mutation.busy ? "正在加入…" : purchaseMode ? copy.continuePurchase : copy.add, status: "购物车已更新。", hint: purchaseMode ? copy.purchaseHint : "加入购物车并确认结果", disabled: controller.mutation.busy, secondary: false, onPress: () => { void controller.add(quantity).then(outcome => { if (outcome === "success") onAdded?.(); }); } };
+  return { label: controller.mutation.busy ? "正在加入…" : purchaseMode ? copy.continuePurchase : copy.add, status: "购物车已更新。", hint: purchaseMode ? copy.purchaseHint : "加入购物车并确认结果", disabled: controller.mutation.busy, secondary: false, onPress: () => { void controller.add(quantity).then(outcome => { if (outcome === "success") onAdded?.(quantity); }); } };
 }
 
 function formatAmount(amount: number, currency: string): string {

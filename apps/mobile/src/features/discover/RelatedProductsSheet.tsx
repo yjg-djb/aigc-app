@@ -91,12 +91,16 @@ export function RelatedProductsSheet({ active = false, mode, productIds, onChang
       {rowsMounted ? <ScrollView pointerEvents={open ? "auto" : "none"} accessibilityElementsHidden={!open}
         importantForAccessibility={open ? "auto" : "no-hide-descendants"}
         style={[styles.scroll, { height: expandedHeight - headerHeight }]} contentContainerStyle={styles.content} onContentSizeChange={(_, measured) => setContentHeight(measured)}>
-        <ContentRelatedProducts showHeading={false} productIds={productIds} onOpenProduct={id => { onClose(); onOpenProduct(id); }} />
+        <ContentRelatedProducts showHeading={false} productIds={productIds} prefetched={{ ids: previewIds, result: previewProducts }} onOpenProduct={id => { onClose(); onOpenProduct(id); }} />
       </ScrollView> : null}
     </Animated.View>
   </View>;
 }
 function RelatedThumbStack({ urls }: { readonly urls: readonly string[] }) {
+  const [failedUrls, setFailedUrls] = useState<ReadonlySet<string>>(() => new Set());
+  const markFailed = (uri: string) => {
+    setFailedUrls((current) => current.has(uri) ? current : new Set([...current, uri]));
+  };
   const count = urls.length;
   const width = count === 1 ? 26 : count === 2 ? 34 : 40;
   return (
@@ -109,7 +113,13 @@ function RelatedThumbStack({ urls }: { readonly urls: readonly string[] }) {
             index === 0 ? styles.thumbFront : index === 1 ? styles.thumbSecond : styles.thumbThird,
           ]}
         >
-          <Image accessible={false} source={{ uri }} resizeMode="cover" style={styles.thumbImage} />
+          {failedUrls.has(uri) ? (
+            <View testID="related-thumb-fallback" style={styles.thumbFallback}>
+              <OutlineIcon name="package" color={colors.muted} size={13} />
+            </View>
+          ) : (
+            <Image accessible={false} source={{ uri }} onError={() => markFailed(uri)} resizeMode="cover" style={styles.thumbImage} />
+          )}
         </View>
       ))}
     </View>
@@ -132,6 +142,7 @@ const styles = StyleSheet.create({
   thumbSecond: { left: 8, top: 2, width: 24, height: 24, borderRadius: 5.5, borderWidth: 1.5, opacity: 0.92, transform: [{ rotate: "6deg" }], zIndex: 2 },
   thumbThird: { left: 15, top: 3, width: 22, height: 22, borderRadius: 5, borderWidth: 1.2, opacity: 0.82, transform: [{ rotate: "12deg" }], zIndex: 1 },
   thumbImage: { width: "100%", height: "100%" },
+  thumbFallback: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.softFill },
   title: { ...typography.label, color: colors.inverse, flex: 1 },
   scroll: { flexGrow: 0, flexShrink: 0, minHeight: 0, backgroundColor: colors.canvas }, content: { paddingBottom: spacing.lg },
 });

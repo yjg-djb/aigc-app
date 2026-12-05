@@ -9,6 +9,7 @@ export interface MessageSummary { readonly total: number; readonly conversation:
 export interface MessageInboxItem {
   readonly id: string; readonly kind: "conversation" | "notification"; readonly category: Exclude<MessageFilter, "all">;
   readonly title: string; readonly preview: string; readonly role: string; readonly unread: number; readonly updatedAt: string;
+  readonly peerId?: string | null;
 }
 export interface MessageInboxPage { readonly items: readonly MessageInboxItem[]; readonly nextCursor: string | null; readonly summary: MessageSummary }
 export interface ConversationMessage { readonly id: string; readonly conversationId: string; readonly sequence: number; readonly mine: boolean; readonly body: string; readonly createdAt: string }

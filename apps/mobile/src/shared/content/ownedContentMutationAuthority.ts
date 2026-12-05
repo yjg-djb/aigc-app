@@ -4,11 +4,13 @@ import type {
   CreateOwnedDraftInput,
   OwnedContentPublication,
   PublishOwnedContentInput,
+  UpdateOwnedDraftInput,
   WithdrawOwnedContentInput,
 } from "./ownedContentTypes.ts";
 
 export type OwnedContentAuthorityCommand =
   | { readonly operation: "content-draft-create"; readonly input: CreateOwnedDraftInput }
+  | { readonly operation: "content-draft-update"; readonly input: UpdateOwnedDraftInput }
   | { readonly operation: "content-publication-publish"; readonly input: PublishOwnedContentInput }
   | { readonly operation: "content-publication-withdraw"; readonly input: WithdrawOwnedContentInput };
 
@@ -66,6 +68,19 @@ export function assertOwnedContentMutationReceipt(command: OwnedContentAuthority
   if (command.operation === "content-publication-withdraw") {
     if (receipt.publicationStatus === "deleted" && receipt.visibility === "private" && receipt.publishedAt === null) return;
     protocol("OWNED_CONTENT_RECEIPT_SUPERSEDED", "撤回回执已被后续作品状态取代，请读取当前权威状态。", receipt.id);
+  }
+
+  if (command.operation === "content-draft-update") {
+    const exactPrivateDraft = receipt.title === normalized(command.input.title)
+      && receipt.body === normalized(command.input.body)
+      && receipt.publicationStatus === "draft"
+      && receipt.visibility === "private"
+      && receipt.publishedAt === null;
+    if (exactPrivateDraft) return;
+    if (receipt.publicationStatus !== "draft" || receipt.visibility !== "private") {
+      protocol("OWNED_CONTENT_RECEIPT_SUPERSEDED", "私密草稿回执与私密状态不一致，请读取当前权威状态。", receipt.id);
+    }
+    protocol("OWNED_CONTENT_RECEIPT_MISMATCH", "私密草稿保存回执与提交内容不一致，当前结果尚未确认。", receipt.id);
   }
 
   const exactPayload = receipt.title === normalized(command.input.title)

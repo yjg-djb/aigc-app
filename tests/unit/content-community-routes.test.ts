@@ -1,8 +1,11 @@
+// @vitest-environment node
 import { describe,expect,it,vi } from "vitest";
 
 import { createContentCommunityRoutes } from "../../server/api/routes/content-community-routes.ts";
 import { decodeOwnedCollectionCursor,encodeCursor,encodeOwnedCollectionCursor,encodeOwnedPublicationCursor,encodePublicContentCommentCursor,encodePublicContentFeedCursor,normalizeOwnedCollectionQuery,normalizePublicContentCommentQuery,normalizePublicContentFeedQuery,parseCursor,parseOwnedPublicationCursor } from "../../server/context/content-community.ts";
 import { createContentCommunityService } from "../../server/orchestration/content-community-service.ts";
+import { createPostgresContentRepository } from "../../server/storage/postgres/content-community-repository.ts";
+import type { Database, QueryExecutor } from "../../server/core/database.ts";
 
 const principal={
   accountId:"90000000-0000-4000-8000-000000000001",subject:"consumer",issuer:"https://identity.example.test",
@@ -164,5 +167,228 @@ describe("content community idempotency receipts",()=>{
     expect(publishRequest).toHaveBeenCalledExactlyOnceWith(principal.accountId,
       "90000000-0000-4000-8000-000000000010",
       {fields:{expected_version:0,content_kind:"product",title:"真实作品",body:"真实作品说明"}},key);
+  });
+
+  it("updates a private draft via PATCH /api/creations/:id while keeping visibility private and status draft (#01)", async () => {
+    const creationId = "90000000-0000-4000-8000-000000000041";
+    const key = "90000000-0000-4000-8000-000000000042";
+    let stored = {
+      id: creationId,
+      user_id: principal.accountId,
+      product_id: null,
+      title: "旧草稿",
+      public_title: "旧草稿",
+      public_body: "旧说明",
+      payload: { title: "旧草稿", story: "旧说明" },
+      status: "draft",
+      content_kind: "design",
+      publication_status: "draft",
+      publication_version: 0,
+      visibility: "private",
+      published_at: null,
+      related_product_ids: [],
+      created_at: "2026-12-05T00:00:00Z",
+      updated_at: "2026-12-05T00:00:00Z",
+    };
+    const events = new Map<string, Record<string, unknown>>();
+    const tx: QueryExecutor = {
+      query: vi.fn(async (sql: string, params: readonly unknown[] = []) => {
+        if (sql.includes("from public.profiles")) return { rows: [{ account_status: "active" }], rowCount: 1 };
+        if (sql.includes("from public.content_publication_events where source_event_key")) {
+          const found = events.get(String(params[0]));
+          return { rows: found ? [found] : [], rowCount: found ? 1 : 0 };
+        }
+        if (sql.includes("from public.creation_projects where id=$1::uuid and user_id=$2::uuid for update")) {
+          return { rows: [{ ...stored }], rowCount: 1 };
+        }
+        if (sql.includes("update creation_projects")) {
+          expect(sql).toContain("publication_status='draft'");
+          expect(sql).toContain("visibility='private'");
+          expect(sql).toContain("published_at=null");
+          stored = {
+            ...stored,
+            title: String(params[2]),
+            public_title: String(params[2]),
+            public_body: String(params[3]),
+            publication_version: Number(params[5]),
+            publication_status: "draft",
+            visibility: "private",
+            published_at: null,
+            updated_at: String(params[6]),
+          };
+          return { rows: [{ ...stored }], rowCount: 1 };
+        }
+        if (sql.includes("insert into content_publication_events")) {
+          events.set(String(params[4]), {
+            actor_id: params[1],
+            creation_id: params[0],
+            action: "draft_update",
+            request_fingerprint: params[5],
+            metadata: JSON.parse(String(params[6])),
+          });
+          return { rows: [], rowCount: 1 };
+        }
+        return { rows: [], rowCount: 0 };
+      }) as QueryExecutor["query"],
+    };
+    const database: Database = { query: tx.query, run: async work => work(tx), close: async () => undefined };
+    const repo = createPostgresContentRepository(database);
+    const service = createContentCommunityService({ ...repo, ensurePrincipal: vi.fn() });
+    const send = vi.fn(), setHeader = vi.fn();
+    const route = createContentCommunityRoutes({
+      service: service as never,
+      authenticate: vi.fn().mockResolvedValue(principal),
+      optionalAuthenticate: vi.fn(),
+      readJsonBody: vi.fn().mockResolvedValue({ expected_version: 0, title: "新私密标题", body: "仍保持私密", idempotency_key: key }),
+      send,
+    });
+
+    expect(await route({
+      req: { method: "PATCH", headers: { "idempotency-key": key } } as never,
+      res: { setHeader } as never,
+      url: new URL(`https://api.example.test/api/creations/${creationId}`),
+    })).toBe(true);
+    expect(setHeader).toHaveBeenCalledWith("X-Idempotency-Key", key);
+    expect(setHeader).toHaveBeenCalledWith("X-Idempotency-Replayed", "false");
+    expect(send).toHaveBeenCalledWith(expect.anything(), 200, expect.objectContaining({
+      id: creationId,
+      publication_status: "draft",
+      visibility: "private",
+      publication_version: 1,
+      published_at: null,
+    }));
+
+    // Same key replays idempotently without re-updating
+    const replay = await service.updateCreation(principal, creationId, { expected_version: 0, title: "新私密标题", body: "仍保持私密", idempotency_key: key }, key);
+    expect(replay.replayed).toBe(true);
+    expect(replay.item).toMatchObject({ publication_status: "draft", visibility: "private", publication_version: 1 });
+
+    // Published work cannot be silently edited through PATCH /api/creations/:id
+    stored = { ...stored, publication_status: "published", visibility: "public" };
+    await expect(service.updateCreation(
+      principal,
+      creationId,
+      { expected_version: 1, title: "误改公开", body: "不应允许", idempotency_key: "90000000-0000-4000-8000-000000000043" },
+      "90000000-0000-4000-8000-000000000043",
+    )).rejects.toMatchObject({ code: "CONTENT_DRAFT_UPDATE_STATE_CONFLICT", statusCode: 409 });
+  });
+
+  it("reads other authors' saved works via SECURITY DEFINER function and fails closed when restricted role lacks it (#03)", async () => {
+    const otherAuthorId = "90000000-0000-4000-8000-000000000088";
+    const creationId = "90000000-0000-4000-8000-000000000089";
+    let fnInstalled = true;
+    const queries: string[] = [];
+    const tx: QueryExecutor = {
+      query: vi.fn(async (sql: string) => {
+        queries.push(sql);
+        if (sql.includes("to_regprocedure('public.read_viewer_saved_public_creations")) {
+          return { rows: [{ present: fnInstalled }], rowCount: 1 };
+        }
+        if (sql.includes("from public.read_viewer_saved_public_creations")) {
+          return {
+            rows: [{
+              id: creationId,
+              user_id: otherAuthorId,
+              content_kind: "scene",
+              title: "他人公开作品",
+              public_title: "他人公开作品",
+              public_body: "收藏可见",
+              cover_asset_ref: null,
+              video_asset_ref: null,
+              related_product_ids: [],
+              publication_version: 2,
+              published_at: "2026-12-05T08:00:00.000Z",
+              like_count: 10,
+              comment_count: 2,
+              share_count: 1,
+              save_count: "7",
+              saved_at: "2026-12-05T09:00:00.123456Z",
+              cursor_at: "2026-12-05T09:00:00.123456Z",
+              author_name: "创作者B",
+              author_avatar_url: null,
+              author_store_id: null,
+              viewer_liked: false,
+              viewer_saved: true,
+              viewer_following: false,
+            }],
+            rowCount: 1,
+          };
+        }
+        if (sql.includes("from pg_roles")) {
+          return { rows: [{ restricted: true }], rowCount: 1 };
+        }
+        return { rows: [], rowCount: 0 };
+      }) as QueryExecutor["query"],
+    };
+    const database: Database = { query: tx.query, run: async work => work(tx), close: async () => undefined };
+    const repo = createPostgresContentRepository(database);
+
+    const page = await repo.listSavedCreations(principal.accountId, null, 10);
+    expect(page.items).toHaveLength(1);
+    expect(page.items[0]).toMatchObject({ id: creationId, save_count: 7, viewer_saved: true, author: { id: otherAuthorId, name: "创作者B" } });
+    expect(queries.some(q => q.includes("public.read_viewer_saved_public_creations"))).toBe(true);
+
+    // Without installed reader under non-owner NOBYPASSRLS role, fail closed with 503
+    fnInstalled = false;
+    await expect(repo.listSavedCreations(principal.accountId, null, 10)).rejects.toMatchObject({
+      code: "CONTENT_SAVED_READER_SCHEMA_REQUIRED",
+      statusCode: 503,
+    });
+  });
+
+  it("supports persistent author block / content hide routes, self-block rejection, fail-closed schema check, and feed SQL filtering (#23, #29)", async () => {
+    const authorId = "90000000-0000-4000-8000-000000000077";
+    const creationId = "90000000-0000-4000-8000-000000000078";
+    const key1 = "90000000-0000-4000-8000-000000000079";
+    let schemaPresent = false;
+    const queries: string[] = [];
+    const tx: QueryExecutor = {
+      query: vi.fn(async (sql: string) => {
+        queries.push(sql);
+        if (sql.includes("to_regclass('public.content_blocked_authors')")) {
+          return { rows: [{ blocked: schemaPresent ? "content_blocked_authors" : null, hidden: schemaPresent ? "content_hidden_creations" : null }], rowCount: 1 };
+        }
+        if (sql.includes("from public.content_blocked_authors where user_id")) {
+          return { rows: [{ author_id: authorId }], rowCount: 1 };
+        }
+        if (sql.includes("from public.content_hidden_creations where user_id")) {
+          return { rows: [{ creation_id: creationId }], rowCount: 1 };
+        }
+        if (sql.includes("select id from profiles")) {
+          return { rows: [{ id: authorId }], rowCount: 1 };
+        }
+        return { rows: [], rowCount: 0 };
+      }) as QueryExecutor["query"],
+    };
+    const database: Database = { query: tx.query, run: async work => work(tx), close: async () => undefined };
+    const repo = createPostgresContentRepository(database);
+    const recordShare = vi.fn().mockResolvedValue({ recorded: true, channel: "recommend" });
+    const service = createContentCommunityService({ ...repo, ensurePrincipal: vi.fn(), recordShare });
+
+    // #23: recommend channel accepted on recordShare
+    await expect(service.recordShare(principal, creationId, { channel: "recommend", idempotency_key: key1 }))
+      .resolves.toEqual({ recorded: true, channel: "recommend" });
+
+    // #29: missing side-schema fails closed with 503
+    await expect(service.listViewerBlocks(principal)).rejects.toMatchObject({ code: "CONTENT_VIEWER_BLOCKS_SCHEMA_REQUIRED", statusCode: 503 });
+    await expect(service.setAuthorBlocked(principal, authorId, { active: true, idempotency_key: key1 }, key1)).rejects.toMatchObject({ code: "CONTENT_VIEWER_BLOCKS_SCHEMA_REQUIRED", statusCode: 503 });
+
+    // Once installed: self-block rejected, valid block + unfollow persists, listViewerBlocks returns both arrays, and listFeed filters SQL
+    schemaPresent = true;
+    await expect(service.setAuthorBlocked(principal, principal.accountId, { active: true, idempotency_key: key1 }, key1))
+      .rejects.toMatchObject({ code: "CONTENT_BLOCK_SELF_INVALID", statusCode: 400 });
+
+    const blockResult = await service.setAuthorBlocked(principal, authorId, { active: true, idempotency_key: key1 }, key1);
+    expect(blockResult).toMatchObject({ status: 200, replayed: false, item: { author_id: authorId, active: true } });
+    expect(queries.some(q => q.includes("insert into public.content_blocked_authors"))).toBe(true);
+    expect(queries.some(q => q.includes("delete from content_follows"))).toBe(true);
+
+    const blocks = await service.listViewerBlocks(principal);
+    expect(blocks).toEqual({ blocked_author_ids: [authorId], hidden_creation_ids: [creationId] });
+
+    await repo.listFeed(principal.accountId, null, 10, false);
+    const feedSql = queries.find(q => q.includes("with feed_page as"));
+    expect(feedSql).toContain("public.content_blocked_authors");
+    expect(feedSql).toContain("public.content_hidden_creations");
   });
 });

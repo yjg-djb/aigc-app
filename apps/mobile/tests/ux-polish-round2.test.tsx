@@ -3,7 +3,16 @@ import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { selectDirectPurchase } from "../src/shared/commerce/directPurchase";
 import type { PublicProduct } from "../src/shared/catalog/publicCatalogTypes";
-import { loadSearchHistory, readCachedSearchHistory, saveSearchHistory } from "../src/features/content/searchHistoryStore";
+import {
+  clearSearchHistoryScope,
+  loadSearchHistory,
+  readCachedSearchHistory,
+  recordSearchHistoryTerm,
+  resolveSearchHistoryScope,
+  saveSearchHistory,
+} from "../src/features/content/searchHistoryStore";
+import { setLocalPreferenceStoreForTests } from "../src/platform/auth/localPreferenceStore";
+import { createPublicContentRepository } from "../src/shared/content/publicContentRepository";
 
 vi.mock("react-native", async importOriginal => ({
   ...await importOriginal<Record<string, unknown>>(),
@@ -37,6 +46,8 @@ const h = vi.hoisted(() => ({
   execute: vi.fn(),
   retry: vi.fn(),
   submitReport: vi.fn(),
+  setAuthorBlocked: vi.fn(),
+  setCreationHidden: vi.fn(),
   deleteComment: vi.fn(),
   dismissRecommendation: vi.fn(),
   commentsState: { status: "empty", data: { items: [], nextCursor: null } } as Record<string, unknown>,
@@ -55,7 +66,11 @@ vi.mock("../src/features/commerce/useCommerceMutationController.ts", () => ({
 vi.mock("../src/shared/accessibility/useReducedMotion.ts", () => ({ useReducedMotion: () => true }));
 vi.mock("../src/shared/accessibility/useReducedMotion", () => ({ useReducedMotion: () => true }));
 vi.mock("../src/shared/content/publicContent.ts", () => ({
-  publicContent: { submitReport: h.submitReport },
+  publicContent: {
+    submitReport: h.submitReport,
+    setAuthorBlocked: h.setAuthorBlocked,
+    setCreationHidden: h.setCreationHidden,
+  },
 }));
 vi.mock("../src/features/discover/useRecommendationFeedback.ts", () => ({
   useRecommendationFeedback: () => ({ onProgress: vi.fn(), onProductOpened: vi.fn(), dismiss: h.dismissRecommendation }),
@@ -122,9 +137,11 @@ beforeEach(() => {
   h.execute.mockResolvedValue("success");
   h.deleteComment.mockResolvedValue("success");
   h.dismissRecommendation.mockResolvedValue(undefined);
-  h.submitReport.mockResolvedValue({ accepted: true, requestId: "req-1" });
+  h.setAuthorBlocked.mockResolvedValue({ value: true, idempotencyKey: "k-block", replayed: false, requestId: "req-b", traceId: null });
+  h.setCreationHidden.mockResolvedValue({ value: true, idempotencyKey: "k-hide", replayed: false, requestId: "req-h", traceId: null });
+  h.submitReport.mockResolvedValue({ accepted: true, reportId: "97000000-0000-4000-8000-000000000111", resourceType: "creation", resourceId: "97000000-0000-4000-8000-000000000099", category: "infringement", status: "pending", requestId: "req-1" });
 });
-afterEach(cleanup);
+afterEach(() => { setLocalPreferenceStoreForTests(null); cleanup(); });
 
 describe("UX polish round 2 guarantees", () => {
   it("supports quantity bounds in selectDirectPurchase without exceeding variant stock", () => {
@@ -242,25 +259,98 @@ describe("UX polish round 2 guarantees", () => {
     expect(view.getByText("举报")).toBeDefined();
     expect(view.queryByText("取消")).toBeNull();
 
-    // Block author calls callback + shows T1 toast.
+    // Block author persists server-side via setAuthorBlocked, then invokes callbacks + shows toast (#29 4B).
     fireEvent.click(view.getByText("屏蔽该作者"));
-    expect(onBlockAuthor).toHaveBeenCalledWith("author-99");
+    await waitFor(() => expect(h.setAuthorBlocked).toHaveBeenCalledWith("author-99", true, expect.any(String)));
+    await waitFor(() => expect(onBlockAuthor).toHaveBeenCalledWith("author-99"));
     expect(onHideContent).toHaveBeenCalledWith("97000000-0000-4000-8000-000000000099");
     expect(view.getByText("已屏蔽 @雪线工作室")).toBeDefined();
 
-    // Long press again -> 举报 -> Level 2 single-tap reason -> POST /api/content/reports.
+    // Long press again -> 举报 -> nudity and violence are separated (#30) + retry reuses identical Idempotency-Key.
+    h.submitReport.mockRejectedValueOnce(new Error("network drop"));
     fireEvent.contextMenu(view.getByTestId("story-media-control"));
     fireEvent.click(view.getByText("举报"));
-    fireEvent.click(view.getByText("抄袭侵权"));
-    await waitFor(() => expect(h.submitReport).toHaveBeenCalledWith(expect.objectContaining({
-      resourceType: "creation",
-      resourceId: "97000000-0000-4000-8000-000000000099",
-      category: "infringement",
-    })));
+    expect(view.getByText("色情低俗")).toBeDefined();
+    expect(view.getByText("暴力血腥 / 危险行为")).toBeDefined();
+    fireEvent.click(view.getByText("色情低俗"));
+    await waitFor(() => expect(h.submitReport).toHaveBeenCalledTimes(1));
+    const firstReportKey = h.submitReport.mock.calls[0]![0].idempotencyKey;
+    expect(h.submitReport.mock.calls[0]![0]).toMatchObject({ resourceType: "creation", category: "nudity" });
+    fireEvent.click(view.getByText("色情低俗"));
+    await waitFor(() => expect(h.submitReport).toHaveBeenCalledTimes(2));
+    expect(h.submitReport.mock.calls[1]![0].idempotencyKey).toBe(firstReportKey);
     await waitFor(() => expect(view.getByText("已收到举报，已为你隐藏该作品")).toBeDefined());
   });
 
-  it("isolates persisted search history per account scope", async () => {
+  it("normalizes formatted 11-digit phones before saving an address (#31)", () => {
+    const view = render(<AddressCenterScreen onBack={vi.fn()} />);
+    fireEvent.click(view.getByRole("button", { name: "新增收货地址" }));
+    fireEvent.change(view.getByRole("textbox", { name: "收货人（必填）" }), { target: { value: "张三" } });
+    fireEvent.change(view.getByRole("textbox", { name: "联系电话（必填）" }), { target: { value: "138 0013-8000" } });
+    fireEvent.click(view.getByText("找不到地区？手动填写"));
+    fireEvent.change(view.getByRole("textbox", { name: "省份（必填）" }), { target: { value: "广东省" } });
+    fireEvent.change(view.getByRole("textbox", { name: "城市（必填）" }), { target: { value: "深圳市" } });
+    fireEvent.change(view.getByRole("textbox", { name: "区县（必填）" }), { target: { value: "南山区" } });
+    fireEvent.change(view.getByRole("textbox", { name: "详细地址（必填）" }), { target: { value: "科技园 1 号" } });
+    fireEvent.click(view.getByRole("button", { name: "保存地址" }));
+    expect(h.execute).toHaveBeenCalledOnce();
+    expect(view.queryByText("请输入正确的 11 位大陆手机号。")).toBeNull();
+  });
+
+  it("validates report response receipts strictly in publicContentRepository (#30)", async () => {
+    const repo = createPublicContentRepository({
+      requestWithMetadata: vi.fn().mockResolvedValue({
+        status: 201,
+        data: { ok: true },
+        requestId: "req-bad",
+        traceId: "trace-bad",
+        clientRequestId: "c-1",
+        idempotencyKey: null,
+        idempotencyReplayed: null,
+      }),
+    } as never);
+    await expect(repo.submitReport({
+      resourceType: "creation",
+      resourceId: "97000000-0000-4000-8000-000000000099",
+      category: "nudity",
+      idempotencyKey: "97000000-0000-4000-8000-000000000055",
+    })).rejects.toMatchObject({ code: "CONTENT_REPORT_RECEIPT_INVALID" });
+  });
+
+  it("isolates search history by stable accountId across re-login, merges cold-start writes, and keeps clear persistent (#24)", async () => {
+    // Stable scope prefers accountId over ephemeral sessionBinding
+    expect(resolveSearchHistoryScope({ status: "authenticated", account: { accountId: "acc-1" }, sessionBinding: "binding-old" })).toBe("account:acc-1");
+    expect(resolveSearchHistoryScope({ status: "authenticated", account: { accountId: "acc-1" }, sessionBinding: "binding-new" })).toBe("account:acc-1");
+
+    // Cold-start race: write while slow initial read is still in flight must merge both terms, and clear must not be resurrected
+    const backing = new Map<string, string>();
+    let resolveSlowRead!: (val: string | null) => void;
+    let firstRead = true;
+    setLocalPreferenceStoreForTests({
+      getItemAsync: async (k) => {
+        if (firstRead) {
+          firstRead = false;
+          return new Promise<string | null>((resolve) => { resolveSlowRead = resolve; });
+        }
+        return backing.get(k) ?? null;
+      },
+      setItemAsync: async (k, v) => { backing.set(k, v); },
+      deleteItemAsync: async (k) => { backing.delete(k); },
+    });
+
+    const loadPromise = loadSearchHistory("account:race");
+    const writePromise = recordSearchHistoryTerm("account:race", "新搜词");
+    await Promise.resolve();
+    await Promise.resolve();
+    resolveSlowRead(JSON.stringify(["历史词"]));
+    await Promise.all([loadPromise, writePromise]);
+    expect(readCachedSearchHistory("account:race")).toEqual(["新搜词", "历史词"]);
+
+    await clearSearchHistoryScope("account:race");
+    expect(readCachedSearchHistory("account:race")).toEqual([]);
+    expect(await loadSearchHistory("account:race")).toEqual([]);
+
+    setLocalPreferenceStoreForTests(null);
     await saveSearchHistory("account-A", ["滑雪服", "冲锋衣"]);
     await saveSearchHistory("account-B", ["银饰"]);
     expect(readCachedSearchHistory("account-A")).toEqual(["滑雪服", "冲锋衣"]);

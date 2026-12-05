@@ -135,3 +135,37 @@ it("keeps checkout products visible with an inline add-address prompt when no ad
   expect(onOpenAddresses).toHaveBeenCalledOnce();
   expect(view.getByRole("button", { name: "请先添加收货地址" }).hasAttribute("disabled")).toBe(true);
 });
+
+it("recovers a committed partial-checkout order after lost response even when selected items are already gone from cart (#20)", async () => {
+  const remainingCart: CommerceCartSnapshot = {
+    version: "cart-v2",
+    items: [
+      { id: "cart-line-B", productId: "product-B", variantId: null, quantity: 1, customization: {}, createdAt: "2026-10-07", updatedAt: "2026-10-07", product: { id: "product-B", name: "未选商品B", coverUrl: null, basePrice: 299, currency: "CNY", priceVersion: "price-v2" } },
+    ],
+  };
+  const recoveredOrder = {
+    createdAt: "2026-10-07T00:00:00Z", updatedAt: "2026-10-07T00:00:00Z", fulfillments: [],
+    id: "order-partial-recovered", number: "OD-partial-1", status: "pending_payment", paymentStatus: "unpaid",
+    currency: "CNY", subtotal: 1199, shippingFee: 0, discount: 0, total: 1199, note: "", address,
+    items: [{ productId: "product-A", variantId: null, quantity: 1, priceVersion: "price-v1", customization: {}, unitPrice: 1199, lineTotal: 1199 }],
+  };
+  h.currentCart = remainingCart;
+  h.listCart.mockResolvedValue(remainingCart);
+  h.recovery.mockResolvedValue({
+    idempotencyKey: "99000000-0000-4000-8000-000000000020",
+    sessionBindingId: "synthetic-checkout-account-A",
+    status: "resolved",
+    orderId: recoveredOrder.id,
+    failureCode: null,
+    expiresAt: "2026-10-08T00:00:00Z",
+    checkout: null,
+  });
+  h.commit.mockResolvedValue({ order: recoveredOrder });
+  h.getOrder.mockResolvedValue(recoveredOrder);
+  h.consume.mockResolvedValue({});
+
+  const view = render(<ConnectedCheckoutScreen selectedItemIds={["cart-line-already-ordered"]} onBack={vi.fn()} onMarket={vi.fn()} onOpenAddresses={vi.fn()} onOpenOrder={vi.fn()} />);
+  await waitFor(() => expect(view.getByText("收银台")).toBeDefined());
+  expect(view.getByTestId("cashier-payment").getAttribute("data-order")).toBe("order-partial-recovered");
+  expect(view.queryByText("已选商品已不在购物车")).toBeNull();
+});

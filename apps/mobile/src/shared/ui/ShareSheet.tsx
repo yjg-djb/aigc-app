@@ -61,7 +61,14 @@ export function ShareSheet({
   });
 
   const targetId = target && "id" in target ? target.id : "";
-  const panelScope = `${visible}:${target?.kind ?? "none"}:${targetId}:${title}`;
+  const [openCycle, setOpenCycle] = useState(0);
+  const [prevVisible, setPrevVisible] = useState(visible);
+  if (visible !== prevVisible) {
+    setPrevVisible(visible);
+    if (visible) setOpenCycle((value) => value + 1);
+  }
+
+  const panelScope = `${openCycle}:${visible}:${flow.accountKey}:${target?.kind ?? "none"}:${targetId}:${title}`;
   const [subState, setSubState] = useState<{ readonly scope: string; readonly mode: ShareSubMode }>({ scope: panelScope, mode: null });
   const [noteState, setNoteState] = useState<{ readonly scope: string; readonly value: string }>({ scope: panelScope, value: "" });
   const [toastState, setToastState] = useState<{ readonly scope: string; readonly message: string; readonly tone: ToastTone } | null>(null);
@@ -94,6 +101,10 @@ export function ShareSheet({
   };
 
   const openContactDm = (contact: ShareContact) => {
+    if (flow.isPrivateTarget) {
+      showToast("该作品仅自己可见，公开后才可分享。", "warn");
+      return;
+    }
     setNote("");
     setSubMode({ kind: "dm", contact });
   };
@@ -119,11 +130,11 @@ export function ShareSheet({
 
   const handleAction = async (actionId: "repost" | "recommend" | "dm" | "link" | "poster" | "system") => {
     if (flow.busy) return;
+    if (flow.isPrivateTarget) {
+      showToast("该作品仅自己可见，公开后才可分享。", "warn");
+      return;
+    }
     if (actionId === "repost") {
-      if (target?.kind === "private") {
-        showToast("这件作品尚未公开发布，暂不可转发到日常。", "warn");
-        return;
-      }
       if (!flow.authenticated) {
         flow.authenticate();
         return;
@@ -162,10 +173,6 @@ export function ShareSheet({
       return;
     }
     if (actionId === "poster") {
-      if (target?.kind === "private") {
-        showToast("这件作品尚未公开发布，暂不可生成公开海报。", "warn");
-        return;
-      }
       setSubMode({ kind: "poster" });
       return;
     }
@@ -208,6 +215,12 @@ export function ShareSheet({
             </View>
 
             {/* Row 1: Real friends / recent conversation peers */}
+            {flow.isPrivateTarget ? (
+              <View style={[styles.subCard, dark && styles.subCardDark]}>
+                <Text style={[styles.subTitle, dark && styles.subTitleDark]}>该作品仅自己可见</Text>
+                <Text style={[styles.subHint, dark && styles.subHintDark]}>未公开发布的作品不可通过私信、转发或链接对外分享，公开后可随时分享给好友。</Text>
+              </View>
+            ) : (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip}>
               {flow.contactsLoading ? (
                 <View style={styles.friendLoading}>
@@ -267,6 +280,7 @@ export function ShareSheet({
                 </Pressable>
               )}
             </ScrollView>
+            )}
 
             <View style={[styles.separator, dark && styles.separatorDark]} />
 
@@ -391,6 +405,7 @@ export function ShareSheet({
                 <Text numberOfLines={2} style={styles.posterTitle}>{title}</Text>
                 {authorName ? <Text numberOfLines={1} style={styles.posterAuthor}>@{authorName}</Text> : null}
                 {flow.shareUrl ? <Text selectable numberOfLines={2} style={styles.posterUrl}>{flow.shareUrl}</Text> : null}
+                <Text style={styles.posterAuthor}>截屏可保存海报图片；下方按钮将调起系统分享公开链接</Text>
               </View>
             </View>
             <View style={styles.posterActions}>
@@ -399,7 +414,7 @@ export function ShareSheet({
               </Pressable>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="分享或保存海报"
+                accessibilityLabel="分享公开链接"
                 disabled={flow.busy}
                 onPress={() => void flow.performSystemShare("poster").then((outcome) => {
                   if (outcome.ok && outcome.message) setSubMode(null);
@@ -407,7 +422,7 @@ export function ShareSheet({
                 })}
                 style={({ pressed }) => [styles.posterShareBtn, flow.busy && styles.disabled, pressed && styles.pressed]}
               >
-                <Text style={styles.posterShareText}>分享 / 保存海报</Text>
+                <Text style={styles.posterShareText}>分享公开链接</Text>
               </Pressable>
             </View>
           </View>

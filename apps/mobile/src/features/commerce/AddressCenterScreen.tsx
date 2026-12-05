@@ -46,10 +46,14 @@ function addressLine(address: CommerceAddress): string {
 
 const MAINLAND_MOBILE_PHONE = /^1[3-9]\d{9}$/u;
 
+function normalizePhoneValue(phone: string): string {
+  return phone.normalize("NFKC").trim().replace(/[\s-]/gu, "");
+}
+
 function validate(draft: CommerceAddressInput): Readonly<Partial<Record<AddressField, string>>> {
   const errors: Partial<Record<AddressField, string>> = {};
   if (!draft.recipient.trim()) errors.recipient = "请填写收货人。";
-  const compactPhone = draft.phone.trim().replace(/[\s-]/gu, "");
+  const compactPhone = normalizePhoneValue(draft.phone);
   if (!compactPhone) errors.phone = "请填写手机号或联系电话。";
   else if (!MAINLAND_MOBILE_PHONE.test(compactPhone)) errors.phone = "请输入正确的 11 位大陆手机号。";
   if (!draft.province.trim() || !draft.city.trim() || !draft.district.trim()) errors.province = "请选择或填写完整的省 / 市 / 区县。";
@@ -60,7 +64,7 @@ function validate(draft: CommerceAddressInput): Readonly<Partial<Record<AddressF
 function normalizedDraft(draft: CommerceAddressInput): CommerceAddressInput {
   return {
     recipient: draft.recipient.trim(),
-    phone: draft.phone.trim(),
+    phone: normalizePhoneValue(draft.phone),
     province: draft.province.trim(),
     city: draft.city.trim(),
     district: draft.district.trim(),

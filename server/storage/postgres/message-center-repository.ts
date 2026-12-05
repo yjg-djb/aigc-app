@@ -59,20 +59,22 @@ export function createMessageCenterRepository(database: Database) {
           coalesce(nullif(peer.display_name,''),'用户') as title,case when coalesce(preferences.include_message_preview,true) then coalesce(last.body,'开始沟通') else '打开会话查看消息' end as preview,
           case when peer.account_status<>'active' then '不可用' else case (case when c.a=$1::uuid then c.b_role else c.a_role end) when 'merchant' then '商家' when 'creator' then '创作者' else '客户' end end as role,
           (select count(*)::int from message_center.messages m where m.conversation_id=c.id and m.sequence>p.read_sequence and m.sender_id<>$1::uuid) unread,
-          c.updated_at as at
+          c.updated_at as at,
+          peer.id::text as peer_id
         from message_center.conversations c join message_center.participants p on p.conversation_id=c.id and p.user_id=$1::uuid
         join public.profiles peer on peer.id=case when c.a=$1::uuid then c.b else c.a end
         left join public.notification_preferences preferences on preferences.user_id=$1::uuid
         left join lateral(select body from message_center.messages where conversation_id=c.id order by sequence desc limit 1) last on true
         union all
         select n.id,'n:'||n.id::text,'notification',case when n.type in ${interactions} then 'interaction' else 'notification' end,
-          n.title,n.body,n.type,case when n.is_read then 0 else 1 end,n.created_at from public.notifications n where n.user_id=$1::uuid
+          n.title,n.body,n.type,case when n.is_read then 0 else 1 end,n.created_at,null::text as peer_id from public.notifications n where n.user_id=$1::uuid
       ) select *,to_char(at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') cursor_at from inbox
         where ($2='all' or category=$2) and ($3::timestamptz is null or (at,key)<($3::timestamptz,$4::text))
         order by at desc,key desc limit $5`, [actor, query.filter, query.cursor?.at ?? null, query.cursor?.key ?? null, query.limit + 1])).rows;
       const selected = rows.slice(0, query.limit), last = selected.at(-1);
       const items: MessageInboxItem[] = selected.map(row => ({ id: String(row.id), kind: row.kind as MessageInboxItem["kind"], category: row.category as MessageInboxItem["category"],
-        title: String(row.title), preview: String(row.preview), role: row.kind === "notification" ? notificationLabel(String(row.role)) : String(row.role), unread: Number(row.unread), updatedAt: iso(row.at) }));
+        title: String(row.title), preview: String(row.preview), role: row.kind === "notification" ? notificationLabel(String(row.role)) : String(row.role), unread: Number(row.unread), updatedAt: iso(row.at),
+        ...(row.peer_id ? { peerId: String(row.peer_id) } : {}) }));
       return { items, nextCursor: rows.length > query.limit && last ? inboxCursor(actor, query.filter, String(last.cursor_at), String(last.key)) : null, summary: await summary(tx, actor) };
     }),
     notice: (actor: string, id: string): Promise<MessageNotice> => run(actor, async tx => {

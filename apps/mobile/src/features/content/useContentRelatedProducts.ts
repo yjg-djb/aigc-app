@@ -11,8 +11,13 @@ import type { PublicProductDetail } from "../../shared/catalog/publicCatalogType
 type Product = PublicProductDetail["product"];
 type Result = { readonly key: string; readonly items: Readonly<Record<string, PublicReadState<Product>>> };
 
+export type ContentRelatedProductsResult = {
+  readonly items: Readonly<Record<string, PublicReadState<Product>>>;
+  readonly retry: () => void;
+};
+
 /** Read public linked products with bounded concurrency; stale navigation results never replace current rows. */
-export function useContentRelatedProducts(ids: readonly string[]) {
+export function useContentRelatedProducts(ids: readonly string[]): ContentRelatedProductsResult {
   const [attempt, setAttempt] = useState(0);
   const idsKey = JSON.stringify([...new Set(ids)]);
   const key = `${idsKey}:${attempt}`;

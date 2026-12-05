@@ -31,8 +31,24 @@ type StoreCartGroup = {
   readonly items: readonly CommerceCartItem[];
 };
 
+function invalidReasonText(item: CommerceCartItem): string {
+  const product = item.product;
+  if (!product) return copy.invalidHint;
+  if (product.availabilityReason === "insufficient_stock" && typeof product.stock === "number" && product.stock > 0) {
+    return `库存仅剩 ${product.stock} 件（当前 ${item.quantity} 件），可调减数量后结算`;
+  }
+  if (product.availabilityReason === "variant_required") return "商品需重新选择必选规格后方可结算";
+  if (product.availabilityReason === "variant_unavailable") return "所选规格已失效，请重新选品或清理";
+  if (product.availabilityReason === "out_of_stock") return "当前规格暂时无货，可清理或稍后再试";
+  if (product.availabilityReason === "product_or_store_unavailable") return "商品已下架或商家当前不可交易";
+  return copy.invalidHint;
+}
+
 function isItemAvailable(item: CommerceCartItem): boolean {
-  return item.product !== null && item.product.available !== false;
+  if (item.product === null) return false;
+  if (item.product.available === false) return false;
+  if (typeof item.product.stock === "number" && item.product.stock < item.quantity) return false;
+  return true;
 }
 
 function groupCartItemsByStore(items: readonly CommerceCartItem[]): readonly StoreCartGroup[] {
@@ -90,8 +106,16 @@ export function ConnectedCartScreen({ onBack, onCheckout, onMarket, onOpenProduc
   );
   const storeGroups = useMemo(() => groupCartItemsByStore(visibleActiveItems), [visibleActiveItems]);
 
-  const selectedItems = useMemo(() => activeItems.filter(item => !excludedIds.has(item.id)), [activeItems, excludedIds]);
-  const allSelected = activeItems.length > 0 && selectedItems.length === activeItems.length;
+  // Selection and batch actions strictly operate on the currently visible filter scope so off-screen items are never deleted or checked out by surprise.
+  const visibleSelectableItems = useMemo(() => {
+    if (effectiveFilter === "invalid") return managing ? invalidItems : [];
+    return visibleActiveItems;
+  }, [effectiveFilter, invalidItems, managing, visibleActiveItems]);
+  const selectedItems = useMemo(
+    () => visibleSelectableItems.filter(item => !excludedIds.has(item.id)),
+    [excludedIds, visibleSelectableItems],
+  );
+  const allSelected = visibleSelectableItems.length > 0 && selectedItems.length === visibleSelectableItems.length;
 
   const toggleItem = (id: string) => setExcludedIds(current => {
     const next = new Set(current);
@@ -108,12 +132,20 @@ export function ConnectedCartScreen({ onBack, onCheckout, onMarket, onOpenProduc
     return next;
   });
 
-  const toggleAll = () => setExcludedIds(allSelected ? new Set(activeItems.map(item => item.id)) : new Set());
+  const toggleAll = () => setExcludedIds(current => {
+    const next = new Set(current);
+    for (const item of visibleSelectableItems) {
+      if (allSelected) next.add(item.id); else next.delete(item.id);
+    }
+    return next;
+  });
 
   const removeBatch = async (targets: readonly CommerceCartItem[], successLabel: (count: number) => string) => {
     if (controlsLocked || targets.length === 0) return;
     setBatchBusy(true);
+    const totalTargets = targets.length;
     let removed = 0;
+    let failed = false;
     try {
       for (const target of targets) {
         const outcome = await mutation.execute({
@@ -125,12 +157,17 @@ export function ConnectedCartScreen({ onBack, onCheckout, onMarket, onOpenProduc
           readAuthority: (commerceRepository) => commerceRepository.listCartSnapshot(),
           verifyAuthority: (authoritative) => assertCartDeletionAuthority(target.id, authoritative),
         });
-        if (outcome === "failure") break;
+        if (outcome === "failure") {
+          failed = true;
+          break;
+        }
         if (outcome === "success") removed += 1;
       }
-      if (removed > 0) {
+      if (!failed && removed === totalTargets) {
         toast.show(successLabel(removed), "success");
-        if (removed >= activeItems.length) setManaging(false);
+        if (removed >= items.length) setManaging(false);
+      } else if (removed > 0) {
+        toast.show(`已删除 ${removed} 条，剩余 ${totalTargets - removed} 条删除失败，请重试`, "warn");
       }
     } finally {
       setBatchBusy(false);
@@ -146,11 +183,12 @@ export function ConnectedCartScreen({ onBack, onCheckout, onMarket, onOpenProduc
     : null;
 
   const hasDesigns = Boolean(onOpenDesign && session.status === "authenticated" && session.sessionBinding);
-  const count = selectedItems.reduce((sum, item) => sum + item.quantity, 0);
-  const total = cartReferenceTotal(selectedItems);
-  const checkoutDisabled = controlsLocked || selectedItems.length === 0;
+  const count = effectiveFilter === "invalid" ? 0 : selectedItems.reduce((sum, item) => sum + item.quantity, 0);
+  const total = effectiveFilter === "invalid" ? null : cartReferenceTotal(selectedItems);
+  const checkoutDisabled = controlsLocked || effectiveFilter === "invalid" || selectedItems.length === 0;
+  const batchDeleteDisabled = controlsLocked || selectedItems.length === 0;
   const headerTitle = totalCartQuantity > 0 ? `购物车 (${totalCartQuantity})` : "购物车";
-  const showFilterStrip = activeItems.length > 0 && (customizableCount > 0 || invalidItems.length > 0);
+  const showFilterStrip = items.length > 0 && (customizableCount > 0 || invalidItems.length > 0);
 
   const emptyCart = <CommerceReadStateView title="购物车为空" body="去市场挑选喜欢的商品吧。" actionLabel="浏览市场" onAction={onMarket} />;
   const designs = hasDesigns && onOpenDesign && session.sessionBinding
@@ -214,14 +252,15 @@ export function ConnectedCartScreen({ onBack, onCheckout, onMarket, onOpenProduc
                     onToggleStore={toggleStore}
                     onOpenStore={(id, name) => setActiveStore({ id, name })}
                     onOpenProduct={onOpenProduct}
+                    invalidSelectable={managing && effectiveFilter === "invalid"}
                     onClearInvalid={() => void removeBatch(invalidItems, () => "已清空失效商品")}
                   />}
       {!initialDesigner ? designs : null}
     </ScrollView>
     {items.length ? <View style={[styles.footer, fontScale >= 1.5 && styles.footerStacked]}>
-      <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: allSelected, disabled: controlsLocked || activeItems.length === 0 }}
-        accessibilityLabel={allSelected ? copy.unselectAll : copy.selectAll} disabled={controlsLocked || activeItems.length === 0} onPress={toggleAll}
-        style={({ pressed }) => [styles.selectAllTarget, (pressed || controlsLocked || activeItems.length === 0) && styles.disabled]}>
+      <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: allSelected, disabled: controlsLocked || visibleSelectableItems.length === 0 }}
+        accessibilityLabel={allSelected ? copy.unselectAll : copy.selectAll} disabled={controlsLocked || visibleSelectableItems.length === 0} onPress={toggleAll}
+        style={({ pressed }) => [styles.selectAllTarget, (pressed || controlsLocked || visibleSelectableItems.length === 0) && styles.disabled]}>
         <View style={[styles.checkBox, allSelected && styles.checkBoxSelected]}>
           {allSelected ? <AppIcon name="check" size={12} color={colors.inverse} /> : null}
         </View>
@@ -234,10 +273,10 @@ export function ConnectedCartScreen({ onBack, onCheckout, onMarket, onOpenProduc
           </View>
           <Pressable
             accessibilityRole="button"
-            accessibilityState={{ disabled: checkoutDisabled, busy: batchBusy }}
-            disabled={checkoutDisabled}
+            accessibilityState={{ disabled: batchDeleteDisabled, busy: batchBusy }}
+            disabled={batchDeleteDisabled}
             onPress={() => void removeBatch(selectedItems, (removed) => `已移出 ${removed} 件商品`)}
-            style={({ pressed }) => [styles.batchDeleteAction, (pressed || checkoutDisabled) && styles.disabled]}
+            style={({ pressed }) => [styles.batchDeleteAction, (pressed || batchDeleteDisabled) && styles.disabled]}
           >
             <Text style={styles.batchDeleteText}>{copy.batchDelete(selectedItems.length)}</Text>
           </Pressable>
@@ -278,9 +317,10 @@ export function ConnectedCartScreen({ onBack, onCheckout, onMarket, onOpenProduc
   </View>;
 }
 
-function CartContent({ groups, invalidItems, excludedIds, managing, locked, mutation, onToggleSelect, onToggleStore, onOpenStore, onOpenProduct, onClearInvalid }: {
+function CartContent({ groups, invalidItems, invalidSelectable, excludedIds, managing, locked, mutation, onToggleSelect, onToggleStore, onOpenStore, onOpenProduct, onClearInvalid }: {
   groups: readonly StoreCartGroup[];
   invalidItems: readonly CommerceCartItem[];
+  invalidSelectable: boolean;
   excludedIds: ReadonlySet<string>;
   managing: boolean;
   locked: boolean;
@@ -398,17 +438,46 @@ function CartContent({ groups, invalidItems, excludedIds, managing, locked, muta
         </View>
         {invalidItems.map((item, index) => {
           const title = item.product?.name ?? copy.productUnavailable;
+          const reducibleStock = item.product?.availabilityReason === "insufficient_stock" && typeof item.product.stock === "number" && item.product.stock > 0
+            ? item.product.stock
+            : null;
           return (
             <View key={item.id}>
               {index > 0 ? <View style={styles.invalidDivider} /> : null}
               <View style={styles.invalidRow}>
-                <View style={styles.soldOutBadge}><Text style={styles.soldOutBadgeText}>{copy.soldOutBadge}</Text></View>
+                {invalidSelectable ? (
+                  <Pressable
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: !excludedIds.has(item.id), disabled: locked }}
+                    accessibilityLabel={!excludedIds.has(item.id) ? copy.unselectItem(title) : copy.selectItem(title)}
+                    disabled={locked}
+                    hitSlop={8}
+                    onPress={() => onToggleSelect(item.id)}
+                    style={({ pressed }) => [styles.storeCheckTarget, locked && styles.disabled, pressed && styles.pressed]}
+                  >
+                    <View style={[styles.checkBox, !excludedIds.has(item.id) && styles.checkBoxSelected]}>
+                      {!excludedIds.has(item.id) ? <AppIcon name="check" size={12} color={colors.inverse} /> : null}
+                    </View>
+                  </Pressable>
+                ) : null}
+                <View style={styles.soldOutBadge}><Text style={styles.soldOutBadgeText}>{reducibleStock ? "超库存" : copy.soldOutBadge}</Text></View>
                 {item.product?.coverUrl
                   ? <RemoteImage uri={item.product.coverUrl} label={title} usage="thumbnail" resizeMode="contain" style={styles.invalidThumb} />
                   : <View style={[styles.invalidThumb, styles.invalidPlaceholder]}><OutlineIcon name="package" size={20} color={colors.muted} /></View>}
                 <View style={styles.invalidCopy}>
                   <Text numberOfLines={1} style={styles.invalidName}>{title}</Text>
-                  <Text numberOfLines={1} style={styles.invalidHint}>{copy.invalidHint}</Text>
+                  <Text numberOfLines={2} style={styles.invalidHint}>{invalidReasonText(item)}</Text>
+                  {reducibleStock ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`将${title}数量调整为${reducibleStock}件`}
+                      disabled={locked}
+                      onPress={() => void updateQuantity(item, reducibleStock)}
+                      style={({ pressed }) => [styles.adjustStockBtn, (pressed || locked) && styles.disabled]}
+                    >
+                      <Text style={styles.adjustStockText}>调整为 {reducibleStock} 件</Text>
+                    </Pressable>
+                  ) : null}
                 </View>
               </View>
             </View>
@@ -455,6 +524,8 @@ const styles = StyleSheet.create({
   invalidCopy: { flex: 1, minWidth: 0, gap: 2 },
   invalidName: { ...typography.small, fontWeight: "600", color: colors.muted },
   invalidHint: { fontSize: 11, lineHeight: 15, color: colors.quiet },
+  adjustStockBtn: { alignSelf: "flex-start", marginTop: 4, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radii.pill, backgroundColor: colors.ink },
+  adjustStockText: { fontSize: 11, lineHeight: 15, fontWeight: "600", color: colors.inverse },
   footer: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, backgroundColor: colors.surface, flexDirection: "row", alignItems: "center", gap: spacing.sm },
   footerStacked: { flexDirection: "column", alignItems: "stretch", gap: spacing.sm },
   selectAllTarget: { minHeight: touchTargets.minimum, flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingRight: spacing.xs },

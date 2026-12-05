@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
@@ -38,15 +38,90 @@ function OrderReviewForm({ target, busy, setBusy, onSubmitted }: {
 }) {
   const session = useMobileSession();
   const binding = resolveCommerceReadSession(session).binding;
-  const { client, isActive } = useScreenRequestGate(Boolean(binding));
+  const { active, client, isActive } = useScreenRequestGate(Boolean(binding));
   const [rating, setRating] = useState(5);
   const [body, setBody] = useState("");
   const [anonymous, setAnonymous] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const keyRef = useRef<string | null>(null);
+  const mountedRef = useRef(true);
+  const inFlightRef = useRef(false);
+  const needsForegroundCheckRef = useRef(false);
+  const deferredSubmittedRef = useRef<SubmittedOrderReviewItem | null>(null);
+  const submittedOnceRef = useRef(false);
+
+  const deliverOnce = useCallback((review: SubmittedOrderReviewItem) => {
+    if (submittedOnceRef.current) return;
+    submittedOnceRef.current = true;
+    keyRef.current = null;
+    deferredSubmittedRef.current = null;
+    needsForegroundCheckRef.current = false;
+    onSubmitted(review);
+  }, [onSubmitted]);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      setBusy(false);
+    };
+  }, [setBusy]);
+
+  // Recover cleanly when returning to the foreground after an in-flight submit was interrupted or completed in background.
+  useEffect(() => {
+    if (!active) {
+      if (inFlightRef.current) needsForegroundCheckRef.current = true;
+      return;
+    }
+    if (deferredSubmittedRef.current) {
+      setBusy(false);
+      deliverOnce(deferredSubmittedRef.current);
+      return;
+    }
+    if (!needsForegroundCheckRef.current || !binding || submittedOnceRef.current) {
+      if (!inFlightRef.current) setBusy(false);
+      return;
+    }
+    needsForegroundCheckRef.current = false;
+    let cancelled = false;
+    setBusy(true);
+    setError(null);
+    const repo = createOrderReviewsRepository(client, {
+      publicAssetOrigin: mobileApiConfiguration.status === "configured" ? new URL(mobileApiConfiguration.baseUrl).origin : undefined,
+    });
+    void (async () => {
+      try {
+        let cursor: string | null = null;
+        for (let pageIndex = 0; pageIndex < 10; pageIndex += 1) {
+          const page = await repo.listSubmitted({ orderId: target.orderId, cursor, limit: 50 });
+          if (cancelled || !mountedRef.current) return;
+          const existing = page.items.find(item => item.orderItemId === target.orderItemId);
+          if (existing) {
+            setBusy(false);
+            deliverOnce(existing);
+            return;
+          }
+          if (!page.nextCursor || page.nextCursor === cursor) break;
+          cursor = page.nextCursor;
+        }
+        if (!cancelled && mountedRef.current) {
+          setBusy(false);
+          setError("上次评价在后台中断，未确认是否提交成功，请点击「提交评价」按原请求重试。");
+        }
+      } catch {
+        if (!cancelled && mountedRef.current) {
+          setBusy(false);
+          setError("回到前台后核对评价结果失败，可点击「提交评价」按原请求重试或先关闭。");
+        }
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [active, binding, client, deliverOnce, setBusy, target.orderId, target.orderItemId]);
 
   async function submit() {
-    if (!binding || busy) return;
+    if (!binding || busy || inFlightRef.current || submittedOnceRef.current) return;
+    inFlightRef.current = true;
+    needsForegroundCheckRef.current = false;
     setBusy(true);
     setError(null);
     try {
@@ -60,14 +135,22 @@ function OrderReviewForm({ target, busy, setBusy, onSubmitted }: {
         body,
         anonymous,
       }, keyRef.current);
-      if (!isActive()) return;
-      keyRef.current = null;
-      onSubmitted(review);
+      if (!mountedRef.current) return;
+      if (!isActive()) {
+        deferredSubmittedRef.current = review;
+        return;
+      }
+      deliverOnce(review);
     } catch (cause) {
-      if (!isActive()) return;
+      if (!mountedRef.current) return;
+      if (!isActive()) {
+        needsForegroundCheckRef.current = true;
+        return;
+      }
       setError(isMobileApiError(cause) || cause instanceof Error ? cause.message : "评价提交失败，请重试。");
     } finally {
-      if (isActive()) setBusy(false);
+      inFlightRef.current = false;
+      if (mountedRef.current) setBusy(false);
     }
   }
 

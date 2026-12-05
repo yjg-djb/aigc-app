@@ -12,6 +12,7 @@ import type { IdentityPrincipal } from "../../context/account.ts";
 import { assessContent,captureContentJson,capturePublicationRequest,contentError,contentFingerprint,normalizePublication,encodeContentCaseCursor,encodeContentEventCursor,encodeCursor,encodeOwnedCollectionCursor,encodeOwnedPublicationCursor,type ContentCaseItem,type ContentMutationResult,type ContentModerationEventItem,type ContentRepository,type ContentResourceType,type PublicationInput,type PublicationRequest } from "../../context/content-community.ts";
 import type { Database,QueryExecutor } from "../../core/database.ts";
 import { productPolicyAuthorityPredicate } from "./catalog-read-repository.ts";
+import { contentViewerBlocksAvailable, requireContentViewerBlocksSchema } from "./content-viewer-blocks-schema.ts";
 
 /** A product the market would show right now: active, current rights, in an active and qualified store. */
 const ON_SALE = `product.status='active' and product.brand_rights_current and product.ip_rights_current
@@ -39,6 +40,7 @@ import { enqueueVisibleComment } from "./content-comment-notifications.ts";
 import { dispatchNotificationOutbox } from "./notification-outbox-dispatcher.ts";
 import { authorStore } from "../../context/content-author-store.ts";
 import { presentationStoreSql } from "./presentation-store-sql.ts";
+import { isRestrictedCreationReaderRole, savedCreationsReaderAvailable } from "./saved-creations-reader-schema.ts";
 
 type Row=Record<string,unknown>;
 function first<T extends object>(result:{readonly rows:readonly T[]}):T|null{return result.rows[0]??null;}
@@ -248,15 +250,146 @@ export function createPostgresContentRepository(database:Database,options:{publi
       return recordConsumerReceipt(tx, command, String(event.id), row);
     });
   },
+  updateCreation(userId,id,input,key,fingerprint){
+    return database.run(async tx => {
+      await setAccount(tx, userId);
+      const eventKey = `content-draft-update:${userId}:${key}`;
+      await lock(tx, eventKey);
+      const profile = first(await tx.query<Row>("select account_status from public.profiles where id=$1::uuid for share", [userId]));
+      if (!profile || profile.account_status !== "active") throw contentError("账号当前不可操作作品", 403, "CONTENT_ACCOUNT_INACTIVE");
+      const replay = first(await tx.query<Row>("select actor_id,creation_id,action,request_fingerprint,metadata from public.content_publication_events where source_event_key=$1", [eventKey]));
+      if (replay) {
+        if (String(replay.actor_id) !== userId || String(replay.creation_id) !== id || replay.action !== "draft_update" || replay.request_fingerprint !== fingerprint) {
+          throw contentError("幂等键已用于其他草稿保存", 409, "CONTENT_DRAFT_IDEMPOTENCY_CONFLICT");
+        }
+        const savedItem = object(object(replay.metadata).response_item);
+        if (!savedItem.id) throw receiptUnavailable();
+        return mutation(savedItem, true, 200);
+      }
+      const current = await ownedMutationTarget(tx, userId, id);
+      if (current.publication_status !== "draft" || current.visibility !== "private") {
+        throw contentError("仅私密草稿支持直接保存修改", 409, "CONTENT_DRAFT_UPDATE_STATE_CONFLICT");
+      }
+      const version = numeric(current.publication_version);
+      if (version !== input.expectedVersion) {
+        throw contentError("作品已在其他页面更新", 409, "CONTENT_PUBLICATION_VERSION_CONFLICT");
+      }
+      if (input.relatedProductIds && input.relatedProductIds.length) {
+        if (new Set(input.relatedProductIds).size > MAX_RELATED_PRODUCTS) throw contentError(`最多关联 ${MAX_RELATED_PRODUCTS} 件商品`, 422, "CONTENT_RELATED_PRODUCT_LIMIT");
+        const products = await tx.query<Row>(PUBLICLY_ON_SALE, [input.relatedProductIds]);
+        if (products.rows.length !== new Set(input.relatedProductIds).size) throw contentError("关联商品不存在或已不可用", 409, "CONTENT_RELATED_PRODUCT_CONFLICT");
+      }
+      const nextVersion = version + 1;
+      const timestamp = now();
+      const row = first(await tx.query<Row>(
+        `update creation_projects
+         set title=$3,
+             public_title=$3,
+             public_body=$4,
+             payload=coalesce(payload,'{}'::jsonb) || jsonb_build_object('title',$3::text,'story',$4::text),
+             related_product_ids=coalesce($5::uuid[],related_product_ids),
+             publication_version=$6,
+             publication_status='draft',
+             status='draft',
+             visibility='private',
+             published_at=null,
+             updated_at=$7::timestamptz
+         where id=$1::uuid and user_id=$2::uuid
+         returning *`,
+        [id, userId, input.title, input.body, input.relatedProductIds ?? null, nextVersion, timestamp],
+      ));
+      if (!row) throw contentError("草稿保存失败", 409);
+      const item = privateCreation(row);
+      await tx.query(
+        `insert into content_publication_events(creation_id,actor_id,actor_role,action,from_status,to_status,from_version,to_version,reason,policy_decision,source_event_key,request_fingerprint,metadata)
+         values($1::uuid,$2::uuid,'consumer','draft_update','draft','draft',$3,$4,'','allow',$5,$6,$7::jsonb)`,
+        [id, userId, version, nextVersion, eventKey, fingerprint, JSON.stringify({ response_item: item })],
+      );
+      return mutation(item, false, 200);
+    });
+  },
   getOwnedCreation(userId,id){return database.run(async tx=>{await setAccount(tx,userId);const row=first(await tx.query<Row>("select * from creation_projects where id=$1::uuid and user_id=$2::uuid",[id,userId]));return row?privateCreation(row):null;});},
   listLinkableProducts(userId,source,limit){return database.run(async tx=>{await setAccount(tx,userId);
     return (await tx.query<Row>(LINKABLE[source],[userId,limit])).rows.map(row=>({id:String(row.id),name:String(row.name),cover_url:row.cover_url==null?null:String(row.cover_url),
       price:Number(row.base_price),currency:String(row.currency)}));});},
   listFavorites(userId,cursor,limit){return database.run(async tx=>{await setAccount(tx,userId);const params:unknown[]=[userId,limit+1],cursorSql=cursor?"and (created_at,product_id)<($3::timestamptz,$4::uuid)":"";if(cursor)params.push(cursor.at,cursor.id);const rows=(await tx.query<Row>(`select product_id,created_at,created_at::text cursor_at from product_favorites where user_id=$1::uuid ${cursorSql} order by created_at desc,product_id desc limit $2`,params)).rows,has=rows.length>limit,page=rows.slice(0,limit),last=page.at(-1);return{items:page.map(row=>favoriteState(String(row.product_id),row)),nextCursor:has&&last?encodeOwnedCollectionCursor("favorite",last.cursor_at??last.created_at,last.product_id,userId):null};});},
-  listSavedCreations(userId,cursor,limit){return database.run(async tx=>{await setAccount(tx,userId);const params:unknown[]=[userId,limit+1],cursorSql=cursor?"and (r.created_at,r.creation_id)<($3::timestamptz,$4::uuid)":"";if(cursor)params.push(cursor.at,cursor.id);const rows=(await tx.query<Row>(`with saved_page as (select c.*,r.created_at saved_at,r.created_at::text cursor_at,p.display_name author_name,p.avatar_url author_avatar_url,${presentationStoreSql("p")} author_store_id,exists(select 1 from content_reactions lk where lk.creation_id=c.id and lk.user_id=$1::uuid and lk.reaction_kind='like') viewer_liked,true viewer_saved,exists(select 1 from content_follows f where f.creator_id=c.user_id and f.follower_id=$1::uuid) viewer_following from content_reactions r join creation_projects c on c.id=r.creation_id left join profiles p on p.id=c.user_id where r.user_id=$1::uuid and r.reaction_kind='save' and c.publication_status='published' and c.moderation_status='active' and c.visibility='public' ${cursorSql} order by r.created_at desc,r.creation_id desc limit $2), saves as (select saved.creation_id,count(*) save_count from content_reactions saved join saved_page on saved_page.id=saved.creation_id where saved.reaction_kind='save' group by saved.creation_id) select saved_page.*,coalesce(saves.save_count,0) save_count from saved_page left join saves on saves.creation_id=saved_page.id order by saved_page.saved_at desc,saved_page.id desc`,params)).rows,has=rows.length>limit,page=rows.slice(0,limit),last=page.at(-1);return{items:(await withOnSaleRelatedProducts(tx,page)).map(publicCreation),nextCursor:has&&last?encodeOwnedCollectionCursor("saved_creation",last.cursor_at??last.saved_at,last.id,userId):null};});},
+  listSavedCreations(userId,cursor,limit){return database.run(async tx=>{
+    await setAccount(tx,userId);
+    let rows:readonly Row[];
+    if(await savedCreationsReaderAvailable(tx)){
+      rows=(await tx.query<Row>("select * from public.read_viewer_saved_public_creations($1::uuid,$2::timestamptz,$3::uuid,$4::integer)",[userId,cursor?.at??null,cursor?.id??null,limit+1])).rows;
+    }else{
+      if(await isRestrictedCreationReaderRole(tx))throw contentError("收藏作品公开读取结构尚未安装，请联系运维执行安装脚本",503,"CONTENT_SAVED_READER_SCHEMA_REQUIRED");
+      const params:unknown[]=[userId,limit+1],cursorSql=cursor?"and (r.created_at,r.creation_id)<($3::timestamptz,$4::uuid)":"";
+      if(cursor)params.push(cursor.at,cursor.id);
+      rows=(await tx.query<Row>(`with saved_page as (select c.*,r.created_at saved_at,to_char(r.created_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') cursor_at,p.display_name author_name,p.avatar_url author_avatar_url,${presentationStoreSql("p")} author_store_id,exists(select 1 from content_reactions lk where lk.creation_id=c.id and lk.user_id=$1::uuid and lk.reaction_kind='like') viewer_liked,true viewer_saved,exists(select 1 from content_follows f where f.creator_id=c.user_id and f.follower_id=$1::uuid) viewer_following from content_reactions r join creation_projects c on c.id=r.creation_id left join profiles p on p.id=c.user_id where r.user_id=$1::uuid and r.reaction_kind='save' and c.publication_status='published' and c.moderation_status='active' and c.visibility='public' ${cursorSql} order by r.created_at desc,r.creation_id desc limit $2), saves as (select saved.creation_id,count(*) save_count from content_reactions saved join saved_page on saved_page.id=saved.creation_id where saved.reaction_kind='save' group by saved.creation_id) select saved_page.*,coalesce(saves.save_count,0) save_count from saved_page left join saves on saves.creation_id=saved_page.id order by saved_page.saved_at desc,saved_page.id desc`,params)).rows;
+    }
+    const has=rows.length>limit,page=rows.slice(0,limit),last=page.at(-1);
+    return{items:(await withOnSaleRelatedProducts(tx,page)).map(publicCreation),nextCursor:has&&last?encodeOwnedCollectionCursor("saved_creation",last.cursor_at??last.saved_at,last.id,userId):null};
+  });},
   getProductFavorite(userId,productId){return database.run(async tx=>{await setAccount(tx,userId);const row=first(await tx.query<Row>("select product_id,created_at from product_favorites where user_id=$1::uuid and product_id=$2::uuid",[userId,productId]));return favoriteState(productId,row);});},
   setProductFavorite(userId,productId,active,key,fingerprint){return database.run(async tx=>{await setAccount(tx,userId);const eventKey=`content-favorite:${userId}:${key}`;await lock(tx,eventKey);const replay=first(await tx.query<Row>("select request_fingerprint,response_payload from content_favorite_mutation_receipts where user_id=$1::uuid and idempotency_key=$2::uuid",[userId,key]));if(replay){if(replay.request_fingerprint!==fingerprint)throw contentError("幂等键已用于其他收藏意图",409,"CONTENT_FAVORITE_IDEMPOTENCY_CONFLICT");return mutation(object(replay.response_payload),true,active?201:200);}let row:Row|null=null;if(active){if(!first(await tx.query<Row>("select id from products where id=$1::uuid and status='active'",[productId])))throw contentError("商品不存在或已不可用",409,"CONTENT_FAVORITE_PRODUCT_INVALID");row=first(await tx.query<Row>("insert into product_favorites(user_id,product_id) values($1::uuid,$2::uuid) on conflict(user_id,product_id) do update set created_at=product_favorites.created_at returning product_id,created_at",[userId,productId]));if(!row)throw contentError("收藏失败",409,"CONTENT_FAVORITE_WRITE_FAILED");}else{await tx.query("delete from product_favorites where user_id=$1::uuid and product_id=$2::uuid",[userId,productId]);}const response=favoriteState(productId,row);await tx.query("insert into content_favorite_mutation_receipts(user_id,idempotency_key,product_id,active,request_fingerprint,response_payload) values($1::uuid,$2::uuid,$3::uuid,$4,$5,$6::jsonb)",[userId,key,productId,active,fingerprint,JSON.stringify(response)]);return mutation(response,false,active?201:200);});},
-  listFeed(viewerId,cursor,limit,followingOnly=false){return database.run(async tx=>{const params:unknown[]=[viewerId,limit+1,followingOnly],cursorSql=cursor?"and (c.published_at,c.id)<($4::timestamptz,$5::uuid)":"";if(cursor)params.push(cursor.at,cursor.id);const rows=(await tx.query<Row>(`with feed_page as (select c.*,c.published_at::text cursor_at,p.display_name author_name,p.avatar_url author_avatar_url,${presentationStoreSql("p")} author_store_id,exists(select 1 from content_reactions r where r.creation_id=c.id and r.user_id=$1::uuid and r.reaction_kind='like') viewer_liked,exists(select 1 from content_reactions r where r.creation_id=c.id and r.user_id=$1::uuid and r.reaction_kind='save') viewer_saved,exists(select 1 from content_follows f where f.creator_id=c.user_id and f.follower_id=$1::uuid) viewer_following from creation_projects c left join profiles p on p.id=c.user_id where c.publication_status='published' and c.moderation_status='active' and c.visibility='public' and ($3::boolean=false or exists(select 1 from content_follows f where f.creator_id=c.user_id and f.follower_id=$1::uuid)) ${cursorSql} order by c.published_at desc,c.id desc limit $2), saves as (select saved.creation_id,count(*) save_count from content_reactions saved join feed_page on feed_page.id=saved.creation_id where saved.reaction_kind='save' group by saved.creation_id) select feed_page.*,coalesce(saves.save_count,0) save_count from feed_page left join saves on saves.creation_id=feed_page.id order by feed_page.published_at desc,feed_page.id desc`,params)).rows,has=rows.length>limit,page=rows.slice(0,limit),last=page.at(-1);return{items:(await withOnSaleRelatedProducts(tx,page)).map(publicCreation),nextCursor:has&&last?encodeCursor(last.cursor_at??last.published_at,last.id):null};});},
+  listFeed(viewerId,cursor,limit,followingOnly=false){return database.run(async tx=>{
+    if(viewerId)await setAccount(tx,viewerId);
+    const hasBlocks=viewerId?await contentViewerBlocksAvailable(tx):false;
+    const blocksSql=hasBlocks?"and not exists(select 1 from public.content_blocked_authors b where b.user_id=$1::uuid and b.author_id=c.user_id) and not exists(select 1 from public.content_hidden_creations h where h.user_id=$1::uuid and h.creation_id=c.id)":"";
+    const params:unknown[]=[viewerId,limit+1,followingOnly],cursorSql=cursor?"and (c.published_at,c.id)<($4::timestamptz,$5::uuid)":"";
+    if(cursor)params.push(cursor.at,cursor.id);
+    const rows=(await tx.query<Row>(`with feed_page as (select c.*,c.published_at::text cursor_at,p.display_name author_name,p.avatar_url author_avatar_url,${presentationStoreSql("p")} author_store_id,exists(select 1 from content_reactions r where r.creation_id=c.id and r.user_id=$1::uuid and r.reaction_kind='like') viewer_liked,exists(select 1 from content_reactions r where r.creation_id=c.id and r.user_id=$1::uuid and r.reaction_kind='save') viewer_saved,exists(select 1 from content_follows f where f.creator_id=c.user_id and f.follower_id=$1::uuid) viewer_following from creation_projects c left join profiles p on p.id=c.user_id where c.publication_status='published' and c.moderation_status='active' and c.visibility='public' and ($3::boolean=false or exists(select 1 from content_follows f where f.creator_id=c.user_id and f.follower_id=$1::uuid)) ${blocksSql} ${cursorSql} order by c.published_at desc,c.id desc limit $2), saves as (select saved.creation_id,count(*) save_count from content_reactions saved join feed_page on feed_page.id=saved.creation_id where saved.reaction_kind='save' group by saved.creation_id) select feed_page.*,coalesce(saves.save_count,0) save_count from feed_page left join saves on saves.creation_id=feed_page.id order by feed_page.published_at desc,feed_page.id desc`,params)).rows,has=rows.length>limit,page=rows.slice(0,limit),last=page.at(-1);
+    return{items:(await withOnSaleRelatedProducts(tx,page)).map(publicCreation),nextCursor:has&&last?encodeCursor(last.cursor_at??last.published_at,last.id):null};
+  });},
+  listViewerBlocks(userId){return database.run(async tx=>{
+    await setAccount(tx,userId);
+    await requireContentViewerBlocksSchema(tx);
+    const blocked=(await tx.query<{author_id:string}>("select author_id::text from public.content_blocked_authors where user_id=$1::uuid order by created_at desc",[userId])).rows.map(r=>String(r.author_id));
+    const hidden=(await tx.query<{creation_id:string}>("select creation_id::text from public.content_hidden_creations where user_id=$1::uuid order by created_at desc",[userId])).rows.map(r=>String(r.creation_id));
+    return{blocked_author_ids:blocked,hidden_creation_ids:hidden};
+  });},
+  setAuthorBlocked(userId,authorId,active,key,fingerprint){return database.run(async tx=>{
+    await setAccount(tx,userId);
+    await requireContentViewerBlocksSchema(tx);
+    const eventKey=`content-interaction:${userId}:${key}`;
+    await lock(tx,eventKey);
+    const replay=await interactionReplay<Readonly<Record<string,unknown>>>(tx,eventKey,fingerprint);
+    if(replay)return mutation(replay,true,200);
+    if(userId===authorId)throw contentError("不能屏蔽自己",400,"CONTENT_BLOCK_SELF_INVALID");
+    if(active){
+      if(!first(await tx.query<Row>("select id from profiles where id=$1::uuid",[authorId])))throw contentError("创作者不存在",404);
+      await tx.query("insert into public.content_blocked_authors(user_id,author_id) values($1::uuid,$2::uuid) on conflict do nothing",[userId,authorId]);
+      await tx.query("delete from content_follows where follower_id=$1::uuid and creator_id=$2::uuid",[userId,authorId]);
+    }else{
+      await tx.query("delete from public.content_blocked_authors where user_id=$1::uuid and author_id=$2::uuid",[userId,authorId]);
+    }
+    const response={author_id:authorId,active};
+    await interactionEvent(tx,{eventKey,fingerprint,userId,targetId:authorId,action:active?"block_author":"unblock_author",response});
+    return mutation(response,false,200);
+  });},
+  setCreationHidden(userId,creationId,active,key,fingerprint){return database.run(async tx=>{
+    await setAccount(tx,userId);
+    await requireContentViewerBlocksSchema(tx);
+    const eventKey=`content-interaction:${userId}:${key}`;
+    await lock(tx,eventKey);
+    const replay=await interactionReplay<Readonly<Record<string,unknown>>>(tx,eventKey,fingerprint);
+    if(replay)return mutation(replay,true,200);
+    if(active){
+      const existing=first(await tx.query<Row>("select creation_id from public.content_hidden_creations where user_id=$1::uuid and creation_id=$2::uuid",[userId,creationId]));
+      if(!existing)await available(tx,creationId);
+      await tx.query("insert into public.content_hidden_creations(user_id,creation_id) values($1::uuid,$2::uuid) on conflict do nothing",[userId,creationId]);
+      const hasDismissals=(await tx.query<{present:boolean}>("select to_regclass('public.content_recommendation_dismissals') is not null present")).rows[0]?.present===true;
+      if(hasDismissals){
+        await tx.query("insert into public.content_recommendation_dismissals(user_id,creation_id) values($1::uuid,$2::uuid) on conflict do nothing",[userId,creationId]);
+      }
+    }else{
+      await tx.query("delete from public.content_hidden_creations where user_id=$1::uuid and creation_id=$2::uuid",[userId,creationId]);
+      const hasDismissals=(await tx.query<{present:boolean}>("select to_regclass('public.content_recommendation_dismissals') is not null present")).rows[0]?.present===true;
+      if(hasDismissals){
+        await tx.query("delete from public.content_recommendation_dismissals where user_id=$1::uuid and creation_id=$2::uuid",[userId,creationId]);
+      }
+    }
+    const response={creation_id:creationId,active};
+    await interactionEvent(tx,{eventKey,fingerprint,userId,creationId,action:active?"hide_creation":"unhide_creation",response});
+    return mutation(response,false,200);
+  });},
   getPublicEntity(viewerId,type,id,query){return readPublicContentEntity(database,viewerId,type,id,query);},
   listFollowingStores(userId){return database.run(async tx=>{await setAccount(tx,userId);return listMarketFollowingStores(tx,userId);});},
   listFollowingProducts(userId,query){return database.run(async tx=>{await setAccount(tx,userId);return listMarketFollowingProducts(tx,userId,query);});},

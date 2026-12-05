@@ -145,7 +145,6 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
   const prompt = localPreview ? localPrompt : designer.draft;
   const setPrompt = localPreview ? setLocalPrompt : designer.setDraft;
   const [items, setItems] = useState<CreateConversationItem[]>([]);
-  const [quotedItem, setQuotedItem] = useState<CreateConversationItem>();
   const [selectedConceptId, setSelectedConceptId] = useState("");
   const [livePick, setLivePick] = useState("");  // `${messageId}:${conceptId}` of the direction picked from a live offer.
   const [appliedItemId, setAppliedItemId] = useState("");
@@ -245,10 +244,9 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
         void designer.submit(live.terms?.creative.priceVersion, text, materials.items.map(item=>item.id), materials.clear);
       return;
     }
-    const userItem: CreateConversationItem = { id: `user-${Date.now()}`, role: "user", content: text, quote: quotedItem?.content };
+    const userItem: CreateConversationItem = { id: `user-${Date.now()}`, role: "user", content: text };
     setItems((current) => [...current, userItem]);
     setPrompt("");
-    setQuotedItem(undefined);
     setGenerating(true);
     setStageLabel("交互演示：正在整理你提供的文字…");
     scheduleTimeout("generation", () => {
@@ -409,7 +407,6 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
           quickStarts={quickStarts}
           selectedConceptId={localPreview ? selectedConceptId : offered && livePick.startsWith(`${offered.messageId}:`) ? livePick.slice(offered.messageId.length + 1) : ""}
           appliedItemId={appliedItemId}
-          quotedItem={quotedItem}
           referenceName={referenceName}
           attachments={<MaterialSelection controller={materials} composer/>}
           generating={localPreview ? generating : boundary.status === "ready" && !designer.error && !live.error && (designer.busy || designer.session?.status === "queued" || designer.session?.status === "running" || waitingForGeneration)}
@@ -422,8 +419,6 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
           onPromptChange={setPrompt}
           onSubmit={submitPrompt}
           onSelectConcept={selectConcept}
-          onQuote={(item) => setQuotedItem(item)}
-          onClearQuote={() => setQuotedItem(undefined)}
           onApply={applyCandidate}
           onReference={() => { if (session.status !== "authenticated") { onOpenAccount(); return; } void materials.album(true); }}
           onClearReference={() => setReferenceName("")}

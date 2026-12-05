@@ -8,6 +8,9 @@ import {
   normalizeOrderReviewListQuery,
 } from "../../server/context/order-reviews.ts";
 import { createOrderReviewsService } from "../../server/orchestration/order-reviews-service.ts";
+import { createPostgresOrderReviewsRepository } from "../../server/storage/postgres/order-reviews-repository.ts";
+import { orderReviewsSchemaSql } from "../../server/storage/postgres/order-reviews-schema.ts";
+import type { QueryExecutor } from "../../server/core/database.ts";
 
 const principal = {
   accountId: "90000000-0000-4000-8000-000000000001",
@@ -108,5 +111,148 @@ describe("order reviews routes and validation", () => {
       "90000000-0000-4000-8000-000000000099",
     )).rejects.toMatchObject({ code: "ORDER_REVIEW_IDEMPOTENCY_KEY_MISMATCH", statusCode: 400 });
     expect(createReview).not.toHaveBeenCalled();
+  });
+
+  it("enforces order/fulfillment completed + non-refunded eligibility, converts concurrent 23505 to 409, isolates pending_review as hidden, and fails closed without runtime DDL (#02, #05, #06, #09)", async () => {
+    // #09: RLS policy has explicit WITH CHECK
+    expect(orderReviewsSchemaSql).toMatch(/for all\s+using\s*\(/iu);
+    expect(orderReviewsSchemaSql).toMatch(/with check\s*\(/iu);
+
+    // #09: Missing schema throws 503 with zero CREATE TABLE DDL in request path
+    const ddlCheckQueries: string[] = [];
+    const missingSchemaTx: QueryExecutor = {
+      query: vi.fn(async (sql: string) => {
+        ddlCheckQueries.push(sql);
+        if (sql.includes("to_regclass('public.order_item_reviews')")) return { rows: [{ reg: null }], rowCount: 1 };
+        return { rows: [], rowCount: 0 };
+      }) as QueryExecutor["query"],
+    };
+    const missingRepo = createPostgresOrderReviewsRepository({ query: missingSchemaTx.query, run: async work => work(missingSchemaTx), close: async () => undefined });
+    await expect(missingRepo.listPending(principal.accountId, { tab: "pending", orderId: null, cursor: null, limit: 10 }))
+      .rejects.toMatchObject({ code: "ORDER_REVIEWS_SCHEMA_REQUIRED", statusCode: 503 });
+    expect(ddlCheckQueries.some(q => /create\s+table/iu.test(q))).toBe(false);
+
+    // #02 & #06: Eligible SQL checks parent order completed + fulfillment completed + excludes refund_confirmed;
+    // review decision='review' writes hidden product_review + pending_review moderation_status
+    const executedSql: { sql: string; params: readonly unknown[] }[] = [];
+    const validTx: QueryExecutor = {
+      query: vi.fn(async (sql: string, params: readonly unknown[] = []) => {
+        executedSql.push({ sql, params });
+        if (sql.includes("to_regclass('public.order_item_reviews')")) return { rows: [{ present: true }], rowCount: 1 };
+        if (sql.includes("where r.source_event_key")) return { rows: [], rowCount: 0 };
+        if (sql.includes("from public.profiles where id")) return { rows: [{ display_name: "测试买家", account_status: "active" }], rowCount: 1 };
+        if (sql.includes("from public.orders where id")) return { rows: [{ id: orderId, order_no: "OD001", status: "completed" }], rowCount: 1 };
+        if (sql.includes("where oi.id = $1::uuid and oi.order_id = $2::uuid")) {
+          return {
+            rows: [{
+              order_item_id: orderItemId,
+              product_id: "90000000-0000-4000-8000-000000000021",
+              product_name: "砂岩直筒长裤",
+              product_image: null,
+              variant_name: "M",
+              eligible: true,
+            }],
+            rowCount: 1,
+          };
+        }
+        if (sql.includes("select review_id::text from public.order_item_reviews")) return { rows: [], rowCount: 0 };
+        if (sql.includes("insert into public.product_reviews")) {
+          return { rows: [{ published_at: "2026-12-06T00:00:00.000Z" }], rowCount: 1 };
+        }
+        if (sql.includes("select count(*)::text")) return { rows: [{ count: "0" }], rowCount: 1 };
+        return { rows: [], rowCount: 0 };
+      }) as QueryExecutor["query"],
+    };
+    const validRepo = createPostgresOrderReviewsRepository({ query: validTx.query, run: async work => work(validTx), close: async () => undefined });
+    await validRepo.listPending(principal.accountId, { tab: "pending", orderId: null, cursor: null, limit: 10 });
+    const listSql = executedSql.find(entry => entry.sql.includes("from public.order_items oi"))!.sql;
+    expect(listSql).toContain("o.status = 'completed'");
+    expect(listSql).toContain("ofu.status = 'completed'");
+    expect(listSql).toContain("refund_confirmed");
+
+    const pendingResult = await validRepo.createReview(
+      principal.accountId,
+      orderId,
+      { orderItemId, rating: 4, body: "包含暴力词待审核", anonymous: false },
+      key,
+      "fp-review",
+      "review",
+    );
+    expect(pendingResult.item.status).toBe("pending_review");
+    const insertProductReview = executedSql.find(entry => entry.sql.includes("insert into public.product_reviews"))!;
+    expect(insertProductReview.params[5]).toBe("hidden");
+    const insertOrderItemReview = executedSql.find(entry => entry.sql.includes("insert into public.order_item_reviews"))!;
+    expect(insertOrderItemReview.params[4]).toBe("pending_review");
+
+    // #05: Concurrent 23505 on order_item_reviews unique constraint maps cleanly to 409 ORDER_ITEM_ALREADY_REVIEWED
+    const conflictTx: QueryExecutor = {
+      query: vi.fn(async (sql: string) => {
+        if (sql.includes("to_regclass('public.order_item_reviews')")) return { rows: [{ present: true }], rowCount: 1 };
+        if (sql.includes("where r.source_event_key")) return { rows: [], rowCount: 0 };
+        if (sql.includes("from public.profiles where id")) return { rows: [{ display_name: "测试买家", account_status: "active" }], rowCount: 1 };
+        if (sql.includes("from public.orders where id")) return { rows: [{ id: orderId, order_no: "OD001", status: "completed" }], rowCount: 1 };
+        if (sql.includes("where oi.id = $1::uuid and oi.order_id = $2::uuid")) {
+          return {
+            rows: [{
+              order_item_id: orderItemId,
+              product_id: "90000000-0000-4000-8000-000000000021",
+              product_name: "砂岩直筒长裤",
+              product_image: null,
+              variant_name: "M",
+              eligible: true,
+            }],
+            rowCount: 1,
+          };
+        }
+        if (sql.includes("select review_id::text from public.order_item_reviews")) return { rows: [], rowCount: 0 };
+        if (sql.includes("insert into public.product_reviews")) return { rows: [{ published_at: "2026-12-06T00:00:00.000Z" }], rowCount: 1 };
+        if (sql.includes("insert into public.order_item_reviews")) {
+          throw Object.assign(new Error("duplicate key"), { code: "23505", constraint: "order_item_reviews_order_item_id_key" });
+        }
+        return { rows: [], rowCount: 0 };
+      }) as QueryExecutor["query"],
+    };
+    const conflictRepo = createPostgresOrderReviewsRepository({ query: conflictTx.query, run: async work => work(conflictTx), close: async () => undefined });
+    await expect(conflictRepo.createReview(
+      principal.accountId,
+      orderId,
+      { orderItemId, rating: 5, body: "并发测试", anonymous: false },
+      key,
+      "fp-conflict",
+      "allow",
+    )).rejects.toMatchObject({ code: "ORDER_ITEM_ALREADY_REVIEWED", statusCode: 409 });
+
+    // #02: Cancelled or refund_confirmed fulfillment item is rejected with 409 ORDER_ITEM_NOT_REVIEWABLE
+    const cancelledTx: QueryExecutor = {
+      query: vi.fn(async (sql: string) => {
+        if (sql.includes("to_regclass('public.order_item_reviews')")) return { rows: [{ present: true }], rowCount: 1 };
+        if (sql.includes("where r.source_event_key")) return { rows: [], rowCount: 0 };
+        if (sql.includes("from public.profiles where id")) return { rows: [{ display_name: "测试买家", account_status: "active" }], rowCount: 1 };
+        if (sql.includes("from public.orders where id")) return { rows: [{ id: orderId, order_no: "OD001", status: "completed" }], rowCount: 1 };
+        if (sql.includes("where oi.id = $1::uuid and oi.order_id = $2::uuid")) {
+          return {
+            rows: [{
+              order_item_id: orderItemId,
+              product_id: "90000000-0000-4000-8000-000000000021",
+              product_name: "砂岩直筒长裤",
+              product_image: null,
+              variant_name: "M",
+              eligible: false,
+            }],
+            rowCount: 1,
+          };
+        }
+        return { rows: [], rowCount: 0 };
+      }) as QueryExecutor["query"],
+    };
+    const cancelledRepo = createPostgresOrderReviewsRepository({ query: cancelledTx.query, run: async work => work(cancelledTx), close: async () => undefined });
+    await expect(cancelledRepo.createReview(
+      principal.accountId,
+      orderId,
+      { orderItemId, rating: 5, body: "已退款商品不应可评", anonymous: false },
+      key,
+      "fp-refunded",
+      "allow",
+    )).rejects.toMatchObject({ code: "ORDER_ITEM_NOT_REVIEWABLE", statusCode: 409 });
   });
 });

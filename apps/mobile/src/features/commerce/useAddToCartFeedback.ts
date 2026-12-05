@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Animated, Easing, useWindowDimensions, type View } from "react-native";
+import { Animated, Easing, type View } from "react-native";
 
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion.ts";
 
@@ -22,24 +22,32 @@ export type AddToCartOverlayState = {
   readonly flight: AddToCartFlightPlan | null;
   readonly flightProgress: Animated.Value;
   readonly toastVisible: boolean;
+  readonly toastQuantity: number;
   readonly toastProgress: Animated.Value;
 };
+
+function normalizeAddedQuantity(value: number | undefined): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) return 1;
+  return Math.max(1, Math.min(99, Math.trunc(value)));
+}
 
 /** Coordinates Scheme A add-to-cart feedback: parabolic thumbnail flight into the footer cart icon + capsule toast. */
 export function useAddToCartFeedback(): {
   readonly setScreenNode: (node: View | null) => void;
   readonly setCartNode: (node: View | null) => void;
   readonly cartPulseKey: number;
-  readonly trigger: (imageUrl: string | null) => void;
+  readonly cartPulseQuantity: number;
+  readonly trigger: (imageUrl: string | null, quantity?: number) => void;
   readonly overlayState: AddToCartOverlayState;
 } {
-  const window = useWindowDimensions();
   const reducedMotion = useReducedMotion();
   const screenNodeRef = useRef<View | null>(null);
   const cartNodeRef = useRef<View | null>(null);
   const [flight, setFlight] = useState<AddToCartFlightPlan | null>(null);
   const [toastVisible, setToastVisible] = useState(false);
+  const [toastQuantity, setToastQuantity] = useState(1);
   const [cartPulseKey, setCartPulseKey] = useState(0);
+  const [cartPulseQuantity, setCartPulseQuantity] = useState(1);
   const [flightProgress] = useState(() => new Animated.Value(0));
   const [toastProgress] = useState(() => new Animated.Value(0));
 
@@ -85,9 +93,10 @@ export function useAddToCartFeedback(): {
     };
   }, [clearFlightTimers, clearToastTimers]);
 
-  const showToast = useCallback(() => {
+  const showToast = useCallback((quantity: number) => {
     if (!mountedRef.current) return;
     clearToastTimers();
+    setToastQuantity(quantity);
     setToastVisible(true);
     if (reducedMotion) {
       toastProgress.setValue(1);
@@ -122,7 +131,7 @@ export function useAddToCartFeedback(): {
     }, TOAST_HOLD_MS);
   }, [clearToastTimers, reducedMotion, toastProgress]);
 
-  const launchFlight = useCallback((imageUrl: string | null, endX: number, endY: number, width: number, height: number) => {
+  const launchFlight = useCallback((imageUrl: string | null, quantity: number, endX: number, endY: number, width: number, height: number) => {
     if (!mountedRef.current) return;
     clearFlightTimers();
     const startX = Math.round(width * 0.5);
@@ -148,24 +157,22 @@ export function useAddToCartFeedback(): {
         flightAnimRef.current = null;
         setFlight(null);
         if (!finished) return;
+        setCartPulseQuantity(quantity);
         setCartPulseKey(value => value + 1);
-        showToast();
+        showToast(quantity);
       });
     }, FLIGHT_DELAY_MS);
   }, [clearFlightTimers, flightProgress, showToast]);
 
-  const trigger = useCallback((imageUrl: string | null) => {
+  const trigger = useCallback((imageUrl: string | null, quantity = 1) => {
+    const safeQuantity = normalizeAddedQuantity(quantity);
     clearFlightTimers();
     if (reducedMotion) {
       setFlight(null);
-      showToast();
+      setCartPulseQuantity(safeQuantity);
+      showToast(safeQuantity);
       return;
     }
-    const fallbackWidth = window.width > 0 ? window.width : 375;
-    const fallbackHeight = window.height > 0 ? window.height : 760;
-    const fallbackEndX = 122;
-    const fallbackEndY = Math.max(240, fallbackHeight - 46);
-
     const screenNode = screenNodeRef.current;
     const cartNode = cartNodeRef.current;
     if (screenNode?.measureInWindow && cartNode?.measureInWindow) {
@@ -176,21 +183,28 @@ export function useAddToCartFeedback(): {
           const valid = Number.isFinite(sx) && Number.isFinite(sy) && sw > 0 && sh > 0
             && Number.isFinite(cx) && Number.isFinite(cy) && cw > 0 && ch > 0;
           if (valid) {
-            launchFlight(imageUrl, cx - sx + cw / 2, cy - sy + ch / 2, sw, sh);
+            launchFlight(imageUrl, safeQuantity, cx - sx + cw / 2, cy - sy + ch / 2, sw, sh);
           } else {
-            launchFlight(imageUrl, fallbackEndX, fallbackEndY, fallbackWidth, fallbackHeight);
+            // Degrade cleanly to toast + cart pulse instead of flying toward hardcoded coordinates.
+            setFlight(null);
+            setCartPulseQuantity(safeQuantity);
+            setCartPulseKey(value => value + 1);
+            showToast(safeQuantity);
           }
         });
       });
       return;
     }
-    launchFlight(imageUrl, fallbackEndX, fallbackEndY, fallbackWidth, fallbackHeight);
-  }, [clearFlightTimers, launchFlight, reducedMotion, showToast, window.height, window.width]);
+    setFlight(null);
+    setCartPulseQuantity(safeQuantity);
+    setCartPulseKey(value => value + 1);
+    showToast(safeQuantity);
+  }, [clearFlightTimers, launchFlight, reducedMotion, showToast]);
 
   const overlayState = useMemo<AddToCartOverlayState>(
-    () => ({ flight, flightProgress, toastVisible, toastProgress }),
-    [flight, flightProgress, toastVisible, toastProgress],
+    () => ({ flight, flightProgress, toastVisible, toastQuantity, toastProgress }),
+    [flight, flightProgress, toastVisible, toastQuantity, toastProgress],
   );
 
-  return { setScreenNode, setCartNode, cartPulseKey, trigger, overlayState };
+  return { setScreenNode, setCartNode, cartPulseKey, cartPulseQuantity, trigger, overlayState };
 }

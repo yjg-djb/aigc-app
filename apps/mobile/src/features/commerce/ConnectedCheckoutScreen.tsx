@@ -41,12 +41,10 @@ export function ConnectedCheckoutScreen({ selectedItemIds, onBack, onMarket, onO
   const authenticate = session.status === "unverified" ? session.verify : session.signIn;
   const selectedIdSet = useMemo(() => selectedItemIds && selectedItemIds.length > 0 ? new Set(selectedItemIds) : null, [selectedItemIds]);
   const boundary = resolveBoundary(addresses.state, cart.state);
-  if (boundary) {
-    const action = boundary.kind === "cart-empty"
-      ? { label: "浏览市场", run: onMarket }
-      : boundary.failure?.status === "authentication-required"
-        ? { label: session.status === "unverified" ? "重新验号" : "安全登录", run: () => void authenticate() }
-        : { label: "重新读取", run: refreshAuthority };
+  if (boundary && boundary.kind !== "cart-empty") {
+    const action = boundary.failure?.status === "authentication-required"
+      ? { label: session.status === "unverified" ? "重新验号" : "安全登录", run: () => void authenticate() }
+      : { label: "重新读取", run: refreshAuthority };
     return (
       <View style={styles.screen}>
         <DetailHeader backLabel="返回购物车" title="确认订单"  onBack={onBack} />
@@ -55,7 +53,7 @@ export function ConnectedCheckoutScreen({ selectedItemIds, onBack, onMarket, onO
     );
   }
 
-  if ((addresses.state.status !== "content" && addresses.state.status !== "empty") || cart.state.status !== "content") {
+  if ((addresses.state.status !== "content" && addresses.state.status !== "empty") || (cart.state.status !== "content" && cart.state.status !== "empty")) {
     return (
       <View style={styles.screen}>
         <DetailHeader backLabel="返回购物车" title="确认订单"  onBack={onBack} />
@@ -64,29 +62,27 @@ export function ConnectedCheckoutScreen({ selectedItemIds, onBack, onMarket, onO
     );
   }
   const addressData = addresses.state.status === "content" ? addresses.state.data : [];
-  const rawCart = cart.state.data;
-  const cartData: CommerceCartSnapshot = selectedIdSet
-    ? { ...rawCart, items: rawCart.items.filter((item) => selectedIdSet.has(item.id)) }
-    : rawCart;
-  if (!cartData.items.length) {
-    return (
-      <View style={styles.screen}>
-        <DetailHeader backLabel="返回购物车" title="确认订单" onBack={onBack} />
-        <CommerceReadStateView title="已选商品已不在购物车" body="请返回购物车重新选择需要结算的商品。" actionLabel="返回购物车" onAction={onBack} />
-      </View>
-    );
-  }
+  const rawCart = cart.state.status === "content" ? cart.state.data : null;
+  const cartData: CommerceCartSnapshot | null = rawCart
+    ? (selectedIdSet ? { ...rawCart, items: rawCart.items.filter((item) => selectedIdSet.has(item.id)) } : rawCart)
+    : null;
+  const emptyCartState = !rawCart
+    ? { title: "购物车为空", body: "先去市场挑选喜欢的商品。", actionLabel: "浏览市场", onAction: onMarket }
+    : !cartData?.items.length
+      ? { title: "已选商品已不在购物车", body: "请返回购物车重新选择需要结算的商品。", actionLabel: "返回购物车", onAction: onBack }
+      : undefined;
   const authorityVersion = JSON.stringify({
     addresses: addressData.map((item) => [item.id, item.updatedAt]).sort(([left], [right]) => String(left).localeCompare(String(right))),
-    cartVersion: cartData.version,
-    cart: cartData.items.map((item) => [item.id, item.updatedAt, item.product?.priceVersion ?? null]).sort(([left], [right]) => String(left).localeCompare(String(right))),
+    cartVersion: cartData?.version ?? null,
+    cart: (cartData?.items ?? []).map((item) => [item.id, item.updatedAt, item.product?.priceVersion ?? null]).sort(([left], [right]) => String(left).localeCompare(String(right))),
   });
   return (
     <CheckoutSessionContent
       key={`${session.sessionBinding ?? "missing-session"}:${authorityVersion}`}
       addresses={addressData}
       authenticate={authenticate}
-      cart={cartData}
+      cart={cartData && cartData.items.length > 0 ? cartData : null}
+      emptyCartState={emptyCartState}
       onBack={onBack}
       onOpenOrder={onOpenOrder}
       onOpenAddresses={onOpenAddresses}
@@ -96,11 +92,12 @@ export function ConnectedCheckoutScreen({ selectedItemIds, onBack, onMarket, onO
   );
 }
 
-export function CheckoutSessionContent({ addresses, authenticate, cart, purchase, onBack, onOpenOrder, onOpenAddresses, onRefreshAuthority, sessionBinding }: {
+export function CheckoutSessionContent({ addresses, authenticate, cart, purchase, emptyCartState, onBack, onOpenOrder, onOpenAddresses, onRefreshAuthority, sessionBinding }: {
   readonly addresses: readonly CommerceAddress[];
   readonly authenticate: () => void | Promise<unknown>;
   readonly cart: CommerceCartSnapshot | null;
   readonly purchase?: DirectPurchaseSelection;
+  readonly emptyCartState?: { readonly title: string; readonly body: string; readonly actionLabel: string; readonly onAction: () => void };
   readonly onBack: () => void;
   readonly onOpenOrder: (orderId: string) => void;
   readonly onOpenAddresses: () => void;
@@ -113,13 +110,31 @@ export function CheckoutSessionContent({ addresses, authenticate, cart, purchase
   const backLabel = purchase ? checkoutCopy.backProduct : checkoutCopy.backCart;
   const selectedAddress = addresses.find(item => item.id === selectedAddressId) ?? null;
   const snapshot = useMemo(() => !selectedAddress ? null : purchase ? createDirectCheckoutSnapshot(purchase, selectedAddress)
-    : cart && cart.items.every(item => item.product?.priceVersion) ? createCheckoutSnapshot(cart, selectedAddress, new Set(cart.items.map(item => item.id))) : null, [cart, purchase, selectedAddress]);
+    : cart && cart.items.length > 0 && cart.items.every(item => item.product?.priceVersion) ? createCheckoutSnapshot(cart, selectedAddress, new Set(cart.items.map(item => item.id))) : null, [cart, purchase, selectedAddress]);
   const { preflight, state } = checkout;
   // Read-only pricing starts after submission recovery; entering checkout never creates an order.
   useEffect(() => { if (state.status === "idle" && snapshot) void preflight(snapshot); }, [state.status, snapshot, preflight]);
 
   if (checkout.state.status === "success") {
     return <CheckoutCashier order={checkout.state.order} onBack={onBack} onOpenOrder={onOpenOrder} />;
+  }
+
+  // Wait for submission recovery before claiming selected items are gone (handles lost-response partial/full checkout).
+  if (!purchase && emptyCartState && checkout.state.status === "idle") {
+    return (
+      <View style={styles.screen}>
+        <DetailHeader backLabel={backLabel} title="确认订单" onBack={onBack} />
+        <CommerceReadStateView title={emptyCartState.title} body={emptyCartState.body} actionLabel={emptyCartState.actionLabel} onAction={emptyCartState.onAction} />
+      </View>
+    );
+  }
+  if (!purchase && emptyCartState && checkout.state.status === "recovering") {
+    return (
+      <View style={styles.screen}>
+        <DetailHeader backLabel={backLabel} title="确认订单" onBack={onBack} />
+        <CommerceReadStateView busy title={zhCN.checkoutRecovery.title} body="正在核对上次提交的订单结果。" />
+      </View>
+    );
   }
 
   const failureView = state.status === "failure" ? presentCheckoutFailure(state.failure, checkout.payloadLocked) : null;

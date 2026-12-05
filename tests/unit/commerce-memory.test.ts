@@ -1,7 +1,7 @@
 import { describe,expect,it } from "vitest";
 
 import type { IdentityPrincipal } from "../../server/context/account.ts";
-import {normalizeOrderListFilter, commerceFingerprint,normalizeCheckoutInput,normalizeExpectedUpdatedAt,normalizeOrderPage,normalizeOrderSubmissionIntent,parseOrderCursor,type CheckoutInput,type OrderAction } from "../../server/context/commerce.ts";
+import {normalizeAddressInput, normalizeOrderListFilter, commerceFingerprint,normalizeCheckoutInput,normalizeExpectedUpdatedAt,normalizeOrderPage,normalizeOrderSubmissionIntent,parseOrderCursor,type CheckoutInput,type OrderAction } from "../../server/context/commerce.ts";
 import { createMemoryCommerceRepository } from "../../server/storage/memory/commerce-repository.ts";
 
 const buyer:IdentityPrincipal={accountId:"81000000-0000-4000-8000-000000000001",subject:"buyer",issuer:"test",email:null,displayName:"Buyer",avatarUrl:null,role:"consumer",assuranceLevel:"aal1",authenticationMethods:[]};
@@ -48,5 +48,50 @@ describe("memory commerce repository",()=>{
     expect(remaining.version).not.toBe(snapshot.version);
     expect(remaining.items).toHaveLength(1);
     expect(remaining.items[0]?.product_id).toBe(addTwo.productId);
+  });
+
+  it("projects cart availability reasons for insufficient stock, out of stock, and unavailable products (#26) and normalizes formatted address phones (#31)", async () => {
+    const repository = createMemoryCommerceRepository({
+      stores: [
+        { id: "82000000-0000-4000-8000-000000000001", owner_id: "81000000-0000-4000-8000-000000000003", name: "Store A", status: "active" },
+      ],
+      products: [
+        {
+          id: "83000000-0000-4000-8000-000000000011",
+          store_id: "82000000-0000-4000-8000-000000000001",
+          name: "限量雪服",
+          base_price: 299,
+          price_version: "84000000-0000-4000-8000-000000000011",
+          shipping_fee: 0,
+          status: "active",
+          variants: [{ id: "85000000-0000-4000-8000-000000000011", name: "M", price: 299, price_version: "86000000-0000-4000-8000-000000000011", stock: 3 }],
+        },
+      ],
+    });
+    const addInput = { productId: "83000000-0000-4000-8000-000000000011", variantId: "85000000-0000-4000-8000-000000000011", quantity: 3, customization: {}, expectedUpdatedAt: null };
+    await repository.addCart(buyer.accountId, addInput, "87000000-0000-4000-8000-000000000071", commerceFingerprint(addInput));
+    const beforeBuy = await repository.listCart(buyer.accountId);
+    expect(beforeBuy.items[0]?.products).toMatchObject({ available: true, stock: 3, availability_reason: null });
+
+    // Another buyer purchases 2 units via direct checkout, dropping remaining stock to 1 (< cart quantity 3)
+    const otherBuyerId = "81000000-0000-4000-8000-000000000099";
+    const otherAddrInput = { recipient: "李四", phone: "13900139000", province: "广东省", city: "深圳市", district: "南山区", detail: "高新园 2 号", isDefault: true };
+    const otherAddr = await repository.createAddress(otherBuyerId, otherAddrInput, "87000000-0000-4000-8000-000000000073", commerceFingerprint(otherAddrInput));
+    const directOther: CheckoutInput = {
+      source: "direct",
+      items: [{ product_id: addInput.productId, variant_id: addInput.variantId, quantity: 2, expected_price_version: "86000000-0000-4000-8000-000000000011", customization: {} }],
+      addressId: otherAddr.item.id,
+      expectedCartVersion: null,
+      note: "",
+    };
+    await repository.createOrder(otherBuyerId, directOther, "87000000-0000-4000-8000-000000000072", commerceFingerprint(directOther));
+    const afterShortage = await repository.listCart(buyer.accountId);
+    expect(afterShortage.items[0]?.products).toMatchObject({ available: false, stock: 1, availability_reason: "insufficient_stock" });
+
+    // #31: Address phone strips spaces & hyphens and rejects non-numeric phones
+    const normalized = normalizeAddressInput({ recipient: "张三", phone: "138 0013-8000", province: "广东省", city: "深圳市", district: "南山区", detail: "科技园 1 号" });
+    expect(normalized.phone).toBe("13800138000");
+    expect(() => normalizeAddressInput({ recipient: "张三", phone: "138-abc-0000", province: "广东省", city: "深圳市", district: "南山区", detail: "科技园 1 号" }))
+      .toThrowError(expect.objectContaining({ code: "ADDRESS_PHONE_INVALID" }));
   });
 });

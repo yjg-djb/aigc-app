@@ -34,6 +34,8 @@ export interface PendingOrderReviewItem {
   readonly completed_at: string;
 }
 
+export type SubmittedOrderReviewStatus = "active" | "pending_review" | "rejected" | "hidden";
+
 export interface SubmittedOrderReviewItem {
   readonly id: string;
   readonly order_id: string;
@@ -46,8 +48,30 @@ export interface SubmittedOrderReviewItem {
   readonly reviewer_name: string;
   readonly rating: number;
   readonly body: string;
-  readonly status: "active" | "hidden";
+  readonly status: SubmittedOrderReviewStatus;
+  readonly moderation_note?: string | null;
   readonly published_at: string;
+}
+
+export type OrderReviewModerationQueueStatus = "pending_review" | "active" | "rejected" | "all";
+export type OrderReviewModerationAction = "approve" | "reject";
+
+export interface OrderReviewModerationQueueQuery {
+  readonly status: OrderReviewModerationQueueStatus;
+  readonly cursor: OrderReviewCursor | null;
+  readonly limit: number;
+}
+
+export interface OrderReviewModerationQueueItem extends SubmittedOrderReviewItem {
+  readonly user_id: string;
+  readonly created_at: string;
+  readonly moderated_at: string | null;
+}
+
+export interface OrderReviewModerationQueuePage {
+  readonly items: readonly OrderReviewModerationQueueItem[];
+  readonly has_more: boolean;
+  readonly next_cursor: string | null;
 }
 
 export interface OrderReviewsPage {
@@ -74,6 +98,8 @@ export interface OrderReviewsRepository {
   listPending(userId: string, query: { readonly orderId: string | null; readonly cursor: OrderReviewCursor | null; readonly limit: number }): Promise<{ readonly items: readonly PendingOrderReviewItem[]; readonly counts: OrderReviewCounts; readonly nextCursor: string | null }>;
   listSubmitted(userId: string, query: { readonly orderId: string | null; readonly cursor: OrderReviewCursor | null; readonly limit: number }): Promise<{ readonly items: readonly SubmittedOrderReviewItem[]; readonly counts: OrderReviewCounts; readonly nextCursor: string | null }>;
   createReview(userId: string, orderId: string, input: CreateOrderReviewInput, key: string, fingerprint: string, decision: "allow" | "review"): Promise<OrderReviewMutationResult>;
+  listModerationQueue?(actorId: string, query: OrderReviewModerationQueueQuery): Promise<{ readonly items: readonly OrderReviewModerationQueueItem[]; readonly nextCursor: string | null }>;
+  moderateReview?(actorId: string, reviewId: string, action: OrderReviewModerationAction, reason: string, key: string, fingerprint: string): Promise<OrderReviewMutationResult>;
 }
 
 export function orderReviewError(message: string, statusCode = 400, code = "ORDER_REVIEW_INPUT_INVALID"): Error {
@@ -183,4 +209,77 @@ export function normalizeCreateOrderReviewInput(value: unknown): {
     decision,
     fingerprint: contentFingerprint(input),
   };
+}
+
+function moderationCursorScope(status: OrderReviewModerationQueueStatus, actorId: string): string {
+  return createHash("sha256")
+    .update(`admin-order-reviews:${status}:${requireContentUuid(actorId, "管理员")}`)
+    .digest("hex");
+}
+
+export function encodeOrderReviewModerationCursor(status: OrderReviewModerationQueueStatus, at: unknown, id: unknown, actorId: string): string {
+  let timestamp: string;
+  try {
+    timestamp = cursorTimestamp(at instanceof Date ? at.toISOString() : at);
+  } catch {
+    throw orderReviewError("审核分页时间无效", 500, "ORDER_REVIEW_CURSOR_TIMESTAMP_INVALID");
+  }
+  return Buffer.from(JSON.stringify({
+    v: 1,
+    at: timestamp,
+    id: requireContentUuid(id, "评价"),
+    scope: moderationCursorScope(status, actorId),
+  }), "utf8").toString("base64url");
+}
+
+export function normalizeOrderReviewModerationQueueQuery(
+  input: { readonly status?: unknown; readonly cursor?: unknown; readonly limit?: unknown },
+  actorId: string,
+): OrderReviewModerationQueueQuery {
+  const status = String(input.status || "pending_review") as OrderReviewModerationQueueStatus;
+  if (!["pending_review", "active", "rejected", "all"].includes(status)) {
+    throw orderReviewError("评价审核筛选状态无效", 400, "ORDER_REVIEW_MODERATION_STATUS_INVALID");
+  }
+  const rawLimit = input.limit == null || input.limit === "" ? "20" : String(input.limit).trim();
+  if (!/^[0-9]+$/u.test(rawLimit)) {
+    throw orderReviewError("评价审核分页数量需为 1 至 50 的整数", 400, "ORDER_REVIEW_LIMIT_INVALID");
+  }
+  const limit = Number(rawLimit);
+  if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
+    throw orderReviewError("评价审核分页数量需为 1 至 50 的整数", 400, "ORDER_REVIEW_LIMIT_INVALID");
+  }
+  let cursor: OrderReviewCursor | null = null;
+  if (input.cursor != null && input.cursor !== "") {
+    try {
+      const raw = String(input.cursor);
+      if (raw.length > 1000 || !/^[A-Za-z0-9_-]+$/u.test(raw)) throw new Error("invalid cursor");
+      const parsed = JSON.parse(Buffer.from(raw, "base64url").toString("utf8")) as Record<string, unknown>;
+      if (parsed.v !== 1 || parsed.scope !== moderationCursorScope(status, actorId)) throw new Error("scope mismatch");
+      cursor = { at: cursorTimestamp(parsed.at), id: requireContentUuid(parsed.id, "评价") };
+    } catch {
+      throw orderReviewError("评价审核分页游标无效", 400, "ORDER_REVIEW_CURSOR_INVALID");
+    }
+  }
+  return { status, cursor, limit };
+}
+
+export function normalizeOrderReviewModerationInput(value: unknown): {
+  readonly action: OrderReviewModerationAction;
+  readonly reason: string;
+  readonly bodyKey: string;
+} {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw orderReviewError("评价审核参数无效");
+  }
+  const record = value as Readonly<Record<string, unknown>>;
+  const action = String(record.action || "") as OrderReviewModerationAction;
+  if (action !== "approve" && action !== "reject") {
+    throw orderReviewError("评价审核动作无效", 400, "ORDER_REVIEW_MODERATION_ACTION_INVALID");
+  }
+  const reason = String(record.reason ?? "").normalize("NFKC").trim();
+  if (reason.length < 4 || reason.length > 500) {
+    throw orderReviewError("请填写 4 至 500 个字符的审核说明", 400, "ORDER_REVIEW_MODERATION_REASON_INVALID");
+  }
+  const bodyKey = requireContentKey(record.idempotency_key);
+  return { action, reason, bodyKey };
 }

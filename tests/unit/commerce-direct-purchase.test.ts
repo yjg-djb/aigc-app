@@ -23,7 +23,9 @@ describe("direct purchase", () => {
     const before = await repository.listCart(user), input = normalizeCheckoutInput(body());
     const order = await repository.createOrder(user, input, randomUUID(), commerceFingerprint(input));
     expect(order.item.order_items[0]).toMatchObject({ quantity: 1, customization: {} });
-    expect(await repository.listCart(user)).toEqual(before);
+    const after = await repository.listCart(user);
+    expect(after.version).toBe(before.version);
+    expect(after.items).toEqual([{ ...before.items[0]!, products: { ...before.items[0]!.products!, stock: 2 } }]);
   });
   it("rechecks price, stock and address ownership", async () => {
     const input = normalizeCheckoutInput(body());

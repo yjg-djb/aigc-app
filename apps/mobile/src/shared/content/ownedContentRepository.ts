@@ -8,6 +8,7 @@ import type {
   OwnedContentPublication,
   OwnedContentPublicationPage,
   PublishOwnedContentInput,
+  UpdateOwnedDraftInput,
   WithdrawOwnedContentInput,
 } from "./ownedContentTypes.ts";
 
@@ -17,6 +18,7 @@ export interface OwnedContentRepository {
   listPublicationPage(input?: { readonly cursor?: string | null; readonly limit?: number }): Promise<OwnedContentAuthorityRead<OwnedContentPublicationPage>>;
   getPublication(creationId: string): Promise<OwnedContentAuthorityRead<OwnedContentPublication>>;
   createDraft(input: CreateOwnedDraftInput, idempotencyKey: string): Promise<OwnedContentMutationReceipt>;
+  updateDraft(input: UpdateOwnedDraftInput, idempotencyKey: string): Promise<OwnedContentMutationReceipt>;
   publish(input: PublishOwnedContentInput, idempotencyKey: string): Promise<OwnedContentMutationReceipt>;
   withdraw(input: WithdrawOwnedContentInput, idempotencyKey: string): Promise<OwnedContentMutationReceipt>;
 }
@@ -136,6 +138,22 @@ export function createOwnedContentRepository(client: MobileApiClient): OwnedCont
         auth: "required",
         body: { title: normalizedTitle, payload: { title: normalizedTitle, story: normalizedBody, ...(input.materialIds ? { materialIds: input.materialIds.map(contentId) } : {}) }, idempotency_key: key },
       }, key, 201);
+    },
+
+    async updateDraft(input, keyInput) {
+      const id = contentId(input.creationId);
+      const key = idempotencyKey(keyInput);
+      return verifiedMutation(client, `/api/creations/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        auth: "required",
+        body: {
+          expected_version: version(input.expectedVersion),
+          title: title(input.title),
+          body: body(input.body),
+          ...(input.relatedProductIds ? { related_product_ids: linkedProducts(input.relatedProductIds) } : {}),
+          idempotency_key: key,
+        },
+      }, key, 200);
     },
 
     async publish(input, keyInput) {

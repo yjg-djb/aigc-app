@@ -16,7 +16,7 @@ type Props = {
   attachments?: ReactNode;
   onLayout?: (height: number) => void; onFocus?: () => void; onRequestLogin?: () => void;
   onChange: (value: string) => void; onSubmit: () => void;
-  onClearQuote: () => void; onClearReference: () => void; onReference: () => void; onIP: () => void;
+  onClearQuote?: () => void; onClearReference: () => void; onReference: () => void; onIP: () => void;
   /** Hold to talk on the field itself (ADR-0014); there is no separate microphone button. */
   voiceHold?: Pick<HoldToTalk, "begin" | "move" | "release">;
 };

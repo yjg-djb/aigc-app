@@ -123,6 +123,39 @@ export async function eraseAccountData(database: Database, requestId: string, us
       // Fixed identifiers from the reviewed list above; only the account id is a parameter.
       counts[table] = (await tx.query(`delete from ${table} where ${owner.map(column => `${column}=$1::uuid`).join(" or ")}`, [userId])).rowCount;
     }
+    const reviewsLinked = (await tx.query<{ present: boolean }>(
+      "select to_regclass('public.order_item_reviews') is not null present",
+    )).rows[0]?.present === true;
+    if (reviewsLinked) {
+      // Anonymize public product review author snapshots strictly via review_id + order ownership,
+      // preserving already-anonymous buyer reviews, body/rating, and internal order_item_reviews linkage.
+      counts.productReviewsAnonymized = (await tx.query(
+        `update public.product_reviews pr
+         set reviewer_name = $2
+         from public.order_item_reviews oir
+         join public.orders o on o.id = oir.order_id
+         where pr.id = oir.review_id
+           and (oir.user_id = $1::uuid or o.user_id = $1::uuid)
+           and pr.reviewer_name <> $2
+           and pr.reviewer_name <> '匿名买家'`,
+        [userId, ACCOUNT_DELETION_EXECUTION.anonymousName],
+      )).rowCount;
+    }
+    const blocksLinked = (await tx.query<{ blocked: boolean; hidden: boolean }>(
+      "select to_regclass('public.content_blocked_authors') is not null blocked, to_regclass('public.content_hidden_creations') is not null hidden",
+    )).rows[0];
+    if (blocksLinked?.blocked) {
+      counts["public.content_blocked_authors"] = (await tx.query(
+        "delete from public.content_blocked_authors where user_id=$1::uuid or author_id=$1::uuid",
+        [userId],
+      )).rowCount;
+    }
+    if (blocksLinked?.hidden) {
+      counts["public.content_hidden_creations"] = (await tx.query(
+        "delete from public.content_hidden_creations where user_id=$1::uuid",
+        [userId],
+      )).rowCount;
+    }
     await tx.query(`update profiles set display_name=$2,bio=null,avatar_url=null,email=null,identity_issuer=null,identity_subject=null,
       account_status='deleted',profile_version=profile_version+1,updated_at=now() where id=$1::uuid`, [userId, ACCOUNT_DELETION_EXECUTION.anonymousName]);
     await tx.query("update account_deletion_requests set status='completed',version=version+1,updated_at=now() where id=$1", [requestId]);

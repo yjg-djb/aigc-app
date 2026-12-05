@@ -23,6 +23,8 @@ export type PendingOrderReviewItem = {
   readonly completedAt: string;
 };
 
+export type SubmittedOrderReviewStatus = "active" | "pending_review" | "rejected" | "hidden";
+
 export type SubmittedOrderReviewItem = {
   readonly id: string;
   readonly orderId: string;
@@ -35,7 +37,8 @@ export type SubmittedOrderReviewItem = {
   readonly reviewerName: string;
   readonly rating: number;
   readonly body: string;
-  readonly status: "active" | "hidden";
+  readonly status: SubmittedOrderReviewStatus;
+  readonly moderationNote: string | null;
   readonly publishedAt: string;
 };
 
@@ -107,7 +110,8 @@ function decodeSubmittedItem(value: unknown, origin: string | null): SubmittedOr
     reviewerName: asText(r.reviewer_name, "评价人"),
     rating: asNumber(r.rating, "评分"),
     body: typeof r.body === "string" ? r.body : "",
-    status: r.status === "hidden" ? "hidden" : "active",
+    status: r.status === "pending_review" || r.status === "rejected" || r.status === "hidden" ? r.status : "active",
+    moderationNote: asNullableText(r.moderation_note),
     publishedAt: asText(r.published_at, "评价时间"),
   };
 }

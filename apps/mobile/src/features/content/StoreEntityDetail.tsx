@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useScreenActivity } from "../../platform/navigation/ScreenFocus.tsx";
 import { CardsSkeleton } from "../../shared/ui/Skeleton.tsx";
-import { ActivityIndicator, BackHandler, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { BackHandler, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 
 import { PUBLIC_ENTITY_SEARCH_MAX, type PublicEntitySort } from "../../shared/content/publicEntityTypes.ts";
 import { formatMoney } from "../../shared/commerce/money.ts";
@@ -36,13 +36,19 @@ export function StoreEntityDetail({ entity, onBack, onOpenContent, onOpenProduct
   const directory = usePublicEntity("store", entity.id, tab === "content" ? "content" : "product", { sort, q: query });
   const page = directory.state.status === "content" || directory.state.status === "empty" ? directory.state.data : null;
   // Keep the last profile while another order, tab or keyword loads, so the header does not blink.
-  const lastProfile = useRef(page?.profile ?? null);
-  if (page) lastProfile.current = page.profile;
-  const profile = page?.profile ?? lastProfile.current;
+  const pageProfileKey = page ? JSON.stringify(page.profile) : null;
+  const [cachedProfile, setCachedProfile] = useState<{ readonly key: string; readonly value: NonNullable<typeof page>["profile"] } | null>(
+    () => (page && pageProfileKey ? { key: pageProfileKey, value: page.profile } : null),
+  );
+  if (page && pageProfileKey && cachedProfile?.key !== pageProfileKey) {
+    setCachedProfile({ key: pageProfileKey, value: page.profile });
+  }
+  const profile = page?.profile ?? cachedProfile?.value ?? null;
   const follow = useCreatorFollow(profile?.creatorId ?? null, profile?.viewer.following ?? false, page?.profile ?? null, directory.refresh);
   const viewport = useWindowDimensions();
   const columns = viewport.fontScale >= 1.6 || viewport.width < 360 ? 1 : 2;
   const grid = useProductGrid(columns);
+  const closeSearch = () => { setSearching(false); setDraft(""); setQuery(""); };
   // Tabs stay mounted while hidden (2026-11-09): only the visible one answers the Android back button.
   const backActive = useScreenActivity();
   useEffect(() => {
@@ -53,7 +59,6 @@ export function StoreEntityDetail({ entity, onBack, onOpenContent, onOpenProduct
     });
     return () => subscription.remove();
   });
-  const closeSearch = () => { setSearching(false); setDraft(""); setQuery(""); };
   const submitSearch = () => { setQuery(draft.trim()); setTab("product"); };
   const title = profile?.title ?? entity.title, subtitle = profile?.subtitle || entity.subtitle, imageUrl = profile?.imageUrl ?? entity.imageUrl;
   const counts = profile?.counts;

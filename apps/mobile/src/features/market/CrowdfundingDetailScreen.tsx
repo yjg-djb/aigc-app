@@ -7,6 +7,7 @@ import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx"
 import { useLoginRedirect } from "../../platform/navigation/LoginRedirect.tsx";
 import type { Campaign, Reservation } from "../../shared/catalog/crowdfundingRepository.ts";
 import { formatMoney } from "../../shared/commerce/money.ts";
+import { useReducedMotion } from "../../shared/accessibility/useReducedMotion.ts";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { ConsumerSheet } from "../../shared/ui/ConsumerSheet.tsx";
 import { OutlineIcon } from "../../shared/ui/OutlineIcon.tsx";
@@ -28,7 +29,8 @@ export function CrowdfundingDetailScreen({ campaignId, onBack, onOpenProduct, on
   const session = useMobileSession();
   const requestLogin = useLoginRedirect();
   const toast = useToast();
-  const [sheet, setSheet] = useState(false), [share, setShare] = useState(false), [headerSolid, setHeaderSolid] = useState(false);
+  const reducedMotion = useReducedMotion();
+  const [sheet, setSheet] = useState(false), [share, setShare] = useState(false), [headerProgress, setHeaderProgress] = useState(0);
   // Tabs stay mounted while hidden (2026-11-09): only the visible one answers the Android back button.
   const backActive = useScreenActivity();
   useEffect(() => {
@@ -37,16 +39,26 @@ export function CrowdfundingDetailScreen({ campaignId, onBack, onOpenProduct, on
     return () => subscription.remove();
   }, [onBack, share, sheet, backActive]);
   const header = (overImage: boolean, titleText?: string) => {
-    const solid = !overImage || headerSolid;
+    const progress = !overImage ? 1 : headerProgress;
+    const solid = progress >= 0.5;
     return (
-      <View pointerEvents="box-none" style={[styles.header, !overImage && styles.headerRelative, solid && styles.headerSolid]}>
+      <View
+        pointerEvents="box-none"
+        style={[
+          styles.header,
+          !overImage && styles.headerRelative,
+          overImage
+            ? { backgroundColor: `rgba(255, 255, 255, ${progress.toFixed(3)})`, borderBottomWidth: progress > 0.05 ? StyleSheet.hairlineWidth : 0, borderBottomColor: `rgba(229, 231, 235, ${progress.toFixed(3)})` }
+            : styles.headerSolid,
+        ]}
+      >
         <Pressable accessibilityRole="button" accessibilityLabel={copy.back} onPress={onBack}
           style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
           <View style={[styles.headerIconFrame, !solid && styles.headerIconGlass]}>
             <OutlineIcon name="back" size={24} color={solid ? colors.ink : colors.inverse} />
           </View>
         </Pressable>
-        {solid && titleText ? <Text numberOfLines={1} style={styles.headerTitle}>{titleText}</Text> : <View style={styles.headerSpacer} />}
+        {titleText && progress > 0.05 ? <Text numberOfLines={1} style={[styles.headerTitle, { opacity: progress }]}>{titleText}</Text> : <View style={styles.headerSpacer} />}
         {overImage ? (
           <Pressable accessibilityRole="button" accessibilityLabel={copy.share} onPress={() => setShare(true)}
             style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
@@ -72,7 +84,11 @@ export function CrowdfundingDetailScreen({ campaignId, onBack, onOpenProduct, on
       [copy.facts.ended, campaignBadge(campaign)], [copy.facts.ship, `${campaign.shipDays} 天`]];
   return <View style={styles.screen}>
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} scrollEventThrottle={16}
-      onScroll={event => setHeaderSolid(event.nativeEvent.contentOffset.y > 180)}>
+      onScroll={event => {
+        const y = event.nativeEvent.contentOffset.y;
+        const next = reducedMotion ? (y > 180 ? 1 : 0) : Math.max(0, Math.min(1, (y - 60) / 140));
+        setHeaderProgress(prev => Math.abs(prev - next) >= 0.02 || next === 0 || next === 1 ? next : prev);
+      }}>
       <View style={styles.hero}>{campaign.coverUrl ? <RemoteImage uri={campaign.coverUrl} label={`${campaign.title}封面`} usage="display" resizeMode="cover" style={StyleSheet.absoluteFill} /> : null}</View>
       <View style={styles.panel}>
         <View style={styles.tags}><Text style={[styles.tag, styles.tagStatus]}>{campaignBadge(campaign)}</Text><Text style={styles.tag}>{campaign.store.name}</Text></View>
@@ -106,7 +122,7 @@ export function CrowdfundingDetailScreen({ campaignId, onBack, onOpenProduct, on
           toast.show(wanted ? (hadExisting ? "预约规格已更新" : "预约成功，成团后将优先通知") : "已取消本次众筹预约", "success");
         }
       }} />
-    <ShareSheet title={campaign.title} coverUrl={campaign.coverUrl} authorName={campaign.store?.name ?? null} visible={share} onClose={() => setShare(false)} />
+    <ShareSheet title={campaign.title} target={{ kind: "crowdfunding", id: campaign.id, title: campaign.title }} coverUrl={campaign.coverUrl} authorName={campaign.store?.name ?? null} visible={share} onClose={() => setShare(false)} />
   </View>;
 }
 

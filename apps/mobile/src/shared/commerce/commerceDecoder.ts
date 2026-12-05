@@ -127,6 +127,10 @@ function decodeCartProduct(value: unknown, path: string): CommerceCartItem["prod
     ...(source.after_sales_summary !== undefined ? { afterSalesSummary: nullableText(source.after_sales_summary, `${path}.after_sales_summary`) } : {}),
     ...(typeof source.customizable === "boolean" ? { customizable: source.customizable } : {}),
     ...(typeof source.available === "boolean" ? { available: source.available } : {}),
+    ...(source.stock === null || (typeof source.stock === "number" && Number.isFinite(source.stock) && source.stock >= 0) ? { stock: source.stock } : {}),
+    ...(source.availability_reason === null || (typeof source.availability_reason === "string" && ["product_or_store_unavailable", "variant_required", "variant_unavailable", "out_of_stock", "insufficient_stock"].includes(source.availability_reason))
+      ? { availabilityReason: source.availability_reason as NonNullable<CommerceCartItem["product"]>["availabilityReason"] }
+      : {}),
   };
 }
 

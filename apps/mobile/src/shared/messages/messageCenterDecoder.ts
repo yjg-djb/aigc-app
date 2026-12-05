@@ -29,7 +29,7 @@ export function decodeInbox(value: unknown): MessageInboxPage {
   const row = record(value), items = list(row.items, value => {
     const item = record(value);
     if (!["conversation", "notification"].includes(String(item.kind)) || !["conversation", "interaction", "notification"].includes(String(item.category)) || (item.kind === "conversation") !== (item.category === "conversation")) invalid();
-    return { id: identifier(item.id), kind: item.kind as MessageInboxItem["kind"], category: item.category as MessageInboxItem["category"], title: text(item.title, 300), preview: text(item.preview, 2000), role: text(item.role, 80), unread: count(item.unread), updatedAt: date(item.updatedAt) };
+    return { id: identifier(item.id), kind: item.kind as MessageInboxItem["kind"], category: item.category as MessageInboxItem["category"], title: text(item.title, 300), preview: text(item.preview, 2000), role: text(item.role, 80), unread: count(item.unread), updatedAt: date(item.updatedAt), ...(item.peerId == null ? {} : { peerId: identifier(item.peerId) }) };
   }, 50);
   if (new Set(items.map(item => `${item.kind}:${item.id}`)).size !== items.length) invalid();
   return { items, nextCursor: row.nextCursor === null ? null : text(row.nextCursor, 1200), summary: decodeSummary(row.summary) };

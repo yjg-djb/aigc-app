@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import type { CreateOwnedDraftInput, OwnedContentKind, OwnedContentPublication, PublishOwnedContentInput } from "../../shared/content/ownedContentTypes.ts";
+import type { CreateOwnedDraftInput, OwnedContentKind, OwnedContentPublication, PublishOwnedContentInput, UpdateOwnedDraftInput } from "../../shared/content/ownedContentTypes.ts";
 import { colors,radii,spacing,touchTargets,typography } from "../../shared/theme/tokens.ts";
 import { materialCopy as copy } from "../../shared/messages/creativeMaterials.ts";
 import { ConsumerSheet } from "../../shared/ui/ConsumerSheet.tsx";
@@ -13,16 +13,19 @@ import { useLinkedProductDetails } from "./useLinkableProducts.ts";
 type Kind=Exclude<OwnedContentKind,"design">;
 type Visibility="public"|"private";
 
-export function PublicationComposer({selected,busy,payloadLocked,feedback,onClearSelection,onCreateDraft,onPublish}:{
+export function PublicationComposer({selected,busy,payloadLocked,feedback,onClearSelection,onCreateDraft,onUpdateDraft,onPublish}:{
   readonly selected:OwnedContentPublication|null;readonly busy:boolean;readonly payloadLocked:boolean;
   readonly feedback?:ReactNode;
   readonly onClearSelection:()=>void;
   readonly onCreateDraft:(input:CreateOwnedDraftInput,publishKind?:Kind,relatedProductIds?:readonly string[])=>void;
+  readonly onUpdateDraft?:(input:UpdateOwnedDraftInput)=>void;
   readonly onPublish:(input:PublishOwnedContentInput)=>void;
 }){
+  const isPrivateDraft=selected!==null&&selected.publicationStatus==="draft"&&selected.visibility==="private";
   const [title,setTitle]=useState(selected?.title??""),[body,setBody]=useState(selected?.body??"");
   const [visibility,setVisibility]=useState<Visibility>(selected?.visibility==="private"?"private":"public");
   const [visibilityOpen,setVisibilityOpen]=useState(false);
+  const [confirmPublicOpen,setConfirmPublicOpen]=useState(false);
   const [submitted,setSubmitted]=useState(false);
   // Links the user edited; until then an existing post keeps exactly the products it already had.
   const [linked,setLinked]=useState<readonly LinkedProduct[]|null>(null);
@@ -37,15 +40,33 @@ export function PublicationComposer({selected,busy,payloadLocked,feedback,onClea
   const valid=title.trim().length>0&&title.trim().length<=120;
   const hasMedia=selected?!!(selected.coverAssetRef||selected.videoAssetRef):!!media.items.length;
   const kind:Kind=video||selected?.videoAssetRef?"video":selected?.kind==="scene"?"scene":"product";
-  const privateOnly=!selected&&visibility==="private";
+  const canEditVisibility=!selected||isPrivateDraft;
+  const privateOnly=canEditVisibility&&visibility==="private";
+  const turningPrivateDraftPublic=isPrivateDraft&&visibility==="public";
   // Grey until publishable (2026-10-27 D4); still pressable so a tap explains what is missing.
   const ready=valid&&hasMedia&&(privateOnly||!(!selected&&video&&!image));
+  const submitPublishSelected=()=>{
+    if(!selected)return;
+    const description=body.trim()||title.trim();
+    onPublish({creationId:selected.id,expectedVersion:selected.publicationVersion,kind,title,body:description,relatedProductIds});
+  };
   const save=(publish:boolean)=>{
     const publishPublic=publish&&!privateOnly;
     setSubmitted(true);if(locked||!valid||!hasMedia||(publishPublic&&!selected&&video&&!image))return;
     const description=body.trim()||title.trim();
-    if(selected)onPublish({creationId:selected.id,expectedVersion:selected.publicationVersion,kind,title,body:description,relatedProductIds});
-    else onCreateDraft({title,body:description,materialIds:media.items.map(item=>item.id)},publishPublic?kind:undefined,relatedProductIds);
+    if(selected){
+      if(isPrivateDraft&&!publishPublic){
+        onUpdateDraft?.({creationId:selected.id,expectedVersion:selected.publicationVersion,title,body:description,relatedProductIds});
+        return;
+      }
+      if(turningPrivateDraftPublic){
+        setConfirmPublicOpen(true);
+        return;
+      }
+      submitPublishSelected();
+    } else {
+      onCreateDraft({title,body:description,materialIds:media.items.map(item=>item.id)},publishPublic?kind:undefined,relatedProductIds);
+    }
   };
   const restore=media.restore, selectedCover=selected?.coverAssetRef, selectedVideo=selected?.videoAssetRef;
   useEffect(()=>{
@@ -55,7 +76,7 @@ export function PublicationComposer({selected,busy,payloadLocked,feedback,onClea
     void restore(ids);
   },[restore,selectedCover,selectedVideo]);
   const visibilityLabel=visibility==="private"?"仅自己可见":"公开 · 所有人可见";
-  const primaryLabel=busy?"正在提交…":selected?.publicationStatus==="published"?"更新发布":privateOnly?"私密保存":copy.publish;
+  const primaryLabel=busy?"正在提交…":selected?.publicationStatus==="published"?"更新发布":privateOnly?(isPrivateDraft?"保存私密草稿":"私密保存"):turningPrivateDraftPublic?"转公开并发布":copy.publish;
   return <View style={styles.screen}>
     <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
       {feedback}
@@ -88,14 +109,14 @@ export function PublicationComposer({selected,busy,payloadLocked,feedback,onClea
         {submitted&&video&&!image&&!selected&&!privateOnly?<Text accessibilityRole="alert" style={styles.error}>{copy.chooseCover}</Text>:null}
         {submitted&&!hasMedia?<Text accessibilityRole="alert" style={styles.error}>{copy.needMedia}</Text>:null}
         <LinkedProductsField value={shownLinks} disabled={locked||(!!selected&&existing===null&&!linked)} onChange={setLinked}/>
-        {!selected?<Pressable accessibilityRole="button" accessibilityLabel={`可见范围，${visibilityLabel}`} disabled={locked} onPress={()=>setVisibilityOpen(true)} style={({pressed})=>[styles.setting,pressed&&styles.pressed,locked&&styles.disabled]}>
+        {canEditVisibility?<Pressable accessibilityRole="button" accessibilityLabel={`可见范围，${visibilityLabel}`} disabled={locked} onPress={()=>setVisibilityOpen(true)} style={({pressed})=>[styles.setting,pressed&&styles.pressed,locked&&styles.disabled]}>
           <Text style={styles.label}>可见范围</Text>
           <Text style={styles.hint}>{visibilityLabel} ›</Text>
         </Pressable>:<View style={styles.setting}><Text style={styles.label}>可见范围</Text><Text style={styles.hint}>{visibilityLabel}</Text></View>}
       </View>
     </ScrollView>
     <View style={styles.footer}>
-      {!selected&&!privateOnly?<Pressable accessibilityRole="button" disabled={locked} onPress={()=>save(false)} style={({pressed})=>[styles.draft,locked&&styles.disabled,pressed&&styles.pressed]}><Text style={styles.label}>{copy.save}</Text></Pressable>:null}
+      {(!selected||isPrivateDraft)&&!privateOnly?<Pressable accessibilityRole="button" disabled={locked} onPress={()=>save(false)} style={({pressed})=>[styles.draft,locked&&styles.disabled,pressed&&styles.pressed]}><Text style={styles.label}>{isPrivateDraft?"保存私密草稿":copy.save}</Text></Pressable>:null}
       <Pressable accessibilityRole="button" disabled={locked} onPress={()=>save(true)} style={({pressed})=>[styles.publish,!ready&&styles.publishPending,locked&&styles.disabled,pressed&&styles.pressed]}>
         <Text style={styles.publishText}>{primaryLabel}</Text>
       </Pressable>
@@ -114,6 +135,19 @@ export function PublicationComposer({selected,busy,payloadLocked,feedback,onClea
             <View style={[styles.visRadio,active&&styles.visRadioActive]}>{active?<Text style={styles.visCheck}>✓</Text>:null}</View>
           </Pressable>;
         })}
+      </View>
+    </ConsumerSheet>
+    <ConsumerSheet fit title="确认转为公开作品" visible={confirmPublicOpen} onClose={()=>setConfirmPublicOpen(false)}>
+      <View style={styles.visSheet}>
+        <Text style={styles.confirmCopy}>该草稿当前仅自己可见。确认公开后将进入发布或平台审核流程，审核通过后所有用户均可浏览。</Text>
+        <View style={styles.confirmActions}>
+          <Pressable accessibilityRole="button" onPress={()=>setConfirmPublicOpen(false)} style={({pressed})=>[styles.draft,pressed&&styles.pressed]}>
+            <Text style={styles.label}>暂不公开</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={()=>{setConfirmPublicOpen(false);submitPublishSelected();}} style={({pressed})=>[styles.publish,pressed&&styles.pressed]}>
+            <Text style={styles.publishText}>确认公开并发布</Text>
+          </Pressable>
+        </View>
       </View>
     </ConsumerSheet>
   </View>;
@@ -151,4 +185,6 @@ const styles=StyleSheet.create({
   visRadio:{width:22,height:22,borderRadius:11,borderWidth:1.5,borderColor:colors.strongLine,alignItems:"center",justifyContent:"center"},
   visRadioActive:{backgroundColor:colors.ink,borderColor:colors.ink},
   visCheck:{...typography.caption,fontWeight:"800",color:colors.inverse},
+  confirmCopy:{...typography.body,color:colors.secondaryInk,lineHeight:22},
+  confirmActions:{flexDirection:"row",gap:spacing.sm,marginTop:spacing.xs},
 });

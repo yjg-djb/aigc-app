@@ -276,6 +276,22 @@ function AfterSalesOrderScreen({ orderId, requestId, onBack, onSelectOrder }: Pr
     () => (orders.state.status === "content" ? orders.state.data.items.filter(afterSaleAvailable) : []),
     [orders.state],
   );
+  const nextOrdersCursor = orders.state.status === "content" ? orders.state.data.nextCursor : null;
+  const hasMoreOrders = Boolean(nextOrdersCursor);
+  const ordersError = orders.state.status === "offline" || orders.state.status === "error"
+    ? orders.state.message
+    : orders.loadMoreFailure?.message ?? null;
+  const lastAutoLoadCursorRef = useRef<string | null>(null);
+
+  // Automatically continue paging when earlier order pages contain no after-sale-eligible orders yet (e.g. 21st order is eligible).
+  useEffect(() => {
+    if (selectedOrderId || entryTab !== "eligible") return;
+    if (!nextOrdersCursor || eligibleOrders.length > 0 || orders.loadingMore || orders.loadMoreFailure) return;
+    if (lastAutoLoadCursorRef.current === nextOrdersCursor) return;
+    lastAutoLoadCursorRef.current = nextOrdersCursor;
+    orders.loadMore();
+  }, [eligibleOrders.length, entryTab, nextOrdersCursor, orders.loadMore, orders.loadMoreFailure, orders.loadingMore, selectedOrderId]);
+
   const headerTitle = !selectedOrderId ? copy.title : isDetailMode ? "售后详情" : "申请售后";
 
   return (
@@ -302,7 +318,15 @@ function AfterSalesOrderScreen({ orderId, requestId, onBack, onSelectOrder }: Pr
             ))}
           </View>
           {entryTab === "eligible" ? (
-            <OrderSelector orders={eligibleOrders} loading={orders.state.status === "loading"} onSelect={id => onSelectOrder(id)} />
+            <OrderSelector
+              orders={eligibleOrders}
+              loading={orders.state.status === "loading" || orders.loadingMore}
+              error={ordersError}
+              hasMore={hasMoreOrders}
+              onLoadMore={orders.loadMore}
+              onRetry={() => { lastAutoLoadCursorRef.current = null; if (orders.loadMoreFailure) orders.loadMore(); else orders.retry(); }}
+              onSelect={id => onSelectOrder(id)}
+            />
           ) : (
             <RecordsList
               records={allRecords}
@@ -454,10 +478,18 @@ function orderStatusTone(status: CommerceOrderSummary["status"]): string {
   return colors.muted;
 }
 
-function OrderSelector({ orders, loading, onSelect }: { readonly orders: readonly CommerceOrderSummary[]; readonly loading: boolean; readonly onSelect: (id: string) => void }) {
+function OrderSelector({ orders, loading, error, hasMore, onLoadMore, onRetry, onSelect }: {
+  readonly orders: readonly CommerceOrderSummary[];
+  readonly loading: boolean;
+  readonly error: string | null;
+  readonly hasMore: boolean;
+  readonly onLoadMore: () => void;
+  readonly onRetry: () => void;
+  readonly onSelect: (id: string) => void;
+}) {
   return (
     <ScrollView contentContainerStyle={styles.selector} showsVerticalScrollIndicator={false}>
-      {loading ? <Text style={styles.info}>{copy.loadingOrder}</Text> : orders.length ? orders.map(order => (
+      {orders.map(order => (
         <Pressable key={order.id} accessibilityRole="button" onPress={() => onSelect(order.id)} style={({ pressed }) => [styles.orderOptionCard, pressed && styles.pressed]}>
           <View style={styles.optionTop}>
             <Text style={styles.caption}>{formatCommerceDate(order.createdAt)}</Text>
@@ -481,11 +513,26 @@ function OrderSelector({ orders, loading, onSelect }: { readonly orders: readonl
             <View style={styles.applyPill}><Text style={styles.applyPillText}>申请售后</Text></View>
           </View>
         </Pressable>
-      )) : (
+      ))}
+      {loading ? <Text style={styles.info}>{copy.loadingOrder}</Text> : null}
+      {error ? (
+        <View accessibilityRole="alert" style={styles.emptyBox}>
+          <Text style={styles.emptyTitle}>{error}</Text>
+          <Pressable accessibilityRole="button" onPress={onRetry} style={({ pressed }) => [styles.retryPill, pressed && styles.pressed]}>
+            <Text style={styles.applyPillText}>重新读取</Text>
+          </Pressable>
+        </View>
+      ) : null}
+      {!loading && !error && hasMore ? (
+        <Pressable accessibilityRole="button" onPress={onLoadMore} style={({ pressed }) => [styles.loadMore, pressed && styles.pressed]}>
+          <Text style={styles.info}>加载更多订单</Text>
+        </Pressable>
+      ) : null}
+      {!loading && !error && !hasMore && orders.length === 0 ? (
         <View style={styles.emptyBox}>
           <Text style={styles.emptyTitle}>{copy.noEligibleOrder}</Text>
         </View>
-      )}
+      ) : null}
     </ScrollView>
   );
 }
@@ -571,6 +618,8 @@ const styles = StyleSheet.create({
   optionPrice: { fontSize: 15, lineHeight: 20, fontWeight: "800", color: colors.ink },
   optionFoot: { minHeight: touchTargets.minimum, marginTop: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   applyPill: { minHeight: 30, borderRadius: radii.xs, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, paddingHorizontal: 12, alignItems: "center", justifyContent: "center" },
+  retryPill: { marginTop: spacing.sm, minHeight: touchTargets.minimum, borderRadius: radii.xs, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, backgroundColor: colors.surface, paddingHorizontal: spacing.md, alignItems: "center", justifyContent: "center" },
+  loadMore: { minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
   applyPillText: { ...typography.caption, color: colors.ink, fontWeight: "700" },
   recordMid: { gap: spacing.xxs },
 

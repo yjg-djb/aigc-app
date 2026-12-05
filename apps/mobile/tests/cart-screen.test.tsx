@@ -5,6 +5,7 @@ import type { CommerceAddress, CommerceCartItem, CommerceCartSnapshot } from "..
 import type { CommerceReadState } from "../src/shared/commerce/commerceReadState";
 import { ConnectedCartScreen } from "../src/features/commerce/ConnectedCartScreen";
 import { cartCopy } from "../src/shared/messages/cart";
+import { ToastProvider } from "../src/shared/ui/ToastProvider";
 
 const boundary = vi.hoisted(() => ({
   state: {} as CommerceReadState<CommerceCartSnapshot>,
@@ -155,4 +156,66 @@ it("supports C1 store grouping, store-level selection, service tags, address pil
   fireEvent.click(view.getByText("删除所选 (2)"));
   await waitFor(() => expect(boundary.execute).toHaveBeenCalledTimes(2));
   expect(boundary.execute.mock.calls.map(call => call[0].targetId)).toEqual(["one", "two"]);
+});
+
+it("scopes manage-mode batch delete strictly to visible filtered rows and never touches off-screen valid items (#19)", async () => {
+  const withInvalid = [
+    ...items,
+    item("three", "售罄限量帽", { storeId: "store-2", storeName: "雪线户外", available: false, availabilityReason: "out_of_stock" }),
+  ];
+  boundary.state = { status: "content", data: { items: withInvalid, version: "v3" } };
+  const view = render(<ConnectedCartScreen {...props()} />);
+
+  // Switch to "失效" filter, enter manage mode -> only the 1 visible invalid item is selected (not the 2 off-screen valid items!)
+  fireEvent.click(view.getByText("失效 (1)"));
+  fireEvent.click(view.getByText("管理"));
+  expect(view.getByText("已选 1 种商品")).toBeDefined();
+  fireEvent.click(view.getByText("删除所选 (1)"));
+  await waitFor(() => expect(boundary.execute).toHaveBeenCalledTimes(1));
+  expect(boundary.execute.mock.calls[0]![0]).toMatchObject({ operation: "commerce-cart-delete", targetId: "three" });
+});
+
+it("never rewrites negative or exchange-only after-sales summaries into 七天无理由 (#21)", () => {
+  const restrictedItems = [
+    item("r1", "定制羽绒服", { storeId: "s1", storeName: "极地工坊", afterSalesSummary: "定制商品不支持七天无理由退货" }),
+    item("r2", "贴身配饰", { storeId: "s1", storeName: "极地工坊", afterSalesSummary: "7天仅换不退" }),
+  ];
+  boundary.state = { status: "content", data: { items: restrictedItems, version: "v4" } };
+  const view = render(<ConnectedCartScreen {...props()} />);
+  expect(view.queryByText("七天无理由")).toBeNull();
+  expect(view.getByText("定制商品不支持七天无理由退货")).toBeDefined();
+  expect(view.getByText("7天仅换不退")).toBeDefined();
+});
+
+it("reports exact partial failure counts on clear-invalid and supports one-tap stock adjustment + neutral store label (#25, #26)", async () => {
+  const mixedItems = [
+    item("ok1", "无店名商品", { storeId: null, storeName: null }),
+    {
+      ...item("low1", "紧俏外套", { storeId: "s2", storeName: "雪线户外", available: false, stock: 2, availabilityReason: "insufficient_stock" }),
+      quantity: 5,
+    },
+    item("out1", "已下架配饰", { storeId: "s2", storeName: "雪线户外", available: false, stock: 0, availabilityReason: "product_or_store_unavailable" }),
+  ];
+  boundary.state = { status: "content", data: { items: mixedItems, version: "v5" } };
+  boundary.execute
+    .mockResolvedValueOnce("success")
+    .mockResolvedValueOnce("failure")
+    .mockResolvedValueOnce("success");
+  const view = render(<ToastProvider><ConnectedCartScreen {...props()} /></ToastProvider>);
+
+  // #26: Neutral store fallback (no hardcoded IDO brand) & exact shortage reason + 1-tap adjust button
+  expect(view.getByText("商品店铺")).toBeDefined();
+  expect(view.queryByText("IDO 合作店铺")).toBeNull();
+  expect(view.getByText("库存仅剩 2 件（当前 5 件），可调减数量后结算")).toBeDefined();
+  expect(view.getByText("商品已下架或商家当前不可交易")).toBeDefined();
+
+  // #25: Partial failure when clearing invalid items does not falsely claim all cleared
+  fireEvent.click(view.getByRole("button", { name: cartCopy.clearInvalid }));
+  await waitFor(() => expect(view.getByText("已删除 1 条，剩余 1 条删除失败，请重试")).toBeDefined());
+  expect(view.queryByText("已清空失效商品")).toBeNull();
+
+  // #26: One-tap stock adjust updates quantity to available stock (2)
+  fireEvent.click(view.getByRole("button", { name: "将紧俏外套数量调整为2件" }));
+  await waitFor(() => expect(boundary.execute).toHaveBeenCalledTimes(3));
+  expect(boundary.execute.mock.calls[2]![0]).toMatchObject({ operation: "commerce-cart-update", targetId: "low1" });
 });

@@ -1,6 +1,10 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { IdentityPrincipal } from "../../context/account.ts";
-import type { OrderReviewMutationResult, OrderReviewsPage } from "../../context/order-reviews.ts";
+import type {
+  OrderReviewModerationQueuePage,
+  OrderReviewMutationResult,
+  OrderReviewsPage,
+} from "../../context/order-reviews.ts";
 
 interface Service {
   listReviews(
@@ -10,6 +14,16 @@ interface Service {
   createReview(
     principal: IdentityPrincipal,
     orderId: string,
+    body: unknown,
+    headerKey: unknown,
+  ): Promise<OrderReviewMutationResult>;
+  listModerationQueue?(
+    principal: IdentityPrincipal,
+    query: { readonly status?: unknown; readonly cursor?: unknown; readonly limit?: unknown },
+  ): Promise<OrderReviewModerationQueuePage>;
+  moderateReview?(
+    principal: IdentityPrincipal,
+    reviewId: string,
     body: unknown,
     headerKey: unknown,
   ): Promise<OrderReviewMutationResult>;
@@ -47,6 +61,30 @@ export function createOrderReviewsRoutes({ service, authenticate, readJsonBody, 
       const result = await service.createReview(
         principal,
         decodeURIComponent(createMatch[1] || ""),
+        await readJsonBody(req),
+        key,
+      );
+      res.setHeader("X-Idempotency-Key", String(Array.isArray(key) ? key[0] : key ?? "").trim());
+      res.setHeader("X-Idempotency-Replayed", result.replayed ? "true" : "false");
+      send(res, result.status, result.item);
+      return true;
+    }
+    if (url.pathname === "/api/admin/order-reviews" && req.method === "GET" && service.listModerationQueue) {
+      const principal = await authenticate(req);
+      send(res, 200, await service.listModerationQueue(principal, {
+        status: url.searchParams.get("status"),
+        cursor: url.searchParams.get("cursor"),
+        limit: url.searchParams.get("limit"),
+      }));
+      return true;
+    }
+    const moderateMatch = url.pathname.match(/^\/api\/admin\/order-reviews\/([^/]+)$/u);
+    if (moderateMatch && req.method === "PATCH" && service.moderateReview) {
+      const principal = await authenticate(req);
+      const key = req.headers["idempotency-key"];
+      const result = await service.moderateReview(
+        principal,
+        decodeURIComponent(moderateMatch[1] || ""),
         await readJsonBody(req),
         key,
       );

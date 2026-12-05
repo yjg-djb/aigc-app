@@ -2,13 +2,16 @@ import { randomUUID } from "node:crypto";
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import {
   encodeOrderReviewCursor,
+  encodeOrderReviewModerationCursor,
   orderReviewError,
   type OrderReviewCounts,
+  type OrderReviewModerationQueueItem,
   type OrderReviewsRepository,
   type PendingOrderReviewItem,
   type SubmittedOrderReviewItem,
+  type SubmittedOrderReviewStatus,
 } from "../../context/order-reviews.ts";
-import { ensureOrderReviewsSchema } from "./order-reviews-schema.ts";
+import { requireOrderReviewsSchema } from "./order-reviews-schema.ts";
 
 type Row = Record<string, unknown>;
 
@@ -16,9 +19,66 @@ function iso(value: unknown): string {
   return value instanceof Date ? value.toISOString() : new Date(String(value)).toISOString();
 }
 
+function pgCode(error: unknown): string | null {
+  return error && typeof error === "object" && "code" in error && typeof (error as { code?: unknown }).code === "string"
+    ? (error as { code: string }).code
+    : null;
+}
+
+function pgConstraint(error: unknown): string {
+  return error && typeof error === "object" && "constraint" in error && typeof (error as { constraint?: unknown }).constraint === "string"
+    ? (error as { constraint: string }).constraint
+    : "";
+}
+
 async function setAccount(tx: QueryExecutor, userId: string): Promise<void> {
   await tx.query("select set_config('app.account_id',$1,true)", [userId]);
 }
+
+/** Shared item-level review eligibility join & predicate across counts, pending list, and review creation:
+ * - Parent order belongs to the buyer and is 'completed'
+ * - Item references a product
+ * - Item's fulfillment sub-order is 'completed' (cancelled/refunded sibling stores in multi-store orders are excluded;
+ *   historical items missing oi.fulfillment_id fall back to the same store's fulfillment on that order, or to parent order
+ *   completion only when the order has no fulfillment rows at all)
+ * - Item/fulfillment has no refund_confirmed after-sale request. */
+const FULFILLMENT_JOIN_SQL = `
+  left join public.order_fulfillments ofu
+    on ofu.id = oi.fulfillment_id
+    and ofu.order_id = o.id
+`;
+
+const ITEM_ELIGIBLE_SQL = `
+  o.status = 'completed'
+  and oi.product_id is not null
+  and (
+    (oi.fulfillment_id is not null and ofu.id is not null and ofu.status = 'completed')
+    or (
+      oi.fulfillment_id is null
+      and (
+        exists (
+          select 1 from public.order_fulfillments sf
+          where sf.order_id = o.id and sf.store_id = oi.store_id and sf.status = 'completed'
+        )
+        or not exists (
+          select 1 from public.order_fulfillments anyf
+          where anyf.order_id = o.id
+        )
+      )
+    )
+  )
+  and not exists (
+    select 1 from public.after_sale_requests asr
+    where asr.order_id = o.id
+      and asr.status = 'refund_confirmed'
+      and (
+        asr.order_item_id = oi.id
+        or (asr.order_item_id is null and oi.fulfillment_id is not null and asr.fulfillment_id = oi.fulfillment_id)
+      )
+  )
+`;
+
+const COMPLETED_AT_SQL = "coalesce(ofu.completed_at, o.completed_at, ofu.updated_at, o.updated_at)";
 
 async function readCounts(tx: QueryExecutor, userId: string, orderId: string | null): Promise<OrderReviewCounts> {
   const params: unknown[] = [userId];
@@ -27,7 +87,9 @@ async function readCounts(tx: QueryExecutor, userId: string, orderId: string | n
     select
       (select count(*)::text from public.order_items oi
         join public.orders o on o.id = oi.order_id
-        where o.user_id = $1::uuid and o.status = 'completed' and oi.product_id is not null ${orderFilter}
+        ${FULFILLMENT_JOIN_SQL}
+        where o.user_id = $1::uuid ${orderFilter}
+          and ${ITEM_ELIGIBLE_SQL}
           and not exists (select 1 from public.order_item_reviews r where r.order_item_id = oi.id)) as pending,
       (select count(*)::text from public.order_item_reviews r
         join public.orders o on o.id = r.order_id
@@ -55,6 +117,13 @@ function mapPending(row: Row): PendingOrderReviewItem {
   };
 }
 
+function resolveSubmittedStatus(row: Row): SubmittedOrderReviewStatus {
+  const mod = typeof row.moderation_status === "string" ? row.moderation_status : null;
+  if (mod === "pending_review") return "pending_review";
+  if (mod === "rejected") return "rejected";
+  return row.status === "hidden" ? "hidden" : "active";
+}
+
 function mapSubmitted(row: Row): SubmittedOrderReviewItem {
   return {
     id: String(row.review_id),
@@ -68,8 +137,18 @@ function mapSubmitted(row: Row): SubmittedOrderReviewItem {
     reviewer_name: String(row.reviewer_name),
     rating: Number(row.rating),
     body: String(row.body ?? ""),
-    status: row.status === "hidden" ? "hidden" : "active",
+    status: resolveSubmittedStatus(row),
+    moderation_note: row.moderation_note == null ? null : String(row.moderation_note),
     published_at: iso(row.published_at),
+  };
+}
+
+function mapModerationQueueItem(row: Row): OrderReviewModerationQueueItem {
+  return {
+    ...mapSubmitted(row),
+    user_id: String(row.user_id),
+    created_at: iso(row.created_at),
+    moderated_at: row.moderated_at == null ? null : iso(row.moderated_at),
   };
 }
 
@@ -77,14 +156,13 @@ export function createPostgresOrderReviewsRepository(database: Database): OrderR
   return {
     listPending(userId, query) {
       return database.run(async tx => {
-        await ensureOrderReviewsSchema(tx);
+        await requireOrderReviewsSchema(tx);
         await setAccount(tx, userId);
         const counts = await readCounts(tx, userId, query.orderId);
         const params: unknown[] = [userId, query.limit + 1];
         const filters = [
           "o.user_id = $1::uuid",
-          "o.status = 'completed'",
-          "oi.product_id is not null",
+          `(${ITEM_ELIGIBLE_SQL})`,
           "not exists (select 1 from public.order_item_reviews r where r.order_item_id = oi.id)",
         ];
         if (query.orderId) {
@@ -93,7 +171,7 @@ export function createPostgresOrderReviewsRepository(database: Database): OrderR
         }
         if (query.cursor) {
           params.push(query.cursor.at, query.cursor.id);
-          filters.push(`(coalesce(o.completed_at, o.updated_at), oi.id) < ($${params.length - 1}::timestamptz, $${params.length}::uuid)`);
+          filters.push(`(${COMPLETED_AT_SQL}, oi.id) < ($${params.length - 1}::timestamptz, $${params.length}::uuid)`);
         }
         const rows = (await tx.query<Row>(`
           select
@@ -107,13 +185,14 @@ export function createPostgresOrderReviewsRepository(database: Database): OrderR
             oi.quantity,
             oi.line_total,
             o.currency,
-            coalesce(o.completed_at, o.updated_at) as completed_at,
-            coalesce(o.completed_at, o.updated_at)::text as cursor_at
+            ${COMPLETED_AT_SQL} as completed_at,
+            to_char(${COMPLETED_AT_SQL} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor_at
           from public.order_items oi
           join public.orders o on o.id = oi.order_id
+          ${FULFILLMENT_JOIN_SQL}
           left join public.product_variants pv on pv.id = oi.variant_id
           where ${filters.join(" and ")}
-          order by coalesce(o.completed_at, o.updated_at) desc, oi.id desc
+          order by ${COMPLETED_AT_SQL} desc, oi.id desc
           limit $2
         `, params)).rows;
         const hasMore = rows.length > query.limit;
@@ -131,7 +210,7 @@ export function createPostgresOrderReviewsRepository(database: Database): OrderR
 
     listSubmitted(userId, query) {
       return database.run(async tx => {
-        await ensureOrderReviewsSchema(tx);
+        await requireOrderReviewsSchema(tx);
         await setAccount(tx, userId);
         const counts = await readCounts(tx, userId, query.orderId);
         const params: unknown[] = [userId, query.limit + 1];
@@ -158,8 +237,10 @@ export function createPostgresOrderReviewsRepository(database: Database): OrderR
             pr.rating,
             pr.body,
             pr.status,
+            r.moderation_status,
+            r.moderation_note,
             pr.published_at,
-            pr.published_at::text as cursor_at
+            to_char(pr.published_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor_at
           from public.order_item_reviews r
           join public.product_reviews pr on pr.id = r.review_id
           join public.order_items oi on oi.id = r.order_item_id
@@ -184,7 +265,7 @@ export function createPostgresOrderReviewsRepository(database: Database): OrderR
 
     createReview(userId, orderId, input, key, fingerprint, decision) {
       return database.run(async tx => {
-        await ensureOrderReviewsSchema(tx);
+        await requireOrderReviewsSchema(tx);
         await setAccount(tx, userId);
         const eventKey = `order-review:${userId}:${key}`;
         await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))", [eventKey]);
@@ -204,6 +285,8 @@ export function createPostgresOrderReviewsRepository(database: Database): OrderR
             pr.rating,
             pr.body,
             pr.status,
+            r.moderation_status,
+            r.moderation_note,
             pr.published_at
           from public.order_item_reviews r
           join public.product_reviews pr on pr.id = r.review_id
@@ -238,14 +321,28 @@ export function createPostgresOrderReviewsRepository(database: Database): OrderR
           throw orderReviewError("仅已完成的订单支持评价", 409, "ORDER_REVIEW_NOT_COMPLETED");
         }
 
+        // Serialize concurrent attempts against the same order_item_id with different idempotency keys.
+        await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))", [`order-review-item:${input.orderItemId}`]);
+
         const item = (await tx.query<Row>(`
-          select oi.id::text as order_item_id, oi.product_id::text as product_id, oi.product_name, oi.product_image, pv.name as variant_name
+          select
+            oi.id::text as order_item_id,
+            oi.product_id::text as product_id,
+            oi.product_name,
+            oi.product_image,
+            pv.name as variant_name,
+            (${ITEM_ELIGIBLE_SQL}) as eligible
           from public.order_items oi
+          join public.orders o on o.id = oi.order_id
+          ${FULFILLMENT_JOIN_SQL}
           left join public.product_variants pv on pv.id = oi.variant_id
-          where oi.id = $1::uuid and oi.order_id = $2::uuid
-        `, [input.orderItemId, orderId])).rows[0];
+          where oi.id = $1::uuid and oi.order_id = $2::uuid and o.user_id = $3::uuid
+        `, [input.orderItemId, orderId, userId])).rows[0];
         if (!item || !item.product_id) {
           throw orderReviewError("该订单商品不存在或已下架，无法评价", 404, "ORDER_ITEM_NOT_FOUND");
+        }
+        if (item.eligible !== true) {
+          throw orderReviewError("该订单商品已取消、已退款或尚未完成履约，无法评价", 409, "ORDER_ITEM_NOT_REVIEWABLE");
         }
 
         const existing = (await tx.query<{ review_id: string }>(
@@ -261,6 +358,7 @@ export function createPostgresOrderReviewsRepository(database: Database): OrderR
           ? "匿名买家"
           : (profile.display_name?.trim() || "具象用户");
         const reviewStatus = decision === "review" ? "hidden" : "active";
+        const moderationStatus: SubmittedOrderReviewStatus = decision === "review" ? "pending_review" : "active";
 
         const inserted = (await tx.query<{ published_at: Date | string }>(`
           insert into public.product_reviews(id, product_id, reviewer_name, rating, body, status)
@@ -271,10 +369,23 @@ export function createPostgresOrderReviewsRepository(database: Database): OrderR
           throw orderReviewError("评价保存失败，请重试", 500, "ORDER_REVIEW_WRITE_FAILED");
         }
 
-        await tx.query(`
-          insert into public.order_item_reviews(order_item_id, order_id, user_id, review_id, source_event_key, request_fingerprint)
-          values($1::uuid, $2::uuid, $3::uuid, $4::uuid, $5, $6)
-        `, [input.orderItemId, orderId, userId, reviewId, eventKey, fingerprint]);
+        try {
+          await tx.query(`
+            insert into public.order_item_reviews(
+              order_item_id, order_id, user_id, review_id, moderation_status, source_event_key, request_fingerprint
+            )
+            values($1::uuid, $2::uuid, $3::uuid, $4::uuid, $5, $6, $7)
+          `, [input.orderItemId, orderId, userId, reviewId, moderationStatus, eventKey, fingerprint]);
+        } catch (error) {
+          if (pgCode(error) === "23505") {
+            const constraint = pgConstraint(error);
+            if (constraint.includes("source_event_key")) {
+              throw orderReviewError("幂等键已用于其他评价请求", 409, "ORDER_REVIEW_IDEMPOTENCY_CONFLICT");
+            }
+            throw orderReviewError("该商品已经评价过了", 409, "ORDER_ITEM_ALREADY_REVIEWED");
+          }
+          throw error;
+        }
 
         return {
           status: 201,
@@ -291,9 +402,162 @@ export function createPostgresOrderReviewsRepository(database: Database): OrderR
             reviewer_name: reviewerName,
             rating: input.rating,
             body: input.body,
-            status: reviewStatus,
+            status: moderationStatus,
+            moderation_note: null,
             published_at: iso(inserted.published_at),
           },
+        };
+      });
+    },
+
+    listModerationQueue(actorId, query) {
+      return database.run(async tx => {
+        await requireOrderReviewsSchema(tx);
+        const params: unknown[] = [query.limit + 1];
+        const filters: string[] = [];
+        if (query.status !== "all") {
+          params.push(query.status);
+          filters.push(`r.moderation_status = $${params.length}`);
+        }
+        if (query.cursor) {
+          params.push(query.cursor.at, query.cursor.id);
+          filters.push(`(r.created_at, r.review_id) < ($${params.length - 1}::timestamptz, $${params.length}::uuid)`);
+        }
+        const whereSql = filters.length ? `where ${filters.join(" and ")}` : "";
+        const rows = (await tx.query<Row>(`
+          select
+            r.review_id::text as review_id,
+            r.order_id::text as order_id,
+            o.order_no,
+            r.order_item_id::text as order_item_id,
+            r.user_id::text as user_id,
+            pr.product_id::text as product_id,
+            oi.product_name,
+            oi.product_image,
+            pv.name as variant_name,
+            pr.reviewer_name,
+            pr.rating,
+            pr.body,
+            pr.status,
+            r.moderation_status,
+            r.moderation_note,
+            r.created_at,
+            r.moderated_at,
+            pr.published_at,
+            to_char(r.created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor_at
+          from public.order_item_reviews r
+          join public.product_reviews pr on pr.id = r.review_id
+          join public.order_items oi on oi.id = r.order_item_id
+          join public.orders o on o.id = r.order_id
+          left join public.product_variants pv on pv.id = oi.variant_id
+          ${whereSql}
+          order by r.created_at desc, r.review_id desc
+          limit $1
+        `, params)).rows;
+        const hasMore = rows.length > query.limit;
+        const page = rows.slice(0, query.limit);
+        const last = page.at(-1);
+        return {
+          items: page.map(mapModerationQueueItem),
+          nextCursor: hasMore && last
+            ? encodeOrderReviewModerationCursor(query.status, last.cursor_at ?? last.created_at, last.review_id, actorId)
+            : null,
+        };
+      });
+    },
+
+    moderateReview(actorId, reviewId, action, reason, key, fingerprint) {
+      return database.run(async tx => {
+        await requireOrderReviewsSchema(tx);
+        const auditKey = `order-review-moderation-audit:${actorId}:${key}`;
+        await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))", [auditKey]);
+
+        const replayAudit = (await tx.query<{ resource_id: string; metadata: Record<string, unknown> }>(
+          "select resource_id::text, metadata from public.platform_admin_audit_events where source_event_key = $1",
+          [auditKey],
+        )).rows[0];
+        if (replayAudit) {
+          if (replayAudit.resource_id !== reviewId || replayAudit.metadata?.request_fingerprint !== fingerprint) {
+            throw orderReviewError("幂等键已用于其他评价审核操作", 409, "ORDER_REVIEW_MODERATION_IDEMPOTENCY_CONFLICT");
+          }
+          const existing = (await tx.query<Row>(`
+            select
+              r.review_id::text as review_id, r.order_id::text as order_id, o.order_no,
+              r.order_item_id::text as order_item_id, pr.product_id::text as product_id,
+              oi.product_name, oi.product_image, pv.name as variant_name,
+              pr.reviewer_name, pr.rating, pr.body, pr.status,
+              r.moderation_status, r.moderation_note, pr.published_at
+            from public.order_item_reviews r
+            join public.product_reviews pr on pr.id = r.review_id
+            join public.order_items oi on oi.id = r.order_item_id
+            join public.orders o on o.id = r.order_id
+            left join public.product_variants pv on pv.id = oi.variant_id
+            where r.review_id = $1::uuid
+          `, [reviewId])).rows[0];
+          if (!existing) throw orderReviewError("商品评价不存在", 404, "ORDER_REVIEW_NOT_FOUND");
+          return { status: 200, item: mapSubmitted(existing), replayed: true };
+        }
+
+        const current = (await tx.query<Row>(`
+          select
+            r.review_id::text as review_id, r.order_id::text as order_id, o.order_no,
+            r.order_item_id::text as order_item_id, r.user_id::text as user_id,
+            pr.product_id::text as product_id, oi.product_name, oi.product_image,
+            pv.name as variant_name, pr.reviewer_name, pr.rating, pr.body, pr.status,
+            r.moderation_status, r.moderation_note, pr.published_at
+          from public.order_item_reviews r
+          join public.product_reviews pr on pr.id = r.review_id
+          join public.order_items oi on oi.id = r.order_item_id
+          join public.orders o on o.id = r.order_id
+          left join public.product_variants pv on pv.id = oi.variant_id
+          where r.review_id = $1::uuid
+          for update of r, pr
+        `, [reviewId])).rows[0];
+        if (!current) {
+          throw orderReviewError("商品评价不存在", 404, "ORDER_REVIEW_NOT_FOUND");
+        }
+        if (current.moderation_status !== "pending_review") {
+          throw orderReviewError("该商品评价当前不处于待审状态", 409, "ORDER_REVIEW_MODERATION_STATE_CONFLICT");
+        }
+
+        const nextModerationStatus: SubmittedOrderReviewStatus = action === "approve" ? "active" : "rejected";
+        const nextPublicStatus = action === "approve" ? "active" : "hidden";
+
+        await tx.query(
+          "update public.product_reviews set status = $2 where id = $1::uuid",
+          [reviewId, nextPublicStatus],
+        );
+        await tx.query(
+          `update public.order_item_reviews
+           set moderation_status = $2, moderation_note = $3, moderated_by = $4::uuid, moderated_at = now()
+           where review_id = $1::uuid`,
+          [reviewId, nextModerationStatus, reason, actorId],
+        );
+        await tx.query(
+          `insert into public.platform_admin_audit_events(
+             actor_id, permission, action, resource_type, resource_id, source_event_key, reason, before_state, after_state, metadata
+           ) values($1::uuid, 'platform.content.moderate', $2, 'order_review', $3, $4, $5, $6::jsonb, $7::jsonb, $8::jsonb)`,
+          [
+            actorId,
+            `order_review.${action}`,
+            reviewId,
+            auditKey,
+            reason,
+            JSON.stringify({ moderation_status: current.moderation_status, public_status: current.status }),
+            JSON.stringify({ moderation_status: nextModerationStatus, public_status: nextPublicStatus }),
+            JSON.stringify({ request_fingerprint: fingerprint, order_id: current.order_id, order_item_id: current.order_item_id }),
+          ],
+        );
+
+        return {
+          status: 200,
+          replayed: false,
+          item: mapSubmitted({
+            ...current,
+            status: nextPublicStatus,
+            moderation_status: nextModerationStatus,
+            moderation_note: reason,
+          }),
         };
       });
     },

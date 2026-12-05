@@ -44,7 +44,6 @@ type Props = {
   quickStarts: readonly string[];
   selectedConceptId: string;
   appliedItemId: string;
-  quotedItem?: CreateConversationItem;
   referenceName: string;
   attachments?: ReactNode;
   generating: boolean;
@@ -59,8 +58,6 @@ type Props = {
   onRequestLogin?: () => void;
   onSubmit: (value?: string) => void;
   onSelectConcept: (concept: CreateConcept) => void;
-  onQuote?: (item: CreateConversationItem) => void;
-  onClearQuote: () => void;
   onApply: (item: Extract<CreateConversationItem, { kind: "candidate" }>) => void;
   onReference: () => void;
   onClearReference: () => void;
@@ -108,7 +105,6 @@ export function CreateConversation({
   quickStarts,
   selectedConceptId,
   appliedItemId,
-  quotedItem,
   referenceName,
   attachments,
   generating,
@@ -123,7 +119,6 @@ export function CreateConversation({
   onRequestLogin,
   onSubmit,
   onSelectConcept,
-  onClearQuote,
   onApply,
   onReference,
   onClearReference,
@@ -353,10 +348,10 @@ export function CreateConversation({
       {generating && items.length > 0 ? <ThinkingText /> : null}
       </ScrollView>
 
-      <CreatePromptComposer toolsExpanded={toolsExpanded} onToolsExpanded={onToolsExpanded} inputLocked={inputLocked} prompt={prompt} quotedText={quotedItem?.content} referenceName={referenceName} attachments={attachments} generating={generating}
+      <CreatePromptComposer toolsExpanded={toolsExpanded} onToolsExpanded={onToolsExpanded} inputLocked={inputLocked} prompt={prompt} referenceName={referenceName} attachments={attachments} generating={generating}
         onLayout={onComposerLayout} onFocus={onPromptFocus} onRequestLogin={onRequestLogin} onChange={onPromptChange}
         onSubmit={() => onSubmit()} onReference={onReference} voiceHold={voiceHold} onIP={onIP}
-        onClearQuote={onClearQuote} onClearReference={onClearReference} />
+        onClearReference={onClearReference} />
     </View>
   );
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { OrdersSkeleton } from "../../shared/ui/Skeleton.tsx";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
@@ -18,6 +18,7 @@ import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
 import type { CommerceOrder, CommerceOrderFulfillment, CommerceOrderItem } from "../../shared/commerce/commerceTypes.ts";
 import { OrderReviewSheet } from "../orders/OrderReviewSheet.tsx";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
+import { ConsumerSheet } from "../../shared/ui/ConsumerSheet.tsx";
 import { DetailHeader } from "../../shared/ui/DetailHeader.tsx";
 import { AppIcon } from "../../shared/ui/AppIcon.tsx";
 import { OutlineIcon } from "../../shared/ui/OutlineIcon.tsx";
@@ -77,7 +78,12 @@ function OrderDetailContent({ order, onAfterSales, onRefresh }: {
   const session = useMobileSession();
   const binding = resolveCommerceReadSession(session).binding;
   const { active: gateActive, client: gateClient, isActive: gateIsActive, revision: gateRevision } = useScreenRequestGate(Boolean(binding && order.status === "completed"));
-  const [pendingState, setPendingState] = useState<{ readonly orderId: string; readonly items: readonly PendingOrderReviewItem[] }>({ orderId: "", items: [] });
+  const [pendingState, setPendingState] = useState<{
+    readonly orderId: string;
+    readonly status: "loading" | "ready" | "error";
+    readonly items: readonly PendingOrderReviewItem[];
+  }>({ orderId: "", status: "loading", items: [] });
+  const [reviewPickerOpen, setReviewPickerOpen] = useState(false);
   const [reviewTarget, setReviewTarget] = useState<PendingOrderReviewItem | null>(null);
   const [reviewReload, setReviewReload] = useState(0);
 
@@ -87,13 +93,33 @@ function OrderDetailContent({ order, onAfterSales, onRefresh }: {
     const repo = createOrderReviewsRepository(gateClient, {
       publicAssetOrigin: mobileApiConfiguration.status === "configured" ? new URL(mobileApiConfiguration.baseUrl).origin : undefined,
     });
-    void repo.listPending({ orderId: order.id, limit: 20 })
-      .then(page => { if (live && gateIsActive()) setPendingState({ orderId: order.id, items: page.items }); })
-      .catch(() => { if (live && gateIsActive()) setPendingState({ orderId: order.id, items: [] }); });
+    void (async () => {
+      try {
+        const collected: PendingOrderReviewItem[] = [];
+        const seen = new Set<string>();
+        let cursor: string | null = null;
+        for (let pageIndex = 0; pageIndex < 10; pageIndex += 1) {
+          const page = await repo.listPending({ orderId: order.id, cursor, limit: 50 });
+          if (!live || !gateIsActive()) return;
+          for (const item of page.items) {
+            if (seen.has(item.orderItemId)) continue;
+            seen.add(item.orderItemId);
+            collected.push(item);
+          }
+          if (!page.nextCursor || page.nextCursor === cursor) break;
+          cursor = page.nextCursor;
+        }
+        if (live && gateIsActive()) setPendingState({ orderId: order.id, status: "ready", items: collected });
+      } catch {
+        if (live && gateIsActive()) setPendingState({ orderId: order.id, status: "error", items: [] });
+      }
+    })();
     return () => { live = false; };
   }, [binding, gateActive, gateClient, gateIsActive, gateRevision, order.id, order.status, reviewReload]);
 
-  const pendingReviews = order.status === "completed" && pendingState.orderId === order.id ? pendingState.items : [];
+  const reviewStateForOrder = order.status === "completed" && pendingState.orderId === order.id ? pendingState : null;
+  const pendingReviews = useMemo(() => reviewStateForOrder?.status === "ready" ? reviewStateForOrder.items : [], [reviewStateForOrder]);
+  const pendingByItemId = useMemo(() => new Map(pendingReviews.map(item => [item.orderItemId, item])), [pendingReviews]);
 
   return (
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
@@ -107,7 +133,23 @@ function OrderDetailContent({ order, onAfterSales, onRefresh }: {
 
       <View style={styles.section}>
         <Text accessibilityRole="header" style={styles.sectionTitle}>商品明细</Text>
-        {order.items.map((item) => <OrderItemRow currency={order.currency} item={item} key={item.id} />)}
+        {order.items.map((item) => (
+          <OrderItemRow
+            currency={order.currency}
+            item={item}
+            key={item.id}
+            pendingReview={pendingByItemId.get(item.id) ?? null}
+            onReview={setReviewTarget}
+          />
+        ))}
+        {reviewStateForOrder?.status === "error" ? (
+          <View accessibilityRole="alert" style={styles.reviewErrorBox}>
+            <Text style={styles.receiptFailureBody}>待评价状态读取失败，无法确认该订单可评价商品。</Text>
+            <Pressable accessibilityRole="button" onPress={() => setReviewReload(value => value + 1)} style={({ pressed }) => [styles.retryReviewBtn, pressed && styles.pressed]}>
+              <Text style={styles.retryReviewText}>重试读取评价状态</Text>
+            </Pressable>
+          </View>
+        ) : null}
         <MetaRow label="商品金额" value={formatCommerceMoney(order.subtotal, order.currency)} />
         <MetaRow label="运费" value={order.shippingFee > 0 ? formatCommerceMoney(order.shippingFee, order.currency) : "包邮"} />
         {order.discount > 0 ? <MetaRow label="优惠" value={`-${formatCommerceMoney(order.discount, order.currency)}`} /> : null}
@@ -149,20 +191,72 @@ function OrderDetailContent({ order, onAfterSales, onRefresh }: {
       <View style={styles.actions}>
         <Pressable accessibilityRole="button" onPress={onRefresh} style={({ pressed }) => [styles.action, pressed && styles.pressed]}><Text style={styles.actionText}>刷新订单</Text></Pressable>
         {afterSaleAvailable(order) ? <Pressable accessibilityRole="button" onPress={onAfterSales} style={({ pressed }) => [styles.action, pressed && styles.pressed]}><Text style={styles.actionText}>申请售后</Text></Pressable> : null}
-        {pendingReviews.length > 0 ? <Pressable accessibilityRole="button" onPress={() => setReviewTarget(pendingReviews[0]!)} style={({ pressed }) => [styles.action, styles.actionPrimary, pressed && styles.pressed]}><Text style={[styles.actionText, styles.actionPrimaryText]}>去评价</Text></Pressable> : null}
+        {pendingReviews.length > 0 ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => pendingReviews.length === 1 ? setReviewTarget(pendingReviews[0]!) : setReviewPickerOpen(true)}
+            style={({ pressed }) => [styles.action, styles.actionPrimary, pressed && styles.pressed]}
+          >
+            <Text style={[styles.actionText, styles.actionPrimaryText]}>
+              {pendingReviews.length > 1 ? `去评价 (${pendingReviews.length})` : "去评价"}
+            </Text>
+          </Pressable>
+        ) : null}
       </View>
       <ReceiptConfirmationSheet target={receiptTarget} state={receipt.state} onConfirm={id => void receipt.confirm(id)} onClose={() => setReceiptTarget(null)} />
+      <ConsumerSheet fit visible={reviewPickerOpen} onClose={() => setReviewPickerOpen(false)} title="选择待评价商品">
+        <ScrollView contentContainerStyle={styles.pickerContent} showsVerticalScrollIndicator={false}>
+          {pendingReviews.map(item => (
+            <Pressable
+              key={item.orderItemId}
+              accessibilityRole="button"
+              accessibilityLabel={`评价 ${item.productName}`}
+              onPress={() => { setReviewPickerOpen(false); setReviewTarget(item); }}
+              style={({ pressed }) => [styles.pickerRow, pressed && styles.pressed]}
+            >
+              <View style={styles.pickerCopy}>
+                <Text numberOfLines={2} style={styles.productTitle}>{item.productName}</Text>
+                <Text numberOfLines={1} style={styles.productMeta}>
+                  {item.variantName ? `${item.variantName} · ` : ""}数量 {item.quantity} · {formatCommerceMoney(item.lineTotal, item.currency)}
+                </Text>
+              </View>
+              <Text style={styles.inlineReviewText}>去评价 ›</Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+      </ConsumerSheet>
       <OrderReviewSheet target={reviewTarget} onClose={() => setReviewTarget(null)} onSubmitted={() => { setReviewTarget(null); setReviewReload(value => value + 1); }} />
     </ScrollView>
   );
 }
 
-function OrderItemRow({ currency, item }: { readonly currency: string; readonly item: CommerceOrderItem }) {
+function OrderItemRow({ currency, item, pendingReview, onReview }: {
+  readonly currency: string;
+  readonly item: CommerceOrderItem;
+  readonly pendingReview?: PendingOrderReviewItem | null;
+  readonly onReview?: (target: PendingOrderReviewItem) => void;
+}) {
   return (
     <View style={styles.product}>
       {item.productImage ? <RemoteImage uri={item.productImage} label={item.productName} usage="thumbnail" resizeMode="cover" style={styles.productImage} /> : <View style={styles.productPlaceholder}><OutlineIcon name="package" size={22} color={colors.muted} /></View>}
-      <View style={styles.productCopy}><Text numberOfLines={2} style={styles.productTitle}>{item.productName}</Text><Text style={styles.productMeta}>{item.variantName ? `${item.variantName} · ` : item.sku ? `SKU ${item.sku} · ` : ""}数量 {item.quantity}</Text><Text style={styles.productMeta}>{formatCommerceMoney(item.unitPrice, currency)} × {item.quantity}</Text></View>
-      <Text style={styles.productPrice}>{formatCommerceMoney(item.lineTotal, currency)}</Text>
+      <View style={styles.productCopy}>
+        <Text numberOfLines={2} style={styles.productTitle}>{item.productName}</Text>
+        <Text style={styles.productMeta}>{item.variantName ? `${item.variantName} · ` : item.sku ? `SKU ${item.sku} · ` : ""}数量 {item.quantity}</Text>
+        <Text style={styles.productMeta}>{formatCommerceMoney(item.unitPrice, currency)} × {item.quantity}</Text>
+      </View>
+      <View style={styles.productRight}>
+        <Text style={styles.productPrice}>{formatCommerceMoney(item.lineTotal, currency)}</Text>
+        {pendingReview && onReview ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`评价${item.productName}`}
+            onPress={() => onReview(pendingReview)}
+            style={({ pressed }) => [styles.inlineReviewBtn, pressed && styles.pressed]}
+          >
+            <Text style={styles.inlineReviewText}>去评价</Text>
+          </Pressable>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -213,6 +307,15 @@ const styles = StyleSheet.create({
   productTitle: { ...typography.small, color: colors.ink, fontWeight: "900" },
   productMeta: { ...typography.utility, color: colors.muted, marginTop: spacing.xxs },
   productPrice: { ...typography.small, color: colors.ink, fontWeight: "900", marginLeft: spacing.xs },
+  productRight: { alignItems: "flex-end", gap: spacing.xs, marginLeft: spacing.xs },
+  inlineReviewBtn: { minHeight: 28, paddingHorizontal: 10, borderRadius: radii.pill, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.ink, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface },
+  inlineReviewText: { ...typography.caption, color: colors.ink, fontWeight: "700" },
+  reviewErrorBox: { borderRadius: radii.md, backgroundColor: colors.roseSoft, padding: spacing.sm, marginVertical: spacing.xs, gap: spacing.xs },
+  retryReviewBtn: { alignSelf: "flex-start", minHeight: 34, paddingHorizontal: 12, borderRadius: radii.pill, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
+  retryReviewText: { ...typography.caption, color: colors.inverse, fontWeight: "700" },
+  pickerContent: { paddingHorizontal: spacing.md, paddingBottom: spacing.lg, gap: spacing.xs },
+  pickerRow: { minHeight: touchTargets.minimum, borderRadius: radii.md, backgroundColor: colors.softFill, paddingHorizontal: spacing.sm, paddingVertical: spacing.sm, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
+  pickerCopy: { flex: 1, minWidth: 0, gap: 2 },
   metaRow: { minHeight: touchTargets.minimum, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md },
   metaLabel: { ...typography.small, color: colors.muted },
   metaValue: { ...typography.small, color: colors.ink, fontWeight: "800", flex: 1, textAlign: "right" },

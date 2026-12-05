@@ -22,6 +22,7 @@ declare const process: {
     readonly EXPO_PUBLIC_API_BASE_URL?: string;
     readonly EXPO_PUBLIC_API_TIMEOUT_MS?: string;
     readonly EXPO_PUBLIC_MOBILE_ENV?: string;
+    readonly EXPO_PUBLIC_PUBLIC_WEB_BASE_URL?: string;
   };
 };
 
@@ -78,6 +79,20 @@ export const mobileApiConfiguration = resolveMobileApiConfiguration({
   apiBaseUrl: process.env.EXPO_PUBLIC_API_BASE_URL,
   apiTimeoutMs: process.env.EXPO_PUBLIC_API_TIMEOUT_MS,
 });
+
+export function resolveMobilePublicWebBaseUrl(value: string | undefined): string | null {
+  const candidate = value?.trim();
+  if (!candidate) return null;
+  try {
+    const url = new URL(candidate);
+    if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash) return null;
+    return url.toString().replace(/\/+$/u, "");
+  } catch {
+    return null;
+  }
+}
+
+export const mobilePublicWebBaseUrl = resolveMobilePublicWebBaseUrl(process.env.EXPO_PUBLIC_PUBLIC_WEB_BASE_URL);
 
 export type MobileBuildEnvironment = "development" | "staging" | "production";
 export type MobileBuildEnvironmentConfiguration =

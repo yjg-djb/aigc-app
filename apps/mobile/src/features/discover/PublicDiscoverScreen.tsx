@@ -80,15 +80,17 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
   const blockedAuthorIds = blockedAuthorsState.scope === feedbackScope ? blockedAuthorsState.ids : EMPTY_ID_SET;
   const hiddenWorkIds = hiddenWorksState.scope === feedbackScope ? hiddenWorksState.ids : EMPTY_ID_SET;
   const blockAuthor = useCallback((authorId: string) => {
+    const normalized = authorId.toLowerCase();
     setBlockedAuthorsState((current) => {
       const base = current.scope === feedbackScope ? current.ids : new Set<string>();
-      return { scope: feedbackScope, ids: new Set([...base, authorId]) };
+      return { scope: feedbackScope, ids: new Set([...base, normalized]) };
     });
   }, [feedbackScope]);
   const hideWork = useCallback((contentId: string) => {
+    const normalized = contentId.toLowerCase();
     setHiddenWorksState((current) => {
       const base = current.scope === feedbackScope ? current.ids : new Set<string>();
-      return { scope: feedbackScope, ids: new Set([...base, contentId]) };
+      return { scope: feedbackScope, ids: new Set([...base, normalized]) };
     });
   }, [feedbackScope]);
   const resumeScope=`${mode}:${session.status}:${session.sessionBinding??"anonymous"}`;
@@ -98,18 +100,29 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
   useEffect(() => { setProductMode(null); setActiveIndex(-1); setScrolling(false); }, [mode, session.sessionBinding, session.status]);
   const resumeContentId=resume?.scope===resumeScope?resume.id:null;
   const feed = usePublicContentFeed(mode, contentFeedRevision,resumeContentId);
+  const visibleFeedItems = useMemo(() => {
+    if (feed.state.status !== "content") return [];
+    if (hiddenWorkIds.size === 0 && blockedAuthorIds.size === 0) return feed.state.data.items;
+    return feed.state.data.items.filter(item => !hiddenWorkIds.has(item.id.toLowerCase()) && !(item.author?.id && blockedAuthorIds.has(item.author.id.toLowerCase())));
+  }, [blockedAuthorIds, feed.state, hiddenWorkIds]);
+  // If an entire fetched page is hidden/blocked, automatically pull the next page instead of showing a dead empty screen.
+  const pageExhaustedByFilters = feed.state.status === "content" && visibleFeedItems.length === 0 && Boolean(feed.state.data.nextCursor);
+  useEffect(() => {
+    if (!pageExhaustedByFilters || feed.loadingMore || feed.loadMoreError) return;
+    feed.loadMore();
+  }, [pageExhaustedByFilters, feed.loadingMore, feed.loadMoreError, feed.loadMore]);
   // Capture every departure, including the header's publish/messages/search actions and tab switches.
   // Updating the request anchor only on departure avoids a feed request on every swipe.
   const lastViewed = useRef<{ scope: string; id: string } | null>(null);
   useLayoutEffect(() => {
     if (foreground) {
-      const item = feed.state.status === "content" ? feed.state.data.items[activeIndex] : undefined;
+      const item = visibleFeedItems[activeIndex];
       if (item && !feed.revalidating) lastViewed.current = { scope: resumeScope, id: item.id };
       return;
     }
     const anchor = lastViewed.current;
     if (anchor?.scope === resumeScope) setResume(prior => prior?.scope === anchor.scope && prior.id === anchor.id ? prior : anchor);
-  }, [foreground, feed.state, feed.revalidating, activeIndex, resumeScope]);
+  }, [foreground, visibleFeedItems, feed.revalidating, activeIndex, resumeScope]);
   // On return the list stays mounted while the feed revalidates; when the fresh read lands, re-anchor once on the
   // item the person left from (it may have moved), without remounting the list or its videos.
   const list = useRef<FlatList<PublicContent>>(null);
@@ -117,24 +130,19 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
   useLayoutEffect(() => {
     const resized = previousHeight.current > 0 && previousHeight.current !== pageHeight;
     previousHeight.current = pageHeight;
-    if (resized && activeIndex >= 0) list.current?.scrollToIndex({ index: activeIndex, animated: false });
-  }, [pageHeight, activeIndex]);
+    if (resized && activeIndex >= 0 && activeIndex < visibleFeedItems.length) list.current?.scrollToIndex({ index: activeIndex, animated: false });
+  }, [pageHeight, activeIndex, visibleFeedItems.length]);
   const [anchorPending, setAnchorPending] = useState(false);
   if (feed.revalidating && !anchorPending) setAnchorPending(true);
   useEffect(() => {
     if (!anchorPending || feed.revalidating) return;
     setAnchorPending(false);
     if (feed.state.status !== "content" || !resumeContentId) return;
-    const index = feed.state.data.items.findIndex(item => item.id === resumeContentId);
+    const index = visibleFeedItems.findIndex(item => item.id === resumeContentId);
     if (index < 0 || index === activeIndex) return;
     list.current?.scrollToIndex({ index, animated: false });
     setActiveIndex(index);
-  }, [anchorPending, feed.revalidating, feed.state, resumeContentId, activeIndex]);
-  const visibleFeedItems = useMemo(() => {
-    if (feed.state.status !== "content") return [];
-    if (hiddenWorkIds.size === 0 && blockedAuthorIds.size === 0) return feed.state.data.items;
-    return feed.state.data.items.filter(item => !hiddenWorkIds.has(item.id) && !(item.author?.id && blockedAuthorIds.has(item.author.id)));
-  }, [blockedAuthorIds, feed.state, hiddenWorkIds]);
+  }, [anchorPending, feed.revalidating, feed.state, visibleFeedItems, resumeContentId, activeIndex]);
   const visibleContentId = !scrolling && !panelOpen && activeIndex >= 0 && visibleIndex === activeIndex ? visibleFeedItems[activeIndex]?.id ?? null : null;
   useRecordViewing("content", visibleContentId, HISTORY_MINIMUM_VISIBLE_MS);
   const refresh=()=>{setResume(null);setActiveIndex(-1);setScrolling(false);feed.retry();};
@@ -163,7 +171,15 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
       {feed.state.status === "loading" ? <View style={styles.loadingState}><LogoRevealLoading label={copy.loading} width={112} /></View> : null}
       {feed.state.status === "error" ? <FeedState title={authenticationRequired ? copy.signInTitle : copy.errorTitle} body={authenticationRequired ? copy.signInBody : copy.errorBody} action={authenticationRequired ? (session.status === "unverified" ? copy.verify : copy.signIn) : copy.retry} busy={authenticationRequired && session.busy} onAction={authenticationRequired ? onOpenAccount : refresh} details={errorMeta(feed.state.error)} /> : null}
       {feed.state.status === "empty" ? <FeedState title={mode === "following" ? copy.followingEmpty : copy.empty} body={mode === "following" ? copy.followingEmptyBody : copy.emptyBody} action={mode === "following" ? copy.backToRecommend : copy.retry} onAction={() => mode === "following" ? setMode("recommend") : feed.retry()} /> : null}
-      {feed.state.status === "content" && visibleFeedItems.length === 0 ? <FeedState title={mode === "following" ? copy.followingEmpty : copy.empty} body={mode === "following" ? copy.followingEmptyBody : copy.emptyBody} action={mode === "following" ? copy.backToRecommend : copy.retry} onAction={() => mode === "following" ? setMode("recommend") : feed.retry()} /> : null}
+      {feed.state.status === "content" && visibleFeedItems.length === 0 ? (
+        feed.loadMoreError ? (
+          <FeedState title={copy.moreError} body={copy.errorBody} action={copy.retry} onAction={feed.loadMoreError.code === "CONTENT_RECOMMENDATION_REFRESH_REQUIRED" ? refresh : feed.loadMore} details={errorMeta(feed.loadMoreError)} />
+        ) : (feed.loadingMore || feed.state.data.nextCursor) ? (
+          <View style={styles.loadingState}><LogoRevealLoading label={copy.loading} width={112} /></View>
+        ) : (
+          <FeedState title={mode === "following" ? copy.followingEmpty : copy.empty} body={mode === "following" ? copy.followingEmptyBody : copy.emptyBody} action={mode === "following" ? copy.backToRecommend : copy.retry} onAction={() => mode === "following" ? setMode("recommend") : feed.retry()} />
+        )
+      ) : null}
       {feed.state.status === "content" && visibleFeedItems.length > 0 && pageHeight > 0 ? <FlatList
         ref={list}
         key={resumeScope}

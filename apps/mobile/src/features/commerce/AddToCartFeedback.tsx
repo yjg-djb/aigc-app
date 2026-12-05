@@ -33,7 +33,7 @@ function sampleBezierArc(
 }
 
 export function AddToCartFeedbackOverlay({ state }: { readonly state: AddToCartOverlayState }) {
-  const { flight, flightProgress, toastVisible, toastProgress } = state;
+  const { flight, flightProgress, toastVisible, toastQuantity, toastProgress } = state;
 
   const arcStyle = useMemo(() => {
     if (!flight) return null;
@@ -93,7 +93,7 @@ export function AddToCartFeedbackOverlay({ state }: { readonly state: AddToCartO
           testID="add-cart-toast"
           style={[styles.toastWrap, toastStyle]}
         >
-          <ToastCapsule message={copy.added} tone="success" />
+          <ToastCapsule message={toastQuantity > 1 ? `${copy.added} ×${toastQuantity}` : copy.added} tone="success" />
         </Animated.View>
       ) : null}
     </View>

@@ -21,7 +21,7 @@ const props: ComponentProps<typeof CreateConversation> = {
   designerName: "AI 设计师", designerAvatar: 1, designerRole: "产品设计师", prompt: "", items: [],
   quickStarts: [], selectedConceptId: "", appliedItemId: "", referenceName: "", generating: false, stageLabel: "",
   onEditDesigner: vi.fn(), onOpenDrafts: vi.fn(), onPromptChange: vi.fn(), onSubmit: vi.fn(), onSelectConcept: vi.fn(),
-  onQuote: vi.fn(), onClearQuote: vi.fn(), onApply: vi.fn(), onReference: vi.fn(), onClearReference: vi.fn(), onVoice: vi.fn(), onIP: vi.fn(),
+  onApply: vi.fn(), onReference: vi.fn(), onClearReference: vi.fn(), onVoice: vi.fn(), onIP: vi.fn(),
 };
 afterEach(() => { cleanup(); scroll.end.mockClear(); scroll.to.mockClear(); });
 const user = { id: "user-1", role: "user" as const, content: "灰色外套" };

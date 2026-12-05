@@ -48,6 +48,14 @@ export type CreateOwnedDraftInput = {
   readonly body: string;
 };
 
+export type UpdateOwnedDraftInput = {
+  readonly creationId: string;
+  readonly expectedVersion: number;
+  readonly title: string;
+  readonly body: string;
+  readonly relatedProductIds?: readonly string[];
+};
+
 export type PublishOwnedContentInput = {
   readonly creationId: string;
   readonly expectedVersion: number;

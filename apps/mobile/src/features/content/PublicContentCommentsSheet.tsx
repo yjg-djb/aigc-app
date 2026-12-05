@@ -131,9 +131,15 @@ export function PublicContentCommentsSheet({ content, visible, onClose, onConten
     setReportError(null);
     setMenuState({ ...activeMenu, mode: "report" });
   };
+  const pendingReportKeyRef = useRef<{ readonly scope: string; readonly key: string } | null>(null);
   const submitReport = async (category: ContentReportCategory) => {
     if (!activeMenu || reportSubmitting) return;
     const target = activeMenu.comment;
+    const reportScope = `${draftScope}:comment:${target.id}:${category}`;
+    const idempotencyKey = pendingReportKeyRef.current?.scope === reportScope
+      ? pendingReportKeyRef.current.key
+      : createSessionBoundIdempotencyKey(comments.sessionBinding, "content-report");
+    pendingReportKeyRef.current = { scope: reportScope, key: idempotencyKey };
     setReportSubmitting(true);
     setReportError(null);
     try {
@@ -141,8 +147,9 @@ export function PublicContentCommentsSheet({ content, visible, onClose, onConten
         resourceType: "comment",
         resourceId: target.id,
         category,
-        idempotencyKey: createSessionBoundIdempotencyKey(comments.sessionBinding, "content-report"),
+        idempotencyKey,
       });
+      pendingReportKeyRef.current = null;
       setHiddenState((current) => {
         const base = current.scope === draftScope ? current.ids : EMPTY_HIDDEN_COMMENTS;
         return { scope: draftScope, ids: new Set([...base, target.id]) };
@@ -391,7 +398,8 @@ const COMMENT_REPORT_REASONS: readonly { readonly category: ContentReportCategor
   { category: "abuse", label: "辱骂 / 不友善" },
   { category: "misleading", label: "虚假误导" },
   { category: "infringement", label: "抄袭侵权" },
-  { category: "violence", label: "色情低俗 / 暴力" },
+  { category: "nudity", label: "色情低俗" },
+  { category: "violence", label: "暴力血腥 / 危险行为" },
   { category: "illegal", label: "违法违规" },
 ];
 

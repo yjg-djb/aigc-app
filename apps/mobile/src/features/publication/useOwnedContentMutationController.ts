@@ -15,14 +15,16 @@ import type {
   OwnedContentMutationReceipt,
   OwnedContentPublication,
   PublishOwnedContentInput,
+  UpdateOwnedDraftInput,
   WithdrawOwnedContentInput,
 } from "../../shared/content/ownedContentTypes.ts";
 import { ownedPublicationProgress, type OwnedContentReadEvidence } from "./useOwnedContentPublications.ts";
 
-export type OwnedContentMutationOperation = "content-draft-create" | "content-publication-publish" | "content-publication-withdraw";
+export type OwnedContentMutationOperation = "content-draft-create" | "content-draft-update" | "content-publication-publish" | "content-publication-withdraw";
 
 type MutationCommand =
   | { readonly operation: "content-draft-create"; readonly input: CreateOwnedDraftInput; readonly fingerprint: string }
+  | { readonly operation: "content-draft-update"; readonly input: UpdateOwnedDraftInput; readonly fingerprint: string }
   | { readonly operation: "content-publication-publish"; readonly input: PublishOwnedContentInput; readonly fingerprint: string }
   | { readonly operation: "content-publication-withdraw"; readonly input: WithdrawOwnedContentInput; readonly fingerprint: string };
 
@@ -65,8 +67,26 @@ function commandForCreate(value: CreateOwnedDraftInput): MutationCommand {
   return Object.freeze({ operation: "content-draft-create", input, fingerprint: contentMutationFingerprint(input) });
 }
 
+function commandForUpdateDraft(value: UpdateOwnedDraftInput): MutationCommand {
+  const input = Object.freeze({
+    creationId: value.creationId,
+    expectedVersion: value.expectedVersion,
+    title: value.title,
+    body: value.body,
+    ...(value.relatedProductIds ? { relatedProductIds: Object.freeze([...value.relatedProductIds]) } : {}),
+  });
+  return Object.freeze({ operation: "content-draft-update", input, fingerprint: contentMutationFingerprint(input) });
+}
+
 function commandForPublish(value: PublishOwnedContentInput): MutationCommand {
-  const input = Object.freeze({ creationId: value.creationId, expectedVersion: value.expectedVersion, kind: value.kind, title: value.title, body: value.body });
+  const input = Object.freeze({
+    creationId: value.creationId,
+    expectedVersion: value.expectedVersion,
+    kind: value.kind,
+    title: value.title,
+    body: value.body,
+    ...(value.relatedProductIds ? { relatedProductIds: Object.freeze([...value.relatedProductIds]) } : {}),
+  });
   return Object.freeze({ operation: "content-publication-publish", input, fingerprint: contentMutationFingerprint(input) });
 }
 
@@ -77,12 +97,14 @@ function commandForWithdraw(value: WithdrawOwnedContentInput): MutationCommand {
 
 async function mutate(ownedContent: OwnedContentRepository, command: MutationCommand, key: string): Promise<OwnedContentMutationReceipt> {
   if (command.operation === "content-draft-create") return ownedContent.createDraft(command.input, key);
+  if (command.operation === "content-draft-update") return ownedContent.updateDraft(command.input, key);
   if (command.operation === "content-publication-publish") return ownedContent.publish(command.input, key);
   return ownedContent.withdraw(command.input, key);
 }
 
 function successMessage(command: MutationCommand, authority: OwnedContentPublication): string {
   if (command.operation === "content-draft-create") return "草稿已保存";
+  if (command.operation === "content-draft-update") return "私密草稿已更新";
   if (command.operation === "content-publication-withdraw") return "作品已撤回";
   return authority.publicationStatus === "pending_review"
     ? "已提交，审核通过后将展示在首页"
@@ -263,6 +285,7 @@ export function useOwnedContentMutationController(input: { readonly sessionBindi
   return {
     feedback: snapshot.feedback, busy: snapshot.feedback.status === "submitting", payloadLocked: snapshot.payloadLocked,
     createDraft: (draft: CreateOwnedDraftInput) => store.execute(lease, commandForCreate(draft), input),
+    updateDraft: (draft: UpdateOwnedDraftInput) => store.execute(lease, commandForUpdateDraft(draft), input),
     publish: (publication: PublishOwnedContentInput) => store.execute(lease, commandForPublish(publication), input),
     withdraw: (withdrawal: WithdrawOwnedContentInput) => store.execute(lease, commandForWithdraw(withdrawal), input),
     retry: () => store.retry(lease, input), reset: () => store.reset(lease),

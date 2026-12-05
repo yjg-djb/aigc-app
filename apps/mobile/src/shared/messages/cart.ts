@@ -4,7 +4,7 @@ export const cartCopy = {
   manage: "管理", done: "完成", selectAll: "全选", unselectAll: "取消全选", selectNoneHint: "请先勾选商品",
   selectItem: (name: string) => `选择${name}`, unselectItem: (name: string) => `取消选择${name}`,
   selectStore: (name: string) => `全选${name}的商品`, unselectStore: (name: string) => `取消全选${name}的商品`,
-  openStore: (name: string) => `进入${name}店铺`, defaultStore: "精选店铺", storeBadge: "店铺",
+  openStore: (name: string) => `进入${name}店铺`, defaultStore: "商品店铺", storeBadge: "店铺",
   openProduct: (name: string) => `查看${name}详情`, openAddresses: "管理收货地址", addAddressHint: "设置收货地址",
   remove: "移除", removing: "正在移出购物车", reveal: "显示移除操作", hide: "收起移除操作",
   swipeHint: "左滑或长按显示移除操作", removeItem: (name: string) => `确认移除${name}`,

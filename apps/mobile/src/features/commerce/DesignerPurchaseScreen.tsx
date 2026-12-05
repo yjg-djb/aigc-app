@@ -38,7 +38,7 @@ export function DesignerPurchaseScreen({ binding, confirmed, onBack, onCart, onA
   const [shareVisible, setShareVisible] = useState(false), [storeVisible, setStoreVisible] = useState(false), [notice, setNotice] = useState("");
   const original = useOriginalProduct(product.product?.context.productId);
   const favorite = useProductFavorite(product.product?.context.productId, onOpenAccount);
-  const { setScreenNode, setCartNode, cartPulseKey, trigger: triggerCartFly, overlayState: cartOverlayState } = useAddToCartFeedback();
+  const { setScreenNode, setCartNode, cartPulseKey, cartPulseQuantity, trigger: triggerCartFly, overlayState: cartOverlayState } = useAddToCartFeedback();
   const disabled = locked || product.cartUncertain || !product.active;
   const addDisabled = !product.active || product.cartState === "adding" || product.cartState === "added" || !product.quote && !product.cartUncertain;
   const title = product.product?.product.name ?? copy.title;
@@ -141,7 +141,7 @@ export function DesignerPurchaseScreen({ binding, confirmed, onBack, onCart, onA
         onCart={() => setSpecifications("add")} cartDisabled={!product.product}
         onCustomize={() => { if (original.product?.customizable && onCustomize) onCustomize(original.product); else setNotice(detailCopy.customizeUnavailable); }}
         customizeDisabled={disabled || original.product?.customizable !== true || !onCustomize} onBuy={() => setSpecifications("buy")} buyDisabled={disabled || !product.quote}
-        cartIconRef={setCartNode} cartPulseKey={cartPulseKey} />
+        cartIconRef={setCartNode} cartPulseKey={cartPulseKey} cartPulseQuantity={cartPulseQuantity} />
       <AddToCartFeedbackOverlay state={cartOverlayState} />
     </> : null}
     <ConsumerSheet visible={specifications !== null} title={copy.variant} onClose={() => setSpecifications(null)}>
@@ -167,7 +167,7 @@ export function DesignerPurchaseScreen({ binding, confirmed, onBack, onCart, onA
           else void product.add().then(result => {
             if (result === "added") {
               setSpecifications(null);
-              triggerCartFly(preview ?? original.product?.coverUrl ?? null);
+              triggerCartFly(preview ?? original.product?.coverUrl ?? null, product.quantity);
             }
           });
         }} /></View>

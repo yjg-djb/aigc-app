@@ -8,14 +8,20 @@ import { OutlineIcon } from "../../shared/ui/OutlineIcon";
 import { CartSwipeRow } from "./CartSwipeRow";
 import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 
-function buildServiceTags(product: CommerceCartItem["product"]): readonly { readonly label: string; readonly tone: "green" | "neutral" }[] {
+const AFTER_SALES_NEGATION = /不支持|不适用|不享受|无七天|无7天|不可退|不退|只换不退|仅换不退|非质量问题不退/u;
+const SEVEN_DAY_AFFIRMATIVE = /(?:^|[^\u4e00-\u9fa5])(?:支持|提供|享)?(?:七|7)\s*天无理由(?:退货|退换)?/u;
+
+export function buildCartServiceTags(product: CommerceCartItem["product"]): readonly { readonly label: string; readonly tone: "green" | "neutral" }[] {
   if (!product) return [];
   const tags: { label: string; tone: "green" | "neutral" }[] = [];
   if (product.shippingFee === 0) tags.push({ label: copy.freeShipping, tone: "green" });
   const afterSales = product.afterSalesSummary?.trim();
   if (afterSales) {
-    if (/七天|7天/u.test(afterSales)) tags.push({ label: "七天无理由", tone: "neutral" });
-    else if (afterSales.length <= 8) tags.push({ label: afterSales, tone: "neutral" });
+    if (!AFTER_SALES_NEGATION.test(afterSales) && SEVEN_DAY_AFFIRMATIVE.test(afterSales)) {
+      tags.push({ label: "七天无理由", tone: "neutral" });
+    } else {
+      tags.push({ label: afterSales, tone: "neutral" });
+    }
   }
   if (product.customizable) tags.push({ label: copy.customizableTag, tone: "neutral" });
   return tags;
@@ -31,7 +37,7 @@ export function CartProductRow({ item, open, locked, deleting, selected = true, 
   const stacked = fontScale >= 1.5 || width < 360;
   const product = item.product, title = product?.name ?? copy.productUnavailable;
   const specLabel = product?.variantName ?? (item.variantId ? copy.selected : copy.standard);
-  const serviceTags = buildServiceTags(product);
+  const serviceTags = buildCartServiceTags(product);
   const openDetail = () => {
     if (open) { onReveal(false); return; }
     if (onOpenProduct) onOpenProduct(item.productId);
@@ -70,7 +76,7 @@ export function CartProductRow({ item, open, locked, deleting, selected = true, 
             <View style={styles.serviceTags}>
               {serviceTags.map(tag => (
                 <View key={tag.label} style={[styles.serviceTag, tag.tone === "green" && styles.serviceTagGreen]}>
-                  <Text style={[styles.serviceTagText, tag.tone === "green" && styles.serviceTagTextGreen]}>{tag.label}</Text>
+                  <Text numberOfLines={1} style={[styles.serviceTagText, tag.tone === "green" && styles.serviceTagTextGreen]}>{tag.label}</Text>
                 </View>
               ))}
             </View>

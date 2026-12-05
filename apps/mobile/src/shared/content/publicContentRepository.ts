@@ -56,7 +56,22 @@ export type SubmitContentReportInput = {
   readonly idempotencyKey: string;
 };
 
-export type ContentShareChannel = "wechat" | "poster" | "link" | "download" | "copy_link" | "weibo" | "system_share";
+export type ContentShareChannel = "wechat" | "poster" | "link" | "download" | "copy_link" | "weibo" | "system_share" | "recommend";
+
+export type ContentReportReceipt = {
+  readonly accepted: boolean;
+  readonly reportId: string;
+  readonly resourceType: "creation" | "comment";
+  readonly resourceId: string;
+  readonly category: ContentReportCategory;
+  readonly status: string;
+  readonly requestId: string | null;
+};
+
+export type ViewerContentBlocks = {
+  readonly blockedAuthorIds: readonly string[];
+  readonly hiddenCreationIds: readonly string[];
+};
 
 export interface PublicContentRepository {
   listRecommended(input?: PublicContentFeedInput): Promise<PublicContentPresentationRead<PublicContentFeedPage>>;
@@ -67,11 +82,14 @@ export interface PublicContentRepository {
   listComments(contentId: string, input?: PublicContentFeedInput): Promise<PublicContentPresentationRead<PublicContentCommentPage>>;
   listCommentsAuthority(contentId: string, input?: PublicContentFeedInput): Promise<PublicContentAuthorityRead<PublicContentCommentPage>>;
   setFollow(creatorId: string, active: boolean, idempotencyKey: string): Promise<PublicContentMutationReceipt<boolean>>;
+  listViewerBlocks(): Promise<ViewerContentBlocks>;
+  setAuthorBlocked(creatorId: string, active: boolean, idempotencyKey: string): Promise<PublicContentMutationReceipt<boolean>>;
+  setCreationHidden(contentId: string, active: boolean, idempotencyKey: string): Promise<PublicContentMutationReceipt<boolean>>;
   setReaction(contentId: string, kind: "like" | "save", active: boolean, idempotencyKey: string): Promise<PublicContentMutationReceipt<boolean>>;
   createComment(contentId: string, body: string, parentId: string | null, idempotencyKey: string): Promise<PublicContentMutationReceipt<PublicContentComment>>;
   deleteComment(commentId: string, idempotencyKey: string): Promise<PublicContentMutationReceipt<string>>;
   recordShare(contentId: string, channel: ContentShareChannel, idempotencyKey: string): Promise<{ readonly recorded: boolean; readonly channel: ContentShareChannel }>;
-  submitReport(input: SubmitContentReportInput): Promise<{ readonly accepted: boolean; readonly requestId: string | null }>;
+  submitReport(input: SubmitContentReportInput): Promise<ContentReportReceipt>;
 }
 
 function configurationError(code: string, message: string): MobileApiError {
@@ -470,6 +488,81 @@ export function createPublicContentRepository(
       return { recorded: true, channel };
     },
 
+    async listViewerBlocks() {
+      const response = await client.requestWithMetadata<unknown>("/api/content/blocks", { auth: "required" });
+      if (response.status !== 200) {
+        throw new MobileApiError({
+          kind: "protocol",
+          code: "CONTENT_VIEWER_BLOCKS_STATUS_INVALID",
+          message: "屏蔽列表读取失败，请稍后重试。",
+          status: response.status,
+          traceId: response.traceId,
+        });
+      }
+      const data = response.data && typeof response.data === "object" && !Array.isArray(response.data)
+        ? (response.data as Record<string, unknown>)
+        : null;
+      const blockedAuthorIds = Array.isArray(data?.blocked_author_ids)
+        ? data.blocked_author_ids.filter((id): id is string => typeof id === "string" && CONTENT_ID.test(id)).map((id) => id.toLowerCase())
+        : [];
+      const hiddenCreationIds = Array.isArray(data?.hidden_creation_ids)
+        ? data.hidden_creation_ids.filter((id): id is string => typeof id === "string" && CONTENT_ID.test(id)).map((id) => id.toLowerCase())
+        : [];
+      return { blockedAuthorIds, hiddenCreationIds };
+    },
+
+    async setAuthorBlocked(creatorId, active, idempotencyKey) {
+      const id = normalizedContentId(creatorId);
+      return verifiedMutation(
+        client,
+        `/api/content/creators/${encodeURIComponent(id)}/block`,
+        {
+          method: "PUT",
+          auth: "required",
+          body: { active, idempotency_key: normalizedIdempotencyKey(idempotencyKey) },
+        },
+        idempotencyKey,
+        200,
+        (payload) => {
+          const decoded = decodeContentActiveReceipt(payload);
+          if (decoded !== active) {
+            throw new MobileApiError({
+              kind: "protocol",
+              code: "CONTENT_BLOCK_RECEIPT_MISMATCH",
+              message: "服务端返回的屏蔽状态与请求不一致，请重试。",
+            });
+          }
+          return decoded;
+        },
+      );
+    },
+
+    async setCreationHidden(contentId, active, idempotencyKey) {
+      const id = normalizedContentId(contentId);
+      return verifiedMutation(
+        client,
+        `/api/content/creations/${encodeURIComponent(id)}/hide`,
+        {
+          method: "PUT",
+          auth: "required",
+          body: { active, idempotency_key: normalizedIdempotencyKey(idempotencyKey) },
+        },
+        idempotencyKey,
+        200,
+        (payload) => {
+          const decoded = decodeContentActiveReceipt(payload);
+          if (decoded !== active) {
+            throw new MobileApiError({
+              kind: "protocol",
+              code: "CONTENT_HIDE_RECEIPT_MISMATCH",
+              message: "服务端返回的隐藏状态与请求不一致，请重试。",
+            });
+          }
+          return decoded;
+        },
+      );
+    },
+
     async submitReport(input) {
       const resourceId = normalizedContentId(input.resourceId);
       const idempotencyKey = normalizedIdempotencyKey(input.idempotencyKey);
@@ -494,7 +587,39 @@ export function createPublicContentRepository(
           traceId: response.traceId,
         });
       }
-      return { accepted: true, requestId: response.requestId };
+      const data = response.data && typeof response.data === "object" && !Array.isArray(response.data)
+        ? (response.data as Record<string, unknown>)
+        : null;
+      const reportId = typeof data?.id === "string" && CONTENT_ID.test(data.id.trim()) ? data.id.trim().toLowerCase() : null;
+      const receivedType = data?.resource_type;
+      const receivedResourceId = typeof data?.resource_id === "string" ? data.resource_id.trim().toLowerCase() : null;
+      const receivedCategory = data?.category;
+      const receivedStatus = typeof data?.status === "string" ? data.status : null;
+      if (
+        !reportId
+        || receivedType !== input.resourceType
+        || receivedResourceId !== resourceId
+        || receivedCategory !== input.category
+        || !receivedStatus
+        || !["pending", "under_review", "resolved", "dismissed"].includes(receivedStatus)
+      ) {
+        throw new MobileApiError({
+          kind: "protocol",
+          code: "CONTENT_REPORT_RECEIPT_INVALID",
+          message: "服务端返回的举报回执不完整或不匹配，请重试核对。",
+          status: response.status,
+          traceId: response.traceId,
+        });
+      }
+      return {
+        accepted: true,
+        reportId,
+        resourceType: input.resourceType,
+        resourceId,
+        category: input.category,
+        status: receivedStatus,
+        requestId: response.requestId,
+      };
     },
   };
 }

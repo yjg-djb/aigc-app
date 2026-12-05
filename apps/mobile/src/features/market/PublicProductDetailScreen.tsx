@@ -167,12 +167,12 @@ function ProductDetailContent({
   const quantity = quantityState.scope === quantityScope ? Math.max(1, Math.min(maxQuantity, quantityState.value)) : 1;
   const setQuantity = (value: number) => setQuantityState({ scope: quantityScope, value: Math.max(1, Math.min(maxQuantity, value)) });
   const variants = useProductVariantPresentation(product.variants, selected, productCart.selectVariant, variantLocked);
-  const { setScreenNode, setCartNode, cartPulseKey, trigger: triggerCartFly, overlayState: cartOverlayState } = useAddToCartFeedback();
+  const { setScreenNode, setCartNode, cartPulseKey, cartPulseQuantity, trigger: triggerCartFly, overlayState: cartOverlayState } = useAddToCartFeedback();
   const closeThenAuthenticate = async () => { setSpecificationsOpen(false); onOpenAccount(); };
   const openSpecifications = (purchase: boolean) => { setPurchaseMode(purchase); setSpecificationsOpen(true); };
-  const handleAddedToCart = () => {
+  const handleAddedToCart = (addedQuantity: number) => {
     setSpecificationsOpen(false);
-    triggerCartFly(variants.hasPreview ? variants.imageUrl : product.coverUrl);
+    triggerCartFly(variants.hasPreview ? variants.imageUrl : product.coverUrl, addedQuantity);
   };
   return <View ref={setScreenNode} collapsable={false} style={styles.screen}>
     <FlatList<PublicProductReview>
@@ -198,7 +198,7 @@ function ProductDetailContent({
     <ProductDetailActions onStore={() => product.store ? setStoreVisible(true) : setNotice(copy.storeUnavailable)}
       onSupport={() => onContact ? onContact(product.id) : setNotice(copy.supportUnavailable)} onCart={() => openSpecifications(false)}
       customizeDisabled={verifying || product.customizable !== true} onCustomize={() => product.customizable ? onCustomize(product) : setNotice(copy.customizeUnavailable)} onBuy={() => openSpecifications(true)}
-      buyDisabled={verifying} cartDisabled={verifying} cartIconRef={setCartNode} cartPulseKey={cartPulseKey} />
+      buyDisabled={verifying} cartDisabled={verifying} cartIconRef={setCartNode} cartPulseKey={cartPulseKey} cartPulseQuantity={cartPulseQuantity} />
     <AddToCartFeedbackOverlay state={cartOverlayState} />
     <ConsumerSheet title="选择规格" expanded fit visible={specificationsOpen} onClose={() => setSpecificationsOpen(false)}>
       <ProductVariantPicker product={product} presentation={variants} selected={selected} disabled={variantLocked}

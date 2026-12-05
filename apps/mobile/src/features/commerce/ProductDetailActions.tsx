@@ -27,15 +27,17 @@ export function ProductDetailHeaderActions({ onBack, onShare, onFavorite, saved 
   </View>;
 }
 
-export function ProductDetailActions({ onStore, onSupport, onCart, onCustomize, onBuy, customizeDisabled = false, buyDisabled = false, cartDisabled = false, inactive = false, cartIconRef, cartPulseKey = 0 }: {
+export function ProductDetailActions({ onStore, onSupport, onCart, onCustomize, onBuy, customizeDisabled = false, buyDisabled = false, cartDisabled = false, inactive = false, cartIconRef, cartPulseKey = 0, cartPulseQuantity = 1 }: {
   onStore: () => void; onSupport: () => void; onCart: () => void;
   onCustomize: () => void; onBuy: () => void; customizeDisabled?: boolean; buyDisabled?: boolean; cartDisabled?: boolean;
   /** The product is still being read: the bar keeps its place but nothing can be pressed. */
   inactive?: boolean;
   /** Anchor ref for the footer cart icon used by the add-to-cart fly-in animation. */
   cartIconRef?: Ref<View>;
-  /** Incremented when a flying product lands in the footer cart icon to play jelly bounce + ripple + +1. */
+  /** Incremented when a flying product lands in the footer cart icon to play jelly bounce + ripple + +N. */
   cartPulseKey?: number;
+  /** Actual quantity added in the latest cart operation (shown as +N above the cart icon). */
+  cartPulseQuantity?: number;
 }) {
   const { width, fontScale } = useWindowDimensions();
   const reducedMotion = useReducedMotion();
@@ -106,7 +108,7 @@ export function ProductDetailActions({ onStore, onSupport, onCart, onCustomize, 
         {icon === "cart" ? (
           <View ref={cartIconRef} collapsable={false} style={styles.iconFrame}>
             {pulsing ? <Animated.View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={[styles.cartRipple, rippleStyle]} /> : null}
-            {pulsing ? <Animated.View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={[styles.plusOnePill, plusOneStyle]}><Text style={styles.plusOneText}>+1</Text></Animated.View> : null}
+            {pulsing ? <Animated.View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={[styles.plusOnePill, plusOneStyle]}><Text style={styles.plusOneText}>+{Math.max(1, Math.trunc(cartPulseQuantity || 1))}</Text></Animated.View> : null}
             <Animated.View style={[styles.cartIconInner, cartBounceStyle]}>
               <Image accessible={false} source={utilityAssets[icon]} resizeMode="contain" style={styles.utilityIcon} />
               <View testID="add-cart-plus" accessible={false} style={styles.plusBadge}><Text style={styles.plusMark}>+</Text></View>

@@ -123,35 +123,75 @@ export const PublicStoryPage = memo(function PublicStoryPage({ playbackMemory, o
     setOptionsError(null);
     setOptionsVisible(true);
   };
+  const pendingHideKeyRef = useRef<{ readonly scope: string; readonly key: string } | null>(null);
+  const pendingBlockKeyRef = useRef<{ readonly scope: string; readonly key: string } | null>(null);
+  const pendingReportKeyRef = useRef<{ readonly scope: string; readonly key: string } | null>(null);
   const dismiss = async () => {
     if (optionsBusy) return;
-    if (content.recommendation && onDismissed) {
-      if (actions.sessionStatus !== "authenticated") { setOptionsVisible(false); onOpenAccount(); return; }
-      setOptionsBusy(true);
-      setOptionsError(null);
-      try {
-        await recommendation.dismiss();
+    if (actions.sessionStatus !== "authenticated") {
+      if (content.recommendation && onDismissed) {
         setOptionsVisible(false);
-        onDismissed(content.id);
-        toast.show("已减少此类内容推荐", "success");
-      } catch {
-        setOptionsError(copy.feedbackFailure);
-      } finally {
-        setOptionsBusy(false);
+        onOpenAccount();
+        return;
       }
+      setOptionsVisible(false);
+      onHideContent?.(content.id);
+      toast.show("本次浏览已隐藏，登录后可长期记住", "success");
       return;
     }
-    setOptionsVisible(false);
-    onHideContent?.(content.id);
-    toast.show("已减少此类内容推荐", "success");
+    setOptionsBusy(true);
+    setOptionsError(null);
+    try {
+      if (content.recommendation && onDismissed) {
+        await recommendation.dismiss();
+      } else {
+        const scope = `${actions.sessionBinding ?? "anon"}:hide:${content.id}`;
+        const idempotencyKey = pendingHideKeyRef.current?.scope === scope
+          ? pendingHideKeyRef.current.key
+          : createSessionBoundIdempotencyKey(actions.sessionBinding, "content-hide-creation");
+        pendingHideKeyRef.current = { scope, key: idempotencyKey };
+        await publicContent.setCreationHidden(content.id, true, idempotencyKey);
+        pendingHideKeyRef.current = null;
+      }
+      setOptionsVisible(false);
+      setOptionsMode("main");
+      onHideContent?.(content.id);
+      onDismissed?.(content.id);
+      toast.show("已减少此类内容推荐", "success");
+    } catch (error) {
+      setOptionsError(isMobileApiError(error) ? error.message : copy.feedbackFailure);
+    } finally {
+      setOptionsBusy(false);
+    }
   };
-  const blockAuthor = () => {
+  const blockAuthor = async () => {
     if (optionsBusy) return;
-    setOptionsVisible(false);
-    setOptionsMode("main");
-    onBlockAuthor?.(content.author.id);
-    onHideContent?.(content.id);
-    toast.show(`已屏蔽 @${content.author.name}`, "success");
+    if (actions.sessionStatus !== "authenticated") {
+      setOptionsVisible(false);
+      onOpenAccount();
+      return;
+    }
+    const scope = `${actions.sessionBinding ?? "anon"}:block:${content.author.id}`;
+    const idempotencyKey = pendingBlockKeyRef.current?.scope === scope
+      ? pendingBlockKeyRef.current.key
+      : createSessionBoundIdempotencyKey(actions.sessionBinding, "content-block-author");
+    pendingBlockKeyRef.current = { scope, key: idempotencyKey };
+    setOptionsBusy(true);
+    setOptionsError(null);
+    try {
+      await publicContent.setAuthorBlocked(content.author.id, true, idempotencyKey);
+      pendingBlockKeyRef.current = null;
+      setOptionsVisible(false);
+      setOptionsMode("main");
+      onBlockAuthor?.(content.author.id);
+      onHideContent?.(content.id);
+      onDismissed?.(content.id);
+      toast.show(`已屏蔽 @${content.author.name}`, "success");
+    } catch (error) {
+      setOptionsError(isMobileApiError(error) ? error.message : copy.feedbackFailure);
+    } finally {
+      setOptionsBusy(false);
+    }
   };
   const openReport = () => {
     if (optionsBusy) return;
@@ -161,6 +201,11 @@ export const PublicStoryPage = memo(function PublicStoryPage({ playbackMemory, o
   };
   const submitReport = async (category: ContentReportCategory) => {
     if (optionsBusy) return;
+    const scope = `${actions.sessionBinding ?? "anon"}:creation:${content.id}:${category}`;
+    const idempotencyKey = pendingReportKeyRef.current?.scope === scope
+      ? pendingReportKeyRef.current.key
+      : createSessionBoundIdempotencyKey(actions.sessionBinding, "content-report");
+    pendingReportKeyRef.current = { scope, key: idempotencyKey };
     setOptionsBusy(true);
     setOptionsError(null);
     try {
@@ -168,8 +213,9 @@ export const PublicStoryPage = memo(function PublicStoryPage({ playbackMemory, o
         resourceType: "creation",
         resourceId: content.id,
         category,
-        idempotencyKey: createSessionBoundIdempotencyKey(actions.sessionBinding, "content-report"),
+        idempotencyKey,
       });
+      pendingReportKeyRef.current = null;
       setOptionsVisible(false);
       setOptionsMode("main");
       onHideContent?.(content.id);
@@ -252,7 +298,7 @@ export const PublicStoryPage = memo(function PublicStoryPage({ playbackMemory, o
                 <Text style={[styles.optionsRowText, optionsDark && styles.optionsRowTextDark]}>{copy.notInterested}</Text>
               </Pressable>
               <View style={[styles.optionsDivider, optionsDark && styles.optionsDividerDark]} />
-              <Pressable accessibilityRole="button" accessibilityState={{ disabled: optionsBusy }} disabled={optionsBusy} onPress={blockAuthor} style={({ pressed }) => [styles.optionsRow, pressed && (optionsDark ? styles.optionsRowPressedDark : styles.optionsRowPressed)]}>
+              <Pressable accessibilityRole="button" accessibilityState={{ busy: optionsBusy, disabled: optionsBusy }} disabled={optionsBusy} onPress={() => void blockAuthor()} style={({ pressed }) => [styles.optionsRow, pressed && (optionsDark ? styles.optionsRowPressedDark : styles.optionsRowPressed)]}>
                 <OutlineIcon name="userX" size={20} color={optionsIconColor} />
                 <Text style={[styles.optionsRowText, optionsDark && styles.optionsRowTextDark]}>屏蔽该作者</Text>
               </Pressable>
@@ -307,7 +353,8 @@ const STORY_REPORT_REASONS: readonly { readonly category: ContentReportCategory;
   { category: "misleading", label: "虚假误导" },
   { category: "infringement", label: "抄袭侵权" },
   { category: "abuse", label: "辱骂不友善" },
-  { category: "violence", label: "色情低俗 / 暴力" },
+  { category: "nudity", label: "色情低俗" },
+  { category: "violence", label: "暴力血腥 / 危险行为" },
   { category: "illegal", label: "违法违规" },
 ];
 
