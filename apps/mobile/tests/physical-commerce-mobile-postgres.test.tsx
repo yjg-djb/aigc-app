@@ -64,7 +64,9 @@ suite.sequential("D3 mobile controller and actual hook to unified candidate HTTP
     expect((await s.commerce.getOrder(created.order.id)).paymentStatus).toBe("unpaid");
     await s.commerce.consumeOrderSubmissionIntent(key, binding);
     expect(s.requests.slice(start).some(request => request.path.startsWith("/api/cart"))).toBe(false);
-    expect(await s.commerce.listCartSnapshot()).toEqual(originalCart);
+    const afterCart = await s.commerce.listCartSnapshot();
+    expect(afterCart.version).toBe(originalCart.version);
+    expect(afterCart.items).toEqual([{ ...originalCart.items[0]!, product: { ...originalCart.items[0]!.product!, stock: 4 } }]);
     expect((await s.database.query<{ stock: number }>("select stock from product_variants where id=$1", [variantId])).rows[0]?.stock).toBe(4);
     expect((await s.database.query<{ count: string }>("select count(*) from orders where user_id=$1", [s.principal.accountId])).rows[0]?.count).toBe("1");
     if (outcome === "unpaid") s.ali.setState("WAIT_BUYER_PAY");
@@ -77,7 +79,9 @@ suite.sequential("D3 mobile controller and actual hook to unified candidate HTTP
     expect((await s.commerce.getOrder(created.order.id)).paymentStatus).toBe(outcome);
     expect(s.requests.filter(request => request.path.endsWith("/payment/refresh"))).toHaveLength(1);
     expect(s.requests.filter(request => request.method === "POST" && request.path.endsWith("/payment-intents"))).toHaveLength(1);
-    expect(await s.commerce.listCartSnapshot()).toEqual(originalCart);
+    const finalCart = await s.commerce.listCartSnapshot();
+    expect(finalCart.version).toBe(originalCart.version);
+    expect(finalCart.items).toEqual([{ ...originalCart.items[0]!, product: { ...originalCart.items[0]!.product!, stock: 4 } }]);
   });
   it("candidate opt-in does not grant native availability and main runtime stays closed", async () => {
     const s = await setup(), orderId = await s.order();

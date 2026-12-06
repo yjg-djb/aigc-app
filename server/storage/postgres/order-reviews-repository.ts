@@ -11,7 +11,11 @@ import {
   type SubmittedOrderReviewItem,
   type SubmittedOrderReviewStatus,
 } from "../../context/order-reviews.ts";
-import { requireOrderReviewsSchema } from "./order-reviews-schema.ts";
+import {
+  isRestrictedOrderReviewRole,
+  orderReviewModerationHelperAvailable,
+  requireOrderReviewsSchema,
+} from "./order-reviews-schema.ts";
 
 type Row = Record<string, unknown>;
 
@@ -413,47 +417,59 @@ export function createPostgresOrderReviewsRepository(database: Database): OrderR
     listModerationQueue(actorId, query) {
       return database.run(async tx => {
         await requireOrderReviewsSchema(tx);
-        const params: unknown[] = [query.limit + 1];
-        const filters: string[] = [];
-        if (query.status !== "all") {
-          params.push(query.status);
-          filters.push(`r.moderation_status = $${params.length}`);
+        await setAccount(tx, actorId);
+        let rows: readonly Row[];
+        if (await orderReviewModerationHelperAvailable(tx)) {
+          rows = (await tx.query<Row>(
+            "select * from public.read_order_review_moderation_queue($1::uuid, $2, $3::timestamptz, $4::uuid, $5::integer)",
+            [actorId, query.status, query.cursor?.at ?? null, query.cursor?.id ?? null, query.limit + 1],
+          )).rows;
+        } else {
+          if (await isRestrictedOrderReviewRole(tx)) {
+            throw orderReviewError("订单评价审核函数尚未安装，请联系运维执行安装脚本", 503, "ORDER_REVIEWS_SCHEMA_REQUIRED");
+          }
+          const params: unknown[] = [query.limit + 1];
+          const filters: string[] = [];
+          if (query.status !== "all") {
+            params.push(query.status);
+            filters.push(`r.moderation_status = $${params.length}`);
+          }
+          if (query.cursor) {
+            params.push(query.cursor.at, query.cursor.id);
+            filters.push(`(r.created_at, r.review_id) < ($${params.length - 1}::timestamptz, $${params.length}::uuid)`);
+          }
+          const whereSql = filters.length ? `where ${filters.join(" and ")}` : "";
+          rows = (await tx.query<Row>(`
+            select
+              r.review_id::text as review_id,
+              r.order_id::text as order_id,
+              o.order_no,
+              r.order_item_id::text as order_item_id,
+              r.user_id::text as user_id,
+              pr.product_id::text as product_id,
+              oi.product_name,
+              oi.product_image,
+              pv.name as variant_name,
+              pr.reviewer_name,
+              pr.rating,
+              pr.body,
+              pr.status,
+              r.moderation_status,
+              r.moderation_note,
+              r.created_at,
+              r.moderated_at,
+              pr.published_at,
+              to_char(r.created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor_at
+            from public.order_item_reviews r
+            join public.product_reviews pr on pr.id = r.review_id
+            join public.order_items oi on oi.id = r.order_item_id
+            join public.orders o on o.id = r.order_id
+            left join public.product_variants pv on pv.id = oi.variant_id
+            ${whereSql}
+            order by r.created_at desc, r.review_id desc
+            limit $1
+          `, params)).rows;
         }
-        if (query.cursor) {
-          params.push(query.cursor.at, query.cursor.id);
-          filters.push(`(r.created_at, r.review_id) < ($${params.length - 1}::timestamptz, $${params.length}::uuid)`);
-        }
-        const whereSql = filters.length ? `where ${filters.join(" and ")}` : "";
-        const rows = (await tx.query<Row>(`
-          select
-            r.review_id::text as review_id,
-            r.order_id::text as order_id,
-            o.order_no,
-            r.order_item_id::text as order_item_id,
-            r.user_id::text as user_id,
-            pr.product_id::text as product_id,
-            oi.product_name,
-            oi.product_image,
-            pv.name as variant_name,
-            pr.reviewer_name,
-            pr.rating,
-            pr.body,
-            pr.status,
-            r.moderation_status,
-            r.moderation_note,
-            r.created_at,
-            r.moderated_at,
-            pr.published_at,
-            to_char(r.created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor_at
-          from public.order_item_reviews r
-          join public.product_reviews pr on pr.id = r.review_id
-          join public.order_items oi on oi.id = r.order_item_id
-          join public.orders o on o.id = r.order_id
-          left join public.product_variants pv on pv.id = oi.variant_id
-          ${whereSql}
-          order by r.created_at desc, r.review_id desc
-          limit $1
-        `, params)).rows;
         const hasMore = rows.length > query.limit;
         const page = rows.slice(0, query.limit);
         const last = page.at(-1);
@@ -469,7 +485,42 @@ export function createPostgresOrderReviewsRepository(database: Database): OrderR
     moderateReview(actorId, reviewId, action, reason, key, fingerprint) {
       return database.run(async tx => {
         await requireOrderReviewsSchema(tx);
+        await setAccount(tx, actorId);
         const auditKey = `order-review-moderation-audit:${actorId}:${key}`;
+        if (await orderReviewModerationHelperAvailable(tx)) {
+          try {
+            const moderated = (await tx.query<Row & { replayed: boolean }>(
+              "select * from public.moderate_order_item_review($1::uuid, $2::uuid, $3, $4, $5, $6)",
+              [actorId, reviewId, action, reason, auditKey, fingerprint],
+            )).rows[0];
+            if (!moderated) {
+              throw orderReviewError("商品评价不存在", 404, "ORDER_REVIEW_NOT_FOUND");
+            }
+            return {
+              status: 200,
+              replayed: moderated.replayed === true,
+              item: mapSubmitted(moderated),
+            };
+          } catch (error) {
+            const message = error instanceof Error ? error.message : "";
+            if (message.includes("ORDER_REVIEW_MODERATION_FORBIDDEN")) {
+              throw orderReviewError("无权审核该商品评价", 403, "ORDER_REVIEW_MODERATION_FORBIDDEN");
+            }
+            if (message.includes("ORDER_REVIEW_MODERATION_IDEMPOTENCY_CONFLICT")) {
+              throw orderReviewError("幂等键已用于其他评价审核操作", 409, "ORDER_REVIEW_MODERATION_IDEMPOTENCY_CONFLICT");
+            }
+            if (message.includes("ORDER_REVIEW_NOT_FOUND")) {
+              throw orderReviewError("商品评价不存在", 404, "ORDER_REVIEW_NOT_FOUND");
+            }
+            if (message.includes("ORDER_REVIEW_MODERATION_STATE_CONFLICT")) {
+              throw orderReviewError("该商品评价当前不处于待审状态", 409, "ORDER_REVIEW_MODERATION_STATE_CONFLICT");
+            }
+            throw error;
+          }
+        }
+        if (await isRestrictedOrderReviewRole(tx)) {
+          throw orderReviewError("订单评价审核函数尚未安装，请联系运维执行安装脚本", 503, "ORDER_REVIEWS_SCHEMA_REQUIRED");
+        }
         await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))", [auditKey]);
 
         const replayAudit = (await tx.query<{ resource_id: string; metadata: Record<string, unknown> }>(

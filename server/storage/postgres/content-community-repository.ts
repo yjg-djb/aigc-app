@@ -373,18 +373,18 @@ export function createPostgresContentRepository(database:Database,options:{publi
     if(replay)return mutation(replay,true,200);
     if(active){
       const existing=first(await tx.query<Row>("select creation_id from public.content_hidden_creations where user_id=$1::uuid and creation_id=$2::uuid",[userId,creationId]));
-      if(!existing)await available(tx,creationId);
-      await tx.query("insert into public.content_hidden_creations(user_id,creation_id) values($1::uuid,$2::uuid) on conflict do nothing",[userId,creationId]);
-      const hasDismissals=(await tx.query<{present:boolean}>("select to_regclass('public.content_recommendation_dismissals') is not null present")).rows[0]?.present===true;
-      if(hasDismissals){
-        await tx.query("insert into public.content_recommendation_dismissals(user_id,creation_id) values($1::uuid,$2::uuid) on conflict do nothing",[userId,creationId]);
+      if(!existing){
+        const hasPublicCheck=(await tx.query<{present:boolean}>("select to_regprocedure('public.is_public_creation_available(uuid)') is not null present")).rows[0]?.present===true;
+        if(hasPublicCheck){
+          const ok=(await tx.query<{available:boolean}>("select public.is_public_creation_available($1::uuid) available",[creationId])).rows[0]?.available===true;
+          if(!ok)throw contentError("作品不存在或已不可用",404,"PUBLIC_CONTENT_NOT_FOUND");
+        }else{
+          await available(tx,creationId);
+        }
       }
+      await tx.query("insert into public.content_hidden_creations(user_id,creation_id) values($1::uuid,$2::uuid) on conflict do nothing",[userId,creationId]);
     }else{
       await tx.query("delete from public.content_hidden_creations where user_id=$1::uuid and creation_id=$2::uuid",[userId,creationId]);
-      const hasDismissals=(await tx.query<{present:boolean}>("select to_regclass('public.content_recommendation_dismissals') is not null present")).rows[0]?.present===true;
-      if(hasDismissals){
-        await tx.query("delete from public.content_recommendation_dismissals where user_id=$1::uuid and creation_id=$2::uuid",[userId,creationId]);
-      }
     }
     const response={creation_id:creationId,active};
     await interactionEvent(tx,{eventKey,fingerprint,userId,creationId,action:active?"hide_creation":"unhide_creation",response});

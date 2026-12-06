@@ -46,6 +46,24 @@ do $$ begin
     using (user_id = nullif(current_setting('app.account_id', true), '')::uuid)
     with check (user_id = nullif(current_setting('app.account_id', true), '')::uuid);
 end $$;
+
+create or replace function public.is_public_creation_available(p_creation_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = pg_catalog, public
+set row_security = off
+as $$
+  select exists (
+    select 1 from public.creation_projects c
+    where c.id = p_creation_id
+      and c.publication_status = 'published'
+      and c.moderation_status = 'active'
+      and c.visibility = 'public'
+  );
+$$;
+revoke all on function public.is_public_creation_available(uuid) from public;
 `;
 
 export const CONTENT_VIEWER_BLOCKS_SCHEMA_CHECKSUM = createHash("sha256")
@@ -71,6 +89,7 @@ export async function installContentViewerBlocksSchema(
     if (options.grantRole) {
       const role = quoteRole(options.grantRole);
       await tx.query(`grant select, insert, delete on public.content_blocked_authors, public.content_hidden_creations to ${role}`);
+      await tx.query(`grant execute on function public.is_public_creation_available(uuid) to ${role}`);
     }
   });
 }
